@@ -54,13 +54,13 @@ namespace sw::editor
 
             static ImVec4 getTypeColor( BehaviorNodeKind type )
             {
-                switch ( BehaviorTree::getShape( type ) )
+                switch ( BehaviorTree::getCategory( type ) )
                 {
-                    case BehaviorNodeShape::Leaf:
+                    case BehaviorNodeCategory::Leaf:
                         return EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) );
-                    case BehaviorNodeShape::Decorator:
+                    case BehaviorNodeCategory::Decorator:
                         return EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "Accent" ) );
-                    case BehaviorNodeShape::Composite:
+                    case BehaviorNodeCategory::Composite:
                         break;
                 }
                 return EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) );
@@ -87,7 +87,7 @@ namespace sw::editor
             static const vector<EnumeratorInfo>& getNodeKinds()
             {
                 static const vector<EnumeratorInfo> s_listEmpty;
-                const EnumInfo* const               pInfo = findEnumInfo<BehaviorNodeKind>();
+                const EnumInfo* const               pInfo = EnumNameCache::findEnumInfo<BehaviorNodeKind>();
                 return pInfo != nullptr ? pInfo->_listEnumerator : s_listEmpty;
             }
         };
@@ -260,7 +260,7 @@ namespace sw::editor
                         markStructureChanged();
                     if ( bMoveDown && _model.moveChild( _selectedID, 1 ) )
                         markStructureChanged();
-                    if ( bDelete && _model.removeNode( _selectedID ) )
+                    if ( bDelete && _model.removeNodes( { _selectedID } ) )
                     {
                         _selectedID = BehaviorTreeEditModel::kNoNode;
                         markStructureChanged();
@@ -358,7 +358,7 @@ namespace sw::editor
         Internal::drawSummary( node );
         if ( bActive )
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "running" );
-        if ( BehaviorTree::getShape( node._type ) != BehaviorNodeShape::Leaf )
+        if ( BehaviorTree::getCategory( node._type ) != BehaviorNodeCategory::Leaf )
         {
             _nodeGraph.beginPin( Internal::makeOutputPin( node._id ), EditorPinKind::Output );
             ImGui::TextUnformatted( "children" );
@@ -375,7 +375,7 @@ namespace sw::editor
         if ( pNode == nullptr )
             return false;
         const bool bOutput = BehaviorTreePanelInternal::isOutputPin( pinID );
-        if ( bOutput && BehaviorTree::getShape( pNode->_type ) == BehaviorNodeShape::Leaf )
+        if ( bOutput && BehaviorTree::getCategory( pNode->_type ) == BehaviorNodeCategory::Leaf )
             return false;
         outInfo._type   = 0;
         outInfo._bInput = bOutput == false;
@@ -388,7 +388,7 @@ namespace sw::editor
         for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeKinds() )
         {
             const BehaviorNodeKind type = static_cast<BehaviorNodeKind>( enumerator._value );
-            outListKind.push_back( EditorGraphNodeKind{ getEnumName( type ), getEnumName( BehaviorTree::getShape( type ) ), static_cast<uint32>( enumerator._value ) } );
+            outListKind.push_back( EditorGraphNodeKind{ getEnumName( type ), getEnumName( BehaviorTree::getCategory( type ) ), static_cast<uint32>( enumerator._value ) } );
         }
     }
 
@@ -421,13 +421,10 @@ namespace sw::editor
         _nodeGraph.collectRemovals( removal, EditorGraphLinkRemoval::Reject );
         if ( removal._rejectedLinkCount > 0 )
             _statusText = SW_LOCKEY( "EdPlugin", "BTreeLinkNotDeletable" );
-        for ( const uint32 nodeID : removal._listNodeID )
+        if ( _model.removeNodes( removal._listNodeID ) )
         {
-            if ( _model.removeNode( nodeID ) )
-            {
-                _selectedID = BehaviorTreeEditModel::kNoNode;
-                markStructureChanged();
-            }
+            _selectedID = BehaviorTreeEditModel::kNoNode;
+            markStructureChanged();
         }
     }
 

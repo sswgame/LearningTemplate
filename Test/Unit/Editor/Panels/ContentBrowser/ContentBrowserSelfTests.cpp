@@ -281,7 +281,7 @@ namespace sw::editor
                     uint32 gamePackCount = 0;
                     for ( const string& gamePackRoot : EditorPaths::collectGamePackRoots() )
                     {
-                        const string packName = PathText::normalizePath( gamePackRoot ).str();
+                        const string packName = PathUtil::normalizePath( gamePackRoot ).str();
                         if ( ContentPackList::isSharedPack( packName ) )
                             continue;
                         ++gamePackCount;

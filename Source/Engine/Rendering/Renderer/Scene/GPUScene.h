@@ -25,8 +25,8 @@
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSlotBuffer.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
-#include "shared/batch_data.hlsli"
 #include "shared/binding/binding_slots.hlsli"
+#include "shared/common/batch_data.hlsli"
 
 namespace sw
 {
@@ -491,6 +491,8 @@ namespace sw
         bool hasDistortionBatches() const { return _bDistortionBatches != SW_FALSE; }
         /** @brief 배치 가운데 굴절 머티리얼(`kMaterialRefractionDefine` — 물 · 유리)이 있으면 true 입니다. 없으면 반투명 패스가 장면 색 · 깊이 사본을 필요로 하지 않는다. `hasDistortionBatches` 와 같은 때 정한다. */
         bool hasRefractionBatches() const { return _bRefractionBatches != SW_FALSE; }
+        /** @brief 배치 가운데 순서 무관 반투명 머티리얼(`kMaterialOrderIndependentDefine`)이 있으면 true 입니다. 없으면 가중 누적 · 합성이 돌지 않는다. `hasDistortionBatches` 와 같은 때 정한다. */
+        bool hasOrderIndependentBatches() const { return _bOrderIndependentBatches != SW_FALSE; }
         /**
          * @brief 굴절 · 왜곡 머티리얼 배치의 번호(`getAllBatches` 순서 = 간접 인자 번호)와 종류입니다. `hasDistortionBatches` 와 같은 때 정한다.
          * @details 주 시점 컬링이 그 배치를 그렸는지 몇 프레임 늦게 되읽어 보이지 않는 동안 그 패스를 뺀다(`PassVisibilityReadback`).
@@ -718,5 +720,7 @@ namespace sw
         uint8 _bDistortionBatches{ SW_FALSE };
         /// @brief 배치에 굴절 머티리얼이 있는지입니다(`hasRefractionBatches`).
         uint8 _bRefractionBatches{ SW_FALSE };
+        /// @brief 배치에 순서 무관 반투명 머티리얼이 있는지입니다(`hasOrderIndependentBatches`).
+        uint8 _bOrderIndependentBatches{ SW_FALSE };
     };
 } // namespace sw

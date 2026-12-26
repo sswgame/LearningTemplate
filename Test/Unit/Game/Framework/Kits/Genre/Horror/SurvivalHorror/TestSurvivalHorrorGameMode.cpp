@@ -20,6 +20,7 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestSurvivalHorrorGameMode )
@@ -32,11 +33,13 @@ namespace
   <Rules maxHealth="100" maxSanity="100" darknessDrain="5" sanityRegen="0" repeatSightingScale="0.5" maxBattery="10" batteryDrain="1" gridWidth="4" gridHeight="2"/>
   <Monster id="zombie" sanityLoss="20" speed="1" toughness="1" damage="0" horror="0"/>
   <Lock id="redDoor" key="keyRed" flag="redDoorOpen"/>
+  <Combine id="mixHerb" a="herb" b="herb" out="mix"/>
 </SurvivalHorrorCatalog>)";
 
     constexpr const utf8* kSurvivalGameModeItemsXML = R"(<ItemCatalog>
   <Item id="keyRed"><SurvivalHorrorItem kind="Key"/></Item>
   <Item id="herb" maxStack="2"><SurvivalHorrorItem kind="Heal" heal="25"/></Item>
+  <Item id="mix"><SurvivalHorrorItem kind="Heal" heal="60"/></Item>
   <Item id="ammo" maxStack="10"><SurvivalHorrorItem kind="Ammo"/></Item>
 </ItemCatalog>)";
 
@@ -326,8 +329,8 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, ItemBoxHoldsMoreThanOneStack )
     SW_REQUIRE_TRUE( pDirector->isStarted() );
     const hashed_string herbID( "herb" );
     const hashed_string ammoID( "ammo" );
-    GridInventory*      pBag = PropertyTestUtil::findValue<GridInventory>( *pDirector, "_bag" );
-    SW_REQUIRE_NOT_NULL( pBag );
+    // `_bag` 은 `PROPERTY( CustomState )` 라 개발 구성 칸이다. 배포 칸만 찾는 `PropertyTestUtil::findValue` 에는 없다
+    GridInventory* const pBag = &test::ReflectedFieldRead::edit<GridInventory>( *pDirector, "_bag" );
 
     SurvivalGameModeBench::pressUse( manager, *pDirector ); // 약초를 줍는다
     SW_REQUIRE_EQUAL( 2, pBag->getItemCount( herbID ) );
@@ -344,6 +347,62 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, ItemBoxHoldsMoreThanOneStack )
     SurvivalGameModeBench::pressUse( manager, *pDirector ); // 넣을 것이 없으니 모두 꺼낸다
     SW_EXPECT_EQUAL( 5, pBag->getItemCount( ammoID ) );
     SW_EXPECT_EQUAL( 2, pBag->getItemCount( herbID ) );
+    manager.endPlay();
+}
+
+/** @brief [SurvivalHorrorGameModeTest] 회복은 섞을 수 있는 약초를 먼저 섞고 그 다음에 쓴다 — 약초도 회복 아이템이라 쓰기가 먼저면 섞을 일이 없었다 */
+SW_TEST_CASE( SurvivalHorrorGameModeTest, HealMixesHerbsBeforeUsingThem )
+{
+    SurvivalGameModeBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    game::ScopedGameScope          scopedScope( bench._scope );
+    SurvivalHorrorMapLayout        stage = SurvivalGameModeBench::makeStage();
+    SurvivalHorrorInteractionPoint herb;
+    herb._item     = CatalogKey<ItemDef>{ hashed_string( "herb" ) };
+    herb._area     = "hall";
+    herb._position = float2{ 4.2f, 4.0f };
+    herb._count    = 2;
+    stage._listSpot.push_back( herb );
+    GameObjectManager                manager;
+    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, stage );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pDirector->isStarted() );
+    SurvivalGameModeBench::pressUse( manager, *pDirector );
+    SW_REQUIRE_TRUE( pDirector->hurtPlayer( 50.0f, 0.0f ) );
+
+    SurvivalHorrorCommand heal;
+    heal._bHealTriggered = SW_TRUE;
+    SW_REQUIRE_TRUE( pDirector->submitPlayerInput( heal ) );
+    manager.update( GameSeconds{ kSurvivalGameModeStep } );
+    SW_EXPECT_EQUAL( 0, pDirector->getHeldCount( hashed_string( "herb" ) ) );
+    SW_EXPECT_EQUAL( 1, pDirector->getHeldCount( hashed_string( "mix" ) ) );
+    SW_EXPECT_NEAR( 50.0f, pDirector->getHealth(), 0.001f );
+    SW_REQUIRE_TRUE( pDirector->submitPlayerInput( heal ) );
+    manager.update( GameSeconds{ kSurvivalGameModeStep } );
+    SW_EXPECT_EQUAL( 0, pDirector->getHeldCount( hashed_string( "mix" ) ) );
+    SW_EXPECT_NEAR( 100.0f, pDirector->getHealth(), 0.001f );
+    manager.endPlay();
+}
+
+/** @brief [SurvivalHorrorGameModeTest] 체력이 남아도 정신력이 다하면 진다 */
+SW_TEST_CASE( SurvivalHorrorGameModeTest, EmptySanityLosesTheMatch )
+{
+    SurvivalGameModeBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    game::ScopedGameScope            scopedScope( bench._scope );
+    GameObjectManager                manager;
+    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, SurvivalGameModeBench::makeStage() );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pDirector->isStarted() );
+    SW_REQUIRE_TRUE( pDirector->hurtPlayer( 0.0f, 99.0f ) );
+    manager.update( GameSeconds{ kSurvivalGameModeStep } );
+    SW_EXPECT_EQUAL( MatchResult::Ongoing, pDirector->getMatchResult() );
+    SW_REQUIRE_TRUE( pDirector->hurtPlayer( 0.0f, 1.0f ) );
+    manager.update( GameSeconds{ kSurvivalGameModeStep } );
+    SW_EXPECT_EQUAL( MatchResult::Lose, pDirector->getMatchResult() );
+    SW_EXPECT_NEAR( 100.0f, pDirector->getHealth(), 0.001f );
     manager.endPlay();
 }
 

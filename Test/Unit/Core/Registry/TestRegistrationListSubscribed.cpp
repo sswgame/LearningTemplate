@@ -2,7 +2,7 @@
 // 잠금 목록 · 칸(`bind`) · 이름 표(`subscribeEntry`) · 정적 등록자의 구독 꼴도 같은 규칙이다.
 #include "pch.h"
 
-#include "Core/Registry/ModuleObjectRegistrar.h"
+#include "Core/Registry/ModuleObjectAutoRegister.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Registry/RegistrationSlot.h"
@@ -218,35 +218,35 @@ SW_TEST_CASE( RegistrationListTest, SubscribeEntryRejectsAnEmptyName )
 /**
  * @brief [RegistrationListTest] 구독 꼴 정적 등록자는 만들 때(모듈 이미지 밖) 오르고 사라질 때 내린다. 모듈 이미지 안에서 만든 것은 붙일 때 오르고, 떼면 내리고, 다시 붙이면 다시 오른다
  */
-SW_TEST_CASE( RegistrationListTest, StaticRegistrarSubscriptionHoldsTheRegistration )
+SW_TEST_CASE( RegistrationListTest, StaticAutoRegisterSubscriptionHoldsTheRegistration )
 {
     using Registry = NamedEntryRegistry<SubscribedEntry>;
     const NoSubsystemScope scope;
     const SubscribedEntry  immediate{ "immediate entry" };
     const SubscribedEntry  deferred{ "deferred entry" };
 
-    RegistrationChain<ModuleObjectRegistrar>&           chain = ModuleObjectRegistrar::getChain();
-    const test::ScopedChainHead<ModuleObjectRegistrar> previousHead{ chain }; // 다른 이미지가 단 것은 끝에 되돌린다
+    RegistrationChain<ModuleObjectAutoRegister>&           chain = ModuleObjectAutoRegister::getChain();
+    const test::ScopedChainHead<ModuleObjectAutoRegister> previousHead{ chain }; // 다른 이미지가 단 것은 끝에 되돌린다
     (void)chain.takeAll();
     {
-        const StaticRegistrar<const SubscribedEntry*> immediateRegistrar{ &immediate, &Registry::subscribeEntry, SourceLocation::current() };
+        const StaticAutoRegister<const SubscribedEntry*> immediateAutoRegister{ &immediate, &Registry::subscribeEntry, source_location::current() };
         SW_EXPECT_TRUE( Registry::find( "immediate entry" ) == &immediate );
-        SW_EXPECT_TRUE( StaticRegistrarSite::findSiteOf( &immediate ).has_value() );
+        SW_EXPECT_TRUE( StaticAutoRegisterSite::findSiteOf( &immediate ).has_value() );
 
-        optional<StaticRegistrar<const SubscribedEntry*>> deferredRegistrar;
+        optional<StaticAutoRegister<const SubscribedEntry*>> deferredAutoRegister;
         {
             const ScopedModuleLibraryLoad imageLoadScope;
-            deferredRegistrar.emplace( &deferred, &Registry::subscribeEntry, SourceLocation::current() );
+            deferredAutoRegister.emplace( &deferred, &Registry::subscribeEntry, source_location::current() );
         }
-        SW_EXPECT_TRUE( chain.takeAll() == &*deferredRegistrar );
+        SW_EXPECT_TRUE( chain.takeAll() == &*deferredAutoRegister );
         SW_EXPECT_NULL( Registry::find( "deferred entry" ) );
-        deferredRegistrar->attach( scope );
+        deferredAutoRegister->attach( scope );
         SW_EXPECT_TRUE( Registry::find( "deferred entry" ) == &deferred );
-        deferredRegistrar->attach( scope ); // 다시 붙여도 하나로 남고 등록을 쥔다
+        deferredAutoRegister->attach( scope ); // 다시 붙여도 하나로 남고 등록을 쥔다
         SW_EXPECT_TRUE( Registry::find( "deferred entry" ) == &deferred );
-        deferredRegistrar->detach( scope );
+        deferredAutoRegister->detach( scope );
         SW_EXPECT_NULL( Registry::find( "deferred entry" ) );
-        deferredRegistrar->attach( scope );
+        deferredAutoRegister->attach( scope );
         SW_EXPECT_TRUE( Registry::find( "deferred entry" ) == &deferred );
     }
     SW_EXPECT_NULL( Registry::find( "deferred entry" ) );

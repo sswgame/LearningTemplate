@@ -174,30 +174,67 @@ SW_TEST_CASE( AssetIndexTest, ReferenceTextReadsAndWritesOneWay )
     using Util                          = AssetIndexTestUtil;
     const AssetGUID            guid     = Util::makeGUID( "0000000000000000000000000000f00d" );
     const expected<AssetIndex> registry = AssetIndex::merge( vector<AssetIndexLayer>{
-        Util::makeLayer( "one", { { guid, "engine/shaders/toon.hlsl" } }
+        Util::makeLayer( "one", { { guid, "engine/shaders/surface/toon.hlsl" } }
           )
     } );
     SW_REQUIRE_TRUE( registry.has_value() );
     const test::ScopedAssetIndex scope{ *registry };
 
     const expected<AssetReferenceTarget> byGUID   = AssetIndex::readReferenceText( " guid:0000000000000000000000000000f00d " );
-    const expected<AssetReferenceTarget> byPath    = AssetIndex::readReferenceText( "engine/shaders/toon.hlsl" );
+    const expected<AssetReferenceTarget> byPath    = AssetIndex::readReferenceText( "engine/shaders/surface/toon.hlsl" );
     const expected<AssetReferenceTarget> unindexed = AssetIndex::readReferenceText( "game/hub" );
     const expected<AssetReferenceTarget> empty     = AssetIndex::readReferenceText( "" );
     SW_EXPECT_TRUE( AssetIndex::readReferenceText( "guid:NOPE" ).error().kind() == ErrorKind::InvalidArgument );
     SW_EXPECT_TRUE( AssetIndex::readReferenceText( "guid:0000000000000000000000000000dead" ).error().kind() == ErrorKind::NotFound );
-    const string indexedText   = AssetIndex::makeIndexedReferenceText( "engine/shaders/toon.hlsl" );
+    const string indexedText   = AssetIndex::makeIndexedReferenceText( "engine/shaders/surface/toon.hlsl" );
     const string unindexedText = AssetIndex::makeIndexedReferenceText( "game/hub" );
 
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000f00d" ), indexedText );
     SW_EXPECT_EQUAL( string( "game/hub" ), unindexedText );
     SW_REQUIRE_TRUE( byGUID.has_value() && byPath.has_value() && unindexed.has_value() && empty.has_value() );
-    SW_EXPECT_EQUAL( string( "engine/shaders/toon.hlsl" ), byGUID->_path );
+    SW_EXPECT_EQUAL( string( "engine/shaders/surface/toon.hlsl" ), byGUID->_path );
     SW_EXPECT_TRUE( byPath->_guid == guid );
     SW_EXPECT_FALSE( unindexed->_guid.has_value() );
     SW_EXPECT_TRUE( empty->_path.empty() && empty->_guid.has_value() == false );
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000f00d" ), AssetIndex::makeReferenceText( byPath->_path, byPath->_guid ) );
     SW_EXPECT_EQUAL( string( "game/hub" ), AssetIndex::makeReferenceText( unindexed->_path, unindexed->_guid ) );
+}
+
+/**
+ * @brief [AssetIndexTest] 글 안의 GUID 참조만 지금 경로로 바꾼다 — 따옴표 · 괄호 곁의 참조도 바꾸고, 다른 낱말의 꼬리(`myguid:`)와 나머지 글은 그대로다. 색인에 없거나 틀린 참조는 오류다
+ * @details 변이: 풀지 못한 참조를 글 그대로 남기면 로그 단언(`ExpectLog` 의 `contains`)이 `guid:` 글을 찾다가 0 줄로 지고 까닭이 드러나지 않는다.
+ */
+SW_TEST_CASE( AssetIndexTest, ExpandReferenceTextsReplacesOnlyGUIDReferences )
+{
+    using Util                          = AssetIndexTestUtil;
+    const AssetGUID            guid     = Util::makeGUID( "0000000000000000000000000000f00e" );
+    const expected<AssetIndex> registry = AssetIndex::merge( vector<AssetIndexLayer>{
+        Util::makeLayer( "one", { { guid, "dev/game/maps/a.scene.xml" } }
+          )
+    } );
+    SW_REQUIRE_TRUE( registry.has_value() );
+    const test::ScopedAssetIndex scope{ *registry };
+
+    const expected<string> quoted  = AssetIndex::expandReferenceTexts( "'guid:0000000000000000000000000000f00e' (2 emitters), again guid:0000000000000000000000000000f00e" );
+    const expected<string> plain   = AssetIndex::expandReferenceTexts( "charactereditor/presets" );
+    const expected<string> tail    = AssetIndex::expandReferenceTexts( "myguid:0000000000000000000000000000f00e" );
+    const expected<string> empty   = AssetIndex::expandReferenceTexts( "" );
+    const expected<string> unknown = AssetIndex::expandReferenceTexts( "saved guid:0000000000000000000000000000dead" );
+    const expected<string> broken  = AssetIndex::expandReferenceTexts( "saved guid:NOPE" );
+    const expected<string> longer  = AssetIndex::expandReferenceTexts( "saved guid:0000000000000000000000000000f00e0" ); // 33 자
+    const expected<string> dotted  = AssetIndex::expandReferenceTexts( "guid:0000000000000000000000000000f00e.xml" );
+
+    SW_REQUIRE_TRUE( quoted.has_value() && plain.has_value() && tail.has_value() && empty.has_value() );
+    SW_EXPECT_EQUAL( string( "'dev/game/maps/a.scene.xml' (2 emitters), again dev/game/maps/a.scene.xml" ), *quoted );
+    SW_EXPECT_EQUAL( string( "charactereditor/presets" ), *plain );
+    SW_EXPECT_EQUAL( string( "myguid:0000000000000000000000000000f00e" ), *tail );
+    SW_EXPECT_TRUE( empty->empty() );
+    SW_REQUIRE_TRUE( unknown.has_value() == false && broken.has_value() == false );
+    SW_EXPECT_TRUE( unknown.error().kind() == ErrorKind::NotFound );
+    SW_EXPECT_TRUE( broken.error().kind() == ErrorKind::InvalidArgument );
+    SW_REQUIRE_TRUE( longer.has_value() == false && dotted.has_value() == false );
+    SW_EXPECT_TRUE( longer.error().kind() == ErrorKind::InvalidArgument );
+    SW_EXPECT_TRUE( dotted.error().kind() == ErrorKind::InvalidArgument );
 }
 
 /**

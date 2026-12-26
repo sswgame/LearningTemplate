@@ -127,35 +127,34 @@ namespace sw
         return *pScope;
     }
 
-    ProfileScopeID FrameProfilerSubsystem::registerScopeSite( const utf8* pName, [[maybe_unused]] const utf8* pFunction,
-                                                              [[maybe_unused]] SourceLocation location, const ProfileStatGroup* pGroup )
+    ProfileScopeID FrameProfilerSubsystem::registerScopeSite( const utf8* pName, [[maybe_unused]] source_location location, const ProfileStatGroup* pGroup )
     {
         ProfileScopeID scopeID{};
         scopeID._slot = registerScope( pName, pGroup );
 #if SW_PROFILER_BACKEND_COMPILED
-        scopeID._pSite = ProfilerBackend::registerZoneSite( pName, pFunction, location._pFile, static_cast<uint32>( location._line ) );
+        scopeID._pSite = ProfilerBackend::registerZoneSite( pName, location.function_name(), location.file_name(), location.line() );
 #endif
         return scopeID;
     }
 
-    ProfileScopeID FrameProfilerSubsystem::registerNamedScopeSite( const utf8* pPrefix, const utf8* pName, const utf8* pFunction, SourceLocation location, const ProfileStatGroup* pGroup )
+    ProfileScopeID FrameProfilerSubsystem::registerNamedScopeSite( const utf8* pPrefix, const utf8* pName, source_location location, const ProfileStatGroup* pGroup )
     {
         StringBuilder<constant::buffer::kMax128> scopeName; // 등록 이름이 곧 찾는 키라 자르지 않는다
         scopeName.append( pPrefix );
         scopeName.append( pName );
-        return registerScopeSite( scopeName.c_str(), pFunction, location, pGroup );
+        return registerScopeSite( scopeName.c_str(), location, pGroup );
     }
 
-    ProfileScopeID FrameProfilerSubsystem::registerEngineScopeSite( const utf8* pName, const utf8* pFunction, SourceLocation location )
+    ProfileScopeID FrameProfilerSubsystem::registerEngineScopeSite( const utf8* pName, source_location location )
     {
-        return engine::getSubsystem<FrameProfilerSubsystem>().registerScopeSite( pName, pFunction, location );
+        return engine::getSubsystem<FrameProfilerSubsystem>().registerScopeSite( pName, location );
     }
 
-    ProfileScopeID FrameProfilerSubsystem::registerEngineNamedScope( const utf8* pPrefix, const utf8* pName, const ProfileStatGroup* pGroup, const utf8* pFunction, SourceLocation location )
+    ProfileScopeID FrameProfilerSubsystem::registerEngineNamedScope( const utf8* pPrefix, const utf8* pName, const ProfileStatGroup* pGroup, source_location location )
     {
         if ( engine::isEveryEngineSubsystemBound() == false )
             return ProfileScopeID{};
-        return engine::getSubsystem<FrameProfilerSubsystem>().registerNamedScopeSite( pPrefix, pName, pFunction, location, pGroup );
+        return engine::getSubsystem<FrameProfilerSubsystem>().registerNamedScopeSite( pPrefix, pName, location, pGroup );
     }
 
     uint32 FrameProfilerSubsystem::registerEngineCounter( const utf8* pName )
@@ -268,6 +267,7 @@ namespace sw
         // `endFrame` 이 exchange 로 읽으면서 0 으로 바꾼다. 창이 닫힌 뒤 더해진 샘플은
         // 버려지지 않고 다음 창으로 넘어간다. 그래서 이 함수는 창이 열렸다는 표시일 뿐이다.
         // 타임라인의 프레임 경계만 남긴다(기록 중일 때).
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         if ( isEnabled() )
             _timeline.recordFrameBegin( nowNanos() );
     }
@@ -276,6 +276,7 @@ namespace sw
     {
         if ( isEnabled() == false )
             return;
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
 
 #if SW_PROFILER_BACKEND_COMPILED
         // 카운터는 외부 출력에 프레임당 합의 그래프로 나간다(시간 구간은 스코프가 직접 남긴다).
@@ -479,7 +480,7 @@ namespace sw
     {
         (void)scope.emplaceSubsystem<FrameProfilerSubsystem>();
         static constexpr const utf8* kArrDependency[] = { FrameProfilerSubsystem::kSubsystemName };
-        (void)scope.getScope().add( make_unique<DelegateSubsystem>( "ProfilerBackend", kArrDependency, nullptr, SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, []()
+        (void)scope.getScope().add( make_unique<DelegateSubsystem>( "ProfilerBackend", MemoryTag::EngineMisc, kArrDependency, nullptr, SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, []()
         { ProfilerBackend::shutdown(); } ) ) );
     } );
 } // namespace sw

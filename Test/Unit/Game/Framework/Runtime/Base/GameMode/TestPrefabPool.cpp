@@ -4,6 +4,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)와 콘텐츠 뿌리 읽기가 엔진 서비스를 직접 쓴다
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -275,7 +276,7 @@ SW_TEST_CASE( PrefabPoolTest, PrefabWithoutPoolableMarkRefusesThePool )
 SW_TEST_CASE( PrefabPoolTest, EveryComponentOfAPooledContentPrefabCanReset )
 {
     if constexpr ( build::kWithClientCode == false )
-        return; // 보기 컴포넌트는 서버 구성에 없다
+        SW_TEST_SKIP( "client view components of the content prefabs do not exist in a server build" );
     const AbsolutePath   contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
     vector<AbsolutePath> listFile;
     SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, ".xml", listFile ) );

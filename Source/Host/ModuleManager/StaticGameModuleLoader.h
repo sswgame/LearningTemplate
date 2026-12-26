@@ -32,7 +32,6 @@ namespace sw
          * @details 걷지 않으면 게임 모듈이 건 캐시가 에셋 매니저 종료까지 남아 "still registered" 경고가 난다.
          */
         void             unregisterModuleTypes( string_view moduleName ) override;
-        void             markReloadGraphBroken( const utf8* pReason ) override;
         IModuleCompiler* findModuleCompiler() const override { return nullptr; }
         void             onBeforeShutdown() override {}
         void             onAfterShutdown() override {}

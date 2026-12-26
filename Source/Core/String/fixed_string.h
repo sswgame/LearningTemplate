@@ -418,31 +418,36 @@ namespace sw
     // 첫 인자가 대상을 정한다. 맨 버퍼 판 `formatstring` 은 두지 않는다. 맨 버퍼는 `formatTruncated`(자른다) · `formatInto`(결과를 본다)가 맡는다.
     namespace internal
     {
-        /** @brief 서식 인자 @p argument 가 글이고 @p pBuffer 의 @p cellCount 칸 안을 가리키면 true 입니다. 글이 아닌 인자는 false 입니다. */
-        template <typename TArg>
-        bool isFormatArgumentInside( const utf8* pBuffer, const uint32 cellCount, const TArg& argument ) noexcept
+        /** @brief `fixed_string` 서식 인자가 대상 버퍼 안을 가리키는지 봅니다. */
+        struct FixedStringFormatUtil
         {
-            using TDecay = std::decay_t<TArg>;
-            const utf8* pText{ nullptr };
-            if constexpr ( std::is_pointer_v<TDecay> )
+            /** @brief 서식 인자 @p argument 가 글이고 @p pBuffer 의 @p cellCount 칸 안을 가리키면 true 입니다. 글이 아닌 인자는 false 입니다. */
+            template <typename TArg>
+            static bool isFormatArgumentInside( const utf8* pBuffer, const uint32 cellCount, const TArg& argument ) noexcept
             {
-                if constexpr ( std::is_same_v<std::remove_cv_t<std::remove_pointer_t<TDecay>>, utf8> )
-                    pText = argument;
+                using TDecay = std::decay_t<TArg>;
+                const utf8* pText{ nullptr };
+                if constexpr ( std::is_pointer_v<TDecay> )
+                {
+                    if constexpr ( std::is_same_v<std::remove_cv_t<std::remove_pointer_t<TDecay>>, utf8> )
+                        pText = argument;
+                }
+                else if constexpr ( std::is_convertible_v<const TDecay&, string_view> )
+                {
+                    pText = string_view( argument ).data();
+                }
+                return pText != nullptr && pBuffer <= pText && pText < pBuffer + cellCount;
             }
-            else if constexpr ( std::is_convertible_v<const TDecay&, std::basic_string_view<utf8>> )
-            {
-                pText = std::basic_string_view<utf8>( argument ).data();
-            }
-            return pText != nullptr && pBuffer <= pText && pText < pBuffer + cellCount;
-        }
 
-        /** @brief 서식 인자가 쓰는 버퍼를 가리키면 멈춥니다. 쓰는 동안 그 인자를 읽으면 앞에 쓴 글이 섞인다. */
-        template <uint32 N, typename... Args>
-        void assertFormatArgumentsOutside( const fixed_string<N>& outValue, const Args&... args ) noexcept
-        {
-            if ( ( isFormatArgumentInside( outValue.data(), N + 1, args ) || ... ) )
-                SW_LOW_LEVEL_FATAL( "fixed_string format argument points into the destination buffer" );
-        }
+            /** @brief 서식 인자가 쓰는 버퍼를 가리키면 멈춥니다. 쓰는 동안 그 인자를 읽으면 앞에 쓴 글이 섞인다. */
+            template <uint32 N, typename... Args>
+            static void assertFormatArgumentsOutside( const fixed_string<N>& outValue, const Args&... args ) noexcept
+            {
+                if ( ( isFormatArgumentInside( outValue.data(), N + 1, args ) || ... ) )
+                    SW_LOW_LEVEL_FATAL( "fixed_string format argument points into the destination buffer" );
+            }
+        };
+
     } // namespace internal
 
     /**
@@ -463,7 +468,7 @@ namespace sw
     template <uint32 N, typename... Args, std::enable_if_t<kIsKnownLengthFormat<N, Args...>, int> = 0>
     void formatstring( fixed_string<N>& outValue, string_view format, Args&&... args ) noexcept
     {
-        internal::assertFormatArgumentsOutside( outValue, args... );
+        internal::FixedStringFormatUtil::assertFormatArgumentsOutside( outValue, args... );
         const FormatResult result = formatInto( outValue.data(), N + 1, format, std::forward<Args>( args )... );
         if ( result.isTruncated() )
         {
@@ -480,7 +485,7 @@ namespace sw
     template <uint32 N, typename... Args>
     uint32 formatTruncated( fixed_string<N>& outValue, string_view format, Args&&... args ) noexcept
     {
-        internal::assertFormatArgumentsOutside( outValue, args... );
+        internal::FixedStringFormatUtil::assertFormatArgumentsOutside( outValue, args... );
         const uint32 length = formatTruncated( outValue.data(), N + 1, format, std::forward<Args>( args )... );
         std::fill_n( outValue.data() + length, N + 1 - length, '\0' );
         return length;
@@ -493,7 +498,7 @@ namespace sw
     template <uint32 N, typename... Args>
     FormatResult formatInto( fixed_string<N>& outValue, string_view format, Args&&... args ) noexcept
     {
-        internal::assertFormatArgumentsOutside( outValue, args... );
+        internal::FixedStringFormatUtil::assertFormatArgumentsOutside( outValue, args... );
         const FormatResult result = formatInto( outValue.data(), N + 1, format, std::forward<Args>( args )... );
         const uint32       length = result.isTruncated() ? 0 : result.getLength();
         std::fill_n( outValue.data() + length, N + 1 - length, '\0' );

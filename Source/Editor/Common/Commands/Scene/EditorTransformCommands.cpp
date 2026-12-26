@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
@@ -165,7 +165,7 @@ namespace sw::editor
 
     string EditorTransformCommands::makeComponentPresetFileName( const Component* pComp, string_view presetName )
     {
-        if ( pComp == nullptr || PathText::isPlainFileName( presetName ) == false )
+        if ( pComp == nullptr || PathUtil::isPlainFileName( presetName ) == false )
             return {};
         StringBuilder<constant::buffer::kMax256> fileNameBuilder;
         fileNameBuilder.appendFormat( "%#_%#%#", pComp->getTypeName().c_str(), presetName, kComponentPresetSuffix );
@@ -176,7 +176,7 @@ namespace sw::editor
     {
         if ( pComp == nullptr )
             return {};
-        const string                             fileName{ PathText::getFileNamePart( presetFilePath ) };
+        const string                             fileName{ PathUtil::getFileNamePart( presetFilePath ) };
         StringBuilder<constant::buffer::kMax128> prefix;
         prefix.appendFormat( "%#_", pComp->getTypeName().c_str() );
         const bool bNotPresetFileName = StringUtil::startsWith( fileName, prefix.view() ) == false || StringUtil::endsWith( fileName, kComponentPresetSuffix, TextCase::IgnoreCase ) == false ||
@@ -188,7 +188,7 @@ namespace sw::editor
 
     AssetWriteResult EditorTransformCommands::saveComponentPreset( const Component* pComp, string_view presetName )
     {
-        if ( PathText::isPlainFileName( presetName ) == false )
+        if ( PathUtil::isPlainFileName( presetName ) == false )
         {
             SW_LOG_WARNING_ID( "EditorTransformCommands.PresetNameNotFileName", "Component preset name '%#' must be a file name without a path character", presetName );
             return AssetWriteResult::Refused;
@@ -213,7 +213,7 @@ namespace sw::editor
         if ( StringUtil::endsWith( fullPath.str(), kComponentPresetSuffix, TextCase::IgnoreCase ) == false )
             fullPath = fullPath.removeExtension().appendSuffix( kComponentPresetSuffix );
         // 저장 입구(`saveToFile`)가 빈 직렬화 결과를 거절하고 이유를 남긴다.
-        AssetWriter writer;
+        AssetWriter writer{ AssetWriteBaseline::None };
         return writer.save( fullPath, [pComp]( const AbsolutePath& writable )
         { return XMLSerializer::saveToFile( writable, pComp, *pComp->getTypeInfo() ); } );
     }
@@ -234,8 +234,8 @@ namespace sw::editor
     void EditorTransformCommands::snapSelectedToGround()
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다. 미리보기 창이면 그 씬의 오브젝트이고, 기록은 그 창의 스택에 남는다(`EditorTransaction`).
-        const vector<GameObject*> listObject = EditorSelectionSubsystem::filterTopLevel( editor::getFocusedSelectedObjects() ); // 자식은 부모를 따라 움직인다
-        EditorTransaction         transaction{ "Snap to Ground" };                                                              // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        const vector<GameObject*> listObject = EditorSelectionSubsystem::filterTopLevel( editor::EditorFocusUtil::getFocusedSelectedObjects() ); // 자식은 부모를 따라 움직인다
+        EditorTransaction         transaction{ "Snap to Ground" };                                                                               // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         if ( listObject.empty() )
             return;
 
@@ -264,7 +264,7 @@ namespace sw::editor
     void EditorTransformCommands::alignSelectedObjects( CoordinateAxis axis, AlignKind type )
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다(`snapSelectedToGround` 와 같다).
-        const vector<GameObject*> listSel = EditorSelectionSubsystem::filterTopLevel( editor::getFocusedSelectedObjects() ); // 자식은 부모를 따라 움직인다
+        const vector<GameObject*> listSel = EditorSelectionSubsystem::filterTopLevel( editor::EditorFocusUtil::getFocusedSelectedObjects() ); // 자식은 부모를 따라 움직인다
         if ( listSel.size() < 2 )
             return;
 
@@ -309,7 +309,7 @@ namespace sw::editor
     void EditorTransformCommands::distributeSelectedObjects( CoordinateAxis axis )
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다(`snapSelectedToGround` 와 같다).
-        vector<GameObject*> listSel = EditorSelectionSubsystem::filterTopLevel( editor::getFocusedSelectedObjects() ); // 자식은 부모를 따라 움직인다
+        vector<GameObject*> listSel = EditorSelectionSubsystem::filterTopLevel( editor::EditorFocusUtil::getFocusedSelectedObjects() ); // 자식은 부모를 따라 움직인다
         // 주 SceneComponent 가 없는 오브젝트는 분배 대상에서 뺀다(front/back 역참조 보호).
         VectorUtil::removeIf( listSel, []( const GameObject* pGo )
         { return pGo->getPrimarySceneComponent() == nullptr; } );

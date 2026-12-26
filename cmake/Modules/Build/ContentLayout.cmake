@@ -1,0 +1,63 @@
+# ==============================================================================
+# @file cmake/Modules/Build/ContentLayout.cmake
+# @brief 콘텐츠 배치 표(Config/Build/ContentFolders.json)를 CMake 로 읽는 한 곳 — 설치 범위와 시나리오 등록이 폴더 이름을 다시 적지 않는다
+# @details 같은 표를 C++ 은 생성 헤더 `ContentRoots.gen.h`, 파이썬은 `Scripts/common/content_layout.py` 로 읽는다.
+# ==============================================================================
+include_guard(GLOBAL)
+
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/JsonValue.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
+# 종류 KIND(표의 `_kind` — authored · source · development)의 폴더 전부. 두 목록은 순서가 같다(`foreach(… IN ZIP_LISTS …)`).
+#   OUT_DOMAIN: 에셋 id 앞머리(`engine` · `dev/game` · `dev/dlc/<이름>`), OUT_FOLDER: 절대 경로. 게임은 고른 게임(SW_GAME_NAME)과 그 게임의 DLC 만 든다.
+function(sw_list_content_folders KIND OUT_DOMAIN OUT_FOLDER)
+	set(table "${CMAKE_SOURCE_DIR}/Config/Build/ContentFolders.json")
+	set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${table}")
+
+	unset(kind_folder)
+	sw_require_json_value(kind_count "${table}" LENGTH _kindFolders)
+	math(EXPR kind_last "${kind_count} - 1")
+	foreach(kind_index RANGE ${kind_last})
+		sw_require_json_value(kind "${table}" _kindFolders ${kind_index} _kind)
+		if(kind STREQUAL KIND)
+			sw_require_json_value(kind_folder "${table}" _kindFolders ${kind_index} _folder)
+			sw_require_json_value(id_prefix "${table}" _kindFolders ${kind_index} _domain)
+		endif()
+	endforeach()
+	if(NOT DEFINED kind_folder)
+		sw_log(Build FATAL_ERROR "ContentLayout: ${table}: _kindFolders has no kind '${KIND}'")
+	endif()
+	if(id_prefix)
+		string(APPEND id_prefix "/")
+	endif()
+
+	sw_require_json_value(content_folder "${table}" _contentFolder)
+	set(content_root "${CMAKE_SOURCE_DIR}/${content_folder}")
+	string(TOLOWER "${SW_GAME_NAME}" game_folder)
+	set(list_domain "")
+	set(list_folder "")
+	sw_require_json_value(domain_count "${table}" LENGTH _domains)
+	math(EXPR domain_last "${domain_count} - 1")
+	foreach(domain_index RANGE ${domain_last})
+		sw_require_json_value(domain "${table}" _domains ${domain_index} _domain)
+		sw_require_json_value(per_game "${table}" _domains ${domain_index} _bPerGame)
+		set(domain_root "${content_root}/${domain}")
+		if(per_game)
+			string(APPEND domain_root "/${game_folder}")
+		endif()
+		list(APPEND list_domain "${id_prefix}${domain}")
+		list(APPEND list_folder "${domain_root}/${kind_folder}")
+		if(per_game)
+			sw_require_json_value(dlc_folder "${table}" _domains ${domain_index} _dlcFolder)
+			file(GLOB list_dlc_folder LIST_DIRECTORIES true CONFIGURE_DEPENDS "${domain_root}/${dlc_folder}/*/${kind_folder}")
+			foreach(folder IN LISTS list_dlc_folder)
+				get_filename_component(dlc_root "${folder}" DIRECTORY)
+				get_filename_component(dlc_name "${dlc_root}" NAME)
+				list(APPEND list_domain "${id_prefix}${dlc_folder}/${dlc_name}")
+				list(APPEND list_folder "${folder}")
+			endforeach()
+		endif()
+	endforeach()
+	set(${OUT_DOMAIN} "${list_domain}" PARENT_SCOPE)
+	set(${OUT_FOLDER} "${list_folder}" PARENT_SCOPE)
+endfunction()

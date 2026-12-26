@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  부하 시나리오 — UI 화면 차례: 화면마다 열어 60 프레임을 그리고 닫는다(위젯 수의 부하는 ui_widgets 가 잰다). 게임 HUD 는 kit_round · kit_round_* 가, 친구 화면은 online_services 가 밟는다.
+  못 밟는 것: 채팅 · 서버 고르기 화면(여는 명령이 없다), 키 바꾸기 · 설정 확인 카운트다운 · 저장하지 않은 변경 확인 창(직접 여는 명령이 없다).
+  실행: ctest -L ^load$ -R testbed.load.ui_screens · App -scenario=dev/game/automation/testbed/load/ui_screens.scenario.xml -memory-tracking -unattended
+-->
+<Scenario name="game.testbed.load.ui_screens" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:5e4824070a8d6dfc5280c9330cd91a9b"/>
+	<!-- 화면 · 씬을 차례로 갈아 여는 순회라 창 안의 메모리가 오르내린다 -->
+	<Load frames="10000" scales="1" scope="Job.UI.Paint,GT.UI.Layout" steadyMemory="false"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
+	<BeginLoadWindow/>
+	<!-- 가방 · 수량 창 -->
+	<DevCommand line="item.pickup Player PotionPile"/>
+	<DevCommand line="exec InventoryDemo openInventory"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:d4b9aba48e79036f07eeadf7ef2ccbc4" timeoutFrames="60"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Slot0" timeoutFrames="10"/>
+	<Tap slot="Gamepad.X" hold="1"/>
+	<WaitUntil watch="Inventory.MenuSlot" equals="0" timeoutFrames="10"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActUse" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActEquip" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActSplit" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:4c3ced86df99046f4f46c63ae2b2ddb8" timeoutFrames="60"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Amount" timeoutFrames="10"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Accept" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:d4b9aba48e79036f07eeadf7ef2ccbc4" timeoutFrames="60"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Slot0" timeoutFrames="10"/>
+	<Tap slot="Gamepad.B" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
+	<!-- 상점 · 확인 창(취소) -->
+	<DevCommand line="exec InventoryDemo openShop"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:31d3621cede3fdd40788ddaf304c9288" timeoutFrames="60"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Close" timeoutFrames="10"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<Tap slot="Gamepad.DPadUp" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Offer2" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="60"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Accept" timeoutFrames="10"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<Tap slot="Gamepad.B" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:31d3621cede3fdd40788ddaf304c9288" timeoutFrames="60"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Offer2" timeoutFrames="10"/>
+	<Tap slot="Gamepad.B" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
+	<!-- 일시정지 · 설정 · 디버그 HUD -->
+	<LoadScene path="guid:b3fdbd2e29297cae9d6c89508393807e" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Tap slot="Key.Escape" hold="6"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:042f0aebab522b80e56176bc8b5be9de" timeoutFrames="60"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Resume" timeoutFrames="10"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<Tap slot="Key.Down" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Options" timeoutFrames="10"/>
+	<Tap slot="Key.Enter" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:db7b591135294205db91782a0cbdc89f" timeoutFrames="60"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<Tap slot="Key.Escape" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:042f0aebab522b80e56176bc8b5be9de" timeoutFrames="60"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Options" timeoutFrames="10"/>
+	<Tap slot="Key.Up" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Resume" timeoutFrames="10"/>
+	<Tap slot="Key.Enter" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
+	<WaitUntil watch="Time.Paused" equals="0" timeoutFrames="30"/>
+	<DevCommand line="hud on"/>
+	<DevCommand line="hud physics on"/>
+	<WaitUntil watch="DebugHUDSubsystem.Shown" equals="1" timeoutFrames="60"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<DevCommand line="hud window"/>
+	<WaitUntil watch="DebugHUDSubsystem.WindowOpen" equals="1" timeoutFrames="60"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<Tap slot="Gamepad.B" hold="1"/>
+	<WaitUntil watch="DebugHUDSubsystem.WindowOpen" equals="0" timeoutFrames="60"/>
+	<DevCommand line="hud physics off"/>
+	<DevCommand line="hud off"/>
+	<WaitUntil watch="DebugHUDSubsystem.Shown" equals="0" timeoutFrames="60"/>
+	<!-- 자막 -->
+	<LoadScene path="guid:3fcd0f83c113a08accb7a73b7f3ca1bc" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="audio.post SubtitleGuideLine"/>
+	<DevCommand line="audio.post SubtitleScoutLine"/>
+	<WaitUntil watch="UI.SubtitleLineCount" equals="2" timeout="1"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<!-- 줄 화면: 상업 창구 여섯(다음 창구를 열면 앞 화면이 바뀐다) -->
+	<LoadScene path="guid:f40da2a37d4e4854a4b3d7a7f9b38f15" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
+	<DevCommand line="exec CommerceDemo openPanel Shop"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" timeoutFrames="60"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<DevCommand line="exec CommerceDemo openPanel Storage"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" timeoutFrames="60"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<DevCommand line="exec CommerceDemo openPanel Post"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" timeoutFrames="60"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<DevCommand line="exec CommerceDemo openPanel Guild"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" timeoutFrames="60"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<DevCommand line="exec CommerceDemo openPanel Boxes"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" timeoutFrames="60"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<DevCommand line="exec CommerceDemo openPanel Auction"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" timeoutFrames="60"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<!-- 외형 바꾸기 -->
+	<LoadScene path="guid:560cee68a60e2a751acb6541c9ecd326" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
+	<Tap slot="Key.E" hold="2"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:000ae9a0e1cc3883aefcfdff70ff54d3" timeoutFrames="60"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<Tap slot="Gamepad.B" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
+	<!-- 라디얼 메뉴 · 콘텐츠 규칙 · 매크로 편집 -->
+	<LoadScene path="guid:27c9e62823327aa89667b1ba985f19f3" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
+	<DevCommand line="exec Player openQuickWheel"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:9cd6cc7b3ae8bac9e1883bca4ab91e9f" timeoutFrames="60"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<Tap slot="Gamepad.B" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
+	<DevCommand line="exec Player openRules"/>
+	<WaitUntil watch="ContentRulesScreen.Open" target="Player" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<Tap slot="Gamepad.B" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
+	<DevCommand line="exec Player openGameMacroEditor"/>
+	<WaitUntil watch="GameMacroEditor.Open" target="Player" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<!-- 스킬 트리 · 수련 -->
+	<LoadScene path="guid:4fdc206380022a482c79074b12ea9e11" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="exec Walker openSkillTree"/>
+	<WaitUntil watch="SkillTree.Open" target="Walker" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<Tap slot="Gamepad.B" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
+	<DevCommand line="exec Walker openTraining"/>
+	<WaitUntil watch="Training.Open" target="Walker" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<!-- 포토 모드 · 재생 막대 -->
+	<LoadScene path="guid:0a90a1bed33079165be960ce16c27d1e" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="photo.on"/>
+	<WaitUntil watch="PhotoMode.Active" equals="1" timeoutFrames="10"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<DevCommand line="photo.off"/>
+	<WaitUntil watch="PhotoMode.Active" equals="0" timeoutFrames="10"/>
+	<LoadScene path="guid:0a90a1bed33079165be960ce16c27d1e" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<ReplayStartRecording keyIntervalTicks="30"/>
+	<WaitUntil watch="Replay.RecordedTicks" atLeast="90" timeoutFrames="300"/>
+	<ReplayStopRecording file="uiscreens.swreplay"/>
+	<ReplayStartPlayback file="uiscreens.swreplay"/>
+	<WaitUntil watch="Replay.BarOpen" equals="1" timeoutFrames="5"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<ExpectReplayFinished timeoutFrames="120"/>
+	<WaitUntil watch="Replay.BarOpen" equals="0" timeoutFrames="5"/>
+	<!-- 타이틀 메뉴 · 허브 HUD(카드 탁자) -->
+	<LoadScene path="guid:ac9a07ae3c134a3f76c5d51792e7e6cd" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:bf80ccef202c6b984f26e57be78425bd" timeoutFrames="60"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<LoadScene path="guid:57d6125ff94a46bfb947271e54e65b52" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<!-- 업적(사격장의 플레이어가 연다) -->
+	<DevCommand line="minigame.enter shooter3d"/>
+	<WaitUntil watch="Minigame.Active" is="shooter3d" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="exec Player openAchievements"/>
+	<WaitUntil watch="AchievementScreen.Open" target="Player" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="60" render="true"/>
+</Scenario>

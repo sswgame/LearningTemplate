@@ -173,6 +173,51 @@ namespace AnimationVisibilityTickTestInternal
         void captureTip( const SkeletalMeshComponent& skeletalMesh ) { _tipHeight = skeletalMesh.getModelSpaceTransforms()[2].getTranslation()._y; }
     };
 
+    /** @brief `BasePose` 에서 루트를 위로 옮기는 작업입니다 — 리더를 따르는 유닛이 받은 포즈 위에 제 포즈를 쓰는 경우입니다. */
+    class RootRaiseTask final
+    {
+    public:
+        static constexpr float32 kRaise = 5.0f;
+
+        static const AnimationPhaseTaskTable& getPhaseTaskTable()
+        {
+            static constexpr AnimationPhaseTaskTable kPhaseTask =
+                AnimationPhaseTaskTable::make<&RootRaiseTask::isAnimationActive, &RootRaiseTask::getPoseAccess, &RootRaiseTask::runAnimationPhase>();
+            return kPhaseTask;
+        }
+
+        bool                isAnimationActive() const { return true; }
+        AnimationPoseAccess getPoseAccess() const { return AnimationPoseAccess::Writes; }
+        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& )
+        {
+            if ( phase != AnimationPhase::BasePose )
+                return;
+            Pose&         pose = skeletalMesh.getLocalPose();
+            BoneTransform root = pose.getBoneTransform( 0 );
+            root._translation._y += kRaise;
+            pose.setBoneTransform( 0, root );
+        }
+    };
+
+    /** @brief 마무리할 일이 있는지 스스로 답하는 작업입니다 — 없다고 답한 프레임에는 마무리가 불리지 않는다. */
+    class OptionalFinishTask final
+    {
+    public:
+        bool   _bFinishNeeded{ false };
+        uint32 _finishCount{ 0 };
+
+        static const AnimationPhaseTaskTable& getPhaseTaskTable()
+        {
+            static constexpr AnimationPhaseTaskTable kPhaseTask = AnimationPhaseTaskTable::makeWithoutPhases<&OptionalFinishTask::isAnimationActive>()
+                                                                      .withFinish<&OptionalFinishTask::finishAnimationFrame, &OptionalFinishTask::isFinishNeeded>();
+            return kPhaseTask;
+        }
+
+        bool isAnimationActive() const { return true; }
+        bool isFinishNeeded( const SkeletalMeshComponent& ) const { return _bFinishNeeded; }
+        void finishAnimationFrame( SkeletalMeshComponent& ) { ++_finishCount; }
+    };
+
     /** @brief 엔진 데이터(`animation_lod.xml`)와 같은 모양의 표 — 가까우면 매 프레임, 멀수록 2 · 4 · 8 프레임, 화면 밖 판정 캐릭터는 1. */
     AnimationLODSettings makeSettings()
     {
@@ -514,6 +559,132 @@ SW_TEST_CASE( AnimationVisibilityTickTest, PostProcessWriteReachesModelSpaceAndC
     runFrame( *pMesh, 1.0f / 60.0f, 2 );
     pMesh->captureAnimationResult();
     SW_EXPECT_NEAR( 2.0f, captureTask._tipHeight, 1e-4f );
+}
+
+/**
+ * @brief [AnimationVisibilityTickTest] 리더와 같은 스켈레톤의 따르는 유닛은 리더의 최종 모델 공간(후처리까지)을 받고, 제 작업이 포즈를 쓰면 제 포즈로 다시 구한다
+ * @details 변이: 리더의 `BasePose` 모델 공간을 받으면 칼끝이 후처리 전 높이로 남고, 제 작업이 쓴 유닛까지 리더 것을 받으면 올린 루트가 사라진다.
+ *          내용 토큰이 다른 스켈레톤(본 이름만 같다)은 본 이름 표로 옮겨 같은 모델 공간이 된다.
+ */
+SW_TEST_CASE( AnimationVisibilityTickTest, FollowerOfSameSkeletonTakesLeaderFinalModelSpace )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    constexpr uint32           kUnitCount = 4;
+    const shared_ptr<Skeleton> skeleton   = makeArmSkeleton();
+    GameObjectManager          manager;
+    SkeletalMeshComponent*     arrMesh[kUnitCount]{};
+    const utf8* const          arrName[kUnitCount]{ "Body", "Part", "RaisedPart", "VariantPart" };
+    for ( uint32 index = 0; index < kUnitCount; ++index )
+    {
+        GameObject* pObject = manager.createGameObject( hashed_string( arrName[index] ) );
+        SW_REQUIRE_NOT_NULL( pObject );
+        arrMesh[index] = pObject->addComponent<SkeletalMeshComponent>();
+        SW_REQUIRE_NOT_NULL( arrMesh[index] );
+        arrMesh[index]->setSkeleton( index == 3 ? makeArmSkeleton() : skeleton ); // 마지막은 본 이름만 같고 내용 토큰이 다르다
+    }
+    ScriptedSwingTask  swingTask; // 몸: `BasePose` 에서 팔을 돌린다
+    TipLiftTask        liftTask;  // 몸: `PostProcess` 에서 칼끝을 올린다 — 따르는 유닛은 이 최종 포즈를 받는다
+    RootRaiseTask      raiseTask; // 따르는 유닛 하나는 받은 포즈 위에 제 포즈를 쓴다
+    const Subscription swingRegistration = arrMesh[0]->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), swingTask );
+    const Subscription liftRegistration  = arrMesh[0]->registerAnimationPhaseTask( TipLiftTask::getPhaseTaskTable(), liftTask );
+    const Subscription raiseRegistration = arrMesh[2]->registerAnimationPhaseTask( RootRaiseTask::getPhaseTaskTable(), raiseTask );
+    for ( uint32 index = 1; index < kUnitCount; ++index )
+    {
+        arrMesh[index]->setLeaderPose( arrMesh[0] );
+    }
+    manager.beginPlay();
+    for ( uint32 frame = 0; frame < 3; ++frame )
+    {
+        manager.update( GameSeconds{ 1.0f / 60.0f } );
+    }
+
+    const vector<float4x4>& listBody = arrMesh[0]->getModelSpaceTransforms();
+    SW_REQUIRE_EQUAL( size_t( 3 ), listBody.size() );
+    const float3 bodyTip = listBody[ScriptedSwingTask::kTipBone].getTranslation();
+    SW_EXPECT_TRUE( MathUtil::abs( bodyTip._x ) > 1e-3f ); // 팔이 돌았다 — 레퍼런스 포즈와 구별된다
+    const uint32 arrPlainFollower[]{ 1u, 3u };
+    for ( const uint32 index : arrPlainFollower )
+    {
+        const vector<float4x4>& listPart = arrMesh[index]->getModelSpaceTransforms();
+        SW_REQUIRE_EQUAL( listBody.size(), listPart.size() );
+        for ( size_t boneIndex = 0; boneIndex < listBody.size(); ++boneIndex )
+        {
+            SW_EXPECT_TRUE( ( listBody[boneIndex].getTranslation() - listPart[boneIndex].getTranslation() ).getLength() < 1e-5f );
+        }
+    }
+    const vector<float4x4>& listRaised = arrMesh[2]->getModelSpaceTransforms();
+    SW_REQUIRE_EQUAL( listBody.size(), listRaised.size() );
+    SW_EXPECT_NEAR( listBody[0].getTranslation()._y + RootRaiseTask::kRaise, listRaised[0].getTranslation()._y, 1e-4f );
+    SW_EXPECT_NEAR( bodyTip._y + RootRaiseTask::kRaise, listRaised[ScriptedSwingTask::kTipBone].getTranslation()._y, 1e-4f );
+}
+
+/**
+ * @brief [AnimationVisibilityTickTest] 모델 공간 번호는 본을 다시 구한 때에만 달라진다 — 포즈를 만들지 않는 프레임(화면 밖)은 그대로라 본에서 파생한 값(소켓 부품 자리)을 다시 구하지 않는다
+ * @details 변이: 번호를 프레임마다 올리면 화면 밖 유닛의 소켓 부품을 매 프레임 다시 놓고, 평가 밖 포즈 쓰기(`applyExternalPose`)에서 올리지 않으면 소켓이 그 포즈를 따라가지 않는다.
+ */
+SW_TEST_CASE( AnimationVisibilityTickTest, ModelSpaceRevisionChangesOnlyWhenBonesAreRebuilt )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    const AnimationLODSettings settings = makeSettings();
+    GameObjectManager          manager;
+    GameObject*                pObject = manager.createGameObject( hashed_string( "Walker" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setSkeleton( makeArmSkeleton() );
+    ScriptedSwingTask  task;
+    const Subscription registration = pMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), task );
+    const float32      deltaSeconds = 1.0f / 60.0f;
+
+    pMesh->applyAnimationLOD( AnimationLODState::makeState( settings, 0.5f, true, nullptr ) );
+    runFrame( *pMesh, deltaSeconds, 1 );
+    const uint64 firstRevision = pMesh->getModelSpaceRevision();
+    runFrame( *pMesh, deltaSeconds, 2 );
+    const uint64 visibleRevision = pMesh->getModelSpaceRevision();
+    SW_EXPECT_TRUE( visibleRevision != firstRevision ); // 보이는 프레임은 본을 다시 구한다
+
+    pMesh->applyAnimationLOD( AnimationLODState::makeState( settings, 0.0f, false, nullptr ) );
+    runFrame( *pMesh, deltaSeconds, 3 );
+    runFrame( *pMesh, deltaSeconds, 4 );
+    SW_EXPECT_FALSE( pMesh->isPoseNeededThisFrame() );
+    SW_EXPECT_EQUAL( visibleRevision, pMesh->getModelSpaceRevision() ); // 화면 밖 — 시간만 흐르고 본은 그대로다
+
+    pMesh->applyExternalPose();
+    SW_EXPECT_TRUE( pMesh->getModelSpaceRevision() != visibleRevision ); // 평가 밖에서 고친 포즈도 번호를 올린다
+}
+
+/**
+ * @brief [AnimationVisibilityTickTest] 직렬 마무리는 마무리할 일이 있다고 답한 유닛만 부른다 — 묻는 훅이 없는 작업은 늘 불린다
+ * @details 변이: 워커가 적은 칸을 보지 않으면 없다고 답한 프레임에도 불리고, 칸을 유닛과 어긋나게 읽으면 늘 불려야 하는 유닛의 루트 이동이 빠진다.
+ */
+SW_TEST_CASE( AnimationVisibilityTickTest, FinishRunsOnlyWhenFinishNeeded )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    constexpr GameSeconds kFrame{ 1.0f / 60.0f };
+    GameObjectManager     manager;
+    GameObject*           pOptional = manager.createGameObject( hashed_string( "Optional" ) );
+    GameObject*           pAlways   = manager.createGameObject( hashed_string( "Always" ) );
+    SW_REQUIRE_NOT_NULL( pOptional );
+    SW_REQUIRE_NOT_NULL( pAlways );
+    SkeletalMeshComponent* pOptionalMesh = pOptional->addComponent<SkeletalMeshComponent>();
+    SkeletalMeshComponent* pAlwaysMesh   = pAlways->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pOptionalMesh );
+    SW_REQUIRE_NOT_NULL( pAlwaysMesh );
+    pOptionalMesh->setSkeleton( makeArmSkeleton() );
+    pAlwaysMesh->setSkeleton( makeArmSkeleton() );
+    OptionalFinishTask optionalTask;
+    ScriptedSwingTask  alwaysTask; // 묻는 훅이 없다 — 프레임마다 마무리가 루트 이동을 더한다
+    const Subscription optionalRegistration = pOptionalMesh->registerAnimationPhaseTask( OptionalFinishTask::getPhaseTaskTable(), optionalTask );
+    const Subscription alwaysRegistration   = pAlwaysMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), alwaysTask );
+    manager.beginPlay();
+
+    manager.update( kFrame );
+    manager.update( kFrame );
+    SW_EXPECT_EQUAL( 0u, optionalTask._finishCount );
+    optionalTask._bFinishNeeded = true;
+    manager.update( kFrame );
+    SW_EXPECT_EQUAL( 1u, optionalTask._finishCount );
+    SW_EXPECT_NEAR( 1.5f * 3.0f / 60.0f, alwaysTask.getRootTravel(), 1e-5f );
 }
 
 SW_TEST_FILE_END()

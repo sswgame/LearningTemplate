@@ -7,9 +7,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/pair.h"
 #include "Core/Encoding/HexUtil.h"
-#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/Hash.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -35,7 +33,6 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
-#include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
 namespace sw::editor
 {
@@ -81,7 +78,7 @@ namespace sw::editor
 
         [[nodiscard]] bool tryGetObjectCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const GameObjectManager* pActive = editor::getActiveObjectManager();
+            const GameObjectManager* pActive = editor::EditorSceneUtil::getActiveObjectManager();
             if ( pActive == nullptr )
                 return false;
             uint32 count = 0;
@@ -96,7 +93,7 @@ namespace sw::editor
 
         [[nodiscard]] bool tryGetSelectionCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorSelectionSubsystem* const pSelection = editor::findMainSceneSelection();
+            const EditorSelectionSubsystem* const pSelection = editor::EditorFocusUtil::findMainSceneSelection();
             if ( pSelection == nullptr )
                 return false;
             outValue = static_cast<float64>( pSelection->getSelectedObjectCount() );
@@ -106,7 +103,7 @@ namespace sw::editor
         /** @brief 디버그 대상(`DebugHUDRegistrySubsystem::getTarget`)을 메인 씬의 첫 선택과 견줍니다(씬 뷰 HUD 가 선택을 따르는지). 선택이 없으면 `None` 입니다. */
         [[nodiscard]] bool tryGetDebugTargetFollowsSelection( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            const EditorSelectionSubsystem* const pSelection = editor::findMainSceneSelection();
+            const EditorSelectionSubsystem* const pSelection = editor::EditorFocusUtil::findMainSceneSelection();
             if ( pSelection == nullptr )
                 return false;
             const uint64 selectedID = pSelection->getPrimaryObjectID();
@@ -119,7 +116,7 @@ namespace sw::editor
 
         [[nodiscard]] bool tryGetSelectedIsEditorCamera( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorSelectionSubsystem* const pSelection = editor::findMainSceneSelection();
+            const EditorSelectionSubsystem* const pSelection = editor::EditorFocusUtil::findMainSceneSelection();
             if ( pSelection == nullptr )
                 return false;
             const GameObject*      pPrimary = pSelection->getPrimaryObject();
@@ -139,7 +136,7 @@ namespace sw::editor
         /** @brief Ctrl+Z 가 가는 스택(포커스한 문서 패널의 스택, 없으면 메인 스택 — 감사 E-3)의 기록 수입니다. History 창이 보이는 것과 같다. */
         [[nodiscard]] bool tryGetUndoCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const CommandStack* pStack = findWatchCommandStack( editor::getFocusedCommandStack(), "Editor.UndoCount" );
+            const CommandStack* pStack = findWatchCommandStack( editor::EditorFocusUtil::getFocusedCommandStack(), "Editor.UndoCount" );
             if ( pStack == nullptr )
                 return false;
             outValue = static_cast<float64>( pStack->getCommandCount() );
@@ -149,7 +146,7 @@ namespace sw::editor
         /** @brief Ctrl+Z 가 되돌릴 명령(위치 바로 앞)이 쥔 바이트입니다(`CommandStack::measureHeldBytes`). 되돌릴 것이 없으면 0 — 거래 하나의 크기 판정(설계 E-6 · E-7). */
         [[nodiscard]] bool tryGetLastUndoBytes( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const CommandStack* pStack = findWatchCommandStack( editor::getFocusedCommandStack(), "Editor.LastUndoBytes" );
+            const CommandStack* pStack = findWatchCommandStack( editor::EditorFocusUtil::getFocusedCommandStack(), "Editor.LastUndoBytes" );
             if ( pStack == nullptr )
                 return false;
             const size_t index = pStack->getCurrentIndex();
@@ -160,7 +157,7 @@ namespace sw::editor
         /** @brief Ctrl+Z 가 가는 스택의 위치입니다(`tryGetUndoCount` 와 같은 스택). */
         [[nodiscard]] bool tryGetUndoIndex( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const CommandStack* pStack = findWatchCommandStack( editor::getFocusedCommandStack(), "Editor.UndoIndex" );
+            const CommandStack* pStack = findWatchCommandStack( editor::EditorFocusUtil::getFocusedCommandStack(), "Editor.UndoIndex" );
             if ( pStack == nullptr )
                 return false;
             outValue = static_cast<float64>( pStack->getCurrentIndex() );
@@ -173,16 +170,16 @@ namespace sw::editor
             const CommandStack* pMainStack = findWatchCommandStack( editor::findSubsystem<CommandStack>(), "Editor.ToolFocusIsMain" );
             if ( pMainStack == nullptr )
                 return false;
-            if ( editor::getActiveScene() == nullptr )
+            if ( editor::EditorSceneUtil::getActiveScene() == nullptr )
                 return false; // 열린 씬이 없으면 값이 없다
-            outValue = editor::getFocusedScene() == editor::getActiveScene() && editor::getFocusedCommandStack() == pMainStack ? 1.0 : 0.0;
+            outValue = editor::EditorFocusUtil::getFocusedScene() == editor::EditorSceneUtil::getActiveScene() && editor::EditorFocusUtil::getFocusedCommandStack() == pMainStack ? 1.0 : 0.0;
             return true;
         }
 
         /** @brief 고른 오브젝트 이름(이름 순, 쉼표로 이음). 아무것도 고르지 않았으면 `(none)` 입니다. */
         bool makeSelectedNames( string& outText )
         {
-            const EditorSelectionSubsystem* const pSelection = editor::findMainSceneSelection();
+            const EditorSelectionSubsystem* const pSelection = editor::EditorFocusUtil::findMainSceneSelection();
             if ( pSelection == nullptr )
                 return false;
             vector<GameObject*> listSelected;
@@ -203,7 +200,7 @@ namespace sw::editor
         /** @brief Ctrl+Z 가 가는 스택을 `<위치>/<수>:<레이블>|<레이블>…` 로 씁니다(아래에서 위로). */
         bool makeUndoState( string& outText )
         {
-            const CommandStack* pStack = editor::getFocusedCommandStack();
+            const CommandStack* pStack = editor::EditorFocusUtil::getFocusedCommandStack();
             if ( pStack == nullptr )
                 return false;
             StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -220,13 +217,13 @@ namespace sw::editor
 
         [[nodiscard]] bool tryGetSceneHash( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
         {
-            uint64 hash = 0;
-            if ( computeEditedSceneHash( hash ) == false )
+            const optional<uint64> hash = EditorWatchUtil::computeEditedSceneHash();
+            if ( hash.has_value() == false )
             {
                 outValue.setText( "no edited scene" );
                 return false;
             }
-            outValue.setText( HexUtil::encodeUint64( hash ) );
+            outValue.setText( HexUtil::encodeUint64( *hash ) );
             return true;
         }
 
@@ -257,17 +254,17 @@ namespace sw::editor
         /** @brief 씬 내용 · 선택 · 되돌리기 스택 · 변경 표시를 한 해시로 접습니다. 경계 하나를 넘은 뒤 "편집 상태가 그대로다" 를 한 줄로 단언합니다. */
         [[nodiscard]] bool tryGetEditorStateHash( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
         {
-            uint64                                sceneHash = 0;
+            const optional<uint64>                sceneHash = EditorWatchUtil::computeEditedSceneHash();
             string                                selected;
             string                                undoState;
             const EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
-            const bool                            bReadable  = pWorkspace != nullptr && computeEditedSceneHash( sceneHash ) && makeSelectedNames( selected ) && makeUndoState( undoState );
+            const bool                            bReadable  = pWorkspace != nullptr && sceneHash.has_value() && makeSelectedNames( selected ) && makeUndoState( undoState );
             if ( bReadable == false )
             {
                 outValue.setText( "no editor state" );
                 return false;
             }
-            uint64 hash = Hash::compute<HashAlgorithm::Local>( sceneHash, Hash::compute( selected, TextCase::Exact ) );
+            uint64 hash = Hash::compute<HashAlgorithm::Local>( *sceneHash, Hash::compute( selected, TextCase::Exact ) );
             hash        = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute( undoState, TextCase::Exact ) );
             hash        = Hash::compute<HashAlgorithm::Local>( hash, pWorkspace->isSceneUnsaved() ? 1u : 0u );
             outValue.setText( HexUtil::encodeUint64( hash ) );
@@ -292,7 +289,7 @@ namespace sw::editor
         /** @brief `-gv_editorWatchObject` 오브젝트 자신의 활성 비트(1 또는 0)입니다. */
         [[nodiscard]] bool tryGetObjectActive( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const GameObject* pObject = findWatchedObject();
+            const GameObject* pObject = EditorWatchUtil::findWatchedObject();
             if ( pObject == nullptr )
                 return false;
             outValue = pObject->isActiveSelf() ? 1.0 : 0.0;
@@ -302,7 +299,7 @@ namespace sw::editor
         /** @brief `-gv_editorWatchObject` 오브젝트를 에디터에서만 숨겼으면 1 입니다. */
         [[nodiscard]] bool tryGetObjectHiddenInEditor( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const GameObject* pObject = findWatchedObject();
+            const GameObject* pObject = EditorWatchUtil::findWatchedObject();
             if ( pObject == nullptr )
                 return false;
             outValue = pObject->isRenderHidden() ? 1.0 : 0.0;
@@ -339,55 +336,6 @@ namespace sw::editor
             return true;
         }
     } // namespace
-
-    /**
-     * @brief 편집 중인 씬의 내용 해시입니다. 오브젝트마다 (이름, 부모 이름, 상태 XML — 다른 오브젝트 참조는 빼고)를 이름 순으로 접습니다.
-     * @details 씬 뷰 카메라(에디터 카메라 오브젝트)는 뺀다 — 카메라를 움직이는 것은 편집이 아니다. 상태 XML 은 저장과 같은 직렬화기라 인스펙터로 고친 값이 다 들어간다.
-     *          `-gv_automationHashDump=1` 이면 오브젝트마다 해시를 로그로 남긴다(두 시점의 로그를 비교해 바뀐 오브젝트를 찾는다).
-     */
-    bool computeEditedSceneHash( uint64& outHash )
-    {
-        const GameObjectManager* pActive = editor::getActiveObjectManager();
-        if ( pActive == nullptr )
-            return false;
-        vector<pair<string, uint64>> listEntry;
-        ObjectSaveParams             params{ SerializePurpose::Authoring };
-        params._bOmitExternalParent = SW_TRUE;
-        pActive->forEachGameObject( DevSceneIterationAccess::getKey(), [&listEntry, &params]( const GameObject* pObject )
-        {
-            if ( pObject == nullptr || pObject->isPendingDestroy() )
-                return;
-            const CameraComponent* pCamera = pObject->getComponent<CameraComponent>();
-            if ( pCamera != nullptr && pCamera->getRole() == CameraRole::Viewport )
-                return;
-            const GameObject*                        pParent = pObject->getParent();
-            StringBuilder<constant::buffer::kMax256> keyBuilder;
-            keyBuilder.appendFormat( "%#|%#", pObject->getName().c_str(), pParent != nullptr ? pParent->getName().c_str() : "" );
-            string                 key   = keyBuilder.toString();
-            const expected<string> state = ObjectStateSerializer::save( pObject, SerializeFormat::XML, params );
-            if ( state.has_value() == false )
-            {
-                // 저장하지 못한 오브젝트는 0 으로 접는다 — 해시가 같아 보이지 않게 오류를 남긴다.
-                SW_LOG_ERROR_ID( "EditorWorkspaceWatches.StateNotSaved", "Scene hash: '%#' could not be saved: %#", pObject->getName().c_str(), state.error() );
-                listEntry.emplace_back( std::move( key ), uint64{ 0 } );
-                return;
-            }
-            listEntry.emplace_back( std::move( key ), Hash::compute( *state, TextCase::Exact ) );
-        } );
-        VectorUtil::sort( listEntry );
-        const GlobalVariableInfo* pDump = editor::getSubsystem<GlobalVariableManager>().findVariable( "gv_automationHashDump" );
-        const bool                bDump = pDump != nullptr && pDump->getValue<int32>() != 0;
-        uint64                    hash  = Hash::kSeed64;
-        for ( const pair<string, uint64>& entry : listEntry )
-        {
-            hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute( entry.first, TextCase::Exact ) );
-            hash = Hash::compute<HashAlgorithm::Local>( hash, entry.second );
-            if ( bDump )
-                SW_LOG_INFO_ID( "EditorWorkspaceWatches.SceneHashItem", "[Scenario] scene hash item %# %#", entry.first.c_str(), HexUtil::encodeUint64( entry.second ).c_str() );
-        }
-        outHash = hash;
-        return true;
-    }
 
     SW_AUTOMATION_WATCH( editorPlayState, "Editor.PlayState", "PlaySessionState name of the play session", &tryGetPlayState, Simulation );
     SW_AUTOMATION_WATCH( editorPlaySimulating, "Editor.PlaySimulating", "While a session runs: 1 simulating (ejected or Simulate), 0 the player is possessed",

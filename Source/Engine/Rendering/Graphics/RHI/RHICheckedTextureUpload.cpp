@@ -124,6 +124,11 @@ namespace sw
                              texture.getPacked() );
             return readback;
         }
+        if ( pInfo->_sampleCount != 1 )
+        {
+            SW_LOG_ERROR_ID( "RHI.TextureReadbackRejected", "%#: 텍스처 %# 는 멀티샘플이다 - 단일 샘플 텍스처에 푼 뒤 읽는다", pCaller, texture.getPacked() );
+            return readback;
+        }
         // 깊이는 백엔드가 고른 네이티브 형식(D24S8 · D32 · typeless)과 상관없이 깊이 성분만 float32 로 낸다.
         const RHIFormat layoutFormat = pInfo->_bDepthStencil != SW_FALSE ? kRHIDepthReadbackFormat : pInfo->_format;
         if ( RHITextureMipSpan::computeLayout( layoutFormat, pInfo->_width, pInfo->_height, mip, readback._layout ) == false )

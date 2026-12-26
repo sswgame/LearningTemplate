@@ -430,7 +430,7 @@ SW_TEST_CASE( BodyDataEditTest, PlaceSkinLayerFromPickedUV )
 /** @brief [CharacterEditorViewModelTest] 몸 데이터 편집도 문서의 미저장이다 — 패널의 미저장 표시 · 닫기 확인이 보는 `isUnsaved` 에 빠져 있으면 창을 닫을 때 편집이 사라진다(감사 G-12) */
 SW_TEST_CASE( CharacterEditorViewModelTest, BodyDataEditsMakeTheDocumentDirty )
 {
-    AssetWriter              writer;
+    AssetWriter              writer{ AssetWriteBaseline::Captured };
     CommandStack             stack{ kTestLimit };
     CharacterEditorViewModel model{ writer, stack, CharacterEditorViewModel::InteractionDelegate{} };
     SW_EXPECT_FALSE( model.isUnsaved() );
@@ -446,7 +446,7 @@ SW_TEST_CASE( CharacterEditorViewModelTest, BodyDataEditsMakeTheDocumentDirty )
 /** @brief [CharacterEditorViewModelTest] 창의 "Don't Save"(`revert`)는 몸 데이터 셋의 편집을 모두 버린다 */
 SW_TEST_CASE( CharacterEditorViewModelTest, RevertDiscardsBodyDataEdits )
 {
-    AssetWriter              writer;
+    AssetWriter              writer{ AssetWriteBaseline::Captured };
     CommandStack             stack{ kTestLimit };
     CharacterEditorViewModel model{ writer, stack, CharacterEditorViewModel::InteractionDelegate{} };
     BodyDataEditModel&       shapes   = model.getBodyShapesModel();

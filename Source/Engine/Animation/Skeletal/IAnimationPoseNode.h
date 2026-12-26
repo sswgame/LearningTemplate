@@ -264,7 +264,7 @@ namespace sw
 
     /**
      * @struct AnimationPoseNodeType
-     * @brief 포즈 노드 종류 하나의 계약입니다 — 입력 수 · 종류가 요구하는 칸의 검사 · 생성 함수. 로드(`AnimationGraphAsset::parsePoseNode`)와 생성(`AnimationPoseNodeSet`)이 같은 계약을 본다.
+     * @brief 포즈 노드 종류 하나의 계약입니다 — 입력 수 · 종류가 요구하는 칸의 검사 · 생성 함수. 로드(`AnimationGraphAsset::assignPoseNode`)와 생성(`AnimationPoseNodeSet`)이 같은 계약을 본다.
      */
     struct AnimationPoseNodeType
     {
@@ -283,8 +283,7 @@ namespace sw
     class SW_API AnimationPoseNodeRegistrySubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        SW_SUBSYSTEM_NAME( "AnimationPoseNodeRegistrySubsystem" );
+        SW_SUBSYSTEM_NAME( "AnimationPoseNodeRegistrySubsystem", MemoryTag::Animation );
 
         /** @brief 엔진 노드가 든 표를 만듭니다. */
         AnimationPoseNodeRegistrySubsystem();

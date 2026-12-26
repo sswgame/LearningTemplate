@@ -7,7 +7,7 @@
  *          적 배치는 씬 데이터(PROPERTY), 적 수치는 게임 서비스 `MonsterCatalog`(Hub 의 `*.monsters.xml`)이다.
  *          판이 끝나면(승리 · 패배) `_resultHold` 뒤 미니게임을 끝낸다(디렉터 계약 ③) — 승리는 결과 값 `heal`(`_victoryHeal`)만 내보내고 허브 캐릭터를 직접 고치지 않는다
  *          (허브의 `MinigameRewardComponent` 가 표대로 이펙트로 건다).
- *          장르 완결 루프 시나리오: `dev/automation/testbed/kit_demo_action_combat.scenario.xml`.
+ *          장르 완결 루프 시나리오: `dev/game/automation/kit_demos/kit_demo_action_combat.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -74,7 +74,9 @@ namespace sw
         FUNCTION( Watch = "ActionCombat.Phase", Tooltip = "ActionCombatPhase name of the action combat game" )
         ActionCombatPhase getPhase() const { return _phase; }
         FUNCTION( Watch = "ActionCombat.Alive", Tooltip = "Living enemies in the action combat room" )
-        int32         getAliveEnemyCount() const { return _room.getAliveEnemyCount(); }
+        int32 getAliveEnemyCount() const { return _room.getAliveEnemyCount(); }
+        FUNCTION( Watch = "ActionCombat.Projectiles", Tooltip = "Enemy projectiles in flight in the action combat room" )
+        int32         getProjectileCount() const { return static_cast<int32>( _room.getProjectiles().size() ); }
         int32         getPlayerHP() const { return _playerHP; }
         int32         getPlayerMaxHP() const { return _playerMaxHP; }
         const float2& getPlayerPosition() const { return _playerPosition; }
@@ -149,6 +151,8 @@ namespace sw
         FacingDirection _facing{ FacingDirection::Right };
         PROPERTY( RuntimeState, Watch = "ActionCombat.PlayerHP", Tooltip = "Player HP in the action combat run" )
         int32 _playerHP{ 100 };
+        PROPERTY( RuntimeState, Min = 0, Watch = "ActionCombat.PlayerHits", Tooltip = "Hits that damaged the player in this run" )
+        int32 _playerHitCount{ 0 };
         PROPERTY( RuntimeState )
         ActionCombatPhase _phase{ ActionCombatPhase::Hall };
         PROPERTY( RuntimeState )

@@ -8,7 +8,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
@@ -431,11 +431,11 @@ SW_TEST_CASE( AsyncFileIOTest, OpenAndReadRangeOpensOnBackendThread )
         settings._backendKind = kind;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
-        std::thread::id     openThreadID{};
+        sw::thread::id     openThreadID{};
         sw::AsyncReadResult rangeResult{};
         const sw::AsyncFileOpenDelegate     onOpen        = SW_DELEGATE_LAMBDA( sw::AsyncFileOpenDelegate, [&openThreadID]( const sw::DiskPath& filePath )
         {
-            openThreadID = std::this_thread::get_id();
+            openThreadID = sw::ThreadUtil::getCurrentThreadID();
             return sw::AsyncFileHandle::open( filePath );
         } );
         const sw::AsyncReadCompleteDelegate onComplete    = SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&rangeResult]( sw::AsyncReadResult& result )
@@ -456,7 +456,7 @@ SW_TEST_CASE( AsyncFileIOTest, OpenAndReadRangeOpensOnBackendThread )
         SW_EXPECT_TRUE( rangeResult.hasSucceeded() );
         SW_EXPECT_EQUAL( rangeResult._bytes.size(), size_t{ 3000 } );
         SW_EXPECT_TRUE( matchesFileRange( rangeResult._bytes, 1000 ) );
-        SW_EXPECT_TRUE( openThreadID != std::thread::id{} && openThreadID != std::this_thread::get_id() );
+        SW_EXPECT_TRUE( openThreadID != sw::thread::id{} && openThreadID != sw::ThreadUtil::getCurrentThreadID() );
         SW_EXPECT_TRUE( missing.getStatus() == sw::AsyncIOStatus::FileNotFound );
         io.shutdown();
     }

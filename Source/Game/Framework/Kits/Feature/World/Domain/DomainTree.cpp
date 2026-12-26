@@ -87,7 +87,7 @@ namespace sw
             if ( domain._serial == serial || isAncestor( serial, domain._serial ) )
                 outListSerial.push_back( domain._serial );
         }
-        std::sort( outListSerial.begin(), outListSerial.end(), [this]( uint32 left, uint32 right )
+        VectorUtil::sort( outListSerial, [this]( uint32 left, uint32 right )
         {
             const int32 leftDepth  = computeDepth( left );
             const int32 rightDepth = computeDepth( right );
@@ -147,6 +147,22 @@ namespace sw
                 return pDomain->_serial;
         }
         return 0;
+    }
+
+    void DomainTree::collectNestedWorldMembers( uint32 serial, vector<GameObjectHandle>& outListObject ) const
+    {
+        outListObject.clear();
+        const uint32 world = findWorldOfDomain( serial );
+        for ( const DomainState& domain : _listDomain )
+        {
+            if ( isAncestor( serial, domain._serial ) == false || findWorldOfDomain( domain._serial ) == world )
+                continue;
+            for ( const DomainMember& member : domain._listMember )
+            {
+                outListObject.push_back( member._object );
+            }
+        }
+        VectorUtil::sort( outListObject );
     }
 
     uint32 DomainTree::findByCaster( GameObjectHandle caster ) const

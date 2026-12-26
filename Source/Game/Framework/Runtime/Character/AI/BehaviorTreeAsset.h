@@ -24,7 +24,7 @@ namespace sw
 
     /**
      * @struct BehaviorTreeNames
-     * @brief 노드 종류 · 중단 규칙의 이름 읽기입니다(종류 분류는 `BehaviorTree::getShape`). 이름은 열거형의 리플렉션(`ENUM()`)이 정본이고, 이름 쓰기는 getEnumName 이다.
+     * @brief 노드 종류 · 중단 규칙의 이름 읽기입니다(종류 분류는 `BehaviorTree::getCategory`). 이름은 열거형의 리플렉션(`ENUM()`)이 정본이고, 이름 쓰기는 getEnumName 이다.
      */
     struct SW_GAME_API BehaviorTreeNames
     {

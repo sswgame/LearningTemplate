@@ -2,6 +2,7 @@
 
 #include "Engine/Platform/Input/Linux/LinuxGamepadBackend.h"
 
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -9,6 +10,12 @@
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 #include "Engine/Platform/Input/Devices/EvdevGamepadLayout.h"
+
+#include <cerrno>
+#include <fcntl.h>
+#include <linux/input.h>
+#include <linux/joystick.h>
+#include <sys/ioctl.h>
 
 namespace sw
 {
@@ -31,18 +38,7 @@ namespace sw
         }
         return false;
     }
-} // namespace sw
 
-#include "Core/Base/PlatformOSHeaders.h"
-
-#include <cerrno>
-#include <fcntl.h>
-#include <linux/input.h>
-#include <linux/joystick.h>
-#include <sys/ioctl.h>
-
-namespace sw
-{
     namespace
     {
         struct LinuxGamepadBackendInternal

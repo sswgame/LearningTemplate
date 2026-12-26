@@ -1,6 +1,6 @@
 /**
  * @file PackCooker.h
- * @brief 도메인 폴더(`engine` · `common` · `game` · `dev`)마다 팩 하나(`engine.pack` · `common.pack` · `game.pack` · `dev.pack`)를 베이크합니다. `App --cook-packs` · `--cook-all` 이 부릅니다.
+ * @brief 도메인(`engine` · `common` · `game` · `dlc/<이름>` · `dev/<도메인>`)마다 팩 하나(`engine.pack` · `game.pack` · `dev_engine.pack`)를 베이크합니다. `App --cook-packs` · `--cook-all` 이 부릅니다.
  * @details 무엇을 담을지(이 파일)와 어떤 바이트가 되는지(`PackStreamWriter`)를 나눈다.
  *          - 담는 것(쓰는 것만): 도메인 폴더의 파일 중 `PackConfig` 의 제외(전역 · 규칙별 폴더 · 패턴), 셰이더 원본, 다른 백엔드의 셰이더 바이너리, 빌드 타깃이 빼는
  *            종류(`AssetPaths::isExcludedForTarget`, 런타임이 같은 표로 읽지 않는다)를 지나고, 뿌리에서 참조로 닿는 것(`PackDependencySet`, 뿌리 규칙은
@@ -12,6 +12,7 @@
  *          - 증분: 팩 하나가 쿠킹 작업 하나다(`CookCache::cookFile`). 입력은 읽은 파일마다의 내용 해시와 두 폴더의 목록이고, 설정(`PackConfig` 전체 · 셰이더 폴더 ·
  *            빌드 타깃)과 그 도메인에서 고른 파일 목록은 작업 키의 설정 해시다 — 다른 팩의 참조가 바뀌어 고른 것이 달라지면 다시 굽고, 같으면 다시 쓰지 않는다.
  *            고르기는 팩 작업들 앞의 범위 하나(`PackDependency`)에서 읽는다(쿠킹 세션은 작업 밖 읽기를 막는다). 무변경 재쿠킹은 팩을 다시 쓰지 않는다.
+ *          - DLC: 매니페스트의 `dlcAppID` 를 그 도메인의 모든 팩 헤더에 적는다(마운트가 소유를 묻는다). 본편 팩은 DLC 가 있든 없든 같아야 하고 아니면 쿠킹 오류다(`PackDependencySet::validateBaseGame`).
  *          - 요약: 고르기가 도메인마다 담은 수 · 크기와 후보 수 · 크기를 한 줄씩 남긴다(`PackCooker.PackDependencyDomain`).
  */
 #pragma once
@@ -49,7 +50,7 @@ namespace sw
         Generated, ///< 쿠커가 만든 바이트(`AssetPackIndex`)
     };
 
-    /** @struct PackCookParams @brief 팩 쿠킹 한 번의 입력입니다. 모두 필수입니다. 게임 팩은 `Content/game/` 하나다. */
+    /** @struct PackCookParams @brief 팩 쿠킹 한 번의 입력입니다. 모두 필수입니다. 게임 팩은 고른 게임의 `Content/game/<게임>/resource/` 하나다. */
     struct PackCookParams
     {
         AbsolutePath   _projectRoot;                      ///< 저장소 루트의 절대 경로 — 참조 칸 표(`AssetReferenceFields::kConfigFile` · `kGeneratedFile`)를 읽는다
@@ -59,6 +60,7 @@ namespace sw
         string         _shaderFolder;                     ///< 담을 셰이더 바이너리 폴더(`dx12` 등, 쿠킹 표의 `shader_folder`)
         BuildTarget    _buildTarget{ BuildTarget::Game }; ///< 빌드 타깃 — 그 타깃이 빼는 종류를 팩에 넣지 않는다(Game 은 빼지 않는다). 이름이 작업 키 · 스테이징 폴더에 든다
         vector<string> _listStoredExtension;              ///< 압축하지 않고 담는 확장자(`PackStorageSettings` — 모드 팩 빌더와 같은 파일)
+        vector<string> _listSearchPriority;               ///< 도메인의 검색 차례(`EngineConfig._assetSearch._listAssetSearchPriority`) — 팩의 마운트 우선순위가 된다(`AssetSearchOrder`)
         bool           _bIncludeAutomation{ false };      ///< 자동화 콘텐츠(시나리오)를 담는가. 쿠킹하는 구성에 자동화 실행기가 있으면 참
         /**
          * @brief 청크 목록에 적을 팩 SHA-256 · 색인 요약을 세고, 미루는 청크 팩의 블록 해시 표를 쓰는 제공자입니다.
@@ -74,6 +76,11 @@ namespace sw
          *          팩에 없다. 닿지 않은 출처만 요청한 것(쓰지 않는 개발 파이프라인)은 정보 줄이다. 원본이 닿아도 출처가 하나도 닿지 않은 변형은 싣지 않는다(`isStrippedShaderVariant`).
          */
         PackShaderBinaryMap _mapRequestedShaderBinary;
+        /**
+         * @brief 비지 않으면 이 이름의 DLC(`dlc/<이름>` 과 그 개발 전용 팩)의 팩만 씁니다(`-cook-dlc`). 없는 이름이면 오류다.
+         * @details 고르기 · 검사 · 청크 계획은 전체 쿠킹과 같다 — 쓰는 도메인만 줄어 본편 팩과 어긋나지 않는다. 굽지 않은 도메인의 팩은 지우지 않는다.
+         */
+        string _onlyDLC;
     };
 
     /** @struct PackSplitEntry @brief 나누기(`PackCooker::splitIntoParts`)의 입력 한 줄 — 도메인 기준 경로와 디스크의 원본 크기입니다(팩 안 크기는 나누기가 어림한다). */

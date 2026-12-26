@@ -5,7 +5,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Net/Network/NetSessionSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -112,6 +112,9 @@ namespace sw
     expected<void> AccountTicketSubsystem::begin( AccountTicketParams request, IStreamTransport& transport, OnlineClientSecurity security, MonotonicMilliseconds now )
     {
         _client.shutdown(); // 이전 연결만 닫는다 — 부르는 쪽의 전송 · TLS(`acquire` 가 막 만든 것)는 그대로 쓴다
+        vector<AccountClientReply> listStaleReply;
+        (void)_account.pollReplies( listStaleReply ); // 닫힌 연결의 요청은 취소 답으로 끝난다 — 남기면 첫 `poll` 이 새 로그인의 거절로 읽는다
+        _account.setToken( LoginSessionToken{} );     // 늘 새로 로그인한다 — 앞 토큰이 남으면 앞 계정의 재접속이 함께 나가 티켓 요청을 붙잡는다
         _bPending                               = SW_FALSE;
         const expected<NetAddress> loginAddress = validateRequest( request );
         if ( loginAddress.has_value() == false )

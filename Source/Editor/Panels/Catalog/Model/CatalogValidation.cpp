@@ -62,7 +62,7 @@ namespace sw::editor
             Subscription   _subscription; ///< 마지막 멤버라 먼저 풀린다 — 콜백이 만지는 `_mutex` · `_listWarning` 보다 먼저
         };
 
-        /** @brief 맵 검사 "카탈로그 파일" — 창은 연 파일 하나를, 맵 검사는 팩 전체를 같은 판정으로 본다. 씬이 쓰는 카탈로그가 깨진 것을 플레이 전에 안다. */
+        /** @brief 맵 검사 "카탈로그 파일" — 창은 연 파일 하나를, 맵 검사는 게임이 싣는 팩과 엔진 팩 전체를 같은 판정으로 본다. 씬이 쓰는 카탈로그가 깨진 것을 플레이 전에 안다. */
         struct CatalogValidationInternal
         {
             static constexpr int32 kOrder = 100;
@@ -91,9 +91,16 @@ namespace sw::editor
 
     bool CatalogValidation::validate( const AssetTypeDesc& kind, string_view assetID, vector<string>& outListWarning )
     {
+        return validateWithLoader( SW_DELEGATE_LAMBDA( Delegate<bool()>, [&kind, assetID]()
+        { return AssetTypeRegistry::validateLoad( kind, AssetID{ assetID } ); } ),
+                                   outListWarning );
+    }
+
+    bool CatalogValidation::validateWithLoader( const Delegate<bool()>& load, vector<string>& outListWarning )
+    {
         CatalogWarningCollector collector;
         const ScopedLogContext  context{ collector.makeContext() };
-        const bool              bLoaded = AssetTypeRegistry::validateLoad( kind, AssetID{ assetID } );
+        const bool              bLoaded = load();
         outListWarning                  = collector.take();
         return bLoaded;
     }

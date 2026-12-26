@@ -25,7 +25,7 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
@@ -58,7 +58,7 @@ namespace sw
                 if ( pScene == nullptr )
                     return false;
                 const float4x4 world  = pScene->getWorldMatrix();
-                const float2   angles = computeLookAngles( float3::Zero, float3::transformVector( float3::Forward, world ) ); // 앞이 0 이면 (0, 0)
+                const float2   angles = CameraModeState::computeLookAngles( float3::Zero, float3::transformVector( float3::Forward, world ) ); // 앞이 0 이면 (0, 0)
                 outPosition           = world.getTranslation();
                 outYaw                = angles._x;
                 outPitch              = angles._y;
@@ -99,7 +99,7 @@ namespace sw
         };
 
         /** @brief 켠 프리셋과 블렌드 스택을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). */
-        const StatefulComponentRegistrar<CameraDirectorComponent> s_cameraDirectorComponentStateRegistration{ "CameraDirectorComponent" };
+        const StatefulComponentAutoRegister<CameraDirectorComponent> s_cameraDirectorComponentStateRegistration{ "CameraDirectorComponent" };
     } // namespace
 
     CameraDirectorComponent::CameraDirectorComponent( GameObject& owner )
@@ -127,6 +127,7 @@ namespace sw
         , _listNearFadeObject{}
         , _inputCheckedPresetID{}
         , _contextPreset{}
+        , _listContextHold{}
         , _listHeldContext{}
         , _listActiveContext{}
         , _headHiddenTarget{}
@@ -158,15 +159,23 @@ namespace sw
         if ( pTargeted != nullptr || playerIndex != 0 )
             return pTargeted;
         return manager.getComponentRegistry().findUnique<CameraDirectorComponent>( [&manager]( const CameraDirectorComponent& director )
-        {
-            const CameraComponent* pCamera = director.getOwner().getComponent<CameraComponent>();
-            return pCamera != nullptr && ( pCamera->getRole() == CameraRole::Game || CameraManagerComponent::isViewTarget( manager, director.getOwner().getHandle() ) );
-        } );
+        { return director.isViewDirector( manager ); } );
+    }
+
+    bool CameraDirectorComponent::isViewDirector( const GameObjectManager& manager ) const
+    {
+        const CameraComponent* const pCamera = getOwner().getComponent<CameraComponent>();
+        return pCamera != nullptr && ( pCamera->getRole() == CameraRole::Game || CameraManagerComponent::isViewTarget( manager, getOwner().getHandle() ) );
+    }
+
+    bool CameraDirectorComponent::isFollowing( GameObjectHandle object ) const
+    {
+        return _target == object || VectorUtil::contains( _listGroupTarget, object );
     }
 
     optional<bool> CameraDirectorComponent::findViewDirectorPhotoMode()
     {
-        const GameObjectManager* const       pManager  = engine::findActiveObjectManager();
+        const GameObjectManager* const       pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
         const CameraDirectorComponent* const pDirector = pManager != nullptr ? findViewDirector( *pManager ) : nullptr;
         if ( pDirector == nullptr )
             return nullopt;
@@ -479,11 +488,8 @@ namespace sw
 
     bool CameraDirectorComponent::setContext( const hashed_string& name, bool bActive )
     {
-        if ( _pCatalog->findContext( name ) == nullptr )
-        {
-            SW_LOG_ERROR_ID( "Camera.UnknownContext", "Camera context '%#' is not in '%#'", name.c_str(), _catalogPath.c_str() );
+        if ( isKnownContext( name ) == false )
             return false;
-        }
         const bool bWasActive = VectorUtil::contains( _listContext, name );
         if ( bActive == bWasActive )
             return true;
@@ -495,9 +501,36 @@ namespace sw
         return true;
     }
 
+    bool CameraDirectorComponent::isKnownContext( const hashed_string& name ) const
+    {
+        if ( _pCatalog->findContext( name ) != nullptr )
+            return true;
+        SW_LOG_ERROR_ID( "Camera.UnknownContext", "Camera context '%#' is not in '%#'", name.c_str(), _catalogPath.c_str() );
+        return false;
+    }
+
+    void CameraDirectorComponent::holdContext( const ComponentHandle& source, const hashed_string& name )
+    {
+        const CameraContextHold hold{ source, name };
+        const optional<size_t>  index = VectorUtil::findIndexBy<&CameraContextHold::_source>( _listContextHold, source );
+        if ( index.has_value() && _listContextHold[*index]._name == name )
+            return;
+        (void)isKnownContext( name ); // 모르는 이름도 적어 둔다 — 붙든 쪽이 프레임마다 다시 불러도 오류는 한 번이다
+        if ( index.has_value() )
+            _listContextHold[*index] = hold;
+        else
+            _listContextHold.push_back( hold );
+    }
+
+    void CameraDirectorComponent::releaseContext( const ComponentHandle& source )
+    {
+        VectorUtil::removeSingleBy<&CameraContextHold::_source>( _listContextHold, source );
+    }
+
     bool CameraDirectorComponent::isContextActive( const hashed_string& name ) const
     {
-        return VectorUtil::contains( _listContext, name ) || VectorUtil::contains( _listHeldContext, name );
+        const bool bHeldBySource = VectorUtil::containsBy<&CameraContextHold::_name>( _listContextHold, name );
+        return bHeldBySource || VectorUtil::contains( _listContext, name ) || VectorUtil::contains( _listHeldContext, name );
     }
 
     void CameraDirectorComponent::collectContextInput()
@@ -522,6 +555,10 @@ namespace sw
             return;
         _listActiveContext.assign( _listContext.begin(), _listContext.end() );
         _listActiveContext.insert( _listActiveContext.end(), _listHeldContext.begin(), _listHeldContext.end() );
+        for ( const CameraContextHold& hold : _listContextHold )
+        {
+            _listActiveContext.push_back( hold._name );
+        }
         const hashed_string target = _pCatalog->resolveContextPreset( _selectedPreset, _listActiveContext );
         if ( target == _contextPreset )
             return;

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 지역 그래프 편집 창 시나리오(area_graph_edit)의 자료 — 나란한 방 셋과 연결 하나. 시나리오는 사본을 고친다. -->
+<AreaGraph>
+	<Area id="hall" region="House" x="0" y="0" w="10" h="8"/>
+	<Area id="kitchen" region="House" x="10" y="0" w="10" h="8"/>
+	<Area id="vault" region="Dark" x="20" y="0" w="10" h="8"/>
+	<Link from="hall" to="kitchen" kind="Door"/>
+</AreaGraph>

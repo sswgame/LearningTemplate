@@ -20,6 +20,7 @@
 namespace sw
 {
     struct CharacterLODSectionRule;
+    class EngineDefaultAssetsSubsystem;
     class ValidationContext;
 
     class Mesh;
@@ -47,14 +48,14 @@ namespace sw
      * @struct CharacterLODSettings
      * @brief 조립한 캐릭터 메시의 LOD 표입니다(데이터 `engine/characters/character_lod.xml`):
      *        `<CharacterLODSettings><Level triangle_ratio="0.5" max_error="0.01" lock_border="true" permissive="false" prune="false"/>…</CharacterLODSettings>`.
-     * @details 리플렉션 칸이 파일 루트의 모양(받는 자식 원소 `Level`)이다. 단계는 차례를 보며 `parseRoot` 가 손으로 읽는다.
+     * @details 리플렉션 칸이 파일 루트다(되풀이하는 자식 원소 `Level`). `parseRoot` 는 읽은 단계의 차례(비율이 줄어드는지)만 본다.
      */
     REFLECT()
     struct SW_API CharacterLODSettings
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead, Name = "Level" )
+        PROPERTY( RepeatedElement, Name = "Level" )
         vector<CharacterLODLevelRule> _listLevel{};
 
         /** @brief XML 을 읽습니다. 모르는 이름, 범위 밖 값, 앞 단계보다 크거나 같은 비율은 오류이고 false 입니다(표는 부르기 전 그대로다). */
@@ -62,7 +63,7 @@ namespace sw
         /** @brief 에셋 경로의 파일을 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 기동이 읽어 둔 엔진 기본 표(`EngineDefaultAssets::_characterLODSettings`)입니다. 못 읽으면 기동이 멈춘다(`EngineDefaultSettings`). 부품별 차이는 `CharacterLODSectionRule` 이다. */
-        static const CharacterLODSettings& getDefault();
+        static const CharacterLODSettings& getLoaded( const EngineDefaultAssetsSubsystem& startup );
 
     private:
         /** @brief 찾은 루트를 새 값에 읽습니다. 글 입구와 에셋 입구가 `XMLReadUtil` 의 문서 읽기로 함께 쓴다. */

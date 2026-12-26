@@ -32,7 +32,7 @@ namespace sw
 
     /**
      * @class AppearanceDatabase
-     * @brief 외형 데이터 폴더 하나(`<게임>/data/appearance/`)를 읽습니다. 파일 하나가 한 종류이고, 루트 원소 이름으로 종류를 구분합니다.
+     * @brief 외형 데이터 폴더 하나(`<게임>/definitions/appearance/`)를 읽습니다. 파일 하나가 한 종류이고, 루트 원소 이름으로 종류를 구분합니다.
      * @details 파일은 다음과 같다. `*.slots.xml`(`SlotCatalog`, 반드시 필요), `*.equipmentsets.xml`(`EquipmentSetCatalog`), `*.itemvisuals.xml`(`ItemVisualCatalog`),
      *          `*.customization.xml`(`CustomizationSchemaCatalog`), `*.appearancerules.xml`(`AppearanceRuleCatalog`), `*.characterpresets.xml`(`CharacterAppearanceCatalog`),
      *          `*.bodyprofiles.xml`(`CharacterBodyProfileCatalog`: 지글 · 주름 · 동공 · 체액 · 기본 몸 채널), `*.skinlayers.xml`(`SkinLayerCatalog`: 화장 · 문신 층 종류).

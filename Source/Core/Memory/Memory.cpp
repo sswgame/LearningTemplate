@@ -2,8 +2,8 @@
 
 #include "Core/Memory/Memory.h"
 
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ScopedRealtimeSection.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/MemoryBackend.h"
 
@@ -114,6 +114,16 @@ namespace sw
             static void reportForeignFree( const void* pUserPtr )
             {
                 SW_LOW_LEVEL_ERROR( "[Memory] free of a block this allocator does not own (double free or foreign pointer): %p", pUserPtr );
+            }
+
+            /** @brief 사용자 블록 앞의 헤더입니다. 이 할당기의 블록이 아니면 알리고 nullptr 입니다. */
+            static const AllocHeader* findAllocationHeader( const void* pUserPtr )
+            {
+                const AllocHeader* pHeader = reinterpret_cast<const AllocHeader*>( static_cast<const utf8*>( pUserPtr ) - sizeof( AllocHeader ) );
+                if ( pHeader->_magic == kAllocMagic )
+                    return pHeader;
+                SW_LOW_LEVEL_ERROR( "[Memory] 이 할당기의 블록이 아닌 포인터의 크기를 물었습니다(이미 풀었거나 남의 힙): %p", pUserPtr );
+                return nullptr;
             }
 
             /**
@@ -237,14 +247,54 @@ namespace sw
 #endif // SW_SHIPPING
     }
 
+#if defined( SW_SHIPPING )
+    void* Memory::reallocate( void* pBlock, size_t newSize )
+    {
+        return MemoryBackend::reallocate( pBlock, newSize );
+    }
+
+    size_t Memory::getAllocationSize( const void* pBlock )
+    {
+        return MemoryBackend::getUsableSize( pBlock ); // nullptr 은 0 이다
+    }
+
     size_t Memory::getAllocationHeaderSize()
     {
-#if defined( SW_SHIPPING )
         return 0;
-#else
-        return sizeof( AllocHeader );
-#endif
     }
+#else  // SW_SHIPPING
+    void* Memory::reallocate( void* pBlock, size_t newSize )
+    {
+        if ( newSize == 0 )
+        {
+            free( pBlock );
+            return nullptr;
+        }
+        if ( pBlock == nullptr )
+            return allocate( newSize );
+        const AllocHeader* pHeader = MemoryInternal::findAllocationHeader( pBlock );
+        if ( pHeader == nullptr )
+            return nullptr;
+        // 헤더의 기록(콜 스택 · 스탬프)은 블록마다라 백엔드의 제자리 늘리기를 쓰지 않고 새 블록으로 옮긴다.
+        void* pNewBlock = allocate( newSize, pHeader->_tag );
+        if ( pNewBlock == nullptr )
+            return nullptr;
+        copy( pNewBlock, pBlock, MathUtil::min( pHeader->_size, newSize ) );
+        free( pBlock );
+        return pNewBlock;
+    }
+
+    size_t Memory::getAllocationSize( const void* pBlock )
+    {
+        const AllocHeader* pHeader = pBlock != nullptr ? MemoryInternal::findAllocationHeader( pBlock ) : nullptr;
+        return pHeader != nullptr ? pHeader->_size : 0;
+    }
+
+    size_t Memory::getAllocationHeaderSize()
+    {
+        return sizeof( AllocHeader );
+    }
+#endif // SW_SHIPPING
 
     bool Memory::isInCRTHeap()
     {

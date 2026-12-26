@@ -1,6 +1,6 @@
 /**
  * @file MeshLODSettings.h
- * @brief 메시 LOD · 경계의 엔진 정책 값입니다(데이터 `engine/render/default.meshlod.xml`, 엔진 기본 에셋 `_meshLODSettings`).
+ * @brief 메시 LOD · 경계의 엔진 정책 값입니다(데이터 `engine/render/mesh_lod/default.meshlod.xml`, 엔진 기본 에셋 `_meshLODSettings`).
  * @details 단계를 고르는 허용 화면 오차와 바꾸기 여유(`MeshLODSubsystem` · `gpu_cull.hlsl`), 스킨드 메시의 경계 여유(`SkeletalMeshComponent`)를 데이터로 둔다. 언리얼은 같은 값을
  *          콘솔 변수 · 에셋 설정(Nanite 의 허용 픽셀 오차 · 스켈레탈 메시 LOD Hysteresis · 컴포넌트 Bounds Scale)으로 둔다.
  */
@@ -16,6 +16,7 @@
 
 namespace sw
 {
+    class EngineDefaultAssetsSubsystem;
     class ValidationContext;
     /** @struct MeshLODSettings @brief 메시 LOD · 경계 정책 표입니다(엔진 기본 데이터 하나, 기동이 읽는다 — `EngineDefaultSettings`). */
     REFLECT()
@@ -40,6 +41,6 @@ namespace sw
          */
         float32 computeErrorNDC() const { return 2.0f * _maxErrorPixels / _referenceViewHeight; }
         /** @brief 기동이 읽어 둔 엔진 기본 표(`EngineDefaultAssets::_meshLODSettings`)입니다. 어느 스레드에서도 부른다. 못 읽으면 기동이 멈춘다(값이 없으면 단계 · 컬링이 정해지지 않는다). */
-        static const MeshLODSettings& getDefault();
+        static const MeshLODSettings& getLoaded( const EngineDefaultAssetsSubsystem& startup );
     };
 } // namespace sw

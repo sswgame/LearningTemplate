@@ -13,9 +13,9 @@
 #include "Engine/Rendering/Graphics/View/FrameViewports.h"
 #include "Engine/Rendering/Renderer/RenderThread.h"
 #include "Engine/System/Launch/Engine.h"
+#include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 #include "Engine/System/Module/ModuleCatalog.h"
 #include "Engine/System/Module/ModuleInstanceUtil.h"
-#include "Engine/System/Module/ModuleRegistrarHeads.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 
 #include "sw/config/ConfigConstants.h"
@@ -211,21 +211,21 @@ namespace sw
     // HotReload 콜백. 에디터.
     // ======================================================================
 
-    void EditorHostModule::onAfterEditorReload( DynamicLibraryView library )
+    expected<void> EditorHostModule::onAfterEditorReload( DynamicLibraryView library )
     {
         const ScopedMemoryTag moduleMemoryTag{ kEditorModuleMemoryTag }; // 다시 올린 모듈의 서비스 묶기(표의 `registerService`)가 모듈 코드다
         if ( linkEditorAPI( library ) == false )
         {
-            _loop.markReloadGraphBroken( "EditorAPI bind failed after reload" );
-            return;
+            _editorAPI = {};
+            return unexpected( Error{ ErrorKind::Unsupported, "the editor API table could not be bound (see the log)" } );
         }
 
         if ( createEditorInstance() == false )
         {
             _editorAPI = {};
-            _loop.markReloadGraphBroken( "Editor create/initialize failed after reload" );
-            return;
+            return unexpected( Error{ ErrorKind::ExternalFailure, "the editor instance could not be created (see the log)" } );
         }
+        return {};
     }
 
     bool EditorHostModule::isEditorLibraryUsable( DynamicLibraryView library ) const
@@ -290,8 +290,10 @@ namespace sw
         // 테이블이 비어 있으면 모듈에서 다시 바인딩해야 한다 — 리로드 경로가 그 일을 한다. 핸들은 리로드 매니저가 든 것이다.
         if ( _editorAPI.create == nullptr || _editorAPI.initialize == nullptr )
         {
-            onAfterEditorReload( _reloadManager.getModuleHandle( sw::config::kTargetEditorModule ) );
-            return _editor != nullptr;
+            const expected<void> started = onAfterEditorReload( _reloadManager.getModuleHandle( sw::config::kTargetEditorModule ) );
+            if ( started.has_value() == false )
+                SW_LOG_ERROR_ID( "EditorHostModule.EditorNotRecreated", "The editor could not be created again after the device change: %#", started.error() );
+            return started.has_value();
         }
         return createEditorInstance();
     }

@@ -1,7 +1,0 @@
-<AssetMeta _guid="270c07f577591471294520bc1c6292c8" _source="test_head.gltf">
-	<_listOutput>
-		<AssetImportOutput _name=".mesh" _guid="a8bed4f48f809671826186595f09b437" />
-		<AssetImportOutput _name="/test_head.animset.xml" _guid="d4ddca312858dace9209badaee5f303d" />
-		<AssetImportOutput _name="/test_head.skeleton.xml" _guid="5a218b04c1623225764b811a57430d35" />
-	</_listOutput>
-</AssetMeta>

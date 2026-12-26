@@ -3,7 +3,7 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 
-#include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.h"
+#include "Game/Framework/Kits/Feature/Online/Admin/Editor/Model/AdminToolSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -364,6 +364,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, MethodNames )
     SW_EXPECT_EQUAL( string( "ResolveReport" ), string( AdminToolSubsystem::getMethodName( AdminMethod::ResolveReport::kID ) ) ); // 이름은 메서드 열거자 그대로다
     SW_EXPECT_EQUAL( string( "PostAnnouncement" ), string( AdminToolSubsystem::getMethodName( AdminMethod::PostAnnouncement::kID ) ) );
     SW_EXPECT_EQUAL( string( "SendMail" ), string( AdminToolSubsystem::getMethodName( AdminMethod::SendMail::kID ) ) );
+    SW_EXPECT_EQUAL( string( "TakeDownContent" ), string( AdminToolSubsystem::getMethodName( AdminMethod::TakeDownContent::kID ) ) );
     SW_EXPECT_EQUAL( string( "Unknown" ), string( AdminToolSubsystem::getMethodName( 0 ) ) );
 }
 

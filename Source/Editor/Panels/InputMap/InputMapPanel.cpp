@@ -19,7 +19,7 @@
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/Viewport/ViewportInputOverlay.h"
+#include "Editor/Viewport/Model/ViewportInputOverlayState.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 #include "Engine/Platform/Input/Core/Key.h"
@@ -233,7 +233,7 @@ namespace sw::editor
         const InputMap&     inputMap = _document.getInputMap();
         const hashed_string action( selectedAction.c_str() );
         ImGui::SeparatorText( selectedAction.c_str() );
-        // 묶음을 고칠 때는 저장이 어느 파일로 가는지 보인다 — 공통 파일을 고치면 다른 게임도 바뀐다.
+        // 묶음을 고칠 때는 저장이 어느 파일로 가는지 보인다 — 공통 맵을 고치면 모든 미니게임이 바뀐다.
         if ( InputMapViewModel::isSourceListPath( getLoadedAssetPath() ) )
         {
             const string sourceText = _document.describeActionSource( action );
@@ -928,7 +928,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "GameViewportOnScreenControllerOverlayHUDSettings" ) );
         ImGui::Separator();
 
-        ViewportInputOverlay& config = InputMapViewModel::editViewportOverlay();
+        ViewportInputOverlayConfig& config = InputMapViewModel::editViewportOverlay();
 
         bool bEnabled = ( config._bEnabled == SW_TRUE );
         if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "EnableViewportOnScreenHUDOverlay" ), &bEnabled } ) )
@@ -972,7 +972,7 @@ namespace sw::editor
 
     ToolAssetLoadResult InputMapPanel::loadDocument( string_view path )
     {
-        return _document.loadDocument( path ); // 실패는 모델이 알리고 편집 중인 바인딩은 그대로다
+        return _document.openDocument( getAssetWriter(), path ); // 실패는 모델이 알리고 편집 중인 바인딩은 그대로다
     }
 
     string InputMapPanel::getDefaultDocumentPath() const

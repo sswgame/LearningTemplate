@@ -1,7 +1,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -19,6 +19,7 @@
 namespace sw
 {
     class AssetReadOrigin;
+    class IContentFileSource;
 
     /**
      * @brief 유료 DLC 소유권을 확인하는 델리게이트입니다(스팀 · 에픽 · 콘솔 플랫폼 서비스 연동용).
@@ -46,21 +47,21 @@ namespace sw
     struct SW_API PackFolderScan
     {
         AbsolutePath              _packsFolder{};        ///< 훑은 팩 폴더
-        vector<DiskPath>          _listDomainFile{};     ///< 도메인 폴더(`PackFolderLayout::kArrDomainFolder`)의 파일. 기동 때 마운트하는 팩은 여기서만 고른다
+        vector<DiskPath>          _listDomainFile{};     ///< 도메인 폴더(`PackFolderLayout::findDomainFolder`)의 파일. 기동 때 마운트하는 팩은 여기서만 고른다
         vector<PackPatchManifest> _listPatchManifest{};  ///< 팩 폴더 바로 아래의 패치 목록(`*.packpatch`)
         optional<PackBuildRecord> _installedBuild{};     ///< 설치된 빌드의 기록(`PackBuildRecord::kFileName`). 패치 목록이 있을 때만 읽고, 파일이 없으면 비어 있다
         vector<string>            _listRequiredDomain{}; ///< 꼭 붙어야 하는 도메인(엔진 · 활성 게임 팩). 폴더 목록은 모르므로 기동(`AssetManager`)이 채운다
 
         /**
          * @brief 팩 폴더 @p packsFolder 의 도메인 폴더 파일을 모으고 패치 목록을 읽습니다. 패치 목록이 있으면 설치된 빌드의 기록(`PackBuildRecord::kFileName`)도 읽습니다.
-         * @details 파일은 콘텐츠 소스(`IContentFileSource::getCurrent`)로 읽는다. 디스크에 없는 메모리 팩(웹이 내려받은 팩)도 같은 길이다.
+         * @details 파일은 콘텐츠 소스 @p source 로 읽는다. 디스크 경로로 열리지 않는 팩(APK 안의 팩)도 같은 길이다.
          *          빌드 기록 파일이 없으면 비워 두고 true 다. 기본 팩을 마운트한 뒤 패치를 얹을 때 마운트가 오류로 멈춘다.
          *          청크 목록은 도메인 팩 안의 항목이라 마운트가 읽는다(`PackManager::mountPackFolder`). 패치 목록의 서명도 마운트가 본다.
          *          언리얼도 pak 마운트(`FPakPlatformFile`)와 청크 · 패치 목록 읽기(ChunkDownloader 매니페스트)를 나눈다 — 이 값이 그 경계다.
          * @return 폴더가 없거나 도메인 폴더의 파일이 없거나, 목록을 다 훑지 못했거나, 패치 목록 · 기록 하나라도 읽지 못하면 false 입니다(이유는 로그로 남긴다).
          *         그러면 팩을 하나도 마운트하지 않는다.
          */
-        [[nodiscard]] static bool readFolder( const AbsolutePath& packsFolder, PackFolderScan& outScan );
+        [[nodiscard]] static bool readFolder( const IContentFileSource& source, const AbsolutePath& packsFolder, PackFolderScan& outScan );
     };
 
     /**
@@ -70,7 +71,9 @@ namespace sw
     class SW_API PackManager
     {
     public:
-        PackManager();
+        /** @brief @p fileSource 로 팩 파일을 엽니다. 관리자보다 오래 살아야 하므로 임시 객체는 받지 않는다. */
+        explicit PackManager( const IContentFileSource& fileSource );
+        explicit PackManager( const IContentFileSource&& fileSource ) = delete;
         ~PackManager();
 
         PackManager( const PackManager& )            = delete;
@@ -83,7 +86,7 @@ namespace sw
         /**
          * @brief .pack 파일을 VFS 에 마운트합니다.
          * @param packFilePath .pack 파일의 실제 경로
-         * @param priority 우선순위 가중치(높을수록 먼저 찾습니다). 0 이하면 팩 헤더의 마운트 우선순위(쿠커가 적은 팩 매니페스트 `mountPriority`)입니다. 파일 이름 · 도메인 이름은 보지 않는다
+         * @param priority 우선순위 가중치(높을수록 먼저 찾습니다). 0 이하면 팩 헤더의 마운트 우선순위(쿠커가 설정의 검색 차례로 적는다 — `AssetSearchOrder`)입니다. 파일 이름 · 도메인 이름은 보지 않는다
          * @return 마운트에 성공하면 true 입니다(DLC 를 소유하지 않았으면 false).
          */
         [[nodiscard]] bool mountPack( const DiskPath& packFilePath, int32 priority = 0 );
@@ -132,7 +135,7 @@ namespace sw
 
         /**
          * @brief 마운트된 팩 전체에서 @p relativeFolder 바로 아래 항목(하위 폴더 안은 빼고)의 에셋 경로를 @p outListPath 뒤에 덧붙입니다.
-         * @param relativeFolder 가상 상대 폴더(구분자 '/', 끝 '/' 없음. 예: "common/data/appearance/presets")
+         * @param relativeFolder 가상 상대 폴더(구분자 '/', 끝 '/' 없음. 예: "common/definitions/appearance/presets")
          * @details 찾는 두 형식은 `hasFile` 과 같습니다 — 전체 경로로 담긴 항목, 그리고 도메인 팩(`engine.pack`)에 도메인을 떼고 담긴 항목.
          *          뒤의 것은 질의의 도메인을 다시 붙여 돌려주므로 결과는 그대로 `readFile` 에 넣을 수 있습니다. 중복 제거 · 정렬은 부르는 쪽(`AssetIO::collectAssets`)이 합니다.
          */
@@ -143,17 +146,17 @@ namespace sw
          * @param relativePath 가상 상대 경로(예: "maps/0.title.scene.xml")
          * @param range 읽을 구간(전체는 `ByteRange::whole()`, `readAsync` 와 같은 값). 구간만 읽으면 걸친 블록만 읽어 푼다
          * @param outBytes 읽은 데이터 버퍼
+         * @param pOutOrigin 실제로 읽은 팩 항목(팩 파일 + @p relativePath, nullptr 가능)
          * @return 파일(구간)을 읽고 무결성 검증에 성공하면 true 입니다. 어느 팩에도 없거나 구간을 읽을 수 없으면 false 입니다.
          */
-        [[nodiscard]] bool readFile( string_view relativePath, ByteRange range, vector<uint8>& outBytes ) const;
+        [[nodiscard]] bool readFile( string_view relativePath, ByteRange range, vector<uint8>& outBytes, AssetReadOrigin* pOutOrigin = nullptr ) const;
 
         /**
          * @brief 마운트된 팩에서 텍스트(UTF-8) 파일을 로드합니다.
          * @param relativePath 가상 상대 경로
          * @param outText 읽은 본문
-         * @param pOutOrigin 실제로 읽은 팩 항목(팩 파일 + @p relativePath, nullptr 가능)
          */
-        [[nodiscard]] bool readTextFile( string_view relativePath, string& outText, AssetReadOrigin* pOutOrigin = nullptr ) const;
+        [[nodiscard]] bool readTextFile( string_view relativePath, string& outText ) const;
 
         /**
          * @brief 마운트된 팩을 우선순위 순서대로 찾아 그 항목의 @p range 를 @p io 로 비동기로 읽습니다(전체는 `ByteRange::whole()`. `PackReader::readAsync` — 블록 압축은 걸친 블록만 풀고, 저장(Stored) 항목은 구간 그대로 읽는다).
@@ -213,10 +216,13 @@ namespace sw
          */
         [[nodiscard]] bool isInstalledPackPath( const DiskPath& packPath ) const;
         /**
-         * @brief 미루는 청크 팩 @p fileName(이름)의 경로(팩 폴더의 `chunks/`)입니다. 콘텐츠 소스(`IContentFileSource::getCurrent`)가 이 경로로 찾는다.
+         * @brief 미루는 청크 팩 @p fileName(이름)의 경로(팩 폴더의 `chunks/`)입니다. 콘텐츠 소스(`getFileSource`)가 이 경로로 찾는다.
          *        팩 폴더를 아직 훑지 않았으면 빈 경로다.
          */
         [[nodiscard]] AbsolutePath makeChunkPackPath( string_view fileName ) const { return _packsFolder.join( PackFolderLayout::kChunkFolder ).join( fileName ); }
+
+        /** @brief 팩 파일을 여는 콘텐츠 소스입니다. */
+        const IContentFileSource& getFileSource() const { return _fileSource; }
 
         /**
          * @brief 패치 목록의 서명을 마운트 전에 확인하게 합니다. `mountPackFolder` 보다 먼저, 기동 스레드에서 한 번 부릅니다.
@@ -273,6 +279,7 @@ namespace sw
         void refreshPatchPackCount() SW_REQUIRES_LOCK( _vfsMutex );
 
     private:
+        const IContentFileSource&            _fileSource; ///< 팩 파일을 여는 소스(호스트 · 테스트가 소유한다)
         mutable mutex                        _vfsMutex;
         vector<MountedPack> _listMountedPack SW_GUARDED_BY( _vfsMutex );
         /** @brief 패치 서명 신뢰와 그 제공자가 내려갔는지입니다. 기동 스레드가 쓰고 청크 마운트(작업 스레드) · 제공자 알림이 읽고 써서 한 잠금 아래 둔다. */

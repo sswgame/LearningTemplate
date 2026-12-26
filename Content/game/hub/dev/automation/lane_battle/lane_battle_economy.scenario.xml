@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  공격로 대전의 돈: 조합 값은 가진 재료만큼 싸지고, 막타 · 보조 · 정글 처치가 골드와 기록을 준다.
+  골드는 초당 4 씩 늘어 near 로 본다. 값은 ridge.lanebattle.xml(iron_blade 350, war_cleaver 1100, 미니언 22, 멧돼지 90, 보조 150)이다.
+  유닛 번호는 세우는 차례다: 챔피언 0 · 1(팀 0) · 2 · 3(팀 1), 포탑 4 · 5, 본진 6 · 7, 정글 8(멧돼지) · 9, 첫 웨이브 10~12(팀 0) · 13~15(팀 1).
+  값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/lane_battle/lane_battle_economy.scenario.xml -unattended
+-->
+<Scenario name="game.lane_battle.lane_battle_economy" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="lanebattle"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="lanebattle" timeoutWall="60"/>
+	<!-- 밴 · 픽을 바로 내어 밴픽 시간을 줄인다. 전투가 열리면 봇과 웨이브(첫 웨이브 3 초)를 세운다 -->
+	<Tap slot="Key.Q"/>
+	<WaitUntil watch="LaneBattle.Bans" equals="2" timeoutFrames="240"/>
+	<Tap slot="Key.Q"/>
+	<WaitUntil watch="LaneBattle.Phase" equals="1" timeoutFrames="900"/>
+	<DevCommand line="lanebattle.hold LaneBattleGameMode"/>
+
+	<!-- 조합: 재료 둘을 가지면 1100 - 350 x 2 = 400 이고 재료가 완성품으로 바뀐다 -->
+	<DevCommand line="lanebattle.gold LaneBattleGameMode 100"/>
+	<DevCommand line="lanebattle.buy LaneBattleGameMode iron_blade" expect="Failed"/>
+	<DevCommand line="lanebattle.gold LaneBattleGameMode 5000"/>
+	<Expect watch="LaneBattle.ItemPrice" key="war_cleaver" equals="1100"/>
+	<DevCommand line="lanebattle.buy LaneBattleGameMode iron_blade"/>
+	<Expect watch="LaneBattle.ItemPrice" key="war_cleaver" equals="750"/>
+	<DevCommand line="lanebattle.buy LaneBattleGameMode iron_blade"/>
+	<Expect watch="LaneBattle.PlayerItems" equals="2"/>
+	<Expect watch="LaneBattle.ItemPrice" key="war_cleaver" equals="400"/>
+	<DevCommand line="lanebattle.buy LaneBattleGameMode war_cleaver"/>
+	<Expect watch="LaneBattle.PlayerItems" equals="1"/>
+	<Expect watch="LaneBattle.PlayerGold" near="3900" tolerance="10"/>
+
+	<!-- 막타: 챔피언 4 · 건물 4 · 정글 2 에 웨이브 여섯이 더해진 뒤 적 미니언(체력 240)을 끝낸다 -->
+	<WaitUntil watch="LaneBattle.Units" equals="10" timeoutFrames="30"/>
+	<DevCommand line="lanebattle.wave LaneBattleGameMode"/>
+	<WaitUntil watch="LaneBattle.Units" equals="16" timeoutFrames="30"/>
+	<Expect watch="LaneBattle.PlayerLastHits" equals="0"/>
+	<DevCommand line="lanebattle.gold LaneBattleGameMode 0"/>
+	<DevCommand line="lanebattle.damage LaneBattleGameMode 13 239 0"/>
+	<Expect watch="LaneBattle.PlayerLastHits" equals="0"/>
+	<DevCommand line="lanebattle.damage LaneBattleGameMode 13 1 0"/>
+	<Expect watch="LaneBattle.PlayerLastHits" equals="1"/>
+	<Expect watch="LaneBattle.PlayerGold" near="22" tolerance="4"/>
+
+	<!-- 정글: 멧돼지(체력 500) -->
+	<DevCommand line="lanebattle.gold LaneBattleGameMode 0"/>
+	<DevCommand line="lanebattle.damage LaneBattleGameMode 8 500 0"/>
+	<Expect watch="LaneBattle.PlayerLastHits" equals="2"/>
+	<Expect watch="LaneBattle.PlayerGold" near="90" tolerance="4"/>
+
+	<!-- 보조: 내가 때린 적을 10 초 안에 아군(1)이 끝낸다. 때리지 않은 적(3)은 보조가 아니다 -->
+	<DevCommand line="lanebattle.gold LaneBattleGameMode 0"/>
+	<DevCommand line="lanebattle.damage LaneBattleGameMode 3 99999 1"/>
+	<Expect watch="LaneBattle.Kills" equals="1"/>
+	<Expect watch="LaneBattle.PlayerAssists" equals="0"/>
+	<DevCommand line="lanebattle.damage LaneBattleGameMode 2 10 0"/>
+	<DevCommand line="lanebattle.damage LaneBattleGameMode 2 99999 1"/>
+	<Expect watch="LaneBattle.PlayerAssists" equals="1"/>
+	<Expect watch="LaneBattle.PlayerGold" near="150" tolerance="4"/>
+	<Pass/>
+</Scenario>

@@ -52,7 +52,7 @@ sw_split_shipping_debug_info(${app_code})
 
 # ------------------------------------------------------------------------------
 # 2) 런타임 DLL 복사: DXC, Vulkan 검증 레이어
-#    구성마다 실제로 쓰는 것만 실행 파일 폴더 아래(`Bin/ThirdParty` · `Bin/ThirdParty/VulkanLayers`)에 둔다.
+#    구성마다 실제로 쓰는 것만 실행 파일 폴더 아래(`Bin/ThirdParty`)에 둔다.
 # ------------------------------------------------------------------------------
 
 # DXC(dxcompiler/dxil)는 런타임 HLSL 컴파일 · DXIL 리플렉션 · 셰이더 쿠킹에 쓰인다 — 개발 구성만 둔다. 배포 App 은 미리 쿠킹한 셰이더(`ShaderCacheSubsystem`)와 매니페스트(`ShaderReflectionLibrary`)만 읽고,

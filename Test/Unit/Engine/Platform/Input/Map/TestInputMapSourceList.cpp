@@ -31,7 +31,7 @@ namespace
             {
                 fixed_string<constant::buffer::kMax64> fileName;
                 formatTruncated( fileName, "%#.input.xml", pName );
-                listAsset.push_back( AssetID{ AssetPaths::makeAssetID( "dev/input/bundle_test", fileName ) } );
+                listAsset.push_back( AssetID{ AssetPaths::makeAssetID( "dev/engine/input/bundle_test", fileName ) } );
             }
             return listAsset;
         }
@@ -53,7 +53,7 @@ namespace
 SW_TEST_CASE( InputMapSourceListTest, SettingsFileStacksMapsInOrder )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( InputMapSourceList::loadFromSettings( map, AssetID{ "dev/data/bundle_test/bundle_test.gamesettings.xml" } ) );
+    SW_REQUIRE_TRUE( InputMapSourceList::loadFromSettings( map, AssetID{ "dev/engine/definitions/catalogs/bundle_test.gamesettings.xml" } ) );
 
     SW_EXPECT_EQUAL( uint32{ 2 }, map.getSourceCount() );
     SW_EXPECT_TRUE( map.hasAction( hashed_string( "Move" ) ) );
@@ -70,7 +70,7 @@ SW_TEST_CASE( InputMapSourceListTest, SettingsFileStacksMapsInOrder )
  */
 SW_TEST_CASE( InputMapSourceListTest, SettingsFileIsRecognizedByItsPlace )
 {
-    SW_EXPECT_TRUE( InputMapSourceList::isSettingsFile( "game/data/hub/hub.gamesettings.xml" ) );
+    SW_EXPECT_TRUE( InputMapSourceList::isSettingsFile( "game/definitions/hub/hub.gamesettings.xml" ) );
     SW_EXPECT_FALSE( InputMapSourceList::isSettingsFile( "game/input/shooter_3d/shooter.input.xml" ) );
     SW_EXPECT_FALSE( InputMapSourceList::isSettingsFile( "gamesettings.xml" ) );
 }
@@ -298,19 +298,13 @@ SW_TEST_CASE( InputMapSourceListTest, RemovingAnOverrideBecomesARemove )
 }
 
 /**
- * @brief [InputMapSourceListTest] 공용 이름 표가 공통 파일과 맞고, 공통 파일을 모두 쌓아도 겹치지 않는다
+ * @brief [InputMapSourceListTest] 공용 이름 표가 공통 맵과 맞고, 공통 맵은 차이 없이도 겹치지 않는다. 가상 커서는 켜지 않는다(미니게임 레이어의 몫)
  */
-SW_TEST_CASE( InputMapSourceListTest, CommonActionTableMatchesTheCommonFiles )
+SW_TEST_CASE( InputMapSourceListTest, CommonActionTableMatchesTheCommonMap )
 {
-    vector<AssetID> listAsset;
-    for ( const utf8* pName : { "move", "traversal", "look", "camera", "camera_pan", "camera_orbit", "menu", "time", "fast_forward", "interact" } )
-    {
-        fixed_string<constant::buffer::kMax64> fileName;
-        formatTruncated( fileName, "%#.input.xml", pName );
-        listAsset.push_back( AssetID{ AssetPaths::makeAssetID( "common/input", fileName ) } );
-    }
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadSources( listAsset ) );
+    SW_REQUIRE_TRUE( map.loadSources( { AssetID{ "common/input/common.input.xml" } } ) );
+    SW_EXPECT_TRUE( map.getVirtualCursorStick() == InputMapVirtualCursor::Off );
     for ( const utf8* pAction :
           { CommonInputActions::kMove, CommonInputActions::kJump, CommonInputActions::kSprint, CommonInputActions::kLook, CommonInputActions::kToggleMouseLock, CommonInputActions::kCameraPan, CommonInputActions::kCameraRotate,
             CommonInputActions::kCameraLook, CommonInputActions::kCameraLookHold, CommonInputActions::kCameraZoom, CommonInputActions::kInteract, CommonInputActions::kStatus, CommonInputActions::kPause, CommonInputActions::kSlower,

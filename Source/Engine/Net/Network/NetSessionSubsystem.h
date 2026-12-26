@@ -55,6 +55,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -97,6 +98,9 @@ namespace sw
     class MetricGauge;
     class MetricRegistry;
 
+    /** @brief `-gv_netConnectAddress=<주소:포트>`: 클라이언트로 붙을 서버입니다. 에디터 멀티플레이 세션이 자식 클라이언트의 인자를 이 이름으로 짓는다. */
+    SW_API SW_EXTERN_GLOBAL_VARIABLE( GlobalString, gv_netConnectAddress );
+
     /** @brief 게임 인스턴스의 네트워크 역할입니다. */
     ENUM()
     enum class NetSessionRole : uint8
@@ -122,6 +126,7 @@ namespace sw
         bool             _bLoopbackOnly{ true };                                ///< 서버 — 이 기계의 상대만 받는다(설정 `_listenAddress` 또는 `gv_netLoopbackOnly`). 클라이언트는 서버 주소가 정해 읽지 않는다
         bool             _bShardsSharePort{ false };                            ///< 서버(리눅스) — 샤드가 연이은 포트 대신 한 포트를 `SO_REUSEPORT` 로 나눈다(`ServerConfig::_bGamePortReuse`)
         bool             _bDeferListen{ false };                                ///< 서버 — 소켓만 묶고 접속은 `NetSessionSubsystem::startListening` 부터 받는다(서버 설정 세션, 전용 서버의 기동 덮어쓰기)
+        bool             _bLocalPlayer{ false };                                ///< 서버 — 이 프로세스에서 플레이하는 사람이 있다(리슨 호스트). 전용 서버가 아닌 프로세스의 기동 덮어쓰기만 켠다(`makeLaunchParams`)
         bool             _bStreamLink{ PlatformSocketUtil::kbHasUDP == false }; ///< 클라이언트 — UDP 대신 스트림(TCP · WebSocket)으로 붙는다. 기본은 UDP 가 없는 플랫폼(웹)만
         /**
          * @brief 클라이언트 — 연결 때 내미는 접속 티켓입니다. 비어 있지 않으면 `_hostSettings._security` 가 암호화여야 합니다(`NetSessionSubsystem::makeTicketClientParams` 가 둘을 함께 채운다).
@@ -254,7 +259,7 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 네트워크 연결이다. 재생은 기록한 의도로 돈다
-        SW_SUBSYSTEM_NAME( "NetSessionSubsystem" );
+        SW_SUBSYSTEM_NAME( "NetSessionSubsystem", MemoryTag::EngineMisc );
         void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
         const utf8* findGameInstanceStateName() const override;
         /** @brief 엔진 기동 때는 열지 않습니다 — 전용 서버의 서버 문맥은 게임 인스턴스 앞에 걸리므로 `openFromLaunch` 가 엽니다. */
@@ -264,9 +269,8 @@ namespace sw
          * @details 연결의 봉인기(`INetAEAD`)는 암호 제공자의 모듈(GameFramework)이 만든 객체다 — 모듈 라이브러리가 내려간 뒤(`ModuleUnloadStage` 의 종료)에 닫으면 끊김 통지를 봉인하며 사라진 코드를 부른다.
          *          모든 서브시스템이 살아 있는 앞 단계에서 닫는다. 공용 모듈은 실행 중에 다시 읽히지 않으므로(`ModuleHotReloadManager` 가 거절한다) 종료만 본다.
          */
-        void                       stopSubsystem() override { shutdown(); }
-        void                       shutdownSubsystem() override { shutdown(); }
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
+        void stopSubsystem() override { shutdown(); }
+        void shutdownSubsystem() override { shutdown(); }
         /**
          * @brief `makeLaunchParams` 가 정한 역할(실행 인자, 없으면 전용 서버 설정)로 세션을 엽니다. 이미 열려 있으면 그대로 둡니다(리로드로 다시 선 게임 인스턴스).
          * @details 둘 다 없으면 열지 않고 true 다(혼자 하는 게임). 인자 · 설정이 틀렸거나 고른 역할을 열지 못하면(포트 사용 중) false 다 —
@@ -348,12 +352,12 @@ namespace sw
          * @brief 프레임 장벽이 있으면 네트워크 스레드 대신 게임 스레드가 엔드포인트를 엔진 시계로 돌립니다(재전송 · 타임아웃 · 유지가 시뮬레이션 시간을 읽는다). 장벽이 없으면 아무것도 하지 않습니다.
          * @details 호스트가 장벽 보고 앞에서 부르고(지난 프레임의 보낼 것을 소켓에 싣는다) `update` 가 받기 앞에서 부른다.
          */
-        void pollTransport();
+        void pollTransport( const ScopedMemoryTag& memoryScope );
 
         bool           isActive() const { return _state._role != NetSessionRole::None; }
         NetSessionRole getRole() const { return _state._role; }
-        /** @brief 엔진 서비스가 묶였고 세션이 서버(리슨 · 전용)로 열려 있으면 그 세션, 아니면 nullptr 입니다. 호스트가 접속 수 · 종료 통지 · 페이싱을 볼 때 쓴다. */
-        static NetSessionSubsystem* findListening();
+        /** @brief 세션이 서버(리슨 · 전용)로 열려 있으면 true 입니다. 호스트가 접속 수 · 종료 통지 · 페이싱을 볼 때 묻는다. */
+        bool isListening() const { return _state._role == NetSessionRole::Server; }
         /** @brief 클라이언트가 붙은(붙는 중인) 서버 주소입니다. 클라이언트가 아니면 빈 주소입니다 — 다른 세션으로 옮겼다 돌아올 자리를 적어 둘 때 읽는다. */
         const NetAddress& getServerAddress() const { return _state._serverAddress; }
         /** @brief 클라이언트가 접속 티켓으로 붙은 세션이면 true 입니다 — 돌아올 때 새 티켓이 있어야 한다(티켓은 되쓰지 않는다). */
@@ -388,7 +392,8 @@ namespace sw
         [[nodiscard]] SceneNetContext makeNetLink()
         {
             const bool bServer = _state._role == NetSessionRole::Server;
-            return SceneNetContext{ &_peers, &_router, bServer ? NetPeerRole::Server : NetPeerRole::Client, _router.getSessionSerial(), bServer ? _state._bTicketBound : uint8{ SW_FALSE } };
+            return SceneNetContext{ &_peers, &_router, bServer ? NetPeerRole::Server : NetPeerRole::Client, _router.getSessionSerial(), bServer ? _state._bTicketBound : uint8{ SW_FALSE },
+                                    _state._bLocalPlayer };
         }
         /** @brief 키트와 게임이 메시지 처리기를 다는 라우터입니다. `update` 가 모든 샤드를 poll 합니다. */
         NetMessageRouter& getRouter() { return _router; }
@@ -411,7 +416,7 @@ namespace sw
          * @details 이력의 틱과 보내는 틱이 한 값에서 나와야 클라이언트가 같은 번호로 자기 해시를 남긴다(S7). 언리얼 `UNetDriver::TickFlush` 자리다.
          *          번호는 비신뢰 순서로 가고 옛 번호는 받는 쪽이 버린다. 세션을 열지 않은 서버도 이력은 남긴다.
          */
-        void finishServerTick( uint64 tick );
+        void finishServerTick( const ScopedMemoryTag& memoryScope, uint64 tick );
         /**
          * @brief 서버가 내려가기 시작함을 모든 클라이언트에 알립니다(신뢰 순서 — 서버 종료 드레인 O3). 서버가 아니면 아무 일도 없습니다.
          * @details 연결이 끊기기 전에 "왜" 를 전하는 길이다 — 끊김 패킷에는 사유가 실리지 않는다. 클라이언트는 `tryGetShutdownNotification` 로 읽고 사유에 맞게(재접속 · 점검 안내) 움직인다.
@@ -488,6 +493,7 @@ namespace sw
             uint16                        _listenPort{ 0 };
             NetSessionRole                _role{ NetSessionRole::None };
             uint8                         _bTicketBound{ SW_FALSE };               ///< 티켓에 묶인 세션이다 — 서버는 모든 연결에 티켓을 요구하고, 클라이언트는 티켓을 내민다(티켓이 지워진 뒤에는 새 티켓 없이 다시 붙지 않는다)
+            uint8                         _bLocalPlayer{ SW_FALSE };               ///< 서버 — 이 프로세스에서 플레이하는 사람이 있다(`NetSessionParams::_bLocalPlayer`)
             uint8                         _bConnectFailureReported{ SW_FALSE };    ///< 클라이언트 — 연결 실패를 한 번 알렸다(다시 시도하는 시간 초과는 처음만 알린다)
             uint8                         _bServerJoined{ SW_FALSE };              ///< 클라이언트 — 서버에 붙어 있다(`update` 가 본 사건으로)
             uint8                         _bShutdownNotificationKnown{ SW_FALSE }; ///< 클라이언트 — 서버 종료 통지를 받았다
@@ -573,7 +579,7 @@ namespace sw
         unique_ptr<Shard> createShard( const NetSessionParams& params, unique_ptr<INetTransport> transport, int32 shardIndex );
         /** @brief 샤드를 돌립니다. 서버는 샤드마다 접속을 받기 시작하고, 모두 네트워크 스레드를 띄운다. 하나라도 지면 로그를 남기고 false 입니다(닫는 것은 부른 쪽). */
         [[nodiscard]] bool startShards( const NetSessionParams& params );
-        /** @brief 서버가 받기 시작한 포트를 로그에 남깁니다. 멀티 프로세스 재생과 세션 스크립트가 이 줄을 기다려 클라이언트를 띄운다. */
+        /** @brief 서버가 받기 시작한 포트와 최종 와이어 버전을 로그에 남깁니다. 멀티 프로세스 재생과 세션 스크립트가 이 줄을 기다려 클라이언트를 띄운다. */
         void logListening( const NetSessionParams& params ) const;
         /** @brief 클라이언트 연결이 끝났으면 로그에 남깁니다. 시간 초과면 다시 시도하는데, 같이 띄운 서버가 아직 기동 중일 수 있기 때문입니다. */
         void reportConnectResult();

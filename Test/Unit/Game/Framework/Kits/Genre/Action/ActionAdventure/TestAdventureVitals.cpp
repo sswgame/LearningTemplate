@@ -9,7 +9,6 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitalsTestAccess.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestAdventureVitals )
@@ -41,7 +40,7 @@ namespace
         static bool readPatched( const sw::Archive& written, size_t offset, const TValue& value, sw::AdventureVitals& target )
         {
             sw::vector<uint8> listByte( written.getData(), written.getData() + static_cast<size_t>( written.getSize() ) );
-            std::memcpy( listByte.data() + offset, &value, sizeof( TValue ) );
+            sw::Memory::copy( listByte.data() + offset, &value, sizeof( TValue ) );
             sw::Archive reading( listByte.data(), listByte.size() );
             return target.readState( reading );
         }

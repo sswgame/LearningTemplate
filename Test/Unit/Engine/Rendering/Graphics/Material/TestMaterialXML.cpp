@@ -54,11 +54,11 @@ namespace
 SW_TEST_CASE( MaterialXMLTest, ReadsSrgbAndHDRFlagsOfRealMaterials )
 {
     sw::MaterialProperty splat{};
-    SW_REQUIRE_TRUE( findProperty( "Content/engine/materials/terrain.material", "_splatMap", splat ) );
+    SW_REQUIRE_TRUE( findProperty( "Content/engine/resource/materials/nature/terrain.material", "_splatMap", splat ) );
     SW_EXPECT_TRUE( splat._bSRGB == 0 );
 
     sw::MaterialProperty emissive{};
-    SW_REQUIRE_TRUE( findProperty( "Content/engine/materials/toon.material", "_emissiveColor", emissive ) );
+    SW_REQUIRE_TRUE( findProperty( "Content/engine/resource/materials/effects/toon.material", "_emissiveColor", emissive ) );
     SW_EXPECT_TRUE( emissive._bHDR == 1 );
     SW_EXPECT_TRUE( emissive._bSRGB == 1 );
 }
@@ -128,7 +128,7 @@ namespace
 {
     // 부모 상속 테스트의 부모 — 프로퍼티 둘(색 · 거칠기)과 퍼뮤테이션 하나.
     constexpr const utf8* kParentMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="ParentMat" shaderPath="engine/shaders/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="ParentMat" shaderPath="engine/shaders/surface/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="1 1 1 1" displayName="Base Color" group="Surface" bSrgb="1" />
 		<item name="_roughness" type="Range" defaultValue="0.5" min="0.0" max="1.0" group="Surface" />
@@ -163,7 +163,7 @@ SW_TEST_CASE( MaterialXMLTest, ChildInheritsParentAndOverridesOnlyWrittenValues 
     sw::shared_ptr<sw::Material> material = sw::Material::create();
     SW_REQUIRE_TRUE( material->loadFromAsset( sw::test::ScopedScratchDomain::makeID( "child.material" ) ) );
     SW_EXPECT_EQUAL( sw::string( "ChildMat" ), material->getName() );
-    SW_EXPECT_EQUAL( sw::string( "engine/shaders/forward_lit.hlsl" ), material->getShaderPath() );
+    SW_EXPECT_EQUAL( sw::string( "engine/shaders/surface/forward_lit.hlsl" ), material->getShaderPath() );
     const sw::MaterialProperty* pColor     = material->findProperty( sw::hashed_string( "_color" ) );
     const sw::MaterialProperty* pRoughness = material->findProperty( sw::hashed_string( "_roughness" ) );
     SW_REQUIRE_TRUE( pColor != nullptr && pRoughness != nullptr );
@@ -193,7 +193,7 @@ SW_TEST_CASE( MaterialXMLTest, ChildInheritsParentAndOverridesOnlyWrittenValues 
 SW_TEST_CASE( MaterialXMLTest, ChildPermutationsMergeByName )
 {
     static constexpr const utf8*        kPermutationParent = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="PermutationParent" shaderPath="engine/shaders/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="PermutationParent" shaderPath="engine/shaders/surface/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_permutations quality="Low" shaderLOD="200" usage="StaticMesh">
 		<_alwaysDefines>
 			<item>MATERIAL_DOMAIN_SURFACE</item>
@@ -257,6 +257,39 @@ SW_TEST_CASE( MaterialXMLTest, ChildPermutationsMergeByName )
 }
 
 /**
+ * @brief [MaterialXMLTest] 프로퍼티의 열거 항목(`_enumEntries`)은 루트의 칸 읽기 하나로 읽히고, 저장한 글을 다시 읽어도 같다. 모르는 자식 원소는 로드 오류다
+ * @details 결함이면 자식 원소 목록이 손 읽기로 돌아가거나, 철자가 틀린 원소가 조용히 빈 목록이 된다.
+ */
+SW_TEST_CASE( MaterialXMLTest, EnumEntriesRoundTripThroughRootRead )
+{
+    static constexpr const utf8* kEnumMaterial = R"(<MaterialDef formatVersion="0" name="EnumMat" shaderPath="engine/shaders/surface/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+	<_properties>
+		<item name="_mode" type="Enum" defaultValue="1" enumType="Mode">
+			<_enumEntries><item name="Off" value="0"/><item name="On" value="1"/></_enumEntries>
+		</item>
+	</_properties>
+</MaterialDef>
+)";
+    const auto expectEntries = []( const sw::Material& material )
+    {
+        const sw::MaterialProperty* pMode = material.findProperty( sw::hashed_string( "_mode" ) );
+        SW_REQUIRE_TRUE( pMode != nullptr );
+        SW_REQUIRE_EQUAL( size_t{ 2 }, pMode->_listEnumEntry.size() );
+        SW_EXPECT_TRUE( pMode->_listEnumEntry[1]._name == "On" && pMode->_listEnumEntry[1]._value == 1u );
+    };
+    sw::shared_ptr<sw::Material> material = sw::Material::create();
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( kEnumMaterial ) );
+    expectEntries( *material );
+    sw::shared_ptr<sw::Material> reread = sw::Material::create();
+    SW_REQUIRE_TRUE( reread->loadFromDetachedText( material->saveToString() ) );
+    expectEntries( *reread );
+
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    sw::shared_ptr<sw::Material> typo = sw::Material::create();
+    SW_EXPECT_FALSE( typo->loadFromDetachedText( R"(<MaterialDef formatVersion="0" name="Typo" shaderPath="engine/shaders/surface/forward_lit.hlsl" surfaceModel="Lit"><_propertys/></MaterialDef>)" ) );
+}
+
+/**
  * @brief [MaterialXMLTest] 없는 부모 · 돌고 도는 부모 사슬은 자식 칸만으로 읽지 않고 로드 실패다
  */
 SW_TEST_CASE( MaterialXMLTest, MissingOrCyclicParentFailsToLoad )
@@ -291,7 +324,7 @@ SW_TEST_CASE( MaterialXMLTest, AssetFormatRejectsLegacyMaterialXML )
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( domain.makeDiskPath( "legacy.material" ), R"(<?xml version="1.0" encoding="utf-8"?>
 <Material>
 	<_name>LegacyMat</_name>
-	<_shader>engine/shaders/forward_lit.hlsl</_shader>
+	<_shader>engine/shaders/surface/forward_lit.hlsl</_shader>
 </Material>
 )" )
                          .has_value() );
@@ -308,7 +341,7 @@ SW_TEST_CASE( MaterialXMLTest, RuntimeSwitchVariantsMatchSetStaticSwitch )
     const sw::shared_ptr<sw::Material>               pMaterial = sw::Material::create();
     sw::Material&                                    material  = *pMaterial;
     sw::StringBuilder<sw::constant::buffer::kMax256> toonPath;
-    toonPath.appendFormat( "%#/Content/engine/materials/toon.material", sw::ProcessRoots::get()._project.str() );
+    toonPath.appendFormat( "%#/Content/engine/resource/materials/effects/toon.material", sw::ProcessRoots::get()._project.str() );
     SW_REQUIRE_TRUE( material.loadFromFile( sw::FileUtil::toDiskPath( toonPath.view() ) ) );
     sw::vector<sw::vector<sw::string>> listDefine;
     sw::vector<uint64>                 listHash;
@@ -346,7 +379,7 @@ SW_TEST_CASE( MaterialXMLTest, SetStaticSwitchRejectsUndeclaredSwitch )
     const sw::shared_ptr<sw::Material>               pMaterial = sw::Material::create();
     sw::Material&                                    material  = *pMaterial;
     sw::StringBuilder<sw::constant::buffer::kMax256> toonPath;
-    toonPath.appendFormat( "%#/Content/engine/materials/toon.material", sw::ProcessRoots::get()._project.str() );
+    toonPath.appendFormat( "%#/Content/engine/resource/materials/effects/toon.material", sw::ProcessRoots::get()._project.str() );
     SW_REQUIRE_TRUE( material.loadFromFile( sw::FileUtil::toDiskPath( toonPath.view() ) ) );
     const uint64 assetHash = material.getPermutationHash();
     SW_EXPECT_LOG( "Material.StaticSwitchUnknown" );

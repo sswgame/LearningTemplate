@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  공격로 대전 밴픽의 시간 초과: 아무 입력이 없으면 플레이어의 금지는 건너뛰고(금지 수는 상대 봇의 1) 고르기는 후보에서 뽑힌다.
+  블라인드(양 팀이 같은 챔피언)는 단위 테스트 DraftStateTest.BlindHidesOpponent 가 본다.
+  유닛 번호는 세우는 차례다: 챔피언 0 · 1(팀 0) · 2 · 3(팀 1), 포탑 4 · 5, 본진 6 · 7, 정글 8(멧돼지) · 9, 첫 웨이브 10~12(팀 0) · 13~15(팀 1).
+  값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/lane_battle/lane_battle_draft.scenario.xml -unattended
+-->
+<Scenario name="game.lane_battle.lane_battle_draft" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="lanebattle"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="lanebattle" timeoutWall="60"/>
+	<Expect watch="LaneBattle.PlayerPick" equals="-1"/>
+	<!-- 차례 여섯(3 초씩)과 자리 바꾸기 4 초를 넘지 않는다 -->
+	<WaitUntil watch="LaneBattle.DraftPicked" equals="1" timeoutFrames="1200"/>
+	<Expect watch="LaneBattle.Bans" equals="1"/>
+	<Expect watch="LaneBattle.PlayerPick" atLeast="0"/>
+	<Expect watch="LaneBattle.Phase" equals="0"/>
+	<WaitUntil watch="LaneBattle.Phase" equals="1" timeoutFrames="300"/>
+	<ExpectLog id="LaneBattle.DraftFinished" count="1"/>
+	<Pass/>
+</Scenario>

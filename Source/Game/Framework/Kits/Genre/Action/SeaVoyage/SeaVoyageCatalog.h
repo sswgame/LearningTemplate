@@ -123,17 +123,27 @@ namespace sw
         int32 _treasure{ 0 };
     };
 
+    /** @brief `<SeaVoyageCatalog>` 루트의 속성입니다. */
+    REFLECT()
+    struct SeaVoyageCatalogRootDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _currency{}; ///< 보물과 항구 강화 값의 통화
+    };
+
     /**
      * @class SeaVoyageCatalog
-     * @brief `<SeaVoyageCatalog><Ship id=".." name=".."/><Site id=".." name=".." x=".."/></SeaVoyageCatalog>` 를 읽습니다.
+     * @brief `<SeaVoyageCatalog currency="Gold"><Ship id=".." name=".."/><Site id=".." name=".." x=".."/></SeaVoyageCatalog>` 를 읽습니다.
      */
     class SW_KIT_API SeaVoyageCatalog : public XMLCatalog<SeaVoyageCatalog>
     {
         friend class XMLCatalog<SeaVoyageCatalog>;
 
     public:
-        static constexpr const utf8* kDataKind = "SeaVoyageCatalog"; ///< 데이터 종류 이름(팩 데이터 경로 · 게임 기능 `registerCatalog`)
-        /** @brief 이 데이터 종류입니다(등록은 .cpp 의 공유 캐시 줄이 로더를 더한다). 파일은 게임 팩 매니페스트의 `<Data kind="SeaVoyageCatalog" asset="<guid>"/>` 줄이 선언한다. */
+        static constexpr const utf8* kDataKind = "seavoyage"; ///< 데이터 종류 이름(팩 데이터 경로 · 게임 기능 `registerCatalog`)
+        /** @brief 이 데이터 종류입니다(등록은 .cpp 의 공유 캐시 줄이 로더를 더한다). 파일은 게임 팩 매니페스트의 `<Data kind="seavoyage" asset="<guid>"/>` 줄이 선언한다. */
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
         SeaVoyageCatalog();
@@ -142,6 +152,8 @@ namespace sw
         const vector<SeaSiteDef>&    getSites() const { return _sites.getAll(); }
         const vector<SeaIslandDef>&  getIslands() const { return _islands.getAll(); }
         const vector<SeaUpgradeDef>& getUpgrades() const { return _upgrades.getAll(); }
+        /** @brief 보물과 항구 강화 값의 통화입니다(루트 `currency`). */
+        const hashed_string& getCurrency() const { return _currency; }
 
     private:
         static constexpr const utf8* kXMLRootName = "SeaVoyageCatalog"; ///< 루트 요소(`XMLCatalog`)
@@ -152,6 +164,7 @@ namespace sw
         GameCatalog<SeaSiteDef>    _sites;
         GameCatalog<SeaIslandDef>  _islands;
         GameCatalog<SeaUpgradeDef> _upgrades;
+        hashed_string              _currency;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 `SharedAssetCache<SeaVoyageCatalog>::acquire` 로 한 벌을 받습니다. */

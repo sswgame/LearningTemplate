@@ -55,6 +55,11 @@ namespace sw
     class TaskSubsystem;
     class TypeRegistry;
     class IEngineUI;
+    namespace engine
+    {
+        class EngineRegistrationList;
+    } // namespace engine
+    enum class GameStepFlow : uint8; // Core/Time/FrameClock.h
 
     /** @brief 이번 프레임에 활성 씬의 GameObject 를 틱하는지입니다(`Engine::update`). 맨 bool 인자는 부르는 자리에서 뜻이 안 보인다. */
     ENUM()
@@ -62,6 +67,7 @@ namespace sw
     {
         Run,   ///< 활성 씬을 틱한다
         Pause, ///< 활성 씬을 틱하지 않는다(에디터 일시정지) — 씬 델타는 0, 미리보기 씬은 제 정책대로 돈다
+        Done,  ///< 앞 걸음(`advanceGameStep`)이 이 프레임의 씬 틱을 이미 끝냈다(걸음 처리기가 프레임을 닫았다) — 다시 틱하지 않고 걸음 몫(에셋 도착 · 스트리밍 · 씬 전환 · 이벤트)도 다시 돌지 않으며, 씬 델타는 돈 걸음의 합이다
     };
 
     /**
@@ -107,14 +113,15 @@ namespace sw
          * @brief 게임 걸음 하나의 엔진 쪽(에셋 도착 · 스트리밍 · 씬 전환 · 이벤트 · 씬 틱)만 렌더 없이 진행합니다.
          * @details 배속이 1 을 넘는 프레임은 게임 걸음이 여러 번이다(`FrameClock::nextStep`). 마지막 걸음은 `update` 가, 그 앞 걸음은 이 함수가 맡는다.
          *          프레임에 한 번뿐인 것(입력의 눌림 · 뗌, 실제 경과)은 첫 걸음이 쓰고, `update` 의 씬 틱까지 가린다.
+         * @return 걸음 처리기(`GameTimeScaleSubsystem::registerStepHandler`)가 이 걸음 뒤에서 프레임을 닫았으면 `GameStepFlow::EndFrame` 입니다 — 호스트는 남은 걸음을 버리고 `update` 를 `SceneTick::Done` 으로 부른다.
          */
-        void advanceGameStep( GameSeconds deltaTime );
+        [[nodiscard]] GameStepFlow advanceGameStep( GameSeconds deltaTime );
         /**
          * @brief 씬 업데이트, RHI 제출 등을 수행합니다.
          * @param deltaTime 이번 프레임의 게임 시간(`beginFrame` 에 준 것과 같은 값)
          * @param views 호스트가 요청한 오프스크린 출력(에디터 게임 뷰 · 씬 뷰). 둘 다 비면 백버퍼에 게임 카메라로 그립니다.
          * @param sceneViewCameraProvider 씬 뷰를 그리는 호스트 카메라(에디터 카메라)를 돌려주는 델리게이트. 씬 뷰가 없으면 부르지 않습니다.
-         * @param sceneTick `Pause` 면 씬 GameObject 틱을 건너뜁니다(에디터 일시정지).
+         * @param sceneTick `Pause` 면 씬 GameObject 틱을 건너뜁니다(에디터 일시정지). `Done` 도 건너뛰고 걸음 몫(에셋 도착 · 스트리밍 · 씬 전환 · 이벤트)도 돌지 않는다. 앞 걸음이 흘린 시간은 이 프레임의 씬 델타로 남는다.
          */
         void update( GameSeconds deltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, SceneTick sceneTick );
         /** @brief 오프스크린 출력을 요청하지 않는 호스트(전용 서버)의 `update` 입니다 — 뷰 요청 형식(RHI 핸들)을 읽지 않는다. */
@@ -138,7 +145,7 @@ namespace sw
          * @details 창 수명은 App 이 쥐고 있으므로 여기서는 의사만 알립니다.
          */
         bool isQuitRequested() const { return _pQuitRequest != nullptr && _pQuitRequest->isRequested(); }
-        /** @brief App 이 돌려줄 종료 코드입니다(요청이 없었으면 `Passed`). `shutdown` 전에 읽는다 — 요청 서브시스템이 함께 사라진다. */
+        /** @brief 호스트가 돌려줄 종료 코드입니다(요청이 없었으면 `Passed`). `shutdown` 직전에 읽는다(`HostLaunch::shutdownEngine`) — 요청 서브시스템이 함께 사라진다. */
         ProcessExitCode getExitCode() const { return _pQuitRequest != nullptr ? _pQuitRequest->getExitCode() : ProcessExitCode::Passed; }
         /**
          * @brief 창이 닫혀 루프가 끝났다고 알립니다(App 이 루프 뒤에 부른다). 프레임 관찰자가 종료 코드를 내면 그 코드로 정합니다
@@ -176,8 +183,8 @@ namespace sw
         void onConfigReloaded( const hashed_string& configTypeName );
         /** @brief 프레임 관찰자에게 넘길 이번 프레임의 문맥(입력 · 렌더 스레드가 쓴 스크린샷 수 · 프레임 시간 · 활성 씬)을 만듭니다. */
         EngineFrameContext makeFrameContext() const;
-        /** @brief 프레임 앞 서브시스템을 돌립니다 — 셰이더 핫 리로드, 파일 대화 상자 결과, 에셋 스트리밍 큐, 씬 전환, 이벤트, 오디오(`update` 의 첫 구간). */
-        void updateFrameSubsystems();
+        /** @brief 프레임 앞 서브시스템을 돌립니다 — 셰이더 핫 리로드, 파일 대화 상자 결과, 에셋 스트리밍 큐, 씬 전환, 이벤트, 오디오(`update` 의 첫 구간). `SceneTick::Done` 이면 걸음 몫은 뺀다. */
+        void updateFrameSubsystems( SceneTick sceneTick );
         /** @brief 결정적 실행이면 걸린 에셋 일을 모두 끝냅니다 — 게임 걸음마다 부릅니다. */
         void finishDeterministicAssetJobs();
         /** @brief 게임 걸음마다 도는 서브시스템입니다(스트리밍 완료 → 씬 전환 → 이벤트). */
@@ -241,6 +248,8 @@ namespace sw
 
         /** @brief 코어 범위의 메모리 태그 예산 감시입니다(`_coreScope` 소유 — 프레임 끝마다 부른다. 배포본에서는 아무 일도 하지 않는다). */
         MemoryBudgetSubsystem* _pMemoryBudget;
+        /** @brief 엔진 이미지의 서브시스템 등록 목록입니다 — 단계의 공장을 돌리고, 묶은 칸의 범위를 든다(`engine::linkEngineSubsystems`). `_startup` 보다 먼저 선언해 늦게 사라진다. */
+        unique_ptr<engine::EngineRegistrationList> _registrationList;
         /** @brief 엔진 범위(기동 단계)입니다 — 선언된 의존으로 위상 정렬해 초기화하고 역순으로 종료 · 소멸합니다. 부모는 `_sharedScope`. 서브시스템 객체를 소유합니다. */
         SubsystemCollection _startup;
         /** @brief 렌더러 창구입니다(`_startup` 소유 — 빌려 쓴다). 렌더러를 짓지 않는 구성과 렌더러를 두지 않은 기동은 nullptr 이고, 루프는 그것을 보고 건너뜁니다. */

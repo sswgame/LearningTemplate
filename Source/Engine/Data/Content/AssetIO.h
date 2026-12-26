@@ -71,9 +71,10 @@ namespace sw
          * @param id 에셋 id. 풀지 못하면 false 입니다(작업 폴더 기준 경로로 다시 열어 보지 않는다)
          * @param outText 읽은 UTF-8 본문
          * @param pOutOrigin 실제로 읽은 자리(낱개 파일 · 팩 항목, nullptr 가능)
+         * @param pOutContentHash BOM 을 떼기 전 파일 바이트의 해시(nullptr 가능). `ContentHash::computeFile` 과 같은 값이다 — @p outText 를 해시하면 BOM 이 있는 파일에서 어긋난다.
          * @return 파일을 읽었으면 true 입니다.
          */
-        [[nodiscard]] static bool readTextAsset( const AssetID& id, string& outText, AssetReadOrigin* pOutOrigin = nullptr );
+        [[nodiscard]] static bool readTextAsset( const AssetID& id, string& outText, AssetReadOrigin* pOutOrigin = nullptr, uint64* pOutContentHash = nullptr );
         /**
          * @brief 디스크 경로(절대 경로 또는 작업 폴더 기준)의 파일을 텍스트로 읽습니다. 에셋 id 로 풀지 않습니다.
          * @details 경로로 읽는 문서 로더(`XMLDocument::loadFromFile` · `JSONDocument::loadFromFile`)가 쓴다. 쿠킹 작업 안이면 그 작업의 입력으로 기록하고,
@@ -138,7 +139,7 @@ namespace sw
         /**
          * @brief 에셋 폴더 바로 아래 파일(하위 폴더 안은 빼고)의 에셋 id 를 모읍니다. 런타임 코드가 에셋 폴더를 훑는 길은 이것 하나입니다 —
          *        `FileUtil::collectFiles` 는 디스크만 보므로 팩으로 쿠킹한 빌드에서 폴더가 비어 보입니다.
-         * @param folderID 에셋 폴더 id(예: "common/data/appearance/presets"). OS 절대 경로와 `..` 는 받지 않습니다.
+         * @param folderID 에셋 폴더 id(예: "common/definitions/appearance/presets"). OS 절대 경로와 `..` 는 받지 않습니다.
          * @param extension 이름 끝 거르기(대소문자 무시, 예: ".appearance.xml"). 빈 값이면 모두입니다.
          * @param outListID 찾은 에셋 id. 마운트된 모든 팩과, 낱개 파일을 허용하면 디스크 폴더의 합집합입니다. 대소문자를 무시해 중복을 없애고
          *                    (디스크 · 높은 우선순위 팩의 표기가 남는다) 소문자 기준 이름순으로 정렬합니다 — 실행마다 같습니다.

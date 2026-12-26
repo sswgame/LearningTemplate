@@ -1,4 +1,4 @@
-// CoopPawnNetSimulationTest — 협동 파티 여러 사람 플레이를 서버 월드와 클라이언트 월드 둘로 돌린다: 연결의 입력이 자기 자리의 서버 폰만 걷게 하고, 자리마다의 폰이 클라이언트에 서며, 서버에서 사라진 픽업이 클라이언트에서도 사라진다(nogpu, 루프백).
+// CoopPawnNetSimulationTest — 협동 파티 여러 사람 플레이를 서버 월드와 클라이언트 월드 둘로 돌린다: 연결의 입력이 자기 자리의 서버 폰만 걷게 하고, 자리마다의 폰이 클라이언트에 서며, 서버에서 사라진 픽업이 클라이언트에서도 사라지고 떨군 픽업이 선다(nogpu, 루프백).
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "pch.h"
 
@@ -7,6 +7,8 @@
 
 #include "Dev/Game/Network/NetSimulation/NetSimulationHarness.h"
 
+#include "Engine/Gameplay/Time/RewindComponent.h"
+#include "Engine/Gameplay/Time/TimeClockComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -18,6 +20,8 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopPawnNetSessionComponent.h"
@@ -43,6 +47,11 @@ namespace
                                         " _walkSpeed=\"3.5\" _sprintSpeed=\"3.5\" />"
                                         "</_listComponent></GameObject></Prefab>";
 
+    constexpr const utf8* kPickupPrefab = "<Prefab formatVersion=\"0\" name=\"Pickup\"><GameObject _schemaVersion=\"0\" _name=\"Pickup\" _bActive=\"true\"><_listComponent>"
+                                          "<SceneComponent _localID=\"21\" _componentName=\"SceneComponent\" _bActive=\"true\" />"
+                                          "<PickupComponent _localID=\"22\" _componentName=\"PickupComponent\" _bActive=\"true\" />"
+                                          "</_listComponent></GameObject></Prefab>";
+
     struct CoopPawnNetSimulationGame final : public INetSimulationGame
     {
         string _prefabID{};
@@ -58,6 +67,11 @@ namespace
                 pHerb->addComponent<SceneComponent>();
                 pHerb->addComponent<PickupComponent>();
             }
+            // 줍기를 되감을 수 있는 픽업 — 서버는 주워도 지우지 않고 꺼 둔다
+            GameObject* const pRewindHerb = findObject( world, "HerbB" );
+            pRewindHerb->addComponent<TimeClockComponent>();
+            pRewindHerb->addComponent<RewindComponent>()->setUndoLifetime( true, false );
+            pRewindHerb->getComponent<PickupComponent>()->setItem( makeGem() );
 
             GameObject* pGroupObject = manager.createGameObject( hashed_string( "Group" ) );
             pGroupObject->addComponent<SceneComponent>();
@@ -74,6 +88,25 @@ namespace
             test::ReflectedFieldRead::edit<vector<CoopSeatDef>>( *pGroup, "_listSeatDef" )  = std::move( listSeat );
             test::ReflectedFieldRead::edit<AssetRef<PrefabAsset>>( *pGroup, "_pawnPrefab" ) = string_view{ _prefabID };
             return nullptr;
+        }
+
+        /** @brief 되감는 테스트가 줍는 조각입니다(`initializeBag` 의 카탈로그에 있다). */
+        static InventorySlot makeGem()
+        {
+            InventorySlot item;
+            item._itemID = hashed_string( "gem" );
+            item._count  = 1;
+            return item;
+        }
+
+        /** @brief 월드에 @p items 의 빈 가방을 세웁니다. 못 열면 nullptr 입니다. */
+        static InventoryComponent* initializeBag( NetSimulationWorld& world, ItemCatalog& items )
+        {
+            InventoryComponent* const pBag = world.getObjectManager().createGameObject( hashed_string( "Bag" ) )->addComponent<InventoryComponent>();
+            InventoryDesc             bagDesc;
+            bagDesc._slotCount = 2;
+            const bool bLoaded = items.loadFromDetachedText( R"(<ItemCatalog><Item id="gem" name="Gem" category="Loot" maxStack="5" value="1"/></ItemCatalog>)", "TestCoopPawnNetSimulation" );
+            return bLoaded && pBag->initialize( items, bagDesc ) == GameStateInitResult::Fresh ? pBag : nullptr;
         }
 
         static GameObject* findObject( NetSimulationWorld& world, const utf8* pName ) { return world.getObjectManager().findGameObjectByName( hashed_string( pName ) ); }
@@ -98,11 +131,46 @@ namespace
             return pWorld != nullptr && findObject( *pWorld, "CoopPawn0" ) != nullptr && findObject( *pWorld, "CoopPawn1" ) != nullptr;
         }
 
+        /** @brief 월드에 @p pName 오브젝트가 있고 켜져 있으면 참입니다(클라이언트는 서버에서 사라진 씬 픽업을 끈다). */
+        static bool isShown( NetSimulationWorld& world, const utf8* pName )
+        {
+            const GameObject* pObject = findObject( world, pName );
+            return pObject != nullptr && pObject->isActiveInHierarchy();
+        }
+
         /** @brief 클라이언트 월드(번호 @p pContext)에서 첫 픽업이 사라졌으면 참입니다. */
         static bool hasLostFirstHerb( const NetSimulationHarness& harness, void* pContext )
         {
             NetSimulationWorld* pWorld = harness.findClient( *static_cast<const int32*>( pContext ) );
-            return pWorld != nullptr && findObject( *pWorld, "HerbA" ) == nullptr;
+            return pWorld != nullptr && isShown( *pWorld, "HerbA" ) == false;
+        }
+
+        /** @brief 클라이언트 월드(번호 @p pContext)에서 둘째 픽업(되감을 수 있는 것)이 사라졌으면 참입니다. */
+        static bool hasLostSecondHerb( const NetSimulationHarness& harness, void* pContext )
+        {
+            NetSimulationWorld* pWorld = harness.findClient( *static_cast<const int32*>( pContext ) );
+            return pWorld != nullptr && isShown( *pWorld, "HerbB" ) == false;
+        }
+
+        /** @brief 클라이언트 월드(번호 @p pContext)에 둘째 픽업이 보이면 참입니다. */
+        static bool hasSecondHerb( const NetSimulationHarness& harness, void* pContext )
+        {
+            NetSimulationWorld* pWorld = harness.findClient( *static_cast<const int32*>( pContext ) );
+            return pWorld != nullptr && isShown( *pWorld, "HerbB" );
+        }
+
+        /** @brief 클라이언트 월드(번호 @p pContext)에 떨군 픽업이 섰으면 참입니다. */
+        static bool hasDroppedPickup( const NetSimulationHarness& harness, void* pContext )
+        {
+            NetSimulationWorld* pWorld = harness.findClient( *static_cast<const int32*>( pContext ) );
+            return pWorld != nullptr && findObject( *pWorld, PickupComponent::kSpawnedName ) != nullptr;
+        }
+
+        /** @brief 클라이언트 월드(번호 @p pContext)에 떨군 픽업이 없으면 참입니다. */
+        static bool hasNoDroppedPickup( const NetSimulationHarness& harness, void* pContext )
+        {
+            NetSimulationWorld* pWorld = harness.findClient( *static_cast<const int32*>( pContext ) );
+            return pWorld != nullptr && findObject( *pWorld, PickupComponent::kSpawnedName ) == nullptr;
         }
     };
 
@@ -195,13 +263,13 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, ServerPickupRemovalReachesClients, ._ti
     SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasFirstBody, &firstIndex, kWaitTickLimit ).has_value() );
     NetSimulationWorld* pFirstClient = harness.findClient( firstIndex );
     SW_REQUIRE_NOT_NULL( pFirstClient );
-    SW_EXPECT_TRUE( CoopPawnNetSimulationGame::findObject( *pFirstClient, "HerbA" ) != nullptr );
+    SW_EXPECT_TRUE( CoopPawnNetSimulationGame::isShown( *pFirstClient, "HerbA" ) );
 
     GameObject* pServerHerb = CoopPawnNetSimulationGame::findObject( harness.getServer(), "HerbA" );
     SW_REQUIRE_NOT_NULL( pServerHerb );
     harness.getServer().getObjectManager().destroyGameObject( pServerHerb );
     SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasLostFirstHerb, &firstIndex, kWaitTickLimit ).has_value() );
-    SW_EXPECT_TRUE( CoopPawnNetSimulationGame::findObject( *pFirstClient, "HerbB" ) != nullptr );
+    SW_EXPECT_TRUE( CoopPawnNetSimulationGame::isShown( *pFirstClient, "HerbB" ) );
 
     const expected<int32> second = harness.addClient( NetSimulationLinkConditions{} );
     SW_REQUIRE_TRUE( second.has_value() );
@@ -209,7 +277,214 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, ServerPickupRemovalReachesClients, ._ti
     SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasLostFirstHerb, &secondIndex, kWaitTickLimit ).has_value() );
     NetSimulationWorld* pSecondClient = harness.findClient( secondIndex );
     SW_REQUIRE_NOT_NULL( pSecondClient );
-    SW_EXPECT_TRUE( CoopPawnNetSimulationGame::findObject( *pSecondClient, "HerbB" ) != nullptr );
+    SW_EXPECT_TRUE( CoopPawnNetSimulationGame::isShown( *pSecondClient, "HerbB" ) );
+}
+
+/** @brief [CoopPawnNetSimulationTest] 서버가 주운 씬 픽업은 되감기가 꺼 둔 채 들고 있는 동안에도 클라이언트에서 사라지고, 줍기를 되감으면 가방에서 빠져 클라이언트에 다시 보인다 */
+SW_TEST_CASE( CoopPawnNetSimulationTest, RewoundServerPickupReturnsToClients, ._timeout = Duration::fromSeconds( 120 ) )
+{
+    constexpr uint32 kWaitTickLimit = 600;
+
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" );
+
+    test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "coop_pawn.prefab.xml" ), string( kPawnPrefab ) ).has_value() );
+
+    CoopPawnNetSimulationGame game;
+    game._prefabID = test::ScopedScratchDomain::makeID( "coop_pawn.prefab.xml" ).str();
+    ItemCatalog          items; // 서버 월드의 가방이 읽는다
+    NetSimulationHarness harness;
+    SW_REQUIRE_TRUE( harness.initialize( game::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
+    const expected<int32> added = harness.addClient( NetSimulationLinkConditions{} );
+    SW_REQUIRE_TRUE( added.has_value() );
+    int32 clientIndex = *added;
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasFirstBody, &clientIndex, kWaitTickLimit ).has_value() );
+    SW_REQUIRE_TRUE( CoopPawnNetSimulationGame::hasSecondHerb( harness, &clientIndex ) );
+
+    GameObject* const pServerHerb = CoopPawnNetSimulationGame::findObject( harness.getServer(), "HerbB" );
+    SW_REQUIRE_NOT_NULL( pServerHerb );
+    InventoryComponent* const pBag = CoopPawnNetSimulationGame::initializeBag( harness.getServer(), items );
+    SW_REQUIRE_NOT_NULL( pBag );
+    PickupComponent* const pPickup = pServerHerb->getComponent<PickupComponent>();
+    const hashed_string    gem     = CoopPawnNetSimulationGame::makeGem()._itemID;
+    SW_REQUIRE_TRUE( pPickup->giveTo( pBag->getOwner() ) );
+    SW_REQUIRE_EQUAL( 1, pBag->countItem( gem ) );
+    SW_REQUIRE_TRUE( pServerHerb->isDestroyed() );
+    SW_REQUIRE_FALSE( pServerHerb->isPendingDestroy() ); // 지우지 않고 맡았다
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasLostSecondHerb, &clientIndex, kWaitTickLimit ).has_value() );
+
+    SW_REQUIRE_TRUE( CoopPawnNetSimulationGame::findObject( harness.getServer(), "HerbB" ) == pServerHerb ); // 아직 들고 있다
+    SW_REQUIRE_TRUE( pServerHerb->getComponent<TimeClockComponent>()->setTimeScale( -1.0f ) );
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasSecondHerb, &clientIndex, kWaitTickLimit ).has_value() );
+    SW_EXPECT_FALSE( pServerHerb->isDestroyed() );
+    SW_EXPECT_EQUAL( 0, pBag->countItem( gem ) ); // 조각은 한 곳에만 있다
+    SW_EXPECT_EQUAL( 1, pPickup->getItem()._count );
+}
+
+/** @brief [CoopPawnNetSimulationTest] 서버가 주운 떨군 픽업은 클라이언트에서 지워지고, 줍기를 되감으면 새 칸을 받아 클라이언트에 조각째 다시 선다 */
+SW_TEST_CASE( CoopPawnNetSimulationTest, RewoundDroppedPickupStandsAgainOnClients, ._timeout = Duration::fromSeconds( 120 ) )
+{
+    constexpr uint32 kWaitTickLimit = 600;
+
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" );
+
+    test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "coop_pawn.prefab.xml" ), string( kPawnPrefab ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "pickup.prefab.xml" ), string( kPickupPrefab ) ).has_value() );
+
+    CoopPawnNetSimulationGame game;
+    game._prefabID = test::ScopedScratchDomain::makeID( "coop_pawn.prefab.xml" ).str();
+    ItemCatalog          items; // 서버 월드의 가방이 읽는다
+    NetSimulationHarness harness;
+    SW_REQUIRE_TRUE( harness.initialize( game::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
+    InventoryComponent* const pBag = CoopPawnNetSimulationGame::initializeBag( harness.getServer(), items );
+    SW_REQUIRE_NOT_NULL( pBag );
+    const InventorySlot gem      = CoopPawnNetSimulationGame::makeGem();
+    GameObject* const   pDropped = PickupComponent::spawn( harness.getServer().getObjectManager(), test::ScopedScratchDomain::makeID( "pickup.prefab.xml" ).str(), gem, float3{ 3.0f, 0.0f, 2.0f } );
+    SW_REQUIRE_NOT_NULL( pDropped );
+    TimeClockComponent* const pClock = pDropped->addComponent<TimeClockComponent>();
+    pDropped->addComponent<RewindComponent>()->setUndoLifetime( true, false );
+    const expected<int32> added = harness.addClient( NetSimulationLinkConditions{} );
+    SW_REQUIRE_TRUE( added.has_value() );
+    int32 clientIndex = *added;
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasDroppedPickup, &clientIndex, kWaitTickLimit ).has_value() );
+
+    SW_REQUIRE_TRUE( pDropped->getComponent<PickupComponent>()->giveTo( pBag->getOwner() ) );
+    SW_REQUIRE_FALSE( pDropped->isPendingDestroy() ); // 지우지 않고 맡았다
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasNoDroppedPickup, &clientIndex, kWaitTickLimit ).has_value() );
+
+    SW_REQUIRE_TRUE( pClock->setTimeScale( -1.0f ) );
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasDroppedPickup, &clientIndex, kWaitTickLimit ).has_value() );
+    SW_EXPECT_FALSE( pDropped->isDestroyed() );
+    SW_EXPECT_EQUAL( 0, pBag->countItem( gem._itemID ) );
+    NetSimulationWorld* const pClient = harness.findClient( clientIndex );
+    SW_REQUIRE_NOT_NULL( pClient );
+    const PickupComponent* const pShown = CoopPawnNetSimulationGame::findObject( *pClient, PickupComponent::kSpawnedName )->getComponent<PickupComponent>();
+    SW_REQUIRE_NOT_NULL( pShown );
+    SW_EXPECT_TRUE( pShown->getItem().isSameContent( gem ) );
+}
+
+/** @brief [CoopPawnNetSimulationTest] 서버에서 사라질 때 클라이언트에서 이미 꺼져 있던 씬 픽업은, 클라이언트의 다른 장치가 나중에 켜도 다시 감춘다 */
+SW_TEST_CASE( CoopPawnNetSimulationTest, GonePickupTurnedOnLaterStaysHidden, ._timeout = Duration::fromSeconds( 120 ) )
+{
+    constexpr uint32 kWaitTickLimit = 600;
+    constexpr uint32 kRecheckTicks  = 4;
+
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" );
+
+    test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "coop_pawn.prefab.xml" ), string( kPawnPrefab ) ).has_value() );
+
+    CoopPawnNetSimulationGame game;
+    game._prefabID = test::ScopedScratchDomain::makeID( "coop_pawn.prefab.xml" ).str();
+    NetSimulationHarness harness;
+    SW_REQUIRE_TRUE( harness.initialize( game::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
+    const expected<int32> added = harness.addClient( NetSimulationLinkConditions{} );
+    SW_REQUIRE_TRUE( added.has_value() );
+    int32 clientIndex = *added;
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasFirstBody, &clientIndex, kWaitTickLimit ).has_value() );
+    NetSimulationWorld* const pClient = harness.findClient( clientIndex );
+    SW_REQUIRE_NOT_NULL( pClient );
+    GameObject* const pClientHerb = CoopPawnNetSimulationGame::findObject( *pClient, "HerbA" );
+    SW_REQUIRE_NOT_NULL( pClientHerb );
+    pClientHerb->setActive( false );
+
+    // 둘을 함께 지워 같은 레코드에 싣는다 — 켜져 있던 HerbB 가 사라지면 레코드가 온 것이다
+    GameObjectManager& serverManager = harness.getServer().getObjectManager();
+    for ( const utf8* pName : { "HerbA", "HerbB" } )
+    {
+        serverManager.destroyGameObject( CoopPawnNetSimulationGame::findObject( harness.getServer(), pName ) );
+    }
+    SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasLostSecondHerb, &clientIndex, kWaitTickLimit ).has_value() );
+
+    pClientHerb->setActive( true );
+    SW_REQUIRE_TRUE( CoopPawnNetSimulationGame::isShown( *pClient, "HerbA" ) );
+    harness.stepTicks( kRecheckTicks );
+    SW_EXPECT_FALSE( CoopPawnNetSimulationGame::isShown( *pClient, "HerbA" ) );
+}
+
+/** @brief [CoopPawnNetSimulationTest] 접속 앞에 떨군 픽업과 접속 뒤에 떨군 픽업이 클라이언트에 내구도째 같은 자리에 서고, 서버에서 사라지면 지워진다 */
+SW_TEST_CASE( CoopPawnNetSimulationTest, DroppedPickupReachesClientsAndLeavesWithTheServerOne, ._timeout = Duration::fromSeconds( 120 ) )
+{
+    constexpr uint32 kWaitTickLimit = 600;
+    constexpr int32  kDropCount     = 2; ///< 둘째는 첫째가 비운 칸을 이어 쓴다
+
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" );
+
+    test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "coop_pawn.prefab.xml" ), string( kPawnPrefab ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "pickup.prefab.xml" ), string( kPickupPrefab ) ).has_value() );
+
+    CoopPawnNetSimulationGame game;
+    game._prefabID = test::ScopedScratchDomain::makeID( "coop_pawn.prefab.xml" ).str();
+    NetSimulationHarness harness;
+    SW_REQUIRE_TRUE( harness.initialize( game::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
+    GameObjectManager& serverManager = harness.getServer().getObjectManager();
+
+    int32 clientIndex = 0;
+    for ( int32 drop = 0; drop < kDropCount; ++drop )
+    {
+        InventorySlot item;
+        item._itemID          = hashed_string( "sword" );
+        item._count           = 1;
+        item._durability      = 12.0f + static_cast<float32>( drop );
+        const float3 position = float3{ 3.0f, 0.0f, 2.0f + static_cast<float32>( drop ) };
+        GameObject*  pDropped = PickupComponent::spawn( serverManager, test::ScopedScratchDomain::makeID( "pickup.prefab.xml" ).str(), item, position );
+        SW_REQUIRE_NOT_NULL( pDropped );
+        if ( drop == 0 )
+        {
+            const expected<int32> added = harness.addClient( NetSimulationLinkConditions{} );
+            SW_REQUIRE_TRUE( added.has_value() );
+            clientIndex = *added;
+        }
+        SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasDroppedPickup, &clientIndex, kWaitTickLimit ).has_value() );
+
+        NetSimulationWorld* pClient = harness.findClient( clientIndex );
+        SW_REQUIRE_NOT_NULL( pClient );
+        const PickupComponent* pShown = CoopPawnNetSimulationGame::findObject( *pClient, PickupComponent::kSpawnedName )->getComponent<PickupComponent>();
+        SW_REQUIRE_NOT_NULL( pShown );
+        SW_EXPECT_TRUE( pShown->getItem().isSameContent( item ) );
+        SW_EXPECT_NEAR( 0.0f, float3::getDistance( position, CoopPawnNetSimulationGame::getPosition( *pClient, PickupComponent::kSpawnedName ) ), 1.0e-3f );
+
+        serverManager.destroyGameObject( pDropped );
+        SW_REQUIRE_TRUE( harness.stepUntil( &CoopPawnNetSimulationGame::hasNoDroppedPickup, &clientIndex, kWaitTickLimit ).has_value() );
+        SW_EXPECT_TRUE( CoopPawnNetSimulationGame::isShown( *pClient, "HerbA" ) ); // 씬 픽업은 그대로다
+    }
+}
+
+/** @brief [CoopPawnNetSimulationTest] 자리 · 프리팹 경로 · 조각이 규칙 밖인 떨군 픽업 상태는 읽기를 거절하고, 빈 칸은 읽는다 */
+SW_TEST_CASE( CoopPawnNetSimulationTest, DroppedPickupStateOutsideItsRangeIsRejected )
+{
+    const auto readBack = []( const CoopDroppedPickupNetState& source )
+    {
+        vector<uint8>             bytes;
+        CoopDroppedPickupNetState loaded;
+        return StateIO::writeBytes( source, bytes ) && StateIO::readBytes( bytes.data(), bytes.size(), loaded );
+    };
+    SW_EXPECT_TRUE( readBack( CoopDroppedPickupNetState{} ) );
+
+    CoopDroppedPickupNetState state;
+    state._serverObjectID = 7;
+    state._prefabPath     = "pickup.prefab.xml";
+    state._item._itemID   = hashed_string( "sword" );
+    state._item._count    = 1;
+    SW_EXPECT_TRUE( readBack( state ) );
+
+    CoopDroppedPickupNetState farAway = state;
+    farAway._position._z              = -2.0f * CoopPawnNetState::kMaxPosition;
+    SW_EXPECT_FALSE( readBack( farAway ) );
+
+    CoopDroppedPickupNetState noItem = state;
+    noItem._item._count              = 0;
+    SW_EXPECT_FALSE( readBack( noItem ) );
+
+    CoopDroppedPickupNetState noPrefab = state;
+    noPrefab._prefabPath.clear();
+    SW_EXPECT_FALSE( readBack( noPrefab ) );
+
+    CoopDroppedPickupNetState longPath = state;
+    longPath._prefabPath               = string( CoopDroppedPickupNetState::kMaxPathBytes + 1u, 'a' );
+    SW_EXPECT_FALSE( readBack( longPath ) );
 }
 
 /** @brief [CoopPawnNetSimulationTest] 범위를 벗어난 자리 좌표 · 자리 번호 · 개수를 담은 폰 상태와 상한을 넘은 픽업 상태는 읽기를 거절한다 */

@@ -70,14 +70,34 @@ namespace sw::build
 #else
     inline constexpr bool kStaticModules = false;
 #endif
-#if defined( SW_PLATFORM_ANDROID )
-    /** @brief Android 빌드면 true 입니다. 플랫폼 갈래는 이름 글(`kPlatformName`)을 견주지 않고 이 상수로 고른다. */
-    inline constexpr bool kAndroid = true;
-#elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_WEB )
-    inline constexpr bool kAndroid = false;
+    /** @brief 빌드하는 플랫폼입니다. 값은 `kArrPlatformID` 의 줄 번호이고, 사용자 설정의 `UserSettingPlatform` 이 같은 순서다. */
+    enum class Platform : uint8
+    {
+        Windows,
+        Linux,
+        Android,
+        Web,
+        Count
+    };
+    /** @brief 데이터에 적는 플랫폼 이름입니다(에셋 태그 `platform` 축 · 계정 서버). `kPlatformName` 의 소문자이고 `Platform` 순서다. */
+    inline constexpr const utf8* kArrPlatformID[] = { "windows", "linux", "android", "web" };
+    static_assert( SW_COUNT_OF( kArrPlatformID ) == static_cast<size_t>( Platform::Count ), "kArrPlatformID needs one row per Platform" );
+#if defined( SW_PLATFORM_WINDOWS )
+    /** @brief 이 빌드의 플랫폼입니다. 플랫폼 갈래는 이름 글(`kPlatformName`)을 견주지 않고 이 상수로 고른다. */
+    inline constexpr Platform kPlatform = Platform::Windows;
+#elif defined( SW_PLATFORM_LINUX )
+    inline constexpr Platform kPlatform = Platform::Linux;
+#elif defined( SW_PLATFORM_ANDROID )
+    inline constexpr Platform kPlatform = Platform::Android;
+#elif defined( SW_PLATFORM_WEB )
+    inline constexpr Platform kPlatform = Platform::Web;
 #else
     #error "Unsupported platform"
 #endif
+    /** @brief 데이터에 적는 이 빌드의 플랫폼 이름입니다. */
+    inline constexpr const utf8* kPlatformID = kArrPlatformID[static_cast<size_t>( kPlatform )];
+    /** @brief Android 빌드면 true 입니다. */
+    inline constexpr bool kAndroid = kPlatform == Platform::Android;
 
     // 진단 기본값. 구성마다 켜고 끄는 진단을 파일마다 따로 고르지 않고 여기서 정한다(언리얼 `Build.h` 의 `STATS` · `ENABLE_LOW_LEVEL_MEM_TRACKER` 자리).
     /**
@@ -85,8 +105,8 @@ namespace sw::build
      * @details ASan 구성은 Release 라 여기서 꺼진다. Windows ASan 은 CRT 디버그 힙을 쓸 수 없고 힙 오용은 ASan 이 직접 잡는다(언리얼 -EnableASan 도 메모리 추적을 더하지 않는다).
      */
     inline constexpr bool kMemoryDiagnostics = kDebug;
-    /** @brief 교착 탐지(`-deadlock-detection`, `sw::mutex` 잠금 추적)를 받는 구성이면 true 입니다. 배포는 잠금 추적을 짓지 않는다. */
-    inline constexpr bool kDeadlockDetection = kShipping == false;
+    /** @brief 기동 때 진단을 켜는 시작 인자(`-deadlock-detection` 의 `sw::mutex` 잠금 추적 · `-memory-tracking` 의 할당 추적)를 받는 구성이면 true 입니다. 배포는 둘 다 짓지 않는다. */
+    inline constexpr bool kDiagnosticArguments = kShipping == false;
     /**
      * @brief 그래픽 API 의 개발 진단 확장(Vulkan `VK_EXT_device_fault` — 장치 소실 때 결함 주소 · 공급사 코드)을 켜는 구성이면 true 입니다. 배포는 확장을 켜지 않는다.
      * @details 장치 소실 브레드크럼(DRED · GPU 표지)은 배포에서도 시작 인자로 켜는 런타임 스위치라(`RHIDiagnosticSwitch`) 여기 들지 않는다.
@@ -94,11 +114,8 @@ namespace sw::build
     inline constexpr bool kGraphicsDeviceFaultReport = kShipping == false;
     /** @brief 비싼 프로파일 카운터(`SW_PROFILE_COUNT_VERBOSE`, 항목마다 세는 값)를 세는 구성이면 true 입니다. 언리얼 stat 의 verbose 단계 자리다. */
     inline constexpr bool kVerboseProfileCounters = kDebug;
-} // namespace sw::build
 
 #if defined( SW_BUILD_CONFIG_NAME ) && defined( SW_PLATFORM_NAME ) && defined( SW_TARGET_NAME )
-namespace sw::build
-{
     /** @brief 빌드 구성 이름입니다("Debug" · "Release" · "Shipping"). */
     inline constexpr const utf8* kConfigName = SW_BUILD_CONFIG_NAME;
     /** @brief 플랫폼 이름입니다("Windows" · "Linux" · "Android" · "Web"). */
@@ -111,5 +128,5 @@ namespace sw::build
     inline constexpr bool kWithServerCode = string_view( kTargetName ) != "Client";
     static_assert( string_view( kTargetName ) == "Game" || string_view( kTargetName ) == "Client" || string_view( kTargetName ) == "Server",
                    "SW_TARGET_NAME must be Game, Client or Server (SW_TARGET_TYPE via sw_global_options)" );
-} // namespace sw::build
 #endif
+} // namespace sw::build

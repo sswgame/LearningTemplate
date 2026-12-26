@@ -92,7 +92,8 @@ namespace sw
             /** @brief 창을 최소화하거나(@p bMinimized) 되돌립니다. 최소화 중에도 시나리오 프레임은 돈다(자동화 실행의 페이싱이 최소화보다 앞선다 — `FramePacer`). */
             static bool setMinimized( IAutomationStepContext& runner, const AutomationStep& step, bool bMinimized )
             {
-                GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+                const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+                GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
                 if ( pWindow != nullptr && pWindow->canMinimize() == false )
                 {
                     runner.endScenarioFormat( AutomationStepEnd::Skip, "%#: this desktop cannot minimize windows (no window manager)", step.describe() );
@@ -117,7 +118,7 @@ namespace sw
                     return true;
                 }
                 // 창의 최소 크기보다 작게 요청했으면 창은 최소 크기에서 멈춘다 — 그 크기를 기다린다.
-                pWindowHost->setPendingClientSize( std::max( params._width, pWindow->getMinimumClientWidth() ), std::max( params._height, pWindow->getMinimumClientHeight() ) );
+                pWindowHost->setPendingClientSize( MathUtil::max( params._width, pWindow->getMinimumClientWidth() ), MathUtil::max( params._height, pWindow->getMinimumClientHeight() ) );
                 return true;
             }
         };

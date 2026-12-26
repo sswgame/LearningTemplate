@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 게임 디버거 통계 창(debugStats). 무대 maps/gameplay/gimmick_showcase 의 값을 감시 값으로 판정한다.
+  ① levels 섹션의 줄이 뜨고 손으로 건 예산을 넘은 줄 하나만 경고다. ② 줄을 누르면 그 값의 시간 그래프가 쌓인다. ③ CSV 내보내기 두 가지.
+  ④ gameplay 섹션을 거르고 RotatingPlatform 줄을 누르면 선택과 디버그 대상이 그 오브젝트다.
+  데이터 예산은 끄고 보고 끝에서 되살린다. 에디터 단계를 쓰므로 게임 체인이 줍지 않게 하위 폴더 editor/ 에 둔다.
+  실행: App -EnableEditor -scenario=dev/game/automation/testbed/editor/debug_stats_window.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.debug_stats_window" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:2523a2cbcf96d75f2f7a966d5bcba9c4"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="hud.budget clear"/>
+	<DevCommand line="select.tag Automation.NoSuchTag"/>
+	<DevCommand line="debug.target clear"/>
+	<DevCommand line="panel.focus debugStats"/>
+	<EditorWaitStable/>
+	<!-- ① 섹션 고르기 · 예산 경고 -->
+	<EditorClick mark="debugStats.section"/>
+	<EditorWaitStable/>
+	<EditorClick mark="debugStats.section.levels"/>
+	<WaitUntil watch="Editor.DebugStatsRows" atLeast="8" timeoutFrames="120"/>
+	<Expect watch="Editor.DebugStatsWarningRows" equals="0"/>
+	<DevCommand line="hud.budget levels objects 1"/>
+	<WaitUntil watch="Editor.DebugStatsWarningRows" equals="1" timeoutFrames="60"/>
+	<!-- ② 누른 줄의 시간 그래프(4 Hz 표본) -->
+	<EditorWaitStable/>
+	<EditorClick mark="debugStats.row.objects"/>
+	<WaitUntil watch="Editor.DebugStatsGraphPoints" atLeast="3" timeoutFrames="120"/>
+	<!-- ③ 내보내기 -->
+	<EditorClick mark="debugStats.export"/>
+	<WaitUntil watch="Editor.DebugStatsExports" equals="1" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="debugStats.exportHistory"/>
+	<WaitUntil watch="Editor.DebugStatsExports" equals="2" timeoutFrames="60"/>
+	<ExpectLog id="DebugStats.CSVWritten" contains="[levels] rows=" atLeast="2"/>
+	<DevCommand line="hud.budget reset"/>
+	<!-- ④ 줄을 눌러 대상 지정 -->
+	<EditorWaitStable/>
+	<EditorClick mark="debugStats.section"/>
+	<EditorWaitStable/>
+	<EditorClick mark="debugStats.section.gameplay"/>
+	<EditorWaitStable/>
+	<EditorClick mark="debugStats.filter"/>
+	<EditorWaitStable/>
+	<EditorText value="RotatingPlatform"/>
+	<WaitUntil watch="Editor.DebugStatsRows" atMost="3" timeoutFrames="60"/>
+	<Expect watch="Editor.SelectionCount" equals="0"/>
+	<DevCommand line="camera.reset"/>
+	<DevCommand line="panel.focus scene_view"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.SceneViewOrbitDistance" atLeast="7.9"/> <!-- 새 세션의 거리 8 -->
+	<DevCommand line="panel.focus debugStats"/>
+	<EditorWaitStable/>
+	<EditorClick mark="debugStats.row.RotatingPlatform"/>
+	<WaitUntil watch="Editor.SelectionCount" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.DebugTargetFollowsSelection" is="Same" timeoutFrames="60"/>
+	<!-- 카메라가 그 자리로 옮겨 간다: 초점 반지름 2 m 의 궤도 거리 5 m. 씬 뷰가 그릴 때 적용한다 -->
+	<DevCommand line="panel.focus scene_view"/>
+	<WaitUntil watch="Editor.SceneViewOrbitDistance" atMost="5.01" timeoutFrames="60"/>
+	<Expect watch="Editor.SceneViewOrbitDistance" atLeast="4.99"/>
+	<DevCommand line="debug.target clear"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

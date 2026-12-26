@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  숨은 역할(maps/hidden_role)의 쓰기 · 처치 · 조명 끄기. 걷기와 자리 고르기는 공통 Move 축이다. 레이어 HiddenRole 은 꺼져 있고 미니게임의 inputContexts 가 켠다.
+-->
+<InputMap>
+	<layers>
+		<layer name="HiddenRole" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="Role.Use" layer="HiddenRole" trigger="Pressed">
+		<bind source="Key" code="Space"/>
+		<bind source="Gamepad" code="A"/>
+	</action>
+	<action name="Role.Attack" layer="HiddenRole" trigger="Pressed">
+		<bind source="Key" code="Q"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
+	<action name="Role.Sabotage" layer="HiddenRole" trigger="Pressed">
+		<bind source="Key" code="R"/>
+		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
+</InputMap>

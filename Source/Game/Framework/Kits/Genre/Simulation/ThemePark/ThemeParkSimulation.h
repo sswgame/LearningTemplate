@@ -464,6 +464,8 @@ namespace sw
         uint32                     getAccidentCount() const { return _accidentCount; }
         uint32                     getEscapeCount() const { return _escapeCount; }
         uint32                     getBirthCount() const { return _birthCount; }
+        /** @brief 정비공이 닿아 앞당긴 수리 수입니다(시간이 지나 저절로 끝난 수리는 세지 않는다). */
+        uint32 getMechanicRepairCount() const { return _mechanicRepairCount; }
         /** @brief 공원 안의 손님 수를 반환합니다(떠나는 중인 손님은 포함하고, 떠난 손님은 제외합니다). */
         uint32  getGuestCount() const;
         uint32  getTotalVisitorCount() const { return _totalVisitorCount; }
@@ -501,7 +503,7 @@ namespace sw
         ParkGuest* findGuest( uint32 guestID );
         float32    nextRandom() { return _random.nextFloat(); }
 
-        // ---- 운영(`ThemeParkSimulationOperations.cpp`) ----
+        // ---- 운영 ----
         static float32 computeExhibitExcitement( const ParkExhibit& exhibit );
         void           updateStaff( float32 deltaTime );
         /** @brief 같은 일을 하는 다른 직원이 이번 걸음에 맡지 않은 놀이기구인지 봅니다(직원마다 다른 대상으로 간다). */
@@ -550,6 +552,8 @@ namespace sw
         uint32 _escapeCount{ 0 };
         PROPERTY( RuntimeState )
         uint32 _birthCount{ 0 };
+        PROPERTY( RuntimeState )
+        uint32 _mechanicRepairCount{ 0 };
         PROPERTY( CustomState )
         RateAccumulator _arrival; ///< 손님 도착(명). 공원이 차면 1 위로 쌓여 상태 코덱(1 미만만 받는다) 대신 손 본문이 싣는다
         PROPERTY( RuntimeState )

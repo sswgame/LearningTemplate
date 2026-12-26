@@ -20,8 +20,6 @@
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
-#include <algorithm>
-
 namespace sw
 {
     template <>
@@ -379,12 +377,11 @@ namespace sw
                 {
                     if ( pDelta->_holder._kind != LedgerHolderKind::Account )
                         continue;
-                    ServiceRecord            tombstone;
-                    const ServiceStoreResult read = connection.readRecord( LedgerStore::getTombstoneTable(), pDelta->_holderKey, tombstone );
-                    if ( read == ServiceStoreResult::Ok )
-                        return LedgerResult::AccountDeleted;
-                    if ( read != ServiceStoreResult::NotFound )
+                    bool bDeleted = false;
+                    if ( LedgerStore::readIsAccountDeleted( connection, pDelta->_holder._accountID, bDeleted ) != ServiceStoreResult::Ok )
                         return LedgerResult::Unavailable;
+                    if ( bDeleted )
+                        return LedgerResult::AccountDeleted;
                     inoutTransaction.requireVersion( LedgerStore::getTombstoneTable(), pDelta->_holderKey, ServiceRecord::kAbsentVersion ); // 읽은 뒤 선 묘비에 잔액을 만들지 않는다
                 }
                 return LedgerResult::Ok;
@@ -403,6 +400,39 @@ namespace sw
                     ownedCount += balance._assetID.getKind() == LedgerAssetKind::ItemInstance ? 1 : 0;
                 }
                 return ownedCount + arrivalCount <= LedgerConstant::kMaxItemInstancesPerAccount ? LedgerResult::Ok : LedgerResult::CapExceeded;
+            }
+
+            /**
+             * @brief 진화로 생긴 개체 @p formID 를 처음 개체에 잇습니다. 처음 개체의 레코드에 지금 개체를 적고 @p inoutRecord 에 처음 개체를 적습니다.
+             * @details 사슬이 아니라 처음 개체 하나에 지금 개체를 덮어써서, 진화와 되돌리기를 몇 번 해도 레코드 하나로 찾는다.
+             */
+            [[nodiscard]] static LedgerResult stageFormOrigin( IServiceStoreConnection& connection, const LedgerTransferRequest& request, const LedgerAssetID& formID, LedgerItemRecord& inoutRecord,
+                                                               ServiceTransaction& inoutTransaction )
+            {
+                const bool bBurned = ContainerUtil::containsIf( request._listPosting, [&request]( const LedgerPosting& posting )
+                { return posting._assetID == request._previousFormID && posting._to._kind == LedgerHolderKind::Sink; } );
+                if ( bBurned == false || request._listMintItem.size() != 1 )
+                    return LedgerResult::Invalid; // 앞 형태가 남으면 하나를 사서 둘을 가진다
+                LedgerItemRecord         origin;
+                uint64                   version  = ServiceRecord::kAbsentVersion;
+                LedgerAssetID            originID = request._previousFormID;
+                const ServiceStoreResult read     = LedgerStore::getItemTable().read( connection, originID.getText(), origin, &version );
+                if ( read != ServiceStoreResult::Ok )
+                    return read == ServiceStoreResult::NotFound ? LedgerResult::Invalid : LedgerResult::Unavailable;
+                if ( origin._originID.isEmpty() == false )
+                {
+                    originID                           = LedgerAssetID{ origin._originID };
+                    origin                             = LedgerItemRecord{};
+                    const ServiceStoreResult firstRead = LedgerStore::getItemTable().read( connection, originID.getText(), origin, &version );
+                    if ( firstRead != ServiceStoreResult::Ok )
+                        return LedgerResult::Unavailable; // 레코드는 지우지 않으므로 처음 개체는 늘 있다
+                }
+                origin._currentID      = formID;
+                origin._bModified      = SW_TRUE;
+                inoutRecord._originID  = originID;
+                inoutRecord._bModified = SW_TRUE;
+                inoutTransaction.put( LedgerStore::getItemTable(), originID.getText(), origin, version );
+                return LedgerResult::Ok;
             }
 
             /**
@@ -445,8 +475,16 @@ namespace sw
                         const bool        bState = pItem != nullptr && pItem->_state.isValid();
                         if ( read == ServiceStoreResult::Ok || bState == false )
                             return LedgerResult::Invalid;
-                        const uint64 ownerID = bArrive ? static_cast<uint64>( posting._to._accountID ) : 0;
-                        inoutTransaction.put( LedgerStore::getItemTable(), posting._assetID.getText(), LedgerItemRecord{ pItem->_state, ownerID, {} }, ServiceRecord::kAbsentVersion );
+                        record          = LedgerItemRecord{};
+                        record._state   = pItem->_state;
+                        record._ownerID = bArrive ? static_cast<uint64>( posting._to._accountID ) : 0;
+                        if ( request._previousFormID.isEmpty() == false )
+                        {
+                            const LedgerResult linked = stageFormOrigin( connection, request, posting._assetID, record, inoutTransaction );
+                            if ( linked != LedgerResult::Ok )
+                                return linked;
+                        }
+                        inoutTransaction.put( LedgerStore::getItemTable(), posting._assetID.getText(), record, ServiceRecord::kAbsentVersion );
                         ++issuedCount;
                         continue;
                     }
@@ -462,7 +500,8 @@ namespace sw
                         return LedgerResult::Invalid;
                     if ( record._state._transferLeft > 0 )
                         --record._state._transferLeft;
-                    record._ownerID = static_cast<uint64>( posting._to._accountID );
+                    record._bModified = record._ownerID != 0 ? SW_TRUE : record._bModified; // 맡김으로 발행한 개체의 첫 주인은 넘겨받은 것이 아니다
+                    record._ownerID   = static_cast<uint64>( posting._to._accountID );
                     inoutTransaction.put( LedgerStore::getItemTable(), posting._assetID.getText(), record, version );
                 }
                 if ( issuedCount != request._listMintItem.size() )
@@ -588,7 +627,7 @@ namespace sw
                 request._reason         = "account.delete";
                 request._time           = UnixMilliseconds{ timeMs };
                 request._instigatorKind = LedgerInstigatorKind::System;
-                const size_t burnCount  = std::min( listBalance.size(), static_cast<size_t>( LedgerConstant::kMaxPostingCount ) );
+                const size_t burnCount  = MathUtil::min( listBalance.size(), static_cast<size_t>( LedgerConstant::kMaxPostingCount ) );
                 for ( size_t balanceIndex = 0; balanceIndex < burnCount; ++balanceIndex )
                 {
                     const LedgerBalance& balance = listBalance[balanceIndex]; // 잔액 목록이 읽을 때 자산 id 규칙을 이미 검사했다(`listBalancePage`)
@@ -682,6 +721,17 @@ namespace sw
         return read;
     }
 
+    ServiceStoreResult LedgerStore::readItemTrace( IServiceStoreConnection& connection, const LedgerAssetID& assetID, LedgerItemTrace& outTrace )
+    {
+        LedgerItemRecord         record;
+        const ServiceStoreResult read = getItemTable().read( connection, assetID.getText(), record );
+        if ( read != ServiceStoreResult::Ok )
+            return read;
+        outTrace._currentID = record._currentID.isEmpty() ? assetID : std::move( record._currentID );
+        outTrace._bModified = record._bModified;
+        return read;
+    }
+
     ServiceStoreResult LedgerStore::stageItemState( IServiceStoreConnection& connection, const uint64 accountID, const LedgerAssetID& assetID, const LedgerItemState& state,
                                                     ServiceTransaction& inoutTransaction )
     {
@@ -697,6 +747,7 @@ namespace sw
         record._state               = state;
         record._state._transferLeft = transferLeft;
         record._state._bBound       = bBound;
+        record._bModified           = SW_TRUE;
         inoutTransaction.put( getItemTable(), assetID.getText(), record, version );
         return ServiceStoreResult::Ok;
     }
@@ -724,6 +775,14 @@ namespace sw
         const string key = LedgerHolder::makeAccountKey( accountID );
         inoutTransaction.put( getTombstoneTable(), key, LedgerTombstoneRecord{ UnixMilliseconds{ timeMs }, {} } );
         inoutTransaction.put( getDeletionQueueTable(), key );
+    }
+
+    ServiceStoreResult LedgerStore::readIsAccountDeleted( IServiceStoreConnection& connection, uint64 accountID, bool& outbDeleted )
+    {
+        ServiceRecord            tombstone;
+        const ServiceStoreResult read = connection.readRecord( getTombstoneTable(), LedgerHolder::makeAccountKey( accountID ), tombstone );
+        outbDeleted                   = read == ServiceStoreResult::Ok;
+        return read == ServiceStoreResult::NotFound ? ServiceStoreResult::Ok : read;
     }
 
     void LedgerStore::requireNoTombstone( uint64 accountID, ServiceTransaction& inoutTransaction )
@@ -833,6 +892,22 @@ namespace sw
                                              LedgerTransferResult& outResult )
     {
         return LedgerStoreInternal::stageTransfer( connection, request, LedgerStoreInternal::TombstoneRule::Refuse, inoutTransaction, outResult );
+    }
+
+    LedgerResult LedgerStore::stageReturnOrBurn( IServiceStoreConnection& connection, string_view burnReason, LedgerTransferRequest& inoutRequest, ServiceTransaction& inoutTransaction,
+                                                 LedgerTransferResult& outResult, bool& outbBurned )
+    {
+        outbBurned                = false;
+        const LedgerResult staged = stageTransfer( connection, inoutRequest, inoutTransaction, outResult );
+        if ( staged != LedgerResult::AccountDeleted )
+            return staged;
+        inoutRequest._reason = string( burnReason );
+        for ( LedgerPosting& posting : inoutRequest._listPosting )
+        {
+            posting._to = LedgerHolder::makeSink();
+        }
+        outbBurned = true;
+        return stageTransfer( connection, inoutRequest, inoutTransaction, outResult );
     }
 
     LedgerResult LedgerStore::resolveConflict( IServiceStoreConnection& connection, const LedgerTransferRequest& request, LedgerTransferResult& outResult )

@@ -4,7 +4,7 @@
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_PartyArena` 의 `PartyArenaViewComponent`)이
  *          이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다. 자동 플레이(`isAutoPlayOn`)면 사람도 봇이 움직인다.
  *          무대 좌표는 절대 자리(가운데가 원점)다. 먼저 우승 점수에 닿거나 라운드 상한까지 하면 끝난다 — 상한에서는 총점이 가장 높은 한 명이 이기고 같으면 무승부다.
- *          우승하면 `win`(상금), 아니면 `lose` 로 미니게임을 끝낸다. 시나리오: `dev/automation/party_arena/party_arena.scenario.xml`.
+ *          우승하면 `win`(상금), 아니면 `lose` 로 미니게임을 끝낸다. 시나리오: `dev/game/automation/party_arena/party_arena.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -63,6 +63,12 @@ namespace sw
         [[nodiscard]] bool submitPlayerInput( const TrampolineInput& input );
         /** @brief 락스텝 와이어(`TrampolineArena::writeInput`)로 쓴 @p player 의 입력을 받습니다. 사람의 입력(`submitPlayerInput`)도 이 길로 들어온다. 입력을 받지 않는 때이거나 바이트가 깨졌거나 남으면 false 입니다(버리고 경고를 남긴다). */
         [[nodiscard]] bool submitEncodedInput( int32 player, const vector<uint8>& bytes );
+        /** @brief 개발 명령: 아이템 효과를 줍니다(`TrampolineArena::giveItem`). 라운드를 겨루는 중이 아니면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "party.giveitem", Tooltip = "Give a party item to a player (0 is the local player)" ) bool givePlayerItem( int32 player, const hashed_string& itemID );
+        /** @brief 개발 명령: 사람을 그 자리의 공중에 멈춰 둡니다(`TrampolineArena::placePlayer`). 라운드를 겨루는 중이 아니면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "party.place", Tooltip = "Put a player still in the air: player, x, y, z (m, arena centre is the origin)" ) bool placePlayerAt( int32 player, float32 x, float32 y, float32 z );
+        /** @brief 개발 명령: 0 이 아니면 봇이 아무것도 누르지 않고 제자리에서 튑니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "party.freezebots", Tooltip = "1 stops the bot input, 0 lets the bots play again" ) bool freezeBots( int32 frozen );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 라운드를 겨루는 중이고 사람이 움직이면 true 입니다(자동 플레이면 false). */
@@ -78,11 +84,20 @@ namespace sw
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(시리즈가 아직 없다). */
         FUNCTION( Watch = "PartyArena.Round", Tooltip = "Round number (0 = first)" )
         optional<int32> findRound() const { return _series.transform( &PartySeriesState::getRoundNumber ); }
-        int32           getPlayerRoundScore() const;
-        int32           getPlayerTotal() const { return requireSeries().getTotal( kLocalPlayer ); }
+        FUNCTION( Watch = "PartyArena.PlayerScore", Tooltip = "Round score of the local player" )
+        int32 getPlayerRoundScore() const;
+        int32 getPlayerTotal() const { return requireSeries().getTotal( kLocalPlayer ); }
         FUNCTION( Watch = "PartyArena.PlayerTotal", Tooltip = "Placement points of the local player" )
         optional<int32> findPlayerTotal() const { return _series.transformWith( *this, &PartyGameModeComponent::getPlayerTotal ); }
         int32           getPlayerRingOutCount() const { return _playerRingOutCount; }
+        FUNCTION( Watch = "PartyArena.PlayerCombo", Tooltip = "Bounce combo of the local player" )
+        int32 getPlayerCombo() const;
+        FUNCTION( Watch = "PartyArena.PlayerHeight", Tooltip = "Height of the local player above the trampoline (m)" )
+        float32 getPlayerHeight() const;
+        FUNCTION( Watch = "PartyArena.Invulnerable", Tooltip = "1 while the local player cannot be hit after a respawn" )
+        int32 getPlayerInvulnerable() const;
+        FUNCTION( Watch = "PartyArena.PlayerEventCount", Tooltip = "Arena events of the local player so far; key: TrampolineEventKind name (Hit counts being hit)" )
+        optional<int32> findPlayerEventCount( const hashed_string& kindName ) const;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -150,5 +165,12 @@ namespace sw
         int32 _winner{ kNoWinner };
         PROPERTY( RuntimeState, Min = 0, Watch = "PartyArena.PlayerRingOuts", Tooltip = "Times the local player fell off the arena" )
         int32 _playerRingOutCount{ 0 }; ///< 사람이 떨어진 수(모든 라운드)
+        PROPERTY( Transient, ReadOnly, Watch = "PartyArena.PlayerHits", Tooltip = "Rivals the local player knocked back with a dash" )
+        int32 _playerHitCount{ 0 };
+        PROPERTY( Transient )
+        EnumArray<TrampolineEventKind, int32> _arrPlayerEventCount{}; ///< 사람의 알림을 종류마다 센 수(모든 라운드)
+        PROPERTY( Transient )
+        uint8                  _bBotsFrozen : 1; ///< 개발 명령 `party.freezebots`
+        [[maybe_unused]] uint8 _reserved    : 7;
     };
 } // namespace sw

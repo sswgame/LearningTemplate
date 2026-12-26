@@ -6,8 +6,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/unordered_map.h"
@@ -85,7 +85,7 @@ namespace sw
     struct OpenGLRecordingState
     {
         const RHIShaderSlots*  _pLastFlushedSlots{ nullptr };                   ///< 슬롯을 마지막으로 낸 표(스트림 · 바인드 포인트). 비교만 하고 읽지 않는다 — 다르면 이쪽 것을 모두 다시 건다
-        uint64                 _arrBoundSlotMask[RHIShaderSlots::kKindCount]{}; ///< GL 에 지금 걸린 슬롯 비트(종류마다)
+        RHIShaderSlots::Mask   _arrBoundSlotMask[RHIShaderSlots::kKindCount]{}; ///< GL 에 지금 걸린 슬롯 비트(종류마다)
         RHIPipelineStateHandle _boundNativeGraphicsPSO{ 0 };                    ///< 렌더 상태를 건 그래픽스 PSO(0 이면 모름)
         uint32                 _currentVertexArray{ 0 };                        ///< `glBindVertexArray` 로 마지막에 건 VAO(0 이면 없음). 드로우 뒤에 떼지 않는다 — 다음 드로우가 늘 제 VAO 를 건다
         uint32                 _currentProgram{ 0 };                            ///< `glUseProgram` 으로 마지막에 건 프로그램(0 이면 모름). 컨텍스트 하나에 프로그램 하나라 그래픽스 · 컴퓨트가 함께 쓴다
@@ -305,7 +305,7 @@ namespace sw
             uint32              _mipLevels{ 1 };
             RHIFormat           _format = RHIFormat::R8G8B8A8_UNORM;
             uint32              _internalFormat{ 0 }; ///< GL 내부 포맷. glBindImageTexture 가 쓴다.
-            uint32              _target{ 0x0DE1 };    ///< GL_TEXTURE_2D, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_CUBE_MAP 중 하나
+            uint32              _target{ 0x0DE1 };    ///< GL_TEXTURE_2D, GL_TEXTURE_2D_MULTISAMPLE, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_CUBE_MAP 중 하나
             uint32              _arraySize{ 1 };      ///< 면 수(배열 원소, 큐브 면)
             RHITextureDimension _dimension{ RHITextureDimension::Texture2D };
             RHITextureInfo      _info{}; ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). `describeTextureNative` 가 그대로 돌려준다
@@ -568,9 +568,9 @@ namespace sw
         uint32                   _engineSampler;       ///< 엔진 텍스처 유닛(레지스터 번호 그대로 t32..) (선형, 클램프, shaderslot::kEngineTextureSampler)
         uint32                   _defaultTexture;
         /// @brief 지금 컨텍스트를 가진 스레드(없으면 기본값)와 가진 시각입니다. 주인 칸을 비교 교환으로 잡은 스레드만 컨텍스트를 건다(`tryMakeCurrentAndRecordOwner`). 잡기에 실패한 로그가 주인 · 시각을 적는다.
-        atomic<std::thread::id> _contextOwnerThread;
-        atomic<uint64>          _contextOwnedStartNanos;
-        EventCount              _contextReleased; ///< 주인 칸이 비면 깨운다 — `acquireGraphicsContextBlocking` 이 잠드는 곳
+        atomic<thread::id> _contextOwnerThread;
+        atomic<uint64>     _contextOwnedStartNanos;
+        EventCount         _contextReleased; ///< 주인 칸이 비면 깨운다 — `acquireGraphicsContextBlocking` 이 잠드는 곳
 
         /// @brief GL 버퍼 하나입니다 — 이름과 `glBufferData` 에 준 크기(구간 등록이 버퍼 밖 구간을 거절하는 데 쓴다).
         struct OpenGLBufferRecord
@@ -626,6 +626,7 @@ namespace sw
         vector<uint32>        _listProgramBinaryFormat; ///< 드라이버가 받는 바이너리 형식. 비면 캐시를 쓰지 않는다
         uint64                _programDriverHash;       ///< `RHIProgramBinaryTable::computeDriverHash`
         Duration              _programBuildTime;        ///< SPIR-V 에서 만든(특수화 · 링크) 시간의 합(종료 로그)
+        Duration              _programCachedTime;       ///< 바이너리로 만든 시간의 합(종료 로그 — 드라이버가 바이너리를 다시 컴파일하면 여기서 커진다)
         uint32                _programCachedCount;      ///< 바이너리로 만든 프로그램 수
         uint32                _programBuiltCount;       ///< SPIR-V 에서 만든 프로그램 수
 

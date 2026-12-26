@@ -29,6 +29,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -273,12 +274,12 @@ namespace sw
         /** @brief 연결 하나에 보내는 부지 상태 하나입니다. 창이 차면 다음 틱에 `_offset` 부터 잇는다. 테스트가 `readReference` 의 형식으로 쓰므로 공개입니다. */
         struct Transfer
         {
-            vector<uint8>    _bytes{};
-            uint64           _plotHash{ 0 };
-            int64            _funds{ 0 };
-            int32            _connectionID{ constant::invalid_index::kInt32 };
-            int32            _offset{ 0 };
-            HousingPlotOwner _owner{ HousingPlotOwner::None };
+            shared_ptr<const vector<uint8>> _pBytes{}; ///< 부지 상태. 같은 갱신에 시작한 전송들이 한 벌을 나눠 든다(`startTransfer` 가 늘 채운다)
+            uint64                          _plotHash{ 0 };
+            int64                           _funds{ 0 };
+            int32                           _connectionID{ constant::invalid_index::kInt32 };
+            int32                           _offset{ 0 };
+            HousingPlotOwner                _owner{ HousingPlotOwner::None };
         };
 
     private:
@@ -338,7 +339,7 @@ namespace sw
         void reply( int32 connectionID, uint32 requestID, uint64 plotHash, HousingPlaceResult result, uint32 placementID );
         void sendPlotChanges( PlotEntry& entry, const HousingNetPlotRef& plot, const vector<int32>& listFresh );
         /** @brief @p connectionID 에 부지 상태 조각 전송을 (다시) 시작합니다. 보내던 같은 부지의 전송은 새 상태로 바꾼다. */
-        void startTransfer( const HousingNetPlotRef& plot, uint64 plotHash, int32 connectionID, const vector<uint8>& bytes );
+        void startTransfer( const HousingNetPlotRef& plot, uint64 plotHash, int32 connectionID, const shared_ptr<const vector<uint8>>& pBytes );
         /** @brief 조각 전송들을 신뢰 창이 받는 만큼 보냅니다. */
         void sendTransfers();
         bool hasTransfer( uint64 plotHash, int32 connectionID ) const;
@@ -461,6 +462,7 @@ namespace sw
         vector<PendingOp>        _listOp;
         vector<Assembly>         _listAssembly;
         vector<AwaitingSnapshot> _listAwaitingSnapshot; ///< 다시 맞추기를 요청한 부지 — 상태가 올 때까지 그 부지의 델타는 버린다
+        vector<uint64>           _listStalePlot;        ///< 쌓인 일을 상한에서 버린, 아직 없는 부지 — 생기면 상태를 다시 받는다
         vector<HousingReplyBody> _listReply;            ///< 받은 판정 — 등록 열거자 밖 결과는 본문 읽기가 거절했다
         vector<OwnerEntry>       _listOwner;
         PROPERTY( Transient )

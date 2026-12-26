@@ -58,7 +58,7 @@ namespace sw::editor
                 data._snapshot._bStartedWithoutScene = SW_FALSE;
 
                 // 선택: 씬이 없는 상태에서도 플레이를 누를 수 있다. 플레이 전 상태는 "씬 없음" 이다 — Stop 이 플레이가 연 씬을 내린다.
-                Scene* pScene = editor::getActiveScene();
+                Scene* pScene = editor::EditorSceneUtil::getActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                 {
                     data._snapshot._bStartedWithoutScene = SW_TRUE;
@@ -84,9 +84,11 @@ namespace sw::editor
 
                     data._snapshot._listStartObjectID.push_back( pGameObject->getObjectID() );
                     ScenePlaySnapshot::ObjectSnapshot entry;
-                    entry._identity               = ObjectStateSerializer::captureIdentity( pGameObject );
-                    entry._name                   = pGameObject->getName().c_str();
-                    entry._prefabPath             = pScene->getGameObjectPrefabPath( entry._identity._objectID );
+                    entry._identity                    = ObjectStateSerializer::captureIdentity( pGameObject );
+                    entry._name                        = pGameObject->getName().c_str();
+                    const Scene::PlacedPrefab* pPlaced = pScene->findGameObjectPrefab( entry._identity._objectID );
+                    if ( pPlaced != nullptr )
+                        entry._placedPrefab = *pPlaced;
                     const PrefabNestedPart* pPart = pGameObject->getMutableManager()->getSubsystem<PrefabInstanceRegistrySubsystem>().findNestedPart( entry._identity._objectID );
                     if ( pPart != nullptr )
                     {
@@ -156,8 +158,8 @@ namespace sw::editor
                         }
                     }
 
-                    if ( snap._prefabPath.empty() == false && pScene != nullptr )
-                        pScene->setGameObjectPrefabPath( pGameObject->getObjectID(), snap._prefabPath );
+                    if ( snap._placedPrefab._path.empty() == false && pScene != nullptr )
+                        pScene->setGameObjectPrefabPath( pGameObject->getObjectID(), snap._placedPrefab._path, snap._placedPrefab._sourceHash );
                     if ( snap._bNestedPart )
                         objects.getSubsystem<PrefabInstanceRegistrySubsystem>().restoreNestedPart( pGameObject->getObjectID(), snap._nestedPart );
 
@@ -195,8 +197,8 @@ namespace sw::editor
                     SW_LOG_INFO_ID( "EditorPlaySessionSubsystem.ActiveSceneChangedDuring", "The active scene changed during play - restoring the edited scene '%#'.", data._snapshot._sceneName.c_str() );
                 }
 
-                Scene*             pScene   = editor::getActiveScene();
-                GameObjectManager* pObjects = editor::getActiveObjectManager();
+                Scene*             pScene   = editor::EditorSceneUtil::getActiveScene();
+                GameObjectManager* pObjects = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pObjects == nullptr )
                 {
                     data._snapshot._listSnapshot.clear();
@@ -246,7 +248,7 @@ namespace sw::editor
              */
             static void applyKeptStates( PlaySessionData& data, EditorTransaction& transaction )
             {
-                GameObjectManager* pObjects = editor::getActiveObjectManager();
+                GameObjectManager* pObjects = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( data._snapshot._listKept.empty() || pObjects == nullptr )
                 {
                     data._snapshot._listKept.clear();
@@ -285,7 +287,7 @@ namespace sw::editor
              */
             [[nodiscard]] static bool moveToStartPosition( const PlaySessionData& data )
             {
-                Scene*             pScene   = editor::getActiveScene();
+                Scene*             pScene   = editor::EditorSceneUtil::getActiveScene();
                 GameObjectManager* pObjects = Scene::findObjectManager( pScene );
                 if ( pObjects == nullptr )
                     return false;
@@ -636,7 +638,8 @@ namespace sw::editor
         pData->_state                   = state;
         pData->_lastRefusedAction.clear(); // 상태가 바뀌면 거절 기록을 비운다. Stop 뒤 다음 플레이의 첫 같은 거절도 로그로 남아야 한다
 
-        // 편집 내역은 Play 동안 맡겨 두고 Stop 뒤에 되찾는다(아래 분기). 플레이 중의 편집은 Stop 이 스냅샷으로 되돌리므로 그동안의 기록은 버린다.
+        // 편집 내역은 Play 동안 맡겨 두고 Stop 뒤에 되찾는다(아래 분기). 플레이 중의 씬 편집은 Stop 이 스냅샷으로 되돌리므로 그동안의 기록은 버린다.
+        // 에셋 파일 편집은 Stop 이 되돌리지 않아 처음부터 맡긴 내역에 오른다(`CommandStack::pushAssetEdit`).
         // 플레이와 일시정지 사이에서는 비우기만 한다.
         // 선택 조회(②): 이 상태 전환은 에디터 범위 없이 테스트하므로 스택이 없을 수 있다. 스택이 없으면 맡길 편집 내역도 없다.
         CommandStack* pCommandStack            = editor::findSubsystem<CommandStack>();
@@ -657,7 +660,7 @@ namespace sw::editor
             }
             if ( pCommandStack != nullptr )
                 pCommandStack->suspendHistory();
-            engine::notifyGameInstanceBoundary( GameInstanceBoundary::Starting );
+            engine::EngineScopeUtil::notifyGameInstanceBoundary( GameInstanceBoundary::Starting );
             EditorPlaySessionSubsystemInternal::setScenePlaying( true );
             // 카메라 위치에서 시작은 플레이어가 조종하는 세션만 해당한다. 월드가 시작한 뒤, 즉 onBeginPlay 가 스폰 위치를 정한 뒤에 옮긴다.
             if ( pData->_bStartAtPosition == SW_TRUE && pData->_bSimulate == SW_FALSE )
@@ -669,7 +672,7 @@ namespace sw::editor
             pData->_bEjected          = SW_FALSE; // 다음 세션은 조종으로 시작한다
             EditorPlaySessionSubsystemInternal::setScenePlaying( false );
             restoreSnapshot( *pData );
-            engine::notifyGameInstanceBoundary( GameInstanceBoundary::Ended ); // 게임 인스턴스는 에디터가 이어 쓰지만 하던 게임은 끝났다
+            engine::EngineScopeUtil::notifyGameInstanceBoundary( GameInstanceBoundary::Ended ); // 게임 인스턴스는 에디터가 이어 쓰지만 하던 게임은 끝났다
             // 스냅샷이 오브젝트를 원래 id 로 되돌린 뒤이므로 맡긴 명령의 대상(id)이 다시 맞는다.
             if ( pCommandStack != nullptr )
                 pCommandStack->resumeHistory();

@@ -9,6 +9,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/Ray.h"
@@ -65,7 +66,7 @@ namespace sw
      *        1인칭 손에 든 총, HUD(클라이언트 전용 `HUDControllerComponent`)가 있습니다.
      * @details 기본 틱 그룹(`DuringPhysics`)에서 돈다. 같은 오브젝트의 1인칭 카메라가 `PrePhysics` 에서 폰의 조종 회전으로 시점을 정한 뒤라, 그 시점으로
      *          걷고 쏘고 `setEyePosition` 으로 눈 위치를 넣는다. 폰의 의도만 읽는다(버튼 Jump, Sprint, Fire, Reload, SwitchWeapon, Weapon1..3, 아날로그
-     *          SwitchWeapon). 사람(플레이어 조종자가 입력 맵 `data/shooter.input.xml` 에서 만든다)이든 자동 플레이 AI(`ShooterAutoAimControllerComponent`)든 같다.
+     *          SwitchWeapon). 사람(플레이어 조종자가 입력 맵 `input/shooter_3d/shooter.input.xml` 에서 만든다)이든 자동 플레이 AI(`ShooterAutoAimControllerComponent`)든 같다.
      *          걷기와 점프는 몸 이동(`ShooterBodyMovementComponent`, 적과 같은 코드)이 한다. 막는 상자와 적 위치는 디렉터가 `PrePhysics` 에서 기록한 것을 읽기만 한다.
      *
      *          몸: 플레이가 시작되면 몸 프리팹(`_bodyPrefab`, 스킨드 메시, 애니메이터, 외형, `ShooterViewComponent`)을 스폰한다. 몸이 이 컴포넌트의
@@ -79,7 +80,7 @@ namespace sw
      *          맞음 표시(맞힌 직후, 1인칭), 체력, 탄약(탄창과 예비), 무기 이름(무기의 장비 아이템 표의 이름이 곧 현지화 키)이 대상이다. 위젯은 문서(`game/ui/shooter_3d/hud.ui.xml`)의
      *          `{bind:필드}` 가 연결한다. 이 컴포넌트는 위젯 이름을 모른다.
      *
-     *          탄도선과 총구 섬광: 총구(1인칭이면 손에 든 총과 무기 소켓 `Muzzle`, 아니면 몸 외형의 `MainHand.Muzzle`)에서 맞은 위치까지의 상자와
+     *          탄도선과 총구 섬광: 총구(1인칭이면 손에 든 총과 무기 소켓 `_muzzleSocket`, 아니면 몸 외형의 무기 슬롯 부품의 같은 소켓)에서 맞은 위치까지의 상자와
      *          섬광 구를 디렉터의 풀에서 꺼낸다. 에디터 없이 App 에서도 보인다.
      *          적에게 주는 피해, 효과, 효과음, 손에 든 총 교체는 쌓아 두었다가 틱이 끝난 뒤 한 번에 처리한다(게임 스레드).
      *          히트스캔: 틱 안에서는 막는 상자 · 바닥까지의 거리만 재고(`traceCover`), 적은 틱 뒤에 그 거리 안에서 물리 질의로 래그돌 히트박스를 묻는다
@@ -234,6 +235,8 @@ namespace sw
         FUNCTION( Watch = "Shooter.PlayerAlive", Tooltip = "1 while the first shooter player is alive" )
         bool               isAlive() const { return _healthStateMachine.isAlive(); }
         const WeaponState& getCurrentWeapon() const { return _arrWeapon[_weaponIndex]; }
+        FUNCTION( Watch = "Shooter.ReserveAmmo", Tooltip = "Reserve ammo of the first shooter player's weapon" )
+        int32 getReserveAmmo() const { return getCurrentWeapon().getReserveAmmo(); }
         /** @brief 지금 무기에 장전한 탄의 한 알 피해입니다(무기 · 탄 · 수정자 조합의 결과). */
         FUNCTION( Watch = "Shooter.ShotDamage", Tooltip = "Damage of one pellet of the projectile loaded in the first shooter player's weapon" )
         float32 getShotDamage() const { return getCurrentWeapon().getShot()._damage; }
@@ -392,8 +395,10 @@ namespace sw
         void spawnThrown( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const float3& position );
         /** @brief 손전등 광원을 켜고 끕니다. */
         void applyFlashlight();
-        /** @brief 상태를 읽은 뒤 부착물 id 로 정의를 다시 묶습니다. */
+        /** @brief 든 총들의 무기 정의 · 탄 · 부착물을 지금 카탈로그에서 id 로 다시 찾아 묶습니다(상태를 읽은 뒤, 카탈로그가 다시 읽힌 뒤). */
         void rebindAttachments();
+        /** @brief 무기 · 탄 카탈로그가 다시 읽혔으면 든 총들을 새 판에 묶습니다(틱이 끝난 뒤 게임 스레드에서). 총은 정의의 사본을 들어 스스로 따라가지 않습니다. */
+        void rebindReloadedCatalogs();
         /** @brief 맞음 표시의 세기를 올립니다. */
         void raiseMarker( int32 kind );
         /**
@@ -410,7 +415,7 @@ namespace sw
         /** @brief 적을 맞힌 표시와 소리를 냅니다(사격 · 근접 · 서버가 인정한 맞음). */
         void showEnemyHit();
         /**
-         * @brief 총구의 월드 위치를 찾습니다. 1인칭이면 손에 든 총(무기 외형 소켓 에셋의 `Muzzle`), 아니면 몸 외형의 `MainHand.Muzzle` 입니다.
+         * @brief 총구의 월드 위치를 찾습니다. 1인칭이면 손에 든 총(무기 외형 소켓 에셋의 `_muzzleSocket`), 아니면 몸 외형의 무기 슬롯 부품의 같은 소켓입니다.
          * @return 소켓 · 외형 데이터가 없으면 무엇이 빠졌는지 오류를 남기고 false 입니다 — 다른 자리로 대신하지 않는다(탄도선 · 섬광을 내지 않는다).
          */
         [[nodiscard]] bool tryGetMuzzlePosition( float3& outMuzzle );
@@ -424,6 +429,11 @@ namespace sw
         bool isViewCameraFirstPerson() const;
         /** @brief 같은 오브젝트의 HUD 뷰모델에 조준선과 맞음 표시의 가시성, 체력, 탄약, 무기 이름을 넣습니다(틱이 끝난 뒤 게임 스레드에서). HUD 가 없으면 아무것도 하지 않습니다. */
         void updateHUD();
+        /**
+         * @brief 든 총의 방아쇠 효과(무기 표의 `<TriggerEffect>`)를 이 몸을 쥔 사람의 패드에 걸고, 걸 까닭이 없으면 풉니다(틱이 끝난 뒤 게임 스레드에서).
+         * @details 사람이 쥔 이 화면의 산 몸이 총을 들고 있을 때만 건다 — 자동 플레이 AI · 서버가 세운 몸 · 쓰러진 몸 · 손전등이나 시체를 든 손에는 걸지 않는다. 총을 바꾸거나 무기 표가 다시 읽혀 효과가 달라지면 새 효과로 바꾼다.
+         */
+        void syncTriggerEffects();
         void resetRound();
         /** @brief 쓰러짐 클립이 끝났습니다(틱 뒤 · 게임 스레드) — 혼자면 판을 끝내거나 다시 열고, 서버면 다시 태어나게 하거나 매치의 판을 끝냅니다. */
         void finishDown( GameObjectManager& manager, ShooterGameModeComponent* pGameMode );
@@ -449,8 +459,12 @@ namespace sw
         AssetRef<PrefabAsset> _bodyPrefab;
         PROPERTY( Category = "Player", DisplayName = "Weapon IDs", Tooltip = "Weapon catalog id of each slot (keys Weapon1..Weapon3) - every id must be in *.weapons.xml" )
         vector<CatalogKey<WeaponDef>> _listWeaponID{};
-        PROPERTY( Category = "View", DisplayName = "Eye Height", Tooltip = "Used until the body's Eyes socket is known", Min = 0.0, Units = m )
+        PROPERTY( Category = "View", DisplayName = "Eye Height", Tooltip = "Used until the body's eye socket is known", Min = 0.0, Units = m )
         float32 _eyeHeight{ 1.6f };
+        PROPERTY( DefaultName, Category = "View", DisplayName = "Eye Socket", Tooltip = "Body socket whose bind pose height is the eye height" )
+        hashed_string _eyeSocket{ "Eyes" };
+        PROPERTY( DefaultName, Category = "Weapons", DisplayName = "Muzzle Socket", Tooltip = "Socket of every weapon's socket set where tracers and the muzzle flash start" )
+        hashed_string _muzzleSocket{ "Muzzle" };
         PROPERTY( Category = "Health", DisplayName = "Max Health", Min = 1.0 )
         float32 _maxHealth{ 100.0f };
         PROPERTY( Category = "Health", DisplayName = "Regen Delay", Tooltip = "Seconds without a hit before health refills", Min = 0.0, Units = s )
@@ -610,6 +624,20 @@ namespace sw
         float32 _serverHealth; ///< 서버가 알려 준 체력(`_bServerHealth` 일 때 HUD 가 이 값을 보인다)
         PROPERTY( Transient )
         unique_ptr<ShooterHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다). 처음 `updateHUD` 에 만든다
+        // 방아쇠 효과는 패드에 남는 값이라 구독으로 든다 — 플레이가 끝나거나 이 컴포넌트가 사라지면 꺼진다. 싣지 않는다(틱 뒤마다 `syncTriggerEffects` 가 다시 맞춘다).
+        PROPERTY( Transient )
+        Subscription _triggerEffects; ///< 든 총의 적응형 방아쇠 효과(`InputSubsystem::claimTriggerEffects`)
+        PROPERTY( Transient )
+        optional<uint32> _triggerEffectUser; ///< 방아쇠 효과를 건 로컬 사용자. 비었으면 건 것이 없다
+        PROPERTY( Transient )
+        GamepadTriggerEffect _leftTriggerEffect; ///< 건 왼쪽 효과(`_triggerEffectUser` 가 있을 때만 뜻이 있다, 아래도)
+        PROPERTY( Transient )
+        GamepadTriggerEffect _rightTriggerEffect; ///< 건 오른쪽 효과
+        // 게임 범위의 카탈로그 칸은 다시 읽히면 새 객체로 바뀌고 밀려난 판도 범위가 계속 쥔다(`GameFeatureScope::registerCatalog`) — 주소가 다르면 새 판이다.
+        PROPERTY( Transient )
+        const WeaponCatalog* _pBoundWeapons{ nullptr }; ///< 든 총들의 정의를 가져온 무기 표
+        PROPERTY( Transient )
+        const ProjectileCatalog* _pBoundProjectiles{ nullptr }; ///< 든 총들의 탄을 가져온 탄 표
         PROPERTY( RuntimeState, Min = 0 )
         float32 _meleeElapsed{ 0.0f }; ///< 근접 창이 시작하고 지난 시간
         PROPERTY( RuntimeState, Min = 0, Watch = "Shooter.WeaponIndex", Tooltip = "Weapon slot of the first shooter player (0 rifle, 1 shotgun, 2 pistol)" )

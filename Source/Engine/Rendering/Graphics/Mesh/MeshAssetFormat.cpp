@@ -12,7 +12,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 
 namespace sw
 {
@@ -716,7 +716,7 @@ namespace sw
 
     bool MeshAssetFormat::isMeshAssetPath( string_view path )
     {
-        return PathText::hasExtension( path, kExtension );
+        return PathUtil::hasExtension( path, kExtension );
     }
 
     void MeshAssetFormat::makeBytes( const MeshAssetData& data, vector<uint8>& outBytes )

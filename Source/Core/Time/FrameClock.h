@@ -11,12 +11,20 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/TimeSeconds.h"
 
 namespace sw
 {
+    /** @brief 배속 프레임의 앞 걸음 하나가 씬 진행까지 끝난 뒤 호스트가 정하는 것입니다(`FrameClock::runPendingSteps`). */
+    enum class GameStepFlow : uint8
+    {
+        Continue, ///< 남은 걸음을 이어 돈다
+        EndFrame, ///< 남은 걸음을 버리고 이 프레임을 닫는다 — 방금 돈 걸음이 이 프레임의 마지막이다
+    };
+
     /**
      * @brief 게임 걸음 하나의 시간 분해 결과입니다. 한 프레임은 걸음 하나이고, 배속이 1 을 넘으면 1 배속 크기의 걸음 여러 개다(`FrameClock::nextStep`).
      * @details 배속을 델타에 곱하면 가변 틱이 N 배 걸음을 밟고 고정 스텝이 프레임 상한에서 버려져 1 배속과 다른 결과가 난다(감사 K-6).
@@ -62,7 +70,7 @@ namespace sw
         /** @brief @p params 를 정책으로 두고 만듭니다. 값은 모두 0 보다 커야 합니다. */
         explicit FrameClock( const FrameClockParams& params );
         /** @brief @p params 를 정책으로 두고 @p clock 으로 경과를 잽니다(테스트는 `ManualClock` 을 밀어 잠들지 않는다). 시계는 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
-        FrameClock( const FrameClockParams& params, const IClock& clock );
+        FrameClock( const FrameClockParams& params, ClockReference clock );
 
         /** @brief 시간 정책을 설정합니다. 값은 모두 0 보다 커야 하고 아니면 멈춥니다(설정 로드가 `Min` 으로 이미 본다, 여기서 다른 값으로 바꾸지 않는다). */
         void configure( const FrameClockParams& params );
@@ -91,15 +99,20 @@ namespace sw
         /**
          * @brief 이번 프레임의 남은 게임 걸음을 @p host 로 돌리고 마지막 걸음(렌더 제출에 넘길 것)을 돌려줍니다.
          * @details 앞 걸음의 씬 진행(`advanceGameStep`) → 결정적 시계(`advanceStepClock`) → 다음 걸음 → 게임 갱신(`updateGameStep`) 순서이고, 종료 요청이 들면 멈춥니다.
-         *          THost 는 `bool isQuitRequested()` · `void advanceGameStep( GameSeconds )` · `void advanceStepClock()` · `float32 getTimeScale()` ·
+         *          THost 는 `bool isQuitRequested()` · `GameStepFlow advanceGameStep( GameSeconds )` · `void advanceStepClock()` · `float32 getTimeScale()` ·
          *          `void updateGameStep( const FrameTime& )` 를 가집니다.
+         * @return 호스트가 앞 걸음 뒤에서 프레임을 닫았으면(`GameStepFlow::EndFrame`) 비어 있습니다 — 돈 걸음은 씬 진행까지 끝났고 남은 걸음은 버렸다. 부른 쪽은 씬을 다시 진행하지 않는다.
          */
         template <typename THost>
-        FrameTime runPendingSteps( FrameTime step, THost& host )
+        [[nodiscard]] optional<FrameTime> runPendingSteps( FrameTime step, THost& host )
         {
             while ( hasPendingStep() && host.isQuitRequested() == false )
             {
-                host.advanceGameStep( step._deltaTime );
+                if ( host.advanceGameStep( step._deltaTime ) == GameStepFlow::EndFrame )
+                {
+                    _pendingStepCount = 0;
+                    return nullopt;
+                }
                 host.advanceStepClock();
                 step = nextStep( host.getTimeScale() ); // 걸음 안에서 배속을 바꾸면(정지 등) 여기서 끝난다
                 host.updateGameStep( step );
@@ -112,7 +125,7 @@ namespace sw
         FrameTime makeStep( GameSeconds deltaTime );
 
     private:
-        const IClock*        _pClock;       ///< 실제 시간을 읽는 시계(빌려 쓴다)
+        ClockReference       _clock;        ///< 실제 시간을 읽는 시계
         MonotonicNanoseconds _previousTime; ///< 직전 `start` · `advance` 의 시각
         FrameClockParams     _params;
         /** @brief 고정 스텝 누적기입니다. 한 걸음에 받는 시간 상한은 스텝 길이 × 걸음당 고정 스텝 상한이다. */

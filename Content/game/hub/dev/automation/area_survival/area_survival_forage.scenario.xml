@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  구역 생존의 손으로 하는 일: 제작과 착용, 채집 · 상자 · 음식, 사냥과 야생의 재등장. 다른 생존자는 세워 둔다.
+  상자 자리는 씨앗 11 이 정한다(숲의 넷째 상자는 63.28 · 72.55).
+  실행: App -scenario=dev/game/automation/area_survival/area_survival_forage.scenario.xml -unattended
+-->
+<Scenario name="game.area_survival.area_survival_forage" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="areasurvival"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="areasurvival" timeoutWall="60"/>
+	<WaitUntil watch="AreaSurvival.Alive" equals="8" timeoutFrames="600"/>
+	<DevCommand line="areasurvival.bots AreaSurvivalGameMode 0"/>
+	<DevCommand line="areasurvival.place AreaSurvivalGameMode 4 40 40"/> <!-- 숲에서 시작하는 둘을 광장으로 -->
+	<DevCommand line="areasurvival.place AreaSurvivalGameMode 5 41 40"/>
+
+	<!-- 제작: 재료가 없으면 만들지 못하고, 만든 장비는 바로 낀다 -->
+	<Expect watch="AreaSurvival.PlayerAttack" near="12" tolerance="0.01"/>
+	<Expect watch="AreaSurvival.PlayerHealth" near="300" tolerance="0.01"/>
+	<Expect watch="AreaSurvival.PlayerItems" equals="0"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="AreaSurvival.Craft"/>
+	<AdvanceSimulation frames="3"/>
+	<Expect watch="AreaSurvival.PlayerItems" equals="0"/>
+	<DevCommand line="areasurvival.give AreaSurvivalGameMode salvage_scrap 2"/>
+	<DevCommand line="areasurvival.give AreaSurvivalGameMode salvage_wood 1"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="AreaSurvival.Craft"/>
+	<WaitUntil watch="AreaSurvival.PlayerAttack" near="30" tolerance="0.01" timeoutFrames="30"/>
+	<Expect watch="AreaSurvival.PlayerItems" equals="1"/> <!-- 재료 셋이 칼 하나가 됐다 -->
+	<DevCommand line="areasurvival.give AreaSurvivalGameMode salvage_cloth 3"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="AreaSurvival.Craft"/>
+	<WaitUntil watch="AreaSurvival.PlayerHealth" near="420" tolerance="0.01" timeoutFrames="30"/>
+	<Expect watch="AreaSurvival.PlayerItems" equals="2"/>
+
+	<!-- 사냥: 칼 30 으로 세 번. 숙련 경험 3 + 10 이 공격을 1 할 올린다 -->
+	<DevCommand line="areasurvival.place AreaSurvivalGameMode 0 65 64"/>
+	<Expect watch="AreaSurvival.WildHealth" key="stray_hound" near="90" tolerance="0.01"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="AreaSurvival.Attack"/>
+	<WaitUntil watch="AreaSurvival.WildHealth" key="stray_hound" near="0" tolerance="0.01" timeoutFrames="300"/>
+	<Expect watch="AreaSurvival.PlayerAttack" near="33" tolerance="0.01"/>
+	<Expect watch="AreaSurvival.PlayerItems" atLeast="3"/> <!-- 고기 -->
+	<Expect watch="AreaSurvival.PlayerHealth" atMost="410.1"/> <!-- 물렸다 -->
+
+	<!-- 채집: 상자가 닿지 않는 자리에서는 지역 재료 하나, 3 초에 한 번 -->
+	<Store watch="AreaSurvival.PlayerItems" as="beforeGather"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="AreaSurvival.Interact"/>
+	<WaitUntil watch="AreaSurvival.PlayerItems" increaseFrom="beforeGather" increaseBy="1" timeoutFrames="30"/>
+	<Store watch="AreaSurvival.PlayerItems" as="afterGather"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="AreaSurvival.Interact"/>
+	<AdvanceSimulation frames="6"/>
+	<Expect watch="AreaSurvival.PlayerItems" sameAs="afterGather"/>
+	<DevCommand line="areasurvival.place AreaSurvivalGameMode 0 63.28 72"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="AreaSurvival.Interact"/>
+	<WaitUntil watch="AreaSurvival.PlayerItems" increaseFrom="afterGather" increaseBy="1" timeoutFrames="30"/>
+
+	<!-- 음식 -->
+	<DevCommand line="areasurvival.hurt AreaSurvivalGameMode 0 250"/>
+	<Store watch="AreaSurvival.PlayerHealth" as="hurtHealth"/>
+	<Expect watch="AreaSurvival.PlayerHealth" atMost="170"/>
+	<DevCommand line="areasurvival.give AreaSurvivalGameMode salvage_stew 1"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="AreaSurvival.Use"/>
+	<WaitUntil watch="AreaSurvival.PlayerHealth" increaseFrom="hurtHealth" increaseBy="119.9" timeoutFrames="30"/>
+
+	<!-- 40 초 뒤 다시 나타난다 -->
+	<WaitUntil watch="AreaSurvival.WildHealth" key="stray_hound" near="90" tolerance="0.01" timeoutFrames="2700"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<Pass/>
+</Scenario>

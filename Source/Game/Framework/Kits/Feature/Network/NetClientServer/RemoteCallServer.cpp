@@ -7,7 +7,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/IClock.h"
+
+#include "Engine/Base/DeterministicRunSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallCodec.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -20,7 +21,6 @@
 #include "Foundation/Reflection/TypeLookupCache.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
-#include <cmath>
 #include <limits>
 
 namespace sw
@@ -68,7 +68,7 @@ namespace sw
 
     RemoteCallTargets::FunctionTable& RemoteCallTargets::getOrBuildFunctionTable( const TypeInfo& type )
     {
-        const uint32   generation = getTypeTableGeneration(); // 짓기 앞에서 읽는다 — 짓는 사이 바뀌면 다음 조회가 다시 짓는다
+        const uint32   generation = TypeTableGeneration::getCurrent(); // 짓기 앞에서 읽는다 — 짓는 사이 바뀌면 다음 조회가 다시 짓는다
         FunctionTable& table      = _mapFunctionTable[&type];
         if ( table._typeTableGeneration == generation )
             return table;
@@ -147,7 +147,7 @@ namespace sw
                 if ( function._metadata->hasFlag( FunctionMetadataFlag::kValidate ) == false )
                     continue;
                 const FunctionInfo* pValidator      = RemoteCallCodec::findValidator( type, function );
-                const bool          bReturnsBool    = pValidator != nullptr && pValidator->_pReturnType != nullptr && pValidator->_pReturnType->_pGetTypeName() == getReflectTypeName<bool>();
+                const bool          bReturnsBool    = pValidator != nullptr && pValidator->_pReturnType != nullptr && pValidator->_pReturnType->_pGetTypeName() == ReflectBuiltinInfo::getReflectTypeName<bool>();
                 bool                bSameParameters = pValidator != nullptr && pValidator->_listParameter.size() == function._listParameter.size();
                 for ( size_t index = 0; bSameParameters && index < function._listParameter.size(); ++index )
                 {
@@ -180,7 +180,7 @@ namespace sw
         , _pPeers{ nullptr }
         , _pRouter{ nullptr }
         , _pClock{ []() -> MonotonicNanoseconds
-    { return SystemMonotonicClock::get().now(); } } // 호출률 제한은 실제 시간으로 잰다(넘치는 요청을 막는 자리)
+    { return DeterministicRunUtil::getRunClock().now(); } } // 클라이언트의 호출은 프레임마다 온다 — 배속 실행에서 벽시계로 재면 정상 호출이 상한에 걸린다
         , _sessionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallServer::releaseSessionTarget, this ) }
         , _targetSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallServer::releaseTarget, this ) }
     {
@@ -214,11 +214,11 @@ namespace sw
         const uint32 callsPerSecond = function._metadata->_maxCallsPerSecond;
         if ( callsPerSecond == 0 )
             return true; // 함수 상한을 적지 않았다 — 연결 상한만 받는다(계약)
-        const uint64 key = ( static_cast<uint64>( static_cast<uint32>( connectionID ) ) << 32 ) | RemoteCallTargets::getFunctionID( function );
+        const uint64 functionID = RemoteCallTargets::getFunctionID( function );
         // 한꺼번에 N 번, 그 뒤로 1 초에 N 번이다. 간격을 나노초로 나눠 밀리초로 버릴 때 상한이 N 보다 커지지 않게 한다.
         const Duration refillInterval = Duration::fromSeconds( 1 ) / static_cast<int64>( callsPerSecond );
         const int32    burstCount     = static_cast<int32>( MathUtil::min( callsPerSecond, static_cast<uint32>( std::numeric_limits<int32>::max() ) ) );
-        return RemoteCallServerInternal::tryConsumeBucket( _mapFunctionCallBucket, key, burstCount, refillInterval, now );
+        return RemoteCallServerInternal::tryConsumeBucket( _mapFunctionCallBucket[connectionID], functionID, burstCount, refillInterval, now );
     }
 
     Subscription RemoteCallServer::registerTarget( uint32 targetID, const TypeInfo& type, void* pInstance, int32 ownerConnectionID )
@@ -412,8 +412,7 @@ namespace sw
         _sessionSubscriptions.detach( RemoteCallCodec::toRegistrationID( static_cast<uint32>( connectionID ) ) ); // 같은 슬롯의 다음 연결을 옛 구독이 내리지 않게
         _mapCallBucket.erase( connectionID );
         _mapRejectBucket.erase( connectionID );
-        ContainerUtil::removeIf( _mapFunctionCallBucket, [connectionID]( const auto& entry )
-        { return static_cast<uint32>( entry.first >> 32 ) == static_cast<uint32>( connectionID ); } );
+        _mapFunctionCallBucket.erase( connectionID ); // 연결마다 표가 따로라 다른 연결의 칸을 훑지 않는다
         for ( auto iter = _targets._mapTarget.begin(); iter != _targets._mapTarget.end(); )
         {
             if ( iter->second._ownerConnectionID != connectionID )

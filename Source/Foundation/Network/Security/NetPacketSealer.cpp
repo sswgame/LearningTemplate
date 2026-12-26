@@ -12,8 +12,6 @@
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
-#include <cstring>
-
 namespace sw
 {
     namespace
@@ -29,7 +27,7 @@ namespace sw
             {
                 inoutSecurity._sendAEAD      = provider.createAEAD( algorithm, sendKeys._arrKey );
                 inoutSecurity._receive._aead = provider.createAEAD( algorithm, receiveKeys._arrKey );
-                std::memcpy( inoutSecurity._receive._arrIv, receiveKeys._arrIv, sizeof( inoutSecurity._receive._arrIv ) );
+                Memory::copy( inoutSecurity._receive._arrIv, receiveKeys._arrIv, sizeof( inoutSecurity._receive._arrIv ) );
                 return inoutSecurity._sendAEAD != nullptr && inoutSecurity._receive._aead != nullptr;
             }
 
@@ -44,7 +42,7 @@ namespace sw
             static void makePacketAad( uint32 protocolID, const uint8* pBodyHead, uint8* pOutAad )
             {
                 ByteOrderCodec::writeUint32( pOutAad, protocolID );
-                std::memcpy( pOutAad + 4, pBodyHead, NetPacketSealer::kSecureHeadSize );
+                Memory::copy( pOutAad + 4, pBodyHead, NetPacketSealer::kSecureHeadSize );
             }
 
             /**
@@ -57,9 +55,9 @@ namespace sw
                     return nullopt;
                 ByteOrderCodec::writeUint64( pOutAad, clientSalt );
                 ByteOrderCodec::writeUint64( pOutAad + 8, serverSalt );
-                std::memcpy( pOutAad + 16, pPublicKey, NetSecurityConstant::kX25519KeySize );
+                Memory::copy( pOutAad + 16, pPublicKey, NetSecurityConstant::kX25519KeySize );
                 if ( tokenSize > 0 )
-                    std::memcpy( pOutAad + 16 + NetSecurityConstant::kX25519KeySize, pToken, static_cast<size_t>( tokenSize ) );
+                    Memory::copy( pOutAad + 16 + NetSecurityConstant::kX25519KeySize, pToken, static_cast<size_t>( tokenSize ) );
                 return 16 + NetSecurityConstant::kX25519KeySize + tokenSize;
             }
 
@@ -77,8 +75,8 @@ namespace sw
                 bool                  bComputed = NetSessionKeys::computeProofKey( provider, secret, arrProofKey );
                 if ( bComputed )
                 {
-                    std::memcpy( arrInfo, kLabel, sizeof( kLabel ) );
-                    std::memcpy( arrInfo + sizeof( kLabel ), pAad, static_cast<size_t>( aadSize ) );
+                    Memory::copy( arrInfo, kLabel, sizeof( kLabel ) );
+                    Memory::copy( arrInfo + sizeof( kLabel ), pAad, static_cast<size_t>( aadSize ) );
                     bComputed = provider.tryComputeHKDFSHA256( arrProofKey, static_cast<int32>( sizeof( arrProofKey ) ), nullptr, 0, arrInfo,
                                                                static_cast<int32>( sizeof( kLabel ) ) + aadSize, pOutTag, NetSecurityConstant::kAEADTagSize );
                 }
@@ -301,7 +299,7 @@ namespace sw
         using Internal             = NetSessionKeysInternal;
         constexpr int32 kLabelSize = static_cast<int32>( sizeof( Internal::kSessionLabel ) - 1 );
         uint8           arrInfo[kLabelSize + sizeof( clientSalt ) + sizeof( serverSalt ) + sizeof( protocolID )];
-        std::memcpy( arrInfo, Internal::kSessionLabel, static_cast<size_t>( kLabelSize ) );
+        Memory::copy( arrInfo, Internal::kSessionLabel, static_cast<size_t>( kLabelSize ) );
         ByteOrderCodec::writeUint64( arrInfo + kLabelSize, clientSalt );
         ByteOrderCodec::writeUint64( arrInfo + kLabelSize + sizeof( clientSalt ), serverSalt );
         ByteOrderCodec::writeUint32( arrInfo + kLabelSize + sizeof( clientSalt ) + sizeof( serverSalt ), protocolID );
@@ -313,13 +311,13 @@ namespace sw
         if ( bDerived == false )
             return false;
         const uint8* pCursor = arrBlock;
-        std::memcpy( outKeys._clientToServer._arrKey, pCursor, NetSecurityConstant::kAEADKeySize );
+        Memory::copy( outKeys._clientToServer._arrKey, pCursor, NetSecurityConstant::kAEADKeySize );
         pCursor += NetSecurityConstant::kAEADKeySize;
-        std::memcpy( outKeys._clientToServer._arrIv, pCursor, NetSecurityConstant::kAEADNonceSize );
+        Memory::copy( outKeys._clientToServer._arrIv, pCursor, NetSecurityConstant::kAEADNonceSize );
         pCursor += NetSecurityConstant::kAEADNonceSize;
-        std::memcpy( outKeys._serverToClient._arrKey, pCursor, NetSecurityConstant::kAEADKeySize );
+        Memory::copy( outKeys._serverToClient._arrKey, pCursor, NetSecurityConstant::kAEADKeySize );
         pCursor += NetSecurityConstant::kAEADKeySize;
-        std::memcpy( outKeys._serverToClient._arrIv, pCursor, NetSecurityConstant::kAEADNonceSize );
+        Memory::copy( outKeys._serverToClient._arrIv, pCursor, NetSecurityConstant::kAEADNonceSize );
         Memory::secureZero( arrBlock, sizeof( arrBlock ) );
         return true;
     }
@@ -334,7 +332,7 @@ namespace sw
     void NetSessionKeys::makeNonce( const uint8* pIv, uint64 packetNumber, uint8* pOutNonce )
     {
         // IV 의 끝 8 바이트에 패킷 번호(빅 엔디언)를 XOR 한다(RFC 8446 5.3 의 nonce 꼴)
-        std::memcpy( pOutNonce, pIv, NetSecurityConstant::kAEADNonceSize );
+        Memory::copy( pOutNonce, pIv, NetSecurityConstant::kAEADNonceSize );
         uint8 arrNumber[sizeof( uint64 )]{};
         ByteOrderCodec::writeUint64<ByteOrder::Big>( arrNumber, packetNumber );
         uint8* const pTail = pOutNonce + NetSecurityConstant::kAEADNonceSize - sizeof( uint64 );

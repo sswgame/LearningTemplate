@@ -111,8 +111,7 @@ extern "C" int LLVMFuzzerInitialize( int* pArgc, char*** pArgv )
     static sw::FuzzEngineScope scope;
     if ( scope.initialize( *pArgc > 0 ? ( *pArgv )[0] : nullptr ) == false )
     {
-        std::fprintf( stderr, "Fuzz: the engine did not start\n" );
-        std::abort();
+        SW_LOW_LEVEL_FATAL( "Fuzz: the engine did not start" );
     }
     return 0;
 }

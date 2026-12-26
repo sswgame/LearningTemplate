@@ -302,7 +302,7 @@ namespace sw
         friend class XMLCatalog<RuinTrialCatalog>;
 
     public:
-        static constexpr const utf8* kDataKind         = "RuinTrialCatalog";
+        static constexpr const utf8* kDataKind         = "ruintrial";
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".ruintrial.xml", AssetSuffixRole::Plain },
         };

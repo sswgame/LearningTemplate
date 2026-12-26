@@ -44,7 +44,8 @@ namespace sw
         static constexpr uint32        kVersion       = kFormat._version; ///< 임포트 스탬프가 섞는다
         static constexpr uint32        kMaxResolution = 8193u;
 
-        vector<uint8> _bytes; ///< W × H × `SurfaceLayerWeights::kLayerCount` 바이트다. 텍셀 (x, z) 는 (z × W + x) × `SurfaceLayerWeights::kLayerCount` 에서 시작한다.
+        vector<uint8> _bytes;           ///< W × H × `SurfaceLayerWeights::kLayerCount` 바이트다. 텍셀 (x, z) 는 (z × W + x) × `SurfaceLayerWeights::kLayerCount` 에서 시작한다.
+        uint64        _sourceHash{ 0 }; ///< `loadFromAsset` 이 읽은 파일 바이트의 해시(`ContentHash::computeBytesHash`). 쿠킹본에서 읽으면 0 이다
         uint32        _width{ 0 };
         uint32        _height{ 0 };
 
@@ -53,7 +54,7 @@ namespace sw
 
         /** @brief 바이트 배열에서 읽습니다. 형식이 틀리면 이유를 남기고 false 입니다. */
         [[nodiscard]] bool loadFromMemory( const vector<uint8>& bytes, string_view sourceName );
-        /** @brief 에셋 경로(`dev/heightfields/x.layerweights`)에서 읽습니다. 읽지 못하면 오류를 남기고 false 입니다. */
+        /** @brief 에셋 경로(`dev/editor/heightfields/x.layerweights`)에서 읽습니다. 읽지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& id );
         /** @brief 형식대로 바이트를 만듭니다. */
         void saveToMemory( vector<uint8>& outBytes ) const;

@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( BattleRoyale, &activateCatalogFeature<BattleRoyaleCatalog> );
+    SW_GAME_FEATURE( BattleRoyale, &GameFeatureScope::activateCatalogFeature<BattleRoyaleCatalog> );
 } // namespace sw

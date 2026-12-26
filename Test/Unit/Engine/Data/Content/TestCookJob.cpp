@@ -33,7 +33,7 @@ SW_TEST_CASE( CookJobTest, RecordsDiskReadsAsAbsoluteDiskInputs )
     SW_REQUIRE_EQUAL( size_t( 2 ), job.getInputs().size() );
     for ( const CookInput& input : job.getInputs() )
     {
-        SW_EXPECT_TRUE( PathText::isAbsolutePath( input._source ) );
+        SW_EXPECT_TRUE( PathUtil::isAbsolutePath( input._source ) );
         SW_EXPECT_TRUE( input._kind == CookInputKind::DiskFile || input._kind == CookInputKind::Listing ); // 콘텐츠 루트 밖이라 에셋으로 기록되지 않는다
         SW_EXPECT_TRUE( input._contentHash.has_value() );
         SW_EXPECT_TRUE( input._contentHash == input.computeCurrentHash().value() );
@@ -60,6 +60,28 @@ SW_TEST_CASE( CookJobTest, SameSourceIgnoresTheContentHash )
     for ( const CookInput& other : { otherKind, otherSource, otherExtension } )
     {
         SW_EXPECT_TRUE( first.makeSourceKey() != other.makeSourceKey() );
+    }
+}
+
+/** @brief [CookJobTest] BOM 이 있는 글을 읽은 입력도 지금 파일의 해시와 같다 — BOM 을 뗀 글로 기록하면 바뀌지 않은 에셋을 늘 다시 굽는다 */
+SW_TEST_CASE( CookJobTest, TextWithByteOrderMarkStaysFresh )
+{
+    const test::ScopedScratchDomain domain;
+    const AbsolutePath              diskFile = test::makeScratchPath( "bom.txt" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "bom.xml" ), "\xEF\xBB\xBF<A/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( diskFile, "\xEF\xBB\xBFone" ).has_value() );
+
+    const CookJob job{ CookJobDesc::make( CookerID::Scene, 0 ) };
+    string        text;
+    SW_REQUIRE_TRUE( AssetIO::readTextAsset( test::ScopedScratchDomain::makeID( "bom.xml" ), text ) );
+    SW_EXPECT_EQUAL( string( "<A/>" ), text );
+    SW_REQUIRE_TRUE( AssetIO::readTextFile( diskFile, text ) );
+    SW_EXPECT_EQUAL( string( "one" ), text );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, job.getInputs().size() );
+    for ( const CookInput& input : job.getInputs() )
+    {
+        SW_EXPECT_TRUE( input._contentHash.has_value() );
+        SW_EXPECT_TRUE( input._contentHash == input.computeCurrentHash().value() );
     }
 }
 

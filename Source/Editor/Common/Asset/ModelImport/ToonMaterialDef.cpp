@@ -84,7 +84,7 @@ namespace sw::editor
                 string_view _mtoon1Key;                        ///< `VRMC_materials_mtoon` 의 키입니다. 비면 glTF 기본 머티리얼의 칸이다(`readGltfBase`)
                 int32 Vrm0MtoonTextureParams::* _pVrm0Texture; ///< 0.x `textureProperties` 의 칸입니다. 0.x 에 없는 칸은 nullptr
             };
-            static constexpr EnumArray<ToonTextureSlot, TextureSource> kArrTextureSource = makeKeyedEnumTable<ToonTextureSlot, TextureSource>( {
+            static constexpr EnumArray<ToonTextureSlot, TextureSource> kArrTextureSource = EnumArray<ToonTextureSlot, TextureSource>::makeKeyed( {
                 {      ToonTextureSlot::BaseColor,                                    { {}, &Vrm0MtoonTextureParams::_mainTexture }},
                 {          ToonTextureSlot::Shade,               { "shadeMultiplyTexture", &Vrm0MtoonTextureParams::_shadeTexture }},
                 {       ToonTextureSlot::Emissive,                                    { {}, &Vrm0MtoonTextureParams::_emissionMap }},
@@ -97,16 +97,16 @@ namespace sw::editor
             } );
 
             /** @brief 텍스처 칸을 툰 견본에 담는 표입니다(`ToonTextureSlotInfo::get`). 마스크는 압축하지 않는 선형 데이터다 — 서로 무관한 채널 셋을 BC1 로 묶으면 번진다. */
-            static constexpr EnumArray<ToonTextureSlot, ToonTextureSlotInfo> kArrSlotInfo = makeKeyedEnumTable<ToonTextureSlot, ToonTextureSlotInfo>( {
-                {      ToonTextureSlot::BaseColor,                                                                { "_baseColorMap", TextureKind::Color, {}, 0 }},
-                {          ToonTextureSlot::Shade,                                                                    { "_shadeMap", TextureKind::Color, {}, 0 }},
-                {       ToonTextureSlot::Emissive, { MaterialStandardPropertyInfo::getName( MaterialStandardProperty::EmissiveMap ), TextureKind::Color, {}, 0 }},
-                {         ToonTextureSlot::Matcap,                                                                   { "_matcapMap", TextureKind::Color, {}, 0 }},
-                {         ToonTextureSlot::Normal,  { MaterialStandardPropertyInfo::getName( MaterialStandardProperty::NormalMap ), TextureKind::Normal, {}, 0 }},
-                {    ToonTextureSlot::RimMultiply,                                                              { "_rimMultiplyMap", TextureKind::Color, {}, 0 }},
-                {   ToonTextureSlot::ShadingShift,                                             { "_maskMap", TextureKind::Data, "_shadingShiftTextureScale", 0 }},
-                {   ToonTextureSlot::OutlineWidth,                                             { "_maskMap", TextureKind::Data, "_outlineWidthMaskStrength", 1 }},
-                {ToonTextureSlot::UVAnimationMask,                                              { "_maskMap", TextureKind::Data, "_uvAnimationMaskStrength", 2 }},
+            static constexpr EnumArray<ToonTextureSlot, ToonTextureSlotInfo> kArrSlotInfo = EnumArray<ToonTextureSlot, ToonTextureSlotInfo>::makeKeyed( {
+                {      ToonTextureSlot::BaseColor, { MaterialStandardPropertyInfo::getName( MaterialStandardProperty::BaseColorMap ), TextureKind::Color, {}, 0 }},
+                {          ToonTextureSlot::Shade,                                                                     { "_shadeMap", TextureKind::Color, {}, 0 }},
+                {       ToonTextureSlot::Emissive,  { MaterialStandardPropertyInfo::getName( MaterialStandardProperty::EmissiveMap ), TextureKind::Color, {}, 0 }},
+                {         ToonTextureSlot::Matcap,                                                                    { "_matcapMap", TextureKind::Color, {}, 0 }},
+                {         ToonTextureSlot::Normal,   { MaterialStandardPropertyInfo::getName( MaterialStandardProperty::NormalMap ), TextureKind::Normal, {}, 0 }},
+                {    ToonTextureSlot::RimMultiply,                                                               { "_rimMultiplyMap", TextureKind::Color, {}, 0 }},
+                {   ToonTextureSlot::ShadingShift,                                              { "_maskMap", TextureKind::Data, "_shadingShiftTextureScale", 0 }},
+                {   ToonTextureSlot::OutlineWidth,                                              { "_maskMap", TextureKind::Data, "_outlineWidthMaskStrength", 1 }},
+                {ToonTextureSlot::UVAnimationMask,                                               { "_maskMap", TextureKind::Data, "_uvAnimationMaskStrength", 2 }},
             } );
 
             /** @brief 칸 @p pField(@p params 안)의 키를 `<source>.<키><suffix>` 로 무시 목록에 올립니다. 읽었지만 옮기지 않는 값이 효과를 낼 때 부른다. */
@@ -526,7 +526,7 @@ namespace sw::editor
         if ( bTwoSided == false )
             return;
         XMLFields::writeFieldText( _root, stateShape, stateShape._cullMode, getEnumName( CullMode::None ) );
-        XMLFields::writeFieldText( _root, rootShape, rootShape._bTwoSidedLighting, "true" ); // 글을 바꾸면 공유 머티리얼 파일의 키(내용 해시)가 바뀐다
+        XMLFields::writeFieldText( _root, rootShape, rootShape._bTwoSidedLighting, "true" );
     }
 
     string ToonMaterialDef::makeMaterialXML( const ToonMaterialDef& desc, const EnumArray<ToonTextureSlot, string>& arrTexturePath, string_view templateText )

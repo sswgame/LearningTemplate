@@ -34,7 +34,7 @@ namespace sw
      *          PostUpdate 틱 하나가 탈것을 몬 뒤(`ride`) 시간을 흘린다. 걸음새는 PrePhysics 의 탈것 이동이 이번 프레임에 이미 골랐으므로 그 질주로 스태미나를 쓰고,
      *          바닥나면 질주를 막았다가 `_resumeGallopRatio` 만큼 돌아오면 푼다(막기 · 풀기는 다음 프레임의 걸음새 고르기가 읽는다). 게임 시간은 디렉터가 월드 시계에서 읽어 넘긴다(`addGameHours`).
      *          겁은 `frighten` 으로 주며, 반응이 `Bucked` 면 앉은 이를 모두 강제로 내린다(결정 9: 탑승 중 쓰러지거나 말이 떨어뜨리면 강제 하차).
-     *          상태는 스냅숏에 싣는다(`writeState` · `readState`, 이 .cpp 가 `StatefulComponentRegistrar` 로 모든 게임의 스냅샷에 올린다). 복원 바이트는 말을 연 뒤에 적용한다.
+     *          상태는 스냅숏에 싣는다(`writeState` · `readState`, 이 .cpp 가 `StatefulComponentAutoRegister` 로 모든 게임의 스냅샷에 올린다). 복원 바이트는 말을 연 뒤에 적용한다.
      */
     REFLECT( Category = "Western", DisplayName = "Western Horse", Tooltip = "Owns one WesternHorse (stamina, bond, fear), ties it to mount movement (gallop on stamina, bond abilities, buck the rider off) and runs its time" )
     class SW_KIT_API WesternHorseComponent : public GameComponent
@@ -82,6 +82,9 @@ namespace sw
         /** @brief 개발 명령 `western.bond <object> <xp>` — 말의 유대 경험치를 더합니다. */
         FUNCTION( DevCommand = "western.bond", Tooltip = "Add bond experience to the horse" )
         bool grantBond( int32 experience );
+        /** @brief 개발 명령 `western.frighten <object> <amount>` — 곁의 총소리처럼 겁을 줍니다(`frighten`). 말을 열지 않았거나 양이 0 이하면 false 입니다. */
+        FUNCTION( DevCommand = "western.frighten", Tooltip = "Frighten the horse like a gunshot nearby" )
+        bool scare( float32 amount );
         /** @brief @p partner 와 교배해 이 말이 새끼가 됩니다(`WesternHorse::breed`). 두 말이 열려 있지 않으면 false 입니다. */
         [[nodiscard]] bool breedWith( WesternHorseComponent& partner );
         /** @brief 겁을 줍니다(총소리, 뱀). 반응이 `Bucked` 면 앉은 이를 모두 강제로 내리며, 틱 안이면 틱 뒤에 내립니다. 말을 열지 않았으면 `Calm` 입니다. */

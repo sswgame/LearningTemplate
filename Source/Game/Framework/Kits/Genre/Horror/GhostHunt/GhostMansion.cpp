@@ -167,7 +167,7 @@ namespace sw
             return GhostSearchResult::UnknownFurniture;
         const int32              furnitureIndex = *foundFurniture;
         const GhostFurnitureDef& furniture      = _pCatalog->getFurniture()[static_cast<size_t>( furnitureIndex )];
-        if ( furniture.allowsSearch( mode ) == false )
+        if ( furniture._bWorkbench || furniture.allowsSearch( mode ) == false )
             return GhostSearchResult::WrongMode;
         if ( furniture._room != _currentRoom )
             return GhostSearchResult::WrongRoom;
@@ -190,6 +190,20 @@ namespace sw
             (void)_pLoot->roll( furniture._lootTable, random, outLoot, *_pWallet ); // 동전 줄(`currency`)은 빌린 지갑으로 간다
         }
         return GhostSearchResult::Found;
+    }
+
+    bool GhostMansion::upgradeVacuum( const hashed_string& furnitureID )
+    {
+        const GhostFurnitureDef* const pFurniture = _pCatalog->findFurniture( furnitureID );
+        const bool                     bAtBench   = pFurniture != nullptr && pFurniture->_bWorkbench && pFurniture->_room == _currentRoom;
+        const int32                    stage      = _encounter.getVacuumStage();
+        const int32* const             pCost      = VectorUtil::findAt( _pCatalog->getVacuum()._listStageCost, stage );
+        if ( bAtBench == false || pCost == nullptr )
+            return false;
+        if ( _pWallet->trySpend( _pCatalog->getCurrency(), *pCost ) == false )
+            return false;
+        _encounter.setVacuumStage( stage + 1 );
+        return true;
     }
 
     bool GhostMansion::damageHidingGhost( const hashed_string& booID, float32 amount )
@@ -312,7 +326,7 @@ namespace sw
         vector<hashed_string> listHideout;
         for ( const GhostFurnitureDef& furniture : _pCatalog->getFurniture() )
         {
-            if ( ( furniture._room == boo._room ) == false )
+            if ( furniture._bWorkbench || ( furniture._room == boo._room ) == false )
                 continue;
             const bool bTaken = ContainerUtil::containsIf( _listHidingGhost, [&furniture]( const HidingGhostInstance& other )
             { return other._state == HidingGhostState::Hiding && other._furniture == furniture._id; } );

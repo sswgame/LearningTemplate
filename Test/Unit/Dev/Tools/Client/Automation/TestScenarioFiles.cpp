@@ -21,28 +21,27 @@ SW_TEST_FILE_BEGIN( TestScenarioFiles )
 
 using namespace sw;
 
-// 실행 없이 모든 시나리오를 실행기의 읽기 · 단계 검사(`AutomationRunner::prepare` 앞부분)에 넣는다 — 엔진과 게임 묶음마다의 자동화 폴더(하위 폴더 포함).
+// 실행 없이 모든 시나리오를 실행기의 읽기 · 단계 검사(`AutomationRunner::prepare` 앞부분)에 넣는다 — 엔진 · 게임 도메인의 자동화 묶음마다(하위 폴더 포함).
 SW_TEST_CASE( ScenarioFilesTest, AllScenariosParseResolveAndValidate )
 {
     const ModuleLoaderSubsystem* const pModuleLoader = engine::findSubsystem<ModuleLoaderSubsystem>(); // 선택: 호스트 없는 하니스에는 없다 — 모듈을 요구하는 시나리오는 이름 검사를 건너뛴다
-    SW_EXPECT_TRUE( test::validateScenarioFolder( "dev/automation/engine", pModuleLoader ) );
-    (void)test::validateScenarioFolder( "dev/automation/engine/rhi_swap", pModuleLoader ); // 조건이 붙은 시나리오(네 백엔드) — 없어도 된다
-    (void)test::validateScenarioFolder( "dev/automation/engine/render", pModuleLoader );
-    (void)test::validateScenarioFolder( "dev/automation/engine/load", pModuleLoader );
-    bool bGameScenario = false; // 묶음마다는 시나리오가 없어도 되지만 게임 전체에 하나도 없으면 폴더를 잘못 짚었다
-    for ( const string& gameFolder : test::listGameAutomationFolders( engine::getSubsystem<AssetPaths>().getRootFolderPath(), {} ) )
+    for ( const string_view domain : { "engine", "game" } )
     {
-        bGameScenario = test::validateScenarioFolder( gameFolder, pModuleLoader ) || bGameScenario;
-        // desktop: 혼자 도는 데스크톱 시나리오(Test/Integration/Scenario 가 따로 등록한다), sequence: 두 번 기동 쌍, showcase: 따로 띄우는 쇼케이스 씬, load: 부하 측정, net_pair: 여러 프로세스(Test/Integration/Net),
-        // debugger · web: 도구가 띄우는 것(Config/Verify/ManualScenarios.json) — 손으로만 도는 것일수록 여기서 이름(감시 값 · 명령)이 썩지 않는지 본다
-        for ( const string_view subFolder : { "desktop", "sequence", "showcase", "load", "net_pair", "debugger", "web" } )
+        bool bAnyScenario = false; // 묶음마다는 시나리오가 없어도 되지만 도메인 전체에 하나도 없으면 폴더를 잘못 짚었다
+        for ( const string& groupFolder : test::ScenarioFileCheck::listAutomationFolders( engine::getSubsystem<AssetPaths>().getRootFolderPath(), domain, {} ) )
         {
-            StringBuilder<constant::buffer::kMax256> folder;
-            folder.appendFormat( "%#/%#", gameFolder, subFolder );
-            (void)test::validateScenarioFolder( folder.view(), pModuleLoader );
+            bAnyScenario = test::ScenarioFileCheck::validateFolder( groupFolder, pModuleLoader ) || bAnyScenario;
+            // desktop: 혼자 도는 데스크톱 시나리오(Test/Integration/Scenario 가 따로 등록한다), sequence: 두 번 기동 쌍, showcase: 따로 띄우는 쇼케이스 씬, load: 부하 측정, net_pair: 여러 프로세스(Test/Integration/Net),
+            // render · rhi_swap: 조건이 붙은 시나리오, debugger · web: 도구가 띄우는 것(Config/Verify/ManualScenarios.json) — 손으로만 도는 것일수록 여기서 이름(감시 값 · 명령)이 썩지 않는지 본다
+            for ( const string_view subFolder : { "desktop", "sequence", "showcase", "load", "net_pair", "render", "rhi_swap", "debugger", "web" } )
+            {
+                StringBuilder<constant::buffer::kMax256> folder;
+                folder.appendFormat( "%#/%#", groupFolder, subFolder );
+                (void)test::ScenarioFileCheck::validateFolder( folder.view(), pModuleLoader );
+            }
         }
+        SW_EXPECT_TRUE( bAnyScenario );
     }
-    SW_EXPECT_TRUE( bGameScenario );
 }
 
 // 벽시계 배율은 0 · 음수 · NaN 을 받지 않는다 - 받으면 모든 벽시계 시한이 0 이 되어 시나리오마다 첫 프레임에 시한으로 졌다(변이: 범위 없는 변수로 되돌리면 첫 두 단언이 진다).
@@ -228,7 +227,7 @@ SW_TEST_CASE( ScenarioFilesTest, RenderedAdvanceKeepsEveryFrameAndWaitIsGone )
 {
     AutomationScenario scenario;
     SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.advance\" fixedDelta=\"0.0166667\"><AdvanceSimulation frames=\"3\" render=\"true\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
-    SW_EXPECT_TRUE( scenario.parse( "<Scenario name=\"test.advance\" fixedDelta=\"0.0166667\"><Load duration=\"1\"/><AdvanceSimulation frames=\"3\" render=\"true\"/></Scenario>", "test.scenario.xml" )
+    SW_EXPECT_TRUE( scenario.parse( "<Scenario name=\"test.advance\" fixedDelta=\"0.0166667\"><Load frames=\"60\" scales=\"1\" scope=\"GT.Frame\"/><BeginLoadWindow/><AdvanceSimulation frames=\"3\" render=\"true\"/></Scenario>", "test.scenario.xml" )
                         .has_value() );
     SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.advance\" fixedDelta=\"0.0166667\"><Expect watch=\"Scene.Transitioning\" equals=\"0\"/><AdvanceSimulation frames=\"3\" render=\"true\"/>"
                                      "<Expect watch=\"Assets.Pending\" equals=\"0\"/><Pass/></Scenario>",
@@ -379,7 +378,7 @@ SW_TEST_CASE( ScenarioFilesTest, EngineStepsDeclareTheirTraits )
     SW_EXPECT_EQUAL( string( "Test.Declared" ), *declared );
 
     // 정착 감시 값 · 정착 개발 명령은 그 등록이 말한다.
-    const AutomationWatchRegistration* pAssets = AutomationWatchRegistry::find( "Assets.Pending" );
+    const AutomationWatchRegistration* pAssets = AutomationWatchRegistry::find( AutomationBlocker::kPendingCaptureWatch );
     SW_REQUIRE_TRUE( pAssets != nullptr );
     SW_EXPECT_TRUE( pAssets->_bRenderStableOrder );
     const DevCommandRegistration* pCut = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "camera.cut" );
@@ -387,42 +386,113 @@ SW_TEST_CASE( ScenarioFilesTest, EngineStepsDeclareTheirTraits )
     SW_EXPECT_TRUE( pCut->_bRenderStableOrder == SW_TRUE );
 }
 
+namespace ScenarioFilesTestUtil
+{
+    /** @brief `<Load …/>` 한 줄(@p loadAttributes)과 @p steps 로 된 부하 시나리오를 @p request 로 읽습니다. */
+    expected<void> parseLoadScenario( AutomationScenario& outScenario, string_view loadAttributes, string_view steps, const AutomationLoadRequest& request = {} )
+    {
+        StringBuilder<constant::buffer::kMax512> text;
+        text.appendFormat( "<Scenario name=\"test.load\"><Load %#/>%#</Scenario>", loadAttributes, steps );
+        return outScenario.parse( text.view(), "test.scenario.xml", request );
+    }
+
+    /** @brief 거절된 읽기의 고정 문장이 @p message 를 담는지 봅니다 — 다른 검사가 먼저 거절해도 통과하지 않게. */
+    bool isRejectedWith( const expected<void>& read, string_view message )
+    {
+        return read.has_value() == false && read.error().message().find( message ) != string_view::npos;
+    }
+
+    constexpr const utf8* kLoad = "frames=\"600\" scales=\"50, 200,800\" scope=\"GT.Frame,GT.Tick\"";
+} // namespace ScenarioFilesTestUtil
+
 // `<Load>` 시나리오는 측정 창이 끝낸다 - 통과로 끝내는 단계(`_bEndsWithPass`)를 적으면 읽기가 거절한다.
 SW_TEST_CASE( ScenarioFilesTest, LoadScenarioRejectsAPassingEnd )
 {
+    using namespace ScenarioFilesTestUtil;
     AutomationScenario scenario;
-    SW_EXPECT_TRUE( scenario.parse( "<Scenario name=\"test.load\"><Load clients=\"1\" duration=\"5\"/></Scenario>", "test.scenario.xml" ).has_value() );
-    const expected<void> rejected = scenario.parse( "<Scenario name=\"test.load\"><Load clients=\"1\" duration=\"5\"/><Pass/></Scenario>", "test.scenario.xml" );
+    SW_EXPECT_TRUE( parseLoadScenario( scenario, kLoad, "<BeginLoadWindow/>" ).has_value() );
+    const expected<void> rejected = parseLoadScenario( scenario, kLoad, "<BeginLoadWindow/><Pass/>" );
     SW_REQUIRE_FALSE( rejected.has_value() );
     SW_EXPECT_TRUE( rejected.error().detail().find( "<Pass>" ) != string_view::npos );
 }
 
-// `<BeginLoadWindow/>` 가 있으면 실행기가 시작 프레임에 측정 창을 열지 않는다. `<Load>` 없이 적거나 두 번 적으면 읽기가 거절한다.
-SW_TEST_CASE( ScenarioFilesTest, LoadWindowStepNeedsLoadAndAppearsOnce )
+// 측정 창은 `<BeginLoadWindow/>` 만 연다 - `<Load>` 에 그 단계가 없으면 끝나지 않으므로 거절하고, `<Load>` 없이 적거나 두 번 적어도 거절한다.
+SW_TEST_CASE( ScenarioFilesTest, LoadNeedsExactlyOneWindowStep )
 {
+    using namespace ScenarioFilesTestUtil;
     AutomationScenario scenario;
-    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.window\"><Load duration=\"5\"/><BeginLoadWindow/></Scenario>", "test.scenario.xml" ).has_value() );
-    SW_EXPECT_TRUE( scenario.usesLoadWindowStep() );
-    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.window\"><Load duration=\"5\"/></Scenario>", "test.scenario.xml" ).has_value() );
-    SW_EXPECT_FALSE( scenario.usesLoadWindowStep() );
-    SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.window\"><BeginLoadWindow/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
-    SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.window\"><Load duration=\"5\"/><BeginLoadWindow/><BeginLoadWindow/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_EXPECT_TRUE( isRejectedWith( parseLoadScenario( scenario, kLoad, "" ), "needs one <BeginLoadWindow/>" ) );
+    SW_EXPECT_TRUE( isRejectedWith( parseLoadScenario( scenario, kLoad, "<BeginLoadWindow/><BeginLoadWindow/>" ), "appears once" ) );
+    SW_EXPECT_TRUE( isRejectedWith( scenario.parse( "<Scenario name=\"test.window\"><BeginLoadWindow/><Pass/></Scenario>", "test.scenario.xml" ), "appears once" ) );
 }
 
-// 루트 아래 선언 원소(`<Load>` · `<AllowLog>` · `<Launch>`)는 스키마 구조체로 읽는다 - 칸 이름(`clients` · `rampUp`)과 초 단위가 읽히고, 모르는 속성 · 빠진 필수 칸은 거절이다.
+// 규모는 `scales` 의 값만 된다 - 안 주면 첫 값이고, 목록에 없는 값 · 내림차순 · 0 · 빈 칸은 거절한다. 부하 시나리오가 아닌데 규모를 주어도 거절한다.
+SW_TEST_CASE( ScenarioFilesTest, LoadScaleComesFromTheDeclaredList )
+{
+    using namespace ScenarioFilesTestUtil;
+    AutomationScenario scenario;
+    SW_REQUIRE_TRUE( parseLoadScenario( scenario, kLoad, "<BeginLoadWindow/>" ).has_value() );
+    SW_EXPECT_EQUAL( 50u, scenario.getTestParams()._loadScale );
+    SW_REQUIRE_TRUE( parseLoadScenario( scenario, kLoad, "<BeginLoadWindow/>", AutomationLoadRequest{ 800 } ).has_value() );
+    SW_EXPECT_EQUAL( 800u, scenario.getTestParams()._loadScale );
+    SW_EXPECT_TRUE( isRejectedWith( parseLoadScenario( scenario, kLoad, "<BeginLoadWindow/>", AutomationLoadRequest{ 100 } ), "not in <Load scales>" ) );
+    for ( const utf8* pScales : { "200,50", "50,50", "0,50", "50,,200", "", "many" } )
+    {
+        StringBuilder<constant::buffer::kMax256> attributes;
+        attributes.appendFormat( "frames=\"600\" scales=\"%#\" scope=\"GT.Frame\"", pScales );
+        SW_EXPECT_FALSE_MSG( parseLoadScenario( scenario, attributes.view(), "<BeginLoadWindow/>" ).has_value(), pScales );
+    }
+    SW_EXPECT_TRUE( isRejectedWith( scenario.parse( "<Scenario name=\"test.plain\"><Pass/></Scenario>", "test.scenario.xml", AutomationLoadRequest{ 50 } ), "has no <Load>" ) );
+}
+
+// `{scale}` · `{scale*K}` 는 루트 · `<Launch>` · 단계의 값에서 이번 규모가 된다. 모양이 틀리거나 넘치면, 또 `<Load>` 가 없으면 거절한다 - 안 바뀐 글이 남으면 규모와 상관없는 부하를 잰다.
+SW_TEST_CASE( ScenarioFilesTest, ScaleTokensExpandInEveryValue )
+{
+    using namespace ScenarioFilesTestUtil;
+    AutomationScenario scenario;
+    SW_REQUIRE_TRUE( parseLoadScenario( scenario, kLoad, "<Launch variable=\"gv_a\" value=\"{scale}\"/><Variable name=\"gv_b\" value=\"n{scale*20}-{scale}\"/><BeginLoadWindow/>", AutomationLoadRequest{ 200 } ).has_value() );
+    SW_EXPECT_EQUAL( string( "-gv_a=200" ), scenario.getTestParams().makeLaunchArguments() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, scenario.getSteps().size() );
+    SW_EXPECT_TRUE( scenario.getSteps()[0].hasValueContaining( "n4000-200" ) );
+    for ( const utf8* pValue : { "{scale*0}", "{scale+1}", "{scale*}", "{scale", "{scaled}", "{scale*99999999}" } )
+    {
+        StringBuilder<constant::buffer::kMax256> step;
+        step.appendFormat( "<Variable name=\"gv_b\" value=\"%#\"/><BeginLoadWindow/>", pValue );
+        SW_EXPECT_FALSE_MSG( parseLoadScenario( scenario, kLoad, step.view() ).has_value(), pValue );
+    }
+    SW_EXPECT_TRUE( isRejectedWith( scenario.parse( "<Scenario name=\"test.plain\"><Variable name=\"gv_b\" value=\"{scale}\"/><Pass/></Scenario>", "test.scenario.xml" ), "needs <Load scales" ) );
+}
+
+// 벽시계 상한은 측정 프레임 수를 따라 는다 - 긴 실행(`-scenario-load-frames`)이 선언의 프레임 수로 계산한 상한에 걸려 지지 않게.
+SW_TEST_CASE( ScenarioFilesTest, LoadWallLimitFollowsTheMeasuredFrames )
+{
+    using namespace ScenarioFilesTestUtil;
+    AutomationScenario declared;
+    AutomationScenario longRun;
+    SW_REQUIRE_TRUE( parseLoadScenario( declared, kLoad, "<BeginLoadWindow/>" ).has_value() );
+    SW_REQUIRE_TRUE( parseLoadScenario( longRun, kLoad, "<BeginLoadWindow/>", AutomationLoadRequest{ 0, 36000 } ).has_value() );
+    SW_EXPECT_EQUAL( 600u, declared.getTestParams()._load->_frames );
+    SW_EXPECT_EQUAL( 36000u, longRun.getTestParams()._load->_frames );
+    const Duration extra = AutomationRunner::computeWallLimit( longRun ) - AutomationRunner::computeWallLimit( declared );
+    SW_EXPECT_TRUE( extra == AutomationRunner::scaleWallTime( AutomationTimeLimits::kLoadFrameWall * int64{ 36000 - 600 } ) );
+}
+
+// 루트 아래 선언 원소(`<Load>` · `<AllowLog>` · `<Launch>`)는 스키마 구조체로 읽는다 - 모르는 속성 · 빠진 필수 칸 · 범위 밖 값은 거절이다.
 SW_TEST_CASE( ScenarioFilesTest, DeclarationElementsReadTheirSchema )
 {
+    using namespace ScenarioFilesTestUtil;
     AutomationScenario scenario;
-    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.decl\"><Load clients=\"3\" meshes=\"2\" movers=\"1\" duration=\"5\" rampUp=\"1.5\"/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_REQUIRE_TRUE( parseLoadScenario( scenario, "frames=\"600\" scales=\"1\" scope=\"GT.Frame\" steadyMemory=\"false\"", "<BeginLoadWindow/>" ).has_value() );
     const optional<AutomationLoad>& load = scenario.getTestParams()._load;
     SW_REQUIRE_TRUE( load.has_value() );
-    SW_EXPECT_EQUAL( uint32{ 3 }, load->_clientCount );
-    SW_EXPECT_EQUAL( uint32{ 2 }, load->_meshCount );
-    SW_EXPECT_EQUAL( uint32{ 1 }, load->_moverCount );
-    SW_EXPECT_TRUE( load->_duration == Duration::fromSeconds( 5 ) );
-    SW_EXPECT_TRUE( load->_rampUp == Duration::fromSeconds( 1.5 ) );
-    SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.decl\"><Load duration=\"5\" seconds=\"1\"/></Scenario>", "test.scenario.xml" ).has_value() );
-    SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.decl\"><Load clients=\"1\"/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_EXPECT_EQUAL( 600u, load->_frames );
+    SW_EXPECT_EQUAL( string( "GT.Frame" ), load->_scope );
+    SW_EXPECT_FALSE( load->_bSteadyMemory );
+    for ( const utf8* pAttributes : { "duration=\"5\"", "frames=\"600\" scales=\"1\"", "frames=\"600\" scope=\"GT.Frame\"", "scales=\"1\" scope=\"GT.Frame\"",
+                                      "frames=\"5\" scales=\"1\" scope=\"GT.Frame\"", "frames=\"600\" scales=\"1\" scope=\"GT.Frame,,GT.Tick\"", "frames=\"600\" scales=\"1\" scope=\"\"" } )
+    {
+        SW_EXPECT_FALSE_MSG( parseLoadScenario( scenario, pAttributes, "<BeginLoadWindow/>" ).has_value(), pAttributes );
+    }
     SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.decl\"><AllowLog id=\"A.b\" reason=\"r\" extra=\"x\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
     SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.decl\"><AllowLog id=\"A.*\" reason=\"r\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
     SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.decl\"><Launch variable=\"gv_a\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );

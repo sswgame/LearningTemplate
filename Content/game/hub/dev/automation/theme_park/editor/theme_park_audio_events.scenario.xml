@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 오디오 이벤트 창(audioevents). 허브의 이벤트 라이브러리(game/audio/hub/hub.audioevents.xml)로 본다 — 라이브러리의 이벤트 수를 박지 않고 앞뒤를 견준다.
+  ① 창을 열면 이벤트가 목록에 뜨고 테마파크의 ParkBuilt 를 고른다. ② Post Event 를 누르면 오디오 스레드가 이벤트를 받아들인다(받은 수가 는다 — 벽시계로 기다린다).
+  ③ Edit 은 라이브러리 파일을 사본으로 읽는다. Duplicate 는 사본에 하나를 더하고 창이 저장 안 된 상태가 되며, Delete 가 그 복제를 지운다.
+  ④ 저장하지 않은 사본에서 Stop Editing 을 누르면 버리기 전에 Save / Don't Save / Cancel 을 묻는다. Cancel 은 사본 · 미저장 표시를 그대로 두고,
+  Don't Save 가 사본을 버린다. 저장하지 않으므로 저장소의 라이브러리는 바뀌지 않는다. 묻지 않고 버리던 코드는 첫 클릭에서 편집 수가 0 이 되어 진다.
+  감시 값: Editor.AudioEventCount · Editor.AudioEventSelected · Editor.AudioEventsPlayed(벽시계) · Editor.AudioEventEditCount · Editor.PanelDirty(gv_editorWatchPanel=audioevents).
+  실행: App -EnableEditor -scenario=dev/game/automation/theme_park/editor/theme_park_audio_events.scenario.xml -unattended (체인 Scenario.hub.editor)
+-->
+<Scenario name="game.theme_park.theme_park_audio_events" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="Immediately" input="exclusive">
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="gv_editorWatchPanel" value="audioevents"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<!-- ① 목록 · 고르기 -->
+	<DevCommand line="panel.focus audioevents"/>
+	<WaitUntil watch="Editor.AudioEventCount" atLeast="3" timeoutFrames="60"/>
+	<Expect watch="Editor.AudioEventSelected" equals="0"/>
+	<!-- 목록은 보이는 줄만 그린다 — 창 높이와 무관하게 줄이 보이도록 검색 칸으로 먼저 거른다 -->
+	<EditorClick mark="audioevents.filter"/>
+	<EditorText value="ParkBuilt"/>
+	<EditorWaitStable/>
+	<EditorClick mark="audioevents.event.ParkBuilt"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.AudioEventSelected" equals="1"/>
+	<!-- ② Post Event — 오디오 스레드가 받는다 -->
+	<Store watch="Editor.AudioEventsPlayed" as="played"/>
+	<EditorClick mark="audioevents.postEvent"/>
+	<WaitUntil watch="Editor.AudioEventsPlayed" differsFrom="played" timeoutWall="10"/>
+	<EditorWaitStable/>
+	<!-- ③ 고치기 — 사본에 복제를 더했다 지우고 버린다 -->
+	<Expect watch="Editor.AudioEventEditCount" equals="0"/>
+	<EditorClick mark="audioevents.edit"/>
+	<WaitUntil watch="Editor.AudioEventEditCount" atLeast="3" timeoutFrames="30"/>
+	<Store watch="Editor.AudioEventEditCount" as="editCount"/>
+	<Expect watch="Editor.PanelDirty" equals="0"/>
+	<EditorWaitStable/>
+	<EditorClick mark="audioevents.duplicate"/>
+	<WaitUntil watch="Editor.AudioEventEditCount" differsFrom="editCount" timeoutFrames="30"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.PanelDirty" equals="1"/>
+	<EditorClick mark="audioevents.delete"/>
+	<WaitUntil watch="Editor.AudioEventEditCount" sameAs="editCount" timeoutFrames="30"/>
+	<EditorWaitStable/>
+	<!-- ④ 미저장 사본의 Stop Editing — 확인 → Cancel 은 그대로, 다시 → Don't Save 가 버린다. 지운 뒤 미저장인지는 기록 비교에 달려 복제를 하나 더 해 확실히 더럽힌다. -->
+	<EditorClick mark="audioevents.duplicate"/>
+	<WaitUntil watch="Editor.AudioEventEditCount" differsFrom="editCount" timeoutFrames="30"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.PanelDirty" equals="1"/>
+	<EditorClick mark="audioevents.stopEditing"/>
+	<Expect watch="Editor.AudioEventEditCount" differsFrom="editCount"/>
+	<CaptureEditorUI file="audioevents/confirm.png"/> <!-- 확인 창을 한 번 그린 뒤에 단추를 누른다(panel_close 와 같은 차례) — 열리자마자 누르면 낡은 표지 자리에 닿는다 -->
+	<EditorWaitStable/>
+	<EditorClick mark="unsaved.cancel"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.AudioEventEditCount" differsFrom="editCount"/>
+	<Expect watch="Editor.PanelDirty" equals="1"/>
+	<EditorClick mark="audioevents.stopEditing"/>
+	<Expect watch="Editor.AudioEventEditCount" differsFrom="editCount"/>
+	<CaptureEditorUI file="audioevents/confirmDiscard.png"/>
+	<EditorWaitStable/>
+	<EditorClick mark="unsaved.discard"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.AudioEventEditCount" equals="0" timeoutFrames="30"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.PanelDirty" equals="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

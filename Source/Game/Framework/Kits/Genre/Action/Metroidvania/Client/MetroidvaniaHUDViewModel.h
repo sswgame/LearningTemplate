@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 
 #include "Engine/UI/Interface/UIViewModel.h"
@@ -37,7 +38,9 @@ namespace sw
         void setKit( const utf8* pCrestName, int32 toolAmmo, const utf8* pCharmName );
         /** @brief 나침반이 보이는 방 이름과 들은 속마음입니다. 빈 글이면 아무것도 보이지 않습니다. */
         void setNotes( const utf8* pCompassRoom, const string& thought );
-        /** @brief 판의 결과에 맞춰 승리 글을 보이거나 숨깁니다. */
+        /** @brief 판을 지기까지 남은 죽음 수입니다. 상한이 없는 판이면(빈 값) 칸을 숨깁니다. */
+        void setDeathsLeft( optional<int32> deathsLeft );
+        /** @brief 판의 결과에 맞춰 승리 · 패배 글을 보이거나 숨깁니다. */
         void setResult( MatchResult result );
 
     private:
@@ -65,5 +68,11 @@ namespace sw
         WidgetVisibility _deadVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Win Visibility" )
         WidgetVisibility _winVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Lose Visibility" )
+        WidgetVisibility _loseVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Deaths Left" )
+        int32 _deathsLeft{ 0 };
+        PROPERTY( DisplayName = "Deaths Left Visibility" )
+        WidgetVisibility _deathsLeftVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

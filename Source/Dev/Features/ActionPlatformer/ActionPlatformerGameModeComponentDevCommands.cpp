@@ -20,7 +20,7 @@ namespace sw
         {
             static DevCommandResult runKill( const vector<string>& /*listArgument*/ )
             {
-                GameObjectManager* const                 pManager  = engine::findActiveObjectManager();
+                GameObjectManager* const                 pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
                 ActionPlatformerGameModeComponent* const pGameMode = pManager != nullptr ? pManager->getComponentRegistry().findUnique<ActionPlatformerGameModeComponent>() : nullptr;
                 if ( pGameMode == nullptr )
                     return DevCommandFailure::make( "actionplatformer.kill: no single action platformer game mode in the active scene" );

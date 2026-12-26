@@ -83,7 +83,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 파편 셰이프 캐시라 쓸 때 다시 짓는다.
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        SW_SUBSYSTEM_NAME( "FractureLeafShapeCacheSubsystem" );
+        SW_SUBSYSTEM_NAME( "FractureLeafShapeCacheSubsystem", MemoryTag::Physics );
 
         explicit FractureLeafShapeCacheSubsystem( GameObjectManager& manager );
         ~FractureLeafShapeCacheSubsystem() override = default;

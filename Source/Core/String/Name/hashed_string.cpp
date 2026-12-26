@@ -155,11 +155,11 @@ namespace sw
         return ( pEntry != nullptr ) ? pEntry->_pStr : nullptr;
     }
 
-    std::basic_string_view<hashed_string::value_type> hashed_string::view() const noexcept
+    string_view hashed_string::view() const noexcept
     {
         // `c_str()` · `size()` 를 따로 부르면 엔트리를 두 번 찾는다.
         const HashedStringPoolStorage::Entry* pEntry = HashedStringPool::getPoolStorage().findEntry( _displayIndex );
-        return ( pEntry != nullptr ) ? std::basic_string_view<value_type>{ pEntry->_pStr, pEntry->_stringLength } : std::basic_string_view<value_type>{};
+        return ( pEntry != nullptr ) ? string_view{ pEntry->_pStr, pEntry->_stringLength } : string_view{};
     }
 
     hashed_string::hash_type hashed_string::getHash() const noexcept
@@ -168,7 +168,7 @@ namespace sw
         return ( pEntry != nullptr ) ? pEntry->_hash : 0;
     }
 
-    hashed_string hashed_string::findInterned( std::basic_string_view<value_type> text ) noexcept
+    hashed_string hashed_string::findInterned( string_view text ) noexcept
     {
         hashed_string result;
         if ( text.empty() )
@@ -279,7 +279,7 @@ namespace sw
         return InternedIndex{ ( pEntry != nullptr ) ? pEntry->_comparisonIndex : displayIndex, displayIndex };
     }
 
-    bool hashed_string::matchesWrittenName( std::basic_string_view<utf8> written, std::basic_string_view<utf8> canonical )
+    bool hashed_string::matchesWrittenName( string_view written, string_view canonical )
     {
         if ( isSameNameText( written, canonical ) == false )
             return false;
@@ -290,10 +290,10 @@ namespace sw
         return true;
     }
 
-    bool hashed_string::findCaseVariantPair( std::basic_string_view<utf8>* pName, size_t count, std::basic_string_view<utf8>& outFirst, std::basic_string_view<utf8>& outSecond )
+    bool hashed_string::findCaseVariantPair( string_view* pName, size_t count, string_view& outFirst, string_view& outSecond )
     {
         // 대소문자를 무시한 사전순, 같으면 철자순으로 늘어놓으면 같은 이름끼리 붙고 그 안에서 철자가 바뀌는 자리가 대소문자만 다른 짝이다.
-        VectorUtil::sortRange( pName, pName + count, []( std::basic_string_view<utf8> lhs, std::basic_string_view<utf8> rhs )
+        VectorUtil::sortRange( pName, pName + count, []( string_view lhs, string_view rhs )
         {
             const int32 order = StringUtil::compare( lhs, rhs, TextCase::IgnoreCase );
             return order != 0 ? order < 0 : lhs < rhs;

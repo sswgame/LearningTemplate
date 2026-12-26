@@ -242,14 +242,12 @@ namespace sw::editor
         RigidBodyComponent* pBody    = pFloor != nullptr ? pFloor->addComponent<RigidBodyComponent>() : nullptr;
         if ( pBody != nullptr )
         {
-            // 보이는 바닥(환경)과 같은 높이의 정적 바디다 — 몸이 그 위에 쓰러진다.
+            // 보이는 바닥(환경)과 같은 높이의 정적 바디다 — 몸이 그 위에 쓰러진다. 층 · 재질은 컴포넌트 기본값을 쓴다.
             PhysicsShapeDesc3D floorBox;
             floorBox._halfExtents   = RagdollPreviewViewModelInternal::kFloorHalfExtents;
             floorBox._localPosition = float3{ 0.0f, -RagdollPreviewViewModelInternal::kFloorHalfExtents._y, 0.0f };
             pBody->setShape( floorBox );
             pBody->setBodyType( PhysicsBodyType::Static );
-            pBody->setLayer( hashed_string( "Static" ) );
-            pBody->setMaterial( hashed_string( "Stone" ) );
         }
         _body.resetForNewScene(); // 새 씬에는 몸이 없다
     }
@@ -261,7 +259,7 @@ namespace sw::editor
 
     RagdollComponent* RagdollPreviewViewModel::findRagdoll( Scene* pScene ) const
     {
-        GameObject* pBody = findObjectInScene( pScene, _body.getObject() );
+        GameObject* pBody = EditorSceneUtil::findObjectInScene( pScene, _body.getObject() );
         return pBody != nullptr ? pBody->getComponent<RagdollComponent>() : nullptr;
     }
 

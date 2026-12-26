@@ -6,7 +6,7 @@
 #include "Core/Base/ReadResult.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -17,6 +17,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/Serialization/AutomationScaleText.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -26,10 +27,7 @@
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/System/Config/NetEmulationPresetTable.h"
 
-#include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -133,16 +131,16 @@ namespace sw
              * @brief `<Launch variable="gv_…" value="…"/>` 하나를 읽어 @p inoutList 에 더합니다.
              * @details 값은 명령줄 토큰 하나가 되므로 공백 · 따옴표를 받지 않는다. 같은 변수를 두 번 적으면 어느 쪽이 이기는지 모호하므로 오류다.
              */
-            [[nodiscard]] static expected<void> readLaunchVariable( const XMLNode& node, vector<AutomationAttribute>& inoutList )
+            [[nodiscard]] static expected<void> readLaunchVariable( const XMLNode& node, vector<NamedText>& inoutList )
             {
                 const expected<AutomationLaunchParams> read = readElement<AutomationLaunchParams>( node );
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
-                AutomationAttribute entry{ read->_variable, read->_value };
-                const bool          bWellFormed = StringUtil::startsWith( entry._name, "gv_" ) && entry._value.empty() == false && entry._value.find_first_of( " 	\"'" ) == string::npos;
+                NamedText  entry{ read->_variable, read->_value };
+                const bool bWellFormed = StringUtil::startsWith( entry._name, "gv_" ) && entry._value.empty() == false && entry._value.find_first_of( " 	\"'" ) == string::npos;
                 if ( bWellFormed == false )
                     return unexpected( makeValueError( "<Launch> needs variable=\"gv_…\" and a value without spaces or quotes", entry._name, entry._value ) );
-                for ( const AutomationAttribute& declared : inoutList )
+                for ( const NamedText& declared : inoutList )
                 {
                     if ( declared._name == entry._name )
                         return unexpected( Error{ ErrorKind::AlreadyExists, "<Launch> declares the variable twice", entry._name } );
@@ -153,7 +151,7 @@ namespace sw
         };
     } // namespace
 
-    AbsolutePath makeAutomationOutputFolderPath()
+    AbsolutePath AutomationScenario::makeOutputFolderPath()
     {
         return ProcessRoots::get()._output.join( config::kDirAutomation ); // `kAutomationOutputFolder` 의 디스크 자리 - 작업 폴더가 아니라 실행 산출물 루트다
     }
@@ -253,9 +251,9 @@ namespace sw
         return AutomationResult::Failed;
     }
 
-    string getAutomationScenarioStem( string_view path )
+    string AutomationScenario::getScenarioStem( string_view path )
     {
-        const string_view fileName = PathText::getFileNamePart( path );
+        const string_view fileName = PathUtil::getFileNamePart( path );
         return string( fileName.substr( 0, fileName.find( '.' ) ) );
     }
 
@@ -268,7 +266,7 @@ namespace sw
             context.addError( "AutomationScratch.Invalid", "<Scratch> needs from=\"<asset id>\" and as=\"%#/<name>\"", scratchDomain );
             return;
         }
-        const bool bLeavesTree = PathText::hasParentComponent( _sourceID ) || PathText::hasParentComponent( _scratchID );
+        const bool bLeavesTree = PathUtil::hasParentComponent( _sourceID ) || PathUtil::hasParentComponent( _scratchID );
         if ( bLeavesTree )
         {
             context.addError( "AutomationScratch.Invalid", "<Scratch> ids may not use '..'" );
@@ -307,7 +305,7 @@ namespace sw
 
     void AutomationStep::setAttribute( string_view name, string_view value )
     {
-        for ( AutomationAttribute& attribute : _listAttribute )
+        for ( NamedText& attribute : _listAttribute )
         {
             if ( string_view{ attribute._name } == name )
             {
@@ -315,12 +313,12 @@ namespace sw
                 return;
             }
         }
-        _listAttribute.push_back( AutomationAttribute{ string( name ), string( value ) } );
+        _listAttribute.push_back( NamedText{ string( name ), string( value ) } );
     }
 
     void AutomationStep::expandToken( string_view token, string_view text )
     {
-        for ( AutomationAttribute& attribute : _listAttribute )
+        for ( NamedText& attribute : _listAttribute )
         {
             attribute._value = StringUtil::replace( attribute._value, token, text );
         }
@@ -328,7 +326,7 @@ namespace sw
 
     bool AutomationStep::hasValueContaining( string_view text ) const
     {
-        for ( const AutomationAttribute& attribute : _listAttribute )
+        for ( const NamedText& attribute : _listAttribute )
         {
             if ( string_view{ attribute._value }.find( text ) != string_view::npos )
                 return true;
@@ -355,7 +353,7 @@ namespace sw
         // 속성은 파일을 읽을 때 글로 풀어 뒀다 — 원소 하나를 다시 지어 XML 칸 읽기(`XMLFields`)와 같은 규칙으로 읽는다.
         XMLDocument   document;
         const XMLNode node = document.appendRoot( _kind.c_str() );
-        for ( const AutomationAttribute& attribute : _listAttribute )
+        for ( const NamedText& attribute : _listAttribute )
         {
             if ( XMLFields::isFieldName( typeInfo, attribute._name.c_str() ) == false )
             {
@@ -386,7 +384,6 @@ namespace sw
         , _startCondition{ AutomationStartCondition::ScenePlaying }
         , _inputMode{ VirtualInputMode::Exclusive }
         , _bFixedDeltaDeclared{ SW_FALSE }
-        , _bLoadWindowByStep{ SW_FALSE }
         , _reservedScenario{ 0 }
     {
     }
@@ -445,7 +442,8 @@ namespace sw
                 return true;
             const bool bWaitStep    = pRegistration != nullptr && pRegistration->isWaitOnly();
             const bool bStableWatch = pWatch != nullptr && pWatch->_bRenderStableOrder;
-            const bool bSelfStable  = bWaitStep && bStableWatch;
+            const bool bOwnWait     = pRegistration != nullptr && pRegistration->_bWaitsUntilStable;
+            const bool bSelfStable  = ( bWaitStep && bStableWatch ) || bOwnWait;
             if ( bStable || bSelfStable )
                 continue;
             // 정착하지 않는 사진(`Assets` · `None`)은 앞에 그린 기록을 그대로 찍는다.
@@ -475,7 +473,7 @@ namespace sw
         }
     }
 
-    expected<void> AutomationScenario::loadFromPath( const AssetID& assetID )
+    expected<void> AutomationScenario::loadFromPath( const AssetID& assetID, const AutomationLoadRequest& loadRequest )
     {
         const string_view path = assetID.view();
         XMLDocument       doc;
@@ -486,7 +484,7 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "[xml] the scenario is not well-formed XML", doc.getLastError() } );
             return unexpected( Error{ ErrorKind::NotFound, "[read] the scenario file was not found", AutomationScenarioInternal::describeReadFailure( path ) } );
         }
-        return parse( doc.saveToString(), path );
+        return parse( doc.saveToString(), path, loadRequest );
     }
 
     expected<void> AutomationScenario::parseRoot( const XMLNode& root )
@@ -548,9 +546,14 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "a step has child elements - steps are flat, written in the order they run", kind } );
         AutomationStep step{};
         step._kind = string( kind );
-        for ( XMLAttribute attribute = stepNode.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+        // 속성 이름은 단계 종류가 정한다 — 열린 이름 목록으로 받고 단계 처리기가 제 구조체로 읽는다.
+        ValidationContext issues;
+        const auto [attributes, bAttributesRead] = XMLFields::readProperties<AutomationStepAttributes>( stepNode, issues );
+        if ( bAttributesRead == false )
+            return unexpected( AutomationScenarioInternal::makeFieldReadError( "a step attribute cannot be read", issues ) );
+        for ( const NamedText& attribute : attributes._listAttribute )
         {
-            step.setAttribute( attribute.getName(), attribute.getValue() );
+            step.setAttribute( attribute._name, attribute._value );
         }
         return step;
     }
@@ -583,14 +586,7 @@ namespace sw
         {
             const string_view elementName = atNode.getName();
             if ( atNode.isNamed( "Load" ) )
-            {
-                if ( _testParams._load.has_value() )
-                    return unexpected( Error{ ErrorKind::AlreadyExists, "only one <Load> may sit under <Scenario>", _sourcePath } );
-                expected<void> loaded = parseLoad( atNode );
-                if ( loaded.has_value() == false )
-                    return loaded;
-                continue;
-            }
+                continue; // 규모가 다른 값의 자리 표시를 정하므로 먼저 읽었다(`parseLoad`)
             if ( atNode.isNamed( "Scratch" ) )
             {
                 // 칸은 리플렉션 구조체가 정한다 — 원본 폴더는 경로 칸(`DataPath`)이라 참조 검사 · 옮기기가 따라간다.
@@ -615,7 +611,7 @@ namespace sw
                 const bool bValid = allow->_id.empty() == false && allow->_reason.empty() == false && allow->_id.find_first_of( "*?" ) == string::npos;
                 if ( bValid == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "<AllowLog> needs exactly id=\"<log id>\" and reason=\"<why it is allowed>\" (no wildcard)", allow->_id } );
-                _testParams._listAllowedLog.push_back( AutomationAttribute{ allow->_id, allow->_reason } );
+                _testParams._listAllowedLog.push_back( NamedText{ allow->_id, allow->_reason } );
                 continue;
             }
             if ( atNode.isNamed( "Launch" ) )
@@ -806,19 +802,19 @@ namespace sw
         return {};
     }
 
-    expected<void> AutomationScenario::parse( string_view xmlText, string_view sourceName )
+    expected<void> AutomationScenario::parse( string_view xmlText, string_view sourceName, const AutomationLoadRequest& loadRequest )
     {
         expected<void> result{};
         if ( StagedRead::into( *this, [&]( AutomationScenario& staged )
         {
-            result = staged.parseDocument( xmlText, sourceName );
+            result = staged.parseDocument( xmlText, sourceName, loadRequest );
             return result.has_value();
         } ) == false )
             return result;
         return {};
     }
 
-    expected<void> AutomationScenario::parseDocument( string_view xmlText, string_view sourceName )
+    expected<void> AutomationScenario::parseDocument( string_view xmlText, string_view sourceName, const AutomationLoadRequest& loadRequest )
     {
         _sourcePath = sourceName.empty() ? string( "<memory>" ) : string( sourceName );
 
@@ -828,6 +824,20 @@ namespace sw
         const XMLNode root = doc.getRoot( nullptr );
         if ( root.isValid() == false || root.isNamed( "Scenario" ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the root element must be <Scenario>", _sourcePath } );
+
+        // 규모를 먼저 정하고 루트와 자식의 값에서 자리 표시를 바꾼다 — 뒤의 읽기는 바뀐 글만 본다(단계는 평평해 자식 한 층이 전부다).
+        expected<void> loadRead = parseLoad( root, loadRequest );
+        if ( loadRead.has_value() == false )
+            return loadRead;
+        expected<void> rootExpanded = AutomationScaleText::expandAttributes( root, _testParams._loadScale );
+        if ( rootExpanded.has_value() == false )
+            return rootExpanded;
+        for ( const XMLNode child : root.children() )
+        {
+            expected<void> childExpanded = AutomationScaleText::expandAttributes( child, _testParams._loadScale );
+            if ( childExpanded.has_value() == false )
+                return childExpanded;
+        }
 
         // 루트 속성: 모르는 속성은 읽기 오류다(오타가 기본값으로 조용히 바뀌지 않게 한다).
         expected<void> rootRead = parseRoot( root );
@@ -843,6 +853,9 @@ namespace sw
             return lhs._frameIndex < rhs._frameIndex;
         } );
         // 부하 시나리오는 측정 창이 끝낸다 — `<Pass/>` 가 있으면 창이 닫히기 전에 프로세스가 끝나 보고가 없다.
+        const bool bLoad           = _testParams._load.has_value();
+        uint32     loadWindowCount = 0;
+        bool       bEveryStepKnown = true;
         for ( const AutomationStep& step : _listStep )
         {
             if ( step.hasValueContaining( string{ kAutomationOutputFolder }.append( "/" ) ) ) // 시나리오 글 안의 직접 표기를 찾는다. 폴더 이름만 있는 값(열거 글)은 경로가 아니다
@@ -854,18 +867,24 @@ namespace sw
             }
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
             if ( pRegistration == nullptr )
+            {
+                bEveryStepKnown = false;
                 continue;
-            const bool bLoad = _testParams._load.has_value();
+            }
             if ( bLoad && pRegistration->_bEndsWithPass )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a scenario with <Load> ends when its measurement window closes - remove <Pass/>", step.describe() } );
             if ( pRegistration->_bLoadWindowBegin == false )
                 continue;
-            if ( bLoad == false || _bLoadWindowByStep == SW_TRUE )
+            if ( bLoad == false || loadWindowCount > 0 )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "<BeginLoadWindow/> needs <Load> and appears once", step.describe() } );
-            _bLoadWindowByStep = SW_TRUE;
+            ++loadWindowCount;
         }
+        // 창이 열리지 않으면 끝나지 않는다. 단계를 등록한 모듈이 없는 프로세스는 어느 단계가 창을 여는지 모르므로 묻지 않는다(시작 검사가 모르는 단계를 막는다).
+        const bool bWindowStepMissing = bEveryStepKnown && loadWindowCount == 0;
+        if ( bLoad && bWindowStepMissing )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "<Load> needs one <BeginLoadWindow/> after the setup steps", _sourcePath } );
         // 프레임 시한은 적은 프레임(고정 대기 · 단계)만 센다 — 붙잡는 대기는 저마다 제 시한이 있다. 그래서 마지막 단계가 시한 밖이면 실행 전에 늘 지는 파일이다.
-        const bool bLastStepPastTimeout = _testParams._load.has_value() == false && _listStep.empty() == false && _listStep.back()._frameIndex > _timeoutFrames;
+        const bool bLastStepPastTimeout = bLoad == false && _listStep.empty() == false && _listStep.back()._frameIndex > _timeoutFrames;
         if ( bLastStepPastTimeout )
         {
             utf8 arrFrames[constant::buffer::kMax64]{};
@@ -880,30 +899,59 @@ namespace sw
     string AutomationTestParams::makeLaunchArguments() const
     {
         StringBuilder<constant::buffer::kMax256> arguments;
-        for ( const AutomationAttribute& variable : _listLaunchVariable )
+        for ( const NamedText& variable : _listLaunchVariable )
         {
             arguments.appendFormat( "%#%#=%#", arguments.size() == 0 ? "-" : " -", variable._name, variable._value );
         }
         return arguments.toString();
     }
 
-    expected<void> AutomationScenario::parseLoad( const XMLNode& node )
+    expected<uint32> AutomationLoad::selectScale( uint32 requestedScale ) const
     {
+        uint64 previous = 0;
+        uint64 selected = 0;
+        for ( const string& scaleText : StringUtil::splitToStrings( _scales, ",", StringSplitParams{ ._bTrim = true } ) )
+        {
+            uint64     scale      = 0;
+            const bool bAscending = StringUtil::parseDecimalDigits( scaleText, scale, MathUtil::kMaxInt32 ) && scale > previous;
+            if ( bAscending == false )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "<Load scales> must be positive whole numbers in ascending order (comma separated)", _scales } );
+            const bool bWanted = requestedScale == 0 ? previous == 0 : scale == requestedScale;
+            if ( bWanted )
+                selected = scale;
+            previous = scale;
+        }
+        if ( selected == 0 )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the requested scale is not in <Load scales>", to_string( requestedScale ) }.appendDetail( " not in " ).appendDetail( _scales ) );
+        return static_cast<uint32>( selected );
+    }
+
+    expected<void> AutomationScenario::parseLoad( const XMLNode& root, const AutomationLoadRequest& loadRequest )
+    {
+        const XMLNode node = root.findChild( "Load" );
+        if ( node.isValid() == false )
+        {
+            if ( loadRequest._scale != 0 || loadRequest._frames != 0 )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "a load scale or frame count was given but the scenario has no <Load>", _sourcePath } );
+            return {};
+        }
+        if ( node.findNextSibling( "Load" ).isValid() )
+            return unexpected( Error{ ErrorKind::AlreadyExists, "only one <Load> may sit under <Scenario>", _sourcePath } );
         expected<AutomationLoad> load = AutomationScenarioInternal::readElement<AutomationLoad>( node );
         if ( load.has_value() == false )
             return unexpected( load.error() );
-        if ( load->_duration <= Duration::zero() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "<Load> needs duration > 0 (the measurement window)" } );
-        if ( load->_network.empty() == false )
-        {
-            NetEmulationPresetTable presetTable;
-            const DataPath&         presetPath = engine::getSubsystem<EngineDefaultAssets>()._netEmulationPresets;
-            if ( presetTable.loadFromAsset( AssetID{ presetPath.get() } ) == false )
-                return unexpected( Error{ ErrorKind::NotFound, "<Load network> presets could not be read", presetPath.get() } );
-            if ( presetTable.findPreset( load->_network ) == nullptr )
-                return unexpected( Error{ ErrorKind::NotFound, "<Load> names an unknown network preset", load->_network }.appendDetail( " (" ).appendDetail( presetTable.makePresetNames() ).appendDetail( ")" ) );
-        }
-        _testParams._load = std::move( *load );
+        const vector<string> listScope     = StringUtil::splitToStrings( load->_scope, ",", StringSplitParams{ ._bTrim = true } );
+        const bool           bScopesFilled = listScope.empty() == false && VectorUtil::allOf( listScope, []( const string& scopeName )
+        { return scopeName.empty() == false; } );
+        if ( bScopesFilled == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "<Load scope> needs profile scope names without empty items (comma separated)", load->_scope } );
+        const expected<uint32> scale = load->selectScale( loadRequest._scale );
+        if ( scale.has_value() == false )
+            return unexpected( scale.error() );
+        if ( loadRequest._frames != 0 )
+            load->_frames = loadRequest._frames;
+        _testParams._loadScale = *scale;
+        _testParams._load      = std::move( *load );
         return {};
     }
 } // namespace sw

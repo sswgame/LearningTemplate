@@ -7,6 +7,7 @@
  *          사용자 보정(SPI 0x8010 · 0x8026, 앞 2 바이트 B2 A1 이 있을 때 공장 보정을 덮는다)의 배치와 진동 진폭 식은
  *          https://github.com/dekuNukem/Nintendo_Switch_Reverse_Engineering (`spi_flash_notes.md` · `rumble_data_table.md`)의 사실을 따랐다.
  *          Joy-Con 한 짝의 버튼 · 스틱 · 자이로 방향은 SDL 3.2.0(zlib) `SDL_hidapi_switch.c` 를 따랐다.
+ *          충전 그립(0x200E)은 Joy-Con 마다 HID 장치 하나를 내고 USB 핸드셰이크 뒤 장치 정보로 좌우를 읽는다(hid-nintendo `joycon_init` · `joycon_read_info`).
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -25,6 +26,7 @@ namespace sw
         Pro = 0,
         JoyConLeft,
         JoyConRight,
+        ChargingGrip, ///< USB 충전 그립의 한 칸(HID 장치 둘 가운데 하나). 초기화가 장치 정보를 읽어 `JoyConLeft` · `JoyConRight` 로 바꾼다
     };
 
     /** @class SwitchPadProtocol @brief Switch 컨트롤러 하나(Pro 또는 Joy-Con 한 짝)의 초기화 상태 기계이자 보고 해석기입니다. */
@@ -35,6 +37,7 @@ namespace sw
         static constexpr uint16   kProductID         = 0x2009;
         static constexpr uint16   kJoyConLeftID      = 0x2006;
         static constexpr uint16   kJoyConRightID     = 0x2007;
+        static constexpr uint16   kChargingGripID    = 0x200E;
         static constexpr Duration kVibrationInterval = Duration::fromSeconds( 0.03 ); ///< 진동 보고 사이의 최소 간격(SDL)
         static constexpr Duration kVibrationRefresh  = Duration::fromSeconds( 0.05 ); ///< 켜진 진동을 다시 보내는 간격(SDL)
         static constexpr uint32   kMaxCommandSize    = 16;
@@ -46,7 +49,16 @@ namespace sw
         /** @brief 제품 번호의 컨트롤러 종류입니다. 모르는 번호는 없음입니다. */
         [[nodiscard]] static optional<SwitchPadKind> findKind( uint16 productID );
 
-        /** @brief 처음부터 다시 초기화합니다(장치를 새로 열 때). Joy-Con 은 블루투스뿐이라 USB 핸드셰이크를 건너뛰고, 가로로 쥔 것으로 읽습니다. */
+        /**
+         * @brief 두 HID 장치를 패드 하나로 묶을 수 있습니다. 블루투스 Joy-Con 은 좌우 한 짝, 충전 그립은 그립의 두 칸입니다.
+         * @details 그립의 칸은 초기화 전에는 좌우를 모른다 — 답하지 않는 칸(Joy-Con 이 빠진 자리)은 초기화가 실패로 알린다.
+         */
+        static bool canPair( SwitchPadKind first, SwitchPadKind second );
+
+        /**
+         * @brief 처음부터 다시 초기화합니다(장치를 새로 열 때). 블루투스 Joy-Con 은 USB 핸드셰이크를 건너뛰고 가로로 쥔 것으로 읽습니다.
+         * @details 충전 그립은 USB 핸드셰이크 뒤 장치 정보(부명령 0x02)로 좌우를 정하고 세로로 쥔 것으로 읽습니다. 핸드셰이크에 답이 없으면 실패입니다(hid-nintendo `joycon_init`).
+         */
         void          reset( SwitchPadKind kind = SwitchPadKind::Pro );
         SwitchPadKind getKind() const { return _kind; }
         /** @brief Joy-Con 좌우 한 쌍으로 쓰면 false 로 둡니다(세로로 쥔 Pro 와 같은 자리). */
@@ -89,6 +101,7 @@ namespace sw
             HighSpeed,
             HandshakeAgain,
             NoTimeout,
+            ReadDeviceInfo, ///< 충전 그립만 거친다
             ReadGyroCalibration,
             ReadStickCalibration,
             ReadUserMotionCalibration,

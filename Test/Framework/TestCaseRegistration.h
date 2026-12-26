@@ -33,12 +33,17 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/Registry/StaticRegistrar.h"
+#include "Core/Registry/StaticAutoRegister.h"
 #include "Core/String/formatString.h"
 
 #include <iterator>
 #include <type_traits>
 #include <utility>
+
+namespace sw
+{
+    class MemoryProfiler;
+} // namespace sw
 
 namespace sw::test
 {
@@ -75,7 +80,7 @@ namespace sw::test
     {
         const utf8*         _pName{}; ///< `<스위트>.<케이스>`(매개변수 케이스는 `<스위트>.<케이스>/<번호>`)
         TestFunction        _pfnRun{};
-        SourceLocation      _location{}; ///< 케이스를 정의한 자리(스냅숏 폴더가 그 파일 옆 `Snapshots/` 이다)
+        source_location      _location{}; ///< 케이스를 정의한 자리(스냅숏 폴더가 그 파일 옆 `Snapshots/` 이다)
         TestCaseParams      _params{};
         TestIndexedFunction _pfnRunIndexed{ nullptr }; ///< 매개변수 케이스면 `_pfnRun` 대신 이것을 `_index` 로 부른다
         size_t              _index{ 0 };
@@ -84,12 +89,12 @@ namespace sw::test
     };
 
     /**
-     * @brief `SW_TEST_CASE` 가 두는 정적 등록자입니다. 다른 정적 등록과 같은 `StaticRegistrar` 라 모듈을 다시 읽을 때 로더가 옛 이미지의 케이스를 먼저 떼고 새 이미지의 것을 붙입니다.
+     * @brief `SW_TEST_CASE` 가 두는 정적 등록자입니다. 다른 정적 등록과 같은 `StaticAutoRegister` 라 모듈을 다시 읽을 때 로더가 옛 이미지의 케이스를 먼저 떼고 새 이미지의 것을 붙입니다.
      * @details 생성자에서 바로 올리면 새 이미지의 생성자가 아직 올라 있는 옛 이미지의 같은 이름과 부딪쳐 케이스가 전부 겹침으로 거절된다.
      */
-    struct SW_API TestCaseRegistrar final : StaticRegistrar<const TestCaseRegistration*>
+    struct SW_API TestCaseAutoRegister final : StaticAutoRegister<const TestCaseRegistration*>
     {
-        explicit TestCaseRegistrar( const TestCaseRegistration* pRegistration ) noexcept;
+        explicit TestCaseAutoRegister( const TestCaseRegistration* pRegistration ) noexcept;
     };
 
     /** @brief 매개변수 케이스 원소의 안정 이름입니다(`_pTestName` 칸). 없으면 nullptr 이고 이름은 번호다. */
@@ -119,33 +124,33 @@ namespace sw::test
      * @brief `SW_TEST_CASE_EACH` 가 두는 정적 등록자입니다 — 원소마다 이름(`<기본 이름>/<안정 이름 또는 번호>`)과 등록 줄을 만들어 올린다.
      * @details 안정 이름이 비었거나 겹치면 등록표가 거절하고 알린다(같은 이름의 케이스 둘은 거르개 · 보고가 가르지 못한다).
      *          생성자는 정적 초기화에서 불려 던지면 잡을 곳이 없다. 던질 수 있는 길은 이름 · 등록 줄 할당(메모리 부족)뿐이라 `noexcept` 로 두고, 그 경우 멈춘다.
-     *          원소 수만큼 이름이 필요해 할당을 없앨 수 없다(`TestCaseRegistrar` 는 할당 없는 사슬이라 이미 `noexcept`).
+     *          원소 수만큼 이름이 필요해 할당을 없앨 수 없다(`TestCaseAutoRegister` 는 할당 없는 사슬이라 이미 `noexcept`).
      */
-    struct SW_API TestCaseEachRegistrar
+    struct SW_API TestCaseEachAutoRegister
     {
-        TestCaseEachRegistrar( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, SourceLocation location,
+        TestCaseEachAutoRegister( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, source_location location,
                                const TestCaseParams& params ) noexcept;
-        ~TestCaseEachRegistrar();
-        TestCaseEachRegistrar( const TestCaseEachRegistrar& )            = delete;
-        TestCaseEachRegistrar& operator=( const TestCaseEachRegistrar& ) = delete;
+        ~TestCaseEachAutoRegister();
+        TestCaseEachAutoRegister( const TestCaseEachAutoRegister& )            = delete;
+        TestCaseEachAutoRegister& operator=( const TestCaseEachAutoRegister& ) = delete;
 
     private:
         vector<string>                        _listName;
         vector<TestCaseRegistration>          _listRegistration; ///< 크기를 처음에 정한다 — 등록표가 원소의 주소를 쥔다
-        vector<unique_ptr<TestCaseRegistrar>> _listRegistrar;
+        vector<unique_ptr<TestCaseAutoRegister>> _listAutoRegister;
     };
 
     /** @brief 지금 도는 케이스에 실패 하나를 적습니다(`파일(줄): error: …` 로 바로 찍는다 — IDE 가 그 줄로 간다). */
-    SW_API void reportFailure( string_view message, SourceLocation location = SourceLocation::current() );
+    SW_API void reportFailure( string_view message, source_location location = source_location::current() );
     /** @brief 단언 하나를 셉니다(통과든 실패든). 단언이 없는 케이스는 실패다. */
     SW_API void countAssertion();
     /**
      * @brief 지금 케이스를 건너뜀으로 적습니다(`SW_TEST_SKIP` 이 부르고 본문에서 돌아간다). @p reason 이 비면 실패로 적는다 — 까닭 없는 건너뜀은 보고에서 가릴 수 없다.
      * @details 격리 케이스(`._bIsolated`)는 자식의 종료 코드로만 판정되므로 자식 안의 건너뜀은 부모에서 통과로 보인다 — 환경을 묻는 케이스는 격리하지 않는다.
      */
-    SW_API void skipCase( string_view reason, SourceLocation location = SourceLocation::current() );
+    SW_API void skipCase( string_view reason, source_location location = source_location::current() );
     /** @brief 이 케이스가 일부러 내는 로그 id 를 적습니다. 그 id 의 Warning · Error 는 실패로 세지 않고, 끝까지 한 번도 안 나오면 실패입니다. */
-    SW_API void expectLog( const utf8* pLogID, SourceLocation location = SourceLocation::current() );
+    SW_API void expectLog( const utf8* pLogID, source_location location = source_location::current() );
     /**
      * @brief 지금 도는 케이스가 @p pLogID 를 `SW_EXPECT_LOG` 로 선언했으면 true 입니다. 실행 밖이거나 id 가 없으면 false 입니다.
      * @details 시나리오 안에서 단위 테스트가 돌 때(에디터 자체 테스트 `<EditorSelfTest>`) 자동화 로그 게이트가 같은 줄을 두 번 세지 않게 묻는다. 예전에는 로거가 이 질의를 들고 있어
@@ -180,7 +185,7 @@ namespace sw::test
      * @brief @p actual 을 케이스 파일 옆 `Snapshots/<케이스>.<name>.txt` 와 비교합니다(줄 끝은 LF 로 맞춘다).
      * @details 스냅숏이 없거나 다르면 실패이고, `--update-snapshots` 로 돌면 파일을 쓰고 통과한다(쓴 것을 보고에 적는다). 손으로 옮겨 적는 기대값을 대신한다.
      */
-    SW_API bool checkSnapshot( string_view name, string_view actual, SourceLocation location = SourceLocation::current() );
+    SW_API bool checkSnapshot( string_view name, string_view actual, source_location location = source_location::current() );
 
     /** @brief 견주고 찍을 값입니다. 무효 인덱스 표지(`constant::InvalidIndex`)는 그 정수다 — 부호가 다른 정수 규칙(`isValueEqual`)이 표지에도 선다. */
     template <typename T>
@@ -256,7 +261,7 @@ namespace sw::test
 
     /** @brief `SW_EXPECT_EQUAL` 의 본체입니다. */
     template <typename TExpected, typename TActual>
-    bool checkEqual( const TExpected& expected, const TActual& actual, const utf8* pExpression, SourceLocation location = SourceLocation::current() )
+    bool checkEqual( const TExpected& expected, const TActual& actual, const utf8* pExpression, source_location location = source_location::current() )
     {
         countAssertion();
         if ( isValueEqual( toComparable( expected ), toComparable( actual ) ) )
@@ -271,7 +276,7 @@ namespace sw::test
 
     /** @brief `SW_EXPECT_NOT_EQUAL` 의 본체입니다. */
     template <typename TUnexpected, typename TActual>
-    bool checkNotEqual( const TUnexpected& unexpected, const TActual& actual, const utf8* pExpression, SourceLocation location = SourceLocation::current() )
+    bool checkNotEqual( const TUnexpected& unexpected, const TActual& actual, const utf8* pExpression, source_location location = source_location::current() )
     {
         countAssertion();
         if ( ( unexpected == actual ) == false )
@@ -284,7 +289,7 @@ namespace sw::test
     }
 
     /** @brief `*_MSG` 단언의 본체입니다 — 실패 글에 식과 함께 @p message 를 붙인다. */
-    SW_API bool checkConditionWithMessage( bool bPassed, const utf8* pExpression, string_view message, SourceLocation location = SourceLocation::current() );
+    SW_API bool checkConditionWithMessage( bool bPassed, const utf8* pExpression, string_view message, source_location location = source_location::current() );
 
     /**
      * @brief 자식 역할 하나를 띄운 결과입니다(`runChildRole`).
@@ -316,11 +321,16 @@ namespace sw::test
     SW_API string getChildRoleArgument();
     /** @brief 지금 케이스가 격리 케이스의 자식 프로세스(`._bIsolated` — `--test-isolated-case`)에서 도는지입니다. 격리가 실제로 일어났는지 보는 케이스가 쓴다. */
     SW_API bool isRunningIsolated();
+    /**
+     * @brief 실행을 건 쪽이 넘긴 메모리 프로파일러(`TestRunParams::_pMemoryProfiler`)입니다. `App --test` 는 할당기에 걸린 엔진 것을 넘기고, 넘기지 않은 실행은 nullptr 입니다.
+     * @details 엔진 서비스 범위를 보지 못하는 Core 케이스가 실제 할당을 잴 때 쓴다. 위 층 케이스는 `engine::findSubsystem<MemoryProfiler>()` 로 찾는다.
+     */
+    [[nodiscard]] SW_API MemoryProfiler* findRunMemoryProfiler();
 
     /** @brief `SW_EXPECT_NEAR` 의 본체입니다. */
-    SW_API bool checkNear( float64 expected, float64 actual, float64 tolerance, const utf8* pExpression, SourceLocation location = SourceLocation::current() );
+    SW_API bool checkNear( float64 expected, float64 actual, float64 tolerance, const utf8* pExpression, source_location location = source_location::current() );
     /** @brief `SW_EXPECT_TRUE` · `SW_EXPECT_FALSE` · `SW_REQUIRE_TRUE` 의 본체입니다. */
-    SW_API bool checkCondition( bool bPassed, const utf8* pExpression, SourceLocation location = SourceLocation::current() );
+    SW_API bool checkCondition( bool bPassed, const utf8* pExpression, source_location location = source_location::current() );
 } // namespace sw::test
 
 /**
@@ -355,9 +365,9 @@ using SwTestFileScope = std::false_type;
         SW_TEST_REQUIRE_FILE_SCOPE();                                                                                                             \
         static void                                   sw_testBody_##suite##_##name();                                                             \
         static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, &sw_testBody_##suite##_##name,              \
-                                                                                    ::sw::SourceLocation::current(),                              \
+                                                                                    ::sw::source_location::current(),                              \
                                                                                     ::sw::test::TestCaseParams{ __VA_ARGS__ } };                  \
-        static const ::sw::test::TestCaseRegistrar    sw_testRegistrar_##suite##_##name{ &sw_testCase_##suite##_##name };                         \
+        static const ::sw::test::TestCaseAutoRegister    sw_testAutoRegister_##suite##_##name{ &sw_testCase_##suite##_##name };                         \
         static void                                   sw_testBody_##suite##_##name()
 
     /**
@@ -369,10 +379,10 @@ using SwTestFileScope = std::false_type;
     #define SW_TEST_CASE_STEPPED( suite, name, ... )                                                                                              \
         SW_TEST_REQUIRE_FILE_SCOPE();                                                                                                             \
         static ::sw::test::TestStep                   sw_testStep_##suite##_##name( ::sw::test::TestStepContext& context );                       \
-        static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, nullptr, ::sw::SourceLocation::current(),   \
+        static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, nullptr, ::sw::source_location::current(),   \
                                                                                     ::sw::test::TestCaseParams{ __VA_ARGS__ }, nullptr, 0, false, \
                                                                                     &sw_testStep_##suite##_##name };                              \
-        static const ::sw::test::TestCaseRegistrar    sw_testRegistrar_##suite##_##name{ &sw_testCase_##suite##_##name };                         \
+        static const ::sw::test::TestCaseAutoRegister    sw_testAutoRegister_##suite##_##name{ &sw_testCase_##suite##_##name };                         \
         static ::sw::test::TestStep                   sw_testStep_##suite##_##name( [[maybe_unused]] ::sw::test::TestStepContext& context )
 
     /**
@@ -385,9 +395,9 @@ using SwTestFileScope = std::false_type;
         SW_TEST_REQUIRE_FILE_SCOPE();                                                                                                                        \
         static void                                   sw_testBody_##suite##_##name();                                                                        \
         static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, &sw_testBody_##suite##_##name,                         \
-                                                                                    ::sw::SourceLocation::current(),                                         \
+                                                                                    ::sw::source_location::current(),                                         \
                                                                                     ::sw::test::TestCaseParams{ __VA_ARGS__ }, nullptr, 0, true };           \
-        static const ::sw::test::TestCaseRegistrar    sw_testRegistrar_##suite##_##name{ &sw_testCase_##suite##_##name };                                    \
+        static const ::sw::test::TestCaseAutoRegister    sw_testAutoRegister_##suite##_##name{ &sw_testCase_##suite##_##name };                                    \
         static void                                   sw_testBody_##suite##_##name()
 
     /**
@@ -406,9 +416,9 @@ using SwTestFileScope = std::false_type;
             instance.runBody();                                                                                                                      \
         }                                                                                                                                            \
         static const ::sw::test::TestCaseRegistration sw_testCase_##fixture##_##name{ #fixture "." #name, &sw_testBody_##fixture##_##name,           \
-                                                                                      ::sw::SourceLocation::current(),                               \
+                                                                                      ::sw::source_location::current(),                               \
                                                                                       ::sw::test::TestCaseParams{ __VA_ARGS__ } };                   \
-        static const ::sw::test::TestCaseRegistrar    sw_testRegistrar_##fixture##_##name{ &sw_testCase_##fixture##_##name };                        \
+        static const ::sw::test::TestCaseAutoRegister    sw_testAutoRegister_##fixture##_##name{ &sw_testCase_##fixture##_##name };                        \
         void                                          sw_testFixture_##fixture##_##name::runBody()
 
     /**
@@ -426,10 +436,10 @@ using SwTestFileScope = std::false_type;
         {                                                                                                                                        \
             return ::sw::test::findTestParamName( ( values )[index] );                                                                           \
         }                                                                                                                                        \
-        static const ::sw::test::TestCaseEachRegistrar sw_testRegistrar_##suite##_##name{ #suite "." #name, std::size( values ),                 \
+        static const ::sw::test::TestCaseEachAutoRegister sw_testAutoRegister_##suite##_##name{ #suite "." #name, std::size( values ),                 \
                                                                                           &sw_testEach_##suite##_##name,                         \
                                                                                           &sw_testEachName_##suite##_##name,                     \
-                                                                                          ::sw::SourceLocation::current(),                       \
+                                                                                          ::sw::source_location::current(),                       \
                                                                                           ::sw::test::TestCaseParams{ __VA_ARGS__ } };           \
         static void                                    sw_testBody_##suite##_##name( const std::remove_cv_t<std::remove_reference_t<decltype( ( values )[0] )>>& param )
 #else

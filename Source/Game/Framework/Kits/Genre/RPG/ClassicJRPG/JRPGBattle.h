@@ -184,6 +184,8 @@ namespace sw
         float32 _boostSpellBonus{ 0.5f }; ///< 피해 주문에 쓴 점수 하나마다 위력이 느는 비율
         PROPERTY( Min = 0.0 )
         float32 _shotRatio{ 0.6f }; ///< 조준 사격의 공격력 비율
+        PROPERTY( DefaultName )
+        hashed_string _shotDamageType{ "Shot" }; ///< 조준 사격의 피해 유형(상성표 `ElementChart` 의 공격 쪽 · 적의 잠금이 보는 이름). 규칙이 없는 유형은 1 배다
         PROPERTY( Min = 1 )
         int32 _breakTurns{ 1 }; ///< 실드가 깨진 적이 쉬는 제 차례 수
         PROPERTY( Min = 1.0 )
@@ -340,6 +342,7 @@ namespace sw
         /** @brief 멤버 인덱스마다의 이번 라운드 명령입니다. */
         const vector<JRPGCommand>& getCommands() const { return _listCommand; }
         int32                      getRound() const { return _round; }
+        int32                      getComboPoints() const { return _comboPoints; }
         int64                      getRewardXP() const { return _rewardExp; }
         int64                      getRewardGold() const { return _rewardGold; }
 

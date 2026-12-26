@@ -15,8 +15,8 @@
 
 namespace sw
 {
-    // 에디터 확장 MeshModifiers 의 글(엔진 현지화 폴더의 `editor_plugins/mesh_modifiers/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
-    SW_LOCALIZATION_PROJECT( EditorPluginMeshModifiersText, "engine/localization/editor_plugins/mesh_modifiers/mesh_modifiers.locproject.xml" );
+    // 에디터 확장 MeshModifiers 의 글(에디터 현지화 폴더의 `plugins/mesh_modifiers/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
+    SW_LOCALIZATION_PROJECT( EditorPluginMeshModifiersText, "editor/localization/plugins/mesh_modifiers/mesh_modifiers.locproject.xml" );
 } // namespace sw
 
 namespace sw::editor

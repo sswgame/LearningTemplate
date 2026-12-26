@@ -17,7 +17,7 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
@@ -29,7 +29,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<TrainingComponent> s_trainingStateRegistration{ "TrainingComponent" };
+        const StatefulComponentAutoRegister<TrainingComponent> s_trainingStateRegistration{ "TrainingComponent" };
 
         struct TrainingComponentInternal
         {
@@ -136,7 +136,7 @@ namespace sw
         Component::onBeginPlay();
         EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher != nullptr )
-            _saveLoadedSubscription = pDispatcher->subscribe<SaveGameLoadedEvent, &TrainingComponent::onSaveGameLoaded>( getGameEventChannel(), this );
+            _saveLoadedSubscription = pDispatcher->subscribe<SaveGameLoadedEvent, &TrainingComponent::onSaveGameLoaded>( GameEventUtil::getChannel(), this );
     }
 
     void TrainingComponent::onEndPlay()
@@ -265,7 +265,7 @@ namespace sw
         if ( pDrill->_cost > 0 )
         {
             const WalletComponent* const pWallet = WalletComponent::findForObject( findManager(), getOwner() );
-            const bool                   bAfford = pWallet != nullptr && pWallet->getWallet().canAfford( Wallet::getDefaultCurrency(), pDrill->_cost );
+            const bool                   bAfford = pWallet != nullptr && pWallet->getWallet().canAfford( pWallet->getCurrency(), pDrill->_cost );
             if ( bAfford == false )
                 return TrainingResult::NotEnoughMoney;
         }
@@ -281,7 +281,7 @@ namespace sw
         if ( pDrill->_cost > 0 )
         {
             WalletComponent* const pWallet = WalletComponent::findForObject( findManager(), getOwner() );
-            if ( pWallet->getWallet().trySpend( Wallet::getDefaultCurrency(), pDrill->_cost ) == false )
+            if ( pWallet->getWallet().trySpend( pWallet->getCurrency(), pDrill->_cost ) == false )
                 return TrainingResult::NotEnoughMoney;
         }
         TrainingDummyComponent* const pDummy = findTrialDummy( *pDrill );

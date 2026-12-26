@@ -102,12 +102,12 @@ SW_TEST_CASE( AutomationStepArgsTest, NumberComparisonReadsTheExpectedValueAsDou
 SW_TEST_CASE( AutomationStepArgsTest, WatchComparisonIsExactlyOneTableAttribute )
 {
     using Rule      = AutomationStepArgsUtil::WatchRule;
-    const auto find = []( std::initializer_list<AutomationAttribute> listRule )
+    const auto find = []( std::initializer_list<NamedText> listRule )
     {
         AutomationStep step{};
         step._kind = "Expect";
         step.setAttribute( "watch", "Test.Value" );
-        for ( const AutomationAttribute& attribute : listRule )
+        for ( const NamedText& attribute : listRule )
         {
             step.setAttribute( attribute._name, attribute._value );
         }
@@ -119,16 +119,16 @@ SW_TEST_CASE( AutomationStepArgsTest, WatchComparisonIsExactlyOneTableAttribute 
                                  : nullopt;
     };
     SW_EXPECT_TRUE( ( find( {
-                          AutomationAttribute{ "isOneOf", "A,B" }
+                          NamedText{ "isOneOf", "A,B" }
     } ) == pair<Rule, string>{ Rule::IsOneOf, "A,B" } ) );
     SW_EXPECT_TRUE( ( find( {
-                          AutomationAttribute{  "increaseBy",      "3"},
-                          AutomationAttribute{"increaseFrom", "frames"}
+                          NamedText{  "increaseBy",      "3"},
+                          NamedText{"increaseFrom", "frames"}
     } ) == pair<Rule, string>{ Rule::IncreaseBy, "3" } ) );
     SW_EXPECT_FALSE( find( {} ).has_value() );
     SW_EXPECT_FALSE( find( {
-                               AutomationAttribute{    "is", "A"},
-                               AutomationAttribute{"equals", "1"}
+                               NamedText{    "is", "A"},
+                               NamedText{"equals", "1"}
     } )
                          .has_value() );
     SW_EXPECT_TRUE( AutomationStepArgsUtil::isTextComparison( Rule::SameAs ) );

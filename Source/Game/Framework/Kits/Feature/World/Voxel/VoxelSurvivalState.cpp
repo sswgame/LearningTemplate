@@ -34,13 +34,9 @@ namespace sw
             {
             }
             ItemGrantResult receiveItem( const hashed_string& item, int32 count ) override { return addItemToBag( &_bag, item, count ); }
+            ItemGrantResult receiveStack( const InventorySlot& stack ) override { return addStackToBag( &_bag, stack ); }
             /** @brief 월드 아이템이 찾는 받는 쪽이 아니라 되감기로 거둘 일이 없다 — 거둘 수 없다고 답한다. */
-            ItemGrantResult receiveStack( const InventorySlot& stack, DestroyUndo& outTakeBack ) override
-            {
-                outTakeBack = SW_DELEGATE_LAMBDA( DestroyUndo, []( GameObjectManager&, const ObjectRemovalKey& )
-                { return false; } );
-                return addStackToBag( &_bag, stack );
-            }
+            bool removeStack( const InventorySlot& /*stack*/ ) override { return false; }
 
         private:
             Inventory& _bag;
@@ -130,7 +126,7 @@ namespace sw
     int32 VoxelSurvivalState::getAttackDamage() const
     {
         const ItemDef* const pHeld  = findHeldDef();
-        const float32        attack = pHeld != nullptr ? pHeld->_stats.getValue( hashed_string( "attack" ) ) : 0.0f;
+        const float32        attack = pHeld != nullptr ? pHeld->_stats.getValue( hashed_string( VoxelItemStat::kAttack ) ) : 0.0f;
         return MathUtil::max( 1, static_cast<int32>( attack ) );
     }
 
@@ -142,14 +138,14 @@ namespace sw
         float32              tier       = 0.0f;
         if ( bRightTool )
         {
-            const hashed_string          speedName( "speed" );
+            const hashed_string          speedName( VoxelItemStat::kSpeed );
             const int32                  level  = getSelectedSlot()._enhanceLevel;
             const EnhanceLevelDef* const pLevel = level > 0 ? _pItems->findEnhanceLevel( *pHeld, level ) : nullptr;
             speed                               = pHeld->_stats.getValue( speedName );
             if ( pLevel != nullptr )
                 speed += pLevel->_stats.getValue( speedName );
             speed = MathUtil::max( 1.0f, speed );
-            tier  = pHeld->_stats.getValue( hashed_string( "tier" ) );
+            tier  = pHeld->_stats.getValue( hashed_string( VoxelItemStat::kTier ) );
         }
         VoxelMining mining;
         mining._bDrops          = block._toolTier <= 0 || ( bRightTool && tier >= static_cast<float32>( block._toolTier ) );
@@ -260,7 +256,7 @@ namespace sw
         if ( _pNeeds == nullptr || getSelectedSlot().isEmpty() )
             return false;
         const hashed_string itemID = getSelectedSlot()._itemID;
-        const bool          bFull  = _needs.getRatio( *_pNeeds, hashed_string( "health" ) ) >= 1.0f && _needs.getRatio( *_pNeeds, hashed_string( "hunger" ) ) >= 1.0f;
+        const bool          bFull  = _needs.getRatio( *_pNeeds, hashed_string( kHealthNeed ) ) >= 1.0f && _needs.getRatio( *_pNeeds, hashed_string( kHungerNeed ) ) >= 1.0f;
         const bool          bFood  = bFull == false && _pNeeds->findAction( itemID ) != nullptr;
         if ( bFood == false || consumeSelected() == false )
             return false;
@@ -270,7 +266,7 @@ namespace sw
     void VoxelSurvivalState::damage( float32 amount )
     {
         if ( _pNeeds != nullptr && amount > 0.0f )
-            (void)_needs.addValue( *_pNeeds, hashed_string( "health" ), -amount );
+            (void)_needs.addValue( *_pNeeds, hashed_string( kHealthNeed ), -amount );
     }
 
     void VoxelSurvivalState::revive()
@@ -281,12 +277,12 @@ namespace sw
 
     float32 VoxelSurvivalState::getHealth() const
     {
-        return _needs.getValue( hashed_string( "health" ) );
+        return _needs.getValue( hashed_string( kHealthNeed ) );
     }
 
     float32 VoxelSurvivalState::getHunger() const
     {
-        return _needs.getValue( hashed_string( "hunger" ) );
+        return _needs.getValue( hashed_string( kHungerNeed ) );
     }
 
     void VoxelSurvivalState::serializeState( StateIO& io )

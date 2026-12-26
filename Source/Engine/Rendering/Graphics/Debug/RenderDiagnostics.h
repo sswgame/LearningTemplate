@@ -115,13 +115,13 @@ namespace sw
         static RenderDiagnosticsPolicy loadPublished();
     };
 
-    /** @brief `SW_RENDER_DIAGNOSTICS_PROVIDER` 가 두는 정적 등록자입니다(공통 틀 `StaticRegistrar`). */
-    SW_DEFINE_STATIC_REGISTRAR( RenderDiagnosticsRegistrar, RenderDiagnosticsProvider, &RenderDiagnostics::subscribeProvider );
+    /** @brief `SW_RENDER_DIAGNOSTICS_PROVIDER` 가 두는 정적 등록자입니다(공통 틀 `StaticAutoRegister`). */
+    SW_DEFINE_STATIC_AUTO_REGISTER( RenderDiagnosticsAutoRegister, RenderDiagnosticsProvider, &RenderDiagnostics::subscribeProvider );
 } // namespace sw
 
 /** @brief 진단 정책을 채우는 함수를 붙입니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
-#define SW_RENDER_DIAGNOSTICS_PROVIDER( id, provider )                      \
-    static const ::sw::RenderDiagnosticsRegistrar sw_renderDiagnostics_##id \
-    {                                                                       \
-        provider                                                            \
+#define SW_RENDER_DIAGNOSTICS_PROVIDER( id, provider )                         \
+    static const ::sw::RenderDiagnosticsAutoRegister sw_renderDiagnostics_##id \
+    {                                                                          \
+        provider                                                               \
     }

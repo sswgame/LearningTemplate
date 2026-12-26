@@ -102,14 +102,14 @@ namespace sw
         const Equipment& requireEquipment() const
         {
             if ( _equipment.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_equipment;
         }
         /** @brief 가방입니다. 한 번도 시작하지 않았으면 오류를 남기고 멈춥니다(`isStarted` 로 먼저 본다. 끝난 뒤에는 마지막 가방이 남는다). */
         const Inventory& requireBag() const
         {
             if ( _bag.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_bag;
         }
         /** @brief 가방에서 아이템이 든 칸 수입니다. 시작 전이면 0 입니다. */
@@ -176,8 +176,8 @@ namespace sw
         [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) { return IItemCollector::addItemToBag( findStartedBag(), item, count ); }
         /** @brief `IItemCollector` 포트의 몸통입니다 — 조각을 개체 상태째 모두 넣거나 하나도 넣지 않습니다. */
         [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) { return IItemCollector::addStackToBag( findStartedBag(), stack ); }
-        /** @brief `IItemCollector` 포트의 몸통입니다 — 받은(주운) @p stack 을 도로 빼는 일입니다. */
-        [[nodiscard]] DestroyUndo makeTakeBack( const InventorySlot& stack );
+        /** @brief `IItemCollector` 포트의 몸통입니다 — 받은(주운) @p stack 과 내용이 같은 것을 가방에서 도로 뺍니다. 걸쳤으면 가방에 없어 false 입니다. */
+        [[nodiscard]] bool removeStack( const InventorySlot& stack );
         /** @brief `ICommandable` 포트의 몸통입니다 — 재생이 기록된 가방 명령을 다시 냅니다. 입구 검사(`acceptCommand`)를 거치지 않고 `runCommand` 로 간다. 읽지 못하면 알리고 건너뛴다. */
         void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
         /** @brief 화면(엔진 UI 소유 — 컴포넌트보다 오래 살 수 있다)이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
@@ -200,7 +200,7 @@ namespace sw
         void syncEquipmentEffects();
         /** @brief 착용 효과를 맞추고 남길 핸들을 @p inoutListKept 에 더합니다. 카탈로그에 없거나 무한 · 쌓지 않는 이펙트가 아니면 알리고 건너뜁니다. */
         void syncWornEffects( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept );
-        /** @brief 낀 장비의 능력치를 어트리뷰트 모디파이어 하나(`GE_EquipmentStats`)로 맞춥니다. 값이 같으면 그대로 둡니다. */
+        /** @brief 낀 장비의 능력치를 어트리뷰트 모디파이어 하나(`_statEffectID`)로 맞춥니다. 값이 같으면 그대로 둡니다. */
         void syncStatEffect( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept );
         /** @brief 걸어 둔 효과가 거둬졌습니다(세이브 불러오기 · 태그로 지우기) — 다음 틱에 다시 건다. */
         void handleEffectRemoved( const ActiveEffect& effect );
@@ -212,7 +212,7 @@ namespace sw
         [[nodiscard]] InventoryCommandResult enhanceItem( const InventoryCommand& command );
         /** @brief `Reroll` 명령의 적용입니다. 돈이 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. */
         [[nodiscard]] InventoryCommandResult rerollItem( const InventoryCommand& command );
-        /** @brief 기본 화폐 @p gold 를 냅니다(0 이하면 늘 true). 지갑이 없거나 모자라면 false 입니다. */
+        /** @brief 플레이어 지갑의 통화로 @p gold 를 냅니다(0 이하면 늘 true). 지갑이 없거나 모자라면 false 입니다. */
         [[nodiscard]] bool trySpendGold( int32 gold );
         /** @brief 오브젝트의 태그가 바뀌었습니다(`GameObjectEvents::_tagsChanged`). */
         void handleTagsChanged( const TagContainer& tags );
@@ -247,6 +247,8 @@ namespace sw
         int32 _bagSlotCount{ 16 };
         PROPERTY( Category = "Equipment", DisplayName = "Bag Max Weight", Min = 0.0, Tooltip = "Most weight the bag carries (0: no limit)" )
         float32 _bagMaxWeight{ 0.0f };
+        PROPERTY( DefaultName, Category = "Equipment", DisplayName = "Stat Effect", Tooltip = "Infinite, non-stacking AbilityCatalog effect that carries the worn stat modifiers" )
+        hashed_string _statEffectID{ "GE_EquipmentStats" }; ///< 저장한 이펙트는 카탈로그 id 로만 되살아나므로 코드에서 만든 정의를 쓰지 않는다
         PROPERTY( Category = "Equipment", DisplayName = "Pickup Prefab", Tooltip = "Prefab a dropped item is spawned as (needs a PickupComponent; give it an interaction so it can be picked up again)" )
         AssetRef<PrefabAsset> _pickupPrefab;
         PROPERTY( Transient )

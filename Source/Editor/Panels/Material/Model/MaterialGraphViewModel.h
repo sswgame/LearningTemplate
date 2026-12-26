@@ -124,9 +124,9 @@ namespace sw::editor
         // 3) 인스펙터
         // ------------------------------------------------------------------------------
         [[nodiscard]] int32 getSelectedNode() const { return _selectedNode.get(); }
-        /** @brief 값 글입니다. 적지 않았으면 @p defaultText 입니다. */
+        /** @brief 보일 값 글입니다. 적지 않았으면 @p defaultText 입니다. 에셋 설정(`MaterialGraphValueKind::Asset`)은 `guid:` 를 지금 경로로 풀어 보이고, 풀 수 없으면 적힌 글 그대로입니다(컴파일이 문제로 알린다). */
         [[nodiscard]] string readValue( uint32 nodeIndex, string_view name, string_view defaultText ) const;
-        /** @brief 노드의 값을 고칩니다. */
+        /** @brief 노드의 값을 고칩니다. 에셋 설정은 경로를 받아 정체성 참조(`guid:<32자>`)로 적습니다. */
         void setValue( uint32 nodeIndex, string_view name, string_view text );
         /** @brief 노드의 에셋을 고칩니다(텍스처 기본값 · 하위 그래프). 핀이 달라질 수 있어 핀 표를 다시 만든다. */
         void setAssetPath( uint32 nodeIndex, string_view path );
@@ -145,6 +145,9 @@ namespace sw::editor
         void refreshCompile( string_view documentPath );
         /** @brief 새 미리보기 씬에 구를 놓습니다. */
         void populatePreview( Scene& scene );
+        /** @brief 미리보기 도형입니다(`MaterialViewModel::getPreviewModel` · `setPreviewModel` — 머티리얼 창과 같은 일). */
+        const string& getPreviewModel() const { return _preview.getPreviewModel(); }
+        void          setPreviewModel( Scene* pScene, string_view meshID ) { _preview.setPreviewModel( pScene, meshID ); }
         /** @brief 컴파일이 통과한 새 내용을 미리보기 자리에 쓰고 구에 겁니다. 문제가 있으면 앞 그림을 그대로 둡니다. 간격(`kPreviewIntervalFrames`)마다 한 번입니다. */
         void refreshPreview( Scene* pScene, string_view documentPath );
         /** @brief 구에 건 생성 셰이더가 컴파일에 졌으면 그 컴파일러 글입니다. 그래프 검사를 통과해도 HLSL 은 틀릴 수 있습니다(`Custom` 본문). */

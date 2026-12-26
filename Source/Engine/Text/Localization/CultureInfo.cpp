@@ -11,11 +11,11 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
-#include "Engine/Data/Serialization/Serializer/StrictRead.h"
+#include "Engine/Data/Serialization/Serializer/StrictReadResult.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementRow.h"
@@ -33,7 +33,7 @@ namespace sw
             /** @brief 통화 패턴에서 통화 기호 자리를 가리키는 `¤`(U+00A4) 의 UTF-8 입니다. */
             static constexpr const utf8* kCurrencySign = "\xC2\xA4";
 
-            static constexpr auto kArrCategoryName = makeKeyedEnumTable<PluralCategory, const utf8*>( {
+            static constexpr auto kArrCategoryName = EnumArray<PluralCategory, const utf8*>::makeKeyed( {
                 { PluralCategory::Zero,  "zero"},
                 {  PluralCategory::One,   "one"},
                 {  PluralCategory::Two,   "two"},
@@ -123,7 +123,7 @@ namespace sw
 
             /**
              * @brief 합친(부모 없는) `<CultureInfo>` 원소 하나를 리플렉션으로 읽고, 규칙 글 · 숫자 체계 · 목록 개수를 확인합니다.
-             * @details 표 읽기는 까닭을 오류 값으로 돌려주는 API 라 엄격한 읽기 결과를 로그 대신 글로 옮긴다(`StrictRead::describe`).
+             * @details 표 읽기는 까닭을 오류 값으로 돌려주는 API 라 엄격한 읽기 결과를 로그 대신 글로 옮긴다(`StrictReadResult::describe`).
              */
             [[nodiscard]] static expected<CultureInfo> readCulture( const XMLNode& element, const map<string, vector<string>>& mapNumberingSystem )
             {
@@ -135,7 +135,7 @@ namespace sw
                 vector<string>            listMissing;
                 if ( softResult != SerializeReadResult::NotParsed )
                     XMLSerializer::collectMissingRequired( element, type, listMissing );
-                const StrictRead read( type, softResult, std::move( listOrphan ), std::move( listMissing ) );
+                const StrictReadResult read( type, softResult, std::move( listOrphan ), std::move( listMissing ) );
                 if ( read.isRead() == false )
                 {
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a culture field is unknown, unreadable or missing - the root of the _base chain writes the required ones", info._code }
@@ -271,7 +271,7 @@ namespace sw
 
     bool CultureInfo::tryParsePluralKeyword( string_view keyword, PluralCategory& outCategory )
     {
-        return tryGetEnumIf( [keyword]( PluralCategory category )
+        return EnumTableUtil::tryGetEnumIf( [keyword]( PluralCategory category )
         { return keyword == CultureInfoInternal::kArrCategoryName[category]; }, outCategory );
     }
 
@@ -571,7 +571,7 @@ namespace sw
 
     expected<void> CultureTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        // 문화권의 부모 병합은 카탈로그 항목 상속이다(`datacataloginheritance.xml` 의 `CultureTable` 줄) — 순서 · 순환 · 없는 부모도 거기서 오류다.
+        // 문화권의 부모 병합은 카탈로그 항목 상속이다(`data_catalog_inheritance.xml` 의 `CultureTable` 줄) — 순서 · 순환 · 없는 부모도 거기서 오류다.
         XMLDocument document;
         if ( document.parseData( xmlText, sourceName ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the culture table could not be read or its _base chain could not be flattened", document.getLastError() } );
@@ -593,12 +593,9 @@ namespace sw
         reader._source             = XMLSourceText{ sourceName, document.getSourceText() };
         reader._mapNumberingSystem = _mapNumberingSystem;
         reader._listCurrency       = _pCurrencyList != nullptr ? *_pCurrencyList : vector<CurrencyInfo>{};
-        // 루트에는 칸이 없다(판만 적는다) — 읽을 값이 없어 이름만 본다.
-        for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
-        {
-            if ( attribute.isNamed( AssetXMLFormat::kXMLAttributeName ) == false )
-                (void)reader.fail( context, root, "<CultureTable> has unknown attribute '%#'", attribute.getName() );
-        }
+        // 루트에는 칸이 없다(판만 적는다) — 읽을 값이 없어 모르는 이름만 알린다(오류는 context 에 있다).
+        static constexpr const utf8* kArrRootAttribute[] = { AssetXMLFormat::kXMLAttributeName };
+        (void)root.reportUnknownAttributes( kArrRootAttribute, context );
         (void)XMLElementReadResult::readChildrenInTableOrder( reader, root, context, kArrElement, reader._source ); // 오류는 모두 context 에 있다
         expected<void> read = context.toExpected();
         if ( read.has_value() == false )
@@ -676,5 +673,5 @@ namespace sw
         }
     }
 
-    SW_ASSET_TYPE( CultureTable, CultureTable::kAssetType );
+    SW_ASSET_TYPE( CultureTable, CultureTable::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<CultureTable>() ) );
 } // namespace sw

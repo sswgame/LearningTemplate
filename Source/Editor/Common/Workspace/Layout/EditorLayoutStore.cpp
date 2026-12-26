@@ -62,7 +62,7 @@ namespace sw::editor
         const string_view suffix{ kImguiSuffix };
         for ( const AbsolutePath& filePath : listFile )
         {
-            const string fileName{ PathText::getFileNamePart( filePath.str() ) };
+            const string fileName{ PathUtil::getFileNamePart( filePath.str() ) };
             if ( fileName.size() <= suffix.size() || StringUtil::endsWith( fileName, suffix ) == false )
                 continue;
             outListName.push_back( fileName.substr( 0, fileName.size() - suffix.size() ) );

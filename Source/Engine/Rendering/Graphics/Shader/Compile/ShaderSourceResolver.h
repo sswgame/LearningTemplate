@@ -25,7 +25,7 @@ namespace sw
 
     /**
      * @class ShaderSourceID
-     * @brief 셰이더 소스 하나의 에셋 경로입니다(`<도메인>/…/shaders/<상대>.hlsl` — `engine/shaders/forward_lit.hlsl`). 빈 값은 "소스 없음" 입니다.
+     * @brief 셰이더 소스 하나의 에셋 경로입니다(`<도메인>/…/shaders/<상대>.hlsl` — `engine/shaders/surface/forward_lit.hlsl`). 빈 값은 "소스 없음" 입니다.
      * @details 디스크 경로가 아니다 — 문자열에서 암시적으로 만들 수 없어(`AssetID` 와 같다) 쿠커가 절대 경로를 넣던 자리가 컴파일을 지나지 못한다.
      *          경로 첫 칸(도메인) 뒤에 `shaders` 라는 폴더 칸이 있어야 한다(`getShadersFolder`). 그 폴더가 include 검색 · 바이너리 자리의 기준이다.
      */
@@ -107,7 +107,7 @@ namespace sw
 
     /**
      * @struct ShaderIncludeRootDomain
-     * @brief include 루트 도메인 하나입니다(`engine` → `Content/engine/shaders`). 디스크 자리는 에셋 경로 해석(`AssetPaths::toDiskPath`)이 정한다 — 붙인 디스크 도메인도 같은 규칙이다.
+     * @brief include 루트 도메인 하나입니다(`engine` → `Content/engine/resource/shaders`). 디스크 자리는 에셋 경로 해석(`AssetPaths::toDiskPath`)이 정한다 — 붙인 디스크 도메인도 같은 규칙이다.
      */
     struct ShaderIncludeRootDomain
     {

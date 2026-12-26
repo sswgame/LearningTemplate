@@ -25,7 +25,7 @@ using namespace sw::editor;
 namespace
 {
     /**
-     * @brief 삼각형 둘(프리미티브마다 하나, 머티리얼 0 · 1)인 glTF 를 원본 트리 @p sourceRoot 의 `models/pair.gltf` 에 씁니다(바깥 `.bin`, 기본색 이미지는 `textures/pair/`).
+     * @brief 삼각형 둘(프리미티브마다 하나, 머티리얼 0 · 1)인 glTF 를 원본 폴더 @p sourceRoot 의 `models/pair.gltf` 에 씁니다(바깥 `.bin`, 기본색 이미지는 `textures/pair/`).
      * @param bTextured true 면 머티리얼 0 이 기본색 텍스처를 가진다.
      */
     bool writeTwoMaterialGltf( const AbsolutePath& sourceRoot, bool bTextured, AbsolutePath& outSourcePath )
@@ -65,7 +65,7 @@ SW_TEST_CASE( ModelImportSectionsTest, TexturedMultiMaterialGltfSplitsIntoSectio
 {
     const AbsolutePath root = test::makeScratchPath( "ModelImportSections" );
     AbsolutePath       sourcePath;
-    SW_REQUIRE_TRUE( writeTwoMaterialGltf( root.join( constant::path::kContentRawFolder ), true, sourcePath ) );
+    SW_REQUIRE_TRUE( writeTwoMaterialGltf( root.join( "Content/engine/raw" ), true, sourcePath ) );
 
     ModelImportResult result;
     SW_REQUIRE_TRUE( ModelImporter::readModelAsset( sourcePath, ModelImportRule{}, result ) );
@@ -96,7 +96,7 @@ SW_TEST_CASE( ModelImportSectionsTest, TexturedMultiMaterialGltfSplitsIntoSectio
  */
 SW_TEST_CASE( ModelImportSectionsTest, NonJointNodeBetweenJointsKeepsTheBonePlace )
 {
-    const AbsolutePath modelFolder = test::makeScratchPath( "ModelImportJointOffset" ).join( constant::path::kContentRawFolder ).join( "models" );
+    const AbsolutePath modelFolder = test::makeScratchPath( "ModelImportJointOffset" ).join( "Content/engine/raw/models" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( modelFolder ).has_value() );
     // 위치 3 개(36 바이트) · 관절 번호 3 개(u8x4, 12 바이트) · 가중치 3 개(f32x4, 48 바이트).
     vector<uint8> listByte( 96, 0 );
@@ -134,7 +134,7 @@ SW_TEST_CASE( ModelImportSectionsTest, FailedImportKeepsThePreviousResult )
 {
     SW_EXPECT_LOG( "ModelImporter.FractureRuleMatchedSkinned" );
     const test::EditorScratchDomain domain;
-    const AbsolutePath              modelFolder = test::makeScratchPath( constant::path::kContentRawFolder ).join( "models" );
+    const AbsolutePath              modelFolder = test::makeScratchPath( "ModelImportFailed" ).join( "Content/engine/raw/models" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( modelFolder ).has_value() );
     vector<uint8> listByte( 96, 0 );
     const float32 arrPosition[9]{ 0, 0, 0, 1, 0, 0, 0, 0, 1 };
@@ -158,7 +158,7 @@ SW_TEST_CASE( ModelImportSectionsTest, FailedImportKeepsThePreviousResult )
     SW_REQUIRE_TRUE( FileUtil::writeFile( sidePath, "previous clip" ).has_value() );
 
     ModelImportRule rule{};
-    rule._bFracture = SW_TRUE; // 스킨드 모델은 파쇄하지 않는다 — `.mesh` 를 쓴 뒤 진다
+    rule._fracture.emplace(); // 스킨드 모델은 파쇄하지 않는다 — `.mesh` 를 쓴 뒤 진다
     SW_EXPECT_FALSE( ModelImporter::importModel( editor::getSubsystem<AssetPaths>(), sourcePath, rule, meshPath ) );
 
     string meshText;
@@ -205,7 +205,7 @@ SW_TEST_CASE( ModelImportSectionsTest, UntexturedMultiMaterialGltfStaysOneMesh )
 {
     const AbsolutePath root = test::makeScratchPath( "ModelImportSectionsFlat" );
     AbsolutePath       sourcePath;
-    SW_REQUIRE_TRUE( writeTwoMaterialGltf( root.join( constant::path::kContentRawFolder ), false, sourcePath ) );
+    SW_REQUIRE_TRUE( writeTwoMaterialGltf( root.join( "Content/engine/raw" ), false, sourcePath ) );
 
     ModelImportResult result;
     SW_REQUIRE_TRUE( ModelImporter::readModelAsset( sourcePath, ModelImportRule{}, result ) );
@@ -218,34 +218,37 @@ SW_TEST_CASE( ModelImportSectionsTest, UntexturedMultiMaterialGltfStaysOneMesh )
 }
 
 /**
- * @brief [ModelImportSectionsTest] 옆 폴더 아래에 결과를 두는 다른 원본의 결과는 이 모델의 것이 아니다 — 모으기 · 해시에 들지 않고, 이 모델만 다시 임포트해도 지워지지 않는다
+ * @brief [ModelImportSectionsTest] 옆 폴더 · 형식 폴더 아래에 결과를 두는 다른 원본의 결과는 이 모델의 것이 아니다 — 모으기 · 해시에 들지 않고, 이 모델만 다시 임포트해도 지워지지 않는다
  */
 SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
 {
-    const AbsolutePath root       = test::makeScratchPath( "ModelImportNested" ).join( constant::path::kContentFolder );
-    const AbsolutePath sourceRoot = AssetIdentityRules::makeImportSourceRoot( root );
+    const AbsolutePath checkout   = test::makeScratchPath( "ModelImportNested" );
+    const AbsolutePath root       = checkout.join( "Content/engine/resource" );
+    const AbsolutePath sourceRoot = checkout.join( "Content/engine/raw" );
     const auto         write      = []( const AbsolutePath& treeRoot, string_view path )
     { return FileUtil::writeFile( treeRoot.join( path ), path ).has_value(); };
     SW_REQUIRE_TRUE( write( sourceRoot, "models/hero.glb" ) && write( sourceRoot, "models/hero/sword.glb" ) && write( sourceRoot, "models/hero/readme.txt" ) );
     SW_REQUIRE_TRUE( write( root, "models/hero.mesh" ) && write( root, "models/hero/hero.animset.xml" ) && write( root, "models/hero/parts/cape.mesh" ) );
     SW_REQUIRE_TRUE( write( root, "models/hero/sword.mesh" ) && write( root, "models/hero/sword.fracture" ) && write( root, "models/hero/sword/parts/hilt.mesh" ) );
+    SW_REQUIRE_TRUE( write( root, "animation/hero/idle.animclip" ) && write( root, "animation/hero/sword/swing.animclip" ) );
 
     const AbsolutePath   heroMesh = root.join( "models/hero.mesh" );
     vector<AbsolutePath> listSide;
     SW_REQUIRE_TRUE( ModelImporter::collectSideFiles( heroMesh, listSide ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listSide.size() );
-    SW_EXPECT_TRUE( listSide[0].str().find( "hero/hero.animset.xml" ) != string::npos );
-    SW_EXPECT_TRUE( listSide[1].str().find( "hero/parts/cape.mesh" ) != string::npos );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listSide.size() );
+    SW_EXPECT_TRUE( listSide[0].str().find( "animation/hero/idle.animclip" ) != string::npos );
+    SW_EXPECT_TRUE( listSide[1].str().find( "hero/hero.animset.xml" ) != string::npos );
+    SW_EXPECT_TRUE( listSide[2].str().find( "hero/parts/cape.mesh" ) != string::npos );
 
     vector<AbsolutePath> listImported; // 결과 해시가 섞는 목록이다(`IAssetSourceImporter::computeImportedHash`)
     ModelImporter::collectImportedFiles( heroMesh, listImported );
-    SW_EXPECT_EQUAL( size_t{ 3 }, listImported.size() );
+    SW_EXPECT_EQUAL( size_t{ 4 }, listImported.size() );
     for ( const AbsolutePath& file : listImported )
     {
         SW_EXPECT_TRUE( file.str().find( "sword" ) == string::npos );
     }
 
-    SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( checkout ).has_value() );
 }
 
 /**

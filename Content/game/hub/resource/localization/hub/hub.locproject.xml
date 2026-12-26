@@ -1,0 +1,59 @@
+<LocalizationProject name="hub" sourceCulture="en">
+	<!-- Hub(테스트 무대) 게임의 문자열 — 시네마틱 자막 · 화자, 시연 UI 글. 원문 표는 App 의 gather-text 명령(-loc-project=<이 파일>)이 채운다. -->
+	<cultures>
+		<item>ko</item>
+	</cultures>
+	<stagedCultures>
+		<item>ko</item>
+	</stagedCultures>
+	<stringTables>
+		<item>hub.strings.xml</item>
+	</stringTables>
+	<codeRoots>
+		<item>Source/Game/Samples/Hub</item>
+	</codeRoots>
+	<assetRoots>
+		<item>game</item> <!-- 허브와 미니게임의 UI · 시퀀스 · 데이터가 모두 이 표를 쓴다 -->
+		<item>common/definitions</item> <!-- 아이템 이름(*.items.xml)은 캐릭터 키트와 함께 common 에 있다 -->
+	</assetRoots>
+	<assetRules>
+		<rule files=".items.xml" attribute="name" kind="Text" context="Item name">
+			<elements>
+				<item>Item</item>
+			</elements>
+		</rule>
+		<rule files=".weapons.xml" attribute="name" kind="Text" context="Weapon name">
+			<elements>
+				<item>Weapon</item>
+			</elements>
+		</rule>
+		<rule files=".jrpg.xml" attribute="name" kind="Text" context="JRPG name">
+			<elements>
+				<item>Class</item>
+				<item>Spell</item>
+				<item>Enemy</item>
+			</elements>
+		</rule>
+		<rule files=".monstercollector.xml" attribute="name" kind="Text" context="Monster name">
+			<elements>
+				<item>Move</item>
+				<item>Species</item>
+			</elements>
+		</rule>
+		<rule files=".restaurant.xml" attribute="name" kind="Text" context="Dish name">
+			<elements>
+				<item>Dish</item>
+			</elements>
+		</rule>
+		<rule files=".dispatch.xml" attribute="lineID" kind="Text" context="Dispatch radio line">
+			<elements>
+				<item>Line</item>
+			</elements>
+		</rule>
+		<rule files=".dispatch.xml" attribute="speaker" kind="Text" context="Dispatch radio speaker">
+			<elements>
+				<item>Line</item>
+			</elements>
+		</rule>
+	</assetRules>
+</LocalizationProject>

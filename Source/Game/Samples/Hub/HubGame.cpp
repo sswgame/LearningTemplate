@@ -5,7 +5,7 @@
  * @details 측정용 벤치 하네스(`Client/Dev/StressTestScene`)는 `-gv_stressTestMeshes=N` 이 주어졌을 때만 깨운다.
  *          벤치 · 렌더 확장 시연 · UI 시연은 그리는 개발 장치라 클라이언트 전용 · 개발 전용 소스(`Client/Dev/`)다 — 게임은 그 부분을 `IGameClientSubsystem` 로만 들고,
  *          전용 서버와 배포 구성은 그 소스를 짓지 않아(공장이 없다) 첫 씬을 연다.
- *          장르 키트 시연(`KitDemo/`)은 씬 하나씩이고 미니게임(`minigames` 의 `.minigame.xml`, `MinigameSubsystem`)으로 들어간다 — 키트가 범위에 걸 것(액션 룸의 몬스터 정의)은
+ *          장르 키트 시연(`KitDemo/`)은 씬 하나씩이고 미니게임(`hub.minigames.xml`, `MinigameSubsystem`)으로 들어간다 — 키트가 범위에 걸 것(액션 룸의 몬스터 정의)은
  *          미니게임이 게임 기능으로 켜고 끈다(`SW_GAME_FEATURE`, 들어갈 때 걸고 나올 때 거둔다).
  *          도시 건설 미니게임(`FrontierTown/` — 키트 둘의 디렉터를 한 씬에 섞는다)의 도시 쪽은 키트, RTS 쪽(일꾼 · 순찰)은 이 게임의 디렉터다.
  *          나일 도시 미니게임(`NileCity/`)의 디렉터는 도시 건설 키트 디렉터 바탕에 자기 땅 · 자동 계획 · 나일 달력 · 금고를 더한 파생이다.

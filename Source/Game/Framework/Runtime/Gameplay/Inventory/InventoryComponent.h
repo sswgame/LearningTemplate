@@ -40,7 +40,7 @@ namespace sw
      * @class InventoryComponent
      * @brief 플레이어 한 명의 가방입니다. 조종자 오브젝트에 다른 플레이어 상태 컴포넌트와 함께 둡니다. 아이템 받기 계약(`IItemCollector`)을 포트로 내보냅니다.
      * @details - 가방 없음: 컴포넌트가 없는 것이다. 가방을 선택으로 빌리는 키트(`Inventory*`)에는 `getOwner().getComponent` 의 결과로 넘긴다.
-     *          - 찾기 · 세이브: `PlayerComponentUtil` · `DeferredStateRestore`. 정의한 .cpp 가 `StatefulComponentRegistrar` 로 모든 게임의 스냅샷에 올린다.
+     *          - 찾기 · 세이브: `PlayerComponentUtil` · `DeferredStateRestore`. 정의한 .cpp 가 `StatefulComponentAutoRegister` 로 모든 게임의 스냅샷에 올린다.
      */
     REFLECT( Category = "Framework", DisplayName = "Inventory", Tooltip = "One player's bag, on the controller object (or the director object in a scene without a controller); accepts items from pickups, item boxes and gathering nodes" )
     class SW_GAME_API InventoryComponent : public Component
@@ -87,13 +87,13 @@ namespace sw
         Inventory& requireInventory()
         {
             if ( _inventory.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_inventory;
         }
         const Inventory& requireInventory() const
         {
             if ( _inventory.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_inventory;
         }
         /** @brief 가방에 든 아이템 @p itemID 의 수입니다(`Inventory::getItemCount`). 열리기 전이면 0 입니다. */
@@ -103,8 +103,8 @@ namespace sw
         [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) { return IItemCollector::addItemToBag( _inventory.findValue(), item, count ); }
         /** @brief `IItemCollector` 포트의 몸통입니다 — 조각을 개체 상태째 모두 넣거나 하나도 넣지 않습니다. */
         [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) { return IItemCollector::addStackToBag( _inventory.findValue(), stack ); }
-        /** @brief `IItemCollector` 포트의 몸통입니다 — 받은 @p stack 을 도로 빼는 일입니다. */
-        [[nodiscard]] DestroyUndo makeTakeBack( const InventorySlot& stack );
+        /** @brief `IItemCollector` 포트의 몸통입니다 — 받은 @p stack 과 내용이 같은 것을 도로 뺍니다. 열리기 전이거나 없으면 false 입니다. */
+        [[nodiscard]] bool removeStack( const InventorySlot& stack ) { return _inventory.has_value() && _inventory->removeStack( stack ); }
 
     private:
         /** @brief 가방을 지금 판의 카탈로그에 다시 묶습니다. */

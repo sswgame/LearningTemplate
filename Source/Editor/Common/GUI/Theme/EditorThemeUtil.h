@@ -14,10 +14,14 @@
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 
 struct ImDrawList;
-
-// `sw::Color` 와 ImGui 색 값(`ImVec4` · `ImU32`) 사이의 변환을 한곳에 둡니다. 에디터 코드는 색을 `Color` 로 보관하고, ImGui 에 넘기는 지점에서만 여기를 거칩니다. `toImU32` 는 `IM_COL32` 와 같은 값(`Color::toAbgr`)입니다.
 struct ImVec4;
 
+namespace sw
+{
+    struct float2;
+} // namespace sw
+
+// `sw::Color` 와 ImGui 색 값(`ImVec4` · `ImU32`) 사이의 변환을 한곳에 둡니다. 에디터 코드는 색을 `Color` 로 보관하고, ImGui 에 넘기는 지점에서만 여기를 거칩니다. `toImU32` 는 `IM_COL32` 와 같은 값(`Color::toAbgr`)입니다.
 namespace sw::editor
 {
     struct EditorThemeConfig;
@@ -35,17 +39,11 @@ namespace sw::editor
         /** @brief `ImVec4` 에서 만듭니다(ImGui 스타일 색을 읽을 때). */
         static Color fromImVec4( const ImVec4& value );
     };
-} // namespace sw::editor
 
-namespace sw
-{
-    struct float2;
-} // namespace sw
-
-namespace sw::editor
-{
     class EditorAssetType;
     class ScopedEditorStyle;
+
+    struct EditorAssetTypeRegistration;
 
     /**
      * @class EditorIconLabel
@@ -108,7 +106,7 @@ namespace sw::editor
          */
         [[nodiscard]] static UIScaleChoice chooseUIScale( float32 switchScale, float32 preferenceScale, float32 monitorScale, bool bFollowingMonitor, float32 currentScale );
 
-        /** @brief 토큰 벌(`Content/editor/theme/<이름>.tokens.json`, 대소문자 무시)을 적용합니다. 덮어쓴 강조색 · 둥글기는 버립니다. 없는 이름이면 false 입니다. */
+        /** @brief 토큰 벌(`Content/editor/resource/theme/<이름>.tokens.json`, 대소문자 무시)을 적용합니다. 덮어쓴 강조색 · 둥글기는 버립니다. 없는 이름이면 false 입니다. */
         [[nodiscard]] static bool applyThemeByName( string_view name );
         /** @brief 읽어 둔 토큰 벌의 이름을 씁니다(이름순). */
         static void listThemes( vector<string>& outListName );
@@ -141,7 +139,7 @@ namespace sw::editor
         template <typename E>
         static const Color& findEnumColor( E value )
         {
-            return findColor( getEnumeratorEditorMetadata( value )._color );
+            return findColor( EnumNameCache::getEnumeratorEditorMetadata( value )._color );
         }
         /** @brief 지금 테마의 수치 토큰 @p key 입니다(96 DPI 픽셀 · 비율, DPI 배율은 곱하지 않은 값). 없으면 키마다 한 번 오류를 남기고 0 입니다. `SW_THEME_METRIC` 을 쓴다. */
         static float32 findMetric( const hashed_string& key );
@@ -178,6 +176,10 @@ namespace sw::editor
         static const utf8* getAssetTypeIcon( const EditorAssetType& kind );
         /** @brief 종류의 색을 반환합니다. 애셋 종류 등록을 따르고, 액센트 종류는 테마 액센트를 씁니다. 알 수 없음이면 흐린 글자색입니다. */
         static Color getAssetTypeColor( const EditorAssetType& kind );
+
+        /** @brief 이미 찾은 종류 등록의 아이콘 · 색입니다(nullptr 이면 알 수 없음). 한 경로의 아이콘 · 색 · 동작을 함께 쓰는 쪽은 등록을 한 번만 찾아 이 판을 부른다 — 찾기는 등록된 종류의 규칙을 모두 훑는다. */
+        static const utf8* getAssetTypeIcon( const EditorAssetTypeRegistration* pRegistration );
+        static Color       getAssetTypeColor( const EditorAssetTypeRegistration* pRegistration );
 
         /** @brief 경로(확장자)에 맞는 애셋 아이콘을 반환합니다. */
         static const utf8* getAssetIconForPath( string_view path, bool bIsFolder = false );
@@ -227,7 +229,7 @@ namespace sw::editor
 } // namespace sw::editor
 
 /**
- * @brief 테마 색 토큰 `Namespace.Key` 입니다(`Content/editor/theme/` 의 `.tokens.json` 파일 `_color`). 두 인자 모두 문자열 리터럴이어야 한다 — 목록(`EditorThemeColorKeyList`)에 없는 키는 컴파일되지 않는다.
+ * @brief 테마 색 토큰 `Namespace.Key` 입니다(`Content/editor/resource/theme/` 의 `.tokens.json` 파일 `_color`). 두 인자 모두 문자열 리터럴이어야 한다 — 목록(`EditorThemeColorKeyList`)에 없는 키는 컴파일되지 않는다.
  * @details `SW_LOCKEY` 와 같은 모양이다. 키는 이름마다 한 번만 intern 한다(`EditorCheckedName::internAt`).
  */
 #define SW_THEME_COLOR( NamespaceLiteral, KeyLiteral ) \

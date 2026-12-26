@@ -11,6 +11,7 @@
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/Component/JRPGGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -32,7 +33,7 @@ namespace
     int32 readTimedCount( const JRPGGameModeComponent& gameMode ) { return test::ReflectedFieldRead::read<int32>( gameMode, kTimedCountField ); }
 
     // 영웅이 늘 먼저 움직이고(민첩) 풀숲의 적은 한 번, 보스(HP 100)는 두 라운드에 쓰러진다 — 물리 피해는 (공격 / 2) × 0.875..1.125 라 80 은 35..45, 60 은 26..33 이다.
-    constexpr const utf8* kJRPGGameModeXML = R"(<JRPGCatalog>
+    constexpr const utf8* kJRPGGameModeXML = R"(<JRPGCatalog currency="Gold">
   <ExperienceCurve base="1000" exponent="0" maxLevel="10"/>
   <Class id="guard" name="Guard" hp="100" mp="0" str="80" agi="50" vit="20" fieldCommand="Challenge"/>
   <Class id="lamp" name="Lamp" hp="80" mp="10" str="60" agi="40" vit="20" manual="lore" fieldCommand="Ask"/>
@@ -250,7 +251,7 @@ SW_TEST_CASE( JRPGGameModeTest, EnemyWithElementOutsideTheChartDoesNotOpen )
     const test::ScopedScratchDomain domain;
     JRPGGameModeFixture             fixture;
     SW_REQUIRE_TRUE( fixture.initialize( domain ) );
-    SW_REQUIRE_TRUE( fixture._catalog.loadFromDetachedText( R"(<JRPGCatalog>
+    SW_REQUIRE_TRUE( fixture._catalog.loadFromDetachedText( R"(<JRPGCatalog currency="Gold">
   <ExperienceCurve base="1000" exponent="0" maxLevel="10"/>
   <Class id="guard" name="Guard" hp="100" mp="0" str="80" agi="50" vit="20"/>
   <Class id="lamp" name="Lamp" hp="80" mp="10" str="60" agi="40" vit="20"/>
@@ -658,6 +659,14 @@ SW_TEST_CASE( JRPGGameModeTest, FieldCommandFollowsTheHeroAndPartyChatPlaysOnce 
     SW_EXPECT_EQUAL( 13, fixture._pGameMode->getGold() );        // 시작 5 + 겨루기 3 + 보상 5
     SW_EXPECT_EQUAL( 2, fixture._pGameMode->getFieldDoneCount() );
     SW_EXPECT_TRUE( fixture._pGameMode->getMessage() == "take this" );
+    // 결함: 등지기의 돈은 계정에 한 번뿐인데 판의 돈에 섞여, 지거나 저장 전에 끝나면 사라졌다. 번 돈(겨루기 3)과 따로 합으로 낸다.
+    vector<MinigameResultValue> listValue;
+    fixture._pGameMode->collectExtraResult( listValue );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listValue.size() );
+    SW_EXPECT_TRUE( listValue[0]._claimKey.empty() );
+    SW_EXPECT_EQUAL( int64{ 3 }, listValue[0]._amount );
+    SW_EXPECT_FALSE( listValue[1]._claimKey.empty() );
+    SW_EXPECT_EQUAL( int64{ 5 }, listValue[1]._amount );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitPartyChat() );
     SW_EXPECT_TRUE( fixture._pGameMode->getMessage() == "together" );
     SW_EXPECT_FALSE( fixture._pGameMode->submitPartyChat() );

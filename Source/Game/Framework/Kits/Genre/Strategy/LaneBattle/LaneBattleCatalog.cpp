@@ -50,7 +50,7 @@ namespace sw
                     context.addError( "LaneBattleCatalog.UnknownAbility", "champion '%#' names an unknown ability '%#'", champion._id.c_str(), ability.c_str() );
             }
         }
-        for ( const utf8* pUnit : { "minion", "turret", "nexus", "ward" } )
+        for ( const utf8* pUnit : { kMinionUnit, kTurretUnit, kNexusUnit, kWardUnit } )
         {
             if ( _unitCatalog.find( hashed_string( pUnit ) ) == nullptr )
                 context.addError( "LaneBattleCatalog.MissingUnit", "<Unit id=\"%#\"> is required", pUnit );

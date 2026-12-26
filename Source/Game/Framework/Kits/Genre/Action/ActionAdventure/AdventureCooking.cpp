@@ -115,7 +115,8 @@ namespace sw
             for ( const RecipeDef& recipe : recipes.getAll() )
             {
                 const bool bSingleOutput   = recipe._outputs.getItems().size() == 1;
-                const bool bRecipeMismatch = ( recipe._station == _rules._station ) == false || bSingleOutput == false || recipe._inputs.hasSameItems( pot ) == false;
+                const bool bExactInputs    = recipe._listTagInput.empty() && recipe._inputs.hasSameItems( pot ); // 태그 재료는 제작이 가방에서 고르므로 냄비에 없는 것을 쓴다
+                const bool bRecipeMismatch = ( recipe._station == _rules._station ) == false || bSingleOutput == false || bExactInputs == false;
                 if ( bRecipeMismatch )
                     continue;
                 const CraftResult craftResult = crafter.craft( recipe._id, inventory, _rules._station, level );

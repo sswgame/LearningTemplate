@@ -3,6 +3,8 @@
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -21,7 +23,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestActionCombatRoom )
@@ -47,6 +48,8 @@ namespace
   <Monster id="gunner" name="Gunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="1" firstDelay="0.5"/><Shot projectile="bolt"/></Monster>
   <Monster id="sideGunner" name="SideGunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="4" firstDelay="0.25"/><Shot angle="90" projectile="bolt_long"/></Monster>
   <Monster id="slowGunner" name="SlowGunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="4" firstDelay="0.25"/><Shot projectile="drift"/></Monster>
+  <Monster id="sniper" name="Sniper"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="4" firstDelay="0.25"/><Shot projectile="bullet"/></Monster>
+  <Monster id="marksman" name="Marksman"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="4" firstDelay="0.25"/><Shot projectile="spent"/></Monster>
   <Monster id="forever" name="Forever"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="1"/><Shot projectile="endless"/></Monster>
   <Monster id="ghostShot" name="GhostShot"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="1"/><Shot projectile="ghost"/></Monster>
 </MonsterCatalog>)";
@@ -56,6 +59,8 @@ namespace
   <Projectile id="bolt" speed="2" lifetime="1" range="0" radius="0.25" damage="9"/>
   <Projectile id="bolt_long" speed="2" lifetime="2" range="0" radius="0.25" damage="9"/>
   <Projectile id="drift" speed="1" lifetime="8" range="0" radius="0.1" damage="9"/>
+  <Projectile id="bullet" speed="40" lifetime="1" range="0" radius="0.1" damage="9"/>
+  <Projectile id="spent" speed="40" lifetime="0" range="4" radius="0.1" damage="9"/>
   <Projectile id="endless" speed="1" lifetime="0" range="0" radius="0.1" damage="9"/>
 </ProjectileCatalog>)";
 
@@ -508,6 +513,73 @@ SW_TEST_CASE( ActionCombatRoomTest, ProjectilesHitOrExpire )
 }
 
 /**
+ * @brief [ActionCombatRoomTest] 결함: 탄의 끝 자리만 봐, 한 걸음에 몸을 지나친 빠른 탄이 맞지 않았다. 지난 길이 몸에 닿으면 맞고, 비켜 간 길은 맞지 않는다
+ */
+SW_TEST_CASE( ActionCombatRoomTest, FastProjectileHitsTheBodyItPassed )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+
+    // x = 3 에서 쏜 탄은 한 걸음에 10 을 날아 몸(x = 0)을 지나 -7 에 선다.
+    sw::ActionCombatRoom hit;
+    hit.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    ActionCombatRoomTestUtil::startHallWith( hit, sw::hashed_string( "sniper" ), sw::float2{ 3.0f, 0.0f } );
+    SW_EXPECT_EQUAL( 9, hit.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() )._damageToPlayer );
+    SW_EXPECT_TRUE( hit.getProjectiles().empty() );
+
+    // 사거리 4 인 탄은 몸을 지나 -1 에서 그 걸음에 끝나 사라진다. 끝나기 전에 지난 몸은 맞는다.
+    sw::ActionCombatRoom spent;
+    spent.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    ActionCombatRoomTestUtil::startHallWith( spent, sw::hashed_string( "marksman" ), sw::float2{ 3.0f, 0.0f } );
+    SW_EXPECT_EQUAL( 9, spent.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() )._damageToPlayer );
+    SW_EXPECT_TRUE( spent.getProjectiles().empty() );
+
+    // 다음 걸음의 길(-7 → -17) 옆에 비켜 선 몸은 맞지 않고, 그 길 위에 선 몸은 맞는다.
+    const sw::float2 arrSpot[] = {
+        sw::float2{-12.0f, 1.0f},
+        sw::float2{-12.0f, 0.0f}
+    };
+    const int32 arrExpected[] = { 0, 9 };
+    for ( int32 caseIndex = 0; caseIndex < 2; ++caseIndex )
+    {
+        sw::ActionCombatRoom room;
+        room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+        ActionCombatRoomTestUtil::startHallWith( room, sw::hashed_string( "sniper" ), sw::float2{ 3.0f, 0.0f } );
+        const sw::ActionCombatRoomFrameInput dash = ActionCombatRoomTestUtil::makeInput( sw::float2{ 0.0f, 0.0f }, sw::FacingDirection::Right, false, true );
+        SW_EXPECT_EQUAL( 0, room.update( sw::GameSeconds{ kRoomStep }, dash )._damageToPlayer ); // 무적으로 흘린다
+        SW_EXPECT_EQUAL( arrExpected[caseIndex], room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput( arrSpot[caseIndex] ) )._damageToPlayer );
+    }
+}
+
+/**
+ * @brief [ActionCombatRoomTest] 결함: 허공을 갈라도 무기가 닳았다. `willAttackHit` 는 이 걸음의 공격이 적에게 닿을 때만 참이다(빗나감 · 쿨다운 · 맞은 뒤 무적 · 누르지 않음은 거짓)
+ */
+SW_TEST_CASE( ActionCombatRoomTest, WillAttackHitMatchesTheUpdate )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+    sw::ActionCombatRoom      room;
+    const sw::GameSeconds     step{ kRoomStep };
+    room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    SW_EXPECT_FALSE( room.willAttackHit( step, ActionCombatRoomTestUtil::makeAttack() ) ); // 비활성 룸
+    ActionCombatRoomTestUtil::startBossWith( room, kHeavy, sw::float2{ 1.0f, 0.0f } );
+    SW_EXPECT_FALSE( room.willAttackHit( step, ActionCombatRoomTestUtil::makeInput() ) );
+    SW_EXPECT_FALSE( room.willAttackHit( step, ActionCombatRoomTestUtil::makeAttack( sw::FacingDirection::Left ) ) );
+    // 맞음 · 쿨다운 0.28 초 · 무적 1 초를 지나는 동안 예고와 결과가 같다.
+    int32 hitCount = 0;
+    for ( int32 frame = 0; frame < 12; ++frame )
+    {
+        const bool bExpected = room.willAttackHit( step, ActionCombatRoomTestUtil::makeAttack() );
+        const bool bHit      = room.update( step, ActionCombatRoomTestUtil::makeAttack() )._hitCount > 0;
+        SW_EXPECT_EQUAL( bExpected, bHit );
+        hitCount += bHit ? 1 : 0;
+    }
+    SW_EXPECT_TRUE( 1 < hitCount && hitCount < 6 );
+}
+
+/**
  * @brief [ActionCombatRoomTest] 각도 π/2 인 탄은 겨눈 방향 (x, y) 를 (−y, x) 로 돌린 쪽으로 난다
  */
 SW_TEST_CASE( ActionCombatRoomTest, ShotAngleRotatesTheAim )
@@ -603,18 +675,18 @@ SW_TEST_CASE( ActionCombatRoomTest, EventsFollowTheFight )
     sw::string             lastReturn;
     uint8                  bLastBoss = SW_FALSE;
 
-    const sw::Subscription gateSubscription   = dispatcher.subscribe<sw::ClearGateStateChangedEvent>( sw::getGameEventChannel(), [&]( const sw::ClearGateStateChangedEvent& event )
+    const sw::Subscription gateSubscription   = dispatcher.subscribe<sw::ClearGateStateChangedEvent>( sw::GameEventUtil::getChannel(), [&]( const sw::ClearGateStateChangedEvent& event )
     {
         listLog.push_back( event._bLocked == SW_TRUE ? "locked" : "open" );
         lastZone = event._zoneID;
     } );
-    const sw::Subscription clearSubscription  = dispatcher.subscribe<sw::RoomClearedEvent>( sw::getGameEventChannel(), [&]( const sw::RoomClearedEvent& event )
+    const sw::Subscription clearSubscription  = dispatcher.subscribe<sw::RoomClearedEvent>( sw::GameEventUtil::getChannel(), [&]( const sw::RoomClearedEvent& event )
     {
         listLog.push_back( "cleared" );
         lastMap   = event._mapPath;
         bLastBoss = event._bBossDefeated;
     } );
-    const sw::Subscription defeatSubscription = dispatcher.subscribe<sw::PlayerDefeatedInRoomEvent>( sw::getGameEventChannel(), [&]( const sw::PlayerDefeatedInRoomEvent& event )
+    const sw::Subscription defeatSubscription = dispatcher.subscribe<sw::PlayerDefeatedInRoomEvent>( sw::GameEventUtil::getChannel(), [&]( const sw::PlayerDefeatedInRoomEvent& event )
     {
         listLog.push_back( "defeated" );
         lastReturn = event._returnMapPath;
@@ -667,7 +739,7 @@ SW_TEST_CASE( ActionCombatRoomTest, StateRoundTripResumes )
     sw::game::ScopedGameScope scopedScope( bench._scope );
 
     int32                  gateCount        = 0;
-    const sw::Subscription gateSubscription = dispatcher.subscribe<sw::ClearGateStateChangedEvent>( sw::getGameEventChannel(), [&gateCount]( const sw::ClearGateStateChangedEvent& ) { ++gateCount; } );
+    const sw::Subscription gateSubscription = dispatcher.subscribe<sw::ClearGateStateChangedEvent>( sw::GameEventUtil::getChannel(), [&gateCount]( const sw::ClearGateStateChangedEvent& ) { ++gateCount; } );
 
     sw::ActionCombatRoom original;
     ActionCombatRoomTestUtil::startBossWith( original, kGunner, sw::float2{ 1.5f, 0.0f } );
@@ -728,7 +800,7 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsBrokenBytes )
     const auto           expectRejected = [&]( size_t offset, auto value )
     {
         sw::vector<uint8> listByte( written.getData(), written.getData() + size );
-        std::memcpy( listByte.data() + offset, &value, sizeof( value ) );
+        sw::Memory::copy( listByte.data() + offset, &value, sizeof( value ) );
         sw::Archive reading( listByte.data(), listByte.size() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_FALSE( target.isActive() );
@@ -929,6 +1001,34 @@ SW_TEST_CASE( MonsterCatalogTest, ReadingNothingFails )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="one" name="o"/></MonsterCatalog>)", "one" ) );
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog/>)", "empty" ) );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "one" ) ) != nullptr );
+}
+
+/** @brief [MonsterCatalogTest] 허수아비에 주는 어빌리티 세트는 표의 `<Combatant>` 가 정한다. 적지 않은 표는 nullptr 이라 게임 기능이 켜지지 않고, 세트를 비우면 파일째 거절한다 */
+SW_TEST_CASE( MonsterCatalogTest, CombatantAbilitySetComesFromTheTable )
+{
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+
+    sw::MonsterCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Combatant abilitySet="Dummy"/><Monster id="one" name="o"/></MonsterCatalog>)", "combatant" ) );
+    SW_REQUIRE_NOT_NULL( catalog.findCombatant() );
+    SW_EXPECT_TRUE( catalog.findCombatant()->_abilitySet.key() == sw::hashed_string( "Dummy" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Combatant/><Monster id="one" name="o"/></MonsterCatalog>)", "unset" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="one" name="o"/></MonsterCatalog>)", "plain" ) );
+    SW_EXPECT_NULL( catalog.findCombatant() );
+}
+
+/** @brief [MonsterCatalogTest] 게임 기능 ActionCombat 를 켜는 두 미니게임의 표는 `<Combatant>` 를 적었고, 그 세트는 공용 어빌리티 카탈로그에 있다 */
+SW_TEST_CASE( MonsterCatalogTest, ShippedTablesNameAnExistingCombatantSet )
+{
+    const sw::shared_ptr<const sw::AbilityCatalog> pAbilities = sw::SharedAssetCache<sw::AbilityCatalog>::acquire( "common/definitions/catalogs/common.abilities.xml" ).snapshot();
+    SW_REQUIRE_TRUE( pAbilities != nullptr );
+    for ( const utf8* const pPath : { "game/definitions/kit_demos/kit_demos.monsters.xml", "game/definitions/velmora/velmora.monsters.xml" } )
+    {
+        const sw::shared_ptr<const sw::MonsterCatalog> pMonsters = sw::SharedAssetCache<sw::MonsterCatalog>::acquire( pPath ).snapshot();
+        SW_REQUIRE_TRUE( pMonsters != nullptr );
+        SW_REQUIRE_NOT_NULL( pMonsters->findCombatant() );
+        SW_EXPECT_TRUE( pAbilities->findAbilitySet( pMonsters->findCombatant()->_abilitySet.key() ) != nullptr );
+    }
 }
 
 /** @brief [MonsterCatalogTest] 결함: 순찰 · 감지 · 공격 거리를 읽고 액션 룸이 버렸다. 칸을 지웠으므로 적으면 파일째 거절한다 - 적은 값이 말없이 버려지지 않는다 */

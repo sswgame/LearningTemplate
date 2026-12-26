@@ -301,7 +301,7 @@ namespace sw
 
     const utf8* AutomationStepValidation::getDependencyLabel( AutomationStepDependency dependency )
     {
-        static constexpr auto kArrLabel = makeKeyedEnumTable<AutomationStepDependency, const utf8*>( {
+        static constexpr auto kArrLabel = EnumArray<AutomationStepDependency, const utf8*>::makeKeyed( {
             {      AutomationStepDependency::Resolved,                                                 "resolved"},
             {      AutomationStepDependency::StepKind,                 "step kind not registered in this process"},
             {         AutomationStepDependency::Watch,                     "watch not registered in this process"},

@@ -19,7 +19,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
-#include <cstring>
+#include "shared/mesh/mesh_modifier_math.hlsli" // 종류 번호 SW_MODIFIER_POINTCACHE(등록 인자)
 
 namespace sw::editor
 {
@@ -55,9 +55,9 @@ namespace sw::editor
             uint32  vertexCount = 0;
             uint32  frameCount  = 0;
             float32 fps         = 0.0f;
-            std::memcpy( &vertexCount, bytes.data(), 4 );
-            std::memcpy( &frameCount, bytes.data() + 4, 4 );
-            std::memcpy( &fps, bytes.data() + 8, 4 );
+            Memory::copy( &vertexCount, bytes.data(), 4 );
+            Memory::copy( &frameCount, bytes.data() + 4, 4 );
+            Memory::copy( &fps, bytes.data() + 8, 4 );
             // 점 수(둘 다 32 비트라 64 비트 곱은 넘치지 않는다)를 본문 크기의 나눗셈과 견준다 - 바이트 수로 곱하면 헤더 값이 크면 넘쳐 작은 파일이 통과한다
             const uint64 pointCount          = static_cast<uint64>( vertexCount ) * frameCount;
             const size_t payloadSize         = bytes.size() - kHeaderSize;
@@ -66,7 +66,7 @@ namespace sw::editor
             if ( bInvalidCacheHeader )
                 return false;
             outData._listFramePosition.resize( static_cast<size_t>( pointCount ) );
-            std::memcpy( outData._listFramePosition.data(), bytes.data() + kHeaderSize, payloadSize );
+            Memory::copy( outData._listFramePosition.data(), bytes.data() + kHeaderSize, payloadSize );
             for ( const float3& value : outData._listFramePosition )
             {
                 const bool bNonFinitePosition = value.isFinite() == false;

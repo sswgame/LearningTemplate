@@ -15,7 +15,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/CheckpointRetryComponent.h"
@@ -26,7 +26,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<HordeSpawnerComponent> s_hordeStateRegistration{ "HordeSpawnerComponent" };
+        const StatefulComponentAutoRegister<HordeSpawnerComponent> s_hordeStateRegistration{ "HordeSpawnerComponent" };
 
         struct HordeSpawnerComponentInternal
         {
@@ -107,7 +107,7 @@ namespace sw
             if ( float3::getHorizontalDistance( center, pOther->getWorldPosition() ) <= _spawnRadius )
                 ++near;
         }
-        (void)_director.getBuiltinIntensityModel().setSignal( hashed_string( "enemiesNear" ), static_cast<float32>( near ) );
+        (void)_director.getBuiltinIntensityModel().setSignal( hashed_string( AIDirectorIntensityModel::kEnemiesNearSignal ), static_cast<float32>( near ) );
         _director.update( _frameTime );
         _listEventScratch.clear();
         _director.pollEvents( _listEventScratch ); // 단계 알림은 쓰지 않는다 — 쌓이지 않게 비운다

@@ -1,6 +1,6 @@
 /**
  * @file ShaderBindingSlots.h
- * @brief 셰이더 바인딩 계약의 C++ 쪽입니다. `Content/engine/shaders/shared/binding/binding_slots.hlsli` 를 그대로 include 합니다.
+ * @brief 셰이더 바인딩 계약의 C++ 쪽입니다. `Content/engine/resource/shaders/shared/binding/binding_slots.hlsli` 를 그대로 include 합니다.
  * @details 번호는 이 파일에 없다. HLSL 과 C++ 가 같은 파일을 읽으므로 "수동 동기" 가 없다.
  *          백엔드 4개는 여기 constexpr 로만 바인딩 위치를 정하고, ShaderBindingValidator 가 쿠킹된 바이너리의
  *          리플렉션을 이 값과 대조한다(런타임 로드 시와 테스트).
@@ -15,64 +15,38 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 
-#include "shared/batch_data.hlsli"
 #include "shared/binding/binding_slots.hlsli"
-#include "shared/canvas_quad.hlsli"
-#include "shared/decal_data.hlsli"
+#include "shared/binding/engine_texture_roles.hlsli"
+#include "shared/common/batch_data.hlsli"
+#include "shared/common/root_constant_blocks.hlsli"
+#include "shared/effects/vfx_simulate.hlsli"
 #include "shared/instance/instance_data.hlsli"
-#include "shared/lens_flare_sprite.hlsli"
-#include "shared/light_data.hlsli"
-#include "shared/local_fog_volume_data.hlsli"
-#include "shared/root_constant_blocks.hlsli"
+#include "shared/lighting/light_data.hlsli"
+#include "shared/post/lens_flare_sprite.hlsli"
 #include "shared/scene/scene_compute_params.hlsli"
-#include "shared/vfx/vfx_simulate.hlsli"
+#include "shared/sky/local_fog_volume_data.hlsli"
+#include "shared/sprite/canvas_quad.hlsli"
+#include "shared/surface/decal_data.hlsli"
 
 #include "sw/config/CookContract.gen.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+
+#include <limits>
 
 namespace sw
 {
     /**
      * @brief 엔진 텍스처 역할입니다. 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸 하나가 역할 하나이고, 칸 번호가 열거자 순서입니다(`shaderslot::emulated::getSlot`).
      * @details 칸을 이름 문자열로 고르면 실행 식으로 넘긴 이름을 컴파일이 막지 못한다. 열거자로만 고르므로 표에 없는 역할은 쓸 수 없다.
-     *          이름(`g_<이름>Index` 의 `<이름>` · 셰이더 매크로 `SW_EMU_SLOT_<이름>`)은 열거자 이름 그대로이고 반사로 읽는다(`getEnumName`).
+     *          열거자는 셰이더와 함께 읽는 목록 engine_texture_roles.hlsli 가 편다. 역할을 더하는 곳은 그 목록 하나이고, 이름(`g_<이름>Index` 의 `<이름>`)은 열거자 이름 그대로 반사로 읽는다(`getEnumName`).
      */
     ENUM()
     enum class EngineTextureRole : uint8
     {
-        ShadowMap,            ///< 그림자 깊이
-        SourceColor,          ///< 패스가 가공할 컬러(직전 패스의 출력)
-        GBufferAlbedo,        ///< G버퍼 알베도
-        AmbientOcclusion,     ///< SSAO 결과(AOColor). 없으면 kInvalidIndex — AO 1
-        SceneColorCopy,       ///< 반투명 앞에 떠 둔 장면 색 사본 — 반투명 패스가 선언했을 때만(water.hlsl 굴절)
-        SceneDepthCopy,       ///< 반투명 앞에 떠 둔 장면 깊이 사본(R32 실수) — 반투명 패스가 선언했을 때만(water.hlsl 두께)
-        GBufferNormal,        ///< G버퍼 노멀
-        BloomBright,          ///< 반해상도 블룸 밝은 부분(BloomDownsample 출력). 없으면 원본에서 직접 구한다
-        SceneDepth,           ///< 씬 깊이
-        GBufferMaterial,      ///< G버퍼 머티리얼 칸(금속도 · 거칠기) — 디퍼드 조명(PassTexture::loadGbufferMaterial)
-        LightCookieAtlas,     ///< 빛 쿠키 아틀라스(2D · 3D 빛 공용) — 쿠키를 쓴 빛이 있는 프레임에만
-        AutoExposure,         ///< 자동 노출의 이번 EV(1x1 R32) — 톤맵하는 패스에만(post_grade.hlsli). 없으면 EV 0
-        Velocity,             ///< 화면 속도(SceneVelocity, R16G16 실수) — TAA · 모션 블러가 선언했을 때만
-        Distortion,           ///< 화면 왜곡 오프셋(SceneDistortion, R16G16 실수) — 왜곡 적용 패스가 선언했을 때만
-        ColorGradingLUT,      ///< 컬러 그레이딩 LUT(가로 N² × 세로 N 띠, PostProcessSettings::_colorGradingLUT) — 톤맵하는 패스에, 읽힌 LUT 가 있는 뷰만
-        BloomDirtMask,        ///< 블룸 먼지 마스크(PostProcessSettings::_bloomDirtMask) — 블룸을 더하는 패스에, 읽힌 마스크가 있는 뷰만
-        ContactShadow,        ///< 접촉 그림자 마스크(ContactShadow 패스 출력, 채널 넷 = 빛 넷) — 조명 · 포워드 불투명이 선언했을 때만. 없으면 1(가림 없음)
-        GBufferCustomData,    ///< G버퍼 사용자 칸(셰이딩 모델 번호마다의 값) — 디퍼드 조명(PassTexture::sampleGbufferCustomData)
-        SurfaceDeform,        ///< 표면 변형 층의 높이 텍스처(SurfaceDeformSubsystem, 창은 g_SurfaceDeformParams) — 씬 지오메트리 패스에, 찍은 적이 있는 씬만. 정점 단계가 읽는다
-        LocalShadowMap,       ///< 점광 · 스폿 그림자 아틀라스(방향광 ShadowMap 과 다른 텍스처 — 감사 RN-4). 그림자 캐시 복원 드로우 동안은 캐시 층
-        ColorGradingLUTBlend, ///< 겹친 볼륨이 섞는 둘째 컬러 그레이딩 LUT(PostProcessSettings::_colorGradingLUTBlend) — 톤맵하는 패스에, 두 LUT 가 다 읽힌 뷰만
-        VelocityNeighborMax,  ///< 모션 블러 이웃 최대 속도(MotionBlurNeighborMax 출력, 16² 픽셀 타일) — 모션 블러가 선언했을 때만
-        DBufferA,             ///< DBuffer 데칼 색(rgb 덮인 색, a 남은 비율, Decal 패스 출력). 베이스 패스(G버퍼 · 포워드 불투명)가 선언했고 이번 뷰에 데칼이 있을 때만
-        DBufferB,             ///< DBuffer 데칼 노멀(rgb 덮인 월드 노멀 × 0.5 + 0.5, a 남은 비율)
-        DBufferC,             ///< DBuffer 데칼 거칠기 · 금속도(r · g 덮인 값, a 남은 비율)
-        SkyClouds,            ///< 볼륨 구름(VolumetricClouds 출력, 저해상도, 산란 rgb · 불투명도 a). 스카이 패스가 선언했고 이번 뷰에 볼륨 구름이 있을 때만
-        RainOcclusion,        ///< 비 가림 맵의 깊이(FrameRainOcclusion) — 젖는 표면(지형 · 환경 표면 · 변형 지면 · 물)이 읽는다. 씬이 켜고 날씨가 있는 프레임만(웹은 읽지 않는다)
-        SkyTransmittance,     ///< 대기 전달률 LUT(SkyTransmittanceLUT 패스 출력) — 다중 산란 · 하늘 보기 · 공중 원근 LUT 패스와 스카이 패스(해 원반 · 평면 구름)가 읽는다. 대기 모드인 뷰만
-        SkyView,              ///< 하늘 보기 LUT(SkyViewLUT 패스 출력, 해 방위 기준 위도 · 경도) — 스카이 패스가 읽는다. 대기 모드인 뷰만
-        SkyAerialPerspective, ///< 공중 원근 LUT(SkyAerialPerspective 패스 출력, 깊이 조각을 가로로 이은 2D) — 안개 패스가 읽는다. 대기 모드인 뷰만
-        CloudShadow,          ///< 구름 그림자 맵(CloudShadow 패스 출력, 해 쪽 전달률) — 조명 · 포워드 불투명이 방향광에 곱한다. 볼륨 구름이 있고 gv_cloudShadows 가 켠 뷰만(웹은 읽지 않는다)
-        FogVolume,            ///< 볼륨 안개의 누적 froxel(VolumetricFogIntegrate 출력) — 안개 패스가 선언했고 이번 뷰에 볼륨 안개 패스가 돌았을 때만
+#define SW_ENGINE_TEXTURE_ROLE_ENUMERATOR( role, slot ) role,
+        SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_ROLE_ENUMERATOR )
+#undef SW_ENGINE_TEXTURE_ROLE_ENUMERATOR
         Count,
         /// 역할 없음(첨부 · 기록 칸이 비었다). 칸 번호가 0 부터 열거자 순서라 0 을 비울 수 없어 칸 밖(Count 뒤)에 둔다. `getSlot` 에 넘기지 않는다.
         Invalid = 0xFF,
@@ -220,10 +194,16 @@ namespace sw
         FogVolumeParams,
         FogVolumeTemporal,     ///< 볼륨 안개 froxel 패스의 (기록 비율, 그림자 표본 수, 지역 안개 볼륨 수, 연막 구멍 수). 기록이 없으면 비율 0(`FrameFog::makeTemporalParams`)
         SurfaceDeformParams,   ///< 표면 변형 층의 창(`SurfaceDeformBinding::_params`). 지면 · 지형의 정점 셰이더와 그림자 패스가 같은 값을 읽는다
+        WaterRippleParams,     ///< 물 잔물결 층의 창(`WaterRippleRenderer::makeShaderParams`). 층이 없으면 0 이고 물 셰이더가 읽지 않는다
+        WaterRippleControl,    ///< 물 잔물결 층의 텍셀 크기(`WaterRippleRenderer::makeShaderControl`)
         MaterialGlobalWeather, ///< 전역 머티리얼 값(`MaterialGlobals`)
         MaterialGlobalRain,
         MaterialGlobalEnvironment,
         MaterialGlobalWind,
+        MaterialGlobalFoliageInfluencer0, ///< 식생을 눕히는 구 넷(`MaterialGlobals::_arrFoliageInfluencer`). 낱개 필드인 까닭은 `ShadowCascade0` 과 같다
+        MaterialGlobalFoliageInfluencer1,
+        MaterialGlobalFoliageInfluencer2,
+        MaterialGlobalFoliageInfluencer3,
         PreviousEnvironmentTime, ///< 지난번 그린 프레임의 환경 시간(`MaterialGlobals::selectPreviousEnvironmentTime`). 정점 변형의 화면 속도가 지난 위치를 다시 푼다
         RainOcclusionViewProj,   ///< 비 가림 맵의 뷰-투영과 (깊이 바이어스 NDC, 노멀 오프셋 m, 1 / 한 변, 켬)(`FrameRainOcclusion`)
         RainOcclusionParams,
@@ -236,7 +216,7 @@ namespace sw
         ShadowCascade1,
         ShadowCascade2,
         ShadowCascade3,
-        ShadowFilter,        ///< 그림자 필터: x 품질(0 PCF 3x3, 1 PCSS), y 방향광 반그림자 배율, z · w 커널 반지름 상한 · 하한(텍셀). `ShadowFilter::makeShaderParams`
+        ShadowFilter,        ///< 그림자 필터: x 품질(`ShadowFilterMode`), yzw 는 품질마다 다르다(`ShadowFilter::makeShaderParams`)
         ContactShadowLights, ///< 접촉 그림자 채널 넷의 빛 원소 번호(-1 = 빈 채널). `FrameShadowData::_contactShadowLights`, contact_shadow.hlsl
         BloomParams,         ///< 블룸 문턱(x) · 세기(y) · 무릎(z) · 피라미드 업 단계의 산란(w). `PostProcessSettings`, post_bloom.hlsli
         CameraGrade,         ///< 카메라별 색 보정: x 노출 배율(2^EV), y 채도, z 대비, w 비네트 세기. `PostProcessSettings`, post_grade.hlsli
@@ -312,7 +292,7 @@ namespace sw
          * @details 값을 쓰는 때로 고른다. 프레임 시드(`FrameRenderer::updateEngineConstants`)만 쓰면 Frame, 뷰 시드(`FrameRecorder::applyView*`)만 쓰면 View 이고,
          *          패스 기록 중에 고쳐 쓰는 칸(플래그 · 원본 텍셀 · 볼륨 안개 · 볼륨 구름 · 기록 표본 · 확장 패스가 빌리는 외곽선 색)은 Pass 다.
          *          View · Frame 버퍼는 뷰 · 프레임마다 한 번만 올라가므로 패스가 쓴 값은 반영되지 않는다(개발 구성의 바인더가 바이트를 견줘 알린다).
-         *          표(`shaderslot::kEngineConstants`)의 줄이 이름과 함께 버퍼를 든다. 열거자를 더하고 줄을 빠뜨리면 표가 컴파일되지 않는다(`makeKeyedEnumTable`).
+         *          표(`shaderslot::kEngineConstants`)의 줄이 이름과 함께 버퍼를 든다. 열거자를 더하고 줄을 빠뜨리면 표가 컴파일되지 않는다(`EnumArray::makeKeyed`).
          */
         [[nodiscard]] static constexpr EngineConstantBuffer getBuffer( EngineConstant constant );
     };
@@ -324,7 +304,7 @@ namespace sw
     namespace shaderslot
     {
         /**
-         * @brief 열거자마다 `<앞말><열거자 값>` 인 셰이더 선언 이름 표입니다(`g_SwEngineTex0` …). 셰이더가 칸 번호로 짓는 선언(`SW_DECLARE_ENGINE_TEXTURE` 등)과 같은 꼴이다.
+         * @brief 열거자마다 `<앞말><열거자 값>` 인 셰이더 선언 이름 표입니다(`g_SwMaterialTex0` …). 셰이더가 칸 번호로 짓는 선언(`SW_DECLARE_TEXTURE2D( g_SwMaterialTex0, … )` 등)과 같은 꼴이다.
          * @details 컴파일 타임에 채워 상수 문맥(매개변수 표)에서도 읽는다. 이름이 칸을 넘으면 상수 평가가 실패해 컴파일이 멈춘다.
          */
         template <typename E>
@@ -387,11 +367,12 @@ namespace sw
         // 2) SRV(t#, space0): 네 백엔드 공통 슬롯
         // ------------------------------------------------------------------------------
         /**
-         * @brief 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸 레지스터 t32..t63 입니다 — 역할 하나가 칸 하나(`EngineTextureRole` 의 순서)입니다.
+         * @brief 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸 레지스터 t32.. 입니다 — 역할 하나가 칸 하나(`EngineTextureRole` 의 순서)입니다.
          * @details GL 텍스처 유닛은 레지스터 번호 그대로다(머티리얼 칸과 같은 규칙 — 유닛 t32..). DX12 · Vulkan 은 선언하지 않는다.
          */
         inline constexpr uint32 kEngineTexture0     = SW_SLOT_ENGINE_TEX0;
-        inline constexpr uint32 kEngineTextureCount = SW_ENGINE_TEXTURE_COUNT;
+        inline constexpr uint32 kEngineTextureCount = static_cast<uint32>( kEnumCount<EngineTextureRole> );
+        static_assert( kEngineTextureCount <= std::numeric_limits<uint64>::digits, "역할 집합(FrameRecorder · RenderPassInputSignature · 쿠커의 역할 비트)은 uint64 하나다" );
         /**
          * @brief 엔진 텍스처 칸(풀스크린 입력, G버퍼, 깊이, 그림자 맵 …)을 읽는 샘플러(SW_SAMPLER_*)입니다. 선형 필터와 클램프 주소를 씁니다.
          * @details 네이티브 bindless(DX12, Vulkan)와 DX11(정적 세트)은 셰이더가 이 번호로 고르고, 결합 샘플러뿐인 GL 은 엔진이 엔진 텍스처 유닛에
@@ -706,9 +687,9 @@ namespace sw
         /// @brief OpenGL SSBO 번호입니다. u# 는 t# 와 겹치지 않게 SW_GL_UAV_BINDING0 부터 셉니다(DXC -fvk-u-shift 값이기도 합니다).
         namespace gl
         {
-            inline constexpr uint32 kUAVBinding0      = SW_GL_UAV_BINDING0;
-            inline constexpr uint32 kImageUnit0       = SW_GL_IMAGE_UNIT0; ///< 컴퓨트 RW 텍스처 u5..u7이 이미지 유닛 0..2 에 대응한다.
-            inline constexpr uint32 kTextureUnitLimit = 64;                ///< GL 백엔드가 묶고 추적하는 텍스처 유닛 수(유닛 = 레지스터 — 엔진 칸 끝이 이 안이어야 한다)
+            inline constexpr uint32 kUAVBinding0          = SW_GL_UAV_BINDING0;
+            inline constexpr uint32 kImageUnit0           = SW_GL_IMAGE_UNIT0; ///< 컴퓨트 RW 텍스처 u5..u7이 이미지 유닛 0..2 에 대응한다.
+            inline constexpr uint32 kMinCombinedUnitCount = 80;                ///< 모든 GL 4 드라이버가 주는 GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS 의 최솟값(단계 다섯 × 16). 엔진 칸 끝이 이 안이면 어느 드라이버에서도 묶인다
 
             /// @brief 결합 샘플러를 쓰는 유닛 번호의 끝(머티리얼 t16..t31 · 엔진 t32..)입니다. GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS 가 이 이상이어야 한다.
             inline constexpr uint32 kCombinedTextureUnitCount = kEngineTexture0 + kEngineTextureCount;
@@ -726,7 +707,7 @@ namespace sw
     #error "Config/Build/CookContract.json: the OpenGL row needs stage_texture_unit_limit (the GL fragment texture unit budget)"
 #endif
             inline constexpr uint32 kFragmentTextureUnitBudget = SW_STAGE_TEXTURE_UNIT_LIMIT_OpenGL;
-            static_assert( kMaterialTextureCount <= kFragmentTextureUnitBudget && kCombinedTextureUnitCount <= kTextureUnitLimit, "GL 텍스처 유닛 예산이 칸 계약보다 작다" );
+            static_assert( kMaterialTextureCount <= kFragmentTextureUnitBudget && kCombinedTextureUnitCount <= kMinCombinedUnitCount, "GL 텍스처 유닛 예산이 칸 계약보다 작다" );
 
             /** @brief 드라이버 한도가 모자란 쪽입니다. */
             ENUM()
@@ -751,17 +732,17 @@ namespace sw
         /**
          * @brief WebGPU 바인드 그룹 0 의 번호입니다. binding = 레지스터 종류별 시프트 + 번호(DXC -fvk-b/t/s/u-shift 와 같은 값)이고 그룹은 하나다.
          * @details 셰이더는 이 값을 읽지 않는다 — DXC 인자(ShaderCompiler)와 백엔드의 바인드 그룹(WebGPURHICommandContext)과 리플렉션의 번호 되돌림(ShaderReflectionData)만 쓴다.
-         *          t 띠가 엔진 텍스처 칸(t32..t63)까지 가므로 t 폭이 가장 넓다. 샘플러가 따로 있다 — WGSL 은 텍스처 · 샘플러를 나눠 받는다(DX11 과 같은 모양, GL 의 결합 샘플러가 아니다).
+         *          t 띠가 엔진 텍스처 칸(t32..)까지 가므로 t 폭이 가장 넓다(DX11 의 단계 SRV 칸 수 128 과 같다). 값은 셰이더 도구 지문에 섞는다(`ShaderCompiler::getToolchainDigest`). 샘플러가 따로 있다 — WGSL 은 텍스처 · 샘플러를 나눠 받는다(DX11 과 같은 모양, GL 의 결합 샘플러가 아니다).
          */
         namespace wgpu
         {
             inline constexpr uint32 kBShift    = 0;
             inline constexpr uint32 kBRange    = 16;
             inline constexpr uint32 kTShift    = 64;
-            inline constexpr uint32 kTRange    = 64;
-            inline constexpr uint32 kSShift    = 128;
+            inline constexpr uint32 kTRange    = 128;
+            inline constexpr uint32 kSShift    = 192;
             inline constexpr uint32 kSRange    = 32;
-            inline constexpr uint32 kUShift    = 160;
+            inline constexpr uint32 kUShift    = 224;
             inline constexpr uint32 kURange    = 32;
             inline constexpr uint32 kGroupSize = kUShift + kURange; ///< 바인딩 번호의 끝(그룹 하나 — WebGPU 기본 한도 maxBindingsPerBindGroup 1000 안)
             static_assert( kBShift + kBRange <= kTShift && kTShift + kTRange <= kSShift && kSShift + kSRange <= kUShift, "WebGPU 시프트 띠가 겹친다" );
@@ -771,7 +752,7 @@ namespace sw
             /**
              * @brief 셰이더 단계 하나가 선언해도 되는 샘플 텍스처 수 — 장치가 어댑터에 요구하는 maxSampledTexturesPerShaderStage 의 하한입니다.
              * @details 값은 Config/Build/CookContract.json 의 WebGPU stage_texture_unit_limit 하나다(WebGPU 명세의 기본 한도 16 — 모든 어댑터가 준다).
-             *          칸 에뮬 전체(머티리얼 16 + 엔진 32)는 이보다 커서 셰이더가 쓰는 칸만 남는 것이 전제다 — 쿠킹의 계약 검사가 넘는 바이너리를
+             *          칸 에뮬 전체(머티리얼 칸 + 엔진 칸)는 이보다 커서 셰이더가 쓰는 칸만 남는 것이 전제다 — 쿠킹의 계약 검사가 넘는 바이너리를
              *          오류로 멈추고(ShaderBindingValidator), 장치 생성이 한도가 이보다 작은 어댑터를 거절한다(WebGPURHIDevice). GL 의 kFragmentTextureUnitBudget 과 같은 모양이다.
              */
 #if !defined( SW_STAGE_TEXTURE_UNIT_LIMIT_WebGPU )
@@ -789,13 +770,17 @@ namespace sw
         /// @brief 엔진 예약 CB 이름입니다(리플렉션 매칭 키).
         namespace cbname
         {
-            inline constexpr const utf8* kPass      = "PassCB";
-            inline constexpr const utf8* kView      = "ViewCB";
-            inline constexpr const utf8* kFrame     = "FrameCB";
-            inline constexpr const utf8* kMaterial  = "MaterialCB";
-            inline constexpr const utf8* kCull      = "CullParams";
-            inline constexpr const utf8* kAnimation = "AnimationParams"; ///< instance_animation.hlsl 의 컴퓨트 CB(b0)
-            inline constexpr const utf8* kSort      = "SortParams";      ///< instance_sort.hlsl 의 컴퓨트 CB(b0)
+            inline constexpr const utf8* kPass        = "PassCB";
+            inline constexpr const utf8* kView        = "ViewCB";
+            inline constexpr const utf8* kFrame       = "FrameCB";
+            inline constexpr const utf8* kMaterial    = "MaterialCB";
+            inline constexpr const utf8* kCull        = "CullParams";
+            inline constexpr const utf8* kAnimation   = "AnimationParams"; ///< instance_animation.hlsl 의 컴퓨트 CB(b0)
+            inline constexpr const utf8* kSort        = "SortParams";      ///< instance_sort.hlsl 의 컴퓨트 CB(b0)
+            inline constexpr const utf8* kMorph       = "MorphParams";
+            inline constexpr const utf8* kSkin        = "SkinParams";
+            inline constexpr const utf8* kStrandHair  = "StrandHairParams";
+            inline constexpr const utf8* kMeshletCull = "MeshletCullParams";
             /// @brief SW_ROOT_CONSTANTS_BEGIN/END 가 선언하는 루트/푸시 상수 블록입니다(DX12 b0 space2, Vulkan 푸시 상수, DX11 과 GL 의 b2).
             inline constexpr const utf8* kRootConstants = "SwRootConstants";
         } // namespace cbname
@@ -806,7 +791,7 @@ namespace sw
             const utf8* _pName;
             uint32      _slot;
         };
-        inline constexpr EnumArray<EngineConstantBuffer, EngineConstantBufferRow> kEngineConstantBuffers = makeKeyedEnumTable<EngineConstantBuffer, EngineConstantBufferRow>( {
+        inline constexpr EnumArray<EngineConstantBuffer, EngineConstantBufferRow> kEngineConstantBuffers = EnumArray<EngineConstantBuffer, EngineConstantBufferRow>::makeKeyed( {
             { EngineConstantBuffer::Pass,   { cbname::kPass, kPassConstantBuffer }},
             { EngineConstantBuffer::View,   { cbname::kView, kViewConstantBuffer }},
             {EngineConstantBuffer::Frame, { cbname::kFrame, kFrameConstantBuffer }},
@@ -814,7 +799,7 @@ namespace sw
         /** @brief cbuffer 이름 @p name 이 엔진 상수 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획 · 굽기 검사가 같은 대조를 쓴다). */
         [[nodiscard]] inline bool tryGetEngineConstantBuffer( string_view name, EngineConstantBuffer& outBuffer )
         {
-            return tryGetEnumIf( [name]( EngineConstantBuffer buffer )
+            return EnumTableUtil::tryGetEnumIf( [name]( EngineConstantBuffer buffer )
             { return name == string_view( kEngineConstantBuffers[buffer]._pName ); }, outBuffer );
         }
 
@@ -832,128 +817,134 @@ namespace sw
             EngineConstantBuffer _buffer;
         };
         /** @brief 엔진 상수 칸의 셰이더 이름과 버퍼입니다(binding.hlsli 의 선언 이름 · 자리와 같아야 한다. 쿠킹의 계약 검사가 양쪽으로 본다). */
-        inline constexpr EnumArray<EngineConstant, EngineConstantRow> kEngineConstants = makeKeyedEnumTable<EngineConstant, EngineConstantRow>( {
-            {               EngineConstant::LightViewProj,              { "g_LightViewProj", EngineConstantBuffer::Pass }},
-            {                    EngineConstant::ViewProj,                   { "g_ViewProj", EngineConstantBuffer::View }},
-            {                 EngineConstant::InvViewProj,                { "g_InvViewProj", EngineConstantBuffer::View }},
-            {            EngineConstant::PreviousViewProj,               { "g_PrevViewProj", EngineConstantBuffer::View }},
-            {        EngineConstant::PreviousViewPosition,           { "g_PrevViewPosition", EngineConstantBuffer::View }},
-            {                EngineConstant::ViewPosition,               { "g_ViewPosition", EngineConstantBuffer::View }},
-            {              EngineConstant::TemporalJitter,             { "g_TemporalJitter", EngineConstantBuffer::View }},
-            {              EngineConstant::TextureMipBias,             { "g_TextureMipBias", EngineConstantBuffer::View }},
-            {        EngineConstant::KeyLightDirIntensity,      { "g_KeyLightDirIntensity", EngineConstantBuffer::Frame }},
-            {               EngineConstant::KeyLightColor,             { "g_KeyLightColor", EngineConstantBuffer::Frame }},
-            {                   EngineConstant::SkyZenith,                 { "g_SkyZenith", EngineConstantBuffer::Frame }},
-            {                  EngineConstant::SkyHorizon,                { "g_SkyHorizon", EngineConstantBuffer::Frame }},
-            {                   EngineConstant::SkyGround,                 { "g_SkyGround", EngineConstantBuffer::Frame }},
-            {       EngineConstant::SkyAtmosphereRayleigh,     { "g_SkyAtmosphereRayleigh", EngineConstantBuffer::Frame }},
-            {            EngineConstant::SkyAtmosphereMie,          { "g_SkyAtmosphereMie", EngineConstantBuffer::Frame }},
-            {       EngineConstant::SkyAtmosphereGeometry,     { "g_SkyAtmosphereGeometry", EngineConstantBuffer::Frame }},
-            {               EngineConstant::SkyCloudShape,             { "g_SkyCloudShape", EngineConstantBuffer::Frame }},
-            {                EngineConstant::SkyCloudWind,              { "g_SkyCloudWind", EngineConstantBuffer::Frame }},
-            {               EngineConstant::SkyCloudColor,             { "g_SkyCloudColor", EngineConstantBuffer::Frame }},
-            {              EngineConstant::SkyCloudVolume,             { "g_SkyCloudVolume", EngineConstantBuffer::Pass }},
-            {                 EngineConstant::SkyCloudSun,               { "g_SkyCloudSun", EngineConstantBuffer::Frame }},
-            {             EngineConstant::SkyCloudAmbient,           { "g_SkyCloudAmbient", EngineConstantBuffer::Frame }},
-            {              EngineConstant::SkyCloudGround,            { "g_SkyCloudGround", EngineConstantBuffer::Frame }},
-            {              EngineConstant::TemporalSample,             { "g_TemporalSample", EngineConstantBuffer::Pass }},
-            {                    EngineConstant::SkyLight,                  { "g_SkyLight", EngineConstantBuffer::Frame }},
-            {            EngineConstant::SkyLightAmbient0,          { "g_SkyLightAmbient0", EngineConstantBuffer::Frame }},
-            {            EngineConstant::SkyLightAmbient1,          { "g_SkyLightAmbient1", EngineConstantBuffer::Frame }},
-            {            EngineConstant::SkyLightAmbient2,          { "g_SkyLightAmbient2", EngineConstantBuffer::Frame }},
-            {            EngineConstant::SkyLightAmbient3,          { "g_SkyLightAmbient3", EngineConstantBuffer::Frame }},
-            {            EngineConstant::SkyLightAmbient4,          { "g_SkyLightAmbient4", EngineConstantBuffer::Frame }},
-            {            EngineConstant::SkyLightAmbient5,          { "g_SkyLightAmbient5", EngineConstantBuffer::Frame }},
-            {            EngineConstant::SkyLightAmbient6,          { "g_SkyLightAmbient6", EngineConstantBuffer::Frame }},
-            {             EngineConstant::FogColorDensity,           { "g_FogColorDensity", EngineConstantBuffer::Frame }},
-            {             EngineConstant::FogHeightParams,           { "g_FogHeightParams", EngineConstantBuffer::Frame }},
-            {                EngineConstant::FogInscatter,              { "g_FogInscatter", EngineConstantBuffer::Frame }},
-            {             EngineConstant::FogVolumeParams,            { "g_FogVolumeParams", EngineConstantBuffer::Pass }},
-            {           EngineConstant::FogVolumeTemporal,          { "g_FogVolumeTemporal", EngineConstantBuffer::Pass }},
-            {         EngineConstant::SurfaceDeformParams,       { "g_SurfaceDeformParams", EngineConstantBuffer::Frame }},
-            {       EngineConstant::MaterialGlobalWeather,     { "g_MaterialGlobalWeather", EngineConstantBuffer::Frame }},
-            {          EngineConstant::MaterialGlobalRain,        { "g_MaterialGlobalRain", EngineConstantBuffer::Frame }},
-            {   EngineConstant::MaterialGlobalEnvironment, { "g_MaterialGlobalEnvironment", EngineConstantBuffer::Frame }},
-            {          EngineConstant::MaterialGlobalWind,        { "g_MaterialGlobalWind", EngineConstantBuffer::Frame }},
-            {     EngineConstant::PreviousEnvironmentTime,       { "g_PrevEnvironmentTime", EngineConstantBuffer::Frame }},
-            {       EngineConstant::RainOcclusionViewProj,     { "g_RainOcclusionViewProj", EngineConstantBuffer::Frame }},
-            {         EngineConstant::RainOcclusionParams,       { "g_RainOcclusionParams", EngineConstantBuffer::Frame }},
-            {              EngineConstant::FogDebugParams,             { "g_FogDebugParams", EngineConstantBuffer::Pass }},
-            {                  EngineConstant::DecalCount,                 { "g_DecalCount", EngineConstantBuffer::Pass }},
-            {        EngineConstant::DeferredTileCapacity,       { "g_DeferredTileCapacity", EngineConstantBuffer::Pass }},
-            {                EngineConstant::ShadowParams,               { "g_ShadowParams", EngineConstantBuffer::View }},
-            {         EngineConstant::ShadowCascadeLayout,        { "g_ShadowCascadeLayout", EngineConstantBuffer::View }},
-            {              EngineConstant::ShadowCascade0,             { "g_ShadowCascade0", EngineConstantBuffer::View }},
-            {              EngineConstant::ShadowCascade1,             { "g_ShadowCascade1", EngineConstantBuffer::View }},
-            {              EngineConstant::ShadowCascade2,             { "g_ShadowCascade2", EngineConstantBuffer::View }},
-            {              EngineConstant::ShadowCascade3,             { "g_ShadowCascade3", EngineConstantBuffer::View }},
-            {                EngineConstant::ShadowFilter,               { "g_ShadowFilter", EngineConstantBuffer::View }},
-            {         EngineConstant::ContactShadowLights,        { "g_ContactShadowLights", EngineConstantBuffer::View }},
-            {                 EngineConstant::BloomParams,                { "g_BloomParams", EngineConstantBuffer::View }},
-            {                 EngineConstant::CameraGrade,                { "g_CameraGrade", EngineConstantBuffer::View }},
-            {                 EngineConstant::CameraFrame,                { "g_CameraFrame", EngineConstantBuffer::View }},
-            {               EngineConstant::DisplayOutput,              { "g_DisplayOutput", EngineConstantBuffer::View }},
-            {                  EngineConstant::CameraLens,                 { "g_CameraLens", EngineConstantBuffer::View }},
-            {         EngineConstant::CameraOcclusionHole,        { "g_CameraOcclusionHole", EngineConstantBuffer::View }},
-            {          EngineConstant::GradeWhiteBalance0,         { "g_GradeWhiteBalance0", EngineConstantBuffer::View }},
-            {          EngineConstant::GradeWhiteBalance1,         { "g_GradeWhiteBalance1", EngineConstantBuffer::View }},
-            {          EngineConstant::GradeWhiteBalance2,         { "g_GradeWhiteBalance2", EngineConstantBuffer::View }},
-            {      EngineConstant::GradeShadowsSaturation,     { "g_GradeShadowsSaturation", EngineConstantBuffer::View }},
-            {        EngineConstant::GradeShadowsContrast,       { "g_GradeShadowsContrast", EngineConstantBuffer::View }},
-            {           EngineConstant::GradeShadowsGamma,          { "g_GradeShadowsGamma", EngineConstantBuffer::View }},
-            {            EngineConstant::GradeShadowsGain,           { "g_GradeShadowsGain", EngineConstantBuffer::View }},
-            {          EngineConstant::GradeShadowsOffset,         { "g_GradeShadowsOffset", EngineConstantBuffer::View }},
-            {     EngineConstant::GradeMidtonesSaturation,    { "g_GradeMidtonesSaturation", EngineConstantBuffer::View }},
-            {       EngineConstant::GradeMidtonesContrast,      { "g_GradeMidtonesContrast", EngineConstantBuffer::View }},
-            {          EngineConstant::GradeMidtonesGamma,         { "g_GradeMidtonesGamma", EngineConstantBuffer::View }},
-            {           EngineConstant::GradeMidtonesGain,          { "g_GradeMidtonesGain", EngineConstantBuffer::View }},
-            {         EngineConstant::GradeMidtonesOffset,        { "g_GradeMidtonesOffset", EngineConstantBuffer::View }},
-            {   EngineConstant::GradeHighlightsSaturation,  { "g_GradeHighlightsSaturation", EngineConstantBuffer::View }},
-            {     EngineConstant::GradeHighlightsContrast,    { "g_GradeHighlightsContrast", EngineConstantBuffer::View }},
-            {        EngineConstant::GradeHighlightsGamma,       { "g_GradeHighlightsGamma", EngineConstantBuffer::View }},
-            {         EngineConstant::GradeHighlightsGain,        { "g_GradeHighlightsGain", EngineConstantBuffer::View }},
-            {       EngineConstant::GradeHighlightsOffset,      { "g_GradeHighlightsOffset", EngineConstantBuffer::View }},
-            {                 EngineConstant::GradeParams,                { "g_GradeParams", EngineConstantBuffer::View }},
-            {                    EngineConstant::GradeLUT,                   { "g_GradeLUT", EngineConstantBuffer::View }},
-            {                  EngineConstant::LensParams,                 { "g_LensParams", EngineConstantBuffer::View }},
-            {                 EngineConstant::GrainParams,                { "g_GrainParams", EngineConstantBuffer::View }},
-            {                   EngineConstant::BloomLens,                  { "g_BloomLens", EngineConstantBuffer::View }},
-            {                   EngineConstant::FlareTint,                  { "g_FlareTint", EngineConstantBuffer::View }},
-            {                   EngineConstant::SSRParams,                  { "g_SSRParams", EngineConstantBuffer::View }},
-            {         EngineConstant::ReflectionHZBParams,               { "g_SSRHZBParams", EngineConstantBuffer::Pass }},
-            {                EngineConstant::OutlineColor,               { "g_OutlineColor", EngineConstantBuffer::Pass }},
-            {               EngineConstant::OutlineParams,              { "g_OutlineParams", EngineConstantBuffer::View }},
-            {                 EngineConstant::SourceTexel,                { "g_SourceTexel", EngineConstantBuffer::Pass }},
-            {               EngineConstant::ViewRectScale,              { "g_ViewRectScale", EngineConstantBuffer::View }},
-            {                EngineConstant::ViewRectSize,               { "g_ViewRectSize", EngineConstantBuffer::View }},
-            {              EngineConstant::OutputRectSize,             { "g_OutputRectSize", EngineConstantBuffer::View }},
-            {             EngineConstant::TemporalUpscale,            { "g_TemporalUpscale", EngineConstantBuffer::View }},
-            {                       EngineConstant::Flags,                      { "g_Flags", EngineConstantBuffer::Pass }},
-            {             EngineConstant::SwInstanceCount,            { "g_SwInstanceCount", EngineConstantBuffer::Pass }},
-            {          EngineConstant::SwVisibleSlotCount,         { "g_SwVisibleSlotCount", EngineConstantBuffer::Pass }},
-            {            EngineConstant::SwVisiblePerSlot,           { "g_SwVisiblePerSlot", EngineConstantBuffer::Pass }},
-            {           EngineConstant::SwShadowTileCount,          { "g_SwShadowTileCount", EngineConstantBuffer::Pass }},
-            {          EngineConstant::SwMorphVertexCount,         { "g_SwMorphVertexCount", EngineConstantBuffer::Pass }},
-            {     EngineConstant::SwSkinResultOffsetCount,    { "g_SwSkinResultOffsetCount", EngineConstantBuffer::Pass }},
-            {           EngineConstant::SwSkinResultShift,          { "g_SwSkinResultShift", EngineConstantBuffer::Pass }},
-            {         EngineConstant::SwSkinPreviousShift,        { "g_SwSkinPreviousShift", EngineConstantBuffer::Pass }},
-            {EngineConstant::SwPreviousInstanceWorldCount,   { "g_SwPrevInstanceWorldCount", EngineConstantBuffer::Pass }},
-            {                EngineConstant::SwBatchCount,               { "g_SwBatchCount", EngineConstantBuffer::Pass }},
-            {                EngineConstant::SwLightCount,               { "g_SwLightCount", EngineConstantBuffer::Pass }},
-            {         EngineConstant::SwLightElementCount,        { "g_SwLightElementCount", EngineConstantBuffer::Pass }},
-            {           EngineConstant::SwMaskVolumeFirst,          { "g_SwMaskVolumeFirst", EngineConstantBuffer::Pass }},
-            {           EngineConstant::SwMaskVolumeCount,          { "g_SwMaskVolumeCount", EngineConstantBuffer::Pass }},
-            {             EngineConstant::SwLightGridBase,            { "g_SwLightGridBase", EngineConstantBuffer::Pass }},
-            {        EngineConstant::SwLightGridWordCount,       { "g_SwLightGridWordCount", EngineConstantBuffer::Pass }},
-            {    EngineConstant::SwLightProbeElementCount,   { "g_SwLightProbeElementCount", EngineConstantBuffer::Pass }},
-            {        EngineConstant::VirtualShadowElement,       { "g_VirtualShadowElement", EngineConstantBuffer::Pass }},
-            {      EngineConstant::SwVertexAnimationCount,     { "g_SwVertexAnimationCount", EngineConstantBuffer::Pass }},
-            {       EngineConstant::SwVertexAnimationTime,      { "g_SwVertexAnimationTime", EngineConstantBuffer::Pass }},
-            {              EngineConstant::SwMaterialTime,             { "g_SwMaterialTime", EngineConstantBuffer::Pass }},
+        inline constexpr EnumArray<EngineConstant, EngineConstantRow> kEngineConstants = EnumArray<EngineConstant, EngineConstantRow>::makeKeyed( {
+            {                   EngineConstant::LightViewProj,                     { "g_LightViewProj", EngineConstantBuffer::Pass }},
+            {                        EngineConstant::ViewProj,                          { "g_ViewProj", EngineConstantBuffer::View }},
+            {                     EngineConstant::InvViewProj,                       { "g_InvViewProj", EngineConstantBuffer::View }},
+            {                EngineConstant::PreviousViewProj,                      { "g_PrevViewProj", EngineConstantBuffer::View }},
+            {            EngineConstant::PreviousViewPosition,                  { "g_PrevViewPosition", EngineConstantBuffer::View }},
+            {                    EngineConstant::ViewPosition,                      { "g_ViewPosition", EngineConstantBuffer::View }},
+            {                  EngineConstant::TemporalJitter,                    { "g_TemporalJitter", EngineConstantBuffer::View }},
+            {                  EngineConstant::TextureMipBias,                    { "g_TextureMipBias", EngineConstantBuffer::View }},
+            {            EngineConstant::KeyLightDirIntensity,             { "g_KeyLightDirIntensity", EngineConstantBuffer::Frame }},
+            {                   EngineConstant::KeyLightColor,                    { "g_KeyLightColor", EngineConstantBuffer::Frame }},
+            {                       EngineConstant::SkyZenith,                        { "g_SkyZenith", EngineConstantBuffer::Frame }},
+            {                      EngineConstant::SkyHorizon,                       { "g_SkyHorizon", EngineConstantBuffer::Frame }},
+            {                       EngineConstant::SkyGround,                        { "g_SkyGround", EngineConstantBuffer::Frame }},
+            {           EngineConstant::SkyAtmosphereRayleigh,            { "g_SkyAtmosphereRayleigh", EngineConstantBuffer::Frame }},
+            {                EngineConstant::SkyAtmosphereMie,                 { "g_SkyAtmosphereMie", EngineConstantBuffer::Frame }},
+            {           EngineConstant::SkyAtmosphereGeometry,            { "g_SkyAtmosphereGeometry", EngineConstantBuffer::Frame }},
+            {                   EngineConstant::SkyCloudShape,                    { "g_SkyCloudShape", EngineConstantBuffer::Frame }},
+            {                    EngineConstant::SkyCloudWind,                     { "g_SkyCloudWind", EngineConstantBuffer::Frame }},
+            {                   EngineConstant::SkyCloudColor,                    { "g_SkyCloudColor", EngineConstantBuffer::Frame }},
+            {                  EngineConstant::SkyCloudVolume,                    { "g_SkyCloudVolume", EngineConstantBuffer::Pass }},
+            {                     EngineConstant::SkyCloudSun,                      { "g_SkyCloudSun", EngineConstantBuffer::Frame }},
+            {                 EngineConstant::SkyCloudAmbient,                  { "g_SkyCloudAmbient", EngineConstantBuffer::Frame }},
+            {                  EngineConstant::SkyCloudGround,                   { "g_SkyCloudGround", EngineConstantBuffer::Frame }},
+            {                  EngineConstant::TemporalSample,                    { "g_TemporalSample", EngineConstantBuffer::Pass }},
+            {                        EngineConstant::SkyLight,                         { "g_SkyLight", EngineConstantBuffer::Frame }},
+            {                EngineConstant::SkyLightAmbient0,                 { "g_SkyLightAmbient0", EngineConstantBuffer::Frame }},
+            {                EngineConstant::SkyLightAmbient1,                 { "g_SkyLightAmbient1", EngineConstantBuffer::Frame }},
+            {                EngineConstant::SkyLightAmbient2,                 { "g_SkyLightAmbient2", EngineConstantBuffer::Frame }},
+            {                EngineConstant::SkyLightAmbient3,                 { "g_SkyLightAmbient3", EngineConstantBuffer::Frame }},
+            {                EngineConstant::SkyLightAmbient4,                 { "g_SkyLightAmbient4", EngineConstantBuffer::Frame }},
+            {                EngineConstant::SkyLightAmbient5,                 { "g_SkyLightAmbient5", EngineConstantBuffer::Frame }},
+            {                EngineConstant::SkyLightAmbient6,                 { "g_SkyLightAmbient6", EngineConstantBuffer::Frame }},
+            {                 EngineConstant::FogColorDensity,                  { "g_FogColorDensity", EngineConstantBuffer::Frame }},
+            {                 EngineConstant::FogHeightParams,                  { "g_FogHeightParams", EngineConstantBuffer::Frame }},
+            {                    EngineConstant::FogInscatter,                     { "g_FogInscatter", EngineConstantBuffer::Frame }},
+            {                 EngineConstant::FogVolumeParams,                   { "g_FogVolumeParams", EngineConstantBuffer::Pass }},
+            {               EngineConstant::FogVolumeTemporal,                 { "g_FogVolumeTemporal", EngineConstantBuffer::Pass }},
+            {             EngineConstant::SurfaceDeformParams,              { "g_SurfaceDeformParams", EngineConstantBuffer::Frame }},
+            {               EngineConstant::WaterRippleParams,                { "g_WaterRippleParams", EngineConstantBuffer::Frame }},
+            {              EngineConstant::WaterRippleControl,               { "g_WaterRippleControl", EngineConstantBuffer::Frame }},
+            {           EngineConstant::MaterialGlobalWeather,            { "g_MaterialGlobalWeather", EngineConstantBuffer::Frame }},
+            {              EngineConstant::MaterialGlobalRain,               { "g_MaterialGlobalRain", EngineConstantBuffer::Frame }},
+            {       EngineConstant::MaterialGlobalEnvironment,        { "g_MaterialGlobalEnvironment", EngineConstantBuffer::Frame }},
+            {              EngineConstant::MaterialGlobalWind,               { "g_MaterialGlobalWind", EngineConstantBuffer::Frame }},
+            {EngineConstant::MaterialGlobalFoliageInfluencer0, { "g_MaterialGlobalFoliageInfluencer0", EngineConstantBuffer::Frame }},
+            {EngineConstant::MaterialGlobalFoliageInfluencer1, { "g_MaterialGlobalFoliageInfluencer1", EngineConstantBuffer::Frame }},
+            {EngineConstant::MaterialGlobalFoliageInfluencer2, { "g_MaterialGlobalFoliageInfluencer2", EngineConstantBuffer::Frame }},
+            {EngineConstant::MaterialGlobalFoliageInfluencer3, { "g_MaterialGlobalFoliageInfluencer3", EngineConstantBuffer::Frame }},
+            {         EngineConstant::PreviousEnvironmentTime,              { "g_PrevEnvironmentTime", EngineConstantBuffer::Frame }},
+            {           EngineConstant::RainOcclusionViewProj,            { "g_RainOcclusionViewProj", EngineConstantBuffer::Frame }},
+            {             EngineConstant::RainOcclusionParams,              { "g_RainOcclusionParams", EngineConstantBuffer::Frame }},
+            {                  EngineConstant::FogDebugParams,                    { "g_FogDebugParams", EngineConstantBuffer::Pass }},
+            {                      EngineConstant::DecalCount,                        { "g_DecalCount", EngineConstantBuffer::Pass }},
+            {            EngineConstant::DeferredTileCapacity,              { "g_DeferredTileCapacity", EngineConstantBuffer::Pass }},
+            {                    EngineConstant::ShadowParams,                      { "g_ShadowParams", EngineConstantBuffer::View }},
+            {             EngineConstant::ShadowCascadeLayout,               { "g_ShadowCascadeLayout", EngineConstantBuffer::View }},
+            {                  EngineConstant::ShadowCascade0,                    { "g_ShadowCascade0", EngineConstantBuffer::View }},
+            {                  EngineConstant::ShadowCascade1,                    { "g_ShadowCascade1", EngineConstantBuffer::View }},
+            {                  EngineConstant::ShadowCascade2,                    { "g_ShadowCascade2", EngineConstantBuffer::View }},
+            {                  EngineConstant::ShadowCascade3,                    { "g_ShadowCascade3", EngineConstantBuffer::View }},
+            {                    EngineConstant::ShadowFilter,                      { "g_ShadowFilter", EngineConstantBuffer::View }},
+            {             EngineConstant::ContactShadowLights,               { "g_ContactShadowLights", EngineConstantBuffer::View }},
+            {                     EngineConstant::BloomParams,                       { "g_BloomParams", EngineConstantBuffer::View }},
+            {                     EngineConstant::CameraGrade,                       { "g_CameraGrade", EngineConstantBuffer::View }},
+            {                     EngineConstant::CameraFrame,                       { "g_CameraFrame", EngineConstantBuffer::View }},
+            {                   EngineConstant::DisplayOutput,                     { "g_DisplayOutput", EngineConstantBuffer::View }},
+            {                      EngineConstant::CameraLens,                        { "g_CameraLens", EngineConstantBuffer::View }},
+            {             EngineConstant::CameraOcclusionHole,               { "g_CameraOcclusionHole", EngineConstantBuffer::View }},
+            {              EngineConstant::GradeWhiteBalance0,                { "g_GradeWhiteBalance0", EngineConstantBuffer::View }},
+            {              EngineConstant::GradeWhiteBalance1,                { "g_GradeWhiteBalance1", EngineConstantBuffer::View }},
+            {              EngineConstant::GradeWhiteBalance2,                { "g_GradeWhiteBalance2", EngineConstantBuffer::View }},
+            {          EngineConstant::GradeShadowsSaturation,            { "g_GradeShadowsSaturation", EngineConstantBuffer::View }},
+            {            EngineConstant::GradeShadowsContrast,              { "g_GradeShadowsContrast", EngineConstantBuffer::View }},
+            {               EngineConstant::GradeShadowsGamma,                 { "g_GradeShadowsGamma", EngineConstantBuffer::View }},
+            {                EngineConstant::GradeShadowsGain,                  { "g_GradeShadowsGain", EngineConstantBuffer::View }},
+            {              EngineConstant::GradeShadowsOffset,                { "g_GradeShadowsOffset", EngineConstantBuffer::View }},
+            {         EngineConstant::GradeMidtonesSaturation,           { "g_GradeMidtonesSaturation", EngineConstantBuffer::View }},
+            {           EngineConstant::GradeMidtonesContrast,             { "g_GradeMidtonesContrast", EngineConstantBuffer::View }},
+            {              EngineConstant::GradeMidtonesGamma,                { "g_GradeMidtonesGamma", EngineConstantBuffer::View }},
+            {               EngineConstant::GradeMidtonesGain,                 { "g_GradeMidtonesGain", EngineConstantBuffer::View }},
+            {             EngineConstant::GradeMidtonesOffset,               { "g_GradeMidtonesOffset", EngineConstantBuffer::View }},
+            {       EngineConstant::GradeHighlightsSaturation,         { "g_GradeHighlightsSaturation", EngineConstantBuffer::View }},
+            {         EngineConstant::GradeHighlightsContrast,           { "g_GradeHighlightsContrast", EngineConstantBuffer::View }},
+            {            EngineConstant::GradeHighlightsGamma,              { "g_GradeHighlightsGamma", EngineConstantBuffer::View }},
+            {             EngineConstant::GradeHighlightsGain,               { "g_GradeHighlightsGain", EngineConstantBuffer::View }},
+            {           EngineConstant::GradeHighlightsOffset,             { "g_GradeHighlightsOffset", EngineConstantBuffer::View }},
+            {                     EngineConstant::GradeParams,                       { "g_GradeParams", EngineConstantBuffer::View }},
+            {                        EngineConstant::GradeLUT,                          { "g_GradeLUT", EngineConstantBuffer::View }},
+            {                      EngineConstant::LensParams,                        { "g_LensParams", EngineConstantBuffer::View }},
+            {                     EngineConstant::GrainParams,                       { "g_GrainParams", EngineConstantBuffer::View }},
+            {                       EngineConstant::BloomLens,                         { "g_BloomLens", EngineConstantBuffer::View }},
+            {                       EngineConstant::FlareTint,                         { "g_FlareTint", EngineConstantBuffer::View }},
+            {                       EngineConstant::SSRParams,                         { "g_SSRParams", EngineConstantBuffer::View }},
+            {             EngineConstant::ReflectionHZBParams,                      { "g_SSRHZBParams", EngineConstantBuffer::Pass }},
+            {                    EngineConstant::OutlineColor,                      { "g_OutlineColor", EngineConstantBuffer::Pass }},
+            {                   EngineConstant::OutlineParams,                     { "g_OutlineParams", EngineConstantBuffer::View }},
+            {                     EngineConstant::SourceTexel,                       { "g_SourceTexel", EngineConstantBuffer::Pass }},
+            {                   EngineConstant::ViewRectScale,                     { "g_ViewRectScale", EngineConstantBuffer::View }},
+            {                    EngineConstant::ViewRectSize,                      { "g_ViewRectSize", EngineConstantBuffer::View }},
+            {                  EngineConstant::OutputRectSize,                    { "g_OutputRectSize", EngineConstantBuffer::View }},
+            {                 EngineConstant::TemporalUpscale,                   { "g_TemporalUpscale", EngineConstantBuffer::View }},
+            {                           EngineConstant::Flags,                             { "g_Flags", EngineConstantBuffer::Pass }},
+            {                 EngineConstant::SwInstanceCount,                   { "g_SwInstanceCount", EngineConstantBuffer::Pass }},
+            {              EngineConstant::SwVisibleSlotCount,                { "g_SwVisibleSlotCount", EngineConstantBuffer::Pass }},
+            {                EngineConstant::SwVisiblePerSlot,                  { "g_SwVisiblePerSlot", EngineConstantBuffer::Pass }},
+            {               EngineConstant::SwShadowTileCount,                 { "g_SwShadowTileCount", EngineConstantBuffer::Pass }},
+            {              EngineConstant::SwMorphVertexCount,                { "g_SwMorphVertexCount", EngineConstantBuffer::Pass }},
+            {         EngineConstant::SwSkinResultOffsetCount,           { "g_SwSkinResultOffsetCount", EngineConstantBuffer::Pass }},
+            {               EngineConstant::SwSkinResultShift,                 { "g_SwSkinResultShift", EngineConstantBuffer::Pass }},
+            {             EngineConstant::SwSkinPreviousShift,               { "g_SwSkinPreviousShift", EngineConstantBuffer::Pass }},
+            {    EngineConstant::SwPreviousInstanceWorldCount,          { "g_SwPrevInstanceWorldCount", EngineConstantBuffer::Pass }},
+            {                    EngineConstant::SwBatchCount,                      { "g_SwBatchCount", EngineConstantBuffer::Pass }},
+            {                    EngineConstant::SwLightCount,                      { "g_SwLightCount", EngineConstantBuffer::Pass }},
+            {             EngineConstant::SwLightElementCount,               { "g_SwLightElementCount", EngineConstantBuffer::Pass }},
+            {               EngineConstant::SwMaskVolumeFirst,                 { "g_SwMaskVolumeFirst", EngineConstantBuffer::Pass }},
+            {               EngineConstant::SwMaskVolumeCount,                 { "g_SwMaskVolumeCount", EngineConstantBuffer::Pass }},
+            {                 EngineConstant::SwLightGridBase,                   { "g_SwLightGridBase", EngineConstantBuffer::Pass }},
+            {            EngineConstant::SwLightGridWordCount,              { "g_SwLightGridWordCount", EngineConstantBuffer::Pass }},
+            {        EngineConstant::SwLightProbeElementCount,          { "g_SwLightProbeElementCount", EngineConstantBuffer::Pass }},
+            {            EngineConstant::VirtualShadowElement,              { "g_VirtualShadowElement", EngineConstantBuffer::Pass }},
+            {          EngineConstant::SwVertexAnimationCount,            { "g_SwVertexAnimationCount", EngineConstantBuffer::Pass }},
+            {           EngineConstant::SwVertexAnimationTime,             { "g_SwVertexAnimationTime", EngineConstantBuffer::Pass }},
+            {                  EngineConstant::SwMaterialTime,                    { "g_SwMaterialTime", EngineConstantBuffer::Pass }},
         } );
 
         /** @brief 엔진 구조 버퍼의 셰이더 선언 이름입니다(binding.hlsli · lighting.hlsli · decal.hlsl · volumetric_fog.hlsl). 굽기 검사의 예약 목록, 렌더러의 등록 키, PassCB 번호 칸(`BindlessIndexField`)이 함께 읽는다. */
-        inline constexpr EnumArray<EngineStructuredBuffer, const utf8*> kEngineStructuredBufferNames = makeKeyedEnumTable<EngineStructuredBuffer, const utf8*>( {
+        inline constexpr EnumArray<EngineStructuredBuffer, const utf8*> kEngineStructuredBufferNames = EnumArray<EngineStructuredBuffer, const utf8*>::makeKeyed( {
             {             EngineStructuredBuffer::Instances,          "g_SwInstances"},
             {             EngineStructuredBuffer::Materials,          "g_SwMaterials"},
             {    EngineStructuredBuffer::VisibleInstanceIDs, "g_SwVisibleInstanceIDs"},
@@ -1071,30 +1062,31 @@ namespace sw
             { cbname::kCull, sizeof( shadermath::GPUCullParams ) },
             { cbname::kAnimation, sizeof( shadermath::GPUAnimationParams ) },
             { cbname::kSort, sizeof( shadermath::GPUSortParams ) },
-            { "MorphParams", sizeof( shadermath::GPUMorphParams ) },
-            { "SkinParams", sizeof( shadermath::GPUSkinParams ) },
-            { "StrandHairParams", sizeof( shadermath::GPUStrandHairParams ) },
-            { "MeshletCullParams", sizeof( shadermath::GPUMeshletCullParams ) },
+            { cbname::kMorph, sizeof( shadermath::GPUMorphParams ) },
+            { cbname::kSkin, sizeof( shadermath::GPUSkinParams ) },
+            { cbname::kStrandHair, sizeof( shadermath::GPUStrandHairParams ) },
+            { cbname::kMeshletCull, sizeof( shadermath::GPUMeshletCullParams ) },
             { "g_Meshlets", sizeof( shadermath::GPUMeshlet ) }, // meshlet_cull
             // 루트 상수 블록(셰이더마다 SW_ROOT_CONSTANTS_BEGIN 의 마지막 멤버 끝, root_constant_blocks.hlsli 두 언어 공유 선언)
-            { cbname::kRootConstants, sizeof( shadermath::FSRRootConstants ), "engine/shaders/fsr1.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::AutoExposureRootConstants ), "engine/shaders/auto_exposure.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::HZBBuildRootConstants ), "engine/shaders/hzb_build.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::DisplayEncodeRootConstants ), "engine/shaders/display_encode.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::DeferredTileRootConstants ), "engine/shaders/deferred_tile_classify.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::FSRRootConstants ), "engine/shaders/post/fsr1.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::AutoExposureRootConstants ), "engine/shaders/post/auto_exposure.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::HZBBuildRootConstants ), "engine/shaders/post/hzb_build.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::DisplayEncodeRootConstants ), "engine/shaders/post/display_encode.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::DeferredTileRootConstants ), "engine/shaders/lighting/deferred_tile_classify.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::InstanceSortRootConstants ), "engine/shaders/instance/instance_sort.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::CanvasRootConstants ), "engine/shaders/canvas.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::ParticleRootConstants ), "engine/shaders/particle.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::VFXSimulateRootConstants ), "engine/shaders/vfx/vfx_simulate.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::CanvasRootConstants ), "engine/shaders/sprite/canvas.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::ParticleRootConstants ), "engine/shaders/surface/particle.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::VFXSimulateRootConstants ), "engine/shaders/effects/vfx_simulate.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::NanCheckRootConstants ), "engine/shaders/gpu/gpu_nan_check.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::MeshletCullRootConstants ), "engine/shaders/gpu/meshlet_cull.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::RHIContractRootConstants ), "engine/shaders/rhi_contract.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::WaterRippleRootConstants ), "engine/shaders/water/water_ripple_simulate.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::RHIContractRootConstants ), "engine/shaders/common/rhi_contract.hlsl" },
             // 숫자 줄 — C++ 쪽 static_assert 가 본다(단어 하나 · 단어 배열 패커 · 에디터 셰이더)
-            { cbname::kRootConstants, 4, "engine/shaders/depth_history.hlsl" }, // FramePassRecorder::drawDepthCopy
-            { cbname::kRootConstants, 44, "engine/shaders/layer_bake.hlsl" }, // TextureLayerBakeConstants
-            { cbname::kRootConstants, 4, "engine/shaders/canvas_marker.hlsl" }, // CanvasMarkerProjection
-            { cbname::kRootConstants, 4, "engine/shaders/vfx/vfx_particle_sort.hlsl" }, // VFXGPUSimulation::recordSort
-            { cbname::kRootConstants, 4, "engine/shaders/vfx/vfx_mesh_instance.hlsl" }, // VFXGPUSimulation::recordMeshInstances
+            { cbname::kRootConstants, 4, "engine/shaders/post/depth_history.hlsl" }, // FramePassRecorder::drawDepthCopy
+            { cbname::kRootConstants, 44, "engine/shaders/post/layer_bake.hlsl" }, // TextureLayerBakeConstants
+            { cbname::kRootConstants, 4, "engine/shaders/sprite/canvas_marker.hlsl" }, // CanvasMarkerProjection
+            { cbname::kRootConstants, 4, "engine/shaders/effects/vfx_particle_sort.hlsl" }, // VFXGPUSimulation::recordSort
+            { cbname::kRootConstants, 4, "engine/shaders/effects/vfx_mesh_instance.hlsl" }, // VFXGPUSimulation::recordMeshInstances
             { cbname::kRootConstants, 36, "editor/shaders/imgui.hlsl" }, // ImGuiRenderer
         };
 
@@ -1109,11 +1101,12 @@ namespace sw
         }
 
         // 계약의 내부 일관성을 검사한다. 값을 바꾸면 여기서 먼저 걸린다.
-        static_assert( kInstanceBuffer == 4, "t0..t3 은 비어 있고 띠는 인스턴스 버퍼 t4 부터다 — 띠를 내리면 DX12 테이블 · Vulkan 범위 · GL SSBO 번호가 함께 움직인다" );
+        static_assert( kInstanceBuffer == 4, "t0..t3 은 띠 밖(t3 입자 순서)이고 띠는 인스턴스 버퍼 t4 부터다 — 띠를 내리면 DX12 테이블 · Vulkan 범위 · GL SSBO 번호가 함께 움직인다" );
         static_assert( kEngineTexture0 >= kMaterialTexture0 + kMaterialTextureCount && kEngineTexture0 >= vk::kRangeSize,
                        "엔진 텍스처 칸(에뮬)은 t 띠 · 머티리얼 칸 위다 — DX11 SRV 128 칸 안이고, GL 은 유닛을 칸 번호로 옮긴다" );
-        static_assert( SW_SLOT_ENGINE_TEX31 == SW_SLOT_ENGINE_TEX0 + 31 && kEngineTextureCount == 32 && kEngineTexture0 + kEngineTextureCount <= gl::kTextureUnitLimit,
-                       "엔진 텍스처 칸은 연속 32 칸이다. GL 텍스처 유닛은 머티리얼 칸처럼 레지스터 번호 그대로(t32..)라 GL 백엔드가 유닛 64 개 안에서 묶는다 (binding.hlsli 의 선언과 같다)" );
+#define SW_ENGINE_TEXTURE_SLOT_ASSERT( role, slot ) static_assert( slot == kEngineTexture0 + static_cast<uint32>( EngineTextureRole::role ), "engine_texture_roles.hlsli 의 칸은 t32 부터 줄 차례로 빈틈없이 이어진다" );
+        SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_SLOT_ASSERT )
+#undef SW_ENGINE_TEXTURE_SLOT_ASSERT
         static_assert( kMaterialTexture0 == vk::kRangeSize && kSRVSlotCount <= kMaterialTexture0,
                        "머티리얼 텍스처 슬롯(에뮬)은 Vulkan t 밴드 바로 뒤에 둔다 — DX12 테이블 · Vulkan t 밴드 밖이고 SRV 띠가 자라도 겹치지 않는다" );
         static_assert( SW_SLOT_MATERIAL_TEX1 == SW_SLOT_MATERIAL_TEX0 + 1 && SW_SLOT_MATERIAL_TEX2 == SW_SLOT_MATERIAL_TEX0 + 2 &&
@@ -1127,19 +1120,23 @@ namespace sw
                        "머티리얼 텍스처 슬롯은 연속 16 칸이어야 한다 (셰이더가 서수로 고른다 — binding.hlsli 의 선언 16 줄과 같다)" );
         static_assert( kCanvasTextureCount <= kMaterialTextureCount, "캔버스 텍스처는 머티리얼 텍스처 슬롯의 앞 칸을 빌려 쓴다" );
         /** @brief SRV 띠의 버퍼 칸을 이어진 차례로 나열한 표입니다. 차례가 곧 띠의 번호이고, 띠 끝이 `kSRVSlotCount` 다(셰이더 `binding_slots.hlsli` 의 선언 차례). */
-        inline constexpr uint32      kArrSRVBandSlot[] = { kInstanceBuffer, kMaterialBuffer, kVisibleInstanceBuffer, kMorphVertexBuffer, kLightBuffer,
-                                                           kBatchBuffer, kVertexAnimationBuffer, kPassBuffer, kLightGridBuffer, kLightProbeBuffer,
-                                                           kSkinResultOffsetBuffer, kPreviousInstanceWorldBuffer };
-        [[nodiscard]] constexpr bool isSRVBandContiguous()
+        inline constexpr uint32 kArrSRVBandSlot[] = { kInstanceBuffer, kMaterialBuffer, kVisibleInstanceBuffer, kMorphVertexBuffer, kLightBuffer,
+                                                      kBatchBuffer, kVertexAnimationBuffer, kPassBuffer, kLightGridBuffer, kLightProbeBuffer,
+                                                      kSkinResultOffsetBuffer, kPreviousInstanceWorldBuffer };
+        /** @brief SRV 띠의 버퍼 칸이 `kArrSRVBandSlot` 차례로 이어지는지 컴파일 때 봅니다. */
+        struct SRVBandCheck
         {
-            for ( size_t index = 1; index < SW_COUNT_OF( kArrSRVBandSlot ); ++index )
+            [[nodiscard]] static constexpr bool isContiguous()
             {
-                if ( kArrSRVBandSlot[index] != kArrSRVBandSlot[index - 1] + 1 )
-                    return false;
+                for ( size_t index = 1; index < SW_COUNT_OF( kArrSRVBandSlot ); ++index )
+                {
+                    if ( kArrSRVBandSlot[index] != kArrSRVBandSlot[index - 1] + 1 )
+                        return false;
+                }
+                return kArrSRVBandSlot[SW_COUNT_OF( kArrSRVBandSlot ) - 1] + 1 == kSRVSlotCount;
             }
-            return kArrSRVBandSlot[SW_COUNT_OF( kArrSRVBandSlot ) - 1] + 1 == kSRVSlotCount;
-        }
-        static_assert( isSRVBandContiguous(), "SRV 띠의 버퍼 칸은 kArrSRVBandSlot 차례로 빈틈 없이 이어지고 마지막이 SRV 슬롯의 끝이다" );
+        };
+        static_assert( SRVBandCheck::isContiguous(), "SRV 띠의 버퍼 칸은 kArrSRVBandSlot 차례로 빈틈 없이 이어지고 마지막이 SRV 슬롯의 끝이다" );
         static_assert( kLightTypeDirectional < kLightTypeCount && kLightTypePoint < kLightTypeCount &&
                            kLightTypeSpot < kLightTypeCount && kLightTypePoint2D < kLightTypeCount && kLightTypeGlobal2D < kLightTypeCount &&
                            kLightTypeFreeform2D < kLightTypeCount && kLightTypeRect < kLightTypeCount && kLightTypeShadow2D >= kLightTypeCount && kLightTypeProbeVolume >= kLightTypeCount &&
@@ -1153,19 +1150,13 @@ namespace sw
          * @brief 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸입니다 — `EngineTextureRole` 이 유일한 원본이고, 역할 하나가 칸 하나입니다(칸 번호 = 열거자 순서).
          * @details 이름은 `g_<이름>Index` 의 `<이름>` 이고 열거자 이름(`getEnumName`)이다(역할 이름 `getEngineTextureRoleName` 과 렌더러가 선언 밖에서 거는 쿠키 · 노출).
          *          칸을 나눠 쓰지 않으므로 한 패스가 어떤 역할을 함께 읽어도 겹치지 않는다(언리얼 D3D11 RHI 가 셰이더 매개변수마다 레지스터를 두는 것과 같다).
-         *          셰이더 컴파일러가 항목마다 `SW_EMU_SLOT_<이름>=<칸>` 과 `SW_ENGINE_TEXTURE_INDEX_<칸>=g_<이름>Index` 매크로를 모든 컴파일에 넣는다
-         *          (`ShaderCompiler::appendEngineDefines`). `binding.hlsli` 는 둘째 매크로로 PassCB 의 `uint g_<이름>Index` 필드(네 백엔드)와
-         *          에뮬의 `Bindless::emulatedSlot` 비교를 칸 번호로 펼친다 — 셰이더에 손으로 맞춘 둘째 표가 없어, 셰이더가 읽을 수 있는 엔진 텍스처
+         *          셰이더는 같은 목록(engine_texture_roles.hlsli)으로 PassCB 의 `uint g_<이름>Index` 필드(네 백엔드) · 칸 상수 `SW_EMU_SLOT_<이름>` ·
+         *          에뮬의 텍스처 선언과 칸 분기를 편다 — 손으로 맞춘 둘째 표가 없어, 셰이더가 읽을 수 있는 엔진 텍스처
          *          인덱스는 곧 이 열거의 항목이다(언리얼 셰이더 매개변수 구조체처럼 한 정의에서 두 쪽이 나온다). 그래서 에뮬의 자홍(`kUnmappedEngineTextureColor`)은
          *          표 밖 값(루트 상수 등)을 `Bindless::sampleIndex` 에 넘긴 셰이더에서만 날 수 있다. 실행의 바인딩(`FrameRecorder::bindEngineTextures`)도 이 열거를 돈다.
          */
         namespace emulated
         {
-            inline constexpr const utf8* kSlotMacroPrefix  = "SW_EMU_SLOT_";
-            inline constexpr const utf8* kIndexMacroPrefix = "SW_ENGINE_TEXTURE_INDEX_"; ///< 뒤에 칸 번호가 붙고 값은 `g_<이름>Index` 다(PassCB 필드 이름).
-
-            static_assert( kEnumCount<EngineTextureRole> == kEngineTextureCount, "엔진 텍스처 역할 수와 칸 수(SW_ENGINE_TEXTURE_COUNT)가 다르다" );
-
             /** @brief 역할의 HLSL 레지스터(t#)입니다. */
             [[nodiscard]] constexpr uint32 getSlot( EngineTextureRole role )
             {
@@ -1188,19 +1179,13 @@ namespace sw
             {
                 return kRWTextureNames[slot];
             }
-            /** @brief @p name 이 컴퓨트 RW 텍스처 칸 이름인지 봅니다(리플렉션 이름 대조). */
-            [[nodiscard]] inline bool isRWTextureName( string_view name )
-            {
-                ComputeRWTextureSlot found{};
-                return tryGetEnumIf( [name]( ComputeRWTextureSlot slot )
-                { return name == string_view( kRWTextureNames[slot] ); }, found );
-            }
-
             /**
-             * @brief 엔진 텍스처 칸의 셰이더 선언 이름입니다(common.hlsli `SW_DECLARE_ENGINE_TEXTURE` 가 칸 번호로 짓는 `g_SwEngineTex<n>`). 역할 하나가 칸 하나라 역할로 고른다.
+             * @brief 엔진 텍스처 칸의 셰이더 선언 이름 `g_SwEngineTex<역할>` 입니다(common.hlsli `SW_DECLARE_ENGINE_TEXTURE` 와 같은 꼴).
              * @details 쿠킹의 계약 검사(ShaderBindingValidator)가 이 표로 예약 자리를 만들고, 그 자리를 표에 없는 이름이 차지하면 오류로 멈춘다(셰이더 쪽 이름이 바뀌면 거기서 걸린다).
              */
-            inline constexpr NumberedNameTable<EngineTextureRole> kEngineTextureSlotNames = NumberedNameTable<EngineTextureRole>::make( "g_SwEngineTex" );
+#define SW_ENGINE_TEXTURE_SLOT_NAME( role, slot ) { EngineTextureRole::role, "g_SwEngineTex" #role },
+            inline constexpr EnumArray<EngineTextureRole, const utf8*> kEngineTextureSlotNames = EnumArray<EngineTextureRole, const utf8*>::makeKeyed( { SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_SLOT_NAME ) } );
+#undef SW_ENGINE_TEXTURE_SLOT_NAME
 
             /** @brief 머티리얼 텍스처 칸의 셰이더 선언 이름입니다(binding_texture.hlsli 의 `SW_DECLARE_TEXTURE2D( g_SwMaterialTex<n>, SW_SLOT_MATERIAL_TEX<n> )` 16 줄). */
             inline constexpr NumberedNameTable<MaterialTextureSlot> kMaterialTextureNames = NumberedNameTable<MaterialTextureSlot>::make( "g_SwMaterialTex" );
@@ -1216,7 +1201,7 @@ namespace sw
         /**
          * @brief 엔진 상수 버퍼의 bindless 번호 칸 하나의 선언입니다. 패스가 값을 넣지 않으면 바인더가 프레임 레지스트리에서 찾은 번호를 쓴다(출처에 맞는 열거자 `_ordinal` 로 찾는다).
          * @details 칸은 엔진 텍스처 역할(`EngineTextureRole`)과 엔진 구조 버퍼(`kEngineStructuredBufferNames`)마다 하나씩이고, 이 두 표에 없는 필드는 대상이 아니다.
-         *          셰이더는 필드를 컴파일러가 같은 표로 넣는 매크로(`SW_ENGINE_TEXTURE_INDEX_<칸>` · `SW_ENGINE_BUFFER_INDEX_<선언 이름>`)로만 선언해 이름이 표와 어긋나지 않는다.
+         *          셰이더는 텍스처 필드를 역할 목록(engine_texture_roles.hlsli)으로, 버퍼 필드를 컴파일러가 이 표로 넣는 매크로(`SW_ENGINE_BUFFER_INDEX_<선언 이름>`)로만 선언해 이름이 표와 어긋나지 않는다.
          *          표 밖 필드를 엔진 버퍼에 두면 채우는 쪽이 없어 굽기 검사(`validateEngineConstants`)가 멈춘다. 언리얼 `SHADER_PARAMETER_*` 처럼 C++ 선언이 칸을 정한다.
          *          셰이더 형식(`typedef uint BindlessIndex`)으로 가르지 않는 까닭: FXC · DXC 리플렉션은 형식 이름을 성분 형식에서 다시 지어 `uint` 만 남기고(DXC
          *          `CShaderReflectionType::Initialize`), SPIR-V 스칼라 형식에는 이름이 없다. 구조체로 감싸면 cbuffer 16 바이트 경계로 배치가 바뀐다.
@@ -1229,46 +1214,58 @@ namespace sw
                 EngineTexture,          ///< `_ordinal` 이 EngineTextureRole 이다
                 EngineStructuredBuffer, ///< `_ordinal` 이 EngineStructuredBuffer 이다
             };
+            /**
+             * @brief 필드 @p fieldName 이 표가 선언한 bindless 번호 칸이면 그 선언을 @p outField 에 담고 true 입니다.
+             * @details 몸통은 ShaderBindingSlots.cpp 다 — 역할 이름(`getEnumName`)의 반사 헤더를 이 계약 헤더를 include 하는 렌더러 헤더들에 끌지 않는다.
+             */
+            [[nodiscard]] SW_API static bool tryParse( string_view fieldName, BindlessIndexField& outField );
+
             Source _source{ Source::EngineTexture };
             uint32 _ordinal{ 0 };
         };
 
-        /// @brief 텍스처 번호 칸 이름은 `<앞말><키><뒷말>`, 구조 버퍼 번호 칸 이름은 `<선언 이름><뒷말>` 이다. 매크로 값을 짓는 쪽(`ShaderCompiler::appendEngineDefines`)과 대조하는 쪽(`tryParseBindlessIndexField`)이 함께 읽는다.
+        /// @brief 텍스처 번호 칸 이름은 `<앞말><키><뒷말>`, 구조 버퍼 번호 칸 이름은 `<선언 이름><뒷말>` 이다. 구조 버퍼 매크로 값을 짓는 쪽(`ShaderCompiler::appendEngineDefines`)과 대조하는 쪽(`BindlessIndexField::tryParse`)이 함께 읽는다.
         inline constexpr string_view kBindlessIndexFieldPrefix = "g_";
         inline constexpr string_view kBindlessIndexFieldSuffix = "Index";
         /// @brief 구조 버퍼 번호 칸의 매크로 이름 앞말입니다. 뒤에 선언 이름이 그대로 붙는다(`SW_ENGINE_BUFFER_INDEX_g_SwInstances` 의 값은 `g_SwInstancesIndex`). 선언 이름을 다듬은 별칭을 두지 않는다.
         inline constexpr const utf8* kBufferIndexMacroPrefix = "SW_ENGINE_BUFFER_INDEX_";
         /// @brief 머티리얼 원소(`SW_MATERIAL_BEGIN`)의 채움 칸 이름은 `<앞말><번호>` 다. 셰이더는 binding.hlsli 의 `SW_MATERIAL_PADDING( n )` 으로만 적고, 앞말은 매크로 `kMaterialPaddingMacro` 의 값으로
-        ///        받는다(`ShaderCompiler::appendEngineDefines`). 짓는 쪽과 가리는 쪽(`isMaterialPaddingField`)이 이 값 하나를 읽는다. 언리얼 셰이더 파라미터 구조체도 채움을 C++ 선언이 짓는다.
+        ///        받는다(`ShaderCompiler::appendEngineDefines`). 짓는 쪽과 가리는 쪽(`ShaderFieldNameUtil::isMaterialPaddingField`)이 이 값 하나를 읽는다. 언리얼 셰이더 파라미터 구조체도 채움을 C++ 선언이 짓는다.
         inline constexpr string_view kMaterialPaddingFieldPrefix = "_swPad";
         inline constexpr const utf8* kMaterialPaddingMacro       = "SW_MATERIAL_PADDING_FIELD";
 
-        /** @brief 필드 @p fieldName 이 `SW_MATERIAL_PADDING` 이 지은 채움 칸(앞말 뒤에 십진 번호만 있다)이면 true 입니다. 채움 칸은 머티리얼 속성이 아니다. */
-        [[nodiscard]] inline bool isMaterialPaddingField( string_view fieldName )
+        /** @brief 셰이더 리플렉션이 준 선언 이름이 엔진이 지은 이름인지 봅니다. */
+        struct ShaderFieldNameUtil
         {
-            const size_t prefixSize = kMaterialPaddingFieldPrefix.size();
-            if ( fieldName.size() <= prefixSize || fieldName.substr( 0, prefixSize ) != kMaterialPaddingFieldPrefix )
-                return false;
-            for ( const utf8 letter : fieldName.substr( prefixSize ) )
+            /** @brief @p name 이 컴퓨트 RW 텍스처 칸 이름인지 봅니다(리플렉션 이름 대조). */
+            [[nodiscard]] static bool isRWTextureName( string_view name )
             {
-                if ( CharUtil::isDigit( letter ) == false )
-                    return false;
+                ComputeRWTextureSlot found{};
+                return EnumTableUtil::tryGetEnumIf( [name]( ComputeRWTextureSlot slot )
+                { return name == string_view( emulated::kRWTextureNames[slot] ); }, found );
             }
-            return true;
-        }
+
+            /** @brief 필드 @p fieldName 이 `SW_MATERIAL_PADDING` 이 지은 채움 칸(앞말 뒤에 십진 번호만 있다)이면 true 입니다. 채움 칸은 머티리얼 속성이 아니다. */
+            [[nodiscard]] static bool isMaterialPaddingField( string_view fieldName )
+            {
+                const size_t prefixSize = kMaterialPaddingFieldPrefix.size();
+                if ( fieldName.size() <= prefixSize || fieldName.substr( 0, prefixSize ) != kMaterialPaddingFieldPrefix )
+                    return false;
+                for ( const utf8 letter : fieldName.substr( prefixSize ) )
+                {
+                    if ( CharUtil::isDigit( letter ) == false )
+                        return false;
+                }
+                return true;
+            }
+        };
 
         /** @brief 리소스 선언 이름 @p declaredName 이 엔진 구조 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획과 슬롯 찾기가 같은 대조를 쓴다). */
         [[nodiscard]] inline bool tryGetEngineStructuredBuffer( string_view declaredName, EngineStructuredBuffer& outBuffer )
         {
-            return tryGetEnumIf( [declaredName]( EngineStructuredBuffer buffer )
+            return EnumTableUtil::tryGetEnumIf( [declaredName]( EngineStructuredBuffer buffer )
             { return declaredName == string_view( kEngineStructuredBufferNames[buffer] ); }, outBuffer );
         }
-
-        /**
-         * @brief 필드 @p fieldName 이 표가 선언한 bindless 번호 칸이면 그 선언을 @p outField 에 담고 true 입니다.
-         * @details 몸통은 ShaderBindingSlots.cpp 다 — 역할 이름(`getEnumName`)의 반사 헤더를 이 계약 헤더를 include 하는 렌더러 헤더들에 끌지 않는다.
-         */
-        [[nodiscard]] SW_API bool tryParseBindlessIndexField( string_view fieldName, BindlessIndexField& outField );
 
         /** @brief DX12 정적 샘플러의 선언 이름입니다(binding_texture.hlsli 의 `SamplerState g_SwSampler<n> : register( s<n> )` 일곱 줄). 레지스터 s# 가 열거자 값입니다. */
         inline constexpr NumberedNameTable<StaticSampler> kStaticSamplerNames = NumberedNameTable<StaticSampler>::make( "g_SwSampler" );

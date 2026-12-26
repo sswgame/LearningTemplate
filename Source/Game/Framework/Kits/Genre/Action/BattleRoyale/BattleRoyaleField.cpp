@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/Radians.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Weapon/Ballistics.h"
 
@@ -110,15 +111,15 @@ namespace sw
         return MathUtil::atan2( direction._x, direction._y );
     }
 
-    float32 BattleRoyaleField::computeBallisticScale( float32 distance, float32 speed, float32 gravityScale, float32 zeroDistance, bool bTargetProne )
+    float32 BattleRoyaleField::computeBallisticScale( float32 distance, float32 speed, float32 gravityScale, float32 zeroDistance, Radians aimError, bool bTargetProne )
     {
         using Internal = BattleRoyaleFieldInternal;
-        if ( speed <= 0.0f || distance <= 0.0f )
+        if ( distance <= 0.0f )
             return 1.0f;
-        float32 error = Ballistics::computeDrop( distance, speed, gravityScale );
-        if ( zeroDistance > 0.0f ) // 영점: 조준선을 영점 거리의 낙차만큼 올린다(거리에 비례한다)
-            error -= Ballistics::computeDrop( zeroDistance, speed, gravityScale ) * distance / zeroDistance;
-        error                   = MathUtil::abs( error );
+        float32 drop = speed > 0.0f ? Ballistics::computeDrop( distance, speed, gravityScale ) : 0.0f;
+        if ( speed > 0.0f && zeroDistance > 0.0f ) // 영점: 조준선을 영점 거리의 낙차만큼 올린다(거리에 비례한다)
+            drop -= Ballistics::computeDrop( zeroDistance, speed, gravityScale ) * distance / zeroDistance;
+        const float32 error     = float2{ drop, distance * MathUtil::tan( aimError.radians() ) }.getLength();
         const float32 tolerance = bTargetProne ? Internal::kProneTolerance : Internal::kStandingTolerance;
         return error <= tolerance ? 1.0f : tolerance / error;
     }

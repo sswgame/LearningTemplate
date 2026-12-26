@@ -4,7 +4,6 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/WallClock.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
@@ -17,7 +16,7 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 
-#include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.h"
+#include "Game/Framework/Kits/Feature/Online/Admin/Editor/Model/AdminToolSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -25,8 +24,8 @@
 
 namespace sw
 {
-    // Admin 키트의 글(엔진 현지화 폴더의 `editor_plugins/admin/`) — 이 모듈이 올라온 동안 조회 사슬에 든다. 에디터 모듈이라 배포 팩에 담지 않는다(언리얼 플러그인 현지화 타깃)
-    SW_LOCALIZATION_PROJECT( AdminKit, "engine/localization/editor_plugins/admin/admin.locproject.xml" );
+    // Admin 키트의 글(에디터 현지화 폴더의 `plugins/admin/`) — 이 모듈이 올라온 동안 조회 사슬에 든다. 에디터 모듈이라 배포 팩에 담지 않는다(언리얼 플러그인 현지화 타깃)
+    SW_LOCALIZATION_PROJECT( AdminKit, "editor/localization/plugins/admin/admin.locproject.xml" );
 } // namespace sw
 
 namespace sw::editor
@@ -185,7 +184,7 @@ namespace sw::editor
             }
         }
 
-        const UnixMilliseconds now = WallClock::nowUnixMilliseconds(); // 제재 종류마다 시계를 읽지 않는다
+        const UnixMilliseconds now = AdminToolSubsystem::getNow(); // 제재 종류마다 시계를 읽지 않는다
         for ( const ServiceSanctionKind kind : EnumRange<ServiceSanctionKind>{} )
         {
             if ( kind != ServiceSanctionKind{} )
@@ -377,6 +376,7 @@ namespace sw::editor
         // 처리 명령은 표를 다 그린 뒤 보낸다 — 메모리 제공자는 그 자리에서 답하고, 답을 받은 세션이 신고 목록을 다시 받아 바꾼다.
         // 그리는 중에 보내면 지금 도는 목록(`getReports`)이 바뀌어 반복자가 풀린 메모리를 가리킨다.
         string              resolveKey;
+        string              takeDownKey;
         ServiceReportStatus resolveStatus = ServiceReportStatus::Resolved;
         {
             const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##AdminReport", { { "Time (UTC)" }, { "Reason" }, { "Target" }, { "Reported line" }, { "Action" } }, kTableFlags,
@@ -415,11 +415,20 @@ namespace sw::editor
                             resolveStatus = ServiceReportStatus::Dismissed;
                         }
                     }
+                    // 콘텐츠 신고는 마지막 줄이 콘텐츠 키다. 처리한 신고의 콘텐츠도 내릴 수 있다
+                    if ( report._category == ServiceReportConstant::kUserContentCategory && report._listLine.empty() == false )
+                    {
+                        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _memoText.empty() );
+                        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "TakeDownContent" ) } ) )
+                            takeDownKey = report._listLine.back()._text;
+                    }
                 }
             }
         }
         if ( resolveKey.empty() == false )
             session.requestResolveReport( resolveKey, resolveStatus, _memoText );
+        if ( takeDownKey.empty() == false )
+            session.requestTakeDownContent( takeDownKey, _memoText );
     }
 
     void AdminToolPanel::drawDirectorySection( AdminToolSubsystem& session )

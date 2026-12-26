@@ -71,6 +71,11 @@ namespace sw
         /// @brief 인버티드 헐(inverted hull, 뒤집은 껍질) 외곽선입니다. 씬 메시 중 퍼뮤테이션에 `MATERIAL_OUTLINE` 이 있는 배치만 노멀 방향으로 부풀려 앞면을 컬링해 그립니다(toon.hlsl).
         MeshOutline,
         /**
+         * @brief 메시 외곽선 껍질의 깊이만 단일 샘플 장면 깊이에 씁니다. 외곽선을 멀티샘플에 그리는 파이프라인이 `MeshOutline` 뒤에 선언합니다.
+         * @details 멀티샘플 깊이는 셰이더가 읽지 못하고 푸는 길도 없다. 이 패스가 없으면 안개 · 피사계 심도 · 후처리 머티리얼 · 반투명이 외곽선 자리에서 배경의 깊이를 본다.
+         */
+        MeshOutlineDepth,
+        /**
          * @brief 하늘(`SkyComponent`)입니다. 불투명 패스 뒤 · 반투명 앞에 풀스크린 삼각형을 깊이 1 에 그려, 아무것도 그리지 않은 곳(깊이 클리어 1)만 칠합니다(sky.hlsl).
          *        깊이는 테스트만 하고(LessEqual) 쓰지 않으므로 `_depthAttachment` 가 있어야 합니다(검증). 씬에 하늘이 없으면 그리지 않습니다(배경은 클리어 색).
          */
@@ -124,6 +129,7 @@ namespace sw
          * @brief 장면 색 사본입니다. 원본 색(`SourceColor`)을 선언한 컬러 출력(`SceneColorCopy` 역할)으로 그대로 복사합니다 — 셰이더 · PSO 가 없습니다(`FrameRecorder::executeSceneColorCopyPass`).
          *        반투명 패스는 장면 색에 섞으며 쓰므로 그 색을 읽을 수 없다. 반투명 패스가 이 출력을 같은 역할의 입력으로 선언하면 물의 굴절이 읽습니다(`g_SceneColorCopyIndex`).
          *        하늘 뒤 · 반투명 앞에 둡니다(언리얼의 Scene Color 사본 · 유니티 URP 의 Opaque Texture 와 같은 자리).
+         *        원본이 멀티샘플 첨부(`RenderPassAttachment::_sampleCount`)면 같은 복사가 샘플을 평균 내 단일 샘플 출력에 풉니다(리졸브). 멀티샘플을 읽는 길은 이 패스뿐이라 한 파이프라인에 여럿 둘 수 있습니다.
          */
         SceneColorCopy,
         /**
@@ -144,6 +150,13 @@ namespace sw
          */
         DistortionApply,
         /**
+         * @brief 순서 무관 반투명(가중 혼합, McGuire · Bavoil 2013)의 누적입니다. 머티리얼에 `MATERIAL_ORDER_INDEPENDENT` 가 있는 반투명 배치만 정렬 없이 두 컬러 출력에 더한다:
+         *        첫째는 rgb 에 무게를 곱한 색의 합 · a 에 투과율의 곱, 둘째는 무게의 합이다. 깊이는 테스트만 한다.
+         * @details 두 출력의 블렌드가 같아(색은 더하고 알파는 곱한다) 타깃마다 다른 블렌드가 없는 GPU 에서도 돈다. 평균 색을 장면 색에 섞는 것은 뒤의 `Fullscreen` 패스(weighted_transparent_resolve.hlsl)다.
+         *        이 패스가 있는 파이프라인의 정렬 반투명 패스는 `_excludedMaterialDefine` 으로 같은 배치를 뺀다(로드 검증). 그런 배치가 없는 씬은 기록하지 않는다. 언리얼 Order Independent Transparency 와 같은 자리다.
+         */
+        WeightedTransparent,
+        /**
          * @brief 화면 공간 반사입니다(screen_space_reflection.hlsl). G버퍼 노멀로 반사한 광선을 장면 깊이에 대고 나아가 맞은 자리의 장면 색 사본(`SceneColorCopy`)을 읽어
          *        선언한 컬러 출력(장면 색) 위에 프리멀티플라이 블렌드합니다 — 안개와 같은 모양이라 출력이 장면 색 그대로이고 반투명이 그 위에 그린다. 디퍼드에서 하늘 · 사본 뒤, 반투명 앞에 둡니다.
          *        뷰의 후처리 값 `_screenSpaceReflectionIntensity` 가 0 이거나 후처리를 끈 뷰 · 표면 값 보기에서는 그리지 않습니다(전용 실행: `FrameRecorder::executeScreenSpaceReflectionPass`).
@@ -161,7 +174,7 @@ namespace sw
          * @brief 화면 공간 간접 확산광(SSGI)입니다(ssgi.hlsl). 반투명 앞에 떠 둔 장면 색(`SceneColorCopy`)을 깊이 · G버퍼 노멀로 반구에서 걸어 가까운 면이 튕긴 빛을 모으고,
          *        G버퍼 알베도를 곱해 선언한 컬러 출력(조명 첨부)에 더한다(XML `_blendPreset="Additive"`). 프로브 GI(먼 빛)는 조명 패스가 이미 그렸고 이 패스는 가까운 튐만 더한다
          *        (언리얼 UE4 의 화면 공간 GI 가 라이트맵 · 스카이 위에 더하는 것과 같은 자리). 세기 · 반경 · 걸음 수는 XML 퍼뮤테이션 값이다(셰이더에 기본값이 없다 — `kRequiresPassDesc`).
-         *        출력(조명 첨부)을 여러 패스가 쓰므로 뷰마다 건너뛰는 효과가 아니다 — 켜고 끄는 것은 파이프라인 XML 이다(engine/pipeline/deferred_pipeline_gi.xml). SceneColorCopy 뒤 · 반투명 앞에 둔다.
+         *        출력(조명 첨부)을 여러 패스가 쓰므로 뷰마다 건너뛰는 효과가 아니다 — 켜고 끄는 것은 파이프라인 XML 이다(engine/pipelines/deferred/deferred_pipeline_gi.xml). SceneColorCopy 뒤 · 반투명 앞에 둔다.
          */
         ScreenSpaceGI,
         /**
@@ -227,6 +240,12 @@ namespace sw
          *        해 쪽으로 층을 지나는 전달률을 고정 크기 첨부(CloudShadowMap)에 굽는다. 조명 · 포워드 불투명이 방향광에 곱한다. 볼륨 구름이 없거나 `gv_cloudShadows` 가 끄면 출력이 없다.
          */
         CloudShadow,
+        /**
+         * @brief 그림자 모멘트입니다(shadow_moment.hlsl — 지수 · 분산 그림자). 방향광 그림자 맵을 흐릴 수 있는 값으로 바꾸고 한 방향으로 흐려 같은 크기 첨부(ShadowMoment 역할, R32G32_FLOAT)에 쓴다.
+         *        두 번 둔다. 첫 패스는 깊이를 읽어 가로로, 둘째는 그 출력을 세로로 흐린다. 조명 · 포워드 불투명은 `ShadowMap` 과 둘째의 출력을 함께 적는다. 도는 뷰에서는 셰이더가
+         *        모멘트를 읽고, `gv_shadowFilter` 가 2 · 3 이 아니면 돌지 않아(`kCullWhenUnconsumed` 고르기) 칸이 비어 깊이를 읽는다.
+         */
+        ShadowMoment,
         /**
          * @brief 먼 구름 맵입니다(volumetric_clouds.hlsl 의 `SW_PASS_CLOUD_FAR_BAKE`). 층까지의 거리가 `SW_CLOUD_FAR_START_KM` 보다 먼 낮은 시선의 구름을 방위 × 높이 맵(CloudFarMap)에 굽는다.
          *        볼륨 구름 패스가 선택 입력으로 읽어 그 시선을 걷지 않는다. 구름 · 빛 값과 바람이 흘린 칸이 그대로면 남은 맵을 다시 읽는다(`CloudFarInputs`). `gv_cloudFarBake` 가 끄면(기본) 돌지 않는다.
@@ -375,6 +394,8 @@ namespace sw
         MeshletCull,
         /** @brief 가닥 머리카락 시뮬레이션 컴퓨트입니다(strand_hair_simulate.hlsl). 그룸 하나가 디스패치 하나이고 스레드 하나가 가닥 하나를 푼다(`StrandHairRenderer`). */
         StrandHairSimulate,
+        /** @brief 물 잔물결 층(항적 · 물거품) 시뮬레이션 컴퓨트입니다(water/water_ripple_simulate.hlsl). 디스패치 하나가 시점을 따라가는 격자 전체의 한 걸음이다(`WaterRippleRenderer`). */
+        WaterRippleSimulate,
         /** @brief 끝 표식(패스 종류의 수)이라 패스 종류가 아닙니다. */
         Count,
     };
@@ -498,13 +519,6 @@ namespace sw
      */
     inline constexpr const utf8* kSwapchainOutputName = "Swapchain";
 
-    /** @brief `kSwapchainOutputName` 의 첨부 이름 형식입니다. 출력 목록(`RenderGraphPassDesc::_listOutput`)과 같은 규칙(대소문자 무시)으로 견주고, 프레임마다 intern 하지 않는다. */
-    inline const hashed_string& getSwapchainOutputName()
-    {
-        static const hashed_string s_name{ kSwapchainOutputName };
-        return s_name;
-    }
-
     /**
      * @enum RenderHistoryBlend
      * @brief 기록 첨부(`RenderPassAttachment::_history`)를 쓰는 패스가 지난 기록을 섞는 방식입니다. 사진 앞 정착이 어느 조건으로 그 기록을 기다리는지가 이것으로 정해진다.
@@ -594,6 +608,14 @@ namespace sw
         uint32 _height{ 0 };
 
         /**
+         * @brief 텍셀 하나의 샘플 수입니다(기본 1). `kMultisampleCount`(4)를 적으면 멀티샘플 첨부(MSAA)다. 한 패스가 여는 첨부는 샘플 수가 모두 같아야 하고 PSO 도 이 값을 따른다.
+         * @details 셰이더는 멀티샘플 첨부를 읽지 못한다. `RenderPassKind::SceneColorCopy` 패스로 단일 샘플 첨부에 푼 뒤 읽는다. 기록 · 그림자 맵 · RW 로 쓰는 첨부에는 적을 수 없다(검증).
+         *          언리얼 포워드 셰이딩의 `r.MSAACount` · 유니티 URP 의 Anti Aliasing(MSAA) 자리다.
+         */
+        PROPERTY()
+        uint32 _sampleCount{ 1 };
+
+        /**
          * @brief 프레임을 넘어 지난 프레임 내용의 복사본(기록)을 뷰마다 두고, 패스가 그 기록을 섞는 방식을 고른다(언리얼 `FTemporalAAHistory` · 유니티 `RTHandle` 기록 자리). None(기본)이면 기록이 없다.
          *        시간 누적 패스(TAA · VolumetricClouds)의 출력은 None 이 아니어야 한다(검증).
          * @details 기록은 출력과 같은 크기 · 형식의 텍스처 하나를 더 잡는다. 메모리 예산에 든다는 것을 데이터가 말한다. 이 첨부를 쓰는 패스는 하나이고(검증) 그 패스가 끝에 출력을 기록으로 복사한다.
@@ -636,6 +658,10 @@ namespace sw
         [[nodiscard]] bool hasHistory() const { return _history != RenderHistoryBlend::None; }
         /** @brief 고정 크기 첨부(`_width` · `_height`)면 true 입니다. */
         [[nodiscard]] bool isFixedSize() const { return _width != 0 || _height != 0; }
+        /** @brief 멀티샘플 첨부(`_sampleCount` 가 1 보다 큼)면 true 입니다. 셰이더 읽기 · 기록 · 나눠 쓰기를 받지 않는다. */
+        [[nodiscard]] bool isMultisample() const { return _sampleCount > 1; }
+        /** @brief 그림자 아틀라스(방향광 · 점광 스폿 — 깊이와 모멘트 맵)면 true 입니다. 크기는 화면이 아니라 그림자 맵 해상도 설정이 정한다. */
+        [[nodiscard]] bool isShadowAtlas() const { return _resolvedRole == EngineTextureRole::ShadowMap || _resolvedRole == EngineTextureRole::LocalShadowMap || _resolvedRole == EngineTextureRole::ShadowMoment; }
         /**
          * @brief 이 첨부를 메모리 없는 텍스처(타일 메모리만, 셰이더 읽기 · 복사 없음)로 만들면 true 입니다. 한 묶음 안에서만 살고(`_bRenderPassLocal`) 장치에 지연 할당 메모리가 있을 때다.
          * @details 그 밖의 장치는 보통 텍스처다. 묶음이 기록에서 끊겨도 앞 패스의 저장 동작(Store)이 내용을 지켜 그림은 같다. 그때만 드라이버가 메모리를 잡는다.
@@ -686,6 +712,13 @@ namespace sw
     struct SW_API RenderGraphPassDesc : public FixedRenderState
     {
         REFLECT_BODY();
+
+        /** @brief `kSwapchainOutputName` 의 첨부 이름 형식입니다. 출력 목록(`RenderGraphPassDesc::_listOutput`)과 같은 규칙(대소문자 무시)으로 견주고, 프레임마다 intern 하지 않는다. */
+        static const hashed_string& getSwapchainOutputName()
+        {
+            static const hashed_string s_name{ kSwapchainOutputName };
+            return s_name;
+        }
 
         /// 패스 이름입니다. 그래프 노드 · PSO 의 열쇠와 같은 형식이라(대소문자 무시) 프레임마다 intern 하지 않고, 로그 · GPU 표지 · 프로파일 구간은 적은 철자(`c_str` · `view`)를 그대로 쓴다.
         PROPERTY( Required, InheritKey )
@@ -831,7 +864,7 @@ namespace sw
         MaterialPassFilter _resolvedMaterialFilter;
 
         /**
-         * @brief 모든 렌더 타깃의 블렌드 프리셋 이름입니다(`engine/render/default.blendpresets.xml`). 비면 불투명입니다. `_listBlendTarget` 과 함께 적을 수 없습니다(검증).
+         * @brief 모든 렌더 타깃의 블렌드 프리셋 이름입니다(`engine/render/blend_presets/default.blendpresets.xml`). 비면 불투명입니다. `_listBlendTarget` 과 함께 적을 수 없습니다(검증).
          * @details 셰이더의 출력 규약(알파를 곱했는가)에 맞춰 고른다 — 캔버스 · 안개는 `Premultiplied` 다.
          */
         PROPERTY( SkipIfEmpty )
@@ -854,8 +887,9 @@ namespace sw
 
         /**
          * @brief 이 패스가 도는 큐입니다. `AsyncCompute` 는 프레임 패스 중 컴퓨트 종류만 받는다(검증) — 뷰 패스 · 그래픽스 드로우(깊이 히스토리)는 그래픽스 큐다.
-         * @details 능력 `RHICapabilities::_bAsyncCompute` 가 있는 백엔드(DX12 · 큐가 둘인 Vulkan 장치)는 컴퓨트 큐에서 그래픽스와 겹쳐 돈다. 없으면(DX11 · GL · WebGPU)
-         *          그래픽스 큐에서 같은 순서로 돈다 — 능력 표가 정한 길이다. 포크 · 조인은 도는 패스의 자원 접근이 정한다(`RenderGraph::getQueueSteps`). 언리얼 `ERDGPassFlags::AsyncCompute` 자리.
+         * @details 능력 `RHICapabilities::_bAsyncCompute` 가 있는 백엔드(DX12 · 큐가 둘인 Vulkan 장치)는 컴퓨트 큐에서 뷰 그래프의 드로우와 겹쳐 돈다. 없으면(DX11 · GL · WebGPU)
+         *          그래픽스 큐에서 같은 순서로 돈다 — 능력 표가 정한 길이다. 프레임 그래프의 뒤 그래픽스 패스와 자원을 나누는 패스도 그래픽스 큐로 계획한다(`RenderGraphQueueStep`).
+         *          언리얼 `ERDGPassFlags::AsyncCompute` 자리.
          */
         PROPERTY()
         RHIQueueKind _queue{ RHIQueueKind::Graphics };
@@ -933,6 +967,9 @@ namespace sw
 
         /** @brief 이 패스 끝에서 @p name 의 내용을 버려도 되면(`_listDiscardedAttachment`) true 입니다. 그 프레임의 추출은 부르는 쪽이 본다. */
         [[nodiscard]] bool canDiscardAttachment( const hashed_string& name ) const;
+
+        /** @brief 이 패스가 @p name 을 컬러 출력이나 깊이 첨부로 열면 true 입니다. 여는 첨부는 입력에 적혀 있어도 차례 선언일 뿐 셰이더가 읽지 못한다(`FrameRecorder::registerDeclaredInputs`). */
+        [[nodiscard]] bool usesAttachmentAsTarget( const hashed_string& name ) const;
 
         /** @brief 선언한 입력(`_listResolvedInput`) 중 @p role 인 첫 첨부입니다. 그 역할이 없으면 nullptr 입니다. */
         [[nodiscard]] const ResolvedAttachment* findInputByRole( EngineTextureRole role ) const;

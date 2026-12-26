@@ -29,9 +29,9 @@ namespace sw
     SW_TEST_GLOBAL_VARIABLE( int32, gv_netEmulationBandwidthKilobytesPerSecond, 0, "네트워크 흉내: 회선 속도(KB/s, 0=제한 없음)" );
     /**
      * @brief `-gv_netEmulationPreset=<이름>`: 회선 흉내를 프리셋 표(`NetEmulationPresetTable`)의 한 줄로 둡니다. 있으면 `gv_netEmulation*` 낱값을 무시합니다.
-     * @details 부하 검증의 `<Load network>` 와 하드웨어 프로필이 이 하나로 넘긴다 — 프리셋 값을 밖에 다시 적지 않는다.
+     * @details 하드웨어 프로필이 이 하나로 넘긴다 — 프리셋 값을 밖에 다시 적지 않는다.
      */
-    SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_netEmulationPreset, "", "네트워크 흉내: 회선 프리셋 이름(engine/settings/netemulation.presets.xml — 비면 gv_netEmulation* 낱값)" );
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_netEmulationPreset, "", "네트워크 흉내: 회선 프리셋 이름(engine/settings/net_emulation.presets.xml — 비면 gv_netEmulation* 낱값)" );
 
     namespace
     {

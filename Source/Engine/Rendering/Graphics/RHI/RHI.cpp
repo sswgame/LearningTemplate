@@ -2,8 +2,9 @@
 
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/atomic.h"
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
@@ -50,6 +51,7 @@ namespace sw
         , _listShaderDefine{}
         , _topology{ RHIPrimitiveTopology::TriangleList }
         , _numRenderTargets{ 1 }
+        , _sampleCount{ 1 }
         , _arrRTVFormat{}
         , _depthStencilFormat{ RHIFormat::D24_UNORM_S8_UINT }
         , _renderState{}
@@ -94,7 +96,7 @@ namespace sw
         {
             hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute( define, TextCase::Exact ) );
         }
-        hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute<HashAlgorithm::Local>( _topology, _numRenderTargets, _depthStencilFormat, _renderState.computeHash(), _meshVertexFormat ) );
+        hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute<HashAlgorithm::Local>( _topology, _numRenderTargets, _sampleCount, _depthStencilFormat, _renderState.computeHash(), _meshVertexFormat ) );
         for ( uint32 targetIndex = 0; targetIndex < _numRenderTargets && targetIndex < kMaxColorAttachments; ++targetIndex )
         {
             hash = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( _arrRTVFormat[targetIndex] ) );
@@ -147,7 +149,7 @@ namespace sw
         , _bIsMemoryless{ SW_FALSE }
         , _reservedFlags{ 0 }
         , _dimension{ RHITextureDimension::Texture2D }
-        , _arrReserved{ 0 }
+        , _sampleCount{ 1 }
         , _placement{}
     {
     }
@@ -173,6 +175,7 @@ namespace sw
         info._mipLevels        = desc._mipLevels;
         info._arraySize        = desc._arraySize;
         info._dimension        = desc._dimension;
+        info._sampleCount      = desc._sampleCount;
         info._bRenderTarget    = desc._bIsRenderTarget != SW_FALSE && bDepth == false ? SW_TRUE : SW_FALSE;
         info._bDepthStencil    = desc._bIsDepthStencil;
         info._bShaderResource  = desc._bIsShaderResource;
@@ -183,7 +186,7 @@ namespace sw
     static_assert( sizeof( RHITextureDesc ) == RHIInternal::kComparedTextureDescBytes, "a field was added to RHITextureDesc; compare it in RHITextureDesc::operator==" );
     bool RHITextureDesc::operator==( const RHITextureDesc& other ) const noexcept
     {
-        return _clearColor == other._clearColor && _width == other._width && _height == other._height && _arraySize == other._arraySize && _mipLevels == other._mipLevels && _format == other._format && _clearDepth == other._clearDepth && _clearStencil == other._clearStencil && _bIsRenderTarget == other._bIsRenderTarget && _bIsDepthStencil == other._bIsDepthStencil && _bIsShaderResource == other._bIsShaderResource && _bIsUnorderedAccess == other._bIsUnorderedAccess && _bIsTransient == other._bIsTransient && _bIsMemoryless == other._bIsMemoryless && _dimension == other._dimension && _placement._heap == other._placement._heap && _placement._offsetBytes == other._placement._offsetBytes;
+        return _clearColor == other._clearColor && _width == other._width && _height == other._height && _arraySize == other._arraySize && _mipLevels == other._mipLevels && _format == other._format && _clearDepth == other._clearDepth && _clearStencil == other._clearStencil && _bIsRenderTarget == other._bIsRenderTarget && _bIsDepthStencil == other._bIsDepthStencil && _bIsShaderResource == other._bIsShaderResource && _bIsUnorderedAccess == other._bIsUnorderedAccess && _bIsTransient == other._bIsTransient && _bIsMemoryless == other._bIsMemoryless && _dimension == other._dimension && _sampleCount == other._sampleCount && _placement._heap == other._placement._heap && _placement._offsetBytes == other._placement._offsetBytes;
     }
 
     RHITextureUploadDesc::RHITextureUploadDesc() noexcept
@@ -302,7 +305,7 @@ namespace sw
         // `-gv_rhiBackend=<이름>` 도 명시적 지정이다. 짧은 플래그만 보면 전역 변수로 고른 백엔드를
         // EngineConfig 기본값이 로그 없이 덮어쓴다. 값 자체는 updateFromCommandLine 이 이미 전역
         // 변수에 넣어 두었으므로 여기서는 그것을 읽는다.
-        if ( commandLine.isArgumentProvided( "gv_rhiBackend" ) )
+        if ( commandLine.isArgumentProvided( SW_GLOBAL_VARIABLE_NAME( gv_rhiBackend ) ) )
         {
             outBackend = gv_rhiBackend;
             return true;
@@ -354,15 +357,13 @@ namespace sw
         {
             // 설정 · 사용자 설정이 고른 백엔드(지난 실행의 선택일 수 있다)가 이 빌드에 없다 - 기동은 하되 말없이 바꾸지 않는다(언리얼도 지원하는 RHI 로 내려가며 로그를 남긴다).
             const RHIBackend platformBackend = RHIAvailability::getPlatformDefaultBackend();
-#if defined( SW_PLATFORM_LINUX )
-            // 설정 파일은 플랫폼 공용이고 기본값이 Direct3D 다 - 리눅스에서 그것을 못 쓰는 것은 고칠 일이 아니다.
+            // 설정 파일은 플랫폼 공용이고 기본값이 Direct3D 다(쿠킹 표 `default_rhi_backend`). Direct3D 가 플랫폼 표에 없는 곳(Linux · Android · 웹)에서 그것을 못 쓰는 것은 고칠 일이 아니라 알림이다.
             if ( currentBackend == RHIBackend::DirectX11 || currentBackend == RHIBackend::DirectX12 )
             {
-                SW_LOG_INFO_ID( "RHI.ConfiguredDirect3DOnLinux", "The configured RHI backend '%#' does not exist on Linux - starting with '%#'", getBackendTypeName( currentBackend ),
+                SW_LOG_INFO_ID( "RHI.ConfiguredDirect3DOffWindows", "설정한 RHI 백엔드 '%#' 는 %# 에 없다 - '%#' 로 띄운다", getBackendTypeName( currentBackend ), build::kPlatformName,
                                 getBackendTypeName( platformBackend ) );
             }
             else
-#endif
             {
                 SW_LOG_WARNING_ID( "RHI.ConfiguredBackendUnavailable", "The configured RHI backend '%#' is not available in this build - starting with '%#' (pass -<backend> to require one)",
                                    getBackendTypeName( currentBackend ), getBackendTypeName( platformBackend ) );

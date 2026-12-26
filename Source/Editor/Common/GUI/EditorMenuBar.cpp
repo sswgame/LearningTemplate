@@ -54,9 +54,10 @@ namespace sw::editor
     {
         if ( const ScopedEditorMenu menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Assets" ), "Assets" ) ) )
         {
+            // 항목은 그 도구 패널의 탭과 같은 글이다("아이콘  이름###제목" — 패널 표의 줄 하나가 정한다).
             EditorAssetTypeRegistry::forEachToolPanel( []( EditorAssetType kind, const utf8* pTitle )
             {
-                if ( EditorWidgets::drawMenuItem( { pTitle } ) )
+                if ( EditorWidgets::drawMenuItem( { EditorPanelTitles::makeWindowName( pTitle ).c_str() } ) )
                     EditorMenuBarViewModel::requestOpenDocumentPanel( kind );
             } );
         }
@@ -66,7 +67,7 @@ namespace sw::editor
     {
         if ( const ScopedEditorMenu menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Panel" ), "Panel" ) ) )
         {
-            // 핵심 패널과 도구 패널은 같은 토글 항목이고 범주로만 나뉜다.
+            // 핵심 패널과 도구 패널은 같은 토글 항목이고 범주로만 나뉜다. 항목은 그 패널의 탭과 같은 글이다("아이콘  이름###제목").
             const auto drawPanelToggles = []( bool bCore )
             {
                 for ( const EditorPanelEntry& entry : getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
@@ -74,7 +75,7 @@ namespace sw::editor
                     if ( entry._pInstance == nullptr || ( entry._category == EditorPanelCategory::Core ) != bCore )
                         continue;
                     const bool bOpen = entry._pInstance->isOpen();
-                    if ( EditorWidgets::drawMenuItem( { entry._title.c_str(), bOpen } ) )
+                    if ( EditorWidgets::drawMenuItem( { EditorPanelTitles::makeWindowName( entry._title.c_str() ).c_str(), bOpen } ) )
                         entry._pInstance->setOpen( bOpen == false );
                 }
             };
@@ -177,7 +178,7 @@ namespace sw::editor
             else
             {
                 if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Hammer" ), SW_LOCKEY( "EdButton", "Compile" ), "Compile" ) } ) )
-                    pCompiler->compileModule( "SWGame" );
+                    pCompiler->compileModule( IModuleCompiler::kGameModuleName );
 
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CompileGame" ) );
             }
@@ -263,7 +264,16 @@ namespace sw::editor
         const EditorPanelCollectionSubsystem& panelManager = getInEditorScope<EditorPanelCollectionSubsystem>();
         for ( const EditorPanelOpenRequest& request : listRequest )
         {
-            EditorPanel* pPanel = request._documentKind.isUnknown() == false ? panelManager.findDocumentPanel( request._documentKind ) : panelManager.findPanelByID( request._panelID );
+            const bool   bByPath = request._documentPath.empty() == false;
+            EditorPanel* pPanel  = nullptr;
+            if ( bByPath )
+                pPanel = panelManager.findPanelForDocument( request._documentPath );
+            else if ( request._documentKind.isUnknown() == false )
+                pPanel = panelManager.findDocumentPanel( request._documentKind );
+            else
+                pPanel = panelManager.findPanelByID( request._panelID );
+            if ( pPanel == nullptr && bByPath )
+                continue; // 받는 창이 없는 데이터 파일이다. 고른 것만 남는다
             if ( pPanel == nullptr )
             {
                 SW_LOG_ERROR_ID( "Editor.OpenPanelRequestFound", "Open panel request found no panel (id '%#', document kind '%#')", request._panelID.c_str(), request._documentKind.getID() );

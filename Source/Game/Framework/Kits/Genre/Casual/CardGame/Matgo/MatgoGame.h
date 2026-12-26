@@ -158,6 +158,7 @@ namespace sw
     };
 
     /** @brief 행동의 종류입니다(`CardAction::_kind`). */
+    ENUM()
     enum class MatgoActionKind : uint8
     {
         Play = 0, ///< `_cardID` 는 낼 패이고, `_targetID` 는 같은 월 바닥 두 장 중 먹을 패이다(없으면 센 것을 먹는다)

@@ -17,9 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.git import run_git  # noqa: E402
 from lint import lint_rule  # noqa: E402
-from lint.index_cache import get_dirty_files, get_working_tree_key  # noqa: E402
+from common.repo_index import LintScope, clear_read_cache, get_dirty_files, get_working_tree_key, read_checkout_changes  # noqa: E402
 from lint.lint_rule import LintRule, SourceFile, find_orphan_tables, find_rules, import_rule_classes, inspect_files  # noqa: E402
-from lint.lint_scope import LintScope, clear_read_cache, read_checkout_changes  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 
 PROJECT_ROOT = get_project_root()
@@ -90,28 +89,88 @@ class LintRuleTest(unittest.TestCase):
                 self.assertEqual(inspect_files(root, {rule: LintScope(("a.h",), (), False)})[0], {"cached": {"a.h": 2}})
             self.assertEqual(read.call_count, 1)   # 커밋 훅 범위는 캐시를 쓰지 않는다
 
+    def test_remembered_result_depends_on_scope_and_version(self) -> None:
+        """기억은 커밋 훅 범위만 쓴다. 저장소 전체 실행과 기억을 끈 범위는 늘 다시 내고, 규칙의 판이 바뀌면 버린다."""
+
+        class RememberRule(WordRule):
+            id = "remember"
+            result_version = "v1"
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            run_git(["init", "-q"], cwd=root)
+            rule = RememberRule(root)
+            hook_scope = LintScope(("a.h",), (), False)
+
+            def remember(scope: LintScope, answer: str) -> list[str]:
+                return rule.remember(scope, "", (7,), lambda: [answer])
+
+            self.assertEqual(remember(hook_scope, "처음"), ["처음"])
+            self.assertEqual(remember(hook_scope, "둘째"), ["처음"])
+            self.assertEqual(remember(LintScope(("a.h",), (), True), "전체"), ["전체"])
+            self.assertEqual(remember(LintScope(("a.h",), (), False, remembers=False), "끔"), ["끔"])
+            RememberRule.result_version = "v2"
+            self.assertEqual(remember(hook_scope, "새 판"), ["새 판"])
+
     def test_discovered_rules_own_every_table(self) -> None:
         map_rule = find_rules(PROJECT_ROOT)
         self.assertGreater(len(map_rule), 0)
         self.assertEqual(find_orphan_tables(PROJECT_ROOT), [])
 
     def test_rule_modules_are_read_by_type_not_by_text(self) -> None:
-        """`class X(lint_rule.LintRule):` 처럼 글 모양이 달라도 규칙이고, 규칙이 없는 모듈(도우미를 rules/ 에 둔 것)은 멈춘다."""
+        """`class X(lint_rule.LintRule):` 처럼 글 모양이 달라도 규칙이고, 한 모듈의 규칙 둘을 모두 모은다. 규칙이 없는 모듈(도우미)과 가져다 쓴 규칙 클래스는 세지 않는다."""
         with tempfile.TemporaryDirectory() as folder:
             package = Path(folder) / "probe_rules"
             package.mkdir()
             (package / "aliased.py").write_text(
-                "from lint import lint_rule\n\nclass AliasedRule(lint_rule.LintRule):\n    id, group, blocks, why_not_type = 'aliased', '모양', 'x', 'y'\n", encoding="utf-8")
-            (package / "helper.py").write_text("def helper() -> int:\n    return 1\n", encoding="utf-8")
+                "from lint import lint_rule\n\nclass AliasedRule(lint_rule.LintRule):\n    id, group, blocks, why_not_type = 'aliased', '모양', 'x', 'y'\n"
+                "\nclass SecondRule(AliasedRule):\n    id = 'second'\n", encoding="utf-8")
+            (package / "helper.py").write_text("from lint.lint_rule import LintRule\n\ndef helper() -> int:\n    return 1\n", encoding="utf-8")
             sys.path.insert(0, folder)
             try:
-                self.assertEqual([rule_class.__name__ for rule_class in import_rule_classes(["probe_rules.aliased"])], ["AliasedRule"])
-                with self.assertRaises(SystemExit):
-                    import_rule_classes(["probe_rules.aliased", "probe_rules.helper"])
+                self.assertEqual([rule_class.__name__ for rule_class in import_rule_classes(["probe_rules.aliased", "probe_rules.helper"])],
+                                 ["AliasedRule", "SecondRule"])
             finally:
                 sys.path.remove(folder)
                 for name in [name for name in sys.modules if name.startswith("probe_rules")]:
                     del sys.modules[name]
+
+    def test_helper_users_are_counted_by_module(self) -> None:
+        """한 모듈의 규칙 둘이 쓰는 도우미는 그 모듈의 것이다(1) — 고치면 저장소 전체를 다시 본다."""
+        with mock.patch.object(LintRule, "__subclasses__", return_value=[WordRule, LongRule]), mock.patch.object(lint_rule, "list_imported_module_files", return_value=("helper.py",)):
+            self.assertEqual(lint_rule.count_module_users.__wrapped__()["helper.py"], 1)
+
+    def test_shared_module_part_used_by_one_rule_widens_one_rule(self) -> None:
+        """여러 규칙이 import 하는 모듈에서 한 규칙만 쓰는 정의를 고치면 그 규칙이 저장소 전체를 보고, 함께 쓰는 정의면 아무도 넓히지 않는다."""
+        map_rule = find_rules(PROJECT_ROOT)
+        for path, name, list_expected in (("Scripts/common/cpp_text.py", "find_function_spans", ["code-patterns"]), ("Scripts/common/cpp_text.py", "find_gap_list", ["cpp-style"]),
+                                          ("Scripts/common/content_layout.py", "SCENARIO_WATCH_USE", ["feature-refs"]), ("Scripts/common/config_file.py", "wrap_long_line", ["assets"]),
+                                          ("Scripts/common/cpp_text.py", "strip_comments_and_strings", [])):
+            with self.subTest(path=path, name=name), mock.patch.object(lint_rule, "find_changed_definitions", return_value=frozenset({name})):
+                self.assertIn((path, name), lint_rule.count_definition_users())
+                self.assertEqual([rule.id for rule in map_rule.values() if rule.touches_own_code(LintScope((path,), (), False))], list_expected)
+
+    def test_changed_definitions_ignore_comments(self) -> None:
+        old = "from common import cpp_text\nLIMIT = 1\ndef _inner() -> int:\n    return LIMIT\ndef outer() -> int:\n    return _inner() + cpp_text.strip_code(1)\nprint(LIMIT)\n"
+        definitions = lint_rule.read_definitions("common.probe", old)
+        self.assertEqual(definitions["_inner"].set_reference, {("common.probe", "LIMIT"), ("common.probe", "int")})
+        self.assertEqual(definitions["outer"].set_reference, {("common.probe", "_inner"), ("common.probe", "int"), ("common.probe", "cpp_text"), ("common.cpp_text", "strip_code")})
+        self.assertIn(("common.probe", "LIMIT"), definitions[""].set_reference)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "Scripts" / "common" / "probe.py"
+            path.parent.mkdir(parents=True)
+            path.write_text(old.replace("return LIMIT", "return LIMIT + 1").replace("LIMIT = 1", "LIMIT = 1   # 까닭"), encoding="utf-8")
+            with mock.patch.object(lint_rule, "read_parent_texts", return_value=[old]):
+                self.assertEqual(lint_rule.find_changed_definitions.__wrapped__(Path(folder), "Scripts/common/probe.py"), {"_inner"})
+            with mock.patch.object(lint_rule, "read_parent_texts", return_value=[None]):
+                self.assertEqual(lint_rule.find_changed_definitions.__wrapped__(Path(folder), "Scripts/common/probe.py"), {"", "cpp_text", "LIMIT", "_inner", "outer"})
+
+    def test_rule_module_in_a_nested_folder_stops(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(lint_rule, "RULES_FOLDER", Path(folder)):
+            (Path(folder) / "nested").mkdir()
+            (Path(folder) / "nested" / "lost.py").write_text("", encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "nested/lost.py"):
+                find_rules.__wrapped__(PROJECT_ROOT)
 
     def test_declared_file_selection(self) -> None:
         class DeclaredRule(WordRule):

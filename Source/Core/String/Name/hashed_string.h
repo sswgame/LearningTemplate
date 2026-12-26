@@ -25,7 +25,7 @@
 #pragma once
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/array.h"
 #include "Core/Container/unordered_map.h"
@@ -96,7 +96,7 @@ namespace sw
             : hashed_string{ intern( pStr, length ) } {}
 
         /** @brief string_view 를 intern 하고 그 인덱스를 가집니다. */
-        explicit hashed_string( const std::basic_string_view<value_type> sv ) noexcept
+        explicit hashed_string( const string_view sv ) noexcept
             : hashed_string{ intern( sv.data(), static_cast<size_type>( sv.size() ) ) } {}
 
         /** @brief 배열 버퍼를 intern 하고 그 인덱스를 가집니다. */
@@ -132,7 +132,7 @@ namespace sw
         /**
          * @brief intern 된 문자열의 뷰입니다. 락 없이 O(1) 로 조회합니다(엔트리를 한 번 찾는다).
          */
-        std::basic_string_view<value_type> view() const noexcept;
+        string_view view() const noexcept;
 
         /**
          * @brief 사람이 읽는 글입니다. 빈 이름이면 "None" 입니다(언리얼 FName 의 `ToString`). 로그 · 에디터 표시 · 열거자 이름처럼 보이는 글은 이것으로 꺼냅니다.
@@ -140,7 +140,7 @@ namespace sw
          *          'None' 파일을 찾지 않는다. 돌려주는 글의 `data()` 는 늘 널로 끝난다.
          *          열거자 `None` 의 이름도 빈 이름이므로(`hashed_string( "None" )` 이 빈 이름이다) 열거자 이름을 글로 꺼내는 곳은 이것을 쓴다.
          */
-        std::basic_string_view<value_type> toString() const noexcept
+        string_view toString() const noexcept
         {
             if ( empty() )
                 return { kNoneText, sizeof( kNoneText ) - 1 };
@@ -157,7 +157,7 @@ namespace sw
          * @details `getHash()` 와 같은 값이 나온다. intern 여부와 상관없이 같은 해시 규칙을 쓴다. 해시로만 여는 테이블(`StringTable` 등)을 조회할 때 쓴다.
          *          조회하려고 intern 하면 그 문자열이 아레나에 영원히 남는다. 대사 원문처럼 키가 아닌 텍스트로 묻는 곳에서는 그것이 계속 늘어나는 누수가 된다.
          */
-        static constexpr hash_type computeHash( std::basic_string_view<value_type> text ) noexcept
+        static constexpr hash_type computeHash( string_view text ) noexcept
         {
             if ( text.empty() )
                 return static_cast<hash_type>( 0 );
@@ -169,7 +169,7 @@ namespace sw
          * @details 파일에서 읽은 이름으로 무엇을 찾기만 할 때 쓴다(타입, 메서드). 등록된 것의 이름은 이미 테이블에 있으므로 없으면 찾는 대상도 없다.
          *          찾으려고 intern 하면 파일 하나가 서로 다른 이름 수만 개로 전역 테이블을 채울 수 있다. 테이블이 차면 그 뒤 엔진의 모든 새 이름이 None 이 된다.
          */
-        static hashed_string findInterned( std::basic_string_view<value_type> text ) noexcept;
+        static hashed_string findInterned( string_view text ) noexcept;
 
         /**
          * @brief 비어 있는지 반환합니다. 비교 인덱스만 봅니다.
@@ -191,19 +191,19 @@ namespace sw
          * @details XML · JSON 의 태그 · 속성 · 키 이름과 리플렉션의 글 이름 찾기가 모두 이 규칙 하나를 쓴다(이름 해시 `computeHash` 도 대소문자를 무시한다).
          *          데이터의 이름을 코드의 이름과 맞출 때는 철자가 갈린 것을 알리는 `matchesWrittenName` 을 쓴다.
          */
-        static bool isSameNameText( std::basic_string_view<value_type> lhs, std::basic_string_view<value_type> rhs ) noexcept { return StringUtil::equals( lhs, rhs, TextCase::IgnoreCase ); }
+        static bool isSameNameText( string_view lhs, string_view rhs ) noexcept { return StringUtil::equals( lhs, rhs, TextCase::IgnoreCase ); }
 
         /**
          * @brief 데이터에 적힌 이름 @p written 이 코드의 정본 이름 @p canonical(PROPERTY 이름 · 원소 이름 상수)과 같은 이름(`isSameNameText`)이면 true 입니다.
          * @details 대소문자만 다르면 받고, 철자 쌍마다 한 번 경고 `Serialization.NameCaseMismatch` 를 남겨 데이터를 정본 철자로 고치게 한다.
          */
-        static bool matchesWrittenName( std::basic_string_view<value_type> written, std::basic_string_view<value_type> canonical );
+        static bool matchesWrittenName( string_view written, string_view canonical );
 
         /**
          * @brief 이름 @p pName[0, @p count) 가운데 대소문자만 다른 두 이름을 찾아 @p outFirst · @p outSecond 에 넣습니다. 있으면 true 이고, 배열 차례를 바꿉니다.
          * @details 두 이름은 `isSameNameText` 로 같은 칸이라, 한 원소 · 객체 안에 함께 있으면 어느 쪽을 읽을지 갈린다. 철자까지 같은 이름은 겹쳐도 된다(XML 의 되풀이 원소).
          */
-        static bool findCaseVariantPair( std::basic_string_view<value_type>* pName, size_t count, std::basic_string_view<value_type>& outFirst, std::basic_string_view<value_type>& outSecond );
+        static bool findCaseVariantPair( string_view* pName, size_t count, string_view& outFirst, string_view& outSecond );
 
         /** @brief 대소문자를 무시한 사전순으로 앞인지 확인합니다(FName 의 `LexicalLess`). 정렬 결과를 사람이 보거나 파일에 쓸 때 씁니다. */
         bool lexicalLess( const hashed_string& other ) const noexcept
@@ -380,7 +380,7 @@ namespace sw
         template <size_t N>
         constexpr HashedNameLiteral( const utf8 ( &name )[N] ) noexcept
             : _pName{ name }
-            , _hash{ hashed_string::computeHash( std::basic_string_view<utf8>{ name, N - 1 } ) }
+            , _hash{ hashed_string::computeHash( string_view{ name, N - 1 } ) }
         {
         }
     };

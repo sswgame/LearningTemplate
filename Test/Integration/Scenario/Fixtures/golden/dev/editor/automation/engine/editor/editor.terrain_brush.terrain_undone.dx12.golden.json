@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/editor/automation/engine/editor/terrain_brush.scenario.xml",
+    "backend": "dx12",
+    "platform": "windows",
+    "commit": "9adb37088241d0db1927024f7a7887033f28f816-dirty",
+    "recordedUnixMs": 1796021323980,
+    "reason": "missing",
+    "width": 160,
+    "height": 106,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

@@ -18,12 +18,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.cpp_text import strip_code  # noqa: E402
 from common.git import run_git  # noqa: E402
-from lint.rules.cpp_style import cpp_style  # noqa: E402
-from lint.rules.cpp_style.forward_declarations import collect_header_uses, collect_provided_names, find_candidates  # noqa: E402
-from lint.rules.cpp_style.cpp_style import (BANNED_CALL, find_case_brace_problems, find_facility_ban_problems, find_if_brace_problems, find_if_init_problems,  # noqa: E402
-                                  find_loop_brace_problems, find_range_check_problems, find_statement_end)
-from lint.rules.cpp_style.cpp_style import (collect_classes, extract_header_property_defaults, find_bit_field_run_problems, find_declaration_order_problems,  # noqa: E402
-                                  find_pending_property_ctor_problems, find_property_ctor_problems, inspect_property_ctor_constants, PROPERTY_CTOR_PENDING)
+from lint.rules import cpp_style  # noqa: E402
+from lint.rules.forward_declarations import collect_header_uses, collect_provided_names, find_candidates  # noqa: E402
+from lint.class_members import collect_classes  # noqa: E402
+from lint.rules.cpp_style import find_pending_property_ctor_problems  # noqa: E402
+from lint.rules.member_shapes import (PROPERTY_CTOR_PENDING, extract_header_property_defaults, find_bit_field_run_problems, find_declaration_order_problems,  # noqa: E402
+                                                find_property_ctor_problems, inspect_property_ctor_constants)
+from lint.rules.statement_shapes import (BANNED_CALL, find_case_brace_problems, find_facility_ban_problems, find_if_brace_problems, find_if_init_problems,  # noqa: E402
+                                                   find_loop_brace_problems, find_range_check_problems, find_statement_end)
+from lint.rules.type_shapes import find_free_function_problems, find_pure_interface_export_problems  # noqa: E402
 
 HEADER = """REFLECT( Category = "Test" )
 class Turret
@@ -193,7 +196,7 @@ PURE_INTERFACE = """namespace sw
 
 
 def _pure_interface_lines(source: str) -> list[int]:
-    return [line for info in collect_classes(strip_code(source)) for line, _ in cpp_style.find_pure_interface_export_problems(info)]
+    return [line for info in collect_classes(strip_code(source)) for line, _ in find_pure_interface_export_problems(info)]
 
 
 class PureInterfaceExportTest(unittest.TestCase):
@@ -294,8 +297,11 @@ class FacilityBanTest(unittest.TestCase):
     def test_never_list_calls_are_flagged(self) -> None:
         code = strip_code("void f()\n{\n    std::fprintf( stderr, \"x\" );\n    assert( p );\n    int32 r = rand();\n    std::system( \"ls\" );\n"
                           "    void* h = dlopen( \"a.so\", 0 );\n    sscanf( s, \"%d\", &n );\n    auto f = std::async( g );\n"
-                          "    void* m = ::malloc( 4 );\n    Foo* q = new Foo();\n}\n")
-        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], [3, 4, 5, 6, 7, 8, 9, 10, 11])
+                          "    void* m = ::malloc( 4 );\n    Foo* q = new Foo();\n    std::fputs( \"x\", stdout );\n}\n")
+        list_finding = find_facility_ban_problems(code, "Source/A.cpp")
+        self.assertEqual([line for line, *_ in list_finding], [3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+        # 예외 열쇠는 종류까지 적는다 — 한 종류의 구현 파일이 다른 금지까지 통째로 빠지지 않는다.
+        self.assertEqual([key for *_, key in list_finding][:3], ["Source/A.cpp|printf", "Source/A.cpp|stderr", "Source/A.cpp|assert"])
 
     def test_wrapped_primitive_pairs_are_flagged(self) -> None:
         # 장치가 감싼 원시 함수의 짝(쓰기 · 지우기 · 플랫폼 이름)도 읽기와 같이 짚는다(사용자 결정 2026-12-19).
@@ -319,9 +325,40 @@ class FacilityBanTest(unittest.TestCase):
                           "    std::queue<size_t> d;\n    const std::string& e = j.key();\n    std::basic_string<utf8> g;\n}\n")
         self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], [3, 4, 5, 6, 7, 8])
 
-    def test_engine_containers_and_std_views_pass(self) -> None:
-        code = strip_code("void f()\n{\n    // std::vector 와 같다\n    vector<int32> a;\n    sw::array<int32, 2> b;\n    std::string_view c;\n"
-                          "    std::pair<int32, int32> d;\n    std::vector_like e;\n    const char* t = \"std::map\";\n}\n")
+    def test_engine_containers_pass(self) -> None:
+        code = strip_code("void f()\n{\n    // std::vector 와 같다\n    vector<int32> a;\n    sw::array<int32, 2> b;\n    string_view c;\n"
+                          "    pair<int32, int32> d;\n    std::vector_like e;\n    const char* t = \"std::map\";\n}\n")
+        self.assertEqual(find_facility_ban_problems(code, "Source/A.cpp"), [])
+
+    def test_std_names_with_engine_types_are_flagged(self) -> None:
+        # 자체 형식 · 창구가 있는 표준 이름 하나씩(사용자 지시 2026-12-26). 줄마다 한 번 걸린다.
+        list_line = ["std::thread::id i{};", "std::this_thread::yield();", "std::jthread t;", "std::condition_variable_any c;", "std::condition_variable c;", "std::call_once( o, f );", "std::once_flag o;",
+                     "std::string_view v;", "std::wstring_view v;", "std::pair<int32, int32> p;", "auto p = std::make_pair( a, b );", "std::unique_ptr<T> p;", "auto p = std::make_shared<T>();",
+                     "std::weak_ptr<T> p;", "std::memcpy( d, s, 4 );", "::memmove( d, s, 4 );", "memset( d, 0, 4 );", "if ( std::memcmp( a, b, 4 ) == 0 )", "x = std::sqrt( y );", "x = ::expf( y );",
+                     "x = fabsf( y );", "x = logf( y );", "x = log2f( y );", "x = std::min( a, b );", "x = std::max<size_t>( a, b );", "b = std::isfinite( x );", "std::sort( a, b );", "std::stable_sort( v.begin(), v.end(), f );",
+                     "b = std::any_of( v.begin(), v.end(), f );", "b = std::none_of( p->_list.begin(), p->_list.end(), f );", "std::reverse( v.begin(), v.end() );",
+                     "v.erase( std::remove_if( v.begin(), v.end(), f ), v.end() );", "std::reverse( a[i].begin(), a[i].end() );"]
+        code = strip_code("\n".join(list_line) + "\n")
+        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], list(range(1, len(list_line) + 1)))
+
+    def test_raw_source_sites_are_flagged(self) -> None:
+        # 부른 자리는 sw::source_location 하나로 받는다(사용자 지시 2026-12-26). `__LINE__` 은 매크로가 이름을 이어 붙이는 데 필요하고, 서명 매크로는 형식 이름을 읽는 데 쓴다.
+        list_line = ["f( __FILE__ );", "f( __func__ );", "f( __FUNCTION__ );", "f( __builtin_FILE() );", "f( __builtin_FUNCTION() );", "std::source_location l;"]
+        code = strip_code("\n".join(list_line) + "\n")
+        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], list(range(1, len(list_line) + 1)))
+        passing = strip_code("sw::source_location l = source_location::current();\nint SW_CONCAT( a, __LINE__ );\nf( __PRETTY_FUNCTION__ );\n// __FILE__\nlog( \"__func__\" );\n")
+        self.assertEqual(find_facility_ban_problems(passing, "Source/A.cpp"), [])
+
+    def test_std_atomic_values_are_flagged(self) -> None:
+        code = ("void f()\n{\n    std::atomic<bool> b{ false };\n    std::atomic<sw::pair<int, int>> pair;\n    std::atomic_flag flag;\n}\n"
+                "static_assert( std::atomic<uint32>::is_always_lock_free );\nvoid g() { std::atomic_thread_fence( std::memory_order_seq_cst ); sw::atomic<int32> n{ 0 }; }\n")
+        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], [3, 4, 5])
+
+    def test_std_names_without_engine_types_pass(self) -> None:
+        code = strip_code("thread::id i = ThreadUtil::getCurrentThreadID();\ncondition_variable c;\nstring_view v;\npair<int32, int32> p = make_pair( a, b );\nMemory::copy( d, s, 4 );\n"
+                          "x = MathUtil::sqrt( y ) + MathUtil::min( a, b );\nVectorUtil::sort( v );\nstd::any_of( v.begin(), itEnd, f );\nauto it = std::find_if( v.begin(), v.end(), f );\n"
+                          "std::is_sorted( v.begin(), v.end() );\nstd::move( v );\nstd::log10( x );\nstd::numeric_limits<int32>::max();\nstd::reverse( v.begin() + 1, v.end() );\nstd::minmax( a, b );\n"
+                          "std::lower_bound( v.begin(), v.end(), x );\nstd::copysign( a, b );\nstd::basic_string_view<T> t;\n")
         self.assertEqual(find_facility_ban_problems(code, "Source/A.cpp"), [])
 
     def test_hand_split_loops_and_std_optional_are_flagged(self) -> None:
@@ -340,25 +377,35 @@ class FacilityBanTest(unittest.TestCase):
         # 첫 글자로 거른 BANNED_CALL 이 거르기 전 꼴과 같은 자리 · 갈래를 내는가. 겹칠 만한 이름(std:: 뒤 C 함수, 멤버 호출, 붙은 낱말)을 섞는다.
         plain = re.compile(r"\bstd::(?:(?P<function>function\b)|(?P<clock>chrono::(?:steady_clock|system_clock|high_resolution_clock)\b)|(?P<abort>abort\s*\()"
                            r"|(?P<lock>(?:mutex|shared_mutex|recursive_mutex|timed_mutex|lock_guard|unique_lock|scoped_lock|shared_lock)\b)"
-                           r"|(?P<async>async\b)|(?P<optional>optional\b)|(?P<trig>(?:a?(?:sin|cos|tan)|atan2)f?\s*\()"
-                           r"|(?P<container>(?:vector|array|deque|list|forward_list|(?:unordered_)?(?:multi)?(?:map|set)|queue|priority_queue|stack|basic_string|w?string|u(?:8|16|32)string)\b))"
+                           r"|(?P<atomic>atomic(?:\s*<(?!(?:[^<>;]|<[^<>;]*>)*>\s*::)|_(?!(?:thread|signal)_fence\b)\w+))"
+                           r"|(?P<async>async\b)|(?P<optional>optional\b)|(?P<trig>(?:(?:a?(?:sin|cos|tan)|atan2|sqrt|fabs|floor|ceil|round|pow|exp|log2?|fmod)f?|abs|min|max|clamp|is(?:nan|inf|finite))\s*[(<])"
+                           r"|(?P<container>(?:vector|array|deque|list|forward_list|(?:unordered_)?(?:multi)?(?:map|set)|queue|priority_queue|stack|basic_string|w?string|u(?:8|16|32)string)\b)"
+                           r"|(?P<thread>(?:thread|jthread|this_thread)\b)|(?P<condition>(?:condition_variable(?:_any)?|cv_status)\b)|(?P<once>(?:call_once|once_flag)\b)"
+                           r"|(?P<view>w?string_view\b)|(?P<pair>(?:make_)?pair\b)|(?P<location>source_location\b)|(?P<sort>(?:stable_)?sort\s*\()"
+                           r"|(?P<smartptr>(?:unique_ptr|shared_ptr|weak_ptr|make_unique|make_shared|enable_shared_from_this|(?:static|const)_pointer_cast)\b)"
+                           r"|(?P<range>(?:any_of|all_of|none_of|count_if|reverse|remove(?:_if)?)\s*\(\s*(?P<list>[\w.:>()-]+?)(?:\.|->)begin\(\)\s*,\s*(?P=list)(?:\.|->)end\(\)))"
                            r"|(?<![\w.>])(?P<getenv>(?:(?:secure_|_w?)?getenv(?:_s)?|_w?dupenv_s|GetEnvironmentVariable\w*)\s*\()"
                            r"|(?<![\w.>])(?P<setenv>(?:(?:un)?setenv|_?w?putenv(?:_s)?|SetEnvironmentVariable\w*)\s*\()|(?<![\w.>])(?P<atoi>(?:ato(?:i|l|ll|f)|(?:str|wcs)to(?:u?ll?|[fd]|ld|u?imax))\s*\()"
-                           r"|(?<![\w.>])(?:(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()"
+                           r"|(?<![\w.>])(?:(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<bytes>mem(?:cpy|move|set|cmp)\s*\()|(?P<stderr>stderr\b)|(?P<stdout>stdout\b)|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()"
                            r"|(?P<system>(?:_?w?system|_?w?popen|CreateProcess\w*|posix_spawnp?|fork|exec[lv]p?e?)\s*\()"
                            r"|(?P<osclock>(?:QueryPerformance(?:Counter|Frequency)|clock_gettime|gettimeofday|GetTickCount(?:64)?|timeGetTime)\s*\()"
                            r"|(?P<dlopen>(?:dlopen|dlsym|dlclose|dlerror|LoadLibrary\w*|FreeLibrary|GetProcAddress|GetModuleHandleEx\w*)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()"
                            r"|(?P<malloc>(?:malloc|calloc|realloc|_aligned_(?:malloc|realloc|free)|aligned_alloc|posix_memalign)\s*\()"
+                           r"|(?P<sourcefile>__(?:FILE__|func__|FUNCTION__|builtin_(?:FILE|LINE|COLUMN|FUNCTION|source_location))(?!\w))"
                            r"|(?P<new>new\s+(?!\()[A-Za-z_:]))"
-                           r"|(?P<libm>(?<![\w>)\]])::(?:a?(?:sin|cos|tan)|atan2)f?\s*\(|(?<![\w.>:])(?:a?(?:sin|cos|tan)|atan2)f\s*\()")
+                           r"|(?P<libm>(?<![\w>)\]])::(?:a?(?:sin|cos|tan)|atan2|sqrt|fabs|floor|ceil|round|pow|exp|log2?|fmod)f?\s*\(|(?<![\w.>:])(?:a?(?:sin|cos|tan)|atan2|sqrt|fabs|floor|ceil|round|pow|exp|log2?|fmod)f\s*\()")
         code = ("std::function<void()> f; xstd::vector<int> v; ::std::map<a,b> m; std::chrono::steady_clock::now(); std::abort(); std::system( \"x\" );"
-                " std::getenv( \"A\" ); std::atoi( s ); obj.rand(); p->malloc( 4 ); srand( 1 ); _wsystem( L\"x\" ); swscanf( a ); vfprintf( f );"
+                " std::getenv( \"A\" ); std::atoi( s ); obj.rand(); p->malloc( 4 ); srand( 1 ); _wsystem( L\"x\" ); swscanf( a ); vfprintf( f ); fputs( a, stderr ); p->stdout; stdout_like;"
                 " LoadLibraryW( n ); dlsym( h ); calloc( 1, 2 ); new Foo; new ( p ) Foo; renew Foo; assert( x ); secure_getenv( \"B\" ); atoll( s );"
-                " std::u16string s; std::unordered_multiset<int> u; std::optional<int> o; std::async( f ); std::scoped_lock l; mystd::list<int> q;"
+                " std::u16string s; std::unordered_multiset<int> u; std::optional<int> o; std::atomic<int> n; std::atomic_flag g; std::atomic<int>::is_always_lock_free; std::atomic_thread_fence( m ); std::async( f ); std::scoped_lock l; mystd::list<int> q;"
                 " ::setenv( a, b, 1 ); unsetenv( a ); _wputenv_s( a, b ); SetEnvironmentVariableW( a, b ); GetEnvironmentVariableW( a, b, 0 ); _wgetenv( a );"
                 " dlclose( h ); FreeLibrary( h ); GetProcAddress( h, n ); _aligned_free( p ); CreateProcessW( a ); fork(); execv( p, a ); _popen( c );"
                 " QueryPerformanceCounter( &c ); clock_gettime( 0, &t ); timeGetTime(); std::sin( x ); ::atan2( y, x ); cosf( x ); MathUtil::sin( x );"
-                " pool.free( p ); env.setenv( a ); v.sin( x ); a[0]::cos( x ); std::strtoul( s, e, 10 ); strtod( s, e ); wcstoll( s, e, 0 ); mystrtol( s );")
+                " pool.free( p ); env.setenv( a ); v.sin( x ); a[0]::cos( x ); std::strtoul( s, e, 10 ); strtod( s, e ); wcstoll( s, e, 0 ); mystrtol( s );"
+                " std::thread::id i; std::this_thread::yield(); std::condition_variable_any c; std::call_once( o, f ); std::string_view v; std::make_pair( a, b );"
+                " std::shared_ptr<T> p; std::memcpy( d, s, 4 ); ::memset( d, 0, 4 ); memcmp( a, b, 4 ); x.memcpy( d ); std::min<size_t>( a, b ); std::isnan( x ); ::sqrtf( x );"
+                " expf( x ); logf( x ); log2f( x ); q.logf( x ); q.floorf( x ); std::stable_sort( a, b ); std::any_of( v.begin(), v.end(), f ); std::any_of( v.begin(), it, f ); std::remove( p->_a.begin(), p->_a.end(), 0 );"
+                " std::source_location l; f( __FILE__, __func__ ); x__FILE__; __builtin_LINE(); __builtin_LINES();")
         list_expected = [(match.start(), match.lastgroup) for match in plain.finditer(code)]
         self.assertEqual([(match.start(), match.lastgroup) for match in BANNED_CALL.finditer(code)], list_expected)
         self.assertGreater(len(list_expected), 40)
@@ -415,6 +462,27 @@ class ForwardDeclarationTest(unittest.TestCase):
         template = CATALOG.replace("class ModuleCatalog", "template <typename T>\nclass ModuleCatalog")
         self.assertEqual(_forward_candidates(self.LOADER.replace("{body}", "    void load( const ModuleCatalog<int32>& catalog );").replace("}}", "}"), template), [],
                          "클래스 템플릿은 `class X;` 로 앞 선언할 수 없다")
+
+
+class FreeFunctionTest(unittest.TestCase):
+    HEADER = "namespace sw\n{\n    enum class Mode : uint8\n    {\n        A,\n    };\n{body}\n} // namespace sw\n"
+
+    def names(self, body: str, path: str = "Source/X/A.h") -> list[str]:
+        return [key.partition("|")[2] for *_, key in find_free_function_problems(strip_code(self.HEADER.replace("{body}", body)), path)]
+
+    def test_free_functions_in_headers_are_flagged(self) -> None:
+        self.assertEqual(self.names("    SW_API void reset( Foo& foo );"), ["reset"])
+        self.assertEqual(self.names("    void Reset( Foo& foo );"), ["Reset"], "대문자로 시작하는 이름")
+        self.assertEqual(self.names("    template <typename T>\n    inline T* find( const Foo& foo )\n    {\n        return nullptr;\n    }"), ["find"])
+        self.assertEqual(self.names("    inline void reset( Foo& foo ) {}", "Source/X/A.inl"), ["reset"])
+        self.assertEqual(self.names("    struct ModeInfo\n    {\n        int32 _x;\n    };\n    bool isLit( Mode mode );"), ["isLit"], "딸린 형식이 있는 열거는 그 형식의 멤버다")
+
+    def test_exempt_shapes_pass(self) -> None:
+        self.assertEqual(self.names("    struct Foo\n    {\n        static void run();\n        friend bool operator==( const Foo& a, const Foo& b );\n    };"), [])
+        self.assertEqual(self.names("    bool operator==( const Foo& a, const Foo& b );\n    string toString( const Foo& foo );\n    void swap( Foo& a, Foo& b );"), [])
+        self.assertEqual(self.names("    bool isLit( Mode mode );"), [], "딸린 형식이 없는 열거만의 함수")
+        self.assertEqual(self.names("    inline void Foo::run()\n    {\n    }", "Source/X/A.inl"), [], "멤버의 바깥 정의")
+        self.assertEqual(self.names("    void reset( Foo& foo );", "Source/X/A.cpp"), [], ".cpp 는 규칙 3 이 본다")
 
 
 if __name__ == "__main__":

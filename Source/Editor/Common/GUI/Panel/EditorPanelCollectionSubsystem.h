@@ -58,15 +58,20 @@ namespace sw::editor
         Material,
         MaterialGraph,
         VFXPreview,
+        LensFlare,
         MeshPreview,
+        TexturePreview,
         AnimationClipPreview,
+        Facial,
         RagdollPreview,
+        DestructionPreview,
         CollisionResponse,
         PrefabOverrides,
         PrefabEditor,
         TileMap,
         TileSet,
         SpriteClip,
+        SpriteLibrary,
         AnimationRewind,
         RigDebug,
         DataTable,
@@ -90,6 +95,7 @@ namespace sw::editor
         AudioMixer,
         AudioEventBrowser,
         AudioGraph,
+        HapticEffect,
         Extension, ///< 확장 모듈 패널(같은 값끼리 id 사전순)
     };
 
@@ -118,6 +124,8 @@ namespace sw::editor
         float32 _timeScale{ 1.0f };
         bool    _bFloorShown{ true };
         bool    _bAxesShown{ true };
+        bool    _bSkyPrefab{ false };   ///< 하늘 프리팹(HDRI)을 골랐다
+        bool    _bModelSphere{ false }; ///< 대상이 기본 도형(구)이다
     };
 
     /**
@@ -134,13 +142,6 @@ namespace sw::editor
         unique_ptr<EditorPanel> ( *_pCreate )();
     };
 
-    /** @brief 등록 항목이 가리키는 패널 생성 함수입니다. */
-    template <typename TPanel>
-    unique_ptr<EditorPanel> createEditorPanel()
-    {
-        return make_unique<TPanel>();
-    }
-
     /**
      * @class EditorPanelCollectionSubsystem
      * @brief 에디터 패널 인스턴스를 한곳에서 등록하고 관리합니다. 에디터 범위가 소유합니다.
@@ -151,7 +152,7 @@ namespace sw::editor
     public:
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "EditorPanelCollectionSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorPanelCollectionSubsystem", MemoryTag::Editor );
         /** @brief Shift+Space 최대화와 플레이 때 최대화가 함께 쓰는 임시 레이아웃 이름입니다(에디터 상태 폴더의 `Temp`). */
         static constexpr const utf8* kMaximizeLayoutName = "maximize-restore";
         EditorPanelCollectionSubsystem();
@@ -173,23 +174,6 @@ namespace sw::editor
         {
             return static_cast<TPanel*>( findPanelByID( TPanel::kPanelID ) );
         }
-        /**
-         * @brief 지금 에디터 범위의 패널을 클래스로 찾습니다. 컨텍스트(`findInEditorScope<EditorPanelCollectionSubsystem>`)나 그 패널이 없으면 nullptr 입니다.
-         * @details 패널 View 의 감시 값 · 개발 명령 · 명령 켜짐 판정에서 컨텍스트 부재와 패널 부재를 함께 처리한다.
-         */
-        template <typename TPanel>
-        [[nodiscard]] static TPanel* findPanelInEditorScope()
-        {
-            const EditorPanelCollectionSubsystem* pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
-            return pPanels != nullptr ? pPanels->findPanel<TPanel>() : nullptr;
-        }
-        /** @brief `findPanelInEditorScope` 와 같되 창이 열려 있을 때만 돌려줍니다(`EditorPanel::isOpen`). 닫힌 창의 값을 감시 값으로 내지 않는 자리가 쓴다. */
-        template <typename TPanel>
-        [[nodiscard]] static TPanel* findOpenPanelInEditorScope()
-        {
-            TPanel* pPanel = findPanelInEditorScope<TPanel>();
-            return pPanel != nullptr && pPanel->isOpen() ? pPanel : nullptr;
-        }
         /** @brief 패널 클래스로 열거나 닫습니다. 그 패널이 없으면 false 입니다(`findPanel` 과 같은 상수로 찾는다). */
         template <typename TPanel>
         bool setPanelOpen( bool bOpen )
@@ -200,6 +184,14 @@ namespace sw::editor
         EditorPanel* findPanelByID( string_view panelID ) const;
         /** @brief 애셋 종류 @p kind 의 문서를 여는 패널(`EditorPanel::getDocumentKind`)입니다. 없으면 nullptr 입니다. */
         EditorPanel* findDocumentPanel( const EditorAssetType& kind ) const;
+        /** @brief 에셋 id @p assetPath 를 여는 패널입니다(`choosePanelForDocument`). 받는 패널이 없으면 nullptr 입니다. */
+        EditorPanel* findPanelForDocument( string_view assetPath ) const;
+        /**
+         * @brief @p listPanel 가운데 @p assetPath 를 열 패널을 고릅니다. 포커스된 창이 받으면 그 창, 아니면 전용 창, 이미 열린 창, 받는 넓이가 좁은 창(`EditorDocumentScope`) 차례입니다.
+         * @details Data 종류 하나를 여러 패널이 나눠 받아(전용 카탈로그 창 · 카탈로그 편집기 · 데이터 테이블) 종류만으로는 고를 수 없다. 언리얼은 에셋 클래스마다 편집기가 하나라 이 차례가 없다.
+         *          포커스가 먼저인 까닭은 데이터 테이블에서 카탈로그 파일을 고르는 사람이 표로 보기를 원한 것이기 때문이다.
+         */
+        [[nodiscard]] static EditorPanel* choosePanelForDocument( const vector<EditorPanel*>& listPanel, string_view assetPath );
         /** @brief id(또는 창 제목)로 열거나 닫습니다. 확장 모듈의 패널과 실행 중 id 용입니다 — 코드가 아는 패널은 `setPanelOpen<T>()` 를 씁니다. */
         bool setPanelOpen( string_view panelID, bool bOpen ) const;
         void clear();
@@ -256,6 +248,15 @@ namespace sw::editor
         void collectOpenDocuments( vector<EditorOpenDocument>& outList ) const override;
         void collectPanelCommandStacks( uint32& outFocusedWindowID, vector<EditorPanelCommandStack>& outList ) const override;
 
+        /** @brief 창 열기 명령의 동작입니다(`SW_EDITOR_PANEL_OPEN_COMMAND`). 모델을 바꾸지 않고 창만 연다. */
+        template <typename TPanel>
+        static void runOpenCommand()
+        {
+            EditorPanelCollectionSubsystem* pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+            if ( pPanels != nullptr )
+                (void)pPanels->setPanelOpen<TPanel>( true );
+        }
+
     private:
         /** @brief 아직 등록 목록과 맞춘 적이 없다는 표시값입니다. */
         static constexpr uint32 kNotSynced = constant::invalid_index::kUint32;
@@ -292,23 +293,14 @@ namespace sw::editor
      */
 #define SW_EDITOR_PANEL( TPanel, pID, category, order )                                                                                                          \
     SW_EDITOR_REGISTER( ::sw::editor::EditorPanelRegistration, Panel_##TPanel, { pID, static_cast<::int32>( ::sw::editor::EditorPanelOrder::order ) }, category, \
-                        &::sw::editor::createEditorPanel<TPanel> )
-
-    /** @brief 창 열기 명령의 동작입니다(`SW_EDITOR_PANEL_OPEN_COMMAND`). 모델을 바꾸지 않고 창만 연다. */
-    template <typename TPanel>
-    void openEditorPanelCommand()
-    {
-        EditorPanelCollectionSubsystem* pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
-        if ( pPanels != nullptr )
-            (void)pPanels->setPanelOpen<TPanel>( true );
-    }
+                        []() -> ::sw::unique_ptr<::sw::editor::EditorPanel> { return ::sw::make_unique<TPanel>(); } )
 } // namespace sw::editor
 
 /**
  * @brief 창 @p TPanel 을 여는 명령(`window.*`)을 등록합니다. 모델을 바꾸지 않으므로 패널 등록(`SW_EDITOR_PANEL`) 옆 View 에 둔다.
  * @code SW_EDITOR_PANEL_OPEN_COMMAND( AudioMixerOpen, "window.audioMixer", AudioMixerPanel ); @endcode
  */
-#define SW_EDITOR_PANEL_OPEN_COMMAND( name, pID, TPanel )                                                                                  \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorCommandRegistration, Command_##name, { pID, 0 },                                               \
-                        ::sw::editor::EditorCommandSubsystem::toAction<&::sw::editor::openEditorPanelCommand<TPanel>>(), nullptr, nullptr, \
+#define SW_EDITOR_PANEL_OPEN_COMMAND( name, pID, TPanel )                                                                                                          \
+    SW_EDITOR_REGISTER( ::sw::editor::EditorCommandRegistration, Command_##name, { pID, 0 },                                                                       \
+                        ::sw::editor::EditorCommandSubsystem::toAction<&::sw::editor::EditorPanelCollectionSubsystem::runOpenCommand<TPanel>>(), nullptr, nullptr, \
                         ::sw::editor::EditorCommandEdit::NoScene, nullptr )

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  잿불 성채의 전투 물품과 소환 — 물약은 40 을 채우고, 섬광 수류탄은 무력화 게이지를, 폭탄은 머리 부위를 깎는다. 가득 찬 소환 게이지는 보스 체력을 깎고 비워진다. 동료가 있으면 값이 섞이므로 혼자 남긴다.
+  실행: App -scenario=dev/game/automation/boss_raid/ember_keep_items.scenario.xml -unattended
+-->
+<Scenario name="game.boss_raid.ember_keep_items" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="emberkeep"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="BossRaid.Preparing" equals="1" timeoutFrames="120"/>
+	<DevCommand line="bossraid.reset Director"/>
+	<ActionAxis name="Move" y="1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="15" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<Action name="Raid.Confirm"/>
+	<WaitUntil watch="BossRaid.Preparing" equals="0" timeoutFrames="30"/>
+	<DevCommand line="bossraid.hurt Director 0 50"/>
+	<Expect watch="BossRaid.PlayerHealth" near="0.706" tolerance="0.002"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Raid.Potion"/>
+	<WaitUntil watch="BossRaid.PlayerHealth" near="0.941" tolerance="0.002" timeoutFrames="30"/>
+	<!-- 동료 셋을 두 번 쓰러뜨려 부활 셋을 다 쓴다 -->
+	<DevCommand line="bossraid.hurt Director 1 1000"/>
+	<DevCommand line="bossraid.hurt Director 2 1000"/>
+	<DevCommand line="bossraid.hurt Director 3 1000"/>
+	<Expect watch="BossRaid.Resurrects" equals="0"/>
+	<AdvanceSimulation frames="185"/> <!-- 되살아나는 3 초(시간이 내용) -->
+	<Expect watch="BossRaid.Alive" equals="4"/>
+	<DevCommand line="bossraid.hurt Director 1 1000"/>
+	<DevCommand line="bossraid.hurt Director 2 1000"/>
+	<DevCommand line="bossraid.hurt Director 3 1000"/>
+	<Expect watch="BossRaid.Alive" equals="1"/>
+	<AdvanceSimulation frames="1"/>
+	<Store watch="BossRaid.StaggerGauge" as="stagger"/>
+	<Store watch="BossRaid.PartDamage" as="part"/>
+	<Store watch="BossRaid.BossHealth" as="boss"/>
+	<Action name="Raid.Grenade"/>
+	<WaitUntil watch="BossRaid.StaggerGauge" atMost="0.93" timeoutFrames="30"/>
+	<Expect watch="BossRaid.StaggerGauge" differsFrom="stagger"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Raid.Bomb"/>
+	<WaitUntil watch="BossRaid.PartDamage" increaseFrom="part" increaseBy="60" timeoutFrames="30"/>
+	<!-- 물품은 체력을 깎지 않는다 -->
+	<Expect watch="BossRaid.BossHealth" sameAs="boss"/>
+	<DevCommand line="bossraid.fill_summon Director"/>
+	<Expect watch="BossRaid.SummonGauge" equals="1"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Raid.Summon"/>
+	<WaitUntil watch="BossRaid.SummonGauge" atMost="0.7" timeoutFrames="30"/>
+	<Expect watch="BossRaid.BossHealth" differsFrom="boss"/>
+	<Pass/>
+</Scenario>

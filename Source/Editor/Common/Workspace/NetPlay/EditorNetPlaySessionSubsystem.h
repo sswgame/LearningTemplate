@@ -54,9 +54,6 @@
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-#include <chrono>
-#include <thread>
-
 namespace sw::editor
 {
     /** @brief 패널이 그리는 프로세스 하나의 상태입니다. 세션의 자식 프로세스가 들고, 패널 · 탭은 `getProcessStatus` 로 빌려 읽는다. */
@@ -126,7 +123,7 @@ namespace sw::editor
 
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "EditorNetPlaySessionSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorNetPlaySessionSubsystem", MemoryTag::Editor );
         /** @brief 오브젝트별 해시를 묻는 개발 명령입니다(`GameObjectHash` 의 `state.objectline`). */
         static constexpr const utf8* kObjectHashCommand = "state.objectline";
         /** @brief 이른 답 뒤 다시 묻는 상한입니다 — 멈춘 서버를 따라오는 데 드는 답 수보다 넉넉하고, 끊긴 클라이언트에 끝없이 묻지 않게 한다. */
@@ -168,7 +165,7 @@ namespace sw::editor
         template <typename Predicate>
         void updateUntil( Duration timeout, const Predicate& isDone )
         {
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
+            const Deadline deadline = Deadline::after( ClockReference::realTime(), timeout );
             while ( true )
             {
                 // 세대를 먼저 읽고 줄을 옮긴다 — 그 뒤에 읽기 스레드가 적은 것은 세대를 올려 아래 대기가 바로 돌아온다.

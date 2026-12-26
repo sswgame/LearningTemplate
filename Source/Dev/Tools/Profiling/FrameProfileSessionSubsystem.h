@@ -9,6 +9,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/TimePoint.h"
 
@@ -24,14 +26,14 @@ namespace sw
     /**
      * @class FrameProfileSessionSubsystem
      * @brief 프레임 프로파일 한 회분의 진행 상태를 들고 판정합니다. 개발 도구가 기동 단계 범위에 하나 둔다(`DevToolsHostSubsystem::addStartupSubsystems`).
-     * @details 목표는 프레임 끝마다 읽는다 — 실행 인자로 준 목표는 첫 프레임 끝에, 부하 시나리오(`<Load duration>`)가 씬 플레이를 시작한 프레임에
-     *          넣은 목표(`gv_profileSeconds`)는 그 프레임 끝에 측정을 연다. 목표를 채우면 보고하고 종료 코드(통과)를 낸다.
+     * @details 목표는 프레임 끝마다 읽는다 — 실행 인자로 준 목표는 첫 프레임 끝에, 부하 시나리오의 `<BeginLoadWindow/>` 프레임에
+     *          넣은 목표(`<Load frames>` → `gv_profileFrames`)는 그 프레임 끝에 측정을 연다. 목표를 채우면 보고하고 종료 코드(통과)를 낸다.
      * @note `FrameProfilerSubsystem` 의 프레임 마감(`endFrame`)은 여기서 부르지 않습니다. 프레임 경계는 엔진 루프의 일이고 이 타입은 판정만 합니다. 루프가 먼저 마감한 뒤 훅이 부릅니다.
      */
     class FrameProfileSessionSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "FrameProfileSessionSubsystem" );
+        SW_SUBSYSTEM_NAME( "FrameProfileSessionSubsystem", MemoryTag::EngineMisc );
 
         /**
          * @brief 통계에서 버리는 초반 프레임 수입니다.
@@ -66,9 +68,31 @@ namespace sw
         struct FramePacing
         {
             int64  _medianMicro{ 0 };          ///< 중앙 간격(그 칸의 가운데 값). 프레임이 없으면 0
-            int64  _p95Micro{ 0 };             ///< p95 간격(그 칸의 가운데 값). 부하 예산(`Config/Verify/LoadBudgets.json`)이 보는 프레임 시간이다. 프레임이 없으면 0
+            int64  _p95Micro{ 0 };             ///< p95 간격(그 칸의 가운데 값). 부하 예산(`Scripts/verify/LoadBudgets.json`)이 보는 프레임 시간이다. 프레임이 없으면 0
             uint32 _overOneAndHalfMedian{ 0 }; ///< 칸 아래 끝이 중앙 간격의 1.5 배 이상인 프레임 수
             uint32 _overTwoAndHalfMedian{ 0 }; ///< 칸 아래 끝이 중앙 간격의 2.5 배 이상인 프레임 수
+        };
+
+        /** @brief 측정 창을 나누는 메모리 회차 수입니다. */
+        static constexpr uint32 kMemoryRoundCount = 10;
+        /**
+         * @brief 기울기에서 버리는 앞 회차 수입니다. 창의 앞 절반은 캐시 · 풀 · 개체마다의 버퍼가 차는 동안이고, 누수는 뒤 절반에서도 같은 만큼 는다.
+         * @details 하나만 버리면 군중 200 명을 한 바퀴 새로 만드는 데 두 회차가 넘게 걸려 고른 채움이 누수로 보인다(locomotion_2d 는 열 배 긴 창에서 평평하다).
+         */
+        static constexpr uint32 kMemoryWarmupRoundCount = kMemoryRoundCount / 2;
+        /** @brief GPU 자원의 메모리 줄 이름입니다(CPU 태그 이름과 겹치지 않는다). */
+        static constexpr const utf8* kGPUMemoryTagName = "GPU";
+
+        /** @struct MemoryCurve @brief 메모리 태그 하나의 회차별 최솟값입니다. 프레임마다 지금 살아 있는 양을 넣는다. */
+        struct MemoryCurve
+        {
+            vector<LeakCurvePoint> _listRound{};    ///< 회차마다 살아 있는 바이트 · 블록 수의 최솟값
+            uint64                 _peakBytes{ 0 }; ///< 넣은 값의 최고치
+
+            /** @brief 회차 @p roundIndex 의 프레임 하나에서 본 값 @p live 를 넣습니다. */
+            void record( uint32 roundIndex, const LeakCurvePoint& live );
+            /** @brief 처음 · 끝 회차의 값과 기울기를 @p outRow 에 씁니다. 넣은 값이 없으면 그대로 둡니다. */
+            void writeTo( FrameProfileMemoryTag& outRow ) const;
         };
 
         /** @brief @p pEngineRenderer 는 GPU 메모리 표 · RHI 이름을 묻는 창구다(렌더러가 없는 전용 서버 같은 호스트는 nullptr). */
@@ -84,11 +108,13 @@ namespace sw
         EngineFrameExit onFrameEnd( string_view activeSceneID );
 
         /**
-         * @brief 보고를 낸 프레임에 종료 코드를 낼지 정합니다(기본 true — 실행 인자 `-gv_profileSeconds` 계측은 측정이 곧 실행 전체다).
+         * @brief 보고를 낸 프레임에 종료 코드를 낼지 정합니다(기본 true — 실행 인자 `-gv_profileFrames` · `-gv_profileSeconds` 계측은 측정이 곧 실행 전체다).
          * @details 부하 시나리오는 끄고 끝을 실행기가 정한다 — 측정 창(벽시계)과 판정 단계(시뮬레이션 시계)가 따로 흘러, 느린 기계에서 창이 먼저 닫히면
          *          판정이 돌기 전에 프로세스가 끝났다. 언리얼 CSV 프로파일러의 `-csvExitOnCompletion` 과 같은 자리다(끝은 테스트 컨트롤러가 쥔다).
          */
         void setExitOnCompletion( bool bExit ) { _bExitOnCompletion = bExit ? SW_TRUE : SW_FALSE; }
+        /** @brief 보고에 적을 부하 시나리오의 규모입니다(`AutomationRunner::startLoadWindow`). */
+        void setLoadScale( uint32 loadScale ) { _loadScale = loadScale; }
         /** @brief 측정 창을 닫고 보고를 냈는가입니다. */
         bool isCompleted() const { return _bReported == SW_TRUE; }
 
@@ -98,6 +124,11 @@ namespace sw
          *          시간으로 끊습니다(`-gv_profileSeconds`).
          */
         static bool isMeasureWindowDone( uint64 frames, uint64 frameTarget, int64 elapsedMicro, int64 secondsTarget );
+        /**
+         * @brief 측정 프레임 @p frameNumber(1 부터 센 창 안의 프레임)가 드는 메모리 회차(0 ~ `kMemoryRoundCount` - 1)입니다.
+         * @details 프레임 목표가 없거나(시간으로 끊는 실행) 회차 수보다 작으면 비어 있다 — 몇 프레임이 한 회차인지 미리 알 수 없어 기울기를 내지 않는다.
+         */
+        [[nodiscard]] static optional<uint32> findMemoryRound( uint64 frameNumber, uint64 frameTarget );
         /** @brief 간격(마이크로초)이 드는 칸 번호입니다. 범위 밖은 처음 · 마지막 칸입니다. */
         static uint32 findPacingBinIndex( int64 intervalMicro );
         /** @brief 칸 @p binIndex 의 아래 끝(마이크로초)입니다. */
@@ -119,6 +150,8 @@ namespace sw
         void reportAllocations( uint64 frames ) const;
         /** @brief 측정 창 안 게임 스레드 프레임 간격(벽시계) 하나를 히치 꼬리에 더합니다. */
         void recordFrameInterval( int64 intervalMicro );
+        /** @brief 측정 창 안 프레임 하나의 살아 있는 메모리(CPU 태그마다 · GPU 자원)를 회차 @p roundIndex 에 더합니다. */
+        void recordMemoryRound( const MemoryProfiler& memory, uint32 roundIndex );
         /**
          * @brief 히치 꼬리 줄(`[Profile] hitch`)과 페이싱 줄(`[Profile] pacing`)을 `_report` 의 값으로 남깁니다 — 최악 프레임들, 임계값을 넘은 프레임 수, 중앙 간격 대비 놓친 주기.
          *        평균 · 백분위 표가 가리는 한 번의 긴 프레임을 본다. `fillReport` 뒤에 부른다.
@@ -157,6 +190,12 @@ namespace sw
         uint32 _arrPacingBin[kPacingBinCount];
         /** @brief 측정 창의 기계 판독 보고입니다(`fillReport` 가 채우고 `reportEngineTables` 가 쓴다). */
         FrameProfileReport _report;
+        /** @brief CPU 메모리 태그마다의 회차 곡선입니다(태그 순서, 할당을 세지 않으면 비어 있다). */
+        vector<MemoryCurve> _listTagCurve;
+        /** @brief GPU 자원의 회차 곡선입니다(디바이스가 없으면 비어 있다). */
+        MemoryCurve _gpuCurve;
+        /** @brief 부하 시나리오의 규모입니다(`setLoadScale`, 아니면 0). */
+        uint32 _loadScale;
         /** @brief 측정 동안 건 계측 켜 둘 요청입니다(보고 뒤 놓는다). */
         FrameProfilerEnableRequest _profilerRequest;
         uint8                      _bActive                    : 1; ///< 계측을 시작했다(프레임 · 시간 목표 가운데 하나라도 있었다)

@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -214,6 +214,16 @@ namespace sw
          * @details 직전 변형으로 그린 묶음(런타임 스위치)은 세지 않는다 — 그 그림은 바꾸기 전 그림이라 사진이 기다릴 까닭이 없다(material_switch 시나리오).
          */
         uint32 getPendingPSOBatchCount() const { return _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _baseFallbackPSOBatchCount.load( std::memory_order_relaxed ); }
+        /**
+         * @brief 지난 `submitGraph` 가 그리지 못한 배치 묶음 수입니다 — PSO 를 만들지 못했거나 그릴 자원이 없어 버렸다. 기다려도 그려지지 않으니 `getPendingPSOBatchCount` 와 따로 센다.
+         * @details 버리는 자리는 모두 오류를 남긴다. 패스 PSO 가 없는 패스는 세지 않는다 — 디바이스 능력에 따라 만들지 않는 패스가 있다.
+         */
+        uint32 getFailedBatchCount() const { return _failedBatchCount.load( std::memory_order_relaxed ); }
+        /**
+         * @brief 지난 `submitGraph` 에서 PSO 를 아직 만드는 중이던 배치 묶음 수입니다 — 건너뛴 것과 직전 · 기본 변형으로 대신 그린 것을 모두 셉니다.
+         * @details 한 번 그려 오래 남기는 그림(그림자 캐시 층 · 에디터 썸네일)은 이것이 0 이어야 한다. 직전 변형으로 그린 그림을 굳히면 바뀐 머티리얼이 옛 모습으로 남는다.
+         */
+        uint32 getBuildingPSOBatchCount() const { return _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed ); }
         /** @brief 지난 `submitGraph` 가 기본 변형으로 대신 그린 배치 묶음 수입니다(감시 값 `Render.PSOBaseFallbackBatches`). */
         uint32 getBaseFallbackPSOBatchCount() const { return _baseFallbackPSOBatchCount.load( std::memory_order_relaxed ); }
         /** @brief 지난 `submitGraph` 가 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletDraws`). 컬링이 인자를 써도 그리는 쪽이 배치 인자를 쓰면 0 이다. */
@@ -417,6 +427,8 @@ namespace sw
         bool copyAttachment( FramePassContext& context, const hashed_string& source, const hashed_string& destination );
         /** @brief 인버티드 헐 외곽선입니다. 와이어프레임 · 표면 값 보기에서는 빠집니다. */
         void executeMeshOutlinePass( const PassExecuteInput& input );
+        /** @brief 외곽선 껍질의 깊이만 단일 샘플 장면 깊이에 씁니다(외곽선을 멀티샘플에 그리는 파이프라인). 빠지는 보기 모드는 외곽선과 같습니다. */
+        void executeMeshOutlineDepthPass( const PassExecuteInput& input );
         /** @brief 인스턴스 강조 패스(HighlightOutline · HighlightSense · 실루엣 HighlightOccludedMask · HighlightOccluded)를 실행합니다. 패스의 강조 방식이 있는 배치만 그리고, 그 안에서 그 방식의 인스턴스만 정점이 남습니다. */
         void executeHighlightPass( const PassExecuteInput& input );
         /** @brief 하늘입니다. 씬에 하늘이 없거나 뎁스 · 컬러 출력이 없으면 그리지 않습니다. */
@@ -429,6 +441,10 @@ namespace sw
         void executeFogPass( const PassExecuteInput& input );
         /** @brief 화면 왜곡 누적 — 왜곡 머티리얼의 반투명 배치가 오프셋을 선언한 출력에 더한다. 왜곡이 없는 뷰는 기록하지 않는다. */
         void executeDistortionPass( const PassExecuteInput& input );
+        /** @brief 순서 무관 반투명 누적 — `MATERIAL_ORDER_INDEPENDENT` 배치를 선언한 두 컬러 출력에 더한다. */
+        void executeWeightedTransparentPass( const PassExecuteInput& input );
+        /** @brief 패스가 선언한 컬러 출력을 모두 선언 차례의 타깃으로 묶어 깊이와 함께 렌더 패스를 엽니다. 이미 쓴 첨부는 불러옵니다. */
+        [[nodiscard]] bool beginDeclaredColorPass( const PassExecuteInput& input );
         /**
          * @brief 출력 위에 그리는 패스(TAA · 화면 왜곡 적용)입니다. 이 뷰에서 빠진 패스(출력이 원본에 이어졌다 — 후처리를 끈 뷰의 TAA, 왜곡 없는 뷰)는 기록하지 않고,
          *        아니면 패스 PSO 로 `executeFullscreenOverOutput` 를 탄다.
@@ -468,13 +484,12 @@ namespace sw
          */
         void copyCaptureAndDrawDevOverlay( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target );
         /**
-         * @brief XML 이 선언한 입력을 역할 이름으로 모두 바인딩합니다. 풀스크린 패스가 공통으로 씁니다.
+         * @brief XML 이 선언한 입력을 역할 이름으로 모두 바인딩합니다. 역할로 거는 뷰 패스가 모두 이 함수를 쓴다.
          * @details 역할은 로드 시점에 해석해 둔다(`_listResolvedInput`). 여기서 바인딩하는 목록과 검증이 대조한 목록이 같으므로
-         *          "선언은 했는데 바인딩되지 않는 입력" 이 생기지 않는다. 쇼 플래그로 끈 역할은 건너뛴다.
+         *          "선언은 했는데 바인딩되지 않는 입력" 이 생기지 않는다(패스마다 역할 목록을 따로 적으면 계약에 더한 역할이 빠진다 — 포워드 불투명의 AO 가 그랬다).
+         *          쇼 플래그로 끈 역할과 이 패스가 여는 첨부(차례 선언)는 건너뛴다. 빠진 패스의 출력은 `registerPassTexture` 가 거르고 셰이더는 그 역할의 기본값을 쓴다.
          */
         void registerDeclaredInputs( FramePassContext& context, const RenderGraphPassDesc& passDesc );
-        /** @brief 선언한 입력 가운데 역할이 @p listRole 에 든 것만 역할 이름으로 겁니다(빠진 패스의 출력은 `registerPassTexture` 가 거르고 셰이더는 그 역할의 기본값을 쓴다). */
-        void registerInputRoles( FramePassContext& context, const RenderGraphPassDesc& passDesc, std::initializer_list<EngineTextureRole> listRole );
         /** @brief 패스 @p passDesc 가 쓴 기록 첨부(`_history` 출력)를 기록 텍스처로 복사합니다 — 패스 종류와 상관없는 패스 끝 단계입니다(`executePass`). */
         void copyOutputHistories( FramePassContext& context, const RenderGraphPassDesc& passDesc );
         /**
@@ -552,10 +567,12 @@ namespace sw
         void applyViewRectViewport( FramePassContext& context, uint32 targetWidth, uint32 targetHeight, bool bViewSized, RenderResolutionSpace space ) const;
         /** @brief 이 패스가 그리는 해상도 공간을 패스 플래그(`shaderslot::kPassFlagOutputSpace`)에 싣습니다 — 셰이더의 `PassTexture::getPassRectSize` 가 그 공간 크기를 고른다. */
         void applyPassResolutionSpace( FramePassContext& context, RenderResolutionSpace space ) const;
+        /** @brief 이 패스의 `g_Flags` 비트 하나(`shaderslot::kPassFlag*`)를 켜거나 끕니다. 다른 비트는 그대로 둡니다. */
+        static void setPassFlag( FramePassContext& context, uint32 flag, bool bEnabled );
         /** @brief 파이프라인에서 종류 @p type 인 첫 패스가 그리는 해상도 공간(첫 컬러 출력의 선언)입니다. 그 패스가 없으면 렌더 공간입니다. */
         RenderResolutionSpace findPassResolutionSpace( RenderPassKind type ) const;
         /**
-         * @brief 트랜지언트 텍스처 @p attachmentName 을 리소스 레지스트리의 엔진 텍스처 역할 @p role 칸에 등록합니다(bindless SRV 자동 매칭).
+         * @brief 트랜지언트 텍스처 @p attachmentName 을 리소스 레지스트리의 엔진 텍스처 역할 @p role 칸에 등록합니다(bindless SRV 자동 매칭). 그 역할에서 나온 패스 값(원본 텍셀)도 맞춘다.
          */
         void registerPassTexture( FramePassContext& context, EngineTextureRole role, const hashed_string& attachmentName );
         /** @brief 에뮬 백엔드(DX11 · GL · WebGPU)의 엔진 텍스처 칸(t32..)에 이 패스가 이름으로 건 텍스처를 겁니다. 네이티브 bindless 는 셰이더가 번호로 읽어 할 일이 없습니다. PSO 를 건 뒤 `bindForDraw` 가 부릅니다. */
@@ -628,6 +645,10 @@ namespace sw
          *          보다 뒤였다. 창만 켜지고 칸이 빈 채 지형 · 지면이 평평했다. 텍스처가 올라가기 전에는 걸지 않는다(창도 0 — `FrameRenderer::updateEngineConstants`).
          */
         void registerSurfaceDeformLayer( FramePassContext& context ) const;
+        /** @brief 가상 그림자의 페이지 풀을 `VirtualShadowPool` 역할로 겁니다. 페이지를 그리는 동안(`drawVirtualShadowPages`)은 부르지 않습니다 — 풀이 그때의 깊이 타깃이다. */
+        void registerVirtualShadowPool( FramePassContext& context ) const;
+        /** @brief 물 잔물결 층의 상태 텍스처를 `WaterRipple` 역할로 겁니다. 층이 없으면 걸지 않습니다(창 `g_WaterRippleParams` 도 0 이라 읽지 않는다). */
+        void registerWaterRippleLayer( FramePassContext& context ) const;
         /** @brief 지금 그리는 뷰가 이번 프레임에 읽는 후처리 텍스처(컬러 그레이딩 LUT · 블룸 먼지 마스크)를 역할 이름으로 겁니다. 셋업이 고른 것만 건다. */
         void registerPostProcessTextures( FramePassContext& context );
         /**
@@ -866,6 +887,8 @@ namespace sw
         LinearAllocator _frameArena;
         /// @brief 이번 프레임에 PSO 가 만드는 중이라 건너뛴 묶음 수입니다(`getPendingPSOBatchCount`). 같은 이유로 atomic 입니다.
         atomic<uint32> _pendingPSOBatchCount;
+        /// @brief 이번 프레임에 그리지 못하고 버린 묶음 수입니다(`getFailedBatchCount`).
+        atomic<uint32> _failedBatchCount;
         /// @brief 이번 프레임에 PSO 를 만드는 중이라 직전 변형으로 그린 묶음 수입니다. 화면에는 늦은 전환일 뿐이지만 다시 그리지 않는 그림자 캐시 층에는 굳으면 안 된다(`prepareShadowCacheLayer`).
         atomic<uint32> _fallbackPSOBatchCount;
         /// @brief `_fallbackPSOBatchCount` 가운데 기본 변형으로 그린 묶음 수입니다(`getBaseFallbackPSOBatchCount`).
@@ -875,7 +898,7 @@ namespace sw
         /// @brief 그림자 캐스케이드 몫(`getMeshletShadowDrawCount`).
         atomic<uint32> _meshletShadowDrawCount;
         /// @brief `setInputRoleEnabled( role, false )` 가 켠 비트입니다. 그 역할의 입력은 바인딩하지 않습니다.
-        uint32 _disabledInputRoleMask;
+        uint64 _disabledInputRoleMask;
 
         // 아래는 패스 콜백 안에서 갱신되고, 패스 콜백은 같은 레벨끼리 병렬로 돈다(RenderGraph::executeParallel).
         // 비트필드로 두면 인접 비트를 쓰는 다른 패스와 같은 바이트를 read-modify-write 해서

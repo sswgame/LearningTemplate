@@ -3,9 +3,9 @@
  * @brief 시나리오 단계 종류의 레지스트리를 정의합니다. 엔진 단계(입력 · 단언 · 끝)와 GameFramework(액션 계층 의도), 에디터(ImGui), 플랫폼(창 메시지)의 단계가 모두 여기 등록합니다.
  */
 #pragma once
-#include "Core/Base/DevSourcePath.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/SourcePathUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/map.h"
@@ -52,16 +52,18 @@ namespace sw
     {
         Duration _time{};
         uint32   _frames{ 0 }; ///< 시나리오 프레임 수(고정 델타를 곱한다)
+
+        /** @brief `optional<uint32> _timeoutFrames` 칸을 가진 인자 형식의 `AutomationStepWaitFunction` 입니다. */
+        template <typename TParams>
+        [[nodiscard]] static AutomationDeclaredWait readFrameWait( const AutomationStep& step )
+        {
+            const expected<TParams> read = step.readProperties<TParams>();
+            return AutomationDeclaredWait{ Duration{}, read.has_value() ? read->_timeoutFrames.value_or( 0u ) : 0u };
+        }
     };
+
     /** @brief 이 단계에 적은 대기 시한을 냅니다. */
     using AutomationStepWaitFunction = AutomationDeclaredWait ( * )( const AutomationStep& step );
-    /** @brief `optional<uint32> _timeoutFrames` 칸을 가진 인자 형식의 `AutomationStepWaitFunction` 입니다. */
-    template <typename TParams>
-    [[nodiscard]] AutomationDeclaredWait readDeclaredFrameWait( const AutomationStep& step )
-    {
-        const expected<TParams> read = step.readProperties<TParams>();
-        return AutomationDeclaredWait{ Duration{}, read.has_value() ? read->_timeoutFrames.value_or( 0u ) : 0u };
-    }
 
     /** @brief 단계 속성 하나가 가리키는 다른 등록 표입니다. 시작 검사가 그 이름이 이 프로세스에 있는지 본다(`AutomationStepValidation::findUnresolvedDependency`). */
     enum class AutomationStepReference : uint8
@@ -109,14 +111,18 @@ namespace sw
         bool _bPressesAction{ false };
         /// 시나리오를 통과로 끝낸다 — 측정 창이 끝내는 부하 시나리오(`<Load>`)에는 둘 수 없다
         bool _bEndsWithPass{ false };
-        /// 부하 측정 창을 연다 — 이 단계가 있는 `<Load>` 시나리오는 시작 프레임에 창을 열지 않는다(`AutomationScenario::usesLoadWindowStep`)
+        /// 부하 측정 창을 연다 — `<Load>` 시나리오에 꼭 하나 있어야 한다(읽기가 센다)
         bool _bLoadWindowBegin{ false };
         /// 앞 프레임들의 값(측정 구간 · 감시 값 이력)을 읽는다 — `watch` 가 있으면 실행기가 그 값을 프레임마다 모으고, 렌더를 읽으면 앞의 대기가 그리기를 건너뛰지 못한다
         bool _bReadsFrameHistory{ false };
+        /// 그린 화면을 읽지만 제 프레임을 그려 가며 스스로 자리 잡기를 기다린다(에디터 클릭 · 정지 대기) — 앞의 대기는 그리지 않아도 된다
+        bool _bWaitsUntilStable{ false };
         /// `file` 속성에 사진을 쓴다 — 두 단계가 같은 파일을 쓰면 시작 검사가 거절한다
         bool _bWritesImage{ false };
         /// `first` · `second` 속성의 두 사진을 견준다 — 두 사진이 렌더 정착 뒤 같은 차례로 찍히는지 시작 검사가 본다
         bool _bImageComparison{ false };
+        /// 판정이 백엔드에 달렸다(그린 화소 · 백엔드 사이에 견주는 기록). 이 단계가 있는 시나리오는 나눠도 모든 백엔드에서 돈다(`AutomationPerBackend::assignScenarios`)
+        bool _bBackendEvaluation{ false };
 
         /** @brief 검사를 지난 단계를 시작할 때 준비합니다(`AutomationStepRegistration::_pPrepare`). */
         [[nodiscard]] constexpr AutomationStepDesc withPrepare( AutomationStepPrepareFunction pPrepare ) const { return withField( &AutomationStepDesc::_pPrepare, pPrepare ); }
@@ -148,10 +154,14 @@ namespace sw
         [[nodiscard]] constexpr AutomationStepDesc withLoadWindowBegin() const { return withField( &AutomationStepDesc::_bLoadWindowBegin, true ); }
         /** @brief 앞 프레임들의 값을 읽습니다(`AutomationStepRegistration::_bReadsFrameHistory`). */
         [[nodiscard]] constexpr AutomationStepDesc withFrameHistory() const { return withField( &AutomationStepDesc::_bReadsFrameHistory, true ); }
+        /** @brief 차례 함수가 제 프레임을 그려 가며 자리 잡기를 기다립니다(`AutomationStepRegistration::_bWaitsUntilStable`). */
+        [[nodiscard]] constexpr AutomationStepDesc withStableWait() const { return withField( &AutomationStepDesc::_bWaitsUntilStable, true ); }
         /** @brief `file` 속성에 사진을 씁니다(`AutomationStepRegistration::_bWritesImage`). */
         [[nodiscard]] constexpr AutomationStepDesc withImageOutput() const { return withField( &AutomationStepDesc::_bWritesImage, true ); }
         /** @brief `first` · `second` 속성의 두 사진을 견줍니다(`AutomationStepRegistration::_bImageComparison`). */
         [[nodiscard]] constexpr AutomationStepDesc withImageComparison() const { return withField( &AutomationStepDesc::_bImageComparison, true ); }
+        /** @brief 판정이 백엔드에 달린 단계입니다(`AutomationStepRegistration::_bBackendEvaluation`). */
+        [[nodiscard]] constexpr AutomationStepDesc withBackendEvaluation() const { return withField( &AutomationStepDesc::_bBackendEvaluation, true ); }
 
     private:
         /** @brief 칸 하나만 바꾼 사본입니다. 잇는 함수들의 몸통입니다. */
@@ -283,6 +293,8 @@ namespace sw
         AutomationConditionConfigureFunction _pConfigure{ nullptr }; ///< 문턱을 받는 함수(없으면 문턱이 없는 조건)
 
         static constexpr const utf8* kEntryKind = "Automation blocker";
+        /// 남은 캡처 일(`countPendingCaptureJobs`)을 내는 감시 값의 이름. 실패 문구가 시나리오에 적을 수 있는 이름을 대게 한다(등록은 `CaptureWatches.cpp`)
+        static constexpr const utf8* kPendingCaptureWatch = "Assets.Pending";
 
         const utf8* getEntryName() const { return _pName; }
         bool        isEntryValid() const { return _pReadiness != nullptr; }
@@ -347,7 +359,7 @@ namespace sw
     };
 
     /** @brief `SW_AUTOMATION_SCENARIO_RESET` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AutomationScenarioResetRegistrar, AutomationScenarioResetRegistration );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AutomationScenarioResetAutoRegister, AutomationScenarioResetRegistration );
 
     /**
      * @typedef AutomationStepRegistry
@@ -357,9 +369,9 @@ namespace sw
     using AutomationStepRegistry = NamedEntryRegistry<AutomationStepRegistration>;
 
     /** @brief `SW_AUTOMATION_STEP` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AutomationStepRegistrar, AutomationStepRegistration );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AutomationStepAutoRegister, AutomationStepRegistration );
     /** @brief `SW_AUTOMATION_BLOCKER` · `SW_AUTOMATION_STABILITY_CONDITION` 이 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AutomationBlockerRegistrar, AutomationBlocker );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AutomationBlockerAutoRegister, AutomationBlocker );
 } // namespace sw
 
 /**
@@ -369,12 +381,12 @@ namespace sw
  *     SW_AUTOMATION_STEP( controlMount, "Mount", &runMount, AutomationStepSchema::of<MountStepParams>(), AutomationStepDesc{}, Simulation );
  *     SW_AUTOMATION_STEP( runnerPress, "Press", nullptr, AutomationStepSchema::of<AutomationSlotParams>( &validateSlot ), AutomationStepDesc{}.withPrepare( &preparePress ), Simulation );
  * @endcode
- *          @p pKind 는 글자 리터럴만 받는다(`"" pKind` — 상수 변수면 컴파일 오류). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/scenario/affected_scenarios.py` 가 등록 줄의 글자를 읽는다.
+ *          @p pKind 는 글자 리터럴만 받는다(`"" pKind` — 상수 변수면 컴파일 오류). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_scenarios.py` 가 등록 줄의 글자를 읽는다.
  *          @p source 는 `Simulation` 이나 `Render` 낱말이다(`AutomationStepRegistration::_source`). 단계 구현이 렌더 결과를 읽으면 `Render`, 애매해도 `Render` 다.
  */
 #define SW_AUTOMATION_STEP( id, pKind, pRun, schema, desc, source ) \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STEP" );         \
-    SW_STATIC_REGISTRATION( automationStep, ::sw::AutomationStepRegistration, ::sw::AutomationStepRegistrar, id, desc, "" pKind, pRun, schema, ::sw::AutomationReadSource::source )
+    SW_STATIC_REGISTRATION( automationStep, ::sw::AutomationStepRegistration, ::sw::AutomationStepAutoRegister, id, desc, "" pKind, pRun, schema, ::sw::AutomationReadSource::source )
 
 /**
  * @brief 차단 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 진행 중(`AutomationReadiness::waiting`)인 동안 @p scope 가 정한 것을 미룬다.
@@ -383,7 +395,7 @@ namespace sw
  */
 #define SW_AUTOMATION_BLOCKER( id, pName, pReadiness, scope )  \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_BLOCKER" ); \
-    SW_STATIC_REGISTRATION( automationBlocker, ::sw::AutomationBlocker, ::sw::AutomationBlockerRegistrar, id, pName, pReadiness, ::sw::AutomationBlockScope::scope )
+    SW_STATIC_REGISTRATION( automationBlocker, ::sw::AutomationBlocker, ::sw::AutomationBlockerAutoRegister, id, pName, pReadiness, ::sw::AutomationBlockScope::scope )
 
 /**
  * @brief 사진 앞 렌더 정착 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 그 상태(TAA 기록 · 노출 적응)를 만든 기능이 제 폴더에서 등록한다(`AutomationBlockScope::RenderStable`).
@@ -391,10 +403,10 @@ namespace sw
  */
 #define SW_AUTOMATION_STABILITY_CONDITION( id, pName, pReadiness, pConfigure ) \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STABILITY_CONDITION" );     \
-    SW_STATIC_REGISTRATION( automationStabilityCondition, ::sw::AutomationBlocker, ::sw::AutomationBlockerRegistrar, id, pName, pReadiness, ::sw::AutomationBlockScope::RenderStable, pConfigure )
+    SW_STATIC_REGISTRATION( automationStabilityCondition, ::sw::AutomationBlocker, ::sw::AutomationBlockerAutoRegister, id, pName, pReadiness, ::sw::AutomationBlockScope::RenderStable, pConfigure )
 
 // 배포 분기는 두지 않는다. EngineDev 를 링크하지 않는 타깃(배포 · 키트 · 게임)은 `SW_DEV_ENGINE_API` 가 없어 컴파일에서 멈춘다(키트는 TargetLayers 가드가 `Dev/` include 부터 막는다).
 /** @brief 단계 되돌리기를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
 #define SW_AUTOMATION_SCENARIO_RESET( id, pName, pFunction )          \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_SCENARIO_RESET" ); \
-    SW_STATIC_REGISTRATION( automationStageReset, ::sw::AutomationScenarioResetRegistration, ::sw::AutomationScenarioResetRegistrar, id, pName, pFunction )
+    SW_STATIC_REGISTRATION( automationStageReset, ::sw::AutomationScenarioResetRegistration, ::sw::AutomationScenarioResetAutoRegister, id, pName, pFunction )

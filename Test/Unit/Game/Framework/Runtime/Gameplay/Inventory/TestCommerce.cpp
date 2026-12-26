@@ -152,7 +152,7 @@ SW_TEST_CASE( CommerceTest, BarterBelowSellValueClosesShop )
     CommerceFixture fixture;
     sw::ShopCatalog shops;
     // 포션(되파는 값 10) 하나로 사는 gem 은 50 에 되팔리므로 열지 않는다
-    SW_EXPECT_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="leak" buybackLimit="0">
+    SW_EXPECT_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="leak" currency="Gold" buybackLimit="0">
   <Stock item="gem" price="0"><Cost item="potion" count="1"/></Stock>
 </Shop></ShopCatalog>)",
                                                 "CommerceTest" ) );
@@ -166,7 +166,7 @@ SW_TEST_CASE( CommerceTest, TierDiscountAppliesOnlyWhenTheConditionHolds )
 {
     CommerceFixture fixture;
     sw::ShopCatalog shops;
-    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="regular" buybackLimit="0">
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="regular" currency="Gold" buybackLimit="0">
   <Discount requires="reputationTier(npc.merchant) >= 1" multiplier="0.75"/>
   <Stock item="potion" price="20"/>
 </Shop></ShopCatalog>)",
@@ -187,7 +187,7 @@ SW_TEST_CASE( CommerceTest, TierDiscountAppliesOnlyWhenTheConditionHolds )
 
     // 되파는 값(20 × 0.5 = 10)보다 싸지는 할인은 조건이 안 맞아도 가게를 열지 않는다
     sw::ShopCatalog cheap;
-    SW_REQUIRE_TRUE( cheap.loadFromDetachedText( R"(<ShopCatalog><Shop id="leak" buybackLimit="0"><Discount requires="reputationTier(npc.merchant) >= 1" multiplier="0.25"/><Stock item="potion" price="20"/></Shop></ShopCatalog>)",
+    SW_REQUIRE_TRUE( cheap.loadFromDetachedText( R"(<ShopCatalog><Shop id="leak" currency="Gold" buybackLimit="0"><Discount requires="reputationTier(npc.merchant) >= 1" multiplier="0.25"/><Stock item="potion" price="20"/></Shop></ShopCatalog>)",
                                                    "CommerceTest" ) );
     SW_EXPECT_LOG( "Shop.StockBelowSellPrice" );
     sw::ShopManager closed{ cheap, fixture._items };

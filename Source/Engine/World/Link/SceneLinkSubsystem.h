@@ -35,7 +35,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 소속은 컴포넌트가 들고 나머지는 다시 정한다
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        SW_SUBSYSTEM_NAME( "SceneLinks" );
+        SW_SUBSYSTEM_NAME( "SceneLinks", MemoryTag::Scene );
 
         explicit SceneLinkSubsystem( GameObjectManager& manager );
 
@@ -48,6 +48,11 @@ namespace sw
         uint32 getHeldWorldCount() const { return static_cast<uint32>( _listHeld.size() ); }
         /** @brief @p object 가 든 세계(하위 레벨 이름)입니다. 적힌 소속(`SubLevelMemberComponent`)이 없으면 지은 하위 레벨이고, 비면 바탕 씬입니다. */
         string findWorld( const GameObject& object ) const;
+        /**
+         * @brief 두 오브젝트가 같은 세계에 있으면 true 입니다. 세계는 공간에 평평하게 놓여 있어 거리 · 광선만으로는 갈리지 않으니, 대상을 고르거나 탄이 맞는 쪽이 함께 묻습니다.
+         * @details 글을 새로 만들지 않아 프레임마다 후보 수만큼 불러도 된다. 소속 쓰기(`SubLevelMemberComponent::assign`)는 틱 밖이라 병렬 틱에서 읽어도 된다.
+         */
+        [[nodiscard]] bool areInSameWorld( const GameObject& first, const GameObject& second ) const;
         /**
          * @brief 링크 없이 연 세계(영역 선포의 새 세계)의 배속을 적습니다(세계 시계 기준). 하위 레벨 @p world 가 서 있는 동안 링크 세계처럼 시계를 둡니다.
          * @details 세이브에 싣지 않으니 여는 쪽이 프레임마다 다시 적어도 됩니다(같은 값이면 바뀌는 것이 없다).
@@ -111,19 +116,24 @@ namespace sw
         void collectSources();
         void collectRequests();
         void addRequest( const SubLevelRequest& request );
+        /** @brief 누가 든 세계 @p world 를 거리 · 상한과 상관없이 남긴다. 이미 요청이 있으면 표시만 바꾼다(넘어온 오브젝트마다 불린다). */
+        void addKeepRequest( const string& world );
         void applyRequests( Scene& scene );
         void updateLinks();
         bool isHeld( string_view name ) const;
+        /** @brief `findWorld` 의 복사 없는 판입니다. 하위 레벨이나 소속이 바뀌기 전까지만 씁니다. */
+        string_view findWorldName( const GameObject& object ) const;
 
     private:
-        GameObjectManager&      _manager;
-        vector<string>          _listHeld; ///< 링크가 올린(또는 이어받은) 하위 레벨 이름
-        vector<Source>          _listSource;
-        vector<SubLevelRequest> _listRequest;
-        vector<LinkFrame>       _listLink;
-        vector<StreamingSource> _listStreamingSource;
-        vector<SubLevelClock>   _listClock;         ///< 배속이 다른 세계의 시계. 세계를 놓을 때 지운다
-        vector<DeclaredScale>   _listDeclaredScale; ///< 링크 없이 연 세계의 배속(`setWorldTimeScale`)
-        uint8                   _bFedSources : 1;   ///< 링크 원점을 넣어 두었다 — 비면 빈 목록을 한 번 더 넣는다
+        GameObjectManager&                _manager;
+        vector<string>                    _listHeld; ///< 링크가 올린(또는 이어받은) 하위 레벨 이름
+        vector<Source>                    _listSource;
+        vector<SubLevelRequest>           _listRequest;
+        vector<LinkFrame>                 _listLink;
+        vector<const SceneLinkComponent*> _listOpenDoor; ///< 이번 프레임에 걸칠 수 있는 열린 문
+        vector<StreamingSource>           _listStreamingSource;
+        vector<SubLevelClock>             _listClock;         ///< 배속이 다른 세계의 시계. 세계를 놓을 때 지운다
+        vector<DeclaredScale>             _listDeclaredScale; ///< 링크 없이 연 세계의 배속(`setWorldTimeScale`)
+        uint8                             _bFedSources : 1;   ///< 링크 원점을 넣어 두었다 — 비면 빈 목록을 한 번 더 넣는다
     };
 } // namespace sw

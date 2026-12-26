@@ -11,6 +11,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
@@ -113,9 +114,8 @@ namespace sw
 
     MeshLODSubsystem::~MeshLODSubsystem() = default;
 
-    void MeshLODSubsystem::updateImpostorLOD()
+    void MeshLODSubsystem::updateImpostorLOD( float32 refineHysteresis )
     {
-        const float32 hysteresis = MeshLODSettings::getDefault()._refineHysteresis;
         for ( MeshImpostorComponent* const pImpostor : _manager.getComponentRegistry().getAll<MeshImpostorComponent>() )
         {
             MeshComponent* const pComponent = pImpostor->getOwner().getComponent<MeshComponent>();
@@ -125,7 +125,7 @@ namespace sw
             const bool                bHasImpostor = pImpostor->isActiveInHierarchy() && pMesh != nullptr && pMesh->hasImpostor();
             const bool                bWholeStatic = pComponent->getSkinSlot() == constant::invalid_index::kUint32 && pComponent->getSectionName().empty();
             const bool                bShow        = bHasImpostor && bWholeStatic &&
-                                                     MeshImpostor::selectByScreenSize( pImpostor->isShowingImpostor(), computeScreenSize( *pComponent ), pImpostor->getScreenSize(), hysteresis );
+                                                     MeshImpostor::selectByScreenSize( pImpostor->isShowingImpostor(), computeScreenSize( *pComponent ), pImpostor->getScreenSize(), refineHysteresis );
             const ImpostorDraw* const pDraw        = bShow ? findOrCreateImpostorDraw( *pComponent, *pMesh, pImpostor->getTint() ) : nullptr;
             if ( pDraw != nullptr )
                 pComponent->setDrawProxy( pDraw->_card, pDraw->_materialHandle.get(), pDraw->_instance );
@@ -179,13 +179,13 @@ namespace sw
         update( GameSeconds{} ); // 모든 칸이 새 칸처럼 게임 스레드에서 바로 고르고 적용된다
     }
 
-    uint32 MeshLODSubsystem::selectNextLOD( const MeshLODTable& levels, float32 allowedError, uint32 currentLOD )
+    uint32 MeshLODSubsystem::selectNextLOD( const MeshLODTable& levels, float32 allowedError, uint32 currentLOD, float32 refineHysteresis )
     {
         const uint32 strictLOD = levels.selectLOD( allowedError );
         if ( strictLOD >= currentLOD )
             return strictLOD;
         // 고운 쪽으로는 허용 오차가 여유만큼 더 줄어야 간다. 허용을 그만큼 늘려 다시 고른다.
-        const uint32 relaxedLOD = levels.selectLOD( allowedError * ( 1.0f + MeshLODSettings::getDefault()._refineHysteresis ) );
+        const uint32 relaxedLOD = levels.selectLOD( allowedError * ( 1.0f + refineHysteresis ) );
         return MathUtil::min( relaxedLOD, currentLOD );
     }
 
@@ -210,15 +210,15 @@ namespace sw
         float32 radius     = 0.0f;
         float32 worldScale = 1.0f;
         MeshLODSubsystemInternal::computeMeshBounds( component, center, radius, worldScale );
-        return computeAllowedError( _views, center, radius, worldScale );
+        return computeAllowedError( _views, center, radius, worldScale, MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() ).computeErrorNDC() );
     }
 
-    optional<float32> MeshLODSubsystem::computeAllowedError( const LODViewSet& views, const float3& center, float32 radius, float32 worldScale )
+    optional<float32> MeshLODSubsystem::computeAllowedError( const LODViewSet& views, const float3& center, float32 radius, float32 worldScale, float32 errorNDC )
     {
         if ( views.hasViewToMeasure() == false )
             return nullopt;
         // 가장 엄한 뷰(허용이 가장 작은 뷰)가 단계를 정한다. 단계 오차는 메시 공간이라 월드 허용을 최대 축 스케일로 나눈다(GPU 컬링과 같다).
-        const float32 allowed = views.computeAllowedError( center, radius, MeshLODSettings::getDefault().computeErrorNDC() );
+        const float32 allowed = views.computeAllowedError( center, radius, errorNDC );
         if ( allowed == MathUtil::kMaxFloat || worldScale <= 0.0f )
             return allowed;
         return allowed / worldScale;
@@ -264,7 +264,7 @@ namespace sw
         else if ( hasViews() == false )
             text.append( "no-views" );
         else
-            text.appendFormat( "cpu (strict pick %#, refine hysteresis %#)", levels.selectLOD( allowedError ), MeshLODSettings::getDefault()._refineHysteresis );
+            text.appendFormat( "cpu (strict pick %#, refine hysteresis %#)", levels.selectLOD( allowedError ), MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis );
         return text.toString();
     }
 
@@ -279,18 +279,21 @@ namespace sw
         }
         // 사본이 읽는 월드 캐시는 펼친 뒤여야 한다(`FlushEnd` 본문이 펼친다).
         SW_ASSERT( _manager.hasDirtySceneTransforms() == false );
-        updateImpostorLOD();
+        const MeshLODSettings& settings = MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() ); // 워커 본문은 서비스를 찾지 않고 입력에 실린 값을 읽는다
+        updateImpostorLOD( settings._refineHysteresis );
         // GPU 컬링이 인스턴스마다 단계를 고르는 프레임은 그것이 고르는 컴포넌트의 단계를 건드리지 않는다(고정 단계 · 대기 뷰가 생기면 빌더가 다음 빌드에 CPU 로 돌려 놓는다).
         const uint8 bGPUPicks = _bGPUSelectionActive == SW_TRUE && needsCPUSelection() == false ? SW_TRUE : SW_FALSE;
-        _job.launch( [this, bGPUPicks]( PickInput& inoutInput, PickOutput& inoutOutput )
+        _job.launch( [this, bGPUPicks, &settings]( PickInput& inoutInput, PickOutput& inoutOutput )
         {
             // GPU 가 고르던 것을 CPU 가 넘겨받거나(빌더가 이번 빌드부터 컴포넌트 단계를 그린다) 고정 단계가 바뀌면 컴포넌트 단계가 묵었다. 모든 칸을 이 프레임에 고른다.
-            const bool bPickAll   = ( inoutInput._bGPUPicks == SW_TRUE && bGPUPicks == SW_FALSE ) || inoutInput._forcedLOD != _forcedLOD || _bViewCutRequested == SW_TRUE;
-            inoutInput._bViewCut  = _bViewCutRequested;
-            _bViewCutRequested    = SW_FALSE;
-            inoutInput._bGPUPicks = bGPUPicks;
-            inoutInput._forcedLOD = _forcedLOD;
-            inoutInput._views     = _views;
+            const bool bPickAll          = ( inoutInput._bGPUPicks == SW_TRUE && bGPUPicks == SW_FALSE ) || inoutInput._forcedLOD != _forcedLOD || _bViewCutRequested == SW_TRUE;
+            inoutInput._bViewCut         = _bViewCutRequested;
+            _bViewCutRequested           = SW_FALSE;
+            inoutInput._bGPUPicks        = bGPUPicks;
+            inoutInput._forcedLOD        = _forcedLOD;
+            inoutInput._views            = _views;
+            inoutInput._errorNDC         = settings.computeErrorNDC();
+            inoutInput._refineHysteresis = settings._refineHysteresis;
             refreshSlotCopies( inoutInput._listSlot );
             const uint32 slotCount = static_cast<uint32>( inoutInput._listSlot.size() );
             inoutOutput._listPicked.resize( slotCount );
@@ -508,14 +511,14 @@ namespace sw
         }
         if ( listCandidate.empty() )
             return;
-        (void)fitSkinDeformBudget( listCandidate, input._skinBudget );
+        (void)fitSkinDeformBudget( listCandidate, input._skinBudget, input._refineHysteresis );
         for ( size_t candidateIndex = 0; candidateIndex < listCandidate.size(); ++candidateIndex )
         {
             inoutOutput._listPicked[listPickSlot[candidateIndex]]._lodIndex = listCandidate[candidateIndex]._lodIndex;
         }
     }
 
-    uint64 MeshLODSubsystem::fitSkinDeformBudget( vector<SkinBudgetCandidate>& inoutListCandidate, uint64 budgetVertices )
+    uint64 MeshLODSubsystem::fitSkinDeformBudget( vector<SkinBudgetCandidate>& inoutListCandidate, uint64 budgetVertices, float32 refineHysteresis )
     {
         using Internal = MeshLODSubsystemInternal;
         uint64 total   = 0;
@@ -551,7 +554,7 @@ namespace sw
             }
         }
         // 배율이 같으면 프리미티브 번호로 가른다(후보 목록 순서는 실행마다 다르다). 한 후보의 사건끼리는 안정 정렬이 단계 차례를 지킨다.
-        std::stable_sort( listStep.begin(), listStep.end(), [&inoutListCandidate]( const Step& lhs, const Step& rhs )
+        VectorUtil::sort<SortStability::Stable>( listStep, [&inoutListCandidate]( const Step& lhs, const Step& rhs )
         {
             if ( lhs._scale != rhs._scale )
                 return lhs._scale < rhs._scale;
@@ -576,7 +579,7 @@ namespace sw
             SkinBudgetCandidate& candidate = inoutListCandidate[candidateIndex];
             const bool           bOverflow = candidate._allowedError > MathUtil::kMaxFloat / scale;
             const float32        scaled    = bOverflow ? MathUtil::kMaxFloat : candidate._allowedError * scale;
-            candidate._lodIndex            = MathUtil::max( listLevel[candidateIndex], selectNextLOD( *candidate._pLevels, scaled, candidate._currentLOD ) );
+            candidate._lodIndex            = MathUtil::max( listLevel[candidateIndex], selectNextLOD( *candidate._pLevels, scaled, candidate._currentLOD, refineHysteresis ) );
             total += Internal::getLevelVertexCount( *candidate._pLevels, candidate._lodIndex );
         }
         return total;
@@ -592,9 +595,9 @@ namespace sw
         if ( input._forcedLOD >= 0 )
             return LODSelection{ static_cast<uint32>( input._forcedLOD ), 0.0f };
         // 뷰가 없으면(렌더 없는 실행 · 카메라 없는 프레임) 값이 없어 지난 단계를 둔다 — 무한 허용으로 고르면 모두 가장 거친 단계로 간다.
-        const optional<float32> allowedError = computeAllowedError( input._views, copy._center, copy._radius, copy._worldScale );
+        const optional<float32> allowedError = computeAllowedError( input._views, copy._center, copy._radius, copy._worldScale, input._errorNDC );
         if ( allowedError.has_value() == false )
             return LODSelection{};
-        return LODSelection{ selectNextLOD( copy._levels, *allowedError, input.getHistoryLOD( copy ) ), *allowedError };
+        return LODSelection{ selectNextLOD( copy._levels, *allowedError, input.getHistoryLOD( copy ), input._refineHysteresis ), *allowedError };
     }
 } // namespace sw

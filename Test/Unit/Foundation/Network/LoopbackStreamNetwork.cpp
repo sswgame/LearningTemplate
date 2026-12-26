@@ -14,8 +14,6 @@
 
 #include "Foundation/Network/Transport/StreamConnectionState.h"
 
-#include <mutex>
-
 namespace sw
 {
     namespace
@@ -165,7 +163,11 @@ namespace sw
                 const StreamConnectionHandle   handle          = allocateSlotLocked();
                 const auto                     found           = _pState->_mapListener.find( remote._port );
                 LoopbackStreamTransport* const pPeer           = found != _pState->_mapListener.end() ? found->second : nullptr;
-                const bool                     bConnectRefused = pPeer == nullptr || pPeer->_bInitialized == SW_FALSE || pPeer->countOpenLocked() >= pPeer->_settings->_maxConnections;
+                const bool                     bPeerListening  = pPeer != nullptr && pPeer->_bInitialized == SW_TRUE;
+                const bool                     bPeerFull       = bPeerListening && pPeer->countOpenLocked() >= pPeer->_settings->_maxConnections;
+                const bool                     bConnectRefused = bPeerListening == false || bPeerFull;
+                if ( bPeerFull )
+                    ++pPeer->_stats._arrTotal[StreamTransportStat::RejectedAtCapacityCount]; // 실제 전송의 슬롯 표와 같은 칸에 센다
                 if ( bConnectRefused )
                 {
                     // 실제 전송처럼 핸들은 주고 다음 pollIO 에 ConnectFailed 로 닫는다(칸은 링크 없이 섰다).
@@ -182,7 +184,8 @@ namespace sw
                 for ( int32 side = 0; side < 2; ++side )
                 {
                     const StreamTransportDesc& sideSettings = link._arrSide[side]->_settings.get();
-                    link._arrQueue[side].configure( sideSettings._sendHighWatermarkBytes, sideSettings._sendLowWatermarkBytes, sideSettings._maxQueuedSendBytes );
+                    // 멈춤 시한 · 빈 덩이 놓기는 흉내 내지 않는다(주기 점검이 없다 — 플랫폼 전송의 `StreamConnectionState::sweepLocked` 가 잰다)
+                    link._arrQueue[side].configure( sideSettings._sendHighWatermarkBytes, sideSettings._sendLowWatermarkBytes, sideSettings._maxQueuedSendBytes, Duration::zero() );
                 }
                 *_slotTable.find( handle )            = LoopbackHandleSlot{ linkIndex, 0 };
                 *pPeer->_slotTable.find( peerHandle ) = LoopbackHandleSlot{ linkIndex, 1 };

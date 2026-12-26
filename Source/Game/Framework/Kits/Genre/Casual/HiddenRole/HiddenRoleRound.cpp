@@ -188,17 +188,25 @@ namespace sw
         if ( _phase != HiddenRolePhase::Playing || isValidPlayer( playerIndex ) == false )
             return;
         HiddenRolePlayer& player = _listPlayer[static_cast<size_t>( playerIndex )];
-        const float32     step   = rules._moveSpeed * deltaTime.count();
-        const float32     limit  = rules._halfExtent;
+        player._position         = computeMove( rules, playerIndex, player._position, direction, deltaTime.count() );
+    }
+
+    float2 HiddenRoleRound::computeMove( const HiddenRoleRules& rules, int32 playerIndex, const float2& position, const float2& direction, float32 seconds ) const
+    {
+        const bool    bGhost = _listPlayer[static_cast<size_t>( playerIndex )]._bAlive == false;
+        const float32 step   = rules._moveSpeed * seconds;
+        const float32 limit  = rules._halfExtent;
         // 축마다 따로 옮겨 벽을 따라 미끄러진다. 유령은 벽을 지난다.
-        float2 next = player._position;
-        next._x     = MathUtil::clamp( player._position._x + direction._x * step, -limit, limit );
-        if ( player._bAlive == false || HiddenRoleRoundInternal::isInsideWall( rules, next ) == false )
-            player._position = next;
-        next    = player._position;
-        next._y = MathUtil::clamp( player._position._y + direction._y * step, -limit, limit );
-        if ( player._bAlive == false || HiddenRoleRoundInternal::isInsideWall( rules, next ) == false )
-            player._position = next;
+        float2 walked = position;
+        float2 next   = walked;
+        next._x       = MathUtil::clamp( walked._x + direction._x * step, -limit, limit );
+        if ( bGhost || HiddenRoleRoundInternal::isInsideWall( rules, next ) == false )
+            walked = next;
+        next    = walked;
+        next._y = MathUtil::clamp( walked._y + direction._y * step, -limit, limit );
+        if ( bGhost || HiddenRoleRoundInternal::isInsideWall( rules, next ) == false )
+            walked = next;
+        return walked;
     }
 
     bool HiddenRoleRound::interact( const HiddenRoleRules& rules, int32 playerIndex, bool bMayCallMeeting )
@@ -413,6 +421,16 @@ namespace sw
             _listPlayer[static_cast<size_t>( playerIndex )]._position = position;
     }
 
+    void HiddenRoleRound::setSuspect( int32 suspect )
+    {
+        for ( int32 index = kLocalPlayer + 1; index < static_cast<int32>( _listPlayer.size() ); ++index )
+        {
+            HiddenRolePlayer& player = _listPlayer[static_cast<size_t>( index )];
+            if ( player._bAlive && index != suspect )
+                player._suspect = suspect;
+        }
+    }
+
     bool HiddenRoleRound::canSee( const HiddenRoleRules& rules, int32 viewerIndex, const float2& point ) const
     {
         if ( isValidPlayer( viewerIndex ) == false )
@@ -462,6 +480,17 @@ namespace sw
         {
             if ( ( player._taskMask & ~player._doneMask & ( 1u << task ) ) != 0 )
                 return optional<int32>{ task };
+        }
+        return nullopt;
+    }
+
+    optional<int32> HiddenRoleRound::findLivingOther( HiddenRoleRole role ) const
+    {
+        for ( int32 index = kLocalPlayer + 1; index < static_cast<int32>( _listPlayer.size() ); ++index )
+        {
+            const HiddenRolePlayer& player = _listPlayer[static_cast<size_t>( index )];
+            if ( player._bAlive && player._role == role )
+                return optional<int32>{ index };
         }
         return nullopt;
     }

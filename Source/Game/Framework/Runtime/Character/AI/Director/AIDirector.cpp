@@ -14,7 +14,6 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirectorProfile.h"
-#include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
@@ -36,14 +35,6 @@ namespace sw
 
     // 감독을 칸으로 든 형식(키트 · 샘플)의 상태 읽기도 쌓인 알림을 버리게 형식에 단다.
     SW_SERIALIZE_POST_READ( sw::AIDirector, AIDirector, &sw::AIDirector::finishStateRead );
-
-    void AIDirectorContext::fillFromClock( const WorldClock& clock )
-    {
-        _condition._day         = clock.getDay();
-        _condition._dayOfSeason = clock.getDayOfSeason();
-        _condition._season      = clock.getSeasonName();
-        _condition._phase       = clock.getDayPhase();
-    }
 
     AIDirector::AIDirector()
         : _context{}

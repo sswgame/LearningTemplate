@@ -154,7 +154,7 @@ namespace sw
     void TestCaseStateSnapshot::collectNewStates( vector<string>& outListState )
     {
         _listSubsystemScratch.clear();
-        engine::collectInitializedSubsystems( _listSubsystemScratch );
+        engine::EngineScopeUtil::collectInitializedSubsystems( _listSubsystemScratch );
         for ( const Subsystem* const pSubsystem : _listSubsystemScratch )
         {
             const utf8* const pState = pSubsystem->findGameInstanceStateName();

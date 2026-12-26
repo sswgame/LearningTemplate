@@ -7,5 +7,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( RestaurantSim, &activateCatalogFeature<RestaurantCatalog, RecipeCatalog> );
+    SW_GAME_FEATURE( RestaurantSim, &GameFeatureScope::activateCatalogFeature<RestaurantCatalog, RecipeCatalog> );
 } // namespace sw

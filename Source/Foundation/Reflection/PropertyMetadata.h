@@ -4,7 +4,7 @@
  * @details 속성 키를 더할 때마다 바뀌는 구조라 `TypeInfo.h` 에서 갈랐습니다. `TypeInfo.h` 는
  *          `ReflectMetadataBox` 로 이 구조를 값처럼 들 뿐 정의를 모르므로, `GameObject.h` · `Component.h` 를 거쳐 그 헤더를 읽는 TU 는
  *          이 파일이 바뀌어도 다시 컴파일되지 않습니다. 메타데이터 칸(`info._metadata->hasFlag( … )` 등)을 읽거나 쓰는 TU 만 이 파일을 include 합니다.
- *          생성 코드(.gen.cpp)는 `Engine/World/Object/HasSerializeState.h` 가 include 합니다.
+ *          생성 코드(.gen.cpp)는 `Engine/World/Object/GeneratedCodeIncludes.h` 가 include 합니다.
  *          에디터 · 문서만 읽는 칸(카테고리 · 툴팁 · 커스텀 메타 · 편집 조건 · 슬라이더 범위)은 옆 표(`PropertyEditorMetadata.h`)에 있고 여기서는 포인터(`_pEditor`)로만
  *          가리킨다 — 그래서 이 구조체들의 배치는 구성(개발 · 배포)마다 같다(언리얼 `WITH_METADATA` 는 같은 칸을 `#if` 로 가른다).
  */
@@ -128,18 +128,33 @@ namespace sw
          *          설정 파일 읽기(`readProperties`)는 이 표시와 상관없다.
          */
         static constexpr uint32 kLooseNumber = 1u << 15;
+        /** @brief 선언하지 않은 이름의 속성 · 키를 모두 받는 목록 칸입니다(`PROPERTY( ExtraAttributes )`). 원소 구조체의 첫 칸이 이름, 둘째 칸이 값이다(`XMLFields::readProperties` · `JSONFields`). */
+        static constexpr uint32 kExtraAttributes = 1u << 16;
         /**
-         * @brief 주인의 손 코드가 읽는 칸입니다(`PROPERTY( HandRead )`). 리플렉션 자동 읽기(`readProperties`)는 이 칸을 건너뛴다.
-         * @details 건너뛸 칸을 이름 목록으로 적으면 칸 이름을 바꿀 때 목록이 따라오지 않는다(언리얼 `UPROPERTY( SkipSerialization )` 자리).
+         * @brief XML 에서 자식 원소로 적는 칸입니다(`PROPERTY( ChildElement )`). 구조체는 원소 하나, 목록은 감싼 원소 안의 줄(`PropertyMetadata::_itemElement`)이다.
+         * @details 표시가 없는 칸은 속성 하나다. JSON · 바이너리는 이 표시와 상관없이 값 그대로 싣는다.
          */
-        static constexpr uint32 kHandRead = 1u << 16;
-        /** @brief 선언하지 않은 이름의 속성을 모두 받는 목록 칸입니다(`PROPERTY( ExtraAttributes )`). 원소 구조체의 첫 칸이 속성 이름, 둘째 칸이 값이다(`XMLFields::readProperties`). */
-        static constexpr uint32 kExtraAttributes = 1u << 17;
+        static constexpr uint32 kChildElement = 1u << 17;
+        /** @brief XML 에서 부모 바로 아래 되풀이하는 자식 원소의 목록입니다(`PROPERTY( RepeatedElement )`). 원소 이름은 칸 이름이다. */
+        static constexpr uint32 kRepeatedElement = 1u << 18;
+        /** @brief 적었으면 원소가 하나 이상이어야 하는 목록입니다(`PROPERTY( NonEmpty )`). 글 형식의 칸 읽기(`XMLFields` · `JSONFields`)가 본다. */
+        static constexpr uint32 kNonEmpty = 1u << 19;
+        /**
+         * @brief XML 원소의 본문 글이 값인 칸입니다(`PROPERTY( ElementText )`, `<layer name="cost">1 2 3</layer>`). 형식마다 하나다.
+         * @details 빈 본문은 적지 않은 것이다. 목록 칸은 속성 글 목록과 같은 구분자로 낱말을 잇는다. JSON · 바이너리는 이 표시와 상관없이 값 그대로 싣는다.
+         */
+        static constexpr uint32 kElementText = 1u << 20;
+        /**
+         * @brief 글 칸이 JSON 값의 원문(한 줄)입니다(`PROPERTY( RawJSON )`). `"글"` 의 따옴표 · `true` · `[1,2]` 가 그대로 남아 다시 쓰면 같은 값이다.
+         * @details 빈 글은 적지 않은 것이다. 열린 이름 목록(`kExtraAttributes`)의 값 칸에 달면 목록이 받는 값도 원문이다. XML · 바이너리는 이 표시와 상관없이 글로 싣는다.
+         */
+        static constexpr uint32 kRawJSON = 1u << 21;
 
         /** @brief 비트 자리(`1u << 자리`)마다 플래그 이름입니다. 진단 · 문서가 이 표 하나를 읽는다. */
         static constexpr const utf8* kArrName[] = { "HasMinRange", "HasMaxRange", "ReadOnly", "XMLAttribute", "AssetPath", "Transient", "SkipIfEmpty", "Replicated", "Required",
-                                                    "InheritKey", "SaveGame", "Interp", "RuntimeState", "RequiredAtRoot", "InheritParent", "LooseNumber", "HandRead", "ExtraAttributes" };
-        static_assert( ( kExtraAttributes << 1 ) == ( 1u << SW_COUNT_OF( kArrName ) ), "kArrName must have one name per flag bit" );
+                                                    "InheritKey", "SaveGame", "Interp", "RuntimeState", "RequiredAtRoot", "InheritParent", "LooseNumber", "ExtraAttributes",
+                                                    "ChildElement", "RepeatedElement", "NonEmpty", "ElementText", "RawJSON" };
+        static_assert( ( kRawJSON << 1 ) == ( 1u << SW_COUNT_OF( kArrName ) ), "kArrName must have one name per flag bit" );
     };
 
     /// @brief `PROPERTY()` 에 적은 런타임 메타데이터입니다. 기본값, 범위, 직렬화 · 복제 · 세이브 플래그를 담습니다.
@@ -168,6 +183,8 @@ namespace sw
          * @details 검증(`ReflectionValidation`)과 인스펙터 고르기 목록이 함께 읽어서 에디터 메타데이터가 아니라 런타임 메타데이터에 둔다. 에디터 단위는 타입 등록과 따로 붙는다.
          */
         hashed_string _nameSource;
+        /** @brief 자식 원소 목록 칸(`kChildElement`)의 줄 이름입니다(`PROPERTY( ItemElement = "node" )`). 비면 `item` 이다. */
+        string _itemElement;
         /**
          * @brief 필드 이름 꼴 허용 범위(`PROPERTY( Min = "-_halfSize", Max = "_halfSize" )`)의 아래 · 위 경계를 인스턴스에서 읽는 함수입니다. 없으면 nullptr 입니다.
          * @details 경계가 실행 시간에 정해지므로 숫자(`_minRange`) 하나로는 담지 못한다. 생성기가 같은 타입의 필드 하나를 가리키는 경계에만 만든다.
@@ -179,7 +196,7 @@ namespace sw
         PropertyRangeReadFunction _pReadMaxRange;
         /**
          * @brief `EditCondition` 식을 판정하는 함수입니다. 조건이 없으면 nullptr 입니다. 글(`PropertyEditorMetadata::_editCondition`)은 문서 · 덤프용입니다.
-         * @details 생성기가 멤버 읽기와 칸 타입으로 한정한 열거자로 내므로 없는 이름 · 열거자는 컴파일 오류다. 비공개 칸을 읽으려면 `Registrar<T>` 안에서 나가야 해서
+         * @details 생성기가 멤버 읽기와 칸 타입으로 한정한 열거자로 내므로 없는 이름 · 열거자는 컴파일 오류다. 비공개 칸을 읽으려면 `DescProvider<T>` 안에서 나가야 해서
          *          에디터 메타데이터 단위가 아니라 등록 단위에 있다(포인터 하나).
          */
         PropertyEditConditionFunction _pEditCondition;

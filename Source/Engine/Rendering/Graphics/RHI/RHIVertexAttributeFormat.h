@@ -87,7 +87,7 @@ namespace sw
         /** @brief 메시 위치 스트림(float3)의 슬롯 · 원소 크기입니다. 깊이 · 그림자 패스는 이 스트림만 읽는다(언리얼의 위치 전용 스트림). */
         inline constexpr uint32 kMeshPositionSlot   = 0;
         inline constexpr uint32 kMeshPositionStride = static_cast<uint32>( sizeof( float32 ) * 3u );
-        /** @brief 메시 속성 스트림(노멀 · UV · 색 · 탄젠트)의 슬롯입니다. 원소 크기는 메시 정점 형식이 정한다(`getMeshAttributeStride`). */
+        /** @brief 메시 속성 스트림(노멀 · UV · 색 · 탄젠트)의 슬롯입니다. 원소 크기는 메시 정점 형식이 정한다(`MeshVertexTable::getMeshAttributeStride`). */
         inline constexpr uint32 kMeshAttributeSlot = 2;
         /** @brief 정점 버퍼 슬롯 수입니다(위치 · 인스턴스 슬롯 스트림 · 속성). */
         inline constexpr uint32 kVertexBufferSlotCount = 3;
@@ -122,33 +122,41 @@ namespace sw
         inline constexpr uint32 kVertexAttributeCount = static_cast<uint32>( sizeof( arrPackedMeshVertexAttribute ) / sizeof( arrPackedMeshVertexAttribute[0] ) );
         static_assert( kVertexAttributeCount == sizeof( arrHighPrecisionMeshVertexAttribute ) / sizeof( arrHighPrecisionMeshVertexAttribute[0] ), "the two mesh vertex tables must list the same attributes" );
 
-        /** @brief 메시 정점 형식의 속성 표입니다(`kVertexAttributeCount` 칸). */
-        constexpr const RHIVertexAttribute* getMeshVertexAttributes( MeshVertexFormat format )
+        /** @brief 메시 정점 형식마다의 속성 표 · 원소 크기를 줍니다. */
+        struct MeshVertexTable
         {
-            return format == MeshVertexFormat::HighPrecision ? arrHighPrecisionMeshVertexAttribute : arrPackedMeshVertexAttribute;
-        }
-        /** @brief 메시 정점 형식의 속성 스트림 원소 크기(바이트)입니다. */
-        constexpr uint32 getMeshAttributeStride( MeshVertexFormat format )
-        {
-            return format == MeshVertexFormat::HighPrecision ? static_cast<uint32>( sizeof( RHIHighPrecisionMeshAttributes ) ) : static_cast<uint32>( sizeof( RHIPackedMeshAttributes ) );
-        }
-        /** @brief 정점 버퍼 슬롯 하나의 원소 크기(바이트)입니다. 속성 슬롯은 메시 정점 형식이 정한다. */
-        constexpr uint32 getVertexSlotStride( MeshVertexFormat format, uint32 slot )
-        {
-            return slot == kMeshPositionSlot ? kMeshPositionStride : ( slot == kInstanceSlotStreamSlot ? kInstanceSlotStreamStride : getMeshAttributeStride( format ) );
-        }
-        constexpr bool isMeshVertexTableAligned()
-        {
-            for ( uint32 index = 0; index < kVertexAttributeCount; ++index )
+            /** @brief 메시 정점 형식의 속성 표입니다(`kVertexAttributeCount` 칸). */
+            static constexpr const RHIVertexAttribute* getAttributes( MeshVertexFormat format )
             {
-                const RHIVertexAttribute& packed       = arrPackedMeshVertexAttribute[index];
-                const RHIVertexAttribute& full         = arrHighPrecisionMeshVertexAttribute[index];
-                const bool                bSameBinding = packed._location == full._location && packed._inputSlot == full._inputSlot && packed._bPerInstance == full._bPerInstance;
-                if ( bSameBinding == false || packed._location != index )
-                    return false;
+                return format == MeshVertexFormat::HighPrecision ? arrHighPrecisionMeshVertexAttribute : arrPackedMeshVertexAttribute;
             }
-            return true;
-        }
-        static_assert( isMeshVertexTableAligned(), "the mesh vertex tables must agree on location (= row) and slot, and differ only in format and offset" );
+
+            /** @brief 메시 정점 형식의 속성 스트림 원소 크기(바이트)입니다. */
+            static constexpr uint32 getMeshAttributeStride( MeshVertexFormat format )
+            {
+                return format == MeshVertexFormat::HighPrecision ? static_cast<uint32>( sizeof( RHIHighPrecisionMeshAttributes ) ) : static_cast<uint32>( sizeof( RHIPackedMeshAttributes ) );
+            }
+
+            /** @brief 정점 버퍼 슬롯 하나의 원소 크기(바이트)입니다. 속성 슬롯은 메시 정점 형식이 정한다. */
+            static constexpr uint32 getVertexSlotStride( MeshVertexFormat format, uint32 slot )
+            {
+                return slot == kMeshPositionSlot ? kMeshPositionStride : ( slot == kInstanceSlotStreamSlot ? kInstanceSlotStreamStride : getMeshAttributeStride( format ) );
+            }
+
+            static constexpr bool isAligned()
+            {
+                for ( uint32 index = 0; index < kVertexAttributeCount; ++index )
+                {
+                    const RHIVertexAttribute& packed       = arrPackedMeshVertexAttribute[index];
+                    const RHIVertexAttribute& full         = arrHighPrecisionMeshVertexAttribute[index];
+                    const bool                bSameBinding = packed._location == full._location && packed._inputSlot == full._inputSlot && packed._bPerInstance == full._bPerInstance;
+                    if ( bSameBinding == false || packed._location != index )
+                        return false;
+                }
+                return true;
+            }
+        };
+
+        static_assert( MeshVertexTable::isAligned(), "the mesh vertex tables must agree on location (= row) and slot, and differ only in format and offset" );
     } // namespace constant::render
 } // namespace sw

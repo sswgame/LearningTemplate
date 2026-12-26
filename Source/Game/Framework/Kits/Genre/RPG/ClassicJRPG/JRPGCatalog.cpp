@@ -64,6 +64,7 @@ namespace sw
         , _curve{}
         , _passiveCatalog{}
         , _passiveRules{}
+        , _currency{}
     {
     }
 
@@ -78,10 +79,15 @@ namespace sw
         _curve = ExperienceCurve{};
         _passiveCatalog.clear();
         _passiveRules = PassiveRules{};
+        _currency     = hashed_string{};
     }
 
     XMLElementReadResult JRPGCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
+        auto [rootDef, bRootRead] = root.readProperties<JRPGCatalogRootDef>( context );
+        if ( bRootRead == false )
+            return XMLElementReadResult::makeFailed();
+        _currency = rootDef._currency;
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<JRPGCatalog>;
         static constexpr Element kArrElement[] = {
@@ -96,7 +102,7 @@ namespace sw
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
-        // 전투는 모르는 주문을 위력 0 으로 터뜨린다 — 오타가 말없이 시전만 하는 적이 되지 않게 참조 표(`engine/settings/datacatalogreferences.xml`)가 로드를 멈춘다.
+        // 전투는 모르는 주문을 위력 0 으로 터뜨린다 — 오타가 말없이 시전만 하는 적이 되지 않게 참조 표(`engine/settings/data_catalog_references.xml`)가 로드를 멈춘다.
         return result;
     }
 
@@ -180,6 +186,6 @@ namespace sw
         return true;
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<JRPGCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<JRPGCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( JRPGCatalog, JRPGCatalog, SW_KIT_API, JRPGCatalog::kAssetType.withLoader( AssetTypeLoader::of<JRPGCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

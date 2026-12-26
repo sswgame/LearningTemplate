@@ -328,8 +328,8 @@ namespace sw
             // 구간은 서비스 이름으로 여기서 한 번 받는다 — 서비스마다 손으로 구간을 걸지 않아도 새 서비스가 계측에서 빠지지 않는다.
             const utf8* pName = service.getSubsystemName();
             // 프레임 일이 없는 서비스는 `completeFrameJob` 구간을 받지 않는다(불리지 않는다 — 구간 슬롯을 아낀다).
-            const ProfileScopeID updateScopeID   = FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.service.", pName, &ProfileStatGroup::kSceneService, __func__ );
-            const ProfileScopeID completeScopeID = pRegistration->hasFrameJob() ? FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.serviceJob.", pName, nullptr, __func__ ) : ProfileScopeID{};
+            const ProfileScopeID updateScopeID   = FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.service.", pName, &ProfileStatGroup::kSceneService );
+            const ProfileScopeID completeScopeID = pRegistration->hasFrameJob() ? FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.serviceJob.", pName, nullptr ) : ProfileScopeID{};
             listCreated.push_back( SceneSubsystemEntry{ pRegistration, &service, updateScopeID, completeScopeID } );
         }
         SubsystemCollection& collection = _pState->_sceneScope;
@@ -691,9 +691,9 @@ namespace sw
         {
             GameObject* const pReplacement = manager.resolveGameObject( replacement );
             if ( pReplacement == nullptr || pReplacement->isDestroyed() )
-                return false;
+                return DestroyUndoResult::Refused;
             manager.removeGameObject( pReplacement, key );
-            return true;
+            return DestroyUndoResult::Undone;
         } );
     }
 
@@ -1124,7 +1124,7 @@ namespace sw
 
     bool GameObjectManager::isComponentOfType( const Component& component, const TypeInfo* pToType )
     {
-        return isTypeDerivedFrom( component.getCachedTypeInfo(), pToType );
+        return TypeCastUtil::isTypeDerivedFrom( component.getCachedTypeInfo(), pToType );
     }
 
     TypedHandleResult GameObjectManager::resolveTypedHandleResult( ComponentHandle handle, const TypeInfo* pToType ) const

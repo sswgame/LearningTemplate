@@ -20,7 +20,7 @@ namespace sw::editor
     {
         struct MultiplayerSessionViewModelInternal
         {
-            /** @brief `netplay.start` 의 씬 인자 머리입니다(`scene=game/…/a.scene.xml`). */
+            /** @brief `netplay.start` 의 씬 인자 머리입니다(`scene=game/…/a.scene.xml` 이나 `scene=guid:…`). */
             static constexpr string_view kSceneArgumentPrefix = "scene=";
             /** @brief `netplay.wait` 의 기본 시한(초)입니다. */
             static constexpr int32 kDefaultWaitSeconds = 60;

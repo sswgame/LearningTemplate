@@ -231,8 +231,8 @@ namespace sw
         void setWorldGeneration( INetPeers& peers, uint8 generation );
         /** @brief @p generation 이 @p localGeneration 의 앞인지 뒤인지입니다. 1 ~ 255 를 돌고 0 은 "월드 없음" 이다. */
         static WorldOrder compareWorld( uint8 generation, uint8 localGeneration );
-        /** @brief 월드 범위 메시지가 다른 월드의 것이면 true 입니다. 세대 바이트가 없으면(깨진 메시지 — 처리기 앞에서 거른다) 같은 것으로 봅니다. */
-        bool isFromOtherWorld( const INetMessageHandler& handler, const uint8* pData, int32 size ) const;
+        /** @brief 월드 범위 메시지가 다른 월드의 것이거나, 서버가 연 월드에 들지 않은 연결이 보낸 것이면 true 입니다. 세대 바이트가 없으면(깨진 메시지 — 처리기 앞에서 거른다) 같은 것으로 봅니다. */
+        bool isFromOtherWorld( const INetPeers& peers, int32 connectionID, const INetMessageHandler& handler, const uint8* pData, int32 size ) const;
         /**
          * @brief 처리기마다 @p visit( handler ) 를 등록 순서대로 부릅니다.
          * @details 순회 중 해제 규칙은 `MulticastDelegate::broadcast` 와 같다. 알림 안에서 풀린 처리기는 그 자리에서 빠져 불리지 않고(칸만 nullptr),

@@ -1,11 +1,11 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/File/UserDataPath.h"
-#include "Core/Process/Process.h"
 
+#include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestProcessRoots )
@@ -35,10 +35,8 @@ SW_TEST_CASE( ProcessRootsTest, SourceTreeIsReadOnlyFromTheBuildBinaryFolder )
 SW_TEST_CASE( ProcessRootsTest, InstalledDataFolderIsUnderTheUserDataFolder )
 {
     const AbsolutePath binary = test::makeScratchPath( "install/Bin" );
-    string             previous;
-    const bool         bHadValue = Process::tryReadEnvironment( kUserDataRootVariable, previous );
-    const AbsolutePath userRoot  = test::makeScratchPath( "userdata" );
-    SW_REQUIRE_TRUE( Process::trySetEnvironment( kUserDataRootVariable, userRoot.str() ) );
+    const AbsolutePath userRoot = test::makeScratchPath( "userdata" );
+    const test::ScopedEnvironmentVariable rootOverride{ kUserDataRootVariable, userRoot.str() };
 #if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
     SW_EXPECT_TRUE( ProcessRoots::findInstalledDataFolder( binary, "Hub" ) == userRoot.join( "hub" ) );
     SW_EXPECT_FALSE( ProcessRoots::findInstalledDataFolder( binary, "Hub" ) == ProcessRoots::findInstalledDataFolder( binary, "Other" ) );
@@ -47,10 +45,6 @@ SW_TEST_CASE( ProcessRootsTest, InstalledDataFolderIsUnderTheUserDataFolder )
 #else
     #error "Unsupported platform"
 #endif
-    if ( bHadValue )
-        SW_EXPECT_TRUE( Process::trySetEnvironment( kUserDataRootVariable, previous ) );
-    else
-        SW_EXPECT_TRUE( Process::tryUnsetEnvironment( kUserDataRootVariable ) );
 }
 
 /**
@@ -69,7 +63,7 @@ SW_TEST_CASE( ProcessRootsTest, WriteRootsAreSeparate )
         for ( size_t inner = 0; inner < kRootCount; ++inner )
         {
             if ( outer != inner )
-                SW_EXPECT_FALSE( PathText::isPathUnderRoot( arrRoot[outer].str(), arrRoot[inner].str(), RootInclusion::IncludeRoot ) );
+                SW_EXPECT_FALSE( PathUtil::isPathUnderRoot( arrRoot[outer].str(), arrRoot[inner].str(), RootInclusion::IncludeRoot ) );
         }
     }
 }
@@ -86,11 +80,11 @@ SW_TEST_CASE( ProcessRootsTest, SourceTreeSharedRootsAreUnderTheBuildFolder )
     const AbsolutePath build = roots._project.join( "build" );
     for ( const AbsolutePath* pRoot : { &roots._cache, &roots._state } )
     {
-        SW_EXPECT_TRUE( PathText::isPathUnderRoot( build.str(), pRoot->str(), RootInclusion::ExcludeRoot ) );
-        SW_EXPECT_FALSE( PathText::isPathUnderRoot( roots._binary.str(), pRoot->str(), RootInclusion::IncludeRoot ) );
+        SW_EXPECT_TRUE( PathUtil::isPathUnderRoot( build.str(), pRoot->str(), RootInclusion::ExcludeRoot ) );
+        SW_EXPECT_FALSE( PathUtil::isPathUnderRoot( roots._binary.str(), pRoot->str(), RootInclusion::IncludeRoot ) );
     }
-    SW_EXPECT_FALSE( PathText::isPathUnderRoot( roots._cache.str(), roots._state.str(), RootInclusion::IncludeRoot ) );
-    SW_EXPECT_FALSE( PathText::isPathUnderRoot( roots._state.str(), roots._cache.str(), RootInclusion::IncludeRoot ) );
+    SW_EXPECT_FALSE( PathUtil::isPathUnderRoot( roots._cache.str(), roots._state.str(), RootInclusion::IncludeRoot ) );
+    SW_EXPECT_FALSE( PathUtil::isPathUnderRoot( roots._state.str(), roots._cache.str(), RootInclusion::IncludeRoot ) );
 }
 
 SW_TEST_FILE_END()

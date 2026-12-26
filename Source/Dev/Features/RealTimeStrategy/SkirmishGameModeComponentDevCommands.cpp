@@ -39,7 +39,7 @@ namespace sw
 
             [[nodiscard]] static expected<SkirmishGameModeComponent*, DevCommandFailure> findDirector()
             {
-                GameObjectManager* const   pManager  = engine::findActiveObjectManager();
+                GameObjectManager* const   pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
                 SkirmishGameModeComponent* pDirector = pManager != nullptr ? SkirmishGameModeComponent::findInScene( *pManager ) : nullptr;
                 if ( pDirector == nullptr )
                     return DevCommandFailure::make( "skirmish: no skirmish director in the active scene" );
@@ -164,7 +164,8 @@ namespace sw
                 return DevCommandReply::okFormat( "skirmish: replay started" );
             }
 
-            /** @brief 이 화면 플레이어의 @p defID 유닛 전부에게 명령을 내립니다. 대상은 그 좌표의 유닛입니다. */
+            /** @brief @p kSide 의 @p defID 유닛 전부에게 명령을 내립니다. 대상은 그 좌표의 유닛입니다. */
+            template <SkirmishSpawnSide kSide>
             static DevCommandResult runUnitCommand( const vector<string>& listArgument )
             {
                 float3     point{};
@@ -178,7 +179,8 @@ namespace sw
                 const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findOpenDirector();
                 if ( director.has_value() == false )
                     return DevCommandFailure::make( director.error() );
-                const int32         player = ( *director )->getLocalPlayer();
+                const int32         localPlayer = ( *director )->getLocalPlayer();
+                const int32         player      = kSide == SkirmishSpawnSide::Own ? localPlayer : ( localPlayer == 0 ? 1 : 0 );
                 const hashed_string defID( listArgument[1].c_str() );
                 RTSCommand          command;
                 command._kind = bSmart ? RTSCommandKind::Smart : ( bUnload ? RTSCommandKind::Unload : RTSCommandKind::Gate );
@@ -196,7 +198,7 @@ namespace sw
                     if ( bChosen && static_cast<int32>( command._listUnit.size() ) < RTSCommand::kMaxUnitCount )
                         command._listUnit.push_back( unit._id );
                 } );
-                const int32 applied = ( *director )->submitCommand( std::move( command ) );
+                const int32 applied = kSide == SkirmishSpawnSide::Own ? ( *director )->submitCommand( std::move( command ) ) : ( *director )->getMutableMatch().applyCommand( player, command );
                 return DevCommandReply::okFormat( "skirmish: %# applied to %#", listArgument[0].c_str(), applied );
             }
         };
@@ -207,7 +209,9 @@ namespace sw
     SW_DEV_COMMAND( SkirmishSpawnEnemy, "skirmish.spawnEnemy", "skirmish.spawnEnemy <unit> <x> <z>", "Place a finished unit or building for the opponent (single screen only)",
                     &SkirmishGameModeComponentDevCommandsInternal::runSpawn<SkirmishSpawnSide::Enemy> );
     SW_DEV_COMMAND( SkirmishCommand, "skirmish.command", "skirmish.command <smart|unload|gate|trade> <unit> <x> <z>", "Order every unit of one kind of this screen's player; the target is the unit at the point",
-                    &SkirmishGameModeComponentDevCommandsInternal::runUnitCommand );
+                    &SkirmishGameModeComponentDevCommandsInternal::runUnitCommand<SkirmishSpawnSide::Own> );
+    SW_DEV_COMMAND( SkirmishCommandEnemy, "skirmish.commandEnemy", "skirmish.commandEnemy <smart|unload|gate|trade> <unit> <x> <z>", "Order every unit of one kind of the opponent (single screen only)",
+                    &SkirmishGameModeComponentDevCommandsInternal::runUnitCommand<SkirmishSpawnSide::Enemy> );
     SW_DEV_COMMAND( SkirmishGrant, "skirmish.grant", "skirmish.grant <resource> <amount>", "Add a resource to this screen's player (single screen only)",
                     &SkirmishGameModeComponentDevCommandsInternal::runGrant );
     SW_DEV_COMMAND( SkirmishReplay, "skirmish.replay", "skirmish.replay", "Restart the match and play this screen's commands again",

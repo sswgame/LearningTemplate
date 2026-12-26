@@ -16,8 +16,6 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
-#include <cmath>
-
 namespace sw
 {
     namespace
@@ -346,7 +344,7 @@ namespace sw
 
             static bool isTrue( float64 value )
             {
-                return value != 0.0 && std::isnan( value ) == false;
+                return value != 0.0 && MathUtil::isNan( value ) == false;
             }
 
             static float64 toNumber( bool bValue )

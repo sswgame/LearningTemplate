@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -48,11 +49,11 @@ namespace
     /** @brief 판이 오른 훅이 다 돌 때까지 다시 돌기를 거듭 부르고 부른 수를 돌려줍니다. 끝나지 않으면 @p maxCallCount 에서 멈춘다. */
     int32 replayUntilDone( MemoryServiceDatabase& database, const vector<AccountDeletionHookEntry>& listEntry, int32 maxCount, int32 maxCallCount )
     {
-        int32 callCount = 0;
-        bool  bDone     = false;
-        while ( bDone == false && callCount < maxCallCount )
+        int32                 callCount = 0;
+        ServiceBackfillReport report;
+        while ( report._bDone == false && callCount < maxCallCount )
         {
-            const ServiceStoreResult replayed = LoginStoreLogic::replayAccountDeletionHook( database, listEntry, maxCount, Duration::zero(), kNow, bDone );
+            const ServiceStoreResult replayed = LoginStoreLogic::replayAccountDeletionHook( database, listEntry, maxCount, Duration::zero(), kNow, report );
             ++callCount;
             SW_EXPECT_TRUE( replayed == ServiceStoreResult::Ok );
             if ( replayed != ServiceStoreResult::Ok )
@@ -100,7 +101,7 @@ namespace
             return prepared;
         }
 
-        LoginServiceResult registerAccount( string_view name, string_view password )
+        LoginServiceResult registerAccount( string_view name, string_view password, uint64 seedAccountID = 0, uint64* pOutAccountID = nullptr )
         {
             const LoginCredential    credential{ string( name ), string( password ) };
             const LoginServiceResult valid = LoginStoreLogic::validateNewCredential( credential ); // 서비스가 해시를 맡기기 전에 본다
@@ -108,7 +109,7 @@ namespace
                 return valid;
             LoginStoreResult result;
             LoginStoreLogic  logic( database, crypto, settings, ticketAuthority, result );
-            return logic.registerAccount( credential, prepare( password ), nullptr );
+            return logic.registerAccount( credential, prepare( password ), pOutAccountID, seedAccountID );
         }
 
         /** @brief 읽기 단계의 문제를 해시합니다(해시 줄의 몫). */
@@ -167,6 +168,16 @@ SW_TEST_CASE( LoginStoreLogicTest, RegisterThenLogin )
     SW_REQUIRE_TRUE( fixture.login( "ALICE_01", "correct horse", grant ) == LoginResult::Ok );
     SW_EXPECT_TRUE( grant._token.isEmpty() == false );
     SW_EXPECT_TRUE( grant._expiresAt > kNow );
+}
+
+/** @brief [LoginStoreLogicTest] 시드 계정은 정한 id 로 만들어지고, 이미 쓰는 id 는 새 무작위 id 로 바꾸지 않고 거절한다 */
+SW_TEST_CASE( LoginStoreLogicTest, SeedAccountKeepsItsID )
+{
+    Fixture fixture;
+    uint64  accountID = 0;
+    SW_REQUIRE_TRUE( fixture.registerAccount( "Seed_01", "correct horse", 9001, &accountID ) == LoginResult::Ok );
+    SW_EXPECT_EQUAL( 9001u, accountID );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.registerAccount( "Seed_02", "correct horse", 9001 )._errorCode );
 }
 
 /** @brief [LoginStoreLogicTest] 틀린 비밀번호와 없는 계정은 같은 결과(WrongCredentials)다 — 어느 쪽인지 알리지 않는다 */
@@ -552,9 +563,10 @@ SW_TEST_CASE( LoginStoreLogicTest, RaisedDeletionHookRunsAgainForDeletedAccounts
         AccountDeletionHookEntry{   &raised,    "raised"}
     };
 
-    bool bDone = true;
-    SW_EXPECT_TRUE( LoginStoreLogic::replayAccountDeletionHook( fixture.database, listEntry, 1, Duration::zero(), kNow, bDone ) == ServiceStoreResult::Conflict );
-    SW_EXPECT_FALSE( bDone );
+    ServiceBackfillReport report;
+    report._bDone = true;
+    SW_EXPECT_TRUE( LoginStoreLogic::replayAccountDeletionHook( fixture.database, listEntry, 1, Duration::zero(), kNow, report ) == ServiceStoreResult::Conflict );
+    SW_EXPECT_FALSE( report._bDone );
     SW_EXPECT_EQUAL( 3, replayUntilDone( fixture.database, listEntry, 1, 8 ) ); // 계정 둘과 끝 확인
     SW_REQUIRE_EQUAL( size_t{ 3 }, raised._listAccountID.size() );
     SW_EXPECT_EQUAL( kDeletedLow, raised._listAccountID[0] );

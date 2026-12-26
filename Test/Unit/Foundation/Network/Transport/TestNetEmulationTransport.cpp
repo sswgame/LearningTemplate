@@ -11,6 +11,20 @@
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
+    struct NetEmulationTransportTestAccess
+    {
+        /** @brief 회선 상태를 들고 있는 목적지 수입니다. 덮어쓴 조건이 있거나 줄 선 패킷이 있는 곳만 든다. */
+        static size_t getLinkCount( const NetEmulationTransport& transport )
+        {
+            ScopedLock<mutex> lock{ transport._mutex };
+            return transport._mapLink.size();
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestNetEmulationTransport )
 
 // 네트워크 흉내 — 지연 · 흔들림, 손실 · 중복 비율, 일부러 늦춘 패킷이 앞지르기를 당함, 대역폭 줄과 큐 넘침, 연결별 덮어쓰기, 깨짐(한 바이트), 꺼지면 그대로.
@@ -161,6 +175,59 @@ SW_TEST_CASE( NetEmulationTest, BandwidthQueuesPerLinkAndOverridesOneConnection 
     // 덮어쓰기를 풀면 기본(꺼짐)이다.
     link._sender.clearConditions( NetAddress::makeLoopback( 7001 ) );
     SW_EXPECT_FALSE( link._sender.findConditions( NetAddress::makeLoopback( 7001 ) ).isActive() );
+}
+
+/**
+ * @brief [NetEmulationTest] 회선 상태는 덮어쓴 조건이나 줄 선 패킷이 있는 목적지만 든다 — 그대로 넘긴 목적지와 줄이 빈 목적지는 남기지 않는다
+ * @details 남기면 한 번이라도 보낸 주소(위조 주소로 가는 답 포함)가 모두 쌓이고, 목록이던 때는 보낼 때마다 그 수만큼 훑었다.
+ */
+SW_TEST_CASE( NetEmulationTest, LinkStateIsKeptOnlyWhileADestinationNeedsIt )
+{
+    NetEmulationTestLink link;
+    const uint8          byte = 1;
+    for ( uint16 port = 8000; port < 8100; ++port ) // 조건이 꺼져 있으면 목적지가 몇이든 칸을 만들지 않는다
+    {
+        SW_REQUIRE_TRUE( link._sender.send( NetAddress::makeLoopback( port ), &byte, 1 ) );
+    }
+    SW_EXPECT_EQUAL( size_t( 0 ), NetEmulationTransportTestAccess::getLinkCount( link._sender ) );
+
+    NetEmulationConditions conditions;
+    conditions._latency = Duration::fromMilliseconds( 50 );
+    link._sender.setDefaultConditions( conditions );
+    for ( uint16 port = 8000; port < 8100; ++port )
+    {
+        SW_REQUIRE_TRUE( link._sender.send( NetAddress::makeLoopback( port ), &byte, 1 ) );
+    }
+    SW_EXPECT_EQUAL( size_t( 100 ), NetEmulationTransportTestAccess::getLinkCount( link._sender ) ); // 줄 선 동안은 든다
+    SW_EXPECT_EQUAL( size_t( 100 ), link._sender.getQueuedCount() );
+    link._sender.update( kStart + Duration::fromMilliseconds( 60 ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), link._sender.getQueuedCount() );
+    SW_EXPECT_EQUAL( size_t( 0 ), NetEmulationTransportTestAccess::getLinkCount( link._sender ) ); // 줄이 비면 지운다
+
+    // 덮어쓴 목적지는 줄이 비어도 남는다. 덮어쓰기를 풀면 기본 조건으로 돌아가고, 줄 선 패킷이 나간 뒤에 지운다.
+    const NetAddress       slowAddress = NetAddress::makeLoopback( 8000 );
+    NetEmulationConditions slow;
+    slow._latency = Duration::fromMilliseconds( 200 );
+    link._sender.setConditions( slowAddress, slow );
+    SW_EXPECT_EQUAL( size_t( 1 ), NetEmulationTransportTestAccess::getLinkCount( link._sender ) );
+    SW_REQUIRE_TRUE( link._sender.send( slowAddress, &byte, 1 ) );
+    link._sender.clearConditions( slowAddress );
+    SW_EXPECT_EQUAL( size_t( 1 ), NetEmulationTransportTestAccess::getLinkCount( link._sender ) );
+    SW_EXPECT_TRUE( link._sender.findConditions( slowAddress )._latency == conditions._latency );
+    link._sender.update( kStart + Duration::fromMilliseconds( 300 ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), link._sender.getQueuedCount() );
+    SW_EXPECT_EQUAL( size_t( 0 ), NetEmulationTransportTestAccess::getLinkCount( link._sender ) );
+
+    link._sender.clearConditions( NetAddress::makeLoopback( 8001 ) ); // 덮어쓴 적 없는 목적지를 풀어도 칸을 만들지 않는다
+    SW_EXPECT_EQUAL( size_t( 0 ), NetEmulationTransportTestAccess::getLinkCount( link._sender ) );
+
+    // 큐 상한이 패킷을 버리면 줄 선 것이 없다 — 칸도 남기지 않는다.
+    conditions._maxQueuedBytes = 1;
+    link._sender.setDefaultConditions( conditions );
+    const uint8 arrTwoBytes[2]{ 1, 2 };
+    SW_REQUIRE_TRUE( link._sender.send( NetAddress::makeLoopback( 8002 ), arrTwoBytes, 2 ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), link._sender.getQueuedCount() );
+    SW_EXPECT_EQUAL( size_t( 0 ), NetEmulationTransportTestAccess::getLinkCount( link._sender ) );
 }
 
 /**

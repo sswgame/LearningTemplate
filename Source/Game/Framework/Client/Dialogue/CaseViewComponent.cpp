@@ -4,7 +4,9 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/Radians.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -18,6 +20,8 @@
 
 #include "Game/Framework/Client/HUD/HUDControllerComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
+#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Gameplay/Deduction/ForensicComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Deduction/InvestigationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
@@ -102,6 +106,12 @@ namespace sw
 
     bool CaseViewComponent::showPage( string_view pageName )
     {
+        // 쪽을 바꾸면 살피기를 닫고 넘기기 방식을 바꾼다(러너 상태) — 고른 줄과 같이 기록한다.
+        return submit( CaseViewComponentInternal::kPageShow, hashed_string( pageName ), 0 );
+    }
+
+    bool CaseViewComponent::applyPage( string_view pageName )
+    {
         const optional<CaseViewPage> page = tryParseEnum<CaseViewPage>( pageName );
         if ( page.has_value() == false )
             return false;
@@ -118,34 +128,65 @@ namespace sw
 
     bool CaseViewComponent::pickRow( int32 row )
     {
-        using Internal = CaseViewComponentInternal;
         vector<PanelRow> listRow;
         populateRows( listRow );
         const bool bInRange = 0 <= row && row < static_cast<int32>( listRow.size() );
         if ( bInRange == false )
             return false;
-        const PanelRow&          picked  = listRow[static_cast<size_t>( row )];
+        const PanelRow& picked = listRow[static_cast<size_t>( row )];
+        return picked._command != CaseViewComponentInternal::kLabel && submit( picked._command, picked._id, picked._argument );
+    }
+
+    bool CaseViewComponent::submit( int32 verb, const hashed_string& id, int32 argument )
+    {
+        // 줄 번호는 지금 쪽 · 언어에 매여 있어 싣지 않는다. 그 줄이 하는 일을 싣는다.
+        const string_view text = id.view();
+        BitWriter         command;
+        command.writeVarInt( verb );
+        command.writeVarInt( argument );
+        command.writeBlob( reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) );
+        bool       bDone     = false;
+        const bool bAccepted = ControlSystem::acceptCommand( getOwner(), command, [this, verb, &id, argument, &bDone]( const AcceptedGameCommand& /*accepted*/ )
+        { bDone = run( verb, id, argument ); } );
+        return bAccepted && bDone;
+    }
+
+    void CaseViewComponent::receiveCommand( BitReader& reader, const AcceptedGameCommand& /*accepted*/ )
+    {
+        const int32   verb     = reader.readVarInt<int32>();
+        const int32   argument = reader.readVarInt<int32>();
+        vector<uint8> idBytes;
+        const bool    bIDRead = reader.readBlob( idBytes, ControlIntent::kMaxCommandBytes );
+        if ( bIDRead == false || reader.hasFailed() )
+        {
+            SW_LOG_ERROR_ID( "CaseView.RecordedCommandBroken", "'%#' 의 기록된 메뉴 명령을 읽지 못해 건너뜁니다", getOwner().getName().c_str() );
+            return;
+        }
+        (void)run( verb, hashed_string( string_view( reinterpret_cast<const utf8*>( idBytes.data() ), idBytes.size() ) ), argument ); // 라이브에서 거절된 명령은 재생에서도 거절된다
+    }
+
+    bool CaseViewComponent::run( int32 verb, const hashed_string& name, int32 argument )
+    {
+        using Internal       = CaseViewComponentInternal;
+        const string_view id = name.view();
+        if ( verb == Internal::kPageShow )
+            return applyPage( id );
         DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
-        if ( picked._command == Internal::kLabel || pRunner == nullptr )
+        if ( pRunner == nullptr )
             return false;
         InvestigationComponent*  pInvestigation = getOwner().getComponent<InvestigationComponent>();
         ForensicComponent*       pForensic      = getOwner().getComponent<ForensicComponent>();
-        const string_view        id             = picked._id.view();
         const vector<ClueEntry>& listClue       = pRunner->getRecord().getEvidence().getClues();
-        const bool               bClue          = 0 <= picked._argument && picked._argument < static_cast<int32>( listClue.size() );
-        switch ( picked._command )
+        const bool               bClue          = 0 <= argument && argument < static_cast<int32>( listClue.size() );
+        switch ( verb )
         {
-            case Internal::kPageShow:
-            {
-                return showPage( id );
-            }
             case Internal::kConfirm:
             {
                 return pRunner->confirm();
             }
             case Internal::kChoose:
             {
-                return pRunner->selectChoice( picked._argument );
+                return pRunner->selectChoice( argument );
             }
             case Internal::kMode:
             {
@@ -186,7 +227,7 @@ namespace sw
             case Internal::kRotate:
             {
                 const float32 step = Internal::kTurnStep;
-                return pRunner->rotateEvidence( picked._argument == 0 ? step : 0.0f, picked._argument == 1 ? step : 0.0f );
+                return pRunner->rotateEvidence( argument == 0 ? step : 0.0f, argument == 1 ? step : 0.0f );
             }
             case Internal::kLook:
             {
@@ -202,11 +243,11 @@ namespace sw
             }
             case Internal::kShow:
             {
-                return pInvestigation != nullptr && bClue && pInvestigation->show( id, listClue[static_cast<size_t>( picked._argument )]._id.view() );
+                return pInvestigation != nullptr && bClue && pInvestigation->show( id, listClue[static_cast<size_t>( argument )]._id.view() );
             }
             case Internal::kConnect:
             {
-                return pInvestigation != nullptr && bClue && pInvestigation->connect( id, listClue[static_cast<size_t>( picked._argument )]._id.view() );
+                return pInvestigation != nullptr && bClue && pInvestigation->connect( id, listClue[static_cast<size_t>( argument )]._id.view() );
             }
             case Internal::kBeginTest:
             {
@@ -215,7 +256,7 @@ namespace sw
             case Internal::kApply:
             {
                 const ForensicTest* pTest = pForensic != nullptr ? pForensic->findActive() : nullptr;
-                return pTest != nullptr && pForensic->apply( picked._argument % pTest->_width, picked._argument / pTest->_width );
+                return pTest != nullptr && pForensic->apply( argument % pTest->_width, argument / pTest->_width );
             }
             case Internal::kMatch:
             {

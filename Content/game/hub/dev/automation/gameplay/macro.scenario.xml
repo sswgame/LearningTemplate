@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  스킬 매크로 — 무대 maps/gameplay/inventory_rules_demo 의 기본 매크로 combo(포션 → 회복 스킬).
+  ⑴ 퀵슬롯 매크로 칸이 두 행동을 차례로 낸다, ⑵ 다시 누르면 멈춘다.
+  실행: ctest -R Scenario.hub (체인)
+-->
+<Scenario name="game.gameplay.macro" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:27c9e62823327aa89667b1ba985f19f3"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
+	<DevCommand line="equipment.give Player potion_health"/>
+	<DevCommand line="equipment.give Player potion_health"/>
+	<DevCommand line="exec Player assignMacro 2 combo"/>
+	<Expect watch="QuickSlot.Entry" target="Player" key="2" is="Macro:combo"/>
+	<Expect watch="Macro.Text" target="Player" key="missing" is="-"/>
+
+	<DevCommand line="exec Player use 2"/>
+	<WaitUntil watch="Macro.Actions" target="Player" equals="2" timeoutFrames="120"/>
+	<Expect watch="Macro.Running" target="Player" is="-"/>
+	<Expect watch="Equipment.ItemCount" target="Player" key="potion_health" equals="1"/>
+	<Expect watch="Ability.Attribute" target="Player" key="Mana" equals="70"/>
+
+	<!-- 편집 화면: 줄 0 머리 · 1 다음 · 2 방식 · 3 반복 · 4~5 단계 · 6~10 단계 동작 · 11~12 퀵슬롯에서 추가 · 13 퀵슬롯에 올리기 -->
+	<DevCommand line="exec Player openGameMacroEditor"/>
+	<Expect watch="GameMacroEditor.Open" target="Player" equals="1"/>
+	<DevCommand line="exec Player pickMacroRow 13"/>
+	<Expect watch="QuickSlot.Entry" target="Player" key="3" is="Macro:combo"/>
+
+	<!-- 줄 18(자원 조건 줄): 첫 단계를 "Mana 75 이상" 으로 바꾸면 Mana 70 에서는 체력이 가득해도 포션을 쓰지 않는다. 한 번 더 누르면 조건이 없다 -->
+	<DevCommand line="exec Player pickMacroRow 18"/>
+	<DevCommand line="exec Player pickMacroRow 18"/>
+	<DevCommand line="exec Player pickMacroRow 18"/>
+	<DevCommand line="exec Player run combo"/>
+	<WaitUntil watch="Macro.Running" target="Player" is="-" timeoutFrames="120"/>
+	<Expect watch="Equipment.ItemCount" target="Player" key="potion_health" equals="1"/>
+	<DevCommand line="exec Player pickMacroRow 18"/>
+
+	<!-- 줄 16(체력 조건 줄):첫 단계(포션)를 "HP 0.75 이하" 로 바꾸면 체력이 가득할 때 포션을 쓰지 않는다 -->
+	<DevCommand line="exec Player pickMacroRow 16"/>
+	<DevCommand line="exec Player run combo"/>
+	<WaitUntil watch="Macro.Running" target="Player" is="-" timeoutFrames="120"/>
+	<Expect watch="Equipment.ItemCount" target="Player" key="potion_health" equals="1"/>
+
+	<!-- ⑵ 다시 누르면 멈춘다 -->
+	<DevCommand line="exec Player run combo"/>
+	<DevCommand line="exec Player run combo"/>
+	<Expect watch="Macro.Running" target="Player" is="-"/>
+
+	<!-- ⑶ 배낭을 메면 가방 칸이 4 개 늘고 벗으면 돌아온다 -->
+	<DevCommand line="equipment.give Player backpack_travel"/>
+	<DevCommand line="exec Player assignItem 3 backpack_travel"/>
+	<DevCommand line="exec Player use 3"/>
+	<Expect watch="Equipment.Worn" target="Player" key="Back" is="backpack_travel"/>
+	<WaitUntil watch="Inventory.SlotCount" target="Player" equals="6" timeoutFrames="10"/>
+	<DevCommand line="equipment.unequip Player Back"/>
+	<WaitUntil watch="Inventory.SlotCount" target="Player" equals="2" timeoutFrames="10"/>
+	<Pass/>
+</Scenario>

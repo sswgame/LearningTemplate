@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  비 오는 마당의 렌즈 물방울(LensWater 볼륨, lens_water_rain). 맑으면 볼륨을 꺼도 화면이 같고, 비가 오면 다르다.
+  실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_lens_water.scenario.xml -unattended
+-->
+<Scenario name="game.shooter_3d.shooter_3d_lens_water" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="shooter3d_rainyard"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Material.CollectionValue" target="guid:d4a6dcfaefbfafcfd96263788f8a8e54" key="Rain.x" equals="0" timeoutFrames="60"/>
+
+	<!-- ① 맑음 -->
+	<Variable name="gv_timeScale" value="0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="lens_water_dry.ppm"/>
+	<DevCommand line="object.active LensWater 0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="lens_water_dry_off.ppm"/>
+	<DevCommand line="object.active LensWater 1"/>
+	<Variable name="gv_timeScale" value="1"/>
+
+	<!-- ② 비 -->
+	<DevCommand line="cheat.weather rain"/>
+	<WaitUntil watch="Material.CollectionValue" target="guid:d4a6dcfaefbfafcfd96263788f8a8e54" key="Rain.x" equals="1" timeoutFrames="60"/>
+	<Variable name="gv_timeScale" value="0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="lens_water_rain.ppm"/>
+	<DevCommand line="object.active LensWater 0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="lens_water_rain_off.ppm"/>
+	<Variable name="gv_timeScale" value="1"/>
+
+	<ExpectImagesDiffer first="lens_water_dry.ppm" second="lens_water_dry_off.ppm" region="0,0,1,1" minDiffering="0" maxDiffering="0.001"/>
+	<ExpectImagesDiffer first="lens_water_rain.ppm" second="lens_water_rain_off.ppm" region="0,0,1,1" minDiffering="0.01"/>
+	<Pass/>
+</Scenario>

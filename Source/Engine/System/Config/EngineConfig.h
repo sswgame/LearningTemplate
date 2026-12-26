@@ -157,6 +157,9 @@ namespace sw
 
         PROPERTY( Required, Min = 0.0, Tooltip = "Contact start impulse (N s) at or above which an Impact reaction plays" )
         float32 _impactMinImpulse{};
+        /** @brief 충격량 문턱만으로는 무거운 배 · 상자가 물결에 까딱일 때마다 입수가 난다. */
+        PROPERTY( Required, Min = 0.0, Units = "m/s", Tooltip = "Fall speed at the water surface from which a body entering the water plays the Impact reaction of the water kind" )
+        float32 _waterEntryMinSpeed{};
         PROPERTY( Required, Min = 0.0, Units = "m/s", Tooltip = "Slip speed at the contact point from which a Slide reaction plays" )
         float32 _slideMinSpeed{};
         PROPERTY( Required, Min = 0.0, Units = "m/s", Tooltip = "Body speed along the surface from which a Roll reaction plays" )
@@ -782,7 +785,7 @@ namespace sw
 
     /**
      * @enum RHIDiagnosticSwitch
-     * @brief 장치를 만들 때 켜는 GPU 진단(검증 층 · DRED · GPU 브레드크럼)의 기본값입니다. 진단마다 시작 인자(`-rhi-validation` · `-rhi-dred` · `-rhi-breadcrumbs`, `=0` 은 끔)가 이긴다(`resolveRHIDiagnosticSwitch`).
+     * @brief 장치를 만들 때 켜는 GPU 진단(검증 층 · DRED · GPU 브레드크럼)의 기본값입니다. 진단마다 시작 인자(`-rhi-validation` · `-rhi-dred` · `-rhi-breadcrumbs`, `=0` 은 끔)가 이긴다(`RHIDiagnosticSwitches::resolveSwitch`).
      * @details 진단은 장치를 만들기 전에만 걸 수 있어 시작할 때 한 번 정한다 — 실행 중에 바꾸는 개발 변수가 아니다. 언리얼 Development 빌드의 `-d3ddebug` · `-gpucrashdebugging` 과 같다.
      *          게임은 Release 에서만 지어지므로 게임 결함은 Release 에서 인자로 켜서 본다.
      */
@@ -959,6 +962,19 @@ namespace sw
     };
 
     /**
+     * @struct AssetSearchSettings
+     * @brief 에셋을 찾는 도메인의 순서입니다. 설정 표가 서기 전에 구운 사본에서 이 섹션만 읽으므로(`BakedEngineConfig`) 내장 형식 칸만 둔다.
+     */
+    REFLECT()
+    struct SW_API AssetSearchSettings
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        vector<string> _listAssetSearchPriority; ///< 에셋 검색 우선순위(앞이 먼저)
+    };
+
+    /**
      * @struct EngineConfig
      * @brief `Config/Engine/EngineConfig.json` 이 담는 엔진 기동 설정입니다.
      * @details 이 헤더는 형식(타입 · 범위)만 정하고 값은 모두 그 파일에 있습니다(언리얼 `BaseEngine.ini` 와 같은 바탕 층). 그래서 파일은 모든 키를 적고
@@ -1004,7 +1020,7 @@ namespace sw
         uint32 _maxGameStepPerFrame{};
 
         PROPERTY()
-        vector<string> _listAssetSearchPriority{}; ///< 에셋 검색 우선순위(앞이 먼저)
+        AssetSearchSettings _assetSearch; ///< 에셋 검색 순서(기동은 설정 표보다 먼저 구운 사본에서 읽는다)
 
         /**
          * @brief 기동 스플래시 이미지(압축 없는 32bpp `.dds`, 도메인을 포함한 에셋 경로)입니다.

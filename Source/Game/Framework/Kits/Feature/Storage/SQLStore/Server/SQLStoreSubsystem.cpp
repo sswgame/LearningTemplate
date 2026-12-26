@@ -14,7 +14,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Server/SQLServiceStore.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerRuntime.h"
@@ -33,7 +33,7 @@ namespace sw
     class SQLStoreSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "SQLStoreSubsystem" );
+        SW_SUBSYSTEM_NAME( "SQLStoreSubsystem", MemoryTag::Game );
 
         SQLStoreSubsystem()
             : _memoryDatabase{}

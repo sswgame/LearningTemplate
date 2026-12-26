@@ -1,8 +1,8 @@
 /**
  * @file RenderDebugRegistrySubsystem.h
  * @brief 렌더링 런타임 디버그의 우편함입니다 — UI(에디터 렌더 디버거 창 · 개발 명령 · HUD)가 요청하고 렌더 스레드가 프레임 경계에서 처리해 값으로 공개합니다.
- * @details 다섯을 나른다: 렌더 그래프 사본(`RenderGraphSnapshot`), 프레임 디버거(멈춤 지점 설정 · 드로우 기록 — 유니티 Frame Debugger), 프레임 통계(드로우 · 삼각형 상한),
- *          그래프 밖 버퍼 읽기(`RenderGraphImportedResourceTable` 등록분 — `RenderBufferInspector` 가 렌더 쪽에서 읽는다), 메시 정점 대조 요청(`MeshVertexCheck`). `RenderTargetRegistrySubsystem` 와 같은 꼴이다: 값만 복사해 넘기고
+ * @details 여섯을 나른다: 렌더 그래프 사본(`RenderGraphSnapshot`), 프레임 디버거(멈춤 지점 설정 · 드로우 기록 — 유니티 Frame Debugger), 프레임 통계(드로우 · 삼각형 상한),
+ *          그래프 밖 버퍼 읽기(`RenderGraphImportedResourceTable` 등록분 — `RenderBufferInspector` 가 렌더 쪽에서 읽는다), 메시 정점 대조 요청(`MeshVertexCheck`), 패스 출력 NaN 감시의 누계(`GPUNanCheck`). `RenderTargetRegistrySubsystem` 와 같은 꼴이다: 값만 복사해 넘기고
  *          공개 번호(`get…Serial`)로 다시 읽을지 안다. 렌더러는 호스트(`FrameRendererDependencies::_pRenderDebug`)로만 이것을 받아 화면 밖 렌더러는 기록하지 않는다.
  *          렌더러 쪽 훅은 배포 구성(`SW_SHIPPING`)에서 빠진다 — 그때 이 객체는 아무도 채우지 않는다.
  *          요청을 처리하는 렌더 스레드 검사(정점 대조 · RHI 계약 · 버퍼 보기)는 개발 도구(`Dev/Tools/Client/Render`)가 `IRenderDebugHook` 로 붙인다. 배포 구성은 그 코드를 짓지 않는다.
@@ -10,8 +10,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -46,7 +46,7 @@ namespace sw
     /**
      * @class IRenderDebugHook
      * @brief 렌더 스레드의 개발 검사(패스 출력 NaN 감시, 주 렌더러는 우편함 요청의 메시 정점 대조 · RHI 계약 · 그래프 밖 버퍼 읽기)를 실행기에 붙이는 창구입니다.
-     * @details 구현은 개발 도구(`Dev/Tools/Client/Render`)가 정적 등록자(`Registrar`)로 만들기 함수를 건다. 배포 구성 · 전용 서버는 그 소스를 짓지 않아 `create` 가 nullptr 이고,
+     * @details 구현은 개발 도구(`Dev/Tools/Client/Render`)가 정적 등록자(`AutoRegister`)로 만들기 함수를 건다. 배포 구성 · 전용 서버는 그 소스를 짓지 않아 `create` 가 nullptr 이고,
      *          실행기는 아무것도 부르지 않는다. 실행기 하나가 하나를 만들어 든다(장치 자원을 렌더러 수명에 맞춘다). 언리얼 Gameplay Debugger 처럼 디버그 구현이 따로 된 모듈에 있다.
      */
     class SW_API IRenderDebugHook
@@ -94,8 +94,8 @@ namespace sw
         /** @brief 만들기 함수를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 것이 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다(이미지에 하나다). */
         [[nodiscard]] static Subscription subscribe( Factory factory );
 
-        /** @struct Registrar @brief 개발 도구가 정적 객체로 만들기 함수를 겁니다 — 공통 틀 `StaticRegistrar` 라 건 이미지가 내려가면 뗀다. */
-        SW_DEFINE_STATIC_REGISTRAR( Registrar, Factory, &IRenderDebugHook::subscribe );
+        /** @struct AutoRegister @brief 개발 도구가 정적 객체로 만들기 함수를 겁니다 — 공통 틀 `StaticAutoRegister` 라 건 이미지가 내려가면 뗀다. */
+        SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, Factory, &IRenderDebugHook::subscribe );
     };
 
     /**
@@ -105,8 +105,7 @@ namespace sw
     class SW_API RenderDebugRegistrySubsystem : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "RenderDebugRegistrySubsystem" );
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
+        SW_SUBSYSTEM_NAME( "RenderDebugRegistrySubsystem", MemoryTag::RenderCPU );
         /** @brief HUD 가 통계를 한 번 원하면 렌더러가 이만큼의 프레임 동안 센다(HUD 는 4 Hz 로 다시 원한다). */
         static constexpr uint32 kStatsWantedFrames = 60;
 
@@ -235,6 +234,20 @@ namespace sw
         /** @brief 다음 프레임에 RHI 공통 입구의 계약을 확인해 달라는 요청입니다(`RHIContractCheck` — 결과는 로그). */
         RequestFlag& getRHIContractCheckRequest() { return _rhiContractCheckRequest; }
 
+        // ------------------------------------------------------------------------------
+        // 6) 패스 출력 NaN 감시
+        // ------------------------------------------------------------------------------
+        /** @brief 감시가 도는지와 지금까지 센 NaN · Inf 텍셀 수를 공개합니다(렌더 스레드, 프레임 끝). */
+        void publishNanCheck( bool bActive, uint64 badTexelCount )
+        {
+            _nanTexelCount.store( badTexelCount, std::memory_order_release );
+            _bNanCheckActive.store( bActive ? SW_TRUE : SW_FALSE, std::memory_order_release );
+        }
+        /** @brief 마지막으로 공개한 프레임에 NaN 감시가 돌았는가. */
+        bool isNanCheckActive() const { return _bNanCheckActive.load( std::memory_order_acquire ) != SW_FALSE; }
+        /** @brief 지금까지 센 NaN · Inf 텍셀 수입니다(몇 프레임 늦게 되읽는다). */
+        uint64 getNanTexelCount() const { return _nanTexelCount.load( std::memory_order_acquire ); }
+
     private:
         mutable mutex                          _mutex;
         vector<RenderGraphSnapshot> _listGraph SW_GUARDED_BY( _mutex );
@@ -279,6 +292,8 @@ namespace sw
         atomic<uint32> _bufferContentSerial{ 0 };
         atomic<uint32> _statsWantedFrames{ 0 };
         atomic<uint8>  _bRecording{ SW_FALSE };
+        atomic<uint64> _nanTexelCount{ 0 };
+        atomic<uint8>  _bNanCheckActive{ SW_FALSE };
         RequestFlag    _graphCaptureRequest;
         RequestFlag    _meshVertexCheckRequest;
         RequestFlag    _rhiContractCheckRequest;

@@ -21,8 +21,6 @@
 #include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
-#include <charconv>
-
 /**
  * @file PropertyInfo.cpp
  * @brief 프로퍼티의 리플렉션 정보입니다.
@@ -31,10 +29,10 @@ namespace sw
 {
     namespace
     {
-        /** @brief 묶음이 있고 @p registry 가 엔진 레지스트리면 묶음에서, 아니면 이름으로 찾습니다 — 묶음은 엔진 레지스트리 세대의 사실이라 다른 레지스트리의 답을 담지 않는다. */
-        ReflectValueTypeInfo resolvePropertyTypes( const ReflectValueBinding* pBinding, const hashed_string& typeName, const TypeRegistry& registry )
+        /** @brief 묶음이 있고 @p registry 가 엔진이 묶은 레지스트리(@p pBoundRegistry)면 묶음에서, 아니면 이름으로 찾습니다 — 묶음은 엔진 레지스트리 세대의 사실이라 다른 레지스트리의 답을 담지 않는다. */
+        ReflectValueTypeInfo resolvePropertyTypes( const ReflectValueBinding* pBinding, const hashed_string& typeName, const TypeRegistry& registry, const TypeRegistry* pBoundRegistry )
         {
-            if ( pBinding != nullptr && TypeRegistry::findBound() == &registry )
+            if ( pBinding != nullptr && pBoundRegistry == &registry )
                 return pBinding->resolve( typeName, registry );
             return ReflectValueTypeInfo::find( typeName, registry );
         }
@@ -127,19 +125,10 @@ namespace sw
         if ( getDurationKeyUnit() == 0 )
             return range;
         // 숫자 경계는 float32 로 보관하는데 시간 길이는 칸 단위의 float64 로 견준다. 적은 글(0.1)을 되살려야 경계와 같은 값이 밖이 되지 않는다.
-        const auto restoreWritten = []( const float32 bound )
-        {
-            utf8       arrText[constant::buffer::kMax64]{};
-            const auto written = std::to_chars( arrText, arrText + sizeof( arrText ), bound ); // float32 의 가장 짧은 표기는 15 자를 넘지 않는다
-            float64    value   = static_cast<float64>( bound );
-            const bool bParsed = StringUtil::parseDouble( string_view{ arrText, static_cast<size_t>( written.ptr - arrText ) }, value );
-            SW_ASSERT( bParsed );
-            return value;
-        };
         if ( _metadata->_pReadMinRange == nullptr && range._bHasMin )
-            range._min = restoreWritten( _metadata->_minRange );
+            range._min = StringUtil::toWrittenDouble( _metadata->_minRange );
         if ( _metadata->_pReadMaxRange == nullptr && range._bHasMax )
-            range._max = restoreWritten( _metadata->_maxRange );
+            range._max = StringUtil::toWrittenDouble( _metadata->_maxRange );
         return range;
     }
 
@@ -279,15 +268,15 @@ namespace sw
         return 0;
     }
 
-    bool PropertyInfo::isDeclaredRangeReadable() const
+    bool PropertyInfo::isDeclaredRangeReadable( const TypeRegistry& registry ) const
     {
         if ( _metadata->hasAllowedRange() == false )
             return true;
         if ( _bIsBitField == SW_TRUE || hasValueAccessor() )
             return false;
         if ( _bIsContainer == SW_FALSE )
-            return getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) ) != 0;
-        return findFlatSequence() != nullptr && getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _container._elementTypeName ) ) != 0;
+            return getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _typeName, registry ) ) != 0;
+        return findFlatSequence() != nullptr && getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _container._elementTypeName, registry ) ) != 0;
     }
 
     bool PropertyInfo::readMaxCountLength( const ReflectBuiltinIndex builtinIndex, const void* pValue, size_t& outLength ) const
@@ -322,7 +311,7 @@ namespace sw
         return false;
     }
 
-    bool PropertyInfo::isDeclaredMaxCountReadable() const
+    bool PropertyInfo::isDeclaredMaxCountReadable( const TypeRegistry& registry ) const
     {
         if ( _metadata->_maxCount == 0 )
             return true;
@@ -330,7 +319,7 @@ namespace sw
             return false;
         if ( _bIsContainer == SW_TRUE )
             return _container._wrapper != nullptr;
-        return findMaxCountTextKind( ReflectBuiltinInfo::findBuiltinIndex( _typeName ), _typeName ) != MaxCountTextKind::None; // 등록 때 한 번이라 이름으로 찾는다
+        return findMaxCountTextKind( ReflectBuiltinInfo::findBuiltinIndex( _typeName, registry ), _typeName ) != MaxCountTextKind::None; // 등록 때 한 번이라 이름으로 찾는다
     }
 
     bool PropertyInfo::resolveBitField( size_t ownerSize, PropertySetBitFunction pSetBit )
@@ -387,12 +376,14 @@ namespace sw
 
     ReflectValueTypeInfo PropertyInfo::resolveValueTypes( const TypeRegistry& registry ) const
     {
-        return resolvePropertyTypes( findValueBinding(), _typeName, registry );
+        const ReflectValueBinding* const pBinding = findValueBinding();
+        return resolvePropertyTypes( pBinding, _typeName, registry, pBinding != nullptr ? TypeRegistry::findBound() : nullptr );
     }
 
     ReflectValueTypeInfo PropertyInfo::resolveElementTypes( const TypeRegistry& registry ) const
     {
-        return resolvePropertyTypes( findElementBinding(), _container._elementTypeName, registry );
+        const ReflectValueBinding* const pBinding = findElementBinding();
+        return resolvePropertyTypes( pBinding, _container._elementTypeName, registry, pBinding != nullptr ? TypeRegistry::findBound() : nullptr );
     }
 
     const ISequenceContainerWrapper* PropertyInfo::findFlatSequence() const

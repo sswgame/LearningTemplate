@@ -3,6 +3,7 @@
 #include "Core/Concurrency/thread.h"
 
 #include "Core/Concurrency/mutex.h"
+#include "Core/Memory/Memory.h"
 
 #include <cfenv>
 #if defined( SW_X64 )
@@ -51,7 +52,7 @@ namespace sw
 
             /**
              * @brief 이 스레드의 대체 시그널 스택입니다. 스레드가 끝날 때 스택을 끄고 돌려준다.
-             * @details Memory(층 2) 아래라 `MemoryBlock` 대신 `mmap` 으로 받는다.
+             * @details 크래시 보고가 깨진 힙에 기대지 않게 할당기를 거치지 않고 `mmap` 으로 받는다.
              */
             struct SignalStackHolder
             {
@@ -95,9 +96,9 @@ namespace sw
             }
 
             /** @brief 스레드 @p threadID 의 합류 키입니다. 홀수라 정렬된 `mutex` 주소와 겹치지 않는다. */
-            static void* getJoinKey( std::thread::id threadID )
+            static void* getJoinKey( thread::id threadID )
             {
-                return reinterpret_cast<void*>( ( std::hash<std::thread::id>{}( threadID ) << 1 ) | 1 );
+                return reinterpret_cast<void*>( ( std::hash<thread::id>{}( threadID ) << 1 ) | 1 );
             }
 
             // 합류 사건 셋을 잠금 관찰자에 알린다. 배포에는 관찰자가 없어 빈 함수다.
@@ -210,25 +211,27 @@ namespace sw
 #endif
     }
 
-    thread::StartName thread::makeStartName( const utf8* pName )
+    thread::StartContext thread::makeStartContext( const utf8* pName )
     {
         if ( pName == nullptr || pName[0] == '\0' )
             SW_LOW_LEVEL_FATAL( "sw::thread 에 이름이 없다 - 디버거 · 프로파일러 · 크래시 보고가 같은 이름으로 보도록 생성자에 이름을 준다" );
-        StartName name;
-        ThreadName::copyTruncatedAtCharacter( pName, name._arrText, ThreadName::kMaxLength );
-        return name;
+        StartContext context;
+        ThreadName::copyTruncatedAtCharacter( pName, context._arrName, ThreadName::kMaxLength );
+        context._memoryTag = Memory::getCurrentMemoryTag();
+        return context;
     }
 
-    void thread::notifyStarted( const utf8* pName )
+    void thread::notifyStarted( const StartContext& context )
     {
-        ThreadName::setCurrentThreadName( pName );
+        Memory::setCurrentMemoryTag( context._memoryTag ); // 스레드가 끝날 때까지다 — 되돌릴 바깥 태그가 없다
+        ThreadName::setCurrentThreadName( context._arrName );
         ThreadCrashStack::initializeCurrentThread();
         ThreadUtil::setSimulationFloatingPointMode();
-        threadInternal::notifyAcquired( threadInternal::getJoinKey( std::this_thread::get_id() ) );
+        threadInternal::notifyAcquired( threadInternal::getJoinKey( ThreadUtil::getCurrentThreadID() ) );
     }
 
     void thread::notifyExiting()
     {
-        threadInternal::notifyReleased( threadInternal::getJoinKey( std::this_thread::get_id() ) );
+        threadInternal::notifyReleased( threadInternal::getJoinKey( ThreadUtil::getCurrentThreadID() ) );
     }
 } // namespace sw

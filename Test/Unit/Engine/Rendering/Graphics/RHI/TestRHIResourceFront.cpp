@@ -53,6 +53,35 @@ SW_TEST_CASE( RHIResourceFrontTest, TextureShapeNamesOneMeaningForEveryBackend )
 }
 
 /**
+ * @brief [RHIResourceFrontTest] 샘플 수는 1 아니면 4 이고, 4 는 밉 하나 · 면 하나의 첨부로만 만든다(셰이더 읽기 · UAV 없음)
+ * @details WebGPU 의 규칙이다. 변이: 셰이더 읽기 검사를 지우면 D3D · Vulkan 은 만들고 WebGPU 만 거절한다 — 그 단언이 진다.
+ */
+SW_TEST_CASE( RHIResourceFrontTest, MultisampleTextureIsAnAttachmentOnly )
+{
+    RHITextureDesc color   = makeDesc( 64, 64, 1 );
+    color._bIsRenderTarget = SW_TRUE;
+    color._sampleCount     = kMultisampleCount;
+    color._bIsShaderResource = SW_FALSE;
+    SW_EXPECT_TRUE( color.isShapeValid() );
+
+    RHITextureDesc sampled     = color;
+    sampled._bIsShaderResource = SW_TRUE;
+    SW_EXPECT_FALSE( sampled.isShapeValid() );
+    RHITextureDesc unordered      = color;
+    unordered._bIsUnorderedAccess = SW_TRUE;
+    SW_EXPECT_FALSE( unordered.isShapeValid() );
+    RHITextureDesc mipped = color;
+    mipped._mipLevels     = 2;
+    SW_EXPECT_FALSE( mipped.isShapeValid() );
+    RHITextureDesc notAttachment   = color;
+    notAttachment._bIsRenderTarget = SW_FALSE;
+    SW_EXPECT_FALSE( notAttachment.isShapeValid() );
+    RHITextureDesc two = color;
+    two._sampleCount   = 2;
+    SW_EXPECT_FALSE( two.isShapeValid() );
+}
+
+/**
  * @brief [RHIResourceFrontTest] 틀린 모양 · 빈 크기 · 내용 없는 정점 버퍼는 백엔드에 닿지 않고 같은 로그 ID 로 거절된다
  * @details 변이: 입구의 검사를 지우면 가짜 백엔드가 핸들을 내 유효 단언이 진다.
  */

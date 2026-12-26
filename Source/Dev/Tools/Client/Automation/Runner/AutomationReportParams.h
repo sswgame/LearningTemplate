@@ -5,10 +5,13 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -21,12 +24,19 @@ namespace sw
      * @struct AutomationRecord
      * @brief `<Record>` 하나입니다(보고 `records[]` 의 객체 `{ frame, watch, value, measured }`). 부모(`AutomationPerBackend::findRecordMismatches`) · 스크립트가 칸으로 읽는다.
      */
+    REFLECT()
     struct AutomationRecord
     {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
         uint32 _frame{ 0 };
-        string _watch{};            ///< 감시 값과 대상(`Object.X(Player)`)
-        string _value{};            ///< 값 글(`AutomationStepArgsUtil::makeValueText`)
-        bool   _bMeasured{ false }; ///< 측정값(시간 · 메모리, `AutomationWatchRegistration::_bMeasured`)이라 백엔드 대조는 이름만 본다
+        PROPERTY( Required )
+        string _watch{}; ///< 감시 값과 대상(`Object.X(Player)`)
+        PROPERTY()
+        string _value{}; ///< 값 글(`AutomationStepArgsUtil::makeValueText`). 빌 수 있다
+        PROPERTY( Required )
+        bool _bMeasured{ false }; ///< 측정값(시간 · 메모리, `AutomationWatchRegistration::_bMeasured`)이라 백엔드 대조는 이름만 본다
 
         bool operator==( const AutomationRecord& other ) const
         {
@@ -92,5 +102,24 @@ namespace sw
 
         /** @brief `run` 칸을 씁니다(`TestReportWriter` 가 연 `run` 객체 안). 할당하지 않는다. */
         void write( JSONWriter& writer ) const;
+    };
+
+    /**
+     * @struct AutomationStageReport
+     * @brief 자식이 쓴 단계 보고 하나(`AutomationReportParams::write`)에서 부모(`AutomationPerBackend`)가 보는 값입니다 — `run.exitCode` 와 항목 하나의 이름 · 실패 종류 · 까닭 · 기록.
+     */
+    struct SW_DEV_TOOLS_API AutomationStageReport
+    {
+        string                   _name{};
+        string                   _kind{}; ///< 실패 종류 이름(통과 · 건너뜀이면 빈 글)
+        string                   _reason{};
+        vector<AutomationRecord> _listRecord{}; ///< 항목의 `records[]`(적은 순서)
+        int32                    _exitCode{ 0 };
+
+        /**
+         * @brief 보고 파일 @p reportPath 를 읽습니다. 파일이 없거나 형식이 다르면 그 까닭입니다.
+         * @details 종류(`kind`)가 Scenario 가 아니거나 항목이 하나가 아니거나 칸이 빠졌으면 옛 앱이 쓴 보고다. 읽은 척하지 않고 다시 돌리라고 알린다. 부모가 보지 않는 칸은 넘긴다.
+         */
+        [[nodiscard]] static expected<AutomationStageReport> load( const AbsolutePath& reportPath );
     };
 } // namespace sw

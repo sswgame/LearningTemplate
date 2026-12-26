@@ -57,7 +57,7 @@ namespace sw
         template <typename PollFunction>
         [[nodiscard]] static RHITransferWaitResult waitWhilePending( PollFunction&& poll, Duration timeout = kWaitTimeout )
         {
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
+            const Deadline deadline = Deadline::after( ClockReference::realTime(), timeout );
             for ( uint32 iteration = 0;; ++iteration )
             {
                 const AsyncLoadState status = poll();

@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -18,6 +19,7 @@
 namespace sw
 {
     class GenericWindow;
+    struct ScopedMemoryTag;
 
     /** @brief 이번 프레임을 어떤 빠르기로 도는지입니다. 감시 값 `Engine.FramePacingState` 가 이 번호를 그대로 낸다(번호를 바꾸면 시나리오도 고친다). */
     ENUM()
@@ -43,6 +45,9 @@ namespace sw
         FullSpeed,   ///< 늘 전속(`FramePacingState::FullSpeed`) — 에디터 멀티플레이의 자식 프로세스가 받는다
         WindowState, ///< 자동화 실행이어도 창 · 에디터 상태대로 — 시나리오가 배경 · 유휴 페이싱 자체를 볼 때
     };
+
+    /** @brief `-gv_framePacing=<이름>` 이 고른 요청입니다. 개발 도구의 측정 세션이 재는 동안 전속으로 바꾼다(`FrameProfileSessionSubsystem`). */
+    SW_API SW_EXTERN_GLOBAL_VARIABLE( FramePacingRequest, gv_framePacing );
 
     /** @brief 상태를 정하는 프레임 입력입니다. 앱 루프가 프레임마다 채운다. */
     struct FramePacingInputs
@@ -83,12 +88,14 @@ namespace sw
         /** @brief 프레임 맨 앞에서 부릅니다. 배경 상한이 재는 시작 시각입니다. */
         void markFrameStart();
         /** @brief 프레임 입력(에디터 UI 갱신 뒤)이 모이면 부릅니다. 조용한 프레임 수를 세고 `gv_framePacing` 과 함께 상태를 정합니다. */
-        void beginFrame( const FramePacingInputs& inputs );
+        void beginFrame( const ScopedMemoryTag& memoryScope, const FramePacingInputs& inputs );
         /** @brief 프레임 끝에 부릅니다. 최소화 · 에디터 유휴면 @p window 의 메시지를 기다리고, 그 밖은 @p window 가 다음 프레임을 미룬다(`GenericWindow::waitForNextFrame` — 배경 · 벽시계 시나리오면 상한 주기, 전속이면 미루지 않는다). */
-        void endFrame( GenericWindow& window ) const;
+        void endFrame( const ScopedMemoryTag& memoryScope, GenericWindow& window ) const;
 
         /** @brief 이번 프레임의 상태입니다(`beginFrame` 이 정했다). */
         FramePacingState getState() const { return _state; }
+        /** @brief 이번 프레임의 초당 프레임 상한입니다. 0 이하면 상한이 없습니다(배경 상태만 `gv_backgroundFrameRate` 를 받는다). */
+        int32 getFrameRateLimit() const { return _frameRateLimit; }
 
     private:
         MonotonicNanoseconds _frameStart{};

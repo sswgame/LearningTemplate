@@ -18,7 +18,6 @@
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
-#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekViewComponent.h"
@@ -34,7 +33,7 @@ namespace sw
             static constexpr uint32 kPropKey             = kCloneKeyBase + kCloneKeyBase * kClonePerPlayerCount; ///< 놓은 소품 목록(`HideSeekUserMap`)
             static_assert( kPropKey < SeatSessionMessage::kMaxRecordKeys );
             static constexpr float32     kCloneTolerance      = 0.05f; ///< 놓인 복제(m)
-            static constexpr const utf8* kArrHostOnlyButton[] = { "HS.SaveMap", "HS.LoadMap" };
+            static constexpr const utf8* kArrHostOnlyButton[] = { HideSeekComponent::kSaveMapButton, HideSeekComponent::kLoadMapButton };
 
             static bool isHostOnlyButton( const hashed_string& name )
             {
@@ -50,7 +49,7 @@ namespace sw
             static uint32 makeHostOnlyMask( const PawnComponent& pawn )
             {
                 const vector<hashed_string>& listName = pawn.getButtonNames();
-                const int32                  count    = MathUtil::min( static_cast<int32>( listName.size() ), ControlIntent::kButtonCount );
+                const int32                  count    = pawn.getButtonCount();
                 uint32                       mask     = 0;
                 for ( int32 button = 0; button < count; ++button )
                 {
@@ -129,7 +128,7 @@ namespace sw
         updateRoster( *pGame );
         _listConnectionKey.resize( SeatSessionMessage::kMaxSeatCount, 0 );
         const int32 seatCount = MathUtil::min( _seatCount, SeatSessionMessage::kMaxSeatCount );
-        _feed.beginUpdate( server.takeActions(), seatCount );
+        _replicationServer.beginUpdate( server.takeActions(), seatCount );
         // 접속한 사람이 있으면 호스트는 0 번 자리의 폰을 쥔다(원격 자리의 폰을 쥐고 있었어도 원격 조종자가 가져간다).
         GameObject*    pHost     = server.getRemoteMask() != 0 ? findSeatPlayer( manager, kHostSeat ) : nullptr;
         PawnComponent* pHostPawn = pHost != nullptr ? pHost->getComponent<PawnComponent>() : nullptr;
@@ -187,7 +186,7 @@ namespace sw
             _listConnectionKey[slot] = key;
         }
         const uint32 blockedMask = pPawn != nullptr ? Internal::makeHostOnlyMask( *pPawn ) : 0u;
-        _feed.driveSeat( seat, pRemote, pPawn, bReady ? pInput : nullptr, blockedMask );
+        _replicationServer.driveSeat( seat, pRemote, pPawn, bReady ? pInput : nullptr, blockedMask );
     }
 
     void HideSeekNetSessionComponent::publishRecords( GameObjectManager& manager, const HideSeekComponent& game, SeatSessionServer& server )
@@ -257,7 +256,7 @@ namespace sw
         state._winner         = pGame->_winner;
         state._wrongPickCount = pGame->_wrongPickCount;
         state._serverTick     = manager.getSubsystem<SceneNetContextSubsystem>().getServerTick();
-        state._inputAck       = _feed.getAppliedInput( seat );
+        state._inputAck       = _replicationServer.getAppliedInput( seat );
         for ( size_t index = 0; index < _listRoster.size(); ++index )
         {
             HideSeekNetBody   body;
@@ -307,7 +306,7 @@ namespace sw
         if ( pPawn != nullptr )
         {
             (void)ControlSystem::returnPawnToPlayer( manager, *pPawn, GameObjectHandle{} ); // 남이 쥔 폰이면 그대로 둔다
-            _replica.sendLocal( manager, client, *pLocal, *pPawn );
+            _replicationClient.sendLocal( manager, client, *pLocal, *pPawn );
         }
 
         for ( SeatRecord& record : client.takeRecords() )
@@ -344,12 +343,12 @@ namespace sw
             if ( bSame == false )
                 pPaint->setPaint( paint._base, std::move( paint._listStroke ) );
         }
-        _replica.advanceClock( manager );
+        _replicationClient.advanceClock( manager );
         for ( size_t index = 0; index < _listRoster.size(); ++index )
         {
             GameObject* pPlayer = findSeatPlayer( manager, index );
             if ( static_cast<int32>( index ) != seat && pPlayer != nullptr )
-                _replica.placeRemote( index, *pPlayer );
+                _replicationClient.placeRemote( index, *pPlayer );
         }
     }
 
@@ -361,7 +360,7 @@ namespace sw
         game._winner         = state._winner;
         game._wrongPickCount = state._wrongPickCount;
         game._listSeeker.clear();
-        _replica.observeState( manager, state._serverTick );
+        _replicationClient.observeState( state._serverTick );
         const size_t playerCount = MathUtil::min( state._listPlayer.size(), _listRoster.size() );
         for ( size_t index = 0; index < playerCount; ++index )
         {
@@ -371,9 +370,9 @@ namespace sw
                 continue;
             GameObject& player = *pPlayer;
             if ( static_cast<int32>( index ) == localSeat )
-                _replica.reconcileLocal( player, body._position, state._inputAck );
+                _replicationClient.reconcileLocal( player, body._position, state._inputAck );
             else
-                _replica.observeRemote( index, state._serverTick, body._position, body._yaw );
+                _replicationClient.observeRemote( index, body._position, body._yaw );
             if ( body._bSeeker == SW_TRUE )
                 game._listSeeker.push_back( player.getObjectID() );
             HideSeekViewComponent* pAvatar = player.getComponent<HideSeekViewComponent>();
@@ -389,7 +388,7 @@ namespace sw
                 if ( clone._owner == index )
                     listClone.push_back( clone );
             }
-            Internal::syncObjects( manager, game._clonePrefab, "HideSeekClone", listClone, pAvatar->_listClone );
+            Internal::syncObjects( manager, game._clonePrefab, HideSeekComponent::kCloneObjectName, listClone, pAvatar->_listClone );
         }
         game._seekerCount = static_cast<int32>( game._listSeeker.size() );
     }

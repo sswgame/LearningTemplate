@@ -142,6 +142,8 @@ namespace sw
             status.append( "HP " ).append( director.findPlayerHP().value_or( 0 ) ).append( "  DECK " ).append( director.getRun().getDeckSize() );
             if ( director.findBattle() != nullptr )
                 status.append( "  ENEMY " ).append( director.findEnemyHP().value_or( 0 ) );
+            if ( director.getRun().getFloor() == RunMap::kStart )
+                status.append( "  RUN " ).append( director.getRun().getRunID().c_str() ); // 길에 오르기 전에는 여정을 바꿀 수 있다
         }
         hud.setLines( status.toString(), director.findSlotLabel( _selectedSlot ), string{} );
     }
@@ -171,12 +173,12 @@ namespace sw
         const float3  cardScale{ kCardWidth, kCardThickness, kCardLength };
         for ( int32 slot = 0; slot < count; ++slot )
         {
-            const bool          bPicked = slot == _selectedSlot;
-            const hashed_string kind    = director.findSlotKind( slot );
-            SRGBColor           color   = director.isSlotEnabled( slot ) ? _enabledColor : _disabledColor;
-            if ( kind == hashed_string( "Rest" ) )
+            const bool                   bPicked = slot == _selectedSlot;
+            const optional<CardRunPhase> phase   = director.findSlotPhase( slot );
+            SRGBColor                    color   = director.isSlotEnabled( slot ) ? _enabledColor : _disabledColor;
+            if ( phase == CardRunPhase::Rest )
                 color = _restColor;
-            else if ( kind == hashed_string( "Altar" ) )
+            else if ( phase == CardRunPhase::Altar )
                 color = _altarColor;
             if ( director.isSlotMarked( slot ) )
                 color = _markedColor;

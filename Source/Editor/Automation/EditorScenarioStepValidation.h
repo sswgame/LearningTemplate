@@ -73,7 +73,7 @@ namespace sw::editor
         PROPERTY( Required )
         string _mark{}; ///< 놓을 자리(레이블 가운데)
         PROPERTY( Required )
-        string _files{}; ///< `;` 로 나눈 원본 파일 — 에셋 id(`dev/automation/engine/…`) 또는 절대 경로(`asset.import` 와 같은 읽기). 없는 파일도 그대로 놓는다(받는 쪽이 거른다)
+        string _files{}; ///< `;` 로 나눈 원본 파일 — 에셋 id(`dev/engine/automation/engine/…`) 또는 절대 경로(`asset.import` 와 같은 읽기). 없는 파일도 그대로 놓는다(받는 쪽이 거른다)
     };
 
     /** @brief `EditorDrag` 의 인자입니다. 끝은 `toMark` 또는 이동량(`dx` · `dy`) 하나로 적습니다. */
@@ -119,7 +119,7 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY( Required )
-        string _value{};
+        string _value{}; ///< 칠 글. 에셋은 `guid:<32자>` 로 적고 치기 전에 지금 경로로 푼다
     };
 
     /** @brief `EditorSelfTest` 의 인자입니다. */
@@ -128,6 +128,8 @@ namespace sw::editor
     {
         REFLECT_BODY();
 
+        PROPERTY( Required, Name = "everyBackend" )
+        bool _bEveryBackend{ false }; ///< 판정이 백엔드에 달렸는지(`AutomationEveryBackendParams` 와 같은 칸). 적지 않으면 한 백엔드에서만 조용히 돌아 GPU 수명 결함을 놓치므로 필수다
         PROPERTY( Required )
         string _filter{}; ///< `TestRunner` 거르개. 에디터 프레임이 있어야 하는 케이스 모두는 `[editorApp]`(`EditorSelfTestCase::kDefaultFilter`)
     };

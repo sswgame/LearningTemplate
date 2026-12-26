@@ -8,14 +8,14 @@
 #include "pch.h"
 
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
+#include "Core/Concurrency/thread.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-#include <thread>
+#include "Framework/ThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestQueueBench )
 using namespace sw;
@@ -48,20 +48,20 @@ namespace
             atomic<uint64>      poppedCount{ 0 };
             atomic<uint64>      checksum{ 0 };
             const Stopwatch     watch;
-            vector<std::thread> listThread;
+            vector<thread> listThread;
             for ( uint32 producerIndex = 0; producerIndex < producerCount; ++producerIndex )
             {
-                listThread.emplace_back( [&push]()
+                listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&push]()
                 {
                     for ( uint32 itemIndex = 0; itemIndex < kItemsPerProducer; ++itemIndex )
                     {
                         while ( push( static_cast<uint64>( itemIndex ) ) == false )
                         {
-                            std::this_thread::yield();
+                            ThreadUtil::yield();
                         }
                     }
                 } );
-                listThread.emplace_back( [&pop, &poppedCount, &checksum, totalCount]()
+                listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pop, &poppedCount, &checksum, totalCount]()
                 {
                     uint64 localSum = 0;
                     while ( poppedCount.load( std::memory_order_relaxed ) < totalCount )
@@ -74,15 +74,15 @@ namespace
                         }
                         else
                         {
-                            std::this_thread::yield();
+                            ThreadUtil::yield();
                         }
                     }
                     checksum.fetch_add( localSum, std::memory_order_relaxed );
                 } );
             }
-            for ( std::thread& thread : listThread )
+            for ( thread& worker : listThread )
             {
-                thread.join();
+                worker.join();
             }
             const uint64     expectedSum = static_cast<uint64>( kItemsPerProducer ) * ( kItemsPerProducer - 1 ) / 2 * producerCount;
             QueueBenchResult result;

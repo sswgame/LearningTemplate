@@ -107,7 +107,7 @@ namespace sw
             return false;
         // 초기화를 부른 스레드가 명령 큐의 생산자다(서비스 · 테스트 모두 게임 스레드에서 세운다).
         _gameThread.attachToCurrentThread();
-        _gameThreadID.store( std::this_thread::get_id(), std::memory_order_release );
+        _gameThreadID.store( ThreadUtil::getCurrentThreadID(), std::memory_order_release );
         _layout = layout;
         _pMixer = std::move( pMixer );
         _snapshotMixer.resolveSlots( *_pMixer ); // 첫 그래프의 스냅샷 센드 · 이펙트 슬롯(교체는 applyMixer 가 한다)
@@ -401,7 +401,7 @@ namespace sw
         ScopedLock<mutex> lock{ _libraryMutex };
         for ( const auto& entry : _mapGameLibrary )
         {
-            if ( PathText::isSameAssetID( entry.first.view(), libraryName ) )
+            if ( PathUtil::isSameAssetID( entry.first.view(), libraryName ) )
             {
                 outLibraryName = entry.first;
                 return true;
@@ -682,8 +682,8 @@ namespace sw
 
     bool AudioEngine::isOnGameThread() const
     {
-        const std::thread::id owner = _gameThreadID.load( std::memory_order_acquire );
-        return owner == std::thread::id{} || owner == std::this_thread::get_id();
+        const thread::id owner = _gameThreadID.load( std::memory_order_acquire );
+        return owner == thread::id{} || owner == ThreadUtil::getCurrentThreadID();
     }
 
     bool AudioEngine::Command::startsPlayback() const

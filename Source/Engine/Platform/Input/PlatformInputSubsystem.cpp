@@ -43,7 +43,8 @@ namespace sw
         /**
          * @class WebGamepadBackend
          * @brief 웹 패드 칸 하나의 백엔드입니다. 프레임마다 Gamepad API 를 읽어 패드에 넣는다(standard 배치만 — `PlatformGamepadLayout`).
-         * @details Gamepad 인터페이스에는 모션 · 자이로 속성이 없어(https://www.w3.org/TR/gamepad/) 웹 자이로는 기기 본체의 `devicemotion` 하나다(`WebWindow::onDeviceMotion`).
+         * @details Gamepad 인터페이스에는 모션 · 자이로 속성이 없어(https://www.w3.org/TR/gamepad/) 패드 자체 자이로는 칸마다 WebHID 로 읽고(`WebPadMotion` — Sony · Switch),
+         *          기기 본체의 자이로는 `devicemotion` 으로 온다(`WebWindow::onDeviceMotion`).
          *          Android 패드는 백엔드가 없다. 창이 연결 · 끊김(`GamepadDevice::setHardwareConnected`)과 원시 이벤트를 밀어 준다(`processNativeEvent`).
          */
         class WebGamepadBackend final : public IGamepadBackend
@@ -57,7 +58,7 @@ namespace sw
             {
             }
 
-            void poll( GamepadDevice& pad, [[maybe_unused]] float32 deltaTime ) override
+            void poll( GamepadDevice& pad, float32 deltaTime ) override
             {
                 // Gamepad API 는 끌어 읽는다 — 읽기 전에 표본을 떠야 한다(https://emscripten.org/docs/api_reference/html5.h.html#c.emscripten_sample_gamepad_data).
                 // 브라우저는 사용자가 패드를 한 번 누르기 전에는 패드를 보이지 않는다(Gamepad 명세의 지문 막기) — 그때까지는 끊긴 칸이다.
@@ -78,8 +79,9 @@ namespace sw
                     _motion.release( pad );
                     return;
                 }
-                const GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
-                _motion.poll( pad, pWindow != nullptr && pWindow->isMotionSensorWanted() );
+                const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+                const GenericWindow* const       pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+                _motion.poll( pad, deltaTime, pWindow != nullptr && pWindow->isMotionSensorWanted() );
                 pad.setButtonMask( PlatformGamepadLayout::makeStandardButtonMask( state.digitalButton, static_cast<uint32>( MathUtil::min( state.numButtons, static_cast<int>( PlatformGamepadLayout::kStandardButtonCount ) ) ) ) );
                 if ( state.numAxes >= static_cast<int>( PlatformGamepadLayout::kStandardAxisCount ) )
                 {
@@ -98,6 +100,9 @@ namespace sw
             // 웹 Gamepad API 의 진동(`vibrationActuator`)은 emscripten html5 API 에 없다 — 세기만 패드에 남는다.
             bool setVibration( [[maybe_unused]] float32 leftMotor, [[maybe_unused]] float32 rightMotor ) override { return true; }
             void stopVibration() override {}
+            // Gamepad API 에는 적응형 방아쇠가 없다(https://w3c.github.io/gamepad/). WebHID 는 자이로를 원할 때만 여는 장치라 출력에 쓰지 않는다.
+            bool setTriggerEffect( [[maybe_unused]] GamepadTrigger trigger, [[maybe_unused]] const GamepadTriggerEffect& effect ) override { return false; }
+            void flushOutput( [[maybe_unused]] float32 deltaTime ) override {} // 내는 출력이 없다
 
         private:
             WebPadMotion           _motion; ///< 패드 자체 자이로(WebHID)
@@ -288,7 +293,8 @@ namespace sw
     void InputSubsystem::setCursorVisiblePlatform( bool bVisible )
     {
         // 창이 스스로 숨긴다(웹 캔버스 CSS cursor). 커서가 없는 창(Android 손가락)은 할 일이 없다. 커서가 있는데 못 숨기면 한 번 오류로 알린다.
-        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pWindow == nullptr || pWindow->supportsCursorShape() == false )
             return;
         if ( pWindow->setCursorVisible( bVisible ) == false && markUnsupportedReported( UnsupportedWindowFeature::CursorVisible ) )
@@ -297,7 +303,8 @@ namespace sw
 
     void InputSubsystem::applyCursorShapePlatform()
     {
-        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pWindow == nullptr || pWindow->supportsCursorShape() == false )
             return; // 커서가 없는 창(Android 손가락)
         if ( pWindow->setCursorShape( _cursorShape ) == false && markUnsupportedReported( UnsupportedWindowFeature::CursorShape ) )
@@ -307,7 +314,8 @@ namespace sw
     void InputSubsystem::applyMouseLockMode()
     {
         // 창이 포인터를 묶는다 — 웹은 Pointer Lock API(가두기는 브라우저에 없다), Android 는 묶지 않는다. 못 하면 묶지 않은 채로 한 번 오류로 알린다(Wayland 갈래와 같은 규칙).
-        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( _pMouse == nullptr || pWindow == nullptr )
             return;
         if ( pWindow->setPointerLock( toWindowPointerLock( _pMouse->getLockMode() ) ) == false && markUnsupportedReported( UnsupportedWindowFeature::PointerLock ) )
@@ -321,7 +329,8 @@ namespace sw
 
     void InputSubsystem::releaseMouseLockMode()
     {
-        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pWindow != nullptr )
             (void)pWindow->setPointerLock( WindowPointerLock::Released ); // 풀기는 항상 된다
     }

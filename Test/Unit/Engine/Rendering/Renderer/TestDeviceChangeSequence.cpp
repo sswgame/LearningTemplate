@@ -75,9 +75,9 @@ namespace
         RHIInitResult       getRHIInitResult() const override { return RHIInitResult::NotStarted; }
         const IRHIDevice*   findDevice() const override { return nullptr; }
         RenderThread*       findRenderThread() const override { return nullptr; }
-        void                flushSubmittedPackets() override {}
+        void                flushSubmittedPackets( const ScopedMemoryTag& /*memoryScope*/ ) override {}
         void                waitRenderThreadIdle( RHIWaitIdleReason /*reason*/ ) override {}
-        void                submitFrame( RealSeconds /*renderDeltaTime*/, const FrameViewports& /*views*/, const ViewCameraProviderDelegate& /*provider*/, FrameDrawMode /*drawMode*/ ) override {}
+        void                submitFrame( const ScopedMemoryTag& /*memoryScope*/, RealSeconds /*renderDeltaTime*/, const FrameViewports& /*views*/, const ViewCameraProviderDelegate& /*provider*/, FrameDrawMode /*drawMode*/ ) override {}
         bool                hasPendingBackendChange() const override { return _bPending == SW_TRUE; }
         BackendChangeResult applyPendingBackendChange() override
         {

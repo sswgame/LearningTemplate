@@ -28,10 +28,6 @@ namespace sw::editor
 
         PrefabEditorPanel();
 
-        /** @brief 프리팹 창입니다(닫혔어도 만들어져 있다). 컨텍스트나 창이 없으면 nullptr 입니다. */
-        [[nodiscard]] static PrefabEditorPanel* findWindow();
-        /** @brief 창이 열려 문서를 격리 중이면 그 창입니다. 아니면 nullptr 입니다. */
-        [[nodiscard]] static PrefabEditorPanel* findIsolatingWindow();
         /**
          * @brief 프리팹 창을 열어 @p prefabPath 를 문서로 보여 줍니다. 다른 문서가 열려 있으면 바꿉니다(미저장 편집은 문서 패널이 확인한다).
          * @details 활성 씬은 건드리지 않는다 — 씬이 더러워도 열 수 있다. 창이 없거나 플레이 중이면 false 입니다.

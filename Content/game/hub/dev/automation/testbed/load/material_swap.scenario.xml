@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  부하 시나리오 — 메시 컴포넌트의 머티리얼 교체. 큐브 {scale} 개가 저마다 머티리얼 인스턴스를 들고, 프레임마다 16 개가 이미 있는 다른 인스턴스로 바꾸고(MaterialChurnSwap)
+  2 개가 새 인스턴스를 받거나 놓는다(MaterialChurnAdd — 처음 보는 배치 키). 언리얼 GPUScene(바뀐 프리미티브의 드로우 명령만 다시 캐시) ·
+  유니티 GPU Resident Drawer(키가 바뀐 인스턴스만 옮김)처럼 바뀐 칸만 옮기고 장면을 다시 나누지 않는지 잰다.
+  감시 값: GT.GPUScene.build.patchEnter · patchLeave(바뀐 칸 수), GT.GPUScene.build.patchNewBatch(새 키를 끝에 붙인 배치 수), GT.GPUScene.build.partition(다시 나누기 — 드물어야 한다).
+  큐브는 다시 만들지 않는다: 벤치가 다시 만든 큐브는 머티리얼 인스턴스를 받지 않아 창 안에서 주제가 사라진다.
+  실행: ctest -L ^load$ -R testbed.load.material_swap · App -scenario=dev/game/automation/testbed/load/material_swap.scenario.xml -scenario-scale=512 -memory-tracking -unattended
+-->
+<Scenario name="game.testbed.load.material_swap" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+	<Launch variable="gv_stressTestMeshes" value="{scale}"/>
+	<Launch variable="gv_stressTestMaterialInstances" value="1"/>
+	<Launch variable="gv_stressTestTransparent" value="0"/>
+	<Launch variable="gv_stressTestAnimate" value="0"/>
+	<Launch variable="gv_stressTestMaterialChurnSwap" value="16"/>
+	<Launch variable="gv_stressTestMaterialChurnAdd" value="2"/>
+	<Load frames="900" scales="128,512" scope="GT.GPUScene.build,GT.GPUScene.build.batches"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale}" timeoutFrames="600"/>
+	<BeginLoadWindow/>
+	<AdvanceSimulation frames="960" render="true"/>
+	<Expect watch="Scene.ObjectCount" atLeast="{scale}"/>
+</Scenario>

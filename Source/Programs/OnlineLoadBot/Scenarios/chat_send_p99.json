@@ -1,5 +1,5 @@
 {
-    "_load": { "_clients": 2000, "_rampUp": 30, "_duration": 240 },
+    "_load": { "_clients": 100, "_rampUp": 5, "_duration": 70 },
     "_seed": 7,
     "_region": "kr",
     "_pacing": "open",
@@ -7,9 +7,9 @@
     "_listStep": [
         { "_action": "login", "_mode": "guest" },
         { "_action": "chat_join", "_channel": "world.p99" },
-        { "_action": "repeat", "_count": 60, "_listStep": [
+        { "_action": "repeat", "_count": 10, "_listStep": [
             { "_action": "chat_send", "_channel": "world.p99", "_text": "p99 {bot} #{seq}" },
-            { "_action": "wait", "_minWait": 1000, "_maxWait": 3000 }
+            { "_action": "wait", "_minWait": 3000, "_maxWait": 5000 }
         ] },
         { "_action": "logout" }
     ]

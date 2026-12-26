@@ -6,8 +6,6 @@
 #include "Core/String/StringUtil.h"
 
 #include <charconv>
-#include <cmath>
-#include <cstring>
 
 namespace sw
 {
@@ -222,7 +220,7 @@ namespace sw
             return;
         const size_t room  = _capacity - 1 - _writtenSize;
         const size_t count = MathUtil::min<size_t>( text.size(), room );
-        std::memcpy( _pBuffer + _writtenSize, text.data(), count );
+        Memory::copy( _pBuffer + _writtenSize, text.data(), count );
         _writtenSize += count;
         _pBuffer[_writtenSize] = '\0';
         if ( count < text.size() )

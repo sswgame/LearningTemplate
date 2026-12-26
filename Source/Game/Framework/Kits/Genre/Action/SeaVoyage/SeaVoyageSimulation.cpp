@@ -22,7 +22,7 @@ namespace sw
             static constexpr float32 kSightRadiusScale  = 6.0f; ///< 지점이 해도에 오르는 거리(반경의 배수)
             static constexpr float32 kDrownDamage       = 25.0f;
             static constexpr float32 kBreathRecovery    = 4.0f; ///< 물 위에서 숨이 다 차는 시간(초)
-            static constexpr float32 kWakeMinSpeed      = 0.5f;
+            static constexpr float32 kGroundMinSpeed    = 0.5f; ///< 얹힌 배가 이보다 빠르면 선수가 긁힌다(m/s)
             static constexpr float32 kHelmFarRatio      = 0.6f; ///< 사거리의 이 비율 밖이면 다가간다
             static constexpr float32 kBroadsideThrottle = 0.4f;
             static constexpr float32 kBoarderSpeedRatio = 0.6f; ///< 싸우며 걷는 속력(걷기의 비율)
@@ -176,12 +176,6 @@ namespace sw
         return _pDef != nullptr && computeFlood() >= _pDef->_sinkRatio;
     }
 
-    float2 SeaVoyageSimulation::toWorld( const SeaPose& pose, const float2& deck )
-    {
-        const float2 right = computeRight( pose._forward );
-        return float2{ pose._position._x + right._x * deck._x + pose._forward._x * deck._y, pose._position._y + right._y * deck._x + pose._forward._y * deck._y };
-    }
-
     float2 SeaVoyageSimulation::toDeck( const SeaPose& pose, const float2& world )
     {
         const float2 offset{ world._x - pose._position._x, world._y - pose._position._y };
@@ -277,46 +271,34 @@ namespace sw
         return state._pDef != nullptr && computeDepth( state._pose._position ) < state._pDef->_draft;
     }
 
+    void SeaVoyageSimulation::setPlayerFlood( float32 water )
+    {
+        for ( float32& section : _arrShip[kPlayerShip]._arrWater )
+        {
+            section = MathUtil::saturate( water );
+        }
+    }
+
     void SeaVoyageSimulation::stepFishing( const SeaVoyageCommand& orders, float32 deltaTime )
     {
         const bool bStill   = MathUtil::abs( _arrShip[kPlayerShip]._pose._speed ) <= kDockSpeed;
         const bool bCanFish = bStill && isBoarding() == false && isDiving() == false;
         if ( bCanFish == false )
         {
-            _bFishing = SW_FALSE;
-            _bBiting  = SW_FALSE;
+            _fishLine.cancel();
             return;
         }
-        (void)_fishTimer.update( GameSeconds{ deltaTime } ); // 끝난 걸음인지는 isActive 로 본다
-        if ( _bFishing == SW_FALSE )
+        if ( _fishLine.isActive() == false )
         {
             if ( orders._bFish == SW_TRUE )
-            {
-                _bFishing = SW_TRUE;
-                _fishTimer.start( kBiteDelay );
-            }
+                _fishLine.start( kBiteDelay );
             return;
         }
-        if ( orders._bFish == SW_TRUE )
-        {
-            _fishCount += isBiting() ? 1 : 0; // 입질 전에 채면 놓친다
-            _bFishing = SW_FALSE;
-            _bBiting  = SW_FALSE;
-            return;
-        }
-        if ( _fishTimer.isActive() )
-            return;
-        if ( isBiting() )
-        {
-            _bFishing = SW_FALSE;
-            _bBiting  = SW_FALSE;
-            return;
-        }
-        _bBiting = SW_TRUE;
-        _fishTimer.start( kBiteWindow );
+        if ( _fishLine.updateWithPress( GameSeconds{ deltaTime }, kBiteWindow, orders._bFish == SW_TRUE ) )
+            ++_fishCount;
     }
 
-    void SeaVoyageSimulation::initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const vector<SeaSiteDef>& listSite, const vector<SeaIslandDef>& listIsland,
+    void SeaVoyageSimulation::initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const hashed_string& currency, const vector<SeaSiteDef>& listSite, const vector<SeaIslandDef>& listIsland,
                                           const vector<SeaUpgradeDef>& listUpgrade )
     {
         *this                       = SeaVoyageSimulation{};
@@ -326,6 +308,7 @@ namespace sw
         {
             SeaVoyageSimulationInternal::placeCrew( ship );
         }
+        _currency    = currency;
         _listSite    = listSite;
         _listIsland  = listIsland;
         _listUpgrade = listUpgrade;
@@ -352,7 +335,6 @@ namespace sw
         for ( SeaShip& ship : _arrShip )
         {
             stepShip( ship, deltaTime );
-            stepWake( ship, deltaTime );
         }
 
         const bool    bBothAfloat = player.isSunk() == false && enemy.isSunk() == false;
@@ -384,7 +366,7 @@ namespace sw
         if ( isBoarding() )
             stepBoarding( orders, deltaTime );
         else if ( isDiving() == false )
-            walkPlayer( orders._move, *player._pDef, deltaTime );
+            walk( _player, orders._move, deltaTime );
 
         const bool bGunsFree = bBothAfloat && isBoarding() == false && isCaptured() == false;
         if ( bGunsFree )
@@ -431,7 +413,7 @@ namespace sw
             repair -= fixed;
             ship._arrWater[section] = MathUtil::min( 1.0f, ship._arrWater[section] + def._leakRate * ship._leakScale * ship._arrDamage[section] * deltaTime );
         }
-        const bool bScraping = computeDepth( ship._pose._position ) < def._draft && MathUtil::abs( ship._pose._speed ) > SeaVoyageSimulationInternal::kWakeMinSpeed;
+        const bool bScraping = computeDepth( ship._pose._position ) < def._draft && MathUtil::abs( ship._pose._speed ) > SeaVoyageSimulationInternal::kGroundMinSpeed;
         if ( bScraping )
         {
             ship._arrDamage[0] = MathUtil::min( 1.0f, ship._arrDamage[0] + SeaVoyageSimulationInternal::kGroundDamageRate * deltaTime );
@@ -450,21 +432,6 @@ namespace sw
         {
             reload = MathUtil::max( 0.0f, reload - gunCrew * deltaTime / reloadTime );
         }
-    }
-
-    void SeaVoyageSimulation::stepWake( SeaShip& ship, float32 deltaTime )
-    {
-        for ( SeaWakePoint& point : ship._listWake )
-        {
-            point._age += deltaTime;
-        }
-        VectorUtil::removeIf( ship._listWake, []( const SeaWakePoint& point )
-        { return point._age > kWakeLife.toSecondsFloat32(); } );
-        // 선미 끝에서 남긴다.
-        const float2 stern = toWorld( ship._pose, float2{ 0.0f, -ship._pDef->_deckHalfLength } );
-        const bool   bFar  = ship._listWake.empty() || float2::getDistance( ship._listWake.back()._position, stern ) >= kWakeSpacing;
-        if ( bFar && MathUtil::abs( ship._pose._speed ) > SeaVoyageSimulationInternal::kWakeMinSpeed )
-            ship._listWake.push_back( SeaWakePoint{ stern, 0.0f } );
     }
 
     void SeaVoyageSimulation::fire( int32 shooter, int32 side )
@@ -515,11 +482,14 @@ namespace sw
         return pDef != nullptr && _engageTime >= pDef->_closeInDelay.toSecondsFloat32() && isCaptured() == false;
     }
 
-    void SeaVoyageSimulation::walkPlayer( const float2& move, const SeaShipDef& deck, float32 deltaTime )
+    void SeaVoyageSimulation::walk( SeaFighter& fighter, const float2& move, float32 deltaTime ) const
     {
-        const float2 next{ MathUtil::clamp( _player._deck._x + move._x * kWalkSpeed * deltaTime, -deck._deckHalfWidth, deck._deckHalfWidth ),
-                           MathUtil::clamp( _player._deck._y + move._y * kWalkSpeed * deltaTime, -deck._deckHalfLength, deck._deckHalfLength ) };
-        SeaVoyageSimulationInternal::moveTo( _player, next, deltaTime );
+        const SeaShipDef* const pDeck = _arrShip[getPlayerDeck()]._pDef;
+        if ( pDeck == nullptr )
+            return;
+        const float2 next{ MathUtil::clamp( fighter._deck._x + move._x * kWalkSpeed * deltaTime, -pDeck->_deckHalfWidth, pDeck->_deckHalfWidth ),
+                           MathUtil::clamp( fighter._deck._y + move._y * kWalkSpeed * deltaTime, -pDeck->_deckHalfLength, pDeck->_deckHalfLength ) };
+        SeaVoyageSimulationInternal::moveTo( fighter, next, deltaTime );
     }
 
     void SeaVoyageSimulation::stepBoarding( const SeaVoyageCommand& orders, float32 deltaTime )
@@ -527,7 +497,7 @@ namespace sw
         using Internal  = SeaVoyageSimulationInternal;
         SeaShip& player = _arrShip[kPlayerShip];
         SeaShip& enemy  = _arrShip[kEnemyShip];
-        walkPlayer( orders._move, isRaided() ? *player._pDef : *enemy._pDef, deltaTime );
+        walk( _player, orders._move, deltaTime );
         // 방어하는 갑판이 어느 쪽이든 아군과 적의 목록만 바뀐다.
         vector<SeaFighter>& listAlly = isRaided() ? player._listCrew : _listBoarder;
         vector<SeaFighter>& listFoe  = isRaided() ? _listBoarder : enemy._listCrew;
@@ -619,7 +589,7 @@ namespace sw
                 if ( bUntouched && _diveDepth >= floor )
                 {
                     _listLooted[wreck] = SW_TRUE;
-                    (void)_wallet.add( Wallet::getDefaultCurrency(), site._treasure ); // 보물은 카탈로그가 0 보다 크다고 본 값이다
+                    (void)_wallet.add( _currency, site._treasure ); // 보물은 카탈로그가 0 보다 크다고 본 값이다
                 }
             }
             // 숨이 다하면 떠오르고 다친다.
@@ -678,7 +648,7 @@ namespace sw
     void SeaVoyageSimulation::buyNextUpgrade()
     {
         const SeaUpgradeDef* const pUpgrade = findNextUpgrade();
-        if ( pUpgrade == nullptr || _wallet.trySpend( Wallet::getDefaultCurrency(), pUpgrade->_cost ) == false )
+        if ( pUpgrade == nullptr || _wallet.trySpend( _currency, pUpgrade->_cost ) == false )
             return;
         ++_upgradeCount;
         applyUpgrades();
@@ -701,13 +671,24 @@ namespace sw
         }
     }
 
-    void SeaVoyageSimulation::stepWake( float32 deltaTime )
+    bool SeaVoyageSimulation::acceptReadState()
     {
-        for ( SeaShip& ship : _arrShip )
+        const bool bSites  = _listCharted.size() == _listSite.size() && _listLooted.size() == _listSite.size();
+        const bool bShaped = bSites && _upgradeCount <= static_cast<int32>( _listUpgrade.size() );
+        if ( _arrShip[kPlayerShip]._pDef == nullptr || bShaped == false )
+            return false;
+        for ( const SeaBall& ball : _listBall )
         {
-            if ( ship._pDef != nullptr )
-                stepWake( ship, deltaTime );
+            // 떨어지는 걸음이 표적 배와 칸을 번호로 읽고(`stepBalls`), 그리는 쪽은 비행 시간으로 나눈다.
+            const bool bTarget  = ball._target == kPlayerShip || ball._target == kEnemyShip;
+            const bool bSection = 0 <= ball._section && ball._section < static_cast<int32>( SeaShip::kSectionCount );
+            const bool bFlight  = ball._flightTime >= SeaVoyageSimulationInternal::kMinFlightTime;
+            const bool bUsable  = bTarget && bSection && bFlight;
+            if ( bUsable == false )
+                return false;
         }
+        applyUpgrades(); // 강화 값(화력 · 누수 · 선원)은 산 수에서 나오므로 싣지 않았다
+        return true;
     }
 
     void SeaVoyageSimulation::makeSnapshot( SeaVoyageSnapshot& outSnapshot ) const
@@ -758,7 +739,7 @@ namespace sw
         outSnapshot._bRaided      = _bRaided;
         outSnapshot._bCaptured    = _bCaptured;
         outSnapshot._bDiving      = _bDiving;
-        outSnapshot._bBiting      = _bBiting;
+        outSnapshot._bBiting      = isBiting() ? SW_TRUE : SW_FALSE;
     }
 
     bool SeaVoyageSimulation::applySnapshot( const SeaVoyageSnapshot& snapshot )
@@ -800,12 +781,15 @@ namespace sw
         _diveDepth    = snapshot._diveDepth;
         _upgradeCount = snapshot._upgradeCount;
         applyUpgrades(); // 강화 값(화력 · 누수 · 선원)은 목록 순서로 산 수에서 나오므로 와이어에 따로 싣지 않는다
-        _wallet.setBalance( Wallet::getDefaultCurrency(), snapshot._gold );
+        _wallet.setBalance( _currency, snapshot._gold );
         _bBoarding = snapshot._bBoarding;
         _bRaided   = snapshot._bRaided;
         _bCaptured = snapshot._bCaptured;
         _bDiving   = snapshot._bDiving;
-        _bBiting   = snapshot._bBiting;
+        if ( snapshot._bBiting == SW_TRUE )
+            _fishLine.open( kBiteWindow ); // 클라이언트는 규칙을 돌리지 않는다. 닫는 것도 다음 스냅숏이다
+        else
+            _fishLine.cancel();
         return true;
     }
 } // namespace sw

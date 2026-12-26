@@ -8,7 +8,7 @@
 #   Generated/          include 루트 — `sw/`(configure 헤더) · `engineabi/` · `moduleidentity/` · `moduletarget/` · `Reflection/<묶음>/<타깃>`(생성 C++)
 #   Config/             configure 가 쓰는 CMake 표 · 입력 목록
 #   Reflection/         빌드 도구만 읽는 리플렉션 목록 · 스탬프 · 응답 파일
-#   BuildTools/ Lib/ Cook/ ModuleRuntimeStage/ LTOCache/ EngineABI/ vcpkg_triplets/
+#   BuildTools/ Lib/ Cook/ ModuleRuntimeStage/ LTOCache/ EngineABI/ vcpkg_triplets/ vcpkg_plan/
 include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/Log.cmake")
@@ -23,8 +23,8 @@ set(SW_COOK_DIR "${SW_INTERMEDIATE_DIR}/Cook")
 
 # 옛 배치가 맨 위에 만들던 것. 대소문자까지 같은 이름만 지운다 — Windows 에서 `intermediate` 와 `Intermediate` 는 같은 폴더다.
 set(SW_RETIRED_BUILD_ENTRIES generated intermediate BuildTools Lib Cooked ImportLibraryStage ModuleRuntimeStage Symbols LTOCache vcpkg_triplets StateLayouts.json CookAssets.inputs)
-# 옛 배치가 `Bin` 아래에 만들던 폴더(검증 레이어는 `Bin/ThirdParty/VulkanLayers` 로 옮겼다). 파일은 ModuleOutputs.cmake 가 지운다.
-set(SW_RETIRED_BIN_FOLDERS VulkanLayers)
+# 옛 배치가 `Bin` 아래에 만들던 폴더(검증 레이어는 `Bin/ThirdParty` 로 옮겼다). 파일은 ModuleOutputs.cmake 가 지운다.
+set(SW_RETIRED_BIN_FOLDERS VulkanLayers ThirdParty/VulkanLayers)
 # 맨 위에 있어도 되는 이름. 새 산출물은 `Bin` 이나 `Intermediate` 아래에 둔다(`cmake/ScriptMode/CheckBuildFolders.cmake`).
 set(SW_BUILD_TOP_LEVEL_ENTRIES Bin Intermediate Testing Source Test ThirdParty CMakeFiles .cmake .cache CMakeCache.txt CTestTestfile.cmake cmake_install.cmake
 	install_manifest.txt build.ninja .ninja_deps .ninja_log .ninja_lock compile_commands.json vcpkg-manifest-install.log)

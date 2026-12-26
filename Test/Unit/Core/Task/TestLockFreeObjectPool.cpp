@@ -1,7 +1,7 @@
 // LockFreeObjectPool — 다른 블록이 나가 있는 동안의 이중 반납 거절, 수명 · 인자 전달, 바닥남과 재획득, 멀티스레드 획득 · 반납, 경합 속 블록 보존, 모든 블록 동시 반납, 자기 블록 판정.
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -180,13 +180,13 @@ SW_TEST_CASE( LockFreeObjectPoolTest, Concurrent )
                 {
                     SW_EXPECT_EQUAL( threadIndex * 1000 + iter, *pPointer );
                     successfulAcquires.fetch_add( 1, std::memory_order_relaxed );
-                    std::this_thread::yield();
+                    ThreadUtil::yield();
                     pool.free( pPointer );
                     SW_EXPECT_NULL( pPointer );
                 }
                 else
                 {
-                    std::this_thread::yield();
+                    ThreadUtil::yield();
                 }
             }
         } );

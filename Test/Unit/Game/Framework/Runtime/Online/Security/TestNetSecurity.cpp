@@ -1,6 +1,7 @@
 // NetSecurityTest — TLS 컨텍스트 도우미: 설정 경로 풀기, 짝 없는 인증서 · 키와 없는 파일의 거절, 이름도 지문도 없는 클라이언트를 만들지 않는 것, 모드 팩이 덮은 믿을 인증서의 거절(nogpu).
 #include "pch.h"
 
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -66,7 +67,7 @@ namespace
     }
 } // namespace
 
-/** @brief [NetSecurityTest] 빈 경로는 "정하지 않음"이라 빈 경로이고, 상대 경로는 프로젝트 아래이며, 드라이브 상대는 오류다(빈 글로 바꾸면 개발 인증서로 물러난다) */
+/** @brief [NetSecurityTest] 빈 경로는 "정하지 않음"이라 빈 경로이고, 상대 경로는 프로젝트 아래이며, 풀 수 없는 경로(드라이브 상대 · 뿌리 위)는 오류다(빈 글로 바꾸면 개발 인증서로 물러난다) */
 SW_TEST_CASE( NetSecurityTest, ResolvesProjectPaths )
 {
     const expected<AbsolutePath> unset = NetSecurity::resolveProjectPath( "" );
@@ -76,7 +77,16 @@ SW_TEST_CASE( NetSecurityTest, ResolvesProjectPaths )
     SW_REQUIRE_TRUE( relative.has_value() );
     const string& project = ProcessRoots::get()._project.str();
     SW_EXPECT_TRUE( relative->str().substr( 0, project.size() ) == project && relative->str().find( "server.crt" ) != string::npos );
-    SW_EXPECT_TRUE( hasErrorKind( NetSecurity::resolveProjectPath( "C:server.crt" ), ErrorKind::InvalidArgument ) );
+#if defined( SW_PLATFORM_WINDOWS )
+    SW_EXPECT_TRUE( hasErrorKind( NetSecurity::resolveProjectPath( "C:server.crt" ), ErrorKind::InvalidArgument ) ); // 드라이브 상대는 경로가 아니다
+    const utf8* const pAboveRoot = "C:/../server.crt";
+#elif defined( SW_PLATFORM_POSIX )
+    SW_EXPECT_TRUE( NetSecurity::resolveProjectPath( "C:server.crt" ).has_value() ); // POSIX 에는 드라이브가 없어 `:` 가 든 이름이다
+    const utf8* const pAboveRoot = "/../server.crt";
+#else
+    #error "Unsupported platform"
+#endif
+    SW_EXPECT_TRUE( hasErrorKind( NetSecurity::resolveProjectPath( pAboveRoot ), ErrorKind::InvalidArgument ) ); // 절대 꼴이어도 뿌리 위로 나가면 경로가 아니다
 }
 
 /** @brief [NetSecurityTest] 서버는 짝이 맞는 인증서 · 키로만 선다. 하나만 있거나 없는 파일 · 인증서가 아닌 파일이면 오류이고 개발 인증서로 물러나지 않는다 */
@@ -125,18 +135,13 @@ SW_TEST_CASE( NetSecurityTest, ClientRefusesATrustAssetFromAModPack )
     NetSecurityTestFiles files( "net_security_mod_trust" );
     string               certificatePEM;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( files._folder.join( "server.crt" ), certificatePEM ).has_value() );
-    constexpr string_view kTrustAssetID = "game/data/hub/netsecuritytest_mod_trust.pem";
+    constexpr string_view kTrustAssetID = "game/definitions/hub/netsecuritytest_mod_trust.pem";
     const AbsolutePath    modPack       = files._folder.join( "mod.pack" );
     SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( modPack, {}, { { string( kTrustAssetID ), certificatePEM } } ) );
 
     PackManager& packs = game::getSubsystem<AssetManager>().getPackManager();
     SW_REQUIRE_TRUE( packs.mountPatchPack( modPack, packs.getTopPriority() + 1000, {} ) );
-    struct UnmountOnExit
-    {
-        PackManager&        _packs;
-        const AbsolutePath& _pack;
-        ~UnmountOnExit() { (void)_packs.unmountPack( _pack ); }
-    } unmount{ packs, modPack };
+    const ScopeExit unmountPack{ [&packs, &modPack]() { (void)packs.unmountPack( modPack ); } };
 
     GameSettings settings;
     SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( settings, hashed_string( "_onlineTrustFile" ), kTrustAssetID ) );

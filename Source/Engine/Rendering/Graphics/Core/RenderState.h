@@ -154,7 +154,7 @@ namespace sw
 
     /**
      * @struct BlendTargetState
-     * @brief 컬러 첨부 하나의 블렌드입니다(색 · 알파 분리, 쓰기 마스크). XML 은 프리셋 이름(`engine/render/default.blendpresets.xml`) 또는 이 칸들로 적습니다.
+     * @brief 컬러 첨부 하나의 블렌드입니다(색 · 알파 분리, 쓰기 마스크). XML 은 프리셋 이름(`engine/render/blend_presets/default.blendpresets.xml`) 또는 이 칸들로 적습니다.
      */
     REFLECT()
     struct SW_API BlendTargetState

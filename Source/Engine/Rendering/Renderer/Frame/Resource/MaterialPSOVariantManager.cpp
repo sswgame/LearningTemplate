@@ -182,7 +182,7 @@ namespace sw
                                                                                           MeshVertexFormat vertexFormat, RHIPipelineStateDesc& outDeferredDesc ) const
     {
         if ( passPSO == nullptr || _pDevice == nullptr )
-            return RenderPSOCache::MaterialPSOEntry::makeFailed();
+            return RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr );
 
         // 패스가 정한 렌더 상태를 통째로 물려받는다. 블렌드, 뎁스, RT 포맷은 패스의 사실이지 머티리얼의 것이 아니다.
         RHIPipelineStateDesc desc{};
@@ -190,7 +190,7 @@ namespace sw
         {
             // desc 를 모르는 PSO 다 — 변형을 만들 근거가 없다. 패스 PSO 로 다른 그림을 그리지 않고 이 조합은 그리지 않는다.
             SW_LOG_ERROR_ID( "FramePSOManager.MaterialPSOVariantPass", "Material PSO variant: pass PSO of pass type %# has no recorded desc - these batches are not drawn", static_cast<uint32>( passType ) );
-            return RenderPSOCache::MaterialPSOEntry::makeFailed();
+            return RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr );
         }
 
         const RenderPassKindInfo& passInfo = RenderPassKindInfo::find( passType );
@@ -226,15 +226,17 @@ namespace sw
                     SW_LOG_ERROR_ID( "FramePSOManager.DisplacementUnsupported",
                                      "Material '%#' uses MATERIAL_DISPLACEMENT but backend %# has no material tessellation (RHICapabilities::_bMaterialTessellation) - these batches are not drawn",
                                      pPermutation->_shaderPath, static_cast<uint32>( _pDevice->getBackendType() ) );
-                    return RenderPSOCache::MaterialPSOEntry::makeFailed();
+                    return RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr );
                 }
                 desc._hullEntryPoint   = string( ShaderStageInfo::find( ShaderStage::Hull )._pEntryPoint );
                 desc._domainEntryPoint = string( ShaderStageInfo::find( ShaderStage::Domain )._pEntryPoint );
                 desc._topology         = RHIPrimitiveTopology::PatchList3;
                 bChanged               = true;
             }
-            // 등장 디더 변형은 패스 셰이더의 깊이 패스에도 픽셀 스테이지가 있어야 한다 — 기본 패스와 같은 픽셀을 버린다(쿠커와 같은 판정).
-            if ( passInfo.needsFadeDitherPixelStage( &pPermutation->_listDefine ) && desc._pixelShaderPath.empty() )
+            // 깊이 패스의 PSO 에는 픽셀 스테이지가 없다. 픽셀을 버리는 변형(등장 디더 · 컷오프)은 기본 패스와 같은 픽셀을 버리도록 붙인다(쿠커와 같은 판정).
+            // 머티리얼의 셰이더가 패스의 셰이더와 같은 파일이면(외곽선 깊이) 위의 경로 교체가 붙여 주지 않는다.
+            const bool bNeedsDepthPixelStage = passInfo.hasMaterialDepthPixelStage( &pPermutation->_listDefine ) || passInfo.needsFadeDitherPixelStage( &pPermutation->_listDefine );
+            if ( bNeedsDepthPixelStage && desc._pixelShaderPath.empty() )
             {
                 desc._pixelShaderPath = desc._vertexShaderPath;
                 if ( desc._pixelEntryPoint.empty() )
@@ -452,14 +454,14 @@ namespace sw
             _pCache->requestMaterialPSO( _pDevice, key, std::move( deferredDesc ), priority, getMaterialPSOBuildPlacement() );
             return;
         }
-        _pCache->setMaterialPSO( key, std::move( entry ) );
+        (void)_pCache->setMaterialPSO( _pDevice, key, std::move( entry ) ); // 만들 근거가 없는 실패는 위에서 알렸다 — 리로드가 맡아 둔 옛 변형이 있으면 저장소가 되돌린다
     }
 
     bool MaterialPSOVariantManager::usesAsyncMaterialPSOBuilder() const
     {
         // GL 은 컨텍스트가 스레드에 묶여 빌더 스레드에서 만들 수 없다 — 렌더 스레드가 같은 줄을 예산 안에서 만든다.
         // 결정적 실행(`DeterministicRunPolicy::shouldFinishAssetJobsEachFrame`)은 빌더 스레드를 쓰지 않는다 — 변형이 언제 준비되느냐가 컴파일 시간(셰이더 캐시가 비었는가)에 달린다.
-        return _frameSettings._bPSOAsync != SW_FALSE && engine::getRunPolicy().shouldFinishAssetJobsEachFrame() == false && _pDevice != nullptr && _pDevice->getCapabilities()._bThreadSafeResourceCreation != SW_FALSE;
+        return _frameSettings._bPSOAsync != SW_FALSE && DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() == false && _pDevice != nullptr && _pDevice->getCapabilities()._bThreadSafeResourceCreation != SW_FALSE;
     }
 
     TaskExecutionThread MaterialPSOVariantManager::getMaterialPSOBuildPlacement() const

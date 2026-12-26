@@ -28,8 +28,8 @@ class StagedOutputTest(unittest.TestCase):
 
             (root / RULES_PATH).parent.mkdir(parents=True)
             shutil.copyfile(get_project_root() / RULES_PATH, root / RULES_PATH)
-            write_fixture_file(root / "Content_Raw/game/x/models/rock.glb", "glb")
-            write_fixture_file(root / "Content_Raw/game/x/models/rock.glb.meta", make_meta_text("raw/game/x/models/rock.glb", "0123456789abcdef0123456789abcdef",
+            write_fixture_file(root / "Content/game/hub/raw/x/models/rock.glb", "glb")
+            write_fixture_file(root / "Content/game/hub/raw/x/models/rock.glb.meta", make_meta_text("raw/game/x/models/rock.glb", "0123456789abcdef0123456789abcdef",
                                                                                                 outputs=(("/rock.mesh", "11111111111111111111111111111111"),)))
             run_fixture_git(root, "init", "-q")
             run_fixture_git(root, "add", ".")
@@ -40,11 +40,11 @@ class StagedOutputTest(unittest.TestCase):
             return find_staged_asset_guid_problems(root) or []
 
     def test_outputs_resolve_through_the_unstaged_source_meta(self) -> None:
-        self.assertEqual(self.find_staged_problems({"Content/game/x/models/rock/rock.mesh": "mesh",                       # 표에 있는 산출물
-                                     "Content/game/x/materials/rock/a.material": "<Material/>"}), [])   # 표에 아직 없는 머리 없는 글 산출물
+        self.assertEqual(self.find_staged_problems({"Content/game/hub/resource/x/models/rock/rock.mesh": "mesh",                       # 표에 있는 산출물
+                                     "Content/game/hub/resource/x/materials/rock/a.material": "<Material/>"}), [])   # 표에 아직 없는 머리 없는 글 산출물
 
     def test_outputs_without_sources_are_still_caught(self) -> None:
-        self.assertEqual(len(self.find_staged_problems({"Content/game/x/models/lost/lost.mesh": "mesh"})), 1)
+        self.assertEqual(len(self.find_staged_problems({"Content/game/hub/resource/x/models/lost/lost.mesh": "mesh"})), 1)
 
 
 if __name__ == "__main__":

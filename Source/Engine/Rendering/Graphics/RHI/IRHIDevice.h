@@ -6,8 +6,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ThreadRole.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/PagedArray.h"
 #include "Core/Container/unordered_map.h"
@@ -373,7 +373,7 @@ namespace sw
          * @param pContext         그 함수에 넘길 값(렌더 스레드 객체)입니다.
          * @param renderThreadID   렌더 스레드입니다. 이 스레드에서 부른 `waitIdle` 은 자기 자신을 기다리지 않습니다.
          */
-        void setRenderThreadFlush( RenderThreadFlushFunction pfnFlush, void* pContext, std::thread::id renderThreadID );
+        void setRenderThreadFlush( RenderThreadFlushFunction pfnFlush, void* pContext, thread::id renderThreadID );
         /**
          * @brief 이 스레드가 렌더 스레드 역할을 가졌다고 적습니다. 렌더 쪽 객체(`GPUScene`, `MaterialRenderProxy`)의 진입이 부른다.
          * @details Debug 는 스레드를 확인한다 — 렌더 스레드가 떠 있으면 그 스레드여야 한다(다른 스레드의 렌더 일은 `RenderThread::executeAndWait` 로 넘긴다).
@@ -620,7 +620,7 @@ namespace sw
          *            넷(DX12 · Vulkan · GL · WebGPU)은 `Constant` 와 같은 버퍼이고, DX11 은 구간 갱신(`UpdateSubresource1`)이 되는 기본 용도 버퍼다(동적 버퍼의 WRITE_DISCARD 는 페이지 전체를 버린다).
          *          - `Structured`: 범용 GPU 버퍼(구조화 · UAV · 간접 인자 · raw). 서술은 `isValidBufferDesc` 를 지켜야 한다(원소 크기 · 원소 수가 0 이 아니고 바이트 수가 그 곱).
          *            처음 내용은 생성 때 받는 백엔드(DX11 원시 버퍼 · GL SSBO)가 아니면 만든 뒤 올린다(`uploadInitialContent`).
-         *          - `Vertex`: 내용을 담아 만드는 정점 버퍼. 레이아웃은 PSO 의 입력 레이아웃(`constant::render::getMeshVertexAttributes`)이 정한다.
+         *          - `Vertex`: 내용을 담아 만드는 정점 버퍼. 레이아웃은 PSO 의 입력 레이아웃(`constant::render::MeshVertexTable::getAttributes`)이 정한다.
          *          - `GPUVertex`: 내용 없이 GPU 쪽에만 있는 정점 버퍼. GPU 복사(`IRHICommandList::copyBufferRegion`)의 도착이다(감사 R-15, 정점 풀이 CPU 정점 대신 GPU 원본에서 채운다).
          *            내용은 GPU 복사나, 동적 메시면 `updateBufferRegions` 의 스테이징 복사로 들어온다(`GPUMeshVertexPool::queueMeshFill`). 백엔드: DX12 default 힙(상태 추적, COMMON 으로 시작) ·
          *            Vulkan 전송 도착 · 원본 용도(호스트 보임 메모리) · DX11 DEFAULT · GL 빈 `glBufferData` · WebGPU CopyDst · CopySrc. 처음 내용은 0 이다(DX12 · Vulkan 은 정해지지 않아 복사 전에는 읽지 않는다).
@@ -920,8 +920,7 @@ namespace sw
          * @details 입구가 검사한 서술만 온다. `Vertex` · `Index` 는 복사 정렬로 늘린 크기와 끝을 0 으로 채운 내용이, `GPUVertex` 는 늘린 크기가 온다.
          *          `ConstantPage` 는 그 종류로 오고, 입구가 만든 뒤 `Constant` 로 적는다.
          */
-        FUNCTION( DevOnly )
-        [[nodiscard]] virtual RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) = 0;
+        [[nodiscard]] FUNCTION( DevOnly ) virtual RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) = 0;
         /**
          * @brief 방금 만든 `Structured` 버퍼 @p buffer 에 서술의 처음 내용을 올리고 그 버퍼를 돌려줍니다. 내용이 없거나 버퍼가 0 이면 그대로 돌려준다.
          * @details 생성 때 내용을 받지 않는 백엔드가 쓴다. 첫 내용 갱신이 종류를 보므로 입구의 `trackCreated` 보다 먼저 종류를 적는다.
@@ -941,8 +940,7 @@ namespace sw
         /** @brief 방금 @p desc 로 만든 텍스처의 할당 바이트입니다. 기본은 서술로 계산한 크기다(`RHIMemorySizeBasis::Logical`). 할당 크기를 물을 API 가 있는 백엔드가 재정의한다. */
         [[nodiscard]] virtual uint64 findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const;
         [[nodiscard]] virtual bool   readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) = 0;
-        FUNCTION( DevOnly )
-        [[nodiscard]] virtual RHITextureHandle createTextureNative( const RHITextureDesc& desc ) = 0;
+        [[nodiscard]] FUNCTION( DevOnly ) virtual RHITextureHandle createTextureNative( const RHITextureDesc& desc )            = 0;
         /** @brief 네이티브 객체에 디버그 이름을 붙입니다. 진단용이라 수단이 없는 백엔드는 할 일이 없다. */
         virtual void                                   setTextureDebugNameNative( RHITextureHandle /*texture*/, const utf8* /*pName*/ ) {}
         [[nodiscard]] virtual RHITextureAllocationInfo getTextureAllocationInfoNative( const RHITextureDesc& /*desc*/ ) { return {}; }
@@ -1261,9 +1259,9 @@ namespace sw
 #if defined( SW_DO_CHECKS )
                 SW_ASSERT( _device._openUploadPhaseCount == 0 );
 #endif
-                _device._passRecordingThreadID.store( std::this_thread::get_id(), std::memory_order_relaxed );
+                _device._passRecordingThreadID.store( ThreadUtil::getCurrentThreadID(), std::memory_order_relaxed );
             }
-            ~ScopedPassRecording() { _device._passRecordingThreadID.store( std::thread::id{}, std::memory_order_relaxed ); }
+            ~ScopedPassRecording() { _device._passRecordingThreadID.store( thread::id{}, std::memory_order_relaxed ); }
             ScopedPassRecording( const ScopedPassRecording& )            = delete;
             ScopedPassRecording& operator=( const ScopedPassRecording& ) = delete;
 
@@ -1432,7 +1430,7 @@ namespace sw
         virtual void endFrameInternal( bool bVsync, bool bPresent ) = 0;
 
         /** @brief 렌더 스레드 역할의 소유자가 바뀌었습니다(`setRenderThreadFlush`). 자기 역할을 따로 든 백엔드 부품(스왑체인)이 같은 소유자로 맞춥니다. 빈 id 면 풀렸다. */
-        virtual void onRenderThreadRoleChanged( std::thread::id /*owner*/ ) {}
+        virtual void onRenderThreadRoleChanged( thread::id /*owner*/ ) {}
 
         /** @brief `createSwapChain` 의 백엔드 훅입니다. 렌더 스레드와 GPU 는 이미 비었습니다. 백엔드가 소유하고 `destroySwapChainInternal` 까지 살립니다. */
         [[nodiscard]] virtual IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) = 0;
@@ -1471,7 +1469,7 @@ namespace sw
         /** @brief 렌더 스레드가 떠 있는지입니다(`setRenderThreadFlush` 가 함수를 걸어 둔 동안). 렌더 스레드가 없는 실행은 부른 스레드가 그 역할이다. */
         [[nodiscard]] bool isRenderThreadRunning() const { return _pfnRenderThreadFlush.load( std::memory_order_acquire ) != nullptr; }
         /** @brief 렌더 스레드가 떠 있고 부른 스레드가 그것이 아닌지입니다. 렌더 스레드가 없으면 "밖" 이 없어 false 다. 업로드 · 해제가 이것으로 프레임 세그먼트와 큐를 가른다. */
-        [[nodiscard]] bool isOffRenderThread() const { return isRenderThreadRunning() && std::this_thread::get_id() != _renderThreadID.load( std::memory_order_relaxed ); }
+        [[nodiscard]] bool isOffRenderThread() const { return isRenderThreadRunning() && ThreadUtil::getCurrentThreadID() != _renderThreadID.load( std::memory_order_relaxed ); }
 
     private:
         friend class IRHICommandContext; ///< 통째 상수 버퍼 쓰기의 기본 구현(`updateConstantBufferNative`)이 검사한 쓰기를 장치 몸통에 넘긴다
@@ -1564,7 +1562,7 @@ namespace sw
         {
             if ( isDeviceLost() )
                 return false;
-            const RHIFenceWaitResult result = RHIFenceWait::run( SystemMonotonicClock::get(), _gpuWaitTimeout, fnWaitSlice );
+            const RHIFenceWaitResult result = RHIFenceWait::run( SystemMonotonicClock{}, _gpuWaitTimeout, fnWaitSlice );
             if ( result == RHIFenceWaitResult::Reached )
                 return true;
             reportGPUWaitFailure( pWhat, result );
@@ -1598,7 +1596,7 @@ namespace sw
         /// @details 세울 때는 컨텍스트와 id 를 먼저 쓰고 함수를 release 로 마지막에, 풀 때는 함수를 먼저 지웁니다. 읽는 쪽은 함수를 acquire 로 먼저 읽습니다.
         atomic<RenderThreadFlushFunction> _pfnRenderThreadFlush;
         atomic<void*>                     _pRenderThreadFlushContext;
-        atomic<std::thread::id>           _renderThreadID;
+        atomic<thread::id>                _renderThreadID;
         RHILogicalExtent                  _backBufferExtent;
         /// @brief 개발 강제 회전입니다(`setForcedSurfaceTransform`). 받는 백엔드에서만 Identity 가 아니다.
         RHISurfaceTransform _forcedSurfaceTransform{ RHISurfaceTransform::Identity };
@@ -1616,7 +1614,7 @@ namespace sw
         /// @brief 자원 공통 입구를 묶었다(`bindResourceFront`). 묶기 전(백엔드 기동 · 기동하지 않는 테스트 가짜)에는 프레임 순서 · 메모리 추적 · 업로드 예산을 보지 않는다.
         uint8 _bResourceFrontBound : 1;
         /// @brief 렌더 그래프를 기록하는 스레드입니다(`ScopedPassRecording`, 구간 밖이면 빈 id). 다른 스레드의 갱신도 이 값을 읽으므로 atomic 입니다.
-        atomic<std::thread::id> _passRecordingThreadID;
+        atomic<thread::id> _passRecordingThreadID;
 #if defined( SW_DO_CHECKS )
         /// @brief 열려 있는 업로드 구간(`RHIUploadPhase`) 수입니다. 렌더 스레드만 연다. `ScopedPassRecording` 가 0 인지 본다.
         uint32 _openUploadPhaseCount{ 0 };

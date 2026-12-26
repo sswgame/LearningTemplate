@@ -21,7 +21,8 @@ namespace sw
     {
         Color = 0,         ///< 기본색(`pbr_lit` 계열 — `_color`)
         BaseColor,         ///< 기본색(툰 · 표면 계열 — `_baseColor`)
-        AlbedoMap,         ///< 기본색 텍스처
+        AlbedoMap,         ///< 기본색 텍스처(`pbr_lit` 계열 — `_albedoMap`)
+        BaseColorMap,      ///< 기본색 텍스처(툰 — `_baseColorMap`)
         NormalMap,         ///< 탄젠트 공간 노멀 텍스처
         OrmMap,            ///< 가림 · 거칠기 · 금속도 텍스처(glTF 배치)
         Roughness,         ///< 거칠기 값
@@ -32,6 +33,7 @@ namespace sw
         EmissiveColor,     ///< 발광 색
         EmissiveStrength,  ///< 발광 세기
         EmissiveMap,       ///< 발광 텍스처
+        Tint,              ///< 기본색에 곱하는 색(식생 · 임포스터 — 식생 레이어의 색)
         Count,
     };
 
@@ -44,10 +46,11 @@ namespace sw
         [[nodiscard]] static hashed_string makeName( MaterialStandardProperty property ) { return hashed_string( getName( property ) ); }
 
     private:
-        static constexpr EnumArray<MaterialStandardProperty, string_view> kArrName = makeKeyedEnumTable<MaterialStandardProperty, string_view>( {
+        static constexpr EnumArray<MaterialStandardProperty, string_view> kArrName = EnumArray<MaterialStandardProperty, string_view>::makeKeyed( {
             {            MaterialStandardProperty::Color,             "_color"},
             {        MaterialStandardProperty::BaseColor,         "_baseColor"},
             {        MaterialStandardProperty::AlbedoMap,         "_albedoMap"},
+            {     MaterialStandardProperty::BaseColorMap,      "_baseColorMap"},
             {        MaterialStandardProperty::NormalMap,         "_normalMap"},
             {           MaterialStandardProperty::OrmMap,            "_ormMap"},
             {        MaterialStandardProperty::Roughness,         "_roughness"},
@@ -58,6 +61,7 @@ namespace sw
             {    MaterialStandardProperty::EmissiveColor,     "_emissiveColor"},
             { MaterialStandardProperty::EmissiveStrength,  "_emissiveStrength"},
             {      MaterialStandardProperty::EmissiveMap,       "_emissiveMap"},
+            {             MaterialStandardProperty::Tint,              "_tint"},
         } );
     };
 } // namespace sw

@@ -217,6 +217,16 @@ namespace sw
         return bHealthCore || bStaminaCore || bHealth || bStamina;
     }
 
+    bool WesternHorse::isCareActivity( const hashed_string& activityID )
+    {
+        for ( const utf8* pCareActivity : kArrCareActivity )
+        {
+            if ( activityID == hashed_string( pCareActivity ) )
+                return true;
+        }
+        return false;
+    }
+
     bool WesternHorse::canCare( const hashed_string& activityID, const hashed_string& foodID ) const
     {
         if ( activityID == hashed_string( kCalmActivity ) )

@@ -1,8 +1,8 @@
-// EXPECT-GEN: struct Registrar<sw::fixture::BatchNestOwner>
-// EXPECT-GEN: struct Registrar<sw::fixture::BatchNestOwner::Mode>
+// EXPECT-GEN: struct DescProvider<sw::fixture::BatchNestOwner>
+// EXPECT-GEN: struct DescProvider<sw::fixture::BatchNestOwner::Mode>
 // EXPECT-GEN: "sw::fixture::BatchNestOwner::Mode", "ParserFixture"
 // EXPECT-GEN: OldBatchNestMode
-// EXPECT-GEN: struct Registrar<sw::fixture::BatchNestOwner::Inner>
+// EXPECT-GEN: struct DescProvider<sw::fixture::BatchNestOwner::Inner>
 // EXPECT-GEN: offsetof( Self, _innerMode )
 // EXPECT-TYPE: sw::fixture::BatchNestOwner::Mode
 // EXPECT-TYPE: sw::fixture::BatchNestOwner::Inner

@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/shooter_3d/showcase/customize_outfit.scenario.xml",
+    "backend": "dx12",
+    "platform": "windows",
+    "commit": "445f1cbb32788088e7cff4a5c58c40397a673b59-dirty",
+    "recordedUnixMs": 1798303429420,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

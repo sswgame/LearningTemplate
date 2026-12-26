@@ -1,7 +1,5 @@
 # EditorUI
 
-패널은 MVVM(View 는 ImGui 와 ViewState 만, 모델 접근은 ViewModel 하나)으로 짓는다. 색 · 간격은 토큰 키로만, 결함은 공용 위젯 · 토큰에서 고치고, 화면은 `ui_audit` · `ui_capture` 캡처를 아래 체크리스트로 직접 본다. 입력 · 맥락 메뉴는 입력 맵과 `EditorInputGUI` 하나가 정한다.
-
 UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이 기준을 넘으면 다시 연다). 뷰모델 칸 모델은 리플렉션 칸 하나다. 소스 관리는 Git 만 붙인다.
 
 ## MVVM: View, ViewModel, 모델
@@ -32,7 +30,7 @@ UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이
 
 ## 숫자가 아니라 토큰
 
-- 색 · 간격 · 모서리 · 테두리 · 글꼴 · 아이콘 크기는 `Content/editor/theme/<name>.tokens.json` 에서만 온다. 코드는 키를 부른다: `SW_THEME_COLOR( "Base.TextMuted" )`, `SW_THEME_METRIC( "Spacing.ItemSpacingY" )`. 세트는 `_base`(부모 파일 이름 `"dark.tokens.json"`, 모든 JSON 설정과 같은 규칙 `PlatformConfigOverride::applyBaseFile`)와 제 `_name` · `_displayName`, 다른 키만 적는다.
+- 색 · 간격 · 모서리 · 테두리 · 글꼴 · 아이콘 크기는 `Content/editor/resource/theme/<name>.tokens.json` 에서만 온다. 코드는 키를 부른다: `SW_THEME_COLOR( "Base.TextMuted" )`, `SW_THEME_METRIC( "Spacing.ItemSpacingY" )`. 세트는 `_base`(부모 파일 이름 `"dark.tokens.json"`, 모든 JSON 설정과 같은 규칙 `PlatformConfigOverride::applyBaseFile`)와 제 `_name` · `_displayName`, 다른 키만 적는다.
 - 세트마다 키가 같다(로드 때 검사, 단위 테스트 `EditorThemeKeys`). 새 키는 다섯 파일에 한 커밋으로 넣는다.
 - 여러 패널에서 보이는 결함은 한 번에 고친다 — 토큰, `EditorThemeUtil`, 공용 위젯(`EditorWidgets` · `EditorChrome`)에서. 패널마다 `PushStyleColor` 나 크기 리터럴을 쓰는 것은 틀린 고침이다.
 - 공용 모양을 쓴다: 도구 모음 `EditorCommandGUI::drawToolbarButton`(대화상자는 `drawCommandButton`, 툴팁 · 단축키는 명령에서 온다), 묶음 `drawToolbarSeparator`, 그 밖의 버튼 · 토글 `EditorWidgets::drawButton( EditorButtonDesc )`(모양은 `EditorButtonKind`, 툴팁 있는 글 단추는 `EditorButtonDesc::labeled`, 보기 옵션 팝업은 `Filter` 아이콘의 `Icon` 버튼), 들어가면 앞 항목 옆에 놓는 단추는 `drawInlineButton`(폭을 desc 에서 잰다. `sameLineIfFits( measureSmallButton( 글 ) )` 을 손으로 짝짓지 않는다), 검색 줄 `drawFilterBar`(칸만은 `drawSearchField`), 빈 상태 `drawEmptyState` · `drawEmptyHint` · `drawNoSearchResultHint`, 상태 `drawPanelStatus`, 개수 `drawCountLabel`, 잘린 이름 `drawClampedLabel`, 너비 `EditorChrome::setNextItemWidthColumns`.
@@ -64,12 +62,10 @@ PNG 를 하나씩 원래 크기로 본다. 결함마다 한 줄: `우선순위 |
 | 겹침 | 두 위젯이 1px 이상 겹침, 슬라이더 · 라벨 위에 값이 그려짐 |
 | 정렬 | 한 열의 라벨과 칸이 1px 넘게 어긋남, 세로 가운데에서 벗어남, 한 패널의 라벨 열 너비가 다름 |
 | 간격 | `Spacing.*` 토큰이 아닌 간격, 한 패널에서 같은 관계에 두 간격 |
-| 대비 | 본문 · 흐린 글자 4.5:1 미만, 아이콘 · 초점 3:1 미만, high_contrast 글자 7:1 미만 |
+| 앱 화면 규칙 | "에디터의 앱 화면 규칙" 의 대비 · 글꼴 · 빈 영역을 어김 |
 | 강조 과다 | 틀 · 머리글 · 켜진 토글에 강조색 채움, 데이터 · 상태 밖에서 색상 계열이 둘 이상 |
-| 빈 상태 | 이유와 다음 단계 없는 빈 목록 · 패널 |
 | 오류 상태 | 색만으로 알림, 원인 · 해결 없음, `Signal.Error` 색이 아님 |
 | 일관성 | 같은 역할 버튼의 높이가 다름, 한 동작이 패널마다 다르게 불림, 한 용도의 아이콘 크기가 다름, 내부 변수 이름이 라벨 |
-| 글꼴 | 로그 밖에 둘째 글꼴, 패널마다 제목 크기 |
 | 빠진 그림 | 마젠타, 두부 글리프, 글자 대신 보이는 현지화 키 |
 
 그림 한 장으로 판정할 수 없는 것(탭 순서 · 초점 가시성 · 24×24 클릭 영역)은 "판정 안 함" 으로 적는다.
@@ -84,7 +80,7 @@ PNG 를 하나씩 원래 크기로 본다. 결함마다 한 줄: `우선순위 |
 
 ## 입력과 맥락 메뉴
 
-패널은 *무엇*(대상의 명령, 끌어오기 종류)을 선언하고 *언제*는 한 곳에서 정한다. 키 · 버튼 · 제스처는 입력 맵(`Content/editor/input/editor.input.xml`, 레이어 `Editor.Global` 과 초점 패널의 `Editor.Panel.<id>`)이 갖고, `EditorInputGUI` 는 맥락 메뉴 · 끌어놓기 페이로드 · 입력 중 편집 키만 갖는다.
+패널은 *무엇*(대상의 명령, 끌어오기 종류)을 선언하고 *언제*는 한 곳에서 정한다. 키 · 버튼 · 제스처는 입력 맵(`Content/editor/resource/input/editor.input.xml`, 레이어 `Editor.Global` 과 초점 패널의 `Editor.Panel.<id>`)이 갖고, `EditorInputGUI` 는 맥락 메뉴 · 끌어놓기 페이로드 · 입력 중 편집 키만 갖는다.
 
 | 규칙 | |
 | --- | --- |

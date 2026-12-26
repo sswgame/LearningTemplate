@@ -328,12 +328,7 @@ namespace sw
         /** @brief 플레이스홀더 수와 인자 수가 어긋난 호출을 Debug 에서 멈춥니다. 어느 포맷인지 stderr 에 출력하고(로거는 재귀가 되므로 쓸 수 없습니다) 디버그 브레이크를 겁니다. */
         static void reportArgumentMismatch( string_view format, const utf8* pReason ) noexcept
         {
-            (void)std::fputs( "[formatInto] argument/placeholder mismatch (", stderr );
-            (void)std::fputs( pReason, stderr );
-            (void)std::fputs( "): \"", stderr );
-            (void)std::fwrite( format.data(), 1, format.size(), stderr );
-            (void)std::fputs( "\"\n", stderr );
-            (void)std::fflush( stderr );
+            internal::LowLevelReportUtil::writeStandardError( "[formatInto] argument/placeholder mismatch (%s): \"%.*s\"\n", pReason, static_cast<int32>( format.size() ), format.data() );
             SW_ASSERT( false && "formatInto: argument/placeholder mismatch" );
         }
 
@@ -417,7 +412,7 @@ namespace sw
             if ( capacity < kReservedLength )
                 return length;
             const uint32 kept = static_cast<uint32>( StringUtil::floorToUTF8Boundary( string_view{ pBuffer, length }, capacity - kReservedLength ) );
-            std::memcpy( pBuffer + kept, kEllipsis.data(), kMarkerLength );
+            Memory::copy( pBuffer + kept, kEllipsis.data(), kMarkerLength );
             pBuffer[kept + kMarkerLength] = '\0';
             return kept + kMarkerLength;
         }
@@ -787,7 +782,7 @@ namespace sw
                 copyLength = static_cast<uint32>( StringUtil::floorToUTF8Boundary( str, room ) );
             // 길이는 위에서 봤다. 짧은 글 · 고정 길이 복사가 대부분이라 검사 있는 `Memory::copy` 대신 memcpy 를 바로 부른다(vector 와 같은 까닭).
             if ( copyLength > 0 )
-                std::memcpy( sink._pBuffer + sink._length, str.data(), copyLength );
+                Memory::copy( sink._pBuffer + sink._length, str.data(), copyLength );
             sink._length += copyLength;
             sink._requiredLength += strLength;
         }
@@ -925,7 +920,7 @@ namespace sw
                     // 널은 종류와 상관없이 (null) 로 쓴다.
                     if ( value == nullptr )
                     {
-                        std::memcpy( pOutput, "(null)", 7 );
+                        Memory::copy( pOutput, "(null)", 7 );
                         return 6;
                     }
                     Format hexFormat = format;
@@ -935,7 +930,7 @@ namespace sw
             }
             else if constexpr ( std::is_null_pointer_v<DecayT> )
             {
-                std::memcpy( pOutput, "(null)", 6 );
+                Memory::copy( pOutput, "(null)", 6 );
                 pOutput[6] = '\0';
                 return 6;
             }
@@ -951,7 +946,7 @@ namespace sw
         {
             const string utf8String    = toUTF8String( value );
             const uint32 writtenLength = MathUtil::min( static_cast<uint32>( utf8String.size() ), static_cast<uint32>( kTempBufferSize - 1 ) );
-            std::memcpy( pOutput, utf8String.data(), writtenLength );
+            Memory::copy( pOutput, utf8String.data(), writtenLength );
             pOutput[writtenLength] = '\0';
             return writtenLength;
         }
@@ -971,9 +966,9 @@ namespace sw
             {
                 return string{ string_view{ str } };
             }
-            else if constexpr ( std::is_constructible_v<std::wstring_view, T> )
+            else if constexpr ( std::is_constructible_v<wstring_view, T> )
             {
-                const wstring wideTemp{ std::wstring_view{ str } };
+                const wstring wideTemp{ wstring_view{ str } };
                 return StringUtil::utf16ToUTF8( wideTemp.c_str() );
             }
             else
@@ -1033,17 +1028,17 @@ namespace sw
         {
             if ( MathUtil::isNan( value ) )
             {
-                std::memcpy( pOutput, "nan", 4 );
+                Memory::copy( pOutput, "nan", 4 );
                 return 3;
             }
             if ( MathUtil::isInfinite( value ) )
             {
                 if ( value > 0 )
                 {
-                    std::memcpy( pOutput, "inf", 4 );
+                    Memory::copy( pOutput, "inf", 4 );
                     return 3;
                 }
-                std::memcpy( pOutput, "-inf", 5 );
+                Memory::copy( pOutput, "-inf", 5 );
                 return 4;
             }
 
@@ -1068,7 +1063,7 @@ namespace sw
             if ( static_cast<int32>( ec ) != 0 )
             {
                 SW_ASSERT( false && "floatToString: to_chars failed" );
-                std::memcpy( pCurrent, "?", 2 );
+                Memory::copy( pCurrent, "?", 2 );
                 return static_cast<size_t>( pCurrent - pOutput ) + 1;
             }
             *pPointer = '\0';

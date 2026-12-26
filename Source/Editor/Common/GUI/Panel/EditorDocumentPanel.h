@@ -110,6 +110,9 @@ namespace sw::editor
          */
         [[nodiscard]] static bool applyAssetMove( const EditorAssetMoveEvent& event, string& inoutLoaded, vector<string>& inoutListRecent );
 
+        /** @brief 종류가 맞고 `canAcceptDocumentPath` 가 받는 경로면 true 입니다. 포커스 매칭과 같은 판정이다. */
+        [[nodiscard]] bool isDocumentPathAccepted( string_view assetPath ) const final;
+
         // 기반(`EditorDocumentPanelBase`)이 공개로 선언한 순수 가상이라 같은 공개로 겹쳐 쓴다.
         [[nodiscard]] string_view getDocumentAssetPath() const final { return _loadedAssetPath; }
         /** @brief 저장이 쓸 문서(`getSaveAssetPath`)의 디스크 자리입니다. 여러 파일을 쓰는 패널(캐릭터 · 데이터 테이블)이 재정의한다. 풀지 못하면 더하지 않는다 — 저장 자신이 이유를 남기고 진다. */
@@ -292,6 +295,7 @@ namespace sw::editor
          * @brief @p path(에셋 id, 빈 글이면 연 문서 없음)의 문서를 (다시) 읽어 내용을 채웁니다. 기반의 `reloadDocument` 만 부르고, 읽음 · 못 읽음 표시도 기반이 결과를 보고 한다.
          * @details 경로는 이 인자로만 받는다. 읽는 동안 `getLoadedAssetPath` 는 앞 문서이고, 읽기에 성공해야 @p path 가 열린 경로가 된다(언리얼 `FAssetEditorToolkit` 이 연 에셋을 툴킷 하나가 드는 자리).
          *          `Missing` 은 새 문서이며 기본값으로 시작하고 저장하면 파일을 만든다. `Malformed` 는 저장을 막는다. 읽지 못한 파일을 이전 문서로 덮어쓰지 않기 위해서다.
+         *          @p path 파일의 디스크 기준은 기반이 읽기 앞에 재어 받는다. 다른 파일도 읽어 고치는 패널(캐릭터의 몸 데이터 · 현지화 표)은 그 파일마다 읽기 앞에 `AssetReadBaseline` 을 만들어 `AssetWriter::acceptRead` 에 넘긴다.
          *          `Malformed` 면 열린 문서를 건드리지 않는다. 문서 모델이 있는 패널은 `EditorDocumentModel::loadDocument` 에 넘겨 이 약속을 형식으로 지킨다.
          */
         virtual ToolAssetLoadResult loadDocument( string_view path ) = 0;
@@ -314,8 +318,8 @@ namespace sw::editor
         void applyPendingAutosaveRestore();
         /** @brief 글 기록의 대상(문서 글을 만들고 적용하는 법)을 겁니다. 만들 때와 다른 문서를 받아들일 때(`acceptFocusedDocument` — 앞 문서의 단계를 뺀 뒤) 부른다. */
         void bindTextSource();
-        /** @brief 읽었거나 새 문서임을 표시합니다. 저장을 허용하고 되돌리기 기준을 맞춥니다. */
-        void markDocumentLoaded();
+        /** @brief 읽었거나 새 문서임을 표시합니다. 저장을 허용하고 되돌리기 기준을 맞추며, 읽기 앞에 잰 @p listBaseline 을 디스크 기준으로 받습니다(자리를 풀지 못한 문서면 비었다). */
+        void markDocumentLoaded( const vector<AssetReadBaseline>& listBaseline );
         /** @brief 읽지 못했음을 표시합니다. 다시 읽으려 하지 않고(`isDocumentLoaded`) 저장을 막습니다(`canSaveDocument`). 다른 문서로 바꾸거나 다시 읽어 성공하면 풀립니다. */
         void markDocumentLoadFailed( string_view reason, string_view path );
 

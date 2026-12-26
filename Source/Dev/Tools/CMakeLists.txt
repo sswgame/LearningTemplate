@@ -73,11 +73,12 @@ if(SW_ENABLE_TRACY AND NOT SW_STATIC_MODULES AND TARGET Tracy::TracyClient)
 	else()
 		set(tracy_include_option "-isystem${tracy_include_dir}")
 	endif()
-	set_source_files_properties(${tracy_backend_sources} PROPERTIES
+	sw_set_separate_source_properties(DevTools SOURCES ${tracy_backend_sources} PROPERTIES
 		COMPILE_DEFINITIONS "$<TARGET_PROPERTY:Tracy::TracyClient,INTERFACE_COMPILE_DEFINITIONS>"
 		COMPILE_OPTIONS "${tracy_include_option}"
 		SKIP_PRECOMPILE_HEADERS ON
 	)
+
 	sw_log(Module STATUS "DevTools: Tracy profiler client enabled (loaded on demand on Windows)")
 endif()
 

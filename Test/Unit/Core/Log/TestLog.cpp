@@ -1,7 +1,8 @@
 #include "pch.h"
 
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
@@ -33,7 +34,6 @@
 #include "Unit/Core/Log/ScopedGlobalLogBackend.h"
 
 #include <cstdlib>
-#include <cstring>
 
 SW_TEST_FILE_BEGIN( TestLog )
 
@@ -210,11 +210,7 @@ SW_TEST_CASE( LogTest, WriteLogDeliversEveryLevel )
     // 목적이므로 잠깐 올렸다가 되돌린다(컴파일 상한과 런타임 상세도는 다른 축이다).
     const sw::LogLevel previousVerbosity = sw::Logger::getRuntimeVerbosity();
     sw::Logger::setRuntimeVerbosity( sw::LogLevel::Trace );
-    const struct VerbosityRestore
-    {
-        sw::LogLevel _previous;
-        ~VerbosityRestore() { sw::Logger::setRuntimeVerbosity( _previous ); }
-    } verbosityRestore{ previousVerbosity };
+    const sw::ScopeExit restoreVerbosity{ [previousVerbosity]() { sw::Logger::setRuntimeVerbosity( previousVerbosity ); } };
 
     SW_LOG_INFO_ID( "TestLog.InfoLevelLog", "[TestLog] Info level log" );
     SW_LOG_WARNING_ID( "Test.LogLevelProbe", "[TestLog] Warning level log" );
@@ -261,11 +257,7 @@ SW_TEST_CASE( LogTest, RuntimeVerbosityDropsLessSevere )
     SW_EXPECT_LOG( "Test.LogVerbosityProbe" ); // 남는 Error 줄은 이 테스트가 보려는 대상이다
 
     const sw::LogLevel previousVerbosity = sw::Logger::getRuntimeVerbosity();
-    const struct VerbosityRestore
-    {
-        sw::LogLevel _previous;
-        ~VerbosityRestore() { sw::Logger::setRuntimeVerbosity( _previous ); }
-    } verbosityRestore{ previousVerbosity };
+    const sw::ScopeExit restoreVerbosity{ [previousVerbosity]() { sw::Logger::setRuntimeVerbosity( previousVerbosity ); } };
 
     // Error 만 남기게 하면 Warning 아래는 버려져야 한다.
     sw::Logger::setRuntimeVerbosity( sw::LogLevel::Error );
@@ -293,6 +285,25 @@ SW_TEST_CASE( LogTest, ErrorAndWarningSurviveEveryBuild )
     static_assert( SW_LOG_COMPILED_VERBOSITY >= SW_LOG_VERBOSITY_WARNING, "Error/Warning 은 어떤 빌드에서도 컴파일되어야 한다" );
     SW_EXPECT_TRUE( SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_ERROR ) );
     SW_EXPECT_TRUE( SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_WARNING ) );
+}
+
+/**
+ * @brief [LogTest] `getErrorCount` 는 Error 줄만 세고, 미룬 줄은 쓸 때 한 번만 센다
+ */
+SW_TEST_CASE( LogTest, ErrorCountSkipsWarningsAndCountsDeferredLinesOnce )
+{
+    SW_EXPECT_LOG( "Test.LogErrorCountProbe" );
+    const uint64 before = sw::Logger::getErrorCount();
+    SW_LOG_WARNING_ID( "Test.LogErrorCountProbe", "[TestLog] warning" );
+    SW_EXPECT_EQUAL( before, sw::Logger::getErrorCount() );
+    {
+        const sw::ScopedDeferredLog deferred;
+        SW_LOG_ERROR_ID( "Test.LogErrorCountProbe", "[TestLog] deferred error" );
+        SW_EXPECT_EQUAL( before, sw::Logger::getErrorCount() ); // 아직 쓰지 않았다
+    }
+    SW_EXPECT_EQUAL( before + 1, sw::Logger::getErrorCount() );
+    SW_LOG_ERROR_ID( "Test.LogErrorCountProbe", "[TestLog] error" );
+    SW_EXPECT_EQUAL( before + 2, sw::Logger::getErrorCount() );
 }
 
 /**
@@ -336,11 +347,7 @@ SW_TEST_CASE( LogTest, LogMacrosFormatArguments )
     // 목적이므로 잠깐 올렸다가 되돌린다(컴파일 상한과 런타임 상세도는 다른 축이다).
     const sw::LogLevel previousVerbosity = sw::Logger::getRuntimeVerbosity();
     sw::Logger::setRuntimeVerbosity( sw::LogLevel::Trace );
-    const struct VerbosityRestore
-    {
-        sw::LogLevel _previous;
-        ~VerbosityRestore() { sw::Logger::setRuntimeVerbosity( _previous ); }
-    } verbosityRestore{ previousVerbosity };
+    const sw::ScopeExit restoreVerbosity{ [previousVerbosity]() { sw::Logger::setRuntimeVerbosity( previousVerbosity ); } };
 
     SW_LOG_INFO_ID( "TestLog.SWLOGINFO", "[TestLog] SW_LOG_INFO %#", 123 );
     SW_LOG_WARNING_ID( "Test.LogFormatProbe", "[TestLog] SW_LOG_WARNING %#", "warning" );
@@ -433,18 +440,6 @@ SW_TEST_CASE( LogTest, DeferredLinesAppearAfterTheOutermostLockIsReleased )
     SW_EXPECT_EQUAL( 3u, capture.getCount() );
 }
 
-namespace
-{
-    /** @brief 스코프 끝에서 시계 번호를 해제합니다. */
-    struct ClockNumberReset
-    {
-        ClockNumberReset()                                     = default;
-        ClockNumberReset( const ClockNumberReset& )            = delete;
-        ClockNumberReset& operator=( const ClockNumberReset& ) = delete;
-        ~ClockNumberReset() { sw::Logger::clearClockNumber(); }
-    };
-} // namespace
-
 /**
  * @brief [LogTest] 미룬 줄의 시각 · 시계 · 스레드 · 문맥 · 순번은 남긴 순간의 것이다 — 나중에 닿아도 그 사이 다른 스레드가 남긴 줄보다 앞이다
  */
@@ -452,7 +447,7 @@ SW_TEST_CASE( LogTest, DeferredLineKeepsTheMomentItWasLogged )
 {
     LogCapture capture;
     SW_REQUIRE_TRUE( capture.isAttached() );
-    const ClockNumberReset clockReset;
+    const sw::ScopeExit clearClock{ []() { sw::Logger::clearClockNumber(); } };
 
     sw::LogContext context;
     context._principalID = 0x42;
@@ -498,7 +493,7 @@ SW_TEST_CASE( LogTest, CrashFlushWritesDeferredLinesWithTheirOwnMoment )
 {
     LogCapture capture;
     SW_REQUIRE_TRUE( capture.isAttached() );
-    const ClockNumberReset clockReset;
+    const sw::ScopeExit clearClock{ []() { sw::Logger::clearClockNumber(); } };
     sw::Logger::setClockNumber( sw::LogClock::Tick, 10 );
     {
         const sw::ScopedDeferredLog deferredLog;
@@ -527,9 +522,9 @@ SW_TEST_CASE( LogTest, BackendWritesTheMomentOfTheEvent )
       { listEntry.push_back( entry ); } ) );
     logger.initialize();
 
-    const ClockNumberReset clockReset;
+    const sw::ScopeExit clearClock{ []() { sw::Logger::clearClockNumber(); } };
     sw::Logger::setClockNumber( sw::LogClock::Tick, 10 );
-    sw::LogEvent event{ sw::LogLevel::Info, "Test", "moment", sw::SourceLocation::current() };
+    sw::LogEvent event{ sw::LogLevel::Info, "Test", "moment", sw::source_location::current() };
     event._metadata._time = sw::UnixMilliseconds{ ( event._metadata._time.toSeconds() - 3600 ) * 1000 + 42 }; // 한 시간 전, 42 ms
     sw::Logger::setClockNumber( sw::LogClock::Tick, 11 );
     logger.writeEvent( event );
@@ -689,7 +684,7 @@ SW_TEST_CASE( LogTest, OutputsBeyondTheCapAreRejectedNotSilentlyIgnored )
         }
     }
 
-    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "한 줄", sw::SourceLocation::current() } ); // 지역 백엔드의 콘솔 장치로도 나가므로 오류 줄로 남기지 않는다(레벨은 이 확인과 무관하다)
+    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "한 줄", sw::source_location::current() } ); // 지역 백엔드의 콘솔 장치로도 나가므로 오류 줄로 남기지 않는다(레벨은 이 확인과 무관하다)
     logger.shutdown();
 
     // 거절되지 않고 달린 장치는 전부 그 줄을 받아야 한다.
@@ -720,7 +715,7 @@ SW_TEST_CASE( LogTest, InvalidUTF8ByteIsEscapedNotTheWholeLine )
     sw::test::FormattedLogCapture*                pCapture = output.get();
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
 
-    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "\xED\x95\x9C\xEA\xB8\x80 \xFF end", sw::SourceLocation::current() } ); // "한글 <FF> end" - 지역 백엔드의 콘솔 장치로도 나가므로 오류 줄로 남기지 않는다
+    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "\xED\x95\x9C\xEA\xB8\x80 \xFF end", sw::source_location::current() } ); // "한글 <FF> end" - 지역 백엔드의 콘솔 장치로도 나가므로 오류 줄로 남기지 않는다
     logger.shutdown();
 
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( pCapture->_listFormatted.size() ) );
@@ -956,7 +951,7 @@ SW_TEST_CHILD_ROLE( LogTest, DeadlockChildRunsAScenario )
         SelfLoggingLogOutput*                pLogging = logging.get();
         SW_REQUIRE_TRUE( logger.addOutput( std::move( logging ) ) );
 
-        logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "한 줄", sw::SourceLocation::current() } );
+        logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "한 줄", sw::source_location::current() } );
         logger.shutdown();
 
         SW_EXPECT_EQUAL( 1u, pLogging->_writeCount );
@@ -1158,10 +1153,10 @@ SW_TEST_CASE( LogTest, CrashFlushDoesNotWaitOnAHeldOutputLock )
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
     logger.initialize();
 
-    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "TestLog.BlockHere", sw::SourceLocation::current() } );
+    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "TestLog.BlockHere", sw::source_location::current() } );
     SW_REQUIRE_TRUE( sw::test::waitUntil( [pBlocking]()
     { return pBlocking->_bHeld.load(); } ) ); // 작업 스레드가 장치 락을 쥔 채 멈췄다
-    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "left in the queue", sw::SourceLocation::current() } );
+    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "left in the queue", sw::source_location::current() } );
 
     logger.flushForCrash();
     const bool bReturnedWhileHeld = pBlocking->_bOpen.load() == false; // 문이 시한으로 열리기 전에 돌아왔다
@@ -1185,7 +1180,7 @@ SW_TEST_CASE( LogTest, FullQueueKeepsLineOrder )
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
     logger.initialize();
 
-    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "TestLog.BlockHere", sw::SourceLocation::current() } );
+    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "TestLog.BlockHere", sw::source_location::current() } );
     SW_REQUIRE_TRUE( sw::test::waitUntil( [pBlocking]()
     { return pBlocking->_bHeld.load(); } ) );
 
@@ -1199,7 +1194,7 @@ SW_TEST_CASE( LogTest, FullQueueKeepsLineOrder )
         {
             sw::formatTruncated( arrLine, static_cast<uint32>( sizeof( arrLine ) ), "TestLog.LineOrder %#", index );
             startedCount.fetch_add( 1 );
-            logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", arrLine, sw::SourceLocation::current() } );
+            logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", arrLine, sw::source_location::current() } );
         }
     } );
     // 큐가 찬 뒤의 줄을 쓰기 시작할 때까지 문을 닫아 둔다. 작업 스레드가 장치 안에 붙잡혀 꺼내지 않으니 그 줄은 찬 큐를 만난다.
@@ -1252,10 +1247,10 @@ SW_TEST_CASE( LogTest, FatalFormatCarriesTheCallSite )
 {
     const auto readFormat = []( sw::FatalFormat format )
     { return format; };
-    const int32 expectedLine = __LINE__ + 1;
-    const sw::FatalFormat format       = readFormat( "value %#" );
-    SW_EXPECT_EQUAL( expectedLine, format._location._line );
-    SW_EXPECT_EQUAL( sw::string( __FILE__ ), sw::string( format._location._pFile ) );
+    const sw::source_location here   = sw::source_location::current();
+    const sw::FatalFormat     format = readFormat( "value %#" );
+    SW_EXPECT_EQUAL( here.line() + 1, format._location.line() );
+    SW_EXPECT_EQUAL( sw::string( here.file_name() ), sw::string( format._location.file_name() ) );
     SW_EXPECT_EQUAL( sw::string( "value %#" ), sw::string( format._format ) );
 }
 

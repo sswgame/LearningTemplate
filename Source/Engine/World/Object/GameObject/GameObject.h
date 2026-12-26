@@ -7,8 +7,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -198,7 +198,7 @@ namespace sw
         /**
          * @brief 다른 컴포넌트가 실행 중에 상태에서 세운 파생 오브젝트로 표시합니다(유니티 `HideFlags.DontSave` · 언리얼 `RF_Transient`). 저장되지 않는 실행 상태입니다.
          * @details 상태 스냅샷(세이브 · 핫 리로드)과 씬 상태 해시(`GameObjectHash`)가 건너뛴다 — 세운 쪽이 상태에서 다시 세우므로 상태가 아니다. 외형 조립의 부품이 쓴다:
-         *          조립은 워커에서 끝나 부품이 붙는 프레임이 실행마다 달라, 해시에 넣으면 같은 세이브를 두 번 불러온 직후의 해시가 달랐다(game.testbed.shooter_3d_slice).
+         *          조립은 워커에서 끝나 부품이 붙는 프레임이 실행마다 달라, 해시에 넣으면 같은 세이브를 두 번 불러온 직후의 해시가 달랐다(game.shooter_3d.shooter_3d_slice).
          */
         void setTransient( bool bTransient ) { _bTransient = bTransient; }
         /** @brief 실행 중에 세운 파생 오브젝트면 true 입니다(`setTransient`). */
@@ -312,7 +312,7 @@ namespace sw
         template <typename TComponent, typename Func>
         void forEachComponentOfType( Func&& func ) const
         {
-            forEachComponentOfType<TComponent>( findStaticType<TComponent>(), std::forward<Func>( func ) );
+            forEachComponentOfType<TComponent>( TypeCastUtil::findStaticType<TComponent>(), std::forward<Func>( func ) );
         }
 
         /**
@@ -419,7 +419,7 @@ namespace sw
             assertParallelTickRead();
 #endif
             static_assert( HasStaticType_v<I>, "I must be a REFLECT( Interface ) type with REFLECT_BODY()" );
-            const TypeInfo* pInterface = findStaticType<I>();
+            const TypeInfo* pInterface = TypeCastUtil::findStaticType<I>();
             for ( Component* pComp : _listComponent )
             {
                 if ( pComp == nullptr || pComp->isPendingDestroy() )
@@ -435,7 +435,7 @@ namespace sw
         I* findInterfacePortOf() const
         {
             static_assert( HasStaticType_v<I>, "I must be a REFLECT( Interface ) type with REFLECT_BODY()" );
-            const TypeInfo* pInterface = findStaticType<I>();
+            const TypeInfo* pInterface = TypeCastUtil::findStaticType<I>();
             for ( Component* pComp : _listComponent )
             {
                 if ( pComp == nullptr || pComp->isPendingDestroy() )
@@ -457,7 +457,7 @@ namespace sw
             if constexpr ( build::kVerboseProfileCounters )
                 countComponentLookup();
             // T 의 TypeInfo 는 루프 밖에서 한 번 구한다. 컴포넌트마다 캐시 조회를 치르지 않는다.
-            const TypeInfo* pToType = findStaticType<T>();
+            const TypeInfo* pToType = TypeCastUtil::findStaticType<T>();
             for ( Component* pComp : _listComponent )
             {
                 if ( pComp == nullptr || pComp->isPendingDestroy() )
@@ -576,7 +576,7 @@ namespace sw
         T* addComponentWithLocalID( bool bFreezeLocalID, Args&&... args );
         /**
          * @brief @p pOwner(`GameObject*`)에 T 를 기본 생성해 붙이고 그 `Component*` 를 돌려줍니다. @p pOwner 가 nullptr 이면 nullptr 입니다.
-         * @details 리플렉션 표의 생성 칸(`TypeInfo::_addComponent`, 불투명 형식)이 가리키는 함수라 코드젠의 등록기(`generated::Registrar`, `REFLECT_BODY()` 의 friend)만 부른다.
+         * @details 리플렉션 표의 생성 칸(`TypeInfo::_addComponent`, 불투명 형식)이 가리키는 함수라 코드젠의 서술자 공급자(`generated::DescProvider`, `REFLECT_BODY()` 의 friend)만 부른다.
          *          게임 코드는 `addComponent<T>`, 이름으로 붙이는 쪽은 `GameObjectManager::addComponentByName` 을 쓴다(언리얼 `UClass` 의 생성 칸도 엔진만 부른다).
          *          이름으로 만드는 길(직렬화 · 에디터)은 지역 id 를 주지 않는다. 읽을 상태가 id 를 적고, 없으면 이름과 순번에서 정한다(`ComponentStableKey`).
          */
@@ -696,6 +696,13 @@ namespace sw
         uint8 _bAlwaysLoaded : 1;
         /** @brief 핸들 세대입니다(`invalidateHandles`, 감긴다). 이 값을 담은 핸들만 이 오브젝트로 풀린다. 꼬리 패딩 자리다. */
         uint16 _handleGeneration;
+
+    public:
+        /// @brief 저작 글(씬 · 프리팹 XML)을 직접 쓰고 읽는 곳(씬 쿠킹 · 프리팹 덮어쓰기 · 모델 임포트)이 쓰는 칸 이름입니다. 멤버에서 나오므로 멤버 이름을 바꾸면 함께 따라온다.
+        static constexpr const utf8* kNameKey          = SW_PROPERTY_NAME_TEXT( GameObject, _name );
+        static constexpr const utf8* kActiveKey        = SW_PROPERTY_NAME_TEXT( GameObject, _bActive );
+        static constexpr const utf8* kAlwaysLoadedKey  = SW_PROPERTY_NAME_TEXT( GameObject, _bAlwaysLoaded );
+        static constexpr const utf8* kComponentListKey = SW_PROPERTY_NAME_TEXT( GameObject, _listComponent );
     };
 
     template <typename T, typename... Args>
@@ -741,7 +748,7 @@ namespace sw
         T* pComp = sw_placement_new( storage._pMemory ) T( *this, std::forward<Args>( args )... );
         // 반사 호출 · 칸 캐스트는 `Component*` 를 그대로 `void*` 로 넘긴다 — 기반이 객체 맨 앞이어야 맞다(`SubsystemCollection::add` 와 같은 검사, RTTI 가 없다)
         if ( static_cast<const void*>( static_cast<Component*>( pComp ) ) != static_cast<const void*>( pComp ) )
-            ::sw::internal::reportFatal( "GameObject::addComponent: the Component base is not at the start of the object (multiple inheritance) - keep one base chain" );
+            ::sw::internal::LowLevelReportUtil::reportFatal( "GameObject::addComponent: the Component base is not at the start of the object (multiple inheritance) - keep one base chain" );
         attachCreatedComponent( pComp, pTypeInfo, storage._pPoolEntry, HasOnTickOverride_v<T>, T::kTickGroup, T::kTickInterval );
         if ( bFreezeLocalID )
             freezeAddedLocalID( pComp );

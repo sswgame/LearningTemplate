@@ -17,6 +17,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Asset/Cook/CookRecord.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/CookCodeDigest.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
@@ -54,7 +55,7 @@ namespace sw::editor
             /** @brief 스플랫 원본 `x_splat.png` 의 이름 `x` 입니다(`isSourceLayerWeights` 인 경로만 받는다). 결과 `x.layerweights` 와 곁 파일 `x_splat1.png` 가 이 이름을 쓴다. */
             static string_view getSplatBaseName( const AbsolutePath& splatSource )
             {
-                const string_view stem = PathText::removeExtension( PathText::getFileNamePart( splatSource.str() ) );
+                const string_view stem = PathUtil::removeExtension( PathUtil::getFileNamePart( splatSource.str() ) );
                 return stem.substr( 0, stem.size() - kSplatSuffix.size() );
             }
 
@@ -197,9 +198,9 @@ namespace sw::editor
     bool HeightfieldImporter::isSourceHeightfield( string_view path )
     {
         using Internal = HeightfieldImporterInternal;
-        if ( AssetIdentityRules::getProjectRules().isImportSource( kImportFolder, path ) == false )
+        if ( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( kImportFolder, path ) == false )
             return false;
-        const string stem{ PathText::removeExtension( path ) };
+        const string stem{ PathUtil::removeExtension( path ) };
         return StringUtil::endsWith( stem, Internal::kHoleSuffix, TextCase::IgnoreCase ) == false && StringUtil::endsWith( stem, Internal::kSplatSuffix, TextCase::IgnoreCase ) == false &&
                StringUtil::endsWith( stem, Internal::kSplatHighSuffix, TextCase::IgnoreCase ) == false;
     }
@@ -207,7 +208,7 @@ namespace sw::editor
     bool HeightfieldImporter::isSourceLayerWeights( string_view path )
     {
         using Internal = HeightfieldImporterInternal;
-        return PathText::hasExtension( path, HeightfieldImporter::kImageSourceExtension ) && StringUtil::endsWith( PathText::removeExtension( path ), Internal::kSplatSuffix, TextCase::IgnoreCase );
+        return PathUtil::hasExtension( path, HeightfieldImporter::kImageSourceExtension ) && StringUtil::endsWith( PathUtil::removeExtension( path ), Internal::kSplatSuffix, TextCase::IgnoreCase );
     }
 
     AbsolutePath HeightfieldImporter::makeImportedLayerWeightsPath( const AbsolutePath& contentRoot, const AbsolutePath& rawPath )
@@ -258,7 +259,7 @@ namespace sw::editor
 
     bool HeightfieldImporter::isRawHeightfieldPath( string_view path )
     {
-        return AssetIdentityRules::getProjectRules().isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
+        return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
     }
 
     void HeightfieldImporter::importChangedSources( AssetSourceBatch& batch )
@@ -313,7 +314,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "HeightfieldImporter.FailedReadHeightfieldSource", "Failed to read heightfield source '%#'", sourcePath.str() );
             return false;
         }
-        if ( PathText::hasExtension( sourcePath.str(), HeightfieldImporter::kRaw16SourceExtension ) )
+        if ( PathUtil::hasExtension( sourcePath.str(), HeightfieldImporter::kRaw16SourceExtension ) )
         {
             if ( Internal::readRaw16( bytes, sourcePath.str(), outData ) == false )
                 return false;

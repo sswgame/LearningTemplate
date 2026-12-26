@@ -20,6 +20,11 @@
 
 #include "Editor/Panels/Profiler/Model/ProfilerCallNode.h"
 
+namespace sw
+{
+    class FrameProfilerSubsystem;
+} // namespace sw
+
 // 프로파일러 패널 Timeline 탭의 배치 계산입니다 — 사건을 화면 x 범위 · 스레드 줄 · 겹으로 바꿉니다(ImGui 없음, EditorTest 가 본다).
 namespace sw::editor
 {
@@ -60,15 +65,7 @@ namespace sw::editor
         /** @brief 범위를 @p deltaPixels 만큼 옮깁니다(양수 = 화면을 오른쪽으로 끌기 = 이른 시각으로). 범위는 한도 안에 둡니다. */
         static void pan( uint64& inoutBegin, uint64& inoutEnd, float32 deltaPixels, float32 width, uint64 limitBegin, uint64 limitEnd );
     };
-} // namespace sw::editor
 
-namespace sw
-{
-    class FrameProfilerSubsystem;
-} // namespace sw
-
-namespace sw::editor
-{
     class ProfilerCaptureViewModel;
 
     /** @brief 녹화 단추가 있는 탭입니다. 시작할 때 비우는 것이 다릅니다. */

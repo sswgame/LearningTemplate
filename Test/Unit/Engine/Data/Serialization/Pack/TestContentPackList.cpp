@@ -1,5 +1,5 @@
 // ContentPackList — 게임이 싣는 팩 목록(게임 팩 + <Depends> 로 닿는 팩)과 목록 전체의 종류 찾기.
-// 같은 규칙의 파이썬 쪽(Scripts/packaging/pack_files.py 의 read_pack_list)이 같은 사례 파일에서 같은 목록을 내야 한다 — 둘을 고치면 사례 파일로 함께 본다.
+// 같은 규칙의 파이썬 쪽(Scripts/assets/pack_files.py 의 read_pack_list)이 같은 사례 파일에서 같은 목록을 내야 한다 — 둘을 고치면 사례 파일로 함께 본다.
 #include "pch.h"
 
 #include "Core/File/ProcessRoots.h"
@@ -16,9 +16,9 @@ using namespace sw;
 namespace
 {
     /** @brief 팩 루트 → 매니페스트 글 표로 목록을 읽습니다. 표에 없는 팩은 매니페스트가 없는 팩이다. */
-    expected<ContentPackList> loadFromTexts( string_view gamePackRoot, const vector<std::pair<string, string>>& listManifest )
+    expected<ContentPackList> loadFromTexts( string_view gamePackRoot, const vector<pair<string, string>>& listManifest, const vector<string>& listDLCPackRoot = {} )
     {
-        return ContentPackList::loadWith( gamePackRoot, [&listManifest]( string_view packRoot ) -> expected<ContentPackManifest>
+        return ContentPackList::loadWith( gamePackRoot, listDLCPackRoot, [&listManifest]( string_view packRoot ) -> expected<ContentPackManifest>
         {
             for ( const auto& [pack, text] : listManifest )
             {
@@ -31,7 +31,7 @@ namespace
 } // namespace
 
 /**
- * @brief [ContentPackListTest] 공통 사례 파일(`ContentPackListCases.json`)마다 파이썬 `read_pack_list`(`Scripts/packaging/tests/test_pack_files.py`)와 같은 목록 · 자동화 전용 팩을 낸다
+ * @brief [ContentPackListTest] 공통 사례 파일(`ContentPackListCases.json`)마다 파이썬 `read_pack_list`(`Scripts/assets/tests/test_pack_files.py`)와 같은 목록 · 자동화 전용 팩을 낸다
  * @details 두 쪽 규칙이 갈리면 두 테스트 가운데 하나가 진다.
  */
 SW_TEST_CASE( ContentPackListTest, SharedCasesMatchThePythonTool )
@@ -45,7 +45,7 @@ SW_TEST_CASE( ContentPackListTest, SharedCasesMatchThePythonTool )
         const JSONValue                   testCase = listCase.at( caseIndex );
         const string                      name     = testCase.get( "_name" ).asString();
         const JSONValue                   manifests = testCase.get( "_listManifest" );
-        vector<std::pair<string, string>> listManifest;
+        vector<pair<string, string>> listManifest;
         for ( size_t index = 0; index < manifests.size(); ++index )
         {
             listManifest.emplace_back( manifests.at( index ).get( "_pack" ).asString(), manifests.at( index ).get( "_text" ).asString() );
@@ -82,14 +82,14 @@ SW_TEST_CASE( ContentPackListTest, SharedCasesMatchThePythonTool )
     }
 }
 
-/** @brief [ContentPackListTest] 종류 찾기는 목록 전체를 한 매니페스트처럼 본다 — 소유 줄이 먼저, 공용 · 소유 둘 다면 모호, 두 팩이 같은 줄이면 오류, 미니게임 이름은 목록 차례 */
+/** @brief [ContentPackListTest] 종류 찾기는 목록 전체를 한 매니페스트처럼 본다 — 소유 줄이 먼저, 공용 · 소유 둘 다면 모호, 두 팩이 같은 줄이면 오류 */
 SW_TEST_CASE( ContentPackListTest, FindKindLooksAtEveryPackOfTheGame )
 {
-    vector<std::pair<string, string>> listManifest;
+    vector<pair<string, string>> listManifest;
     listManifest.emplace_back( "game/hub", R"(<ContentPack><Depends pack="game/a"/><Depends pack="game/b"/><Data kind="items" asset="0000000000000000000000000000a001"/></ContentPack>)" );
-    listManifest.emplace_back( "game/a", R"(<ContentPack><Data kind="minigame" owner="a" asset="0000000000000000000000000000a002"/><Data kind="crops" owner="a" folder="data/crops"/>)"
+    listManifest.emplace_back( "game/a", R"(<ContentPack><Data kind="quests" owner="a" asset="0000000000000000000000000000a002"/><Data kind="crops" owner="a" folder="data/crops"/>)"
                                          R"(<Data kind="items" owner="a" asset="0000000000000000000000000000a003"/></ContentPack>)" );
-    listManifest.emplace_back( "game/b", R"(<ContentPack><Data kind="minigame" owner="b" asset="0000000000000000000000000000a004"/><Data kind="crops" owner="a" asset="0000000000000000000000000000a005"/></ContentPack>)" );
+    listManifest.emplace_back( "game/b", R"(<ContentPack><Data kind="quests" owner="b" asset="0000000000000000000000000000a004"/><Data kind="crops" owner="a" asset="0000000000000000000000000000a005"/></ContentPack>)" );
     const expected<ContentPackList> list = loadFromTexts( "game/hub", listManifest );
     SW_REQUIRE_TRUE( list.has_value() );
 
@@ -99,17 +99,82 @@ SW_TEST_CASE( ContentPackListTest, FindKindLooksAtEveryPackOfTheGame )
 
     SW_EXPECT_TRUE( list->findKind( "items", "a" ).error().kind() == ErrorKind::InvalidArgument ); // 공용과 소유 둘 다
     SW_EXPECT_TRUE( list->findKind( "crops", "a" ).error().kind() == ErrorKind::AlreadyExists );   // 두 팩이 같은 (종류, 소유)
-    SW_EXPECT_TRUE( list->findKind( "quests", {} ).error().kind() == ErrorKind::NotFound );
+    SW_EXPECT_TRUE( list->findKind( "dialogues", {} ).error().kind() == ErrorKind::NotFound );
 
-    const expected<ContentPackKindMatch> owned = list->findKind( "minigame", "b" );
+    const expected<ContentPackKindMatch> owned = list->findKind( "quests", "b" );
     SW_REQUIRE_TRUE( owned.has_value() );
     SW_EXPECT_EQUAL( string{ "game/b" }, *owned->_pPackRoot );
 
-    vector<string> listOwner;
-    list->collectOwners( "minigame", listOwner );
-    SW_EXPECT_TRUE( ( listOwner == vector<string>{ "a", "b" } ) );
     SW_EXPECT_TRUE( list->contains( "GAME/B/" ) );
     SW_EXPECT_FALSE( list->contains( "common" ) );
+}
+
+/** @brief [ContentPackListTest] 붙은 DLC 팩은 본편 팩을 모두 담은 뒤에 이어지고 제 의존도 따라간다 — 본편 차례는 DLC 와 상관없이 같다 */
+SW_TEST_CASE( ContentPackListTest, DLCPacksFollowTheBaseGamePacks )
+{
+    vector<pair<string, string>> listManifest;
+    listManifest.emplace_back( "game", R"(<ContentPack><Depends pack="common"/></ContentPack>)" );
+    listManifest.emplace_back( "common", R"(<ContentPack><Depends pack="engine"/></ContentPack>)" );
+    listManifest.emplace_back( "engine", "<ContentPack/>" );
+    listManifest.emplace_back( "dlc/summer", R"(<ContentPack dlcAppID="20"><Depends pack="game"/><Depends pack="dev/dlc/summer" automationOnly="true"/></ContentPack>)" );
+    listManifest.emplace_back( "dev/dlc/summer", R"(<ContentPack automationOnly="true"/>)" );
+    listManifest.emplace_back( "dlc/winter", R"(<ContentPack dlcAppID="10"/>)" );
+
+    const vector<string> listDLC = ContentPackList::selectDLCPackRoots( { "dlc/winter", "game", "dev/dlc/summer", "dlc/summer" } );
+    SW_EXPECT_TRUE( ( listDLC == vector<string>{ "dlc/summer", "dlc/winter" } ) );
+    const expected<ContentPackList> list = loadFromTexts( "game", listManifest, listDLC );
+    SW_REQUIRE_TRUE( list.has_value() );
+    SW_EXPECT_TRUE( ( list->collectPackRoots() == vector<string>{ "game", "common", "engine", "dlc/summer", "dev/dlc/summer", "dlc/winter" } ) );
+    SW_EXPECT_EQUAL( 20u, list->getPacks()[3]._manifest.getDLCAppID() );
+}
+
+/** @brief [ContentPackListTest] 두 DLC 가 같은 AppID 를 적으면 오류다 — 하나를 산 플레이어에게 둘 다 붙는다 */
+SW_TEST_CASE( ContentPackListTest, TwoDLCPacksCannotShareAnAppID )
+{
+    vector<pair<string, string>> listManifest;
+    listManifest.emplace_back( "game", "<ContentPack/>" );
+    listManifest.emplace_back( "dlc/summer", R"(<ContentPack dlcAppID="10"/>)" );
+    listManifest.emplace_back( "dlc/winter", R"(<ContentPack dlcAppID="10"/>)" );
+    const expected<ContentPackList> list = loadFromTexts( "game", listManifest, { "dlc/summer", "dlc/winter" } );
+    SW_REQUIRE_FALSE( list.has_value() );
+    SW_EXPECT_TRUE( list.error().kind() == ErrorKind::AlreadyExists );
+}
+
+/** @brief [ContentPackListTest] DLC 팩은 AppID 를 꼭 적고 다른 팩(그 DLC 의 개발 전용 팩 포함)은 적지 못한다. DLC 를 의존으로 적은 팩은 오류다 — 사지 않은 플레이어가 그 팩 없이 기동한다 */
+SW_TEST_CASE( ContentPackListTest, OnlyDLCPacksCarryAnAppID )
+{
+    const auto isValid = []( string_view packRoot, string_view text )
+    {
+        const expected<ContentPackManifest> manifest = ContentPackManifest::parseText( text, packRoot );
+        return manifest.has_value() && manifest->validateForPack( packRoot ).has_value();
+    };
+    SW_EXPECT_TRUE( isValid( "dlc/winter", R"(<ContentPack dlcAppID="10"/>)" ) );
+    SW_EXPECT_FALSE( isValid( "dlc/winter", "<ContentPack/>" ) );
+    SW_EXPECT_FALSE( isValid( "DLC/Winter/", R"(<ContentPack dlcAppID="0"/>)" ) );
+    SW_EXPECT_FALSE( isValid( "game", R"(<ContentPack dlcAppID="10"/>)" ) );
+    SW_EXPECT_FALSE( isValid( "dev/dlc/winter", R"(<ContentPack dlcAppID="10"/>)" ) );
+    SW_EXPECT_TRUE( isValid( "dev/dlc/winter", R"(<ContentPack automationOnly="true"/>)" ) );
+    SW_EXPECT_FALSE( isValid( "game", R"(<ContentPack><Depends pack="dlc/winter"/></ContentPack>)" ) );
+    SW_EXPECT_FALSE( isValid( "dlc/summer", R"(<ContentPack dlcAppID="20"><Depends pack="dlc/winter"/></ContentPack>)" ) );
+}
+
+/** @brief [ContentPackListTest] 팩마다 한 줄인 종류는 목록 차례로 모든 팩의 것을 준다 — 아무 팩도 적지 않았으면 빈 목록, 소유를 단 줄은 오류 */
+SW_TEST_CASE( ContentPackListTest, TypeInEveryPackFollowsThePackOrder )
+{
+    vector<pair<string, string>> listManifest;
+    listManifest.emplace_back( "game/hub", R"(<ContentPack><Depends pack="game/a"/><Depends pack="game/b"/><Data kind="minigames" folder="data/m"/><Data kind="quests" folder="data/q"/></ContentPack>)" );
+    listManifest.emplace_back( "game/a", R"(<ContentPack><Data kind="quests" owner="a" folder="data/q"/></ContentPack>)" );
+    listManifest.emplace_back( "game/b", R"(<ContentPack><Data kind="minigames" folder="data/m"/></ContentPack>)" );
+    const expected<ContentPackList> list = loadFromTexts( "game/hub", listManifest );
+    SW_REQUIRE_TRUE( list.has_value() );
+
+    const expected<vector<string>> listMinigames = list->resolveTypeInEveryPack( "minigames" );
+    SW_REQUIRE_TRUE( listMinigames.has_value() );
+    SW_EXPECT_TRUE( ( *listMinigames == vector<string>{ "game/hub/data/m", "game/b/data/m" } ) );
+    const expected<vector<string>> listCrops = list->resolveTypeInEveryPack( "crops" );
+    SW_REQUIRE_TRUE( listCrops.has_value() );
+    SW_EXPECT_TRUE( listCrops->empty() );
+    SW_EXPECT_TRUE( list->resolveTypeInEveryPack( "quests" ).error().kind() == ErrorKind::InvalidArgument );
 }
 
 /** @brief [ContentPackListTest] 데이터 줄은 제 팩의 에셋만 가리킨다 — 다른 팩의 에셋 · 팩 루트 자체 · 이름만 같은 이웃 팩은 오류, 팩 안이면 그 id */
@@ -120,9 +185,9 @@ SW_TEST_CASE( ContentPackListTest, EntryAssetMustLieInsideItsPack )
     entry._guid = AssetGUID::tryParse( "0000000000000000000000000000a001" );
     SW_REQUIRE_TRUE( entry._guid.has_value() );
 
-    const expected<string> inside = ContentPackManifest::makeEntryID( "game/", entry, string{ "game/data/velmora/velmora.quests.xml" } );
+    const expected<string> inside = ContentPackManifest::makeEntryID( "game/", entry, string{ "game/definitions/velmora/velmora.quests.xml" } );
     SW_REQUIRE_TRUE( inside.has_value() );
-    SW_EXPECT_EQUAL( string{ "game/data/velmora/velmora.quests.xml" }, *inside );
+    SW_EXPECT_EQUAL( string{ "game/definitions/velmora/velmora.quests.xml" }, *inside );
 
     SW_EXPECT_TRUE( ContentPackManifest::makeEntryID( "game", entry, string{ "common/data/quests.xml" } ).error().kind() == ErrorKind::InvalidArgument );
     SW_EXPECT_TRUE( ContentPackManifest::makeEntryID( "game", entry, string{ "gameextra/data/quests.xml" } ).error().kind() == ErrorKind::InvalidArgument );

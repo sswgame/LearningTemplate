@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQLDriverRegistry.h"
@@ -9,7 +10,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/FakeSQLDriver.h"
 
-#include <algorithm>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestSQLiteDriver )
@@ -56,9 +56,27 @@ SW_TEST_CASE( SQLDriverRegistryTest, RegistrationLivesOnlyInItsScope )
         SW_EXPECT_TRUE( SQLDriverRegistry::findDriver( test::FakeSQLDriver::kName ).value_or( nullptr ) == &driver );
         vector<string> listName;
         SQLDriverRegistry::collectNames( listName );
-        SW_EXPECT_TRUE( std::find( listName.begin(), listName.end(), string( test::FakeSQLDriver::kName ) ) != listName.end() );
+        SW_EXPECT_TRUE( VectorUtil::contains( listName, string( test::FakeSQLDriver::kName ) ) );
     }
     SW_EXPECT_FALSE( SQLDriverRegistry::findDriver( test::FakeSQLDriver::kName ) );
+}
+
+/** @brief SQLite 의 할당은 엔진 할당기를 지난다 — 표에 넣은 큰 값의 페이지가 연 쪽의 용도 태그에 세이고, 닫으면 돌아온다. */
+SW_TEST_CASE( SQLiteDriverTest, LibraryMemoryCountsUnderTheCallerTag )
+{
+    if constexpr ( kMemoryTagScopesEnabled )
+    {
+        constexpr int64       kBlobBytes = 256 * 1024;
+        const ScopedMemoryTag memoryScope{ MemoryTag::Audio };
+        const int64           before = Memory::getThreadLiveBytes( MemoryTag::Audio );
+        {
+            unique_ptr<ISQLConnection> connection = SQLiteDriverTestUtil::openWithTable();
+            SW_REQUIRE_NOT_NULL( connection );
+            SW_REQUIRE_TRUE( connection->executeScript( "INSERT INTO t ( a, b ) VALUES ( zeroblob( 262144 ), 1 )" ) == SQLResult::Ok );
+            SW_EXPECT_TRUE( Memory::getThreadLiveBytes( MemoryTag::Audio ) - before > kBlobBytes );
+        }
+        SW_EXPECT_TRUE( Memory::getThreadLiveBytes( MemoryTag::Audio ) - before < kBlobBytes );
+    }
 }
 
 SW_TEST_CASE( SQLiteDriverTest, ValuesRoundTripWithTheirKinds )

@@ -33,6 +33,7 @@
 #include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -56,7 +57,7 @@ namespace sw::editor
         class EditorSelfTestStepSubsystem final : public EditorSubsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "EditorSelfTestStepSubsystem" );
+            SW_SUBSYSTEM_NAME( "EditorSelfTestStepSubsystem", MemoryTag::Editor );
             static constexpr int32 kSubsystemOrder = 9510; ///< 자체 테스트 세션(9500) 뒤
 
             const AutomationStep* _pRequestedStep{ nullptr };                                  ///< 실행을 청한 단계(빌림 — 시나리오가 단계를 든다)
@@ -212,7 +213,7 @@ namespace sw::editor
                 // 켤 범위가 없으면 단계가 돌며 실패를 적는다. 호버 풀기 · 누른 것 놓기는 누를 곳이 없어 기다리지 않는다.
                 if ( EditorAutomationTags::setEnabled( true ) == false )
                     return AutomationStepReadiness::Run;
-                const TParams& params = readHeldProperties<TParams>( runner, step ); // 프레임마다 다시 풀지 않는다 — 참조는 이 함수가 돌아올 때까지 산다
+                const TParams& params = AutomationHeldProperties<TParams>::read( runner, step ); // 프레임마다 다시 풀지 않는다 — 참조는 이 함수가 돌아올 때까지 산다
                 if ( isRelease( params ) )
                     return runner.waitUntilReady( step, input, true, 0, {} ); // 바로 놓는다 — 맡긴 속성 상태도 함께 걷힌다
                 bool bDrawn  = true;
@@ -274,7 +275,7 @@ namespace sw::editor
             {
                 if ( EditorAutomationTags::setEnabled( true ) == false )
                     return AutomationStepReadiness::Run;
-                if ( isRelease( readHeldProperties<EditorKeyParams>( runner, step ) ) )
+                if ( isRelease( AutomationHeldProperties<EditorKeyParams>::read( runner, step ) ) )
                     return runner.waitUntilReady( step, input, true, 0, {} );
                 const bool bReady = EditorAutomationInput::hasPendingEvents() == false && EditorAutomationInput::isKeyboardTargetStable();
                 return waitForInputTarget( runner, step, input, bReady, "the keyboard focus to settle (no pending input)", "KeyboardFocus" );
@@ -441,9 +442,16 @@ namespace sw::editor
                 return true;
             }
 
-            static bool runText( IAutomationStepContext& /*runner*/, const AutomationStep& step )
+            /** @brief 글을 칩니다. 글 안의 에셋 참조(`guid:<32자>`)는 사람이 치는 지금 경로로 풀어 넣고, 풀 수 없으면 치지 않고 실패로 적습니다. */
+            static bool runText( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                EditorAutomationInput::typeText( step.readValidatedProperties<EditorTextParams>()._value );
+                const expected<string> text = AssetIndex::expandReferenceTexts( step.readValidatedProperties<EditorTextParams>()._value );
+                if ( text.has_value() == false )
+                {
+                    runner.recordFailure( step, toString( text.error() ) );
+                    return true;
+                }
+                EditorAutomationInput::typeText( *text );
                 return true;
             }
 
@@ -546,7 +554,7 @@ namespace sw::editor
                 const uint32                   expectedCount = params._count;
                 const uint32                   bSelected     = params._selected;
                 const hashed_string            name( params._name );
-                GameObjectManager*             pManager = editor::getActiveObjectManager();
+                GameObjectManager*             pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     runner.recordFailure( step, "no active scene" );
@@ -567,7 +575,7 @@ namespace sw::editor
                     if ( bNameMismatch )
                         continue;
                     ++foundCount;
-                    if ( editor::getMainSceneSelection().hasObject( pObject ) )
+                    if ( editor::EditorFocusUtil::getMainSceneSelection().hasObject( pObject ) )
                         ++pickCount;
                 }
                 if ( foundCount != expectedCount )
@@ -589,7 +597,8 @@ namespace sw::editor
                 const uint32  minNodeSide = step.readValidatedProperties<EditorDockLayoutParams>()._minNodeSize; // 0 이면 아래의 기본 최소 변
                 const float32 minSide     = minNodeSide > 0 ? static_cast<float32>( minNodeSide ) : kDefaultMinDockNodeSide;
 
-                const GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+                const MainWindowSubsystem* const pWindowHost = editor::findSubsystem<MainWindowSubsystem>();
+                const GenericWindow*             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
                 if ( pWindow == nullptr || ImGui::GetCurrentContext() == nullptr )
                 {
                     runner.recordFailure( step, "no window or ImGui context" );
@@ -697,15 +706,15 @@ namespace sw::editor
 
     SW_EDITOR_SUBSYSTEM( EditorSelfTestStepSubsystem, EditorSelfTestStepSubsystem::kSubsystemOrder );
 
-    SW_AUTOMATION_STEP( editorClick, "EditorClick", &EditorScenarioAutomationStepsInternal::runClick, AutomationStepSchema::of<EditorClickParams>( &EditorScenarioStepValidation::validateClick ), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilHoverReady<EditorClickParams> ), Render );
-    SW_AUTOMATION_STEP( editorDrag, "EditorDrag", &EditorScenarioAutomationStepsInternal::runDrag, AutomationStepSchema::of<EditorDragParams>( &EditorScenarioStepValidation::validateDrag ), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilHoverReady<EditorDragParams> ), Render );
+    SW_AUTOMATION_STEP( editorClick, "EditorClick", &EditorScenarioAutomationStepsInternal::runClick, AutomationStepSchema::of<EditorClickParams>( &EditorScenarioStepValidation::validateClick ), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilHoverReady<EditorClickParams> ).withStableWait(), Render );
+    SW_AUTOMATION_STEP( editorDrag, "EditorDrag", &EditorScenarioAutomationStepsInternal::runDrag, AutomationStepSchema::of<EditorDragParams>( &EditorScenarioStepValidation::validateDrag ), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilHoverReady<EditorDragParams> ).withStableWait(), Render );
     SW_AUTOMATION_STEP( editorDropFiles, "EditorDropFiles", &EditorScenarioAutomationStepsInternal::runDropFiles, AutomationStepSchema::of<EditorDropFilesParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ), Render );
-    SW_AUTOMATION_STEP( editorHover, "EditorHover", &EditorScenarioAutomationStepsInternal::runHover, AutomationStepSchema::of<EditorHoverParams>( &EditorScenarioStepValidation::validateHover ), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilHoverReady<EditorHoverParams> ), Render );
+    SW_AUTOMATION_STEP( editorHover, "EditorHover", &EditorScenarioAutomationStepsInternal::runHover, AutomationStepSchema::of<EditorHoverParams>( &EditorScenarioStepValidation::validateHover ), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilHoverReady<EditorHoverParams> ).withStableWait(), Render );
     SW_AUTOMATION_STEP( editorText, "EditorText", &EditorScenarioAutomationStepsInternal::runText, AutomationStepSchema::of<EditorTextParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilTextTarget ), Simulation );
     SW_AUTOMATION_STEP( editorKey, "EditorKey", &EditorScenarioAutomationStepsInternal::runKey, AutomationStepSchema::of<EditorKeyParams>( &EditorScenarioStepValidation::validateKey ), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareKey ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilKeyboardStable ), Simulation );
     SW_AUTOMATION_STEP( editorExpectObject, "EditorExpectObject", &EditorScenarioAutomationStepsInternal::runExpectObject, AutomationStepSchema::of<EditorExpectObjectParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareExpectObject ), Simulation );
     SW_AUTOMATION_STEP( editorExpectDockLayout, "EditorExpectDockLayout", &EditorScenarioAutomationStepsInternal::runDockLayout, AutomationStepSchema::of<EditorDockLayoutParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ), Simulation );
-    SW_AUTOMATION_STEP( editorWaitStable, "EditorWaitStable", nullptr, AutomationStepSchema::of<EditorNoParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilScreenStable ), Render );
+    SW_AUTOMATION_STEP( editorWaitStable, "EditorWaitStable", nullptr, AutomationStepSchema::of<EditorNoParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilScreenStable ).withStableWait(), Render );
     SW_AUTOMATION_STEP( editorSelfTest, "EditorSelfTest", &EditorScenarioAutomationStepsInternal::runSelfTest, AutomationStepSchema::of<EditorSelfTestParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilSelfTestsEnd ), Simulation );
 
 } // namespace sw::editor

@@ -23,6 +23,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Asset/Cook/CookRecord.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Asset/Image/DDSFormat.h"
 #include "Engine/Data/Asset/Image/ImageFileWriter.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -128,7 +129,7 @@ namespace sw::editor
                     return;
                 }
                 const size_t blockRowCount = ( static_cast<size_t>( band._rowCount ) + 3 ) / 4;
-                std::memcpy( band._pDestination->pixels + band._pDestination->rowPitch * ( band._firstRow / 4 ), packed.pixels, packed.rowPitch * blockRowCount );
+                Memory::copy( band._pDestination->pixels + band._pDestination->rowPitch * ( band._firstRow / 4 ), packed.pixels, packed.rowPitch * blockRowCount );
             }
 
             /**
@@ -288,11 +289,11 @@ namespace sw::editor
                 {
                     for ( size_t x = 0; x < width; ++x )
                     {
-                        pOut[x] = DirectX::XMVectorSetW( pIn[x], std::min( DirectX::XMVectorGetW( pIn[x] ) * scale, 1.0f ) );
+                        pOut[x] = DirectX::XMVectorSetW( pIn[x], MathUtil::min( DirectX::XMVectorGetW( pIn[x] ) * scale, 1.0f ) );
                     }
                 }, scaled );
                 if ( SUCCEEDED( hr ) )
-                    std::memcpy( mip.pixels, scaled.GetImage( 0, 0, 0 )->pixels, mip.slicePitch );
+                    Memory::copy( mip.pixels, scaled.GetImage( 0, 0, 0 )->pixels, mip.slicePitch );
             }
             if ( FAILED( hr ) )
             {
@@ -330,7 +331,7 @@ namespace sw::editor
             const float32 alpha2  = clamped * clamped * clamped * clamped;
             const float32 b       = 2.0f * variance * ( alpha2 - 1.0f );
             // r = (α²)^(1/4). 산출물을 커밋하므로 `pow` 를 쓰지 않는다 — `sqrt` 는 IEEE 가 결과를 정하지만 `pow` 는 CRT 마다 끝자리가 다르다.
-            return std::sqrt( std::sqrt( ( b - alpha2 ) / ( b - 1.0f ) ) ); // b ≤ 0 이라 분모는 -1 이하다
+            return MathUtil::sqrt( MathUtil::sqrt( ( b - alpha2 ) / ( b - 1.0f ) ) ); // b ≤ 0 이라 분모는 -1 이하다
         }
 
         /**
@@ -361,8 +362,8 @@ namespace sw::editor
             {
                 const float32 x           = pBytes[index * RawImageData::kChannelCount + 0] / kUnormMax * 2.0f - 1.0f;
                 const float32 y           = pBytes[index * RawImageData::kChannelCount + 1] / kUnormMax * 2.0f - 1.0f;
-                const float32 z           = std::sqrt( MathUtil::saturate( 1.0f - x * x - y * y ) ); // 셰이더 `applyNormalMap` 과 같은 Z
-                const float32 length      = std::sqrt( x * x + y * y + z * z );                      // XY 가 단위 원 밖이면 1 을 넘는다
+                const float32 z           = MathUtil::sqrt( MathUtil::saturate( 1.0f - x * x - y * y ) ); // 셰이더 `applyNormalMap` 과 같은 Z
+                const float32 length      = MathUtil::sqrt( x * x + y * y + z * z );                      // XY 가 단위 원 밖이면 1 을 넘는다
                 listNormal[index * 3 + 0] = x / length;
                 listNormal[index * 3 + 1] = y / length;
                 listNormal[index * 3 + 2] = z / length;
@@ -377,11 +378,11 @@ namespace sw::editor
                 for ( size_t row = 0; row < mip.height; ++row )
                 {
                     const size_t firstY = row * normalHeight / mip.height;
-                    const size_t endY   = std::max( firstY + 1, ( row + 1 ) * normalHeight / mip.height );
+                    const size_t endY   = MathUtil::max( firstY + 1, ( row + 1 ) * normalHeight / mip.height );
                     for ( size_t column = 0; column < mip.width; ++column )
                     {
                         const size_t firstX = column * normalWidth / mip.width;
-                        const size_t endX   = std::max( firstX + 1, ( column + 1 ) * normalWidth / mip.width );
+                        const size_t endX   = MathUtil::max( firstX + 1, ( column + 1 ) * normalWidth / mip.width );
                         float64      arrSum[3]{};
                         for ( size_t y = firstY; y < endY; ++y )
                         {
@@ -394,9 +395,9 @@ namespace sw::editor
                             }
                         }
                         const float64     count                = static_cast<float64>( ( endY - firstY ) * ( endX - firstX ) );
-                        const float64     length               = std::min( std::sqrt( arrSum[0] * arrSum[0] + arrSum[1] * arrSum[1] + arrSum[2] * arrSum[2] ) / count, 1.0 );
+                        const float64     length               = MathUtil::min( MathUtil::sqrt( arrSum[0] * arrSum[0] + arrSum[1] * arrSum[1] + arrSum[2] * arrSum[2] ) / count, 1.0 );
                         constexpr float64 kMinLength           = 1e-4; // 서로 지운 노멀(평균 0)은 분산이 끝없다. 거칠기 1 로 간다
-                        listVariance[row * mip.width + column] = static_cast<float32>( ( 1.0 - length ) / std::max( length, kMinLength ) );
+                        listVariance[row * mip.width + column] = static_cast<float32>( ( 1.0 - length ) / MathUtil::max( length, kMinLength ) );
                     }
                 }
                 DirectX::ScratchImage rough;
@@ -414,7 +415,7 @@ namespace sw::editor
                     }
                 }, rough );
                 if ( SUCCEEDED( hr ) )
-                    std::memcpy( mip.pixels, rough.GetImage( 0, 0, 0 )->pixels, mip.slicePitch );
+                    Memory::copy( mip.pixels, rough.GetImage( 0, 0, 0 )->pixels, mip.slicePitch );
             }
             if ( FAILED( hr ) )
             {
@@ -591,7 +592,7 @@ namespace sw::editor
 
         /**
          * @struct TextureImporterInternal
-         * @brief 원본(`Content_Raw/…/textures/`)과 임포트된 DDS(`Content/…/textures/`)를 연결하는 판입니다. 스탬프 절차는 `AssetImportPipeline` 이 합니다.
+         * @brief 원본(`Content/…/raw/textures/`)과 임포트된 DDS(`Content/…/resource/textures/`)를 연결하는 판입니다. 스탬프 절차는 `AssetImportPipeline` 이 합니다.
          */
         struct TextureImporterInternal
         {
@@ -605,7 +606,7 @@ namespace sw::editor
             static constexpr uint64 kVariantEncoderVersion = 0;
 
             /** @brief 임포트하는 원본 이미지 확장자인지 확인합니다. `.dds`, `import.stamp` 같은 파일은 원본이 아닙니다. */
-            static bool isSourceImage( string_view path ) { return AssetIdentityRules::getProjectRules().isImportSource( TextureImporter::kImportFolder, path ); }
+            static bool isSourceImage( string_view path ) { return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( TextureImporter::kImportFolder, path ); }
         };
 
         /**
@@ -887,13 +888,21 @@ namespace sw::editor
     bool TextureImporter::importTexture( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TaskSubsystem* pTaskManager )
     {
         // `.hdr`(Radiance RGBE)은 1 을 넘는 값을 가진다. 8비트 디코더(stb)를 거치지 않고 부동소수점으로 읽어 HDR 포맷으로만 임포트한다.
-        if ( PathText::hasExtension( sourcePath.str(), TextureImporter::kHDRSourceExtension ) )
+        if ( PathUtil::hasExtension( sourcePath.str(), TextureImporter::kHDRSourceExtension ) )
             return importHDRTextureInternal( sourcePath, outputPath, rule, pTaskManager );
 
         // 1) RawImageData 로 소스 이미지를 디코딩하고 채널 팩 · 색 팽창을 적용한다
         RawImageData rawImage;
         if ( loadSourceImageInternal( sourcePath, rule, rawImage ) == false )
             return false;
+        // 선언한 쓰임과 내용이 어긋나면 알린다. 판정이 휴리스틱이라 임포트는 선언대로 한다(`TextureImportRule::isMismatchedContent`).
+        // shortcut: 오탐을 끄는 `.meta` 키가 없다, 저장소 원본에서 오탐이 처음 나오면 더한다.
+        const ImageContentKind content = rawImage.classifyContent();
+        if ( rule.isMismatchedContent( content ) )
+        {
+            SW_LOG_WARNING_ID( "TextureImporter.KindContentMismatch", ".meta 가 선언한 쓰임 %# 이 원본 내용과 어긋납니다 - 내용은 탄젠트 공간 노멀 맵%#: %#", getEnumName( rule._kind ),
+                               content == ImageContentKind::NormalMap ? "입니다" : "이 아닙니다", sourcePath.str() );
+        }
         return importTextureImage( rawImage, sourcePath, outputPath, rule, pTaskManager );
     }
 
@@ -959,7 +968,7 @@ namespace sw::editor
         // 에디터에서 임포트한 것과 `App --import-textures` 로 임포트한 것이 같은 판정을 받는다. 내용이 그대로이면(저장만 다시 했다) 임포트하지 않는다.
         const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( []( string_view path )
         {
-            if ( PathText::hasExtension( path, TextureImporter::kImportedExtension ) )
+            if ( PathUtil::hasExtension( path, TextureImporter::kImportedExtension ) )
                 return AssetSourcePick::NotSource; // 산출물이다 — 캐시가 다시 읽는다
             // 원본 id(`raw/…` · 작업 도메인 사본 `scratch/raw/…`)만으로 정한다 — 디스크 자리는 일괄 임포트가 `AssetPaths::joinContentPath` 로 푼다.
             if ( makeImportedTexturePath( path ).empty() == false )
@@ -985,7 +994,7 @@ namespace sw::editor
 
     string TextureImporter::resolveTextureAsset( string_view path )
     {
-        const string imported = string_view( PathText::getExtension( path ) ) == TextureImporter::kImportedExtension ? string{} : makeImportedTexturePath( path );
+        const string imported = string_view( PathUtil::getExtension( path ) ) == TextureImporter::kImportedExtension ? string{} : makeImportedTexturePath( path );
         return imported.empty() ? string( path ) : imported;
     }
 
@@ -1030,7 +1039,7 @@ namespace sw::editor
             const uint64 normalHash = AssetSourceLocator::computeHash( normalPath );
             if ( normalHash == 0 )
                 return 0;
-            StringBuilder<>::appendFormatTo( ruleText, ";normalRoughness=%#;roughnessChannel=%#;roughnessVersion=%#", PathText::getFileNamePart( normalPath.str() ),
+            StringBuilder<>::appendFormatTo( ruleText, ";normalRoughness=%#;roughnessChannel=%#;roughnessVersion=%#", PathUtil::getFileNamePart( normalPath.str() ),
                                              static_cast<uint32>( rule._normalRoughnessChannel ), TextureImporterInternal::kNormalRoughnessVersion );
             inputHasher.add( normalHash );
         }

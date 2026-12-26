@@ -1,0 +1,9 @@
+<AssetMeta _guid="10cbef8bba6514549d479373eff3be31" _source="f00_000_facebrow_00.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
+		<AssetImportOverride _key="format" _value="&quot;&quot;BC3&quot;&quot;" />
+	</_listImportOverride>
+	<_listOutput>
+		<AssetImportOutput _name=".dds" _guid="8287a6f130f28740e6aca791831e3ce3" />
+	</_listOutput>
+</AssetMeta>

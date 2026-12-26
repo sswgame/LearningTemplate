@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  벨모라의 무기 마모 — 마지막 타격에 부서지고(피해 1.5 배), 맨손은 최소 피해로 치고, 다음 전투에 들어설 때 새 무기(sword_iron, 내구 40)를 받는다.
+  실행: App -scenario=dev/game/automation/velmora/velmora_weapon.scenario.xml -unattended
+-->
+<Scenario name="game.velmora.velmora_weapon" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="velmora"/>
+	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
+	<Expect watch="Velmora.WeaponDurability" equals="40"/>
+	<AdvanceSimulation frames="1"/>
+	<ActionAxis name="Move" x="1" holdTime="5.0833"/>
+	<WaitUntil watch="Adventure.PlayerX" near="30.5" tolerance="0.05" timeout="6"/>
+	<WaitUntil watch="Velmora.Phase" is="Hall" timeoutFrames="10"/>
+	<!-- 한 번 남은 검으로 도깨비(체력 50 · 방어 4)를 친다: 34 × 1.5 - 4 = 47 -->
+	<DevCommand line="velmora.wear Valley 39"/>
+	<Expect watch="Velmora.WeaponDurability" equals="1"/>
+	<AdvanceSimulation frames="1"/>
+	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/>
+	<Action name="Velmora.Attack"/>
+	<WaitUntil watch="Velmora.WeaponDurability" equals="0" timeoutFrames="10"/>
+	<ExpectLog id="Velmora.WeaponBroke" count="1"/>
+	<Expect watch="Velmora.Alive" equals="1"/>
+	<DevCommand line="velmora.wear Valley 1" expect="Failed"/>
+	<!-- 맨손은 최소 피해 1 이라 남은 3 을 세 번에 깎는다 -->
+	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/>
+	<Action name="Velmora.Attack"/>
+	<WaitUntil watch="Velmora.AttackReady" equals="0" timeoutFrames="10"/>
+	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/>
+	<Action name="Velmora.Attack"/>
+	<WaitUntil watch="Velmora.AttackReady" equals="0" timeoutFrames="10"/>
+	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/>
+	<Expect watch="Velmora.Alive" equals="1"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Velmora.Attack"/>
+	<WaitUntil watch="Velmora.Phase" is="BossWait" timeoutFrames="60"/>
+	<Expect watch="Velmora.WeaponDurability" equals="0"/>
+	<!-- 쓰러져 난롯마을에서 일어선 뒤 다시 들어서면 새 검을 받는다 -->
+	<DevCommand line="adventure.hurt Valley 100"/>
+	<WaitUntil watch="Velmora.Phase" is="Explore" timeoutFrames="10"/>
+	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="30"/>
+	<WaitUntil watch="Adventure.PlayerX" near="0" tolerance="0.05" timeoutFrames="30"/>
+	<Expect watch="Velmora.WeaponDurability" equals="0"/>
+	<AdvanceSimulation frames="1"/>
+	<ActionAxis name="Move" x="1" holdTime="5.0833"/>
+	<WaitUntil watch="Adventure.PlayerX" near="30.5" tolerance="0.05" timeout="6"/>
+	<WaitUntil watch="Velmora.Phase" is="Hall" timeoutFrames="10"/>
+	<Expect watch="Velmora.WeaponDurability" equals="40"/>
+	<Expect watch="Velmora.Alive" equals="1"/>
+	<Pass/>
+</Scenario>

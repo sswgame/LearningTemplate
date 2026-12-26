@@ -73,7 +73,7 @@
             },
             "probe-foreign": {
                 "_header": "sw/dev/HotReloadProbeVariant.h",
-                "_text": "#pragma once\n#define SW_HOTRELOAD_PROBE_STEP 2\n#define SW_HOTRELOAD_PROBE_FOREIGN_REGISTRAR 1\n"
+                "_text": "#pragma once\n#define SW_HOTRELOAD_PROBE_STEP 2\n#define SW_HOTRELOAD_PROBE_FOREIGN_AUTO_REGISTER 1\n"
             }
         }
     },
@@ -96,6 +96,7 @@
         "_stallFrames": 600,
         "_stallWall": 60,
         "_repeatedFailureLimit": 3,
+        "_maxShutdownLeakBytes": 1048576,
         "_mapConditionThreshold": {
             "RenderTemporalAccumulation": 16,
             "RenderAutoExposure": 0.05,

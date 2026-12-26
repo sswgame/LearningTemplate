@@ -270,7 +270,7 @@ namespace sw
     int64 JRPGParty::distributeRewards( int64 exp, int64 gold )
     {
         if ( gold > 0 )
-            _pWallet->add( Wallet::getDefaultCurrency(), gold );
+            _pWallet->add( _pCatalog->getCurrency(), gold );
         const int32 aliveCount = countAlive();
         if ( aliveCount <= 0 || exp <= 0 )
             return 0;
@@ -288,7 +288,7 @@ namespace sw
     bool JRPGParty::restAtInn( int64 pricePerMember )
     {
         const int64 price = MathUtil::max<int64>( 0, pricePerMember ) * countAlive();
-        if ( price > 0 && _pWallet->trySpend( Wallet::getDefaultCurrency(), price ) == false )
+        if ( price > 0 && _pWallet->trySpend( _pCatalog->getCurrency(), price ) == false )
             return false;
         for ( JRPGMember& member : _listMember )
         {
@@ -309,7 +309,7 @@ namespace sw
         if ( member.isAlive() )
             return false;
         const int64 price = MathUtil::max<int64>( 0, pricePerLevel ) * member._level.getLevel();
-        if ( price > 0 && _pWallet->trySpend( Wallet::getDefaultCurrency(), price ) == false )
+        if ( price > 0 && _pWallet->trySpend( _pCatalog->getCurrency(), price ) == false )
             return false;
         member._hp = member.getStat( JRPGStat::MaxHP );
         pushEvent( JRPGPartyEvent::Kind::Revived, memberIndex, static_cast<int32>( price ) );

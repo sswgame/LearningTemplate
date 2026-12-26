@@ -14,7 +14,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestActionPlatformerCombatSimulation )
@@ -410,6 +409,86 @@ SW_TEST_CASE( ActionCombatSimulationTest, ProjectilesExpireAndHitWalls )
 }
 
 /**
+ * @brief [ActionCombatSimulationTest] 결함: 선분 끝 칸만 봐 한 프레임에 두 칸을 나는 탄이 얇은 벽을 건너뛰었다. 지나는 칸을 차례로 밟아 처음 만난 벽 면에서 멈춘다
+ */
+SW_TEST_CASE( ActionCombatSimulationTest, FastShotStopsAtTheThinWall )
+{
+    sw::PlatformTileMap map;
+    SW_REQUIRE_TRUE( map.loadFromDetachedText( "      \n  #   \n      \n", 1.0f, sw::float2{ 0.0f, 0.0f } ) );
+    const sw::optional<sw::PlatformTileHit> right = map.findSolidOnSegment( sw::float2{ 0.5f, 1.5f }, sw::float2{ 5.5f, 1.5f } );
+    SW_REQUIRE_TRUE( right.has_value() );
+    SW_EXPECT_NEAR( 2.0f, right->_position._x, kRigTolerance );
+    SW_EXPECT_NEAR( -1.0f, right->_normal._x, kRigTolerance );
+    const sw::optional<sw::PlatformTileHit> down = map.findSolidOnSegment( sw::float2{ 2.5f, 2.5f }, sw::float2{ 2.5f, 0.5f } );
+    SW_REQUIRE_TRUE( down.has_value() );
+    SW_EXPECT_NEAR( 2.0f, down->_position._y, kRigTolerance );
+    SW_EXPECT_NEAR( 1.0f, down->_normal._y, kRigTolerance );
+    SW_EXPECT_FALSE( map.findSolidOnSegment( sw::float2{ 0.5f, 2.5f }, sw::float2{ 5.5f, 2.5f } ).has_value() );    // 벽 위를 지난다
+    SW_EXPECT_FALSE( map.findSolidOnSegment( sw::float2{ 0.5f, 0.5f }, sw::float2{ 0.5f, -500.0f } ).has_value() ); // 아래쪽 밖은 구덩이다
+    const sw::optional<sw::PlatformTileHit> inside = map.findSolidOnSegment( sw::float2{ 2.5f, 1.5f }, sw::float2{ 5.5f, 1.5f } );
+    SW_REQUIRE_TRUE( inside.has_value() );
+    SW_EXPECT_NEAR( 0.0f, inside->_normal.getLength(), kRigTolerance );
+
+    sw::ActionPlatformerCatalog catalog;
+    sw::MoveCatalog             moves;
+    SW_REQUIRE_TRUE( ActionCombatSimulationTestUtil::loadRigData( catalog, moves ) );
+    sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
+    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 1.5f, 1.5f }, sw::float2{ 120.0f, 0.0f } ) ); // 한 프레임에 1.5 → 3.5
+    rig.advanceFrame( map, kRigPlayer );
+    SW_EXPECT_TRUE( rig.getProjectiles().empty() );
+}
+
+/**
+ * @brief [ActionCombatSimulationTest] 결함: 탄의 끝 자리만 봐 한 프레임에 몸을 지나친 탄이 맞지 않았다. 지난 길이 몸에 닿으면 맞고, 몸을 지난 뒤 같은 프레임에 벽에서 끝난 탄도 맞으며 한 번만 맞는다
+ */
+SW_TEST_CASE( ActionCombatSimulationTest, FastShotHitsTheBodyItPassed )
+{
+    sw::ActionPlatformerCatalog catalog;
+    sw::MoveCatalog             moves;
+    SW_REQUIRE_TRUE( ActionCombatSimulationTestUtil::loadRigData( catalog, moves ) );
+    sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
+    sw::vector<sw::ProjectileState>      listHit;
+    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 5.0f, 0.0f }, sw::float2{ -600.0f, 0.0f } ) ); // 한 프레임에 5 → -5
+    rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
+    SW_EXPECT_EQUAL( 0, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, sw::float2{ 0.0f, 1.0f }, 0.5f, listHit ) );
+    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, kRigPlayer, 0.5f, listHit ) );
+    SW_EXPECT_TRUE( rig.getProjectiles().empty() );
+
+    sw::PlatformTileMap map;
+    SW_REQUIRE_TRUE( map.loadFromDetachedText( "      \n    # \n      \n", 1.0f, sw::float2{ 0.0f, 0.0f } ) );
+    const sw::float2 body{ 2.5f, 1.5f };
+    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 0.5f, 1.5f }, sw::float2{ 300.0f, 0.0f } ) ); // 한 프레임에 0.5 → 벽(4)
+    rig.advanceFrame( map, kRigPlayer );
+    SW_EXPECT_TRUE( rig.getProjectiles().empty() );
+    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, body, 0.5f, listHit ) );
+    SW_EXPECT_EQUAL( 0, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, body, 0.5f, listHit ) );
+}
+
+/**
+ * @brief [ActionCombatSimulationTest] 결함: 쓰러진 뒤 다시 선 몸이 옛 휘두름을 이어 갔다. 동작을 끊으면 기술 · 기억한 공격 · 패리 · 히트스톱이 사라지고 날던 탄은 그대로다
+ */
+SW_TEST_CASE( ActionCombatSimulationTest, CancelActionsDropsTheSwingAndKeepsShots )
+{
+    sw::ActionPlatformerCatalog catalog;
+    sw::MoveCatalog             moves;
+    SW_REQUIRE_TRUE( ActionCombatSimulationTestUtil::loadRigData( catalog, moves ) );
+    sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
+    SW_REQUIRE_TRUE( rig.initialize( kSword ) );
+    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 50.0f, 0.0f }, sw::float2{} ) );
+    rig.pressAttack();
+    rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
+    rig.pressAttack();
+    rig.pressGuard();
+    rig.onMeleeContact( false );
+    rig.cancelActions();
+    SW_EXPECT_FALSE( rig.isFrozen() );
+    SW_EXPECT_FALSE( ActionCombatSimulationTestUtil::isParryActive( rig ) );
+    rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
+    SW_EXPECT_FALSE( rig.getTimeline().isPlaying() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig.getProjectiles().size() );
+}
+
+/**
  * @brief [ActionCombatSimulationTest] 맞은 탄 꺼내기는 그 편만, 반경 경계를 포함해 꺼내고 결과 목록을 먼저 비운다. 결함: 음수 반경이 제곱되어 양수처럼 맞았다
  */
 SW_TEST_CASE( ActionCombatSimulationTest, TakeHitsFiltersTeamAndRadius )
@@ -571,7 +650,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ReadRejectsBrokenProjectiles )
     const size_t projectileEnd = sw::StateIO::kReflectedHeaderBytes + 4 + 4 + ProjectileAt::kNameLength;
     SW_REQUIRE_TRUE( size > projectileEnd );
     uint32 writtenID = 0;
-    std::memcpy( &writtenID, written.getData() + projectileEnd - ProjectileAt::kID, sizeof( writtenID ) );
+    sw::Memory::copy( &writtenID, written.getData() + projectileEnd - ProjectileAt::kID, sizeof( writtenID ) );
     SW_REQUIRE_EQUAL( uint32( 1 ), writtenID ); // 자리 계산이 맞는지 본다 — 틀리면 아래 거절이 다른 까닭으로 거짓 통과한다
 
     sw::ActionPlatformerCombatSimulation target{ catalog, moves };
@@ -579,7 +658,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ReadRejectsBrokenProjectiles )
     const auto expectRejected = [&]( size_t offsetFromEnd, const void* pValue, size_t valueSize )
     {
         sw::vector<uint8> listByte( written.getData(), written.getData() + size );
-        std::memcpy( listByte.data() + projectileEnd - offsetFromEnd, pValue, valueSize );
+        sw::Memory::copy( listByte.data() + projectileEnd - offsetFromEnd, pValue, valueSize );
         sw::Archive reading( listByte.data(), listByte.size() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_TRUE( target.getProjectiles().empty() );

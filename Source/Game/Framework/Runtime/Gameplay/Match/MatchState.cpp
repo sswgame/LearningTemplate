@@ -145,7 +145,7 @@ namespace sw
         ++dead._deaths;
         pushEvent( MatchEvent::Kind::Killed, victim, killer, dead._team, 0 );
 
-        const bool bEnemyKill = killer.has_value() && VectorUtil::isValidIndex( _listParticipant, *killer ) && isHostileTeam( _listParticipant[static_cast<size_t>( *killer )]._team, dead._team );
+        const bool bEnemyKill = killer.has_value() && VectorUtil::isValidIndex( _listParticipant, *killer ) && TeamAttitudeInfo::isHostileTeam( _listParticipant[static_cast<size_t>( *killer )]._team, dead._team );
         if ( bEnemyKill )
         {
             MatchParticipant& slayer = _listParticipant[static_cast<size_t>( *killer )];
@@ -158,7 +158,7 @@ namespace sw
             if ( killer == record._attacker || getElapsed() - record._time > _settings._assistSpan.toSecondsFloat32() )
                 continue;
             MatchParticipant& helper = _listParticipant[static_cast<size_t>( record._attacker )];
-            if ( isHostileTeam( helper._team, dead._team ) == false )
+            if ( TeamAttitudeInfo::isHostileTeam( helper._team, dead._team ) == false )
                 continue;
             ++helper._assists;
             pushEvent( MatchEvent::Kind::Assisted, record._attacker, victim, helper._team, 0 );

@@ -100,17 +100,17 @@ namespace sw
             }
         }
         const vector<hashed_string>& listButton  = pawn.getButtonNames();
-        const size_t                 buttonCount = MathUtil::min( listButton.size(), static_cast<size_t>( ControlIntent::kButtonCount ) );
-        for ( size_t buttonIndex = 0; buttonIndex < buttonCount; ++buttonIndex )
+        const int32                  buttonCount = pawn.getButtonCount();
+        for ( int32 buttonIndex = 0; buttonIndex < buttonCount; ++buttonIndex )
         {
-            const hashed_string& name = listButton[buttonIndex];
-            outIntent.setButton( static_cast<int32>( buttonIndex ), view.isActionDown( name ) );
+            const hashed_string& name = listButton[static_cast<size_t>( buttonIndex )];
+            outIntent.setButton( buttonIndex, view.isActionDown( name ) );
             if ( view.wasActionTriggered( name ) == false )
                 continue;
             if ( name == triggerLookButton )
-                outIntent.addTrigger( static_cast<int32>( buttonIndex ), triggerYaw, triggerPitch, context._viewTick );
+                outIntent.addTrigger( buttonIndex, triggerYaw, triggerPitch, context._viewTick );
             else
-                outIntent.addTrigger( static_cast<int32>( buttonIndex ), getControlYaw(), getControlPitch(), context._viewTick );
+                outIntent.addTrigger( buttonIndex, getControlYaw(), getControlPitch(), context._viewTick );
         }
         const vector<hashed_string>& listAnalog  = pawn.getAnalogNames();
         const size_t                 analogCount = MathUtil::min( listAnalog.size(), static_cast<size_t>( ControlIntent::kAnalogCount ) );

@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDataWatcher.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 

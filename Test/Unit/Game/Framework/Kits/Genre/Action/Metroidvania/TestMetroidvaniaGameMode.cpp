@@ -1,4 +1,4 @@
-// MetroidvaniaGameModeTest — 메트로배니아 디렉터: 명령은 판이 열린 동안만 받고, 카탈로그가 없거나 배치가 틀리면 열지 않으며, 쉬기 · 줍기 · 보스 격파로 이기고 통화를 결과 값으로 내며, 상태 바이트를 왕복하고, 죽으면 쉰 곳에서 되살아난다(nogpu).
+// MetroidvaniaGameModeTest — 메트로배니아 디렉터: 명령은 판이 열린 동안만 받고, 카탈로그가 없거나 배치가 틀리면 열지 않으며, 쉬기 · 줍기 · 보스 격파로 이기고 통화를 결과 값으로 내며, 상태 바이트를 왕복하고, 죽으면 쉰 곳에서 되살아나며 죽음 상한에 닿으면 지고, 패턴 적은 걸어와 친다(nogpu).
 #include "pch.h"
 
 #include "Core/Subsystem/SubsystemCollection.h"
@@ -15,6 +15,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestMetroidvaniaGameMode )
@@ -37,7 +38,7 @@ namespace
 </Metroidvania>)";
 
     // 시작 자리에 쉬는 곳 · 날개가 있고 보스가 사거리 안 오른쪽에 선다. 보스는 준비 동작이 길어 한 방 전에 쓰러진다.
-    constexpr const utf8* kMetroidvaniaDirectorXML = R"(<MetroidvaniaGameModeComponent _areaDataPath="game/data/metroidvania/caverns.areas.xml" _startPosition="2.5,1.5" _goalFlag="boss_warden" _playerDamage="10" _playerReach="2" _bossDamageTakenScale="1" _enemyStartup="100" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
+    constexpr const utf8* kMetroidvaniaDirectorXML = R"(<MetroidvaniaGameModeComponent _areaDataPath="game/definitions/metroidvania/caverns.areas.xml" _startPosition="2.5,1.5" _goalFlag="boss_warden" _playerDamage="10" _playerReach="2" _bossDamageTakenScale="1" _enemyStartup="100" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
   <_arrEventSound>
     <entry key="Rested">MetroidvaniaRested</entry>
     <entry key="Died">MetroidvaniaDied</entry>
@@ -51,6 +52,45 @@ namespace
   <_listTerrainRow><item>##########</item><item>#........#</item><item>#........#</item><item>##########</item></_listTerrainRow>
   <_listEnemyPlacement><MetroidvaniaEnemyPlacement _enemyID="warden" _position="4,1.5" /></_listEnemyPlacement>
   <_listPickupPlacement><MetroidvaniaPickupPlacement _pickupID="wings" _position="2.5,1.5" /><MetroidvaniaPickupPlacement _pickupID="vessel" _position="2.5,1.5" /><MetroidvaniaPickupPlacement _pickupID="notch" _position="2.5,1.5" /><MetroidvaniaPickupPlacement _pickupID="draught" _position="2.5,1.5" /><MetroidvaniaPickupPlacement _pickupID="edgeCharm" _position="2.5,1.5" /></_listPickupPlacement>
+  <_listSitePlacement><MetroidvaniaSitePlacement _siteID="bench" _position="2.5,1.5" /></_listSitePlacement>
+</MetroidvaniaGameModeComponent>)";
+
+    // 갈무리 부위가 있는 보스(brute)가 손 닿는 곁에 서고, 이길 깃발의 보스(warden)는 칼이 닿지 않는 곳에 선다 — brute 를 쓰러뜨려도 판이 끝나지 않는다.
+    constexpr const utf8* kMetroidvaniaCarveCatalogXML = R"(<Enemy id="brute" boss="true" flag="boss_brute" currency="5">
+    <Strike backDamageScale="1.5" backPoiseScale="2" brokenDamageScale="1.5" counterWindow="0.2" counterPoiseScale="4" hitstop="0.08" executionMarks="1" breakNeedsHeavy="true">
+      <Part name="tail" zone="Back" severHealth="30" carveTable="husk_tail" carveCount="1"/>
+    </Strike>
+  </Enemy>)";
+    constexpr const utf8* kMetroidvaniaCarveDirectorXML = R"(<MetroidvaniaGameModeComponent _areaDataPath="game/definitions/metroidvania/caverns.areas.xml" _lootDataPath="game/definitions/metroidvania/caverns.loot.xml" _startPosition="2.5,1.5" _goalFlag="boss_warden" _playerDamage="10" _playerReach="2" _bossDamageTakenScale="1" _enemyStartup="100" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
+  <_arrEventSound>
+    <entry key="Rested">MetroidvaniaRested</entry>
+    <entry key="Died">MetroidvaniaDied</entry>
+    <entry key="CorpseDropped"></entry>
+    <entry key="CorpseRecovered">MetroidvaniaCorpseRecovered</entry>
+    <entry key="CurrencyLost">MetroidvaniaCurrencyLost</entry>
+    <entry key="FlaskUsed">MetroidvaniaFlask</entry>
+    <entry key="EnemyKilled">MetroidvaniaEnemyKilled</entry>
+    <entry key="BossDefeated">MetroidvaniaBossDefeated</entry>
+  </_arrEventSound>
+  <_listTerrainRow><item>##########</item><item>#........#</item><item>#........#</item><item>##########</item></_listTerrainRow>
+  <_listEnemyPlacement><MetroidvaniaEnemyPlacement _enemyID="brute" _position="3.3,1.5" /><MetroidvaniaEnemyPlacement _enemyID="warden" _position="8,1.5" /></_listEnemyPlacement>
+  <_listSitePlacement><MetroidvaniaSitePlacement _siteID="bench" _position="2.5,1.5" /></_listSitePlacement>
+</MetroidvaniaGameModeComponent>)";
+
+    // 플레이어(2.5)와 보스(6) 사이에 한 칸 두께의 벽(3..4)이 선다.
+    constexpr const utf8* kMetroidvaniaThinWallDirectorXML = R"(<MetroidvaniaGameModeComponent _areaDataPath="game/definitions/metroidvania/caverns.areas.xml" _startPosition="2.5,1.5" _goalFlag="boss_warden" _playerDamage="10" _playerReach="2" _bossDamageTakenScale="1" _enemyReach="0.1" _enemyStartup="100" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
+  <_arrEventSound>
+    <entry key="Rested">MetroidvaniaRested</entry>
+    <entry key="Died">MetroidvaniaDied</entry>
+    <entry key="CorpseDropped"></entry>
+    <entry key="CorpseRecovered">MetroidvaniaCorpseRecovered</entry>
+    <entry key="CurrencyLost">MetroidvaniaCurrencyLost</entry>
+    <entry key="FlaskUsed">MetroidvaniaFlask</entry>
+    <entry key="EnemyKilled">MetroidvaniaEnemyKilled</entry>
+    <entry key="BossDefeated">MetroidvaniaBossDefeated</entry>
+  </_arrEventSound>
+  <_listTerrainRow><item>##########</item><item>#..#.....#</item><item>#..#.....#</item><item>##########</item></_listTerrainRow>
+  <_listEnemyPlacement><MetroidvaniaEnemyPlacement _enemyID="warden" _position="6,1.5" /></_listEnemyPlacement>
   <_listSitePlacement><MetroidvaniaSitePlacement _siteID="bench" _position="2.5,1.5" /></_listSitePlacement>
 </MetroidvaniaGameModeComponent>)";
 
@@ -99,15 +139,16 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, InputBeforeTheGameOpensIsRefused )
     SW_EXPECT_FALSE( pGameMode->findAbilityCount().has_value() );
 }
 
-/** @brief [MetroidvaniaGameModeTest] 판이 열리기 전의 상태 쓰기는 빈 규칙 상태를 역참조하지 않고 거절한다(`StateIO::validate` 는 쓰기에서 늘 통과해 `validateFilled` 로 막는다) */
-SW_TEST_CASE( MetroidvaniaGameModeTest, WriteBeforeTheGameOpensIsRefused )
+/** @brief [MetroidvaniaGameModeTest] 판이 열리기 전의 상태 쓰기는 빈 규칙 상태를 역참조하지 않고 아무것도 싣지 않는다(기반 `GameModeComponent::serializeState` 가 막는다) */
+SW_TEST_CASE( MetroidvaniaGameModeTest, WriteBeforeTheGameOpensStoresNothing )
 {
     GameObjectManager              manager;
     MetroidvaniaGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<MetroidvaniaGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
     Archive written;
     pGameMode->writeState( written );
-    SW_EXPECT_FALSE( written.isOk() );
+    SW_EXPECT_TRUE( written.isOk() );
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( written.getSize() ) );
 }
 
 /** @brief [MetroidvaniaGameModeTest] 규칙 카탈로그가 범위에 없으면 오류를 남기고 판을 열지 않는다 */
@@ -128,7 +169,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, EmptyGoalFlagDoesNotOpen )
 {
     SW_EXPECT_LOG( "Metroidvania.GoalFlagMissing" );
     MetroidvaniaDirectorTest test;
-    SW_REQUIRE_TRUE( test.open( R"(<MetroidvaniaGameModeComponent _areaDataPath="game/data/metroidvania/caverns.areas.xml" _goalFlag="" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
+    SW_REQUIRE_TRUE( test.open( R"(<MetroidvaniaGameModeComponent _areaDataPath="game/definitions/metroidvania/caverns.areas.xml" _goalFlag="" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
   <_arrEventSound>
     <entry key="Rested">MetroidvaniaRested</entry>
     <entry key="Died">MetroidvaniaDied</entry>
@@ -329,6 +370,28 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, ThrownToolFliesSurvivesRestoreAndStopsAt
     test._manager.endPlay();
 }
 
+/** @brief [MetroidvaniaGameModeTest] 한 걸음에 칸보다 멀리 가는 도구도 사이의 얇은 벽에서 멈춘다. 결함: 걸음 끝 칸만 보아 벽을 건너뛰고 너머의 적을 맞혔다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, FastToolStopsAtTheThinWall )
+{
+    MetroidvaniaDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kMetroidvaniaThinWallDirectorXML ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "</Metroidvania>" ), "<Crest id=\"wanderer\" tool=\"bolt\"/><Tool id=\"bolt\" damage=\"1\" range=\"30\" ammo=\"1\" speed=\"120\"/>" ); // 걸음마다 2 m
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 2 );
+
+    MetroidvaniaPlayerCommand throwCommand;
+    throwCommand._bToolPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( throwCommand ) );
+    test.run( 10 );
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getFlyingToolCount() );
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getToolHitCount() ); // 벽 너머의 적에 닿지 않았다
+    test._manager.endPlay();
+}
+
 /** @brief [MetroidvaniaGameModeTest] 돌아오는 원반은 가는 길과 오는 길에 한 번씩 벤다 */
 SW_TEST_CASE( MetroidvaniaGameModeTest, ReturningToolHitsTheSameEnemyTwice )
 {
@@ -468,6 +531,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
     }
     SW_REQUIRE_TRUE( test._pGameMode->getPhase() == MetroidvaniaPhase::Dead );
     SW_EXPECT_TRUE( test._pGameMode->isEnemyAlive( 0 ) );
+    SW_EXPECT_FALSE( test._pGameMode->findDeathsLeft().has_value() ); // 상한이 없는 규칙이다
     for ( int32 frame = 0; frame < 60 && test._pGameMode->getPhase() == MetroidvaniaPhase::Dead; ++frame )
     {
         test.run( 1 );
@@ -475,6 +539,199 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
     SW_EXPECT_TRUE( test._pGameMode->getPhase() == MetroidvaniaPhase::Explore );
     SW_EXPECT_NEAR( 2.5f, test._pGameMode->getPlayerX(), 0.05f );
     SW_EXPECT_EQUAL( 10.0f, test._pGameMode->getPlayer().getHealthStateMachine().getHealth() );
+    test._manager.endPlay();
+}
+
+/** @brief [MetroidvaniaGameModeTest] 규칙의 죽음 상한(`deathLimit`)에 닿기 전에는 되살아나고, 닿으면 기다린 뒤 판을 진다. 센 수는 상태를 되살려도 남는다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, DeathLimitLosesTheGame )
+{
+    MetroidvaniaDirectorTest test;
+    string                   directorXML( kMetroidvaniaDirectorXML );
+    directorXML.insert( directorXML.find( "_enemyStartup=" ), "_respawnDelayDuration=\"0.2\" " );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "</Metroidvania>" ), "<Rules deathLimit=\"2\"/>" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( 2, test._pGameMode->findDeathsLeft().value_or( -1 ) );
+
+    SW_REQUIRE_TRUE( test._pGameMode->killPlayer() );
+    test.run( 20 );
+    SW_REQUIRE_TRUE( test._pGameMode->getPhase() == MetroidvaniaPhase::Explore );
+    SW_EXPECT_TRUE( test._pGameMode->getMatchResult() == MatchResult::Ongoing );
+
+    Archive written;
+    test._pGameMode->writeState( written );
+    vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
+    sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->findDeathsLeft().value_or( -1 ) );
+
+    SW_REQUIRE_TRUE( test._pGameMode->killPlayer() );
+    SW_EXPECT_TRUE( test._pGameMode->getMatchResult() == MatchResult::Ongoing ); // 죽음 알림이 먼저다
+    test.run( 20 );
+    SW_EXPECT_TRUE( test._pGameMode->getMatchResult() == MatchResult::Lose );
+    SW_EXPECT_EQUAL( 0, test._pGameMode->findDeathsLeft().value_or( -1 ) );
+    SW_EXPECT_FALSE( test._pGameMode->isAcceptingInput() );
+    test._manager.endPlay();
+}
+
+/** @brief [MetroidvaniaGameModeTest] 패턴 적은 걸어와 닿는 거리에서 준비 동작을 시작하고, 걷던 자리와 단계는 상태를 되살려도 남으며, 체력이 반 아래면 다음 단계로 간다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, PatternEnemyWalksInAttacksAndChangesPhase )
+{
+    MetroidvaniaDirectorTest test;
+    string                   directorXML( kMetroidvaniaDirectorXML );
+    directorXML.replace( directorXML.find( "_position=\"4,1.5\"" ), string( "_position=\"4,1.5\"" ).size(), "_position=\"7.5,1.5\"" );
+    directorXML.replace( directorXML.find( "_playerDamage=\"10\"" ), string( "_playerDamage=\"10\"" ).size(), "_playerDamage=\"6\" _bossDamage=\"1\"" );
+    directorXML.replace( directorXML.find( "_enemyStartup=\"100\"" ), string( "_enemyStartup=\"100\"" ).size(), "_enemyStartup=\"0.2\"" );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "boss=\"true\"" ), "pattern=\"keeper\" moveSpeed=\"3\" " );
+    catalogXML.insert( catalogXML.find( "</Metroidvania>" ), R"(<Pattern id="keeper" start="stride"><State id="stride" moveX="1" near="1.5" onNear="cut"/><State id="cut" attack="true" frames="30" next="stride"/><State id="retreat" moveX="-1"/><Phase below="0.5" start="retreat"/></Pattern>)" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 30 );
+    const float32 walkedX = test._pGameMode->getEnemies()[0]._position._x;
+    SW_EXPECT_TRUE( walkedX < 6.5f ); // 0.5 초에 1.5 m
+    SW_EXPECT_FALSE( test._pGameMode->findEnemyStartup().has_value() );
+
+    Archive written;
+    test._pGameMode->writeState( written );
+    vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
+    sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
+    SW_EXPECT_NEAR( walkedX, test._pGameMode->getEnemies()[0]._position._x, 0.001f );
+
+    for ( int32 frame = 0; frame < 120 && test._pGameMode->findEnemyStartup().has_value() == false; ++frame )
+    {
+        test.run( 1 );
+    }
+    SW_REQUIRE_TRUE( test._pGameMode->findEnemyStartup().has_value() );
+    const float32 cutX = test._pGameMode->getEnemies()[0]._position._x;
+    SW_EXPECT_TRUE( cutX - test._pGameMode->getPlayerX() <= 1.5f );
+    test.run( 20 );
+    SW_EXPECT_NEAR( 9.0f, test._pGameMode->getPlayer().getHealthStateMachine().getHealth(), 0.01f );
+    SW_EXPECT_EQUAL( 0, test._pGameMode->findNearestEnemyPhase().value_or( -1 ) );
+
+    MetroidvaniaPlayerCommand attack;
+    attack._bAttackPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
+    test.run( 10 );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->findNearestEnemyPhase().value_or( -1 ) );
+    test.run( 200 ); // 벽(x 9)까지 물러나 멈춘다
+    const float32 backX = test._pGameMode->getEnemies()[0]._position._x;
+    SW_EXPECT_TRUE( backX > cutX + 2.0f );
+    SW_EXPECT_TRUE( backX < 9.0f );
+    test._manager.endPlay();
+}
+
+/** @brief [MetroidvaniaGameModeTest] 다가가는 패턴 적은 플레이어와 x 가 같아지면(머리 위에 서도 같다) 그 자리에 선다. 결함: 한 걸음 지나쳤다가 돌아서기를 되풀이해 떨었다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, PatternEnemyStandsStillUnderThePlayer )
+{
+    MetroidvaniaDirectorTest test;
+    string                   directorXML( kMetroidvaniaDirectorXML );
+    directorXML.replace( directorXML.find( "_position=\"4,1.5\"" ), string( "_position=\"4,1.5\"" ).size(), "_position=\"7.5,1.5\"" );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "boss=\"true\"" ), "pattern=\"walker\" moveSpeed=\"3\" " );
+    catalogXML.insert( catalogXML.find( "</Metroidvania>" ), R"(<Pattern id="walker" start="walk"><State id="walk" moveX="1"/></Pattern>)" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 150 ); // 5 m 를 3 m/s 로 — 100 걸음이면 닿는다
+    const float32 reachedX      = test._pGameMode->getEnemies()[0]._position._x;
+    const float32 reachedFacing = test._pGameMode->getEnemies()[0]._facing;
+    SW_EXPECT_NEAR( test._pGameMode->getPlayerX(), reachedX, 0.001f );
+    for ( int32 frame = 0; frame < 2; ++frame )
+    {
+        test.run( 1 );
+        SW_EXPECT_NEAR( reachedX, test._pGameMode->getEnemies()[0]._position._x, 0.001f );
+        SW_EXPECT_EQUAL( reachedFacing, test._pGameMode->getEnemies()[0]._facing );
+    }
+    test._manager.endPlay();
+}
+
+/** @brief [MetroidvaniaGameModeTest] 죽으면 모으던 집중이 끊긴다. 결함: 집중을 누른 채 죽으면 모은 시간이 남아 되살아난 뒤 이어서 채웠다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, DeathCutsTheFocusInProgress )
+{
+    MetroidvaniaDirectorTest test;
+    string                   directorXML( kMetroidvaniaDirectorXML );
+    directorXML.insert( directorXML.find( "_enemyStartup=" ), "_respawnDelayDuration=\"0.2\" " );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "</Metroidvania>" ), "<Rules soulPerHit=\"50\" focusCost=\"33\" focusTime=\"1\"/><Crest id=\"reaper\" damageScale=\"0.5\" intervalScale=\"10\"/>" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 3 );
+
+    MetroidvaniaPlayerCommand attack; // 한 번 베어 영혼을 모은다(문장의 반 피해라 보스는 선다)
+    attack._bAttackPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
+    test.run( 3 );
+    MetroidvaniaPlayerCommand focus;
+    focus._bFocusHeld = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( focus ) );
+    test.run( 30 ); // 1 초 가운데 반
+    SW_REQUIRE_EQUAL( 0, test._pGameMode->getFocusCount() );
+
+    SW_REQUIRE_TRUE( test._pGameMode->killPlayer() );
+    for ( int32 frame = 0; frame < 60 && test._pGameMode->getPhase() == MetroidvaniaPhase::Dead; ++frame )
+    {
+        test.run( 1 );
+    }
+    SW_REQUIRE_TRUE( test._pGameMode->getPhase() == MetroidvaniaPhase::Explore );
+    test.run( 40 ); // 누른 채 0.67 초 — 죽기 전의 반이 남았으면 여기서 찬다
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getFocusCount() );
+    test.run( 45 );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getFocusCount() );
+    test._manager.endPlay();
+}
+
+/**
+ * @brief [MetroidvaniaGameModeTest] 쓰러뜨린 보스의 주검에서 갈무리한 부위는 쉬어도 돌아오지 않는다.
+ *        결함: 쉬거나 죽을 때 적을 모두 새로 세워 처치 기록이 남는 보스의 갈무리 횟수까지 처음 값이 됐고, 쉴 때마다 다시 갈무리했다
+ */
+SW_TEST_CASE( MetroidvaniaGameModeTest, CarvedBossStaysCarvedAfterRest )
+{
+    sw::test::declareTestFlags( { "boss_brute" } );
+    MetroidvaniaDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kMetroidvaniaCarveDirectorXML ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "</Metroidvania>" ), kMetroidvaniaCarveCatalogXML );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+
+    MetroidvaniaPlayerCommand attack;
+    attack._bAttackPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
+    test.run( 3 );
+    SW_REQUIRE_TRUE( test._pGameMode->isEnemyAlive( 0 ) == false );
+    SW_REQUIRE_TRUE( test._pGameMode->getMatchResult() == MatchResult::Ongoing );
+
+    // 쓰기: 갈무리할 것이 있으면 갈무리하고, 없으면 곁의 쉬는 곳에서 쉰다.
+    MetroidvaniaPlayerCommand use;
+    use._bUsePressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( use ) );
+    test.run( 3 );
+    SW_REQUIRE_EQUAL( 1, test._pGameMode->getCarveCount() );
+    SW_EXPECT_TRUE( test._pGameMode->getRespawnState().getRespawnSite().empty() ); // 갈무리한 걸음은 쉬지 않는다
+
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( use ) );
+    test.run( 3 );
+    SW_REQUIRE_TRUE( test._pGameMode->getRespawnState().getRespawnSite() == hashed_string( "bench" ) );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getCarveCount() );
+
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( use ) ); // 쉰 뒤의 주검
+    test.run( 3 );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getCarveCount() );
+    SW_EXPECT_FALSE( test._pGameMode->isEnemyAlive( 0 ) );
     test._manager.endPlay();
 }
 

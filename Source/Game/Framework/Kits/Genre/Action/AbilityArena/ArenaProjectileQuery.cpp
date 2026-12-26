@@ -24,7 +24,7 @@ namespace sw
         for ( size_t viewIndex = 0; viewIndex < _listView.size(); ++viewIndex )
         {
             const ArenaUnitSnapshot& view         = pView[viewIndex];
-            const bool               bLiveHostile = isHostileTeam( projectile._team, view._team ) && view._bAlive != SW_FALSE;
+            const bool               bLiveHostile = TeamAttitudeInfo::isHostileTeam( projectile._team, view._team ) && view._bAlive != SW_FALSE;
             if ( bLiveHostile == false || projectile.hasHit( ProjectileTargetID{ view._unitID } ) )
                 continue;
             const float32 ratio = float3::getClosestRatioOnSegment( view._position._value, from, to );

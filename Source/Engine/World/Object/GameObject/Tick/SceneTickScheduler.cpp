@@ -35,14 +35,14 @@ namespace sw
             /** @brief [0, count) 를 고정 임계값으로 병렬 분배합니다. */
             static void dispatch( uint32 count, const ParallelBlockDelegate& body ) { engine::parallelFor( count, ParallelSchedule::serialBelow( kParallelThreshold ), body ); }
 
-            /** @brief 항목 하나를 일괄 길과 같은 검사(`tickElement`)로 돌립니다. 소유 오브젝트는 보지 않습니다(레지스트리 칸 설명). */
+            /** @brief 항목 하나를 일괄 길과 같은 검사(`TickBatchUtil::tickElement`)로 돌립니다. 소유 오브젝트는 보지 않습니다(레지스트리 칸 설명). */
             static void runTickItemIfLive( const TickDispatchContext& dispatch, const TickItem& item, const uint16 clock )
             {
                 Component* const pComp = item._pComponent;
                 if ( pComp == nullptr )
                     return;
-                (void)tickElement<ReflectAccess<ComponentTickAccessTag>>( *pComp, pComp->getOwner(), clock,
-                                                                          TickBatchCall{ dispatch._time, item._subTickID, item._interval, dispatch._clockTimes } );
+                (void)TickBatchUtil::tickElement<ReflectAccess<ComponentTickAccessTag>>( *pComp, pComp->getOwner(), clock,
+                                                                                         TickBatchCall{ dispatch._time, item._subTickID, item._interval, dispatch._clockTimes } );
             }
 
             /**
@@ -201,10 +201,10 @@ namespace sw
     {
         static_assert( kEnumCount<FixedStepGroup> == 4, "fixed step scope names follow FixedStepGroup" );
         static const ProfileScopeID kArrGroupScopeID[kEnumCount<FixedStepGroup>] = {
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.FrameBegin", __func__ ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.PreStep", __func__ ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.PostStep", __func__ ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.FrameEnd", __func__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.FrameBegin" ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.PreStep" ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.PostStep" ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.FrameEnd" ),
         };
         const ScopedFrameProfile groupScope{ kArrGroupScopeID[static_cast<uint32>( group )] };
         return _fixedStepTickList.run( group, context, freeze );
@@ -226,10 +226,10 @@ namespace sw
         // 그룹마다 구간 하나(모드 + 그 그룹의 스테이지) — 두 단계가 같은 `GT.Scene.tick.components` 에 섞여 PrePhysics 와 PostPhysics 가 갈리지 않았다.
         static_assert( TickRegistry::kGroupCount == 4, "tick group scope names follow TickGroup" );
         static const ProfileScopeID kArrGroupScopeID[TickRegistry::kGroupCount] = {
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PrePhysics", __func__ ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.DuringPhysics", __func__ ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PostPhysics", __func__ ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PostUpdate", __func__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PrePhysics" ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.DuringPhysics" ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PostPhysics" ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PostUpdate" ),
         };
         for ( uint32 group = firstGroup; group < endGroup && group < TickRegistry::kGroupCount; ++group )
         {

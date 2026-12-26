@@ -9,15 +9,12 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/DevToolsArguments.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
-#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Image/ImageFileWriter.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
-#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Renderer/Capture/RenderTargetImageFile.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderViewCollector.h"
@@ -30,8 +27,6 @@
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Scene/Scene.h"
-
-#include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
 {
@@ -64,31 +59,6 @@ namespace sw
                     }
                 }
                 return false;
-            }
-
-            /** @brief 스튜디오 씬의 그릴 메시(로컬 경계 상자를 월드로 옮긴 것)를 모두 덮는 구(중심과 반지름)입니다. 메시가 없으면 false 입니다. */
-            static bool computeSubjectSphere( const SceneIterationKey& key, GameObjectManager& manager, float3& outCenter, float32& outRadius )
-            {
-                vector<GameObject*> listObject;
-                manager.getAllGameObjects( key, listObject );
-                AABB bounds = AABB::empty();
-                for ( GameObject* pObject : listObject )
-                {
-                    for ( Component* pComponent : pObject->getComponents() )
-                    {
-                        const MeshComponent* pMesh = castTo<MeshComponent>( pComponent );
-                        if ( pMesh == nullptr || pMesh->getMesh() == nullptr )
-                            continue;
-                        // 메시의 실제 경계 상자를 월드로 옮긴다. 컴포넌트의 경계 구(단위 상자 반지름일 수 있다)는 사람 모양처럼 좁은 대상을 크게 잡는다.
-                        const Mesh& mesh = *pMesh->getMesh();
-                        bounds           = bounds.unionWith( AABB{ mesh.getLocalBoundsMin(), mesh.getLocalBoundsMax() }.transformedBy( pMesh->getWorldMatrix() ) );
-                    }
-                }
-                if ( bounds.isValid() == false )
-                    return false;
-                outCenter = bounds.getCenter();
-                outRadius = MathUtil::max( 0.05f, bounds.getSize().getLength() * 0.5f );
-                return true;
             }
 
             /** @brief 읽은 장을 쓰지 않고 들고 있는 바이트의 상한입니다 — 넘으면 그때까지 읽은 장을 쓰고 비운다(큰 장 수백 장이 메모리를 그만큼 올리지 않게). 4096² 장 넷 남짓이다. */
@@ -173,16 +143,18 @@ namespace sw
         // 스튜디오는 틱하지 않으므로 게임 루프가 프레임마다 하는 일을 여기서 차례로 한다 — 스폰이 건 에셋(메시 · 텍스처) 일을 끝내고(`finishPendingAssetJobs`),
         // 도착한 메시를 컴포넌트에 넣고(씬 프레임의 `AssetArrival` 단계), 경로로 얻은 머티리얼을 초기화한다(게임 스레드 — 상수 버퍼는 렌더 스레드의 프록시가 만든다).
         // 앞의 둘을 빼면 비동기 메시(`.mesh` 경로)를 쓰는 프리팹이 "그릴 메시 없음" 으로 진다(`Bake.Portraits`).
-        assetManager.finishPendingAssetJobs();
+        assetManager.finishPendingAssetJobs( ScopedMemoryTag{ MemoryTag::Asset } );
         pManager->getPrimitiveRegistry().finishTimedAssetWaits(); // 스튜디오는 시간을 흘리지 않는다 - 도착한 메시의 등장 디더를 끝내 다 나타난 모습을 찍는다
         assetManager.getAssetCache<MaterialCache>().initializePending( _capture.getDevice() );
-        float3  center{};
-        float32 radius = 1.0f;
-        if ( PortraitRendererInternal::computeSubjectSphere( DevSceneIterationAccess::getKey(), *pManager, center, radius ) == false )
+        AABB bounds;
+        if ( MeshComponent::tryComputeVisibleBounds( *pManager, bounds ) == false )
         {
             SW_LOG_ERROR_ID( "PortraitRenderer.PortraitPrefabNoMesh", "Portrait: prefab '%#' has no mesh to draw", request._prefabPath.c_str() );
             return false;
         }
+
+        const float3  center = bounds.getCenter();
+        const float32 radius = MathUtil::max( 0.05f, bounds.getExtents().getLength() );
 
         // 카메라: 대상 정면(+Z) 쪽에서 요와 피치만큼 돌아 경계 구가 시야각 안에 들도록 물러난다.
         const float32    fieldOfViewY = MathUtil::clamp( request._fieldOfViewY, 0.1f, 2.5f );
@@ -326,7 +298,7 @@ namespace sw
 
     string_view PortraitRenderer::makeFileStem( string_view prefabPath )
     {
-        const string_view stem = PathText::getFileNamePart( prefabPath );
+        const string_view stem = PathUtil::getFileNamePart( prefabPath );
         return stem.substr( 0, stem.find( '.' ) );
     }
 } // namespace sw

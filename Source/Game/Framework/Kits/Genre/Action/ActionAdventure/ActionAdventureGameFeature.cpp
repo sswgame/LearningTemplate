@@ -9,5 +9,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( ActionAdventure, &activateCatalogFeature<AdventureRegionCatalog, QuestCatalog, AdventureCooking, RecipeCatalog> );
+    SW_GAME_FEATURE( ActionAdventure, &GameFeatureScope::activateCatalogFeature<AdventureRegionCatalog, QuestCatalog, AdventureCooking, RecipeCatalog> );
 } // namespace sw

@@ -43,6 +43,7 @@
 
 namespace sw
 {
+    struct ServiceBackfillReport;
     struct ServiceTTLRule;
 
     enum class ServiceStoreResult : uint8;
@@ -147,8 +148,9 @@ namespace sw
         LoginStoreLogic( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& ticketAuthority,
                          LoginStoreResult& outResult );
 
-        /** @brief 가입합니다. @p prepared 는 해시 줄이 새 솔트 · 설정 매개변수로 계산한 비밀번호입니다. 비밀번호 형식은 해시를 맡기기 전에 `validateNewCredential` 이 봤다 — 비밀번호는 저장소 일로 오지 않는다. */
-        LoginServiceResult registerAccount( const LoginCredential& credential, const PasswordHashRecord& prepared, uint64* pOutAccountID );
+        /** @brief 가입합니다. @p prepared 는 해시 줄이 새 솔트 · 설정 매개변수로 계산한 비밀번호입니다. 비밀번호 형식은 해시를 맡기기 전에 `validateNewCredential` 이 봤다 — 비밀번호는 저장소 일로 오지 않는다.
+         *         @p seedAccountID 가 0 이 아니면 그 id 로 만든다(개발용 시드). 이미 쓰는 id 면 `kInvalidRequest` 다. */
+        LoginServiceResult registerAccount( const LoginCredential& credential, const PasswordHashRecord& prepared, uint64* pOutAccountID, uint64 seedAccountID = 0 );
         /** @brief 새 비밀번호를 받는 요청(가입 · 연동)의 이름 · 비밀번호 형식을 봅니다. 해시를 맡기기 전에 서비스 스레드가 부른다(형식 밖 입력에 해시를 치르지 않는다). */
         static LoginServiceResult validateNewCredential( const LoginCredential& credential );
         /** @brief ASCII 영숫자와 `_` 로 된 3~16자 이름을 소문자 키로 바꿉니다. 규칙에 맞지 않으면 false 입니다. 저장소 키와 서비스의 (이름, 주소) 시도 키가 같은 정규형을 쓴다. */
@@ -214,10 +216,10 @@ namespace sw
          *          훅마다 판 있는 백필(`ServiceBackfillRecord`, 진행은 `account_after_delete_replay` 의 키트 이름 줄)이다. 훅이 한 계정이라도 Ok 가 아니면 그 쪽의 진행을 적지 않고
          *          그 결과로 멈춘다(다음 회차가 그 쪽을 처음부터 다시 부른다, 훅은 멱등). 다른 서버가 그사이 진행을 옮겼으면 Conflict 다. 저장소 스레드에서 부른다.
          * @param rollout 순차 배포 창. 판을 처음 본 뒤 이 안에 끝난 바퀴는 다시 돌아, 옛 빌드가 대기열로 옛 판 훅만 부른 탈퇴까지 덮는다
-         * @param outbDone 판이 오른 훅이 모두 끝 표지를 세웠으면 참이다. 다시 불러도 읽기만 하고 훅을 부르지 않는다.
+         * @param outReport 판이 오른 훅이 모두 끝 표지를 세웠으면 `_bDone` 이 참이다. 배포 창을 기다리는 훅에서 멈췄으면 `isWaitingForRollout` 이 참이다. 다시 불러도 읽기만 하고 훅을 부르지 않는다.
          */
         [[nodiscard]] static ServiceStoreResult replayAccountDeletionHook( IServiceStoreConnection& connection, const vector<AccountDeletionHookEntry>& listAccountDeletionHook, int32 maxCount,
-                                                                           Duration rollout, UnixMilliseconds now, bool& outbDone );
+                                                                           Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport );
 
         /** @brief 서비스가 고른 세션을 다시 읽어, 다른 프로세스가 밀어냈거나 끝난 세션을 `_listRevoked` 에 넣습니다. 저장소에 문제가 있으면 아무도 끊지 않습니다. */
         void refreshSessions( const vector<LoginSessionRef>& listOnline, UnixMilliseconds now );

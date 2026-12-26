@@ -6,7 +6,7 @@
  *          지형은 씬 데이터(키트 글자 형식의 줄 — '#' 벽, '-' 발판, 'D' 흙, 'O' 갈고리 지점, 나머지는 빈 칸)이고, 체크포인트 · 비밀 · 골은 스테이지 정의(카탈로그)의 id 에 씬의 자리를 맞춘 것이다.
  *          아래로 떨어지거나(낙사) 개발 명령 `actionplatformer.kill` 로 죽으면(목숨 하나) 공통 부활 흐름(`RespawnFlow`)이 스테이지의 `<Respawn>` 규칙대로
  *          다시 세운다 — 마지막 체크포인트 · 제자리(낭떠러지면 가까운 설 자리, `ActionPlatformerRespawnWorld`) · 시작 지점. 골에 닿으면 깨고 결과(시간 · 피격 · 수집 점수와 등급)를 남긴다.
- *          장르 완결 루프 시나리오: `dev/automation/testbed/kit_demo_action_platformer.scenario.xml`, 부활: `dev/automation/testbed/kit_demo_respawn.scenario.xml`.
+ *          장르 완결 루프 시나리오: `dev/game/automation/kit_demos/kit_demo_action_platformer.scenario.xml`, 부활: `dev/game/automation/kit_demos/kit_demo_respawn.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -24,7 +24,6 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
-#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionEnemyBrain.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionGrapplingHook.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCombatSimulation.h"
@@ -33,6 +32,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionStageRun.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/Runtime/Character/AI/AIPatternBrain.h"
 #include "Game/Framework/Runtime/Character/Combat/MoveFrameData.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
@@ -56,16 +56,26 @@ namespace sw
         int32 _health{ 2 };
     };
 
+    /** @brief `ActionPlatformerPlayerCommand::_presses` 의 비트입니다. 합치기 · 비우기가 칸 하나라 새 누름은 비트만 더합니다. */
+    struct ActionPlatformerPress
+    {
+        static constexpr uint8 kAttack = 1u << 0;
+        static constexpr uint8 kParry  = 1u << 1;
+        static constexpr uint8 kSwitch = 1u << 2;
+        static constexpr uint8 kCast   = 1u << 3;
+        static constexpr uint8 kDash   = 1u << 4;
+    };
+
     /**
-     * @brief 한 프레임의 플레이어 입력입니다. 누름(`…Pressed`)은 이번 프레임에 눌렀다는 뜻이고 디렉터가 다음 걸음까지 모은다. 누른 채(`…Held`)는 마지막 값으로 덮는다(눌린 순간은 디렉터가 가린다).
-     * @details 글라이드 · 갈고리 · 드릴은 몸의 이동 모드(`ActionMotorInput`)로, 공격 · 패리 · 사격은 싸움 시뮬레이션으로 간다.
+     * @brief 한 프레임의 플레이어 입력입니다. 누름(`_presses`)은 이번 프레임에 눌렀다는 뜻이고 디렉터가 다음 걸음까지 모은다. 누른 채(`…Held`)는 마지막 값으로 덮는다(눌린 순간은 디렉터가 가린다).
+     * @details 이동 · 점프 · 대시 · 글라이드 · 갈고리 · 드릴은 몸의 이동 모드(`ActionMotorInput`)로, 공격 · 패리 · 사격은 싸움 시뮬레이션으로 간다.
      */
     REFLECT()
     struct SW_KIT_API ActionPlatformerPlayerCommand
     {
         REFLECT_BODY();
         PROPERTY()
-        float32 _moveX{ 0.0f };
+        float2 _move{}; ///< -1..1. y 는 사다리 · 발판 내려가기 · 대시와 드릴 방향
         PROPERTY()
         uint8 _bJumpHeld{ SW_FALSE };
         PROPERTY()
@@ -77,41 +87,47 @@ namespace sw
         PROPERTY()
         uint8 _bFireHeld{ SW_FALSE };
         PROPERTY()
-        uint8 _bAttackPressed{ SW_FALSE };
-        PROPERTY()
-        uint8 _bParryPressed{ SW_FALSE };
-        PROPERTY()
-        uint8 _bSwitchPressed{ SW_FALSE };
-        PROPERTY()
         uint8 _bAimHeld{ SW_FALSE };
         PROPERTY()
-        uint8 _bCastPressed{ SW_FALSE };
+        uint8 _presses{ 0 }; ///< 이번 프레임의 누름(`ActionPlatformerPress` 비트)
         PROPERTY()
         uint8 _choice{ 0 }; ///< 갈림길 판의 고르기 누름(칸 번호 + 1, 0 은 없음)
 
         /** @brief 앞 입력 @p queued 가 아직 쓰이지 않은 누름을 이 입력의 누름에 합칩니다(이동 · 든 상태는 이 입력이 이긴다). */
         void mergeQueuedPresses( const ActionPlatformerPlayerCommand& queued )
         {
-            _bAttackPressed = static_cast<uint8>( _bAttackPressed | queued._bAttackPressed );
-            _bParryPressed  = static_cast<uint8>( _bParryPressed | queued._bParryPressed );
-            _bSwitchPressed = static_cast<uint8>( _bSwitchPressed | queued._bSwitchPressed );
-            _bCastPressed   = static_cast<uint8>( _bCastPressed | queued._bCastPressed );
-            _choice         = _choice != 0 ? _choice : queued._choice;
+            _presses = static_cast<uint8>( _presses | queued._presses );
+            _choice  = _choice != 0 ? _choice : queued._choice;
+        }
+
+        /** @brief 누름을 모두 버립니다(이동 · 든 상태는 둡니다). */
+        void clearPresses()
+        {
+            _presses = 0;
+            _choice  = 0;
+        }
+
+        /** @brief @p press(`ActionPlatformerPress`)가 눌려 있었으면 지우고 true 입니다. 한 번 누른 것은 한 번만 쓰인다. */
+        [[nodiscard]] bool takePress( uint8 press )
+        {
+            const bool bPressed = ( _presses & press ) != 0;
+            _presses            = static_cast<uint8>( _presses & ~press );
+            return bPressed;
         }
     };
 
     /** @brief 씬에 놓인 적 하나입니다. 두뇌는 카탈로그의 패턴을 빌려 돈다. */
     struct ActionPlatformerEnemy
     {
-        ActionEnemyBrain _brain;
-        float2           _position{ 0.0f, 0.0f };
-        int32            _health{ 1 };
-        int32            _maxHealth{ 1 };
-        uint8            _bAlive{ SW_TRUE };
-        float32          _throwSpeed{ 0.0f }; ///< 던져져 나는 가로 속도(0 이면 던져지지 않았다)
-        float32          _throwLeft{ 0.0f };  ///< 떨어지기까지 남은 비행 거리
+        AIPatternBrain _brain;
+        float2         _position{ 0.0f, 0.0f };
+        int32          _health{ 1 };
+        int32          _maxHealth{ 1 };
+        uint8          _bAlive{ SW_TRUE };
+        float32        _throwSpeed{ 0.0f }; ///< 던져져 나는 가로 속도(0 이면 던져지지 않았다)
+        float32        _throwLeft{ 0.0f };  ///< 떨어지기까지 남은 비행 거리
 
-        explicit ActionPlatformerEnemy( ActionEnemyBrain&& brain )
+        explicit ActionPlatformerEnemy( AIPatternBrain&& brain )
             : _brain{ std::move( brain ) }
         {
         }
@@ -209,8 +225,14 @@ namespace sw
         int32 getRogueMana() const { return _rogue.getMana(); }
         FUNCTION( Watch = "ActionPlatformer.Curses", Tooltip = "Boons still in their cursed rooms" )
         int32 getCurseCount() const { return static_cast<int32>( _rogue.getBuild()._listCurse.size() ); }
+        FUNCTION( Watch = "ActionPlatformer.Chapter", Tooltip = "Chapter index of the rogue run (0 = the first map)" )
+        int32 getRogueChapter() const { return _rogue.getChapterIndex(); }
+        FUNCTION( Watch = "ActionPlatformer.TagBonuses", Tooltip = "Tag count bonuses the boons of this run reached" )
+        int32 countTagBonuses() const { return _pUpgrades != nullptr ? _rogue.getBuild().countTagBonuses( *_pUpgrades ) : 0; }
         FUNCTION( Watch = "ActionPlatformer.Upgrades", Tooltip = "Permanent upgrades owned" )
         int32 getUpgradeCount() const { return static_cast<int32>( _rogue.getPermanent()._listRank.size() ); }
+        FUNCTION( Watch = "ActionPlatformer.Facilities", Tooltip = "NPCs rescued in the rogue run (each opens its facility before a run)" )
+        int32 getFacilityCount() const { return static_cast<int32>( _rogue.getRescued().size() ); }
         /** @brief 눈앞에 걸 수 있는 적 탄이 있으면 1 입니다. */
         FUNCTION( Watch = "ActionPlatformer.ShotInReach", Tooltip = "1 while the chain could catch an enemy shot" )
         int32 getShotInReach() const { return findShotInReach().has_value() ? 1 : 0; }
@@ -271,6 +293,8 @@ namespace sw
         void castSpell();
         /** @brief 방의 적을 다 쓰러뜨렸습니다. 마지막 방이면 판을 이깁니다. */
         void clearRogueRoom();
+        /** @brief 챕터가 @p chapterBefore 에서 바뀌었으면 씬의 자리를 다시 엽니다(새 지도에서는 아직 어느 방에도 서지 않아, 저장한 판을 읽을 때 세우는 지형 · 적과 같아야 한다). */
+        void enterNewChapter( int32 chapterBefore );
         /** @brief 씬의 체크포인트 · 비밀 자리 수가 스테이지 정의의 id 수와 같은지 봅니다. 다르면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateMarkers( const ActionStageDef& stage ) const;
         /** @brief 몸을 @p position 에 멈춰 세웁니다(시작 · 되살아남). */

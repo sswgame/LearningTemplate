@@ -3,7 +3,7 @@
 #include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
 
 #include "Core/Base/Duration.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/Color.h"
@@ -168,6 +168,9 @@ namespace sw::editor
                     const float32        buttonsWidth   = ( kButtonWidth + ImGui::GetStyle().ItemSpacing.x ) * 3.0f;
                     constexpr float32    kMinFieldWidth = 10.0f; ///< 단추 셋을 빼고도 입력란에 남아야 하는 최소 폭
                     ImGui::SetNextItemWidth( ( itemWidth > buttonsWidth + kMinFieldWidth ) ? itemWidth - buttonsWidth : itemWidth );
+                    // 칸 앞에 그 에셋의 종류 아이콘을 종류 색으로 둔다(빈 칸 · 모르는 종류는 흐린 파일 아이콘) — 경로를 읽지 않아도 무슨 에셋인지 보인다(언리얼 에셋 칸의 썸네일 자리).
+                    // 위에서 건 입력란 폭에서 아이콘 몫이 빠진다.
+                    EditorWidgets::drawAssetKindIcon( currentPath );
 
                     drawInput( "##assetInput" );
                     inputItem = ImGui::GetCurrentContext()->LastItemData;
@@ -215,7 +218,8 @@ namespace sw::editor
                             for ( int32 shownIndex = virtualList.getBegin(); shownIndex < virtualList.getEnd(); ++shownIndex )
                             {
                                 const EditorAssetIndexEntry& entry = picker._listEntry[picker._listShownIndex[static_cast<size_t>( shownIndex )]];
-                                if ( EditorWidgets::drawSelectable( { entry._path.c_str(), entry._path == currentPath } ) )
+                                // 줄 앞의 아이콘은 그 에셋의 종류다 — 여러 종류를 받는 칸(DataPath)의 목록에서 종류를 가린다
+                                if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeIconLabel( EditorThemeUtil::getAssetIconForPath( entry._path ), entry._path.c_str() ), entry._path == currentPath } ) )
                                 {
                                     outDroppedPath = entry._path;
                                     action         = AssetFieldAction::Dropped;
@@ -237,7 +241,7 @@ namespace sw::editor
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ShowInContentBrowser" ) );
 
                     EditorChrome::sameLineIfFits( kButtonWidth );
-                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "x##clear", EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
+                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( EditorThemeUtil::makeStableLabel( SW_EDITOR_ICON( "Close" ), "clear" ), EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
                         action = AssetFieldAction::Cleared;
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ClearAssetReference" ) );
                 }

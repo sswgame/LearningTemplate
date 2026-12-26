@@ -30,7 +30,7 @@ namespace sw
     /** @brief 첨부가 맡을 수 있는 역할(`tryParseAttachmentRole` 이 받는 역할)이면 true 입니다. 칸 밖 값은 false 입니다. */
     [[nodiscard]] SW_API bool isAttachmentRole( EngineTextureRole role );
     /**
-     * @brief 셰이더 상수가 엔진 텍스처의 bindless 번호 칸(`shaderslot::tryParseBindlessIndexField`)이고 첨부가 그 역할을 맡을 수 있으면 역할을 읽습니다. 아니면 false 입니다.
+     * @brief 셰이더 상수가 엔진 텍스처의 bindless 번호 칸(`shaderslot::BindlessIndexField::tryParse`)이고 첨부가 그 역할을 맡을 수 있으면 역할을 읽습니다. 아니면 false 입니다.
      * @details 런타임 PSO 검사(`FramePSOManager`)와 쿠커(`ShaderBatchCooker`)가 같은 선언으로 셰이더 리플렉션을 읽는다.
      */
     [[nodiscard]] SW_API bool tryParseRoleIndexVariable( string_view variableName, EngineTextureRole& outRole );
@@ -42,7 +42,7 @@ namespace sw
      */
     struct SW_API RenderPassInputSignature
     {
-        static constexpr uint32 kMaxRole = 8; ///< 디퍼드 조명이 G버퍼 넷(알베도 · 노멀 · 머티리얼 · 사용자 칸) + 깊이를 필수로 읽고, 포워드 불투명이 선택 입력 여덟(그림자 둘 · 접촉 그림자 · DBuffer 셋 · 구름 그림자 · AO)을 읽는다
+        static constexpr uint32 kMaxRole = 9; ///< 디퍼드 조명이 G버퍼 넷(알베도 · 노멀 · 머티리얼 · 사용자 칸) + 깊이를 필수로 읽고, 포워드 불투명이 선택 입력 아홉(그림자 둘 · 모멘트 · 접촉 그림자 · DBuffer 셋 · 구름 그림자 · AO)을 읽는다
 
         EngineTextureRole _arrRequired[kMaxRole]{};
         uint32            _requiredCount{ 0 };

@@ -2,7 +2,7 @@
  * @file AnimationWatches.cpp
  * @brief 애니메이션 시스템의 자동화 감시 값입니다(`Animation.*`) — 군중 공유(`AnimationCrowd`)가 유닛을 어떻게 나눴는지 시나리오가 단언합니다. 프로파일 카운터
  *        `GT.Animation.crowd*Units` 와 같은 값입니다.
- *        `Animation.BoneX` 는 대상 오브젝트의 본 하나의 월드 X 입니다(포즈 노드 `Mirror` 가 좌우를 뒤집었는지 본다). `Animation.MorphWeight` 는 모프 타깃 하나의 가중치입니다. `Animation.State` 는 대상 애니메이터의 현재 상태입니다.
+ *        `Animation.BoneX` · `BoneY` 는 대상 오브젝트의 본 하나의 월드 X · Y 입니다(포즈 노드 `Mirror` 가 좌우를 뒤집었는지, 풀에서 다시 꺼낸 몸이 서 있는지 본다). `Animation.MorphWeight` 는 모프 타깃 하나의 가중치입니다. `Animation.State` 는 대상 애니메이터의 현재 상태입니다.
  *        개발 명령 `face.expression` · `face.speak` 는 얼굴(`FacialAnimationComponent`)의 표정 · 말하기를 건다(배포 구성은 등록하지 않는다 — `SW_DEV_COMMAND`).
  *        `Rig.Output` 은 대상 오브젝트 리그의 노드 출력(`key` = `<노드>.<출력>`, 예: `Feet.foot_offset_0`)이다. 노드 출력은 `RigNode::getOutputValue` 가 정하고(발 디딤의 `pelvis_offset` · `foot_offset_<번호>` · `ground_hits`),
  *        게임마다 감시 값을 따로 두지 않고 이 하나로 읽는다. 소켓 부품 풀(`SocketPartPoolSubsystem.*`)은 시나리오만 읽는 값이라 풀 TU 대신 여기 둔다.
@@ -79,6 +79,16 @@ namespace sw
                 return true;
             }
 
+            /** @brief `Rig.SlotWeight` 의 몸통입니다. 대상 리그에서 슬롯 `key` 의 가중치입니다(시퀀서의 리그 슬롯 트랙이 정한다. 정하지 않은 슬롯은 1). */
+            [[nodiscard]] static bool tryGetRigSlotWeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                const PoseModifierComponent* pRig = query.findTargetComponent<PoseModifierComponent>( outValue );
+                if ( pRig == nullptr )
+                    return false;
+                outValue.setNumber( pRig->getSlotWeight( hashed_string( query._key ) ) );
+                return true;
+            }
+
             /** @brief 씬의 애니메이터마다 블렌드 스페이스가 지금 샘플하는 표본 수를 더합니다. 부하 시나리오가 파라미터가 표본 위가 아니라 삼각형 안에 있는지 본다. */
             [[nodiscard]] static bool tryGetBlendSpaceActiveSamples( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
             {
@@ -91,8 +101,9 @@ namespace sw
                 return true;
             }
 
-            /** @brief 질의 감시 값 `Animation.BoneX` 입니다. 대상 오브젝트의 스켈레탈 메시에서 본 `key` 의 월드 X(m)입니다(지난 포즈의 모델 공간 × 유닛의 월드). */
-            [[nodiscard]] static bool tryGetBoneX( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            /** @brief 질의 감시 값 `Animation.BoneX` · `BoneY` 입니다. 대상 오브젝트의 스켈레탈 메시에서 본 `key` 의 월드 자리 한 축(m)입니다(지난 포즈의 모델 공간 × 유닛의 월드). */
+            template <float32 float3::* kAxis>
+            [[nodiscard]] static bool tryGetBoneAxis( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SkeletalMeshComponent* pMesh = query.findTargetComponent<SkeletalMeshComponent>( outValue );
                 if ( pMesh == nullptr )
@@ -104,7 +115,7 @@ namespace sw
                     return false;
                 }
                 // 행 벡터 규약 — 월드 = 모델 × 유닛 월드.
-                outValue.setNumber( ( boneModel * pMesh->getWorldMatrix() ).getTranslation()._x );
+                outValue.setNumber( ( boneModel * pMesh->getWorldMatrix() ).getTranslation().*kAxis );
                 return true;
             }
 
@@ -145,8 +156,11 @@ namespace sw
                 const expected<FacialAnimationComponent*> face = AutomationTarget::findComponentInActiveScene<FacialAnimationComponent>( listArgument[0] );
                 if ( face.has_value() == false )
                     return DevCommandFailure::make( face.error() );
+                const expected<string, DevCommandFailure> audioPath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[1] );
+                if ( audioPath.has_value() == false )
+                    return DevCommandFailure::make( audioPath.error() );
                 FacialAnimationComponent* const pFace     = *face;
-                const bool                      bSpeaking = pFace->speak( AssetID{ listArgument[1] } );
+                const bool                      bSpeaking = pFace->speak( AssetID{ *audioPath } );
                 return DevCommandReply::okOrFailureFormat( bSpeaking, "face.speak %#: %#", listArgument[0], bSpeaking ? "speaking" : "refused (see the log)" );
             }
 
@@ -163,7 +177,7 @@ namespace sw
             /** @brief 디버그 HUD 범주 `animation` — 군중 묶음 · 예산이 예상한 평가 비용입니다(감시 값 `Animation.*` 이 아래에 붙는다). */
             static void writeSection( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* pManager = engine::findActiveObjectManager();
+                const GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "animation", "no active scene" );
@@ -189,27 +203,30 @@ namespace sw
                          &AnimationWatchesInternal::tryGetCrowdModeCount<AnimationCrowdMode::Solo>, Render );
     SW_AUTOMATION_WATCH( animationCrowdVertexAnimationMeshes, "Animation.CrowdVertexAnimationMeshes", "Units drawn with vertex animation last frame (very far crowd skeletalMeshes)",
                          &AnimationWatchesInternal::tryGetCrowdModeCount<AnimationCrowdMode::VertexAnimation>, Render );
-    SW_AUTOMATION_WATCH( animationActiveUnits, "Animation.ActiveSkeletalMeshes", "Skeletal skeletalMeshes that worked last frame (not resting)", &tryGetSceneSubsystemValue<&AnimationSubsystem::getActiveMeshCount>, Simulation );
+    SW_AUTOMATION_WATCH( animationActiveUnits, "Animation.ActiveSkeletalMeshes", "Skeletal skeletalMeshes that worked last frame (not resting)", &AutomationWatchUtil::tryGetSceneSubsystemValue<&AnimationSubsystem::getActiveMeshCount>, Simulation );
     SW_AUTOMATION_WATCH( animationPoseEvaluatedUnits, "Animation.PoseEvaluatedSkeletalMeshes", "Skeletal skeletalMeshes that built their own pose last frame (crowd-shared skeletalMeshes do not)",
-                         &tryGetSceneSubsystemValue<&AnimationSubsystem::getPoseEvaluatedMeshCount>, Render );
-    SW_AUTOMATION_QUERY_WATCH( animationBoneX, "Animation.BoneX", "World X of the bone named key on the target object's skeletal mesh (m)", &AnimationWatchesInternal::tryGetBoneX, true, true, Simulation );
+                         &AutomationWatchUtil::tryGetSceneSubsystemValue<&AnimationSubsystem::getPoseEvaluatedMeshCount>, Render );
+    SW_AUTOMATION_QUERY_WATCH( animationBoneX, "Animation.BoneX", "World X of the bone named key on the target object's skeletal mesh (m)", &AnimationWatchesInternal::tryGetBoneAxis<&float3::_x>, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( animationBoneY, "Animation.BoneY", "World Y of the bone named key on the target object's skeletal mesh (m)", &AnimationWatchesInternal::tryGetBoneAxis<&float3::_y>, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( animationMorphWeight, "Animation.MorphWeight", "Weight of the morph target named key on the target object's skeletal mesh", &AnimationWatchesInternal::tryGetMorphWeight, true, true, Simulation );
     SW_DEV_COMMAND( FaceExpression, "face.expression", "face.expression <object> <expression> <weight>", "Set an expression weight of a named object's face", &AnimationWatchesInternal::runExpression );
     SW_DEV_COMMAND( FaceSpeak, "face.speak", "face.speak <object> <audio>", "Make a named object's face speak a voice asset", &AnimationWatchesInternal::runSpeak );
     SW_AUTOMATION_QUERY_WATCH( animationState, "Animation.State", "State (or clip) the target object's skeletal animator plays now", &AnimationWatchesInternal::tryGetState, true, false, Simulation );
     SW_AUTOMATION_WATCH( animationEvaluatedBones, "Animation.EvaluatedBones", "Bones the skeletalMeshes that built their own pose evaluated last frame (bone LOD skips the rest)",
-                         &tryGetSceneSubsystemValue<&AnimationSubsystem::getPoseEvaluatedBoneCount>, Render );
-    SW_AUTOMATION_WATCH( animationSkeletalMeshes, "Animation.SkeletalMeshes", "Skeletal meshes registered with the scene's animation system", &tryGetSceneSubsystemValue<&AnimationSubsystem::getSkeletalMeshCount>, Simulation );
+                         &AutomationWatchUtil::tryGetSceneSubsystemValue<&AnimationSubsystem::getPoseEvaluatedBoneCount>, Render );
+    SW_AUTOMATION_WATCH( animationSkeletalMeshes, "Animation.SkeletalMeshes", "Skeletal meshes registered with the scene's animation system", &AutomationWatchUtil::tryGetSceneSubsystemValue<&AnimationSubsystem::getSkeletalMeshCount>, Simulation );
     SW_AUTOMATION_SCENE_WATCH( animationBlendSpaceActiveSamples, "Animation.BlendSpaceActiveSamples",
                                "Blend space samples the playing states of the scene's animators sample now (a 2D triangulation uses at most three each)",
                                &AnimationWatchesInternal::tryGetBlendSpaceActiveSamples, Simulation );
 
     SW_AUTOMATION_QUERY_WATCH( rigOutput, "Rig.Output", "Output named key ('<node>.<output>') of the rig node on target, from the last evaluation", &AnimationWatchesInternal::tryGetRigOutput, true,
                                true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( rigSlotWeight, "Rig.SlotWeight", "Weight of the rig slot named key on target (sequencer rig slot tracks set it, 1 when unset)", &AnimationWatchesInternal::tryGetRigSlotWeight, true, true,
+                               Simulation );
 
     SW_AUTOMATION_WATCH( socketPartPoolTakeHits, "SocketPartPoolSubsystem.TakeHits", "Appearance parts the socket part pool handed out from rest (cumulative)",
-                         &tryGetSceneSubsystemValue<&SocketPartPoolSubsystem::getTakeHitCount>, Simulation );
+                         &AutomationWatchUtil::tryGetSceneSubsystemValue<&SocketPartPoolSubsystem::getTakeHitCount>, Simulation );
     SW_AUTOMATION_WATCH( socketPartPoolTakeMisses, "SocketPartPoolSubsystem.TakeMisses", "Appearance part requests the socket part pool could not serve (the part was spawned new, cumulative)",
-                         &tryGetSceneSubsystemValue<&SocketPartPoolSubsystem::getTakeMissCount>, Simulation );
-    SW_AUTOMATION_WATCH( socketPartPoolStored, "SocketPartPoolSubsystem.Stored", "Appearance parts the socket part pool took in to rest (cumulative)", &tryGetSceneSubsystemValue<&SocketPartPoolSubsystem::getStoredCount>, Simulation );
+                         &AutomationWatchUtil::tryGetSceneSubsystemValue<&SocketPartPoolSubsystem::getTakeMissCount>, Simulation );
+    SW_AUTOMATION_WATCH( socketPartPoolStored, "SocketPartPoolSubsystem.Stored", "Appearance parts the socket part pool took in to rest (cumulative)", &AutomationWatchUtil::tryGetSceneSubsystemValue<&SocketPartPoolSubsystem::getStoredCount>, Simulation );
 } // namespace sw

@@ -37,11 +37,12 @@ namespace sw::editor
     /** @brief 참조 하나입니다(질의 결과). @p _referrerPath 의 텍스트 안에 @p _targetPath 가 적혀 있습니다 — 경로로든 GUID 로든. */
     struct EditorAssetReference
     {
-        string _referrerPath;      ///< 에셋 id(`dev/maps/destruction_showcase.scene.xml`, 소문자)
+        string _referrerPath;      ///< 에셋 id(`dev/editor/maps/simulation/destruction_showcase.scene.xml`, 소문자)
         string _targetPath;        ///< 에셋 id(소문자). GUID 참조는 지금 경로로 푼 것
         uint32 _line{ 0 };         ///< 1 부터 시작하는 줄 번호
         bool   _bInlined{ false }; ///< `_base="…"` 칸이다 — 참조자가 로드할 때 대상을 펼쳐 넣으므로 대상이 바뀌면 다시 읽는다(`AssetReloadCascade`). 경로만 적은 칸은 아니다.
         bool   _bByGUID{ false };  ///< GUID 참조(`guid:<32자>`)로 적었다 — 대상을 옮겨도 글을 고칠 것이 없다(옮기기의 다시 쓰기가 건너뛴다).
+        string _slotName;          ///< 참조가 적힌 칸의 이름이다(`EditorAssetLink::_slotName`).
     };
 
     /**
@@ -53,6 +54,7 @@ namespace sw::editor
         string _target;            ///< 소문자 에셋 id 또는 `guid:<32자>`
         uint32 _line{ 0 };         ///< 1 부터 시작하는 줄 번호
         bool   _bInlined{ false }; ///< `_base="…"` 칸이다(`EditorAssetReference::_bInlined`).
+        string _slotName;          ///< 참조가 적힌 XML 원소의 `name` 속성 — 머티리얼 `<item name="_albedoMap" assetPath="…"/>` 의 칸 이름이다. 속성 값이 아닌 참조 · `name` 이 없는 원소 · 주석 안이면 비었다
     };
 
     /** @brief 파일 하나에서 뽑은 것입니다 — 정체성과 나가는 참조. 훑기 캐시에 두는 값도 이것이다. */
@@ -142,7 +144,7 @@ namespace sw::editor
          */
         static void scan( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, EditorAssetIndexData& outData, TaskSubsystem* pTaskManager, const StopToken& stopToken = {}, AssetScanCache* pCache = nullptr );
         /** @brief 훑기 캐시에 두는 값(`EditorAssetContent`)의 판입니다. 참조 뽑기(`extractLinks` · `_listDomain`) · 텍스트 에셋 판정 · 정체성 읽기 규칙을 바꾸면 올린다. */
-        static constexpr uint32 kScanPayloadVersion = 1;
+        static constexpr uint32 kScanPayloadVersion = 3;
         /** @brief 스캔한 결과로 색인을 바꿉니다. 이후 `isReady` 가 true 입니다. */
         void assign( EditorAssetIndexData&& data );
         /**
@@ -166,6 +168,11 @@ namespace sw::editor
         void findDependencies( string_view referrerPath, vector<EditorAssetReference>& outListReference ) const;
         /** @brief @p targetPath 를 적은 서로 다른 파일 수입니다. */
         uint32 countReferrerFiles( string_view targetPath ) const;
+        /**
+         * @brief @p assetID 와 그것이 (사슬로) 적은 모든 대상의 도장(크기 · 쓰기 시각)을 접은 값입니다. 값이 같으면 그 에셋을 다시 읽어도 같은 내용입니다. 대상이 생기거나 사라져도 값이 바뀝니다.
+         * @details 글에 적힌 참조만 따라간다 — 셰이더는 파일을 저장해도 다시 컴파일하기(Ctrl+F8) 전까지 그림이 같아 여기 넣지 않는다. 색인에 없는 이름(내장 도형)은 늘 같은 값이다.
+         */
+        [[nodiscard]] uint64 computeDependencyDigest( string_view assetID ) const;
         /**
          * @brief 아는 파일의 에셋 id 를 디스크 표기(`EditorAssetEntry::_displayPath`)로 모두 모읍니다(선택 팝업 · Open · Quick Open 의 목록). 먼저 출력 목록을 비우며, 정렬합니다.
          * @details 종류로 거르기는 부르는 쪽이 한다 — 종류 등록(`EditorAssetTypeRegistry`)은 이 색인보다 위 층이다. 디스크를 걷지 않는다.

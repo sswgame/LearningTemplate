@@ -6,14 +6,14 @@ Config/Dev/ScriptReadKeys.json(C++ 와 파이썬이 JSON · XML 로 주고받는
 - sw/config/ScriptReadMembers/<C++ 헤더 줄기>.gen.h: `_members` 멤버마다 명시적 인스턴스화(C++ 에서 이름을 바꾸면 컴파일이 멈춘다)와 이름 배열(직렬화 결과 테스트용).
   표의 `source` 가 include 한다. 헤더마다 나누는 까닭은 층이다 — Engine 의 .cpp 하나가 GameFramework · 키트 · Dev 헤더를 볼 수 없다.
   멤버는 대부분 비공개라 `decltype( &형식::멤버 )` 를 바로 쓰지 못한다. 접근 검사를 하지 않는 명시적 인스턴스화의 인자([temp.explicit])로 이름을 적는다.
-파이썬(`common/script_read_keys.py`)도 같은 표를 읽는다.
+파이썬(`common/key_tables.py`)도 같은 표를 읽는다.
 """
 
 from __future__ import annotations
 
 from pathlib import Path, PurePosixPath
 
-from common.script_read_keys import SCRIPT_KEYS_PATH, MemberHeader, read_script_read_keys
+from common.key_tables import SCRIPT_KEYS_PATH, MemberHeader, read_script_read_keys
 from generators.generator_output import CodeGenerator, make_generated_header, to_constant_name, write_generated_file
 
 TAG = "ScriptReadKeys"

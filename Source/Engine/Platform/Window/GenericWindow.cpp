@@ -67,7 +67,7 @@ namespace sw
             _bResizePending = SW_TRUE;
     }
 
-    void GenericWindow::applyPendingResize()
+    void GenericWindow::applyPendingResize( const ScopedMemoryTag& /*memoryScope*/ )
     {
         if ( _bResizePending == SW_FALSE )
             return;
@@ -113,7 +113,7 @@ namespace sw
             _onLifecycle.get()( event );
     }
 
-    void GenericWindow::advanceLifecycleTick()
+    void GenericWindow::advanceLifecycleTick( const ScopedMemoryTag& /*memoryScope*/ )
     {
         if ( isRenderPaused() )
             _renderPausedTickCount.add();
@@ -332,7 +332,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Window.WindowTitleBytesMust", "Window title is %# bytes - it must be shorter than %# bytes (GenericWindow::kTitleCapacity)", length, kTitleCapacity );
             return false;
         }
-        std::memcpy( _arrTitle, pSource, length + 1 );
+        Memory::copy( _arrTitle, pSource, length + 1 );
         return true;
     }
 
@@ -398,7 +398,7 @@ namespace sw
 
         // 플랫폼의 `initializeWindow` 가 제목을 `_arrTitle` 에 다시 담으므로 사본으로 넘긴다(같은 버퍼를 읽으며 쓰지 않게).
         utf8 arrTitle[kTitleCapacity];
-        std::memcpy( arrTitle, _arrTitle, kTitleCapacity );
+        Memory::copy( arrTitle, _arrTitle, kTitleCapacity );
         const bool bOk = initializeWindow( arrTitle, width, height );
         // 새 창은 늘 창 모드로 선다. 전체 화면이던 창은 보이기 전에 같은 방식으로 되돌린다(크기 통보는 `_bRecreating` 이 삼킨다).
         if ( bOk && _displayMode != WindowDisplayMode::Windowed )

@@ -1,12 +1,15 @@
 // StatBlockTest — 속성 읽기(`readAttributes`)는 모든 속성이 유한한 숫자여야 한다.
+#define SW_TEST_INTERNAL // 읽기 검증에 엔진의 타입 표를 넘긴다
 #include "pch.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
@@ -43,6 +46,24 @@ SW_TEST_CASE( StatBlockTest, ReadAttributesRejectsNonNumbers )
     SW_EXPECT_FALSE( stats.hasValue( hashed_string( "gold" ) ) );
 }
 
+/** @brief [StatBlockTest] 읽는 쪽이 모르는 이름은 이름마다 오류다. 조회는 0 을 돌려주어 오타를 알리지 못한다 */
+SW_TEST_CASE( StatBlockTest, NamesNothingReadsAreErrors )
+{
+    static constexpr const utf8* kArrKnown[] = { "gold", "wood" };
+    StatBlock                    stats;
+    stats.setValue( hashed_string( "wood" ), 1.0f );
+    ValidationContext context( "test" );
+    SW_EXPECT_TRUE( stats.validateNames( kArrKnown, "house", context ) );
+    SW_EXPECT_FALSE( context.hasError() );
+
+    SW_EXPECT_LOG( "StatBlock.UnknownName" );
+    stats.setValue( hashed_string( "godl" ), 1.0f );
+    stats.setValue( hashed_string( "stone" ), 1.0f );
+    SW_EXPECT_FALSE( stats.validateNames( kArrKnown, "house", context ) );
+    SW_EXPECT_EQUAL( 2u, ValidationContextTestAccess::countWithLogID( context, "StatBlock.UnknownName" ) );
+    (void)context.report();
+}
+
 /**
  * @brief [StatBlockTest] 읽은 블록(세이브 · 데이터)의 이름이 겹치면 읽기 검사가 거절한다 — 비용 { gold:5, gold:5 } 는 금 6 으로 `canAfford` 를 지나 10 을 뺀다
  * @details 공개 API 는 겹침을 만들지 않아 칸을 프로퍼티로 고친다(읽기가 넣는 바이트와 같은 모양).
@@ -57,9 +78,9 @@ SW_TEST_CASE( StatBlockTest, RepeatedNameFailsReadCheck )
     StatBlock cost;
     vector<StatValue>& listValue = *static_cast<vector<StatValue>*>( pList->getRawPointer( &cost ) ); // 칸이 비공개라 프로퍼티로 쓴다
     listValue.push_back( StatValue{ hashed_string( "gold" ), 5.0f } );
-    SW_EXPECT_FALSE( ReflectionValidation::validateRead( *pType, &cost ).hasError() );
+    SW_EXPECT_FALSE( ReflectionValidation::validateRead( *pType, &cost, engine::getSubsystem<TypeRegistry>() ).hasError() );
     listValue.push_back( StatValue{ hashed_string( "gold" ), 5.0f } );
-    SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &cost ).hasError() );
+    SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &cost, engine::getSubsystem<TypeRegistry>() ).hasError() );
 }
 
 SW_TEST_FILE_END()

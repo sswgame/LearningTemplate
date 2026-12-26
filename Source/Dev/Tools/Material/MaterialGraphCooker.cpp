@@ -10,6 +10,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -21,6 +22,8 @@
 
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIndex.h"
@@ -51,7 +54,7 @@ namespace sw
                 }
                 bool              bWritten   = false;
                 const string_view identityID = StringUtil::endsWith( assetID, kShaderSuffix ) ? string_view{} : assetID;
-                if ( AssetIdentityRules::getProjectRules().writeAssetText( *diskPath, identityID, text, &bWritten ) == false )
+                if ( engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().writeAssetText( *diskPath, identityID, text, &bWritten ) == false )
                     return false; // 까닭은 쓰기가 남겼다
                 if ( bWritten && pOutWrittenCount != nullptr )
                     ++*pOutWrittenCount;
@@ -118,10 +121,10 @@ namespace sw
                 vector<AbsolutePath> listFile;
                 if ( FileUtil::collectFiles( *folder, kShaderSuffix, listFile, ScanDepth::TopOnly ) == false )
                     return;
-                const string currentName{ PathText::getFileNamePart( currentShaderPath ) };
+                const string currentName{ PathUtil::getFileNamePart( currentShaderPath ) };
                 for ( AbsolutePath& filePath : listFile )
                 {
-                    const string fileName{ PathText::getFileNamePart( filePath.str() ) };
+                    const string fileName{ PathUtil::getFileNamePart( filePath.str() ) };
                     if ( fileName != currentName && isHashedShaderOfStem( fileName, paths._stem ) )
                         outListFile.push_back( std::move( filePath ) );
                 }
@@ -152,13 +155,13 @@ namespace sw
                     return true;
                 }
                 AssetIdentityRules rules;
-                return rules.load( ProcessRoots::get()._project ) && rules.assignNewIdentity( *diskPath, shaderPath );
+                return AssetIdentityProjectRules::load( ProcessRoots::get()._project, rules ) && rules.assignNewIdentity( *diskPath, shaderPath );
             }
 
             /** @brief 같은 줄기의 옛 해시 셰이더를 지웁니다. 남겨 두면 그 내용을 아무도 안 쓰는데 쿠킹 입력과 저장소에 쌓인다. 곁의 서술은 지금 셰이더로 옮긴다(`moveStaleMeta`). */
             static void removeStaleShaders( const vector<AbsolutePath>& listStale, string_view currentShaderPath )
             {
-                const string currentName{ PathText::getFileNamePart( currentShaderPath ) };
+                const string currentName{ PathUtil::getFileNamePart( currentShaderPath ) };
                 for ( const AbsolutePath& filePath : listStale )
                 {
                     moveStaleMeta( filePath, filePath.getParent().join( currentName ) );

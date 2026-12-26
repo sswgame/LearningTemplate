@@ -68,6 +68,8 @@ namespace sw::editor
         string             captureDocumentText() const override { return _model.captureText(); }
         [[nodiscard]] bool applyDocumentText( string_view text ) override;
         void               populatePreviewScene( Scene& scene ) override;
+        string_view        getPreviewModel() const override { return _model.getPreviewModel(); }
+        void               setPreviewModel( string_view meshID ) override { _model.setPreviewModel( getPreviewScene(), meshID ); }
         bool               tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
@@ -339,6 +341,7 @@ namespace sw::editor
                 break;
             case MaterialGraphValueKind::Any:
             case MaterialGraphValueKind::String:
+            case MaterialGraphValueKind::Asset: // 모델이 경로로 보이고 정체성 참조로 적는다
             case MaterialGraphValueKind::Invalid:
                 break;
         }
@@ -453,7 +456,7 @@ namespace sw::editor
         drawDocumentOpenBar( kPanelID );
         if ( getLoadedAssetPath().empty() || isDocumentLoadFailed() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorMaterialGraph", "NoGraph" ) );
+            drawEmptyState( SW_LOCKEY( "EditorMaterialGraph", "NoGraph" ) );
             return;
         }
         drawToolbar();

@@ -61,6 +61,8 @@ namespace sw
 
         /** @brief 지금 갈 수 있는 노드입니다(지도 단계). */
         void collectChoices( vector<int32>& outListNode ) const { _map.collectChoices( outListNode ); }
+        /** @brief 판 정의 @p def 의 노드 종류 @p kind 로 가면 열리는 단계입니다(쉼터 · 제단 · 전투). */
+        static CardRunPhase getNodePhase( const CardRunDef& def, const hashed_string& kind );
         /** @brief 노드로 가서 그 종류의 단계를 엽니다. */
         [[nodiscard]] bool chooseNode( const CardBattleCatalog& catalog, int32 nodeIndex );
         /** @brief 이번 노드의 전투를 지금 덱 · 각인 · 체력으로 만듭니다(전투 단계). */
@@ -92,12 +94,15 @@ namespace sw
         /** @brief 카트리지를 꽂은 횟수입니다. 넘어갈 장르는 부르는 쪽이 이 수로 차례를 돌려 고릅니다. */
         int32 getCartridgeCount() const { return _cartridgeCount; }
 
-        CardRunPhase                     getStep() const { return _step; }
-        MatchResult                      getResult() const { return _result; }
-        int32                            getPlayerHP() const { return _playerHP; }
-        int32                            getDeckSize() const { return static_cast<int32>( _listDeck.size() ); }
-        int32                            getImprintCount() const { return static_cast<int32>( _listImprint.size() ); }
-        int32                            getFloor() const;
+        CardRunPhase getStep() const { return _step; }
+        MatchResult  getResult() const { return _result; }
+        int32        getPlayerHP() const { return _playerHP; }
+        int32        getDeckSize() const { return static_cast<int32>( _listDeck.size() ); }
+        int32        getImprintCount() const { return static_cast<int32>( _listImprint.size() ); }
+        int32        getFloor() const;
+        /** @brief 지금 노드의 열입니다(0 = 맨 왼쪽). 첫 노드를 고르기 전이면 -1 입니다. */
+        int32                            getColumn() const;
+        const hashed_string&             getRunID() const { return _runID; }
         const vector<hashed_string>&     getDeck() const { return _listDeck; }
         const vector<CardBattleImprint>& getImprints() const { return _listImprint; }
         const vector<hashed_string>&     getRewards() const { return _listReward; }

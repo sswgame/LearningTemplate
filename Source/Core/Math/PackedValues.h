@@ -509,7 +509,7 @@ namespace sw
     /**
      * @struct PackUtil
      * @brief 32 비트 단어 하나와 실수 묶음 사이의 패킹입니다(셰이더 `pack.hlsli` 의 `PackUtil` 짝). GPU 구조체 · 버퍼 단어를 CPU 에서 만들고 읽을 때 씁니다.
-     * @details 셰이더 `Content/engine/shaders/pack.hlsli` 의 `PackUtil` 과 이름 · 인자 순서 · 비트 배치가 같습니다. 한쪽을 고치면 다른 쪽도 고칩니다.
+     * @details 셰이더 `Content/engine/resource/shaders/common/pack.hlsli` 의 `PackUtil` 과 이름 · 인자 순서 · 비트 배치가 같습니다. 한쪽을 고치면 다른 쪽도 고칩니다.
      *          단어 안 순서는 모두 x(첫 성분)가 아래 비트입니다(DXGI R8G8B8A8 · R16G16 · R10G10B10A2 · R9G9B9E5 와 같은 배치, 리틀 엔디언 메모리의 바이트 순서).
      *          성분 하나의 양자화는 위의 저장 타입(`unorm` · `snorm` · `half` · `RGB10A2`)이 정본이고, 이 도우미는 그것을 단어로 묶기만 합니다.
      *          상용 엔진의 대응: 언리얼 `BitPacking.ush` · `PackUnitVector` 와 C++ `FPackedNormal` 짝, DirectXMath `XMConvertFloatToHalf`.
@@ -854,11 +854,11 @@ namespace sw
             const bool bSearchShort = MathUtil::isFinite( degrees ) && degrees != 0.0;
             if ( bSearchShort == false )
                 return result;
-            const float64 magnitude = std::floor( std::log10( std::fabs( degrees ) ) );
+            const float64 magnitude = MathUtil::floor( std::log10( MathUtil::abs( degrees ) ) );
             for ( int32 digits = 1; digits <= kMaxDecimalDigits; ++digits )
             {
-                const float64 scale     = std::pow( kDecimalBase, static_cast<float64>( digits - 1 ) - magnitude );
-                const float32 candidate = static_cast<float32>( std::round( degrees * scale ) / scale );
+                const float64 scale     = MathUtil::pow( kDecimalBase, static_cast<float64>( digits - 1 ) - magnitude );
+                const float32 candidate = static_cast<float32>( MathUtil::round( degrees * scale ) / scale );
                 if ( Radians::fromDegrees( candidate ) == value )
                 {
                     result._arrValue[0] = candidate;

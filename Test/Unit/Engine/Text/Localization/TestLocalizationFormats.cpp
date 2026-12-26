@@ -8,6 +8,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Text/Localization/CultureInfo.h"
 #include "Engine/Text/Localization/LocalizationBinaryTable.h"
 #include "Engine/Text/Localization/LocalizationProject.h"
@@ -709,7 +710,7 @@ SW_TEST_CASE( LocalizationBinaryTableTest, CookedProjectReadsOnlyTheLookupChain 
         SW_REQUIRE_TRUE( cookManager.mountProject( projectID, sw::LocalizationScope::Game ) );
         SW_REQUIRE_TRUE( cookManager.cookBinaryTable( culture, bytes ) );
         const sw::string cookedPath = projectDoc.makeCookedTablePath( "engine/test.locproject.xml", culture );
-        SW_REQUIRE_TRUE( sw::FileUtil::writeFile( project.getParent().join( sw::PathText::getFileNamePart( cookedPath ) ), bytes.data(), bytes.size() ).has_value() );
+        SW_REQUIRE_TRUE( sw::FileUtil::writeFile( project.getParent().join( sw::PathUtil::getFileNamePart( cookedPath ) ), bytes.data(), bytes.size() ).has_value() );
     }
 
     // 배포본에는 저작 표가 없다 — 지워도 읽힌다.
@@ -921,6 +922,16 @@ SW_TEST_CASE( CultureInfoTest, BaseChainReadsTheReflectedElements )
     SW_EXPECT_EQUAL( sw::string( "dd.MM.yy" ), sw::string( pChild->findDatePattern( "short" ) ) ); // 구조체 칸 — 적지 않은 스타일은 부모 것
     SW_EXPECT_EQUAL( sw::string( "y MMMM d" ), sw::string( pChild->findDatePattern( "long" ) ) );
     SW_EXPECT_EQUAL( sw::string( "one" ), sw::string( sw::CultureInfo::getPluralKeyword( pChild->selectPlural( sw::PluralOperands::makeInteger( 1 ) ) ) ) );
+}
+
+/** @brief [CultureInfoTest] 문화권 표는 카탈로그 편집기가 묻는 종류이고, 그 검사(진짜 로더)가 출하 표를 읽는다 */
+SW_TEST_CASE( CultureInfoTest, CultureTableFileIsAValidatedCatalog )
+{
+    constexpr const utf8*    kTableID = "engine/localization/engine.cultures.xml";
+    const sw::AssetTypeDesc* pType    = sw::AssetTypeRegistry::findSingleMatch( kTableID );
+    SW_REQUIRE_NOT_NULL( pType );
+    SW_EXPECT_TRUE( pType->_name == sw::CultureTable::kAssetType._name );
+    SW_EXPECT_TRUE( sw::AssetTypeRegistry::validateLoad( *pType, sw::AssetID{ kTableID } ) );
 }
 
 /**

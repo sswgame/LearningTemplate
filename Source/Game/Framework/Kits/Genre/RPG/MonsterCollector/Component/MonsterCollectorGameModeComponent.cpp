@@ -140,6 +140,22 @@ namespace sw
         return _phase == MonsterCollectorPhase::Battle ? &run._battle.getActive( getCommandPosition() ) : &run._storage.getParty().front(); // 열린 판의 파티는 비지 않는다
     }
 
+    optional<int32> MonsterCollectorGameModeComponent::findLeadPP() const
+    {
+        const MonsterInstance* const pLead = findLead();
+        if ( pLead == nullptr )
+            return nullopt;
+        return pLead->_arrMove[0]._pp;
+    }
+
+    optional<string> MonsterCollectorGameModeComponent::findLeadSpecies() const
+    {
+        const MonsterInstance* const pLead = findLead();
+        if ( pLead == nullptr )
+            return nullopt;
+        return string( pLead->_speciesID.c_str() );
+    }
+
     int32 MonsterCollectorGameModeComponent::getFoeHP() const
     {
         if ( _phase != MonsterCollectorPhase::Battle )
@@ -370,7 +386,7 @@ namespace sw
         return true;
     }
 
-    bool MonsterCollectorGameModeComponent::completeEvolution( const hashed_string& targetID )
+    bool MonsterCollectorGameModeComponent::completeEvolution( const hashed_string targetID )
     {
         MonsterInstance&               monster  = requireRun()._storage.getParty()[static_cast<size_t>( _evolutionMember )];
         const MonsterSpeciesDef* const pSpecies = _pCatalog->findSpecies( monster._speciesID );

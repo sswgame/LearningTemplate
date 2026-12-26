@@ -45,11 +45,17 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     scope._avgMicro         = 16000;
     scope._callsPerFrameX10 = 10;
     report._listScope.push_back( scope );
-    report._p95FrameMicro = 16650;
+    report._p95FrameMicro     = 16650;
+    report._peakResidentBytes = 5368709120;
     FrameProfileMemoryTag tag;
     tag._name        = "Texture";
     tag._peakBytes   = 300000000;
     tag._budgetBytes = 1073741824;
+    tag._liveBytesFirst     = 1000;
+    tag._liveBytesLast      = 2000;
+    tag._slopeBytesPerRound = 125;
+    report._scale           = 200;
+    report._bMemoryBaseline = true;
     report._listMemoryTag.push_back( tag );
 
     const AbsolutePath path = test::makeScratchPath( "report.profile.json" );
@@ -57,12 +63,16 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
     SW_EXPECT_TRUE( text.find( "\"_allocationsPerFrameX10\"" ) != string::npos );
-    // 부하 예산 비교기(Scripts/verify/preflight/load_budget.py)가 읽는 칸(Config/Dev/ScriptReadKeys.json)이 그 이름으로 직렬화된다(`PROPERTY( Name = … )` 로 갈리면 진다).
+    // 부하 예산 비교기(Scripts/verify/load_budget.py)가 읽는 칸(Config/Dev/ScriptReadKeys.json)이 그 이름으로 직렬화된다(`PROPERTY( Name = … )` 로 갈리면 진다).
     for ( const utf8* pName : ScriptReadMember::kFrameProfileReport )
     {
         SW_EXPECT_TRUE_MSG( hasKey( text, pName ), pName );
     }
     for ( const utf8* pName : ScriptReadMember::kFrameProfileMemoryTag )
+    {
+        SW_EXPECT_TRUE_MSG( hasKey( text, pName ), pName );
+    }
+    for ( const utf8* pName : ScriptReadMember::kFrameProfileScopeSummary )
     {
         SW_EXPECT_TRUE_MSG( hasKey( text, pName ), pName );
     }
@@ -80,10 +90,16 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     SW_EXPECT_EQUAL( string( "GT.Frame" ), read._listScope[0]._name );
     SW_EXPECT_EQUAL( int64( 16000 ), read._listScope[0]._avgMicro );
     SW_EXPECT_EQUAL( int64( 16650 ), read._p95FrameMicro );
+    SW_EXPECT_EQUAL( int64( 5368709120 ), read._peakResidentBytes );
     SW_REQUIRE_EQUAL( size_t( 1 ), read._listMemoryTag.size() );
     SW_EXPECT_EQUAL( string( "Texture" ), read._listMemoryTag[0]._name );
     SW_EXPECT_EQUAL( int64( 300000000 ), read._listMemoryTag[0]._peakBytes );
     SW_EXPECT_EQUAL( int64( 1073741824 ), read._listMemoryTag[0]._budgetBytes );
+    SW_EXPECT_EQUAL( int64( 1000 ), read._listMemoryTag[0]._liveBytesFirst );
+    SW_EXPECT_EQUAL( int64( 2000 ), read._listMemoryTag[0]._liveBytesLast );
+    SW_EXPECT_EQUAL( int64( 125 ), read._listMemoryTag[0]._slopeBytesPerRound );
+    SW_EXPECT_EQUAL( 200u, read._scale );
+    SW_EXPECT_TRUE( read._bMemoryBaseline );
 }
 
 SW_TEST_FILE_END()

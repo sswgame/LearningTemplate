@@ -44,7 +44,7 @@ namespace
         /** @brief 표면 모델(`surfaceModel`)까지 @p rootAttributes 에 스스로 적은 머티리얼 XML 을 임시 리소스로 읽습니다. 셰이더는 forward_lit 이다. */
         [[nodiscard]] static bool loadRoot( Material& material, string_view rootAttributes, string_view children = "" )
         {
-            string xml = "<MaterialDef formatVersion=\"0\" name=\"StateMat\" shaderPath=\"engine/shaders/forward_lit.hlsl\" ";
+            string xml = "<MaterialDef formatVersion=\"0\" name=\"StateMat\" shaderPath=\"engine/shaders/surface/forward_lit.hlsl\" ";
             xml.append( rootAttributes );
             xml += ">";
             xml.append( children );
@@ -404,6 +404,15 @@ SW_TEST_CASE( MaterialRenderStateTest, UnsupportedFeatureCombinationsAreLoadErro
     SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "cullMode=\"None\"", kMeshlet ) );
     SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "cullMode=\"Front\"", kMeshlet ) );
     SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "alphaMode=\"Blend\"", kBlendMeshlet ) );
+
+    // 순서 무관 반투명은 누적식이 곧 블렌드라 반투명 · 패스 블렌드만 받는다(변이: 표의 _bNeedsPassBlend 를 빼면 가산 프리셋 단언이 진다).
+    const utf8* const kOrderIndependent       = "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item><item>MATERIAL_ORDER_INDEPENDENT</item></_alwaysDefines></_permutations>";
+    const utf8* const kOpaqueOrderIndependent = "<_permutations><_alwaysDefines><item>MATERIAL_ORDER_INDEPENDENT</item></_alwaysDefines></_permutations>";
+    const utf8* const kIndependentRefraction   = "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item><item>MATERIAL_REFRACTION</item><item>MATERIAL_ORDER_INDEPENDENT</item></_alwaysDefines></_permutations>";
+    SW_EXPECT_TRUE( RenderStateTestUtil::load( *Material::create(), "alphaMode=\"Blend\"", kOrderIndependent ) );
+    SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "", kOpaqueOrderIndependent ) );
+    SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "alphaMode=\"Blend\" blendPreset=\"Additive\"", kOrderIndependent ) );
+    SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "alphaMode=\"Blend\"", kIndependentRefraction ) );
 
     // 판정은 옮기기 전에 돈다. 진 다시 읽기 뒤에도 쓰던 정의 · 프로퍼티 · 세대가 그대로다(변이: 적용 뒤 판정이면 왜곡 define 이 남고 변위 맵이 빠진다).
     shared_ptr<Material> material = Material::create();

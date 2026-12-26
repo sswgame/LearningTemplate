@@ -1,10 +1,10 @@
 /**
  * @file DevToolsArgumentList.xxx
  * @brief 개발 도구(DevTools · 에디터 모듈)가 읽는 커맨드라인 인자 목록입니다(`DevToolsArguments` 의 상수와 그 등록자가 함께 씁니다).
- * @details include 하기 전에 SW_REGISTER_ARGUMENT( Name, valueSample, spelling [, Min, Max | , CommandLineRunKind::X] ) 를 정의하십시오.
+ * @details include 하기 전에 SW_REGISTER_ARGUMENT( Name, valueSample, spelling [, Min, Max | , CommandLineRunKind::X | , CommandLineTextRule::X] ) 를 정의하십시오.
  *          Name        : 상수 이름의 몸통(`k` + Name). 코드가 쓰는 이름이고 명령줄 키가 아닙니다.
  *          valueSample : 저장 타입을 정하는 견본 값입니다 — 핵심 표(`Core/CommandLine/ArgumentList.xxx`)와 같다. 타입이 곧 "값을 반드시 적어야 하는가" 이다.
- *          spelling    : 명령줄 철자. 줄마다 하나입니다. 정수 인자는 뒤에 받는 범위(Min · Max, 양 끝 포함)를 적는다.
+ *          spelling    : 명령줄 철자. 줄마다 하나입니다. 정수 인자는 뒤에 받는 범위(Min · Max, 양 끝 포함)를, 적지 않으면 "전부" · 기본 대상이 되는 글 인자는 `CommandLineTextRule::NonEmpty` 를 적는다(빈 값은 기동을 멈춘다).
  *          개발 도구 · 쿠킹 · 임포트 · 단위 테스트 · 자동화 시나리오의 인자다. 등록은 DevTools(`Dev/Tools/DevToolsArguments.cpp`)가 한다.
  *          줄 바로 위 `//` 는 사용자 설명이고 빈 줄까지의 줄 모두에 붙습니다(생성 문서). 짝인 줄은 빈 줄 없이 붙여 씁니다.
  */
@@ -21,7 +21,7 @@ SW_REGISTER_ARGUMENT( CheckMaterialGraphs, false, "check-material-graphs" )
 // 씬과 프리팹을 바이너리(SCN1, PFB2)로 쿠킹하고 끝낸다(VAT · 내비메시 포함). 쓸 폴더는 `-cooked-dir=<폴더>` 다
 SW_REGISTER_ARGUMENT( CookScenes, false, "cook-scenes" )
 
-// 팩(engine · common · game · dev.pack)을 `-pack-dir=<폴더>` 에 굽고 끝낸다. 스테이징(`-cooked-dir`)의 쿠킹 산출물을 함께 담는다. 게임 팩은 `Content/game/` 하나다
+// 팩(engine · common · game · dev.pack)을 `-pack-dir=<폴더>` 에 굽고 끝낸다. 스테이징(`-cooked-dir`)의 쿠킹 산출물을 함께 담는다. 게임 팩은 `Content/game/hub/resource/` 하나다
 SW_REGISTER_ARGUMENT( CookPacks, false, "cook-packs" )
 
 // 씬 쿠킹(`-cook-scenes`)과 팩 쿠킹(`-cook-packs`)을 차례로 하고 끝낸다 — 빌드의 CookAssets 타깃과 배포 패키징이 부른다
@@ -31,7 +31,7 @@ SW_REGISTER_ARGUMENT( CookAll, false, "cook-all" )
 SW_REGISTER_ARGUMENT( CookedDir, CommandLineDiskPath::makeOutput( "Cooked" ), "cooked-dir" )
 
 // `-cook-scenes` · `-cook-packs` · `-cook-all` 이 굽는 대상 플랫폼(`windows` · `linux` · `android` · `web`) — 에셋 조건(`_when`)의 `platform` 축이다. 없으면 쿠킹하는 App 의 플랫폼. 교차 빌드(호스트 App 이 굽는 Android · 웹)가 준다
-SW_REGISTER_ARGUMENT( CookPlatform, "", "cook-platform" )
+SW_REGISTER_ARGUMENT( CookPlatform, "", "cook-platform", CommandLineTextRule::NonEmpty )
 
 // `--cook-shaders` 와 함께: 모든 퍼뮤테이션 대신 이 폴더의 요청 기록(`-shader-request-log` 이 쓴 `*.shaderrequests`)만 컴파일해 셰이더 DDC 를 채우고 끝낸다. 쿠킹본은 쓰지 않는다(`-cooked-dir` 가 필요 없다)
 SW_REGISTER_ARGUMENT( ShaderRequestDir, CommandLineDiskPath{}, "shader-request-dir" )
@@ -41,12 +41,15 @@ SW_REGISTER_ARGUMENT( ShaderPlan, CommandLineDiskPath::makeOutput( "ShaderPlans"
 // `-cook-packs` · `-cook-all` 이 팩을 쓸 폴더
 SW_REGISTER_ARGUMENT( PackDir, CommandLineDiskPath::makeOutput( "CookedPacks" ), "pack-dir" )
 
+// `-cook-packs` · `-cook-all` 과 함께: 이 이름의 DLC(`dlc/<이름>`) 팩만 쓴다 — 본편 팩과 빌드 기록은 그대로 둔다. 따로 배포할 폴더를 `-pack-dir` 로 주면 그 DLC 의 팩만 든다. 없는 이름 · 빈 값이면 실패한다
+SW_REGISTER_ARGUMENT( CookDLC, "", "cook-dlc", CommandLineTextRule::NonEmpty )
+
 // `-cook-packs` · `-cook-all` 이 배포 빌드의 팩을 굽는다 — 자동화 시나리오를 담지 않는다. 쿠킹하는 App 이 개발 구성이어도(교차 빌드는 호스트 개발 App 이 굽는다) 팩은 대상 구성을 따른다
 SW_REGISTER_ARGUMENT( PackForShipping, false, "pack-for-shipping" )
 
-// `-cook-packs` · `-cook-all` 이 팩과 함께 `-pack-dir` 에 남기는 빌드 내용 목록(`base.packbuild` — 설치된 빌드의 출처)의 빌드 번호. 비우면 번호도 내용 목록도 없는 `PackPatchKind::None` 기록을 남긴다(패치를 쓰지 않는 빌드).
+// `-cook-packs` · `-cook-all` 이 팩과 함께 `-pack-dir` 에 남기는 빌드 내용 목록(`base.packbuild` — 설치된 빌드의 출처)의 빌드 번호. 적지 않으면 번호도 내용 목록도 없는 `PackPatchKind::None` 기록을 남긴다(패치를 쓰지 않는 빌드).
 // `-make-patch` 에서는 새 빌드 번호다
-SW_REGISTER_ARGUMENT( PackBuild, "", "pack-build" )
+SW_REGISTER_ARGUMENT( PackBuild, "", "pack-build", CommandLineTextRule::NonEmpty )
 
 // 새 빌드의 팩(`-pack-dir`)과 이전 빌드의 내용 목록(`-patch-base=<파일>.packbuild`)의 차이로 패치 팩 · 패치 목록 · 새 빌드의 내용 목록을 `-patch-dir` 에 만들고 끝낸다. 새 빌드 번호는 `-pack-build` 다
 SW_REGISTER_ARGUMENT( MakePatch, false, "make-patch" )
@@ -70,7 +73,7 @@ SW_REGISTER_ARGUMENT( WriteReflectionDocs, CommandLineDiskPath::makeOutput( "Ref
 // 상태 칸(RuntimeState)이 있는 타입마다 판과 칸 배치를 그 JSON 파일에 쓰고 끝난다(헤드리스) — `py -3 -m Scripts serialization-compat-check --layouts` 가 출시 스냅숏과 견준다.
 SW_REGISTER_ARGUMENT( WriteStateLayouts, CommandLineDiskPath::makeOutput( "Reports" ), "write-state-layouts" )
 
-// 텍스처 원본(`Content_Raw/…/textures/`)을 DDS 로 임포트한다 · 원본과 DDS 가 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
+// 텍스처 원본(`Content/<도메인>/raw/…/textures/`)을 DDS 로 임포트한다 · 원본과 DDS 가 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
 SW_REGISTER_ARGUMENT( ImportTextures, false, "import-textures" )
 SW_REGISTER_ARGUMENT( CheckTextures, false, "check-textures" )
 
@@ -78,7 +81,7 @@ SW_REGISTER_ARGUMENT( CheckTextures, false, "check-textures" )
 SW_REGISTER_ARGUMENT( CookTextureVariants, false, "cook-texture-variants" )
 SW_REGISTER_ARGUMENT( CheckTextureVariants, false, "check-texture-variants" )
 
-// 모델 원본(`Content_Raw/…/models/` 의 glTF)을 `.mesh` 로 임포트한다 · 원본과 `.mesh` 가 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
+// 모델 원본(`Content/<도메인>/raw/…/models/` 의 glTF)을 `.mesh` 로 임포트한다 · 원본과 `.mesh` 가 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
 SW_REGISTER_ARGUMENT( ImportModels, false, "import-models" )
 SW_REGISTER_ARGUMENT( CheckModels, false, "check-models" )
 
@@ -91,7 +94,7 @@ SW_REGISTER_ARGUMENT( RenderPortraits, "", "render-portraits" )
 SW_REGISTER_ARGUMENT( PortraitSize, 256, "portrait-size", 16, 4096 )
 SW_REGISTER_ARGUMENT( PortraitDir, CommandLineDiskPath::makeOutput( "Portraits" ), "portrait-dir" )
 
-// 높이장 원본(`Content_Raw/…/heightfields/` 의 16 비트 PNG · `.r16`)을 `.heightfield` 로 임포트한다 · 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
+// 높이장 원본(`Content/<도메인>/raw/…/heightfields/` 의 16 비트 PNG · `.r16`)을 `.heightfield` 로 임포트한다 · 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
 SW_REGISTER_ARGUMENT( ImportHeightfields, false, "import-heightfields" )
 SW_REGISTER_ARGUMENT( CheckHeightfields, false, "check-heightfields" )
 
@@ -99,7 +102,7 @@ SW_REGISTER_ARGUMENT( CheckHeightfields, false, "check-heightfields" )
 // `-loc-project=<프로젝트 파일>` 이 없으면 엔진 프로젝트와 활성 게임 팩의 프로젝트 전부다.
 SW_REGISTER_ARGUMENT( GatherText, false, "gather-text" )
 SW_REGISTER_ARGUMENT( CheckText, false, "check-text" )
-SW_REGISTER_ARGUMENT( LocProject, "", "loc-project" )
+SW_REGISTER_ARGUMENT( LocProject, "", "loc-project", CommandLineTextRule::NonEmpty )
 
 // 에셋 참조 검사 — 글 에셋 · 테스트 CMake 의 경로 칸(`Config/Dev/AssetReferenceFields.json`)이 모두 있는 것을 가리키는지, 리플렉션 `AssetPath` 프로퍼티가
 // 모두 그 목록에 있는지 본다(ctest `ToolCheckAssetRefs`). 에디터 모듈의 일이라 Dev 빌드에서만 된다.
@@ -112,7 +115,7 @@ SW_REGISTER_ARGUMENT( ImportPo, CommandLineDiskPath{}, "import-po" )
 // 엔진 안 단위 테스트(`Test/Unit/<모듈 경로>/` 의 SW_TEST_CASE)를 헤드리스로 돌리고 끝낸다(Dev 만). 종료 코드는 모두 통과면 0. 형식은 `Framework/TestCaseRegistration.h`.
 SW_REGISTER_ARGUMENT( Test, false, "test" )
 // 돌릴 케이스 이름 와일드카드(`Suite.*`, 쉼표로 여럿, 앞에 - 면 뺀다).
-SW_REGISTER_ARGUMENT( TestFilter, "*", "test-filter" )
+SW_REGISTER_ARGUMENT( TestFilter, "*", "test-filter", CommandLineTextRule::NonEmpty )
 // 에디터 단위 테스트 — 창 · GPU 없이 에디터 인스턴스를 세워 `/Editor/` 소스의 케이스를 돈다(거르개 · 씨앗 · 보고 인자는 `--test` 와 같다). 사람의 에디터 상태를 만지지 않게 `-unattended` 와 함께만 받는다.
 SW_REGISTER_ARGUMENT( TestEditor, false, "test-editor" )
 // 순서 섞기 씨앗(0 이면 시각에서 고르고 찍는다 — 찍힌 값을 주면 같은 순서를 다시 돈다).
@@ -120,19 +123,19 @@ SW_REGISTER_ARGUMENT( TestSeed, 0, "test-seed" )
 // 같은 거른 케이스를 몇 회차 돌지(간헐 실패 찾기, 회차마다 씨앗 + 1).
 SW_REGISTER_ARGUMENT( TestRepeat, 1, "test-repeat", 1, std::numeric_limits<int32>::max() )
 // 이 프로세스가 도는 몫 `i/n` — 케이스를 이름 해시로 n 몫으로 나눠 i 번째만 돈다(CTest 가 몫마다 프로세스 하나, `SW_UNIT_TEST_SHARDS`).
-SW_REGISTER_ARGUMENT( TestShard, "", "test-shard" )
+SW_REGISTER_ARGUMENT( TestShard, "", "test-shard", CommandLineTextRule::NonEmpty )
 // 비활성 케이스(`._disabledReason`)도 돈다 — 고친 뒤 다시 켜기 전에 확인한다.
 SW_REGISTER_ARGUMENT( TestRunDisabled, false, "test-run-disabled" )
 // 자식 역할(`SW_TEST_CHILD_ROLE`) 하나만 돈다 — 부모 케이스의 `test::runChildRole` 이 이 실행 파일을 다시 띄울 때 준다. 거르개 · 샤드 · 반복은 보지 않는다.
-SW_REGISTER_ARGUMENT( TestChildRole, "", "test-child-role" )
+SW_REGISTER_ARGUMENT( TestChildRole, "", "test-child-role", CommandLineTextRule::NonEmpty )
 // 자식 역할이 `test::getChildRoleArgument()` 로 받는 값(환경 변수 대신 — 자식 하나를 명령줄로 손수 다시 돌릴 수 있다).
 SW_REGISTER_ARGUMENT( TestChildArg, "", "test-child-arg" )
 // 자식(자식 역할 · 격리 케이스)이 여는 모듈 — 그 케이스가 등록된 이미지의 이름이다. 그 모듈과 의존만 열고, 모듈이 아니면(엔진 · 개발 도구) 하나도 열지 않는다. 부모 실행기가 준다.
 SW_REGISTER_ARGUMENT( TestChildModule, "", "test-child-module" )
 // 격리 케이스(`._bIsolated`) 하나만 이 프로세스에서 돈다 — 부모 실행기가 격리 케이스마다 이 실행 파일을 다시 띄울 때 준다. 거르개 · 샤드 · 반복은 보지 않는다.
-SW_REGISTER_ARGUMENT( TestIsolatedCase, "", "test-isolated-case" )
-// 정의한 파일 경로에 이 폴더(쉼표로 여럿, `/` 구분)가 든 케이스만 돈다 — 온라인 키트 케이스(`UnitTests.OnlineKits`) · 바뀐 폴더만 돌 때(`Scripts/verify/preflight/changed_tests.py`).
-SW_REGISTER_ARGUMENT( TestSource, "", "test-source" )
+SW_REGISTER_ARGUMENT( TestIsolatedCase, "", "test-isolated-case", CommandLineTextRule::NonEmpty )
+// 정의한 파일 경로에 이 폴더(쉼표로 여럿, `/` 구분)가 든 케이스만 돈다 — 온라인 키트 케이스(`UnitTests.OnlineKits`) · 바뀐 폴더만 돌 때(`Scripts/verify/changed_tests.py`).
+SW_REGISTER_ARGUMENT( TestSource, "", "test-source", CommandLineTextRule::NonEmpty )
 // 결과 JSON(케이스 수 · 씨앗 · 케이스별 시간 · 실패 글)을 쓸 경로.
 SW_REGISTER_ARGUMENT( TestReport, CommandLineDiskPath::makeOutput( "Reports" ), "test-report" )
 // 다른 스냅숏(`SW_EXPECT_SNAPSHOT`)을 지금 값으로 다시 쓴다 — 바뀐 파일을 리뷰한다.
@@ -163,6 +166,14 @@ SW_REGISTER_ARGUMENT( ScenarioBackendSplitOffset, -1, "scenario-backend-split-of
 SW_REGISTER_ARGUMENT( ScenarioBackendSlots, 0, "scenario-backend-slots", 0, std::numeric_limits<int32>::max() )
 // 시나리오 여럿(`-scenario=a,b,c`)에서 한 단계가 실패해도 다음 단계를 돌려 실패를 한꺼번에 모은다(기본은 첫 실패에서 멈춘다). 건너뜀(13)은 실패로 세지 않고 이어 간다.
 SW_REGISTER_ARGUMENT( ScenarioKeepGoing, false, "scenario-keep-going" )
+// 부하 시나리오의 규모 — `<Load scales>` 에 있는 값 하나. 시나리오 안의 `{scale}` · `{scale*K}` 가 이 값이 된다(없는 규모면 읽기 오류).
+// 범위: 0 은 목록의 첫 값이다
+SW_REGISTER_ARGUMENT( ScenarioScale, 0, "scenario-scale", 0, std::numeric_limits<int32>::max() )
+// 부하 시나리오를 재지 않고 단계 · 판정만 본다 — 측정 세션을 열지 않아 여러 부하 시나리오를 한 체인으로 돈다(`Scenario.load_check`).
+SW_REGISTER_ARGUMENT( ScenarioLoadCheck, false, "scenario-load-check" )
+// 부하 시나리오의 측정 프레임 수를 `<Load frames>` 대신 이 값으로 둔다(긴 실행 — 메모리 기울기 · 뒤로 갈수록 느려지는 것을 본다).
+// 범위: 0 은 시나리오가 적은 값이다
+SW_REGISTER_ARGUMENT( ScenarioLoadFrames, 0, "scenario-load-frames", 0, std::numeric_limits<int32>::max() )
 // 플레이를 시나리오로 녹화한다 — 값은 `Automation/` 아래의 `.scenario.xml`. 씬 플레이 첫 프레임부터 입력을 적고 끝날 때 쓴다(`-scenario` 와 함께면 그 가상 입력도 적는다).
 SW_REGISTER_ARGUMENT( ScenarioRecord, "", "scenario-record" )
 // 녹화 끝 프레임의 검사점 — 쉼표로 가른 `감시 값`, `감시 값@대상`, `감시 값@대상@키`. 값이 녹화 끝에 `<Expect>` 로 실린다.

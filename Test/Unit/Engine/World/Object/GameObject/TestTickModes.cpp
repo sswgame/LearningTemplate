@@ -271,8 +271,8 @@ SW_TEST_CASE( TickModesTest, DeclaredModesRunWhereDeclared )
         const TickRegistry& registry = batched._manager.getTickRegistry();
         const uint32        group    = static_cast<uint32>( TickGroup::DuringPhysics );
         SW_EXPECT_EQUAL( size_t{ 2 }, registry.getMainEntries( group ).size() );
-        SW_EXPECT_TRUE( pMain->_tickCount > 0 && pMain->_tickThread == std::this_thread::get_id() );
-        SW_EXPECT_TRUE( pDerived->_tickCount > 0 && pDerived->_tickThread == std::this_thread::get_id() );
+        SW_EXPECT_TRUE( pMain->_tickCount > 0 && pMain->_tickThread == ThreadUtil::getCurrentThreadID() );
+        SW_EXPECT_TRUE( pDerived->_tickCount > 0 && pDerived->_tickThread == ThreadUtil::getCurrentThreadID() );
 
         // 무버의 주 틱 · 서브틱 목록은 등록한 함수를 든다(가상 호출 함수가 아니다).
         bool bTypedList = false;
@@ -327,12 +327,12 @@ SW_TEST_CASE( TickModesTest, TickGroupComesFromTheType )
 }
 
 /**
- * @brief [TickModesTest] 모드 없는 등록 줄(`makeDeclaredTickEntry`)은 직접 선언한 형식만 Batch 줄로 오르고, 물려받은 형식의 줄은 레지스트리가 받지 않는다
+ * @brief [TickModesTest] 모드 없는 등록 줄(`TickBatchOf::makeDeclaredTickEntry`)은 직접 선언한 형식만 Batch 줄로 오르고, 물려받은 형식의 줄은 레지스트리가 받지 않는다
  */
 SW_TEST_CASE( TickModesTest, DeclaredTickEntryRegistersOnlyDeclaringType )
 {
     TickBatchRegistrySubsystem        registry;
-    TickBatchRegistrySubsystem::Entry declared = makeDeclaredTickEntry<TickModeMoverTestComponent, kMoverBatchScopeName>();
+    TickBatchRegistrySubsystem::Entry declared = TickBatchOf<TickModeMoverTestComponent, kMoverBatchScopeName>::makeDeclaredTickEntry();
     SW_EXPECT_TRUE( declared._pStaticType == &TickModeMoverTestComponent::StaticType );
     SW_EXPECT_TRUE( ( declared._pFunction == &TickBatchOf<TickModeMoverTestComponent, kMoverBatchScopeName>::tickRange ) );
     SW_EXPECT_TRUE( declared._mode == TickMode::Batch );
@@ -340,7 +340,7 @@ SW_TEST_CASE( TickModesTest, DeclaredTickEntryRegistersOnlyDeclaringType )
     SW_EXPECT_TRUE( declaredBinding.isActive() );
     const uint32 generationAfterAdd = registry.getGeneration();
 
-    TickBatchRegistrySubsystem::Entry inherited = makeDeclaredTickEntry<TickModeMainDerivedTestComponent, kMoverBatchScopeName>();
+    TickBatchRegistrySubsystem::Entry inherited = TickBatchOf<TickModeMainDerivedTestComponent, kMoverBatchScopeName>::makeDeclaredTickEntry();
     SW_EXPECT_TRUE( inherited._bInheritsTick );
     SW_EXPECT_FALSE( registry.subscribeEntry( inherited ).isActive() );
     SW_EXPECT_FALSE( registry.subscribeEntry( declared ).isActive() ); // 이미 오른 줄은 먼저 받은 구독이 쥔다

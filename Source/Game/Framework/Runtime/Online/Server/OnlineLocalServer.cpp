@@ -8,7 +8,7 @@
 
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/ServerConfig.h"

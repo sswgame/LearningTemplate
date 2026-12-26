@@ -3,12 +3,12 @@
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneLaunchVariables.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
@@ -22,14 +22,6 @@
 
 namespace sw
 {
-    /**
-     * @brief `"-gv_firstScene=<에셋 경로>"` 인자입니다. 팩 설정(gamesettings)의 시작 씬 대신 이 씬을 처음 엽니다.
-     * @details 배포 전용 서버가 띄울 맵을 고르는 길이라 배포에도 있다(언리얼 `Server.exe <맵>` · 실행 인자 URL 의 맵 자리, `gv_netConnectAddress` 와 같은 일반 변수).
-     *          에디터 새 창 플레이 · 멀티 프로세스 재생 · 시나리오(`<Launch>`)도 이것으로 시작 씬을 준다.
-     * @note PowerShell 은 점이 든 인자를 쪼개므로 따옴표로 감싸야 한다.
-     */
-    SW_GLOBAL_VARIABLE( sw::GlobalString, gv_firstScene, "", "팩 설정의 시작 씬 대신 처음 열 씬의 에셋 경로 (비우면 사용 안 함)" );
-
     GameSceneSubsystem::GameSceneSubsystem( const GameSettings& settings, ScreenTransitionSubsystem& screenTransition, ILoadingScreen* pLoadingScreen, SaveBlockList& saveBlockList )
         : _settings{ settings }
         , _screenTransition{ screenTransition }
@@ -96,9 +88,14 @@ namespace sw
             publishFinishedSceneLoads();
     }
 
+    string GameSceneSubsystem::getFirstSceneOverride()
+    {
+        return gv_firstScene.getPath();
+    }
+
     string GameSceneSubsystem::getFirstScene() const
     {
-        string argumentScene = gv_firstScene.get();
+        string argumentScene = getFirstSceneOverride();
         if ( argumentScene.empty() == false )
             return argumentScene;
         // 시작 맵은 필수 칸이다 — 읽기(`GameSettings::loadRoot`)가 빠진 것을 오류로 멈춘다.
@@ -132,7 +129,7 @@ namespace sw
         if ( titleScene.isSet() == false )
             return false;
         resetRunningProgress();
-        engine::notifyGameInstanceBoundary( GameInstanceBoundary::Ended ); // 하던 게임이 끝났다 — 열린 화면 · 자막 · 소리 · 세션. 로딩 화면은 바로 아래 요청이 띄운다
+        engine::EngineScopeUtil::notifyGameInstanceBoundary( GameInstanceBoundary::Ended ); // 하던 게임이 끝났다 — 열린 화면 · 자막 · 소리 · 세션. 로딩 화면은 바로 아래 요청이 띄운다
         return requestLoadScene( titleScene.get(), "title", beginSessionTravel() );
     }
 
@@ -175,7 +172,7 @@ namespace sw
     bool GameSceneSubsystem::isTitleScene( const string& scenePath ) const
     {
         // 씬 경로는 에셋 id 다 — 요청한 쪽(시나리오 · 콘솔 · 게임 코드)마다 대소문자 · 구분자 철자가 다를 수 있다.
-        return _settings._titleScene.isSet() && PathText::isSameAssetID( _settings._titleScene.get(), scenePath );
+        return _settings._titleScene.isSet() && PathUtil::isSameAssetID( _settings._titleScene.get(), scenePath );
     }
 
     void GameSceneSubsystem::holdSessionCommand( Subscription registration )

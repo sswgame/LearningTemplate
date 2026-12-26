@@ -10,6 +10,7 @@
  *          - 한 번 찍기: `stamp`(한 점 · 요), `applySegmentStamp`(두 점을 잇는 띠 — 끌린 자국 · 바퀴 자국은 지난 자리 → 이번 자리를 프레임마다 찍는다).
  *          - 붙잡기: `addPersistentStamp` → `movePersistentStamp` → `removePersistentStamp`. 붙잡은 도장은 프레임마다 다시 찍혀 메워지지 않고(파묻힘 테두리 · 깔때기),
  *            `_spinSpeed` 로 홈이 돈다. 놓으면 남은 자국이 자기 속도로 메워진다.
+ *          - 물결: `applyRipple`. 수면을 누른 자리가 같은 층의 물결 채널에서 고리로 퍼지다 잦아든다(속도 · 잦아듦은 표의 `_rippleSpeed` · `_rippleDamping`). 물 머티리얼이 읽는다.
  *          격자 크기 · 창 너비 · 깊이 범위는 표면 종류 표(`SurfaceKindCatalog::_deformResolution` · `_deformExtent` · `_deformDepthRange`)다. 창은 처음 찍을 때 생기고
  *          카메라 앞(`kFocusAheadRatio`)을 따라 창 너비의 일부(`kRecenterRatio`)만큼 벗어나면 칸 단위로 옮겨 간다.
  *          전용 서버(`build::kWithClientCode` 가 거짓)는 그리는 것이 없어 찍지 않는다.
@@ -42,7 +43,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 표면 변형 텍스처는 그리기 전용이다.
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        SW_SUBSYSTEM_NAME( "SurfaceDeformSubsystem" );
+        SW_SUBSYSTEM_NAME( "SurfaceDeformSubsystem", MemoryTag::Scene );
 
         /** @brief 창의 중심을 카메라에서 앞으로 얼마나 내미는지(창 너비의 비율)입니다 — 창이 카메라 자리에서 앞으로 펼쳐져 뒤(안 보이는 땅)에 칸을 쓰지 않는다. */
         static constexpr float32 kFocusAheadRatio = 0.5f;
@@ -79,6 +80,11 @@ namespace sw
          * @return 찍었으면 true 입니다(전용 서버 · 표 없음 · 젖음 0 이면 false).
          */
         bool applyWetPrint( const float3& point, float32 yaw, const float2& size, float32 wetness, float32 drySpeed );
+        /**
+         * @brief 물결 @p def 를 @p point 의 수면(x · z)에 한 번 냅니다 — 발 · 탄 · 강체가 물을 누른 자리가 고리로 퍼지다 잦아든다(반응 줄의 `SurfaceReactionDef::_ripple`).
+         * @details 물 머티리얼(`water.hlsl`)이 층의 물결 채널로 노멀을 흔든다. 빈 물결(`SurfaceRippleDef::isSet`) · 전용 서버 · 표 없음 · 물결을 끈 표(`_rippleSpeed` 0)면 아무것도 하지 않는다.
+         */
+        void applyRipple( const SurfaceRippleDef& def, const float3& point );
 
         /** @brief 월드 (@p x, @p z) 의 변형 높이(m, 음수 = 꺼짐)입니다. 창 밖이나 찍은 적이 없으면 0 이다. */
         float32 getHeightAt( float32 x, float32 z ) const { return _grid.getHeightAt( x, z ); }
@@ -86,6 +92,8 @@ namespace sw
         uint32 getStampCount() const { return _stampCount; }
         /** @brief 지금 붙잡힌 도장 수입니다. */
         uint32 getPersistentStampCount() const;
+        /** @brief 이 씬에서 수면에 낸 물결 수입니다(누적). */
+        uint32 getRippleCount() const { return _rippleCount; }
         /** @brief 높이 격자입니다(감시 값 · 테스트가 읽는다). */
         const SurfaceDeformGrid& getGrid() const { return _grid; }
 
@@ -123,5 +131,6 @@ namespace sw
         TextureHandle                                             _texture; ///< 렌더러에 거는 핸들(`update` 가 환경 칸 `SceneEnvironmentSubsystem` 에 쓴다) — 텍스처의 참조 하나를 쥔다
         float32                                                   _depthRange;
         uint32                                                    _stampCount;
+        uint32                                                    _rippleCount;
     };
 } // namespace sw

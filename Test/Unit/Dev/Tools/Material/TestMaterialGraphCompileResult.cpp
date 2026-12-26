@@ -15,9 +15,11 @@
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialGraphCompileResult )
@@ -29,8 +31,8 @@ namespace
     struct MaterialGraphTestUtil
     {
         static constexpr const utf8* kSource          = "game/x/materials/test.matgraph.xml";
-        static constexpr const utf8* kCustomSample    = "dev/materials/matgraph/custom_nodes.matgraph.xml";
-        static constexpr const utf8* kSamplePackKinds = "dev/materials/matgraph/testbed.matnodes.xml";
+        static constexpr const utf8* kCustomSample    = "dev/engine/materials/matgraph/custom_nodes.matgraph.xml";
+        static constexpr const utf8* kSamplePackKinds = "dev/engine/materials/matgraph/testbed.matnodes.xml";
 
         /** @brief @p text 안 @p part 의 수입니다. */
         [[nodiscard]] static size_t countOf( string_view text, string_view part )
@@ -276,6 +278,93 @@ SW_TEST_CASE( MaterialGraphCompilerTest, EachNodeEmitsItsExpression )
     }
 }
 
+/**
+ * @brief [MaterialGraphCompilerTest] 엔진이 등록한 조각 노드는 모두, 기본값 없는 핀에 상수만 준 노드 하나짜리 그래프로 문제 없이 컴파일되고 출력 핀마다 제 변수 줄을 낸다
+ * @details `EverySnippetExpands` 는 식의 `$이름` 만 보고 `EachNodeEmitsItsExpression` 은 표에 적은 종류만 본다 — 기본값의 형식이 핀과 어긋나거나 출력 하나가 빠진 등록은 지나갔다.
+ *          영역(표면 · 후처리)은 등록이 고른다. 조각이 아닌 종류 여덟(출력 둘 · 하위 그래프 셋 · 층 · Custom 둘)은 이름 붙은 케이스가 본다 — 그 수가 바뀌면 케이스를 더한다.
+ */
+SW_TEST_CASE( MaterialGraphCompilerTest, EverySnippetKindCompilesAlone )
+{
+    using Util = MaterialGraphTestUtil;
+    // 기본값이 없는 핀에 줄 상수 — `MaterialGraphValueKind` 차례(Invalid · Float ~ Float4 · Any)
+    static constexpr const utf8*         kArrPinValue[] = { "", "1", "1 1", "1 1 1", "1 1 1 1", "1" };
+    vector<const MaterialGraphNodeKind*> listKind;
+    MaterialGraphNodeRegistry::collectKinds( listKind );
+    uint32 snippetCount = 0;
+    uint32 otherCount   = 0;
+    for ( const MaterialGraphNodeKind* pKind : listKind )
+    {
+        if ( pKind->getSourceFile().empty() == false )
+            continue; // 팩이 선언한 종류는 그 팩을 읽는 케이스가 본다(PackKindsComeFromLibraryData)
+        if ( pKind->getRole() != MaterialGraphNodeRole::Snippet )
+        {
+            ++otherCount;
+            continue;
+        }
+        ++snippetCount;
+        SW_REQUIRE_TRUE_MSG( pKind->getOutputCount() > 0, pKind->getName() );
+        string values;
+        for ( uint32 slot = 0; slot < pKind->getInputCount(); ++slot )
+        {
+            const MaterialGraphInputInfo& input = pKind->getInput( slot );
+            if ( input._default.empty() == false )
+                continue;
+            SW_REQUIRE_TRUE_MSG( static_cast<size_t>( input._type ) < SW_COUNT_OF( kArrPinValue ), pKind->getName() );
+            values.append( values.empty() ? "" : "," ).append( input._name ).append( "=" ).append( kArrPinValue[static_cast<size_t>( input._type )] );
+        }
+        // 형식이 무엇이든 출력(float3)으로 잇게 Dot 하나를 거친다 — 검사할 노드가 첫 변수(n1)다.
+        const string_view firstPin = pKind->getOutput( 0 )._name;
+        string            link{ "A=N." };
+        link.append( firstPin ).append( ",B=N." ).append( firstPin );
+        const bool bPostProcess = pKind->getDomain() == MaterialGraphNodeDomain::PostProcess;
+        string     nodes        = Util::makeNode( "N", pKind->getName(), {}, values );
+        nodes.append( Util::makeNode( "D", "Dot", link ) );
+        nodes.append( bPostProcess ? Util::makeNode( "Out", "PostProcessOutput", "Color=D.Out" ) : Util::makeNode( "Out", "Output", "BaseColor=D.Out" ) );
+        MaterialGraphCompileResult result;
+        const bool                 bCompiled = Util::compileNodes( nodes, result );
+        SW_EXPECT_TRUE_MSG( bCompiled, pKind->getName() );
+        for ( const MaterialGraphIssue& issue : result._listIssue )
+        {
+            string text{ pKind->getName() };
+            text.append( ": " ).append( issue._id ).append( " - " ).append( issue._message );
+            SW_EXPECT_EQUAL( string{}, text ); // 어느 종류가 무슨 문제로 졌는지 보인다
+        }
+        SW_EXPECT_EQUAL( bPostProcess, result._bPostProcess );
+        for ( uint32 slot = 0; slot < pKind->getOutputCount() && bCompiled; ++slot )
+        {
+            // 상수 1 만 준 `any` 핀은 float 로 정해진다.
+            const MaterialGraphOutputInfo& output = pKind->getOutput( slot );
+            const MaterialGraphValueKind   type   = output._type == MaterialGraphValueKind::Any ? MaterialGraphValueKind::Float : output._type;
+            string                         line{ "    const " };
+            line.append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) ).append( " n1_" ).append( output._name ).append( " = " );
+            SW_EXPECT_TRUE_MSG( StringUtil::contains( result._hlsl, line ), line );
+        }
+    }
+    SW_EXPECT_TRUE( snippetCount > 0 ); // 등록이 통째로 빠지면(정적 초기화 · 링크) 빈 표로 통과하지 않는다 — 지금 99 종이 한 TU 에 있다
+    SW_EXPECT_EQUAL( 8u, otherCount );
+}
+
+/**
+ * @brief [MaterialGraphCompilerTest] 머티리얼 그래프에 놓인 GraphInput 은 값이 없어 문제다. 하위 그래프 안에서는 부르는 노드의 핀 값을 낸다(SubgraphIsInlined)
+ * @details 결함: 인자가 없는 GraphInput 이 말없이 빈 출력을 내, 그것을 읽는 출력 칸의 대입이 생성물에서 빠진 채 컴파일이 통과했다(셰이더 컴파일러가 초기화하지 않은 칸으로 뒤늦게 멈춘다).
+ */
+SW_TEST_CASE( MaterialGraphCompilerTest, GraphInputInMaterialGraphIsReported )
+{
+    using Util   = MaterialGraphTestUtil;
+    string nodes = Util::makeNode( "In", "GraphInput", {}, "Name=Tint,Type=float3" );
+    nodes.append( Util::makeNode( "Out", "Output", "BaseColor=In.Out" ) );
+    MaterialGraphCompileResult result;
+    SW_EXPECT_FALSE( Util::compileNodes( nodes, result ) );
+    SW_EXPECT_TRUE( Util::hasIssue( result, "GraphInputOutsideSubgraph", "In" ) );
+    SW_EXPECT_TRUE( result._hlsl.empty() );
+
+    // 출력에 닿지 않는 GraphInput 은 다른 쓰이지 않는 노드처럼 펼치지 않는다.
+    string unreachedNodes = Util::makeNode( "In", "GraphInput", {}, "Name=Tint,Type=float3" );
+    unreachedNodes.append( Util::makeNode( "Out", "Output", {}, "BaseColor=1 1 1" ) );
+    MaterialGraphCompileResult unreached;
+    SW_EXPECT_TRUE( Util::compileNodes( unreachedNodes, unreached ) );
+}
+
 /** @brief [MaterialGraphCompilerTest] 정점 단계 입력을 읽는 그래프만 그 보간 칸을 뼈대 앞에, 채우는 정점 식을 뼈대 뒤에 적는다. 읽지 않는 그래프의 생성물은 그대로다 */
 SW_TEST_CASE( MaterialGraphCompilerTest, ObjectPositionOpensVaryingOnlyWhenRead )
 {
@@ -483,12 +572,12 @@ SW_TEST_CASE( MaterialGraphCompilerTest, LayeredShadingModelEmitsLobesAndGBuffer
         SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "Out", "Output", {}, values ), result ) );
         SW_EXPECT_TRUE( result._shadingModel == modelCase._id );
         StringBuilder<constant::buffer::kMax128> ids;
-        ids.appendFormat( "#define SW_MATERIAL_GRAPH_SHADING_MODEL %#\n#define SW_MATERIAL_GRAPH_COAT_SHADING_MODEL %#\n#include \"lighting.hlsli\"", static_cast<uint32>( modelCase._id ),
+        ids.appendFormat( "#define SW_MATERIAL_GRAPH_SHADING_MODEL %#\n#define SW_MATERIAL_GRAPH_COAT_SHADING_MODEL %#\n#include \"lighting/lighting.hlsli\"", static_cast<uint32>( modelCase._id ),
                           static_cast<uint32>( modelCase._coatID ) );
         SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, ids.view() ) );
         // 겹 BRDF 스위치는 lighting.hlsli 보다 앞이어야 lighting.hlsli 가 shading_model.hlsli 를 고른다.
         const size_t layered = result._hlsl.find( "#define SW_SHADING_MODEL_LAYERED\n#define MATERIAL_LOBE_COAT\n" );
-        SW_EXPECT_TRUE( layered != string::npos && layered < result._hlsl.find( "#include \"lighting.hlsli\"" ) );
+        SW_EXPECT_TRUE( layered != string::npos && layered < result._hlsl.find( "#include \"lighting/lighting.hlsli\"" ) );
         if ( string_view( modelCase._pLobe ).empty() == false )
             SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, string( "#define " ).append( modelCase._pLobe ).append( "\n" ) ) );
         SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "output._clearCoat = 1.0f;" ) );
@@ -754,7 +843,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SampleGeneratedAssetsAreCurrent )
     // 하위 그래프 견본(rim_glow), 층 견본(layered_stone), 손으로 쓴 HLSL 견본(custom_nodes — 팩 노드 종류를 쓴다)
     MaterialGraphNodeLibrary packKinds;
     SW_REQUIRE_TRUE( packKinds.loadFile( MaterialGraphTestUtil::kSamplePackKinds ) );
-    for ( const utf8* const pGraphID : { "dev/materials/matgraph/rim_glow.matgraph.xml", "dev/materials/matgraph/layered_stone.matgraph.xml", MaterialGraphTestUtil::kCustomSample } )
+    for ( const utf8* const pGraphID : { "dev/engine/materials/matgraph/rim_glow.matgraph.xml", "dev/engine/materials/matgraph/layered_stone.matgraph.xml", MaterialGraphTestUtil::kCustomSample } )
     {
         MaterialGraphDef graph;
         SW_REQUIRE_TRUE( graph.loadFromAsset( AssetID{ pGraphID } ) );
@@ -988,7 +1077,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomFunctionPastesTheFileOnce )
     (void)domain.makeDiskFolder( "shaders" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shaders/twice.hlsli" ), "#ifndef TWICE\n#define TWICE\nfloat twice( float x )\n{\n    return x * 2.0f;\n}\n#endif\n" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shaders/other.hlsli" ), "float twice( float x ) { return x; }\n" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shaders/include.hlsli" ), "#include \"lighting.hlsli\"\nfloat twice( float x ) { return x; }\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shaders/include.hlsli" ), "#include \"lighting/lighting.hlsli\"\nfloat twice( float x ) { return x; }\n" ).has_value() );
     const string twiceID   = test::ScopedScratchDomain::makeID( "shaders/twice.hlsli" ).str();
     const string otherID   = test::ScopedScratchDomain::makeID( "shaders/other.hlsli" ).str();
     const string includeID = test::ScopedScratchDomain::makeID( "shaders/include.hlsli" ).str();
@@ -1013,6 +1102,17 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomFunctionPastesTheFileOnce )
     SW_EXPECT_EQUAL( size_t{ 1 }, MaterialGraphTestUtil::countOf( result._hlsl, fileLine ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "    return x * 2.0f;" ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "_Out = twice( 1.0f );" ) );
+    {
+        // 정체성 참조로 적어도 푼 경로로 붙인다 — 경로로 적은 노드와 섞여도 한 번이고 생성물이 같다.
+        const test::ScopedAssetIndex scope;
+        AssetIndex::record( *AssetGUID::tryParse( "0000000000000000000000000000f1e6" ), twiceID );
+        MaterialGraphCompileResult byIdentity;
+        SW_REQUIRE_TRUE( compileTwo( "guid:0000000000000000000000000000f1e6", "twice", byIdentity ) );
+        SW_EXPECT_EQUAL( result._hlsl, byIdentity._hlsl );
+        MaterialGraphCompileResult unknown;
+        SW_EXPECT_FALSE( compileTwo( "guid:0000000000000000000000000000dead", "twice", unknown ) );
+        SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( unknown, "BadCustom", "F2" ) );
+    }
 
     MaterialGraphCompileResult conflict;
     SW_EXPECT_FALSE( compileTwo( otherID, "twice", conflict ) );
@@ -1065,6 +1165,16 @@ SW_TEST_CASE( MaterialGraphCompilerTest, PackKindsComeFromLibraryData )
     SW_EXPECT_TRUE( MaterialGraphNodeRegistry::find( "Add" )->getSourceFile().empty() ); // 엔진 등록은 그대로다
 }
 
+/** @brief [MaterialGraphCompilerTest] 노드 종류 파일은 카탈로그 편집기가 묻는 종류이고, 그 검사(진짜 로더)가 견본을 읽으면서 등록표는 건드리지 않는다 */
+SW_TEST_CASE( MaterialGraphCompilerTest, PackKindFileIsAValidatedCatalog )
+{
+    const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( MaterialGraphTestUtil::kSamplePackKinds );
+    SW_REQUIRE_NOT_NULL( pType );
+    SW_EXPECT_TRUE( pType->_name == MaterialGraphNodeLibraryDef::kAssetType._name );
+    SW_EXPECT_TRUE( AssetTypeRegistry::validateLoad( *pType, AssetID{ MaterialGraphTestUtil::kSamplePackKinds } ) );
+    SW_EXPECT_NULL( MaterialGraphNodeRegistry::find( "HeightTint" ) );
+}
+
 /** @brief [MaterialGraphCompilerTest] 견본 custom_nodes 는 팩 종류 · CustomFunction · Custom 을 함께 쓰고, 같은 파일을 두 노드가 써도 한 번만 붙는다 */
 SW_TEST_CASE( MaterialGraphCompilerTest, CustomSampleCompiles )
 {
@@ -1074,7 +1184,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomSampleCompiles )
     SW_REQUIRE_TRUE( graph.loadFromAsset( AssetID{ MaterialGraphTestUtil::kCustomSample } ) );
     MaterialGraphCompileResult result;
     SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, MaterialGraphTestUtil::kCustomSample, result ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, MaterialGraphTestUtil::countOf( result._hlsl, "// File dev/shaders/custom/wave_bands.hlsli" ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, MaterialGraphTestUtil::countOf( result._hlsl, "// File dev/engine/shaders/custom/wave_bands.hlsli" ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "computeWaveBands( context._uv, " ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "return lerp( Cold, Warm, Mask );" ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "tintByHeight( " ) );
@@ -1084,7 +1194,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomSampleCompiles )
 /** @brief [MaterialGraphCompilerTest] 겹 셰이딩 모델 견본(clearcoat_paint)은 코트 엽과 ClearCoat 번호로 컴파일된다 */
 SW_TEST_CASE( MaterialGraphCompilerTest, ClearCoatSampleCompiles )
 {
-    constexpr const utf8* kGraphID = "dev/materials/matgraph/clearcoat_paint.matgraph.xml";
+    constexpr const utf8* kGraphID = "dev/engine/materials/matgraph/clearcoat_paint.matgraph.xml";
     MaterialGraphDef      graph;
     SW_REQUIRE_TRUE( graph.loadFromAsset( AssetID{ kGraphID } ) );
     MaterialGraphCompileResult result;

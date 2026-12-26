@@ -102,6 +102,8 @@ namespace sw
         void recordChangedHashes();
         /** @brief 번호표에서 번호가 있고 아직 등록하지 않은 파괴 오브젝트를 등록합니다. */
         void registerNumberedObjects();
+        /** @brief 지워진 파괴 오브젝트의 항목을 뺍니다. 복제기(`_server` · `_client`)는 자기 `update` 에서 뺀다. */
+        void removeDestroyedObjects();
 
     private:
         /** @brief 등록한 파괴 오브젝트 하나입니다. */
@@ -116,7 +118,7 @@ namespace sw
         DestructionReplicationServer       _server;
         DestructionReplicationClient       _client;
         vector<Entry>                      _listEntry;
-        unordered_map<NetObjectID, uint32> _mapEntryIndex; ///< 번호 → `_listEntry` 위치. 항목은 더하기만 하므로 위치가 바뀌지 않는다(`_listEntry` 와 함께 고친다)
+        unordered_map<NetObjectID, uint32> _mapEntryIndex; ///< 번호 → `_listEntry` 위치(`_listEntry` 와 함께 고친다)
         vector<DestructionHashBody>        _listRecord;
         GameObjectManager*                 _pManager;           ///< 번호표가 있는 씬(빌린 것)
         Subscription                       _routerSubscription; ///< 라우터에 단 처리기(`_server` 또는 `_client`)의 등록. 처리기보다 뒤에 선언한다 — 먼저 풀린다
@@ -143,6 +145,13 @@ namespace sw
         ~DestructionNetSessionComponent() override = default;
 
         void onEndPlay() override;
+
+        FUNCTION( Watch = "DestructionNet.HashMatches", Tooltip = "Times this client's structure hash equaled the server's" )
+        uint32 getHashMatchCount() const { return _session.getStats()._hashMatchCount; }
+        FUNCTION( Watch = "DestructionNet.HashMismatches", Tooltip = "Times this client's structure hash differed and it asked the server for a snapshot" )
+        uint32 getHashMismatchCount() const { return _session.getStats()._hashMismatchCount; }
+        FUNCTION( Watch = "DestructionNet.Snapshots", Tooltip = "Snapshots of the server's structure this client applied" )
+        uint32 getAppliedSnapshotCount() const { return _session.getStats()._snapshotAppliedCount; }
 
     protected:
         void onNetSessionBegin( const SceneNetContext& link, GameObjectManager& manager, const SceneIterationKey& key ) override;

@@ -13,8 +13,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ThreadRole.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -78,7 +78,7 @@ namespace sw
     class SW_DEV_TOOLS_API ServerPoseOverlaySubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ServerPoseOverlaySubsystem" );
+        SW_SUBSYSTEM_NAME( "ServerPoseOverlaySubsystem", MemoryTag::EngineMisc );
 
         void shutdownSubsystem() override { shutdown(); } // 도는 읽기 태스크를 기다린다
 

@@ -21,6 +21,9 @@ namespace sw
     {
         struct VelmoraEncounterGameModeComponentInternal
         {
+            /** @brief 맨손 피해입니다. 룸의 방어 공식은 0 이면 피해를 주지 않으므로(`DamageMath::applyArmor`) 최소 피해가 나게 1 을 싣는다. */
+            static constexpr float32 kBareHandDamage = 1.0f;
+
             /** @brief 지역 표의 배치 줄을 액션 룸의 배치 줄로 옮깁니다(두 키트는 서로의 형식을 모른다). */
             static vector<ActionCombatRoomSpawnDef> makeRoomSpawns( const vector<AdventureSpawnDef>& listSpawn )
             {
@@ -44,6 +47,25 @@ namespace sw
                 layout._listHallSpawn = makeRoomSpawns( region._listHallSpawn );
                 layout._listBossSpawn = makeRoomSpawns( region._listBossSpawn );
                 return layout;
+            }
+
+            /** @brief 이번에 휘두를 무기 칸입니다. 산(서버) 무기가 먼저이고, 부서진 서버 무기는 다른 것이 없을 때만 씁니다. */
+            static optional<int32> findWeaponSlot( const Inventory& bag, const hashed_string& itemID )
+            {
+                optional<int32> local;
+                optional<int32> broken;
+                for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
+                {
+                    const InventorySlot& held = bag.getSlot( slot );
+                    if ( held.isEmpty() || held._itemID != itemID )
+                        continue;
+                    if ( held.isServerItem() && held._durability > 0.0f )
+                        return slot;
+                    optional<int32>& candidate = held.isServerItem() ? broken : local;
+                    if ( candidate.has_value() == false )
+                        candidate = slot;
+                }
+                return local.has_value() ? local : broken;
             }
         };
     } // namespace
@@ -153,8 +175,8 @@ namespace sw
 
     void VelmoraEncounterGameModeComponent::applyWeaponStrike( GameSeconds frameTime, ActionCombatRoomFrameInput& input )
     {
-        if ( input._bAttackPressed == SW_FALSE || _room.isAttackReadyAfter( frameTime ) == false )
-            return;
+        if ( _room.willAttackHit( frameTime, input ) == false )
+            return; // 허공을 가른 휘두름은 무기가 닳지 않는다
         InventoryComponent* const pBag = findOnPlayerState<InventoryComponent>();
         if ( pBag == nullptr )
         {
@@ -164,14 +186,14 @@ namespace sw
         const AdventureGameModeComponent* const pDirector = getOwner().getComponent<AdventureGameModeComponent>();
         if ( pDirector != nullptr && pDirector->getStowedValue() != 0 )
         {
-            input._attackDamage = 0.0f; // 장비를 넣었다 — 맨손
+            input._attackDamage = VelmoraEncounterGameModeComponentInternal::kBareHandDamage; // 장비를 넣었다 — 맨손
             return;
         }
         Inventory&            bag  = pBag->requireInventory();
-        const optional<int32> slot = bag.findFirstSlot( _weaponItem.key() );
+        const optional<int32> slot = VelmoraEncounterGameModeComponentInternal::findWeaponSlot( bag, _weaponItem.key() );
         if ( slot.has_value() == false )
         {
-            input._attackDamage = 0.0f; // 부서져 가방에 없다 — 맨손
+            input._attackDamage = VelmoraEncounterGameModeComponentInternal::kBareHandDamage; // 부서져 가방에 없다 — 맨손
             return;
         }
         AdventureWeaponWear weaponWear;
@@ -215,6 +237,30 @@ namespace sw
         if ( bOpen == false || _room.strikeEnemy( index, damage, result ) == false )
             return false;
         payDrops( result, *pDirector );
+        return true;
+    }
+
+    optional<float32> VelmoraEncounterGameModeComponent::findWeaponDurability() const
+    {
+        const GameObject* const         pPlayer = findPlayerState();
+        const InventoryComponent* const pBag    = pPlayer != nullptr ? pPlayer->getComponent<InventoryComponent>() : nullptr;
+        if ( pBag == nullptr || pBag->isOpen() == false )
+            return nullopt;
+        const Inventory&      bag  = pBag->requireInventory();
+        const optional<int32> slot = bag.findFirstSlot( _weaponItem.key() );
+        return slot.has_value() ? bag.getSlot( *slot )._durability : 0.0f;
+    }
+
+    bool VelmoraEncounterGameModeComponent::wearWeapon( float32 amount )
+    {
+        InventoryComponent* const pBag = findOnPlayerState<InventoryComponent>();
+        if ( pBag == nullptr || pBag->isOpen() == false )
+            return false;
+        Inventory&            bag  = pBag->requireInventory();
+        const optional<int32> slot = bag.findFirstSlot( _weaponItem.key() );
+        if ( slot.has_value() == false )
+            return false;
+        (void)bag.reduceSlotDurability( *slot, amount ); // 부서졌는지는 감시 값이 0 으로 답한다
         return true;
     }
 

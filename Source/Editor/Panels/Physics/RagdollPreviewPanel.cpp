@@ -222,7 +222,7 @@ namespace sw::editor
             const bool    bActive   = _handleTracker.isDragging() && handle.isSameHandle( active );
             const float32 dx        = mouse.x - screen.x;
             const float32 dy        = mouse.y - screen.y;
-            const float32 distance  = ::sqrtf( dx * dx + dy * dy );
+            const float32 distance  = MathUtil::sqrt( dx * dx + dy * dy );
             const bool    bCanHover = _handleTracker.isDragging() == false && bRay && ImGui::IsWindowHovered();
             if ( bCanHover && distance <= hoveredDistance )
             {
@@ -266,7 +266,7 @@ namespace sw::editor
 
         if ( getLoadedAssetPath().empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "OpenAPhysicsXmlPhysicsAssetPickA" ) );
+            drawEmptyState( SW_LOCKEY( "EdLabel", "OpenAPhysicsXmlPhysicsAssetPickA" ) );
             return;
         }
 

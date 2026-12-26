@@ -113,7 +113,7 @@ namespace sw
                 return pReplay;
             }
 
-            /** @brief 산출물 폴더 기준 @p file 을 이 빌드의 리플레이로 읽습니다(개발 명령과 같은 `ReplaySubsystem::readFile`). 못 읽으면 실패를 적고 false 입니다. */
+            /** @brief 산출물 폴더 기준 @p file 을 리플레이로 읽습니다(개발 명령과 같은 `ReplaySubsystem::readFile`). 못 읽으면 실패를 적고 false 입니다. */
             static bool readReplay( IAutomationStepContext& context, const AutomationStep& step, string_view file, ReplayFile& outFile )
             {
                 expected<ReplayFile> read = ReplaySubsystem::readFile( context.resolveOutputPath( file ) );
@@ -178,7 +178,7 @@ namespace sw
                 if ( pReplay == nullptr )
                     return AutomationStepReadiness::Run;
                 const bool                    bReady        = pReplay->isPlaying() == false;
-                const uint32                  timeoutFrames = readHeldProperties<ReplayFinishedStepParams>( context, step )._timeoutFrames.value_or( kDefaultPlaybackTimeoutFrames );
+                const uint32                  timeoutFrames = AutomationHeldProperties<ReplayFinishedStepParams>::read( context, step )._timeoutFrames.value_or( kDefaultPlaybackTimeoutFrames );
                 const AutomationStepReadiness hold          = context.waitUntilReady( step, input, bReady, timeoutFrames, "the replay to play to its end" );
                 if ( hold == AutomationStepReadiness::Skip )
                     pReplay->stopPlayback();
@@ -247,7 +247,7 @@ namespace sw
     SW_AUTOMATION_STEP( replayStartPlayback, "ReplayStartPlayback", &ReplayAutomationStepsInternal::runStartPlayback, AutomationStepSchema::of<ReplayStartPlaybackStepParams>(),
                         AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( replayExpectFinished, "ExpectReplayFinished", &ReplayAutomationStepsInternal::runNothing, AutomationStepSchema::of<ReplayFinishedStepParams>(),
-                        AutomationStepDesc{}.withStepReadiness( &ReplayAutomationStepsInternal::waitUntilPlaybackEnds ).withDeclaredWait( &readDeclaredFrameWait<ReplayFinishedStepParams> ), Simulation );
+                        AutomationStepDesc{}.withStepReadiness( &ReplayAutomationStepsInternal::waitUntilPlaybackEnds ).withDeclaredWait( &AutomationDeclaredWait::readFrameWait<ReplayFinishedStepParams> ), Simulation );
     SW_AUTOMATION_STEP( replayExpectHashes, "ExpectReplayHashes", &ReplayAutomationStepsInternal::runExpectHashes, AutomationStepSchema::of<ReplayHashesStepParams>(),
                         AutomationStepDesc{}, Simulation );
 } // namespace sw

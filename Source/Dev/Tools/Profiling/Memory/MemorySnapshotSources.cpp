@@ -145,8 +145,9 @@ namespace sw
             const CallStackAllocationStats& site = listSite[index];
             // 기호는 여기서 푼다 — 원격 스냅숏은 주소가 아니라 글로 와야 한다(받는 프로세스의 모듈 배치가 다르다).
             outSheet._listRow.push_back( MemoryRow{
-                { Internal::makeTextCell( Internal::foldStackText( CallStackCapture::symbolize( site._stack ) ) ), Internal::makeNumberCell( site._currentBytes ),
-                 Internal::makeNumberCell( site._currentCount ), Internal::makeNumberCell( site._totalBytes ), Internal::makeNumberCell( site._totalCount ) }
+                { Internal::makeTextCell( getMemoryTagName( site._tag ) ), Internal::makeTextCell( Internal::foldStackText( CallStackCapture::symbolize( site._stack ) ) ),
+                 Internal::makeNumberCell( site._currentBytes ), Internal::makeNumberCell( site._currentCount ), Internal::makeNumberCell( site._totalBytes ),
+                 Internal::makeNumberCell( site._totalCount ) }
             } );
         }
     }
@@ -287,7 +288,7 @@ namespace sw
     MemorySnapshotSources MemorySnapshotSources::collectEngineSources( uint32 allocationSiteLimit )
     {
         MemorySnapshotSources sources{};
-        sources._pProfiler           = MemoryProfiler::getActive();
+        sources._pProfiler           = engine::findSubsystem<MemoryProfiler>();
         sources._allocationSiteLimit = allocationSiteLimit;
         CacheStats::collect( sources._listCacheStats );
         const AssetManager* pAssets = engine::findSubsystem<AssetManager>();

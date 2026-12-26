@@ -1,7 +1,7 @@
 /**
  * @file CinematicActionDemoComponent.h
  * @brief 시네마틱 액션 어드벤처 요소의 시연입니다. 회수 무기 · 처형 · 분노 · 듣기 · 동행 · 장치 · 수집품 · 제작 · 진동을 런타임 규칙에 잇습니다.
- * @details 시나리오: `dev/automation/testbed/action_adventure.scenario.xml`(무대 maps/action_adventure_demo). 조작은 개발 명령 `cine.*` 입니다.
+ * @details 시나리오: `dev/game/automation/gameplay/action_adventure.scenario.xml`(무대 maps/gameplay/action_adventure_demo). 조작은 개발 명령 `cine.*` 입니다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -146,6 +146,12 @@ namespace sw
         hashed_string _barrelName{};
         PROPERTY( Category = "Actors", DisplayName = "Camera" )
         hashed_string _cameraName{};
+        PROPERTY( Required, Category = "Rules", DisplayName = "Workbench Station", Tooltip = "Station (Recipe station) the workbench stands for when the weapon is modified" )
+        hashed_string _workbenchStation{};
+        PROPERTY( DefaultName, Category = "Camera", DisplayName = "Follow Preset", Tooltip = "Camera preset (*.cameras.xml) while playing" )
+        hashed_string _followPreset{ "follow" };
+        PROPERTY( DefaultName, Category = "Camera", DisplayName = "Finisher Preset", Tooltip = "Camera preset shown during a finisher" )
+        hashed_string _finisherPreset{ "finisher" };
         PROPERTY( Category = "Actors", DisplayName = "Enemies" )
         vector<hashed_string> _listEnemyName{};
         PROPERTY( Category = "Actors", DisplayName = "Collectibles" )

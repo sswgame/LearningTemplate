@@ -12,8 +12,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
-
 SW_TEST_FILE_BEGIN( TestMechArenaSimulation )
 
 // 기체 대전 키트의 규칙: 사격 · 탄창 · 유도탄 · 근접 콤보 · 다운과 기상 · 부스트 과열 · 점프와 부유 · 변형 · 스킬 · 팀 게이지와 리스폰 · 기체 교체 · 승패 · 스냅샷 · 상태 왕복 · 카탈로그.
@@ -250,7 +248,7 @@ namespace
         bool readPatched( size_t offset, T value )
         {
             vector<uint8> listByte = StateIOTestUtil::computeStateBytes( *_world );
-            std::memcpy( listByte.data() + offset, &value, sizeof( T ) );
+            Memory::copy( listByte.data() + offset, &value, sizeof( T ) );
             return readInFreshWorld( listByte );
         }
     };
@@ -313,6 +311,29 @@ SW_TEST_CASE_F( MechArenaRulesTest, TeammatesAreNeitherLockedNorHit )
     SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::Fired ) );
     SW_EXPECT_EQUAL( 0, countEvents( MechArenaEvent::Kind::Hit ) );
     SW_EXPECT_FALSE( pilot( 0 )._lockOn.hasTarget() );
+}
+
+/**
+ * @brief [MechArenaRulesTest] 록온 버튼은 다음 적으로 넘기고, 오른쪽 끝에서는 왼쪽 끝으로 돌아온다
+ */
+SW_TEST_CASE_F( MechArenaRulesTest, LockButtonWrapsAroundTheEnemies )
+{
+    SW_REQUIRE_TRUE( open() );
+    SW_REQUIRE_TRUE( addPilot( 0, float3{}, { hashed_string( "gunner" ) } ) == 0 );
+    SW_REQUIRE_TRUE( addPilot( 1, float3{ -3.0f, 0.0f, 10.0f }, { hashed_string( "gunner" ) } ) == 1 );
+    SW_REQUIRE_TRUE( addPilot( 1, float3{ 4.0f, 0.0f, 10.0f }, { hashed_string( "gunner" ) } ) == 2 );
+    _world->start();
+    SW_EXPECT_FALSE( _world->findLockedPilot(0 ).has_value() );
+    MechInput lock;
+    lock._bLockOn = SW_TRUE;
+    for ( const int32 expected : { 1, 2, 1, 2 } )
+    {
+        _world->setInput( 0, lock );
+        step( 1 );
+        SW_EXPECT_EQUAL( expected, _world->findLockedPilot(0 ).value_or( -1 ) );
+        _world->setInput( 0, MechInput{} );
+        step( 1 );
+    }
 }
 
 /**
@@ -1054,6 +1075,16 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenElements )
 </MechCatalog>)",
                                                    "MechArenaTest" ) );
     SW_EXPECT_TRUE( catalog.getMechs().empty() );
+}
+
+/** @brief [MechArenaTest] 분류 · 스킬이 저마다 읽는 보정 밖의 이름은 파일째 거절한다. 배율 1 로 읽혀 말없이 듣지 않던 보정이다 */
+SW_TEST_CASE( MechArenaTest, CatalogRefusesUnknownModifiers )
+{
+    SW_EXPECT_LOG( "StatBlock.UnknownName" );
+    MechCatalog classCatalog;
+    SW_EXPECT_FALSE( classCatalog.loadFromDetachedText( R"(<MechCatalog><Mech id="a" name="A" lockOnBreak="1.2"/><Class id="Near" modifier="attack:1.2"/></MechCatalog>)", "MechArenaTest" ) ); // 공격은 스킬의 보정이다
+    MechCatalog skillCatalog;
+    SW_EXPECT_FALSE( skillCatalog.loadFromDetachedText( R"(<MechCatalog><Mech id="a" name="A" lockOnBreak="1.2"/><Skill id="s"><Stats melee="1.2"/></Skill></MechCatalog>)", "MechArenaTest" ) );
 }
 
 /**

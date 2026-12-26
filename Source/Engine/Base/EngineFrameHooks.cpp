@@ -56,17 +56,17 @@ namespace sw
         _listHook = FrameHookList{}; // 남은 구독을 무효화하고 저장소를 놓는다
     }
 
-    void EngineFrameHookList::notifyFrameBegin( const EngineFrameContext& context )
+    void EngineFrameHookList::notifyFrameBegin( const ScopedMemoryTag& /*memoryScope*/, const EngineFrameContext& context )
     {
         _listHook.broadcast( FramePoint::FrameBegin, context );
     }
 
-    void EngineFrameHookList::notifyAfterSceneTick( const EngineFrameContext& context )
+    void EngineFrameHookList::notifyAfterSceneTick( const ScopedMemoryTag& /*memoryScope*/, const EngineFrameContext& context )
     {
         _listHook.broadcast( FramePoint::AfterSceneTick, context );
     }
 
-    EngineFrameExit EngineFrameHookList::notifyFrameEnd( const EngineFrameContext& context )
+    EngineFrameExit EngineFrameHookList::notifyFrameEnd( const ScopedMemoryTag& /*memoryScope*/, const EngineFrameContext& context )
     {
         // 모든 관찰자를 부른다(멈추지 않는다). 여럿이 코드를 내면 처음 것의 코드다.
         EngineFrameExit exitCode = kEngineFrameRunning;

@@ -12,10 +12,12 @@
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/QuitRequestSubsystem.h"
+#include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
+#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Replay/ReplayFile.h"
 #include "Engine/World/Replay/ReplayLaunchSubsystem.h"
 #include "Engine/World/Scene/GameObjectHash.h"
@@ -34,6 +36,7 @@
 #include "Game/Framework/Runtime/Character/Replay/ReplayPlayer.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
 
+#include "Foundation/Network/DevOnlineExtension.h"
 #include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
@@ -50,16 +53,33 @@ namespace sw
 
             static GameObjectManager* findActiveManager()
             {
-                return game::findActiveObjectManager();
+                return game::ActiveSceneUtil::findActiveObjectManager();
             }
 
+            /** @brief 명령줄 기록 · 재생의 결과로 프로세스를 끝냅니다. 실패는 앞서 걸린 정상 종료(`quit` · 창 닫기)를 덮고, 먼저 걸린 실패 코드는 그대로 둔다. */
             static void requestQuit( ProcessExitCode exitCode )
             {
-                if ( QuitRequestSubsystem* const pQuit = game::findSubsystem<QuitRequestSubsystem>() )
-                    pQuit->request( exitCode );
+                QuitRequestSubsystem* const pQuit = game::findSubsystem<QuitRequestSubsystem>();
+                if ( pQuit != nullptr && pQuit->getExitCode() == ProcessExitCode::Passed )
+                    pQuit->replaceRequest( exitCode );
             }
         };
+
+        /**
+         * @struct ReplayOtherBuildDevExtension
+         * @brief 다른 빌드가 기록한 리플레이를 트는 개발 허용입니다(`DevOnlineExtension.h`). 값이 걸려 있지 않은 구성(배포)은 거절한다.
+         * @details 한 기록을 x64 와 ARM64 서버에서 틀어 결정성을 견주는 데 쓴다. 빌드 id 는 링크마다 달라 이 허용이 없으면 견줄 수 없다.
+         */
+        struct ReplayOtherBuildDevExtension
+        {
+            static SW_DECLARE_REGISTRATION_SLOT( getDevOnline, const ReplayOtherBuildDevExtension );
+        };
+
+        constexpr ReplayOtherBuildDevExtension kReplayOtherBuildDevExtension{};
     } // namespace
+
+    SW_DEFINE_DEV_ONLINE_EXTENSION( ReplayOtherBuildDevExtension, "a replay recorded by another build" )
+    SW_REGISTER_DEV_ONLINE_EXTENSION( ReplayOtherBuildDevExtension, kReplayOtherBuildDevExtension );
 
     struct ReplaySubsystem::Recording
     {
@@ -162,7 +182,11 @@ namespace sw
     void ReplaySubsystem::startLaunchRequest()
     {
         // 리플레이 하나는 씬 하나다. 첫 씬이 서고 맡긴 이동이 없을 때 건다(곧 내려갈 씬에 걸지 않는다).
-        if ( ReplaySubsystemInternal::findActiveManager() == nullptr || _sceneFlow.hasPendingSceneLoad() )
+        const GameObjectManager* const pManager = ReplaySubsystemInternal::findActiveManager();
+        if ( pManager == nullptr || _sceneFlow.hasPendingSceneLoad() )
+            return;
+        // 메시 · 클립은 워커가 읽어 도착하는 틱이 실행마다 다르다. 덜 온 씬에서 시작하면 기록에 그 틱이 들고, 이미 다 읽은 재생의 첫 틱이 갈린다.
+        if ( pManager->getPrimitiveRegistry().countAssetWaiters() > 0 || pManager->getSubsystem<SceneNavigationSubsystem>().getWaitingMeshCount() > 0 )
             return;
         _bLaunchPending                = SW_FALSE;
         ReplayLaunchSubsystem* pLaunch = game::findSubsystem<ReplayLaunchSubsystem>();
@@ -535,9 +559,16 @@ namespace sw
         const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
         if ( buildID.has_value() == false )
             return unexpected( Error{ ErrorKind::Unsupported, "this build has no build id to check the replay against" } );
-        ReplayFile file;
-        if ( file.readFile( path, *buildID ) == false )
+        // 배포는 다른 빌드의 기록을 거절한다. 개발 구성은 알리고 튼다 — 재생기가 틱마다 기록한 상태 해시와 견주어 갈라지면 멈춘다(`Replay.Diverged`).
+        const optional<uint64> expectedBuildID = DevOnlineExtension<ReplayOtherBuildDevExtension>::isRegistered() ? optional<uint64>{} : buildID;
+        ReplayFile             file;
+        if ( file.readFile( path, expectedBuildID ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the replay file was refused (see the error above)", path.c_str() } );
+        if ( file.getBuildID() != *buildID )
+        {
+            SW_LOG_WARNING_ID( "ReplaySubsystem.OtherBuild", "Replay '%#' was recorded by build %# and this build is %# - a divergence may come from code changes between the two builds", path.c_str(),
+                               file.getBuildID(), *buildID );
+        }
         return file;
     }
 

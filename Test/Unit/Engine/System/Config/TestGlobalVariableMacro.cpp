@@ -44,14 +44,14 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinedVariablesAreRegisteredAtStartup )
     SW_EXPECT_TRUE( pBoolInfo->_type == sw::GlobalVariableType::Boolean );
     SW_EXPECT_TRUE( pBoolInfo->getValue<bool>() );
     SW_EXPECT_EQUAL( sw::string( "Unit Test Bool Global Variable" ), pBoolInfo->_description );
-    SW_EXPECT_TRUE( pBoolInfo->_pData == sw::getGlobalVariableData( gv_testMacroBool ) );
+    SW_EXPECT_TRUE( pBoolInfo->_pData == sw::GlobalVariableUtil::getData( gv_testMacroBool ) );
     SW_EXPECT_TRUE( pBoolInfo->_bTestOnly );
 
     sw::GlobalVariableInfo* pIntInfo = manager.findVariable( "gv_testMacroInt" );
     SW_REQUIRE_NOT_NULL( pIntInfo );
     SW_EXPECT_TRUE( pIntInfo->_type == sw::GlobalVariableType::Int32 );
     SW_EXPECT_EQUAL( 60, pIntInfo->getValue<int32>() );
-    SW_EXPECT_TRUE( pIntInfo->_pData == sw::getGlobalVariableData( gv_testMacroInt ) );
+    SW_EXPECT_TRUE( pIntInfo->_pData == sw::GlobalVariableUtil::getData( gv_testMacroInt ) );
     SW_EXPECT_TRUE( pIntInfo->_bTestOnly ); // Shipping 에도 남는 테스트용도 표시는 같다
 
     sw::GlobalVariableInfo* pFloatInfo = manager.findVariable( "gv_testMacroFloat" );
@@ -69,6 +69,23 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinedVariablesAreRegisteredAtStartup )
 }
 
 /**
+ * @brief [GlobalVariableMacroTest] `SW_GLOBAL_VARIABLE_NAME` 은 정의 매크로가 등록한 이름이다 — 그 이름으로 찾은 정보가 변수로 찾은 정보와 같다
+ * @details 명령줄 인자 · 콘솔 줄을 짓는 쪽이 이 글을 쓴다. 값 칸(int32)과 글 칸(`GlobalString`)의 형식 검사가 다르므로 둘 다 본다.
+ */
+SW_TEST_CASE( GlobalVariableMacroTest, NameMacroIsTheRegisteredName )
+{
+    sw::GlobalVariableManager& manager = sw::engine::getSubsystem<sw::GlobalVariableManager>();
+
+    sw::GlobalVariableInfo* const pIntInfo = manager.findVariable( SW_GLOBAL_VARIABLE_NAME( gv_testMacroInt ) );
+    SW_REQUIRE_NOT_NULL( pIntInfo );
+    SW_EXPECT_TRUE( pIntInfo == manager.findVariableOf( gv_testMacroInt ) );
+
+    sw::GlobalVariableInfo* const pStringInfo = manager.findVariable( SW_GLOBAL_VARIABLE_NAME( gv_testMacroString ) );
+    SW_REQUIRE_NOT_NULL( pStringInfo );
+    SW_EXPECT_TRUE( pStringInfo == manager.findVariableOf( gv_testMacroString ) );
+}
+
+/**
  * @brief [GlobalVariableMacroTest] 정의 매크로는 첫 인자(타입)에서 저장 타입 · enum 이름 · 크기를, 변수에서 기본값을 얻는다
  * @details enum 이름은 `#type` 이라 에디터 · 명령줄이 리플렉션 enum 표를 찾는 열쇠가 되고, 크기는 `writeEnumValue` 가 쓰는 바이트 수다.
  *          스칼라는 enum 이름을 남기지 않는다.
@@ -82,7 +99,7 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinitionTakesStorageFromTypeAndDefaultF
     SW_EXPECT_TRUE( pEnumInfo->_type == sw::GlobalVariableType::Enum );
     SW_EXPECT_EQUAL( sw::string( "TestGlobalVariableMode" ), pEnumInfo->_enumType );
     SW_EXPECT_EQUAL( 1u, pEnumInfo->_typeSize );
-    SW_EXPECT_TRUE( pEnumInfo->_pData == sw::getGlobalVariableData( gv_testMacroEnum ) );
+    SW_EXPECT_TRUE( pEnumInfo->_pData == sw::GlobalVariableUtil::getData( gv_testMacroEnum ) );
     SW_EXPECT_TRUE( std::holds_alternative<int32>( pEnumInfo->_defaultValue ) );
     SW_EXPECT_EQUAL( static_cast<int32>( TestGlobalVariableMode::Second ), std::get<int32>( pEnumInfo->_defaultValue ) );
 
@@ -94,7 +111,7 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinitionTakesStorageFromTypeAndDefaultF
     modeTable._moduleName         = sw::hashed_string( "GlobalVariableMacroTestEnum" );
     modeTable._size               = 1;
     modeTable._bIsSigned          = SW_FALSE;
-    for ( const auto& [pName, value] : { std::pair<const utf8*, int64>{ "First", 0 }, std::pair<const utf8*, int64>{ "Second", 1 } } )
+    for ( const auto& [pName, value] : { sw::pair<const utf8*, int64>{ "First", 0 }, sw::pair<const utf8*, int64>{ "Second", 1 } } )
     {
         const sw::hashed_string name( pName );
         modeTable._mapNameToValue.insert_or_assign( name, value );
@@ -139,7 +156,7 @@ namespace
 
 /**
  * @brief [GlobalVariableMacroTest] 엔진의 enum 전역 변수는 리플렉션 열거자 이름을 받는다
- * @details 기동이 리플렉션 enum 표를 파서로 건다(`engine::registerGlobalVariableEnumNames`). 걸리지 않으면 `-gv_rhiBackend=Vulkan` ·
+ * @details 기동이 리플렉션 enum 표를 파서로 건다(`engine::ModuleRegistrationUtil::registerGlobalVariableEnumNames`). 걸리지 않으면 `-gv_rhiBackend=Vulkan` ·
  *          콘솔의 `gv_rhiBackend Vulkan` 이 숫자만 받아 거절된다. 같은 enum 형식(`RHIBackend`)의 케이스 전용 변수로 본다.
  */
 SW_TEST_CASE( GlobalVariableMacroTest, EngineEnumVariableTakesEnumeratorNames )

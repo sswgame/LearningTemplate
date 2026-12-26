@@ -18,7 +18,6 @@ namespace sw
             static constexpr float32  kZoneCosine        = 0.7071f; ///< 앞 · 뒤 90 도
             static constexpr float32  kArriveDistance    = 0.3f;
             static constexpr float32  kBossReach         = 4.0f; ///< 대상이 이보다 멀면 보스가 다가간다
-            static constexpr float32  kBossSpeed         = 2.0f;
             static constexpr float32  kBossRoam          = 4.0f; ///< 보스가 가운데에서 벗어나는 한계
             static constexpr float32  kItemRange         = 6.0f;
             static constexpr Duration kReviveDelay       = Duration::fromSeconds( 3 );
@@ -86,8 +85,8 @@ namespace sw
                     engraving.merge( catalog.getEngravings()[static_cast<size_t>( slot )]._statsPerLevel, static_cast<float32>( build.getEngravingLevel( slot ) ) );
                 }
             }
-            member._backScale = engraving.getValue( hashed_string( "back" ) );
-            member._maxHealth = classDef._maxHealth * ( 1.0f + engraving.getValue( hashed_string( "health" ) ) );
+            member._backScale = engraving.getValue( hashed_string( BossRaidStat::kBack ) );
+            member._maxHealth = classDef._maxHealth * ( 1.0f + engraving.getValue( hashed_string( BossRaidStat::kHealth ) ) );
 
             HealthRules rules;
             rules._maxHealth = member._maxHealth;
@@ -112,15 +111,15 @@ namespace sw
                 }
                 const float32 gemDamage   = gem == BossRaidGemKind::Damage ? 1.0f + catalog.getRules()._gemDamage : 1.0f;
                 const float32 gemCooldown = gem == BossRaidGemKind::Cooldown ? 1.0f - catalog.getRules()._gemCooldownCut : 1.0f;
-                const float32 cooldown    = MathUtil::max( Internal::kMinCooldownScale, 1.0f + stats.getValue( hashed_string( "cooldown" ) ) );
+                const float32 cooldown    = MathUtil::max( Internal::kMinCooldownScale, 1.0f + stats.getValue( hashed_string( BossRaidStat::kCooldown ) ) );
 
                 BossRaidSkillStats value;
-                value._damage      = skill._damage * ( 1.0f + stats.getValue( hashed_string( "damage" ) ) ) * gemDamage;
-                value._stagger     = skill._stagger * ( 1.0f + stats.getValue( hashed_string( "stagger" ) ) );
-                value._range       = skill._range + stats.getValue( hashed_string( "range" ) );
+                value._damage      = skill._damage * ( 1.0f + stats.getValue( hashed_string( BossRaidStat::kDamage ) ) ) * gemDamage;
+                value._stagger     = skill._stagger * ( 1.0f + stats.getValue( hashed_string( BossRaidStat::kStagger ) ) );
+                value._range       = skill._range + stats.getValue( hashed_string( BossRaidStat::kRange ) );
                 value._cooldown    = skill._cooldown.scaledBy( cooldown * gemCooldown );
-                value._destruction = skill._destruction + stats.getValue( hashed_string( "destruction" ) );
-                value._bCounter    = skill._bCounter || stats.getValue( hashed_string( "counter" ) ) > 0.0f;
+                value._destruction = skill._destruction + stats.getValue( hashed_string( BossRaidStat::kDestruction ) );
+                value._bCounter    = skill._bCounter || stats.getValue( hashed_string( BossRaidStat::kCounter ) ) > 0.0f;
                 member._listSkill.push_back( value );
             }
             member._listCooldown.resize( member._listSkill.size() );
@@ -153,6 +152,10 @@ namespace sw
         _staggerCount  = 0;
         _bEnraged      = false;
         _stage         = BossRaidPhase::Fight;
+        for ( BossRaidCommand& held : _arrRemoteCommand )
+        {
+            held.clearPresses(); // 준비 화면에서 누른 것이 첫 걸음에 나가지 않게
+        }
         return true;
     }
 
@@ -174,7 +177,44 @@ namespace sw
             if ( member._listCooldown.size() != member._listSkill.size() || member._health.replaceSettings( rules ) == false )
                 return false;
         }
-        return true;
+        return hasValidIndices();
+    }
+
+    bool BossRaidEncounter::hasValidIndices() const
+    {
+        const BossRaidGateDef& gate         = *findGate();
+        const int32            patternCount = static_cast<int32>( gate._listPattern.size() );
+        const int32            gimmickCount = static_cast<int32>( gate._listGimmick.size() );
+        const int32            orderCount   = static_cast<int32>( _listOrder.size() );
+        // 예고가 차는 중이면 그 패턴이 있어야 한다(`hitPattern` 이 번호로 바로 찾는다)
+        const bool bIdlePattern = _patternIndex == kNoIndex && _windup.isActive() == false;
+        const bool bPattern     = bIdlePattern || ( 0 <= _patternIndex && _patternIndex < patternCount );
+        const bool bGimmick     = 0 <= _gimmickIndex && _gimmickIndex <= gimmickCount;
+        const bool bTarget      = 0 <= _targetIndex && _targetIndex < kPartySize;
+        const bool bOrderStep   = 0 <= _orderStep && _orderStep <= orderCount;
+        const bool bOrder       = bOrderStep && orderCount <= kOrderLength;
+        const bool bInside      = bPattern && bGimmick && bTarget && bOrder;
+        if ( bInside == false )
+            return false;
+        for ( const int32 pillar : _listOrder )
+        {
+            const bool bPillar = 0 <= pillar && pillar < kPillarCount;
+            if ( bPillar == false )
+                return false;
+        }
+        for ( const BossRaidMember& member : _listMember )
+        {
+            const bool bColor = 0 <= member._color && member._color < kColorCount;
+            if ( bColor == false )
+                return false;
+        }
+        if ( _stage != BossRaidPhase::Gimmick )
+            return true;
+        // 기믹 단계면 열린 기믹이 있고, 순서 기믹은 밟을 차례가 남아 있어야 한다(`updateGimmick` 이 그대로 찾는다)
+        const BossRaidMechanicDef* const pGimmick = findGimmick();
+        if ( pGimmick == nullptr )
+            return false;
+        return pGimmick->_kind != BossRaidMechanicKind::Order || ( orderCount == kOrderLength && _orderStep < orderCount );
     }
 
     void BossRaidEncounter::update( float32 deltaTime, const BossRaidCommand& command, bool bAutoPlay )
@@ -214,12 +254,47 @@ namespace sw
             failRaid();
     }
 
+    bool BossRaidEncounter::commandMember( int32 memberIndex, const BossRaidCommand& command )
+    {
+        const bool bRemoteSeat = 1 <= memberIndex && memberIndex < kPartySize;
+        if ( bRemoteSeat == false )
+            return false;
+        _arrRemoteCommand[static_cast<size_t>( memberIndex )].merge( command );
+        _remoteMask |= 1u << memberIndex;
+        return true;
+    }
+
+    void BossRaidEncounter::releaseMember( int32 memberIndex )
+    {
+        const bool bRemoteSeat = 1 <= memberIndex && memberIndex < kPartySize;
+        if ( bRemoteSeat == false )
+            return;
+        _arrRemoteCommand[static_cast<size_t>( memberIndex )] = BossRaidCommand{};
+        _remoteMask &= ~( 1u << memberIndex );
+    }
+
+    int32 BossRaidEncounter::countRemoteMembers() const
+    {
+        return static_cast<int32>( MathUtil::countSetBits( _remoteMask ) );
+    }
+
+    BossRaidCommand BossRaidEncounter::takeRemoteCommand( int32 index )
+    {
+        BossRaidCommand&      held    = _arrRemoteCommand[static_cast<size_t>( index )];
+        const BossRaidCommand command = held;
+        held.clearPresses();
+        return command;
+    }
+
     void BossRaidEncounter::updateMembers( float32 deltaTime, const BossRaidCommand& command, bool bAutoPlay )
     {
         const GameSeconds frameTime{ deltaTime };
         for ( int32 index = 0; index < kPartySize; ++index )
         {
             BossRaidMember& member = _listMember[static_cast<size_t>( index )];
+            // 쓰러져 있는 동안의 누름도 여기서 버린다(되살아난 걸음에 한꺼번에 나가지 않게)
+            const bool            bRemote       = ( _remoteMask & ( 1u << index ) ) != 0;
+            const BossRaidCommand remoteCommand = bRemote ? takeRemoteCommand( index ) : BossRaidCommand{};
             member._health.update( frameTime );
             member._identity.update( frameTime );
             for ( Countdown& cooldown : member._listCooldown )
@@ -235,7 +310,10 @@ namespace sw
             if ( _stage == BossRaidPhase::Cleared )
                 continue;
             const bool bOwnCommand = index == 0 && bAutoPlay == false;
-            applyCommand( index, bOwnCommand ? command : makeBotCommand( index ), deltaTime );
+            if ( bOwnCommand )
+                applyCommand( index, command, deltaTime );
+            else
+                applyCommand( index, bRemote ? remoteCommand : makeBotCommand( index ), deltaTime );
         }
     }
 
@@ -345,19 +423,28 @@ namespace sw
         return command;
     }
 
+    float2 BossRaidEncounter::computeMove( int32 memberIndex, const float2& position, const float2& move, float32 seconds ) const
+    {
+        const BossRaidMember&   member   = _listMember[static_cast<size_t>( memberIndex )];
+        const BossRaidClassDef& classDef = _pCatalog->getClasses()[static_cast<size_t>( member._classIndex )];
+        const float2            next     = BossRaidEncounterInternal::clampToRadius( position + move.clampedToLength( 1.0f ) * ( classDef._speed * seconds ), kArenaRadius );
+        const float2            fromBoss = next - _bossPosition;
+        if ( fromBoss.getLength() < kBossRadius )
+            return _bossPosition + fromBoss.normalizedOr( -_bossFacing, MathUtil::kLooseEpsilon ) * kBossRadius;
+        return next;
+    }
+
+    bool BossRaidEncounter::canMove( int32 memberIndex ) const
+    {
+        const bool bRunning = _pCatalog != nullptr && ( _stage == BossRaidPhase::Fight || _stage == BossRaidPhase::Gimmick );
+        return bRunning && _listMember[static_cast<size_t>( memberIndex )]._health.isAlive();
+    }
+
     void BossRaidEncounter::applyCommand( int32 index, const BossRaidCommand& command, float32 deltaTime )
     {
-        using Internal = BossRaidEncounterInternal;
-
         BossRaidMember&         member   = _listMember[static_cast<size_t>( index )];
         const BossRaidClassDef& classDef = _pCatalog->getClasses()[static_cast<size_t>( member._classIndex )];
-
-        const float2 move     = command._move.clampedToLength( 1.0f );
-        float2       position = Internal::clampToRadius( member._position + move * ( classDef._speed * deltaTime ), kArenaRadius );
-        const float2 fromBoss = position - _bossPosition;
-        if ( fromBoss.getLength() < kBossRadius )
-            position = _bossPosition + fromBoss.normalizedOr( -_bossFacing, MathUtil::kLooseEpsilon ) * kBossRadius;
-        member._position = position;
+        member._position                 = computeMove( index, member._position, command._move, deltaTime );
 
         if ( command._bIdentity )
             (void)member._identity.tryActivate( classDef._identity );
@@ -518,7 +605,7 @@ namespace sw
         const float2 turned   = _bossFacing + ( wanted - _bossFacing ) * MathUtil::min( 1.0f, gate._turnRate * deltaTime );
         _bossFacing           = turned.normalizedOr( wanted, MathUtil::kLooseEpsilon );
         if ( toTarget.getLength() > Internal::kBossReach )
-            _bossPosition = Internal::clampToRadius( _bossPosition + wanted * ( Internal::kBossSpeed * deltaTime ), Internal::kBossRoam );
+            _bossPosition = Internal::clampToRadius( _bossPosition + wanted * ( kBossSpeed * deltaTime ), Internal::kBossRoam );
 
         (void)_interval.update( frameTime );
         if ( _interval.isActive() == false )
@@ -568,19 +655,75 @@ namespace sw
         const float32             damage  = pattern._damage * ( _bEnraged ? findGate()->_enrageDamageScale : 1.0f ) * computePartyGuard();
         for ( BossRaidMember& member : _listMember )
         {
-            if ( member._health.isAlive() == false || isInPattern( member._position ) == false )
-                continue;
-            const HealthDamageResult applied = member._health.applyDamage( damage );
-            member._identity.addDamageTaken( _pCatalog->getClasses()[static_cast<size_t>( member._classIndex )]._identity, static_cast<int32>( applied._healthDamage ) );
-            if ( applied._bDied != SW_TRUE )
-                continue;
-            ++member._deaths;
-            if ( _revivesLeft > 0 )
-            {
-                --_revivesLeft;
-                member._reviveTimer.start( BossRaidEncounterInternal::kReviveDelay );
-            }
+            if ( member._health.isAlive() && isInPattern( member._position ) )
+                damageMember( member, damage );
         }
+    }
+
+    void BossRaidEncounter::damageMember( BossRaidMember& member, float32 damage )
+    {
+        const HealthDamageResult applied = member._health.applyDamage( damage );
+        member._identity.addDamageTaken( _pCatalog->getClasses()[static_cast<size_t>( member._classIndex )]._identity, static_cast<int32>( applied._healthDamage ) );
+        if ( applied._bDied != SW_TRUE )
+            return;
+        ++member._deaths;
+        if ( _revivesLeft > 0 )
+        {
+            --_revivesLeft;
+            member._reviveTimer.start( BossRaidEncounterInternal::kReviveDelay );
+        }
+    }
+
+    bool BossRaidEncounter::hurtMember( int32 index, float32 damage )
+    {
+        const bool bValid = _stage == BossRaidPhase::Fight && 0 <= index && index < static_cast<int32>( _listMember.size() );
+        if ( bValid == false || _listMember[static_cast<size_t>( index )]._health.isAlive() == false )
+            return false;
+        damageMember( _listMember[static_cast<size_t>( index )], damage );
+        return true;
+    }
+
+    bool BossRaidEncounter::openGimmick( const hashed_string& gimmickID )
+    {
+        const BossRaidGateDef* const pGate = findGate();
+        if ( pGate == nullptr || _stage != BossRaidPhase::Fight )
+            return false;
+        for ( size_t index = static_cast<size_t>( _gimmickIndex ); index < pGate->_listGimmick.size(); ++index )
+        {
+            const BossRaidMechanicDef& gimmick = pGate->_listGimmick[index];
+            if ( gimmick._id != gimmickID )
+                continue;
+            (void)_bossHealth.applyDamage( MathUtil::max( 0.0f, _bossHealth.getHealth() - gimmick._healthBelow * pGate->_health._maxHealth ) );
+            _gimmickIndex = static_cast<int32>( index );
+            return true;
+        }
+        return false;
+    }
+
+    void BossRaidEncounter::fillSummonGauge()
+    {
+        if ( _pCatalog != nullptr )
+            _summonGauge = _pCatalog->getRules()._summonCapacity;
+    }
+
+    int32 BossRaidEncounter::countAliveMembers() const
+    {
+        int32 count = 0;
+        for ( const BossRaidMember& member : _listMember )
+        {
+            count += member._health.isAlive() ? 1 : 0;
+        }
+        return count;
+    }
+
+    float32 BossRaidEncounter::computePartDamage() const
+    {
+        float32 damage = 0.0f;
+        for ( size_t index = 0; index < _bossStrike.getPartCount(); ++index )
+        {
+            damage += _bossStrike.getPart( index )._damage;
+        }
+        return damage;
     }
 
     void BossRaidEncounter::startGimmick()

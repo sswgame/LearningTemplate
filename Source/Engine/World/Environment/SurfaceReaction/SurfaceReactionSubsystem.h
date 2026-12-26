@@ -8,6 +8,7 @@
  *            아니면 미끄러짐이 문턱 이상일 때 끌림이다. 접촉 하나에 반복 소리 하나를 쥐고(동시 상한), 속도를 소리 파라미터로 넘겨 음량 · 음높이를 움직이고, 끝 사건에 놓는다.
  *            유지 사건은 opt-in 이라 끌림 · 구름을 낼 강체의 `_bNotifyContactStay` 를 켠다(언리얼 bNotifyRigidBodyCollision · Godot contact_monitor 처럼 몸의 깃발).
  *          언리얼 Physical Material + OnComponentHit/Rigid Body 충돌 이벤트, 유니티 OnCollisionEnter/Stay 의 relativeVelocity 로 게임마다 손으로 짜던 일을 데이터 한 벌로 둔다.
+ *          - 입수: 물은 물리 바디가 아니라 높이 질의라 접촉 사건이 없다. 물 위에 있던 동적 강체가 수면 아래로 든 순간을 `WaterEntryTracker` 가 물 종류의 시작 사건으로 만들어 같은 해석기에 넣는다.
  *          반응 줄은 두 표면 가운데 A 쪽을 먼저 보고(표 조회 해시 한 번), 그 사건의 줄이 없을 때만 B 쪽을 본다. 문턱 · 억제 · 상한은 `EngineConfig::_rigidBodyReaction` 이다.
  *          보이고 들리는 것뿐이라 전용 서버(`build::kWithClientCode` 가 거짓)는 돌지 않는다.
  */
@@ -17,6 +18,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MatrixMath.h"
@@ -105,6 +107,29 @@ namespace sw
     };
 
     /**
+     * @class WaterEntryTracker
+     * @brief 동적 강체의 중심이 수면을 위에서 아래로 지난 순간을 충돌 시작 사건으로 바꿉니다(파일 머리말). 게임 스레드에서만 씁니다.
+     * @details 지난 호출에서 물 위에 있던 바디만 본다 — 물속에서 생기거나, 물가 옆에서 수면보다 낮게 들어오거나, 물속에서 깨어난 바디는 수면을 치지 않았다.
+     *          shortcut: 중심 하나로 본다. 바디보다 얕은 물(웅덩이)은 내지 않는다. 필요해지면 셰이프의 가장 낮은 점으로 바꾼다.
+     */
+    class SW_API WaterEntryTracker
+    {
+    public:
+        /**
+         * @brief 이번 프레임에 @p minSpeed(m/s) 이상으로 내려가며 수면을 지난 바디마다 사건을 @p outListEvent 끝에 붙입니다.
+         * @details 표면은 두 쪽 모두 그 물의 종류다(비면 표의 물 종류 — `resolve` 의 이름 없는 표면으로 넘긴다). 강체의 재질을 적으면 충돌 줄 없는 물(용암)이 강체의 부딪힘 소리를 낸다.
+         *          충격량은 질량 × 내려가는 속력, 점은 수면, 법선은 위쪽이다.
+         */
+        void collect( const GameObjectManager& manager, float32 minSpeed, vector<PhysicsContactEvent3D>& outListEvent );
+        /** @brief 기억을 비웁니다(씬을 비운다). */
+        void clear();
+
+    private:
+        unordered_set<uint64> _uniqueAboveWater{};     ///< 지난 호출에서 물 위에 있던 바디(`PhysicsBodyHandle::getPacked`)
+        unordered_set<uint64> _uniqueNextAboveWater{}; ///< 이번 호출에서 모으는 집합(용량을 다시 쓴다)
+    };
+
+    /**
      * @class SurfaceReactionSubsystem
      * @brief 씬마다 하나 있는 표면 반응 내기입니다(파일 머리말). 강체 접촉의 반응과, 다른 쪽(탄 맞음)이 부르는 반응 데칼을 냅니다.
      */
@@ -114,7 +139,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 접촉을 소리 · 효과 · 데칼로 바꾼다. 다음 틱 상태에 닿지 않는다.
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        SW_SUBSYSTEM_NAME( "SurfaceReactionSubsystem" );
+        SW_SUBSYSTEM_NAME( "SurfaceReactionSubsystem", MemoryTag::Scene );
 
         explicit SurfaceReactionSubsystem( GameObjectManager& manager );
         ~SurfaceReactionSubsystem() override;
@@ -122,12 +147,12 @@ namespace sw
         SurfaceReactionSubsystem( const SurfaceReactionSubsystem& )            = delete;
         SurfaceReactionSubsystem& operator=( const SurfaceReactionSubsystem& ) = delete;
 
-        /** @brief 이번 프레임의 물리 접촉 사건(3D · 2D)을 판정해 냅니다. */
+        /** @brief 이번 프레임의 물리 접촉 사건(3D · 2D)과 강체의 입수를 판정해 냅니다. */
         void update( GameSeconds deltaTime ) override;
         /** @brief 잡은 반복 소리를 놓고 기억 · 데칼 목록을 비웁니다. */
         void onSceneCleared() override;
 
-        /** @brief 반응 줄 @p reaction 의 효과 · 소리 · 데칼을 @p point(밖 법선 @p normal)에 한 번 냅니다. 접촉 · 탄 맞음이 함께 쓴다. @p effectPoolSize 는 표의 `_stepEffectPoolSize` 입니다. */
+        /** @brief 반응 줄 @p reaction 의 효과 · 소리 · 데칼 · 물결을 @p point(밖 법선 @p normal)에 한 번 냅니다. 접촉 · 탄 맞음이 함께 쓴다. @p effectPoolSize 는 표의 `_stepEffectPoolSize` 입니다. */
         void play( const SurfaceReactionDef& reaction, const float3& point, const float3& normal, uint32 effectPoolSize );
         /** @brief 반응 줄 @p reaction 의 데칼을 @p point 의 면(밖 법선 @p normal)에 세웁니다(아래 `spawnDecal`). 줄에 데칼이 없으면 아무것도 하지 않는다. */
         void spawnDecal( const SurfaceReactionDef& reaction, const float3& point, const float3& normal );
@@ -172,6 +197,8 @@ namespace sw
         shared_ptr<const SurfaceKindCatalog>         _pTable;            ///< 잡은 반복 소리의 줄이 사는 표(`_tableRef` 가 새 판으로 옮기면 소리를 모두 놓고 바꾼다)
         unordered_map<PhysicsBodyPairKey, LoopVoice> _mapVoice;          ///< 짝 → 잡은 반복 소리
         vector<SurfaceReactionRequest>               _listRequest;       ///< 프레임마다 다시 쓰는 일 목록
+        WaterEntryTracker                            _waterEntryTracker; ///< 물 위에 있던 강체를 기억한다
+        vector<PhysicsContactEvent3D>                _listWaterEntry;    ///< 프레임마다 다시 쓰는 입수 사건
         vector<GameObjectHandle>                     _listDecal;         ///< 세운 반응 데칼(오래된 것부터)
         hashed_string                                _lastReactionSound; ///< 마지막에 낸 반응 소리(씬을 비우면 빈 이름)
         float64                                      _now;               ///< 이 씬의 반응 시계(초)

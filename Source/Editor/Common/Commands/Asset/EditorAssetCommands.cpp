@@ -45,7 +45,8 @@ namespace sw::editor
                     return nullptr;
                 }
 
-                GameObject* pSpawned = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().spawn( pManager, pPath, SpawnLifetime::Persistent );
+                PrefabCache& prefabCache = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
+                GameObject*  pSpawned    = prefabCache.spawn( pManager, pPath, SpawnLifetime::Persistent );
                 if ( pSpawned == nullptr )
                 {
                     SW_LOG_WARNING_ID( "EditorAssetCommands.FailedSpawnPrefab", "Failed to spawn prefab: %#", pPath );
@@ -55,7 +56,8 @@ namespace sw::editor
                 if ( desc._pParent != nullptr && pSpawned->attachToParent( desc._pParent ) == false )
                     SW_LOG_WARNING_ID( "EditorAssetCommands.SpawnedPrefabCouldNot", "Spawned prefab could not be put under '%#' - it stays at the root", desc._pParent->getName().c_str() );
 
-                editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pSpawned, pPath );
+                const shared_ptr<const PrefabAsset> pPrefab = prefabCache.loadPrefab( pPath ); // 방금 스폰한 캐시의 판이다
+                editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pSpawned, pPath, pPrefab != nullptr ? pPrefab->getSourceHash() : 0 );
 
                 SceneComponent* pSceneComponent = desc._pPose != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
                 if ( pSceneComponent != nullptr )
@@ -86,7 +88,7 @@ namespace sw::editor
                         SW_LOG_WARNING_ID( "EditorAssetCommands.DropNotInside", "%#: '%#' is not inside the content tree - nothing was placed", pAction, pPath );
                         return nullptr;
                     }
-                    const string name{ PathText::removeExtension( PathText::getFileNamePart( pPath ) ) };
+                    const string name{ PathUtil::removeExtension( PathUtil::getFileNamePart( pPath ) ) };
                     GameObject*  pSpawned = pManager->createGameObject( hashed_string( name.c_str() ) );
                     if ( pSpawned != nullptr )
                         build( *pSpawned, assetID );
@@ -128,10 +130,13 @@ namespace sw::editor
         if ( pActions != nullptr && pActions->open( relativePath ) )
             return true;
         // 전용 패널도 여는 동작도 없는 종류(Data 의 `*.vfx.xml` 등)는 문서 패널이 포커스 경로로 연다(`EditorDocumentPanel::getMatchingFocusedPath`).
-        // 이 층(명령)은 패널 관리자를 볼 수 없다. 아는 종류면 포커스를 세우고, 받는 문서 패널이 그 경로를 연다(없으면 브라우저처럼 선택만 남는다).
+        // 이 층(명령)은 패널 관리자를 볼 수 없다. 아는 종류면 포커스를 세우고 그 경로를 받는 패널을 열라고 셸에 청한다(받는 패널이 없으면 선택만 남는다).
+        // 포커스만 세우면 그 창이 이미 열려 있을 때만 문서가 열려, 콘텐츠 브라우저에서 두 번 눌러도 아무 일이 없었다.
         if ( EditorAssetTypeRegistry::findKind( relativePath ).isUnknown() )
             return false;
-        editor::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
+        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+        workspace.setFocusedAssetPath( string{ relativePath }.c_str() );
+        workspace.requestOpenPanelForDocument( relativePath );
         return true;
     }
 

@@ -65,7 +65,7 @@ namespace sw
     };
 
     /** @brief `SW_GAME_ACTION` 이 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( ActionRegistrar, ActionEntry );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ActionAutoRegister, ActionEntry );
 } // namespace sw
 
 /**
@@ -76,4 +76,4 @@ namespace sw
  * @param pFunction `ActionResult( ActionContext&, const TParams& )` 함수의 주소
  */
 #define SW_GAME_ACTION( varName, pName, TParams, pFunction ) \
-    SW_STATIC_REGISTRATION( gameAction, ::sw::ActionEntry, ::sw::ActionRegistrar, varName, pName, &::sw::InstancedStructOps::of<TParams>(), &::sw::ActionThunk<TParams, pFunction>::call )
+    SW_STATIC_REGISTRATION( gameAction, ::sw::ActionEntry, ::sw::ActionAutoRegister, varName, pName, &::sw::InstancedStructOps::of<TParams>(), &::sw::ActionThunk<TParams, pFunction>::call )

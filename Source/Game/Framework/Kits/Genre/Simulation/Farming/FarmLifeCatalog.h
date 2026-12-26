@@ -180,6 +180,7 @@ namespace sw
         const vector<FarmOreDef>&     getOres() const { return _listOre; }
         const vector<FarmStockDef>&   getStocks() const { return _listStock; }
         const vector<FarmFoodDef>&    getFoods() const { return _listFood; }
+        const vector<FarmAnimalDef>&  getAnimals() const { return _animalCatalog.getAll(); }
         const FarmAnimalDef*          findAnimal( const hashed_string& animalID ) const { return _animalCatalog.find( animalID ); }
         const FarmProjectDef*         findProject( const hashed_string& projectID ) const { return _projectCatalog.find( projectID ); }
         const vector<FarmProjectDef>& getProjects() const { return _projectCatalog.getAll(); }

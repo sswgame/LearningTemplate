@@ -7,39 +7,15 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
+#include "Dev/Tools/DevToolsVariables.h"
 
+#include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationUserDataRoot )
 
 // AutomationUserDataRootTest — 시나리오 실행의 사용자 데이터 뿌리가 자동화 폴더(`Automation`) 밖이면 세션 시작이 거절되는 규칙(`validateUnderBase` · `resolve`)과
 // 사람의 폴더가 바뀌었는지 보는 도장(`UserDataFolderStat`)(nogpu).
-
-namespace
-{
-    /** @brief 시험 동안 `SW_USER_DATA_ROOT` 를 바꾸고 끝에 되돌립니다. */
-    class ScopedUserDataRoot
-    {
-    public:
-        ScopedUserDataRoot()
-            : _bHadValue{ static_cast<uint8>( sw::Process::tryReadEnvironment( sw::kUserDataRootVariable, _previous ) ? SW_TRUE : SW_FALSE ) }
-        {
-        }
-        ~ScopedUserDataRoot()
-        {
-            if ( _bHadValue )
-                (void)sw::Process::trySetEnvironment( sw::kUserDataRootVariable, _previous ); // 소멸자에서는 알릴 길이 없다 — 읽은 이름이라 유효하다
-            else
-                (void)sw::Process::tryUnsetEnvironment( sw::kUserDataRootVariable ); // 위와 같다
-        }
-        ScopedUserDataRoot( const ScopedUserDataRoot& )            = delete;
-        ScopedUserDataRoot& operator=( const ScopedUserDataRoot& ) = delete;
-
-    private:
-        sw::string _previous;
-        uint8      _bHadValue : 1;
-    };
-} // namespace
 
 /**
  * @brief [AutomationUserDataRootTest] 자동화 폴더 아래만 통과하고, 그 폴더 자신 · 이름이 겹치는 옆 폴더 · `..` 로 벗어나는 경로 · 상대 경로는 거절한다
@@ -66,7 +42,7 @@ SW_TEST_CASE( AutomationUserDataRootTest, OnlyRootsUnderTheAutomationFolderPass 
     }
     SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateUnderBase( "Automation/Runs/12-34/userdata", base ).has_value() );
     root.clear();
-    root.appendFormat( "%#/Other", sw::PathText::getFolderPart( base ) );
+    root.appendFormat( "%#/Other", sw::PathUtil::getFolderPart( base ) );
     SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateUnderBase( root.view(), base ).has_value() );
 }
 
@@ -78,7 +54,7 @@ SW_TEST_CASE( AutomationUserDataRootTest, CaseOnlyDifferenceFollowsTheOSRule )
 {
     const sw::string                                  base = sw::AutomationUserDataRoot::getBaseFolder().str(); // `.../Automation`
     sw::StringBuilder<sw::constant::buffer::kMax1024> otherCasedBuilder;
-    otherCasedBuilder.appendFormat( "%#/automation/Runs/12-34", sw::PathText::getFolderPart( base ) );
+    otherCasedBuilder.appendFormat( "%#/automation/Runs/12-34", sw::PathUtil::getFolderPart( base ) );
     const sw::string_view otherCased = otherCasedBuilder.view();
 #if defined( SW_PLATFORM_WINDOWS )
     SW_EXPECT_TRUE( sw::AutomationUserDataRoot::validateUnderBase( otherCased, base ).has_value() );
@@ -91,31 +67,45 @@ SW_TEST_CASE( AutomationUserDataRootTest, CaseOnlyDifferenceFollowsTheOSRule )
 
 /**
  * @brief [AutomationUserDataRootTest] 상태 자리 변수가 사람의 폴더 자신이거나 그 아래면 거절하고, 자동화 폴더 · 이름만 겹치는 옆 폴더는 받는다. 백엔드별 부모는 상태 자리 인자를 찾아낸다
- * @details 변이: 폴더 자신 판정을 빼면 `State/Editor` 그대로가, 인자 이름 비교를 앞머리로 하면 `-gv_editorStateDirX` 가 걸려 이 시험이 진다.
+ * @details 변이: 폴더 자신 판정을 빼면 `State/Editor` 그대로가, 인자 이름 비교를 앞머리로 하면 이름 뒤에 글자가 더 붙은 인자가 걸려 이 시험이 진다.
  */
 SW_TEST_CASE( AutomationUserDataRootTest, StatePathsMayNotPointAtThePersonFolders )
 {
     const sw::string                                  base = sw::AutomationUserDataRoot::getBaseFolder().str();
     sw::StringBuilder<sw::constant::buffer::kMax1024> path;
-    path.appendFormat( "%#/PersonEditor", sw::PathText::getFolderPart( base ) );
+    path.appendFormat( "%#/PersonEditor", sw::PathUtil::getFolderPart( base ) );
     const sw::string             person( path.view() );
     const sw::vector<sw::string> listPerson{ person };
-    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateStatePath( "gv_editorStateDir", person, listPerson ).has_value() );
+    using sw::gv_editorStateDir;
+    using sw::gv_userSettingsFile;
+    const sw::string_view editorStateDir   = SW_GLOBAL_VARIABLE_NAME( gv_editorStateDir );
+    const sw::string_view userSettingsFile = SW_GLOBAL_VARIABLE_NAME( gv_userSettingsFile );
+    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateStatePath( editorStateDir, person, listPerson ).has_value() );
     path.clear();
     path.appendFormat( "%#/usersettings.json", person );
-    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateStatePath( "gv_userSettingsFile", path.view(), listPerson ).has_value() );
+    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateStatePath( userSettingsFile, path.view(), listPerson ).has_value() );
     path.clear();
     path.appendFormat( "%#2", person );
-    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::validateStatePath( "gv_editorStateDir", path.view(), listPerson ).has_value() );
+    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::validateStatePath( editorStateDir, path.view(), listPerson ).has_value() );
     path.clear();
     path.appendFormat( "%#/statedir.layout", base );
-    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::validateStatePath( "gv_editorStateDir", path.view(), listPerson ).has_value() );
+    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::validateStatePath( editorStateDir, path.view(), listPerson ).has_value() );
     SW_EXPECT_FALSE( sw::AutomationUserDataRoot::makePersonFolders().empty() ); // 적어도 `State/Editor`
 
-    const sw::optional<sw::string> shared = sw::AutomationUserDataRoot::findSharedStateArgument( { "-unattended", "-gv_editorStateDir=C:/x", "-gv_firstScene=a" } );
-    SW_EXPECT_TRUE( shared.has_value() && *shared == "-gv_editorStateDir=C:/x" );
-    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::findSharedStateArgument( { "-unattended", "-gv_editorStateDirX=C:/x", "-gv_userSettingsFileName" } ).has_value() );
-    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::findSharedStateArgument( { "-gv_userSettingsFile=a.json" } ).has_value() );
+    sw::vector<sw::string> listShared{ "-unattended" };
+    sw::StringBuilder<>::emplaceFormatTo( listShared, "-%#=C:/x", editorStateDir );
+    listShared.push_back( "-gv_firstScene=a" );
+    const sw::optional<sw::string> shared = sw::AutomationUserDataRoot::findSharedStateArgument( listShared );
+    SW_EXPECT_TRUE( shared.has_value() && *shared == listShared[1] );
+
+    sw::vector<sw::string> listLongerName{ "-unattended" };
+    sw::StringBuilder<>::emplaceFormatTo( listLongerName, "-%#X=C:/x", editorStateDir );
+    sw::StringBuilder<>::emplaceFormatTo( listLongerName, "-%#Name", userSettingsFile );
+    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::findSharedStateArgument( listLongerName ).has_value() );
+
+    sw::vector<sw::string> listSettings;
+    sw::StringBuilder<>::emplaceFormatTo( listSettings, "-%#=a.json", userSettingsFile );
+    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::findSharedStateArgument( listSettings ).has_value() );
 }
 
 /**
@@ -124,11 +114,11 @@ SW_TEST_CASE( AutomationUserDataRootTest, StatePathsMayNotPointAtThePersonFolder
  */
 SW_TEST_CASE( AutomationUserDataRootTest, SessionRejectsRootOutsideTheAutomationFolder )
 {
-    ScopedUserDataRoot                                restore;
+    const sw::test::ScopedEnvironmentVariable restore{ sw::kUserDataRootVariable };
     const sw::string                                  platformFolder = sw::UserDataPath::findPlatformDataFolder( "" ).str();
     sw::StringBuilder<sw::constant::buffer::kMax1024> path;
     if ( platformFolder.empty() )
-        path.appendFormat( "%#/Other", sw::PathText::getFolderPart( sw::AutomationUserDataRoot::getBaseFolder().str() ) );
+        path.appendFormat( "%#/Other", sw::PathUtil::getFolderPart( sw::AutomationUserDataRoot::getBaseFolder().str() ) );
     else
         path.append( sw::string_view{ platformFolder } );
     const sw::string outside( path.view() );

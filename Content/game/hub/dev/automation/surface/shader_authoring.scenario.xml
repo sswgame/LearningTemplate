@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  직접 쓴 셰이더를 화면에 붙이는 길 — 같은 식을 두 방법으로 그린 두 장이 같은지 본다.
+  custom_graph 는 Custom 노드의 본문 · CustomFunction 노드의 .hlsli · 팩 노드(testbed.matnodes.xml)의 식으로 만든 그래프 머티리얼이고,
+  hand_written 은 손으로 쓴 .hlsl 을 연결한 .material 이다. 어느 한쪽의 식이 바뀌거나 셰이더가 그려지지 않으면 두 장이 갈린다.
+  음성 대조: 띠 수만 바꾼 자식 머티리얼은 달라야 한다(같기만 한 판정은 둘 다 안 그려져도 통과한다). 골든이 두 장이 함께 틀린 경우를 잡는다.
+  실행: ctest -R Scenario.game.testbed.shader_authoring
+-->
+<Scenario name="game.surface.shader_authoring" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:a17df1eada194672a4124571706bbb8e"/>
+	<Launch variable="gv_deferredShading" value="0"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="camera.cut"/> <!-- 세 장 모두 컷 뒤에 찍어 누적 출발점(지터 위상)을 맞춘다 -->
+	<Screenshot file="shader_authoring_graph.ppm"/>
+
+	<LoadScene path="guid:c439e32e0f684f17b91a1c7b303d5619" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="shader_authoring_hand_written.ppm"/>
+
+	<LoadScene path="guid:5995de9b63374a328876a8320ef2d6f1" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="shader_authoring_narrow.ppm"/>
+
+	<ExpectImagesDiffer first="shader_authoring_graph.ppm" second="shader_authoring_hand_written.ppm" region="0.3,0.2,0.4,0.6" minDiffering="0" maxDiffering="0.002"/>
+	<ExpectImagesDiffer first="shader_authoring_graph.ppm" second="shader_authoring_narrow.ppm" region="0.3,0.2,0.4,0.6" minDiffering="0.05"/>
+	<ExpectImage file="shader_authoring_graph.ppm" golden="shader_authoring_graph"/>
+	<Pass/>
+</Scenario>

@@ -4,12 +4,15 @@
 
 #include "Core/Base/CharUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/TextCursor.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
@@ -153,25 +156,25 @@ namespace sw
                 {
                     UIStyleRule rule{};
                     rule._sourceLine = findLine( element );
-                    const UIStyleRuleDef shape{};
-                    const utf8*          pSelector = XMLFields::findFieldText( element, shape, shape._selector ); // 나머지 속성은 스타일 필드라 원소를 한 스키마로 읽지 않는다
-                    if ( StringUtil::isNullOrEmpty( pSelector ) )
+                    // 선택자 밖의 속성은 스타일 필드라 열린 이름 목록(`UIStyleRuleDef::_listEntry`)이 받는다.
+                    const auto [def, bRead] = XMLFields::readProperties<UIStyleRuleDef>( element, _source, context );
+                    if ( bRead == false )
+                        return false;
+                    if ( def._selector.empty() )
                         return fail( context, element, "Rule needs _selector" );
-                    const expected<void> selector = UIStyleSelector::parse( pSelector, rule._selector );
+                    const expected<void> selector = UIStyleSelector::parse( def._selector, rule._selector );
                     if ( selector.has_value() == false )
                         return failFormat( context, element, "%#", selector.error() );
 
                     const TypeInfo& styleType = *WidgetStyle::StaticType();
-                    for ( XMLAttribute attribute = element.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                    for ( const NamedText& entry : def._listEntry )
                     {
-                        const utf8* pName = attribute.getName();
-                        if ( XMLFields::isFieldName<UIStyleRuleDef>( pName ) )
-                            continue;
+                        const utf8*         pName = entry._name.c_str();
                         UIStyleField        field{};
                         const PropertyInfo* pProperty = styleType.findPropertyByNameText( pName );
                         if ( pProperty == nullptr || UIStyleFieldTable::tryGetField( pName, field ) == false )
                             return failFormat( context, element, "Rule has unknown style property '%#'", pName );
-                        if ( addAssignment( element, rule, field, *pProperty, nullptr, nullptr, pName, attribute.getValue(), context ) == false )
+                        if ( addAssignment( element, rule, field, *pProperty, nullptr, nullptr, pName, entry._value.c_str(), context ) == false )
                             return false;
                     }
                     for ( const XMLNode child : element.children() )
@@ -182,12 +185,15 @@ namespace sw
                         const TypeInfo*     pNested   = pProperty != nullptr ? ValueSerializer::findNestedObjectType( pProperty->_typeName, pProperty->findValueBinding(), SerializeContext::getDefault( SerializePurpose::Authoring ) ) : nullptr;
                         if ( pNested == nullptr || UIStyleFieldTable::tryGetField( pName, field ) == false )
                             return failFormat( context, child, "Rule has unknown style element <%#>", pName );
-                        for ( XMLAttribute attribute = child.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                        const auto [nested, bNestedRead] = XMLFields::readProperties<UIStyleNestedDef>( child, _source, context );
+                        if ( bNestedRead == false )
+                            return false;
+                        for ( const NamedText& entry : nested._listEntry )
                         {
-                            const PropertyInfo* pInner = pNested->findPropertyByNameText( attribute.getName() );
+                            const PropertyInfo* pInner = pNested->findPropertyByNameText( entry._name.c_str() );
                             if ( pInner == nullptr )
-                                return failFormat( context, child, "<%#> has unknown attribute '%#'", pName, attribute.getName() );
-                            if ( addAssignment( child, rule, field, *pProperty, pNested, pInner, attribute.getName(), attribute.getValue(), context ) == false )
+                                return failFormat( context, child, "<%#> has unknown attribute '%#'", pName, entry._name.c_str() );
+                            if ( addAssignment( child, rule, field, *pProperty, pNested, pInner, entry._name.c_str(), entry._value.c_str(), context ) == false )
                                 return false;
                         }
                     }
@@ -195,6 +201,21 @@ namespace sw
                     return true;
                 }
             };
+
+            /** @brief 종류의 로더입니다(카탈로그 편집기 · 맵 검사의 검증). 화면은 `UITextAssetCache` 가 같은 문맥과 같은 `parse` 로 읽는다. */
+            [[nodiscard]] static bool loadSheet( const AssetID& assetID, UIStyleSheetAsset& outSheet )
+            {
+                string text;
+                if ( AssetIO::readTextAsset( assetID, text ) == false )
+                {
+                    SW_LOG_ERROR_ID( "UIStyleSheet.CouldNotRead", "[UI] 스타일 시트를 읽지 못했습니다: %#", assetID.view() );
+                    return false;
+                }
+                const expected<void> parsed = UIStyleSheetAsset::parse( text, assetID.view(), AssetComposeContext::forDocument().withAsset( assetID ), outSheet );
+                if ( parsed.has_value() == false )
+                    SW_LOG_ERROR_ID( "UIStyleSheet.LoadFailed", "[UI] 스타일 시트가 올바르지 않습니다: %#", parsed.error() );
+                return parsed.has_value();
+            }
 
             /** @brief 선택자의 이름 글자를 읽습니다(CSS 처럼 `-` 를 받는다). 하나도 없으면 빈 글입니다. */
             static string_view readIdentifier( TextCursor& cursor )
@@ -327,9 +348,9 @@ namespace sw
     {
         using Internal = UIStyleSheetAssetInternal;
         UIStyleSheetAsset sheet{};
-        sheet._path = PathText::normalizePath( path ).str();
+        sheet._path = PathUtil::normalizePath( path ).str();
         XMLDocument document;
-        // 부모(`_base`)는 데이터 읽기가 펼친다 — 규칙은 `Content/engine/settings/datacataloginheritance.xml` 한 줄이고 합치기 코드는 여기 없다.
+        // 부모(`_base`)는 데이터 읽기가 펼친다 — 규칙은 `Content/engine/resource/settings/data_catalog_inheritance.xml` 한 줄이고 합치기 코드는 여기 없다.
         if ( document.parseComposed( text, path, composeContext ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is not well-formed XML", document.getLastError() } );
         Internal::ParseContext context{
@@ -375,5 +396,5 @@ namespace sw
         (void)PropertySerializer::applyPropertyText( *pNestedProperty, MutableObjectAddress{ pNested }, assignment._text, SerializeContext::getDefault( SerializePurpose::Authoring ) ); // 읽을 때 이미 확인했다
     }
 
-    SW_ASSET_TYPE( UIStyleSheetAsset, UIStyleSheetAsset::kAssetType );
+    SW_ASSET_TYPE( UIStyleSheetAsset, UIStyleSheetAsset::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::with<UIStyleSheetAsset, &UIStyleSheetAssetInternal::loadSheet>( MemoryTag::UI ) ) );
 } // namespace sw

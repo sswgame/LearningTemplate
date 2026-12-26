@@ -31,6 +31,7 @@ namespace sw
     Inventory::Inventory( const ItemCatalog& catalog, int32 slotCount, float32 maxWeight )
         : _listSlot{}
         , _listOverflow{}
+        , _listServerWear{}
         , _pCatalog{ &catalog }
         , _maxWeight{ maxWeight }
         , _overloadRatio{ 1.0f }
@@ -44,7 +45,7 @@ namespace sw
         if ( slotCount < 0 || maxWeight < 0.0f )
         {
             SW_LOG_ERROR_ID( "Inventory.NegativeLimit", "Inventory: refused %# slots and max weight %# - neither may be negative", slotCount, maxWeight );
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
         }
         _listSlot.assign( static_cast<size_t>( slotCount ), InventorySlot{} );
     }
@@ -289,19 +290,57 @@ namespace sw
     {
         if ( count <= 0 )
             return true;
-        if ( getItemCount( itemID ) < count )
+        return takeMatching(
+            count, [&itemID]( const InventorySlot& slot )
+        { return slot._itemID == itemID && slot.isServerItem() == false; }, &outListTaken );
+    }
+
+    bool Inventory::removeStack( const InventorySlot& stack )
+    {
+        if ( stack.isEmpty() )
+            return true;
+        if ( stack.isServerItem() )
+            return false;
+        const ItemDef* pDef          = _pCatalog->find( stack._itemID );
+        const bool     bNoDurability = pDef == nullptr || pDef->_maxDurability <= 0.0f;
+        if ( bNoDurability && stack.hasInstanceState() == false )
+            return consumeItem( stack._itemID, stack._count );
+        // `addStack` 이 칸에 둔 꼴과 견준다: 내구도 0 으로 온 새 조각은 최대치로 들어갔고, 수는 칸마다 나뉘었다
+        InventorySlot wanted = stack;
+        if ( bNoDurability == false && stack._durability <= 0.0f )
+            wanted._durability = pDef->_maxDurability;
+        return takeMatching(
+            stack._count, [&wanted]( const InventorySlot& slot )
+        {
+            wanted._count = slot._count; // 수는 견주지 않는다
+            return slot.isSameContent( wanted );
+        }, nullptr );
+    }
+
+    template <typename TMatch>
+    bool Inventory::takeMatching( int32 count, const TMatch& matches, vector<InventorySlot>* pOutListTaken )
+    {
+        int32 found = 0;
+        for ( const InventorySlot& slot : _listSlot )
+        {
+            if ( slot.isEmpty() == false && matches( slot ) )
+                found += slot._count;
+        }
+        if ( found < count )
             return false;
         int32 left = count;
         for ( size_t index = _listSlot.size(); index > 0 && left > 0; --index )
         {
-            InventorySlot& slot    = _listSlot[index - 1];
-            const bool     bUsable = slot.isEmpty() == false && slot._itemID == itemID && slot.isServerItem() == false;
-            if ( bUsable == false )
+            InventorySlot& slot = _listSlot[index - 1];
+            if ( slot.isEmpty() || matches( slot ) == false )
                 continue;
-            const int32   moved = MathUtil::min( left, slot._count );
-            InventorySlot piece = slot;
-            piece._count        = moved;
-            outListTaken.push_back( std::move( piece ) );
+            const int32 moved = MathUtil::min( left, slot._count );
+            if ( pOutListTaken != nullptr )
+            {
+                InventorySlot piece = slot;
+                piece._count        = moved;
+                pOutListTaken->push_back( std::move( piece ) );
+            }
             slot._count -= moved;
             left -= moved;
             if ( slot.isEmpty() )
@@ -436,15 +475,32 @@ namespace sw
         if ( bDamaging == false || VectorUtil::isValidIndex( _listSlot, slot ) == false )
             return false;
         InventorySlot& stack   = _listSlot[static_cast<size_t>( slot )];
-        const bool     bUsable = stack.isEmpty() == false && stack.isServerItem() == false && stack._durability > 0.0f; // 서버 개체의 내구도는 원장이 원본이다
+        const bool     bUsable = stack.isEmpty() == false && stack._durability > 0.0f;
         if ( bUsable == false )
             return false;
-        const bool bDepleted = DepletionUtil::take( stack._durability, amount )._bDepleted == SW_TRUE;
+        const DepletionResult<float32> taken = DepletionUtil::take( stack._durability, amount );
         ++_revision;
-        if ( bDepleted == false )
+        if ( stack.isServerItem() )
+        {
+            // 원장이 원본이다. 칸의 값은 보고가 돌아올 때까지의 표시이고, 칸을 비우면 다음 지갑 반영이 되살린다
+            InventoryServerWear* const pWear = VectorUtil::findBy<&InventoryServerWear::_instanceID>( _listServerWear, stack._instanceID );
+            if ( pWear != nullptr )
+                pWear->_wear += taken._taken;
+            else
+                _listServerWear.push_back( InventoryServerWear{ stack._instanceID, taken._taken } );
+            return false;
+        }
+        if ( taken._bDepleted == SW_FALSE )
             return false;
         stack = InventorySlot{};
         return true;
+    }
+
+    vector<InventoryServerWear> Inventory::takeServerWear()
+    {
+        vector<InventoryServerWear> listWear;
+        listWear.swap( _listServerWear );
+        return listWear;
     }
 
     bool Inventory::restoreSlotDurability( int32 slot, float32 amount )

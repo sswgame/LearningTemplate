@@ -197,7 +197,7 @@ SW_TEST_CASE( TileMapViewModelTest, WarpPaintReplacesAndErases )
     SW_EXPECT_FALSE( document.applyToolInput( Util::makeBrushInput( 2, 2 ) ) ); // 지울 것이 없다
 
     document.setErase( false );
-    document.editWarpTarget() = "maps/next.xml";
+    document.editWarpTarget() = "maps/next.tilemap.xml";
     document.editWarpTileX()  = 4;
     SW_EXPECT_TRUE( document.applyToolInput( Util::makeBrushInput( 2, 2 ) ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, document.getMap()._listWarp.size() );
@@ -227,6 +227,19 @@ SW_TEST_CASE( TileMapViewModelTest, WarpWithoutTargetIsASameMapWarp )
     SW_EXPECT_TRUE( document.getMap()._listWarp[0]._targetMap.empty() );
     SW_EXPECT_EQUAL( 6, document.getMap()._listWarp[0]._targetTileX );
     SW_EXPECT_FALSE( document.applyToolInput( Util::makeBrushInput( 2, 2 ) ) );
+}
+
+/** @brief [TileMapViewModelTest] 타일맵이 아닌 대상으로는 칠하지 않는다 — 거절한 글을 빈 대상으로 칠하면 같은 맵 워프가 된다 */
+SW_TEST_CASE( TileMapViewModelTest, WarpToSomethingOtherThanATileMapIsRefused )
+{
+    const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
+    TileMapViewModel           document;
+    document.setDocumentEditRecorder( documentRecorder );
+    Util::selectLayer( document, TileMapViewModel::PaintLayer::Warp );
+    SW_EXPECT_LOG( "AssetRef.WrongType" );
+    document.editWarpTarget() = "maps/next.scene.xml";
+    SW_EXPECT_FALSE( document.applyToolInput( Util::makeBrushInput( 2, 2 ) ) );
+    SW_EXPECT_TRUE( document.getMap()._listWarp.empty() );
 }
 
 // 다시 칠해도 파일의 짝 id 가 남는다 - 지우고 새로 만들면 양쪽 짝이 끊겼다.
@@ -476,7 +489,7 @@ SW_TEST_CASE( TileMapViewModelTest, EdgeWarpCoversTheEdgeWithoutDuplicates )
     SW_EXPECT_FALSE( document.paintEdgeWarp( 0 ) ); // 대상이 없다
     SW_EXPECT_FALSE( document.paintEdgeWarp( -1 ) );
     SW_EXPECT_FALSE( document.paintEdgeWarp( 99 ) );
-    document.editEdgePreset( 1 )._target = "maps/east.xml";
+    document.editEdgePreset( 1 )._target = "maps/east.tilemap.xml";
     document.setErase( true );
     (void)document.applyToolInput( Util::makeBrushInput( 7, 3 ) ); // 동쪽 끝 한 칸을 막아 둔다
     SW_REQUIRE_TRUE( document.paintEdgeWarp( 1 ) );
@@ -484,7 +497,7 @@ SW_TEST_CASE( TileMapViewModelTest, EdgeWarpCoversTheEdgeWithoutDuplicates )
     SW_EXPECT_TRUE( Util::isWalkable( document, 7, 3 ) ); // 넘어갈 칸은 걸을 수 있다
     SW_EXPECT_FALSE( document.paintEdgeWarp( 1 ) );       // 바뀐 칸이 없다
     SW_EXPECT_EQUAL( size_t{ 8 }, document.getMap()._listWarp.size() );
-    document.editEdgePreset( 2 )._target = "maps/south.xml";
+    document.editEdgePreset( 2 )._target = "maps/south.tilemap.xml";
     SW_REQUIRE_TRUE( document.paintEdgeWarp( 2 ) );
     SW_EXPECT_EQUAL( size_t{ 15 }, document.getMap()._listWarp.size() ); // 남동쪽 모서리는 겹친다
 }
@@ -555,7 +568,7 @@ SW_TEST_CASE( TileMapViewModelTest, ResizeKeepsOverlappingCellsAndWarps )
     document.editPaintDataValue() = 9;
     (void)document.applyToolInput( Util::makeBrushInput( 2, 1 ) ); // 데이터
     (void)document.applyToolInput( release );
-    document.editEdgePreset( 0 )._target = "maps/north.xml";
+    document.editEdgePreset( 0 )._target = "maps/north.tilemap.xml";
     SW_REQUIRE_TRUE( document.paintEdgeWarp( 0 ) ); // y = 0 줄의 8 칸
 
     document.editInputWidth()  = 3;
@@ -674,7 +687,7 @@ SW_TEST_CASE( TileMapViewModelTest, SaveAndLoadRoundTripWithStatus )
         document.getMutablePath()  = path.c_str();
         document.setErase( true );
         (void)document.applyToolInput( Util::makeBrushInput( 1, 1 ) );
-        AssetWriter writer;
+        AssetWriter writer{ AssetWriteBaseline::Captured };
         SW_REQUIRE_TRUE( document.saveDocument( writer ) );
         SW_EXPECT_FALSE( document.getStatus().empty() );
     }

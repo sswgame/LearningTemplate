@@ -12,6 +12,7 @@
 
 #include "Editor/Common/Config/EditorPreferences.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"
+#include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorStateHashComparer.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
@@ -30,7 +31,7 @@ namespace sw::editor
             static EditorStateHashComparer& getCompare() { return MultiplayerSessionViewModel::getSession().getStateHashCompare(); }
 
             /** @brief 클라이언트 답을 기다리는 상한입니다. 값은 환경설정 섹션 `EditorSyncPreferences` 가 준다. */
-            static Duration getReplyTimeout() { return getPreferences<EditorSyncPreferences>()._clientReplyTimeout; }
+            static Duration getReplyTimeout() { return getInEditorScope<EditorPreferencesFile>().get<EditorSyncPreferences>()._clientReplyTimeout; }
 
             /** @brief 사람이 친 경로를 이 실행의 산출물 폴더(`ProcessRoots::_output`) 아래로 풉니다 — 작업 폴더가 아니다. 경로가 아니면(드라이브 상대) 빈 값이라 읽기 · 쓰기가 실패로 알린다. */
             static AbsolutePath resolveTypedPath( string_view typedPath )

@@ -3,7 +3,7 @@
 #include "Engine/Data/Content/CookJob.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
@@ -90,18 +90,18 @@ namespace sw
     {
         // 셰이더 작업의 지문은 도구 지문이다 — 입력 목록의 지문으로 지으면 DXC 를 바꿔도 키가 그대로다.
         if ( cooker == CookerID::Shader )
-            internal::reportContractViolation( "CookJobDesc::make got CookerID::Shader - shader jobs use makeShader with the toolchain digest" );
+            internal::LowLevelReportUtil::reportContractViolation( "CookJobDesc::make got CookerID::Shader - shader jobs use makeShader with the toolchain digest" );
         const uint64 codeDigest = CookCodeDigest::find( cooker );
         // 표에 없으면(입력 목록에 올리지 않음) 만드는 자리에서 멈춘다 — 키를 지을 때 멈추면 어느 쿠커인지 멀다.
         if ( codeDigest == 0 )
-            internal::reportContractViolation( "CookJobDesc::make got a cooker that Config/Build/CookCodeInputs.json does not list" );
+            internal::LowLevelReportUtil::reportContractViolation( "CookJobDesc::make got a cooker that Config/Build/CookCodeInputs.json does not list" );
         return CookJobDesc{ cooker, codeDigest, target, settingsHash };
     }
 
     CookJobDesc CookJobDesc::makeShader( const uint64 toolchainDigest, const string_view target, const uint64 settingsHash )
     {
         if ( toolchainDigest == 0 )
-            internal::reportContractViolation( "CookJobDesc::makeShader got no toolchain digest" );
+            internal::LowLevelReportUtil::reportContractViolation( "CookJobDesc::makeShader got no toolchain digest" );
         return CookJobDesc{ CookerID::Shader, toolchainDigest, target, settingsHash };
     }
 
@@ -121,9 +121,9 @@ namespace sw
         CookJobInternal::_t_pCurrent = _pOuter;
     }
 
-    CookJob* CookJob::findCurrent()
+    bool CookJob::isInsideJob()
     {
-        return CookJobInternal::_t_pCurrent;
+        return CookJobInternal::_t_pCurrent != nullptr;
     }
 
     expected<optional<uint64>> CookInput::computeCurrentHash() const
@@ -273,12 +273,12 @@ namespace sw
 
     uint64 CookJob::computeListingHash( const AbsolutePath& folderPath, const vector<AbsolutePath>& listFile )
     {
-        const string   root = PathText::trimTrailingSlashes( PathText::normalizeSeparators( folderPath.str() ) );
+        const string   root = PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( folderPath.str() ) );
         vector<string> listRelative;
         listRelative.reserve( listFile.size() );
         for ( const AbsolutePath& filePath : listFile )
         {
-            const string normalized = PathText::normalizeSeparators( filePath.str() );
+            const string normalized = PathUtil::normalizeSeparators( filePath.str() );
             listRelative.push_back( normalized.size() > root.size() ? string( normalized.substr( root.size() + 1 ) ) : normalized );
         }
         VectorUtil::sort( listRelative );
@@ -323,9 +323,9 @@ namespace sw
         }
     }
 
-    void CookJob::replayInputs( const vector<CookInput>& listInput )
+    void CookJob::replayInputs( span<const CookInput> listInput )
     {
-        CookJob* const pJob = findCurrent();
+        CookJob* const pJob = CookJobInternal::_t_pCurrent;
         if ( pJob == nullptr )
             return;
         for ( const CookInput& input : listInput )

@@ -7,6 +7,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/BuildFolders.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/ReflectionMacroScan.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/UnityBuild.cmake") # 생성 TU 를 유니티 묶음에서 뺀다(sw_exclude_sources_from_unity)
 include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
 
 # ------------------------------------------------------------------------------
@@ -303,6 +304,15 @@ function(sw_plan_reflection_outputs_internal OUT_FILES OUT_CPP_FILES OUT_META_FI
 			file(REMOVE "${INTERMEDIATE_DIR}/${stem}${SW_EXT_REFLECTION_GEN_CPP}${SW_EXT_REFLECTION_MANIFEST}")
 		endif()
 	endforeach()
+	# 입력에서 빠진 .cpp 의 옛 산출물을 지운다(출력 폴더는 타깃마다 하나다). 반사 매크로를 지우고 `#include "<이름>.cpp.gen.inl"` 을 남긴 .cpp 가
+	# 빌드 폴더에 남은 낡은 등록을 컴파일하지 않고, 깨끗한 빌드 폴더와 똑같이 "파일 없음" 으로 멈춘다.
+	file(GLOB list_stale_inline "${OUTPUT_DIR}/*.cpp${SW_EXT_REFLECTION_GEN_INLINE}")
+	if(list_stale_inline AND list_file)
+		list(REMOVE_ITEM list_stale_inline ${list_file})
+	endif()
+	if(list_stale_inline)
+		file(REMOVE ${list_stale_inline})
+	endif()
 	sw_write_reflection_bundles_internal(list_cpp_bundle "${OUTPUT_DIR}" "ReflectionBundle." ${list_cpp})
 	sw_write_reflection_bundles_internal(list_meta_bundle "${OUTPUT_DIR}" "ReflectionMetaBundle." ${list_meta})
 	set(${OUT_FILES} ${list_file} PARENT_SCOPE)
@@ -456,7 +466,7 @@ function(sw_add_reflection_step TARGET_NAME)
 	sw_write_file_if_changed("${reflect_response_file}" "${reflect_response_text}
 ")
 	# 그 타깃의 컴파일 정의와 include 자리 전부(자기 것 + 링크한 타깃의 INTERFACE)를 파서도 컴파일러와 같은 값으로 받는다. .cpp 입력은 그 타깃의 TU 그대로라
-	# 정의(`GlobalVariableManager.h` 가 쓰는 SW_GAME_REGISTRAR_MODULE)나 include 자리(서드파티 헤더)가 빠지면 파싱되지 않는다. 하나씩 손으로 적지 않는다.
+	# 정의(`GlobalVariableManager.h` 가 쓰는 SW_GAME_AUTO_REGISTER_MODULE)나 include 자리(서드파티 헤더)가 빠지면 파싱되지 않는다. 하나씩 손으로 적지 않는다.
 	# 둘 다 생성 때 정해지므로 생성기 식으로 둘째 응답 파일에 쓴다(내용이 같으면 file(GENERATE) 가 파일을 건드리지 않는다).
 	set(reflect_target_file "${intermediate_dir}/ReflectionParser.target.rsp")
 	sw_write_reflection_target_args(${TARGET_NAME} "${reflect_target_file}")
@@ -476,13 +486,13 @@ function(sw_add_reflection_step TARGET_NAME)
 	# 입력이 .cpp 뿐이면 묶음이 없다.
 	if(generated_cpp_files)
 		target_sources(${TARGET_NAME} PRIVATE ${generated_cpp_files})
-		set_source_files_properties(${generated_cpp_files} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+		sw_exclude_sources_from_unity(${TARGET_NAME} ${generated_cpp_files})
 	endif()
 	# 에디터 메타데이터(표시 · 편집 필드)는 개발 전용 단위다 — 배포 구성은 짓지 않아 런타임 메타데이터의 배치가 구성마다 같다(언리얼 WITH_METADATA 자리를 빌드 단위로).
 	# 파서는 구성과 무관하게 같은 산출물을 쓰고, 고르는 것은 여기 한 곳이다(.cpp 입력의 inl 은 `SW_SHIPPING` 으로 가른다 — 따로 지을 단위가 없다).
 	if(NOT SW_SHIPPING_BUILD AND generated_meta_files)
 		target_sources(${TARGET_NAME} PRIVATE ${generated_meta_files})
-		set_source_files_properties(${generated_meta_files} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+		sw_exclude_sources_from_unity(${TARGET_NAME} ${generated_meta_files})
 	endif()
 	target_include_directories(${TARGET_NAME} PUBLIC "${out_dir}")
 
@@ -507,7 +517,7 @@ function(sw_add_reflection_step TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 2) sw_add_reflect_builtins_step — Core/ReflectionSchema/ReflectBuiltins.xxx → TypeRegistrar .gen.cpp
+# 2) sw_add_reflect_builtins_step — Core/ReflectionSchema/ReflectBuiltins.xxx → TypeAutoRegister .gen.cpp
 # Engine 전용. Unity 배치에서 제외
 # ------------------------------------------------------------------------------
 function(sw_add_reflect_builtins_step TARGET_NAME)
@@ -548,10 +558,10 @@ function(sw_add_reflect_builtins_step TARGET_NAME)
 	endif()
 	add_dependencies(${TARGET_NAME} ${TARGET_NAME}_ReflectBuiltinsGen)
 	set_target_properties(${TARGET_NAME}_ReflectBuiltinsGen PROPERTIES FOLDER "Reflection")
-	set_source_files_properties("${gen_file}" PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+	sw_exclude_sources_from_unity(${TARGET_NAME} "${gen_file}")
 	target_include_directories(${TARGET_NAME} PRIVATE "${out_dir}")
 	add_dependencies(${TARGET_NAME} ReflectionParser)
-	sw_log(Reflection VERBOSE "Builtins TypeRegistrar gen -> ${gen_file}")
+	sw_log(Reflection VERBOSE "Builtins TypeAutoRegister gen -> ${gen_file}")
 endfunction()
 
 # ------------------------------------------------------------------------------
@@ -567,7 +577,7 @@ function(sw_add_content_module_check)
 		INPUT_LIST "${SW_INTERMEDIATE_DIR}/Reflection/ContentModuleInputs.list"
 		STAMP "${SW_INTERMEDIATE_DIR}/Reflection/ContentModules.stamp"
 		COMMAND_NAME require-content-modules
-		SCRIPT build_checks/require_content_modules.py
+		SCRIPT assets/require_content_modules.py
 		COMMENT "[Reflection] Checking that content uses only modules its domain has"
 	)
 endfunction()

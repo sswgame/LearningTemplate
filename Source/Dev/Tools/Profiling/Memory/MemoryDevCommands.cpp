@@ -113,7 +113,7 @@ namespace sw
             /** @brief `memory.report`: 태그 표(살아 있는 · 최고치 · 예산)를 로그로 한 번 남깁니다. */
             static DevCommandResult runReport( const vector<string>& /*listArgument*/ )
             {
-                const MemoryProfiler* pProfiler = MemoryProfiler::getActive();
+                const MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
                 if ( pProfiler == nullptr )
                     return DevCommandFailure::make( "memory: no memory profiler in this build" );
                 MemoryBudgetMonitor::logMemoryReport( *pProfiler, "memory.report" );
@@ -123,7 +123,7 @@ namespace sw
             /** @brief `memory.tracking [on|off]`: 메모리 태그 추적을 켜고 끕니다(인자가 없으면 지금 상태를 답한다). 켜거나 끄면 최고치를 다시 잰다 — 꺼진 동안의 할당은 세지 않았다. */
             static DevCommandResult runTracking( const vector<string>& listArgument )
             {
-                MemoryProfiler* pProfiler = MemoryProfiler::getActive();
+                MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
                 if ( pProfiler == nullptr )
                     return DevCommandFailure::make( "memory: no memory profiler in this build" );
                 if ( listArgument.size() == 1 )

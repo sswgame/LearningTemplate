@@ -19,7 +19,7 @@ namespace sw
         return true;
     }
 
-    FrameDrawMode FrameSkipSubsystem::beginFrame( Duration fixedFrameDelta )
+    FrameDrawMode FrameSkipSubsystem::beginFrame( const ScopedMemoryTag& /*memoryScope*/, Duration fixedFrameDelta )
     {
         if ( _remainingCount > 0 && fixedFrameDelta <= Duration::zero() )
         {

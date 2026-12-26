@@ -34,8 +34,8 @@ namespace sw
         /** @brief UI 가 있으면 씬 흐름 @p flow 의 세션 명령(타이틀로)을 UI 전역 명령 표에 겁니다(`onInitialize` 뒤). 거둘 때는 `GameSceneSubsystem::unregisterSessionCommands`. */
         virtual void registerSessionCommands( GameSceneSubsystem& flow ) = 0;
         /**
-         * @brief 미니게임 @p definition 의 UI 문서(`MinigameDef::_listUI`)를 열고 "미니게임 나가기" 명령(`UIGlobalCommandRegistrySubsystem::kLeaveMinigame`)을 걸며, 닫기 · 풀기를 @p scope 의 되돌릴 일로 겁니다(`MinigameSubsystem` 가 켤 때). UI 가 없는 호스트(헤드리스)는 열 화면이 없어 true 다.
-         * @return 문서를 열지 못하면 알리고 false 입니다(미니게임 켜기가 진다).
+         * @brief 미니게임 @p definition 의 UI 테마(`MinigameDef::_uiTheme`)를 걸고 UI 문서(`MinigameDef::_listUI`)를 열고 "미니게임 나가기" 명령(`UIGlobalCommandRegistrySubsystem::kLeaveMinigame`)을 걸며, 닫기 · 풀기를 @p scope 의 되돌릴 일로 겁니다(`MinigameSubsystem` 가 켤 때). UI 가 없는 호스트(헤드리스)는 열 화면이 없어 true 다.
+         * @return 테마가 목록에 없거나 문서를 열지 못하면 알리고 false 입니다(미니게임 켜기가 진다).
          */
         [[nodiscard]] virtual bool openMinigameUI( GameFeatureScope& scope, const MinigameDef& definition ) = 0;
 
@@ -45,7 +45,7 @@ namespace sw
         /** @brief 창구를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다(이미지에 하나다). */
         [[nodiscard]] static Subscription subscribe( IGameInstanceClientHook* pHook );
 
-        /** @struct Registrar @brief 클라이언트 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). 공통 틀 `StaticRegistrar` 라 건 이미지가 내려가면 뗀다. */
-        SW_DEFINE_STATIC_REGISTRAR( Registrar, IGameInstanceClientHook*, &IGameInstanceClientHook::subscribe );
+        /** @struct AutoRegister @brief 클라이언트 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). 공통 틀 `StaticAutoRegister` 라 건 이미지가 내려가면 뗀다. */
+        SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, IGameInstanceClientHook*, &IGameInstanceClientHook::subscribe );
     };
 } // namespace sw

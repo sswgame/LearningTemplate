@@ -74,6 +74,7 @@ namespace sw
         enum class Kind : uint8
         {
             Judged = 0, ///< 판정 하나이다(`_grade` 가 비어 있으면 Miss)
+            HoldBroken, ///< 롱노트를 끝 창보다 먼저 뗐다(끝 놓침의 `Judged` 에 이어 온다)
             EmptyPress, ///< 칠 노트가 없거나 너무 이른 누름이며 소리만 낸다
             Cleared,
             Failed
@@ -81,7 +82,7 @@ namespace sw
         hashed_string   _grade{};
         float32         _offset{ 0.0f }; ///< 누른 시각에서 판정 시각을 뺀 값이다(Miss 는 0)
         optional<int32> _noteIndex{};    ///< 판정한 노트(Judged 에만 있다)
-        optional<int32> _lane{};         ///< 누른 줄(Judged · EmptyPress 에만 있다)
+        optional<int32> _lane{};         ///< 누른 줄(Judged · HoldBroken · EmptyPress 에만 있다)
         int32           _combo{ 0 };
         Kind            _kind{ Kind::Judged };
         uint8           _bTail{ SW_FALSE }; ///< 롱노트 끝 판정이다

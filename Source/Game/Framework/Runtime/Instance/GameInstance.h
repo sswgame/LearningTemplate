@@ -126,12 +126,6 @@ namespace sw
         SaveBlockList& getSaveBlockList() { return _saveBlockList; }
         /** @brief 아래 층 서브시스템(세이브 슬롯 · 미니게임 흐름 · 리플레이 · 되감기 세계)에 넘기는 이 인스턴스의 상태 스냅샷 창구입니다. 인스턴스와 수명이 같다. */
         IGameStateHost& getStateHost();
-        /**
-         * @brief 지금 도는 인스턴스입니다(없으면 nullptr). 게임 스레드에서만 부른다.
-         * @details 기동이 이미 도는 인스턴스가 있는지 보는 자리다. 프로세스당 하나라 뜻이 하나다.
-         *          인스턴스는 기동 때 자기 게임 범위에 자신을 걸고, 지금 게임 범위에서 찾는다(정적 칸을 두지 않는다. 언리얼 `UGameInstance` 도 월드 문맥이 든다).
-         */
-        static GameInstance* findRunningInstance();
 
         // --------------------------------------------------------------------------
         // 게임 인스턴스 서브시스템
@@ -202,7 +196,7 @@ namespace sw
 
         /**
          * @brief 상태 스냅샷 직렬화 직전에 부르는 준비 훅입니다.
-         * @details 컴포넌트 상태를 뜨고 세운 것을 걷은 뒤다. PROPERTY 밖의 상태는 컴포넌트가 코덱으로 싣는다(`registerStatefulComponent` · `StatefulComponentRegistrar`) — 여기서 싣지 않는다.
+         * @details 컴포넌트 상태를 뜨고 세운 것을 걷은 뒤다. PROPERTY 밖의 상태는 컴포넌트가 코덱으로 싣는다(`registerStatefulComponent` · `StatefulComponentAutoRegister`) — 여기서 싣지 않는다.
          *          파생이 세운 것 가운데 걷기에 걸리지 않는 것만 걷는다.
          */
         virtual void onBeforeStateSerialize() {}
@@ -213,7 +207,7 @@ namespace sw
         virtual void onAfterStateDeserialize() {}
 
         /**
-         * @brief 상태 스냅샷 봉투입니다. 파생 생성자가 PROPERTY 밖의 상태를 가진 컴포넌트 타입을 올린다(`registerStatefulComponent`. 프레임워크 타입은 정의한 .cpp 의 `StatefulComponentRegistrar`).
+         * @brief 상태 스냅샷 봉투입니다. 파생 생성자가 PROPERTY 밖의 상태를 가진 컴포넌트 타입을 올린다(`registerStatefulComponent`. 프레임워크 타입은 정의한 .cpp 의 `StatefulComponentAutoRegister`).
          */
         GameStateSnapshot& getStateSnapshot() { return _stateSnapshot; }
         /**
@@ -365,7 +359,7 @@ namespace sw
         SharedAssetRef<ItemCatalog>       _pItemCatalog;         ///< `<RequiredData kind="items">` 를 적은 게임의 아이템 카탈로그(공유 캐시의 한 벌, 게임 범위 서비스)
         unique_ptr<AppearanceDatabase>    _pAppearanceDatabase;  ///< `<RequiredData kind="appearance">` 를 적은 게임의 외형 데이터(게임 범위 서비스)
         unique_ptr<AppearanceDataWatcher> _pAppearanceWatcher;   ///< 외형 데이터 핫 리로드(`update` 가 돌린다). 감시 창구가 없으면 비었다
-        unique_ptr<AutosaveController>    _pAutosave;            ///< `<autosaveSettings>` 를 적은 게임의 자동 저장(게임 범위 서비스)
+        unique_ptr<AutosaveController>    _pAutosave;            ///< `autosaveSettings` 를 적은 게임의 자동 저장(게임 범위 서비스)
         unique_ptr<GameFeatureScope>      _pGameFeatureScope;    ///< gamesettings `gameFeatures` 의 게임 범위 기능(`activateGameFeatures` 가 켜고 서브시스템 종료 뒤에 끈다)
         unique_ptr<IGameDevSubsystem>     _pDevSubsystem;        ///< 게임 `Dev/` 의 개발 전용 부분(`IGameDevSubsystemFactory` — 배포 구성에는 공장이 없어 비었다). `onInitialize` 뒤에 서고 `onShutdown` 앞에 진다
         string                            _loadedAudioEvents;    ///< `loadAudioEvents` 가 올린 사운드 이벤트 파일 — `shutdown` 이 내린다(비면 올린 것 없음)

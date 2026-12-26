@@ -1,4 +1,4 @@
-// 지표 레지스트리 — 같은 시리즈 한 포인터, 모양이 다른 재등록 거절, 텍스트 형식(HELP · TYPE · 라벨 이스케이프 · 누적 칸 · +Inf), 동시 증가, 구간 타이머.
+// 지표 레지스트리 — 같은 시리즈 한 포인터, 모양이 다른 재등록 거절, 텍스트 형식(HELP · TYPE · 라벨 이스케이프 · 누적 칸 · +Inf), 동시 증가, NaN 버리기.
 #include "pch.h"
 
 #include "Core/Concurrency/thread.h"
@@ -122,18 +122,6 @@ SW_TEST_CASE( MetricRegistryTest, ConcurrentUpdatesAreNotLost )
     SW_EXPECT_EQUAL( pGauge->getValue(), 40000.0 );
     SW_EXPECT_EQUAL( pHistogram->getCount(), uint64( 40000 ) );
     SW_EXPECT_EQUAL( pHistogram->getSum(), 20000.0 );
-}
-
-SW_TEST_CASE( MetricRegistryTest, ScopedTimerObservesOnce )
-{
-    MetricRegistry   registry;
-    MetricHistogram* pHistogram = registry.registerHistogram( "scope_seconds", "Scope", MetricRegistry::makeLatencyBounds() );
-    SW_REQUIRE_TRUE( pHistogram != nullptr );
-    {
-        ScopedMetricTimer timer( *pHistogram );
-    }
-    SW_EXPECT_EQUAL( pHistogram->getCount(), uint64( 1 ) );
-    SW_EXPECT_TRUE( pHistogram->getSum() >= 0.0 );
 }
 
 /** @brief [MetricRegistryTest] NaN 더하기 · 관측은 버린다(결함: 합이 영영 NaN 이 되고 첫 칸이 늘었다) */

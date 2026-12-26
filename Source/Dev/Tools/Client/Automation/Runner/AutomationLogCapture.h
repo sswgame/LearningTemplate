@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -13,6 +13,7 @@
 #include "Core/Log/LogRecord.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Tools/Client/Automation/Scenario/AutomationTimeline.h"
 
 namespace sw
 {
@@ -71,6 +72,8 @@ namespace sw
         bool containsLine( string_view needle ) const;
         /** @brief 지금까지 모은 Warning · Error 줄 수입니다(허용 판정 전 — 진행 표시용, 판정은 `evaluateLines`). 아무 스레드에서나 읽는다. */
         uint32 getWarningErrorCount() const { return _warningErrorCount.load( std::memory_order_relaxed ); }
+        /** @brief 앞서 부른 뒤로(프레임 하나) 줄이 가장 오래 끊긴 구간을 꺼내고 지금부터 다시 잽니다. 모으는 중이 아니면 빈 구간입니다. */
+        [[nodiscard]] AutomationLogGap takeLongestGap();
 
     private:
         /** @brief 프레임 하나가 시작된 순간의 다음 순번입니다. */
@@ -90,6 +93,7 @@ namespace sw
         Subscription                           _listenerSubscription;   ///< 전역 로그 리스너 구독(`start` ~ `stop`). 비어 있으면 듣지 않는다
         vector<FrameStart> _listFrameStart     SW_GUARDED_BY( _mutex ); ///< 프레임이 바뀔 때마다 하나(순번 순서) — 늦게 온 줄도 남긴 프레임을 찾는다
         uint32 _droppedLineCount               SW_GUARDED_BY( _mutex ); ///< 상한에 막혀 버린 줄 수(0 이 아니면 로그 게이트가 진다)
+        AutomationLogGapTracker _gapTracker    SW_GUARDED_BY( _mutex ); ///< 줄이 끊긴 구간(긴 프레임의 까닭 — `takeLongestGap`)
         size_t                                 _maxLogLine;
         atomic<uint32>                         _warningErrorCount; ///< 모은 Warning · Error 줄 수(로그를 쓴 스레드가 올린다, 상한 없이 센다)
     };

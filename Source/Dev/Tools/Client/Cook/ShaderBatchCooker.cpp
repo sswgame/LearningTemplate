@@ -19,6 +19,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
@@ -46,6 +47,7 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidator.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
@@ -274,14 +276,14 @@ namespace sw
                 vector<AbsolutePath> listStale;
                 for ( const AbsolutePath& filePath : listFile )
                 {
-                    const string fileName{ PathText::getFileNamePart( filePath.str() ) };
+                    const string fileName{ PathUtil::getFileNamePart( filePath.str() ) };
                     if ( fileName == ShaderReflectionLibrary::getManifestFileName() || manifest.find( fileName ) != manifest.end() )
                         continue;
                     listStale.push_back( filePath );
                 }
                 // 옛 바이너리는 수천 개일 수 있어 한꺼번에 병렬로 지운다
                 vector<uint8> listRemoved;
-                ioRemovedCount += engine::removePaths( listStale, engine::PathRemovalKind::File, listRemoved );
+                ioRemovedCount += engine::PathRemovalUtil::removePaths( listStale, engine::PathRemovalKind::File, listRemoved );
                 bool bAllRemoved = true;
                 for ( size_t index = 0; index < listStale.size(); ++index )
                 {
@@ -322,7 +324,7 @@ namespace sw
                 unordered_set<string> uniqueCookedSource;
                 for ( const AbsolutePath& filePath : listFile )
                 {
-                    const string fileName{ PathText::getFileNamePart( filePath.str() ) };
+                    const string fileName{ PathUtil::getFileNamePart( filePath.str() ) };
                     if ( fileName == ShaderReflectionLibrary::getManifestFileName() )
                         continue;
                     const auto requestIt = mapRequest.find( fileName );
@@ -555,6 +557,90 @@ namespace sw
                 }
             }
 
+            /** @brief 칸 형식(GL · WebGPU)의 @p reflection 이 읽는 엔진 텍스처 역할의 비트입니다. 결합 샘플러의 이름은 형식마다 달라 칸 번호로 본다. */
+            static uint64 makeEngineTextureMask( const ShaderReflectionData& reflection )
+            {
+                uint64 mask = 0;
+                for ( const ShaderReflectedBinding& binding : reflection._listResource )
+                {
+                    if ( binding._kind != ShaderBindingKind::Texture && binding._kind != ShaderBindingKind::Sampler )
+                        continue;
+                    for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
+                    {
+                        if ( binding._bindPoint == shaderslot::emulated::getSlot( role ) )
+                            mask |= EnumUtil::bit<uint64>( role );
+                    }
+                }
+                return mask;
+            }
+
+            /**
+             * @brief 웹 단계 텍스처 한도(16) 때문에 조명 픽셀 셰이더에서 빠진 엔진 텍스처를 셰이더마다 한 줄로 남깁니다(common.hlsli 의 단계 텍스처 예산).
+             * @details 웹 리플렉션만으로는 예산이 뺀 읽기와 셰이더가 본디 하지 않는 읽기를 가르지 못한다. 같은 변형을 한도가 넉넉한 GL 로도 컴파일해 견준다.
+             *          웹에서 읽는 역할이 같은 변형은 대표 하나만 컴파일한다. 기록은 요청마다 둔다(소스마다 두면 GL 쿠킹의 기록을 덮는다).
+             *          shortcut: 대표가 묶음의 손실을 대신한다, 웹에서 읽는 역할은 같고 GL 에서 읽는 역할이 다른 변형이 생기면 묶음 열쇠에 define 을 더할지 정한다.
+             */
+            static void logWebTextureLoss( const vector<FormatTask>& listTask, const vector<FormatResult>& listResult, const ShaderEnginePolicy& enginePolicy )
+            {
+                struct VariantGroup
+                {
+                    const FormatTask* _pTask{ nullptr };
+                    uint64            _webMask{ 0 };
+                    uint32            _variantCount{ 0 };
+                };
+                vector<VariantGroup>          listGroup;
+                vector<ShaderCompileDesc>     listDesc; // `listGroup` 과 짝
+                unordered_map<string, size_t> mapGroupIndex;
+                for ( size_t index = 0; index < listTask.size(); ++index )
+                {
+                    const FormatTask&        task      = listTask[index];
+                    const ShaderCookRequest& request   = *task._pRequest;
+                    const bool               bWebPixel = task._format == RHIBackend::WebGPU && request._stage == ShaderStage::Pixel;
+                    if ( bWebPixel == false || listResult[index]._pReflection == nullptr )
+                        continue;
+                    const uint64 webMask = makeEngineTextureMask( *listResult[index]._pReflection );
+                    if ( ( webMask & EnumUtil::bit<uint64>( EngineTextureRole::ShadowMap ) ) == 0 )
+                        continue; // 조명하지 않는 셰이더는 예산이 고르는 읽기가 없다
+                    StringBuilder<constant::buffer::kMax256> key;
+                    key.appendFormat( "%# %# %#", task._source.c_str(), request._entryPoint, webMask );
+                    const auto [iter, bInserted] = mapGroupIndex.emplace( key.toString(), listGroup.size() );
+                    if ( bInserted )
+                    {
+                        listGroup.push_back( VariantGroup{ &task, webMask, 0 } );
+                        listDesc.push_back( ShaderCooker::makeCompileDesc( task._source, request._entryPoint, request._stage, RHIBackend::OpenGL, enginePolicy, request._listPermutation ) );
+                    }
+                    ++listGroup[iter->second]._variantCount;
+                }
+                if ( listGroup.empty() )
+                    return;
+
+                const vector<ShaderCompileResult> listFull = ShaderCompiler::compileBatch( listDesc, ShaderRecordScope::Request );
+                for ( size_t index = 0; index < listGroup.size(); ++index )
+                {
+                    const VariantGroup&                  group     = listGroup[index];
+                    const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( listFull[index]._bytecode, RHIBackend::OpenGL );
+                    if ( reflected.has_value() == false )
+                    {
+                        SW_LOG_WARNING_ID( "ShaderCooker.WebTextureLossUnknown", "웹에서 빠진 텍스처 읽기를 견주지 못했다: %# %# - OpenGL 판을 얻지 못했다: %# %#", group._pTask->_source.c_str(),
+                                           group._pTask->_pRequest->_entryPoint, listFull[index]._errorMessage, reflected.error() );
+                        continue;
+                    }
+                    const uint64   lostMask = makeEngineTextureMask( *reflected ) & ~group._webMask;
+                    vector<string> listLost;
+                    for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
+                    {
+                        // 가상 그림자는 웹 전체가 끄고 실행 중에 따로 알린다(`FrameRenderer.VirtualShadowUnsupported`)
+                        if ( role != EngineTextureRole::VirtualShadowPool && ( lostMask & EnumUtil::bit<uint64>( role ) ) != 0 )
+                            listLost.emplace_back( getEngineTextureRoleName( role ) );
+                    }
+                    if ( listLost.empty() == false )
+                    {
+                        SW_LOG_INFO_ID( "ShaderCooker.WebTextureLoss", "웹 텍스처 한도로 빠진 읽기: %# %# 변형 %# 개 - %#", group._pTask->_source.c_str(), group._pTask->_pRequest->_entryPoint,
+                                        group._variantCount, StringUtil::join( listLost, ", " ) );
+                    }
+                }
+            }
+
             /**
              * @brief RHI 폴더별 리플렉션 매니페스트를 쓰고, 그 매니페스트에 없는 옛 파일을 지웁니다. 매니페스트를 못 쓴 폴더는 지우지 않습니다(다음 쿠킹이 다시 판정한다).
              * @details 옛 바이너리를 지우는 것은 쿠커의 일이다: 이 쿠킹은 요청을 모두 훑어 매니페스트를 새로 썼으므로 매니페스트 밖의 바이너리는 어떤 요청도 만들지 않는 것이다
@@ -695,8 +781,8 @@ namespace sw
                         continue;
                     // 바이너리 이름에 경로 · 진입점 · 스테이지 · 퍼뮤테이션이 다 들어 요청 하나가 바이너리 하나다. 그래도 출처는 합쳐 둔다(같은 이름이면 같은 바이너리).
                     // 묶음은 요청과 같이 든다. 글 목록을 복사하면 바이너리 × 묶음마다 할당이 쌓인다.
-                    PackShaderBinary& binary = outMapBinaryOrigin[PathText::normalizePath( PathText::joinPath( slot->_binFolder, slot->_fileName ) ).str()];
-                    binary._sourceID         = PathText::normalizePath( request._shaderPath ).str();
+                    PackShaderBinary& binary = outMapBinaryOrigin[PathUtil::normalizePath( PathUtil::joinPath( slot->_binFolder, slot->_fileName ) ).str()];
+                    binary._sourceID         = PathUtil::normalizePath( request._shaderPath ).str();
                     binary._listOrigin.insert( binary._listOrigin.end(), request._listOrigin.begin(), request._listOrigin.end() );
                 }
             }
@@ -872,12 +958,12 @@ namespace sw
         for ( const ShaderIncludeRootDomain& rootDomain : resolver->getIncludeResolver().getRootDomains() )
         {
             string relative;
-            if ( PathText::tryMakePathUnderRoot( contentRoot.str(), rootDomain._shadersFolder.str(), relative ) == false )
+            if ( PathUtil::tryMakePathUnderRoot( contentRoot.str(), rootDomain._shadersFolder.str(), relative ) == false )
             {
                 SW_LOG_ERROR_ID( "ShaderCooker.CompilePlanIncludeOutside", "The shader include root '%#' is not under the content root '%#'", rootDomain._shadersFolder.str(), contentRoot.str() );
                 return false;
             }
-            writer.valueString( PathText::normalizePath( relative ).str() );
+            writer.valueString( PathUtil::normalizePath( relative ).str() );
         }
         writer.endArray();
         vector<ShaderMacroDefine> listEngineDefine;
@@ -1027,6 +1113,7 @@ namespace sw
         Internal::cookTasks( listTask, state, listResult );
         state._summary._compile = batchWatch.getElapsed();
         Internal::logVariantOverlap( listTask, listResult );
+        Internal::logWebTextureLoss( listTask, listResult, state._enginePolicy );
         Internal::mergeResults( listTask, listResult, state );
         Internal::writeManifests( state );
         state._summary._total = totalWatch.getElapsed();

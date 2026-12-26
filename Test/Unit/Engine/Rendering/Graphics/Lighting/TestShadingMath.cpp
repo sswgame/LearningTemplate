@@ -3,7 +3,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "shared/shading_math.hlsli"
+#include "shared/surface/shading_math.hlsli"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -68,7 +68,7 @@ namespace
             for ( int32 viewStep = 0; viewStep < kViewSteps; ++viewStep )
             {
                 const float64 normalDotView = ( viewStep + 0.5 ) / kViewSteps;
-                const float64 viewX         = std::sqrt( 1.0 - normalDotView * normalDotView );
+                const float64 viewX         = MathUtil::sqrt( 1.0 - normalDotView * normalDotView );
                 float64       albedo        = 0.0;
                 for ( int32 thetaStep = 0; thetaStep < kLightSteps; ++thetaStep )
                 {
@@ -81,7 +81,7 @@ namespace
                         const float64 lightZ        = MathUtil::cos( theta );
                         const float64 halfX         = viewX + lightX;
                         const float64 halfZ         = normalDotView + lightZ;
-                        const float64 normalDotHalf = halfZ / std::sqrt( halfX * halfX + lightY * lightY + halfZ * halfZ );
+                        const float64 normalDotHalf = halfZ / MathUtil::sqrt( halfX * halfX + lightY * lightY + halfZ * halfZ );
                         const float64 distribution  = ShadingMath::computeDistributionGGXTimesPi( static_cast<float32>( normalDotHalf ), alpha ) / MathUtil::kPi;
                         const float64 visibility    = ShadingMath::computeVisibilitySmithGGX( static_cast<float32>( lightZ ), static_cast<float32>( normalDotView ), alpha );
                         albedo += distribution * visibility * lightZ * MathUtil::sin( theta ) * ( MathUtil::kHalfPi / kLightSteps ) * ( 2.0 * MathUtil::kPi / kLightSteps );
@@ -120,7 +120,7 @@ SW_TEST_CASE( ShadingMathTest, AnisotropicGGXMatchesIsotropicAtZeroAnisotropy )
     SW_EXPECT_NEAR( alpha, alphaTangent, 1e-6 );
     // 반각 벡터 (sin θ cos φ, sin θ sin φ, cos θ) 에서 같은 값
     const float32 normalDotHalf = 0.9f;
-    const float32 sinHalf       = std::sqrt( 1.0f - normalDotHalf * normalDotHalf );
+    const float32 sinHalf       = MathUtil::sqrt( 1.0f - normalDotHalf * normalDotHalf );
     const float32 anisotropic   = ShadingMath::computeDistributionAnisotropicGGXTimesPi( normalDotHalf, sinHalf * 0.6f, sinHalf * 0.8f, alphaTangent, alphaBitangent );
     SW_EXPECT_NEAR( ShadingMath::computeDistributionGGXTimesPi( normalDotHalf, alpha ), anisotropic, 1e-3 );
     // 비등방이 켜지면 탄젠트 쪽으로 늘어난다 — 탄젠트 방향 반각에서 값이 커진다
@@ -296,7 +296,7 @@ SW_TEST_CASE( ShadingMathTest, ThinFilmReducesToBaseFresnelAndIridesces )
     }
     const float32 red  = ShadingMath::computeThinFilmReflectance( 1.0f, 250.0f, 1.33f, baseIor, 650.0f );
     const float32 blue = ShadingMath::computeThinFilmReflectance( 1.0f, 250.0f, 1.33f, baseIor, 450.0f );
-    SW_EXPECT_TRUE( std::abs( red - blue ) > 0.005f );
+    SW_EXPECT_TRUE( MathUtil::abs( red - blue ) > 0.005f );
 }
 
 /** @brief [ShadingMathTest] 상자로 거른 선 덮임 — 발자국이 칸 이상이면 덮임 비율 2w, 작으면 계단, 그 사이는 이어진다 */
@@ -323,7 +323,7 @@ SW_TEST_CASE( ShadingMathTest, SheenVisibilityIsPositive )
 SW_TEST_CASE( ShadingMathTest, IrisParallaxFollowsSnell )
 {
     const float32 sinIncident = 0.5f;
-    const float32 tanIncident = sinIncident / std::sqrt( 1.0f - sinIncident * sinIncident );
+    const float32 tanIncident = sinIncident / MathUtil::sqrt( 1.0f - sinIncident * sinIncident );
     SW_EXPECT_NEAR( tanIncident, ShadingMath::computeRefractedTangent( sinIncident, 1.0f ), 1e-4 );
     SW_EXPECT_TRUE( ShadingMath::computeRefractedTangent( sinIncident, 1.376f ) < tanIncident );
     SW_EXPECT_NEAR( 0.0, ShadingMath::computeRefractedTangent( 0.0f, 1.376f ), 1e-6 );

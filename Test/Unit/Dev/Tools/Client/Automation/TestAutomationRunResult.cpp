@@ -101,6 +101,33 @@ SW_TEST_CASE( AutomationRunResultTest, RepeatedWaitFailureStopsTheChain )
 }
 
 /**
+ * @brief [AutomationRunResultTest] 창을 닫아 통과한 마지막 단계는 `keepGoing` 체인의 앞 실패를 덮지 않고, 단계가 남은 채 닫히면 진 단계가 없어도 실패다
+ */
+SW_TEST_CASE( AutomationRunResultTest, WindowCloseKeepsTheChainResult )
+{
+    const AutomationRunResult assertion = AutomationRunResult::failed( AutomationFailureKind::Assertion, "x", "<Expect> #1" );
+
+    AutomationScenarioChain failedBefore;
+    failedBefore.begin( { "a", "b" }, ScenarioFailurePolicy::KeepGoing, 2 );
+    SW_REQUIRE_TRUE( failedBefore.onStageEnded( assertion, "a" ) );
+    SW_EXPECT_FALSE( failedBefore.onWindowClosed( AutomationRunResult::passed(), "b" ) );
+    SW_EXPECT_TRUE( failedBefore.getFinalResult() == AutomationResult::Failed );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( failedBefore.getSkippedStageCount() ) );
+
+    AutomationScenarioChain closedEarly;
+    closedEarly.begin( { "a", "b", "c" }, ScenarioFailurePolicy::StopAtFailure, 2 );
+    SW_EXPECT_TRUE( closedEarly.onWindowClosed( AutomationRunResult::passed(), "a" ) );
+    SW_EXPECT_TRUE( closedEarly.getFinalResult() == AutomationResult::Failed );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( closedEarly.getSkippedStageCount() ) );
+    SW_EXPECT_FALSE( closedEarly.isActive() );
+
+    AutomationScenarioChain allPassed;
+    allPassed.begin( { "a" }, ScenarioFailurePolicy::StopAtFailure, 2 );
+    SW_EXPECT_FALSE( allPassed.onWindowClosed( AutomationRunResult::passed(), "a" ) );
+    SW_EXPECT_TRUE( allPassed.getFinalResult() == AutomationResult::Passed );
+}
+
+/**
  * @brief [AutomationRunResultTest] 이미 통과한 단계 빼기는 첫 단계를 남기고 나머지를 체인 순서로 빼며, 거른 목록을 다시 걸러도 같다
  * @details 변이: 첫 단계를 빼면 첫 단언이 진다(첫 게임은 명령줄로 그 단계에 맞춰 선다). 다시 거를 때 목록이 줄면 마지막 단언이 진다(백엔드별 자식이 또 거른다).
  */
@@ -138,10 +165,10 @@ SW_TEST_CASE( AutomationRunResultTest, ParentResultLineNamesTheExitCode )
 {
     SW_EXPECT_EQUAL( string( "SCENARIO_RESULT=PASSED stages=3 failed=0 notRun=0" ), AutomationPerBackend::makeResultLine( 0, 3, 0, 0 ) );
     SW_EXPECT_EQUAL( string( "SCENARIO_RESULT=FAILED stages=4 failed=1 notRun=2" ),
-                     AutomationPerBackend::makeResultLine( getAutomationExitStatus( AutomationResult::Failed ), 4, 1, 2 ) );
-    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackend::makeResultLine( getAutomationExitStatus( AutomationResult::TimedOut ), 1, 1, 0 ), "SCENARIO_RESULT=TIMEOUT " ) );
-    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackend::makeResultLine( getAutomationExitStatus( AutomationResult::LoadError ), 1, 1, 0 ), "SCENARIO_RESULT=LOAD_ERROR " ) );
-    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackend::makeResultLine( getAutomationExitStatus( AutomationResult::Skipped ), 1, 0, 0 ), "SCENARIO_RESULT=SKIPPED " ) );
+                     AutomationPerBackend::makeResultLine( AutomationExitCodeUtil::getExitStatus( AutomationResult::Failed ), 4, 1, 2 ) );
+    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackend::makeResultLine( AutomationExitCodeUtil::getExitStatus( AutomationResult::TimedOut ), 1, 1, 0 ), "SCENARIO_RESULT=TIMEOUT " ) );
+    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackend::makeResultLine( AutomationExitCodeUtil::getExitStatus( AutomationResult::LoadError ), 1, 1, 0 ), "SCENARIO_RESULT=LOAD_ERROR " ) );
+    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackend::makeResultLine( AutomationExitCodeUtil::getExitStatus( AutomationResult::Skipped ), 1, 0, 0 ), "SCENARIO_RESULT=SKIPPED " ) );
 }
 
 SW_TEST_FILE_END()

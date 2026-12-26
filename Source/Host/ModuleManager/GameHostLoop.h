@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
@@ -48,6 +49,9 @@ namespace sw
     class SW_MODULEMANAGER_API GameHostLoop final : public IHostLoop
     {
     public:
+        /** @brief 게임 상태 스냅숏을 맡기는 호스트 맡김 칸(`IModuleStateTable`)의 키입니다. */
+        static constexpr const utf8* kGameStateKey = "game.state";
+
         // 1) 생성 · 소멸과 initialize/shutdown
         /** @brief 정적 링크 적재기를 든 루프입니다(`makeStatic` 이 `make_unique` 로 부른다 — 적재기 없는 루프는 만들지 않아 기본 생성자는 private 다). */
         explicit GameHostLoop( std::in_place_type_t<StaticGameModuleLoader> /*loader*/ );
@@ -81,6 +85,7 @@ namespace sw
         /**
          * @brief 모듈 인스턴스를 종료합니다. 적재기가 앞뒤로 끼어든다(`IGameModuleLoader::onBeforeShutdown` · `onAfterShutdown` — 동적 구성은 리로드 매니저에 건 콜백을 놓는다).
          * @details 실행 파일이 이 객체를 리로드 매니저보다 먼저 지우므로, 콜백을 놓지 않으면 그 사이에 리로드가 돌 때 이미 사라진 객체를 부르게 됩니다.
+         *          한 번만 돕니다. 다시 부르면(소멸자) 아무것도 하지 않습니다.
          */
         void shutdown();
 
@@ -142,15 +147,15 @@ namespace sw
          *          호스트(App)가 프레임 경계에서 부른다. 쓸 장치가 없거나 모듈을 다시 세우지 못하면 @p quitRequest 에 종료를 건다. 렌더러가 없는 호스트(전용 서버)는 할 일이 없다.
          * @return 예약이 없거나 요청대로 섰으면 true 입니다(`DeviceChangeSequence::apply`).
          */
-        [[nodiscard]] bool applyPendingDeviceChange( QuitRequestSubsystem& quitRequest );
+        [[nodiscard]] bool applyPendingDeviceChange( const ScopedMemoryTag& memoryScope, QuitRequestSubsystem& quitRequest );
 
         // 3) 적재기 · 호스트 모듈이 부르는 지점
         /**
          * @brief 게임 모듈이 다시 로드된 직후(또는 기동 · 장치 교체가 테이블을 다시 받을 때) 불립니다. API 를 바인딩하고 인스턴스를 만든 뒤 상태를 복원합니다.
          * @param library 새로 로드된 라이브러리. 비었으면 적재기가 든 핸들을 쓴다(정적 링크는 늘 빈 핸들).
-         * @return 게임 인스턴스가 섰으면 true 입니다. 정적 링크 기동은 이 답이 곧 기동 결과다(리로드 그래프가 없어 실패를 따로 알릴 곳이 없다).
+         * @return 게임 인스턴스를 세우지 못했으면 까닭이고 API 표는 비어 있습니다. 정적 링크 기동은 이 답이 곧 기동 결과다.
          */
-        [[nodiscard]] bool onAfterGameReload( DynamicLibraryView library ) override;
+        [[nodiscard]] expected<void> onAfterGameReload( DynamicLibraryView library ) override;
         /**
          * @brief 새 게임 모듈이 리로드 직후 결함을 냈을 때 불립니다. 인스턴스와 API 테이블을 모듈을 부르지 않고 버립니다.
          * @param faultCode 예외 코드(Windows) 또는 시그널 번호(리눅스)
@@ -161,8 +166,6 @@ namespace sw
          * @return 게임 상태를 저장하지 못해 아무것도 언로드하지 않았으면 false 입니다. 그러면 리로드를 취소하고 옛 게임 모듈이 계속 돕니다.
          */
         [[nodiscard]] bool suspendGameForReload() override;
-        /** @brief 리로드 그래프를 깨진 상태로 표시해 이후 리로드를 막습니다(`IGameModuleLoader::markReloadGraphBroken`). */
-        void markReloadGraphBroken( const utf8* pReason ) override;
         /** @brief 게임 · 에디터 모듈이 같은 길을 쓴다(@p bGameModule 은 `fillModuleSubsystemScope` 와 같다). 계약은 `IHostLoop::relinkModuleSubsystems`. */
         void relinkModuleSubsystems( void ( *registerService )( const ISubsystemLocator* pService ), unique_ptr<SubsystemCollection>& inoutServices, bool bGameModule ) const override;
         // IHostLoop — 호스트 모듈이 부르는 지점(계약은 `Engine/System/Module/IHostModule.h`)
@@ -231,5 +234,7 @@ namespace sw
         unique_ptr<IGameModuleLoader> _moduleLoader;
         /** @brief 호스트 모듈(에디터)입니다. 없으면 기본 답을 쓴다(게임이 늘 돌고 월드는 루프가 켠다). */
         unique_ptr<IHostModule> _hostModule;
+        /** @brief `shutdown` 이 이미 돌았으면 1 입니다. 호스트 서비스의 내리기와 소멸자가 차례로 불러도 내리기는 한 번이다. */
+        uint8 _bShutDown : 1;
     };
 } // namespace sw

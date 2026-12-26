@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  부하 시나리오 — 퍼뮤테이션 런타임 변경. 큐브 {scale} 개가 저마다 머티리얼 인스턴스를 들고, 30 프레임마다 인스턴스 하나의 런타임 스위치를 바꾼다
+  (처음 보는 퍼뮤테이션이면 새 PSO). 그 인스턴스를 쓰는 칸만 다시 모으고(전체 수집 아님), 새 배치를 끝에 붙이고,
+  PSO 는 빌더 스레드가 만드는 동안 직전 변형으로 그리는지(언리얼 PSO precaching · 유니티 비동기 셰이더 컴파일) 잰다.
+  감시 값: GT.GPUScene.build.permutationDirtySlots(바뀐 인스턴스를 쓰는 칸 — 1 근처), GT.GPUScene.build.patchNewBatch, 프레임 시간의 최댓값(히치).
+  큐브는 다시 만들지 않는다: 벤치가 다시 만든 큐브는 머티리얼 인스턴스를 받지 않아 창 안에서 주제가 사라진다.
+  실행: ctest -L ^load$ -R testbed.load.material_permutation · App -scenario=dev/game/automation/testbed/load/material_permutation.scenario.xml -scenario-scale=512 -memory-tracking -unattended
+-->
+<Scenario name="game.testbed.load.material_permutation" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+	<Launch variable="gv_stressTestMeshes" value="{scale}"/>
+	<Launch variable="gv_stressTestMaterialInstances" value="1"/>
+	<Launch variable="gv_stressTestTransparent" value="0"/>
+	<Launch variable="gv_stressTestAnimate" value="0"/>
+	<Launch variable="gv_stressTestMaterialChurnKeyword" value="30"/>
+	<Load frames="900" scales="128,512" scope="GT.GPUScene.build,GT.GPUScene.build.collect"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale}" timeoutFrames="600"/>
+	<BeginLoadWindow/>
+	<AdvanceSimulation frames="960" render="true"/>
+	<Expect watch="Scene.ObjectCount" atLeast="{scale}"/>
+</Scenario>

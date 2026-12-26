@@ -18,7 +18,9 @@ namespace sw::editor
             "Material", "Audio", "AnimationGraph", "Dialogue", "Sprite", "TileMap", "Sequence", "Skeleton", "AnimationClip", "Rig", "Heightfield",
             "Fracture", "Widget", "Font", "GameObject", "Component", "LightPoint", "LightDirectional", "LightSpot", "LightGlobal", "AudioEmitter",
             "AudioListener", "AudioZone", "Physics", "Collider", "Character", "Animation", "Controller", "AI", "Navigation", "Trigger", "SpawnPoint",
-            "Spline", "Water", "Foliage", "Wind", "Health", "Ability", "Vehicle", "Tag", "Missing", "Bug", "Map" };
+            "Spline", "Water", "Foliage", "Wind", "Health", "Ability", "Vehicle", "Tag", "Missing", "Bug", "Map", "History", "Faders", "Database",
+            "SourceControl", "Layers", "Sliders", "Hierarchy", "Keyboard", "ListChecks", "Memory", "Users", "Calendar", "Log", "Package", "Gauge", "Flask",
+            "User", "Fog", "ArrowLeft", "ArrowRight", "ViewTiles", "ViewList", "Import", "Locate", "Cursor", "Help" };
     };
 
     /** @brief 아이콘 이름입니다(글리프가 아니다 — 그릴 때 `EditorIconGlyphTable::findGlyphByName` 으로 바꾼다). `SW_EDITOR_ICON_NAME` 만 만든다. */

@@ -193,7 +193,7 @@ namespace sw
         RemoteCallServer();
 
         /**
-         * @brief 호출률 버킷의 시계를 바꿉니다(기본은 운영 시계 `SystemMonotonicClock`). 테스트는 고정 시계를 넣어 실행 속도(ASan · 부하)가 버킷 판정을 바꾸지 않게 한다.
+         * @brief 호출률 버킷의 시계를 바꿉니다(기본은 엔진 시계 `DeterministicRunUtil::getRunClock`). 테스트는 고정 시계를 넣어 실행 속도(ASan · 부하)가 버킷 판정을 바꾸지 않게 한다.
          *        nullptr 은 받지 않는다(`SW_ASSERT`).
          */
         void setClock( ClockFunction pClock );
@@ -247,12 +247,12 @@ namespace sw
 
     private:
         PROPERTY( Transient )
-        RemoteCallTargets                               _targets;
-        unordered_map<int32, RemoteCallTargets::Target> _mapSession;            ///< 연결마다 세션 대상(id 0)
-        unordered_map<int32, CallBucket>                _mapCallBucket;         ///< 연결마다 호출률 버킷. 연결이 닫히면 지운다
-        unordered_map<int32, CallBucket>                _mapRejectBucket;       ///< 연결마다 거절 알림 버킷(호출률과 같은 설정). 연결이 닫히면 지운다
-        unordered_map<uint64, CallBucket>               _mapFunctionCallBucket; ///< (연결 << 32 | 함수 번호)마다 함수 호출률 버킷. 연결이 닫히면 지운다
-        RemoteCallServerDesc                            _config;
+        RemoteCallTargets                                       _targets;
+        unordered_map<int32, RemoteCallTargets::Target>         _mapSession;            ///< 연결마다 세션 대상(id 0)
+        unordered_map<int32, CallBucket>                        _mapCallBucket;         ///< 연결마다 호출률 버킷. 연결이 닫히면 지운다
+        unordered_map<int32, CallBucket>                        _mapRejectBucket;       ///< 연결마다 거절 알림 버킷(호출률과 같은 설정). 연결이 닫히면 지운다
+        unordered_map<int32, unordered_map<uint64, CallBucket>> _mapFunctionCallBucket; ///< 연결 → 함수 번호 → 함수 호출률 버킷. 연결이 닫히면 그 연결의 표를 통째로 지운다
+        RemoteCallServerDesc                                    _config;
         PROPERTY( Transient )
         RemoteCallStats         _stats;
         NetMessageWriter        _messageWriter;

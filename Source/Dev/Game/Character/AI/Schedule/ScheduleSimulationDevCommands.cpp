@@ -12,13 +12,11 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Game/Character/AI/Schedule/ScheduleDebugText.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
-
-#include <mutex>
 
 namespace sw
 {

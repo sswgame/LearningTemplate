@@ -26,6 +26,16 @@ namespace sw
     struct ItemDef;
     struct VoxelBlockDef;
 
+    /** @brief 든 아이템에서 읽는 능력치의 이름입니다. 그 밖의 이름을 적은 아이템 표로는 플레이어가 시작하지 않는다. */
+    struct VoxelItemStat
+    {
+        static constexpr utf8 kAttack[] = "attack";
+        static constexpr utf8 kTier[]   = "tier";  ///< 얻을 수 있는 블록 등급
+        static constexpr utf8 kSpeed[]  = "speed"; ///< 캐는 속도 배수. 강화 단계의 값은 그 위에 더한다
+
+        static constexpr const utf8* kArrName[] = { kAttack, kTier, kSpeed };
+    };
+
     /** @brief 블록 하나를 지금 든 것으로 캘 때의 값입니다. */
     struct VoxelMining
     {
@@ -44,10 +54,12 @@ namespace sw
         static constexpr int32           kHotbarSlotCount = 9;
         static constexpr int32           kSlotCount       = 36;
         static constexpr StateFormatDesc kStateFormat{ "VXSV" };
+        static constexpr utf8            kHealthNeed[] = "health"; ///< 수치 표(`NeedCatalog`)에 있어야 하는 욕구 id(아래도). 플레이어가 시작할 때 본다
+        static constexpr utf8            kHungerNeed[] = "hunger";
 
         VoxelSurvivalState();
 
-        /** @brief 가방 · 대기열을 비우고 몸 상태를 처음으로 두고 카탈로그를 겁니다. 수치 표에는 `health` · `hunger` 가 있어야 합니다. */
+        /** @brief 가방 · 대기열을 비우고 몸 상태를 처음으로 두고 카탈로그를 겁니다. 수치 표에는 `kHealthNeed` · `kHungerNeed` 가 있어야 합니다. */
         void initialize( const ItemCatalog& items, const RecipeCatalog& recipes, const NeedCatalog& needs );
         bool isInitialized() const { return _bag.has_value(); }
 

@@ -36,21 +36,21 @@ namespace sw
     };
 
     /**
-     * @struct RHIStaticBackendRegistrar
+     * @struct RHIStaticBackendAutoRegister
      * @brief 정적으로 링크한 백엔드(배포)가 스스로 오르는 등록자입니다(`SW_IMPLEMENT_RHI_MODULE`). 등록표가 만들어질 때 목록을 읽는다.
      * @details 정적 초기화 때 머리에 이어 붙는다 — 등록표(서브시스템)보다 먼저 산다.
      */
-    struct SW_API RHIStaticBackendRegistrar
+    struct SW_API RHIStaticBackendAutoRegister
     {
         using CreateFunction = IRHIDevice* ( * )( uint32 deviceGeneration );
 
-        RHIBackend                       _backend;
-        CreateFunction                   _pCreate;
-        const RHIStaticBackendRegistrar* _pNext;
+        RHIBackend                          _backend;
+        CreateFunction                      _pCreate;
+        const RHIStaticBackendAutoRegister* _pNext;
 
-        RHIStaticBackendRegistrar( RHIBackend backend, CreateFunction pCreate );
+        RHIStaticBackendAutoRegister( RHIBackend backend, CreateFunction pCreate );
         /** @brief 이어 붙은 등록자 목록의 머리입니다. */
-        static const RHIStaticBackendRegistrar* getHead();
+        static const RHIStaticBackendAutoRegister* getHead();
     };
 
     /**
@@ -61,8 +61,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. 초기화하거나 종료할 것이 없고, 수명만 컬렉션이 정합니다. 서비스 범위는 엔진 범위보다 먼저 생성되고 나중에 사라집니다. */
-        SW_SUBSYSTEM_NAME( "RHIBackendRegistrySubsystem" );
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
+        SW_SUBSYSTEM_NAME( "RHIBackendRegistrySubsystem", MemoryTag::RenderCPU );
 
         /** @brief 빈 레지스트리로 만듭니다. */
         RHIBackendRegistrySubsystem();

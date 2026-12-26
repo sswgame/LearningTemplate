@@ -1,0 +1,8 @@
+<AnimationSet formatVersion="0">
+	<clip name="armature_death" path="guid:864d1432716cec7826da1d7f2fe790f3" />
+	<clip name="armature_idle" path="guid:40afde88d8fa685fac933e4d4a108d2b" />
+	<clip name="armature_jump" path="guid:20cd29295dc5dcbf33279815d15cbfae" />
+	<clip name="armature_run" path="guid:273e291489505f792116662afe5c941e" />
+	<clip name="armature_walk" path="guid:0f25363e9d06229cd425bf3cdabfe172" />
+	<clip name="armature_walkslow" path="guid:374dd5f560c4626f66d3c7cd06ea9211" />
+</AnimationSet>

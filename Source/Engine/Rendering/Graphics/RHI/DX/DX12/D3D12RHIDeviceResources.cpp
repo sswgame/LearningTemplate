@@ -51,7 +51,7 @@ namespace sw
                 resourceDesc.DepthOrArraySize   = static_cast<UINT16>( desc._arraySize );
                 resourceDesc.MipLevels          = static_cast<UINT16>( desc._mipLevels );
                 resourceDesc.Format             = bDepth ? DXGI_FORMAT_R24G8_TYPELESS : DXGIFormatRow::toNative( desc._format );
-                resourceDesc.SampleDesc.Count   = 1;
+                resourceDesc.SampleDesc.Count   = desc._sampleCount;
                 resourceDesc.SampleDesc.Quality = 0;
                 resourceDesc.Layout             = D3D12_TEXTURE_LAYOUT_UNKNOWN;
                 D3D12_RESOURCE_FLAGS flags      = D3D12_RESOURCE_FLAG_NONE;
@@ -639,7 +639,7 @@ namespace sw
             pBuffer->Unmap( 0, &noWrite );
             RHITextureTransferUtil::releaseTakenReadback( ring.getAllocator(), std::move( record._span ) );
             if ( record._bDepth != SW_FALSE )
-                convertRHIDepth24ToFloat( outBytes.data(), record._layout._width * record._layout._height );
+                RHIDepthTexelUtil::convertDepth24ToFloat( outBytes.data(), record._layout._width * record._layout._height );
             return true;
         } );
     }
@@ -937,6 +937,10 @@ namespace sw
                     rtvDesc.Texture2DArray.ArraySize       = 1;
                     rtvDesc.Texture2DArray.PlaneSlice      = 0;
                 }
+                else if ( desc._sampleCount > 1 )
+                {
+                    rtvDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2DMS;
+                }
                 else
                 {
                     rtvDesc.ViewDimension        = D3D12_RTV_DIMENSION_TEXTURE2D;
@@ -977,6 +981,10 @@ namespace sw
                     dsvDesc.Texture2DArray.MipSlice        = mip;
                     dsvDesc.Texture2DArray.FirstArraySlice = slice;
                     dsvDesc.Texture2DArray.ArraySize       = 1;
+                }
+                else if ( desc._sampleCount > 1 )
+                {
+                    dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2DMS;
                 }
                 else
                 {
@@ -1415,7 +1423,7 @@ namespace sw
                 psoDesc.DepthStencilState.StencilEnable  = FALSE;
                 psoDesc.DSVFormat                        = DXGI_FORMAT_UNKNOWN;
             }
-            psoDesc.SampleDesc.Count = 1;
+            psoDesc.SampleDesc.Count = desc._sampleCount;
 
             // 실패를 조용히 삼키지 않는다. PSO 가 null 이면 드로우가 아무 흔적 없이 사라진다. 루트 시그니처와 셰이더가 맞지 않으면
             // 그렇게 숨는다. 디버그 레이어 메시지를 바로 비워 원인이 같은 줄에 나오게 한다.

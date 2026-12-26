@@ -246,12 +246,11 @@ namespace sw
 #if defined( SW_PLATFORM_WINDOWS )
             if ( _bEnableValidationLayers == SW_TRUE )
             {
-                // 레이어 매니페스트와 DLL 은 `Bin/ThirdParty/VulkanLayers/` 에 있다(CMake `sw_copy_vulkan_validation_runtime_internal` 와 같은 이름) — 실행 파일 폴더 최상위에 JSON 을 두지 않는다.
+                // 레이어 매니페스트와 DLL 은 `Bin/ThirdParty` 에 있다(CMake `sw_copy_vulkan_validation_runtime_internal`).
                 // 로더는 VK_LAYER_PATH 폴더의 매니페스트를 읽고 `library_path` 를 매니페스트 위치 기준 상대 경로로 푼다.
                 // 출처: https://github.com/KhronosGroup/Vulkan-Loader/blob/main/docs/LoaderLayerInterface.md
-                constexpr const utf8* kValidationLayerFolder = "VulkanLayers";
-                const AbsolutePath    layerDir               = DynamicLibrary::getThirdPartyFolder().join( kValidationLayerFolder );
-                bool                  bLayerPathSet          = true;
+                const AbsolutePath layerDir      = DynamicLibrary::getThirdPartyFolder();
+                bool               bLayerPathSet = true;
                 if ( FileUtil::exists( layerDir.join( "VkLayer_khronos_validation.json" ) ) )
                 {
                     bLayerPathSet = Process::trySetEnvironment( "VK_ADD_LAYER_PATH", layerDir.str() ) && Process::trySetEnvironment( "VK_LAYER_PATH", layerDir.str() );
@@ -739,14 +738,14 @@ namespace sw
             /**
              * @brief 표 기능의 Vulkan 짝입니다. 셰이더 기능은 명세 부록 "SPIR-V Capabilities" 표의 짝이다(https://docs.vulkan.org/spec/latest/appendices/spirvenv.html).
              * @details 셰이더 기능은 PSO 공용 입구가 셰이더와 대조한다. Float32Filterable 은 Vulkan 에선 형식 기능이라 짝이 없다.
-             *          열거자마다 줄이 있어야 컴파일된다(`makeKeyedEnumTable`). 기본값으로 끝나는 switch 는 빠뜨린 기능을 "늘 있음" 으로 답해 장치에서 켜지 않는다.
+             *          열거자마다 줄이 있어야 컴파일된다(`EnumArray::makeKeyed`). 기본값으로 끝나는 switch 는 빠뜨린 기능을 "늘 있음" 으로 답해 장치에서 켜지 않는다.
              */
             static FeatureSlot findFeatureSlot( RHIDeviceFeature feature )
             {
                 using Core                            = VkPhysicalDeviceFeatures;
                 using V11                             = VkPhysicalDeviceVulkan11Features;
                 using V12                             = VkPhysicalDeviceVulkan12Features;
-                static constexpr auto kArrFeatureSlot = makeKeyedEnumTable<RHIDeviceFeature, FeatureSlot>( {
+                static constexpr auto kArrFeatureSlot = EnumArray<RHIDeviceFeature, FeatureSlot>::makeKeyed( {
                     { RHIDeviceFeature::IndirectFirstInstance, makeCore( &Core::drawIndirectFirstInstance ) },
                     { RHIDeviceFeature::Float32Filterable, makeUnpaired() },
                     { RHIDeviceFeature::IndependentBlend, makeCore( &Core::independentBlend ) },
@@ -3716,7 +3715,7 @@ namespace sw
         // 1) 정적 샘플러 세트 s0..s7 (binding_slots.hlsli 4). set 1 binding SW_VK_SAMPLER_BINDING 의 immutable sampler 배열(0..6)
         //    + binding SW_VK_SHADOW_SAMPLER_BINDING 의 비교 샘플러(7). 서술은 RHIStaticSamplerDesc.h 의 표다.
         {
-            constexpr auto kArrAddress = makeKeyedEnumTable<RHISamplerAddress, VkSamplerAddressMode>( {
+            constexpr auto kArrAddress = EnumArray<RHISamplerAddress, VkSamplerAddressMode>::makeKeyed( {
                 {  RHISamplerAddress::Wrap,          VK_SAMPLER_ADDRESS_MODE_REPEAT},
                 { RHISamplerAddress::Clamp,   VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE},
                 {RHISamplerAddress::Mirror, VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT},
@@ -4389,8 +4388,8 @@ namespace sw
         if ( record._views._imageView.isValid() == false || record._bRenderTarget == SW_FALSE )
             return false;
 
-        // 공용 오프스크린 렌더패스는 계약 포맷(`constant::render::kOffscreenColorFormat`)일 때만 재사용한다. 다른 포맷은 전용 RP 를 만든다.
-        const bool bUseSharedPass = record._format == getOffscreenColorVkFormat();
+        // 공용 오프스크린 렌더패스는 계약 포맷(`constant::render::kOffscreenColorFormat`)의 단일 샘플일 때만 재사용한다. 다른 것은 전용 RP 를 만든다.
+        const bool bUseSharedPass = record._format == getOffscreenColorVkFormat() && record._info._sampleCount == 1;
         if ( bUseSharedPass )
         {
             if ( ensureOffscreenRenderPass() == false )
@@ -4401,6 +4400,7 @@ namespace sw
         {
             // 포맷별 전용 RP. beginRenderPass 가 전이를 먼저 걸어 두므로 COLOR_ATTACHMENT_OPTIMAL 에서 시작한다.
             VulkanRHIRenderPassCache::VulkanRenderPassKey passKey{};
+            passKey._sampleCount = record._info._sampleCount;
             passKey.addColor( record._format, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
             const VkRenderPass renderPass = VulkanRHIRenderPassCache::createFromKey( _device.get(), passKey );
             if ( renderPass == VK_NULL_HANDLE )
@@ -4442,7 +4442,8 @@ namespace sw
     {
         SW_ASSERT( colorCount <= kMaxColorAttachments );
         VulkanRHIRenderPassCache::PipelineKey key{};
-        key._colorCount = colorCount;
+        key._colorCount  = colorCount;
+        key._sampleCount = desc._sampleCount;
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
             VkFormat colorFormat = VulkanRHIUtil::toVulkanTextureFormat( desc._arrRTVFormat[colorIndex] );
@@ -4463,6 +4464,7 @@ namespace sw
 
         // PSO 호환용. 파이프라인은 이 RP 와 "호환되는" RP 어디에서든 쓰인다(포맷 · 개수 · 샘플 수만 같으면 된다).
         VulkanRHIRenderPassCache::VulkanRenderPassKey passKey{};
+        passKey._sampleCount = key._sampleCount;
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
             passKey.addColor( key._arrColorFormat[colorIndex], VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
@@ -4500,6 +4502,7 @@ namespace sw
             if ( bInvalidColorAttachment )
                 return false;
             arrFbAttachment[colorIndex] = colorView;
+            passKey._sampleCount        = pTextureRecord->_info._sampleCount; // 첨부끼리 같다(공용 입구 `findUnusableTarget`)
             if ( extent.addColor( MathUtil::getMipExtent( pTextureRecord->_width, mip ), MathUtil::getMipExtent( pTextureRecord->_height, mip ) ) == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "Vulkan.CompositeColorSizeMismatch", "Composite framebuffer color attachment %# differs in size from the first (%#x%#)", colorIndex, extent._width,
@@ -4520,6 +4523,7 @@ namespace sw
             if ( bInvalidDepthAttachment )
                 return false;
             arrFbAttachment[attachCount] = depthView;
+            passKey._sampleCount         = pTextureRecord->_info._sampleCount;
             ++attachCount;
             if ( extent.addDepth( MathUtil::getMipExtent( pTextureRecord->_width, key._depthMip ), MathUtil::getMipExtent( pTextureRecord->_height, key._depthMip ) ) == false )
             {

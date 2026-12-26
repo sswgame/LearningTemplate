@@ -1,6 +1,6 @@
 """
 에셋 정체성 커밋 훅(`asset_guid.find_staged_asset_guid_problems`)의 읽기 한도 — 에셋을 옮긴 스테이지에서 그 에셋을 `guid:` 로 가리키는 파일(씬 · 프리팹)을 열지 않는다.
-GUID 겹침은 정체성 색인(`_open_index_identities`) 요약으로 판정하고, 겹침이 있을 때만 조각을 읽어 겹친 파일 이름을 낸다.
+GUID 겹침은 정체성 색인(`_open_index_identities`) 요약으로 판정하고, 겹침이 있을 때만 사실을 읽어 겹친 파일 이름을 낸다.
 
 실행: python -X utf8 Scripts/lint/tests/test_asset_identity_reads.py. 임시 폴더에 git 저장소를 짓는다.
 """
@@ -24,7 +24,8 @@ from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E4
 from common.project_constants import DIR_CACHE, DIR_STATE  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from lint.lint import list_blob_reads  # noqa: E402
-from lint.lint_scope import LintScope, clear_read_cache  # noqa: E402
+from common.repo_index import LintScope, clear_read_cache  # noqa: E402
+from lint.rule_tables import TABLE_FOLDER  # noqa: E402
 
 MOVED_GUID = "0123456789abcdef0011223344556677"
 OTHER_GUID = "fedcba98765432100011223344556677"
@@ -39,16 +40,16 @@ def _make_repository(root: Path) -> None:
     """옮길 애니 그래프 하나와 그것을 GUID 로 가리키는 씬 · 프리팹, 그리고 커밋."""
     run_fixture_git(root, "init", "-q")
     write_fixture_file(root / RULES_PATH, (get_project_root() / RULES_PATH).read_text(encoding="utf-8"))
-    _write_asset(root, "Content/common/data/anim/hero.animgraph.xml", "<AnimGraph/>\n", MOVED_GUID)
-    _write_asset(root, "Content/common/prefabs/hero.prefab.xml", f'<Prefab _animGraph="guid:{MOVED_GUID}"/>\n', OTHER_GUID)
+    _write_asset(root, "Content/common/resource/data/anim/hero.animgraph.xml", "<AnimGraph/>\n", MOVED_GUID)
+    _write_asset(root, "Content/common/resource/prefabs/hero.prefab.xml", f'<Prefab _animGraph="guid:{MOVED_GUID}"/>\n', OTHER_GUID)
     for index in range(3):
-        _write_asset(root, f"Content/game/p/maps/m{index}.scene.xml", f'<Scene _animGraph="guid:{MOVED_GUID}"/>\n', f"{index + 1:031x}a")
+        _write_asset(root, f"Content/game/hub/resource/p/maps/m{index}.scene.xml", f'<Scene _animGraph="guid:{MOVED_GUID}"/>\n', f"{index + 1:031x}a")
     run_fixture_git(root, "add", "-A")
     run_fixture_git(root, "commit", "-q", "-m", "t")
 
 
 def _count_reads(root: Path, scope: LintScope) -> tuple[list[str] | None, list[str]]:
-    """판정과, 판정이 연 저장소 파일 · 읽은 인덱스 블롭(`lint._find_read_bound_problems` 와 같은 셈, 규칙 표 · 사실 캐시는 빼고)."""
+    """판정과, 판정이 연 저장소 파일 · 읽은 인덱스 블롭(`lint.find_read_bound_problems` 와 같은 셈, 규칙 표 · 사실 캐시는 빼고)."""
     resolved_root = root.resolve()
     list_opened: list[str] = []
     original_open, original_run = io.open, subprocess.run
@@ -56,7 +57,7 @@ def _count_reads(root: Path, scope: LintScope) -> tuple[list[str] | None, list[s
     def counting_open(file: Any, *args: Any, **kwargs: Any) -> IO[Any]:   # io.open 과 같은 인자
         if isinstance(file, (str, Path)) and resolved_root in Path(file).resolve().parents:
             relative = Path(file).resolve().relative_to(resolved_root).as_posix()
-            if not relative.startswith(("Config/", f"{DIR_CACHE}/", f"{DIR_STATE}/", ".git/")):
+            if not relative.startswith(("Config/", TABLE_FOLDER, f"{DIR_CACHE}/", f"{DIR_STATE}/", ".git/")):
                 list_opened.append(relative)
         return original_open(file, *args, **kwargs)
 
@@ -82,7 +83,7 @@ class AssetIdentityReadsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             _make_repository(root)
-            old, new = "Content/common/data/anim/hero.animgraph.xml", "Content/common/animation/hero.animgraph.xml"
+            old, new = "Content/common/resource/data/anim/hero.animgraph.xml", "Content/common/resource/animation/hero.animgraph.xml"
             (root / new).parent.mkdir(parents=True)
             shutil.move(root / old, root / new)
             shutil.move(root / f"{old}.meta", root / f"{new}.meta")
@@ -95,13 +96,13 @@ class AssetIdentityReadsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             _make_repository(root)
-            copy = "Content/common/animation/hero_copy.animgraph.xml"
-            write_fixture_file(root / copy, (root / "Content/common/data/anim/hero.animgraph.xml").read_text(encoding="utf-8"))
-            write_fixture_file(root / f"{copy}.meta", (root / "Content/common/data/anim/hero.animgraph.xml.meta").read_text(encoding="utf-8").replace("hero.animgraph.xml", "hero_copy.animgraph.xml"))
+            copy = "Content/common/resource/animation/hero_copy.animgraph.xml"
+            write_fixture_file(root / copy, (root / "Content/common/resource/data/anim/hero.animgraph.xml").read_text(encoding="utf-8"))
+            write_fixture_file(root / f"{copy}.meta", (root / "Content/common/resource/data/anim/hero.animgraph.xml.meta").read_text(encoding="utf-8").replace("hero.animgraph.xml", "hero_copy.animgraph.xml"))
             run_fixture_git(root, "add", "-A")
             list_problem, _ = _count_reads(root, LintScope((copy, f"{copy}.meta"), (), False))
             self.assertEqual(len(list_problem or []), 1, list_problem)
-            self.assertIn("common/data/anim/hero.animgraph.xml", list_problem[0])
+            self.assertIn("Content/common/resource/data/anim/hero.animgraph.xml", list_problem[0])
 
 
 if __name__ == "__main__":

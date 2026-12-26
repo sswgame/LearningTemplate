@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  배틀로얄의 동료 살리기 — 쓰러진 동료 곁에서 쓰기를 3 초 누르고 있으면 일으킨다. 중간에 놓으면 처음부터 다시다. (56, 50) 은 구역이 줄기 시작한 뒤 10 초까지 어느 다음 구역에서도 안쪽이다.
+  실행: App -scenario=dev/game/automation/battle_royale/battle_royale_revive.scenario.xml -unattended
+-->
+<Scenario name="game.battle_royale.battle_royale_revive" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="battleroyale"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="battleroyale" timeoutWall="60"/>
+	<WaitUntil watch="BattleRoyale.Remaining" equals="6" timeoutFrames="120"/>
+	<DevCommand line="br.hold BattleRoyaleGameMode 1"/>
+	<AdvanceSimulation frames="96"/> <!-- 뛰어내릴 수 있는 구간(비행 1.6 초 — 시간이 내용) -->
+	<Action name="BattleRoyale.Use"/>
+	<WaitUntil watch="BattleRoyale.Phase" is="Battle" timeoutFrames="900"/>
+	<DevCommand line="br.place BattleRoyaleGameMode 0 56 50"/>
+	<DevCommand line="br.place BattleRoyaleGameMode 1 57 50"/>
+	<DevCommand line="br.hurt BattleRoyaleGameMode 1 2 1000"/>
+	<WaitUntil watch="Log.Count" key="BattleRoyale.Downed" atLeast="1" timeoutFrames="10"/>
+	<AdvanceSimulation frames="1"/>
+	<Press slot="Key.E"/>
+	<AdvanceSimulation frames="120"/> <!-- 3 초가 되기 전에 놓는다(시간이 내용) -->
+	<Release slot="Key.E"/>
+	<AdvanceSimulation frames="10"/>
+	<ExpectLog id="BattleRoyale.Revived" count="0"/>
+	<AdvanceSimulation frames="1"/>
+	<Press slot="Key.E"/>
+	<AdvanceSimulation frames="120"/> <!-- 앞의 2 초가 이어지면 여기서 일어난다(시간이 내용) -->
+	<ExpectLog id="BattleRoyale.Revived" count="0"/>
+	<WaitUntil watch="Log.Count" key="BattleRoyale.Revived" atLeast="1" timeoutFrames="90"/>
+	<Release slot="Key.E"/>
+	<Expect watch="BattleRoyale.Remaining" equals="6"/>
+	<ExpectLog id="BattleRoyale.Downed" count="1"/>
+	<Pass/>
+</Scenario>

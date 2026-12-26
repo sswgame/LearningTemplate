@@ -17,9 +17,10 @@ constexpr sw::CommandLineOption kLayerCheck{ "layer-test-check" };
 constexpr sw::CommandLineOption kLayerPath{ "layer-test-dir" };
 constexpr sw::CommandLineOption kLayerOffset{ "layer-test-offset", -1, 100 };
 constexpr sw::CommandLineOption kLayerRun{ "layer-test-run", sw::CommandLineRunKind::Unattended };
+constexpr sw::CommandLineOption kLayerScope{ "layer-test-scope", sw::CommandLineTextRule::NonEmpty };
 
-const sw::CommandLineOptionRegistrar s_arrLayerRegistrar[] = {
-    { kLayerFlag, false }, { kLayerCheck, false }, { kLayerPath, sw::CommandLineDiskPath{} }, { kLayerOffset, 0 }, { kLayerRun, "" },
+const sw::CommandLineOptionAutoRegister s_arrLayerAutoRegister[] = {
+    { kLayerFlag, false }, { kLayerCheck, false }, { kLayerPath, sw::CommandLineDiskPath{} }, { kLayerOffset, 0 }, { kLayerRun, "" }, { kLayerScope, "" },
 };
 
 /**
@@ -262,7 +263,7 @@ SW_TEST_CASE( CommandLineTest, StringKeyAndUTF16Parse )
     commandManager.parse( 2, wargv, sw::test::makeScratchPath( "base" ) );
 
     int32 width{ 0 };
-    bool  bHasWidth = commandManager.getArgument( std::string_view( "W" ), width );
+    bool  bHasWidth = commandManager.getArgument( sw::string_view( "W" ), width );
     SW_EXPECT_TRUE( bHasWidth );
     SW_EXPECT_EQUAL( 2560, width );
 }
@@ -355,11 +356,11 @@ SW_TEST_CASE( CommandLineTest, ComplexPrefixAndCustomArguments )
     SW_EXPECT_EQUAL( 1080, height );
 
     sw::string customLevel;
-    SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "custom_level" ), customLevel ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::string_view( "custom_level" ), customLevel ) );
     SW_EXPECT_EQUAL( sw::string( "DesertStage" ), customLevel );
 
     bool bEnableProfiler{ false };
-    SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "enable_profiler" ), bEnableProfiler ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::string_view( "enable_profiler" ), bEnableProfiler ) );
     SW_EXPECT_TRUE( bEnableProfiler );
 }
 
@@ -439,8 +440,8 @@ SW_TEST_CASE( CommandLineTest, ProvidedIsNotTheSameAsReadable )
     // 적은 것만 읽히고, 안 적은 것은 값을 건드리지 않는다.
     int32 given{ 0 };
     int32 omitted{ -1 };
-    SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "given_value" ), given ) );
-    SW_EXPECT_FALSE( commandManager.getArgument( std::string_view( "omitted_value" ), omitted ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::string_view( "given_value" ), given ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::string_view( "omitted_value" ), omitted ) );
     SW_EXPECT_EQUAL( 3, given );
     SW_EXPECT_EQUAL( -1, omitted );
 
@@ -471,14 +472,14 @@ SW_TEST_CASE( CommandLineTest, EnumLookupMatchesStringLookup )
     int32 heightByEnum{ 0 };
     int32 heightByName{ 0 };
     SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::HEIGHT, heightByEnum ) );
-    SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "H" ), heightByName ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::string_view( "H" ), heightByName ) );
     SW_EXPECT_EQUAL( 1440, heightByEnum );
     SW_EXPECT_EQUAL( heightByName, heightByEnum );
 
     sw::string langByEnum;
     sw::string langByName;
     SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::LANGUAGE, langByEnum ) );
-    SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "lang" ), langByName ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::string_view( "lang" ), langByName ) );
     SW_EXPECT_EQUAL( sw::string( "ko" ), langByEnum );
     SW_EXPECT_EQUAL( langByName, langByEnum );
 
@@ -516,15 +517,15 @@ SW_TEST_CASE( CommandLineTest, ValuelessNonBooleanArgumentKeepsItsType )
 
     // 값이 없었으므로 적히지 않은 것으로 남는다 — 표에는 기본값이 없고(기본값은 설정이 가진다, 셋째 칸은 형식 견본) 읽기는 false 이며 값을 건드리지 않는다.
     int32 meshCount{ -1 };
-    SW_EXPECT_FALSE( commandManager.getArgument( std::string_view( "gv_benchMeshes" ), meshCount ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::string_view( "gv_benchMeshes" ), meshCount ) );
     SW_EXPECT_EQUAL( -1, meshCount );
 
     sw::string sceneName{ "untouched" };
-    SW_EXPECT_FALSE( commandManager.getArgument( std::string_view( "gv_startupScene" ), sceneName ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::string_view( "gv_startupScene" ), sceneName ) );
     SW_EXPECT_EQUAL( sw::string( "untouched" ), sceneName );
 
     float32 radius{ -1.0f };
-    SW_EXPECT_FALSE( commandManager.getArgument( std::string_view( "gv_lightRadius" ), radius ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::string_view( "gv_lightRadius" ), radius ) );
     SW_EXPECT_TRUE( radius < 0.0f );
 
     SW_EXPECT_TRUE_MSG( commandManager.isArgumentProvided( "gv_benchMeshes" ) == false,
@@ -541,7 +542,7 @@ SW_TEST_CASE( CommandLineTest, ValuelessNonBooleanArgumentKeepsItsType )
     withValue.parse( 2, argvWithValue, sw::test::makeScratchPath( "base" ) );
 
     int32 givenCount{ 0 };
-    SW_EXPECT_TRUE( withValue.getArgument( std::string_view( "gv_benchMeshes" ), givenCount ) );
+    SW_EXPECT_TRUE( withValue.getArgument( sw::string_view( "gv_benchMeshes" ), givenCount ) );
     SW_EXPECT_EQUAL( 512, givenCount );
     SW_EXPECT_TRUE( withValue.isArgumentProvided( "gv_benchMeshes" ) );
 }
@@ -597,7 +598,7 @@ SW_TEST_CASE( CommandLineTest, InitializeIsNotShiftedByEarlierArguments )
 
     // 비우기의 대가: 먼저 넣은 커스텀 인자는 함께 사라진다. 문서가 약속한 그대로인지 못박는다.
     int32 custom{ -1 };
-    SW_EXPECT_FALSE( commandManager.getArgument( std::string_view( "early_custom" ), custom ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::string_view( "early_custom" ), custom ) );
 
     // 표가 제자리이므로 평소의 파싱이 그대로 된다.
     utf8* argv[] = {
@@ -917,6 +918,30 @@ SW_TEST_CASE( CommandLineTest, LayerOptionRangeRefusesValueOutsideMinMax )
         SW_EXPECT_TRUE( commandManager.getParseErrors().empty() );
         SW_EXPECT_TRUE( commandManager.isArgumentProvided( kLayerOffset ) );
     }
+}
+
+/**
+ * @brief `CommandLineTextRule::NonEmpty` 인자는 빈 값을 `parse` 가 거절하고, 규칙 없는 글 인자는 빈 값을 그대로 받는다.
+ * @details 적지 않은 것이 "전부" 를 뜻하는 인자(`-cook-dlc`)가 빈 셸 변수로 범위를 조용히 넓히던 결함이다.
+ */
+SW_TEST_CASE( CommandLineTest, NonEmptyTextRefusesAnEmptyValue )
+{
+    sw::CommandLine refused;
+    refused.initialize();
+    utf8* refusedArgv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( "-layer-test-scope=" ) };
+    refused.parse( 2, refusedArgv, sw::test::makeScratchPath( "base" ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), refused.getParseErrors().size() );
+    SW_EXPECT_FALSE( refused.isArgumentProvided( kLayerScope ) );
+
+    sw::CommandLine accepted;
+    accepted.initialize();
+    utf8* acceptedArgv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( "-layer-test-scope=a" ), const_cast<utf8*>( "-layer-test-run=" ) };
+    accepted.parse( 3, acceptedArgv, sw::test::makeScratchPath( "base" ) );
+    SW_EXPECT_TRUE( accepted.getParseErrors().empty() );
+    sw::string scope;
+    SW_EXPECT_TRUE( accepted.readText( kLayerScope, scope ) );
+    SW_EXPECT_EQUAL( sw::string( "a" ), scope );
+    SW_EXPECT_FALSE( accepted.isTextGiven( kLayerRun ) );
 }
 
 /**

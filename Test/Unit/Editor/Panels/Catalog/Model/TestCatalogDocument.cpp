@@ -49,7 +49,7 @@ namespace
 {
     struct CatalogTestUtil
     {
-        /** @brief 규칙 표(`datacataloginheritance.xml`)가 `Item` 의 열쇠를 `id` 로 선언한 카탈로그입니다. `Other` 는 선언이 없다. */
+        /** @brief 규칙 표(`data_catalog_inheritance.xml`)가 `Item` 의 열쇠를 `id` 로 선언한 카탈로그입니다. `Other` 는 선언이 없다. */
         static constexpr const utf8* kItems = "<?xml version=\"1.0\"?>\n"
                                               "<!-- 머리 <주석> -->\n"
                                               "<ItemCatalog version=\"2\">\n"
@@ -461,6 +461,40 @@ SW_TEST_CASE( CatalogDocumentTest, VisibleRowsFollowTheDocumentAndTheFilter )
     SW_REQUIRE_TRUE( document.removeRow( firstShown ) ); // 문서가 바뀌면(세대) 다시 거른다
     visibleRows.sync( document, "  X & " );
     SW_EXPECT_TRUE( visibleRows.get( 0 ).empty() );
+}
+
+// 자동 저장 사본 · 옮긴 문서의 편집은 되돌리기 단계 없이 얹는다. 저장한 글과 다르면 미저장이고, 되돌리기로 온 글이 저장한 글이 아니면 깨끗하다고 하지 않는다.
+SW_TEST_CASE( CatalogDocumentTest, AppliedTextIsUnsavedUnlessItIsTheSavedText )
+{
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
+    uint32          appliedCount = 0;
+    document.setUndoAppliedDelegate( SW_DELEGATE_LAMBDA( Delegate<void()>, [&appliedCount]()
+    { ++appliedCount; } ) );
+    SW_REQUIRE_TRUE( document.load( "<a/>" ) );
+
+    document.applyText( "<a/>" ); // 되돌리기 왕복 점검 — 같은 글은 저장 지점을 건드리지 않는다
+    SW_EXPECT_FALSE( document.isUnsaved() );
+    document.applyText( "<a x=\"1\"/>" );
+    SW_EXPECT_TRUE( document.isUnsaved() );
+    SW_EXPECT_TRUE( document.getParsed().getElement( 0 )._listAttribute.size() == 1 );
+    SW_EXPECT_EQUAL( 2u, appliedCount ); // 표 · 도메인 모델이 새 글로 다시 짓는다
+    SW_EXPECT_FALSE( documentStack.canUndo() );
+    document.applyText( "<a/>" );
+    SW_EXPECT_FALSE( document.isUnsaved() );
+
+    SW_REQUIRE_TRUE( document.replaceTextChecked( "<a x=\"2\"/>" ) );
+    document.applyText( "<a x=\"2\"/>" ); // 미저장 문서의 왕복 점검도 저장 지점을 잃지 않는다
+    documentStack.undo();
+    SW_EXPECT_TRUE( document.getText() == "<a/>" );
+    SW_EXPECT_FALSE( document.isUnsaved() );
+
+    documentStack.redo();
+    document.applyText( "<a/>" ); // 저장한 글이라 깨끗하다
+    SW_EXPECT_FALSE( document.isUnsaved() );
+    documentStack.undo();
+    documentStack.redo(); // 저장한 글이 아닌 단계로 다시 왔다
+    SW_EXPECT_TRUE( document.isUnsaved() );
 }
 
 // 글 상자 입력은 칸을 떠날 때까지(위젯이 활성인 끄는 구간) 되돌리기 한 단계다 — 칸을 떠난 뒤 `flushEdit` 가 올린다.
@@ -944,13 +978,13 @@ namespace
         static constexpr const utf8* kItems = "<ItemCatalog>\n"
                                               "\t<Item id=\"a\" name=\"A\" category=\"Armor\"/>\n"
                                               "\t<Item id=\"b\" _base=\"a\" name=\"B\"/>\n"
-                                              "\t<Item id=\"c\" _base=\"common/data/common.items.xml#far\"/>\n"
+                                              "\t<Item id=\"c\" _base=\"common/definitions/catalogs/common.items.xml#far\"/>\n"
                                               "</ItemCatalog>\n";
 
-        /** @brief 항목 상속의 다른 파일 부모(`common/data/common.items.xml` 의 `far`)를 @p source 에 올립니다. */
+        /** @brief 항목 상속의 다른 파일 부모(`common/definitions/catalogs/common.items.xml` 의 `far`)를 @p source 에 올립니다. */
         static void addFarCatalog( test::MapDataInheritanceSource& source )
         {
-            source.add( "common/data/common.items.xml", R"(<ItemCatalog><Item id="far" category="Armor" slot="Head" /></ItemCatalog>)" );
+            source.add( "common/definitions/catalogs/common.items.xml", R"(<ItemCatalog><Item id="far" category="Armor" slot="Head" /></ItemCatalog>)" );
         }
     };
 } // namespace

@@ -4,6 +4,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
 
 #include <opus/opus.h>
 
@@ -16,6 +17,31 @@ namespace sw
             static constexpr int32   kChannelCount  = 1;
             static constexpr int32   kBitrate       = 24000; ///< 16 kHz 음성의 광대역 비트레이트(bit/s)
             static constexpr float32 kToneAmplitude = 8000.0f;
+
+            /**
+             * @brief 엔진 할당기에서 잡은 자리에 상태를 만듭니다. 실패하면 nullptr 과 @p outError 입니다. `Memory::free` 로 풉니다.
+             * @details 출처: https://github.com/xiph/opus/blob/v1.6.1/include/opus.h (`opus_encoder_init` — "applications which use their own allocator instead of malloc")
+             */
+            static OpusEncoder* createEncoder( int& outError )
+            {
+                OpusEncoder* const pEncoder = static_cast<OpusEncoder*>( Memory::allocate( static_cast<size_t>( opus_encoder_get_size( kChannelCount ) ) ) );
+                outError                    = pEncoder != nullptr ? opus_encoder_init( pEncoder, static_cast<opus_int32>( VoiceChatFormat::kSampleRate ), kChannelCount, OPUS_APPLICATION_VOIP ) : OPUS_ALLOC_FAIL;
+                if ( outError == OPUS_OK )
+                    return pEncoder;
+                Memory::free( pEncoder );
+                return nullptr;
+            }
+
+            /** @brief `createEncoder` 의 디코더 판입니다. */
+            static OpusDecoder* createDecoder( int& outError )
+            {
+                OpusDecoder* const pDecoder = static_cast<OpusDecoder*>( Memory::allocate( static_cast<size_t>( opus_decoder_get_size( kChannelCount ) ) ) );
+                outError                    = pDecoder != nullptr ? opus_decoder_init( pDecoder, static_cast<opus_int32>( VoiceChatFormat::kSampleRate ), kChannelCount ) : OPUS_ALLOC_FAIL;
+                if ( outError == OPUS_OK )
+                    return pDecoder;
+                Memory::free( pDecoder );
+                return nullptr;
+            }
         };
     } // namespace
 
@@ -24,11 +50,10 @@ namespace sw
     {
         using Internal = VoiceChatFormatInternal;
         int error      = OPUS_OK;
-        _pEncoder      = opus_encoder_create( static_cast<opus_int32>( VoiceChatFormat::kSampleRate ), Internal::kChannelCount, OPUS_APPLICATION_VOIP, &error );
-        if ( error != OPUS_OK || _pEncoder == nullptr )
+        _pEncoder      = Internal::createEncoder( error );
+        if ( _pEncoder == nullptr )
         {
             SW_LOG_ERROR_ID( "VoiceChat.EncoderCreateFailed", "Opus 인코더를 만들지 못했습니다(%#)", opus_strerror( error ) );
-            _pEncoder = nullptr;
             return;
         }
         if ( opus_encoder_ctl( _pEncoder, OPUS_SET_BITRATE( Internal::kBitrate ) ) != OPUS_OK )
@@ -37,8 +62,7 @@ namespace sw
 
     VoiceChatEncoder::~VoiceChatEncoder()
     {
-        if ( _pEncoder != nullptr )
-            opus_encoder_destroy( _pEncoder );
+        Memory::free( _pEncoder );
     }
 
     bool VoiceChatEncoder::encode( const int16* pFrame, vector<uint8>& outPacket )
@@ -82,18 +106,14 @@ namespace sw
         , _bStarted{ SW_FALSE }
     {
         int error = OPUS_OK;
-        _pDecoder = opus_decoder_create( static_cast<opus_int32>( VoiceChatFormat::kSampleRate ), VoiceChatFormatInternal::kChannelCount, &error );
-        if ( error != OPUS_OK || _pDecoder == nullptr )
-        {
+        _pDecoder = VoiceChatFormatInternal::createDecoder( error );
+        if ( _pDecoder == nullptr )
             SW_LOG_ERROR_ID( "VoiceChat.DecoderCreateFailed", "Opus 디코더를 만들지 못했습니다(%#)", opus_strerror( error ) );
-            _pDecoder = nullptr;
-        }
     }
 
     VoiceChatDecoder::~VoiceChatDecoder()
     {
-        if ( _pDecoder != nullptr )
-            opus_decoder_destroy( _pDecoder );
+        Memory::free( _pDecoder );
     }
 
     VoiceChatDecoder::Result VoiceChatDecoder::decode( uint32 epoch, uint32 sequence, const vector<uint8>& packet, vector<int16>& outListSample )

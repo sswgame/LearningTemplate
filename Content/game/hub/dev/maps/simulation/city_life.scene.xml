@@ -1,0 +1,150 @@
+<Scene formatVersion="0" name="CityLife">
+	<!-- 도시 시연(automation/simulation/city_population · city_dispatch)의 무대. 플레이어는 +Z 를 보고 서 있고, 등 뒤(z -25)로 순환 차로가 지난다. Plaza 는 북쪽 90 m 의 광장 구역이다.
+	     출동: Station 이 구급 · 경찰의 거점이고, Casualty(x -14)에 다가가면 구급을 신고한다. Law 는 플레이어의 수배를 들고, 플레이어 뒤의 PatrolOfficer 가 범죄를 본다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,45,-45" _localRotation="0.785398,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.1" _farZ="300" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.356582,-2.338715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="1.2" _ambient="0.5" _shadowExtent="8" _shadowDistance="20" _bCastShadow="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="None" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="50,0.5,80" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="100,1,160" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="100" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="NavigationSurface">
+			<GameObject _schemaVersion="0" _name="NavigationSurface" _bActive="true">
+				<_listComponent>
+					<NavMeshSurfaceComponent _localID="4521272121032625094" _geometrySource="Both" _boundsHalfExtents="0,0,0">
+						<_listAgentType>
+							<item>Humanoid</item>
+						</_listAgentType>
+						<_listExcludeTag />
+					</NavMeshSurfaceComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="5" name="Player">
+			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
+				<_listComponent>
+					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80" _autoPossess="Player0" _bLockMouse="false"><_listButton /><_listAnalog /><_listInputLayer><item>Movement</item></_listInputLayer></PawnComponent>
+					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="4" _sprintSpeed="4" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="6" name="City">
+			<GameObject _schemaVersion="0" _name="City" _bActive="true">
+				<_listComponent>
+					<GameStateComponent _localID="6673597520240684436" _bOpenAtBeginPlay="true" />
+					<PopulationComponent _localID="7203000000000000001" _populationDataPath="guid:4535cfc2e481458a8cda34313fb5462d" _seed="11" />
+					<DispatchComponent _localID="7203000000000000002" _dispatchDataPath="guid:a47e18f93ec845efbb105b6194a98bd4" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="7" name="Plaza">
+			<GameObject _schemaVersion="0" _name="Plaza" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,90" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:7a14bb8357bf48bd97bc4d68bbf90cd6" _shape="Box" _halfExtents="15,3,15" _pullCenterOffset="0,0,0" _lifetime="0" _growthRate="0" _maxGrowth="0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="8" name="LaneFront">
+			<GameObject _schemaVersion="0" _name="LaneFront" _bActive="true">
+				<_listComponent>
+					<SplineComponent _localID="72623859790382856" _samplesPerSegment="16" _type="Linear" _bClosed="false">
+						<_listControlPoint>
+							<item>-45,0,-25</item>
+							<item>45,0,-25</item>
+						</_listControlPoint>
+					</SplineComponent>
+					<TrafficLaneComponent _localID="2305843009213693952" _speedLimit="6">
+						<_listNext>
+							<item>9</item>
+						</_listNext>
+					</TrafficLaneComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="9" name="LaneBack">
+			<GameObject _schemaVersion="0" _name="LaneBack" _bActive="true">
+				<_listComponent>
+					<SplineComponent _localID="72623859790382856" _samplesPerSegment="16" _type="Linear" _bClosed="false">
+						<_listControlPoint>
+							<item>45,0,-25</item>
+							<item>45,0,-38</item>
+							<item>-45,0,-38</item>
+							<item>-45,0,-25</item>
+						</_listControlPoint>
+					</SplineComponent>
+					<TrafficLaneComponent _localID="2305843009213693952" _speedLimit="6">
+						<_listNext>
+							<item>8</item>
+						</_listNext>
+					</TrafficLaneComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="10" name="Station">
+			<GameObject _schemaVersion="0" _name="Station" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="25,0,12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<DispatchStationComponent _localID="7203000000000000003">
+						<_listService>
+							<item>Medic</item>
+							<item>Police</item>
+						</_listService>
+					</DispatchStationComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="11" name="Casualty">
+			<GameObject _schemaVersion="0" _name="Casualty" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-14,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<TriggerComponent _localID="9754248446264375363" _activator="5" _radius="2" _bOnce="true" _onEnter="dispatch.report(Medic, 1)" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="12" name="Law">
+			<GameObject _schemaVersion="0" _name="Law" _bActive="true">
+				<_listComponent>
+					<StealthDemoComponent _localID="7203000000000000004" _lawDataPath="guid:8883be86de2b45fba6c8d8a372f19020" _regionID="City" _playerName="Player" _startMoney="200" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="13" name="PatrolOfficer">
+			<GameObject _schemaVersion="0" _name="PatrolOfficer" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.7,0.9,0.7" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<LawWitnessComponent _localID="7203000000000000005" _bLawman="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

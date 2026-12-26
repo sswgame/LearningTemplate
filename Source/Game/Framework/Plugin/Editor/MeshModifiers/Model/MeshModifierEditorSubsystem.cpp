@@ -46,7 +46,7 @@ namespace sw::editor
         {
             static GameObject* findObjectByName( string_view name )
             {
-                GameObjectManager* pManager = getActiveObjectManager();
+                GameObjectManager* pManager = EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr || name.empty() )
                     return nullptr;
                 return pManager->findGameObjectByName( hashed_string( name ) );
@@ -238,14 +238,14 @@ namespace sw::editor
 
     expected<void> MeshModifierEditorSubsystem::setTargetFromSelection()
     {
-        return setTarget( editor::getMainSceneSelection().getPrimaryObject() );
+        return setTarget( editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject() );
     }
 
     void MeshModifierEditorSubsystem::collectReferenceCandidates( const utf8* pRequiredComponentHint, vector<string>& outListName, bool& outbAnyMatch ) const
     {
         outListName.clear();
         outbAnyMatch                 = false;
-        GameObjectManager*  pManager = getActiveObjectManager();
+        GameObjectManager*  pManager = EditorSceneUtil::getActiveObjectManager();
         vector<GameObject*> listObject;
         if ( pManager != nullptr )
             pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
@@ -272,7 +272,7 @@ namespace sw::editor
 
     bool MeshModifierEditorSubsystem::tryPickSelectedReference( const utf8* pRequiredComponentHint, string& outName ) const
     {
-        const GameObject* pObject = editor::getMainSceneSelection().getPrimaryObject();
+        const GameObject* pObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
         if ( pObject == nullptr )
         {
             SW_LOG_WARNING_ID( "MeshModifiersPanel.SelectObjectSceneFirst", "Select an object in the scene first" );
@@ -501,7 +501,7 @@ namespace sw::editor
 
     GameObject* MeshModifierEditorSubsystem::findTarget() const
     {
-        return _target.isValid() ? findGameObject( _target ) : nullptr;
+        return _target.isValid() ? EditorSceneUtil::findGameObject( _target ) : nullptr;
     }
 
     void MeshModifierEditorSubsystem::runEdit( const Delegate<void()>& edit )
@@ -813,10 +813,11 @@ namespace sw::editor
         const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().findLooseFile( MeshModifierStack::makeSidecarPath( _meshPath ) );
         if ( path.has_value() == false )
             return false;
-        // 기준은 읽은 뒤에 잡는다 — 읽지 못한 문서를 기준으로 두면 밖에서 바뀜 검사가 그 문서를 덮는 저장을 막지 않는다.
+        // 기준은 읽기 앞에 재고 읽은 뒤에만 받는다 — 읽지 못한 문서를 기준으로 두면 밖에서 바뀜 검사가 그 문서를 덮는 저장을 막지 않는다.
+        const AssetReadBaseline baseline{ *path };
         if ( _stack.loadFromFile( *path ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh modifier stack file could not be read - fix or remove it before editing this mesh", path->str() } );
-        _pDocument->getWriter().capture( *path );
+        _pDocument->getWriter().acceptRead( baseline );
         _savedStackText = _stack.makeJSONText( -1 );
         _pDocument->markSaved();
         _selectedIndex.select( _stack.getModifierCount() > 0 ? 0 : ListSelection::kNone );
@@ -856,7 +857,7 @@ namespace sw::editor
         // 구운 메시도 원본 메시 파일 곁이다
         const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().toDiskPath( _meshPath ).transform( []( const DiskPath& meshPath )
         { return DiskPath{ FileUtil::toDiskPath( MeshModifierStack::makeBakedMeshPath( meshPath.str() ) ) }; } );
-        AssetWriter              writer; // 구운 메시는 연 문서가 아니다 — 읽기 전용만 본다
+        AssetWriter              writer{ AssetWriteBaseline::None }; // 구운 메시는 연 문서가 아니다 — 읽기 전용만 본다
         const AssetWriteResult   saved = path.has_value() ? writer.save( *path, [&baked]( const AbsolutePath& writable )
         { return MeshAssetFormat::saveToFile( writable, baked ); } )
                                                           : AssetWriteResult::Failed;

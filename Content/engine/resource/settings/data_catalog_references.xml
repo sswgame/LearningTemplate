@@ -1,0 +1,583 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  카탈로그 안의 id 참조 규칙 표입니다(`DataCatalogReferenceRules`). 카탈로그 읽기(런타임 · 에디터)와 팩 쿠커가 같은 표로 같은 검사를 합니다 — 쿠킹은 게임 모듈을 올리기 전에 돌아
+  카탈로그 코드를 볼 수 없어 규칙이 데이터에 있습니다.
+  <Catalog root> 는 카탈로그 XML 루트, <Reference> 한 줄이 "owner 원소의 attribute 값은 루트의 자식 target 원소의 id 다" 입니다.
+  owner 는 루트의 자식(항목)부터 값을 적은 원소까지를 '/' 로 잇습니다(Class/Learn). 값은 쉼표 · 세미콜론 · 공백으로 나눈 목록이고, named="true" 면 `id:수` 꼴의 콜론 앞이 id 입니다.
+  targetKey 는 가리키는 원소의 id 속성(기본 id)입니다. 깨진 필수 참조는 로드 · 쿠킹 실패입니다. optional="true" 는 이 파일 밖에서 채워질 수 있는 연결에만 둡니다(경고만).
+  inEntry="true" 면 target 을 루트가 아니라 같은 항목(owner 의 첫 원소)의 자식에서 찾습니다(퀘스트 안의 단계).
+  <Unique owner attribute> 는 owner 원소의 attribute 값이 한 파일 안에서 겹치면 오류인 줄입니다(코드가 같은 id 를 교체로 받는 카탈로그의 파일 오타를 막는다).
+  file="X" 면 target 을 이 파일이 아니라 루트의 X 속성이 적은 리소스(그 루트의 자식)에서 찾습니다. 루트가 X 를 적지 않았으면 그 줄은 보지 않습니다(필수인지는 읽는 코드가 안다).
+  absent="true" 면 값이 가리키는 원소가 없어야 합니다(지운 항목의 id 를 이어받는 칸).
+  <Catalog root="*"> 는 루트를 가리지 않습니다 — 여러 카탈로그가 같은 정의 원소를 받을 때 한 번만 적습니다. 그 정의만의 이름 공간을 보는 줄(inEntry)에 씁니다.
+  defaultAttribute="Y" 면 attribute 를 적지 않은 원소는 Y 의 값을 id 로 봅니다(기술의 frames 가 없으면 자기 id).
+
+  카탈로그 밖의 칸(씬 · 프리팹의 컴포넌트 · 구조체 칸 `CatalogKey<Tag>`):
+  <CatalogKey tag catalog entry [targetKey]> 는 항목 종류 Tag(C++ 형식 이름)가 가리키는 카탈로그 루트와 항목 원소, <Field owner field tag> 는 원소 owner 의 칸 field 가
+  그 종류의 id 라는 줄입니다. 팩 쿠커는 굽는 모든 도메인의 카탈로그 항목(펼친 글)을 모아 칸 값마다 대조하고, 없으면 팩을 쓰지 않습니다. 인스펙터는 같은 줄로 항목 콤보를 채웁니다.
+  <Derived type base> 는 키 칸을 든 형식을 물려받은 형식입니다 — 씬의 원소 이름은 가장 아래 형식이라 쿠커가 이 줄로 바탕의 칸 줄을 따라갑니다.
+  칸을 더하거나 바꾸면 줄도 고칩니다 — 다르면 DataCatalogReferencesTest.FieldTableMatchesReflection 이 집니다(쿠커는 게임 모듈의 리플렉션을 보지 못한다).
+-->
+<DataCatalogReferenceTable>
+	<Catalog root="AbilityCatalog">
+		<Reference owner="Ability" attribute="cost" target="AbilityEffect"/>
+		<Reference owner="Ability" attribute="cooldown" target="AbilityEffect"/>
+		<Reference owner="AbilityEffect/GrantAbility" attribute="id" target="Ability"/>
+		<Reference owner="AbilitySet/Ability" attribute="id" target="Ability"/>
+		<Reference owner="AbilitySet/Effect" attribute="id" target="AbilityEffect"/>
+	</Catalog>
+	<Catalog root="ItemCatalog">
+		<Reference owner="Item" attribute="enhance" target="EnhanceTable"/>
+		<Reference owner="Item/Evolve" attribute="to" target="Item"/>
+	</Catalog>
+	<Catalog root="QuestCatalog">
+		<Reference owner="Quest/Stage" attribute="next" target="Stage" inEntry="true"/>
+		<Reference owner="Quest/Stage/Branch" attribute="next" target="Stage" inEntry="true"/>
+		<Reference owner="Quest" attribute="requires" target="Quest"/>
+		<Reference owner="Quest" attribute="requiresFailed" target="Quest"/>
+	</Catalog>
+	<Catalog root="DispatchCatalog">
+		<Reference owner="Unit" attribute="service" target="Service"/>
+	</Catalog>
+	<Catalog root="WeatherCatalog">
+		<Reference owner="ColorKey" attribute="weather" target="Weather"/>
+	</Catalog>
+	<Catalog root="SkillTreeCatalog">
+		<Reference owner="Tree/Skill" attribute="requires" target="Skill" inEntry="true" named="true"/>
+	</Catalog>
+	<!-- 스케줄: 같은 파일의 장소 · 약속 · 아키타입 · NPC 연결. 활동 이름(코드 등록)은 ScheduleCatalog::validateActivityNames 가 같은 정책(로드 실패)으로 본다. -->
+	<Catalog root="Schedules">
+		<Reference owner="Appointment" attribute="place" target="Place"/>
+		<Reference owner="NPC" attribute="home" target="Place"/>
+		<Reference owner="NPC" attribute="archetype" target="Archetype"/>
+		<Reference owner="Archetype" attribute="parent" target="Archetype"/>
+		<Reference owner="Event" attribute="archetypes" target="Archetype"/>
+		<Reference owner="Event" attribute="npcs" target="NPC"/>
+		<Reference owner="NPC/Routine/Block" attribute="place" target="Place"/>
+		<Reference owner="NPC/Routine/Block" attribute="appointment" target="Appointment"/>
+		<Reference owner="Archetype/Routine/Block" attribute="place" target="Place"/>
+		<Reference owner="Archetype/Routine/Block" attribute="appointment" target="Appointment"/>
+		<Reference owner="Event/Block" attribute="place" target="Place"/>
+	</Catalog>
+	<Catalog root="Metroidvania">
+		<Reference owner="Pickup" attribute="ability" target="Ability"/>
+		<Reference owner="Crest" attribute="tool" target="Tool"/>
+		<Reference owner="Site" attribute="quest" target="Quest"/>
+		<Reference owner="Site" attribute="rush" target="Rush"/>
+		<Reference owner="Quest" attribute="enemy" target="Enemy"/>
+		<Reference owner="Rush" attribute="enemy" target="Enemy"/>
+		<Reference owner="Enemy" attribute="pattern" target="Pattern"/>
+	</Catalog>
+	<!-- 무기(WeaponCatalog)의 projectile · item 은 다른 파일(탄 · 아이템 카탈로그)을 가리켜 이 표에 적지 않는다 — 둘을 함께 쥐는 쪽(게임 · 키트 월드)이
+	     시작할 때 WeaponCatalog::validateProjectiles · tryGetUnknownItems 로 보고, 깨지면 서지 않는다(게임 기능 Shooter3D · MechArenaSimulation). -->
+	<Catalog root="RTSCatalog">
+		<Reference owner="Unit" attribute="producedBy" target="Unit"/>
+		<Reference owner="Unit" attribute="requires" target="Unit"/>
+	</Catalog>
+	<Catalog root="GhostHunt">
+		<Reference owner="Room" attribute="ghosts" target="Ghost"/>
+		<Reference owner="Boo" attribute="furniture" target="Furniture"/>
+	</Catalog>
+	<Catalog root="ScavengerCatalog">
+		<Reference owner="Moon" attribute="scraps" target="Scrap"/>
+	</Catalog>
+	<!-- 생존 공포의 자물쇠 key · 조합 아이템은 공통 아이템 카탈로그(다른 파일)라 이 표에 적지 않는다 — 판을 열 때 SurvivalHorrorCatalog::validateItems 가 본다. -->
+	<Catalog root="JRPGCatalog">
+		<Reference owner="Class/Learn" attribute="spell" target="Spell"/>
+		<Reference owner="Class" attribute="manual" target="Manual"/>
+		<Reference owner="Spell" attribute="manual" target="Manual"/>
+		<Reference owner="Enemy" attribute="cast" target="Spell"/>
+		<Reference owner="Manual/Stage" attribute="technique" target="Spell"/>
+		<Reference owner="Area/Group" attribute="enemies" target="Enemy"/>
+		<Reference owner="Class/Require" attribute="job" target="Class"/>
+		<Reference owner="Passive" attribute="class" target="Class"/>
+	</Catalog>
+	<!-- 미니게임 정의: name 과 허브 입구 자리(portalSlot)는 하나뿐이다. 읽기 오류를 쿠킹 때 먼저 낸다. -->
+	<Catalog root="Minigames">
+		<Unique owner="Minigame" attribute="name"/>
+		<Unique owner="Minigame" attribute="portalSlot"/>
+	</Catalog>
+	<Catalog root="MonsterCollectorCatalog">
+		<Reference owner="Move" attribute="weather" target="Weather"/>
+		<Reference owner="Species/Learn" attribute="move" target="Move"/>
+		<Reference owner="Species" attribute="trait" target="Trait"/>
+		<Reference owner="Species/Evolve" attribute="to" target="Species"/>
+		<Reference owner="Encounter/Slot" attribute="species" target="Species"/>
+	</Catalog>
+	<Catalog root="Taming">
+		<Reference owner="Species/Evolve" attribute="to" target="Species"/>
+	</Catalog>
+	<Catalog root="CreatureLifeCatalog">
+		<Reference owner="Species" attribute="habitats" target="Habitat"/>
+		<Reference owner="Species" attribute="abilities" target="Ability"/>
+	</Catalog>
+	<Catalog root="CityCatalog">
+		<Reference owner="Building" attribute="goods" target="Good"/>
+		<Reference owner="Building" attribute="service" target="Service"/>
+		<Reference owner="Building" attribute="terrain" target="Terrain"/>
+		<Reference owner="HouseLevel" attribute="services" target="Service"/>
+		<Reference owner="HouseLevel" attribute="goods" target="Good"/>
+	</Catalog>
+	<Catalog root="ConquestCatalog">
+		<Reference owner="Rules" attribute="waveUnit" target="Unit"/>
+		<Reference owner="Building" attribute="trains" target="Unit"/>
+		<Reference owner="Site" attribute="garrison" target="Unit" named="true"/>
+	</Catalog>
+	<Catalog root="CardBattleCatalog">
+		<Reference owner="Deck" attribute="cards" target="Card"/>
+		<Reference owner="Run" attribute="deck" target="Deck"/>
+		<Reference owner="Run" attribute="rewards" target="Card"/>
+		<Reference owner="Run/Encounter" attribute="enemy" target="Enemy"/>
+	</Catalog>
+	<!-- 선택지의 선행(이름:랭크) · 배타 · 진화가 대신하는 것은 같은 카탈로그의 선택지다. -->
+	<Catalog root="RunUpgradeCatalog">
+		<Reference owner="Upgrade" attribute="requires" target="Upgrade" named="true"/>
+		<Reference owner="Upgrade" attribute="excludes" target="Upgrade"/>
+		<Reference owner="Upgrade" attribute="replaces" target="Upgrade"/>
+	</Catalog>
+	<!-- 적 패턴(AIPatternDef)은 <Pattern> 을 받는 카탈로그가 모두 같은 줄로 본다. 시작 · 이어지는 상태는 같은 패턴 안의 상태다. 한 패턴 안의 같은 상태 id 는 읽는 코드(AIPatternDef::readXML)가 본다 — 패턴마다 이름 공간이 따로라 <Unique> 로 적을 수 없다. -->
+	<Catalog root="*">
+		<Reference owner="Pattern" attribute="start" target="State" inEntry="true"/>
+		<Reference owner="Pattern/State" attribute="next" target="State" inEntry="true"/>
+		<Reference owner="Pattern/State" attribute="onNear" target="State" inEntry="true"/>
+		<Reference owner="Pattern/State" attribute="onHit" target="State" inEntry="true"/>
+		<Reference owner="Pattern/Phase" attribute="start" target="State" inEntry="true"/>
+	</Catalog>
+	<!-- 격투 캐릭터의 기술은 루트 moves 가 가리키는 기술 카탈로그(MoveCatalog)의 프레임 데이터다 — frames 를 적지 않으면 자기 id. -->
+	<Catalog root="FighterCatalog">
+		<Reference owner="Fighter/Move" attribute="frames" defaultAttribute="id" target="Move" file="moves"/>
+		<Reference owner="Fighter/Weapon" attribute="combo" target="Combo" file="moves"/>
+	</Catalog>
+	<!-- 부수면 얻는 블록은 같은 카탈로그의 블록이다. -->
+	<Catalog root="VoxelBlockCatalog">
+		<Reference owner="Block" attribute="drop" target="Block"/>
+	</Catalog>
+	<!-- 이어받은 부품의 id 는 지운 부품의 것이다 — 아직 있는 부품을 이어받으면 그 부품의 세이브가 다른 부품이 된다. -->
+	<Catalog root="HousingPartCatalog">
+		<Reference owner="Part" attribute="replaces" target="Part" absent="true"/>
+	</Catalog>
+	<Catalog root="SRPGCatalog">
+		<Reference owner="Unit" attribute="weapons" target="Weapon"/>
+		<Reference owner="Unit" attribute="developsTo" target="Unit" named="true"/>
+	</Catalog>
+	<!-- 카탈로그 키 칸(CatalogKey<Tag>) — 항목 종류 줄, 그 아래 그 종류를 쓰는 칸 줄. -->
+	<CatalogKey tag="AbilitySetDef" catalog="AbilityCatalog" entry="AbilitySet"/>
+	<Field owner="AbilitySystemComponent" field="_abilitySetID" tag="AbilitySetDef"/>
+	<Field owner="ArenaGameModeComponent" field="_arrAbilitySet" tag="AbilitySetDef"/>
+	<Field owner="ArenaGameModeComponent" field="_gruntMonster" tag="MonsterDef"/>
+	<Field owner="ArenaGameModeComponent" field="_casterMonster" tag="MonsterDef"/>
+	<Field owner="ArenaGameModeComponent" field="_linkEffect" tag="AbilityEffectDef"/>
+	<Field owner="BombSiteComponent" field="_plantInteraction" tag="InteractionDef"/>
+	<Field owner="BombSiteComponent" field="_defuseInteraction" tag="InteractionDef"/>
+	<Field owner="GrowthLinkDef" field="_effect" tag="AbilityEffectDef"/>
+	<Field owner="RaisingActivityDef" field="_cost" tag="ItemDef"/>
+	<Field owner="MeadowHomeAction" field="_part" tag="HousingPartDef"/>
+	<Field owner="MeadowHomeAction" field="_item" tag="ItemDef"/>
+	<Element type="EstateNodeDef" catalog="EstateCatalog" path="Node"/>
+	<Field owner="EstateNodeDef" field="_product" tag="ItemDef"/>
+	<Element type="EstateFoodDef" catalog="EstateCatalog" path="Food"/>
+	<Field owner="EstateFoodDef" field="_item" tag="ItemDef"/>
+	<Element type="EstateGoodDef" catalog="EstateCatalog" path="Good"/>
+	<Field owner="EstateGoodDef" field="_item" tag="ItemDef"/>
+	<CatalogKey tag="ActionStageDef" catalog="ActionPlatformer" entry="Stage"/>
+	<Field owner="ActionPlatformerGameModeComponent" field="_stageID" tag="ActionStageDef"/>
+	<CatalogKey tag="RunUpgradeDef" catalog="RunUpgradeCatalog" entry="Upgrade"/>
+	<Element type="ActionRogueFacilityDef" catalog="ActionPlatformer" path="Rogue/Facility"/>
+	<Field owner="ActionRogueFacilityDef" field="upgrades" tag="RunUpgradeDef"/>
+	<CatalogKey tag="SRPGTerrainDef" catalog="SRPGCatalog" entry="Terrain"/>
+	<CatalogKey tag="SRPGUnitDef" catalog="SRPGCatalog" entry="Unit"/>
+	<CatalogKey tag="SRPGPilotDef" catalog="SRPGCatalog" entry="Pilot"/>
+	<Field owner="SRPGMissionLayout" field="_defaultTerrain" tag="SRPGTerrainDef"/>
+	<Field owner="SRPGUnitPlacement" field="_unitID" tag="SRPGUnitDef"/>
+	<Field owner="SRPGRosterStart" field="_unitID" tag="SRPGUnitDef"/>
+	<Field owner="SRPGTerrainPatch" field="_terrainID" tag="SRPGTerrainDef"/>
+	<Field owner="SRPGGameModeComponent" field="_pilot" tag="SRPGPilotDef"/>
+	<CatalogKey tag="ScavengerMoonDef" catalog="ScavengerCatalog" entry="Moon"/>
+	<Field owner="ScavengerGameModeComponent" field="_companyMoon" tag="ScavengerMoonDef"/>
+	<Field owner="ScavengerGameModeComponent" field="_unlockItem" tag="ItemDef"/>
+	<Field owner="ScavengerGameModeComponent" field="_speedItem" tag="ItemDef"/>
+	<Field owner="ScavengerGameModeComponent" field="_lightItem" tag="ItemDef"/>
+	<Field owner="ScavengerGameModeComponent" field="_weaponItem" tag="ItemDef"/>
+	<Field owner="ScavengerGameModeComponent" field="_radioItem" tag="ItemDef"/>
+	<Field owner="SurvivalHorrorGameModeComponent" field="_ammoItem" tag="ItemDef"/>
+	<Field owner="PowerArmorComponent" field="_suitItem" tag="ItemDef"/>
+	<Field owner="PowerArmorComponent" field="_coreItem" tag="ItemDef"/>
+	<Field owner="LockpickComponent" field="_pickItem" tag="ItemDef"/>
+	<Field owner="LockpickComponent" field="_rewardItem" tag="ItemDef"/>
+	<Field owner="ArcanaEnchantment" field="_sourceItem" tag="ItemDef"/>
+	<CatalogKey tag="AsymmetricHorrorKillerDef" catalog="AsymmetricHorrorRules" entry="Killer"/>
+	<Field owner="AsymmetricHorrorGameModeComponent" field="_killer" tag="AsymmetricHorrorKillerDef"/>
+	<CatalogKey tag="KartTrackDef" catalog="KartTrackCatalog" entry="Track"/>
+	<Field owner="KartGameModeComponent" field="_trackID" tag="KartTrackDef"/>
+	<CatalogKey tag="CardBattleDeckDef" catalog="CardBattleCatalog" entry="Deck"/>
+	<CatalogKey tag="CardBattleEnemyDef" catalog="CardBattleCatalog" entry="Enemy"/>
+	<Field owner="CardBattleGameModeComponent" field="_deckID" tag="CardBattleDeckDef"/>
+	<Field owner="CardBattleGameModeComponent" field="_enemyID" tag="CardBattleEnemyDef"/>
+	<CatalogKey tag="CardRunDef" catalog="CardBattleCatalog" entry="Run"/>
+	<Field owner="CardRunGameModeComponent" field="_runID" tag="CardRunDef"/>
+	<Field owner="CardRunGameModeComponent" field="_listOtherRun" tag="CardRunDef"/>
+	<CatalogKey tag="ConquestBuildingDef" catalog="ConquestCatalog" entry="Building"/>
+	<CatalogKey tag="ConquestSiteDef" catalog="ConquestCatalog" entry="Site"/>
+	<CatalogKey tag="ConquestUnitDef" catalog="ConquestCatalog" entry="Unit"/>
+	<Field owner="ConquestGameModeComponent" field="_startBuilding" tag="ConquestBuildingDef"/>
+	<Field owner="ConquestGameModeComponent" field="_startSite" tag="ConquestSiteDef"/>
+	<Field owner="ConquestGameModeComponent" field="_trainUnit" tag="ConquestUnitDef"/>
+	<Field owner="ConquestGameModeComponent" field="_buildBuilding" tag="ConquestBuildingDef"/>
+	<CatalogKey tag="FighterDef" catalog="FighterCatalog" entry="Fighter"/>
+	<Field owner="FightingGameModeComponent" field="_playerFighter" tag="FighterDef"/>
+	<Field owner="FightingGameModeComponent" field="_opponentFighter" tag="FighterDef"/>
+	<CatalogKey tag="MechDef" catalog="MechCatalog" entry="Mech"/>
+	<CatalogKey tag="MechSkillDef" catalog="MechCatalog" entry="Skill"/>
+	<Field owner="MechArenaGameModeComponent" field="_listPlayerMech" tag="MechDef"/>
+	<Field owner="MechArenaGameModeComponent" field="_listPlayerSkill" tag="MechSkillDef"/>
+	<Field owner="MechArenaPilotPlacement" field="_mechID" tag="MechDef"/>
+	<CatalogKey tag="MetroidvaniaEnemyDef" catalog="Metroidvania" entry="Enemy"/>
+	<CatalogKey tag="MetroidvaniaPickupDef" catalog="Metroidvania" entry="Pickup"/>
+	<CatalogKey tag="MetroidvaniaSiteDef" catalog="Metroidvania" entry="Site"/>
+	<Field owner="MetroidvaniaEnemyPlacement" field="_enemyID" tag="MetroidvaniaEnemyDef"/>
+	<Field owner="MetroidvaniaPickupPlacement" field="_pickupID" tag="MetroidvaniaPickupDef"/>
+	<Field owner="MetroidvaniaSitePlacement" field="_siteID" tag="MetroidvaniaSiteDef"/>
+	<CatalogKey tag="WeaponDef" catalog="WeaponCatalog" entry="Weapon"/>
+	<Field owner="ShooterPlayerComponent" field="_listWeaponID" tag="WeaponDef"/>
+	<Field owner="ShooterPlayerComponent" field="_listThrowableID" tag="ProjectileDef"/>
+	<Field owner="BattleRoyaleGameModeComponent" field="_listWeaponID" tag="WeaponDef"/>
+	<CatalogKey tag="RTSUnitDef" catalog="RTSCatalog" entry="Unit"/>
+	<Field owner="FrontierSkirmishGameModeComponent" field="_workerUnit" tag="RTSUnitDef"/>
+	<Field owner="FrontierSkirmishGameModeComponent" field="_soldierUnit" tag="RTSUnitDef"/>
+	<Field owner="FrontierSkirmishGameModeComponent" field="_barracksUnit" tag="RTSUnitDef"/>
+	<Field owner="RTSCommandInputComponent" field="_listBuildUnitID" tag="RTSUnitDef"/>
+	<Field owner="RTSCommanderUnits" field="_workerID" tag="RTSUnitDef"/>
+	<Field owner="RTSCommanderUnits" field="_depotID" tag="RTSUnitDef"/>
+	<Field owner="RTSCommanderUnits" field="_supplyID" tag="RTSUnitDef"/>
+	<Field owner="RTSCommanderUnits" field="_productionID" tag="RTSUnitDef"/>
+	<Field owner="RTSCommanderUnits" field="_armyUnitID" tag="RTSUnitDef"/>
+	<Struct owner="SkirmishGameModeComponent" field="_matchSettings" type="SkirmishMatchRules"/>
+	<Struct owner="SkirmishMatchRules" field="_units" type="RTSCommanderUnits"/>
+	<Struct owner="SkirmishFactionUnits" field="_units" type="RTSCommanderUnits"/>
+	<Field owner="SkirmishTrigger" field="_unitID" tag="RTSUnitDef"/>
+	<Field owner="SkirmishUnitPlacement" field="_unitID" tag="RTSUnitDef"/>
+	<Derived type="LockstepSkirmishGameModeComponent" base="SkirmishGameModeComponent"/>
+	<Derived type="RollbackFightingGameModeComponent" base="FightingGameModeComponent"/>
+	<Derived type="NetMechArenaGameModeComponent" base="MechArenaGameModeComponent"/>
+	<Derived type="NetAsymmetricHorrorGameModeComponent" base="AsymmetricHorrorGameModeComponent"/>
+	<Derived type="NetBattleRoyaleGameModeComponent" base="BattleRoyaleGameModeComponent"/>
+	<CatalogKey tag="CityBuildingDef" catalog="CityCatalog" entry="Building"/>
+	<Field owner="SharedCityGameModeComponent" field="_landmarkBuilding" tag="CityBuildingDef"/>
+	<CatalogKey tag="CityTerrainDef" catalog="CityCatalog" entry="Terrain"/>
+	<Field owner="NileGameModeComponent" field="_listTerrain" tag="CityTerrainDef"/>
+	<CatalogKey tag="CameraPresetDef" catalog="CameraPresetCatalog" entry="Preset"/>
+	<Field owner="CameraDirectorComponent" field="_initialPreset" tag="CameraPresetDef"/>
+	<Field owner="RTSCommandInputComponent" field="_watchCameraPreset" tag="CameraPresetDef"/>
+	<CatalogKey tag="CropDef" catalog="CropCatalog" entry="Crop"/>
+	<Field owner="FarmCropModel" field="_cropID" tag="CropDef"/>
+	<Field owner="FarmPlotGameModeComponent" field="_crop" tag="CropDef"/>
+	<CatalogKey tag="HousingPartDef" catalog="HousingPartCatalog" entry="Part"/>
+	<Field owner="MeadowBuildStep" field="_partID" tag="HousingPartDef"/>
+	<CatalogKey tag="LawRegionDef" catalog="WesternCatalog" entry="Region"/>
+	<CatalogKey tag="WesternHorseDef" catalog="WesternCatalog" entry="Horse"/>
+	<CatalogKey tag="WesternHitZoneDef" catalog="WesternCatalog" entry="HitZone"/>
+	<Field owner="WesternGameModeComponent" field="_regionID" tag="LawRegionDef"/>
+	<Field owner="WesternGameModeComponent" field="_horseFood" tag="ItemDef"/>
+	<Field owner="WesternGameModeComponent" field="_unpaidCrime" tag="LawCrimeDef"/>
+	<Field owner="WesternHorseComponent" field="_breed" tag="WesternHorseDef"/>
+	<Field owner="WesternInteractionComponent" field="_weapon" tag="ItemDef"/>
+	<Field owner="WesternInteractionComponent" field="_zone" tag="WesternHitZoneDef"/>
+	<Field owner="VelmoraEncounterGameModeComponent" field="_weaponItem" tag="ItemDef"/>
+	<CatalogKey tag="AdventureRegionDef" catalog="AdventureRegionCatalog" entry="Region"/>
+	<Field owner="AdventureGameModeComponent" field="_startRegion" tag="AdventureRegionDef"/>
+	<CatalogKey tag="NPCScheduleDef" catalog="Schedules" entry="NPC"/>
+	<Field owner="NPCScheduleComponent" field="_npcID" tag="NPCScheduleDef"/>
+	<CatalogKey tag="InteractionDef" catalog="Interactions" entry="Interaction"/>
+	<CatalogKey tag="SmartObjectDef" catalog="Interactions" entry="SmartObject"/>
+	<Field owner="InteractableComponent" field="_interactionID" tag="InteractionDef"/>
+	<Field owner="SmartObjectComponent" field="_smartObjectID" tag="SmartObjectDef"/>
+	<CatalogKey tag="QuestDef" catalog="QuestCatalog" entry="Quest"/>
+	<Field owner="QuestObjectiveMarkerComponent" field="_quest" tag="QuestDef"/>
+	<CatalogKey tag="AbilityEffectDef" catalog="AbilityCatalog" entry="AbilityEffect"/>
+	<Field owner="RemoveStacksOnJumpComponent" field="_effect" tag="AbilityEffectDef"/>
+	<Field owner="MinigameRewardEffect" field="_effect" tag="AbilityEffectDef"/>
+	<Field owner="CharacterGrowthComponent" field="_levelEffect" tag="AbilityEffectDef"/>
+	<Field owner="GrowthStatDef" field="_effect" tag="AbilityEffectDef"/>
+	<Field owner="PartyMemberDef" field="_buffEffect" tag="AbilityEffectDef"/>
+	<Field owner="PartyMemberDef" field="_recruitQuest" tag="QuestDef"/>
+	<Field owner="PartyMemberDef" field="_coopEffect" tag="AbilityEffectDef"/>
+	<Field owner="CoopActionComponent" field="_rewardEffect" tag="AbilityEffectDef"/>
+	<CatalogKey tag="WeatherDef" catalog="WeatherCatalog" entry="Weather"/>
+	<Field owner="WeatherComponent" field="_startWeather" tag="WeatherDef"/>
+	<CatalogKey tag="VoxelBlockDef" catalog="VoxelBlockCatalog" entry="Block"/>
+	<Field owner="VoxelTerrainRules" field="_grassBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_dirtBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_stoneBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_sandBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_waterBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_bedrockBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_logBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_leavesBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_snowBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_ruinWallBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_ruinFloorBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelGameModeComponent" field="_lavaBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelGameModeComponent" field="_lavaSolidBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelGameModeComponent" field="_railBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelPlayerComponent" field="_cartItem" tag="ItemDef"/>
+	<Field owner="VoxelOreLayer" field="_block" tag="VoxelBlockDef"/>
+	<Struct owner="VoxelGameModeComponent" field="_terrain" type="VoxelTerrainRules"/>
+	<Field owner="VoxelPlayerComponent" field="_waterBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelPlayerComponent" field="_listStartItem" tag="ItemDef"/>
+	<CatalogKey tag="CharacterAppearanceDef" catalog="CharacterAppearanceCatalog" entry="CharacterAppearance"/>
+	<Field owner="FarmVillageGameModeComponent" field="_listVillagerPreset" tag="CharacterAppearanceDef"/>
+	<Field owner="CharacterAppearanceComponent" field="_presetID" tag="CharacterAppearanceDef"/>
+	<Field owner="ShooterEnemyKind" field="_preset" tag="CharacterAppearanceDef"/>
+	<!-- 구조체 칸 하나는 칸 이름의 원소로 적힌다(<_eliteEnemyKind>) — 그 원소의 형식을 알린다. 목록 원소(<ShooterEnemyKind>)는 형식 이름으로 적혀 줄이 필요 없다. -->
+	<Struct owner="ShooterGameModeComponent" field="_eliteEnemyKind" type="ShooterEnemyKind"/>
+	<Struct owner="ShooterGameModeComponent" field="_invaderKind" type="ShooterEnemyKind"/>
+	<Struct owner="ShooterGameModeComponent" field="_bossKind" type="ShooterEnemyKind"/>
+	<CatalogKey tag="LawCrimeDef" catalog="WesternCatalog" entry="Crime"/>
+	<CatalogKey tag="WesternHonorActionDef" catalog="WesternCatalog" entry="Honor/Action"/>
+	<CatalogKey tag="WesternAnimalDef" catalog="WesternCatalog" entry="Animal"/>
+	<CatalogKey tag="WesternBusinessDef" catalog="WesternCatalog" entry="Business"/>
+	<Field owner="WesternInteractionComponent" field="_business" tag="WesternBusinessDef"/>
+	<Field owner="WesternInteractionComponent" field="_crime" tag="LawCrimeDef"/>
+	<Field owner="WesternInteractionComponent" field="_honorAction" tag="WesternHonorActionDef"/>
+	<Field owner="WesternInteractionComponent" field="_animal" tag="WesternAnimalDef"/>
+	<Field owner="WesternWildlifeComponent" field="_animal" tag="WesternAnimalDef"/>
+	<Field owner="WesternWildlifeComponent" field="_predator" tag="WesternAnimalDef"/>
+	<Field owner="WesternInteractionComponent" field="_food" tag="ItemDef"/>
+	<Field owner="WesternInteractionComponent" field="_clothing" tag="ItemDef"/>
+	<Field owner="WesternInteractionComponent" field="_goods" tag="ItemDef"/>
+	<Field owner="PickupComponent" field="_itemID" tag="ItemDef"/>
+	<Element type="TamingSpeciesDef" catalog="Taming" path="Species"/>
+	<Field owner="TamingSpeciesDef" field="food" tag="ItemDef"/>
+	<Field owner="TamingSpeciesDef" field="tool" tag="ItemDef"/>
+	<Element type="EvolutionDef" catalog="Taming" path="Species/Evolve"/>
+	<Field owner="ItemBoxChoice" field="_item" tag="ItemDef"/>
+	<Field owner="RestaurantGameModeComponent" field="_listIngredient" tag="ItemDef"/>
+	<Field owner="SurvivalHorrorInteractionPoint" field="_item" tag="ItemDef"/>
+	<Element type="SurvivalHorrorRecipeDef" catalog="SurvivalHorrorCatalog" path="Combine"/>
+	<Field owner="SurvivalHorrorRecipeDef" field="a" tag="ItemDef"/>
+	<Field owner="SurvivalHorrorRecipeDef" field="b" tag="ItemDef"/>
+	<Field owner="SurvivalHorrorRecipeDef" field="out" tag="ItemDef"/>
+	<!-- 서식지 키의 오브젝트는 항목 id 가 아니라 <Habitat><Key object> 값이다. -->
+	<CatalogKey tag="HabitatDef" catalog="CreatureLifeCatalog" entry="Habitat"/>
+	<CatalogKey tag="HabitatCell" catalog="CreatureLifeCatalog" entry="Habitat/Key" targetKey="object"/>
+	<CatalogKey tag="CreatureSpeciesDef" catalog="CreatureLifeCatalog" entry="Species"/>
+	<CatalogKey tag="CreatureAbilityDef" catalog="CreatureLifeCatalog" entry="Ability"/>
+	<Field owner="CreatureTownGameModeComponent" field="_upgradeHabitat" tag="HabitatDef"/>
+	<Field owner="CreatureTownPlacement" field="_object" tag="HabitatCell"/>
+	<Field owner="CreatureTownObjectView" field="_object" tag="HabitatCell"/>
+	<Field owner="CreatureTownCreatureView" field="_species" tag="CreatureSpeciesDef"/>
+	<Field owner="CreatureTownViewComponent" field="_talkSpecies" tag="CreatureSpeciesDef"/>
+	<Field owner="CreatureTownViewComponent" field="_giftItem" tag="ItemDef"/>
+	<Field owner="CreatureTownViewComponent" field="_deliverItem" tag="ItemDef"/>
+	<Field owner="CreatureTownViewComponent" field="_ability" tag="CreatureAbilityDef"/>
+	<Element type="CreatureTileRule" catalog="CreatureLifeCatalog" path="Ability/Rule"/>
+	<Field owner="CreatureTileRule" field="yield" tag="ItemDef"/>
+	<Element type="BondTasteDef" catalog="ReputationCatalog" path="Faction/Taste"/>
+	<Field owner="BondTasteDef" field="item" tag="ItemDef"/>
+	<!-- 카탈로그 정의 사이의 키 칸(무기 → 탄 · 아이템, 메크 무기 → 무기 · 탄 · 기술 등). 정의는 형식 이름이 아니라 원소 이름으로 적혀 <Element> 가 정의 형식과 원소 경로를 잇는다.
+	     field 는 리플렉션 칸 이름이다 — PROPERTY( Name = "projectile" ) 으로 바꾼 칸은 그 이름(멤버 이름이 아니다). 카탈로그 속성 이름도 같은 이름이다. -->
+	<CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>
+	<Element type="ItemDef" catalog="ItemCatalog" path="Item"/>
+	<Element type="EvolutionDef" catalog="ItemCatalog" path="Item/Evolve"/>
+	<Field owner="ItemDef" field="_useEffect" tag="AbilityEffectDef"/>
+	<Field owner="ItemDef" field="wornEffects" tag="AbilityEffectDef"/>
+	<Element type="EquipmentSetBonusDef" catalog="EquipmentSetCatalog" path="Set/Bonus"/>
+	<Field owner="EquipmentSetBonusDef" field="effects" tag="AbilityEffectDef"/>
+	<Element type="ItemStackParams" catalog="ItemCatalog" path="Item/Salvage"/>
+	<Element type="ItemStackParams" catalog="ItemCatalog" path="EnhanceTable/Level/Material"/>
+	<Element type="ItemStackParams" catalog="ItemCatalog" path="EnhanceTable/Level/Salvage"/>
+	<CatalogKey tag="ProjectileDef" catalog="ProjectileCatalog" entry="Projectile"/>
+	<CatalogKey tag="MonsterDef" catalog="MonsterCatalog" entry="Monster"/>
+	<CatalogKey tag="MoveComboDef" catalog="MoveCatalog" entry="Combo"/>
+	<CatalogKey tag="LootTableDef" catalog="LootCatalog" entry="Table"/>
+	<Element type="WeaponDef" catalog="WeaponCatalog" path="Weapon"/>
+	<Field owner="WeaponDef" field="ammo" tag="ItemDef"/>
+	<Field owner="WeaponDef" field="item" tag="ItemDef"/>
+	<Field owner="WeaponDef" field="projectile" tag="ProjectileDef"/>
+	<Element type="MechWeaponSlotDef" catalog="MechCatalog" path="Mech/Weapon"/>
+	<Element type="MechWeaponSlotDef" catalog="MechCatalog" path="Mech/Mode/Weapon"/>
+	<Field owner="MechWeaponSlotDef" field="weapon" tag="WeaponDef"/>
+	<Field owner="MechWeaponSlotDef" field="projectile" tag="ProjectileDef"/>
+	<Field owner="MechWeaponSlotDef" field="_combo" tag="MoveComboDef"/>
+	<Element type="MonsterCombatantDef" catalog="MonsterCatalog" path="Combatant"/>
+	<Field owner="MonsterCombatantDef" field="_abilitySet" tag="AbilitySetDef"/>
+	<Element type="MonsterShotDef" catalog="MonsterCatalog" path="Monster/Shot"/>
+	<Field owner="MonsterShotDef" field="projectile" tag="ProjectileDef"/>
+	<Element type="KartItemFragment" catalog="ItemCatalog" path="Item/KartItem"/>
+	<Field owner="KartItemFragment" field="projectile" tag="ProjectileDef"/>
+	<Element type="WeightedItemParams" catalog="KartItemCatalog" path="RankTable/Entry"/>
+	<Element type="WeightedItemParams" catalog="PartyItems" path="Spawn"/>
+	<Field owner="WeightedItemParams" field="item" tag="ItemDef"/>
+	<Element type="MetroidvaniaPickupDef" catalog="Metroidvania" path="Pickup"/>
+	<Field owner="MetroidvaniaPickupDef" field="_charm" tag="ItemDef"/>
+	<Element type="MetroidvaniaQuestDef" catalog="Metroidvania" path="Quest"/>
+	<Field owner="MetroidvaniaQuestDef" field="_charm" tag="ItemDef"/>
+	<Element type="BattleRoyaleLootSpawnPointDef" catalog="BattleRoyaleCatalog" path="LootSpot"/>
+	<Field owner="BattleRoyaleLootSpawnPointDef" field="table" tag="LootTableDef"/>
+	<Element type="BattleRoyaleSupplyDropDef" catalog="BattleRoyaleCatalog" path="SupplyDrop"/>
+	<Field owner="BattleRoyaleSupplyDropDef" field="table" tag="LootTableDef"/>
+	<CatalogKey tag="CoasterLayoutDef" catalog="CoasterLayoutCatalog" entry="Layout"/>
+	<Element type="ParkCoasterDef" catalog="ParkLayout" path="Coaster"/>
+	<Field owner="ParkCoasterDef" field="_layout" tag="CoasterLayoutDef"/>
+	<CatalogKey tag="JRPGClassDef" catalog="JRPGCatalog" entry="Class"/>
+	<CatalogKey tag="JRPGAreaDef" catalog="JRPGCatalog" entry="Area"/>
+	<CatalogKey tag="JRPGEnemyDef" catalog="JRPGCatalog" entry="Enemy"/>
+	<CatalogKey tag="JRPGComboDef" catalog="JRPGCatalog" entry="Combo"/>
+	<Field owner="JRPGGameModeComponent" field="_listHero" tag="JRPGClassDef"/>
+	<Field owner="JRPGGameModeComponent" field="_area" tag="JRPGAreaDef"/>
+	<Field owner="JRPGGameModeComponent" field="_listBoss" tag="JRPGEnemyDef"/>
+	<Field owner="JRPGGameModeComponent" field="_restClass" tag="JRPGClassDef"/>
+	<Field owner="JRPGGameModeComponent" field="_combo" tag="JRPGComboDef"/>
+	<Field owner="JRPGGameModeComponent" field="_listStartItem" tag="ItemDef"/>
+	<Element type="JRPGClassDef" catalog="JRPGCatalog" path="Class"/>
+	<Field owner="JRPGGameModeComponent" field="_listDungeon" tag="JRPGEnemyDef"/>
+	<Field owner="JRPGChapterDef" field="_listBoss" tag="JRPGEnemyDef"/>
+	<Field owner="JRPGFieldNPCDef" field="_duelEnemy" tag="JRPGEnemyDef"/>
+	<Field owner="JRPGFieldNPCDef" field="_item" tag="ItemDef"/>
+	<Field owner="JRPGClassDef" field="requires" tag="ItemDef"/>
+	<Element type="JRPGPassiveDef" catalog="JRPGCatalog" path="Passive"/>
+	<Field owner="JRPGPassiveDef" field="item" tag="ItemDef"/>
+	<Element type="ShopStockDef" catalog="ShopCatalog" path="Shop/Stock"/>
+	<Field owner="ShopStockDef" field="item" tag="ItemDef"/>
+	<Element type="ItemStackParams" catalog="QuestCatalog" path="Quest/Stage/Reward/Item"/>
+	<Element type="QuestObjective" catalog="QuestCatalog" path="Quest/Stage/Objective"/>
+	<Field owner="QuestObjective" field="item" tag="ItemDef"/>
+	<Element type="EvolutionDef" catalog="MonsterCollectorCatalog" path="Species/Evolve"/>
+	<Field owner="EvolutionDef" field="item" tag="ItemDef"/>
+	<Field owner="EvolutionDef" field="material" tag="ItemDef"/>
+	<!-- 전리품 줄의 통화(currency)는 아이템이 아니라 지갑 통화 이름이라 줄이 없다. -->
+	<Element type="LootEntryParams" catalog="LootCatalog" path="Table/Entry"/>
+	<Element type="LootEntryParams" catalog="LootCatalog" path="Table/Always"/>
+	<Field owner="LootEntryParams" field="_item" tag="ItemDef"/>
+	<Element type="ItemStackParams" catalog="RecipeCatalog" path="Recipe/In"/>
+	<Element type="ItemStackParams" catalog="RecipeCatalog" path="Recipe/Tool"/>
+	<Element type="ItemStackParams" catalog="RecipeCatalog" path="Recipe/Out"/>
+	<Field owner="ItemStackParams" field="_item" tag="ItemDef"/>
+	<CatalogKey tag="MonsterSpeciesDef" catalog="MonsterCollectorCatalog" entry="Species"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_listStarter" tag="MonsterSpeciesDef"/>
+	<CatalogKey tag="MonsterTraitDef" catalog="MonsterCollectorCatalog" entry="Trait"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_listHeldItem" tag="MonsterTraitDef"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_listTrainerFoe" tag="MonsterSpeciesDef"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_listTwinFoe" tag="MonsterSpeciesDef"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_tradeWant" tag="MonsterSpeciesDef"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_tradeGive" tag="MonsterSpeciesDef"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_stoneItem" tag="ItemDef"/>
+	<CatalogKey tag="MonsterHuntContractDef" catalog="MonsterHuntCatalog" entry="Contract"/>
+	<CatalogKey tag="MonsterHuntMonsterDef" catalog="MonsterHuntCatalog" entry="Monster"/>
+	<CatalogKey tag="MonsterHuntSignDef" catalog="MonsterHuntCatalog" entry="Sign"/>
+	<CatalogKey tag="MonsterHuntMutagenDef" catalog="MonsterHuntCatalog" entry="Mutagen"/>
+	<CatalogKey tag="SkillTreeDef" catalog="SkillTreeCatalog" entry="Tree"/>
+	<Element type="EvolutionDef" catalog="SkillTreeCatalog" path="Tree/Skill/Evolve"/>
+	<Field owner="MonsterHuntGameModeComponent" field="_contract" tag="MonsterHuntContractDef"/>
+	<Field owner="MonsterHuntGameModeComponent" field="_skillTree" tag="SkillTreeDef"/>
+	<Field owner="CharacterGrowthComponent" field="_skillTree" tag="SkillTreeDef"/>
+	<Field owner="CharacterGrowthComponent" field="_listExtraSkillTree" tag="SkillTreeDef"/>
+	<CatalogKey tag="RecipeDef" catalog="RecipeCatalog" entry="Recipe"/>
+	<Field owner="MonsterHuntGameModeComponent" field="_brewRecipe" tag="RecipeDef"/>
+	<Field owner="MonsterHuntGameModeComponent" field="_listBrewItem" tag="ItemDef"/>
+	<Field owner="MonsterHuntGameModeComponent" field="_listMutagen" tag="MonsterHuntMutagenDef"/>
+	<Field owner="MonsterHuntGameModeComponent" field="_monster" tag="MonsterHuntMonsterDef"/>
+	<Field owner="MonsterHuntGameModeComponent" field="_oil" tag="ItemDef"/>
+	<Field owner="MonsterHuntGameModeComponent" field="_bomb" tag="ItemDef"/>
+	<Field owner="MonsterHuntGameModeComponent" field="_potion" tag="ItemDef"/>
+	<Field owner="MonsterHuntGameModeComponent" field="_sign" tag="MonsterHuntSignDef"/>
+	<Element type="DishDef" catalog="RestaurantCatalog" path="Dish"/>
+	<Field owner="DishDef" field="recipe" tag="RecipeDef"/>
+	<Element type="FarmForageDef" catalog="FarmLifeCatalog" path="Forage"/>
+	<Field owner="FarmForageDef" field="_item" tag="ItemDef"/>
+	<Element type="FarmFishDef" catalog="FarmLifeCatalog" path="Fish"/>
+	<Field owner="FarmFishDef" field="_item" tag="ItemDef"/>
+	<Element type="FarmOreDef" catalog="FarmLifeCatalog" path="Ore"/>
+	<Field owner="FarmOreDef" field="_item" tag="ItemDef"/>
+	<Element type="FarmAnimalDef" catalog="FarmLifeCatalog" path="Animal"/>
+	<Field owner="FarmAnimalDef" field="_feed" tag="ItemDef"/>
+	<Field owner="FarmAnimalDef" field="_product" tag="ItemDef"/>
+	<Field owner="FarmAnimalDef" field="_largeProduct" tag="ItemDef"/>
+	<Element type="FarmFoodDef" catalog="FarmLifeCatalog" path="Food"/>
+	<Field owner="FarmFoodDef" field="_item" tag="ItemDef"/>
+	<Element type="FarmStockDef" catalog="FarmLifeCatalog" path="Stock"/>
+	<Field owner="FarmStockDef" field="_item" tag="ItemDef"/>
+	<Element type="FarmFamilyDef" catalog="FarmLifeCatalog" path="Family"/>
+	<Field owner="FarmFamilyDef" field="_bouquet" tag="ItemDef"/>
+	<Field owner="FarmFamilyDef" field="_ring" tag="ItemDef"/>
+	<Element type="ItemStackParams" catalog="FarmLifeCatalog" path="Project/Need"/>
+	<!-- 팩에 이진 쿠킹본(XMLBinary)으로 담는 카탈로그 루트입니다. 카탈로그 프레임(XMLCatalog)의 새 루트는 줄을 더합니다 — 없으면 개발 실행의 첫 읽기가 XMLCatalog.RootNotCooked 로 알립니다. -->
+	<Cooked root="AbilityCatalog"/>
+	<Cooked root="ActionPlatformer"/>
+	<Cooked root="AdventureCooking"/>
+	<Cooked root="AdventureDungeons"/>
+	<Cooked root="AdventureRegionCatalog"/>
+	<Cooked root="AdventureWorld"/>
+	<Cooked root="AreaGraph"/>
+	<Cooked root="AreaSurvivalCatalog"/>
+	<Cooked root="ContentRuleCatalog"/>
+	<Cooked root="EstateCatalog"/>
+	<Cooked root="LaneBattleCatalog"/>
+	<Cooked root="AsymmetricHorrorRules"/>
+	<Cooked root="BattleRoyaleCatalog"/>
+	<Cooked root="BeastHuntCatalog"/>
+	<Cooked root="BehaviorTree"/>
+	<Cooked root="BossRaidCatalog"/>
+	<Cooked root="CameraPresetCatalog"/>
+	<Cooked root="CardBattleCatalog"/>
+	<Cooked root="RunUpgradeCatalog"/>
+	<Cooked root="RuinTrialCatalog"/>
+	<Cooked root="Chart"/>
+	<Cooked root="CityCatalog"/>
+	<Cooked root="CoasterLayoutCatalog"/>
+	<Cooked root="ConquestCatalog"/>
+	<Cooked root="CreatureLifeCatalog"/>
+	<Cooked root="CropCatalog"/>
+	<Cooked root="CurrencyCatalog"/>
+	<Cooked root="DispatchCatalog"/>
+	<Cooked root="DomainCatalog"/>
+	<Cooked root="ElementChart"/>
+	<Cooked root="ElementRules"/>
+	<Cooked root="FarmLifeCatalog"/>
+	<Cooked root="FighterCatalog"/>
+	<Cooked root="GhostHunt"/>
+	<Cooked root="HousingPartCatalog"/>
+	<Cooked root="NeedCatalog"/>
+	<Cooked root="Interactions"/>
+	<Cooked root="ItemCatalog"/>
+	<Cooked root="JRPGCatalog"/>
+	<Cooked root="KartItemCatalog"/>
+	<Cooked root="KartTrackCatalog"/>
+	<Cooked root="LawCatalog"/>
+	<Cooked root="LeaderboardCatalog"/>
+	<Cooked root="LootCatalog"/>
+	<Cooked root="MatchModeCatalog"/>
+	<Cooked root="MechCatalog"/>
+	<Cooked root="Metroidvania"/>
+	<Cooked root="Minigames"/>
+	<Cooked root="MonsterCatalog"/>
+	<Cooked root="MonsterCollectorCatalog"/>
+	<Cooked root="MonsterHuntCatalog"/>
+	<Cooked root="MoveCatalog"/>
+	<Cooked root="OfferCatalog"/>
+	<Cooked root="ParkLayout"/>
+	<Cooked root="PartyItems"/>
+	<Cooked root="PartySeries"/>
+	<Cooked root="PopulationCatalog"/>
+	<Cooked root="ProjectileCatalog"/>
+	<Cooked root="QuestCatalog"/>
+	<Cooked root="RTSCatalog"/>
+	<Cooked root="RecipeCatalog"/>
+	<Cooked root="ReputationCatalog"/>
+	<Cooked root="RestaurantCatalog"/>
+	<Cooked root="RuleViewCatalog"/>
+	<Cooked root="SRPGCatalog"/>
+	<Cooked root="ScavengerCatalog"/>
+	<Cooked root="Schedules"/>
+	<Cooked root="ShopCatalog"/>
+	<Cooked root="SkillTreeCatalog"/>
+	<Cooked root="SpawnTable"/>
+	<Cooked root="StatCatalog"/>
+	<Cooked root="SurvivalHorrorCatalog"/>
+	<Cooked root="SeaVoyageCatalog"/>
+	<Cooked root="Taming"/>
+	<Cooked root="VoxelBlockCatalog"/>
+	<Cooked root="WeaponCatalog"/>
+	<Cooked root="WeatherCatalog"/>
+	<Cooked root="WesternCatalog"/>
+</DataCatalogReferenceTable>

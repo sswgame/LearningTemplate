@@ -6,7 +6,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -17,7 +17,7 @@
 #include "Engine/Data/Asset/AssetHandle.h"
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
-#include "Engine/World/Object/Prefab/PrefabOverrides.h"
+#include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
 #include "Engine/World/Object/Prefab/SpawnLifetime.h"
 
 namespace sw

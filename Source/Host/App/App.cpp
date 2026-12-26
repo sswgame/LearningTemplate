@@ -14,6 +14,7 @@
 #include "pch.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Delegate/Delegate.h"
@@ -140,27 +141,14 @@ namespace sw
         /** @brief 표면이 없거나 앱이 멈춘 동안 창 메시지를 기다리는 최대 시간입니다. 메시지(수명 이벤트)가 오면 곧 깬다(`GenericWindow::waitForMessages`). */
         static constexpr uint32 kPausedWaitMilliseconds = 10;
 
-        /** @brief 기동이 중간에 멈추면 범위를 벗어날 때 스플래시를 닫습니다. 창을 띄울 차례가 된 성공 경로만 `release` 한다(창이 뜰 때 `onStartupFrameEnded` 가 닫는다). */
-        struct ScopedSplashDismiss
-        {
-            SplashWindow* _pSplash;
-
-            ~ScopedSplashDismiss()
-            {
-                if ( _pSplash != nullptr )
-                    _pSplash->dismiss();
-            }
-            void release() { _pSplash = nullptr; }
-        };
-
     public:
         App();
         ~App();
 
         /** @brief 창을 만들고 모듈과 엔진을 초기화합니다. */
-        [[nodiscard]] bool initialize( int32 argc, utf8* pArgv[] );
-        /** @brief 모든 자원을 해제합니다. */
-        void shutdown();
+        [[nodiscard]] bool initialize( int32 argc, utf8* pArgv[], const IContentFileSource* pFileSource );
+        /** @brief 모든 자원을 해제합니다. @return 엔진 · 게임이 청한 종료 코드입니다(`HostLaunch::shutdownEngine`. 요청이 없었으면 `Passed`). */
+        [[nodiscard]] ProcessExitCode shutdown();
         /**
          * @brief 메인 루프에 들어갈 준비를 합니다. 루프는 플랫폼 진입점이 돌린다(데스크톱은 `main` 의 `while`, 웹 · 모바일은 프레임 콜백).
          * @return 돌 루프가 있으면 true 입니다. 헤드리스 부팅 · 한 번 하고 끝나는 작업은 false 이고 그때는 `updateMainLoop` · `endMainLoop` 를 부르지 않습니다.
@@ -170,12 +158,10 @@ namespace sw
         [[nodiscard]] bool updateMainLoop();
         /** @brief 루프가 끝났습니다. */
         void endMainLoop();
-        /** @brief 루프를 끝낸 앱을 내리고 종료 코드를 돌려줍니다(`endMainLoop` → 종료 코드 → `shutdown`). 종료 코드는 내리기 전에 읽는다(시나리오 결과 — `QuitRequestSubsystem`). */
+        /** @brief 루프를 끝낸 앱을 내리고 `shutdown` 의 종료 코드를 돌려줍니다(시나리오 결과 — `QuitRequestSubsystem`). 시나리오 실행의 종료 감시가 그 코드를 바꿀 수 있다. */
         [[nodiscard]] int32 finishMainLoop();
         /** @brief `initialize` 가 false 를 돌려준 뒤의 프로세스 종료 코드입니다. 헤드리스 작업 · 기동 단계가 고른 코드가 있으면 그것, 이 기계 · 빌드가 그 RHI 백엔드를 못 돌리면 `kRHIUnusableHereExitCode`, 그 밖은 `ProcessExitCode::InitializationFailed` 입니다. */
         int32 getInitFailureExitCode() const;
-        /** @brief 루프가 끝난 뒤 돌려줄 종료 코드입니다(`Engine::getExitCode`. 요청이 없었으면 0). */
-        int32 getExitCode() const;
 
     private:
         /** @brief 부팅 열이 소유한 게임 호스트 루프입니다(형식은 구성이 정한다 — `HostLaunch::loadModuleLibraries`). 호스트 로더가 돌기 전과 `shutdown` 뒤에는 nullptr 입니다. */
@@ -196,7 +182,7 @@ namespace sw
         void registerHostCallbacks();
 
         /** @brief 첫 그림이 나왔으면 스플래시를 닫고 주 창을 띄웁니다(개발 계층이 첫 프레임들의 시각을 남긴다). */
-        void onStartupFrameEnded();
+        void onStartupFrameEnded( const ScopedMemoryTag& memoryScope );
         /** @brief 이번 프레임의 페이싱 입력을 모읍니다. 에디터가 이번 프레임의 다시 그릴 까닭을 정한 뒤에 부릅니다. */
         [[nodiscard]] FramePacingInputs makeFramePacingInputs() const;
         /**
@@ -207,9 +193,9 @@ namespace sw
         /**
          * @brief 배속이 1 을 넘는 프레임의 남은 게임 걸음을 돌립니다. 마지막 걸음의 씬 틱 · 렌더는 부른 쪽의 `Engine::update` 가 합니다.
          * @param step `FrameClock::advance` 가 준 첫 걸음입니다(게임 업데이트를 이미 받았다).
-         * @return 마지막 걸음입니다.
+         * @return 마지막 걸음입니다. 걸음 처리기가 앞 걸음 뒤에서 프레임을 닫았으면 비어 있습니다(돈 걸음의 씬 틱이 이미 끝났다).
          */
-        [[nodiscard]] FrameTime runExtraGameSteps( FrameTime step );
+        [[nodiscard]] optional<FrameTime> runExtraGameSteps( FrameTime step );
         /**
          * @brief 지난 걸음의 패킷을 소켓에 실은 뒤 결정적 실행의 시계를 한 걸음 밉니다(`DeterministicRunSubsystem::advanceFrameClock`).
          * @return 프레임 장벽(여러 프로세스 실행)에서 다른 프로세스가 같은 시각을 아직 끝내지 않았으면 false 입니다. 걸음을 돌지 않고 다시 부릅니다.
@@ -296,7 +282,7 @@ namespace sw
 
     // 길이를 나누지 않는다: 호스트 범위 → 엔진 → 헤드리스 작업 → 자동화 → 설정 감시 순의 시동 열이라 순서가 곧 뜻이다.
     // `Engine::initialize` 와 같은 이유다. 기동 단계표는 개발 계층이 든다(만든 때부터 잰다 — 배포는 재지 않는다).
-    bool App::initialize( int32 argc, utf8* pArgv[] )
+    bool App::initialize( int32 argc, utf8* pArgv[], const IContentFileSource* pFileSource )
     {
         // 콘텐츠 루트 탐색은 Engine 가 로거를 시작한 뒤에 한다. 여기서 먼저 부르면 실패했을 때 로거가 없어 진단 메시지가
         // 사라지고, 반환값도 여기서는 쓸 곳이 없다.
@@ -307,6 +293,8 @@ namespace sw
         unique_ptr<IDevToolsModule> pDevToolsModule;
         if constexpr ( build::kShipping == false )
             pDevToolsModule = createDevToolsModule();
+        if ( pFileSource != nullptr )
+            (void)_launch.getHostScope().registerBorrowed( pFileSource ); // 엔진의 콘텐츠 루트가 찾아 건다(`Engine::initialize`). 새 범위라 겹치지 않는다
         if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &App::loadModuleLibraries, this ), "App", std::move( pDevToolsModule ) ) == false )
             return false;
         markStartupPhase( "hostScope" );
@@ -328,7 +316,9 @@ namespace sw
         SplashSubsystem* const pSplashHost = engine::findSubsystem<SplashSubsystem>();
         SplashWindow&          splash      = pSplashHost != nullptr ? pSplashHost->getSplash() : noSplash; // 렌더러 없는 구성은 스플래시 단계가 없다
 
-        ScopedSplashDismiss dismissUnlessShown{ &splash };
+        // 기동이 중간에 멈추면 스플래시를 닫는다. 창을 띄울 차례가 된 성공 경로만 `release` 한다(창이 뜰 때 `onStartupFrameEnded` 가 닫는다).
+        ScopeExit dismissUnlessShown{ [&splash]()
+        { splash.dismiss(); } };
         splash.updateStatus( "Loading Configuration & Display...", 0.40f );
 
         ConfigSubsystem*   pConfigManager = _launch.getEngine().getConfigSubsystem();
@@ -368,9 +358,10 @@ namespace sw
         { _userSettingsHost.shutdown(); } );
         // 런타임 UI 의 클립보드 · 접근성 · 끝내기 명령.
         _launch.addDelegateHostSubsystem(
-            "RuntimeUIHooks", {}, [this]()
+            "RuntimeUIHooks", {}, [this, pCommandLine]()
         {
-            _uiPlatformBinding.installClipboard();
+            if ( pCommandLine->isAutomatedRun() == false ) // 함께 도는 시나리오들이 한 클립보드를 서로 덮고, 사람이 복사해 둔 글도 지운다 — 무인 실행은 엔진 안 클립보드를 쓴다
+                _uiPlatformBinding.installClipboard();
             if ( _hostKind == HostKind::Runtime ) // 에디터는 창을 ImGui 가 쓴다 — 게임 UI 만 스크린 리더에 내보이지 않는다
                 _uiPlatformBinding.installGameWindow( _pWindow );
             return true;
@@ -494,23 +485,24 @@ namespace sw
         }
     }
 
-    void App::shutdown()
+    ProcessExitCode App::shutdown()
     {
         // 호스트 서브시스템을 선 순서의 역순으로 내린다(순서는 각 서비스 형식의 의존 선언 — 게임에 기대는 콘솔이 게임보다 먼저, 게임이 엔진보다 먼저).
         _launch.stopHostSubsystems();
 
         // 창은 엔진(RHI) 뒤에 파괴한다 — 소유자(MainWindow 서브시스템)가 RHI 에 기대는 순서로 내린다(제목은 창 안의 고정 버퍼라 누수 보고에 남지 않는다).
-        _launch.shutdownEngine();
+        const ProcessExitCode exitCode = _launch.shutdownEngine();
 
         // 주 창은 엔진 범위의 MainWindow 서브시스템이 소유한다 — 엔진 종료(RHI 가 내려간 뒤)가 파괴했다. 관찰 포인터만 비운다.
         _pWindow = nullptr;
+        return exitCode;
     }
 
-    void App::onStartupFrameEnded()
+    void App::onStartupFrameEnded( const ScopedMemoryTag& memoryScope )
     {
         IDevToolsModule* const pDevToolsModule = _launch.findDevToolsModule();
         if ( pDevToolsModule != nullptr )
-            pDevToolsModule->onFrameEnded();
+            pDevToolsModule->onFrameEnded( memoryScope );
         if ( _bShowWindowPending == SW_FALSE )
             return;
         // 활성 씬이 선 프레임 다음 프레임이 끝나면 그 씬의 첫 그림이 나와 있다(렌더 스레드가 한 프레임 늦게 낸다). 그때 스플래시를 닫고 주 창을 띄운다.
@@ -522,7 +514,7 @@ namespace sw
                 pSplashHost->getSplash().dismiss();
             _pWindow->showWindow( true );
             if ( pDevToolsModule != nullptr )
-                pDevToolsModule->onMainWindowShown();
+                pDevToolsModule->onMainWindowShown( memoryScope );
         }
         _bActiveSceneSeen = bSceneActive ? SW_TRUE : SW_FALSE;
     }
@@ -532,7 +524,8 @@ namespace sw
         FramePacingInputs            inputs;
         const IDevToolsModule* const pDevToolsModule = _launch.findDevToolsModule();
         inputs._bAutomationRun                       = pDevToolsModule != nullptr && pDevToolsModule->isAutomationBusy();
-        inputs._bListenHost                          = NetSessionSubsystem::findListening() != nullptr;
+        const NetSessionSubsystem* const pNetSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
+        inputs._bListenHost                          = pNetSession != nullptr && pNetSession->isListening();
         inputs._bMinimized                           = _pWindow->isMinimized();
         inputs._bFocused                             = _pWindow->hasFocus();
         inputs._bEditorQuiet                         = getHostLoop()->getFrameState()._bEditorQuiet == SW_TRUE;
@@ -543,7 +536,7 @@ namespace sw
     {
         framePacer.markFrameStart();
 
-        // 프로파일 실행(-gv_profileFrames=N, 개발 도구의 프레임 관찰자)과 자동화 시나리오(-scenario)는 스스로 끝난다(종료 코드는 `getExitCode`). 부모 프로세스는 표준 입력의 quit 으로 끝낸다(개발 도구 관찰자).
+        // 프로파일 실행(-gv_profileFrames=N, 개발 도구의 프레임 관찰자)과 자동화 시나리오(-scenario)는 스스로 끝난다(종료 코드는 `finishMainLoop`). 부모 프로세스는 표준 입력의 quit 으로 끝낸다(개발 도구 관찰자).
         if ( _launch.getEngine().isQuitRequested() )
         {
             _pWindow->forceClose();
@@ -554,7 +547,7 @@ namespace sw
         if ( tryAdvanceRunClock() == false )
             return true; // 다른 프로세스를 기다리는 동안 창 메시지를 처리하고 다시 온다
         const FrameTime frameTime =
-            _frameClock.advance( engine::getSubsystem<GameTimeScaleSubsystem>().get(), RealSeconds{ engine::getRunPolicy().getFixedFrameDelta().toSecondsFloat32() } );
+            _frameClock.advance( engine::getSubsystem<GameTimeScaleSubsystem>().get(), RealSeconds{ DeterministicRunUtil::getRunPolicy().getFixedFrameDelta().toSecondsFloat32() } );
         if ( _frameClock.isStepCapped() && _bStepCapLogged == SW_FALSE )
         {
             _bStepCapLogged = SW_TRUE;
@@ -563,9 +556,9 @@ namespace sw
         }
 
         // 사용자 설정의 화면 변경(창 방식, 해상도, VSync)은 OS 리사이즈와 같은 시점인 프레임 시작 전에 처리한다.
-        _userSettingsHost.update( frameTime._unscaledDeltaTime ); // 확인 카운트다운은 정지 · 배율과 무관하게 흐른다
+        _userSettingsHost.update( ScopedMemoryTag{ MemoryTag::EngineMisc }, frameTime._unscaledDeltaTime ); // 확인 카운트다운은 정지 · 배율과 무관하게 흐른다
         // 메시지 처리와 화면 설정이 모은 크기 변경은 마지막 크기로 한 번 적용한다. 멈춘 틱은 이 함수에 오지 않아 표면이 없는 동안에는 미룬다.
-        _pWindow->applyPendingResize();
+        _pWindow->applyPendingResize( ScopedMemoryTag{ MemoryTag::EngineMisc } );
 
         _launch.getEngine().beginFrame( frameTime._deltaTime, frameTime._unscaledDeltaTime ); // 정지 메뉴와 페이드는 게임이 멈춰도 돈다.
         // 에디터 Play/Pause 상태를 여기서 한 번 고정한다. 아래 고정 스텝이 여러 번 돌아도 DLL 경계를 넘어 다시 묻지 않고,
@@ -574,7 +567,7 @@ namespace sw
 
         // 셸 액션(리로드 단축키 · 개발 콘솔 키)을 이번 프레임 것으로 갱신한 뒤 읽는다(콘솔은 씬 틱 뒤 개발 도구 관찰자). Shipping 에는 둘 다 없어 셸 InputMap 도 로드하지 않는다.
         if ( IDevToolsModule* const pDevToolsModule = _launch.findDevToolsModule() )
-            pDevToolsModule->pollShellActions( frameTime._unscaledDeltaTime ); // 셸 단축키도 게임 입력 맵처럼 실제 시간으로 돈다
+            pDevToolsModule->pollShellActions( ScopedMemoryTag{ MemoryTag::EngineMisc }, frameTime._unscaledDeltaTime ); // 셸 단축키도 게임 입력 맵처럼 실제 시간으로 돈다
 
         getHostLoop()->updateGameFrame( frameTime._fixedDeltaTime, frameTime._fixedStepCount, frameTime._deltaTime );
 
@@ -586,42 +579,46 @@ namespace sw
 
         // 이번 프레임의 페이싱 상태를 정한다 — 에디터가 이번 프레임의 다시 그릴 까닭을 정한 뒤다. 실행 인자(`-gv_framePacing` · 시나리오 · 프로파일 · 리슨 포트)가
         // 고른 상태가 창 · 에디터 상태(최소화 · 유휴 · 포커스)보다 앞선다.
-        framePacer.beginFrame( makeFramePacingInputs() );
+        framePacer.beginFrame( ScopedMemoryTag{ MemoryTag::EngineMisc }, makeFramePacingInputs() );
 
         // 카메라 포인터를 미리 잡아 두면 tick 안의 씬 전환이나 핫 리로드가 그 GameObject 를 파괴한 뒤 역참조하게 된다. 그래서
         // 조회 자체를 tick 안으로 넘긴다.
         //
         // 모듈 교체는 틱 직전(게임 업데이트 뒤, 씬 틱 앞)에 한다. 여기서 DLL 이 바뀌고 인스턴스가 새로 만들어지기 때문이다.
-        _launch.updateModuleReload();
+        _launch.updateModuleReload( ScopedMemoryTag{ MemoryTag::EngineMisc } );
 
         const ModuleFrameState& frameState = getHostLoop()->getFrameState();
         const SceneTick         sceneTick  = frameState._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause;
         // 씬 틱이 선(에디터 일시정지) 프레임은 걸음을 늘리지 않는다.
-        const FrameTime lastStep = sceneTick == SceneTick::Run ? runExtraGameSteps( frameTime ) : frameTime;
-        _launch.getEngine().update( lastStep._deltaTime, getHostLoop()->getViews(), _sceneViewCameraProvider, sceneTick );
+        const optional<FrameTime> lastStep = sceneTick == SceneTick::Run ? runExtraGameSteps( frameTime ) : optional<FrameTime>{ frameTime };
+        // 걸음 처리기가 닫은 프레임은 돈 걸음의 씬 틱이 끝났다 — 다시 틱하면 조건이 선 걸음보다 한 걸음 더 간다.
+        if ( lastStep.has_value() )
+            _launch.getEngine().update( lastStep->_deltaTime, getHostLoop()->getViews(), _sceneViewCameraProvider, sceneTick );
+        else
+            _launch.getEngine().update( GameSeconds{}, getHostLoop()->getViews(), _sceneViewCameraProvider, SceneTick::Done );
         getHostLoop()->endHostModuleFrame();
 
         // 프레임 경계의 장치 교체 · 다시 만들기 — 개발 구성의 백엔드 교체(`gv_rhiBackend`)와 배포도 쓰는 장치 분실 재생성(`RHIDeviceLostPolicy::Recreate`)이 같은 길이다.
         // 창 모달 루프 안의 프레임은 건너뛴다 — 교체가 창을 다시 만들면 아직 그 창에서 도는 모달 루프의 HWND 가 사라진다. 예약은 남아 루프가 끝난 뒤 첫 프레임이 한다.
         // 실패는 반환값으로 따로 다루지 않는다 — 장치나 모듈 인스턴스가 없으면 게임 호스트 루프가 종료(DeviceLost)를 이미 요청했고, 되돌린 교체는 렌더러가 센다(`RHI.SwapFailedCount`).
         if ( _pWindow->isInModalLoopUpdate() == false )
-            (void)getHostLoop()->applyPendingDeviceChange( engine::getSubsystem<QuitRequestSubsystem>() );
+            (void)getHostLoop()->applyPendingDeviceChange( ScopedMemoryTag{ MemoryTag::RenderCPU }, engine::getSubsystem<QuitRequestSubsystem>() );
 
         _launch.getEngine().endFrame();
-        onStartupFrameEnded();
+        onStartupFrameEnded( ScopedMemoryTag{ MemoryTag::EngineMisc } );
         // 배경이면 상한 주기까지, 최소화면 창 메시지가 올 때까지 잔다. 다른 상태는 바로 다음 프레임이다.
-        framePacer.endFrame( *_pWindow );
+        framePacer.endFrame( ScopedMemoryTag{ MemoryTag::EngineMisc }, *_pWindow );
         return true;
     }
 
     bool App::tryAdvanceRunClock()
     {
         if ( NetSessionSubsystem* const pSession = engine::findSubsystem<NetSessionSubsystem>() )
-            pSession->pollTransport();
-        return engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock();
+            pSession->pollTransport( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+        return engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } );
     }
 
-    FrameTime App::runExtraGameSteps( FrameTime step )
+    optional<FrameTime> App::runExtraGameSteps( FrameTime step )
     {
         /** @brief `FrameClock::runPendingSteps` 가 부르는 일을 엔진 · 게임 호스트 루프에 잇습니다. */
         struct GameStepHost
@@ -629,9 +626,9 @@ namespace sw
             Engine&       _engine;
             GameHostLoop& _hostLoop;
 
-            bool    isQuitRequested() const { return _engine.isQuitRequested(); }
-            float32 getTimeScale() const { return engine::getSubsystem<GameTimeScaleSubsystem>().get(); }
-            void    advanceGameStep( GameSeconds deltaTime ) { _engine.advanceGameStep( deltaTime ); }
+            bool         isQuitRequested() const { return _engine.isQuitRequested(); }
+            float32      getTimeScale() const { return engine::getSubsystem<GameTimeScaleSubsystem>().get(); }
+            GameStepFlow advanceGameStep( GameSeconds deltaTime ) { return _engine.advanceGameStep( deltaTime ); }
             // 결정적 실행의 엔진 시계(게임 시한)도 걸음마다 민다 — 고정 델타 N 배속 한 프레임이 1 배속 N 프레임만큼 흐른다.
             // 프레임 장벽이 있으면 걸음마다 남을 기다린다 — 건너뛰면 프로세스마다 걸음 수가 갈린다. 조정자가 연결을 끊으면 장벽이 실행을 끝낸다.
             void advanceStepClock()
@@ -670,15 +667,15 @@ namespace sw
 
     bool App::updateMainLoop()
     {
-        if ( _pWindow->processMessages() == false )
+        if ( _pWindow->processMessages( ScopedMemoryTag{ MemoryTag::EngineMisc } ) == false )
             return false;
-        _pWindow->advanceLifecycleTick();
+        _pWindow->advanceLifecycleTick( ScopedMemoryTag{ MemoryTag::EngineMisc } );
         // 표면이 없거나 앱이 멈췄으면 프레임을 돌지 않는다 — 프로세스는 살아 있고 게임 시간은 멈춘다(Android onPause · 언리얼 `FAppEventManager` 가 넣는 자리). 메시지만 처리하며 기다린다.
         if ( _pWindow->isRenderPaused() )
         {
             _bRenderPaused = SW_TRUE;
             // 플랫폼 이벤트 루프가 메시지를 기다리므로 여기서 잠들지 않는다. 웹은 숨은 탭의 프레임 콜백이 멈추고, Android 는 ALooper 에서 명령을 기다린다.
-            _pWindow->waitForMessages( kPausedWaitMilliseconds );
+            _pWindow->waitForMessages( ScopedMemoryTag{ MemoryTag::EngineMisc }, kPausedWaitMilliseconds );
             return true;
         }
         // 멈춘 동안 흐른 실제 시간을 한 프레임의 델타로 받지 않는다.
@@ -701,12 +698,11 @@ namespace sw
     int32 App::finishMainLoop()
     {
         endMainLoop();
-        const int32 exitCode = getExitCode();
         // 시나리오 실행이면 종료도 감시한다 — 감시는 이 함수 끝(엔진이 다 내려간 뒤)에 놓인다.
         IDevToolsModule* const                     pDevToolsModule = _launch.findDevToolsModule();
         const unique_ptr<IAutomationShutdownWatch> shutdownWatch   = pDevToolsModule != nullptr ? pDevToolsModule->watchAutomationShutdown() : nullptr;
-        shutdown();
-        return exitCode;
+        const int32                                exitCode        = static_cast<int32>( shutdown() ); // 프로세스 경계 — 엔진 안에서는 표의 열거형이다
+        return shutdownWatch != nullptr ? shutdownWatch->resolveExitCode( exitCode ) : exitCode;
     }
 
     void App::endMainLoop()
@@ -729,11 +725,6 @@ namespace sw
         // 환경 탓(백엔드가 이 빌드에 없거나 드라이버가 기능을 주지 않음)은 테스트와 스크립트가 건너뜀으로 읽는 코드로 끝낸다. 그 밖은 초기화 실패다 —
         // 표에 없는 -1 로 끝내면 자동화가 크래시로 셌다(언리얼도 초기화 실패 코드를 따로 낸다). 까닭은 초기화가 오류 로그로 남겼다.
         return isRHIUnusableHere( _launch.getEngine().getRHIInitResult() ) ? kRHIUnusableHereExitCode : static_cast<int32>( ProcessExitCode::InitializationFailed );
-    }
-
-    int32 App::getExitCode() const
-    {
-        return static_cast<int32>( _launch.getEngine().getExitCode() ); // 프로세스 경계 — 엔진 안에서는 표의 열거형이다
     }
 
     void App::onConfigReloaded( const hashed_string& configTypeName )
@@ -764,7 +755,7 @@ namespace sw
         return false;
     }
 
-    int32 AppEntry::run( int32 argc, utf8* pArgv[] )
+    int32 AppEntry::run( int32 argc, utf8* pArgv[], const IContentFileSource* pFileSource )
     {
 #if defined( SW_PLATFORM_WEB )
         // 세이브 · 설정 자리 — 브라우저에는 사용자 폴더가 없어 부팅이 영속 마운트를 정한다(UserDataPath).
@@ -778,11 +769,11 @@ namespace sw
     #error "Unsupported platform"
 #endif
         unique_ptr<App> app = make_unique<App>(); // 웹의 C 스택은 작다 — 모든 플랫폼이 힙에 둔다(프로세스에 하나라 비용이 없다)
-        if ( app->initialize( argc, pArgv ) == false )
+        if ( app->initialize( argc, pArgv, pFileSource ) == false )
         {
             // 종료 코드는 내리기 전에 고른다. 일부만 초기화된 서브시스템도 정해진 순서로 내려야 렌더 스레드 비우기 · 누수 리포트를 건너뛰지 않는다.
             const int32 exitCode = app->getInitFailureExitCode();
-            app->shutdown();
+            (void)app->shutdown(); // 기동 실패의 코드는 위에서 골랐다
             return exitCode;
         }
         // 루프는 여기서 돈다. Android 는 `android_main`(Host/App/Android)이 이 함수를 부르고, 메시지(ALooper)는 창의 `processMessages` 가 매 틱 비운다.

@@ -42,7 +42,7 @@ namespace sw
         };
     } // namespace
 
-    RESPCacheStore::RESPCacheStore( const IClock& clock )
+    RESPCacheStore::RESPCacheStore( ClockReference clock )
         : _clock{ clock }
         , _streamEvents{ *this }
         , _settings{}

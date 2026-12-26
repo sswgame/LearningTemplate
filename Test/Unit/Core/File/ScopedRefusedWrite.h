@@ -6,7 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/File/FileWritePolicy.h"
 #include "Core/File/FileWriteTarget.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 
 namespace sw::test
 {
@@ -37,7 +37,7 @@ namespace sw::test
         static expected<void> reject( const FileWriteTarget& target )
         {
             const string_view path = target.getPath().str();
-            if ( PathText::isSameDiskPath( path, s_refusedPath ) )
+            if ( PathUtil::isSameDiskPath( path, s_refusedPath ) )
                 return sw::unexpected( Error{ ErrorKind::AccessDenied, "refused by the test", path } );
             return {};
         }

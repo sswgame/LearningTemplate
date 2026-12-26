@@ -47,4 +47,23 @@ SW_TEST_CASE( TranslationMemoryTest, ExactNormalizedAndFuzzyMatches )
     SW_EXPECT_EQUAL( memory.getCulture(), reloaded.getCulture() );
 }
 
+/**
+ * @brief [TranslationMemoryTest] 빈 메모리도 왕복하고(`<entries>` 는 늘 쓴다), `<entries>` 가 없거나 칸이 빠진 글은 거절하고 지금 내용을 지킨다
+ * @details 음성 대조: `_entries` 가 필수가 아니면 `<entries>` 없는 글이 빈 메모리로 읽혀 지금 내용을 지운다.
+ */
+SW_TEST_CASE( TranslationMemoryTest, EmptyRoundTripsAndMissingValuesAreRejected )
+{
+    sw::TranslationMemory empty;
+    empty.setCulture( "ko" );
+    sw::TranslationMemory reloaded;
+    SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( empty.saveToString(), "tm" ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), reloaded.getEntryCount() );
+
+    (void)reloaded.addPair( "a", "가" );
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+    SW_EXPECT_FALSE( reloaded.loadFromDetachedText( R"(<TranslationMemory culture="ko" />)", "tm" ) );
+    SW_EXPECT_FALSE( reloaded.loadFromDetachedText( R"(<TranslationMemory culture="ko"><entries><entry source="a" /></entries></TranslationMemory>)", "tm" ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), reloaded.getEntryCount() );
+}
+
 SW_TEST_FILE_END()

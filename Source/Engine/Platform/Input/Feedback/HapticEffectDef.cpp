@@ -86,5 +86,5 @@ namespace sw
     }
 
     // 게임이 `AssetRef<HapticEffectDef>` 로 들고 공유 캐시가 나눠 준다(언리얼 `UForceFeedbackEffect` 에셋 참조 자리).
-    SW_SHARED_ASSET_CACHE( HapticEffect, HapticEffectDef, HapticEffectDef::kAssetType.withLoader( AssetTypeLoader::of<HapticEffectDef>() ) );
+    SW_SHARED_ASSET_CACHE( HapticEffect, HapticEffectDef, HapticEffectDef::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<HapticEffectDef>() ) );
 } // namespace sw

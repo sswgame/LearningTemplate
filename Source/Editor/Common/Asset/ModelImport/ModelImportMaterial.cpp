@@ -22,7 +22,6 @@
 #include "Editor/Common/Asset/AssetImportPathFilter.h"
 #include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
-#include "Editor/Common/Asset/ImportedAssetStore.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportGeometry.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
@@ -38,6 +37,7 @@
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Rendering/Graphics/Material/MaterialXML.h"
@@ -207,11 +207,66 @@ namespace sw::editor
                 return true;
             }
 
+            /** @brief 꺼낸 이미지 하나를 쓴 결과입니다(`writeImageSource`). */
+            enum class ImageWrite : uint8
+            {
+                Written,     ///< 이 자리에 이 이미지가 이 쓰임으로 있다
+                KindDiffers, ///< 같은 이미지가 다른 쓰임으로 이미 있다 — 다른 이름에 쓴다
+                Failed,      ///< 이름이 겹쳤거나 쓰지 못했다(까닭은 로그)
+            };
+
+            /**
+             * @brief 꺼낸 이미지 @p bytes 를 원본 @p rawPath 에 쓰고 쓰임 @p kind 를 그 서술에 선언합니다. 임포트가 앞 판을 옮겨 두므로(`ModelImporter::importModel`) 자리에 있는 파일은 이번에 꺼낸 다른 이미지거나 손 텍스처다 — 바이트가 다르면 덮지 않고 진다.
+             * @details 새 서술의 GUID 는 경로에서 만든다(`AssetImportPipeline::isExtractedSource` 의 표지). 있던 서술은 쓰임 칸만 맞추고 산출물 표 · 나머지 임포트 예외를 지킨다.
+             */
+            [[nodiscard]] static ImageWrite writeImageSource( const AbsolutePath& contentRoot, const AbsolutePath& rawPath, const vector<uint8>& bytes, TextureKind kind )
+            {
+                const string       sourceID = AssetPaths::toContentAssetID( contentRoot, rawPath.str() );
+                const AbsolutePath metaPath = AssetMeta::makePath( rawPath );
+                const bool         bExists  = FileUtil::isRegularFile( rawPath );
+                const bool         bHasMeta = FileUtil::isRegularFile( metaPath );
+                if ( AssetImportPipeline::isExtractedSourceTaken( contentRoot, rawPath, string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() } ) )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.ImageNameTaken", "The embedded image would overwrite '%#', which holds another image - rename one of the images in the source", sourceID.c_str() );
+                    return ImageWrite::Failed;
+                }
+                if ( bExists == false && FileUtil::writeFile( rawPath, bytes.data(), bytes.size() ).has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.FailedWriteImage", "Failed to write the embedded image %#", rawPath.c_str() );
+                    return ImageWrite::Failed;
+                }
+
+                // 예외 값은 JSON 값 글이라 쓰임 이름을 따옴표로 두른다(`AssetImportOverride::_value`).
+                StringBuilder<constant::buffer::kMax64> kindValue;
+                kindValue.appendFormat( "\"%#\"", getEnumName( kind ) );
+                AssetImportOverride kindOverride;
+                kindOverride._key   = string( TextureImportConfig::kKindKey );
+                kindOverride._value = kindValue.toString();
+                if ( bHasMeta == false )
+                    return AssetMeta::saveSidecar( rawPath, AssetGUID::fromName( sourceID ), { kindOverride } ) ? ImageWrite::Written : ImageWrite::Failed;
+
+                string    metaText;
+                AssetMeta meta;
+                if ( FileUtil::readTextFile( metaPath, metaText ).has_value() == false || meta.parseXML( metaText, metaPath.str() ).has_value() == false )
+                    return ImageWrite::Failed; // 읽기가 까닭을 남겼다
+                AssetImportOverride* pDeclared = VectorUtil::findIf( meta._listImportOverride, []( const AssetImportOverride& importOverride )
+                { return string_view{ importOverride._key } == TextureImportConfig::kKindKey; } );
+                if ( pDeclared != nullptr && pDeclared->_value == kindOverride._value )
+                    return ImageWrite::Written;
+                if ( bExists )
+                    return ImageWrite::KindDiffers;
+                if ( pDeclared != nullptr )
+                    pDeclared->_value = kindOverride._value;
+                else
+                    meta._listImportOverride.push_back( std::move( kindOverride ) );
+                return FileUtil::writeFile( metaPath, meta.toXML() ).has_value() ? ImageWrite::Written : ImageWrite::Failed;
+            }
+
             /**
              * @brief 툰 머티리얼 하나가 읽는 텍스처 원본을 모두 꺼내고 칸마다의 에셋 경로를 @p outArrPath 에 담습니다. 마스크 칸 셋은 한 장으로 묶어 같은 경로를 받습니다.
-             * @details 쓰임(색 공간)은 칸이 정한다. 묶음 폴더도 쓰임마다 달라 같은 이미지를 색과 노멀로 함께 써도 원본이 갈린다.
+             * @details 쓰임(색 공간)은 칸이 정한다.
              */
-            [[nodiscard]] static bool writeToonTextures( const AssetPaths& assetPaths, const ToonMaterialDef& toon, const vector<ModelImportTexture>& listTexture, const AbsolutePath& sourcePath,
+            [[nodiscard]] static bool writeToonTextures( const ToonMaterialDef& toon, const vector<ModelImportTexture>& listTexture, const AbsolutePath& sourcePath,
                                                          EnumArray<ToonTextureSlot, string>& outArrPath )
             {
                 const AbsolutePath rawTextureFolder = ModelImportMaterial::makeRawTextureFolder( sourcePath );
@@ -230,8 +285,7 @@ namespace sw::editor
                         maskKind                   = info._kind;
                         continue;
                     }
-                    const string_view group = info._kind == TextureKind::Color ? ModelImportMaterial::kToonImageGroup : string_view{ getEnumName( info._kind ) };
-                    if ( ModelImportMaterial::writeEmbeddedImage( assetPaths, *pTexture, info._kind, group, rawTextureFolder, outArrPath[slot] ) == false )
+                    if ( ModelImportMaterial::writeEmbeddedImage( *pTexture, info._kind, rawTextureFolder, outArrPath[slot] ) == false )
                         return false;
                 }
 
@@ -243,7 +297,7 @@ namespace sw::editor
                 if ( mask._bytes.empty() )
                     return true;
                 string maskPath;
-                if ( ModelImportMaterial::writeEmbeddedImage( assetPaths, mask, maskKind, getEnumName( maskKind ), rawTextureFolder, maskPath ) == false )
+                if ( ModelImportMaterial::writeEmbeddedImage( mask, maskKind, rawTextureFolder, maskPath ) == false )
                     return false;
                 for ( const ToonTextureSlot slot : EnumRange<ToonTextureSlot>{} )
                 {
@@ -255,7 +309,7 @@ namespace sw::editor
             }
         };
 
-        constexpr EnumArray<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo> kArrPBRTextureSlot = makeKeyedEnumTable<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo>( {
+        constexpr EnumArray<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo> kArrPBRTextureSlot = EnumArray<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo>::makeKeyed( {
             {  PBRTextureSlot::Albedo,       { &ModelImportMaterialInternal::findAlbedoView, MaterialStandardProperty::AlbedoMap, TextureKind::Color, "_albedo" }},
             {  PBRTextureSlot::Normal,      { &ModelImportMaterialInternal::findNormalView, MaterialStandardProperty::NormalMap, TextureKind::Normal, "_normal" }},
             {     PBRTextureSlot::Orm,                  { &ModelImportMaterialInternal::findORMView, MaterialStandardProperty::OrmMap, TextureKind::ORM, "_orm" }},
@@ -367,7 +421,7 @@ namespace sw::editor
         return true;
     }
 
-    void ModelImportMaterial::populateMaterialSections( ModelImportUtil::ImportMesh& inoutBody, const cgltf_data& data, const vector<string>& listMaterialName, ModelImportResult& inoutResult )
+    bool ModelImportMaterial::populateMaterialSections( ModelImportUtil::ImportMesh& inoutBody, const cgltf_data& data, const vector<string>& listMaterialName, string_view sourcePath, ModelImportResult& inoutResult )
     {
         // 1인칭 본(머리) 아래 본 — Auto 메시는 이 본에 가중치가 있는 꼭짓점을 가진 삼각형을 3인칭 전용으로 나눈다(UniVRM 과 같다).
         const Skeleton& skeleton = inoutResult._skeleton;
@@ -458,8 +512,13 @@ namespace sw::editor
             auto stemIt            = mapMaterialStem.find( materialIndex );
             if ( stemIt == mapMaterialStem.end() )
             {
-                const string baseStem = ModelImportUtil::makeFileStem( listMaterialName[materialIndex] );
-                stemIt                = mapMaterialStem.emplace( materialIndex, ModelImportUtil::makeUniqueStem( baseStem, uniqueUsedStem ) ).first;
+                stemIt = mapMaterialStem.emplace( materialIndex, ModelImportUtil::makeFileStem( listMaterialName[materialIndex] ) ).first;
+                if ( uniqueUsedStem.insert( stemIt->second ).second == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.MaterialNameTaken", "glTF '%#': two materials write the same file name '%#' (material '%#') - rename one of them in the source", sourcePath, stemIt->second.c_str(),
+                                     listMaterialName[materialIndex].c_str() );
+                    return false;
+                }
             }
             section._fileStem    = stemIt->second;
             section._sectionName = section._fileStem;
@@ -477,6 +536,7 @@ namespace sw::editor
         // 구간 없는 꼬리(머티리얼 없는 삼각형)도 순서만 최적화한다.
         if ( begin < triangleCount )
             ModelImportGeometry::optimizeTriangleRange( inoutBody, begin, triangleCount );
+        return true;
     }
 
     bool ModelImportMaterial::collectSectionTextures( const cgltf_data& data, const AbsolutePath& sourcePath, ModelImportResult& inoutResult )
@@ -498,15 +558,6 @@ namespace sw::editor
             }
         }
 
-        // 이미지 이름 → 파일 이름(이미지 순서로 번호를 매겨 결정적이다).
-        vector<string>        listImageStem( data.images_count );
-        unordered_set<string> uniqueUsedStem;
-        for ( cgltf_size imageIndex = 0; imageIndex < data.images_count; ++imageIndex )
-        {
-            const string baseName     = ModelImportUtil::makeFileStem( ModelImportUtil::makeNameOrNumbered( data.images[imageIndex].name, "image", static_cast<uint64>( imageIndex ) ) );
-            listImageStem[imageIndex] = ModelImportUtil::makeUniqueStem( baseName, uniqueUsedStem );
-        }
-
         inoutResult._listTexture.assign( data.textures_count, ModelImportTexture{} );
         for ( cgltf_size textureIndex = 0; textureIndex < data.textures_count; ++textureIndex )
         {
@@ -516,7 +567,7 @@ namespace sw::editor
             ModelImportTexture& texture = inoutResult._listTexture[textureIndex];
             if ( pImage != nullptr )
             {
-                texture._fileStem = listImageStem[static_cast<size_t>( pImage - data.images )];
+                texture._fileStem = ModelImportUtil::makeFileStem( ModelImportUtil::makeNameOrNumbered( pImage->name, "image", static_cast<uint64>( pImage - data.images ) ) );
                 if ( readImageBytes( *pImage, sourcePath, texture ) == false )
                     return false;
             }
@@ -526,7 +577,7 @@ namespace sw::editor
         return true;
     }
 
-    bool ModelImportMaterial::writeMaterialSections( const AssetPaths& assetPaths, const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
+    bool ModelImportMaterial::writeMaterialSections( const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
     {
         if ( result._listSection.empty() )
             return true;
@@ -544,7 +595,7 @@ namespace sw::editor
             {
                 if ( uniqueWrittenStem.insert( section._fileStem ).second == false )
                     continue;
-                if ( writePBRMaterialFile( assetPaths, result._listPBRMaterial[section._materialIndex], section._fileStem, templateText, templatePath, sourceMeta, sourcePath, sideFolder ) == false )
+                if ( writePBRMaterialFile( result._listPBRMaterial[section._materialIndex], section._fileStem, templateText, templatePath, sourceMeta, sourcePath, sideFolder ) == false )
                     return false;
             }
             SW_LOG_INFO_ID( "ModelImporter.GlTFPbrMaterialSections", "glTF '%#': %# material sections, %# PBR materials", sourcePath.str(), result._listSection.size(), uniqueWrittenStem.size() );
@@ -572,10 +623,10 @@ namespace sw::editor
                 continue;
             const ToonMaterialDef&             toon = result._listToonMaterial[section._materialIndex];
             EnumArray<ToonTextureSlot, string> arrTexturePath;
-            if ( ModelImportMaterialInternal::writeToonTextures( assetPaths, toon, result._listTexture, sourcePath, arrTexturePath ) == false )
+            if ( ModelImportMaterialInternal::writeToonTextures( toon, result._listTexture, sourcePath, arrTexturePath ) == false )
                 return false;
             const string materialText = ToonMaterialDef::makeMaterialXML( toon, arrTexturePath, toonTemplateText );
-            if ( materialText.empty() || writeSharedMaterial( assetPaths, materialText, toonTemplateText, pDefaultAssets->_toonMaterialTemplate.get(), section._fileStem, sourceMeta, sourcePath, sideFolder ) == false )
+            if ( materialText.empty() || writeSlotMaterial( materialText, toonTemplateText, pDefaultAssets->_toonMaterialTemplate.get(), section._fileStem, sourceMeta, sideFolder ) == false )
             {
                 SW_LOG_ERROR_ID( "ModelImporter.FailedWriteToonMaterial", "Failed to write toon material '%#' of %#", section._fileStem.c_str(), sourcePath.str() );
                 return false;
@@ -623,7 +674,7 @@ namespace sw::editor
         const AbsolutePath imagePath = ModelImportUtil::resolveURI( sourcePath, image.uri );
         if ( imagePath.empty() )
             return false; // 원본 뿌리 밖이거나 풀지 못했다 — resolveURI 가 까닭을 남겼다
-        outTexture._extension  = PathText::getExtension( imagePath.str() );
+        outTexture._extension  = PathUtil::getExtension( imagePath.str() );
         outTexture._sourcePath = imagePath.str();
         if ( AssetSourceLocator::readBytes( imagePath, outTexture._bytes ) == false )
         {
@@ -684,8 +735,11 @@ namespace sw::editor
         {
             if ( pTexture == nullptr )
                 return true;
-            outTexture._fileStem = outPBR._name;
-            outTexture._fileStem.append( suffix );
+            // 이미지 이름이 있으면 그 이름이다 — 머티리얼 여럿이 나눠 쓰는 아틀라스를 한 번만 꺼낸다.
+            const bool bNamed    = pTexture->image != nullptr && pTexture->image->name != nullptr && pTexture->image->name[0] != '\0';
+            outTexture._fileStem = bNamed ? ModelImportUtil::makeFileStem( pTexture->image->name ) : outPBR._name;
+            if ( bNamed == false )
+                outTexture._fileStem.append( suffix );
             if ( pTexture->image != nullptr && readImageBytes( *pTexture->image, sourcePath, outTexture ) == false )
                 return false;
             if ( outTexture._bytes.empty() )
@@ -732,7 +786,7 @@ namespace sw::editor
         return true;
     }
 
-    bool ModelImportMaterial::writePBRMaterial( const AssetPaths& assetPaths, const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
+    bool ModelImportMaterial::writePBRMaterial( const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
     {
         const ModelImportPBRMaterial& pbr = result._pbrMaterial;
         if ( pbr._bPresent == SW_FALSE )
@@ -741,7 +795,7 @@ namespace sw::editor
         string    templatePath;
         AssetMeta sourceMeta;
         return AssetImportPathFilter::readSourceMeta( sourcePath, sourceMeta ) && readPBRTemplate( sourcePath, templateText, templatePath ) &&
-               writePBRMaterialFile( assetPaths, pbr, pbr._name, templateText, templatePath, sourceMeta, sourcePath, sideFolder );
+               writePBRMaterialFile( pbr, pbr._name, templateText, templatePath, sourceMeta, sourcePath, sideFolder );
     }
 
     bool ModelImportMaterial::readPBRTemplate( const AbsolutePath& sourcePath, string& outTemplateText, string& outTemplatePath )
@@ -756,7 +810,7 @@ namespace sw::editor
         return true;
     }
 
-    bool ModelImportMaterial::writePBRMaterialFile( const AssetPaths& assetPaths, const ModelImportPBRMaterial& pbr, string_view fileStem, string_view templateText, string_view templatePath,
+    bool ModelImportMaterial::writePBRMaterialFile( const ModelImportPBRMaterial& pbr, string_view fileStem, string_view templateText, string_view templatePath,
                                                     const AssetMeta& sourceMeta, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
     {
         const AbsolutePath rawTextureFolder = makeRawTextureFolder( sourcePath );
@@ -771,15 +825,14 @@ namespace sw::editor
         {
             if ( texture._bytes.empty() )
                 return true;
-            // 원본이 이미 텍스처 원본 폴더의 파일이면 그대로 가리킨다. 내려받은 에셋은 이미지를 `Content_Raw/<x>/textures/` 에 두므로 같은 이미지를 두 벌 두지 않는다.
+            // 원본이 이미 텍스처 원본 폴더의 파일이면 그대로 가리킨다. 내려받은 에셋은 이미지를 `Content/<x>/raw/textures/` 에 두므로 같은 이미지를 두 벌 두지 않는다.
             const string importedID = texture._sourcePath.empty() ? string{} : TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( contentRoot, texture._sourcePath ) );
             if ( importedID.empty() == false )
             {
                 outAssetPath = importedID;
                 return true;
             }
-            // 묶음은 쓰임 이름이다 — 같은 바이트를 색과 노멀로 함께 써도 원본이 갈린다.
-            return writeEmbeddedImage( assetPaths, texture, kind, getEnumName( kind ), rawTextureFolder, outAssetPath );
+            return writeEmbeddedImage( texture, kind, rawTextureFolder, outAssetPath );
         };
         EnumArray<PBRTextureSlot, string> arrTexturePath;
         for ( const PBRTextureSlot slot : EnumRange<PBRTextureSlot>{} )
@@ -829,7 +882,7 @@ namespace sw::editor
             return false;
         }
         const AbsolutePath materialPath = makeSlotPath( sideFolder, fileStem );
-        if ( writeSharedMaterial( assetPaths, document.saveToString(), templateText, templatePath, fileStem, sourceMeta, sourcePath, sideFolder ) == false )
+        if ( writeSlotMaterial( document.saveToString(), templateText, templatePath, fileStem, sourceMeta, sideFolder ) == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.FailedWritePBRMaterial", "Failed to write PBR material %#", materialPath.c_str() );
             return false;
@@ -838,32 +891,34 @@ namespace sw::editor
         return true;
     }
 
-    bool ModelImportMaterial::writeEmbeddedImage( const AssetPaths& assetPaths, const ModelImportTexture& texture, TextureKind kind, string_view group, const AbsolutePath& rawTextureFolder,
-                                                  string& outAssetPath )
+    bool ModelImportMaterial::writeEmbeddedImage( const ModelImportTexture& texture, TextureKind kind, const AbsolutePath& rawTextureFolder, string& outAssetPath )
     {
-        const AbsolutePath                                   logicalPath = rawTextureFolder.join( texture._fileStem ).appendSuffix( texture._extension );
-        const AbsolutePath                                   contentRoot = AssetPaths::findContentRootOf( logicalPath ).value_or( AbsolutePath{} );
-        const optional<AssetImportPipeline::AssetSourcePath> site        = AssetImportPipeline::findSourcePath( contentRoot, logicalPath, TextureImporter::kImportFolder );
-        if ( site.has_value() == false )
+        using Internal                           = ModelImportMaterialInternal;
+        const optional<AbsolutePath> contentRoot = rawTextureFolder.empty() ? nullopt : AssetPaths::findContentRootOf( rawTextureFolder );
+        if ( contentRoot.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ModelImporter.EmbeddedImageNotUnderTextures", "'%#' is not under %#/ - there is no shared source folder for its embedded image", logicalPath.str(), TextureImporter::kImportFolder.data() );
+            SW_LOG_ERROR_ID( "ModelImporter.EmbeddedImageNotUnderTextures", "The embedded image '%#' has no texture source folder - its model is not under %#/ of a content root", texture._fileStem.c_str(), ModelImporter::kImportFolder.data() );
             return false;
         }
-        const string       key     = ImportedAssetStore::makeKey( texture._bytes.data(), texture._bytes.size(), string_view{} );
-        const AbsolutePath rawPath = TextureImportConfig::makeSharedSourcePath( site->makeSourceDomainFolder(), group, key, texture._extension );
-        // 쓰임은 새 서술에 선언한다. 예외 값은 JSON 값 글이라 쓰임 이름을 따옴표로 두른다(`AssetImportOverride::_value`).
-        StringBuilder<constant::buffer::kMax64> kindValue;
-        kindValue.appendFormat( "\"%#\"", getEnumName( kind ) );
-        AssetImportOverride kindOverride;
-        kindOverride._key   = string( TextureImportConfig::kKindKey );
-        kindOverride._value = kindValue.toString();
-        if ( ImportedAssetStore::writeSourceIfAbsent( assetPaths, rawPath, texture._bytes.data(), texture._bytes.size(), { kindOverride } ) == false )
-            return false;
-        outAssetPath = TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( contentRoot, rawPath.str() ) );
-        return true;
+        // 같은 이미지를 색과 노멀로 함께 쓰면 쓰임을 선언하는 원본이 둘이어야 한다 — 뒤의 쓰임이 이름에 쓰임을 붙인다.
+        string kindStem = texture._fileStem;
+        kindStem.append( "_" ).append( StringUtil::toLower( getEnumName( kind ) ) );
+        for ( const string_view stem : { string_view{ texture._fileStem }, string_view{ kindStem } } )
+        {
+            const AbsolutePath         rawPath = ModelImportUtil::makeSidePath( rawTextureFolder, stem, texture._extension );
+            const Internal::ImageWrite result  = Internal::writeImageSource( *contentRoot, rawPath, texture._bytes, kind );
+            if ( result == Internal::ImageWrite::Failed )
+                return false;
+            if ( result == Internal::ImageWrite::KindDiffers )
+                continue;
+            outAssetPath = TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( *contentRoot, rawPath.str() ) );
+            return true;
+        }
+        SW_LOG_ERROR_ID( "ModelImporter.EmbeddedImageKindTaken", "The embedded image '%#' has no free name for its kind '%#' in %#", texture._fileStem.c_str(), getEnumName( kind ), rawTextureFolder.c_str() );
+        return false;
     }
 
-    bool ModelImportMaterial::makeSharedMaterialText( string_view fullText, string_view templateText, string_view templatePath, SharedMaterialText& outShared )
+    bool ModelImportMaterial::makeMaterialDeltaText( string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, string& outText )
     {
         string deltaText;
         if ( DataInheritance::makeDelta( fullText, templateText, MaterialXML::makeInheritanceSchema(), templatePath, deltaText ) == false )
@@ -874,79 +929,47 @@ namespace sw::editor
         const XMLNode root = document.getRoot( "MaterialDef" );
         if ( root.isValid() == false )
             return false;
-        // 이름은 슬롯의 것이라 키에서 뺀다 — 값이 같으면 이름이 달라도 한 파일이다.
-        MaterialXML::writeName( root, {} );
-        const string nameless = document.saveToString();
-        // 설정 글에 임포터 판을 섞는다 — 판이 바뀌면 결과 바이트가 바뀌므로 옛 판의 같은 키 파일과 부딪히지 않는다(언리얼 DDC 키의 판 GUID 자리).
-        StringBuilder<constant::buffer::kMax32> paramsText;
-        paramsText.appendFormat( "importer=%#", static_cast<uint64>( ModelImportUtil::kImporterVersion ) );
-        outShared._key = ImportedAssetStore::makeKey( nameless.data(), nameless.size(), paramsText.view() );
-        MaterialXML::writeName( root, outShared._key );
-        outShared._text = document.saveToString();
+        MaterialXML::writeName( root, fileStem );
+        outText = document.saveToString();
         return true;
     }
 
-    string ModelImportMaterial::makeSlotMaterialText( string_view fileStem, string_view sharedAssetID )
+    string ModelImportMaterial::makeRemapMaterialText( string_view fileStem, string_view materialReference )
     {
         XMLDocument                  document;
         const XMLNode                root           = document.appendRoot( "MaterialDef" );
         constexpr AssetFormatVersion kFormatVersion = Material::kAssetType._formatVersion; // 상수로 읽는다 - 칸을 직접 쓰면 Engine 이 내보내지 않는 접미사 표까지 링크한다
         AssetXMLFormat::writeXMLVersion( root, kFormatVersion );
         MaterialXML::writeName( root, fileStem );
-        root.setAttribute( DataInheritance::kBaseAttribute, sharedAssetID );
+        root.setAttribute( DataInheritance::kBaseAttribute, materialReference );
         return document.saveToString();
     }
 
-    bool ModelImportMaterial::writeSharedMaterial( const AssetPaths& assetPaths, string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, const AssetMeta& sourceMeta,
-                                                   const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
+    bool ModelImportMaterial::writeSlotMaterial( string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, const AssetMeta& sourceMeta, const AbsolutePath& sideFolder )
     {
-        const AbsolutePath slotPath = makeSlotPath( sideFolder, fileStem );
         // 원본 `.meta` 가 이 슬롯을 손 머티리얼로 바꿨으면(`_listMaterialRemap`, 유니티 externalObjects) 슬롯이 그 머티리얼을 가리키고 만든 값은 쓰지 않는다.
         const AssetMaterialRemap* pRemap = VectorUtil::findIf( sourceMeta._listMaterialRemap, [fileStem]( const AssetMaterialRemap& remap )
         { return string_view{ remap._slot } == fileStem; } );
+        string                    text;
         if ( pRemap != nullptr )
-            return ImportedAssetStore::writeResultText( slotPath, makeSlotMaterialText( fileStem, pRemap->_material ) );
-
-        SharedMaterialText shared;
-        if ( makeSharedMaterialText( fullText, templateText, templatePath, shared ) == false )
+            text = makeRemapMaterialText( fileStem, pRemap->_material );
+        else if ( makeMaterialDeltaText( fullText, templateText, templatePath, fileStem, text ) == false )
             return false;
-        const AbsolutePath domain = ImportedAssetStore::findDomainFolder( AssetPaths::findContentRootOf( sourcePath ).value_or( AbsolutePath{} ), sourcePath );
-        if ( domain.empty() )
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.MaterialSourceNotUnderRaw", "'%#' is not under %#/ - there is no shared store for its material", sourcePath.str(), ModelImporter::kImportFolder.data() );
-            return false;
-        }
-        const AbsolutePath sharedPath = ImportedAssetStore::makeStorePath( domain, kSharedMaterialKind, shared._key, ".material" );
-        if ( ImportedAssetStore::writeIfAbsent( sharedPath, shared._text.data(), shared._text.size() ) == false )
-            return false;
-        // 손 데이터(씬 · 프리팹)가 부르는 슬롯 주소는 그대로 둔다 — 값은 공유 파일 한 벌이고 슬롯 파일은 그것을 가리키는 한 줄이다(언리얼 Redirector · 덮어쓰기 없는 Material Instance).
-        return ImportedAssetStore::writeResultText( slotPath, makeSlotMaterialText( fileStem, assetPaths.toAssetID( sharedPath ) ) );
+        return FileUtil::writeFile( makeSlotPath( sideFolder, fileStem ), text ).has_value();
     }
 
     AbsolutePath ModelImportMaterial::makeSlotPath( const AbsolutePath& sideFolder, string_view fileStem )
     {
-        StringBuilder<constant::buffer::kMax256> fileNameBuilder;
-        fileNameBuilder.appendFormat( "%#.material", fileStem );
-        return ModelImporter::makeImportedMaterialFolder( sideFolder ).join( fileNameBuilder.view() );
-    }
-
-    string ModelImportMaterial::findSharedMaterial( const AbsolutePath& sideFolder, string_view fileStem )
-    {
-        const AbsolutePath slotPath = makeSlotPath( sideFolder, fileStem );
-        string             text;
-        XMLDocument        document;
-        if ( FileUtil::readTextFile( slotPath, text ).has_value() == false || document.parse( text ) == false )
-            return {};
-        return string( document.getRoot( "MaterialDef" ).getAttributeText( DataInheritance::kBaseAttribute ) );
+        return ModelImportUtil::makeSidePath( ModelImporter::makeImportedFormatFolder( sideFolder, ".material" ), fileStem, ".material" );
     }
 
     AbsolutePath ModelImportMaterial::makeRawTextureFolder( const AbsolutePath& sourcePath )
     {
-        // 모델 원본과 같은 도메인의 텍스처 원본 자리다(`Content_Raw/<x>/models/<y>.glb` → `Content_Raw/<x>/textures/<y>`).
+        // 모델 원본과 같은 도메인의 텍스처 원본 자리다(`Content/<x>/raw/models/<y>.glb` → `Content/<x>/raw/textures/<y>`).
         const optional<AbsolutePath>                         contentRoot = AssetPaths::findContentRootOf( sourcePath );
         const optional<AssetImportPipeline::AssetSourcePath> site        = contentRoot.has_value() ? AssetImportPipeline::findSourcePath( *contentRoot, sourcePath, ModelImporter::kImportFolder ) : nullopt;
         if ( site.has_value() == false )
             return {};
-        return site->makeSourceDomainFolder().join( TextureImporter::kImportFolder ).join( PathText::removeExtension( site->_relativePath ) );
+        return site->makeSourceDomainFolder().join( TextureImporter::kImportFolder ).join( PathUtil::removeExtension( site->_relativePath ) );
     }
 } // namespace sw::editor

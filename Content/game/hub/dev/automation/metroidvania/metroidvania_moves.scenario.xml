@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  메트로배니아의 규칙 묶음 — 시체와 잃은 통화 → 지도 사기 → 물약 → 빠른 이동 → 아래 베기 → 공중 집중과 문장 → 되돌아오는 원반 → 방패병의 앞과 뒤.
+  자리: 쉬는 곳 2.5, 홀 승강기 5.5, 허물 9(체력 100), 알현실 승강기 27.5, 방패병 28.8, 파수꾼 33. 바닥에 선 몸의 y 는 1.45, 천장은 9.
+  자리 옮김은 metroidvania.place, 체력 깎기는 metroidvania.hurt 이고 나머지는 플레이어의 입력이다. 수치는 definitions/metroidvania/caverns.metroidvania.xml 이다.
+  실행: App -scenario=dev/game/automation/metroidvania/metroidvania_moves.scenario.xml -unattended
+-->
+<Scenario name="game.metroidvania.metroidvania_moves" fixedDelta="0.0166667" timeoutFrames="4500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="metroidvania"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="metroidvania" timeoutWall="60"/>
+	<WaitUntil watch="Metroidvania.VisitedAreas" equals="1" timeoutFrames="120"/>
+
+	<!-- ① 시체: 죽으면 통화가 그 자리에 남고, 걸어가 되찾는다. 되찾기 전에 또 죽으면 영영 잃는다 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atLeast="7.1" timeoutFrames="120"/>
+	<Release slot="Key.D"/>
+	<Action name="Metroidvania.Attack"/>
+	<AdvanceSimulation frames="30"/>
+	<Action name="Metroidvania.Attack"/>
+	<WaitUntil watch="Metroidvania.Currency" equals="5" timeoutFrames="60"/>
+	<DevCommand line="exec MetroidvaniaGameMode killPlayer"/>
+	<WaitUntil watch="Metroidvania.CorpseCurrency" equals="5" timeoutFrames="10"/>
+	<Expect watch="Metroidvania.Currency" equals="0"/>
+	<Expect watch="Metroidvania.Phase" is="Dead"/>
+	<WaitUntil watch="Metroidvania.Phase" is="Explore" timeoutFrames="120"/>
+	<Expect watch="Metroidvania.PlayerX" near="2.5" tolerance="0.2"/>
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Metroidvania.Currency" equals="5" timeoutFrames="120"/>
+	<Release slot="Key.D"/>
+	<Expect watch="Metroidvania.CorpseCurrency" equals="0"/>
+	<ExpectLog id="Metroidvania.CorpseRecovered" count="1"/>
+	<ExpectLog id="Metroidvania.CurrencyLost" count="0"/>
+	<DevCommand line="exec MetroidvaniaGameMode killPlayer"/>
+	<WaitUntil watch="Metroidvania.CorpseCurrency" equals="5" timeoutFrames="10"/>
+	<WaitUntil watch="Metroidvania.Phase" is="Explore" timeoutFrames="120"/>
+	<DevCommand line="exec MetroidvaniaGameMode killPlayer"/>
+	<WaitUntil watch="Metroidvania.CorpseCurrency" equals="0" timeoutFrames="10"/>
+	<AdvanceSimulation frames="2"/>
+	<ExpectLog id="Metroidvania.CurrencyLost" count="1"/>
+	<Expect watch="Metroidvania.Currency" equals="0"/>
+	<WaitUntil watch="Metroidvania.Phase" is="Explore" timeoutFrames="120"/>
+
+	<!-- ② 지도: 되살아난 허물로 5 를 벌고 쉬는 곳에서 산다 -->
+	<DevCommand line="metroidvania.place MetroidvaniaGameMode 7.1 1.5"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Metroidvania.Attack"/>
+	<AdvanceSimulation frames="30"/>
+	<Action name="Metroidvania.Attack"/>
+	<WaitUntil watch="Metroidvania.Currency" equals="5" timeoutFrames="60"/>
+	<DevCommand line="metroidvania.place MetroidvaniaGameMode 2.5 1.5"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Metroidvania.Use"/>
+	<WaitUntil watch="Metroidvania.Currency" equals="0" timeoutFrames="10"/>
+	<ExpectLog id="Metroidvania.MapBought" contains="'caverns'" count="1"/>
+	<ExpectLog id="Metroidvania.Rested" count="1"/>
+
+	<!-- ③ 물약: 한 번에 40 을 채운다 -->
+	<Expect watch="Metroidvania.PlayerHealth" equals="100"/>
+	<Expect watch="Metroidvania.FlaskCount" equals="2"/>
+	<DevCommand line="metroidvania.hurt MetroidvaniaGameMode 50"/>
+	<Expect watch="Metroidvania.PlayerHealth" equals="50"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Metroidvania.Flask"/>
+	<WaitUntil watch="Metroidvania.FlaskCount" equals="1" timeoutFrames="10"/>
+	<Expect watch="Metroidvania.PlayerHealth" near="90" tolerance="0.01"/>
+
+	<!-- ④ 빠른 이동: 두 승강기를 연 뒤 다시 쓰면 다른 쪽으로 간다 -->
+	<DevCommand line="metroidvania.place MetroidvaniaGameMode 5.5 1.5"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Metroidvania.Use"/>
+	<AdvanceSimulation frames="4"/>
+	<DevCommand line="metroidvania.place MetroidvaniaGameMode 26.8 1.5"/>
+	<AdvanceSimulation frames="2"/>
+	<Expect watch="Metroidvania.VisitedAreas" equals="2"/> <!-- 회랑은 거치지 않았다 -->
+	<AdvanceSimulation frames="1"/>
+	<Action name="Metroidvania.Use"/>
+	<AdvanceSimulation frames="4"/>
+	<ExpectLog id="Metroidvania.FastTravel" count="0"/>
+	<Action name="Metroidvania.Use"/>
+	<WaitUntil watch="Metroidvania.PlayerX" near="5.5" tolerance="0.1" timeoutFrames="10"/>
+	<ExpectLog id="Metroidvania.FastTravel" contains="from 'lift_throne' to 'lift_hall'" count="1"/>
+
+	<!-- ⑤ 아래 베기: 허물 위에서 내려오며 아래를 누르고 치면 튀어 오른다 -->
+	<DevCommand line="metroidvania.place MetroidvaniaGameMode 9 5"/>
+	<Press slot="Key.S"/>
+	<WaitUntil watch="Metroidvania.PlayerY" atMost="3.6" timeoutFrames="60"/>
+	<Action name="Metroidvania.Attack"/>
+	<WaitUntil watch="Metroidvania.Pogos" equals="1" timeoutFrames="10"/>
+	<Store watch="Metroidvania.PlayerY" as="bounce"/>
+	<WaitUntil watch="Metroidvania.PlayerY" increaseFrom="bounce" increaseBy="0.8" timeoutFrames="20"/>
+	<Release slot="Key.S"/>
+
+	<!-- ⑥ 공중 집중: 방랑자 문장은 땅에서만, 수확자 문장은 떠서도 집중한다(0.9 초). 영혼은 앞의 다섯 번 맞힘에서 왔다 -->
+	<Expect watch="Metroidvania.Soul" atLeast="33"/>
+	<Expect watch="Metroidvania.Focuses" equals="0"/>
+	<DevCommand line="metroidvania.place MetroidvaniaGameMode 4 8"/>
+	<Press slot="Key.F"/>
+	<AdvanceSimulation frames="15"/>
+	<Expect watch="Metroidvania.PlayerY" atMost="7"/> <!-- 떠 있지 않고 떨어진다 -->
+	<AdvanceSimulation frames="1"/>
+	<Release slot="Key.F"/>
+	<DevCommand line="metroidvania.place MetroidvaniaGameMode 2.5 1.5"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Metroidvania.Use"/>
+	<AdvanceSimulation frames="3"/>
+	<Action name="Metroidvania.Crest"/>
+	<WaitUntil watch="Metroidvania.Crest" equals="1" timeoutFrames="10"/>
+	<DevCommand line="metroidvania.place MetroidvaniaGameMode 4 8"/>
+	<Press slot="Key.F"/>
+	<WaitUntil watch="Metroidvania.Focuses" equals="1" timeoutFrames="90"/>
+	<Release slot="Key.F"/>
+	<Expect watch="Metroidvania.PlayerY" atLeast="7"/>
+
+	<!-- ⑦ 원반: 갈 때와 올 때 한 번씩 벤다(45 씩이라 허물은 살아남는다) -->
+	<DevCommand line="metroidvania.place MetroidvaniaGameMode 5 1.5"/>
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atLeast="5.6" timeoutFrames="60"/>
+	<Release slot="Key.D"/>
+	<AdvanceSimulation frames="15"/>
+	<Expect watch="Metroidvania.ToolHits" equals="0"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Metroidvania.Tool"/>
+	<WaitUntil watch="Metroidvania.ToolsFlying" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="Metroidvania.ToolHits" equals="1" timeoutFrames="30"/>
+	<Expect watch="Metroidvania.EnemyHealth" near="55" tolerance="0.01"/>
+	<WaitUntil watch="Metroidvania.ToolsFlying" equals="0" timeoutFrames="60"/>
+	<Expect watch="Metroidvania.ToolHits" equals="2"/>
+	<Expect watch="Metroidvania.EnemyHealth" near="10" tolerance="0.01"/>
+
+	<!-- ⑧ 방패병: 앞은 막아 덜 닳고 등은 그대로 들어간다. 공격 준비를 하면 방패를 내리므로 그 거리(1.8) 밖에서 친다 -->
+	<DevCommand line="metroidvania.place MetroidvaniaGameMode 26.8 1.5"/>
+	<AdvanceSimulation frames="2"/>
+	<Expect watch="Metroidvania.EnemyHealth" equals="100"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Metroidvania.Attack"/>
+	<AdvanceSimulation frames="6"/>
+	<Expect watch="Metroidvania.EnemyHealth" atLeast="80"/>
+	<Store watch="Metroidvania.EnemyHealth" as="front"/>
+	<Expect watch="Metroidvania.EnemyHealth" atMost="90"/>
+	<DevCommand line="metroidvania.place MetroidvaniaGameMode 30.95 1.5"/>
+	<Press slot="Key.A"/>
+	<AdvanceSimulation frames="2"/>
+	<Release slot="Key.A"/>
+	<WaitUntil watch="Metroidvania.AttackReady" equals="1" timeoutFrames="60"/>
+	<Action name="Metroidvania.Attack"/>
+	<AdvanceSimulation frames="6"/>
+	<Expect watch="Metroidvania.EnemyHealth" atMost="40"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<Pass/>
+</Scenario>

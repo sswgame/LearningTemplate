@@ -117,7 +117,7 @@ namespace
         ICacheStore* _pInner;
     };
 
-    /** @brief 제한된 계정을 손으로 넣는 확인 창입니다. `_bHold` 면 답하지 않는다(확인을 기다리는 동안). */
+    /** @brief 제한된 계정을 손으로 넣는 확인 창입니다. `_bHold` 면 확인을 쥐고 있다가 `answerHeld` 가 한꺼번에 답한다. */
     class FakeSanctionSource final : public IMatchSanctionSource
     {
     public:
@@ -127,7 +127,10 @@ namespace
         void requestMatchBan( uint64 checkTag, const vector<AccountID>& listAccount, UnixMilliseconds /*now*/, const ReadDelegate& onRead ) override
         {
             if ( _bHold != SW_FALSE )
+            {
+                _listHeld.push_back( HeldCheck{ checkTag, onRead } );
                 return;
+            }
             MatchmakingServiceResult result{ MatchmakingResult::Ok };
             for ( const AccountID accountID : listAccount )
             {
@@ -136,9 +139,30 @@ namespace
             }
             onRead( checkTag, result );
         }
+
+        /** @brief 쥐고 있던 확인에 모두 "제한 없음" 으로 답하고, 답한 수를 돌려줍니다. */
+        size_t answerHeld()
+        {
+            const vector<HeldCheck> listHeld = std::move( _listHeld );
+            _listHeld.clear();
+            for ( const HeldCheck& held : listHeld )
+            {
+                held._onRead( held._checkTag, MatchmakingResult::Ok );
+            }
+            return listHeld.size();
+        }
+
+    private:
+        struct HeldCheck
+        {
+            uint64       _checkTag{ 0 };
+            ReadDelegate _onRead{};
+        };
+
+        vector<HeldCheck> _listHeld{};
     };
 
-    /** @brief 서버 하나입니다. 캐시 데이터와 버스 허브는 빌립니다. @p pHub 가 없으면 서버 한 대(항상 권한)입니다. */
+    /** @brief 서버 하나입니다. 캐시 데이터와 버스 브로커는 빌립니다. @p pBroker 가 없으면 서버 한 대(항상 권한)입니다. */
     struct QueueServer
     {
         MetricRegistry             _metricRegistry;
@@ -151,7 +175,7 @@ namespace
         FakeSanctionSource      _matchSanction;
         MatchQueueLogic            _queue;
 
-        QueueServer( MemoryCacheDatabase& cacheData, LocalServerBusHub* pHub, uint64 serverID )
+        QueueServer( MemoryCacheDatabase& cacheData, LocalServerBusBroker* pBroker, uint64 serverID )
             : _cache{ &cacheData }
             , _faultCache{ &_cache }
             , _router{}
@@ -162,9 +186,9 @@ namespace
             , _serverID{ serverID }
         {
             _router.initialize( _faultCache );
-            if ( pHub != nullptr )
+            if ( pBroker != nullptr )
             {
-                _transport = make_unique<LocalServerBus>( pHub, serverID );
+                _transport = make_unique<LocalServerBus>( pBroker, serverID );
                 _bus       = make_unique<ServerBus>( *_transport, _busReadLog );
             }
         }
@@ -298,16 +322,16 @@ namespace
     struct PairWorld
     {
         test::MemoryCacheData _cache;
-        LocalServerBusHub     _hub;
+        LocalServerBusBroker     _broker;
         QueueServer           _serverA;
         QueueServer           _serverB;
         GameServerEntry       _game;
 
         PairWorld()
             : _cache{}
-            , _hub{}
-            , _serverA{ _cache._database, &_hub, kServerA }
-            , _serverB{ _cache._database, &_hub, kServerB }
+            , _broker{}
+            , _serverA{ _cache._database, &_broker, kServerA }
+            , _serverB{ _cache._database, &_broker, kServerB }
             , _game{}
         {
         }
@@ -339,7 +363,7 @@ namespace
 SW_TEST_CASE( MatchQueueLogicTest, InitializeChecksModes )
 {
     SW_EXPECT_LOG( "MatchQueueLogic.MatchQueueModeRatedStat" );
-    SW_EXPECT_LOG( "MatchQueueLogic.MatchQueueModeIdBreaks" );
+    SW_EXPECT_LOG( "Matchmaker.ModeRefused" );
     SoloWorld world;
     SW_EXPECT_FALSE( world._server._queue.initialize( world._server.makeDependencies(), vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "rated", 1, "rating" ) } ) );
 
@@ -616,7 +640,7 @@ SW_TEST_CASE( MatchQueueLogicTest, AuthorityRunsMatchesAcrossServers )
 {
     PairWorld world;
     world.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
-    LocalServerBus gameBus( &world._hub, kGameID );
+    LocalServerBus gameBus( &world._broker, kGameID );
     gameBus.subscribe( MatchQueueLogic::makeAssignTopic( kGameID ) );
 
     SW_EXPECT_TRUE( world._serverA.join( kAlice )._result == MatchmakingResult::Ok );
@@ -729,9 +753,9 @@ SW_TEST_CASE( MatchQueueLogicTest, LeaveWithoutAuthorityEndsAtTheConfirmDeadline
     SW_EXPECT_TRUE( world._serverB.join( kBob )._result == MatchmakingResult::Ok );
     // 권한 서버 A 를 돌리지 않는다 — 빼 달라는 버스 메시지에 아무도 답하지 않는다
     world._serverB._queue.leaveQueue( kBob, 8 );
-    world._serverB.update( kNow + Duration::fromMilliseconds( 3000 ) );
+    world._serverB.update( kNow + Duration::fromMilliseconds( 2999 ) );
     SW_EXPECT_EQUAL( 1, world._serverB._queue.getLocalTicketCount() );
-    world._serverB.update( kNow + Duration::fromMilliseconds( 3001 ) );
+    world._serverB.update( kNow + Duration::fromMilliseconds( 3000 ) ); // 시한과 같은 시각에 끝난다(`DeadlineQueue::takeDue`)
     SW_EXPECT_EQUAL( 0, world._serverB._queue.getLocalTicketCount() );
     SW_EXPECT_TRUE( world._serverB.takeCompletion()._result == MatchmakingResult::Ok );
 }
@@ -756,9 +780,9 @@ SW_TEST_CASE( MatchQueueLogicTest, AuthorityFailsOverAndLostTicketsTimeOut )
 
     SW_EXPECT_TRUE( world._serverB.takeNotifications().empty() );
     const UnixMilliseconds deadline = kNow + kMaxWait + ( test::MatchmakingTestPolicy::makeQueue()._noServerGiveUp + test::MatchmakingTestPolicy::makeQueue()._resultGrace );
+    world._serverB.update( deadline - Duration::fromMilliseconds( 1 ) );
+    SW_EXPECT_TRUE( world._serverB.takeNotifications().empty() ); // 시한 전이다
     world._serverB.update( deadline );
-    SW_EXPECT_TRUE( world._serverB.takeNotifications().empty() ); // 시한과 같은 시각은 아직 안 끝났다
-    world._serverB.update( deadline + Duration::fromMilliseconds( 1 ) );
     const vector<MatchQueueNotification> listTimedOut = world._serverB.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 1 ), listTimedOut.size() );
     SW_EXPECT_TRUE( listTimedOut[0]._assignment._result == MatchQueueResult::Timeout );
@@ -1498,7 +1522,7 @@ SW_TEST_CASE( MatchQueueLogicTest, SeatTakenFromTheBusStaysTakenAfterTheRecord )
 {
     PairWorld world;
     world.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
-    LocalServerBus gameBus( &world._hub, kGameID );
+    LocalServerBus gameBus( &world._broker, kGameID );
     gameBus.subscribe( MatchQueueLogic::makeAssignTopic( kGameID ) );
     MetricRegistry   gameMetrics;
     ServerBusReadLog gameReadLog( gameMetrics );
@@ -1762,6 +1786,88 @@ SW_TEST_CASE( MatchQueueLogicTest, KitConfigRequiresThePolicies )
     entry._settings = R"({ "_maxPartySize": 4, "_reconnectGrace": 60000, "_cancelConfirmWait": 3000 })";
     MatchmakingKitConfig kitConfig;
     SW_EXPECT_FALSE( entry.readSettings( kitConfig ) );
+}
+
+/** @brief [MatchQueueLogicTest] 서버를 기다리던 경기는 새로 읽은 서버 목록에 서버가 보이면 배정된다 — 목록이 그대로인 틱에는 다시 고르지 않는다 */
+SW_TEST_CASE( MatchQueueLogicTest, WaitingMatchIsPlacedWhenAServerAppears )
+{
+    SoloWorld world;
+    world._server.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
+    SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( world._server.join( kBob )._result == MatchmakingResult::Ok );
+    world._server.update( kNow );
+    world._server.update( kNow + Duration::fromMilliseconds( 16 ) );
+    SW_EXPECT_TRUE( world._server.takeNotifications().empty() );
+
+    world._game.start( world._server._router, kNow + Duration::fromMilliseconds( 20 ) );
+    world._server.poll( kNow + Duration::fromMilliseconds( 20 ) );
+    world._server.update( kNow + Duration::fromMilliseconds( 2001 ) ); // 목록을 다시 읽는다
+    world._server.update( kNow + Duration::fromMilliseconds( 2017 ) );
+    const vector<MatchQueueNotification> listFound = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), listFound.size() );
+    SW_EXPECT_TRUE( listFound[0]._assignment._result == MatchQueueResult::Found );
+}
+
+/** @brief [MatchQueueLogicTest] 제한 확인을 기다리는 줄 서기가 여럿이어도 떠난 계정의 것만 끝나고, 늦게 온 답은 티켓을 만들지 않는다. 나머지는 그대로 기다린다 */
+SW_TEST_CASE( MatchQueueLogicTest, PendingJoinsAreDroppedPerAccount )
+{
+    SoloWorld world;
+    world._server.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
+    MatchQueueLogic& queue              = world._server._queue;
+    world._server._matchSanction._bHold = SW_TRUE;
+    queue.joinQueue( kAlice, "duel", "kr", kNow, 1 );
+    queue.joinQueue( kBob, "duel", "kr", kNow, 2 );
+    queue.joinQueue( kCarol, "duel", "kr", kNow, 3 );
+
+    queue.removeAccount( kBob );
+    const MatchQueueCompletion dropped = world._server.takeCompletion();
+    SW_EXPECT_EQUAL( uint64( 2 ), dropped._requestTag );
+    SW_EXPECT_TRUE( dropped._result == MatchmakingResult::NotQueued );
+    queue.joinQueue( kAlice, "duel", "kr", kNow, 4 );
+    SW_EXPECT_TRUE( world._server.takeCompletion()._result == MatchmakingResult::AlreadyQueued );
+    world._server._matchSanction._bHold = SW_FALSE;
+    queue.joinQueue( kBob, "duel", "kr", kNow, 5 ); // 끝난 계정은 바로 다시 선다
+    SW_EXPECT_TRUE( world._server.takeCompletion()._result == MatchmakingResult::Ok );
+    SW_EXPECT_EQUAL( 1, queue.getLocalTicketCount() );
+
+    SW_EXPECT_EQUAL( size_t( 3 ), world._server._matchSanction.answerHeld() ); // 떠난 밥의 확인에도 늦은 답이 온다
+    vector<MatchQueueCompletion> listCompletion;
+    queue.takeCompletions( listCompletion );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listCompletion.size() );
+    SW_EXPECT_EQUAL( uint64( 1 ), listCompletion[0]._requestTag );
+    SW_EXPECT_EQUAL( uint64( 3 ), listCompletion[1]._requestTag );
+    SW_EXPECT_EQUAL( 3, queue.getLocalTicketCount() ); // 앨리스 · 캐럴 것만 는다. 밥은 다시 선 티켓 하나다
+}
+
+/** @brief [MatchQueueLogicTest] 벽시계가 되돌아가도 권한 없는 빠지기가 그만큼 서지 않는다 — 되돌아간 시각에서 확인 대기만큼만 더 기다린다 */
+SW_TEST_CASE( MatchQueueLogicTest, ClockSteppingBackEndsAWaitingLeave )
+{
+    PairWorld world;
+    world.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
+    SW_EXPECT_TRUE( world._serverB.join( kBob )._result == MatchmakingResult::Ok );
+    world._serverB._queue.leaveQueue( kBob, 8 );
+    const UnixMilliseconds stepped = kNow - Duration::fromSeconds( 60 );
+    world._serverB.update( stepped ); // 되돌아간 첫 틱이 먼 시한을 이 시각 + 확인 대기로 당긴다
+    world._serverB.update( stepped + Duration::fromMilliseconds( 2999 ) );
+    SW_EXPECT_EQUAL( 1, world._serverB._queue.getLocalTicketCount() );
+    world._serverB.update( stepped + Duration::fromMilliseconds( 3000 ) );
+    SW_EXPECT_EQUAL( 0, world._serverB._queue.getLocalTicketCount() );
+    SW_EXPECT_TRUE( world._serverB.takeCompletion()._result == MatchmakingResult::Ok );
+}
+
+/** @brief [MatchQueueLogicTest] 벽시계가 되돌아가도 권한 서버는 임대를 이어 간다 — 서면 되돌린 시간만큼 갱신이 없어 다른 서버가 권한을 가져가고 줄 선 티켓이 사라진다 */
+SW_TEST_CASE( MatchQueueLogicTest, ClockSteppingBackKeepsTheLease )
+{
+    PairWorld world;
+    world.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
+    const Duration         leaseTTL = test::MatchmakingTestPolicy::makeQueue()._leaseTTL;
+    const UnixMilliseconds stepped  = kNow - Duration::fromSeconds( 60 );
+    world._cache._clock.advance( leaseTTL - Duration::fromMilliseconds( 1 ) );
+    world._serverA.update( stepped );
+    world._cache._clock.advance( Duration::fromMilliseconds( 2 ) ); // 처음 잡은 임대라면 끝났다
+    world._serverB.update( kNow + leaseTTL );
+    SW_EXPECT_TRUE( world._serverA._queue.isAuthority( "duel" ) );
+    SW_EXPECT_FALSE( world._serverB._queue.isAuthority( "duel" ) );
 }
 
 SW_TEST_FILE_END()

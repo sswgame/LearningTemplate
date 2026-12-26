@@ -77,7 +77,7 @@ namespace sw
             static MailboxServiceResult toResult( LedgerResult result )
             {
                 // 줄 순서는 `LedgerResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrResult = makeKeyedEnumTable<LedgerResult, MailboxServiceResult>( {
+                static constexpr auto kArrResult = EnumArray<LedgerResult, MailboxServiceResult>::makeKeyed( {
                     {               LedgerResult::Ok,                                          MailboxResult::Ok},
                     // Ok
                     {LedgerResult::InsufficientFunds,    MailboxServiceResult::fail( OnlineError::kUnavailable )},
@@ -261,20 +261,11 @@ namespace sw
                 if ( ServiceMailStore::addAttachmentLegs( mail._message._listAttachment, escrow, target, request ) == false )
                     return false;
                 LedgerTransferResult serviceResult;
-                LedgerResult         staged = LedgerStore::stageTransfer( connection, request, inoutTransaction, serviceResult );
-                if ( staged == LedgerResult::AccountDeleted && inoutbReturn )
-                {
-                    // 보낸 계정이 탈퇴로 지워졌다 — 돌려줄 곳이 없으므로 버리는 만료와 같이 소각한다(같은 분개 키)
-                    inoutbReturn    = false;
-                    request._reason = "mail.expire";
-                    for ( LedgerPosting& posting : request._listPosting )
-                    {
-                        posting._to = LedgerHolder::makeSink();
-                    }
-                    staged = LedgerStore::stageTransfer( connection, request, inoutTransaction, serviceResult );
-                }
+                bool                 bBurned = false;
+                const LedgerResult   staged  = LedgerStore::stageReturnOrBurn( connection, "mail.expire", request, inoutTransaction, serviceResult, bBurned );
                 if ( staged != LedgerResult::Ok || serviceResult._bReplayed == SW_TRUE )
                     return false;
+                inoutbReturn = inoutbReturn && bBurned == false;
                 if ( inoutbReturn )
                     serviceResult.appendAccountChanges( outListChange );
                 return true;
@@ -798,38 +789,19 @@ namespace sw
         return ServiceCommitRunner::commitRemaining( connection, claims );
     }
 
-    void MailboxStoreLogic::sweepExpired( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, MailboxSweepStats& outStats )
+    void MailboxStoreLogic::sweepExpired( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, const ServiceTTLDuePass& pass, MailboxSweepStats& outStats )
     {
-        outStats = MailboxSweepStats{};
-        // 정리하지 못한 줄(깨진 키 · 실패)은 인덱스에 남는다. 앞 maxCount 개만 읽으면 그런 줄이 쌓인 머리가 뒤의 만료를 영영 막고, 가득 찬 쪽이라 `_bMore` 로 매 틱 다시 돌았다.
-        // 그래서 쪽을 넘기며 정리한 수만 세고, maxCount 개를 정리한 뒤에도 정리할 줄이 남았을 때만 `_bMore` 다.
-        int32                    sweptCount = 0;
-        const ServiceStoreResult visited    = ServiceRecordReader::visitAll( connection, ServiceMailStore::getExpiryTable(), "", maxCount, [&]( const ServiceRecord& index ) -> bool
+        outStats       = MailboxSweepStats{};
+        outStats._pass = pass;
+        ServiceTTLRule::visitDue( connection, ServiceMailStore::getExpiryTable(), now, maxCount, outStats._pass, [&]( const ServiceRecord& index, string_view mailKey ) -> bool
         {
-            UnixMilliseconds expires{};
-            string_view      mailKey;
-            if ( ServiceTTLRule::parseTTLIndexKey( index._key, expires, mailKey ) == false )
-            {
-                ++outStats._failedCount;
-                return true;
-            }
-            if ( expires > now )
-                return false; // 인덱스가 시각 순서이므로 나머지는 아직 정리할 때가 아니다
-            if ( sweptCount >= maxCount )
-            {
-                outStats._bMore = SW_TRUE; // 상한을 채운 뒤에도 정리할 줄이 남아 있을 때만 켠다
-                return false;
-            }
             ServiceTransaction          transaction;
             bool                        bReturned  = false;
             bool                        bDiscarded = false;
             vector<LedgerBalanceChange> listChange;
             if ( MailboxStoreLogicInternal::stageExpiry( connection, index, mailKey, now, transaction, bReturned, bDiscarded, listChange ) == false ||
                  ServiceCommitRunner::commitOnce( connection, transaction ) != ServiceStoreResult::Ok )
-            {
-                ++outStats._failedCount;
-                return true;
-            }
+                return false;
             for ( LedgerBalanceChange& change : listChange )
             {
                 outStats._listChange.push_back( std::move( change ) );
@@ -840,10 +812,7 @@ namespace sw
                 ++outStats._discardedCount;
             else
                 ++outStats._removedCount;
-            ++sweptCount;
             return true;
         } );
-        if ( visited != ServiceStoreResult::Ok )
-            ++outStats._failedCount;
     }
 } // namespace sw

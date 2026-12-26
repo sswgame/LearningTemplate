@@ -15,8 +15,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
 
-#include <cmath>
-
 SW_TEST_FILE_BEGIN( TestProgressionCatalogs )
 
 using namespace sw;

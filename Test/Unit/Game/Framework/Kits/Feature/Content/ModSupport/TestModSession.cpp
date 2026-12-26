@@ -12,32 +12,32 @@
 #include "Framework/TestFlags.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/System/Config/PackStorageSettings.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Content/Pack/PackReader.h"
-#include "Engine/Rendering/Graphics/Material/MaterialDef.h"
-#include "Engine/Rendering/Graphics/Material/MaterialTagIndex.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Rendering/Graphics/Material/MaterialDef.h"
+#include "Engine/Rendering/Graphics/Material/MaterialTagIndex.h"
+#include "Engine/System/Config/PackStorageSettings.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModAllowList.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModPackBuilder.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSession.h"
+#include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
+#include "Foundation/File/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
-
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Flow/ContentPreparationTestToken.h"
-#include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"
 
 SW_TEST_FILE_BEGIN( TestModSession )
 
@@ -306,7 +306,7 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
     SW_EXPECT_FALSE( tryApply( { "both" } ) );
 
     // 밝히지 않은 기본 에셋을 덮어쓰는 항목.
-    const auto writePack = [&installFolder]( string_view id, const vector<std::pair<string, string>>& listEntry )
+    const auto writePack = [&installFolder]( string_view id, const vector<pair<string, string>>& listEntry )
     {
         return TestModSessionInternal::writeManifest( installFolder, id ) &&
                PackTestUtil::writeTextPack( installFolder.join( id ).join( ModPackBuilder::kPackFileName ), "", listEntry );
@@ -326,7 +326,7 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
     SW_EXPECT_FALSE( tryApply( { "hollow" } ) );
 
     // 항목 수 한계(8)를 넘는 팩.
-    vector<std::pair<string, string>> listMany{
+    vector<pair<string, string>> listMany{
         { Internal::kBasePath, "modded" }
     };
     for ( int32 index = 0; index < 9; ++index )
@@ -525,7 +525,7 @@ SW_TEST_CASE( ModSessionTest, ModMaterialsJoinTheTagIndexWhileApplied )
     const AbsolutePath      source  = request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
     SW_REQUIRE_TRUE( Internal::writeAsset( source.join( "mods/lantern/materials/glow.material" ), "0000000000000000000000000000c0ff", R"(
-<MaterialDef formatVersion="0" name="Glow" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="Glow" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
 		<_staticSwitches>
 			<item name="Glow" keyword="MATERIAL_GLOW" bEnabled="1" bShaderFeature="1"/>
@@ -565,7 +565,7 @@ SW_TEST_CASE( ModSessionTest, ModPackStoresTexturesUncompressed )
     SW_REQUIRE_TRUE( ModPackBuilder::buildFromFolder( source, packPath, Internal::makeSettings(), Internal::makeStorage() ) );
 
     PackReader reader;
-    SW_REQUIRE_TRUE( reader.open( packPath ) );
+    SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath ) );
     PackFileEntry texture;
     PackFileEntry data;
     SW_REQUIRE_TRUE( reader.getFileEntry( texturePath, texture ) );

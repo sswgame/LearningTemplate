@@ -57,6 +57,8 @@ namespace sw
     {
     public:
         virtual ~IAutomationShutdownWatch() = default;
+        /** @brief 내리기 전에 고른 종료 코드 @p exitCode 에 종료 중의 판정을 얹습니다. 호스트가 엔진을 다 내린 뒤 한 번 부르고 그 값으로 끝낸다. */
+        [[nodiscard]] virtual int32 resolveExitCode( int32 exitCode ) const = 0;
     };
 
     /**
@@ -71,7 +73,7 @@ namespace sw
         /** @brief 개발 도구를 호스트 범위에 더하고 엔진 기동 확장을 겁니다. 엔진을 세우기 전에 부릅니다. */
         virtual void addToHostScope( SubsystemCollection& host, Engine& engine ) = 0;
         /** @brief 셸 액션(디버그 키: 개발 콘솔 키, 동적 모듈 구성이면 리로드 단축키도)을 이번 프레임 것으로 갱신하고 리로드 단축키를 요청으로 바꿉니다. App 이 프레임마다 부르고, Ctrl+F6 에디터는 `initializeModuleReload` 가 받은 호스트 종류가 Editor 일 때만 받는다. */
-        virtual void pollShellActions( RealSeconds deltaTime ) = 0;
+        virtual void pollShellActions( const ScopedMemoryTag& memoryScope, RealSeconds deltaTime ) = 0;
         // ---- 핫 리로드 — 정적 모듈 구성(웹 · Android 개발)의 구현은 리로드가 없다고 답한다(요청 · 갱신은 하지 않는다) ----
         /**
          * @brief 모듈 매니페스트를 읽어 @p outCatalog · @p outResolution 을 채우고 핫 리로드 매니저를 세웁니다(호스트 범위에 겁니다).
@@ -97,7 +99,7 @@ namespace sw
         /** @brief 모듈 @p pModuleName 을 다음 `updateModuleReload` 에서 다시 올리게 합니다(단축키 · 개발 명령). */
         virtual void requestReload( const utf8* pModuleName ) = 0;
         /** @brief 바뀐 모듈 라이브러리를 보고 리로드를 돌립니다. 틱 직전에 부릅니다. */
-        virtual void updateModuleReload() = 0;
+        virtual void updateModuleReload( const ScopedMemoryTag& memoryScope ) = 0;
 
         /**
          * @brief 헤드리스로 선 호스트가 명령줄이 청한 에디터 모듈 작업(현지화 도구 · 원본 임포트 · 대조 · 에셋 참조 검사)을 차례로 돌립니다. 엔진이 선 뒤에 부릅니다.
@@ -139,9 +141,9 @@ namespace sw
         /** @brief 메인 루프에 들어가는 줄(시작 시간 · 파일 연 횟수)을 남기고 첫 프레임들을 잴 기준 시각을 잡습니다. */
         virtual void onMainLoopEntered() = 0;
         /** @brief 메인 루프의 한 프레임이 끝났습니다 — 첫 프레임 몇 개의 끝난 시각을 남깁니다. */
-        virtual void onFrameEnded() = 0;
+        virtual void onFrameEnded( const ScopedMemoryTag& memoryScope ) = 0;
         /** @brief 첫 그림이 나와 주 창을 띄웠습니다 — 메인 루프에 든 뒤 걸린 시간을 남깁니다. */
-        virtual void onMainWindowShown() = 0;
+        virtual void onMainWindowShown( const ScopedMemoryTag& memoryScope ) = 0;
         /** @brief 프레임 훅을 뗍니다. 개발 도구는 엔진 서비스를 빌려 쓰므로 엔진 종료 전에 부릅니다. */
         virtual void detach() = 0;
     };

@@ -48,7 +48,7 @@ SW_TEST_CASE( WriteIDTest, MixedCaseIDWritesLowercaseInTheContentTree )
     const optional<DiskPath> path       = assetPaths.toDiskPath( "engine/Write_ID_Test_Not_Yet/MixedCase.XML" );
     SW_REQUIRE_TRUE( domainRoot.has_value() && path.has_value() );
     string relative;
-    SW_REQUIRE_TRUE( PathText::tryMakePathUnderRoot( domainRoot->str(), path->str(), relative ) );
+    SW_REQUIRE_TRUE( PathUtil::tryMakePathUnderRoot( domainRoot->str(), path->str(), relative ) );
     SW_EXPECT_EQUAL( string( "write_id_test_not_yet/mixedcase.xml" ), relative ); // 원래 철자를 돌려주는 판정이라 대소문자가 그대로 보인다
     SW_EXPECT_EQUAL( string( "engine/write_id_test_not_yet/mixedcase.xml" ), assetPaths.toAssetID( *path ) );
 }
@@ -61,10 +61,10 @@ SW_TEST_CASE( WriteIDTest, NewNamesUnderContentMustBeLowercase )
 {
     const AbsolutePath                       content = ProcessRoots::get()._content;
     StringBuilder<constant::buffer::kMax512> engineUpper;
-    engineUpper.appendFormat( "%#/engine/write_id_test_not_yet/Upper.txt", content.str() );
+    engineUpper.appendFormat( "%#/engine/resource/write_id_test_not_yet/Upper.txt", content.str() );
     SW_EXPECT_FALSE( AssetPaths::validateLowercaseAssetName( engineUpper.view() ).has_value() );
     StringBuilder<constant::buffer::kMax512> engineLower;
-    engineLower.appendFormat( "%#/engine/write_id_test_not_yet/lower.txt", content.str() );
+    engineLower.appendFormat( "%#/engine/resource/write_id_test_not_yet/lower.txt", content.str() );
     SW_EXPECT_TRUE( AssetPaths::validateLowercaseAssetName( engineLower.view() ).has_value() );
     StringBuilder<constant::buffer::kMax512> savedUpper;
     savedUpper.appendFormat( "%#/Automation/Upper.txt", ProcessRoots::get()._output.str() );
@@ -96,9 +96,9 @@ SW_TEST_CASE( WriteIDTest, NewNamesUnderContentMustBeLowercase )
 SW_TEST_CASE( WriteIDTest, RelativeKeyWritesTheFileReadingPicked )
 {
     // engine 에만 있는 상대 키 — 읽기가 고른 그 파일에 쓴다(검색 순서의 앞 도메인에 새로 만들지 않는다).
-    const optional<DiskPath> path = engine::getSubsystem<AssetPaths>().toDiskPath( "shaders/forward_lit.hlsl" );
+    const optional<DiskPath> path = engine::getSubsystem<AssetPaths>().toDiskPath( "shaders/surface/forward_lit.hlsl" );
     SW_REQUIRE_TRUE( path.has_value() );
-    SW_EXPECT_EQUAL( engine::getSubsystem<AssetPaths>().toAssetID( *path ), string( "engine/shaders/forward_lit.hlsl" ) );
+    SW_EXPECT_EQUAL( engine::getSubsystem<AssetPaths>().toAssetID( *path ), string( "engine/shaders/surface/forward_lit.hlsl" ) );
 }
 
 // 작업 도메인은 폴더가 아직 없어도 도메인이다(빈 트리의 첫 쓰기) — 상대 키로 거절하지 않는다.
@@ -164,19 +164,26 @@ SW_TEST_CASE( WriteIDTest, CookSessionClosesOnlyThroughItsToken )
 
 SW_TEST_CASE( WriteIDTest, BareDomainIsTheDomainRoot )
 {
-    // 도메인 이름만인 id 는 그 도메인 루트다(에디터의 도메인 폴더 - 콘텐츠 브라우저 루트). `game` 은 팩 이름까지가 도메인이다.
+    // 도메인 이름만인 id 는 그 도메인의 배포 폴더다(에디터의 도메인 폴더 - 콘텐츠 브라우저 루트).
     const optional<DiskPath> path = engine::getSubsystem<AssetPaths>().toDiskPath( "engine" );
     SW_REQUIRE_TRUE( path.has_value() );
     SW_EXPECT_TRUE( FileUtil::isFolder( *path ) );
-    SW_EXPECT_EQUAL( ProcessRoots::get()._content.join( "engine" ).str(), path->str() );
+    SW_EXPECT_EQUAL( ProcessRoots::get()._content.join( "engine/resource" ).str(), path->str() );
 }
 
-/** @brief [WriteIDTest] 도메인은 첫 마디 하나이고, `/` 가 없는 글은 도메인이 없다 */
-SW_TEST_CASE( WriteIDTest, ParseDomainTakesTheFirstSegment )
+/** @brief [WriteIDTest] 도메인은 종류 접두(`dev/` · `raw/`)와 도메인 이름(DLC 는 이름까지)이고, `/` 가 없는 글은 도메인이 없다 */
+SW_TEST_CASE( WriteIDTest, ParseDomainSplitsKindAndDomain )
 {
     const AssetDomainParts game = AssetPaths::parseDomain( "game/maps/hub/a.scene.xml" );
     SW_EXPECT_TRUE( game._domain == "game" );
     SW_EXPECT_TRUE( game._relative == "maps/hub/a.scene.xml" );
+
+    const AssetDomainParts development = AssetPaths::parseDomain( "dev/engine/maps/a.scene.xml" );
+    SW_EXPECT_TRUE( development._domain == "dev/engine" );
+    SW_EXPECT_TRUE( development._relative == "maps/a.scene.xml" );
+    const AssetDomainParts dlc = AssetPaths::parseDomain( "raw/dlc/winter/maps/a.glb" );
+    SW_EXPECT_TRUE( dlc._domain == "raw/dlc/winter" );
+    SW_EXPECT_TRUE( dlc._relative == "maps/a.glb" );
 
     const AssetDomainParts bare = AssetPaths::parseDomain( "redirects.xml" );
     SW_EXPECT_TRUE( bare._domain.empty() );

@@ -3,7 +3,7 @@
  * @brief 셰이더 메시지 채널의 CPU 쪽입니다 — 셰이더가 UAV 링에 적은 기록(메시지 id · 픽셀 또는 스레드 · 인자 넷)을 몇 프레임 뒤 비동기 되읽기로 읽어, id 의 서식으로 풀어 로그로 냅니다.
  * @details 언리얼 ShaderPrint(`ShaderPrint::PrintSymbol` — 글자를 GPU 에서 그린다) · ShaderDebug, 유니티 셰이더 printf 선과 같은 자리다. 여기서는 글자를 GPU 에서 만들지 않고
  *          id 와 인자 비트만 적는다 — 서식 문자열은 CPU 표에 있다(`SW_GPU_MESSAGE_FORMAT`). 그래서 셰이더에 문자열 리터럴이 없고, 로그 · 시나리오 판정(`ExpectLog`)이 같은 줄을 본다.
- *          셰이더 쪽은 `Content/engine/shaders/gpu/gpu_message.hlsli`(`SW_GPU_PRINT` · `SW_GPU_LOG` · `SW_GPU_ASSERT` · `SW_GPU_ASSERT_ARGS`), 버퍼 배치와 id 는 `gpu_message_ids.hlsli` 하나다 —
+ *          셰이더 쪽은 `Content/engine/resource/shaders/gpu/gpu_message.hlsli`(`SW_GPU_PRINT` · `SW_GPU_LOG` · `SW_GPU_ASSERT` · `SW_GPU_ASSERT_ARGS`), 버퍼 배치와 id 는 `gpu_message_ids.hlsli` 하나다 —
  *          HLSL 과 이 파일이 같은 파일을 include 하므로 번호를 두 번 적지 않는다.
  *
  *          퍼뮤테이션이다. 켜는 스위치는 진단 정책(`RenderDiagnosticsPolicy::_bGPUMessages`, 개발 도구의 `-gv_gpuMessages=1`, 기본 끔)이고, 켜면 메시지를 가진 패스
@@ -92,7 +92,7 @@ namespace sw
     };
 
     /** @brief `SW_GPU_MESSAGE_FORMAT` 이 두는 정적 등록자입니다(거절된 등록은 떼지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( GPUMessageFormatRegistrar, GPUMessageFormat );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( GPUMessageFormatAutoRegister, GPUMessageFormat );
 
     /**
      * @struct GPUMessageRingRead
@@ -190,4 +190,4 @@ namespace sw
  *          GPUMessageArgument::Float, GPUMessageArgument::Float, GPUMessageArgument::Float );`
  */
 #define SW_GPU_MESSAGE_FORMAT( tag, id, severity, pFormat, pSource, ... ) \
-    SW_STATIC_REGISTRATION( gpuMessageFormat, ::sw::GPUMessageFormat, ::sw::GPUMessageFormatRegistrar, tag, id, severity, pFormat, { __VA_ARGS__ }, pSource )
+    SW_STATIC_REGISTRATION( gpuMessageFormat, ::sw::GPUMessageFormat, ::sw::GPUMessageFormatAutoRegister, tag, id, severity, pFormat, { __VA_ARGS__ }, pSource )

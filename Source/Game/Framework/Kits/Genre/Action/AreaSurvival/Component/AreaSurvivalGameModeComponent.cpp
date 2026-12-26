@@ -31,17 +31,55 @@ namespace sw
         return isAcceptingInput() && _match.submit( command );
     }
 
+    optional<float32> AreaSurvivalGameModeComponent::findWildHealth( const hashed_string& wildID ) const
+    {
+        for ( const SurvivalWildlife& wild : _match.getWildlife() )
+        {
+            if ( wild._pDef->_id == wildID )
+                return optional<float32>{ wild._health };
+        }
+        return nullopt;
+    }
+
+    bool AreaSurvivalGameModeComponent::devGive( const hashed_string& itemID, int32 count )
+    {
+        return _match.giveItem( getLocalPlayer(), itemID, count );
+    }
+
+    bool AreaSurvivalGameModeComponent::devPlace( int32 survivor, float32 x, float32 y )
+    {
+        return _match.placeSurvivor( survivor, float2{ x, y } );
+    }
+
+    bool AreaSurvivalGameModeComponent::devHurt( int32 survivor, float32 damage )
+    {
+        return _match.hurtSurvivor( survivor, damage );
+    }
+
+    bool AreaSurvivalGameModeComponent::devSetBots( int32 enabled )
+    {
+        bool bAccepted = _match.getSurvivors().empty() == false;
+        for ( int32 index = 0; index < static_cast<int32>( _match.getSurvivors().size() ); ++index )
+        {
+            if ( index == getLocalPlayer() )
+                continue; // 플레이어 자리는 자동 플레이 설정이 정한다(`applyPlayerBot`)
+            SurvivalCommand command;
+            command._kind     = SurvivalCommandKind::SetBot;
+            command._survivor = index;
+            command._value    = enabled != 0 ? 1 : 0;
+            bAccepted         = _match.submit( command ) && bAccepted;
+        }
+        return bAccepted;
+    }
+
     bool AreaSurvivalGameModeComponent::startGame()
     {
         if ( acquireRequired( _dataPath.path(), _pCatalog ) == false )
             return false;
         if ( acquireRequired( _recipePath.path(), _pRecipes ) == false || acquireRequired( _lootPath.path(), _pLoot ) == false )
             return false;
-        if ( _match.initialize( *_pCatalog, *_pRecipes, *_pLoot, _seed ) == false )
-        {
-            SW_LOG_ERROR_ID( "AreaSurvival.UnknownLoot", "[AreaSurvival] '%#' names a loot table that '%#' does not have", _dataPath.path(), _lootPath.path() );
+        if ( restartMatch() == false )
             return false;
-        }
         _timer.reset();
         return applyPlayerBot();
     }

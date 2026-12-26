@@ -93,7 +93,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "cards", Required )
-        vector<hashed_string> _listCard{}; ///< 카드 정의 id(같은 카드는 장수만큼 적는다) — 카탈로그의 카드인지는 참조 표(`datacatalogreferences.xml`)가 본다
+        vector<hashed_string> _listCard{}; ///< 카드 정의 id(같은 카드는 장수만큼 적는다) — 카탈로그의 카드인지는 참조 표(`data_catalog_references.xml`)가 본다
     };
 
     /** @brief 상대 하나입니다(`<Enemy id="slime" name="Slime" hp="30" intents="Damage:6,Block:4"/>`). */
@@ -126,7 +126,7 @@ namespace sw
 
     /**
      * @brief 갈림길 한 판(`<Run id="descent" deck="starter" maxHP="40" restHeal="12" floors="4" columns="1" paths="1" rewards="strike,bite">`)입니다.
-     * @details 자식은 `RunMap` 의 `<Node>` · `<Floor>` 와 `<Encounter>` 이다. 노드 종류 `Rest` · `Altar` 는 상대가 없고 그 밖의 종류는 `<Encounter>` 가 있어야 한다.
+     * @details 자식은 `RunMap` 의 `<Node>` · `<Floor>` 와 `<Encounter>` 이다. 쉼터(`restKind`)와 제단(`altarKind`) 종류는 상대가 없고, `<Node>` · `<Floor>` 의 그 밖의 종류는 `<Encounter>` 가 있어야 한다.
      */
     REFLECT()
     struct CardRunDef
@@ -150,13 +150,19 @@ namespace sw
         PROPERTY( Name = "rewards" )
         vector<hashed_string> _listReward{}; ///< 전투를 이기면 이 가운데 셋까지 보여 준다
         PROPERTY( Name = "secret" )
-        hashed_string               _secretCardID{}; ///< 방의 금고에 든 카드. 없으면 이 판에는 방이 없다
+        hashed_string _secretCardID{}; ///< 방의 금고에 든 카드. 없으면 이 판에는 방이 없다
+        PROPERTY( DefaultName )
+        hashed_string _restKind{ "Rest" }; ///< 회복하거나 카드를 더는 노드 종류
+        PROPERTY( DefaultName )
+        hashed_string               _altarKind{ "Altar" }; ///< 카드를 새기는 노드 종류
         vector<RunNodeRule>         _listNodeRule{};
         vector<RunForcedFloorDef>   _listForcedFloor{};
         vector<CardRunEncounterDef> _listEncounter{};
 
         /** @brief 이 판의 지도 설정입니다(음수 층 번호는 끝에서 센다). */
         RunMapRules makeMapRules() const;
+        /** @brief 노드 종류 @p kind 에서 싸우는지입니다(쉼터 · 제단이 아니다). */
+        bool isBattleKind( const hashed_string& kind ) const { return kind != _restKind && kind != _altarKind; }
     };
 
     /**
@@ -171,7 +177,7 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.deckbattle.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "CardBattleCatalog";
+        static constexpr const utf8* kDataKind = "deckbattle";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<CardBattleCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".deckbattle.xml", AssetSuffixRole::Plain },
@@ -262,6 +268,8 @@ namespace sw
         [[nodiscard]] bool playCard( int32 handIndex, const vector<int32>& listTributeHandIndex = {} );
         /** @brief 손의 @p handIndex 번째 패를 지금 낼 수 있는지(진행 중 · 손 안 · 에너지 · 바칠 패 충분)입니다. */
         bool canPlay( int32 handIndex ) const;
+        /** @brief 카탈로그의 카드 @p cardID 한 장을 덱에 더해 손에 쥐여 줍니다(뽑을 더미의 순서는 그대로다). 진행 중이 아니거나 없는 카드이거나 손이 찼으면 false 입니다. */
+        [[nodiscard]] bool addCardToHand( const hashed_string& cardID );
         /** @brief 턴을 마칩니다. 손을 버리고, 적이 의도를 실행하고, 살아 있으면 다음 턴을 시작합니다(방어 초기화, 에너지, 뽑기). */
         void endTurn();
 
@@ -275,6 +283,7 @@ namespace sw
         const CardPile&          getDrawPile() const { return _drawPile; }
         const CardPile&          getHand() const { return _hand; }
         const CardPile&          getDiscardPile() const { return _discardPile; }
+        const CardPile&          getExhaustPile() const { return _exhaustPile; }
         const CardBattleEnemy&   getEnemy() const { return _enemy; }
         int32                    getPlayerHP() const { return _playerHP; }
         int32                    getPlayerBlock() const { return _playerBlock; }

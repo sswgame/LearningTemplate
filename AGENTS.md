@@ -27,7 +27,7 @@
 - **에디터 기능은 모두 `Source/Editor` 나 키트의 `Editor/` 에 둔다.** Engine · Core 는 에디터만 부르는 함수를 두지 않는다(`WITH_EDITOR` 없음). 에디터는 데이터 사본을 고쳐 엔진 직렬화기로 쓰고, 런타임이 다시 읽는다. 모듈을 다시 읽어도 살아야 하는 상태는 바이트로 `IModuleStateTable` 을 지나고, 되돌리기 단계는 데이터다(`SW_UNDO_STEP`).
 - 게임은 Hub 하나다: `Scripts/common/project_constants.py` 의 `GAME_NAME`(CMake 는 `SW_GAME_NAME` 으로 읽는다). 게임을 고르는 명령 · 캐시 옵션은 없다.
 
-- 플랫폼은 Windows · Linux · Android, 웹은 WebGPU 하나다. 에셋 라이선스는 [FolderLayout](docs/agents/FolderLayout.md) "5 콘텐츠" 를 따른다(CC0 우선, MIT 류는 고지. 출처는 `Content/common/credits.md`). 새 게임 폴더를 만들지 않고 허브 월드의 미니게임(Experience)으로 키트를 테스트한다.
+- 플랫폼은 Windows · Linux · Android, 웹은 WebGPU 하나다. 에셋 라이선스는 [FolderLayout](docs/agents/FolderLayout.md) "5 콘텐츠" 를 따른다(CC0 우선, MIT 류 · OFL-1.1 · Apache-2.0 은 고지. 출처는 `Content/common/resource/credits.md`). 새 게임 폴더를 만들지 않고 허브 월드의 미니게임(Experience)으로 키트를 테스트한다.
 - 모바일 · Vulkan 하한은 [Platform](docs/agents/Platform.md).
 - 네이버 액세스 토큰 로그인은 설정에서 거절한 채 둔다. 실제 서비스 테스트 때 공식 문서로 검증 방식을 확인하고 푼다.
 
@@ -43,4 +43,4 @@ cmake --build --preset Ninja-Debug
 
 ## 쓰기
 
-새로 쓰는 로그 · 단언 문자열은 한국어로 쓰고, 이미 영어로 적힌 것은 고치지 않는다. `docs/NEXT.md` 한 줄을 끝내는 커밋은 꼬리말 `NEXT: <그 줄 첫 낱말> 끝` 으로 맺는다(줄마다 하나). 그 줄이 남아 있으면 `py -3 -m Scripts check-next-done` 이 preflight 를 멈춘다. 구현 작업자는 `docs/NEXT.md` 를 고치지 않는다. 띄운 쪽이 갈래가 끝나는 대로(병합 전이라도) 끝난 줄을 지우고 남은 몫으로 줄인다(사용자 결정 2026-12-24, 감사 줄은 커밋 메시지에 `감사 <ID>` 를 적고, 주석의 `감사 <ID>` 는 `git log --grep` 으로 찾는다).
+새로 쓰는 로그 · 단언 문자열은 한국어로 쓰고, 이미 영어로 적힌 것은 고치지 않는다. `docs/NEXT.md` 한 줄을 끝내는 커밋은 꼬리말 `NEXT: <그 줄 첫 낱말> 끝` 으로 맺는다(줄마다 하나). 그 줄이 남아 있으면 `py -3 -m Scripts check-next-done` 이 preflight 를 멈춘다. 구현 작업자는 `docs/NEXT.md` 를 고치지 않는다. 띄운 쪽은 사용자 지시를 받은 턴에 해당 절에 적고, 끝난 줄은 갈래가 main 에 들어간 뒤에 지운다. 병합 전에는 「병합 대기 갈래」 절에 남긴다(사용자 지적 2026-12-26, 감사 줄은 커밋 메시지에 `감사 <ID>` 를 적고, 주석의 `감사 <ID>` 는 `git log --grep` 으로 찾는다).

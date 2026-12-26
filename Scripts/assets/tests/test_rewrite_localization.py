@@ -17,10 +17,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.project_paths import get_project_root  # noqa: E402
 from common.script_command import CommandError  # noqa: E402
+from assets.asset_guid import make_source_disk_path  # noqa: E402
 from assets.rewrite_localization import compute_source_hash, find_changed_files, make_project_files, read_sources, read_translations  # noqa: E402
 
 CONTENT = get_project_root() / "Content"
-HUB = CONTENT / "game" / "localization" / "hub"
+HUB = get_project_root() / make_source_disk_path("game/localization/hub")
 HUB_FILES = ("hub.locproject.xml", "hub.strings.xml", "ko.translation.xml", "tm/ko.tm.xml", "po/ko.po")
 
 

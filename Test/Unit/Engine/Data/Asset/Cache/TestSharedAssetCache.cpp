@@ -76,13 +76,13 @@ namespace
     class SharedAssetCacheTestSubsystem final : public SharedAssetCacheSubsystem<SharedAssetCacheTestAsset>
     {
     public:
-        SW_SUBSYSTEM_NAME( "SharedAssetCache.Test" );
+        SW_SUBSYSTEM_NAME( "SharedAssetCache.Test", SharedAssetCacheType<SharedAssetCacheTestAsset>::kMemoryTag );
     };
 
     class SharedAssetCacheOtherTestSubsystem final : public SharedAssetCacheSubsystem<SharedAssetCacheOtherTestAsset>
     {
     public:
-        SW_SUBSYSTEM_NAME( "SharedAssetCache.OtherTest" );
+        SW_SUBSYSTEM_NAME( "SharedAssetCache.OtherTest", SharedAssetCacheType<SharedAssetCacheOtherTestAsset>::kMemoryTag );
     };
 
     struct SharedAssetCacheTestUtil

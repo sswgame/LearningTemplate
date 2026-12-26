@@ -114,6 +114,11 @@ namespace sw
         [[nodiscard]] bool initialize( INetPeers* pHost, IRollbackGame* pGame, int32 playerCount, int32 localPlayer, const RollbackDesc& settings );
         /** @brief 이번 프레임의 내 입력을 넣고 한 프레임 진행합니다. 필요하면 먼저 되감습니다. 너무 앞서 멈췄거나 시간 동기로 쉬었으면 false 를 반환합니다. */
         bool advanceFrame( uint8 localInput );
+        /**
+         * @brief 진단용 — 마지막 확정 프레임을 내 입력의 @p inputMask 비트만 뒤집어 다시 돌려, 이 프로세스의 상태를 상대와 일부러 갈라놓습니다(서버 정정을 테스트한다).
+         * @details 확정된 프레임은 다시 되감지 않으므로 갈라진 상태가 예측 정정에 지워지지 않는다. 뒤집은 입력이 상태를 바꾸지 못했거나 확정된 기록이 없으면 그대로 두고 false 입니다.
+         */
+        [[nodiscard]] bool corruptConfirmedFrame( uint8 inputMask );
         /** @brief 롤백 입력을 받습니다(표의 메시지). 같은 영역의 락스텝 메시지는 `LockstepSession` 이 받는다. */
         NetHandleResult receive( NetLockstepMessage::RollbackInput, const NetMessageContext& context, BitReader& body );
         /** @brief 서버의 확정 상태를 받습니다(표의 메시지). */
@@ -205,6 +210,8 @@ namespace sw
         int32            _hostStateFrame;   ///< 그 상태의 프레임. 없으면 -1이다
         int32            _sentStateFrame;   ///< 서버 - 마지막으로 보낸 확정 상태의 프레임
         PROPERTY( Transient )
-        DevCounter _correctionCount;
+        DevCounter             _correctionCount;
+        uint8                  _bStateTooLargeReported : 1; ///< 서버 - 상한을 넘는 상태를 이 판에서 한 번 알렸다
+        [[maybe_unused]] uint8 _reserved               : 7;
     };
 } // namespace sw

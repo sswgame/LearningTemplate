@@ -1,25 +1,22 @@
 /**
  * @file AdventureElementGrid.h
  * @brief 야생의 숨결의 화학 엔진입니다. 격자 셀(풀, 나무, 금속, 물, 얼음) 위에서 불, 전기, 얼음이 결정적으로 퍼지는 셀 자동자입니다.
- * @details 기반의 원소 규칙 테이블(`ElementRuleCatalog`)과 격자(`ElementGrid`) 위에 이 키트의 재질 열거형과 설정을 적용했다.
- *          규칙 테이블은 설정 값으로 만든다(기본표 `Content/common/data/elements/default.elements.xml` 을 바탕으로, 횃불은 뺐다).
+ * @details 기반의 원소 규칙 테이블(`ElementRuleCatalog`, `*.elements.xml`)과 격자(`ElementGrid`) 위에 이 키트의 재질 열거형을 적용했다. 타는 스텝 수 · 번지는 지연 · 옆바람 · 대전 시간은 모두 표에 있다.
+ *          표는 이 키트가 부르는 이름을 모두 선언해야 한다: 재질은 `AdventureMaterial` 의 열거자 이름, 상태 `Burning` · `Charged`, 플래그 `Updraft`, 자극 `Fire` · `Ice` · `Electric`.
+ *          하나라도 없으면 격자를 만들지 않는다. 알림은 표의 이름이 `AdventureElementEventKind` 의 열거자 이름인 것만 옮긴다.
  *          규칙은 한 스텝마다 스텝 시작 시점의 상태만 보고 정한 뒤 한꺼번에 바꾼다. 그래서 셀을 도는 순서가 결과를 바꾸지 않는다.
- *          - 불은 풀과 나무를 태운다. 탄 지 `_spreadDelaySteps` 스텝이 지나면 바람이 부는 쪽의 이웃(대각선 포함 한 칸)으로 옮겨 붙는다.
- *            바람이 없으면 네 이웃 모두에 붙는다. 바람을 거슬러서는 붙지 않는다(`_bCrosswindSpread` 가 true 면 바람의 옆 두 칸에도 붙는다).
- *          - 풀은 `_grassBurnSteps`, 나무는 `_woodBurnSteps` 스텝 동안 타고 사라진다(빈 칸이 된다). 타는 풀은 위로 오르는 기류를 만든다(활공에 쓴다).
- *          - 타는 칸의 네 이웃에 있는 얼음은 녹아서 물이 된다. 물, 금속, 얼음은 타지 않는다.
- *          - 전기는 닿은 칸에서 이어진(네 이웃) 금속과 물을 따라 한 번에 퍼지고 `_chargeSteps` 스텝 동안 남는다. 얼음은 전기를 막는다.
- *          - 얼음을 쓰면 물이 얼고, 타는 칸은 꺼진다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Math/Math.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -31,7 +28,7 @@
 
 namespace sw
 {
-    /** @brief 셀의 재질입니다. */
+    /** @brief 셀의 재질입니다. 열거자 이름이 규칙 테이블의 `<Material id>` 입니다. */
     ENUM()
     enum class AdventureMaterial : uint8
     {
@@ -40,7 +37,8 @@ namespace sw
         Wood,
         Metal,
         Water,
-        Ice
+        Ice,
+        Count
     };
 
     /** @brief `<Cell at material/>` 한 줄 — 풀밭 격자에서 풀이 아닌 칸(금속 · 물 띠)입니다. 자리는 격자 안이어야 한다. */
@@ -53,28 +51,6 @@ namespace sw
         float2 _position{ 0.0f, 0.0f };
         PROPERTY( Required )
         AdventureMaterial _material{ AdventureMaterial::Grass };
-    };
-
-    /**
-     * @brief 화학 설정입니다.
-     * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `AdventureElementGrid::make` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
-     */
-    REFLECT()
-    struct SW_KIT_API AdventureElementRules
-    {
-        REFLECT_BODY();
-        PROPERTY( Min = 0.001, Units = s )
-        Duration _stepTime{ Duration::fromMilliseconds( 250 ) };
-        PROPERTY( Min = 1, Max = 255 )
-        int32 _grassBurnSteps{ 4 };
-        PROPERTY( Min = 1, Max = 255 )
-        int32 _woodBurnSteps{ 12 };
-        PROPERTY( Min = 1, Max = 255 )
-        int32 _spreadDelaySteps{ 1 }; ///< 불이 붙은 뒤 이 스텝부터 옆으로 옮겨 붙는다
-        PROPERTY( Min = 1, Max = 255 )
-        int32 _chargeSteps{ 2 };
-        PROPERTY( Min = 0, Max = 1 )
-        uint8 _bCrosswindSpread{ SW_FALSE };
     };
 
     /** @brief 화학 알림 종류입니다. 표(`ElementGrid`)의 알림 이름은 열거자 이름과 같다(`getEnumName` · `tryParseEnum`). */
@@ -108,12 +84,11 @@ namespace sw
     public:
         REFLECT_BODY( DevOnly );
 
-        /** @brief 격자는 규칙 테이블을 가리키므로, 복사하면 새 규칙 테이블을 가리키도록 다시 연결합니다. */
-        AdventureElementGrid( const AdventureElementGrid& other );
-        AdventureElementGrid& operator=( const AdventureElementGrid& other );
-
-        /** @brief 격자 크기와 설정으로 처음 상태를 만듭니다. 크기가 1 보다 작거나 설정이 범위 밖이면 오류를 남기고 비어 있습니다(1 로 올려 받지 않는다). */
-        [[nodiscard]] static optional<AdventureElementGrid> make( int32 width, int32 height, const AdventureElementRules& settings );
+        /**
+         * @brief 격자 크기와 규칙 테이블로 처음 상태를 만듭니다. 격자(복사본 포함)는 표를 함께 쥡니다.
+         * @return 크기가 1 보다 작거나, 표가 이 키트의 이름을 다 선언하지 않았거나, 규칙이 이 키트가 모르는 재질로 바꾸면 오류를 남기고 비어 있습니다.
+         */
+        [[nodiscard]] static optional<AdventureElementGrid> make( int32 width, int32 height, shared_ptr<const ElementRuleCatalog> pTable );
 
         void              setMaterial( const int2& cell, AdventureMaterial material );
         AdventureMaterial getMaterial( const int2& cell ) const;
@@ -149,36 +124,41 @@ namespace sw
         const IdentityToken& getRevision() const { return _revision; }
 
         /**
-         * @brief 기반 격자의 칸, 바람, 고정 스텝, 스텝 수를 씁니다. 설정과 규칙 테이블은 `make` 에서 받은 것이라 싣지 않고, 알림은 읽을 때 비웁니다.
-         *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 격자 크기가 다르거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
+         * @brief 기반 격자의 칸, 바람, 고정 스텝, 스텝 수를 씁니다. 규칙 테이블은 `make` 에서 받은 것이라 싣지 않고, 알림은 읽을 때 비웁니다.
+         *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 격자 크기가 다르거나 이 키트가 모르는 재질이 있거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
 
     private:
-        /** @brief 설정 값으로 만든 규칙 테이블과 그 안의 상태 · 플래그 · 자극 번호입니다. 격자(`ElementGrid`)가 이 표를 가리킵니다. */
-        struct RuleSet
+        /** @brief 이 키트가 부르는 이름을 규칙 테이블에서 찾은 번호입니다. */
+        struct RuleIndices
         {
-            AdventureElementRules _settings{};
-            ElementRuleCatalog    _table{};
-            int32                 _burningStatus{ constant::invalid_index::kInt32 };
-            int32                 _chargedStatus{ constant::invalid_index::kInt32 };
-            int32                 _updraftFlag{ constant::invalid_index::kInt32 };
-            int32                 _fireStimulus{ constant::invalid_index::kInt32 };
-            int32                 _iceStimulus{ constant::invalid_index::kInt32 };
-            int32                 _electricStimulus{ constant::invalid_index::kInt32 };
+            EnumArray<AdventureMaterial, int32> _arrMaterial{};
+            int32                               _burningStatus{ constant::invalid_index::kInt32 };
+            int32                               _chargedStatus{ constant::invalid_index::kInt32 };
+            int32                               _updraftFlag{ constant::invalid_index::kInt32 };
+            int32                               _fireStimulus{ constant::invalid_index::kInt32 };
+            int32                               _iceStimulus{ constant::invalid_index::kInt32 };
+            int32                               _electricStimulus{ constant::invalid_index::kInt32 };
 
-            /** @brief `_settings` 로 규칙 테이블을 채웁니다. 내용은 `default.elements.xml` 과 같고, 재질 번호는 `AdventureMaterial` 입니다. */
-            void populate();
+            /** @brief 표의 재질 번호 @p material 이 뜻하는 이 키트의 재질입니다. 표에만 있는 재질(`Torch` 등)이면 비어 있습니다. */
+            optional<AdventureMaterial> findMaterial( int32 material ) const;
         };
 
-        /** @brief `make` 가 검사한 규칙 표 @p rules 와 그 표로 만든 격자 @p grid 를 하나로 묶습니다. 격자는 이 객체의 표를 가리키도록 다시 연결합니다. */
-        AdventureElementGrid( RuleSet&& rules, ElementGrid&& grid );
+        /** @brief `make` 가 검사한 표 @p pTable · 번호 @p indices 와 그 표로 만든 격자 @p grid 를 하나로 묶습니다. */
+        AdventureElementGrid( shared_ptr<const ElementRuleCatalog> pTable, const RuleIndices& indices, ElementGrid&& grid );
+
+        /** @brief @p table 에서 이 키트가 부르는 이름을 모두 찾습니다. 하나라도 없으면 없는 이름마다 오류를 남기고 비어 있습니다. */
+        static optional<RuleIndices> findRuleIndices( const ElementRuleCatalog& table );
+        /** @brief 표의 규칙이 바꾸는 재질이 모두 `AdventureMaterial` 이면 true 입니다. 아니면 `getMaterial` 이 말할 수 없는 칸이 생깁니다. */
+        static bool hasOnlyKnownMaterials( const ElementRuleCatalog& table, const RuleIndices& indices );
 
         /** @brief 자극을 가하고, 바뀐 셀이 있으면 토큰을 새로 받습니다. 바뀐 셀 수를 반환합니다. */
         int32 applyStimulus( const int2& cell, int32 stimulus );
 
     private:
-        RuleSet _rules;
+        shared_ptr<const ElementRuleCatalog> _pTable; ///< `_grid` 가 가리키는 공유 표(쥔 동안 산다)
+        RuleIndices                          _indices;
         PROPERTY( Transient )
         ElementGrid                               _grid;          ///< 바람 · 스텝 수는 테스트가 이 반사 칸으로 읽는다
         vector<ElementEvent>                      _listGridEvent; ///< 격자 알림을 옮겨 담는 버퍼(재사용한다)

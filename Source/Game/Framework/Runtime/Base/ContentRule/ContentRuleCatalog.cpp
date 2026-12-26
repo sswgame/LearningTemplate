@@ -51,5 +51,5 @@ namespace sw
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`AssetRef<ContentRuleCatalog>::acquire`). */
-    SW_MODULE_SHARED_ASSET_CACHE( ContentRules, ContentRuleCatalog, SW_GAME_API, ContentRuleCatalog::kAssetType.withLoader( AssetTypeLoader::of<ContentRuleCatalog>( MemoryTag::Game ) ) );
+    SW_MODULE_SHARED_ASSET_CACHE( ContentRules, ContentRuleCatalog, SW_GAME_API, ContentRuleCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<ContentRuleCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

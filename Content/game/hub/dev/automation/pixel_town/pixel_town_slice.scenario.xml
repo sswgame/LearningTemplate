@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  장르 수직 슬라이스(G1, 타일 걸음 마을 미니게임 pixeltown) — 시작 → 목표(pixel_town_talk.scenario.xml 의 단계에서 글꼴 확인만 뺀 것) → 결과 → 저장 · 복원 해시 동일.
+  목표 단계는 그 시나리오가 정본이다 — 거기를 고치면 이 파일도 맞춘다. 저장 슬롯은 pixeltown/slice.
+-->
+<Scenario name="game.pixel_town.pixel_town_slice" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="pixeltown"/>
+	<WaitUntil watch="Overworld.HeroTileX" equals="7" timeoutFrames="10"/>
+	<Expect watch="Overworld.HeroTileY" equals="7"/>
+	<!-- 위로 두 칸, 셋째 칸은 집 벽이라 서서 위를 본다(3 = 위). -->
+	<Tap slot="Key.W" hold="2"/>
+	<WaitUntil watch="Overworld.HeroWalking" equals="0" timeoutFrames="40"/>
+	<Tap slot="Key.W" hold="2"/>
+	<WaitUntil watch="Overworld.HeroWalking" equals="0" timeoutFrames="40"/>
+	<Expect watch="Overworld.HeroTileY" equals="5"/>
+	<Tap slot="Key.W" hold="2"/>
+	<WaitUntil watch="Overworld.HeroWalking" equals="0" timeoutFrames="40"/>
+	<Expect watch="Overworld.HeroTileY" equals="5"/>
+	<Expect watch="Overworld.HeroFacing" is="Up"/>
+	<!-- 길로 내려와 오른쪽 다섯 칸. -->
+	<Tap slot="Key.S" hold="2"/>
+	<WaitUntil watch="Overworld.HeroWalking" equals="0" timeoutFrames="40"/>
+	<Tap slot="Key.S" hold="2"/>
+	<WaitUntil watch="Overworld.HeroWalking" equals="0" timeoutFrames="40"/>
+	<Tap slot="Key.D" hold="2"/>
+	<WaitUntil watch="Overworld.HeroWalking" equals="0" timeoutFrames="40"/>
+	<Tap slot="Key.D" hold="2"/>
+	<WaitUntil watch="Overworld.HeroWalking" equals="0" timeoutFrames="40"/>
+	<Tap slot="Key.D" hold="2"/>
+	<WaitUntil watch="Overworld.HeroWalking" equals="0" timeoutFrames="40"/>
+	<Tap slot="Key.D" hold="2"/>
+	<WaitUntil watch="Overworld.HeroWalking" equals="0" timeoutFrames="40"/>
+	<Tap slot="Key.D" hold="2"/>
+	<WaitUntil watch="Overworld.HeroWalking" equals="0" timeoutFrames="40"/>
+	<Expect watch="Overworld.HeroTileX" equals="12"/>
+	<Expect watch="Overworld.HeroTileY" equals="7"/>
+	<!-- 위는 촌장이 선 칸이라 막히고 위를 본다. -->
+	<Tap slot="Key.W" hold="2"/>
+	<WaitUntil watch="Overworld.HeroWalking" equals="0" timeoutFrames="40"/>
+	<Expect watch="Overworld.HeroTileY" equals="7"/>
+	<Expect watch="Overworld.HeroFacing" is="Up"/>
+	<Expect watch="Overworld.Talking" equals="0"/>
+	<!-- 말을 건다 — 첫 줄. -->
+	<Tap slot="Key.Space" hold="1"/>
+	<WaitUntil watch="Overworld.Talking" equals="1" timeoutFrames="30"/>
+	<Expect watch="Overworld.ShownLines" equals="1"/>
+	<!-- 자막의 화자는 그래프 화자 목록(id 1 → Elder)에서 푼 이름이다 — 노드는 화자를 id 로 가리킨다. -->
+	<WaitUntil watch="UI.SubtitleSpeaker" is="Elder" timeoutFrames="10"/>
+	<!-- 대화 중에는 걷지 않는다 — 한 칸 걸음 길이(19 프레임) 동안 자리가 그대로인지 본다. -->
+	<Tap slot="Key.D" hold="2"/>
+	<AdvanceSimulation frames="19"/> <!-- 대화 중 한 칸 걸음 길이 동안 걷지 않는다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="Overworld.HeroTileX" equals="12"/>
+	<!-- 둘째 줄, 그리고 끝. -->
+	<Tap slot="Key.Space" hold="1"/>
+	<WaitUntil watch="Overworld.ShownLines" equals="2" timeoutFrames="30"/>
+	<Expect watch="Overworld.Talking" equals="1"/>
+	<Tap slot="Key.Space" hold="1"/>
+	<WaitUntil watch="Overworld.Talking" equals="0" timeoutFrames="30"/>
+	<Expect watch="Overworld.FinishedTalks" equals="1"/>
+	<!-- 대화가 끝나면 다시 걷는다 — 대화를 닫은 직후의 상호작용 동안은 걷기 입력을 받지 않으니, 닿을 때까지 누르고 있다(talk 와 같다). -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Overworld.HeroTileX" equals="13" timeoutFrames="30"/>
+	<Release slot="Key.D"/>
+	<!-- 저장 → 세계를 더 돌림 → 두 번 복원: 같은 슬롯을 두 번 불러온 직후의 씬 상태 해시가 같아야 한다(복원이 세계를 다 되살린다 — 저장 순간의 해시와 견주면 명령이 도는 프레임만큼 흔들린다) -->
+	<DevCommand line="game.save pixeltown/slice"/>
+	<WaitUntil watch="Save.Written" atLeast="1" timeoutWall="10"/>
+	<AdvanceSimulation frames="60"/>
+	<DevCommand line="game.load pixeltown/slice"/>
+	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWall="10"/>
+	<Store watch="Scene.StateHash" as="restored"/>
+	<AdvanceSimulation frames="60"/>
+	<DevCommand line="game.load pixeltown/slice"/>
+	<WaitUntil watch="Save.Loaded" atLeast="2" timeoutWall="10"/>
+	<Expect watch="Scene.StateHash" sameAs="restored"/>
+	<Pass/>
+</Scenario>

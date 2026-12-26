@@ -223,9 +223,8 @@ namespace sw
         return nullptr;
     }
 
-    bool OfferCatalog::isEquipmentShapeValid( const OfferDef& def, const ItemCatalog* pItems )
+    bool OfferCatalog::isEquipmentShapeValid( const OfferDef& def, const CurrencyCatalog& currencies, const ItemCatalog* pItems )
     {
-        // 환불 · 영수증 회수 · 선물은 지급 다리를 거꾸로 적는데, 이미 남에게 넘어간 개체는 거둘 수도 빚으로 둘 수도 없다
         const auto findEquipment = [pItems]( const LedgerAssetID& assetID ) -> const ItemDef*
         {
             const ItemDef* pDef = assetID.getKind() == LedgerAssetKind::Item && pItems != nullptr ? pItems->find( hashed_string( assetID.getName() ) ) : nullptr;
@@ -243,12 +242,21 @@ namespace sw
         };
         int64 grantedCount = 0;
         int64 dropCount    = 0;
+        int64 otherCount   = 0; ///< 장비가 아닌 다리(값 · 화폐 · 수량 아이템). 가상 화폐 값은 재원마다 한 다리다
         bool  bEncodable   = true;
+        for ( const LedgerAssetAmount& price : def._listPrice )
+        {
+            const CurrencyDef* const pCurrency = currencies.findCurrency( price._assetID.getText() );
+            otherCount += pCurrency != nullptr && pCurrency->isVirtual() ? static_cast<int64>( pCurrency->_listFundingAsset.size() ) : 1;
+        }
         for ( const LedgerAssetAmount& grant : def._listGrant )
         {
             const ItemDef* const pItem = findEquipment( grant._assetID );
             if ( pItem == nullptr )
+            {
+                ++otherCount;
                 continue;
+            }
             bEncodable = bEncodable && isGrantAllowed( *pItem, grant._assetID );
             grantedCount += MathUtil::min( grant._amount, kMaxEquipmentPerPurchase + 1 );
         }
@@ -263,9 +271,9 @@ namespace sw
         if ( grantedCount == 0 && dropCount == 0 )
             return true;
         const int64 perPurchase = ( grantedCount + dropCount ) * def._maxCountPerPurchase;
-        const bool  bTakeBack   = def.isRealMoney() || def._refundDays > 0 || def._bGiftable;
-        const bool  bFits       = bEncodable && perPurchase <= kMaxEquipmentPerPurchase;
-        return bTakeBack == false && bFits;
+        // 선물은 우편을 받을 때 같은 다리로 발행한다 — 여기서 넘치면 받을 수 없는 우편이 남는다
+        const bool bFits = perPurchase <= kMaxEquipmentPerPurchase && perPurchase + otherCount <= LedgerConstant::kMaxPostingCount;
+        return bEncodable && bFits;
     }
 
     optional<string> OfferCatalog::findUndefinedAsset( const CurrencyCatalog& currencies, const ItemCatalog* pItems ) const
@@ -293,11 +301,11 @@ namespace sw
                 if ( pUndefined == nullptr && isUndefined( drop._assetID ) )
                     pUndefined = &drop._assetID;
             }
-            if ( pUndefined == nullptr && isEquipmentShapeValid( def, pItems ) == false )
+            if ( pUndefined == nullptr && isEquipmentShapeValid( def, currencies, pItems ) == false )
             {
                 StringBuilder<constant::buffer::kMax256> refusal;
-                refusal.appendFormat( "offer '%#' grants equipment it cannot issue (only a virtual-price offer without refundDays or giftable may, at most %# per purchase, id up to %# characters, options and durability within the ledger limits)", def._id,
-                                      kMaxEquipmentPerPurchase, LedgerAssetID::kMaxItemDefIDSize );
+                refusal.appendFormat( "offer '%#' grants equipment it cannot issue (at most %# per purchase and %# ledger postings with the price and the other grants, id up to %# characters, options and durability within the ledger limits)", def._id,
+                                      kMaxEquipmentPerPurchase, LedgerConstant::kMaxPostingCount, LedgerAssetID::kMaxItemDefIDSize );
                 return refusal.toString();
             }
             if ( pUndefined == nullptr )
@@ -341,6 +349,6 @@ namespace sw
         return true;
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<OfferCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
-    SW_MODULE_SHARED_ASSET_CACHE( OfferCatalog, OfferCatalog, SW_KIT_API, OfferCatalog::kAssetType.withLoader( AssetTypeLoader::of<OfferCatalog>( MemoryTag::Game ) ) );
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<OfferCatalog>::acquire`). */
+    SW_MODULE_SHARED_ASSET_CACHE( OfferCatalog, OfferCatalog, SW_KIT_API, OfferCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<OfferCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

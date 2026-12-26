@@ -63,9 +63,10 @@ namespace sw
         uint8                   _bVertexPool{ SW_TRUE };                          ///< 씬 메시 정점 풀(`-gv_vertexPool`)
         uint8                   _bShadowCache{ SW_FALSE };                        ///< 서 있는 점광 · 스폿 그림자의 정적 캐시 층(`-gv_shadowCache`)
         uint8                   _bShadowCascadeCulling{ SW_FALSE };               ///< 방향광 그림자의 캐스케이드마다 컬링(`-gv_shadowCascadeCulling`)
-        uint8                   _bVirtualShadowMap{ SW_FALSE };                   ///< 방향광의 정적 그림자를 가상 그림자 페이지에 캐시한다(`-gv_virtualShadowMap`, 네이티브 bindless · GPU 컬링)
+        uint8                   _bVirtualShadowMap{ SW_FALSE };                   ///< 방향광의 정적 그림자를 가상 그림자 페이지에 캐시한다(`-gv_virtualShadowMap`, `FrameVirtualShadow::isSupported` · GPU 컬링)
         uint8                   _bMeshletCulling{ SW_TRUE };                      ///< `MATERIAL_MESHLET_CULLING` 배치의 주 시점 meshlet 컬링(`-gv_meshletCulling`)
         uint8                   _bStrandHair{ SW_TRUE };                          ///< 가닥 머리카락(`StrandHairComponent`)의 시뮬레이션과 그리기(`-gv_strandHair`, 컴퓨트 백엔드)
+        uint8                   _bWaterRipple{ SW_TRUE };                         ///< 물 잔물결 층(`WaterWakeComponent` 의 항적 · 물거품, `-gv_waterRipple`)
         uint8                   _bPSOAsync{ SW_TRUE };                            ///< 머티리얼 변형 PSO 를 빌더 스레드가 만든다(`-gv_psoAsync`)
         uint8                   _bMotionBlur{ SW_TRUE };                          ///< 모션 블러(사용자 설정 graphics.motionBlur, 설정 층이 끄면 끔 — `RenderSettings::isFeatureScaledOff`)
         uint8                   _bDepthOfField{ SW_TRUE };                        ///< 피사계 심도(설정 층이 끄면 끔 — `RenderSettings::isFeatureScaledOff`). 켜져도 렌즈 조리개가 0 이면 돌지 않는다
@@ -94,16 +95,16 @@ namespace sw
         [[nodiscard]] SW_API static Subscription subscribeOverride( RenderFrameSettingsOverride settingsOverride );
     };
 
-    /** @brief `SW_RENDER_FRAME_SETTINGS_OVERRIDE` 가 두는 정적 등록자입니다(공통 틀 `StaticRegistrar`). */
-    SW_DEFINE_STATIC_REGISTRAR( RenderFrameSettingsOverrideRegistrar, RenderFrameSettingsOverride, &RenderFrameSettings::subscribeOverride );
+    /** @brief `SW_RENDER_FRAME_SETTINGS_OVERRIDE` 가 두는 정적 등록자입니다(공통 틀 `StaticAutoRegister`). */
+    SW_DEFINE_STATIC_AUTO_REGISTER( RenderFrameSettingsOverrideAutoRegister, RenderFrameSettingsOverride, &RenderFrameSettings::subscribeOverride );
 } // namespace sw
 
 /**
  * @brief 렌더 설정 사본을 덮는 함수를 붙입니다(개발 전용 .cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다.
  * @details 진단 · 비교 스위치(컬링 끄기 · 배치 묶기 끄기 …)를 런타임 파일의 일반 변수로 두면 배포 바이너리가 그 스위치를 받는다 — 변수는 개발 도구에만 있고 런타임은 이 창구만 둔다.
  */
-#define SW_RENDER_FRAME_SETTINGS_OVERRIDE( id, settingsOverride )                       \
-    static const ::sw::RenderFrameSettingsOverrideRegistrar sw_renderFrameSettings_##id \
-    {                                                                                   \
-        settingsOverride                                                                \
+#define SW_RENDER_FRAME_SETTINGS_OVERRIDE( id, settingsOverride )                          \
+    static const ::sw::RenderFrameSettingsOverrideAutoRegister sw_renderFrameSettings_##id \
+    {                                                                                      \
+        settingsOverride                                                                   \
     }

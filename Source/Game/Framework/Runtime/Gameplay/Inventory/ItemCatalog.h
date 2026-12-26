@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -68,7 +69,7 @@ namespace sw
     using ItemFragmentRegistry = NamedEntryRegistry<ItemFragmentRegistration>;
 
     /** @brief `SW_GAME_ITEM_FRAGMENT` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( ItemFragmentRegistrar, ItemFragmentRegistration );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ItemFragmentAutoRegister, ItemFragmentRegistration );
 
     /** @brief 아이템 하나에 붙은 조각입니다. 값의 형식은 `_pType` 이 안다(`ItemDef::findFragment`). */
     struct ItemFragmentSlot
@@ -145,7 +146,7 @@ namespace sw
         PROPERTY()
         EnhanceFailResult _fail{ EnhanceFailResult::Keep };
         PROPERTY( Min = 0 )
-        int32 _gold{ 0 }; ///< 게임 안 통화(`Wallet::getDefaultCurrency`) 비용. 유료 재화와 잇지 않는다
+        int32 _gold{ 0 }; ///< 플레이어 지갑의 통화(`WalletComponent::getCurrency`) 비용. 유료 재화와 잇지 않는다
 
         /** @brief 지금까지 @p failCount 번 실패한 장비의 성공 확률(0..1)입니다. 굴림과 화면 표시가 이것 하나를 봅니다. */
         float32 computeChance( int32 failCount ) const
@@ -214,6 +215,9 @@ namespace sw
         int32 _value{ 0 }; ///< 팔 때 값
         PROPERTY()
         int32 _rarity{ 0 };
+        // shortcut: 품질은 아이템 정의에 하나다(큰 달걀은 다른 아이템), 같은 아이템이 수확마다 다른 품질을 가지면 `InventorySlot` 으로 올린다
+        PROPERTY( Min = 0 )
+        int32 _quality{ 0 }; ///< 태그 재료(`RecipeTagInputDef`)와 태그 취향(`BondTasteDef`)의 품질 조건이 본다
         PROPERTY( Name = "uniqueEquip" )
         hashed_string _uniqueEquipGroup{}; ///< 같은 값의 장비는 하나만 낀다(데스티니 2 의 경이 무기 · 방어구). 비면 제한이 없다
         PROPERTY( Name = "contentRule" )
@@ -255,6 +259,8 @@ namespace sw
         }
         /** @brief 태그 중 하나가 @p parentTag 이거나 그 하위 태그이면 true 입니다(`Armor.Heavy` 는 `Armor` 의 하위). */
         bool hasTagUnder( TagID parentTag ) const;
+        /** @brief `hasTagUnder` 이면서 품질이 @p minQuality 이상이면 true 입니다(태그로 고르는 재료 · 선물). */
+        bool matchesTag( TagID parentTag, int32 minQuality ) const { return _quality >= minQuality && hasTagUnder( parentTag ); }
         bool hasEquipConditions() const { return _listEquipCondition.empty() == false; }
         bool isEquipment() const { return _equipSlot.empty() == false; }
         /** @brief 한 개마다 상태(내구도 · 부옵션 · 칸 · 강화 · 진화 · 이전 횟수)가 생기면 true 입니다. 온라인 서버는 이런 아이템을 개수가 아니라 장비 개체로 발행합니다. */
@@ -315,6 +321,11 @@ namespace sw
         const EnhanceLevelDef* findEnhanceLevel( const ItemDef& def, int32 level ) const;
         /** @brief 능력치 → 어트리뷰트 대응 목록입니다. */
         const vector<ItemStatAttributeDef>& getStatAttributes() const { return _statAttributeCatalog.getAll(); }
+        /**
+         * @brief 아이템 · 강화 단계의 능력치 이름이 모두 @p listName 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다.
+         * @details 한 게임만 쓰는 표에 부른다. 여러 게임이 함께 쓰는 표(`common.items.xml`)는 저마다 다른 이름을 읽으므로 부르지 않는다.
+         */
+        [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> listName ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "ItemCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -336,11 +347,11 @@ namespace sw
  * @param varName 파일 안에서 유일한 이름 조각
  */
 #define SW_GAME_ITEM_FRAGMENT( varName, TFragment ) \
-    SW_STATIC_REGISTRATION( itemFragment, ::sw::ItemFragmentRegistration, ::sw::ItemFragmentRegistrar, varName, TFragment::kFragmentName, &::sw::ItemFragmentRegistration::readFragment<TFragment> )
+    SW_STATIC_REGISTRATION( itemFragment, ::sw::ItemFragmentRegistration, ::sw::ItemFragmentAutoRegister, varName, TFragment::kFragmentName, &::sw::ItemFragmentRegistration::readFragment<TFragment> )
 
 /**
  * @brief 읽기 함수 없이 조각 이름 @p elementName 만 올립니다(`namespace sw` 안, 파일 범위). 읽기는 그 조각을 원문으로 맡는다(`ItemOpaqueFragment`).
  * @details 선언 표(`ItemCatalog.cpp`)에 없는 이름을 '선언했지만 키트가 올라오지 않은 조각' 으로 쓰는 테스트가 자기 파일에서 올린다.
  */
 #define SW_GAME_ITEM_FRAGMENT_NAME_ONLY( varName, elementName ) \
-    SW_STATIC_REGISTRATION( itemFragment, ::sw::ItemFragmentRegistration, ::sw::ItemFragmentRegistrar, varName, elementName, nullptr )
+    SW_STATIC_REGISTRATION( itemFragment, ::sw::ItemFragmentRegistration, ::sw::ItemFragmentAutoRegister, varName, elementName, nullptr )

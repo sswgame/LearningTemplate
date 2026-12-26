@@ -203,7 +203,18 @@ namespace sw
         // 크기가 같은 밉 0 · 면 0 이다(공용 입구가 맞췄다). 형식이 같으면 복사(vkCmdCopyImage)이고, RGBA8 ↔ BGRA8 이면 형식 변환을 하는 블릿이다 — 장치가 두 형식의
         // BLIT_SRC · BLIT_DST 를 가질 때만 공용 입구가 받는다(`_bBlitChannelSwizzle`). 크기가 같아 NEAREST 가 그대로 옮긴다.
         // https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdCopyImage.html · https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdBlitImage.html
-        if ( blit.isChannelSwizzle() )
+        // 원본이 멀티샘플이면 리졸브다(원본 샘플 수 ≠ 1 · 대상 1, 색 형식 같음 — https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdResolveImage.html).
+        if ( blit.isResolve() )
+        {
+            VkImageResolve region{};
+            region.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+            region.srcSubresource.layerCount = 1;
+            region.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+            region.dstSubresource.layerCount = 1;
+            region.extent                    = { blit.getWidth(), blit.getHeight(), 1 };
+            vkCmdResolveImage( cmd, sourceImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, destinationImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region );
+        }
+        else if ( blit.isChannelSwizzle() )
         {
             const VkOffset3D extent{ static_cast<int32>( blit.getWidth() ), static_cast<int32>( blit.getHeight() ), 1 };
             VkImageBlit      region{};

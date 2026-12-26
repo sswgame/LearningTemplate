@@ -8,7 +8,7 @@
  *     <MaterialGraphNodeLibraryDef formatVersion="0">
  *         <_listKind>
  *             <MaterialGraphNodeKindDef _name="HeightTint" _category="Hub" _inputs="Color:float3!|Height:float=0.5"
- *                                    _outputs="Out:float3=tintByHeight( $Color, $Height )" _include="dev/shaders/custom/wave_bands.hlsli" />
+ *                                    _outputs="Out:float3=tintByHeight( $Color, $Height )" _include="guid:<wave_bands.hlsli 의 32자>" />
  *         </_listKind>
  *     </MaterialGraphNodeLibraryDef>
  * @endcode
@@ -22,6 +22,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -47,7 +48,7 @@ namespace sw
         PROPERTY( Meta = "NotLocalizable", Tooltip = "Settings 'Name:type=default', split by '|'" )
         string _settings{};
         PROPERTY( Tooltip = "Shader header (.hlsli under a shaders folder) whose functions the expressions call; pasted once into each material that uses the kind" )
-        string _include{};
+        DataPath _include{};
     };
 
     /** @brief 노드 종류 선언 파일 하나입니다(`*.matnodes.xml`). */

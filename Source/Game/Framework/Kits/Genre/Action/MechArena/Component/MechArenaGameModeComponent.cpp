@@ -20,6 +20,8 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
@@ -45,6 +47,7 @@ namespace sw
         , _hangar{}
         , _listSortie{}
         , _simulation{}
+        , _bBotIdle{ SW_FALSE }
         , _listEvent{}
     {
     }
@@ -210,6 +213,47 @@ namespace sw
         return pLivery != nullptr ? string( pLivery->_id.c_str() ) : string( "(none)" );
     }
 
+    string MechArenaGameModeComponent::describePlayerMech() const
+    {
+        const MechPilot* const pPilot = _simulation.has_value() ? _simulation->findPilot( kPlayer ) : nullptr;
+        return pPilot != nullptr && pPilot->getMech() != nullptr ? string( pPilot->getMech()->_id.c_str() ) : string( "(none)" );
+    }
+
+    optional<int32> MechArenaGameModeComponent::findPlayerLockTarget() const
+    {
+        return _simulation.transform( []( const MechArenaSimulation& world )
+        { return world.findLockedPilot( kPlayer ).value_or( constant::invalid_index::kInt32 ); } );
+    }
+
+    optional<float32> MechArenaGameModeComponent::findPlayerBoostHeat() const
+    {
+        const MechPilot* const pPilot = _simulation.has_value() ? _simulation->findPilot( kPlayer ) : nullptr;
+        return pPilot != nullptr ? optional<float32>( pPilot->_boost.getRatio() ) : nullopt;
+    }
+
+    optional<int32> MechArenaGameModeComponent::findPlayerOverheated() const
+    {
+        const MechPilot* const pPilot = _simulation.has_value() ? _simulation->findPilot( kPlayer ) : nullptr;
+        return pPilot != nullptr ? optional<int32>( pPilot->_boost.isOverheated() ? 1 : 0 ) : nullopt;
+    }
+
+    bool MechArenaGameModeComponent::devHurt( int32 pilot, float32 damage )
+    {
+        const bool bPilotFound = isAcceptingInput() && requireSimulation().findPilot( pilot ) != nullptr;
+        if ( bPilotFound == false || damage <= 0.0f )
+            return false;
+        requireSimulation().applyDamage( constant::invalid_index::kInt32, pilot, damage, 0.0f, Duration::zero() );
+        return true;
+    }
+
+    bool MechArenaGameModeComponent::devPlace( int32 pilot, float32 x, float32 z )
+    {
+        if ( isAcceptingInput() == false || requireSimulation().findPilot( pilot ) == nullptr )
+            return false;
+        requireSimulation().teleport( pilot, float3{ x, 0.0f, z } );
+        return true;
+    }
+
     void MechArenaGameModeComponent::onGameStarted()
     {
         SW_LOG_INFO_ID( "MechArena.Started", "[MechArena] %# pilots, gauge %# against %# - the player input arrives as commands", requireSimulation().getPilotCount(), getPlayerGauge(), requireSimulation().getTeamGauge( kEnemyTeam ) );
@@ -305,7 +349,7 @@ namespace sw
         const bool        bDecision = hand._think.updateRepeat( step, _botThink, true );
         const MechPilot&  self      = *requireSimulation().findPilot( pilot );
         MechInput         input;
-        if ( self._state != MechPilotState::Active ) // 못 뛰는 조종사는 가까운 적을 찾지 않는다
+        if ( self._state != MechPilotState::Active || _bBotIdle == SW_TRUE ) // 못 뛰는 조종사는 가까운 적을 찾지 않는다
             return input;
         const optional<int32> target = findNearestEnemy( pilot );
         if ( target.has_value() == false )
@@ -359,6 +403,8 @@ namespace sw
         {
             const hashed_string sound = findEventSound( event );
             getSoundQueue().queueEvent( sound );
+            if ( event._kind != MechArenaEvent::Kind::Fired && event._pilot.has_value() ) // 사격은 초마다 여러 번이라 남기지 않는다
+                SW_LOG_INFO_ID( "MechArena.Event", "[MechArena] %# - pilot %#, '%#', value %#", getEnumName( event._kind ), *event._pilot, event._id.c_str(), event._value );
             if ( event._kind == MechArenaEvent::Kind::Destroyed )
             {
                 SW_LOG_INFO_ID( "MechArena.Destroyed", "[MechArena] pilot %# destroyed, gauge %# against %#", event._pilot.value(), getPlayerGauge(), requireSimulation().getTeamGauge( kEnemyTeam ) );

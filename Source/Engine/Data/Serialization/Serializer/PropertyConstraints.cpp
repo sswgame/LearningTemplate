@@ -195,7 +195,10 @@ namespace sw
             }
 
             /** @brief 읽기 검사(`REFLECT( ReadValidate )`)가 오류를 적지 않으면 true 입니다. */
-            static bool isReadValid( const TypeInfo& typeInfo, const ObjectAddress instance ) { return ReflectionValidation::validateRead( typeInfo, instance.get() ).hasError() == false; }
+            static bool isReadValid( const TypeInfo& typeInfo, const ObjectAddress instance )
+            {
+                return ReflectionValidation::validateRead( typeInfo, instance.get(), engine::getSubsystem<TypeRegistry>() ).hasError() == false;
+            }
         };
     } // namespace
 
@@ -227,6 +230,14 @@ namespace sw
             return false;
         // 이름 형식은 "None" 도 빈 이름이다(FName 의 None — 읽으면 빈 이름이 된다). 글만 보면 적힌 것으로 보여 데이터의 빈 필수 칸을 놓친다.
         return pWrittenText->empty() || hashed_string( *pWrittenText ).empty();
+    }
+
+    bool PropertyConstraints::isDeclaredNonEmptyButEmpty( const PropertyInfo& prop, const ObjectAddress instance )
+    {
+        if ( prop._metadata->hasFlag( PropertyMetadataFlag::kNonEmpty ) == false )
+            return false;
+        const ISequenceContainerWrapper* const pSequence = prop.findFlatSequence();
+        return pSequence != nullptr && pSequence->getSize( prop.getRawPointer( instance.get() ) ) == 0;
     }
 
     bool PropertyConstraints::isRequiredEnumTable( const PropertyInfo& prop )

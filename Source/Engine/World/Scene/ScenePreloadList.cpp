@@ -9,6 +9,7 @@
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ComponentAssetPathUtil.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -26,7 +27,7 @@ namespace sw
             /** @brief 프리로드할 에셋 경로인가 — 확장자가 있고(내장 id 가 아니고) 씬 파일(저작본 · 쿠킹본)이 아니다. */
             static bool isPreloadable( string_view path )
             {
-                const string_view extension = PathText::getExtension( path );
+                const string_view extension = PathUtil::getExtension( path );
                 if ( extension.empty() )
                     return false;
                 return SceneDocument::kAssetType.findSuffix( path, { AssetSuffixRole::CookSource, AssetSuffixRole::Cooked } ) == nullptr;
@@ -53,7 +54,7 @@ namespace sw
                 {
                     const string_view path = value.getPath();
                     if ( ScenePreloadListInternal::isPreloadable( path ) )
-                        outListPath.push_back( PathText::normalizeSeparators( path ) );
+                        outListPath.push_back( PathUtil::normalizeSeparators( path ) );
                 } ) );
             }
         } );
@@ -76,35 +77,16 @@ namespace sw
 
     bool ScenePreloadList::read( const AssetID& assetID, vector<string>& outListPath )
     {
-        const string_view listAssetID = assetID.view();
         outListPath.clear();
-        JSONDocument document;
-        if ( document.loadAsset( assetID ) == false )
+        auto [file, bValid] = JSONFields::readAsset<ScenePreloadListFile>( assetID );
+        if ( bValid == false )
         {
-            SW_LOG_ERROR_ID( "ScenePreloadList.ScenePreloadListCould", "Scene preload list '%#' could not be read: %#", listAssetID, document.getLastError().c_str() );
+            SW_LOG_ERROR_ID( "ScenePreloadList.ScenePreloadListCould", "Scene preload list '%#' could not be read (the log above names the key)", assetID.view() );
             return false;
         }
-        const JSONValue root    = document.getRoot();
-        uint32          version = 0;
-        if ( root.readMember( "version", Requirement::Required, version ) == false || kFormat.accept( version, listAssetID ) == false )
-            return false; // 칸이 없으면 readMember 가 알렸다
-        const JSONValue paths = root.get( "paths" );
-        if ( paths.isArray() == false )
-        {
-            SW_LOG_ERROR_ID( "ScenePreloadList.ScenePreloadListNo", "Scene preload list '%#' has no 'paths' array", listAssetID );
+        if ( kFormat.accept( file._version, assetID.view() ) == false )
             return false;
-        }
-        for ( size_t index = 0; index < paths.size(); ++index )
-        {
-            const optional<string> path = paths.at( index ).read<string>();
-            if ( path.has_value() == false )
-            {
-                outListPath.clear();
-                SW_LOG_ERROR_ID( "ScenePreloadList.ScenePreloadListPath", "Scene preload list '%#': path %# is not a string", listAssetID, static_cast<uint32>( index ) );
-                return false;
-            }
-            outListPath.push_back( *path );
-        }
+        outListPath = std::move( file._listPath );
         return true;
     }
 } // namespace sw

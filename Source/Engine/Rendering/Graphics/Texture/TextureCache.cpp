@@ -6,8 +6,9 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/AsyncLoadSlot.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
+#include "Core/Concurrency/AsyncLoadResult.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -50,8 +51,6 @@
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
-
-#include <condition_variable>
 
 // 캐시의 내부 상태(`TextureCache::Impl`)다 — 이 파일만 쓴다(옛 핫 리로드 파일과 나눠 쓰던 헤더를 합쳤다).
 namespace sw
@@ -159,7 +158,7 @@ namespace sw
         };
         using EntryTable = AssetRefCountTable<EntryPolicy>;
         /** @brief 범위 읽기 하나의 결과입니다. IO 완료(다른 스레드)가 바이트를 넣고 단계를 올리고, 렌더 스레드는 단계가 `Pending` 이 아닐 때만 바이트를 만진다. */
-        using StreamingReadResult = AsyncLoadSlot<vector<uint8>>;
+        using StreamingReadResult = AsyncLoadResult<vector<uint8>>;
         /** @brief 읽는 중이거나 읽었고 제출을 기다리는 밉 요청입니다(`updateStreaming`). 바이트는 결과가 쥐고, 제출하거나 버릴 때 놓는다. */
         struct StreamingRead
         {
@@ -192,7 +191,7 @@ namespace sw
         mutex                        _bakeMutex;
         shared_mutex                 _mutex;
         /// @brief 항목의 `_bLoading` 이 내려갈 때 깨운다. 태스크 대기가 아니다 — 맵 잠금 아래의 항목 상태를 기다리고, 올리는 쪽(`reload` · `resizeRenderTarget`)은 태스크 없이 디바이스 스레드에서 돈다.
-        std::condition_variable_any                             _cvLoaded;
+        condition_variable                                      _cvLoaded;
         mutex                                                   _placeholderMutex;               ///< 자리 텍스처를 올리는 쪽 하나만(`ensurePlaceholderTextures`)
         atomic<Texture2D*>                                      _pLoadingPlaceholder{ nullptr }; ///< 예약한 번호가 처음 가리킬 로드 중 텍스처(이 캐시가 참조 하나를 쥔다)
         atomic<Texture2D*>                                      _pMissingPlaceholder{ nullptr }; ///< 실패한 로드의 번호를 다시 묶을 누락 체커(이 캐시가 참조 하나를 쥔다)
@@ -803,7 +802,7 @@ namespace sw
         const uint32 maxCount = maxUpgrades.getMaxCount();
         if ( pDevice == nullptr )
             return 0;
-        const bool bFinishThisFrame = engine::getRunPolicy().shouldFinishAssetJobsEachFrame();
+        const bool bFinishThisFrame = DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
         uint32     upgradedCount    = 0;
         // 항목의 올리는 중 표시를 내리고 결과를 반영한다 — 마지막 참조가 그사이 놓였으면 표에서 지우고 잠금 밖에서 내린다(`reload` 와 같다).
         const auto completeUpgrade = [this, pDevice, &upgradedCount]( const string& key, bool bUpgraded, const RHIBindlessTexture& retired )
@@ -1352,6 +1351,28 @@ namespace sw
         return count;
     }
 
+    uint64 TextureCache::computeResidentBytes() const
+    {
+        uint64                         byteCount = 0;
+        ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
+        for ( const auto& [key, entry] : _impl->_entryTable )
+        {
+            const bool bStable = entry._bPublished && entry._bLoading == false && entry._bUpgrading == false; // 바꾸는 중인 크기는 렌더 스레드의 것이다
+            if ( bStable == false || entry._texture == nullptr )
+                continue;
+            const Texture2D& texture = *entry._texture;
+            if ( texture.isRenderTarget() )
+                continue;
+            for ( uint32 mip = 0; mip < texture.getMipCount(); ++mip )
+            {
+                RHITextureMipSpan span{};
+                if ( RHITextureMipSpan::computeLayout( texture.getFormat(), texture.getWidth(), texture.getHeight(), mip, span ) )
+                    byteCount += span._sizeBytes;
+            }
+        }
+        return byteCount;
+    }
+
     bool TextureCache::isRenderTargetPath( string_view relativePath )
     {
         return StringUtil::startsWith( relativePath, string_view{ kRenderTargetPrefix }, TextCase::IgnoreCase );
@@ -1696,15 +1717,15 @@ namespace sw
         _impl->_entryTable.dropRetention();
     }
 
-    // isCachedIn · countCachedIn 이 넘긴 잠금을 잡고 본다. 분석은 인자로 넘긴 잠금과 표를 잇지 못한다.
+    // AssetRefCountTable::isCached · getCachedCount 가 넘긴 잠금을 잡고 본다. 분석은 인자로 넘긴 잠금과 표를 잇지 못한다.
     bool TextureCache::isCached( string_view relativePath ) const SW_NO_THREAD_SAFETY_ANALYSIS
     {
-        return _impl != nullptr && isCachedIn( _impl->_entryTable, _impl->_mutex, relativePath );
+        return _impl != nullptr && _impl->_entryTable.isCached( _impl->_mutex, relativePath );
     }
 
     size_t TextureCache::getCachedCount() const SW_NO_THREAD_SAFETY_ANALYSIS
     {
-        return _impl != nullptr ? countCachedIn( _impl->_entryTable, _impl->_mutex ) : 0;
+        return _impl != nullptr ? _impl->_entryTable.getCachedCount( _impl->_mutex ) : 0;
     }
 
     void TextureCache::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const

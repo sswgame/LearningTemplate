@@ -67,6 +67,7 @@ namespace sw
         , _spawnInterval{}
         , _authority{ authority }
         , _bActivatorInside{ SW_FALSE }
+        , _bWasActiveSelf{ SW_TRUE }
         , _bOnce{ SW_TRUE }
         , _bIgnoreSpawnInside{ SW_FALSE }
         , _bEnterActionsBroken{ SW_FALSE }
@@ -76,6 +77,7 @@ namespace sw
     void TriggerComponent::onBeginPlay()
     {
         Component::onBeginPlay();
+        _bWasActiveSelf = isActiveSelf();
         markAppeared();
         refreshSubTicks();
     }
@@ -110,10 +112,9 @@ namespace sw
         }
         const GameObjectManager& manager = context.getManager();
         if ( _bIgnoreSpawnInside )
-            _spawnInterval.advance( manager );                                                       // 거리 판정의 나타남 창(`isSampledSpawnEntry`)
-        const bool bSpentHere        = _bOnce && _progressFlag.isValid() == false && _fireCount > 0; // 플래그로 적는 볼륨은 활성자마다 다를 수 있어(플레이어별 기록) 계속 잰다
-        const bool bNothingToMeasure = _radius <= 0.0f || bSpentHere;
-        if ( bNothingToMeasure )
+            _spawnInterval.advance( manager ); // 거리 판정의 나타남 창(`isSampledSpawnEntry`)
+        // 한 번만 하는 볼륨도 발동한 뒤에 계속 잰다 — 멈추면 "안" 이 굳어 나간 것을 모른다. 두 번째 발동은 `activate` 가 막는다.
+        if ( _radius <= 0.0f )
             return;
         const GameObject*     pActivator  = manager.resolveGameObject( _activator );
         const SceneComponent* pSelf       = findOwnerScene();
@@ -186,7 +187,9 @@ namespace sw
         actionContext._world.set<ActionTargetContextKey>( pTarget );
         actionContext._world.set<ActionSourceContextKey>( &source );
         actionContext._pOwner = pTarget;
-        bool bDone            = false;
+        if ( GameFlags* const pFlags = IGameFlagsOwner::findOpen( findManager() ) ) // `flag.set` 이 적는 판 상태(감시 값 `Session.Flag` 와 같은 것)
+            actionContext._world.set<GameFlagsWriteContextKey>( pFlags );
+        bool bDone = false;
         for ( const GameActionCall& call : _listEnterCall )
         {
             // 실패(받는 쪽 계약 없음 · 이 월드의 판정 자리 아님)는 동작 추적(`action.trace`)이 남긴다 — 다음 동작은 그대로 부른다(지역 모듈과 같다).
@@ -209,12 +212,34 @@ namespace sw
             return;
         if ( _radius > 0.0f && overlap._pOther->getHandle() == _activator )
             return;
+        onBodyOverlapped( *overlap._pOther );
         // 나타남의 진입을 받지 않는 볼륨 — 이 쌍의 다음 진입은 이탈 뒤에만 오므로(트리거 계약) 따로 기억할 것이 없다.
         const GameObjectManager* pManager     = findManager();
         const bool               bChecksSpawn = _bIgnoreSpawnInside && pManager != nullptr;
         if ( bChecksSpawn && _spawnInterval.isOverlapSpawnEntry( *pManager, overlap ) )
             return;
         onBodyEntered( *overlap._pOther );
+    }
+
+    void TriggerComponent::deliverOverlaps( GameObjectManager& manager, bool bBegin )
+    {
+        vector<uint64> listOther;
+        manager.getSubsystem<ScenePhysicsSubsystem>().getOverlapTracker().collectOverlappingBodies( getOwner().getObjectID(), listOther );
+        for ( const uint64 otherID : listOther )
+        {
+            // 앞 몸의 진입 동작이 볼륨을 끄거나 없앴을 수 있다.
+            const bool bStopped = isPendingDestroy() || ( bBegin && isActiveInHierarchy() == false );
+            if ( bStopped )
+                return;
+            OverlapInfo overlap;
+            overlap._pOther              = manager.findGameObjectByID( otherID );
+            overlap._bSelfTrigger        = SW_TRUE;
+            overlap._bOtherSpawnedInside = bBegin ? SW_TRUE : SW_FALSE; // 다시 켜짐은 나타남이다 — 그 사이 돈 물리 스텝 수에 기대지 않는다
+            if ( bBegin )
+                handleOverlapBegin( overlap );
+            else
+                handleOverlapEnd( overlap );
+        }
     }
 
     void TriggerComponent::onOwnerActiveInHierarchyChanged()
@@ -232,6 +257,24 @@ namespace sw
         {
             _bActivatorInside = false; // 컴포넌트를 끄고 켜도 위와 같다
             markAppeared();
+            const GameObjectManager* const pManager = findManager();
+            const bool                     bChanged = ( _bWasActiveSelf == SW_TRUE ) != isActiveSelf();
+            _bWasActiveSelf                         = isActiveSelf();
+            // 콜라이더는 켜진 채라 물리는 사건을 내지 않고, 꺼진 컴포넌트에는 사건이 오지 않는다(`GameObjectEvents::listen`) — 겹친 몸을 스스로 내보내고 들인다.
+            if ( bChanged && pManager != nullptr )
+            {
+                // 틱 뒤 일은 값을 붙잡지 못한다(명령 버퍼 규칙) — 진입과 이탈을 따로 건다.
+                if ( isActiveSelf() )
+                {
+                    pManager->executeOrDeferPostTickOnComponent( *this, []( TriggerComponent& self, GameObjectManager& manager )
+                    { self.deliverOverlaps( manager, true ); } );
+                }
+                else
+                {
+                    pManager->executeOrDeferPostTickOnComponent( *this, []( TriggerComponent& self, GameObjectManager& manager )
+                    { self.deliverOverlaps( manager, false ); } );
+                }
+            }
         }
         const bool bSubTickProperty = propertyName == SW_PROPERTY_NAME( TriggerComponent, _radius ) || propertyName == SW_PROPERTY_NAME( TriggerComponent, _cooldown );
         if ( bSubTickProperty && hasBegunPlay() )
@@ -277,6 +320,12 @@ namespace sw
     bool TriggerComponent::hasActivatorTag( const GameObject& object ) const
     {
         return _activatorTag.isValid() == false || object.getTags().hasTag( _activatorTag );
+    }
+
+    optional<GameObjectHandle> TriggerComponent::findMeasuredOccupant() const
+    {
+        const bool bInside = usesDistance() && _bActivatorInside;
+        return bInside ? optional<GameObjectHandle>{ _activator } : nullopt;
     }
 
     GameObject* TriggerComponent::resolveMutableActivator( const GameObject& activator ) const

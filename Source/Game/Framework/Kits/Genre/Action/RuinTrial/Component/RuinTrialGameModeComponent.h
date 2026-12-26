@@ -2,7 +2,7 @@
  * @file RuinTrialGameModeComponent.h
  * @brief 폐허 시련 키트(`Game_RuinTrial`)의 디렉터 — 장비를 고르고 한 판(`RuinTrialEncounter`)을 진행합니다.
  * @details 거인을 쓰러뜨리면 `Win`, 죽음이 한도를 넘으면 `Lose` 입니다. 흑백 화면(고스트 오브 쓰시마의 쿠로사와 모드)은 규칙이 아닌 화면 설정이라 디렉터가 듭니다.
- *          시나리오: `dev/automation/ruin_trial/`.
+ *          시나리오: `dev/game/automation/ruin_trial/`.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -66,6 +66,14 @@ namespace sw
         optional<float32> findPlayerHealth() const;
         FUNCTION( Watch = "RuinTrial.BossHealth", Tooltip = "Giant health ratio, 0 to 1" )
         optional<float32> findBossHealth() const;
+        FUNCTION( Watch = "RuinTrial.BossWindup", Tooltip = "Seconds until the giant's telegraphed blow lands (0: no blow coming)" )
+        optional<float32> findBossWindup() const;
+        FUNCTION( Watch = "RuinTrial.Parries", Tooltip = "Blows parried in this run" )
+        optional<int32> findParries() const;
+        FUNCTION( Watch = "RuinTrial.GuardCounters", Tooltip = "Guard counters landed in this run" )
+        optional<int32> findGuardCounters() const;
+        FUNCTION( Watch = "RuinTrial.Criticals", Tooltip = "Hits landed on a poise-broken target in this run" )
+        optional<int32> findCriticals() const;
         FUNCTION( Watch = "RuinTrial.PlayerX", Tooltip = "Player position x" )
         optional<float32> findPlayerX() const;
         FUNCTION( Watch = "RuinTrial.PlayerZ", Tooltip = "Player position z" )
@@ -102,6 +110,10 @@ namespace sw
         optional<int32> findDeaths() const;
         FUNCTION( Watch = "RuinTrial.Revives", Tooltip = "Player revives in this run" )
         optional<int32> findRevives() const;
+        FUNCTION( Watch = "RuinTrial.Dismounts", Tooltip = "Times a heavy hit threw the player off the mount in this run" )
+        optional<int32> findDismounts() const;
+        FUNCTION( Watch = "RuinTrial.Flasks", Tooltip = "Healing flasks left in this life" )
+        optional<int32> findFlasks() const;
         FUNCTION( Watch = "RuinTrial.Recoveries", Tooltip = "Bloodstains recovered in this run" )
         optional<int32> findRecoveries() const;
         FUNCTION( Watch = "RuinTrial.StandoffWins", Tooltip = "Standoffs won in this run" )

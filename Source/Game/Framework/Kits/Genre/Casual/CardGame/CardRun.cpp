@@ -38,6 +38,13 @@ namespace sw
         return optional<CardRun>{ std::move( run ) };
     }
 
+    CardRunPhase CardRun::getNodePhase( const CardRunDef& def, const hashed_string& kind )
+    {
+        if ( def.isBattleKind( kind ) )
+            return CardRunPhase::Battle;
+        return kind == def._restKind ? CardRunPhase::Rest : CardRunPhase::Altar;
+    }
+
     bool CardRun::chooseNode( const CardBattleCatalog& catalog, int32 nodeIndex )
     {
         if ( _step != CardRunPhase::Map )
@@ -46,16 +53,9 @@ namespace sw
         if ( pDef == nullptr || _map.moveTo( nodeIndex ) == false )
             return false;
         const hashed_string& kind = _map.findNode( nodeIndex )->_kind;
-        if ( kind == hashed_string( "Rest" ) )
-        {
-            _step = CardRunPhase::Rest;
+        _step                     = getNodePhase( *pDef, kind );
+        if ( _step != CardRunPhase::Battle )
             return true;
-        }
-        if ( kind == hashed_string( "Altar" ) )
-        {
-            _step = CardRunPhase::Altar;
-            return true;
-        }
         vector<hashed_string> listEnemy;
         for ( const CardRunEncounterDef& encounter : pDef->_listEncounter )
         {
@@ -64,7 +64,6 @@ namespace sw
         }
         // 카탈로그가 상대 없는 종류를 읽을 때 거절하고, 지도의 종류는 그 카탈로그의 규칙에서 나온다.
         _enemyID = listEnemy[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( listEnemy.size() ) - 1 ) )];
-        _step    = CardRunPhase::Battle;
         return true;
     }
 
@@ -256,6 +255,12 @@ namespace sw
     {
         const RunNode* pNode = _map.findNode( _map.getCurrent() );
         return pNode != nullptr ? pNode->_floor : RunMap::kStart;
+    }
+
+    int32 CardRun::getColumn() const
+    {
+        const RunNode* pNode = _map.findNode( _map.getCurrent() );
+        return pNode != nullptr ? pNode->_column : RunMap::kStart;
     }
 
     void CardRun::serializeState( StateIO& io )

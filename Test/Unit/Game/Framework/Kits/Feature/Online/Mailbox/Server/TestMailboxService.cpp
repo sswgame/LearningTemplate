@@ -75,7 +75,7 @@ namespace
 
         ~MailboxFixture() { _service.shutdown(); }
 
-        void update( UnixMilliseconds now = kNow ) { test::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ now } ); }
+        void update( UnixMilliseconds now = kNow ) { test::OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ now } ); }
 
         template <typename TMethod>
         OnlineResult<typename TMethod::Reply> call( const typename TMethod::Request& request, const NetIdempotencyKey& key = NetIdempotencyKey{}, UnixMilliseconds now = kNow )
@@ -540,7 +540,7 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
     test::OnlineRuntimeFixture rig;
     {
         const expected<void> result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( onlineJSON.view() ), kNow );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     const int32 clientIndex = rig._clients.connect( test::OnlineRuntimeFixture::kPort, { &client } );
     client.initialize( &rig._clients.getClient( clientIndex ) );

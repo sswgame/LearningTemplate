@@ -10,11 +10,12 @@
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 
 namespace sw
 {
-    SW_ASSET_TYPE( MaterialGraphNodeLibrary, MaterialGraphNodeLibraryDef::kAssetType );
+    // 검사는 선언 파일의 모양(모르는 칸 · 판 · 겹친 이름)까지다. 식의 뜻은 종류를 등록표에 올려야 알 수 있어 `MaterialGraphNodeLibrary::addKinds` 가 본다.
+    SW_ASSET_TYPE( MaterialGraphNodeLibrary, MaterialGraphNodeLibraryDef::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<MaterialGraphNodeLibraryDef>() ) );
 
     namespace
     {
@@ -118,7 +119,7 @@ namespace sw
             pEntry->_source                        = string{ sourceID };
             const MaterialGraphNodeKindDef& stored = pEntry->_decl;
             pEntry->_pKind                         = make_unique<MaterialGraphNodeKind>( stored._name.c_str(), stored._category.c_str(), stored._inputs.c_str(), stored._outputs.c_str(), stored._settings.c_str(), "",
-                                                                                         MaterialGraphNodeRole::Snippet, stored._include.c_str(), pEntry->_source.c_str() );
+                                                                                         MaterialGraphNodeRole::Snippet, stored._include.isSet() ? stored._include.c_str() : "", pEntry->_source.c_str() );
             const utf8* pProblem                   = pEntry->_pKind->findProblem();
             if ( pProblem == nullptr && StringUtil::isIdentifier( decl._name ) == false )
                 pProblem = "the kind name is not an identifier";

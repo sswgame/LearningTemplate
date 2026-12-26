@@ -52,6 +52,10 @@ namespace sw
      */
     struct SW_API UIAnimatedProperty
     {
+
+        /** @brief 곡선 @p curve 로 진행 @p normalizedTime(0 ~ 1)의 가중치를 구합니다(`BlendCurveDef::evaluateEasing`, 지수 2). 넘치는 곡선은 0..1 밖 값을 낸다. */
+        static float32 evaluateCurve( BlendCurve curve, float32 normalizedTime );
+
         UIPropertyPath      _path{}; ///< 루트 필드부터 잎 필드까지의 연쇄입니다.
         UIAnimatedValueKind _kind{ UIAnimatedValueKind::None };
         uint8               _componentCount{ 0 };                        ///< Float 의 성분 수입니다(1 ~ 4).
@@ -73,6 +77,4 @@ namespace sw
         [[nodiscard]] bool writeValue( Widget& widget, const UIAnimatedValue& value ) const;
     };
 
-    /** @brief 곡선 @p curve 로 진행 @p normalizedTime(0 ~ 1)의 가중치를 구합니다(`BlendCurveDef::evaluateEasing`, 지수 2). 넘치는 곡선은 0..1 밖 값을 낸다. */
-    SW_API float32 evaluateUICurve( BlendCurve curve, float32 normalizedTime );
 } // namespace sw

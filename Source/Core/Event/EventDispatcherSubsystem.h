@@ -7,6 +7,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Event/EventBase.h"
@@ -16,8 +17,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
-
-#include <thread>
 
 namespace sw
 {
@@ -56,7 +55,7 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 구독은 건 쪽이 복원 때 다시 걸고, 큐는 키를 찍기 전에 비운다(`ControlSceneRewindTarget::captureKey`)
         /** @brief 서브시스템 이름입니다. 초기화 · 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)만 컬렉션이 정한다. */
-        SW_SUBSYSTEM_NAME( "Event" );
+        SW_SUBSYSTEM_NAME( "Event", MemoryTag::EngineMisc );
 
         void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
         const utf8* findGameInstanceStateName() const override;
@@ -153,7 +152,7 @@ namespace sw
         }
 
         /** @brief 큐에 쌓인 이벤트를 모두 브로드캐스트하고 프레임 아레나를 되감습니다. */
-        void processEvents();
+        void processEvents( const ScopedMemoryTag& memoryScope );
 
         /** @brief 큐에 쌓인 이벤트를 나누지 않고 버립니다(구독은 남는다). 버스 스레드에서 부릅니다. 되감기가 버린 시간선의 이벤트를 지우는 자리다. */
         void discardQueuedEvents();
@@ -198,10 +197,13 @@ namespace sw
         void assertBusThread() const;
 
         /**
-         * @brief 큐에 남은 이벤트의 소멸자를 부릅니다. `_queueSpinLock` 을 잡은 채로 부르십시오.
-         * @details 아레나를 되감으면 메모리만 돌아올 뿐이고, 소멸자는 여기서만 불립니다.
+         * @brief 큐에 남은 이벤트를 채널 큐에서 떼어 사슬 하나(`EventBase::_next`)로 넘깁니다. `_queueSpinLock` 을 잡은 채로 부르십시오.
+         * @details 소멸자는 여기서 부르지 않는다 — 떼어 낸 쪽이 잠금을 놓은 뒤 `destroyEvents` 로 부른다(소멸자가 다시 `push` 해도 잠금을 다시 잡지 않는다).
          */
-        void removeQueuedEvents() SW_REQUIRES_LOCK( _queueSpinLock );
+        [[nodiscard]] EventBase* detachQueuedEvents() SW_REQUIRES_LOCK( _queueSpinLock );
+
+        /** @brief 사슬 @p pHead 의 이벤트마다 소멸자를 부릅니다. 아레나를 되감으면 메모리만 돌아올 뿐이라 소멸자는 따로 불러야 한다. 잠금 밖에서 부릅니다. */
+        static void destroyEvents( EventBase* pHead );
 
         /** @brief 구독 표의 키(채널, 이벤트 타입)입니다. 해시는 `DefaultHash` 가 `computeHash` 로 고른다. */
         struct ChannelTypeKey
@@ -255,7 +257,7 @@ namespace sw
          * @brief 큐를 비우는 스레드입니다. 첫 `processEvents` 가 정합니다. 기본값이면 아직 주인이 없습니다.
          * @details `isBusThread` 가 배포본에서도 묻습니다 — 다른 스레드가 읽으므로 원자값입니다.
          */
-        atomic<std::thread::id> _busThreadID;
+        atomic<thread::id> _busThreadID;
         /// `processEvents` 가 꺼낸 채널마다의 사슬(버스 스레드만 만진다). 프레임마다 새로 할당하지 않게 칸을 남겨 둔다
         vector<pair<hashed_string, EventBase*>> _listDispatchChannel;
 

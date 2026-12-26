@@ -18,7 +18,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestPartyArena )
@@ -214,7 +213,7 @@ namespace
         bool readPatched( size_t offset, T value )
         {
             vector<uint8> listByte = StateIOTestUtil::computeStateBytes( _arena );
-            std::memcpy( listByte.data() + offset, &value, sizeof( T ) );
+            Memory::copy( listByte.data() + offset, &value, sizeof( T ) );
             return readInFreshArena( listByte );
         }
     };
@@ -665,6 +664,27 @@ SW_TEST_CASE_F( PartyArenaRulesTest, ItemEffectsApply )
     }
     SW_EXPECT_NEAR( 1.0f, heavy.findPlayer( 0 )->_knockbackTaken, kPartyTolerance );
     SW_EXPECT_NEAR( 1.0f, heavy.findPlayer( 0 )->_knockbackDealt, kPartyTolerance );
+}
+
+/**
+ * @brief [PartyArenaRulesTest] 준 아이템은 주운 것과 같은 효과 · 알림을 내고, 옮긴 몸은 멈춘 공중의 몸이다. 없는 아이템 · 없는 사람 · 떨어진 사람은 거절한다
+ */
+SW_TEST_CASE_F( PartyArenaRulesTest, GivenItemsAndPlacedPlayers )
+{
+    SW_REQUIRE_TRUE( open() );
+    SW_EXPECT_FALSE( _arena.giveItem( 0, hashed_string( "potion" ) ) );
+    SW_EXPECT_FALSE( _arena.giveItem( 7, hashed_string( "shield" ) ) );
+    SW_EXPECT_TRUE( _arena.giveItem( 0, hashed_string( "shield" ) ) );
+    SW_EXPECT_EQUAL( SW_TRUE, body( 0 )._bShield );
+    SW_EXPECT_EQUAL( 1, countEvents( TrampolineEvent::Kind::ItemPicked, 0 ) );
+
+    step( 5 );
+    SW_EXPECT_TRUE( _arena.placePlayer( 0, float3{ 5.0f, 1.0f, 0.0f } ) );
+    SW_EXPECT_NEAR( 0.0f, body( 0 )._velocity._y, kPartyTolerance );
+    SW_EXPECT_EQUAL( SW_TRUE, body( 0 )._bShield ); // 효과는 그대로다
+    SW_REQUIRE_TRUE( stepUntilState( 0, TrampolinePlayerState::Falling ) );
+    SW_EXPECT_FALSE( _arena.placePlayer( 0, float3{} ) );
+    SW_EXPECT_FALSE( _arena.giveItem( 0, hashed_string( "shield" ) ) );
 }
 
 /**

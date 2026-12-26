@@ -10,9 +10,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 
-#include <algorithm>
 #include <cstdlib>
-#include <thread>
 
 namespace sw
 {

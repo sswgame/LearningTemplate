@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 추위: 안에 있는 동안 몸 상태 입력 cold 가 1 이다(definitions/gameplay/weather.needs.xml). -->
+<ZoneProfile>
+	<_listModule>
+		<ZoneBehaviorDef _name="cold" _kind="NeedsEnvironment">
+			<_listParam>
+				<ZoneParamDef _name="key" _value="cold" />
+			</_listParam>
+		</ZoneBehaviorDef>
+	</_listModule>
+</ZoneProfile>

@@ -29,6 +29,9 @@ namespace sw::editor
         static constexpr int32 kImGuiMouseBack    = 3;
         static constexpr int32 kImGuiMouseForward = 4;
 
+        /** @brief X11 백엔드를 만듭니다. 정의는 X11 백엔드 파일이고, Wayland 가 아닌 창의 `createPlatformBackendFor` 가 부른다. */
+        static unique_ptr<IImGuiPlatformBackend> createX11();
+
         /** @brief 화면 크기 · 모니터 · 프레임 시간 · 창 시스템 입력 · 커서를 이 차례로 갱신합니다. 창이 없으면 하지 않는다. */
         void newFrame() final;
         /** @brief 글 이벤트(`kMessageTextInput`)는 여기서 ImGui 에 넣고, 나머지는 `processPlatformEvent` 로 넘깁니다. */
@@ -43,16 +46,11 @@ namespace sw::editor
 
         /**
          * @brief @p window 를 잇고 ImGui 에 이 백엔드(`BackendPlatformUserData`) · 이름 · 마우스 커서 능력 · 클립보드 콜백 · 글 입력을 겁니다. 파생의 `initialize` 가 창 종류를 확인한 뒤 부른다.
-         * @details 활성 백엔드의 주인은 ImGui 컨텍스트다(콜백이 거기서 찾는다). 프로세스 정적 포인터를 두지 않는다.
+         * @details 클립보드 · 글 입력 콜백은 함께 건 사용자 데이터(`Platform_ClipboardUserData` · `Platform_ImeUserData`)로 이 백엔드를 받는다. 프로세스 정적 포인터를 두지 않는다.
          */
         void bindWindow( GenericWindow& window, const utf8* pPlatformName );
         /** @brief `bindWindow` 가 건 것을 풉니다. 초기화한 적이 없어도(실패를 수습하는 경로) 안전하고, 활성 백엔드가 이 백엔드일 때만 ImGui 쪽 끈을 푼다. */
         void unbindWindow();
-
-        /** @brief 지금 ImGui 컨텍스트에 걸린 백엔드입니다(`bindWindow` 가 건다). 걸려 있지 않으면 nullptr 입니다. */
-        static ImGuiLinuxPlatformBackendBase* getActive();
-        /** @brief X11 백엔드를 만듭니다. 정의는 X11 백엔드 파일이고, Wayland 가 아닌 창의 `createPlatformBackendFor` 가 부른다. */
-        static unique_ptr<IImGuiPlatformBackend> createX11();
 
         /**
          * @brief `PlatformInputEvent::_button` 순서(DOM — 0 왼쪽 · 1 가운데 · 2 오른쪽 · 3 뒤로 · 4 앞으로)의 단추 번호를 ImGui 마우스 버튼 번호로 바꿉니다. 모르는 버튼은 -1 입니다.
@@ -76,7 +74,7 @@ namespace sw::editor
     private:
         static const utf8* getClipboardTextThunk( ImGuiContext* pContext );
         static void        setClipboardTextThunk( ImGuiContext* pContext, const utf8* pText );
-        /** @brief `Platform_SetImeDataFn` 입니다. ImGui 가 글 커서를 옮기거나 글 칸을 켜고 끌 때 활성 백엔드의 `applyIMEData` 를 부른다. */
+        /** @brief `Platform_SetImeDataFn` 입니다. ImGui 가 글 커서를 옮기거나 글 칸을 켜고 끌 때 건 백엔드(`Platform_ImeUserData`)의 `applyIMEData` 를 부른다. */
         static void setIMEDataThunk( ImGuiContext* pContext, ImGuiViewport* pViewport, ImGuiPlatformImeData* pData );
         void        applyIMEData( const ImGuiViewport& viewport, const ImGuiPlatformImeData& data );
         /** @brief ImGui 가 권하는 커서를 바뀔 때만 겁니다. `HasMouseCursors` 를 알리고 걸지 않으면 커서가 늘 그대로다. */

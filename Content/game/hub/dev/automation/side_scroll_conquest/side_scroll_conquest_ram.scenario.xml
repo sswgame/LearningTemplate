@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  충차 — 성문(40)이 설 때는 성문만 치고, 부순 다음에 성벽(60)을 깎는다. 창병은 성벽을 노리지 않는다.
+  감시 값: Conquest.WallHP(거점) · .EnemyCount. 명령: conquest.spawn.
+  실행: App -scenario=dev/game/automation/side_scroll_conquest/side_scroll_conquest_ram.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.side_scroll_conquest.side_scroll_conquest_ram" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="sidescrollconquest"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Conquest.Territory" equals="1" timeoutFrames="120"/>
+	<Expect watch="Conquest.WallHP" key="keep" equals="60"/>
+	<DevCommand line="conquest.spawn 0 ram 1 26"/>
+	<Action name="Conquest.Charge"/>
+	<WaitUntil watch="Log.Count" key="Conquest.GateBroken" equals="1" timeoutFrames="900"/>
+	<Expect watch="Conquest.WallHP" key="keep" equals="60"/> <!-- 다음 공격은 1 초 뒤다 -->
+	<WaitUntil watch="Conquest.WallHP" key="keep" atMost="40" timeoutFrames="120"/>
+	<WaitUntil watch="Conquest.WallHP" key="keep" equals="0" timeoutFrames="300"/>
+	<Expect watch="Conquest.Territory" equals="1"/>
+	<Pass/>
+</Scenario>

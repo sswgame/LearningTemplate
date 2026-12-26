@@ -60,7 +60,7 @@ namespace sw
 
     /** @brief 기본 긴장도 모델(`AIDirectorIntensityModel`)의 설정(`<Intensity>`)입니다. 신호는 `<Signal>` 자식에서 읽습니다. */
     REFLECT()
-    struct AIDirectorIntensityDef
+    struct SW_GAME_API AIDirectorIntensityDef
     {
         REFLECT_BODY();
 
@@ -231,7 +231,7 @@ namespace sw
      *         <Signal id="lowResources" kind="Level" scale="0.3"/>
      *       </Intensity>
      *       <Phase id="BuildUp" spawnScale="1" spawnTags="Common">
-     *         <Curve time="0" scale="0.5"/><Curve time="40" scale="1.5"/>
+     *         <Curve><Key time="0" value="0.5"/><Key time="40" value="1.5"/></Curve>
      *         <Exit to="Peak" intensityAbove="0.8" minTime="5"/><Exit to="Peak" minTime="90"/>
      *       </Phase>
      *       <Phase id="Peak" spawnScale="2"><Exit to="Relax" minTime="5"/></Phase>

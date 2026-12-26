@@ -12,9 +12,12 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelOpenRequest.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
@@ -22,21 +25,24 @@
 #include "Editor/Common/Workspace/Undo/EditorDocument.h"
 #include "Editor/Common/Workspace/View/GizmoOperation.h"
 
-namespace sw::editor
-{
-    class EditorAssetType;
-} // namespace sw::editor
-
 namespace sw
 {
     class Component;
     class GameObject;
     class GameObjectManager;
     class Scene;
+    struct SceneHandle;
+
+    template <typename T>
+    class TaskFuture;
+
+    enum class SceneLoadKind : uint8; // Engine/World/Scene/SceneSubsystem.h
 } // namespace sw
 
 namespace sw::editor
 {
+    class EditorAssetType;
+
     /** @brief 에디터 뷰포트 카메라 북마크입니다. 위치, 회전, 궤도 거리를 저장합니다. 궤도 중심은 이 셋에서 구하므로 따로 저장하지 않습니다. */
     struct CameraBookmark
     {
@@ -101,7 +107,9 @@ namespace sw::editor
 
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "EditorWorkspaceSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorWorkspaceSubsystem", MemoryTag::Editor );
+        /** @brief 씬 로드 요청 알림을 겁니다(`acceptOpenedScene`). 이미 도는 요청도 이어받는다. */
+        SubsystemInitResult     initializeSubsystem() override;
         void                    resetToFreshEditor() override;
         span<const utf8* const> getSubsystemDependencies() const override;
 
@@ -121,8 +129,17 @@ namespace sw::editor
         /** @brief 여러 오브젝트를 한 번에 고릅니다(`EditorSelectionSubsystem::selectObjects` — 알림 한 번). 행마다 `selectGameObject` 를 부르면 제곱이다. */
         void selectGameObjects( const vector<GameObject*>& listObject, SelectionMode mode = SelectionMode::Replace );
         void selectComponent( GameObject* pSelected, Component* pComp );
-        /** @brief 활성 씬의 원본 파일 내용을 지금 디스크로 적습니다(씬을 연 · 저장한 · 옮긴 직후). 원본이 없으면 아무것도 하지 않습니다. */
-        void captureSceneDiskBaseline();
+        /** @brief 편집기가 방금 쓴(저장 · 옮김) 활성 씬의 원본 파일 내용을 기준으로 적습니다. 원본이 없으면 아무것도 하지 않습니다. */
+        void captureWrittenScene();
+        /**
+         * @brief 새로 연 활성 씬의 원본 파일을, 그 로드를 요청받았을 때(읽기 앞) 잰 내용으로 기준에 적습니다. 원본이 없으면 아무것도 하지 않습니다.
+         * @details 연 뒤에 재면 로드하는 동안의 바깥 쓰기가 기준에 들어 다음 저장이 말없이 덮는다.
+         */
+        void acceptOpenedScene();
+        /** @brief 활성 씬 원본 파일의 기준 해시입니다. 원본이나 기준이 없으면 0 입니다(다음 에디터 인스턴스에 맡긴다). */
+        [[nodiscard]] uint64 getSceneBaselineHash() const;
+        /** @brief 앞선 인스턴스가 맡긴 해시 @p storedHash 를 활성 씬 원본 파일의 기준으로 되살립니다. 0(맡긴 것이 없다)이면 지금 디스크를 잽니다. */
+        void restoreSceneBaseline( uint64 storedHash );
         /**
          * @brief 활성 씬의 문서입니다. 메인 되돌리기 스택(범위에 `CommandStack` 으로 걸린다), 원본 파일의 읽은(쓴) 때 내용을 든 쓰기 문, 미저장 판정을 함께 든다.
          * @details 미저장은 문서 패널과 같은 판 번호 != 저장 지점 하나다. 되돌려 저장 지점에 오면 깨끗하다(Godot `EditorUndoRedoManager` 의 저장한 판 비교).
@@ -177,6 +194,11 @@ namespace sw::editor
         void requestFloatPanelByID( string_view panelID );
         /** @brief 애셋 종류 @p kind 의 문서를 여는 도구 패널(`EditorPanel::getDocumentKind`)을 열기를 요청합니다. */
         void requestOpenDocumentPanel( const EditorAssetType& kind );
+        /**
+         * @brief 에셋 id @p assetPath 를 문서로 받는 패널을 열기를 요청합니다. 여러 패널이 한 종류(Data)를 나눠 받는 문서의 길이다 — 어느 패널인지는 셸이 고른다(`EditorPanelCollectionSubsystem::findPanelForDocument`).
+         * @details 받는 패널이 없으면 포커스만 남는다. 문서 자체는 작업 공간 포커스로 넘기므로 부르는 쪽이 `setFocusedAssetPath` 를 먼저 부른다.
+         */
+        void requestOpenPanelForDocument( string_view assetPath );
         /** @brief 쌓인 열기 요청을 요청한 순서대로 @p outListRequest 에 옮깁니다. 없으면 false 입니다(씬 파일 요청과 같은 꼴 — 한 프레임에 둘이 와도 앞 것이 사라지지 않는다). */
         [[nodiscard]] bool takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outListRequest );
 
@@ -240,10 +262,10 @@ namespace sw::editor
         //    `findPrefabPath` 하나로 묻는다. 놓은 인스턴스 기록만 따로 보는 일(복사 · 중첩으로 옮기기)만 `getPlacedPrefabPath` 를 쓴다.
         // ------------------------------------------------------------------------------
         /**
-         * @brief 놓은 인스턴스의 프리팹 경로를 오브젝트가 사는 씬(활성 씬이나 미리보기 씬)에 기록합니다. 빈 경로는 연결을 끊습니다. 어느 씬에도 없으면 기록하지 않고 오류 로그를 남깁니다.
+         * @brief 놓은 인스턴스의 프리팹 경로와 그것이 나온 판(`Scene::PlacedPrefab::_sourceHash`)을 오브젝트가 사는 씬(활성 씬이나 미리보기 씬)에 기록합니다. 빈 경로는 연결을 끊습니다. 어느 씬에도 없으면 기록하지 않고 오류 로그를 남깁니다.
          * @details 오브젝트 id 만 받으면 활성 씬으로 읽고 써서 미리보기 창(프리팹 창)의 인스턴스를 놓친다 — 그래서 id 가 아니라 오브젝트를 받는다.
          */
-        void setPlacedPrefabPath( const GameObject& object, string_view prefabPath );
+        void setPlacedPrefabPath( const GameObject& object, string_view prefabPath, uint64 sourceHash );
         /** @brief 놓은 인스턴스로 기록된 프리팹 경로입니다(오브젝트가 사는 씬의 테이블). 중첩 부품은 여기 없습니다(`findPrefabPath`). 없으면 빈 문자열입니다. */
         string_view getPlacedPrefabPath( const GameObject& object ) const;
         /**
@@ -253,6 +275,12 @@ namespace sw::editor
         string_view findPrefabPath( const GameObject* pObject ) const;
         /** @brief @p pObject 가 바깥 프리팹 인스턴스가 스폰한 중첩 부품(아직 그 아래에 붙음)이면 true 입니다. 부품은 연결을 따로 끊을 수 없습니다(바깥 인스턴스가 다시 스폰한다). */
         bool isNestedPrefabPart( const GameObject* pObject ) const;
+        /** @brief @p object 가 나온 프리팹 파일의 판입니다(`findPrefabPath` 와 같은 기록 — 붙은 부품이면 부품 기록, 아니면 놓은 인스턴스 기록). 인스턴스가 아니거나 판을 모르면 0 입니다. */
+        static uint64 findPrefabSourceHash( const GameObject& object );
+        /** @brief @p object 의 내용을 프리팹의 다른 판에 맞춘 뒤(적용 · 되돌리기 · 퍼뜨리기) 그 판을 기록합니다. 프리팹 인스턴스가 아니면 아무것도 하지 않습니다. */
+        static void setPrefabSourceHash( const GameObject& object, uint64 sourceHash );
+        /** @brief 씬의 인스턴스에서 바로 프리팹에 적용할 때 쓰는 문입니다. 거절한 디스크 내용을 기억해야 다시 적용이 덮어쓰므로 호출마다 만들지 않는다(`EditorInspectorCommands::applyToPrefab`). */
+        AssetWriter& getPrefabApplyWriter() { return _prefabApplyWriter; }
 
         // ------------------------------------------------------------------------------
         // 8) 뷰포트 카메라 북마크. 인덱스는 0~8이고 슬롯은 1~9다
@@ -303,6 +331,12 @@ namespace sw::editor
         static bool isDirtyWindowTitle( string_view title );
 
     private:
+        /** @brief 씬 로드 요청을 받아 그 파일의 지금 내용을 재어 둡니다. 플레이 중의 이동은 편집 씬이 아니라 재지 않습니다. */
+        void onSceneLoadRequested( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future );
+        /** @brief 활성 씬 원본 파일의 디스크 자리입니다. 씬이나 원본이 없으면 빈 값입니다. */
+        [[nodiscard]] static optional<DiskPath> findActiveSceneFile();
+
+    private:
         EditorSelectionSubsystem&                              _editorSelection;
         uint64                                                 _selectedComponentID;
         uint64                                                 _observedSceneGeneration;
@@ -315,7 +349,10 @@ namespace sw::editor
         string                                                 _pendingSceneActionPath;
         string                                                 _copiedComponentXML;
         string                                                 _copiedComponentTypeName;
-        EditorDocument                                         _sceneDocument; ///< 활성 씬의 메인 되돌리기 스택 · 원본 파일 기준 · 미저장(`getSceneDocument`)
+        EditorDocument                                         _sceneDocument;                  ///< 활성 씬의 메인 되돌리기 스택 · 원본 파일 기준 · 미저장(`getSceneDocument`)
+        optional<AssetReadBaseline>                            _requestedSceneBaseline;         ///< 마지막으로 요청된 씬 파일의 읽기 앞 내용(`acceptOpenedScene` 이 받는다)
+        Subscription                                           _sceneLoadRequestedSubscription; ///< `onSceneLoadRequested`
+        AssetWriter                                            _prefabApplyWriter;              ///< `getPrefabApplyWriter`
         array<CameraBookmark, 9>                               _arrCameraBookmark;
         unordered_set<uint64>                                  _uniqueLockedObjectID; ///< 뷰포트 선택을 잠근 오브젝트 id. 계층 행 · 피킹 후보마다 묻는다 — 목록이면 오브젝트 수 × 잠근 수다
         GizmoOperation                                         _gizmoOperation;

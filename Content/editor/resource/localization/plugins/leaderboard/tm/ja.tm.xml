@@ -1,0 +1,19 @@
+<TranslationMemory culture="ja">
+	<entries>
+		<entry source="Achievements" text="実績" />
+		<entry source="Add achievement" text="実績を追加" />
+		<entry source="Add board" text="ボードを追加" />
+		<entry source="Add reward tier" text="報酬区間を追加" />
+		<entry source="Add season" text="シーズンを追加" />
+		<entry source="Boards" text="ボード" />
+		<entry source="Open a leaderboard catalog (*.leaderboards.xml) with Open... to edit its boards."
+		       text="Open... でリーダーボードのカタログ(*.leaderboards.xml)を開くとボードを編集できます。" />
+		<entry source="Pick a board or an achievement from the list."
+		       text="一覧からボードか実績を選んでください。" />
+		<entry source="Reward for rank" text="報酬の順位" />
+		<entry source="Season" text="シーズン" />
+		<entry source="Seasons" text="シーズン" />
+		<entry source="Set reset to Season to schedule seasons and their rewards."
+		       text="reset を Season にするとシーズンと報酬を設定できます。" />
+	</entries>
+</TranslationMemory>

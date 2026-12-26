@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 

@@ -152,6 +152,21 @@ namespace sw
             return count;
         }
 
+        /** @brief 오브젝트 @p object 와 지금 겹친 몸(상대 쪽이 트리거가 아닌 쌍)의 오브젝트 id 를 @p outListOther 에(먼저 비운다) 작은 id 부터 모읍니다. 사건을 놓친 쪽이 안의 것을 다시 셀 때 씁니다. */
+        void collectOverlappingBodies( uint64 object, vector<uint64>& outListOther ) const
+        {
+            outListOther.clear();
+            for ( const auto& [key, state] : _mapPair )
+            {
+                const bool bSecondIsBody = key._first == object && ( key._flags & 2u ) == 0;
+                const bool bFirstIsBody  = key._second == object && ( key._flags & 1u ) == 0;
+                const bool bBodyInvolved = bSecondIsBody || bFirstIsBody;
+                if ( state._count > 0 && bBodyInvolved )
+                    VectorUtil::addUnique( outListOther, bSecondIsBody ? key._second : key._first ); // 2D · 3D 로 함께 겹친 상대는 한 번이다
+            }
+            VectorUtil::sort( outListOther ); // 해시 표 순서에 기대지 않는다
+        }
+
         /** @brief 모든 쌍을 잊습니다(이탈 없이 — 씬을 내릴 때). */
         void clear()
         {

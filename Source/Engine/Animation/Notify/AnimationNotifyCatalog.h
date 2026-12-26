@@ -263,8 +263,7 @@ namespace sw
     class SW_API AnimationNotifyHandlerRegistrySubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        SW_SUBSYSTEM_NAME( "AnimationNotifyHandlerRegistrySubsystem" );
+        SW_SUBSYSTEM_NAME( "AnimationNotifyHandlerRegistrySubsystem", MemoryTag::Animation );
 
         /** @brief 내장 처리기가 든 표를 만듭니다. */
         AnimationNotifyHandlerRegistrySubsystem();

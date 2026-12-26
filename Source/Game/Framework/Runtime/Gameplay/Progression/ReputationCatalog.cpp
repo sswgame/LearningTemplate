@@ -33,6 +33,11 @@ namespace sw
         {
             static constexpr int32 kUnknownMin = 0;
             static constexpr int32 kUnknownMax = 1000;
+
+            static void logActivityMissing( const hashed_string& factionID, const hashed_string& activityID )
+            {
+                SW_LOG_ERROR_ID( "Reputation.ActivityMissing", "[Reputation] 호감도 데이터의 세력 '%#' 에 활동 '%#' 이 없습니다", factionID.c_str(), activityID.c_str() );
+            }
         };
     } // namespace
 
@@ -68,10 +73,27 @@ namespace sw
             return false;
         } ) && bValid;
         VectorUtil::sort<SortStability::Stable>( faction._listTier, Ascending<&ReputationTier::_minValue>{} );
-        bValid                = GameDataXML::readChildrenInto( node, "Link", context, faction._listLink ) && bValid; // 연결은 상대 세력과 비율을 반드시 적는다 — 빠진 비율을 0 으로 두지 않는다
-        bValid                = GameDataXML::readChildrenInto( node, "Activity", context, faction._listActivity ) && bValid;
-        bValid                = GameDataXML::readChildrenInto( node, "Taste", context, faction._listTaste ) && bValid;
-        const bool bDuplicate = VectorUtil::findDuplicateBy<&BondActivityDef::_id>( faction._listActivity ) != nullptr || VectorUtil::findDuplicateBy<&BondTasteDef::_itemID>( faction._listTaste ) != nullptr;
+        bValid          = GameDataXML::readChildrenInto( node, "Link", context, faction._listLink ) && bValid; // 연결은 상대 세력과 비율을 반드시 적는다 — 빠진 비율을 0 으로 두지 않는다
+        bValid          = GameDataXML::readChildrenInto( node, "Activity", context, faction._listActivity ) && bValid;
+        bValid          = GameDataXML::readChildrenInto( node, "Taste", context, faction._listTaste ) && bValid;
+        bool bDuplicate = VectorUtil::findDuplicateBy<&BondActivityDef::_id>( faction._listActivity ) != nullptr;
+        for ( size_t index = 0; index < faction._listTaste.size(); ++index )
+        {
+            const BondTasteDef& taste = faction._listTaste[index];
+            // 품질은 태그로 고를 때만 본다 — 아이템 하나를 적은 줄의 품질 하한은 쓰이지 않는 값이다
+            const bool bByItem       = taste._itemID.empty() == false;
+            const bool bOneCondition = bByItem != taste._tag.isValid();
+            const bool bUnusedLimit  = bByItem && taste._minQuality > 0;
+            if ( bOneCondition == false || bUnusedLimit )
+            {
+                context.addError( "Reputation.TasteConditionInvalid", "세력 '%#' 의 <Taste> 는 item 과 tag 중 하나만 적고, minQuality 는 tag 와만 적습니다", pID );
+                bValid = false;
+            }
+            for ( size_t other = 0; other < index; ++other )
+            {
+                bDuplicate = bDuplicate || taste.isSameCondition( faction._listTaste[other] );
+            }
+        }
         if ( bDuplicate )
         {
             context.addError( "Reputation.FactionDuplicateRow", "faction '%#' has duplicate <Activity> or <Taste>", pID );
@@ -177,15 +199,36 @@ namespace sw
         return pFaction->canPerform( pEntry != nullptr ? pEntry->_bond : untouched, activityID, day );
     }
 
-    BondResult ReputationState::perform( const hashed_string& factionID, const hashed_string& activityID, int32 day, const hashed_string& giftItemID )
+    BondResult ReputationState::perform( const hashed_string& factionID, const hashed_string& activityID, int32 day, const ItemDef* pGift )
     {
         const BondResult result = canPerform( factionID, activityID, day );
         if ( result != BondResult::Ok )
             return result;
         int32 points = 0;
-        (void)findFaction( factionID )->consume( getOrCreateEntry( factionID )._bond, activityID, day, giftItemID, points ); // 위에서 Ok 를 확인했다
-        (void)changeValue( factionID, points );                                                                              // 바뀐 양은 쓰지 않는다
+        (void)findFaction( factionID )->consume( getOrCreateEntry( factionID )._bond, activityID, day, pGift, points ); // 위에서 Ok 를 확인했다
+        (void)changeValue( factionID, points );                                                                         // 바뀐 양은 쓰지 않는다
         return BondResult::Ok;
+    }
+
+    BondResult ReputationState::performRequired( const hashed_string& factionID, const hashed_string& activityID, int32 day, const ItemDef* pGift )
+    {
+        const BondResult result = perform( factionID, activityID, day, pGift );
+        if ( result == BondResult::UnknownActivity && _pCatalog->getAll().empty() == false )
+            ReputationCatalogInternal::logActivityMissing( factionID, activityID );
+        return result;
+    }
+
+    bool ReputationState::hasRequiredActivities( const hashed_string& factionID, std::initializer_list<const utf8*> listActivityID ) const
+    {
+        for ( const utf8* pActivityID : listActivityID )
+        {
+            const hashed_string activityID{ pActivityID };
+            if ( canPerform( factionID, activityID, 0 ) != BondResult::UnknownActivity )
+                continue; // 활동이 있는지만 본다 — 횟수 상한은 상관없다
+            ReputationCatalogInternal::logActivityMissing( factionID, activityID );
+            return false;
+        }
+        return true;
     }
 
     void ReputationState::advanceDay()

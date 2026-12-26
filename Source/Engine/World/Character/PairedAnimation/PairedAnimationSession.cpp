@@ -52,15 +52,15 @@ namespace sw
     bool PairedAnimationSession::tryGetClipTime( const SkeletalAnimatorComponent& animator, const RoleState& role, float32& outTime )
     {
         const AnimationPlayer& player = animator.getGraphPlayer().getPlayer();
-        if ( player.getCurrentPlayable() == role._pClip )
-        {
-            outTime = player.getCurrentTime();
-            return true;
-        }
-        // 들어오는 크로스페이드 중에는 세션 클립이 다음 슬롯이다.
+        // 들어오는 크로스페이드 중에는 세션 클립이 다음 슬롯이다. 다음 슬롯을 먼저 본다 — 세션이 끝난 틱에 같은 클립으로 다시 시작하면 현재 슬롯에 앞 세션의 끝난 같은 클립이 남아 있다.
         if ( player.getNextPlayable() == role._pClip )
         {
             outTime = player.getNextTime();
+            return true;
+        }
+        if ( player.getCurrentPlayable() == role._pClip )
+        {
+            outTime = player.getCurrentTime();
             return true;
         }
         return false;
@@ -360,7 +360,7 @@ namespace sw
             if ( role._phase == PairedAnimationRolePhase::Unbound || snapshot._listRole[roleIndex]._phase == PairedAnimationRolePhase::Waiting )
                 continue; // 기다리는 역할은 다음 갱신이 `start` 를 보고 들여보낸다
             // `assignParticipants` 가 해석했다.
-            SkeletalAnimatorComponent& animator  = internal::requireNonNull( resolveAnimator( manager, role ), SW_FUNCTION_SIGNATURE );
+            SkeletalAnimatorComponent& animator  = internal::LowLevelReportUtil::requireNonNull( resolveAnimator( manager, role ), SW_FUNCTION_SIGNATURE );
             const bool                 bAnchor   = roleIndex == anchorIndex;
             const float32              entryTime = bAnchor ? 0.0f : snapshot._listRole[roleIndex]._entryAnchorTime;
             const float32              roleTime  = MathUtil::max( snapshot._anchorTime - entryTime, 0.0f );
@@ -399,7 +399,7 @@ namespace sw
     {
         const PairedAnimationRoleDef& roleDef   = _def->getRoles()[roleIndex];
         RoleState&                    role      = _listRole[roleIndex];
-        SkeletalAnimatorComponent*    pAnimator = &::sw::internal::requireNonNull( resolveAnimator( manager, role ), SW_FUNCTION_SIGNATURE );
+        SkeletalAnimatorComponent*    pAnimator = &::sw::internal::LowLevelReportUtil::requireNonNull( resolveAnimator( manager, role ), SW_FUNCTION_SIGNATURE );
         startRolePlayback( *pAnimator, roleIndex, roleDef._enterBlend );
         role._entryAnchorTime = anchorTime;
 
@@ -415,7 +415,7 @@ namespace sw
             return;
         }
         // Warp — 창은 클립 시각 0 부터 `warpEnd` 까지다. 창 끝 프레임에 비율 1 이 되어 목표에 닿는다(`MotionWarpingComponent`).
-        MotionWarpingComponent* pWarping = &::sw::internal::requireNonNull( pAnimator->getOwner().getComponent<MotionWarpingComponent>(), SW_FUNCTION_SIGNATURE );
+        MotionWarpingComponent* pWarping = &::sw::internal::LowLevelReportUtil::requireNonNull( pAnimator->getOwner().getComponent<MotionWarpingComponent>(), SW_FUNCTION_SIGNATURE );
         pWarping->setWarpTarget( getWarpTargetName(), target, targetYaw );
         MotionWarpWindow window{};
         window._target       = getWarpTargetName();

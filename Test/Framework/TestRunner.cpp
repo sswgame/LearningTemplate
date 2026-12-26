@@ -5,8 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Base/DevSourcePath.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/SourcePathUtil.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/EnumArray.h"
@@ -56,13 +56,13 @@ namespace sw::test
         {
             /**
              * @brief 거르개가 보는 케이스 파일 경로입니다. 소스 뿌리 아래면 `/` + 모듈 경로(`Test/Unit/Editor/Panels/<파일>` 이면 `/Editor/Panels/<파일>`), 밖(`Test/Framework/…`)이면 저장소 루트 기준 경로 그대로다. 구분자는 `/` 다.
-             * @details `Test/Unit/<경로>/` 의 테스트를 모듈 폴더 글(`/Editor/` · `Source/Game/Framework/Kits/<키트>/`)로 고른다(판정은 `findModuleRelativePath`).
+             * @details `Test/Unit/<경로>/` 의 테스트를 모듈 폴더 글(`/Editor/` · `Source/Game/Framework/Kits/<키트>/`)로 고른다(판정은 `SourcePathUtil::findModuleRelativePath`).
              */
             static string toFilterPath( const utf8* pFile )
             {
                 string path{ pFile };
                 std::replace( path.begin(), path.end(), '\\', '/' );
-                const char* pModule = findModuleRelativePath( path.c_str() );
+                const char* pModule = SourcePathUtil::findModuleRelativePath( path.c_str() );
                 if ( pModule == nullptr )
                     return path;
                 string modulePath{ "/" };
@@ -121,7 +121,7 @@ namespace sw::test
 
             static const utf8* getFailureKindName( TestFailureKind kind )
             {
-                static constexpr auto kArrName = makeKeyedEnumTable<TestFailureKind, const utf8*>( {
+                static constexpr auto kArrName = EnumArray<TestFailureKind, const utf8*>::makeKeyed( {
                     {         TestFailureKind::Assertion,          "Assertion"},
                     {       TestFailureKind::NoAssertion,        "NoAssertion"},
                     {     TestFailureKind::UndeclaredLog,      "UndeclaredLog"},
@@ -139,7 +139,7 @@ namespace sw::test
             struct ExpectedLog
             {
                 string         _id;
-                SourceLocation _location;
+                source_location _location;
                 uint32         _seenCount;
                 bool        _bDeclaredAfterLog; ///< 선언 전에 같은 id 가 이미 나왔다(끝의 "never appeared" 에 까닭을 붙인다)
             };
@@ -161,7 +161,8 @@ namespace sw::test
                 bool                        _bIsolatedRun{ false };       ///< 격리 케이스의 자식 프로세스로 띄워졌다(`--test-isolated-case`)
                 uint32                      _assertionCount{ 0 };
                 BaselineWriteMode           _snapshotWriteMode{ BaselineWriteMode::Off };
-                TestStepContext*            _pStepContext{ nullptr }; ///< 도는 단계형 케이스의 컨텍스트(`findRunningStepContext`). 단계형 케이스가 아니면 nullptr
+                MemoryProfiler*             _pMemoryProfiler{ nullptr }; ///< 실행을 건 쪽이 넘긴 프로파일러(`findRunMemoryProfiler`)
+                TestStepContext*           _pStepContext{ nullptr }; ///< 도는 단계형 케이스의 컨텍스트(`findRunningStepContext`). 단계형 케이스가 아니면 nullptr
                 bool                        _bActive{ SW_FALSE };
             };
 
@@ -332,10 +333,10 @@ namespace sw::test
             }
 
             /** @brief `파일(줄): error: 글` 실패 하나를 종류 @p kind 로 적습니다. */
-            static void reportFailureOfKind( SourceLocation location, string_view message, TestFailureKind kind )
+            static void reportFailureOfKind( source_location location, string_view message, TestFailureKind kind )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%#(%#): error: %#", string( location._pFile ), location._line, string( message ) );
+                textBuilder.appendFormat( "%#(%#): error: %#", string( location.file_name() ), location.line(), string( message ) );
                 addFailure( string( textBuilder.view() ), kind );
             }
 
@@ -425,7 +426,7 @@ namespace sw::test
                     failureBuilder.appendFormat( ": %#", entry._message );
                     // 붙일 글을 그대로 낸다 — 이 로그가 케이스가 밟는 새 길의 사실이면 이 한 줄을 케이스에 붙인다.
                     if ( entry._pID != nullptr && state._pCase != nullptr )
-                        failureBuilder.appendFormat( " - if it is expected, add SW_EXPECT_LOG( \"%#\" ) to %#(%#)", entry._pID, state._pCase->_location._pFile, state._pCase->_location._line );
+                        failureBuilder.appendFormat( " - if it is expected, add SW_EXPECT_LOG( \"%#\" ) to %#(%#)", entry._pID, state._pCase->_location.file_name(), state._pCase->_location.line() );
                     failure = string( failureBuilder.view() );
                 }
                 addFailure( std::move( failure ), TestFailureKind::UndeclaredLog );
@@ -495,7 +496,7 @@ namespace sw::test
             }
 
             /** @brief 이 실행 파일을 @p listArgument 로 자식으로 띄워 끝까지 기다립니다. 시한을 넘기면 죽이고 `_bTimedOut` 이다. 띄우지 못하면 실패로 적는다(케이스 안에서만 부른다). */
-            /** @brief 자식이 여는 모듈 인자입니다 — 그 케이스가 등록된 이미지의 이름(`_location._pFile` 은 그 이미지의 글자다). 자식은 그 모듈과 의존만 연다(`--test-child-module`). */
+            /** @brief 자식이 여는 모듈 인자입니다 — 그 케이스가 등록된 이미지의 이름(`_location.file_name()` 은 그 이미지의 글자다). 자식은 그 모듈과 의존만 연다(`--test-child-module`). */
             [[nodiscard]] static string makeChildModuleArgument( const TestCaseRegistration& testCase );
             static void                 launchSelf( vector<string> listArgument, Duration timeout, ChildRunResult& outResult );
             /** @brief 격리 케이스(`._bIsolated`) 하나를 자식에서 돌리고 결과를 지금 케이스에 적습니다. 자식이 0 이 아닌 종료 코드면 출력 꼬리와 함께 실패다. */
@@ -518,12 +519,12 @@ namespace sw::test
         }
     } // namespace
 
-    TestCaseRegistrar::TestCaseRegistrar( const TestCaseRegistration* pRegistration ) noexcept
-        : StaticRegistrar<const TestCaseRegistration*>{ pRegistration, &subscribeTestCase, pRegistration->_location }
+    TestCaseAutoRegister::TestCaseAutoRegister( const TestCaseRegistration* pRegistration ) noexcept
+        : StaticAutoRegister<const TestCaseRegistration*>{ pRegistration, &subscribeTestCase, pRegistration->_location }
     {
     }
 
-    TestCaseEachRegistrar::TestCaseEachRegistrar( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, SourceLocation location,
+    TestCaseEachAutoRegister::TestCaseEachAutoRegister( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, source_location location,
                                                   const TestCaseParams& params ) noexcept
     {
         _listName.reserve( count );
@@ -551,16 +552,16 @@ namespace sw::test
         }
         for ( const TestCaseRegistration& registration : _listRegistration )
         {
-            _listRegistrar.push_back( make_unique<TestCaseRegistrar>( &registration ) );
+            _listAutoRegister.push_back( make_unique<TestCaseAutoRegister>( &registration ) );
         }
     }
 
-    TestCaseEachRegistrar::~TestCaseEachRegistrar()
+    TestCaseEachAutoRegister::~TestCaseEachAutoRegister()
     {
-        _listRegistrar.clear(); // 등록표에서 먼저 뺀 뒤 이름 · 등록 줄을 놓는다
+        _listAutoRegister.clear(); // 등록표에서 먼저 뺀 뒤 이름 · 등록 줄을 놓는다
     }
 
-    void reportFailure( string_view message, SourceLocation location )
+    void reportFailure( string_view message, source_location location )
     {
         TestRunnerInternal::reportFailureOfKind( location, message, TestRunnerInternal::TestFailureKind::Assertion );
     }
@@ -572,7 +573,7 @@ namespace sw::test
         ++state._assertionCount;
     }
 
-    void skipCase( string_view reason, SourceLocation location )
+    void skipCase( string_view reason, source_location location )
     {
         if ( reason.empty() )
         {
@@ -580,13 +581,13 @@ namespace sw::test
             return;
         }
         StringBuilder<constant::buffer::kMax256> textBuilder;
-        textBuilder.appendFormat( "%# (%#(%#))", string( reason ), string( location._pFile ), location._line );
+        textBuilder.appendFormat( "%# (%#(%#))", string( reason ), string( location.file_name() ), location.line() );
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
         ScopedLock<mutex>              lock{ state._mutex };
         state._skipReason = string( textBuilder.view() );
     }
 
-    void expectLog( const utf8* pLogID, SourceLocation location )
+    void expectLog( const utf8* pLogID, source_location location )
     {
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
         bool                           bLate = false;
@@ -601,7 +602,7 @@ namespace sw::test
         if ( bLate )
         {
             StringBuilder<constant::buffer::kMax512> noteBuilder;
-            noteBuilder.appendFormat( "%#(%#): note: SW_EXPECT_LOG( \"%#\" ) comes after the log it expects - move it before the call that writes the log", string( location._pFile ), location._line, pLogID );
+            noteBuilder.appendFormat( "%#(%#): note: SW_EXPECT_LOG( \"%#\" ) comes after the log it expects - move it before the call that writes the log", string( location.file_name() ), location.line(), pLogID );
             TestRunnerInternal::writeLine( noteBuilder.view() );
         }
     }
@@ -629,7 +630,7 @@ namespace sw::test
         return folder.join( name );
     }
 
-    bool checkSnapshot( string_view name, string_view actual, SourceLocation location )
+    bool checkSnapshot( string_view name, string_view actual, source_location location )
     {
         countAssertion();
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
@@ -642,13 +643,13 @@ namespace sw::test
         }
         StringBuilder<constant::buffer::kMax256> snapshotName;
         snapshotName.appendFormat( "%#.%#.txt", TestRunnerInternal::toFileName( caseName ), name );
-        // `__FILE__` 은 저장소 루트 기준 상대 경로다(cmake 의 -fmacro-prefix-map).
-        const AbsolutePath path = ProcessRoots::get()._project.join( location._pFile ).getParent().join( "Snapshots" ).join( snapshotName.view() );
+        // `file_name()` 은 저장소 루트 기준 상대 경로다(cmake 의 -fmacro-prefix-map).
+        const AbsolutePath path = ProcessRoots::get()._project.join( location.file_name() ).getParent().join( "Snapshots" ).join( snapshotName.view() );
         string             normalized( actual );
-        normalized.erase( std::remove( normalized.begin(), normalized.end(), '\r' ), normalized.end() );
+        VectorUtil::removeValue( normalized, '\r' );
         string     expected;
         const bool bHasSnapshot = FileUtil::readOptionalTextFile( path, expected ) == ReadResult::Read;
-        expected.erase( std::remove( expected.begin(), expected.end(), '\r' ), expected.end() );
+        VectorUtil::removeValue( expected, '\r' );
         if ( bHasSnapshot && expected == normalized )
             return true;
         // 없는 것만 쓰는 실행(`Missing`)은 있는 스냅숏을 덮지 않는다 — 다르면 아래에서 진다.
@@ -683,11 +684,11 @@ namespace sw::test
         return false;
     }
 
-    bool checkNear( float64 expected, float64 actual, float64 tolerance, const utf8* pExpression, SourceLocation location )
+    bool checkNear( float64 expected, float64 actual, float64 tolerance, const utf8* pExpression, source_location location )
     {
         countAssertion();
         // NaN 은 어떤 비교도 거짓이라 `<=` 가 거짓 — 통과로 새지 않는다.
-        if ( std::fabs( expected - actual ) <= tolerance )
+        if ( MathUtil::abs( expected - actual ) <= tolerance )
             return true;
         utf8 arrBuffer[constant::buffer::kMax1024];
         formatTruncated( arrBuffer, constant::buffer::kMax1024, "%# — expected %#, actual %#, tolerance %#", pExpression, expected, actual, tolerance );
@@ -760,7 +761,7 @@ namespace sw::test
     string TestRunnerInternal::makeChildModuleArgument( const TestCaseRegistration& testCase )
     {
         StringBuilder<constant::buffer::kMax256> argument;
-        argument.appendFormat( "-test-child-module=%#", DynamicLibrary::findImageNameContaining( testCase._location._pFile ) );
+        argument.appendFormat( "-test-child-module=%#", DynamicLibrary::findImageNameContaining( testCase._location.file_name() ) );
         return string( argument.view() );
     }
 
@@ -781,7 +782,7 @@ namespace sw::test
         }
         // 출력을 읽는 이 스레드는 자식이 말없이 멈추면 깨지 않는다 — 감시 스레드가 시한에 죽인다(`terminate` 는 다른 스레드가 읽는 중에도 안전한 계약).
         atomic<bool>   bTimedOut{ false };
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
+        const Deadline deadline = Deadline::after( ClockReference::realTime(), timeout );
         thread         watchThread( ThreadTestAccess::getKey(), "TestWatchdog", [&process, &bTimedOut, deadline]( const StopToken& stopToken )
                 {
             while ( stopToken.isStopRequested() == false )
@@ -866,6 +867,13 @@ namespace sw::test
         return state._bIsolatedRun;
     }
 
+    MemoryProfiler* findRunMemoryProfiler()
+    {
+        TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
+        ScopedLock<mutex>              lock{ state._mutex };
+        return state._pMemoryProfiler;
+    }
+
     string getChildRoleArgument()
     {
         TestRunnerInternal::CaseState& state      = TestRunnerInternal::getState();
@@ -881,7 +889,7 @@ namespace sw::test
         return argument;
     }
 
-    bool checkConditionWithMessage( bool bPassed, const utf8* pExpression, string_view message, SourceLocation location )
+    bool checkConditionWithMessage( bool bPassed, const utf8* pExpression, string_view message, source_location location )
     {
         countAssertion();
         if ( bPassed == false )
@@ -893,7 +901,7 @@ namespace sw::test
         return bPassed;
     }
 
-    bool checkCondition( bool bPassed, const utf8* pExpression, SourceLocation location )
+    bool checkCondition( bool bPassed, const utf8* pExpression, source_location location )
     {
         countAssertion();
         if ( bPassed == false )
@@ -917,7 +925,7 @@ namespace sw::test
             const auto isAllowed = [bTag]( utf8 character )
             { return bTag ? TestRunnerInternal::isNamePatternCharacter( character ) || character == '-' : TestRunnerInternal::isNamePatternCharacter( character ); };
             const string_view body = bTag ? pattern.substr( 1, pattern.size() - 2 ) : pattern;
-            if ( body.empty() || std::all_of( body.begin(), body.end(), isAllowed ) == false )
+            if ( body.empty() || VectorUtil::allOf( body, isAllowed ) == false )
             {
                 StringBuilder<constant::buffer::kMax256> errorBuilder;
                 errorBuilder.appendFormat( "--test-filter: '%#' is not a case pattern (name characters . * ? / or [tag], a leading - excludes) - separate patterns with a comma", pattern );
@@ -937,7 +945,7 @@ namespace sw::test
             if ( bExclude )
                 return; // 빼기 패턴은 맞는 케이스가 없어도 된다(뺄 것이 없을 뿐이다)
             const vector<const TestCaseRegistration*>& listCase = registry._registration.getItems();
-            const bool  bMatched = std::any_of( listCase.begin(), listCase.end(), [pattern]( const TestCaseRegistration* pCase )
+            const bool  bMatched = ContainerUtil::containsIf( listCase, [pattern]( const TestCaseRegistration* pCase )
              { return pCase->_bChildRole == false && matchesFilter( pattern, pCase->_pName, pCase->_params._tags ); } );
             if ( bMatched == false )
                 listUnmatched.emplace_back( pattern );
@@ -1009,8 +1017,8 @@ namespace sw::test
             ScopedLock<mutex> lock{ registry._mutex };
             for ( const TestCaseRegistration* pCase : registry._registration.getItems() )
             {
-                const string file      = TestRunnerInternal::toFilterPath( pCase->_location._pFile );
-                const bool   bExcluded = std::any_of( listFolder.begin(), listFolder.end(), [&file]( string_view folder )
+                const string file      = TestRunnerInternal::toFilterPath( pCase->_location.file_name() );
+                const bool   bExcluded = ContainerUtil::containsIf( listFolder, [&file]( string_view folder )
                   { return file.find( TestRunnerInternal::toFilterFolder( folder ) ) != string::npos; } );
                 if ( pCase->_bChildRole == false && bExcluded == false )
                     listName.emplace_back( pCase->_pName );
@@ -1029,7 +1037,7 @@ namespace sw::test
             ScopedLock<mutex> lock{ registry._mutex };
             for ( const TestCaseRegistration* pCase : registry._registration.getItems() )
             {
-                const bool bListed = pCase->_bChildRole == false && matchesFilter( filter, pCase->_pName, pCase->_params._tags ) && TestRunnerInternal::isInSourceFolder( pCase->_location._pFile, folder );
+                const bool bListed = pCase->_bChildRole == false && matchesFilter( filter, pCase->_pName, pCase->_params._tags ) && TestRunnerInternal::isInSourceFolder( pCase->_location.file_name(), folder );
                 if ( bListed )
                     listName.emplace_back( pCase->_pName );
             }
@@ -1060,7 +1068,7 @@ namespace sw::test
         const bool bChildRun    = params._childRole.empty() == false;
         const bool bIsolatedRun = params._isolatedCase.empty() == false; // 부모가 격리 케이스 하나를 돌리라고 띄운 자식
         // 시작 때 겹친 정적 등록(케이스 · 감시 값 · 단계 …)이 있으면 돌지 않는다 — 뒤의 등록이 조용히 빠진 채 도는 실행은 통과해도 그 등록을 본 적이 없다.
-        const vector<string> listRejected = collectRejectedStaticRegistrations();
+        const vector<string> listRejected = RegistrationListBase::collectRejectedStaticRegistrations();
         if ( listRejected.empty() == false )
         {
             for ( const string& line : listRejected )
@@ -1097,7 +1105,7 @@ namespace sw::test
                                      : bIsolatedRun ? ( pCase->_bChildRole == false && params._isolatedCase == pCase->_pName )
                                                     : ( pCase->_bChildRole == false && matchesFilter( params._filter, pCase->_pName, pCase->_params._tags ) &&
                                                         getShardOf( pCase->_pName, params._shardCount ) == params._shardIndex &&
-                                                        Internal::isInSourceFolder( pCase->_location._pFile, params._sourceFolder ) );
+                                                        Internal::isInSourceFolder( pCase->_location.file_name(), params._sourceFolder ) );
                 if ( bSelected )
                     listCase.push_back( pCase );
             }
@@ -1142,7 +1150,7 @@ namespace sw::test
             const auto isDisabled = []( const TestCaseRegistration* pCase )
             { return pCase->_params._disabledReason != nullptr; };
             std::copy_if( listCase.begin(), listCase.end(), std::back_inserter( listDisabled ), isDisabled );
-            listCase.erase( std::remove_if( listCase.begin(), listCase.end(), isDisabled ), listCase.end() );
+            VectorUtil::removeIf( listCase, isDisabled );
         }
         for ( const TestCaseRegistration* pCase : listDisabled )
         {
@@ -1231,6 +1239,7 @@ namespace sw::test
                     state._skipReason.clear();
                     state._assertionCount    = 0;
                     state._snapshotWriteMode = params._snapshotWriteMode;
+                    state._pMemoryProfiler   = params._pMemoryProfiler;
                     state._scratchFolder     = scratchRoot.join( Internal::toFileName( pCase->_pName ) ).join( roundFolder.view() );
                     state._childArgument     = params._childArgument;
                     state._bIsolatedRun      = bIsolatedRun;
@@ -1283,7 +1292,7 @@ namespace sw::test
                     if ( skipReason.empty() && state._assertionCount == 0 )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder2;
-                        textBuilder2.appendFormat( "%#(%#): error: the case made no assertion - a case that checks nothing is not a pass", string( pCase->_location._pFile ), pCase->_location._line );
+                        textBuilder2.appendFormat( "%#(%#): error: the case made no assertion - a case that checks nothing is not a pass", string( pCase->_location.file_name() ), pCase->_location.line() );
                         listLateFailure.push_back( LateFailure{ string( textBuilder2.view() ), Internal::TestFailureKind::NoAssertion } );
                     }
                     for ( const TestRunnerInternal::ExpectedLog& expected : state._listExpectedLog )
@@ -1291,7 +1300,7 @@ namespace sw::test
                         if ( expected._seenCount == 0 && skipReason.empty() )
                         {
                             StringBuilder<constant::buffer::kMax512> textBuilder;
-                            textBuilder.appendFormat( "%#(%#): error: expected log [id:%#] never appeared", string( expected._location._pFile ), expected._location._line, expected._id );
+                            textBuilder.appendFormat( "%#(%#): error: expected log [id:%#] never appeared", string( expected._location.file_name() ), expected._location.line(), expected._id );
                             if ( expected._bDeclaredAfterLog )
                                 textBuilder.append( " after the declaration - the log came before SW_EXPECT_LOG, move the declaration before the call that writes the log" );
                             listLateFailure.push_back( LateFailure{ string( textBuilder.view() ), Internal::TestFailureKind::ExpectedLogMissing } );
@@ -1301,7 +1310,7 @@ namespace sw::test
                 for ( const string& leak : listLeak )
                 {
                     StringBuilder<constant::buffer::kMax256> leakText;
-                    leakText.appendFormat( "%#(%#): error: the case left process state behind - %#", string( pCase->_location._pFile ), pCase->_location._line, leak );
+                    leakText.appendFormat( "%#(%#): error: the case left process state behind - %#", string( pCase->_location.file_name() ), pCase->_location.line(), leak );
                     listLateFailure.push_back( LateFailure{ string( leakText.view() ), Internal::TestFailureKind::StateLeak } );
                 }
                 for ( LateFailure& failure : listLateFailure )
@@ -1452,9 +1461,9 @@ namespace sw::test
                                                         bFailed ? Internal::getFailureKindName( record._failureKind ) : "", record._skipReason,
                                                         static_cast<uint64>( record._milliseconds ), &record._listFailure } );
                 writer.key( AutomationReportKey::kFile );
-                writer.valueString( record._pCase->_location._pFile );
+                writer.valueString( record._pCase->_location.file_name() );
                 writer.key( AutomationReportKey::kLine );
-                writer.valueInt( record._pCase->_location._line );
+                writer.valueInt( record._pCase->_location.line() );
                 writer.key( AutomationReportKey::kRound );
                 writer.valueUint( record._round );
                 writer.key( AutomationReportKey::kIsolated );
@@ -1485,7 +1494,7 @@ namespace sw::test
         return bPassedRun;
     }
 
-    TestStepContext::TestStepContext( SourceLocation location )
+    TestStepContext::TestStepContext( source_location location )
         : _listState{}
         , _location{ location }
         , _stepIndex{ 0 }

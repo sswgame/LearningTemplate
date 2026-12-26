@@ -43,8 +43,10 @@ namespace sw
             Element::of<&WeatherCatalog::loadMaterialBinding>( "MaterialBinding" ),
             Element::of<&WeatherCatalog::loadSceneBinding>( "SceneBinding" ),
             Element::of<&WeatherCatalog::loadSoundBinding>( "SoundBinding" ),
+            Element::of<&WeatherCatalog::loadColorKey>( "ColorKey" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return validateColorKeys( context ) ? result : XMLElementReadResult::makeFailed();
     }
 
     bool WeatherCatalog::loadWeather( const XMLNode& node, ValidationContext& context )
@@ -98,6 +100,43 @@ namespace sw
             return false;
         _listSoundBinding.push_back( binding );
         return true;
+    }
+
+    bool WeatherCatalog::loadColorKey( const XMLNode& node, ValidationContext& context )
+    {
+        auto [key, bKeyRead] = XMLFields::readProperties<WeatherColorKey>( node, context );
+        if ( bKeyRead == false )
+            return false;
+        for ( const WeatherColorKey& other : _listColorKey )
+        {
+            if ( other._weather == key._weather && other._hour == key._hour )
+            {
+                context.addError( "WeatherState.ColorKeyDuplicate", "<ColorKey hour='%#' weather='%#'> is written twice", key._hour, key._weather.c_str() );
+                return false;
+            }
+        }
+        _listColorKey.push_back( key );
+        return true;
+    }
+
+    bool WeatherCatalog::validateColorKeys( ValidationContext& context ) const
+    {
+        if ( _listColorKey.empty() )
+            return true;
+        // 모르는 날씨를 가리키는 키는 참조 표(`data_catalog_references.xml`)가 본다. 여기는 색이 빠진 날씨만 본다.
+        const bool bHasCommonKey = VectorUtil::findBy<&WeatherColorKey::_weather>( _listColorKey, hashed_string{} ) != nullptr;
+        if ( bHasCommonKey )
+            return true;
+        bool bValid = true;
+        for ( const WeatherDef& weather : getAll() )
+        {
+            if ( VectorUtil::findBy<&WeatherColorKey::_weather>( _listColorKey, weather._id ) == nullptr )
+            {
+                context.addError( "WeatherState.ColorKeyMissing", "weather '%#' has no <ColorKey> and there is no common one (without weather)", weather._id.c_str() );
+                bValid = false;
+            }
+        }
+        return bValid;
     }
 
     WeatherState::WeatherState()
@@ -235,6 +274,6 @@ namespace sw
         io.validate( ( currentID.empty() || _pCurrent != nullptr ) && ( previousID.empty() || _pPrevious != nullptr ) );
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<WeatherCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
-    SW_MODULE_SHARED_ASSET_CACHE( WeatherCatalog, WeatherCatalog, SW_GAME_API, WeatherCatalog::kAssetType.withLoader( AssetTypeLoader::of<WeatherCatalog>( MemoryTag::Game ) ) );
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<WeatherCatalog>::acquire`). */
+    SW_MODULE_SHARED_ASSET_CACHE( WeatherCatalog, WeatherCatalog, SW_GAME_API, WeatherCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<WeatherCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

@@ -34,7 +34,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 재생 막대 화면
-        SW_SUBSYSTEM_NAME( "ReplayBarHostSubsystem" );
+        SW_SUBSYSTEM_NAME( "ReplayBarHostSubsystem", MemoryTag::Game );
 
         /** @param replay 막대가 부리는 리플레이 세션(같은 게임 범위에 먼저 선다) */
         explicit ReplayBarHostSubsystem( ReplaySubsystem& replay );

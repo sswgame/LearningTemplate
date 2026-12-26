@@ -31,6 +31,9 @@
 namespace sw
 {
     class InputMap;
+
+    class InputSubsystem;
+    class ReplayRawInputTrack;
 } // namespace sw
 
 namespace sw::editor
@@ -68,22 +71,14 @@ namespace sw::editor
         uint32        _bindIndex{ 0 };      ///< 보는 액션의 바인딩 번호
         uint32        _otherBindIndex{ 0 }; ///< 상대 액션의 바인딩 번호
     };
-} // namespace sw::editor
 
-namespace sw
-{
-    class InputSubsystem;
-    class ReplayRawInputTrack;
-} // namespace sw
-
-namespace sw::editor
-{
     class AssetWriter;
+    enum class AssetWriteResult : uint8; // AssetWriter.h
 
     class DocumentEditRecorder;
     class EditorListFilter;
 
-    struct ViewportInputOverlay;
+    struct ViewportInputOverlayConfig;
 
     /** @brief 키 잡기가 한 프레임에 본 키보드 입력입니다. 읽기는 패널이(ImGui), 판단은 문서가 한다. */
     struct InputMapCaptureFrame
@@ -163,7 +158,11 @@ namespace sw::editor
         [[nodiscard]] static bool isDocumentPath( string_view assetPath );
         /** @brief 처음 여는 맵입니다(*.defaultassets.xml 의 디버그 키 맵). 문서 패널의 기본 문서다. */
         [[nodiscard]] static string getDefaultDocument();
-        // 맵 읽기는 기반의 `loadDocument( path )` 다. 새 맵에 읽어 다 읽었을 때만 바꾸므로, 읽지 못하면 편집 중인 바인딩이 그대로다.
+        /**
+         * @brief 문서를 여는 길입니다. 묶음이면 원본마다 @p writer 에 디스크 기준을 뜬 뒤 읽습니다(바깥에서 고친 원본을 저장이 말없이 덮지 않는다).
+         * @details 읽기는 기반의 `loadDocument( path )` 다. 새 맵에 읽어 다 읽었을 때만 바꾸므로, 읽지 못하면 편집 중인 바인딩이 그대로다.
+         */
+        [[nodiscard]] ToolAssetLoadResult openDocument( AssetWriter& writer, string_view path );
         /**
          * @brief 맵 경로 @p path(문서 패널의 열린 경로)에 에셋의 기본 바인딩(`<InputMap>`)을 씁니다.
          * @details 경로가 게임 설정 파일(`*.gamesettings.xml`)이면 입력 맵 묶음을 고치는 중이다. 액션은 그것을 마지막으로 정한 파일로 돌아가고, 고치지 않은 파일은 쓰지 않습니다.
@@ -241,7 +240,7 @@ namespace sw::editor
         /** @brief 0 번 패드의 진동을 멈춥니다. */
         static void stopGamepadVibration();
         /** @brief 게임 뷰 입력 오버레이 설정입니다(에디터 서브시스템 `ViewportInputOverlaySubsystem`). 에디터가 서 있을 때만 부른다 — 없으면 멈춘다. 보기 설정이라 되돌리기에 남지 않는다. */
-        static ViewportInputOverlay& editViewportOverlay();
+        static ViewportInputOverlayConfig& editViewportOverlay();
 
         const string& getSelectedAction() const { return _selectedAction; }
         void          selectAction( string_view action ) { _selectedAction = action; }
@@ -338,8 +337,8 @@ namespace sw::editor
         ToolAssetLoadResult readDocument( string_view path, unique_ptr<InputMap>& outStaged, string& outStatus ) const override;
         /** @brief 읽은 맵을 받고, 키 잡기를 그만두고, 새 맵에 없는 액션의 고름을 풉니다. */
         void applyDocument( string_view path, unique_ptr<InputMap>&& staged, ToolAssetLoadResult result ) noexcept override;
-        /** @brief 묶음 @p path 의 파일마다 고친 몫을 원래 자리에 씁니다. */
-        [[nodiscard]] bool saveSources( AssetWriter& writer, string_view path ) const;
+        /** @brief 묶음 @p path 의 파일마다 고친 몫을 원래 자리에 씁니다. 바깥에서 바뀐 파일이 하나라도 있으면 아무것도 쓰지 않고 `Refused` 입니다. */
+        [[nodiscard]] AssetWriteResult saveSources( AssetWriter& writer, string_view path ) const;
         /** @brief @p bChanged 면 편집을 알리고(`DocumentEditRecorder` — 미저장 · 되돌리기는 문서 패널이 든다) 그대로 돌려줍니다. */
         bool recordEdit( bool bChanged );
         /** @brief 이 바인딩의 발화 칸을 고쳐도 저장에 남으면 true 입니다(`canSaveTriggerProperties`). */

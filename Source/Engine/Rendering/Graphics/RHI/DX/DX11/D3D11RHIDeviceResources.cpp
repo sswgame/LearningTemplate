@@ -457,7 +457,7 @@ namespace sw
             }
             unmapRead( _immediateContext, readback._staging.Get() );
             if ( readback._bDepth != SW_FALSE )
-                convertRHIDepth24ToFloat( outBytes.data(), readback._width * readback._height );
+                RHIDepthTexelUtil::convertDepth24ToFloat( outBytes.data(), readback._width * readback._height );
             return true;
         } );
     }
@@ -533,6 +533,10 @@ namespace sw
         const bool bDepth  = desc._bIsDepthStencil != SW_FALSE;
         const bool bCube   = desc._dimension == RHITextureDimension::TextureCube;
         const bool bSliced = desc._dimension != RHITextureDimension::Texture2D;
+        // 멀티샘플은 밉 하나 · 면 하나의 Texture2D 뿐이다(`isSampleCountValid`). 그 뷰는 밉 칸을 읽지 않는다.
+        const bool                bMultisample    = desc._sampleCount > 1;
+        const D3D11_RTV_DIMENSION surfaceRTVShape = bMultisample ? D3D11_RTV_DIMENSION_TEXTURE2DMS : D3D11_RTV_DIMENSION_TEXTURE2D;
+        const D3D11_DSV_DIMENSION surfaceDSVShape = bMultisample ? D3D11_DSV_DIMENSION_TEXTURE2DMS : D3D11_DSV_DIMENSION_TEXTURE2D;
 
         D3D11_TEXTURE2D_DESC textureDesc{};
         textureDesc.Width     = desc._width;
@@ -541,7 +545,7 @@ namespace sw
         textureDesc.ArraySize = desc._arraySize;
         // DSV 와 그림자 샘플링용 깊이 SRV 를 둘 다 만들 수 있게 typeless 로 만든다.
         textureDesc.Format             = bDepth ? DXGI_FORMAT_R24G8_TYPELESS : DXGIFormatRow::toNative( desc._format );
-        textureDesc.SampleDesc.Count   = 1;
+        textureDesc.SampleDesc.Count   = desc._sampleCount;
         textureDesc.SampleDesc.Quality = 0;
         textureDesc.Usage              = D3D11_USAGE_DEFAULT;
         textureDesc.BindFlags          = 0;
@@ -582,7 +586,7 @@ namespace sw
                 const uint32                  slice = RHISubresourceRange::getViewSlice( viewIndex, desc._arraySize );
                 D3D11_RENDER_TARGET_VIEW_DESC rtvDesc{};
                 rtvDesc.Format                         = DXGIFormatRow::toNative( desc._format );
-                rtvDesc.ViewDimension                  = bSliced ? D3D11_RTV_DIMENSION_TEXTURE2DARRAY : D3D11_RTV_DIMENSION_TEXTURE2D;
+                rtvDesc.ViewDimension                  = bSliced ? D3D11_RTV_DIMENSION_TEXTURE2DARRAY : surfaceRTVShape;
                 rtvDesc.Texture2DArray.MipSlice        = RHISubresourceRange::getViewMip( viewIndex, desc._arraySize ); // TEXTURE2D 의 MipSlice 와 같은 자리다
                 rtvDesc.Texture2DArray.FirstArraySlice = slice;
                 rtvDesc.Texture2DArray.ArraySize       = 1;
@@ -606,7 +610,7 @@ namespace sw
                 const uint32                  slice = RHISubresourceRange::getViewSlice( viewIndex, desc._arraySize );
                 D3D11_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
                 dsvDesc.Format                         = DXGIFormatRow::toNative( constant::render::kDepthStencilFormat );
-                dsvDesc.ViewDimension                  = bSliced ? D3D11_DSV_DIMENSION_TEXTURE2DARRAY : D3D11_DSV_DIMENSION_TEXTURE2D;
+                dsvDesc.ViewDimension                  = bSliced ? D3D11_DSV_DIMENSION_TEXTURE2DARRAY : surfaceDSVShape;
                 dsvDesc.Texture2DArray.MipSlice        = RHISubresourceRange::getViewMip( viewIndex, desc._arraySize ); // TEXTURE2D 의 MipSlice 와 같은 자리다
                 dsvDesc.Texture2DArray.FirstArraySlice = slice;
                 dsvDesc.Texture2DArray.ArraySize       = 1;

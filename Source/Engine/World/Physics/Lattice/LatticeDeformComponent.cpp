@@ -46,6 +46,7 @@ namespace sw
         , _reserved{ 0 }
         , _listOffset{}
         , _listVelocity{}
+        , _listAcceleration{}
         , _sourceMesh{}
         , _deformMesh{}
     {
@@ -77,10 +78,12 @@ namespace sw
         Component::onTick( context );
         if ( _bRejected != SW_FALSE )
             return;
-        const bool     bWasAtRest = _bAtRest != SW_FALSE;
-        vector<float3> listAcceleration;
-        collectAcceleration( listAcceleration );
-        step( context.getDeltaTime().count(), listAcceleration );
+        const bool   bWasAtRest = _bAtRest != SW_FALSE;
+        const size_t pointCount = static_cast<size_t>( getCountX() ) * getCountY() * getCountZ();
+        const bool   bPushed    = collectAcceleration( _listAcceleration );
+        const bool   bAwake     = bWasAtRest == false || _listOffset.size() != pointCount;
+        if ( bAwake || bPushed )
+            step( context.getDeltaTime().count(), _listAcceleration ); // 멎은 격자는 미는 힘이 생길 때까지 적분하지 않는다
         // 멎어 있고 이미 걸었으면 올리지 않는다
         const MeshComponent* pMesh   = getOwner().getComponent<MeshComponent>();
         const bool           bStayed = bWasAtRest && isAtRest();
@@ -307,7 +310,7 @@ namespace sw
         return true;
     }
 
-    void LatticeDeformComponent::collectAcceleration( vector<float3>& outListAcceleration ) const
+    bool LatticeDeformComponent::collectAcceleration( vector<float3>& outListAcceleration ) const
     {
         outListAcceleration.clear();
         const MeshComponent*     pMesh    = getOwner().getComponent<MeshComponent>();
@@ -315,16 +318,23 @@ namespace sw
         const bool               bReady   = pMesh != nullptr && pManager != nullptr;
         const bool               bDriven  = _deformMesh != nullptr && _fieldResponse > 0.0f;
         if ( bReady == false || bDriven == false )
-            return;
+            return false;
         const ForceFieldSubsystem& forceField = pManager->getSubsystem<ForceFieldSubsystem>();
-        const float4x4             world      = pMesh->getWorldMatrix();
-        const float3               size       = _boxMax - _boxMin;
+        if ( forceField.hasSource() == false )
+            return false;
+        const float4x4 world        = pMesh->getWorldMatrix();
+        const float4x4 worldToLocal = world.inverseAffine();
+        const float3   size         = _boxMax - _boxMin;
+        bool           bPushed{ false };
         LatticeDeform::populateIdentity( getCountX(), getCountY(), getCountZ(), outListAcceleration );
         for ( float3& value : outListAcceleration )
         {
-            const float3 position = float3::transform( _boxMin + float3::multiply( value, size ), world );
-            value                 = toBoxRatio( forceField.computeAirVelocity( position, float3{} ), world, size ) * _fieldResponse;
+            const float3 position    = float3::transform( _boxMin + float3::multiply( value, size ), world );
+            const float3 airVelocity = forceField.computeAirVelocity( position, float3{} );
+            bPushed                  = bPushed || airVelocity.getLengthSquared() > 0.0f;
+            value                    = LatticeDeformComponentInternal::divideBySize( float3::transformVector( airVelocity, worldToLocal ), size ) * _fieldResponse;
         }
+        return bPushed;
     }
 
     void LatticeDeformComponent::uploadProgram()

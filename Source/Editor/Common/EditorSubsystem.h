@@ -1,14 +1,13 @@
 /**
  * @file Editor/Common/EditorSubsystem.h
- * @brief 에디터 서브시스템의 공통 기반입니다. 대상(`Client`) · 메모리 태그(`Editor`)를 정해 둡니다.
+ * @brief 에디터 서브시스템의 공통 기반입니다. 대상(`Client`)을 정해 둡니다.
  * @details 언리얼 `UEditorSubsystem` 에 해당합니다. 에디터 범위가 하위 객체를 `SubsystemCollection` 으로 소유해, 선언된 의존으로 정렬한
  *          순서로 초기화하고 역순으로 종료 · 소멸합니다. 하위 객체는 이 기반을 첫 번째 기반으로 상속하고 이름과, 필요하면 의존 · 초기화 · 종료만 적습니다.
- *          초기화는 호스트의 `Editor` 메모리 범위를 벗어나 서브시스템의 태그 아래에서 돌므로 태그를 여기서 `Editor` 로 고정합니다.
+ *          용도(`SW_SUBSYSTEM_NAME` 의 둘째 인자)는 `MemoryTag::Editor` 입니다. 다른 용도를 적으면 `resetAllToFreshEditor` 의 단언이 멈춥니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Memory/MemoryTag.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
@@ -18,13 +17,12 @@ namespace sw::editor
 {
     /**
      * @class EditorSubsystem
-     * @brief 에디터 하위 객체(에디터 범위가 소유)의 서브시스템 기반입니다. 이름(`getSubsystemName`)만 반드시 적습니다.
+     * @brief 에디터 하위 객체(에디터 범위가 소유)의 서브시스템 기반입니다. 이름과 용도(`SW_SUBSYSTEM_NAME`)만 반드시 적습니다.
      */
     class EditorSubsystem : public Subsystem
     {
     public:
-        SubsystemHostMask          getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Editor;
+        SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
         /**
          * @brief 새로 띄운 에디터와 같은 자리로 되돌립니다 — 앞 시나리오 단계가 남긴 값(요청 줄 · 선택 · 보기 상태)을 비웁니다. 등록 · 장치 · 디스크와 맞춘 값은 둡니다.
@@ -48,6 +46,8 @@ namespace sw::editor
      *          (`TextureImporter::importTexture` 의 작업 시스템 인자). 다른 스레드의 호출은 모든 구성에서 오류 로그를 남기고 멈춘다.
      */
     SW_EDITOR_API SubsystemCollection* findEditorScope();
+    /** @brief 지금 에디터 범위를 등록합니다(nullptr 이면 해제합니다). 셸이 서브시스템을 넣은 뒤(`ImGuiEditor::initializeEditorScope`) 부릅니다. */
+    SW_EDITOR_API void setEditorScope( SubsystemCollection* pScope );
     /**
      * @brief 에디터 범위의 서브시스템 @p T 입니다. 그 서비스가 등록되지 않았으면(셸 없는 테스트 · 종료 뒤 · 에디터를 켜지 않은 실행) nullptr 입니다.
      * @details 셸이 섰는지를 따로 묻지 않는다 — 쓰는 서비스가 있는지가 곧 "에디터가 있나" 의 답이다(언리얼의 `GEditor` 검사 대신 서브시스템 컬렉션이 없으면 널을 받는 꼴).
@@ -64,6 +64,6 @@ namespace sw::editor
     template <typename T>
     [[nodiscard]] T& getInEditorScope()
     {
-        return ::sw::internal::requireNonNull( findSubsystemFrom<T>( findEditorScope() ), SW_FUNCTION_SIGNATURE );
+        return ::sw::internal::LowLevelReportUtil::requireNonNull( findSubsystemFrom<T>( findEditorScope() ), SW_FUNCTION_SIGNATURE );
     }
 } // namespace sw::editor

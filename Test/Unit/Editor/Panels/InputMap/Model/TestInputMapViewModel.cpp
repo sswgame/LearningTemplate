@@ -1,7 +1,9 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/String/StringBuilder.h"
 
+#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/InputMap/Model/InputMapViewModel.h"
@@ -24,10 +26,10 @@ namespace
     {
         /** @brief 임시 도메인에 두는 묶음의 게임 설정 자리입니다. 데이터 줄은 제 팩의 에셋만 적을 수 있어(`ContentPackManifest::makeEntryID`) 설정 파일도 임시 도메인에 둔다. */
         static constexpr const utf8* kSourceListRelative = "data/gamesettings.xml";
-        /** @brief 묶음 픽스처 dev/input/bundle_test 의 게임 설정과 같은 글입니다(공통 맵, 게임 차이 차례). */
-        static constexpr const utf8* kSourceListText = R"(<GameSettings><startMap>guid:3fcd0f83c113a08accb7a73b7f3ca1bc</startMap>)"
+        /** @brief 묶음 픽스처 dev/engine/input/bundle_test 의 게임 설정과 같은 글입니다(공통 맵, 게임 차이 차례). */
+        static constexpr const utf8* kSourceListText = R"(<GameSettings startMap="guid:3fcd0f83c113a08accb7a73b7f3ca1bc" defaultLanguage="ko_kr">)"
                                                        R"(<inputMap path="guid:57301c319cb069c3cce0247d667d4dd5"/><inputMap path="guid:1ab17931478ac0b02affeb3d742fb595"/>)"
-                                                       R"(<defaultLanguage>ko_kr</defaultLanguage></GameSettings>)";
+                                                       R"(</GameSettings>)";
 
         /**
          * @brief 임시 팩 @p pack 에 묶음의 게임 설정을 쓰고 그 매니페스트에 게임 설정 종류로 적습니다. 못 적으면 false 입니다.
@@ -77,7 +79,7 @@ SW_TEST_CASE( InputMapViewModelTest, GameSettingsPathOpensTheSourceList )
     SW_REQUIRE_TRUE( Util::declareSourceList( pack ) );
     InputMapViewModelTestRecorder documentRecorder;
     InputMapViewModel             document{ documentRecorder._recorder };
-    SW_EXPECT_FALSE( InputMapViewModel::isSourceListPath( "engine/input/default.input.xml" ) );
+    SW_EXPECT_FALSE( InputMapViewModel::isSourceListPath( "engine/input/actions/default.input.xml" ) );
     SW_EXPECT_TRUE( InputMapViewModel::isSourceListPath( sourceListPath ) );
     // 문서 판정은 입력 맵 종류의 접미사 표(`InputMap::kAssetType`)와 묶음 선언이다 — 종류는 표에 올라 있다.
     SW_EXPECT_TRUE( AssetTypeRegistry::findType( InputMap::kAssetType._name ) != nullptr );
@@ -86,8 +88,8 @@ SW_TEST_CASE( InputMapViewModelTest, GameSettingsPathOpensTheSourceList )
     SW_EXPECT_FALSE( InputMapViewModel::isDocumentPath( "engine/input/default.xml" ) );
     SW_REQUIRE_TRUE( document.loadDocument( sourceListPath ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_EQUAL( uint32{ 2 }, document.getInputMap().getSourceCount() ); // 공통 맵 · 게임 차이(기본 맵은 없다)
-    SW_EXPECT_EQUAL( string( "dev/input/bundle_test/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
-    SW_EXPECT_EQUAL( string( "dev/input/bundle_test/common.input.xml" ), document.describeActionSource( hashed_string( "Move" ) ) );
+    SW_EXPECT_EQUAL( string( "dev/engine/input/bundle_test/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
+    SW_EXPECT_EQUAL( string( "dev/engine/input/bundle_test/common.input.xml" ), document.describeActionSource( hashed_string( "Move" ) ) );
     SW_EXPECT_TRUE( document.describeActionSource( hashed_string( "Missing" ) ).empty() );
 }
 
@@ -465,7 +467,7 @@ SW_TEST_CASE( InputMapViewModelTest, EditNotifiesAndUndoTextRoundTrips )
 {
     InputMapViewModelTestRecorder recorder;
     InputMapViewModel             document{ recorder._recorder };
-    const string_view             path = "engine/input/default.input.xml";
+    const string_view             path = "engine/input/actions/default.input.xml";
     SW_REQUIRE_TRUE( document.loadDocument( path ) == ToolAssetLoadResult::Loaded );
     const string before = document.captureText( path );
     SW_REQUIRE_TRUE( before.empty() == false );
@@ -493,8 +495,57 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListUndoTextRoundTrips )
     SW_REQUIRE_TRUE( document.deleteAction( hashed_string( "Use" ) ) );
     SW_REQUIRE_TRUE( document.applyText( path, before ) );
     SW_EXPECT_EQUAL( uint32{ 2 }, document.getInputMap().getSourceCount() );
-    SW_EXPECT_EQUAL( string( "dev/input/bundle_test/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
+    SW_EXPECT_EQUAL( string( "dev/engine/input/bundle_test/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
     SW_EXPECT_TRUE( document.captureText( path ) == before );
+}
+
+// 결함: 묶음을 열 때 목록 파일만 디스크 기준을 떠, 바깥에서 고친 원본을 저장이 말없이 덮었다.
+SW_TEST_CASE( InputMapViewModelTest, SourceListSaveRefusesASourceChangedOutside )
+{
+    SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
+    const test::ScopedScratchPack  pack;
+    const test::ScopedScratchDomain& domain = pack.getDomain();
+    (void)domain.makeDiskFolder( "data" );
+    (void)domain.makeDiskFolder( "input" );
+    const AbsolutePath commonPath = domain.makeDiskPath( "input/common.input.xml" );
+    const AbsolutePath diffPath   = domain.makeDiskPath( "input/diff.input.xml" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( commonPath, R"(<InputMap><action name="Game.Jump" layer="Gameplay" trigger="Pressed"><bind source="Key" code="Space"/></action></InputMap>)" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( diffPath, R"(<InputMap><action name="Game.Fire" layer="Gameplay" trigger="Pressed"><bind source="Key" code="F"/></action></InputMap>)" ).has_value() );
+    const AssetGUID commonGUID = AssetGUID::create();
+    const AssetGUID diffGUID   = AssetGUID::create();
+    AssetIndex::record( commonGUID, test::ScopedScratchDomain::makeID( "input/common.input.xml" ).str() );
+    AssetIndex::record( diffGUID, test::ScopedScratchDomain::makeID( "input/diff.input.xml" ).str() );
+    StringBuilder<constant::buffer::kMax512> sourceListText;
+    sourceListText.appendFormat( R"(<GameSettings><inputMap path="guid:%#"/><inputMap path="guid:%#"/></GameSettings>)", commonGUID.toString(), diffGUID.toString() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( Util::kSourceListRelative ), sourceListText.view() ).has_value() );
+    SW_REQUIRE_TRUE( pack.declareData( { { constant::path::kGameSettingsKind, Util::kSourceListRelative } } ) );
+
+    InputMapViewModelTestRecorder recorder;
+    InputMapViewModel             document{ recorder._recorder };
+    AssetWriter                   writer{ AssetWriteBaseline::Captured };
+    const string                  path = test::ScopedScratchDomain::makeID( Util::kSourceListRelative ).str();
+    SW_REQUIRE_TRUE( document.openDocument( writer, path ) == ToolAssetLoadResult::Loaded );
+    string commonBefore;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( commonPath, commonBefore ).has_value() );
+
+    // 바깥에서 둘째 원본을 고치고, 편집기는 첫 원본을 고친다.
+    const string outsideText = R"(<InputMap><action name="Game.Fire" layer="Gameplay" trigger="Pressed"><bind source="Key" code="G"/></action></InputMap>)";
+    SW_REQUIRE_TRUE( FileUtil::writeFile( diffPath, outsideText ).has_value() );
+    document.selectAction( "Game.Jump" );
+    document.beginKeyCapture( 0 );
+    SW_REQUIRE_TRUE( document.finishKeyCapture( Key::K ) );
+
+    SW_EXPECT_FALSE( document.saveDocument( writer, path ) );
+    string commonAfter;
+    string diffAfter;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( commonPath, commonAfter ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( diffPath, diffAfter ).has_value() );
+    SW_EXPECT_EQUAL( commonBefore, commonAfter ); // 거절된 묶음은 앞 파일도 쓰지 않는다
+    SW_EXPECT_EQUAL( outsideText, diffAfter );
+
+    SW_EXPECT_TRUE( document.saveDocument( writer, path ) ); // 알고 다시 저장하면 쓴다
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( commonPath, commonAfter ).has_value() );
+    SW_EXPECT_TRUE( commonBefore != commonAfter );
 }
 
 /** @brief [InputMapViewModelTest] 깨진 묶음 글(바이트 수가 글보다 길다 · 빈 글)은 나누지 않는다 */

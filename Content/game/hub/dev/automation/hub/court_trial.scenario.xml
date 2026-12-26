@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  법정 데모(maps/court, 그래프 game/dialogue/court/trial)를 개발 명령으로 끝까지 돈다. 판정은 감시 값이다(사진 없음).
+  ① 타자 출력 · 확인 · 증거 · 제한 시간 선택 · 판정 ② Auto 가 증언 문장을 넘기지 않는다 ③ 추궁 · 틀린 제시 · 되돌리기 · 맞는 제시 · 끝
+  ④ 선택을 두면 침묵으로 적힌다.
+  실행: App -scenario=dev/game/automation/hub/court_trial.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.hub.court_trial" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:7f14432672bc8016af304be62f79c461"/>
+
+	<DevCommand line="dialogue.start CourtTrial"/>
+	<Expect watch="Dialogue.State" target="CourtTrial" is="ShowingDialogue"/>
+	<Expect watch="Dialogue.Node" target="CourtTrial" equals="3"/>
+	<Expect watch="Dialogue.Revealing" target="CourtTrial" equals="1"/>
+	<DevCommand line="dialogue.confirm CourtTrial"/>
+	<Expect watch="Dialogue.Revealing" target="CourtTrial" equals="0"/>
+	<DevCommand line="dialogue.advance CourtTrial"/>
+	<Expect watch="Dialogue.Evidence" target="CourtTrial" key="lantern" equals="0"/>
+	<Expect watch="Dialogue.Evidence" target="CourtTrial" key="receipt" equals="0"/>
+	<DevCommand line="dialogue.advance CourtTrial"/>
+	<Expect watch="Dialogue.State" target="CourtTrial" is="WaitingForChoice"/>
+	<Expect watch="Dialogue.ChoiceRemaining" target="CourtTrial" equals="5"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:d7e61971f0de455cb16e48d7216dd360" timeoutFrames="30"/> <!-- 고를 화면이 열린다 -->
+	<DevCommand line="dialogue.choose CourtTrial 0"/>
+	<Expect watch="Dialogue.Choices" target="CourtTrial" equals="1"/>
+	<Expect watch="Dialogue.Remembered" target="CourtTrial" equals="1"/>
+	<Expect watch="Dialogue.Silent" target="CourtTrial" equals="0"/>
+	<Expect watch="Dialogue.Checks" target="CourtTrial" equals="1"/>
+	<Expect watch="Reputation.Value" target="court.judge" equals="55"/> <!-- 첫 선택의 동작이 판사의 호감을 올렸다(50 + 5) -->
+	<!-- 판정 성패는 씨앗이 정하고, 두 갈래 모두 첫 증언(9)으로 모인다 -->
+	<DevCommand line="dialogue.advance CourtTrial"/>
+	<Expect watch="Dialogue.Node" target="CourtTrial" equals="9"/>
+	<Expect watch="Dialogue.Trust" target="CourtTrial" equals="3"/>
+
+	<DevCommand line="dialogue.mode CourtTrial Auto"/>
+	<AdvanceSimulation frames="240"/> <!-- 타자 출력과 자동 넘김 지연이 지나도 남는 것이 내용 -->
+	<Expect watch="Dialogue.Node" target="CourtTrial" equals="9"/>
+	<DevCommand line="dialogue.mode CourtTrial Manual"/>
+
+	<DevCommand line="dialogue.press CourtTrial"/>
+	<Expect watch="Dialogue.Node" target="CourtTrial" equals="12"/>
+	<Expect watch="Dialogue.Evidence" target="CourtTrial" key="lantern" equals="1"/>
+	<DevCommand line="dialogue.advance CourtTrial"/>
+	<Expect watch="Dialogue.Node" target="CourtTrial" equals="10"/>
+	<DevCommand line="dialogue.present CourtTrial lantern" expect="Failed"/>
+	<Expect watch="Dialogue.Trust" target="CourtTrial" equals="2"/>
+	<DevCommand line="dialogue.rewind CourtTrial"/>
+	<Expect watch="Dialogue.Node" target="CourtTrial" equals="9"/>
+	<DevCommand line="dialogue.advance CourtTrial"/>
+	<DevCommand line="dialogue.present CourtTrial receipt"/>
+	<Expect watch="Dialogue.Node" target="CourtTrial" equals="13"/>
+	<DevCommand line="dialogue.advance CourtTrial"/>
+	<DevCommand line="dialogue.advance CourtTrial"/>
+	<!-- 배심원 증언 대조: 같은 문장은 벌 없이 거절하고, 어긋나는 짝은 판결로 간다 -->
+	<Expect watch="Dialogue.Node" target="CourtTrial" equals="19"/>
+	<DevCommand line="dialogue.mark CourtTrial"/>
+	<Expect watch="Dialogue.Marked" target="CourtTrial" equals="19"/>
+	<DevCommand line="dialogue.contrast CourtTrial" expect="Failed"/>
+	<DevCommand line="dialogue.advance CourtTrial"/>
+	<DevCommand line="dialogue.contrast CourtTrial"/>
+	<Expect watch="Dialogue.Node" target="CourtTrial" equals="16"/>
+	<Expect watch="Dialogue.Marked" target="CourtTrial" equals="0"/>
+	<DevCommand line="dialogue.advance CourtTrial"/>
+	<Expect watch="Dialogue.State" target="CourtTrial" is="Finished"/>
+	<Expect watch="Dialogue.Backlog" target="CourtTrial" equals="14"/>
+
+	<DevCommand line="dialogue.start CourtTrial 5"/>
+	<Expect watch="Dialogue.Trust" target="CourtTrial" equals="3"/>
+	<WaitUntil watch="Dialogue.Silent" target="CourtTrial" equals="1" timeoutFrames="480"/>
+	<Expect watch="Dialogue.Checks" target="CourtTrial" equals="1"/>
+	<Pass/>
+</Scenario>

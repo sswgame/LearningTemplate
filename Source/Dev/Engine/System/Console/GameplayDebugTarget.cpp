@@ -52,7 +52,7 @@ namespace sw
 
     string GameplayDebugTarget::getTargetName()
     {
-        const GameObjectManager* const pManager = engine::findActiveObjectManager();
+        const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
         const GameObject* const        pTarget  = pManager != nullptr ? findTargetObject( *pManager ) : nullptr;
         return pTarget != nullptr ? string( pTarget->getName().c_str() ) : string{};
     }

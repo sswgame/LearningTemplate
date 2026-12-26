@@ -198,8 +198,13 @@ namespace sw
     public:
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "quests";
-        /** @brief 이 데이터 종류입니다(등록은 `QuestCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<QuestCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
+        /** @brief 이 에셋 종류의 접미사입니다. 매니페스트가 선언하지 않은 파일(편집 창이 여는 사본 · 모드 층)도 접미사로 가른다. */
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
+            { ".quests.xml", AssetSuffixRole::Plain },
+        };
+        /** @brief 이 데이터 종류입니다(등록은 `QuestCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 자리는 팩 매니페스트가 선언한다. */
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         /** @brief 퀘스트 정의가 없는 카탈로그입니다. 정의 없이 일지를 여는 판(허브)이 `QuestLog` 에 건넵니다. */
         [[nodiscard]] static const QuestCatalog& getEmpty();

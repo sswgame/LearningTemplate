@@ -4,7 +4,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
+#include "Editor/Common/GUI/Panel/EditorPreviewViewportView.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -21,8 +21,8 @@
 
 namespace sw
 {
-    // NetSimulation 확장의 글(엔진 현지화 폴더의 `editor_plugins/net_simulation/`) — 이 모듈이 올라온 동안 조회 사슬에 든다. 에디터 모듈이라 배포 팩에 담지 않는다(언리얼 플러그인 현지화 타깃)
-    SW_LOCALIZATION_PROJECT( NetSimulationKit, "engine/localization/editor_plugins/net_simulation/net_simulation.locproject.xml" );
+    // NetSimulation 확장의 글(에디터 현지화 폴더의 `plugins/net_simulation/`) — 이 모듈이 올라온 동안 조회 사슬에 든다. 에디터 모듈이라 배포 팩에 담지 않는다(언리얼 플러그인 현지화 타깃)
+    SW_LOCALIZATION_PROJECT( NetSimulationKit, "editor/localization/plugins/net_simulation/net_simulation.locproject.xml" );
 } // namespace sw
 
 namespace sw::editor
@@ -120,7 +120,7 @@ namespace sw::editor
                     if ( pViewport != nullptr )
                     {
                         // 카메라 끌기는 초점 월드에서만 받는다 — 다른 칸을 클릭하면 먼저 초점이 옮겨 간다.
-                        pViewport->draw( viewSize, bFocused );
+                        EditorPreviewViewportView::draw( *pViewport, viewSize, bFocused );
                         EditorAutomationTags::recordFormat( "multiplayer.inprocess.world%#", worldIndex ); // 자동화가 클릭해 입력 초점을 옮긴다
                         if ( EditorInputGUI::wasItemClicked() && bFocused == false )
                             _viewModel.setInputFocus( worldIndex );

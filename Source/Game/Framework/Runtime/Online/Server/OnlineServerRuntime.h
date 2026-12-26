@@ -65,7 +65,7 @@ namespace sw
         IStreamTransport*      _pAdminTransport{ nullptr }; ///< `_bAdminListener` 일 때 GM 리슨의 전송. 빌려 쓴다. null 이면 플랫폼 전송을 만든다
         MetricRegistry*        _pMetricRegistry{ nullptr }; ///< 필수. 비면 `initialize` 가 멈춘다(전용 서버는 관측 레지스트리, 테스트 · 봇은 자기 것을 넘긴다). 빌려 쓴다
         ServiceHealthRegistry* _pHealthRegistry{ nullptr };
-        const IClock*          _pClock{ nullptr };                       ///< 필수. 메모리 캐시 만료 · 외부 HTTP 시한을 재는 단조 시계(운영 `SystemMonotonicClock`, 가짜 시각 테스트 · 봇 `ManualClock`). 빌려 쓴다
+        const IClock*          _pClock{ nullptr };                       ///< 필수. 메모리 캐시 만료를 재는 단조 시계(서버 `DeterministicRunUtil::getRunClock`, 가짜 시각 테스트 · 봇 `ManualClock`). 빌려 쓴다
         uint16                 _gamePort{ 0 };                           ///< 디렉터리에 알릴 게임(UDP) 포트(샤드 여럿이면 첫 포트)
         uint8                  _gamePortCount{ 1 };                      ///< 디렉터리에 알릴 게임 포트 수(`ServerDescriptor::_portCount` — 연이은 포트 샤드 수, 한 포트를 나누면 1)
         uint8                  _bTLS{ SW_TRUE };                         ///< 서비스 스트림을 TLS 1.3 으로 받는다(테스트와 봇은 끈다)

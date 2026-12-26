@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -85,6 +87,62 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingP95AboveHundredMillisecond
     SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 145000 ) );
     SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::findPacingBinIndex( 99999 ), FrameProfileSessionSubsystem::kPacingFineBinCount - 1 );
     SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::findPacingBinIndex( 3600000000LL ), FrameProfileSessionSubsystem::kPacingBinCount - 1 );
+}
+
+/** @brief [FrameProfileSessionSubsystemTest] 메모리 회차는 측정 프레임을 열로 고르게 나눈다. 프레임 목표가 없거나 회차 수보다 적으면 회차가 없다 */
+SW_TEST_CASE( FrameProfileSessionSubsystemTest, MemoryRoundsSplitTheFrameTargetEvenly )
+{
+    using sw::FrameProfileSessionSubsystem;
+    SW_EXPECT_EQUAL( 0u, FrameProfileSessionSubsystem::findMemoryRound( 1, 600 ).value_or( 99u ) );
+    SW_EXPECT_EQUAL( 0u, FrameProfileSessionSubsystem::findMemoryRound( 60, 600 ).value_or( 99u ) );
+    SW_EXPECT_EQUAL( 1u, FrameProfileSessionSubsystem::findMemoryRound( 61, 600 ).value_or( 99u ) );
+    SW_EXPECT_EQUAL( 9u, FrameProfileSessionSubsystem::findMemoryRound( 600, 600 ).value_or( 99u ) );
+    SW_EXPECT_EQUAL( 9u, FrameProfileSessionSubsystem::findMemoryRound( 700, 600 ).value_or( 99u ) ); // 창이 닫히는 프레임이 밀려도 끝 회차다
+    SW_EXPECT_FALSE( FrameProfileSessionSubsystem::findMemoryRound( 5, 0 ).has_value() );
+    SW_EXPECT_FALSE( FrameProfileSessionSubsystem::findMemoryRound( 5, 9 ).has_value() );
+}
+
+/**
+ * @brief [FrameProfileSessionSubsystemTest] 회차마다 100 바이트 · 2 블록씩 새면 기울기가 그 값이고, 프레임 안에서 오르내리기만 하면 0 이다
+ * @details 회차의 최솟값을 보므로 프레임마다 잡았다 놓는 몫이 기울기에 들지 않는다. 첫 회차의 큰 준비 몫(캐시)도 버린다.
+ */
+SW_TEST_CASE( FrameProfileSessionSubsystemTest, MemoryCurveSeparatesLeaksFromChurn )
+{
+    using namespace sw;
+    FrameProfileSessionSubsystem::MemoryCurve leakCurve;
+    FrameProfileSessionSubsystem::MemoryCurve churnCurve;
+    FrameProfileSessionSubsystem::MemoryCurve fillCurve; // 앞 절반에서만 차는 풀
+    for ( uint32 round = 0; round < FrameProfileSessionSubsystem::kMemoryRoundCount; ++round )
+    {
+        fillCurve.record( round, LeakCurvePoint{ MathUtil::min( round, FrameProfileSessionSubsystem::kMemoryWarmupRoundCount ) * 1000u, 1u } );
+        const uint64 warmBytes = round == 0 ? 500u : 5000u; // 첫 회차에는 캐시가 아직 비어 있다
+        for ( uint64 frame = 0; frame < 4; ++frame )
+        {
+            leakCurve.record( round, LeakCurvePoint{ warmBytes + round * 100u + frame, 10u + round * 2u } );
+            churnCurve.record( round, LeakCurvePoint{ warmBytes + ( ( round + frame ) % 4 ) * 1000u, 10u + frame } );
+        }
+    }
+    FrameProfileMemoryTag leakRow;
+    leakCurve.writeTo( leakRow );
+    SW_EXPECT_EQUAL( int64( 100 ), leakRow._slopeBytesPerRound );
+    SW_EXPECT_EQUAL( int64( 2 ), leakRow._slopeBlocksPerRound );
+    SW_EXPECT_EQUAL( int64( 500 ), leakRow._liveBytesFirst );
+    SW_EXPECT_EQUAL( int64( 5900 ), leakRow._liveBytesLast );
+    SW_EXPECT_EQUAL( uint64( 5903 ), leakCurve._peakBytes );
+
+    FrameProfileMemoryTag churnRow;
+    churnCurve.writeTo( churnRow );
+    SW_EXPECT_EQUAL( int64( 0 ), churnRow._slopeBytesPerRound );
+    SW_EXPECT_EQUAL( int64( 0 ), churnRow._slopeBlocksPerRound );
+
+    FrameProfileMemoryTag fillRow;
+    fillCurve.writeTo( fillRow );
+    SW_EXPECT_EQUAL( int64( 0 ), fillRow._slopeBytesPerRound );
+    SW_EXPECT_EQUAL( int64( 5000 ), fillRow._liveBytesLast );
+
+    FrameProfileMemoryTag untouched;
+    FrameProfileSessionSubsystem::MemoryCurve{}.writeTo( untouched );
+    SW_EXPECT_EQUAL( int64( 0 ), untouched._slopeBytesPerRound );
 }
 
 SW_TEST_FILE_END()

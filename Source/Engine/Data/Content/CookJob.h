@@ -18,6 +18,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -182,7 +183,7 @@ namespace sw
     /**
      * @class CookJob
      * @brief 파일 머리말 참고. 스택에 만들고 범위가 끝나면 사라집니다.
-     * @details 이 스레드의 작업 사슬(`findCurrent` · `_pOuter`)의 한 고리라 만든 스레드에서 만든 순서의 거꾸로 사라져야 한다. 힙에 두면 다른 스레드 · 다른 순서로
+     * @details 이 스레드의 작업 사슬(`_pOuter`)의 한 고리라 만든 스레드에서 만든 순서의 거꾸로 사라져야 한다. 힙에 두면 다른 스레드 · 다른 순서로
      *          소멸해 사슬이 죽은 객체를 가리키므로 `new` 를 막고, 소멸자는 자기가 사슬의 맨 안쪽이 아니면 계약 위반으로 멈춘다.
      */
     class SW_API CookJob
@@ -195,8 +196,8 @@ namespace sw
         static void* operator new( size_t )      = delete;
         static void* operator new[]( size_t )    = delete;
 
-        /** @brief 이 스레드의 가장 안쪽 작업입니다. 없으면 nullptr 입니다. */
-        static CookJob* findCurrent();
+        /** @brief 이 스레드가 작업 범위 안이면 true 입니다. 작업 자체는 내주지 않는다 — 입력은 아래 정적 기록 함수가 가장 안쪽 작업에 적는다. */
+        [[nodiscard]] static bool isInsideJob();
 
         /**
          * @brief 에셋 읽기 하나를 받아들입니다(`AssetIO` 가 읽은 바이트와 함께 부른다).
@@ -258,7 +259,7 @@ namespace sw
          * @brief 앞서 받아 둔 입력 @p listInput 을 이 스레드의 가장 안쪽 작업에 다시 기록합니다. 작업이 없으면 아무것도 하지 않습니다.
          * @details 한 번 읽은 것을 여러 작업이 나눠 쓰는 묶음(쿠커)이 부른다 — 첫 작업만 입력을 가지면 나머지 작업은 그 파일이 바뀌어도 다시 굽지 않는다.
          */
-        static void replayInputs( const vector<CookInput>& listInput );
+        static void replayInputs( span<const CookInput> listInput );
 
         const CookJobDesc&       getDesc() const { return _desc; }
         const vector<CookInput>& getInputs() const { return _listInput; }

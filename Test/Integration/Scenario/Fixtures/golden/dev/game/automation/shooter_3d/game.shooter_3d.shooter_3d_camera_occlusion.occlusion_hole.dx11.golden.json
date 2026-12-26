@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/shooter_3d/shooter_3d_camera_occlusion.scenario.xml",
+    "backend": "dx11",
+    "platform": "windows",
+    "commit": "dd15ad43f5a84412a5f80a5f7e7cfa5125d1f7af-dirty",
+    "recordedUnixMs": 1798303447362,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

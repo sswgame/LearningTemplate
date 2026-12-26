@@ -422,6 +422,58 @@ SW_TEST_CASE( NetConnectionTest, AfterReliableUnreliableWaitsForLostReliableMess
     SW_EXPECT_EQUAL( 2, NetTestUtil::readMessageValue( buffer ) );
 }
 
+/**
+ * @brief [NetConnectionTest] 받기 커서가 서 있는 동안 온 패킷은 붙든 비신뢰를 건드리지 않고, 커서가 닿으면 그동안 붙든 것을 온 순서대로 모두 내준다
+ * @details 붙든 목록은 커서가 움직인 패킷에서만 훑는다(패킷마다 훑으면 상한까지 쌓은 상대가 패킷 하나로 전체를 훑게 한다). 커서가 선 패킷에서 새로 붙든 것이
+ *          다음 훑기에서 빠지지 않는지 본다.
+ */
+SW_TEST_CASE( NetConnectionTest, HeldUnreliableWaitsThroughPacketsThatDoNotMoveTheReliableCursor )
+{
+    NetConnection       sender;
+    NetConnection       receiver;
+    const vector<uint8> barrier = NetTestUtil::makeMessage( 1 );
+    SW_REQUIRE_TRUE( sender.sendMessage( NetChannelKind::ReliableOrdered, barrier.data(), static_cast<int32>( barrier.size() ), NetReliableOrder::Barrier ) );
+    BitWriter lost;
+    sender.writePacket( kStart, lost, 300 );
+
+    // 붙들릴 것(2 · 5)과 바로 지나갈 것(3 · 4)을 패킷 하나씩에 실어 보낸다. 신뢰 메시지는 아직 다시 보낼 때가 아니라 커서는 그대로다.
+    SecretBuffer buffer;
+    int32        packetIndex = 0;
+    for ( const int32 value : { 2, 3, 4, 5 } )
+    {
+        const bool          bAfterReliable = value == 2 || value == 5;
+        const vector<uint8> message        = NetTestUtil::makeMessage( value );
+        const auto          order          = bAfterReliable ? NetReliableOrder::AfterReliable : NetReliableOrder::Independent;
+        SW_REQUIRE_TRUE( sender.sendMessage( NetChannelKind::Unreliable, message.data(), static_cast<int32>( message.size() ), order ) );
+        ++packetIndex;
+        const MonotonicNanoseconds time = kStart + Duration::fromMilliseconds( 10 * packetIndex );
+        BitWriter                  packet;
+        sender.writePacket( time, packet, 300 );
+        BitReader reader( packet.getBytes().data(), packet.getByteCount() );
+        SW_REQUIRE_TRUE( receiver.readPacket( time, reader ) );
+        if ( bAfterReliable )
+        {
+            SW_EXPECT_FALSE( receiver.receiveMessage( NetChannelKind::Unreliable, buffer ) );
+            continue;
+        }
+        SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelKind::Unreliable, buffer ) );
+        SW_EXPECT_EQUAL( value, NetTestUtil::readMessageValue( buffer ) );
+        SW_EXPECT_FALSE( receiver.receiveMessage( NetChannelKind::Unreliable, buffer ) );
+    }
+
+    BitWriter resent;
+    sender.writePacket( kStart + Duration::fromSeconds( 2 ), resent, 300 );
+    BitReader resentReader( resent.getBytes().data(), resent.getByteCount() );
+    SW_REQUIRE_TRUE( receiver.readPacket( kStart + Duration::fromSeconds( 2 ), resentReader ) );
+    SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelKind::ReliableOrdered, buffer ) );
+    SW_EXPECT_EQUAL( 1, NetTestUtil::readMessageValue( buffer ) );
+    SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelKind::Unreliable, buffer ) );
+    SW_EXPECT_EQUAL( 2, NetTestUtil::readMessageValue( buffer ) );
+    SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelKind::Unreliable, buffer ) );
+    SW_EXPECT_EQUAL( 5, NetTestUtil::readMessageValue( buffer ) );
+    SW_EXPECT_FALSE( receiver.receiveMessage( NetChannelKind::Unreliable, buffer ) );
+}
+
 /** @brief [NetConnectionTest] 신뢰 창 밖의 순서 표시는 깨진 패킷이다 — 받아들이면 영영 차지 않는 대기가 생긴다 */
 SW_TEST_CASE( NetConnectionTest, OrderMarkBeyondReliableWindowRejectsThePacket )
 {

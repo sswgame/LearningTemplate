@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  대형 괴물 수렵의 도구 — 순찰 중인 괴물 → 탐지 장치 → 인계선(머리 앞과 꼬리 뒤를 잇는다) → 꼬리 절단 → 떨어진 몽둥이를 주워 친다.
+-->
+<Scenario name="game.beast_hunt.beast_hunt_tools" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="beasthunt"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutFrames="120"/>
+	<Action name="BeastHunt.Start"/>
+	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
+	<DevCommand line="beasthunt.pacify Director 1"/>
+	<Expect watch="BeastHunt.Alerted" equals="0"/>
+	<Action name="BeastHunt.Armor"/>
+	<WaitUntil watch="BeastHunt.Scans" equals="1" timeoutFrames="30"/>
+	<!-- 인계선 두 끝이 괴물을 가로지른다 -->
+	<DevCommand line="beasthunt.stance Director 0"/>
+	<Action name="BeastHunt.Meal"/>
+	<AdvanceSimulation frames="2"/> <!-- 누름 사이(시간이 내용) -->
+	<DevCommand line="beasthunt.stance Director 1"/>
+	<Action name="BeastHunt.Meal"/>
+	<WaitUntil watch="BeastHunt.WireTriggers" equals="1" timeoutFrames="30"/>
+	<Expect watch="BeastHunt.Alerted" equals="1"/>
+	<!-- 뒤에서 베어 꼬리를 자른다 -->
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="40"/> <!-- 연속 동작(시간이 내용) -->
+	<Action name="BeastHunt.Attack"/>
+	<WaitUntil watch="BeastHunt.Severed" equals="1" timeoutFrames="40"/>
+	<AdvanceSimulation frames="40"/> <!-- 뒷동작(시간이 내용) -->
+	<!-- 꼬리를 먼저 갈무리하고, 한 번 더 누르면 떨어진 몽둥이를 줍는다 -->
+	<Action name="BeastHunt.Carve"/>
+	<WaitUntil watch="BeastHunt.Carves" equals="1" timeoutFrames="30"/>
+	<Expect watch="BeastHunt.HeavyAmmo" equals="0"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="BeastHunt.Carve"/>
+	<WaitUntil watch="BeastHunt.HeavyAmmo" equals="3" timeoutFrames="30"/>
+	<Action name="BeastHunt.Attack"/>
+	<WaitUntil watch="BeastHunt.HeavyShots" equals="1" timeoutFrames="60"/>
+	<Expect watch="BeastHunt.HeavyAmmo" equals="2"/>
+	<Pass/>
+</Scenario>

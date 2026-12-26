@@ -110,7 +110,7 @@ namespace sw::editor
             static void restoreSelection( GameObjectManager& manager, const vector<uint64>& listSelectedID )
             {
                 vector<GameObject*> listObject;
-                editor::collectObjectsByID( manager, listSelectedID, listObject );
+                editor::EditorSceneUtil::collectObjectsByID( manager, listSelectedID, listObject );
                 (void)EditorSceneCommands::selectObjects( listObject ); // 고른 수는 쓰지 않는다 — 사라진 오브젝트는 위에서 걸렀다
             }
 
@@ -125,17 +125,17 @@ namespace sw::editor
              */
             static bool validateCommand( const EditorCommandDesc& desc, const EditorCommandTarget& target, CommandStack& stack )
             {
-                const string commandID = desc._id; // 실행이 레지스트리를 다시 지으면 desc 가 사라진다 — 알림에 쓸 id 는 미리 둔다
-                uint64       before    = 0;
-                if ( computeEditedSceneHash( before ) == false )
+                const string           commandID = desc._id; // 실행이 레지스트리를 다시 지으면 desc 가 사라진다 — 알림에 쓸 id 는 미리 둔다
+                const optional<uint64> before    = EditorWatchUtil::computeEditedSceneHash();
+                if ( before.has_value() == false )
                     return false;
                 const size_t indexBefore = stack.getCurrentIndex();
                 (void)EditorCommandSubsystem::executeDesc( desc, target ); // 켜짐은 부른 쪽이 이미 봤다
-                uint64 after = 0;
-                if ( computeEditedSceneHash( after ) == false )
+                const optional<uint64> after = EditorWatchUtil::computeEditedSceneHash();
+                if ( after.has_value() == false )
                     return false;
                 const size_t indexAfter = stack.getCurrentIndex();
-                if ( after != before && indexAfter == indexBefore )
+                if ( *after != *before && indexAfter == indexBefore )
                 {
                     SW_LOG_ERROR_ID( "Editor.UndoCoverageUnrecorded", "Undo coverage: '%#' changed the scene without an undo step", commandID.c_str() );
                     return false;
@@ -148,10 +148,10 @@ namespace sw::editor
                 while ( stack.getCurrentIndex() > indexBefore && stack.undo() ) // 거절되면(열린 편집) 멈춘다 — 아래 해시 비교가 실패로 알린다
                 {
                 }
-                uint64 restored = 0;
-                if ( computeEditedSceneHash( restored ) == false )
+                const optional<uint64> restored = EditorWatchUtil::computeEditedSceneHash();
+                if ( restored.has_value() == false )
                     return false;
-                if ( restored != before )
+                if ( *restored != *before )
                 {
                     SW_LOG_ERROR_ID( "Editor.UndoCoverageMismatch", "Undo coverage: undoing '%#' did not bring the scene back (scene hash differs - run with -gv_automationHashDump=1 to see which object)",
                                      commandID.c_str() );
@@ -163,14 +163,14 @@ namespace sw::editor
             /** @brief `editor.undoCoverage [건너뛸 명령 id…]` — 결과 줄을 답하고, 실패가 하나라도 있으면 false 입니다. */
             static DevCommandResult run( const vector<string>& listArgument )
             {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "no edited scene" );
                 CommandStack&           stack    = editor::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
                 EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();
 
                 vector<uint64> listSelectedID;
-                editor::getMainSceneSelection().getSelectedObjectIDs( listSelectedID );
+                editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectIDs( listSelectedID );
 
                 // 실행이 레지스트리를 다시 지을 수 있으므로(모듈 적재) id 로 돌고 명령마다 다시 찾는다.
                 vector<string> listCommandID;
@@ -286,14 +286,14 @@ namespace sw::editor
              */
             static void validatePropertyRow( PropertyGridViewModel& model, const PropertyValueRow& row, CommandStack& stack, PropertyCoverageCount& inoutCount )
             {
-                uint64 before = 0;
-                if ( computeEditedSceneHash( before ) == false )
+                const optional<uint64> before = EditorWatchUtil::computeEditedSceneHash();
+                if ( before.has_value() == false )
                 {
                     ++inoutCount._failed;
                     return;
                 }
-                const size_t indexBefore = stack.getCurrentIndex();
-                uint64       after       = before;
+                const size_t     indexBefore = stack.getCurrentIndex();
+                optional<uint64> after       = before;
                 // 범위 끝이라 +1 이 잘려 그대로면 -1 로 한 번 더 고친다(체크는 뒤집기 하나).
                 for ( const float64 delta : { 1.0, -1.0 } )
                 {
@@ -302,24 +302,25 @@ namespace sw::editor
                     model.endFrame();
                     // 씬 대상의 쓰기와 마감은 게임 단계 요청이다 — 콘솔은 게임 스레드라 그 단계를 지금 돌린다(호스트 프레임의 `applyUICommands` 자리와 같다).
                     getInEditorScope<EditorCommandSubsystem>().runRequestedSceneCommands();
-                    if ( computeEditedSceneHash( after ) == false )
+                    after = EditorWatchUtil::computeEditedSceneHash();
+                    if ( after.has_value() == false )
                     {
                         ++inoutCount._failed;
                         return;
                     }
-                    const bool bValueChanged = after != before || stack.getCurrentIndex() != indexBefore;
+                    const bool bValueChanged = *after != *before || stack.getCurrentIndex() != indexBefore;
                     const bool bToggleRow    = row._widget == PropertyGridValueWidget::Checkbox || row._kind == PropertyRowKind::BitField;
                     if ( bValueChanged || bToggleRow )
                         break;
                 }
                 const size_t indexAfter = stack.getCurrentIndex();
-                if ( after == before && indexAfter == indexBefore )
+                if ( *after == *before && indexAfter == indexBefore )
                 {
                     ++inoutCount._unchanged;
                     return;
                 }
                 ++inoutCount._checked;
-                if ( after != before && indexAfter == indexBefore )
+                if ( *after != *before && indexAfter == indexBefore )
                 {
                     ++inoutCount._failed;
                     SW_LOG_ERROR_ID( "Editor.UndoCoveragePropertyUnrecorded", "Undo coverage: editing '%#' changed the scene without an undo step", row._markName.c_str() );
@@ -333,8 +334,8 @@ namespace sw::editor
                 while ( stack.getCurrentIndex() > indexBefore && stack.undo() )
                 {
                 }
-                uint64 restored = 0;
-                if ( computeEditedSceneHash( restored ) == false || restored != before )
+                const optional<uint64> restored = EditorWatchUtil::computeEditedSceneHash();
+                if ( restored.has_value() == false || *restored != *before )
                 {
                     ++inoutCount._failed;
                     SW_LOG_ERROR_ID( "Editor.UndoCoveragePropertyMismatch",
@@ -346,11 +347,11 @@ namespace sw::editor
             /** @brief `editor.undoCoverageProperties` — 고른 오브젝트와 그 컴포넌트의 깊이 0 프로퍼티마다 `validatePropertyRow`. 실패가 하나라도 있거나 본 것이 없으면 실패입니다. */
             static DevCommandResult runProperties( [[maybe_unused]] const vector<string>& /*listArgument*/ )
             {
-                if ( editor::getActiveObjectManager() == nullptr )
+                if ( editor::EditorSceneUtil::getActiveObjectManager() == nullptr )
                     return DevCommandFailure::make( "no edited scene" );
                 CommandStack&       stack = editor::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
                 vector<GameObject*> listSelected;
-                editor::getMainSceneSelection().getSelectedObjects( listSelected );
+                editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( listSelected );
                 vector<EditorPropertyGridTarget> listTarget;
                 for ( const GameObject* pObject : listSelected )
                 {
@@ -401,7 +402,7 @@ namespace sw::editor
                 uint32 count = 0;
                 if ( DevCommandRegistrySubsystem::readCountArgument( listArgument[0], count ) == false || count == 0 )
                     return DevCommandFailure::invalidArguments();
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "no edited scene" );
                 const hashed_string name( "UndoScale" );

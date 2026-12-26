@@ -4,17 +4,25 @@
  * @details 배치와 보정식의 출처는 Linux `hid-playstation`(https://github.com/torvalds/linux/blob/master/drivers/hid/hid-playstation.c)입니다. 코드는 옮기지 않고 배치만 따랐다.
  *          블루투스 CRC32 · USB 무선 동글의 배치는 SDL 3.2.0(zlib) `SDL_hidapi_ps4.c` · `SDL_hidapi_ps5.c` 를 따랐습니다:
  *          https://github.com/libsdl-org/SDL/blob/release-3.2.0/src/joystick/hidapi/SDL_hidapi_ps4.c
+ *          출력 보고(진동 · 적응형 방아쇠)의 배치 · 깃발 · 순번 · CRC 씨앗 0xA2 도 `hid-playstation` 의
+ *          `dualsense_output_report_common` · `dualshock4_output_report_common` 을 따랐다. 방아쇠 효과 11 바이트가 놓이는 자리와 켜는 깃발은
+ *          SDL 3.2.0 `test/testcontroller.c` 의 `DS5EffectsState_t`(https://github.com/libsdl-org/SDL/blob/release-3.2.0/test/testcontroller.c),
+ *          효과 바이트의 뜻(0x21 · 0x25 · 0x26, 구역 10 개 · 세기 8 단계)은 https://gist.github.com/Nielk1/6d54cc2c00d2201ccb8c2720ad7538db (MIT)다.
+ *          미확인: Sony 가 공개한 HID 출력 문서는 없다(PS5 SDK 는 계약이 든다). 위 셋은 커널 드라이버와 공개 분석이라 펌웨어가 바뀌면 다시 본다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/span.h"
+#include "Core/Math/VectorMath.h"
 
-#include "Engine/Platform/Input/Core/HidPadState.h"
+#include "Engine/Platform/Input/Core/GamepadButton.h"
 
 namespace sw
 {
+    struct HidPadState;
+
     /** @brief 패드 모델입니다. 모델마다 보고 배치가 다릅니다. */
     enum class SonyPadModel : uint8
     {
@@ -42,13 +50,34 @@ namespace sw
 
         static constexpr uint8 kPairingReportID = 0x12; ///< 동글에 붙은 패드의 일련번호 feature report
 
+        static constexpr uint8  kVersionReportID     = 0x20; ///< DualSense 펌웨어 정보 feature report
+        static constexpr uint32 kVersionReportSize   = 64;
+        static constexpr uint32 kMaxOutputReportSize = kBluetoothReportSize;
+        static constexpr uint32 kTriggerEffectSize   = 11; ///< 방아쇠 한쪽의 효과 바이트 수(종류 1 + 인자 10)
+
         /** @brief 제품 번호의 모델입니다. 동글은 DualShock 4 이고 모르는 번호는 없음입니다. */
         [[nodiscard]] static optional<SonyPadModel> findModel( uint16 productID );
 
-        SonyPadModel _model{ SonyPadModel::DualSense };
-        bool         _bBluetooth{ false };
-        bool         _bDongle{ false }; ///< DualShock 4 USB 무선 동글. 배치는 USB 이고 보정 값 순서는 블루투스와 같다
-        float3       _gyroScale{};
+        /**
+         * @brief 새 진동 방식(v2)을 쓰는 패드입니다. DualSense Edge 는 늘, DualSense 는 펌웨어 정보 보고(@p versionReport, 첫 바이트가 보고 ID)의 기능 판이 2.21 이상일 때입니다.
+         * @details 보고를 못 읽었으면(빈 span) 옛 방식입니다 — 두 패드 모두 옛 방식도 받는다(`hid-playstation` 의 `use_vibration_v2` 주석).
+         */
+        static bool usesVibrationV2( uint16 productID, span<const uint8> versionReport );
+
+        /** @brief 방아쇠 효과를 패드의 바이트(@p pOutEffect, `kTriggerEffectSize` 개)로 씁니다. 세기가 0 이거나(`Vibration` 은 주파수도) `Off` 면 끄는 값 `05 00 …` 입니다. */
+        static void encodeTriggerEffect( const GamepadTriggerEffect& effect, uint8* pOutEffect );
+
+        SonyPadModel         _model{ SonyPadModel::DualSense };
+        bool                 _bBluetooth{ false };
+        bool                 _bDongle{ false };      ///< DualShock 4 USB 무선 동글. 배치는 USB 이고 보정 값 순서는 블루투스와 같다
+        bool                 _bVibrationV2{ false }; ///< `usesVibrationV2` 의 답(DualSense 만)
+        bool                 _bOutputDirty{ false }; ///< 보내지 않은 진동 · 방아쇠 값이 있다
+        bool                 _bOutputSent{ false };  ///< 출력 보고를 낸 적이 있다(`takeResetReport` 가 닫을 때 되돌린다)
+        uint8                _outputSequence{ 0 };   ///< DualSense 블루투스 출력 보고마다 0 ~ 15 로 돈다
+        float3               _gyroScale{};
+        float32              _lowMotor{ 0.0f };
+        float32              _highMotor{ 0.0f };
+        GamepadTriggerEffect _arrTriggerEffect[2]{}; ///< `GamepadTrigger` 순서
 
         uint8  getCalibrationReportID() const;
         uint32 getCalibrationReportSize() const;
@@ -75,5 +104,29 @@ namespace sw
          * @details @p pReport 는 `kBluetoothReportSize` 바이트 이상입니다.
          */
         static uint32 computeInputChecksum( const uint8* pReport );
+
+        /** @brief 적응형 방아쇠가 있는 모델입니다(DualSense · DualSense Edge). */
+        bool supportsTriggerEffect() const { return _model == SonyPadModel::DualSense; }
+
+        /** @brief 두 모터 세기 [0, 1] 를 둡니다(@p low 는 왼쪽 저주파, @p high 는 오른쪽 고주파). `takeOutputReport` 가 냅니다. */
+        void setVibration( float32 low, float32 high );
+        /** @brief 방아쇠 한쪽의 효과를 둡니다. 적응형 방아쇠가 없는 모델이면 false 입니다. */
+        [[nodiscard]] bool setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect );
+
+        /**
+         * @brief 보내지 않은 진동 · 방아쇠 값이 있으면 출력 보고 하나를 @p outBytes 에 씁니다. 패드는 받은 값을 다음 보고까지 유지하므로 바뀔 때만 냅니다.
+         * @return 쓴 바이트 수(USB 는 DualSense 48 · DualShock 4 32, 블루투스는 78 이고 끝 4 바이트가 CRC32)이고 보낼 것이 없거나 @p outBytes 가 작으면 0 입니다.
+         *         장치의 출력 보고 길이까지 0 으로 채우는 것은 부르는 쪽입니다.
+         */
+        [[nodiscard]] uint32 takeOutputReport( span<uint8> outBytes );
+
+        /**
+         * @brief 진동과 방아쇠 효과를 끄는 출력 보고를 씁니다. 출력 보고를 낸 적이 없으면 0 입니다.
+         * @details 패드는 프로세스가 끝나도 마지막 값을 계속 내므로 장치를 닫기 전에 보낸다.
+         */
+        [[nodiscard]] uint32 takeResetReport( span<uint8> outBytes );
+
+        /** @brief 블루투스 출력 보고의 CRC32 입니다. HIDP 머리 바이트 0xA2 와 보고 앞 74 바이트를 잇습니다. @p pReport 는 `kBluetoothReportSize` 바이트 이상입니다. */
+        static uint32 computeOutputChecksum( const uint8* pReport );
     };
 } // namespace sw

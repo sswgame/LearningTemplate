@@ -222,7 +222,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_DEV_COMMAND( Theme, "editor.theme", "editor.theme <name>", "Apply an editor theme token set (Content/editor/theme/<name>.tokens.json) for this session",
+    SW_DEV_COMMAND( Theme, "editor.theme", "editor.theme <name>", "Apply an editor theme token set (Content/editor/resource/theme/<name>.tokens.json) for this session",
                     &EditorUIContextBinderInternal::runTheme );
     SW_DEV_COMMAND( LayoutSave, "layout.save", "layout.save <name>", "Save the dock layout and panel visibility under a name",
                     &EditorUIContextBinderInternal::runLayoutSave );

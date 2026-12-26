@@ -57,7 +57,7 @@ namespace sw::editor
 
     AbsolutePath EditorGlobalVariableCommands::getPresetFolderPath()
     {
-        // 앱이 쓰는 상태라 팩 밖이다 — 팩 안(`data/presets/globalvars`)에 두면 쿠킹이 게임 팩에 싣는다. 팩마다 폴더를 나눈다.
+        // 앱이 쓰는 상태라 팩 밖이다 — 팩 안(`definitions/presets/globalvars`)에 두면 쿠킹이 게임 팩에 싣는다. 팩마다 폴더를 나눈다.
         const AbsolutePath stateDir = EditorPaths::getEditorStateFolder();
         if ( stateDir.empty() )
             return {};
@@ -67,12 +67,12 @@ namespace sw::editor
 
     DiskPath EditorGlobalVariableCommands::getComponentPresetFolderPath()
     {
-        return EditorPaths::findContentFolder( PathText::joinPath( PathText::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kDataFolder ), constant::path::kPresetsFolder ) );
+        return EditorPaths::findContentFolder( PathUtil::joinPath( PathUtil::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kDefinitionsFolder ), constant::path::kPresetsFolder ) );
     }
 
     vector<DiskPath> EditorGlobalVariableCommands::collectComponentPresetFolderPaths()
     {
-        return EditorPaths::collectGamePackFolders( PathText::joinPath( constant::path::kDataFolder, constant::path::kPresetsFolder ) );
+        return EditorPaths::collectGamePackFolders( PathUtil::joinPath( constant::path::kDefinitionsFolder, constant::path::kPresetsFolder ) );
     }
 
     string EditorGlobalVariableCommands::makePresetText( string_view presetName )

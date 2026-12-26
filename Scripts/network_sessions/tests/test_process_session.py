@@ -20,10 +20,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from network_sessions import process_session  # noqa: E402
 from common.project_constants import DIR_AUTOMATION  # noqa: E402
-from common.automation_report_keys import make_scenario_report  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
-from common.log_lines import count_id, payloads, problem_lines  # noqa: E402
-from common.http_server import free_port  # noqa: E402
+from common.key_tables import make_scenario_report  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
+from common.app_run import count_id, free_port, payloads, problem_lines  # noqa: E402
 from network_sessions.process_session import ChildProcess, MultiProcessSession, report  # noqa: E402
 
 # 준비 줄을 찍고 표준 입력 줄을 되울리다 quit 에 0 으로 끝나는 자식.
@@ -59,6 +58,11 @@ class MultiProcessSessionTest(unittest.TestCase):
         self.assertEqual(str(stale.parent), first_lines[0])
         self.assertEqual("0", first_lines[1])              # 남은 세이브가 지워졌다
         self.assertNotEqual(first_lines[0], second_lines[0])
+
+    def test_a_scenario_never_shares_a_user_settings_file(self) -> None:
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
+            with self.assertRaises(ValueError):
+                group.start_scenario("host", Path(sys.executable), "a.scenario.xml", {"gv_userSettingsFile": group.out_dir / "host.usersettings.json"})
 
     def test_wait_send_and_quit(self) -> None:
         with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:

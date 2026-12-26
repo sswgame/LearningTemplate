@@ -245,7 +245,7 @@ namespace sw
     class SW_API PhysicsPoseStorageSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "PhysicsPoseStorageSubsystem" );
+        SW_SUBSYSTEM_NAME( "PhysicsPoseStorageSubsystem", MemoryTag::Physics );
 
         /** @brief 차원마다 페이지 표의 칸 수입니다(위 설명). */
         static constexpr uint32 kMaxPageCount = 4096;

@@ -33,7 +33,7 @@ namespace
 {
     constexpr const utf8* kGhostHuntXML = R"(<GhostHunt currency="Souls">
   <Flashlight range="8" angle="28.64789" strobeRange="10" strobeAngle="40.107045" strobeCharge="1"/>
-  <Vacuum range="4" stages="10 20" alignThreshold="0.7" alignBonus="2" surgeFill="1" surgeDamage="50" dragSpeed="2" dragReduction="0.5"/>
+  <Vacuum range="4" stages="10 20" stageCosts="10" alignThreshold="0.7" alignBonus="2" surgeFill="1" surgeDamage="50" dragSpeed="2" dragReduction="0.5"/>
   <Ghost id="goob" hp="40" hideTime="1" appearTime="1" attackTime="1" attackDamage="8" stunTime="3" pull="1" fleeInterval="1" coins="10"/>
   <Ghost id="shy" hp="40" hideTime="1" appearTime="1" attackTime="1" stunTime="3" strobeOnly="true" coins="0"/>
   <Room id="foyer" ghosts="goob" key="parlorKey" lightFlag="lit.foyer"/>
@@ -44,6 +44,7 @@ namespace
   <Furniture id="dresser" room="foyer" loot="dresserLoot" search="Shake"/>
   <Furniture id="curtain" room="foyer" search="Vacuum"/>
   <Furniture id="desk" room="parlor"/>
+  <Furniture id="bench" room="foyer" workbench="true"/>
   <Boo id="booA" room="foyer" furniture="dresser" hp="30" escapeTime="5"/>
   <Boo id="booB" room="hall" hp="10" escapeTime="5"/>
 </GhostHunt>)";
@@ -235,7 +236,7 @@ namespace
         }
 
         /** @brief 저택의 상태 바이트를 손으로 쓴 뒤 읽습니다. 싸움은 지금 것을 그대로 싣습니다. */
-        bool readFixture( const GhostFixtureBoo& boo, const hashed_string& currentRoom, uint32 booCount = 2u, uint32 searchedCount = 3u, uint8 searched = SW_FALSE )
+        bool readFixture( const GhostFixtureBoo& boo, const hashed_string& currentRoom, uint32 booCount = 2u, uint32 searchedCount = 4u, uint8 searched = SW_FALSE )
         {
             Archive written;
             sw::StateBytesTestUtil::appendHeader( written, *_mansion );
@@ -382,7 +383,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesUnknownElement )
 }
 
 /**
- * @brief [GhostHuntTest] 방이 가리키는 유령은 뒤에 적혀도 되고, 끝까지 없으면 로드 실패다(필수 참조 — `engine/settings/datacatalogreferences.xml`)
+ * @brief [GhostHuntTest] 방이 가리키는 유령은 뒤에 적혀도 되고, 끝까지 없으면 로드 실패다(필수 참조 — `engine/settings/data_catalog_references.xml`)
  */
 SW_TEST_CASE( GhostHuntTest, CatalogReportsRoomWithUnknownGhost )
 {
@@ -1026,6 +1027,32 @@ SW_TEST_CASE_F( GhostHuntRulesTest, FurnitureSearchRules )
 }
 
 /**
+ * @brief [GhostHuntRulesTest] 작업대: 뒤질 수 없고, 동전이 있으면 청소기를 한 단계 올리며, 마지막 단계에서는 팔지 않는다
+ */
+SW_TEST_CASE_F( GhostHuntRulesTest, WorkbenchUpgradesVacuum )
+{
+    SW_REQUIRE_TRUE( _mansion->enterRoom( "foyer" ) >= 0 );
+    ItemStackList loot;
+    SW_EXPECT_TRUE( _mansion->searchFurniture( "bench", GhostSearchMode::Shake, loot ) == GhostSearchResult::WrongMode );
+    _wallet.setBalance( "Souls", 25 );
+    SW_EXPECT_FALSE( _mansion->upgradeVacuum( "dresser" ) );
+    SW_EXPECT_TRUE( _mansion->upgradeVacuum( "bench" ) );
+    SW_EXPECT_EQUAL( 1, _mansion->getEncounter().getVacuumStage() );
+    SW_EXPECT_NEAR( 20.0f, _mansion->getEncounter().computeVacuumPower(), kGhostTolerance );
+    SW_EXPECT_FALSE( _mansion->upgradeVacuum( "bench" ) ); // 마지막 단계다
+    SW_EXPECT_TRUE( _wallet.getBalance( "Souls" ) == 15 );
+
+    SW_REQUIRE_TRUE( open( 5u ) );
+    SW_REQUIRE_TRUE( _mansion->enterRoom( "foyer" ) >= 0 );
+    _wallet.setBalance( "Souls", 9 );
+    SW_EXPECT_FALSE( _mansion->upgradeVacuum( "bench" ) ); // 동전이 모자란다
+    SW_EXPECT_EQUAL( 0, _mansion->getEncounter().getVacuumStage() );
+    SW_EXPECT_EQUAL( 0, _mansion->enterRoom( "hall" ) );
+    _wallet.setBalance( "Souls", 25 );
+    SW_EXPECT_FALSE( _mansion->upgradeVacuum( "bench" ) ); // 다른 방이다
+}
+
+/**
  * @brief [GhostHuntRulesTest] 부 잡기: 들킨 부만 맞고, 체력이 다 되면 잡힌다. 잡힌 부는 더 맞지 않는다
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, BooCatchRules )
@@ -1132,7 +1159,7 @@ SW_TEST_CASE_F( GhostHuntRulesTest, MansionReadRefusesCraftedBytes )
 
     SW_EXPECT_FALSE( readFixture( good, "foyer", 1u ) );
     SW_EXPECT_FALSE( readFixture( good, "foyer", 2u, 2u ) );
-    SW_EXPECT_FALSE( readFixture( good, "foyer", 2u, 3u, 2 ) );
+    SW_EXPECT_FALSE( readFixture( good, "foyer", 2u, 4u, 2 ) );
     SW_EXPECT_TRUE( _mansion->getCurrentRoom() == hashed_string( "foyer" ) );
 }
 

@@ -1,6 +1,7 @@
 // BattleRoyaleGameModeTest — 배틀로얄 디렉터: 명령은 판이 열린 동안만 받고, 카탈로그가 없으면 열지 않으며, 낙하 → 전투 → 구역이 점이 되어 판이 끝나는 한 바퀴를 돌고 도중 상태 바이트를 왕복한다. 표에 없는 총은 거절하고, 바닥의 더 나은 총과 탄을 주워 바꿔 든다(nogpu).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -14,8 +15,11 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+
+#include <limits>
 
 SW_TEST_FILE_BEGIN( TestBattleRoyaleGameMode )
 
@@ -49,8 +53,9 @@ namespace
 
     constexpr const utf8* kBattleRoyaleDirectorWeaponXML = R"xml(<WeaponCatalog>
   <Attachment id="br_suppressor" slot="Muzzle" noiseScale="0.25"/>
+  <Attachment id="br_scope" slot="Optic" adsTimeScale="2"/>
   <Weapon id="first" item="pistol" ammo="ammo_light" projectile="light" accepts="tag(Ammo.RoyaleLight)" magazineSize="12" maxReserveAmmo="60"/>
-  <Weapon id="better" item="scifi_rifle" ammo="ammo_rifle" projectile="heavy" accepts="tag(Ammo.RoyaleRifle)" magazineSize="24" maxReserveAmmo="120" automatic="true"/>
+  <Weapon id="better" item="scifi_rifle" ammo="ammo_rifle" projectile="heavy" accepts="tag(Ammo.RoyaleRifle)" magazineSize="24" maxReserveAmmo="120" automatic="true" minSpread="1.5" maxSpread="1.5" adsTime="0.5" adsSpreadScale="0.2" swayAngle="1"/>
 </WeaponCatalog>)xml";
 
     constexpr const utf8* kBattleRoyaleDirectorItemXML = R"(<ItemCatalog>
@@ -59,8 +64,21 @@ namespace
   <Item id="ammo_light" name="Light" maxStack="60" weight="0"/>
   <Item id="ammo_rifle" name="Heavy" maxStack="90" weight="0"/>
   <Item id="br_suppressor" name="Suppressor" weight="0"/>
+  <Item id="br_scope" name="Scope" weight="0"/>
   <Item id="br_frag" name="Frag" weight="0"/>
 </ItemCatalog>)";
+
+    // 60 m 에서 낙차가 보이는 느린 탄과 영점 눈금이 있는 총. 조준경의 자리 이름은 규칙과 상관없다.
+    constexpr const utf8* kBattleRoyaleDropProjectileXML = R"(<ProjectileCatalog>
+  <Projectile id="light" tags="Ammo.RoyaleLight" damage="10" range="100" speed="50"/>
+</ProjectileCatalog>)";
+
+    constexpr const utf8* kBattleRoyaleZeroedWeaponXML = R"xml(<WeaponCatalog>
+  <Attachment id="br_suppressor" slot="Optic"/>
+  <Attachment id="br_scope" slot="Rail" autoZero="true"/>
+  <Weapon id="first" item="pistol" ammo="ammo_light" projectile="light" accepts="tag(Ammo.RoyaleLight)" zeroStep="5" zeroMax="60" minSpread="0" maxSpread="0"/>
+  <Weapon id="better" item="scifi_rifle" ammo="ammo_light" projectile="light" accepts="tag(Ammo.RoyaleLight)"/>
+</WeaponCatalog>)xml";
 
     constexpr const utf8* kBattleRoyaleGameModeXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
   <_arrEventSound>
@@ -93,7 +111,7 @@ namespace
 </BattleRoyaleGameModeComponent>)";
 
     // 보급 상자 표(총 · 탄을 늘 준다)의 무더기 하나가 맵 가운데에 있고 줍는 거리가 맵만 하다 — 어디에 내려도 첫 걸음에 줍는다.
-    constexpr const utf8* kBattleRoyaleLootXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _pickupRadius="100" _lootDataPath="game/data/battle_royale/island.loot.xml" _lootSpotKind="supply" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
+    constexpr const utf8* kBattleRoyaleLootXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _pickupRadius="100" _lootDataPath="game/definitions/battle_royale/island.loot.xml" _lootSpotKind="supply" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
   <_arrEventSound>
     <entry key="PlayerDowned">BattleRoyaleDowned</entry>
     <entry key="PlayerKilled">BattleRoyaleKilled</entry>
@@ -183,6 +201,41 @@ namespace
         test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 8.0f } );
         return bAccepted && test._pGameMode->submitPlayerInput( BattleRoyaleCommand{} );
     }
+
+    /** @brief 입력 하나를 누른 채 @p frames 프레임을 돌리고, 그동안 조준선이 가장 많이 흔들린 각(라디안)을 돌려줍니다. */
+    float32 holdAim( BattleRoyaleDirectorTest& test, const BattleRoyaleCommand& command, int32 frames )
+    {
+        float32 maxSway = 0.0f;
+        SW_EXPECT_TRUE( test._pGameMode->submitPlayerInput( command ) );
+        for ( int32 frame = 0; frame < frames; ++frame )
+        {
+            test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } );
+            maxSway = MathUtil::max( maxSway, test._pGameMode->computeAimSway( BattleRoyaleGameModeComponent::kPlayer ).getLength() );
+        }
+        return maxSway;
+    }
+
+    constexpr int32 kBattleRoyaleAimFrames = 90; ///< 정조준이 다 되고(0.5 초) 흔들림이 한 번 넘게 벌어지는 시간
+
+    /** @brief 새 판에서 1인칭으로 소총을 정조준한 채 @p move 를 밀었을 때 조준선이 가장 많이 흔들린 각(라디안)입니다. 판을 열지 못하면 0 입니다. */
+    float32 measureFirstPersonSway( const float2& move )
+    {
+        BattleRoyaleDirectorTest test;
+        if ( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) == false )
+            return 0.0f;
+        game::ScopedGameScope scopedScope( test._scope );
+        test._manager.beginPlay();
+        BattleRoyaleCommand command;
+        command._bViewPressed = true;
+        const bool bReady     = runToSkirmish( test ) && test._pGameMode->giveItem( hashed_string( "scifi_rifle" ), 1 ) && press( test, command );
+        SW_EXPECT_TRUE( bReady && test._pGameMode->isFirstPerson() );
+        command._bViewPressed = false;
+        command._bAimHeld     = true;
+        command._move         = move;
+        const float32 maxSway = bReady ? holdAim( test, command, kBattleRoyaleAimFrames ) : 0.0f;
+        test._manager.endPlay();
+        return maxSway;
+    }
 } // namespace
 
 /** @brief [BattleRoyaleGameModeTest] 엎드리기 · 시점 전환 · 부착물이 상태로 왕복한다 */
@@ -209,6 +262,155 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, ProneViewAndAttachmentSurviveTheState )
     SW_EXPECT_EQUAL( 1, test._pGameMode->getProneWatch() );
     SW_EXPECT_TRUE( test._pGameMode->isFirstPerson() );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getAttachmentCount() );
+    test._manager.endPlay();
+}
+
+/** @brief [BattleRoyaleGameModeTest] 소총의 정조준 퍼짐 · 흔들림 수치가 명중 배율을 바꾸고, 숨 참기는 정조준 때만 숨을 써 흔들림을 줄이며, 상태로 왕복한다. 결함: 디렉터가 정조준 입력을 넘기지 않아 수치가 듣지 않았다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, AimingAndHoldingBreathRaiseTheHitScale )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( runToSkirmish( test ) );
+    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "scifi_rifle" ), 1 ) );
+    const float32 hipScale = test._pGameMode->getLongShotScale();
+    SW_EXPECT_TRUE( hipScale < 1.0f );
+
+    BattleRoyaleCommand command;
+    command._bHoldBreathHeld = true;
+    SW_EXPECT_EQUAL( 0.0f, holdAim( test, command, kBattleRoyaleAimFrames ) );
+    SW_EXPECT_EQUAL( 0.0f, test._pGameMode->getAimBlend() );
+    SW_EXPECT_EQUAL( 1.0f, test._pGameMode->getBreath() ); // 정조준하지 않으면 숨을 쓰지 않는다
+
+    command._bHoldBreathHeld = false;
+    command._bAimHeld        = true;
+    const float32 freeSway   = holdAim( test, command, kBattleRoyaleAimFrames );
+    SW_EXPECT_EQUAL( 1.0f, test._pGameMode->getAimBlend() );
+    SW_EXPECT_TRUE( test._pGameMode->getLongShotScale() > hipScale );
+
+    command._bHoldBreathHeld = true;
+    const float32 heldSway   = holdAim( test, command, kBattleRoyaleAimFrames );
+    SW_EXPECT_TRUE( heldSway > 0.0f );
+    SW_EXPECT_TRUE( heldSway < freeSway * 0.5f );
+    SW_EXPECT_EQUAL( 1.0f, test._pGameMode->getLongShotScale() ); // 남은 퍼짐 0.3 도는 60 m 에서 표적 안이다
+    const float32 breath = test._pGameMode->getBreath();
+    SW_EXPECT_TRUE( breath < 1.0f );
+
+    Archive written;
+    test._pGameMode->writeState( written );
+    vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
+    (void)holdAim( test, BattleRoyaleCommand{}, kBattleRoyaleAimFrames );
+    SW_EXPECT_EQUAL( 0.0f, test._pGameMode->getAimBlend() );
+    SW_EXPECT_NEAR( hipScale, test._pGameMode->getLongShotScale(), 1.0e-3f );
+    sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
+    SW_EXPECT_EQUAL( 1.0f, test._pGameMode->getAimBlend() );
+    SW_EXPECT_EQUAL( breath, test._pGameMode->getBreath() );
+    test._manager.endPlay();
+}
+
+/** @brief [BattleRoyaleGameModeTest] 조준경의 정조준 시간 배율이 정조준을 늦춘다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, ScopeSlowsTheAim )
+{
+    constexpr int32          kPartialFrames = 12; // 0.2 초 — 정조준 0.5 초의 도중이다
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( runToSkirmish( test ) );
+    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "scifi_rifle" ), 1 ) );
+    BattleRoyaleCommand command;
+    command._bAimHeld = true;
+    (void)holdAim( test, command, kPartialFrames );
+    const float32 ironBlend = test._pGameMode->getAimBlend();
+    (void)holdAim( test, BattleRoyaleCommand{}, kBattleRoyaleAimFrames );
+    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "br_scope" ), 1 ) );
+    (void)holdAim( test, command, kPartialFrames );
+    const float32 scopeBlend = test._pGameMode->getAimBlend();
+    SW_EXPECT_TRUE( scopeBlend > 0.0f );
+    SW_EXPECT_TRUE( scopeBlend < ironBlend * 0.75f );
+    test._manager.endPlay();
+}
+
+/** @brief [BattleRoyaleGameModeTest] 1인칭에서 제자리로 도는 것은 걷기가 아니라 흔들림을 키우지 않는다. 결함: 이동 축의 길이를 걷기로 봐 조준을 돌리기만 해도 흔들림이 두 배가 됐다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, TurningInFirstPersonKeepsTheAimSteady )
+{
+    const float32 standing = measureFirstPersonSway( float2{ 0.0f, 0.0f } );
+    SW_EXPECT_TRUE( standing > 0.0f );
+    SW_EXPECT_NEAR( standing, measureFirstPersonSway( float2{ 1.0f, 0.0f } ), 1.0e-6f );
+    SW_EXPECT_TRUE( measureFirstPersonSway( float2{ 0.0f, 1.0f } ) > standing * 1.5f );
+}
+
+/** @brief [BattleRoyaleGameModeTest] 정조준 버튼을 누른 채라도 자동 플레이가 몰거나 기절하면 정조준이 풀린다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, AimIsReleasedWhenThePlayerLosesControl )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
+    test::ReflectedFieldRead::edit<int32>( *test._pGameMode, "_squadSize" ) = 2; // 동료가 살아 있어야 죽지 않고 기절한다
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( runToSkirmish( test ) );
+    test._pGameMode->holdBots( 1 );
+    BattleRoyaleCommand command;
+    command._bAimHeld = true;
+    (void)holdAim( test, command, kBattleRoyaleAimFrames );
+    SW_EXPECT_EQUAL( 1.0f, test._pGameMode->getAimBlend() );
+
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *test._pGameMode, "_bAutoPlay", "true" ) );
+    (void)holdAim( test, command, kBattleRoyaleAimFrames );
+    SW_EXPECT_EQUAL( 0.0f, test._pGameMode->getAimBlend() );
+
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *test._pGameMode, "_bAutoPlay", "false" ) );
+    (void)holdAim( test, command, kBattleRoyaleAimFrames );
+    SW_EXPECT_EQUAL( 1.0f, test._pGameMode->getAimBlend() );
+    SW_REQUIRE_TRUE( test._pGameMode->hurtPerson( BattleRoyaleGameModeComponent::kPlayer, 2, 1000.0f ) );
+    (void)holdAim( test, command, kBattleRoyaleAimFrames );
+    SW_EXPECT_TRUE( test._pGameMode->isPlayerDowned() );
+    SW_EXPECT_EQUAL( 0.0f, test._pGameMode->getAimBlend() );
+    test._manager.endPlay();
+}
+
+/** @brief [BattleRoyaleGameModeTest] 유한하지 않은 이동 축은 명령째 거절하고, 길이가 1 을 넘는 이동 축은 잘라 빨리 걷지 못한다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, UntrustedMoveIsRefusedOrClamped )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( runToSkirmish( test ) );
+    BattleRoyaleCommand command;
+    command._move     = float2{ std::numeric_limits<float32>::quiet_NaN(), 0.0f };
+    command._bAimHeld = true;
+    SW_EXPECT_FALSE( test._pGameMode->submitPlayerInput( command ) );
+    test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 8.0f } );
+    SW_EXPECT_EQUAL( 0.0f, test._pGameMode->getAimBlend() );
+
+    const float3 before = test._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer )._value;
+    command._move       = float2{ 0.0f, 1000.0f };
+    SW_REQUIRE_TRUE( press( test, command ) );
+    const float32 walked = float3::getDistance( before, test._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer )._value );
+    SW_EXPECT_TRUE( walked > 0.0f );
+    SW_EXPECT_TRUE( walked < 1.0f ); // 초속 5 m 로 0.13 초
+    test._manager.endPlay();
+}
+
+/** @brief [BattleRoyaleGameModeTest] 먼 사격의 영점은 부착물의 autoZero 가 정하고 자리 이름은 보지 않는다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, AutoZeroAttachmentZeroesTheLongShot )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
+    SW_REQUIRE_TRUE( test._projectiles.loadFromDetachedText( kBattleRoyaleDropProjectileXML, "BattleRoyaleGameModeTest" ) );
+    SW_REQUIRE_TRUE( test._weapons.loadFromDetachedText( kBattleRoyaleZeroedWeaponXML, "BattleRoyaleGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( runToSkirmish( test ) );
+    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "pistol" ), 1 ) );
+    const float32 ironSight = test._pGameMode->getLongShotScale();
+    SW_EXPECT_TRUE( ironSight < 1.0f );
+    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "br_suppressor" ), 1 ) );
+    SW_EXPECT_NEAR( ironSight, test._pGameMode->getLongShotScale(), 1.0e-4f );
+    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "br_scope" ), 1 ) );
+    SW_EXPECT_NEAR( 1.0f, test._pGameMode->getLongShotScale(), 1.0e-4f );
     test._manager.endPlay();
 }
 
@@ -249,14 +451,46 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, VehicleBurnsFuelAndTheDeadLeaveACrate )
     SW_EXPECT_EQUAL( 0, test._pGameMode->getPlayerVehicle() );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getDrivingWatch() );
     BattleRoyaleCommand drive;
-    drive._move = float2{ 0.0f, 1.0f };
+    drive._move     = float2{ 0.0f, 1.0f };
+    drive._bAimHeld = true;
     SW_REQUIRE_TRUE( press( test, drive ) );
+    SW_EXPECT_EQUAL( 0.0f, test._pGameMode->getAimBlend() ); // 운전석에서는 겨누지 못한다
     SW_EXPECT_TRUE( test._pGameMode->getFirstVehicleFuel() < 100.0f );
 
     SW_EXPECT_EQUAL( 0, test._pGameMode->countCrateItems() );
     SW_REQUIRE_TRUE( test._pGameMode->hurtPerson( 1, BattleRoyaleGameModeComponent::kPlayer, 1000.0f ) );
     test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 8.0f } );
     SW_EXPECT_TRUE( test._pGameMode->countCrateItems() >= 2 ); // 총과 탄
+    test._manager.endPlay();
+}
+
+/** @brief [BattleRoyaleGameModeTest] 핑은 곁의 무더기 가운데 가장 가까운 것을 찍는다. 결함: 반경 안의 목록 첫 무더기를 찍었다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, PingMarksTheNearestPile )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test.runUntil( BattleRoyalePhase::Battle ) );
+    // 적은 핑이 적을 고르는 거리(30 m) 밖이다 — 무더기를 찍는 갈래로 간다.
+    SW_REQUIRE_TRUE( test._pGameMode->placePerson( BattleRoyaleGameModeComponent::kPlayer, 5.0f, 5.0f ) );
+    SW_REQUIRE_TRUE( test._pGameMode->placePerson( 1, 45.0f, 45.0f ) );
+
+    vector<BattleRoyaleGroundItem>& listItem = test::ReflectedFieldRead::edit<vector<BattleRoyaleGroundItem>>( *test._pGameMode, "_listGroundItem" );
+    listItem.clear();
+    BattleRoyaleGroundItem pile;
+    pile._itemID   = hashed_string( "ammo_light" );
+    pile._count    = 1;
+    pile._position = float2{ 9.0f, 5.0f }; // 4 m — 목록의 앞
+    listItem.push_back( pile );
+    pile._position = float2{ 6.0f, 5.0f }; // 1 m — 목록의 뒤
+    listItem.push_back( pile );
+
+    PingKind kind = PingKind::Move;
+    float3   position{};
+    test._pGameMode->describePing( kind, position );
+    SW_EXPECT_TRUE( kind == PingKind::Item );
+    SW_EXPECT_NEAR( 6.0f, position._x, 1.0e-3f );
     test._manager.endPlay();
 }
 

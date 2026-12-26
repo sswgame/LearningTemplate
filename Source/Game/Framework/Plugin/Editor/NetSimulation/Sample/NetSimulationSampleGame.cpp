@@ -17,6 +17,7 @@
 #include "Engine/Net/Network/NetMessageBodyCodec.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Renderer/Interface/InstanceHighlight.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -102,7 +103,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "NetSimulationSampleGame.AvatarCouldNotGet", "Avatar %# could not get a mesh", netObjectID );
                         return;
                     }
-                    pMesh->setMeshID( "Cube" );
+                    pMesh->setMeshID( MeshAssetFormat::kBuiltinCube );
                     pMesh->setHighlight( InstanceHighlightStyle::Outline, pickColor( netObjectID ) );
                 }
                 SceneComponent* pScene = pObject->getPrimarySceneComponent();
@@ -493,6 +494,6 @@ namespace sw::editor
         };
 
         /** @brief 이 확장 모듈이 로드된 동안 본보기 게임을 한 프로세스 재생의 게임 목록에 등록합니다. 실제 게임은 자기 모듈에서 같은 줄로 등록한다. */
-        const NetSimulationGameRegistrar s_netSimulationSampleRegistrar{ NetSimulationSampleGame::kName, &NetSimulationSampleGame::create, kSampleFraming };
+        const NetSimulationGameAutoRegister s_netSimulationSampleAutoRegister{ NetSimulationSampleGame::kName, &NetSimulationSampleGame::create, kSampleFraming };
     } // namespace
 } // namespace sw::editor

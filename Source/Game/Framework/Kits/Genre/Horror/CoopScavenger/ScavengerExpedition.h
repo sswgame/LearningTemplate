@@ -128,7 +128,7 @@ namespace sw
     /**
      * @class ScavengerExpedition
      * @brief 리썰 컴퍼니의 규칙을 구현합니다. 화면, 몸, 몬스터 행동은 게임이 맡고, 이 클래스는 어디에 누가 무엇을 들고 있는지와 언제 무엇이 나오는지만 정합니다.
-     * @details - 날씨 값 `scrapValue`(고철 가치 배율)와 `threat`(위협 배율)를 읽는다. 0(없음)은 1 로 본다.
+     * @details - 날씨 값 `scrapValue`(고철 가치 배율)와 `threat`(위협 배율)를 읽는다. 날씨 표의 줄은 둘을 0 보다 크게 적어야 하고, 줄이 없는 표의 날씨는 1 로 본다.
      *          - 위협은 실내 감독과 실외 감독이 같은 테이블을 태그로 나눠 쓴다. 예산이 쌓이는 시간은 실제 초 x 위성 위험도 x 날씨 위협이다.
      *          - 자정(`departHour`)이 되거나 모두 죽으면 우주선이 저절로 뜬다. 우주선 밖에 남은 사람은 죽고, 우주선 안의 사람이 든 고철은 실린다.
      *          - 이륙할 때 죽은 사람마다 크레딧의 일정 비율을 벌금으로 낸다(시신을 실었으면 더 적은 비율). 모두 죽었으면 우주선 고철의 일정 비율을 잃는다.
@@ -152,7 +152,7 @@ namespace sw
          * @brief 새 원정을 엽니다. 회사 돈, 시계, 날씨, 플래그(시설 문 잠금 `<Facility unlockFlags>`)를 @p wallet · @p clock · @p weather · @p flags 로 빌립니다. 지갑은 시작 크레딧으로 맞추고, 시계와 날씨는 직접 흘리지 않습니다
          *        (공유 상태의 주인이 흘립니다). 내리면 그 위성의 날씨로 바꾸고, 떠나면 시계를 다음 날 도착 시각으로 넘깁니다.
          *        터미널에서 산 물건은 빌린 우주선 창고(@p shipStorage)에 들어가며, 창고는 원정보다 오래 살아야 합니다.
-         *        @p crewCount 가 1 보다 작거나 승무원 체력 설정이 범위 밖이면 오류를 남기고 nullopt 를 반환합니다(승무원 수를 1 로 올려 대신 시작하지 않는다).
+         *        @p crewCount 가 1 보다 작거나 승무원 체력 설정이 범위 밖이거나 날씨 줄에 두 배율이 없으면 오류를 남기고 nullopt 를 반환합니다(승무원 수를 1 로 올려 대신 시작하지 않는다).
          */
         [[nodiscard]] static optional<ScavengerExpedition> make( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage,
                                                                  uint32 seed, int32 crewCount );
@@ -180,6 +180,10 @@ namespace sw
         /** @brief 피해를 주고, 체력이 실제로 받은 양을 반환합니다. */
         float32 applyDamage( int32 player, float32 amount );
         void    killPlayer( int32 player );
+        /** @brief 산 승무원을 지도의 곳 @p areaID 에 바로 세웁니다(문을 보지 않는다). 내려 있지 않거나 없는 곳이면 false 입니다. */
+        [[nodiscard]] bool placeCrew( int32 player, const hashed_string& areaID );
+        /** @brief 내려 있는 하루를 시계의 @p hour 시로 넘깁니다. 지난 시각이거나 자동 이륙 시각 이후면 false 입니다. */
+        [[nodiscard]] bool skipToHour( float32 hour );
         /** @brief 게임 쪽 위협이 사라졌음을 알립니다. */
         void notifyThreatDespawned( bool bIndoor, uint32 spawnID );
         /** @brief 산 승무원이 보는 방향을 바꿉니다. 0 벡터는 무시합니다. */

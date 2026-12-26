@@ -18,7 +18,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 
@@ -31,7 +31,7 @@ namespace sw
     namespace
     {
         /** @brief 고른 유닛 · 부대를 모든 게임의 상태 스냅샷에 올립니다. */
-        const StatefulComponentRegistrar<RTSCommandInputComponent> s_rTSCommandInputComponentStateRegistration{ "RTSCommandInputComponent" };
+        const StatefulComponentAutoRegister<RTSCommandInputComponent> s_rTSCommandInputComponentStateRegistration{ "RTSCommandInputComponent" };
 
         struct RTSCommandInputComponentInternal
         {
@@ -80,6 +80,30 @@ namespace sw
                 ++count;
         }
         return count;
+    }
+
+    optional<float32> RTSCommandInputComponent::findFormationSpread() const
+    {
+        const SkirmishGameModeComponent* const pDirector = findGameMode();
+        if ( pDirector == nullptr )
+            return nullopt;
+        vector<float3> listTarget;
+        for ( const RTSUnitID unitID : _selection.getSelected() )
+        {
+            const RTSUnit* const  pUnit  = pDirector->getWorld().findUnit( unitID );
+            const RTSOrder* const pOrder = pUnit != nullptr ? pUnit->findOrder() : nullptr;
+            if ( pOrder != nullptr )
+                listTarget.push_back( pOrder->_target );
+        }
+        float32 spread = 0.0f;
+        for ( const float3& left : listTarget )
+        {
+            for ( const float3& right : listTarget )
+            {
+                spread = MathUtil::max( spread, float3::getHorizontalDistance( left, right ) );
+            }
+        }
+        return spread;
     }
 
     optional<int32> RTSCommandInputComponent::countPrimaryQueue() const

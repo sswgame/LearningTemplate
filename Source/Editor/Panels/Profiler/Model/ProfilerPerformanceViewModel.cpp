@@ -7,13 +7,13 @@
 namespace sw::editor
 {
     ProfilerPerformanceViewModel::ProfilerPerformanceViewModel()
-        : ProfilerPerformanceViewModel{ SystemMonotonicClock::get() }
+        : ProfilerPerformanceViewModel{ ClockReference::realTime() }
     {
     }
 
-    ProfilerPerformanceViewModel::ProfilerPerformanceViewModel( const IClock& clock )
+    ProfilerPerformanceViewModel::ProfilerPerformanceViewModel( ClockReference clock )
         : _ringFrameTime{}
-        , _pClock{ &clock }
+        , _clock{ clock }
         , _lastSampleTime{ clock.now() }
         , _kindCountJob{}
         , _kindCounts{}
@@ -24,7 +24,7 @@ namespace sw::editor
 
     ProfilerFrameTimeStats ProfilerPerformanceViewModel::sampleFrame()
     {
-        const MonotonicNanoseconds now     = _pClock->now();
+        const MonotonicNanoseconds now     = _clock.now();
         const Duration             elapsed = now - _lastSampleTime;
         _lastSampleTime                    = now;
 

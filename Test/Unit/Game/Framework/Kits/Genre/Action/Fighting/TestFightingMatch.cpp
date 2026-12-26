@@ -1,10 +1,13 @@
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 형식 왕복 도우미(`FormatRoundTripTestUtil`)가 엔진 서비스(`TypeRegistry`)를 직접 쓴다
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Kits/Genre/Action/Fighting/FightingMatch.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -1001,14 +1004,14 @@ SW_TEST_CASE( FightingTest, CatalogFailsWhenTheMovesFileLacksAMove )
     MoveCatalog moves;
     SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
     FighterCatalog clean;
-    SW_EXPECT_TRUE( clean.loadFromDetachedText( R"(<FighterCatalog moves="game/data/fighting/ring.moves.xml">
+    SW_EXPECT_TRUE( clean.loadFromDetachedText( R"(<FighterCatalog moves="game/definitions/fighting/ring.moves.xml">
   <Fighter id="kaz" name="Kaz" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="low" command="3"/><Move id="lowAgain" frames="low" command="2"/></Fighter>
 </FighterCatalog>)",
                                                 moves, "FightingTest" ) );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     FighterCatalog broken;
-    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<FighterCatalog moves="game/data/fighting/ring.moves.xml">
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<FighterCatalog moves="game/definitions/fighting/ring.moves.xml">
   <Fighter id="kaz" name="Kaz" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="jab" command="1"/><Move id="jabby" frames="jab2" command="2"/></Fighter>
 </FighterCatalog>)",
                                                   moves, "FightingTest" ) );
@@ -1181,6 +1184,12 @@ SW_TEST_CASE_F( FightingRulesTest, WeaponNamingAMissingMoveRejectsTheFighter )
   </Fighter>
 </FighterCatalog>)",
                                                    _moves, "FightingWeaponTest" ) );
+}
+
+/** @brief [FightingTest] 장비 줄(`<Weapon combo>`)은 읽고 쓰고 다시 읽어도 같다 */
+SW_TEST_CASE( FightingTest, WeaponRowSurvivesRewrite )
+{
+    FormatRoundTripTestUtil::expectXMLSurvivesRewrite( "sw::FighterWeaponParams", R"(<Weapon combo="sword"/>)" );
 }
 
 SW_TEST_FILE_END()

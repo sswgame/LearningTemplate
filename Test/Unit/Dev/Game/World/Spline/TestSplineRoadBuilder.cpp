@@ -303,7 +303,7 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
     const string                    otherGameObject = "<node id=\"5\" name=\"Other\"><GameObject _schemaVersion=\"0\" _name=\"Other\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
                                                        "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" /></_listComponent></GameObject></node>";
     const AbsolutePath              scenePath        = domain.makeDiskPath( "road.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, test::makeGameObjectsXML( "RoadCook", { Util::makeRoadGameObject( "3", "RoadA", 40.0f, 8.0f ), Util::makeRoadGameObject( "4", "RoadB", 20.0f, 4.0f ), otherGameObject } ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, test::SceneXMLTestUtil::makeGameObjectsXML( "RoadCook", { Util::makeRoadGameObject( "3", "RoadA", 40.0f, 8.0f ), Util::makeRoadGameObject( "4", "RoadB", 20.0f, 4.0f ), otherGameObject } ) ).has_value() );
 
     const SceneCookProcessor* const pTransform = SceneCookProcessorRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kCookTransform ) );
     SW_REQUIRE_NOT_NULL( pTransform );
@@ -387,7 +387,7 @@ SW_TEST_CASE( SplineRoadCookTest, TerrainLayersBakeIntoTheCookedHeightfield )
     SW_REQUIRE_TRUE( headAt != string::npos );
     road.insert( headAt + roadHead.size(), " _bFlattenTerrain=\"true\" _terrainFalloff=\"2\"" );
     const AbsolutePath scenePath = domain.makeDiskPath( "flatten.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, test::makeGameObjectsXML( "Flatten", { terrain.view(), road } ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, test::SceneXMLTestUtil::makeGameObjectsXML( "Flatten", { terrain.view(), road } ) ).has_value() );
 
     const SceneCookProcessor* const pTransform = SceneCookProcessorRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kTerrainCookTransform ) );
     SW_REQUIRE_NOT_NULL( pTransform );
@@ -484,7 +484,7 @@ SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
 SW_TEST_CASE( SplineRoadCookTest, NestedSceneMembersAreTransformed )
 {
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "inner.scene.xml" ), test::makeGameObjectsXML( "Inner", { Util::makeRoadGameObject( "1", "Road", 30.0f, 6.0f ) } ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "inner.scene.xml" ), test::SceneXMLTestUtil::makeGameObjectsXML( "Inner", { Util::makeRoadGameObject( "1", "Road", 30.0f, 6.0f ) } ) ).has_value() );
     StringBuilder<constant::buffer::kMax512> anchorAttribute;
     anchorAttribute.appendFormat( "scene=\"%#\"", test::ScopedScratchDomain::makeID( "inner.scene.xml" ).str() );
     StringBuilder<constant::buffer::kMax1024> leftAnchor;
@@ -494,7 +494,7 @@ SW_TEST_CASE( SplineRoadCookTest, NestedSceneMembersAreTransformed )
     rightAnchor.appendFormat( "<node id=\"2\" name=\"Right\" %#><GameObject _schemaVersion=\"0\" _name=\"Right\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" /></_listComponent></GameObject></node>",
                               anchorAttribute.view() );
     const AbsolutePath scenePath = domain.makeDiskPath( "outer.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, test::makeGameObjectsXML( "Outer", { leftAnchor.view(), rightAnchor.view() } ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, test::SceneXMLTestUtil::makeGameObjectsXML( "Outer", { leftAnchor.view(), rightAnchor.view() } ) ).has_value() );
 
     SceneDocument doc{};
     SW_REQUIRE_TRUE( doc.loadFromFile( scenePath ) );

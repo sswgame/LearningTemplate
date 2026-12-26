@@ -1,0 +1,10 @@
+<TranslationMemory culture="ko">
+	<entries>
+		<entry source="Held by the enemy" text="적이 가진 거점" />
+		<entry source="Held by the player" text="플레이어가 가진 거점" />
+		<entry source="Neutral" text="중립 거점" />
+		<entry source="Open a conquest file (*.conquest.xml) with Open... to edit its sites."
+		       text="Open... 으로 정복 데이터 파일(*.conquest.xml)을 열면 거점을 고칠 수 있습니다." />
+		<entry source="This file has no site." text="이 파일에는 거점이 없습니다." />
+	</entries>
+</TranslationMemory>

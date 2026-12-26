@@ -39,12 +39,7 @@
     #include "xdg-shell-client-protocol.h"
 
     #include <cerrno>
-    #include <cstring>
 #endif
-
-namespace sw
-{
-} // namespace sw
 
 #if defined( SW_WITH_WAYLAND )
 namespace sw
@@ -371,7 +366,7 @@ namespace sw
             static constexpr uint32 kCursorShapeVersion        = 1; ///< 판 1 의 모양 목록만 쓴다(`mapCursorShape`)
 
             /** @brief 엔진 커서 모양을 `wp_cursor_shape_device_v1` 의 모양 번호로 바꿉니다. */
-            static constexpr auto kArrCursorShape = makeKeyedEnumTable<CursorShape, uint32>( {
+            static constexpr auto kArrCursorShape = EnumArray<CursorShape, uint32>::makeKeyed( {
                 {           CursorShape::Arrow,     WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT},
                 {            CursorShape::Hand,     WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER},
                 {        CursorShape::TextBeam,        WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_TEXT},
@@ -601,7 +596,7 @@ namespace sw
                 close( arrPipeEnd[1] ); // 보내기 요청이 쓰기 끝을 복제해 들고 있다
                 wl_display_flush( pDisplay );
                 bool           bCompleted = false;
-                const Deadline deadline   = Deadline::after( SystemMonotonicClock::get(), GenericWindow::kClipboardTransferTimeout );
+                const Deadline deadline   = Deadline::after( ClockReference::realTime(), GenericWindow::kClipboardTransferTimeout );
                 utf8           arrBuffer[4096];
                 while ( deadline.isExpired() == false )
                 {
@@ -661,7 +656,7 @@ namespace sw
                 const int32           flags = fcntl( fd, F_GETFL, 0 );
                 if ( flags != -1 )
                     fcntl( fd, F_SETFL, flags | O_NONBLOCK );
-                const Deadline deadline   = Deadline::after( SystemMonotonicClock::get(), GenericWindow::kClipboardTransferTimeout );
+                const Deadline deadline   = Deadline::after( ClockReference::realTime(), GenericWindow::kClipboardTransferTimeout );
                 const utf8*    pCursor    = state._clipboardText.data();
                 size_t         remaining  = state._clipboardText.size();
                 bool           bCompleted = true;
@@ -1297,7 +1292,7 @@ namespace sw
         state = State{};
     }
 
-    bool WaylandWindow::processMessages()
+    bool WaylandWindow::processMessages( const ScopedMemoryTag& /*memoryScope*/ )
     {
         State& state = *_pState;
         if ( state._pDisplay == nullptr )
@@ -1362,7 +1357,7 @@ namespace sw
         return _bShouldClose == SW_FALSE;
     }
 
-    void WaylandWindow::waitForMessages( uint32 timeoutMilliseconds )
+    void WaylandWindow::waitForMessages( const ScopedMemoryTag& /*memoryScope*/, uint32 timeoutMilliseconds )
     {
         State& state = *_pState;
         if ( state._pDisplay == nullptr )

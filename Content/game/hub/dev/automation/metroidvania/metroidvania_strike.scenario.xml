@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  공용 타격 판정(StrikeState)을 메트로배니아 판에서 확인한다 — 허물(x 9)의 준비 동작 끝에 쳐서 카운터(게이지 붕괴), 무너진 허물을 일격 처치, 시체의 꼬리를 갈무리한다.
+  플레이어와 같은 입력(키 D · J · E)만 쓴다. 규칙은 definitions/metroidvania/caverns.metroidvania.xml 의 허물 <Strike>. 통화는 처치 5 + 갈무리 7.
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/metroidvania/metroidvania_strike.scenario.xml -unattended
+-->
+<Scenario name="game.metroidvania.metroidvania_strike" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="metroidvania"/>
+	<WaitUntil watch="Minigame.Active" is="metroidvania" timeoutWall="60"/>
+	<WaitUntil watch="Metroidvania.VisitedAreas" equals="1" timeoutFrames="120"/>
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atLeast="7.4" timeoutFrames="120"/>
+	<Release slot="Key.D"/>
+	<!-- 카운터: 새 준비 동작의 마지막 0.18 초에 친다 -->
+	<WaitUntil watch="Metroidvania.EnemyStartup" atLeast="0.3" timeoutFrames="300"/>
+	<WaitUntil watch="Metroidvania.EnemyStartup" atMost="0.18" timeoutFrames="120"/>
+	<Press slot="Key.J"/>
+	<WaitUntil watch="Metroidvania.Counters" equals="1" timeoutFrames="30"/>
+	<Release slot="Key.J"/>
+	<Expect watch="Metroidvania.Executions" equals="0"/>
+	<!-- 타격 정지: 카운터가 닿은 걸음에 0.08 초(5 걸음)가 걸리고, 다 쓰면 0 이다 -->
+	<Expect watch="Metroidvania.HitStopFrames" atLeast="1"/>
+	<WaitUntil watch="Metroidvania.HitStopFrames" equals="0" timeoutFrames="30"/>
+	<!-- 게이지가 무너진 동안(1.2 초) 다시 치면 일격 처치 -->
+	<WaitUntil watch="Metroidvania.AttackReady" equals="1" timeoutFrames="60"/>
+	<Press slot="Key.J"/>
+	<WaitUntil watch="Metroidvania.Executions" equals="1" timeoutFrames="30"/>
+	<Release slot="Key.J"/>
+	<Expect watch="Metroidvania.Currency" equals="5"/>
+	<Expect watch="Metroidvania.Carves" equals="0"/>
+	<!-- 시체 곁에서 갈무리 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atLeast="8.4" timeoutFrames="120"/>
+	<Release slot="Key.D"/>
+	<Press slot="Key.E"/>
+	<WaitUntil watch="Metroidvania.Carves" equals="1" timeoutFrames="30"/>
+	<Release slot="Key.E"/>
+	<Expect watch="Metroidvania.Currency" equals="12"/>
+	<Pass/>
+</Scenario>

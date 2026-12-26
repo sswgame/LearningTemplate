@@ -11,6 +11,8 @@
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
+
 namespace sw
 {
     bool MonsterHuntAlchemyFragment::load( const XMLNode& node, ValidationContext& context )
@@ -95,6 +97,27 @@ namespace sw
         return bReferenced ? result : XMLElementReadResult::makeFailed();
     }
 
+    bool MonsterHuntCatalog::validateStatNames( vector_reference<const utf8* const> listName ) const
+    {
+        ValidationContext context( kXMLRootName );
+        const auto        validateStat = [&]( const hashed_string& ownerID, const hashed_string& statID )
+        {
+            StatBlock stat;
+            if ( statID.empty() == false )
+                stat.setValue( statID, 0.0f );
+            (void)stat.validateNames( listName, ownerID.c_str(), context ); // 틀린 이름을 모두 적고 끝에서 판정한다
+        };
+        for ( const MonsterHuntMutagenDef& mutagen : _mutagenCatalog.getAll() )
+        {
+            validateStat( mutagen._id, mutagen._statID );
+        }
+        for ( const MonsterHuntJobDef& job : _jobCatalog.getAll() )
+        {
+            validateStat( job._id, job._statID );
+        }
+        return context.report();
+    }
+
     bool MonsterHuntCatalog::validateItems( const ItemCatalog& items ) const
     {
         bool bValid = true;
@@ -157,6 +180,6 @@ namespace sw
         return true;
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MonsterHuntCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MonsterHuntCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( MonsterHuntCatalog, MonsterHuntCatalog, SW_KIT_API, MonsterHuntCatalog::kAssetType.withLoader( AssetTypeLoader::of<MonsterHuntCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

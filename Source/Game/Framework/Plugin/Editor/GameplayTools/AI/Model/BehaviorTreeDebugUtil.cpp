@@ -17,7 +17,7 @@ namespace sw::editor
     {
         outName.clear();
         vector<BehaviorTreeDebugRunner> listDebugRunner;
-        const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
+        const EditorSelectionSubsystem* pSelection = editor::EditorFocusUtil::getFocusedSelection();
         if ( pSelection == nullptr )
             return nullptr;
         const BehaviorTreeRunner* pFound = nullptr;

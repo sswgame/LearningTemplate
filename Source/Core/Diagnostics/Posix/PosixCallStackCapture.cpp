@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Math/MathUtil.h"
@@ -184,7 +184,7 @@ namespace sw
         // (DbgHelp 와 backtrace_symbols).
         UniqueLock<mutex> lock{ s_symbolMutex, std::defer_lock };
         if ( lock.try_lock() == false )
-            return formatRawCallStackFrames( ppFrame, frameCount );
+            return CallStackCapture::formatRawFrames( ppFrame, frameCount );
 
         StringBuilder<constant::buffer::kMax8192> sb;
 

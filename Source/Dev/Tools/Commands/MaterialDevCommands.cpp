@@ -7,6 +7,7 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
@@ -44,6 +45,10 @@ namespace sw
                 const expected<MaterialTagIndex> index = MaterialTagIndex::loadMounted( listDomain );
                 if ( index.has_value() == false )
                     return DevCommandFailure::makeFormat( "material index: %#", index.error() );
+                // 기대 머티리얼(셋째 인자)은 에셋 인자다 — 결과의 경로와 견주려고 지금 경로로 푼다.
+                const expected<string, DevCommandFailure> expectedPath = DevCommandRegistrySubsystem::readAssetArgument( listArgument.size() == 3 ? string_view{ listArgument[2] } : string_view{} );
+                if ( expectedPath.has_value() == false )
+                    return DevCommandFailure::make( expectedPath.error() );
                 const vector<string> listFound = bKeyword ? index->findByKeyword( listArgument[1] ) : index->findByShaderPath( listArgument[1] );
                 DevCommandReply      reply     = DevCommandReply::ok();
                 reply.appendFormat( "%# materials", listFound.size() );
@@ -54,12 +59,12 @@ namespace sw
                     const optional<AssetGUID> guid = AssetIndex::parseReferenceText( listFound[foundIndex] );
                     const optional<string>    path = guid.and_then( AssetIndex::resolve );
                     const string_view         name = path.has_value() ? string_view{ *path } : string_view{ listFound[foundIndex] };
-                    bExpectedFound                 = bExpectedFound || name == listArgument[2];
+                    bExpectedFound                 = bExpectedFound || name == *expectedPath;
                     if ( foundIndex < kMaxListedMaterial )
                         reply.appendFormat( " %#", name );
                 }
                 if ( bExpectedFound == false )
-                    reply.appendFormat( " - %# is not among them", listArgument[2] );
+                    reply.appendFormat( " - %# is not among them", *expectedPath );
                 return DevCommandReply::okOrFailure( bExpectedFound, reply.toString() );
             }
 
@@ -69,14 +74,18 @@ namespace sw
                 bool bOn = false;
                 if ( StringUtil::tryParseBool( listArgument[2], bOn ) == false )
                     return DevCommandFailure::invalidArguments();
-                MaterialCache* const pCache = MaterialCache::findBound();
-                if ( pCache == nullptr || pCache->isCached( listArgument[0] ) == false )
-                    return DevCommandFailure::makeFormat( "material %# is not loaded", listArgument[0] );
-                Material* const pMaterial = pCache->acquire( listArgument[0] );
+                const expected<string, DevCommandFailure> readMaterialPath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
+                if ( readMaterialPath.has_value() == false )
+                    return DevCommandFailure::make( readMaterialPath.error() );
+                const string&        materialPath = *readMaterialPath;
+                MaterialCache* const pCache       = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
+                if ( pCache == nullptr || pCache->isCached( materialPath ) == false )
+                    return DevCommandFailure::makeFormat( "material %# is not loaded", materialPath );
+                Material* const pMaterial = pCache->acquire( materialPath );
                 const bool      bSet      = pMaterial != nullptr && pMaterial->setStaticSwitch( hashed_string( string_view( listArgument[1] ) ), bOn );
-                pCache->release( listArgument[0] );
+                pCache->release( materialPath );
                 if ( bSet == false )
-                    return DevCommandFailure::makeFormat( "could not set %# of %#", listArgument[1], listArgument[0] );
+                    return DevCommandFailure::makeFormat( "could not set %# of %#", listArgument[1], materialPath );
                 return DevCommandReply::okFormat( "set %#", listArgument[1] );
             }
 
@@ -93,9 +102,12 @@ namespace sw
                                           : index == 4   ? value._z
                                                          : value._w ) = component;
                 }
-                const shared_ptr<MaterialParameterCollection> pCollection = MaterialParameterCollection::acquire( AssetID{ listArgument[0] } );
+                const expected<string, DevCommandFailure> collectionPath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
+                if ( collectionPath.has_value() == false )
+                    return DevCommandFailure::make( collectionPath.error() );
+                const shared_ptr<MaterialParameterCollection> pCollection = MaterialParameterCollection::acquire( AssetID{ *collectionPath } );
                 if ( pCollection == nullptr || pCollection->setValue( hashed_string( string_view( listArgument[1] ) ), value ) == false )
-                    return DevCommandFailure::makeFormat( "could not set %# of %#", listArgument[1], listArgument[0] );
+                    return DevCommandFailure::makeFormat( "could not set %# of %#", listArgument[1], *collectionPath );
                 return DevCommandReply::okFormat( "set %#", listArgument[1] );
             }
         };

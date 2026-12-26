@@ -5,7 +5,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 
 namespace sw
 {
@@ -20,7 +20,7 @@ namespace sw
         { return registration._pName; };
         const auto hasActivate = []( const GameFeatureRegistration& registration )
         { return registration._pActivate != nullptr; };
-        if ( validateRegistration( pRegistration, "Game feature", getName, hasActivate ) == false )
+        if ( RegistrationUtil::validate( pRegistration, "Game feature", getName, hasActivate ) == false )
             return {};
         return _registration.subscribe( pRegistration, "Game feature", pRegistration->_pName );
     }

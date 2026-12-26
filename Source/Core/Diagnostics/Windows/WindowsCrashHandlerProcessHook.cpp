@@ -2,12 +2,12 @@
 
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/Windows/ScopedWindowsHandle.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/Diagnostics/CrashHandlerProcessHook.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
@@ -375,7 +375,7 @@ namespace sw
                 if ( bModuleResolved )
                 {
                     offset = reinterpret_cast<uint64>( record.ExceptionAddress ) - reinterpret_cast<uint64>( hModule );
-                    pName  = PathText::getFileNamePart( string_view( arrModule ) ).data(); // 널 종료 배열의 꼬리라 그대로 C 글이다
+                    pName  = PathUtil::getFileNamePart( string_view( arrModule ) ).data(); // 널 종료 배열의 꼬리라 그대로 C 글이다
                 }
                 // 폴트가 난 스레드의 이름(`SetThreadDescription` 으로 붙인 것 — 렌더 스레드 · 워커 · 게임 스레드를 가른다). 없으면 번호만 적는다.
                 utf8       arrThreadName[96]{};

@@ -60,9 +60,9 @@ namespace sw
      */
     struct SW_API DataCatalogInheritance
     {
-        static constexpr const utf8* kTableAssetID  = "engine/settings/datacataloginheritance.xml"; ///< 규칙 표(에셋 id). 코드 뿌리로 엔진 팩에 담긴다
-        static constexpr utf8        kFileSeparator = '#';                                          ///< `_base` 에서 파일과 항목 id 를 가른다
-        static constexpr const utf8* kOpClear       = "Clear";                                      ///< 열쇠 없는 되풀이 원소: `<Requires _op="Clear" />` 는 물려받은 목록을 비운다
+        static constexpr const utf8* kTableAssetID  = "engine/settings/data_catalog_inheritance.xml"; ///< 규칙 표(에셋 id). 코드 뿌리로 엔진 팩에 담긴다
+        static constexpr utf8        kFileSeparator = '#';                                            ///< `_base` 에서 파일과 항목 id 를 가른다
+        static constexpr const utf8* kOpClear       = "Clear";                                        ///< 열쇠 없는 되풀이 원소: `<Requires _op="Clear" />` 는 물려받은 목록을 비운다
 
         /**
          * @brief 규칙 표 글에서 루트 @p rootName 의 @p kind 줄을 찾아 규칙으로 읽습니다.

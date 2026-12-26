@@ -3,17 +3,15 @@
 #include "Foundation/Network/Transport/DelayedStreamTransport.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Time/IClock.h"
 
 #include "Foundation/Base/FoundationThreadAccess.h"
 
-#include <chrono>
-#include <mutex>
-
 namespace sw
 {
-    DelayedStreamTransport::DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, Duration sendDelay, const IClock& clock )
+    DelayedStreamTransport::DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, Duration sendDelay, ClockReference clock )
         : StreamTransportDecorator{ std::move( pInner ) }
         , _delay{ sendDelay > Duration::zero() ? sendDelay : Duration::zero() }
         , _clock{ clock }

@@ -103,7 +103,7 @@ namespace sw
         }
 
         /** @brief 정점 속성 형식의 VkFormat 입니다. Half4 는 정점 입력 필수 지원 형식이다(VK 명세 필수 형식 표). */
-        constexpr auto kArrVkVertexFormat = makeKeyedEnumTable<RHIVertexAttributeFormat, VkFormat>( {
+        constexpr auto kArrVkVertexFormat = EnumArray<RHIVertexAttributeFormat, VkFormat>::makeKeyed( {
             {  RHIVertexAttributeFormat::Float2,       VK_FORMAT_R32G32_SFLOAT},
             {  RHIVertexAttributeFormat::Float3,    VK_FORMAT_R32G32B32_SFLOAT},
             {  RHIVertexAttributeFormat::Float4, VK_FORMAT_R32G32B32A32_SFLOAT},
@@ -415,8 +415,15 @@ namespace sw
                                                                   : VkImageUsageFlags{ VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT };
         if ( desc._bIsRenderTarget )
             usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+        // 깊이 첨부는 전송 대상이 되지 않는다 — 업로드 · 블릿은 색 aspect 만 쓰고(`submitTextureUploadNative` · `submitTextureRegionUploadNative` · `blitTextureNative`)
+        // 깊이의 전송은 되읽기 원본(`submitTextureReadbackNative`)뿐이다. 쓰지 않는 용도는 주지 않는다
+        // ("Make sure to always use the minimum set of resource usage flags" — https://developer.nvidia.com/blog/vulkan-dos-donts/).
         if ( desc._bIsDepthStencil )
-            usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+            usage = ( usage & ~VkImageUsageFlags{ VK_IMAGE_USAGE_TRANSFER_DST_BIT } ) | VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+        // 멀티샘플 깊이는 셰이더가 읽지 않는다. 샘플 용도를 주면 스텐실의 샘플 읽기 상한(sampledImageStencilSampleCounts, 1 만 보장)이 걸려 4x 를 받지 않는 장치가 있다
+        // (https://docs.vulkan.org/spec/latest/chapters/limits.html · VkImageFormatProperties::sampleCounts).
+        if ( desc._bIsDepthStencil && desc._sampleCount > 1 )
+            usage &= ~VkImageUsageFlags{ VK_IMAGE_USAGE_SAMPLED_BIT };
         if ( desc._bIsUnorderedAccess )
             usage |= VK_IMAGE_USAGE_STORAGE_BIT;
 
@@ -444,7 +451,7 @@ namespace sw
         outInfo.tiling        = VK_IMAGE_TILING_OPTIMAL;
         outInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
         outInfo.usage         = usage;
-        outInfo.samples       = VK_SAMPLE_COUNT_1_BIT;
+        outInfo.samples       = static_cast<VkSampleCountFlagBits>( desc._sampleCount ); // 비트 값이 샘플 수와 같다(VK_SAMPLE_COUNT_4_BIT = 4)
         outInfo.sharingMode   = VK_SHARING_MODE_EXCLUSIVE;
         return true;
     }
@@ -782,7 +789,7 @@ namespace sw
             Memory::copy( outBytes.data(), readback._pMapped + pending._dataOffsetBytes, pending._sizeBytes );
             RHITextureTransferUtil::releaseTakenReadback( ring.getAllocator(), std::move( pending._span ) );
             if ( pending._depth24TexelCount != 0 )
-                convertRHIDepth24ToFloat( outBytes.data(), pending._depth24TexelCount );
+                RHIDepthTexelUtil::convertDepth24ToFloat( outBytes.data(), pending._depth24TexelCount );
             return true;
         } );
     }
@@ -1193,12 +1200,12 @@ namespace sw
         VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
         vertexInputInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
 
-        // 정점 속성은 공용 표(메시 정점 형식의 표 — constant::render::getMeshVertexAttributes)에서 만든다. DX11 · DX12 · GL 과 같은 표다. 셰이더가 읽지 않는 속성(컴파일러가
+        // 정점 속성은 공용 표(메시 정점 형식의 표 — MeshVertexTable::getAttributes)에서 만든다. DX11 · DX12 · GL 과 같은 표다. 셰이더가 읽지 않는 속성(컴파일러가
         // 뗀 입력)은 빼고 건다. 걸어 두면 검증 레이어가 "not consumed" 를 PSO 마다 낸다. 바인딩도 읽는 슬롯만 선언한다. 정점 입력이 없는 셰이더는
         // 바인딩이 없어 정점 버퍼 없이 그린다. stride 는 슬롯의 원소 크기(위치 · 인스턴스 슬롯 · 형식의 속성), 인스턴스 슬롯 스트림만 인스턴스 스텝이다.
         const uint32                    consumedMask    = stages._consumedAttributeMask;
         const uint32                    vertexSlotMask  = stages._vertexSlotMask;
-        const RHIVertexAttribute* const pAttributeTable = constant::render::getMeshVertexAttributes( desc._meshVertexFormat );
+        const RHIVertexAttribute* const pAttributeTable = constant::render::MeshVertexTable::getAttributes( desc._meshVertexFormat );
         VkVertexInputBindingDescription arrBindingDescription[constant::render::kVertexBufferSlotCount]{};
         uint32                          bindingCount{ 0 };
         for ( uint32 slot = 0; slot < constant::render::kVertexBufferSlotCount; ++slot )
@@ -1206,7 +1213,7 @@ namespace sw
             if ( ( vertexSlotMask & ( 1u << slot ) ) == 0 )
                 continue;
             const VkVertexInputRate inputRate     = slot == constant::render::kInstanceSlotStreamSlot ? VK_VERTEX_INPUT_RATE_INSTANCE : VK_VERTEX_INPUT_RATE_VERTEX;
-            arrBindingDescription[bindingCount++] = VkVertexInputBindingDescription{ slot, constant::render::getVertexSlotStride( desc._meshVertexFormat, slot ), inputRate };
+            arrBindingDescription[bindingCount++] = VkVertexInputBindingDescription{ slot, constant::render::MeshVertexTable::getVertexSlotStride( desc._meshVertexFormat, slot ), inputRate };
         }
         VkVertexInputAttributeDescription arrAttributeDescription[constant::render::kVertexAttributeCount]{};
         uint32                            attributeCount{ 0 };
@@ -1256,7 +1263,7 @@ namespace sw
         VkPipelineMultisampleStateCreateInfo multisampling{};
         multisampling.sType                = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
         multisampling.sampleShadingEnable  = VK_FALSE;
-        multisampling.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+        multisampling.rasterizationSamples = static_cast<VkSampleCountFlagBits>( desc._sampleCount );
 
         const uint32 numRT      = stages._numRenderTargets;
         const uint32 blendCount = ( numRT > kMaxColorAttachments ) ? kMaxColorAttachments : numRT;

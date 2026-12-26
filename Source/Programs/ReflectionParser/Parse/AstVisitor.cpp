@@ -217,7 +217,7 @@ namespace sw
         const bool bEnumMarker      = marker._pDesc == &annotation::kEnum;
         const bool bContainerMarker = marker._pDesc == &annotation::kReflectContainer;
 
-        // 클래스 템플릿은 FQN 에 인자가 없어 offsetof / TypeRegistrar<T> 가 성립하지 않는다. 경고로 건너뛰면 적은 REFLECT 가 조용히 사라진다 — 생성 오류다.
+        // 클래스 템플릿은 FQN 에 인자가 없어 offsetof / DescProvider<T> 가 성립하지 않는다. 경고로 건너뛰면 적은 REFLECT 가 조용히 사라진다 — 생성 오류다.
         // REFLECT_CONTAINER 는 클래스 템플릿에 적는다(칸 형식에서 `PropertyResolver` 가 읽는다).
         if ( kind == CXCursor_ClassTemplate || kind == CXCursor_ClassTemplatePartialSpecialization )
         {
@@ -331,7 +331,7 @@ namespace sw
                 if ( bReachable == false )
                 {
                     SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORHiddenNestedOwnerNotReflected", CursorReader::makeSourceSite( cursor ),
-                                            "'%#' is a private or protected nested type, but its owner '%#' is a class template or is not REFLECT - the generated registrar reaches a hidden class only through the owner's REFLECT_BODY(). "
+                                            "'%#' is a private or protected nested type, but its owner '%#' is a class template or is not REFLECT - the generated desc provider reaches a hidden class only through the owner's REFLECT_BODY(). "
                                             "Add REFLECT() and REFLECT_BODY() to the owner or make the nested type public.",
                                             fqn, CursorReader::makeFullyQualifiedName( parent ) );
                     bValid = false;

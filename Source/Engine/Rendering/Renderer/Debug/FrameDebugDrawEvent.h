@@ -11,8 +11,36 @@
 
 #include "Engine/Rendering/Renderer/Scene/GPUMeshBatchBinding.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    /** @brief GPU 컬링 슬롯 하나가 무엇을 위한 시점인지입니다. 같은 종류가 여럿이면 번호(`RenderViewCullStats::_index`)로 가린다. */
+    ENUM()
+    enum class RenderCullViewKind : uint8
+    {
+        SceneView = 0, ///< 장면을 그리는 시점(번호 0 이 주 시점, 나머지는 CCTV · PiP 같은 추가 뷰)
+        ViewShadow,    ///< 그 시점의 합친 그림자 볼륨(번호는 시점과 같다)
+        SunCascade,    ///< 주 시점 태양 캐스케이드
+        LocalShadow,   ///< 점광 · 스폿 그림자 타일(점광은 면마다)
+        RainOcclusion, ///< 비 가림 맵
+        VirtualShadow, ///< 가상 그림자 레벨
+        Count
+    };
+
+    /**
+     * @brief GPU 컬링 시점 하나의 한 프레임 결과입니다(`PassVisibilityReadback` 이 몇 프레임 늦게 되읽은 값).
+     * @details 본 수는 셋의 합이다. 패스 · 레이어로 뺀 칸은 셰이더가 세지 않는다.
+     */
+    struct RenderViewCullStats
+    {
+        RenderCullViewKind _kind{ RenderCullViewKind::SceneView };
+        uint32             _index{ 0 };
+        uint32             _visibleInstances{ 0 };
+        uint32             _frustumCulled{ 0 };
+        uint32             _occluded{ 0 }; ///< 장면을 그리는 시점만 가림을 본다(그림자는 늘 0)
+    };
+
     /** @brief 프레임 디버거의 멈춤 지점입니다. 주 시점의 씬 드로우에만 듣는다(렌더 타깃 창이 보는 풀과 같다). */
     struct FrameDebuggerSettings
     {

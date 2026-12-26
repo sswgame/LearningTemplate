@@ -35,6 +35,7 @@ namespace
         uint16      _holdMethod{ 0 };
         int32       _loginCount{ 0 };
         int32       _ticketCount{ 0 };
+        int32       _resumeCount{ 0 };
 
         const OnlineProtocolEntry& getProtocol() const override { return AccountProtocol::kOnlineEntry; }
         bool                       isAnonymousMethod( uint16 method ) const override
@@ -50,6 +51,8 @@ namespace
                 ++_loginCount;
             else if ( context._method == AccountMethod::IssueGameTicket::kID )
                 ++_ticketCount;
+            else if ( context._method == AccountMethod::Resume::kID )
+                ++_resumeCount;
             if ( context._method == _holdMethod )
                 return;
             if ( context._method == AccountMethod::Login::kID )
@@ -181,7 +184,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, LoginSurvivesTheEndOfTheGame )
     SW_REQUIRE_TRUE( result.has_value() && *result == AccountTicketStep::Received );
     SW_REQUIRE_EQUAL( 1, rig._rig._server._host.getConnectionCount() );
 
-    engine::notifyGameInstanceBoundary( GameInstanceBoundary::Ended );
+    engine::EngineScopeUtil::notifyGameInstanceBoundary( GameInstanceBoundary::Ended );
     rig._connector.resetGameInstanceState( GameInstanceBoundary::Ended ); // 이 도우미는 테스트 것이라 엔진 범위에 없다 — 범위가 부르는 함수를 직접 부른다
     (void)rig.step();
     SW_EXPECT_EQUAL( 1, rig._rig._server._host.getConnectionCount() );
@@ -234,6 +237,27 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, HeldLoginTimesOutWaitingForThe
     SW_EXPECT_EQUAL( 0, rig._service._ticketCount );
 }
 
+/**
+ * @brief [AccountTicketSubsystemLoopbackTest] 로그인 답을 못 받고 시한에 끝난 뒤 다시 청하면 새 로그인으로 티켓을 받는다
+ * @details 결함: 연결을 닫으며 온 앞 로그인의 취소 답이 남아, 다음 요청이 보내기도 전에 "login refused" 로 끝났다.
+ */
+SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, RetryAfterALoginTimeoutIgnoresTheCancelledReply )
+{
+    TicketConnectRig rig;
+    rig._service._holdMethod = AccountMethod::Login::kID;
+    rig.startServer();
+    SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 2000 ) ).has_value() );
+    SW_REQUIRE_TRUE( TicketConnectRig::failedWith( rig.runUntilSettled( Duration::fromMilliseconds( 10000 ) ), "timed out waiting for the login reply" ) );
+
+    rig._service._holdMethod = 0;
+    rig._transport           = rig._rig._network.createTransport(); // `acquire` 처럼 요청마다 새 전송이다
+    SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 5000 ) ).has_value() );
+    const expected<AccountTicketStep> result = rig.runUntilSettled( Duration::fromMilliseconds( 5000 ) );
+    SW_REQUIRE_TRUE( result.has_value() );
+    SW_EXPECT_TRUE( *result == AccountTicketStep::Received );
+    SW_EXPECT_EQUAL( 2, rig._service._loginCount );
+}
+
 /** @brief [AccountTicketSubsystemLoopbackTest] 티켓 답이 오지 않으면 "티켓" 이유로 시한에 끝난다(티켓 요청은 한 번만 — 기다리는 동안 다시 보내지 않는다) */
 SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, HeldTicketTimesOutWaitingForTheTicket )
 {
@@ -246,6 +270,25 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, HeldTicketTimesOutWaitingForTh
     SW_EXPECT_TRUE( TicketConnectRig::failedWith( result, "timed out waiting for the game ticket" ) );
     SW_EXPECT_EQUAL( 1, rig._service._loginCount );
     SW_EXPECT_EQUAL( 1, rig._service._ticketCount );
+}
+
+/** @brief [AccountTicketSubsystemLoopbackTest] 로그인까지 된 요청이 시한에 끝난 뒤 다시 청하면 앞 토큰으로 재접속하지 않고 새로 로그인만 한다 */
+SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, RetryAfterATicketTimeoutDoesNotResumeThePreviousSession )
+{
+    TicketConnectRig rig;
+    rig._service._holdMethod = AccountMethod::IssueGameTicket::kID;
+    rig.startServer();
+    SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 2000 ) ).has_value() );
+    SW_REQUIRE_TRUE( TicketConnectRig::failedWith( rig.runUntilSettled( Duration::fromMilliseconds( 10000 ) ), "timed out waiting for the game ticket" ) );
+
+    rig._service._holdMethod = 0;
+    rig._transport           = rig._rig._network.createTransport();
+    SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 5000 ) ).has_value() );
+    const expected<AccountTicketStep> result = rig.runUntilSettled( Duration::fromMilliseconds( 5000 ) );
+    SW_REQUIRE_TRUE( result.has_value() );
+    SW_EXPECT_TRUE( *result == AccountTicketStep::Received );
+    SW_EXPECT_EQUAL( 2, rig._service._loginCount );
+    SW_EXPECT_EQUAL( 0, rig._service._resumeCount );
 }
 
 /**

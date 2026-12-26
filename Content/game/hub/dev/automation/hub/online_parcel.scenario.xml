@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  플레이어 간 온라인 소포(우편 키트) — 프로세스 안 서버(Config/Server/Online/Hub.json)에서 두 개발 계정을 번갈아 쓴다. 요금은 Hub.online.json 의 _parcel(기본 5 + 첨부마다 1).
+  계정 바꾸기는 online.disconnect 가 아니라 hub.online.logout 이다(disconnect 는 프로세스 안 서버와 메모리 저장소까지 내린다). 서버가 연결을 닫고 클라이언트가 익명으로 다시 붙는다.
+  ① 없는 이름에는 보낼 수 없고 잔액이 그대로다. ② 선불 둘 · 착불 하나를 보낸다(100 → 84 → 77 → 66, 착불은 보낸 쪽이 요금을 내지 않는다).
+  ③ 받는 쪽은 도착(서버 벽시계 2 초) 뒤 모두 받기로 선불 둘만 받고(15), 착불은 하나씩 받아 요금 6 을 낸다(16). ④ 받은 소포는 돌려보낼 수 있고, 돌려보낸 뒤에는 없다.
+  실행: ctest -R Scenario.hub (체인)
+-->
+<Scenario name="game.hub.online_parcel" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900" needsModule="Game_Server_Mailbox">
+	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
+	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="20"/>
+	<DevCommand line="hub.online.sendmail 100"/>
+	<WaitUntil watch="Hub.OnlineSelfMailSent" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.claimall"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="100" timeoutWall="30"/>
+	<!-- ① -->
+	<DevCommand line="hub.online.sendparcel nobody_here 1"/>
+	<WaitUntil watch="Hub.OnlineParcelRefused" equals="1" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineGold" equals="100"/>
+	<!-- ② -->
+	<DevCommand line="hub.online.sendparcel hub_dev2 10"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="84" timeoutWall="30"/>
+	<DevCommand line="hub.online.sendparcel hub_dev2 7 cod"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="77" timeoutWall="30"/>
+	<DevCommand line="hub.online.sendparcel hub_dev2 5"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="66" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineParcelSent" equals="3" timeoutWall="30"/>
+	<!-- ③ 도착 전에 로그인하면 새 우편 알림이 목록을 다시 읽고, 뒤에 로그인하면 listmail 이 읽는다 -->
+	<DevCommand line="hub.online.logout"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Disconnected,Connecting,Negotiating" timeoutWall="30"/>
+	<WaitUntil watch="Online.SessionState" is="Ready" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 2"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.listmail"/>
+	<WaitUntil watch="Hub.OnlineMailCount" equals="3" timeoutWall="30"/>
+	<DevCommand line="hub.online.claimall"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="15" timeoutWall="30"/>
+	<DevCommand line="hub.online.listmail"/>
+	<WaitUntil watch="Hub.OnlineUnclaimedMailCount" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.claimparcel"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="16" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineParcelClaimed" equals="1" timeoutWall="30"/>
+	<!-- ④ -->
+	<DevCommand line="hub.online.sendparcel hub_dev 3"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="7" timeoutWall="30"/>
+	<DevCommand line="hub.online.logout"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Disconnected,Connecting,Negotiating" timeoutWall="30"/>
+	<WaitUntil watch="Online.SessionState" is="Ready" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.listmail"/>
+	<WaitUntil watch="Hub.OnlineUnclaimedMailCount" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.returnparcel"/>
+	<WaitUntil watch="Hub.OnlineParcelReturned" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.returnparcel"/>
+	<WaitUntil watch="Hub.OnlineParcelRefused" equals="2" timeoutWall="30"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

@@ -263,7 +263,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedMismatchesReportOneIssueEach )
     SW_EXPECT_TRUE( listIssue[0]._message.empty() == false );
 
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX11, shaderslot::cbname::kPass, "Texture", 0, shaderslot::kPassConstantBuffer ) );
-    SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX12, "g_SwEngineTex0", "Texture", 0, 0 ) );
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX12, "g_SwEngineTexShadowMap", "Texture", 0, 0 ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::Vulkan, shaderslot::cbname::kRootConstants, "ConstantBuffer", 0, 0 ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX11, shaderslot::resname::kSamplers, "Sampler", 0, 0 ) );
 }
@@ -292,7 +292,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedTextureLocationNeedsTableName 
     const uint32 engineSlot   = shaderslot::emulated::getSlot( EngineTextureRole::SceneDepth );
     SW_EXPECT_EQUAL( 0u, Util::validateOne( RHIBackend::DirectX11, shaderslot::emulated::kMaterialTextureNames[MaterialTextureSlot::Slot3], "Texture", 0, materialSlot ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX11, "g_SwMatTex3", "Texture", 0, materialSlot ) );
-    SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX11, "g_SwEngineTexture8", "Texture", 0, engineSlot ) );
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX11, "g_SwEngineTextureSceneDepth", "Texture", 0, engineSlot ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX12, "g_SwSamplerLinearWrap", "Sampler", 0, static_cast<uint32>( StaticSampler::LinearWrap ) ) );
     SW_EXPECT_EQUAL( 0u, Util::validateOne( RHIBackend::DirectX12, shaderslot::kStaticSamplerNames[StaticSampler::LinearWrap], "Sampler", 0, 0 ) );
     // 예약 자리가 아니면 이름을 묻지 않는다(셰이더 고유 텍스처)
@@ -936,7 +936,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, RootConstantSizeMatchesShaderRow )
     using Util = ShaderBindingValidatorTestUtil;
     SW_EXPECT_LOG( Util::kViolationLogID );
 
-    const utf8* const pShader = "engine/shaders/fsr1.hlsl";
+    const utf8* const pShader = "engine/shaders/post/fsr1.hlsl";
     const uint32      bytes   = shaderslot::GPUStructSize::findBytes( pShader, shaderslot::cbname::kRootConstants );
     SW_REQUIRE_TRUE( bytes != 0 && bytes % sizeof( uint32 ) == 0 );
     // 블록을 dword 멤버로 채워 그 백엔드의 계약 자리에 둔 리플렉션입니다. cbuffer 크기는 16 바이트로 올린 값이라 판정이 보지 않는다.

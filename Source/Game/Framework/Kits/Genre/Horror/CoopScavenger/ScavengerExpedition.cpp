@@ -87,6 +87,17 @@ namespace sw
             SW_LOG_ERROR_ID( "ScavengerExpedition.ScavengerExpeditionRefusedCrewCountNeeds", "ScavengerExpedition: refused - crewCount %# (needs 1 or more)", crewCount );
             return nullopt;
         }
+        // 없는 배율은 1 로 읽혀, 이름을 잘못 적은 날씨가 말없이 보통 날씨가 된다
+        for ( const WeatherDef& weatherDef : data._weatherCatalog.getAll() )
+        {
+            for ( const hashed_string& valueName : { getScrapValueWeatherName(), getThreatWeatherName() } )
+            {
+                if ( weatherDef._values.getValue( valueName ) > 0.0f )
+                    continue;
+                SW_LOG_ERROR_ID( "ScavengerExpedition.WeatherValueMissing", "[Scavenger] 날씨 '%#' 의 값 '%#' 이 없거나 0 이하입니다 - 배율을 0 보다 크게 적으세요", weatherDef._id.c_str(), valueName.c_str() );
+                return nullopt;
+            }
+        }
         const ScavengerCatalog& catalog = data._catalog;
         ScavengerExpedition     expedition( data, wallet, clock, weather, flags, shipStorage, seed, crewCount );
         HealthRules             crewHealthMachine;
@@ -375,6 +386,26 @@ namespace sw
             return;
         pMember->_healthStateMachine.kill();
         handleDeath( player, false );
+    }
+
+    bool ScavengerExpedition::placeCrew( int32 player, const hashed_string& areaID )
+    {
+        ScavengerCrewMember* const pMember = _phase == ScavengerPhase::Landed ? findAliveMember( player ) : nullptr;
+        if ( pMember == nullptr || _facility.getGraph().findArea( areaID ) == nullptr )
+            return false;
+        pMember->_areaID = areaID;
+        return true;
+    }
+
+    bool ScavengerExpedition::skipToHour( float32 hour )
+    {
+        const ScavengerDayDef& day      = _pCatalog->getDaySettings();
+        const bool             bForward = day._arrivalHour + _hoursOnMoon < hour && hour < day._departHour;
+        if ( _phase != ScavengerPhase::Landed || bForward == false )
+            return false;
+        _hoursOnMoon = hour - day._arrivalHour;
+        _pClock->advanceToHour( hour );
+        return true;
     }
 
     void ScavengerExpedition::notifyThreatDespawned( bool bIndoor, uint32 spawnID )

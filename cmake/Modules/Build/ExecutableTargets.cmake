@@ -81,7 +81,7 @@ function(sw_configure_app_dependencies TARGET_NAME)
 		#    오브젝트 파일을 버린다 — 그 타입 · 열거형은 등록되지 않고 씬의 컴포넌트는 MissingComponent 가 된다. 목록은 모듈 레지스트리이므로
 		#    모든 모듈이 등록된 뒤인 여기서 읽는다. 플랫폼별 링커 플래그는 `sw_link_whole_archive_internal` 가 고른다.
 		if(TARGET GameFramework AND NOT GameFramework IN_LIST list_dynamic_module)
-			sw_log(Build FATAL_ERROR "App: sw_configure_app_dependencies ran before GameFramework registered itself — its reflection registrars would not be linked into ${TARGET_NAME}.")
+			sw_log(Build FATAL_ERROR "App: sw_configure_app_dependencies ran before GameFramework registered itself — its reflection registrations would not be linked into ${TARGET_NAME}.")
 		endif()
 		set(list_reflection_static_lib Engine ${list_dynamic_module})
 		# 정적 개발 구성(웹 · Android — 배포가 아닌 SW_STATIC_MODULES)은 DevTools(자동화 실행기 — 모듈 서브시스템으로 스스로 선다 · 개발 명령 · 시나리오 단계)와
@@ -150,8 +150,8 @@ function(sw_add_host_executable TARGET_NAME OUT_CODE_TARGET)
 	set(entry_source "${CMAKE_CURRENT_BINARY_DIR}/${TARGET_NAME}Bootstrap.cpp")
 	if(SW_SHIPPING_BUILD)
 		configure_file("${CMAKE_SOURCE_DIR}/cmake/Templates/WindowsHostBootstrap.cpp.in" "${entry_source}" @ONLY)
-		# 틀은 windows.h 만 본다 — 코드 타깃의 PCH · 유니티 묶음에 넣지 않는다.
-		set_source_files_properties("${entry_source}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON SKIP_UNITY_BUILD_INCLUSION ON)
+		# 틀은 windows.h 만 본다 — 코드 타깃의 PCH 에 넣지 않는다(App · Server 는 유니티 묶음을 쓰지 않는다).
+		set_source_files_properties("${entry_source}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 		sw_add_executable(${TARGET_NAME} ${ARG_UNPARSED_ARGUMENTS} "${entry_source}")
 		set(${OUT_CODE_TARGET} ${TARGET_NAME} PARENT_SCOPE)
 		return()

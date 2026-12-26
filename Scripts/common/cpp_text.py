@@ -1,17 +1,22 @@
 """
 Scripts/common/cpp_text.py
 
-C++ · HLSL 글을 보는 도구가 함께 쓰는 것. 주석 · 문자열 · 문자 상수 · 전처리 줄을 같은 길이의 공백으로 지우는 렉서(줄 번호 · 자리를 지킨다),
-중괄호 · 인자 목록 짝, 줄 번호, 우리 소스 · 리플렉션 입력 판정. 린트 규칙 · 개명 · 테스트 고르기가 쓴다.
+C++ · HLSL 글을 읽는 자리 — 주석 · 문자열 지우기와 짝 찾기, 이름공간 블록, 함수 본문 범위.
 """
 
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 
-from common.project_paths import CODE_ROOTS
 from common.project_constants import REFLECTION_INPUT_EXTENSIONS, REFLECTION_MACRO_LINE_PATTERN
+from common.project_paths import CODE_ROOTS
 
+
+# ------------------------------------------------------------------------------
+# C++ · HLSL 글을 보는 도구가 함께 쓰는 것. 주석 · 문자열 · 문자 상수 · 전처리 줄을 같은 길이의 공백으로 지우는 렉서(줄 번호 · 자리를 지킨다),
+# 중괄호 · 인자 목록 짝, 줄 번호, 우리 소스 · 리플렉션 입력 판정, 개발 등록 줄(감시 값 · 개발 명령 · 자동화 단계 · 디버그 HUD) 읽기. 린트 규칙 · 개명 · 테스트 고르기 · 배포 검사가 쓴다.
+# ------------------------------------------------------------------------------
 STRIP_START = re.compile(r'//|/\*|R"|["\']')   # 지울 것이 시작할 수 있는 자리 — 그 사이 글자는 그대로 둔다
 RAW_STRING_HEAD = re.compile(r'R"([^(]*)\(')
 CHAR_PREFIX = re.compile(r"(?<!\w)(?:L|u8|u|U)$")   # `L'"'` 의 L 은 숫자 구분자(1'000)가 아니라 문자 상수 접두사다
@@ -105,6 +110,63 @@ def is_reflection_input(relative: str, text: str) -> bool:
     return relative.endswith(REFLECTION_INPUT_EXTENSIONS) and REFLECTION_MACRO_LINE.search(text) is not None
 
 
+#: 개발 등록 줄의 종류(`DevRegistration.kind`) — 감시 값 · 개발 명령 · 자동화 단계 · 디버그 HUD 섹션과 분류.
+DEV_WATCH = "watch"
+DEV_COMMAND = "command"
+DEV_STEP = "step"
+DEV_HUD = "hud"
+DEV_REGISTRATION_KINDS = (DEV_WATCH, DEV_COMMAND, DEV_STEP, DEV_HUD)
+#: 등록 줄의 머리. 매크로 이름은 접두로 받아 종류가 늘어도 따라온다(`SW_DEV_SCENE_COMMAND` · `SW_AUTOMATION_PANEL_FIELD_WATCH`).
+#: 둘째 인자(이름)가 문자열 하나인 줄만 읽는다 — 이어 붙인 글 · 상수는 이름이 정해지지 않고, 매크로 정의(`#define SW_DEV_COMMAND( varName, pName, …)`)는 맞지 않는다.
+DEV_REGISTRATION_HEAD = re.compile(r'\b(?:(?P<watch>SW_AUTOMATION_\w*WATCH)|(?P<command>SW_DEV_\w*COMMAND)|(?P<step>SW_AUTOMATION_STEP)|(?P<hud>SW_DEBUG_HUD_(?:CATEGORY|SECTION)))'
+                                   r'\(\s*\w+\s*,\s*"(?P<name>[^"\\\n]+)"\s*[,)]')
+#: 인자 목록을 건너 볼 때의 토큰 — 글자 리터럴 안의 괄호 · `;` 는 세지 않는다(설명 글 `"… shows; -1 when closed"`).
+DEV_REGISTRATION_ARGUMENT = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])+\'|[()]')
+DEV_REGISTRATION_TAIL = re.compile(r"\s*;")
+#: 반사 메타데이터 한 덩이(`PROPERTY | FUNCTION( … )`, 글 안의 괄호는 건너뛴다)와 그 안의 `Watch = "이름"` · `DevCommand = "이름"`(설명의 자리 글 `"..."` 은 이름이 아니다).
+REFLECTED_ENTRY = re.compile(r'\b(?:PROPERTY|FUNCTION)\((?:[^()"]|"(?:[^"\\\n]|\\.)*")*\)')
+REFLECTED_DEV_KEY = re.compile(r'\b(Watch|DevCommand)\s*=\s*"([A-Za-z][\w.]*)"')
+
+
+@dataclass(frozen=True)
+class DevRegistration:
+    """개발 등록 줄 하나 — 종류, 등록 이름, 글 안의 자리(매크로 이름부터 닫는 괄호와 뒤의 `;` 까지)."""
+
+    kind: str
+    name: str
+    start: int
+    end: int
+
+
+def find_dev_registrations(text: str) -> list[DevRegistration]:
+    """
+    글 안의 개발 등록 줄(`SW_AUTOMATION_*WATCH` · `SW_DEV_*COMMAND` · `SW_AUTOMATION_STEP` · `SW_DEBUG_HUD_CATEGORY | SECTION`)을 차례로 찾는다.
+    참조 0 린트(feature-refs) · 바뀐 소스가 닿는 시나리오(affected_scenarios) · 배포 이름 검사(shipping_check)가 같은 읽기를 쓴다 —
+    저마다 정규식을 두었을 때 린트는 설명 글의 `;` 에서 끊겨 등록 줄 35 개를 놓쳤고 `SW_DEV_SCENE_COMMAND` 를 보지 않았다.
+    닫는 괄호가 없는 머리(글이 잘린 자리)는 등록으로 세지 않는다.
+    """
+    list_registration: list[DevRegistration] = []
+    for match in DEV_REGISTRATION_HEAD.finditer(text):
+        depth = 0
+        for token in DEV_REGISTRATION_ARGUMENT.finditer(text, text.index("(", match.start())):
+            char = token.group()
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+                if depth == 0:
+                    tail = DEV_REGISTRATION_TAIL.match(text, token.end())
+                    kind = next(kind for kind in DEV_REGISTRATION_KINDS if match.group(kind))
+                    list_registration.append(DevRegistration(kind, match.group("name"), match.start(), tail.end() if tail else token.end()))
+                    break
+    return list_registration
+
+
+def find_reflected_dev_entries(text: str, key: str) -> list[str]:
+    """반사 메타데이터 `PROPERTY | FUNCTION( <key> = "이름" )` 의 이름들(@p key 는 `Watch` · `DevCommand`) — `ReflectedDevEntrySubsystem` 이 올리는 감시 값 · 개발 명령."""
+    return [name for match in REFLECTED_ENTRY.finditer(text) for found, name in REFLECTED_DEV_KEY.findall(match.group(0)) if found == key]
+
+
 # 인자가 `Transient` · `CustomState` 하나뿐인 PROPERTY 는 리플렉션 칸을 만들지 않는 상태 선언이다(ReflectionParser 의 `annotation::kTransientKey` · `kCustomStateKey`).
 # 리플렉션 칸을 보는 규칙 · 도구(선언 자리 기본값 · 직렬화 이름 개명 · 새 이름 목록)는 이 꼴을 칸으로 세지 않는다. `PROPERTY` 가 시작하는 자리에서 `match` 한다.
 STATE_ONLY_PROPERTY = re.compile(r"\s*PROPERTY\s*\(\s*(?:Transient|CustomState)\s*\)")
@@ -170,3 +232,254 @@ def strip_comments_and_strings(text: str, fingerprint: bool = False) -> str:
             index += 1
     list_piece.append(text[copied:])
     return "".join(list_piece)
+
+
+# ------------------------------------------------------------------------------
+# 한 파일에 같은 이름(`sw` · `sw::…`)의 `namespace` 블록이 여럿이면 그 틈을 모두 찾고, 이어진 최상위 블록 둘을 하나로 합친다(`docs/agents/CppStyle.md` — 파일마다 `namespace sw` 블록 하나).
+# 린트 `cpp-style` 은 틈을 모두 짚고, 도구 `merge-namespaces` 는 그 가운데 순서를 바꾸지 않아도 되는 틈(`Gap.reason` 이 빈 글)만 합친다. 나머지는 사람이 순서를 바꿔 합친다.
+#
+# 도구가 합치는 조건은 뜻이 그대로일 때뿐이다. 두 블록 사이(틈)에 주석 · 빈 줄 · include 가 아닌 전처리 줄(안에서 짝이 맞는 `#if … #endif`)만 있어야 한다.
+# 코드가 있으면 이름공간 안으로 옮기면 뜻이 바뀌고 밖에 두려면 순서를 바꿔야 해서 도구는 손대지 않는다.
+# ------------------------------------------------------------------------------
+NAMESPACE_OPEN = re.compile(r"\bnamespace\s+(\w+(?:\s*::\s*\w+)*)\s*\{")
+DIRECTIVE = re.compile(r"^[ \t]*#[ \t]*(\w+)", re.M)
+CODE_TOKEN = re.compile(r"\w+|[^\w\s]")
+#: 닫는 줄의 꼬리 가운데 합치면서 지워도 되는 것 — 빈 글과 `// namespace …`.
+CLOSING_COMMENT = re.compile(r"[ \t]*(?://[ \t]*(?:end[ \t]+(?:of[ \t]+)?)?namespace\b[^\n]*)?")
+INDENT = " " * 4
+
+
+@dataclass(frozen=True)
+class Block:
+    name: str
+    start: int   # `namespace` 의 자리
+    open: int    # `{`
+    close: int   # `}`
+    depth: int = 0   # 감싼 이름 블록 수
+
+@dataclass(frozen=True)
+class Gap:
+    first: Block
+    second: Block
+    reason: str   # 빈 글이면 도구가 합칠 수 있다
+
+
+def _find_blocks(code: str) -> list[Block] | None:
+    """`sw` 블록(안쪽 이름 블록 포함, 이름은 전체 경로) — @p code 는 주석 · 문자열 · 전처리 줄을 지운 글. 전처리 갈래마다 괄호를 따로 열어 짝이 맞지 않으면 None."""
+    depth = 0
+    for char in code:
+        depth += 1 if char == "{" else -1 if char == "}" else 0
+        if depth < 0:
+            return None
+    if depth != 0:
+        return None
+    list_block: list[Block] = []
+    list_outer: list[Block] = []   # 이 자리를 감싼 이름 블록
+    scanned = 0
+    for match in NAMESPACE_OPEN.finditer(code):
+        depth += code.count("{", scanned, match.start()) - code.count("}", scanned, match.start())
+        scanned = match.start()
+        while list_outer and list_outer[-1].close < match.start():
+            list_outer.pop()
+        name = re.sub(r"\s", "", match.group(1))
+        # 익명 이름공간 · extern "C" 안은 보지 않는다(.cpp 의 익명 이름공간은 린트 규칙 3 의 몫)
+        if depth != len(list_outer) or not (list_outer or name.split("::")[0] == "sw"):
+            continue
+        open_index = match.end() - 1
+        full_name = f"{list_outer[-1].name}::{name}" if list_outer else name
+        block = Block(full_name, match.start(), open_index, match_brace(code, open_index), depth)
+        list_block.append(block)
+        list_outer.append(block)
+    return list_block
+
+
+def _is_balanced_conditional(directives: list[str]) -> bool:
+    depth = 0
+    for word in directives:
+        if word.startswith("if"):
+            depth += 1
+        elif word == "endif":
+            depth -= 1
+        elif word.startswith("el") and depth == 0:
+            return False
+        if depth < 0:
+            return False
+    return depth == 0
+
+
+def _describe_gap(text: str, code_with_macros: str, code: str, first: Block, second: Block) -> str:
+    """틈을 합칠 수 없는 까닭(합칠 수 있으면 빈 글)."""
+    if first.depth or second.depth:
+        return "안쪽 블록"
+    span = slice(first.close + 1, second.start)
+    directives = DIRECTIVE.findall(code_with_macros[span])
+    if "include" in directives:
+        return "include(.gen.inl)" if ".gen.inl" in text[span] else "include"
+    if not _is_balanced_conditional(directives):
+        return "#if 경계"
+    rest = code[span].strip()
+    if rest:
+        for pattern, reason in ((r"\bnamespace\b", "다른 네임스페이스"), (r"\bextern\b", "extern"), (r"\btemplate\b", "템플릿 · 특수화"),
+                                (r"\bSW_[A-Z0-9_]+\b", "전역 SW_ 매크로")):
+            if re.search(pattern, rest):
+                return reason
+        return "그 밖의 전역 선언"
+    for block in (first, second):
+        head = text.rfind("\n", 0, block.close) + 1
+        line_end = text.find("\n", block.open)
+        if text[head:block.close].strip() or code[block.open + 1:line_end if line_end >= 0 else len(code)].strip():
+            return "한 줄 블록"
+    return ""
+
+
+def find_gap_list(text: str) -> list[Gap] | None:
+    """@p text(줄 끝 LF)의 같은 이름 블록 사이 틈 — 괄호 짝을 못 찾는 파일은 None."""
+    code_with_macros = strip_comments_and_strings(text)
+    code = blank_preprocessor(code_with_macros)
+    list_block = _find_blocks(code)
+    if list_block is None:
+        return None
+    map_previous: dict[str, Block] = {}
+    list_gap: list[Gap] = []
+    for block in list_block:
+        first = map_previous.get(block.name)
+        if first is not None:
+            list_gap.append(Gap(first, block, _describe_gap(text, code_with_macros, code, first, block)))
+        map_previous[block.name] = block
+    return list_gap
+
+
+def _indent_gap(lines: list[str]) -> list[str]:
+    """틈의 줄을 블록 안 들여쓰기로 옮긴다 — 전처리 줄(이어 쓴 줄 포함)과 빈 줄은 그대로다."""
+    list_result: list[str] = []
+    continued = False
+    for line in lines:
+        preprocessor = continued or line.lstrip().startswith("#")
+        continued = preprocessor and line.endswith("\\")
+        list_result.append(line if preprocessor or not line.strip() or line.startswith(INDENT) else INDENT + line)
+    return list_result
+
+
+def _trim_blank_head(lines: list[str]) -> list[str]:
+    index = 0
+    while index < len(lines) and not lines[index].strip():
+        index += 1
+    return lines[index:]
+
+
+def _merge_one(text: str, gap: Gap) -> str:
+    first, second = gap.first, gap.second
+    close_line = text.rfind("\n", 0, first.close) + 1
+    close_end = text.find("\n", first.close)
+    tail = text[first.close + 1:close_end]
+    head_end = text.find("\n", second.open)
+    head_end = len(text) if head_end < 0 else head_end
+    between = text[close_end + 1:text.rfind("\n", 0, second.start) + 1]
+    list_gap_line = between.split("\n")
+    if CLOSING_COMMENT.fullmatch(tail) is None:
+        list_gap_line.insert(0, tail.strip())
+    # `namespace sw` 와 `{` 사이 · `{` 뒤의 주석도 잃지 않는다
+    for piece in (text[second.start:second.open], text[second.open + 1:head_end]):
+        comment = re.search(r"/[/*].*", piece, re.S)
+        if comment:
+            list_gap_line.append(comment.group(0).rstrip())
+    list_gap_line = _trim_blank_head(_trim_blank_head(list_gap_line)[::-1])[::-1]
+    body = text[:close_line].rstrip()
+    rest = "\n".join(_trim_blank_head(text[head_end + 1:].split("\n")))
+    middle = ""
+    if list_gap_line:
+        # 원문에서 틈의 주석이 다음 블록에 붙어 있었으면(빈 줄 없음) 그대로 붙인다
+        attached = between.endswith("\n") and not between.endswith("\n\n")
+        middle = "\n".join(_indent_gap(list_gap_line)) + ("\n" if attached else "\n\n")
+    if rest.startswith("}"):
+        middle = middle.rstrip("\n") + "\n" if middle else ""
+    separator = "\n" if body.endswith("{") or (not middle and rest.startswith("}")) else "\n\n"
+    return body + separator + middle + rest
+
+
+def _summarize(text: str) -> tuple[list[str], list[str], list[str]]:
+    """(코드 낱말, 전처리 줄, 주석 줄) — 합치기 앞뒤를 견주는 요약."""
+    code_with_macros = strip_comments_and_strings(text)
+    list_token = CODE_TOKEN.findall(blank_preprocessor(code_with_macros))
+    list_directive = [line.strip() for line, masked in zip(text.split("\n"), code_with_macros.split("\n")) if masked.lstrip().startswith("#")]
+    list_comment = [line.strip() for match in CPP_TOKEN.finditer(text) if re.match(CPP_COMMENT_PATTERN, match.group(), re.S)
+                    for line in match.group().split("\n")]
+    return list_token, list_directive, sorted(list_comment)
+
+
+def _verify_merge(old: str, new: str, gap: Gap) -> None:
+    """지운 것이 앞 블록의 `}` · 뒤 블록의 머리 · 닫는 주석뿐인지 본다. 어긋나면 쓰지 않고 멈춘다(컴파일하지 않고 적용하는 도구다)."""
+    old_token, old_directive, old_comment = _summarize(old)
+    new_token, new_directive, new_comment = _summarize(new)
+    code = blank_preprocessor(strip_comments_and_strings(old))
+    expected = CODE_TOKEN.findall(code[:gap.first.close]) + CODE_TOKEN.findall(code[gap.second.open + 1:])
+    dropped = old[gap.first.close + 1:old.find("\n", gap.first.close)]
+    if dropped.strip() and CLOSING_COMMENT.fullmatch(dropped):
+        old_comment.remove(dropped.strip())
+    if new_token != expected or new_directive != old_directive or new_comment != old_comment:
+        raise ValueError(f"{get_line_of(old, gap.second.start)} 줄: 합친 글의 코드 · 전처리 · 주석이 원문과 다르다")
+
+
+def merge_text(text: str) -> tuple[str, int]:
+    """합칠 수 있는 틈을 모두 합친 글(줄 끝 LF)과 합친 수."""
+    count = 0
+    while True:
+        gap = next((gap for gap in find_gap_list(text) or [] if not gap.reason), None)
+        if gap is None:
+            return text, count
+        merged = _merge_one(text, gap)
+        _verify_merge(text, merged, gap)
+        text = merged
+        count += 1
+
+
+# ------------------------------------------------------------------------------
+# C++ 글에서 함수 정의와 람다의 본문 범위를 찾아 이름을 붙이는 공용 도우미다. 예외 표를 `경로|함수` 열쇠로 두는 규칙(code-patterns 의 `assetEntrance` ·
+# `frameIntern`)이 모두 이것으로 "이 자리를 담은 함수" 를 정한다 — 규칙마다 정의 줄 패턴을 따로 두다 보니 한쪽만 고친 근사가 갈렸다.
+#
+# - 함수: 반환 형식 · 이름 · 인자 · `{` 꼴의 정의(`형식::함수` 는 적힌 그대로). 제어문(`else if` 등)은 함수가 아니다. 생성자(반환 형식 없음)는 보지 않는다.
+# - 람다: `[캡처]( 인자 ) {` · `[캡처] {` 를 담은 함수(또는 람다) 이름 + `#lambda<순번>`(담은 것 안에서 나온 차례, 1 부터) — 예외 함수 안에 새 람다가 생기면
+#   열쇠가 달라져 걸린다.
+# - 근사다: 매크로가 만든 함수 · 여러 줄에 걸친 반환 형식은 이름을 얻지 못한다(그 자리는 `?`).
+# ------------------------------------------------------------------------------
+FUNCTION_HEAD = re.compile(
+    r"^[ \t]*(?:template\s*<[^>]*>\s*)?(?:\[\[nodiscard\]\]\s*)?(?:[\w:<>,]+[ \t*&]+)+([\w:~]+)[ \t]*"
+    r"\((?:[^;{}()]|\([^;{}()]*\)|\{[^;{}()]*\})*\)\s*(?:const\s*)?(?:(?:override|final|noexcept)\s*)*(?:->\s*[\w:<>*&]+\s*)?\{",
+    re.M,
+)
+LAMBDA_HEAD = re.compile(r"(?<![\w\]\)>])\[[^\[\]\n;]*\]\s*(?:\((?:[^;{}()]|\([^;{}()]*\))*\)\s*)?(?:mutable\s*)?(?:->\s*[\w:<>*&]+\s*)?\{")
+CONTROL_WORDS = frozenset({"if", "for", "while", "switch", "catch", "return", "else", "do", "sizeof", "decltype"})
+UNKNOWN = "?"
+
+
+@dataclass(frozen=True)
+class FunctionSpan:
+    name: str
+    open_index: int   # 여는 `{`
+    close_index: int  # 닫는 `}`(없으면 글 끝)
+
+
+def find_function_spans(code: str) -> list[FunctionSpan]:
+    """주석을 지운 @p code 의 함수 · 람다 본문 범위를 여는 자리 순서로 돌려준다."""
+    list_head: list[tuple[int, str | None]] = []   # (여는 자리, 함수 이름 — 람다면 None)
+    for match in FUNCTION_HEAD.finditer(code):
+        if match.group(1) not in CONTROL_WORDS:
+            list_head.append((match.end() - 1, match.group(1)))
+    for match in LAMBDA_HEAD.finditer(code):
+        list_head.append((match.end() - 1, None))
+    list_head.sort()
+    list_span: list[FunctionSpan] = []
+    list_open: list[FunctionSpan] = []          # 지금 자리를 담은 범위들(바깥부터)
+    lambda_count: dict[int, int] = {}           # 담은 범위의 여는 자리 → 그 안 람다 수
+    for open_index, name in list_head:
+        while list_open and list_open[-1].close_index < open_index:
+            list_open.pop()
+        if name is None:
+            parent = list_open[-1] if list_open else None
+            parent_key = parent.open_index if parent is not None else -1
+            lambda_count[parent_key] = lambda_count.get(parent_key, 0) + 1
+            name = f"{parent.name if parent is not None else UNKNOWN}#lambda{lambda_count[parent_key]}"
+        span = FunctionSpan(name, open_index, match_brace(code, open_index))
+        list_span.append(span)
+        list_open.append(span)
+    return list_span

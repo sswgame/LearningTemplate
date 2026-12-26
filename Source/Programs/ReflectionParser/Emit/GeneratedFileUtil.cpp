@@ -126,11 +126,11 @@ namespace sw
 
             /**
              * @brief 출력 디렉터리 + 입력 이름(확장자를 뺀 것) + @p extension 으로 헤더 입력의 산출물 경로를 만듭니다.
-             * @note PathText::normalizePath 는 Windows 에서 소문자로 바꾸므로, CMake OUTPUT 과 맞추려고 쓰지 않습니다.
+             * @note PathUtil::normalizePath 는 Windows 에서 소문자로 바꾸므로, CMake OUTPUT 과 맞추려고 쓰지 않습니다.
              */
             static AbsolutePath makeGeneratedPath( const AbsolutePath& outputDir, const AbsolutePath& sourceFilePath, const string_view extension )
             {
-                string fileName{ PathText::removeExtension( PathText::getFileNamePart( sourceFilePath.str() ) ) };
+                string fileName{ PathUtil::removeExtension( PathUtil::getFileNamePart( sourceFilePath.str() ) ) };
                 fileName += extension;
                 return outputDir.join( fileName );
             }
@@ -143,18 +143,18 @@ namespace sw
     GeneratedPaths GeneratedPaths::make( const AbsolutePath& outputDir, const AbsolutePath& intermediateDir, const AbsolutePath& inputFile )
     {
         GeneratedPaths paths;
-        if ( PathText::hasExtension( inputFile.str(), "cpp" ) )
+        if ( PathUtil::hasExtension( inputFile.str(), "cpp" ) )
         {
             // 이름에 확장자를 남긴다. `Foo.h` 와 `Foo.cpp` 가 함께 리플렉션 입력일 수 있다(`Foo.gen.cpp` 와 `Foo.cpp.gen.inl`).
             StringBuilder<constant::buffer::kMax256> fileName;
-            fileName.appendFormat( "%#%#", PathText::getFileNamePart( inputFile.str() ), sw::config::kExtReflectionGenInline );
+            fileName.appendFormat( "%#%#", PathUtil::getFileNamePart( inputFile.str() ), sw::config::kExtReflectionGenInline );
             paths._cppPath      = outputDir.join( fileName.view() );
             paths._manifestPath = intermediateDir.join( fileName.view() ).appendSuffix( sw::config::kExtReflectionManifest );
             return paths;
         }
         paths._cppPath            = GeneratedFileUtilInternal::makeGeneratedPath( outputDir, inputFile, sw::config::kExtReflectionGenCpp );
         paths._editorMetadataPath = GeneratedFileUtilInternal::makeGeneratedPath( outputDir, inputFile, sw::config::kExtReflectionGenMetaCpp );
-        paths._manifestPath       = intermediateDir.join( PathText::getFileNamePart( paths._cppPath.str() ) ).appendSuffix( sw::config::kExtReflectionManifest );
+        paths._manifestPath       = intermediateDir.join( PathUtil::getFileNamePart( paths._cppPath.str() ) ).appendSuffix( sw::config::kExtReflectionManifest );
         return paths;
     }
 

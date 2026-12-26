@@ -66,12 +66,12 @@ SW_TEST_CASE( ReadLimitsTest, NonFiniteFloatsAreRefused )
  */
 SW_TEST_CASE( ReadLimitsTest, OverflowingLengthsAreRefused )
 {
-    const optional<uint32> fits = narrowLength<uint32>( uint64{ 0xFFFFFFFFu } );
+    const optional<uint32> fits = WriteLimits::narrowLength<uint32>( uint64{ 0xFFFFFFFFu } );
     SW_REQUIRE_TRUE( fits.has_value() );
     SW_EXPECT_EQUAL( 0xFFFFFFFFu, *fits );
-    SW_EXPECT_FALSE( narrowLength<uint32>( uint64{ 0x100000000ull } ).has_value() ); // 잘라 쓰면 0 이 될 길이
-    SW_EXPECT_FALSE( narrowLength<uint16>( size_t{ 65536 } ).has_value() );
-    SW_EXPECT_TRUE( narrowLength<uint64>( uint32{ 7 } ).has_value() );
+    SW_EXPECT_FALSE( WriteLimits::narrowLength<uint32>( uint64{ 0x100000000ull } ).has_value() ); // 잘라 쓰면 0 이 될 길이
+    SW_EXPECT_FALSE( WriteLimits::narrowLength<uint16>( size_t{ 65536 } ).has_value() );
+    SW_EXPECT_TRUE( WriteLimits::narrowLength<uint64>( uint32{ 7 } ).has_value() );
 
     SW_EXPECT_TRUE( WriteLimits::canAppendBits( 0, WriteLimits::kMaxBitStreamBitCount ) );
     SW_EXPECT_FALSE( WriteLimits::canAppendBits( 1, WriteLimits::kMaxBitStreamBitCount ) );

@@ -15,9 +15,6 @@ namespace sw
     class SW_API RawAnimationCodec final : public IAnimationCodec
     {
     public:
-        /** @brief 프로세스에 하나인 인스턴스입니다(상태가 없습니다). */
-        static const RawAnimationCodec& getInstance();
-
         AnimationCodecID   getID() const override { return AnimationCodecID::Raw; }
         const utf8*        getName() const override { return "raw"; }
         [[nodiscard]] bool compress( const AnimationRawClip& rawClip, const AnimationCodecSettings& settings, vector<uint8>& outBytes ) const override;

@@ -30,6 +30,8 @@
 #include "Engine/Rendering/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphAliasPlan.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphMemoryPlan.h"
+#include "Engine/Rendering/Renderer/Lighting/ShadowFilter.h"
+#include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
@@ -67,7 +69,7 @@ namespace sw
 
     const TransientAttachmentPool::Attachment& FrameViewTarget::findSceneDepth() const
     {
-        return _transientPool.find( getAttachmentNames()._sceneDepth );
+        return _transientPool.find( AttachmentNames::getBuiltin()._sceneDepth );
     }
 
     void FrameViewTarget::clearTransparentOrder()
@@ -195,6 +197,7 @@ namespace sw
                     case RenderPassKind::Tonemap:
                     case RenderPassKind::Present:
                     case RenderPassKind::MeshOutline:
+                    case RenderPassKind::MeshOutlineDepth:
                     case RenderPassKind::Sky:
                     case RenderPassKind::Canvas:
                     case RenderPassKind::ForwardOnlyOpaque:
@@ -214,6 +217,8 @@ namespace sw
                     case RenderPassKind::Shadow:
                         // 점광 · 스폿 아틀라스 패스는 타일이 없으면 지우지도 않는다. 그 프레임엔 그림자 칸을 받은 빛(params.x)이 없어 조명이 아틀라스를 읽지 않으니 내용은 상관없다.
                         return pass._resolvedDepthRole != EngineTextureRole::LocalShadowMap || sceneState._bLocalShadows == SW_TRUE;
+                    case RenderPassKind::ShadowMoment:
+                        return ShadowFilter::usesMomentMap( static_cast<ShadowFilterMode>( frameSettings._shadowFilter ) );
                     case RenderPassKind::DepthPrepass:
                         // 와이어프레임(겹침 아님)은 선만 그린다. 면 깊이를 먼저 쓰면 뒤 선이 가려지고 앞 선이 면 깊이와 다투어 끊긴다(프리패스 없는 파이프라인과 같은 그림으로).
                         return viewModeInfo._bWireframe == false || viewModeInfo._bOverlay;
@@ -233,6 +238,9 @@ namespace sw
                     case RenderPassKind::Distortion:
                     case RenderPassKind::DistortionApply:
                         return bShowsScene && sceneState._bDistortionBatches == SW_TRUE;
+                    case RenderPassKind::WeightedTransparent:
+                        // 보기 모드와 무관하다 — 정렬 반투명이 뺀 배치라 값 보기에서도 여기서 그린다.
+                        return sceneState._bOrderIndependentBatches == SW_TRUE;
                     case RenderPassKind::ScreenSpaceReflection:
                         return settings.usesPostProcess() && settings._postProcess._screenSpaceReflectionIntensity > 0.0f;
                     case RenderPassKind::Decal:
@@ -292,6 +300,7 @@ namespace sw
                     case RenderPassKind::DisplayCompositeUI:
                     case RenderPassKind::MeshletCull:
                     case RenderPassKind::StrandHairSimulate:
+                    case RenderPassKind::WaterRippleSimulate:
                     case RenderPassKind::Count:
                         break;
                 }
@@ -324,6 +333,7 @@ namespace sw
         , _frameSettings{ frameSettings }
         , _autoExposure{ autoExposure }
         , _upscale{ upscale }
+        , _viewCapture{ pDevice, pipeline }
         , _sharedTransientPool{}
         , _listScratchNeededAttachment{}
         , _listScratchNeededIfVisible{}
@@ -346,7 +356,8 @@ namespace sw
             return false;
 
         releaseViewTransients( view );
-        pool.setSharedPool( bMainView ? nullptr : &_sharedTransientPool );
+        const bool bOwnTextures = bMainView || view._captureSerial != 0; // 찍는 뷰의 그림은 다음 프레임에 되읽는다 — 다른 뷰가 덮지 않게 자기 텍스처를 쓴다
+        pool.setSharedPool( bOwnTextures ? nullptr : &_sharedTransientPool );
         pool.setSize( renderWidth, renderHeight, width, height );
         view._shadowMapResolution       = shadowResolution;
         view._transientAliasGeneration  = aliasGeneration;
@@ -515,7 +526,8 @@ namespace sw
         const bool bUsable = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE && _pipeline.hasPass( RenderPassKind::Lighting );
         if ( bUsable == false || view._deferredTileCapacity > 0 )
             return;
-        const TransientAttachmentPool::Attachment& albedo = view._transientPool.find( getAttachmentNames()._gbufferAlbedo );
+        static const hashed_string                 s_albedoName{ GBufferLayout::kAlbedoName };
+        const TransientAttachmentPool::Attachment& albedo = view._transientPool.find( s_albedoName );
         if ( albedo._texture == nullptr )
             return;
         view._deferredTileCapacity = MathUtil::divideAndRoundUp( albedo._width, kDeferredTileSize ) * MathUtil::divideAndRoundUp( albedo._height, kDeferredTileSize );
@@ -523,6 +535,8 @@ namespace sw
 
     void FrameViewResources::releaseViewTransients( FrameViewTarget& view )
     {
+        if ( view._captureSerial != 0 )
+            _viewCapture.release();
         _autoExposure.releaseAutoExposureHistory( view );
         _upscale.releaseUpscaleIntermediate( view );
         view._postProcessChainBeforeTonemap.release( _pDevice );
@@ -581,16 +595,17 @@ namespace sw
                 const bool              bDepth = RHIFormatInfo::isDepth( attachment._format );
                 const EngineTextureRole role   = attachment._resolvedRole;
                 // 그림자 맵(방향광 · 점광 스폿 아틀라스 둘)은 화면이 아니라 빛의 볼륨을 담는다 — 프레임 크기 대신 정사각 고정 크기로 만든다. 이름이 아니라 역할로 가린다(이름을 바꾼 그림자 첨부도 같다).
-                const bool bShadowAtlas = role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap;
+                const bool bShadowAtlas = attachment.isShadowAtlas();
                 // 볼륨 구름 첨부의 나눗수는 품질 값이다(SkyCloudSettings::_resolutionDivisor — 풀을 만들 때 고정). 하늘 적용이 정하기 전에는 이 첨부를 쓰는 패스가 돌지 않는다.
                 const bool   bSkyClouds = role == EngineTextureRole::SkyClouds;
                 const uint32 divisor    = bSkyClouds ? view._skyCloudResolutionDivisor : attachment._resolutionDivisor;
                 SW_ASSERT( divisor > 0 );
                 const bool bCompute   = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getDesc()._listPass, attachment._name, _pDevice->supportsNativeBindlessSampling() );
-                const bool bShareable = name != getAttachmentNames()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
+                const bool bShareable = name != AttachmentNames::getBuiltin()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
                 // 한 렌더 패스 묶음 안에서만 사는 첨부는 타일 GPU 에서 메모리 없는 텍스처다(별칭 계획은 이 첨부를 넣지 않았다, `FrameRecorder::rebuildTransientAliasPlan`).
+                const bool bCaptured   = view._captureSerial != 0; // 되읽을 그림이라 메모리에 남아야 한다
                 const bool bMemoryless = attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE ) && bShadowAtlas == false && bSkyClouds == false &&
-                                         attachment.isFixedSize() == false && bCompute == false;
+                                         attachment.isFixedSize() == false && bCompute == false && bCaptured == false;
                 bool       bMade       = false;
                 if ( bMemoryless )
                     bMade = pool.allocateMemoryless( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._resolutionSpace, divisor );

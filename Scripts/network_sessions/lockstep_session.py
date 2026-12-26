@@ -13,11 +13,10 @@ import argparse
 import socket
 
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
-from common.time_limits import read_script_time_limit
-from common.log_lines import problem_lines
+from common.run_process import ExitCode
+from common.key_tables import read_script_time_limit
+from common.app_run import free_port, problem_lines
 from network_sessions.process_session import DEFAULT_PRESET, PAIR_SCENARIO_FOLDER, MultiProcessSession, report
-from common.http_server import free_port
 from network_sessions.network_test_items import CtestItem
 
 _HOST_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/lockstep_host.scenario.xml"
@@ -30,15 +29,14 @@ CTEST_ITEMS = (_RUN_ITEM,)
 
 def _run(preset: str) -> int:
     with MultiProcessSession("lockstep-session", preset, "LockstepPairRun", budget_seconds=_RUN_ITEM.session_seconds,
-                             frame_barrier_paced=False) as group:
+                             frame_barrier=True) as group:
         list_exe = group.require("App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
         port = free_port(socket.SOCK_DGRAM)
         common = {"gv_firstMinigame": "starskirmish", "gv_hubAutoPlay": 1}
-        host = group.start_scenario("host", list_exe[0], _HOST_SCENARIO, {**common, "gv_netListenPort": port, "gv_userSettingsFile": group.out_dir / "host.usersettings.json"})
-        client = group.start_scenario("client", list_exe[0], _CLIENT_SCENARIO,
-                                      {**common, "gv_netConnectAddress": f"127.0.0.1:{port}", "gv_userSettingsFile": group.out_dir / "client.usersettings.json"})
+        host = group.start_scenario("host", list_exe[0], _HOST_SCENARIO, {**common, "gv_netListenPort": port})
+        client = group.start_scenario("client", list_exe[0], _CLIENT_SCENARIO, {**common, "gv_netConnectAddress": f"127.0.0.1:{port}"})
         for process in (client, host):
             process.wait(_TIMEOUT_SECONDS)
     problems = []
@@ -49,7 +47,6 @@ def _run(preset: str) -> int:
 
 class LockstepSessionCommand(Command):
     name = "lockstep-session"
-    help = "락스텝 2 인 대전 — RTS 매치 미니게임(Hub starskirmish) 호스트 · 클라이언트 두 프로세스가 명령만 나눠 같은 판을 비동기 없이 도는지 본다(run)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=("run",), help="호스트와 클라이언트를 띄워 락스텝 대전을 돌리고 판정한다")

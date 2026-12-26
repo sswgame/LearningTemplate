@@ -42,8 +42,8 @@ namespace sw
         // 나눈 수는 읽는 쪽(렌더 디버거 · 감시 값)이 요청한 뒤 잠시만 센다 — 컬링의 원자 연산 비용을 평소에 내지 않는다.
         if ( _bCullReasonsRequested.exchange( 0 ) != 0 )
             _cullReasonFramesLeft = kCullReasonHoldFrames;
-        else if ( _cullReasonFramesLeft > 0 )
-            --_cullReasonFramesLeft;
+        else if ( _cullReasonFramesLeft > 0 && --_cullReasonFramesLeft == 0 )
+            publishViewStats( {} ); // 더 세지 않는다 — 옛 수를 지금 값처럼 두지 않는다
         vector<uint8>&            bytes  = _listScratchReadbackByte;
         uint64                    serial = 0;
         const ReadbackMeta* const pMeta  = _readback.takeLatest( bytes, serial );
@@ -83,17 +83,46 @@ namespace sw
         stats._candidateInstances = meta._candidateInstances;
         stats._batchCount         = meta._batchCount;
         stats._bValid             = SW_TRUE;
-        // 컬링이 센 빠진 수(gpu_cull.hlsl `countCulled` — `_indexCountPerInstance` 절두체 밖, `_instanceCount` 가림, meshlet_cull.hlsl — `_startIndexLocation` meshlet)
-        const bool bCullReasons = meta._bCullReasons != SW_FALSE && bytes.size() >= ( static_cast<size_t>( meta._statsArgumentIndex ) + 1 ) * Internal::kArgsSize;
-        if ( bCullReasons )
+        // 컬링이 시점마다 센 빠진 수(gpu_cull.hlsl `countCulled` — `_indexCountPerInstance` 절두체 밖, `_instanceCount` 가림, meshlet_cull.hlsl — `_startIndexLocation` meshlet)
+        vector<RenderViewCullStats> listViewStats;
+        for ( const CullViewSlot& view : meta._listView )
         {
-            const RHIDrawIndexedIndirectCommand command = Internal::readArguments( bytes, meta._statsArgumentIndex );
-            stats._frustumCulled                        = command._indexCountPerInstance;
-            stats._occluded                             = command._instanceCount;
-            stats._meshletCulled                        = command._startIndexLocation;
-            stats._bCullReasonsValid                    = SW_TRUE;
+            const uint32 argsBase = view._cullSlot * meta._argsPerSlot;
+            if ( bytes.size() < ( static_cast<size_t>( argsBase ) + meta._argsPerSlot ) * Internal::kArgsSize )
+                continue;
+            const RHIDrawIndexedIndirectCommand command = Internal::readArguments( bytes, argsBase + meta._statsArgumentIndex );
+            RenderViewCullStats                 viewStats{};
+            viewStats._kind          = view._kind;
+            viewStats._index         = view._index;
+            viewStats._frustumCulled = command._indexCountPerInstance;
+            viewStats._occluded      = command._instanceCount;
+            for ( uint32 batchIndex = 0; batchIndex < meta._batchCount; ++batchIndex )
+            {
+                viewStats._visibleInstances += Internal::readArguments( bytes, argsBase + batchIndex )._instanceCount;
+            }
+            listViewStats.push_back( viewStats );
+            if ( view._cullSlot != kMainCullSlot )
+                continue;
+            stats._frustumCulled     = command._indexCountPerInstance;
+            stats._occluded          = command._instanceCount;
+            stats._meshletCulled     = command._startIndexLocation;
+            stats._bCullReasonsValid = SW_TRUE;
         }
         publishStats( stats );
+        if ( listViewStats.empty() == false && isCountingCullReasons() )
+            publishViewStats( std::move( listViewStats ) );
+    }
+
+    void PassVisibilityReadback::publishViewStats( vector<RenderViewCullStats> listView )
+    {
+        ScopedLock<mutex> lock( _viewStatsMutex );
+        _listViewStats = std::move( listView );
+    }
+
+    void PassVisibilityReadback::copyViewCullStats( vector<RenderViewCullStats>& outListView ) const
+    {
+        ScopedLock<mutex> lock( _viewStatsMutex );
+        outListView = _listViewStats;
     }
 
     void PassVisibilityReadback::publishStats( const RenderCullStats& stats )
@@ -102,7 +131,8 @@ namespace sw
         _stats.writeRetrying( stats );
     }
 
-    void PassVisibilityReadback::requestReadback( IRHIDevice& device, IRHICommandList& cmd, const GPUScene& gpuScene, bool bGPUCullingActive, uint64 frameNumber )
+    void PassVisibilityReadback::requestReadback( IRHIDevice& device, IRHICommandList& cmd, const GPUScene& gpuScene, bool bGPUCullingActive, uint64 frameNumber,
+                                                  vector<CullViewSlot> listView )
     {
         using Internal                           = PassVisibilityReadbackInternal;
         const RHIBufferHandle       args         = gpuScene.getCullArgs()._buffer;
@@ -116,11 +146,10 @@ namespace sw
                 release();
             return;
         }
-        // 앞 구간 [0, 배치 수) 가 컬링이 쓴 배치마다의 인자다(압축 구간은 그 뒤 — gpu_cull.hlsl). 나눈 수를 세는 동안은 끝의 통계 원소까지 읽는다.
+        // 앞 구간 [0, 배치 수) 가 컬링이 쓴 배치마다의 인자다(압축 구간은 그 뒤 — gpu_cull.hlsl). 나눈 수를 세는 동안은 모든 슬롯의 구간을 통계 원소까지 읽는다.
         // 읽는 원소 수가 바뀌면 고리를 다시 만든다.
-        const bool   bCullReasons       = isCountingCullReasons();
-        const uint32 statsArgumentIndex = gpuScene.getCullStatsArgumentIndex();
-        const uint32 elementCount       = bCullReasons ? statsArgumentIndex + 1u : batchCount;
+        const GPUCullLayout& layout       = gpuScene.getCullLayout();
+        const uint32         elementCount = listView.empty() ? batchCount : layout.getArgsCount();
         if ( _readback.isInitialized() && _readback.getElementCount() != elementCount )
             _readback.shutdown();
         if ( _readback.isInitialized() == false && _readback.initialize( &device, Internal::kArgsSize, elementCount ) == false )
@@ -136,8 +165,9 @@ namespace sw
         }
         meta._candidateInstances = candidates;
         meta._hiddenMask         = _hiddenMaskFrame == frameNumber ? _hiddenMask : 0u;
-        meta._bCullReasons       = bCullReasons ? SW_TRUE : SW_FALSE;
-        meta._statsArgumentIndex = statsArgumentIndex;
+        meta._listView           = std::move( listView );
+        meta._argsPerSlot        = layout._argsPerSlot;
+        meta._statsArgumentIndex = gpuScene.getCullStatsArgumentIndex();
         // false 면 읽기 버퍼가 모두 쓰이는 중이다. 이 프레임은 건너뛰고 판정은 앞 값으로 둔다(기다리지 않는다).
         std::ignore = _readback.request( cmd, args, RHIBufferState::IndirectArgument, std::move( meta ) );
     }
@@ -148,6 +178,7 @@ namespace sw
         _bHasResult = SW_FALSE;
         _hiddenMask = 0;
         publishStats( RenderCullStats{} );
+        publishViewStats( {} );
     }
 
     uint8 PassVisibilityReadback::computeHiddenMask( const GPUScene& gpuScene, const Frustum& frustum, uint64 frameNumber, uint32 holdFrames )

@@ -2,7 +2,7 @@
  * @file HierarchyViewModel.h
  * @brief 계층 창의 ViewModel — 행 트리(`HierarchyRowTree`)에서 화면에 보이는 범위의 행만 세부 값으로 모으고(`gather`), 선택 · 펼침 · 이름 바꾸기 · 끌어 놓기 · 눈 · 자물쇠를 id 명령으로 받습니다.
  *        ImGui 를 모릅니다(`docs/agents/EditorUI.md` MVVM 계약).
- * @details `HierarchyPanel` 이 소유한다. 명령(이름 바꾸기 · 선택한 것만 보기)이 남기는 값은 창이 아니라 `HierarchyRequestSubsystem` 이 들고, 하위 메뉴 검색어만 창을 찾아 닿는다(`EditorPanelCollectionSubsystem::findPanelInEditorScope`).
+ * @details `HierarchyPanel` 이 소유한다. 명령(이름 바꾸기 · 선택한 것만 보기)이 남기는 값은 창이 아니라 `HierarchyRequestSubsystem` 이 들고, 하위 메뉴 검색어만 창을 찾아 닿는다(`EditorPanelCollectionSubsystem::findPanel`).
  *          화면 밖의 행은 세부(라벨 · 배지 · 선택 · 프리팹 판정)를 만들지 않고 높이만 묶어 넘긴다(`HierarchyRowEntry::_skippedObjectRows`). 큐브 8000 개 루트 씬에서 프레임의 일은
  *          보이는 행 수에 비례하고 전체 행 수에 비례하지 않는다(언리얼 `STreeView` 의 가상화와 같은 몫).
  */
@@ -135,7 +135,7 @@ namespace sw::editor
         uint64         _pendingRenameID{ 0 }; ///< 이름 바꾸기 명령이 고른 오브젝트. 다음 gather 가 입력 칸을 연다
         vector<uint64> _listIsolatedID{};     ///< 선택한 것만 보기가 숨긴 오브젝트(비었으면 꺼짐)
 
-        SW_SUBSYSTEM_NAME( "HierarchyRequestSubsystem" );
+        SW_SUBSYSTEM_NAME( "HierarchyRequestSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
     };
 

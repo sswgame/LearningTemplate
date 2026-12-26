@@ -6,8 +6,8 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Hash/Hash.h"
@@ -773,6 +773,12 @@ namespace sw
         vector<SubTickRecord> _listSubTick; ///< 등록된 서브틱 목록. 맨 앞의 id 0 칸은 주 틱 선행 조건만 든다(`addTickPrerequisite`)
         PROPERTY( Transient )
         Duration _tickInterval; ///< 주 틱의 주기다. 붙을 때 형식의 `kTickInterval` 을 한 번 적는다(`GameObject::attachCreatedComponent`)
+
+    public:
+        /// @brief 저작 글의 칸 이름입니다(`GameObject::kNameKey` 와 같은 쓰임).
+        static constexpr const utf8* kComponentNameKey = SW_PROPERTY_NAME_TEXT( Component, _componentName );
+        static constexpr const utf8* kLocalIDKey       = SW_PROPERTY_NAME_TEXT( Component, _localID );
+        static constexpr const utf8* kActiveKey        = SW_PROPERTY_NAME_TEXT( Component, _bActive );
     };
 
     /** @brief 컴포넌트의 틱 재정의를 묻는 통로의 태그입니다(`ReflectAccess<ComponentTickAccessTag>`). */

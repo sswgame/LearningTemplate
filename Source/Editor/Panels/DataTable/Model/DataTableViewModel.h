@@ -81,8 +81,8 @@ namespace sw::editor
         DataTableViewModel( const DataTableViewModel& )            = delete;
         DataTableViewModel& operator=( const DataTableViewModel& ) = delete;
 
-        /** @brief 백그라운드 읽기 잡의 결과를 받고, 아직 읽지 않은 문서는 읽기를 겁니다. 패널이 그리기마다 부릅니다. */
-        void pollBackgroundJobs();
+        /** @brief 백그라운드 읽기 잡의 결과를 받고, 아직 읽지 않은 문서는 읽기를 겁니다. 패널이 그리기마다 부릅니다. 현지화 표를 읽기 앞에 @p writer 에 기준을 뜹니다. */
+        void pollBackgroundJobs( AssetWriter& writer );
 
         /**
          * @brief 고친 현지화 표와 열린 게임 데이터 파일을 저장합니다. 둘 다 깨끗해졌으면 true 입니다.
@@ -91,8 +91,8 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
         /** @brief `saveDocument` 가 쓸 파일입니다 — 고친 현지화 프로젝트의 표들과 열린 게임 데이터 파일(디스크 경로). */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const;
-        /** @brief 고친 현지화 표를 디스크의 내용으로 되돌립니다. 게임 데이터 파일은 패널이 다시 엽니다(`loadDocument`). */
-        void revertLocalization();
+        /** @brief 고친 현지화 표를 디스크의 내용으로 되돌리고 그 내용을 @p writer 의 기준으로 삼습니다. 게임 데이터 파일은 패널이 다시 엽니다(`loadDocument`). */
+        void revertLocalization( AssetWriter& writer );
         bool isLocalizationDirty() const { return _bLocalizationDirty; }
         bool isGameDataDirty() const { return _bGameDataDirty; }
         bool isAnyDirty() const { return _bLocalizationDirty || _bGameDataDirty; }
@@ -237,32 +237,32 @@ namespace sw::editor
         void collectLocalizationToolResult();
 
     private:
-        unique_ptr<EditorStateTextHistory>                               _pLocalizationHistory;
-        unique_ptr<EditorExternalToolJob>                                _pLocalizationToolJob;
-        optional<LocalizationRecord>                                     _pendingRecord;      ///< 칸이 활성이 될 때의 값(편집 전)
-        string                                                           _pendingRecordLabel; ///< 쥔 편집의 되돌리기 이름(비면 아직 고치지 않았다)
-        Delegate<EditInteraction()>                                      _readInteraction;    ///< 생성자의 @p readInteraction
-        string                                                           _localizationToolStatus;
-        LocalizationTool                                                 _runningTool;
-        const DocumentEditRecorder*                                      _pRecorder; ///< 편집 알림 창구(문서 패널이 쥔다)
-        LocalizationSheet                                                _localizationSheet;
-        vector<string>                                                   _listLocalizationProject;
-        vector<GameDataFileEntry>                                        _listGameDataFile;
-        DiskPath                                                         _gameDataPath; ///< 열린 게임 데이터 파일의 디스크 경로(문서 패널이 정한 문서를 푼 자리)
-        string                                                           _selectedGameDataRawText;
-        string                                                           _savedGameDataRawText;
-        unique_ptr<CommandStack>                                         _pGameDataDraftStack; ///< 표 문서의 자체 기록. 되돌리기는 편집 알림(`DocumentEditRecorder`)이 문서 글로 패널 스택에 올리므로 이 기록은 쓰지 않는다(View 가 이 헤더를 보므로 앞 선언만 둔다)
-        DataInheritanceAssetSource                                       _inheritanceSource;   ///< 표 행 `_base` 의 부모 파일을 읽는 곳
-        CatalogDocument                                                  _gameDataDocument;
-        EditorBackgroundJob<string, LocalizationSheet>                   _localizationJob; ///< 프로젝트 읽기(워커, `EditorLocalizationCommands::loadLocalizationJob`)
-        EditorBackgroundJob<vector<DiskPath>, vector<GameDataFileEntry>> _gameDataJob;     ///< XML 목록 읽기(워커, `EditorLocalizationCommands::collectGameDataJob`)
-        ListSelection                                                    _selectedProjectIndex;
-        int32                                                            _requestedProjectIndex; ///< 돌고 있는 읽기를 건 때의 프로젝트 번호(`acceptLoadedSheet`)
-        uint32                                                           _gameDataLoadCount;
-        uint32                                                           _sheetRevision; ///< `getSheetRevision`
-        uint8                                                            _bLocalizationLoaded : 1;
-        uint8                                                            _bGameDataLoaded     : 1;
-        uint8                                                            _bLocalizationDirty  : 1;
-        uint8                                                            _bGameDataDirty      : 1;
+        unique_ptr<EditorStateTextHistory>                                     _pLocalizationHistory;
+        unique_ptr<EditorExternalToolJob>                                      _pLocalizationToolJob;
+        optional<LocalizationRecord>                                           _pendingRecord;      ///< 칸이 활성이 될 때의 값(편집 전)
+        string                                                                 _pendingRecordLabel; ///< 쥔 편집의 되돌리기 이름(비면 아직 고치지 않았다)
+        Delegate<EditInteraction()>                                            _readInteraction;    ///< 생성자의 @p readInteraction
+        string                                                                 _localizationToolStatus;
+        LocalizationTool                                                       _runningTool;
+        const DocumentEditRecorder*                                            _pRecorder; ///< 편집 알림 창구(문서 패널이 쥔다)
+        LocalizationSheet                                                      _localizationSheet;
+        vector<string>                                                         _listLocalizationProject;
+        vector<GameDataFileEntry>                                              _listGameDataFile;
+        DiskPath                                                               _gameDataPath; ///< 열린 게임 데이터 파일의 디스크 경로(문서 패널이 정한 문서를 푼 자리)
+        string                                                                 _selectedGameDataRawText;
+        string                                                                 _savedGameDataRawText;
+        unique_ptr<CommandStack>                                               _pGameDataDraftStack; ///< 표 문서의 자체 기록. 되돌리기는 편집 알림(`DocumentEditRecorder`)이 문서 글로 패널 스택에 올리므로 이 기록은 쓰지 않는다(View 가 이 헤더를 보므로 앞 선언만 둔다)
+        DataInheritanceAssetSource                                             _inheritanceSource;   ///< 표 행 `_base` 의 부모 파일을 읽는 곳
+        CatalogDocument                                                        _gameDataDocument;
+        EditorBackgroundJob<string, LocalizationSheet>                         _localizationJob; ///< 프로젝트 읽기(워커, `EditorLocalizationCommands::loadLocalizationJob`)
+        EditorBackgroundJob<vector<GameDataFolder>, vector<GameDataFileEntry>> _gameDataJob;     ///< XML 목록 읽기(워커, `EditorLocalizationCommands::collectGameDataJob`)
+        ListSelection                                                          _selectedProjectIndex;
+        int32                                                                  _requestedProjectIndex; ///< 돌고 있는 읽기를 건 때의 프로젝트 번호(`acceptLoadedSheet`)
+        uint32                                                                 _gameDataLoadCount;
+        uint32                                                                 _sheetRevision; ///< `getSheetRevision`
+        uint8                                                                  _bLocalizationLoaded : 1;
+        uint8                                                                  _bGameDataLoaded     : 1;
+        uint8                                                                  _bLocalizationDirty  : 1;
+        uint8                                                                  _bGameDataDirty      : 1;
     };
 } // namespace sw::editor

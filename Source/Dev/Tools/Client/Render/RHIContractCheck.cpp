@@ -21,10 +21,10 @@ namespace sw
     {
         struct RHIContractCheckInternal
         {
-            static constexpr const utf8* kShaderPath     = "engine/shaders/rhi_contract.hlsl";
-            static constexpr uint32      kTargetWidth    = 5;
+            static constexpr const utf8* kShaderPath     = "engine/shaders/common/rhi_contract.hlsl";
+            static constexpr uint32      kTargetWidth    = 6;
             static constexpr uint32      kBytesPerPixel  = 4;
-            static constexpr uint32      kColorDwords    = sizeof( shadermath::RHIContractRootConstants ) / sizeof( uint32 );
+            static constexpr uint32      kConstantDwords = sizeof( shadermath::RHIContractRootConstants ) / sizeof( uint32 );
             static constexpr uint32      kConstantBytes  = 256;
             static constexpr uint32      kPastThePage    = 1u << 20; ///< 어느 백엔드의 상수 버퍼 하나보다도 뒤
             static constexpr int32       kPixelTolerance = 1;        ///< 8 비트 반올림
@@ -40,17 +40,23 @@ namespace sw
             static constexpr uint32 kRebindColumn   = 2;
             static constexpr uint32 kReturnColumn   = 3;
             static constexpr uint32 kScissorColumn  = 4; ///< 첫 그리기만 덮는다
+            static constexpr uint32 kRoleColumn     = 5; ///< 엔진 텍스처 칸을 읽는다
             static constexpr uint32 kVertexCount    = 3; ///< 풀스크린 삼각형
 
             static constexpr uint32 kColorChannels               = 3;
             static constexpr uint8  kFirstPixel[kColorChannels]  = { kFullByte, 0, kPartByte };
             static constexpr uint8  kRebindPixel[kColorChannels] = { 0, kFullByte, kPartByte };
             static constexpr uint8  kReturnPixel[kColorChannels] = { 0, kFullByte, kFullByte };
+            static constexpr uint8  kRolePixel[kColorChannels]   = { kFullByte, kFullByte, kFullByte };
 
-            /** @brief 검사 대상 하나의 서술입니다(RGBA8, 5x1). */
-            static RHITextureDesc makeTargetDesc()
+            /// @brief 폭 64 를 넘는 칸이다 — 칸 표 · 백엔드의 네이티브 그림자가 정수 하나에 묶여 있으면 걸리지 않는다.
+            static constexpr EngineTextureRole kRole = EngineTextureRole::WaterRipple;
+            static_assert( shaderslot::emulated::getSlot( kRole ) >= std::numeric_limits<uint64>::digits, "검사할 역할은 64 번째 뒤의 칸이어야 한다" );
+
+            /** @brief 폭 @p width 인 한 줄 렌더 타깃의 서술입니다(RGBA8). */
+            static RHITextureDesc makeTargetDesc( uint32 width = kTargetWidth )
             {
-                return RHITextureDesc::makeColorTarget( kTargetWidth, 1, RHIFormat::R8G8B8A8_UNORM );
+                return RHITextureDesc::makeColorTarget( width, 1, RHIFormat::R8G8B8A8_UNORM );
             }
 
             /** @brief 검사 셰이더의 PSO 하나를 만듭니다(둘을 만들어 서로 다른 파이프라인으로 쓴다). */
@@ -59,6 +65,15 @@ namespace sw
                 if ( outPipeline.isValid() )
                     return true;
                 return outPipeline.createGraphics( device, RHIPipelineStateDesc::makeFullScreen( kShaderPath, RHIFormat::R8G8B8A8_UNORM, 1 ) );
+            }
+
+            /** @brief 그리기 하나의 루트 상수입니다. @p textureIndex 는 엔진 텍스처 칸의 번호다(걸지 않으면 무효). */
+            static void setConstants( IRHICommandList& cmd, const float4& color, uint32 textureIndex = constant::invalid_index::kUint32 )
+            {
+                shadermath::RHIContractRootConstants constants;
+                constants._color        = color;
+                constants._textureIndex = textureIndex;
+                cmd.setGraphicsRootConstants( kConstantDwords, &constants, 0 );
             }
 
             static bool createValues( IRHIDevice& device, const float4& value, RHIStructuredBuffer& outBuffer )
@@ -97,7 +112,8 @@ namespace sw
     bool RHIContractCheck::ensureResources( IRHIDevice& device )
     {
         using Internal = RHIContractCheckInternal;
-        return _target.ensure( device, Internal::makeTargetDesc(), "RHIContractCheck" ) != RHITextureEnsureResult::Failed && Internal::createValues( device, float4{ 0.0f, 0.0f, Internal::kPart, Internal::kFull }, _firstValues ) &&
+        return _target.ensure( device, Internal::makeTargetDesc(), "RHIContractCheck" ) != RHITextureEnsureResult::Failed &&
+               _roleTexture.ensure( device, Internal::makeTargetDesc( 1 ), "RHIContractCheckRole" ) != RHITextureEnsureResult::Failed && Internal::createValues( device, float4{ 0.0f, 0.0f, Internal::kPart, Internal::kFull }, _firstValues ) &&
                Internal::createValues( device, float4{ 0.0f, 0.0f, Internal::kFull, Internal::kFull }, _secondValues ) && Internal::createPipeline( device, _firstPipeline ) &&
                Internal::createPipeline( device, _secondPipeline );
     }
@@ -158,12 +174,15 @@ namespace sw
         const float4 firstColor{ Internal::kFull, 0.0f, 0.0f, 0.0f };
         const float4 secondColor{ 0.0f, Internal::kFull, 0.0f, 0.0f };
 
+        cmd.beginRenderPass( RHIRenderPassBeginInfo::color( _roleTexture._texture, RHIRenderPassLoadOp::Clear, float4{ Internal::kFull, 0.0f, 0.0f, Internal::kFull } ).setExtent( RHIPhysicalExtent{ 1, 1 } ) );
+        cmd.endRenderPass();
+        cmd.transitionTextureToShaderRead( _roleTexture._texture );
         cmd.beginRenderPass( RHIRenderPassBeginInfo::color( _target._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 0.0f } ).setExtent( RHIPhysicalExtent{ Internal::kTargetWidth, 1 } ) );
 
         // 칸 0 과 4: 가위를 좁힌 뒤의 뷰포트는 가위를 되돌린다 — 끝 칸(4)까지 칠해진다(다른 그리기는 그 칸을 건드리지 않는다).
         cmd.setPipelineState( _firstPipeline._handle );
         cmd.bindStructuredBuffer( _firstValues._srv, shaderslot::kPassBuffer );
-        cmd.setGraphicsRootConstants( Internal::kColorDwords, &firstColor, 0 );
+        Internal::setConstants( cmd, firstColor );
         RHIScissorRect corner{};
         corner._x      = 0;
         corner._y      = 0;
@@ -184,15 +203,20 @@ namespace sw
         // 칸 2: 다른 파이프라인을 걸면 슬롯이 빈다 — 같은 번호를 다시 걸면 걸린다(같은 번호라고 건너뛰면 빈 칸을 읽는다).
         cmd.setPipelineState( _secondPipeline._handle );
         cmd.bindStructuredBuffer( _firstValues._srv, shaderslot::kPassBuffer );
-        cmd.setGraphicsRootConstants( Internal::kColorDwords, &secondColor, 0 );
+        Internal::setConstants( cmd, secondColor );
         cmd.setViewport( Internal::makeColumnViewport( Internal::kRebindColumn ) );
         cmd.draw( Internal::kVertexCount, 0 );
 
         // 칸 3: 되돌아온 파이프라인이 앞 바인딩이 아니라 지금 건 것을 읽는다. 루트 상수는 PSO 를 건 뒤에 다시 쓴다(RHI.RootConstantsMismatch 의 계약).
         cmd.setPipelineState( _firstPipeline._handle );
         cmd.bindStructuredBuffer( _secondValues._srv, shaderslot::kPassBuffer );
-        cmd.setGraphicsRootConstants( Internal::kColorDwords, &secondColor, 0 );
+        Internal::setConstants( cmd, secondColor );
         cmd.setViewport( Internal::makeColumnViewport( Internal::kReturnColumn ) );
+        cmd.draw( Internal::kVertexCount, 0 );
+
+        // 칸 5: 엔진 텍스처 칸 64 의 빨강이 더해진다.
+        Internal::setConstants( cmd, secondColor, cmd.bindTextureParameter( Internal::kRole, _roleTexture._srv ) );
+        cmd.setViewport( Internal::makeColumnViewport( Internal::kRoleColumn ) );
         cmd.draw( Internal::kVertexCount, 0 );
         cmd.endRenderPass();
         cmd.transitionTextureToShaderRead( _target._texture );
@@ -211,6 +235,7 @@ namespace sw
         expect( Internal::isPixel( listByte, Internal::kOverflowColumn, Internal::kFirstPixel ), "overflow column: a root constant write past the block changed the constants" );
         expect( Internal::isPixel( listByte, Internal::kRebindColumn, Internal::kRebindPixel ), "rebind column: binding the same buffer after a pipeline change did not take effect" );
         expect( Internal::isPixel( listByte, Internal::kReturnColumn, Internal::kReturnPixel ), "return column: the draw read a stale buffer or stale root constants" );
+        expect( Internal::isPixel( listByte, Internal::kRoleColumn, Internal::kRolePixel ), "role column: 64 번째 뒤의 엔진 텍스처 칸이 걸리지 않았다" );
     }
 
     void RHIContractCheck::update( IRHICommandList& cmd, IRHIDevice& device, RenderDebugRegistrySubsystem& registry )
@@ -258,6 +283,7 @@ namespace sw
     {
         _readback = RHITransferUtil::PendingReadback{};
         _target.release( pDevice );
+        _roleTexture.release( pDevice );
         _firstValues.release( pDevice );
         _secondValues.release( pDevice );
         _firstPipeline.release( pDevice );

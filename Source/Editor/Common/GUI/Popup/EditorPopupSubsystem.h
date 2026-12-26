@@ -36,13 +36,6 @@ namespace sw::editor
         unique_ptr<EditorPopup> ( *_pCreate )();
     };
 
-    /** @brief 등록 줄이 가리키는 팝업 생성 함수입니다. */
-    template <typename TPopup>
-    unique_ptr<EditorPopup> createEditorPopup()
-    {
-        return make_unique<TPopup>();
-    }
-
     /**
      * @class EditorPopupSubsystem
      * @brief 에디터 팝업 인스턴스를 한곳에서 등록하고 관리합니다(에디터 범위 소유).
@@ -60,7 +53,7 @@ namespace sw::editor
             return SubsystemInitResult::Succeeded;
         }
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "EditorPopupSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorPopupSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override
         {
             clear();
@@ -99,4 +92,4 @@ namespace sw::editor
  * @param order  그리기 순서(작을수록 먼저 — 뒤의 것이 위에 그려집니다)
  */
 #define SW_EDITOR_POPUP( TPopup, order ) \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorPopupRegistration, Popup_##TPopup, { TPopup::kPopupID, order }, &::sw::editor::createEditorPopup<TPopup> )
+    SW_EDITOR_REGISTER( ::sw::editor::EditorPopupRegistration, Popup_##TPopup, { TPopup::kPopupID, order }, []() -> ::sw::unique_ptr<::sw::editor::EditorPopup> { return ::sw::make_unique<TPopup>(); } )

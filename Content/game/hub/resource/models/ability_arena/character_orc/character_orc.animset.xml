@@ -1,0 +1,34 @@
+<AnimationSet formatVersion="0">
+	<clip name="attack-kick-left" path="guid:0b5a9b04d31b886474d7dc2ebac58b9c" />
+	<clip name="attack-kick-right" path="guid:065ebd23d0e5cd228a329970de37997b" />
+	<clip name="attack-melee-left" path="guid:daa25ccd4f9fdcba42f69c27b5b645a6" />
+	<clip name="attack-melee-right" path="guid:59d10c0432ad62fccb02675c1628e1bd" />
+	<clip name="crouch" path="guid:2ee35b145c874a72441ab1455a195e7f" />
+	<clip name="die" path="guid:3e49b11246bedbfe08ebe82a368f1c98" />
+	<clip name="drive" path="guid:54d44f340a509ad9ecd4f79730724795" />
+	<clip name="emote-no" path="guid:c4f8ea626f654b861d7afea60219c597" />
+	<clip name="emote-yes" path="guid:95f08d1a80c64eb7b53e8b92ad26402f" />
+	<clip name="fall" path="guid:992d4605aada9dec78477a03919486c4" />
+	<clip name="holding-both" path="guid:bdc5a34225b6ca00699f1d5aba38404e" />
+	<clip name="holding-both-shoot" path="guid:da021e09c8da5d0b3052363d666f9745" />
+	<clip name="holding-left" path="guid:2e8974f7c86030e79df51cd70a3c76f0" />
+	<clip name="holding-left-shoot" path="guid:7a5ec77b94b795f742ebd36304fc569b" />
+	<clip name="holding-right" path="guid:d23e56c84be3863dbcd9484bd2bf9521" />
+	<clip name="holding-right-shoot" path="guid:927203eb22c6bfc13696874b695c315e" />
+	<clip name="idle" path="guid:63243dc9cdead8235fb5ade61684c280" />
+	<clip name="interact-left" path="guid:d44f3ba4ace50dbe1c05a7a6d3d993d3" />
+	<clip name="interact-right" path="guid:c9a8ab5931052a67969bdb2626237406" />
+	<clip name="jump" path="guid:82f27c05d7e42c7c8d8aa26313b702d1" />
+	<clip name="pick-up" path="guid:4bb5d4d12ad977b8b074beb0a7bffd50" />
+	<clip name="sit" path="guid:d4b92b240a3a305dcc57c837a58f3812" />
+	<clip name="sprint" path="guid:04b97407c38837814aab9d5579eab25c" />
+	<clip name="static" path="guid:49e9d09da0e43f6ef6020964e92cb701" />
+	<clip name="walk" path="guid:31e40dc217aa19ede053346ce8aa9132" />
+	<clip name="wheelchair-look-left" path="guid:604011775b40aecb2da6d3f00d87a320" />
+	<clip name="wheelchair-look-right" path="guid:99d1c00f00ac3cc2d89af00ef772a763" />
+	<clip name="wheelchair-move-back" path="guid:56758a305cb97d8a53d5a50efb99ce26" />
+	<clip name="wheelchair-move-forward" path="guid:6c0b65f015d029da411b8c974958c3a2" />
+	<clip name="wheelchair-move-left" path="guid:14067ccb32db138f29f4f48f1752d7a1" />
+	<clip name="wheelchair-move-right" path="guid:09c5f7945401560c2da14ca3313b8752" />
+	<clip name="wheelchair-sit" path="guid:9652c2d411fa0db5ce0118aba3f60139" />
+</AnimationSet>

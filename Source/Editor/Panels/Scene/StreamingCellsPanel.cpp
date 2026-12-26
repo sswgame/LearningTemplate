@@ -15,6 +15,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -39,6 +40,8 @@ namespace sw::editor
         StreamingCellsPanel();
 
         const utf8* getPanelTitle() const override { return "Streaming Cells"; }
+        /** @brief 마지막으로 그린 셀 줄 수입니다(나눠 보기 전에는 0). */
+        size_t getCellRowCount() const { return _viewState._listCell.size(); }
 
     protected:
         void drawContent() override;
@@ -55,6 +58,8 @@ namespace sw::editor
     };
 
     SW_EDITOR_PANEL( StreamingCellsPanel, StreamingCellsPanel::kPanelID, EditorPanelCategory::Tool, StreamingCells );
+    SW_AUTOMATION_PANEL_WATCH( editorWorldCellRows, "Editor.WorldCellRows", "Cell rows the Streaming Cells panel lists (0 before Preview Split; fails while the panel is closed)", StreamingCellsPanel, &StreamingCellsPanel::getCellRowCount,
+                               Simulation );
 
     StreamingCellsPanel::StreamingCellsPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다
@@ -70,12 +75,12 @@ namespace sw::editor
         {
             case StreamingCellsContent::NoActiveScene:
             {
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
+                drawEmptyState( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
                 return;
             }
             case StreamingCellsContent::NotStreaming:
             {
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorStreamingCells", "NotStreaming" ) );
+                drawEmptyState( SW_LOCKEY( "EditorStreamingCells", "NotStreaming" ) );
                 return;
             }
             case StreamingCellsContent::CookedScene:

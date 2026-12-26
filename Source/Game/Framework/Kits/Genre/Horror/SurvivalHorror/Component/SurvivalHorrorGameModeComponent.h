@@ -4,8 +4,8 @@
  *        방은 방 그래프(`AreaGraph`)의 사각형, 쓸 수 있는 자리는 씬 데이터(`SurvivalHorrorMapLayout`)입니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트)을 들고 씬과 잇는다. 입력 읽기 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_SurvivalHorror`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다.
  *          잠긴 길을 밀면 그 연결의 종류(`Link kind`)를 열쇠 자물쇠 id 로 열어 본다. 괴물 곁에서 쓰기를 누르면 전투가 열리고 차례가 데이터의 간격으로 흐르며, 그동안 걷지 못한다.
- *          목표 방에 들면 이기고 체력이 다하면 진다. 한 판의 깃발 · 가방 · 상자는 디렉터가 가지며 바탕 판에는 상금만 결과로 나간다. 자리는 모두 절대 자리다.
- *          시나리오: `dev/automation/testbed/survival_horror_slice.scenario.xml`.
+ *          목표 방에 들면 이기고 체력이나 정신력이 다하면 진다. 한 판의 깃발 · 가방 · 상자는 디렉터가 가지며 바탕 판에는 상금만 결과로 나간다. 자리는 모두 절대 자리다.
+ *          시나리오: `dev/game/automation/survival_horror/survival_horror_slice.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -52,7 +52,7 @@ namespace sw
         PROPERTY()
         uint8 _bLightTriggered : 1; ///< 손전등을 켜고 끈다
         PROPERTY()
-        uint8                  _bHealTriggered : 1; ///< 가방의 회복 아이템을 쓴다(없으면 섞을 수 있는 둘을 섞는다)
+        uint8                  _bHealTriggered : 1; ///< 섞을 수 있는 둘을 섞는다(없으면 가방의 회복 아이템을 쓴다)
         [[maybe_unused]] uint8 _reserved       : 5;
 
         SurvivalHorrorCommand()
@@ -115,19 +115,34 @@ namespace sw
         FUNCTION( Watch = "SurvivalHorror.Sanity", Tooltip = "Sanity of the player" )
         optional<float32> findSanity() const { return _session.transformWith( *this, &SurvivalHorrorGameModeComponent::getSanity ); }
         float32           getSanityRatio() const { return requireSession().getSanityRatio(); }
-        float32           getBatteryRatio() const { return requireSession().getBattery().getRatio(); }
-        bool              isFlashlightOn() const { return requireSession().isFlashlightOn(); }
+        float32           getBattery() const { return requireSession().getBattery().getValue(); }
+        FUNCTION( Watch = "SurvivalHorror.Battery", Tooltip = "Flashlight battery left" )
+        optional<float32> findBattery() const { return _session.transformWith( *this, &SurvivalHorrorGameModeComponent::getBattery ); }
+        FUNCTION( Watch = "SurvivalHorror.Hallucinating", Tooltip = "1 while the sanity is low enough to hallucinate" )
+        optional<bool> findHallucinating() const { return _session.transform( &SurvivalHorrorSession::isHallucinating ); }
+        float32        getBatteryRatio() const { return requireSession().getBattery().getRatio(); }
+        bool           isFlashlightOn() const { return requireSession().isFlashlightOn(); }
         FUNCTION( Watch = "SurvivalHorror.Flashlight", Tooltip = "1 while the flashlight is on" )
         optional<bool> findFlashlightOn() const { return _session.transform( &SurvivalHorrorSession::isFlashlightOn ); }
         FUNCTION( Watch = "SurvivalHorror.BagRows", Tooltip = "Rows of the bag grid" )
         int32 getBagRows() const { return _bag.getHeight(); }
         FUNCTION( Watch = "SurvivalHorror.Items", Tooltip = "Stacks in the bag" )
         int32 getItemCount() const { return static_cast<int32>( _bag.getItems().size() ); }
+        FUNCTION( Watch = "SurvivalHorror.HasItem", Tooltip = "How many of the item (key) the bag holds" )
+        int32 getHeldCount( const hashed_string& itemID ) const { return _bag.getItemCount( itemID ); }
+        /** @brief 아이템 상자에서 물건이 든 칸 수입니다. */
+        FUNCTION( Watch = "SurvivalHorror.BoxItems", Tooltip = "Filled slots of the item box" )
+        int32 countBoxItems() const;
         /** @brief 아직 쓰러뜨리지 않은 괴물 수입니다. */
         FUNCTION( Watch = "SurvivalHorror.Monsters", Tooltip = "Monsters left" )
         int32 countMonsters() const;
         FUNCTION( Watch = "SurvivalHorror.PlayerX", Tooltip = "Absolute X of the player (m)" )
         float32 getPlayerX() const { return _playerPosition._x; }
+        FUNCTION( Watch = "SurvivalHorror.PlayerZ", Tooltip = "Absolute Z of the player (m)" )
+        float32 getPlayerZ() const { return _playerPosition._y; }
+
+        // ---- 판 만들기(시나리오 · 개발 명령) ----
+        [[nodiscard]] FUNCTION( DevCommand = "survivalhorror.hurt", Tooltip = "Take health and sanity from the player" ) bool hurtPlayer( float32 health, float32 sanity );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -152,7 +167,7 @@ namespace sw
         void useItemBox();
         /** @brief 추리 — 가진 단서의 필요한 연결을 보드에 잇고 답을 냅니다. */
         void submitDeduction( const SurvivalHorrorInteractionPoint& spot );
-        /** @brief 회복 아이템을 쓰거나, 없으면 섞을 수 있는 둘을 섞습니다. */
+        /** @brief 섞을 수 있는 둘을 섞거나, 없으면 회복 아이템을 씁니다. */
         void heal();
         /** @brief 괴물 자리 @p spotIndex 와 싸움을 엽니다. 탄약이 있으면 한 발을 써 힘 주사위를 더합니다. */
         void startEncounter( size_t spotIndex );

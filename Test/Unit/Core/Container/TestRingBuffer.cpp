@@ -2,15 +2,13 @@
 #include "pch.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/RingBuffer.h"
 #include "Core/Container/vector.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
-
-#include <thread>
 
 SW_TEST_FILE_BEGIN( TestRingBuffer )
 
@@ -334,10 +332,10 @@ SW_TEST_CASE( RingBufferTest, SeqlockReaderNeverSeesTornValuesWhileWritersPush )
     using LapRing  = RingBuffer<Internal::WideCheckedValue, Internal::kLapCapacity, RingThreading::SeqlockMultipleWriters>;
     LapRing             ring;
     atomic<uint32>      writerDoneCount{ 0 };
-    vector<std::thread> listThread;
+    vector<thread> listThread;
     for ( uint32 threadIndex = 0; threadIndex < Internal::kLapThreadCount; ++threadIndex )
     {
-        listThread.emplace_back( [&ring, &writerDoneCount, threadIndex]()
+        listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&ring, &writerDoneCount, threadIndex]()
         {
             for ( uint32 pushIndex = 0; pushIndex < Internal::kLapPushCount; ++pushIndex )
             {
@@ -360,9 +358,9 @@ SW_TEST_CASE( RingBufferTest, SeqlockReaderNeverSeesTornValuesWhileWritersPush )
                 ++tornCount;
         } );
     }
-    for ( std::thread& thread : listThread )
+    for ( thread& worker : listThread )
     {
-        thread.join();
+        worker.join();
     }
     SW_EXPECT_EQUAL( 0u, tornCount );
 

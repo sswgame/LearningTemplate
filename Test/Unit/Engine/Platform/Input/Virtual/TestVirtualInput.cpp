@@ -46,6 +46,33 @@ SW_TEST_CASE( VirtualInputScriptTest, EmitsInFrameOrder )
     SW_EXPECT_TRUE( script.isFinished( 0 ) );
 }
 
+/**
+ * @brief [VirtualInputScriptTest] 뗌 없는 누름 · 0 으로 돌리지 않은 축은 끝까지 쥔 채 남고, 탭 · 눌렀다 뗀 키 · 0 으로 돌린 축은 남지 않는다
+ * @details 변이: 종류만 보고 "누름이 있다" 로 답하면 탭뿐인 시나리오가 배속을 받지 못하고, 뗌을 다른 컨트롤과 섞어 보면 쥔 채 끝나는 시나리오가 배속을 받는다.
+ */
+SW_TEST_CASE( VirtualInputScriptTest, ReportsControlsLeftHeldAtEnd )
+{
+    VirtualInputScript released;
+    SW_EXPECT_FALSE( released.hasHeldControlAtEnd() ); // 빈 원천
+    SW_REQUIRE_TRUE( released.addTap( 1, InputKey::fromKey( Key::A ), 2 ) );
+    SW_REQUIRE_TRUE( released.addSlot( 4, InputKey::fromKey( Key::W ), true ) );
+    SW_REQUIRE_TRUE( released.addSlot( 9, InputKey::fromKey( Key::W ), false ) );
+    released.addGamepadAxisHold( 2, 5, RawInputEvent::kLeftStickAxisX, 1.0f );
+    released.addMouseDelta( 3, 4.0f, 0.0f ); // 순간 이벤트
+    SW_EXPECT_FALSE( released.hasHeldControlAtEnd() );
+
+    VirtualInputScript heldKey;
+    SW_REQUIRE_TRUE( heldKey.addSlot( 4, InputKey::fromKey( Key::W ), true ) );
+    SW_REQUIRE_TRUE( heldKey.addSlot( 6, InputKey::fromKey( Key::A ), false ) ); // 다른 키의 뗌은 W 를 놓지 않는다
+    SW_EXPECT_TRUE( heldKey.hasHeldControlAtEnd() );
+
+    VirtualInputScript heldAxis;
+    heldAxis.addGamepadAxis( 1, RawInputEvent::kLeftStickAxisX, 0.5f );
+    SW_EXPECT_TRUE( heldAxis.hasHeldControlAtEnd() );
+    heldAxis.addGamepadAxis( 7, RawInputEvent::kLeftStickAxisX, 0.0f );
+    SW_EXPECT_FALSE( heldAxis.hasHeldControlAtEnd() );
+}
+
 /** @brief [VirtualInputScriptTest] 탭은 누르고 그 프레임 수 뒤에 뗀다. 만들 수 없는 슬롯은 거절하고 아무것도 더하지 않는다 */
 SW_TEST_CASE( VirtualInputScriptTest, TapsAndBadSlots )
 {
@@ -127,6 +154,32 @@ SW_TEST_CASE( VirtualInputScriptTest, DelayKeepsReleaseOfEmittedTap )
     SW_EXPECT_TRUE( emit( script, 5 ).empty() ); // 아직 나가지 않은 둘째 탭은 둘 다 밀렸다
     SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 7 ).size() );
     SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 9 ).size() );
+}
+
+/** @brief [VirtualInputScriptTest] 밀기: 이미 시작한 되풀이 탭의 남은 누름은 제 프레임에 난다 — 누른 수를 기다리는 조건 대기가 선다(`<Action count>` 뒤의 대기) */
+SW_TEST_CASE( VirtualInputScriptTest, DelayKeepsStartedRepeatedTap )
+{
+    VirtualInputScript script;
+    const InputKey     keyW{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::W ) };
+    SW_REQUIRE_TRUE( script.addRepeatedTap( 1, keyW, 1, 3, 3 ) );
+    SW_REQUIRE_TRUE( script.addTap( 2, InputKey{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::A ) }, 1 ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 1 ).size() );
+    for ( uint32 frame = 2; frame <= 8; ++frame )
+    {
+        script.delayEventsFrom( frame, 1 ); // 조건 대기 내내 시계가 멈춘다
+        const bool bQuiet = frame == 3 || frame == 6;
+        SW_EXPECT_EQUAL( bQuiet ? size_t( 0 ) : size_t( 1 ), emit( script, frame ).size() );
+    }
+    SW_EXPECT_EQUAL( size_t( 1 ), emit( script, 9 ).size() ); // 뒤 단계의 A 는 대기만큼 밀렸다
+    SW_EXPECT_EQUAL( size_t( 1 ), emit( script, 10 ).size() );
+
+    // 아직 시작하지 않은 되풀이 탭은 통째로 밀린다
+    VirtualInputScript later;
+    SW_REQUIRE_TRUE( later.addRepeatedTap( 4, keyW, 1, 2, 2 ) );
+    later.delayEventsFrom( 2, 10 );
+    SW_EXPECT_TRUE( emit( later, 4 ).empty() );
+    SW_EXPECT_EQUAL( size_t( 1 ), emit( later, 14 ).size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), emit( later, 16 ).size() );
 }
 
 /** @brief [VirtualInputScriptTest] 같은 키의 구간이 겹치면 마지막 구간의 끝에서만 뗀다 — 앞 단계의 떼기가 다음 단계의 누름을 끊지 않는다. 겹친 채 시작하면 떼고 다음 프레임에 누르고, 맞닿은 구간은 한 프레임에 떼고 누른다 */

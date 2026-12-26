@@ -465,7 +465,7 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
         ++fatalCount;
         pFatalInstigator = received._pInstigator;
     } );
-    const Subscription damageSubscription = dispatcher.subscribe<DamageAppliedEvent>( getGameEventChannel(), [&damageEventCount]( const DamageAppliedEvent& ) { ++damageEventCount; } );
+    const Subscription damageSubscription = dispatcher.subscribe<DamageAppliedEvent>( GameEventUtil::getChannel(), [&damageEventCount]( const DamageAppliedEvent& ) { ++damageEventCount; } );
 
     uint32 fatalCountInTick  = 99;
     uint32 damageCountInTick = 99;
@@ -487,7 +487,7 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
     SW_EXPECT_TRUE( rig.isDead() );
     SW_EXPECT_EQUAL( 1u, fatalCount );
     SW_EXPECT_TRUE( pFatalInstigator == pAttacker );
-    dispatcher.processEvents();
+    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
     SW_EXPECT_EQUAL( 1u, damageEventCount );
 }
 

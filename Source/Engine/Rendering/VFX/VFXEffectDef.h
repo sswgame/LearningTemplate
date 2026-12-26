@@ -148,7 +148,7 @@ namespace sw
      *          들어가면 닿은 것으로 본다. 법선은 깊이의 이웃 텍셀 기울기다(언리얼 Niagara GPU 깊이 버퍼 충돌). 한계: 화면 밖과 가려진 면(다른 물체 뒤)은
      *          보지 못하고, 깊이 두께보다 빨리 지나가면 뚫고, 한 프레임 늦은 깊이라 빠르게 움직이는 면은 어긋난다. 추가 뷰의 깊이는 쓰지 않는다.
      *          `RainOcclusion`(GPU): 지난 프레임의 비 가림 맵(위에서 내려다본 깊이)보다 아래면 사라진다 — 많은 빗방울을 물리 광선 없이 실내에서 뺀다(Godot GPUParticles 의 높이 맵 충돌).
-     *          씬에 맵이 없거나 품질(`RenderSettings::_rainOcclusionResolution` 0 — 모바일 · 웹)이 껐으면 가려지지 않는다.
+     *          씬에 맵이 없거나 품질(`RenderSettings::_rainOcclusionResolution` 0 — 모바일)이 껐으면 가려지지 않는다.
      *          모든 방법이 입자 크기는 보지 않는다(점 충돌).
      */
     REFLECT()
@@ -181,7 +181,7 @@ namespace sw
     /**
      * @brief 파티클 라이트입니다. 살아 있는 입자 중 앞의 `_maxLights` 개가 점광 하나씩을 냅니다(언리얼 Niagara Light Renderer).
      * @details 빛 색은 입자 색(RGB), 세기는 `_intensity` × 입자 알파, 반경은 `_radius` × 방출기 배율이다. `_maxLights` 가 0 이면 빛을 내지 않는다.
-     *          CPU 방출기의 빛은 게임 스레드가 씬 라이트 목록에 붙이고(`collectSceneLights`), GPU 방출기의 빛은 시뮬레이션 컴퓨트가 라이트 버퍼의 GPU 구간에
+     *          CPU 방출기의 빛은 게임 스레드가 씬 라이트 목록에 붙이고(`GPULightBuffer::collectSceneLights`), GPU 방출기의 빛은 시뮬레이션 컴퓨트가 라이트 버퍼의 GPU 구간에
      *          쓴다(`GPULightBuffer` 의 구간, vfx_simulate.hlsl). 둘 다 점광이고 그림자가 없으며 라이트 그리드(`LightGrid`)에 들어간다.
      *          GPU 방출기의 빛은 GPU 라이트 그리드 생산자(`gv_lightCulling=GPU`, Shipping 은 고정)에서만 그려진다 — 다른 생산자에서는 오류를 한 번 남기고 그리지 않는다.
      *          GPU 구간이 받는 슬롯 합에는 상한(`GPULightBuffer::kMaxGPULight`)이 있다 — 넘는 방출기는 빛이 없고 오류를 한 번 남긴다.
@@ -318,6 +318,8 @@ namespace sw
 
         /** @brief 씬의 바람 · 힘장을 읽으면 true 입니다(`ForceFieldSubsystem`). */
         bool needsEnvironment() const { return _windResponse > 0.0f || _fieldScale > 0.0f; }
+        /** @brief 모아 둔 힘장 @p collectedCount 개 가운데 입자마다 볼 수입니다. 배율이 0 이면 0 입니다 — 바람만 받는 방출기가 입자마다 필드 깊이를 구하고 버리지 않게. */
+        uint32 computeFieldCount( uint32 collectedCount ) const { return _fieldScale > 0.0f ? collectedCount : 0u; }
         /** @brief 시뮬레이션 공간 @p position 의 난류 가속(세기를 곱한 값)입니다. 세기가 0 이면 0 입니다. */
         [[nodiscard]] float3 computeTurbulence( const float3& position ) const;
         /** @brief 단계 @p stepSeconds 의 항력 배율입니다(0 ~ 1). */
@@ -385,6 +387,11 @@ namespace sw
 
         /// @brief GPU 방출기가 정렬할 수 있는 입자 수입니다(모든 정렬 모드 — 워크그룹 하나의 바이토닉 정렬, vfx_particle_sort.hlsl 의 SW_SORT_MAX_ELEMENTS 와 같은 정의).
         static constexpr uint32 kMaxGPUSortedParticles = SW_GPU_SORT_GROUP_ELEMENTS;
+        /**
+         * @brief 군집(`_boids`) 방출기의 풀 상한입니다. 격자 순서 짓기(vfx_simulate.hlsl passGridOrder)의 비용이 한 칸에 든 입자 수의 제곱이라, 무리가 한 칸에 몰려도 단계마다 6,700 만 번 방문에서 멈춘다.
+         * @details shortcut: 이 상한, 더 큰 무리가 필요하면 칸별 정렬(접두사 합)로 바꿔 비용을 입자 수에 비례하게 한 뒤 올린다.
+         */
+        static constexpr uint32 kMaxGPUBoidParticles = 8192;
 
         PROPERTY( InheritKey, Meta = "NotLocalizable", Tooltip = "Emitter name, unique inside the effect; a _base variant matches emitters by it" )
         string _name{};
@@ -430,7 +437,7 @@ namespace sw
         VFXForceDef _force{};
         PROPERTY( Tooltip = "Billboard angle at birth and angular velocity" )
         VFXRotationDef _rotation{};
-        PROPERTY( Tooltip = "Flocking with neighbor particles (GPU only, visual only)" )
+        PROPERTY( Tooltip = "Flocking with neighbor particles (GPU only, visual only; the pool holds at most kMaxGPUBoidParticles)" )
         VFXBoidsDef _boids{};
 
         PROPERTY( Tooltip = "Particle size over life ratio (required)" )

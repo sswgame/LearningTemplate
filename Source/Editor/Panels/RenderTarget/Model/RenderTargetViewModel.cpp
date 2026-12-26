@@ -3,7 +3,6 @@
 #include "Editor/Panels/RenderTarget/Model/RenderTargetViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -11,10 +10,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
-#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 
 namespace sw::editor
@@ -23,12 +19,6 @@ namespace sw::editor
     {
         /// @brief 자동일 때 스냅샷을 다시 읽는 간격(UI 프레임)입니다. 읽기는 GPU 를 기다리므로 매 프레임 하지 않는다.
         constexpr uint32 kAutoRefreshFrames = 30;
-
-        /** @brief ImGui 텍스처 등록 창구입니다(에디터 범위가 먼저 내려갔으면 nullptr). */
-        EditorRenderViewSubsystem* findRenderView()
-        {
-            return editor::findSubsystem<EditorRenderViewSubsystem>();
-        }
     } // namespace
 
     RenderTargetViewModel::RenderTargetViewModel()
@@ -39,10 +29,7 @@ namespace sw::editor
         , _previewImage{ EditorViewImageUse::DebugTarget }
         , _viewParams{}
         , _pSnapshot{ sw::make_shared<RenderTargetReadback>() }
-        , _snapshotPath{}
-        , _snapshotHandle{}
-        , _snapshotSerial{ 0 }
-        , _pSnapshotTextureID{ nullptr }
+        , _snapshotImage{ "editor/rendertargetpreview" }
         , _snapshotDepthRange{ 0.0f, 1.0f }
         , _histogramResult{}
         , _histogramJob{}
@@ -64,6 +51,7 @@ namespace sw::editor
     {
         refreshTargetsIfStale();
         commitSelection();
+        editor::getSubsystem<RenderTargetRegistrySubsystem>().setExtractedTarget( _selectedName ); // 읽기 요청(`syncSnapshot`)보다 먼저 — 그 첨부를 쓴 프레임부터 읽는다
         const RenderTargetInfo* pSelected = findSelected();
         if ( pSelected != nullptr && _mip >= pSelected->_mipCount )
             _mip = 0;
@@ -73,7 +61,7 @@ namespace sw::editor
         syncPreviewTexture();
         syncSnapshot();
         syncHistogram();
-        applySnapshotTextureIfReady();
+        _snapshotImage.sync();
 
         if ( outState._listSerial != _listSerial )
         {
@@ -83,7 +71,7 @@ namespace sw::editor
         outState._selectedName                           = _selectedName;
         outState._viewParams                             = _viewParams;
         outState._pLiveTextureID                         = _previewImage.getTextureID();
-        outState._pSnapshotTextureID                     = _pSnapshotTextureID;
+        outState._pSnapshotTextureID                     = _snapshotImage.getTextureID();
         outState._snapshotDepthRange                     = _snapshotDepthRange;
         outState._histogram                              = _histogramResult._histogram;
         const bool bHistogramCurrent                     = _histogramResult.isHistogramCurrent( _pSnapshot->_texture, _pSnapshot->_mip, _viewParams );
@@ -101,7 +89,7 @@ namespace sw::editor
     void RenderTargetViewModel::shutdown()
     {
         _previewImage.release();
-        releaseSnapshotTexture();
+        _snapshotImage.release();
     }
 
     void RenderTargetViewModel::selectTarget( const string& name )
@@ -286,35 +274,6 @@ namespace sw::editor
         return pSelected != nullptr && _pSnapshot->_bSucceeded != SW_FALSE && _pSnapshot->_texture == pSelected->_texture && _pSnapshot->_mip == _mip;
     }
 
-    void RenderTargetViewModel::releaseSnapshotTexture()
-    {
-        EditorRenderViewSubsystem* pRenderView = findRenderView();
-        if ( pRenderView != nullptr )
-            pRenderView->unregisterUITexture( _pSnapshotTextureID );
-        _pSnapshotTextureID = nullptr;
-        if ( _snapshotPath.empty() )
-            return;
-        // 이미 낸 draw 스냅샷이 이 텍스처를 그릴 수 있다 — 참조(로드 핸들)는 그 프레임들 뒤에 놓는다.
-        if ( pRenderView != nullptr )
-            pRenderView->retireAfterDrawn( _snapshotHandle );
-        _snapshotHandle = TextureHandle{};
-        if ( AssetManager* pAssets = editor::findSubsystem<AssetManager>() )
-            pAssets->getAssetCache<TextureCache>().releaseCPUTexture( _snapshotPath );
-        _snapshotPath.clear();
-    }
-
-    void RenderTargetViewModel::applySnapshotTextureIfReady()
-    {
-        if ( _pSnapshotTextureID != nullptr || _snapshotHandle.isReady() == false )
-            return;
-        EditorRenderViewSubsystem* pRenderView   = findRenderView();
-        const Texture2D*           pTexture      = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>().find( _snapshotPath );
-        const bool                 bTextureReady = pTexture != nullptr && pTexture->isRHIValid();
-        if ( bTextureReady == false || pRenderView == nullptr )
-            return;
-        _pSnapshotTextureID = pRenderView->registerUITexture( pTexture->getHandle(), pTexture->getRenderTargetColorSpace() );
-    }
-
     void RenderTargetViewModel::syncPreviewTexture()
     {
         const RenderTargetInfo* pSelected = findSelected();
@@ -395,7 +354,7 @@ namespace sw::editor
             _histogramJob.start<&RenderTargetViewModel::countHistogram>( "renderTargets.histogram", std::move( input ) );
             poll = EditorJobPoll::Running;
         }
-        EditorRenderViewSubsystem* const pRenderView = findRenderView();
+        EditorRenderViewSubsystem* const pRenderView = editor::findSubsystem<EditorRenderViewSubsystem>();
         if ( poll == EditorJobPoll::Running && pRenderView != nullptr )
             pRenderView->requestAnimationFrame(); // 끝난 분포를 받을 프레임이 온다(에디터 유휴로 들지 않는다)
     }
@@ -414,7 +373,7 @@ namespace sw::editor
     void RenderTargetViewModel::rebuildSnapshotTexture()
     {
         const RenderTargetInfo* pSelected = findSelected();
-        releaseSnapshotTexture();
+        _snapshotImage.release();
         if ( pSelected == nullptr || hasSnapshot() == false )
         {
             _histogramResult._bBuilt = false;
@@ -435,22 +394,6 @@ namespace sw::editor
                                                        image ) == false )
             return;
         _snapshotDepthRange = float2{ image._depthLow, image._depthHigh };
-
-        IRHIDevice* const pDevice = editor::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
-        if ( pDevice == nullptr )
-            return;
-        // 스냅샷마다 새 경로다. 쓰던 것에 다시 올리면 아직 그것을 그리는 프레임과 겹친다(옛 것은 위 해제가 그 프레임들 뒤에 놓는다).
-        TextureCache&                            textures = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
-        StringBuilder<constant::buffer::kMax256> snapshotPathBuilder;
-        snapshotPathBuilder.appendFormat( "%#editor/rendertargetpreview%#", TextureCache::kCPUTexturePrefix, ++_snapshotSerial );
-        _snapshotPath = snapshotPathBuilder.toString();
-        if ( textures.createCPUTexture( _snapshotPath, image._width, image._height, std::move( image._byte ) ) == false )
-        {
-            SW_LOG_WARNING_ID( "RenderTargetPanel.RenderTargetPreviewX", "Render target preview %#x%# could not be made ('%#')", image._width, image._height, _snapshotPath.c_str() );
-            _snapshotPath.clear();
-            return;
-        }
-        _snapshotHandle = textures.request( _snapshotPath, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
-        applySnapshotTextureIfReady();
+        _snapshotImage.setImage( image._width, image._height, std::move( image._byte ) );
     }
 } // namespace sw::editor

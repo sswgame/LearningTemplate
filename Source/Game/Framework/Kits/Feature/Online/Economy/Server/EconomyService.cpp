@@ -131,6 +131,8 @@ namespace sw
         , _auditJob{}
         , _refundCursorJob{}
         , _deliveryJob{}
+        , _listingExpiryPass{}
+        , _listingExpiryJob{}
         , _receiptWindow{}
         , _uniqueSetWindowCall{}
         , _bLastAuditBalanced{ SW_FALSE }
@@ -190,6 +192,7 @@ namespace sw
         }
         _refundCursorJob.setPeriod( settings._refundCursorRetry ); // 첫 틱에 읽고, 못 읽었으면 이 간격 뒤에 다시 읽는다
         _deliveryJob.setPeriod( settings._deliveryScanInterval );  // 기동 직후 한 번 읽는다
+        _listingExpiryJob.setPeriod( settings._market._expirySweepInterval );
         _presenceFinds.link( settings._pPresence );
         ScheduleDef schedule;
         schedule._jobID       = kAuditJobID;
@@ -365,7 +368,35 @@ namespace sw
         pollRefunds();
         updateRefundCursors( now );
         updateDeliveries( now );
+        updateListingExpiry( now );
         _calls.publishPendingCount();
+    }
+
+    void EconomyService::updateListingExpiry( UnixMilliseconds now )
+    {
+        if ( _settings._market.isEnabled() == false || _listingExpiryJob.tryStart( now ) == false )
+            return;
+        _store.submit( [pCurrencies = _settings._pCurrencyCatalog, now, maxCount = _settings._market._expirySweepMaxCount, pass = _listingExpiryPass]( IServiceStoreConnection& connection )
+        {
+            EconomyMarketSweepStats stats;
+            EconomyMarketLogic::sweepExpired( connection, *pCurrencies, now, maxCount, pass, stats );
+            return stats;
+        }, [this]( const EconomyMarketSweepStats& stats, ServiceStoreCompletion completion )
+        { completeListingExpiry( stats, completion ); } );
+    }
+
+    void EconomyService::completeListingExpiry( const EconomyMarketSweepStats& stats, ServiceStoreCompletion completion )
+    {
+        _listingExpiryJob.finish();
+        _listingExpiryPass = stats._pass;
+        _balanceNotification.notifyChanges( stats._listChange );
+        if ( _listingExpiryPass.hasMore() )
+        {
+            _listingExpiryJob.request(); // 바퀴가 남았으므로 다음 틱에 바로 잇는다
+            return;
+        }
+        if ( _listingExpiryPass._failedCount > 0 && completion.isCancelled() == false )
+            SW_LOG_WARNING_ID( "EconomyService.ListingExpiryLeft", "만료된 거래소 등록 %# 건을 돌려주지 못했습니다 - 다음 정리가 다시 합니다", _listingExpiryPass._failedCount );
     }
 
     void EconomyService::confirmDelivery( const ReceiptValidationResult& receipt )
@@ -537,7 +568,8 @@ namespace sw
         {
             case EconomyServiceInternal::kWalletIndex:
             {
-                submitStoreCall<EconomyWalletReply>( callID, [accountID, now, pOffers]( IServiceStoreConnection& connection, EconomyWalletReply& outReply ) -> EconomyServiceResult
+                const float32 maxWear = _settings._workshop.isEnabled() ? _settings._workshop._maxWearPerReport : 0.0f;
+                submitStoreCall<EconomyWalletReply>( callID, [accountID, now, pOffers, maxWear]( IServiceStoreConnection& connection, EconomyWalletReply& outReply ) -> EconomyServiceResult
                 {
                     const EconomyServiceResult result = EconomyStoreLogic::readWallet( connection, accountID, outReply );
                     if ( result != EconomyResult::Ok )
@@ -546,6 +578,7 @@ namespace sw
                         return EconomyServiceResult::fail( OnlineError::kUnavailable );
                     if ( pOffers != nullptr && EconomyStoreLogic::readPurchaseUse( connection, *pOffers, accountID, now, outReply._listPurchaseUse ) == false )
                         return EconomyServiceResult::fail( OnlineError::kUnavailable );
+                    outReply._maxWearPerReport = maxWear;
                     return result;
                 } );
                 return;
@@ -807,6 +840,8 @@ namespace sw
             redeem._accountID                                = receiptCall._accountID;
             redeem._now                                      = _now;
             redeem._bAcceptSandbox                           = _settings._bAcceptSandboxReceipts;
+            redeem._pItemCatalog                             = _settings._pItemCatalog;
+            redeem._bRandomReady                             = EconomyServiceInternal::fillRoll( _settings._pRandomSource, redeem._randomRoll );
             const CurrencyCatalog*               pCurrencies = _settings._pCurrencyCatalog;
             const shared_ptr<const OfferCatalog> pOffers     = acquireCheckedOffers(); // 저장소 일감이 끝날 때까지 그 판을 쥔다
             ReceiptValidationResult              receipt     = redeem._receipt;        // 지급이 커밋되면 완료가 스토어에 알린다

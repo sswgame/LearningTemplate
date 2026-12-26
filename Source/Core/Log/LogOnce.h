@@ -90,15 +90,15 @@ namespace sw
         /** @brief 새 범위를 엽니다 — 모든 종류의 알린 키를 잊습니다. 테스트 하니스가 케이스마다 부릅니다. */
         static void clearClaims();
         /** @brief 호출 지점의 키입니다(파일 경로 해시 × 줄). `SW_LOG_*_ONCE` 가 `CallSite` 종류의 키로 쓴다. */
-        [[nodiscard]] static constexpr uint64 makeSiteKey( const utf8* pFile, size_t fileLength, int32 line ) noexcept
+        [[nodiscard]] static constexpr uint64 makeSiteKey( source_location location ) noexcept
         {
-            return Hasher{}.add( string_view( pFile, fileLength ), TextCase::Exact ).add( line ).finish();
+            return Hasher{}.add( string_view( location.file_name() ), TextCase::Exact ).add( location.line() ).finish();
         }
     };
 } // namespace sw
 
 // 이 호출 지점의 키다(파일 × 줄).
-#define SW_LOG_ONCE_SITE_KEY ::sw::LogOnce::makeSiteKey( __FILE__, sizeof( __FILE__ ) - 1, __LINE__ )
+#define SW_LOG_ONCE_SITE_KEY ::sw::LogOnce::makeSiteKey( ::sw::source_location::current() )
 
 // 키마다 한 번 남기는 몸통이다. 로그 수준 매크로(`SW_LOG_ERROR_ID` · `SW_LOG_WARNING_ID`)와 키 식만 다르다.
 #define SW_LOG_ONCE_INTERNAL( logMacro, key, id, ... )                     \

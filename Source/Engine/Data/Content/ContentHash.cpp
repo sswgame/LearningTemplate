@@ -131,7 +131,7 @@ namespace sw
 
     string ContentHashCacheSubsystem::makeKey( string_view path )
     {
-        return PathText::makeComparableDiskPath( path ).str();
+        return PathUtil::makeComparableDiskPath( path ).str();
     }
 
     expected<uint64> ContentHashCacheSubsystem::computeFile( const DiskPath& absPath )
@@ -203,8 +203,8 @@ namespace sw
         const expected<void> loaded = file.load( cachePath );
         if ( loaded.has_value() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "content hash cache cannot be loaded", cachePath.str() } );
-        vector<std::pair<string, Entry>> listLoaded;
-        bool                             bMalformed = false;
+        vector<pair<string, Entry>> listLoaded;
+        bool                        bMalformed = false;
         file.forEachEntry( [&listLoaded, &bMalformed]( const string& key, const FileStat& fileStat, const vector<uint8>& payload )
         {
             uint64 hash = 0;

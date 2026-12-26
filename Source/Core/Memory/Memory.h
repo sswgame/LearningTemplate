@@ -7,8 +7,12 @@
 #include "Core/Base/ObserverSlot.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Memory/MemoryTag.h"
+
+// 배치 생성이다. `static_cast<void*>` 를 끼운다 — T 가 포인터일 때(`vector<char*>` 등) `char**` → `void*` 가 암시적 다단 포인터
+// 변환이 되어, 의도한 것인지 읽는 사람이 알 수 없기 때문이다.
+#define sw_placement_new( pPointer ) new ( static_cast<void*>( pPointer ) )
 
 namespace sw
 {
@@ -125,12 +129,71 @@ namespace sw
          */
         static void free( void* pPointer );
         /**
+         * @brief `allocate` · `reallocate` 블록의 크기를 바꿉니다. 앞쪽 `min( 옛 크기, newSize )` 바이트가 남고 옛 블록의 용도 태그를 잇습니다. 외부 라이브러리의 재할당 콜백이 부릅니다.
+         * @details nullptr 이면 `allocate( newSize )`, @p newSize 가 0 이면 풀고 nullptr 입니다(`MemoryBackend::reallocate` 와 같은 계약). 실패하면 nullptr 이고 @p pBlock 은 그대로 살아 있습니다.
+         *          `allocateAligned` 블록에는 쓰지 않습니다 — 새 블록이 그 정렬을 지키지 않는다.
+         */
+        [[nodiscard]] static void* reallocate( void* pBlock, size_t newSize );
+        /**
+         * @brief 블록에 쓸 수 있는 바이트 수입니다(요청한 크기 이상). nullptr 이면 0 입니다.
+         * @details 배포본은 블록 헤더가 없어 백엔드에 묻습니다. 그때 `allocateAligned` 블록은 재지 못합니다(`MemoryBackend::getUsableSize`).
+         */
+        [[nodiscard]] static size_t getAllocationSize( const void* pBlock );
+        /**
          * @brief `T` 원소 @p count 개가 들어갈 블록을 `kUsesAlignedAllocation` 이 고른 할당 함수로 잡습니다. 원소는 만들지 않는다. 해제는 `free` 다.
-         * @details `Allocator` · `sw_new_array_func` · `make_unique` 가 부른다. 크기가 넘치면 요청보다 훨씬 작은 블록이 잡혀 부르는 쪽이 그 밖에 쓰므로,
+         * @details `Allocator` · `Memory::createArray` · `make_unique` 가 부른다. 크기가 넘치면 요청보다 훨씬 작은 블록이 잡혀 부르는 쪽이 그 밖에 쓰므로,
          *          표준 할당자처럼 넘침과 할당 실패 모두 `std::bad_alloc` 을 던진다. 몸통은 `kUsesAlignedAllocation` 뒤에 있다.
          */
         template <typename T>
         [[nodiscard]] static T* allocateArrayStorage( size_t count );
+
+        /** @brief `make_unique` · `allocateArrayStorage` 로 만든 객체 하나를 소멸시키고 블록을 풉니다. nullptr 이면 아무것도 하지 않습니다. */
+        template <typename T>
+        static void destroy( T* pPointer )
+        {
+            if ( pPointer != nullptr )
+            {
+                pPointer->~T();
+                free( const_cast<void*>( static_cast<const void*>( pPointer ) ) );
+            }
+        }
+        /**
+         * @brief 원소 @p count 개를 값 초기화(`T{}`)한 배열을 잡습니다. 맨 포인터를 돌려주므로 `make_unique<T[]>` · `makeFixedCountArray` 안에서만 부릅니다.
+         * @details 배열 앞에 개수 쿠키를 두지 않으므로 소멸자가 있는 타입도 담을 수 있습니다. 대신 풀 때 같은 개수를 다시
+         *          넘겨야 원소 소멸자가 불립니다(그 짝을 손으로 맞추지 않게 `FixedCountArray` 가 개수를 해제자 타입에 넣습니다). 원소 생성자는 예외를 던지지 않아야 합니다(던지면 이미 만든 원소와 블록이 샙니다).
+         * @return 첫 원소 주소. 크기가 넘치거나 할당에 실패하면 `std::bad_alloc` 을 던집니다(`Allocator::allocate` 와 같습니다).
+         */
+        template <typename T>
+        [[nodiscard]] static T* createArray( size_t count )
+        {
+            T* pArray = allocateArrayStorage<T>( count );
+            for ( size_t index = 0; index < count; ++index )
+            {
+                sw_placement_new( pArray + index ) T();
+            }
+            return pArray;
+        }
+        /** @brief `createArray` 로 만든 배열의 원소 @p count 개를 소멸시키고 블록을 풉니다. @p count 는 만들 때 넘긴 값과 같아야 합니다(`FixedCountArray` 의 해제자만 부릅니다). */
+        template <typename T>
+        static void destroyArray( T* pArray, size_t count )
+        {
+            if ( pArray == nullptr )
+                return;
+            std::destroy_n( pArray, count );
+            free( const_cast<void*>( static_cast<const void*>( pArray ) ) );
+        }
+        /**
+         * @brief `make_unique<T[]>` 가 만든 배열을 해제합니다(`default_delete<T[]>` 만 부릅니다). 원소의 소멸자는 부르지 않습니다.
+         * @warning 그래서 소멸자가 하는 일이 없는 타입(trivially destructible)에만 쓸 수 있습니다. 소멸이 필요한 배열은 `vector<T>` 를 쓰거나,
+         *          개수를 컴파일 때 아는 청크는 `FixedCountArray<T, N>`(`makeFixedCountArray`)를 쓰십시오(`PagedArray` 가 후자입니다. 임의의 T 를 담기 때문입니다).
+         */
+        template <typename T>
+        static void freeArrayBlock( T* pArray )
+        {
+            static_assert( std::is_trivially_destructible_v<T>,
+                           "Memory::freeArrayBlock 는 원소 소멸자를 부르지 않습니다. vector<T> 또는 FixedCountArray<T, N> 을 쓰세요." );
+            free( const_cast<void*>( static_cast<const void*>( pArray ) ) );
+        }
 
         /**
          * @brief 용도 태그를 그 자리에서 정해 할당합니다(스레드의 태그 스코프를 보지 않는다). 해제는 보통의 `free` 입니다.
@@ -175,7 +238,7 @@ namespace sw
          */
         [[nodiscard]] static int64 getThreadLiveBytes( MemoryTag tag );
 
-        /** @brief 현재 스레드의 할당 태그를 설정합니다. 보통은 구조 자리(서브시스템 생성 · 초기화, 에셋 로더, 모듈 경계, 스레드 · 태스크 상속)가 `ScopedMemoryTag` 로 겁니다. */
+        /** @brief 현재 스레드의 할당 태그를 설정합니다. 보통은 구조 자리(서브시스템 생성 · 초기화, 에셋 로더, 모듈 경계, 태스크 · 구독 상속)가 `ScopedMemoryTag` 로 겁니다. 스레드 전체에 거는 것은 `sw::thread` 의 진입점뿐이다. */
         static void setCurrentMemoryTag( MemoryTag tag );
         /** @brief 현재 스레드의 할당 태그를 반환합니다. 태그를 주지 않은 할당이 이 태그로 분류됩니다. */
         static MemoryTag getCurrentMemoryTag();
@@ -183,7 +246,7 @@ namespace sw
 
     /**
      * @brief `T` 를 담는 블록을 정렬 할당(`allocateAligned`)으로 잡아야 하는지입니다. 할당 쪽만 본다 — 해제는 `Memory::free` 하나다.
-     * @details `make_unique` · `Allocator` · `sw_new_array_func` 가 이 한 기준을 씁니다. 기준은 컴파일러가 정렬 `operator new` 를
+     * @details `make_unique` · `Allocator` · `Memory::createArray` 가 이 한 기준을 씁니다. 기준은 컴파일러가 정렬 `operator new` 를
      *          고르는 경계(`__STDCPP_DEFAULT_NEW_ALIGNMENT__`, x64 에서 16)입니다. `Memory::allocate` 는 16 바이트 정렬을 보장합니다(헤더 48 바이트).
      *          64 바이트 정렬 타입(`ParallelGroup` 등)과 `vector` · `make_shared` 에 담긴 과정렬 타입도 이 기준으로 정렬 할당을 받습니다.
      */
@@ -251,67 +314,7 @@ namespace sw
     /** @brief 컨테이너 저장을 std 구현에 맡기는 구성이면 참입니다. 배치(짧은 글 길이 · 할당 수)를 재는 테스트만 이것으로 가른다 — 쓰는 쪽 코드는 구성을 보지 않는다. */
     inline constexpr bool kUsesStdContainers = false;
 #endif
-} // namespace sw
 
-template <typename T>
-void sw_delete( T* pPointer )
-{
-    if ( pPointer != nullptr )
-    {
-        pPointer->~T();
-        sw::Memory::free( const_cast<void*>( static_cast<const void*>( pPointer ) ) );
-    }
-}
-
-/**
- * @brief `make_unique<T[]>` 가 만든 배열을 해제합니다(`default_delete<T[]>` 만 부릅니다). 원소의 소멸자는 부르지 않습니다.
- * @warning 그래서 소멸자가 하는 일이 없는 타입(trivially destructible)에만 쓸 수 있습니다. 소멸이 필요한 배열은 `vector<T>` 를 쓰거나,
- *          개수를 컴파일 때 아는 청크는 `FixedCountArray<T, N>`(`makeFixedCountArray`)를 쓰십시오(`PagedArray` 가 후자입니다. 임의의 T 를 담기 때문입니다).
- */
-template <typename T>
-void sw_delete_array_func( T* pPointer )
-{
-    static_assert( std::is_trivially_destructible_v<T>,
-                   "sw_delete_array_func 는 원소 소멸자를 부르지 않습니다. vector<T> 또는 FixedCountArray<T, N> 을 쓰세요." );
-    if ( pPointer != nullptr )
-        sw::Memory::free( const_cast<void*>( static_cast<const void*>( pPointer ) ) );
-}
-
-// `static_cast<void*>` 를 끼운다. T 가 포인터일 때(`vector<char*>` 등) `char**` → `void*` 가 암시적 다단 포인터
-// 변환이 되어, 의도한 것인지 읽는 사람이 알 수 없기 때문이다.
-#define sw_placement_new( pPointer ) new ( static_cast<void*>( pPointer ) )
-
-/**
- * @brief 원소 @p count 개를 값 초기화(`T{}`)한 배열을 sw 할당자로 잡습니다. 맨 포인터를 돌려주므로 `make_unique<T[]>` · `makeFixedCountArray` 안에서만 부릅니다.
- * @details 배열 앞에 개수 쿠키를 두지 않으므로 소멸자가 있는 타입도 담을 수 있습니다. 대신 풀 때 같은 개수를 다시
- *          넘겨야 원소 소멸자가 불립니다(그 짝을 손으로 맞추지 않게 `FixedCountArray` 가 개수를 해제자 타입에 넣습니다). 원소 생성자는 예외를 던지지 않아야 합니다(던지면 이미 만든 원소와 블록이 샙니다).
- * @return 첫 원소 주소. 크기가 넘치거나 할당에 실패하면 `std::bad_alloc` 을 던집니다(`Allocator::allocate` 와 같습니다).
- */
-template <typename T>
-[[nodiscard]] T* sw_new_array_func( size_t count )
-{
-    T* pArray = sw::Memory::allocateArrayStorage<T>( count );
-    for ( size_t index = 0; index < count; ++index )
-    {
-        sw_placement_new( pArray + index ) T();
-    }
-    return pArray;
-}
-
-/**
- * @brief `sw_new_array_func` 로 만든 배열의 원소 @p count 개를 소멸시키고 블록을 풉니다. @p count 는 만들 때 넘긴 값과 같아야 합니다(`FixedCountArray` 의 해제자만 부릅니다).
- */
-template <typename T>
-void sw_delete_array_func( T* pArray, size_t count )
-{
-    if ( pArray == nullptr )
-        return;
-    std::destroy_n( pArray, count );
-    sw::Memory::free( const_cast<void*>( static_cast<const void*>( pArray ) ) );
-}
-
-namespace sw
-{
     template <typename T>
     struct default_delete
     {
@@ -332,7 +335,7 @@ namespace sw
             // sizeof 자체가 컴파일되지 않는다.** 그것이 목적이다.
             // NOLINTNEXTLINE(bugprone-sizeof-expression)
             static_assert( sizeof( T ) > 0, "can't delete an incomplete type" );
-            sw_delete( pPointer );
+            Memory::destroy( pPointer );
         }
     };
 
@@ -341,27 +344,20 @@ namespace sw
     // ------------------------------------------------------------------------------
     /**
      * @brief `unique_ptr<T[]>` 의 해제자입니다. 원소 소멸자를 부르지 않으므로(개수를 모른다) 소멸자가 하는 일이 없는 원소만 담습니다.
-     * @details 소멸이 필요한 원소의 배열은 `vector<T>` 로 담습니다. 그런 `T` 로 이 해제자를 만들면 `sw_delete_array_func` 의 static_assert 가 막습니다.
+     * @details 소멸이 필요한 원소의 배열은 `vector<T>` 로 담습니다. 그런 `T` 로 이 해제자를 만들면 `Memory::freeArrayBlock` 의 static_assert 가 막습니다.
      */
     template <typename T>
     struct default_delete<T[]>
     {
         constexpr default_delete() noexcept = default;
 
-        void operator()( T* pArray ) const { sw_delete_array_func( pArray ); }
+        void operator()( T* pArray ) const { Memory::freeArrayBlock( pArray ); }
     };
 
-} // namespace sw
-
 #if defined( SW_ENABLE_STL_CONTAINER )
-namespace sw
-{
     template <typename T, typename Deleter = default_delete<T>>
     using unique_ptr = std::unique_ptr<T, Deleter>;
-} // namespace sw
 #else
-namespace sw
-{
     /**
      * @brief 객체(또는 배열) 하나를 혼자 소유하는 포인터입니다(std::unique_ptr 의 이름 · 연산). 해제자가 비어 있으면 포인터 한 칸입니다.
      * @details 클래스 본문은 `T` 의 정의를 묻지 않는다(pimpl 헤더). 해제자의 `pointer` 형식은 받지 않는다 — 늘 `T*`(배열은 원소 포인터)다.
@@ -502,11 +498,8 @@ namespace sw
     {
         return rhs.get() != nullptr;
     }
-} // namespace sw
 #endif
 
-namespace sw
-{
     /**
      * @brief `make_unique<T>( 인자… )` 와 `make_unique<T[]>( 개수 )` 의 몸체입니다. 아래 변수 템플릿 `make_unique` 로만 부릅니다.
      * @details 함수가 아니라 함수 객체인 이유: 함수 템플릿이면 std 타입 인자(STL 컨테이너 구성의 `vector` 등)가 인자 의존 탐색(ADL)으로
@@ -523,7 +516,7 @@ namespace sw
             if constexpr ( std::is_array_v<T> )
             {
                 static_assert( std::extent_v<T> == 0 && sizeof...( Args ) == 1, "make_unique<T[]> takes the element count only" );
-                return unique_ptr<T>( sw_new_array_func<std::remove_extent_t<T>>( static_cast<size_t>( args )... ) );
+                return unique_ptr<T>( Memory::createArray<std::remove_extent_t<T>>( static_cast<size_t>( args )... ) );
             }
             else
             {
@@ -566,7 +559,7 @@ namespace sw
     template <typename T, size_t kCount>
     struct FixedCountArrayDeleter
     {
-        void operator()( T* pArray ) const { sw_delete_array_func( pArray, kCount ); }
+        void operator()( T* pArray ) const { Memory::destroyArray( pArray, kCount ); }
     };
 
     /** @brief 원소 @p kCount 개를 값 초기화해 담는 소유 배열입니다. 소멸자가 있는 원소도 담습니다(`make_unique<T[]>` 는 그것을 못 담습니다). */
@@ -577,14 +570,10 @@ namespace sw
     template <typename T, size_t kCount>
     [[nodiscard]] FixedCountArray<T, kCount> makeFixedCountArray()
     {
-        return FixedCountArray<T, kCount>( sw_new_array_func<T>( kCount ) );
+        return FixedCountArray<T, kCount>( Memory::createArray<T>( kCount ) );
     }
 
-} // namespace sw
-
 #if defined( SW_ENABLE_STL_CONTAINER )
-namespace sw
-{
     template <typename T>
     using shared_ptr = std::shared_ptr<T>;
 
@@ -598,130 +587,124 @@ namespace sw
     using std::const_pointer_cast;
     using std::make_shared;
     using std::static_pointer_cast;
-} // namespace sw
 #else
-namespace sw
-{
     template <typename T>
     class shared_ptr;
     template <typename T>
     class weak_ptr;
     template <typename T>
     class enable_shared_from_this;
-} // namespace sw
 
-namespace sw::internal
-{
-    /**
-     * @brief `shared_ptr` · `weak_ptr` 가 나눠 쓰는 참조 수 블록입니다. 강한 참조 전부가 약한 수 하나를 함께 쥡니다.
-     * @details 늘리기는 relaxed, 줄이기는 acq_rel(값을 지우는 스레드가 다른 스레드의 쓰기를 본다). `getUseCount` 는 acquire 다 —
-     *          "1 이면 나만 든다" 로 버퍼를 되쓰는 곳이 놓은 쪽의 쓰기 뒤에 쓴다.
-     */
-    class SharedCount
+    namespace internal
     {
-    public:
-        SharedCount() noexcept
-            : _strongCount{ 1 }
-            , _weakCount{ 1 }
+        /**
+         * @brief `shared_ptr` · `weak_ptr` 가 나눠 쓰는 참조 수 블록입니다. 강한 참조 전부가 약한 수 하나를 함께 쥡니다.
+         * @details 늘리기는 relaxed, 줄이기는 acq_rel(값을 지우는 스레드가 다른 스레드의 쓰기를 본다). `getUseCount` 는 acquire 다 —
+         *          "1 이면 나만 든다" 로 버퍼를 되쓰는 곳이 놓은 쪽의 쓰기 뒤에 쓴다.
+         */
+        class SharedCount
         {
-        }
-        virtual ~SharedCount() = default;
-
-        SharedCount( const SharedCount& )            = delete;
-        SharedCount& operator=( const SharedCount& ) = delete;
-
-        void addStrong() noexcept { _strongCount.fetch_add( 1, std::memory_order_relaxed ); }
-        /** @brief 살아 있을 때만 강한 참조를 더합니다. 0 에서는 되살리지 않는다. */
-        [[nodiscard]] bool tryAddStrong() noexcept
-        {
-            int32 count = _strongCount.load( std::memory_order_relaxed );
-            while ( count != 0 )
+        public:
+            SharedCount() noexcept
+                : _strongCount{ 1 }
+                , _weakCount{ 1 }
             {
-                if ( _strongCount.compare_exchange_weak( count, count + 1, std::memory_order_acq_rel, std::memory_order_relaxed ) )
-                    return true;
             }
-            return false;
-        }
-        void releaseStrong() noexcept
+            virtual ~SharedCount() = default;
+
+            SharedCount( const SharedCount& )            = delete;
+            SharedCount& operator=( const SharedCount& ) = delete;
+
+            void addStrong() noexcept { _strongCount.fetch_add( 1, std::memory_order_relaxed ); }
+            /** @brief 살아 있을 때만 강한 참조를 더합니다. 0 에서는 되살리지 않는다. */
+            [[nodiscard]] bool tryAddStrong() noexcept
+            {
+                int32 count = _strongCount.load( std::memory_order_relaxed );
+                while ( count != 0 )
+                {
+                    if ( _strongCount.compare_exchange_weak( count, count + 1, std::memory_order_acq_rel, std::memory_order_relaxed ) )
+                        return true;
+                }
+                return false;
+            }
+            void releaseStrong() noexcept
+            {
+                if ( _strongCount.fetch_sub( 1, std::memory_order_acq_rel ) != 1 )
+                    return;
+                destroyValue();
+                releaseWeak();
+            }
+            void addWeak() noexcept { _weakCount.fetch_add( 1, std::memory_order_relaxed ); }
+            void releaseWeak() noexcept
+            {
+                if ( _weakCount.fetch_sub( 1, std::memory_order_acq_rel ) == 1 )
+                    destroySelf();
+            }
+            [[nodiscard]] int32 getUseCount() const noexcept { return _strongCount.load( std::memory_order_acquire ); }
+
+        private:
+            virtual void destroyValue() noexcept = 0;
+            virtual void destroySelf() noexcept  = 0;
+
+        private:
+            atomic<int32> _strongCount;
+            atomic<int32> _weakCount;
+        };
+
+        /** @brief 값과 수를 한 블록에 둔 `make_shared` 의 블록입니다. 값은 마지막 강한 참조가, 블록은 마지막 약한 참조가 지웁니다. */
+        template <typename T>
+        class SharedCountInPlace final : public SharedCount
         {
-            if ( _strongCount.fetch_sub( 1, std::memory_order_acq_rel ) != 1 )
-                return;
-            destroyValue();
-            releaseWeak();
-        }
-        void addWeak() noexcept { _weakCount.fetch_add( 1, std::memory_order_relaxed ); }
-        void releaseWeak() noexcept
+        public:
+            template <typename... Args>
+            explicit SharedCountInPlace( Args&&... args )
+            {
+                sw_placement_new( getValue() ) T( std::forward<Args>( args )... );
+            }
+
+            T* getValue() noexcept { return reinterpret_cast<T*>( _arrStorage ); }
+
+        private:
+            void destroyValue() noexcept override { getValue()->~T(); }
+            void destroySelf() noexcept override
+            {
+                this->~SharedCountInPlace();
+                Memory::free( static_cast<void*>( this ) );
+            }
+
+        private:
+            alignas( T ) uint8 _arrStorage[sizeof( T )];
+        };
+
+        /** @brief 밖에서 지은 포인터를 해제자 · 할당자와 함께 드는 블록입니다. */
+        template <typename Pointer, typename Deleter, typename BlockSource>
+        class SharedCountOwner final : public SharedCount
         {
-            if ( _weakCount.fetch_sub( 1, std::memory_order_acq_rel ) == 1 )
-                destroySelf();
-        }
-        [[nodiscard]] int32 getUseCount() const noexcept { return _strongCount.load( std::memory_order_acquire ); }
+        public:
+            SharedCountOwner( Pointer pPointer, Deleter&& deleter, const BlockSource& allocator )
+                : _pPointer{ pPointer }
+                , _deleter{ std::move( deleter ) }
+                , _allocator{ allocator }
+            {
+            }
 
-    private:
-        virtual void destroyValue() noexcept = 0;
-        virtual void destroySelf() noexcept  = 0;
+        private:
+            void destroyValue() noexcept override { _deleter( _pPointer ); }
+            void destroySelf() noexcept override
+            {
+                using Traits = typename std::allocator_traits<BlockSource>::template rebind_traits<SharedCountOwner>;
+                typename Traits::allocator_type allocator( _allocator ); // 블록을 지우기 전에 할당자를 꺼낸다
+                this->~SharedCountOwner();
+                Traits::deallocate( allocator, this, 1 );
+            }
 
-    private:
-        atomic<int32> _strongCount;
-        atomic<int32> _weakCount;
-    };
+        private:
+            Pointer                          _pPointer;
+            SW_NO_UNIQUE_ADDRESS Deleter     _deleter;
+            SW_NO_UNIQUE_ADDRESS BlockSource _allocator;
+        };
+    } // namespace internal
 
-    /** @brief 값과 수를 한 블록에 둔 `make_shared` 의 블록입니다. 값은 마지막 강한 참조가, 블록은 마지막 약한 참조가 지웁니다. */
-    template <typename T>
-    class SharedCountInPlace final : public SharedCount
-    {
-    public:
-        template <typename... Args>
-        explicit SharedCountInPlace( Args&&... args )
-        {
-            sw_placement_new( getValue() ) T( std::forward<Args>( args )... );
-        }
-
-        T* getValue() noexcept { return reinterpret_cast<T*>( _arrStorage ); }
-
-    private:
-        void destroyValue() noexcept override { getValue()->~T(); }
-        void destroySelf() noexcept override
-        {
-            this->~SharedCountInPlace();
-            Memory::free( static_cast<void*>( this ) );
-        }
-
-    private:
-        alignas( T ) uint8 _arrStorage[sizeof( T )];
-    };
-
-    /** @brief 밖에서 지은 포인터를 해제자 · 할당자와 함께 드는 블록입니다. */
-    template <typename Pointer, typename Deleter, typename BlockSource>
-    class SharedCountOwner final : public SharedCount
-    {
-    public:
-        SharedCountOwner( Pointer pPointer, Deleter&& deleter, const BlockSource& allocator )
-            : _pPointer{ pPointer }
-            , _deleter{ std::move( deleter ) }
-            , _allocator{ allocator }
-        {
-        }
-
-    private:
-        void destroyValue() noexcept override { _deleter( _pPointer ); }
-        void destroySelf() noexcept override
-        {
-            using Traits = typename std::allocator_traits<BlockSource>::template rebind_traits<SharedCountOwner>;
-            typename Traits::allocator_type allocator( _allocator ); // 블록을 지우기 전에 할당자를 꺼낸다
-            this->~SharedCountOwner();
-            Traits::deallocate( allocator, this, 1 );
-        }
-
-    private:
-        Pointer                          _pPointer;
-        SW_NO_UNIQUE_ADDRESS Deleter     _deleter;
-        SW_NO_UNIQUE_ADDRESS BlockSource _allocator;
-    };
-} // namespace sw::internal
-
-namespace sw
-{
     /**
      * @brief 참조 수로 함께 소유하는 포인터입니다(std::shared_ptr 의 이름 · 연산). 두 칸(객체 · 블록)입니다.
      * @details 맨 포인터 하나만 받는 생성자는 두지 않는다 — std 는 `delete` 로 지우는데 sw 할당 블록이면 힙이 깨진다. `make_shared` 를 쓰거나 해제자를 준다.
@@ -1036,14 +1019,13 @@ namespace sw
     {
         return rhs.get() != nullptr;
     }
-} // namespace sw
 #endif
 
-namespace sw
-{
     /**
      * @brief 스코프 동안 현재 스레드의 할당 태그를 바꿨다가 되돌립니다.
      * @details `kMemoryTagScopesEnabled` 가 아니면 아무 일도 하지 않습니다(TLS 를 읽지도 쓰지도 않습니다).
+     *          프레임 루프가 부르는 단계 함수는 `const ScopedMemoryTag&` 를 첫 인자로 받습니다. 복사할 수 없어 부르는 줄이 구간을 열어야 하고, 용도 없이 부르면 컴파일되지 않는다.
+     *          `queue.update( ScopedMemoryTag{ MemoryTag::Asset }, limit )` — 임시의 구간은 그 호출이 끝날 때까지다.
      */
     struct SW_API ScopedMemoryTag
     {

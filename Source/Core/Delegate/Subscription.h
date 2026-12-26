@@ -17,8 +17,9 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/IntrusiveList.h"
+#include "Core/Memory/MemoryTag.h"
 
 namespace sw
 {
@@ -149,6 +150,12 @@ namespace sw
     protected:
         /** @brief 닫혔는지 확인합니다. 래퍼(`SubscriptionSourceOf`)를 거치지 않고 지운 파생이면 멈춥니다. */
         virtual ~SubscriptionSource() { assertClosed(); }
+
+        /**
+         * @brief 구독자를 부르는 동안 걸 할당 태그입니다 — 구독할 때의 태그 @p subscriberTag, 그것이 `Unknown` 이면 지금 태그입니다.
+         * @details 구독자의 할당은 방송한 쪽이 아니라 구독한 쪽의 용도다. 태그 없이 구독했으면 아는 태그(방송한 쪽)를 `Unknown` 으로 덮지 않는다.
+         */
+        [[nodiscard]] SW_API static MemoryTag resolveSubscriberMemoryTag( MemoryTag subscriberTag ) noexcept;
 
         /** @brief 이 스레드가 지금 이 출처의 `ScopedBroadcast` 안이면 true 입니다. 방송 안의 해제가 자기 방송을 기다리지 않게 가른다. */
         [[nodiscard]] SW_API bool isInBroadcastOnThisThread() const noexcept;

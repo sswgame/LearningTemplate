@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -113,7 +113,7 @@ namespace sw::editor
         if ( presetName.empty() )
             return false;
         // 이름은 프리셋 폴더 안의 파일 이름이다 — 경로 글자를 받으면 "../x" 가 폴더 밖에 쓴다. 컴포넌트 프리셋과 같은 판정이다.
-        if ( PathText::isPlainFileName( presetName ) == false )
+        if ( PathUtil::isPlainFileName( presetName ) == false )
         {
             SW_LOG_WARNING_ID( "GlobalVariablesPanel.PresetNameHasPathCharacter", "Preset name '%#' must not contain a path character", string( presetName ).c_str() );
             return false;
@@ -121,7 +121,7 @@ namespace sw::editor
         const string       name{ presetName };
         const AbsolutePath presetPath = EditorGlobalVariableCommands::getPresetFolderPath().join( name ).appendSuffix( GlobalVariablesViewModelInternal::kPresetSuffix );
         // 이름 붙인 프리셋 저장은 세션 문서의 저장이 아니다. 세션의 dirty 는 건드리지 않는다.
-        AssetWriter            writer; // 이름 붙인 프리셋은 연 문서가 아니다 — 읽기 전용만 본다
+        AssetWriter            writer{ AssetWriteBaseline::None }; // 이름 붙인 프리셋은 연 문서가 아니다 — 읽기 전용만 본다
         const AssetWriteResult saved = EditorGlobalVariableCommands::savePreset( writer, presetPath, name.c_str() );
         if ( saved == AssetWriteResult::Refused )
             return false; // 문이 이미 알렸다
@@ -160,7 +160,7 @@ namespace sw::editor
 
     string GlobalVariablesViewModel::makePresetDisplayName( string_view presetFile )
     {
-        string displayName{ PathText::getFileNamePart( presetFile ) };
+        string displayName{ PathUtil::getFileNamePart( presetFile ) };
         if ( StringUtil::endsWith( displayName, GlobalVariablesViewModelInternal::kPresetSuffix, TextCase::IgnoreCase ) )
             displayName = displayName.substr( 0, displayName.size() - GlobalVariablesViewModelInternal::kPresetSuffix.size() );
         return displayName;

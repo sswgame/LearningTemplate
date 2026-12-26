@@ -13,12 +13,10 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
-
-#include <thread>
 
 namespace sw
 {

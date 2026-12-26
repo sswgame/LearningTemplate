@@ -67,13 +67,13 @@ namespace
         static string makeMaterial( const utf8* pName, const string& inner )
         {
             StringBuilder<constant::buffer::kMax512> builder;
-            builder.appendFormat( R"(<MaterialDef formatVersion="0" name="%#" shaderPath="engine/shaders/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">%#</MaterialDef>)", pName, inner );
+            builder.appendFormat( R"(<MaterialDef formatVersion="0" name="%#" shaderPath="engine/shaders/surface/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">%#</MaterialDef>)", pName, inner );
             return string( builder.view() );
         }
 
         static string makeScene( const utf8* pName, const string& inner )
         {
-            return test::makeMinimalSceneXML( pName, inner );
+            return test::SceneXMLTestUtil::makeMinimal( pName, inner );
         }
     };
     using Util = XEntranceTestUtil;

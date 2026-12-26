@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  폭파 미션(maps/bomb_mission)을 폰의 이동 · Interact 의도로 끝까지 한다. 1 라운드: 지점으로 걸어가 1 초 누르다 놓으면 설치되지 않고, 3 초를 채우면 설치되어 터진다(팀 0 승).
+  2 라운드: 공수가 바뀌어 봇이 8 초 뒤 설치하고, 사람이 5 초 눌러 해체해 2 선승한다.
+  실행: ctest -R Scenario.game.hub.bomb_mission
+-->
+<Scenario name="game.hub.bomb_mission" fixedDelta="0.0166667" timeoutFrames="4000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="bombmission"/>
+	<WaitUntil watch="Minigame.Active" is="bombmission" timeoutWall="60"/>
+	<Expect watch="Object.Property" target="Player" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>
+	<Expect watch="Object.Property" target="Bot" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Intent pawn="Player" move="0,1" frames="90"/>
+	<AdvanceSimulation frames="100"/>
+	<!-- 누르다 놓기: 1 초로는 설치되지 않는다 -->
+	<Intent pawn="Player" buttons="Interact" frames="60"/>
+	<AdvanceSimulation frames="70"/>
+	<Expect watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" is="Waiting"/>
+	<Intent pawn="Player" buttons="Interact" frames="220"/>
+	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" is="Planted" timeoutFrames="260"/>
+	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._winner" equals="0" timeoutFrames="900"/>
+	<!-- 2 라운드: 봇이 설치한다 -->
+	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" is="Waiting" timeoutFrames="300"/>
+	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" is="Planted" timeoutFrames="900"/>
+	<Intent pawn="Player" buttons="Interact" frames="330"/>
+	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" is="Defused" timeoutFrames="360"/>
+	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._matchWinner" equals="0" timeoutFrames="60"/>
+	<!-- 결과를 보인 뒤 허브로 돌아간다 -->
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/> <!-- 결과는 돌아온 씬이 자리 잡은 뒤에 넘어온다 -->
+	<Pass/>
+</Scenario>

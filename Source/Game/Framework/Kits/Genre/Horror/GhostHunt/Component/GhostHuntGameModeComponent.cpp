@@ -210,6 +210,14 @@ namespace sw
             const bool bInReach = furniture._room == requireMansion().getCurrentRoom() && ( computeFurniturePosition( furniture ) - _playerPosition ).getLength() <= _useRadius;
             if ( bInReach == false )
                 continue;
+            if ( furniture._bWorkbench )
+            {
+                if ( requireMansion().upgradeVacuum( furniture._id ) == false )
+                    return; // 동전이 모자라거나 마지막 단계다
+                getSoundQueue().queueEvent( _coinsSound );
+                SW_LOG_INFO_ID( "GhostHunt.VacuumUpgraded", "[GhostHunt] vacuum stage %# - %# coins left", requireMansion().getEncounter().getVacuumStage(), getCoins() );
+                return;
+            }
             ItemStackList           loot;
             const uint32            walletRevision = _wallet.getRevision();
             const GhostSearchMode   mode           = furniture.allowsSearch( GhostSearchMode::Shake ) ? GhostSearchMode::Shake : GhostSearchMode::Vacuum;
@@ -311,6 +319,10 @@ namespace sw
                 bAllLit               = litCount == roomCount;
                 SW_LOG_INFO_ID( "GhostHunt.RoomLit", "[GhostHunt] '%#' is lit (%# of %#)", event._id.c_str(), litCount, roomCount );
             }
+            else if ( event._type == GhostMansionEventKind::BooEscaped )
+            {
+                SW_LOG_INFO_ID( "GhostHunt.BooEscaped", "[GhostHunt] '%#' fled to '%#'", event._id.c_str(), event._room.c_str() );
+            }
             else if ( event._type == GhostMansionEventKind::KeyAwarded )
             {
                 SW_LOG_INFO_ID( "GhostHunt.KeyAwarded", "[GhostHunt] got key '%#'", event._id.c_str() );
@@ -353,6 +365,38 @@ namespace sw
     int32 GhostHuntGameModeComponent::getCoins() const
     {
         return static_cast<int32>( _wallet.getBalance( requireCatalog().getCurrency() ) );
+    }
+
+    const GhostInstance* GhostHuntGameModeComponent::findFirstGhost() const
+    {
+        if ( _mansion.has_value() == false )
+            return nullptr;
+        for ( const GhostInstance& ghost : _mansion->getEncounter().getGhosts() )
+        {
+            if ( ghost._state != GhostState::Caught )
+                return &ghost;
+        }
+        return nullptr;
+    }
+
+    optional<GhostState> GhostHuntGameModeComponent::findGhostState() const
+    {
+        const GhostInstance* const pGhost = findFirstGhost();
+        return pGhost != nullptr ? optional<GhostState>{ pGhost->_state } : nullopt;
+    }
+
+    optional<float32> GhostHuntGameModeComponent::findGhostHealth() const
+    {
+        const GhostInstance* const pGhost = findFirstGhost();
+        return pGhost != nullptr ? optional<float32>{ pGhost->_hp } : nullopt;
+    }
+
+    bool GhostHuntGameModeComponent::hurtPlayer( float32 damage )
+    {
+        if ( isAcceptingInput() == false || damage <= 0.0f )
+            return false;
+        (void)DepletionUtil::take( _health, damage ); // 다했는지는 다음 걸음의 `settle` 이 본다
+        return true;
     }
 
     void GhostHuntGameModeComponent::serializeGameState( StateIO& io )

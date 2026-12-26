@@ -25,7 +25,7 @@
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
@@ -72,7 +72,7 @@ namespace sw
         SW_GAME_ACTION( EquipmentWear, "equipment.wear", EquipmentItemActionParams, &runEquipmentWear );
 
         /** @brief 장비 칸과 가방을 게임 세이브에 싣습니다(모든 게임 — 게임마다 올리지 않는다). */
-        const StatefulComponentRegistrar<CharacterEquipmentComponent> s_characterEquipmentComponentStateRegistration{ "CharacterEquipmentComponent" };
+        const StatefulComponentAutoRegister<CharacterEquipmentComponent> s_characterEquipmentComponentStateRegistration{ "CharacterEquipmentComponent" };
 
         /** @brief 강화 난수의 씨앗에 섞는 값입니다. 작은 씨앗(1)을 그대로 쓰면 xorshift 의 첫 굴림이 0 에 가까워 첫 강화가 늘 성공한다. */
         constexpr uint32 kEnhanceSeedSalt = 0x454E4843u;
@@ -80,8 +80,6 @@ namespace sw
         /** @brief 장비가 건 이펙트의 건 길 앞말입니다. 세이브가 건 길째 싣고, 불러온 장비는 이 이름으로 다시 찾아 든다(핸들을 따로 들지 않는다). */
         constexpr const utf8* kEquipmentSourcePrefix = "equip:";
         constexpr const utf8* kStatSource            = "equip:stats";
-        /** @brief 능력치 모디파이어를 담는 카탈로그 이펙트입니다. 저장한 이펙트는 카탈로그 id 로만 되살아나므로 코드에서 만든 정의를 쓰지 않는다. */
-        constexpr const utf8* kStatEffectID = "GE_EquipmentStats";
 
         /** @brief 건 길 · 이펙트가 같고 아직 @p listClaimed 가 가져가지 않은 걸린 이펙트입니다. 없으면 nullptr 입니다. */
         const ActiveEffect* findUnclaimedEffect( const AbilitySystemComponent& ability, const hashed_string& effectID, const hashed_string& source,
@@ -133,14 +131,10 @@ namespace sw
         return pBag->resize( slotCount );
     }
 
-    DestroyUndo CharacterEquipmentComponent::makeTakeBack( const InventorySlot& stack )
+    bool CharacterEquipmentComponent::removeStack( const InventorySlot& stack )
     {
-        return IItemCollector::makeBagTakeBack( getOwner().getHandle(), stack, []( GameObject& bagObject, const hashed_string& itemID, int32 count )
-        {
-            CharacterEquipmentComponent* const pEquipment = bagObject.getComponent<CharacterEquipmentComponent>();
-            Inventory* const                   pBag       = pEquipment != nullptr ? pEquipment->findStartedBag() : nullptr;
-            return pBag != nullptr && pBag->consumeItem( itemID, count ); // 걸쳤으면 가방에 없어 거절한다
-        } );
+        Inventory* const pBag = findStartedBag();
+        return pBag != nullptr && pBag->removeStack( stack );
     }
 
     optional<int32> CharacterEquipmentComponent::findBagSlotCount( int32 bagSlot ) const
@@ -407,8 +401,7 @@ namespace sw
         if ( listModifier.empty() )
             return;
         const hashed_string source( kStatSource );
-        const hashed_string effectID( kStatEffectID );
-        if ( const ActiveEffect* const pApplied = findUnclaimedEffect( ability, effectID, source, inoutListKept ) )
+        if ( const ActiveEffect* const pApplied = findUnclaimedEffect( ability, _statEffectID, source, inoutListKept ) )
         {
             bool bSame = pApplied->_listEvaluatedModifier.size() == listModifier.size();
             for ( size_t index = 0; bSame && index < listModifier.size(); ++index )
@@ -423,10 +416,10 @@ namespace sw
             }
         }
         const AbilityCatalog* const              pCatalog = ability.findCatalog();
-        const shared_ptr<const AbilityEffectDef> pBase    = pCatalog != nullptr ? pCatalog->findEffect( effectID ) : nullptr;
+        const shared_ptr<const AbilityEffectDef> pBase    = pCatalog != nullptr ? pCatalog->findEffect( _statEffectID ) : nullptr;
         if ( isLastingEffect( pBase.get() ) == false )
         {
-            SW_LOG_ERROR_ID( "CharacterEquipment.StatEffectMissing", "'%#' 의 장비 능력치를 걸 수 없다 - AbilityCatalog 에 쌓지 않는 무한 이펙트 '%#' 가 있어야 한다", getOwnerName().c_str(), kStatEffectID );
+            SW_LOG_ERROR_ID( "CharacterEquipment.StatEffectMissing", "'%#' 의 장비 능력치를 걸 수 없다 - AbilityCatalog 에 쌓지 않는 무한 이펙트 '%#' 가 있어야 한다", getOwnerName().c_str(), _statEffectID.c_str() );
             return;
         }
         const shared_ptr<AbilityEffectDef> pDef = make_shared<AbilityEffectDef>( *pBase );
@@ -486,9 +479,9 @@ namespace sw
     {
         if ( gold <= 0 )
             return true;
-        // 강화 · 재설정 비용은 게임 안 돈(기본 화폐)만 받는다 — 유료 화폐와 잇지 않는다.
+        // 강화 · 재설정 비용은 게임 안 돈(지갑의 통화)만 받는다 — 유료 화폐와 잇지 않는다.
         WalletComponent* const pWallet = PlayerComponentUtil::findOpen<WalletComponent>( getOwner().getMutableManager() );
-        return pWallet != nullptr && pWallet->getWallet().trySpend( Wallet::getDefaultCurrency(), gold );
+        return pWallet != nullptr && pWallet->getWallet().trySpend( pWallet->getCurrency(), gold );
     }
 
     void CharacterEquipmentComponent::rebuildCharacter( const TagContainer& ownerTags )
@@ -631,7 +624,7 @@ namespace sw
         PickupComponent* const   pPickup  = pObject != nullptr ? pObject->getComponent<PickupComponent>() : nullptr;
         if ( pPickup == nullptr )
             return InventoryCommandResult::InvalidSlot;
-        return pPickup->pickUp( *_bag, makeTakeBack( pPickup->getItem() ) ) ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom;
+        return pPickup->pickUp( *_bag, getOwner() );
     }
 
     bool CharacterEquipmentComponent::setEquippedValue( const hashed_string& slot, const CustomizationValue& value )

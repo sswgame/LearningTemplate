@@ -17,11 +17,11 @@ namespace sw
                 const float32 omegaTime = angularFrequency * seconds;
                 const float32 root      = MathUtil::sqrt( MathUtil::max( 0.0f, dampingRatio * dampingRatio - 1.0f ) );
                 if ( root < 1.0e-3f )
-                    return 1.0f - ( 1.0f + omegaTime ) * ::expf( -omegaTime );
+                    return 1.0f - ( 1.0f + omegaTime ) * MathUtil::exp( -omegaTime );
                 // 과감쇠: 두 실근 r1, r2 의 지수 합이다.
                 const float32 rootSlow = -( dampingRatio - root );
                 const float32 rootFast = -( dampingRatio + root );
-                const float32 decay    = ( rootFast * ::expf( rootSlow * omegaTime ) - rootSlow * ::expf( rootFast * omegaTime ) ) / ( rootFast - rootSlow );
+                const float32 decay    = ( rootFast * MathUtil::exp( rootSlow * omegaTime ) - rootSlow * MathUtil::exp( rootFast * omegaTime ) ) / ( rootFast - rootSlow );
                 return 1.0f - decay;
             }
 
@@ -154,7 +154,7 @@ namespace sw
             }
             case BlendCurve::Exponential:
             {
-                return ( 1.0f - ::expf( -exponent * time ) ) / ( 1.0f - ::expf( -exponent ) );
+                return ( 1.0f - MathUtil::exp( -exponent * time ) ) / ( 1.0f - MathUtil::exp( -exponent ) );
             }
             case BlendCurve::Spring:
             {
@@ -294,7 +294,7 @@ namespace sw
         }
         const bool bReturning = _loopMode == LoopMode::PingPong && ( passIndex % 2 ) == 1;
         result._progress      = bReturning ? 1.0f - time : time;
-        // 곡선의 길이(1초)는 `Spring` 만 읽는다 — UI 곡선(`evaluateUICurve`)과 같게 둔다.
+        // 곡선의 길이(1초)는 `Spring` 만 읽는다 — UI 곡선(`UIAnimatedProperty::evaluateCurve`)과 같게 둔다.
         BlendCurveDef curveDef{};
         curveDef._curve    = _curve;
         curveDef._duration = Duration::fromSeconds( 1 );

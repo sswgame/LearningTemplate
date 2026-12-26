@@ -51,7 +51,7 @@ namespace sw
 
         Split         _split;
         uint32        _serialThreshold; ///< `BelowCount` 의 경계
-        const IClock* _pClock;          ///< `ByCost` 의 시계(빌려 쓴다). nullptr 은 운영 시계(`SystemMonotonicClock::get`)이고, .cpp 에서 고른다. 시계를 받는 다른 객체와 같은 계약이라 테스트는 제 IClock 을 넣는다
+        const IClock* _pClock;          ///< `ByCost` 의 시계(빌려 쓴다). nullptr 은 운영 시계(`SystemMonotonicClock`)이고, .cpp 에서 고른다. 시계를 받는 다른 객체와 같은 계약이라 테스트는 제 IClock 을 넣는다
 
         /** @brief 일의 수가 @p serialThreshold 보다 적으면 나누지 않습니다. */
         static constexpr ParallelSchedule serialBelow( uint32 serialThreshold ) { return ParallelSchedule{ Split::BelowCount, serialThreshold, nullptr }; }
@@ -100,11 +100,10 @@ namespace sw
         void shutdown();
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "Task" );
+        SW_SUBSYSTEM_NAME( "Task", MemoryTag::Task );
         /** @brief 기동 순서 위치 — 워커 수는 논리 CPU 수입니다. 소멸자가 태스크를 기다리는 객체는 이것에 의존해 먼저 놓는다. */
-        SubsystemInitResult        initializeSubsystem() override;
-        void                       shutdownSubsystem() override;
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Task;
+        SubsystemInitResult initializeSubsystem() override;
+        void                shutdownSubsystem() override;
 
         /**
          * @brief 매개변수가 없는 기본 태스크를 만듭니다.
@@ -613,7 +612,7 @@ namespace sw
          */
         struct WaitSpinState
         {
-            uint32 _spinCount{ 0 };         ///< 이번 스핀 예산에서 쓴 `cpuPause` 수
+            uint32 _spinCount{ 0 };         ///< 이번 스핀 예산에서 쓴 `pauseCPU` 수
             uint32 _observedJobEpoch{ 0 };  ///< 마지막으로 큐를 볼 때 읽은 `_jobEpoch`
             bool   _bQueueCheckDue{ true }; ///< 세대와 상관없이 다음 걸음에 큐를 봐야 하면 true(처음 · 일을 하나 한 뒤 · 잠들었다 깬 뒤)
         };
@@ -701,7 +700,7 @@ namespace sw
 
         atomic<bool>                   _bInitialized;         ///< 매니저를 초기화했는지 여부. 로더 · IO 스레드의 `emplaceTask` · `isMainThread` 가 `initialize` · `shutdown` 과 함께 읽는다
         uint32                         _subsystemWorkerCount; ///< 서브시스템 기동이 만들 워커 수(0 = 코어 수에서 정한다, `setSubsystemWorkerCount`)
-        atomic<std::thread::id>        _mainThreadID;         ///< 메인 스레드의 ID. `_bInitialized` 와 같은 까닭으로 원자다
+        atomic<thread::id>             _mainThreadID;         ///< 메인 스레드의 ID. `_bInitialized` 와 같은 까닭으로 원자다
         atomic<bool>                   _bStop;                ///< 워커 스레드 종료 플래그. `StopSource` 가 아닌 이유: 깨우기 프로토콜이 이 칸을 seq_cst 로 쓰고 읽는다(잠들기 직전 재확인과 짝)
         vector<unique_ptr<WorkerSlot>> _listWorkerSlot;       ///< 워커마다 데크 + 잠드는 워드 + 스레드. 워커가 도는 동안 크기가 바뀌지 않는다
         /// 도우미 슬롯 장부 — 슬롯을 받은 스레드의 상태도 쥔다. 그 스레드가 끝날 때 매니저가 먼저 사라졌어도 돌려줄 자리가 남는다.

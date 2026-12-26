@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  테이밍(무대 maps/gameplay/taming_demo, 규칙 definitions/gameplay/taming_demo.taming.xml).
+  ⑴ 거절: 체력 → 도구 → 먹이 차례. ⑵ 때려 체력 1/3 → 첫 시도 실패(호감 25) → 둘째 성공, 팀 0 · 길든 조종자. ⑶ 먹이 주기. ⑷ Bandit 을 물고, 쓰러뜨리면 주인 곁으로 돌아온다.
+  ⑸ 보관 → 세이브 → 소환 → 불러오면 다시 보관함에 있다. ⑹ 소환(체력 · 호감 유지) → 세이브 → 보관 → 불러오면 월드에 길든 채 있고 조종자를 다시 세운다.
+  실행: ctest -R Scenario.hub (체인)
+-->
+<Scenario name="game.gameplay.taming" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:61db9617e8c6f2fa928ac13271af5566"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Taming.Tamed" target="Wolf" equals="0"/>
+
+	<!-- ⑴ 거절 -->
+	<DevCommand line="taming.tame Wolf Player" expect="Failed"/>
+	<Expect watch="Taming.LastResult" target="Wolf" is="TooHealthy"/>
+	<DevCommand line="strike.attack Player"/>
+	<DevCommand line="strike.attack Player"/>
+	<WaitUntil watch="Ability.Attribute" target="Wolf" key="Health" equals="10" timeoutFrames="30"/>
+	<DevCommand line="taming.tame Wolf Player" expect="Failed"/>
+	<Expect watch="Taming.LastResult" target="Wolf" is="NoTool"/>
+	<DevCommand line="cheat.give taming_rope 1"/>
+	<DevCommand line="taming.tame Wolf Player" expect="Failed"/>
+	<Expect watch="Taming.LastResult" target="Wolf" is="NoFood"/>
+	<DevCommand line="cheat.give taming_meat 3"/>
+
+	<!-- ⑵ 시도 -->
+	<DevCommand line="taming.tame Wolf Player" expect="Failed"/>
+	<Expect watch="Taming.LastResult" target="Wolf" is="RollFailed"/>
+	<Expect watch="Taming.Affinity" target="Wolf" equals="25"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="taming_meat" equals="2"/>
+	<DevCommand line="taming.tame Wolf Player"/>
+	<Expect watch="Taming.Tamed" target="Wolf" equals="1"/>
+	<Expect watch="Taming.Loyalty" target="Wolf" equals="50"/>
+	<WaitUntil watch="Taming.Driven" target="Wolf" equals="1" timeoutFrames="30"/>
+	<!-- 팀이 바뀌어 주인의 타격 대상이 아니다 -->
+	<DevCommand line="strike.attack Player" expect="Failed"/>
+
+	<!-- ⑶ 먹이 -->
+	<!-- 플레이어 입력(의도 버튼)도 같은 판정을 탄다 -->
+	<Intent pawn="Player" buttons="Taming.Feed" frames="2"/>
+	<WaitUntil watch="Taming.Loyalty" target="Wolf" equals="60" timeoutFrames="30"/>
+
+	<!-- ⑷ 싸우고 따라온다 -->
+	<WaitUntil watch="Ability.Attribute" target="Bandit" key="Health" equals="0" timeoutFrames="600"/>
+	<WaitUntil watch="Object.DistanceTo" target="Wolf" key="Player" atMost="3.2" timeoutFrames="600"/>
+
+	<!-- 명령: 길든 직후는 공격(Attack)이고 한 번 바꾸면 대기(Wait), 보관 · 소환 · 세이브에 남는다 -->
+	<Expect watch="Taming.Order" target="Wolf" is="Attack"/>
+	<Intent pawn="Player" buttons="Taming.Order" frames="2"/>
+	<WaitUntil watch="Taming.Order" target="Wolf" is="Wait" timeoutFrames="30"/>
+
+	<!-- ⑸ 보관함 왕복 -->
+	<Intent pawn="Player" buttons="Taming.Store" frames="2"/>
+	<WaitUntil watch="Object.Exists" target="Wolf" equals="0" timeoutFrames="30"/>
+	<Expect watch="Taming.StoredCount" target="Player" equals="1"/>
+	<Store watch="Save.Written" as="writtenStored"/>
+	<DevCommand line="game.save empty/taming"/>
+	<WaitUntil watch="Save.Written" differsFrom="writtenStored" timeoutWall="10"/>
+	<DevCommand line="taming.summon Player 0"/>
+	<Expect watch="Taming.StoredCount" target="Player" equals="0"/>
+	<Store watch="Save.Loaded" as="loadedStored"/>
+	<DevCommand line="game.load empty/taming"/>
+	<WaitUntil watch="Save.Loaded" differsFrom="loadedStored" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Taming.StoredCount" target="Player" equals="1"/>
+	<Expect watch="Object.Exists" target="Summoned" equals="0"/>
+	<Expect watch="Object.Exists" target="Wolf" equals="0"/>
+
+	<!-- ⑹ 월드의 길든 생물 왕복 -->
+	<DevCommand line="taming.summon Player 0"/>
+	<Expect watch="Taming.Tamed" target="Summoned" equals="1"/>
+	<Expect watch="Taming.Affinity" target="Summoned" equals="25"/>
+	<Expect watch="Taming.Loyalty" target="Summoned" equals="60"/>
+	<Expect watch="Taming.Order" target="Summoned" is="Wait"/>
+	<WaitUntil watch="Ability.Attribute" target="Summoned" key="Health" equals="10" timeoutFrames="60"/>
+	<WaitUntil watch="Taming.Driven" target="Summoned" equals="1" timeoutFrames="60"/>
+	<Store watch="Save.Written" as="writtenWorld"/>
+	<DevCommand line="game.save empty/taming"/>
+	<WaitUntil watch="Save.Written" differsFrom="writtenWorld" timeoutWall="10"/>
+	<DevCommand line="taming.store Player Summoned"/>
+	<WaitUntil watch="Object.Exists" target="Summoned" equals="0" timeoutFrames="10"/>
+	<Store watch="Save.Loaded" as="loadedWorld"/>
+	<DevCommand line="game.load empty/taming"/>
+	<WaitUntil watch="Save.Loaded" differsFrom="loadedWorld" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Taming.StoredCount" target="Player" equals="0"/>
+	<Expect watch="Taming.Tamed" target="Summoned" equals="1"/>
+	<Expect watch="Taming.Loyalty" target="Summoned" equals="60"/>
+	<WaitUntil watch="Taming.Driven" target="Summoned" equals="1" timeoutFrames="120"/>
+
+	<!-- ⑺ 진화와 되돌리기(보관한 생물) -->
+	<DevCommand line="taming.store Player Summoned"/>
+	<WaitUntil watch="Object.Exists" target="Summoned" equals="0" timeoutFrames="10"/>
+	<!-- 고기가 없어 거절 -->
+	<DevCommand line="taming.evolve Player 0 dire_wolf" expect="Failed"/>
+	<ExpectLog id="Taming.EvolveRefused" count="1"/>
+	<DevCommand line="cheat.give taming_meat 2"/>
+	<DevCommand line="taming.evolve Player 0 dire_wolf"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="taming_meat" equals="0"/>
+	<DevCommand line="taming.summon Player 0"/>
+	<Expect watch="Taming.Species" target="Summoned" is="dire_wolf"/>
+	<Expect watch="Taming.Affinity" target="Summoned" equals="25"/>
+	<DevCommand line="taming.store Player Summoned"/>
+	<WaitUntil watch="Object.Exists" target="Summoned" equals="0" timeoutFrames="10"/>
+	<DevCommand line="taming.devolve Player 0"/>
+	<DevCommand line="taming.devolve Player 0" expect="Failed"/>
+	<DevCommand line="taming.summon Player 0"/>
+	<Expect watch="Taming.Species" target="Summoned" is="wolf"/>
+	<Pass/>
+</Scenario>

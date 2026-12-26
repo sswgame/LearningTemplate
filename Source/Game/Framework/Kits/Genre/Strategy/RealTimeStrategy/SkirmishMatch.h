@@ -243,6 +243,8 @@ namespace sw
         bool canReplay() const { return isOpen() && _bLogComplete != SW_FALSE; }
         /** @brief 적어 둔 명령 목록을 내줍니다(리플레이를 시작할 때). */
         vector<SkirmishReplayEntry> takeReplayLog() { return std::move( _listReplay ); }
+        /** @brief 새 판을 열지 못했을 때 `takeReplayLog` 로 꺼낸 기록을 되돌려, 다음에 다시 리플레이할 수 있게 합니다. */
+        void restoreReplayLog( vector<SkirmishReplayEntry>&& listEntry );
         /** @brief 방금 연 판에서 @p listEntry 를 같은 걸음에 다시 냅니다. `initialize` 바로 뒤에 부릅니다. */
         void playReplay( vector<SkirmishReplayEntry>&& listEntry );
         bool isReplaying() const { return _bReplaying != SW_FALSE; }
@@ -263,7 +265,9 @@ namespace sw
         /** @brief 플레이어 수(지도의 시작 지점 수)입니다. 판을 열기 전에는 0 입니다. */
         int32 getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         /** @brief 판 상태(세이브와 같은 바이트)의 해시입니다. 락스텝 두 프로세스가 같은 틱에 같은 값을 내야 합니다. */
-        uint32                computeChecksum() const;
+        uint32 computeChecksum() const;
+        /** @brief 판을 연 뒤 돈 월드 걸음 수입니다. 리플레이의 같은 걸음을 견줄 때 읽습니다. */
+        uint64                getStepIndex() const { return _stepIndex; }
         bool                  isMatchEnded() const { return getWorld().isMatchEnded(); }
         SkirmishPlayerSummary makeSummary( int32 player ) const;
         /** @brief 플레이어 @p player 를 맡은 컴퓨터 상대입니다. 사람이 맡았거나 범위 밖이면 nullptr 입니다(자동화 감시 값 `Skirmish.AITask`). */

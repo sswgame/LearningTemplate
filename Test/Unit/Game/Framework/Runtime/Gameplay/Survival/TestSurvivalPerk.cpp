@@ -5,6 +5,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/SurvivorMeleeComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -25,12 +26,31 @@ SW_TEST_CASE( SurvivalPerkTest, LearnedRankAddsItsStats )
 
     StatBlock stats;
     pGrowth->computeSkillStats( stats );
-    SW_EXPECT_NEAR( 0.0f, stats.getValue( "meleeDamage" ), 1.0e-3f );
+    SW_EXPECT_NEAR( 0.0f, stats.getValue( SurvivorMeleeStat::kStrikeDamage ), 1.0e-3f );
 
     SW_EXPECT_EQUAL( 1, pGrowth->addExperience( 100 ) );
     SW_EXPECT_TRUE( pGrowth->rankUpSkill( hashed_string( "brawler" ) ) == SkillResult::Ok );
     pGrowth->computeSkillStats( stats );
-    SW_EXPECT_NEAR( 50.0f, stats.getValue( "meleeDamage" ), 1.0e-3f );
+    SW_EXPECT_NEAR( 50.0f, stats.getValue( SurvivorMeleeStat::kStrikeDamage ), 1.0e-3f );
+}
+
+/** @brief [SurvivalPerkTest] 근접 공격이 읽지 않는 이름의 특전은 오류다. 점수만 쓰고 아무 일도 없던 특전이다 */
+SW_TEST_CASE( SurvivalPerkTest, PerkStatNothingReadsIsAnError )
+{
+    SkillTreeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText(
+        R"(<SkillTreeCatalog><Tree id="good"><Skill id="brawler"><Stats meleeDamage="50"/></Skill></Tree><Tree id="typo"><Skill id="sweeper"><Stats kikDamage="40"/></Skill></Tree></SkillTreeCatalog>)", "PerkTest" ) );
+    GameObjectManager         manager;
+    GameObject*               pObject = manager.createGameObject( hashed_string( "Survivor" ) );
+    CharacterGrowthComponent* pGrowth = pObject->addComponent<CharacterGrowthComponent>();
+    pGrowth->setSkillTreeCatalog( &catalog );
+    pGrowth->setSkillTreeID( hashed_string( "good" ) );
+    SW_EXPECT_TRUE( pGrowth->validateSkillStatNames( SurvivorMeleeStat::kArrName ) );
+
+    SW_EXPECT_LOG( "StatBlock.UnknownName" );
+    pGrowth->addExtraSkillTreeID( hashed_string( "typo" ) );
+    SW_EXPECT_FALSE( pGrowth->validateSkillStatNames( SurvivorMeleeStat::kArrName ) );
+    SW_EXPECT_FALSE( catalog.validateStatNames( SurvivorMeleeStat::kArrName ) );
 }
 
 SW_TEST_FILE_END()

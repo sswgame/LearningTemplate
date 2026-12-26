@@ -133,7 +133,7 @@ namespace sw::editor
 
     void ProfilerViewModel::gatherScene( ProfilerSceneViewState& outState ) const
     {
-        Scene*             pScene   = editor::getActiveScene();
+        Scene*             pScene   = editor::EditorSceneUtil::getActiveScene();
         GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
         // 구조 세대는 오브젝트 · 컴포넌트를 붙이고 떼고 지울 때 오른다(`GameObject::addComponent` 등). 같은 세대면 집계가 그대로라 프레임마다 씬 전체를 훑지 않는다.
         const bool bGathered = outState._bHasScene == SW_TRUE && pManager != nullptr;

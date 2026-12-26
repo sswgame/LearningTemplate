@@ -52,7 +52,7 @@ namespace sw
     };
 
     /** @brief 정적 샘플러 배열 칸(비교 샘플러 앞)의 서술입니다. 열거자 값이 셰이더 번호다(`StaticSampler` 의 static_assert). */
-    inline constexpr auto kArrStaticSamplerDesc = makeKeyedEnumTable<StaticSampler, RHIStaticSamplerDesc>( {
+    inline constexpr auto kArrStaticSamplerDesc = EnumArray<StaticSampler, RHIStaticSamplerDesc>::makeKeyed( {
         {  StaticSampler::LinearWrap,      { RHISamplerFilter::Linear, RHISamplerAddress::Wrap, 1, 0 }},
         { StaticSampler::LinearClamp,     { RHISamplerFilter::Linear, RHISamplerAddress::Clamp, 1, 0 }},
         {   StaticSampler::PointWrap,       { RHISamplerFilter::Point, RHISamplerAddress::Wrap, 1, 0 }},

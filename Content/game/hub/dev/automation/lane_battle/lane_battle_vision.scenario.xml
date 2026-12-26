@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  공격로 대전의 시야: 트인 곳의 적은 보이고, 수풀(32, 40 반지름 3) 안의 적은 같은 수풀에 아군이나 와드가 있어야 보인다.
+  챔피언 시야는 14 m 이상이고 자리는 모두 그 안이라 안개가 아니라 수풀이 값을 가른다.
+  쫓던 적이 수풀에 숨으면 공격이 끊기는 것은 단위 테스트 LaneBattleTest.ChaseEndsWhenTheTargetHides 가 본다.
+  유닛 번호는 세우는 차례다: 챔피언 0 · 1(팀 0) · 2 · 3(팀 1), 포탑 4 · 5, 본진 6 · 7, 정글 8(멧돼지) · 9, 첫 웨이브 10~12(팀 0) · 13~15(팀 1).
+  값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/lane_battle/lane_battle_vision.scenario.xml -unattended
+-->
+<Scenario name="game.lane_battle.lane_battle_vision" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="lanebattle"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="lanebattle" timeoutWall="60"/>
+	<!-- 밴 · 픽을 바로 내어 밴픽 시간을 줄인다. 전투가 열리면 봇과 웨이브(첫 웨이브 3 초)를 세운다 -->
+	<Tap slot="Key.Q"/>
+	<WaitUntil watch="LaneBattle.Bans" equals="2" timeoutFrames="240"/>
+	<Tap slot="Key.Q"/>
+	<WaitUntil watch="LaneBattle.Phase" equals="1" timeoutFrames="900"/>
+	<DevCommand line="lanebattle.hold LaneBattleGameMode"/>
+	<Expect watch="LaneBattle.EnemySeen" equals="0"/> <!-- 적은 72 m 떨어진 부활 자리에 있다 -->
+	<DevCommand line="lanebattle.place LaneBattleGameMode 0 37 30"/>
+	<DevCommand line="lanebattle.place LaneBattleGameMode 2 37 40"/>
+	<Expect watch="LaneBattle.EnemySeen" equals="1"/>
+	<!-- 같은 거리에서 수풀에 들면 사라지고, 내가 같은 수풀에 들면 보인다 -->
+	<DevCommand line="lanebattle.place LaneBattleGameMode 2 32 40"/>
+	<Expect watch="LaneBattle.EnemySeen" equals="0"/>
+	<DevCommand line="lanebattle.place LaneBattleGameMode 0 32 38"/>
+	<Expect watch="LaneBattle.EnemySeen" equals="1"/>
+	<!-- 수풀 밖(7.1 m)에서 와드(사거리 8)를 수풀에 놓는다 -->
+	<DevCommand line="lanebattle.place LaneBattleGameMode 0 37 33.5"/>
+	<Expect watch="LaneBattle.EnemySeen" equals="0"/>
+	<AdvanceSimulation frames="30"/> <!-- 시야를 다시 칠하는 주기(0.25 초)를 넘겨도 그대로다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="LaneBattle.EnemySeen" equals="0"/>
+	<DevCommand line="lanebattle.cast LaneBattleGameMode 5 32 38.5"/>
+	<Expect watch="LaneBattle.EnemySeen" equals="1"/>
+	<Pass/>
+</Scenario>

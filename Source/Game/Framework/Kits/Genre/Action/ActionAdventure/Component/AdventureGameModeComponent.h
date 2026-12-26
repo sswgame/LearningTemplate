@@ -30,6 +30,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureElementGrid.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRegionCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRelicState.h"
+#include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureShadowWorld.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitals.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureWorldMap.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
@@ -50,17 +51,20 @@ namespace sw
 {
     class GameStateComponent;
     class QuestCatalog;
+    class WalletComponent;
 
     /** @brief 플레이어 입력 한 걸음치입니다(이동 축 + 이번 프레임에 누른 행동). */
     struct AdventurePlayerCommand
     {
         float2 _move{ 0.0f, 0.0f };
-        bool   _bUse{ false };       ///< 봉화 켜기 · 야영지에서 쉬기
-        bool   _bCook{ false };      ///< 야영지 냄비에서 가방의 재료로 요리해 먹기
-        bool   _bTorch{ false };     ///< 바라보는 앞 칸의 풀에 횃불을 댄다
-        bool   _bPowerNext{ false }; ///< 다음 유물 능력으로 넘긴다
-        bool   _bPowerUse{ false };  ///< 고른 유물 능력을 쓴다(`AdventureRelicState`)
-        bool   _bStow{ false };      ///< 지닌 장비를 넣거나 꺼낸다(벼락 피하기)
+        bool   _bUse{ false };           ///< 봉화 켜기 · 야영지에서 쉬기
+        bool   _bCook{ false };          ///< 야영지 냄비에서 가방의 재료로 요리해 먹기
+        bool   _bTorch{ false };         ///< 바라보는 앞 칸의 풀에 횃불을 댄다
+        bool   _bPowerNext{ false };     ///< 다음 유물 능력으로 넘긴다
+        bool   _bPowerUse{ false };      ///< 고른 유물 능력을 쓴다(`AdventureRelicState`)
+        bool   _bStow{ false };          ///< 지닌 장비를 넣거나 꺼낸다(벼락 피하기)
+        bool   _bSwapOrbReward{ false }; ///< 증표로 받을 그릇을 하트 ↔ 지구력으로 바꾼다
+        bool   _bSprint{ false };        ///< 누르고 있는 동안 질주한다(전투 중에는 대시가 대신한다)
     };
 
     /**
@@ -72,9 +76,13 @@ namespace sw
      *          - 쓰기: 곁의 봉화를 켜거나(퀘스트 `Light`), 곁의 야영지에서 쉰다(체력을 채우고 일어설 지역 · 자동 저장 체크포인트). 전투 중에는 쓰지 못한다.
      *          - 요리: 야영지 곁에서 요리 명령을 받으면 가방의 재료(`AdventureIngredient`)로 냄비(`AdventureCooking` · 레시피 카탈로그)를 채워 요리하고 바로 먹는다 — 체력이 차고 효과(`_guardEffect` 는 받는 피해를 줄인다)가 시간 동안 남는다.
      *          - 풀밭: 설정한 사각(`_grassMin` ~ `_grassMax`)은 화학 격자(`AdventureElementGrid`)의 풀이다. 횃불 명령은 바라보는 앞 칸에 불을 붙이고, 불은 옮겨 붙어 타고 사라진다. 타는 칸에 선 플레이어는 격자 걸음마다 피해를 입는다. 지역의 `<Cell>` 은 그 칸을 금속 · 물로 바꾸고, 전기가 흐르는 칸에 선 플레이어도 같은 피해를 입는다.
+     *          - 지구력: 질주 · 수영 · 바위와 얼음 기둥 기어오르기 · 활공이 지구력을 쓴다. 다하면 걷거나 떨어지고, 물에서는 피해를 입고 마지막으로 선 물가로 돌아온다.
+     *            타는 풀 칸의 상승 기류는 몸을 띄우고(떠 있는 동안은 불에 데지 않는다), 벗어나면 활공하며 내려온다.
      *          - 벼락: 폭풍 동안 가방의 `Metal` 태그 장비를 꺼내 두었거나 금속을 들었으면 불꽃이 튄 뒤 벼락이 플레이어를 친다. 장비를 넣으면 놓인 금속을 친다.
+     *          - 겹세계: 거울 능력은 빛 세계의 틈 곁에서 어둠으로, 어둠에서는 그 자리의 빛 세계로 넘긴다(`AdventureShadowWorld`). 한쪽 겹에만 선 벽이 걷기를 막고, 어둠의 공기는 등불 밖에서 체력을 깎고,
+     *            부적 깃발 없이 들어간 모습은 거울 말고는 능력을 쓰지 못한다. 쓰러지면 빛 세계에서 일어선다.
      *          - 월드 지도: 방 그래프(`AreaGraph`)는 지역에 들어설 때 방문하고, 봉화는 탑(`AdventureWorldMap`)이라 켜면 그 지역의 방이 드러난다. 전투 지역은 사당이라 들어서면 찾고 깨면 증표를 받으며,
-     *            증표는 야영지에서 쉴 때 하트 그릇으로 바뀐다. 방 그래프와 지도는 판마다 공유 에셋의 사본이라 에셋을 바꾸지 않는다.
+     *            증표는 야영지에서 쉴 때 하트 그릇이나 지구력 그릇(증표 보상 바꾸기 명령으로 고른다)으로 바뀐다. 방 그래프와 지도는 판마다 공유 에셋의 사본이라 에셋을 바꾸지 않는다.
      *          - 던전: 전투를 깬 지역에서 쓰기를 누르면 같은 id 의 던전(`AdventureDungeonState`)의 닫힌 상자를 차례로 연다. 지도 상자는 던전 지역의 방을 드러내고 나머지는 보상이 된다.
      *          - 쓰러지면 전투가 닫히고 일어설 지역의 자리에서 체력을 채워 일어선다. 그 지역의 전투는 깨지 않은 채로 남는다.
      *          - 자동 저장 요청은 게임 스레드에서 낸다(틱 뒤 플러시) — 관리자는 게임 스레드 전용이다.
@@ -115,6 +123,9 @@ namespace sw
         void announceBoss();
         /** @brief 4분의 1 하트 단위 피해입니다. 이번에 쓰러졌으면 true 이고, 전투를 닫고 일어설 지역의 자리에서 일어서 있습니다. */
         [[nodiscard]] bool applyPlayerDamage( int32 quarters );
+        /** @brief 개발 명령의 입구입니다. 쓰러졌는지는 명령의 성공 · 실패가 아니라 감시 값으로 본다. */
+        FUNCTION( DevCommand = "adventure.hurt", Tooltip = "Damage the player by this many quarter hearts" )
+        void hurtPlayer( int32 quarters ) { (void)applyPlayerDamage( quarters ); }
         /** @brief 4분의 1 하트 단위로 회복합니다(처형 회복). 가득 찬 몫은 버립니다. */
         void healPlayer( int32 quarters ) { (void)_campaign.getVitals().heal( quarters ); }
         /** @brief 걷기 속도 배율입니다(듣기 모드의 감속). 부르는 쪽이 걸음마다 다시 정합니다. */
@@ -155,6 +166,16 @@ namespace sw
         int32 getHealthQuarters() const { return _campaign.getVitals().computeHealthQuarters(); }
         FUNCTION( Watch = "Adventure.Hearts", Tooltip = "Adventure player heart containers" )
         int32 getHeartCount() const { return _campaign.getVitals().getHeartCount(); }
+        FUNCTION( Watch = "Adventure.Stamina", Tooltip = "Adventure player stamina left" )
+        float32 getStamina() const { return _campaign.getVitals().getStamina(); }
+        FUNCTION( Watch = "Adventure.StaminaMax", Tooltip = "Adventure player stamina wheel size, vessels included" )
+        float32 getStaminaMax() const { return _campaign.getVitals().getStaminaMax(); }
+        FUNCTION( Watch = "Adventure.Altitude", Tooltip = "Height of the player above the ground (m): climbing, updrafts, gliding, ceilings" )
+        float32 getAltitude() const { return _relicState.getAltitude(); }
+        FUNCTION( Watch = "Adventure.Gliding", Tooltip = "1 while an updraft or the glide after it holds the player in the air" )
+        int32 getGlidingValue() const { return _relicState.isGliding() ? 1 : 0; }
+        FUNCTION( Watch = "Adventure.OrbReward", Tooltip = "Vessel the shrine orbs are exchanged for at a camp" )
+        optional<string> getOrbRewardName() const;
         FUNCTION( Watch = "Adventure.Falls", Tooltip = "Times the adventure player fell this game" )
         int32 getFallCount() const { return _fallCount; }
         // ---- 유물 능력(클라이언트 모듈 · 전투를 도는 쪽 · 감시 값) ----
@@ -183,7 +204,7 @@ namespace sw
         FUNCTION( Watch = "Adventure.NpcX", Tooltip = "Plane X (m) of the villager given as key at the current time of day" )
         optional<float32> findNPCPositionX( const hashed_string& npcID ) const;
         FUNCTION( Watch = "Adventure.PropsBroken", Tooltip = "Rocks and ice pillars broken by bombs" )
-        int32 getBrokenPropCount() const { return _relicState.countBroken(); }
+        int32 getBrokenPropCount() const { return _relicState.getBrokenCount(); }
         FUNCTION( Watch = "Adventure.Pillars", Tooltip = "Ice pillars standing on water" )
         int32 getPillarCount() const { return _relicState.countPillar(); }
         FUNCTION( Watch = "Adventure.Riding", Tooltip = "1 while riding an attached device" )
@@ -198,6 +219,8 @@ namespace sw
         int32 getNightValue() const { return _relicState.isNight( _relicRules ) ? 1 : 0; }
         FUNCTION( Watch = "Adventure.Day", Tooltip = "Day of the current time loop, from 0" )
         int32 getDay() const { return _relicState.getDay(); }
+        FUNCTION( Watch = "Adventure.Loops", Tooltip = "Times the days ran out and the world returned to the first day" )
+        int32 getLoopCount() const { return _relicState.getLoopCount(); }
         FUNCTION( Watch = "Adventure.Storm", Tooltip = "1 while the storm song holds" )
         int32 getStormValue() const { return _relicState.isStorming() ? 1 : 0; }
         FUNCTION( Watch = "Adventure.Sparks", Tooltip = "1 while sparks warn that lightning will strike the carried metal" )
@@ -205,6 +228,15 @@ namespace sw
         /** @brief 장비를 넣어 두었는지입니다(전투를 도는 쪽은 맨손으로 친다). */
         FUNCTION( Watch = "Adventure.Stowed", Tooltip = "1 while the player keeps the gear put away" )
         int32 getStowedValue() const { return _relicState.isStowed() ? 1 : 0; }
+        // ---- 겹세계(클라이언트 모듈 · 감시 값) ----
+        const AdventureShadowWorld&      getShadowWorld() const { return _shadowWorld; }
+        const AdventureShadowWorldRules& getShadowRules() const { return _shadowRules; }
+        FUNCTION( Watch = "Adventure.World", Tooltip = "World layer the adventure player is in (Light, Shadow)" )
+        optional<string> getWorldLayerName() const;
+        FUNCTION( Watch = "Adventure.Transformed", Tooltip = "1 while the player entered the shadow world without the charm and cannot use powers" )
+        int32 getTransformedValue() const { return _shadowWorld.isTransformed() ? 1 : 0; }
+        FUNCTION( Watch = "Adventure.ReturnPortal", Tooltip = "1 while the mirror left a portal back into the shadow world" )
+        int32 getReturnPortalValue() const { return _shadowWorld.hasReturnPortal() ? 1 : 0; }
 
         const hashed_string& getCurrentRegion() const { return _currentRegion; }
         const hashed_string& getRespawnRegion() const { return _campaign.getRespawnRegion(); }
@@ -224,8 +256,17 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        /** @brief 받아 둔 이동 명령으로 걷습니다. 지역 밖(전투 중이면 그 지역 밖)으로는 가지 않는다. */
-        void movePlayer( const float2& move, float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state );
+        /** @brief 몸의 걸음입니다 — 지구력 행동(질주 · 수영 · 기어오르기 · 활공)을 골라 걷고, 지구력을 쓰고, 높이를 바꿉니다. */
+        void updateBody( GameSeconds frameTime, const AdventureRegionCatalog& regions, GameStateComponent& state );
+        /**
+         * @brief 이동 축 @p move 로 걷습니다. 지역 밖(전투 중이면 그 지역 밖)으로는 가지 않는다.
+         * @return 바위 · 얼음 기둥에 막혀 그 자리면 true 입니다(기어오른다).
+         */
+        [[nodiscard]] bool movePlayer( const float2& move, float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state );
+        /** @brief 평면 자리 @p position 이 물(씬의 못 · 원소 격자의 물 칸)인지입니다. */
+        bool isWaterAt( const float2& position ) const;
+        /** @brief 플레이어를 @p position 에 내려놓습니다(시작 · 귀환 · 일어서기 · 불러온 판 옮기기). */
+        void placePlayer( const float2& position );
         /** @brief 지금 자리의 지역이 바뀌었으면 진입을 처리합니다. */
         void updateRegion( const AdventureRegionCatalog& regions, GameStateComponent& state, QuestLog& questLog );
         /** @brief 곁의 봉화를 켜거나 야영지에서 쉽니다. */
@@ -240,8 +281,10 @@ namespace sw
         [[nodiscard]] optional<int2> findElementCell( const float2& position ) const;
         /** @brief 바라보는 앞 칸에 불을 붙입니다. */
         void torchAhead();
-        /** @brief 고른 유물 능력을 쓰고, 판 상태 밖에 미치는 결과(불 · 물 · 피해 · 귀환)를 적용합니다. */
-        void usePower( const AdventureRegionCatalog& regions );
+        /** @brief 고른 유물 능력을 쓰고, 판 상태 밖에 미치는 결과(불 · 물 · 피해 · 귀환 · 겹 넘기)를 적용합니다. 부적 없이 어둠에 들어온 모습은 거울만 씁니다. */
+        void usePower( const AdventureRegionCatalog& regions, GameStateComponent& state );
+        /** @brief 겹세계의 걸음 — 어둠의 공기 피해를 주고 어둠 깃발(`_shadowFlag`)을 지금 겹에 맞춥니다. */
+        void updateShadowWorld( float32 deltaTime, GameStateComponent& state );
         /** @brief 유물의 걸음(벼락 · 시간 순환)과 발판 퍼즐을 적용합니다. */
         void updateRelicState( float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state );
         /** @brief 곁의 주민에게 말을 겁니다. 곁에 없으면 false 입니다. */
@@ -263,14 +306,14 @@ namespace sw
         void visitArea();
         /** @brief 들어선 지역이 사당이면 찾습니다. */
         void discoverRegionShrine( const AdventureRegionDef& region );
-        /** @brief 야영지에서 쉴 때 증표를 하트 그릇으로 바꿉니다. */
+        /** @brief 야영지에서 쉴 때 증표를 고른 그릇(`_orbReward`)으로 바꿉니다. */
         void exchangeOrbsAtCamp();
         /** @brief 전투를 깬 지역이 사당이면 마치고 증표를 받습니다. */
         void completeShrine( const AdventureRegionDef& region );
         /** @brief 전투를 깬(또는 전투 없는) 지역에서 같은 id 의 던전의 닫힌 상자를 하나 엽니다. */
         void searchRuins( const AdventureRegionDef& region, GameStateComponent& state );
         /** @brief 쌓인 퀘스트 알림을 보상으로 바꿉니다. */
-        void applyQuestEvents( QuestLog& questLog, Wallet& wallet );
+        void applyQuestEvents( QuestLog& questLog, WalletComponent& wallet );
         /** @brief 쓰러졌습니다. 전투를 닫고 일어설 지역의 자리에서 일어섭니다. */
         void handlePlayerDowned( const AdventureRegionCatalog& regions );
         /** @brief 불러온 판이 지금 표에 없는 지역을 가리키면 일어설 자리로 옮깁니다. */
@@ -283,6 +326,8 @@ namespace sw
         CatalogKey<AdventureRegionDef> _startRegion{};
         PROPERTY( Category = "Player", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
         float32 _moveSpeed{ 6.0f };
+        PROPERTY( Category = "Player", DisplayName = "Sprint Speed Scale", Tooltip = "Walking speed multiplier while sprinting; sprinting spends stamina", Min = 1.0 )
+        float32 _sprintSpeedScale{ 1.5f };
         PROPERTY( RuntimeState )
         float32 _moveSpeedScale{ 1.0f };
         PROPERTY( Category = "Player", DisplayName = "Use Radius", Tooltip = "How near a beacon or camp the use command reaches", Min = 0.1, Units = m )
@@ -297,8 +342,8 @@ namespace sw
         float2 _grassMax{};
         PROPERTY( Category = "Elements", DisplayName = "Cell Size", Min = 0.1, Units = m )
         float32 _elementCellSize{ 1.0f };
-        PROPERTY( Category = "Elements", DisplayName = "Element Rules" )
-        AdventureElementRules _elementRules{};
+        PROPERTY( Required, Category = "Elements", DisplayName = "Element Table", Tooltip = "Element rules of the grass patch (*.elements.xml): burn and spread steps, melting and conduction" )
+        AssetRef<ElementRuleCatalog> _elementTablePath;
         PROPERTY( Category = "Elements", DisplayName = "Wind X", Tooltip = "Fire spreads toward this side of the grid (-1, 0, 1); 0 on both axes means no wind", Min = -1, Max = 1 )
         int32 _windX{ 0 };
         PROPERTY( Category = "Elements", DisplayName = "Wind Z", Min = -1, Max = 1 )
@@ -311,6 +356,8 @@ namespace sw
         float2 _waterMin{ 0.0f, 0.0f };
         PROPERTY( Category = "Relics", DisplayName = "Water Max", Tooltip = "Opposite corner of the pond", Units = m )
         float2 _waterMax{ 0.0f, 0.0f };
+        PROPERTY( Category = "Shadow World", DisplayName = "Shadow World Rules", Tooltip = "Portals, lamps and one-layer walls of the light and shadow worlds; no portals means the mirror does nothing" )
+        AdventureShadowWorldRules _shadowRules{};
         PROPERTY( Required, Category = "World", DisplayName = "Area Data", Tooltip = "Area graph of the rooms (areas.xml), rectangles on the plane in meters" )
         AssetRef<AreaGraph> _areaDataPath;
         PROPERTY( Required, Category = "World", DisplayName = "World Map Data", Tooltip = "Towers and shrines (worldmap.xml): a tower is a beacon id, a shrine is an encounter region id" )
@@ -333,6 +380,7 @@ namespace sw
         BoundAssetRef<AdventureWorldMap>       _pWorldMap; ///< 탑 · 사당 정의(진행은 `_worldMap` 사본이 가진다)
         BoundAssetRef<AdventureDungeonCatalog> _pDungeonCatalog;
         BoundAssetRef<ScheduleCatalog>         _pVillagerCatalog;
+        BoundAssetRef<ElementRuleCatalog>      _pElementTable;
         PROPERTY( Transient )
         ScheduleSimulation _villagers; ///< `_pVillagerCatalog` 를 빌린다 — 그 뒤에 선언한다. 상태는 유물 시각에서 다시 세우므로 저장하지 않는다
         PROPERTY( CustomState )
@@ -351,9 +399,15 @@ namespace sw
         PROPERTY( RuntimeState )
         AdventureRelicState _relicState{};
         PROPERTY( RuntimeState )
+        AdventureShadowWorld _shadowWorld{};
+        PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )
         float2 _commandMove{ 0.0f, 0.0f }; ///< 마지막 입력 명령의 이동 축(다음 걸음이 덮기 전에 읽는다)
+        PROPERTY( RuntimeState )
+        float2 _shorePosition{ 0.0f, 0.0f }; ///< 물 밖에 마지막으로 선 자리. 물에 빠지면 여기로 돌아온다
+        PROPERTY( RuntimeState )
+        AdventureOrbReward _orbReward{ AdventureOrbReward::HeartContainer }; ///< 야영지에서 증표로 받을 그릇
         PROPERTY( RuntimeState )
         FacingDirection _facing{ FacingDirection::Right };
         PROPERTY( RuntimeState )
@@ -397,8 +451,11 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bPowerUseQueued : 1; ///< 다음 걸음이 쓸 능력 누름
         PROPERTY( RuntimeState )
-        uint8                  _bStowQueued : 1; ///< 다음 걸음이 쓸 장비 넣기 · 꺼내기 누름
-        [[maybe_unused]] uint8 _reserved    : 2;
+        uint8 _bStowQueued : 1; ///< 다음 걸음이 쓸 장비 넣기 · 꺼내기 누름
+        PROPERTY( RuntimeState )
+        uint8 _bSwapOrbRewardQueued : 1; ///< 다음 걸음이 쓸 증표 보상 바꾸기 누름
+        PROPERTY( RuntimeState )
+        uint8 _bSprintHeld : 1; ///< 마지막 입력 명령에서 질주를 누르고 있다
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 매칭 규칙 편집 창 시나리오(editor/match_rule_edit)의 원본 — 실력을 보는 일대일 모드와 둘이 함께 드는 모드 -->
+<MatchModeCatalog>
+	<Mode id="duel" teamCount="2" teamSize="1" maxWait="20000" matchTimeLimit="600000" ratingStat="duel_rating" baseRatingWindow="100" ratingWindowPerSecond="25" maxRatingWindow="1000"/>
+	<Mode id="raid" teamCount="1" teamSize="4" matchTimeLimit="1800000"/>
+</MatchModeCatalog>

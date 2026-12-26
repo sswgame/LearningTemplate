@@ -9,8 +9,8 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchModeCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
-#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchModeCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerRoster.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchStateStore.h"

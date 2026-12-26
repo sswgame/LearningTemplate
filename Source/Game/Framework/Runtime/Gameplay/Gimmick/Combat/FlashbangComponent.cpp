@@ -16,6 +16,7 @@
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
@@ -44,7 +45,7 @@ namespace sw
 
             static const hashed_string& getCueName()
             {
-                static const hashed_string s_name( "Explosion" );
+                static const hashed_string s_name( ExplosiveBarrelComponent::kBlastKind );
                 return s_name;
             }
         };

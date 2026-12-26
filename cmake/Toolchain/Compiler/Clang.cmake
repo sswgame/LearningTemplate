@@ -20,7 +20,7 @@ else()
 endif()
 
 # ------------------------------------------------------------------------------
-# 소스 경로 — `__FILE__` · `__builtin_FILE`(SourceLocation) · 함수 이름 속 람다 위치를 저장소 루트 기준 상대 경로(`Source/…` · `Test/…`)로 적는다.
+# 소스 경로 — `__FILE__` · `__builtin_FILE`(source_location) · 함수 이름 속 람다 위치를 저장소 루트 기준 상대 경로(`Source/…` · `Test/…`)로 적는다.
 # 없으면 배포 바이너리에 빌드 기계의 절대 경로가 남는다(shipping-check 가 본다). -ffile-prefix-map 은 쓰지 않는다 — 디버그 정보(PDB · DWARF)까지 바뀌어
 # 디버거가 소스를 못 찾는다. 디버그 정보는 배포물 밖이다(PDB 는 /PDBALTPATH, ELF 는 sw_split_shipping_debug_info).
 # Windows 대상의 `__FILE__` 구분자는 `\` 다(이 플래그가 -ffile-reproducible 을 함께 켠다).

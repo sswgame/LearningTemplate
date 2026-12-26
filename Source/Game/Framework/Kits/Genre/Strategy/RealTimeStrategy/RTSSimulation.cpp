@@ -20,19 +20,19 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
-#include <algorithm>
-
 namespace sw
 {
     namespace
     {
         struct RTSSimulationInternal
         {
-            static constexpr float32 kWallPriorityPenalty = 200.0f; ///< 자동 목표에서 성벽 · 성문을 건물보다 뒤에 둔다
-            static constexpr float32 kMaxUnitExtent       = 4.5f;   ///< 버킷 조회에 더하는 몸 크기의 상한(건물 한 변의 절반)
-            static constexpr uint32  kMinUnitStateBytes   = 128;    ///< 유닛 하나의 상태가 최소한 차지하는 바이트 수(개수 상한 계산용)
-            static constexpr uint32  kMinOrderStateBytes  = 34;     ///< 명령 하나의 상태가 최소한 차지하는 바이트 수
-            static constexpr uint32  kMinPlayerStateBytes = 27;     ///< 플레이어 하나의 최소 바이트 — 시작 위치(12) + 보급(8) + 팀(4) + 알림 걸음 있음(1) + 깃발(2)
+            static constexpr float32 kWallPriorityPenalty  = 200.0f; ///< 자동 목표에서 성벽 · 성문을 건물보다 뒤에 둔다
+            static constexpr float32 kMaxUnitExtent        = 4.5f;   ///< 버킷 조회에 더하는 몸 크기의 상한(건물 한 변의 절반)
+            static constexpr float32 kStepMoveSlack        = 1.0f;   ///< 버킷은 걸음 시작의 자리라, 걸음 중에 움직인 만큼 더 본다
+            static constexpr float32 kPlacementRadiusScale = 0.9f;   ///< 건물 자리를 막는 지상 유닛의 반지름 비율(스치는 것은 놓게 한다)
+            static constexpr uint32  kMinUnitStateBytes    = 128;    ///< 유닛 하나의 상태가 최소한 차지하는 바이트 수(개수 상한 계산용)
+            static constexpr uint32  kMinOrderStateBytes   = 34;     ///< 명령 하나의 상태가 최소한 차지하는 바이트 수
+            static constexpr uint32  kMinPlayerStateBytes  = 27;     ///< 플레이어 하나의 최소 바이트 — 시작 위치(12) + 보급(8) + 팀(4) + 알림 걸음 있음(1) + 깃발(2)
 
             static void serializeOrder( StateIO& io, const RTSCatalog* pCatalog, RTSOrder& order, vector<uint8>& outListFlowFieldOrder )
             {
@@ -84,7 +84,6 @@ namespace sw
                 io.value( unit._cell );
                 io.value( unit._id );
                 io.value( unit._attackTarget );
-                io.value( unit._gatherTarget );
                 io.value( unit._harvester );
                 io.value( unit._builder );
                 io.value( unit._linkedResource );
@@ -225,6 +224,7 @@ namespace sw
         , _land{}
         , _winningTeam{ kNoTeam }
         , _landRevision{ 0 }
+        , _mobileExtent{ 0.0f }
         , _bMatchOver{ SW_FALSE }
     {
         [[maybe_unused]] const bool bGroundGrid = _grid.initialize( width, height, 1.0f, float3{ 0.0f, 0.0f, 0.0f } );
@@ -382,9 +382,8 @@ namespace sw
         _listPlayer[static_cast<size_t>( player )]._listResearch.push_back( researchID );
         for ( RTSUnit& unit : _listUnit )
         {
-            const bool bOwnedMobile = unit._bAlive != SW_FALSE && unit._owner == player && unit.isMobile();
-            if ( bOwnedMobile )
-                applyAgentSettings( unit );
+            if ( unit._bAlive != SW_FALSE && unit._owner == player )
+                applyResearch( unit );
         }
         return true;
     }
@@ -490,25 +489,27 @@ namespace sw
         return best;
     }
 
-    float32 RTSSimulation::computeBonus( const RTSUnit& unit, float32 RTSUnitDef::* bonus ) const
+    void RTSSimulation::applyResearch( RTSUnit& unit )
     {
-        const RTSPlayer* pPlayer = findPlayer( unit._owner );
-        float32          total   = 0.0f;
-        if ( pPlayer == nullptr )
-            return total;
-        for ( const hashed_string& researchID : pPlayer->_listResearch )
+        unit._bonus = RTSResearchBonus{};
+        if ( const RTSPlayer* pPlayer = findPlayer( unit._owner ) )
         {
-            const RTSUnitDef* pResearch = _pCatalog->find( researchID );
-            if ( pResearch == nullptr )
-                continue;
-            if ( pResearch->_listAffects.empty() || VectorUtil::contains( pResearch->_listAffects, unit._pDef->_id ) )
-                total += pResearch->*bonus;
+            for ( const hashed_string& researchID : pPlayer->_listResearch )
+            {
+                const RTSUnitDef* pResearch = _pCatalog->find( researchID );
+                if ( pResearch == nullptr )
+                    continue;
+                if ( pResearch->_listAffects.empty() == false && VectorUtil::contains( pResearch->_listAffects, unit._pDef->_id ) == false )
+                    continue;
+                unit._bonus._damage += pResearch->_damageBonus;
+                unit._bonus._armor += pResearch->_armorBonus;
+                unit._bonus._range += pResearch->_rangeBonus;
+                unit._bonus._sight += pResearch->_sightBonus;
+                unit._bonus._speed += pResearch->_speedBonus;
+            }
         }
-        return total;
-    }
-
-    void RTSSimulation::applyAgentSettings( RTSUnit& unit )
-    {
+        if ( unit.isMobile() == false )
+            return;
         NavAgentSettings agentSettings;
         agentSettings._radius   = unit._pDef->_radius;
         agentSettings._maxSpeed = MathUtil::max( 0.01f, computeSpeed( unit ) );
@@ -635,11 +636,11 @@ namespace sw
         unit._hp               = pDef->_hp;
         unit._resourceLeft     = pDef->_resourceAmount;
         unit._linkedResource   = linkedResource;
+        applyResearch( unit );
         if ( pDef->isMobile() )
         {
             const bool bSnapped = getDomainGrid( *pDef ).isWalkable( _grid.computeCell( position ) ) == false;
             unit._position      = bSnapped ? _grid.computeCellCenter( cell ) : float3{ position._x, 0.0f, position._z };
-            applyAgentSettings( unit );
             unit._agent.setPosition( unit._position );
         }
         else
@@ -728,8 +729,13 @@ namespace sw
 
     void RTSSimulation::queryUnits( const float3& center, float32 radius, vector<RTSUnitID>& outListUnit ) const
     {
+        collectUnitsNear( center, radius, RTSSimulationInternal::kMaxUnitExtent, outListUnit );
+    }
+
+    void RTSSimulation::collectUnitsNear( const float3& center, float32 radius, float32 maxExtent, vector<RTSUnitID>& outListUnit ) const
+    {
         outListUnit.clear();
-        _buckets.forEachSlotNear( _grid, center, radius + RTSSimulationInternal::kMaxUnitExtent,
+        _buckets.forEachSlotNear( _grid, center, radius + maxExtent,
                                   [&]( int32 slot )
         {
             const RTSUnit& unit = _listUnit[static_cast<size_t>( slot )];
@@ -807,7 +813,7 @@ namespace sw
     {
         const RTSPlayer* pA = findPlayer( playerA );
         const RTSPlayer* pB = findPlayer( playerB );
-        return pA != nullptr && pB != nullptr && isHostileTeam( pA->_team, pB->_team );
+        return pA != nullptr && pB != nullptr && TeamAttitudeInfo::isHostileTeam( pA->_team, pB->_team );
     }
 
     bool RTSSimulation::canAttack( const RTSUnit& attacker, const RTSUnit& target ) const
@@ -851,6 +857,10 @@ namespace sw
 
     RTSUnitID RTSSimulation::findAutoTarget( const RTSUnit& unit, float32 radius )
     {
+        // 저장되는 걸음 수와 슬롯 번호로 차례를 정해, 이어 읽은 판과 락스텝 상대도 같은 걸음에 찾는다.
+        const uint64 intervalSteps = static_cast<uint64>( MathUtil::max( 1.0f, _settings._autoTargetInterval.toSecondsFloat32() / _settings._fixedStep + 0.5f ) );
+        if ( ( _stepCount.getTicks() + unit._id.index() ) % intervalSteps != 0 )
+            return RTSUnitID{};
         queryUnits( unit._position, radius + ( unit.isMobile() ? unit._pDef->_radius : 0.0f ), _listQueryScratch );
         RTSUnitID bestID{};
         float32   bestScore = MathUtil::kMaxFloat;
@@ -892,7 +902,7 @@ namespace sw
         const RTSPlayer* pPlayer = findPlayer( player );
         if ( pPlayer == nullptr )
             return false;
-        if ( unit._owner != kNoOwner && isFriendlyTeam( _listPlayer[static_cast<size_t>( unit._owner )]._team, pPlayer->_team ) )
+        if ( unit._owner != kNoOwner && TeamAttitudeInfo::isFriendlyTeam( _listPlayer[static_cast<size_t>( unit._owner )]._team, pPlayer->_team ) )
             return true;
         const int32 team = pPlayer->_team; // 칸마다 플레이어를 다시 찾지 않는다
         if ( unit.isMobile() )
@@ -1174,12 +1184,8 @@ namespace sw
 
     int32 RTSSimulation::countPassengers( RTSUnitID containerID ) const
     {
-        int32 count = 0;
-        for ( const RTSUnit& unit : _listUnit )
-        {
-            count += unit._bAlive != SW_FALSE && unit._container == containerID ? 1 : 0;
-        }
-        return count;
+        const RTSUnit* pContainer = findUnit( containerID );
+        return pContainer != nullptr ? static_cast<int32>( pContainer->_listPassenger.size() ) : 0;
     }
 
     void RTSSimulation::updateEnter( RTSUnit& unit, RTSOrder& order )
@@ -1209,8 +1215,8 @@ namespace sw
         const RTSUnitID containerID = pTarget->_id;
         clearOrders( unit );
         unit._attackTarget = RTSUnitID{};
-        unit._container    = containerID;
         unit._position     = pTarget->_position;
+        setContainer( unit, containerID );
     }
 
     void RTSSimulation::captureBuilding( RTSUnit& building, int32 newOwner )
@@ -1218,13 +1224,6 @@ namespace sw
         const int32 previousOwner = building._owner;
         // 앞 주인의 주문 · 생산 · 보급 예약은 버린다(레드얼렛의 점령). 안에 있던 유닛은 먼저 내보낸다.
         (void)unloadAll( building._id );
-        for ( RTSUnit& worker : _listUnit )
-        {
-            // 빼앗긴 정제소에서 캐던 일꾼은 멈춘다. 남의 정제소에서 계속 캐지 않는다.
-            const bool bCaptured = worker._owner != newOwner && worker._gatherTarget == building._id;
-            if ( worker._bAlive != SW_FALSE && bCaptured )
-                clearOrders( worker );
-        }
         clearOrders( building );
         building._listProduction.clear();
         building._productionTimer = 0.0f;
@@ -1234,6 +1233,7 @@ namespace sw
         building._attackTarget    = RTSUnitID{};
         building._charge          = 0.0f;
         building._owner           = newOwner;
+        applyResearch( building ); // 새 주인의 연구를 받는다
 
         _listPlayer[static_cast<size_t>( newOwner )]._bHadBuilding = SW_TRUE;
         pushEvent( RTSEvent::Kind::Captured, previousOwner, building._id, building._pDef->_id );
@@ -1276,11 +1276,23 @@ namespace sw
                 return false; // 뭍이 멀면 탄 채로 둔다(수송선 · 수송기)
             position = _grid.computeCellCenter( cell );
         }
-        passenger._container    = RTSUnitID{};
+        setContainer( passenger, RTSUnitID{} );
         passenger._attackTarget = RTSUnitID{};
         passenger._position     = position;
         passenger._agent.setPosition( position );
         return true;
+    }
+
+    void RTSSimulation::setContainer( RTSUnit& passenger, RTSUnitID containerID )
+    {
+        if ( RTSUnit* pPrevious = findUnitMutable( passenger._container ) )
+            VectorUtil::removeSingle( pPrevious->_listPassenger, passenger._id );
+        passenger._container = containerID;
+        if ( RTSUnit* pNext = findUnitMutable( containerID ) )
+        {
+            vector<RTSUnitID>& listPassenger = pNext->_listPassenger;
+            listPassenger.insert( VectorUtil::lowerBoundBy<&RTSUnitID::index>( listPassenger, passenger._id.index() ), passenger._id ); // 내리는 차례가 탄 차례가 아니라 슬롯 순서다(복원한 판과 같다)
+        }
     }
 
     int32 RTSSimulation::unloadAll( RTSUnitID containerID )
@@ -1288,12 +1300,12 @@ namespace sw
         const RTSUnit* pContainer = findUnit( containerID );
         if ( pContainer == nullptr )
             return 0;
-        int32 count = 0;
-        for ( RTSUnit& unit : _listUnit )
+        int32                   count         = 0;
+        const vector<RTSUnitID> listPassenger = pContainer->_listPassenger; // 내리면서 목록이 줄어 사본으로 돈다
+        for ( const RTSUnitID passengerID : listPassenger )
         {
-            if ( unit._bAlive == SW_FALSE || unit._container != containerID )
-                continue;
-            if ( unload( unit, *pContainer ) )
+            RTSUnit* pPassenger = findUnitMutable( passengerID );
+            if ( pPassenger != nullptr && unload( *pPassenger, *pContainer ) )
                 ++count;
         }
         return count;
@@ -1327,7 +1339,7 @@ namespace sw
         const RTSUnit* pContainer = findUnit( unit._container );
         if ( pContainer == nullptr )
         {
-            unit._container = RTSUnitID{};
+            setContainer( unit, RTSUnitID{} );
             return;
         }
         unit._position = pContainer->_position;
@@ -1422,7 +1434,7 @@ namespace sw
             }
             if ( listMember.empty() )
                 return 0;
-            std::stable_sort( listMember.begin(), listMember.end(), [this]( RTSUnitID left, RTSUnitID right )
+            VectorUtil::sort<SortStability::Stable>( listMember, [this]( RTSUnitID left, RTSUnitID right )
             { return computeRange( *findUnit( left ) ) < computeRange( *findUnit( right ) ); } );
             centroid *= 1.0f / static_cast<float32>( listMember.size() );
             const float3  forward = float3{ target._x - centroid._x, 0.0f, target._z - centroid._z }.normalizedOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kCoarseEpsilon );
@@ -1599,8 +1611,10 @@ namespace sw
             return;
         }
         const bool bExtractor = pTarget->_pDef->_bExtractor != SW_FALSE;
+        const bool bForeign   = bExtractor && pTarget->_owner != unit._owner; // 명령 뒤에 빼앗긴 정제소다(대기열에 둔 명령도 여기서 걸린다)
         RTSUnit*   pSource    = bExtractor ? findUnitMutable( pTarget->_linkedResource ) : pTarget;
-        if ( pSource == nullptr || pSource->_resourceLeft <= 0 )
+        const bool bExhausted = pSource == nullptr || pSource->_resourceLeft <= 0;
+        if ( bForeign || bExhausted )
         {
             finishOrder( unit );
             return;
@@ -1880,17 +1894,47 @@ namespace sw
             }
             return false;
         }
-        if ( GridTopology::isEveryCellInRect( cell, footprintSize, [this]( int32 x, int32 y )
-        { return _grid.isWalkable( x, y ); } ) == false )
+        if ( isGroundFree( buildingID, cell, footprint ) == false )
             return false;
         for ( const RTSUnit& unit : _listUnit )
         {
             const bool bBlockingUnit = unit._bAlive && unit.isMobile() && unit._id != ignoreUnit && unit.isGroundUnit() && unit.isContained() == false &&
-                                       computeRectDistance( unit._position, cell, footprint ) < unit._pDef->_radius * 0.9f;
+                                       computeRectDistance( unit._position, cell, footprint ) < unit._pDef->_radius * RTSSimulationInternal::kPlacementRadiusScale;
             if ( bBlockingUnit )
                 return false;
         }
-        return overlapsOpenGate( cell, footprint ) == false && hasRequiredCoast( buildingID, cell, footprint );
+        return overlapsOpenGate( cell, footprint ) == false;
+    }
+
+    bool RTSSimulation::isGroundFree( const hashed_string& buildingID, const int2& cell, int32 footprint ) const
+    {
+        const bool bFree = GridTopology::isEveryCellInRect( cell, int2{ footprint, footprint }, [this]( int32 x, int32 y )
+        { return _grid.isInside( x, y ) && _grid.isWalkable( x, y ) && _land.isUsable( x, y ); } );
+        return bFree && hasRequiredCoast( buildingID, cell, footprint );
+    }
+
+    void RTSSimulation::collectOccupiedCells( vector<uint8>& outListOccupied ) const
+    {
+        outListOccupied.assign( static_cast<size_t>( _grid.getWidth() ) * static_cast<size_t>( _grid.getHeight() ), SW_FALSE );
+        for ( const RTSUnit& unit : _listUnit )
+        {
+            if ( unit._bAlive == SW_FALSE || unit.isContained() )
+                continue;
+            const bool bGroundMobile = unit.isMobile() && unit.isGroundUnit();
+            if ( bGroundMobile == false && unit._bOpen == SW_FALSE )
+                continue;
+            // 발자국까지 거리는 그 칸들까지 거리의 최솟값이라, 유닛마다 닿는 칸만 칠하면 자리마다 재는 것과 같다.
+            const float32 reach    = unit._pDef->_radius * RTSSimulationInternal::kPlacementRadiusScale;
+            const int32   cellSpan = bGroundMobile ? static_cast<int32>( reach / _grid.getCellSize() ) + 1 : 0;
+            const int2    origin   = bGroundMobile ? _grid.computeCell( unit._position ) - int2{ cellSpan, cellSpan } : unit._cell;
+            const int32   size     = bGroundMobile ? cellSpan * 2 + 1 : unit._pDef->_footprint;
+            GridTopology::forEachCellInRect( origin, int2{ size, size }, [&]( int32 x, int32 y )
+            {
+                const bool bTouched = bGroundMobile == false || computeRectDistance( unit._position, int2{ x, y }, 1 ) < reach;
+                if ( bTouched && _grid.isInside( x, y ) )
+                    outListOccupied[static_cast<size_t>( _grid.computeIndex( int2{ x, y } ) )] = SW_TRUE;
+            } );
+        }
     }
 
     bool RTSSimulation::tryGetBuildSite( const hashed_string& buildingID, const float3& nearPosition, int32 minRadius, int32 maxRadius, int2& outCell ) const
@@ -1919,6 +1963,11 @@ namespace sw
         }
         const int32 footprint = pDef->_footprint;
         const int2  center    = _grid.computeCell( nearPosition );
+
+        vector<uint8> listOccupied;
+        collectOccupiedCells( listOccupied );
+        const auto isFree = [this, &listOccupied]( int32 x, int32 y )
+        { return listOccupied[static_cast<size_t>( _grid.computeIndex( int2{ x, y } ) )] == SW_FALSE; };
         for ( int32 ring = MathUtil::max( 0, minRadius ); ring <= maxRadius; ++ring )
         {
             for ( int32 offsetY = -ring; offsetY <= ring; ++offsetY )
@@ -1928,7 +1977,8 @@ namespace sw
                     if ( MathUtil::max( MathUtil::abs( offsetX ), MathUtil::abs( offsetY ) ) != ring )
                         continue;
                     const int2 cell{ center._x + offsetX - footprint / 2, center._y + offsetY - footprint / 2 };
-                    if ( canPlaceBuilding( buildingID, cell ) == false )
+                    const bool bPlaceable = isGroundFree( buildingID, cell, footprint ) && GridTopology::isEveryCellInRect( cell, int2{ footprint, footprint }, isFree );
+                    if ( bPlaceable == false )
                         continue;
                     // 둘레 한 셀은 비워 둔다. 경로를 막지 않기 위해서다.
                     const int2 ringOrigin{ cell._x - 1, cell._y - 1 };
@@ -2018,6 +2068,7 @@ namespace sw
             if ( unit._bAlive && unit.isContained() == false )
                 _buckets.insert( static_cast<int32>( index ), _grid.computeCell( unit._position ) );
         }
+        _mobileExtent = _pCatalog->computeMaxMobileRadius() + RTSSimulationInternal::kStepMoveSlack;
     }
 
     // ------------------------------------------------------------------------------
@@ -2160,7 +2211,7 @@ namespace sw
         const RTSOrder* pOrder = unit.findOrder();
         if ( pOrder == nullptr || pOrder->_type != RTSOrderKind::Gather )
         {
-            queryUnits( unit._position, unit._pDef->_radius * 2.0f, _listQueryScratch );
+            collectUnitsNear( unit._position, unit._pDef->_radius * 2.0f, _mobileExtent, _listQueryScratch ); // 건물은 쓰지 않으므로 건물 크기만큼 멀리 볼 일이 없다
             for ( const RTSUnitID otherID : _listQueryScratch )
             {
                 const RTSUnit* pOther         = findUnit( otherID );
@@ -2358,12 +2409,14 @@ namespace sw
         }
         else
         {
-            for ( RTSUnit& passenger : _listUnit )
+            const vector<RTSUnitID> listPassenger = unit._listPassenger; // 죽으면서 목록에서 빠져 사본으로 돈다
+            for ( const RTSUnitID passengerID : listPassenger )
             {
-                if ( passenger._bAlive != SW_FALSE && passenger._container == unit._id )
-                    killUnit( passenger, killerID );
+                if ( RTSUnit* pPassenger = findUnitMutable( passengerID ) )
+                    killUnit( *pPassenger, killerID );
             }
         }
+        setContainer( unit, RTSUnitID{} );
         releaseAllOrders( unit );
         unit._agent.stop();
         if ( unit.isMobile() == false && unit._pDef->_bExtractor == SW_FALSE )
@@ -2573,19 +2626,22 @@ namespace sw
                 _waterGrid.setBlocked( x, y, isWater( x, y ) == false );
             }
         }
-        restoreAgents( listFlowFieldOrder );
+        restoreUnits( listFlowFieldOrder );
         rebuildBuckets();
     }
 
-    void RTSSimulation::restoreAgents( const vector<uint8>& listFlowFieldOrder )
+    void RTSSimulation::restoreUnits( const vector<uint8>& listFlowFieldOrder )
     {
         size_t flowFieldOrderIndex = 0;
         for ( RTSUnit& unit : _listUnit )
         {
-            if ( unit._bAlive != SW_FALSE && unit.isMobile() )
+            if ( unit._bAlive != SW_FALSE )
             {
-                applyAgentSettings( unit );
-                unit._agent.setPosition( unit._position );
+                applyResearch( unit );
+                if ( unit.isMobile() )
+                    unit._agent.setPosition( unit._position );
+                if ( RTSUnit* pContainer = findUnitMutable( unit._container ) )
+                    pContainer->_listPassenger.push_back( unit._id ); // 슬롯 순서로 돈다
             }
             for ( RTSOrder& order : unit._listOrder )
             {

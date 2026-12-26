@@ -3,6 +3,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 #include "Engine/Rendering/Renderer/VFX/VFXParticleRenderer.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 
@@ -21,7 +22,7 @@ SW_TEST_CASE( VFXParticleRendererTest, ShaderReadsOrderRangeFromFlags )
     SW_EXPECT_TRUE( shaderslot::kParticleOrderBuffer < shaderslot::kInstanceBuffer );
     SW_EXPECT_TRUE( shaderslot::kParticleOrderBuffer < shaderslot::kSRVSlotCount );
 
-    const string particleText = test::EngineShaderText::read( "particle.hlsl" );
+    const string particleText = test::EngineShaderText::read( "surface/particle.hlsl" );
     SW_REQUIRE_FALSE( particleText.empty() );
     fixed_string<constant::buffer::kMax128> declaration;
     formatTruncated( declaration, "SW_DECLARE_STRUCTURED_BUFFER( uint, %#, SW_SLOT_PARTICLE_ORDER_SRV );", shaderslot::resname::kParticleOrder );
@@ -34,7 +35,7 @@ SW_TEST_CASE( VFXParticleRendererTest, ShaderReadsOrderRangeFromFlags )
 /** @brief [VFXParticleRendererTest] GPU 정렬 한도(C++ 로드 검사)와 정렬 셰이더의 워크그룹 크기가 같고, 셰이더의 모드 값이 VFXSortMode 와 같다(PS-3 계약). */
 SW_TEST_CASE( VFXParticleRendererTest, GPUSortLimitMatchesShader )
 {
-    const string sortText = test::EngineShaderText::read( "vfx/vfx_particle_sort.hlsl" );
+    const string sortText = test::EngineShaderText::read( "effects/vfx_particle_sort.hlsl" );
     SW_REQUIRE_FALSE( sortText.empty() );
     // 한도는 C++ 와 셰이더가 binding_slots.hlsli 의 같은 정의를 받는다. 정렬 셰이더가 그 정의를 넘기는지만 본다.
     SW_EXPECT_TRUE( test::EngineShaderText::findTokenAfter(sortText, "#define SW_SORT_MAX_ELEMENTS" ) == "SW_GPU_SORT_GROUP_ELEMENTS" );
@@ -57,6 +58,48 @@ SW_TEST_CASE( VFXParticleRendererTest, RibbonWithFewParticlesDrawsNothing )
     SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( true, 5u ), 4u );
     SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( false, 0u ), 0u );
     SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( false, 5u ), 5u );
+}
+
+/**
+ * @brief [VFXParticleRendererTest] CPU 방출기의 입자는 넘겨받은 그 방출기의 시작 칸에 쓰이고 GPU 방출기는 쓰지 않는다 — 시작 칸은 그리기 기록을 만든 쪽 하나가 정한다
+ * @details 업로드 메모리에 바로 쓰는 본문(`RHIStructuredBuffer::fill`)이라 이어 붙인 사본이 따로 없다. 변이: 쓰는 쪽이 시작 칸을 다시 누적하면 방출기 차례로 놓여 그리기 기록의 구간과 어긋난다.
+ */
+SW_TEST_CASE( VFXParticleRendererTest, CPUParticlesAreCopiedToTheirBatchBase )
+{
+    // 입자마다 위치 x 에 제 번호를 적는다
+    const auto makeCPUBatch = []( uint32 firstNumber, uint32 count )
+    {
+        vector<GPUParticle> listParticle( count );
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            listParticle[index]._positionSize._x = static_cast<float32>( firstNumber + index );
+        }
+        GPUParticleBatch batch;
+        batch._source = GPUParticleBatch::Source{ make_shared<const vector<GPUParticle>>( listParticle ) };
+        return batch;
+    };
+    vector<GPUParticleBatch> listBatch;
+    listBatch.push_back( makeCPUBatch( 0u, 2u ) );
+    GPUParticleBatch gpuBatch;
+    gpuBatch._source = GPUParticleBatch::Source{ VFXGPUEmitterRequest{} };
+    listBatch.push_back( gpuBatch );
+    listBatch.push_back( makeCPUBatch( 2u, 3u ) );
+
+    constexpr uint32    kParticleCount = 5u;
+    vector<GPUParticle> listCopied( kParticleCount + 1u ); // 끝 칸은 넘겨 쓰는지 본다
+    listCopied[kParticleCount]._positionSize._x = -1.0f;
+    // 방출기 차례와 다른 시작 칸: 첫 방출기는 3 부터, 셋째는 0 부터다
+    vector<uint32> listBatchBase;
+    listBatchBase.push_back( 3u );
+    listBatchBase.push_back( constant::invalid_index::kUint32 );
+    listBatchBase.push_back( 0u );
+    VFXParticleRenderer::copyCPUParticles( listBatch, listBatchBase, listCopied.data() );
+    const uint32 arrExpected[kParticleCount] = { 2u, 3u, 4u, 0u, 1u };
+    for ( uint32 index = 0; index < kParticleCount; ++index )
+    {
+        SW_EXPECT_EQUAL( arrExpected[index], static_cast<uint32>( listCopied[index]._positionSize._x ) );
+    }
+    SW_EXPECT_TRUE( listCopied[kParticleCount]._positionSize._x < 0.0f );
 }
 
 SW_TEST_FILE_END()

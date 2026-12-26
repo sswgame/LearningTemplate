@@ -12,7 +12,7 @@
 # 훑고(CONFIGURE_DEPENDS — 빌드마다 훑기 한 번), 소스 · 헤더 목록은 모두 이 목록을 걸러 얻는다. 언리얼 UBT 도 모듈 폴더를 한 번 훑어
 # 캐시(DirectoryItem)한 것을 나눠 쓴다. 대가는 뿌리 아래 아무 파일(.md 등)을 더하거나 지워도 다시 구성한다는 것이다.
 #
-# 뿌리는 `Source/` · 개발 구성의 `Test/` 와, 부르는 쪽이 `sw_add_source_tree_root` 로 더한 폴더(시나리오의 `Content_Dev/automation` — `Content/` 전체는
+# 뿌리는 `Source/` · 개발 구성의 `Test/` 와, 부르는 쪽이 `sw_add_source_tree_root` 로 더한 폴더(도메인마다 시나리오의 `dev/automation` — `Content/` 전체는
 # 에셋이라 훑지 않는다)다. `Source/` 는 include 때 훑고(ExcludedSources 가 목록을 바로 읽는다) 나머지는 처음 걸러 낼 때 훑는다.
 # 이 뿌리들 아래를 `file(GLOB … CONFIGURE_DEPENDS)` 로 직접 훑는 코드는 빌드가 멈춘다(`sw_add_configure_glob_check` — 생성된 VerifyGlobs.cmake 를 본다).
 # ------------------------------------------------------------------------------
@@ -126,7 +126,7 @@ function(sw_get_source_tree_files_internal OUT_FILES DIRECTORY RECURSE)
 endfunction()
 
 # 테스트 소스 판정 하나(절대 경로 정규식). `Test/` 아래 전부다.
-# 파이썬 판정은 Scripts/common/project_paths.py 의 `is_test_path`, C++ 판정은 Core/Base/DevSourcePath.h 의 `isTestSourcePath` 이고 셋이 같은 자리를 본다.
+# 파이썬 판정은 Scripts/common/project_paths.py 의 `is_test_path`, C++ 판정은 Core/Base/SourcePathUtil.h 의 `SourcePathUtil::isTestSourcePath` 이고 셋이 같은 자리를 본다.
 sw_escape_regex(repository_regex "${CMAKE_SOURCE_DIR}")
 set(SW_TEST_SOURCE_REGEX "^${repository_regex}/Test/")
 unset(repository_regex)
@@ -143,20 +143,6 @@ function(sw_get_module_folder_regex OUT_VAR DIRECTORY)
 		set(directory_regex "(${directory_regex}|${mirror_regex})")
 	endif()
 	set(${OUT_VAR} "^${directory_regex}" PARENT_SCOPE)
-endfunction()
-
-# PATH(절대 경로)의 모듈 폴더 DIRECTORY(`Source/` 아래) 기준 상대 경로(OUT_VAR). PATH 가 짝 `Test/Unit/<같은 경로>` 아래면 그 짝 기준이다.
-function(sw_get_module_relative_path OUT_VAR DIRECTORY PATH)
-	string(LENGTH "${SW_SOURCE_TREE_ROOT}" root_length)
-	string(SUBSTRING "${DIRECTORY}" ${root_length} -1 relative_directory)
-	set(mirror_directory "${SW_UNIT_TEST_ROOT}${relative_directory}")
-	string(FIND "${PATH}" "${mirror_directory}/" mirror_position)
-	if(mirror_position EQUAL 0)
-		file(RELATIVE_PATH relative_path "${mirror_directory}" "${PATH}")
-	else()
-		file(RELATIVE_PATH relative_path "${DIRECTORY}" "${PATH}")
-	endif()
-	set(${OUT_VAR} "${relative_path}" PARENT_SCOPE)
 endfunction()
 
 # sw_glob_source_tree(<OUT_VAR> [RECURSE] [RELATIVE <폴더>] <패턴>...)

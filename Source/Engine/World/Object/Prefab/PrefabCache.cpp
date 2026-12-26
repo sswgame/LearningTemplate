@@ -29,8 +29,8 @@
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
-#include "Engine/World/Object/Prefab/PrefabOverrides.h"
 #include "Engine/World/Object/Prefab/PrefabPathStack.h"
+#include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
 
 /**
  * @file PrefabCache.cpp
@@ -656,7 +656,7 @@ namespace sw
                 continue;
             }
             PrefabCacheInternal::attachNestedInstance( pPart, pParent, node._attachKey );
-            registry.registerNestedPart( pPart->getObjectID(), pRoot->getObjectID(), node._prefabPath, partKey );
+            registry.registerNestedPart( pPart->getObjectID(), pRoot->getObjectID(), node._prefabPath, partKey, pSource != nullptr ? pSource->getSourceHash() : 0 );
             inoutListSpawnedPath.push_back( partPath );
             listCreated[index] = pPart;
             --result._skippedCount;
@@ -864,15 +864,5 @@ namespace sw
         (void)_pTable->eraseIf( [&cacheKey]( const string& key, const PrefabAsset& asset )
         { return key == cacheKey || PrefabCacheInternal::usesOtherPrefab( asset ); } );
         return bCached ? ReloadResult::Reloaded : ReloadResult::NotTracked; // 버린 칸은 다음 로드가 새 파일로 채운다
-    }
-
-    shared_ptr<const PrefabAsset> AssetRefCache<PrefabAsset>::acquire( string_view path )
-    {
-        return engine::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( path );
-    }
-
-    PrefabHandle AssetRefCache<PrefabAsset>::request( string_view path )
-    {
-        return engine::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().request( path );
     }
 } // namespace sw

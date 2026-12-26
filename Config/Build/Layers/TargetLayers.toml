@@ -1,4 +1,4 @@
-# 타깃 경계 표 — 읽는 곳은 린트 `layers` 의 `targets` 갈래(Scripts/common/target_rules.py). `Source/` 가 모든 타깃의 include 루트라, 폴더 층 표(EngineLayers · EditorLayers)가 보지 못하는 타깃 사이 include 는
+# 타깃 경계 표 — 읽는 곳은 린트 `layers` 의 `targets` 갈래(Scripts/common/layer_rules.py). `Source/` 가 모든 타깃의 include 루트라, 폴더 층 표(EngineLayers · EditorLayers)가 보지 못하는 타깃 사이 include 는
 # 헤더만 쓰면 컴파일 · 링크가 된다. 그래서 타깃마다 "보면 안 되는 경로" 를 적고, 린트가 include 그래프를 끝까지 따라가 거기 닿는 파일을 막는다.
 # 언리얼 Build.cs 가 선언한 모듈 폴더만 include 경로에 싣는 것과 같은 자리다(기억).
 #
@@ -52,7 +52,7 @@ server = ["Dev/Game", "Host/App", "Editor", "Game/Framework", "Game/Samples", "P
 # 디버그 그리기(`Engine/Rendering/Graphics/DebugDraw`)도 보지 않는다 — 모습을 디버그 선으로 내면 그리기가 없는 배포에서 판이 사라진다. 모습은 프리팹(`PrefabViewPool` · `PrefabPool`)으로 보이고,
 # 게임의 개발 전용 `Dev/` 만 아래 `[devAllow]` 가 연다(언리얼 `ENABLE_DRAW_DEBUG` 가 배포에서 그리기를 빼는 자리 — 여기는 include 자체를 막는다).
 # OS 시계(`Core/Time/MonotonicClock.h`, 헤더 한 장)도 보지 않는다. 게임 시한은 `IClock`(엔진 시계 `DeterministicRunSubsystem::getClock` · 생성자로 받은 시계)으로 읽어
-# 테스트 · 결정적 실행이 시각을 고정하고, 실제 스레드 · 소켓을 기다리는 시한과 측정은 운영 시계(`SystemMonotonicClock::get()`)를 이름으로 고른다(언리얼 `FApp::GetCurrentTime` 자리).
+# 테스트 · 결정적 실행이 시각을 고정하고, 실제 스레드 · 소켓을 기다리는 시한과 측정은 운영 시계(`SystemMonotonicClock` — 시각만 읽으면 값으로 만들고, 시계를 빌려 줄 때만 `get()`)를 이름으로 고른다(언리얼 `FApp::GetCurrentTime` 자리).
 gameframework = ["Dev", "Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Game/Samples", "Programs", "Game/Framework/Kits", "Game/Framework/Plugin", "Engine/Rendering/Graphics/RHI", "Engine/Rendering/Graphics/Shader", "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h", "Engine/Rendering/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
 # 개발 전용 공유 모듈 GameFrameworkDev(`Dev/Game`, 종류 gameframework)는 자기 폴더를 본다 — 나머지는 gameframework 와 같다([target] 이 고른다).
 gameframeworkdev = ["Dev/Tools", "Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Game/Samples", "Programs", "Game/Framework/Kits", "Game/Framework/Plugin", "Engine/Rendering/Graphics/RHI", "Engine/Rendering/Graphics/Shader", "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h", "Engine/Rendering/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]

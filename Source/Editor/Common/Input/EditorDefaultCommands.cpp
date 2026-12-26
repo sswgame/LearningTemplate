@@ -1,6 +1,6 @@
 /**
  * @file EditorDefaultCommands.cpp
- * @brief 기본 커맨드의 등록 줄(동작 · 활성 조건)과 레지스트리 다시 만들기입니다. 씬 · 선택 · 작업 공간을 보는 쪽이다 — 메뉴 · 단추 그리기(`EditorCommandGUI.cpp`)는 이 파일을 보지 않는다.
+ * @brief 기본 커맨드의 등록 줄(동작 · 활성 조건)입니다. 씬 · 선택 · 작업 공간을 보는 쪽이다 — 메뉴 · 단추 그리기(`EditorCommandGUI.cpp`)는 이 파일을 보지 않는다.
  * @details 등록 줄은 명령의 동작만 든다. 표시 · 배치는 `editor/commands/editor.commands.xml` 의 같은 id 줄이다(`EditorCommandInfoSet`).
  */
 #include "pch.h"
@@ -8,6 +8,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
@@ -51,9 +52,6 @@ namespace sw::editor
     {
         struct EditorDefaultCommandsInternal
         {
-            /** @brief 등록 줄(`SW_EDITOR_COMMAND`)로 레지스트리를 다시 만듭니다. */
-            static void rebuild();
-
             // ------------------------------------------------------------------------------
             // 1) 커맨드 동작. 파일 끝의 등록 줄이 함수 포인터로 가리킨다
             //
@@ -123,14 +121,14 @@ namespace sw::editor
             {
                 IModuleCompiler* pCompiler = findCompiler();
                 if ( pCompiler != nullptr )
-                    pCompiler->compileModule( "SWGame" );
+                    pCompiler->compileModule( IModuleCompiler::kGameModuleName );
             }
 
             static void runCompileEditor()
             {
                 IModuleCompiler* pCompiler = findCompiler();
                 if ( pCompiler != nullptr )
-                    pCompiler->compileModule( "EditorAll" ); // EditorModule 과 확장 모듈을 함께 컴파일한다(sw_add_editor_extension 이 의존성을 추가한다)
+                    pCompiler->compileModule( IModuleCompiler::kEditorTargetName );
             }
 
             static void runCompileAll()
@@ -163,14 +161,14 @@ namespace sw::editor
             /** @brief 전역 명령이 고칠 오브젝트 — 겨누는 창의 선택의 주 오브젝트입니다(언리얼은 포커스된 툴킷의 명령 목록이 받는다). */
             static GameObject* getPrimaryObject()
             {
-                const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
+                const EditorSelectionSubsystem* pSelection = editor::EditorFocusUtil::getFocusedSelection();
                 return pSelection != nullptr ? pSelection->getPrimaryObject() : nullptr;
             }
 
             /** @brief 인스펙터에서 고른 컴포넌트입니다. 컴포넌트 고르기는 메인 워크스페이스의 것이라 메인 씬의 선택에서 찾는다. */
             static Component* findSelectedComponent()
             {
-                GameObject* pObject = editor::getMainSceneSelection().getPrimaryObject();
+                GameObject* pObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
                 if ( pObject == nullptr )
                     return nullptr;
                 const uint64 componentID = editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedComponentID();
@@ -318,7 +316,7 @@ namespace sw::editor
             /** @brief 선택한 오브젝트를 스폰한 프리팹의 경로입니다. 프리팹 인스턴스가 아니면 비어 있습니다. 놓인 프리팹 테이블은 메인 씬의 것이라 메인 선택을 본다. */
             static string findSelectedPrefabPath( GameObject*& pOutObject )
             {
-                pOutObject = editor::getMainSceneSelection().getPrimaryObject();
+                pOutObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
                 if ( pOutObject == nullptr )
                     return {};
                 return string{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pOutObject ) };
@@ -362,10 +360,17 @@ namespace sw::editor
                 return pCompiler != nullptr && pCompiler->isCompiling();
             }
 
+            /** @brief 감시 값 `Editor.ModuleCompiling` 입니다. 모듈 컴파일러가 없는 구성이면 값이 없습니다. */
+            [[nodiscard]] static bool tryGetModuleCompiling( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                outValue = isCompilerBusy() ? 1.0 : 0.0;
+                return findCompiler() != nullptr;
+            }
+
             /** @brief 전역 명령(정렬 · 분배 · 바닥에 붙이기)의 활성 조건 — 명령이 고칠 겨누는 창의 선택 수입니다. */
             static size_t getSelectedObjectCount()
             {
-                const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
+                const EditorSelectionSubsystem* pSelection = editor::EditorFocusUtil::getFocusedSelection();
                 return pSelection != nullptr ? pSelection->getSelectedObjectCount() : 0;
             }
 
@@ -382,7 +387,7 @@ namespace sw::editor
             static bool hasPrefabInstanceSelected()
             {
                 // 프레임마다 도는 활성 조건이라 경로를 `string` 으로 복사하지 않는다(`findSelectedPrefabPath` 는 동작 쪽)
-                const GameObject* pObject = editor::getMainSceneSelection().getPrimaryObject();
+                const GameObject* pObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
                 return editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject ).empty() == false;
             }
         };
@@ -404,6 +409,7 @@ namespace sw::editor
     SW_EDITOR_COMMAND( DefaultCompileEditor, "build.compileEditor", &EditorDefaultCommandsInternal::runCompileEditor, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultCompileAll, editorcommand::kBuildCompileAll, &EditorDefaultCommandsInternal::runCompileAll, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultCancelBuild, "build.cancel", &EditorDefaultCommandsInternal::runCancelBuild, &EditorDefaultCommandsInternal::isCompilerBusy, NoScene, nullptr );
+    SW_AUTOMATION_WATCH( editorModuleCompiling, "Editor.ModuleCompiling", "1 while a module build started by the editor runs", &EditorDefaultCommandsInternal::tryGetModuleCompiling, Simulation );
     SW_EDITOR_COMMAND( DefaultPlayStart, editorcommand::kPlayStart, &EditorDefaultCommandsInternal::runPlay, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultScreenshot, "viewport.screenshot", &EditorScreenshotCommands::captureFocusedView, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultRenderDocCapture, "viewport.renderDocCapture", &EditorDefaultCommandsInternal::runRenderDocCapture, &EditorDefaultCommandsInternal::isRenderDocAvailable, NoScene, nullptr );
@@ -421,61 +427,4 @@ namespace sw::editor
     SW_EDITOR_COMMAND( DefaultDistributeY, "transform.distributeY", &EditorDefaultCommandsInternal::runDistribute<CoordinateAxis::Y>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
     SW_EDITOR_COMMAND( DefaultDistributeZ, "transform.distributeZ", &EditorDefaultCommandsInternal::runDistribute<CoordinateAxis::Z>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
     SW_EDITOR_COMMAND( DefaultApplyPrefabOverrides, "prefab.applyOverrides", &EditorDefaultCommandsInternal::runApplyPrefabOverrides, &EditorDefaultCommandsInternal::hasPrefabInstanceSelected, Scene, nullptr ); // 프리팹 파일을 쓰고 놓인 인스턴스를 갱신 · 기록한다
-
-    void EditorCommandGUI::registerDefaults()
-    {
-        EditorDefaultCommandsInternal::rebuild();
-    }
-
-    void EditorCommandGUI::syncWithRegistry()
-    {
-        const uint32 generation = NamedEntryRegistry<EditorCommandRegistration>::getList().getGeneration();
-        if ( editor::getSubsystem<EditorCommandSubsystem>().isSyncedWith( generation, EditorDataLocalization::getRevision() ) == false )
-            registerDefaults();
-        // 이번 UI 프레임의 메뉴 · 단추가 읽는다 — 판정(씬 · 선택 · 세션 읽기)은 Model 이 UI 앞에서 한 번 한다.
-        editor::getSubsystem<EditorCommandSubsystem>().publishEnabledState();
-    }
-
-    void EditorDefaultCommandsInternal::rebuild()
-    {
-        // 컨텍스트가 없으면 메뉴가 통째로 비고 단축키가 동작하지 않는다 — 조용히 반환하지 않고 필수 서비스 조회가 모든 구성에서 멈춘다.
-        EditorCommandSubsystem& registry = editor::getSubsystem<EditorCommandSubsystem>();
-        registry.clear();
-        registry.markSynced( NamedEntryRegistry<EditorCommandRegistration>::getList().getGeneration(), EditorDataLocalization::getRevision() );
-
-        // 표시 · 배치는 모듈마다 등록한 표시 파일이 정한다 — 다시 만들 때마다 읽는다(모듈 적재 · 해제로 파일 목록이 바뀐다).
-        EditorCommandInfoSet texts = EditorCommandInfoSet::loadRegistered();
-        EditorCommandSubsystem::appendRegistrations( registry, texts );
-        registry.applyMenuLabels( texts );
-        texts.reportUnused();
-
-        string report;
-        if ( registry.validate( report ) == false )
-            SW_LOG_ERROR_ID( "Editor.EditorCommandTableInconsistent", "The editor command table is inconsistent:\n%#", report.c_str() );
-        // 명령이 가리키는 액션이 입력 맵에 없으면 그 단축키는 조용히 없는 것이 된다 — 표 · 등록 줄과 editor.input.xml 이 어긋난 것이다.
-        const InputMap& inputMap = editor::getSubsystem<EditorInputActionSubsystem>().getShortcuts().getInputMap();
-        for ( const EditorCommandDesc& desc : registry.getCommands() )
-        {
-            if ( desc._inputAction.empty() == false && inputMap.hasAction( hashed_string( desc._inputAction.c_str() ) ) == false )
-                SW_LOG_ERROR_ID( "Editor.CommandNamesInputAction", "Command '%#' names input action '%#' that the editor input map does not have", desc._id.c_str(), desc._inputAction.c_str() );
-        }
-        // 단축키 데이터의 액션은 명령의 액션이거나 코드 액션이어야 한다 — 둘 다 아니면 오타 · 지운 명령의 남은 줄이라 그 키가 조용히 아무 일도 하지 않는다.
-        vector<string> listUnknownAction;
-        vector<string> listMissingAction;
-        EditorShortcutMap::collectActionMismatches( inputMap.getActionNames(), registry.getCommands(), listUnknownAction, listMissingAction );
-        for ( const string& action : listUnknownAction )
-        {
-            SW_LOG_ERROR_ID( "Editor.InputActionNotCommand", "editor.input.xml action '%#' is neither a command's input action nor a code action (EditorInputActionNames.h)", action.c_str() );
-        }
-        for ( const string& action : listMissingAction )
-        {
-            SW_LOG_ERROR_ID( "Editor.CodeActionNotInInputMap", "Code input action '%#' (EditorInputActionNames.h) is missing from editor.input.xml", action.c_str() );
-        }
-        // 코드가 그리는 메뉴 경로에 테이블의 항목이 하나도 없으면 그 메뉴(툴바 팝업)가 비어 있는 채로 뜬다.
-        for ( const utf8* pHostedPath : commandmenu::kArrHostedMenuPath )
-        {
-            if ( registry.findMenu( pHostedPath ) == nullptr )
-                SW_LOG_ERROR_ID( "Editor.MenuPathDrawnCode", "Menu path '%#' is drawn by code but no command row uses it - the menu is empty", pHostedPath );
-        }
-    }
 } // namespace sw::editor

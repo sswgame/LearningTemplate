@@ -89,7 +89,8 @@
         "-fchar8_t",
         "-fno-char8_t",
         "-fno-math-errno",
-        "-fno-trapping-math"
+        "-fno-trapping-math",
+        "-fsigned-char"
     ],
     "target_option_ignored_prefixes": [
         "-W",

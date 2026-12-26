@@ -23,9 +23,9 @@
 namespace sw
 {
     /** @brief 테스트가 겹침 칸 열쇠(`GameObjectEvents::OverlapListenKey`)를 받는 곳입니다. */
-    struct OverlapTestAccess : private KeyIssuer<GameObjectEvents::OverlapListenKey>
+    struct OverlapTestAccess : private PassKeyAccess<GameObjectEvents::OverlapListenKey>
     {
-        static GameObjectEvents::OverlapEvent getOverlapEvent( bool bBegin ) { return GameObjectEvents::getOverlapEvent( issueKey(), bBegin ); }
+        static GameObjectEvents::OverlapEvent getOverlapEvent( bool bBegin ) { return GameObjectEvents::getOverlapEvent( makeKey(), bBegin ); }
     };
 
     /** @brief 겹침 진입 · 이탈을 세고 차례를 남깁니다(파일 머리말). 상대의 트리거 겹침은 세지 않는다(몸만). */

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  계절 넘김 — 봄의 마지막 날(계절 28 일, 0 부터 센 27 일)까지 시계를 감고 자면 여름이 되어 봄 작물(순무)이 시든다. 시든 작물은 밭에 남고, 손으로 걷으면 수확물 없이 치워진다.
+  시계를 감으면 새벽 2 시를 넘긴 농부가 쓰러져 시작 자리의 아침으로 돌아간다. 밤은 한 번만 지나고 물을 주지 않았으므로 순무는 자라지 않는다.
+  실행: App -scenario=dev/game/automation/harvest_valley/harvest_valley_season.scenario.xml -unattended
+-->
+<Scenario name="game.harvest_valley.harvest_valley_season" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Object.Exists" target="Villager.pierre" equals="1" timeoutFrames="60"/>
+	<DevCommand line="cheat.weather sunny 200000"/>
+	<WaitUntil watch="Farm.Raining" equals="0" timeoutFrames="10"/>
+	<!-- 갈고 심는다(harvest_valley_actions 와 같은 걸음) -->
+	<ActionAxis name="Move" x="1" holdTime="0.5"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<ActionAxis name="Move" y="1" holdTime="0.45"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<Action name="Farm.Use"/>
+	<WaitUntil watch="Farm.TilledCount" equals="1" timeoutFrames="60"/>
+	<Action name="Farm.Tool3"/>
+	<WaitUntil watch="Farm.FarmerTool" is="Seeds" timeoutFrames="30"/>
+	<Action name="Farm.Use"/>
+	<WaitUntil watch="Farm.CropCount" equals="1" timeoutFrames="60"/>
+	<!-- 봄 28 일 아침까지 -->
+	<AdvanceGameTime hours="648"/>
+	<WaitUntil watch="Clock.Day" equals="27" timeoutFrames="10"/>
+	<WaitUntil watch="Farm.Stamina" equals="50" timeoutFrames="10"/> <!-- 쓰러진 아침이다 -->
+	<Expect watch="Farm.CropCount" equals="1"/>
+	<ExpectLog id="FarmGameMode.GoodMorningYearShipped" contains="a new season" count="0"/>
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Clock.Day" equals="28" timeoutFrames="30"/>
+	<ExpectLog id="FarmGameMode.GoodMorningYearShipped" contains="good morning - Summer 1" count="1"/>
+	<ExpectLog id="FarmGameMode.GoodMorningYearShipped" contains="a new season" count="1"/>
+	<!-- 시든 순무를 치운다 — 자라는 작물이면 손으로 걷히지 않고, 다 자란 작물이면 수확 로그가 남는다 -->
+	<Expect watch="Farm.CropCount" equals="1"/>
+	<ActionAxis name="Move" x="1" holdTime="0.5"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<ActionAxis name="Move" y="1" holdTime="0.45"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<Action name="Farm.Tool4"/>
+	<WaitUntil watch="Farm.FarmerTool" is="Hand" timeoutFrames="30"/>
+	<Action name="Farm.Use"/>
+	<WaitUntil watch="Farm.CropCount" equals="0" timeoutFrames="60"/>
+	<ExpectLog id="FarmGameMode.HarvestedXBag" count="0"/>
+	<Pass/>
+</Scenario>

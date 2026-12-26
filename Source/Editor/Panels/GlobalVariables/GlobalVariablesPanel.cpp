@@ -136,7 +136,7 @@ namespace sw::editor
              * @brief 타입별 값 위젯 테이블입니다. 행 순서는 `GlobalVariableType` 열거자 순서이며, 새 타입은 여기 행 하나를 더합니다.
              * @details Core 는 에디터를 모르므로 위젯은 에디터가 자기 테이블로 가집니다(Core 의 처리 테이블과 같은 열거자로 고른다).
              */
-            static constexpr auto kArrWidgetRow = makeKeyedEnumTable<GlobalVariableType, WidgetRow>( {
+            static constexpr auto kArrWidgetRow = EnumArray<GlobalVariableType, WidgetRow>::makeKeyed( {
                 { GlobalVariableType::Boolean, { &drawBooleanWidget }},
                 {   GlobalVariableType::Int32,   { &drawInt32Widget }},
                 {   GlobalVariableType::Float,   { &drawFloatWidget }},

@@ -20,7 +20,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetLoadOperation.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 
@@ -56,14 +56,14 @@ namespace sw
     SharedAssetRef<AssetType> SharedAssetCache<AssetType>::acquire( string_view path )
     {
         shared_ptr<const AssetType>                     pAsset   = requestWith( path, TaskExecutionThread::CallingThread ).wait();
-        const WeakInternVersion<const AssetType>* const pVersion = pAsset != nullptr ? getCache()._pTable->findVersion( pAsset.get() ) : nullptr;
+        const WeakInternVersion<const AssetType>* const pVersion = findVersion( pAsset.get() );
         return SharedAssetRef<AssetType>{ std::move( pAsset ), pVersion };
     }
 
     template <typename AssetType>
     SharedAssetHandle<AssetType> SharedAssetCache<AssetType>::requestWith( string_view path, TaskExecutionThread placement )
     {
-        SharedAssetCache& cache = getCache();
+        SharedAssetCache& cache = toSharedCache( SharedAssetCacheLookup::getCache( kAssetKindName ) );
         return SharedAssetHandle<AssetType>{ cache._pTable->request( path, placement, cache.getCacheStats(), kAssetKindName, SharedAssetCacheType<AssetType>::kMemoryTag ) };
     }
 
@@ -71,13 +71,13 @@ namespace sw
     bool SharedAssetCache<AssetType>::loadIntoTable( string_view path, shared_ptr<const AssetType>& outAsset )
     {
         const ScopedMemoryTag memoryScope{ SharedAssetCacheType<AssetType>::kMemoryTag };
-        return getCache()._pTable->loadAndIntern( path, &SharedAssetCacheType<AssetType>::load, outAsset );
+        return toSharedCache( SharedAssetCacheLookup::getCache( kAssetKindName ) )._pTable->loadAndIntern( path, &SharedAssetCacheType<AssetType>::load, outAsset );
     }
 
     template <typename AssetType>
     bool SharedAssetCache<AssetType>::reloadShared( string_view path )
     {
-        return reloadIn( *getCache()._pTable, path );
+        return reloadIn( *toSharedCache( SharedAssetCacheLookup::getCache( kAssetKindName ) )._pTable, path );
     }
 
     template <typename AssetType>
@@ -98,13 +98,13 @@ namespace sw
             return nullptr;
         // 캐시가 없으면(캐시 없이 지은 객체를 쥔 테스트 · 모듈이 서기 전) 이 캐시에서 온 객체가 아니다 — 따라갈 판이 없다.
         AssetCacheBase* const pCache = SharedAssetCacheLookup::findCache( kAssetKindName );
-        return pCache != nullptr ? static_cast<SharedAssetCache<AssetType>*>( pCache )->_pTable->findVersion( pAsset ) : nullptr;
+        return pCache != nullptr ? toSharedCache( *pCache )._pTable->findVersion( pAsset ) : nullptr;
     }
 
     template <typename AssetType>
     uint32 SharedAssetCache<AssetType>::getReloadCount()
     {
-        return getCache()._pTable->getReloadCount();
+        return toSharedCache( SharedAssetCacheLookup::getCache( kAssetKindName ) )._pTable->getReloadCount();
     }
 
     template <typename AssetType>
@@ -168,13 +168,6 @@ namespace sw
         getCacheStats().recordClear();
     }
 
-    template <typename AssetType>
-    SharedAssetCache<AssetType>& SharedAssetCache<AssetType>::getCache()
-    {
-        // 종류 이름이 레지스트리에서 겹치지 않으므로(목록이 거절한다) 그 이름의 캐시는 이 형식이다.
-        return static_cast<SharedAssetCache<AssetType>&>( SharedAssetCacheLookup::getCache( kAssetKindName ) );
-    }
-
     /**
      * @brief 에셋 종류의 정의(@p ... 는 `AssetTypeDesc` 값)를 적고 `SharedAssetCache<AssetType>` 을 @p ExportMacro 로 내보내도록 인스턴스화하며 종류를 등록합니다(`SW_ASSET_TYPE`).
      * @details 아래 `SW_SHARED_ASSET_CACHE`(엔진)와 `SW_MODULE_SHARED_ASSET_CACHE`(모듈)의 공통 몫이다 — 직접 쓰지 않는다(캐시의 주인이 서지 않는다).
@@ -217,7 +210,7 @@ namespace sw
 
         SubsystemInitResult initializeSubsystem() override
         {
-            _registration = SharedAssetCacheLookup::registerModuleCache( _cache, getAssetCacheReloadFunction<SharedAssetCache<AssetType>>() );
+            _registration = SharedAssetCacheLookup::registerModuleCache( _cache, AssetCacheRegistrationUtil::getReloadFunction<SharedAssetCache<AssetType>>() );
             return _registration.isActive() ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
         }
         /** @brief 레지스트리에서 내립니다. 쥔 쪽의 에셋은 그 `shared_ptr` 가 놓을 때까지 산다. */

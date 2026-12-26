@@ -3,7 +3,7 @@
  * @brief 모듈 종류의 공유 캐시를 모듈 서브시스템으로 올리는 매크로입니다. 모듈 서브시스템 등록자(맨 위 층)를 쓰므로 낮은 층이 보는 `SharedAssetCacheSubsystem.h` 와 나눈다.
  */
 #pragma once
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 
 /**
@@ -15,14 +15,14 @@
  *     SW_MODULE_SHARED_ASSET_CACHE( Crops, CropCatalog, SW_KIT_API, AssetTypeDesc::makePackData( CropCatalog::kDataKind, AssetTypeLoader::of<CropCatalog>() ) );
  * @endcode
  */
-#define SW_MODULE_SHARED_ASSET_CACHE( id, AssetType, ExportMacro, ... )                                \
-    SW_SHARED_ASSET_CACHE_TYPE( id, AssetType, ExportMacro, __VA_ARGS__ );                             \
-    namespace                                                                                          \
-    {                                                                                                  \
-        class SharedAssetCacheSubsystem_##id final : public ::sw::SharedAssetCacheSubsystem<AssetType> \
-        {                                                                                              \
-        public:                                                                                        \
-            SW_SUBSYSTEM_NAME( "SharedAssetCache." #id );                                              \
-        };                                                                                             \
-    }                                                                                                  \
+#define SW_MODULE_SHARED_ASSET_CACHE( id, AssetType, ExportMacro, ... )                                      \
+    SW_SHARED_ASSET_CACHE_TYPE( id, AssetType, ExportMacro, __VA_ARGS__ );                                   \
+    namespace                                                                                                \
+    {                                                                                                        \
+        class SharedAssetCacheSubsystem_##id final : public ::sw::SharedAssetCacheSubsystem<AssetType>       \
+        {                                                                                                    \
+        public:                                                                                              \
+            SW_SUBSYSTEM_NAME( "SharedAssetCache." #id, ::sw::SharedAssetCacheType<AssetType>::kMemoryTag ); \
+        };                                                                                                   \
+    }                                                                                                        \
     SW_MODULE_SUBSYSTEM( Engine, SharedAssetCacheSubsystem_##id, SharedAssetCacheSubsystem_##id )

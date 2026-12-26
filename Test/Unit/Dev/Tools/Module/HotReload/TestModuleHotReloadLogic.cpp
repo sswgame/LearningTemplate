@@ -11,7 +11,9 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
+#include "Dev/Tools/Module/HotReload/BuiltModuleImageSource.h"
 #include "Dev/Tools/Module/HotReload/DeferredLibraryUnloadQueue.h"
+#include "Dev/Tools/Module/HotReload/ModuleBuildWatch.h"
 #include "Dev/Tools/Module/HotReload/ModuleCompiler.h"
 #include "Dev/Tools/Module/HotReload/ModuleDependencyOrder.h"
 #include "Dev/Tools/Module/HotReload/ModuleHotReloadManager.h"
@@ -19,6 +21,8 @@
 
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/System/Config/GameSelection.h"
+
+#include "sw/config/ConfigConstants.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
@@ -111,7 +115,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, CycleFailsSort )
 SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyNames )
 {
     SW_EXPECT_EQUAL( string( "SWGame_3" ), ModuleShadowCopy::makeCopyName( "SWGame", 3 ) );
-    SW_EXPECT_TRUE( PathText::isPathUnderRoot( ProcessRoots::get()._run.str(), ModuleShadowCopy::getCopyFolder().str(), RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_TRUE( PathUtil::isPathUnderRoot( ProcessRoots::get()._run.str(), ModuleShadowCopy::getCopyFolder().str(), RootInclusion::ExcludeRoot ) );
 
     const AbsolutePath folder = test::makeScratchPath( "ShadowCopies" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder.join( "SWGame_1" ) ).has_value() );
@@ -131,7 +135,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyNames )
 SW_TEST_CASE( ModuleHotReloadLogicTest, ShutdownSweepRemovesEveryCopyAndRepeatsSafely )
 {
     FileChangeWatcher      fileWatch;
-    ModuleHotReloadManager manager( fileWatch, ModuleOpenMode::Direct );
+    ModuleHotReloadManager manager( fileWatch, ModuleOpenMode::Direct, make_unique<BuiltModuleImageSource>() );
 
     // 이 프로세스의 사본 폴더다. 번호가 커서 이 프로세스의 매니저가 쓰는 사본과 겹치지 않는다 — 폴더 전체가 아니라 심은 것만 본다.
     const AbsolutePath copyFolder        = ModuleShadowCopy::getCopyFolder();
@@ -259,6 +263,28 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyRefusesFileWithoutDigest )
     SW_EXPECT_FALSE( FileUtil::exists( original ) );
 }
 
+/** @brief [ModuleHotReloadLogicTest] 섀도 복사본: 디버그 심볼은 청할 때만 복사한다. 무인 자동화가 쓰지 않는 PDB 를 프로세스마다 모두 복사했다 */
+SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyCopiesDebugSymbolsOnlyWhenAsked )
+{
+    ShadowCopyParams params{};
+    params._moduleName         = ModuleCompiler::kGameModuleName;
+    params._originalModulePath = DynamicLibrary::findModuleLibraryPath( params._moduleName );
+    SW_REQUIRE_TRUE( FileUtil::exists( params._originalModulePath ) );
+    const bool        bHasSymbols = ModuleShadowCopy::findBuiltDebugSymbolPath( params._originalModulePath ).empty() == false; // 리눅스는 심볼이 라이브러리 안에 있을 수 있다
+    ShadowCopySerials serials{};
+    serials._reloadCount = 9100; // 이 프로세스의 매니저가 쓰는 사본과 겹치지 않는 번호
+    for ( const bool bCopyDebugSymbols : { true, false } )
+    {
+        params._bCopyDebugSymbols = bCopyDebugSymbols;
+        ShadowLibraryNameState name{};
+        AbsolutePath           shadowPath{};
+        SW_REQUIRE_TRUE( ModuleShadowCopy::writeShadowCopy( params, serials, name, shadowPath ) );
+        SW_EXPECT_TRUE( FileUtil::exists( shadowPath ) );
+        SW_EXPECT_EQUAL( bCopyDebugSymbols && bHasSymbols, FileUtil::exists( ModuleShadowCopy::getDebugSymbolPath( shadowPath ) ) );
+        ModuleShadowCopy::removeArtifacts( shadowPath );
+    }
+}
+
 namespace
 {
     /** @brief 빌드 칸 테스트의 재료입니다. */
@@ -321,8 +347,104 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, GameModuleBuildTargetNamesTheSelectedGam
     sw::StringBuilder<sw::constant::buffer::kMax128> expectedTarget;
     expectedTarget.appendFormat( "SWGame_%#", sw::GameSelection::getName() );
     SW_EXPECT_EQUAL( sw::string( expectedTarget.view() ), gameTarget );
-    SW_EXPECT_EQUAL( sw::string( "EditorAll" ), sw::ModuleCompiler::resolveBuildTarget( "EditorAll" ) );
+    SW_EXPECT_EQUAL( sw::string( sw::ModuleCompiler::kEditorTargetName ), sw::ModuleCompiler::resolveBuildTarget( sw::ModuleCompiler::kEditorTargetName ) );
     SW_EXPECT_TRUE( sw::ModuleCompiler::resolveBuildTarget( "" ).empty() );
+}
+
+/**
+ * @brief [ModuleHotReloadLogicTest] 대상 하나를 청한 빌드도 모듈 스탬프 대상을 함께 짓는다 — 그 대상에 의존하는 모듈까지 같은 헤더로 맞는다. 전체 빌드는 대상을 적지 않는다
+ * @details 결함: 대상만 지으면 그것에 의존하는 모듈이 옛 헤더로 지은 채 남는데, 리로드는 의존하는 쪽까지 새 이미지에 묶어 올렸다.
+ */
+SW_TEST_CASE( ModuleHotReloadLogicTest, SingleTargetBuildAlsoBuildsTheModuleMarker )
+{
+    const AbsolutePath   buildDir     = test::makeScratchPath( "build" );
+    const vector<string> listArgument = ModuleCompiler::makeBuildArguments( buildDir, "EditorAll" );
+    SW_REQUIRE_EQUAL( size_t( 5 ), listArgument.size() );
+    SW_EXPECT_EQUAL( string( "--build" ), listArgument[0] );
+    SW_EXPECT_EQUAL( string( buildDir.str() ), listArgument[1] );
+    SW_EXPECT_EQUAL( string( "--target" ), listArgument[2] );
+    SW_EXPECT_EQUAL( string( "EditorAll" ), listArgument[3] );
+    SW_EXPECT_EQUAL( string( config::kTargetModuleBuildMarker ), listArgument[4] );
+    SW_EXPECT_EQUAL( size_t( 2 ), ModuleCompiler::makeBuildArguments( buildDir, "" ).size() );
+}
+
+/**
+ * @brief [ModuleHotReloadLogicTest] 이 프로세스의 빌드가 성공으로 끝나면 바깥 빌드의 스탬프와 같은 신호(다시 쓴 모듈을 모두 견줘라)가 한 번 나온다 — 빌드 대상이 모듈 이름이 아니어도 같다
+ * @details 결함: 성공한 빌드가 청한 이름 하나만 예약했다. 모듈이 아닌 대상(`EditorAll` — 에디터의 Compile Editor)은 표에 없어 아무것도 올리지 않았고,
+ *          대상과 함께 다시 링크된 의존 모듈(게임이 쓰는 키트)은 옛 이미지로 남았다.
+ */
+SW_TEST_CASE( ModuleHotReloadLogicTest, FinishedBuildReportsRebuiltModulesOnce )
+{
+    FileChangeWatcher fileWatch;
+    ModuleBuildWatch  buildWatch( fileWatch );
+    SW_EXPECT_FALSE( buildWatch.poll()._bRebuiltModulesReady ); // 끝난 빌드가 없다
+
+    buildWatch.notifyBuildStarted();
+    ModuleBuildPoll buildPoll = buildWatch.poll();
+    SW_EXPECT_TRUE( buildPoll._bInProgress );
+    SW_EXPECT_FALSE( buildPoll._bRebuiltModulesReady );
+
+    buildWatch.notifyBuildFinished( true, "EditorAll" );
+    buildPoll = buildWatch.poll();
+    SW_EXPECT_TRUE( buildPoll._bFinished );
+    SW_EXPECT_TRUE( buildPoll._bSucceeded );
+    SW_EXPECT_EQUAL( string( "EditorAll" ), buildPoll._finishedModuleName );
+    SW_EXPECT_TRUE( buildPoll._bRebuiltModulesReady );
+    SW_EXPECT_TRUE( buildWatch.takeBuildFinishedTime() != MonotonicNanoseconds::min() ); // 대기 구간의 시작도 함께 남는다
+    SW_EXPECT_FALSE( buildWatch.poll()._bRebuiltModulesReady );                           // 빌드 하나에 한 번이다
+
+    // 진 빌드가 다시 쓴 모듈은 반쯤 완성된 집합일 수 있다 — 신호를 내지 않는다.
+    buildWatch.notifyBuildStarted();
+    buildWatch.notifyBuildFinished( false, "SWGame" );
+    buildPoll = buildWatch.poll();
+    SW_EXPECT_TRUE( buildPoll._bFinished );
+    SW_EXPECT_FALSE( buildPoll._bSucceeded );
+    SW_EXPECT_FALSE( buildPoll._bRebuiltModulesReady );
+}
+
+/** @brief [ModuleHotReloadLogicTest] 끝난 빌드를 꺼내기 전에 다음 빌드가 시작됐으면 다시 쓴 모듈의 신호는 그 빌드가 끝난 뒤에 나온다(쓰는 도중의 모듈을 올리지 않는다) */
+SW_TEST_CASE( ModuleHotReloadLogicTest, RebuiltModulesWaitForTheRunningBuild )
+{
+    FileChangeWatcher fileWatch;
+    ModuleBuildWatch  buildWatch( fileWatch );
+    buildWatch.notifyBuildStarted();
+    buildWatch.notifyBuildFinished( true, "SWGame" );
+    buildWatch.notifyBuildStarted();
+    ModuleBuildPoll buildPoll = buildWatch.poll();
+    SW_EXPECT_TRUE( buildPoll._bFinished );
+    SW_EXPECT_TRUE( buildPoll._bInProgress );
+    SW_EXPECT_FALSE( buildPoll._bRebuiltModulesReady );
+
+    buildWatch.notifyBuildFinished( true, "SWGame" );
+    buildPoll = buildWatch.poll();
+    SW_EXPECT_TRUE( buildPoll._bRebuiltModulesReady );
+    SW_EXPECT_FALSE( buildWatch.poll()._bRebuiltModulesReady ); // 두 빌드의 몫이 한 번으로 접힌다
+}
+
+/**
+ * @brief [ModuleHotReloadLogicTest] 미뤄 둔 신호는 다음 빌드가 지면 버린다 — 진 빌드가 모듈을 반쯤 다시 썼을 수 있다. 그 뒤에 성공한 빌드가 다시 낸다
+ * @details 결함: 앞선 성공이 미뤄 둔 신호가 진 빌드가 끝난 틱에 나와 반쯤 완성된 집합을 올렸다.
+ */
+SW_TEST_CASE( ModuleHotReloadLogicTest, FailedBuildDropsThePendingRebuiltSignal )
+{
+    FileChangeWatcher fileWatch;
+    ModuleBuildWatch  buildWatch( fileWatch );
+    buildWatch.notifyBuildStarted();
+    buildWatch.notifyBuildFinished( true, "SWGame" );
+    buildWatch.notifyBuildStarted();
+    SW_EXPECT_FALSE( buildWatch.poll()._bRebuiltModulesReady );
+
+    buildWatch.notifyBuildFinished( false, "SWGame" );
+    const ModuleBuildPoll failedPoll = buildWatch.poll();
+    SW_EXPECT_TRUE( failedPoll._bFinished );
+    SW_EXPECT_FALSE( failedPoll._bSucceeded );
+    SW_EXPECT_FALSE( failedPoll._bRebuiltModulesReady );
+    SW_EXPECT_FALSE( buildWatch.poll()._bRebuiltModulesReady );                           // 다음 틱으로 미뤄지지도 않는다
+    SW_EXPECT_TRUE( buildWatch.takeBuildFinishedTime() == MonotonicNanoseconds::min() ); // 버린 신호의 시각은 다음 연쇄의 대기에 들지 않는다
+
+    buildWatch.notifyBuildStarted();
+    buildWatch.notifyBuildFinished( true, "SWGame" );
+    SW_EXPECT_TRUE( buildWatch.poll()._bRebuiltModulesReady );
 }
 
 SW_TEST_FILE_END()

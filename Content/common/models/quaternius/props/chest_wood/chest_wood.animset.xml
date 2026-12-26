@@ -1,6 +1,0 @@
-<AnimationSet formatVersion="0">
-	<clip name="chest_close" path="common/animation/imported/chest_close_1cdfb40ea209fac1.animclip" />
-	<clip name="chest_closed" path="common/animation/imported/chest_closed_f3ad9b83d1187c38.animclip" />
-	<clip name="chest_open" path="common/animation/imported/chest_open_5e3a1a541fe0bbe5.animclip" />
-	<clip name="chest_opened" path="common/animation/imported/chest_opened_43b1f52395e34784.animclip" />
-</AnimationSet>

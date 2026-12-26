@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/Component/ActionPlatformerGameModeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -26,12 +27,9 @@ namespace sw
     {
         struct ActionPlatformerGameModeComponentInternal
         {
-            static constexpr const utf8*     kRogueProgressFile = "rogue.progress";
             static constexpr StateFormatDesc kStateFormat{ "KDAP" };
 
             static constexpr const utf8* kStartPointID = "start";
-            static constexpr const utf8* kStatMelee    = "melee";
-            static constexpr const utf8* kStatSpell    = "spell";
 
             /** @brief 칸 한 변(m)과 원점입니다. 씬의 자리(체크포인트 X · 비밀 · 골)가 이 격자의 월드 좌표다. */
             static constexpr float32 kTileSize = 1.0f;
@@ -155,7 +153,9 @@ namespace sw
                 SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRogueCombo", "Action platformer game mode: rogue '%#' names combo '%#' that the move catalog lacks - the stage does not open", _rogueID.c_str(), comboID.c_str() );
                 return false;
             }
-            if ( acquireRequired( _upgradeDataPath, _pUpgrades ) == false )
+            if ( acquireRequired( _upgradeDataPath, _pUpgrades ) == false || _pUpgrades->validateStatNames( ActionRogueStat::kArrName ) == false )
+                return false;
+            if ( pRogue->validateFacilityUpgrades( *_pUpgrades ) == false )
                 return false;
             openRogue( *pRogue );
         }
@@ -290,12 +290,8 @@ namespace sw
 
     void ActionPlatformerGameModeComponent::updateCutscene( float32 deltaTime )
     {
-        const bool bSkip         = _command._bAttackPressed == SW_TRUE;
-        _command._bAttackPressed = SW_FALSE;
-        _command._bCastPressed   = SW_FALSE;
-        _command._bParryPressed  = SW_FALSE;
-        _command._bSwitchPressed = SW_FALSE;
-        _command._choice         = 0;
+        const bool bSkip = _command.takePress( ActionPlatformerPress::kAttack );
+        _command.clearPresses();
         _cutsceneTime += deltaTime;
         if ( bSkip == false && findCutscenePanel().has_value() )
             return;
@@ -312,14 +308,11 @@ namespace sw
 
     void ActionPlatformerGameModeComponent::updateRogueChoice()
     {
-        const int32 slot                = static_cast<int32>( _command._choice ) - 1;
-        _command._choice                = 0;
-        _command._bAttackPressed        = SW_FALSE; // 싸우지 않는 단계의 누름은 방까지 남기지 않는다
-        _command._bParryPressed         = SW_FALSE;
-        _command._bSwitchPressed        = SW_FALSE;
-        _command._bCastPressed          = SW_FALSE;
+        const int32 slot = static_cast<int32>( _command._choice ) - 1;
+        _command.clearPresses(); // 싸우지 않는 단계의 누름은 방까지 남기지 않는다
         const ActionRogueDef*  pRogue   = _pCatalog->findRogue( _rogueID );
         const ActionRoguePhase before   = _rogue.getPhase();
+        const int32            chapter  = _rogue.getChapterIndex();
         const bool             bPressed = slot >= 0 && pRogue != nullptr;
         if ( bPressed == false || _rogue.choose( *pRogue, *_pUpgrades, slot ) == false )
             return;
@@ -336,6 +329,7 @@ namespace sw
         else if ( before == ActionRoguePhase::Boon )
         {
             SW_LOG_INFO_ID( "ActionPlatformer.RogueBoon", "[ActionPlatformer] took a boon - %# cursed", getCurseCount() );
+            enterNewChapter( chapter );
         }
         else if ( after == ActionRoguePhase::Room )
         {
@@ -361,7 +355,7 @@ namespace sw
         if ( listTarget.empty() || _rogue.spendMana( pSpell->_mana ) == false )
             return;
         SW_LOG_INFO_ID( "ActionPlatformer.SpellCast", "[ActionPlatformer] cast '%#' at %# enemies", pSpell->_id.c_str(), listTarget.size() );
-        const int32 damage = pSpell->_damage + _rogue.getBonus( *_pUpgrades, hashed_string( ActionPlatformerGameModeComponentInternal::kStatSpell ) );
+        const int32 damage = pSpell->_damage + _rogue.getBonus( *_pUpgrades, hashed_string( ActionRogueStat::kSpell ) );
         for ( const int32 target : listTarget )
         {
             hurtEnemy( _listEnemy[listEnemyIndex[static_cast<size_t>( target )]], damage );
@@ -372,14 +366,18 @@ namespace sw
     {
         _rogue.initialize( def, *_pUpgrades, _rogueSeed );
         RunAccountProgress progress;
-        _bKeepRogueProgress = progress.load( *_pUpgrades, ActionPlatformerGameModeComponentInternal::kRogueProgressFile ) ? SW_TRUE : SW_FALSE;
-        _rogue.applyProgress( progress );
+        _bKeepRogueProgress = progress.load( *_pUpgrades, def.makeProgressFileName() ) ? SW_TRUE : SW_FALSE;
+        if ( _rogue.applyProgress( def, *_pUpgrades, progress ) )
+            return;
+        SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRescued", "[ActionPlatformer] 진행 파일에 판 '%#' 의 시설이 없는 NPC 가 있습니다 - 빈 진행으로 열고 파일은 덮지 않습니다", def._id.c_str() );
+        _bKeepRogueProgress = SW_FALSE;
     }
 
     void ActionPlatformerGameModeComponent::saveRogueProgress() const
     {
-        if ( _bKeepRogueProgress == SW_TRUE )
-            _rogue.captureProgress().save( ActionPlatformerGameModeComponentInternal::kRogueProgressFile );
+        const ActionRogueDef* const pRogue = _pCatalog->findRogue( _rogueID );
+        if ( _bKeepRogueProgress == SW_TRUE && pRogue != nullptr )
+            _rogue.captureProgress().save( pRogue->makeProgressFileName() );
     }
 
     void ActionPlatformerGameModeComponent::resetRogueProgress()
@@ -397,13 +395,27 @@ namespace sw
         const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueID );
         if ( pRogue == nullptr )
             return;
+        const int32 rescuedBefore = getFacilityCount();
+        const int32 chapterBefore = _rogue.getChapterIndex();
         _rogue.clearRoom( *pRogue, *_pUpgrades );
         saveRogueProgress();
+        if ( rescuedBefore < getFacilityCount() )
+            SW_LOG_INFO_ID( "ActionPlatformer.RogueRescued", "[ActionPlatformer] '%#' 을 구했습니다 - 다음 준비 단계부터 시설이 열립니다", _rogue.getRescued().back().c_str() );
         SW_LOG_INFO_ID( "ActionPlatformer.RogueRoomCleared", "[ActionPlatformer] room cleared - %# gold", _rogue.getGold() );
+        enterNewChapter( chapterBefore ); // 뽑을 축복이 없으면 방을 지나며 바로 다음 챕터다
         if ( _rogue.getPhase() != ActionRoguePhase::Won || requireRun().clearStage() == false )
             return;
         SW_LOG_INFO_ID( "ActionPlatformer.RogueWon", "[ActionPlatformer] the run beat the last room" );
         finishMatch( MatchResult::Win );
+    }
+
+    void ActionPlatformerGameModeComponent::enterNewChapter( int32 chapterBefore )
+    {
+        if ( _rogue.getChapterIndex() == chapterBefore )
+            return;
+        SW_LOG_INFO_ID( "ActionPlatformer.RogueChapter", "[ActionPlatformer] entered chapter %#", _rogue.getChapterIndex() );
+        if ( openArea() == false )
+            finishMatch( MatchResult::Lose ); // 까닭은 여는 쪽이 남겼다
     }
 
     bool ActionPlatformerGameModeComponent::populateEnemies( const vector<ActionPlatformerEnemyPlacement>& listPlacement )
@@ -411,8 +423,8 @@ namespace sw
         _listEnemy.clear();
         for ( const ActionPlatformerEnemyPlacement& placement : listPlacement )
         {
-            const ActionPatternDef* pPattern = _pCatalog->findPattern( placement._patternID );
-            ActionEnemyBrain        brain{ *_pCatalog };
+            const AIPatternDef* pPattern = _pCatalog->findPattern( placement._patternID );
+            AIPatternBrain      brain{ _pCatalog->getPatternCatalog() };
             if ( pPattern == nullptr || brain.initialize( *pPattern, ActionPlatformerGameModeComponentInternal::kFacingLeft ) == false )
             {
                 SW_LOG_ERROR_ID( "ActionPlatformer.UnknownPattern", "Action platformer game mode: enemy pattern '%#' is not in the catalog or has no start state - the stage does not open", placement._patternID.c_str() );
@@ -509,15 +521,20 @@ namespace sw
             return false;
         if ( isRogue() )
         {
-            if ( _rogue.getPhase() != ActionRoguePhase::Room )
+            const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueID );
+            if ( pRogue == nullptr || _rogue.getPhase() != ActionRoguePhase::Room )
                 return false;
-            _rogue.fail( *_pUpgrades );
+            _rogue.fail( *pRogue, *_pUpgrades );
             saveRogueProgress();
             SW_LOG_INFO_ID( "ActionPlatformer.RogueDied", "[ActionPlatformer] the run ended - %# gold kept", _rogue.getGold() );
             if ( openArea() == false )
                 finishMatch( MatchResult::Lose ); // 까닭은 여는 쪽이 남겼다
             return true;
         }
+        // 죽은 자리에서 쥐고 휘두르던 것은 놓는다. 쥔 적은 두뇌를 쉬므로, 두면 일어선 몸이 먼 적을 그대로 끌어온다.
+        _hook.release();
+        if ( _combat.has_value() )
+            _combat->cancelActions();
         const float2        position   = _body.getPosition();
         const hashed_string checkpoint = run.die();
         if ( run.getResult() == MatchResult::Lose )
@@ -528,7 +545,7 @@ namespace sw
         }
         (void)_respawn.notifyDied( float3::fromPlanar( position ), 0.0f );
         SW_LOG_INFO_ID( "ActionPlatformer.Died", "[ActionPlatformer] died at (%#, %#) - %# lives left, last checkpoint '%#'", position._x, position._y, run.getLives(),
-                        checkpoint.empty() ? "start" : checkpoint.c_str() );
+                        checkpoint.empty() ? ActionPlatformerGameModeComponentInternal::kStartPointID : checkpoint.c_str() );
         return true;
     }
 
@@ -569,22 +586,21 @@ namespace sw
             updateCutscene( deltaTime );
             return;
         }
-        if ( _command._bCastPressed == SW_TRUE )
-        {
-            _command._bCastPressed = SW_FALSE;
-            if ( isRogue() )
-                castSpell();
-        }
+        const bool bCast = _command.takePress( ActionPlatformerPress::kCast );
+        if ( bCast && isRogue() )
+            castSpell();
         // 죽어 있는 동안 몸은 멈춘다 — 흐름이 다시 세울 때까지 입력 · 몸을 진행하지 않는다.
         if ( _respawn.isDead() )
         {
+            _command.clearPresses(); // 죽어 있는 동안의 누름은 일어선 뒤로 남기지 않는다
             updateRespawn( frameTime );
             return;
         }
         const bool bJumpHeld = _command._bJumpHeld == SW_TRUE;
 
         ActionMotorInput input;
-        input._motor._move         = float2{ _command._moveX, 0.0f };
+        input._motor._move         = _command._move;
+        input._motor._bDashPressed = _command.takePress( ActionPlatformerPress::kDash ) ? SW_TRUE : SW_FALSE;
         input._motor._bJumpHeld    = bJumpHeld ? SW_TRUE : SW_FALSE;
         input._motor._bJumpPressed = bJumpHeld && _bJumpHeldLastFrame == SW_FALSE ? SW_TRUE : SW_FALSE;
         input._bGlideHeld          = _command._bGlideHeld;
@@ -594,8 +610,8 @@ namespace sw
         _bJumpHeldLastFrame        = bJumpHeld ? SW_TRUE : SW_FALSE;
         _bGrappleHeldLastFrame     = _command._bGrappleHeld == SW_TRUE ? SW_TRUE : SW_FALSE;
 
-        if ( _command._moveX != 0.0f )
-            _playerFacing = _command._moveX < 0.0f ? ActionPlatformerGameModeComponentInternal::kFacingLeft : ActionPlatformerGameModeComponentInternal::kFacingRight;
+        if ( _command._move._x != 0.0f )
+            _playerFacing = _command._move._x < 0.0f ? ActionPlatformerGameModeComponentInternal::kFacingLeft : ActionPlatformerGameModeComponentInternal::kFacingRight;
         // 조준(감속 키를 누르거나 걸어 쥔 채)하는 동안 세상만 느려진다. 진행 시간(점수)은 그대로 흐른다.
         const ActionGrapplingHookDef& hookDef = _pCatalog->getHookSettings();
         _timeScale                            = 1.0f;
@@ -618,9 +634,7 @@ namespace sw
         }
         else
         {
-            _command._bAttackPressed = SW_FALSE; // 싸움이 없는 판은 공격 · 패리를 받지 않는다
-            _command._bParryPressed  = SW_FALSE;
-            _command._bSwitchPressed = SW_FALSE;
+            _command.clearPresses(); // 싸움이 없는 판은 공격 · 패리를 받지 않는다
         }
         run.update( deltaTime );
         applyMarkers();
@@ -673,7 +687,7 @@ namespace sw
             if ( bTarget == false )
                 continue;
             combat.onMeleeContact( false );
-            const int32 bonus = isRogue() ? _rogue.getBonus( *_pUpgrades, hashed_string( ActionPlatformerGameModeComponentInternal::kStatMelee ) ) : 0;
+            const int32 bonus = isRogue() ? _rogue.getBonus( *_pUpgrades, hashed_string( ActionRogueStat::kMelee ) ) : 0;
             hurtEnemy( enemy, 1 + bonus );
             return;
         }
@@ -696,11 +710,12 @@ namespace sw
             const bool bHooked = _hook.getTarget() == ActionGrapplingHookTarget::Enemy && _hook.getEnemyIndex() == static_cast<int32>( enemyIndex );
             if ( bHooked )
                 continue; // 끌려오는 적은 두뇌를 쉰다
-            // 패턴의 `moveX` 는 플레이어 쪽이 양수다(다가가기 · 물러나기를 데이터가 정한다). shortcut: 적은 중력 · 벽 충돌 없이 제 높이로 걷는다 — 평지 졸개용, 보스가 필요하면 몸을 붙인다.
+            // 패턴의 `moveX` 는 플레이어 쪽이 양수다(다가가기 · 물러나기를 데이터가 정한다).
             enemy._brain.setFacing( playerPosition._x < enemy._position._x ? ActionPlatformerGameModeComponentInternal::kFacingLeft : ActionPlatformerGameModeComponentInternal::kFacingRight );
-            const float32           distance = float2::getDistance( enemy._position, playerPosition );
-            const ActionEnemyAction action   = enemy._brain.advanceFrame( distance );
-            enemy._position._x += action._moveX * _enemySpeed * ActionPlatformerCombatSimulation::kFrameTime;
+            const float32         distance = float2::getDistance( enemy._position, playerPosition );
+            const AIPatternAction action   = enemy._brain.advanceFrame( distance );
+            const float32         delta    = enemy._brain.computeWalkDelta( action, _enemySpeed * ActionPlatformerCombatSimulation::kFrameTime, playerPosition._x - enemy._position._x );
+            enemy._position._x             = _map.computeWalkX( enemy._position, delta, _enemyRadius );
             if ( action._bFire == SW_TRUE )
             {
                 const float2 velocity{ static_cast<float32>( enemy._brain.getFacing() ) * action._fireSpeed, 0.0f };
@@ -755,10 +770,9 @@ namespace sw
                 return;
             }
             enemy._position = _hook.getPosition();
-            if ( _command._bAttackPressed == SW_TRUE )
+            if ( _command.takePress( ActionPlatformerPress::kAttack ) )
             {
                 // shortcut: 돌진은 적 앞으로 한 번에 옮기고 지나는 길의 벽은 보지 않는다(끌려온 적과의 사이라 비어 있다). 돌진 연출을 넣으면 몸의 이동 모드로 올린다.
-                _command._bAttackPressed = SW_FALSE;
                 _body.setPosition( ActionGrapplingHook::computeDashPosition( enemy._position, _playerFacing, def ) );
                 SW_LOG_INFO_ID( "ActionPlatformer.HookDash", "[ActionPlatformer] dashed along the chain" );
                 _hook.release();
@@ -844,16 +858,14 @@ namespace sw
     {
         ActionPlatformerCombatSimulation& combat         = *_combat;
         const float2                      playerPosition = _body.getPosition();
-        const bool                        bSwitch        = _command._bSwitchPressed == SW_TRUE && _switchComboID.empty() == false;
+        const bool                        bSwitchPressed = _command.takePress( ActionPlatformerPress::kSwitch );
+        const bool                        bSwitch        = bSwitchPressed && _switchComboID.empty() == false;
         if ( bSwitch )
             (void)combat.switchCombo( combat.getComboID() == _switchComboID ? getActiveComboID() : _switchComboID ); // 창이 닫혔거나 쿨다운이면 누름을 버린다
-        _command._bSwitchPressed = SW_FALSE;
-        if ( _command._bAttackPressed == SW_TRUE )
+        if ( _command.takePress( ActionPlatformerPress::kAttack ) )
             combat.pressAttack();
-        if ( _command._bParryPressed == SW_TRUE )
+        if ( _command.takePress( ActionPlatformerPress::kParry ) )
             combat.pressGuard();
-        _command._bAttackPressed = SW_FALSE;
-        _command._bParryPressed  = SW_FALSE;
         if ( _weaponID.empty() == false )
         {
             const bool bFireHeld = _command._bFireHeld == SW_TRUE;
@@ -956,6 +968,10 @@ namespace sw
         {
             // 콤보 · 방이 갈림길 상태에서 나오므로 싸움 · 적보다 먼저 읽는다.
             io.value( _rogue );
+            const ActionRogueDef* const pRogue   = _pCatalog->findRogue( _rogueID );
+            const bool                  bChapter = pRogue != nullptr && VectorUtil::isValidIndex( pRogue->_listChapter, _rogue.getChapterIndex() );
+            if ( io.isReading() && io.validate( bChapter ) == false )
+                return;
             if ( io.isReading() && io.validate( populateAreaTerrain() ) == false )
                 return;
         }

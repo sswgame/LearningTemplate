@@ -22,6 +22,7 @@
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLElementRow.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -76,7 +77,7 @@ namespace sw
         bool bAllAdded = true;
         for ( const RigNodeType& type : listType )
         {
-            if ( _registry.addOwnedLogged( make_unique<RigNodeFactory>( type._factory ), "Rig node type", type._name ) != RegistrationResult::Added )
+            if ( _registry.addOwnedLogged( make_unique<RigNodeType>( type ), "Rig node type", type._name ) != RegistrationResult::Added )
                 bAllAdded = false;
         }
         return bAllAdded;
@@ -87,11 +88,16 @@ namespace sw
         const optional<uint32> found = _registry.findIndexByName( typeName.view() ); // 목록이 대소문자를 무시한다
         if ( found.has_value() == false )
             return nullptr;
-        const RigNodeFactory pFactory = *_registry.getAt( *found );
+        const RigNodeFactory pFactory = _registry.getAt( *found )->_factory;
         unique_ptr<RigNode>  node     = pFactory != nullptr ? pFactory() : nullptr;
         if ( node != nullptr )
             node->_typeName = hashed_string( string_view{ _registry.getNameAt( *found ) } ); // 데이터의 철자가 아니라 등록 이름이다 — 이름 찾기는 대소문자를 무시해 "jiggle" 로 적은 노드가 종류 비교(`kTypeName`)에서 빠졌다
         return node;
+    }
+
+    const RigNodeType* RigNodeRegistrySubsystem::findType( const hashed_string& typeName ) const
+    {
+        return _registry.findByName( typeName.view() );
     }
 
     vector<hashed_string> RigNodeRegistrySubsystem::getTypeNames() const
@@ -170,41 +176,45 @@ namespace sw
 
     bool RigAsset::parseRoot( const XMLNode& root, ValidationContext& issues )
     {
-        RigXMLReader reader( root, issues );
-        const auto [rootParams, bRootRead] = reader.readProperties<RigAssetRootParams>();
-        if ( bRootRead == false )
-            return false;
-        _bPlanar                 = rootParams._bPlanar ? SW_TRUE : SW_FALSE;
-        const RigXMLList targets = reader.readArray( rootParams, rootParams._listTarget, Requirement::Optional );
-        const RigXMLList nodes   = reader.readArray( rootParams, rootParams._listNode, Requirement::Required );
-        if ( reader.finish() == false )
-            return false;
-        if ( nodes.size() == 0 )
+        using Element                          = XMLElementRow<RigAsset>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&RigAsset::loadTargets>( RigAssetRootParams::kTargetsElement ).once(),
+            Element::of<&RigAsset::loadNodes>( RigAssetRootParams::kNodesElement ).required(),
+        };
+        const auto [rootParams, bRootRead] = XMLFields::readProperties<RigAssetRootParams>( root, issues );
+        _bPlanar                           = rootParams._bPlanar ? SW_TRUE : SW_FALSE;
+        return bRootRead && XMLElementReadResult::readChildren( *this, root, issues, kArrElement, XMLSourceText{} ).isClean();
+    }
+
+    bool RigAsset::loadTargets( const XMLNode& list, ValidationContext& issues )
+    {
+        const auto [params, bRead] = XMLFields::readProperties<RigTargetListParams>( list, issues );
+        bool bAdded                = bRead;
+        for ( const RigTargetParams& target : params._listTarget )
+        {
+            bAdded = bAdded && addTarget( target, issues );
+        }
+        return bAdded;
+    }
+
+    bool RigAsset::loadNodes( const XMLNode& list, ValidationContext& issues )
+    {
+        using Element                          = XMLElementRow<RigAsset>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&RigAsset::loadNode>( kXMLItemTag ),
+        };
+        const bool bClean = XMLElementReadResult::readChildren( *this, list, issues, kArrElement, XMLSourceText{} ).isClean();
+        if ( bClean && _listNode.empty() )
         {
             issues.addError( "RigAsset.RigNodesMustNot", "'nodes' must not be empty" );
             return false;
         }
-        for ( size_t index = 0; targets.isValid() && index < targets.size(); ++index )
-        {
-            if ( parseTarget( targets.at( index ), issues ) == false )
-                return false;
-        }
-        for ( size_t index = 0; index < nodes.size(); ++index )
-        {
-            if ( loadNode( nodes.at( index ), issues ) == false )
-                return false;
-        }
-        return true;
+        return bClean;
     }
 
-    bool RigAsset::parseTarget( const XMLNode& value, ValidationContext& issues )
+    bool RigAsset::addTarget( const RigTargetParams& params, ValidationContext& issues )
     {
-        RigXMLReader reader( value, issues );
-        auto [target, bTargetRead] = reader.readProperties<RigTargetDef>();
-        auto [params, bOk]         = reader.readProperties<RigTargetParams>();
-        bOk                        = reader.finish() && bTargetRead && bOk;
-        if ( bOk == false )
-            return false;
+        RigTargetDef target         = params;
         target._offset._translation = params._translation;
         target._offset._rotation    = quaternion::makeFromYawPitchRoll( params._rotation.radians() );
 
@@ -267,8 +277,9 @@ namespace sw
 
     bool RigAsset::loadNode( const XMLNode& value, ValidationContext& issues )
     {
-        RigXMLReader reader( value, issues );
-        const auto [typeParams, bTypeRead] = reader.readProperties<RigNodeTypeParams>();
+        // 종류만 먼저 읽는다 — 다른 칸은 그 종류의 노드가 읽으며 모르는 이름을 가린다.
+        const auto [typeParams, bTypeRead] = XMLFields::readProperties<RigNodeTypeParams>( value, issues, []( const utf8* )
+        { return true; } );
         if ( bTypeRead == false )
             return false;
         const hashed_string& typeName = typeParams._type;
@@ -278,9 +289,7 @@ namespace sw
             issues.addError( "RigAsset.RigUnknownNodeType", "unknown node type '%#'", typeName.c_str() );
             return false;
         }
-        bool bOk = node->parseCommon( reader ) && node->parse( reader );
-        bOk      = reader.finish() && bOk;
-        if ( bOk == false )
+        if ( node->parse( value, issues ) == false )
             return false;
         if ( VectorUtil::findBy<&RigNode::getName>( _listNode, node->getName() ) != nullptr )
         {

@@ -13,8 +13,6 @@
 #include "Foundation/Network/Transport/INetTransport.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 
-#include <cstring>
-
 namespace sw::test
 {
     /** @brief 전송에 씌워 보낸 데이터그램을 모두 남기고 상대 주소마다 오간 바이트를 셉니다(증폭 확인 · 가로챈 패킷 다시 보내기). */
@@ -121,7 +119,7 @@ namespace sw::test
             writer.writeBits( static_cast<uint32>( valueB ), 32 );
             writer.writeBits( static_cast<uint32>( valueB >> 32 ), 32 );
             vector<uint8> packet( static_cast<size_t>( kPacketHeaderSize + writer.getByteCount() ), 0 );
-            std::memcpy( packet.data() + kPacketHeaderSize, writer.getBytes().data(), static_cast<size_t>( writer.getByteCount() ) );
+            Memory::copy( packet.data() + kPacketHeaderSize, writer.getBytes().data(), static_cast<size_t>( writer.getByteCount() ) );
             ByteOrderCodec::writeUint32( packet.data(), headerID );
             return resizePacket( packet, static_cast<int32>( packet.size() ) );
         }

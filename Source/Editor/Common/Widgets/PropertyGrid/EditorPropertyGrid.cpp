@@ -712,7 +712,7 @@ namespace sw::editor
         }
         _listRowDisabledScope.pop_back();
         // 시나리오가 누를 수 있게 값 입력란에 이름을 남긴다(`inspector.property.<타입>.<프로퍼티>`) — 펴진 노드는 예전처럼 마지막으로 그린 자식 위젯이다.
-        if ( row._depth == 0 )
+        if ( row._markName.empty() == false )
             EditorPropertyGridInternal::recordMark( "inspector.property", row._markName );
         _listRowIDScope.pop_back();
     }

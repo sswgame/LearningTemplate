@@ -27,16 +27,16 @@ namespace sw::editor
         {
             /**
              * @brief 환경설정 섹션 Appearance 의 값을 고칠 수 있게 돌려줍니다. 값은 등록 줄(`SW_EDITOR_PREFERENCES`)이 가리키는 그 인스턴스 하나다 —
-             *        테마를 저장할 때(`saveToConfig`)만 쓴다. 읽기는 `getPreferences<EditorAppearanceConfig>()` 다.
+             *        테마를 저장할 때(`saveToConfig`)만 쓴다. 읽기는 `EditorPreferencesFile::get<EditorAppearanceConfig>()` 다.
              */
-            static EditorAppearanceConfig& editAppearance() { return editPreferences<EditorAppearanceConfig>(); }
+            static EditorAppearanceConfig& editAppearance() { return getInEditorScope<EditorPreferencesFile>().edit<EditorAppearanceConfig>(); }
 
             /**
              * @brief 환경설정 섹션 Appearance 의 값이 바뀌었을 때(창에서 고침 · 파일을 다시 읽음 · 섹션 되돌림) 테마를 다시 적용합니다.
              * @details 환경설정 파일은 ImGui 컨텍스트보다 먼저 읽는다 — 그때는 적용할 UI 가 없고, 컨텍스트를 만든 뒤 `ImGuiEditor` 가 적용하며 실패하면 기동을 멈춘다.
              *          실행 중에 없는 벌 이름을 적으면 오류를 남기고 지금 테마를 그대로 둔다.
              */
-            static void onAppearanceChanged()
+            static void onAppearanceChanged( const EditorPreferencesRegistration& /*registration*/ )
             {
                 if ( ImGui::GetCurrentContext() != nullptr && EditorThemeUtil::loadFromConfig() == false )
                     SW_LOG_ERROR_ID( "EditorThemeUtil.EditorAppearanceNamesTheme", "Editor/Appearance names a theme that cannot be applied - the current theme stays until it is fixed" );
@@ -157,7 +157,7 @@ namespace sw::editor
                 if ( dpiScale != 1.0f )
                     style.ScaleAllSizes( dpiScale );
                 // 글자 크기도 토큰이다(em px). ImGui 1.92 동적 글꼴이라 다음 프레임부터 그 크기로 래스터한다(배율은 `FontScaleDpi` 가 따로 곱한다).
-                style.FontSizeBase = EditorFontSetup::toBaseFontSize( SW_THEME_METRIC( "Typography", "FontSize" ) );
+                style.FontSizeBase = getInEditorScope<const EditorFontSetup>().toBaseFontSize( SW_THEME_METRIC( "Typography", "FontSize" ) );
             }
 
             /** @brief 2 단계: 컬러 팔레트를 스타일에 씁니다. 상태(호버 · 활성)는 토큰에서 밝기와 알파로 만듭니다. */
@@ -239,20 +239,6 @@ namespace sw::editor
                 pColors[ImGuiCol_TableRowBg]        = EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Base", "TableRowBgAlt" ), 0.0f );
                 pColors[ImGuiCol_TableRowBgAlt]     = EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Base", "TableRowBgAlt" ) );
             }
-
-            /** @brief 종류 등록의 아이콘입니다. 종류가 없으면 일반 파일 아이콘입니다. */
-            static const utf8* getIconOf( const EditorAssetTypeRegistration* pRegistration )
-            {
-                return pRegistration != nullptr ? EditorIconGlyphTable::findGlyphByName( pRegistration->_pIconName ) : SW_EDITOR_ICON( "File" );
-            }
-
-            /** @brief 종류 등록의 테마 색(키는 등록 줄이 든다)입니다. 종류가 없으면 흐린 글자 색입니다. */
-            static Color getColorOf( const EditorAssetTypeRegistration* pRegistration )
-            {
-                if ( pRegistration == nullptr )
-                    return SW_THEME_COLOR( "Base", "TextMuted" );
-                return EditorThemeUtil::findColor( pRegistration->_colorKey );
-            }
         };
     } // namespace
 
@@ -332,7 +318,7 @@ namespace sw::editor
     bool EditorThemeUtil::loadFromConfig()
     {
         // 테마 이름의 원본은 설정(`EditorAppearanceConfig::_themeName`)이다. 그 벌이 없으면 다른 벌로 바꿔 끼우지 않는다 — 고친 이름이 무시된 것을 아무도 모른다.
-        const EditorAppearanceConfig& editorConfig = getPreferences<EditorAppearanceConfig>();
+        const EditorAppearanceConfig& editorConfig = getInEditorScope<EditorPreferencesFile>().get<EditorAppearanceConfig>();
         EditorThemeConfig             themeConfig{};
         if ( EditorThemeConfig::tryMakeFromSaved( EditorThemeUtilInternal::getAvailableThemes(), editorConfig, themeConfig ) == false )
         {
@@ -438,7 +424,7 @@ namespace sw::editor
         {
             EditorThemeConfig editorConfig = getActiveTheme();
 
-            // 1) 테마(토큰 벌) 선택. 목록은 `Content/editor/theme/*.tokens.json` 이다.
+            // 1) 테마(토큰 벌) 선택. 목록은 `Content/editor/resource/theme/*.tokens.json` 이다.
             if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Theme" ), "Theme" ), editorConfig._displayName.c_str() ) )
             {
                 for ( const EditorThemeConfig& theme : EditorThemeUtilInternal::getAvailableThemes() )
@@ -549,26 +535,36 @@ namespace sw::editor
 
     const utf8* EditorThemeUtil::getAssetTypeIcon( const EditorAssetType& kind )
     {
-        return EditorThemeUtilInternal::getIconOf( EditorAssetTypeRegistry::findKindInfo( kind ) );
+        return getAssetTypeIcon( EditorAssetTypeRegistry::findKindInfo( kind ) );
     }
 
     Color EditorThemeUtil::getAssetTypeColor( const EditorAssetType& kind )
     {
-        return EditorThemeUtilInternal::getColorOf( EditorAssetTypeRegistry::findKindInfo( kind ) );
+        return getAssetTypeColor( EditorAssetTypeRegistry::findKindInfo( kind ) );
+    }
+
+    const utf8* EditorThemeUtil::getAssetTypeIcon( const EditorAssetTypeRegistration* pRegistration )
+    {
+        return pRegistration != nullptr ? EditorIconGlyphTable::findGlyphByName( pRegistration->_pIconName ) : SW_EDITOR_ICON( "File" );
+    }
+
+    Color EditorThemeUtil::getAssetTypeColor( const EditorAssetTypeRegistration* pRegistration )
+    {
+        return pRegistration != nullptr ? findColor( pRegistration->_colorKey ) : SW_THEME_COLOR( "Base", "TextMuted" );
     }
 
     const utf8* EditorThemeUtil::getAssetIconForPath( string_view path, bool bIsFolder )
     {
         if ( bIsFolder )
             return SW_EDITOR_ICON( "Folder" );
-        return EditorThemeUtilInternal::getIconOf( EditorAssetTypeRegistry::findKindInfoForPath( path ) );
+        return getAssetTypeIcon( EditorAssetTypeRegistry::findKindInfoForPath( path ) );
     }
 
     Color EditorThemeUtil::getAssetColorForPath( string_view path, bool bIsFolder )
     {
         if ( bIsFolder )
             return getFolderColor();
-        return EditorThemeUtilInternal::getColorOf( EditorAssetTypeRegistry::findKindInfoForPath( path ) );
+        return getAssetTypeColor( EditorAssetTypeRegistry::findKindInfoForPath( path ) );
     }
 
     void EditorThemeUtil::drawCenteredGlyph( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition, const utf8* pGlyph, const Color& color, float32 sizeRatio )

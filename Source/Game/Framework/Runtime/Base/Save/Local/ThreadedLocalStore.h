@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
@@ -15,8 +16,6 @@
 
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
-
-#include <condition_variable>
 
 namespace sw
 {
@@ -50,7 +49,7 @@ namespace sw
         unique_ptr<ILocalStoreBackend>               _storage;
         DedicatedWorker<LocalStoreRequest>           _worker;
         mutable mutex                                _mutex;           ///< 완료 목록과 대기 수를 보호한다
-        std::condition_variable_any                  _completionReady; ///< 완료를 쌓은 뒤 깨운다 — `waitForCompletion` 이 `_mutex` 아래에서 잠든다
+        condition_variable                           _completionReady; ///< 완료를 쌓은 뒤 깨운다 — `waitForCompletion` 이 `_mutex` 아래에서 잠든다
         IDAllocator<uint64> _requestIDAllocator      SW_GUARDED_BY( _mutex );
         int32 _pendingCount                          SW_GUARDED_BY( _mutex );
     };

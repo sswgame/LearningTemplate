@@ -29,12 +29,12 @@ namespace
 SW_TEST_CASE( MatchmakingTypesTest, ModeIDAcceptsOnlyItsAlphabetAndLength )
 {
     // 틀리면: 글자 · 빈 글 · 상한 검사 중 하나를 빼면 해당 거짓 단언이, 상한을 하나 줄이면 상한 그대로인 참 단언이 진다.
-    SW_EXPECT_TRUE( isValidMatchModeID( "ranked_5v5" ) );
-    SW_EXPECT_TRUE( isValidMatchModeID( string( static_cast<size_t>( MatchmakingLimit::kMaxIDSize ), 'm' ) ) );
-    SW_EXPECT_FALSE( isValidMatchModeID( string( static_cast<size_t>( MatchmakingLimit::kMaxIDSize ) + 1, 'm' ) ) );
-    SW_EXPECT_FALSE( isValidMatchModeID( "" ) );
-    SW_EXPECT_FALSE( isValidMatchModeID( "Ranked" ) );
-    SW_EXPECT_FALSE( isValidMatchModeID( "ranked.5v5" ) );
+    SW_EXPECT_TRUE( MatchmakingLimit::isValidMatchModeID( "ranked_5v5" ) );
+    SW_EXPECT_TRUE( MatchmakingLimit::isValidMatchModeID( string( static_cast<size_t>( MatchmakingLimit::kMaxIDSize ), 'm' ) ) );
+    SW_EXPECT_FALSE( MatchmakingLimit::isValidMatchModeID( string( static_cast<size_t>( MatchmakingLimit::kMaxIDSize ) + 1, 'm' ) ) );
+    SW_EXPECT_FALSE( MatchmakingLimit::isValidMatchModeID( "" ) );
+    SW_EXPECT_FALSE( MatchmakingLimit::isValidMatchModeID( "Ranked" ) );
+    SW_EXPECT_FALSE( MatchmakingLimit::isValidMatchModeID( "ranked.5v5" ) );
 }
 
 /** @brief [MatchmakingTypesTest] 로비는 둘 이상이고 방장을 뺀 모두가 준비해야 준비됐다 — 방장의 준비 표시는 보지 않는다 */

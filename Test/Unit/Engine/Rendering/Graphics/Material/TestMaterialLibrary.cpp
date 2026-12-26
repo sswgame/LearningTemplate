@@ -1,4 +1,4 @@
-// MaterialLibraryTest — 외형 머티리얼 라이브러리(Content/engine/materials/library)의 모든 프리셋이 읽히고, 갈래 규칙(정렬 · 블렌드 · 엽 조합)을 지키는지, 환경 표면 프리셋의 셰이딩 모델 define 이 값과 짝인지(nogpu).
+// MaterialLibraryTest — 외형 머티리얼 라이브러리(Content/engine/resource/materials/library/substance)의 모든 프리셋이 읽히고, 갈래 규칙(정렬 · 블렌드 · 엽 조합)을 지키는지, 환경 표면 프리셋의 셰이딩 모델 define 이 값과 짝인지(nogpu).
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 
@@ -20,9 +21,9 @@ namespace
 {
     struct MaterialLibraryTestUtil
     {
-        static constexpr const utf8* kLibraryFolder  = "Content/engine/materials/library";
-        static constexpr const utf8* kImportedFolder = "Content/common/materials/imported";
-        static constexpr const utf8* kRootID         = "engine/materials/library/appearance.material";
+        static constexpr const utf8* kLibraryFolder  = "Content/engine/resource/materials/library/substance";
+        static constexpr const utf8* kImportedFolder = "Content/common/resource/materials/quaternius"; // UBC 몸 · 옷 모델의 임포트 머티리얼(모델마다 폴더 하나)
+        static constexpr const utf8* kRootID         = "engine/materials/library/base/appearance.material";
 
         struct LoadedMaterial
         {
@@ -56,11 +57,7 @@ namespace
             SW_EXPECT_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", listPath, ScanDepth::Recursive ) );
             for ( const AbsolutePath& path : listPath )
             {
-                const size_t contentAt = path.str().find( "Content/" );
-                SW_EXPECT_TRUE( contentAt != string::npos );
-                if ( contentAt == string::npos )
-                    continue;
-                LoadedMaterial loaded{ path.str().substr( contentAt + 8 ), Material::create() };
+                LoadedMaterial loaded{ AssetPaths::toContentAssetID( ProcessRoots::get()._content, path.str() ), Material::create() };
                 SW_EXPECT_TRUE_MSG( loaded._material->loadFromAsset( AssetID{ loaded._id } ), loaded._id.c_str() );
                 listLoaded.push_back( std::move( loaded ) );
             }
@@ -132,17 +129,15 @@ SW_TEST_CASE( MaterialLibraryTest, FeatureCombinationsMatchTheirRenderState )
  */
 SW_TEST_CASE( MaterialLibraryTest, TerrainMaterialsDeformVertices )
 {
-    static constexpr const utf8*             kTerrainShader = "engine/shaders/terrain.hlsl";
+    static constexpr const utf8*             kTerrainShader = "engine/shaders/surface/terrain.hlsl";
     vector<AbsolutePath>                     listPath;
     StringBuilder<constant::buffer::kMax256> folder;
-    folder.appendFormat( "%#/Content/engine/materials", ProcessRoots::get()._project.str() );
+    folder.appendFormat( "%#/Content/engine/resource/materials", ProcessRoots::get()._project.str() );
     SW_REQUIRE_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", listPath, ScanDepth::Recursive ) );
     uint32 terrainCount = 0;
     for ( const AbsolutePath& path : listPath )
     {
-        const size_t contentAt = path.str().find( "Content/" );
-        SW_REQUIRE_TRUE( contentAt != string::npos );
-        const string               id       = path.str().substr( contentAt + 8 );
+        const string               id       = AssetPaths::toContentAssetID( ProcessRoots::get()._content, path.str() );
         const shared_ptr<Material> material = Material::create();
         SW_REQUIRE_TRUE_MSG( material->loadFromAsset( AssetID{ id } ), id.c_str() );
         if ( material->getShaderPath() != kTerrainShader )
@@ -169,7 +164,7 @@ SW_TEST_CASE( MaterialLibraryTest, RootDeclaresSkinLayerSurfaceMap )
 /** @brief [MaterialLibraryTest] UBC 외형 머티리얼은 임포트 머티리얼의 표면(ORM 맵 · 거칠기 · 금속도 · 차폐 무게)을 그대로 옮긴다 — 빠지면 몸 · 옷이 단색 거칠기의 플라스틱으로 보인다 */
 SW_TEST_CASE( MaterialLibraryTest, UbcAppearanceKeepsTheImportedSurface )
 {
-    // 임포트 머티리얼의 파일 이름은 내용 해시라 다시 임포트하면 바뀐다 — 짝은 이름이 아니라 같은 색 맵으로 찾는다.
+    // 옷 하나를 부위 모델 여럿이 나눠 쓴다 — 짝은 이름이 아니라 같은 색 맵으로 찾아 부위마다 다 본다.
     const vector<MaterialLibraryTestUtil::LoadedMaterial> listImported = MaterialLibraryTestUtil::loadAll( MaterialLibraryTestUtil::kImportedFolder );
     for ( const utf8* pAppearanceName : { "ubc_peasant", "ubc_ranger", "ubc_male_skin", "ubc_female_skin", "ubc_regular_female_skin", "ubc_regular_male_skin" } )
     {
@@ -208,19 +203,17 @@ SW_TEST_CASE( MaterialLibraryTest, UbcAppearanceKeepsTheImportedSurface )
  */
 SW_TEST_CASE( MaterialLibraryTest, LayeredShadingModelMatchesLobeValues )
 {
-    static constexpr const utf8*             kEnvironmentShader = "engine/shaders/environment_surface.hlsl";
+    static constexpr const utf8*             kEnvironmentShader = "engine/shaders/surface/environment_surface.hlsl";
     static constexpr const utf8*             kAppearanceShader  = "engine/shaders/appearance/appearance_lit.hlsl";
     vector<AbsolutePath>                     listPath;
     StringBuilder<constant::buffer::kMax256> folder;
-    folder.appendFormat( "%#/Content/engine/materials", ProcessRoots::get()._project.str() );
+    folder.appendFormat( "%#/Content/engine/resource/materials", ProcessRoots::get()._project.str() );
     SW_REQUIRE_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", listPath, ScanDepth::Recursive ) );
     uint32 coatCount        = 0;
     uint32 anisotropicCount = 0;
     for ( const AbsolutePath& path : listPath )
     {
-        const size_t contentAt = path.str().find( "Content/" );
-        SW_REQUIRE_TRUE( contentAt != string::npos );
-        const string               id       = path.str().substr( contentAt + 8 );
+        const string               id       = AssetPaths::toContentAssetID( ProcessRoots::get()._content, path.str() );
         const shared_ptr<Material> material = Material::create();
         SW_REQUIRE_TRUE_MSG( material->loadFromAsset( AssetID{ id } ), id.c_str() );
         const bool bEnvironment = material->getShaderPath() == kEnvironmentShader;

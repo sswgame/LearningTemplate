@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from generators.cook_code_digest import compute_digest, make_header_text, make_tool_version_text  # noqa: E402
-from generators.file_digest_cache import FileDigestCache  # noqa: E402
+from common.file_store import FileDigestCache  # noqa: E402
 
 TRIPLET = "x64-windows"
 MANIFEST = Path(__file__).resolve().parents[3] / "vcpkg.json"   # 실제 매니페스트 — 어느 트리플릿에 셰이더 도구를 까는지가 답이다

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
+#include "Editor/Common/GUI/Theme/Model/EditorComponentIconRow.h"
 
 #include "Core/String/StringUtil.h"
 

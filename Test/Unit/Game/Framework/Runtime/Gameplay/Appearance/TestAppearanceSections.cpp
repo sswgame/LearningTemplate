@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/String/fixed_string.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"

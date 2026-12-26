@@ -50,30 +50,30 @@ namespace sw::editor
         };
     } // namespace
 
-    TaskHandle submitEditorBackgroundJobAfter( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, const TaskHandle& after )
+    TaskHandle EditorBackgroundJobSubsystem::submitAfter( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, const TaskHandle& after )
     {
         return EditorBackgroundJobInternal::submitJob( name, delegate, args, nullptr, &after );
     }
 
-    void submitEditorBackgroundJob( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, TaskGroupHandle& inoutJobStage )
+    void EditorBackgroundJobSubsystem::submit( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, TaskGroupHandle& inoutJobStage )
     {
         (void)EditorBackgroundJobInternal::submitJob( name, delegate, args, &inoutJobStage, nullptr );
     }
 
-    void waitEditorBackgroundJob( const TaskGroupHandle& jobStage, string_view owner )
+    void EditorBackgroundJobSubsystem::wait( const TaskGroupHandle& jobStage, string_view owner )
     {
         TaskSubsystem* pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 제출이 같은 자리에서 돌았다(위) — 기다릴 것이 없다
         if ( pTaskManager != nullptr )
             pTaskManager->waitTaskGroup( jobStage, owner );
     }
 
-    void requestEditorBackgroundStop()
+    void EditorBackgroundJobSubsystem::requestStop()
     {
         if ( EditorBackgroundJobSubsystem* pJobs = editor::findSubsystem<EditorBackgroundJobSubsystem>() )
             pJobs->getStopSource().requestStop();
     }
 
-    StopToken acquireEditorBackgroundStopSignal()
+    StopToken EditorBackgroundJobSubsystem::acquireStopSignal()
     {
         const EditorBackgroundJobSubsystem* pJobs = editor::findSubsystem<EditorBackgroundJobSubsystem>();
         return pJobs != nullptr ? pJobs->getStopSource().getToken() : StopToken{};

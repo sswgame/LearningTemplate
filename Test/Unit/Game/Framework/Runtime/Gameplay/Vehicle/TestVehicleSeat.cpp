@@ -2,6 +2,9 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Animation/Skeletal/Pose.h"
+#include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -147,6 +150,52 @@ SW_TEST_CASE( VehicleSeatTest, RefusalsNameTheReasonAndChangeNothing )
 
     SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::Mounted );
     SW_EXPECT_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::SeatTaken );
+}
+
+/**
+ * @brief [VehicleSeatTest] 외형이 없는 탈것(스킨 메시 하나인 말)의 좌석 소켓은 뼈에서 풀리고 뼈의 배율을 물려받지 않으며, 탄 사람은 걸음새로 내려간 뼈를 따라 내려간다.
+ *        스켈레톤을 받지 않은 탈것(전용 서버)은 좌석 오프셋에 앉히고, 스켈레톤에 없는 소켓은 오류로 거절한다
+ */
+SW_TEST_CASE( VehicleSeatTest, RiderFollowsTheSeatBoneOfASkinnedMount )
+{
+    VehicleFixture         rig;
+    SkeletalMeshComponent* pUnit = rig._pVehicle->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pUnit );
+    SW_REQUIRE_TRUE( pUnit->attachToComponent( rig._pVehicleRoot ) );
+    pUnit->setLocalScale( float3{ 0.4f, 0.4f, 0.4f } );
+    rig._pSeat->setSeatOffset( float3{ 0.0f, 1.6f, 0.0f } );
+    rig._pSeat->setSocketName( hashed_string( "Body" ) );
+
+    SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::Mounted ); // 포즈가 없다 — 좌석 오프셋
+    SW_EXPECT_NEAR( 1.6f, rig._pRiderRoot->getWorldPosition()._y, 1e-4f );
+    SW_REQUIRE_TRUE( VehicleSeatComponent::dismount( *rig._pRiderPawn, false ) );
+
+    const shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
+    BoneTransform              rootPose;
+    rootPose._scale = float3{ 100.0f, 100.0f, 100.0f }; // 임포트한 말 스켈레톤의 루트 배율
+    BoneTransform bodyPose;
+    bodyPose._translation = float3{ 0.0f, 0.02f, 0.0f };
+    (void)skeleton->addBone( hashed_string( "root" ), -1, rootPose );
+    (void)skeleton->addBone( hashed_string( "Body" ), 0, bodyPose );
+    pUnit->setSkeleton( skeleton );
+
+    SW_EXPECT_LOG( "VehicleSeat.SocketMissing" );
+    rig._pSeat->setSocketName( hashed_string( "NoSuchBone" ) );
+    SW_EXPECT_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::NoSocket );
+    SW_EXPECT_TRUE( rig._pSeat->isFree() );
+
+    rig._pSeat->setSocketName( hashed_string( "Body" ) );
+    SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::Mounted );
+    SW_EXPECT_NEAR( 0.8f, rig._pRiderRoot->getWorldPosition()._y, 1e-3f ); // 0.02 × 100 × 0.4
+    SW_EXPECT_NEAR( 1.0f, rig._pRiderRoot->getLocalScale()._y, 1e-3f );    // 뼈의 배율 40 을 물려받지 않는다
+
+    BoneTransform lowered;
+    lowered._translation = float3{ 0.0f, 0.015f, 0.0f }; // 달리는 걸음새가 몸을 내린다
+    pUnit->getLocalPose().setBoneTransform( 1, lowered );
+    pUnit->applyExternalPose();
+    rig.update(); // 좌석 틱이 탑승 반응을 잰다
+    rig.update(); // 다음 프레임 맨 앞에서 탑승자에게 건다
+    SW_EXPECT_NEAR( 0.6f, rig._pRiderRoot->getWorldPosition()._y, 1e-3f );
 }
 
 SW_TEST_CASE( VehicleSeatTest, DriverSeatNeedsAVehiclePawn )

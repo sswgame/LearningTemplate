@@ -291,7 +291,7 @@ namespace sw
         }
 
         /** @brief 항목이 열거자마다 하나씩 열거값 순서로 있는지 확인합니다(`find` 가 열거값을 인덱스로 쓴다). */
-        static constexpr bool isOrderedByBackend() { return SW_COUNT_OF( kArrInfo ) == kEnumCount<RHIBackend> && isEnumKeyedTableOrdered( kArrInfo, &RHIBackendInfo::_backend ); }
+        static constexpr bool isOrderedByBackend() { return SW_COUNT_OF( kArrInfo ) == kEnumCount<RHIBackend> && EnumTableUtil::isEnumKeyedTableOrdered( kArrInfo, &RHIBackendInfo::_backend ); }
 
         /** @brief 모든 항목의 정적 한도가 장치 한도 하한(`RHIDeviceLimits::kMin*`) 이상인지 확인합니다. */
         static constexpr bool isEveryLimitAboveFloor()

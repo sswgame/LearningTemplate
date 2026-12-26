@@ -100,7 +100,7 @@ namespace sw
 
         // Subsystem — 기동 단계 `Telemetry`. 스키마가 틀려도 기동은 멈추지 않는다(스키마에 없는 사건은 기록되지 않을 뿐이다).
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "Telemetry" );
+        SW_SUBSYSTEM_NAME( "Telemetry", MemoryTag::EngineMisc );
 
         TelemetrySubsystem();
         ~TelemetrySubsystem() override;
@@ -115,7 +115,7 @@ namespace sw
         void shutdown();
         /**
          * @brief 문맥 줄의 `buildID` 를 지금 올라온 모듈까지 접은 값(`ModuleRegistrationHostSubsystem::findThisBuildIDText`)으로 다시 적습니다.
-         * @details 기동과 모듈 등록 · 내림(`engine::registerModuleTypes` · `unregisterModuleTypes`)이 부른다. 크래시 문맥(`CrashHandlerSubsystem::refreshBuildID`)과 같은 때라
+         * @details 기동과 모듈 등록 · 내림(`engine::ModuleRegistrationUtil::registerModuleTypes` · `ModuleRegistrationUtil::unregisterModuleTypes`)이 부른다. 크래시 문맥(`CrashHandlerSubsystem::refreshBuildID`)과 같은 때라
          *          두 값과 리플레이 머리가 같다. 이미 연 스풀 파일의 문맥 줄은 그대로이고, 새로 여는 파일부터 새 값이다.
          */
         void refreshBuildID();

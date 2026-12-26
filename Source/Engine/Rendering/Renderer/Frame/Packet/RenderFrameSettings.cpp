@@ -41,8 +41,8 @@ namespace sw
         SW_GLOBAL_VARIABLE( bool, gv_occlusionCulling, kDefaultSettings._bOcclusionCulling != SW_FALSE, "GPU 컬링의 가림 판정 — 지난 프레임 장면 깊이의 타일 최대 깊이 뒤의 인스턴스를 거른다 (컬링이 있는 백엔드)" );
         /** @brief `-gv_shadowCache=1`: 서 있는 점광 · 스폿 그림자의 정적 메시를 캐시 층에 한 번 그려 다시 씁니다(그림은 같다). */
         SW_GLOBAL_VARIABLE( bool, gv_shadowCache, kDefaultSettings._bShadowCache != SW_FALSE, "서 있는 점광 · 스폿 그림자의 정적 메시를 캐시 층에 한 번 그려 다시 쓴다 (정적 메시 MeshComponent::_bStatic 만, 그림은 같다)" );
-        /** @brief `-gv_virtualShadowMap=1`: 방향광의 정적 그림자를 클립맵 페이지에 캐시합니다(`VirtualShadowClipmap`). 네이티브 bindless · GPU 컬링이 없는 백엔드는 켜지지 않습니다. */
-        SW_GLOBAL_VARIABLE( bool, gv_virtualShadowMap, kDefaultSettings._bVirtualShadowMap != SW_FALSE, "방향광의 정적 그림자를 가상 그림자 페이지에 캐시한다 (정적 메시 MeshComponent::_bStatic 만, DX12 · Vulkan)" );
+        /** @brief `-gv_virtualShadowMap=1`: 방향광의 정적 그림자를 클립맵 페이지에 캐시합니다(`VirtualShadowClipmap`). 단계 텍스처 한도가 모자란 백엔드(웹)와 GPU 컬링이 꺼진 프레임은 켜지지 않습니다. */
+        SW_GLOBAL_VARIABLE( bool, gv_virtualShadowMap, kDefaultSettings._bVirtualShadowMap != SW_FALSE, "방향광의 정적 그림자를 가상 그림자 페이지에 캐시한다 (정적 메시 MeshComponent::_bStatic 만, 웹은 켜지지 않는다)" );
         /**
          * @brief `-gv_shadowCascadeCulling=1`: 주 시점의 방향광 그림자를 캐스케이드마다 따로 컬링합니다(캐스케이드마다 컬링 슬롯 하나) — 같은 바이너리로 전/후를 비교합니다.
          * @details 0(기본)이면 모든 타일을 덮는 합친 상자 하나로 거른다. 이득은 `perf-compare --cases shadowCascadeCulling` 이 정한다.
@@ -54,6 +54,8 @@ namespace sw
         SW_GLOBAL_VARIABLE( bool, gv_meshletCulling, kDefaultSettings._bMeshletCulling != SW_FALSE, "큰 정적 메시의 meshlet 컬링 (MATERIAL_MESHLET_CULLING 머티리얼, 개수 버퍼 간접 드로우가 있는 백엔드 — 그림은 같다)" );
         /** @brief `-gv_strandHair=0`: 가닥 머리카락을 시뮬레이션도 그리기도 하지 않습니다(품질 설정이라 배포에도 있다, 언리얼 `r.HairStrands.Enable`). */
         SW_GLOBAL_VARIABLE( bool, gv_strandHair, kDefaultSettings._bStrandHair != SW_FALSE, "가닥 머리카락(StrandHairComponent)의 시뮬레이션과 그리기 (컴퓨트가 있는 백엔드)" );
+        /** @brief `-gv_waterRipple=0`: 물 잔물결 층(항적 · 물거품)을 시뮬레이션하지 않습니다(품질 설정이라 배포에도 있다, 언리얼 `r.Water.FluidSimulation` 자리). */
+        SW_GLOBAL_VARIABLE( bool, gv_waterRipple, kDefaultSettings._bWaterRipple != SW_FALSE, "물 잔물결 층(WaterWakeComponent 의 항적 · 물거품)의 컴퓨트 시뮬레이션" );
         /**
          * @brief `-gv_shadowRadiusThreshold=<값>` · `-gv_viewRadiusThreshold=<값>`: GPU 컬링이 화면 반지름(경계 구, NDC 세로)이 문턱보다 작은 인스턴스를 뺍니다(0 = 끔, 컬링이 있는 백엔드만).
          * @details 그림자와 시점의 문턱은 따로다(언리얼 `r.Shadow.RadiusThreshold`, 기본 0.01 — https://indxzero.github.io/ue544cvarwiki/articles/r.shadow.radiusthreshold 가 옮긴 ShadowSetup.cpp).
@@ -74,7 +76,7 @@ namespace sw
         SW_GLOBAL_VARIABLE( int32, gv_upscaler, kDefaultSettings._upscaler, "업스케일 필터 0 선형 1 FSR 1 — 렌더 배율 뷰를 Present 가 키울 때 (사용자 설정 graphics.upscaler)" );
         SW_GLOBAL_VARIABLE_RANGE( int32, gv_shadowMapResolution, static_cast<int32>( kDefaultSettings._shadowMapResolution ), "그림자 맵 한 변 텍셀 수 (사용자 설정 graphics.shadowQuality 의 targetValue)", 1,
                                   RenderFrameSettingsInternal::kMaxShadowMapResolution );
-        SW_GLOBAL_VARIABLE_RANGE( int32, gv_shadowFilter, kDefaultSettings._shadowFilter, "그림자 필터 0 PCF 3x3 1 PCSS — 원천 크기로 반그림자 폭을 바꾼다 (사용자 설정 graphics.shadowFilter)", 0,
+        SW_GLOBAL_VARIABLE_RANGE( int32, gv_shadowFilter, kDefaultSettings._shadowFilter, "그림자 필터 0 PCF 3x3 1 PCSS(원천 크기로 반그림자 폭을 바꾼다) 2 지수 3 분산 — 2 · 3 은 방향광만이고 ShadowMoment 패스가 있는 파이프라인에서 켜진다 (사용자 설정 graphics.shadowFilter 는 0 · 1)", 0,
                                   static_cast<int32>( ShadowFilterMode::Count ) - 1 );
         SW_GLOBAL_VARIABLE( int32, gv_postQuality, kDefaultSettings._postQuality, "후처리 품질 0~3 — 패스의 _minPostQuality 보다 낮으면 건너뛴다 (사용자 설정 graphics.postQuality)" );
         SW_GLOBAL_VARIABLE( bool, gv_motionBlur, kDefaultSettings._bMotionBlur != SW_FALSE, "모션 블러 (사용자 설정 graphics.motionBlur, MotionBlur 패스가 읽는다)" );
@@ -119,6 +121,7 @@ namespace sw
         settings._bVirtualShadowMap     = gv_virtualShadowMap ? SW_TRUE : SW_FALSE;
         settings._bMeshletCulling       = gv_meshletCulling ? SW_TRUE : SW_FALSE;
         settings._bStrandHair           = gv_strandHair ? SW_TRUE : SW_FALSE;
+        settings._bWaterRipple          = gv_waterRipple ? SW_TRUE : SW_FALSE;
         settings._bMotionBlur           = gv_motionBlur ? SW_TRUE : SW_FALSE;
         settings._antiAliasing          = gv_antiAliasing;
         settings._bCloudShadows         = gv_cloudShadows ? SW_TRUE : SW_FALSE;

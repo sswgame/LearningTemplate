@@ -1,0 +1,989 @@
+<SourceStringTable culture="en">
+	<entries>
+		<entry key="EdAbilityCatalog.AddAbility" source="Add ability">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.AddAbilitySet" source="Add set">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.AddAbilityToSet" source="Add ability">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.AddEffect" source="Add effect">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.AddEffectToSet" source="Add effect">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.Duplicate" source="Duplicate">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.File" source="File">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.FileTip" source="The catalog file the game reads. Edits keep its comments and layout.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.FilterHint" source="Filter by id">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.Go" source="Go">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.InheritedTip"
+		       source="Inherited from the base entry. Picking a value writes it on this entry.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.NoFileHint" source="Enter an ability catalog file (*.abilities.xml) to edit it.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.NoneChoice" source="(none)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.PickEntryHint" source="Pick an entry on the left to see what it uses and what uses it.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.Remove" source="Remove">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.RemoveTip"
+		       source="An entry other entries use is not removed. Change those references first.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.UsedBy" source="Used by">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.UsedByNothing" source="No entry uses this one.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.Uses" source="Uses">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.UsesNothing" source="Uses no other entry.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityCatalog.ValidationFailed"
+		       source="The runtime loader could not read the saved file. See the log for the reason.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.ColumnActive" source="Active">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.ColumnBase" source="Base">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.ColumnCooldown" source="Cooldown">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.ColumnCount" source="Count">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.ColumnCurrent" source="Current">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.ColumnEvent" source="Event">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.ColumnName" source="Name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.ColumnRemaining" source="Remaining">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.ColumnSource" source="Source">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.ColumnStacks" source="Stacks">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.ColumnTag" source="Tag">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.ColumnTime" source="Time">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.HintNoLog" source="No effect applied, rejected or removed yet.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.HintNoTarget" source="Select an object with an AbilitySystemComponent, or pick one above.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.HintPlayOnly"
+		       source="Runtime ability state exists only during play. Press Play to inspect it.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.Infinite" source="Infinite">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.NoComponentsInScene" source="No AbilitySystemComponent in the active scene">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.PickTarget" source="Pick an ability system...">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.SectionAbilities" source="Granted Abilities">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.SectionAttributes" source="Attributes">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.SectionEffects" source="Active Effects">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.SectionLog" source="Recent effects">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAbilityDebug.SectionTags" source="Owned Tags">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.AddArea" source="Add area">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.LinkTo" source="Link to...">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.LinkToHint"
+		       source="Click the other area on the map or in the list. Click this area to cancel.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.Links" source="Links">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.NoFileHint"
+		       source="Open an area graph (*.areas.xml) with Open... to place its areas and doors.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.NoLinkHint" source="No link touches this area.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.NotTouchingHint"
+		       source="These two areas do not share an edge, so nobody can walk through this link.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.PickAreaHint" source="Click an area on the map to edit it.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdButton.ZoneRevert" source="Revert">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLabel.ZoneCondition" source="When">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLootTable.Always" source="Always">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Inventory/LootTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLootTable.ColumnHint"
+		       source="Weight or chance, then the chance to drop when the table is rolled once, then the share of one pick.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Inventory/LootTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLootTable.NoFileHint"
+		       source="Open a loot table file (*.loot.xml) with Open... to see and edit its drop chances.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Inventory/LootTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLootTable.PickTableHint" source="Pick a table on the left.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Inventory/LootTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.Active" source="Active">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.AddHitbox" source="Add hitbox">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.AddMove" source="Add move">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.Cancel" source="Cancel">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.Hitbox" source="Hitbox">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.NoFileHint" source="Open a move catalog (*.moves.xml) with Open... to edit its frame data.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.NoHitboxHint" source="This move has no hitbox. Add one to give it a hit area.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.OnBlock" source="On block">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.OnHit" source="On hit">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.Phases" source="Phases">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.PickMoveHint" source="Pick a move on the left.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.Recovery" source="Recovery">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.RemoveHitbox" source="Remove hitbox">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.Startup" source="Startup">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.TotalFrames" source="Total">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.AbilityCatalogEntryHasNoName" source="{kind} has no {attribute}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.AbilityCatalogEntryListedTwice" source="{kind} ''{id}'' is listed twice">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.AbilityCatalogMissingTarget"
+		       source="{kind} ''{id}'' {label} ''{target}'' is not an {targetKind} in this file">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.AbilityCatalogNotWellFormed" source="''{path}'' is not well-formed XML: {reason}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.AbilityCatalogOpened" source="Opened {path}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.AbilityCatalogReadFailed" source="Could not read ''{path}''">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.AddNode" source="Add node">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.AutoLayout" source="Auto layout">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.BTreeLinkNotAllowed"
+		       source="That link is not allowed (the root cannot move; a leaf or a full decorator cannot take a child; no loops)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.BTreeLinkNotDeletable"
+		       source="Links cannot be deleted - delete the node or link it to another parent">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.BTreeLoaded" source="Loaded">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.BTreeNodeCannotTakeChild"
+		       source="That node cannot take a child here (a leaf, a decorator that already has one, or the depth limit)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.BTreeNotSavedRefused" source="Not saved - the file is read-only or changed on disk">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.BTreeReadFailed" source="The file could not be read">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.BTreeSaved" source="Saved">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.BTreeSavedWithProblems" source="Saved with problems - the game will not load this tree">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.BTreeSelectParentFirst" source="Select the parent node first">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.BTreeWriteFailed" source="The file could not be written">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.ClearTarget" source="Clear target">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.ClickANodeToEditIt" source="Click a node to edit it">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CouldNotWriteTheCircuitProperties" source="Could not write the circuit properties">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.Delete" source="Delete">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.DeleteNode" source="Delete node">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.Down" source="Down">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.Duplicate" source="Duplicate">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.InputPortPlaceholder" source="(input)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.Invert" source="Invert">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.OpenABehaviorTreeFileBtXmlWith" source="Open a behavior tree file (*.bt.xml) with Open...">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.OutputPortPlaceholder" source="(output)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.RemoveBrokenWires" source="Remove broken wires">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.SelectANodeToEditItRightClick"
+		       source="Select a node to edit it. Right-click the canvas to add one.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.SelectAnObjectInTheHierarchyFirst" source="Select an object in the Hierarchy first">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.SelectAnObjectThatHasAGimmickComponent" source="Select an object that has a Gimmick component">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.TargetObject" source="Target object">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.Task" source="Task">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.TheCircuitIsValid" source="The circuit is valid">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.TheNodeEditorCouldNotBeCreated" source="The node editor could not be created">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.UnknownNodeKind" source="Unknown node kind">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.Up" source="Up">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.UseSelectedObject" source="Use selected object">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginFormat.Live" source="Live: {liveRunnerName}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginFormat.NodesProblems"
+		       source="{nodeCount, plural, one {# node} other {# nodes}} | {issueCount, plural, one {# problem} other {# problems}}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginFormat.NodesWiresProblems"
+		       source="{name} - {nodesCount, plural, one {# node} other {# nodes}}, {wiresCount, plural, one {# wire} other {# wires}}, {issueCount, plural, one {# problem} other {# problems}}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginFormat.ParamDefault" source="Default: {hasDefault, select, yes {{value}} other {(none)}}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginFormat.Problems" source="{issueCount, plural, one {# problem} other {# problems}}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginFormat.ThisFileCouldNot" source="This file could not be opened: {statusText}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginVisualizer.AIDebugLabel" source="AI">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/Model/AIDebugVisualizer.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginVisualizer.AIDebugTip" source="Shows AI senses, paths and decision states while playing">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/Model/AIDebugVisualizer.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginVisualizer.SplinesLabel" source="Splines">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/World/SplineVisualizer.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginVisualizer.SplinesTip"
+		       source="Curve of every spline in the scene - drag the control point handles of the selected one (Shapes)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/World/SplineVisualizer.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginVisualizer.VolumesLabel" source="Volumes">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/VolumeBoundsVisualizer.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginVisualizer.VolumesTip"
+		       source="Bounds of zones, post-process volumes and reverb zones (blend radius included)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/VolumeBoundsVisualizer.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginWidget.From" source="From">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginWidget.Problems" source="Problems">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginWidget.To" source="To">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginWidget.Wires" source="Wires">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdQuestFlow.AddChoice" source="Add choice...">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdQuestFlow.AddStage" source="Add stage">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdQuestFlow.Choices" source="Choices">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdQuestFlow.NewChoice" source="new choice">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdQuestFlow.NoFileHint" source="Open a quest file (*.quests.xml) with Open... to edit its stages.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdQuestFlow.PickNextHint"
+		       source="Click the stage to go to in the list or the graph. Click this stage in the list to cancel.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdQuestFlow.PickStageHint" source="Click a stage in the list or the graph to edit it.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdQuestFlow.SetNext" source="Next stage...">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdQuestFlow.Unreachable" source="unreachable">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSchedule.ColumnActivity" source="Activity">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSchedule.ColumnPlace" source="Place">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSchedule.ColumnSource" source="Source">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSchedule.ColumnTime" source="Time">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSchedule.ColumnTravel" source="Travel">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSchedule.EmptyHint" source="No schedule system is running. Start play with NPCs that have schedules.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSchedule.EmptyPlan" source="No plan for today">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSchedule.FollowClock" source="Follow game clock">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSchedule.GameTime" source="Game time">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSchedule.NPCListTitle" source="NPCs">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSchedule.RawTimeline" source="Raw timeline">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSchedule.SelectNPCHint" source="Select an NPC on the left">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSchedule.SystemIndex" source="Schedule system">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSchedule.WhyNow" source="Why this activity now">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.AddBlock" source="Add block">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.EmptyRoutine" source="No timed block">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.NoFileHint"
+		       source="Open a schedule catalog (*.schedules.xml) with Open... to edit its day blocks and places.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.NoPlace" source="(none)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.NoPlaceHint" source="This file has no place.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.PickBlockHint" source="Click a block on the timeline to edit it.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.PickOwnerHint" source="Pick an NPC, archetype or event on the left.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.Places" source="Places">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdScheduleCatalog.RemoveBlock" source="Remove block">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSection.ZoneBehaviors" source="Zone modules">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.AddRequirement" source="Add prerequisite...">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.AddRequirementHint"
+		       source="Click the prerequisite skill in the list or the graph. Click this skill in the list to cancel.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.AddSkill" source="Add skill">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.NoFileHint"
+		       source="Open a skill tree file (*.skilltrees.xml) with Open... to edit its skills and prerequisites.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.NoRequirementHint" source="This skill has no prerequisite.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.PickSkillHint" source="Click a skill in the list or the graph to edit it.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.Requirements" source="Prerequisites">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpawnTable.BudgetRate" source="Budget / min">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/SpawnTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpawnTable.CurveKey" source="Curve key">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/SpawnTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpawnTable.IntervalHint" source="This table spawns at intervals - it does not use a budget.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/SpawnTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpawnTable.NoEntryHint" source="This table has no entry.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/SpawnTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpawnTable.NoFileHint"
+		       source="Open a spawn table (*.spawns.xml) with Open... to edit its budget curve and start times.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/SpawnTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpawnTable.RateAtHead" source="Budget per minute at the playhead:">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/SpawnTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpawnTable.Table" source="Table">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/SpawnTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdUndo.ZoneOverrideParam" source="Override zone parameter">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdUndo.ZoneRevertModule" source="Revert zone module">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdUndo.ZoneRevertParam" source="Revert zone parameter">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorTip.ZoneNoProfile" source="Pick a zone profile (*.zone.xml) to see its modules.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorTip.ZoneOverridesInvalid"
+		       source="The overrides do not apply to this profile - see the log for the module name.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorTip.ZoneRevert" source="Drop this placement override and use the preset again.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorTip.ZoneRevertParam" source="Use the preset's value for this parameter again.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Enum.AbilityEntryKind.Ability" source="Abilities">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.AbilityEntryKind.AbilitySet" source="Ability sets">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.AbilityEntryKind.Effect" source="Effects">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.AbilityEntryKind.Presentation" source="Cue presentations">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ZoneBehaviorOrigin.Added" source="added here">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneBehaviorOrigin.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ZoneBehaviorOrigin.Changed" source="changed here">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneBehaviorOrigin.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ZoneBehaviorOrigin.Inherited" source="inherited">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneBehaviorOrigin.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ZoneBehaviorOrigin.Removed" source="removed here">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneBehaviorOrigin.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ZoneBehaviorOrigin.Replaced" source="replaced here">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneBehaviorOrigin.h</item>
+			</origins>
+		</entry>
+	</entries>
+</SourceStringTable>

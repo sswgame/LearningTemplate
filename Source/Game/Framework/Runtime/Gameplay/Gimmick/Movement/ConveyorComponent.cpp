@@ -17,7 +17,7 @@
 #include "Engine/World/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/KinematicVehicleComponent.h"
 
@@ -104,7 +104,7 @@ namespace sw
     namespace
     {
         /** @brief 벨트 그림 위치를 모든 게임의 상태 스냅샷에 싣는다. */
-        const StatefulComponentRegistrar<ConveyorComponent> s_conveyorComponentStateRegistration{ "ConveyorComponent" };
+        const StatefulComponentAutoRegister<ConveyorComponent> s_conveyorComponentStateRegistration{ "ConveyorComponent" };
     } // namespace
 
     ConveyorComponent::ConveyorComponent( GameObject& owner )

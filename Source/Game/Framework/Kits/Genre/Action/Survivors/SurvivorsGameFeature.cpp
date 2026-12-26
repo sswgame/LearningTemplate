@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( Survivors, &activateCatalogFeature<RunUpgradeCatalog> );
+    SW_GAME_FEATURE( Survivors, &GameFeatureScope::activateCatalogFeature<RunUpgradeCatalog> );
 } // namespace sw

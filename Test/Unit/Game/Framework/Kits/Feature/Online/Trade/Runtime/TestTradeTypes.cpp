@@ -1,4 +1,5 @@
 // TradeTypesTest — 거래 스냅샷의 쪽 찾기: 신청한 쪽이 0, 받은 쪽이 1, 거래 밖 계정과 무효 계정은 없음이다. 둘 다 확정해야 확정이다(nogpu).
+// 클라이언트가 비추는 스냅샷은 지난 거래의 늦은 알림이 덮지 않는다. 서버 개체 슬롯의 거래 다리도 본다.
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
@@ -28,6 +29,34 @@ SW_TEST_CASE( TradeTypesTest, FindsSideByAccountAndNeedsBothConfirmations )
     SW_EXPECT_FALSE( snapshot.isBothConfirmed() );
     snapshot._arrSide[1]._bConfirmed = SW_TRUE;
     SW_EXPECT_TRUE( snapshot.isBothConfirmed() );
+}
+
+/**
+ * @brief [TradeTypesTest] 새 거래를 비추는 클라이언트는 지난 거래의 늦은 닫힘 알림을 받아도 새 거래를 그대로 비춘다
+ * @details 결함: 거래 id 가 다르기만 하면 덮어, 늦게 온 옛 거래가 진행 중인 거래를 화면에서 지웠다. 확정(`confirm`)도 이 스냅샷의 버전을 싣는다.
+ */
+SW_TEST_CASE( TradeTypesTest, LateUpdateOfAnOlderTradeDoesNotReplaceTheCurrentOne )
+{
+    const auto makeNotification = []( uint64 tradeID, int64 created, int64 updated, TradeState state )
+    {
+        TradeNotification notification;
+        notification._snapshot._tradeID = tradeID;
+        notification._snapshot._created = UnixMilliseconds{ created };
+        notification._snapshot._updated = UnixMilliseconds{ updated };
+        notification._snapshot._state   = state;
+        return notification;
+    };
+    TradeClient client;
+    client.onPush( TradeMethod::Update{}, makeNotification( 5, 1000, 1500, TradeState::Open ) );
+    SW_EXPECT_EQUAL( uint64{ 5 }, client.getSnapshot()._tradeID );
+    client.onPush( TradeMethod::Update{}, makeNotification( 6, 2000, 2000, TradeState::Open ) );
+    SW_EXPECT_EQUAL( uint64{ 6 }, client.getSnapshot()._tradeID ); // 새 거래는 덮는다
+    client.onPush( TradeMethod::Closed{}, makeNotification( 5, 1000, 2500, TradeState::Cancelled ) );
+    SW_EXPECT_EQUAL( uint64{ 6 }, client.getSnapshot()._tradeID ); // 옛 거래가 더 늦게 갱신됐어도 먼저 만든 거래다
+    client.onPush( TradeMethod::Update{}, makeNotification( 6, 2000, 1900, TradeState::Invited ) );
+    SW_EXPECT_TRUE( client.getSnapshot()._state == TradeState::Open ); // 같은 거래는 갱신 시각으로 가린다
+    client.onPush( TradeMethod::Closed{}, makeNotification( 6, 2000, 2600, TradeState::Settled ) );
+    SW_EXPECT_TRUE( client.getSnapshot()._state == TradeState::Settled );
 }
 
 /** @brief [TradeTypesTest] 서버 개체 슬롯의 거래 다리는 개체 자산 id 양 1 이다. 서버 id 없이 상태만 있는 슬롯은 거래할 수 없다 */

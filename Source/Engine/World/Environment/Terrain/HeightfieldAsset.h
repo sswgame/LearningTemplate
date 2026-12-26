@@ -1,6 +1,6 @@
 /**
  * @file HeightfieldAsset.h
- * @brief 높이장 에셋(`.heightfield`)입니다. 16 비트 높이 N × N 과 셀 구멍 마스크를 담습니다. 원본(`Content_Raw/…/heightfields/` 의 16 비트 PNG 와 `.r16`)을
+ * @brief 높이장 에셋(`.heightfield`)입니다. 16 비트 높이 N × N 과 셀 구멍 마스크를 담습니다. 원본(`Content/…/raw/heightfields/` 의 16 비트 PNG 와 `.r16`)을
  *        `App --import-heightfields` 가 이 형식으로 임포트합니다.
  * @details 형식(리틀 엔디언)은 다음과 같다.
  *          | 바이트 | 의미 |
@@ -43,8 +43,9 @@ namespace sw
         static constexpr uint32        kFlagHoleMask  = 1u;
         static constexpr uint32        kMaxResolution = 8193u;
 
-        vector<uint16> _listHeight;   ///< N × N 배열이다. 인덱스는 z × N + x 다.
-        vector<uint8>  _listHoleCell; ///< (N−1) × (N−1), 비었으면 구멍이 없다
+        vector<uint16> _listHeight;      ///< N × N 배열이다. 인덱스는 z × N + x 다.
+        vector<uint8>  _listHoleCell;    ///< (N−1) × (N−1), 비었으면 구멍이 없다
+        uint64         _sourceHash{ 0 }; ///< `loadFromAsset` 이 읽은 파일 바이트의 해시(`ContentHash::computeBytesHash`). 쿠킹본에서 읽으면 0 이다
         uint32         _resolution{ 0 };
 
         /** @brief 값이 맞는 형태면 true 를 반환합니다(해상도 2 이상, 높이 수, 구멍 수). */
@@ -54,7 +55,7 @@ namespace sw
 
         /** @brief 바이트 배열에서 읽습니다. 형식이 틀리면 이유를 남기고 false 입니다. */
         [[nodiscard]] bool loadFromMemory( const vector<uint8>& bytes, string_view sourceName );
-        /** @brief 에셋 경로(`dev/heightfields/x.heightfield`)에서 읽습니다. */
+        /** @brief 에셋 경로(`common/heightfields/x.heightfield`)에서 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& id );
         /** @brief 형식대로 바이트를 만듭니다. */
         void saveToMemory( vector<uint8>& outBytes ) const;

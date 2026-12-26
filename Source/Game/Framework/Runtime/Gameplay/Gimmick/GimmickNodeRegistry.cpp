@@ -6,8 +6,10 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
+#include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Data/Curve/BlendCurve.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
@@ -37,6 +39,14 @@ namespace sw
                 paramInfo._name        = hashed_string( pName );
                 paramInfo._defaultText = string( pDefault );
                 paramInfo._type        = type;
+                return paramInfo;
+            }
+
+            /** @brief 종류 @p type 의 에셋을 가리키는 매개변수입니다. 기본값은 비어 있다(가리키지 않음). */
+            static GimmickParamInfo makeAssetParam( const utf8* pName, const AssetTypeDesc& type )
+            {
+                GimmickParamInfo paramInfo = makeParam( pName, "", GimmickParamKind::Asset );
+                paramInfo._pAssetType      = &type;
                 return paramInfo;
             }
 
@@ -71,7 +81,7 @@ namespace sw
             template <typename E>
             static bool isEnumerator( int32 value )
             {
-                return findEnumName( typeFqn<E>(), static_cast<int64>( value ) ) != nullptr;
+                return EnumNameCache::findEnumName( typeFqn<E>(), static_cast<int64>( value ) ) != nullptr;
             }
 
             static bool failParam( GimmickNodeContext& context, const utf8* pMessage )
@@ -774,7 +784,11 @@ namespace sw
                                    kind._listOutput.size() > GimmickNodeRegistryInternal::kMaxPortCount;
         // 상태 슬롯 상한은 회로 상태의 스키마 결합형 상한이다. 여기서 막아 두면 만들어진 회로의 상태는 늘 쓸 수 있다.
         const bool bTooManySlots = kind._floatStateCount > GimmickNodeState::kMaxSlotCount || kind._intStateCount > GimmickNodeState::kMaxSlotCount;
-        const bool bInvalidKind  = bTooManyPorts || bTooManySlots || kind._pStep == nullptr;
+        // 대상 종류 없는 에셋 매개변수는 아무 경로나 받고, 다른 형식에 단 종류는 아무도 보지 않는다.
+        const bool bBadAssetParam = VectorUtil::findIndexIf( kind._listParam, []( const GimmickParamInfo& paramInfo )
+        { return ( paramInfo._type == GimmickParamKind::Asset ) != ( paramInfo._pAssetType != nullptr ); } )
+                                        .has_value();
+        const bool bInvalidKind   = bTooManyPorts || bTooManySlots || bBadAssetParam || kind._pStep == nullptr;
         if ( bInvalidKind )
             return false;
         const expected<void> assigned = _kindHashIndex.assign( kind._name.view(), kind._name.getHash() );
@@ -854,7 +868,7 @@ namespace sw
                                   Internal::makeParam( "axis", "0 1 0", kV ) },
                                 1, 0, nullptr, &Internal::stepRotator ),
             Internal::makeKind( "Spawner", kA, { "Spawn", "Reset" }, { "OnSpawn", "Exhausted" },
-                                { Internal::makeParam( "maxCount", "1" ), Internal::makeParam( "prefab", "", kT ), Internal::makeParam( "offset", "0 0 0", kV ) }, 0, 1,
+                                { Internal::makeParam( "maxCount", "1" ), Internal::makeAssetParam( "prefab", PrefabAssetType::kAssetType ), Internal::makeParam( "offset", "0 0 0", kV ) }, 0, 1,
                                 &Internal::initializeSpawner, &Internal::stepSpawner ),
             Internal::makeKind( "Hazard", kA, { "Enable" }, { "Active", "OnActivate", "OnDamageTick" },
                                 { Internal::makeParam( "onTime", "1" ), Internal::makeParam( "offTime", "0" ), Internal::makeParam( "phase", "0" ),
@@ -862,7 +876,7 @@ namespace sw
                                 0, 2, &Internal::initializeHazard, &Internal::stepHazard ),
             Internal::makeKind( "Light", kA, { "On", "Toggle" }, { "Lit" }, { Internal::makeParam( "startOn", "0" ), Internal::makeParam( "intensity", "1" ) }, 0, 1, nullptr,
                                 &Internal::stepSwitch ),
-            Internal::makeKind( "Sound", kA, { "Play" }, { "OnPlay" }, { Internal::makeParam( "sound", "", kT ) }, 0, 0, nullptr, &Internal::stepSound ),
+            Internal::makeKind( "Sound", kA, { "Play" }, { "OnPlay" }, { Internal::makeAssetParam( "sound", AudioPlayableAsset::kAssetType ) }, 0, 0, nullptr, &Internal::stepSound ),
             Internal::makeKind( "Enable", kA, { "Enable", "Toggle" }, { "Enabled" }, { Internal::makeParam( "startEnabled", "1" ) }, 0, 1, &Internal::initializeEnable,
                                 &Internal::stepSwitch ),
             Internal::makeKind( "Flag", kA, { "In" }, { "On" }, { Internal::makeParam( "flag", "", GimmickParamKind::Flag ) }, 0, 0, &Internal::initializeFlag, &Internal::stepFlag ),

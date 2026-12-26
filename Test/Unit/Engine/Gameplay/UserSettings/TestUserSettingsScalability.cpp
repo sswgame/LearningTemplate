@@ -38,15 +38,15 @@ namespace
     static_assert( std::is_invocable_v<decltype( &UserSettingsSubsystem::update ), UserSettingsSubsystem&, RealSeconds> );
     static_assert( std::is_invocable_v<decltype( &UserSettingsSubsystem::update ), UserSettingsSubsystem&, GameSeconds> == false );
     static_assert( std::is_invocable_v<decltype( &UserSettingsSubsystem::update ), UserSettingsSubsystem&, float32> == false );
-    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, RealSeconds> );
-    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, GameSeconds> == false );
-    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, float32> == false );
+    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, const ScopedMemoryTag&, RealSeconds> );
+    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, const ScopedMemoryTag&, GameSeconds> == false );
+    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, const ScopedMemoryTag&, float32> == false );
 
     /** @brief 커밋된 엔진 설정 스키마를 @p pPlatformTag 기기가 읽는 글(`_when` 을 푼 것)입니다. 읽지 못하면 빈 글입니다. */
     string readEngineSchemaText( const char* pPlatformTag )
     {
         string text;
-        if ( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Content/engine/settings/engine.settings.xml" ), text ).has_value() == false )
+        if ( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Content/engine/resource/settings/engine.settings.xml" ), text ).has_value() == false )
             return {};
         AssetTagSet tags;
         tags.add( pPlatformTag );
@@ -107,7 +107,7 @@ SW_TEST_CASE( UserSettingsScalabilityTest, HubSchemaOverridesEngineFieldOfView )
     const string engineText = readEngineSchemaText( "platform.windows" );
     string       hubText;
     SW_REQUIRE_TRUE( engineText.empty() == false );
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Content/game/settings/hub/hub.settings.xml" ), hubText ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Content/game/hub/resource/settings/hub/hub.settings.xml" ), hubText ).has_value() );
     UserSettingsSchema schema;
     SW_REQUIRE_TRUE( schema.loadFromDetachedText( engineText, "engine.settings.xml" ) );
     SW_REQUIRE_TRUE( schema.loadFromDetachedText( hubText, "hub.settings.xml" ) );

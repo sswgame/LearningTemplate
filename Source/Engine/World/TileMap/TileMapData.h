@@ -23,11 +23,12 @@ namespace sw
     class DiskPath;
     struct GridTopology;
     struct SceneDocument;
+    struct TileMapData;
     class TileSetAsset;
 
     /**
      * @brief 워프(`<warps><warp x y map tx ty pair/>`) 하나입니다. 맵 데이터의 워프 목록(`TileMapData::Warp`)과 파일 칸이 같은 형식이다.
-     * @details 자리 · 도착 맵(같은 맵이면 빈 글) · 도착 자리는 필수다 — 빠진 좌표를 (0, 0) 으로 두지 않는다.
+     * @details 자리 · 도착 자리는 필수다 — 빠진 좌표를 (0, 0) 으로 두지 않는다. 도착 맵이 비었거나 없으면 같은 맵 워프다(필수로 두면 빈 참조가 빠진 칸 오류다 — `PropertyConstraints`).
      *          칸 순서가 파일의 속성 순서다(저장 바이트를 기존 형식 그대로 지킨다 — `TileMapXMLTest.SavedBytesMatchTheExistingFormat`).
      */
     REFLECT()
@@ -39,14 +40,16 @@ namespace sw
         int32 _tileX{ 0 };
         PROPERTY( Required, Name = "y" )
         int32 _tileY{ 0 };
-        PROPERTY( Required, Name = "map" )
-        string _targetMap{};
+        PROPERTY( Name = "map" )
+        AssetRef<TileMapData> _targetMap; ///< 비면 같은 맵이다. 쿠킹 · 참조 검사가 이 칸으로 도착 맵을 따라간다
         PROPERTY( Required, Name = "tx" )
         int32 _targetTileX{ 1 };
         PROPERTY( Required, Name = "ty" )
         int32 _targetTileY{ 1 };
         PROPERTY( Name = "pair" )
         string _pairID{};
+
+        TileWarpParams();
     };
 
     /**
@@ -104,7 +107,17 @@ namespace sw
         string _name{};
     };
 
-    /** @brief 데이터 레이어(`<dataLayers><layer name default>값…</layer>`)의 칸입니다. 값 목록은 원소 글이라 손으로 푼다. */
+    /** @brief 타일 레이어의 셀 목록(`<cells>팔레트 번호…</cells>`)입니다. 본문이 셀마다 팔레트 번호 + 1 이다(행 우선). */
+    REFLECT()
+    struct SW_API TileCellListParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( ElementText )
+        vector<int32> _listValue{};
+    };
+
+    /** @brief 데이터 레이어(`<dataLayers><layer name default>값…</layer>`)의 칸입니다. 본문이 셀마다 값이다(행 우선). 쓰는 쪽은 행마다 줄을 나눈 본문을 직접 적고 이 목록을 비워 둔다. */
     REFLECT()
     struct SW_API TileDataLayerParams
     {
@@ -114,6 +127,46 @@ namespace sw
         string _name{};
         PROPERTY( Required )
         int32 _default{ 0 };
+        PROPERTY( ElementText )
+        vector<int32> _listValue{};
+    };
+
+    /** @brief `<t>` 에 적은 플래그 레이어 속성 하나입니다. 이름은 레이어 표(`kArrTileFlagLayerInfo`)의 속성 이름이고, 값은 0 이 아니면 켜짐이다. */
+    REFLECT()
+    struct SW_API TileFlagValue
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _name{};
+        PROPERTY()
+        int32 _value{ 0 };
+    };
+
+    /**
+     * @brief 셀 하나(`<t h atlas tr tg tb [레이어 속성]>본문</t>`)의 칸입니다. 읽기만 쓴다 — 쓰기는 속성 차례와 생략 규칙이 파일 형식이라 `toXML` 이 직접 적는다.
+     * @details 높이 · 틴트는 적었는지가 뜻이라(적지 않으면 레이어 값에서 정한다) 읽는 쪽이 적힌 칸 표(`PropertyWrittenSet`)로 본다. 0~255 밖은 자르지 않고 오류다.
+     *          플래그 레이어 속성은 이름을 레이어 표가 정해 열린 이름 목록이 받고, 본문은 본문 레이어의 값이다("0" 으로 시작하면 꺼짐).
+     */
+    REFLECT()
+    struct SW_API TileCellParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "h", Min = 0, Max = 255 )
+        int32 _height{ 0 };
+        PROPERTY( Name = "atlas", Min = 0, Max = 255 )
+        int32 _atlasID{ 0 };
+        PROPERTY( Name = "tr", Min = 0, Max = 255 )
+        int32 _tintR{ 0 };
+        PROPERTY( Name = "tg", Min = 0, Max = 255 )
+        int32 _tintG{ 0 };
+        PROPERTY( Name = "tb", Min = 0, Max = 255 )
+        int32 _tintB{ 0 };
+        PROPERTY( ExtraAttributes )
+        vector<TileFlagValue> _listFlag{};
+        PROPERTY( ElementText )
+        string _text{};
     };
 
     class XMLDocument;

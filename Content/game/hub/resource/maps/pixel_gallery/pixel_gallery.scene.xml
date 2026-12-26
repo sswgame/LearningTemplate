@@ -1,0 +1,214 @@
+<Scene formatVersion="0" name="PixelGallery">
+	<!-- 픽셀 아트 전시장: 위는 Sprite Fusion VFX 25 종(4x4 플립북), 아래는 타일셋 셋의 시트를 타일맵으로 편 것(dev/game/automation/pixel_gallery/pixel_gallery). -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="Camera2D">
+			<GameObject _schemaVersion="0" _name="Camera2D" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="25.5,-1.75,-10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="40.107045" _nearZ="0.1" _farZ="100" _orthoHeight="42" _priority="0" _role="Game" _bOrthographic="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="castle_terrain">
+			<GameObject _schemaVersion="0" _name="castle_terrain" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,-1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<TileMapComponent _localID="10766413655964845934" _tileMapPath="guid:88d76882531a465f85033a8824bdd852" _materialPath="guid:fc92c1367e380a5e52809d5824e9bdbf" _sortingLayer="Default" _orderInLayer="-10" _colliderLayer="0" _bGenerateColliders="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="dungeon_walls">
+			<GameObject _schemaVersion="0" _name="dungeon_walls" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="21,-1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<TileMapComponent _localID="10766413655964845934" _tileMapPath="guid:076c56a2cfd54d29afebd2fe6cf531da" _materialPath="guid:fc92c1367e380a5e52809d5824e9bdbf" _sortingLayer="Default" _orderInLayer="-10" _colliderLayer="0" _bGenerateColliders="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="one_bit_platformer">
+			<GameObject _schemaVersion="0" _name="one_bit_platformer" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="31,-1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<TileMapComponent _localID="10766413655964845934" _tileMapPath="guid:09bd0ad495664f2ea2e7b3ec5e331551" _materialPath="guid:fc92c1367e380a5e52809d5824e9bdbf" _sortingLayer="Default" _orderInLayer="-10" _colliderLayer="0" _bGenerateColliders="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="5" name="BlackHole">
+			<GameObject _schemaVersion="0" _name="BlackHole" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="3.5,3.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:275aa4f5a4a64b9aba1bcad3bd3470aa" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="6" name="Blood">
+			<GameObject _schemaVersion="0" _name="Blood" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="9.0,3.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:2bdb3843b03e42a6a8b51f0510c8f39c" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="7" name="Bubbles">
+			<GameObject _schemaVersion="0" _name="Bubbles" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="14.5,3.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:1e283aa09bb74a60b28a2e998af44325" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="8" name="Embers">
+			<GameObject _schemaVersion="0" _name="Embers" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="20.0,3.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:58767c83a5024419b14039d08c20bb11" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="9" name="Energy">
+			<GameObject _schemaVersion="0" _name="Energy" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="25.5,3.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:abe3c3f3aa2447fd9c1d4be401f4c629" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="10" name="Explosion">
+			<GameObject _schemaVersion="0" _name="Explosion" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="31.0,3.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:5f7edb92d0324823ab5028555e5028ae" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="11" name="FallingLeaves">
+			<GameObject _schemaVersion="0" _name="FallingLeaves" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="36.5,3.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:f8926a874f3e4dd1a8e8b71065695288" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="12" name="Fire">
+			<GameObject _schemaVersion="0" _name="Fire" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="42.0,3.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:0bc527e001cb41a7a20c4d9ecfd3046a" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="13" name="Fireflies">
+			<GameObject _schemaVersion="0" _name="Fireflies" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="47.5,3.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:d68d15bfc2674c06b9082554860a8501" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="14" name="Fog">
+			<GameObject _schemaVersion="0" _name="Fog" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="3.5,9.0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:81c9e4f0519c4169a7f33eb804dfec9d" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="15" name="Heal">
+			<GameObject _schemaVersion="0" _name="Heal" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="9.0,9.0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:d92d34a668724f6eaf076a970647dba4" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="16" name="HolyLight">
+			<GameObject _schemaVersion="0" _name="HolyLight" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="14.5,9.0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:df45ede669994fa0ba385f5cd84e5711" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="17" name="Ice">
+			<GameObject _schemaVersion="0" _name="Ice" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="20.0,9.0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:d80a7ea3b3514ea3bd40397b5278c96b" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="18" name="Impact">
+			<GameObject _schemaVersion="0" _name="Impact" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="25.5,9.0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:9ad8321df2ea483f850737196607170c" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="19" name="Lightning">
+			<GameObject _schemaVersion="0" _name="Lightning" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="31.0,9.0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:d8905edd94bf4f9aa3202e9307a9943e" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="20" name="Movement">
+			<GameObject _schemaVersion="0" _name="Movement" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="36.5,9.0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:3c34e8a46a5c483a8713da260f00e60f" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="21" name="MuzzleFlash">
+			<GameObject _schemaVersion="0" _name="MuzzleFlash" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="42.0,9.0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:3e064cc6e8ce4f36ac3d55ee4b8cf85d" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="22" name="Pickup">
+			<GameObject _schemaVersion="0" _name="Pickup" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="47.5,9.0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:604d15e83ed54a39aafd2f47e8e542b7" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="23" name="Poison">
+			<GameObject _schemaVersion="0" _name="Poison" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="3.5,14.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:331ccc5089304db4bc5e6adc4bd3fea7" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="24" name="PowerUp">
+			<GameObject _schemaVersion="0" _name="PowerUp" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="9.0,14.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:4317ddd71d214884a7286bb0cac664bf" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="25" name="Rain">
+			<GameObject _schemaVersion="0" _name="Rain" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="14.5,14.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:d9c2e9b273fc4b6cbc1a98ba746625cc" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="26" name="Shield">
+			<GameObject _schemaVersion="0" _name="Shield" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="20.0,14.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:bb16243fd70c429e911cd853cdbdf0e7" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="27" name="Slash">
+			<GameObject _schemaVersion="0" _name="Slash" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="25.5,14.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:d32367a8c2304c5692d6d8733ffae356" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="28" name="Snow">
+			<GameObject _schemaVersion="0" _name="Snow" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="31.0,14.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:e051e0877223462a9526753a08066342" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="29" name="Sparkle">
+			<GameObject _schemaVersion="0" _name="Sparkle" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="36.5,14.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:e9049f2f334b4ea5a9f401264d6d0572" _seed="1" _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

@@ -38,7 +38,6 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
-#include "Core/Time/WallClock.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystemHost.h"
@@ -55,6 +54,7 @@
 #include "Engine/Net/Server/IServerService.h"
 #include "Engine/Net/Server/OpsHTTPEndpoint.h"
 #include "Engine/Net/Server/ServerAdminChannel.h"
+#include "Engine/Net/Server/ServerDrain.h"
 #include "Engine/Net/Server/ServerObservability.h"
 #include "Engine/Net/Server/ServiceHealthRegistry.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
@@ -102,8 +102,8 @@ namespace sw
         [[nodiscard]] bool initialize( int32 argc, utf8* pArgv[] );
         /** @brief 종료 요청까지 고정 틱으로 돕니다. */
         void run();
-        /** @brief 만든 역순으로 종료합니다. 일부만 만들어졌어도 됩니다. */
-        void shutdown();
+        /** @brief 만든 역순으로 종료합니다. 일부만 만들어졌어도 됩니다. @return 엔진 · 게임이 청한 종료 코드입니다(`HostLaunch::shutdownEngine`. 요청이 없었으면 `Passed`). */
+        [[nodiscard]] ProcessExitCode shutdown();
 
     private:
         /** @brief 기동 단계 `ModuleLoadStage` 의 호스트 로더입니다. 서버 대상 모듈의 라이브러리를 로드하고 리로드 전 콜백을 겁니다(App::loadModuleLibraries 에 해당합니다). */
@@ -112,7 +112,7 @@ namespace sw
         /**
          * @brief 환경에 달린 서버 설정 규칙을 서비스를 세우지 않고 봅니다(`--check-config` · 기동이 같은 검사를 지난다). 어긴 규칙마다 오류를 남기고, 하나라도 있으면 false 입니다.
          * @details 운영 포트 바인드 · 토큰, 관리 채널 토큰, 크래시 보고 동의. 파일만으로 정해지는 칸 사이 규칙(주소 · 포트 · 샤드 · 프록시)은 `ServerConfig::validate` 가 읽기에서 먼저 본다.
-         *          배포 전에 CI · 이미지 빌드(`Scripts/packaging/server_image.py`)가 돌린다(언리얼 `-run=` 커맨드릿 · 서버 `-validate` 자리).
+         *          배포 전에 CI · 배포 묶음 만들기(`Scripts/packaging/server_image.py`)가 돌린다(언리얼 `-run=` 커맨드릿 · 서버 `-validate` 자리).
          */
         [[nodiscard]] static bool validateServerConfig( const ServerConfig& config );
         /** @brief 호스트 서비스(관측 · 크래시 묶음 · 서버 문맥 · 게임 · 표준 입력 · 개발 콘솔 · 디버그 채널)를 `HostLaunch::addDelegateHostSubsystem` 로 더합니다. 이름 · 의존 · 몸통이 한곳에 있다(`ServerApp.cpp`). */
@@ -129,12 +129,10 @@ namespace sw
          */
         [[nodiscard]] bool collectPreviousCrashes();
         /** @brief 종료 요청이 처음 보였을 때 드레인(서버 운영 O3)을 시작합니다. `/readyz` 를 503 으로 바꾸고 접속이 빌 때까지의 기한을 정합니다. */
-        void beginDrain( ShutdownCause cause, MonotonicNanoseconds now );
+        void beginDrain( const ScopedMemoryTag& memoryScope, ShutdownCause cause, MonotonicNanoseconds now );
         /** @brief 드레인이 기다리는 것의 수입니다 — 서비스 연결 + 게임 UDP 접속(O3) + 키트의 진행 중인 일(`IServerService::getOpenJobCount`). 0 이면 조용히 내려갈 수 있다. */
         [[nodiscard]] int32 countDrainBlockers() const;
-        /** @brief 드레인이 끝났는지입니다 — 기다릴 이유가 없거나(접속 0 · 기다림 0 초) 기한이 지났으면 true. */
-        [[nodiscard]] bool isDrainFinished( MonotonicNanoseconds now ) const;
-        void               updateOnce( StepSeconds tickStep );
+        void                updateOnce( StepSeconds tickStep );
         /** @brief 콘솔 명령 한 줄(종료 낱말은 `StandardInputCommands` 가 먼저 거른다)을 이 스레드(게임 스레드)에서 처리합니다. */
         void executeCommand( string_view command );
         void logStatus() const;
@@ -151,8 +149,6 @@ namespace sw
         static constexpr const utf8* kDebugChannel   = "DebugChannel";
         static constexpr const utf8* kShutdownSignal = "ShutdownSignal";
 
-        /** @brief 이 종료 까닭은 접속이 비기를 기다린다. 오케스트레이터의 종료 신호만 — 사람이 내린 것(콘솔 · Ctrl+C) · 테스트 틱 상한 · OS 가 시한을 주는 창 닫기 · 시스템 종료는 바로 내린다. */
-        static bool shouldDrainFor( ShutdownCause cause ) { return cause == ShutdownCause::Terminate || cause == ShutdownCause::ServiceStop; }
         /**
          * @brief 서버 설정의 크래시 보내기 동의(`_crashReportConsent`)를 읽습니다. 설정 검사와 크래시 묶기가 이 판정 하나를 씁니다.
          * @details 서버에는 "보낼까요?" 를 물을 사람이 없어 `ask` 는 받지 않는다. 모르는 값은 오류를 남기고 false 다(보내지 않는 쪽으로 조용히 바꾸지 않는다).
@@ -185,7 +181,7 @@ namespace sw
         optional<ServerServiceContext> _serverServiceContext; ///< 서버 서비스가 `startService` 로 받는 서버 문맥(관측이 선 뒤 서버 문맥 서브시스템이 만든다. 게임 쪽에는 `_pServerConfig` 와 키트 창구만 호스트 범위에 건다)
         ServerKitDirectory             _kitFolder;            ///< 서버 키트 창구. 온라인 조립이 공개 · 거두고(`ServerServiceContext::_pKitDirectory`), `IServerKitLocator` 로 호스트 범위에 걸려 게임 모듈 범위가 찾는다
         const ServerConfig*            _pServerConfig;        // ConfigSubsystem 가 소유한다
-        MonotonicNanoseconds           _drainDeadline;        ///< 드레인 기한
+        ServerDrain                    _drain;                ///< 종료 요청 뒤 접속이 비기를 기다리는 판정(`beginDrain` 이 시작한다)
         uint64                         _tickCount;
         MonotonicNanoseconds           _startTime;
         Duration                       _tickInterval;  ///< 한 틱 주기
@@ -194,9 +190,8 @@ namespace sw
         uint32                         _statusTickSampleCount;
         uint32                         _droppedTickCount; ///< 밀려 버린 틱 수(누적)
         WriteMode                      _configMode;       ///< `--check-config` 면 `CheckOnly` — 설정을 읽고 검사한 뒤 서비스를 세우지 않고 끝낸다
-        uint8                          _bReady    : 1;
-        uint8                          _bDraining : 1; ///< 종료 요청을 받아 드레인 중이다(`beginDrain`)
-        [[maybe_unused]] uint8         _reserved  : 6;
+        uint8                          _bReady   : 1;
+        [[maybe_unused]] uint8         _reserved : 7;
     };
 
     namespace
@@ -216,8 +211,8 @@ namespace sw
         const ServerImageMarker s_serverImageMarker{};
 
         /** @brief 서버 인자(`ServerArgumentList.xxx`)를 명령줄 표에 올립니다. 읽는 코드와 같은 이미지에 있어 링커가 버리지 않는다. */
-        const CommandLineOptionRegistrar s_arrArgumentRegistrar[] = {
-#define SW_REGISTER_ARGUMENT( name, valueSample, ... ) CommandLineOptionRegistrar{ ServerArguments::k##name, valueSample },
+        const CommandLineOptionAutoRegister s_arrArgumentAutoRegister[] = {
+#define SW_REGISTER_ARGUMENT( name, valueSample, ... ) CommandLineOptionAutoRegister{ ServerArguments::k##name, valueSample },
 #include "Host/Server/ServerArgumentList.xxx"
 
 #undef SW_REGISTER_ARGUMENT
@@ -301,7 +296,7 @@ namespace sw
                 return false;
             // 관리 채널은 Shipping 도 여는 길이다(기본 꺼짐, 켜면 토큰 필수). 상태는 서버 루프가 답한다.
             return _adminChannel.start( *_pServerConfig, *_observability.getHealthRegistry(), SW_DELEGATE_LAMBDA( ServerAdminStatusDelegate, [this]()
-            { return ServerAdminStatus{ _tickCount, getServiceConnectionCount(), _bDraining == SW_TRUE }; } ) );
+            { return ServerAdminStatus{ _tickCount, getServiceConnectionCount(), _drain.isActive() }; } ) );
         }, [this]()
         {
             if ( _pDebugControl != nullptr )
@@ -320,7 +315,7 @@ namespace sw
         , _serverServiceContext{}
         , _kitFolder{}
         , _pServerConfig{ nullptr }
-        , _drainDeadline{}
+        , _drain{}
         , _tickCount{ 0 }
         , _startTime{}
         , _tickInterval{}
@@ -330,7 +325,6 @@ namespace sw
         , _droppedTickCount{ 0 }
         , _configMode{ WriteMode::Apply }
         , _bReady{ SW_FALSE }
-        , _bDraining{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -346,7 +340,7 @@ namespace sw
         {
             const ScopedMemoryTag memoryScope{ DelegateSubsystem::kSubsystemMemoryTag };
             (void)_launch.getHostScope().add( make_unique<DelegateSubsystem>(
-                kShutdownSignal, span<const utf8* const>{}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, []()
+                kShutdownSignal, DelegateSubsystem::kSubsystemMemoryTag, span<const utf8* const>{}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, []()
             {
                 if ( ShutdownSignal::install() == false )
                     SW_LOW_LEVEL_WARNING( "Shutdown signal handlers are not installed - stop the server with the 'quit' console command" );
@@ -518,38 +512,30 @@ namespace sw
         // 서비스 연결(로그인 · 채팅 …) + 게임 UDP 접속(복제 키트의 플레이어) + 키트가 끝내야 하는 진행 중인 일(매치 · 거래). 셋이 모두 0 이어야 조용히 내려갈 수 있다.
         const int32                serviceConnections = getServiceConnectionCount();
         const int32                openJob            = _pServerService != nullptr ? _pServerService->getOpenJobCount() : 0;
-        const NetSessionSubsystem* pNetSession        = NetSessionSubsystem::findListening();
-        const int32                gameConnections    = pNetSession != nullptr ? pNetSession->getConnectedCount() : 0;
+        const NetSessionSubsystem* pNetSession        = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
+        const bool                 bListening         = pNetSession != nullptr && pNetSession->isListening();
+        const int32                gameConnections    = bListening ? pNetSession->getConnectedCount() : 0;
         return serviceConnections + gameConnections + openJob;
     }
 
-    void ServerApp::beginDrain( ShutdownCause cause, MonotonicNanoseconds now )
+    void ServerApp::beginDrain( const ScopedMemoryTag& /*memoryScope*/, ShutdownCause cause, MonotonicNanoseconds now )
     {
-        _bDraining = SW_TRUE;
         _observability.getHealthRegistry()->setDraining( true ); // /readyz 는 503 을 반환한다. 부하 분산기가 새 접속을 끊는다(종료하는 동안에도 /healthz 는 살아 있다).
-        const bool     bWait = shouldDrainFor( cause );
-        const Duration wait  = bWait ? _pServerConfig->_drainWait : Duration::zero();
-        _drainDeadline       = now + wait;
+        const Duration wait = _drain.begin( cause, _pServerConfig->_drainWait, now );
         // 키트에 종료를 알리고(진행 중인 일 마무리) 게임 접속자에게 끊김 사유를 보낸다. 기다리지 않는 종료(콘솔 · Ctrl+C)는 사유 패킷이 나가기 전에 내려갈 수 있어 최선만 다한다.
         ServerShutdownNotification notification;
         notification._cause        = cause;
         notification._graceSeconds = static_cast<uint32>( wait.toSeconds() ); // 와이어 칸은 정수 초
         if ( _pServerService != nullptr )
             _pServerService->beginShutdown( notification );
-        if ( NetSessionSubsystem* const pNetSession = NetSessionSubsystem::findListening() )
-            pNetSession->sendShutdownNotification( NetShutdownNotification{ bWait ? NetShutdownReason::ServerRestart : NetShutdownReason::ServerStopped, notification._graceSeconds } );
+        NetSessionSubsystem* const pNetSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
+        if ( pNetSession != nullptr && pNetSession->isListening() )
+            pNetSession->sendShutdownNotification( NetShutdownNotification{ ServerDrain::shouldWaitFor( cause ) ? NetShutdownReason::ServerRestart : NetShutdownReason::ServerStopped, notification._graceSeconds } );
         if ( wait > Duration::zero() )
         {
             SW_LOG_INFO_ID( "Server.DrainingWaitingUpConnections", "Draining: waiting up to %# s for %# connections / open jobs to finish (%#)", notification._graceSeconds, countDrainBlockers(),
                             getEnumName( cause ) );
         }
-    }
-
-    bool ServerApp::isDrainFinished( MonotonicNanoseconds now ) const
-    {
-        if ( now >= _drainDeadline )
-            return true;
-        return countDrainBlockers() == 0;
     }
 
     void ServerApp::run()
@@ -560,7 +546,7 @@ namespace sw
         const Duration       maxBehind = _tickInterval * static_cast<int64>( _pServerConfig->_maxCatchUpTicks );
         MonotonicNanoseconds deadline  = MonotonicClock::now();
         // 프레임 장벽(여러 프로세스 실행, 개발 도구가 건다)이 있으면 틱 하나가 고정 시간 하나이고, 벽시계 마감 대신 장벽이 틱을 연다.
-        const bool bFrameBarrier = engine::getRunPolicy().getFrameBarrier() != nullptr;
+        const bool bFrameBarrier = DeterministicRunUtil::getRunPolicy().getFrameBarrier() != nullptr;
         if ( bFrameBarrier )
         {
             DeterministicRunSubsystem& deterministicRun = engine::getSubsystem<DeterministicRunSubsystem>();
@@ -570,19 +556,19 @@ namespace sw
         }
         while ( true )
         {
-            if ( _console.poll( SW_DELEGATE_METHOD( StandardInputCommandDelegate, &ServerApp::executeCommand, this ) ) )
+            if ( _console.poll( ScopedMemoryTag{ MemoryTag::EngineMisc }, SW_DELEGATE_METHOD( StandardInputCommandDelegate, &ServerApp::executeCommand, this ) ) )
                 ShutdownSignal::request( ShutdownCause::ConsoleCommand );
             if ( _pDebugControl != nullptr )
-                _pDebugControl->poll(); // 일시정지 중에도 돈다 - 멈춘 상태의 값을 읽는 것이 쓰임이다
-            _adminChannel.poll();
+                _pDebugControl->poll( ScopedMemoryTag{ MemoryTag::EngineMisc } ); // 일시정지 중에도 돈다 - 멈춘 상태의 값을 읽는 것이 쓰임이다
+            _adminChannel.poll( ScopedMemoryTag{ MemoryTag::EngineMisc } );
 
             const ShutdownCause cause = ShutdownSignal::getRequestedCause();
             if ( cause != ShutdownCause::None || _launch.getEngine().isQuitRequested() )
             {
-                const MonotonicNanoseconds now = MonotonicClock::now();
-                if ( _bDraining == SW_FALSE )
-                    beginDrain( cause, now ); // 처음 본 순간 /readyz 를 503 으로 바꾸고 기한을 정한다
-                if ( isDrainFinished( now ) )
+                const MonotonicNanoseconds now = DeterministicRunUtil::getRunClock().now(); // 드레인 기한은 게임이 끝나기를 기다린다 — 틱과 같은 시계로 잰다
+                if ( _drain.isActive() == false )
+                    beginDrain( ScopedMemoryTag{ MemoryTag::EngineMisc }, cause, now ); // 처음 본 순간 /readyz 를 503 으로 바꾸고 기한을 정한다
+                if ( _drain.isFinished( now, countDrainBlockers() ) )
                 {
                     SW_LOG_INFO_ID( "Server.DedicatedServerShutdownRequested", "Dedicated server shutdown requested (%#) after %# ticks", getEnumName( cause ), _tickCount );
                     break;
@@ -592,13 +578,13 @@ namespace sw
 
             // 서버 서비스는 게임 틱과 따로 돈다. 일시정지(Dev `pause`) 중에도 로그인이나 채팅 요청은 처리한다. 모듈 리로드 뒤 다시 세우는 것도 이 갱신이 한다.
             if ( _pServerService != nullptr )
-                _pServerService->update( WallClock::nowUnixMilliseconds() );
-            _observability.updateEverySecond( MonotonicClock::now(), getServiceConnectionCount() );
+                _pServerService->update( ScopedMemoryTag{ MemoryTag::Game }, DeterministicRunUtil::nowUnixMilliseconds() );
+            _observability.updateEverySecond( ScopedMemoryTag{ MemoryTag::EngineMisc }, MonotonicClock::now(), getServiceConnectionCount() );
 
             if ( _pDebugControl != nullptr && _pDebugControl->isHoldingTick() )
             {
                 // 일시정지에서는 게임 틱만 멈춘다. 서버는 살아 있으므로 상태 확인 박동은 계속 보내(감시자가 재시작하지 않게 한다). 재개할 때 밀린 틱을 몰아서 돌지 않게 마감을 지금으로 바꾼다.
-                _observability.markAlive( MonotonicClock::now() );
+                _observability.markAlive( ScopedMemoryTag{ MemoryTag::EngineMisc }, MonotonicClock::now() );
                 SystemMonotonicClock::sleep( _tickInterval );
                 deadline = MonotonicClock::now();
                 continue;
@@ -606,10 +592,10 @@ namespace sw
 
             if ( bFrameBarrier )
             {
-                engine::getSubsystem<NetSessionSubsystem>().pollTransport();
-                if ( engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock() == false )
+                engine::getSubsystem<NetSessionSubsystem>().pollTransport( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+                if ( engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) == false )
                 {
-                    _observability.markAlive( MonotonicClock::now() ); // 남을 기다리는 중이다 — 위의 콘솔 · 서비스 갱신은 계속 돈다
+                    _observability.markAlive( ScopedMemoryTag{ MemoryTag::EngineMisc }, MonotonicClock::now() ); // 남을 기다리는 중이다 — 위의 콘솔 · 서비스 갱신은 계속 돈다
                     continue;
                 }
             }
@@ -626,11 +612,11 @@ namespace sw
             ++_statusTickSampleCount;
             ++_tickCount;
             // 끝낸 틱 번호는 세션 하나로 들어간다. 로그의 틱 시계 · 상태 해시 이력(`-gv_stateHashHistory=N`, 배포에는 없다) · 클라이언트에 보내는 번호가 그 한 값을 읽는다.
-            engine::getSubsystem<NetSessionSubsystem>().finishServerTick( _tickCount );
+            engine::getSubsystem<NetSessionSubsystem>().finishServerTick( ScopedMemoryTag{ MemoryTag::EngineMisc }, _tickCount );
             // 틱 지표 · 상태 박동 · 프레임 이력(O1) · 느린 틱 덤프 · 사용률 창(O5)은 관측이 든다.
-            _observability.recordTick( tickTime, _tickCount, getServiceConnectionCount(), _droppedTickCount, MonotonicClock::now() );
+            _observability.recordTick( ScopedMemoryTag{ MemoryTag::EngineMisc }, tickTime, _tickCount, getServiceConnectionCount(), _droppedTickCount, MonotonicClock::now() );
             if ( _pDebugControl != nullptr )
-                _pDebugControl->onTickFinished(); // 틱 상한 종료(`-gv_serverExitAfterTicks`)도 개발 조종이 건다
+                _pDebugControl->onTickFinished( ScopedMemoryTag{ MemoryTag::EngineMisc } ); // 틱 상한 종료(`-gv_serverExitAfterTicks`)도 개발 조종이 건다
 
             if ( bFrameBarrier )
                 continue; // 따라잡기 · 잠들기가 없다 — 다음 틱은 장벽이 연다
@@ -668,7 +654,7 @@ namespace sw
         _launch.getEngine().beginFrame( gameDeltaTime, RealSeconds{ tickStep.count() } ); // 서버에는 시간 배율이 없다 — 틱 하나가 실제 경과다.
         _launch.getHostLoop()->beginFrame();
         _launch.getHostLoop()->updateGameFrame( tickStep, 1, gameDeltaTime ); // 한 틱은 고정 스텝 하나다
-        _launch.updateModuleReload();
+        _launch.updateModuleReload( ScopedMemoryTag{ MemoryTag::EngineMisc } );
         const ModuleFrameState& frameState = _launch.getHostLoop()->getFrameState();
         _launch.getEngine().update( gameDeltaTime, frameState._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause );
         _launch.getEngine().endFrame();
@@ -707,7 +693,7 @@ namespace sw
                         _droppedTickCount, serviceCount, connectionCount, residentBytes / static_cast<uint64>( constant::memory::kBytesPerMegabyte ) );
     }
 
-    void ServerApp::shutdown()
+    ProcessExitCode ServerApp::shutdown()
     {
         // 서버 서비스는 호스트 서브시스템이 빌려준 문맥(관측 · 키트 창구)을 쓴다. 호스트 서브시스템(게임 · 모듈)이 내려가기 전에 멈춘다.
         if ( _pServerService != nullptr )
@@ -723,10 +709,11 @@ namespace sw
         // 로거는 엔진 종료와 함께 종료된다. 마지막 줄은 그 앞에 남긴다(테스트와 운영 도구가 이 줄로 정상 종료를 확인한다).
         SW_LOG_INFO_ID( "Server.DedicatedServerShutdownComplete", "Dedicated server shutdown complete" );
         // 호스트 범위가 비며 모듈 라이브러리 창구가 사라지고 종료 신호 처리기가 떨어진다.
-        _launch.shutdownEngine();
+        const ProcessExitCode exitCode = _launch.shutdownEngine();
         Logger::clearClockNumber();
         // Windows 창 닫기와 시스템 종료 처리기가 이것을 기다린다.
         ShutdownSignal::notifyShutdownComplete();
+        return exitCode;
     }
 
     int32 ServerEntry::run( int32 argc, utf8* pArgv[], ReadyFunction pfnOnReady )
@@ -736,16 +723,20 @@ namespace sw
         ServerApp  server{};
         const bool bStarted   = server.initialize( argc, pArgv );
         const bool bCheckOnly = server._configMode == WriteMode::CheckOnly;
-        if ( bStarted && bCheckOnly == false )
+        // 설정 검사만: 잘못된 설정은 로드 오류 코드(종료 코드 표 `LoadError`) — 스크립트가 크래시 · 기동 실패와 가른다
+        const ProcessExitCode startFailure = bCheckOnly ? ProcessExitCode::LoadError : ProcessExitCode::InitializationFailed;
+        const bool            bRuns        = bStarted && bCheckOnly == false;
+        if ( bRuns )
         {
             // 헤드리스 작업(쿠킹)은 설정 없이 끝나 루프를 돌지 않는다. 선 서버가 아니라서 RUNNING 을 알리지 않는다.
             if ( pfnOnReady != nullptr && server._bReady == SW_TRUE )
                 pfnOnReady( static_cast<uint32>( server._pServerConfig->getStopTimeout().toMilliseconds() ) );
             server.run();
         }
-        server.shutdown();
-        if ( bCheckOnly ) // 설정 검사만: 잘못된 설정은 로드 오류 코드(종료 코드 표 `LoadError`) — 스크립트가 크래시 · 기동 실패와 가른다
-            return static_cast<int32>( bStarted ? ProcessExitCode::Passed : ProcessExitCode::LoadError );
-        return static_cast<int32>( bStarted ? ProcessExitCode::Passed : ProcessExitCode::InitializationFailed );
+        // 엔진 · 게임이 청한 코드(리플레이가 갈라짐 · 기록을 쓰지 못함 10, 못 읽음 11)를 App 과 같이 낸다. 요청이 없었으면 0 이다.
+        const ProcessExitCode requested = server.shutdown();
+        if ( bRuns )
+            return static_cast<int32>( requested );
+        return static_cast<int32>( bStarted ? ProcessExitCode::Passed : startFailure );
     }
 } // namespace sw

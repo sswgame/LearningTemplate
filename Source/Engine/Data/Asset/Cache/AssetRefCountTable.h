@@ -181,6 +181,25 @@ namespace sw
             _bMayHaveUnused = false;
         }
 
+        /** @brief 경로 @p relativePath 의 칸이 있으면 true 입니다(`AssetCacheBase::isCached`). 표를 지키는 @p mutex 를 공유로 잠그고 본다. */
+        template <typename TMutex>
+        [[nodiscard]] bool isCached( TMutex& mutex, string_view relativePath ) const
+        {
+            if ( relativePath.empty() )
+                return false;
+            const string             key = AssetIndex::toCacheKey( relativePath );
+            ScopedSharedLock<TMutex> lock{ mutex };
+            return find( key ) != end();
+        }
+
+        /** @brief 칸 수입니다(`AssetCacheBase::getCachedCount`). 표를 지키는 @p mutex 를 공유로 잠그고 센다. */
+        template <typename TMutex>
+        [[nodiscard]] size_t getCachedCount( TMutex& mutex ) const
+        {
+            ScopedSharedLock<TMutex> lock{ mutex };
+            return size();
+        }
+
     private:
         static bool canRetain( const Slot& slot ) { return slot._bRetentionDropped == false && TPolicy::canRetain( slot ); }
 
@@ -188,23 +207,4 @@ namespace sw
         Map  _map;
         bool _bMayHaveUnused{ false }; ///< 쥔 쪽이 없는 칸이 있을 수 있다(`collectUnused` 가 훑을지)
     };
-
-    /** @brief 경로 @p relativePath 의 칸이 @p table 에 있으면 true 입니다(`AssetCacheBase::isCached`). 표를 지키는 @p mutex 를 공유로 잠그고 본다. */
-    template <typename TPolicy, typename TMutex>
-    bool isCachedIn( const AssetRefCountTable<TPolicy>& table, TMutex& mutex, string_view relativePath )
-    {
-        if ( relativePath.empty() )
-            return false;
-        const string             key = AssetIndex::toCacheKey( relativePath );
-        ScopedSharedLock<TMutex> lock{ mutex };
-        return table.find( key ) != table.end();
-    }
-
-    /** @brief @p table 의 칸 수입니다(`AssetCacheBase::getCachedCount`). 표를 지키는 @p mutex 를 공유로 잠그고 센다. */
-    template <typename TPolicy, typename TMutex>
-    size_t countCachedIn( const AssetRefCountTable<TPolicy>& table, TMutex& mutex )
-    {
-        ScopedSharedLock<TMutex> lock{ mutex };
-        return table.size();
-    }
 } // namespace sw

@@ -16,7 +16,7 @@ namespace sw
     /** @brief 탐지기 안을 보는 테스트 창구입니다(`friend`). */
     struct DeadlockDetectorTestAccess
     {
-        static bool hasThreadState( DeadlockDetector& detector, std::thread::id threadID )
+        static bool hasThreadState( DeadlockDetector& detector, thread::id threadID )
         {
             // 탐지기 자신에게 이 잠금을 알리지 않는다 — 알리면 얻은 뒤의 기록이 같은 잠금을 다시 잡는다(탐지기의 훅과 같은 가드).
             const ScopedMutexHookReentry hookGuard;
@@ -130,11 +130,11 @@ SW_TEST_CASE( DeadlockDetectorTest, ThreadWithoutHeldLocksLeavesNoState )
     const mutex::LockObserverSuspension hostSuspension = mutex::suspendLockObserver();
     s_deadlockDetectorUnderTest.initialize();
     int32           probeLock = 0;
-    std::thread::id workerID{};
+    thread::id workerID{};
     bool            bTrackedWhileHeld = false;
     thread          worker{ ThreadTestAccess::getKey(), "TestWorker", [&]
     {
-        workerID = std::this_thread::get_id();
+        workerID = ThreadUtil::getCurrentThreadID();
         s_deadlockDetectorUnderTest.recordLockAttempt( &probeLock, LockMode::Exclusive );
         s_deadlockDetectorUnderTest.recordLockAcquired( &probeLock, LockMode::Exclusive );
         bTrackedWhileHeld = DeadlockDetectorTestAccess::hasThreadState( s_deadlockDetectorUnderTest, workerID );

@@ -45,7 +45,7 @@ namespace sw
         [[nodiscard]] static bool waitForInitialSurface();
         /**
          * @brief 액티비티를 연 인텐트의 명령줄(문자열 추가값 `kIntentArgumentsExtra`)입니다. 없으면 빈 글입니다(오류가 아니다 — 명령줄 없이 연 것이다).
-         * @details `adb shell am start -n <패키지>/android.app.NativeActivity --es args "-scenario=dev/automation/testbed/no_idle_wait.scenario.xml"` — 데스크톱 명령줄과 같은 글이고
+         * @details `adb shell am start -n <패키지>/android.app.NativeActivity --es args "-scenario=dev/game/automation/rendering/no_idle_wait.scenario.xml"` — 데스크톱 명령줄과 같은 글이고
          *          `AndroidMain` 이 따옴표 규칙으로 나눈다(`StringUtil::splitQuotedTokens`). 언리얼 Android 도 인텐트 추가값으로 명령줄을 받는다(기억).
          */
         [[nodiscard]] static string readIntentArguments();
@@ -54,12 +54,12 @@ namespace sw
 
         [[nodiscard]] bool initializeWindow( const utf8* pTitle, uint32 width, uint32 height ) override;
         void               destroy() override;
-        bool               processMessages() override;
+        bool               processMessages( const ScopedMemoryTag& memoryScope ) override;
         /**
          * @brief 앱 명령 · 입력이 오거나 @p timeoutMilliseconds 가 지날 때까지 ALooper 에서 기다립니다(`ALooper_pollOnce`). 받은 입력은 모아 두고 다음 `processMessages` 가 넘긴다.
          * @details 콜백 창의 기본(바로 돌아옴)을 쓰면 멈춘 앱(표면 없음 · onPause)이 잠과 깨기를 되풀이하며 명령을 늦게 받는다. 여기서는 명령이 오면 곧 깬다.
          */
-        void              waitForMessages( uint32 timeoutMilliseconds ) override;
+        void              waitForMessages( const ScopedMemoryTag& memoryScope, uint32 timeoutMilliseconds ) override;
         NativeSurfaceKind getSurfaceKind() const override { return NativeSurfaceKind::AndroidWindow; }
         /** @brief 묶지 않는다 — 손가락 입력에는 묶을 포인터가 없다(마우스 캡처 `View.requestPointerCapture` 는 아직 잇지 않았다). 풀기는 늘 된다. */
         [[nodiscard]] bool supportsPointerLock() const override { return false; }

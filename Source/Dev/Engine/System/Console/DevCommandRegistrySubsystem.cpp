@@ -16,6 +16,7 @@
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Data/Content/AssetIndex.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
 
@@ -63,6 +64,14 @@ namespace sw
         if ( absolutePath.has_value() == false )
             return DevCommandFailure::makeFormat( "needs an absolute path (use {out}/...): '%#'", argument );
         return *absolutePath;
+    }
+
+    expected<string, DevCommandFailure> DevCommandRegistrySubsystem::readAssetArgument( string_view argument )
+    {
+        expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( argument );
+        if ( target.has_value() == false )
+            return DevCommandFailure::make( target.error() );
+        return std::move( target->_path );
     }
 
     bool DevCommandRegistrySubsystem::readCountArgument( string_view argument, uint32& outValue )
@@ -173,7 +182,7 @@ namespace sw
         { return registration._pName; };
         const auto hasSingleBody = []( const DevCommandRegistration& registration )
         { return ( registration._pFunc != nullptr ) + ( registration._pSceneFunc != nullptr ) + ( registration._pBoundFunc != nullptr ) == 1; };
-        if ( validateRegistration( pRegistration, "Dev command", getName, hasSingleBody ) == false )
+        if ( RegistrationUtil::validate( pRegistration, "Dev command", getName, hasSingleBody ) == false )
             return {};
         if ( pRegistration->_argumentCounts.isValid() == false )
         {

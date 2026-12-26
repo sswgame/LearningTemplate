@@ -21,6 +21,9 @@
  *       <Catalog root="FighterCatalog">
  *         <Reference owner="Fighter/Move" attribute="frames" defaultAttribute="id" target="Move" file="moves"/> <!-- 루트의 moves 가 가리키는 다른 파일 -->
  *       </Catalog>
+ *       <Catalog root="*">                                                          <!-- 루트를 가리지 않는다: 여러 카탈로그가 함께 쓰는 정의 -->
+ *         <Reference owner="Pattern" attribute="start" target="State" inEntry="true"/>
+ *       </Catalog>
  *       <CatalogKey tag="AbilitySetDef" catalog="AbilityCatalog" entry="AbilitySet"/> <!-- 항목 종류 → 카탈로그 루트 · 원소 -->
  *       <Field owner="AbilitySystemComponent" field="_abilitySetID" tag="AbilitySetDef"/>  <!-- `CatalogKey<AbilitySetDef>` 칸 -->
  *       <Derived type="BossAbilityComponent" base="AbilitySystemComponent"/>               <!-- 칸을 물려받은 형식 -->
@@ -56,7 +59,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        string         _rootName;      ///< 카탈로그 루트 원소 이름
+        string         _rootName;      ///< 카탈로그 루트 원소 이름. `*` 는 어느 루트에나 걸린다(여러 카탈로그가 함께 쓰는 정의)
         vector<string> _listOwnerPath; ///< 루트의 자식(항목)에서 값을 적은 원소까지의 원소 이름들(`_owner` 를 '/' 로 나눈 것)
         PROPERTY( Required )
         string _owner; ///< 값을 적은 원소 경로 글(`Class/Learn`)
@@ -211,7 +214,7 @@ namespace sw
     class SW_API DataCatalogReferenceRules
     {
     public:
-        static constexpr const utf8* kTableAssetID = "engine/settings/datacatalogreferences.xml"; ///< 규칙 표(에셋 id). 코드 뿌리로 엔진 팩에 담긴다
+        static constexpr const utf8* kTableAssetID = "engine/settings/data_catalog_references.xml"; ///< 규칙 표(에셋 id). 코드 뿌리로 엔진 팩에 담긴다
 
         DataCatalogReferenceRules();
 
@@ -231,6 +234,7 @@ namespace sw
         [[nodiscard]] bool hasRulesFor( string_view rootName ) const;
         /**
          * @brief 글 @p text 의 어딘가에 규칙이 있는 루트(`<루트`)가 적혔으면 true 입니다 — 쿠커가 파일마다 파싱하지 않고 거르는 값싼 앞검사다(거짓 양성은 파싱이 거른다).
+         *        루트를 가리지 않는 줄(`root="*"`)은 그 줄의 항목 원소(`<Pattern`)로 고른다.
          */
         [[nodiscard]] bool isRootMentioned( string_view text ) const;
         /**

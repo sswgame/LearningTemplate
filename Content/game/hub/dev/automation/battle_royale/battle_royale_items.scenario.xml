@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  배틀로얄의 소모품 — 음료는 10 초 동안 1 초에 체력 2 를 채우고 걸음을 1.25 배로 한다. 연료통은 탄 차의 연료를 60 채운다(최대 120).
+  실행: App -scenario=dev/game/automation/battle_royale/battle_royale_items.scenario.xml -unattended
+-->
+<Scenario name="game.battle_royale.battle_royale_items" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="battleroyale"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="battleroyale" timeoutWall="60"/>
+	<WaitUntil watch="BattleRoyale.Remaining" equals="6" timeoutFrames="120"/>
+	<DevCommand line="br.hold BattleRoyaleGameMode 1"/>
+	<AdvanceSimulation frames="96"/> <!-- 뛰어내릴 수 있는 구간(비행 1.6 초 — 시간이 내용) -->
+	<Action name="BattleRoyale.Use"/>
+	<WaitUntil watch="BattleRoyale.Phase" is="Battle" timeoutFrames="900"/>
+	<DevCommand line="br.place BattleRoyaleGameMode 0 56 50"/>
+	<DevCommand line="br.park BattleRoyaleGameMode 0 56 52"/>
+	<DevCommand line="br.hurt BattleRoyaleGameMode 0 2 50"/>
+	<Expect watch="BattleRoyale.PlayerHealth" near="0.5" tolerance="0.001"/>
+	<Expect watch="BattleRoyale.Boost" equals="0"/>
+	<Expect watch="BattleRoyale.MoveSpeed" near="5" tolerance="0.001"/>
+	<DevCommand line="br.give BattleRoyaleGameMode br_energy 1"/>
+	<Action name="BattleRoyale.Item"/>
+	<WaitUntil watch="BattleRoyale.Boost" atLeast="9" timeoutFrames="30"/>
+	<Expect watch="BattleRoyale.MoveSpeed" near="6.25" tolerance="0.001"/>
+	<WaitUntil watch="BattleRoyale.PlayerHealth" atLeast="0.54" timeoutFrames="180"/>
+	<Action name="BattleRoyale.Use"/>
+	<WaitUntil watch="BattleRoyale.Vehicle" equals="0" timeoutFrames="30"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="BattleRoyale.Fuel" atMost="112" timeoutFrames="90"/>
+	<Release slot="Key.W"/>
+	<AdvanceSimulation frames="3"/>
+	<DevCommand line="br.give BattleRoyaleGameMode br_fuel 1"/>
+	<Action name="BattleRoyale.Item"/>
+	<WaitUntil watch="BattleRoyale.Fuel" atLeast="119" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>

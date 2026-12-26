@@ -2,7 +2,7 @@
 
 #include "Editor/Panels/Catalog/CatalogPanel.h"
 
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -19,7 +19,6 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Panels/Catalog/Model/CatalogValidation.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
@@ -149,7 +148,7 @@ namespace sw::editor
     {
         const CatalogFileRow&                    file      = _fileList.getRows()[rowIndex];
         const bool                               bSelected = file._assetID == getLoadedAssetPath();
-        const string_view                        fileName  = PathText::getFileNamePart( file._assetID );
+        const string_view                        fileName  = PathUtil::getFileNamePart( file._assetID );
         StringBuilder<constant::buffer::kMax512> label;
         label.appendFormat( "%###%#", fileName, file._assetID );
         if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )
@@ -229,21 +228,7 @@ namespace sw::editor
 
     void CatalogPanel::validateSavedFile()
     {
-        _session.clearValidation();
-        const string&        kindLabel = _session.getKindLabel();
-        const AssetTypeDesc* pKind     = kindLabel.empty() ? nullptr : AssetTypeRegistry::findType( kindLabel );
-        if ( pKind == nullptr )
-        {
-            _session.setStatus( SW_LOCKEY( "EdStatus", "CatalogKindNotRegistered" ) );
-            return;
-        }
-        vector<string> listWarning;
-        const bool     bLoaded = CatalogValidation::validate( *pKind, getLoadedAssetPath(), listWarning );
-        _session.onValidated( bLoaded, std::move( listWarning ) );
-        if ( _session.getValidationState() == CatalogFileSession::ValidationState::Passed )
-            SW_LOG_INFO_ID( "Catalog.ValidationPassed", "Catalog validation passed (%#)", kindLabel.c_str() );
-        else
-            SW_LOG_INFO_ID( "CatalogPanel.CatalogValidationFailedWarnings", "Catalog validation failed (%#): %# warnings", kindLabel.c_str(), _session.getWarnings().size() );
+        _session.validateSavedFile( getLoadedAssetPath() );
     }
 
     void CatalogPanel::restorePreviousFile()

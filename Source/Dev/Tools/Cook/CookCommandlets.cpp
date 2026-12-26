@@ -169,10 +169,12 @@ namespace sw
             static PackCookParams makePackCookParams( const CommandLine& commandLine, bool bDedicatedServer, const AbsolutePath& cookedDir )
             {
                 PackCookParams params;
-                params._projectRoot = ProcessRoots::get()._project; // 참조 칸 표(`Config/Dev/AssetReferenceFields*.json`) — 쓰는 것만 담는 고르기가 읽는다
-                params._contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
-                params._cookedDir   = cookedDir;
+                params._projectRoot        = ProcessRoots::get()._project; // 참조 칸 표(`Config/Dev/AssetReferenceFields*.json`) — 쓰는 것만 담는 고르기가 읽는다
+                params._contentRoot        = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+                params._listSearchPriority = engine::getSubsystem<AssetPaths>().getSearchPriority();
+                params._cookedDir          = cookedDir;
                 commandLine.overrideIfGiven( DevToolsArguments::kPackDir, params._packOutputDir ); // 비면 cookAllPacks 가 오류로 멈춘다
+                commandLine.overrideIfGiven( DevToolsArguments::kCookDLC, params._onlyDLC );
                 params._shaderFolder = string( ShaderCooker::getSubfolderForFormat( resolveShaderTarget( commandLine ) ) );
                 params._buildTarget  = bDedicatedServer ? BuildTarget::Server : BuildTarget::Client;
                 // 실행기가 없는 구성(Shipping · 전용 서버)은 실행기가 스스로 등록하지 않는다 — 그 구성이 굽는 팩에는 시나리오를 담지 않는다.
@@ -215,6 +217,8 @@ namespace sw
                 uint32 packCount = 0;
                 if ( PackCooker::cookAllPacks( packConfig, params, cookStore, packCount ) == false )
                     return false;
+                if ( params._onlyDLC.empty() == false )
+                    return true; // 빌드 기록은 본편 빌드의 것이다 — DLC 팩은 패치 목록에 들지 않는다(`PackPatchBuilder`)
                 // 설치된 빌드의 출처 — 시작 마운트가 패치를 적용할 때 이 빌드부터 이어지는 사슬을 찾는다. 빌드 번호를 안 주면 패치를 쓰지 않는 빌드이며, 기록을 남기지 않는 대신
                 // `PackPatchKind::None` 을 명시한 기록을 남긴다(기록이 없는 폴더와 구별되고, 그 폴더에 패치 목록이 있으면 시작 마운트가 오류로 멈춘다).
                 string build;
@@ -369,7 +373,7 @@ namespace sw
                 // 교차 쿠킹(호스트 App 이 Android · 웹 팩을 굽는다)은 대상 플랫폼의 조건을 푼다 — 주지 않으면 이 기계의 플랫폼이다(`Engine` 기동). 쿠킹 입력을 읽기 전에 둔다.
                 string cookPlatform;
                 commandLine.overrideIfGiven( DevToolsArguments::kCookPlatform, cookPlatform );
-                if ( cookPlatform.empty() == false && engine::getSubsystem<AssetTags>().setAxisValue( "platform", cookPlatform ) == false )
+                if ( cookPlatform.empty() == false && engine::getSubsystem<AssetTags>().setAxisValue( AssetTags::kPlatformAxis, cookPlatform ) == false )
                     return false; // 모르는 플랫폼 — 이유는 setAxisValue 가 남겼다
                 SW_LOG_INFO_ID( "Headless.StartingHeadlessCook", "Starting Headless (Cook%#) -> '%#'...", bCookAll ? "All" : ( bCookPacks ? "Packs" : "Scenes" ), cookedDir.str() );
                 AnimationCrowdSettings crowdSettings{};

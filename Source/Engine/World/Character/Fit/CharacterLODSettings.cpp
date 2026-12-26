@@ -6,12 +6,13 @@
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -43,39 +44,43 @@ namespace sw
     }
 
     // 기동이 한 번 읽는다. 표는 엔진 기본 데이터이고 합친 메시의 캐시 키에 들지 않는다(표를 고치면 다시 시작한다).
-    const CharacterLODSettings& CharacterLODSettings::getDefault()
+    const CharacterLODSettings& CharacterLODSettings::getLoaded( const EngineDefaultAssetsSubsystem& startup )
     {
-        return EngineDefaultSettings<CharacterLODSettings, &EngineDefaultAssets::_characterLODSettings>::get();
+        return startup.getSettings<EngineDefaultSettings<CharacterLODSettings, &EngineDefaultAssets::_characterLODSettings>>();
     }
 
     bool CharacterLODSettings::parseRoot( const XMLNode& root, ValidationContext& context )
     {
         // 판정은 문맥에 적고 읽기를 멈추는 자리에서 낸다.
-        const bool bShape = XMLFields::readProperties<CharacterLODSettings>( root, context )._bValid;
-        if ( XMLFields::hasOnlyFieldChildren<CharacterLODSettings>( root, context ) == false || bShape == false )
+        auto [settings, bRead] = XMLFields::readProperties<CharacterLODSettings>( root, context );
+        if ( bRead == false )
             return false;
-        const string levelTag      = XMLFields::getFieldAttributeName( *this, _listLevel );
-        float32      previousRatio = 1.0f;
-        for ( const XMLNode level : root.children( levelTag.c_str() ) )
+        float32 previousRatio = 1.0f;
+        for ( size_t levelIndex = 0; levelIndex < settings._listLevel.size(); ++levelIndex )
         {
-            auto [rule, bRuleRead] = XMLFields::readProperties<CharacterLODLevelRule>( level, context );
-            if ( bRuleRead == false )
-                return false;
             // 단계가 낮아질수록 비율이 작아져야 한다. 칸 · 범위는 PROPERTY 가 보고 여기서는 앞 단계와의 관계만 본다.
-            const bool bValid = 0.0f < rule._triangleRatio && rule._triangleRatio < previousRatio;
-            if ( bValid == false )
+            const float32 ratio = settings._listLevel[levelIndex]._triangleRatio;
+            if ( ( 0.0f < ratio && ratio < previousRatio ) == false )
             {
-                context.addError( "CharacterMeshLOD.SettingsLevelInvalid", "level %# needs triangle_ratio in (0, previous level)", static_cast<uint32>( _listLevel.size() ) + 1u );
+                context.addError( "CharacterMeshLOD.SettingsLevelInvalid", "level %# needs triangle_ratio in (0, previous level)", static_cast<uint32>( levelIndex ) + 1u );
                 return false;
             }
-            _listLevel.push_back( rule );
-            previousRatio = rule._triangleRatio;
+            previousRatio = ratio;
         }
+        _listLevel = std::move( settings._listLevel );
         return true;
     }
 
     namespace
     {
+        // meshoptimizer 의 임시 할당을 엔진 할당기로 돌린다. 다른 meshopt 호출과 겹치면 안 돼 모듈을 올릴 때 건다(판 1.3 `meshopt_setAllocator` — "not thread safe").
+        // 출처: https://github.com/zeux/meshoptimizer/blob/v1.3/src/meshoptimizer.h
+        [[maybe_unused]] const bool s_bLibraryAllocatorRouted = []()
+        {
+            meshopt_setAllocator( &Memory::allocate, &Memory::free );
+            return true;
+        }();
+
         struct CharacterLODSettingsInternal
         {
             /**

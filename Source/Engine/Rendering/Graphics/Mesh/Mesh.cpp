@@ -3,8 +3,8 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -33,7 +33,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
 #include "Engine/Rendering/Graphics/RHI/RHIMeshVertexStreams.h"
 
-#include "shared/impostor_math.hlsli"
+#include "shared/surface/impostor_math.hlsli"
 
 namespace sw
 {
@@ -439,7 +439,7 @@ namespace sw
                         pNormal[0]           = unorm8::fromFloat( texel._normal._x * 0.5f + 0.5f ).getRaw();
                         pNormal[1]           = unorm8::fromFloat( texel._normal._y * 0.5f + 0.5f ).getRaw();
                         pNormal[2]           = unorm8::fromFloat( texel._normal._z * 0.5f + 0.5f ).getRaw();
-                        pNormal[3]           = unorm8::fromFloat( 0.5f - texel._depth * 0.5f ).getRaw(); // 카메라 쪽 구 끝 0 · 먼 끝 1
+                        pNormal[3]           = unorm8::fromFloat( shadermath::ImpostorMath::encodeDepth( texel._depth ) ).getRaw(); // 카메라 쪽 구 끝 0 · 먼 끝 1
                     }
                 }
             }
@@ -561,8 +561,8 @@ namespace sw
             /** @brief 메시 경로의 옆 폴더 안 `<이름><접미사>` 경로입니다(`ModelImporter::makeImportedSideFolder` 와 같은 폴더). */
             static string makeSidePath( string_view meshPath, string_view suffix )
             {
-                const string                             folder{ PathText::removeExtension( meshPath ) };
-                const string                             stem{ PathText::removeExtension( PathText::getFileNamePart( meshPath ) ) };
+                const string                             folder{ PathUtil::removeExtension( meshPath ) };
+                const string                             stem{ PathUtil::removeExtension( PathUtil::getFileNamePart( meshPath ) ) };
                 StringBuilder<constant::buffer::kMax512> path;
                 path.appendFormat( "%#/%#%#", folder, stem, suffix );
                 return path.toString();
@@ -1718,7 +1718,7 @@ namespace sw
 
     void MeshImpostor::applyMaterialParameters( MaterialInstance& material, string_view meshPath, const float4& linearTint ) const
     {
-        material.setVectorParameter( hashed_string( "_tint" ), linearTint );
+        material.setVectorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Tint ), linearTint );
         material.setVectorParameter( hashed_string( "_impostorSphere" ), float4{ _center._x, _center._y, _center._z, _radius } );
         material.setVectorParameter( hashed_string( "_impostorGrid" ),
                                      float4{ static_cast<float32>( _framesPerAxis ), MathUtil::log2( static_cast<float32>( _frameResolution ) ), 0.0f, 0.0f } );

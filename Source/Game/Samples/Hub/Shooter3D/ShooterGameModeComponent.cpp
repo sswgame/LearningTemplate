@@ -62,13 +62,11 @@ namespace sw
                     return effect == hashed_string( kEffectAmmo ) || effect == hashed_string( kEffectRepair );
                 return effect.empty() || effect == hashed_string( kEffectElite );
             }
-            /** @brief 처치 수 값 이름입니다(`minigames/shooter3d_match` 의 matchScore). */
+            /** @brief 처치 수 값 이름입니다(`hub.minigames.xml` 의 `shooter3d_match` 의 matchScore). */
             static constexpr const utf8* kValueKills     = "kills";
-            static constexpr float32     kBlastFlashSize = 0.5f; ///< 폭발 반경에 대한 섬광 구 크기
+            static constexpr const utf8* kSpawnElite     = "elite"; ///< 개발 명령 `shooter.spawn` 이 정예를 부르는 이름
+            static constexpr float32     kBlastFlashSize = 0.5f;    ///< 폭발 반경에 대한 섬광 구 크기
             static constexpr Duration    kBlastFlashTime = Duration::fromMilliseconds( 200 );
-            // 플레이어 통계 id 다(`game/data/hub/hub.stats.xml`).
-            static constexpr const utf8* kStatEnemiesKilled = "enemies_killed";
-            static constexpr const utf8* kStatBestWave      = "best_wave";
 
             /** @brief 눈에서 점까지 막는 상자가 없으면 true 입니다(시야). */
             static bool isVisible( const float3& eye, const float3& point, const vector<ShooterArenaBox>& listBox )
@@ -193,6 +191,8 @@ namespace sw
         if ( _bReplica == SW_FALSE )
         {
             startPacing();
+            if ( getDeferredStateRestore().hasHeldBytes() == false )
+                requestBoss();                    // 이어 할 상태를 들고 있으면 보스가 섰는지 · 쓰러졌는지는 그 상태가 정한다
             startStatusLog( _statusLogInterval ); // 복제 쪽은 규칙을 돌지 않아 남길 상태가 없다
         }
         _killCount = 0;
@@ -269,6 +269,7 @@ namespace sw
                 io.value( view._position._value );
                 io.value( view._radius );
                 io.value( view._height );
+                io.value( view._chestHeight );
                 io.value( view._yaw );
                 io.enumValue( view._phase, ShooterEnemyPhase::Dying );
             }
@@ -370,6 +371,7 @@ namespace sw
         if ( _bPacingReady == SW_TRUE )
             _director.restart();
         _listDirectorEvent.clear();
+        requestBoss(); // 매치 서버도 모두 나가면 이 길로 판을 다시 연다 — 다음 사람들에게 새 보스가 선다
     }
 
     bool ShooterGameModeComponent::requestMatchEnd( uint32 killCount )
@@ -686,10 +688,8 @@ namespace sw
     void ShooterGameModeComponent::requestEnemies( int32 count, float32 healthScale, uint32 spawnID, bool bElite )
     {
         // 웨이브(감독 순환 + 1)마다 체력과 속도가 오른다. 감독이 정하는 것은 언제 몇 기를 낼지이고, 적 한 기의 세기는 규칙 데이터(`_enemyGrowth`)다.
-        const ShooterEnemyWaveRules& growth = _enemyGrowth;
-        const float32                wave   = static_cast<float32>( getWave() );
-        const float32                health = ( growth._baseHealth + growth._healthPerWave * wave ) * MathUtil::max( growth._minHealthScale, healthScale );
-        const float32                speed  = MathUtil::min( growth._maxSpeed, growth._baseSpeed + growth._speedPerWave * wave );
+        const float32 health = computeEnemyHealth( healthScale );
+        const float32 speed  = computeEnemySpeed();
         for ( int32 enemyIndex = 0; enemyIndex < count; ++enemyIndex )
         {
             EnemyRequest request;
@@ -697,9 +697,64 @@ namespace sw
             request._speed   = speed;
             request._slot    = _spawnCursor++;
             request._spawnID = spawnID;
-            request._bElite  = bElite ? SW_TRUE : SW_FALSE;
+            // 종류는 정예면 정예, 나머지는 목록을 차례로 쓴다.
+            request._kindIndex = bElite ? kEliteKindIndex : static_cast<uint8>( request._slot % static_cast<uint32>( _listEnemyKind.size() ) );
             _listPendingEnemy.push_back( request );
         }
+    }
+
+    void ShooterGameModeComponent::requestBoss()
+    {
+        const bool bNoBoss   = _bossKind._prefab.empty() || _bReplica == SW_TRUE;
+        const bool bStanding = VectorUtil::findBy<&EnemyRecord::_kindIndex>( _listEnemy, kBossKindIndex ) != nullptr;
+        const bool bPending  = VectorUtil::findBy<&EnemyRequest::_kindIndex>( _listPendingEnemy, kBossKindIndex ) != nullptr;
+        const bool bCalled   = bStanding || bPending;
+        if ( bNoBoss || bCalled )
+            return;
+        EnemyRequest request;
+        request._health    = _bossHealth;
+        request._speed     = computeEnemySpeed();
+        request._slot      = _spawnCursor++;
+        request._kindIndex = kBossKindIndex;
+        _listPendingEnemy.push_back( request );
+    }
+
+    float32 ShooterGameModeComponent::computeEnemyHealth( float32 healthScale ) const
+    {
+        return ( _enemyGrowth._baseHealth + _enemyGrowth._healthPerWave * static_cast<float32>( getWave() ) ) * MathUtil::max( _enemyGrowth._minHealthScale, healthScale );
+    }
+
+    float32 ShooterGameModeComponent::computeEnemySpeed() const
+    {
+        return MathUtil::min( _enemyGrowth._maxSpeed, _enemyGrowth._baseSpeed + _enemyGrowth._speedPerWave * static_cast<float32>( getWave() ) );
+    }
+
+    uint32 ShooterGameModeComponent::getEliteCount() const
+    {
+        uint32 eliteCount = 0;
+        for ( const ShooterEnemyView& view : _listEnemyView )
+        {
+            eliteCount += view._kindIndex == kEliteKindIndex ? 1u : 0u;
+        }
+        return eliteCount;
+    }
+
+    bool ShooterGameModeComponent::spawnKindAt( const hashed_string& kind, float32 x, float32 z )
+    {
+        GameObjectManager* const pManager = findMutableManager();
+        if ( pManager == nullptr || _bReplica == SW_TRUE )
+            return false;
+        optional<uint8> kindIndex;
+        if ( kind == hashed_string( ShooterGameModeComponentInternal::kSpawnElite ) )
+            kindIndex = kEliteKindIndex;
+        for ( uint32 index = 0; index < static_cast<uint32>( _listEnemyKind.size() ) && kindIndex.has_value() == false; ++index )
+        {
+            if ( _listEnemyKind[index]._preset.key() == kind )
+                kindIndex = static_cast<uint8>( index );
+        }
+        if ( kindIndex.has_value() == false )
+            return false;
+        return standEnemy( *pManager, *kindIndex, static_cast<uint32>( _pacingSeed ), float3{ x, 0.0f, z }, computeEnemyHealth( 1.0f ), computeEnemySpeed(), 0 ).isValid();
     }
 
     void ShooterGameModeComponent::applyDirectorEvents()
@@ -724,7 +779,7 @@ namespace sw
                     PlayerStatsSubsystem* pPlayerStats = game::findSubsystem<PlayerStatsSubsystem>();
                     const bool            bStatsActive = pPlayerStats != nullptr && pPlayerStats->isActive();
                     if ( bStatsActive && bNewWave )
-                        (void)pPlayerStats->requireStats().submit( hashed_string( ShooterGameModeComponentInternal::kStatBestWave ), static_cast<float64>( getWave() ) ); // 기록이 좋아질 때만 바뀐다
+                        (void)pPlayerStats->requireStats().submit( _bestWaveStat, static_cast<float64>( getWave() ) ); // 기록이 좋아질 때만 바뀐다
                     SW_LOG_INFO_ID( "ShooterGameMode.PacingWaveIntensity", "[Shooter] pacing '%#' -> '%#' (wave %#, intensity %.2f)", event._source.empty() ? "start" : event._source.c_str(), event._id.c_str(), getWave(),
                                     event._intensity );
                     break;
@@ -840,9 +895,8 @@ namespace sw
 
     void ShooterGameModeComponent::spawnEnemy( GameObjectManager& manager, const EnemyRequest& request )
     {
-        // 종류는 정예면 정예, 나머지는 목록을 차례로 쓴다. 시드는 스폰 순번이라 같은 판은 같은 얼굴이 나온다.
-        const uint8  kindIndex = request._bElite == SW_TRUE ? kEliteKindIndex : static_cast<uint8>( request._slot % static_cast<uint32>( _listEnemyKind.size() ) );
-        const uint32 seed      = static_cast<uint32>( _pacingSeed ) * 7919u + request._slot;
+        // 시드는 스폰 순번이라 같은 판은 같은 얼굴이 나온다.
+        const uint32 seed = static_cast<uint32>( _pacingSeed ) * 7919u + request._slot;
         // 스폰 위치를 차례로 돈다. 한 바퀴를 돌 때마다 옆으로 1.2m 비켜서 같은 위치에 겹쳐 스폰하지 않게 한다.
         float3 position{ 0.0f, 0.0f, 0.0f };
         if ( _listSpawnPoint.empty() == false )
@@ -851,7 +905,7 @@ namespace sw
             const float3 base       = findSpawnPoint( manager, request._slot % pointCount );
             position                = float3{ base._x + static_cast<float32>( request._slot / pointCount % 3u ) * 1.2f, 0.0f, base._z };
         }
-        (void)standEnemy( manager, kindIndex, seed, position, request._health, request._speed, request._spawnID );
+        (void)standEnemy( manager, request._kindIndex, seed, position, request._health, request._speed, request._spawnID );
     }
 
     float3 ShooterGameModeComponent::findSpawnPoint( const GameObjectManager& manager, uint32 index ) const
@@ -993,6 +1047,7 @@ namespace sw
         view._position         = position;
         view._radius           = enemy.getRadius();
         view._height           = enemy.getHeight();
+        view._chestHeight      = enemy.getChestHeight();
         view._netObjectID      = record._netObjectID;
         view._appearanceSeed   = record._appearanceSeed;
         view._yaw              = yaw;
@@ -1033,6 +1088,7 @@ namespace sw
         if ( pEnemy == nullptr )
             return;
         pEnemy->launchReplica( getOwner().getHandle(), replica._position, replica._yaw );
+        pEnemy->setReplicatedHealth( replica._health, replica._maxHealth );
         pEnemy->setNetObjectID( replica._netObjectID );
         EnemyRecord record;
         record._object         = pEnemy->getOwner().getHandle();
@@ -1069,6 +1125,7 @@ namespace sw
             }
             ++enemyIndex;
             pEnemy->setReplicatedPose( pSample->_position, pSample->_velocity, pSample->_yaw, pSample->_phase );
+            pEnemy->setReplicatedHealth( pSample->_health, pSample->_maxHealth );
             (void)appendEnemyView( record, *pEnemy, pSample->_position, pSample->_yaw, pSample->_phase );
         }
         for ( const ShooterReplicatedEnemy& sample : _listReplicaSample )
@@ -1080,13 +1137,13 @@ namespace sw
         }
     }
 
-    void ShooterGameModeComponent::collectAimCandidates( const float3& eye, float32 heightFraction, vector<LockOnCandidate>& outListCandidate ) const
+    void ShooterGameModeComponent::collectAimCandidates( const float3& eye, vector<LockOnCandidate>& outListCandidate ) const
     {
         outListCandidate.clear();
         outListCandidate.reserve( _listEnemyView.size() );
         for ( const ShooterEnemyView& view : _listEnemyView )
         {
-            const float3 point    = view.computeAimPoint( heightFraction );
+            const float3 point    = view.computeAimPoint();
             const bool   bVisible = ShooterGameModeComponentInternal::isVisible( eye, point, _listBox );
             outListCandidate.push_back( LockOnCandidate{ point, view._object.value(), 0.0f, bVisible ? SW_TRUE : SW_FALSE } );
         }
@@ -1117,7 +1174,7 @@ namespace sw
                 ++_killCount;
                 PlayerStatsSubsystem* pPlayerStats = game::findSubsystem<PlayerStatsSubsystem>();
                 if ( pPlayerStats != nullptr && pPlayerStats->isActive() )
-                    (void)pPlayerStats->requireStats().increment( hashed_string( ShooterGameModeComponentInternal::kStatEnemiesKilled ) ); // 업적(`hub.stats.xml`)이 이 통계를 본다
+                    (void)pPlayerStats->requireStats().increment( _enemiesKilledStat ); // 업적(`hub.stats.xml`)이 이 통계를 본다
                 if ( _bPacingReady == SW_TRUE )
                     (void)_director.getBuiltinIntensityModel().addSignal( hashed_string( "enemyKilled" ), 1.0f );
                 releaseSpawnSlot( record._spawnID );
@@ -1142,7 +1199,7 @@ namespace sw
             nearCount += pNearest != nullptr && ( view._position._value - pNearest->_feet._value ).getLength() < _nearEnemyDistance ? 1 : 0;
         }
         if ( _bPacingReady == SW_TRUE )
-            (void)_director.getBuiltinIntensityModel().setSignal( hashed_string( "enemiesNear" ), static_cast<float32>( nearCount ) );
+            (void)_director.getBuiltinIntensityModel().setSignal( hashed_string( AIDirectorIntensityModel::kEnemiesNearSignal ), static_cast<float32>( nearCount ) );
     }
 
     void ShooterGameModeComponent::collectPlayerObjects()

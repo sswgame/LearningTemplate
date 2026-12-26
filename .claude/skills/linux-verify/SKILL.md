@@ -5,7 +5,7 @@ description: "이 저장소의 Linux 검증 절차: WSL 클론 빌드, Xvfb 에�
 
 # linux-verify
 
-입구는 `py -3 -m Scripts linux-verify <명령>` 하나다(`Scripts/verify/platform/linux_verify.py`). Windows 에서 부르면 WSL 에서 다시 뜬다. 임시 스크립트를 새로 만들지 말고 여기에 더한다.
+입구는 `py -3 -m Scripts linux-verify <명령>` 하나다(`Scripts/verify/linux_verify.py`). Windows 에서 부르면 WSL 에서 다시 뜬다. 임시 스크립트를 새로 만들지 말고 여기에 더한다.
 
 ## 순서
 
@@ -20,13 +20,14 @@ Linux 검증은 사용자가 요청할 때만 돌린다. 아래는 요청받았�
 
 ## 서버 장비(Linux ARM64 · GPU 없음)
 
-`python3 Scripts linux-verify server` 를 그 장비의 체크아웃에서 돌린다(설치 → 서버 빌드 → 단위 → 기동, 끝 줄 `SERVER_OK=<sha>`). WSL 클론 · Xvfb 를 쓰지 않는다. 요구 판 · 꾸러미와 컨테이너(`--base-image`)는 docs/agents/Platform.md.
+`python3 Scripts linux-verify server` 를 그 장비의 체크아웃에서 돌린다(설치 → 서버 빌드 → 단위 → 기동, 끝 줄 `SERVER_OK=<sha>`). WSL 클론 · Xvfb 를 쓰지 않는다. x64 에서 구운 팩으로 배포본을 짓는 법과 x64 기록 리플레이 대조, 요구 판 · 꾸러미는 docs/agents/Platform.md.
 
 ## 지킬 것
 
 - 시나리오 드라이버는 기본이 WSL GPU 다(Vulkan 은 dzn, GL 은 d3d12, 처음 한 번 `setup-dzn`). 소프트웨어(lavapipe · llvmpipe)는 명령 앞에 `--gpu software`. `.linux` 골든은 dzn 으로 뜬다.
 - dzn 은 `vkCreateDevice` 에 `descriptorIndexing` 묶음 비트가 있어야 bindless 셰이더를 받는다(없으면 크기 없는 텍스처 배열 PSO 컴파일에서 죽는다). 드라이버 진단(`DZN_DEBUG=nir`)은 백엔드 자식 프로세스의 콘솔로 나와 체인 실행에서는 버려진다 — `Bin/App -EnableEditor -vk -scenario=…` 를 직접 띄워 본다.
 - 이 명령은 클론당 하나만 돌린다(체인 병렬은 명령 안에서 한다).
+- 같은 기계에서 다른 빌드가 돌면 명령 앞에 `--jobs N` 으로 빌드가 쓸 코어 수를 줄인다(기본은 WSL 의 코어 수, vcpkg 포트 · Release · 새니타이저가 N, 단위 실행과 겹치는 서버 빌드가 그 절반).
 - `sanitize` 는 클론을 새 커밋으로 옮기지만 Release 는 짓지 않는다. 그 뒤의 `chain` 은 위 검사에 걸려 멈추니 `build` 를 먼저 돌린다.
 - 클론은 `build` · `all` · `sanitize` 때 `reset --hard` + `git clean -fd` 된다(무시 목록 밖의 추적 안 된 파일 — 커밋하지 않은 기록 골든도 — 이 지워진다). 기록한 골든은 다음 `build` 전에 `goldens` 로 옮긴다. 클론에서 고친 것은 사라진다 — 고칠 것은 메인 작업 폴더에서 고치고 커밋한다.
 - 멈출 때는 `stop` 을 쓴다. 게임 프로세스는 이름이 `GameThread` 로 바뀌어 `App` 으로 찾으면 놓치고, Xvfb 도 남는다.
@@ -36,9 +37,9 @@ Linux 검증은 사용자가 요청할 때만 돌린다. 아래는 요청받았�
 
 ## 클론 환경 (WSL `~/LT-linux`)
 
-클론 · vcpkg 다시 깔기(`-DSW_VCPKG_FORCE_INSTALL=ON`) · Xvfb(`2560x1440x24`, 창 관리자 없음) · 드라이버 환경 · 글꼴 · 콘텐츠 복사 · 전용 서버 Debug 구성(`build/Linux-Server`)은 `Scripts/verify/platform/linux_verify.py` 가 맡는다(머리 상수와 `setup` · `build` · `all`). 그 값을 여기 다시 적지 않는다. 손으로 하는 것만 남긴다.
+클론 · vcpkg 다시 깔기(`-DSW_VCPKG_FORCE_INSTALL=ON`) · Xvfb(`2560x1440x24`, 창 관리자 없음) · 드라이버 환경 · 글꼴 · 콘텐츠 복사 · 전용 서버 Debug 구성(`build/Linux-Server`)은 `Scripts/verify/linux_verify.py` 가 맡는다(`setup` · `build` · `all`. 자리 · 배포판 상수는 `linux_run.py` 머리). 그 값을 여기 다시 적지 않는다. 손으로 하는 것만 남긴다.
 
-- 창 관리자가 없어 `dev/automation/engine/window_present` 의 최소화 단계는 건너뛴다. 골든은 `<시나리오>.<이름>.<백엔드>.linux.ppm`.
+- 창 관리자가 없어 `dev/engine/automation/engine/window_present` 의 최소화 단계는 건너뛴다. 골든은 `<시나리오>.<이름>.<백엔드>.linux.ppm`.
 - Wayland(`SW_ENABLE_WAYLAND`, 기본 빌드에 없음): `~/lt-deps/root` 에 sudo 없이 푼 `libxkbcommon-dev` · `wayland-protocols`(.pc 의 prefix 를 그 폴더로)를 `PKG_CONFIG_PATH` 로 주고 `cmake --preset Linux-Debug -B build/Linux-Wayland -DSW_ENABLE_WAYLAND=ON`. 실행은 `SW_WINDOW_BACKEND=wayland`.
 
 단계가 지면 `ponytail` 의 결함 차례(시나리오는 `scenario-debug`)로 넘어간다. 진 체인만 다시는 `rerun <체인>`.

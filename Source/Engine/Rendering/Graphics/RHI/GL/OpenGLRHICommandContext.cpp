@@ -37,7 +37,7 @@ namespace sw
         /** @brief PSO 의 렌더 상태를 GL 상태로 겁니다. GL 은 PSO 가 없어 상태를 모두 다시 건다 — 앞 PSO 의 값이 다음 드로우로 새지 않게 칸을 빠뜨리지 않는다. */
         struct OpenGLRHICommandContextInternal
         {
-            static constexpr auto kArrBlendFactor = makeKeyedEnumTable<BlendFactor, GLenum>( {
+            static constexpr auto kArrBlendFactor = EnumArray<BlendFactor, GLenum>::makeKeyed( {
                 {               BlendFactor::Zero,                GL_ZERO},
                 {                BlendFactor::One,                 GL_ONE},
                 {           BlendFactor::SrcColor,           GL_SRC_COLOR},
@@ -50,14 +50,14 @@ namespace sw
                 {BlendFactor::InvDestinationAlpha, GL_ONE_MINUS_DST_ALPHA},
                 {   BlendFactor::SrcAlphaSaturate,  GL_SRC_ALPHA_SATURATE},
             } );
-            static constexpr auto kArrBlendOp     = makeKeyedEnumTable<BlendOp, GLenum>( {
+            static constexpr auto kArrBlendOp     = EnumArray<BlendOp, GLenum>::makeKeyed( {
                 {            BlendOp::Add,              GL_FUNC_ADD},
                 {       BlendOp::Subtract,         GL_FUNC_SUBTRACT},
                 {BlendOp::ReverseSubtract, GL_FUNC_REVERSE_SUBTRACT},
                 {            BlendOp::Min,                   GL_MIN},
                 {            BlendOp::Max,                   GL_MAX},
             } );
-            static constexpr auto kArrCompare     = makeKeyedEnumTable<CompareOp, GLenum>( {
+            static constexpr auto kArrCompare     = EnumArray<CompareOp, GLenum>::makeKeyed( {
                 {       CompareOp::Never,    GL_NEVER},
                 {        CompareOp::Less,     GL_LESS},
                 {       CompareOp::Equal,    GL_EQUAL},
@@ -67,7 +67,7 @@ namespace sw
                 {CompareOp::GreaterEqual,   GL_GEQUAL},
                 {      CompareOp::Always,   GL_ALWAYS},
             } );
-            static constexpr auto kArrStencilOp   = makeKeyedEnumTable<StencilOp, GLenum>( {
+            static constexpr auto kArrStencilOp   = EnumArray<StencilOp, GLenum>::makeKeyed( {
                 {          StencilOp::Keep,      GL_KEEP},
                 {          StencilOp::Zero,      GL_ZERO},
                 {       StencilOp::Replace,   GL_REPLACE},
@@ -163,7 +163,7 @@ namespace sw
         constexpr GLbitfield kAfterDispatchBarrierBits = GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT | GL_PIXEL_BUFFER_BARRIER_BIT;
 
         /** @brief 버퍼를 이 상태로 옮길 때 기다릴 `glMemoryBarrier` 비트입니다. 0 이면 배리어를 내지 않는다. */
-        constexpr auto kArrBufferStateBarrier = makeKeyedEnumTable<RHIBufferState, GLbitfield>( {
+        constexpr auto kArrBufferStateBarrier = EnumArray<RHIBufferState, GLbitfield>::makeKeyed( {
             {          RHIBufferState::Common,                                                                  0},
             {  RHIBufferState::ShaderResource, GL_SHADER_STORAGE_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT},
             { RHIBufferState::UnorderedAccess,                                      GL_SHADER_STORAGE_BARRIER_BIT},
@@ -184,7 +184,7 @@ namespace sw
             uint8     _bInteger;
         };
 
-        constexpr auto kArrGlVertexFormat = makeKeyedEnumTable<RHIVertexAttributeFormat, GLVertexFormatRow>( {
+        constexpr auto kArrGlVertexFormat = EnumArray<RHIVertexAttributeFormat, GLVertexFormatRow>::makeKeyed( {
             {  RHIVertexAttributeFormat::Float2,       { 2, GL_FLOAT, GL_FALSE, SW_FALSE }},
             {  RHIVertexAttributeFormat::Float3,       { 3, GL_FLOAT, GL_FALSE, SW_FALSE }},
             {  RHIVertexAttributeFormat::Float4,       { 4, GL_FLOAT, GL_FALSE, SW_FALSE }},
@@ -193,35 +193,12 @@ namespace sw
             {   RHIVertexAttributeFormat::Half4,  { 4, GL_HALF_FLOAT, GL_FALSE, SW_FALSE }}, // GL 3.0 · GLES 3.0 코어
         } );
 
-        constexpr auto kArrGlPrimitive = makeKeyedEnumTable<RHIPrimitiveTopology, GLenum>( {
+        constexpr auto kArrGlPrimitive = EnumArray<RHIPrimitiveTopology, GLenum>::makeKeyed( {
             {RHIPrimitiveTopology::TriangleList, GL_TRIANGLES},
             {    RHIPrimitiveTopology::LineList,     GL_LINES},
             {   RHIPrimitiveTopology::PointList,    GL_POINTS},
             {  RHIPrimitiveTopology::PatchList3,   GL_PATCHES},
         } );
-
-        /**
-         * @brief 범위 동안 GL_SCISSOR_TEST 를 끄고 끝나면 setScissorRect 가 걸어 둔 상태로 되돌립니다.
-         * @details glBlitFramebuffer 는 가위를 따른다 — D3D · Vulkan 의 복사는 가위를 모르므로 blitTexture 는 가위 없이 옮긴다.
-         */
-        struct ScopedScissorTestOff
-        {
-            uint8 _bRestore;
-
-            explicit ScopedScissorTestOff( const OpenGLRecordingState& state )
-                : _bRestore{ state._bScissorEnabled }
-            {
-                if ( _bRestore == SW_TRUE )
-                    glDisable( GL_SCISSOR_TEST );
-            }
-            ~ScopedScissorTestOff()
-            {
-                if ( _bRestore == SW_TRUE )
-                    glEnable( GL_SCISSOR_TEST );
-            }
-            ScopedScissorTestOff( const ScopedScissorTestOff& )            = delete;
-            ScopedScissorTestOff& operator=( const ScopedScissorTestOff& ) = delete;
-        };
     } // namespace
 
     OpenGLRHICommandContext::OpenGLRHICommandContext( OpenGLRHIDevice* pDevice, bool bCommandList )
@@ -275,14 +252,20 @@ namespace sw
 
         // 행 순서: FBO 는 UPPER_LEFT 로 그려 0 행이 화면 위다(beginRenderPass). 창(기본 프레임버퍼)은 0 행이 아래라 창 쪽의 y 를 뒤집는다 — 결과 텍스처의 0 행은 늘 화면 위다.
         // 창 쪽 반전은 오프스크린을 읽는 스크린샷으로는 보이지 않는다. 창을 읽어 보던 GPU 테스트(옛 RenderPassGPUTest.PresentedBackBufferMatchesTheCapture)는 3f70e665f3 에서 지워져 지금은 없다.
+        // 원본이 멀티샘플이면 같은 호출이 샘플을 평균 낸다(리졸브 — 두 사각형의 크기가 같아야 한다, https://registry.khronos.org/OpenGL-Refpages/gl4/html/glBlitFramebuffer.xhtml).
         // 크기가 같아 필터는 결과를 바꾸지 않는다. NEAREST 는 정수 형식도 받는다(GL_LINEAR 는 정수 읽기 버퍼에서 GL_INVALID_OPERATION).
-        const GLint                width  = static_cast<GLint>( blit.getWidth() );
-        const GLint                height = static_cast<GLint>( blit.getHeight() );
-        const ScopedScissorTestOff scissorOff{ _pDevice->_recordingState };
+        const GLint width  = static_cast<GLint>( blit.getWidth() );
+        const GLint height = static_cast<GLint>( blit.getHeight() );
+        // glBlitFramebuffer 는 가위를 따른다. D3D · Vulkan 의 복사는 가위를 모르므로 가위 없이 옮기고, 끝에 setScissorRect 가 걸어 둔 상태로 되돌린다.
+        const bool bScissorEnabled = _pDevice->_recordingState._bScissorEnabled != SW_FALSE;
+        if ( bScissorEnabled )
+            glDisable( GL_SCISSOR_TEST );
         glBindFramebuffer( GL_READ_FRAMEBUFFER, sourceFbo );
         glBindFramebuffer( GL_DRAW_FRAMEBUFFER, destinationFbo );
         glBlitFramebuffer( 0, bFlipSource ? height : 0, width, bFlipSource ? 0 : height, 0, bFlipDestination ? height : 0, width, bFlipDestination ? 0 : height, GL_COLOR_BUFFER_BIT, GL_NEAREST );
         glBindFramebuffer( GL_FRAMEBUFFER, 0 );
+        if ( bScissorEnabled )
+            glEnable( GL_SCISSOR_TEST );
     }
 
     void OpenGLRHICommandContext::beginRecording()
@@ -599,9 +582,8 @@ namespace sw
         const GLuint                                      name    = pRecord != nullptr ? pRecord->_texture : 0;
         if ( bBound && name == 0 )
             _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "t", slot, index );
-        // GL 텍스처 유닛은 레지스터 번호 그대로다(머티리얼 t16..t31 · 엔진 t32..). 유닛 번호는 결합 유닛 수(GL 4.5 최소 80) 안이면 되고,
-        // 스테이지 한도(프래그먼트 32)는 한 셰이더가 실제로 쓰는 유닛 수에 걸린다 — 초기화가 결합 유닛 수를 확인한다.
-        static_assert( RHIShaderSlots::kShaderResourceCount <= shaderslot::gl::kTextureUnitLimit, "엔진 텍스처 유닛이 GL 텍스처 유닛 한도를 넘는다" );
+        // GL 텍스처 유닛은 레지스터 번호 그대로다(머티리얼 t16..t31 · 엔진 t32..). 유닛 번호는 결합 유닛 수 안이면 되고(초기화가 확인한다),
+        // 스테이지 한도(프래그먼트 32)는 한 셰이더가 실제로 쓰는 유닛 수에 걸린다.
         glBindTextureUnit( slot, name ); // 초기화가 GL 4.5 함수를 확인했다
     }
 
@@ -644,12 +626,12 @@ namespace sw
         }
         if ( _pDevice->_meshVao == 0 )
             return false;
-        // 정점 속성은 공용 표(PSO 의 메시 정점 형식 — constant::render::getMeshVertexAttributes)에서 건다. DX11 · DX12 · Vulkan 과 같은 표다.
+        // 정점 속성은 공용 표(PSO 의 메시 정점 형식 — MeshVertexTable::getAttributes)에서 건다. DX11 · DX12 · Vulkan 과 같은 표다.
         // VAO 상태는 드로우 사이에 남으므로 PSO 가 읽지 않는 슬롯의 속성은 꺼 둔다 — 켜 둔 채 버퍼가 없으면 코어 프로파일에서 드로우가 거부된다.
         // 사본(_meshVaoAttribShadow)과 같은 칸은 건너뛴다 — 언리얼 OpenGLDrv 의 속성 사본과 같다(R-16, 예전에는 드로우마다 여섯 칸을 모두 다시 걸었다).
         bindVertexArray( _pDevice->_meshVao );
         OpenGLVertexAttribShadow&       shadow          = _pDevice->_meshVaoAttribShadow;
-        const RHIVertexAttribute* const pAttributeTable = constant::render::getMeshVertexAttributes( input._format );
+        const RHIVertexAttribute* const pAttributeTable = constant::render::MeshVertexTable::getAttributes( input._format );
         for ( uint32 attributeIndex = 0; attributeIndex < constant::render::kVertexAttributeCount; ++attributeIndex )
         {
             const RHIVertexAttribute& attribute = pAttributeTable[attributeIndex];

@@ -10,9 +10,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 
-#include <cstring>
 #include <openssl/bio.h>
 #include <openssl/bn.h>
 #include <openssl/core_names.h>
@@ -27,6 +26,9 @@
 #include <openssl/x509.h>
 #include <openssl/x509v3.h>
 
+// 할당은 엔진 할당기로 돌리지 않는다(`CRYPTO_set_mem_functions`). OpenSSL 4 는 처음 쓸 때 만든 전역(제공자 · 알고리즘 캐시)을 프로세스가 끝날 때까지 놓지 않고,
+// `OPENSSL_cleanup` 뒤에는 다시 초기화할 수 없다 — 엔진 종료의 누수 창이 그 전역을 누수로 센다.
+// 출처: https://github.com/openssl/openssl/blob/openssl-4.1.1/doc/man3/OPENSSL_init_crypto.pod
 namespace sw
 {
     namespace
@@ -136,7 +138,7 @@ namespace sw
                 const bool          bInvalidPassphrase = pPassphrase == nullptr || pPassphrase->empty() || static_cast<int32>( pPassphrase->size() ) > size;
                 if ( bInvalidPassphrase )
                     return 0;
-                std::memcpy( pBuffer, pPassphrase->data(), pPassphrase->size() );
+                Memory::copy( pBuffer, pPassphrase->data(), pPassphrase->size() );
                 return static_cast<int32>( pPassphrase->size() );
             }
 
@@ -1091,7 +1093,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "NetSecurity" );
+        SW_SUBSYSTEM_NAME( "NetSecurity", MemoryTag::Game );
 
         void shutdownSubsystem() override { _provider.retire(); }
 

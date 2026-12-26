@@ -71,6 +71,7 @@ namespace sw
                 const bool                bPair  = bFirst && bThird;
                 const bool                bFour  = readInt( listArgument, 4, fourth );
                 const bool                bNamed = bFirst && listArgument.size() > 3;
+                const bool                bThree = bPair && bFour;
 
                 if ( verb == "pick" )
                 {
@@ -101,6 +102,14 @@ namespace sw
                     return DevCommandReply::okFormat( "dash %#", target.dash( static_cast<float32>( first ) ) ? 1 : 0 );
                 else if ( verb == "claim" )
                     return DevCommandReply::okFormat( "claim %#, %#", target.claimSeasonReward() ? 1 : 0, target.getSeasonText() );
+                else if ( verb == "strike" && bThree )
+                    target.strikeBoss( first, static_cast<float32>( third ), static_cast<float32>( fourth ) );
+                else if ( verb == "execute" && bFirst )
+                    return DevCommandReply::okFormat( "execute %#, %#", target.executeBoss( first ) ? 1 : 0, target.getBossText() );
+                else if ( verb == "down" && bFirst )
+                    target.downHero( first );
+                else if ( verb == "revive" && bPair )
+                    return DevCommandReply::okFormat( "revive %#, %#", target.reviveHero( first, third ) ? 1 : 0, target.getLifeText() );
                 else
                     return DevCommandFailure::invalidArguments();
                 return DevCommandReply::okFormat( "%# / %#", target.getHeroText(), target.getEventText() );
@@ -473,7 +482,7 @@ namespace sw
     SW_DEV_COMMAND( SurvivalRepair, "survival.repair", "survival.repair <object> <amount>", "Repair a barricade", &SurvivalDemoDevCommandsInternal::runRepair );
     SW_DEV_COMMAND( SurvivalDamage, "survival.damage", "survival.damage <object> <amount>", "Damage a barricade", &SurvivalDemoDevCommandsInternal::runDamage );
     SW_DEV_COMMAND( SurvivalHit, "survival.hit", "survival.hit <object> <damage> <legDamage>", "Damage a threat and its legs", &SurvivalDemoDevCommandsInternal::runHit );
-    SW_DEV_COMMAND( HeroShooter, "hero.shooter", "hero.shooter <demo object> <verb> [args...]", "Drive the hero shooter demo (pick, hit, ultimate, event, contribute, bonus, pause, order, stranger, ping, dash, claim)", &HeroShooterDemoDevCommandsInternal::run );
+    SW_DEV_COMMAND( HeroShooter, "hero.shooter", "hero.shooter <demo object> <verb> [args...]", "Drive the hero shooter demo (pick, hit, ultimate, event, contribute, bonus, pause, order, stranger, ping, dash, claim, strike, execute, down, revive)", &HeroShooterDemoDevCommandsInternal::run );
     SW_DEV_COMMAND( TurnNext, "turn.next", "turn.next <demo object>", "Give the turn to the next actor of a turn order demo", &TurnOrderDemoDevCommandsInternal::runNext );
     SW_DEV_COMMAND( TurnDelay, "turn.delay", "turn.delay <demo object> <actor> <turns>", "Delay an actor of a timeline turn order demo", &TurnOrderDemoDevCommandsInternal::runDelay );
     SW_DEV_COMMAND( TurnPriority, "turn.priority", "turn.priority <demo object> <actor> <priority>", "Set an actor's priority and restart the round of a turn order demo", &TurnOrderDemoDevCommandsInternal::runPriority );

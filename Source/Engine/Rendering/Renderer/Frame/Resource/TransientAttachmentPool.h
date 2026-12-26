@@ -53,6 +53,9 @@ namespace sw
             uint8                   _bViewSized{ 0 };                                 ///< 풀 크기(나눗수)를 따르는 첨부다 — 뷰 사각형 안에 그린다. 그림자 맵처럼 크기를 따로 준 첨부(`allocateSized`)는 0
             uint8                   _bMemoryless{ 0 };                                ///< 타일 메모리에만 있다(`allocateMemoryless`). SRV 가 없고 읽기 · 복사를 받지 않는다
             RenderResolutionSpace   _space{ RenderResolutionSpace::Render };          ///< 크기를 따르는 공간(렌더 · 출력 — 파이프라인 XML 의 선언). 크기를 따로 준 첨부는 렌더
+
+            /** @brief 셰이더가 읽고 되읽을 수 있는 첨부면 true 입니다. 메모리 없는 첨부와 멀티샘플 첨부는 렌더 타깃으로만 쓴다(SRV 가 없다). */
+            [[nodiscard]] bool isShaderReadable() const { return _bMemoryless == 0 && _ops._sampleCount == 1; }
         };
 
         /**

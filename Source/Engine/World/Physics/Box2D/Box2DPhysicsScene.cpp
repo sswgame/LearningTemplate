@@ -42,6 +42,9 @@ namespace sw
     {
         struct Box2DPhysicsSceneInternal
         {
+            static void* allocate( size_t size, int32 alignment ) { return Memory::allocateAligned( size, static_cast<size_t>( alignment ) ); }
+            static void  free( void* pBlock, size_t /*size*/ ) { Memory::free( pBlock ); }
+
             /** @brief 동적 바디의 질량을 @p mass 로 맞춥니다(관성은 같은 비로). 셰이프로 센 질량을 그대로 두려면 0 이하를 넘긴다. */
             static void overrideMass( b2BodyId bodyID, PhysicsBodyType type, float32 mass )
             {
@@ -54,7 +57,7 @@ namespace sw
                 b2Body_SetMassData( bodyID, massData );
             }
 
-            static constexpr auto kArrBodyType = makeKeyedEnumTable<PhysicsBodyType, b2BodyType>( {
+            static constexpr auto kArrBodyType = EnumArray<PhysicsBodyType, b2BodyType>::makeKeyed( {
                 {   PhysicsBodyType::Static,    b2_staticBody},
                 {PhysicsBodyType::Kinematic, b2_kinematicBody},
                 {  PhysicsBodyType::Dynamic,   b2_dynamicBody},
@@ -1287,7 +1290,13 @@ namespace sw
         }
     }
 
-    // 2D 백엔드(Box2D v3)의 입구. Box2D 는 전역 상태가 없어(월드마다 따로 있다) 초기화하고 해제할 것이 없다. 월드는 기본으로 한 스레드로 돈다.
+    // 출처: https://github.com/erincatto/box2d/blob/v3.2.0/include/box2d/base.h (`b2SetAllocator` — "These should be set during application startup")
+    void PhysicsBackend::initialize2D()
+    {
+        b2SetAllocator( &Box2DPhysicsSceneInternal::allocate, &Box2DPhysicsSceneInternal::free );
+    }
+
+    // 2D 백엔드(Box2D v3)의 입구. 월드마다 상태가 따로라 전역에서 할 일은 할당기 걸기(`initialize2D`) 하나다. 월드는 기본으로 한 스레드로 돈다.
     // Box2D 의 솔버 태스크는 워커들이 동시에 돌며 바쁘게 기다리므로(스테이지 동기화), 엔진의 공유 작업 풀에 넘기면 다른 일을 할 워커가 묶인다. 바디가 수천이면 설정(`PhysicsSettings::_workerCount2D`)으로 씬마다 전용 워커를 붙인다(`Box2DWorkerPool`).
     unique_ptr<IPhysicsScene2D> PhysicsBackend::createScene2D( const PhysicsSettings& settings )
     {

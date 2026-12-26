@@ -12,12 +12,11 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/ThreadRole.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Time/TimePoint.h"
-
-#include <condition_variable>
 
 namespace sw
 {
@@ -44,11 +43,11 @@ namespace sw
         void run();
 
     private:
-        string                      _what;
-        MonotonicNanoseconds        _start{};
-        mutex                       _mutex;
-        std::condition_variable_any _cv;
-        bool _bDone                 SW_GUARDED_BY( _mutex ){ false }; ///< NOLINT(sw-bool-flag): 조건 변수가 잠금 아래 읽는 값 하나다 — 비트필드는 잠금 계약 주석을 달 수 없다
-        thread                      _thread;                          ///< 마지막에 둔다 — 다른 칸이 다 선 뒤에 시작하고, 먼저 합류한다
+        string               _what;
+        MonotonicNanoseconds _start{};
+        mutex                _mutex;
+        condition_variable   _cv;
+        bool _bDone          SW_GUARDED_BY( _mutex ){ false }; ///< NOLINT(sw-bool-flag): 조건 변수가 잠금 아래 읽는 값 하나다 — 비트필드는 잠금 계약 주석을 달 수 없다
+        thread               _thread;                          ///< 마지막에 둔다 — 다른 칸이 다 선 뒤에 시작하고, 먼저 합류한다
     };
 } // namespace sw

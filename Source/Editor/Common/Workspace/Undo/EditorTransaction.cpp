@@ -60,8 +60,26 @@ namespace sw::editor
                     pWorkspace->notifySceneEdited();
             }
 
+            /** @brief 데이터 단계 한 쌍을 작업 공간 스택에 @p pfnPush 로 올립니다. */
+            static void pushStep( UndoStep undo, UndoStep redo, string_view label, void ( CommandStack::*pfnPush )( CommandStack::Command ) )
+            {
+                // 선택 조회(②): 스택이 없는 곳은 종료 뒤 · 테스트 · 도구뿐이다. 되돌리기 기록은 남기지 못하지만 편집 자체는 이미 끝났으므로 로그만 남기고 넘어간다.
+                CommandStack* pStack = editor::findSubsystem<CommandStack>();
+                if ( pStack == nullptr )
+                {
+                    SW_LOG_TRACE_ID( "EditorTransaction.NoCommandStackUndoRecord", "No CommandStack - the undo record '%#' is not kept", string{ label }.c_str() );
+                    return;
+                }
+
+                CommandStack::Command cmd;
+                cmd._label = string{ label };
+                cmd._undo  = std::move( undo );
+                cmd._redo  = std::move( redo );
+                ( pStack->*pfnPush )( std::move( cmd ) );
+            }
+
             /**
-             * @brief 편집 씬의 작업 공간입니다. 플레이 중이면 nullptr 입니다(활성 씬은 사본이고 Stop 이 되돌린다 — 기록은 맡겨 둔 내역 밖의 스택이 Stop 과 함께 버린다).
+             * @brief 편집 씬의 작업 공간입니다. 플레이 중이면 nullptr 입니다(활성 씬은 사본이고 Stop 이 되돌린다 — 씬 기록은 맡겨 둔 내역 밖의 스택이 Stop 과 함께 버리고, 에셋 파일 기록은 맡겨 둔 내역에 남는다).
              * @details 메뉴 · 콘솔 · 요청 줄 · 시나리오 단계가 모두 이 문을 지난다 — 입구마다 묻지 않는다.
              */
             static EditorWorkspaceSubsystem* findStoppedWorkspace()
@@ -81,7 +99,7 @@ namespace sw::editor
                 const GameObjectManager* pManager = object.getManager();
                 if ( pManager == nullptr )
                     return nullptr;
-                for ( EditorSelectionSubsystem* pSelection : editor::getPreviewSelections() )
+                for ( EditorSelectionSubsystem* pSelection : editor::EditorFocusUtil::getPreviewSelections() )
                 {
                     const Scene* pScene = pSelection->getScene();
                     if ( pScene != nullptr && pScene->getObjectManager() == pManager )
@@ -116,7 +134,7 @@ namespace sw::editor
                 CommandStack* pGlobal = editor::findSubsystem<CommandStack>(); // 서비스가 풀린 뒤(종료 · 테스트)에는 nullptr
                 if ( pGlobal != nullptr )
                     outListStack.push_back( pGlobal );
-                for ( EditorSelectionSubsystem* pSelection : editor::getPreviewSelections() )
+                for ( EditorSelectionSubsystem* pSelection : editor::EditorFocusUtil::getPreviewSelections() )
                 {
                     CommandStack* pStack = pSelection->findPreviewCommandStack();
                     if ( pStack != nullptr && pStack != pGlobal )
@@ -251,20 +269,13 @@ namespace sw::editor
         recordObjectLifetime( pObject, label, ObjectLifetimeEdit::Destroyed );
     }
 
-    void EditorTransaction::push( UndoStep undo, UndoStep redo, string_view label )
+    void EditorTransaction::pushSceneStep( UndoStep undo, UndoStep redo, string_view label )
     {
-        // 선택 조회(②): 스택이 없는 곳은 종료 뒤 · 테스트 · 도구뿐이다. 되돌리기 기록은 남기지 못하지만 편집 자체는 이미 끝났으므로 로그만 남기고 넘어간다.
-        CommandStack* pStack = editor::findSubsystem<CommandStack>();
-        if ( pStack == nullptr )
-        {
-            SW_LOG_TRACE_ID( "EditorTransaction.NoCommandStackUndoRecord", "No CommandStack - the undo record '%#' is not kept", string{ label }.c_str() );
-            return;
-        }
+        EditorTransactionInternal::pushStep( std::move( undo ), std::move( redo ), label, &CommandStack::pushOutsideDocument ); // 씬 문서를 바꾸는 부르는 쪽은 미저장을 스스로 표시한다(`markActiveSceneUnsaved`)
+    }
 
-        CommandStack::Command cmd;
-        cmd._label = string{ label };
-        cmd._undo  = std::move( undo );
-        cmd._redo  = std::move( redo );
-        pStack->pushOutsideDocument( std::move( cmd ) ); // 씬을 바꾸는 부르는 쪽은 미저장을 스스로 표시한다(`markActiveSceneUnsaved`)
+    void EditorTransaction::pushAssetStep( UndoStep undo, UndoStep redo, string_view label )
+    {
+        EditorTransactionInternal::pushStep( std::move( undo ), std::move( redo ), label, &CommandStack::pushAssetEdit );
     }
 } // namespace sw::editor

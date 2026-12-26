@@ -4,14 +4,22 @@
 # @details 대상 툴체인으로 지은 도구는 이 기계에서 돌지 않고, 배포 구성에는 쿠커(DevTools)가 없다 — 호스트 프리셋 빌드의 실행 파일을 쓴다
 #          (CMake 공식 교차 빌드 모양, 언리얼 UHT · 쿡 커맨드렛 · 유니티 IL2CPP 도 호스트 · 에디터 도구다). 반사 단계 앞에 호스트 빌드의 그 타깃을 다시 지어
 #          (`SwHostReflectionParser`) 파서 소스 · 틀이 바뀌어도 낡은 파서로 돌지 않는다(언리얼 UBT 가 UHT 를 먼저 짓는 것과 같다).
-#          호스트 빌드가 구성되지 않았으면 구성이 멈춘다(폴백 없음).
+#          호스트 빌드가 구성되지 않았으면 구성이 멈춘다(폴백 없음). 다른 기계에서 구운 팩을 받는 배포 빌드(SW_COOK_PACKS=OFF)는 가져올 것이 없다.
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 
+if(NOT SW_COOK_PACKS)
+	if(CMAKE_CROSSCOMPILING)
+		sw_log(Build FATAL_ERROR "HostTools: cross builds run the host ReflectionParser and cooker - SW_COOK_PACKS cannot be OFF")
+	endif()
+	return()
+endif()
+
 # 전용 서버 팩은 서버 구성의 쿠커(Server)가 굽는다 — 서버가 모르는 형식은 그 이미지가 안다(`ClientOnlyTypeNames.gen.h`). 그래서 서버 배포의 호스트는 서버 개발 빌드다.
+# 그 프리셋은 호스트 OS 마다 다르고 Scripts/common/project_constants.py 의 HOST_RELEASE_SERVER_PRESET 이 고른다.
 if(SW_TARGET_TYPE STREQUAL "Server")
-	set(default_host_preset "Ninja-Release-Server")
+	set(default_host_preset "${SW_HOST_RELEASE_SERVER_PRESET}")
 elseif(CMAKE_HOST_WIN32)
 	set(default_host_preset "Ninja-Release")
 else()

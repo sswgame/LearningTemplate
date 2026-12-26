@@ -70,6 +70,8 @@ namespace sw
          */
         void applyShapedGeometry( uint32 unitIndex, const AppearanceGeometry& shapedGeometry );
 
+        /** @brief 슬롯 이름 @p prefix 의 소켓 @p name 이 이 표에서 갖는 이름(`prefix.name`)입니다. @p prefix 가 비면(몸) 소켓 이름 그대로입니다. */
+        static hashed_string makeFullName( const hashed_string& prefix, const hashed_string& name );
         /** @brief 이름(접두어 포함)의 번호입니다. 한 번도 나온 적 없는 이름이면 `kInvalidSocketID` 입니다(꺼진 소켓은 번호가 있습니다). */
         SocketID findSocket( const hashed_string& fullName ) const;
         /** @brief 후보 중 지금 켜진 첫 소켓입니다(외형 데이터의 "벨트 걸이 → 허리" 같은 목록). 없으면 `kInvalidSocketID` 입니다. */
@@ -125,7 +127,6 @@ namespace sw
             uint32        _unitIndex{ 0 };
         };
 
-        hashed_string makeFullName( const hashed_string& prefix, const hashed_string& name ) const;
         /** @brief 슬롯의 정의에 체형 보정을 더한 사본입니다. */
         static SocketDef makeCorrectedDef( const Slot& slot );
         SocketID         getOrCreateSlot( const hashed_string& fullName );

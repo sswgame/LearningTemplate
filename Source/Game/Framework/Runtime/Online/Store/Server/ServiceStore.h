@@ -20,7 +20,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/LogRecord.h"
@@ -558,7 +558,7 @@ namespace sw
         void flushUntilIdle( TIsIdle&& isIdle, TPoll&& onPoll )
         {
             // 저장소 스레드의 실제 완료를 기다린다. 가짜 시각(ManualClock)으로 재면 걸린 일이 끝나지 않을 때 영영 돈다.
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), kShutdownWait );
+            const Deadline deadline = Deadline::after( ClockReference::realTime(), kShutdownWait );
             while ( isIdle() == false && deadline.isExpired() == false )
             {
                 const int32 polledCount = onPoll();

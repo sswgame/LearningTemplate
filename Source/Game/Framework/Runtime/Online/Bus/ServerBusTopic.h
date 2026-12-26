@@ -147,7 +147,7 @@ namespace sw
 
         static ServerBusReadResult toBusResult( const MixedBuildReadResult result )
         {
-            static constexpr auto kArrResult = makeKeyedEnumTable<MixedBuildReadResult, ServerBusReadResult>( {
+            static constexpr auto kArrResult = EnumArray<MixedBuildReadResult, ServerBusReadResult>::makeKeyed( {
                 {           MixedBuildReadResult::Read,            ServerBusReadResult::Read},
                 {MixedBuildReadResult::VersionMismatch, ServerBusReadResult::VersionMismatch},
                 {     MixedBuildReadResult::Unreadable,      ServerBusReadResult::Unreadable},

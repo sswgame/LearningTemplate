@@ -53,7 +53,7 @@ namespace sw
         // 개발 계층은 개발 구성에만 있고 배포에는 없다 — 어긋나면 폴백 없이 멈춘다(개발 구성인데 핫 리로드 · 개발 도구 없이 서지 않는다).
         if ( ( pDevToolsModule != nullptr ) == build::kShipping )
         {
-            SW_LOW_LEVEL_ERROR( "[%s] the dev layer must be given in development builds and absent in shipping (given: %d)", pHostName, pDevToolsModule != nullptr ? 1 : 0 ); // 로거 앞이다
+            SW_LOW_LEVEL_ERROR_ID( "HostLaunch.DevLayerMismatch", "[%s] the dev layer must be given in development builds and absent in shipping (given: %d)", pHostName, pDevToolsModule != nullptr ? 1 : 0 ); // 로거 앞이다
             return false;
         }
         _pDevToolsModule = std::move( pDevToolsModule );
@@ -166,6 +166,8 @@ namespace sw
             if ( _hostLoop != nullptr )
                 _hostLoop->shutdown();
             _hostLoop.reset();
+            // 되찾을 인스턴스가 더 없다. 에디터가 내려가며 맡긴 것(되돌리기 기록은 씬 크기를 따라 수십 MB)이 프로세스 끝까지 남지 않게 비운다.
+            _stateStore = ModuleStateTable{};
         } );
     }
 
@@ -193,10 +195,10 @@ namespace sw
         return text;
     }
 
-    void HostLaunch::updateModuleReload()
+    void HostLaunch::updateModuleReload( const ScopedMemoryTag& memoryScope )
     {
         if ( _pDevToolsModule != nullptr )
-            _pDevToolsModule->updateModuleReload();
+            _pDevToolsModule->updateModuleReload( memoryScope );
     }
 
     void HostLaunch::stopHostSubsystems()
@@ -206,11 +208,13 @@ namespace sw
         _hostLoop.reset();
     }
 
-    void HostLaunch::shutdownEngine()
+    ProcessExitCode HostLaunch::shutdownEngine()
     {
         if ( _pDevToolsModule != nullptr )
             _pDevToolsModule->detach(); // 개발 도구는 엔진 서비스를 빌려 쓴다 — 엔진보다 먼저 뗀다
+        const ProcessExitCode exitCode = _engine.getExitCode();
         _engine.shutdown( _host );
         _pModuleLoader = nullptr;
+        return exitCode;
     }
 } // namespace sw

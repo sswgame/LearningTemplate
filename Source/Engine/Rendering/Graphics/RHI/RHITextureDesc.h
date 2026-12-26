@@ -18,6 +18,12 @@ namespace sw
     inline constexpr uint32 kCubeFaceCount = 6;
 
     /**
+     * @brief 멀티샘플 첨부의 샘플 수입니다. 샘플 수는 1 아니면 이 값이다.
+     * @details WebGPU 가 1 과 4 만 받고(https://www.w3.org/TR/webgpu/ GPUTextureDescriptor.sampleCount) 나머지 네 백엔드도 색 · 깊이 형식의 4x 를 보장해, 2x · 8x 능력 질의를 두지 않는다.
+     */
+    inline constexpr uint32 kMultisampleCount = 4;
+
+    /**
      * @struct RHITexturePlacement
      * @brief 텍스처를 겹쳐 놓을 힙과 그 안의 오프셋입니다(`IRHIDevice::createTransientHeap`). 힙이 0 이면 텍스처가 자기 메모리를 잡는다.
      * @details 만드는 입구를 `createTexture` 하나로 두려고 서술 칸으로 받는다(D3D12 `CreatePlacedResource` 도 힙 · 오프셋 · 서술을 함께 받는다). 따로 입구를 두면 서술 검사 · 뷰 · 추적 규칙이 두 벌로 갈린다.
@@ -57,8 +63,8 @@ namespace sw
          */
         uint8                  _bIsMemoryless : 1;
         [[maybe_unused]] uint8 _reservedFlags : 2;
-        RHITextureDimension    _dimension;      ///< 형태 (1 byte)
-        uint8                  _arrReserved[1]; ///< 4바이트 정렬 패딩 (1 byte)
+        RHITextureDimension    _dimension;   ///< 형태 (1 byte)
+        uint8                  _sampleCount; ///< 텍셀 하나의 샘플 수 (1 byte). 1 또는 `kMultisampleCount`(첨부로만 쓰고 셰이더가 읽지 않는다 — `isShapeValid`)
         /** @brief 힙에 겹쳐 놓을 자리입니다(16 bytes). 능력 `RHICapabilities::_bPlacedTextures` 가 있는 장치에서만 채운다(`TransientAttachmentPool::allocatePlaced`). */
         RHITexturePlacement _placement;
 
@@ -73,14 +79,14 @@ namespace sw
         [[nodiscard]] bool operator!=( const RHITextureDesc& other ) const noexcept { return ( *this == other ) == false; }
 
         /**
-         * @brief 크기 · 밉 수 · 면 수가 맞는지 확인합니다. 크기는 1 이상, 밉은 1 부터 전체 체인까지, Texture2D 는 면 1, TextureCube 는 6 이면서 정사각형, Texture2DArray 는 1 이상이어야 합니다.
+         * @brief 크기 · 밉 수 · 면 수가 맞는지 확인합니다. 크기는 1 이상, 밉은 1 부터 전체 체인까지, Texture2D 는 면 1, TextureCube 는 6 이면서 정사각형, Texture2DArray 는 1 이상이어야 합니다. 샘플 수는 `isSampleCountValid` 가 본다.
          * @details 생성의 공통 입구(`IRHIDevice::createTexture`)가 이 판정 하나로 거부한다. 맞지 않는 값을 그대로 두면 백엔드마다 다르게 깨진다(밉 0 을 D3D11 은 전체 체인, GL 은 1 로 읽는다).
          */
         [[nodiscard]] constexpr bool isShapeValid() const
         {
             const uint32 fullMipLevels = BitUtil::getBitWidth( _width > _height ? _width : _height );
             const bool   bSized        = _width != 0 && _height != 0 && _mipLevels != 0 && _mipLevels <= fullMipLevels;
-            if ( bSized == false )
+            if ( bSized == false || isSampleCountValid() == false )
                 return false;
             switch ( _dimension )
             {
@@ -92,6 +98,20 @@ namespace sw
                     return _arraySize == kCubeFaceCount && _width == _height;
             }
             return false;
+        }
+
+        /**
+         * @brief 샘플 수가 1 이거나, 멀티샘플을 받는 모양(밉 하나 · 면 하나의 Texture2D 첨부, 셰이더 읽기 · UAV 없음)이면 true 입니다.
+         * @details 셰이더가 샘플을 직접 읽는 길(Texture2DMS)은 두지 않는다 — 단일 샘플 첨부에 푼 뒤(`IRHIPassCommandList::blitTexture`) 읽는다. WebGPU 는 밉 · 면 하나와 RENDER_ATTACHMENT 를 요구한다.
+         */
+        [[nodiscard]] constexpr bool isSampleCountValid() const
+        {
+            if ( _sampleCount == 1 )
+                return true;
+            const bool bSingleSurface  = _dimension == RHITextureDimension::Texture2D && _arraySize == 1 && _mipLevels == 1;
+            const bool bAttachment     = _bIsRenderTarget != SW_FALSE || _bIsDepthStencil != SW_FALSE;
+            const bool bAttachmentOnly = bAttachment && _bIsShaderResource == SW_FALSE && _bIsUnorderedAccess == SW_FALSE;
+            return _sampleCount == kMultisampleCount && bSingleSurface && bAttachmentOnly;
         }
     };
 
@@ -107,6 +127,7 @@ namespace sw
         uint32                 _mipLevels{ 0 };
         uint32                 _arraySize{ 0 }; ///< 면 수(배열 원소 · 큐브 면)
         RHITextureDimension    _dimension{ RHITextureDimension::Texture2D };
+        uint8                  _sampleCount{ 1 };         ///< 텍셀 하나의 샘플 수(`RHITextureDesc::_sampleCount`)
         uint8                  _bRenderTarget        : 1; ///< 컬러 렌더 타깃으로 만들었다(`RHITextureDesc::_bIsRenderTarget`, 깊이는 넣지 않는다)
         uint8                  _bDepthStencil        : 1; ///< 깊이 · 스텐실로 만들었다(`RHITextureDesc::_bIsDepthStencil`)
         uint8                  _bShaderResource      : 1; ///< SRV 로 만들었다(`RHITextureDesc::_bIsShaderResource`)
@@ -195,20 +216,25 @@ namespace sw
      */
     inline constexpr RHIFormat kRHIDepthReadbackFormat = RHIFormat::R32_FLOAT;
 
-    /**
-     * @brief D24 깊이 텍셀(32비트, 아래 24비트가 깊이) @p count 개를 제자리에서 0..1 float32 로 바꿉니다. 위 8비트(스텐실 또는 미정)는 버립니다.
-     * @details D3D11 과 D3D12 의 깊이 평면 복사, Vulkan `D24_UNORM_S8_UINT` 의 깊이 aspect 복사가 이 배치를 낸다.
-     */
-    inline void convertRHIDepth24ToFloat( uint8* pTexel, uint32 count )
+    /** @brief 깊이 되읽기의 텍셀 바꾸기입니다. */
+    struct RHIDepthTexelUtil
     {
-        constexpr uint32  kDepth24Mask = 0x00FFFFFFu;
-        constexpr float32 kDepth24Max  = static_cast<float32>( kDepth24Mask );
-        for ( uint32 texelIndex = 0; texelIndex < count; ++texelIndex )
+        /**
+         * @brief D24 깊이 텍셀(32비트, 아래 24비트가 깊이) @p count 개를 제자리에서 0..1 float32 로 바꿉니다. 위 8비트(스텐실 또는 미정)는 버립니다.
+         * @details D3D11 과 D3D12 의 깊이 평면 복사, Vulkan `D24_UNORM_S8_UINT` 의 깊이 aspect 복사가 이 배치를 낸다.
+         */
+        static void convertDepth24ToFloat( uint8* pTexel, uint32 count )
         {
-            uint32 packed = 0;
-            Memory::copy( &packed, pTexel + static_cast<size_t>( texelIndex ) * 4u, sizeof( packed ) );
-            const float32 depth = static_cast<float32>( packed & kDepth24Mask ) / kDepth24Max;
-            Memory::copy( pTexel + static_cast<size_t>( texelIndex ) * 4u, &depth, sizeof( depth ) );
+            constexpr uint32  kDepth24Mask = 0x00FFFFFFu;
+            constexpr float32 kDepth24Max  = static_cast<float32>( kDepth24Mask );
+            for ( uint32 texelIndex = 0; texelIndex < count; ++texelIndex )
+            {
+                uint32 packed = 0;
+                Memory::copy( &packed, pTexel + static_cast<size_t>( texelIndex ) * 4u, sizeof( packed ) );
+                const float32 depth = static_cast<float32>( packed & kDepth24Mask ) / kDepth24Max;
+                Memory::copy( pTexel + static_cast<size_t>( texelIndex ) * 4u, &depth, sizeof( depth ) );
+            }
         }
-    }
+    };
+
 } // namespace sw

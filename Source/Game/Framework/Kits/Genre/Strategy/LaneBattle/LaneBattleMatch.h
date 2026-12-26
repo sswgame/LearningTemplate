@@ -75,9 +75,12 @@ namespace sw
         int32        _team{ 0 };              ///< 0 · 1, 몬스터는 2
         int32        _target{ kNoLaneIndex }; ///< 치는 유닛
         int32        _place{ kNoLaneIndex };  ///< 배치 줄(포탑 · 본진 · 캠프)
+        int32        _lane{ kNoLaneIndex };   ///< 미니언의 공격로
         int32        _pathIndex{ 0 };         ///< 미니언이 가는 공격로 점
         int32        _champion{ kNoLaneIndex };
         LaneUnitKind _kind{ LaneUnitKind::Minion };
+
+        const LaneUnitDef* _pDef{ nullptr }; ///< 챔피언이 아닌 유닛의 수치(카탈로그가 갖는다)
 
         bool isAlive() const { return _health > 0.0f; }
     };
@@ -181,22 +184,34 @@ namespace sw
         /** @brief 챔피언 @p champion 의 어빌리티 칸 @p slot 의 정의입니다. 없으면 nullptr 입니다. */
         const LaneAbilityDef* findAbility( int32 champion, int32 slot ) const;
 
+        // 개발 명령(`lanebattle.*`)이 판을 정해진 모양으로 세우는 입구다. 명령 기록에 남지 않으므로 쓴 판은 리플레이 · 저장 복원과 맞지 않는다.
+        /** @brief 모든 봇을 세우고(걷기 · 공격 대상도 비운다) 다음 미니언 웨이브를 막습니다. 전투 중이 아니면 false 입니다. */
+        [[nodiscard]] bool holdBots();
+        /** @brief 다음 걸음에 양 팀의 미니언 웨이브를 하나 냅니다. 그 뒤 웨이브는 다시 막힙니다. */
+        [[nodiscard]] bool spawnWave();
+        /** @brief 살아 있는 유닛 @p unit 을 @p position 에 세우고 시야를 다시 칠합니다. 건물이거나 판 밖이면 false 입니다. */
+        [[nodiscard]] bool placeUnit( int32 unit, const float2& position );
+        /** @brief 유닛 @p attacker 가 @p target 에 준 피해로 적용합니다(가드 · 처치 보상 · 포탑 어그로가 그대로 돈다). 칠 수 없는 대상이면 false 입니다. */
+        [[nodiscard]] bool applyDamage( int32 target, float32 amount, int32 attacker );
+        /** @brief 챔피언 @p champion 의 골드를 @p gold 로 맞춥니다. */
+        [[nodiscard]] bool setGold( int32 champion, int32 gold );
+
     private:
         [[nodiscard]] bool apply( const LaneCommand& command );
         [[nodiscard]] bool applyCast( LaneChampion& champion, const LaneCommand& command );
         void               startBattle();
         int32              addUnit( const LaneUnit& unit );
-        int32              spawnUnit( LaneUnitKind kind, const hashed_string& def, int32 team, const float2& position );
-        float2             findSpawn( int32 team ) const;
-        const LaneUnitDef& findUnitDef( const LaneUnit& unit ) const;
-        float32            computeAttack( const LaneUnit& unit ) const;
-        float32            computeMaxHealth( const LaneChampion& champion ) const;
-        void               stepDraft();
-        void               stepChampion( int32 index );
-        void               stepBot( int32 index );
-        void               stepUnit( int32 index );
-        void               stepWaves();
-        void               moveToward( LaneUnit& unit, const float2& goal, float32 speed );
+        /** @brief 유닛을 세웁니다. 모르는 @p def 는 미니언 수치입니다(카탈로그 읽기가 캠프의 모르는 이름을 거른다). */
+        int32   spawnUnit( LaneUnitKind kind, const hashed_string& def, int32 team, const float2& position );
+        float2  findSpawn( int32 team ) const;
+        float32 computeAttack( const LaneUnit& unit ) const;
+        float32 computeMaxHealth( const LaneChampion& champion ) const;
+        void    stepDraft();
+        void    stepChampion( int32 index );
+        void    stepBot( int32 index );
+        void    stepUnit( int32 index );
+        void    stepWaves();
+        void    moveToward( LaneUnit& unit, const float2& goal, float32 speed );
         /** @brief 사거리 안이면 때리고, 아니면 @p bChase 일 때 다가갑니다. */
         void attackOrChase( int32 attacker, int32 target, bool bChase );
         void damage( int32 target, float32 amount, int32 attacker );
@@ -206,15 +221,25 @@ namespace sw
         void    addExperience( LaneChampion& champion, int32 amount );
         int32   findNearestEnemy( int32 unit, float32 range, bool bNeedSight ) const;
         bool    canDamage( int32 attackerTeam, int32 target ) const;
+        bool    isUnitID( int32 unit ) const { return 0 <= unit && unit < static_cast<int32>( _listUnit.size() ); }
         void    rebuildVision();
         int2    computeCell( const float2& position ) const;
         int32   findBrush( const float2& position ) const;
 
     private:
+        /** @brief 공격로 하나입니다. 점은 팀 0 쪽부터입니다. */
+        struct Lane
+        {
+            hashed_string  _id{};
+            vector<float2> _listPoint{};
+        };
+
         vector<LaneUnit>         _listUnit{};
         vector<LaneChampion>     _listChampion{};
         vector<LaneCommand>      _listLog{};
+        vector<Lane>             _listLane{};      ///< 배치 줄에 나온 차례(`initialize` 가 카탈로그에서 모은다)
         vector<float32>          _listCampTimer{}; ///< 배치 줄마다 몬스터가 다시 나오기까지
+        vector<uint8>            _listCampAlive{}; ///< 배치 줄마다 몬스터가 서 있다
         DraftState               _draft{};
         ExperienceCurve          _experienceCurve{};
         FogOfWar                 _vision{};
@@ -225,5 +250,6 @@ namespace sw
         uint32                   _stepCount{ 0 };
         int32                    _winner{ kNoWinner };
         LanePhase                _phase{ LanePhase::Draft };
+        bool                     _bWaveHeld{ false }; ///< 개발 명령이 웨이브를 막았다
     };
 } // namespace sw

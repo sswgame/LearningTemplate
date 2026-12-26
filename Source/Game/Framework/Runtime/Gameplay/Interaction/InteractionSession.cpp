@@ -18,8 +18,7 @@ namespace sw
         , _beginCount{ 0 }
         , _stepIndex{ 0 }
         , _mashProgress{ 0.0f }
-        , _reactionTime{ 0.0f }
-        , _reactionOpenTime{ 0.0f }
+        , _reaction{}
         , _state{ InteractionSessionState::Idle }
     {
     }
@@ -77,8 +76,7 @@ namespace sw
             case InteractionInputMode::Reaction:
             {
                 DeterministicRandom32 random( RandomMix::hashCoord( static_cast<int32>( _beginCount ), _stepIndex, _participantID ) );
-                _reactionTime     = 0.0f;
-                _reactionOpenTime = random.nextRange( step._delayMin.toSecondsFloat32(), step._delayMax.toSecondsFloat32() );
+                _reaction.start( Duration::fromSeconds( random.nextRange( step._delayMin.toSecondsFloat32(), step._delayMax.toSecondsFloat32() ) ) );
                 break;
             }
         }
@@ -138,10 +136,9 @@ namespace sw
             }
             case InteractionInputMode::Reaction:
             {
-                _reactionTime += deltaTime;
-                if ( bPressed && isReactionOpen() )
+                if ( _reaction.updateWithPress( frameTime, step._window, bPressed ) )
                     completeStep();
-                else if ( bPressed || _reactionTime > _reactionOpenTime + step._window.toSecondsFloat32() )
+                else if ( _reaction.isActive() == false )
                     cancel(); // 먼저 눌렀거나 놓쳤다
                 break;
             }
@@ -170,7 +167,7 @@ namespace sw
             case InteractionInputMode::Mash:
                 return MathUtil::saturate( _mashProgress );
             case InteractionInputMode::Reaction:
-                return isReactionOpen() ? 1.0f - MathUtil::saturate( ( _reactionTime - _reactionOpenTime ) / pStep->_window.toSecondsFloat32() ) : 0.0f;
+                return _reaction.getOpenRatio( pStep->_window );
         }
         return 0.0f;
     }
@@ -178,7 +175,7 @@ namespace sw
     bool InteractionSession::isReactionOpen() const
     {
         const InteractionStepDef* pStep = getStep();
-        return pStep != nullptr && pStep->_mode == InteractionInputMode::Reaction && _reactionOpenTime <= _reactionTime && _reactionTime <= _reactionOpenTime + pStep->_window.toSecondsFloat32();
+        return pStep != nullptr && pStep->_mode == InteractionInputMode::Reaction && _reaction.isOpen();
     }
 
     const InteractionStepDef* InteractionSession::getStep() const
@@ -200,8 +197,7 @@ namespace sw
         io.value( _beginCount );
         io.value( _stepIndex );
         io.value( _mashProgress );
-        io.value( _reactionTime );
-        io.value( _reactionOpenTime );
+        io.reflected( _reaction );
         // 꺼내지 않은 이벤트(틱 뒤 취소가 넣은 Cancelled 같은 것)는 다음 틱이 처리한다. 빠뜨리면 복원 뒤 그 처리가 사라진다.
         vector<InteractionSessionEvent> listEvent;
         if ( io.isWriting() )

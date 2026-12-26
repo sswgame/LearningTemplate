@@ -9,6 +9,7 @@
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -192,7 +193,7 @@ namespace
     using sw::test::ScopedTestModule;
 
     /** @brief @p pFqn 에 열거자 목록을 채운 EnumInfo 입니다(모듈 @p pModuleName). */
-    sw::EnumInfo makeTestEnum( const utf8* pFqn, const utf8* pModuleName, std::initializer_list<std::pair<const utf8*, int64>> listEnumerator )
+    sw::EnumInfo makeTestEnum( const utf8* pFqn, const utf8* pModuleName, std::initializer_list<sw::pair<const utf8*, int64>> listEnumerator )
     {
         sw::EnumInfo info;
         info._fullyQualifiedName = sw::hashed_string( pFqn );
@@ -623,6 +624,75 @@ SW_TEST_CASE( ReflectionEnumInfoTest, CreateFromEntryTable )
 }
 
 /**
+ * @brief [ReflectionEnumInfoTest] `isValidValue` 는 표식(Invalid · Count)만 거절하고, `isDeclaredValue` 는 선언 밖 값도 거절한다. 비트 플래그는 선언한 비트의 조합만 받는다
+ */
+SW_TEST_CASE( ReflectionEnumInfoTest, ValueChecksRejectSentinelsAndUndeclaredValues )
+{
+    static constexpr sw::NamedValue<int64> kArrMarkedEntry[] = {
+        {"Unknown", 0},
+        {  "First", 1},
+        { "Second", 2},
+        {  "Count", 3},
+    };
+    const sw::EnumInfo marked = sw::EnumInfo::createFromDesc( { "MarkedEnum", "swtest::MarkedEnum", "TestValueCheck", kArrMarkedEntry, {}, "Unknown", "Count", false, 1, false } );
+    SW_EXPECT_FALSE( marked.isValidValue( 0 ) );
+    SW_EXPECT_TRUE( marked.isValidValue( 1 ) );
+    SW_EXPECT_FALSE( marked.isValidValue( 3 ) );
+    SW_EXPECT_FALSE( marked.isValidValue( 9 ) );
+    SW_EXPECT_FALSE( marked.isDeclaredValue( 0 ) );
+    SW_EXPECT_TRUE( marked.isDeclaredValue( 2 ) );
+    SW_EXPECT_FALSE( marked.isDeclaredValue( 3 ) );
+
+    static constexpr sw::NamedValue<int64> kArrPlainEntry[] = {
+        {"Zero", 0},
+        {"Five", 5},
+    };
+    const sw::EnumInfo plain = sw::EnumInfo::createFromDesc( { "PlainEnum", "swtest::PlainEnum", "TestValueCheck", kArrPlainEntry, {}, nullptr, nullptr, false, 1, false } );
+    SW_EXPECT_TRUE( plain.isValidValue( 9 ) ); // 표식이 없으면 거절할 것이 없다
+    SW_EXPECT_TRUE( plain.isDeclaredValue( 5 ) );
+    SW_EXPECT_FALSE( plain.isDeclaredValue( 3 ) );
+    SW_EXPECT_FALSE( plain.isDeclaredValue( 9 ) );
+
+    static constexpr sw::NamedValue<int64> kArrFlagEntry[] = {
+        { "Read", 1},
+        {"Write", 2},
+        {  "Run", 4},
+    };
+    const sw::EnumInfo flags = sw::EnumInfo::createFromDesc( { "FlagEnum", "swtest::FlagEnum", "TestValueCheck", kArrFlagEntry, {}, nullptr, nullptr, true, 1, false } );
+    SW_EXPECT_TRUE( flags.isDeclaredValue( 0 ) );
+    SW_EXPECT_TRUE( flags.isDeclaredValue( 5 ) );
+    SW_EXPECT_FALSE( flags.isDeclaredValue( 8 ) );
+    SW_EXPECT_FALSE( flags.isDeclaredValue( 9 ) ); // 아는 비트에 모르는 비트가 섞였다
+}
+
+/**
+ * @brief [ReflectionEnumInfoTest] 칸이 묶어 둔 형식(`PropertyValueBindings`)은 모듈이 내려가면 옛 열거를 내주지 않고, 다시 오르면 새 판으로 묶인다
+ */
+SW_TEST_CASE( ReflectionEnumInfoTest, PropertyValueBindingsFollowModuleUnload )
+{
+    sw::TypeRegistry&               registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const ScopedTestModule          scopedModule( "TestValueBinding" );
+    const sw::hashed_string         fqn( "swtest::BoundEnum" );
+    const sw::PropertyValueBindings bindings{};
+    registry.registerEnum( makeTestEnum( "swtest::BoundEnum", "TestValueBinding", { { "A0", 0 } } ) );
+    const sw::EnumInfo* pFirst = registry.findEnum( fqn );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_EXPECT_TRUE( bindings._value.resolve( fqn, registry )._pEnum == pFirst );
+    SW_EXPECT_TRUE( bindings._value.resolve( fqn, registry )._pEnum == pFirst ); // 묶은 답
+
+    registry.unregisterTypesByModule( "TestValueBinding" );
+    SW_EXPECT_NULL( bindings._value.resolve( fqn, registry )._pEnum );
+
+    registry.registerEnum( makeTestEnum( "swtest::BoundEnum", "TestValueBinding", {
+                                                                                       {"A0", 0},
+                                                                                       {"A1", 1}
+    } ) );
+    const sw::EnumInfo* pSecond = registry.findEnum( fqn );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    SW_EXPECT_TRUE( bindings._value.resolve( fqn, registry )._pEnum == pSecond );
+}
+
+/**
  * @brief [ReflectionEnumInfoTest] 끝 열거자 `Count` 는 `ENUM( Count = … )` 없이 개수 표식이다
  */
 SW_TEST_CASE( ReflectionEnumInfoTest, TrailingCountIsTheCountSentinel )
@@ -661,7 +731,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, NestedEnumsWithTheSameLeafNameStayApart )
 
     const sw::TypeInfo* pLightType = sw::NestedKindLight::StaticType();
     const sw::TypeInfo* pDoorType = sw::NestedKindDoor::StaticType();
-    for ( const auto& [pType, pEnumName] : { std::pair{ pLightType, "NestedKindLight::Kind" }, std::pair{ pDoorType, "NestedKindDoor::Kind" } } )
+    for ( const auto& [pType, pEnumName] : { sw::make_pair( pLightType, "NestedKindLight::Kind" ), sw::make_pair( pDoorType, "NestedKindDoor::Kind" ) } )
     {
         const sw::PropertyInfo* pProperty = pType->findProperty( "_kind" );
         SW_REQUIRE_NOT_NULL( pProperty );

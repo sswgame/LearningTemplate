@@ -9,11 +9,12 @@
 #include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/System/Config/BakedEngineConfig.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/PlatformConfigOverride.h"
+#include "Engine/System/Config/Serialization/PlatformConfigOverride.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
@@ -210,6 +211,17 @@ SW_TEST_CASE( ConfigManagerTest, ReloadConfigFileUpdatesInPlaceAndNotifies )
     SW_EXPECT_EQUAL( 2u, notifyCount );
 }
 
+/**
+ * @brief [ConfigManagerTest] 구운 엔진 설정 사본에서 섹션 하나만 읽는다 — 설정 표가 서기 전 기동(에셋 검색 순서)이 이 입구로 읽고, 없는 섹션은 기본값이 아니라 오류다
+ */
+SW_TEST_CASE( ConfigManagerTest, BakedSectionReadsAloneAndMissingSectionFails )
+{
+    const expected<AssetSearchSettings> search = BakedEngineConfig::readSection<AssetSearchSettings>( "_assetSearch" );
+    SW_REQUIRE_TRUE( search.has_value() );
+    SW_EXPECT_FALSE( search->_listAssetSearchPriority.empty() );
+    SW_EXPECT_FALSE( BakedEngineConfig::readSection<AssetSearchSettings>( "_assetSerach" ).has_value() );
+}
+
 namespace
 {
     /** @brief 틀린 설정 한 줄 — 온전한 바탕 층 사본의 맨 위에 넣을 키와 값, 그리고 나와야 할 로그 id 입니다. */
@@ -255,7 +267,7 @@ SW_TEST_CASE( ConfigManagerTest, DefaultRenderPipelineMustBeAFamilyFile )
 {
     JSONDocument document;
     SW_REQUIRE_TRUE( openEngineConfigDocument( document ) );
-    document.getRoot().get( "_render" ).set( "_defaultRenderPipeline" ).setString( "engine/pipeline/deferred_pipeline.xml" );
+    document.getRoot().get( "_render" ).set( "_defaultRenderPipeline" ).setString( "engine/pipelines/deferred/deferred_pipeline.xml" );
     const expected<string> outside = document.dump();
     SW_REQUIRE_TRUE( outside.has_value() );
     SW_EXPECT_LOG( "RenderSettings.DefaultPipelineNotInFamily" );
@@ -426,7 +438,7 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideMergesObjectsAndReplacesValues 
 
     SW_EXPECT_LOG( "Config.OverrideNotObject" );
     SW_EXPECT_FALSE( PlatformConfigOverride::apply( R"({"_a":1})", "[1]", "test override", merged ) );
-    SW_EXPECT_TRUE( PlatformConfigOverride::makeEngineConfigPath( "Android" ) == PathText::joinPath( PathText::joinPath( config::kDirRuntimePlatformConfig, "Android" ), "EngineConfig.json" ) );
+    SW_EXPECT_TRUE( PlatformConfigOverride::makeEngineConfigPath( "Android" ) == PathUtil::joinPath( PathUtil::joinPath( config::kDirRuntimePlatformConfig, "Android" ), "EngineConfig.json" ) );
 }
 
 /**
@@ -557,7 +569,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityTierLayersAfterPlatform )
         manager.forEachFileSource( [&]( const hashed_string&, string_view resolvedPath )
         {
             ++sourceCount;
-            SW_EXPECT_TRUE( PathText::isSameDiskPath( resolvedPath, basePath.str() ) );
+            SW_EXPECT_TRUE( PathUtil::isSameDiskPath( resolvedPath, basePath.str() ) );
         } );
         SW_EXPECT_EQUAL( 1u, sourceCount );
 
@@ -889,7 +901,7 @@ SW_TEST_CASE( ConfigManagerTest, BakedSourceKindDoesNotDependOnThePointer, ._tag
 SW_TEST_CHILD_ROLE( ConfigManagerTest, EmptyEngineSettingsSlotChild )
 {
     RegistrationSlot<const void> slot{ "TestEmptyEngineSettingsSlot" };
-    const void* const            pLoaded = EngineDefaultSettingsRegistrar::requireLoaded( slot, "empty slot probe" );
+    const void* const            pLoaded = EngineDefaultSettingsAutoRegister::requireLoaded( slot, "empty slot probe" );
     SW_EXPECT_TRUE( pLoaded == nullptr ); // 여기까지 오면 멈추지 않은 것이다
 }
 

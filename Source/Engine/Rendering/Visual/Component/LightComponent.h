@@ -28,7 +28,7 @@ namespace sw
      * @class LightComponent
      * @brief 빛 하나의 공통 부분입니다. 종류(방향광 · 점광 · 스포트 · 면광원)는 파생이 정하고, 레지스트리와 수집이 그 종류로 나눕니다.
      * @details 언리얼 `ULightComponent` 의 자리입니다. 색 · 세기의 세터 · 등록과 해제 · 위치 · 방향 함수는 여기 하나입니다. 새 종류는 파생
-     *          하나(GPU 원소의 자기 칸은 `writeGPULightKindProperties` 재정의) + 셰이더 분기 하나 + 처리 표(`LightKindTable`) 한 줄입니다. 수집(`collectSceneLights`)은 종류를 모릅니다.
+     *          하나(GPU 원소의 자기 칸은 `writeGPULightKindProperties` 재정의) + 셰이더 분기 하나 + 처리 표(`LightKindTable`) 한 줄입니다. 수집(`GPULightBuffer::collectSceneLights`)은 종류를 모릅니다.
      *
      *          방향 규약. 3D 빛은 로컬 앞(+Z)을 비추고(`getLightDirection`), 2D 빛은 로컬 +X 를 쓴다(`computeLightDirection`). 월드 회전(부모 포함)이
      *          로컬 방향을 돌리고, 회전이 없는 루트 빛은 로컬 방향을 그대로 씁니다. 주의: "로컬 회전이 0 이면 기본 방향, 아니면 전방(+Z)" 처럼 갈라 두면
@@ -105,25 +105,26 @@ namespace sw
         void writeGPULight( GPULight& outLight ) const;
         /**
          * @brief 이 빛 원소 바로 뒤에 붙는 원소를 씁니다(자유 모양 2D 빛의 변). 기본은 없습니다.
-         * @details 셰이더는 빛 원소의 개수 칸(자유 모양은 `_extra.z`)만큼 뒤 원소를 읽는다 — 모으는 쪽(`collectSceneLights`)이 `writeGPULight` 바로 다음에 부른다.
+         * @details 셰이더는 빛 원소의 개수 칸(자유 모양은 `_extra.z`)만큼 뒤 원소를 읽는다 — 모으는 쪽(`GPULightBuffer::collectSceneLights`)이 `writeGPULight` 바로 다음에 부른다.
          */
         virtual void appendGPUTrailingElements( vector<GPULight>& /*inoutListLight*/ ) const {}
         /**
          * @brief 이 빛의 확장 원소(조명 채널 · 쿠키 · 빛 축)를 @p outExtension 에 씁니다.
-         * @details 확장을 받는 종류(`LightFeatureFlags::Extension`, 3D 빛)만 모으는 쪽(`collectSceneLights`)이 부른다. IES 프로필 자리는 프로브 버퍼를 쥔 모으는 쪽이 채우고,
+         * @details 확장을 받는 종류(`LightFeatureFlags::Extension`, 3D 빛)만 모으는 쪽(`GPULightBuffer::collectSceneLights`)이 부른다. IES 프로필 자리는 프로브 버퍼를 쥔 모으는 쪽이 채우고,
          *          원소를 붙일지는 그 뒤에 `GPULightExtension::isDefault` 로 정한다. 빛 축은 쿠키나 IES 프로필이 있을 때만 계산한다.
          */
         void writeGPULightExtension( GPULightExtension& outExtension ) const;
         /**
          * @brief IES 광도 파일(`IESProfile`, `*.ies`)의 경로입니다. 비면 프로필이 없습니다. 받는 종류는 처리 표(`LightFeatureFlags::LightProfile` — 점광 · 스폿)가 정한다.
          * @details 언리얼 `ULightComponent::IESTexture` 자리다. 수집이 경로로 읽어 구운 표를 프로브 버퍼에 붙인다(`LightProbeElementBuilder::appendLightProfile`). 수직각 0° 가 빛의 로컬 +Z, 수평각 0° 가 로컬 +X 다.
+         *          쿠키(`getCookieTexturePath`)와 같이 넣을 때 만든 열쇠를 돌려준다 — 수집이 빛마다 프레임마다 경로 글을 견주지 않는다.
          */
-        const string& getIESProfilePath() const { return _iesProfile.path(); }
+        const hashed_string& getIESProfilePath() const { return _iesProfile.getKey(); }
         /** @brief IES 프로필 경로를 정합니다. 빈 경로는 프로필을 끈다. */
         void setIESProfilePath( string_view path );
         /**
          * @brief 빛 텍스처(쿠키)의 텍스처 경로입니다. 비면 쿠키가 없습니다.
-         * @details 렌더러가 프레임마다 모아(`collectSceneLights` 의 쿠키 목록) 쿠키 아틀라스(`LightCookieAtlas`)의 칸에 그리고, 칸 번호를 원소의 `_extra.w` 에 적는다.
+         * @details 렌더러가 프레임마다 모아(`GPULightBuffer::collectSceneLights` 의 쿠키 목록) 쿠키 아틀라스(`LightCookieAtlas`)의 칸에 그리고, 칸 번호를 원소의 `_extra.w` 에 적는다.
          *          2D 빛은 빛 원소 자신, 3D 빛은 확장 원소(`GPULightExtension`)에 적는다.
          */
         virtual hashed_string getCookieTexturePath() const { return {}; }

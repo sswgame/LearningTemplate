@@ -4,6 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
@@ -24,12 +25,12 @@ namespace sw
     CheckBoxWidget::CheckBoxWidget()
         : ButtonWidget{}
         , _onCheckedChanged{}
-        , _boxColor{ UIWidgetSkin::get()._checkBox._box._color }
-        , _boxBorderColor{ UIWidgetSkin::get()._checkBox._box._borderColor }
-        , _markColor{ UIWidgetSkin::get()._checkBox._mark._color }
+        , _boxColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._checkBox._box._color }
+        , _boxBorderColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._checkBox._box._borderColor }
+        , _markColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._checkBox._mark._color }
         , _bChecked{ SW_FALSE }
     {
-        const UIWidgetSkin::CheckBox& skin = UIWidgetSkin::get()._checkBox;
+        const UIWidgetSkin::CheckBox& skin = engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._checkBox;
         setBackground( skin._brush._normal );
         setStateBrushes( skin._brush._hovered, skin._brush._pressed, skin._brush._disabled );
         setContentPadding( skin._padding );
@@ -71,7 +72,7 @@ namespace sw
 
     float2 CheckBoxWidget::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const
     {
-        const UIWidgetSkin::CheckBox& skin    = UIWidgetSkin::get()._checkBox;
+        const UIWidgetSkin::CheckBox& skin    = engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._checkBox;
         const float32                 boxSpan = skin._boxSize._x + skin._labelGap;
         if ( getChildCount() == 0 )
             return skin._boxSize;
@@ -85,7 +86,7 @@ namespace sw
         if ( getChildCount() == 0 )
             return;
         // 왼쪽에서 오른쪽으로 배치한다. 오른쪽에서 왼쪽이면 arrangeChild 가 거울 배치해 텍스트가 상자 왼쪽에 간다.
-        const UIWidgetSkin::CheckBox& skin    = UIWidgetSkin::get()._checkBox;
+        const UIWidgetSkin::CheckBox& skin    = engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._checkBox;
         const float32                 boxSpan = skin._boxSize._x + skin._labelGap;
         arrangeChild( context, *getChild( 0 ), float2{ boxSpan, 0.0f }, float2{ MathUtil::max( 0.0f, size._x - boxSpan ), size._y } );
     }
@@ -93,7 +94,7 @@ namespace sw
     void CheckBoxWidget::paint( CanvasPainter& painter, const UIPaintContext& context ) const
     {
         ButtonWidget::paint( painter, context ); // 호버와 누름 바탕
-        const UIWidgetSkin::CheckBox& skin = UIWidgetSkin::get()._checkBox;
+        const UIWidgetSkin::CheckBox& skin = engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._checkBox;
         const float2&                 size = getGeometry()._size;
         const float2                  boxPosition{ isRightToLeft() ? size._x - skin._boxSize._x : 0.0f, ( size._y - skin._boxSize._y ) * 0.5f };
         const bool                    bEnabled = isEnabledInHierarchy();

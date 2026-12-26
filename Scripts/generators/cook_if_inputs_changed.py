@@ -108,7 +108,6 @@ def _run(stamp: Path, list_input: Sequence[Path], list_binary: Sequence[Path], l
 
 class CookIfInputsChangedCommand(Command):
     name = "cook-if-inputs-changed"
-    help = "쿠킹 입력 · 출력 지문이 같으면 쿠킹 명령을 건너뛴다(빌드 단계)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--stamp", type=Path, required=True, help="지문 파일 — 출력 폴더 밖(안에 두면 쓴 지문이 다음 지문을 바꾼다)")

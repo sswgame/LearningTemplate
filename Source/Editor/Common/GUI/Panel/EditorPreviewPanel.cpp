@@ -1,21 +1,50 @@
-// 미리보기 창 바탕의 그리기(뷰포트 · 재생 막대)입니다 — MVVM View. 미리보기 씬 · 선택 · 창 스택은 `Model/EditorPreviewPanelScene.cpp` 다.
+// 미리보기 창 바탕의 그리기(뷰포트 · 재생 막대)와 미리보기 씬 · 선택 · 창 스택입니다.
 #include "pch.h"
 
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_set.h"
+#include "Core/File/PathUtil.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+
+#include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/GUI/EditorChrome.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPreviewViewportView.h"
+#include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/Widgets/EditorTimeline.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Common/Workspace/Undo/ObjectSnapshot.h"
 
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/ScenePlaySnapshot.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <imgui.h>
 
@@ -30,7 +59,55 @@ namespace sw::editor
             static constexpr const utf8* kArrSpeedLabel[]   = { "0.1x", "0.25x", "0.5x", "1x", "2x" };
             /// @brief 뷰포트 최소 높이(96 DPI 픽셀) - 창이 낮아도 미리보기가 이 높이 아래로 줄지 않는다. 패널마다 160 · 200 · 220 으로 따로 두던 값을 하나로 합쳤다.
             static constexpr EditorPx kMinViewportHeight{ 200.0f };
+
+            static constexpr uint32  kDefaultSpeedIndex = 3;
+            static constexpr float32 kPausedTimeScale   = 0.0f; ///< 멈춘 미리보기 씬의 시간 배율
+
+            static constexpr float32 kSkyComboColumns   = 14.0f;
+            static constexpr float32 kModelComboColumns = 8.0f;
+
+            /** @brief 하늘 프리팹 @p prefabPath 의 이름표입니다(`…/autumn_field_puresky.prefab.xml` → "Autumn Field Puresky"). 비면 기본 하늘이다. */
+            static string makeSkyLabel( string_view prefabPath )
+            {
+                if ( prefabPath.empty() )
+                    return SW_LOCKEY( "EdCommon", "PreviewSkyDefault" );
+                const string_view fileName = PathUtil::getFileNamePart( prefabPath );
+                return EditorDisplayNameUtil::makeDisplayName( fileName.substr( 0, fileName.find( '.' ) ) );
+            }
         };
+
+        /** @brief 가장 최근에 그린 미리보기 창의 재생 막대 칸 @p kField 입니다. */
+        template <auto kField>
+        [[nodiscard]] bool tryGetPreviewBar( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            outValue = static_cast<float64>( getInEditorScope<EditorPanelCollectionSubsystem>().getPreviewBarRecord().*kField );
+            return true;
+        }
+
+        /** @brief 감시 값 `Editor.PreviewTickCount` — 씬 매니저가 미리보기 씬들을 틱한 횟수의 합입니다. 숨은 창이면 늘지 않아야 한다. */
+        [[nodiscard]] bool tryGetPreviewTickCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
+            if ( pSceneManager == nullptr )
+                return false;
+            uint64 tickCount = 0;
+            for ( const PreviewSceneEntry& entry : pSceneManager->getPreviewScenes() )
+            {
+                tickCount += entry._tickCount;
+            }
+            outValue = static_cast<float64>( tickCount );
+            return true;
+        }
+
+        /** @brief 감시 값 `Editor.PreviewSceneCount` — 씬 매니저가 가진 미리보기 씬 수입니다. 미리보기 창을 닫으면 그 창의 씬이 빠진다(감사 E-14). */
+        [[nodiscard]] bool tryGetPreviewSceneCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
+            if ( pSceneManager == nullptr )
+                return false;
+            outValue = static_cast<float64>( pSceneManager->getPreviewScenes().size() );
+            return true;
+        }
     } // namespace
 
     void EditorPreviewPanel::beginPreviewFrame()
@@ -56,10 +133,10 @@ namespace sw::editor
         drawPreviewBar( float2{ origin.x, origin.y }, size );
         ImGui::SetCursorScreenPos( origin );
         applyPreviewBar( EditorPreviewPanelInternal::kArrPreviewSpeed[_speedIndex] );
-        _viewport.draw( size, ( bFocused || bHovered ) && bOrbitBlocked == false );
+        EditorPreviewViewportView::draw( _viewport, size, ( bFocused || bHovered ) && bOrbitBlocked == false );
         const bool bImageHovered = ImGui::IsItemHovered();
         if ( _bAxesShown )
-            _viewport.drawAxisIndicator();
+            EditorPreviewViewportView::drawAxisIndicator( _viewport );
         if ( bImageHovered && EditorInputGUI::wasActionTriggered( EditorInputAction::ViewFrameHovered ) )
             framePreviewSubject();
         publishPreviewBarState( EditorPreviewPanelInternal::kArrPreviewSpeed[_speedIndex] );
@@ -171,9 +248,284 @@ namespace sw::editor
                 _bAxesShown = _bAxesShown == false;
             EditorAutomationTags::recordFormat( "%#.axes", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewAxesTip" ) );
+            drawPreviewStageRow( scope );
             const ImVec2 barSize = ImGui::GetWindowSize();
             _previewBarSize      = float2{ barSize.x, barSize.y };
         }
     }
 
+    void EditorPreviewPanel::drawPreviewStageRow( string_view scope )
+    {
+        using Internal           = EditorPreviewPanelInternal;
+        const bool        bSky   = _viewport.hasSky();
+        const string_view model  = getPreviewModel();
+        const bool        bModel = model.empty() == false;
+        if ( bSky )
+        {
+            const string& current = _viewport.getSkyPrefab();
+            EditorChrome::setNextItemWidthColumns( Internal::kSkyComboColumns );
+            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##previewSky", Internal::makeSkyLabel( current ).c_str() ) )
+            {
+                if ( EditorWidgets::drawSelectable( { Internal::makeSkyLabel( {} ).c_str(), current.empty() } ) )
+                    _requestedSky = string{};
+                EditorAutomationTags::recordFormat( "%#.sky.0", scope );
+                uint32 skyIndex = 0;
+                for ( const DataPath& sky : editor::getSubsystem<EditorToolDefaults>()._listPreviewSky )
+                {
+                    ++skyIndex;
+                    if ( EditorWidgets::drawSelectable( { Internal::makeSkyLabel( sky.get() ).c_str(), sky == current } ) )
+                        _requestedSky = sky.get();
+                    EditorAutomationTags::recordFormat( "%#.sky.%#", scope, skyIndex );
+                }
+            }
+            EditorAutomationTags::recordFormat( "%#.sky", scope );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewSkyTip" ) );
+        }
+        if ( bModel == false )
+            return;
+        if ( bSky )
+            ImGui::SameLine();
+        EditorChrome::setNextItemWidthColumns( Internal::kModelComboColumns );
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##previewModel", model.data() ) )
+        {
+            for ( const string_view name : MeshAssetFormat::kArrBuiltinName )
+            {
+                if ( EditorWidgets::drawSelectable( { name.data(), name == model } ) )
+                    _requestedModel = name;
+                EditorAutomationTags::recordFormat( "%#.model.%#", scope, name );
+            }
+        }
+        EditorAutomationTags::recordFormat( "%#.model", scope );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewModelTip" ) );
+    }
+
+    // 미리보기 씬 · 창 선택 · 창 스택(ImGui 없음)
+    SW_AUTOMATION_WATCH( editorPreviewTimeScale, "Editor.PreviewTimeScale", "Time scale the preview bar of the preview window drawn most recently gave its scene (0 while paused)",
+                         &tryGetPreviewBar<&EditorPreviewBarRecord::_timeScale>, Simulation );
+    SW_AUTOMATION_WATCH( editorPreviewFloorShown, "Editor.PreviewFloorShown", "1 when the preview window drawn most recently shows its floor", &tryGetPreviewBar<&EditorPreviewBarRecord::_bFloorShown>, Simulation );
+    SW_AUTOMATION_WATCH( editorPreviewAxesShown, "Editor.PreviewAxesShown", "1 when the preview window drawn most recently draws its axis indicator", &tryGetPreviewBar<&EditorPreviewBarRecord::_bAxesShown>, Simulation );
+    SW_AUTOMATION_WATCH( editorPreviewSkyIsPrefab, "Editor.PreviewSkyIsPrefab", "1 when the preview window drawn most recently shows a sky prefab (HDRI) instead of the default gradient",
+                         &tryGetPreviewBar<&EditorPreviewBarRecord::_bSkyPrefab>, Simulation );
+    SW_AUTOMATION_WATCH( editorPreviewModelIsSphere, "Editor.PreviewModelIsSphere", "1 when the preview window drawn most recently shows its subject on the default sphere",
+                         &tryGetPreviewBar<&EditorPreviewBarRecord::_bModelSphere>, Simulation );
+    SW_AUTOMATION_WATCH( editorPreviewSceneCount, "Editor.PreviewSceneCount", "Preview scenes the scene manager holds (a closed preview window holds none)", &tryGetPreviewSceneCount, Simulation );
+    SW_AUTOMATION_WATCH( editorPreviewTickCount, "Editor.PreviewTickCount", "Ticks the scene manager gave all preview scenes (a hidden preview window adds none)",
+                         &tryGetPreviewTickCount, Simulation );
+
+    EditorPreviewPanel::EditorPreviewPanel( const EditorAssetType& kind, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize )
+        : EditorDocumentPanel{ kind, loadPolicy, initialSize }
+        , _viewport{}
+        , _scrubTimeline{}
+        , _requestedSky{}
+        , _requestedModel{}
+        , _pSelection{ make_unique<EditorSelectionSubsystem>() }
+        , _pModuleState{}
+        , _moduleUnloadingSubscription{}
+        , _bFocusApplied{ SW_FALSE }
+        , _bPreviewPaused{ SW_FALSE }
+        , _bFloorShown{ SW_TRUE }
+        , _bAxesShown{ SW_TRUE }
+        , _bFloorChanged{ SW_FALSE }
+        , _previewBarSize{}
+        , _speedIndex{ EditorPreviewPanelInternal::kDefaultSpeedIndex }
+        , _stepFramesLeft{ 0 }
+    {
+    }
+
+    EditorPreviewPanel::~EditorPreviewPanel()
+    {
+        applyWindowFocus( false );
+        _pSelection->unlinkPreviewScope();
+        _viewport.shutdown();
+    }
+
+    void EditorPreviewPanel::shutdown()
+    {
+        releasePreview();
+    }
+
+    void EditorPreviewPanel::releasePreview()
+    {
+        applyWindowFocus( false );
+        resetDocumentHistory(); // 창 스택의 명령은 이 씬의 키를 가리킨다 — 씬과 함께 버린다(되돌리기 어려운 결정 4)
+        _pSelection->unlinkPreviewScope();
+        _moduleUnloadingSubscription.reset();
+        _pModuleState.reset();
+        _viewport.shutdown();
+    }
+
+    void EditorPreviewPanel::onModuleUnloading( string_view moduleName )
+    {
+        Scene* const             pScene   = _viewport.getScene();
+        GameObjectManager* const pObjects = Scene::findObjectManager( pScene );
+        if ( pObjects == nullptr )
+            return;
+        // 여러 모듈이 이어 내려가면(게임 + 키트) 오브젝트는 처음 걸린 때 한 번만 맡는다 — 그때는 컴포넌트가 다 있다.
+        unordered_set<uint64> uniqueHeldID;
+        if ( _pModuleState != nullptr )
+        {
+            for ( const ScenePlaySnapshot::ObjectSnapshot& held : _pModuleState->_listSnapshot )
+            {
+                uniqueHeldID.insert( held._identity._objectID );
+            }
+        }
+        const hashed_string hashModule( moduleName.data(), static_cast<uint32>( moduleName.size() ) );
+        vector<GameObject*> listObject;
+        pObjects->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
+        for ( const GameObject* pObject : listObject )
+        {
+            const bool bLive = pObject != nullptr && pObject->isPendingDestroy() == false;
+            if ( bLive == false || ContainerUtil::contains( uniqueHeldID, pObject->getObjectID() ) )
+                continue;
+            const bool bOwned = ContainerUtil::containsIf( pObject->getComponents(), [hashModule]( const Component* pComponent )
+            { return pComponent != nullptr && pComponent->getTypeInfo() != nullptr && pComponent->getTypeInfo()->_moduleName == hashModule; } );
+            if ( bOwned == false )
+                continue;
+            ScenePlaySnapshot::ObjectSnapshot entry;
+            entry._identity = ObjectStateSerializer::captureIdentity( pObject );
+            if ( ObjectStateSerializer::save( pObject, entry._bytes, ObjectSaveParams{ SerializePurpose::Snapshot } ) == false )
+                continue; // 이유는 직렬화가 남겼다
+            if ( _pModuleState == nullptr )
+                _pModuleState = make_unique<ScenePlaySnapshot>();
+            _pModuleState->_listSnapshot.push_back( std::move( entry ) );
+        }
+    }
+
+    void EditorPreviewPanel::restoreModuleState()
+    {
+        if ( _pModuleState == nullptr )
+            return;
+        const unique_ptr<ScenePlaySnapshot> pState   = std::move( _pModuleState );
+        Scene* const                        pScene   = _viewport.getScene();
+        GameObjectManager* const            pObjects = Scene::findObjectManager( pScene );
+        if ( pObjects == nullptr )
+            return;
+        ObjectStateBatch batch( ObjectIDSpace::Live );
+        for ( const ScenePlaySnapshot::ObjectSnapshot& held : pState->_listSnapshot )
+        {
+            GameObject* const pObject = pObjects->findGameObjectByID( held._identity._objectID );
+            if ( pObject == nullptr )
+                continue;
+            ObjectLoadContext context{ SerializePurpose::Snapshot };
+            context._pIdentity = &held._identity;
+            context._pBatch    = &batch;
+            if ( ObjectStateSerializer::load( pObject, held._bytes.data(), held._bytes.size(), context ) == 0 )
+                SW_LOG_WARNING_ID( "EditorPreviewPanel.ModuleStateNotRestored", "%#: '%#' could not be restored after the module reload - reload the document", getPanelTitle(), pObject->getName().c_str() );
+        }
+        batch.finishLive();
+        SW_LOG_INFO_ID( "EditorPreviewPanel.ModuleStateRestored", "%#: restored %# object(s) after the module reload", getPanelTitle(), static_cast<uint32>( pState->_listSnapshot.size() ) );
+    }
+
+    bool EditorPreviewPanel::prepareDocumentForSave()
+    {
+        restoreModuleState();
+        return EditorDocumentPanel::prepareDocumentForSave();
+    }
+
+    ScenePreviewPolicy EditorPreviewPanel::getPreviewPolicy() const
+    {
+        // 틱은 창이 이번 프레임에 그려질 때만이다(`ScenePreviewTick::WhenDrawn`) — 뒤 탭 · 접힌 창의 씬은 시간이 멈춘다.
+        ScenePreviewPolicy policy;
+        policy._tick     = ScenePreviewTick::WhenDrawn;
+        policy._bPhysics = false;
+        policy._bAudio   = false;
+        policy._bPlay    = false;
+        return policy;
+    }
+
+    void EditorPreviewPanel::ensurePreviewScene()
+    {
+        if ( _viewport.isInitialized() || _viewport.initialize( getPanelTitle(), getPreviewPolicy(), getPreviewEnvironment() ) == false )
+            return;
+        Scene* pScene = _viewport.getScene();
+        if ( pScene == nullptr )
+            return;
+        _pSelection->linkPreviewScope( *pScene, getDocumentCommandStack() );
+        _moduleUnloadingSubscription = editor::getSubsystem<ModuleRegistrationHostSubsystem>().subscribeModulePhase(
+            ModulePhase::Unloading, SW_DELEGATE_METHOD( ModuleRegistrationHostSubsystem::ModulePhaseDelegate, &EditorPreviewPanel::onModuleUnloading, this ) );
+        populatePreviewScene( *pScene );
+        _bFloorChanged = SW_TRUE; // 새 씬의 바닥은 켜져 있다 — 막대에서 끈 채 다시 연 창은 다시 끈다
+        framePreviewSubject();    // 처음 카메라 = 맞춤(F) — 창마다 따로 두던 frameSphere 를 한 곳으로
+    }
+
+    void EditorPreviewPanel::publishPreviewBarState( float32 speed ) const
+    {
+        EditorPreviewBarRecord record;
+        record._timeScale    = _bPreviewPaused ? EditorPreviewPanelInternal::kPausedTimeScale : speed;
+        record._bFloorShown  = _bFloorShown && _viewport.hasFloor();
+        record._bAxesShown   = _bAxesShown;
+        record._bSkyPrefab   = _viewport.hasSky() && _viewport.getSkyPrefab().empty() == false;
+        record._bModelSphere = getPreviewModel() == MeshAssetFormat::kBuiltinSphere;
+        getInEditorScope<EditorPanelCollectionSubsystem>().setPreviewBarRecord( record );
+    }
+
+    void EditorPreviewPanel::preparePreviewFrame( bool bFocused )
+    {
+        ensurePreviewScene();
+        restoreModuleState();
+        applyWindowFocus( bFocused );
+    }
+
+    void EditorPreviewPanel::applyPreviewBar( float32 speed )
+    {
+        if ( _bFloorChanged )
+        {
+            _viewport.setFloorVisible( _bFloorShown );
+            _bFloorChanged = SW_FALSE;
+        }
+        if ( _requestedSky.has_value() )
+        {
+            (void)_viewport.setSkyPrefab( *_requestedSky ); // 실패하면 까닭은 로그에 있고 앞 하늘과 그 이름표가 남는다
+            _requestedSky = nullopt;
+        }
+        if ( _requestedModel.empty() == false )
+        {
+            setPreviewModel( _requestedModel );
+            _requestedModel = {};
+        }
+        Scene*                    pScene        = _viewport.getScene();
+        SceneSubsystem*           pSceneManager = findSubsystem<SceneSubsystem>();
+        const ScenePreviewPolicy* pPolicy       = pScene != nullptr && pSceneManager != nullptr ? pSceneManager->findPreviewPolicy( pScene ) : nullptr;
+        if ( pPolicy == nullptr )
+            return; // 붙인 씬(넷 재생)은 가진 쪽이 시간을 정한다
+        const bool    bStep  = _bPreviewPaused && _stepFramesLeft > 0;
+        const float32 wanted = _bPreviewPaused && bStep == false ? EditorPreviewPanelInternal::kPausedTimeScale : speed;
+        if ( bStep )
+            --_stepFramesLeft;
+        GameObjectManager* pObjects = Scene::findObjectManager( pScene );
+        if ( pObjects != nullptr && pObjects->getTimeClocks().setScale( SceneTimeClocks::kWorldClock, wanted ) == false )
+            SW_LOG_ERROR_ID( "EditorPreviewPanel.TimeScaleRefused", "미리보기 씬이 시간 배율 %# 을 거절했다", wanted );
+    }
+
+    bool EditorPreviewPanel::tryGetDocumentIsWatchAsset( float64& outValue ) const
+    {
+        const optional<string> wanted = EditorWatchUtil::findWatchedAssetPath();
+        if ( wanted.has_value() == false )
+            return false;
+        outValue = wanted->empty() == false && hasDocument( *wanted ) ? 1.0 : 0.0;
+        return true;
+    }
+
+    void EditorPreviewPanel::applyWindowFocus( bool bFocused )
+    {
+        Scene* pScene = _viewport.getScene();
+        if ( bFocused && pScene != nullptr )
+        {
+            if ( _bFocusApplied )
+                return;
+            (void)editor::getSubsystem<SceneSubsystem>().focusScene( pScene ); // 이 창의 씬이라 늘 알려진 씬이다
+            if ( _pSelection->isPreviewScope() )
+                EditorFocusUtil::setFocusedSelection( _pSelection.get() ); // 포커스를 잃어도 남는다 — 인스펙터가 이 선택을 고친다(`EditorFocusUtil::getFocusedSelection`)
+            _bFocusApplied = SW_TRUE;
+            return;
+        }
+        if ( _bFocusApplied == false )
+            return;
+        // 소멸자 · 종료에서도 오는 길이라 씬 관리자가 먼저 내려갔을 수 있다 — 초점 씬을 풀 대상이 없을 뿐 오류가 아니다.
+        SceneSubsystem* pSceneManager    = findSubsystem<SceneSubsystem>(); // 종료 순서에 따라 이미 없을 수 있다
+        const bool      bOwnSceneFocused = pSceneManager != nullptr && pScene != nullptr && pSceneManager->getFocusedScene() == pScene;
+        if ( bOwnSceneFocused )
+            pSceneManager->clearSceneFocus();
+        _bFocusApplied = SW_FALSE;
+    }
 } // namespace sw::editor

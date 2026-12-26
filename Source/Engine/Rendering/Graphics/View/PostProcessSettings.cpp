@@ -5,11 +5,13 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/PropertyRoleUtil.h"
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {
@@ -217,8 +219,9 @@ namespace sw
         const PropertyListView listValue    = PostProcessSettings::StaticType()->getProperties();
         const PropertyListView listOverride = PostProcessOverrides::StaticType()->getProperties();
         SW_ASSERT( listValue.size() == listOverride.size() );
-        const float32 alpha = MathUtil::saturate( weight );
-        const size_t  count = MathUtil::min( listValue.size(), listOverride.size() );
+        const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
+        const float32       alpha    = MathUtil::saturate( weight );
+        const size_t        count    = MathUtil::min( listValue.size(), listOverride.size() );
         for ( size_t index = 0; index < count; ++index )
         {
             if ( listOverride[index].getValue<bool>( &overrides ) == false )
@@ -250,7 +253,7 @@ namespace sw
             if ( bSwitched )
                 continue;
             // 섞는 함수는 from 을 값으로 읽은 뒤 쓴다 — from 과 결과가 같은 주소여도 된다.
-            [[maybe_unused]] const bool bBlended = PropertyRoleUtil::applyInterpolated( prop, MutableObjectAddress( &inoutValues ), ValueAddress( pValue ), ValueAddress( prop.getRawPointer( static_cast<const void*>( &target ) ) ), alpha );
+            [[maybe_unused]] const bool bBlended = PropertyRoleUtil::applyInterpolated( prop, MutableObjectAddress( &inoutValues ), ValueAddress( pValue ), ValueAddress( prop.getRawPointer( static_cast<const void*>( &target ) ) ), alpha, registry );
             SW_ASSERT( bBlended ); // 섞을 수 없는 칸은 위에서 주소로 골라 따로 다룬다 — 새 칸 형식이면 여기에 줄을 더한다
         }
     }

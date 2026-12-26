@@ -1,4 +1,4 @@
-// TagTableTest: 팩 태그 표 파일(<팩>/data/tags.xml)의 선언 꼴. 겹친 <Tag> 가 계층이고, 틀린 표는 아무것도 선언하지 않으며, 두 표가 같은 이름을 다른 철자로 적으면 오류다.
+// TagTableTest: 팩 태그 표 파일(<팩>/definitions/**/*.tags.xml)의 선언 꼴. 겹친 <Tag> 가 계층이고, 틀린 표는 아무것도 선언하지 않으며, 두 표가 같은 이름을 다른 철자로 적으면 오류다.
 // 기동 단계는 마운트된 팩(엔진 · 에디터 · 공용 · 게임)의 표를 모두 읽는다.
 #include "pch.h"
 
@@ -133,12 +133,12 @@ SW_TEST_CASE( TagTableTest, NativeTagsWithTheSameNameHashKeepTheirOwnValues )
 /** @brief [TagTableTest] 기동은 팩마다 표를 읽는다 — 공용 팩의 프레임워크 태그 · 게임 팩의 콘텐츠 태그 · 엔진 팩의 엔진 콘텐츠 태그가 모두 찾아진다 */
 SW_TEST_CASE( TagTableTest, PackTablesAreDeclaredAtStartup )
 {
-    const optional<TagID> gameTag   = TagRegistry::find( "West.Carryable" ); // game/data/wild_west/wild_west.tags.xml
+    const optional<TagID> gameTag   = TagRegistry::find( "West.Carryable" ); // game/definitions/wild_west/wild_west.tags.xml
     const optional<TagID> west      = TagRegistry::find( "West" );
     SW_REQUIRE_TRUE( gameTag.has_value() && west.has_value() );
     SW_EXPECT_TRUE( gameTag->isSubtagOf( *west ) );
-    SW_EXPECT_TRUE( TagRegistry::find( "State.Dead" ).has_value() );           // common/data/common.tags.xml
-    SW_EXPECT_TRUE( TagRegistry::find( "Scenario.Probe.Child" ).has_value() ); // engine/data/engine.tags.xml
+    SW_EXPECT_TRUE( TagRegistry::find( "State.Dead" ).has_value() );           // common/definitions/catalogs/common.tags.xml
+    SW_EXPECT_TRUE( TagRegistry::find( "Scenario.Probe.Child" ).has_value() ); // engine/definitions/catalogs/engine.tags.xml
 }
 
 SW_TEST_FILE_END()

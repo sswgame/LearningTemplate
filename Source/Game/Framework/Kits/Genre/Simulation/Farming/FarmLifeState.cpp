@@ -8,6 +8,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 
@@ -85,38 +86,26 @@ namespace sw
         const optional<hashed_string> fish   = FarmLifeStateInternal::pickItem( listCandidate, random );
         if ( fish.has_value() == false )
             return false;
-        _fish      = *fish;
-        _fishPhase = FarmFishPhase::Waiting;
-        _fishTime  = random.nextRange( FarmLifeStateInternal::kMinBiteDelay.toSecondsFloat32(), FarmLifeStateInternal::kMaxBiteDelay.toSecondsFloat32() );
+        _fish = *fish;
+        _fishLine.start( Duration::fromSeconds( random.nextRange( FarmLifeStateInternal::kMinBiteDelay.toSecondsFloat32(), FarmLifeStateInternal::kMaxBiteDelay.toSecondsFloat32() ) ) );
         return true;
     }
 
     void FarmLifeState::updateFishing( float32 deltaTime )
     {
-        if ( _fishPhase == FarmFishPhase::Idle )
-            return;
-        _fishTime -= deltaTime;
-        if ( _fishTime > 0.0f )
-            return;
-        if ( _fishPhase == FarmFishPhase::Waiting )
-        {
-            _fishPhase = FarmFishPhase::Bite;
-            _fishTime  = kBiteWindow.toSecondsFloat32();
-        }
-        else
-        {
-            cancelFishing();
-        }
+        _fishLine.update( GameSeconds{ deltaTime }, kBiteWindow );
+        if ( _fishLine.isActive() == false )
+            _fish = hashed_string{};
     }
 
     optional<hashed_string> FarmLifeState::reelIn( Inventory& bag, int32 count )
     {
-        const bool          bBite = _fishPhase == FarmFishPhase::Bite;
-        const hashed_string fish  = _fish;
-        if ( bBite && bag.hasRoomFor( fish, count ) == false )
+        const hashed_string fish = _fish;
+        if ( _fishLine.isOpen() && bag.hasRoomFor( fish, count ) == false )
             return nullopt;
-        cancelFishing();
-        if ( bBite == false )
+        const bool bCaught = _fishLine.press();
+        _fish              = hashed_string{};
+        if ( bCaught == false )
             return nullopt;
         (void)bag.addItem( fish, count ); // 위에서 자리를 봤다
         ++_fishCaught;
@@ -125,9 +114,8 @@ namespace sw
 
     void FarmLifeState::cancelFishing()
     {
-        _fishPhase = FarmFishPhase::Idle;
-        _fishTime  = 0.0f;
-        _fish      = hashed_string{};
+        _fishLine.cancel();
+        _fish = hashed_string{};
     }
 
     void FarmLifeState::enterMine( const FarmMineDef& mine )
@@ -194,12 +182,10 @@ namespace sw
             return false;
         for ( const RecipeDef& recipe : recipes.getAll() )
         {
-            if ( recipe._station != spot || bag.hasItems( recipe._inputs ) == false )
+            if ( recipe._station != spot || recipe.hasInputs( bag ) == false )
                 continue;
-            for ( const ItemStack& input : recipe._inputs.getItems() )
-            {
-                (void)bag.consumeItem( input._itemID, input._count ); // 위에서 hasItems 를 봤다
-            }
+            vector<InventorySlot> listTaken;
+            (void)recipe.takeInputs( bag, listTaken ); // 위에서 hasInputs 를 봤다. 가공은 물리지 않아 꺼낸 조각은 버린다
             _listMachine.push_back( FarmMachineSlot{ spot, recipe._id, nowMinute + static_cast<int32>( recipe._time ) } );
             return true;
         }
@@ -250,12 +236,12 @@ namespace sw
                 return FarmTendResult::Collected;
             }
         }
-        if ( reputation.perform( animal._id, hashed_string( "pet" ), day ) == BondResult::Ok )
+        if ( reputation.performRequired( animal._id, BondRules::kPetActivity, day ) == BondResult::Ok )
             return FarmTendResult::Petted;
         if ( state._bFedToday || bag.consumeItem( animal._feed.key(), 1 ) == false )
             return FarmTendResult::Nothing;
         state._bFedToday = true;
-        (void)reputation.perform( animal._id, hashed_string( "feed" ), day ); // 상한에 닿아 점수가 없어도 먹은 것이다
+        (void)reputation.performRequired( animal._id, BondRules::kFeedActivity, day ); // 상한에 닿아 점수가 없어도 먹은 것이다
         return FarmTendResult::Fed;
     }
 
@@ -353,7 +339,7 @@ namespace sw
                 result      = FarmGiftResult::Married;
             }
         }
-        else if ( reputation.perform( npc, hashed_string( "gift" ), day, item ) == BondResult::Ok )
+        else if ( reputation.performRequired( npc, BondRules::kGiftActivity, day, bag.getCatalog().find( item ) ) == BondResult::Ok )
         {
             result = FarmGiftResult::Gifted;
         }

@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/formatString.h"
 
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -49,7 +50,7 @@ namespace sw::editor
         gatherViewState( _viewModel, _viewState, ImGui::GetIO().DeltaTime );
         if ( _viewState._listSection.empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorDebugStats", "NoRows" ) );
+            drawEmptyState( SW_LOCKEY( "EditorDebugStats", "NoRows" ) );
             return;
         }
         drawSectionCombo();

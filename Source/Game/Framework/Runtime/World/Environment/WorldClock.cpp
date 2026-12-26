@@ -27,7 +27,7 @@ namespace sw
             return false;
         _settings = settings;
         if ( _settings._listSeason.empty() )
-            _settings._listSeason.push_back( hashed_string( "Default" ) );
+            _settings._listSeason.push_back( hashed_string( WorldClockRules::kNoSeasonName ) );
         _eventBuffer.clear();
         _timeScale = 1.0f;
         _bPaused   = SW_FALSE;

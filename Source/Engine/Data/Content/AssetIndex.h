@@ -115,13 +115,24 @@ namespace sw
          * @return GUID 글이 틀렸으면 `InvalidArgument`, 색인에 없으면 `NotFound` 입니다(다른 에셋으로 대신하지 않는다).
          */
         [[nodiscard]] static expected<AssetReferenceTarget> readReferenceText( string_view text );
+        /**
+         * @brief @p text 머리의 참조 토큰 — `guid:` 와 그 뒤에 이어지는 에셋 id 글자 전부입니다. @p text 는 `guid:` 로 시작해야 합니다.
+         * @details 글 안에서 참조를 찾는 쪽은 32 자만 잘라 읽지 않고 이 토큰을 읽는다. 33 자 글의 앞 32 자를 참조로 받았다.
+         */
+        [[nodiscard]] static string_view takeReferenceToken( string_view text );
+        /**
+         * @brief 글 @p text 안의 GUID 참조(`guid:<32자>`)를 모두 지금 경로로 바꾼 글입니다 — 값이 참조 하나가 아니라 글인 칸(시나리오 `ExpectLog` 의 `contains`)이 쓴다.
+         * @details 참조는 글자 경계(앞이 에셋 id 글자가 아닌 자리)에서 시작해 에셋 id 글자가 끝나는 자리까지다(`takeReferenceToken` — 바로 뒤의 `.` · `/` 도 틀린 참조다). 나머지 글은 그대로다.
+         * @return 참조 하나라도 틀렸거나 색인에 없으면 `readReferenceText` 의 오류입니다(그 참조를 남기거나 다른 글로 대신하지 않는다).
+         */
+        [[nodiscard]] static expected<string> expandReferenceTexts( string_view text );
         /** @brief @p path 를 파일에 적을 참조 글입니다 — 정체성이 있으면 GUID 참조, 없으면 경로 글 그대로. `readReferenceText` 의 짝이다. */
         [[nodiscard]] static string makeReferenceText( string_view path, const optional<AssetGUID>& guid );
         /** @brief @p path 의 정체성을 색인에서 찾아 적을 참조 글입니다 — 글로 든 경로를 파일에 쓰는 자리가 쓴다. 정체성이 없으면 경로 글 그대로다. */
         [[nodiscard]] static string makeIndexedReferenceText( string_view path );
 
         /**
-         * @brief 경로로 찾는 에셋 캐시(메시 · 프리팹 · 머티리얼 · 텍스처 · UI 글 · 물리 메시)의 키를 만드는 한 곳입니다 — 맵 키 꼴(`PathText::normalizePath`)로 접은 지금 경로다. GUID 참조 글도 받는다.
+         * @brief 경로로 찾는 에셋 캐시(메시 · 프리팹 · 머티리얼 · 텍스처 · UI 글 · 물리 메시)의 키를 만드는 한 곳입니다 — 맵 키 꼴(`PathUtil::normalizePath`)로 접은 지금 경로다. GUID 참조 글도 받는다.
          * @details 캐시마다 접기를 따로 적으면 한쪽이 빠뜨려 같은 에셋이 두 칸에 올랐다(A-20). 키가 GUID 글이 아니라 경로인 까닭: 경로를 옮겨 적는 리다이렉트가 없어 경로와 GUID 가
          *          일대일이고, 키는 곧 읽을 에셋 id 이자 파일 감시 사건의 이름이다(Godot 도 uid 를 경로로 풀어 경로로 ResourceCache 를 찾는다). GUID 키면 모든 조회가 색인 잠금을 한 번 더 탄다.
          */

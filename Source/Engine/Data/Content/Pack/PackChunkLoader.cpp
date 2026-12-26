@@ -25,7 +25,7 @@ namespace sw
     #error "Unsupported platform"
 #endif
 
-    PackChunkLoader::PackChunkLoader( PackManager& packs, unique_ptr<IPackChunkSource> pSource, const IClock& clock )
+    PackChunkLoader::PackChunkLoader( PackManager& packs, unique_ptr<IPackChunkSource> pSource, ClockReference clock )
         : _packs{ packs }
         , _pSource{ std::move( pSource ) }
         , _clock{ clock }
@@ -41,11 +41,11 @@ namespace sw
         if ( listPack.empty() )
             return AsyncLoadState::Ready;
 
-        const AbsolutePath&                          packsFolder = _packs.getPacksFolder();
-        const MonotonicNanoseconds                   now         = _clock.now();
-        vector<std::pair<PackChunkPackFile, uint32>> listToFetch; // 팩 · 받기 번호
-        bool                                         bAllMounted = true;
-        bool                                         bFailed     = false;
+        const AbsolutePath&                     packsFolder = _packs.getPacksFolder();
+        const MonotonicNanoseconds              now         = _clock.now();
+        vector<pair<PackChunkPackFile, uint32>> listToFetch; // 팩 · 받기 번호
+        bool                                    bAllMounted = true;
+        bool                                    bFailed     = false;
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _pShared->_mutex };
@@ -60,7 +60,7 @@ namespace sw
                 }
                 if ( entry._state == FileState::Unknown )
                 {
-                    if ( IContentFileSource::getCurrent().isFile( _packs.makeChunkPackPath( packName ) ) )
+                    if ( _packs.getFileSource().isFile( _packs.makeChunkPackPath( packName ) ) )
                     {
                         entry._state = FileState::Local;
                     }

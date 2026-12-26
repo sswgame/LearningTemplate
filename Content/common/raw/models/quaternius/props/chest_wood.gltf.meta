@@ -1,0 +1,14 @@
+<AssetMeta _guid="4597c8b3400d8eaa1834161b3343f8c7" _source="chest_wood.gltf">
+	<_listOutput>
+		<AssetImportOutput _name=".mesh" _guid="d1ddbc530969a4385914608582d8071d" />
+		<AssetImportOutput _name="/animation/chest_close.animclip" _guid="ee5bafbe62289a0b50d0a5681072bed8" />
+		<AssetImportOutput _name="/animation/chest_closed.animclip" _guid="e26b96a105acf7e2fcaef96da04d709e" />
+		<AssetImportOutput _name="/animation/chest_open.animclip" _guid="670295fb4b593453c7d225bb96965ea5" />
+		<AssetImportOutput _name="/animation/chest_opened.animclip" _guid="470d708d371518d5a58171b72c7c30e8" />
+		<AssetImportOutput _name="/chest_wood.animset.xml" _guid="f9f6b20c497efe875ec6666822277d54" />
+		<AssetImportOutput _name="/chest_wood.prefab.xml" _guid="7acd27be78e0cd7df9d0bd9c34429c98" />
+		<AssetImportOutput _name="/materials/mi_trim_furniture.material" _guid="7c6034caef28451de80f57fd3164644a" />
+		<AssetImportOutput _name="/materials/mi_trim_metal.material" _guid="c7d9c60004a1c28567bc3a5dff44a8ad" />
+		<AssetImportOutput _name="/rigs/chest_wood.skeleton.xml" _guid="413dcd50aaabc4ac3d6f64dd586525a2" />
+	</_listOutput>
+</AssetMeta>

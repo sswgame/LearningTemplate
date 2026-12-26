@@ -101,10 +101,10 @@ namespace sw::editor
          */
         void pick( const Ray& ray, optional<int32>& outHandle, optional<int32>& outPoint ) const;
         /**
-         * @brief 세션의 고른 모디파이어로 값을 모아 돌려줍니다(메인 씬 · 에디터 범위의 세션). 대상이 없으면 `_bAvailable` 이 거짓이다. 고른 제어점이 범위를 넘으면 마지막 점으로 고친다.
-         * @details 값은 에디터 범위의 도구 상태(서브시스템)가 프레임마다 다시 채우는 버퍼다 — 다음 `gather` 까지 읽는다.
+         * @brief 세션의 고른 모디파이어로 값을 모아 @p outState 를 다시 채웁니다(메인 씬 · 에디터 범위의 세션). 대상이 없으면 `_bAvailable` 이 거짓이다. 고른 제어점이 범위를 넘으면 마지막 점으로 고친다.
+         * @details 이어지는 `MeshModifierHandleCommand::apply` 가 쓸 공간 정보는 에디터 범위의 도구 상태(서브시스템)에 남는다.
          */
-        static const MeshModifierHandleViewState& gather();
+        static void gather( MeshModifierHandleViewState& outState );
     };
 
     /** @brief 화면 도구가 보내는 명령의 종류입니다. */

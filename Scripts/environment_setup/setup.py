@@ -5,7 +5,7 @@ Scripts/environment_setup/setup.py
 개발 PC 설치의 입구 하나(언리얼 Setup.bat 자리). 도구 경로를 build/Environment/ToolchainConfig.json 에 적고
 git 훅을 깔고, 프리셋의 웹 · Android Tools 경로가 설정의 판과 같은지 본다. 캐시가 유효하면 다시 쓰고, 비었거나 깨졌을 때만 탐색 · 다운로드한다.
 
-  py -3 -m Scripts setup                       # configure 가 부르는 꼴(DetectToolchain.cmake)
+  py -3 -m Scripts setup                       # 도구 경로 탐색 · 캐시(configure 는 run-generators 가 같은 프로세스에서 --cmake-vars 를 붙여 부른다)
   py -3 -m Scripts setup --install             # LLVM · vcpkg · RenderDoc(Windows) · numpy 가 없으면 Tools/ 에 받고, 있는 LLVM 키트에 빠진 clang-tidy · lldb 를 더한다
   py -3 -m Scripts setup --platform web        # Tools/emsdk (emsdk install · activate)
   py -3 -m Scripts setup --platform android    # Tools/JDK + Tools/Android (명령줄 도구 → NDK · 플랫폼 · 빌드 도구)
@@ -22,11 +22,9 @@ from pathlib import Path
 from typing import Any
 
 # Scripts/ → sys.path (common 패키지 부트스트랩)
-from common.script_command import Command, ScriptContext, find_commands  # noqa: E402
-from common.clang_format import ensure_clang_format
-from common.python_packages import install_python_packages
-from common.shared_file_update import lock_shared_file
-from common.toolchain_config import load_toolchain_config
+from common.script_command import Command, ScriptContext, run_command  # noqa: E402
+from common.tool_download import ensure_clang_format, install_python_packages, load_toolchain_config
+from common.file_store import lock_shared_file
 from common.project_constants import (
     DIR_BUILD_ENV,
     FILE_TOOLCHAIN_CONFIG,
@@ -39,7 +37,7 @@ from common.project_constants import (
 from common.project_paths import get_project_root, normalize_path
 from common.host_platform import host_machine, is_windows_host, HOST
 from environment_setup.tool_search import get_or_find_cached, is_vcpkg_root
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 from generators.generator_output import write_generated_file
 from generators.toolchain_cmake_variables import generate_toolchain_cmake
 from environment_setup.toolchain_detect import (
@@ -178,7 +176,6 @@ class EnvironmentSetupManager:
 
 class SetupCommand(Command):
     name = "setup"
-    help = "개발 PC 설치 입구 — 도구체인 탐색 · 캐시, git 훅, 프리셋 대조(--install: LLVM · vcpkg · RenderDoc · numpy 받기, --platform web|android|all: 플랫폼 SDK 받기)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument(
@@ -188,7 +185,7 @@ class SetupCommand(Command):
         )
         parser.add_argument("--install", action="store_true", help="LLVM · vcpkg · RenderDoc(Windows) · numpy 가 없으면 Tools/ 에 받는다. 못 받으면 실패로 끝난다.")
         parser.add_argument("--platform", choices=["web", "android", "all"], help="웹 · Android 빌드 도구도 Tools/ 아래에 받는다(판은 SearchPaths.defaults.json)")
-        # configure 는 이 뒤에 늘 ToolchainVars.cmake 를 만든다 — 같은 프로세스에서 해 파이썬을 한 번 덜 띄운다(DetectToolchain.cmake).
+        # configure 는 이 뒤에 늘 ToolchainVars.cmake 를 만든다 — run-generators 가 이 인자를 붙여 부르고 DetectToolchain.cmake 가 그 파일을 읽는다.
         parser.add_argument("--cmake-vars", type=Path, help="ToolchainConfig.json 을 CMake set() 목록으로도 쓴다(generators/toolchain_cmake_variables.py)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
@@ -212,7 +209,7 @@ class SetupCommand(Command):
             generate_toolchain_cmake(args.cmake_vars)
         else:   # configure 가 부를 때(--cmake-vars)는 건너뛴다 — 프리셋마다 캐시 수십만 파일을 다시 훑게 된다
             try:
-                find_commands()["clean-dev-caches"].run([])
+                run_command("clean-dev-caches", [])
             except SystemExit as stopped:   # 정책 칸 결함(ConfigError) — 캐시 정리라 설치를 막지 않는다
                 logging.warning(f"[Environment] clean-dev-caches 가 멈췄다: {stopped} - 설치는 잇는다")
         return ExitCode.PASSED

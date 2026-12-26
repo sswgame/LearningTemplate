@@ -17,6 +17,7 @@
 namespace sw
 {
     class Texture2D;
+    enum class MaterialChangeKind : uint8;
     template <typename TOwner>
     class RHIRenderResourceHook;
 
@@ -100,7 +101,7 @@ namespace sw
          */
         void setLinearColorParameter( hashed_string name, const float4& linearColor );
         /**
-         * @brief 텍스처 파라미터를 텍스처 에셋으로 덮어씁니다(에셋 경로, 예: `engine/textures/perlin.dds`). 빈 경로면 덮어쓰기를 지웁니다.
+         * @brief 텍스처 파라미터를 텍스처 에셋으로 덮어씁니다(에셋 경로, 예: `engine/textures/noise/perlin.dds`). 빈 경로면 덮어쓰기를 지웁니다.
          * @details 언리얼 MIC 의 `SetTextureParameterValue( UTexture* )`, 유니티 `MaterialPropertyBlock.SetTexture( Texture )` 처럼 디스크립터
          *          인덱스가 아니라 텍스처 자체를 가리킨다. 경로만 적고, 다음 `getRenderBinding` 이 TextureCache 로 요청하고 반환한다.
          *          셰이더에 넣는 값(네이티브 bindless 의 SRV 인덱스, DX11 과 GL 의 슬롯 서수)은 그때마다 지금 텍스처에서 읽으므로 텍스처를 다시
@@ -231,6 +232,8 @@ namespace sw
         [[nodiscard]] bool setRuntimeSwitch( hashed_string keyword, bool bEnabled );
         /** @brief 로그에 적을 부모 이름입니다(부모가 없으면 `<none>`). */
         string_view getParentName() const;
+        /** @brief 변경 기록에 적을 지금 값의 글입니다(덮어쓴 값, 없으면 부모 값). `ScopedMaterialChange` 가 기록 중일 때만 부른다. */
+        [[nodiscard]] string describeValue( MaterialChangeKind kind, hashed_string name ) const;
         /** @brief 정의 캐시가 더러우면 다시 만듭니다(`getCachedShaderDefines` · `getPermutationHash`). */
         void refreshCachedDefines() const;
         /**

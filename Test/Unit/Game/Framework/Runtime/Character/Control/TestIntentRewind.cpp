@@ -4,10 +4,12 @@
 
 #define SW_TEST_INTERNAL // 실제 장면 케이스가 엔진 서비스(물리 · 씬)를 직접 세운다
 
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/Logger.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
@@ -160,14 +162,6 @@ namespace
     constexpr PhysicsReplayCase kArrPhysicsReplayCase[] = {
         { "Jolt", SW_FALSE, { 0u, 1000000u }},
         {"Box2D",  SW_TRUE,       { 1u, 4u }}
-    };
-
-    /** @brief 바꾼 물리 설정을 테스트가 어떻게 끝나든 되돌립니다(엔진의 설정은 뒤 테스트와 함께 쓴다). */
-    struct PhysicsSettingsRestore
-    {
-        sw::PhysicsSubsystem& _system;
-        sw::PhysicsSettings   _saved;
-        ~PhysicsSettingsRestore() { (void)_system.setSettings( _saved ); }
     };
 
     /** @brief @p object 에 상자 셰이프 강체(@p b2D 면 2D)를 붙입니다. 2D 는 반 크기의 XY 만 쓴다. */
@@ -473,6 +467,25 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionRecordsSavesAndReplays )
 }
 
 /**
+ * @brief [IntentRewindTest] 개발 구성은 다른 빌드가 기록한 파일을 경고하고 읽는다.
+ * @details 결함: 빌드 id 가 링크마다 달라 x64 가 기록한 리플레이를 ARM64 서버가 거절했고, 두 빌드의 결정성을 견줄 길이 없었다. 배포가 넘기는 빌드 id 의 거절은 `TestReplayFile` 이 본다.
+ */
+SW_TEST_CASE( IntentRewindTest, ReplayFromAnotherBuildIsReadWithAWarning )
+{
+    const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
+    SW_REQUIRE_TRUE( buildID.has_value() );
+    const AbsolutePath path = test::makeScratchPath( "anotherbuild.swreplay" );
+    SW_REQUIRE_TRUE( ReplayFile{ *buildID }.writeFile( path ).has_value() );
+    SW_EXPECT_TRUE( ReplaySubsystem::readFile( path ).has_value() );
+
+    SW_REQUIRE_TRUE( ReplayFile{ *buildID + 1 }.writeFile( path ).has_value() );
+    SW_EXPECT_LOG( "ReplaySubsystem.OtherBuild" );
+    const expected<ReplayFile> other = ReplaySubsystem::readFile( path );
+    SW_REQUIRE_TRUE( other.has_value() );
+    SW_EXPECT_EQUAL( *buildID + 1, other->getBuildID() );
+}
+
+/**
  * @brief [IntentRewindTest] 기록 세션의 재생(`ReplayStartPlayback` · `replay.seek` 의 길)은 트는 동안 게임 시간 정지를 쥐고 프레임마다 기록 틱 하나를 돌며, 탐색한 틱에 선 뒤 끝까지 갈라지지 않고 끝에서 정지를 푼다.
  * @details 호스트 프레임은 세션 `update` 를 손으로 부른다(실제 시간을 기다리지 않는다). 기록 중에는 재생을, 재생 중에는 기록을 시작하지 않는다.
  */
@@ -626,7 +639,8 @@ SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kArrP
     constexpr float32            kFrame       = 1.0f / 60.0f;
     const bool                   b2D          = param._b2D != SW_FALSE;
     PhysicsSubsystem&            physics      = engine::getSubsystem<PhysicsSubsystem>();
-    const PhysicsSettingsRestore restore{ physics, physics.getSettings() };
+    const PhysicsSettings savedSettings = physics.getSettings(); // 엔진의 설정은 뒤 테스트와 함께 쓴다
+    const ScopeExit restoreSettings{ [&physics, &savedSettings]() { (void)physics.setSettings( savedSettings ); } };
     SubsystemCollection          scope;
     SceneSubsystem&              sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
@@ -660,7 +674,7 @@ SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kArrP
     for ( const uint32 workerSetting : param._arrReplayWorker )
     {
         // 키 복원이 물리 씬을 비우고 새로 지으므로 바꾼 설정이 재생 씬에 든다.
-        PhysicsSettings settings = restore._saved;
+        PhysicsSettings settings = savedSettings;
         if ( b2D )
             settings._workerCount2D = workerSetting;
         else
@@ -711,7 +725,7 @@ SW_TEST_CASE( IntentRewindTest, SceneKeyCost, ._tags = "bench", ._disabledReason
         ControlSystem::getOrCreate( *pManager ).setTick( 0 );
 
         // 측정은 실제 경과라 운영 시계를 이름으로 고른다(게임 층은 OS 시계 헤더를 볼 수 없다).
-        const SystemMonotonicClock& clock = SystemMonotonicClock::get();
+        const SystemMonotonicClock  clock{};
         vector<uint8>               key;
         const MonotonicNanoseconds  captureStart = clock.now();
         for ( uint32 round = 0; round < kRounds; ++round )

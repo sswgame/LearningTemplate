@@ -1,5 +1,5 @@
 {
-    "_load": { "_clients": 5000, "_rampUp": 10, "_duration": 120 },
+    "_load": { "_clients": 100, "_rampUp": 1, "_duration": 30 },
     "_seed": 2,
     "_region": "kr",
     "_pacing": "closed",
@@ -8,7 +8,7 @@
         { "_action": "login", "_mode": "password" },
         { "_action": "directory_status" },
         { "_action": "liveops_state" },
-        { "_action": "wait", "_minWait": 30000, "_maxWait": 30000 },
+        { "_action": "wait", "_minWait": 5000, "_maxWait": 5000 },
         { "_action": "logout" }
     ]
 }

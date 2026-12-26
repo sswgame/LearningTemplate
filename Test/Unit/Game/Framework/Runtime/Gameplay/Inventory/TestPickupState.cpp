@@ -1,4 +1,4 @@
-// PickupStateTest — 바닥의 아이템이 개체 상태(내구도)까지 상태 코덱으로 실리는지 본다(nogpu).
+// PickupStateTest — 바닥의 아이템이 개체 상태(내구도)까지 상태 코덱으로 실리고 떨군 프리팹을 기억하는지 본다(nogpu).
 #include "pch.h"
 
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
@@ -9,6 +9,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestPickupState )
 
@@ -25,6 +26,7 @@ SW_TEST_CASE( PickupStateTest, DroppedItemKeepsItsDurability )
     item._count      = 1;
     item._durability = 12.0f;
     pDropped->setItem( item );
+    test::ReflectedFieldRead::edit<string>( *pDropped, "_spawnPrefab" ) = "drop.prefab.xml"; // `spawn` 이 적는 자리
     Archive written;
     pDropped->writeState( written );
     vector<uint8> bytes;
@@ -36,6 +38,7 @@ SW_TEST_CASE( PickupStateTest, DroppedItemKeepsItsDurability )
     manager.beginPlay();
     SW_EXPECT_TRUE( pRebuilt->getItem()._itemID == hashed_string( "sword" ) );
     SW_EXPECT_NEAR( 12.0f, pRebuilt->getItem()._durability, 1.0e-6f );
+    SW_EXPECT_TRUE( pRebuilt->getSpawnPrefab() == "drop.prefab.xml" ); // 되살린 것도 협동 복제가 떨군 것으로 안다
     manager.endPlay();
 }
 

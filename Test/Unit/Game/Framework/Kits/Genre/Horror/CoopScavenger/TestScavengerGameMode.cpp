@@ -39,6 +39,7 @@ namespace
   <Facility rooms="4" roomsMax="4" lockedChance="1" loopChance="0" fireExits="0" unlockFlags="scavengerTest.unlocked.room1,scavengerTest.unlocked.room2,scavengerTest.unlocked.room3"/>
   <Scrap id="bolt" min="10" max="10" weight="5"/>
   <Moon id="rust" name="Rust" cost="0" scrap="3" scrapMax="3"/>
+  <Moon id="far" name="Far" cost="25" scrap="5" scrapMax="5"/>
   <Moon id="company" name="Company" company="true"/>
   <Threat id="lurker"/>
 </ScavengerCatalog>)";
@@ -311,6 +312,37 @@ SW_TEST_CASE( ScavengerGameModeTest, TerminalSellsInOrbit )
         SW_EXPECT_EQUAL( 45, pDirector->getCredits() );
     }
     SW_EXPECT_TRUE( pDirector->canUnlockDoor() );
+    manager.endPlay();
+}
+
+/** @brief [ScavengerGameModeTest] 궤도의 터미널은 비용을 받고 다른 위성으로 돌리고, 모르는 위성은 거절하며, 레버는 고른 위성에 내린다 */
+SW_TEST_CASE( ScavengerGameModeTest, TerminalRoutesToAnotherMoon )
+{
+    ScavengerGameModeBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    game::ScopedGameScope       scopedScope( bench._scope );
+    GameObjectManager           manager;
+    ScavengerGameModeComponent* pDirector = ScavengerGameModeBench::addDirector( manager, "company", false );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pDirector->isStarted() );
+    ScavengerCommand route;
+    route._routeMoonID = hashed_string( "nowhere" );
+    SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, route ) );
+    manager.update( GameSeconds{ kScavengerGameModeStep } );
+    SW_EXPECT_EQUAL( 60, pDirector->getCredits() );
+    for ( int32 press = 0; press < 2; ++press )
+    {
+        route._routeMoonID = hashed_string( "far" ); // 이미 그 위성이면 값을 다시 받지 않는다
+        SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, route ) );
+        manager.update( GameSeconds{ kScavengerGameModeStep } );
+        SW_EXPECT_EQUAL( 35, pDirector->getCredits() );
+    }
+    ScavengerCommand lever;
+    lever._bLeverTriggered = SW_TRUE;
+    SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, lever ) );
+    manager.update( GameSeconds{ kScavengerGameModeStep } );
+    SW_EXPECT_EQUAL( 5, pDirector->getGroundScrapCount() );
     manager.endPlay();
 }
 

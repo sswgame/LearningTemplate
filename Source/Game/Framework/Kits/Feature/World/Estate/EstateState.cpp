@@ -154,7 +154,7 @@ namespace sw
             return EstateResult::Already;
         if ( pWorker->_person.empty() == false && getAffinity( pWorker->_person ) < pWorker->_affinity )
             return EstateResult::NoAffinity;
-        if ( pWorker->_hire > 0 && wallet.trySpend( Wallet::getDefaultCurrency(), pWorker->_hire ) == false )
+        if ( pWorker->_hire > 0 && wallet.trySpend( catalog.getRoot()._currency, pWorker->_hire ) == false )
             return EstateResult::NoMoney;
         _listHire.push_back( EstateHiredWorker{ worker, node, 0.0f, pWorker->_stamina } );
         return EstateResult::Ok;
@@ -278,14 +278,18 @@ namespace sw
             _listDemand.push_back( EstateDemand{ town, item, 1.0f } );
             pDemand = &_listDemand.back();
         }
-        int64 total = 0;
+        const float32 factorBefore = pDemand->_factor;
+        int64         total        = 0;
         for ( int32 sold = 0; sold < count; ++sold )
         {
             total += computePrice( catalog, town, item, pLifeSkill );
             pDemand->_factor = MathUtil::max( 0.0f, pDemand->_factor - pGood->_drop );
         }
-        if ( total > 0 && wallet.add( Wallet::getDefaultCurrency(), total ) == false )
+        if ( total > 0 && wallet.add( catalog.getRoot()._currency, total ) == false )
+        {
+            pDemand->_factor = factorBefore; // 팔리지 않았다 — 값을 매기며 깎은 시세를 되돌린다
             return EstateResult::NoRoom;
+        }
         addStock( town, item, -count );
         if ( pLifeSkill != nullptr )
             (void)pLifeSkill->gain( LifeSkillKind::Trading, static_cast<int64>( catalog.getRoot()._tradeXP ) * count );
@@ -327,8 +331,7 @@ namespace sw
         const EstatePersonDef* const pPerson = catalog.findPerson( person );
         if ( pPerson == nullptr )
             return EstateResult::Unknown;
-        if ( _talkTurns > 0 )
-            return EstateResult::Already;
+        // 차례가 남은 대화는 새로 말을 걸면 버린다. 끝내는 길이 따로 없어, 남은 채로 막으면 대화 도중 자리를 뜬 뒤의 모든 대화가 거절된다.
         if ( lifeSkill.trySpendEnergy( pPerson->_energy ) == false )
             return EstateResult::NoEnergy;
         learn( pPerson->_knowledge );

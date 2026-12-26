@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
@@ -19,10 +20,13 @@
 namespace sw
 {
     class DataInheritanceSource;
+    class DiskPath;
 } // namespace sw
 
 namespace sw::editor
 {
+    class AssetWriter;
+
     /** @brief 목록의 파일 하나입니다. */
     struct CatalogFileRow
     {
@@ -81,8 +85,19 @@ namespace sw::editor
         string _text{};
     };
 
-    /** @class CatalogFileSession @brief 파일 머리말을 참고하세요. */
-    class CatalogFileSession : public EditorDocumentModel<CatalogFileText>
+    /** @brief 문서 글을 디스크에 쓴 결과입니다(`CatalogFileSession::writeDocument`). */
+    struct CatalogWriteResult
+    {
+        string      _replacedText{};     ///< 덮기 전 디스크의 글(파일이 없었으면 문서의 저장한 글). 썼을 때만 뜻이 있다
+        const utf8* _pStatus{ nullptr }; ///< 쓰지 못한 까닭(상태 줄 문장). 쓰기 문이 이미 알렸으면 nullptr 이다
+        bool        _bWritten{ false };
+    };
+
+    /**
+     * @class CatalogFileSession
+     * @brief 파일 머리말을 참고하세요. 도메인 편집 모델(`CatalogDomainEditModel` — 확장 모듈의 기술 · 일정 · 채보 · 코스 창)도 열린 파일의 상태를 이것 하나로 들려고 내보낸다.
+     */
+    class SW_EDITOR_API CatalogFileSession : public EditorDocumentModel<CatalogFileText>
     {
     public:
         /** @brief 마지막 검증의 결과입니다(`CatalogValidationState`). */
@@ -98,7 +113,9 @@ namespace sw::editor
         /** @brief 글 @p text 를 종류 @p kindLabel 의 파일로 엽니다. 깨진 원문도 글 상자로 고치게 열립니다(이유는 문서가 안다). 파일 읽기(`loadDocument`)가 넘겨받을 때 부른다. */
         void open( string_view kindLabel, string_view text );
 
-        const string&          getKindLabel() const { return _kindLabel; }
+        const string& getKindLabel() const { return _kindLabel; }
+        /** @brief 열린 파일의 종류를 @p kindLabel(등록된 종류 이름)로 정합니다. 종류가 정해진 편집 모델(`CatalogDomainEditModel`)이 경로로 가린 값 대신 자기 종류를 적는다. */
+        void                   setKindLabel( string_view kindLabel ) { _kindLabel = string( kindLabel ); }
         const CatalogDocument& getDocument() const { return _document; }
         CatalogDocument&       editDocument() { return _document; }
         void                   setStatus( string_view status ) { _status = string( status ); }
@@ -106,6 +123,14 @@ namespace sw::editor
         ValidationState        getValidationState() const { return _validationState; }
         const vector<string>&  getWarnings() const { return _listWarning; }
 
+        /**
+         * @brief 문서 @p document 의 글을 @p diskPath(에셋 @p assetID 의 디스크 자리. 풀지 못했으면 빈 값)에 씁니다. 저장 지점은 건드리지 않는다.
+         * @details 덮기 전 디스크의 글을 결과에 담는다("이전 파일" — 밖에서 바뀐 글을 모르고 덮어도 되쓸 수 있다). 깨진 원문 · 못 읽은 디스크 글 · 쓰기 실패는 쓰지 않고 까닭을 돌려준다.
+         *          카탈로그 창 틀(`CatalogPanelBase` — 세션 없이 문서만 든 어빌리티 창도)과 `saveDocument` 가 이 한 차례를 탄다.
+         */
+        [[nodiscard]] static CatalogWriteResult writeDocument( const CatalogDocument& document, AssetWriter& writer, const optional<DiskPath>& diskPath, string_view assetID );
+        /** @brief 이 파일의 글을 쓰고(`writeDocument`), 썼으면 저장 지점 · "이전 파일" 을 맞춘 뒤 실제 로더로 검증합니다(`validateSavedFile`). 쓰지 못했으면 까닭을 상태 줄에 두고 false 입니다. */
+        [[nodiscard]] bool saveDocument( AssetWriter& writer, const optional<DiskPath>& diskPath, string_view assetID );
         /** @brief 쓰기에 성공한 뒤 부릅니다. 저장 직전 디스크의 글 @p replacedText 를 "이전 파일" 로 남깁니다. */
         void onSaved( string replacedText );
         /** @brief 저장 직전 글이 지금 디스크와 달라 되돌릴 것이 있으면 true 입니다. */
@@ -118,6 +143,11 @@ namespace sw::editor
         void clearValidation();
         /** @brief 로더를 돌린 결과입니다. 읽혔고 경고가 없으면 통과입니다. 고치던 글이 있으면 상태 줄이 "저장된 파일을 봤다" 고 알립니다. */
         void onValidated( bool bLoaded, vector<string>&& listWarning );
+        /**
+         * @brief 저장한 파일 @p assetPath(에셋 id)를 이 파일 종류의 실제 로더로 읽어 결과를 남깁니다(`CatalogValidation::validate` → `onValidated`).
+         * @details 종류가 등록돼 있지 않으면 상태 줄에 알리고 결과는 없음이다. 카탈로그 창의 저장 · Validate 와 도메인 창의 저장이 같은 판정을 쓴다.
+         */
+        void validateSavedFile( string_view assetPath );
 
     private:
         /** @brief 에셋 id @p path 의 글을 읽고 종류를 찾습니다. 읽지 못하면 `Malformed` 이고 열린 파일은 그대로다(앞 파일의 글을 이 파일에 저장하지 않는다). */

@@ -64,6 +64,7 @@ namespace sw
                                         RenderDebugRegistrySubsystem& registry ) override
             {
                 _bufferInspector.update( cmd, pDevice, table, context, psoCache, registry );
+                registry.publishNanCheck( _nanCheck.isActive(), _nanCheck.getBadTexelCount() );
             }
             bool initializeNanCheck( IRHIDevice* pDevice ) override { return _nanCheck.initialize( pDevice ); }
             bool isNanCheckActive() const override { return _nanCheck.isActive(); }
@@ -112,7 +113,7 @@ namespace sw
                 listTarget.reserve( pool.getAll().size() + listExtraTarget.size() );
                 for ( const auto& [name, attachment] : pool.getAll() )
                 {
-                    if ( attachment._texture == nullptr || attachment._bMemoryless != 0 ) // 메모리 없는 첨부는 셰이더로 읽을 수 없어 목록 창이 그리지 못한다
+                    if ( attachment._texture == nullptr || attachment.isShaderReadable() == false ) // 메모리 없는 첨부 · 멀티샘플 첨부는 셰이더로 읽을 수 없어 목록 창이 그리지 못한다
                         continue;
                     RenderTargetInfo info{};
                     info._name       = name.c_str();
@@ -394,6 +395,6 @@ namespace sw
             vector<RHITextureSRVIndex>          _listChurnTestIndex{}; ///< 앞 프레임에 폭주가 등록한 번호
         };
 
-        const IRenderDebugHook::Registrar s_renderDebugChecksRegistrar{ &RenderDebugChecks::create };
+        const IRenderDebugHook::AutoRegister s_renderDebugChecksAutoRegister{ &RenderDebugChecks::create };
     } // namespace
 } // namespace sw

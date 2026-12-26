@@ -133,6 +133,14 @@ namespace sw
         DataPath _lipSyncSettings; ///< 립싱크 표(`FacialAnimationComponent`, `LipSyncSettings`)
         PROPERTY( Required )
         DataPath _navMeshSettings; ///< 내비메시 설정 표(`SceneNavigationSubsystem`, `NavMeshSettings`)
+        PROPERTY( Required )
+        DataPath _audioMixer; ///< 기본 믹서 그래프(`AudioSubsystem`, `AudioMixerDef`)
+        PROPERTY( Required )
+        DataPath _physicsSettings; ///< 물리 설정 표 — 충돌 채널 · 프로필 · 물리 재질(`PhysicsSubsystem`, `PhysicsSettings`)
+        PROPERTY( Required )
+        DataPath _render2DSettings; ///< 2D 렌더 설정 — 정렬 레이어 · 투명 정렬 축(`Render2DSettingsSubsystem`, `Render2DSettings`)
+        PROPERTY( Required )
+        DataPath _blendPresets; ///< 블렌드 프리셋 표 — 파이프라인 · 머티리얼이 이름으로 고른다(`RenderBlendPresetTable`)
 
         // 엔진이 고르는 머티리얼 — 컴포넌트에 칸이 없는 자리다. 지형 · 물 · 식생 층 · 타일맵 · 파괴 프로필은 컴포넌트의 필수 칸에 적는다
         PROPERTY( Required )
@@ -177,6 +185,8 @@ namespace sw
         PROPERTY( Required )
         DataPath _shaderStrandHairSimulate; ///< 가닥 머리카락 시뮬레이션(컴퓨트)
         PROPERTY( Required )
+        DataPath _shaderWaterRippleSimulate; ///< 물 잔물결 층(항적 · 물거품) 시뮬레이션(컴퓨트)
+        PROPERTY( Required )
         DataPath _shaderInstanceSort; ///< 투명 인스턴스 바이토닉 정렬(컴퓨트)
         PROPERTY( Required )
         DataPath _shaderLightGrid; ///< 라이트 그리드 생산(컴퓨트) — 클러스터드 라이팅의 빛 목록
@@ -206,6 +216,8 @@ namespace sw
         DataPath _shaderVirtualShadowPageClear; ///< 가상 그림자 페이지 칸 지우기(풀스크린, 픽셀 깊이 1)
         PROPERTY( Required )
         DataPath _shaderContactShadow; ///< 접촉 그림자(풀스크린) — 장면 깊이에서 접촉 그림자를 켠 빛 쪽으로 화면 공간에서 걷는다(채널 = 빛)
+        PROPERTY( Required )
+        DataPath _shaderShadowMoment; ///< 그림자 모멘트(풀스크린) — 방향광 그림자 맵을 지수 · 분산 그림자의 값으로 바꾸고 흐린다
         PROPERTY( Required )
         DataPath _shaderScreenSpaceGI; ///< 화면 공간 간접 확산광(SSGI) — 장면 색 사본을 반구로 걸어 가까운 튐을 조명 첨부에 더한다
         PROPERTY( Required )

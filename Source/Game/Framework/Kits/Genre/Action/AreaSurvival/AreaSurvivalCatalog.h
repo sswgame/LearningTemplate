@@ -9,6 +9,7 @@
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -158,7 +159,7 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. */
-        static constexpr const utf8* kDataKind         = "AreaSurvivalCatalog";
+        static constexpr const utf8* kDataKind         = "areasurvival";
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".areasurvival.xml", AssetSuffixRole::Plain },
         };

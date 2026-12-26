@@ -15,7 +15,7 @@
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
@@ -81,7 +81,7 @@ namespace sw
             static Target findTarget( const Entry& entry, const GameObject* pObject, const GameObjectManager* pScene )
             {
                 Target          target;
-                const TypeInfo* pType = TypeRegistry::getBound().findType( entry._typeName );
+                const TypeInfo* pType = game::getSubsystem<TypeRegistry>().findType( entry._typeName );
                 if ( pType == nullptr || pType->isAlive() == false )
                 {
                     target._problem = makeProblem( "type %# is not loaded", entry._typeName.c_str() );
@@ -227,7 +227,7 @@ namespace sw
                 }
                 if ( target._pProperty != nullptr )
                 {
-                    const ReflectBuiltinIndex builtinIndex = target._pProperty->resolveValueTypes( TypeRegistry::getBound() )._builtinIndex;
+                    const ReflectBuiltinIndex builtinIndex = target._pProperty->resolveValueTypes( game::getSubsystem<TypeRegistry>() )._builtinIndex;
                     float64                   number       = 0.0;
                     if ( target._pProperty->readObjectNumber( builtinIndex, target._pInstance, number ) == false )
                     {
@@ -244,7 +244,7 @@ namespace sw
                 const bool* const pbReturned = returned.findValue<bool>();
                 if ( pbReturned != nullptr )
                     outValue.setNumber( *pbReturned ); // 내장 표의 수 읽기가 bool 을 받지 않아 따로 가른다(1 · 0)
-                else if ( ReflectBuiltinInfo::readNumber( ReflectBuiltinInfo::findBuiltinIndex( returned._typeName ), returned._value.getRawPointer(), number ) )
+                else if ( ReflectBuiltinInfo::readNumber( ReflectBuiltinInfo::findCanonicalBuiltinIndex( returned._typeName ), returned._value.getRawPointer(), number ) )
                     outValue.setNumber( number );
                 else
                     outValue.setText( returned.toText() );
@@ -334,7 +334,7 @@ namespace sw
         ModuleRegistrationHostSubsystem& host = game::getSubsystem<ModuleRegistrationHostSubsystem>();
         _typesRegistered                      = host.subscribeModulePhase( ModulePhase::TypesRegistered, SW_DELEGATE_METHOD( PhaseDelegate, &ReflectedDevEntrySubsystem::addModule, this ) );
         _moduleUnloading                      = host.subscribeModulePhase( ModulePhase::Unloading, SW_DELEGATE_METHOD( PhaseDelegate, &ReflectedDevEntrySubsystem::removeModule, this ) );
-        TypeRegistry& registry                = TypeRegistry::getBound();
+        TypeRegistry& registry                = game::getSubsystem<TypeRegistry>();
         // 이 모듈보다 먼저 오른 모듈(엔진 · GameFramework · 키트)의 형식은 알림이 지나갔다 — 지금 있는 모듈을 모두 훑는다.
         vector<hashed_string> listModule;
         registry.forEachType( [&listModule]( const TypeInfo& type )
@@ -364,7 +364,7 @@ namespace sw
         const hashed_string       module( moduleName );
         const TypeInfo* const     pComponentType = Component::StaticType();
         vector<unique_ptr<Entry>> listEntry;
-        TypeRegistry::getBound().forEachType( [&]( const TypeInfo& type )
+        game::getSubsystem<TypeRegistry>().forEachType( [&]( const TypeInfo& type )
         {
             if ( type._moduleName == module )
                 collectEntries( type, pComponentType != nullptr && type.isDerivedFrom( pComponentType ), listEntry );

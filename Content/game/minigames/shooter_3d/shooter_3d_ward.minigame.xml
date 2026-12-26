@@ -1,3 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 병동 — 사격장 조작에 몰입 슈터 규칙(동료 일으키기 · 처형 · 원소 초능력 · 해킹 · 수호자와 아이 · 몸 UI · 무중력 · 이면 세계)을 더한 무대. 허브 입구로 들어가며 시나리오 automation/shooter3d_ward 는 gv_firstMinigame 로 들어간다. -->
-<Minigame name="shooter3d_ward" map="guid:5592dda0f7d04085a545a435cadb6fcd" entry="SceneSwitch" portalSlot="58" inputContexts="Movement,Traversal,Look,Camera,CameraOrbit,Shooter"/>

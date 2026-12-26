@@ -49,8 +49,8 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/SpinLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -120,7 +120,7 @@ namespace sw
     class SW_API TickTypeDispatchCache
     {
     public:
-        /** @brief @p pComp 타입의 모드 · 일괄 함수입니다. 표가 없는 매니저(엔진 없는 테스트)이거나 함수 등록이 없으면 가상 호출 함수(`tickBatchVirtual`)입니다. */
+        /** @brief @p pComp 타입의 모드 · 일괄 함수입니다. 표가 없는 매니저(엔진 없는 테스트)이거나 함수 등록이 없으면 가상 호출 함수(`TickBatchUtil::tickVirtual`)입니다. */
         TickTypeDispatch resolve( TickBatchRegistrySubsystem* pBatchRegistry, const Component* pComp );
         /** @brief 기억을 비웁니다. */
         void clear() { _mapTypeDispatch.clear(); }

@@ -2,7 +2,7 @@
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -20,6 +20,7 @@ namespace sw
         : _arrPauseRequestCount{}
         , _worldTimeShareCount{ 0 }
         , _unscaledDeltaSeconds{ -1.0f }
+        , _stepHandler{}
         , _pauseSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &GameTimeScaleSubsystem::releasePauseRequest, this ) }
         , _worldTimeShareSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &GameTimeScaleSubsystem::releaseWorldTimeShare, this ) }
     {

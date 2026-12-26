@@ -59,17 +59,7 @@ namespace sw::editor
         /** @brief 오브젝트 @p object 의 이 대상의 프로퍼티 @p propertyPath 의 지금 값 글입니다. 컴포넌트 · 프로퍼티가 없으면 false 입니다. */
         [[nodiscard]] bool tryGetValueText( GameObject& object, string_view propertyPath, string& outText ) const;
     };
-} // namespace sw::editor
 
-namespace sw
-{
-    class Component;
-    class GameObject;
-    struct PropertyInfo;
-} // namespace sw
-
-namespace sw::editor
-{
     class EditorTransaction;
 
     /** @brief 편집 구간 하나 — 연 때의 대상 · 값 글입니다. 닫힐 때 지금 값과 견줘 바뀐 대상만 남긴다(`commit`). */

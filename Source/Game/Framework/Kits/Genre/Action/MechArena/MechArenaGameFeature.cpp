@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( MechArena, &activateCatalogFeature<MechCatalog> );
+    SW_GAME_FEATURE( MechArena, &GameFeatureScope::activateCatalogFeature<MechCatalog> );
 } // namespace sw

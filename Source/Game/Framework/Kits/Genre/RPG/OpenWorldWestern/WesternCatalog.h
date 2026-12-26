@@ -372,6 +372,18 @@ namespace sw
         int32 _cleanCost{ 0 }; ///< 총포상의 손질 값(카탈로그 통화)
     };
 
+    /** @brief 가게에서 산 것을 몸에 그리는 규칙입니다(`<Store>`). 가게를 여는 맵은 반드시 적습니다. */
+    REFLECT()
+    struct WesternStoreDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _bagItem{}; ///< 짐을 든 동안 몸에 함께 그리는 봉투(진열 메시 이름의 아이템 자리)
+        PROPERTY( Required, Name = "styleCategories" )
+        vector<hashed_string> _listStyleCategory{}; ///< 시술로 다루는 아이템 분류(분류마다 하나만 걸치고 훔치지 못한다)
+    };
+
     /** @brief 살 수 있는 부동산 · 사업 하나입니다. 산 뒤 `periodDays` 게임 일마다 `income` 이 들어옵니다. */
     REFLECT()
     struct WesternBusinessDef
@@ -411,6 +423,7 @@ namespace sw
      *       <HitZone id="head" penalty="0"/><HitZone id="body" penalty="1"/>
      *       <PeltGrade scales="0,0.3,0.6,1"/>
      *       <WeaponCare foulPerShot="20" dirtyAt="100" starPenalty="1" cleanCost="2"/>
+     *       <Store bagItem="paper_bag" styleCategories="Hair,Tattoo"/>
      *       <Business id="saloon" price="100" income="12" periodDays="7" owner="arthur"/>
      *     </WesternCatalog>
      * @endcode
@@ -456,7 +469,9 @@ namespace sw
         const WesternBreedingDef&    getBreeding() const { return _breeding; }
         const WesternSurvivalDef&    getSurvival() const { return _survival; }
         const WesternWeaponCareDef&  getWeaponCare() const { return _weaponCare; }
-        const WesternBusinessDef*    findBusiness( const hashed_string& id ) const { return _businessCatalog.find( id ); }
+        /** @brief 가게 규칙(`<Store>`)입니다. 적지 않았으면 nullptr 입니다. */
+        const WesternStoreDef*    findStore() const { return _store._bagItem.empty() ? nullptr : &_store; }
+        const WesternBusinessDef* findBusiness( const hashed_string& id ) const { return _businessCatalog.find( id ); }
         /** @brief 명예 세력 하나가 가진 평판 카탈로그입니다(`ReputationState` 가 빌려 씁니다). */
         const ReputationCatalog& getHonorReputation() const { return _honorReputation; }
         /** @brief 등급(0..3)의 값 배율입니다. */
@@ -491,6 +506,7 @@ namespace sw
         ExperienceCurve                    _bondCurve; ///< 단계 사이 경험치(정렬한 `_listBondLevel` 의 임계값 차이)
         WesternSurvivalDef                 _survival;
         WesternWeaponCareDef               _weaponCare;
+        WesternStoreDef                    _store;
         LawCatalog                         _law;
         int32                              _extraHitPenalty; ///< 첫 발 뒤 한 발마다 떨어지는 등급
     };

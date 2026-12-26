@@ -546,53 +546,31 @@ namespace sw
         static_assert( hasNoRuntimeField( kArrReflectField ) && hasNoRuntimeField( kArrEnumField ) && hasNoRuntimeField( kArrEnumeratorField ),
                        "REFLECT, ENUM and ENUMERATOR rows are Display, Editor or Manual - the type and enum descriptors have no runtime annotation column" );
 
-        constexpr AnnotationScope<ParsedTypeInfo> kReflectScope{
+        /** @brief 수집 DTO 형식의 스코프입니다. 아래 다섯 DTO 만 채운다(명시적 인스턴스화도 그 다섯뿐이다). */
+        template <typename TParsed>
+        constexpr AnnotationScope<TParsed> kAnnotationScope{};
+        template <>
+        constexpr AnnotationScope<ParsedTypeInfo> kAnnotationScope<ParsedTypeInfo>{
             &annotation::kReflect, kArrReflectField, static_cast<uint32>( SW_COUNT_OF( kArrReflectField ) ) };
-        constexpr AnnotationScope<ParsedEnumInfo> kEnumScope{
+        template <>
+        constexpr AnnotationScope<ParsedEnumInfo> kAnnotationScope<ParsedEnumInfo>{
             &annotation::kEnum, kArrEnumField, static_cast<uint32>( SW_COUNT_OF( kArrEnumField ) ) };
-        constexpr AnnotationScope<ParsedPropertyInfo> kPropertyScope{
+        template <>
+        constexpr AnnotationScope<ParsedPropertyInfo> kAnnotationScope<ParsedPropertyInfo>{
             &annotation::kProperty, kArrPropertyField, static_cast<uint32>( SW_COUNT_OF( kArrPropertyField ) ) };
-        constexpr AnnotationScope<ParsedFunctionInfo> kFunctionScope{
+        template <>
+        constexpr AnnotationScope<ParsedFunctionInfo> kAnnotationScope<ParsedFunctionInfo>{
             &annotation::kFunction, kArrFunctionField, static_cast<uint32>( SW_COUNT_OF( kArrFunctionField ) ) };
-        constexpr AnnotationScope<ParsedEnumeratorInfo> kEnumeratorScope{
+        template <>
+        constexpr AnnotationScope<ParsedEnumeratorInfo> kAnnotationScope<ParsedEnumeratorInfo>{
             &annotation::kEnumerator, kArrEnumeratorField, static_cast<uint32>( SW_COUNT_OF( kArrEnumeratorField ) ) };
     } // namespace
-
-    template <>
-    const AnnotationScope<ParsedTypeInfo>& getAnnotationScope<ParsedTypeInfo>()
-    {
-        return kReflectScope;
-    }
-
-    template <>
-    const AnnotationScope<ParsedEnumInfo>& getAnnotationScope<ParsedEnumInfo>()
-    {
-        return kEnumScope;
-    }
-
-    template <>
-    const AnnotationScope<ParsedPropertyInfo>& getAnnotationScope<ParsedPropertyInfo>()
-    {
-        return kPropertyScope;
-    }
-
-    template <>
-    const AnnotationScope<ParsedFunctionInfo>& getAnnotationScope<ParsedFunctionInfo>()
-    {
-        return kFunctionScope;
-    }
-
-    template <>
-    const AnnotationScope<ParsedEnumeratorInfo>& getAnnotationScope<ParsedEnumeratorInfo>()
-    {
-        return kEnumeratorScope;
-    }
 
     template <typename TParsed>
     AnnotationOutput AnnotationOutput::collectRuntime( const TParsed& parsed )
     {
         AnnotationOutput output;
-        for ( const AnnotationField<TParsed>& field : getAnnotationScope<TParsed>() )
+        for ( const AnnotationField<TParsed>& field : kAnnotationScope<TParsed> )
         {
             if ( field._emit == AnnotationEmit::Runtime )
                 field._pCollect( output, parsed );
@@ -604,7 +582,7 @@ namespace sw
     AnnotationOutput AnnotationOutput::collectEditor( const TParsed& parsed )
     {
         AnnotationOutput output;
-        for ( const AnnotationField<TParsed>& field : getAnnotationScope<TParsed>() )
+        for ( const AnnotationField<TParsed>& field : kAnnotationScope<TParsed> )
         {
             if ( AnnotationLookupInternal::isEditorBlock( field._emit ) )
                 field._pCollect( output, parsed );
@@ -624,14 +602,14 @@ namespace sw
     {
         if ( propertyFieldID == "Name" )
             return true;
-        const AnnotationField<ParsedPropertyInfo>* pField = kPropertyScope.findField( propertyFieldID );
+        const AnnotationField<ParsedPropertyInfo>* pField = kAnnotationScope<ParsedPropertyInfo>.findField( propertyFieldID );
         return pField != nullptr && pField->_emit == AnnotationEmit::Display;
     }
 
     string AnnotationLookup::makeEventFieldList()
     {
         StringBuilder<constant::buffer::kMax256> text;
-        for ( const AnnotationField<ParsedPropertyInfo>& field : kPropertyScope )
+        for ( const AnnotationField<ParsedPropertyInfo>& field : kAnnotationScope<ParsedPropertyInfo> )
         {
             if ( field._emit != AnnotationEmit::Display )
                 continue;
@@ -689,7 +667,7 @@ namespace sw
     template <typename TParsed>
     void AnnotationLookup::apply( const string_view annotationSpelling, TParsed& target, vector<string>& outListUnknownToken )
     {
-        const AnnotationScope<TParsed>& scope = getAnnotationScope<TParsed>();
+        const AnnotationScope<TParsed>& scope = kAnnotationScope<TParsed>;
         for ( const string& token : splitAnnotationArgs( annotationArgumentText( annotationSpelling, scope._pDesc->_pPrefix ) ) )
         {
             const size_t                    equalsPosition = token.find( '=' );
@@ -767,7 +745,7 @@ namespace sw
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORValidateKeyRemoved", site,
                                         "%#() on '%#' has '%#', but editor data validation is not an annotation key. Register the check in a development module "
-                                        "(EngineDev, GameFrameworkDev or the kit's Dev/ folder) with SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ... ) "
+                                        "(EngineDev, GameFrameworkDev or the kit's Dev/ folder) with SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorAutoRegister, ... ) "
                                         "from Foundation/Reflection/DataValidator.h.",
                                         desc._pMacroName, owner, token );
                 continue;
@@ -778,4 +756,19 @@ namespace sw
                                     desc._pMacroName, owner, token, desc._pScope );
         }
     }
+
+    template <typename TParsed>
+    bool AnnotationLookup::applyAnnotation( const string_view spelling, TParsed& target, const string_view owner, const string_view site )
+    {
+        vector<string> listUnknownToken;
+        apply( spelling, target, listUnknownToken );
+        reportUnknownTokens( *kAnnotationScope<TParsed>._pDesc, owner, site, listUnknownToken );
+        return listUnknownToken.empty();
+    }
+
+    template bool AnnotationLookup::applyAnnotation<ParsedTypeInfo>( string_view, ParsedTypeInfo&, string_view, string_view );
+    template bool AnnotationLookup::applyAnnotation<ParsedEnumInfo>( string_view, ParsedEnumInfo&, string_view, string_view );
+    template bool AnnotationLookup::applyAnnotation<ParsedPropertyInfo>( string_view, ParsedPropertyInfo&, string_view, string_view );
+    template bool AnnotationLookup::applyAnnotation<ParsedFunctionInfo>( string_view, ParsedFunctionInfo&, string_view, string_view );
+    template bool AnnotationLookup::applyAnnotation<ParsedEnumeratorInfo>( string_view, ParsedEnumeratorInfo&, string_view, string_view );
 } // namespace sw

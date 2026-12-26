@@ -9,6 +9,7 @@
 
 #include "Editor/Common/Config/EditorPreferences.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"
+#include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -86,7 +87,7 @@ namespace sw::editor
 
     void EditorViewportAssetPlacement::updateDragYaw()
     {
-        const float32 step = getPreferences<EditorViewportPreferences>()._placementRotateStep.radians();
+        const float32 step = getInEditorScope<EditorPreferencesFile>().get<EditorViewportPreferences>()._placementRotateStep.radians();
         if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportPlacementRotate ) )
             _stats._yaw = EditorPlacementDrag::stepYaw( _stats._yaw, step, 1 );
         if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportPlacementRotateBack ) )
@@ -102,7 +103,7 @@ namespace sw::editor
         constexpr EditorPx kLabelOffset{ 16.0f };
         const float32      labelOffset = kLabelOffset.toScreen();
         const ImVec2       labelPosition{ mousePosition.x + labelOffset, mousePosition.y + labelOffset };
-        const string       fileName{ PathText::getFileNamePart( assetPath ) };
+        const string       fileName{ PathUtil::getFileNamePart( assetPath ) };
         EditorAutomationTags::record( "sceneView.placementGhost" );
 
         if ( ghost._bPlaceable == false )

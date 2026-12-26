@@ -1,0 +1,80 @@
+<!--
+  하우징 대량 가구 부하(Game_Housing) — 24 x 24 칸 · 1 층 부지 하나와 넉넉한 지갑(20000 골드). 카탈로그는 시연과 같은 *.housingparts.xml 이다.
+  부하 시나리오 automation/testbed/load/housing_bulk.scenario.xml 이 housing.fill 로 규모만큼(가장 크면 바닥 576 · 탁자 288) 놓고 프레임 측정 창을 연다.
+-->
+<Scene formatVersion="0" name="HousingBulk">
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="Camera">
+			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="12,22,-8"
+					                 _localRotation="0.785,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachComponent="None"
+					                 _fovY="45.836624"
+					                 _nearZ="0.1"
+					                 _farZ="150"
+					                 _orthoHeight="10"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
+					                           _localRotation="0.356582,-0.138715,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachComponent="None"
+					                           _color="1,0.96,0.9,1"
+					                           _intensity="1.2"
+					                           _ambient="0.35"
+					                           _shadowExtent="20"
+					                           _shadowDistance="30"
+					                           _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="12,-0.05,12"
+					               _localRotation="0,0,0"
+					               _localScale="30,0.1,30"
+					               _attachOwner="None"
+					               _attachComponent="None"
+					               _meshID="Cube"
+					               _materialPath="guid:51749176fa5a59f663092304d160221f"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="HousingPlot">
+			<GameObject _schemaVersion="0" _name="HousingPlot" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0"
+					                _localRotation="0,0,0"
+					                _localScale="1,1,1"
+					                _attachOwner="None"
+					                _attachComponent="None" />
+					<HousingPlotComponent _localID="9951375036076253157" _bAutoPlay="false"
+					                      _partCatalog="guid:a1b28f5ae79867cc319e8dc9d5fc7f2d"
+					                      _startingFunds="20000"
+					                      _ghostPlaceablePrefab="guid:5abdee560d861983684ba251ab22caf6"
+					                      _ghostBlockedPrefab="guid:82eaf011b81e5bead985714a705638f1">
+						<_settings _plotID="bulk" _sizeX="24" _sizeZ="24" _levelCount="1" _historyLimit="64" _bFreePlacement="true" />
+					</HousingPlotComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

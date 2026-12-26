@@ -49,7 +49,8 @@ namespace sw::editor
 
     span<const utf8* const> EditorWorkspaceSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { EditorSelectionSubsystem::kSubsystemName };
+        // 플레이 세션 — 초기화가 이어받는 씬 로드 요청은 정지 중일 때만 편집 씬의 기준이다(`onSceneLoadRequested`). 리로드 너머로 이어진 플레이면 그쪽이 먼저 서 있어야 안다.
+        static constexpr const utf8* kArrDependency[] = { EditorSelectionSubsystem::kSubsystemName, EditorPlaySessionSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
@@ -70,6 +71,9 @@ namespace sw::editor
         , _copiedComponentXML{}
         , _copiedComponentTypeName{}
         , _sceneDocument{ undoLimit }
+        , _requestedSceneBaseline{}
+        , _sceneLoadRequestedSubscription{}
+        , _prefabApplyWriter{ AssetWriteBaseline::Captured }
         , _arrCameraBookmark{}
         , _uniqueLockedObjectID{}
         , _gizmoOperation{ GizmoOperation::Translate }
@@ -128,6 +132,7 @@ namespace sw::editor
         _focusedAssetPath.clear();
         _copiedComponentXML.clear();
         _copiedComponentTypeName.clear();
+        _prefabApplyWriter = AssetWriter{ AssetWriteBaseline::Captured };
         _arrCameraBookmark = array<CameraBookmark, 9>{};
         _uniqueLockedObjectID.clear();
         _gizmoOperation   = GizmoOperation::Translate;
@@ -169,14 +174,70 @@ namespace sw::editor
         _scrollToComponentID = _selectedComponentID;
     }
 
-    void EditorWorkspaceSubsystem::captureSceneDiskBaseline()
+    SubsystemInitResult EditorWorkspaceSubsystem::initializeSubsystem()
     {
-        const Scene* const pScene = editor::getActiveScene();
-        if ( pScene == nullptr || pScene->getSourcePath().empty() )
+        SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>(); // 씬 없는 호스트(도구 · 테스트)는 열 씬도 없다
+        if ( pSceneManager != nullptr )
+        {
+            _sceneLoadRequestedSubscription = pSceneManager->onSceneLoadRequested().add( SW_DELEGATE_METHOD( SceneLoadRequestedHandler, &EditorWorkspaceSubsystem::onSceneLoadRequested, this ) );
+            // 에디터가 서기 전에 시작한 로드는 읽는 도중일 수 있다. 지금 재는 것이 에디터가 볼 수 있는 가장 이른 내용이다.
+            pSceneManager->replayPendingLoadRequests( SW_DELEGATE_METHOD( SceneLoadRequestedHandler, &EditorWorkspaceSubsystem::onSceneLoadRequested, this ) );
+        }
+        return SubsystemInitResult::Succeeded;
+    }
+
+    void EditorWorkspaceSubsystem::onSceneLoadRequested( const string& scenePath, SceneLoadKind /*kind*/, const TaskFuture<SceneHandle>& /*future*/ )
+    {
+        if ( EditorPlaySessionSubsystem::isStopped() == false )
             return;
-        const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().toDiskPath( pScene->getSourcePath() );
+        // 뒤 요청이 앞 요청을 밀어낸다(`SceneSubsystem::loadSceneAsync`) — 마지막 것 하나만 든다.
+        const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().toDiskPath( scenePath );
         if ( path.has_value() )
-            _sceneDocument.getWriter().capture( *path );
+            _requestedSceneBaseline.emplace( *path );
+        else
+            _requestedSceneBaseline.reset();
+    }
+
+    optional<DiskPath> EditorWorkspaceSubsystem::findActiveSceneFile()
+    {
+        const Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
+        if ( pScene == nullptr || pScene->getSourcePath().empty() )
+            return nullopt;
+        return editor::getSubsystem<AssetPaths>().toDiskPath( pScene->getSourcePath() );
+    }
+
+    void EditorWorkspaceSubsystem::captureWrittenScene()
+    {
+        const optional<DiskPath> path = findActiveSceneFile();
+        if ( path.has_value() )
+            _sceneDocument.getWriter().captureWritten( *path );
+    }
+
+    void EditorWorkspaceSubsystem::acceptOpenedScene()
+    {
+        const optional<DiskPath> path = findActiveSceneFile();
+        if ( path.has_value() == false )
+            return; // 빈 새 씬이다 — 도는 로드가 있으면 그 기준은 남긴다
+        const bool bRequested = _requestedSceneBaseline.has_value() && _requestedSceneBaseline->getPath().isSamePath( *path );
+        if ( bRequested )
+            _sceneDocument.getWriter().acceptRead( *_requestedSceneBaseline );
+        else
+            restoreSceneBaseline( 0 ); // 요청 없이 활성이 된 씬(에디터가 서기 전에 열린 씬)이다
+        if ( bRequested )
+            _requestedSceneBaseline.reset();
+    }
+
+    uint64 EditorWorkspaceSubsystem::getSceneBaselineHash() const
+    {
+        const optional<DiskPath> path = findActiveSceneFile();
+        return path.has_value() ? _sceneDocument.getWriter().getBaselineHash( *path ) : 0;
+    }
+
+    void EditorWorkspaceSubsystem::restoreSceneBaseline( uint64 storedHash )
+    {
+        const optional<DiskPath> path = findActiveSceneFile();
+        if ( path.has_value() )
+            _sceneDocument.getWriter().acceptRead( storedHash != 0 ? AssetReadBaseline{ *path, storedHash } : AssetReadBaseline{ *path } );
     }
 
     void EditorWorkspaceSubsystem::refreshSelectionAfterRestore()
@@ -204,7 +265,7 @@ namespace sw::editor
         const auto itFocused = mapOldToNew.find( _focusedAssetPath );
         if ( itFocused != mapOldToNew.end() )
             _focusedAssetPath = itFocused->second;
-        Scene* const pScene = editor::getActiveScene();
+        Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
         if ( pScene != nullptr )
         {
             const auto itScene = mapOldToNew.find( pScene->getSourcePath() );
@@ -214,7 +275,7 @@ namespace sw::editor
             (void)EditorWorkspaceSubsystem::remapSceneAssetPaths( *pScene, mapOldToNew );
             // 옮긴 씬 파일 · 글을 고친 참조 씬의 디스크는 편집기가 바꾼 것이다(미저장 참조 씬은 계획이 거절했다).
             if ( itScene != mapOldToNew.end() || VectorUtil::contains( event._listRewrittenID, pScene->getSourcePath() ) )
-                captureSceneDiskBaseline();
+                captureWrittenScene();
         }
         // 미리보기 씬(프리팹 · 캐릭터 창)도 같은 참조를 든다 — 옛 경로로 남으면 그 창의 다음 저장이 정체성을 찾지 못해 없는 경로를 적는다.
         SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
@@ -226,7 +287,7 @@ namespace sw::editor
             }
         }
         _editorSelection.remapAssets( mapOldToNew ); // 고른 에셋 경로도 글이다 — 옛 id 로 남으면 인스펙터 · 명령이 없는 파일을 가리킨다
-        for ( EditorSelectionSubsystem* const pPreviewSelection : editor::getPreviewSelections() )
+        for ( EditorSelectionSubsystem* const pPreviewSelection : editor::EditorFocusUtil::getPreviewSelections() )
         {
             pPreviewSelection->remapAssets( mapOldToNew ); // 미리보기 창의 선택도 같은 글이다(창마다 선택이 따로다)
         }
@@ -253,6 +314,11 @@ namespace sw::editor
     void EditorWorkspaceSubsystem::requestOpenDocumentPanel( const EditorAssetType& kind )
     {
         _openPanelRequestQueue.push( EditorPanelOpenRequest{ string{}, kind } );
+    }
+
+    void EditorWorkspaceSubsystem::requestOpenPanelForDocument( string_view assetPath )
+    {
+        _openPanelRequestQueue.push( EditorPanelOpenRequest{ string{}, EditorAssetType{}, SW_FALSE, string{ assetPath } } );
     }
 
     bool EditorWorkspaceSubsystem::takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outListRequest )
@@ -292,20 +358,20 @@ namespace sw::editor
         _pendingSceneActionPath.clear();
     }
 
-    void EditorWorkspaceSubsystem::setPlacedPrefabPath( const GameObject& object, string_view prefabPath )
+    void EditorWorkspaceSubsystem::setPlacedPrefabPath( const GameObject& object, string_view prefabPath, uint64 sourceHash )
     {
-        Scene* pScene = editor::findSceneOf( object.getMutableManager() );
+        Scene* pScene = editor::EditorSceneUtil::findSceneOf( object.getMutableManager() );
         if ( pScene == nullptr )
         {
             SW_LOG_ERROR_ID( "EditorWorkspaceSubsystem.PrefabPathNotRecorded", "Prefab path of '%#' is not recorded: its scene is neither the active scene nor an open preview scene", object.getName().c_str() );
             return;
         }
-        pScene->setGameObjectPrefabPath( object.getObjectID(), prefabPath );
+        pScene->setGameObjectPrefabPath( object.getObjectID(), prefabPath, sourceHash );
     }
 
     string_view EditorWorkspaceSubsystem::getPlacedPrefabPath( const GameObject& object ) const
     {
-        const Scene* pScene = editor::findSceneOf( object.getMutableManager() );
+        const Scene* pScene = editor::EditorSceneUtil::findSceneOf( object.getMutableManager() );
         if ( pScene == nullptr )
             return {};
         return pScene->getGameObjectPrefabPath( object.getObjectID() );
@@ -324,6 +390,39 @@ namespace sw::editor
     {
         GameObjectManager* pManager = pObject != nullptr ? pObject->getMutableManager() : nullptr;
         return pManager != nullptr && pManager->getSubsystem<PrefabInstanceRegistrySubsystem>().isAttachedNestedPart( pObject );
+    }
+
+    uint64 EditorWorkspaceSubsystem::findPrefabSourceHash( const GameObject& object )
+    {
+        GameObjectManager* const pManager = object.getMutableManager();
+        if ( pManager == nullptr )
+            return 0;
+        const PrefabInstanceRegistrySubsystem& prefabs = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
+        if ( prefabs.isAttachedNestedPart( &object ) )
+            return prefabs.findNestedPart( object.getObjectID() )->_sourceHash; // 붙은 부품이면 기록이 있다
+        const Scene* const               pScene  = editor::EditorSceneUtil::findSceneOf( pManager );
+        const Scene::PlacedPrefab* const pPlaced = pScene != nullptr ? pScene->findGameObjectPrefab( object.getObjectID() ) : nullptr;
+        return pPlaced != nullptr ? pPlaced->_sourceHash : 0;
+    }
+
+    void EditorWorkspaceSubsystem::setPrefabSourceHash( const GameObject& object, uint64 sourceHash )
+    {
+        GameObjectManager* const pManager = object.getMutableManager();
+        if ( pManager == nullptr )
+            return;
+        const uint64                     objectID = object.getObjectID();
+        PrefabInstanceRegistrySubsystem& prefabs  = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
+        if ( prefabs.isAttachedNestedPart( &object ) )
+        {
+            PrefabNestedPart part = *prefabs.findNestedPart( objectID ); // 붙은 부품이면 기록이 있다
+            part._sourceHash      = sourceHash;
+            prefabs.restoreNestedPart( objectID, part ); // 기록 순서를 지킨다
+            return;
+        }
+        Scene* const                     pScene  = editor::EditorSceneUtil::findSceneOf( pManager );
+        const Scene::PlacedPrefab* const pPlaced = pScene != nullptr ? pScene->findGameObjectPrefab( objectID ) : nullptr;
+        if ( pPlaced != nullptr )
+            pScene->setGameObjectPrefabPath( objectID, string{ pPlaced->_path }, sourceHash );
     }
 
     void EditorWorkspaceSubsystem::setCameraBookmark( uint32 slot, const CameraBookmark& bookmark )
@@ -440,7 +539,7 @@ namespace sw::editor
     string EditorWorkspaceSubsystem::makeWindowTitle( string_view gameName, string_view scenePath, bool bDirty, const utf8* pPlayState )
     {
         // 경로의 마지막 조각(`/` · `\` 뒤)에서 씬 접미사를 제거한다.
-        string_view       sceneName = PathText::getFileNamePart( scenePath );
+        string_view       sceneName = PathUtil::getFileNamePart( scenePath );
         const string_view stem      = SceneDocument::kAssetType.findStem( sceneName, { AssetSuffixRole::CookSource } );
         if ( stem.empty() == false )
             sceneName = stem;

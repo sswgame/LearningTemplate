@@ -11,6 +11,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Rendering/Graphics/Debug/GPUBreadcrumbs.h"
@@ -52,6 +53,13 @@ namespace sw
         struct __declspec( uuid( "8f5b3d1e-2c47-4e0a-9b61-5d0e7a93441c" ) ) D3D12OwnAllocationKey;
         /// @brief 자원의 사적 데이터 열쇠 — 놓인 힙(트랜지언트 힙의 할당). 힙 핸들을 먼저 놓아도 이 자원이 사라질 때까지 메모리가 남는다.
         struct __declspec( uuid( "3a70c9d4-91ef-4b52-a80d-16c352be7f08" ) ) D3D12PlacedHeapKey;
+
+        /** @brief D3D12MA 의 CPU 쪽 관리 메모리를 엔진 할당기로 돌리는 콜백입니다(`D3D12MA::ALLOCATION_CALLBACKS`). */
+        struct D3D12AllocatorMemory
+        {
+            static void* allocate( size_t size, size_t alignment, void* /*pPrivateData*/ ) { return Memory::allocateAligned( size, alignment ); }
+            static void  free( void* pBlock, void* /*pPrivateData*/ ) { Memory::free( pBlock ); }
+        };
     } // namespace
 
     D3D12RHIDevice::D3D12RHIDevice( uint32 deviceGeneration )
@@ -434,6 +442,9 @@ namespace sw
         allocatorDesc.Flags    = static_cast<D3D12MA::ALLOCATOR_FLAGS>( D3D12MA_RECOMMENDED_ALLOCATOR_FLAGS ); // 새 블록을 0 으로 채우지 않는다 — 나눠 준 구간은 어차피 앞 자원의 바이트다(만든 쪽이 첫 쓰기를 한다, Vulkan 과 같다)
         allocatorDesc.pDevice  = _device.Get();
         allocatorDesc.pAdapter = pAdapter;
+        // 출처: https://gpuopen-librariesandsdks.github.io/D3D12MemoryAllocator/html/struct_d3_d12_m_a_1_1_a_l_l_o_c_a_t_i_o_n___c_a_l_l_b_a_c_k_s.html
+        const D3D12MA::ALLOCATION_CALLBACKS allocationCallbacks{ &D3D12AllocatorMemory::allocate, &D3D12AllocatorMemory::free, nullptr };
+        allocatorDesc.pAllocationCallbacks = &allocationCallbacks;
         return isHrSuccess( D3D12MA::CreateAllocator( &allocatorDesc, _allocator.ReleaseAndGetAddressOf() ), "D3D12MA::CreateAllocator" );
     }
 
@@ -1487,7 +1498,7 @@ namespace sw
                 _commandQueue->ExecuteCommandLists( 1, arrCommandList );
             _frameStreamState._bRecording = SW_FALSE;
             releaseOnlineBlocksDeferred( _frameStreamState );
-            _frameThreadID.store( std::thread::id{}, std::memory_order_relaxed );
+            _frameThreadID.store( thread::id{}, std::memory_order_relaxed );
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
             retireFrameCopies();
@@ -1504,7 +1515,7 @@ namespace sw
         swapChain.acquireNextImage();
     }
 
-    void D3D12RHIDevice::onRenderThreadRoleChanged( std::thread::id owner )
+    void D3D12RHIDevice::onRenderThreadRoleChanged( thread::id owner )
     {
         _swapChain.attachRenderThread( owner );
         for ( const unique_ptr<D3D12RHISwapChain>& pWindow : _windowSwapChains.getOwnedList() )
@@ -2188,7 +2199,7 @@ namespace sw
             _frameStreamState.resetForRecording(); // 새 리스트라 PSO · 슬롯 테이블은 첫 드로우가 다시 굳힌다
             _frameStreamState._bRecording = SW_TRUE;
             _pActiveFrameList             = _commandList.Get();
-            _frameThreadID.store( std::this_thread::get_id(), std::memory_order_relaxed );
+            _frameThreadID.store( ThreadUtil::getCurrentThreadID(), std::memory_order_relaxed );
             _frameStreamContext->rebindCommandList( _pActiveFrameList );
             _frameStreamContext->beginRecording();
             bindBindlessRootState( _pActiveFrameList );
@@ -2289,7 +2300,7 @@ namespace sw
             }
             _pActiveFrameList = nullptr;
         }
-        _frameThreadID.store( std::thread::id{}, std::memory_order_relaxed );
+        _frameThreadID.store( thread::id{}, std::memory_order_relaxed );
 
         // 빌려 쓴 추가 세그먼트는 이번 프레임 펜스를 통과한 뒤 풀로 돌아간다.
         for ( D3D12CommandListEntry& segment : _listFrameSegment )
@@ -2475,12 +2486,12 @@ namespace sw
         // 정적 샘플러 세트 s0..s7 (binding_slots.hlsli 4, 언리얼의 정적 샘플러와 같은 자리). 셰이더는 g_SwSamplers[SW_SAMPLER_*].
         // 서술은 RHIStaticSamplerDesc.h 의 표다. 비교 샘플러는 그림자 맵이 밉 하나라 밉 필터를 최근접으로 둔다.
         D3D12_STATIC_SAMPLER_DESC staticSamplers[shaderslot::kStaticSamplerCount]{};
-        constexpr auto            kArrFilter  = makeKeyedEnumTable<RHISamplerFilter, D3D12_FILTER>( {
+        constexpr auto            kArrFilter  = EnumArray<RHISamplerFilter, D3D12_FILTER>::makeKeyed( {
             {      RHISamplerFilter::Point,  D3D12_FILTER_MIN_MAG_MIP_POINT},
             {     RHISamplerFilter::Linear, D3D12_FILTER_MIN_MAG_MIP_LINEAR},
             {RHISamplerFilter::Anisotropic,        D3D12_FILTER_ANISOTROPIC},
         } );
-        constexpr auto            kArrAddress = makeKeyedEnumTable<RHISamplerAddress, D3D12_TEXTURE_ADDRESS_MODE>( {
+        constexpr auto            kArrAddress = EnumArray<RHISamplerAddress, D3D12_TEXTURE_ADDRESS_MODE>::makeKeyed( {
             {  RHISamplerAddress::Wrap,   D3D12_TEXTURE_ADDRESS_MODE_WRAP},
             { RHISamplerAddress::Clamp,  D3D12_TEXTURE_ADDRESS_MODE_CLAMP},
             {RHISamplerAddress::Mirror, D3D12_TEXTURE_ADDRESS_MODE_MIRROR},

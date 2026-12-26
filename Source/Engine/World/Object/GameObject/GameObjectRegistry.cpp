@@ -167,7 +167,7 @@ namespace sw
         _listPendingAdd.push_back( pTarget );
         notifyStructureChanged();
         if ( _pManager->isTransient() == false ) // 프리팹 원형 같은 씬 밖 매니저는 게임의 생성이 아니다
-            SW_PROFILE_COUNT( "Scene.ObjectsSpawned", 1 );
+            SW_PROFILE_COUNT( ProfileKey::kObjectsSpawned.c_str(), 1 );
         return pTarget;
     }
 
@@ -342,7 +342,7 @@ namespace sw
         const ScopedIteration   iterationScope{ *this };
         for ( const ComponentPoolEntry* pEntry : _componentPoolTable.getEntries() )
         {
-            if ( isTypeDerivedFrom( pEntry->_pType, pToType ) == false )
+            if ( TypeCastUtil::isTypeDerivedFrom( pEntry->_pType, pToType ) == false )
                 continue;
             for ( Component* pComp : pEntry->_listComponent )
             {
@@ -486,7 +486,7 @@ namespace sw
         if ( listMarked.empty() )
             return;
         if ( _pManager->isTransient() == false )
-            SW_PROFILE_COUNT( "Scene.ObjectsDestroyed", listMarked.size() );
+            SW_PROFILE_COUNT( ProfileKey::kObjectsDestroyed.c_str(), listMarked.size() );
 
         {
             // 표시한 차례를 거꾸로 넣는다. 그러면 자손이 조상보다 앞서고 형제는 붙은 순서다(재귀의 후위 순서와 같다 — 지연 파괴가 자식을 부모보다 먼저 해체한다).
@@ -555,7 +555,7 @@ namespace sw
             return;
         }
 
-        sw_delete( pComp );
+        Memory::destroy( pComp );
     }
 
     void GameObjectRegistry::processDeferredDestruction( vector<uint64>& outListDestroyedID )

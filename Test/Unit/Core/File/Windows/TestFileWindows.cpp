@@ -49,8 +49,8 @@ namespace
             header._reparseDataLength    = static_cast<WORD>( buffer.size() - offsetof( MountPointHeader, _substituteNameOffset ) );
             header._substituteNameLength = static_cast<WORD>( substituteBytes );
             header._printNameOffset      = static_cast<WORD>( substituteBytes + sizeof( wchar_t ) );
-            std::memcpy( buffer.data(), &header, sizeof( header ) );
-            std::memcpy( buffer.data() + sizeof( header ), substitute.c_str(), substituteBytes );
+            sw::Memory::copy( buffer.data(), &header, sizeof( header ) );
+            sw::Memory::copy( buffer.data() + sizeof( header ), substitute.c_str(), substituteBytes );
 
             const HANDLE handle = CreateFileW( sw::PlatformFileUtil::toWindowsFilePath( link.str() ).c_str(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
                                                FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, nullptr );
@@ -193,6 +193,34 @@ SW_TEST_CASE( FileTest, SwappingAJunctionAfterTheCheckKeepsChangesInside )
 }
 
 /**
+ * @brief [FileTest] 지킬 폴더 자체가 정션이어도 미리 푼 폴더(`ResolvedFolder`)가 그 대상 아래 쓰기를 잡는다. 푼 자리는 만든 때의 것이라 판정이 폴더를 다시 풀지 않는다.
+ * @details 쓰기 게이트는 지킬 폴더를 세울 때 한 번 푼다. 변이: 미리 푼 판이 폴더를 다시 풀면 정션을 다른 곳으로 바꾼 뒤의 판정이 거짓이 돼 진다(쓰기마다 폴더를 열어 읽던 모양이다).
+ */
+SW_TEST_CASE( FileTest, ResolvedJunctionFolderKeepsItsRealPath )
+{
+    const sw::AbsolutePath root    = sw::test::makeScratchPath( "junctionguard" );
+    const sw::AbsolutePath content = root.join( "content" );
+    const sw::AbsolutePath other   = root.join( "other" );
+    const sw::AbsolutePath guarded = root.join( "guarded" ); // 지킬 폴더 — `content` 를 가리키는 정션
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( content ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( other ).has_value() );
+    SW_REQUIRE_TRUE( TestFileWindowsInternal::makeMountPoint( guarded, content ) );
+
+    const sw::ResolvedFolder                resolved = sw::ResolvedFolder::resolve( guarded );
+    const sw::expected<sw::FileWriteTarget> direct   = sw::FileWriteTarget::open( content.join( "asset.txt" ) ); // 글은 지킬 폴더 밖, 실제 자리는 그 대상 아래
+    SW_REQUIRE_TRUE( direct.has_value() );
+    SW_EXPECT_TRUE( direct->canReach( guarded, sw::RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_TRUE( direct->canReach( resolved, sw::RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_FALSE( direct->isUnder( resolved, sw::RootInclusion::ExcludeRoot ) ); // 가두기는 글도 그 폴더 아래여야 한다
+
+    // 정션을 다른 곳으로 바꾼다 — 경로 판은 지금 자리로 다시 풀고, 미리 푼 판은 만든 때의 자리 그대로다
+    SW_REQUIRE_TRUE( sw::FileUtil::removeFolder( guarded ).has_value() );
+    SW_REQUIRE_TRUE( TestFileWindowsInternal::makeMountPoint( guarded, other ) );
+    SW_EXPECT_FALSE( direct->canReach( guarded, sw::RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_TRUE( direct->canReach( resolved, sw::RootInclusion::ExcludeRoot ) );
+}
+
+/**
  * @brief [FileTest] 판정 뒤 쥔 폴더를 옮기고 그 이름에 밖을 가리키는 정션를 놓아도 자식 만들기 · 복사 · 폴더 만들기는 옮겨 간 쥔 폴더 안에서 일어난다.
  * @details 쥔 폴더 핸들은 지우기 공유를 열어 두어 이름 바꾸기를 막지 않는다. 자식 연산이 쥔 폴더 핸들 기준으로 열어야 막힌다.
  *          변이: 자식 연산이 `parent._realPath` 에 이름을 붙인 경로로 다시 열면 바꿔 놓은 정션를 따라 `outside` 아래에 만들어(또는 만든 뒤 자리 검사로 실패해) 진다.
@@ -292,7 +320,7 @@ SW_TEST_CASE( FileTest, LongPathBeyondMaxPathIsWrittenAndRead )
     const sw::AbsolutePath shortRoot = sw::test::makeScratchPath( "SwLongPathRoot" );
     sw::string             relativePath;
     SW_REQUIRE_TRUE( sw::FileUtil::makeRelativePath( shortRoot, filePath, relativePath ) );
-    SW_EXPECT_EQUAL( filePath.str().substr( shortRoot.str().size() + 1 ), sw::PathText::normalizeSeparators( relativePath ) );
+    SW_EXPECT_EQUAL( filePath.str().substr( shortRoot.str().size() + 1 ), sw::PathUtil::normalizeSeparators( relativePath ) );
 }
 
 /**

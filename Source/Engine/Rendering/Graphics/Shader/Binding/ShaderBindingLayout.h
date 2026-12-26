@@ -45,7 +45,7 @@ namespace sw
     /**
      * @struct ShaderEngineCbMember
      * @brief 엔진 CB 멤버 하나를 채우는 데 필요한 정보입니다. 드로우 전에 미리 계산해 둡니다.
-     * @details 멤버 이름의 `hashed_string`(전역 intern 테이블 조회)과 bindless 번호 칸 대조(`shaderslot::tryParseBindlessIndexField`)는
+     * @details 멤버 이름의 `hashed_string`(전역 intern 테이블 조회)과 bindless 번호 칸 대조(`shaderslot::BindlessIndexField::tryParse`)는
      *          레이아웃에만 달린 값이라 드로우마다 하지 않고 PSO 마다 한 번 계산합니다.
      */
     struct ShaderEngineCbMember
@@ -70,6 +70,7 @@ namespace sw
         uint32                       _size{ 0 };                    ///< 버퍼 바이트(선언 크기와 멤버 끝 중 큰 쪽)
         uint64                       _layoutHash{ 0 };              ///< 멤버 키 · 오프셋 · 크기의 해시. 같으면 같은 값에서 같은 바이트가 나온다
         bool                         _bReadsMaterialIndex{ false }; ///< 머티리얼 버퍼의 번호 칸이 있다(`FrameResourceRegistry::getNonMaterialVersion`)
+        bool                         _bHasIndexField{ false };      ///< bindless 번호 칸이 하나라도 있다 — 바이트가 값뿐 아니라 패스의 레지스트리에도 달렸다(뷰 · 프레임 버퍼에는 없다)
 
         bool isEmpty() const { return _size == 0; }
     };
@@ -129,6 +130,12 @@ namespace sw
          *          (언리얼이 깊이 패스에서 불투명 머티리얼을 기본 머티리얼로 바꿔 커맨드를 합치는 자리).
          */
         bool usesMaterialData() const { return _bUsesMaterialData == SW_TRUE; }
+        /**
+         * @brief @p packed 의 선언대로 싼 머티리얼 데이터(구조 버퍼 원소 · 머티리얼 CB)를 이 레이아웃의 셰이더가 읽어도 값이 맞는지입니다.
+         * @details 이 셰이더가 읽지 않는 버퍼는 견주지 않는다. 읽는 버퍼는 @p packed 에도 있고 크기와 멤버(이름 · 오프셋 · 크기 · 형식)가 같아야 한다.
+         *          핫 리로드가 머티리얼을 새 구조로 다시 싼 뒤에 옛 PSO 로 되돌려도 되는지 가른다(`RenderPSOCache::restore*PSO`).
+         */
+        [[nodiscard]] bool canReadMaterialDataPackedFor( const ShaderBindingLayout& packed ) const;
         /** @brief 엔진 구조 버퍼 슬롯의 바인딩 목록입니다. */
         const vector<ShaderResourceBindOp>& getResourceBindOps() const { return _listResourceBindOp; }
 

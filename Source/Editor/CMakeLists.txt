@@ -23,13 +23,11 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_D
 # imgui 링크가 없는 부분(`*Model`)이 짓는다.
 
 # EditorUITest(ImGui 컨텍스트만 있으면 도는 테스트)가 EditorModule 대신 직접 컴파일하는 에디터 파일. 이 파일들의 주인이 목록을 선언하고 테스트는 속성만 읽는다(`SW_EDITOR_UI_TEST_SOURCES`).
-# 폴더(Common/Backend/Platform)는 폴더째 모아 새 플랫폼 백엔드가 저절로 따라오고(못 지으면 링크 오류로 드러난다), 폴더로 가를 수 없는 최상위 두 파일만 이름을 적는다 -
-# 같은 폴더의 EditorUICaptureSubsystem · DrawSnapshotHandoff 는 엔진 밖 의존을 끌어 EditorUITest 가 받을 수 없고, 이 둘을 가르는 선언이 달리 없다. 이 둘이 이 목록의 유일한 손 입력이며,
+# 폴더(Common/Backend/Platform)는 폴더째 모아 새 플랫폼 백엔드가 저절로 따라오고(못 지으면 링크 오류로 드러난다), 폴더로 가를 수 없는 최상위 한 파일만 이름을 적는다 -
+# 같은 폴더의 EditorUICaptureSubsystem · DrawSnapshotHandoff 는 엔진 밖 의존을 끌어 EditorUITest 가 받을 수 없고, 그 파일을 가르는 선언이 달리 없다. 그 파일이 이 목록의 유일한 손 입력이며,
 # 없어지면 구성이 멈춘다. `Render/` 는 RHI 디바이스가 필요해 뺀다.
 sw_glob_source_tree(list_editor_ui_test_source "${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/Platform/*.cpp")
-list(APPEND list_editor_ui_test_source
-	"${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/ScopedImGuiOSInputFilter.cpp"
-	"${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/ImGuiKeyForward.cpp")
+list(APPEND list_editor_ui_test_source "${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/ImGuiKeyForward.cpp")
 foreach(source IN LISTS list_editor_ui_test_source)
 	if(NOT source IN_LIST list_editor_all_source)
 		sw_log(Module FATAL_ERROR "EditorUITest: ${source} is not an Editor source (SW_EDITOR_UI_TEST_SOURCES in Source/Editor/CMakeLists.txt)")
@@ -88,31 +86,25 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 			list(APPEND editor_part_model_source_${layer_number} ${layer_model_source})
 			# `Model` 밖 파일은 모두 MVVM View 부분이 짓는다(2-2). 빠짐 표(`[panelViewExempt]`)의 층 · 경로와
 			# 테스트(SW_TEST_SOURCE_REGEX — 패널 상태를 만들어 보는 쪽이라 View 가 아니다)만 `EditorLayer<N>View` 로 간다.
-			foreach(view_source IN LISTS layer_view_source)
-				sw_get_module_relative_path(view_relative "${CMAKE_CURRENT_SOURCE_DIR}" "${view_source}")
-				set(is_mvvm_view TRUE)
-				if(view_source MATCHES "${SW_TEST_SOURCE_REGEX}")
-					set(is_mvvm_view FALSE)
-				elseif(layer IN_LIST SW_EDITOR_MVVM_VIEW_EXEMPT_LAYERS)
-					set(is_mvvm_view FALSE)
+			# 파일마다 빠짐 줄을 돌지 않고 층마다 목록으로 가른다(파일 수 × 줄 수만큼 돌던 자리다). 두 목록의 차례는 받은 차례 그대로다.
+			set(layer_mvvm_view_source "${layer_view_source}")
+			list(FILTER layer_mvvm_view_source EXCLUDE REGEX "${SW_TEST_SOURCE_REGEX}")
+			if(layer IN_LIST SW_EDITOR_MVVM_VIEW_EXEMPT_LAYERS)
+				if(layer_mvvm_view_source)
 					list(APPEND list_editor_view_exempt_used "${layer}")
-				else()
-					foreach(view_path IN LISTS SW_EDITOR_MVVM_VIEW_EXEMPT_PATHS)
-						string(FIND "${view_relative}/" "${view_path}/" view_position)
-						if(view_position EQUAL 0)
-							set(is_mvvm_view FALSE)
-							list(APPEND list_editor_view_exempt_used "${view_path}")
-							break()
-						endif()
-					endforeach()
 				endif()
-				if(is_mvvm_view)
-					list(APPEND editor_part_mvvm_view_source_${layer_number} "${view_source}")
-					math(EXPR editor_mvvm_view_count "${editor_mvvm_view_count} + 1")
-				else()
-					list(APPEND editor_part_view_source_${layer_number} "${view_source}")
-				endif()
-			endforeach()
+				set(layer_mvvm_view_source "")
+			else()
+				sw_remove_paths_under(layer_mvvm_view_source list_view_path_used "${CMAKE_CURRENT_SOURCE_DIR}" "${SW_EDITOR_MVVM_VIEW_EXEMPT_PATHS}" ${layer_mvvm_view_source})
+				list(APPEND list_editor_view_exempt_used ${list_view_path_used})
+			endif()
+			if(layer_mvvm_view_source)
+				list(REMOVE_ITEM layer_view_source ${layer_mvvm_view_source})
+			endif()
+			list(APPEND editor_part_mvvm_view_source_${layer_number} ${layer_mvvm_view_source})
+			list(APPEND editor_part_view_source_${layer_number} ${layer_view_source})
+			list(LENGTH layer_mvvm_view_source layer_mvvm_view_count)
+			math(EXPR editor_mvvm_view_count "${editor_mvvm_view_count} + ${layer_mvvm_view_count}")
 		endif()
 	endforeach()
 	list(APPEND list_editor_part_source ${editor_part_model_source_${layer_number}} ${editor_part_view_source_${layer_number}} ${editor_part_mvvm_view_source_${layer_number}})

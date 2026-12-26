@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ArmorLayerFragment.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"

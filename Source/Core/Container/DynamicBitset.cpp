@@ -256,7 +256,7 @@ namespace sw
         const size_t blockCount = _listBlock.size();
         if ( blockShift > 0 )
         {
-            std::memmove( pBlock + blockShift, pBlock, ( blockCount - blockShift ) * sizeof( BlockType ) );
+            Memory::move( pBlock + blockShift, pBlock, ( blockCount - blockShift ) * sizeof( BlockType ) );
             std::fill( pBlock, pBlock + blockShift, static_cast<BlockType>( 0 ) );
         }
 
@@ -294,7 +294,7 @@ namespace sw
         const size_t keptCount  = blockCount - blockShift;
         if ( blockShift > 0 )
         {
-            std::memmove( pBlock, pBlock + blockShift, keptCount * sizeof( BlockType ) );
+            Memory::move( pBlock, pBlock + blockShift, keptCount * sizeof( BlockType ) );
             std::fill( pBlock + keptCount, pBlock + blockCount, static_cast<BlockType>( 0 ) );
         }
 

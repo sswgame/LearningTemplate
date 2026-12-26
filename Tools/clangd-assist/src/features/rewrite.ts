@@ -8,7 +8,7 @@ export type Rewrite = 'toIf' | 'toConditional' | 'mergeIf' | 'invertIf' | 'deMor
 
 interface Context { document: Document; root: Tree; offset: number; indentUnit: string; eol: string; edits: Edits; gap: string; pad: string }
 
-/** 새로 쓰는 괄호는 파일의 첫 `if` 표기를 따른다(`gap` 은 `if` 와 `(` 사이, `pad` 는 괄호 안). */
+/** 새로 쓰는 괄호는 파일의 첫 `if` 표기를 따른다(`gap` 은 `if` 와 `(` 사이, `pad` 는 괄호 안). `if` 가 없는 파일은 `if ( x )`. */
 const group = (context: Context, inner: string): string => `(${context.pad}${inner}${context.pad})`;
 const ifHead = (context: Context, condition: string): string => `if${context.gap}${group(context, condition)}`;
 
@@ -237,7 +237,7 @@ export async function rewrite(host: Host, uri: string, position: Position, kind:
     const document = await session.document(uri);
     const style = /\bif\b([ \t]*)\(([ \t]*)/.exec(maskCode(document.text));
     const context: Context = {
-        gap: style?.[1] ?? '', pad: style?.[2] ?? ' ',
+        gap: style?.[1] ?? ' ', pad: style?.[2] ?? ' ',
         document, root: await treeOf(session, document), offset: document.lines.offsetAt(position),
         indentUnit, eol: eolOf(document.text), edits: new Edits(),
     };

@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.config_file import ConfigError, require_config  # noqa: E402
-from lint.rules.json_duplicate_keys.json_duplicate_keys import JsonDuplicateKeysRule, find_duplicate_key  # noqa: E402
+from lint.rules.json_duplicate_keys import JsonDuplicateKeysRule, find_duplicate_key  # noqa: E402
 
 
 class JsonDuplicateKeysTest(unittest.TestCase):
@@ -40,9 +40,9 @@ class JsonDuplicateKeysTest(unittest.TestCase):
         rule = JsonDuplicateKeysRule(Path("."))
         self.assertTrue(rule.selects("Config/Editor/EditorToolDefaults.json"))
         self.assertTrue(rule.selects("Source/Dev/Features/Economy/Server/DevFeature_Server_Economy.module.json"))
-        self.assertTrue(rule.selects("Content/common/data/a.json"))
-        self.assertTrue(rule.selects("Scripts/lint/rules/docs_shape/DocsShape.json"))
-        self.assertFalse(rule.selects("Scripts/x.json"))
+        self.assertTrue(rule.selects("Content/common/resource/data/a.json"))
+        self.assertTrue(rule.selects("Scripts/lint/tables/DocsShape.json"))
+        self.assertTrue(rule.selects("Scripts/verify/Verify.json"))
         self.assertFalse(rule.selects("Config/a.toml"))
 
 

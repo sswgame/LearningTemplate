@@ -29,6 +29,13 @@ namespace sw
             }
             return count;
         }
+
+        /** @brief 구독 표의 (채널, 타입) 칸 수입니다. */
+        static size_t getChannelCount( const EventDispatcherSubsystem& dispatcher )
+        {
+            ScopedLock<SpinLock> lock{ dispatcher._busSpinLock };
+            return dispatcher._mapChannelDispatchTable.size();
+        }
     };
 } // namespace sw
 
@@ -142,6 +149,21 @@ namespace
 
         SW_DECLARE_GAMEPLAY_EVENT( OverAlignedEvent );
     };
+
+    /** @brief `PushOnDestroyEvent` 가 사라질 때 닫기 이벤트를 넣을 디스패처입니다. 버리는 호출 동안만 걸어 둔다(그 밖의 사본 소멸은 아무것도 넣지 않는다). */
+    sw::EventDispatcherSubsystem* s_pPushOnDestroyTarget{ nullptr };
+
+    /** @brief 사라질 때 디스패처에 이벤트를 하나 더 넣는 이벤트 — 큐를 버리는 길이 소멸자를 큐 잠금 밖에서 부르는지 본다. */
+    struct PushOnDestroyEvent final : sw::EventBase
+    {
+        ~PushOnDestroyEvent() override
+        {
+            if ( s_pPushOnDestroyTarget != nullptr )
+                s_pPushOnDestroyTarget->push( CloseProbeEvent{} );
+        }
+
+        SW_DECLARE_GAMEPLAY_EVENT( PushOnDestroyEvent );
+    };
 } // namespace
 
 /**
@@ -159,7 +181,7 @@ SW_TEST_CASE( EventTest, SameNameInAnotherNamespaceIsAnotherEvent )
     const sw::Subscription       subscription   = dispatcher.subscribe<SameNameProbeA::SameNameEvent>( [&receivedCountA]( const SameNameProbeA::SameNameEvent& ) { ++receivedCountA; } );
     dispatcher.publish( eventB );
     dispatcher.push( eventB );
-    dispatcher.processEvents();
+    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
     SW_EXPECT_EQUAL( 0u, receivedCountA );
     dispatcher.publish( eventA );
     SW_EXPECT_EQUAL( 1u, receivedCountA );
@@ -263,7 +285,7 @@ SW_TEST_CASE( EventTest, QueuedEventsDispatchInPushOrder )
     }
     SW_EXPECT_EQUAL( size_t{ 4 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
 
-    dispatcher.processEvents();
+    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
     SW_REQUIRE_EQUAL( size_t{ 4 }, listWidth.size() );
     for ( int32 index = 0; index < 4; ++index )
     {
@@ -334,7 +356,7 @@ SW_TEST_CASE( EventTest, FrameAllocatorOverflowFallback )
 
     SW_EXPECT_EQUAL( 0, receivedCount );
 
-    dispatcher.processEvents();
+    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
 
     SW_EXPECT_EQUAL( kTotalEvents, receivedCount );
     SW_EXPECT_EQUAL( kTotalEvents - 1, lastReceivedIndex );
@@ -363,7 +385,7 @@ SW_TEST_CASE( EventTest, OverflowBlockKeepsEventAlignment )
     {
         dispatcher.push( OverAlignedEvent{} );
     }
-    dispatcher.processEvents();
+    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
 
     SW_EXPECT_EQUAL( kTotalEvents, receivedCount );
     SW_EXPECT_EQUAL( 0, misalignedCount );
@@ -387,7 +409,7 @@ SW_TEST_CASE( EventTest, ReentrantProcessEventsIsRefused )
         lastWidth = e._width;
         if ( e._width == 0 )
         {
-            dispatcher.processEvents();
+            dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
             dispatcher.clear();
         }
     } );
@@ -398,7 +420,7 @@ SW_TEST_CASE( EventTest, ReentrantProcessEventsIsRefused )
         evt._width = index;
         dispatcher.push( evt );
     }
-    dispatcher.processEvents();
+    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
 
     SW_EXPECT_EQUAL( 3, receivedCount );
     SW_EXPECT_EQUAL( 2, lastWidth );
@@ -452,11 +474,11 @@ SW_TEST_CASE( EventTest, GameInstanceEndDropsQueuedEventsAndKeepsSubscriptions )
     dispatcher.resetGameInstanceState( sw::GameInstanceBoundary::Ended );
     SW_EXPECT_TRUE( dispatcher.findGameInstanceStateName() == nullptr );
     SW_EXPECT_EQUAL( 0, DestructorCountingEvent::s_liveCount );
-    dispatcher.processEvents();
+    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
     SW_EXPECT_EQUAL( 0u, receivedCount );
 
     dispatcher.push( DestructorCountingEvent{} );
-    dispatcher.processEvents();
+    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
     SW_EXPECT_EQUAL( 1u, receivedCount );
 }
 
@@ -524,7 +546,7 @@ SW_TEST_CASE( EventTest, PushFromWorkerThreadsReachesPollingThread )
 
     SW_EXPECT_EQUAL( static_cast<size_t>( kThreadCount * kEventsPerThread ), sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
 
-    dispatcher.processEvents();
+    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
 
     SW_EXPECT_EQUAL( kThreadCount * kEventsPerThread, receivedCount );
     SW_EXPECT_EQUAL( kThreadCount * kEventsPerThread, widthSum );
@@ -548,7 +570,7 @@ SW_TEST_CASE( EventTest, BusThreadIsTheThreadThatProcessesEvents )
     SW_EXPECT_TRUE( bOtherThreadBeforeOwner );
     SW_EXPECT_TRUE( dispatcher.isBusThread() );
 
-    dispatcher.processEvents(); // 이 스레드가 주인이 된다
+    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } ); // 이 스레드가 주인이 된다
     SW_EXPECT_TRUE( dispatcher.isBusThread() );
     bool       bOtherThreadAfterOwner = true;
     sw::thread after( sw::ThreadTestAccess::getKey(), "TestWorker", [&dispatcher, &bOtherThreadAfterOwner]()
@@ -577,6 +599,52 @@ SW_TEST_CASE( EventTest, CopiedEventStartsUnlinked )
     CloseProbeEvent* pMoved = sw_placement_new( arrStorage ) CloseProbeEvent( std::move( moveSource ) );
     SW_EXPECT_TRUE( pMoved->_next == nullptr );
     pMoved->~CloseProbeEvent();
+}
+
+/**
+ * @brief 큐를 버리는 길(`discardQueuedEvents` · `clear`)은 이벤트의 소멸자를 큐 잠금 밖에서 부른다 — 소멸자가 다시 `push` 해도 멈추지 않는다(감사 G)
+ * @details 잠금 안에서 부르던 때는 소멸자의 `push` 가 재귀하지 않는 큐 잠금을 다시 잡아 그 자리에서 멈췄다. 소멸자가 넣은 이벤트는 큐에 남고,
+ *          `clear` 는 그 이벤트가 든 아레나를 풀지 않는다(다음 `processEvents` 가 온전한 이벤트를 나눈다).
+ */
+SW_TEST_CASE( EventTest, DiscardingRunsEventDestructorsOutsideTheQueueLock )
+{
+    sw::EventDispatcherSubsystem dispatcher;
+    dispatcher.push( PushOnDestroyEvent{} );
+    SW_EXPECT_EQUAL( size_t{ 1 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
+
+    s_pPushOnDestroyTarget = &dispatcher;
+    dispatcher.discardQueuedEvents();
+    s_pPushOnDestroyTarget = nullptr;
+    SW_EXPECT_EQUAL( size_t{ 1 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) ); // 소멸자가 넣은 닫기 이벤트
+
+    dispatcher.push( PushOnDestroyEvent{} );
+    s_pPushOnDestroyTarget = &dispatcher;
+    dispatcher.clear();
+    s_pPushOnDestroyTarget = nullptr;
+    SW_EXPECT_EQUAL( size_t{ 1 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
+
+    uint32                 receivedCount = 0;
+    const sw::Subscription subscription  = dispatcher.subscribe<CloseProbeEvent>( [&receivedCount]( const CloseProbeEvent& ) { ++receivedCount; } );
+    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+    SW_EXPECT_EQUAL( 1u, receivedCount );
+    SW_EXPECT_EQUAL( size_t{ 0 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
+}
+
+/**
+ * @brief 구독자가 없는 채널에 발행해도 구독 표에 빈 칸이 생기지 않는다 — 뒤에 구독하면 그때부터 받는다(감사 H)
+ */
+SW_TEST_CASE( EventTest, PublishWithoutSubscribersLeavesNoChannelEntry )
+{
+    sw::EventDispatcherSubsystem dispatcher;
+    const sw::hashed_string      channel{ "EventTestUnsubscribedChannel" };
+    dispatcher.publish( channel, CloseProbeEvent{} );
+    SW_EXPECT_EQUAL( size_t{ 0 }, sw::EventDispatcherSubsystemTestAccess::getChannelCount( dispatcher ) );
+
+    uint32                 receivedCount = 0;
+    const sw::Subscription subscription  = dispatcher.subscribe<CloseProbeEvent>( channel, [&receivedCount]( const CloseProbeEvent& ) { ++receivedCount; } );
+    SW_EXPECT_EQUAL( size_t{ 1 }, sw::EventDispatcherSubsystemTestAccess::getChannelCount( dispatcher ) );
+    dispatcher.publish( channel, CloseProbeEvent{} );
+    SW_EXPECT_EQUAL( 1u, receivedCount );
 }
 
 SW_TEST_FILE_END()

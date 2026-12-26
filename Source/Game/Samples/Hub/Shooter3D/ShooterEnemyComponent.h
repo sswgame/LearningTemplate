@@ -57,7 +57,7 @@ namespace sw
      *          판단(쫓기 · 멈추기 · 휘두를지)은 AI 조종자가 하고, 여기는 폰의 의도만 읽습니다: 쫓는 단계에서 몸 이동을 한 걸음 부르고, 몸 요를 조종 요 쪽으로 돌리고,
      *          `Attack` 이 눌려 있으면 휘두르기 간격마다 휘두릅니다. 기본 틱 그룹(`DuringPhysics`)에서 디렉터가 적은 플레이어 위치 · 막는 상자를 읽고 자기 오브젝트에만
      *          씁니다(위치 · 요 · 애니메이터 파라미터 · HP 바 — 체력 원천 알림 `notifyHealthChanged`). 내비메시 에이전트(`SteerOnly`)는 그 위치를 다음 갱신에서 받는다.
-     *          애니메이터 그래프(`data/anim/skeleton.animgraph.xml`)는 파라미터 `Move`(0 서기 · 1 걷기 · 2 달리기) ·
+     *          애니메이터 그래프(`animation/skeleton_warrior/skeleton.animgraph.xml`)는 파라미터 `Move`(0 서기 · 1 걷기 · 2 달리기) ·
      *          `Attack` · `Hit`(트리거) · `Dead` 로 움직입니다. 플레이어를 때리는 것은 다른 오브젝트에 쓰는 일이라 틱 뒤로 미룹니다.
      *          휘두름이 맞는 시각은 클립 데이터다 — 클립 알림 `Impact` → 알림 표(`characters/skeleton_minion/skeleton_minion.notifies.xml`)의 `AbilityEvent` →
      *          알림 사건(`GameObjectEvents::_animationNotify`)이 이벤트 `_attackHitEvent` 를 주면 다음 틱에 손이 닿는지 보고 때린다. 휘두름이 끝날 때까지 이벤트가 없으면 데이터 오류로 알린다.
@@ -110,12 +110,15 @@ namespace sw
          */
         [[nodiscard]] bool launchRestored( GameObjectHandle gameMode );
         /**
-         * @brief 네트 클라이언트의 복제 모습으로 세웁니다(게임 스레드). 규칙은 돌지 않는다 — 판단 · 체력 · 맞음은 서버 몫이고, 자리와 단계를 서버가 보낸 값으로 받아(`setReplicatedPose`) 그리기와 히트박스만 맡는다.
+         * @brief 네트 클라이언트의 복제 모습으로 세웁니다(게임 스레드). 규칙은 돌지 않는다 — 판단 · 맞음은 서버 몫이고, 자리 · 단계 · 체력을 서버가 보낸 값으로 받아(`setReplicatedPose` · `setReplicatedHealth`) 그리기와 히트박스만 맡는다.
          * @details 언리얼의 Simulated Proxy 자리다. 폰의 자동 빙의는 끈다(AI 조종자가 서지 않는다).
          */
         void launchReplica( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw );
         /** @brief 복제 모습의 이번 프레임 자리 · 속도 · 요 · 단계입니다(감독이 화면 시각의 표본으로 부른다). 속도는 두 스냅샷에서 낸 것이다 — 화면 자리 차이로 재지 않는다. */
         void setReplicatedPose( const AbsolutePosition& position, const float3& velocity, float32 yaw, ShooterEnemyPhase phase );
+
+        /** @brief 복제 모습의 체력을 서버 값으로 맞춥니다(게임 스레드). 달라졌으면 HP 바에 알립니다. */
+        void setReplicatedHealth( float32 health, float32 maxHealth );
 
         bool isAlive() const { return _bLaunched == SW_TRUE && _healthStateMachine.isAlive(); }
         bool isDead() const { return _bLaunched == SW_TRUE && _healthStateMachine.isAlive() == false; }
@@ -143,13 +146,18 @@ namespace sw
         /** @brief 시체를 듭니다(메시를 감춥니다). 게임 스레드, 틱 밖. */
         void pickUpCorpse();
         /** @brief 든 시체를 @p position 에 내려놓습니다(시체 시간은 처음부터). 들고 있지 않으면 아무것도 하지 않습니다. 게임 스레드, 틱 밖. */
-        void              dropCorpse( const AbsolutePosition& position );
+        void dropCorpse( const AbsolutePosition& position );
+        FUNCTION( Watch = "Shooter.EnemyPhase", Tooltip = "What the shooter enemy on target is doing (Rising, Chasing, Attacking, Staggered, Dying)" )
         ShooterEnemyPhase getPhase() const { return _phase; }
-        float32           getYaw() const { return _yaw; }
+        FUNCTION( Watch = "Shooter.EnemyHealth", Tooltip = "Health of the shooter enemy on target" )
+        float32 getHealth() const { return _healthStateMachine.getHealth(); }
+        float32 getYaw() const { return _yaw; }
         /** @brief 발 위치입니다(몸 이동의 위치 — 틱마다 옮겨 적는다). */
         AbsolutePosition getPosition() const { return AbsolutePosition{ _position }; }
         float32          getRadius() const { return _radius; }
         float32          getHeight() const { return _height; }
+        /** @brief 발에서 겨눌 몸통까지의 높이(m)입니다. 다리로 선 큰 적은 몸통이 사람 키 위에 있어 종류마다 다르다. */
+        float32 getChestHeight() const { return _height * _chestFraction; }
         /** @brief 휘두르기를 시작하고 맞히는 거리입니다(AI 조종자가 `Attack` 을 누르는 거리). */
         float32 getReach() const { return _reach; }
         /** @brief 손 닿는 거리의 이 비율 안이면 멈춰 섭니다(내비 에이전트 정지 거리와 AI 조종자가 같이 읽습니다). */
@@ -194,6 +202,8 @@ namespace sw
         float32 _radius{ 0.45f };
         PROPERTY( Category = "Enemy", DisplayName = "Height", Tooltip = "Top of the hit capsule above the feet", Min = 0.0, Units = m )
         float32 _height{ 2.0f };
+        PROPERTY( Category = "Enemy", DisplayName = "Chest Fraction", Tooltip = "Where the torso is, as a fraction of the height - auto play, aim assist and the aim cheat aim here", Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _chestFraction{ 0.55f };
         PROPERTY( Category = "Enemy", DisplayName = "Reach", Tooltip = "Starts a swing inside this distance", Min = 0.0, Units = m )
         float32 _reach{ 1.7f };
         PROPERTY( Category = "Enemy", DisplayName = "Stop Fraction", Tooltip = "Fraction of the reach at which the enemy stops walking (navmesh stopping distance and AI stop)", Min = 0.0, Max = 1.0, Units = ratio )

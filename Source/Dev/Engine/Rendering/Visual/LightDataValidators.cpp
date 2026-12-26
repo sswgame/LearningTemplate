@@ -52,16 +52,16 @@ namespace sw
                 const bool                      bNoExtent = half._x <= 0.0f || half._y <= 0.0f || half._z <= 0.0f;
                 if ( bNoExtent )
                     context.addError( "Extent is 0 on some axis - no surface is inside the probe box" );
-                if ( probe.getProbeDataPath().empty() )
+                if ( probe.getProbeDataPath().empty() && probe.isRealtime() == false )
                     context.addWarning( "Reflection probe is not baked - it gives no reflection" );
             }
         };
     } // namespace
 } // namespace sw
 
-SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorRegistrar, LightProbeVolumeProbeData, "LightProbeVolumeComponent._probeDataPath",
-                        &::sw::findStaticType<::sw::LightProbeVolumeComponent>, "_probeDataPath", &::sw::LightDataValidatorsInternal::validateLightProbeVolume );
-SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorRegistrar, PointLightRadius, "PointLightComponent._radius", &::sw::findStaticType<::sw::PointLightComponent>,
+SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorAutoRegister, LightProbeVolumeProbeData, "LightProbeVolumeComponent._probeDataPath",
+                        &::sw::TypeCastUtil::findStaticType<::sw::LightProbeVolumeComponent>, "_probeDataPath", &::sw::LightDataValidatorsInternal::validateLightProbeVolume );
+SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorAutoRegister, PointLightRadius, "PointLightComponent._radius", &::sw::TypeCastUtil::findStaticType<::sw::PointLightComponent>,
                         "_radius", &::sw::LightDataValidatorsInternal::validatePointLightRadius );
-SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorRegistrar, ReflectionProbeProbeData, "ReflectionProbeComponent._probeDataPath",
-                        &::sw::findStaticType<::sw::ReflectionProbeComponent>, "_probeDataPath", &::sw::LightDataValidatorsInternal::validateReflectionProbe );
+SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorAutoRegister, ReflectionProbeProbeData, "ReflectionProbeComponent._probeDataPath",
+                        &::sw::TypeCastUtil::findStaticType<::sw::ReflectionProbeComponent>, "_probeDataPath", &::sw::LightDataValidatorsInternal::validateReflectionProbe );

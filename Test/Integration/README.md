@@ -1,11 +1,11 @@
 # Test/Integration — 단위 테스트
 
-GPU 없이 되는 확인은 `SW_TEST_CASE` 로 쓰고(위치는 [FolderLayout](../../docs/agents/FolderLayout.md) 3 절) `App --test` 한 번이 모두 돈다. 그림 · 입력 · 씬이 돌아야 하는 확인은 시나리오다([Scenario/README](Scenario/README.md)). 이 폴더(`Test/Integration/`)는 CTest 항목 등록과, 실행 파일을 띄워 보는 항목(시나리오 체인 · 넷 · 퍼즈 · 팩 · 셰이더 · 빌드 · 명령줄 · 도구 · 리플렉션 파서)의 `cmake -P` 드라이버 · 픽스처를 둔다. 지킬 규칙은 [Testing](../../docs/agents/Testing.md).
+이 폴더는 CTest 항목 등록과, 실행 파일을 띄워 보는 항목의 `cmake -P` 드라이버 · 픽스처를 둔다. 시나리오는 [Scenario/README](Scenario/README.md), 지킬 규칙은 [Testing](../../docs/agents/Testing.md).
 
 | 확인할 것 | 쓰는 곳 | 도는 방법 |
 |---|---|---|
-| 순수 식 · 형식 · 파일 형식 · 등록표 · 엔진 서비스(창 · GPU 없음) | `Test<이름>.cpp`(위치는 FolderLayout 3 절) | `App --test`(`ctest -L nogpu`) |
-| 화면 · 입력 · 씬 · 백엔드 | `Content_Dev/automation/<묶음>/<이름>.scenario.xml` | `App -scenario=<에셋 경로> -unattended`(`ctest -L hostgpu`) |
+| 순수 식 · 형식 · 파일 형식 · 등록표 · 엔진 서비스(창 · GPU 없음) | `Test<이름>.cpp`(위치는 [FolderLayout](../../docs/agents/FolderLayout.md) 3 절) | `App --test`(`ctest -L nogpu`) |
+| 화면 · 입력 · 씬 · 백엔드 | `Content/<도메인>/dev/automation/<묶음>/<이름>.scenario.xml` | `App -scenario=<에셋 경로> -unattended`(`ctest -L hostgpu`) |
 
 모든 ctest 항목은 먼저 `Import.assets`(텍스처 · 모델 · 높이장, 고정 단계 `ImportedAssets`)를 거친다. 스탬프가 낡은 원본만 다시 임포트하므로 형식 · 임포터 판을 올린 묶음도 손으로 임포트하지 않는다.
 
@@ -33,8 +33,7 @@ SW_TEST_CASE( Base64UtilTest, URLAlphabetHasNoPaddingAndRoundTrips )
 SW_TEST_FILE_END()
 ```
 
-- 파일은 FolderLayout 3 절의 자리에 두고 개발 구성에서 그 모듈과 함께 짓는다(Core · Engine · GameFramework · 키트 · 게임). 등록 목록은 없다. 배포 구성은 `Test/` 를 훑지 않는다.
-- 테스트 `.cpp` 도 유니티 묶음에 든다. `#include` 뒤 본문을 `SW_TEST_FILE_BEGIN( 파일 줄기 )` … `SW_TEST_FILE_END()` 로 감싼다(케이스 선언은 감싸개 밖에서 컴파일되지 않는다). `::sw` 에 있어야 하는 선언(리플렉션 형식 · friend 창구 · 특수화 · 헤더 형식의 줄 밖 정의)만 감싸개 밖에 둔다.
+- 파일 자리는 FolderLayout 3 절이고 등록 목록은 없다. 유니티 묶음 감싸개(`SW_TEST_FILE_BEGIN`) 규칙은 [Testing](../../docs/agents/Testing.md) "단위 테스트" 이고, 헤더 형식의 줄 밖 정의도 감싸개 밖에 둔다.
 - 단언: `SW_EXPECT_TRUE` · `SW_EXPECT_FALSE` · `SW_EXPECT_EQUAL` · `SW_EXPECT_NEAR` · `SW_EXPECT_SNAPSHOT( 이름, 글 )`(케이스 옆 `Snapshots/<케이스>.<이름>.txt` 와 비교), `SW_REQUIRE_TRUE` · `SW_REQUIRE_EQUAL`(실패하면 케이스 끝).
 - 케이스가 일부러 내는 Warning · Error 는 로그 id 로 `SW_EXPECT_LOG( "영역.사건" )` 에 적는다. 쓰기는 `test::makeScratchPath( "이름" )` 폴더에만 한다.
 - 엔진 서비스(`engine::getSubsystem<T>()`)는 그대로 쓴다. 케이스는 헤드리스로 선 엔진 위에서 돈다.
@@ -91,13 +90,14 @@ App --test --test-run-disabled              # 꺼 둔 케이스도
 
 - 키트 · 게임 케이스는 그 키트를 올린 프로세스에서만 등록된다. 게임(Hub 하나)이 싣는 키트의 케이스와 게임이 쓰지 않는 키트(`SW_BUILD_UNUSED_KITS`, Release)의 케이스는 ctest `UnitTests` 에 든다. Debug 는 활성 게임이 싣지 않는 키트를 짓지 않으니 키트를 고친 묶음은 Release 가 확인한다.
 - 온라인 키트는 `UnitTests.OnlineKits`(OnlineLoadBot `-test`, Release)가 돌린다.
+- 온라인 부하는 `OnlineLoadBot.load.<시나리오>.x<봇 수>`(라벨 `load`, 같은 프로세스 서버 · 메모리 저장소)다. 시나리오 JSON 의 `_clients` 가 작은 규모이고 봇의 `--clients=N` 이 규모와 도착률을 함께 바꾼다. 단계의 기다림 합은 `_duration`(도착률이면 `_gracefulStop`)보다 짧아야 한다. 시한에 끊긴 봇은 하나마다 `run.timeout` 오류다.
 - 에디터 케이스(경로에 `/Editor/`)는 `App --test` 에 없다. `App --test-editor -unattended`(ctest `UnitTests.Editor`, nogpu)가 창 · GPU 없이 에디터 인스턴스를 세워 돈다. 에디터 화면(활성 씬 · 프레임)이 있어야 하는 케이스만 태그 `editorApp` 을 붙인다. 그 케이스는 `Scenario.editor` 의 `<EditorSelfTest>` 가 에디터 프레임 안에서 자체 테스트와 함께 돈다.
 
 ## 하네스
 
 - 네트워크: Core 엔드포인트는 `LoopbackCluster`, 온라인 키트 끝단은 `OnlineTestFixture`(호스트 + 클라이언트, 키트 서버 쪽은 같은 프로토콜 항목의 가짜).
 - 그 밖: `FakeRHIDevice` · `FakeFontRasterizer` · `FakeWindow`, 자식 프로세스는 `Core/Process` · 크래시 보고.
-- 화면이 있어야 하는 것은 시나리오가 맡는다: `UIPreviewViewModel`(`editor/ui_preview` · `ui_preview_designer`), 섀도 복사본의 성공 길(핫 리로드 시나리오), 화면이 뜨는 게임 흐름(`loading_screen`), `Editor/Common` · `Editor/Panels` 의 그리기 코드.
+- 화면이 있어야 하는 것(UI 미리보기 · 핫 리로드 성공 길 · 화면이 뜨는 게임 흐름 · 에디터 그리기 코드)은 시나리오가 맡는다.
 
 ## 리플렉션 파서
 

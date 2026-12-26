@@ -49,7 +49,7 @@ namespace sw
         void dispatchQueuedEvents()
         {
             if ( EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>() )
-                pDispatcher->processEvents();
+                pDispatcher->processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
         }
 
         /** @brief 되감기 키입니다. 씬 스냅샷과 서브시스템 덩이(`SubsystemSimulationChunks`)는 각자 쓴 바이트 그대로입니다. */
@@ -165,7 +165,7 @@ namespace sw
         _appliedCommandBytes = 0;
         // 씬이 가진 매니저면 플레이와 같은 길(`Scene::update`)로 돈다 — 스트리밍 원점 · 프레임 카메라 · 원점 옮기기가 매니저 앞에서 선다.
         // 매니저만 돌리면 재생에서 그 셋이 빠져 키 복원으로 세운 셀을 원점이 없다며 내렸다(배포 재생 tick 1). 씬 없는 매니저(테스트 세계)는 그 일이 없다.
-        Scene* const pScene = game::findActiveScene();
+        Scene* const pScene = game::ActiveSceneUtil::findActiveScene();
         if ( pScene != nullptr && pScene->getObjectManager() == &_manager )
             pScene->update( deltaTime );
         else

@@ -18,8 +18,8 @@ SW_TEST_CASE( AnimationGraphLayerEditModelTest, NewItemsGetUniqueNames )
     SW_EXPECT_EQUAL( 1, AnimationGraphLayerEditModel::addLayer( graph ) );
     SW_EXPECT_TRUE( graph._listLayer[0]._name == hashed_string( "Layer" ) );
     SW_EXPECT_TRUE( graph._listLayer[1]._name == hashed_string( "Layer2" ) );
-    SW_EXPECT_EQUAL( 0, AnimationGraphLayerEditModel::addMask( graph ) );
-    SW_EXPECT_EQUAL( 1, AnimationGraphLayerEditModel::addMask( graph ) );
+    SW_EXPECT_EQUAL( 0, AnimationGraphLayerEditModel::addMask( graph, hashed_string{} ) );
+    SW_EXPECT_EQUAL( 1, AnimationGraphLayerEditModel::addMask( graph, hashed_string{} ) );
     SW_EXPECT_TRUE( graph._listBoneMask[1]._name == hashed_string( "Mask2" ) );
 }
 
@@ -38,7 +38,7 @@ SW_TEST_CASE( AnimationGraphLayerEditModelTest, MoveStopsAtTheEnds )
 SW_TEST_CASE( AnimationGraphLayerEditModelTest, MaskInUseIsNotRemoved )
 {
     AnimationGraphAsset graph;
-    (void)AnimationGraphLayerEditModel::addMask( graph );
+    (void)AnimationGraphLayerEditModel::addMask( graph, hashed_string{} );
     (void)AnimationGraphLayerEditModel::addLayer( graph );
     graph._listLayer[0]._maskName = graph._listBoneMask[0]._name;
     SW_EXPECT_FALSE( AnimationGraphLayerEditModel::removeMask( graph, 0 ) );
@@ -53,8 +53,8 @@ SW_TEST_CASE( AnimationGraphLayerEditModelTest, MaskRenameFollowsTheLayers )
 {
     SW_EXPECT_LOG( "AnimationGraphLayers.BoneMaskNameEmpty" );
     AnimationGraphAsset graph;
-    (void)AnimationGraphLayerEditModel::addMask( graph );
-    (void)AnimationGraphLayerEditModel::addMask( graph );
+    (void)AnimationGraphLayerEditModel::addMask( graph, hashed_string{} );
+    (void)AnimationGraphLayerEditModel::addMask( graph, hashed_string{} );
     (void)AnimationGraphLayerEditModel::addLayer( graph );
     graph._listLayer[0]._maskName = graph._listBoneMask[0]._name;
     SW_EXPECT_TRUE( AnimationGraphLayerEditModel::renameMask( graph, graph._listBoneMask[0], hashed_string( "UpperBody" ) ) );
@@ -70,14 +70,26 @@ SW_TEST_CASE( AnimationGraphLayerEditModelTest, MaskRenameFollowsTheLayers )
 // 항목이 빈 마스크(Undo 로 되살린 깨진 마스크)에서 마지막 항목을 베끼면 정의되지 않은 동작이다.
 SW_TEST_CASE( AnimationGraphLayerEditModelTest, AddEntryToEmptyMaskStartsWithTheRootBone )
 {
+    const hashed_string  rootBone( "pelvis" );
     AnimationBoneMaskDef mask;
-    AnimationGraphLayerEditModel::addMaskEntry( mask );
+    AnimationGraphLayerEditModel::addMaskEntry( mask, rootBone );
     SW_REQUIRE_EQUAL( size_t{ 1 }, mask._listEntry.size() );
-    SW_EXPECT_TRUE( mask._listEntry[0]._bone == hashed_string( "spine" ) );
+    SW_EXPECT_TRUE( mask._listEntry[0]._bone == rootBone );
     mask._listEntry[0]._weight = 0.25f;
-    AnimationGraphLayerEditModel::addMaskEntry( mask );
+    AnimationGraphLayerEditModel::addMaskEntry( mask, rootBone );
     SW_REQUIRE_EQUAL( size_t{ 2 }, mask._listEntry.size() );
     SW_EXPECT_NEAR( 0.25f, mask._listEntry[1]._weight, 1e-6f );
+}
+
+// 스켈레톤 · 클립 상태가 없어도 이름은 비지 않는다. 빈 이름이면 저장 · 되돌리기 글이 읽히지 않는다.
+SW_TEST_CASE( AnimationGraphLayerEditModelTest, NewItemsWithoutASourceStillHaveNames )
+{
+    AnimationGraphAsset graph;
+    (void)AnimationGraphLayerEditModel::addMask( graph, hashed_string{} );
+    (void)AnimationGraphLayerEditModel::addLayer( graph );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listBoneMask[0]._listEntry.size() );
+    SW_EXPECT_FALSE( graph._listBoneMask[0]._listEntry[0]._bone.empty() );
+    SW_EXPECT_FALSE( graph._listLayer[0]._clipName.empty() );
 }
 
 SW_TEST_CASE( AnimationGraphLayerEditModelTest, EmptyPresetEmbedsTheEntries )

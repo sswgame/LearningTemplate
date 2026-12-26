@@ -198,8 +198,9 @@ namespace sw::editor
             /** @brief 모으기 → 끄는 중의 명령 → 적용 → 집기 · 누름 명령 → 적용 → 범위 · 손잡이 · 제어점 그리기(`meshmodifiers.preview` 의 화면 도구). */
             static void process( const EditorViewportVisualizerArgs& args )
             {
-                const MeshModifierHandleViewState& state = MeshModifierHandleViewState::gather();
-                vector<MeshModifierHandleCommand>  listCommand; // 잡기 · 끄는 중에만 찬다(빈 벡터는 할당하지 않는다)
+                MeshModifierHandleViewState state;
+                MeshModifierHandleViewState::gather( state );
+                vector<MeshModifierHandleCommand> listCommand; // 잡기 · 끄는 중에만 찬다(빈 벡터는 할당하지 않는다)
 
                 const ImVec2 mouse        = ImGui::GetMousePos();
                 const bool   bMouseInside = mouse.x >= args._canvasPosition._x && mouse.y >= args._canvasPosition._y && mouse.x <= args._canvasPosition._x + args._canvasSize._x &&

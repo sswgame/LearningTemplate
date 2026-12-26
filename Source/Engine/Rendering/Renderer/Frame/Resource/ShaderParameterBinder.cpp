@@ -14,6 +14,7 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/EngineConstantRing.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/EngineConstantValues.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FrameResourceRegistry.h"
@@ -40,16 +41,25 @@ namespace sw
             entry._size = byteSize;
             Memory::copy( entry._data.data(), pData, byteSize );
             ++_version;
+            ++_arrBufferVersion[entry._buffer];
             return;
         }
 
         ++_version;
         Entry entry{};
-        entry._name = name;
-        entry._size = byteSize;
+        entry._name   = name;
+        entry._size   = byteSize;
+        entry._buffer = findBuffer( name );
         Memory::copy( entry._data.data(), pData, byteSize );
+        ++_arrBufferVersion[entry._buffer];
         _listEntry.push_back( entry );
         insertIndex( static_cast<uint32>( _listEntry.size() - 1 ) );
+    }
+
+    EngineConstantBuffer EngineConstantValues::findBuffer( const hashed_string& name )
+    {
+        const optional<EngineConstant> constant = EngineConstantNames::getBuiltin().find( name );
+        return constant.has_value() ? EngineConstantInfo::getBuffer( *constant ) : EngineConstantBuffer::Pass;
     }
 
     void EngineConstantValues::setMatrix( hashed_string name, const float4x4& value )
@@ -89,6 +99,7 @@ namespace sw
         const uint32 found = findIndex( name );
         if ( found == constant::invalid_index::kUint32 )
             return;
+        ++_arrBufferVersion[_listEntry[found]._buffer];
         VectorUtil::removeAt( _listEntry, static_cast<size_t>( found ) );
         rebuildIndex( _listIndex.size() ); // 뒤 항목의 번호가 모두 당겨졌다(드문 길 — 확장 요소가 빌린 칸을 되돌릴 때)
         ++_version;
@@ -161,7 +172,7 @@ namespace sw
             /**
              * @brief 1) 엔진 상수 버퍼 하나의 바이트를 @p plan 대로 @p outBytes 에 만듭니다. 배치가 슬롯보다 크면 알리고 false 입니다.
              * @details 크기 · 멤버 키 · 자동 인덱스 키는 모두 레이아웃 빌드 때 미리 계산해 뒀다(ShaderBindingLayout::computeBindPlan). 명시 값이 없고
-             *          bindless 번호 칸(`shaderslot::tryParseBindlessIndexField`)이면 레지스트리에서 텍스처 · 버퍼 bindless 인덱스를 채운다. 해결에 실패해도 그 멤버는 반드시 INVALID(0xFFFFFFFF)로
+             *          bindless 번호 칸(`shaderslot::BindlessIndexField::tryParse`)이면 레지스트리에서 텍스처 · 버퍼 bindless 인덱스를 채운다. 해결에 실패해도 그 멤버는 반드시 INVALID(0xFFFFFFFF)로
              *          채운다 — 0 으로 두면 셰이더가 힙 0번을 잘못 읽는다(InstanceData::loadWorld / Bindless::sampleIndex 는 kInvalidIndex 비교로 폴백).
              */
             static bool fillEngineConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const EngineConstantValues& values,
@@ -328,6 +339,15 @@ namespace sw
         SW_ASSERT( buffer != EngineConstantBuffer::Pass );
         if ( plan.isEmpty() )
             return kInvalidDescriptorIndex;
+        // 이 버퍼의 칸을 올린 뒤로 고쳐 쓰지 않은 패스는 올린 것과 같은 바이트를 낸다 — 채워서 견주지 않고 그 슬롯을 건다. 패스마다 두 버퍼를 다시 채우던 비용이 뷰 · 프레임에 한 번이 된다.
+        // 번호 칸이 있는 배치는 레지스트리(패스마다 다르다)도 바이트에 들어 값 번호만으로는 같다고 할 수 없다 — 아래 채우는 길로 간다.
+        const uint32 valuesVersion = values.getVersion( buffer );
+        if ( plan._bHasIndexField == false )
+        {
+            const optional<SharedConstantBufferTable::Entry> uploaded = table.find( tableKey );
+            if ( uploaded.has_value() && uploaded->_valuesVersion == valuesVersion )
+                return uploaded->_index;
+        }
         EngineConstantRing::SlotBytes bytes;
         if ( Internal::fillEngineConstantBuffer( plan, registry, values, nullptr, false, bytes ) == false )
             return kInvalidDescriptorIndex;
@@ -341,7 +361,8 @@ namespace sw
             countConstantBufferAcquire( buffer );
             Internal::recordConstantBufferUpload( buffer, bytes._size );
             cmd.updateConstantBufferSlice( slot._range, bytes._arrByte, bytes._size );
-            made._bytesHash = bytesHash;
+            made._bytesHash     = bytesHash;
+            made._valuesVersion = valuesVersion;
             return made;
         } );
         // 같은 배치에서 다른 바이트 — 이 패스가 뷰 · 프레임 칸을 고쳐 썼다. 한 번 올린 버퍼라 이 패스의 값은 셰이더에 닿지 않는다.

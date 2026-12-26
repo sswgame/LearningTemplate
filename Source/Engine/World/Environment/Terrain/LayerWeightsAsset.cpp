@@ -7,7 +7,8 @@
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Data/Content/ContentHash.h"
 
 namespace sw
 {
@@ -58,7 +59,13 @@ namespace sw
     bool LayerWeightsAsset::loadFromAsset( const AssetID& id )
     {
         return AssetIO::readWholeBinaryAsset( id, "층 무게 지도", [this, &id]( const vector<uint8>& bytes )
-        { return loadFromMemory( bytes, id.view() ); } );
+        {
+            if ( loadFromMemory( bytes, id.view() ) == false )
+                return false;
+            if ( AssetIO::usesSource() ) // 쿠킹본은 되쓸 원본 파일이 없다. 수십 MB 를 해시하는 비용도 배포에 들지 않는다
+                _sourceHash = ContentHash::computeBytesHash( bytes );
+            return true;
+        } );
     }
 
     void LayerWeightsAsset::saveToMemory( vector<uint8>& outBytes ) const

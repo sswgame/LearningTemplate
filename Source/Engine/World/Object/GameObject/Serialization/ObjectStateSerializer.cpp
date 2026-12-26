@@ -11,6 +11,7 @@
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
@@ -19,7 +20,7 @@
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
-#include "Engine/Data/Serialization/Serializer/StrictRead.h"
+#include "Engine/Data/Serialization/Serializer/StrictReadResult.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
@@ -78,7 +79,7 @@ namespace sw
                         return listMissing;
                     const JSONValue root = document.getRoot();
                     JSONSerializer::collectMissingRequired( root, typeInfo, listMissing );
-                    const JSONValue name = root.get( "_name" );
+                    const JSONValue name = root.get( GameObject::kNameKey );
                     outObjectName        = name.isValid() && name.isString() ? name.asString() : string{};
                 }
                 else
@@ -88,7 +89,7 @@ namespace sw
                         return listMissing;
                     const XMLNode root = document.getRoot();
                     XMLSerializer::collectMissingRequired( root, typeInfo, listMissing );
-                    const utf8* const pName = root.findAttribute( "_name" );
+                    const utf8* const pName = root.findAttribute( GameObject::kNameKey );
                     outObjectName           = pName != nullptr ? string( pName ) : string{};
                 }
                 return listMissing;
@@ -104,7 +105,7 @@ namespace sw
                 string         objectName;
                 vector<string> listMissing = collectMissingRequired<TSerializer>( typeInfo, stateText, objectName );
                 // 모르는 칸 · 읽지 못한 값은 상태 읽기가 따로 다룬다 — 여기서는 빠진 필수 칸만 엄격한 읽기와 같은 로그로 알린다.
-                return StrictRead( typeInfo, SerializeReadResult::Read, {}, std::move( listMissing ) ).report( objectName.empty() ? string_view( "(unnamed)" ) : string_view( objectName ) );
+                return StrictReadResult( typeInfo, SerializeReadResult::Read, {}, std::move( listMissing ) ).report( objectName.empty() ? string_view( "(unnamed)" ) : string_view( objectName ) );
             }
 
             /**
@@ -276,7 +277,7 @@ namespace sw
                 // 현재 타입에 없는 필드는 건너뛰고 읽는다. 세 형식이 같은 규칙이다. 바이너리가 실패하면 컴포넌트 PROPERTY 하나를 지웠을 때 그
                 // 컴포넌트를 가진 모든 오브젝트의 세이브와 플레이 스냅샷(핫 리로드 뒤 Stop)을 읽지 못한다. 오브젝트 자기 필드도 같다. 바이너리의
                 // 버전 붙은 읽기가 이 값을 같은 버전의 orphan 정책으로 읽는다(`SchemaOrphanPolicy::Ignore`). 버전이 다른 상태는 그래도 거절한다.
-                // 버린 필드는 세 형식이 같이 지나는 `finishVersionedRead` 이 이름과 함께 로드마다 한 번 알린다. 텍스트 저작 로드(`load`)는 엄격 읽기라 모르는 칸이면 거절한다.
+                // 버린 필드는 세 형식이 같이 지나는 `SchemaReadUtil::finishVersionedRead` 이 이름과 함께 로드마다 한 번 알린다. 텍스트 저작 로드(`load`)는 엄격 읽기라 모르는 칸이면 거절한다.
                 serializeContext.setAllowUnknownProperties( true );
                 // 컴포넌트 핸들 텍스트는 두 형태를 읽는다(숫자 런타임 id, 파일 형태의 키). 바이너리는 같은 16 바이트다.
                 serializeContext.registerTextHandler( getComponentHandleTypeName(), componentTextWriter,
@@ -607,7 +608,7 @@ namespace sw
                 if constexpr ( build::kWithClientCode == false )
                     return true;
                 else
-                    return engine::isEveryEngineSubsystemBound() && engine::getSubsystem<AssetTags>().capture().contains( "target.server" );
+                    return engine::isEveryEngineSubsystemBound() && engine::getSubsystem<AssetTags>().capture().contains( AssetTags::kTargetAxis, AssetTags::kServerTarget );
             }
 
             /** @brief 표가 쓰이는 프로세스입니다 — 서버 코드를 지은 구성이 전용 서버로 섰을 때다. */
@@ -1272,7 +1273,7 @@ namespace sw
         {
             if ( ObjectStateSerializerInternal::isServerHost() == false )
                 return false; // 클라이언트 호스트는 그 모듈을 올렸다 — 모르면 진짜 모르는 형식이다
-            const unordered_set<string>& uniqueName = ClientOnlyTypeNames::get();
+            const unordered_set<string>& uniqueName = engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<ClientOnlyTypeNames>();
             return ContainerUtil::contains( uniqueName, typeName );
         }
     }

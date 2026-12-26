@@ -64,7 +64,8 @@ namespace sw
 
         struct MechArenaSimulationInternal
         {
-            static constexpr float32 kTiny = 1.0e-5f;
+            static constexpr float32 kTiny      = 1.0e-5f;
+            static constexpr int32   kCycleLeft = -1; ///< `LockOnSelector::cycle` 의 왼쪽
 
             /** @brief 조종사 첨자의 록온 대상 id 입니다. `LockOnSelector` 는 0 을 대상 없음으로 쓰므로 첨자에 1 을 더한다. */
             static uint64 toLockOnID( int32 pilot ) { return static_cast<uint64>( pilot ) + 1u; }
@@ -74,14 +75,14 @@ namespace sw
             /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
             struct Names
             {
-                hashed_string _melee{ "melee" };
-                hashed_string _shot{ "shot" };
-                hashed_string _down{ "down" };
-                hashed_string _attack{ "attack" };
-                hashed_string _defense{ "defense" };
-                hashed_string _downResist{ "downResist" };
-                hashed_string _boostRegen{ "boostRegen" };
-                hashed_string _speed{ "speed" };
+                hashed_string _melee{ MechModifierName::kMelee };
+                hashed_string _shot{ MechModifierName::kShot };
+                hashed_string _down{ MechModifierName::kDown };
+                hashed_string _attack{ MechModifierName::kAttack };
+                hashed_string _defense{ MechModifierName::kDefense };
+                hashed_string _downResist{ MechModifierName::kDownResist };
+                hashed_string _boostRegen{ MechModifierName::kBoostRegen };
+                hashed_string _speed{ MechModifierName::kSpeed };
 
                 static const Names& get()
                 {
@@ -309,6 +310,14 @@ namespace sw
     const MechPilot* MechArenaSimulation::findPilot( int32 pilot ) const
     {
         return VectorUtil::findAt( _listPilot, pilot );
+    }
+
+    optional<int32> MechArenaSimulation::findLockedPilot( int32 pilot ) const
+    {
+        const MechPilot* const pPilot = findPilot( pilot );
+        if ( pPilot == nullptr || pPilot->_lockOn.hasTarget() == false )
+            return nullopt;
+        return MechArenaSimulationInternal::toPilotIndex( pPilot->_lockOn.getTarget() );
     }
 
     int32 MechArenaSimulation::addTeam( const hashed_string& name )
@@ -727,7 +736,7 @@ namespace sw
 
     bool MechArenaSimulation::isEnemyTarget( int32 team, int32 other ) const
     {
-        return isTargetable( other ) && isHostileTeam( team, _listPilot[static_cast<size_t>( other )]._team );
+        return isTargetable( other ) && TeamAttitudeInfo::isHostileTeam( team, _listPilot[static_cast<size_t>( other )]._team );
     }
 
     float3 MechArenaSimulation::computeCenter( const MechPilot& pilot ) const
@@ -886,7 +895,7 @@ namespace sw
                 remaining.clear();
             }
             ++target._deaths;
-            if ( bAttacker && isHostileTeam( _listPilot[static_cast<size_t>( attacker )]._team, target._team ) )
+            if ( bAttacker && TeamAttitudeInfo::isHostileTeam( _listPilot[static_cast<size_t>( attacker )]._team, target._team ) )
                 ++_listPilot[static_cast<size_t>( attacker )]._kills;
             pushEvent( MechArenaEvent::Kind::Destroyed, victim, instigator, 0.0f, pVictimMech->_id );
             _match.reportKill( victimParticipant, attackerParticipant );
@@ -1296,10 +1305,21 @@ namespace sw
         collectCandidates( pilotIndex, _listCandidateScratch );
         if ( bPressedLockOn )
         {
-            if ( pilot._lockOn.hasTarget() )
-                (void)pilot._lockOn.cycle( eye, pilot._forward, _listCandidateScratch, 1 );
-            else
+            const uint64 previous = pilot._lockOn.getTarget();
+            if ( previous == 0 )
+            {
                 (void)pilot._lockOn.pickBest( eye, pilot._forward, _listCandidateScratch );
+            }
+            else if ( pilot._lockOn.cycle( eye, pilot._forward, _listCandidateScratch, 1 ) == previous )
+            {
+                // 버튼이 하나라 오른쪽 끝에서는 왼쪽 끝으로 돈다. 돌지 않으면 왼쪽의 적으로 다시 넘어갈 길이 없다.
+                uint64 edge = previous;
+                for ( uint64 next = 0; next != edge; )
+                {
+                    edge = pilot._lockOn.getTarget();
+                    next = pilot._lockOn.cycle( eye, pilot._forward, _listCandidateScratch, MechArenaSimulationInternal::kCycleLeft );
+                }
+            }
         }
         (void)pilot._lockOn.update( eye, _listCandidateScratch, deltaTime );
         if ( pilot._lockOn.hasTarget() )

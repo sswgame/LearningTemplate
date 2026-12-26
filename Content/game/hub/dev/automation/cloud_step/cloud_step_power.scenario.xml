@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  파워업(maps/cloud_step) — 뒤로 걸어 버섯을 먹으면 커지고, 가시 껍질에 옆으로 닿으면 다시 작아진다.
+  실행: App -scenario=dev/game/automation/cloud_step/cloud_step_power.scenario.xml -unattended
+-->
+<Scenario name="game.cloud_step.power" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="cloudstep"/>
+	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
+	<Tap slot="Key.S" hold="90"/>
+	<WaitUntil watch="Object.Property" target="Player" key="SizePowerUpComponent._growCount" atLeast="1" timeoutFrames="120"/>
+	<WaitUntil watch="Object.Property" target="Player" key="SizePowerUpComponent._shrinkCount" atLeast="1" timeoutFrames="180"/>
+	<Expect watch="Object.Property" target="Player" key="SizePowerUpComponent._growCount" equals="1"/>
+	<Expect watch="Object.Property" target="Player" key="SizePowerUpComponent._shrinkCount" equals="1"/>
+	<Expect watch="Object.Z" target="Player" atMost="-9"/>
+	<Pass/>
+</Scenario>

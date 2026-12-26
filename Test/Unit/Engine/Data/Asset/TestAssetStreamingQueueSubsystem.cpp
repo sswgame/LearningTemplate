@@ -36,7 +36,7 @@ namespace
  */
 SW_TEST_CASE( AssetStreamingQueueTest, CancelLeavesOtherRequesters )
 {
-    constexpr const utf8*            kPath = "materials/default_material.material";
+    constexpr const utf8*            kPath = "materials/default/default_material.material";
     sw::AssetStreamingQueueSubsystem queue;
 
     RequestResult              cancelled;
@@ -49,7 +49,7 @@ SW_TEST_CASE( AssetStreamingQueueTest, CancelLeavesOtherRequesters )
 
     SW_REQUIRE_TRUE( sw::test::waitUntil( [&]()
     {
-        queue.update();
+        queue.update( sw::ScopedMemoryTag{ sw::MemoryTag::Asset } );
         return cancelled._callCount > 0 && kept._callCount > 0;
     } ) );
     queue.shutdown();

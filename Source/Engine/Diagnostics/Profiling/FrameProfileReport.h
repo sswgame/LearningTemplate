@@ -37,7 +37,10 @@ namespace sw
         int64 _callsPerFrameX10{ 0 }; ///< 프레임당 호출 수(카운터 구간이면 프레임당 합) × 10
     };
 
-    /** @brief 메모리 태그 하나의 측정 창 값입니다(`MemoryProfiler::getStats` 의 최고치와 예산). */
+    /**
+     * @brief 메모리 태그 하나의 측정 창 값입니다(`MemoryProfiler::getStats` 의 최고치와 예산).
+     * @details 기울기는 창을 10 회차로 나눠 회차마다 살아 있는 양의 최솟값을 잡고 첫 회차를 버린 뒤 맞춘 직선이다(`LeakCurveCriteria::evaluate`) — 양 끝 두 점만 보면 프레임 안에서 오르내리는 몫에 흔들린다.
+     */
     REFLECT()
     struct SW_API FrameProfileMemoryTag
     {
@@ -49,6 +52,14 @@ namespace sw
         int64 _peakBytes{ 0 }; ///< 측정 창에서 본 살아 있는 바이트의 최고치(창 시작에서 최고치를 되돌린다)
         PROPERTY()
         int64 _budgetBytes{ 0 }; ///< 엔진 설정 예산(바이트). 0 이면 예산이 없다
+        PROPERTY()
+        int64 _liveBytesFirst{ 0 }; ///< 첫 회차에서 살아 있는 바이트의 최솟값
+        PROPERTY()
+        int64 _liveBytesLast{ 0 }; ///< 끝 회차에서 살아 있는 바이트의 최솟값
+        PROPERTY()
+        int64 _slopeBytesPerRound{ 0 }; ///< 회차마다 늘어난 바이트(측정 프레임이 회차 수보다 적으면 0)
+        PROPERTY()
+        int64 _slopeBlocksPerRound{ 0 }; ///< 회차마다 늘어난 블록 수
     };
 
     /** @brief 측정 한 회분의 보고 본문입니다. 출시 전이라 칸이 바뀌어도 판은 0 이다(읽는 스크립트는 칸 이름으로 읽고 없는 칸은 오류로 멈춘다). */
@@ -72,6 +83,8 @@ namespace sw
         string _rhiBackend; ///< 디바이스 이름. 렌더러 없는 실행은 빈 값
         PROPERTY()
         string _scene; ///< 보고 순간의 활성 씬(원본 경로 또는 이름)
+        PROPERTY()
+        uint32 _scale{ 0 }; ///< 부하 시나리오의 규모(`-scenario-scale`). 부하 시나리오가 아니면 0
         PROPERTY()
         int64 _warmupFrames{ 0 };
         PROPERTY()
@@ -97,13 +110,17 @@ namespace sw
         PROPERTY()
         int64 _p95FrameMicro{ 0 }; ///< 프레임 간격의 p95(히스토그램 칸의 가운데 값, 칸 너비 100 us)
         PROPERTY()
+        int64 _peakResidentBytes{ 0 }; ///< 프로세스가 뜬 뒤 물리 메모리 최고치(`ProcessMetrics`). 운영체제가 답하지 못하면 0
+        PROPERTY()
         int64 _allocationCount{ 0 }; ///< 측정 창의 sw 할당 수(메모리 프로파일러가 없으면 0 — `_allocationTracked` 로 가른다)
         PROPERTY()
         int64 _allocationsPerFrameX10{ 0 };
         PROPERTY()
         int64 _allocationTracked{ 0 }; ///< 할당을 셌으면 1(0 인 할당 수가 "없음" 인지 "안 셈" 인지 가른다)
         PROPERTY()
-        vector<FrameProfileMemoryTag> _listMemoryTag; ///< 예산이 있거나 측정 창에서 잡힌 태그(할당을 세지 않았으면 빈다)
+        bool _bMemoryBaseline{ false }; ///< 할당 추적이 창보다 먼저(`-memory-tracking`) 켜져 있었다. false 면 태그 값은 창 안에서 잡은 몫뿐이라 예산과 견줄 수 없다
+        PROPERTY()
+        vector<FrameProfileMemoryTag> _listMemoryTag; ///< 모든 메모리 태그와 `GPU` 한 줄(할당을 세지 않았으면 빈다)
         PROPERTY()
         vector<FrameProfileScopeSummary> _listScope;
 

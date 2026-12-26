@@ -212,18 +212,39 @@ namespace sw
         {
             const int32   level = MathUtil::min( skill._maxLevel, static_cast<int32>( points.getValue( skill._id ) ) / skill._perLevel );
             const float32 value = static_cast<float32>( level ) * skill._value;
-            if ( skill._id == hashed_string( "attack" ) )
-                _effects._attack = value;
-            else if ( skill._id == hashed_string( "guard" ) )
-                _effects._guard = value;
-            else if ( skill._id == hashed_string( "sharpness" ) )
-                _effects._sharpness = value;
-            else if ( skill._id == hashed_string( "trapper" ) )
-                _effects._trapper = value;
-            else if ( skill._id == hashed_string( "health" ) )
-                _effects._health = value;
-            else if ( skill._id == hashed_string( "carve" ) )
-                _effects._carve = static_cast<int32>( value );
+            switch ( skill._effect )
+            {
+                case BeastHuntSkillEffect::Attack:
+                {
+                    _effects._attack += value;
+                    break;
+                }
+                case BeastHuntSkillEffect::Guard:
+                {
+                    _effects._guard += value;
+                    break;
+                }
+                case BeastHuntSkillEffect::Sharpness:
+                {
+                    _effects._sharpness += value;
+                    break;
+                }
+                case BeastHuntSkillEffect::Trapper:
+                {
+                    _effects._trapper += value;
+                    break;
+                }
+                case BeastHuntSkillEffect::Health:
+                {
+                    _effects._health += value;
+                    break;
+                }
+                case BeastHuntSkillEffect::Carve:
+                {
+                    _effects._carve += static_cast<int32>( value );
+                    break;
+                }
+            }
         }
     }
 
@@ -634,10 +655,12 @@ namespace sw
     {
         using Internal = BeastHuntEncounterInternal;
 
-        const BeastHuntMonsterDef& def      = *findMonster();
-        const float32              range    = _pCatalog->getRules()._carveRange;
-        const bool                 bDead    = _stage == BeastHuntPhase::Carve;
-        const bool                 bDropped = bDead == false && _bHeavyDropped;
+        const BeastHuntMonsterDef& def   = *findMonster();
+        const float32              range = _pCatalog->getRules()._carveRange;
+        const bool                 bDead = _stage == BeastHuntPhase::Carve;
+        // 꼬리를 갈무리할 수 있으면 그것이 먼저다. 갈무리만 하려는 사람이 떼어 낸 무기를 억지로 들지 않는다
+        const bool bTailLeft = countSeveredParts() > 0 && float2::getDistance( _hunterPosition, _tailPosition ) <= range && _strike.findCarvePart( def._strike, false ).has_value();
+        const bool bDropped  = bDead == false && bTailLeft == false && _bHeavyDropped;
         if ( bDropped && float2::getDistance( _hunterPosition, _heavyPosition ) <= range )
         {
             _bHeavyDropped = false;
@@ -789,10 +812,10 @@ namespace sw
             _moodTimer.start( def._trapDuration.scaledBy( 1.0f + _effects._trapper ) );
             return;
         }
-        const bool bWireArmed = _wire == BeastHuntWire::Armed && ( _mood == BeastHuntMonsterState::Fight || _mood == BeastHuntMonsterState::Flee );
+        const bool bWireArmed = _tripwireState == BeastHuntTripwireState::Armed && ( _mood == BeastHuntMonsterState::Fight || _mood == BeastHuntMonsterState::Flee );
         if ( bWireArmed && Internal::computeSegmentDistance( _quarryPosition, _wireStart, _wireEnd ) <= Internal::kQuarryRadius )
         {
-            _wire = BeastHuntWire::None;
+            _tripwireState = BeastHuntTripwireState::None;
             ++_wireTriggers;
             _windup.clear();
             const BeastHuntElementDef* const pElement = findElement();
@@ -1062,17 +1085,17 @@ namespace sw
 
     void BeastHuntEncounter::placeWire()
     {
-        if ( _wires <= 0 || _wire == BeastHuntWire::Armed )
+        if ( _wires <= 0 || _tripwireState == BeastHuntTripwireState::Armed )
             return;
-        const bool bSpans = _wire == BeastHuntWire::Anchored && float2::getDistance( _hunterPosition, _wireStart ) <= _pCatalog->getRules()._wireLength;
+        const bool bSpans = _tripwireState == BeastHuntTripwireState::Anchored && float2::getDistance( _hunterPosition, _wireStart ) <= _pCatalog->getRules()._wireLength;
         if ( bSpans == false )
         {
-            _wire      = BeastHuntWire::Anchored;
-            _wireStart = _hunterPosition;
+            _tripwireState = BeastHuntTripwireState::Anchored;
+            _wireStart     = _hunterPosition;
             return;
         }
-        _wire    = BeastHuntWire::Armed;
-        _wireEnd = _hunterPosition;
+        _tripwireState = BeastHuntTripwireState::Armed;
+        _wireEnd       = _hunterPosition;
         --_wires;
     }
 

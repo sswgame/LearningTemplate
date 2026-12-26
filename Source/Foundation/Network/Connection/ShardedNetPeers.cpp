@@ -115,7 +115,7 @@ namespace sw
                 outInbound._listEvent.push_back( event );
             }
             // 바이트는 한 아레나로 옮기고 메시지 범위를 그만큼 민다 — 사건은 모두 메시지 목록과 따로 쌓여 사건이 메시지보다 앞에 오는 약속이 그대로다.
-            const int32 byteBase = static_cast<int32>( outInbound._bytes.size() );
+            const size_t byteBase = outInbound._bytes.size();
             outInbound._bytes.append( _shardInbound._bytes.data(), _shardInbound._bytes.size() );
             for ( NetInboundMessage message : _shardInbound._listMessage )
             {

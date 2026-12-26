@@ -113,12 +113,12 @@ SW_TEST_CASE( ServerDirectoryTest, RecordRoundTripsAndRejectsBadProperties )
     sw::ServerStatus status = makeStatus( 0xBEEF, "kr", 12, 100 );
     status._state           = sw::ServerState::Maintenance;
     sw::CacheValue value;
-    SW_REQUIRE_TRUE( sw::ServerRecord::tryMakeValue( status, value ) );
+    SW_REQUIRE_TRUE( sw::ServerRegistration::tryMakeValue( status, value ) );
     const sw::vector<uint8> listBytes = sw::CacheStoreTestAccess::getBytes( value );
     SW_REQUIRE_TRUE( listBytes.empty() == false );
 
     sw::ServerStatus read;
-    SW_REQUIRE_TRUE( sw::ServerRecord::decode( sw::CacheStoreTestAccess::makeReply( listBytes ), read ) );
+    SW_REQUIRE_TRUE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( listBytes ), read ) );
     SW_EXPECT_EQUAL( uint64( 0xBEEF ), read._descriptor._serverID );
     SW_EXPECT_EQUAL( sw::string( "game" ), read._descriptor._kind );
     SW_EXPECT_EQUAL( sw::string( "kr" ), read._descriptor._region );
@@ -134,34 +134,34 @@ SW_TEST_CASE( ServerDirectoryTest, RecordRoundTripsAndRejectsBadProperties )
     sw::CacheValue   rejected;
     sw::ServerStatus noPort       = status;
     noPort._descriptor._portCount = 0;
-    SW_EXPECT_FALSE( sw::ServerRecord::tryMakeValue( noPort, rejected ) );
+    SW_EXPECT_FALSE( sw::ServerRegistration::tryMakeValue( noPort, rejected ) );
     sw::ServerStatus tooManyPorts       = status;
     tooManyPorts._descriptor._portCount = static_cast<uint8>( sw::ServerDescriptor::kMaxPortCount + 1 );
-    SW_EXPECT_FALSE( sw::ServerRecord::tryMakeValue( tooManyPorts, rejected ) );
+    SW_EXPECT_FALSE( sw::ServerRegistration::tryMakeValue( tooManyPorts, rejected ) );
     sw::ServerStatus maxPorts       = status;
     maxPorts._descriptor._portCount = static_cast<uint8>( sw::ServerDescriptor::kMaxPortCount );
-    SW_REQUIRE_TRUE( sw::ServerRecord::tryMakeValue( maxPorts, value ) );
-    SW_EXPECT_TRUE( sw::ServerRecord::decode( sw::CacheStoreTestAccess::makeReply( sw::CacheStoreTestAccess::getBytes( value ) ), read ) );
+    SW_REQUIRE_TRUE( sw::ServerRegistration::tryMakeValue( maxPorts, value ) );
+    SW_EXPECT_TRUE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( sw::CacheStoreTestAccess::getBytes( value ) ), read ) );
     // 칸마다는 범위 안이어도 끝 포트가 65535 를 넘으면 읽지 않는다 — 읽으면 `pickShardPort` 가 낮은 포트로 감긴다
     sw::ServerStatus pastPortRange = maxPorts;
     pastPortRange._descriptor._port = static_cast<uint16>( sw::constant::network::kMaxPort - sw::ServerDescriptor::kMaxPortCount + 2 );
-    SW_REQUIRE_TRUE( sw::ServerRecord::tryMakeValue( pastPortRange, value ) );
-    SW_EXPECT_FALSE( sw::ServerRecord::decode( sw::CacheStoreTestAccess::makeReply( sw::CacheStoreTestAccess::getBytes( value ) ), read ) );
+    SW_REQUIRE_TRUE( sw::ServerRegistration::tryMakeValue( pastPortRange, value ) );
+    SW_EXPECT_FALSE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( sw::CacheStoreTestAccess::getBytes( value ) ), read ) );
     pastPortRange._descriptor._port = static_cast<uint16>( sw::constant::network::kMaxPort - sw::ServerDescriptor::kMaxPortCount + 1 ); // 끝이 65535 이면 읽는다
-    SW_REQUIRE_TRUE( sw::ServerRecord::tryMakeValue( pastPortRange, value ) );
-    SW_EXPECT_TRUE( sw::ServerRecord::decode( sw::CacheStoreTestAccess::makeReply( sw::CacheStoreTestAccess::getBytes( value ) ), read ) );
+    SW_REQUIRE_TRUE( sw::ServerRegistration::tryMakeValue( pastPortRange, value ) );
+    SW_EXPECT_TRUE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( sw::CacheStoreTestAccess::getBytes( value ) ), read ) );
     SW_EXPECT_FALSE( sw::ServerDescriptor::isValidPortRange( 0, 0 ) );
 
     sw::ServerStatus unknownState = status;
     unknownState._state           = sw::ServerState::Count;
-    if ( sw::ServerRecord::tryMakeValue( unknownState, value ) ) // 열거 끝 값은 짓더라도 읽지 않는다
-        SW_EXPECT_FALSE( sw::ServerRecord::decode( sw::CacheStoreTestAccess::makeReply( sw::CacheStoreTestAccess::getBytes( value ) ), read ) );
+    if ( sw::ServerRegistration::tryMakeValue( unknownState, value ) ) // 열거 끝 값은 짓더라도 읽지 않는다
+        SW_EXPECT_FALSE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( sw::CacheStoreTestAccess::getBytes( value ) ), read ) );
 
     sw::vector<uint8> listTruncated = listBytes;
     listTruncated.resize( listTruncated.size() - 2 );
-    SW_EXPECT_FALSE( sw::ServerRecord::decode( sw::CacheStoreTestAccess::makeReply( listTruncated ), read ) );
-    SW_EXPECT_FALSE( sw::ServerRecord::decode( sw::CacheStoreTestAccess::makeReply( {} ), read ) );
-    SW_EXPECT_FALSE( sw::ServerRecord::decode( sw::CacheReply{}, read ) );
+    SW_EXPECT_FALSE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( listTruncated ), read ) );
+    SW_EXPECT_FALSE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( {} ), read ) );
+    SW_EXPECT_FALSE( sw::ServerRegistration::decode( sw::CacheReply{}, read ) );
 }
 
 /**
@@ -346,7 +346,7 @@ SW_TEST_CASE( ServerDirectoryTest, RegistrationWritesOnChangeAndHeartbeatOnly )
     (void)rig._store.pollReplies( listReply );
     SW_REQUIRE_EQUAL( size_t( 1 ), listReply.size() );
     sw::ServerStatus stored;
-    SW_REQUIRE_TRUE( sw::ServerRecord::decode( listReply[0], stored ) );
+    SW_REQUIRE_TRUE( sw::ServerRegistration::decode( listReply[0], stored ) );
     SW_EXPECT_EQUAL( 3, stored._load );
     SW_EXPECT_TRUE( stored._state == sw::ServerState::Open );
 }
@@ -399,6 +399,22 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderSnapshotsRegisteredServersAndCountsPick
     SW_REQUIRE_EQUAL( size_t( 1 ), reader.getSnapshot().size() );
     SW_EXPECT_EQUAL( uint64( 1 ), reader.getSnapshot()[0]._descriptor._serverID );
     SW_EXPECT_EQUAL( 2, reader.getSnapshot()[0]._load ); // 새 스냅숏은 기록의 부하에 서버 사이의 좌석 예약(1 에 고른 둘)을 더한다
+}
+
+/** @brief [ServerDirectoryTest] 벽시계가 되돌아가도 목록 읽기가 되돌린 시간만큼 서지 않는다 */
+SW_TEST_CASE( ServerDirectoryTest, ReaderRefreshesAfterTheClockStepsBack )
+{
+    DirectoryFixture           rig;
+    const sw::UnixMilliseconds now{ kNow };
+    sw::ServerDirectoryReader  reader;
+    reader.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
+    reader.update( now );
+    rig.pollAll();
+    reader.update( now );
+    SW_EXPECT_FALSE( isRefreshing( reader ) ); // 같은 시각은 주기 전이다
+    reader.update( now - sw::Duration::fromSeconds( 60 ) );
+    SW_EXPECT_TRUE( isRefreshing( reader ) );
+    rig.pollAll();
 }
 
 /**

@@ -13,11 +13,11 @@ using namespace sw;
 
 SW_TEST_CASE( TestRunOutputParserTest, EditorScenariosTurnTheEditorOn )
 {
-    const vector<string> listEditor = TestRunOutputParser::makeScenarioArguments( "dev/automation/engine/editor/x.scenario.xml", "dx12" );
+    const vector<string> listEditor = TestRunOutputParser::makeScenarioArguments( "dev/editor/automation/engine/editor/x.scenario.xml", "dx12" );
     SW_EXPECT_TRUE( listEditor[0] == "-dx12" );
     SW_EXPECT_EQUAL( 4u, static_cast<uint32>( listEditor.size() ) );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( TestRunOutputParser::makeScenarioArguments( "dev/automation/hub/desktop/editor/x.scenario.xml", {} ).size() ) );
-    const vector<string> listGame = TestRunOutputParser::makeScenarioArguments( "dev/automation/a/x.scenario.xml", {} );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( TestRunOutputParser::makeScenarioArguments( "dev/game/automation/hub/desktop/editor/x.scenario.xml", {} ).size() ) );
+    const vector<string> listGame = TestRunOutputParser::makeScenarioArguments( "dev/game/automation/a/x.scenario.xml", {} );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listGame.size() ) );
 }
 
@@ -38,7 +38,7 @@ SW_TEST_CASE( TestRunOutputParserTest, FindsTheLastResultLine )
     SW_EXPECT_TRUE( TestRunOutputParser::findResultLine( { "[ RUN      ] A.b", "TEST_RESULT=FAILED run=1 failed=1 skipped=0", "trailing log" } ) == "TEST_RESULT=FAILED run=1 failed=1 skipped=0" );
     SW_EXPECT_TRUE( TestRunOutputParser::findResultLine( { "SCENARIO_RESULT=PASSED stages=2 failed=0 notRun=0" } ) == "SCENARIO_RESULT=PASSED stages=2 failed=0 notRun=0" );
     SW_EXPECT_TRUE( TestRunOutputParser::findResultLine( { "[ RUN      ] A.b" } ).empty() );
-    // 로그 머리가 붙은 줄도 읽는다(파이썬 `log_lines.read_last_result_line` 과 같은 규칙)
+    // 로그 머리가 붙은 줄도 읽는다(파이썬 `app_run.read_last_result_line` 과 같은 규칙)
     SW_EXPECT_TRUE( TestRunOutputParser::findResultLine( { "[Info] [Scenario] SCENARIO_RESULT=FAILED stages=4 failed=1 notRun=2\r" } ) == "SCENARIO_RESULT=FAILED stages=4 failed=1 notRun=2" );
     // 에디터 자체 테스트의 끝 줄은 통째로 읽는다 — 안의 `TEST_RESULT=` 에서 자르지 않는다.
     SW_EXPECT_TRUE( TestRunOutputParser::findResultLine( { "[Info] [Editor] EDITOR_TEST_RESULT=PASSED run=2 failed=0 skipped=0" } ) ==

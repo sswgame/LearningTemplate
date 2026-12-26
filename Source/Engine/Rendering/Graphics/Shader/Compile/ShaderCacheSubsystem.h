@@ -6,8 +6,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/ObserverSlot.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/DevCounter.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -108,8 +108,7 @@ namespace sw
         REFLECT_BODY( DevOnly );
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킵니다). */
-        SW_SUBSYSTEM_NAME( "ShaderCacheSubsystem" );
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Shader;
+        SW_SUBSYSTEM_NAME( "ShaderCacheSubsystem", MemoryTag::Shader );
         ShaderCacheSubsystem();
         ~ShaderCacheSubsystem() override;
 

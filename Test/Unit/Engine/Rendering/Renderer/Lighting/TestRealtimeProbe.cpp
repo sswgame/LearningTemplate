@@ -92,7 +92,7 @@ namespace
     sw::shared_ptr<sw::Material> makeTranslucentMaterial()
     {
         sw::shared_ptr<sw::Material> material = sw::Material::create();
-        SW_EXPECT_TRUE( material->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"ProbeGlass\" shaderPath=\"engine/shaders/forward_lit.hlsl\" surfaceModel=\"Lit\" alphaMode=\"Blend\">"
+        SW_EXPECT_TRUE( material->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"ProbeGlass\" shaderPath=\"engine/shaders/surface/forward_lit.hlsl\" surfaceModel=\"Lit\" alphaMode=\"Blend\">"
                                                         "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item></_alwaysDefines></_permutations></MaterialDef>" ) );
         return material;
     }
@@ -101,7 +101,7 @@ namespace
     sw::shared_ptr<sw::Material> makeOpaqueMaterial()
     {
         sw::shared_ptr<sw::Material> material = sw::Material::create();
-        SW_EXPECT_TRUE( material->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"ProbeWall\" shaderPath=\"engine/shaders/forward_lit.hlsl\" surfaceModel=\"Lit\"/>" ) );
+        SW_EXPECT_TRUE( material->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"ProbeWall\" shaderPath=\"engine/shaders/surface/forward_lit.hlsl\" surfaceModel=\"Lit\"/>" ) );
         return material;
     }
 
@@ -424,7 +424,7 @@ SW_TEST_CASE( SceneVoxelizerTest, LateMaterialIsReadAgain )
     SW_REQUIRE_TRUE( voxelScene.getStaticSources()[0].hasMesh() );
     const uint64 generation = registry.getMeshChangeGeneration();
 
-    SW_REQUIRE_TRUE( late->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"LateGlass\" shaderPath=\"engine/shaders/forward_lit.hlsl\" surfaceModel=\"Lit\" alphaMode=\"Blend\">"
+    SW_REQUIRE_TRUE( late->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"LateGlass\" shaderPath=\"engine/shaders/surface/forward_lit.hlsl\" surfaceModel=\"Lit\" alphaMode=\"Blend\">"
                                                  "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item></_alwaysDefines></_permutations></MaterialDef>" ) );
     registry.markMeshChanged( sw::vector<uint32>{} );
     SW_EXPECT_EQUAL( generation, registry.getMeshChangeGeneration() );
@@ -1120,7 +1120,7 @@ SW_TEST_CASE( RealtimeProbeTest, GIExtrasDefaultToOff )
     sw::vector<sw::GPULight>             listLight;
     sw::LightProbeElementBuilder         probeElement;
     sw::vector<sw::RealtimeProbeRequest> listRequest;
-    collectSceneLights( &scene, listLight, nullptr, &probeElement, nullptr, &listRequest );
+    sw::GPULightBuffer::collectSceneLights( &scene, listLight, nullptr, &probeElement, nullptr, &listRequest );
     SW_REQUIRE_EQUAL( size_t( 1 ), listRequest.size() );
     SW_EXPECT_NEAR( 0.0f, listRequest[0]._volumeElement._colorIntensity._w, 0.0f );
     SW_EXPECT_NEAR( 0.0f, listRequest[0]._emissiveIntensity, 0.0f );
@@ -1175,7 +1175,7 @@ SW_TEST_CASE( RealtimeProbeTest, CollectsRealtimeVolumeWithPlaceholderAndRequest
     sw::vector<sw::GPULight>             listLight;
     sw::LightProbeElementBuilder         probeElement;
     sw::vector<sw::RealtimeProbeRequest> listRequest;
-    collectSceneLights( &scene, listLight, nullptr, &probeElement, nullptr, &listRequest );
+    sw::GPULightBuffer::collectSceneLights( &scene, listLight, nullptr, &probeElement, nullptr, &listRequest );
     SW_REQUIRE_EQUAL( size_t( 1 ), listLight.size() );
     SW_REQUIRE_EQUAL( size_t( 1 ), listRequest.size() );
     SW_EXPECT_EQUAL( static_cast<uint32>( listLight[0]._directionType._w ), sw::shaderslot::kLightTypeProbeVolume );
@@ -1197,17 +1197,17 @@ SW_TEST_CASE( RealtimeProbeTest, CollectsRealtimeVolumeWithPlaceholderAndRequest
     // 같은 집합이면 같은 격자(캐시), 메시가 하나 늘면 새 격자.
     // 프로브 원소 묶음도 내용(자리 수)이 그대로면 같은 포인터다 - 렌더 스레드가 다시 올리지 않는다.
     sw::vector<sw::RealtimeProbeRequest> listAgain;
-    collectSceneLights( &scene, listLight, nullptr, &probeElement, nullptr, &listAgain );
+    sw::GPULightBuffer::collectSceneLights( &scene, listLight, nullptr, &probeElement, nullptr, &listAgain );
     SW_REQUIRE_EQUAL( size_t( 1 ), listAgain.size() );
     SW_EXPECT_TRUE( listAgain[0]._pVoxelScene == request._pVoxelScene );
     SW_EXPECT_TRUE( probeElement.getElements() == pProbe );
     SW_REQUIRE_NOT_NULL( addCube( pObjects, "Second", sw::float3{ 1.0f, 0.0f, 0.0f }, wall.get(), true ) );
-    collectSceneLights( &scene, listLight, nullptr, &probeElement, nullptr, &listAgain );
+    sw::GPULightBuffer::collectSceneLights( &scene, listLight, nullptr, &probeElement, nullptr, &listAgain );
     SW_REQUIRE_EQUAL( size_t( 1 ), listAgain.size() );
     SW_EXPECT_TRUE( listAgain[0]._pVoxelScene != request._pVoxelScene );
 
     // 요청 목록을 받지 않는 수집은 실시간 볼륨을 넣지 않는다.
-    collectSceneLights( &scene, listLight, nullptr, &probeElement );
+    sw::GPULightBuffer::collectSceneLights( &scene, listLight, nullptr, &probeElement );
     SW_EXPECT_EQUAL( size_t( 0 ), listLight.size() );
     SW_EXPECT_TRUE( probeElement.getElements() == nullptr );
 }

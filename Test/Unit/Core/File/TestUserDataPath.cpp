@@ -4,6 +4,7 @@
 #include "Core/File/UserDataPath.h"
 #include "Core/Process/Process.h"
 
+#include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestUserDataPath )
@@ -16,9 +17,9 @@ SW_TEST_CASE( UserDataPathTest, GameFolderIsLowercaseAndRelativePathsResolveUnde
 {
     const string dataFolder   = UserDataPath::getDataFolder( "Hub" ).str();
     const string configFolder = UserDataPath::getConfigFolder( "Hub" ).str();
-    SW_EXPECT_TRUE( PathText::getFileNamePart( dataFolder ) == "hub" );
-    SW_EXPECT_TRUE( PathText::getFileNamePart( configFolder ) == "hub" );
-    SW_EXPECT_TRUE( PathText::getFileNamePart( UserDataPath::getDataFolder( "" ).str() ) == "default" );
+    SW_EXPECT_TRUE( PathUtil::getFileNamePart( dataFolder ) == "hub" );
+    SW_EXPECT_TRUE( PathUtil::getFileNamePart( configFolder ) == "hub" );
+    SW_EXPECT_TRUE( PathUtil::getFileNamePart( UserDataPath::getDataFolder( "" ).str() ) == "default" );
 }
 
 /**
@@ -52,8 +53,7 @@ SW_TEST_CASE( UserDataPathTest, LocalStoreLocationKeepsTheChosenKind )
  */
 SW_TEST_CASE( UserDataPathTest, RootOverrideVariableMovesDataAndConfigTogether )
 {
-    string     previous;
-    const bool bHadValue = Process::tryReadEnvironment( kUserDataRootVariable, previous );
+    const test::ScopedEnvironmentVariable restore{ kUserDataRootVariable };
     SW_REQUIRE_TRUE( Process::tryUnsetEnvironment( kUserDataRootVariable ) );
     const string osRuleFolder = UserDataPath::getConfigFolder( "Hub" ).str();
 
@@ -65,8 +65,6 @@ SW_TEST_CASE( UserDataPathTest, RootOverrideVariableMovesDataAndConfigTogether )
 
     SW_REQUIRE_TRUE( Process::tryUnsetEnvironment( kUserDataRootVariable ) );
     SW_EXPECT_TRUE( UserDataPath::getConfigFolder( "Hub" ).str() == osRuleFolder );
-    if ( bHadValue )
-        SW_EXPECT_TRUE( Process::trySetEnvironment( kUserDataRootVariable, previous ) );
 }
 
 /**
@@ -84,17 +82,12 @@ SW_TEST_CASE( UserDataPathTest, RelativeOSFolderVariableIsTreatedAsUnset )
     #else
         #error "Unsupported platform"
     #endif
-    string     previous;
-    const bool bHadValue = Process::tryReadEnvironment( pName, previous );
+    const test::ScopedEnvironmentVariable restore{ pName };
     SW_REQUIRE_TRUE( Process::tryUnsetEnvironment( pName ) );
     const AbsolutePath unsetFolder = UserDataPath::findPlatformDataFolder( "Hub" );
 
     SW_REQUIRE_TRUE( Process::trySetEnvironment( pName, "relative/folder" ) );
     SW_EXPECT_TRUE( UserDataPath::findPlatformDataFolder( "Hub" ) == unsetFolder );
-    if ( bHadValue )
-        SW_EXPECT_TRUE( Process::trySetEnvironment( pName, previous ) );
-    else
-        SW_EXPECT_TRUE( Process::tryUnsetEnvironment( pName ) );
 #endif
 }
 
@@ -106,12 +99,11 @@ SW_TEST_CASE( UserDataPathTest, EnvironmentFolderTakesOnlyAnAbsoluteValue )
 {
     const utf8* const  pName        = "SW_TEST_ENVIRONMENT_FOLDER";
     const AbsolutePath absoluteRoot = test::makeScratchPath( "environment_folder" );
-    SW_REQUIRE_TRUE( Process::trySetEnvironment( pName, absoluteRoot.str() ) );
+    const test::ScopedEnvironmentVariable variable{ pName, absoluteRoot.str() };
     SW_EXPECT_TRUE( UserDataPath::findEnvironmentFolder( pName, nullptr ) == absoluteRoot );
 
     SW_REQUIRE_TRUE( Process::trySetEnvironment( pName, "relative/folder" ) );
     SW_EXPECT_TRUE( UserDataPath::findEnvironmentFolder( pName, nullptr ).empty() );
-    SW_EXPECT_TRUE( Process::tryUnsetEnvironment( pName ) );
 }
 
 SW_TEST_FILE_END()

@@ -11,13 +11,15 @@
 
 #include "Dev/Tools/Cook/PackCooker.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Data/Content/Pack/PackStreamWriter.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/PackConfig.h"
-#include "Engine/Data/Content/Pack/PackStreamWriter.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Text/Localization/LocalizationBinaryTable.h"
 #include "Engine/Text/Localization/LocalizationProject.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
@@ -98,20 +100,20 @@ SW_TEST_CASE( PackCookerTest, DroppedShaderIsNeededOnlyWhenAnOriginIsReached )
     // 바이너리 표는 요청의 묶음을 같이 든다(`ShaderCookRequest::OriginAssets`). 같은 묶음을 두 바이너리가 들어도 판정은 바이너리마다 따로다.
     const auto makeGroup = []( vector<string> listAsset )
     { return sw::make_shared<const vector<string>>( std::move( listAsset ) ); };
-    const ShaderCookRequest::OriginAssets pLitGroup    = makeGroup( { "engine/pipeline/forward.xml", "game/materials/hub/rock.material" } );
+    const ShaderCookRequest::OriginAssets pLitGroup    = makeGroup( { "engine/pipelines/forward.xml", "game/materials/hub/rock.material" } );
     const ShaderCookRequest::OriginAssets pEmptyGroup  = makeGroup( {} );
     const PackShaderBinaryMap             mapRequested = {
-        {  "engine/shaders/bin/dx12/gtao_ps.dxil", { "engine/shaders/gtao.hlsl", { makeGroup( { "engine/pipeline/deferred_pipeline_gi.xml" } ) } }},
+        {  "engine/shaders/bin/dx12/gtao_ps.dxil", { "engine/shaders/lighting/gtao.hlsl", { makeGroup( { "engine/pipelines/deferred/deferred_pipeline_gi.xml" } ) } }},
         {   "engine/shaders/bin/dx12/lit_ps.dxil",                                                   { "engine/shaders/lit.hlsl", { pLitGroup } }},
         {   "engine/shaders/bin/dx12/lit_vs.dxil",                                                   { "engine/shaders/lit.hlsl", { pLitGroup } }},
         {"engine/shaders/bin/dx12/sprite_ps.dxil",                                              { "engine/shaders/sprite.hlsl", { pEmptyGroup } }}
     };
-    const unordered_set<string> uniqueIncluded = { "engine/pipeline/forward.xml" };
+    const unordered_set<string> uniqueIncluded = { "engine/pipelines/forward.xml" };
     SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/gtao_ps.dxil" ) );    // 출처가 닿지 않았다
     SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/lit_ps.dxil" ) );     // 머티리얼이 닿지 않았다
     SW_EXPECT_TRUE( PackCooker::isRequestedByReachedOrigin( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/sprite_ps.dxil" ) );   // 늘 필요하다
     SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/unknown_ps.dxil" ) ); // 요청 밖
-    const unordered_set<string> uniqueBoth = { "engine/pipeline/forward.xml", "game/materials/hub/rock.material" };
+    const unordered_set<string> uniqueBoth = { "engine/pipelines/forward.xml", "game/materials/hub/rock.material" };
     SW_EXPECT_TRUE( PackCooker::isRequestedByReachedOrigin( mapRequested, uniqueBoth, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
 
     // 스트리핑: 요청에 든 변형만, 출처 묶음이 하나도 다 닿지 않았을 때 뺀다. 요청 밖 바이너리는 원본 규칙에 맡긴다.
@@ -128,12 +130,12 @@ SW_TEST_CASE( PackCookerTest, DroppedShaderIsNeededOnlyWhenAnOriginIsReached )
 
 /**
  * @brief [PackCookerTest] 임포트 산출물은 담기고, 콘텐츠 트리에 원본을 두는 팩 포함 폴더(`_bPackedSource`)는 원본 파일만 담기고 장부는 빠진다 - 폴더 이름은 정체성 규칙(`AssetIdentity.json`)의 것이다
- * @details 나머지 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 팩이 훑지 않는다.
+ * @details 나머지 원본은 도메인의 `raw` 폴더에 있어 팩이 훑지 않는다.
  */
 SW_TEST_CASE( PackCookerTest, ImportSourceFoldersAreExcludedByTheIdentityRules )
 {
     const PackConfig config;
-    for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
+    for ( const AssetImportedFolder& imported : engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules()._listImportedFolder )
     {
         StringBuilder<constant::buffer::kMax128> path;
         if ( imported._bPackedSource )

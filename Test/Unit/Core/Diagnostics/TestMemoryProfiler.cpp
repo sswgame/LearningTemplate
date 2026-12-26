@@ -151,13 +151,48 @@ SW_TEST_CASE( MemoryProfilerTest, FreeAfterDetailedTrackingTurnedOffClearsTheSta
 }
 
 /**
+ * @brief 같은 스택이라도 태그가 다르면 스택 표의 다른 줄이고, 한쪽의 해제는 그 태그의 줄만 줄인다
+ * @details 키가 스택뿐이면 `Unknown` 으로 새는 자리가 태그를 건 호출과 한 줄로 합쳐져 어디서 태그를 빠뜨렸는지 볼 수 없다.
+ */
+SW_TEST_CASE( MemoryProfilerTest, CallStackTableSeparatesTagsOfTheSameStack )
+{
+    MemoryProfiler profiler;
+    profiler.initialize();
+    profiler.setTrackingEnabled( true );
+    profiler.setDetailedTrackingEnabled( true );
+
+    constexpr MemoryTag kArrTag[] = { MemoryTag::Unknown, MemoryTag::Audio };
+    AllocationRecord    arrBorn[SW_COUNT_OF( kArrTag )]{};
+    void* const         pDummy = reinterpret_cast<void*>( 0x5791'BD20 );
+    for ( size_t index = 0; index < SW_COUNT_OF( kArrTag ); ++index ) // 한 줄에서 불러 스택이 같다
+    {
+        arrBorn[index] = profiler.recordAllocation( pDummy, 256, kArrTag[index] );
+    }
+    SW_REQUIRE_TRUE( arrBorn[0]._callStackHash != 0 );
+    SW_EXPECT_TRUE( arrBorn[0]._callStackHash != arrBorn[1]._callStackHash );
+
+    const vector<CallStackAllocationStats> listBoth = profiler.getTopCallStacks();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listBoth.size() );
+    SW_EXPECT_EQUAL( listBoth[0]._stack._hash, listBoth[1]._stack._hash );
+    SW_EXPECT_TRUE( listBoth[0]._tag != listBoth[1]._tag );
+
+    profiler.recordFree( pDummy, 256, kArrTag[0], arrBorn[0] );
+    const vector<CallStackAllocationStats> listTagged = profiler.getTopCallStacks();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listTagged.size() );
+    SW_EXPECT_TRUE( listTagged[0]._tag == MemoryTag::Audio );
+
+    profiler.recordFree( pDummy, 256, kArrTag[1], arrBorn[1] );
+    profiler.shutdown();
+}
+
+/**
  * @brief `getTopCallStacks` 를 되풀이해 불러도 현재 사용량이 줄지 않는다.
  * @details 결과 버퍼를 추적 가드 안에서 잡으면 할당은 세지 않고 호출한 쪽이 풀 때만 세어 현재 사용량이 줄기만 한다. 프로파일러
  *          패널이 매 프레임 부르므로 태그 카운터가 0 에 붙는다.
  */
 SW_TEST_CASE( MemoryProfilerTest, TopCallStackQueryDoesNotDriftLiveCounters )
 {
-    MemoryProfiler* pProfiler = MemoryProfiler::getActive(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
+    MemoryProfiler* pProfiler = test::findRunMemoryProfiler(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
     SW_REQUIRE_NOT_NULL( pProfiler );
 
     const bool bWasTracking = pProfiler->isTrackingEnabled();
@@ -197,7 +232,7 @@ SW_TEST_CASE( MemoryProfilerTest, TopCallStackQueryDoesNotDriftLiveCounters )
  */
 SW_TEST_CASE( MemoryProfilerTest, ScopedTagAttributesAllocationsAndRestores )
 {
-    MemoryProfiler* pProfiler = MemoryProfiler::getActive(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
+    MemoryProfiler* pProfiler = test::findRunMemoryProfiler(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
     SW_REQUIRE_NOT_NULL( pProfiler );
     const bool bWasTracking = pProfiler->isTrackingEnabled();
     pProfiler->setTrackingEnabled( true );
@@ -386,7 +421,7 @@ SW_TEST_CASE( MemoryProfilerTest, DisabledTrackingRecordsNothing )
 SW_TEST_CASE( MemoryProfilerTest, FreeCountsOnlyBlocksTheTrackerCounted )
 {
     // 할당기가 기록기에 넘기는 것은 블록 헤더가 있는 구성뿐이다(배포본은 헤더도 태그 스코프도 없다 — `Memory::getAllocationHeaderSize` 가 0).
-    MemoryProfiler* pProfiler = MemoryProfiler::getActive(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
+    MemoryProfiler* pProfiler = test::findRunMemoryProfiler(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
     SW_REQUIRE_NOT_NULL( pProfiler );
     const bool          bWasTracking = pProfiler->isTrackingEnabled();
     constexpr size_t    kBlockBytes  = 4096;
@@ -693,7 +728,7 @@ SW_TEST_CASE( MemoryProfilerTest, FindsTagsByName )
  */
 SW_TEST_CASE( MemoryProfilerTest, TagsFollowTheBlockAcrossThreads )
 {
-    MemoryProfiler* pProfiler = MemoryProfiler::getActive(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
+    MemoryProfiler* pProfiler = test::findRunMemoryProfiler(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
     SW_REQUIRE_NOT_NULL( pProfiler );
     const bool bWasTracking = pProfiler->isTrackingEnabled();
     pProfiler->setTrackingEnabled( true );

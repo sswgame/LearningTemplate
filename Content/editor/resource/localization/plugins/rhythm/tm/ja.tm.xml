@@ -1,0 +1,18 @@
+<TranslationMemory culture="ja">
+	<entries>
+		<entry source="Click a lane to place a note; click a note to select it and drag it to move."
+		       text="レーンをクリックするとノートを配置します。ノートをクリックで選択し、ドラッグで移動します。" />
+		<entry source="Fraction of a beat that placed and dragged notes snap to (1/3 and 1/6 are triplets)"
+		       text="配置・ドラッグするノートがスナップする拍の分数です(1/3 と 1/6 は三連符)" />
+		<entry source="Judgments" text="判定" />
+		<entry source="Length" text="長さ" />
+		<entry source="Long note" text="ロングノートに" />
+		<entry source="Long notes" text="ロングノート" />
+		<entry source="Notes" text="ノート" />
+		<entry source="Open a rhythm chart (*.chart.xml) with Open... to place its notes."
+		       text="Open... でリズム譜面(*.chart.xml)を開くとノートを配置できます。" />
+		<entry source="Remove note" text="ノートを削除" />
+		<entry source="Snap" text="スナップ" />
+		<entry source="Tap note" text="タップノートに" />
+	</entries>
+</TranslationMemory>

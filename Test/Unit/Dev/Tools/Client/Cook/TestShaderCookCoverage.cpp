@@ -2,19 +2,20 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/FileUtil.h"
+#include "Core/File/PathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Tools/Client/Cook/ShaderCookRequestCollector.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
@@ -32,7 +33,8 @@ using namespace sw;
  *             원본만 손 목록에 있다. 칸을 리플렉션으로 훑어 두 길 어디서든 빠짐을 여기서 잡는다.
  *          3) 그림자 · 깊이 프리패스의 표 단계는 컬러 출력이 없어 PS 가 없고, 픽셀에서 버리는 변형만 PS 를 붙인다(`RenderPassKindInfo::hasMaterialDepthPixelStage` ·
  *             `needsFadeDitherPixelStage`, 런타임 `MaterialPSOVariantManager` 와 같은 판정). 그 PS 요청이 빠지면 Shipping 에서 PSO 를 못 만들어 배치가 사라진다.
- *             변이: 쿠커의 `bHasPixelStage` 계산에서 `needsFadeDitherPixelStage` 를 빼면 3) 이 진다.
+ *             그림자를 끈 머티리얼의 그림자 변형은 요청에 없다.
+ *             변이: 쿠커의 `bHasPixelStage` 계산에서 `needsFadeDitherPixelStage` 를 빼거나 표의 그림자 줄에서 `excludedMaterialDefine` 을 빼면 3) 이 진다.
  */
 // 엔진 파이프라인 열둘을 모두 읽어 ASan 에서 25 초 안팎이다 — 기본 30 초는 기계가 바쁘면 넘는다.
 SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEveryShaderField, ._tags = "slow", ._timeout = Duration::fromSeconds( 120 ) )
@@ -41,26 +43,35 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     SW_REQUIRE_NOT_NULL( pAssets.get() );
     vector<ShaderCookRequest> listRequest;
     // 엔진 도메인만 훑는다(파이프라인 XML 의 전체 화면 패스 기본 셰이더까지 — 전체 콘텐츠의 머티리얼은 느리다)
-    const AbsolutePath engineRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath().join( "engine" );
+    const AbsolutePath engineRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "engine" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( engineRoot, listRequest ) );
 
     bool                 bGTAOFromPipeline     = false;
     bool                 bTableRequest         = false;
+    uint32               weightedRequestCount  = 0;
     bool                 bParticleFromReferrer = false; // 손 목록에 없는 원본은 글 에셋의 참조(6 단계)가 모으고, 참조한 에셋이 출처다
-    const vector<string> listGIPipeline{ "engine/pipeline/deferred_pipeline_gi.xml" };
-    const vector<string> listDefaultAsset{ "engine/data/engine.defaultassets.xml" };
+    const vector<string> listGIPipeline{ "engine/pipelines/deferred/deferred_pipeline_gi.xml" };
+    const vector<string> listDefaultAsset{ "engine/definitions/catalogs/engine.defaultassets.xml" };
     const auto           hasOrigin = []( const ShaderCookRequest& request, const vector<string>& listAsset )
     { return ContainerUtil::containsIf( request._listOrigin, [&listAsset]( const ShaderCookRequest::OriginAssets& pOrigin )
       { return *pOrigin == listAsset; } ); };
     for ( const ShaderCookRequest& request : listRequest )
     {
         SW_EXPECT_FALSE( request._listOrigin.empty() );
-        if ( request._shaderPath == "engine/shaders/gtao.hlsl" )
+        if ( request._shaderPath == "engine/shaders/lighting/gtao.hlsl" )
             bGTAOFromPipeline = bGTAOFromPipeline || hasOrigin( request, listGIPipeline );
-        if ( request._shaderPath == "engine/shaders/particle.hlsl" )
+        if ( request._shaderPath == "engine/shaders/surface/particle.hlsl" )
             bParticleFromReferrer = bParticleFromReferrer || hasOrigin( request, listDefaultAsset );
         bTableRequest = bTableRequest || hasOrigin( request, {} );
+        // 가중 누적의 무게 값은 패스 XML 에만 있다 - 값 없이 구우면 컴파일이 실패한다.
+        if ( VectorUtil::contains( request._listPermutation, string( kPassWeightedTransparentDefine ) ) )
+        {
+            ++weightedRequestCount;
+            SW_EXPECT_TRUE( ContainerUtil::containsIf( request._listPermutation, []( const string& define )
+                                                       { return string_view( define ).substr( 0, 26 ) == "SW_TRANSPARENT_WEIGHT_MAX="; } ) );
+        }
     }
+    SW_EXPECT_TRUE( weightedRequestCount > 0u );
     SW_EXPECT_TRUE( bGTAOFromPipeline );
     SW_EXPECT_TRUE( bTableRequest );
     SW_EXPECT_TRUE( bParticleFromReferrer );
@@ -72,11 +83,13 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         SW_REQUIRE_NOT_NULL( info.getPassDefine() );
         const string passDefine{ info.getPassDefine() };
         uint32       discardVariantCount = 0;
+        uint32       shadowOffCount      = 0;
         for ( const ShaderCookRequest& request : listRequest )
         {
             if ( request._stage != ShaderStage::Vertex || VectorUtil::contains( request._listPermutation, passDefine ) == false )
                 continue;
             const vector<string>& listDefine  = request._listPermutation;
+            shadowOffCount += VectorUtil::contains( listDefine, kMaterialShadowCastOffDefine ) ? 1u : 0u;
             const bool            bNeedsPixel = info.usesMaterialShaderForDepth( &listDefine ) ? info.hasMaterialDepthPixelStage( &listDefine )
                                                                                                : info.needsFadeDitherPixelStage( &listDefine );
             if ( bNeedsPixel == false )
@@ -89,6 +102,8 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
             SW_EXPECT_TRUE_MSG( bHasPixel, message );
         }
         SW_EXPECT_TRUE( discardVariantCount > 0u ); // 불투명 머티리얼마다 등장 디더 변형을 굽는다(4 단계)
+        // 그림자를 끈 머티리얼(풀)은 그림자 패스가 그리지 않으므로 그 변형도 굽지 않는다. 프리패스는 그린다.
+        SW_EXPECT_EQUAL( depthKind == RenderPassKind::DepthPrepass, shadowOffCount > 0u );
     }
 
     uint32 shaderFieldCount = 0;
@@ -100,7 +115,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         ++shaderFieldCount;
         const DataPath* pPath = property.getValuePointer<DataPath>( static_cast<const void*>( pAssets.get() ) );
         SW_REQUIRE_NOT_NULL( pPath );
-        const string normPath = PathText::normalizeSeparators( pPath->get() );
+        const string normPath = PathUtil::normalizeSeparators( pPath->get() );
         bool         bCooked  = false;
         for ( const ShaderCookRequest& request : listRequest )
         {
@@ -121,7 +136,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
 SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMaterialTessellation )
 {
     vector<ShaderCookRequest> listRequest;
-    const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/materials/displacement" );
+    const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/game/materials/displacement" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, listRequest ) );
     uint32         tessellatedVertexCount = 0;
     vector<string> listTessellatedShader;
@@ -162,7 +177,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMate
 SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
 {
     vector<ShaderCookRequest> listRequest;
-    const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/materials/displacement" );
+    const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/game/materials/displacement" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, listRequest ) );
     const auto isMaterialOrigin = []( const ShaderCookRequest::OriginAssets& pOrigin )
     { return ContainerUtil::containsIf( *pOrigin, []( const string& assetID ) { return StringUtil::endsWith( assetID, ".material" ); } ); };
@@ -179,7 +194,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
     SW_EXPECT_TRUE( materialRequestCount > 0u );
 
     vector<AbsolutePath> listMaterialFile;
-    SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( displacementRoot, ".material", listMaterialFile ) );
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( displacementRoot, ".material", listMaterialFile, ScanDepth::Recursive ) );
     SW_REQUIRE_TRUE( listMaterialFile.empty() == false );
     uint32 displacementLayoutCount = 0;
     for ( const AbsolutePath& materialFile : listMaterialFile )

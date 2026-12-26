@@ -25,10 +25,16 @@ namespace sw
         result._durabilityLeft       = stack._durability;
         const ItemDef* pItem         = inventory.getCatalog().find( stack._itemID );
         const float32  maxDurability = pItem != nullptr ? pItem->_maxDurability : 0.0f;
-        if ( maxDurability <= 0.0f || stack._durability <= 0.0f )
+        if ( maxDurability <= 0.0f )
             return result; // 닳지 않는 무기
+        if ( stack._durability <= 0.0f )
+        {
+            result._damage = baseDamage * _settings._brokenDamageRatio; // 부서졌으나 서버가 가진 것이라 남아 있다
+            return result;
+        }
         const float32 wear = bThrown ? _settings._wearPerThrow : _settings._wearPerHit;
-        if ( inventory.reduceSlotDurability( slot, wear ) )
+        (void)inventory.reduceSlotDurability( slot, wear );
+        if ( inventory.getSlot( slot )._durability <= 0.0f ) // 로컬 무기는 칸이 비고 서버 개체는 0 으로 남는다
         {
             result._bBroke         = SW_TRUE;
             result._durabilityLeft = 0.0f;

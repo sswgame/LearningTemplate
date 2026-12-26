@@ -130,6 +130,13 @@ namespace sw
         return _run->getMap().findNode( listChoice[static_cast<size_t>( slot )] )->_kind;
     }
 
+    optional<CardRunPhase> CardRunGameModeComponent::findSlotPhase( int32 slot ) const
+    {
+        const hashed_string     kind = findSlotKind( slot );
+        const CardRunDef* const pDef = kind.empty() ? nullptr : _pCatalog->findRun( _runID );
+        return pDef != nullptr ? optional<CardRunPhase>{ CardRun::getNodePhase( *pDef, kind ) } : nullopt;
+    }
+
     string CardRunGameModeComponent::findSlotLabel( int32 slot ) const
     {
         const bool bInRow = 0 <= slot && slot < getSlotCount();
@@ -381,12 +388,35 @@ namespace sw
                 return _run->leaveNode();
             }
             case CardRunPhase::Map:
+            {
+                return switchToNextRun();
+            }
             case CardRunPhase::Finished:
             {
                 return false;
             }
         }
         return false;
+    }
+
+    bool CardRunGameModeComponent::switchToNextRun()
+    {
+        if ( _run->getFloor() != RunMap::kStart || _listOtherRun.empty() )
+            return false;
+        vector<CatalogKey<CardRunDef>> listRun{ _runID };
+        listRun.insert( listRun.end(), _listOtherRun.begin(), _listOtherRun.end() );
+        size_t nextIndex = 0;
+        for ( size_t index = 0; index < listRun.size(); ++index )
+        {
+            if ( listRun[index] == CatalogKey<CardRunDef>{ _run->getRunID() } )
+                nextIndex = ( index + 1 ) % listRun.size();
+        }
+        optional<CardRun> run = CardRun::make( *_pCatalog, listRun[nextIndex], _seed );
+        if ( run.has_value() == false )
+            return false; // 까닭은 `CardRun::make` 가 남겼다
+        *_run = std::move( *run );
+        SW_LOG_INFO_ID( "CardRun.RunChosen", "[CardRun] run '%#' with %# cards", _run->getRunID().c_str(), _run->getDeckSize() );
+        return true;
     }
 
     void CardRunGameModeComponent::initializeBattle()

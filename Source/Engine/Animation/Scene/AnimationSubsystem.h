@@ -8,8 +8,8 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/UnionFind.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -28,8 +28,6 @@
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
-
-#include <atomic>
 
 namespace sw
 {
@@ -154,6 +152,12 @@ namespace sw
          * @details 마무리는 직렬이라 유닛 수만큼의 복사가 게임 스레드 꼬리가 된다. 마무리는 캡처 없이 불려도(평가 밖) 동작해야 한다.
          */
         using CaptureFunction = void ( * )( void* pOwner, const SkeletalMeshComponent& skeletalMesh );
+        /**
+         * @brief 이번 프레임에 마무리 훅(`withFinish`)이 할 일이 있는지 묻습니다(`bool ( const SkeletalMeshComponent& ) const`, 그 유닛의 캡처 뒤 워커에서). 칸이 비면 늘 있음입니다.
+         * @details 마무리는 게임 스레드 직렬이라 일하는 유닛 수만큼의 순회가 꼬리가 된다. 마무리 훅이 없거나 모두 없음이라 답한 유닛은 그 순회가 건드리지 않는다
+         *          (워커가 유닛 칸에 적어 둔 답만 본다). 주인 상태만 읽는다. 답한 뒤 같은 프레임의 다른 유닛 마무리가 이 주인의 조건을 바꿔도 그 프레임의 마무리는 불리지 않는다.
+         */
+        using FinishNeededFunction = bool ( * )( const void* pOwner, const SkeletalMeshComponent& skeletalMesh );
 
         IsActiveFunction       _pIsActive{ nullptr };
         PoseAccessFunction     _pPoseAccess{ nullptr };
@@ -167,6 +171,7 @@ namespace sw
         MeshFunction           _pMeshDetached{ nullptr };
         DebugStateFunction     _pDebugState{ nullptr };
         CaptureFunction        _pCapture{ nullptr };
+        FinishNeededFunction   _pFinishNeeded{ nullptr };
 
         /**
          * @brief 단계에서 할 일이 없는 작업(마무리 · 캡처만 하는 작업)의 표입니다. 접근은 `ReadsOnly` 이고 유닛이 단계마다 건너뜁니다.
@@ -245,6 +250,16 @@ namespace sw
             { ( static_cast<TClass*>( pOwner )->*TMethod )( skeletalMesh ); };
             return table;
         }
+        /** @brief 마무리 훅을, 이번 프레임에 할 일이 있는지 답하는 훅(`FinishNeededFunction`)과 함께 잇습니다. 묻는 훅만 따로 이을 수는 없다. */
+        template <auto TMethod, auto TNeeded>
+        constexpr AnimationPhaseTaskTable withFinish() const
+        {
+            using TClass                  = typename AnimationPhaseMethodClass<decltype( TNeeded )>::Type;
+            AnimationPhaseTaskTable table = withFinish<TMethod>();
+            table._pFinishNeeded          = []( const void* pOwner, const SkeletalMeshComponent& skeletalMesh ) -> bool
+            { return ( static_cast<const TClass*>( pOwner )->*TNeeded )( skeletalMesh ); };
+            return table;
+        }
         /** @brief 군중 공유의 두 훅(`describeSharedPose` · `findSharedPoseClip`)을 함께 잇습니다. 하나만 있으면 묶음이 클립을 쥘 수 없다. */
         template <auto TDescribe, auto TFindClip>
         constexpr AnimationPhaseTaskTable withSharedPose() const
@@ -318,6 +333,13 @@ namespace sw
         {
             if ( _pTable->_pFinish != nullptr )
                 _pTable->_pFinish( _pOwner, skeletalMesh );
+        }
+        /** @brief 마무리 훅이 있고 이번 프레임에 할 일이 있으면 true 입니다. 묻는 칸(`withFinish` 의 둘째 인자)이 비면 마무리 훅이 있는 한 늘 true 입니다. */
+        bool isFinishNeeded( const SkeletalMeshComponent& skeletalMesh ) const
+        {
+            if ( _pTable->_pFinish == nullptr )
+                return false;
+            return _pTable->_pFinishNeeded == nullptr || _pTable->_pFinishNeeded( _pOwner, skeletalMesh );
         }
         bool                            describeSharedPose( AnimationSharedPoseRequest& outRequest ) const { return _pTable->_pSharedPose != nullptr && _pTable->_pSharedPose( _pOwner, outRequest ); }
         shared_ptr<const AnimationClip> findSharedPoseClip( const AnimationClip* pClip ) const
@@ -633,7 +655,7 @@ namespace sw
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "AnimationSubsystem" );
+        SW_SUBSYSTEM_NAME( "AnimationSubsystem", MemoryTag::Animation );
 
         /** @brief @p manager 의 유닛을 평가하는 시스템을 만듭니다(서비스 레지스트리가 매니저마다 부른다). 의존 핸들은 이 매니저로 해석합니다. */
         explicit AnimationSubsystem( GameObjectManager& manager );
@@ -819,6 +841,7 @@ namespace sw
         AnimationComponentPartition                 _componentAll;               ///< 모든 유닛의 성분이다(평가 순서 — 외톨이 해제는 지름길로 뺀다)
         AnimationComponentPartition                 _componentActive;            ///< 이번 프레임에 일하는 유닛의 성분별 구간이다(`collectActiveMeshes` 가 채운다). 단계를 처리하는 유닛 전부다
         vector<uint8>                               _listScratchActive;          ///< `_componentAll` 칸마다 이번 프레임에 일하는지다(`collectActiveMeshes`, 재사용)
+        vector<uint8>                               _listScratchFinish;          ///< `_componentActive` 칸마다 마무리할 일이 있는지다(포즈 잡의 워커가 캡처 뒤에 적는다, 재사용)
         unique_ptr<SkeletonBoneLODMaskCache>        _pBoneLODMaskCache;          ///< 유닛이 함께 쓰는 본 LOD 마스크
         AnimationOrderedList<IAnimationLODClient>   _lodClientList;              ///< LOD 클라이언트(등록 순서 — 판정 · 예산 순서)
         LODViewSet                                  _lodViews;                   ///< 판정에 쓰는 뷰들과 대기 뷰(`setLODViews` · `setPendingLODView`)

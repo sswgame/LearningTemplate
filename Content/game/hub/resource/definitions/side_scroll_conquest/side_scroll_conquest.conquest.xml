@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  정복 미니게임(maps/side_scroll_conquest)의 규칙 · 병종 · 거점 — 본진(x 0)의 병영에서 창병을 훈련해 중립 전초기지(x 16)와 성문 · 성벽이 있는 적 요새(x 34, 수비병 둘)를 얻는다. 반격 웨이브는 없다(짧은 판).
+-->
+<ConquestCatalog>
+	<Rules fixedStep="0.05" captureTime="1.5" waveInterval="0" waveUnit="raider" incomeInterval="5" commanderHealth="120" commanderDamage="10"/>
+	<Start gold="30"/>
+	<Building id="barracks" trains="spear" produces="gold" workerSlots="2" cycleTime="2" amount="3"><Cost gold="10"/></Building>
+	<Unit id="spear" hp="40" damage="8" range="1" speed="3" train="2" structureScale="0.5"><Cost gold="10"/></Unit>
+	<Unit id="raider" hp="25" damage="4" range="1" speed="2"/>
+	<!-- 공성 병종. 병영이 아직 훈련하지 않는다(시나리오가 conquest.spawn 으로 세운다). 사다리는 싸우지 않고 성문을 넘기며, 충차는 성문 다음에 성벽을 친다 -->
+	<Unit id="ladderman" hp="30" damage="0" range="1" speed="2" siege="Ladder"/>
+	<Unit id="ram" hp="120" damage="10" range="1" speed="2" structureScale="2" siege="Ram"/>
+	<Site id="home" x="0" kind="Village" owner="0" slots="1" housing="5" workers="2"><Income gold="5"/></Site>
+	<Site id="outpost" x="16" kind="Outpost" slots="1"/>
+	<Site id="keep" x="34" kind="Fortress" owner="1" gate="40" wall="60" garrison="raider:2"/>
+</ConquestCatalog>

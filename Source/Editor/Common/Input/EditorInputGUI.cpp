@@ -9,7 +9,7 @@
 
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -57,7 +57,7 @@ namespace sw::editor
                                                   pPeek->DataSize == static_cast<int32>( sizeof( EditorDragPayload ) );
                 if ( bOurPayload == false )
                     return false;
-                std::memcpy( &outPayload, pPeek->Data, sizeof( outPayload ) );
+                Memory::copy( &outPayload, pPeek->Data, sizeof( outPayload ) );
                 return acceptedKinds.contains( outPayload._kind );
             }
 
@@ -67,7 +67,7 @@ namespace sw::editor
                 const ImGuiPayload* pPayload = ImGui::AcceptDragDropPayload( EditorInputGUI::kPayloadTypeName, flags );
                 if ( pPayload == nullptr )
                     return false;
-                std::memcpy( &outPayload, pPayload->Data, sizeof( outPayload ) );
+                Memory::copy( &outPayload, pPayload->Data, sizeof( outPayload ) );
                 outbDelivered = pPayload->IsDelivery();
                 return true;
             }
@@ -80,7 +80,7 @@ namespace sw::editor
                 StringUtil::forEachToken( filter, ", \t;", [&]( string_view extension ) // 끌기 중 놓을 자리마다 프레임마다 돈다 — 목록을 만들지 않는다
                 {
                     bAnyExtension = true;
-                    bMatched      = PathText::hasExtension( path, extension );
+                    bMatched      = PathUtil::hasExtension( path, extension );
                     return bMatched == false;
                 } );
                 return bMatched || bAnyExtension == false;
@@ -312,7 +312,11 @@ namespace sw::editor
 
     bool EditorInputGUI::wasItemResetRequested()
     {
-        return wasItemClickedWithoutDrag( kResetToDefaultButton );
+        if ( wasItemClickedWithoutDrag( kResetToDefaultButton ) == false )
+            return false;
+        // ImGui 는 왼쪽 클릭에서만 치던 칸을 놓는다. 다른 칸(검색 칸)이 활성인 채면 되돌리기 구간이 닫히지 않아 Undo 단추가 다음 클릭까지 꺼져 있다.
+        ImGui::ClearActiveID();
+        return true;
     }
 
     EditorPointerState EditorInputGUI::getPointerState()

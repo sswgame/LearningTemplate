@@ -33,7 +33,7 @@ namespace sw::editor
         class EditorSelfTestSessionSubsystem final : public EditorSubsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "EditorSelfTestSessionSubsystem" );
+            SW_SUBSYSTEM_NAME( "EditorSelfTestSessionSubsystem", MemoryTag::Editor );
 
             EditorSelfTestSessionSubsystem()
                 : _pRun{}
@@ -109,7 +109,7 @@ namespace sw::editor
                 // 정지를 기다리는 동안은 본문을 부르지 않는다. 진행 중인 일에는 시한이 없고(`ScreenStabilityState`), 할 일 없이 화면이 계속 움직이면 맡긴 케이스의 실패다.
                 if ( _stabilityWait.has_value() )
                 {
-                    const AutomationReadiness readiness = _stabilityWait->advance( editor::getActiveObjectManager() );
+                    const AutomationReadiness readiness = _stabilityWait->advance( editor::EditorSceneUtil::getActiveObjectManager() );
                     const bool                bStalled  = readiness.isWaiting() && _stabilityWait->isStalled();
                     if ( readiness.isWaiting() && bStalled == false )
                         return;

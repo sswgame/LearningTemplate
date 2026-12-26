@@ -172,7 +172,7 @@ namespace sw::engine
         EngineSubsystemFactoryContext&             _build;       ///< 공장이 받는 값
     };
 
-    EngineSubsystemSlotRegistration::EngineSubsystemSlotRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnRegisterBorrowed )( SubsystemCollection&, void* ),
+    EngineSubsystemSlotRegistration::EngineSubsystemSlotRegistration( RegistrationChain<const EngineSubsystemSlotRegistration>& chain, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnRegisterBorrowed )( SubsystemCollection&, void* ),
                                                                       Requirement requirement, SubsystemSlotVisibility visibility ) noexcept
         : _pTypeName{ pTypeName }
         , _typeHash{ typeHash }
@@ -180,11 +180,11 @@ namespace sw::engine
         , _pfnRegisterBorrowed{ pfnRegisterBorrowed }
         , _requirement{ requirement }
         , _visibility{ visibility }
-        , _pNext{ list._slotChain.pushFront( this ) }
+        , _pNext{ chain.pushFront( this ) }
     {
     }
 
-    EngineSubsystemRegistration::EngineSubsystemRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, EngineSubsystemPhase stage, EngineSubsystemFactory pfnFactory, MemoryTag memoryTag,
+    EngineSubsystemRegistration::EngineSubsystemRegistration( RegistrationChain<const EngineSubsystemRegistration>& chain, const utf8* pTypeName, uint64 typeHash, EngineSubsystemPhase stage, EngineSubsystemFactory pfnFactory, MemoryTag memoryTag,
                                                               SubsystemHostMask host ) noexcept
         : _pTypeName{ pTypeName }
         , _typeHash{ typeHash }
@@ -192,9 +192,12 @@ namespace sw::engine
         , _pfnFactory{ pfnFactory }
         , _memoryTag{ memoryTag }
         , _host{ host }
-        , _pNext{ list._subsystemChain.pushFront( this ) }
+        , _pNext{ chain.pushFront( this ) }
     {
     }
+
+    SW_DEFINE_REGISTRATION_CHAIN( EngineSubsystemSlotRegistration::getChain, const EngineSubsystemSlotRegistration )
+    SW_DEFINE_REGISTRATION_CHAIN( EngineSubsystemRegistration::getChain, const EngineSubsystemRegistration )
 
     ScopedEngineSubsystemFactory::ScopedEngineSubsystemFactory( EngineSubsystemPhaseState& state, SubsystemCollection& scope, uint32 recordIndex )
         : _state{ state }
@@ -213,12 +216,6 @@ namespace sw::engine
         const expected<void> resolved = resolveDependencyOf( typeHash, lookupHash );
         if ( resolved.has_value() == false )
             reportFatalError( "엔진 서브시스템 공장의 받기(%#): %#", pLookup, resolved.error() );
-    }
-
-    EngineRegistrationList& EngineRegistrationList::getGlobal() noexcept
-    {
-        static EngineRegistrationList s_list;
-        return s_list;
     }
 
     EngineSubsystemLinkResult EngineRegistrationList::linkSubsystemSlots( const ISubsystemLocator& subsystems )

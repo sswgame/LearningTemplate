@@ -212,9 +212,9 @@ namespace sw::editor
                 return;
             }
             // 운영 시계는 PCH 의 IClock.h 에 있다. OS 시계 헤더(MonotonicClock.h)를 이 헤더의 include 상한 밖에서 더 끌어오지 않는다.
-            const MonotonicNanoseconds start = SystemMonotonicClock::get().now();
+            const MonotonicNanoseconds start = SystemMonotonicClock{}.now();
             viewModel.gather( std::forward<TArgs>( args )... );
-            _gatherNanoseconds += static_cast<uint64>( ( SystemMonotonicClock::get().now() - start ).toNanoseconds() );
+            _gatherNanoseconds += static_cast<uint64>( ( SystemMonotonicClock{}.now() - start ).toNanoseconds() );
         }
 
         /** @brief 에디터 패널을 만듭니다. 기본은 열린 채, 크기를 정하지 않은 기본 창 크기입니다. */
@@ -239,6 +239,12 @@ namespace sw::editor
 
         /** @brief 패널 본문을 그립니다. Begin 과 End 는 draw() 가 처리합니다. */
         virtual void drawContent() = 0;
+        /**
+         * @brief 패널 전체가 빈 상태일 때의 안내입니다 — 이 패널의 아이콘(패널 표 `editor.panels.xml` 의 `_icon`)을 크게 두고 그 아래에 왜 비었고 다음에 무엇을 할지 한 문장(@p pText)을 놓는다.
+         * @details 남은 영역이 좁으면 글만 그린다(`EditorWidgets::drawEmptyState`). 목록 · 절 안의 한 줄 안내는 `EditorWidgets::drawEmptyHint` 를 그대로 쓰고,
+         *          다음 할 일 단추가 있는 빈 상태는 `EditorWidgets::drawEmptyState` 에 아이콘을 직접 넘긴다.
+         */
+        void drawEmptyState( const utf8* pText ) const;
         /** @brief 패널이 접히거나 탭이 숨겨졌을 때 호출합니다. */
         virtual void onPanelCollapsed() {}
         /**

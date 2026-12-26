@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Animation/SequencerPanel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
@@ -892,16 +893,20 @@ namespace sw::editor
             return;
         }
 
-        KeyTracks keyTracks{ *this };
+        // 칸은 키 띠를 그리기 전에 고른 트랙을 그린다. 키 띠를 누르면 고름은 바로 바뀌지만 치던 칸은 이 프레임에 비활성이 되며 글을 넣는다 — 새로 고른 트랙으로 그리면 앞 트랙의 글이 새 트랙에 들어간다.
+        const int32 shownTrack = _document.getSelectedTrack();
+        KeyTracks   keyTracks{ *this };
         applyTimelineResult( makeTimeline( "##keyTracks" ).drawTracks( _timeline, keyTracks ) );
 
-        SequenceKeyTrack* pSelectedTrack = _document.findSelectedTrack();
-        if ( pSelectedTrack != nullptr )
-            drawSelectedTrack( *pSelectedTrack );
+        if ( VectorUtil::isValidIndex( listTrack, shownTrack ) )
+        {
+            const ScopedEditorID trackID( shownTrack ); // 트랙마다 다른 칸이다 — ImGui 가 한 칸의 입력을 다음 트랙으로 잇지 않는다
+            drawSelectedTrack( _document._asset._listTrack[static_cast<size_t>( shownTrack )] );
+        }
         drawChannelCurve();
     }
 
-    void SequencerPanel::drawTrackTextField( const utf8* pLabel, string& inoutText, const utf8* pTooltip, bool bPreviewOnEdit )
+    void SequencerPanel::drawTrackTextField( const utf8* pLabel, string& inoutText, const utf8* pTooltip, const utf8* pMark, bool bPreviewOnEdit )
     {
         // 이름표는 왼쪽 열(인스펙터와 같은 `drawPropertyRowLabel`), 칸은 남은 폭 — ImGui 기본(오른쪽 이름표)은 칸이 창 폭을 따라 늘고 이름표가 줄 끝으로 밀렸다.
         {
@@ -909,6 +914,7 @@ namespace sw::editor
             EditorWidgets::drawPropertyRowLabel( pLabel );
             EditorWidgets::drawTextField( "##value", inoutText, EditorWidth::fill() );
         }
+        EditorAutomationTags::record( pMark );
         if ( pTooltip != nullptr )
             EditorWidgets::drawTooltip( pTooltip );
         if ( ImGui::IsItemDeactivatedAfterEdit() == false )
@@ -921,13 +927,13 @@ namespace sw::editor
     void SequencerPanel::drawSelectedTrack( SequenceKeyTrack& track )
     {
         ImGui::Separator();
-        drawTrackTextField( SW_LOCKEY( "EditorSequencer", "TrackNameLabel" ), track._name, nullptr, false );
+        drawTrackTextField( SW_LOCKEY( "EditorSequencer", "TrackNameLabel" ), track._name, nullptr, "sequencer.trackName", false );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorSequencer", "TrackTargetLabel" ) );
         ImGui::TextUnformatted( findBindingName( track._binding ) );
         if ( track._kind == SequenceTrackKind::Property )
-            drawTrackTextField( SW_LOCKEY( "EditorSequencer", "PropertyLabel" ), track._propertyPath, SW_LOCKEY( "EditorSequencer", "PropertyPathTip" ), true );
+            drawTrackTextField( SW_LOCKEY( "EditorSequencer", "PropertyLabel" ), track._propertyPath, SW_LOCKEY( "EditorSequencer", "PropertyPathTip" ), "sequencer.trackPath", true );
         else if ( track._kind == SequenceTrackKind::RigSlot )
-            drawTrackTextField( SW_LOCKEY( "EditorSequencer", "RigSlotLabel" ), track._propertyPath, SW_LOCKEY( "EditorSequencer", "RigSlotTip" ), true );
+            drawTrackTextField( SW_LOCKEY( "EditorSequencer", "RigSlotLabel" ), track._propertyPath, SW_LOCKEY( "EditorSequencer", "RigSlotTip" ), "sequencer.trackPath", true );
 
         const float32 frame = static_cast<float32>( _currentFrame );
         float32       arrCurrent[kSequenceMaxChannelCount]{};

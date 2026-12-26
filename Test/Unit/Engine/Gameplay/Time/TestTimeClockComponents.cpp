@@ -263,9 +263,9 @@ SW_TEST_CASE( RewindComponentTest, RewindingPastSpawnRemovesTheObject )
 /** @brief [RewindComponentTest] 매니저의 파괴 입구(포인터 · 핸들 · 목록)는 모두 파괴를 맡기고, 열쇠를 든 제거와 플레이를 끝낸 뒤의 파괴는 곧바로 지웁니다. */
 SW_TEST_CASE( RewindComponentTest, EveryDestroyEntryIsUndoable )
 {
-    struct RemovalAccess : private KeyIssuer<ObjectRemovalKey>
+    struct RemovalAccess : private PassKeyAccess<ObjectRemovalKey>
     {
-        static void remove( GameObjectManager& manager, GameObject* pObject ) { manager.removeGameObject( pObject, issueKey() ); }
+        static void remove( GameObjectManager& manager, GameObject* pObject ) { manager.removeGameObject( pObject, makeKey() ); }
     };
 
     GameObjectManager manager;
@@ -324,7 +324,7 @@ SW_TEST_CASE( RewindComponentTest, DestroyRewindRestoresPlainValuesAndAsksTheTra
         manager.destroyGameObjectAfterTransfer( pObject, SW_DELEGATE_LAMBDA( DestroyUndo, [&askCount, bCanTakeBack]( GameObjectManager&, const ObjectRemovalKey& )
         {
             ++askCount;
-            return bCanTakeBack;
+            return bCanTakeBack ? DestroyUndoResult::Undone : DestroyUndoResult::Refused;
         } ) );
         manager.update( GameSeconds{ 0.1f } );
         SW_REQUIRE_TRUE( pRewind->isRetired() );
@@ -344,6 +344,62 @@ SW_TEST_CASE( RewindComponentTest, DestroyRewindRestoresPlainValuesAndAsksTheTra
             manager.update( GameSeconds{ 0.1f } );
             SW_EXPECT_NULL( manager.resolveGameObject( handle ) );
         }
+    }
+}
+
+/**
+ * @brief [RewindComponentTest] 되돌림이 `NotYet` 이면 꺼 둔 채 되감기 걸음마다 다시 묻고, `Undone` 이 되는 걸음에 되살립니다. 되감기가 멎은 프레임에 한 번 더 묻습니다.
+ */
+SW_TEST_CASE( RewindComponentTest, NotYetUndoKeepsTheObjectRetiredUntilItIsUndone )
+{
+    for ( const bool bUndoneWhileRewinding : { true, false } )
+    {
+        GameObjectManager manager;
+        GameObject*       pObject = manager.createGameObject( hashed_string( "Crate" ) );
+        pObject->addComponent<SceneComponent>();
+        TimeClockComponent* pClock  = pObject->addComponent<TimeClockComponent>();
+        RewindComponent*    pRewind = pObject->addComponent<RewindComponent>();
+        pRewind->setUndoLifetime( true, false );
+        manager.beginPlay();
+        manager.update( GameSeconds{ 0.1f } );
+        manager.update( GameSeconds{ 0.1f } );
+
+        int32 askCount   = 0;
+        bool  bReverted  = false; // 받는 쪽이 넘겨받기 전으로 돌아갔다
+        manager.destroyGameObjectAfterTransfer( pObject, SW_DELEGATE_LAMBDA( DestroyUndo, [&askCount, &bReverted]( GameObjectManager&, const ObjectRemovalKey& )
+        {
+            ++askCount;
+            return bReverted ? DestroyUndoResult::Undone : DestroyUndoResult::NotYet;
+        } ) );
+        manager.update( GameSeconds{ 0.1f } );
+        SW_REQUIRE_TRUE( pRewind->isRetired() );
+
+        SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
+        manager.update( GameSeconds{ 0.3f } ); // 파괴한 순간까지 왔다
+        manager.update( GameSeconds{ 0.1f } );
+        SW_EXPECT_EQUAL( 2, askCount ); // 걸음마다 다시 묻는다
+        SW_EXPECT_TRUE( pRewind->isRetired() );
+
+        if ( bUndoneWhileRewinding )
+        {
+            bReverted = true;
+            manager.update( GameSeconds{ 0.1f } );
+            SW_EXPECT_EQUAL( 3, askCount );
+            SW_EXPECT_FALSE( pRewind->isRetired() );
+            continue;
+        }
+        SW_EXPECT_TRUE( pClock->setTimeScale( 1.0f ) );
+        manager.update( GameSeconds{ 0.1f } ); // 되감기가 멎은 프레임 — 한 번 더 묻는다
+        SW_EXPECT_EQUAL( 3, askCount );
+        SW_EXPECT_TRUE( pRewind->isRetired() );
+        manager.update( GameSeconds{ 0.1f } ); // 그 뒤로는 묻지 않는다
+        SW_EXPECT_EQUAL( 3, askCount );
+
+        SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
+        bReverted = true;
+        manager.update( GameSeconds{ 0.3f } ); // 다음 되감기가 파괴한 순간에 다시 닿는다
+        SW_EXPECT_EQUAL( 4, askCount );
+        SW_EXPECT_FALSE( pRewind->isRetired() );
     }
 }
 

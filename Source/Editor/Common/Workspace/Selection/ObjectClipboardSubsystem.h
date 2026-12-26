@@ -23,10 +23,11 @@ namespace sw
     struct ObjectClipboardEntry
     {
         hashed_string _name;
-        uint64        _savedID{ 0 };      ///< 복사한 때의 오브젝트 id(붙여 넣을 때 사본끼리 잇는 열쇠)
-        vector<uint8> _stateBytes;        ///< `ObjectStateSerializer::save` 결과
-        string        _prefabPath;        ///< 프리팹 인스턴스였으면 그 경로
-        bool          _bRoot{ SW_FALSE }; ///< 복사한 루트(붙여 넣을 때 씬의 루트로 둔다)
+        uint64        _savedID{ 0 };          ///< 복사한 때의 오브젝트 id(붙여 넣을 때 사본끼리 잇는 열쇠)
+        vector<uint8> _stateBytes;            ///< `ObjectStateSerializer::save` 결과
+        string        _prefabPath;            ///< 프리팹 인스턴스였으면 그 경로
+        uint64        _prefabSourceHash{ 0 }; ///< 복사한 인스턴스가 나온 프리팹의 판. 사본도 그 판에서 나온 내용이다
+        bool          _bRoot{ SW_FALSE };     ///< 복사한 루트(붙여 넣을 때 씬의 루트로 둔다)
     };
 } // namespace sw
 
@@ -39,7 +40,7 @@ namespace sw::editor
     class SW_EDITOR_API ObjectClipboardSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ObjectClipboardSubsystem" );
+        SW_SUBSYSTEM_NAME( "ObjectClipboardSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override { clear(); }
         /** @brief 앞선 인스턴스가 맡긴 버퍼를 되찾습니다. */
         SubsystemInitResult initializeSubsystem() override;

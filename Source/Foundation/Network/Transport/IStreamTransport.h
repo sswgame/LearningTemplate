@@ -115,6 +115,7 @@ namespace sw
      * @brief 스트림 전송 하나 — 리슨 하나와 여러 연결(받은 것 · 건 것)을 한 이벤트 루프(들)에서 돕니다.
      * @details `send` · `close` · `setReceivePaused` · `connect` 는 아무 스레드에서나. `initialize` · `listen` · `shutdown` 은 한 스레드(소유자)에서.
      *          `shutdown` 이 돌아오면 콜백은 더 오지 않는다(열린 연결은 모두 `Shutdown` 으로 닫히며 `onStreamClosed` 를 받는다).
+     *          `connect` 는 콜백 안이면 `shutdown` 과 겹쳐도 된다. 다른 스레드에서 부르는 쪽은 `shutdown` 을 부르기 전에 멈춘다 — 전송이 다 내려간 뒤에 올라온 연결은 닫을 스레드가 없다.
      */
     class IStreamTransport
     {

@@ -35,8 +35,11 @@ namespace sw
 
             static DevCommandResult runRead( const vector<string>& listArgument )
             {
+                const expected<string, DevCommandFailure> assetID = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
+                if ( assetID.has_value() == false )
+                    return DevCommandFailure::make( assetID.error() );
                 string text;
-                if ( XMLReadUtil::readText( AssetID{ listArgument[0] }, text ) == false ) // 팩의 카탈로그는 이진 쿠킹본이다
+                if ( XMLReadUtil::readText( AssetID{ *assetID }, text ) == false ) // 팩의 카탈로그는 이진 쿠킹본이다
                     return DevCommandFailure::makeFormat( "mod.read %#: not found", listArgument[0] );
                 string line{ StringUtil::trim( text ) };
                 for ( utf8& ch : line )

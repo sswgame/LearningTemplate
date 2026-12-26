@@ -36,6 +36,8 @@ namespace sw
         , _hostStateFrame{ constant::invalid_index::kInt32 }
         , _sentStateFrame{ 0 }
         , _correctionCount{}
+        , _bStateTooLargeReported{ SW_FALSE }
+        , _reserved{ 0 }
     {
     }
 
@@ -75,8 +77,9 @@ namespace sw
         _correctionCount.reset();
         _stallCount = 0;
         _listHostState.clear();
-        _hostStateFrame = constant::invalid_index::kInt32;
-        _sentStateFrame = 0;
+        _hostStateFrame         = constant::invalid_index::kInt32;
+        _sentStateFrame         = 0;
+        _bStateTooLargeReported = SW_FALSE;
         moveReceiveWindows();
         const uint8 neutralInput = 0;
         for ( int32 frame = 0; frame < _settings._inputDelay; ++frame )
@@ -194,6 +197,35 @@ namespace sw
         }
     }
 
+    bool RollbackSession::corruptConfirmedFrame( uint8 inputMask )
+    {
+        if ( _pGame != nullptr && _pendingRollbackFrame >= 0 )
+        {
+            // 확정됐지만 아직 되감지 않은 프레임이 있다 — 먼저 고쳐야 갈라놓은 상태를 그 되감기가 지우지 않는다.
+            rollbackTo( _pendingRollbackFrame );
+            _pendingRollbackFrame = constant::invalid_index::kInt32;
+        }
+        // 갈라놓을 상태는 그다음 프레임의 시작 상태다 — 그 기록이 있어야(지금 프레임보다 앞) 견줄 수 있다.
+        const int32 frame = MathUtil::min( getConfirmedFrame(), _frame - 2 );
+        if ( _pGame == nullptr || frame < 0 )
+            return false;
+        const FrameRecord* pRecord = _listRecord.find( static_cast<uint32>( frame ) );
+        const FrameRecord* pNext   = _listRecord.find( static_cast<uint32>( frame + 1 ) );
+        if ( pRecord == nullptr || pNext == nullptr )
+            return false;
+        vector<uint8> listInput = pRecord->_listInput;
+        listInput[static_cast<size_t>( _localPlayer )] ^= inputMask;
+        vector<uint8> listState;
+        _pGame->loadState( pRecord->_listState );
+        _pGame->advanceFrame( listInput, true );
+        _pGame->saveState( listState );
+        const bool bDiverged = listState != pNext->_listState;
+        if ( bDiverged )
+            _listRecord.claim( static_cast<uint32>( frame + 1 ) )._listState = std::move( listState );
+        rollbackTo( frame + 1 );
+        return bDiverged;
+    }
+
     void RollbackSession::sendLocalInputs()
     {
         if ( _pHost == nullptr )
@@ -230,8 +262,18 @@ namespace sw
             return;
         const FrameRecord* pRecord  = _listRecord.find( static_cast<uint32>( frame ) );
         const bool         bNoState = pRecord == nullptr || pRecord->_listState.empty();
-        if ( bNoState || pRecord->_listState.size() > kMaxStateBytes )
+        if ( bNoState )
             return;
+        if ( pRecord->_listState.size() > kMaxStateBytes )
+        {
+            // 넘는 상태는 한 메시지에 실리지 않아 보내지 않는다. 알리지 않으면 호스트 정정이 꺼진 줄 모른 채 어긋난 판이 이어진다(판마다 한 번).
+            if ( _bStateTooLargeReported == SW_TRUE )
+                return;
+            _bStateTooLargeReported = SW_TRUE;
+            SW_LOG_ERROR_ID( "Rollback.StateTooLargeToCorrect", "RollbackSession: 프레임 상태가 %# 바이트라 상한 %# 바이트를 넘습니다 - 호스트의 확정 상태를 보내지 않아 어긋난 클라이언트가 고쳐지지 않습니다",
+                             pRecord->_listState.size(), kMaxStateBytes );
+            return;
+        }
         BitWriter& writer = _messageWriter.beginMessage<NetLockstepMessage::Table, NetLockstepMessage::RollbackState>();
         writer.writeVarUint( _settings._matchID );
         writer.writeVarUint( static_cast<uint64>( frame ) );

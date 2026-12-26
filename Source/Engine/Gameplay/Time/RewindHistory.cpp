@@ -13,18 +13,18 @@ namespace sw
         trim();
     }
 
-    void RewindHistory::record( vector<uint8>&& frame, Duration gap )
+    void RewindHistory::record( vector<uint8>& inoutFrame, Duration gap )
     {
         if ( _bHasNewest == SW_TRUE )
         {
-            const size_t limit  = MathUtil::min( _newest.size(), frame.size() );
+            const size_t limit  = MathUtil::min( _newest.size(), inoutFrame.size() );
             size_t       prefix = 0;
-            while ( prefix < limit && _newest[prefix] == frame[prefix] )
+            while ( prefix < limit && _newest[prefix] == inoutFrame[prefix] )
             {
                 ++prefix;
             }
             size_t suffix = 0;
-            while ( suffix < limit - prefix && _newest[_newest.size() - 1 - suffix] == frame[frame.size() - 1 - suffix] )
+            while ( suffix < limit - prefix && _newest[_newest.size() - 1 - suffix] == inoutFrame[inoutFrame.size() - 1 - suffix] )
             {
                 ++suffix;
             }
@@ -37,7 +37,7 @@ namespace sw
             _length += gap;
             _listOlder.push_back( std::move( older ) );
         }
-        _newest     = std::move( frame );
+        _newest.swap( inoutFrame );
         _bHasNewest = SW_TRUE;
         trim();
     }

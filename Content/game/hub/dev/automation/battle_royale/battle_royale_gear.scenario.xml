@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  배틀로얄의 장비 · 전술 요소 — 착지한 뒤 입력 액션으로 엎드리기 · 기울여 보기 · 1인칭 · 부착물 · 정조준 · 숨 참기 · 차량 · 핑 · 투척 · 소모품 · 폭격 · 방향 표시 · 상자 · 데스캠 · 시즌을 차례로 본다.
+  상황은 개발 명령(br.give · br.place · br.hurt · br.bomb)으로 만든다. 0 · 1 번이 플레이어 분대이고 2 번부터 적이다. 차 0 은 (34, 44) 에 서 있다.
+  실행: App -scenario=dev/game/automation/battle_royale/battle_royale_gear.scenario.xml -unattended
+-->
+<Scenario name="game.battle_royale.battle_royale_gear" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="battleroyale"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="battleroyale" timeoutWall="60"/>
+	<WaitUntil watch="BattleRoyale.Remaining" equals="6" timeoutFrames="120"/>
+	<AdvanceSimulation frames="96"/> <!-- 뛰어내릴 수 있는 구간 -->
+	<Action name="BattleRoyale.Use"/>
+	<WaitUntil watch="BattleRoyale.Phase" is="Battle" timeoutFrames="900"/>
+	<!-- 차량 · 연료 · 자리: 차 곁에 서서 타고, 몰고, 승객석으로 옮긴다 -->
+	<DevCommand line="br.place BattleRoyaleGameMode 0 34 42"/>
+	<Action name="BattleRoyale.Use"/>
+	<WaitUntil watch="BattleRoyale.Vehicle" equals="0" timeoutFrames="30"/>
+	<Expect watch="BattleRoyale.Driving" equals="1"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="BattleRoyale.Fuel" atMost="119" timeoutFrames="60"/>
+	<Release slot="Key.W"/>
+	<Action name="BattleRoyale.Seat"/>
+	<WaitUntil watch="BattleRoyale.Driving" equals="0" timeoutFrames="30"/>
+	<!-- 탑승 사격: 승객석에서 곁의 적을 쏘면 탄창(권총 12 발)이 준다. 쏜 뒤 적을 멀리 보낸다 -->
+	<DevCommand line="br.place BattleRoyaleGameMode 2 34 38"/>
+	<Action name="BattleRoyale.Fire"/>
+	<WaitUntil watch="BattleRoyale.PlayerMagazine" atMost="11" timeoutFrames="60"/>
+	<DevCommand line="br.place BattleRoyaleGameMode 2 90 10"/>
+	<Action name="BattleRoyale.Use"/>
+	<WaitUntil watch="BattleRoyale.Vehicle" equals="-1" timeoutFrames="30"/>
+	<!-- 구역 밖의 차: 연료가 새고 엔진 · 타이어가 상한다 -->
+	<DevCommand line="br.park BattleRoyaleGameMode 0 -100 -100"/>
+	<WaitUntil watch="BattleRoyale.VehicleDamage" atLeast="10" timeoutFrames="120"/>
+	<!-- 엎드리기 · 기울여 보기 · 1 · 3인칭 -->
+	<Action name="BattleRoyale.Prone"/>
+	<WaitUntil watch="BattleRoyale.Prone" equals="1" timeoutFrames="30"/>
+	<Action name="BattleRoyale.Prone"/>
+	<WaitUntil watch="BattleRoyale.Prone" equals="0" timeoutFrames="30"/>
+	<Press slot="Key.R"/>
+	<WaitUntil watch="BattleRoyale.Lean" atLeast="0.9" timeoutFrames="60"/>
+	<Release slot="Key.R"/>
+	<Action name="BattleRoyale.View"/>
+	<WaitUntil watch="BattleRoyale.FirstPerson" equals="1" timeoutFrames="30"/>
+	<Action name="BattleRoyale.View"/>
+	<WaitUntil watch="BattleRoyale.FirstPerson" equals="0" timeoutFrames="30"/>
+	<!-- 부착물 · 핑 · 소모품 · 투척 -->
+	<DevCommand line="br.give BattleRoyaleGameMode br_extmag 1"/>
+	<Expect watch="BattleRoyale.Attachments" atLeast="1"/>
+	<Action name="BattleRoyale.Ping"/>
+	<WaitUntil watch="Mark.Count" atLeast="1" timeoutFrames="30"/>
+	<DevCommand line="br.give BattleRoyaleGameMode br_flare 1"/>
+	<Action name="BattleRoyale.Item"/>
+	<WaitUntil watch="BattleRoyale.Phase" is="Battle" timeoutFrames="10"/>
+	<AdvanceSimulation frames="12"/>
+	<ExpectLog id="BattleRoyale.ItemUsed" atLeast="1"/>
+	<ExpectLog id="BattleRoyale.SupplyDrop" atLeast="1"/>
+	<DevCommand line="br.give BattleRoyaleGameMode br_smoke 1"/>
+	<Action name="BattleRoyale.Throw"/>
+	<WaitUntil watch="BattleRoyale.Hazards" atLeast="1" timeoutFrames="30"/>
+	<ExpectLog id="BattleRoyale.Thrown" atLeast="1"/>
+	<DevCommand line="br.give BattleRoyaleGameMode br_frag 1"/>
+	<Action name="BattleRoyale.Throw"/>
+	<AdvanceSimulation frames="12"/>
+	<DevCommand line="br.give BattleRoyaleGameMode br_flash 1"/>
+	<Action name="BattleRoyale.Throw"/>
+	<AdvanceSimulation frames="12"/>
+	<DevCommand line="br.give BattleRoyaleGameMode br_molotov 1"/>
+	<Action name="BattleRoyale.Throw"/>
+	<AdvanceSimulation frames="12"/>
+	<ExpectLog id="BattleRoyale.Thrown" atLeast="4"/>
+	<!-- 부착물 ↔ 탄도: 60 m 표적의 명중 배율이 영점 5 m 소총은 낮고(낙차), 조준경을 달면 영점을 25 m 로 잡아 오른다 -->
+	<DevCommand line="br.give BattleRoyaleGameMode scifi_rifle 1"/>
+	<Expect watch="BattleRoyale.LongShotScale" atMost="0.2"/>
+	<DevCommand line="br.give BattleRoyaleGameMode br_scope 1"/>
+	<!-- 퍼짐은 다음 걸음부터 조준경의 최소 퍼짐으로 돌아온다 -->
+	<WaitUntil watch="BattleRoyale.LongShotScale" atLeast="0.2" timeoutFrames="30"/>
+	<!-- 정조준 · 숨 참기: 허리 사격(0.211)보다 정조준이 높고(흔들려도 0.225), 숨을 참으면 흔들림이 거의 없다(0.233). 떼면 허리 사격으로 돌아온다. 그동안 컴퓨터는 세워 둔다 -->
+	<DevCommand line="br.hold BattleRoyaleGameMode 1"/>
+	<Expect watch="BattleRoyale.LongShotScale" atMost="0.215"/>
+	<ActionPress name="BattleRoyale.Aim"/>
+	<WaitUntil watch="BattleRoyale.AdsBlend" atLeast="0.99" timeoutFrames="60"/>
+	<Expect watch="BattleRoyale.LongShotScale" atLeast="0.22"/>
+	<Expect watch="BattleRoyale.Breath" atLeast="0.99"/>
+	<ActionPress name="BattleRoyale.HoldBreath"/>
+	<WaitUntil watch="BattleRoyale.Breath" atMost="0.9" timeoutFrames="60"/>
+	<Expect watch="BattleRoyale.LongShotScale" atLeast="0.23"/>
+	<ActionRelease name="BattleRoyale.HoldBreath"/>
+	<ActionRelease name="BattleRoyale.Aim"/>
+	<WaitUntil watch="BattleRoyale.AdsBlend" atMost="0.01" timeoutFrames="60"/>
+	<Expect watch="BattleRoyale.LongShotScale" atMost="0.215"/>
+	<DevCommand line="br.hold BattleRoyaleGameMode 0"/>
+	<!-- 폭격 구역 -->
+	<DevCommand line="br.bomb BattleRoyaleGameMode 90 90"/>
+	<ExpectLog id="BattleRoyale.Bombing" atLeast="1"/>
+	<!-- 발소리 · 총성 방향: 적을 곁에 세우면 걷고 쏘는 소리가 들린다 -->
+	<DevCommand line="br.place BattleRoyaleGameMode 2 34 34"/>
+	<WaitUntil watch="BattleRoyale.ShotsHeard" atLeast="1" timeoutFrames="180"/>
+	<WaitUntil watch="BattleRoyale.StepsHeard" atLeast="1" timeoutFrames="300"/>
+	<!-- 죽은 사람의 상자. 곁에서 쏘던 2 번을 죽여 아래 데스캠의 가해자가 섞이지 않게 한다 -->
+	<DevCommand line="br.hurt BattleRoyaleGameMode 2 0 1000"/>
+	<DevCommand line="br.hurt BattleRoyaleGameMode 2 0 1000"/>
+	<WaitUntil watch="BattleRoyale.CrateItems" atLeast="1" timeoutFrames="60"/>
+	<ExpectLog id="BattleRoyale.Crate" atLeast="1"/>
+	<!-- 데스캠: 적 4 번이 플레이어를 쓰러뜨리고 끝낸다 -->
+	<DevCommand line="br.hurt BattleRoyaleGameMode 0 4 1000"/>
+	<DevCommand line="br.hurt BattleRoyaleGameMode 0 4 1000"/>
+	<WaitUntil watch="BattleRoyale.Killer" equals="4" timeoutFrames="60"/>
+	<Expect watch="BattleRoyale.CameraPerson" equals="4"/>
+	<!-- 끝까지 자동 플레이 → 시즌 경험치와 전적 -->
+	<Variable name="gv_hubAutoPlay" value="1"/>
+	<WaitUntil watch="BattleRoyale.Phase" is="Ended" timeoutFrames="5400"/>
+	<Expect watch="BattleRoyale.SeasonXP" atLeast="100"/>
+	<Expect watch="Stats.Value" key="br_matches" atLeast="1"/>
+	<!-- 시즌 단계 보상: 한 판이면 한 단계는 오르고(단계당 100), 오른 단계마다 결과 값 money 10 이 허브 지갑(들어가기 전 20)에 얹힌다 -->
+	<Expect watch="BattleRoyale.SeasonTier" atLeast="1"/>
+	<Expect watch="Stats.Value" key="br_season_tier" atLeast="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<AdvanceSimulation frames="2"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Western.Money" target="Ranch" atLeast="30" timeoutFrames="60"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Pass/>
+</Scenario>

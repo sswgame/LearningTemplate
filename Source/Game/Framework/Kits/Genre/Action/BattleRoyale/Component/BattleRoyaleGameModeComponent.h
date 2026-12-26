@@ -5,7 +5,7 @@
  *          입력 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_BattleRoyale` 의 `BattleRoyaleViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          0 번이 플레이어이고 나머지는 컴퓨터다(같은 분대의 동료 포함). 몸 · 사격은 여기서 최소로 둔다 — 평면을 걷고 사거리 안의 가장 가까운 보이는 적을 쏜다(명중 확률). 건물(씬의 정적 바디)은 걷기 · 시야를 막고 컴퓨터는 씬 내비메시의 길로 돌아간다(`BattleRoyaleSceneTerrain`). 구역 피해 · 기절 · 부활 · 전멸 · 순위는 키트 규칙이다.
  *          총은 기반 무기 표(`WeaponCatalog` · `ProjectileCatalog`)의 것이고 이 판이 쓰는 것은 `_listWeaponID`(나쁜 것부터)다. 모두 첫 총으로 시작해 바닥 · 보급 상자에서 더 나은 총과 탄(무기 표의 `ammo` 아이템)을 줍는다. 수치는 카탈로그(`BattleRoyaleCatalog`)와 씬 데이터다. 판이 끝나거나 플레이어 분대가 전멸하면 `_resultHold` 뒤 미니게임을 끝낸다(디렉터 계약 ③) — 이기면 결과 값 `money`(`_winReward`).
- *          장르 완결 루프 시나리오: `dev/automation/battle_royale/battle_royale_slice.scenario.xml`.
+ *          장르 완결 루프 시나리오: `dev/game/automation/battle_royale/battle_royale_slice.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -83,12 +83,14 @@ namespace sw
         bool   _bUseHeld{ false };
         bool   _bLeanLeftHeld{ false };
         bool   _bLeanRightHeld{ false };
-        bool   _bUsePressed{ false };   ///< 뛰어내리기 · 낙하산 · 차 타고 내리기 · 관전 대상 바꾸기
-        bool   _bPronePressed{ false }; ///< 엎드리기 · 일어서기
-        bool   _bViewPressed{ false };  ///< 1 · 3인칭 전환
-        bool   _bThrowPressed{ false }; ///< 가진 투척물 던지기
-        bool   _bItemPressed{ false };  ///< 가진 소모품 쓰기
-        bool   _bSeatPressed{ false };  ///< 차 안에서 자리 바꾸기
+        bool   _bAimHeld{ false };        ///< 정조준
+        bool   _bHoldBreathHeld{ false }; ///< 숨 참기(정조준하는 동안만 듣는다)
+        bool   _bUsePressed{ false };     ///< 뛰어내리기 · 낙하산 · 차 타고 내리기 · 관전 대상 바꾸기
+        bool   _bPronePressed{ false };   ///< 엎드리기 · 일어서기
+        bool   _bViewPressed{ false };    ///< 1 · 3인칭 전환
+        bool   _bThrowPressed{ false };   ///< 가진 투척물 던지기
+        bool   _bItemPressed{ false };    ///< 가진 소모품 쓰기
+        bool   _bSeatPressed{ false };    ///< 차 안에서 자리 바꾸기
     };
 
     /**
@@ -113,7 +115,8 @@ namespace sw
         /**
          * @brief 이번 프레임의 플레이어 입력을 넘깁니다. 누른 채인 것은 마지막 값으로 덮고, 새로 누름은 다음 걸음이 쓸 때까지 모읍니다.
          * @details 쓰기를 누른 채 기절한 동료 곁에 서 있으면 살린다. 1인칭에서는 좌우 축이 돌고 앞뒤 축이 보는 쪽으로 걷는다.
-         * @return 판이 열렸고 끝나지 않아 입력을 받으면 true 입니다(`isAcceptingInput`).
+         *          입력은 믿지 않는다: 버튼과 이동 축만 받아 정조준 정도 · 숨 · 명중은 여기서 셈하고, 이동 축은 길이 1 로 자른다.
+         * @return 판이 열렸고 끝나지 않아 입력을 받으면 true 입니다(`isAcceptingInput`). 이동 축이 유한하지 않으면 명령을 통째로 버리고 false 입니다.
          */
         [[nodiscard]] bool submitPlayerInput( const BattleRoyaleCommand& command );
 
@@ -123,12 +126,38 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "br.hurt", Tooltip = "Damage a person from another person (-1 = the environment)" ) bool hurtPerson( int32 victim, int32 attacker, float32 damage );
         [[nodiscard]] FUNCTION( DevCommand = "br.bomb", Tooltip = "Start a bombing zone at a map position" ) bool startBombing( float32 x, float32 y );
         [[nodiscard]] FUNCTION( DevCommand = "br.park", Tooltip = "Move a vehicle to a map position (may be outside the safe zone)" ) bool parkVehicle( int32 vehicle, float32 x, float32 y );
+        FUNCTION( DevCommand = "br.hold", Tooltip = "1 keeps every computer person still and silent" )
+        void holdBots( int32 bHeld ) { _bBotHeld = bHeld != 0 ? SW_TRUE : SW_FALSE; }
+        [[nodiscard]] FUNCTION( DevCommand = "br.view_policy", Tooltip = "Change the view the match allows: 0 any, 1 first person only, 2 third person only" ) bool setViewPolicy( int32 policy );
+
+        FUNCTION( Watch = "BattleRoyale.PlayerHealth", Tooltip = "Player health ratio, 0 to 1 (0 while downed)" )
+        optional<float32> findPlayerHealth() const;
+        FUNCTION( Watch = "BattleRoyale.PlayerArmor", Tooltip = "Durability left on the player helmet and vest" )
+        optional<float32> findPlayerArmor() const;
+        FUNCTION( Watch = "BattleRoyale.PlayerBagFree", Tooltip = "Empty inventory slots of the player" )
+        optional<int32> findPlayerBagFree() const;
+        FUNCTION( Watch = "BattleRoyale.PlayerAltitude", Tooltip = "Height of the player over the ground (m)" )
+        optional<float32> findPlayerAltitude() const;
+        FUNCTION( Watch = "BattleRoyale.Parachute", Tooltip = "1 while the player hangs under an open parachute" )
+        optional<int32> findParachute() const;
+        FUNCTION( Watch = "BattleRoyale.Blinded", Tooltip = "Seconds of flash blindness left on the player" )
+        optional<float32> findPlayerBlind() const;
+        FUNCTION( Watch = "BattleRoyale.Boost", Tooltip = "Seconds of energy drink left on the player" )
+        optional<float32> findPlayerBoost() const;
+        FUNCTION( Watch = "BattleRoyale.MoveSpeed", Tooltip = "Walking speed of the player with stance and drink (m/s)" )
+        optional<float32> findPlayerMoveSpeed() const;
+        FUNCTION( Watch = "BattleRoyale.EnemyVisible", Tooltip = "1 when the player can see the first enemy (person after the player squad)" )
+        optional<int32> findEnemyVisible() const;
+        FUNCTION( Watch = "BattleRoyale.EnemyHealth", Tooltip = "Health ratio of the first enemy, 0 to 1" )
+        optional<float32> findEnemyHealth() const;
 
         // ---- 화면이 읽는 것 ----
         bool isFirstPerson() const { return _bFirstPerson == SW_TRUE; }
         /** @brief 1인칭 눈의 절대 자리(기울이기 · 엎드리기 반영)와 보는 요입니다. */
         AbsolutePosition getEyePosition( int32 person, float32& outYaw ) const;
-        bool             isPersonProne( int32 person ) const;
+        /** @brief 사람 @p person 의 조준선이 흔들린 각(라디안, x 오른쪽 · y 위)입니다. 정조준하지 않으면 0 입니다. */
+        float2 computeAimSway( int32 person ) const;
+        bool   isPersonProne( int32 person ) const;
         /** @brief 화면이 섬광에 먼 정도(0..1)입니다. */
         float32                            computeBlindRatio( int32 person ) const;
         const vector<BattleRoyaleHazard>&  getHazards() const { return _listHazard; }
@@ -148,12 +177,16 @@ namespace sw
         int32 getProneWatch() const { return isPersonProne( kPlayer ) ? 1 : 0; }
         FUNCTION( Watch = "BattleRoyale.Lean", Tooltip = "Lean of the player, -1 left to 1 right" )
         float32 getLeanWatch() const { return _listPerson.empty() ? 0.0f : _listPerson[kPlayer]._handling.getLeanBlend(); }
+        FUNCTION( Watch = "BattleRoyale.AdsBlend", Tooltip = "How far the player aims down the sights, 0 to 1" )
+        float32 getAimBlend() const { return _listPerson.empty() ? 0.0f : _listPerson[kPlayer]._handling.getAimBlend(); }
+        FUNCTION( Watch = "BattleRoyale.Breath", Tooltip = "Breath the player has left to steady the aim, 0 to 1" )
+        float32 getBreath() const { return _listPerson.empty() ? 0.0f : _listPerson[kPlayer]._handling.getBreath(); }
         FUNCTION( Watch = "BattleRoyale.Hazards", Tooltip = "Thrown, burning, smoking and bombing areas" )
         int32 getHazardCount() const { return static_cast<int32>( _listHazard.size() ); }
         FUNCTION( Watch = "BattleRoyale.Vehicle", Tooltip = "Vehicle index the player sits in, -1 on foot" )
         int32 getPlayerVehicle() const { return findVehicleOf( kPlayer ).value_or( constant::invalid_index::kInt32 ); }
         FUNCTION( Watch = "BattleRoyale.Driving", Tooltip = "1 while the player is the driver" )
-        int32 getDrivingWatch() const;
+        int32 getDrivingWatch() const { return isDriver( kPlayer ) ? 1 : 0; }
         FUNCTION( Watch = "BattleRoyale.Fuel", Tooltip = "Fuel of the first vehicle" )
         float32 getFirstVehicleFuel() const { return _listVehicle.empty() ? 0.0f : _listVehicle.front()._fuel; }
         FUNCTION( Watch = "BattleRoyale.VehicleDamage", Tooltip = "Engine and tire damage of the first vehicle" )
@@ -200,6 +233,25 @@ namespace sw
             return _match.transform( []( const BattleRoyaleMatch& match )
             { return match.getZone().getRadius(); } );
         }
+        FUNCTION( Watch = "BattleRoyale.ZoneCenterX", Tooltip = "X of the current safe zone centre" )
+        optional<float32> findZoneCenterX() const
+        {
+            return _match.transform( []( const BattleRoyaleMatch& match )
+            { return match.getZone().getCenter()._x; } );
+        }
+        /** @brief 다음 안전 구역의 중심입니다. 판을 열 때 판 씨앗으로 고르므로 씨앗이 같으면 판마다 같다(`WorldSeed`). */
+        FUNCTION( Watch = "BattleRoyale.NextZoneX", Tooltip = "X of the next safe zone centre (the same every match opened with the same seed)" )
+        optional<float32> findNextZoneX() const
+        {
+            return _match.transform( []( const BattleRoyaleMatch& match )
+            { return match.getZone().getNextCenter()._x; } );
+        }
+        FUNCTION( Watch = "BattleRoyale.NextZoneY", Tooltip = "Y of the next safe zone centre (the same every match opened with the same seed)" )
+        optional<float32> findNextZoneY() const
+        {
+            return _match.transform( []( const BattleRoyaleMatch& match )
+            { return match.getZone().getNextCenter()._y; } );
+        }
         FUNCTION( Watch = "BattleRoyale.PlayerDropStage", Tooltip = "BattleRoyaleDropPhase name of the player" )
         BattleRoyaleDropPhase getPlayerDropPhase() const;
 
@@ -208,6 +260,8 @@ namespace sw
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
+        /** @brief 지금 시즌 단계까지의 보상 합(카탈로그 `<Season><Reward>`)을 결과 값으로 냅니다. 이미 준 몫은 받는 쪽이 뺀다(`MinigameResultValue::addCumulative`). */
+        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 
     private:
         /** @brief 사람 하나의 몸입니다(체력 · 장비 · 판 자리는 키트 판이 가진다). 번호는 `BattleRoyaleMatch` 의 사람 번호다. */
@@ -221,7 +275,7 @@ namespace sw
             int32          _weaponIndex{ 0 };    ///< 든 총(`_listWeaponID` 의 자리 — 클수록 낫다)
             uint8          _bJumped{ SW_FALSE }; ///< 비행기에서 내렸다
 
-            WeaponHandling        _handling{};         ///< 좌우 기울여 보기
+            WeaponHandling        _handling{};         ///< 정조준 · 숨 · 흔들림 · 좌우 기울여 보기
             vector<hashed_string> _listAttachmentID{}; ///< 단 부착물(총을 바꿔 들면 새 총에 다시 단다)
             float32               _yaw{ 0.0f };        ///< 보는 방향(라디안)
             float32               _blind{ 0.0f };      ///< 섬광에 먼 남은 시간
@@ -251,7 +305,7 @@ namespace sw
         void walkRoute( int32 person, const float2& goal, StepSeconds step );
         /** @brief @p person 을 @p direction 으로 한 걸음 옮깁니다. 건물에 막히면 미끄러지고 맵 밖으로 나가지 않는다. */
         void movePerson( int32 person, const float2& direction, float32 speed, float32 deltaTime );
-        /** @brief 사거리 안의 가장 가까운 보이는 적에게 방아쇠를 당깁니다. 알마다 명중 확률로 맞힌다(퍼짐 광선은 쓰지 않는다 — 사람은 바디가 없다). */
+        /** @brief 사거리 안의 가장 가까운 보이는 적에게 방아쇠를 당깁니다. 알마다 명중 확률로 맞힌다(퍼짐 광선은 쓰지 않는다 — 사람은 바디가 없다. 퍼짐 · 흔들림은 확률 배율 `computeHitScale` 에 든다). */
         void fire( int32 person, bool bTriggerJustPressed, float32 hitChance );
         /** @brief 총 @p weaponIndex 를 탄창을 채워 듭니다(예비탄 없음). 표에 없는 총이면 false 입니다. */
         [[nodiscard]] bool equipWeapon( Person& inoutPerson, int32 weaponIndex ) const;
@@ -289,6 +343,8 @@ namespace sw
         // ---- 자세 · 투척물 · 폭격 · 차량 · 감지 ----
         /** @brief 새 판의 위험 지대 · 차 · 데스캠 · 들은 소리를 비우고 차를 세웁니다. */
         void resetField();
+        /** @brief 허용한 시점(`_viewPolicy`)의 처음 시점으로 맞춥니다. */
+        void applyViewPolicy() { _bFirstPerson = _viewPolicy == BattleRoyaleViewPolicy::FirstOnly ? SW_TRUE : SW_FALSE; }
         /** @brief 플레이어의 자세 · 방향을 입력으로 바꾸고 걸어갈 방향(길이 1 이하)을 돌려줍니다. */
         float2 updateStance( float32 deltaTime );
         /** @brief 눌러 둔 던지기 · 소모품 · 타고 내리기 · 자리 바꾸기를 합니다. */
@@ -300,15 +356,19 @@ namespace sw
         void    applyRadialDamage( const BattleRoyaleBlast& blast );
         void    driveVehicle( int32 vehicleIndex, const float2& direction, float32 deltaTime );
         float32 computeMoveSpeed( int32 person, float32 baseSpeed ) const;
-        /** @brief @p shooter 가 @p target 을 @p distance 에서 맞힐 확률 배율(탄도 · 자세 · 탑승)입니다. */
+        /** @brief @p shooter 가 @p target 을 @p distance 에서 맞힐 확률 배율(탄도 · 정조준에 따른 퍼짐과 흔들림 · 자세 · 탑승)입니다. */
         float32 computeHitScale( int32 shooter, int32 target, float32 distance ) const;
         bool    canSee( int32 viewer, const float2& from, const BattleRoyalePlayer& other, int32 otherIndex ) const;
         void    reportShotNoise( int32 shooter );
         void    reportStepNoise( int32 walker );
         /** @brief 죽은 사람의 가진 것을 그 자리의 상자로 놓습니다. */
-        void               dropCrate( int32 person );
-        void               recordSeason( bool bWon );
+        void dropCrate( int32 person );
+        /** @brief 이번 판의 전적 · 경험치를 계정 통계에 적고 단계를 맞춥니다. */
+        void recordSeason( bool bWon );
+        /** @brief 계정 통계의 경험치로 시즌 단계를 다시 셈해 단계 통계(업적 `season_tier_ten` 이 본다)에 올립니다. 판을 열 때도 불러, 단계 규칙이 바뀐 뒤의 기록이 다음 판의 끝을 기다리지 않게 한다. */
+        void               syncSeasonTier();
         optional<int32>    findVehicleOf( int32 person ) const;
+        bool               isDriver( int32 person ) const;
         optional<int32>    findNearbyVehicle( const float2& position ) const;
         [[nodiscard]] bool attachItem( Person& inoutPerson, const hashed_string& itemID ) const;
 
@@ -441,6 +501,9 @@ namespace sw
         int32 _stepsHeard{ 0 };
         PROPERTY( Transient, ReadOnly, Watch = "BattleRoyale.SeasonXP", Tooltip = "Battle pass experience this match gave" )
         int32 _seasonXP{ 0 };
+        // 시즌 단계는 계정 통계(`PlayerStatsSubsystem`)에서 온다. 판의 규칙이 읽지 않고 계정마다 달라 상태에 싣지 않는다(실으면 다른 계정의 재생이 갈린다).
+        PROPERTY( Transient, ReadOnly, Watch = "BattleRoyale.SeasonTier", Tooltip = "Battle pass tier of this account, read when a match opens and when it ends" )
+        int32 _seasonTier{ 0 };
         PROPERTY( Transient )
         BattleRoyaleCommand _command{}; ///< 누른 채인 값과 다음 걸음이 쓸 누름 — 클라이언트 입력이라 싣지 않는다
         PROPERTY( Transient )
@@ -448,8 +511,10 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bFirstPerson : 1;
         PROPERTY( Transient )
-        uint8                  _bHeardShot : 1;
-        [[maybe_unused]] uint8 _reserved   : 5;
+        uint8 _bHeardShot : 1;
+        PROPERTY( Transient )
+        uint8                  _bBotHeld : 1; ///< 시나리오가 컴퓨터를 세워 둔다(`br.hold`)
+        [[maybe_unused]] uint8 _reserved : 4;
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

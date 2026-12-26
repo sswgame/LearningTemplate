@@ -16,7 +16,7 @@
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -105,6 +105,7 @@ namespace sw
         , _memberCount{ 0 }
         , _visibleMemberCount{ 0 }
         , _referenceCount{ 0 }
+        , _poseRevision{ 0 }
     {
         // 오류는 함수가 남겼고 있는 본은 재생한다.
         (void)_clip->makeTrackToBoneMap( *_skeleton, _listTrackToBone );
@@ -151,6 +152,7 @@ namespace sw
             Pose::blend( _localPose, _nextPose, _blendAlpha, _localPose );
         }
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        ++_poseRevision;
         refreshSkinPalette();
     }
 
@@ -399,7 +401,7 @@ namespace sw
         bake._skinMesh = AnimationCrowdInternal::createGeometryCopy( *sourceMesh );
         (void)bake._skinMesh->setSkin( sourceMesh->getSkinVertices(), sourceMesh->getSkinBinding() );
         // 결정적 실행은 이번 프레임에 끝낸다 — 언제 넘어가느냐가 워커 도착에 달리지 않게. 작업 풀이 없으면(테스트 · 도구) 지금 한다.
-        const bool bRunNow = engine::isEveryEngineSubsystemBound() == false || engine::getRunPolicy().shouldFinishAssetJobsEachFrame();
+        const bool bRunNow = engine::isEveryEngineSubsystemBound() == false || DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
         if ( bRunNow )
         {
             bake.run();

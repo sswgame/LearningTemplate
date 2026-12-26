@@ -6,7 +6,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/DevCounter.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Delegate/Delegate.h"
 
@@ -22,12 +22,12 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIDeviceDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"
 
 #include <iterator>
-#include <thread>
 #include <type_traits>
 
 SW_TEST_FILE_BEGIN( TestRHIDevice )
@@ -99,15 +99,15 @@ SW_TEST_CASE( RHIRenderResourceTest, DestroyWhileNotifiedFromAnotherThreadAssert
     };
 
     NotifyLatch               latch;
-    LatchedResource* const    pResource = make_unique<LatchedResource>( &latch ).release(); // 다른 스레드가 sw_delete 로 지운다
+    LatchedResource* const    pResource = make_unique<LatchedResource>( &latch ).release(); // 다른 스레드가 Memory::destroy 로 지운다
     test::ScopedAssertCapture assertCapture;
-    std::thread               destroyThread( [&latch, pResource]()
+    thread               destroyThread( ThreadTestAccess::getKey(), "TestWorker", [&latch, pResource]()
     {
         while ( latch._stage.load() != 1 )
         {
             ThreadUtil::yield();
         }
-        sw_delete( pResource );
+        Memory::destroy( pResource );
         latch._stage.store( 2 );
     } );
     test::FakeRHIDevice       device;
@@ -413,7 +413,7 @@ SW_TEST_CASE( RHIDeferredHandleTest, ReleasesWaitForThePacketBeingBuilt )
     SW_EXPECT_EQUAL( size_t( 1 ), countNativeReleases( device ) );
 
     // 렌더 스레드가 떠 있으면 든 프레임이 없어도 미룬다(짓는 중인 패킷이 있다). 다음 프레임이 끝나면 내린다.
-    device.setRenderThreadFlush( []( void* ) {}, nullptr, std::thread::id{} );
+    device.setRenderThreadFlush( []( void* ) {}, nullptr, thread::id{} );
     device.releaseHandle( RHITextureHandle{ 13 } );
     SW_EXPECT_EQUAL( size_t( 1 ), countNativeReleases( device ) );
     device.notifyRenderFrameQueued();
@@ -422,7 +422,7 @@ SW_TEST_CASE( RHIDeferredHandleTest, ReleasesWaitForThePacketBeingBuilt )
 
     // 렌더 스레드를 풀면 남은 것을 모두 내린다.
     device.releaseHandle( RHITextureHandle{ 14 } );
-    device.setRenderThreadFlush( nullptr, nullptr, std::thread::id{} );
+    device.setRenderThreadFlush( nullptr, nullptr, thread::id{} );
     SW_EXPECT_EQUAL( size_t( 3 ), countNativeReleases( device ) );
 }
 

@@ -2,7 +2,7 @@
  * @file HousingPlotComponent.h
  * @brief 부지 하나를 씬에 둡니다 — 배치 규칙(`HousingLayout`)과 지갑을 들고, 배치마다 부품 프리팹을, 미리보기마다 고스트 상자를 세웁니다.
  * @details 부지 원점은 이 오브젝트의 월드 자리(축 정렬)이고 칸은 +X · +Z 로 뻗는다. 상태(배치 · 지갑)는 `GameModeComponent` 의 상태 바이트로 세이브 · 핫 리로드를 넘고,
- *          세운 프리팹은 상태에서 다시 세우는 뷰라 저장 전에 걷는다(`StatefulComponentRegistrar` — 게임마다 등록하지 않는다).
+ *          세운 프리팹은 상태에서 다시 세우는 뷰라 저장 전에 걷는다(`StatefulComponentAutoRegister` — 게임마다 등록하지 않는다).
  *          인게임 건축 모드(입력 · 카메라)는 게임이 이 API(`previewPlacement` · `place` · `undo` …)를 부르는 쪽이다.
  *          네트워크 월드(씬 넷 링크가 올라 있다)에서는 같은 씬의 `HousingNetSessionComponent` 가 필요하다 — 클라이언트의 편집은 요청으로 줄에 쌓이고(`Pending`)
  *          세션이 서버에 보내 판정을 받으며, 레이아웃 · 지갑은 서버가 방송한 상태로만 바뀐다(`NetHousingMessage.h`). 서버 월드의 편집은 그대로 적용되고 방송된다. 에디터 저작은 맵 검사(데이터 검증 등록 `DataValidator`)로 부지 경계와
@@ -190,10 +190,21 @@ namespace sw
         {
             hashed_string    _partID{};
             HousingTransform _transform{};
+            uint32           _placementID{ 0 }; ///< 슬롯은 다시 쓰이므로 모습에 배치 id 를 둔다 — 같은 부품을 같은 자리에 다시 놓아도 새 배치의 오브젝트(이름 · 스폰 열쇠)로 바뀐다
             bool             _bSwitchedOn{ false };
 
-            bool operator==( const PartVisualSettings& other ) const { return _partID == other._partID && _transform == other._transform && _bSwitchedOn == other._bSwitchedOn; }
+            bool operator==( const PartVisualSettings& other ) const
+            {
+                const bool bSamePlacement = _placementID == other._placementID && _partID == other._partID;
+                return bSamePlacement && _transform == other._transform && _bSwitchedOn == other._bSwitchedOn;
+            }
         };
+
+        /**
+         * @brief 지금 선 배치마다 뷰 슬롯을 정합니다(`_listPlacementViewSlot`). 쓰던 슬롯은 잇고, 사라진 배치의 슬롯은 새 배치가 다시 씁니다.
+         * @details 배치 id 를 슬롯 번호로 쓰면 슬롯 배열이 지금까지 놓은 총 수만큼 자라고, 저장본 · 서버가 적은 큰 id 하나가 그만큼을 한 번에 잡게 한다.
+         */
+        void assignViewSlots();
 
         /** @brief 판의 날짜입니다. 판 상태가 없으면 값이 없습니다. */
         optional<int32> findToday() const;
@@ -258,7 +269,13 @@ namespace sw
         PROPERTY( RuntimeState )
         PeriodicProgress _idleProgress{}; ///< 방치 보상을 마지막으로 받은 시각(서버 · 혼자 하는 게임의 시계)
         PROPERTY( Transient )
-        SimulationViewSync<PartVisualSettings> _partViews; ///< 배치 id(다시 쓰지 않는다) → 부품 뷰
+        SimulationViewSync<PartVisualSettings> _partViews; ///< 뷰 슬롯 → 부품 뷰. 슬롯 수는 함께 선 배치의 최대 수다
+        PROPERTY( Transient )
+        vector<uint32> _listViewPlacementID{}; ///< 뷰 슬롯 → 그 슬롯을 쓰는 배치 id(0 이면 빈 슬롯)
+        PROPERTY( Transient )
+        vector<uint32> _listViewOrder{}; ///< 쓰는 슬롯을 배치 id 순으로 줄 세운 것(플러시 그릇)
+        PROPERTY( Transient )
+        vector<uint32> _listPlacementViewSlot{}; ///< 레이아웃의 배치 순서 → 뷰 슬롯(플러시 그릇)
         PROPERTY( Transient )
         HousingCandidate _ghostCandidate;
         PROPERTY( Transient )

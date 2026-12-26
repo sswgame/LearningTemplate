@@ -31,6 +31,15 @@ namespace sw
         return type._pathRule.matches( path );
     }
 
+    expected<AssetReferenceTarget> AssetRefBase::readTarget( string_view text, const AssetTypeDesc& type )
+    {
+        expected<AssetReferenceTarget> target   = AssetIndex::readReferenceText( text );
+        const bool                     bHasPath = target.has_value() && target->_path.empty() == false;
+        if ( bHasPath && isPathOfTarget( target->_path, type ) == false )
+            return unexpected( Error{ ErrorKind::Unsupported, "not an asset of the expected type", target->_path } );
+        return target;
+    }
+
     bool AssetRefBase::isBuiltin() const
     {
         return _pTargetType->isBuiltinName( _path ) || _pTargetType->_runtimePath.matches( _path );
@@ -39,18 +48,15 @@ namespace sw
     bool AssetRefBase::assign( string_view text )
     {
         // 경로 글(코드의 대입 · 사람이 적은 파일)은 색인에서 정체성을 찾아 둔다 — 다시 쓰면 GUID 로 적힌다. 내장 이름은 파일이 아니라 색인에 없다.
-        expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( text );
+        expected<AssetReferenceTarget> target = readTarget( text, *_pTargetType );
         if ( target.has_value() == false )
         {
-            if ( target.error().kind() == ErrorKind::InvalidArgument )
+            if ( target.error().kind() == ErrorKind::Unsupported )
+                SW_LOG_ERROR_ID( "AssetRef.WrongType", "'%#' is not a %# asset - the reference keeps '%#'", target.error().detail(), _pTargetType->_name, _path );
+            else if ( target.error().kind() == ErrorKind::InvalidArgument )
                 SW_LOG_ERROR_ID( "AssetRef.InvalidGUID", "'%#' (%# asset) is %# - the reference keeps '%#'", target.error().detail(), _pTargetType->_name, target.error().message(), _path );
             else
                 SW_LOG_ERROR_ID( "AssetRef.UnknownGUID", "'%#' (%# asset) is %#; the reference keeps '%#'", target.error().detail(), _pTargetType->_name, target.error().message(), _path );
-            return false;
-        }
-        if ( target->_path.empty() == false && isPathOfTarget( target->_path, *_pTargetType ) == false )
-        {
-            SW_LOG_ERROR_ID( "AssetRef.WrongType", "'%#' is not a %# asset - the reference keeps '%#'", target->_path, _pTargetType->_name, _path );
             return false;
         }
         _path = std::move( target->_path );

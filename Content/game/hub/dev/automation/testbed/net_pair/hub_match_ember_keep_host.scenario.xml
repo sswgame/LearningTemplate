@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  잿불 성채 레이드 사람 협동의 리슨 호스트(공격대 0 번) — `py -3 -m Scripts hub-match-session emberkeep` 가 클라이언트(`hub_match_ember_keep_client`)와 함께 띄운다.
+  호스트는 자동 플레이로 출정해 관문을 토벌한다. 원격 사람의 조작이 1 번 공격대원에 들어가고(BossRaidNet.RemoteInputs), 그 사람이 자동 플레이를 켜면 동료 판단이 자리를 다시 맡는다.
+  토벌한 걸음의 보스 체력 · 단계 · 이번 주 보상은 클라이언트 시나리오가 같은 값으로 본다. 클라이언트가 나갈 때(로그 id `NetSessionSubsystem.NetSessionClientDisconnected`)까지 기다린다.
+-->
+<Scenario name="game.testbed.netpair.hub_match_ember_keep_host" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<WaitUntil watch="BossRaid.Preparing" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="BossRaidNet.RemoteInputs" atLeast="1" timeoutWall="240"/>
+	<WaitUntil watch="BossRaid.RemoteMembers" equals="0" timeoutWall="120"/>
+	<WaitUntil watch="BossRaid.Stage" is="Cleared" timeoutWall="600"/>
+	<Expect watch="Match.Result" is="Win"/>
+	<Expect watch="BossRaid.BossHealth" equals="0"/>
+	<Expect watch="BossRaid.Gold" equals="1000"/>
+	<WaitUntil watch="Log.Count" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeoutWall="240"/>
+	<Pass/>
+</Scenario>

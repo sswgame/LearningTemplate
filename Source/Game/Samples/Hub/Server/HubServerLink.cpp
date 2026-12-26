@@ -10,7 +10,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Base/Module/IServerKitLocator.h"
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
@@ -150,7 +150,7 @@ namespace sw
         if ( _pPeers == nullptr )
             return;
         saveAll();
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), ServiceStore::kStopDrain );
+        const Deadline deadline = Deadline::after( ClockReference::realTime(), ServiceStore::kStopDrain );
         while ( _profiles.getPendingCount() > 0 && deadline.isExpired() == false )
         {
             if ( _profiles.waitCompletions( deadline ) == false )

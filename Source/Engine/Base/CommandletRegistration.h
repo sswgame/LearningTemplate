@@ -37,13 +37,14 @@ namespace sw
          * @brief 헤드리스 작업으로 들어갑니다 — 누수 기준선을 잡고 헤드리스로 표시합니다. 헤드리스로 표시하는 길은 이것뿐입니다.
          * @details 헤드리스 작업은 보통 실행이 기준선을 잡는 자리(`Engine::initialize` 끝)에 닿지 않는다. 기준선이 없으면 종료 때 살아 있는
          *          기동 블록을 모두 누수로 찍으므로, 표시와 기준선을 한 호출로 묶어 분기마다 따로 기억하지 않게 한다.
+         * @param pProfiler 누수 창을 열 프로파일러입니다. 프로파일러가 없는 구성(배포본)은 nullptr 입니다.
          */
-        void enterHeadless()
+        void enterHeadless( MemoryProfiler* pProfiler )
         {
-            // 들어가기는 한 번이다 — 고르는 길(`selectAndRun`)이 이미 들어간 뒤 작업 본문이 다시 불러도 열린 누수 창을 한 번 더 열지 않는다.
+            // 들어가기는 한 번이다 — 다시 불러도 열린 누수 창을 한 번 더 열지 않는다.
             if ( _bHeadless == SW_TRUE )
                 return;
-            MemoryProfiler::captureMemoryLeakBaseline();
+            MemoryProfiler::captureMemoryLeakBaseline( pProfiler );
             markHeadless();
         }
 
@@ -69,7 +70,7 @@ namespace sw
 
     /**
      * @brief 작업이 읽는 콘텐츠입니다. 콘텐츠 정책은 에셋 매니저가 기동 때 이 값으로 고른다(`CommandletRegistration::findRequiredContent`).
-     * @details 소스를 읽는 작업(쿠킹 · 임포트 · 대조 · 글 수집 · 베이크)이 쿠킹본 정책(`-cooked-content`)에서 돌면 원본 뿌리(`raw/…`)를 못 읽고 템플릿 · 입력을 팩의 사본에서 읽는다.
+     * @details 소스를 읽는 작업(쿠킹 · 임포트 · 대조 · 글 수집 · 베이크)이 쿠킹본 정책(`-cooked-content`)에서 돌면 임포트 원본(`raw/…`)을 못 읽고 템플릿 · 입력을 팩의 사본에서 읽는다.
      *          그래서 둘을 함께 주면 기동이 멈춘다(언리얼 커맨드릿도 쿠킹 데이터로 돌지 않는다).
      */
     ENUM()
@@ -174,7 +175,7 @@ namespace sw
     };
 
     /** @brief `SW_COMMANDLET` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( CommandletRegistrar, CommandletRegistration );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( CommandletAutoRegister, CommandletRegistration );
 } // namespace sw
 
 /**
@@ -184,6 +185,6 @@ namespace sw
  * @param moduleOpen `ModuleOpenMode` 의 값 이름(`Direct` · `ShadowCopy`)
  * @param content `CommandletContent` 의 값 이름(`Any` · `Source`)
  */
-#define SW_COMMANDLET( id, pName, priority, host, moduleOpen, content, pIsRequested, pRun )                                                                         \
-    SW_STATIC_REGISTRATION( commandlet, ::sw::CommandletRegistration, ::sw::CommandletRegistrar, id, pName, priority, ::sw::host, ::sw::ModuleOpenMode::moduleOpen, \
+#define SW_COMMANDLET( id, pName, priority, host, moduleOpen, content, pIsRequested, pRun )                                                                            \
+    SW_STATIC_REGISTRATION( commandlet, ::sw::CommandletRegistration, ::sw::CommandletAutoRegister, id, pName, priority, ::sw::host, ::sw::ModuleOpenMode::moduleOpen, \
                             ::sw::CommandletContent::content, pIsRequested, pRun )

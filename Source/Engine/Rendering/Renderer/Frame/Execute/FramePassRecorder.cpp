@@ -16,6 +16,7 @@
 
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Rendering/Graphics/Debug/GPUPixelInspectorSubsystem.h"
@@ -116,6 +117,10 @@ namespace sw
             static const RenderGraphTextureSRV& getPreviousSceneDepth() { return names()._previousSceneDepth; }
             /** @brief 지난 프레임의 비 가림 맵 깊이 — 깊이 히스토리 패스가 셰이더 읽기로 읽는다. 셰이더 읽기에서 시작해 장면 깊이(깊이 쓰기)와 이름을 나눈다(그래프는 이름마다 상태 하나). */
             static const RenderGraphTextureSRV& getRainOcclusionDepth() { return names()._rainOcclusionDepth; }
+            /** @brief 메시 드로우가 선언 없이 읽는 버퍼(인스턴스 · 변형 정점)입니다. */
+            static const vector<hashed_string>& getMeshInput() { return names()._listMeshInput; }
+            /** @brief 메시 입력에 라이트 버퍼를 더한 것입니다(입자 라이트를 쓰는 프레임). */
+            static const vector<hashed_string>& getMeshInputAndLights() { return names()._listMeshInputAndLights; }
 
         private:
             /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(초기화 가드는 `names()` 하나). */
@@ -129,6 +134,8 @@ namespace sw
                 hashed_string         _canvasMarkers{ "CanvasMarkers" };
                 RenderGraphTextureSRV _previousSceneDepth{ hashed_string( "PreviousSceneDepth" ) };
                 RenderGraphTextureSRV _rainOcclusionDepth{ hashed_string( "RainOcclusionDepth" ) };
+                vector<hashed_string> _listMeshInput{ VFXGPUSimulation::getInstanceBufferUAV()._name, _deformVertices };
+                vector<hashed_string> _listMeshInputAndLights{ VFXGPUSimulation::getInstanceBufferUAV()._name, _deformVertices, VFXGPUSimulation::getLightBufferUAV()._name };
             };
 
             static const Names& names()
@@ -147,9 +154,9 @@ namespace sw
     {
     }
 
-    bool FramePassRecorder::isMeshInputPending( const RenderGraph& frameGraph )
+    const vector<hashed_string>& FramePassRecorder::getReadsAfterFrameGraph() const
     {
-        return frameGraph.isPendingResource( VFXGPUSimulation::getInstanceBufferUAV()._name ) || frameGraph.isPendingResource( FrameResource::deformVertices() );
+        return _state._particleRenderer.getGPUSimulation().writesParticleLights() ? FrameResource::getMeshInputAndLights() : FrameResource::getMeshInput();
     }
 
     void FramePassRecorder::ensureResources()
@@ -161,6 +168,9 @@ namespace sw
         constexpr uint32 kZeroRank = 0;
         if ( _transparentRankPlaceholder.ensureCapacity( _pDevice, sizeof( uint32 ), 1, RHIBufferUsage::ShaderResource, true, false, &kZeroRank ) == false )
             SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateTransparentRank", "Failed to create the transparent rank placeholder - extra views draw transparency in the main view order" );
+        const GPUInstance noInstance{};
+        if ( _instancePlaceholder.ensureCapacity( _pDevice, sizeof( GPUInstance ), 1, RHIBufferUsage::ShaderResource, true, false, &noInstance ) == false )
+            SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateInstancePlaceholder", "마커 투영의 인스턴스 자리 표시 버퍼를 만들지 못했다 - GPU 로 투영하는 마커가 빈 슬롯을 바인딩한다" );
         _occlusion.ensurePlaceholder( _pDevice );
         // 컬링 UAV 자리표 — 컴퓨트 컬링이 없는 백엔드는 UAV 버퍼를 만들지 못하므로 만들지 않는다(`RHIStructuredBuffer::ensureCapacity` 의 계약).
         const RHIBufferUsage cullPlaceholderUsage = RHIBufferUsage::Structured | RHIBufferUsage::UnorderedAccess;
@@ -195,6 +205,7 @@ namespace sw
     void FramePassRecorder::releaseResources()
     {
         _transparentRankPlaceholder.release( _pDevice );
+        _instancePlaceholder.release( _pDevice );
         _occlusion.release( _pDevice );
         _lateCullCb.release( _pDevice );
         for ( RHIConstantBuffer& constants : _listMeshletCullCb )
@@ -221,6 +232,8 @@ namespace sw
         _state._gpuMessages.transitionForWrite( cmd ); // 준비 단계의 업로드(`prepareGPUMessageControl`)가 읽기 상태로 남긴다. 패스 몸통은 전이하지 않는다
         // 가닥 머리카락은 그래프 자원이 아니라 상태 버퍼를 스스로 전이하므로, 패스보다 먼저 한 번에 푼다.
         _state._strandHairRenderer.simulate( cmd, _psoManager.getComputePSO( RenderPassKind::StrandHairSimulate ) );
+        // 물 잔물결 층도 제 버퍼 · 텍스처를 스스로 전이한다. 물을 그리는 패스보다 먼저 한 걸음을 푼다.
+        _state._waterRipple.simulate( cmd, _psoManager.getComputePSO( RenderPassKind::WaterRippleSimulate ) );
         // HZB · 가림 타일 표시는 짓는 쪽(HZBBuild 패스 · 프리패스 뒤 · 반사 앞)이 다시 켠다. 패스가 없는 파이프라인에서 지난 프레임의 표시가 남아 컬링이 낡은 피라미드를 읽지 않게 비운다.
         _bLatePhasePending = 0;
         _bLatePhaseRan     = 0;
@@ -361,7 +374,7 @@ namespace sw
         if ( graphContext.isRegistered( RenderGraphBufferUAV{ FrameResource::canvasMarkers() } ) == false )
             return;
         _state._canvasRenderer.recordMarkerProjection( cmd, _psoManager.getComputePSO( RenderPassKind::CanvasMarker ), _state._gpuScene.getInstanceBuffer()._buffer,
-                                                       _state._gpuScene.getInstanceBuffer()._srv, _transparentRankPlaceholder._srv, _state._gpuMessages,
+                                                       _state._gpuScene.getInstanceBuffer()._srv, _instancePlaceholder._srv, _state._gpuMessages,
                                                        _state.getMainView()._settings._viewMode == RenderViewMode::MarkerSlots );
     }
 
@@ -371,15 +384,30 @@ namespace sw
         _state._gpuMessages.requestReadback( cmd );
         // 가림 타일의 되읽기 — 짓기(HZBBuild 패스)와 컬링이 끝난 프레임 끝이다. 컬링이 없는 백엔드(DX11)는 짓지 않는다.
         _occlusion.requestReadback( cmd, _pDevice, isOcclusionCullingEnabled(), _state.getMainView() );
-        // GPU 메시 입자의 살아 있는 수 · 주 시점이 그린 수 — 컬링과 그리기가 끝난 프레임 끝이다(자동화 감시 값 `VFX.GPUMesh*`).
-        if ( _pDevice != nullptr )
+        // 2 단계 가림의 뒤 단계는 뷰 그래프에서 개수를 더한다 — 그 프레임의 컬링 결과는 뷰 뒤에 복사한다(`FrameRecorder::recordFrameTail`).
+        if ( needsCullReadbackAfterViews() == false )
+            requestCullResultReadback( cmd );
+    }
+
+    void FramePassRecorder::requestCullResultReadback( IRHICommandList& cmd )
+    {
+        if ( _pDevice == nullptr )
+            return;
+        // GPU 메시 입자의 살아 있는 수 · 주 시점이 그린 수(자동화 감시 값 `VFX.GPUMesh*`)
+        _state._particleRenderer.getGPUSimulation().collectMeshProbeSources( _listScratchMeshProbeSource );
+        _state._vfxMeshReadback.requestReadback( *_pDevice, cmd, _listScratchMeshProbeSource, _state._gpuScene.getInstances(), _state._gpuScene.getCullArgs()._buffer,
+                                                 isGPUCullingActive() );
+        // 주 시점이 배치마다 그린 수 — 다음 프레임들의 패스 고르기가 숨은 굴절 · 왜곡 패스를 뺀다(`FrameRenderer::prepareViewPassSceneState`).
+        // 빠진 수를 세는 프레임이면 돈 시점마다의 수도 되읽는다(렌더 디버거 · HUD).
+        vector<PassVisibilityReadback::CullViewSlot> listView;
+        if ( _state._passVisibility.isCountingCullReasons() )
         {
-            _state._particleRenderer.getGPUSimulation().collectMeshProbeSources( _listScratchMeshProbeSource );
-            _state._vfxMeshReadback.requestReadback( *_pDevice, cmd, _listScratchMeshProbeSource, _state._gpuScene.getInstances(), _state._gpuScene.getCullArgs()._buffer,
-                                                     isGPUCullingActive() );
-            // 주 시점이 배치마다 그린 수 — 다음 프레임들의 패스 고르기가 숨은 굴절 · 왜곡 패스를 뺀다(`FrameRenderer::prepareViewPassSceneState`).
-            _state._passVisibility.requestReadback( *_pDevice, cmd, _state._gpuScene, isGPUCullingActive(), _pDevice->getFrameNumber() );
+            for ( const CullJob& job : _listCullJob )
+            {
+                listView.push_back( PassVisibilityReadback::CullViewSlot{ job._cullViewIndex, job._kind, job._kindIndex } );
+            }
         }
+        _state._passVisibility.requestReadback( *_pDevice, cmd, _state._gpuScene, isGPUCullingActive(), _pDevice->getFrameNumber(), std::move( listView ) );
     }
 
     bool FramePassRecorder::usesGPUGeneratedCommands() const
@@ -735,8 +763,9 @@ namespace sw
         const bool bMainShadowSlotUnused =
             _state._cascadeCullCount > 0 && _state._localShadowCullCount == static_cast<uint32>( _state._frameShadow._listLocalTile.size() );
         // 슬롯마다의 패스 · 레이어는 슬롯을 나눌 때 정했다(`FrameRenderer::assignCullSlotVisibility` — 컬링이 없는 길과 같은 값).
-        for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
+        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._listView.size() ); ++viewIndex )
         {
+            unique_ptr<FrameViewTarget>& pView = _state._listView[viewIndex];
             // 그림자 패스도 이 뷰의 그림자 볼륨으로 따로 거른다 — 주 시점의 그림자 슬롯을 쓰면 이 뷰만 보는 곳의 가리는 물체가 빠진다.
             if ( pView->_bRenderThisFrame == SW_FALSE )
                 continue;
@@ -749,8 +778,9 @@ namespace sw
                 pView->_bRenderThisFrame = SW_FALSE;
                 continue;
             }
-            const bool bSceneQueued  = enqueueCullView( pView->_cullSlot, pView->_cullInput, pView.get() );
-            const bool bShadowQueued = ( bMainView && bMainShadowSlotUnused ) || enqueueCullView( pView->_shadowCullSlot, pView->_shadowCullInput, nullptr );
+            const bool bSceneQueued  = enqueueCullView( CullJob{ pView->_cullSlot, &pView->_cullInput, pView.get(), RenderCullViewKind::SceneView, viewIndex } );
+            const bool bShadowQueued = ( bMainView && bMainShadowSlotUnused ) ||
+                                       enqueueCullView( CullJob{ pView->_shadowCullSlot, &pView->_shadowCullInput, nullptr, RenderCullViewKind::ViewShadow, viewIndex } );
             if ( bMainView )
                 bAllViewsCulled = bSceneQueued && bShadowQueued;
         }
@@ -759,23 +789,29 @@ namespace sw
         {
             RenderView& cascadeInput = _state._arrCascadeCullInput[cascadeIndex];
             cascadeInput.setViewProjection( _state.getMainView()._shadow._arrCascadeTile[cascadeIndex]._viewProj );
-            bAllViewsCulled = enqueueCullView( _state._cascadeCullSlotBase + cascadeIndex, cascadeInput, nullptr ) && bAllViewsCulled;
+            bAllViewsCulled = enqueueCullView( CullJob{ _state._cascadeCullSlotBase + cascadeIndex, &cascadeInput, nullptr, RenderCullViewKind::SunCascade, cascadeIndex } ) && bAllViewsCulled;
         }
         // 점광 · 스폿 타일(점광은 면)마다 자기 절두체로 거른다(감사 RN-5). 타일은 모든 뷰가 같아 프레임에 한 번이다. 절두체는 prepareLocalShadowCullInputs 가 맞췄다.
         for ( uint32 tileIndex = 0; tileIndex < _state._localShadowCullCount; ++tileIndex )
         {
-            bAllViewsCulled = enqueueCullView( _state._localShadowCullSlotBase + tileIndex, _state._listLocalShadowCullInput[tileIndex], nullptr ) && bAllViewsCulled;
+            const CullJob job{ _state._localShadowCullSlotBase + tileIndex, &_state._listLocalShadowCullInput[tileIndex], nullptr, RenderCullViewKind::LocalShadow, tileIndex };
+            bAllViewsCulled = enqueueCullView( job ) && bAllViewsCulled;
         }
 
         // 비 가림 맵도 자기 정사영 상자로 거른다.
         if ( _state._rainOcclusion.isActive() )
-            bAllViewsCulled = enqueueCullView( _state._rainOcclusion.getCullSlot(), _state._rainOcclusion.getCullInput(), nullptr ) && bAllViewsCulled;
+        {
+            const CullJob job{ _state._rainOcclusion.getCullSlot(), &_state._rainOcclusion.getCullInput(), nullptr, RenderCullViewKind::RainOcclusion, 0 };
+            bAllViewsCulled = enqueueCullView( job ) && bAllViewsCulled;
+        }
 
         // 가상 그림자는 레벨마다 그 레벨에서 그릴 페이지를 덮는 볼륨으로 거른다.
         for ( uint32 level = 0; level < VirtualShadowClipmap::kLevelCount; ++level )
         {
-            if ( _state._virtualShadow.isLevelDrawn( level ) )
-                bAllViewsCulled = enqueueCullView( _state._virtualShadow.getCullSlot( level ), _state._virtualShadow.getCullInput( level ), nullptr ) && bAllViewsCulled;
+            if ( _state._virtualShadow.isLevelDrawn( level ) == false )
+                continue;
+            const CullJob job{ _state._virtualShadow.getCullSlot( level ), &_state._virtualShadow.getCullInput( level ), nullptr, RenderCullViewKind::VirtualShadow, level };
+            bAllViewsCulled = enqueueCullView( job ) && bAllViewsCulled;
         }
 
         // 2 단계 가림의 가려진 차례 목록: 주 시점 앞 단계가 모으고 프리패스 뒤 뒤 단계가 읽는다. 머리 + 차례 수만큼(만들지 못하면 한 단계로 돈다, dispatchCullGroup 이 본다).
@@ -989,7 +1025,7 @@ namespace sw
         cmd.setPipelineState( _psoManager.getEnginePSO( RenderPassKind::DepthHistory ) );
         // 원본 깊이 — 네이티브는 bindless 번호(루트 상수), 에뮬은 SceneDepth 칸(depth_history.hlsl 이 같은 이름으로 읽는다). PSO 뒤에 건다(setPipelineState 가 슬롯 상태를 비운다).
         const uint32 sourceIndex = cmd.bindTextureParameter( EngineTextureRole::SceneDepth, sourceSRV );
-        static_assert( sizeof( sourceIndex ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/depth_history.hlsl", shaderslot::cbname::kRootConstants ),
+        static_assert( sizeof( sourceIndex ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/post/depth_history.hlsl", shaderslot::cbname::kRootConstants ),
                        "depth_history.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
         cmd.setGraphicsRootConstants( 1, &sourceIndex, 0 );
         cmd.draw( 3, 0 );
@@ -1046,11 +1082,11 @@ namespace sw
         return _state._gpuScene.isCullSlotReady( cullViewIndex ) && renderView.isReadyForCulling();
     }
 
-    bool FramePassRecorder::enqueueCullView( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView )
+    bool FramePassRecorder::enqueueCullView( const CullJob& job )
     {
-        if ( isCullViewReady( cullViewIndex, renderView ) == false )
+        if ( isCullViewReady( job._cullViewIndex, *job._pRenderView ) == false )
             return false;
-        _listCullJob.push_back( CullJob{ cullViewIndex, &renderView, pView } );
+        _listCullJob.push_back( job );
         return true;
     }
 
@@ -1332,7 +1368,7 @@ namespace sw
         // 인스턴스 LOD 선택은 그 뷰를 그리는 카메라로 한다. 추가 뷰는 자기 카메라, 그림자 슬롯과 주 시점은 주 카메라다(그림자는 가장 고운 단계가 아니라 카메라가 보는 단계로 그린다).
         // 절두체 밖의 가림 물체는 허용 오차가 무한이 아니라 거리에서 나온 값을 받는다. CPU 선택(`LODView::computeAllowedError`)은 그 경우 가장 낮은 단계였다.
         const RenderView&      lodView     = ( pView != nullptr ) ? pView->_cullInput : _state.getMainView()._cullInput;
-        const MeshLODSettings& lodSettings = MeshLODSettings::getDefault();
+        const MeshLODSettings& lodSettings = MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() );
         float32                scaleY      = 0.0f;
         float32                arrDepthRow[4];
         LODView::computeProjectionTerms( lodView._viewProj, arrDepthRow, scaleY );
@@ -1352,8 +1388,8 @@ namespace sw
         // 가림 판정은 장면을 그리는 뷰의 슬롯만 본다(주 시점 · 추가 뷰). 그림자 슬롯은 빛에서 본 것이라 카메라 깊이로 거르면 그림자가 빠진다.
         if ( pView != nullptr )
             HZBOcclusion::fillCullParams( *pView, _state._occlusionConfig, outParams );
-        // 빠진 수 나누기는 주 시점만, 읽는 쪽이 요청한 동안만 센다(원자 연산 — `PassVisibilityReadback::requestCullReasons`). 통계는 그 뷰 인자 버퍼의 끝 원소에 쌓인다.
-        if ( pView == &_state.getMainView() && _state._passVisibility.isCountingCullReasons() )
+        // 빠진 수 나누기는 읽는 쪽이 요청한 동안만 센다(원자 연산 — `PassVisibilityReadback::requestCullReasons`). 통계는 그 슬롯 구간의 끝 원소에 쌓인다.
+        if ( _state._passVisibility.isCountingCullReasons() )
         {
             outParams._cullStats[0] = 1u;
             outParams._cullStats[1] = _state._gpuScene.getCullStatsArgumentIndex();
@@ -1407,7 +1443,7 @@ namespace sw
         // 칸 1 은 뒤 단계 간접 디스패치 인자다. 그래프는 이름마다 상태가 하나라 등록 접근을 목록과 같게 둔다(패스가 간접 인자로 옮겼다가 UAV 로 되돌린다).
         table.registerBuffer( ViewGraphResource::getOccludedOrders()._name, 0, _occludedOrders, RenderGraphAccess::UnorderedAccess );
         table.registerBuffer( ViewGraphResource::getOccludedOrders()._name, FrameResource::kLateDispatchArgsSlot, _lateCullDispatchArgs, RenderGraphAccess::UnorderedAccess );
-        table.registerAttachment( getAttachmentNames()._sceneDepth, view.findSceneDepth()._texture );
+        table.registerAttachment( AttachmentNames::getBuiltin()._sceneDepth, view.findSceneDepth()._texture );
     }
 
     bool FramePassRecorder::recordSceneDepthHZB( const RenderGraphPassContext& graphContext, FrameViewTarget& view ) const
@@ -1441,7 +1477,7 @@ namespace sw
         if ( graphContext.isRegistered( ViewGraphResource::getOccludedOrders() ) == false || graphContext.getCommandList() == nullptr )
             return;
         IRHIPassCommandList&        cmd = *graphContext.getCommandList();
-        const RenderGraphDepthWrite sceneDepth{ getAttachmentNames()._sceneDepth };
+        const RenderGraphDepthWrite sceneDepth{ AttachmentNames::getBuiltin()._sceneDepth };
 
         // 1) 이번 프레임 깊이(앞 단계가 그린 것)로 HZB 를 다시 짓는다. 못 지으면 판정 없이(발자국 0) 돌아 적힌 차례를 모두 그린다 — 빠뜨리는 것보다 더 그리는 쪽이다.
         //    장면 깊이는 이 패스가 깊이 쓰기로 선언했다 — 복사 동안만 셰이더 읽기로 옮기고 끝나면 되돌려 그래프가 아는 상태(깊이 쓰기)와 맞춘다. 뒤 단계가 돌지 않는 프레임에는 전이가 없다.

@@ -28,6 +28,7 @@ namespace sw
          * @details 비어 있으면 노드에서 스폰하지 않은 부품이다(에디터가 프리팹을 만들며 들인 자식). 그런 부품은 다음 로드에서 노드 키를 얻는다.
          */
         string _partKey;
+        uint64 _sourceHash{ 0 }; ///< 이 부품이 나온 원본 프리팹의 판(`PrefabAsset::getSourceHash`). 펼친 쿠킹본 노드처럼 모르면 0 이다
     };
 
     /**
@@ -48,7 +49,7 @@ namespace sw
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "PrefabInstanceRegistrySubsystem" );
+        SW_SUBSYSTEM_NAME( "PrefabInstanceRegistrySubsystem", MemoryTag::Scene );
 
         /** @brief @p manager 의 부품 레지스트리를 만듭니다(서비스 레지스트리가 매니저마다 부른다). */
         explicit PrefabInstanceRegistrySubsystem( GameObjectManager& manager );
@@ -61,8 +62,8 @@ namespace sw
         /** @brief 놓인 오브젝트의 항목을 지웁니다. 삭제 대기(아직 놓지 않은) 오브젝트의 항목은 남는다. */
         void onObjectsDestroyed( span<const uint64> listObjectID ) override;
 
-        /** @brief @p objectID 를 @p ownerObjectID 인스턴스의 부품으로 기록합니다(@p partKey 는 `PrefabNestedPart::_partKey`). 이미 있으면 바꿉니다. */
-        void registerNestedPart( uint64 objectID, uint64 ownerObjectID, string_view prefabPath, string_view partKey );
+        /** @brief @p objectID 를 @p ownerObjectID 인스턴스의 부품으로 기록합니다(@p partKey · @p sourceHash 는 `PrefabNestedPart` 의 같은 칸). 이미 있으면 바꿉니다. */
+        void registerNestedPart( uint64 objectID, uint64 ownerObjectID, string_view prefabPath, string_view partKey, uint64 sourceHash );
         /**
          * @brief 앞서 찍어 둔 기록 @p part 를 그대로(기록 순서 포함) @p objectID 에 복원합니다. 이미 있으면 바꿉니다.
          * @details 같은 id 로 오브젝트를 다시 만드는 쪽(되돌리기 · 플레이 종료 복원)이 부른다. 순서를 새로 주면 프리팹으로 저장할 때 부품 순서가 바뀐다.

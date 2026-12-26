@@ -52,6 +52,12 @@ namespace sw
             context.addError( "GhostCatalog.VacuumNeedsStages", "<Vacuum> needs stages=\"...\"" );
             return false;
         }
+        const bool bCostsMismatched = vacuum._listStageCost.empty() == false && vacuum._listStageCost.size() + 1 != vacuum._listStagePower.size();
+        if ( bCostsMismatched )
+        {
+            context.addError( "GhostCatalog.VacuumStageCostCount", "<Vacuum> has %# stages but %# stageCosts (one less than the stages, or none)", vacuum._listStagePower.size(), vacuum._listStageCost.size() );
+            return false;
+        }
         _vacuum = vacuum;
         return true;
     }
@@ -68,6 +74,6 @@ namespace sw
         return bValid && GameDataXML::addUnique( furniture, context, _furnitureCatalog );
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<GhostCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<GhostCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( GhostCatalog, GhostCatalog, SW_KIT_API, GhostCatalog::kAssetType.withLoader( AssetTypeLoader::of<GhostCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

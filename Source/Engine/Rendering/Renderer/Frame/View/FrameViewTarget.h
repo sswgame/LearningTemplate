@@ -248,6 +248,7 @@ namespace sw
          * @details 크기는 Present 뷰포트(화면 사각형 · 자기 출력)다 — 풀(배율 크기)과 다르고 출력이 바뀌면 다시 만든다.
          */
         RHITextureSlot       _upscaleIntermediate;
+        uint64               _captureSerial{ 0 }; ///< 찍는 뷰의 그림 번호(`RenderViewRequest::_captureSerial`). 0 이면 보통 뷰다
         RenderViewOutputKind _outputKind{ RenderViewOutputKind::ScreenRect };
         uint8                _bRenderThisFrame{ SW_FALSE };
         uint8                _bSeenThisFrame{ SW_FALSE };

@@ -32,6 +32,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( ExplosiveBarrelComponent );
 
         static constexpr Duration kTickInterval = kFixedStepTickInterval;
+        static constexpr utf8     kBlastKind[]  = "Explosion"; ///< 폭발 연출 신호(cue)와 폭발 피해의 종류 이름. 섬광탄도 같은 연출을 낸다
 
         explicit ExplosiveBarrelComponent( GameObject& owner );
         ~ExplosiveBarrelComponent() override = default;

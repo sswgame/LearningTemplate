@@ -33,6 +33,7 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 #include "Game/Framework/Runtime/Character/Camera/PhotoModeCamera.h"
 
+#include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -54,6 +55,13 @@ namespace sw
         float32 _farPlane{ 0.0f };
     };
 
+    /** @brief 컴포넌트 하나가 붙들고 있는 상황입니다(`CameraDirectorComponent::holdContext`). */
+    struct CameraContextHold
+    {
+        ComponentHandle _source{}; ///< 붙든 컴포넌트
+        hashed_string   _name{};   ///< 붙든 상황 이름
+    };
+
     /**
      * @class CameraDirectorComponent
      * @brief 프리셋 카탈로그(`<CameraPresetCatalog>` XML)를 읽고, 켠 프리셋을 대상에 맞춰 계산하고 블렌드, 감쇠, 흔들림을 거쳐 같은 오브젝트의 카메라에 씁니다.
@@ -70,11 +78,12 @@ namespace sw
      *          입력 맵 액션 `_cycleAction` 이 발동하면 카탈로그 순서로 다음 프리셋을 켠다(상황 프리셋은 건너뛴다). 순환 액션이 있는 디렉터는 플레이어가 시점을 고르는 카메라라서,
      *          고른 프리셋을 사용자 설정(`CameraUserSettings::saveChosenPreset`)에 쓰고 다음 시작에 그 프리셋에서 시작한다.
      *          선택 프리셋과 상황. 플레이어 · 코드가 고른 프리셋(`_selectedPreset`) 위에 켜진 상황(카탈로그 `<Context>` — 조준 · 탈것 · 실내)이 보일 프리셋을 정한다
-     *          (`CameraPresetCatalog::resolveContextPreset`). 상황은 게임 코드가 `setContext` 으로 켜거나, 데이터의 `action` 을 누르고 있는 동안 켜진다.
+     *          (`CameraPresetCatalog::resolveContextPreset`). 상황은 게임 코드가 `setContext` 으로 켜거나, 볼륨처럼 붙드는 컴포넌트가 있는 동안(`holdContext`),
+     *          또는 데이터의 `action` 을 누르고 있는 동안 켜진다. 셋은 따로 들어서 하나가 끄는 것이 다른 쪽이 켠 것을 끄지 않는다.
      *          보일 프리셋이 바뀔 때만 켜므로(블렌드 표를 따른다) 코드가 `activatePreset` 으로 직접 켠 프리셋(킬캠)과 다투지 않는다.
      *          블렌드 없는 전환(컷)은 카메라에 컷 표시를 넣어서 렌더러가 TAA 기록을 버리게 한다.
      *          켠 프리셋과 블렌드 스택(진행, 입력이 돌린 각과 줌)은 `ComponentStateCodec` 계약(`serializeState` / `readState`)으로 저장한다.
-     *          이 타입은 정의한 .cpp 가 `StatefulComponentRegistrar` 로 등록해 모든 게임의 스냅샷에 실린다. 게임 인스턴스가 따로 등록하지 않는다.
+     *          이 타입은 정의한 .cpp 가 `StatefulComponentAutoRegister` 로 등록해 모든 게임의 스냅샷에 실린다. 게임 인스턴스가 따로 등록하지 않는다.
      */
     REFLECT( Category = "Camera", DisplayName = "Camera Director", Tooltip = "Drives the camera on this object from data presets with blends, damping, framing and shake" )
     class SW_GAME_API CameraDirectorComponent : public Component
@@ -112,7 +121,15 @@ namespace sw
          * @return 카탈로그에 그 상황이 없으면 오류를 남기고 false 입니다(게임 코드와 데이터의 이름이 어긋났다).
          */
         [[nodiscard]] bool setContext( const hashed_string& name, bool bActive );
-        /** @brief 상황 @p name 이 켜져 있으면(코드가 켰거나 그 액션을 누르고 있다) true 입니다. */
+        /**
+         * @brief 컴포넌트 @p source 가 상황 @p name 을 붙듭니다. 놓을 때까지(`releaseContext`) 켜져 있고, 한 컴포넌트는 하나만 붙듭니다(다른 이름이면 바꾼다). 프레임마다 다시 불러도 됩니다.
+         * @details 끄는 책임이 붙든 쪽마다 따로라 같은 상황을 여럿이 붙들면 마지막이 놓을 때 꺼지고, `setContext` 으로 켠 것은 그대로다(`setPostProcessOverlay` 와 같은 꼴).
+         *          보일 프리셋은 다음 틱에 바뀐다. 카탈로그에 없는 이름은 바뀔 때 한 번 오류를 남긴다. 저장하지 않으므로 불러온 뒤에는 붙들던 쪽이 다시 붙든다.
+         */
+        void holdContext( const ComponentHandle& source, const hashed_string& name );
+        /** @brief @p source 가 붙든 상황을 놓습니다. 붙든 것이 없으면 아무 일도 하지 않습니다. */
+        void releaseContext( const ComponentHandle& source );
+        /** @brief 상황 @p name 이 켜져 있으면(코드가 켰거나 붙든 컴포넌트가 있거나 그 액션을 누르고 있다) true 입니다. */
         bool isContextActive( const hashed_string& name ) const;
         /** @brief 플레이어 · 코드가 고른 프리셋입니다. 보이는 프리셋(`getActivePresetID`)은 여기에 상황을 적용한 것입니다. */
         const hashed_string& getSelectedPresetID() const { return _selectedPreset; }
@@ -168,10 +185,14 @@ namespace sw
          *          어느 매니저의 뷰 타깃인 것 하나를 고른다 — 둘 이상이면 오류를 남기고 nullptr 이다(등록 순서로 고르지 않는다, `ComponentRegistry::findUnique`).
          */
         static CameraDirectorComponent* findViewDirector( const GameObjectManager& manager, uint32 playerIndex = 0 );
+        /** @brief 어느 플레이어의 화면이든 모는 디렉터인지입니다(게임 시점 카메라에 있거나 카메라 매니저의 뷰 타깃). 캡처 카메라의 디렉터는 아니다. */
+        [[nodiscard]] bool isViewDirector( const GameObjectManager& manager ) const;
 
         /** @brief 카메라가 따라갈 오브젝트입니다. 비우면 초점은 `_focusPoint` 이고 요와 피치는 0 입니다. */
         void                    setTarget( const GameObjectHandle& target ) { _target = target; }
         const GameObjectHandle& getTarget() const { return _target; }
+        /** @brief @p object 를 따라가는지입니다(대상이거나 함께 담는 그룹의 하나). */
+        [[nodiscard]] bool isFollowing( GameObjectHandle object ) const;
         /**
          * @brief 대상 오브젝트가 없을 때의 초점(월드)을 정하고, 이동 키가 옮긴 팬을 비웁니다. 그러면 화면 가운데가 @p point 가 됩니다.
          * @details 직교 시점 게임의 디렉터가 앞 그룹(PrePhysics)에서 부른다(선택한 유닛으로 가기, 농부 따라가기). 디렉터는 PostPhysics 틱 뒤에 읽는다.
@@ -256,7 +277,9 @@ namespace sw
         const GameObject* findTarget() const;
         /** @brief @p pTarget 이 지난 계산 뒤 순간이동했으면 디렉터에 알립니다(`CameraDirector::onTargetTeleported`). */
         void consumeTargetTeleport( const GameObject* pTarget );
-        /** @brief 켜진 상황(코드 + 누르고 있는 액션)을 선택 프리셋에 적용하고, 보일 프리셋이 지난번과 다르면 켭니다. */
+        /** @brief 카탈로그에 상황 @p name 이 있는지입니다. 없으면 오류를 남깁니다. */
+        [[nodiscard]] bool isKnownContext( const hashed_string& name ) const;
+        /** @brief 켜진 상황(코드 + 붙든 컴포넌트 + 누르고 있는 액션)을 선택 프리셋에 적용하고, 보일 프리셋이 지난번과 다르면 켭니다. */
         void refreshContextPreset();
         /** @brief 상황 액션(`<Context action>`)을 누르고 있는 상황을 `_listHeldContext` 에 모읍니다. 입력을 읽지 않으면 비웁니다. */
         void collectContextInput();
@@ -376,9 +399,11 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<hashed_string> _listContext{}; ///< 코드가 켠 상황(`setContext`)
         PROPERTY( Transient )
+        vector<CameraContextHold> _listContextHold; ///< 컴포넌트가 붙든 상황(`holdContext`)
+        PROPERTY( Transient )
         vector<hashed_string> _listHeldContext; ///< 이번 프레임 액션을 누르고 있는 상황
         PROPERTY( Transient )
-        vector<hashed_string> _listActiveContext; ///< 켠 상황 + 누른 상황을 합치는 자리(`refreshContextPreset` 이 프레임마다 새로 할당하지 않게 다시 쓴다)
+        vector<hashed_string> _listActiveContext; ///< 켠 상황 + 붙든 상황 + 누른 상황을 합치는 자리(`refreshContextPreset` 이 프레임마다 새로 할당하지 않게 다시 쓴다)
         PROPERTY( Transient )
         GameObjectHandle _headHiddenTarget; ///< 머리를 감추게 한 대상(`setHeadHiddenTarget`)
         PROPERTY( Transient )

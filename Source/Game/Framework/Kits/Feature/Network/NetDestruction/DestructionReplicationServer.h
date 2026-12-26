@@ -17,7 +17,7 @@
  *          - 크기로 나눈다. 기준은 `DestructionProfile` 테이블의 `keepCollisionVolume` 이다.
  *            덩어리(기준 이상)는 서버가 자세를 `<Network poseRate>` 빈도로 비신뢰 전송하고, 받는 쪽이 틱으로 순서를 맞춘다.
  *            클라이언트는 보간 지연만큼 과거 시점을 그려 그 바디를 키네마틱으로 옮긴다. 멈추면 마지막 자세를 비트 그대로 신뢰 채널로 한 번 확정한다.
- *            파편(기준 미만)은 클라이언트가 각자 시뮬레이션하는 장식이다. Debris 레이어(`physicssettings.xml`)라서 캐릭터와 부딪히지 않는다.
+ *            파편(기준 미만)은 클라이언트가 각자 시뮬레이션하는 장식이다. Debris 레이어(`physics_settings.xml`)라서 캐릭터와 부딪히지 않는다.
  *          - 늦은 참가. 연결되면 이벤트가 하나라도 있는 오브젝트마다 스냅숏을 보낸다(`FractureBaseComponent::makeNetworkSnapshot`).
  *            스냅숏에는 끊긴 노드, 연결, 앵커 비트, 0이 아닌 변형, 그룹, 떨어진 그룹의 자세가 들어간다.
  *            신뢰 순서 메시지 하나로 보내며 Core 가 64 KB까지 조각으로 나눠 전송한다. 이를 넘으면 오류를 로그로 남긴다. 신뢰 창이 차 있으면 다음 `update` 에서 다시 보낸다.
@@ -254,6 +254,7 @@ namespace sw
             NetObjectID                             _netID{ 0 };
             uint32                                  _sentEventCount{ 0 };
             float32                                 _poseTime{ 0.0f };
+            float32                                 _hashTime{ 0.0f }; ///< 마지막 해시 뒤 흐른 시간(등록 순서로 위상을 흩는다)
         };
 
         struct Request
@@ -292,7 +293,7 @@ namespace sw
     private:
         vector<Entry>                                            _listEntry;
         vector<Request>                                          _listRequest;     ///< 보낼 스냅숏 요청 — (연결, netID) 하나에 하나(`queueRequest`)
-        unordered_map<NetObjectID, size_t>                       _mapEntryIndex;   ///< netID → `_listEntry` 칸(오브젝트는 지우지 않아 칸이 밀리지 않는다)
+        unordered_map<NetObjectID, size_t>                       _mapEntryIndex;   ///< netID → `_listEntry` 칸(사라진 오브젝트를 지우면 다시 적는다)
         unordered_map<int32, unordered_map<NetObjectID, size_t>> _mapRequestIndex; ///< 연결 → netID → `_listRequest` 칸. 보내는 차례는 목록이 지킨다
         /** @brief 연결 → netID → 스냅숏을 마지막으로 보낸 서버 틱입니다. 작은 요청 하나가 64 KB 를 부르므로 간격(`_snapshotInterval`)을 둔다. 연결이 월드를 떠나면 지운다 */
         unordered_map<int32, unordered_map<NetObjectID, uint32>> _mapSentSnapshotTick;
@@ -308,7 +309,6 @@ namespace sw
         NetMessageWriter                 _writer;
         INetPeers*                       _pHost;
         GameObjectManager*               _pManager;
-        float32                          _hashTime;
         uint32                           _lastTick; ///< 지난 `update` 의 서버 틱
     };
 
@@ -374,7 +374,7 @@ namespace sw
 
         struct Entry
         {
-            vector<BufferedEvent>                   _listFutureEvent{}; ///< 번호가 앞서 도착한 이벤트와 스냅숏을 기다리는 동안 도착한 이벤트. 번호 순서로 이어서 적용한다
+            vector<BufferedEvent>                   _listFutureEvent{}; ///< 번호가 앞서 도착한 이벤트와 스냅숏을 기다리는 동안 도착한 이벤트(번호 오름차순). 번호 순서로 이어서 적용한다
             vector<HashCheck>                       _listHashCheck{};
             vector<ChunkTrack>                      _listChunk{};
             TComponentHandle<FractureBaseComponent> _component{};
@@ -406,6 +406,7 @@ namespace sw
 
     private:
         vector<Entry>                        _listEntry;
+        unordered_map<NetObjectID, size_t>   _mapEntryIndex;   ///< netID → `_listEntry` 칸(메시지마다 목록을 훑지 않는다)
         vector<pair<uint32, RigidTransform>> _listPoseScratch; ///< `handlePose` 가 메시지마다 읽은 자세 — 용량을 메시지 사이에 재사용한다(게임 스레드 하나만 쓴다)
         DestructionReplicationDesc           _settings;
         DestructionReplicationStats          _stats;

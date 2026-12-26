@@ -1,3 +1,0 @@
-<SQLMigrationList>
-	<Migration name="0000_local_slot" compatibility="Backward" />
-</SQLMigrationList>

@@ -1,7 +1,7 @@
 """
 Scripts/lint/lint_rule.py
 
-린트 규칙의 기반 — 규칙 하나 = `LintRule` 하위 클래스 하나 = `rules/<규칙>/` 폴더 하나(+ 표). 폴더를 더하면 규칙이 생기고 지우면 사라진다(clang-tidy 의 check 등록과 같은 자리).
+린트 규칙의 기반 — 규칙 하나 = `rules/` 모듈의 `LintRule` 하위 클래스 하나(+ 표). 클래스를 더하면 규칙이 생기고 지우면 사라진다(clang-tidy 의 check 등록과 같은 자리).
 
 린트는 형식 · 빌드로 막지 못하는 틈에만 둔다(CLAUDE.md 원칙 1). 규칙을 더하기 전에 형식 · API · 빌드 경계(`Config/Build/Layers/*.toml` 의 층
 `#error` 가드)로 막을 수 없는지 먼저 본다 — `why_not_type` 을 한 줄로 채우지 못하면 린트가 아니다.
@@ -9,13 +9,14 @@ Scripts/lint/lint_rule.py
 도는 길은 둘로 나뉜다(맵 · 리듀스):
 - `inspect(file)` 은 파일 하나만 보고 찾은 것(피클할 수 있는 값)을 돌려준다. 파일마다 한 번 읽고 한 번 지운 글(`SourceFile.code`)을 고른 규칙 모두가 나눠 쓰고,
   저장소 전체면 프로세스 풀이 파일을 나눠 맡는다(`inspect_files`). 예전에는 규칙마다 저장소를 돌아, 글 캐시보다 파일이 많은 `--all` 은 같은 파일을 규칙 수만큼 다시 읽고 지웠다.
-- `evaluate(scope, found)` 는 모은 것으로 위반 줄을 낸다 — 예외 표 · 기준선 · 여러 파일의 관계. `inspect` 를 쓰지 않는 규칙(경로만 보는 것, 색인 `index_cache` 로 저장소 전체를
+- `evaluate(scope, found)` 는 모은 것으로 위반 줄을 낸다 — 예외 표 · 기준선 · 여러 파일의 관계. `inspect` 를 쓰지 않는 규칙(경로만 보는 것, 색인 `repo_index` 로 저장소 전체를
   보는 것)은 `evaluate` 만 쓴다.
 """
 
 from __future__ import annotations
 
 import abc
+import ast
 import collections
 import functools
 import hashlib
@@ -25,18 +26,17 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from common.cpp_text import blank_preprocessor, strip_comments_and_strings
 from common.project_paths import is_test_path
 from common.script_command import CommandError
-from lint.lint_scope import LintScope, list_repo_files, make_file_scope, make_whole_scope, read_parent_texts, read_text
-from lint.module_imports import get_module_file, list_imported_module_files
-from common.parallel import flat_map_in_processes
-from lint.index_cache import ResultStore, get_working_tree_key
-from lint.rule_tables import RULE_FOLDER, TABLE_FOLDER, Baseline, ExceptionTable, get_table_path, read_rule_table
+from common.repo_index import (LintScope, ResultStore, digest_file, get_module_file, get_working_tree_key, list_imported_module_files, list_repo_files,
+                               make_file_scope, make_whole_scope, read_parent_texts, read_text, remember_result)
+from common.run_process import flat_map_in_processes
+from lint.rule_tables import TABLE_FOLDER, Baseline, ExceptionTable, get_table_path, read_rule_table
 
-RULES_FOLDER = Path(__file__).resolve().parent / "rules"   # 규칙마다 폴더(규칙 · 그 규칙만 쓰는 도우미 · 표). 함께 쓰는 도우미 · 명령은 lint/ 에 남는다
+RULES_FOLDER = Path(__file__).resolve().parent / "rules"   # 규칙과 그 규칙만 쓰는 도우미. 함께 쓰는 도우미 · 명령은 lint/ 에 남는다
 GROUPS = ("경계", "모양", "이름", "셰이더", "참조", "래칫")   # `--list` 와 도는 차례
 
 
@@ -99,6 +99,10 @@ class RulePart:
     def load_exceptions(self, *sections: str) -> ExceptionTable:
         return self.rule.load_exceptions(*sections)
 
+    def remember(self, scope: LintScope, list_input: Sequence[object], evaluate: Callable[[], list[Any]]) -> list[Any]:
+        """이 갈래의 판정을 입력 지문으로 기억한다(`LintRule.remember`)."""
+        return self.rule.remember(scope, self.key, list_input, evaluate)
+
     def read_table(self, kind: str = "") -> dict:
         return self.rule.read_table(kind)
 
@@ -121,7 +125,7 @@ class LintRule(abc.ABC):
     # `inspect` 결과를 내용 키로 캐시해도 되는가(`lint --all` 이 바뀐 파일만 다시 본다, `result_version`). 결과가 파일 글 · 규칙 모듈의 import 닫힘 · 표(`list_tables`,
     # 기준선 빼고) · `result_inputs` 로만 정해지는 규칙만 참으로 둔다. 다른 파일의 있음(`is_file`) · git 을 inspect 에서 묻는 규칙은 거짓이다.
     caches_inspect: bool = False
-    result_inputs: Sequence[str] = ()   # `list_tables` 밖에 inspect 가 읽는 파일(다른 규칙이 주인인 표)
+    result_inputs: Sequence[str] = ()   # `list_tables` 밖에 inspect 나 기억하는 판정(`remember`)이 읽는 파일(다른 규칙이 주인인 표)
     # 판정 갈래 — 비지 않으면 기본 selects · inspect · evaluate · self_check 가 갈래마다 나눠 맡는다(같은 기전의 판정을 규칙 하나 · 표 하나로).
     parts: Sequence[type[RulePart]] = ()
 
@@ -182,6 +186,17 @@ class LintRule(abc.ABC):
     def get_table(self, kind: str = "") -> str:
         return get_table_path(self.id, kind)
 
+    def remember(self, scope: LintScope, part: str, list_input: Sequence[object], evaluate: Callable[[], list[Any]]) -> list[Any]:
+        """
+        저장소 전체의 사실로 내는 판정 @p evaluate 를 입력 지문으로 기억한다(`repo_index.remember_result`) — 커밋 훅이 include 그래프 · 호출 범위 판정을 커밋마다 되풀이하지 않는다.
+        @p list_input 은 판정이 읽는 것의 지문이다(요약 지문 `Facts.digest` · 저장소 목록 `get_repo_digest` · 기준선 글). 규칙의 판(`result_version` — 규칙 코드와
+        기준선 밖 표)은 늘 열쇠에 든다. git 의 무시 목록처럼 지문을 낼 수 없는 입력은 @p evaluate 밖에서 읽는다. 저장소 전체 실행은 기억을 쓰지 않는다 —
+        @p list_input 이 빠뜨린 입력이 있어도 묶음 검증에서 드러난다. 결과는 JSON 으로 두므로 튜플은 기억에서 꺼내면 리스트다.
+        """
+        if scope.whole_repo or not scope.remembers:
+            return evaluate()
+        return remember_result(self.root, f"{self.id}-{part}" if part else self.id, (self.result_version, *list_input), evaluate)
+
     def list_problems(self, scope: LintScope) -> list[str]:
         """이 규칙 하나만 — 단독 실행의 길."""
         found, _ = inspect_files(self.root, {self: scope})
@@ -197,7 +212,7 @@ class LintRule(abc.ABC):
 
     @functools.cached_property
     def result_version(self) -> str:
-        """`inspect` 결과 캐시의 판 — 파이썬 판, 규칙 모듈의 import 닫힘(`SourceFile` 을 짓는 `lint_rule` · `cpp_text` 포함), 기준선 밖 표와 `result_inputs` 의 바이트."""
+        """`inspect` 결과 캐시의 판 — 파이썬 판, 규칙 모듈의 import 닫힘(`SourceFile` 을 짓는 `lint_rule` · `cpp_text` 포함), 기준선 밖 표와 `result_inputs` 의 바이트. 판정 기억(`remember`)의 열쇠에도 든다."""
         baseline = self.get_table("Baseline")
         list_input = sorted({*list_imported_module_files(type(self).__module__), *(table for table in self.list_tables() if table != baseline), *self.result_inputs})
         digest = hashlib.sha1(sys.version.encode("utf-8"))
@@ -205,25 +220,34 @@ class LintRule(abc.ABC):
             path = self.root / relative
             for file in sorted(path.rglob("*")) if path.is_dir() else [path]:
                 digest.update(f"\0{file.relative_to(self.root).as_posix()}\0".encode("utf-8"))
-                digest.update(file.read_bytes() if file.is_file() else b"-")
+                digest.update(digest_file(file) if file.is_file() else b"-")
         return digest.hexdigest()
 
-    def list_own_inputs(self) -> list[str]:
-        """스테이지에 있으면 이 규칙을 저장소 전체로 돌릴 파일 · 폴더 — 규칙 모듈, 이 규칙만 import 하는 도우미, 표."""
+    def touches_own_code(self, scope: LintScope) -> bool:
+        """
+        스테이지에 이 규칙만의 코드가 있다 — 규칙 모듈, 이 규칙만 import 하는 도우미 파일, 여러 규칙이 import 하는 파일에서 바뀐 최상위 정의 가운데 이 규칙만 쓰는 것.
+        파일로만 세면 `common/cpp_text.py` 처럼 여럿이 쓰는 모듈 안의 한 규칙 몫을 고친 커밋이 저장소 전체를 다시 보지 않는다.
+        """
+        if not scope.touches(("Scripts/",), suffixes=(".py",)):
+            return False   # 모듈은 모두 Scripts/ 아래의 .py 다. 없으면 import 분석(규칙 모듈 AST, 약 300 ms)을 하지 않는다
         module = type(self).__module__
-        map_user_count = _count_module_users()
-        return [*(path for path in list_imported_module_files(module) if path == get_module_file(module) or map_user_count[path] == 1), *self.list_tables()]
+        map_user_count = count_module_users()
+        list_staged = [path for path in list_imported_module_files(module) if scope.touches(roots=(path,))]
+        if any(path == get_module_file(module) or map_user_count[path] == 1 for path in list_staged):
+            return True
+        set_used, map_definition_user_count = _list_used_definitions(module), count_definition_users()
+        return any((path, name) in set_used and map_definition_user_count[path, name] == 1 for path in list_staged for name in find_changed_definitions(self.root, path))
 
     def list_inputs(self) -> list[str]:
         """스테이지에 있으면 이 규칙의 자체 검사를 돌릴 파일 · 폴더 — 규칙 모듈과 그것이 import 하는 모든 모듈, 표."""
         return [*list_imported_module_files(type(self).__module__), *self.list_tables()]
 
-    # 모듈은 모두 Scripts/ 아래다. 스테이지에 Scripts/ 가 없으면 import 분석(규칙 모듈 AST, 약 300 ms)을 하지 않고 표만 본다 — 커밋 훅이 이 둘로만 묻는다.
+    # 커밋 훅은 이 둘로만 묻는다. 스테이지에 Scripts/ 의 .py 가 없으면 표만 본다.
     def touches_own_inputs(self, scope: LintScope) -> bool:
-        return scope.touches(roots=self.list_tables()) or (scope.touches(roots=("Scripts/",)) and scope.touches(roots=self.list_own_inputs()))
+        return scope.touches(roots=self.list_tables()) or self.touches_own_code(scope)
 
     def touches_inputs(self, scope: LintScope) -> bool:
-        return scope.touches(roots=self.list_tables()) or (scope.touches(roots=("Scripts/",)) and scope.touches(roots=self.list_inputs()))
+        return scope.touches(roots=self.list_tables()) or (scope.touches(("Scripts/",), suffixes=(".py",)) and scope.touches(roots=self.list_inputs()))
 
     def find_table_reach(self, table: str) -> list[str] | None:
         """
@@ -279,12 +303,11 @@ class LintRule(abc.ABC):
         return sorted(set_path)
 
     def list_table_reach(self, scope: LintScope) -> list[str] | None:
-        """스테이지에 있는 자기 입력(`list_own_inputs`)이 바꾸는 판정의 파일 — 규칙 모듈이 바뀌었거나 줄 단위로 가를 수 없는 표가 바뀌었으면 None(저장소 전체)."""
-        list_table = self.list_tables()
-        if scope.touches(roots=("Scripts/",)) and scope.touches(roots=[path for path in self.list_own_inputs() if path not in list_table]):
+        """스테이지에 있는 자기 입력(표와 `touches_own_code`)이 바꾸는 판정의 파일 — 규칙의 코드가 바뀌었거나 줄 단위로 가를 수 없는 표가 바뀌었으면 None(저장소 전체)."""
+        if self.touches_own_code(scope):
             return None
         list_path: list[str] = []
-        for table in list_table:
+        for table in self.list_tables():
             if scope.touches(roots=(table,)):
                 list_reach = self.find_table_reach(table)
                 if list_reach is None:
@@ -295,40 +318,121 @@ class LintRule(abc.ABC):
 
 def import_rule_classes(list_module: Sequence[str]) -> list[type[LintRule]]:
     """
-    규칙 모듈마다 import 해 그 모듈이 정의한 `LintRule` 하위 클래스를 모은다. 하나가 아닌 모듈은 멈춘다(규칙 하나 = 파일 하나).
+    모듈마다 import 해 그 모듈이 정의한 `LintRule` 하위 클래스를 모은다. 한 모듈에 규칙이 여럿이어도, 도우미뿐이라 없어도 된다.
     글 모양(`(LintRule):`)으로 고르면 `class X(lint_rule.LintRule):` · 규칙을 물려받은 클래스가 조용히 빠진다 — 모듈 속성의 형식으로 본다.
     """
-    list_rule_class: list[type[LintRule]] = []
-    list_bad: list[str] = []
-    for module_name in list_module:
-        module = importlib.import_module(module_name)
-        list_class = [value for value in vars(module).values()
-                      if isinstance(value, type) and issubclass(value, LintRule) and value.__module__ == module_name]
-        if len(list_class) != 1:
-            list_bad.append(f"{module_name}({len(list_class)} 개)")
-        list_rule_class += list_class
-    if list_bad:
-        sys.exit(f"[lint] 규칙 모듈은 LintRule 하위 클래스를 하나 둔다(도우미는 다른 파일에 둔다): {', '.join(list_bad)}")
-    return list_rule_class
+    return [value for module_name in list_module for value in vars(importlib.import_module(module_name)).values()
+            if isinstance(value, type) and issubclass(value, LintRule) and value.__module__ == module_name]
 
 
 @functools.cache
 def find_rules(root: Path) -> dict[str, LintRule]:
-    """id → 규칙. `Scripts/lint/rules/<폴더>/<폴더>.py` 의 `LintRule` 하위 클래스를 모은다(차례는 갈래 · id). 갈래가 표에 없거나 id 가 폴더 이름과 다르면 멈춘다."""
-    list_folder = sorted(path.stem for path in RULES_FOLDER.glob("*/*.py") if path.stem == path.parent.name)
-    list_rule = [rule_class(root) for rule_class in import_rule_classes([f"lint.rules.{name}.{name}" for name in list_folder])]
-    list_bad = [rule.id for rule in list_rule if rule.group not in GROUPS]
-    # 표 경로는 id 로 짓는다(`get_table_path`) — id 가 폴더와 다르면 남의 폴더를 읽는다. 폴더 이름이 겹치지 않으니 id 도 겹치지 않는다.
-    list_bad += [rule.id for rule in list_rule if type(rule).__module__.rsplit(".", 1)[1] != rule.id.replace("-", "_")]
+    """id → 규칙. `Scripts/lint/rules/` 의 모듈이 정의한 `LintRule` 하위 클래스를 모두 모은다(차례는 갈래 · id). 갈래가 표에 없거나 id 가 겹치거나(표 경로를 id 로 짓는다) 하위 폴더에 모듈이 있으면(찾지 않아 조용히 빠진다) 멈춘다."""
+    if list_nested := sorted(path.relative_to(RULES_FOLDER).as_posix() for path in RULES_FOLDER.glob("*/**/*.py")):
+        sys.exit(f"[lint] {', '.join(list_nested)}: 규칙 모듈은 lint/rules/ 바로 아래에 둔다")
+    list_rule = [rule_class(root) for rule_class in import_rule_classes([f"lint.rules.{path.stem}" for path in sorted(RULES_FOLDER.glob("*.py"))])]
+    id_count = collections.Counter(rule.id for rule in list_rule)
+    list_bad = [rule.id for rule in list_rule if rule.group not in GROUPS or id_count[rule.id] > 1]
     if list_bad:
-        sys.exit(f"[lint] 규칙 {', '.join(list_bad)}: 갈래가 {' · '.join(GROUPS)} 밖이거나 id 가 폴더 이름과 다르다")
+        sys.exit(f"[lint] 규칙 {', '.join(list_bad)}: 갈래가 {' · '.join(GROUPS)} 밖이거나 id 가 겹친다")
     return {rule.id: rule for rule in sorted(list_rule, key=lambda rule: (GROUPS.index(rule.group), rule.id))}
 
 
 @functools.cache
-def _count_module_users() -> collections.Counter[str]:
-    """모듈 파일마다 그것을 (거쳐서라도) import 하는 규칙 수 — 1 이면 그 규칙의 것, 2 이상이면 함께 쓰는 도우미다."""
-    return collections.Counter(path for rule_class in LintRule.__subclasses__() for path in list_imported_module_files(rule_class.__module__))
+def count_module_users() -> collections.Counter[str]:
+    """
+    모듈 파일마다 그것을 (거쳐서라도) import 하는 규칙 모듈 수 — 1 이면 그 규칙 모듈의 것, 2 이상이면 함께 쓰는 도우미다. 규칙 수로 세면 한 모듈의 규칙 둘이 쓰는
+    도우미가 함께 쓰는 것으로 바뀌어, 그것을 고친 커밋이 저장소 전체를 다시 보지 않는다.
+    """
+    return collections.Counter(path for module in {rule_class.__module__ for rule_class in LintRule.__subclasses__()} for path in list_imported_module_files(module))
+
+
+@dataclass(frozen=True)
+class Definition:
+    code: str                                  # `ast.dump` — 주석과 줄바꿈은 담지 않는다
+    set_reference: frozenset[tuple[str, str]]  # 쓰는 (모듈, 이름). 이름 `*` 는 모듈 전부다
+
+
+def read_definitions(module: str, text: str) -> dict[str, Definition]:
+    """
+    모듈 글의 최상위 이름 → 정의. 이름을 묶지 않는 문장(import 할 때 도는 것)은 이름 `""` 에 모은다. 함수 안에서 가린 이름은 가르지 않아 쓰는 곳을 더 셀 수는 있어도
+    빠뜨리지 않는다. shortcut: 글로 찾는 이름(`getattr(module, "x")`)은 보지 못한다, 규칙이 도우미를 그렇게 부르게 되면 올린다.
+    """
+    tree = ast.parse(text)
+    map_import: dict[str, tuple[str, str]] = {}   # 이름 → (모듈, 그 안의 이름). 모듈 자체면 이름이 `*`
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            for alias in node.names:
+                submodule = f"{node.module}.{alias.name}"
+                map_import[alias.asname or alias.name] = (submodule, "*") if list_imported_module_files(submodule) else (node.module, alias.name)
+        elif isinstance(node, ast.Import):
+            map_import.update({alias.asname or alias.name.split(".")[0]: (alias.name, "*") for alias in node.names})
+    map_part: dict[str, list[Definition]] = collections.defaultdict(list)
+    for statement in tree.body:
+        list_node = list(ast.walk(statement))
+        if isinstance(statement, (ast.Import, ast.ImportFrom)):
+            for name in [alias.asname or alias.name.split(".")[0] for alias in statement.names]:
+                target, member = map_import.get(name, ("", ""))
+                map_part[name].append(Definition(f"{target}.{member}", frozenset({(target, "" if member == "*" else member)})))   # 모듈째 들여온 것은 쓰는 자리가 이름을 고른다
+            continue
+        set_reference: set[tuple[str, str]] = set()
+        set_member_base: set[int] = set()   # `cpp_text.strip_code` 의 앞 이름 — 모듈 전부를 쓰는 것이 아니다
+        for node in list_node:
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and map_import.get(node.value.id, ("", ""))[1] == "*":
+                set_reference.add((map_import[node.value.id][0], node.attr))
+                set_member_base.add(id(node.value))
+            elif isinstance(node, ast.Name):
+                set_reference.add((module, node.id))
+                if node.id in map_import and id(node) not in set_member_base:
+                    set_reference.add(map_import[node.id])
+        if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            set_name = {statement.name}
+        else:
+            set_name = {node.id for node in list_node if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)}
+            set_name |= {node.name for node in list_node if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+            if not isinstance(statement, (ast.Assign, ast.AnnAssign)):
+                set_name.add("")
+        for name in set_name:
+            map_part[name].append(Definition(ast.dump(statement), frozenset(set_reference)))
+    return {name: Definition("\n".join(part.code for part in list_part), frozenset().union(*(part.set_reference for part in list_part))) for name, list_part in map_part.items()}
+
+
+@functools.cache
+def _read_module_definitions(module: str) -> dict[str, Definition]:
+    """Scripts 안 모듈의 지금 글(Scripts 밖이면 빈 표)."""
+    if get_module_file(module) not in list_imported_module_files(module):
+        return {}
+    return read_definitions(module, (RULES_FOLDER.parents[1] / f"{module.replace('.', '/')}.py").read_text(encoding="utf-8"))
+
+
+@functools.cache
+def _list_used_definitions(module: str) -> frozenset[tuple[str, str]]:
+    """모듈이 거쳐서라도 쓰는 최상위 정의의 (파일, 이름) — `list_imported_module_files` 를 파일보다 잘게 본 것이다."""
+    set_seen: set[tuple[str, str]] = set()
+    list_pending = [(module, "*")]
+    while list_pending:
+        owner, name = list_pending.pop()
+        map_definition = _read_module_definitions(owner)
+        for used in map_definition if name == "*" else {name, ""} & map_definition.keys():
+            if (owner, used) not in set_seen:
+                set_seen.add((owner, used))
+                list_pending.extend(map_definition[used].set_reference)
+    return frozenset((get_module_file(owner), name) for owner, name in set_seen)
+
+
+@functools.cache
+def count_definition_users() -> collections.Counter[tuple[str, str]]:
+    """최상위 정의마다 그것을 거쳐서라도 쓰는 규칙 모듈 수(`count_module_users` 와 같은 셈)."""
+    return collections.Counter(used for module in {rule_class.__module__ for rule_class in LintRule.__subclasses__()} for used in _list_used_definitions(module))
+
+
+@functools.cache
+def find_changed_definitions(root: Path, path: str) -> frozenset[str]:
+    """Scripts 모듈 파일 @p path 의 최상위 정의 가운데 HEAD(병합 중이면 들여오는 커밋도)와 다른 이름. 그 판에 없는 파일이면 모두다."""
+    module = path.removeprefix("Scripts/").removesuffix(".py").replace("/", ".")
+    new = read_definitions(module, read_text(root / path) or "")
+    list_old = [read_definitions(module, text or "") for text in read_parent_texts(root, path)]
+    return frozenset(name for old in list_old for name, definition in new.items() if name not in old or old[name].code != definition.code)
 
 
 def inspect_file(root: Path, path: str, list_rule: Iterable[LintRule]) -> tuple[dict[str, Any], dict[str, float]]:
@@ -387,19 +491,19 @@ def inspect_files(root: Path, map_scope: Mapping[LintRule, LintScope]) -> tuple[
 
 
 def find_orphan_tables(root: Path) -> list[str]:
-    """`Config/Lint/` · 규칙 폴더의 표마다 그것을 읽는 규칙이 꼭 하나인지 — 주인 없는 표는 아무도 읽지 않는 낡은 데이터이고, 둘이 읽으면 규칙 id 하나에 표 하나가 깨진다."""
+    """표 폴더(`TABLE_FOLDER`)의 표마다 그것을 읽는 규칙이 꼭 하나인지 — 주인 없는 표는 아무도 읽지 않는 낡은 데이터이고, 둘이 읽으면 규칙 id 하나에 표 하나가 깨진다."""
     map_owner: dict[str, list[str]] = collections.defaultdict(list)
     for rule in find_rules(root).values():
         for table in rule.list_tables():
             map_owner[table].append(rule.id)
     list_problem: list[str] = []
-    for path in sorted([*(root / TABLE_FOLDER).glob("*.json"), *(root / RULE_FOLDER).glob("*/*.json")]):
+    for path in sorted((root / TABLE_FOLDER).glob("*.json")):
         relative = path.relative_to(root).as_posix()
         owners = map_owner.get(relative, [])
         if len(owners) != 1:
             list_problem.append(f"{relative}: 이 표를 읽는 규칙이 {len(owners)} 개다({', '.join(owners) or '없음'}) — 규칙의 tables 로 하나에 붙이거나 지운다")
     list_problem += [f"{table}: 규칙 {', '.join(owners)} 의 표가 없다"
-                     for table, owners in sorted(map_owner.items()) if table.startswith((TABLE_FOLDER, RULE_FOLDER)) and not (root / table).is_file()]
+                     for table, owners in sorted(map_owner.items()) if table.startswith(TABLE_FOLDER) and not (root / table).is_file()]
     return list_problem
 
 

@@ -94,7 +94,7 @@ namespace sw
         virtual void                       onServicePush( uint16 kind, BitReader& body ) = 0;
         /** @brief Hello 가 끝났을 때(처음 연결과 다시 연결) 불립니다. 계정 키트는 여기서 재접속 요청을 보냅니다. */
         virtual void onClientReady( OnlineServiceClient& /*client*/ ) {}
-        /** @brief 연결이 끊겼을 때 불립니다. 다시 연결을 기다리며, 계정 키트는 로그인 상태를 해제합니다. */
+        /** @brief 연결이 끊겼을 때 불립니다(이쪽에서 `shutdown` 으로 닫을 때도). 계정 키트는 로그인 상태를 해제합니다. */
         virtual void onClientDisconnected( OnlineServiceClient& /*client*/ ) {}
         /**
          * @brief 이 연결에서 로그인한 계정이 다른 계정으로 바뀌었을 때 불립니다(계정 키트가 알린다). 계정의 데이터를 캐시 · 버퍼에 두는 키트는 모두 비운다.

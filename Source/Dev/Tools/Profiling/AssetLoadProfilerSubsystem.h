@@ -7,7 +7,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
@@ -58,7 +58,7 @@ namespace sw
     public:
         static constexpr uint32 kSlowestCount           = 16;
         static constexpr uint64 kSyncLoadLogNanoseconds = static_cast<uint64>( constant::time::kNanosecondsPerMillisecond ); ///< 씬 갱신 안의 동기 로드를 알리는 문턱
-        SW_SUBSYSTEM_NAME( "AssetLoadProfilerSubsystem" );
+        SW_SUBSYSTEM_NAME( "AssetLoadProfilerSubsystem", MemoryTag::EngineMisc );
 
         SubsystemInitResult initializeSubsystem() override;
 

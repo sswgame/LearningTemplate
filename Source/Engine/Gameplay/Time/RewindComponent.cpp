@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
@@ -22,8 +23,6 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
-
-#include <cstring>
 
 namespace sw
 {
@@ -90,6 +89,7 @@ namespace sw
         , _bUndoSpawn{ SW_FALSE }
         , _bRetired{ SW_FALSE }
         , _bRestored{ SW_FALSE }
+        , _bUndoWaiting{ SW_FALSE }
     {
     }
 
@@ -201,16 +201,47 @@ namespace sw
         clearHistory(); // 저장 · 스트리밍에서 되살린 상태와 그 전 기록은 이어지지 않는다
     }
 
-    bool RewindComponent::isRestoringState( const GameObject& object, bool bByProperty )
+    optional<RewindMark> RewindComponent::markTransfer( const GameObject& object, bool bByProperty )
     {
         const RewindComponent* const pRewind    = object.getComponent<RewindComponent>();
         const bool                   bRecording = pRewind != nullptr && pRewind->_pManager != nullptr;
-        if ( bRecording == false || pRewind->_history.getFrameCount() == 0 )
-            return false;
+        if ( bRecording == false )
+            return nullopt;
         if ( bByProperty && pRewind->_bUndoDestroy == SW_FALSE )
+            return nullopt;
+        return RewindMark{ pRewind->_newestSerial, static_cast<uint32>( pRewind->_restoredFrameCount ) };
+    }
+
+    bool RewindComponent::hasRevertedTransfer( const GameObject& object, const RewindMark& mark )
+    {
+        const RewindComponent* const pRewind = object.getComponent<RewindComponent>();
+        if ( pRewind == nullptr )
             return false;
-        const SceneTimeClocks& clocks = static_cast<const GameObjectManager*>( pRewind->_pManager )->getTimeClocks();
-        return clocks.getRewindDelta( object.getTimeClock() ).count() > 0.0f;
+        // 표시 뒤에 되살린 적이 있고, 그 프레임이 표시보다 앞에 기록한 것이다. 최신 차례가 아니라 마지막으로 되살린 차례를 본다 — 되감기가 멎은 프레임에 새 기록이 얹혀도 답이 같다
+        const bool bRestoredSince = static_cast<uint32>( pRewind->_restoredFrameCount ) > mark._restoreCount;
+        return bRestoredSince && pRewind->_lastRestoredSerial <= mark._frameSerial;
+    }
+
+    DestroyUndoResult RewindComponent::undoDestroy()
+    {
+        const DestroyUndo       undo   = _undoDestroy; // 부르는 동안 기록이 비워져도(`clearHistory`) 사본을 부른다
+        const DestroyUndoResult result = undo.isBound() ? undo( *_pManager, ObjectRemovalKey{} ) : DestroyUndoResult::Undone;
+        if ( result == DestroyUndoResult::NotYet )
+        {
+            _bUndoWaiting = SW_TRUE;
+            return result;
+        }
+        _undoDestroy  = DestroyUndo{};
+        _bUndoWaiting = SW_FALSE;
+        if ( result == DestroyUndoResult::Refused )
+        {
+            _pManager->removeGameObject( &getOwner(), ObjectRemovalKey{} ); // 넘긴 것을 거둘 수 없어 파괴를 확정한다
+            return result;
+        }
+        revive();
+        applyFrame( _history.getNewest() ); // 파괴를 부른 코드가 먼저 바꾼 상태(비운 아이템 등)를 되돌린다
+        _sinceRecord = Duration::zero();
+        return result;
     }
 
     void RewindComponent::onTick( TickContext& context )
@@ -250,29 +281,33 @@ namespace sw
             }
             if ( rewound <= Duration::zero() )
             {
-                _retiredTime += delta;
-                if ( _retiredTime >= _historyLength )
-                    _pManager->removeGameObject( &getOwner(), ObjectRemovalKey{} ); // 되감을 수 있는 시간이 지났다
-                return;
+                // `NotYet` 을 들은 채 되감기가 멎었다. 받는 쪽이 같은 프레임의 뒤 차례에 넘겨받기 전으로 돌아갔을 수 있어 한 번만 더 묻는다(안 물으면 내용이 어디에도 없다)
+                const DestroyUndoResult asked = _bUndoWaiting == SW_TRUE ? undoDestroy() : DestroyUndoResult::NotYet;
+                _bUndoWaiting                 = SW_FALSE;
+                if ( asked == DestroyUndoResult::Refused )
+                    return;
+                if ( asked == DestroyUndoResult::NotYet )
+                {
+                    _retiredTime += delta;
+                    if ( _retiredTime >= _historyLength )
+                        _pManager->removeGameObject( &getOwner(), ObjectRemovalKey{} ); // 되감을 수 있는 시간이 지났다
+                    return;
+                }
             }
-            if ( _pManager->getSubsystem<SceneNetContextSubsystem>().hasAuthority() == false )
-                return;
-            if ( rewound < _retiredTime )
+            else
             {
-                _retiredTime -= rewound;
-                return;
+                if ( _pManager->getSubsystem<SceneNetContextSubsystem>().hasAuthority() == false )
+                    return;
+                if ( rewound < _retiredTime )
+                {
+                    _retiredTime -= rewound;
+                    return;
+                }
+                rewound -= _retiredTime;
+                _retiredTime = Duration::zero(); // 파괴한 순간까지 왔다 — `NotYet` 이면 여기서 기다린다
+                if ( undoDestroy() != DestroyUndoResult::Undone )
+                    return;
             }
-            rewound -= _retiredTime;
-            const DestroyUndo undo = std::move( _undoDestroy );
-            _undoDestroy           = DestroyUndo{};
-            if ( undo.isBound() && undo( *_pManager, ObjectRemovalKey{} ) == false )
-            {
-                _pManager->removeGameObject( &getOwner(), ObjectRemovalKey{} ); // 넘긴 것을 거둘 수 없어 파괴를 확정한다
-                return;
-            }
-            revive();
-            applyFrame( _history.getNewest() ); // 파괴를 부른 코드가 먼저 바꾼 상태(비운 아이템 등)를 되돌린다
-            _sinceRecord = Duration::zero();
         }
 
         if ( rewound <= Duration::zero() )
@@ -282,10 +317,10 @@ namespace sw
             _sinceRecord += delta;
             if ( _history.getFrameCount() == 0 || _sinceRecord >= _recordInterval )
             {
-                vector<uint8> frame;
-                if ( captureFrame( frame ) == false )
+                if ( captureFrame( _captureBytes ) == false )
                     return; // 까닭은 `captureObject` 가 남겼다
-                _history.record( std::move( frame ), _sinceRecord );
+                _history.record( _captureBytes, _sinceRecord );
+                ++_newestSerial;
                 _sinceRecord = Duration::zero();
             }
             _recordedTime = _history.getLength() + _sinceRecord;
@@ -329,6 +364,7 @@ namespace sw
             _pendingRewind -= _history.getNewestFrameInterval();
             if ( _history.stepBack() == false )
                 break;
+            --_newestSerial;
             bRestore = true;
         }
         const bool bAtOldest = bAtRecord && _history.getFrameCount() == 1; // 기록이 끝났다 — 가장 오래된 자리에 머문다
@@ -354,6 +390,7 @@ namespace sw
         {
             applyFrame( _history.getNewest() );
             ++_restoredFrameCount;
+            _lastRestoredSerial = _newestSerial;
         }
         _recordedTime = _history.getLength() + _sinceRecord;
     }
@@ -363,7 +400,7 @@ namespace sw
         RewindComponentInternal::RootPose pose{};
         if ( _blockRule != RewindBlockRule::Wait || frame.size() < sizeof( pose ) )
             return false;
-        std::memcpy( &pose, frame.data(), sizeof( pose ) );
+        Memory::copy( &pose, frame.data(), sizeof( pose ) );
         // shortcut: 3D 강체만 보고 회전 · 부모 배율은 지금 것을 쓴다. 2D 강체 · 캐릭터를 되감게 되면 넓힌다.
         const RigidBodyComponent* pBody = getOwner().getComponent<RigidBodyComponent>();
         const SceneComponent*     pRoot = getOwner().getPrimarySceneComponent();
@@ -407,18 +444,17 @@ namespace sw
             pose._rotation = pRoot->getLocalRotation();
             pose._scale    = pRoot->getLocalScale();
         }
-        vector<uint8> properties;
-        vector<uint8> state;
-        if ( _bUndoDestroy == SW_TRUE && captureProperties( properties ) == false )
+        // 배치: 루트 트랜스폼, PROPERTY 덩이 크기, PROPERTY 덩이, 상태 코덱 덩이
+        constexpr size_t kHeaderByteCount = sizeof( pose ) + sizeof( uint32 );
+        outFrame.resize( kHeaderByteCount );
+        if ( _bUndoDestroy == SW_TRUE && captureProperties( outFrame ) == false )
             return false;
+        const uint32 propertyByteCount = static_cast<uint32>( outFrame.size() - kHeaderByteCount );
+        Memory::copy( outFrame.data(), &pose, sizeof( pose ) );
+        Memory::copy( outFrame.data() + sizeof( pose ), &propertyByteCount, sizeof( propertyByteCount ) );
+        vector<uint8> state;
         if ( ComponentStateCodec::captureObject( getOwner(), state, nullptr ) == false )
             return false;
-        // 배치: 루트 트랜스폼, PROPERTY 덩이 크기, PROPERTY 덩이, 상태 코덱 덩이
-        const uint32 propertyByteCount = static_cast<uint32>( properties.size() );
-        outFrame.resize( sizeof( pose ) + sizeof( propertyByteCount ) );
-        std::memcpy( outFrame.data(), &pose, sizeof( pose ) );
-        std::memcpy( outFrame.data() + sizeof( pose ), &propertyByteCount, sizeof( propertyByteCount ) );
-        outFrame.insert( outFrame.end(), properties.begin(), properties.end() );
         outFrame.insert( outFrame.end(), state.begin(), state.end() );
         return true;
     }
@@ -452,7 +488,7 @@ namespace sw
         while ( offset + sizeof( RewindComponentInternal::PropertyEntry ) <= size )
         {
             RewindComponentInternal::PropertyEntry entry{};
-            std::memcpy( &entry, pData + offset, sizeof( entry ) );
+            Memory::copy( &entry, pData + offset, sizeof( entry ) );
             offset += sizeof( entry );
             const uint8* const pBytes    = pData + offset;
             const size_t       byteCount = static_cast<size_t>( entry._byteCount );
@@ -465,7 +501,7 @@ namespace sw
             } );
             if ( pTarget == nullptr || RewindComponentInternal::writeProperties( *pTarget, current ) == false )
                 continue;
-            if ( current.size() == byteCount && std::memcmp( current.data(), pBytes, byteCount ) == 0 )
+            if ( current.size() == byteCount && Memory::compare( current.data(), pBytes, byteCount ) == 0 )
                 continue;
             const bool bWasActive = pTarget->isActiveSelf();
             RewindComponentInternal::writeEachProperty( *pTarget, listBefore );
@@ -495,8 +531,8 @@ namespace sw
         uint32                            propertyByteCount = 0;
         if ( frame.size() < sizeof( pose ) + sizeof( propertyByteCount ) )
             return;
-        std::memcpy( &pose, frame.data(), sizeof( pose ) );
-        std::memcpy( &propertyByteCount, frame.data() + sizeof( pose ), sizeof( propertyByteCount ) );
+        Memory::copy( &pose, frame.data(), sizeof( pose ) );
+        Memory::copy( &propertyByteCount, frame.data() + sizeof( pose ), sizeof( propertyByteCount ) );
         const size_t propertyOffset = sizeof( pose ) + sizeof( propertyByteCount );
         GameObject&  owner          = getOwner();
         // 코덱 상태보다 먼저 쓴다 — 코덱을 읽은 뒤의 `onStateApplied` 가 되돌린 설정 위에서 다시 세운다
@@ -522,6 +558,7 @@ namespace sw
         _spentBudget   = Duration::zero();
         _retiredTime   = Duration::zero();
         _undoDestroy   = DestroyUndo{};
+        _bUndoWaiting  = SW_FALSE;
         _bDestroyRequested.store( false, std::memory_order_release );
     }
 } // namespace sw

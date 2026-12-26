@@ -7,6 +7,8 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Diagnostics/ScopedProgressReport.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Module/DynamicLibrary.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
@@ -15,6 +17,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Content/CookCodeDigest.h"
@@ -38,8 +41,6 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
-#include <algorithm>
-
 namespace sw
 {
     // 안쪽 도우미(캐시 쓰기 · 컴파일 단계)도 로그를 남기므로 맨 앞에 둔다.
@@ -57,7 +58,7 @@ namespace sw
             static const PolicyRow& getPolicyRow( ShaderEnginePolicy::Value value )
             {
                 using Value                      = ShaderEnginePolicy::Value;
-                static constexpr auto kArrPolicy = makeKeyedEnumTable<Value, PolicyRow>( {
+                static constexpr auto kArrPolicy = EnumArray<Value, PolicyRow>::makeKeyed( {
                     {           Value::TaaHistoryWeight,                   { "SW_TAA_HISTORY_WEIGHT", []( const RenderSettings& render )
                    { return render._taaHistoryWeight; } }},
                     {            Value::ProbeNormalBias,        { "SW_PROBE_NORMAL_BIAS", []( const RenderSettings& render )
@@ -93,7 +94,7 @@ namespace sw
              */
             static shared_ptr<const expected<DerivedDataCache>> openDerivedDataCache()
             {
-                if ( EngineDefaultSettingsRegistrar::isSourceTree() == false )
+                if ( EngineDefaultSettingsAutoRegister::isSourceTree() == false )
                     return make_shared<expected<DerivedDataCache>>( unexpected( Error{ ErrorKind::Unsupported, "a package does not compile shaders", "DerivedDataCache" } ) );
                 return make_shared<expected<DerivedDataCache>>( DerivedDataCache::open( DerivedDataBucket::Shader ) );
             }
@@ -104,7 +105,7 @@ namespace sw
              */
             static shared_ptr<const expected<ShaderWarningPolicy>> readWarningPolicy()
             {
-                if ( EngineDefaultSettingsRegistrar::isSourceTree() == false )
+                if ( EngineDefaultSettingsAutoRegister::isSourceTree() == false )
                     return make_shared<expected<ShaderWarningPolicy>>( unexpected( Error{ ErrorKind::Unsupported, "a package does not compile shaders", "ShaderWarningPolicy" } ) );
                 return make_shared<expected<ShaderWarningPolicy>>( ConfigSubsystem::readConfig( ShaderWarningPolicy::kConfigFile ) );
             }
@@ -112,13 +113,13 @@ namespace sw
             /** @brief 기동이 열어 둔 DDC 입니다(컴파일 워커에서 부른다). */
             static const expected<DerivedDataCache>& getDerivedDataCache()
             {
-                return EngineStartupSettings<expected<DerivedDataCache>, &ShaderCompilerInternal::openDerivedDataCache>::get();
+                return engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineStartupSettings<expected<DerivedDataCache>, &ShaderCompilerInternal::openDerivedDataCache>>();
             }
 
             /** @brief 기동이 읽어 둔 경고 목록입니다(컴파일 워커에서 부른다). */
             static const expected<ShaderWarningPolicy>& getWarningPolicy()
             {
-                return EngineStartupSettings<expected<ShaderWarningPolicy>, &ShaderCompilerInternal::readWarningPolicy>::get();
+                return engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineStartupSettings<expected<ShaderWarningPolicy>, &ShaderCompilerInternal::readWarningPolicy>>();
             }
 
             /** @brief 컴파일 한 건의 동작 — 작업 키의 쿠커 쪽 값과 기록을 찾는 동작 키입니다. */
@@ -552,7 +553,7 @@ namespace sw
                 {
                     listOrder[index] = index;
                 }
-                std::stable_sort( listOrder.begin(), listOrder.end(), [&listDesc]( uint32 left, uint32 right )
+                VectorUtil::sort<SortStability::Stable>( listOrder, [&listDesc]( uint32 left, uint32 right )
                 {
                     if ( listDesc[left]._targetFormat != listDesc[right]._targetFormat )
                         return listDesc[left]._targetFormat < listDesc[right]._targetFormat;
@@ -827,8 +828,8 @@ namespace sw
                     const auto [iter, bFirst] = _mapWinner.emplace( _slotPending[index]->_sourceKey._key, index );
                     if ( bFirst )
                         return;
-                    const uint32 loser = std::max( iter->second, index );
-                    iter->second       = std::min( iter->second, index );
+                    const uint32 loser = MathUtil::max( iter->second, index );
+                    iter->second       = MathUtil::min( iter->second, index );
                     _slotPending[loser]->releaseCompileInput(); // 앞서 넣은 쪽도 자기 준비를 마친 뒤다
                 }
 
@@ -929,6 +930,26 @@ namespace sw
                 span<const uint32>             _slotWinner{};
                 span<const Follower>           _slotFollower{};
             };
+
+#if defined( SW_HAS_DXC_API )
+            /** @brief DXC 라이브러리의 `DxcCreateInstance` 주소를 찾습니다(`ShaderCompiler::findDXCCreateInstance` 가 한 번 부른다). 빌드가 DXC 를 `Bin/ThirdParty` 에 둔다(`sw_copy_dxc_dlls`) - 다른 곳을 찾아다니지 않는다. */
+            static void* loadDXCCreateInstance()
+            {
+                const AbsolutePath libraryPath = DynamicLibrary::findThirdPartyLibraryPath( "dxcompiler" );
+                DynamicLibrary     library     = DynamicLibrary::loadAt( libraryPath );
+                if ( library.isValid() == false )
+                    return nullptr;
+                // `DxcCreateInstance2( IMalloc )` 로 엔진 할당기를 넘기지 않는다 — DXC 가 컴파일 중에 처음 만드는 전역(ManagedStatic)이 프로세스 끝까지 남아 종료 누수로 세인다.
+                void* const pCreateInstance = library.findSymbol( "DxcCreateInstance" );
+                if ( pCreateInstance == nullptr )
+                {
+                    SW_LOG_WARNING_ID( "ShaderCompiler.LoadedButDxcCreateInstanceNot", "%# loaded but DxcCreateInstance not found", libraryPath.c_str() );
+                    return nullptr;
+                }
+                (void)library.leakForProcessLifetime(); // 함수 정적(`findDXCCreateInstance`)이 주소를 프로세스 끝까지 쥔다
+                return pCreateInstance;
+            }
+#endif
         };
     } // namespace
 
@@ -945,33 +966,6 @@ namespace sw
 
     void ShaderCompiler::appendEngineDefines( vector<ShaderMacroDefine>& inoutList, const ShaderEnginePolicy& enginePolicy )
     {
-        // bindless 번호 칸의 필드 이름은 바인더가 대조하는 선언(shaderslot::tryParseBindlessIndexField)과 같은 앞말 · 뒷말로 짓는다.
-        const auto makeIndexFieldName = []( string_view key )
-        {
-            StringBuilder<constant::buffer::kMax64> fieldBuilder;
-            fieldBuilder.append( shaderslot::kBindlessIndexFieldPrefix );
-            fieldBuilder.append( key );
-            fieldBuilder.append( shaderslot::kBindlessIndexFieldSuffix );
-            return fieldBuilder.toString();
-        };
-        // 엔진 텍스처 칸 표(shaderslot::emulated) — binding.hlsli 가 PassCB 의 번호 칸과 Bindless::emulatedSlot 을 이 매크로로 펼친다.
-        for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
-        {
-            const uint32                            ordinal = static_cast<uint32>( role );
-            const utf8*                             pName   = getEnumName( role );
-            ShaderMacroDefine                       slotDefine;
-            StringBuilder<constant::buffer::kMax64> slotNameBuilder;
-            slotNameBuilder.appendFormat( "%#%#", shaderslot::emulated::kSlotMacroPrefix, pName );
-            slotDefine._name  = slotNameBuilder.toString();
-            slotDefine._value = to_string( ordinal );
-            inoutList.push_back( std::move( slotDefine ) );
-            ShaderMacroDefine                       indexDefine;
-            StringBuilder<constant::buffer::kMax64> indexNameBuilder;
-            indexNameBuilder.appendFormat( "%#%#", shaderslot::emulated::kIndexMacroPrefix, ordinal );
-            indexDefine._name  = indexNameBuilder.toString();
-            indexDefine._value = makeIndexFieldName( pName );
-            inoutList.push_back( std::move( indexDefine ) );
-        }
         // 엔진 구조 버퍼의 번호 칸 — binding.hlsli PassCB 가 SW_ENGINE_BUFFER_INDEX_<선언 이름> 으로 선언한다. 매크로 이름도 필드 이름도 선언 이름을 다듬지 않고 붙인다.
         for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
         {
@@ -1034,7 +1028,14 @@ namespace sw
         {
             // SPIR-V 타깃 환경(-fspv-target-env)은 Vulkan 요구 판이다.
             constexpr uint32 kVulkanTargetVersion = constant::render::kVulkanRequiredMajor * 1000 + constant::render::kVulkanRequiredMinor;
-            const uint64     digest               = makeToolchainDigest( CookCodeDigest::find( CookerID::Shader ), kVulkanTargetVersion, CookCodeDigest::getShaderCompilerVersion() );
+            // WebGPU 의 바인딩 시프트는 DXC 인자인데 코드 지문이 보는 파일 밖(ShaderBindingSlots.h)에 있어 따로 섞는다. Vulkan · GL 의 시프트는 binding_slots.hlsli 라 소스 해시가 본다.
+            namespace wgpu      = shaderslot::wgpu;
+            const uint64 digest = Hasher{}
+                                      .add( makeToolchainDigest( CookCodeDigest::find( CookerID::Shader ), kVulkanTargetVersion, CookCodeDigest::getShaderCompilerVersion() ) )
+                                      .add( wgpu::kTShift )
+                                      .add( wgpu::kSShift )
+                                      .add( wgpu::kUShift )
+                                      .finish();
             // 경고 목록을 좁히면 받아 준 경고로 캐시에 든 바이트코드도 다시 컴파일해야 한다. 목록을 못 읽으면 컴파일이 모두 실패하므로 섞을 값이 없어도 된다.
             const expected<ShaderWarningPolicy>& policy = ShaderCompilerInternal::getWarningPolicy();
             return policy.has_value() ? Hasher{}.add( digest ).add( policy->computeHash() ).finish() : digest;
@@ -1051,7 +1052,7 @@ namespace sw
             const bool bWarning = line.find( ": warning" ) != string_view::npos || line.find( " warning:" ) != string_view::npos || StringUtil::startsWith( line, "warning:" );
             if ( bWarning == false )
                 continue;
-            const bool bAllowed = std::any_of( _listAllowed.begin(), _listAllowed.end(), [line]( const ShaderAllowedWarning& allowed )
+            const bool bAllowed = ContainerUtil::containsIf( _listAllowed, [line]( const ShaderAllowedWarning& allowed )
             {
                 return line.find( allowed._pattern ) != string_view::npos;
             } );
@@ -1202,5 +1203,15 @@ namespace sw
             chunk.run();
             begin = end;
         }
+    }
+
+    void* ShaderCompiler::findDXCCreateInstance()
+    {
+#if defined( SW_HAS_DXC_API )
+        static void* const s_pCreateInstance = ShaderCompilerInternal::loadDXCCreateInstance();
+        return s_pCreateInstance;
+#else
+        return nullptr;
+#endif
     }
 } // namespace sw

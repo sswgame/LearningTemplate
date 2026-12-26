@@ -170,8 +170,8 @@ namespace sw
         // 비밀번호를 해시하는 요청(가입 · 로그인 · 이름 연동)은 해시 줄에 자리가 없으면 읽기 전에 `kBusy`(다시 시도)로 끝난다 — 계정이 있든 없든 같은 답이다.
         /** @brief 이름 · 비밀번호로 가입합니다. @p clientKey 는 로그인과 같은 시도 제한의 단위입니다. */
         void registerAccount( const LoginCredential& credential, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
-        /** @brief 서버가 스스로 계정을 만듭니다(개발용 시드 계정). 클라이언트 요청이 아니라 시도 제한을 쓰지 않습니다. */
-        void seedAccount( const LoginCredential& credential, UnixMilliseconds now, uint64 requestTag );
+        /** @brief 서버가 스스로 계정을 만듭니다(개발용 시드 계정). 클라이언트 요청이 아니라 시도 제한을 쓰지 않습니다. @p accountID 가 0 이 아니면 그 id 로 만듭니다. */
+        void seedAccount( const LoginCredential& credential, UnixMilliseconds now, uint64 requestTag, uint64 accountID = 0 );
         /** @brief 비밀번호로 로그인합니다. @p clientKey 는 시도 제한의 단위이며 원격 주소 해시로, 바인딩이 정합니다. */
         void login( const LoginCredential& credential, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
         /** @brief 장치 비밀로 들어옵니다. 장치 비밀은 32 B 이며 클라이언트가 로컬에 봉인해 저장합니다. 그 장치의 게스트 계정이 없으면 만듭니다. */
@@ -296,7 +296,7 @@ namespace sw
         /** @brief 시도 창을 지난 nonce 발급입니다. nonce 를 만들어 휘발 저장소에 없을 때만 씁니다. */
         void submitLoginNonce( uint64 requestTag );
         /** @brief 가입의 해시 · 커밋을 맡깁니다(`registerAccount` · `seedAccount`). */
-        void submitRegistration( const PasswordHashAdmission& admission, const LoginCredential& credential, UnixMilliseconds now, uint64 requestTag );
+        void submitRegistration( const PasswordHashAdmission& admission, const LoginCredential& credential, UnixMilliseconds now, uint64 requestTag, uint64 seedAccountID = 0 );
         /**
          * @brief 서버 전체 창 @p key 를 하나 세고(`SharedWindowCounter`) 허용이면 @p onAllowed 를 부릅니다.
          * @details 넘으면 `kRateLimited` 와 기다릴 시간(창 길이), 저장소가 세지 못하면 `kUnavailable` 이다. 로그인 성공 · 실패 판정은 이 뒤의 단계가 한다.

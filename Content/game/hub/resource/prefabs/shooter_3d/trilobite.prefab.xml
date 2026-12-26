@@ -1,0 +1,28 @@
+<Prefab formatVersion="0" _base="guid:53ab17d5a6c435e2c34fc93965d562fe" name="Trilobite">
+	<PrefabOverrides>
+		<Override key="#55727fc07d545151">
+			<SkeletalAnimatorComponent _animationGraphPath="guid:5b49acf9e250618c8b0aa7c5eb24e2e5" _animationSetPath="guid:d60286faccb88466c2706ca7f67ef038" />
+		</Override>
+		<Override key="#34ca7d789ac3cd80">
+			<AnimationNotifyComponent _notifyTablePath="guid:ceac9f0afdd283524eff26ae8d91c3f3" />
+		</Override>
+		<Override key="#35e161a3a492d464">
+			<RagdollComponent _physicsAssetPath="guid:143ad73a66964ca5cd16cc32d8086025" />
+		</Override>
+		<Override key="#bfe4aa906b270582">
+			<CharacterAppearanceComponent _presetID="Trilobite" />
+		</Override>
+		<Override key="#9d5e0490028b69ab">
+			<WidgetComponent _worldOffset="0,2.97,0" />
+		</Override>
+		<Override key="#4fa02217aa755feb">
+			<ShooterEnemyComponent _radius="1.68" _height="2.38" _chestFraction="0.9" /> <!-- 몸통이 다리 위(1.9 ~ 2.4 m)라 사람 가슴 높이를 겨누면 다리 사이로 빠진다 -->
+		</Override>
+		<Override key="#1070006192582864">
+			<NavMeshAgentComponent _radius="1.68" />
+		</Override>
+		<Override key="#927b4b2ba57e15a6">
+			<ShooterBodyMovementComponent _radius="1.68" />
+		</Override>
+	</PrefabOverrides>
+</Prefab>

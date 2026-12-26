@@ -519,7 +519,7 @@ SW_TEST_CASE_F( RESPStoreTest, SubscribeDoesNotWaitForConfirmation )
     RESPCacheStoreDesc config;
     config._endpoint._timeout = Duration::fromSeconds( 10 ); // 기다렸다면 이 시한까지 선다
     start( config );
-    const Deadline budget = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( 5 ) );
+    const Deadline budget = Deadline::after( ClockReference::realTime(), Duration::fromSeconds( 5 ) );
     _store.subscribe( "chan" );
     _store.unsubscribe( "chan" );
     SW_EXPECT_FALSE( budget.isExpired() );

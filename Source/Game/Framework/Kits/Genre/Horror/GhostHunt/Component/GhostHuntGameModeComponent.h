@@ -5,7 +5,7 @@
  *          플레이어는 방 사각형 안을 걷고 이어진 방으로 넘어간다. 잠긴 길을 밀면 그 연결의 종류(`Link kind`)를 열쇠 문 id 로 열어 본다. 유령은 나타나면 플레이어 쪽으로 다가오고,
  *          흡입되는 동안 도망 방향으로 플레이어를 끈다. 유령이 정해진 방의 불을 모두 켜면 이기고, 체력이 다하면 진다.
  *          한 판의 지갑 · 깃발 · 가방은 디렉터가 가지며 바탕 판에는 모은 동전만 결과로 나간다. 자리는 모두 절대 자리다.
- *          시나리오: `dev/automation/testbed/ghost_hunt_slice.scenario.xml`.
+ *          시나리오: `dev/game/automation/ghost_hunt/ghost_hunt_slice.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -127,6 +127,25 @@ namespace sw
         bool    isSucking() const { return requireMansion().getEncounter().getSuctionTarget() != 0; }
         FUNCTION( Watch = "GhostHunt.Sucking", Tooltip = "1 while a ghost is in the vacuum" )
         optional<bool> findSucking() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::isSucking ); }
+        FUNCTION( Watch = "GhostHunt.GhostState", Tooltip = "GhostState name of the first ghost left in the room; absent when none is left" )
+        optional<GhostState> findGhostState() const;
+        FUNCTION( Watch = "GhostHunt.GhostHealth", Tooltip = "Health of the first ghost left in the room; absent when none is left" )
+        optional<float32> findGhostHealth() const;
+        float32           getStrobeCharge() const { return requireMansion().getEncounter().getStrobeCharge(); }
+        FUNCTION( Watch = "GhostHunt.StrobeCharge", Tooltip = "Seconds the strobe has charged" )
+        optional<float32> findStrobeCharge() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getStrobeCharge ); }
+        float32           getSurgeGauge() const { return requireMansion().getEncounter().getSurgeGauge(); }
+        FUNCTION( Watch = "GhostHunt.SurgeGauge", Tooltip = "Surge gauge of the vacuum (0 to 1)" )
+        optional<float32> findSurgeGauge() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getSurgeGauge ); }
+        int32             getVacuumStage() const { return requireMansion().getEncounter().getVacuumStage(); }
+        FUNCTION( Watch = "GhostHunt.VacuumStage", Tooltip = "Upgrade stage of the vacuum (0 at the start)" )
+        optional<int32> findVacuumStage() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getVacuumStage ); }
+        int32           countCaughtHidingGhosts() const { return requireMansion().countCaughtHidingGhosts(); }
+        FUNCTION( Watch = "GhostHunt.BooCaught", Tooltip = "Hiding ghosts caught" )
+        optional<int32> findCaughtHidingGhosts() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::countCaughtHidingGhosts ); }
+
+        // ---- 판 만들기(시나리오 · 개발 명령) ----
+        [[nodiscard]] FUNCTION( DevCommand = "ghosthunt.hurt", Tooltip = "Take health from the player" ) bool hurtPlayer( float32 damage );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -142,7 +161,7 @@ namespace sw
         /** @brief 판을 열 때 묶은 카탈로그입니다. 열기 전에 부르면 오류로 멈춥니다. */
         const GhostCatalog& requireCatalog() const
         {
-            return ::sw::internal::requireNonNull( _pCatalog.get(), SW_FUNCTION_SIGNATURE );
+            return ::sw::internal::LowLevelReportUtil::requireNonNull( _pCatalog.get(), SW_FUNCTION_SIGNATURE );
         }
         /** @brief 방 @p roomID 에 들어가 그 방의 유령을 자리에 놓습니다. */
         void enterRoom( const hashed_string& roomID );
@@ -152,10 +171,12 @@ namespace sw
         void applyTools( const GhostHuntCommand& command, GameSeconds frameTime );
         /** @brief 청소기 — 기절한 유령을 빨아들이거나(줄다리기) 들킨 부를 깎습니다. */
         void applyVacuum( const GhostHuntCommand& command, GameSeconds frameTime );
-        /** @brief 쓰기 — 서지 게이지가 찼으면 터뜨리고, 아니면 곁의 가구를 뒤집니다. */
+        /** @brief 쓰기 — 서지 게이지가 찼으면 터뜨리고, 아니면 곁의 가구를 뒤지거나 작업대에서 청소기를 강화합니다. */
         void use();
         /** @brief 나타난 유령을 플레이어 쪽으로 다가오게 합니다. */
         void moveGhosts( float32 deltaTime );
+        /** @brief 지금 방에서 잡히지 않은 첫 유령입니다. 판을 열기 전이거나 없으면 null 입니다. */
+        const GhostInstance* findFirstGhost() const;
         /** @brief 이벤트를 피해 · 로그 · 결과로 옮깁니다. */
         void settle();
 

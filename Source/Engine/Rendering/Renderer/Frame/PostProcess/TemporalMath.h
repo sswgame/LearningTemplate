@@ -6,4 +6,4 @@
  */
 #pragma once
 
-#include "shared/temporal_math.hlsli"
+#include "shared/common/temporal_math.hlsli"

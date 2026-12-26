@@ -21,7 +21,7 @@ namespace sw
     class SW_API QuitRequestSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "QuitRequestSubsystem" );
+        SW_SUBSYSTEM_NAME( "QuitRequestSubsystem", MemoryTag::EngineMisc );
 
         QuitRequestSubsystem();
 

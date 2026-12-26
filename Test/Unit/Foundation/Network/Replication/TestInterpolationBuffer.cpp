@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Foundation/Network/Replication/InterpolationBuffer.h"
 #include "Framework/TestCaseRegistration.h"
 
@@ -97,6 +99,17 @@ SW_TEST_CASE( InterpolationBufferTest, RatioDecidesHowEachFieldChanges )
     broken.breakAt( 3, 4 );
     SW_EXPECT_NEAR( 0.0f, broken.interpolate( from, to )._x, 1.0e-6f );
     SW_EXPECT_NEAR( 0.0f, broken.computeVelocity( from, to, Duration::fromSeconds( 0.1 ) )._x, 1.0e-6f );
+}
+
+/** @brief [InterpolationBufferTest] 각도는 짧은 쪽으로 잇는다 — 170 도와 -170 도의 가운데는 0 도가 아니라 180 도다(두 방향 모두) */
+SW_TEST_CASE( InterpolationBufferTest, AnglesTakeTheShortWayAround )
+{
+    constexpr float32    kNearHalfTurn = 170.0f * MathUtil::kDegreeToRadian;
+    const NetSampleRatio middle        = NetSampleRatio::make( 10, 14, 12.0 );
+    SW_EXPECT_NEAR( MathUtil::kPi, MathUtil::abs( middle.interpolateAngle( kNearHalfTurn, -kNearHalfTurn ) ), 1.0e-4f ); // 180 도와 -180 도는 같은 각이다
+    SW_EXPECT_NEAR( MathUtil::kPi, MathUtil::abs( middle.interpolateAngle( -kNearHalfTurn, kNearHalfTurn ) ), 1.0e-4f );
+    const NetSampleRatio quarter = NetSampleRatio::make( 10, 14, 11.0 );
+    SW_EXPECT_NEAR( 175.0f * MathUtil::kDegreeToRadian, quarter.interpolateAngle( kNearHalfTurn, -kNearHalfTurn ), 1.0e-4f );
 }
 
 /**

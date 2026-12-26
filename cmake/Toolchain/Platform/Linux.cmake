@@ -15,8 +15,9 @@ add_library(sw_platform_linux INTERFACE)
 target_compile_definitions(sw_platform_linux INTERFACE SW_PLATFORM_LINUX SW_PLATFORM_POSIX SW_PLATFORM_NAME="Linux")  # 이름은 sw::build::kPlatformName
 
 # arm64 리눅스는 전용 서버만 지원한다 — vcpkg.json 이 DXC · Dawn · Vulkan 로더 · 텍스처 코덱을 arm64-linux 에 깔지 않는다(directx-dxc 는 x64 만 지어진다).
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$" AND NOT SW_TARGET_TYPE STREQUAL "Server")
-	sw_log(Toolchain FATAL_ERROR "Linux ARM64 builds the dedicated server only - use a server preset (cmake --preset Ninja-Release-Server) or -DSW_TARGET_TYPE=Server")
+# 아키텍처는 컴파일러가 겨냥하는 값(Architecture.cmake 가 바로 앞에서 정했다)으로 묻는다 — CMAKE_SYSTEM_PROCESSOR 는 툴체인 파일이 없으면 빌드하는 기계의 CPU 다.
+if(SW_TARGET_ARCHITECTURE STREQUAL "arm64" AND NOT SW_TARGET_TYPE STREQUAL "Server")
+	sw_log(Toolchain FATAL_ERROR "Linux ARM64 builds the dedicated server only - use a server preset (cmake --preset Linux-Release-Server) or -DSW_TARGET_TYPE=Server")
 endif()
 
 # 전용 서버(SW_TARGET_TYPE=Server)는 창이 없다 — X11 · xcb 를 찾지도 링크하지도 않는다. 서버 기계에는 X 가 없고, 링크해 두면 동적 링커가

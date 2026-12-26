@@ -23,6 +23,7 @@
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Character/AI/AIPatternDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
 #include "Game/Framework/Runtime/Character/Combat/StrikeState.h"
@@ -255,6 +256,10 @@ namespace sw
         float32 _guardCostScale{ 1.0f }; ///< 가드 게이지 비용 배율(`DefenseState::setModifiers`)
         PROPERTY()
         string _thought{}; ///< 곁에서 귀 기울이면 HUD 에 뜨는 속마음(비어 있으면 들리는 것이 없다)
+        PROPERTY()
+        hashed_string _pattern{}; ///< 움직임과 공격을 정하는 `<Pattern>`(비어 있으면 제자리에서 닿는 거리의 플레이어를 친다)
+        PROPERTY( Min = 0.0, Units = "m/s" )
+        float32 _moveSpeed{ 2.0f }; ///< 패턴 상태의 `moveX` 1 에 해당하는 걷는 속도
 
         StrikeRules _strike{}; ///< 자식 `<Strike>`(방향 · 부위 · 카운터 · 일격 처치). 적지 않으면 아무 효과가 없다
     };
@@ -303,6 +308,10 @@ namespace sw
         Duration _focusTime{ Duration::fromMilliseconds( 900 ) }; ///< 누른 채 버텨야 하는 시간
         PROPERTY( Min = 0.0 )
         float32 _pogoSpeed{ 11.0f }; ///< 아래 베기가 닿으면 튀어 오르는 속도(m/s)
+        PROPERTY( Min = 0 )
+        int32 _deathLimit{ 0 }; ///< 이만큼 죽으면 판을 진다(0 이면 몇 번이든 되살아난다)
+        PROPERTY()
+        bool _bMapVisitedOnRest{ false }; ///< 켜면 지도를 사도 지역이 드러나지 않고, 쉴 때까지 방문한 방만 지도에 적힌다(할로우 나이트의 깃펜)
     };
 
     /** @brief 루트 `<Metroidvania>` 의 속성입니다. */
@@ -320,7 +329,8 @@ namespace sw
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<Metroidvania currency="geo"><Rules flaskCharges="2" .../><Health max="100" poise="30"/><Stamina max="100" regenRate="40"/>
      *        <Defense guardCost="1"><Parry><Window grade="Perfect" early="0.06" late="0.02"/></Parry></Defense><Ability id="dash" name="Dash" flag="ability.dash"><Motor dash="1" airDashCount="1"/></Ability>
      *        <Map region="crossroads" price="30"/><Site id="bench1" area="dirtmouth" rest="true"/>
-     *        <Pickup id="mask1" area="hall"/><Pickup id="strength" area="hall" charm="strength"/><Enemy id="husk" currency="5" loot="husk"/><Enemy id="hornet" boss="true" flag="boss.hornet" currency="300"/></Metroidvania>`
+     *        <Pickup id="mask1" area="hall"/><Pickup id="strength" area="hall" charm="strength"/><Enemy id="husk" currency="5" loot="husk"/><Enemy id="hornet" boss="true" flag="boss.hornet" currency="300" pattern="stalk"/>
+     *        <Pattern id="stalk" start="walk"><State id="walk" moveX="1" near="1.5" onNear="slash"/><State id="slash" attack="true" frames="40" next="walk"/></Pattern></Metroidvania>`
      * @details 규칙(루트 · Rules · Health · Stamina · Defense · BaseMotor)에 오류가 있거나 패리 창 · 기본 몸 규칙(`<BaseMotor runSpeed="7" .../>`, 모든 칸 필수)이 없으면 읽기 실패다. 스키마를 어긴 원소는 넣지 않고 오류로 남긴다.
      */
     class SW_KIT_API MetroidvaniaCatalog : public XMLCatalog<MetroidvaniaCatalog>
@@ -329,7 +339,7 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.metroidvania.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "MetroidvaniaCatalog";
+        static constexpr const utf8* kDataKind = "metroidvania";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MetroidvaniaCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".metroidvania.xml", AssetSuffixRole::Plain },
@@ -350,6 +360,9 @@ namespace sw
         const MetroidvaniaToolDef*  findTool( const hashed_string& id ) const { return _toolCatalog.find( id ); }
         const MetroidvaniaQuestDef* findQuest( const hashed_string& id ) const { return _questCatalog.find( id ); }
         const MetroidvaniaRushDef*  findRush( const hashed_string& id ) const { return _rushCatalog.find( id ); }
+        const AIPatternDef*         findPattern( const hashed_string& id ) const { return _patternCatalog.find( id ); }
+        /** @brief 적 패턴 전부입니다(`AIPatternBrain` 이 빌려 상태를 되살릴 때 id 로 찾는다). */
+        const GameCatalog<AIPatternDef>& getPatternCatalog() const { return _patternCatalog; }
 
         const vector<MetroidvaniaCrestDef>&   getCrests() const { return _crestCatalog.getAll(); }
         const vector<MetroidvaniaSynergyDef>& getSynergies() const { return _synergyCatalog.getAll(); }
@@ -371,6 +384,8 @@ namespace sw
         [[nodiscard]] bool           loadAbility( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadEnemy( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadRush( const XMLNode& node, ValidationContext& context );
+        /** @brief `<Pattern>` 하나를 읽습니다. 이 키트의 적은 쏘지 않으므로 쏘는 상태(`fire`)는 오류다. */
+        [[nodiscard]] bool loadPattern( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<MetroidvaniaAbilityDef>   _abilityCatalog;
@@ -383,6 +398,7 @@ namespace sw
         GameCatalog<MetroidvaniaSynergyDef>   _synergyCatalog;
         GameCatalog<MetroidvaniaQuestDef>     _questCatalog;
         GameCatalog<MetroidvaniaRushDef>      _rushCatalog;
+        GameCatalog<AIPatternDef>             _patternCatalog;
         MetroidvaniaRules                     _rules;
         PlatformerSettings                    _baseMotor;
     };

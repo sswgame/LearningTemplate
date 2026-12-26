@@ -43,6 +43,21 @@ namespace sw
                 } );
                 return count;
             }
+
+            /** @brief @p predicate 에 맞는 살아 있는 유닛의 가장 큰 X 입니다. 판이 닫혔거나 맞는 유닛이 없으면 값이 없다. */
+            template <typename TPredicate>
+            static optional<float32> findLargestX( const SkirmishMatch& match, const TPredicate& predicate )
+            {
+                if ( match.isOpen() == false )
+                    return nullopt;
+                optional<float32> largest{};
+                match.getWorld().forEachUnit( [&]( const RTSUnit& unit )
+                {
+                    if ( predicate( unit ) )
+                        largest = MathUtil::max( largest.value_or( unit._position._x ), unit._position._x );
+                } );
+                return largest;
+            }
         };
     } // namespace
 
@@ -221,6 +236,89 @@ namespace sw
         return static_cast<uint32>( _match.countFiredTriggers() );
     }
 
+    optional<uint32> SkirmishGameModeComponent::findVisibleEnemyCount() const
+    {
+        return SkirmishGameModeComponentInternal::countUnits( _match, [this, player = getLocalPlayer()]( const RTSUnit& unit )
+        {
+            return getWorld().isEnemy( player, unit._owner ) && getWorld().isVisibleTo( player, unit );
+        } );
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findEnemyUnitCount( const hashed_string& defID ) const
+    {
+        return SkirmishGameModeComponentInternal::countUnits( _match, [this, &defID, player = getLocalPlayer()]( const RTSUnit& unit )
+        {
+            return getWorld().isEnemy( player, unit._owner ) && unit._pDef->_id == defID;
+        } );
+    }
+
+    optional<float32> SkirmishGameModeComponent::findEnemyHealth( const hashed_string& defID ) const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        float32 health = 0.0f;
+        getWorld().forEachUnit( [this, &defID, &health, player = getLocalPlayer()]( const RTSUnit& unit )
+        {
+            if ( getWorld().isEnemy( player, unit._owner ) && unit._pDef->_id == defID )
+                health += unit._hp;
+        } );
+        return health;
+    }
+
+    optional<float32> SkirmishGameModeComponent::findOwnUnitX( const hashed_string& defID ) const
+    {
+        return SkirmishGameModeComponentInternal::findLargestX( _match, [&defID, player = getLocalPlayer()]( const RTSUnit& unit )
+        {
+            return unit._owner == player && unit._pDef->_id == defID;
+        } );
+    }
+
+    optional<float32> SkirmishGameModeComponent::findEnemyUnitX( const hashed_string& defID ) const
+    {
+        return SkirmishGameModeComponentInternal::findLargestX( _match, [this, &defID, player = getLocalPlayer()]( const RTSUnit& unit )
+        {
+            return getWorld().isEnemy( player, unit._owner ) && unit._pDef->_id == defID;
+        } );
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findMovingCount() const
+    {
+        return SkirmishGameModeComponentInternal::countUnits( _match, [player = getLocalPlayer()]( const RTSUnit& unit )
+        {
+            const RTSOrder* const pOrder = unit.findOrder();
+            const bool            bMoves = pOrder != nullptr && ( pOrder->_type == RTSOrderKind::Move || pOrder->_type == RTSOrderKind::AttackMove );
+            return unit._owner == player && bMoves;
+        } );
+    }
+
+    optional<int64> SkirmishGameModeComponent::findBalance( const hashed_string& resource ) const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        return getWorld().getBalance( getLocalPlayer(), resource );
+    }
+
+    optional<int32> SkirmishGameModeComponent::findAge() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        return getWorld().computeAge( getLocalPlayer() );
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findStateChecksum() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        return _match.computeChecksum();
+    }
+
+    optional<uint64> SkirmishGameModeComponent::findStepCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        return _match.getStepIndex();
+    }
+
     int32 SkirmishGameModeComponent::countAIPlayers() const
     {
         int32 count = 0;
@@ -332,7 +430,10 @@ namespace sw
             return false;
         vector<SkirmishReplayEntry> listEntry = _match.takeReplayLog();
         if ( resetAndStartGame() == false )
-            return false; // 까닭은 남았다
+        {
+            _match.restoreReplayLog( std::move( listEntry ) ); // 까닭은 남았다. 기록을 잃으면 다음 리플레이가 명령 없이 돈다
+            return false;
+        }
         _match.playReplay( std::move( listEntry ) );
         SW_LOG_INFO_ID( "SkirmishGameMode.ReplayStarted", "[Skirmish] replay started - %# commands", _match.countPendingReplay() );
         return true;

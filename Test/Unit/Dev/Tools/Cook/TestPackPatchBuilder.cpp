@@ -9,6 +9,7 @@
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 
+#include "Foundation/File/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
 
@@ -28,7 +29,7 @@ namespace
     struct PackPatchBuilderTestUtil
     {
         /** @brief 팩 폴더 @p folder 의 도메인 폴더에 도메인 팩 하나를 씁니다. */
-        static bool writePack( const AbsolutePath& folder, string_view fileName, string_view domain, const vector<std::pair<string, string>>& listEntry )
+        static bool writePack( const AbsolutePath& folder, string_view fileName, string_view domain, const vector<pair<string, string>>& listEntry )
         {
             return PackTestUtil::writeTextPack( folder.join( PackFolderLayout::findDomainFolder( domain ) ).join( fileName ), domain, listEntry );
         }
@@ -80,6 +81,40 @@ SW_TEST_CASE( PackPatchBuilderTest, CollectsFullPathsInOrder )
     SW_EXPECT_EQUAL( string( "game/z.txt" ), listEntry[2]._path );
     const string text = "bb";
     SW_EXPECT_EQUAL( Hash::compute( text.data(), text.size() ), listEntry[0]._contentHash );
+}
+
+/** @brief [PackPatchBuilderTest] DLC 팩(AppID > 0)의 파일은 빌드 내용에 들지 않고, 뒤따르는 본편 팩은 그대로 센다 — 패치 팩에 담기면 사지 않은 플레이어에게도 붙는다 */
+SW_TEST_CASE( PackPatchBuilderTest, DLCPacksStayOutOfTheBuild )
+{
+    const AbsolutePath folder    = test::makeScratchPath( "WithDLC" );
+    const AbsolutePath dlcFolder = folder.join( PackFolderLayout::findDomainFolder( "dlc/winter" ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( dlcFolder ).has_value() );
+    PackWriterDesc desc = PackTestUtil::makeDesc( "dlc/winter" );
+    desc._dlcAppID      = 4242;
+    SW_REQUIRE_TRUE( PackTestUtil::writePack( dlcFolder.join( "dlc_winter.pack" ), desc, {
+                                                                                             { "a.txt", vector<uint8>{ 'd' } }
+    } ) );
+    SW_REQUIRE_TRUE( Util::writePack( folder, "game.pack", "game", {
+                                                                       { "a.txt", "1" }
+    } ) );
+    vector<PackContentEntry> listEntry;
+    SW_REQUIRE_TRUE( PackPatchBuilder::collectBuildEntries( folder, listEntry ) );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listEntry.size() ) );
+    SW_EXPECT_EQUAL( string( "game/a.txt" ), listEntry[0]._path );
+}
+
+/** @brief [PackPatchBuilderTest] AppID 가 빠진 DLC 팩이 있는 폴더로는 만들지 않는다 — 본편 팩으로 세면 유료 파일이 패치에 담긴다 */
+SW_TEST_CASE( PackPatchBuilderTest, DLCPackWithoutAnAppIDStopsTheBuild )
+{
+    SW_EXPECT_LOG( "PackReader.DLCAppIDMismatch" );
+    SW_EXPECT_LOG( "PackReader.FailedLoadFATIndex" );
+    SW_EXPECT_LOG( "PackPatchBuilder.PackCouldNotOpened" );
+    const AbsolutePath folder = test::makeScratchPath( "WithUnmarkedDLC" );
+    SW_REQUIRE_TRUE( Util::writePack( folder, "dlc_winter.pack", "dlc/winter", {
+                                                                                   { "a.txt", "d" }
+    } ) );
+    vector<PackContentEntry> listEntry;
+    SW_EXPECT_FALSE( PackPatchBuilder::collectBuildEntries( folder, listEntry ) );
 }
 
 /** @brief [PackPatchBuilderTest] 같은 전체 경로가 두 팩에 있으면 어느 쪽이 배포되는지 정할 수 없어 오류다 */
@@ -145,7 +180,8 @@ SW_TEST_CASE( PackPatchBuilderTest, PatchTurnsTheOldBuildIntoTheNewOne )
     SW_EXPECT_EQUAL( string( "game/gone.txt" ), manifest._listRemovedPath[0] );
     SW_EXPECT_TRUE( manifest._signatureHex.empty() ); // 서명 제공자가 없으면 서명하지 않는다
 
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPack( oldFolder.join( "game" ).join( "game.pack" ), 1 ) );
     SW_REQUIRE_TRUE( packs.mountPatchPack( output.join( manifest._packFileName ), 100, manifest._listRemovedPath ) );
     SW_EXPECT_EQUAL( string( "same" ), Util::read( packs, "game/keep.txt" ) );

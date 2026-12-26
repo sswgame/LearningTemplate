@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  허브 농장의 작물 밖 물건 — 채집 · 낚시 · 광석 · 가공품 · 산물 · 가판대 물건. value 는 출하 값이고 0 이면 출하하지 않는다.
+  tags 와 quality 는 가공 레시피의 <InTag> 와 선물 취향 <Taste tag> 가 고르는 조건이다.
+-->
+<ItemCatalog>
+  <Item id="wild_herb" name="Wild Herb" category="Forage" maxStack="99" value="12"/>
+  <Item id="mushroom" name="Mushroom" category="Forage" maxStack="99" value="20"/>
+  <Item id="berry" name="Berry" category="Forage" maxStack="99" value="15"/>
+  <Item id="sardine" name="Sardine" category="Fish" maxStack="99" value="30"/>
+  <Item id="trout" name="Trout" category="Fish" maxStack="99" value="60"/>
+  <Item id="catfish" name="Catfish" category="Fish" maxStack="99" value="120"/>
+  <Item id="stone" name="Stone" category="Ore" maxStack="99" value="2"/>
+  <Item id="copper_ore" name="Copper Ore" category="Ore" maxStack="99" value="8"/>
+  <Item id="iron_ore" name="Iron Ore" category="Ore" maxStack="99" value="15"/>
+  <Item id="gem" name="Gem" category="Ore" maxStack="99" value="100"/>
+  <Item id="copper_bar" name="Copper Bar" category="Artisan" maxStack="99" value="60"/>
+  <Item id="jam" name="Jam" category="Artisan" maxStack="99" value="55"/>
+  <Item id="mayonnaise" name="Mayonnaise" category="Artisan" maxStack="99" value="80"/>
+  <Item id="fish_stew" name="Fish Stew" category="Artisan" maxStack="99" value="90"/>
+  <Item id="egg" name="Egg" category="Animal" tags="Produce.Egg" maxStack="99" value="30"/>
+  <Item id="large_egg" name="Large Egg" category="Animal" tags="Produce.Egg" quality="1" maxStack="99" value="55"/>
+  <Item id="milk" name="Milk" category="Animal" tags="Produce.Milk" maxStack="99" value="70"/>
+  <Item id="large_milk" name="Large Milk" category="Animal" tags="Produce.Milk" quality="1" maxStack="99" value="110"/>
+  <Item id="herbal_tonic" name="Herbal Tonic" category="Artisan" maxStack="99" value="35"/>
+  <Item id="pelt" name="Pelt" category="Animal" maxStack="99" value="25"/>
+  <Item id="leather" name="Leather" category="Artisan" maxStack="99" value="75"/>
+  <Item id="hay" name="Hay" category="Feed" maxStack="99" value="0"/>
+  <Item id="bouquet" name="Bouquet" category="Gift" maxStack="9" value="0"/>
+  <Item id="ring" name="Wedding Ring" category="Gift" maxStack="1" value="0"/>
+</ItemCatalog>

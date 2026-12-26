@@ -3,7 +3,7 @@
  * @brief CMake 가 정한 타깃 매크로(플랫폼 · 아키텍처 · 컴파일러)가 이 TU 를 컴파일하는 컴파일러와 맞는지 검사합니다.
  * @details 코드는 `SW_PLATFORM_*` · `SW_X64` / `SW_ARM64` · `SW_COMPILER_*` 만 읽습니다. 빌드 타깃 종류는 매크로가 아니라 상수(`sw::build::kWithClientCode` · `kWithServerCode`, `BuildConfig.h`)입니다. 컴파일러 내장 매크로(`_WIN32` · `_MSC_VER` ·
  *          `__clang__` · `__x86_64__` …)를 읽는 곳은 이 파일 하나뿐입니다. 판정은
- *          `cmake/Modules/{Platform,Architecture,Compiler}/` 가 하고, 여기서는 그 판정이 실제 컴파일러와 어긋나거나 빠지면 빌드를 세웁니다.
+ *          `cmake/Toolchain/` 의 `Platform/` · `Architecture.cmake` · `Compiler/` 가 하고, 여기서는 그 판정이 실제 컴파일러와 어긋나거나 빠지면 빌드를 세웁니다.
  *
  *          - 컴파일러: clang-cl 은 `__clang__` 과 `_MSC_VER` 를 둘 다 정의하고 `SW_COMPILER_CLANG` 를 받습니다. `SW_COMPILER_MSVC` 는
  *            cl.exe 뿐입니다. 그러니 "MSVC 확장(`__forceinline` · `__FUNCSIG__` · `__debugbreak` · `__declspec`)을 쓸 수 있는가" 를
@@ -50,7 +50,7 @@
 // 2) 아키텍처 — x64 / arm64 / wasm32(웹) 중 정확히 하나
 // ------------------------------------------------------------------------------
 #if ( defined( SW_X64 ) + defined( SW_ARM64 ) + defined( SW_WASM32 ) ) != 1
-    #error "Exactly one of SW_X64 / SW_ARM64 / SW_WASM32 must be defined (cmake/Toolchain/Architecture via sw_global_options)."
+    #error "Exactly one of SW_X64 / SW_ARM64 / SW_WASM32 must be defined (cmake/Toolchain/Architecture.cmake via sw_global_options)."
 #endif
 
 #if defined( SW_WASM32 ) && !( defined( __wasm32__ ) && defined( SW_PLATFORM_WEB ) )
@@ -63,6 +63,12 @@
 
 #if defined( SW_ARM64 ) && !( defined( _M_ARM64 ) || defined( __aarch64__ ) )
     #error "SW_ARM64 is defined but the compiler does not target AArch64 (_M_ARM64 / __aarch64__)."
+#endif
+
+// `char`(utf8)는 모든 대상에서 부호가 있다. AArch64 Linux · Android 의 기본은 부호 없음이라 컴파일 옵션으로 맞춘다. 갈리면 0x80 이상 바이트의 비교 · 넓히기가 대상마다 달라진다.
+// Clang · GCC 는 `__CHAR_UNSIGNED__`, cl.exe 는 `/J` 에 `_CHAR_UNSIGNED` 를 정의한다(https://learn.microsoft.com/cpp/preprocessor/predefined-macros).
+#if defined( __CHAR_UNSIGNED__ ) || defined( _CHAR_UNSIGNED )
+    #error "char must be signed on every target (-fsigned-char, no /J, cmake/Toolchain/Architecture.cmake via sw_global_options)."
 #endif
 
 // ------------------------------------------------------------------------------

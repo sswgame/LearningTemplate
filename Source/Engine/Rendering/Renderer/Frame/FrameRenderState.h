@@ -46,6 +46,7 @@
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 #include "Engine/Rendering/Renderer/VFX/VFXGPUMeshReadback.h"
 #include "Engine/Rendering/Renderer/VFX/VFXParticleRenderer.h"
+#include "Engine/Rendering/Renderer/Water/WaterRippleRenderer.h"
 #include "Engine/Rendering/Visual/Component/DecalComponent.h"
 #include "Engine/System/Config/OcclusionCullingSettings.h"
 #include "Engine/World/Environment/Fog/LocalFogVolumeComponent.h"
@@ -53,8 +54,8 @@
 #include "Engine/World/Environment/Surface/SurfaceDeformBinding.h"
 #include "Engine/World/Physics/Smoke/SmokeHole.h"
 
-#include "shared/decal_data.hlsli"
-#include "shared/local_fog_volume_data.hlsli"
+#include "shared/sky/local_fog_volume_data.hlsli"
+#include "shared/surface/decal_data.hlsli"
 
 namespace sw
 {
@@ -228,6 +229,16 @@ namespace sw
                                      0.5f * ( MathUtil::abs( _world._13 ) + MathUtil::abs( _world._23 ) + MathUtil::abs( _world._33 ) ) };
                 return frustum.overlapsBox( center - extent, center + extent );
             }
+            /** @brief @p listFrustum(이번 프레임에 그리는 뷰들) 가운데 하나라도 `overlaps` 면 true 입니다. 어느 뷰에도 닿지 않는 데칼은 올리지도 그리지도 않는다(`FrameRenderer::prepareFrameDecals`). */
+            bool overlapsAny( const vector<Frustum>& listFrustum ) const
+            {
+                for ( const Frustum& frustum : listFrustum )
+                {
+                    if ( overlaps( frustum ) )
+                        return true;
+                }
+                return false;
+            }
         };
         static_assert( sizeof( GPUDecal ) == sizeof( shadermath::DecalData ), "GPUDecal 은 칸을 더하지 않는다 — 칸은 decal_data.hlsli 에 적는다" );
         /**
@@ -275,6 +286,7 @@ namespace sw
         };
         vector<FrameDecalDraw> _listFrameDecalDraw{};
         vector<GPUDecal>       _listDecalUploadScratch{}; ///< 데칼 원소를 이어 올리는 자리(`FrameRenderer::prepareFrameDecals`) — 프레임마다 다시 잡지 않는다
+        vector<Frustum>        _listDecalViewScratch{};   ///< 이번 프레임에 그리는 뷰의 절두체(`prepareFrameDecals` 가 데칼을 거른다) — 프레임마다 다시 잡지 않는다
         RHIStructuredBuffer    _decalBuffer{};            ///< 이번 프레임 데칼 원소(decal.hlsl `g_SwDecals`) — 셋업이 기록 전에 한 번 올리고 Decal 패스가 읽는다(객체 빈도 데이터를 패스 상수에서 뺐다)
         /** @brief 이번 프레임의 지역 안개 볼륨입니다(패킷 `_listLocalFogVolume`). 셋업(`FrameRenderer::uploadLocalFogVolumes`)이 상한 · 화면 사각형으로 걸러 `_localFogVolumeBuffer` 에 올린다. */
         vector<LocalFogVolumeDrawData> _listFrameLocalFogVolume{};
@@ -284,6 +296,10 @@ namespace sw
         vector<StrandHairDrawData> _listFrameStrandHair{};
         /// @brief 가닥 머리카락의 GPU 상태 · 시뮬레이션 · 그리기입니다(`gv_strandHair`).
         StrandHairRenderer _strandHairRenderer{};
+        /** @brief 이번 프레임의 항적 원천입니다(패킷 `_listWaterWake`). `_waterRipple` 이 엔진 상수 시드 앞에서 읽습니다. */
+        vector<WaterWakeDrawData> _listFrameWaterWake{};
+        /// @brief 물 잔물결 층(항적 · 물거품)의 GPU 상태 · 시뮬레이션입니다(`gv_waterRipple`).
+        WaterRippleRenderer _waterRipple{};
         /** @brief 지역 안개 볼륨 구조 버퍼(volumetric_fog.hlsl `g_SwLocalFogVolumes`)의 원소 하나입니다. 칸은 셰이더와 함께 컴파일하는 local_fog_volume_data.hlsli 에 있다. */
         using GPULocalFogVolume = shadermath::LocalFogVolumeData;
         vector<GPULocalFogVolume> _listLocalFogVolumeUploadScratch{}; ///< 이번 프레임 올릴 원소(화면에 걸린 것만, 상한까지)

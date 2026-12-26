@@ -136,6 +136,41 @@ namespace sw::editor
         return nullptr;
     }
 
+    EditorPanel* EditorPanelCollectionSubsystem::findPanelForDocument( string_view assetPath ) const
+    {
+        vector<EditorPanel*> listPanel;
+        listPanel.reserve( _listPanel.size() );
+        for ( const EditorPanelEntry& entry : _listPanel )
+        {
+            if ( entry._pInstance != nullptr )
+                listPanel.push_back( entry._pInstance.get() );
+        }
+        return choosePanelForDocument( listPanel, assetPath );
+    }
+
+    EditorPanel* EditorPanelCollectionSubsystem::choosePanelForDocument( const vector<EditorPanel*>& listPanel, string_view assetPath )
+    {
+        EditorPanel* pBest    = nullptr;
+        uint32       bestRank = MathUtil::kMaxUInt32;
+        for ( EditorPanel* pPanel : listPanel )
+        {
+            const EditorDocumentPanelBase* pDocument = pPanel->asDocumentPanel();
+            if ( pDocument == nullptr || pDocument->isDocumentPathAccepted( assetPath ) == false )
+                continue;
+            if ( pPanel->isOpen() && pPanel->isWindowFocused() )
+                return pPanel;
+            // 닫힌 범용 창은 열린 범용 창 모두의 뒤다. 전용 창은 닫혀 있어도 먼저다
+            const EditorDocumentScope scope          = pDocument->getDocumentScope();
+            const bool                bClosedGeneric = scope != EditorDocumentScope::Dedicated && pPanel->isOpen() == false;
+            const uint32              rank           = static_cast<uint32>( scope ) + ( bClosedGeneric ? static_cast<uint32>( EditorDocumentScope::AnyData ) : 0u );
+            if ( rank >= bestRank )
+                continue;
+            pBest    = pPanel;
+            bestRank = rank;
+        }
+        return pBest;
+    }
+
     bool EditorPanelCollectionSubsystem::setPanelOpen( string_view panelID, bool bOpen ) const
     {
         EditorPanel* pPanel = findPanelByID( panelID );
@@ -276,7 +311,7 @@ namespace sw::editor
                 continue;
             // 열린 패널만 처음 그릴 때 등록한다 — `GT.Editor.step.panels` 의 패널별 몫이다.
             if ( entry._profileScopeID._slot == FrameProfilerSubsystem::kInvalidSlot )
-                entry._profileScopeID = ScopedEditorProfile::registerNamedScope( "GT.Editor.panel.", entry._id.c_str(), __func__ );
+                entry._profileScopeID = ScopedEditorProfile::registerNamedScope( "GT.Editor.panel.", entry._id.c_str() );
             const ScopedFrameProfile panelProfile{ entry._profileScopeID };
             if ( bTimed == false )
             {
@@ -309,7 +344,7 @@ namespace sw::editor
 
     void EditorPanelCollectionSubsystem::updateFocusedCommandStack()
     {
-        // 패널 id 만 기억한다 — 닫힌 패널 · 사라진 스택은 읽는 순간의 목록에 없어 손으로 풀 것이 없다(`getFocusedCommandStack`).
+        // 패널 id 만 기억한다 — 닫힌 패널 · 사라진 스택은 읽는 순간의 목록에 없어 손으로 풀 것이 없다(`EditorFocusUtil::getFocusedCommandStack`).
         for ( const EditorPanelEntry& entry : _listPanel )
         {
             EditorPanel* const pPanel       = entry._pInstance.get();
@@ -317,7 +352,7 @@ namespace sw::editor
             if ( bFocusedOpen == false )
                 continue;
             if ( pPanel->shouldKeepFocusedCommandStack() == false )
-                setFocusedPanel( entry._id );
+                EditorFocusUtil::setFocusedPanel( entry._id );
             return;
         }
     }
@@ -500,7 +535,7 @@ namespace sw::editor
             template <PanelTimeField kField>
             [[nodiscard]] static bool tryGetWatchedPanel( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanelCollectionSubsystem* const pPanels = findWatchPanelManager();
+                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
                 uint64                                      drawNanos{ 0 };
                 uint64                                      gatherNanos{ 0 };
                 uint64                                      skippedCount{ 0 };
@@ -518,7 +553,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool tryGetPanelCreate( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanelCollectionSubsystem* const pPanels = findWatchPanelManager();
+                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
                 if ( pPanels == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanels->getLastPanelCreateNanoseconds() ) / static_cast<float64>( constant::time::kNanosecondsPerMillisecond );
@@ -527,7 +562,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool tryGetPanelsDraw( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanelCollectionSubsystem* const pPanels = findWatchPanelManager();
+                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
                 if ( pPanels == nullptr || gv_editorWatchPanel.get().empty() )
                     return false;
                 outValue = static_cast<float64>( pPanels->getLastPanelsDrawNanoseconds() / static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond ) );

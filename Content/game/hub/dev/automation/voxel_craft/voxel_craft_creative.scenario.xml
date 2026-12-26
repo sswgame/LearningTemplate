@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  복셀 광산 창작 모드(M 키) — 아래를 보고 왼쪽 버튼을 누른 채면 블록이 0.25 초마다 부서진다.
+  생존 모드는 흙 0.5 초 · 돌 1.5 초라 3 초 안에 8 개를 넘지 못한다.
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/voxel_craft/voxel_craft_creative.scenario.xml -unattended
+-->
+<Scenario name="game.voxel_craft.voxel_craft_creative" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="120"/>
+	<Tap slot="Key.M" hold="1"/>
+	<WaitUntil watch="Voxel.Creative" equals="1" timeoutFrames="30"/>
+	<MouseDelta x="0" y="700"/>
+	<WaitUntil watch="Pawn.ControlPitch" target="Player" atMost="-1.0" timeoutFrames="30"/>
+	<Press slot="Mouse.Left"/>
+	<WaitUntil watch="Voxel.BrokenCount" atLeast="8" timeoutFrames="180"/>
+	<Release slot="Mouse.Left"/>
+	<Expect watch="Voxel.BrokenCount" atLeast="8"/>
+	<Tap slot="Key.M" hold="1"/>
+	<WaitUntil watch="Voxel.Creative" equals="0" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>

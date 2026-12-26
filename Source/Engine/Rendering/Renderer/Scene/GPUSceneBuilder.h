@@ -8,9 +8,9 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/Queue/SharedVectorPool.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"

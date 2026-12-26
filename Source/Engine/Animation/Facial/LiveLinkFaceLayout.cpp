@@ -11,7 +11,7 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 
@@ -264,6 +264,6 @@ namespace sw
         return inputIt->second;
     }
 
-    /** @brief 연결 표 파일 종류입니다(쓰는 컴포넌트가 시작할 때 한 번 읽어 캐시 로더를 두지 않는다). */
-    SW_ASSET_TYPE( LiveLinkFaceMapping, LiveLinkFaceMapping::kAssetType );
+    /** @brief 연결 표 파일 종류입니다(쓰는 컴포넌트가 시작할 때 한 번 읽어 공유 캐시는 두지 않는다. 로더는 카탈로그 편집기 · 맵 검사의 검증이 쓴다). */
+    SW_ASSET_TYPE( LiveLinkFaceMapping, LiveLinkFaceMapping::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<LiveLinkFaceMapping>( MemoryTag::Animation ) ) );
 } // namespace sw

@@ -180,7 +180,7 @@ namespace
 
         OnlineServiceClient& getClient() { return _rig._clients.getClient( _clientIndex ); }
 
-        void poll() { test::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
+        void poll() { test::OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
 
         vector<AccountClientReply> takeAll()
         {
@@ -222,6 +222,16 @@ SW_TEST_CASE( AccountClientTest, LoginStoresTokenAndIdentity )
     SW_EXPECT_TRUE( rig._account.isLoggedIn() );
     SW_EXPECT_EQUAL( kSessionID, rig._account.getToken()._sessionID );
     SW_EXPECT_EQUAL( kAccountID, rig._account.getIdentity()._accountID );
+}
+
+/** @brief [AccountClientTest] 이쪽에서 연결을 닫아도 로그인 상태가 풀린다. 토큰은 남아 다시 연결하면 재접속에 쓴다 */
+SW_TEST_CASE( AccountClientTest, LocalShutdownLogsOutButKeepsToken )
+{
+    AccountClientFixture rig;
+    rig.logIn();
+    rig.getClient().shutdown();
+    SW_EXPECT_FALSE( rig._account.isLoggedIn() );
+    SW_EXPECT_EQUAL( kSessionID, rig._account.getToken()._sessionID );
 }
 
 /** @brief [AccountClientTest] 업무 결과가 실패면 토큰 · 로그인 상태를 바꾸지 않는다 */

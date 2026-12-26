@@ -1,0 +1,65 @@
+<SourceStringTable culture="en">
+	<entries>
+		<entry key="EdLeaderboard.Achievements" source="Achievements">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Leaderboard/Editor/LeaderboardPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLeaderboard.AddAchievement" source="Add achievement">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Leaderboard/Editor/LeaderboardPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLeaderboard.AddBoard" source="Add board">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Leaderboard/Editor/LeaderboardPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLeaderboard.AddReward" source="Add reward tier">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Leaderboard/Editor/LeaderboardPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLeaderboard.AddSeason" source="Add season">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Leaderboard/Editor/LeaderboardPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLeaderboard.Boards" source="Boards">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Leaderboard/Editor/LeaderboardPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLeaderboard.NoFileHint"
+		       source="Open a leaderboard catalog (*.leaderboards.xml) with Open... to edit its boards.">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Leaderboard/Editor/LeaderboardPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLeaderboard.NoSeasonHint" source="Set reset to Season to schedule seasons and their rewards.">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Leaderboard/Editor/LeaderboardPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLeaderboard.PickItemHint" source="Pick a board or an achievement from the list.">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Leaderboard/Editor/LeaderboardPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLeaderboard.RewardRank" source="Reward for rank">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Leaderboard/Editor/LeaderboardPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLeaderboard.Season" source="Season">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Leaderboard/Editor/LeaderboardPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLeaderboard.Seasons" source="Seasons">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Leaderboard/Editor/LeaderboardPanel.cpp</item>
+			</origins>
+		</entry>
+	</entries>
+</SourceStringTable>

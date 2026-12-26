@@ -127,8 +127,7 @@ namespace sw
         if ( _listCellDepth.size() != grid.getCellCount() )
             _listCellDepth.assign( grid.getCellCount(), 0 );
 
-        static const hashed_string kSnowfallValueName{ "snowfall" };
-        _currentRefillSpeed     = _refillSpeed + _snowfallRefillSpeed * GameStateComponent::readWeather( manager, kSnowfallValueName );
+        _currentRefillSpeed     = _refillSpeed + _snowfallRefillSpeed * GameStateComponent::readWeather( manager, _snowValue );
         const uint8 refillSteps = GroundDeformationGrid::takeRefillSteps( _refillCarry, _currentRefillSpeed * _pendingStep );
         _pendingStep            = 0.0f;
         _currentFootSink        = 0.0f;

@@ -15,7 +15,7 @@ namespace sw
         struct CommandStackInternal
         {
             /** @brief 기록 형식의 판입니다. 명령 · 단계의 모양이 바뀌면 올린다(옛 판의 기록은 버린다). */
-            static constexpr FormatDesc kSaveFormat{ "EDUN" };
+            static constexpr FormatDesc kSaveFormat{ "EDUN", 1 };
 
             static void writeStep( Archive& archive, const editor::UndoStep& step )
             {
@@ -202,6 +202,20 @@ namespace sw
         pushVersioned( std::move( cmd ), false );
     }
 
+    void CommandStack::pushAssetEdit( Command cmd )
+    {
+        if ( _bHistorySuspended == SW_FALSE )
+        {
+            pushVersioned( std::move( cmd ), false );
+            return;
+        }
+        if ( isExecutable( cmd ) == false || _bIsExecuting )
+            return;
+        // shortcut: 플레이 중에는 열린 거래에 묶지 않아 한 거래의 파일 편집 여럿이 단계 여럿이 된다. 플레이 중에 파일 둘을 한 거래로 고치는 명령이 생기면 묶음도 가른다.
+        subscribeOwners( cmd );
+        append( _suspended, std::move( cmd ), false );
+    }
+
     void CommandStack::pushVersioned( Command cmd, bool bDocumentEdit )
     {
         if ( isExecutable( cmd ) == false || _bIsExecuting )
@@ -216,15 +230,21 @@ namespace sw
             return;
         }
 
-        if ( _history._index < _history._listCommand.size() )
-            _history._listCommand.erase( _history._listCommand.begin() + static_cast<std::ptrdiff_t>( _history._index ), _history._listCommand.end() );
+        append( _history, std::move( cmd ), bDocumentEdit );
+    }
 
-        const uint64 version = bDocumentEdit ? _nextVersion++ : getVersion();
-        _history._listCommand.push_back( std::move( cmd ) );
-        _history._listCommand.back()._version          = version;
-        _history._listCommand.back()._bOutsideDocument = bDocumentEdit == false;
-        ++_history._index;
-        evictOverLimit();
+    void CommandStack::append( History& inoutHistory, Command cmd, bool bDocumentEdit )
+    {
+        vector<Command>& inoutListCommand = inoutHistory._listCommand;
+        if ( inoutHistory._index < inoutListCommand.size() )
+            inoutListCommand.erase( inoutListCommand.begin() + static_cast<std::ptrdiff_t>( inoutHistory._index ), inoutListCommand.end() );
+
+        const uint64 version = bDocumentEdit ? _nextVersion++ : inoutHistory.getVersion();
+        inoutListCommand.push_back( std::move( cmd ) );
+        inoutListCommand.back()._version          = version;
+        inoutListCommand.back()._bOutsideDocument = bDocumentEdit == false;
+        ++inoutHistory._index;
+        evictOverLimit( inoutHistory );
     }
 
     void CommandStack::markSavePoint()
@@ -257,28 +277,29 @@ namespace sw
         return bytes;
     }
 
-    void CommandStack::evictOverLimit()
+    void CommandStack::evictOverLimit( History& inoutHistory ) const
     {
+        vector<Command>& inoutListCommand = inoutHistory._listCommand;
         // 기록 전체를 센다 — 명령 수가 한도(수백) 안이라 push 마다 세도 싸고, 따로 든 합계가 빼기 · 비우기 · 맡김 길과 어긋날 일이 없다.
         uint64 totalBytes{ 0 };
-        for ( const Command& cmd : _history._listCommand )
+        for ( const Command& cmd : inoutListCommand )
         {
             totalBytes += measureHeldBytes( cmd );
         }
         size_t dropCount{ 0 };
         // 가장 새 명령 하나는 남긴다 — 그 하나가 바이트 한도보다 커도 방금 한 편집은 되돌릴 수 있어야 한다.
         const auto isOverLimit = [&]()
-        { return _history._listCommand.size() - dropCount > _limit._maxCommandCount || totalBytes > _limit._maxBytes; };
-        while ( _history._listCommand.size() - dropCount > 1 && isOverLimit() )
+        { return inoutListCommand.size() - dropCount > _limit._maxCommandCount || totalBytes > _limit._maxBytes; };
+        while ( inoutListCommand.size() - dropCount > 1 && isOverLimit() )
         {
-            totalBytes -= measureHeldBytes( _history._listCommand[dropCount] );
+            totalBytes -= measureHeldBytes( inoutListCommand[dropCount] );
             ++dropCount;
         }
         if ( dropCount == 0 )
             return;
-        _history._baseVersion = _history._listCommand[dropCount - 1]._version; // 밀린 명령까지 적용한 상태가 이제 기록의 시작이다
-        _history._listCommand.erase( _history._listCommand.begin(), _history._listCommand.begin() + static_cast<std::ptrdiff_t>( dropCount ) );
-        _history._index = _history._index > dropCount ? _history._index - dropCount : 0;
+        inoutHistory._baseVersion = inoutListCommand[dropCount - 1]._version; // 밀린 명령까지 적용한 상태가 이제 기록의 시작이다
+        inoutListCommand.erase( inoutListCommand.begin(), inoutListCommand.begin() + static_cast<std::ptrdiff_t>( dropCount ) );
+        inoutHistory._index = inoutHistory._index > dropCount ? inoutHistory._index - dropCount : 0;
     }
 
     void CommandStack::beginTransaction( string_view label )

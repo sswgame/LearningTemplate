@@ -622,7 +622,7 @@ namespace sw
                 {
                     const string localName       = readSettingText( kind, node, "Parameter" );
                     const bool   bUnderscoreName = StringUtil::isIdentifier( localName ) && localName.front() == '_';
-                    const bool   bReservedName   = bUnderscoreName && ( shaderslot::isMaterialPaddingField( localName ) || localName == MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ) );
+                    const bool   bReservedName   = bUnderscoreName && ( shaderslot::ShaderFieldNameUtil::isMaterialPaddingField( localName ) || localName == MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ) );
                     if ( bUnderscoreName == false || bReservedName )
                     {
                         reportFormat( scope, node._name, "BadParameter", "parameter name '%#' must be an identifier starting with '_' and not _alphaCutoff or %#<number>", localName, shaderslot::kMaterialPaddingFieldPrefix );
@@ -697,7 +697,7 @@ namespace sw
                     for ( uint32 index = 0; index < kind.getSettingCount(); ++index )
                     {
                         const MaterialGraphSettingInfo& setting = kind.getSetting( index );
-                        if ( setting._type == MaterialGraphValueKind::String )
+                        if ( setting._type == MaterialGraphValueKind::String || setting._type == MaterialGraphValueKind::Asset )
                             continue;
                         Value        value;
                         const string text = readSettingText( kind, node, setting._name );
@@ -920,13 +920,19 @@ namespace sw
                     else
                     {
                         const string function = readSettingText( kind, node, "Function" );
-                        const string file     = readSettingText( kind, node, "File" );
                         if ( isNameAvailable( function ) == false )
                         {
                             report( scope, node._name, "BadCustom", "Function must be an identifier that is not an HLSL word and does not start with sw_custom_" );
                             return;
                         }
-                        string fileText;
+                        const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( readSettingText( kind, node, "File" ) );
+                        if ( target.has_value() == false )
+                        {
+                            reportFormat( scope, node._name, "BadCustom", "File '%#' is %#", target.error().detail(), target.error().message() );
+                            return;
+                        }
+                        const string& file = target->_path; // 아래는 모두 푼 경로만 쓴다 — 적힌 글(`guid:`)이 섞이면 생성물의 `// File` 줄과 해시가 갈린다
+                        string        fileText;
                         if ( pasteFile( file, node, scope, fileText ) == false )
                             return;
                         if ( hasFunctionCall( fileText, function ) == false )
@@ -1373,6 +1379,10 @@ namespace sw
                                     if ( argument._name == pinName )
                                         listResult[nodeIndex]._listOutput.push_back( NamedValue{ string{ "Out" }, argument._value } );
                                 }
+                                // 하위 그래프 · 층은 펼치기 전에 GraphInput 마다 인자를 채운다 — 인자가 없는 것은 머티리얼 그래프에 놓인 GraphInput 뿐이다.
+                                // 말없이 넘기면 이 값을 읽는 출력 칸의 대입이 생성물에서 빠진 채 컴파일이 통과한다.
+                                if ( listResult[nodeIndex]._listOutput.empty() )
+                                    reportFormat( scope, node._name, "GraphInputOutsideSubgraph", "graph input '%#' has no value here - a GraphInput node belongs in a subgraph or a layer graph", pinName );
                                 break;
                             }
                             case MaterialGraphNodeRole::GraphOutput:
@@ -1458,7 +1468,7 @@ namespace sw
             StringBuilder<>::appendFormatTo( hlsl, "#define SW_MATERIAL_GRAPH_SHADING_MODEL %#\n#define SW_MATERIAL_GRAPH_COAT_SHADING_MODEL %#\n", static_cast<uint32>( shadingModel._id ),
                                              static_cast<uint32>( shadingModel._coatID ) );
         }
-        hlsl.append( "#include \"lighting.hlsli\"\n\nSW_MATERIAL_BEGIN\n{\n" ).append( MaterialGraphCompileResultInternal::Session::makeFieldLines( outResult._listField ) ).append( "}\nSW_MATERIAL_END\n\n" );
+        hlsl.append( "#include \"lighting/lighting.hlsli\"\n\nSW_MATERIAL_BEGIN\n{\n" ).append( MaterialGraphCompileResultInternal::Session::makeFieldLines( outResult._listField ) ).append( "}\nSW_MATERIAL_END\n\n" );
         // 겹 모델 · Unlit 의 발광은 뼈대의 발광 훅(기본 PBR 전용)이 아니라 조명 · 셰이딩 훅이 더한다(material_graph_main.hlsli).
         const bool bSkeletonEmissiveHook = shadingModel._id == ShadingModelID::DefaultLit || shadingModel._id == ShadingModelID::Hair;
         if ( session._bEmissive && bSkeletonEmissiveHook )

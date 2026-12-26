@@ -4,7 +4,7 @@
 
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/SecureRandom.h"
-#include "Core/Registry/StaticRegistrar.h"
+#include "Core/Registry/StaticAutoRegister.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"
@@ -47,12 +47,12 @@ namespace sw
     }
 
     NetRequestServer::NetRequestServer()
-        : NetRequestServer{ SystemMonotonicClock::get() }
+        : NetRequestServer{ ClockReference::realTime() }
     {
     }
 
-    NetRequestServer::NetRequestServer( const IClock& clock )
-        : _pClock{ &clock }
+    NetRequestServer::NetRequestServer( ClockReference clock )
+        : _clock{ clock }
         , _scopeHashKey{ SecureRandom::nextUint64(), SecureRandom::nextUint64() }
         , _mutex{}
         , _mapHandler{}
@@ -90,6 +90,8 @@ namespace sw
             _mapInFlight.clear();
             _mapSerialByRequest.clear();
             _mapInFlightCount.clear();
+            // 주체는 연결 핸들에 묶인다. 다시 켠 전송은 핸들을 처음부터 다시 내므로, 남겨 두면 새 연결이 주체를 정하기도 전에 옛 계정으로 처리기에 닿는다.
+            _mapPrincipal.clear();
             _mapIdempotency.clear();
             _mapOwnerUsage.clear();
             _idempotencyBodyBytes = 0;
@@ -111,7 +113,7 @@ namespace sw
             // 거절을 돌려받은 쪽(OnlineServiceHost)이 앞서 올린 번호를 되돌린다 — 멈추지 않는다.
             StringBuilder<constant::buffer::kMax32> methodText;
             methodText.appendFormat( "%#", static_cast<uint32>( method ) );
-            reportRegistrationRejected( RegistrationResult::DuplicateName, "Net request method", methodText.view(), nullptr, DuplicateNamePolicy::Reject );
+            RegistrationUtil::reportRejected( RegistrationResult::DuplicateName, "Net request method", methodText.view(), nullptr, DuplicateNamePolicy::Reject );
         }
         return bInserted;
     }
@@ -211,7 +213,7 @@ namespace sw
         admission._function                       = handlerFound->second;
         const auto                 principalFound = _mapPrincipal.find( handle.getPacked() );
         const uint64               principalID    = principalFound != _mapPrincipal.end() ? principalFound->second : 0;
-        const MonotonicNanoseconds now            = _pClock->now();
+        const MonotonicNanoseconds now            = _clock.now();
         InFlight                   inFlight;
         inFlight._token    = NetRequestToken{ handle, header._requestID, _serialAllocator.allocate(), header._method };
         inFlight._deadline = now + header._timeout;
@@ -337,7 +339,7 @@ namespace sw
             }
             else if ( bRemembered )
             {
-                const MonotonicNanoseconds now   = _pClock->now();
+                const MonotonicNanoseconds now   = _clock.now();
                 IdempotencyEntry&          entry = foundEntry->second;
                 OwnerUsage&                usage = _mapOwnerUsage[makeOwnerKey( inFlight._scope )];
                 const int64                delta = static_cast<int64>( bodySize > 0 ? bodySize : 0 ) - static_cast<int64>( entry._body.size() );
@@ -384,7 +386,7 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             if ( _settings.isSet() == false )
                 return;
-            const MonotonicNanoseconds now = _pClock->now();
+            const MonotonicNanoseconds now = _clock.now();
             // 처리 중 기록은 연결 × `_maxInFlightPerConnection` 개로 묶여 매 틱 훑어도 된다(클라이언트의 `update` 와 같은 모양).
             for ( auto iterator = _mapInFlight.begin(); iterator != _mapInFlight.end(); )
             {

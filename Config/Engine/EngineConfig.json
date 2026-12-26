@@ -8,7 +8,9 @@
     "_fixedDeltaTime": 0.016666668,
     "_maxFixedStepPerFrame": 6,
     "_maxGameStepPerFrame": 16,
-    "_listAssetSearchPriority": [ "game", "dev", "common", "engine", "editor" ],
+    "_assetSearch": {
+        "_listAssetSearchPriority": [ "dlc", "dev/dlc", "game", "dev/game", "common", "dev/common", "engine", "dev/engine", "editor", "dev/editor" ]
+    },
     "_splashImage": "editor/textures/splash.dds",
     "_retargetedClipFolder": "common/animation/retargeted",
     "_dataInheritanceMaxDepth": 8,
@@ -36,6 +38,7 @@
     },
     "_rigidBodyReaction": {
         "_impactMinImpulse": 2.0,
+        "_waterEntryMinSpeed": 1.0,
         "_slideMinSpeed": 0.3,
         "_rollMinSpeed": 0.3,
         "_rollMaxSlipRatio": 0.2,
@@ -104,8 +107,8 @@
             "_captureSunAngle": 0.5
         },
         "_rainOcclusionResolution": 512,
-        "_listRenderPipeline": [ "engine/pipeline/forward/forward_pipeline.xml", "engine/pipeline/forward/forward_prepass_pipeline.xml" ],
-        "_defaultRenderPipeline": "engine/pipeline/forward/forward_pipeline.xml",
+        "_listRenderPipeline": [ "engine/pipelines/forward/forward_pipeline.xml", "engine/pipelines/forward/forward_prepass_pipeline.xml" ],
+        "_defaultRenderPipeline": "engine/pipelines/forward/forward_pipeline.xml",
         "_materialQualityLevel": "High",
         "_maxShaderLOD": 600,
         "_skyClouds": {

@@ -77,7 +77,7 @@ namespace
         SocialLogic                _service;
         uint64                     _nextTag{ 1 };
 
-        SocialFixture( MemoryServiceDatabase& database, MemoryCacheDatabase& cacheData, LocalServerBusHub* pHub, uint64 serverID )
+        SocialFixture( MemoryServiceDatabase& database, MemoryCacheDatabase& cacheData, LocalServerBusBroker* pBroker, uint64 serverID )
             : _store{ &database }
             , _cache{ &cacheData }
             , _router{}
@@ -92,9 +92,9 @@ namespace
             dependencies._pRouter    = &_router;
             dependencies._pNameIndex = &_nameIndex;
             dependencies._linkPolicy = test::SocialTestPolicy::makeLinks();
-            if ( pHub != nullptr )
+            if ( pBroker != nullptr )
             {
-                _transport = make_unique<LocalServerBus>( pHub, serverID );
+                _transport = make_unique<LocalServerBus>( pBroker, serverID );
                 _bus       = make_unique<ServerBus>( *_transport, _busReadLog );
                 _transport->subscribe( SocialBus::kLinksTopic.getName() );
                 _transport->subscribe( SocialBus::kPresenceTopic.getName() );
@@ -187,14 +187,14 @@ namespace
     {
         MemoryServiceDatabase _database;
         test::MemoryCacheData _cache;
-        LocalServerBusHub     _hub;
+        LocalServerBusBroker     _broker;
         SocialFixture         _rig;
 
         explicit SocialWorld( bool bBus = false )
             : _database{}
             , _cache{}
-            , _hub{}
-            , _rig{ _database, _cache._database, bBus ? &_hub : nullptr, kServerA }
+            , _broker{}
+            , _rig{ _database, _cache._database, bBus ? &_broker : nullptr, kServerA }
         {
         }
 
@@ -317,7 +317,7 @@ SW_TEST_CASE( SocialLogicTest, BlockIsUnknownUntilTheLoginLoadEnds )
 SW_TEST_CASE( SocialLogicTest, BusChangeReloadsEvenDuringALoad )
 {
     SocialWorld    world( true );
-    SocialFixture  rigB( world._database, world._cache._database, &world._hub, kServerB );
+    SocialFixture  rigB( world._database, world._cache._database, &world._broker, kServerB );
     SocialFixture& rigA = world._rig;
     (void)rigA.links( kAlice );
     SW_EXPECT_TRUE( rigA._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::NotBlocked );
@@ -355,7 +355,7 @@ SW_TEST_CASE( SocialLogicTest, StoreFailures )
 
 /**
  * @brief [SocialLogicTest] 로그인 때 건 관계 읽기가 실패하면 `update` 가 다시 읽는다 — 차단 조회가 Unknown 에 머물면 채팅 기록 · 귓속말이 계정이 떠날 때까지 막힌다
- * @details 변이: 실패 표시(`_bLoadFailed`)를 세우지 않거나 `update` 의 다시 읽기를 빼면 마지막 조회가 Unknown 이라 진다. 다시 읽기 간격 안의 두 번째 `update` 는 새 읽기를 맡기지 않는다.
+ * @details 변이: 실패한 계정을 다시 읽기 큐(`_loadRetryQueue`)에 올리지 않거나 `update` 의 다시 읽기를 빼면 마지막 조회가 Unknown 이라 진다. 다시 읽기 간격 안의 두 번째 `update` 는 새 읽기를 맡기지 않는다.
  */
 SW_TEST_CASE( SocialLogicTest, FailedLoginLoadIsRetriedByUpdate )
 {
@@ -454,7 +454,7 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionWithCorruptRecords )
 SW_TEST_CASE( SocialLogicTest, PresenceReachesFriends )
 {
     SocialWorld    world( true );
-    SocialFixture  rigB( world._database, world._cache._database, &world._hub, kServerB );
+    SocialFixture  rigB( world._database, world._cache._database, &world._broker, kServerB );
     SocialFixture& rigA = world._rig;
     rigA.befriend( kAlice, kBob );
     (void)rigA.links( kAlice );
@@ -583,6 +583,34 @@ SW_TEST_CASE( SocialLogicTest, PresenceExpiresWithoutRefresh )
     SW_EXPECT_TRUE( other.queryPresence( kBob )[0]._status == SocialPresenceStatus::Offline );
 }
 
+/** @brief [SocialLogicTest] 함께 들어온 계정의 접속 상태 연장은 틱마다 상한까지만 쓰고 나머지는 다음 틱에 잇는다. 연장한 계정은 다음 간격까지, 떠난 계정은 아예 쓰지 않는다 */
+SW_TEST_CASE( SocialLogicTest, PresenceRefreshIsSpreadOverTicks )
+{
+    constexpr int32  kAccountCount = 300;
+    constexpr int32  kBatch        = 256; // `SocialLogic.cpp` 의 한 틱 연장 상한
+    constexpr uint64 kFirstID      = 1000;
+    SocialWorld      world;
+    SocialFixture&   rig = world._rig;
+    for ( int32 index = 0; index < kAccountCount; ++index )
+    {
+        SW_REQUIRE_TRUE( rig.setPresence( kFirstID + static_cast<uint64>( index ), SocialPresenceStatus::Online ) == SocialResult::Ok );
+    }
+    rig._service.removeAccount( kFirstID + 299 );
+    rig.poll();
+
+    rig._service.update( kNow + Duration::fromSeconds( 29 ) ); // 아직 연장 간격 전이다
+    SW_EXPECT_EQUAL( 0, rig._cache.getPendingCount() );
+    const UnixMilliseconds due = kNow + Duration::fromSeconds( 30 );
+    rig._service.update( due );
+    SW_EXPECT_EQUAL( kBatch, rig._cache.getPendingCount() );
+    rig.poll();
+    rig._service.update( due );
+    SW_EXPECT_EQUAL( kAccountCount - 1 - kBatch, rig._cache.getPendingCount() );
+    rig.poll();
+    rig._service.update( due );
+    SW_EXPECT_EQUAL( 0, rig._cache.getPendingCount() );
+}
+
 /** @brief [SocialLogicTest] 다시 시도할 공통 범주(일시 장애 · 경합)는 요청 층이 기억하지 않아 같은 멱등 키의 관계 바꾸기 재시도가 서비스에 다시 닿고, 끝난 결과는 기억한다 */
 SW_TEST_CASE( SocialLogicTest, RetryableReplyReachesTheServiceAgain )
 {
@@ -633,7 +661,7 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionReloadsOnlineCounterparts )
 {
     constexpr AccountID kBlocker = 15;
     SocialWorld         world( true );
-    SocialFixture       rigB( world._database, world._cache._database, &world._hub, kServerB );
+    SocialFixture       rigB( world._database, world._cache._database, &world._broker, kServerB );
     SocialFixture&      rigA = world._rig;
     SW_REQUIRE_TRUE( rigA.change( SocialLinkOperation::Block, kBlocker, kAlice ) == SocialResult::Ok );
     SW_REQUIRE_TRUE( rigB.change( SocialLinkOperation::Block, kBob, kAlice ) == SocialResult::Ok );

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  멀티샘플(MSAA 4x) — 같은 무대를 깊이 프리패스 포워드와 그 멀티샘플 파생(forward_multisample_pipeline.xml)으로 찍어 가장자리에서만 다른지 본다. 후처리 안티에일리어싱은 끈다.
+  멀티샘플이 걸리지 않으면 두 장이 같아 minDiffering 이, 리졸브가 비거나 깊이가 어긋나 그림이 깨지면 maxDiffering 이 진다. AA 는 가장자리 화소만 바꾸므로 줄이지 않은 원본 화소로 견준다(fullResolution).
+  골든은 통합 때 뜬다.
+  결정적: 애니메이션 없는 무대(maps/rendering/render_test_3d), 고정 프레임 시간, 카메라는 순간이동으로만 둔다. 사진마다 렌더 안정을 기다린다.
+  실행: ctest -R Scenario.game.testbed.forwardmultisample
+-->
+<Scenario name="game.rendering.forward_multisample" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
+	<!-- 설정 파일이 비어 있으면 App 이 이 PC 에 맞춰 그래픽 프리셋을 고른다 — 기준 상태(높음)로 못 박는다 -->
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="gv_renderQuality" value="high"/>
+	<DevCommand line="teleport GameCamera 0 1.6 -6"/>
+	<Variable name="gv_antiAliasing" value="None"/>
+
+	<Variable name="gv_renderPipeline" value="guid:3f8ca7f83a4cbf9b130a0520a3bc5fdc"/>
+	<WaitRenderStable/>
+	<Screenshot file="multisample_off.ppm"/>
+
+	<Variable name="gv_renderPipeline" value="guid:e9aced41bef31e4569a4784613d44a13"/>
+	<WaitRenderStable/>
+	<Screenshot file="multisample_on.ppm"/>
+
+	<ExpectImagesDiffer first="multisample_off.ppm" second="multisample_on.ppm" region="0.05,0.15,0.95,0.75" minDiffering="0.002" maxDiffering="0.25" fullResolution="true"/>
+	<Variable name="gv_renderPipeline" value=""/>
+	<Variable name="gv_antiAliasing" value="TAA"/>
+	<Pass/>
+</Scenario>

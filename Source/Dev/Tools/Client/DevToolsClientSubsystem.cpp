@@ -203,7 +203,7 @@ namespace sw
 
     /** @brief `-gv_meshLodForce=N` — 메시 LOD 를 화면 오차와 상관없이 단계 N 으로 그립니다(-1 이면 화면 오차로 고른다). 활성 씬에만 건다(에디터 미리보기 씬은 자기 고정을 쓴다). 언리얼 `r.ForceLOD` 자리. */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_meshLodForce, MeshLODSubsystem::kPickByScreenError, "Draw every LOD mesh of the active scene at this LOD level regardless of screen error (-1 = pick by screen error)" );
-    /** @brief `-gv_autoRenderScaleForce=S` — 자동 렌더 배율을 S(0 초과 1 이하)로 고정합니다. 0 이면 끔(조정기 경로). 시나리오 dev/automation/testbed/render_scale_step 이 쓴다. 언리얼 `r.DynamicRes.TestScreenPercentage` 자리. */
+    /** @brief `-gv_autoRenderScaleForce=S` — 자동 렌더 배율을 S(0 초과 1 이하)로 고정합니다. 0 이면 끔(조정기 경로). 시나리오 dev/game/automation/effects/render_scale_step 이 쓴다. 언리얼 `r.DynamicRes.TestScreenPercentage` 자리. */
     SW_TEST_GLOBAL_VARIABLE( float32, gv_autoRenderScaleForce, 0.0f,
                              "Pin the auto render scale of the main view to this value (0..1] regardless of GPU time - deterministic scale steps for scenarios and measurement, 0 = off" );
     /** @brief `-gv_thermalStatusForce=<이름>` — 자동 렌더 배율이 볼 열 상태를 고정합니다(`ThermalStatus`, Unknown 이면 플랫폼 질의). 열 상태를 알려 주지 않는 데스크톱에서 열 반응을 시험한다. */
@@ -226,7 +226,7 @@ namespace sw
         [[nodiscard]] bool tryGetAssertDialogInstalled( const GameObjectManager* /*pManager*/, float64& outValue )
         {
 #if defined( SW_DO_CHECKS )
-            outValue = internal::hasAssertDialog() ? 1.0 : 0.0;
+            outValue = internal::AssertUtil::hasAssertDialog() ? 1.0 : 0.0;
 #else
             outValue = 0.0;
 #endif
@@ -253,8 +253,7 @@ namespace sw
         class StartupFaultSwitchSubsystem final : public Subsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "StartupFaultSwitch" );
-            static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
+            SW_SUBSYSTEM_NAME( "StartupFaultSwitch", MemoryTag::EngineMisc );
 
             explicit StartupFaultSwitchSubsystem( IEngineRenderer& engineRenderer )
                 : _engineRenderer{ engineRenderer }
@@ -294,7 +293,7 @@ namespace sw
             static void applyMeshLODForce()
             {
                 const int32              forcedLOD = gv_meshLodForce;
-                GameObjectManager* const pManager  = engine::findActiveObjectManager();
+                GameObjectManager* const pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
                 MeshLODSubsystem& lodSystem = pManager->getSubsystem<MeshLODSubsystem>();
@@ -339,14 +338,14 @@ namespace sw
              * @brief 단언을 사용자에게 묻습니다(대화형 에디터 실행의 단언 대화상자, 언리얼의 ensure 대화상자에 해당한다). 디버거가 붙어 있으면 묻지 않고 멈춥니다. 개발자가 그 위치를 직접 보려는 것이기 때문입니다.
              * @details 단언 한 번에 저장하지 않은 편집을 잃지 않게 사람이 지켜보는 실행에서만 건다. 무인 실행(`CommandLine::isAutomatedRun`)과 테스트는 기존처럼 멈춘다.
              */
-            static internal::AssertAction showAssertDialog( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line )
+            static internal::AssertAction showAssertDialog( const utf8* pExpression, const utf8* pMessage, source_location location )
             {
                 if ( IsDebuggerPresent() != FALSE )
                     return internal::AssertAction::Break;
                 StringBuilder<constant::buffer::kMax8192> text;
                 text.appendFormat( "Assertion failed: %#\n%#\n\n%#(%#)\n\n"
                                    "Continue  - ignore this time\nTry Again - break into the debugger (or write a crash report)\nCancel    - ignore this assert for the rest of the run",
-                                   pExpression, pMessage != nullptr ? pMessage : "", pFile, line );
+                                   pExpression, pMessage != nullptr ? pMessage : "", location.file_name(), location.line() );
                 const wstring wideText = StringUtil::utf8ToUTF16( text.c_str() );
                 const int32   result   = MessageBoxW( nullptr, wideText.c_str(), L"SW Engine - Assertion", MB_CANCELTRYCONTINUE | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND );
                 switch ( result )
@@ -373,7 +372,7 @@ namespace sw
 #if defined( SW_DO_CHECKS ) && defined( SW_PLATFORM_WINDOWS )
                 // 다시 불려도(호스트 모듈을 다시 세움) 이미 건 주인이면 다시 걸지 않는다 — 대화상자 칸은 하나라 둘째 등록은 단언이다.
                 if ( s_assertDialogRegistration.isActive() == false && isInteractiveEditorRun( commandLine ) )
-                    s_assertDialogRegistration = internal::registerAssertDialog( &DevToolsClientSubsystem::showAssertDialog );
+                    s_assertDialogRegistration = internal::LowLevelObserverUtil::registerAssertDialog( &DevToolsClientSubsystem::showAssertDialog );
 #endif
             }
 
@@ -516,7 +515,7 @@ namespace sw
             [[maybe_unused]] uint8 _reserved             : 7;
         };
 
-        DevToolsClientSubsystem                   s_devToolsClient;
-        const IDevToolsClientSubsystem::Registrar s_devToolsClientRegistrar{ &s_devToolsClient };
+        DevToolsClientSubsystem                      s_devToolsClient;
+        const IDevToolsClientSubsystem::AutoRegister s_devToolsClientAutoRegister{ &s_devToolsClient };
     } // namespace
 } // namespace sw

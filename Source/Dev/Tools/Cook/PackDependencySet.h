@@ -51,7 +51,7 @@ namespace sw
         [[nodiscard]] virtual bool tryGetAssetID( const AssetGUID& guid, string& outAssetID ) const = 0;
     };
 
-    /** @struct PackDependencyFiles @brief 고르기의 파일 목록입니다. id 는 모두 정규화한 에셋 id(`PathText::normalizePath`)다. */
+    /** @struct PackDependencyFiles @brief 고르기의 파일 목록입니다. id 는 모두 정규화한 에셋 id(`PathUtil::normalizePath`)다. */
     struct PackDependencyFiles
     {
         unordered_set<string> _uniquePackable;              ///< 담을 수 있는 파일(굽는 도메인의 파일 중 제외 규칙을 지난 것)
@@ -150,6 +150,9 @@ namespace sw
         /** @brief @p assetID 가 항목 단위 카탈로그면 그 규칙, 아니면 nullptr 입니다. */
         const PackEntryCatalog* findCatalogRule( string_view assetID ) const;
 
+        /** @brief 굽는 도메인에 DLC(그 개발 전용 팩 포함)가 있으면 true 입니다. */
+        bool hasDLC() const;
+
         const PackCookRules&         getRules() const { return _rules; }
         const PackDependencyFiles&   getFiles() const { return _files; }
         const IPackDependencySource& getSource() const { return _source; }
@@ -194,6 +197,17 @@ namespace sw
          * @return 빠진 참조 · 읽지 못한 글 · 모르는 필수 데이터 종류가 하나라도 있으면(모두 오류로 남긴다) false 입니다. 그때도 끝까지 훑어 문제를 한 번에 알린다.
          */
         [[nodiscard]] static bool collect( PackDependencyGraph& graph, const unordered_set<string>& uniqueDeferredRoot, PackDependencySet& outResult );
+        /**
+         * @brief `collect` 와 같되 DLC 의 뿌리(DLC 팩의 매니페스트 줄 · 선언 표 · 항상 담기 …, 그 개발 전용 팩 포함)를 쓰지 않습니다 — 본편만 설치한 플레이어의 닿음이다.
+         */
+        [[nodiscard]] static bool collectBaseGame( PackDependencyGraph& graph, const unordered_set<string>& uniqueDeferredRoot, PackDependencySet& outResult );
+        /**
+         * @brief 본편 팩이 DLC 와 상관없이 같은지 봅니다. 본편만의 닿음은 @p outBaseReach 에 채운다.
+         * @details 두 가지가 오류다(모두 알린다). 본편이 DLC 의 에셋을 가리킨다 — 사지 않은 플레이어에게는 그 에셋이 없다. DLC 만 닿는 본편 도메인의 에셋이 있다 — 이미 내보낸 본편 팩에 없어
+         *          DLC 만 더 받은 플레이어가 찾지 못한다(언리얼 DLC 쿠킹이 본편 릴리스 버전에 없는 `/Game` 에셋을 거절하는 자리, 기억에 의존).
+         * @param reach 뿌리 전부의 닿음(`collect`)
+         */
+        [[nodiscard]] static bool validateBaseGame( PackDependencyGraph& graph, const PackDependencySet& reach, PackDependencySet& outBaseReach );
         /**
          * @brief 뿌리 @p listRoot(정규화한 id, 담을 수 있는 파일)에서만 닿는 파일을 모읍니다. 씬 하나의 닿음(씬 청크 나누기, `PackSceneChunkPlan`)에 쓴다.
          * @return `collect` 와 같은 실패 규칙입니다.

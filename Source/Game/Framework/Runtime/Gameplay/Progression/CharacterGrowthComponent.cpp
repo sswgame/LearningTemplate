@@ -11,7 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
@@ -22,13 +22,14 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotComponent.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<CharacterGrowthComponent> s_characterGrowthStateRegistration{ "CharacterGrowthComponent" };
+        const StatefulComponentAutoRegister<CharacterGrowthComponent> s_characterGrowthStateRegistration{ "CharacterGrowthComponent" };
 
         struct CharacterGrowthComponentInternal
         {
@@ -529,6 +530,18 @@ namespace sw
         }
     }
 
+    bool CharacterGrowthComponent::validateSkillStatNames( vector_reference<const utf8* const> listName )
+    {
+        ValidationContext context( _skillTreeCatalog.path() );
+        for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
+        {
+            const SkillTreeDef* const pTree = acquireSkillTreeDef( treeIndex );
+            if ( pTree != nullptr )
+                (void)pTree->validateStatNames( listName, context ); // 틀린 이름을 모두 적고 끝에서 판정한다
+        }
+        return context.report();
+    }
+
     optional<int32> CharacterGrowthComponent::acquireSkillTreeIndex( const hashed_string& skillID )
     {
         for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
@@ -637,7 +650,7 @@ namespace sw
             SW_LOG_ERROR_ID( "CharacterGrowthComponent.NoWallet", "Character growth of '%#': resetting skills costs %# but there is no WalletComponent to pay it", getOwnerName().c_str(), cost );
             return false;
         }
-        return pWallet->getWallet().trySpend( Wallet::getDefaultCurrency(), cost );
+        return pWallet->getWallet().trySpend( pWallet->getCurrency(), cost );
     }
 
     bool CharacterGrowthComponent::grantSkill( const hashed_string& skillID )

@@ -79,10 +79,10 @@ namespace
         static Skeleton makeArmSkeleton()
         {
             Skeleton skeleton;
-            (void)skeleton.addBone( hashed_string( "root" ), -1, test::makeBoneTransform( float3{ 0.0f, 0.0f, 0.0f } ) );
-            (void)skeleton.addBone( hashed_string( "arm_l" ), 0, test::makeBoneTransform( float3{ 1.0f, 0.0f, 0.0f } ) );
-            (void)skeleton.addBone( hashed_string( "arm_r" ), 0, test::makeBoneTransform( float3{ -1.0f, 0.0f, 0.0f } ) );
-            (void)skeleton.addBone( hashed_string( "spine" ), 0, test::makeBoneTransform( float3{ 0.0f, 1.0f, 0.0f } ) );
+            (void)skeleton.addBone( hashed_string( "root" ), -1, test::PlayableTestUtil::makeBoneTransform( float3{ 0.0f, 0.0f, 0.0f } ) );
+            (void)skeleton.addBone( hashed_string( "arm_l" ), 0, test::PlayableTestUtil::makeBoneTransform( float3{ 1.0f, 0.0f, 0.0f } ) );
+            (void)skeleton.addBone( hashed_string( "arm_r" ), 0, test::PlayableTestUtil::makeBoneTransform( float3{ -1.0f, 0.0f, 0.0f } ) );
+            (void)skeleton.addBone( hashed_string( "spine" ), 0, test::PlayableTestUtil::makeBoneTransform( float3{ 0.0f, 1.0f, 0.0f } ) );
             return skeleton;
         }
 
@@ -327,12 +327,12 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorRecomputesTheFrameOffsetWhenTheRefere
 {
     const Skeleton first = Util::makeArmSkeleton();
     Skeleton       second;
-    (void)second.addBone( hashed_string( "root" ), -1, test::makeBoneTransform( float3{ 0.0f, 0.0f, 0.0f } ) );
-    (void)second.addBone( hashed_string( "arm_l" ), 0, test::makeBoneTransform( float3{ 1.0f, 0.0f, 0.0f } ) );
-    BoneTransform turnedRight = test::makeBoneTransform( float3{ -1.0f, 0.0f, 0.0f } );
+    (void)second.addBone( hashed_string( "root" ), -1, test::PlayableTestUtil::makeBoneTransform( float3{ 0.0f, 0.0f, 0.0f } ) );
+    (void)second.addBone( hashed_string( "arm_l" ), 0, test::PlayableTestUtil::makeBoneTransform( float3{ 1.0f, 0.0f, 0.0f } ) );
+    BoneTransform turnedRight = test::PlayableTestUtil::makeBoneTransform( float3{ -1.0f, 0.0f, 0.0f } );
     turnedRight._rotation     = quaternion::makeFromAxisAngle( float3{ 1.0f, 0.0f, 0.0f }, 0.7f ); // 짝의 본 축이 거울상이 아니다
     (void)second.addBone( hashed_string( "arm_r" ), 0, turnedRight );
-    (void)second.addBone( hashed_string( "spine" ), 0, test::makeBoneTransform( float3{ 0.0f, 1.0f, 0.0f } ) );
+    (void)second.addBone( hashed_string( "spine" ), 0, test::PlayableTestUtil::makeBoneTransform( float3{ 0.0f, 1.0f, 0.0f } ) );
 
     SkeletonMirrorTable table;
     SW_REQUIRE_TRUE( table.loadFromDetachedText( Util::kArmMirrorTable, "arms" ) );
@@ -388,10 +388,10 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorBoneMapRebuildsForAReplacedSkeletonAt
 
     // 같은 객체에 본 차례가 다른 스켈레톤을 담는다(척추가 앞).
     Skeleton reordered;
-    (void)reordered.addBone( hashed_string( "root" ), -1, test::makeBoneTransform( float3{ 0.0f, 0.0f, 0.0f } ) );
-    (void)reordered.addBone( hashed_string( "spine" ), 0, test::makeBoneTransform( float3{ 0.0f, 1.0f, 0.0f } ) );
-    (void)reordered.addBone( hashed_string( "arm_l" ), 0, test::makeBoneTransform( float3{ 1.0f, 0.0f, 0.0f } ) );
-    (void)reordered.addBone( hashed_string( "arm_r" ), 0, test::makeBoneTransform( float3{ -1.0f, 0.0f, 0.0f } ) );
+    (void)reordered.addBone( hashed_string( "root" ), -1, test::PlayableTestUtil::makeBoneTransform( float3{ 0.0f, 0.0f, 0.0f } ) );
+    (void)reordered.addBone( hashed_string( "spine" ), 0, test::PlayableTestUtil::makeBoneTransform( float3{ 0.0f, 1.0f, 0.0f } ) );
+    (void)reordered.addBone( hashed_string( "arm_l" ), 0, test::PlayableTestUtil::makeBoneTransform( float3{ 1.0f, 0.0f, 0.0f } ) );
+    (void)reordered.addBone( hashed_string( "arm_r" ), 0, test::PlayableTestUtil::makeBoneTransform( float3{ -1.0f, 0.0f, 0.0f } ) );
     skeleton                     = reordered;
     const vector<uint32>* pAgain = boneMap.find( skeleton, "arms" );
     SW_REQUIRE_NOT_NULL( pAgain );
@@ -412,7 +412,7 @@ SW_TEST_CASE( SkeletonTest, ContentIDFollowsCopiesAndChangesWithContent )
     const Skeleton copy = skeleton;
     SW_EXPECT_TRUE( copy.getContentID() == before );
 
-    SW_REQUIRE_TRUE( skeleton.addBone( hashed_string( "hand_l" ), 1, test::makeBoneTransform( float3{ 1.0f, 0.0f, 0.0f } ) ).has_value() );
+    SW_REQUIRE_TRUE( skeleton.addBone( hashed_string( "hand_l" ), 1, test::PlayableTestUtil::makeBoneTransform( float3{ 1.0f, 0.0f, 0.0f } ) ).has_value() );
     const IdentityToken afterBone = skeleton.getContentID();
     SW_EXPECT_TRUE( afterBone != before );
     SW_EXPECT_TRUE( copy.getContentID() == before ); // 사본은 제 내용 그대로다
@@ -427,7 +427,7 @@ SW_TEST_CASE( SkeletonTest, ContentIDFollowsCopiesAndChangesWithContent )
 SW_TEST_CASE( SkeletonTest, RejectsRepeatedBoneNames )
 {
     Skeleton skeleton = Util::makeArmSkeleton();
-    SW_EXPECT_FALSE( skeleton.addBone( hashed_string( "arm_l" ), 0, test::makeBoneTransform( float3{ 0.0f, 0.0f, 1.0f } ) ).has_value() );
+    SW_EXPECT_FALSE( skeleton.addBone( hashed_string( "arm_l" ), 0, test::PlayableTestUtil::makeBoneTransform( float3{ 0.0f, 0.0f, 1.0f } ) ).has_value() );
     SW_EXPECT_EQUAL( 4u, skeleton.getBoneCount() );
     SW_REQUIRE_EQUAL( size_t{ 4 }, skeleton.getReferenceModel().size() );
     SW_EXPECT_NEAR( 1.0f, skeleton.getReferenceModel()[3].getTranslation()._y, 1.0e-6f );
@@ -624,7 +624,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, SkeletalMeshGivesTheMirrorBoneMap )
     SW_EXPECT_EQUAL( 1u, ( *pMirrored )[2] );
 
     // 다른 스켈레톤(짝 본이 없다)으로 바꾸면 다시 만들다 오류 — 한 번만 알리고 없음이다.
-    pMesh->setSkeleton( make_shared<Skeleton>( test::makeChainSkeleton( 2u ) ) );
+    pMesh->setSkeleton( make_shared<Skeleton>( test::PlayableTestUtil::makeChainSkeleton( 2u ) ) );
     SW_EXPECT_LOG( "SkeletonMirrorTable.UnknownBone" );
     SW_EXPECT_NULL( pMesh->getOrCreateMirroredBones() );
     SW_EXPECT_NULL( pMesh->getOrCreateMirroredBones() );

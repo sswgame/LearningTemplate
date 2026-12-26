@@ -47,7 +47,7 @@ namespace sw
         { return make_unique<WebWindow>(); },
             []() -> unique_ptr<ISplashBackend>
         { return nullptr; } }; // 스플래시는 페이지(셸 HTML)가 그린다 — 엔진이 띄울 창이 없다
-        const WindowPlatform::Registrar s_webWindowRegistrar{ &s_webWindowFactory };
+        const WindowPlatform::AutoRegister s_webWindowAutoRegister{ &s_webWindowFactory };
     } // namespace
 
     WebWindow::WebWindow()
@@ -127,7 +127,7 @@ namespace sw
         applyPageVisibility(); // 프레임 도중에 숨었으면 지금 알린다 — 숨은 탭에는 다음 프레임이 오지 않는다
     }
 
-    bool WebWindow::processMessages()
+    bool WebWindow::processMessages( const ScopedMemoryTag& memoryScope )
     {
         if ( _bCanvasSizeChanged != SW_FALSE )
         {
@@ -135,7 +135,7 @@ namespace sw
             syncCanvasSize();
         }
         applyPageVisibility();
-        return CallbackInputWindow::processMessages();
+        return CallbackInputWindow::processMessages( memoryScope );
     }
 
     void WebWindow::applyPageVisibility()

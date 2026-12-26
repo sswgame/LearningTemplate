@@ -20,6 +20,7 @@ namespace sw::editor
         _listLine.clear();
         _listText.clear();
         _listBillboard.clear();
+        _listGatheredLineCount.clear();
         _bDebugDrawGathered = false;
     }
 
@@ -92,18 +93,23 @@ namespace sw::editor
         EditorViewportVisualizerArgs                            gatherArgs    = args;
         const EditorVisualizerRegistration*                     pSelectedOnly = Registry::find( EditorViewportVisualizerArgs::kSelectedOnlyID );
         gatherArgs._bSelectedOnly                                             = pSelectedOnly != nullptr && toggles.isOn( *pSelectedOnly );
+        _listGatheredLineCount.resize( count, 0u );
         for ( uint32 index = 0; index < count; ++index )
         {
             const EditorVisualizerRegistration& registration = Registry::getAt( index );
             if ( registration._pGather == nullptr || toggles.isOn( registration ) == false )
                 continue;
+            const size_t lineCountBefore = _listLine.size();
             if ( pScopes == nullptr )
             {
                 registration._pGather( gatherArgs, *this );
-                continue;
             }
-            const ScopedFrameProfile scope{ pScopes->getOrCreate( "GT.Editor.sceneView.gather.", index ) };
-            registration._pGather( gatherArgs, *this );
+            else
+            {
+                const ScopedFrameProfile scope{ pScopes->getOrCreate( "GT.Editor.sceneView.gather.", index ) };
+                registration._pGather( gatherArgs, *this );
+            }
+            _listGatheredLineCount[index] = static_cast<uint32>( _listLine.size() - lineCountBefore );
         }
     }
 
@@ -113,7 +119,7 @@ namespace sw::editor
             return false;
         if ( args._bSelectedOnly == false )
             return true;
-        const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+        const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
         return selection.hasObject( &object ) || selection.hasObject( pLogicOwner );
     }
 } // namespace sw::editor

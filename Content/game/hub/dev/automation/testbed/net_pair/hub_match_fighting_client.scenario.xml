@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  격투 롤백 2 인 대전(클라이언트, 1 번) — `py -3 -m Scripts hub-match-session fighting` 이 격투 미니게임을 리슨 호스트(`hub_match_fighting_host`)와 이 클라이언트로 띄운다.
+  두 프로세스 모두 자동 플레이라 양쪽이 자기 선수의 컴퓨터 입력을 롤백 세션에 넣는다. 이 프로세스가 1 번 선수로 240 걸음 넘게 나아가는지(입력 교환과 되감기 재생이 멈추지 않는지) 본다.
+-->
+<Scenario name="game.testbed.netpair.hub_match_fighting_client" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<AllowLog id="Rollback.StateCorrected" reason="rollback.corrupt 로 이 프로세스의 판을 일부러 갈라놓는다"/>
+	<WaitUntil watch="FightingRollback.Player" equals="1" timeoutWall="90"/>
+	<!-- 무대 투표 · 밴픽을 두 쪽의 입력 바이트로 마친 뒤 대전이 열린다(자동 플레이가 자기 차례를 고른다) -->
+	<WaitUntil watch="Fighting.Drafting" equals="0" timeoutWall="180"/>
+	<Expect watch="Fighting.StageHalfSize" atLeast="5"/>
+	<WaitUntil watch="FightingRollback.Frame" atLeast="240" timeoutWall="180"/>
+	<!-- 서버의 확정 상태와 한 번도 갈리지 않았다(갈리면 서버 값을 받아 넣고 이 로그를 남긴다) -->
+	<Expect watch="Log.Count" key="Rollback.StateCorrected" equals="0"/>
+	<!-- 이 프로세스만 한 번 갈라놓으면 서버의 확정 상태(60 프레임마다)를 한 번 받아 고치고, 그 뒤 상태 셋을 더 견줘도 다시 갈리지 않는다 -->
+	<DevCommand line="rollback.corrupt FightingGameMode"/>
+	<WaitUntil watch="Log.Count" key="Rollback.StateCorrected" equals="1" timeoutWall="60"/>
+	<Store watch="FightingRollback.Frame" as="corrected"/>
+	<WaitUntil watch="FightingRollback.Frame" increaseFrom="corrected" increaseBy="200" timeoutWall="120"/>
+	<Expect watch="Log.Count" key="Rollback.StateCorrected" equals="1"/>
+	<Expect watch="FightingRollback.Player" equals="1"/>
+	<Pass/>
+</Scenario>

@@ -137,7 +137,7 @@ SW_TEST_CASE( OctahedralNormalTest, RandomDirectionsStayWithinTheErrorLimit )
         const float32 height     = sw::DeterministicRandom32::toUnit24( state ) * 2.0f - 1.0f;
         state                    = sw::DeterministicRandom32::step( state );
         const float32    azimuth = sw::DeterministicRandom32::toUnit24( state ) * sw::MathUtil::kTwoPi;
-        const float32    radius  = std::sqrt( 1.0f - height * height );
+        const float32    radius  = MathUtil::sqrt( 1.0f - height * height );
         const sw::float3 direction{ radius * sw::MathUtil::cos( azimuth ), radius * sw::MathUtil::sin( azimuth ), height };
         worstError  = sw::MathUtil::max( worstError, OctahedralNormalTestInternal::measureError( direction ) );
         worstLength = sw::MathUtil::max( worstLength, sw::MathUtil::abs( sw::OctahedralNormal::fromNormal( direction ).toNormal().getLength() - 1.0f ) );
@@ -179,7 +179,7 @@ SW_TEST_CASE( OctahedralNormalTest, DecodeMatchesShaderFormula )
  */
 SW_TEST_CASE( OctahedralNormalTest, ShaderPairHasSameFormula )
 {
-    const string text = test::EngineShaderText::read( "octahedral.hlsli" );
+    const string text = test::EngineShaderText::read( "common/octahedral.hlsli" );
     SW_REQUIRE_FALSE( text.empty() );
     const utf8* const arrLine[] = {
         "float3( coordinate, 1.0f - abs( coordinate.x ) - abs( coordinate.y ) )",

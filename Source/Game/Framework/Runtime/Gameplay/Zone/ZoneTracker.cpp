@@ -193,7 +193,7 @@ namespace sw
         const auto                          findOccupant = [&manager, occupant]() -> GameObject*
         {
             GameObject* const pOccupant = manager.resolveGameObject( occupant );
-            return pOccupant != nullptr && pOccupant->isPendingDestroy() == false ? pOccupant : nullptr;
+            return pOccupant != nullptr && pOccupant->isDestroyed() == false ? pOccupant : nullptr;
         };
 
         // 1. 대상이 바뀐 모듈의 이탈 · 진입
@@ -209,7 +209,11 @@ namespace sw
             if ( bInside && pOccupant == nullptr )
                 return; // 앞 모듈의 할 일이 지웠다(재로 바뀜 · 파괴) — 남은 대상의 이탈은 다음 갱신이 부른다
             if ( pOccupant != nullptr )
+            {
                 resolveRoleTargets( manager, module, *pOccupant, listTarget );
+                VectorUtil::removeIf( listTarget, []( const GameObject* pTarget )
+                { return pTarget->isDestroyed(); } ); // 역할과 상관없이 부서진 것(되감기가 꺼 둔 것 포함)은 대상이 아니다 — 쥐고 있었으면 아래가 이탈을 부른다
+            }
             // 이번에 알리지 않은 대상을 먼저 다 빼고(처리기가 목록을 건드려도 반복이 어긋나지 않는다) 뒤에서부터 나감을 알린다.
             vector<ModuleTarget> listExited = VectorUtil::extractIf( listHeld, [&manager, &listTarget, moduleIndex]( const ModuleTarget& held )
             {
@@ -222,11 +226,14 @@ namespace sw
             {
                 ModuleTarget&     held    = listExited[exitedIndex - 1];
                 GameObject* const pTarget = manager.resolveGameObject( held._target );
+                // 되감기가 꺼 둔 대상(`isDestroyed`)에도 이탈은 부른다 — 되살아났을 때 지역이 건 효과가 남지 않게.
                 if ( pTarget != nullptr && pTarget->isPendingDestroy() == false )
                     dispatch( manager, module, source, occupancy, *pTarget, held._memory, Event::Exit, 0.0f );
             }
             for ( GameObject* pTarget : listTarget )
             {
+                if ( pTarget->isDestroyed() )
+                    continue; // 이 모듈의 이탈 · 앞 대상의 할 일이 지웠다
                 const GameObjectHandle target = pTarget->getHandle();
                 const bool             bHeld  = ContainerUtil::containsIf( listHeld, [moduleIndex, target]( const ModuleTarget& held )
                 { return held._module == moduleIndex && held._target == target; } );
@@ -253,7 +260,7 @@ namespace sw
                 if ( listHeld[heldIndex]._module != moduleIndex )
                     continue;
                 GameObject* const pTarget = manager.resolveGameObject( listHeld[heldIndex]._target );
-                if ( pTarget != nullptr && pTarget->isPendingDestroy() == false )
+                if ( pTarget != nullptr && pTarget->isDestroyed() == false )
                     dispatch( manager, listModule[moduleIndex], source, occupancy, *pTarget, listHeld[heldIndex]._memory, Event::Stay, deltaTime );
             }
         }
@@ -348,9 +355,8 @@ namespace sw
                 ZoneOccupantIndex::queryCandidates( manager, radius * 2.0f, center._x - radius, center._z - radius, center._x + radius, center._z + radius, _listKeyScratch, _listCandidateScratch );
                 for ( const ZoneOccupantCandidate& candidate : _listCandidateScratch )
                 {
-                    GameObject* const pObject     = candidate._pObject;
-                    const bool        bOtherAlive = pObject != &occupant && pObject->isPendingDestroy() == false;
-                    if ( bOtherAlive == false || ( pObject->findWorldPosition().value_or( float3{} ) - center ).getLength() > radius )
+                    GameObject* const pObject = candidate._pObject;
+                    if ( pObject == &occupant || ( pObject->findWorldPosition().value_or( float3{} ) - center ).getLength() > radius )
                         continue;
                     VectorUtil::addUnique( outListTarget, pObject );
                 }

@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
@@ -106,8 +106,8 @@ namespace sw
             return nullopt;
         const float32 widthDp = viewport._physicalSize._x / viewport._contentScale; // `makeViewport` 가 0 이하를 1 로 바꿔 둔 값이다
         AssetTagSet   tags;
-        tags.add( widthDp < _compactMaxWidth ? "screen.compact" : "screen.regular" );
-        tags.add( viewport._size._y > viewport._size._x ? "orientation.portrait" : "orientation.landscape" );
+        tags.add( AssetTags::kScreenAxis, widthDp < _compactMaxWidth ? AssetTags::kCompactScreen : AssetTags::kRegularScreen );
+        tags.add( AssetTags::kOrientationAxis, viewport._size._y > viewport._size._x ? AssetTags::kPortraitOrientation : AssetTags::kLandscapeOrientation );
         return tags;
     }
 

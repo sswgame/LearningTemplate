@@ -128,6 +128,10 @@ SW_TEST_CASE( RHIMemoryTrackerTest, TextureDescPicksTheKindAndLogicalSize )
     SW_EXPECT_TRUE( RHIMemoryTracker::classifyTexture( depth ) == RHIMemoryKind::RenderTarget );
     SW_EXPECT_EQUAL( 64ull * 32ull * 4ull, RHIMemoryTracker::computeTextureLogicalBytes( depth ) );
 
+    RHITextureDesc multisample = depth;
+    multisample._sampleCount   = kMultisampleCount;
+    SW_EXPECT_EQUAL( 64ull * 32ull * 4ull * 4ull, RHIMemoryTracker::computeTextureLogicalBytes( multisample ) ); // 샘플마다 한 칸
+
     RHITextureDesc transient = depth;
     transient._bIsTransient  = SW_TRUE;
     SW_EXPECT_TRUE( RHIMemoryTracker::classifyTexture( transient ) == RHIMemoryKind::TransientPool );

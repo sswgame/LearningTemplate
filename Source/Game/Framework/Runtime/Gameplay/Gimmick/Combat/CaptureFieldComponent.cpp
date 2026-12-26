@@ -11,6 +11,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -22,7 +23,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 namespace sw
@@ -69,7 +70,7 @@ namespace sw
             }
         };
 
-        const StatefulComponentRegistrar<CaptureFieldComponent> s_captureFieldStateRegistration{ "CaptureFieldComponent" };
+        const StatefulComponentAutoRegister<CaptureFieldComponent> s_captureFieldStateRegistration{ "CaptureFieldComponent" };
     } // namespace
 
     CaptureFieldComponent::CaptureFieldComponent( GameObject& owner )
@@ -98,7 +99,7 @@ namespace sw
         MeshComponent* const pMesh = pDistortion->addComponent<MeshComponent>();
         if ( pMesh != nullptr )
         {
-            pMesh->setMeshID( "Sphere" );
+            pMesh->setMeshID( MeshAssetFormat::kBuiltinSphere );
             pMesh->setMaterialPath( _distortionMaterialPath );
             PrimitiveRenderFlags flags = pMesh->getRenderFlags();
             flags._bCastShadow         = false;
@@ -304,8 +305,8 @@ namespace sw
             listField.push_back( field );
         }
         _publishedFieldCount = static_cast<int32>( listField.size() );
-        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID() | Internal::kFieldOwnerBit, listField );
-        updateDistortion( manager, center, listField.empty() == false );
+        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID() | Internal::kFieldOwnerBit, std::move( listField ) );
+        updateDistortion( manager, center, _publishedFieldCount > 0 );
     }
 
     void CaptureFieldComponent::updateDistortion( GameObjectManager& manager, const float3& center, bool bHasField )

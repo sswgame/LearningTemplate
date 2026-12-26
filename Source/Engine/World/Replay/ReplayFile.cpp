@@ -118,7 +118,7 @@ namespace sw
             return ReplayFileInternal::rejectTruncated( sourceName, "the head CRC does not match" );
         if ( expectedBuildID.has_value() && buildID != *expectedBuildID )
         {
-            SW_LOG_ERROR_ID( "Replay.BuildMismatch", "Replay '%#' is not read: recorded by build %# and this build is %# - a replay only plays on the build that recorded it", sourceName, buildID,
+            SW_LOG_ERROR_ID( "Replay.BuildMismatch", "Replay '%#' is not read: recorded by build %# and this build is %# - this reader takes only its own build's replays", sourceName, buildID,
                              *expectedBuildID );
             return false;
         }

@@ -29,8 +29,8 @@ namespace sw::editor
         if ( ValidationContext::validateAndReport( sceneSettings, scene.getName() ) == false )
             return false;
         scene.setSceneSettings( sceneSettings );
-        transaction.push( SW_UNDO_STEP( EditorSceneSettingsCommands::restoreActiveSceneSettings, beforeXML ),
-                          SW_UNDO_STEP( EditorSceneSettingsCommands::restoreActiveSceneSettings, afterXML ), undoLabel );
+        transaction.pushSceneStep( SW_UNDO_STEP( EditorSceneSettingsCommands::restoreActiveSceneSettings, beforeXML ),
+                                   SW_UNDO_STEP( EditorSceneSettingsCommands::restoreActiveSceneSettings, afterXML ), undoLabel );
         EditorTransaction::markActiveSceneUnsaved();
         return true;
     }
@@ -54,7 +54,7 @@ namespace sw::editor
 
     void EditorSceneSettingsCommands::restoreActiveSceneSettings( const string& sceneSettingsXML )
     {
-        Scene* const pScene = editor::getActiveScene();
+        Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
         if ( pScene == nullptr )
         {
             // 씬을 바꾸면 스택을 비운다(`EditorWorkspaceSubsystem::applySceneGeneration`) — 씬 없이 이 단계가 도는 것은 기록과 씬이 어긋났다는 뜻이다.

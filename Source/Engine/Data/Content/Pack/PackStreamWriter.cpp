@@ -17,6 +17,7 @@
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/CompressionStream.h"
 #include "Foundation/Compression/ICompressionCodec.h"
+#include "Foundation/File/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
@@ -113,7 +114,7 @@ namespace sw
 
     uint64 PackStreamWriter::makePathHash( string_view relativePath )
     {
-        return PackReader::makePathHash( PathText::normalizeSeparators( relativePath ) );
+        return PackReader::makePathHash( PathUtil::normalizeSeparators( relativePath ) );
     }
 
     unexpected<Error> PackStreamWriter::fail( Error error )
@@ -127,16 +128,16 @@ namespace sw
     {
         if ( _state != State::Closed || _packPath.empty() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack stream writer writes one pack - make a new writer for the next", packPath.str() } );
-        if ( isPackBlockSizeValid( desc._blockSize ) == false )
+        if ( PackHeader::isBlockSizeValid( desc._blockSize ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack block size must be a power of two within the format limits (PackConfig _blockSize)", packPath.str() } );
         if ( desc._writeWindowBytes == 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack write window must not be zero (PackConfig _writeWindowBytes)", packPath.str() } );
         if ( CompressionCodecKindInfo::isLevelSupported( desc._compression, desc._compressionLevel ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack compression level is outside what the codec accepts (PackConfig _level)", packPath.str() } );
-        // 도메인 팩은 마운트 차례를 팩이 말하고(매니페스트 `mountPriority`), 패치 팩은 붙이는 쪽이 정한다 — 둘이 섞이면 마운트가 차례를 짐작하게 된다.
+        // 도메인 팩은 마운트 차례를 팩이 말하고(설정의 검색 차례), 패치 팩은 붙이는 쪽이 정한다 — 둘이 섞이면 마운트가 차례를 짐작하게 된다.
         const bool bPriorityValid = desc._mountDomain.empty() ? desc._mountPriority == 0 : desc._mountPriority > 0;
         if ( bPriorityValid == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a domain pack needs a mount priority above 0 (pack manifest mountPriority) and a patch pack must have none", packPath.str() } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "a domain pack needs a mount priority above 0 (AssetSearchOrder) and a patch pack must have none", packPath.str() } );
         shared_ptr<ICompressionCodec> pCodec;
         if ( desc._compression != CompressionCodecKind::None )
         {
@@ -178,7 +179,7 @@ namespace sw
         vector<Placed> listPlaced;
         {
             PackReader reader; // 이 블록을 나가며 닫는다 — 바꿔 끼울 때 앞 팩을 쥐고 있지 않게
-            if ( reader.open( _desc._previousPackPath ) == false )
+            if ( reader.open( DiskContentFileSource{}, _desc._previousPackPath ) == false )
             {
                 SW_LOG_WARNING_ID( "PackWriter.PackLayoutPreviousPack", "Pack layout: previous pack '%#' could not be opened - the slot layout starts without it", _desc._previousPackPath.str() );
                 return {};
@@ -229,7 +230,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack stream writer is not open (or failed earlier)", relativePath } );
         PendingEntry entry;
         entry._storage      = storage;
-        entry._relativePath = PathText::normalizeSeparators( relativePath );
+        entry._relativePath = PathUtil::normalizeSeparators( relativePath );
         entry._pathHash     = PackReader::makePathHash( entry._relativePath );
         entry._bytes        = std::move( bytes );
         // FAT 은 경로 해시 오름차순이고 리더는 해시 하나에 항목 하나만 든다 — 같은 해시도 오류다(어느 쪽이 이길지 조용히 정하지 않는다).

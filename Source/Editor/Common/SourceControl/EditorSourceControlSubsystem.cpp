@@ -7,6 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Job/EditorExternalToolJob.h"
@@ -19,8 +20,71 @@ namespace sw::editor
 {
     namespace
     {
+        /**
+         * @brief 잠금을 메모리에만 적는 공급자입니다. 시나리오가 원격 잠금 서버 없이 잠그기 · 풀기 · 목록 갱신 길을 지난다.
+         * @details 명령은 아무것도 바꾸지 않는 `git --version` 이고, 잠금 목록은 그 명령을 만들 때 바꾼다(공급자는 결과를 받지 않는다).
+         */
+        class MemorySourceControlProvider final : public ISourceControlProvider
+        {
+        public:
+            string_view        getName() const override { return "Memory"; }
+            bool               canLock() const override { return true; }
+            ProcessCommand     makeRefreshCommand() const override { return GitChangeCommands::makeProbeCommand(); }
+            [[nodiscard]] bool parseRefreshOutput( const vector<string>& /*listLine*/, vector<SourceControlLock>& outListLock ) const override
+            {
+                outListLock = _listLock;
+                return true;
+            }
+            ProcessCommand makeLockCommand( string_view repositoryPath ) const override
+            {
+                (void)makeUnlockCommand( repositoryPath ); // 앞 도구가 안 끝나면 같은 명령을 다시 만든다 - 잠금이 겹치지 않게
+                _listLock.push_back( SourceControlLock{ string( repositoryPath ), "scenario", "1" } );
+                return GitChangeCommands::makeProbeCommand();
+            }
+            ProcessCommand makeUnlockCommand( string_view repositoryPath ) const override
+            {
+                VectorUtil::removeIf( _listLock, [repositoryPath]( const SourceControlLock& lock )
+                { return lock._path == repositoryPath; } );
+                return GitChangeCommands::makeProbeCommand();
+            }
+            bool canTrackChanges() const override { return true; }
+
+        private:
+            mutable vector<SourceControlLock> _listLock;
+        };
+
         struct EditorSourceControlSubsystemInternal
         {
+            /** @brief `sourcecontrol.useMemoryLocks <on|off>`: 잠금 공급자를 메모리 공급자로 바꾸거나, 저장소의 공급자를 다시 찾는다. */
+            static DevCommandResult runUseMemoryLocks( const vector<string>& listArgument )
+            {
+                EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
+                const bool                          bOn            = listArgument[0] == "on";
+                const bool                          bKnownArgument = bOn || listArgument[0] == "off";
+                if ( pSourceControl == nullptr || bKnownArgument == false )
+                    return DevCommandFailure::invalidArguments();
+                if ( bOn )
+                {
+                    pSourceControl->setProvider( make_unique<MemorySourceControlProvider>() );
+                }
+                else
+                {
+                    pSourceControl->setProvider( nullptr );
+                    pSourceControl->initialize();
+                }
+                return DevCommandReply::okFormat( "memory locks %#", listArgument[0] );
+            }
+
+            /** @brief 감시 값 `Editor.SourceControlLockCount` — 마지막으로 읽은 잠금 목록의 수입니다. */
+            [[nodiscard]] static bool tryGetLockCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
+                if ( pSourceControl == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pSourceControl->getLockCount() );
+                return true;
+            }
+
             /** @brief `sourcecontrol.history <저장소 기준 경로>`: 파일 하나의 최근 커밋을 읽는다(History 단추와 같다. 바뀌지 않은 파일도 된다). */
             static DevCommandResult runHistory( const vector<string>& listArgument )
             {
@@ -36,9 +100,12 @@ namespace sw::editor
 
     SW_DEV_COMMAND( SourceControlHistory, "sourcecontrol.history", "sourcecontrol.history <repository path>", "Read the last commits of one file into the Changes window",
                     &EditorSourceControlSubsystemInternal::runHistory );
+    SW_DEV_COMMAND( SourceControlUseMemoryLocks, "sourcecontrol.useMemoryLocks", "sourcecontrol.useMemoryLocks <on|off>", "Keep file locks in memory instead of asking the lock server (off probes the repository again)",
+                    &EditorSourceControlSubsystemInternal::runUseMemoryLocks );
+    SW_AUTOMATION_WATCH( editorSourceControlLockCount, "Editor.SourceControlLockCount", "File locks in the last lock listing", &EditorSourceControlSubsystemInternal::tryGetLockCount, Simulation );
 
     EditorSourceControlSubsystem::EditorSourceControlSubsystem( string_view repositoryRoot )
-        : _repositoryRoot{ PathText::normalizeSeparators( repositoryRoot ) }
+        : _repositoryRoot{ PathUtil::normalizeSeparators( repositoryRoot ) }
         , _pProvider{ BasicSourceControlProvider::createNoneProvider() }
         , _pJob{ make_unique<EditorExternalToolJob>() }
         , _listLock{}
@@ -122,7 +189,7 @@ namespace sw::editor
         _mapLockIndex.clear();
         for ( uint32 index = 0; index < _listLock.size(); ++index )
         {
-            _mapLockIndex.emplace( PathText::makeComparableDiskPath( _listLock[index]._path ).str(), index ); // 겹치면 앞 잠금(옛 findIf 와 같다)
+            _mapLockIndex.emplace( PathUtil::makeComparableDiskPath( _listLock[index]._path ).str(), index ); // 겹치면 앞 잠금(옛 findIf 와 같다)
         }
     }
 
@@ -368,7 +435,7 @@ namespace sw::editor
         if ( repositoryPath.empty() )
             return nullptr;
         // 저장소 안 경로도 디스크 규칙이다 — 늘 대소문자를 무시하면 Linux 에서 대소문자만 다른 파일의 잠금을 이 파일 것으로 본다. 파일 행마다 프레임마다 부르므로 색인으로 찾는다.
-        const auto itLock = _mapLockIndex.find( PathText::makeComparableDiskPath( repositoryPath ).str() );
+        const auto itLock = _mapLockIndex.find( PathUtil::makeComparableDiskPath( repositoryPath ).str() );
         return itLock != _mapLockIndex.end() ? &_listLock[itLock->second] : nullptr;
     }
 
@@ -388,7 +455,7 @@ namespace sw::editor
             return {};
         // 비교는 OS 대소문자 규칙으로, 돌려주는 경로는 원래 철자로 — git 은 리눅스에서 대소문자를 가린다.
         string relative;
-        if ( PathText::tryMakePathUnderRoot( repositoryRoot, absolutePath, relative ) == false )
+        if ( PathUtil::tryMakePathUnderRoot( repositoryRoot, absolutePath, relative ) == false )
             return {};
         return relative;
     }

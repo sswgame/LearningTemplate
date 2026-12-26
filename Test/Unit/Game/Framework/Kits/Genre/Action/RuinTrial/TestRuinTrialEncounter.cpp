@@ -245,6 +245,54 @@ SW_TEST_CASE( RuinTrialEncounterTest, SummonedAllyFightsAgainAfterAStandoff )
     SW_EXPECT_TRUE( encounter.getBossHealth().getHealth() < before );
 }
 
+SW_TEST_CASE( RuinTrialEncounterTest, StandoffSheathesASwingAlreadyStarted )
+{
+    Trial trial;
+    SW_REQUIRE_TRUE( trial.open() );
+    RuinTrialEncounter& encounter = trial._encounter;
+    encounter.setPacified( true );
+    encounter.placeByFoe( 0 );
+
+    RuinTrialCommand attack;
+    attack._bAttack = true;
+    trial.step( attack );
+    RuinTrialCommand standoff;
+    standoff._bStandoff = true;
+    trial.step( standoff );
+    SW_REQUIRE_TRUE( encounter.getCue() == RuinTrialCue::Ready );
+    const float32 before = encounter.getFoes()[0]._health.getHealth();
+    trial.wait( 0.5f );
+    SW_EXPECT_EQUAL( before, encounter.getFoes()[0]._health.getHealth() );
+}
+
+SW_TEST_CASE( RuinTrialEncounterTest, FallingCutsTheRollAndTheSwing )
+{
+    // 첫 번째는 그 자리의 회생, 두 번째는 말뚝에서 되살아나기다
+    for ( int32 falls = 1; falls <= 2; ++falls )
+    {
+        Trial trial;
+        SW_REQUIRE_TRUE( trial.open( 1 ) ); // 무거운 장비는 구르기 무적(0.1초)이 구르기(0.7초)보다 짧다
+        RuinTrialEncounter& encounter = trial._encounter;
+        encounter.setPacified( true );
+        if ( falls == 2 )
+        {
+            encounter.hurtPlayer( 500.0f );
+            trial.wait( 2.5f );
+        }
+        encounter.placePlayer( float2{ 0.0f, -6.0f } );
+        RuinTrialCommand roll;
+        roll._bRoll = true;
+        roll._move  = float2{ 1.0f, 0.0f };
+        trial.step( roll );
+        trial.wait( 0.3f );
+        encounter.hurtPlayer( 500.0f );
+        SW_REQUIRE_EQUAL( falls, encounter.getStats()._revives + encounter.getStats()._deaths );
+        const float2 risen = encounter.getPosition();
+        trial.wait( 0.5f );
+        SW_EXPECT_EQUAL( risen._x, encounter.getPosition()._x );
+    }
+}
+
 SW_TEST_CASE( RuinTrialEncounterTest, OnlyAMovingMountedSwingCharges )
 {
     float32 arrDamage[2]{};

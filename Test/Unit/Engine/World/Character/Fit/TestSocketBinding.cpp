@@ -8,6 +8,7 @@
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 #include "Engine/World/Character/PoseModifier/CharacterPoseUtil.h"
 #include "Engine/World/Character/Socket/ResolvedSocketTable.h"
+#include "Engine/World/Character/Socket/SocketAnchorComponent.h"
 #include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Character/Socket/SocketPartPoolSubsystem.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
@@ -379,6 +380,53 @@ SW_TEST_CASE( SocketBindingTest, UnitPoseRebuildsBonesOfAnotherRig )
     (void)CharacterPoseUtil::copyUnitPose( *pMesh, bones );
     SW_REQUIRE_EQUAL( 2u, bones.getBoneCount() );
     SW_EXPECT_TRUE( bones._listName[1] == hashed_string( "arm" ) );
+}
+
+/** @brief [SocketBindingTest] 붙임 자리(`SocketAnchorComponent`)는 같은 오브젝트 유닛의 뼈를 따라가고 뼈의 배율은 물려주지 않는다 — 뼈가 내려가면 붙인 자식(안장)도 그만큼 내려간다 */
+SW_TEST_CASE( SocketBindingTest, AnchorFollowsTheBoneWithoutItsScale )
+{
+    const shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
+    BoneTransform              rootPose;
+    rootPose._scale = float3{ 100.0f, 100.0f, 100.0f }; // 임포트한 스켈레톤의 루트 배율
+    BoneTransform bodyPose;
+    bodyPose._translation = float3{ 0.0f, 0.02f, 0.0f };
+    (void)skeleton->addBone( hashed_string( "root" ), -1, rootPose );
+    (void)skeleton->addBone( hashed_string( "Body" ), 0, bodyPose );
+
+    GameObjectManager      manager;
+    GameObject*            pHorse = manager.createGameObject( hashed_string( "Horse" ) );
+    SceneComponent*        pRoot  = pHorse->addComponent<SceneComponent>();
+    SkeletalMeshComponent* pMesh  = pHorse->addComponent<SkeletalMeshComponent>();
+    SocketAnchorComponent* pAnchor = pHorse->addComponent<SocketAnchorComponent>();
+    SceneComponent*        pAttached = pHorse->addComponent<SceneComponent>();
+    SW_REQUIRE_TRUE( pMesh->attachToComponent( pRoot ) );
+    SW_REQUIRE_TRUE( pAnchor->attachToComponent( pRoot ) );
+    SW_REQUIRE_TRUE( pAttached->attachToComponent( pAnchor ) );
+    pMesh->setLocalScale( float3{ 0.4f, 0.4f, 0.4f } );
+    pMesh->setSkeleton( skeleton );
+    pRoot->setLocalPosition( float3{ 3.0f, 0.0f, 0.0f } );
+    pAttached->setLocalPosition( float3{ 0.0f, 0.5f, 0.0f } );
+    SW_EXPECT_FALSE( pAnchor->snapToSocket() ); // 이름이 비었다
+    pAnchor->setSocketName( hashed_string( "Body" ) );
+    pAnchor->setLocalPosition( float3{ 0.0f, 0.7f, 0.0f } );
+    manager.beginPlay();
+    SW_EXPECT_NEAR( 0.7f, pAnchor->getLocalPosition()._y, 1.0e-3f ); // 시작은 되돌린 자리를 두고, 포즈가 나온 뒤의 틱이 맞춘다
+    SW_REQUIRE_TRUE( pAnchor->snapToSocket() );    SW_EXPECT_NEAR( 0.8f, pAnchor->getLocalPosition()._y, 1.0e-3f ); // 0.02 × 100 × 0.4
+    SW_EXPECT_NEAR( 3.0f, pAttached->getWorldPosition()._x, 1.0e-3f );
+    SW_EXPECT_NEAR( 1.3f, pAttached->getWorldPosition()._y, 1.0e-3f ); // 배율 40 을 물려받으면 20 m 위가 된다
+
+    BoneTransform lowered;
+    lowered._translation = float3{ 0.0f, 0.015f, 0.0f }; // 달리는 걸음새가 몸을 내린다
+    pMesh->getLocalPose().setBoneTransform( 1, lowered );
+    pMesh->applyExternalPose();
+    manager.update( GameSeconds{ 1.0f / 60.0f } ); // 틱이 포즈를 따라간다
+    SW_EXPECT_NEAR( 0.6f, pAnchor->getLocalPosition()._y, 1.0e-3f );
+    SW_EXPECT_NEAR( 1.1f, pAttached->getWorldPosition()._y, 1.0e-3f );
+
+    pAnchor->setSocketName( hashed_string( "NoSuchBone" ) );
+    SW_EXPECT_LOG( "SocketAnchor.SocketMissing" );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_NEAR( 0.6f, pAnchor->getLocalPosition()._y, 1.0e-3f ); // 못 찾으면 제자리
 }
 
 SW_TEST_FILE_END()

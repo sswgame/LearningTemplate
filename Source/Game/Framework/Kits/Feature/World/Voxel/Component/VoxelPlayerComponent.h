@@ -54,13 +54,14 @@ namespace sw
      *          의도는 이동, 버튼(`Voxel.Jump`, `Sprint`, `Voxel.Break`, `Voxel.Place`, `Voxel.Slot1..9`, `Voxel.Recipe` · `Voxel.Craft` · `Voxel.Bag` · `Voxel.Mode`), 아날로그(`Voxel.HotbarScroll`)입니다.
      *          이 의도를 내는 쪽은 플레이어 조종자(입력 맵)이거나, 디렉터가 빙의시킨 자동 플레이 AI(`VoxelAutoPlayControllerComponent`)입니다.
      *          월드는 디렉터가 가진 것을 읽기만 합니다. 블록 바꾸기와 효과음은 모아 두었다가 틱이 끝난 뒤 게임 스레드에서 디렉터에게 넘기고,
-     *          디렉터가 월드를 바꿉니다. 몸의 위치와 가방은 이 타입을 정의한 .cpp 가 모든 게임의 상태 스냅샷에 올립니다(`StatefulComponentRegistrar`). 블록 카탈로그는 게임 서비스(`VoxelBlockCatalog`)로 읽습니다.
+     *          디렉터가 월드를 바꿉니다. 몸의 위치와 가방은 이 타입을 정의한 .cpp 가 모든 게임의 상태 스냅샷에 올립니다(`StatefulComponentAutoRegister`). 블록 카탈로그는 게임 서비스(`VoxelBlockCatalog`)로 읽습니다.
      */
     REFLECT( Category = "Voxel", DisplayName = "Voxel Player", Tooltip = "First-person voxel body, block breaking and placing, bag and crafting" )
     class SW_KIT_API VoxelPlayerComponent : public GameComponent
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( VoxelPlayerComponent ); ///< 개발 명령 `voxel.move` · `voxel.look` 이 플레이어를 찾는다(`findUnique`)
 
         explicit VoxelPlayerComponent( GameObject& owner );
         ~VoxelPlayerComponent() override;
@@ -73,6 +74,8 @@ namespace sw
         const VoxelBody& getBody() const { return _body; }
         /** @brief 월드가 통째로 바뀐 뒤 블록에 묻힌 몸을 위로 올립니다. 디렉터가 틱이 끝난 뒤에 부릅니다. */
         void liftOutOfBlocks( const VoxelWorld& world ) { _body.liftOutOfBlocks( world ); }
+        /** @brief 발을 @p position 으로 옮깁니다. 디렉터의 블록 바꾸기처럼 틱이 끝난 뒤에만 부릅니다. */
+        void teleportTo( const AbsolutePosition& position ) { _body.setPosition( position._value ); }
         /** @brief 월드가 생성된 뒤 첫 땅에 몸을 놓았으면 true 입니다. 그 전의 몸 위치는 뜻이 없습니다(상주 범위의 가운데로 쓰지 않는다). */
         bool                      isBodyPlaced() const { return _bBodyPlaced != SW_FALSE; }
         const VoxelSurvivalState& getSurvival() const { return _survival; }
@@ -164,6 +167,8 @@ namespace sw
 
     private:
         void initializeBody( const VoxelGameModeComponent& gameMode );
+        /** @brief 몸을 처음 자리로 돌립니다(죽음 · 월드 밖으로 떨어짐). */
+        void respawn( const VoxelGameModeComponent& gameMode );
         /** @brief 카메라의 눈 자리를 몸의 눈 자리에 맞춥니다(복셀 월드는 절대 자리라 월드 원점에서 지역으로 바꾼다). */
         void placeCameraEye( FirstPersonCameraComponent& camera );
         /** @brief 폰의 의도 이름(PROPERTY)을 슬롯 번호로 바꿉니다. 폰 스키마에 없는 이름은 모두 오류로 남기고 false 를 반환합니다. */
@@ -310,7 +315,9 @@ namespace sw
         PROPERTY( CustomState )
         uint8 _bBodyPlaced : 1; ///< 월드가 생성된 뒤 첫 땅에 몸을 놓았는지입니다.
         PROPERTY( Transient )
-        uint8                  _bFlushScheduled : 1;
-        [[maybe_unused]] uint8 _reserved        : 4;
+        uint8 _bFlushScheduled : 1;
+        PROPERTY( Transient )
+        uint8                  _bRespawnLift : 1; ///< 처음 자리로 돌아온 몸을, 그 청크가 올라오면 블록 위로 올린다
+        [[maybe_unused]] uint8 _reserved     : 3;
     };
 } // namespace sw

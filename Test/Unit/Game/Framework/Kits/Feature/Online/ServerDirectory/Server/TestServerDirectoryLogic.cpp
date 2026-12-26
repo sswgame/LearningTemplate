@@ -359,6 +359,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, RemoveAndAudit )
 SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
 {
     SW_EXPECT_LOG( "ServiceAuditLog.WriteWithoutGuard" ); // 권한 확인 없는 운영자 쓰기는 감사 기록이 거절하며 오류로 남긴다
+    SW_EXPECT_LOG( "ServiceAuditedWriteQueue.UntrackedRequestFailed" );
     DirectoryServiceFixture rig;
     const UnixMilliseconds  now{ kNow };
     const ServiceOperator   stranger{ kStranger, make_shared<const DenyGuard>() };
@@ -372,6 +373,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
     IServerDirectoryControl& control = rig._service;
     control.clearMaintenance( "game", stranger, "memo", now, 3 );
     control.removeAnnouncement( 4, stranger, now, 4 );
+    control.removeAnnouncement( 5, stranger, now, ServiceControlCompletion::kUntrackedRequest ); // 답할 호출이 없으니 완료로 나오지 않는다
     rig.poll();
     vector<ServiceControlCompletion> listCompletion;
     control.pollControlCompletions( listCompletion );
@@ -388,7 +390,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
     vector<ServiceAuditEntry> listEntry;
     string                    nextCursor;
     SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( rig._database, "sd/", "", 10, listEntry, nextCursor ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 4 ), listEntry.size() );
+    SW_REQUIRE_EQUAL( size_t( 5 ), listEntry.size() );
     const auto countAction = [&listEntry]( string_view action )
     {
         int32 count = 0;
@@ -402,7 +404,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
     SW_EXPECT_EQUAL( 1, countAction( "sd.maintenance.set.denied" ) );
     SW_EXPECT_EQUAL( 1, countAction( "sd.notice.post.denied" ) );
     SW_EXPECT_EQUAL( 1, countAction( "sd.maintenance.clear.denied" ) );
-    SW_EXPECT_EQUAL( 1, countAction( "sd.notice.remove.denied" ) );
+    SW_EXPECT_EQUAL( 2, countAction( "sd.notice.remove.denied" ) );
     for ( const ServiceAuditEntry& entry : listEntry )
     {
         SW_EXPECT_EQUAL( ServiceAuditLog::makeOperatorInstigator( kStranger ), entry._instigator );
@@ -414,7 +416,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
     SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
     listEntry.clear();
     SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( rig._database, "sd/", "", 10, listEntry, nextCursor ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 5 ), listEntry.size() );
+    SW_REQUIRE_EQUAL( size_t( 6 ), listEntry.size() ); // 거절 다섯에 이 쓰기 하나
     SW_EXPECT_EQUAL( 1, countAction( "sd.maintenance.set" ) );
 }
 
@@ -520,14 +522,14 @@ SW_TEST_CASE( ServerDirectoryLogicTest, LoadNowReadsMaintenanceBeforeTheGamePort
         MaintenanceSpan         window = makeSpan( "game" );
         window._listAllowedAccount.push_back( kTester );
         rig.writeMaintenanceDirectly( window );
-        SW_REQUIRE_TRUE( rig._service.loadNow( kNow, Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) ) ) );
+        SW_REQUIRE_TRUE( rig._service.loadNow( kNow, Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 10000 ) ) ) );
         const IConnectAdmission& admission = rig._service.getConnectAdmission();
         SW_EXPECT_FALSE( admission.isAccepted( kPlayer ) );
         SW_EXPECT_TRUE( admission.isAccepted( kTester ) );
     }
     DirectoryServiceFixture failing;
     failing._database.armFault( ServiceStoreFault::RejectRead );
-    SW_EXPECT_FALSE( failing._service.loadNow( kNow, Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) ) ) );
+    SW_EXPECT_FALSE( failing._service.loadNow( kNow, Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 10000 ) ) ) );
     SW_EXPECT_FALSE( failing._service.getConnectAdmission().isAccepted( kPlayer ) );
 }
 

@@ -172,7 +172,7 @@ namespace sw::editor
     class ContentBrowserRequestSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ContentBrowserRequestSubsystem" );
+        SW_SUBSYSTEM_NAME( "ContentBrowserRequestSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
 
         vector<ContentBrowserRequest>&    getRequests() { return _listRequest; }
@@ -367,8 +367,15 @@ namespace sw::editor
         void showReferences( const AbsolutePath& absolutePath, bool bDependencies );
         /** @brief 에디터 전역의 참조 역색인입니다(`AssetHotReloadSubsystem::getReferenceIndex`). */
         static const EditorAssetIndex& getReferenceIndex();
+        /** @brief 임포트가 기다리거나 돌고 있으면 true 입니다(`AssetHotReloadSubsystem::isImportBusy`). */
+        static bool isImportBusy();
         /** @brief 역색인 스캔이 워커에서 진행 중이면 true 입니다. */
         static bool isReferenceScanPending();
+        /**
+         * @brief 색인에서 고르는 썸네일 이미지(머티리얼의 알베도 …)가 바뀔 수 있을 때마다 바뀌는 번호입니다. 창은 이 번호가 바뀌면 미리보기 경로 캐시를 비운다.
+         * @details 색인이 마지막 `Content/` 변경을 반영한 프레임(`update`)에 그 변경 번호로 바뀐다. 한 번도 반영하지 못했으면 0 이고, 스캔 도중에는 그대로라 지난 색인으로 고른 그림을 계속 쓴다.
+         */
+        uint64 getPreviewSourceRevision() const { return _previewSourceRevision; }
 
         /** @brief 항목 옆에 그릴 버전 관리 표지입니다. 잠금(누가 걸었든)이 읽기 전용보다 먼저다. */
         ENUM()
@@ -430,6 +437,7 @@ namespace sw::editor
         ContentBrowserFolderCache                                                       _folderCache;             /**< 폴더 트리의 하위 폴더. 그릴 때마다 디스크를 읽지 않도록 캐시한다 */
         uint64                                                                          _seenContentChangeSerial; /**< 마지막으로 반영한 `AssetHotReloadSubsystem::getContentChangeSerial` */
         uint64                                                                          _visibleInputRevision;    /**< `_listEntry` 나 `_listExpandedSourceID` 가 바뀔 때마다 오른다(1 부터). 둘을 바꾸는 곳(`refreshAll` · `applyFolderListing` · `toggleSubAssets` · `expandSubAssets`)이 올린다 */
+        uint64                                                                          _previewSourceRevision;   /**< `getPreviewSourceRevision` — 색인이 따라온 마지막 `Content/` 변경 번호 + 1(0 = 아직 색인 없음) */
         ContentBrowserVisibleCache                                                      _visibleCache;            /**< 마지막 `collectVisibleEntries` 의 입력과 결과 */
         vector<string>                                                                  _listExpandedSourceID;    /**< 하위 에셋을 펼친 원본의 에셋 id(정규화). 폴더를 옮겨도 남는다(유니티 프로젝트 창과 같다) */
         vector<string>                                                                  _listGamePackRoot;        /**< 활성 게임이 싣는 팩(`EditorPaths::collectGamePackRoots`, `refreshRoots` 가 읽는다 — 그릴 때마다 매니페스트를 읽지 않는다) */

@@ -74,7 +74,7 @@ namespace sw
         static constexpr const utf8* kAllProjects = "all";
 
         /**
-         * @brief 기본 대상 프로젝트를 절대 경로로 반환합니다. 엔진 프로젝트와 활성 게임 팩의 `localization` 프로젝트 파일이며, @p bAllGames 이면 `Content/game/localization` 아래 모두를 포함합니다.
+         * @brief 기본 대상 프로젝트를 절대 경로로 반환합니다. 엔진 · 공용(키트) · 에디터(플러그인) 프로젝트와 활성 게임이 싣는 팩의 `localization` 프로젝트 파일이며, @p bAllGames 이면 활성 게임 대신 게임 도메인(개발 전용 · DLC 포함) 전부입니다.
          */
         static void collectProjectPaths( vector<string>& outListProjectPath, bool bAllGames = false );
         /**

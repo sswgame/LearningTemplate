@@ -116,16 +116,21 @@ namespace sw
             context.addError( "CardRun.FloorOutside", "run '%#' fixes floor %# outside its %# floors", def._id.c_str(), forced._index, def._floorCount );
             bValid = false;
         }
-        // 상대가 없는 노드 종류(오타 포함)는 판이 그 자리에서 멈추므로 읽을 때 거절한다.
+        // 상대가 없는 노드 종류(오타 포함)는 판이 고를 상대가 없으므로 읽을 때 거절한다. 고정 층의 종류도 지도에 그대로 놓인다.
+        const auto requireEncounter = [&]( const hashed_string& kind )
+        {
+            if ( def.isBattleKind( kind ) == false || VectorUtil::findBy<&CardRunEncounterDef::_kind>( def._listEncounter, kind ) != nullptr )
+                return;
+            context.addError( "CardRun.NodeWithoutEncounter", "run '%#' has a node kind '%#' without an <Encounter>", def._id.c_str(), kind.c_str() );
+            bValid = false;
+        };
         for ( const RunNodeRule& rule : def._listNodeRule )
         {
-            const bool bNoEnemyKind = rule._kind == hashed_string( "Rest" ) || rule._kind == hashed_string( "Altar" );
-            const bool bEncounter   = VectorUtil::findBy<&CardRunEncounterDef::_kind>( def._listEncounter, rule._kind ) != nullptr;
-            if ( bNoEnemyKind == false && bEncounter == false )
-            {
-                context.addError( "CardRun.NodeWithoutEncounter", "run '%#' has a node kind '%#' without an <Encounter>", def._id.c_str(), rule._kind.c_str() );
-                bValid = false;
-            }
+            requireEncounter( rule._kind );
+        }
+        for ( const RunForcedFloorDef& forced : def._listForcedFloor )
+        {
+            requireEncounter( forced._kind );
         }
         return bValid && GameDataXML::addUnique( def, context, _runCatalog );
     }
@@ -280,6 +285,17 @@ namespace sw
         return true;
     }
 
+    bool CardBattle::addCardToHand( const hashed_string& cardID )
+    {
+        const optional<int32> defIndex = _pCatalog->findIndex( cardID );
+        const bool            bRoom    = _phase == MatchResult::Ongoing && _hand.getCount() < _settings._handLimit;
+        if ( defIndex.has_value() == false || bRoom == false )
+            return false;
+        _hand.push( Card{ static_cast<uint16>( _listDefIndex.size() ), 0, 0 } );
+        _listDefIndex.push_back( *defIndex );
+        return true;
+    }
+
     void CardBattle::endTurn()
     {
         if ( _phase != MatchResult::Ongoing )
@@ -328,6 +344,6 @@ namespace sw
         io.validate( _hand.getCount() <= _settings._handLimit && CardBattleInternal::isPileSetExactlyDeck( { &_drawPile, &_hand, &_discardPile, &_exhaustPile }, _listDefIndex.size() ) );
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<CardBattleCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<CardBattleCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( CardBattleCatalog, CardBattleCatalog, SW_KIT_API, CardBattleCatalog::kAssetType.withLoader( AssetTypeLoader::of<CardBattleCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

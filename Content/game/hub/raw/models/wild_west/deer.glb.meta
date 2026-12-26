@@ -1,0 +1,36 @@
+<AssetMeta _guid="6c6597ee387a478cadc33aa6e9fa7c4f" _source="deer.glb">
+	<_listOutput>
+		<AssetImportOutput _name=".mesh" _guid="9efed390dc7741e89569cd1e40f4b6d0" />
+		<AssetImportOutput _name="/animation/animalarmature_attack_headbutt.animclip"
+		                   _guid="82b9ab5b1371cb9e7e6fdedefe8e9977" />
+		<AssetImportOutput _name="/animation/animalarmature_attack_kick.animclip" _guid="05513bebcf6f2e0bac2a04b930ca633b" />
+		<AssetImportOutput _name="/animation/animalarmature_death.animclip" _guid="45abeae6061e6876cbb41722ec4745f9" />
+		<AssetImportOutput _name="/animation/animalarmature_eating.animclip" _guid="22f93f2deba873dc951c4550eeb4265c" />
+		<AssetImportOutput _name="/animation/animalarmature_gallop.animclip" _guid="f38f52881f986b3a62d9f75bf9f5787f" />
+		<AssetImportOutput _name="/animation/animalarmature_gallop_jump.animclip" _guid="931462bb71cf987d872653247492e6e1" />
+		<AssetImportOutput _name="/animation/animalarmature_idle.animclip" _guid="21c091a307bceb73e6516680c6a17f13" />
+		<AssetImportOutput _name="/animation/animalarmature_idle_2.animclip" _guid="81cb4992a5678e42db69e1bc08c1afeb" />
+		<AssetImportOutput _name="/animation/animalarmature_idle_headlow.animclip" _guid="4bc3bcbe9f3511edbbe25d5bd242300a" />
+		<AssetImportOutput _name="/animation/animalarmature_idle_hitreact_left.animclip"
+		                   _guid="67df066985acb72f392a99ea57340af6" />
+		<AssetImportOutput _name="/animation/animalarmature_idle_hitreact_right.animclip"
+		                   _guid="a9ebe1ed5b7e8abe65e3f8a25ee62581" />
+		<AssetImportOutput _name="/animation/animalarmature_jump_toidle.animclip" _guid="08f47254037e8270cc2b66519874d323" />
+		<AssetImportOutput _name="/animation/animalarmature_walk.animclip" _guid="b50ef8788a2c95cb925db42862fab81e" />
+		<AssetImportOutput _name="/animation/attack_headbutt.animclip" _guid="66e7d8d6e0afd0406a4a5f387f0943e3" />
+		<AssetImportOutput _name="/animation/attack_kick.animclip" _guid="bee718d2da9def28532cc6232e051404" />
+		<AssetImportOutput _name="/animation/death.animclip" _guid="2ea8fc1740ea0f620bff51980cda7413" />
+		<AssetImportOutput _name="/animation/eating.animclip" _guid="b14c3bde3deb83bdbe4136198efbe0ed" />
+		<AssetImportOutput _name="/animation/gallop.animclip" _guid="c0fc3f07765b1ff9286cf69604ddb35a" />
+		<AssetImportOutput _name="/animation/gallop_jump.animclip" _guid="0062e432e87bb0a260a899f9d24b07e0" />
+		<AssetImportOutput _name="/animation/idle.animclip" _guid="45c192c8cf029ba5f101d7baac7d4023" />
+		<AssetImportOutput _name="/animation/idle_2.animclip" _guid="4f8787d9741ce83c21d0df7dc62dde4e" />
+		<AssetImportOutput _name="/animation/idle_headlow.animclip" _guid="9ea161dce03631d0073c18dbbc6e3396" />
+		<AssetImportOutput _name="/animation/idle_hitreact_left.animclip" _guid="640fbcd2a4b69b987b5d8a216816a27d" />
+		<AssetImportOutput _name="/animation/idle_hitreact_right.animclip" _guid="1889392f51a58f869732f6de277ceb08" />
+		<AssetImportOutput _name="/animation/jump_toidle.animclip" _guid="7a437da5656093d4669ee2af41114273" />
+		<AssetImportOutput _name="/animation/walk.animclip" _guid="172f992a428148b6c2106a01f1730b29" />
+		<AssetImportOutput _name="/deer.animset.xml" _guid="94beb5fb7dc54e608e64519824af82af" />
+		<AssetImportOutput _name="/rigs/deer.skeleton.xml" _guid="e489f1d7927a4878ba2843b5e6454523" />
+	</_listOutput>
+</AssetMeta>

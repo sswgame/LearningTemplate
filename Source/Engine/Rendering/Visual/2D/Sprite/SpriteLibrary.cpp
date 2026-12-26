@@ -61,5 +61,5 @@ namespace sw
         return pCategory != nullptr ? VectorUtil::findBy<&SpriteLibraryLabel::_name>( pCategory->_listLabel, label ) : nullptr;
     }
 
-    SW_SHARED_ASSET_CACHE( SpriteLibrary, SpriteLibrary, SpriteLibrary::kAssetType.withLoader( AssetTypeLoader::of<SpriteLibrary>( MemoryTag::Animation ) ) );
+    SW_SHARED_ASSET_CACHE( SpriteLibrary, SpriteLibrary, SpriteLibrary::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<SpriteLibrary>( MemoryTag::Animation ) ) );
 } // namespace sw

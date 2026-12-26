@@ -210,7 +210,7 @@ namespace sw
         , _listPending{}
         , _listIncoming{}
         , _receivedBytes{}
-        , _listLink{}
+        , _mapLink{}
         , _defaultConditions{}
         , _incomingConditions{}
         , _stats{}
@@ -249,7 +249,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         _defaultConditions = conditions;
-        for ( LinkState& link : _listLink )
+        for ( auto& [to, link] : _mapLink )
         {
             if ( link._bOverride == SW_FALSE )
                 link._conditions = conditions;
@@ -273,15 +273,18 @@ namespace sw
     void NetEmulationTransport::clearConditions( const NetAddress& to )
     {
         ScopedLock<mutex> lock{ _mutex };
-        LinkState&        link = getOrCreateLink( to );
-        link._conditions       = _defaultConditions;
-        link._bOverride        = SW_FALSE;
+        LinkState* const  pLink = findLink( to );
+        if ( pLink == nullptr )
+            return; // 덮어쓴 적이 없다 — 이미 기본 조건이다
+        pLink->_conditions = _defaultConditions;
+        pLink->_bOverride  = SW_FALSE;
+        removeIdleLinkLocked( to );
     }
 
     NetEmulationConditions NetEmulationTransport::findConditions( const NetAddress& to ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const LinkState*  pLink = VectorUtil::findBy<&LinkState::_to>( _listLink, to );
+        ScopedLock<mutex>      lock{ _mutex };
+        const LinkState* const pLink = findLink( to );
         return pLink != nullptr ? pLink->_conditions : _defaultConditions;
     }
 
@@ -298,8 +301,9 @@ namespace sw
             ++_stats._outageDroppedCount;
             return true;
         }
-        LinkState&                    link       = getOrCreateLink( to );
-        const NetEmulationConditions& conditions = link._conditions;
+        // 회선 상태는 줄을 세울 때에만 만든다 — 그대로 넘기거나 버리는 패킷은 목적지마다 칸을 남기지 않는다. 조건은 값으로 잡는다(아래에서 칸을 만들면 표가 다시 짜인다).
+        const LinkState* const       pKnownLink = findLink( to );
+        const NetEmulationConditions conditions = pKnownLink != nullptr ? pKnownLink->_conditions : _defaultConditions;
         if ( conditions._pDropFilter != nullptr && conditions._pDropFilter( to, pData, size, conditions._pDropFilterContext ) )
         {
             ++_stats._droppedCount;
@@ -307,7 +311,8 @@ namespace sw
             return true;
         }
         // 나쁘게 할 것이 없고 줄도 비었으면 그대로 넘긴다(순서를 지킨다).
-        if ( conditions.isActive() == false && link._queuedBytes == 0 )
+        const bool bQueueEmpty = pKnownLink == nullptr || pKnownLink->_queuedBytes == 0;
+        if ( conditions.isActive() == false && bQueueEmpty )
         {
             ++_stats._sentCount;
             return _pInner->send( to, pData, size );
@@ -317,6 +322,7 @@ namespace sw
             ++_stats._droppedCount;
             return true; // 손실은 보내는 쪽이 모른다
         }
+        LinkState&  link       = getOrCreateLink( to );
         const bool  bDuplicate = _random.nextFloat() < conditions._duplicateRate;
         const int32 copyCount  = bDuplicate ? 2 : 1;
         _stats._duplicatedCount += bDuplicate ? 1u : 0u;
@@ -354,6 +360,7 @@ namespace sw
             link._queuedBytes += static_cast<uint64>( size );
             _listPending.push_back( std::move( pending ) );
         }
+        removeIdleLinkLocked( to ); // 큐 상한이 사본을 모두 버렸으면 줄 선 것이 없는 칸이 남는다
         return true;
     }
 
@@ -422,9 +429,12 @@ namespace sw
             VectorUtil::sort( listDue, Ascending<&Delayed::_deliverTime, &Delayed::_order>{} );
             for ( const Delayed& pending : listDue )
             {
-                LinkState& link   = getOrCreateLink( pending._address );
-                link._queuedBytes = link._queuedBytes >= pending._buffer.size() ? link._queuedBytes - pending._buffer.size() : 0;
                 ++_stats._sentCount;
+                LinkState* const pLink = findLink( pending._address );
+                if ( pLink == nullptr )
+                    continue;
+                pLink->_queuedBytes = pLink->_queuedBytes >= pending._buffer.size() ? pLink->_queuedBytes - pending._buffer.size() : 0;
+                removeIdleLinkLocked( pending._address );
             }
         }
         if ( _pInner == nullptr )
@@ -476,15 +486,35 @@ namespace sw
         return _listPending.size();
     }
 
+    NetEmulationTransport::LinkState* NetEmulationTransport::findLink( const NetAddress& to )
+    {
+        const auto iter = _mapLink.find( to );
+        return iter != _mapLink.end() ? &iter->second : nullptr;
+    }
+
+    const NetEmulationTransport::LinkState* NetEmulationTransport::findLink( const NetAddress& to ) const
+    {
+        const auto iter = _mapLink.find( to );
+        return iter != _mapLink.end() ? &iter->second : nullptr;
+    }
+
     NetEmulationTransport::LinkState& NetEmulationTransport::getOrCreateLink( const NetAddress& to )
     {
-        if ( LinkState* pFound = VectorUtil::findBy<&LinkState::_to>( _listLink, to ) )
-            return *pFound;
-        LinkState link{};
-        link._to         = to;
-        link._conditions = _defaultConditions;
-        _listLink.push_back( link );
-        return _listLink.back();
+        const auto [iter, bInserted] = _mapLink.try_emplace( to );
+        if ( bInserted )
+            iter->second._conditions = _defaultConditions;
+        return iter->second;
+    }
+
+    void NetEmulationTransport::removeIdleLinkLocked( const NetAddress& to )
+    {
+        const auto iter = _mapLink.find( to );
+        if ( iter == _mapLink.end() )
+            return;
+        const LinkState& link  = iter->second;
+        const bool       bIdle = link._bOverride == SW_FALSE && link._queuedBytes == 0 && link._busyUntil <= _time;
+        if ( bIdle )
+            _mapLink.erase( iter );
     }
 
     Duration NetEmulationTransport::drawDelayLocked( const NetEmulationConditions& conditions, bool& outbReordered )

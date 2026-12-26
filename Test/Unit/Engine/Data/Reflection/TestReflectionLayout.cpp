@@ -502,7 +502,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldReadsAsObjectNumber )
     SW_REQUIRE_NOT_NULL( pPropScore );
 
     sw::BitfieldTestSubject       subject;
-    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName );
+    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() );
     float64                       number    = -1.0;
     SW_EXPECT_TRUE( pPropCanJump->readObjectNumber( flagIndex, &subject, number ) );
     SW_EXPECT_NEAR( 0.0, number, 1e-9 );
@@ -512,7 +512,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldReadsAsObjectNumber )
     SW_EXPECT_NEAR( 1.0, number, 1e-9 );
 
     // 비트필드가 아닌 수 칸은 그대로 수다.
-    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName ), &subject, number ) );
+    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() ), &subject, number ) );
     SW_EXPECT_NEAR( 100.0, number, 1e-9 );
 }
 
@@ -530,7 +530,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldWritesAsObjectNumber )
 
     sw::BitfieldTestSubject subject;
     subject._bActive                        = SW_TRUE;
-    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName );
+    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() );
     SW_EXPECT_TRUE( pPropCanJump->writeObjectNumber( flagIndex, &subject, 1.0 ) );
     SW_EXPECT_EQUAL( SW_TRUE, subject._bCanJump );
     SW_EXPECT_EQUAL( SW_TRUE, subject._bActive ); // 같은 바이트의 이웃 비트는 그대로다
@@ -540,8 +540,8 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldWritesAsObjectNumber )
     SW_EXPECT_TRUE( pPropCanJump->readObjectNumber( flagIndex, &subject, number ) );
     SW_EXPECT_NEAR( 0.0, number, 1e-9 );
 
-    SW_EXPECT_TRUE( pPropScore->writeObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName ), &subject, 42.0 ) );
-    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName ), &subject, number ) );
+    SW_EXPECT_TRUE( pPropScore->writeObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() ), &subject, 42.0 ) );
+    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() ), &subject, number ) );
     SW_EXPECT_NEAR( 42.0, number, 1e-9 );
 }
 
@@ -1008,39 +1008,24 @@ SW_TEST_CASE( ReflectionContainersTest, SchemaReadRestoresUnwrittenValuesAndOver
 }
 
 /**
- * @brief [ReflectionContainersTest] `PROPERTY( HandRead )` 칸은 스키마 읽기가 이름만 받고 값 · 기본값 되돌리기를 건너뛰며, 스키마 쓰기도 쓰지 않는다
- * @details 결함이면 손 꼴 글(`layout="grid 3x2"`)이 읽지 못한 값 오류가 되거나, 손 코드가 먼저 넣은 값이 기본값으로 지워지거나, 쓰기가 손 읽기가 못 읽는 반사 글을 낸다.
+ * @brief [ReflectionContainersTest] 공용 머리(`XMLFields::isCommonHeaderName` — 판 · 부모 · id · kind)는 어느 형식의 칸이 아니어도 받고, 그 밖의 모르는 이름은 오류다
+ * @details 주인이 손으로 읽는 칸을 이름만 선언하는 지정자는 없다 — 선언하지 않은 이름은 오타로 본다.
  */
-SW_TEST_CASE( ReflectionContainersTest, HandReadFieldIsAcceptedButLeftToTheOwner )
+SW_TEST_CASE( ReflectionContainersTest, CommonHeaderNamesAreAcceptedAndOtherNamesAreNot )
 {
     sw::XMLDocument   document;
     const sw::XMLNode root = document.appendRoot( "Row" );
-    root.setAttribute( "layout", "grid 3x2" );
     root.setAttribute( "count", "3" );
-    root.setAttribute( "formatVersion", "0" ); // 공용 머리(`XMLFields::isCommonHeaderName`)는 어느 형식의 칸이 아니어도 받는다
-
-    const sw::HandReadSubject defaults{};
-    const sw::TypeInfo&       typeInfo = *sw::HandReadSubject::StaticType();
-    sw::ValidationContext     context( "Row" );
-    sw::HandReadSubject       read{};
-    read._layout = 7;
-    SW_REQUIRE_TRUE( sw::XMLFields::readProperties( root, &read, &defaults, typeInfo, context ) );
-    SW_EXPECT_EQUAL( 7, read._layout );
+    root.setAttribute( "formatVersion", "0" );
+    sw::ValidationContext context( "Row" );
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::SingleCountSubject>( root, context );
+    SW_REQUIRE_TRUE_MSG( bRead, context.joinMessages().c_str() );
     SW_EXPECT_EQUAL( 3, read._count );
 
-    sw::XMLDocument   written;
-    const sw::XMLNode writtenRoot = written.appendRoot( "Row" );
-    sw::XMLFields::writeProperties( writtenRoot, read );
-    SW_EXPECT_TRUE( writtenRoot.findAttribute( "layout" ) == nullptr );
-    SW_EXPECT_TRUE( writtenRoot.findAttribute( "count" ) != nullptr );
-
-    sw::JSONDocument json;
-    SW_REQUIRE_TRUE( json.parse( R"({ "layout": "grid 3x2", "count": 4 })" ) );
-    sw::HandReadSubject jsonRead{};
-    jsonRead._layout = 7;
-    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( json.getRoot(), &jsonRead, &defaults, typeInfo, "Row" ) );
-    SW_EXPECT_EQUAL( 7, jsonRead._layout );
-    SW_EXPECT_EQUAL( 4, jsonRead._count );
+    root.setAttribute( "layout", "grid 3x2" );
+    sw::ValidationContext unknownContext( "Row" );
+    SW_EXPECT_FALSE( sw::XMLFields::readProperties<sw::SingleCountSubject>( root, unknownContext )._bValid );
+    SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( unknownContext, "XMLFields.UnknownField" ) );
 }
 
 /**
@@ -1120,6 +1105,15 @@ SW_TEST_CASE( ReflectionContainersTest, ExtraAttributesCollectUndeclaredNames )
     SW_REQUIRE_EQUAL( size_t( 2 ), read._listEntry.size() );
     SW_EXPECT_TRUE( read._listEntry[0]._id == sw::hashed_string( "wood" ) && read._listEntry[0]._count == 2 );
     SW_EXPECT_TRUE( read._listEntry[1]._id == sw::hashed_string( "kind" ) && read._listEntry[1]._count == 4 );
+
+    // 쓰기는 원소마다 제 이름의 속성이다. 결함이면 열린 이름을 읽은 형식이 저장에서 그 값을 말없이 잃는다.
+    sw::XMLDocument   written;
+    const sw::XMLNode writtenRoot = written.appendRoot( "Row" );
+    sw::XMLFields::writeProperties( writtenRoot, read );
+    SW_EXPECT_TRUE( writtenRoot.getAttributeText( "limit" ) == "7" );
+    SW_EXPECT_TRUE( writtenRoot.getAttributeText( "wood" ) == "2" );
+    SW_EXPECT_TRUE( writtenRoot.getAttributeText( "kind" ) == "4" );
+    SW_EXPECT_FALSE( writtenRoot.hasAttribute( "stone" ) );
 }
 
 /**
@@ -1134,47 +1128,372 @@ SW_TEST_CASE( ReflectionContainersTest, FieldNameWinsOverOtherReaderPredicate )
     root.setAttribute( "weathers", "sunny" );
     const auto claimsCountAndWeathers = []( const utf8* pName ) { return sw::XMLNode::isSameName( pName, "count" ) || sw::XMLNode::isSameName( pName, "weathers" ); };
     sw::ValidationContext context( "Row" );
-    auto [read, bRead] = sw::XMLFields::readProperties<sw::HandReadSubject>( root, context, +claimsCountAndWeathers );
+    auto [read, bRead] = sw::XMLFields::readProperties<sw::SingleCountSubject>( root, context, +claimsCountAndWeathers );
     SW_EXPECT_TRUE( bRead );
     SW_EXPECT_EQUAL( 5, read._count );
 
     sw::JSONDocument json;
     SW_REQUIRE_TRUE( json.parse( R"({ "count": 6, "weathers": "sunny" })" ) );
-    const sw::PropertyReadResult<sw::HandReadSubject> jsonRead = sw::JSONFields::readProperties<sw::HandReadSubject>( json.getRoot(), "Row", +claimsCountAndWeathers );
+    const sw::PropertyReadResult<sw::SingleCountSubject> jsonRead = sw::JSONFields::readProperties<sw::SingleCountSubject>( json.getRoot(), "Row", +claimsCountAndWeathers );
     SW_EXPECT_TRUE( jsonRead._bValid );
     SW_EXPECT_EQUAL( 6, jsonRead._value._count );
 }
 
 /**
- * @brief [ReflectionContainersTest] 손 XML 형식의 자식 원소는 자식으로 받는 칸(`HandRead`)의 이름만 받는다(`XMLFields::hasOnlyFieldChildren`)
+ * @brief [ReflectionContainersTest] 자식 원소는 자식 원소 칸(`ChildElement` · `RepeatedElement`)의 이름만 받는다(`XMLFields::hasOnlyFieldChildren`)
  * @details 결함이면 철자가 틀린 자식 원소나 자식으로 적은 속성 칸이 읽히지 않은 채 지나가 그 내용이 조용히 빠진다.
  */
 SW_TEST_CASE( ReflectionContainersTest, FieldChildrenAcceptOnlyDeclaredNames )
 {
     SW_EXPECT_LOG( "Xml.UnknownElement" );
-    sw::XMLDocument   document;
-    const sw::XMLNode root = document.appendRoot( "Row" );
-    const sw::HandReadSubject subject{};
-    SW_EXPECT_FALSE( sw::XMLFields::findFieldChild( root, subject, subject._layout ).isValid() );
-    const sw::XMLNode layout = sw::XMLFields::appendFieldChild( root, subject, subject._layout );
-    SW_EXPECT_TRUE( layout.isNamed( "layout" ) );
-    SW_EXPECT_TRUE( sw::XMLFields::findFieldChild( root, subject, subject._layout ).isValid() );
+    sw::XMLDocument               document;
+    const sw::XMLNode             root = document.appendRoot( "Row" );
+    const sw::ElementFieldSubject subject{};
+    SW_EXPECT_FALSE( sw::XMLFields::findFieldChild( root, subject, subject._source ).isValid() );
+    const sw::XMLNode source = sw::XMLFields::appendFieldChild( root, subject, subject._source );
+    SW_EXPECT_TRUE( source.isNamed( "source" ) );
+    SW_EXPECT_TRUE( sw::XMLFields::findFieldChild( root, subject, subject._source ).isValid() );
     sw::ValidationContext context( "Row" );
-    SW_EXPECT_TRUE( sw::XMLFields::hasOnlyFieldChildren<sw::HandReadSubject>( root, context ) );
-    SW_EXPECT_TRUE( sw::XMLFields::isFieldName<sw::HandReadSubject>( "layout" ) );
-    SW_EXPECT_FALSE( sw::XMLFields::isFieldName<sw::HandReadSubject>( "layuot" ) );
+    SW_EXPECT_TRUE( sw::XMLFields::hasOnlyFieldChildren<sw::ElementFieldSubject>( root, context ) );
+    SW_EXPECT_TRUE( sw::XMLFields::isFieldName<sw::ElementFieldSubject>( "source" ) );
+    SW_EXPECT_FALSE( sw::XMLFields::isFieldName<sw::ElementFieldSubject>( "suorce" ) );
 
-    // `count` 는 속성 칸이라 자식 원소로 적으면 아무도 읽지 않는다.
-    const sw::XMLNode attributeAsChild = root.appendChild( "Row" );
-    (void)attributeAsChild.appendChild( "count" );
+    // `limit` 은 속성 칸이라 자식 원소로 적으면 아무도 읽지 않는다.
+    const sw::XMLNode attributeAsChild = root.appendChild( "clip" );
+    (void)attributeAsChild.appendChild( "limit" );
     sw::ValidationContext attributeContext( "Row" );
-    SW_EXPECT_FALSE( sw::XMLFields::hasOnlyFieldChildren<sw::HandReadSubject>( attributeAsChild, attributeContext ) );
+    SW_EXPECT_FALSE( sw::XMLFields::hasOnlyFieldChildren<sw::ElementFieldSubject>( attributeAsChild, attributeContext ) );
     (void)attributeContext.report();
 
-    (void)root.appendChild( "layuot" );
+    (void)root.appendChild( "suorce" );
     sw::ValidationContext typoContext( "Row" );
-    SW_EXPECT_FALSE( sw::XMLFields::hasOnlyFieldChildren<sw::HandReadSubject>( root, typoContext ) );
+    SW_EXPECT_FALSE( sw::XMLFields::hasOnlyFieldChildren<sw::ElementFieldSubject>( root, typoContext ) );
     (void)typoContext.report();
+}
+
+/**
+ * @brief [ReflectionContainersTest] 자식 원소 칸(`ChildElement` · `ItemElement` · `RepeatedElement`)은 구조체 · 선택 구조체 · 감싼 목록 · 글 줄 · 되풀이하는 원소를 읽고, 쓴 글을 다시 읽으면 같다
+ * @details 빈 단일 원소(`<target/>`)는 안 적은 것이다 — 부모와의 차이 파일이 물려받은 원소를 그렇게 비운다. 결함이면 원소마다 손 파서가 다시 생긴다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, ChildElementsRoundTrip )
+{
+    const auto expectSample = []( const sw::ElementFieldSubject& read )
+    {
+        SW_EXPECT_EQUAL( 3, read._limit );
+        SW_EXPECT_TRUE( read._source._name == sw::hashed_string( "hips" ) && read._source._count == 1 );
+        SW_EXPECT_FALSE( read._target.has_value() );
+        SW_REQUIRE_EQUAL( size_t( 2 ), read._listNode.size() );
+        SW_EXPECT_TRUE( read._listNode[0]._name == sw::hashed_string( "a" ) && read._listNode[0]._count == 2 );
+        SW_REQUIRE_EQUAL( size_t( 2 ), read._listNode[1]._listTag.size() );
+        SW_EXPECT_TRUE( read._listNode[1]._listTag[1] == sw::hashed_string( "blue" ) );
+        SW_REQUIRE_EQUAL( size_t( 1 ), read._listFrame.size() );
+        SW_REQUIRE_EQUAL( size_t( 2 ), read._listFrame[0]._listWeight.size() );
+        SW_EXPECT_NEAR( 0.25f, read._listFrame[0]._listWeight[1], 1e-6f );
+        SW_REQUIRE_EQUAL( size_t( 2 ), read._listClip.size() );
+        SW_EXPECT_TRUE( read._listClip[1]._name == sw::hashed_string( "run" ) );
+    };
+    sw::XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"(<Row limit="3"><source name="hips"/><target/>
+        <nodes><node name="a" count="2"/><node name="b"><tags><item>red</item><item>blue</item></tags></node></nodes>
+        <frames><Frame>0.5,0.25</Frame></frames><clip name="walk"/><clip name="run"/></Row>)" ) );
+    sw::ValidationContext context( "Row" );
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::ElementFieldSubject>( document.getRoot(), context );
+    SW_REQUIRE_TRUE_MSG( bRead, context.joinMessages().c_str() );
+    expectSample( read );
+
+    sw::XMLDocument   written;
+    const sw::XMLNode writtenRoot = written.appendRoot( "Row" );
+    sw::XMLFields::writeProperties( writtenRoot, read );
+    SW_EXPECT_FALSE( writtenRoot.findChild( "target" ).isValid() );
+    const auto [reread, bReread] = sw::XMLFields::readProperties<sw::ElementFieldSubject>( writtenRoot, context );
+    SW_REQUIRE_TRUE_MSG( bReread, written.saveToString().c_str() );
+    expectSample( reread );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 자식 원소 칸은 모르는 자식 · 두 번 적은 감싼 원소 · 모르는 줄 · 빈 이름 줄 · 줄의 필수 칸 누락 · 속성으로 적은 자식 칸을 오류로 알린다
+ */
+SW_TEST_CASE( ReflectionContainersTest, ChildElementsRejectUnknownAndRepeated )
+{
+    struct BadCase
+    {
+        const utf8* _pXML;
+        const utf8* _pLogID;
+    };
+    static constexpr BadCase kArrBad[] = {
+        {                                          R"(<Row><nodse/></Row>)",               "Xml.UnknownElement" },
+        {                                 R"(<Row><nodes/><nodes/></Row>)",              "Xml.RepeatedElement" },
+        {                R"(<Row><nodes><item name="a"/></nodes></Row>)",               "Xml.UnknownElement" },
+        {                  R"(<Row><nodes><node count="2"/></nodes></Row>)", "XMLFields.RequiredFieldMissing" },
+        { R"(<Row><clip name="a"><tags><item>none</item></tags></clip></Row>)",     "XMLFields.ValueUnreadable" },
+        {                R"(<Row><source name="a"><extra/></source></Row>)",               "Xml.UnknownElement" },
+        {                                       R"(<Row nodes="a"></Row>)",         "XMLFields.UnknownField" },
+        {           R"(<Row><source name="a" count="-1"/></Row>)",      "XMLFields.ValueOutOfRange" },
+        {                                 R"(<Row><level>11</level></Row>)",      "XMLFields.ValueOutOfRange" }, // 글로 적은 값도 범위를 본다
+        {                       R"(<Row><source name="a">extra</source></Row>)",      "XMLFields.ValueUnreadable" }, // 읽는 칸이 없는 글
+        {                                             R"(<Row><marks/></Row>)",          "XMLFields.EmptyList" },
+    };
+    for ( const BadCase& bad : kArrBad )
+    {
+        sw::XMLDocument document;
+        SW_REQUIRE_TRUE( document.parse( bad._pXML ) );
+        sw::ValidationContext context( "Row" );
+        SW_EXPECT_FALSE_MSG( sw::XMLFields::readProperties<sw::ElementFieldSubject>( document.getRoot(), context )._bValid, bad._pXML );
+        SW_EXPECT_TRUE_MSG( sw::ValidationContextTestAccess::countWithLogID( context, bad._pLogID ) == 1u, bad._pXML );
+    }
+}
+
+/**
+ * @brief [ReflectionContainersTest] 적힌 칸 표(`PropertyWrittenSet`)는 파일이 적은 속성 칸 · 자식 원소 칸만 적혔다고 답한다
+ * @details 결함이면 적었는지가 뜻인 판정(숫자 설정의 범위 · 가상 커서)이 원소를 다시 엿보는 손 읽기로 돌아간다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, WrittenSetTellsWhichPropertiesTheFileWrote )
+{
+    sw::XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"(<Row limit="1"><source name="hips"/><clip name="walk"/></Row>)" ) );
+    sw::ValidationContext   context( "Row" );
+    sw::PropertyWrittenSet  written;
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::ElementFieldSubject>( document.getRoot(), context, written );
+    SW_REQUIRE_TRUE_MSG( bRead, context.joinMessages().c_str() );
+    SW_EXPECT_TRUE( written.isWritten( read, read._limit ) ); // 기본값과 같은 값을 적어도 적은 것이다
+    SW_EXPECT_TRUE( written.isWritten( read, read._source ) );
+    SW_EXPECT_TRUE( written.isWritten( read, read._listClip ) );
+    SW_EXPECT_FALSE( written.isWritten( read, read._target ) );
+    SW_EXPECT_FALSE( written.isWritten( read, read._listNode ) );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 값 글 읽기(`readValueText`)는 칸 읽기와 같은 글 코덱으로 수 · 불리언 · 세 수 · 이름을 읽고, 틀린 글은 값을 그대로 둔다
+ * @details 결함이면 종류를 등록 표가 정하는 인자(알림 처리기 인자)가 속성 손 읽기로 돌아간다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, ValueTextReadsBuiltinsAndKeepsTheValueOnFailure )
+{
+    float number = 1.0f;
+    SW_EXPECT_TRUE( sw::XMLFields::readValueText( " 2.5 ", number ) );
+    SW_EXPECT_NEAR( 2.5f, number, 1e-6f );
+    SW_EXPECT_FALSE( sw::XMLFields::readValueText( "fast", number ) );
+    SW_EXPECT_NEAR( 2.5f, number, 1e-6f );
+    bool bFlag = false;
+    SW_EXPECT_TRUE( sw::XMLFields::readValueText( "true", bFlag ) && bFlag );
+    sw::float3 vector{};
+    SW_EXPECT_TRUE( sw::XMLFields::readValueText( "0 0.1 2", vector ) && sw::XMLFields::readValueText( "0,0.1,2", vector ) );
+    SW_EXPECT_NEAR( 0.1f, vector._y, 1e-6f );
+    SW_EXPECT_FALSE( sw::XMLFields::readValueText( "0 1", vector ) );
+    sw::hashed_string name( "old" );
+    SW_EXPECT_TRUE( sw::XMLFields::readValueText( "hips", name ) && name == sw::hashed_string( "hips" ) );
+    SW_EXPECT_FALSE( sw::XMLFields::readValueText( "none", name ) );
+    SW_EXPECT_FALSE( sw::XMLFields::readValueText( "", name ) );
+    SW_EXPECT_TRUE( name == sw::hashed_string( "hips" ) );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 자식 원소 없이 쓰기(`writeEveryAttribute`)는 속성 칸만 쓰고, 그렇게 쓴 원소에 자식을 따로 더한 글도 칸 읽기로 읽힌다
+ */
+SW_TEST_CASE( ReflectionContainersTest, WriteEveryAttributeLeavesChildElementsToTheOwner )
+{
+    sw::ElementFieldSubject subject;
+    subject._limit        = 4;
+    subject._source._name = sw::hashed_string( "hips" );
+    subject._listClip.push_back( sw::ElementRowSubject{} );
+    sw::XMLDocument   document;
+    const sw::XMLNode root = document.appendRoot( "Row" );
+    sw::XMLFields::writeEveryAttribute( root, subject );
+    SW_EXPECT_FALSE( root.findChild().isValid() );
+    const sw::XMLNode source = sw::XMLFields::appendFieldChild( root, subject, subject._source );
+    sw::XMLFields::writeEveryField( source, subject._source );
+    sw::ValidationContext context( "Row" );
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::ElementFieldSubject>( root, context );
+    SW_REQUIRE_TRUE_MSG( bRead, document.saveToString().c_str() );
+    SW_EXPECT_EQUAL( 4, read._limit );
+    SW_EXPECT_TRUE( read._source._name == sw::hashed_string( "hips" ) );
+    SW_EXPECT_TRUE( read._listClip.empty() );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 본문 칸(`PROPERTY( ElementText )`)은 원소의 글을 읽고 쓴다. 빈 본문은 적지 않은 것이고, 본문 칸 이름의 속성은 모르는 이름이다
+ * @details 결함이면 속성과 본문을 함께 가진 원소(타일맵 셀 · 데이터 레이어)가 본문만 손 읽기로 돌아간다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, ElementTextReadsAndWritesTheBody )
+{
+    sw::XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( "<Row name=\"cost\">\n\t1 2\n\t-3\n</Row>" ) );
+    sw::ValidationContext  context( "Row" );
+    sw::PropertyWrittenSet written;
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::ElementTextSubject>( document.getRoot(), context, written );
+    SW_REQUIRE_TRUE_MSG( bRead, context.joinMessages().c_str() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, read._listValue.size() );
+    SW_EXPECT_EQUAL( -3, read._listValue[2] );
+    SW_EXPECT_TRUE( written.isWritten( read, read._listValue ) );
+
+    // 쓴 글을 다시 읽으면 같다. 빈 목록은 본문을 쓰지 않는다.
+    sw::XMLDocument   writtenDocument;
+    const sw::XMLNode root = writtenDocument.appendRoot( "Row" );
+    sw::XMLFields::writeProperties( root, read );
+    sw::ValidationContext rereadContext( "Row" );
+    const auto [reread, bReread] = sw::XMLFields::readProperties<sw::ElementTextSubject>( root, rereadContext );
+    SW_REQUIRE_TRUE_MSG( bReread, writtenDocument.saveToString().c_str() );
+    SW_EXPECT_TRUE( reread._name == sw::hashed_string( "cost" ) && reread._listValue == read._listValue );
+    sw::XMLDocument   emptyDocument;
+    const sw::XMLNode emptyRoot = emptyDocument.appendRoot( "Row" );
+    sw::XMLFields::writeProperties( emptyRoot, sw::ElementTextSubject{} );
+    SW_EXPECT_TRUE( sw::string_view( emptyRoot.getText() ).empty() );
+
+    /** @brief 틀린 원소 하나와 그 읽기가 남길 오류 id 입니다. */
+    struct BadRow
+    {
+        const utf8* _pXML;
+        const utf8* _pLogID;
+    };
+    const BadRow arrBadRow[] = {
+        {           "<Row>1 x</Row>", "XMLFields.ValueUnreadable" }, // 숫자가 아닌 낱말
+        { "<Row listValue=\"1 2\"/>",    "XMLFields.UnknownField" }, // 본문 칸은 속성으로 적지 않는다
+    };
+    for ( const BadRow& bad : arrBadRow )
+    {
+        sw::XMLDocument badDocument;
+        SW_REQUIRE_TRUE( badDocument.parse( bad._pXML ) );
+        sw::ValidationContext badContext( "Row" );
+        SW_EXPECT_FALSE_MSG( sw::XMLFields::readProperties<sw::ElementTextSubject>( badDocument.getRoot(), badContext )._bValid, bad._pXML );
+        SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( badContext, bad._pLogID ) );
+    }
+
+    // 필수 본문 칸의 빈 본문은 빠진 칸이다.
+    sw::XMLDocument blankDocument;
+    SW_REQUIRE_TRUE( blankDocument.parse( "<Row>  </Row>" ) );
+    sw::ValidationContext blankContext( "Row" );
+    SW_EXPECT_FALSE( sw::XMLFields::readProperties<sw::RequiredElementTextSubject>( blankDocument.getRoot(), blankContext )._bValid );
+    SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( blankContext, "XMLFields.RequiredFieldMissing" ) );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 종류 키가 형식을 고르는 줄은 머리 칸과 열린 이름 목록으로 읽고, 열린 이름을 고른 구조체로 다시 읽는다. 품은 줄 목록은 배열 글로 와 같은 입구로 읽힌다
+ * @details JSON 의 열린 이름은 글 · 수 · 불리언은 그 글, 배열 · 객체는 한 줄 JSON 글이다. 결함이면 부하 시나리오 단계처럼 종류마다 칸이 다른 목록이 손 읽기로 돌아간다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, KindKeyedRowReadsItsOpenNamesAsAStruct )
+{
+    const auto [row, bRowRead] = sw::JSONFields::readText<sw::KindKeyedRowSubject>( R"({ "kind": "bone", "name": "hips", "count": 5, "rows": [ { "kind": "leaf", "name": "toe" }, { "kind": "leaf" } ] })", "Row" );
+    SW_REQUIRE_TRUE( bRowRead );
+    SW_EXPECT_TRUE( row._kind == "bone" );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, row._listArgument.size() );
+    SW_EXPECT_TRUE( row._listArgument[0]._name == "name" && row._listArgument[0]._value == "hips" );
+    SW_EXPECT_TRUE( row._listArgument[1]._name == "count" && row._listArgument[1]._value == "5" );
+    SW_EXPECT_TRUE( row._listArgument[2]._name == "rows" );
+
+    // 품은 줄 목록은 배열 글이다 — 같은 줄 형식으로 다시 읽는다.
+    sw::vector<sw::KindKeyedRowSubject> listChild;
+    SW_REQUIRE_TRUE( sw::JSONFields::readListText( row._listArgument[2]._value, "Row.rows", listChild ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listChild.size() );
+    SW_EXPECT_TRUE( listChild[0]._kind == "leaf" && listChild[0]._listArgument.size() == 1 && listChild[1]._listArgument.empty() );
+
+    // 나머지 열린 이름은 종류가 고른 구조체의 칸이다 — 필수 · 범위 · 모르는 이름은 속성 읽기와 같은 오류다.
+    sw::vector<sw::NamedText> listField;
+    listField.push_back( row._listArgument[0] );
+    listField.push_back( row._listArgument[1] );
+    sw::ValidationContext context( "Row" );
+    const auto [params, bParamsRead] = sw::XMLFields::readNamedValues<sw::ElementRowSubject>( "bone", listField, context );
+    SW_REQUIRE_TRUE_MSG( bParamsRead, context.joinMessages().c_str() );
+    SW_EXPECT_TRUE( params._name == sw::hashed_string( "hips" ) && params._count == 5 );
+
+    sw::ValidationContext unknownContext( "Row" );
+    SW_EXPECT_FALSE( sw::XMLFields::readNamedValues<sw::ElementRowSubject>( "bone", row._listArgument, unknownContext )._bValid );
+    SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( unknownContext, "XMLFields.UnknownField" ) );
+
+    SW_EXPECT_LOG( "JSONFields.ExpectedArray" );
+    SW_EXPECT_FALSE( sw::JSONFields::readListText( R"({ "kind": "leaf" })", "Row.rows", listChild ) );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listChild.size() );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 원문 칸(`PROPERTY( RawJSON )`)은 JSON 값을 적힌 형식 그대로 받고 그 값으로 다시 쓴다 — 글의 따옴표 · 불리언 · 배열 · null 이 글로 뭉개지지 않는다
+ * @details 결함이면 이 빌드가 모르는 설정 값(`"true"` 와 `true`)을 다시 쓸 때 형식이 바뀐다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, RawJSONKeepsTheWrittenValue )
+{
+    const auto [read, bRead] = sw::JSONFields::readText<sw::RawJSONSubject>( R"({ "body": { "a": [ 1, "2" ] }, "text": "true", "flag": true, "none": null, "list": [ 1, 2 ] })", "Row" );
+    SW_REQUIRE_TRUE( bRead );
+    SW_EXPECT_EQUAL( sw::string( R"({"a":[1,"2"]})" ), read._body );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, read._listRest.size() );
+    const sw::string arrExpected[] = { R"("true")", "true", "null", "[1,2]" };
+    for ( size_t index = 0; index < SW_COUNT_OF( arrExpected ); ++index )
+    {
+        SW_EXPECT_EQUAL( arrExpected[index], read._listRest[index]._rawJSON );
+    }
+
+    // 배열은 글 처리기의 `1,2` 꼴로 읽히지 않는다. 쓰기는 원문의 값을 싣고, 빈 원문은 키를 쓰지 않는다.
+    for ( const utf8* pRaw : { "[1,2]", R"("true")", "7" } )
+    {
+        sw::RawJSONSubject written;
+        written._body                  = pRaw;
+        const sw::expected<sw::string> text = sw::JSONSerializer::serialize( &written, *sw::RawJSONSubject::StaticType() );
+        SW_REQUIRE_TRUE( text.has_value() );
+        sw::JSONDocument document;
+        SW_REQUIRE_TRUE( document.parse( *text ) );
+        SW_EXPECT_EQUAL( sw::string( pRaw ), document.getRoot().get( "body" ).describe() );
+        const auto [reread, bReread] = sw::JSONFields::readProperties<sw::RawJSONSubject>( document.getRoot(), "Row" );
+        SW_EXPECT_TRUE( bReread && reread._body == written._body );
+    }
+    const sw::RawJSONSubject       blank;
+    const sw::expected<sw::string> blankText = sw::JSONSerializer::serialize( &blank, *sw::RawJSONSubject::StaticType() );
+    SW_REQUIRE_TRUE( blankText.has_value() );
+    SW_EXPECT_TRUE( blankText->find( "body" ) == sw::string::npos );
+
+    SW_EXPECT_LOG( "JSONSerializer.RawTextInvalid" );
+    sw::RawJSONSubject broken;
+    broken._body = "{ x";
+    SW_EXPECT_TRUE( sw::JSONSerializer::serialize( &broken, *sw::RawJSONSubject::StaticType() ).has_value() );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 구조체를 담은 맵 · optional 칸의 값도 같은 키 규칙으로 읽는다 — 멤버 이름이 키(열거자 · 글)이고, 틀린 키 · 모르는 칸 · 빠진 필수 칸은 오류다
+ * @details null 은 값 없음이고, 덮어쓰기 읽기는 이미 있는 optional 값 위에 적은 칸만 얹는다. 새로 읽으면 옛 값이 남지 않는다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, JSONStructMapAndOptionalFollowTheKeyRules )
+{
+    const auto [read, bRead] =
+        sw::JSONFields::readText<sw::StructMapSubject>( R"({ "states": { "Moving": { "count": 2 }, "Idle": { "count": 1, "label": "rest" } }, "names": { "a b": { "count": 7 } }, "choice": { "count": 3, "label": "x" } })", "Row" );
+    SW_REQUIRE_TRUE( bRead );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, read._mapState.size() );
+    const auto idle = read._mapState.find( sw::SampleStatus::Idle );
+    SW_REQUIRE_TRUE( idle != read._mapState.end() );
+    SW_EXPECT_EQUAL( sw::string( "rest" ), idle->second._label );
+    const auto moving = read._mapState.find( sw::SampleStatus::Moving );
+    SW_REQUIRE_TRUE( moving != read._mapState.end() );
+    SW_EXPECT_EQUAL( 2, moving->second._count );
+    SW_EXPECT_EQUAL( sw::string( "none" ), moving->second._label );
+    const auto named = read._mapName.find( sw::string( "a b" ) );
+    SW_REQUIRE_TRUE( named != read._mapName.end() );
+    SW_EXPECT_EQUAL( 7, named->second._count );
+    SW_REQUIRE_TRUE( read._choice.has_value() );
+    SW_EXPECT_EQUAL( 3, read._choice->_count );
+
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({ "choice": { "count": 5 } })" ) );
+    sw::StructMapSubject overlay = read;
+    SW_REQUIRE_TRUE( sw::JSONFields::overlayProperties( document.getRoot(), overlay, "Row" ) );
+    SW_REQUIRE_TRUE( overlay._choice.has_value() );
+    SW_EXPECT_EQUAL( 5, overlay._choice->_count );
+    SW_EXPECT_EQUAL( sw::string( "x" ), overlay._choice->_label );
+    SW_EXPECT_EQUAL( size_t{ 2 }, overlay._mapState.size() );
+    const sw::StructMapSubject defaults{};
+    sw::StructMapSubject       replaced = read;
+    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( document.getRoot(), &replaced, &defaults, *sw::StructMapSubject::StaticType(), "Row" ) );
+    SW_REQUIRE_TRUE( replaced._choice.has_value() );
+    SW_EXPECT_EQUAL( sw::string( "none" ), replaced._choice->_label );
+    SW_EXPECT_TRUE( replaced._mapState.empty() );
+    SW_REQUIRE_TRUE( document.parse( R"({ "choice": null })" ) );
+    SW_REQUIRE_TRUE( sw::JSONFields::overlayProperties( document.getRoot(), overlay, "Row" ) );
+    SW_EXPECT_FALSE( overlay._choice.has_value() );
+
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
+    SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
+    SW_EXPECT_FALSE( sw::JSONFields::readText<sw::StructMapSubject>( R"({ "states": { "Flying": { "count": 1 } } })", "Row" )._bValid );
+    SW_EXPECT_FALSE( sw::JSONFields::readText<sw::StructMapSubject>( R"({ "names": [ { "count": 1 } ] })", "Row" )._bValid );
+    SW_EXPECT_LOG( "JSONFields.UnknownField" );
+    SW_EXPECT_FALSE( sw::JSONFields::readText<sw::StructMapSubject>( R"({ "names": { "a": { "count": 1, "lable": "x" } } })", "Row" )._bValid );
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_EXPECT_FALSE( sw::JSONFields::readText<sw::StructMapSubject>( R"({ "choice": { "label": "x" } })", "Row" )._bValid );
+    SW_EXPECT_LOG( "JSONFields.ExpectedObject" );
+    SW_EXPECT_FALSE( sw::JSONFields::readText<sw::StructMapSubject>( R"({ "choice": 3 })", "Row" )._bValid );
 }
 
 /**

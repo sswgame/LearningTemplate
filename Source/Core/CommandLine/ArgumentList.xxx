@@ -10,7 +10,7 @@
  *                             쿠커 --target-rhi 와 같은 이름이다).
  *
  *          이 표에는 배포에서도 듣는 인자만 둔다. 개발 도구 · 테스트 · 서버의 인자는 읽는 층이 자기 표를 가진다(`EngineDevArgumentList.xxx` · `DevToolsArgumentList.xxx` · `ServerArgumentList.xxx`,
- *          등록은 `CommandLineOptionRegistrar`). 아래 층이 위 층의 인자를 모른다.
+ *          등록은 `CommandLineOptionAutoRegister`). 아래 층이 위 층의 인자를 모른다.
  *
  *          줄 순서 = CommandLineArgument 열거값 = _listArgument 인덱스이고, 이 일치 덕분에 findArgument 가 이름 조회 없이
  *          O(1) 인덱싱으로 끝납니다. initialize() 가 줄마다 이 일치를 확인합니다.
@@ -68,7 +68,7 @@ SW_REGISTER_ARGUMENT( UNATTENDED, false, "unattended" )
 // 작업 풀의 워커 수(범위는 파일 끝 범위 표) — 없으면 쓸 수 있는 코어 수에서 정한다. 부하 시나리오(`load/*`)를 워커 1 · 2 · 4 · 8 로 재서 병렬 효율 기준선을 잡는다(언리얼 `-numberofworkerthreadstouse=`)
 SW_REGISTER_ARGUMENT( WORKERS, 0, "workers" )
 
-// 리플레이(`.swreplay`)를 첫 씬이 서면 튼다(`ReplaySubsystem::startPlayback`). 다른 빌드가 기록했거나 잘린 파일은 받지 않고 종료 코드 11(`LoadError`)로 끝난다(언리얼 `-demorec` 의 재생 짝 `PlayReplay`)
+// 리플레이(`.swreplay`)를 첫 씬이 서면 튼다(`ReplaySubsystem::startPlayback`). 잘린 파일과 배포 구성에서 다른 빌드가 기록한 파일은 받지 않고 종료 코드 11(`LoadError`)로 끝난다. 개발 구성은 다른 빌드의 기록을 경고하고 튼다(x64 기록을 ARM64 서버에서 대조, 언리얼 `-demorec` 의 재생 짝 `PlayReplay`)
 SW_REGISTER_ARGUMENT( REPLAY, CommandLineDiskPath{}, "replay" )
 // 첫 씬이 서면 리플레이 기록을 시작하고, 게임이 끝날 때 이 파일에 쓴다. `-replay` 와 함께 주면 기동을 멈춘다(재생 중에는 기록하지 않는다)
 SW_REGISTER_ARGUMENT( REPLAY_RECORD, CommandLineDiskPath::makeOutput( "Replays" ), "replayRecord" )

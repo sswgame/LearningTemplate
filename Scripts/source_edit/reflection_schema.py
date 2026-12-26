@@ -1,0 +1,168 @@
+"""C++ 선언에서 리플렉션 스키마(형식 · 바탕 · 칸 · 열거형)를 읽는다. 빌드 산출물 없이 개명 · 데이터 이전 · 데이터 이름 검사가 쓴다.
+
+ReflectionParser 의 산출물은 빌드해야 생기고 고치는 중인 선언과 어긋나므로 글을 직접 읽는다. 아는 꼴은 `REFLECT` · `ENUM` 다음의 형식 머리와
+`PROPERTY(...)` 다음의 멤버 선언(`Name = "x"` 를 적은 접근자 함수 포함)뿐이다.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from functools import cached_property
+from typing import Iterator, Mapping
+
+from common.cpp_text import STATE_ONLY_PROPERTY, match_brace, match_paren, strip_comments_and_strings
+
+MARKER = re.compile(r"^[ \t]*(?:REFLECT|ENUM)\s*\(", re.M)
+TYPE_HEAD = re.compile(r"\s*(?:template\s*<[^>]*>\s*)?(struct|class|enum(?:\s+class|\s+struct)?)\s+"
+                       r"(?:(?:SW_\w+|alignas\s*\([^()]*\)|\[\[[^\]]*\]\])\s+)*(\w+)\s*(?:final\s*)?(?::(?!:)\s*([^{;]+?))?\s*\{")
+PROPERTY_OPEN = re.compile(r"\bPROPERTY\s*\(")
+FIELD_DECL = re.compile(r"\s*([\w:<>,\s*&()]+?[\s*&>])\s*([A-Za-z_]\w*)\s*(?=[{=;\[:]|SW_)")   # `타입 이름` 뒤에 초기값 · 배열 · 비트필드 · 스레드 주석 · 끝
+ACCESSOR_DECL = re.compile(r"\s*([\w:<>,\s*&]+?[\s*&>])\s*([A-Za-z_]\w*)\s*\(")   # `Name = "x"` 를 적은 접근자 함수 칸
+EXPLICIT_NAME = re.compile(r'\bName\s*=\s*"([^"]+)"')
+ALIAS_NAME = re.compile(r'\bAlias\s*=\s*"([^"]+)"')
+PAREN_GROUP = re.compile(r"\([^()]*\)")
+CONTAINER_TYPE = re.compile(r"\b(?:vector|array|deque|list|set|map|unordered_set|unordered_map|\w+Vector|\w+Map)\s*<")
+
+
+def make_serialized_name(member: str) -> str:
+    """멤버 이름의 XML 속성 · JSON 키 이름 — `XMLFields::getAttributeName`(Source/Engine/Data/Serialization/XML/XMLFields.cpp) ·
+    `ReflectionNameUtil::makePropertyAttributeName`(Core/ReflectionSchema/ReflectionConstants.h)과 같은 규칙이다. 규칙을 바꾸면 그 함수와 여기를 함께 고친다."""
+    if not member.startswith("_"):
+        return member
+    name = member[1:]
+    if len(name) > 1 and name[0] == "b" and "A" <= name[1] <= "Z":
+        return name[1].lower() + name[2:]
+    return name
+
+
+@dataclass(frozen=True)
+class Field:
+    """`PROPERTY` 칸 하나. `member` 는 C++ 식별자, `name` 은 리플렉션 이름(`Name = "x"` 를 적었으면 그것)이다."""
+
+    member: str
+    name: str
+    cpp_type: str
+    alias: tuple[str, ...] = ()
+    explicit: bool = False
+
+    @property
+    def data_names(self) -> tuple[str, ...]:
+        """데이터에 적힐 수 있는 이름 — 리플렉션 직렬화기(`XMLSerializer`)는 `name`, 속성 스키마 읽기(`XMLFields`)는 머리를 뗀 이름이다."""
+        return (self.name, self.name if self.explicit else make_serialized_name(self.member), *self.alias)
+
+    @cached_property
+    def is_container(self) -> bool:
+        return CONTAINER_TYPE.search(self.cpp_type) is not None
+
+    @cached_property
+    def item_type(self) -> str:
+        """값의 형식 이름(이름공간 · `const` · 포인터를 뗀 것). 컨테이너 · `optional` 이면 마지막 형식 인자의 것이다."""
+        text = self.cpp_type
+        while "<" in text and (CONTAINER_TYPE.search(text) or re.match(r"\s*(?:\w+::)*optional\s*<", text)):
+            text = re.split(r",(?![^<]*>)", text[text.find("<") + 1:text.rfind(">")])[-1]
+        if "<" in text and not re.match(r"\s*(?:\w+::)*(?:unique_ptr|shared_ptr)\s*<", text):
+            return ""   # `AssetRef<T>` · `CatalogKey<T>` 는 참조 글이지 T 를 품지 않는다
+        words = re.findall(r"[A-Za-z_]\w*", text)
+        return next((word for word in reversed(words) if word != "const"), "")
+
+
+@dataclass
+class ReflectedType:
+    name: str
+    path: str
+    bases: list[str]
+    fields: list[Field] = field(default_factory=list)
+    body: tuple[int, int] = (0, 0)   # 선언 글에서 `{` 와 `}` 의 자리(형식 안만 고치는 개명용)
+
+
+@dataclass
+class ReflectedEnum:
+    name: str
+    path: str
+    values: list[str]
+    body: tuple[int, int] = (0, 0)
+
+
+class Schema:
+    def __init__(self) -> None:
+        self.types: dict[str, ReflectedType] = {}
+        self.enums: dict[str, ReflectedEnum] = {}
+        self._field_cache: dict[tuple[str, str, bool], tuple[ReflectedType, Field] | None] = {}   # 다 읽은 뒤에만 묻는다
+
+    @cached_property
+    def field_names(self) -> frozenset[str]:
+        """어느 형식이든 칸이 데이터에 적힐 수 있는 이름(소문자)."""
+        return frozenset(name.lower() for reflected in self.types.values() for item in reflected.fields for name in item.data_names)
+
+    @cached_property
+    def member_names(self) -> frozenset[str]:
+        """어느 형식이든 칸의 리플렉션 이름."""
+        return frozenset(item.name for reflected in self.types.values() for item in reflected.fields)
+
+    def chain(self, type_name: str) -> Iterator[ReflectedType]:
+        """@p type_name 과 그 바탕 형식(가까운 것부터)."""
+        list_pending, set_seen = [type_name], set()
+        while list_pending:
+            name = list_pending.pop(0)
+            if name in set_seen or name not in self.types:
+                continue
+            set_seen.add(name)
+            yield self.types[name]
+            list_pending += self.types[name].bases
+
+    def find_field(self, type_name: str, data_name: str, ignore_case: bool = True) -> tuple[ReflectedType, Field] | None:
+        """데이터 이름 @p data_name 의 칸과 그것을 선언한 형식. 런타임의 이름 대조(`XMLNode::isSameName`)는 대소문자를 가리지 않는다."""
+        key = (type_name, data_name, ignore_case)
+        if key not in self._field_cache:
+            wanted = data_name.lower() if ignore_case else data_name
+            self._field_cache[key] = next(((owner, item) for owner in self.chain(type_name) for item in owner.fields
+                                           if any((name.lower() if ignore_case else name) == wanted for name in item.data_names)), None)
+        return self._field_cache[key]
+
+
+def read_schema(map_source: Mapping[str, str]) -> Schema:
+    """소스 글(저장소 기준 경로 → 글)에서 스키마를 읽는다. 같은 형식 이름이 둘이면 먼저 읽은 것이다(데이터의 원소 이름이 그 둘을 못 가른다)."""
+    schema = Schema()
+    for path in sorted(map_source):
+        raw = map_source[path]
+        if "REFLECT" not in raw and "ENUM" not in raw:
+            continue
+        code = strip_comments_and_strings(raw)
+        for marker in MARKER.finditer(code):
+            head = TYPE_HEAD.match(code, match_paren(code, marker.end() - 1) + 1)
+            if head is None:
+                continue
+            kind, name, bases = head.group(1), head.group(2), head.group(3) or ""
+            body = (head.end() - 1, match_brace(code, head.end() - 1))
+            if kind.startswith("enum"):
+                schema.enums.setdefault(name, ReflectedEnum(name, path, _read_values(code[body[0] + 1:body[1]]), body))
+                continue
+            list_base = [re.sub(r"<.*", "", part.split()[-1]).split("::")[-1] for part in bases.split(",") if part.strip()]
+            schema.types.setdefault(name, ReflectedType(name, path, list_base, _read_members(raw, code, body), body))
+    return schema
+
+
+def _read_values(body: str) -> list[str]:
+    """열거자 이름. `ENUMERATOR( … )` 같은 괄호 안(쉼표 · `=` 가 든다)을 먼저 지운다."""
+    count = 1
+    while count:
+        body, count = PAREN_GROUP.subn(" ", body)
+    return [match.group(1) for part in body.split(",") if (match := re.match(r"\s*([A-Za-z_]\w*)", part))]
+
+
+def _read_members(raw: str, code: str, body: tuple[int, int]) -> list[Field]:
+    list_field = []
+    for match in PROPERTY_OPEN.finditer(code, body[0], body[1]):
+        if STATE_ONLY_PROPERTY.match(code, match.start()):
+            continue
+        close = match_paren(code, match.end() - 1)
+        arguments = raw[match.end():close]
+        named = EXPLICIT_NAME.search(arguments)
+        declaration = FIELD_DECL.match(code, close + 1) or (ACCESSOR_DECL.match(code, close + 1) if named else None)
+        if declaration is None:
+            continue
+        member = declaration.group(2)
+        list_field.append(Field(member, named.group(1) if named else member, " ".join(declaration.group(1).split()),
+                                tuple(ALIAS_NAME.findall(arguments)), named is not None))
+    return list_field

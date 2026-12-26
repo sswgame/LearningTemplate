@@ -7,6 +7,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
+#include "Core/Process/StandardInputReader.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -14,6 +15,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
+#include "Framework/ThreadTestAccess.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"
@@ -24,6 +26,9 @@
     #include <csignal>
     #include <sys/wait.h>
     #include <unistd.h>
+    #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
+        #include "Core/Process/Posix/ScopedPipeSignalBlock.h"
+    #endif
 #else
     #error "Unsupported platform"
 #endif
@@ -266,7 +271,7 @@ SW_TEST_CASE( ProcessTest, DetachedLaunchReturnsWithoutWaiting )
     const sw::AbsolutePath releasePath = sw::test::makeScratchPath( "detached_release.txt" );
     // 셸 줄에 경로를 넣지 않는다 — 작업 폴더를 표식의 폴더로 두고 파일 이름만 쓴다(셸 인용을 이 테스트가 떠안지 않게).
     sw::ProcessParams params;
-    params._workingFolder = sw::PathText::getFolderPart( markerPath.str() );
+    params._workingFolder = sw::PathUtil::getFolderPart( markerPath.str() );
     // 놓아 주기를 1 초 간격으로 10 번 본다(케이스 시한 30 초 안) — 그 안에 오지 않으면 timeout(분리 실행이 기다렸다는 뜻).
 #if defined( SW_PLATFORM_WINDOWS )
     const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath(
@@ -609,6 +614,181 @@ SW_TEST_CASE( ProcessTest, WriteInputToEndedChildKeepsSigpipeDisposition )
     SW_REQUIRE_TRUE( sigaction( SIGPIPE, nullptr, &after ) == 0 );
     SW_EXPECT_TRUE( before.sa_handler == after.sa_handler );
 }
+
+/**
+ * @brief [ProcessTest] `ScopedPipeSignalBlock` 은 범위 동안만 이 스레드의 SIGPIPE 를 막고, 진 쓰기가 낸 신호를 거두며, 나갈 때 앞 마스크로 되돌린다
+ * @details 변이: 신호를 거두지 않으면 마스크를 되돌리는 순간 SIGPIPE 가 전달돼 프로세스가 죽는다.
+ */
+SW_TEST_CASE( ProcessTest, PipeSignalBlockRestoresTheThreadMask )
+{
+    sigset_t beforeMask;
+    SW_REQUIRE_TRUE( pthread_sigmask( SIG_SETMASK, nullptr, &beforeMask ) == 0 );
+    int32 arrPipeFd[2] = { -1, -1 };
+    SW_REQUIRE_TRUE( pipe( arrPipeFd ) == 0 );
+    close( arrPipeFd[0] ); // 읽는 쪽이 없다
+    {
+        sw::ScopedPipeSignalBlock signalBlock;
+        sigset_t                  insideMask;
+        SW_EXPECT_TRUE( pthread_sigmask( SIG_SETMASK, nullptr, &insideMask ) == 0 && sigismember( &insideMask, SIGPIPE ) == 1 );
+        const utf8    byte         = 'x';
+        const ssize_t writtenCount = write( arrPipeFd[1], &byte, 1 );
+        const int32   writeError   = errno;
+        SW_EXPECT_TRUE( writtenCount == -1 && writeError == EPIPE );
+        signalBlock.consumeBrokenPipeSignal( writeError );
+    }
+    close( arrPipeFd[1] );
+    sigset_t afterMask;
+    SW_REQUIRE_TRUE( pthread_sigmask( SIG_SETMASK, nullptr, &afterMask ) == 0 );
+    SW_EXPECT_EQUAL( sigismember( &beforeMask, SIGPIPE ), sigismember( &afterMask, SIGPIPE ) );
+    sigset_t pendingSignal;
+    SW_REQUIRE_TRUE( sigpending( &pendingSignal ) == 0 );
+    SW_EXPECT_EQUAL( 0, sigismember( &pendingSignal, SIGPIPE ) );
+}
+#endif
+
+#if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) // 웹에는 표준 입력 읽기가 없다
+namespace
+{
+    /** @brief 범위 동안 이 프로세스의 표준 입력을 새 파이프로 바꾸고, 나갈 때 되돌립니다. 표준 입력을 읽는 객체보다 먼저 선언합니다. */
+    class ScopedStandardInputPipe
+    {
+    public:
+        ScopedStandardInputPipe()
+            : _bReady{ SW_FALSE }
+        {
+    #if defined( SW_PLATFORM_WINDOWS )
+            _hPrevious = GetStdHandle( STD_INPUT_HANDLE );
+            const bool bReplaced = CreatePipe( &_hRead, &_hWrite, nullptr, 0 ) != FALSE && SetStdHandle( STD_INPUT_HANDLE, _hRead ) != FALSE;
+            _bReady = bReplaced ? SW_TRUE : SW_FALSE;
+    #elif defined( SW_PLATFORM_POSIX )
+            _previousFd            = dup( STDIN_FILENO ); // 표준 입력이 닫힌 채 떴으면 -1 이고, 되돌릴 때도 닫는다
+            int32      arrPipeFd[2] = { -1, -1 };
+            const bool bCreated       = pipe( arrPipeFd ) == 0;
+            _writeFd                = arrPipeFd[1];
+            const bool bReplaced = bCreated && dup2( arrPipeFd[0], STDIN_FILENO ) == STDIN_FILENO;
+            _bReady = bReplaced ? SW_TRUE : SW_FALSE;
+            if ( bCreated && arrPipeFd[0] != STDIN_FILENO )
+                close( arrPipeFd[0] );
+    #else
+        #error "Unsupported platform"
+    #endif
+        }
+        ~ScopedStandardInputPipe()
+        {
+            closeWriteEnd();
+    #if defined( SW_PLATFORM_WINDOWS )
+            SetStdHandle( STD_INPUT_HANDLE, _hPrevious );
+            if ( _hRead != nullptr )
+                CloseHandle( _hRead );
+    #elif defined( SW_PLATFORM_POSIX )
+            if ( _previousFd >= 0 )
+            {
+                (void)dup2( _previousFd, STDIN_FILENO );
+                close( _previousFd );
+            }
+            else
+            {
+                close( STDIN_FILENO );
+            }
+    #else
+        #error "Unsupported platform"
+    #endif
+        }
+        ScopedStandardInputPipe( const ScopedStandardInputPipe& )            = delete;
+        ScopedStandardInputPipe& operator=( const ScopedStandardInputPipe& ) = delete;
+
+        bool isReady() const { return _bReady == SW_TRUE; }
+
+        bool write( sw::string_view text ) const
+        {
+    #if defined( SW_PLATFORM_WINDOWS )
+            DWORD writtenCount = 0;
+            return WriteFile( _hWrite, text.data(), static_cast<DWORD>( text.size() ), &writtenCount, nullptr ) != FALSE && writtenCount == text.size();
+    #elif defined( SW_PLATFORM_POSIX )
+            return ::write( _writeFd, text.data(), text.size() ) == static_cast<ssize_t>( text.size() );
+    #else
+        #error "Unsupported platform"
+    #endif
+        }
+
+        /** @brief 쓰는 끝을 닫습니다 — 읽는 쪽은 남은 바이트 뒤에 EOF 를 봅니다. */
+        void closeWriteEnd()
+        {
+    #if defined( SW_PLATFORM_WINDOWS )
+            if ( _hWrite != nullptr )
+                CloseHandle( _hWrite );
+            _hWrite = nullptr;
+    #elif defined( SW_PLATFORM_POSIX )
+            if ( _writeFd >= 0 )
+                close( _writeFd );
+            _writeFd = -1;
+    #else
+        #error "Unsupported platform"
+    #endif
+        }
+
+    private:
+    #if defined( SW_PLATFORM_WINDOWS )
+        HANDLE _hPrevious{ nullptr };
+        HANDLE _hRead{ nullptr };
+        HANDLE _hWrite{ nullptr };
+    #elif defined( SW_PLATFORM_POSIX )
+        int32 _previousFd{ -1 };
+        int32 _writeFd{ -1 };
+    #else
+        #error "Unsupported platform"
+    #endif
+        uint8 _bReady : 1;
+    };
+} // namespace
+
+/** @brief [StandardInputReaderTest] 줄을 차례로 넘기고, 입력이 끝나면 개행 없는 마지막 줄도 넘긴다(`echo -n quit | server`) */
+SW_TEST_CASE( StandardInputReaderTest, LinesArriveInOrderIncludingTheUnterminatedTail )
+{
+    ScopedStandardInputPipe input;
+    SW_REQUIRE_TRUE( input.isReady() );
+    sw::StandardInputReader reader;
+    reader.start();
+    SW_REQUIRE_TRUE( input.write( "a\nb" ) );
+    input.closeWriteEnd();
+    sw::vector<sw::string> listLine;
+    const bool             bReceived = sw::test::waitUntil( [&reader, &listLine]()
+    {
+        reader.pollLines( listLine );
+        return listLine.size() >= 2;
+    } );
+    SW_REQUIRE_TRUE_MSG( bReceived, "표준 입력의 두 줄이 오지 않았다" );
+    reader.stop();
+    reader.pollLines( listLine );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listLine.size() );
+    SW_EXPECT_EQUAL( sw::string( "a" ), listLine[0] );
+    SW_EXPECT_EQUAL( sw::string( "b" ), listLine[1] );
+}
+
+/**
+ * @brief [StandardInputReaderTest] 상대가 입력을 닫지 않아 읽기가 막혀 있어도 멈춤이 돌아온다
+ * @details 변이: 막힌 읽기를 취소하지 않으면 `stop` 이 읽기 스레드를 기다리다 시한에 치명 오류로 프로세스를 끝낸다. 그래서 자식 프로세스에서 돈다 — 같은 샤드의 남은 케이스와 보고를 잃지 않는다.
+ */
+SW_TEST_CASE( StandardInputReaderTest, StopReturnsWhileTheInputStaysOpen, ._timeout = sw::Duration::fromSeconds( 60 ), ._bIsolated = true )
+{
+    ScopedStandardInputPipe input;
+    SW_REQUIRE_TRUE( input.isReady() );
+    sw::StandardInputReader reader;
+    reader.start();
+    SW_REQUIRE_TRUE( input.write( "ready\n" ) );
+    sw::vector<sw::string> listLine;
+    const bool             bReceived = sw::test::waitUntil( [&reader, &listLine]()
+    {
+        reader.pollLines( listLine );
+        return listLine.empty() == false;
+    } );
+    SW_REQUIRE_TRUE_MSG( bReceived, "표준 입력의 첫 줄이 오지 않았다" );
+    reader.stop(); // 쓰는 끝이 열려 있어 다음 읽기는 막혀 있다
+    SW_REQUIRE_TRUE( input.write( "late\n" ) );
+    reader.pollLines( listLine );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listLine.size() ); // 멈춘 뒤 쓴 줄은 읽지 않는다
+    SW_EXPECT_EQUAL( sw::string( "ready" ), listLine[0] );
+}
 #endif
 
 /**
@@ -758,7 +938,7 @@ SW_TEST_CASE( ProcessTest, EndWithParentChildOffMainThreadIsRefused )
     sw::ProcessParams        params;
     params._bEndWithParent = true;
     bool        bLaunched  = true;
-    std::thread launchThread{ [&]()
+    sw::thread launchThread{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
         sw::Process proc;
         bLaunched = proc.launch( cmd, params );

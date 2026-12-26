@@ -49,22 +49,13 @@ namespace sw
                 return clang_Type_getTemplateArgumentAsType( valueType, 0 );
             }
 
-            /** @brief 한 겹 시퀀스(중첩 · 키 없음)이고 집합이 아니면 true 입니다 — 핸들 · 참조 · 키를 원소로 받을 수 있는 모양입니다. */
-            static bool isFlatOrderedSequence( const ParsedPropertyInfo& prop )
-            {
-                // 집합(`set` · `unordered_set`)은 원소의 순서 · 해시가 있어야 컴파일되는데 핸들 · 참조 · 키에는 둘 다 없다 — 생성 단계에서 막아 C++ 오류 대신 이 오류가 뜨게 한다.
-                // 집합은 표에서 State 역할이 없는 시퀀스다(래퍼 형식과 컴파일 때 대조된다) — 철자("Set")로 가르지 않는다.
-                const ParsedContainerNode& tree = prop._container;
-                return tree._bIsContainer == SW_TRUE && tree._containerKind == ContainerKind::Sequence && tree._keyTypeName.empty() && tree._elementNested == nullptr &&
-                       tree._bInPlaceElementWrite == SW_TRUE;
-            }
-
             /** @brief 값 하나면 그 형식, 한 겹 시퀀스면 원소 형식, 그 밖의 모양이면 무효 형식입니다(핸들 · 참조 · 키를 받을 수 있는 자리). */
             static CXType getValueOrElementType( const ParsedPropertyInfo& prop, const CXType valueType )
             {
                 if ( prop._container._bIsContainer == SW_FALSE )
                     return valueType;
-                return isFlatOrderedSequence( prop ) ? getSequenceElementType( valueType ) : CXType{};
+                // 집합(`set` · `unordered_set`)은 원소의 순서 · 해시가 있어야 컴파일되는데 핸들 · 참조 · 키에는 둘 다 없다 — 생성 단계에서 막아 C++ 오류 대신 이 오류가 뜨게 한다.
+                return prop._container.isFlatOrderedSequence() ? getSequenceElementType( valueType ) : CXType{};
             }
 
             /**

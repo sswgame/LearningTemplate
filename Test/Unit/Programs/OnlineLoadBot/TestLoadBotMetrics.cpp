@@ -3,6 +3,8 @@
 
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+
 #include "Programs/OnlineLoadBot/LoadBotMetrics.h"
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 
@@ -52,6 +54,39 @@ SW_TEST_CASE( LoadBotMetricsTest, PushesAndConnectionsAreCountedSeparately )
     SW_EXPECT_TRUE_MSG( StringUtil::contains( table, "push 9 x1\n" ), table );
     SW_EXPECT_FALSE_MSG( StringUtil::contains( table, "push 8 " ), table ); // 받은 적 없는 푸시 종류는 줄이 없다
     SW_EXPECT_TRUE_MSG( StringUtil::contains( table, "connections opened 2 failed 1 closed 1" ), table );
+}
+
+/**
+ * @brief [LoadBotMetricsTest] 보고서 JSON 은 규모(봇 수) · 버린 도착 · 연결 실패와 서버의 상주 메모리 처음 · 끝을 싣는다 — 부하 예산 비교기가 이 칸으로 규모를 가른다
+ */
+SW_TEST_CASE( LoadBotMetricsTest, ReportCarriesScaleAndResidentMemory )
+{
+    LoadBotMetrics metrics;
+    metrics.recordDroppedArrival();
+    metrics.recordConnection( false );
+    LoadBotServerStats serverStats;
+    serverStats._residentStartBytes = 1000;
+    serverStats._residentEndBytes   = 2500;
+    metrics.setServerStats( serverStats );
+    LoadBotScenario scenario;
+    scenario._botCount           = 400;
+    const expected<string> report = metrics.formatJSON( scenario, Duration::zero() );
+    SW_REQUIRE_TRUE( report.has_value() );
+    JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( *report, "<report>" ) );
+    const JSONValue root   = document.getRoot();
+    const JSONValue server = root.get( "_server" );
+    int64           value  = 0;
+    SW_EXPECT_TRUE( root.readMember( "_botCount", Requirement::Required, value ) );
+    SW_EXPECT_EQUAL( int64( 400 ), value );
+    SW_EXPECT_TRUE( root.readMember( "_droppedArrivalCount", Requirement::Required, value ) );
+    SW_EXPECT_EQUAL( int64( 1 ), value );
+    SW_EXPECT_TRUE( root.get( "_connection" ).readMember( "_failed", Requirement::Required, value ) );
+    SW_EXPECT_EQUAL( int64( 1 ), value );
+    SW_EXPECT_TRUE( server.readMember( "_residentStartBytes", Requirement::Required, value ) );
+    SW_EXPECT_EQUAL( int64( 1000 ), value );
+    SW_EXPECT_TRUE( server.readMember( "_residentEndBytes", Requirement::Required, value ) );
+    SW_EXPECT_EQUAL( int64( 2500 ), value );
 }
 
 SW_TEST_FILE_END()

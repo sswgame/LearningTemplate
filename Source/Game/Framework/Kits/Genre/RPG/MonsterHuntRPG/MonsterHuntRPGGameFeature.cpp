@@ -7,5 +7,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( MonsterHuntRPG, &activateCatalogFeature<MonsterHuntCatalog, RecipeCatalog> );
+    SW_GAME_FEATURE( MonsterHuntRPG, &GameFeatureScope::activateCatalogFeature<MonsterHuntCatalog, RecipeCatalog> );
 } // namespace sw

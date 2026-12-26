@@ -55,8 +55,8 @@ namespace
         [[nodiscard]] bool setUp()
         {
             (void)_domain.makeDiskFolder( "ghosthunt/data" ); // 폴더만 만든다
-            return FileUtil::writeFile( _domain.makeDiskPath( "data/ghost_hunt/mansion.areas.xml" ), kGhostHuntGameModeAreas ).has_value() &&
-                   FileUtil::writeFile( _domain.makeDiskPath( "data/ghost_hunt/mansion.loot.xml" ), kGhostHuntGameModeLoot ).has_value() &&
+            return FileUtil::writeFile( _domain.makeDiskPath( "definitions/ghost_hunt/mansion.areas.xml" ), kGhostHuntGameModeAreas ).has_value() &&
+                   FileUtil::writeFile( _domain.makeDiskPath( "definitions/ghost_hunt/mansion.loot.xml" ), kGhostHuntGameModeLoot ).has_value() &&
                    _catalog.loadFromDetachedText( kGhostHuntGameModeXML, "GhostHuntGameModeTest" ) && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<GhostCatalog>( &_catalog ) && _scope.registerBorrowed<const ItemCatalog>( &_items );
         }
 
@@ -64,8 +64,8 @@ namespace
         {
             GhostHuntGameModeComponent* pDirector = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GhostHuntGameModeComponent>();
             const bool                  bSet      = pDirector != nullptr && PropertyTestUtil::applyText( *pDirector, "_startRoom", pStartRoom ) &&
-                              PropertyTestUtil::applyText( *pDirector, "_areaGraph", test::ScopedScratchDomain::makeID( "data/ghost_hunt/mansion.areas.xml" ).str() ) &&
-                              PropertyTestUtil::applyText( *pDirector, "_lootCatalog", test::ScopedScratchDomain::makeID( "data/ghost_hunt/mansion.loot.xml" ).str() ) && PropertyTestUtil::applyText( *pDirector, "_resultHold", "1000" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_areaGraph", test::ScopedScratchDomain::makeID( "definitions/ghost_hunt/mansion.areas.xml" ).str() ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_lootCatalog", test::ScopedScratchDomain::makeID( "definitions/ghost_hunt/mansion.loot.xml" ).str() ) && PropertyTestUtil::applyText( *pDirector, "_resultHold", "1000" ) &&
                               PropertyTestUtil::applyText( *pDirector, "_hurtSound", "GhostHuntHurt" ) && PropertyTestUtil::applyText( *pDirector, "_coinsSound", "GhostHuntCoins" ) &&
                               PropertyTestUtil::applyText( *pDirector, "_wonSound", "GhostHuntWon" ) && PropertyTestUtil::applyText( *pDirector, "_lostSound", "GhostHuntLost" );
             return bSet ? pDirector : nullptr; // 결과 유지 시간이 길어 미니게임 흐름이 없는 테스트가 끝내기를 부르지 않는다

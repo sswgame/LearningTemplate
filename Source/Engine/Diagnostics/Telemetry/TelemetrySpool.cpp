@@ -22,7 +22,7 @@ namespace sw
         {
             static bool isSpoolFile( string_view path )
             {
-                const string name{ PathText::getFileNamePart( path ) };
+                const string name{ PathUtil::getFileNamePart( path ) };
                 return StringUtil::startsWith( name, TelemetrySpool::kFilePrefix ) && StringUtil::endsWith( name, TelemetrySpool::kExtension );
             }
 
@@ -320,7 +320,7 @@ namespace sw
         if ( dropCount == 0 )
             return;
         vector<uint8> listRemoved; // 실패는 removeFile 이 경고로 남긴다
-        (void)engine::removePaths( span<const AbsolutePath>( _listClosedFile.data(), dropCount ), engine::PathRemovalKind::File, listRemoved );
+        (void)engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( _listClosedFile.data(), dropCount ), engine::PathRemovalKind::File, listRemoved );
         _listClosedFile.erase( _listClosedFile.begin(), _listClosedFile.begin() + static_cast<ptrdiff_t>( dropCount ) );
     }
 
@@ -396,7 +396,7 @@ namespace sw
         VectorUtil::removeIf( listFile, []( const AbsolutePath& path )
         { return FileUtil::exists( path ) == false; } );
         vector<uint8> listRemoved;
-        _stats._removedFiles += engine::removePaths( listFile, engine::PathRemovalKind::File, listRemoved );
+        _stats._removedFiles += engine::PathRemovalUtil::removePaths( listFile, engine::PathRemovalKind::File, listRemoved );
         _listClosedFile.clear();
         if ( _currentFile.empty() == false )
             ++_fileIndex;

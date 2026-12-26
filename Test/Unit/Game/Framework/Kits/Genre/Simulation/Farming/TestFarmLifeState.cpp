@@ -2,6 +2,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
+#include "Framework/TestTags.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeState.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeCatalog.h"
@@ -21,7 +22,7 @@ namespace
         static constexpr const utf8* kItemXML = R"(<ItemCatalog>
             <Item id="herb" maxStack="99"/><Item id="berry" maxStack="99"/><Item id="sardine" maxStack="99"/><Item id="catfish" maxStack="99"/>
             <Item id="stone" maxStack="99"/><Item id="gem" maxStack="99"/><Item id="jam" maxStack="99"/><Item id="hay" maxStack="99"/>
-            <Item id="egg" maxStack="99"/><Item id="large_egg" maxStack="99"/><Item id="bouquet" maxStack="9"/><Item id="ring" maxStack="1"/>
+            <Item id="egg" maxStack="99" tags="Test.Produce.Egg"/><Item id="large_egg" maxStack="99" tags="Test.Produce.Egg" quality="1"/><Item id="bouquet" maxStack="9"/><Item id="ring" maxStack="1"/>
         </ItemCatalog>)";
 
         static constexpr const utf8* kLifeXML = R"(<FarmLifeCatalog>
@@ -39,11 +40,13 @@ namespace
 
         static constexpr const utf8* kReputationXML = R"(<ReputationCatalog>
             <Faction id="chicken" min="0" max="200" start="0"><Activity id="pet" points="10" perDay="1"/><Activity id="feed" points="5" perDay="1"/></Faction>
-            <Faction id="neighbor" min="0" max="100" start="0"><Activity id="gift" points="8" perDay="1"/><Taste item="sardine" points="12"/></Faction>
+            <Faction id="neighbor" min="0" max="100" start="0"><Activity id="gift" points="8" perDay="1"/><Taste item="sardine" points="12"/><Taste tag="Test.Produce" minQuality="1" points="10"/></Faction>
         </ReputationCatalog>)";
 
         static constexpr const utf8* kRecipeXML = R"(<RecipeCatalog>
             <Recipe id="jam" station="station" time="120" known="true"><In item="berry"/><Out item="jam"/></Recipe>
+            <Recipe id="fine_whisk" station="whisk" time="60" known="true"><InTag tag="Test.Produce.Egg" minQuality="1"/><Out item="jam" count="2"/></Recipe>
+            <Recipe id="whisk" station="whisk" time="60" known="true"><In item="egg"/><Out item="jam"/></Recipe>
         </RecipeCatalog>)";
 
         ItemCatalog       _items;
@@ -56,6 +59,7 @@ namespace
             : _bLoaded{ SW_FALSE }
         {
             (void)test::declareTestFlag( "farmTestBridge" );
+            (void)test::declareTestTag( "Test.Produce.Egg" );
             const bool bLoaded = _items.loadFromDetachedText( kItemXML, "FarmLifeTest" ) && _life.loadFromDetachedText( kLifeXML, "FarmLifeTest" ) &&
                        _reputation.loadFromDetachedText( kReputationXML, "FarmLifeTest" ) && _recipes.loadFromDetachedText( kRecipeXML, "FarmLifeTest" );
             _bLoaded           = bLoaded ? SW_TRUE : SW_FALSE;
@@ -90,7 +94,7 @@ SW_TEST_CASE( FarmLifeTest, FishingFollowsHourWeatherAndBiteWindow )
 
     SW_REQUIRE_TRUE( state.castLine( data._life, spring, 8, false, 7 ) );
     state.updateFishing( 3.0f );
-    SW_REQUIRE_TRUE( state._fishPhase == FarmFishPhase::Bite );
+    SW_REQUIRE_TRUE( state._fishLine.isOpen() );
     const optional<hashed_string> fish = state.reelIn( bag, 2 );
     SW_REQUIRE_TRUE( fish.has_value() );
     SW_EXPECT_TRUE( *fish == hashed_string( "sardine" ) );
@@ -108,10 +112,10 @@ SW_TEST_CASE( FarmLifeTest, FullBagKeepsTheFishOnTheLine )
     SW_REQUIRE_EQUAL( bag.addItem( hashed_string( "herb" ), 1 ), 1 );
     SW_REQUIRE_TRUE( state.castLine( data._life, hashed_string( "Spring" ), 8, false, 7 ) );
     state.updateFishing( 3.0f );
-    SW_REQUIRE_TRUE( state._fishPhase == FarmFishPhase::Bite );
+    SW_REQUIRE_TRUE( state._fishLine.isOpen() );
 
     SW_EXPECT_FALSE( state.reelIn( bag, 1 ).has_value() );
-    SW_EXPECT_TRUE( state._fishPhase == FarmFishPhase::Bite );
+    SW_EXPECT_TRUE( state._fishLine.isOpen() );
     SW_EXPECT_EQUAL( state._fishCaught, 0 );
 
     SW_REQUIRE_TRUE( bag.consumeItem( hashed_string( "herb" ), 1 ) );
@@ -229,6 +233,38 @@ SW_TEST_CASE( FarmLifeTest, YieldBonusAddsToMachineAndAnimalOutput )
     SW_EXPECT_FALSE( state.collectMachine( data._recipes, station, full, 420, 2 ) );
     SW_EXPECT_EQUAL( full.getItemCount( hashed_string( "jam" ) ), 98 );
     SW_EXPECT_TRUE( state.findMachine( station ) != nullptr );
+}
+
+/** @brief [FarmLifeTest] 품질이 맞는 재료가 있으면 먼저 적은 태그 레시피가 그것만 쓰고, 보통 재료는 다음 레시피로 간다. 태그 취향의 선물은 그 점수다 */
+SW_TEST_CASE( FarmLifeTest, QualityPicksTheRecipeAndTheGiftPoints )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState       state;
+    ReputationState     reputation( data._reputation );
+    Inventory           bag( data._items, 12 );
+    const hashed_string station( "whisk" );
+    const hashed_string egg( "egg" );
+    const hashed_string largeEgg( "large_egg" );
+    const hashed_string product( "jam" );
+    (void)bag.addItem( egg, 1 );
+    (void)bag.addItem( largeEgg, 2 );
+
+    SW_REQUIRE_TRUE( state.startMachine( data._recipes, station, bag, 100 ) );
+    SW_EXPECT_EQUAL( bag.getItemCount( egg ), 1 );
+    SW_EXPECT_EQUAL( bag.getItemCount( largeEgg ), 1 );
+    SW_REQUIRE_TRUE( state.collectMachine( data._recipes, station, bag, 160, 0 ) );
+    SW_EXPECT_EQUAL( bag.getItemCount( product ), 2 );
+
+    const hashed_string neighbor( "neighbor" );
+    SW_EXPECT_TRUE( state.give( data._life.getFamily(), neighbor, largeEgg, reputation, bag, 1 ) == FarmGiftResult::Gifted );
+    SW_EXPECT_EQUAL( reputation.getValue( neighbor ), 10 );
+    SW_EXPECT_EQUAL( bag.getItemCount( largeEgg ), 0 );
+
+    SW_REQUIRE_TRUE( state.startMachine( data._recipes, station, bag, 200 ) );
+    SW_EXPECT_EQUAL( bag.getItemCount( egg ), 0 );
+    SW_REQUIRE_TRUE( state.collectMachine( data._recipes, station, bag, 260, 0 ) );
+    SW_EXPECT_EQUAL( bag.getItemCount( product ), 3 );
 }
 
 SW_TEST_CASE( FarmLifeTest, EatingFoodConsumesOneAndReturnsStamina )

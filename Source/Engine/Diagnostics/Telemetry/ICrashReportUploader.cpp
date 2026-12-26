@@ -37,7 +37,7 @@ namespace sw
             /** @brief 파일의 multipart 필드 이름 — 덤프는 미니덤프 엔드포인트들이 받는 이름이다. */
             static string makeFieldName( string_view fileName )
             {
-                if ( PathText::hasExtension( fileName, ".dmp" ) )
+                if ( PathUtil::hasExtension( fileName, ".dmp" ) )
                     return "upload_file_minidump";
                 string field( "attachment_" );
                 field += fileName;
@@ -56,8 +56,9 @@ namespace sw
     {
         using Internal = ICrashReportUploaderInternal;
         HTTPClientRequest request;
-        request._method = HTTPMethod::Post;
-        request._url    = _endpoint;
+        request._method  = HTTPMethod::Post;
+        request._url     = _endpoint;
+        request._timeout = kUploadTimeout;
         StringBuilder<constant::buffer::kMax128> contentType;
         contentType.appendFormat( "multipart/form-data; boundary=%#", kBoundary );
         request._listHeader.push_back( HTTPHeader{ "Content-Type", contentType.toString() } );
@@ -74,7 +75,7 @@ namespace sw
                 SW_LOG_WARNING_ID( "CrashReportUploader.FileUnreadable", "Crash report '%#': '%#' could not be read - not sent", payload._sessionID.c_str(), path.str() );
                 return TelemetryUploadResult::Failed;
             }
-            const string fileName{ PathText::getFileNamePart( path.str() ) };
+            const string fileName{ PathUtil::getFileNamePart( path.str() ) };
             Internal::appendPartHeader( request._bodyBytes, Internal::makeFieldName( fileName ), fileName, "application/octet-stream" );
             request._bodyBytes.append( bytes.data(), bytes.size() );
             request._bodyBytes.append( "\r\n" );

@@ -13,6 +13,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
@@ -35,7 +36,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 하늘 · 안개 · 표면 변형 그리기 상태다.
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        SW_SUBSYSTEM_NAME( "SceneEnvironmentSubsystem" );
+        SW_SUBSYSTEM_NAME( "SceneEnvironmentSubsystem", MemoryTag::Scene );
 
         explicit SceneEnvironmentSubsystem( GameObjectManager& manager );
 
@@ -46,8 +47,14 @@ namespace sw
         [[nodiscard]] static bool isEnvironmentTimeFrozen();
         /** @brief 환경 시간과 기준 시점(게임 카메라)을 이번 프레임의 값으로 씁니다. 결정적 실행(`isEnvironmentTimeFrozen`)이면 시간은 멈춘다. */
         void update( GameSeconds deltaTime ) override;
-        /** @brief 표면 변형 값과 전역 머티리얼 값을 비웁니다. */
+        /** @brief 표면 변형 값과 전역 머티리얼 값을 비우고 새 정체성을 받습니다. */
         void onSceneCleared() override;
+
+        /**
+         * @brief 지금 담긴 씬 내용의 정체성입니다. 씬을 비울 때마다 바뀐다.
+         * @details 프레임을 넘어 쌓이는 월드 공간 렌더 상태(`WaterRippleRenderer`)가 이것으로 지난 씬의 것을 버린다. 환경 시간은 비울 때 0 으로 돌아가도 새 씬이 앞 시간을 금방 넘어 구별하지 못한다.
+         */
+        const IdentityToken& getIdentity() const { return _identity; }
 
         /** @brief 표면 변형 값을 씁니다(텍스처가 선 뒤 — `SurfaceDeformSubsystem::update`). */
         void setSurfaceDeform( const SurfaceDeformBinding& binding );
@@ -70,6 +77,7 @@ namespace sw
 
     private:
         const GameObjectManager&                _manager;
+        IdentityToken                           _identity; ///< `getIdentity`
         SurfaceDeformBinding                    _surfaceDeform;
         float4                                  _environment;      ///< `MaterialGlobals::_environment`
         shared_ptr<MaterialParameterCollection> _globalParameters; ///< 전역 값을 먹이는 묶음(쥔 동안 런타임 값이 산다)

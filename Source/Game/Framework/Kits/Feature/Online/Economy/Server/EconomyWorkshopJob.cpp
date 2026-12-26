@@ -27,7 +27,7 @@ namespace sw
             static constexpr const utf8* kIdempotencyScope = "item";
 
             // 분개 사유다. 모두 `LedgerStore::kWorkshopReasonPrefix` 로 시작해 운영 롤백이 값만 되돌리지 못한다. 마모는 값이 없어 분개를 쓰지 않는다
-            static constexpr EnumArray<EconomyWorkshopAction, const utf8*> kArrReason = makeKeyedEnumTable<EconomyWorkshopAction, const utf8*>( {
+            static constexpr EnumArray<EconomyWorkshopAction, const utf8*> kArrReason = EnumArray<EconomyWorkshopAction, const utf8*>::makeKeyed( {
                 {EconomyWorkshopAction::Enhance, "item.enhance"},
                 { EconomyWorkshopAction::Evolve,  "item.evolve"},
                 {EconomyWorkshopAction::Devolve, "item.devolve"},
@@ -211,6 +211,7 @@ namespace sw
                 request.addPosting( target._account, LedgerHolder::makeSink(), target._item._assetID, 1 );
                 request.addPosting( LedgerHolder::makeMint(), target._account, form->_assetID, 1 );
                 request._listMintItem.push_back( *form );
+                request._previousFormID           = target._item._assetID;
                 const EconomyServiceResult staged = stageLedger( target, request, inoutTransaction, outReply );
                 if ( staged == EconomyResult::Ok )
                     outReply._item = std::move( *form );

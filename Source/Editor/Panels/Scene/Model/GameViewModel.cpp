@@ -3,13 +3,13 @@
 #include "Editor/Panels/Scene/Model/GameViewModel.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Dev/Tools/Client/DebugDraw/DebugDrawCanvasOverlay.h"
 
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
-#include "Editor/Viewport/ViewportInputOverlay.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
@@ -49,7 +49,7 @@ namespace sw::editor
 
     void GameViewModel::refreshNoCameraHint()
     {
-        Scene*                 pScene      = editor::getActiveScene();
+        Scene*                 pScene      = editor::EditorSceneUtil::getActiveScene();
         const CameraComponent* pGameCamera = pScene != nullptr ? pScene->getActiveGameCamera() : nullptr;
         _bNoCameraHintShown                = CameraRegistry::isUsableCamera( pGameCamera ) == false;
     }
@@ -92,11 +92,12 @@ namespace sw::editor
     void GameViewModel::setDebugDrawShown( bool bShown )
     {
         DebugDrawCanvasOverlay::setGameViewOverlayEnabled( bShown );
-        const utf8*                    pCommand = bShown ? "gv_debugDrawGameView 1" : "gv_debugDrawGameView 0";
-        EditorNetPlaySessionSubsystem& session  = editor::getSubsystem<EditorNetPlaySessionSubsystem>();
+        StringBuilder<constant::buffer::kMax64> command;
+        command.appendFormat( "%# %#", SW_GLOBAL_VARIABLE_NAME( gv_debugDrawGameView ), bShown ? 1 : 0 );
+        EditorNetPlaySessionSubsystem& session = editor::getSubsystem<EditorNetPlaySessionSubsystem>();
         for ( int32 processIndex = 0; processIndex < session.getProcessCount(); ++processIndex )
         {
-            (void)session.sendProcessCommand( processIndex, pCommand ); // 끝난 프로세스는 false — 받을 쪽이 없다
+            (void)session.sendProcessCommand( processIndex, command.view() ); // 끝난 프로세스는 false — 받을 쪽이 없다
         }
     }
 
@@ -116,23 +117,23 @@ namespace sw::editor
         return true;
     }
 
-    ViewportInputOverlay* GameViewModel::findInputOverlay()
+    ViewportInputOverlayConfig* GameViewModel::findInputOverlay()
     {
         ViewportInputOverlaySubsystem* const pOverlay = editor::findSubsystem<ViewportInputOverlaySubsystem>();
-        return pOverlay != nullptr ? &pOverlay->_overlay : nullptr;
+        return pOverlay != nullptr ? &pOverlay->_config : nullptr;
     }
-    const ViewportInputOverlayState* GameViewModel::gatherInputOverlay( const ViewportInputOverlay& overlay )
+    const ViewportInputOverlayState* GameViewModel::gatherInputOverlay( const ViewportInputOverlayConfig& config )
     {
         const InputSubsystem* const pInput = editor::findSubsystem<InputSubsystem>();
-        if ( pInput == nullptr || overlay._bEnabled == SW_FALSE )
+        if ( pInput == nullptr || config._bEnabled == SW_FALSE )
             return nullptr;
-        ViewportInputOverlayState::gather( *pInput, overlay._bShowCommandHistory == SW_TRUE, _inputOverlayState );
+        ViewportInputOverlayState::gather( *pInput, config._bShowCommandHistory == SW_TRUE, _inputOverlayState );
         return &_inputOverlayState;
     }
 
     bool GameViewModel::findCameraPosition( float3& outPosition )
     {
-        const Scene*           pScene  = editor::getActiveScene();
+        const Scene*           pScene  = editor::EditorSceneUtil::getActiveScene();
         const CameraComponent* pCamera = pScene != nullptr ? pScene->getActiveGameCamera() : nullptr;
         if ( pCamera == nullptr )
             return false;

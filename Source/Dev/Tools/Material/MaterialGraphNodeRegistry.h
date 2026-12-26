@@ -27,7 +27,8 @@ namespace sw
         Float3  = 3,
         Float4  = 4,
         Any,    ///< 이어진 입력의 가장 큰 형식을 따른다(float 는 어느 벡터로든 넓어진다). 다른 크기의 벡터가 섞이면 오류다
-        String, ///< 이름 · 경로 설정(수치가 아니다)
+        String, ///< 이름 · 글 설정(수치가 아니다)
+        Asset,  ///< 에셋 참조 설정(`guid:<32자>` 나 경로). 컴파일이 지금 경로로 풀고 편집기는 경로로 보인다
     };
 
     /** @brief 노드 종류가 컴파일에서 맡는 역할입니다. */
@@ -100,7 +101,7 @@ namespace sw
          * @param pSource 이 종류를 선언한 팩 파일(`*.matnodes.xml`). 엔진 등록은 빈 글
          * @param domain 둘 수 있는 그래프(`MaterialGraphNodeDomain`)
          * @details `noexcept`: 정적 초기화에서 불린다. 글 해석은 자리(`find` 결과)를 확인한 뒤에만 `substr` 해 `out_of_range` 가 나지 않고, 틀린 선언은 던지지 않고 `findProblem` 에 남긴다.
-         *          남는 길은 구독 등록의 메모리 부족뿐이다(`StaticRegistrarSite`).
+         *          남는 길은 구독 등록의 메모리 부족뿐이다(`StaticAutoRegisterSite`).
          */
         MaterialGraphNodeKind( const utf8* pName, const utf8* pCategory, const utf8* pInputs, const utf8* pOutputs, const utf8* pSettings, const utf8* pParameter, MaterialGraphNodeRole role,
                                const utf8* pInclude = "", const utf8* pSource = "", MaterialGraphNodeDomain domain = MaterialGraphNodeDomain::Any ) noexcept;

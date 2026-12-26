@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
@@ -19,8 +19,6 @@
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleActivityRegistry.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSaveState.h"
-
-#include <mutex>
 
 namespace sw
 {
@@ -34,7 +32,7 @@ namespace sw
     class ScheduleSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ScheduleSubsystem" );
+        SW_SUBSYSTEM_NAME( "ScheduleSubsystem", MemoryTag::Game );
 
         mutex                                         _mutex;
         vector<const ScheduleSimulation*> _listSystem SW_GUARDED_BY( _mutex );
@@ -179,7 +177,7 @@ namespace sw
         _pCatalog = &catalog;
         _settings = settings;
         if ( _settings._clock._listSeason.empty() ) // `WorldClockRules::_listSeason` 의 계약(계절 없음 = 이름 하나)을 시계와 똑같이 따른다
-            _settings._clock._listSeason.push_back( hashed_string( "Default" ) );
+            _settings._clock._listSeason.push_back( hashed_string( WorldClockRules::kNoSeasonName ) );
         _minute = absoluteMinute;
         _defaultLocator.initialize( catalog );
         _flagsRevision = _services._pFlags != nullptr ? _services._pFlags->getRevision() : 0;
@@ -821,7 +819,7 @@ namespace sw
                 {
                     const uint32    hash   = RandomMix::hashCoord( day, hopStart, _settings._seed ^ npcKey );
                     const float32   angle  = RandomMix::toUnitFloat( hash ) * ( 2.0f * MathUtil::kPi );
-                    const float32   length = radius * ::sqrtf( RandomMix::toUnitFloat( RandomMix::mix32( hash ) ) );
+                    const float32   length = radius * MathUtil::sqrt( RandomMix::toUnitFloat( RandomMix::mix32( hash ) ) );
                     ScheduleSegment hop    = segment;
                     hop._startMinute       = hopStart;
                     hop._endMinute         = MathUtil::min( endMinute, hopStart + stepMinutes );
@@ -935,18 +933,14 @@ namespace sw
     ScheduleConditionContext ScheduleSimulation::makeContext( int32 npcIndex, int32 day, uint32 chanceKey ) const
     {
         const ScheduleConditionSchema& conditionSchema = _pCatalog->getConditionSchema();
-        const WorldClockRules&         clock           = _settings._clock;
         ScheduleConditionContext       context;
-        context._pFlags       = _services._pFlags;
-        context._pNPCTags     = &_listNPC[static_cast<size_t>( npcIndex )]._tags;
-        context._pWorldTags   = _services._pWorldTags;
-        context._weather      = _weather;
-        context._day          = day;
-        context._dayOfSeason  = day % clock._daysPerSeason + 1;
-        context._affinity     = _listNPC[static_cast<size_t>( npcIndex )]._affinity;
-        context._pSeasonOrder = &clock._listSeason;
-        context._season       = clock._listSeason[static_cast<size_t>( ( day / clock._daysPerSeason ) % static_cast<int32>( clock._listSeason.size() ) )];
-        context._chanceKey    = mixKey( chanceKey, _settings._seed );
+        context.fillFromDay( _settings._clock, day );
+        context._pFlags     = _services._pFlags;
+        context._pNPCTags   = &_listNPC[static_cast<size_t>( npcIndex )]._tags;
+        context._pWorldTags = _services._pWorldTags;
+        context._weather    = _weather;
+        context._affinity   = _listNPC[static_cast<size_t>( npcIndex )]._affinity;
+        context._chanceKey  = mixKey( chanceKey, _settings._seed );
         if ( conditionSchema._listWeekday.empty() == false )
             context._weekday = conditionSchema._listWeekday[static_cast<size_t>( day % static_cast<int32>( conditionSchema._listWeekday.size() ) )];
         return context;

@@ -193,7 +193,7 @@ namespace sw
         bool isRanged() const { return _magazine > 0; }
     };
 
-    /** @brief 방어구 조각 하나입니다. `<Stats>` 의 값은 스킬 포인트입니다(이름은 `<Skill id>`). */
+    /** @brief 방어구 조각 하나입니다. `<Stats>` 의 값은 스킬 포인트입니다. 이름은 앞에 적은 `<Skill id>` 이고 모르는 이름은 읽기 오류입니다. */
     REFLECT()
     struct BeastHuntArmorDef
     {
@@ -209,14 +209,28 @@ namespace sw
         StatBlock _points{};
     };
 
-    /** @brief 방어구 스킬 하나입니다. 포인트 `perLevel` 마다 한 단계, 효과는 단계 × `value` 입니다. */
+    /** @brief 방어구 스킬이 바꾸는 값입니다(`BeastHuntEffects` 의 칸). */
+    ENUM()
+    enum class BeastHuntSkillEffect : uint8
+    {
+        Attack = 0, ///< 주는 피해 비율
+        Guard,      ///< 받는 피해를 줄이는 비율
+        Sharpness,  ///< 예리도 비율
+        Trapper,    ///< 덫 비율
+        Health,     ///< 최대 체력
+        Carve       ///< 갈무리 횟수
+    };
+
+    /** @brief 방어구 스킬 하나입니다(`<Skill id="attack" effect="Attack" …/>`). 포인트 `perLevel` 마다 한 단계, 효과는 단계 × `value` 입니다. */
     REFLECT()
     struct BeastHuntSkillDef
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string _id{}; ///< 효과 이름: attack · guard · sharpness · trapper · carve · health
+        hashed_string _id{}; ///< `<Stats>` 가 포인트를 적는 이름이다
+        PROPERTY( Required )
+        BeastHuntSkillEffect _effect{ BeastHuntSkillEffect::Attack };
         PROPERTY( Min = 1 )
         int32 _perLevel{ 2 };
         PROPERTY( Min = 1 )
@@ -266,7 +280,7 @@ namespace sw
     /**
      * @brief 출발 전 식사 하나입니다. `<Stats>` 는 스킬 포인트, `<Cost item count/>` 는 야영지에서 요리할 때 쓰는 재료입니다.
      * @details 재료가 있는 식사는 요리해야 고를 수 있습니다. `duration` 은 사냥 중에만 흐르는 효과 시간이며 0 이면 한 사냥 내내입니다.
-     *          시간제 식사는 최대 체력(`health`)을 줄 수 없습니다(효과가 끝날 때 체력 상한이 바뀌지 않게).
+     *          시간제 식사는 최대 체력(`BeastHuntSkillEffect::Health`)을 줄 수 없습니다(효과가 끝날 때 체력 상한이 바뀌지 않게).
      */
     REFLECT()
     struct BeastHuntMealDef
@@ -516,7 +530,7 @@ namespace sw
         friend class XMLCatalog<BeastHuntCatalog>;
 
     public:
-        static constexpr const utf8* kDataKind         = "BeastHuntCatalog";
+        static constexpr const utf8* kDataKind         = "beasthunt";
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".beasthunt.xml", AssetSuffixRole::Plain },
         };

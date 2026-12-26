@@ -21,6 +21,7 @@
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
 
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
 #include "Engine/System/Config/ConfigFileID.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
@@ -54,7 +55,7 @@ namespace
         }
 
         static constexpr DevSection kArrDevSection[] = {
-            {        "_cacheEviction",             "Scripts/verify/preflight/clean_dev_caches.py reads and checks it",                                          nullptr},
+            {        "_cacheEviction",             "Scripts/environment_setup/clean_dev_caches.py reads and checks it",                                          nullptr},
             {              "_comment", "table head: Scripts/common/config_file.py require_table_head (not a section)",                                          nullptr},
             {       "_debugHUDBudget",                                                                             "",           &readSection<sw::DebugHUDBudgetPolicy>},
             {          "_derivedData",                                                                             "",            &readSection<sw::DerivedDataSettings>},
@@ -115,7 +116,7 @@ namespace
         /** @brief 에디터 도구 시드는 정한 자리 하나에서만 읽는다(`EditorToolDefaults::getHostPath` — 표가 찾은 파일과 같은 자리다). */
         [[nodiscard]] static bool loadEditorToolDefaults( const sw::AbsolutePath& absolutePath )
         {
-            SW_EXPECT_TRUE_MSG( sw::PathText::isSameDiskPath( absolutePath.str(), sw::editor::EditorToolDefaults::getHostPath().str() ), absolutePath.c_str() );
+            SW_EXPECT_TRUE_MSG( sw::PathUtil::isSameDiskPath( absolutePath.str(), sw::editor::EditorToolDefaults::getHostPath().str() ), absolutePath.c_str() );
             sw::editor::EditorToolDefaults defaults;
             return defaults.loadFromHost();
         }
@@ -134,7 +135,7 @@ namespace
             {         "Config/Editor/EditorToolDefaults.json",                                                                           "",  &loadEditorToolDefaults},
             {          "Config/Editor/ContentCollections.txt",                 "content browser shared collections (a name list, not keys)",                  nullptr},
             {                     "Config/Dev/DevConfig.json",                                                                           "",           &loadDevConfig},
-            {                 "Config/Dev/AssetIdentity.json",                      "AssetIdentityRules::load (AssetDatabaseTest reads it)",                  nullptr},
+            {                 "Config/Dev/AssetIdentity.json",                      "AssetIdentityProjectRules::load (AssetIdentityProjectRulesTest reads it)",                  nullptr},
             {          "Config/Dev/AssetReferenceFields.json",                     "AssetReferenceFieldsTest reads it with the field rules",                  nullptr},
             {          "Config/Dev/AutomationReportKeys.json", "Scripts/generators/report_keys_header.py (configure) and Scripts read it",                  nullptr},
             {                "Config/Dev/ScriptReadKeys.json", "Scripts/generators/script_read_keys_header.py (configure) and Scripts read it",                  nullptr},
@@ -163,7 +164,7 @@ SW_TEST_CASE( EditorConfigFileSchemaTest, EveryEditorAndDevConfigFileLoadsStrict
             const EditorConfigFileSchemaInternal::ConfigKind* pKind = nullptr;
             for ( const EditorConfigFileSchemaInternal::ConfigKind& kind : EditorConfigFileSchemaInternal::kArrKind )
             {
-                if ( sw::PathText::isSameDiskPath( filePath.str(), projectRoot.join( kind._pPath ).str() ) )
+                if ( sw::PathUtil::isSameDiskPath( filePath.str(), projectRoot.join( kind._pPath ).str() ) )
                     pKind = &kind;
             }
             sw::fixed_string<sw::constant::buffer::kMax512> kindMessage;

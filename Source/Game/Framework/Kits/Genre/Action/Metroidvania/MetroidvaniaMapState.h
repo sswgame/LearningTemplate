@@ -3,6 +3,7 @@
  * @brief 메트로배니아 지도를 다룹니다. 방 단위 탐색률(기반 `AreaGraph`), 지역 지도를 사야 그 지역이 지도에 그려지는 규칙, 아직 가 보지 않은 방의 아이템 표시,
  *        세이브 지점과 빠른 이동 지점(열어야 쓸 수 있음), 줍기와 수집률을 관리합니다.
  * @details 할로우 나이트처럼 지도가 없으면 지나온 방도 그려지지 않고, 지도를 사면 그 지역의 방이 모두 드러난다(`AreaGraph::discoverRegion`).
+ *          규칙 `mapVisitedOnRest` 를 켠 판은 지도를 사도 드러나지 않고, 쉴 때까지 방문한 방만 적힌다(`recordVisitedAreas`).
  *          아이템 표시는 "지도에 그려진 방", "아직 방문하지 않은 방", "아직 줍지 않은 것"을 모두 만족할 때만 나온다.
  */
 #pragma once
@@ -53,13 +54,17 @@ namespace sw
         /** @brief 방에 들어갑니다(그래프의 방문과 이웃 발견). 처음 방문이면 true 를 반환합니다. */
         bool enterArea( const hashed_string& areaID );
         /**
-         * @brief 지역 지도를 삽니다. 값만큼 @p inoutCurrency 를 줄이고 그 지역의 방을 모두 드러냅니다.
+         * @brief 지역 지도를 삽니다. 값만큼 @p inoutCurrency 를 줄이고 그 지역의 방을 모두 드러냅니다(규칙 `mapVisitedOnRest` 면 드러내지 않습니다).
          * @details 실패하면 통화는 그대로다.
          */
         MetroidvaniaMapPurchase buyRegionMap( const hashed_string& region, Wallet& inoutWallet, const hashed_string& currency );
         bool                    hasRegionMap( const hashed_string& region ) const;
-        /** @brief 방이 지도에 그려지는지 반환합니다. 그 지역 지도를 가졌고 방이 발견되었으면 true 입니다. */
+        /** @brief 지금까지 방문한 방을 지도에 적습니다(쉴 때 부른다). 규칙 `mapVisitedOnRest` 가 꺼져 있으면 할 일이 없습니다. */
+        void recordVisitedAreas();
+        /** @brief 방이 지도에 그려지는지 반환합니다. 그 지역 지도를 가졌고 방이 발견되었으면(규칙 `mapVisitedOnRest` 면 적혔으면) true 입니다. */
         bool isShownOnMap( const hashed_string& areaID ) const;
+        /** @brief 지도에 그려지는 방 수입니다. */
+        int32 computeShownAreaCount() const;
 
         /** @brief 줍습니다. 처음이면 정의를 반환하고, 이미 주웠거나 모르는 것이면 nullptr 을 반환합니다(능력과 부적을 주는 일은 호출하는 쪽이 합니다). */
         const MetroidvaniaPickupDef* collectPickup( const hashed_string& pickupID );
@@ -81,7 +86,7 @@ namespace sw
         float32 computeCompletionPercent() const;
 
         /**
-         * @brief 산 지도, 연 지점, 주운 것을 씁니다. 방문과 발견은 빌려 온 `AreaGraph` 의 것이고 카탈로그는 생성 때 받은 것이라 싣지 않습니다.
+         * @brief 산 지도, 연 지점, 주운 것, 지도에 적은 방을 씁니다. 방문과 발견은 빌려 온 `AreaGraph` 의 것이고 카탈로그는 생성 때 받은 것이라 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다(지도를 산 지역은 그래프에 다시 드러냅니다). 카탈로그에 없는 id 이거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
@@ -95,5 +100,7 @@ namespace sw
         vector<hashed_string> _listSite{}; ///< 연 지점
         PROPERTY( RuntimeState )
         vector<hashed_string> _listPickup{}; ///< 주운 것
+        PROPERTY( RuntimeState )
+        vector<hashed_string> _listMapArea{}; ///< 지도에 적은 방(규칙 `mapVisitedOnRest`)
     };
 } // namespace sw

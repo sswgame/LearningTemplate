@@ -3,6 +3,7 @@
 #include "Engine/Base/DeterministicRunSubsystem.h"
 
 #include "Core/Hash/Hash.h"
+#include "Core/Time/WallClock.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
@@ -16,8 +17,16 @@ namespace sw
         , _bSkipLoadingScreenMinimum{ SW_FALSE }
         , _fixedFrameDelta{}
         , _pFrameBarrier{ nullptr }
-        , _pClock{ &SystemMonotonicClock::get() }
+        , _systemClock{}
+        , _pClock{ nullptr }
+        , _clockStart{}
+        , _unixStart{}
     {
+    }
+
+    UnixMilliseconds DeterministicRunPolicy::nowUnixMilliseconds() const noexcept
+    {
+        return _unixStart.has_value() ? *_unixStart + ( getClock().now() - _clockStart ) : WallClock::nowUnixMilliseconds();
     }
 
     uint64 DeterministicRunPolicy::makeHash() const
@@ -25,13 +34,30 @@ namespace sw
         const uint64 flags    = uint64{ _bFinishAssetJobsEachFrame } | ( uint64{ _bWaitForAnimationClips } << 1 ) | ( uint64{ _bFreezeEnvironmentTime } << 2 ) |
                                 ( uint64{ _bSkipLoadingScreenMinimum } << 3 );
         const uint64 pointers = Hash::compute<HashAlgorithm::Local>( reinterpret_cast<uintptr_t>( _pClock ), reinterpret_cast<uintptr_t>( _pFrameBarrier ) );
-        return Hash::compute<HashAlgorithm::Local>( flags, Hash::compute<HashAlgorithm::Local>( _fixedFrameDelta.toNanoseconds() ), pointers );
+        const uint64 times    = Hash::compute<HashAlgorithm::Local>( _fixedFrameDelta.toNanoseconds(), _clockStart.count(), _unixStart.value_or( UnixMilliseconds{} ).count() );
+        return Hash::compute<HashAlgorithm::Local>( flags, times, pointers );
     }
 
-    const DeterministicRunPolicy& engine::getRunPolicy() noexcept
+    const DeterministicRunPolicy& DeterministicRunUtil::getRunPolicy() noexcept
     {
         static const DeterministicRunPolicy s_defaultPolicy;
-        return isEveryEngineSubsystemBound() ? getSubsystem<DeterministicRunSubsystem>().getPolicy() : s_defaultPolicy;
+        return engine::isEveryEngineSubsystemBound() ? engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() : s_defaultPolicy;
+    }
+
+    UnixMilliseconds DeterministicRunUtil::nowUnixMilliseconds() noexcept
+    {
+        return getRunPolicy().nowUnixMilliseconds();
+    }
+
+    const IClock& DeterministicRunUtil::getRunClock() noexcept
+    {
+        class RunClock final : public IClock
+        {
+        public:
+            MonotonicNanoseconds now() const noexcept override { return getRunPolicy().getClock().now(); }
+        };
+        static const RunClock s_runClock{};
+        return s_runClock;
     }
 
     DeterministicRunSubsystem::DeterministicRunSubsystem()
@@ -42,14 +68,25 @@ namespace sw
     {
     }
 
-    bool DeterministicRunSubsystem::advanceFrameClock()
+    void DeterministicRunSubsystem::startFixedStepClock( UnixMilliseconds unixStart )
     {
-        const IClock&  systemClock = SystemMonotonicClock::get();
-        const Duration delta       = _policy.getFixedFrameDelta();
+        // 바꾸는 순간의 시각에서 잇는다. 운영 시계로 잡아 둔 시한이 한꺼번에 지나거나 멀어지지 않게.
+        _fixedStepClock.setMilliseconds( _policy.getClock().nowMilliseconds() );
+        _policy.setClock( _fixedStepClock );
+        _policy._clockStart = _fixedStepClock.now();
+        _policy._unixStart  = unixStart;
+    }
+
+    bool DeterministicRunSubsystem::advanceFrameClock( const ScopedMemoryTag& /*memoryScope*/ )
+    {
+        const Duration delta = _policy.getFixedFrameDelta();
         if ( delta <= Duration::zero() )
         {
             if ( _policy._pClock == &_fixedStepClock )
-                _policy.setClock( systemClock );
+            {
+                _policy._pClock = nullptr;
+                _policy._unixStart.reset();
+            }
             return true;
         }
         if ( IFrameBarrier* const pBarrier = _policy._pFrameBarrier )
@@ -66,12 +103,8 @@ namespace sw
             _bFrameReported = SW_FALSE;
             _pendingDelta   = delta;
         }
-        if ( _policy._pClock == &systemClock )
-        {
-            // 바꾸는 순간의 시각에서 잇는다. 운영 시계로 잡아 둔 시한이 한꺼번에 지나거나 멀어지지 않게.
-            _fixedStepClock.setMilliseconds( systemClock.nowMilliseconds() );
-            _policy.setClock( _fixedStepClock );
-        }
+        if ( _policy._pClock == nullptr )
+            startFixedStepClock( WallClock::nowUnixMilliseconds() );
         if ( _policy._pClock == &_fixedStepClock )
             _fixedStepClock.advance( delta );
         return true;

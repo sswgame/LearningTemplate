@@ -75,13 +75,17 @@ namespace sw
 
             static const utf8* getAlgorithmName( NetSignatureAlgorithm algorithm ) { return algorithm == NetSignatureAlgorithm::RsaPkcs1SHA256 ? "RS256" : "ES256"; }
 
-            [[nodiscard]] static bool decodeJSON( string_view encoded, JSONDocument& outDocument )
+            /** @brief base64url 조각 하나를 JSON 객체 문서로 풉니다. 이름은 철자 그대로다(RFC 7519 4절). 못 풀거나 객체가 아니면 비어 있다. */
+            [[nodiscard]] static optional<JSONDocument> decodeJSON( string_view encoded )
             {
                 vector<uint8> bytes;
                 if ( Base64Util::decode( encoded, bytes, Base64Alphabet::URLSafe ) == false )
-                    return false;
+                    return nullopt;
                 const string_view text( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
-                return outDocument.tryParse( text ) && outDocument.getRoot().isObject();
+                JSONDocument      document{ TextCase::Exact };
+                if ( document.tryParse( text ) == false || document.getRoot().isObject() == false )
+                    return nullopt;
+                return document;
             }
 
             static string encodeText( string_view text ) { return Base64Util::encode( reinterpret_cast<const uint8*>( text.data() ), text.size(), Base64Alphabet::URLSafe ); }
@@ -95,7 +99,7 @@ namespace sw
     } // namespace
 
     UnverifiedJWT::UnverifiedJWT()
-        : _payload{ make_unique<JSONDocument>( TextCase::Exact ) } // JWT 클레임 이름은 철자 그대로다(RFC 7519 4절)
+        : _payload{ make_unique<JSONDocument>( TextCase::Exact ) }
         , _listCertificateDer{}
         , _signatureBytes{}
         , _signingInput{}
@@ -124,14 +128,14 @@ namespace sw
         const size_t secondDot = firstDot == string_view::npos ? string_view::npos : compact.find( '.', firstDot + 1 );
         if ( secondDot == string_view::npos || compact.find( '.', secondDot + 1 ) != string_view::npos )
             return false;
-        JSONDocument header{ TextCase::Exact };
-        if ( Internal::decodeJSON( compact.substr( 0, firstDot ), header ) == false )
+        const optional<JSONDocument> header  = Internal::decodeJSON( compact.substr( 0, firstDot ) );
+        optional<JSONDocument>       payload = Internal::decodeJSON( compact.substr( firstDot + 1, secondDot - firstDot - 1 ) );
+        if ( header.has_value() == false || payload.has_value() == false )
             return false;
-        if ( Internal::decodeJSON( compact.substr( firstDot + 1, secondDot - firstDot - 1 ), *_payload ) == false )
-            return false;
+        *_payload = std::move( *payload );
         if ( Base64Util::decode( compact.substr( secondDot + 1 ), _signatureBytes, Base64Alphabet::URLSafe ) == false || _signatureBytes.empty() )
             return false;
-        const JSONValue algorithm = header.getRoot().get( "alg" );
+        const JSONValue algorithm = header->getRoot().get( "alg" );
         if ( algorithm.isString() == false )
             return false;
         const string algorithmName = algorithm.asString();
@@ -141,10 +145,10 @@ namespace sw
             _algorithm = NetSignatureAlgorithm::EcdsaP256Sha256;
         else
             return false; // none, HS256, 그 밖의 알고리즘은 받지 않는다
-        const JSONValue keyID = header.getRoot().get( "kid" );
+        const JSONValue keyID = header->getRoot().get( "kid" );
         _keyID                = keyID.isString() ? keyID.asString() : string{};
         _listCertificateDer.clear();
-        const JSONValue chain = header.getRoot().get( "x5c" );
+        const JSONValue chain = header->getRoot().get( "x5c" );
         if ( chain.isValid() )
         {
             if ( chain.isArray() == false )

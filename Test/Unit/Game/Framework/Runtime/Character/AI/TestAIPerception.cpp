@@ -19,7 +19,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestAIPerception )
@@ -363,11 +362,11 @@ SW_TEST_CASE( AIPerceptionTest, RestoreRefusesANonFiniteRememberedPosition )
     constexpr float32 kRememberedX = 3.0f;
     const float32     nan          = std::numeric_limits<float32>::quiet_NaN();
     uint8             arrRememberedX[sizeof( float32 )]; // 상태 바이트끼리 견준다
-    std::memcpy( arrRememberedX, &kRememberedX, sizeof( arrRememberedX ) );
+    Memory::copy( arrRememberedX, &kRememberedX, sizeof( arrRememberedX ) );
     size_t foundAt = listByte.size();
     for ( size_t offset = 0; offset + sizeof( float32 ) <= listByte.size(); ++offset )
     {
-        if ( foundAt == listByte.size() && std::memcmp( listByte.data() + offset, arrRememberedX, sizeof( arrRememberedX ) ) == 0 )
+        if ( foundAt == listByte.size() && Memory::compare( listByte.data() + offset, arrRememberedX, sizeof( arrRememberedX ) ) == 0 )
             foundAt = offset;
     }
     SW_REQUIRE_TRUE( foundAt < listByte.size() );
@@ -376,7 +375,7 @@ SW_TEST_CASE( AIPerceptionTest, RestoreRefusesANonFiniteRememberedPosition )
     Archive      intactReading( listByte.data(), listByte.size() );
     SW_EXPECT_TRUE( intact.readState( intactReading ) );
 
-    std::memcpy( listByte.data() + foundAt, &nan, sizeof( float32 ) );
+    Memory::copy( listByte.data() + foundAt, &nan, sizeof( float32 ) );
     AIPerception restored;
     Archive      patchedReading( listByte.data(), listByte.size() );
     SW_EXPECT_FALSE( restored.readState( patchedReading ) );

@@ -1,7 +1,7 @@
 /**
  * @file RPGSystemsDemoComponent.h
  * @brief RPG 공용 규칙(주기 진행 · 챕터 · 직업 · 패시브 · 뽑기 · 부옵션 · 원소 반응 · 분대 버스트)의 시연입니다. 개발 명령 `rpg.*` 가 움직입니다.
- * @details 시나리오: `dev/automation/testbed/rpg_systems.scenario.xml`(무대 maps/rpg_systems).
+ * @details 시나리오: `dev/game/automation/gameplay/rpg_systems.scenario.xml`(무대 maps/gameplay/rpg_systems).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

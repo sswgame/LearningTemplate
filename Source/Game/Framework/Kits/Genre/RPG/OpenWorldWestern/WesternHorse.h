@@ -98,6 +98,10 @@ namespace sw
         static constexpr const utf8* kCalmActivity  = "calm";
         static constexpr const utf8* kBrushActivity = "brush";
         static constexpr const utf8* kFeedActivity  = "feed";
+        /** @brief 말이 아는 돌봄 활동 모두입니다. 말 오브젝트의 활동 목록은 이 안에서만 적는다(`isCareActivity`). */
+        static constexpr const utf8* kArrCareActivity[] = { kCalmActivity, kBrushActivity, kFeedActivity };
+        /** @brief @p activityID 가 말이 아는 돌봄이면 true 입니다. */
+        [[nodiscard]] static bool isCareActivity( const hashed_string& activityID );
         /**
          * @brief @p activityID 돌봄이 지금 할 일이 있으면 true 입니다. 달래기는 겁먹었을 때, 솔질은 타지 않았고 손질 대기가 지났을 때, 먹이는 @p foodID 한 몫이 낭비 없이 들어갈 만큼 코어 · 게이지가
          *        비었을 때입니다(계속 눌러 유대 경험치를 모을 수 없다). 모르는 활동은 false 입니다.

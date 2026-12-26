@@ -3,7 +3,8 @@
  * @brief 폰트 카탈로그를 정의합니다. 패밀리 이름에서 저장소 폰트 면 파일을 찾고, 시스템 패밀리 이름에서 플랫폼별 파일 이름(OS 폰트 폴더)을 찾습니다.
  * @details 기본 테이블은 `engine/fonts/font_catalog.xml`(`EngineDefaultAssets::_fontCatalog`)이다. 문화권 테이블(`engine.cultures.xml`)의 `fonts` 패밀리 이름은
  *          이 테이블의 패밀리나 시스템 패밀리에 있어야 쓰인다(없으면 `FontSubsystem` 이 처음 한 번 경고하고 건너뛴다).
- *          저장소에는 라틴 폰트만 둔다(라이선스는 docs/agents/FolderLayout.md "5 콘텐츠"). 한글, CJK, 아랍 문자는 시스템 패밀리가 맡는다(런타임 UI 결정 R1).
+ *          엔진 테이블의 저장소 폰트는 라틴 · 한글 기본 패밀리와 화면 아이콘이고(라이선스는 docs/agents/FolderLayout.md "5 콘텐츠"), 한자 · 가나 · 아랍 문자는 시스템 패밀리가 맡는다.
+ *          게임이 더하는 패밀리는 덮어쓰기 층(`_listAssetLayer`)이 이 테이블에 이름을 열쇠로 얹는다 — 엔진 팩은 다른 팩을 가리킬 수 없다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -58,7 +59,7 @@ namespace sw
     struct SW_API FontFamilyDef
     {
         REFLECT_BODY();
-        PROPERTY( Tooltip = "Family name text styles and the culture table pick it by" )
+        PROPERTY( InheritKey, Tooltip = "Family name text styles and the culture table pick it by" )
         string _name{};
         PROPERTY( Tooltip = "Faces of this family (weights and slants)" )
         vector<FontFaceDef> _listFace;
@@ -88,7 +89,7 @@ namespace sw
     struct SW_API SystemFontFamilyDef
     {
         REFLECT_BODY();
-        PROPERTY( Tooltip = "Family name the culture table lists" )
+        PROPERTY( InheritKey, Tooltip = "Family name the culture table lists" )
         string _name{};
         PROPERTY( Tooltip = "Face files per platform; a platform without a row does not have this family" )
         vector<SystemFontFaceDef> _listPlatformFace{};

@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( TacticsSRPG, &activateCatalogFeature<SRPGCatalog> );
+    SW_GAME_FEATURE( TacticsSRPG, &GameFeatureScope::activateCatalogFeature<SRPGCatalog> );
 } // namespace sw

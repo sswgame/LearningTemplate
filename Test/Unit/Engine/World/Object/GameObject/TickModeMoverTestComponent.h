@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/thread.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -16,8 +17,6 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
-
-#include <thread>
 
 namespace sw
 {
@@ -254,7 +253,7 @@ namespace sw
     struct TickModeMainTestComponent : public Component
     {
         REFLECT_BODY();
-        std::thread::id _tickThread{};
+        thread::id _tickThread{};
         uint32          _tickCount = 0;
 
         explicit TickModeMainTestComponent( GameObject& owner )
@@ -264,7 +263,7 @@ namespace sw
 
         void onTick( TickContext& /*context*/ ) override
         {
-            _tickThread = std::this_thread::get_id();
+            _tickThread = ThreadUtil::getCurrentThreadID();
             ++_tickCount;
         }
     };
@@ -281,7 +280,7 @@ namespace sw
     };
 
     /**
-     * @brief 틱을 protected 로 재정의한 컴포넌트입니다 — 재정의 트레이트(`HasOnTickOverride_v`)와 일괄 등록(`makeDeclaredTickEntry`)이 친구 통로(`ReflectAccess`)로 본다.
+     * @brief 틱을 protected 로 재정의한 컴포넌트입니다 — 재정의 트레이트(`HasOnTickOverride_v`)와 일괄 등록(`TickBatchOf::makeDeclaredTickEntry`)이 친구 통로(`ReflectAccess`)로 본다.
      * @details 예전 트레이트는 바깥 부분 특수화에서 `&T::onTick` 을 물어 이 모양에서 하드 오류였다.
      */
     REFLECT( HideInMenu )

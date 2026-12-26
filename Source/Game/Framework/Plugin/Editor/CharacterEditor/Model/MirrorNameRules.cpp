@@ -5,7 +5,7 @@
 #include "Core/Base/CharUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -112,7 +112,7 @@ namespace sw::editor
         return false;
     }
 
-    float3 mirrorTranslation( const float3& translation, CoordinateAxis axis )
+    float3 MirrorPoseUtil::mirrorTranslation( const float3& translation, CoordinateAxis axis )
     {
         float3 mirrored = translation;
         switch ( axis )
@@ -136,7 +136,7 @@ namespace sw::editor
         return mirrored;
     }
 
-    quaternion mirrorRotation( const quaternion& rotation, CoordinateAxis axis )
+    quaternion MirrorPoseUtil::mirrorRotation( const quaternion& rotation, CoordinateAxis axis )
     {
         switch ( axis )
         {

@@ -107,14 +107,16 @@ namespace sw
                         inoutLibraryName._current = generationName;
                 }
 
-                // 의존 모듈의 NEEDED 를 그 의존의 지금 이름으로. 연쇄 리로드는 의존 순서로 prepare 하므로, 같은 연쇄에서 바뀌는 의존은 이미
-                // 새 이름을 가지고 있다(`_current`). 이 매니저가 로드하지 않은 의존(Engine 등)은 목록에 없어 원래 이름 그대로 둔다.
-                for ( const ShadowCopyModuleLibrary& dependencyLibrary : params._listDependencyLibrary )
+                // 부르는 모듈의 NEEDED 를 그 모듈의 지금 이름으로. 링커는 CMake 가 넘긴 전이 의존까지 NEEDED 에 적으므로 매니페스트의 직접 의존만 바꾸면
+                // 나머지는 원본 이름으로 남아 원본이 한 벌 더 올라온다(같은 타입이 두 번 등록된다). 그래서 등록된 모듈을 모두 본다(부르지 않는 이름은 아무것도 바꾸지 않는다).
+                // 연쇄 리로드는 의존 순서로 prepare 하므로, 같은 연쇄에서 바뀌는 의존은 이미 새 이름을 가지고 있다(`_current`).
+                // 이 매니저가 로드하지 않은 의존(Engine 등)은 목록에 없어 원래 이름 그대로 둔다.
+                for ( const ShadowCopyModuleLibrary& registeredLibrary : params._listRegisteredLibrary )
                 {
-                    const ShadowLibraryNameState& dependency = *dependencyLibrary._pLibraryName;
-                    if ( dependency._original.empty() || dependency._current.empty() )
-                        continue;
-                    ModuleLibraryPatch::replaceDynamicString( inoutBytes, ModuleLibraryPatch::kTagNeeded, dependency._original, dependency._current );
+                    const ShadowLibraryNameState& registered = *registeredLibrary._pLibraryName;
+                    if ( registered._original.empty() || registered._current.empty() )
+                        continue; // 자기 자신은 NEEDED 에 없어 가르지 않는다
+                    ModuleLibraryPatch::replaceDynamicString( inoutBytes, ModuleLibraryPatch::kTagNeeded, registered._original, registered._current );
                 }
                 return true;
 #endif
@@ -155,10 +157,10 @@ namespace sw
     bool ModuleShadowCopy::validateModuleBytes( string_view moduleName, string_view modulePath, const vector<uint8>& bytes, const utf8* pMismatchHint )
     {
         string moduleDigest;
-        if ( ModuleLibraryPatch::findEngineABIDigest( bytes, moduleDigest ) == false || moduleDigest != engine::getEngineABIDigest() )
+        if ( ModuleLibraryPatch::findEngineABIDigest( bytes, moduleDigest ) == false || moduleDigest != engine::EngineABIUtil::getDigest() )
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleBuiltAgainstDifferent", "Module %# was built against different Core/Engine headers than the running engine (module %#, engine %#) — %#",
-                             moduleName, moduleDigest, engine::getEngineABIDigest(), pMismatchHint );
+                             moduleName, moduleDigest, engine::EngineABIUtil::getDigest(), pMismatchHint );
             return false;
         }
         return shouldRejectDelayImports( moduleName, modulePath, bytes ) == false;
@@ -211,8 +213,11 @@ namespace sw
         }
         timings.mark( "write" );
 
-        ModuleShadowCopyInternal::copyDebugSymbolsIfPresent( params._originalModulePath, shadowPath );
-        timings.mark( "pdbCopy" );
+        if ( params._bCopyDebugSymbols )
+        {
+            ModuleShadowCopyInternal::copyDebugSymbolsIfPresent( params._originalModulePath, shadowPath );
+            timings.mark( "pdbCopy" );
+        }
         SW_LOG_INFO_ID( "ModuleHotReloadManager.ShadowCopyPhases", "모듈 %# 사본 단계(%# 바이트): %#", params._moduleName, static_cast<uint64>( bytes.size() ), timings.describe() );
         outShadowPath = shadowPath;
         return true;
@@ -230,7 +235,7 @@ namespace sw
         }
         // 아직 매핑된 그림자 사본은 지금 지울 수 없다. 남은 것은 종료의 ModuleShadowCopy::removeCopies, 그다음은 실행 뿌리째 주인 정리가 거둔다.
         vector<uint8> listRemoved;
-        (void)engine::removePaths( listFile, engine::PathRemovalKind::QuietFile, listRemoved );
+        (void)engine::PathRemovalUtil::removePaths( listFile, engine::PathRemovalKind::QuietFile, listRemoved );
 #if defined( SW_PLATFORM_WINDOWS )
         // Windows 복사본은 제 폴더(`<모듈>_<번호>/<세대 이름>.dll`)에 있다 — 비었으면 폴더도 지운다(아직 매핑된 것이 남으면 종료 정리 · 주인 정리가 거둔다).
         vector<AbsolutePath> listEmptyFolder;
@@ -244,7 +249,7 @@ namespace sw
             if ( bCopyFolderEmpty )
                 listEmptyFolder.push_back( parentFolderPath );
         }
-        (void)engine::removePaths( listEmptyFolder, engine::PathRemovalKind::Folder, listRemoved );
+        (void)engine::PathRemovalUtil::removePaths( listEmptyFolder, engine::PathRemovalKind::Folder, listRemoved );
 #endif
     }
 
@@ -262,10 +267,10 @@ namespace sw
     AbsolutePath ModuleShadowCopy::findBuiltDebugSymbolPath( const AbsolutePath& libraryPath )
     {
         const AbsolutePath besideLibrary = getDebugSymbolPath( libraryPath );
-        const string_view  fileName      = PathText::getFileNamePart( besideLibrary.str() );
+        const string_view  fileName      = PathUtil::getFileNamePart( besideLibrary.str() );
         const AbsolutePath symbolFolder  = ProcessRoots::get()._binary.join( DynamicLibrary::kSymbolFolder );
         const AbsolutePath groupFolder   = libraryPath.getParent(); // 심볼은 라이브러리와 같은 이름의 성격 폴더에 있다(`Modules/Game/X.dll` → `Symbols/Game/X.pdb`)
-        AbsolutePath       found         = symbolFolder.join( PathText::getFileNamePart( groupFolder.str() ) ).join( fileName );
+        AbsolutePath       found         = symbolFolder.join( PathUtil::getFileNamePart( groupFolder.str() ) ).join( fileName );
         if ( FileUtil::exists( found ) == false )
             found = FileUtil::exists( besideLibrary ) ? besideLibrary : AbsolutePath{};
         return found;
@@ -308,7 +313,7 @@ namespace sw
             listFileEnd.push_back( listFile.size() );
         }
         vector<uint8> listRemoved;
-        (void)engine::removePaths( listFile, engine::PathRemovalKind::QuietFile, listRemoved );
+        (void)engine::PathRemovalUtil::removePaths( listFile, engine::PathRemovalKind::QuietFile, listRemoved );
 
         uint32 removedCount{ 0 };
         for ( size_t index = 0; index < topFileCount; ++index )
@@ -330,7 +335,7 @@ namespace sw
             fileBegin = listFileEnd[folderIndex];
         }
         vector<uint8> listFolderRemoved;
-        removedCount += engine::removePaths( listEmptiedFolder, engine::PathRemovalKind::Folder, listFolderRemoved );
+        removedCount += engine::PathRemovalUtil::removePaths( listEmptiedFolder, engine::PathRemovalKind::Folder, listFolderRemoved );
         return removedCount;
     }
 } // namespace sw

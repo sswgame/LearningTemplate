@@ -72,7 +72,7 @@ namespace sw::editor
 
             static SkirmishGameModeComponent* findDirector()
             {
-                const GameObjectManager* pManager = Scene::findObjectManager( editor::getActiveScene() );
+                const GameObjectManager* pManager = Scene::findObjectManager( editor::EditorSceneUtil::getActiveScene() );
                 return pManager != nullptr ? SkirmishGameModeComponent::findInScene( *pManager ) : nullptr;
             }
 
@@ -222,7 +222,7 @@ namespace sw::editor
         if ( pFolderWatch == nullptr )
             return;
         const IDirectoryWatcher::ChangedDelegate onChanged = SW_DELEGATE_METHOD( IDirectoryWatcher::ChangedDelegate, &RTSMapViewModel::onTileMapFolderChanged, this );
-        const string                             folder{ PathText::getFolderPart( _tileMapPath ) };
+        const string                             folder{ PathUtil::getFolderPart( _tileMapPath ) };
         _tileMapWatch = pFolderWatch->watchAssetFolder( folder, { ".xml" }, onChanged );
     }
 

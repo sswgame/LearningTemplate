@@ -24,8 +24,6 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
-#include <algorithm>
-
 SW_TEST_FILE_BEGIN( TestDataCatalogReferenceRules )
 
 using namespace sw;
@@ -149,7 +147,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, ShippedTableLoads )
     SW_EXPECT_TRUE( rules.hasRulesFor( "ConquestCatalog" ) );
     SW_EXPECT_TRUE( rules.isCookedRoot( "QuestCatalog" ) );
     SW_EXPECT_TRUE( rules.isCookedRootMentioned( "<?xml version=\"1.0\"?><QuestCatalog/>" ) );
-    SW_EXPECT_FALSE( rules.isCookedRoot( "Minigame" ) ); // 카탈로그 프레임의 루트가 아니다
+    SW_EXPECT_FALSE( rules.isCookedRoot( "Scene" ) ); // 카탈로그 프레임의 루트가 아니다
 }
 
 /**
@@ -188,6 +186,20 @@ SW_TEST_CASE( DataCatalogReferencesTest, InEntryReferencesStayInTheEntry )
     SW_EXPECT_TRUE( validateText( rules, R"(<Quests><Quest id="q"><Stage id="a" next="b"/><Stage id="b"/></Quest></Quests>)" ) );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_FALSE( validateText( rules, R"(<Quests><Quest id="q"><Stage id="a" next="b"/></Quest><Quest id="r"><Stage id="b"/></Quest></Quests>)" ) );
+}
+
+/** @brief [DataCatalogReferencesTest] 적 패턴 줄은 루트를 가리지 않는다 — 표에 이름이 없는 새 카탈로그의 `<Pattern>` 도 실제 표가 보고, 쿠커의 앞검사도 그 글을 고른다 */
+SW_TEST_CASE( DataCatalogReferencesTest, PatternRowsCoverEveryRoot )
+{
+    const shared_ptr<const DataCatalogReferenceRules> pRules = DataCatalogReferenceRules::load();
+    SW_REQUIRE_TRUE( pRules != nullptr );
+    constexpr const utf8* kBroken = R"(<NotInTheTable><Pattern id="p" start="gone"><State id="a" next="b"/></Pattern><Pattern id="q" start="b"><State id="b"/></Pattern></NotInTheTable>)";
+    SW_EXPECT_TRUE( pRules->isRootMentioned( kBroken ) );
+    SW_EXPECT_FALSE( pRules->isRootMentioned( R"(<NotInTheTable><PatternExtra id="p"/></NotInTheTable>)" ) );
+    SW_EXPECT_TRUE( validateText( *pRules, R"(<NotInTheTable><Pattern id="p" start="a"><State id="a" next="b"/><State id="b"/><Phase start="b"/></Pattern></NotInTheTable>)" ) );
+    SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
+    SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
+    SW_EXPECT_FALSE( validateText( *pRules, kBroken ) );
 }
 
 /** @brief [DataCatalogReferencesTest] 덮어쓰기 층의 행은 원본의 행을 가리키고 부모로 삼을 수 있다 — 층만 보면 깨진 참조이고, 원본과 합친 문서(`AssetComposer::mergeLayer`)에서 본다 */
@@ -252,14 +264,14 @@ SW_TEST_CASE( DataCatalogReferencesTest, FileReferencesLookInTheNamedAsset )
   <Reference owner="Pick" attribute="catalog" defaultAttribute="id" target="Catalog" targetKey="root" file="table"/>
 </Catalog></DataCatalogReferenceTable>)",
                                                  "table" ) );
-    SW_EXPECT_TRUE( validateText( rules, R"(<Picker table="engine/settings/datacatalogreferences.xml">
+    SW_EXPECT_TRUE( validateText( rules, R"(<Picker table="engine/settings/data_catalog_references.xml">
   <Pick id="a" catalog="JRPGCatalog"/>
   <Pick id="ConquestCatalog"/>
 </Picker>)" ) );
     SW_EXPECT_TRUE( validateText( rules, R"(<Picker><Pick id="a" catalog="NoSuchCatalog"/></Picker>)" ) ); // 파일을 적지 않은 루트는 읽는 코드가 막는다
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
-    SW_EXPECT_FALSE( validateText( rules, R"(<Picker table="engine/settings/datacatalogreferences.xml">
+    SW_EXPECT_FALSE( validateText( rules, R"(<Picker table="engine/settings/data_catalog_references.xml">
   <Pick id="a" catalog="NoSuchCatalog"/>
   <Pick id="NoSuchEither"/>
 </Picker>)" ) );
@@ -292,7 +304,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, KeyRowsAreChecked )
 
 /**
  * @brief [DataCatalogReferencesTest] 카탈로그 키 칸은 물려받은 항목(루트 `_base`)과 다른 팩의 카탈로그 항목도 찾고, 넘긴 차례(씬이 먼저)에 기대지 않는다
- * @details 게임 팩 카탈로그가 `common/data/common.items.xml` 을 통째로 물려받고 항목 하나를 더한 모양이다 — 키는 부모에만 있는 항목(`helmet_knight`)과 자식이 더한 항목을 가리킨다.
+ * @details 게임 팩 카탈로그가 `common/definitions/catalogs/common.items.xml` 을 통째로 물려받고 항목 하나를 더한 모양이다 — 키는 부모에만 있는 항목(`helmet_knight`)과 자식이 더한 항목을 가리킨다.
  */
 SW_TEST_CASE( DataCatalogReferencesTest, KeyValuesFindInheritedAndOtherPackEntries )
 {
@@ -302,15 +314,15 @@ SW_TEST_CASE( DataCatalogReferencesTest, KeyValuesFindInheritedAndOtherPackEntri
     SW_EXPECT_TRUE( inherited.isMentioned( kLootScene ) );
     SW_EXPECT_FALSE( inherited.isMentioned( "<LootComponentExtra/>" ) );
     addDataText( inherited, kLootScene, "game/maps/test/loot.scene.xml" );
-    addDataText( inherited, R"(<ItemCatalog _base="common/data/common.items.xml"><Item id="my_extra" name="Extra"/></ItemCatalog>)", "game/data/test/items.xml" );
+    addDataText( inherited, R"(<ItemCatalog _base="common/definitions/catalogs/common.items.xml"><Item id="my_extra" name="Extra"/></ItemCatalog>)", "game/data/test/items.xml" );
     SW_EXPECT_TRUE( inherited.validate() );
 
     DataCatalogKeyCheck otherPack( rules );
     addDataText( otherPack, kLootScene, "game/maps/test/loot.scene.xml" );
     addDataText( otherPack, R"(<ItemCatalog><Item id="my_extra" name="Extra"/></ItemCatalog>)", "game/data/test/items.xml" );
     XMLDocument common;
-    SW_REQUIRE_TRUE( common.loadAsset( AssetID{ "common/data/common.items.xml" } ) );
-    otherPack.addDocument( common.getRoot(), "common/data/common.items.xml" );
+    SW_REQUIRE_TRUE( common.loadAsset( AssetID{ "common/definitions/catalogs/common.items.xml" } ) );
+    otherPack.addDocument( common.getRoot(), "common/definitions/catalogs/common.items.xml" );
     SW_EXPECT_TRUE( otherPack.validate() );
 }
 
@@ -453,7 +465,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
     const DataCatalogReferenceRules&  rules = *pRules;
     const hashed_string               keyTypeName( CatalogKeyBase::kTypeName );
     vector<PropertyRecord>            listRecord;
-    vector<std::pair<string, string>> listParent; // (형식, 부모 형식 이름 — 이름공간 뺌)
+    vector<pair<string, string>> listParent; // (형식, 부모 형식 이름 — 이름공간 뺌)
     TypeRegistry&                     registry = engine::getSubsystem<TypeRegistry>();
     registry.forEachType( [&]( const TypeInfo& type )
     {
@@ -480,13 +492,12 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
     { return record._typeName == keyTypeName.view() || record._elementTypeName == keyTypeName.view(); };
     const auto findRecord = [&listRecord]( string_view owner, string_view field ) -> const PropertyRecord*
     {
-        const auto iter = std::find_if( listRecord.begin(), listRecord.end(), [owner, field]( const PropertyRecord& record )
+        return VectorUtil::findIf( listRecord, [owner, field]( const PropertyRecord& record )
         { return record._owner == owner && record._field == field; } );
-        return iter != listRecord.end() ? &*iter : nullptr;
     };
     const auto isLoadedType = [&listRecord]( string_view owner )
     {
-        return std::any_of( listRecord.begin(), listRecord.end(), [owner]( const PropertyRecord& record )
+        return ContainerUtil::containsIf( listRecord, [owner]( const PropertyRecord& record )
         { return record._owner == owner; } );
     };
     // 키를 든 형식: 키 칸이 있거나 `<Struct>` 줄의 주인이다(구조체 안의 구조체).
@@ -572,7 +583,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
             listProblem.push_back( string( problem.view() ) );
             continue;
         }
-        const bool                   bStructType = std::any_of( rules.getStructRows().begin(), rules.getStructRows().end(), [&row]( const DataCatalogKeyStruct& structRow )
+        const bool                   bStructType = ContainerUtil::containsIf( rules.getStructRows(), [&row]( const DataCatalogKeyStruct& structRow )
                           { return structRow._type == row._owner; } );
         const DataCatalogKeyElement* pElement    = rules.findKeyElement( row._owner );
         const bool                   bKnownOwner = ContainerUtil::contains( uniqueComponent, row._owner ) || ContainerUtil::contains( uniqueSequenceElement, row._owner ) || bStructType || pElement != nullptr;
@@ -592,7 +603,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
     }
     for ( const DataCatalogKeyDerived& row : rules.getDerivedRows() )
     {
-        const bool bMatches = std::any_of( listParent.begin(), listParent.end(), [&row]( const std::pair<string, string>& parent )
+        const bool bMatches = ContainerUtil::containsIf( listParent, [&row]( const pair<string, string>& parent )
         { return parent.first == row._type && parent.second == row._base; } );
         if ( isLoadedType( row._type ) && bMatches == false )
         {

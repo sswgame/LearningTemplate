@@ -14,7 +14,7 @@ using namespace sw;
 
 struct PathRemovalKindTestInternal
 {
-    /** @brief 한 칸을 `FileUtil` 로 하나씩 지우는 기준입니다(`removePaths` 가 같아야 하는 답). */
+    /** @brief 한 칸을 `FileUtil` 로 하나씩 지우는 기준입니다(`PathRemovalUtil::removePaths` 가 같아야 하는 답). */
     static bool removeSerial( const AbsolutePath& path, engine::PathRemovalKind kind )
     {
         switch ( kind )
@@ -52,7 +52,7 @@ struct PathRemovalKindTestInternal
         }
     }
 
-    /** @brief 같은 꼴의 두 묶음을 하나는 `removePaths` 로, 하나는 하나씩 지워 칸마다 · 개수 · 남은 것이 같은지 봅니다. */
+    /** @brief 같은 꼴의 두 묶음을 하나는 `PathRemovalUtil::removePaths` 로, 하나는 하나씩 지워 칸마다 · 개수 · 남은 것이 같은지 봅니다. */
     static void expectSameAsSerial( const utf8* pBulkName, const utf8* pOneName, engine::PathRemovalKind kind, uint32 count, bool bReadOnlyFirst )
     {
         const bool           bFolder = kind == engine::PathRemovalKind::Folder;
@@ -69,7 +69,7 @@ struct PathRemovalKindTestInternal
         }
 
         vector<uint8> listRemoved;
-        const uint32  removedCount = engine::removePaths( span<const AbsolutePath>( listBulk ), kind, listRemoved );
+        const uint32  removedCount = engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( listBulk ), kind, listRemoved );
         SW_REQUIRE_EQUAL( listBulk.size(), listRemoved.size() );
 
         uint32 expectedCount = 0;
@@ -114,7 +114,7 @@ SW_TEST_CASE( PathRemovalTest, CountsEveryRemovedPathAndResizesTheOutput )
     vector<AbsolutePath> listPath;
     PathRemovalKindTestInternal::makeSet( test::makeScratchPath( "SwPathRemovalCount" ), count, false, listPath );
     vector<uint8> listRemoved( 5, SW_FALSE ); // 길이가 다른 앞선 값
-    SW_EXPECT_EQUAL( count, engine::removePaths( span<const AbsolutePath>( listPath ), engine::PathRemovalKind::File, listRemoved ) );
+    SW_EXPECT_EQUAL( count, engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( listPath ), engine::PathRemovalKind::File, listRemoved ) );
     SW_REQUIRE_EQUAL( size_t( count ), listRemoved.size() );
     for ( size_t index = 0; index < listPath.size(); ++index )
     {
@@ -122,10 +122,10 @@ SW_TEST_CASE( PathRemovalTest, CountsEveryRemovedPathAndResizesTheOutput )
         SW_EXPECT_FALSE( FileUtil::exists( listPath[index] ) );
     }
     // 이미 없는 것을 다시 지워도 모두 지운 칸이다
-    SW_EXPECT_EQUAL( count, engine::removePaths( span<const AbsolutePath>( listPath ), engine::PathRemovalKind::File, listRemoved ) );
+    SW_EXPECT_EQUAL( count, engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( listPath ), engine::PathRemovalKind::File, listRemoved ) );
     // 빈 목록은 0 이고 출력도 빈다
     vector<AbsolutePath> listEmpty;
-    SW_EXPECT_EQUAL( 0u, engine::removePaths( span<const AbsolutePath>( listEmpty ), engine::PathRemovalKind::Folder, listRemoved ) );
+    SW_EXPECT_EQUAL( 0u, engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( listEmpty ), engine::PathRemovalKind::Folder, listRemoved ) );
     SW_EXPECT_TRUE( listRemoved.empty() );
 }
 

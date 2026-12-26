@@ -25,6 +25,7 @@
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFavorite.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileDropRules.h"
 
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
@@ -69,12 +70,8 @@ namespace sw::editor
             {
                 case ContentBrowserRequestKind::Reveal:
                 {
-                    // 임포트 산출물은 원본 아래 하위 에셋으로 보인다 — 원본 폴더를 연다(`revealAsset`)
-                    const string assetID = editor::getSubsystem<AssetPaths>().toAssetID( request._absolutePath );
-                    if ( findOwnerSourceFile( assetID ).empty() == false && revealAsset( assetID ) )
-                        break;
-                    openFolder( request._absolutePath.getParent() );
-                    selectAssetPath( request._absolutePath );
+                    // 폴더 목록은 다음 프레임에 온다. 목록에서 찾아 고르지 않고 경로로 고른다(`revealAsset`). 그 사이 파일이 지워졌으면 보일 것이 없다
+                    (void)revealAsset( editor::getSubsystem<AssetPaths>().toAssetID( request._absolutePath ) );
                     break;
                 }
                 case ContentBrowserRequestKind::OpenFolder:
@@ -221,6 +218,7 @@ namespace sw::editor
         , _folderCache{ &EditorFolderListing::collectChildFolders }
         , _seenContentChangeSerial{ 0 }
         , _visibleInputRevision{ 1 }
+        , _previewSourceRevision{ 0 }
         , _visibleCache{}
         , _listExpandedSourceID{}
         , _listGamePackRoot{}
@@ -253,6 +251,9 @@ namespace sw::editor
             refreshRoots();
         processPendingImports();
         syncWithContentChanges();
+        // 색인이 마지막 변경을 따라온 때에만 번호를 바꾼다 — 그때 창이 색인에서 고른 썸네일 이미지를 다시 고른다(스캔 도중에는 지난 그림을 쓴다).
+        if ( isReferenceIndexCurrent() )
+            _previewSourceRevision = ContentBrowserViewModelInternal::getContentChangeSerial() + 1;
         applyPendingMove();
         if ( _bFolderDirty )
             refreshCurrentFolder();
@@ -305,27 +306,29 @@ namespace sw::editor
         const vector<string> listPackDomain = bHasActiveGame ? _listGamePackRoot : AssetPaths::collectProjectDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath() );
         for ( const string& packDomain : listPackDomain )
         {
-            const string packName = PathText::normalizePath( packDomain ).str();
+            const string packName = PathUtil::normalizePath( packDomain ).str();
             if ( ContentPackList::isSharedPack( packName ) == false )
                 addGameRoot( packName, findAssetFile( packDomain ) );
         }
         (void)addRoot( constant::path::kEnginePack, findAssetFile( constant::path::kEnginePack ) );
         (void)addRoot( constant::path::kCommonPack, findAssetFile( constant::path::kCommonPack ) );
         (void)addRoot( constant::path::kEditorPack, findAssetFile( constant::path::kEditorPack ) );
-        // 원본 뿌리(`raw/…`, 디스크 `Content_Raw/`)는 루트 하나로 두고, 원본을 고르면 인스펙터가 임포트 설정을 보이며 이 트리에 가져온 파일은 원본이 된다.
-        // 산출물은 `Content/` 의 제 자리에 있고, 원본 폴더 목록에서는 원본 아래 하위 에셋으로도 보인다(`EditorFolderListing::attachImportedOutputs`) —
-        // 유니티가 모델 아래에 메시 · 머티리얼을 보이는 것과 같다. 원본 트리가 없는 체크아웃은 도메인이 붙지 않아 건너뛴다.
-        const string_view sourceDomain = AssetPaths::getDomainName( AssetDomainRole::ImportSource );
-        (void)addRoot( sourceDomain, findAssetFile( sourceDomain ) );
+        // 임포트 원본은 도메인마다 루트 하나다(`raw/engine`). 원본을 고르면 인스펙터가 임포트 설정을 보이며 이 트리에 가져온 파일은 원본이 된다.
+        // 산출물은 도메인의 배포 폴더 제 자리에 있고, 원본 폴더 목록에서는 원본 아래 하위 에셋으로도 보인다(`EditorFolderListing::attachImportedOutputs`) —
+        // 유니티가 모델 아래에 메시 · 머티리얼을 보이는 것과 같다. 원본 폴더를 받지 않은 도메인은 루트가 없다.
+        for ( const string& sourceDomain : AssetPaths::collectContentDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath(), { ContentRootKind::Source } ) )
+        {
+            (void)addRoot( sourceDomain, findAssetFile( sourceDomain ) );
+        }
 
         // 처음이거나 지금 폴더가 숨긴 게임 팩 안에 있으면 첫 루트로 이동한다. 루트가 아닌 다른 도메인(자동화 사본 `scratch/` - `content.open` 이 연다)은 그대로 둔다 -
         // 예전에는 "어느 루트 아래도 아니면" 이동해, 루트를 다시 만드는 순간(시나리오 단계 초기화 뒤) 연 사본 폴더에서 쫓겨났다.
-        const ComparableDiskPath selectedFolder       = PathText::makeComparableDiskPath( _selectedFolderAbs.str() );
+        const ComparableDiskPath selectedFolder       = PathUtil::makeComparableDiskPath( _selectedFolderAbs.str() );
         const string             gamePacksFolder      = findAssetFile( constant::path::kGamePack ).str();
         const bool               bSelectedIsUnderRoot = ContainerUtil::containsIf( _listRoot, [&]( const ContentBrowserRoot& root )
-        { return selectedFolder.isAtOrUnderComponent( PathText::makeComparableDiskPath( root._absolutePath.str() ) ); } );
+        { return selectedFolder.isAtOrUnderComponent( PathUtil::makeComparableDiskPath( root._absolutePath.str() ) ); } );
         const bool               bInHiddenGamePack =
-            bSelectedIsUnderRoot == false && gamePacksFolder.empty() == false && selectedFolder.isAtOrUnderComponent( PathText::makeComparableDiskPath( gamePacksFolder ) );
+            bSelectedIsUnderRoot == false && gamePacksFolder.empty() == false && selectedFolder.isAtOrUnderComponent( PathUtil::makeComparableDiskPath( gamePacksFolder ) );
         const bool bNeedsRoot = selectedFolder.empty() || bInHiddenGamePack;
         if ( bNeedsRoot && _listRoot.empty() == false )
             openFolder( _listRoot.front()._absolutePath );
@@ -336,7 +339,7 @@ namespace sw::editor
     bool ContentBrowserViewModel::hasRoot( string_view displayName ) const
     {
         return ContainerUtil::containsIf( _listRoot, [&]( const ContentBrowserRoot& root )
-        { return PathText::isSameAssetID( root._displayName, displayName ); } );
+        { return PathUtil::isSameAssetID( root._displayName, displayName ); } );
     }
 
     void ContentBrowserViewModel::refreshCurrentFolder()
@@ -357,7 +360,7 @@ namespace sw::editor
         const auto findGroupID = []( const AssetEntry& entry ) -> const string&
         { return entry._ownerSourceID.empty() ? entry._relativePath : entry._ownerSourceID; };
         const auto findGroupName = [&findGroupID]( const AssetEntry& entry ) -> string_view
-        { return PathText::getFileNamePart( findGroupID( entry ) ); };
+        { return PathUtil::getFileNamePart( findGroupID( entry ) ); };
         VectorUtil::sort( _listEntry, [&]( const AssetEntry& entryA, const AssetEntry& entryB )
         {
             if ( entryA._bIsFolder != entryB._bIsFolder )
@@ -418,7 +421,7 @@ namespace sw::editor
     {
         for ( const ContentBrowserRoot& root : _listRoot )
         {
-            if ( PathText::isPathUnderRoot( root._absolutePath.str(), folderAbs.str(), RootInclusion::IncludeRoot ) )
+            if ( PathUtil::isPathUnderRoot( root._absolutePath.str(), folderAbs.str(), RootInclusion::IncludeRoot ) )
             {
                 ContentBrowserBreadcrumb::makeFolderTrail( root._displayName, root._absolutePath, folderAbs, outListBreadcrumb );
                 return;
@@ -460,13 +463,13 @@ namespace sw::editor
         outListVisible.reserve( _listEntry.size() );
         for ( const AssetEntry& entry : _listEntry )
         {
-            const bool bPassesType = entry._bIsFolder || _typeFilter.matches( entry._name );
+            const bool bPassesType = entry._bIsFolder || _typeFilter.matches( entry._relativePath ); // 보이는 종류(`findEntryKind`)와 같은 입력 — 폴더 자리로 가르는 종류가 있다
             const bool bFolded     = entry._ownerSourceID.empty() == false && filter.isActive() == false && isSourceExpanded( entry._ownerSourceID ) == false;
             const bool bListed     = bPassesType && bFolded == false;
             if ( bListed && filter.matches( entry._name ) )
                 outListVisible.push_back( &entry );
         }
-        cache._subAssetCount = static_cast<uint32>( std::count_if( outListVisible.begin(), outListVisible.end(), []( const AssetEntry* pEntry )
+        cache._subAssetCount = static_cast<uint32>( ContainerUtil::countIf( outListVisible, []( const AssetEntry* pEntry )
         { return pEntry->_ownerSourceID.empty() == false; } ) );
         return outListVisible;
     }
@@ -477,7 +480,7 @@ namespace sw::editor
         {
             if ( entry._subAssetCount == 0 || entry._absolutePath.isSamePath( sourceAbs ) == false )
                 continue;
-            const string key = PathText::normalizePath( entry._relativePath ).str();
+            const string key = PathUtil::normalizePath( entry._relativePath ).str();
             ++_visibleInputRevision;
             if ( VectorUtil::removeIf( _listExpandedSourceID, [&key]( const string& expanded )
             { return expanded == key; } ) == 0 )
@@ -496,7 +499,7 @@ namespace sw::editor
         // 펼친 id 는 접은 글로 쥔다 — 견줄 때 글자마다 접어 항목마다 접은 글을 짓지 않는다(보이는 줄을 모으는 반복이 프레임마다 모든 항목에 부른다).
         for ( const string& expanded : _listExpandedSourceID )
         {
-            if ( PathText::isSameAssetID( sourceID, expanded ) )
+            if ( PathUtil::isSameAssetID( sourceID, expanded ) )
                 return true;
         }
         return false;
@@ -505,14 +508,14 @@ namespace sw::editor
     void ContentBrowserViewModel::expandSubAssets( string_view sourceID )
     {
         ++_visibleInputRevision;
-        (void)VectorUtil::addUnique( _listExpandedSourceID, PathText::normalizePath( sourceID ).str() );
+        (void)VectorUtil::addUnique( _listExpandedSourceID, PathUtil::normalizePath( sourceID ).str() );
     }
 
     AbsolutePath ContentBrowserViewModel::findOwnerSourceFile( string_view assetID )
     {
         if ( AssetPaths::findRootKind( assetID ) == ContentRootKind::Source )
             return {};
-        const string sourceID = AssetIdentityRules::getProjectRules().findImportedSource( editor::getSubsystem<AssetPaths>().getRootFolderPath(), assetID );
+        const string sourceID = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().findImportedSource( editor::getSubsystem<AssetPaths>().getRootFolderPath(), assetID );
         return sourceID.empty() ? AbsolutePath{} : findAssetFile( sourceID );
     }
 
@@ -539,7 +542,7 @@ namespace sw::editor
 
     bool ContentBrowserViewModel::revealAsset( string_view assetID )
     {
-        const optional<AbsolutePath> filePath = EditorAssetFileCommands::findOperationPath( PathText::normalizePath( assetID ).str() ); // 디스크 파일(없으면 비어 있다)
+        const optional<AbsolutePath> filePath = EditorAssetFileCommands::findOperationPath( PathUtil::normalizePath( assetID ).str() ); // 디스크 파일(없으면 비어 있다)
         if ( filePath.has_value() == false )
             return false; // 쿠킹 묶음에만 있는 애셋 — 보일 폴더가 없다
         const AbsolutePath ownerAbs = findOwnerSourceFile( assetID );
@@ -824,6 +827,11 @@ namespace sw::editor
         return ContentBrowserViewModelInternal::getHotReload().getReferenceIndex();
     }
 
+    bool ContentBrowserViewModel::isImportBusy()
+    {
+        return ContentBrowserViewModelInternal::getHotReload().isImportBusy();
+    }
+
     bool ContentBrowserViewModel::isReferenceScanPending()
     {
         return ContentBrowserViewModelInternal::getHotReload().isReferenceScanPending();
@@ -885,7 +893,7 @@ namespace sw::editor
         _bDependencyQuery            = bDependencies ? SW_TRUE : SW_FALSE;
         // 원본은 그 산출물까지 함께 묻는다 — 씬 · 프리팹은 원본이 아니라 산출물(메시 · 머티리얼)을 가리키므로 원본만 물으면 늘 빈 결과다(유니티도 모델의 참조에 하위 에셋을 넣는다).
         vector<string> listTarget{ _queryID };
-        AssetIdentityRules::getProjectRules().collectImportedOutputs( assetPaths.getRootFolderPath(), _queryID, listTarget );
+        getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().collectImportedOutputs( assetPaths.getRootFolderPath(), _queryID, listTarget );
         _listResult.clear();
         vector<EditorAssetReference> listFound;
         for ( const string& target : listTarget )

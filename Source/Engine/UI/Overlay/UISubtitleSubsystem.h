@@ -48,6 +48,7 @@ namespace sw
     /** @brief 지금 보이는 자막 줄의 배치 결과입니다(감시 값 · 진단). 마지막 UI 배치 기준입니다. */
     struct UISubtitleLayoutReport
     {
+        string  _newestTextFontFamily{};     ///< 가장 최근 줄의 본문을 그리는 글꼴 패밀리(테마 시트가 정한 것). 화면이 없거나 카탈로그 기본 패밀리면 빈 글
         float32 _newestTextFontSize{ 0.0f }; ///< 가장 최근 줄의 본문 글 크기(크기 설정을 곱한 값). 화면이 없으면 0
         uint32  _maxWrappedLineCount{ 0 };   ///< 보이는 줄 가운데 가장 많이 접힌 본문의 줄 수
         bool    _bOverflow{ false };         ///< 본문이 잘렸거나(`TextLayoutResult::_bTruncated`) 자기 칸 · 화면 폭을 넘었다
@@ -55,7 +56,7 @@ namespace sw
 
     /**
      * @class UISubtitleSubsystem
-     * @brief 자막 줄을 받아 오버레이 레이어의 자막 화면(`engine/ui/subtitles.ui.xml`)에 보여 줍니다. 엔진 범위 서브시스템 `UISubtitles` 입니다.
+     * @brief 자막 줄을 받아 오버레이 레이어의 자막 화면(`engine/ui/screens/subtitles.ui.xml`)에 보여 줍니다. 엔진 범위 서브시스템 `UISubtitles` 입니다.
      * @details 언리얼의 `FSubtitleManager` 에 해당한다. 표시 규칙은 엔진 설정(`EngineConfig::_subtitles`)이 정하고, 없거나 틀리면 기동이 오류로 멈춘다.
      *          줄은 `_maxVisibleLineCount` 까지 동시에 보이고(오래된 것이 위), 넘치는 줄은 대기열에서 기다렸다가 자리가 나면 그때부터 시간을 센다.
      *          보이는 시간은 준 길이, 0 이면 읽기 시간 max( 최소 표시 시간, 글자 수 × 글자당 시간 ) 이다. 음성이 낸 줄은 그 음성이 끝날 때까지도 남는다
@@ -72,7 +73,7 @@ namespace sw
         // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UISubtitleSubsystem>()`, 게임은 `game::getSubsystem<UISubtitleSubsystem>()`). 화면 스택(`UISubsystem`)에 의존하고,
         // 기동이 UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`)에 걸고 종료가 줄을 비우고 푼다.
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "UISubtitles" );
+        SW_SUBSYSTEM_NAME( "UISubtitles", MemoryTag::UI );
         // 자막 화면 문서는 엔진 기본 에셋 표가 기준이다(`UISubsystem::getEngineDefaultAssets()._uiSubtitles.get()`). 줄 위젯 이름은 `Line<n>`(바탕), `Speaker<n>`, `Text<n>`(텍스트)입니다.
 
         UISubtitleSubsystem();

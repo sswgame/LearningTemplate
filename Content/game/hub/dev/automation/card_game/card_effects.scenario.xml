@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  카드 효과와 패배 — 덱에 없는 카드를 개발 명령으로 쥐여 방어 · 뽑기 · 기력 · 소멸을 하나씩 낸 뒤, 턴만 넘겨 진다.
+  상대는 피해 5 · 방어 4 · 피해 8 을 돌아가며 한다: 방어 6 은 첫 피해 5 를 모두 받고, 그 뒤 아무것도 내지 않으면 열셋째 턴에 체력 50 이 다한다.
+  감시 값: CardBattle.Block · .DrawPile · .ExhaustPile. 명령: cardbattle.givehand <카드> · cardbattle.play <자리>.
+  실행: App -scenario=dev/game/automation/card_game/card_effects.scenario.xml -unattended
+-->
+<Scenario name="game.card_game.card_effects" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="cardgame"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="CardBattle.HandCount" equals="5" timeoutFrames="120"/>
+	<Expect watch="CardBattle.Energy" equals="3"/>
+	<Expect watch="CardBattle.DrawPile" equals="3"/>
+	<Expect watch="CardBattle.Block" equals="0"/>
+	<DevCommand line="cardbattle.givehand Director nothing" expect="Failed"/>
+	<!-- 방어 -->
+	<DevCommand line="cardbattle.givehand Director guard"/>
+	<DevCommand line="cardbattle.play Director 5"/>
+	<WaitUntil watch="CardBattle.Block" equals="6" timeoutFrames="10"/>
+	<Expect watch="CardBattle.Energy" equals="2"/>
+	<!-- 뽑기 -->
+	<DevCommand line="cardbattle.givehand Director scout"/>
+	<DevCommand line="cardbattle.play Director 5"/>
+	<WaitUntil watch="CardBattle.HandCount" equals="7" timeoutFrames="10"/>
+	<Expect watch="CardBattle.DrawPile" equals="1"/>
+	<Expect watch="CardBattle.Energy" equals="1"/>
+	<!-- 기력 · 소멸 -->
+	<DevCommand line="cardbattle.givehand Director surge"/>
+	<DevCommand line="cardbattle.play Director 7"/>
+	<WaitUntil watch="CardBattle.Energy" equals="3" timeoutFrames="10"/>
+	<Expect watch="CardBattle.ExhaustPile" equals="1"/>
+	<Expect watch="CardBattle.EnemyHP" equals="30"/>
+	<!-- 방어가 상대의 첫 피해를 받고 다음 턴에 사라진다 -->
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardBattle.Turn" equals="2" timeoutFrames="30"/>
+	<Expect watch="CardBattle.PlayerHP" equals="50"/>
+	<Expect watch="CardBattle.Block" equals="0"/>
+	<Expect watch="CardBattle.HandCount" equals="5"/>
+	<Expect watch="CardBattle.ExhaustPile" equals="1"/>
+	<!-- 아무것도 내지 않고 넘기면 진다 -->
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardBattle.Turn" equals="3" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardBattle.Turn" equals="4" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardBattle.Turn" equals="5" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardBattle.Turn" equals="6" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardBattle.Turn" equals="7" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardBattle.Turn" equals="8" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardBattle.Turn" equals="9" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardBattle.Turn" equals="10" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardBattle.Turn" equals="11" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardBattle.Turn" equals="12" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardBattle.Turn" equals="13" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardBattle.Phase" is="Lose" timeoutFrames="30"/>
+	<Expect watch="CardBattle.PlayerHP" equals="0"/>
+	<ExpectLog id="CardBattle.Finished" contains="defeat" count="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>

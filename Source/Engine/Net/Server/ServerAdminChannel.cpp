@@ -78,7 +78,7 @@ namespace sw
         _status          = ServerAdminStatusDelegate{};
     }
 
-    void ServerAdminChannel::poll()
+    void ServerAdminChannel::poll( const ScopedMemoryTag& /*memoryScope*/ )
     {
         if ( _channel != nullptr )
             (void)_channel->poll();

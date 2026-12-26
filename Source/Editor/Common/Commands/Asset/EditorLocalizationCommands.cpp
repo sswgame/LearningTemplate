@@ -14,6 +14,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
@@ -24,6 +25,23 @@ namespace sw::editor
     {
         struct EditorLocalizationCommandsInternal
         {
+            /** @brief 프로젝트 파일을 읽어 @p outSheet 의 경로 · 문화권 · 원문 표 자리를 채웁니다. 표는 읽지 않습니다. */
+            [[nodiscard]] static expected<void> readProjectLayout( const DiskPath& projectPath, LocalizationSheet& outSheet )
+            {
+                LocalizationProject  project;
+                const expected<void> read = project.loadFromFile( projectPath );
+                if ( read.has_value() == false )
+                    return read;
+                outSheet._projectPath   = projectPath;
+                outSheet._sourceCulture = project._sourceCulture;
+                outSheet._listCulture   = project._listCulture;
+                for ( const string& tableName : project._listStringTable )
+                {
+                    outSheet._listTablePath.push_back( LocalizationProject::makeSiblingPath( projectPath, tableName ) );
+                }
+                return read;
+            }
+
             /** @brief 원문 테이블들을 읽습니다. 못 읽은 테이블이 있으면 false 입니다. */
             [[nodiscard]] static bool readSourceTables( const LocalizationSheet& sheet, vector<SourceStringTable>& outListTable )
             {
@@ -181,28 +199,27 @@ namespace sw::editor
         return false;
     }
 
-    vector<DiskPath> EditorLocalizationCommands::collectGameDataFolderPaths()
+    vector<GameDataFolder> EditorLocalizationCommands::collectGameDataFolders()
     {
-        return EditorPaths::collectGamePackFolders( constant::path::kDataFolder );
+        vector<GameDataFolder> listFolder;
+        for ( string& packRoot : EditorPaths::collectGamePackRoots() )
+        {
+            DiskPath found = EditorPaths::findContentFolder( PathUtil::joinPath( packRoot, constant::path::kDefinitionsFolder ) );
+            if ( found.empty() == false )
+                listFolder.push_back( GameDataFolder{ std::move( packRoot ), std::move( found ) } );
+        }
+        return listFolder;
     }
 
     bool EditorLocalizationCommands::loadLocalizationProject( string_view projectPathView, LocalizationSheet& outSheet )
     {
         const DiskPath projectPath( FileUtil::toDiskPath( projectPathView ) ); // @p outSheet 의 경로를 넘겨받았을 수 있으므로 비우기 전에 복사한다
-        outSheet = LocalizationSheet{};
-        LocalizationProject  project;
-        const expected<void> read = project.loadFromFile( projectPath );
+        outSheet                  = LocalizationSheet{};
+        const expected<void> read = EditorLocalizationCommandsInternal::readProjectLayout( projectPath, outSheet );
         if ( read.has_value() == false )
         {
             SW_LOG_WARNING_ID( "EditorLocalizationCommands.LocalizationProjectCannotRead", "Localization project cannot be read: %#", read.error() );
             return false;
-        }
-        outSheet._projectPath   = projectPath;
-        outSheet._sourceCulture = project._sourceCulture;
-        outSheet._listCulture   = project._listCulture;
-        for ( const string& tableName : project._listStringTable )
-        {
-            outSheet._listTablePath.push_back( LocalizationProject::makeSiblingPath( projectPath, tableName ) );
         }
 
         vector<SourceStringTable> listTable;
@@ -248,6 +265,19 @@ namespace sw::editor
         }
     }
 
+    void EditorLocalizationCommands::captureLocalizationBaseline( AssetWriter& writer, string_view projectPathView )
+    {
+        LocalizationSheet sheet;
+        if ( EditorLocalizationCommandsInternal::readProjectLayout( FileUtil::toDiskPath( projectPathView ), sheet ).has_value() == false )
+            return; // 이어지는 읽기가 이유를 알린다
+        vector<DiskPath> listPath;
+        collectLocalizationFiles( sheet, listPath );
+        for ( const DiskPath& path : listPath )
+        {
+            writer.acceptRead( AssetReadBaseline{ path } );
+        }
+    }
+
     bool EditorLocalizationCommands::saveLocalizationProject( AssetWriter& writer, LocalizationSheet& inoutSheet )
     {
         using Internal = EditorLocalizationCommandsInternal;
@@ -259,6 +289,12 @@ namespace sw::editor
         if ( writer.validateSave( listPath ) == false )
             return false;
         // 디스크의 지금 내용 위에 고친 줄만 적용한다. 그래야 수집기가 적은 출처, 번역가 메모, 검토 표시가 유지된다.
+        // 표마다 읽기 앞의 내용을 기준으로 받는다. 읽은 뒤 쓰기 전에 도구(글 모으기 · PO 가져오기)가 고친 표를 옛 내용으로 덮지 않는다.
+        vector<AssetReadBaseline> listBaseline;
+        for ( const DiskPath& path : listPath )
+        {
+            listBaseline.emplace_back( path );
+        }
         vector<SourceStringTable> listTable;
         if ( Internal::readSourceTables( inoutSheet, listTable ) == false )
         {
@@ -277,6 +313,11 @@ namespace sw::editor
             }
         }
 
+        for ( const AssetReadBaseline& baseline : listBaseline )
+        {
+            writer.acceptRead( baseline );
+        }
+
         Internal::applySheetEdits( inoutSheet, listTable, listTranslation );
         if ( Internal::writeSheetTables( writer, inoutSheet, listTable, listTranslation ) == false )
             return false; // 고친 표시를 남겨 다시 저장할 수 있게 한다
@@ -287,25 +328,27 @@ namespace sw::editor
         }
         inoutSheet._listRemovedKey.clear();
 
-        // 올린 프로젝트가 아니면 NotTracked — 다시 읽을 것이 없다. 저장은 끝났으니 다시 읽기 실패(관리자가 오류를 남겼다)는 실행 중 글이 예전 것이라는 알림이다.
-        const bool bReloadFailed = editor::getSubsystem<LocalizationSubsystem>().reloadChangedFile( inoutSheet._projectPath.str() ) == ReloadResult::Failed;
+        // 콘텐츠 트리 밖의 프로젝트(id 없음)와 올리지 않은 프로젝트(NotTracked)는 다시 읽을 것이 없다. 저장은 끝났으니 다시 읽기 실패(관리자가 오류를 남겼다)는 실행 중 글이 예전 것이라는 알림이다.
+        const string projectID     = editor::getSubsystem<AssetPaths>().toAssetID( inoutSheet._projectPath );
+        const bool   bReloadFailed = projectID.empty() == false && editor::getSubsystem<LocalizationSubsystem>().reloadChangedFile( AssetID{ projectID } ) == ReloadResult::Failed;
         SW_LOG_INFO_ID( "EditorLocalizationCommands.SavedLocalizationProject", "Saved localization project '%#'.", inoutSheet._projectPath.c_str() );
         if ( bReloadFailed )
             SW_LOG_WARNING_ID( "EditorLocalizationCommands.RunningGameKeepsPrevious", "The running game keeps the previous text of '%#' until it reloads", inoutSheet._projectPath.c_str() );
         return true;
     }
 
-    bool EditorLocalizationCommands::collectGameDataFiles( const DiskPath& dataFolder, vector<GameDataFileEntry>& outList )
+    bool EditorLocalizationCommands::collectGameDataFiles( const GameDataFolder& dataFolder, vector<GameDataFileEntry>& outList )
     {
         vector<DiskPath> listFile;
-        const bool       bListed = FileUtil::collectFiles( dataFolder, EditorContentScan::kArrDataXMLExtension, SW_COUNT_OF( EditorContentScan::kArrDataXMLExtension ), listFile, ScanDepth::TopOnly );
+        const bool       bListed = EditorContentScan::collectFiles( dataFolder._absolutePath, EditorContentScan::kArrDataXMLExtension, SW_COUNT_OF( EditorContentScan::kArrDataXMLExtension ), listFile, ScanDepth::Recursive ); // 표는 묶음 폴더(`hub/` · `velmora/`) 아래에 있다
 
-        const string      folder   = PathText::trimTrailingSlashes( dataFolder.str() );
-        const string_view packName = PathText::getFileNamePart( PathText::getFolderPart( folder ) ); // `<팩 루트>/data` 의 팩 폴더 이름
         for ( const DiskPath& file : listFile )
         {
             GameDataFileEntry entry{};
-            entry._label        = PathText::joinPath( packName, PathText::getFileNamePart( file.str() ) );
+            string            relativePath;
+            if ( PathUtil::tryMakePathUnderRoot( dataFolder._absolutePath.str(), file.str(), relativePath ) == false )
+                continue; // 훑은 파일은 늘 폴더 아래다
+            entry._label        = PathUtil::joinPath( dataFolder._packRoot, relativePath );
             entry._absolutePath = file;
             outList.push_back( std::move( entry ) );
         }
@@ -323,12 +366,12 @@ namespace sw::editor
         return sheet;
     }
 
-    optional<vector<GameDataFileEntry>> EditorLocalizationCommands::collectGameDataJob( const vector<DiskPath>& listDataFolder, const StopToken& stopToken )
+    optional<vector<GameDataFileEntry>> EditorLocalizationCommands::collectGameDataJob( const vector<GameDataFolder>& listDataFolder, const StopToken& stopToken )
     {
         if ( stopToken.isStopRequested() )
             return nullopt;
         vector<GameDataFileEntry> listEntry;
-        for ( const DiskPath& dataFolder : listDataFolder )
+        for ( const GameDataFolder& dataFolder : listDataFolder )
         {
             // 표시용 목록이다 — data 폴더가 없으면 빈 목록이 맞고, 도중에 멈춘 목록은 경로와 함께 알린 뒤 모은 데까지 보인다.
             (void)collectGameDataFiles( dataFolder, listEntry );

@@ -1,6 +1,6 @@
 /**
  * @file AdventureRelicState.h
- * @brief 액션 어드벤처의 유물 능력과 환경 퍼즐 규칙입니다 — 자석 · 시간 정지 · 되돌리기 · 얼음 기둥 · 원격 폭탄 · 무기 합치기 · 조립해 타기 · 베껴 불러내기 · 곡 · 가면 · 천장 오르기 · 방패 타기.
+ * @brief 액션 어드벤처의 유물 능력과 환경 퍼즐 규칙입니다 — 자석 · 시간 정지 · 되돌리기 · 얼음 기둥 · 원격 폭탄 · 무기 합치기 · 조립해 타기 · 베껴 불러내기 · 곡 · 가면 · 천장 오르기 · 방패 타기 · 겹세계 거울.
  * @details 엔진 오브젝트를 모르는 보통 클래스다. 세계의 물체 · 발판은 지역 표(`*.regions.xml` 의 `<Prop>` · `<Plate>`)가 놓고, 판 상태(자리 · 손에 든 것 · 시각)는 반사 칸으로 저장한다.
  *          화학 격자 · 물 · 피해 · 깃발처럼 판 밖의 것은 결과(`AdventureRelicUseResult` · `AdventureRelicStepResult`)로 돌려주고 디렉터가 적용한다.
  *          같은 입력 열이면 같은 결과다(난수 없음).
@@ -15,6 +15,8 @@
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Gameplay/Behavior/FlagName.h"
+
+#include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitals.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -37,7 +39,8 @@ namespace sw
         Song,       ///< 악기 곡 — 해질녘 · 새벽 · 폭풍 · 귀환을 차례로 연주한다
         Mask,       ///< 가면을 바꿔 쓴다
         Ascend,     ///< 천장을 뚫고 오른다(다시 쓰면 내려온다)
-        ShieldSurf  ///< 방패를 타고 미끄러진다
+        ShieldSurf, ///< 방패를 타고 미끄러진다
+        Mirror      ///< 세계의 겹을 넘는다 — 빛 세계에서는 틈 곁에서 어둠으로, 어둠에서는 그 자리의 빛 세계로(`AdventureShadowWorld`)
     };
 
     /** @brief 놓인 물체의 재질입니다. */
@@ -95,7 +98,8 @@ namespace sw
         Ascended,
         Descended,
         Surfing,
-        ShieldWorn
+        ShieldWorn,
+        MirrorRequested ///< 겹을 넘을지는 디렉터가 `AdventureShadowWorld::shift` 로 정한다
     };
 
     /** @brief `<Prop id at kind/>` 한 줄입니다. */
@@ -205,10 +209,34 @@ namespace sw
         PROPERTY( Min = 0.1, Units = m )
         float32 _ascendHeight{ 2.5f }; ///< 천장 윗면의 높이
         PROPERTY( Min = 0.1, Units = "m/s" )
-        float32 _ascendSpeed{ 10.0f }; ///< 천장을 뚫고 오르내리는 속도
+        float32 _ascendSpeed{ 10.0f }; ///< 천장을 뚫고 오르내리는 속도. 지구력이 다해 떨어지는 속도이기도 하다
+        PROPERTY( Min = 0.1, Units = "m/s" )
+        float32 _climbSpeed{ 2.0f }; ///< 바위 · 얼음 기둥을 기어오르는 속도
+        PROPERTY( Min = 0.1, Units = m )
+        float32 _updraftHeight{ 3.0f }; ///< 타는 풀의 상승 기류가 띄우는 높이
+        PROPERTY( Min = 0.1, Units = "m/s" )
+        float32 _updraftSpeed{ 4.0f };
+        PROPERTY( Min = 0.1, Units = "m/s" )
+        float32 _glideFallSpeed{ 1.0f }; ///< 기류를 벗어나 활공하며 내려오는 속도
     };
 
-    /** @brief 판의 물체 하나입니다. 부서지거나 합쳐진 것은 `_bGone` 으로 남는다(되감기 · 저장이 순서를 잃지 않는다). */
+    /** @brief 이번 걸음에 몸이 하는 일입니다(`chooseStaminaAction` 의 입력). */
+    struct AdventureBodyInput
+    {
+        bool _bClimbing{ false }; ///< 바위 · 얼음 기둥에 막힌 채 그쪽으로 민다
+        bool _bSprint{ false };   ///< 질주를 누르고 걷는다
+        bool _bInWater{ false };  ///< 서 있는 자리가 물이다
+    };
+
+    /** @brief 높이를 바꾸는 것들입니다(`updateAltitude` 의 입력). */
+    struct AdventureLiftInput
+    {
+        bool _bClimbing{ false };
+        bool _bUpdraft{ false }; ///< 서 있는 칸에 상승 기류가 있다
+        bool _bCanGlide{ true }; ///< 지구력이 남았다. 아니면 기류를 타지 못하고 떨어진다
+    };
+
+    /** @brief 판의 물체 하나입니다. 부서지거나 합쳐지거나 녹은 것은 목록에서 빠진다(기둥은 쓸 때마다 생기므로 남기면 저장이 끝없이 커진다). */
     REFLECT()
     struct AdventurePropState
     {
@@ -228,8 +256,6 @@ namespace sw
         vector<float2> _listTrail{}; ///< 지나온 자리(되돌리기). 맨 앞이 가장 옛 자리
         PROPERTY()
         AdventurePropKind _kind{ AdventurePropKind::Metal };
-        PROPERTY()
-        uint8 _bGone{ SW_FALSE };
     };
 
     /** @brief 능력 한 번의 결과와 그 자리입니다. */
@@ -268,6 +294,12 @@ namespace sw
         /** @brief 걸음 하나 — 든 물체 · 탄 장치가 따라오고, 날아가고, 되돌아가고, 시각이 흐릅니다. @p bMetalGear 는 가방에 금속 장비가 있는지입니다. */
         AdventureRelicStepResult update( const AdventureRelicRules& rules, const AdventureRegionCatalog& regions, const float2& position, const float2& forward, float32 deltaTime,
                                          bool bMetalGear );
+        /** @brief 지금 높이와 @p input 으로 이번 걸음의 지구력 행동을 고릅니다. 천장 뚫기는 유물의 힘이라 지구력을 쓰지 않는다. */
+        AdventureStaminaAction chooseStaminaAction( const AdventureBodyInput& input ) const;
+        /** @brief 걸음 하나의 높이입니다 — 천장 오르기 · 기어오르기 · 상승 기류 · 활공 · 떨어지기. 바위 · 얼음 기둥 위로 온 몸은 그 윗면에 선다. */
+        void updateAltitude( const AdventureRelicRules& rules, const float2& position, const AdventureLiftInput& input, float32 deltaTime );
+        /** @brief 땅에 내려섭니다. 자리를 옮긴 쪽(일어서기 · 귀환)이 부른다. */
+        void land();
         /** @brief 지닌 장비를 넣거나 꺼냅니다. 넣은 동안은 벼락이 장비를 치지 않고 맨손으로 싸운다. */
         void toggleStow() { _bStowed = _bStowed == SW_TRUE ? SW_FALSE : SW_TRUE; }
         /** @brief 달리기 퍼즐 @p plate 를 이번 자리 @p position 으로 진행합니다. 시간 안에 끝에 닿은 걸음에 true 입니다. */
@@ -292,18 +324,20 @@ namespace sw
         const hashed_string&              getHeldProp() const { return _heldProp; }
         const hashed_string&              getFrozenProp() const { return _frozenProp; }
         const float2*                     findBomb() const { return _bBombSet == SW_TRUE ? &_bomb : nullptr; }
-        int32                             countBroken() const;
-        int32                             countPillar() const;
-        int32                             getCopyCount() const { return _copyCount; }
-        int32                             getSurfCharges() const { return _surfCharges; }
-        int32                             getDay() const { return _day; }
-        int32                             getLoopCount() const { return _loopCount; }
-        bool                              isNight( const AdventureRelicRules& rules ) const { return _clock >= rules._dayLength.toSecondsFloat32() * 0.5f; }
-        bool                              isStorming() const { return _bStorm == SW_TRUE; }
-        bool                              isRiding() const { return _ridingProp.empty() == false; }
-        bool                              isHigh() const { return _bHigh == SW_TRUE; }
+        /** @brief 이번 시간 순환에서 폭탄으로 부순 바위 · 얼음 기둥 수입니다. */
+        int32 getBrokenCount() const { return _brokenCount; }
+        int32 countPillar() const;
+        int32 getCopyCount() const { return _copyCount; }
+        int32 getSurfCharges() const { return _surfCharges; }
+        int32 getDay() const { return _day; }
+        int32 getLoopCount() const { return _loopCount; }
+        bool  isNight( const AdventureRelicRules& rules ) const { return _clock >= rules._dayLength.toSecondsFloat32() * 0.5f; }
+        bool  isStorming() const { return _bStorm == SW_TRUE; }
+        bool  isRiding() const { return _ridingProp.empty() == false; }
+        bool  isHigh() const { return _bHigh == SW_TRUE; }
         /** @brief 땅에서 떠 있는 높이(m)입니다. 천장에 다 올라야 `isHigh` 다. */
         float32 getAltitude() const { return _altitude; }
+        bool    isGliding() const { return _bGliding == SW_TRUE; }
         bool    isStowed() const { return _bStowed == SW_TRUE; }
         bool    isSparking() const { return _bSparking == SW_TRUE; }
         /** @brief 주민 일정(`ScheduleSimulation`)에 줄 시각(0 일 0:00 부터 센 분)입니다. 날은 6:00 에 시작하고, 시간 순환을 지나도 줄지 않는다. */
@@ -311,6 +345,7 @@ namespace sw
 
     private:
         static constexpr float32  kBlockRadius    = 0.6f;
+        static constexpr float32  kPropTopHeight  = 1.2f;  ///< 바위 · 얼음 기둥의 윗면 높이(m)
         static constexpr float32  kStillSpeed     = 0.1f;  ///< 이보다 느리면 멈춘 것이다(m/s)
         static constexpr float32  kTrailSpacing   = 0.05f; ///< 지나온 자리를 적는 최소 거리(m)
         static constexpr Duration kTrailInterval  = Duration::fromSeconds( 0.1 );
@@ -319,11 +354,12 @@ namespace sw
         static constexpr int32    kMaxPillarCount = 3;
         static constexpr int32    kDayStartHour   = 6;
 
-        /** @brief 물체를 없앱니다. 그것을 들거나 멈추거나 타거나 되돌리던 것과 붙어 있던 것을 함께 놓는다. */
-        void                removeProp( AdventurePropState& prop );
+        /** @brief 물체를 목록에서 지웁니다. 그것을 들거나 멈추거나 타거나 되돌리던 것과 붙어 있던 것을 함께 놓는다. */
+        void                removeProp( const hashed_string& id );
+        bool                isOverSolidProp( const float2& position ) const;
         void                placeProps( const AdventureRegionCatalog& regions );
         AdventurePropState* findMutableProp( const hashed_string& id );
-        /** @brief 손이 닿는 가장 가까운 물체입니다. 천장 · 사라진 것은 뺀다. */
+        /** @brief 손이 닿는 가장 가까운 물체입니다. 천장은 뺀다. */
         template <typename TAccept>
         AdventurePropState*     findNearest( const float2& position, float32 reach, const TAccept& accept );
         AdventureRelicUseResult useAttach( const AdventureRelicRules& rules, const float2& position );
@@ -366,6 +402,8 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _copyCount{ 0 };
         PROPERTY( RuntimeState )
+        int32 _brokenCount{ 0 };
+        PROPERTY( RuntimeState )
         int32 _pillarSerial{ 0 };
         PROPERTY( RuntimeState )
         int32 _surfCharges{ 0 };
@@ -391,6 +429,8 @@ namespace sw
         uint8 _bHigh{ SW_FALSE }; ///< 천장에 다 올랐다
         PROPERTY( RuntimeState )
         uint8 _bAscending{ SW_FALSE }; ///< 올라가려 한다(끄면 내려온다)
+        PROPERTY( RuntimeState )
+        uint8 _bGliding{ SW_FALSE }; ///< 상승 기류로 떴다(내려설 때까지)
         PROPERTY( RuntimeState )
         float32 _altitude{ 0.0f };
         PROPERTY( RuntimeState )

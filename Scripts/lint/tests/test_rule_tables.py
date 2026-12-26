@@ -18,16 +18,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.project_paths import get_project_root  # noqa: E402
 from common.config_file import ConfigError, require_table_head  # noqa: E402
-from lint.rule_tables import RULE_FOLDER, TABLE_FOLDER,Baseline, ExceptionTable, get_table_path, read_table  # noqa: E402
+from lint.rule_tables import TABLE_FOLDER, Baseline, ExceptionTable, get_table_path, read_table  # noqa: E402
 
 HEAD = {"_comment": "테스트 표"}
 
 
 class TablePathTest(unittest.TestCase):
     def test_rule_id_becomes_pascal_case(self) -> None:
-        self.assertEqual("Scripts/lint/rules/code_patterns/CodePatterns.json", get_table_path("code-patterns"))
-        self.assertEqual("Scripts/lint/rules/magic_literals/MagicLiteralsBaseline.json", get_table_path("magic-literals", "Baseline"))
-        self.assertEqual("Config/Lint/NamingWordsBannedNames.json", get_table_path("naming-words", "BannedNames"))
+        self.assertEqual("Scripts/lint/tables/CodePatterns.json", get_table_path("code-patterns"))
+        self.assertEqual("Scripts/lint/tables/MagicLiteralsBaseline.json", get_table_path("magic-literals", "Baseline"))
+        self.assertEqual("Scripts/lint/tables/NamingWordsBannedNames.json", get_table_path("naming-words", "BannedNames"))
 
 
 class HeadTest(unittest.TestCase):
@@ -45,10 +45,9 @@ class HeadTest(unittest.TestCase):
 
     def test_every_lint_table_in_repo_has_the_head(self) -> None:
         root = get_project_root()
-        list_shared = sorted((root / TABLE_FOLDER).glob("*.json"))
-        list_owned = sorted((root / RULE_FOLDER).glob("*/*.json"))
-        self.assertTrue(list_shared and list_owned)
-        for path in list_shared + list_owned:
+        list_table = sorted((root / TABLE_FOLDER).glob("*.json"))
+        self.assertTrue(list_table)
+        for path in list_table:
             read_table(root, path.relative_to(root).as_posix())
 
 class ExceptionTableTest(unittest.TestCase):

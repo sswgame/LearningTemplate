@@ -1,7 +1,7 @@
 /**
  * @file SquadBattleDemoComponent.h
  * @brief 수집형 분대전(`SquadBattle`)의 게임 연결입니다. 폰의 버튼으로 교체 · 엄폐 사격 · 조준 · 버스트를 하고, 탑 · 반복 던전(축복) · 길드 협동 보스 순위 · 일러스트 터치 대화를 돌립니다.
- * @details 시나리오: `dev/automation/testbed/squad_battle.scenario.xml`(무대 maps/squad_battle). 폰이 있는 오브젝트에 붙인다.
+ * @details 시나리오: `dev/game/automation/gameplay/squad_battle.scenario.xml`(무대 maps/gameplay/squad_battle). 폰이 있는 오브젝트에 붙인다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -117,8 +117,10 @@ namespace sw
         AssetRef<RunUpgradeCatalog> _boonPath{};
         PROPERTY( Category = "Squad", DisplayName = "Tower Boss HP Scales", Tooltip = "Boss HP scale of each floor; the last one repeats" )
         vector<float32> _listTowerScale{};
-        PROPERTY( Category = "Squad", DisplayName = "Guild Rules", Tooltip = "Its GuildBoss allowance limits the entries" )
+        PROPERTY( Category = "Squad", DisplayName = "Guild Rules", Tooltip = "Its Guild Allowance entry limits the entries" )
         PeriodicProgressRules _guildRules{};
+        PROPERTY( DefaultName, Category = "Squad", DisplayName = "Guild Allowance", Tooltip = "Allowance of the guild rules one guild boss entry spends" )
+        hashed_string _guildAllowance{ "GuildBoss" };
         PROPERTY( Category = "Squad", DisplayName = "Guild Time Limit", Units = s, Min = 0.01 )
         Duration _guildTimeLimit{ Duration::fromSeconds( 30 ) };
         PROPERTY( Category = "Squad", DisplayName = "Guild Boss HP Scale", Min = 0.01 )

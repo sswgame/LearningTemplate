@@ -18,9 +18,7 @@
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
-#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Text/Localization/LocalizedText.h"
-#include "Engine/World/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -34,7 +32,7 @@ namespace sw::editor
             {
                 SelectionBoundsDrawState& drawState       = args._pTools->getSelectionBounds();
                 drawState._drawnBoxCount                  = 0;
-                const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+                const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
                 drawState._sweep.update( selection, EditorPlaySessionSubsystem::getUIState().isPlaying() );
                 // 주황(유니티 선택 외곽선 색) — 테마 강조색은 파랑 계열이라 격자 · 카메라 프러스텀과 섞인다.
                 EditorVisualizerLine selected{};
@@ -57,7 +55,7 @@ namespace sw::editor
                 const uint64 hoveredID = drawState._hoveredObjectID;
                 if ( hoveredID == 0 )
                     return;
-                const GameObjectManager* pManager = editor::getActiveObjectManager();
+                const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 const GameObject*        pHovered = pManager != nullptr ? pManager->findGameObjectByID( hoveredID ) : nullptr;
                 AABB                     box{};
                 const bool               bNoHoverBox = pHovered == nullptr || selection.hasObject( pHovered );
@@ -76,12 +74,13 @@ namespace sw::editor
         const vector<GameObjectHandle>& listHandle = selection.getSelectedHandles();
         GameObjectManager*              pManager   = selection.findObjectManager();
         // 되돌리기 기록 세대는 트랜스폼이 그대로인 편집 · 되돌리기(메시 · 콜라이더 크기)도 그 프레임에 모으게 한다. 씬이 없으면 요약이 0 이라 늘 처음부터다.
-        const EditorUndoHistorySubsystem* const pHistory            = editor::findSubsystem<EditorUndoHistorySubsystem>();
-        const uint64                            historyGeneration   = pHistory != nullptr ? pHistory->getSnapshot()._generation : 0;
-        const uint64                            membershipDigest    = pManager != nullptr ? Hasher{}.add( selection.getRevision() ).add( pManager->getStructureGeneration() ).add( historyGeneration ).finish() : 0;
-        const uint64                            transformGeneration = pManager != nullptr ? pManager->getTransformHierarchy().getGeneration() : 0;
-        const bool                              bEdited             = bScenePlaying == false && transformGeneration != _transformGeneration; // 편집(기즈모 · 인스펙터 · 되돌리기)은 그 프레임에
-        const bool                              bChanged            = membershipDigest == 0 || membershipDigest != _membershipDigest || bEdited;
+        const EditorUndoHistorySubsystem* const pHistory          = editor::findSubsystem<EditorUndoHistorySubsystem>();
+        const uint64                            historyGeneration = pHistory != nullptr ? pHistory->getSnapshot()._generation : 0;
+        const uint64                            membershipDigest  = pManager != nullptr ? Hasher{}.add( selection.getRevision() ).add( pManager->getStructureGeneration() ).add( historyGeneration ).finish() : 0;
+        // 씬 뷰 카메라가 스스로 쓴 트랜스폼은 뺀 세대다 — 큰 선택을 둔 채 카메라를 날리는 프레임마다 선택 전체의 상자를 다시 세지 않는다(`EditorSelectionSubsystem::excludeTransformWrites`).
+        const uint64 transformGeneration = selection.getEditTransformGeneration();
+        const bool   bEdited             = bScenePlaying == false && transformGeneration != _transformGeneration; // 편집(기즈모 · 인스펙터 · 되돌리기)은 그 프레임에
+        const bool   bChanged            = membershipDigest == 0 || membershipDigest != _membershipDigest || bEdited;
         if ( bChanged )
         {
             _membershipDigest    = membershipDigest;
@@ -90,8 +89,7 @@ namespace sw::editor
         }
         const size_t count        = listHandle.size();
         const size_t updateCursor = _cursor;
-        const uint32 limit        = FrameCountLimit::fromCount( kObjectsPerUpdate ).getMaxCount();
-        const size_t end          = bChanged ? count : _cursor + MathUtil::min<size_t>( count - _cursor, limit );
+        const size_t end          = bChanged ? count : _cursor + MathUtil::min<size_t>( count - _cursor, kObjectsPerUpdate );
         for ( ; _cursor < end; ++_cursor )
         {
             const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, listHandle[_cursor] );

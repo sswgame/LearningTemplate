@@ -2,6 +2,7 @@
 
 #include "Engine/Rendering/VFX/VFXComponent.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/RandomMix.h"
@@ -124,6 +125,7 @@ namespace sw
         , _listEmitterTexturePath{}
         , _listMeshEmitter{}
         , _listMeshLoad{}
+        , _forceEnvironment{}
         , _listEmitterEnabled{}
         , _pEffect{}
         , _worldSpaceFrame{}
@@ -171,6 +173,10 @@ namespace sw
         const bool    bCanRewind = rewound > 0.0f && hasElapsedSteps();
         if ( _bPlaying == false && bCanRewind == false )
             return;
+        // 끝나지 않는 효과(비 · 눈 · 횃불)는 다시 재생되지 않아 품질 설정이 닿지 않는다 — 배율이 바뀌면 다시 시작한다(언리얼도 품질이 바뀌면 도는 Niagara 를 다시 세운다).
+        // 한 번 도는 효과는 도중에 되풀이되지 않게 다음 재생부터 따른다.
+        if ( VFXComponentInternal::getQualitySpawnScale() != _spawnScale && isLooping() )
+            play();
 
         // 충돌하는 방출기가 있고 물리 씬(3D)이 있을 때만 질의를 만든다. 물리 씬이 없는 씬에서는 충돌 없이 돈다(닿을 것이 없다).
         bool bAnyCollision  = false;
@@ -185,7 +191,8 @@ namespace sw
         // 월드 공간 방출기는 새 입자만 지금 방출기 자리에서 낸다 — 이미 태어난 입자는 기준 틀에 남는다.
         const float4x4 emitterToFrame = bAnyWorldSpace ? getWorldMatrix() * _worldSpaceFrame.inverse() : float4x4{};
 
-        bool bAllFinished = true;
+        bool bAllFinished     = true;
+        bool bEnvironmentRead = false;
         for ( uint32 emitterIndex = 0; emitterIndex < static_cast<uint32>( _listSimulation.size() ); ++emitterIndex )
         {
             if ( isEmitterEnabled( emitterIndex ) == false )
@@ -196,16 +203,20 @@ namespace sw
             const VFXEmitterDef& def            = getSimulationDef( simulation );
             if ( def._force.needsEnvironment() )
             {
-                const ForceFieldSubsystem& forceField = context.getManager().getSubsystem<ForceFieldSubsystem>();
-                const float3               position   = getWorldPosition();
-                VFXForceEnvironment        environment;
-                if ( def._force._fieldScale > 0.0f )
-                    forceField.collectFieldList( position, environment._listField );
-                environment._windVelocity = forceField.computeWindVelocity( position );
+                // 방출기는 모두 이 컴포넌트 자리에서 잰다 — 컴포넌트마다 한 번 모아 방출기마다 넘긴다(방출기가 든 목록의 용량을 다시 쓴다).
+                if ( bEnvironmentRead == false )
+                {
+                    const ForceFieldSubsystem& forceField = context.getManager().getSubsystem<ForceFieldSubsystem>();
+                    const float3               position   = getWorldPosition();
+                    forceField.collectFieldList( position, _forceEnvironment._listField );
+                    _forceEnvironment._windVelocity = forceField.computeWindVelocity( position );
+                    bEnvironmentRead                = true;
+                }
+                // 필드 배율이 0 인 방출기도 목록은 받는다 — 두 시뮬레이션이 `VFXForceDef::computeFieldCount` 로 하나도 보지 않는다.
                 if ( pCPUSimulation != nullptr )
-                    pCPUSimulation->setForceEnvironment( std::move( environment ), getEmitterWorldMatrix( emitterIndex ) );
+                    pCPUSimulation->setForceEnvironment( _forceEnvironment, getEmitterWorldMatrix( emitterIndex ) );
                 else
-                    pGPUEmitter->setForceEnvironment( std::move( environment ) ); // 월드 행렬은 요청을 그리는 쪽이 이미 든다
+                    pGPUEmitter->setForceEnvironment( _forceEnvironment ); // 월드 행렬은 요청을 그리는 쪽이 이미 든다
             }
             if ( pCPUSimulation != nullptr )
             {
@@ -233,6 +244,12 @@ namespace sw
         }
         _bPlaying = bAllFinished == false;
         publishParticles();
+    }
+
+    bool VFXComponent::isLooping() const
+    {
+        return ContainerUtil::containsIf( _listSimulation, []( const EmitterSimulation& simulation )
+        { return getSimulationDef( simulation )._loopMode == LoopMode::Loop; } );
     }
 
     bool VFXComponent::setEmitterEnabled( uint32 emitterIndex, bool bEnabled )
@@ -552,7 +569,7 @@ namespace sw
             return; // 방출기 없이 아무것도 그리지 않는다
         const VFXEffectDef& effect = *_pEffect;
         _listSimulation.reserve( effect._listEmitter.size() );
-        // 이펙트 품질(사용자 설정 graphics.effectsQuality → 선택지의 targetValue)은 시뮬레이션을 지을 때 정한다 — 바꾸면 다음 재생부터 따른다(`play`).
+        // 이펙트 품질(사용자 설정 graphics.effectsQuality → 선택지의 targetValue)은 시뮬레이션을 지을 때 정한다 — 바꾸면 다음 재생부터(`play`), 되풀이하는 효과는 다음 틱에 다시 시작해(`onTick`) 따른다.
         const float32 spawnScale = VFXComponentInternal::getQualitySpawnScale();
         _spawnScale              = spawnScale;
         for ( uint32 emitterIndex = 0; emitterIndex < static_cast<uint32>( effect._listEmitter.size() ); ++emitterIndex )

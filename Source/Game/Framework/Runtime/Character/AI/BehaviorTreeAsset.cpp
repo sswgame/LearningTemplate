@@ -239,7 +239,7 @@ namespace sw
                     return expandSubTree( pParams->_tree.path(), parent, depth );
             }
             const expected<int32> index = addNode( data, node, parent, bValid );
-            if ( BehaviorTree::getShape( type ) == BehaviorNodeShape::Leaf )
+            if ( BehaviorTree::getCategory( type ) == BehaviorNodeCategory::Leaf )
             {
                 if ( node.findChild() )
                 {
@@ -277,7 +277,7 @@ namespace sw
     string BehaviorTreeNames::joinNodeTypeNames()
     {
         string          text;
-        const EnumInfo* pInfo = findEnumInfo<BehaviorNodeKind>();
+        const EnumInfo* pInfo = EnumNameCache::findEnumInfo<BehaviorNodeKind>();
         if ( pInfo == nullptr )
             return text;
         StringUtil::appendJoined( text, pInfo->_listEnumerator, ", ", []( const EnumeratorInfo& enumerator )
@@ -331,10 +331,7 @@ namespace sw
             const InstancedStruct defaultParams( *data._actionParams.getOps() );
             XMLFields::writeProperties( node, data._actionParams.getInstance(), defaultParams.getInstance(), *data._actionParams.getType() );
         }
-        for ( const BehaviorRawParam& param : data._listRawParam )
-        {
-            node.setAttribute( param._name.c_str(), string_view{ param._value } );
-        }
+        XMLFields::writeProperties( node, BehaviorRawActionParams{ data._listRawParam } );
     }
 
     void BehaviorTreeXML::selectTask( BehaviorTreeNodeData& inoutData, string_view task )

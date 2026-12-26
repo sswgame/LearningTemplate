@@ -1,0 +1,6 @@
+<UIStyleSheet _schemaVersion="0">
+	<!-- 픽셀 글꼴 테마 — 기본 시트 뒤에 걸려 글꼴 가족만 바꾼다. 크기는 적지 않는다: 시트가 정한 크기는 자막 크기 설정이 곱한 위젯 값을 이긴다 -->
+	<Rule _selector="TextWidget">
+		<_font _family="NeoDunggeunmo" />
+	</Rule>
+</UIStyleSheet>

@@ -3,12 +3,13 @@
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/WallClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -21,7 +22,7 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingNetSessionComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
@@ -37,7 +38,7 @@ namespace sw
     namespace
     {
         /** @brief 배치 · 지갑을 모든 게임의 상태 스냅샷에 싣고, 저장 전에 부품 뷰 · 고스트를 걷는다(게임마다 올리지 않는다). */
-        const StatefulComponentRegistrar<HousingPlotComponent> s_housingPlotComponentStateRegistration{ "HousingPlotComponent" };
+        const StatefulComponentAutoRegister<HousingPlotComponent> s_housingPlotComponentStateRegistration{ "HousingPlotComponent" };
     } // namespace
 
     HousingPlotComponent::HousingPlotComponent( GameObject& owner )
@@ -237,7 +238,7 @@ namespace sw
         const HousingPlacement* pPlacement = result == HousingUseResult::Ok ? _layout.findPlacement( placementID ) : nullptr;
         const HousingPartDef*   pPart      = pPlacement != nullptr ? _pCatalog->findPart( pPlacement->_partID ) : nullptr;
         if ( pPart != nullptr && pPart->_function == HousingFurnitureFunction::Storage )
-            (void)claimIdleReward( WallClock::nowUnixMilliseconds().toSeconds() ); // 받은 양은 지갑에 남는다
+            (void)claimIdleReward( DeterministicRunUtil::nowUnixMilliseconds().toSeconds() ); // 받은 양은 지갑에 남는다
         return finishUse( result );
     }
 
@@ -291,13 +292,15 @@ namespace sw
         ReputationState& reputation = pReputation->requireReputation();
         if ( reputation.canPerform( residentID, activityID, *today ) != BondResult::Ok )
             return finishUse( HousingUseResult::Refused );
+        const ItemDef* pGift = nullptr;
         if ( giftItemID.empty() == false )
         {
             Inventory* const pBag = findMaterialBag();
             if ( pBag == nullptr || pBag->consumeItem( giftItemID, 1 ) == false )
                 return finishUse( HousingUseResult::Refused );
+            pGift = pBag->getCatalog().find( giftItemID );
         }
-        (void)reputation.perform( residentID, activityID, *today, giftItemID ); // 위에서 Ok 를 확인했다
+        (void)reputation.perform( residentID, activityID, *today, pGift ); // 위에서 Ok 를 확인했다
         const int32 restBonus = getRestedDays() > 0 ? _pCatalog->getRoot()._restAffinity : 0;
         if ( restBonus != 0 )
             (void)reputation.changeValue( residentID, restBonus ); // 범위에 잘린 양은 쓰지 않는다
@@ -603,6 +606,7 @@ namespace sw
     {
         // 베이스가 세운 것을 모두 지웠다 — 핸들만 비우고, 다음 플러시가 지금 배치와 미리보기대로 다시 세운다.
         _partViews.clear();
+        _listViewPlacementID.clear();
         _ghost       = GameObjectHandle{};
         _bGhostDirty = _bGhostShown;
     }
@@ -611,19 +615,60 @@ namespace sw
     {
         if ( bRespawnViews )
             onViewsDespawned();
-        // 배치 id 는 다시 쓰지 않는 안정 정체라 슬롯 번호로 쓴다. 다시 맞출 때마다 사라졌거나 세우지 못한 뷰도 다시 세운다.
+        // 다시 맞출 때마다 사라졌거나 세우지 못한 뷰도 다시 세운다.
         _viewRevision = _layout.getRevision();
         _partViews.respawnMissing( manager );
+        assignViewSlots();
         _partViews.beginCollect();
-        for ( const HousingPlacement& placement : _layout.getPlacements() )
+        const vector<HousingPlacement>& listPlacement = _layout.getPlacements();
+        for ( size_t index = 0; index < listPlacement.size(); ++index )
         {
-            _partViews.show( placement._placementID, PartVisualSettings{ placement._partID, placement._transform, placement._bSwitchedOn } );
+            const HousingPlacement& placement = listPlacement[index];
+            _partViews.show( _listPlacementViewSlot[index], PartVisualSettings{ placement._partID, placement._transform, placement._placementID, placement._bSwitchedOn } );
         }
         _partViews.endCollect();
         _partViews.flush( [&manager]( GameObjectHandle& inoutHandle )
-        { destroySpawned( manager, inoutHandle ); }, [this, &manager]( size_t placementID, const PartVisualSettings& look )
-        { return spawnPart( manager, static_cast<uint32>( placementID ), look ); } );
+        { destroySpawned( manager, inoutHandle ); }, [this, &manager]( size_t /*slot*/, const PartVisualSettings& look )
+        { return spawnPart( manager, look._placementID, look ); } );
         syncGhost( manager );
+    }
+
+    void HousingPlotComponent::assignViewSlots()
+    {
+        // 1. 사라진 배치의 슬롯을 놓고, 남은 슬롯을 배치 id 순으로 줄 세운다
+        _listViewOrder.clear();
+        for ( uint32 slot = 0; slot < static_cast<uint32>( _listViewPlacementID.size() ); ++slot )
+        {
+            uint32& placementID = _listViewPlacementID[slot];
+            if ( placementID != 0 && _layout.findPlacement( placementID ) == nullptr )
+                placementID = 0;
+            if ( placementID != 0 )
+                _listViewOrder.push_back( slot );
+        }
+        VectorUtil::sort( _listViewOrder, [this]( uint32 left, uint32 right )
+        { return _listViewPlacementID[left] < _listViewPlacementID[right]; } );
+        // 2. 배치(id 순)마다 쓰던 슬롯을 잇고, 새 배치는 빈 슬롯(없으면 끝에 하나 더)을 받는다. 남은 슬롯은 모두 선 배치의 것이라 같은 순서로 만난다.
+        _listPlacementViewSlot.clear();
+        size_t orderCursor = 0;
+        uint32 freeSlot    = 0;
+        for ( const HousingPlacement& placement : _layout.getPlacements() )
+        {
+            const bool bKept = orderCursor < _listViewOrder.size() && _listViewPlacementID[_listViewOrder[orderCursor]] == placement._placementID;
+            if ( bKept )
+            {
+                _listPlacementViewSlot.push_back( _listViewOrder[orderCursor] );
+                ++orderCursor;
+                continue;
+            }
+            while ( freeSlot < _listViewPlacementID.size() && _listViewPlacementID[freeSlot] != 0 )
+            {
+                ++freeSlot;
+            }
+            if ( freeSlot == _listViewPlacementID.size() )
+                _listViewPlacementID.push_back( 0 );
+            _listViewPlacementID[freeSlot] = placement._placementID;
+            _listPlacementViewSlot.push_back( freeSlot );
+        }
     }
 
     void HousingPlotComponent::placeObject( GameObject& object, const HousingTransform& transform ) const

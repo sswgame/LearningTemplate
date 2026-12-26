@@ -135,7 +135,7 @@ namespace sw
         { return make_unique<AndroidWindow>(); },
             []() -> unique_ptr<ISplashBackend>
         { return nullptr; } }; // 스플래시는 액티비티 테마(windowSplashScreen)가 그린다
-        const WindowPlatform::Registrar s_androidWindowRegistrar{ &s_androidWindowFactory };
+        const WindowPlatform::AutoRegister s_androidWindowAutoRegister{ &s_androidWindowFactory };
     } // namespace
 
     AndroidWindow::AndroidWindow()
@@ -297,7 +297,7 @@ namespace sw
             AndroidWindowInternal::s_pWindow = nullptr;
     }
 
-    bool AndroidWindow::processMessages()
+    bool AndroidWindow::processMessages( const ScopedMemoryTag& memoryScope )
     {
         // 명령 · 입력 콜백이 이 안에서 불린다(같은 스레드) — 모인 입력은 바탕이 처리기로 넘긴다.
         if ( AndroidWindowInternal::pollLooper( 0 ) == false )
@@ -312,10 +312,10 @@ namespace sw
         --_gamepadScanCountdown;
         queueDeviceGyro();
         queueGamepadGyro();
-        return CallbackInputWindow::processMessages();
+        return CallbackInputWindow::processMessages( memoryScope );
     }
 
-    void AndroidWindow::waitForMessages( uint32 timeoutMilliseconds )
+    void AndroidWindow::waitForMessages( const ScopedMemoryTag& /*memoryScope*/, uint32 timeoutMilliseconds )
     {
         if ( AndroidWindowInternal::pollLooper( static_cast<int32>( timeoutMilliseconds ) ) == false )
             forceClose();

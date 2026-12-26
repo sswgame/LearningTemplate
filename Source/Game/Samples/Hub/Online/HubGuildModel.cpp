@@ -2,8 +2,10 @@
 
 #include "Game/Samples/Hub/Online/HubGuildModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/Time/WallClock.h"
+
+#include "Engine/Base/DeterministicRunSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -76,6 +78,11 @@ namespace sw
         return count;
     }
 
+    int32 HubGuildModel::getOfficerCount() const
+    {
+        return static_cast<int32>( VectorUtil::countBy<&GuildMember::_role>( _guild._listMember, GuildRole::Officer ) );
+    }
+
     int32 HubGuildModel::countActiveBuffs() const
     {
         int32 count = 0;
@@ -132,7 +139,7 @@ namespace sw
 
     bool HubGuildModel::isWarOver( const GuildBaseView& base )
     {
-        return base._warEnds <= WallClock::nowUnixMilliseconds();
+        return base._warEnds <= DeterministicRunUtil::nowUnixMilliseconds();
     }
 
     template <typename TReply>

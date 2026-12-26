@@ -53,7 +53,7 @@ namespace sw
     };
 
     /**
-     * @brief 실시간으로 갱신할 라이트 프로브 볼륨 하나의 요청입니다(`collectSceneLights` 가 만들고 렌더 스레드의 `RealtimeProbeUpdater` 가 읽는다).
+     * @brief 실시간으로 갱신할 라이트 프로브 볼륨 하나의 요청입니다(`GPULightBuffer::collectSceneLights` 가 만들고 렌더 스레드의 `RealtimeProbeUpdater` 가 읽는다).
      * @details 볼륨 원소(`_volumeElement`)가 격자 모양(시작점 · 간격 · 수)과 프로브 버퍼 안의 자리를 이미 담고 있어 여기에는 갱신에만 필요한 값을 둔다.
      *          복셀 장면은 불변 공유 값이다 — 컴포넌트의 캐시와 같은 것을 가리키고, 렌더 스레드는 포인터가 바뀐 프레임에만 바뀐 구간을 다시 칠한다.
      */
@@ -130,7 +130,7 @@ namespace sw
          *        못 읽은 프로필이면 `shaderslot::kLightNoProfile` 입니다. 한 수집에서 같은 판은 같은 번호다.
          * @details 경로마다 공유 캐시 참조를 수집을 넘어 쥔다(처음 보는 경로만 이 자리에서 읽는다). 다시 읽힌 판은 열쇠가 바뀌어 묶음을 다시 만든다.
          */
-        [[nodiscard]] int32 appendLightProfile( const string& path );
+        [[nodiscard]] int32 appendLightProfile( const hashed_string& path );
         /** @brief 이번 수집을 끝냅니다. 열쇠가 지난번과 다를 때만 원소를 펼쳐 새 묶음을 만든다. 잡은 자리가 없으면 묶음은 nullptr 입니다. */
         void finish();
         /** @brief 마지막 `finish` 의 원소 묶음입니다(자리가 없었으면 nullptr). 같은 내용이면 같은 포인터다. */
@@ -139,7 +139,7 @@ namespace sw
          * @brief 이번 수집의 스카이 라이트 상수입니다(FrameCB, binding_slots.hlsli 8 절). 스카이 라이트가 없으면 모두 0 이다(단계 수 0 — 셰이더가 읽지 않는다).
          */
         const SkyLightConstants& getSkyLight() const { return _skyLight; }
-        /** @brief 실시간 볼륨의 복셀 장면을 고칠 때 바뀐 메시 칸을 모으는 임시 목록입니다(`collectSceneLights`). 수집기가 프레임을 넘어 쥐어 용량을 다시 쓴다. */
+        /** @brief 실시간 볼륨의 복셀 장면을 고칠 때 바뀐 메시 칸을 모으는 임시 목록입니다(`GPULightBuffer::collectSceneLights`). 수집기가 프레임을 넘어 쥐어 용량을 다시 쓴다. */
         vector<uint32>& getMutableMeshChangeScratch() { return _listMeshChangeScratch; }
 
     private:
@@ -156,7 +156,7 @@ namespace sw
         /** @brief 경로 하나의 IES 프로필 참조입니다. */
         struct LightProfileEntry
         {
-            string                     _path;
+            hashed_string              _path; ///< 빛의 경로 열쇠(`LightComponent::getIESProfilePath`) — 빛마다 프레임마다 견주므로 글이 아니라 열쇠다
             SharedAssetRef<IESProfile> _ref;
             uint8                      _bUsed{ SW_FALSE }; ///< 이번 수집에서 쓴 경로 — 안 쓴 칸은 `finish` 가 지운다
         };
@@ -188,30 +188,6 @@ namespace sw
         vector<LightProfileSlot>         _listProfileSlotScratch;                                  ///< 이번 수집이 붙인 IES 판
         vector<LightProfileSlot>         _listProfileSlotBuilt;                                    ///< `_pElements` 를 만든 판 — 열쇠가 가리키는 주소가 다른 객체에 다시 쓰이지 않게 쥔다
     };
-
-    /**
-     * @brief 씬의 활성 라이트를 GPU 원소로 모읍니다(게임 스레드).
-     * @details 레지스트리(`ComponentRegistry`)만 봅니다. 주의: 모든 GameObject 를 도는 경로를 만들지 않습니다
-     *          (큐브 20,000 개에서 그 훑기 한 번이 2.9ms 입니다).
-     *          활성 판정은 여기서 합니다(레지스트리는 "무엇이 있나"만 압니다).
-     * @note 방향광의 그림자 플래그는 `DirectionalLightComponent::findShadowCasting` 가 고른 빛 하나만 받습니다. 그림자 행렬도 같은 함수에서
-     *       나옵니다. 그림자를 켠 점광과 스폿은 번호 · 정체만 @p pOutListShadowLight 에 적고, 아틀라스 슬롯은 `FrameShadowData::populateFrame` 이 나눠 줍니다.
-     * @param outList 기존 내용을 지우고 채웁니다. 부르는 쪽이 프레임마다 재사용하는 버퍼여야 합니다(할당 회피).
-     * @param pOutListShadowLight 비지 않으면 그림자를 켠 점광과 스폿 원소의 번호와 빛의 정체(컴포넌트 id — 아틀라스 칸 · 그림자 캐시의 열쇠)를 지우고 채웁니다.
-     * @param pOutProbeElement 비지 않으면 쓸 수 있는 베이크를 가진 라이트 프로브 볼륨마다 볼륨 원소(`kLightTypeProbeVolume`, 3D 라이트 뒤)를 목록에 넣고
-     *                         그 프로브들의 SH9 원소(프로브 하나가 float4 `kLightProbeFloat4Count` 개)를 모읍니다. 반사 프로브도 같은 길이다 — 볼륨 뒤에
-     *                         반사 프로브 원소(`kLightTypeReflectionProbe`)를 넣고 그 옥타헤드럴 텍셀(텍셀 하나가 float4 하나)을 같은 묶음에 붙입니다.
-     *                         결과는 `LightProbeElementBuilder::getElements` 다(내용이 같으면 지난 묶음). nullptr 이면 볼륨도 반사 프로브도 모으지 않습니다.
-     * @param pOutListCookie 비지 않으면 쿠키 텍스처를 쓰는 빛(`LightComponent::getCookieTexturePath`)마다 원소 번호와 경로를 지우고 채웁니다. nullptr 이면
-     *                       그 빛은 쿠키 없이 그려진다 — 아틀라스를 만들지 않는 경로(라이트 프로브 베이크)만 넘긴다.
-     * @param pOutListRealtimeProbe 비지 않으면 실시간 갱신 볼륨(`LightProbeVolumeComponent::isRealtime`)마다 볼륨 원소(자리는 0 으로 채운 프로브 원소)를 넣고 갱신 요청을 지우고 채웁니다.
-     *                              nullptr 이면 실시간 볼륨은 모으지 않습니다(갱신을 돌릴 수 없는 경로 — 미리보기와 베이크).
-     * @param pSkyLight 비지 않으면 그 스카이 라이트(`SkyLightCache::update` 가 준 것)의 텍셀을 @p pOutProbeElement 묶음 끝에 붙이고 SH9 를 `getSkyLight` 에 담습니다. 라이트 원소는 넣지 않는다 —
-     *                  자리는 `LightProbeElementBuilder::getSkyLight` 다. @p pOutProbeElement 가 nullptr 이면 쓰지 않습니다.
-     */
-    SW_API void collectSceneLights( const Scene* pScene, vector<GPULight>& outList, vector<LocalShadowLight>* pOutListShadowLight = nullptr,
-                                    LightProbeElementBuilder* pOutProbeElement = nullptr, vector<GPULightCookie>* pOutListCookie = nullptr,
-                                    vector<RealtimeProbeRequest>* pOutListRealtimeProbe = nullptr, const SkyLightData* pSkyLight = nullptr );
 
     /**
      * @class GPULightBuffer
@@ -337,6 +313,30 @@ namespace sw
 
         /** @brief 버퍼를 놓습니다. 디바이스가 바뀌거나 내려갈 때 부릅니다. */
         void release( IRHIDevice* pDevice );
+
+        /**
+         * @brief 씬의 활성 라이트를 GPU 원소로 모읍니다(게임 스레드).
+         * @details 레지스트리(`ComponentRegistry`)만 봅니다. 주의: 모든 GameObject 를 도는 경로를 만들지 않습니다
+         *          (큐브 20,000 개에서 그 훑기 한 번이 2.9ms 입니다).
+         *          활성 판정은 여기서 합니다(레지스트리는 "무엇이 있나"만 압니다).
+         * @note 방향광의 그림자 플래그는 `DirectionalLightComponent::findShadowCasting` 가 고른 빛 하나만 받습니다. 그림자 행렬도 같은 함수에서
+         *       나옵니다. 그림자를 켠 점광과 스폿은 번호 · 정체만 @p pOutListShadowLight 에 적고, 아틀라스 슬롯은 `FrameShadowData::populateFrame` 이 나눠 줍니다.
+         * @param outList 기존 내용을 지우고 채웁니다. 부르는 쪽이 프레임마다 재사용하는 버퍼여야 합니다(할당 회피).
+         * @param pOutListShadowLight 비지 않으면 그림자를 켠 점광과 스폿 원소의 번호와 빛의 정체(컴포넌트 id — 아틀라스 칸 · 그림자 캐시의 열쇠)를 지우고 채웁니다.
+         * @param pOutProbeElement 비지 않으면 쓸 수 있는 베이크를 가진 라이트 프로브 볼륨마다 볼륨 원소(`kLightTypeProbeVolume`, 3D 라이트 뒤)를 목록에 넣고
+         *                         그 프로브들의 SH9 원소(프로브 하나가 float4 `kLightProbeFloat4Count` 개)를 모읍니다. 반사 프로브도 같은 길이다 — 볼륨 뒤에
+         *                         반사 프로브 원소(`kLightTypeReflectionProbe`)를 넣고 그 옥타헤드럴 텍셀(텍셀 하나가 float4 하나)을 같은 묶음에 붙입니다.
+         *                         결과는 `LightProbeElementBuilder::getElements` 다(내용이 같으면 지난 묶음). nullptr 이면 볼륨도 반사 프로브도 모으지 않습니다.
+         * @param pOutListCookie 비지 않으면 쿠키 텍스처를 쓰는 빛(`LightComponent::getCookieTexturePath`)마다 원소 번호와 경로를 지우고 채웁니다. nullptr 이면
+         *                       그 빛은 쿠키 없이 그려진다 — 아틀라스를 만들지 않는 경로(라이트 프로브 베이크)만 넘긴다.
+         * @param pOutListRealtimeProbe 비지 않으면 실시간 갱신 볼륨(`LightProbeVolumeComponent::isRealtime`)마다 볼륨 원소(자리는 0 으로 채운 프로브 원소)를 넣고 갱신 요청을 지우고 채웁니다.
+         *                              nullptr 이면 실시간 볼륨은 모으지 않습니다(갱신을 돌릴 수 없는 경로 — 미리보기와 베이크).
+         * @param pSkyLight 비지 않으면 그 스카이 라이트(`SkyLightCache::update` 가 준 것)의 텍셀을 @p pOutProbeElement 묶음 끝에 붙이고 SH9 를 `getSkyLight` 에 담습니다. 라이트 원소는 넣지 않는다 —
+         *                  자리는 `LightProbeElementBuilder::getSkyLight` 다. @p pOutProbeElement 가 nullptr 이면 쓰지 않습니다.
+         */
+        static void collectSceneLights( const Scene* pScene, vector<GPULight>& outList, vector<LocalShadowLight>* pOutListShadowLight = nullptr,
+                                        LightProbeElementBuilder* pOutProbeElement = nullptr, vector<GPULightCookie>* pOutListCookie = nullptr,
+                                        vector<RealtimeProbeRequest>* pOutListRealtimeProbe = nullptr, const SkyLightData* pSkyLight = nullptr );
 
     private:
         /** @brief CPU 라이트를 프레임 상한(GPU 구간을 뺀 몫)에 맞춥니다 — 넘치면 @p listViewProj 로 골라 줄이고(`cullLightsToLimit`) 한 번 경고합니다. 남은 수를 돌려줍니다. */

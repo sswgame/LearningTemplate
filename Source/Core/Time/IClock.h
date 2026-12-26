@@ -12,7 +12,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Time/TimePoint.h"
 
 namespace sw
@@ -37,17 +37,11 @@ namespace sw
         MonotonicMilliseconds nowMilliseconds() const noexcept { return MonotonicMilliseconds{ now().count() / constant::time::kNanosecondsPerMillisecond }; }
     };
 
-    /** @brief 운영 시계입니다. 실제 단조 시계(`MonotonicClock`)를 읽습니다. 상태가 없어 어디서 만들어도 같은 시각을 줍니다. 정의는 MonotonicClock.cpp 에 둔다(가상 호출이라 인라인 이득이 없다). */
+    /** @brief 운영 시계입니다. 실제 단조 시계(`MonotonicClock`)를 읽습니다. 상태가 없어 어디서 만들어도 같은 시각을 줍니다 — 시각만 읽는 자리는 `MonotonicClock::now()`, 그 헤더를 볼 수 없는 게임 코드는 `SystemMonotonicClock{}.now()` 다. 정의는 MonotonicClock.cpp 에 둔다(가상 호출이라 인라인 이득이 없다). */
     class SW_API SystemMonotonicClock final : public IClock
     {
     public:
         MonotonicNanoseconds now() const noexcept override;
-
-        /**
-         * @brief 상태 없는 운영 시계 하나입니다. 시계를 받지 않고 만드는 프레임 시계(`FrameClock()`)와 실제 스레드 · 장치를 기다리는 시한이 빌린다.
-         * @details 상수 객체라 가변 전역(감춘 싱글턴)이 아니다. 함수 정적이라 다른 정적 객체의 생성자가 먼저 불러도 이미 만들어져 있다.
-         */
-        static const SystemMonotonicClock& get() noexcept;
 
         /**
          * @brief 이 스레드를 실제 시간으로 @p duration 만큼 재웁니다(`MonotonicClock::sleepUntil`). 실제 스레드 · 소켓을 기다리는 폴링 루프가 쓴다.
@@ -78,35 +72,67 @@ namespace sw
     };
 
     /**
+     * @class ClockReference
+     * @brief 시각을 읽을 시계 하나입니다 — 빌린 시계(`IClock&`, 이 값보다 오래 살아야 한다)이거나 실제 단조 시계(`realTime`)입니다.
+     * @details 실제 시계는 상태가 없어 빌릴 객체가 필요 없다. 시계를 드는 형식이 이것을 값으로 들면 운영 시계 객체를 어딘가에 살려 둘 일도, 그것을 찾는 전역도 없다.
+     *          비어 있을 수 없다 — 실제 시계는 `realTime` 으로 이름 지어 고른다.
+     */
+    class ClockReference
+    {
+    public:
+        /** @brief 실제 단조 시계입니다. 실제 스레드 · 장치 · 소켓을 기다리는 시한이 쓴다. */
+        static ClockReference realTime() noexcept { return ClockReference{}; }
+
+        /** @brief @p clock 을 빌립니다. 시계를 받는 자리에 `IClock` 을 그대로 넘기게 변환 생성자다. */
+        ClockReference( const IClock& clock ) noexcept
+            : _pClock{ &clock }
+        {
+        }
+        /** @brief 임시 시계는 빌릴 수 없습니다(문장이 끝나면 사라진다). 실제 시계는 `realTime` 이다. */
+        ClockReference( const IClock&& clock ) = delete;
+
+        MonotonicNanoseconds now() const noexcept { return _pClock != nullptr ? _pClock->now() : SystemMonotonicClock{}.now(); }
+
+    private:
+        ClockReference() noexcept
+            : _pClock{ nullptr }
+        {
+        }
+
+    private:
+        const IClock* _pClock; ///< 빌린 시계. nullptr 은 실제 단조 시계(`realTime`)다
+    };
+
+    /**
      * @class Deadline
      * @brief "이 시각까지" 기다리는 루프의 기한입니다. 기다림은 횟수가 아니라 시간으로 묶는다(느린 머신에서 횟수 상한은 정상을 실패로 만든다).
-     * @details 만들 때 받은 시계로 잰다. 실제 스레드 · 장치를 기다리면 `SystemMonotonicClock::get()`, 게임 시한은 엔진 시계(`DeterministicRunSubsystem::getClock`)나 주입받은 시계를 준다.
+     * @details 만들 때 받은 시계로 잰다. 실제 스레드 · 장치를 기다리면 `ClockReference::realTime()`, 게임 시한은 엔진 시계(`DeterministicRunSubsystem::getClock`)나 주입받은 시계를 준다.
      *          시계는 빌려 쓰므로 기한보다 오래 살아야 한다. 언리얼이 `FPlatformTime::Seconds() + Timeout` 을 호출부마다 비교하는 자리를 형식 하나로 묶었다.
      */
     class Deadline
     {
     public:
         /** @brief @p clock 의 지금부터 @p duration 뒤가 기한입니다. */
-        static Deadline after( const IClock& clock, Duration duration ) noexcept { return Deadline{ clock, clock.now() + duration }; }
+        static Deadline after( ClockReference clock, Duration duration ) noexcept { return Deadline{ clock, clock.now() + duration }; }
 
         /** @brief 기한이 지났으면 true 입니다. */
-        bool isExpired() const noexcept { return _pClock->now() >= _deadline; }
+        bool isExpired() const noexcept { return _clock.now() >= _deadline; }
         /** @brief 기한까지 남은 시간(지났으면 0)입니다. */
         Duration getRemaining() const noexcept
         {
-            const Duration remaining = _deadline - _pClock->now();
+            const Duration remaining = _deadline - _clock.now();
             return remaining > Duration::zero() ? remaining : Duration::zero();
         }
 
     private:
-        Deadline( const IClock& clock, MonotonicNanoseconds deadline ) noexcept
-            : _pClock{ &clock }
+        Deadline( ClockReference clock, MonotonicNanoseconds deadline ) noexcept
+            : _clock{ clock }
             , _deadline{ deadline }
         {
         }
 
     private:
-        const IClock*        _pClock; ///< 기한을 재는 시계(빌려 쓴다)
+        ClockReference       _clock; ///< 기한을 재는 시계
         MonotonicNanoseconds _deadline;
     };
 } // namespace sw

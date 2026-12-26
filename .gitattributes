@@ -13,15 +13,12 @@ ThirdParty/*/vcpkg-port/** -text
 *.ppm binary
 Test/**/Snapshots/** -text
 
-# 모델 임포트의 원본(Content_Raw/**/models/)과 결과(models/ — .mesh 옆 스켈레톤 JSON · 클립)는 스탬프가 바이트 해시로 대조한다 — 줄끝 변환 금지
+# 모델 임포트의 원본(raw/ 아래 models/)과 결과(resource · dev 아래 models/ — .mesh 옆 스켈레톤 JSON · 클립)는 스탬프가 바이트 해시로 대조한다 — 줄끝 변환 금지
 # (core.autocrlf 체크아웃이 *.skeleton.xml 을 CRLF 로 바꾸면 갓 임포트한 LF 결과와 해시가 달라 "손으로 바꿨다" 가 된다)
-Content_Raw/**/models/** -text
 Content/**/models/** -text
-Content_Dev/**/models/** -text
 
 # 로컬라이제이션 표(원문 · 번역 · 번역 메모리 · PO)는 글 수집(`App --gather-text` / `--check-text`)이 바이트로 쓰고 대조한다 — 줄끝 변환 금지
 Content/**/localization/** -text
-Content_Dev/**/localization/** -text
 
 # 빛 데이터(반사 프로브 베이크 .reflprobe · 옥타헤드럴 원본 .radiancemap — float32 RGB)는 바이너리다 — text=auto 의 짐작에 맡기지 않는다
 *.reflprobe binary
@@ -34,23 +31,23 @@ Content_Dev/**/localization/** -text
 
 # 에디터 시나리오가 에디터로 저장하는 픽스처(automation/engine/editor/<시나리오>/ 아래 전부) — 에디터는 LF 로 쓰므로 체크아웃도 LF 여야 저장 뒤 작업 트리가 더러워지지 않는다
 # (폴더 단위라 새 픽스처를 더해도 줄끝이 어긋나지 않는다. 바이너리 픽스처를 두면 이 줄에서 빼야 한다)
-Content_Dev/automation/engine/editor/*/** text eol=lf
+Content/**/dev/automation/engine/editor/*/** text eol=lf
 
-# 에디터 테마 토큰은 `editor-theme` 도구가 CRLF 로 쓴다(Scripts/dev/MakeEditorTheme.py 머리말) — 리눅스 체크아웃도 CRLF 여야 도구 출력과 바이트로 같다
-Content/editor/theme/*.tokens.json text eol=crlf
+# 에디터 테마 토큰은 어느 체크아웃에서나 CRLF 다(토큰을 CRLF 로 쓰던 도구는 지웠고 줄 끝은 그대로 둔다)
+Content/editor/resource/theme/*.tokens.json text eol=crlf
 
 # Poly Haven 스캔 에셋(CC0 — credits.md)의 원본은 크다(2k 텍스처 · 메시 버퍼) — Git LFS 에 둔다. glTF 본문(.gltf JSON)은 글이라 그대로 둔다.
-Content_Raw/**/polyhaven/**/*.jpg filter=lfs diff=lfs merge=lfs -text
-Content_Raw/**/polyhaven/**/*.png filter=lfs diff=lfs merge=lfs -text
-Content_Raw/**/polyhaven/**/*.bin filter=lfs diff=lfs merge=lfs -text
+Content/**/raw/**/polyhaven/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+Content/**/raw/**/polyhaven/**/*.png filter=lfs diff=lfs merge=lfs -text
+Content/**/raw/**/polyhaven/**/*.bin filter=lfs diff=lfs merge=lfs -text
 # Quaternius 모델(CC0 — credits.md)의 원본도 크다(텍스처 · 버퍼 · glb). glTF 본문(.gltf JSON)은 글이라 그대로 둔다.
-Content_Raw/**/quaternius/**/*.png filter=lfs diff=lfs merge=lfs -text
-Content_Raw/**/quaternius/**/*.bin filter=lfs diff=lfs merge=lfs -text
-Content_Raw/**/quaternius/**/*.glb filter=lfs diff=lfs merge=lfs -text
-# Tony McMapface 톤 LUT(MIT — Content/common/credits.md)도 받은 에셋이라 FolderLayout "5 콘텐츠" 대로 LFS 에 둔다.
-Content_Raw/**/tonymcmapface/**/*.png filter=lfs diff=lfs merge=lfs -text
-# Sprite Fusion 타일셋(CC0) · VFX 시트(MIT) — Content/game/credits.md
-Content_Raw/**/sprite_fusion_*/*.png filter=lfs diff=lfs merge=lfs -text
+Content/**/raw/**/quaternius/**/*.png filter=lfs diff=lfs merge=lfs -text
+Content/**/raw/**/quaternius/**/*.bin filter=lfs diff=lfs merge=lfs -text
+Content/**/raw/**/quaternius/**/*.glb filter=lfs diff=lfs merge=lfs -text
+# Tony McMapface 톤 LUT(MIT — Content/common/resource/credits.md)도 받은 에셋이라 FolderLayout "5 콘텐츠" 대로 LFS 에 둔다.
+Content/**/raw/**/tony_mc_mapface/**/*.png filter=lfs diff=lfs merge=lfs -text
+# Sprite Fusion 타일셋(CC0) · VFX 시트(MIT) — Content/game/hub/resource/credits.md
+Content/**/raw/**/sprite_fusion/**/*.png filter=lfs diff=lfs merge=lfs -text
 
 # 이미지 · 소리 · 텍스처 원본은 바이너리다 — text=auto 의 추정에 맡기지 않는다(2026-11-09 작업자 머지가 PNG 두 장을 줄끝 변환해 IDAT 가 잘렸다)
 *.png binary
@@ -68,7 +65,7 @@ Content_Raw/**/sprite_fusion_*/*.png filter=lfs diff=lfs merge=lfs -text
 *.fbx binary
 *.vrm binary
 *.abc binary
-# 콘텐츠의 바이너리 임포트 산출물은 Content · Content_Dev 에 커밋하되 Git LFS 에 둔다 — 다시 임포트할 때마다 바뀌는 큰 바이트가 이력에 쌓이지 않는다. 위의 binary 줄보다 뒤라 이긴다.
+# 콘텐츠의 바이너리 임포트 산출물은 도메인의 resource · dev 에 커밋하되 Git LFS 에 둔다 — 다시 임포트할 때마다 바뀌는 큰 바이트가 이력에 쌓이지 않는다. 위의 binary 줄보다 뒤라 이긴다.
 # 글 산출물(.material · .prefab.xml · .skeleton.xml · import.stamp)은 그대로 둔다.
 Content/**/*.dds filter=lfs diff=lfs merge=lfs -text
 Content/**/*.mesh filter=lfs diff=lfs merge=lfs -text
@@ -77,16 +74,9 @@ Content/**/*.fracture filter=lfs diff=lfs merge=lfs -text
 Content/**/*.heightfield filter=lfs diff=lfs merge=lfs -text
 Content/**/*.layerweights filter=lfs diff=lfs merge=lfs -text
 Content/**/*.groom filter=lfs diff=lfs merge=lfs -text
-Content_Dev/**/*.dds filter=lfs diff=lfs merge=lfs -text
-Content_Dev/**/*.mesh filter=lfs diff=lfs merge=lfs -text
-Content_Dev/**/*.animclip filter=lfs diff=lfs merge=lfs -text
-Content_Dev/**/*.fracture filter=lfs diff=lfs merge=lfs -text
-Content_Dev/**/*.heightfield filter=lfs diff=lfs merge=lfs -text
-Content_Dev/**/*.layerweights filter=lfs diff=lfs merge=lfs -text
-Content_Dev/**/*.groom filter=lfs diff=lfs merge=lfs -text
 # 퍼저 씨앗은 바이트 그대로다(줄 끝을 바꾸면 다른 입력이 된다)
 Test/Integration/Fuzz/Seeds/** binary
 
 # 이름 이력 표 · 모양 예외 표는 갈래마다 머리에 "옛 이름": "까닭", 줄을 더해 병합마다 같은 자리에서 부딪혔다. 줄 하나가 항목 하나라 양쪽 줄을 다 남기는 union 병합이 맞다(린트가 JSON 을 다시 읽는다).
-Config/Lint/NamingWordsBannedNames.json merge=union
-Scripts/lint/rules/cpp_style/CppStyle.json merge=union
+Scripts/lint/tables/NamingWordsBannedNames.json merge=union
+Scripts/lint/tables/CppStyle.json merge=union

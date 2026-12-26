@@ -4,8 +4,8 @@
  * @details 이름을 쓰는 곳은 hashed_string.h 만 include 한다. 이 헤더는 표를 직접 세우거나 읽는 곳(hashed_string.cpp · 표 재생성 테스트 · `HashedStringTestAccess`)만 쓴다.
  */
 #pragma once
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/SeqlockCell.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/PagedArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/MemoryBlock.h"
@@ -47,8 +47,8 @@ namespace sw
                 {
                     if ( lhs._hash != rhs._hash || lhs._stringLength != rhs._stringLength )
                         return false;
-                    return StringUtil::equals( std::basic_string_view<utf8>( lhs._pStr, lhs._stringLength ),
-                                               std::basic_string_view<utf8>( rhs._pStr, rhs._stringLength ), TextCase::IgnoreCase );
+                    return StringUtil::equals( string_view( lhs._pStr, lhs._stringLength ),
+                                               string_view( rhs._pStr, rhs._stringLength ), TextCase::IgnoreCase );
                 }
             };
 

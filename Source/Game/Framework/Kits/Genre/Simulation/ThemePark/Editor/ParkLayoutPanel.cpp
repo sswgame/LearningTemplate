@@ -28,8 +28,8 @@
 
 namespace sw
 {
-    // ThemePark 키트의 글(엔진 현지화 폴더의 `editor_plugins/theme_park/`) — 이 모듈이 올라온 동안 조회 사슬에 든다. 에디터 모듈이라 배포 팩에 담지 않는다(언리얼 플러그인 현지화 타깃)
-    SW_LOCALIZATION_PROJECT( ThemeParkKit, "engine/localization/editor_plugins/theme_park/theme_park.locproject.xml" );
+    // ThemePark 키트의 글(에디터 현지화 폴더의 `plugins/theme_park/`) — 이 모듈이 올라온 동안 조회 사슬에 든다. 에디터 모듈이라 배포 팩에 담지 않는다(언리얼 플러그인 현지화 타깃)
+    SW_LOCALIZATION_PROJECT( ThemeParkKit, "editor/localization/plugins/theme_park/theme_park.locproject.xml" );
 } // namespace sw
 
 namespace sw::editor
@@ -122,7 +122,7 @@ namespace sw::editor
         {
             const string hint = preview.isMissing() ? SW_LOCKEYFORMAT( "EdPluginParkLayout", "NoLayoutHint", TextArgumentList().addText( "path", preview.getLayoutPath() ) )
                                                     : SW_LOCKEYFORMAT( "EdPluginParkLayout", "ReadFailedHint", TextArgumentList().addText( "path", preview.getLayoutPath() ) );
-            EditorWidgets::drawEmptyHint( hint.c_str() );
+            drawEmptyState( hint.c_str() );
             return;
         }
         if ( bReread && bForce )

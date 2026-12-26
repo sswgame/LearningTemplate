@@ -1,0 +1,69 @@
+<Scene formatVersion="0" _base="guid:47387cd0b8c5442883c6dbaa7b1bd108" name="diner_rain">
+	<!-- 비 오는 날만 있는 항구 식당 — Director 의 날씨만 다르다(시나리오 restaurant_sim_weather). 컴포넌트는 통째로 바뀌므로 다른 칸은 diner 와 같게 둔다. -->
+	<gameObjects>
+		<node id="10" name="Director">
+			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
+				<_listComponent>
+					<RestaurantGameModeComponent _localID="8504174413167791898"
+					                             _shops="guid:32165336c534916bbdaac60579720456"
+					                             _shop="harbor_market"
+					                             _buyCount="10"
+					                             _pantrySlotCount="60"
+					                             _startGold="200"
+					                             _stationPrice="20"
+					                             _reputationCatalog="guid:e52df26b4b94461e80012d3386f74c4e"
+					                             _cookCount="2"
+					                             _serverCount="1"
+					                             _dailyWage="15"
+					                             _weather="rain"
+					                             _priceStep="4"
+					                             _minutesPerSecond="10"
+					                             _dayCount="2"
+					                             _targetProfit="150"
+					                             _resultHold="3" _buySound="RestaurantBuy" _stationSound="RestaurantStation" _openSound="RestaurantOpen" _closeSound="RestaurantClose" _wonSound="RestaurantWon" _lostSound="RestaurantLost">
+						<_arrEventSound>
+							<entry key="CustomerArrived">RestaurantArrived</entry>
+							<entry key="OrderPlaced">RestaurantOrder</entry>
+							<entry key="DishCooked">RestaurantCooked</entry>
+							<entry key="CustomerPaid">RestaurantPaid</entry>
+							<entry key="CustomerLeft">RestaurantLeft</entry>
+							<entry key="StaffLevelUp">RestaurantLevelUp</entry>
+							<entry key="IngredientSpoiled">RestaurantSpoiled</entry>
+						</_arrEventSound>
+						<_listIngredient>
+							<item>broth_noodle</item>
+							<item>harbor_fish</item>
+						</_listIngredient>
+						<_listStation>
+							<item>Stove</item>
+							<item>Grill</item>
+						</_listStation>
+						<_settings _marketVolatility="0" _seatCount="4" />
+					</RestaurantGameModeComponent>
+					<RestaurantCounterComponent _localID="16741858994222196965"
+					                            _moveAction="Move"
+					                            _buyAction="Restaurant.Buy"
+					                            _priceUpAction="Restaurant.PriceUp"
+					                            _priceDownAction="Restaurant.PriceDown"
+					                            _stationAction="Restaurant.Station"
+					                            _openAction="Restaurant.Open"
+						                            _menuAction="Restaurant.Menu"
+						                            _hireAction="Restaurant.Hire"
+						                            _fireAction="Restaurant.Fire"
+						                            _reserveAction="Restaurant.Reserve"
+						                            _supplyAction="Restaurant.Supply"
+					                            _seatOrigin="0,0"
+					                            _seatSpacing="1.6"
+					                            _bodyPrefab="guid:56ef54f8e64fa9dfc3af2e669052ff87"
+					                            _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
+					                            _seatColor="0.5,0.35,0.2,1"
+					                            _waitingColor="1,0.75,0.2,1"
+					                            _eatingColor="0.35,0.85,0.4,1"
+					                            _queueColor="0.6,0.6,0.65,1"
+					                            _orderColor="0.9,0.4,0.2,1" />
+					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:ce34c2a6849a59377c1ba4a0f44c74f3" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

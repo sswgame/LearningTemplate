@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
@@ -104,7 +105,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "resetCost", Min = 0 )
-        int64 _resetCost{ 0 }; ///< 랭크를 되돌릴 때 내는 기본 화폐(디아블로 · WoW 의 특성 초기화 비용)
+        int64 _resetCost{ 0 }; ///< 랭크를 되돌릴 때 내는 돈. 지갑의 통화로 낸다(디아블로 · WoW 의 특성 초기화 비용)
     };
 
     /** @brief 트리 하나입니다. */
@@ -119,6 +120,8 @@ namespace sw
         int32 computeDepth( const hashed_string& skillID ) const;
         /** @brief 영원히 배울 수 없는 스킬의 id 입니다. 선행이 없거나, 선행의 최대 랭크보다 높은 랭크를 요구하거나, 순환이거나, 그런 스킬에 기대는 경우입니다. */
         vector<hashed_string> collectUnlearnableSkills() const;
+        /** @brief 스킬의 능력치 이름이 모두 @p listName 안인지 봅니다. 아닌 것마다 @p context 에 오류를 적고 false 입니다. */
+        [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> listName, ValidationContext& context ) const;
     };
 
     /**
@@ -137,6 +140,9 @@ namespace sw
         };
         /** @brief 이 에셋 종류입니다(등록은 `SkillTreeCatalog.cpp` 의 줄이 로더를 더한다). */
         static constexpr AssetTypeDesc kAssetType{ "SkillTreeCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+
+        /** @brief 모든 트리의 능력치 이름이 읽는 쪽이 아는 @p listName 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
+        [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> listName ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "SkillTreeCatalog"; ///< 루트 원소(`XMLCatalog`)

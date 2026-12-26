@@ -121,7 +121,7 @@ namespace sw::editor
                 if ( stepIndex == 0 )
                 {
                     // 씬 뷰 카메라(에디터 카메라) 앞 5 m 에 둔다. 넣은 것은 프레임 끝에 확정되고 다음 에디터 프레임에 그려진다.
-                    const CameraComponent* pCamera = EditorCamera::find( editor::getActiveScene() );
+                    const CameraComponent* pCamera = EditorCamera::find( editor::EditorSceneUtil::getActiveScene() );
                     if ( context.expect( pCamera != nullptr, "no editor camera" ) == false )
                         return test::TestStep::Done;
                     const float4x4 world   = pCamera->getWorldMatrix();
@@ -147,7 +147,7 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             static test::TestStep runSelectAllWithTag( test::TestStepContext& context )
             {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                     return test::TestStep::Done;
                 const TagID tag    = "SwSelfTest.SelectAll"_tag;
@@ -162,7 +162,7 @@ namespace sw::editor
                 vector<GameObject*> listMatch;
                 EditorSceneCommands::collectObjectsWithTag( *pManager, tag, listMatch );
                 (void)context.expect( EditorSceneCommands::selectObjects( listMatch ) == 2, "selectObjects did not take both tagged objects" );
-                (void)context.expect( editor::getMainSceneSelection().getSelectedObjectCount() == 2, "the editor selection does not hold both tagged objects" );
+                (void)context.expect( editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectCount() == 2, "the editor selection does not hold both tagged objects" );
 
                 editor::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
                 pManager->destroyGameObject( pFirst );
@@ -242,8 +242,8 @@ namespace sw::editor
                     constexpr uint32      kDragStepCount   = 4;
                     constexpr uint32      kMaxHoverSteps   = 60; ///< 기즈모 가운데 조준을 기다리는 프레임 상한(보통 두세 프레임)
                     constexpr const utf8* kGizmoCenterMark = "sceneView.gizmoCenter";
-                    GameObjectManager*    pManager         = editor::getActiveObjectManager();
-                    Scene*                pScene           = editor::getActiveScene();
+                    GameObjectManager*    pManager         = editor::EditorSceneUtil::getActiveObjectManager();
+                    Scene*                pScene           = editor::EditorSceneUtil::getActiveScene();
                     if ( openSceneView( context ) == nullptr )
                         return test::TestStep::Done;
                     if ( context.expect( pManager != nullptr && pScene != nullptr, "no active scene" ) == false )
@@ -361,9 +361,9 @@ namespace sw::editor
             {
                 static test::TestStep runGridAndGizmoDraw( test::TestStepContext& context )
                 {
-                    GameObjectManager*    pManager             = editor::getActiveObjectManager();
+                    GameObjectManager*    pManager             = editor::EditorSceneUtil::getActiveObjectManager();
                     const SceneViewPanel* pPanel               = openSceneView( context );
-                    CameraComponent*      pCamera              = EditorCamera::find( editor::getActiveScene() );
+                    CameraComponent*      pCamera              = EditorCamera::find( editor::EditorSceneUtil::getActiveScene() );
                     const bool            bMissingSceneContext = pPanel == nullptr ||
                                                       context.expect( pManager != nullptr && pCamera != nullptr, "no active scene or editor camera" ) == false;
                     if ( bMissingSceneContext )
@@ -393,9 +393,9 @@ namespace sw::editor
                 }
                 static test::TestStep runGameViewHidesEditorOverlays( test::TestStepContext& context )
                 {
-                    GameObjectManager*   pManager             = editor::getActiveObjectManager();
+                    GameObjectManager*   pManager             = editor::EditorSceneUtil::getActiveObjectManager();
                     const GameViewPanel* pPanel               = openGameView( context );
-                    CameraComponent*     pCamera              = EditorCamera::find( editor::getActiveScene() );
+                    CameraComponent*     pCamera              = EditorCamera::find( editor::EditorSceneUtil::getActiveScene() );
                     const bool           bMissingSceneContext = pPanel == nullptr ||
                                                       context.expect( pManager != nullptr && pCamera != nullptr, "no active scene or editor camera" ) == false;
                     if ( bMissingSceneContext )

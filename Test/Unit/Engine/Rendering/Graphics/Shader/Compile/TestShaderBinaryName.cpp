@@ -112,7 +112,7 @@ SW_TEST_CASE( ShaderBinaryNameTest, CacheKeyKeepsDefineBoundaries )
     SW_REQUIRE_TRUE( cache.initializeWithProvider( make_unique<CountingProvider>() ) );
 
     ShaderCompileDesc joined;
-    joined._source          = ShaderSourceID{ "engine/shaders/forward_lit.hlsl" };
+    joined._source          = ShaderSourceID{ "engine/shaders/surface/forward_lit.hlsl" };
     joined._entryPoint      = "PSMain";
     joined._stage           = ShaderStage::Pixel;
     joined._targetFormat    = RHIBackend::Vulkan;

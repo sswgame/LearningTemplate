@@ -4,6 +4,7 @@
 
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Diagnostics/CrashHandler.h"
+#include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
@@ -57,9 +58,10 @@ namespace sw
             SW_LOG_ERROR_ID( "Headless.TestShardNotI", "--test-shard=%# is not i/n (0 <= i < n)", shard.c_str() );
             return false;
         }
-        params._seed          = static_cast<uint32>( seed );
-        params._repeatCount   = static_cast<uint32>( repeatCount ); // 1 미만은 명령줄 범위 표가 거절했다
-        params._pCrashHandler = &engine::getSubsystem<CrashHandler>();
+        params._seed            = static_cast<uint32>( seed );
+        params._repeatCount     = static_cast<uint32>( repeatCount ); // 1 미만은 명령줄 범위 표가 거절했다
+        params._pCrashHandler   = &engine::getSubsystem<CrashHandler>();
+        params._pMemoryProfiler = engine::findSubsystem<MemoryProfiler>();
         TestCaseStateSnapshot stateProbe;
         params._onCaseBegin = SW_DELEGATE_METHOD( Delegate<void()>, &TestCaseStateSnapshot::beginCase, &stateProbe );
         params._onCaseEnd   = SW_DELEGATE_METHOD( Delegate<void( vector<string>& )>, &TestCaseStateSnapshot::endCase, &stateProbe );

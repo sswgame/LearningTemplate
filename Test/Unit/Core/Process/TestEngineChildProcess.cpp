@@ -34,7 +34,7 @@ SW_TEST_CASE( EngineChildProcessTest, AutomatedRunPassesUnattendedToChildren )
     SW_EXPECT_EQUAL( size_t{ 1 }, humanChild._listArgument.size() );
 
     sw::CommandLine scenarioRun;
-    parseCommandLine( scenarioRun, "-scenario=dev/automation/engine/editor/idle.scenario.xml" );
+    parseCommandLine( scenarioRun, "-scenario=dev/editor/automation/engine/editor/idle.scenario.xml" );
     const sw::ProcessCommand child = sw::ProcessCommand::forEngineChild( scenarioRun, executable, { "-gv_firstScene=a.scene.xml" } );
     SW_REQUIRE_EQUAL( size_t{ 2 }, child._listArgument.size() );
     SW_EXPECT_EQUAL( sw::string( "-unattended" ), child._listArgument[1] );

@@ -20,8 +20,8 @@ namespace sw::editor
     {
         struct EditorAssetClassifierInternal
         {
-            /** @brief 콘텐츠 뿌리 셋(작업 도메인 제외)의 파일을 에셋 id(디스크 표기)로 모읍니다. 콘텐츠 루트가 없으면 빈 목록입니다. */
-            static void collectRootSetIDs( const AssetPaths& assetPaths, vector<string>& outListID, const StopToken& stopToken )
+            /** @brief 콘텐츠 루트(작업 도메인 제외)의 파일을 에셋 id(디스크 표기)로 모읍니다. 콘텐츠 루트가 없으면 빈 목록입니다. */
+            static void collectTreeIDs( const AssetPaths& assetPaths, vector<string>& outListID, const StopToken& stopToken )
             {
                 outListID.clear();
                 const AbsolutePath& contentFolder = assetPaths.getRootFolderPath();
@@ -29,7 +29,7 @@ namespace sw::editor
                     return;
                 vector<EditorContentFile> listFile;
                 // 검색용 목록이다 — 도중에 멈춘 목록은 훑기가 경로와 함께 알리고, 모은 데까지 쓴다(다음 색인이 다시 훑는다). 옛 작업 도메인 자리의 찌꺼기는 빠진다.
-                (void)EditorContentScan::collectRootSetFiles( contentFolder, {}, listFile, stopToken );
+                (void)EditorContentScan::collectTreeFiles( contentFolder, {}, listFile, stopToken );
                 outListID.reserve( listFile.size() );
                 for ( const EditorContentFile& file : listFile )
                 {
@@ -53,7 +53,7 @@ namespace sw::editor
         const string assetID = AssetPaths::normalizeAssetID( displayID );
         outEntry._kind       = pInfo->getType();
         outEntry._category   = pInfo->_pDisplayName;
-        outEntry._title      = PathText::getFileNamePart( displayID );
+        outEntry._title      = PathUtil::getFileNamePart( displayID );
         outEntry._detail     = assetID;
         outEntry._path       = assetID;
         return true;
@@ -63,7 +63,7 @@ namespace sw::editor
     {
         outList.clear();
         vector<string> listID;
-        EditorAssetClassifierInternal::collectRootSetIDs( assetPaths, listID, stopToken );
+        EditorAssetClassifierInternal::collectTreeIDs( assetPaths, listID, stopToken );
         outList.reserve( listID.size() );
         for ( const string& displayID : listID )
         {
@@ -80,7 +80,7 @@ namespace sw::editor
         outList.clear();
         if ( assetPaths.getRootFolderPath().empty() )
             return;
-        // 색인의 표기(대소문자 그대로)가 곧 에셋 id 다 — 디스크 자리로 다시 잇지 않는다(원본 뿌리 id 는 콘텐츠 루트 아래가 아니다).
+        // 색인의 표기(대소문자 그대로)가 곧 에셋 id 다 — 디스크 자리로 다시 잇지 않는다.
         vector<string> listDisplayPath;
         index.collectDisplayPaths( listDisplayPath );
         outList.reserve( listDisplayPath.size() );
@@ -144,7 +144,7 @@ namespace sw::editor
     void EditorAssetClassifier::collectKindCounts( const AssetPaths& assetPaths, EditorAssetKindCounts& outCounts, const StopToken& stopToken )
     {
         vector<string> listID;
-        EditorAssetClassifierInternal::collectRootSetIDs( assetPaths, listID, stopToken ); // 콘텐츠 루트가 없거나 그새 사라졌으면 모든 종류가 0 개다
+        EditorAssetClassifierInternal::collectTreeIDs( assetPaths, listID, stopToken ); // 콘텐츠 루트가 없거나 그새 사라졌으면 모든 종류가 0 개다
         countFiles( listID, outCounts );
     }
 } // namespace sw::editor

@@ -57,6 +57,7 @@ namespace sw
         , _listProgramBinaryFormat{}
         , _programDriverHash{ 0 }
         , _programBuildTime{}
+        , _programCachedTime{}
         , _programCachedCount{ 0 }
         , _programBuiltCount{ 0 }
         , _arrRootConstantUbo{}
@@ -204,8 +205,8 @@ namespace sw
     void OpenGLRHIDevice::attachTextureToFramebuffer( uint32 attachment, const OpenGLTextureRecord& record, uint32 slice, uint32 mip )
     {
         // 레벨이 곧 밉이다 — 다운샘플 체인이 밉 하나에 그린다(R-10).
-        if ( record._target == GL_TEXTURE_2D )
-            glFramebufferTexture2D( GL_FRAMEBUFFER, attachment, GL_TEXTURE_2D, record._texture, static_cast<GLint>( mip ) );
+        if ( record._target == GL_TEXTURE_2D || record._target == GL_TEXTURE_2D_MULTISAMPLE )
+            glFramebufferTexture2D( GL_FRAMEBUFFER, attachment, record._target, record._texture, static_cast<GLint>( mip ) );
         else
             glFramebufferTextureLayer( GL_FRAMEBUFFER, attachment, record._texture, static_cast<GLint>( mip ), static_cast<GLint>( slice ) ); // 큐브는 층 = 면
     }
@@ -401,7 +402,7 @@ namespace sw
             _platformContext.reset();
             return false;
         }
-        _contextOwnerThread.store( std::this_thread::get_id(), std::memory_order_release ); // 초기화가 문맥을 이 스레드에 걸었다 — 다른 스레드는 이 스레드가 놓은 뒤에 건다
+        _contextOwnerThread.store( ThreadUtil::getCurrentThreadID(), std::memory_order_release ); // 초기화가 문맥을 이 스레드에 걸었다 — 다른 스레드는 이 스레드가 놓은 뒤에 건다
         _contextOwnedStartNanos.store( static_cast<uint64>( MonotonicClock::now().count() ), std::memory_order_relaxed );
         _pHDC = contextHandles._pDeviceContext;
         _pHRC = contextHandles._pRenderContext;
@@ -613,17 +614,17 @@ namespace sw
             _defaultTexture = defaultTexture;
 
             // 유닛에 거는 샘플러 셋도 정적 샘플러 서술 표(RHIStaticSamplerDesc)에서 필터 · 주소를 읽는다. GL 만 정하는 것은 축소 필터의 밉 모드다.
-            constexpr auto kArrMagFilter    = makeKeyedEnumTable<RHISamplerFilter, GLint>( {
+            constexpr auto kArrMagFilter    = EnumArray<RHISamplerFilter, GLint>::makeKeyed( {
                 {      RHISamplerFilter::Point, GL_NEAREST},
                 {     RHISamplerFilter::Linear,  GL_LINEAR},
                 {RHISamplerFilter::Anisotropic,  GL_LINEAR},
             } );
-            constexpr auto kArrMipMinFilter = makeKeyedEnumTable<RHISamplerFilter, GLint>( {
+            constexpr auto kArrMipMinFilter = EnumArray<RHISamplerFilter, GLint>::makeKeyed( {
                 {      RHISamplerFilter::Point, GL_NEAREST_MIPMAP_NEAREST},
                 {     RHISamplerFilter::Linear,   GL_LINEAR_MIPMAP_LINEAR},
                 {RHISamplerFilter::Anisotropic,   GL_LINEAR_MIPMAP_LINEAR},
             } );
-            constexpr auto kArrAddress      = makeKeyedEnumTable<RHISamplerAddress, GLint>( {
+            constexpr auto kArrAddress      = EnumArray<RHISamplerAddress, GLint>::makeKeyed( {
                 {  RHISamplerAddress::Wrap,          GL_REPEAT},
                 { RHISamplerAddress::Clamp,   GL_CLAMP_TO_EDGE},
                 {RHISamplerAddress::Mirror, GL_MIRRORED_REPEAT},
@@ -654,7 +655,7 @@ namespace sw
             // 엔진 텍스처 유닛(풀스크린 입력 · G버퍼 · 깊이 · 그림자 맵 · 쿠키 · 노출)은 네이티브 bindless 의 Bindless::sampleIndex 가 고르는 샘플러와 같아야
             // 블룸의 반 텍셀 탭이 같은 텍셀 넷을 섞는다. 렌더 타깃은 밉이 하나라 밉 모드를 두지 않는다.
             const GLuint engineSampler = createSampler( kEngineSamplerDesc, false );
-            for ( uint32 unit = 0; unit < shaderslot::gl::kTextureUnitLimit; ++unit )
+            for ( uint32 unit = 0; unit < shaderslot::gl::kCombinedTextureUnitCount; ++unit )
             {
                 const bool bMaterialUnit = ( shaderslot::kMaterialTexture0 <= unit && unit < shaderslot::kMaterialTexture0 + shaderslot::kMaterialTextureCount );
                 // 엔진 텍스처 칸의 GL 유닛은 레지스터 번호 그대로다(t32..).
@@ -853,7 +854,7 @@ namespace sw
 
         if ( _defaultSampler )
         {
-            for ( uint32 unit = 0; unit < shaderslot::gl::kTextureUnitLimit; ++unit )
+            for ( uint32 unit = 0; unit < shaderslot::gl::kCombinedTextureUnitCount; ++unit )
             {
                 glBindSampler( unit, 0 );
                 glBindTextureUnit( unit, 0 );
@@ -902,13 +903,14 @@ namespace sw
         _programCacheFile.saveAndClose();
         if ( _programCachedCount + _programBuiltCount > 0 )
         {
-            SW_LOG_INFO_ID( "OpenGL.ProgramCacheStats", "프로그램: 캐시 바이너리 %# 개, SPIR-V 빌드 %# 개(%# ms).", _programCachedCount, _programBuiltCount,
-                            _programBuildTime.toMilliseconds() );
+            SW_LOG_INFO_ID( "OpenGL.ProgramCacheStats", "프로그램: 캐시 바이너리 %# 개(%# ms), SPIR-V 빌드 %# 개(%# ms).", _programCachedCount, _programCachedTime.toMilliseconds(),
+                            _programBuiltCount, _programBuildTime.toMilliseconds() );
         }
         _listProgramBinaryFormat.clear();
         _programCachedCount = 0;
         _programBuiltCount  = 0;
         _programBuildTime   = Duration{};
+        _programCachedTime  = Duration{};
         {
             UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
             _bindless._buffer.clear();
@@ -1047,10 +1049,10 @@ namespace sw
     {
         // 먼저 주인 칸을 잡고 건다 — 다른 스레드가 쥔 문맥에 거는 것은 WGL · EGL 은 실패 반환이지만 GLX 는 X 오류(BadAccess)라 Xlib 기본 처리기가 프로세스를 끝낸다.
         // https://registry.khronos.org/OpenGL-Refpages/gl2.1/xhtml/glXMakeCurrent.xml ("BadAccess is generated if ctx was current to another thread")
-        const std::thread::id thisThread = std::this_thread::get_id();
-        std::thread::id       owner      = _contextOwnerThread.load( std::memory_order_acquire );
-        const bool            bHeldHere  = owner == thisThread;
-        owner                            = std::thread::id{};
+        const thread::id thisThread = ThreadUtil::getCurrentThreadID();
+        thread::id       owner      = _contextOwnerThread.load( std::memory_order_acquire );
+        const bool       bHeldHere  = owner == thisThread;
+        owner                       = thread::id{};
         if ( bHeldHere == false && _contextOwnerThread.compare_exchange_strong( owner, thisThread, std::memory_order_acq_rel ) == false )
             return ContextAcquireResult::HeldElsewhere;
         // 이 스레드에 이미 창이 걸려 있으면 다시 걸지 않는다 — 다시 걸면 메인 창이 걸리는데 기록(`_pCurrentSwapChain`)은 다른 창이라, 그 창의 다음 백버퍼 패스가
@@ -1061,7 +1063,7 @@ namespace sw
         {
             if ( bHeldHere == false )
             {
-                _contextOwnerThread.store( std::thread::id{}, std::memory_order_release );
+                _contextOwnerThread.store( thread::id{}, std::memory_order_release );
                 _contextReleased.notifyAll(); // 이 시도 동안 주인 칸을 보고 잠든 스레드가 있을 수 있다
             }
             return ContextAcquireResult::PlatformRefused;
@@ -1089,7 +1091,7 @@ namespace sw
 
         // 렌더 워커가 프레임 끝마다 놓는다(`unbindGraphicsContext` 가 깨운다). 조용히 다시 집는다. 시도마다 로그를 남기면 정상
         // 경합이 오류로 보인다(-gl -EnableEditor 의 ERROR_BUSY 가 그런 정상 경합이다).
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
+        const Deadline deadline = Deadline::after( ClockReference::realTime(), timeout );
         while ( true )
         {
             // 세대를 먼저 읽고 다시 집어 본다 — 그 뒤에 주인이 놓으면 세대가 올라 아래 대기가 바로 돌아온다.
@@ -1115,11 +1117,11 @@ namespace sw
         }
 
         // 누가 쥐었는지 적는다 — 렌더 스레드인지(드레인 등록 때 받은 id) 다른 스레드인지, 얼마나 오래인지.
-        const std::thread::id owner      = _contextOwnerThread.load( std::memory_order_relaxed );
-        const uint64          nowNanos   = static_cast<uint64>( MonotonicClock::now().count() );
-        const uint64          sinceNanos = _contextOwnedStartNanos.load( std::memory_order_relaxed );
-        const uint64          heldMs     = nowNanos > sinceNanos ? ( nowNanos - sinceNanos ) / static_cast<uint64>( constant::time::kNanosecondsPerMillisecond ) : 0ull;
-        const bool            bRtOwner   = owner == _renderThreadID.load( std::memory_order_relaxed ) && owner != std::thread::id{};
+        const thread::id owner      = _contextOwnerThread.load( std::memory_order_relaxed );
+        const uint64     nowNanos   = static_cast<uint64>( MonotonicClock::now().count() );
+        const uint64     sinceNanos = _contextOwnedStartNanos.load( std::memory_order_relaxed );
+        const uint64     heldMs     = nowNanos > sinceNanos ? ( nowNanos - sinceNanos ) / static_cast<uint64>( constant::time::kNanosecondsPerMillisecond ) : 0ull;
+        const bool       bRtOwner   = owner == _renderThreadID.load( std::memory_order_relaxed ) && owner != thread::id{};
         SW_LOG_ERROR_ID( "OpenGL.GLContextNotAcquired", "GL context not acquired in %# ms - held by thread %# (%#) for %# ms; GL calls on this thread are dropped", timeout.toMilliseconds(),
                          ThreadUtil::getThreadNumber( owner ), bRtOwner ? "render thread" : "not the render thread", heldMs );
         return false;
@@ -1137,11 +1139,11 @@ namespace sw
         if ( _bInitialized == SW_FALSE || _platformContext == nullptr )
             return;
         // 쥔 스레드만 놓는다. 놓은 뒤에 주인 칸을 비운다 — 먼저 비우면 그 사이 다른 스레드가 아직 걸린 문맥에 건다.
-        if ( _contextOwnerThread.load( std::memory_order_acquire ) != std::this_thread::get_id() )
+        if ( _contextOwnerThread.load( std::memory_order_acquire ) != ThreadUtil::getCurrentThreadID() )
             return;
         _platformContext->clearCurrent();
         _pCurrentSwapChain = nullptr; // 걸린 창이 없다 — 다음 주인이 걸 때 다시 적는다
-        _contextOwnerThread.store( std::thread::id{}, std::memory_order_release );
+        _contextOwnerThread.store( thread::id{}, std::memory_order_release );
         _contextReleased.notifyAll(); // 문맥을 기다리며 잠든 스레드를 깨운다(없으면 원자 변수 하나를 읽고 끝난다)
     }
 
@@ -1240,7 +1242,7 @@ namespace sw
     {
         OpenGLRHISwapChain& window = static_cast<OpenGLRHISwapChain&>( swapChain );
         // 걸린 표면을 걸린 채 놓지 않는다 — 놓기 전에 메인 창으로 옮긴다(종료 길 `shutdownInternal` 과 같은 순서). 문맥을 쥔 스레드만 건다(GLX 는 남의 문맥에 걸면 BadAccess).
-        const bool bCurrentHere = _pCurrentSwapChain == &window && _contextOwnerThread.load( std::memory_order_acquire ) == std::this_thread::get_id();
+        const bool bCurrentHere = _pCurrentSwapChain == &window && _contextOwnerThread.load( std::memory_order_acquire ) == ThreadUtil::getCurrentThreadID();
         if ( bCurrentHere )
             (void)bindSwapChain( _swapChain );
         if ( _platformContext != nullptr )

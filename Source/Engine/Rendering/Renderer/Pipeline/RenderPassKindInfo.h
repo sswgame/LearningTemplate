@@ -27,7 +27,7 @@
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
-#include "shared/deferred_tile_class.hlsli"
+#include "shared/lighting/deferred_tile_class.hlsli"
 
 namespace sw
 {
@@ -57,6 +57,8 @@ namespace sw
      * @brief 메시 외곽선 패스가 머티리얼 셰이더에 추가하는 define 입니다. 정점을 노멀 방향으로 밀고 외곽선 색 하나를 내는 퍼뮤테이션을 고릅니다(toon.hlsl).
      */
     inline constexpr const utf8* kPassMeshOutlineDefine = "SW_PASS_MESH_OUTLINE=1";
+    /** @brief 메시 외곽선 깊이 패스의 define 입니다. 외곽선과 같은 자리로 정점을 밀고 색은 내지 않는다(binding.hlsli 가 `SW_PASS_MESH_OUTLINE` 도 켠다). */
+    inline constexpr const utf8* kPassMeshOutlineDepthDefine = "SW_PASS_MESH_OUTLINE_DEPTH=1";
 
     /** @brief 감각 모드 강조 패스가 강조 셰이더(highlight_outline.hlsl)에 추가하는 define 입니다. Sense 인스턴스만 남기는 퍼뮤테이션을 고릅니다. */
     inline constexpr const utf8* kPassHighlightSenseDefine = "SW_PASS_HIGHLIGHT_SENSE=1";
@@ -86,6 +88,8 @@ namespace sw
 
     /** @brief 왜곡 누적 패스가 머티리얼 셰이더에 추가하는 define 입니다. 픽셀 출력을 왜곡 오프셋 하나로 바꾸고 왜곡 훅(`computeMaterialDistortion`)을 부른다(material_shader_main.hlsli). */
     inline constexpr const utf8* kPassDistortionDefine = "SW_PASS_DISTORTION=1";
+    /** @brief 가중 누적 패스(`RenderPassKind::WeightedTransparent`)가 머티리얼 셰이더에 추가하는 define 입니다. 픽셀 출력을 가중 색 · 투과율과 무게 두 타깃으로 바꾼다(binding_output.hlsli). */
+    inline constexpr const utf8* kPassWeightedTransparentDefine = "SW_PASS_WEIGHTED_TRANSPARENT=1";
 
     /** @brief 컴퓨트 구현(`RenderPassExecutionMode::Compute`)이 패스 셰이더에 추가하는 define 입니다. 같은 파일의 `CSMain` 이 이 define 아래에 있다. */
     inline constexpr const utf8* kPassComputeImplementationDefine = "SW_PASS_COMPUTE=1";
@@ -133,7 +137,7 @@ namespace sw
     // 머티리얼이 내는 기능 define(`kMaterialForwardOnlyDefine` · `kMaterialDistortionDefine` · `kMaterialOutlineDefine` · `kMaterialVertexDeformDefine` · `kMaterialDisplacementDefine` ·
     // `kMaterialDomainPostProcessDefine`)은 MaterialPermutation.h 에 있다 — 머티리얼 읽기가 조합을 검사한다(`MaterialPermutation::validateFeatures`).
 
-    /** @brief 그림자를 드리우지 않는 머티리얼의 define 입니다. 그림자 패스 셰이더가 정점을 클립 공간 밖으로 모아 그리지 않습니다. */
+    /** @brief 그림자를 드리우지 않는 머티리얼의 define 입니다. 그림자 패스의 머티리얼 거르기(`getDefaultMaterialFilter`)가 그 배치를 뺍니다. */
     inline constexpr const utf8* kMaterialShadowCastOffDefine = "MATERIAL_SHADOW_CAST_OFF";
 
     /**
@@ -357,8 +361,10 @@ namespace sw
      */
     struct RenderPassKindInfo
     {
-        /** @brief 패스 종류의 사실을 반환합니다. 표 밖의 값이면 오류로 멈춘다(`reportRenderPassKindOutOfRange`). 표가 헤더에 있어 컴파일 때도 답한다. */
+        /** @brief 패스 종류의 사실을 반환합니다. 표 밖의 값이면 오류로 멈춘다(`RenderPassKindInfo::reportOutOfRange`). 표가 헤더에 있어 컴파일 때도 답한다. */
         [[nodiscard]] static constexpr const RenderPassKindInfo& find( RenderPassKind type );
+        /** @brief 표 밖의 종류 값(잘못된 캐스트 · 낡은 열거 값)을 오류로 남기고 멈춥니다. 조용히 Invalid 줄로 물러나면 그 패스가 아무것도 안 하는 채로 지나간다. */
+        [[noreturn]] SW_API static void reportOutOfRange( uint32 value );
 
         /**
          * @brief 패스 PSO 의 셰이더 경로와 define 을 정합니다. 런타임 PSO 생성과 셰이더 쿠커가 함께 부릅니다.
@@ -408,7 +414,7 @@ namespace sw
          * @details 파이프라인 패스 서술의 `_requiredMaterialDefine` 이 덮는다(`RenderGraphPassDesc::_resolvedMaterialFilter`). 판정은 `MaterialPassFilter` 하나다(`getDefaultMaterialFilter`).
          */
         constexpr const utf8* getRequiredMaterialDefine() const { return _pRequiredMaterialDefine; }
-        /** @brief 빼는 배치의 머티리얼 define 의 기본값입니다(G버퍼의 `MATERIAL_FORWARD_ONLY`, 서술의 `_excludedMaterialDefine` 이 덮는다). nullptr 이면 빼지 않는다. */
+        /** @brief 빼는 배치의 머티리얼 define 의 기본값입니다(G버퍼의 `MATERIAL_FORWARD_ONLY`, 그림자의 `MATERIAL_SHADOW_CAST_OFF`, 서술의 `_excludedMaterialDefine` 이 덮는다). nullptr 이면 빼지 않는다. */
         constexpr const utf8* getExcludedMaterialDefine() const { return _pExcludedMaterialDefine; }
         /** @brief 고정 컬러 포맷(`getColorTargetCount` 개)입니다. nullptr 이면 패스가 선언한 출력의 포맷을 쓴다. */
         constexpr const RHIFormat* getColorFormats() const { return _pColorFormat; }
@@ -573,7 +579,7 @@ namespace sw
          *          깊이 프리패스는 모양을 바꾸는 머티리얼(컷오프 · 변위 · 정점 변형)을 모두 갈아탄다. 프리패스가 돈 프레임의 불투명 패스는 깊이를 쓰지 않아
          *          (`ForwardOpaqueNoDepthWrite`) 프리패스에서 빠진 배치는 장면 깊이에 남지 않는다(지형이 빠지자 그 아래의 물이 지형을 덮었다).
          *          언리얼 EarlyZ(r.EarlyZPass 의 전체 불투명) · 유니티 URP Depth Priming 도 WPO 머티리얼을 자기 깊이 셰이더로 프리패스에 넣는다.
-         *          그림자를 끈 머티리얼은 패스 셰이더가 정점을 모아 그리지 않으므로 그림자 패스에서는 갈아타지 않는다.
+         *          외곽선 깊이 패스는 늘 머티리얼 셰이더다 — 껍질을 머티리얼 코드가 민다.
          *          갈아타는 머티리얼 셰이더는 `SW_PASS_SHADOW` · `SW_PASS_DEPTH_PREPASS` 퍼뮤테이션을 가져야 한다(뼈대 material_shader_main.hlsli 가 둘 다 만든다).
          *          런타임 PSO 변형(`MaterialPSOVariantManager::createMaterialPSOVariant`)과 셰이더 쿠커가 같은 함수를 부른다.
          */
@@ -581,8 +587,8 @@ namespace sw
         {
             if ( isDepthOnly() == false )
                 return false;
-            if ( _type == RenderPassKind::Shadow && hasMaterialDefine( pListMaterialDefine, kMaterialShadowCastOffDefine ) )
-                return false;
+            if ( usesMaterialShader() )
+                return true;
             return hasMaterialDefine( pListMaterialDefine, kMaterialAlphaCutoffDefine ) || hasMaterialDefine( pListMaterialDefine, kMaterialDisplacementDefine ) ||
                    hasMaterialDefine( pListMaterialDefine, kMaterialVertexDeformDefine );
         }
@@ -671,29 +677,6 @@ namespace sw
         uint8 RenderDiagnosticsPolicy::* _pDiagnosticRequest{ nullptr }; ///< nullptr 이면 진단 패스가 아니다
         uint8                            _highlightStyleMask{ 0 };
     };
-} // namespace sw
-
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindTable.inl"
-
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
-
-namespace sw
-{
-    /** @brief 표 밖의 종류 값(잘못된 캐스트 · 낡은 열거 값)을 오류로 남기고 멈춥니다. 조용히 Invalid 줄로 물러나면 그 패스가 아무것도 안 하는 채로 지나간다. */
-    [[noreturn]] SW_API void reportRenderPassKindOutOfRange( uint32 value );
-
-    constexpr const RenderPassKindInfo& RenderPassKindInfo::find( RenderPassKind type )
-    {
-        const uint32 index = static_cast<uint32>( type );
-        if ( index >= kRenderPassKindCount )
-            reportRenderPassKindOutOfRange( index );
-        return kRenderPassKindTable._arrRow[index];
-    }
-
-    constexpr ComputeShaderParameterTable RenderPassKindInfo::getComputeParameterTable() const
-    {
-        return ComputeShaderParameterTable{ _pComputeParameters, _computeParameterCount };
-    }
 
     /**
      * @struct RenderPassShaderSelection
@@ -729,3 +712,7 @@ namespace sw
         }
     };
 } // namespace sw
+
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindTable.inl"
+
+#include "Foundation/Reflection/ReflectionEnumMacros.h"

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  다른 세계의 대상 · 탄 끊기(maps/world/domain, SceneLinkSubsystem::areInSameWorld).
+  두 포탑은 바탕 세계의 z 250 에 있고 Player 는 바탕(z 0) 또는 영역의 새 세계(z 500)에 선다. 어느 쪽이든 거리가 250 m 라 사거리(400 m)로는 끊기지 않는다.
+  AimTurret 은 태그로 고른 대상을 바로 맞히고, LaneTurret 은 앞(+z)으로 날아가는 탄을 쏜다.
+  값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/world/domain_combat.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.world.domain_combat" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:d681e4cdb1b74ae690e5400fce56011c"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>
+	<DevCommand line="object.active AimTurret 1"/>
+	<WaitUntil watch="Object.Property" target="AimTurret" key="TurretComponent._shotCount" atLeast="3" timeoutFrames="120"/>
+
+	<!-- 대상이 새 세계로 가면 겨누던 것을 놓는다 -->
+	<DevCommand line="domain.declare DomainDirector Player arena"/>
+	<WaitUntil watch="Object.Z" target="Player" near="500" tolerance="1" timeoutWall="30"/>
+	<AdvanceSimulation frames="10"/>
+	<Store watch="Object.Property" target="AimTurret" key="TurretComponent._shotCount" as="shotsInArena"/>
+	<AdvanceSimulation frames="60"/>
+	<Expect watch="Object.Property" target="AimTurret" key="TurretComponent._shotCount" sameAs="shotsInArena"/>
+
+	<!-- 새 세계의 Player 자리를 지나는 탄은 맞지 않는다. 250 m 를 400 m/s 로 0.7 초 안에 지난다 -->
+	<DevCommand line="object.active LaneTurret 1"/>
+	<WaitUntil watch="Object.Property" target="LaneTurret" key="TurretComponent._shotCount" atLeast="8" timeoutFrames="240"/>
+	<Expect watch="Object.Property" target="LaneTurret" key="TurretComponent._hitCount" equals="0"/>
+
+	<!-- 영역을 닫으면 둘 다 닿는다. LaneTurret 은 반대쪽(z 0)으로 돌린다 -->
+	<DevCommand line="domain.close DomainDirector Player"/>
+	<WaitUntil watch="Object.Z" target="Player" near="0" tolerance="0.5" timeoutFrames="10"/>
+	<WaitUntil watch="Object.Property" target="AimTurret" key="TurretComponent._shotCount" increaseFrom="shotsInArena" increaseBy="2" timeoutFrames="120"/>
+	<DevCommand line="object.turn LaneTurret 180"/>
+	<WaitUntil watch="Object.Property" target="LaneTurret" key="TurretComponent._hitCount" atLeast="2" timeoutFrames="180"/>
+	<Pass/>
+</Scenario>

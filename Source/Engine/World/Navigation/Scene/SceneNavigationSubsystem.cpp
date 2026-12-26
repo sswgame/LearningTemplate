@@ -15,6 +15,7 @@
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/ContentSource.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -381,7 +382,7 @@ namespace sw
         if ( _bSettingsLoaded == false )
         {
             _bSettingsLoaded = SW_TRUE;
-            _settings        = NavMeshSettings::getDefault(); // 기동이 읽어 둔 엔진 기본 표(디스크를 읽지 않는다)
+            _settings        = NavMeshSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() ); // 기동이 읽어 둔 엔진 기본 표(디스크를 읽지 않는다)
         }
         return _settings;
     }
@@ -1109,7 +1110,7 @@ namespace sw
             return;
         const span<const StreamingSource> listSource       = streaming.getActiveSources();
         const float32                     unloadMargin     = streaming.getUnloadMargin();
-        const bool                        bFinishEachFrame = engine::getRunPolicy().shouldFinishAssetJobsEachFrame();
+        const bool                        bFinishEachFrame = DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
 
         // 셀이 오르내렸으면 그 구역의 입력이 바뀌었다 — 기하를 다시 모으고 닿은 타일의 입력 해시를 다시 잰다(언리얼 내비 타일 무효화).
         vector<StreamingCellBounds> listChangedBounds;
@@ -1403,8 +1404,8 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Navigation.writeAgents" );
         _listAgentTransformWrite.clear();
         _listWrittenAgent.clear();
-        // 에이전트마다 독립인 쓰기는 워커로 나눈다 — 본문은 군중(진행이 끝나 읽기만 한다)과 자기 에이전트의 트랜스폼을 읽고, 자기 에이전트 칸과
-        // `_listAgentWriteResult[index]` 에만 쓴다. 세터 · 군중 쓰기 · 링크 찾기와 쓰기 목록은 아래 반복이 `_listAgent` 순서로 한다(결과는 직렬과 같다).
+        // 에이전트마다 독립인 쓰기는 워커로 나눈다 — 본문은 군중(진행이 끝나 읽기만 한다)과 자기 에이전트의 트랜스폼을 읽고, 자기 에이전트 칸 ·
+        // 자기 컨트롤러의 잠근 입력 칸(속도)과 `_listAgentWriteResult[index]` 에만 쓴다. 세터 · 군중 쓰기 · 링크 찾기와 쓰기 목록은 아래 반복이 `_listAgent` 순서로 한다(결과는 직렬과 같다).
         _listAgentWriteResult.resize( _listAgent.size() );
         engine::parallelFor( span<NavAgentWriteResult>( _listAgentWriteResult ), ParallelSchedule::byCost(), [this]( uint32 index, NavAgentWriteResult& outResult )
         {
@@ -1412,8 +1413,9 @@ namespace sw
             outResult                    = NavAgentWriteResult{};
             if ( agent._crowdAgentID == NavCrowdAgentID{} || agent._crowdIndex >= _listRuntime.size() )
                 return;
-            if ( NavAgentCrowdSync::canWriteOnWorker( agent ) )
-                outResult = NavAgentCrowdSync::writeAgentResult( agent, *_listRuntime[agent._crowdIndex], _crowdDeltaTime );
+            NavMeshState& runtime = *_listRuntime[agent._crowdIndex];
+            if ( NavAgentCrowdSync::canWriteOnWorker( agent, *runtime._pCrowd ) )
+                outResult = NavAgentCrowdSync::writeAgentResult( agent, runtime, _crowdDeltaTime );
             else
                 outResult._bNeedsGameThread = true;
         } );

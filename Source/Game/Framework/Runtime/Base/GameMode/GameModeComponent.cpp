@@ -301,6 +301,8 @@ namespace sw
 
     void GameModeComponent::serializeState( StateIO& io )
     {
+        if ( io.isReading() == false && _bStarted == SW_FALSE )
+            return; // 열리지 않은 판(편집 중인 씬 · 시작하지 못한 판)에는 실을 상태가 없다 — 빈 바이트는 코덱이 싣지 않는다
         const TypeInfo* const pType = getCachedTypeInfo();
         if ( pType == nullptr )
             reportFatalError( "GameModeComponent '%#' has no reflected type - its state fields cannot be carried", getTypeName().c_str() );
@@ -425,6 +427,16 @@ namespace sw
     {
         return VectorUtil::findIf( _listPool, [prefabPath]( const PrefabPool& pool )
         { return string_view( pool.getPrefabPath() ) == prefabPath; } );
+    }
+
+    uint64 GameModeComponent::getPooledCreatedCount() const
+    {
+        uint64 createdCount = 0;
+        for ( const PrefabPool& pool : _listPool )
+        {
+            createdCount += pool.getCreatedCount().get();
+        }
+        return createdCount;
     }
 
     void GameModeComponent::trackSpawned( GameObject& object, SpawnedChildKey key )

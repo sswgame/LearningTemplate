@@ -43,7 +43,7 @@ endif()
 
 # ------------------------------------------------------------------------------
 # 2) 층 — 파일마다 층을 CMake 에서 다시 정하지 않는다. configure 생성기(`Scripts/generators/module_layers.py`)가 `Config/Build/Layers/CoreLayers.toml` 의
-#    `[layer]` · `[sublayer]` 와 `Source/Core` 의 파일로 `CoreLayers.cmake` 를 쓰고, 판정은 린트(`layers`)와 같은 함수(`Scripts/common/layer_table.py` 의
+#    `[layer]` · `[sublayer]` 와 `Source/Core` 의 파일로 `CoreLayers.cmake` 를 쓰고, 판정은 린트(`layers`)와 같은 함수(`Scripts/common/layer_rules.py` 의
 #    `find_core_layer`)다 — 가장 긴 키가 이기고, `Source/Core` 바로 아래 .cpp 는 맨 위 층이다.
 #    표에 없는 폴더의 파일은 생성기가 configure 를 멈춘다(Engine · GameFramework 층과 같은 틀, 언리얼 UBT 가 한 모델로 검사와 생성을 내는 자리).
 # ------------------------------------------------------------------------------
@@ -146,7 +146,7 @@ foreach(layer IN LISTS list_core_layer)
 	if(WIN32)
 		target_link_libraries(${part_name} PUBLIC ${list_core_windows_system_library})
 	endif()
-	# `SW_LOG_TAG` · 등록자의 모듈 이름(`SW_GAME_REGISTRAR_MODULE` — Core 오브젝트가 들어가는 이미지 이름, Engine 과 같다)은 로그가 있는 층만 정의한다.
+	# `SW_LOG_TAG` · 등록자의 모듈 이름(`SW_GAME_AUTO_REGISTER_MODULE` — Core 오브젝트가 들어가는 이미지 이름, Engine 과 같다)은 로그가 있는 층만 정의한다.
 	# 부분마다 pch 를 따로 지으므로(clang 은 pch 와 `-D` 가 다르면 거부) 정의가 달라도 된다.
 	if(NOT layer LESS SW_CORE_FOLDER_LAYER_Log)
 		sw_set_target_identity(${part_name} MODULE Engine)

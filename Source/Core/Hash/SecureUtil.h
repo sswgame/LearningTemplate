@@ -7,8 +7,6 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include <string_view>
-
 namespace sw
 {
     /** @brief SipHash 의 128 비트 키입니다. 비밀이므로 운영체제 난수로 채운다. */
@@ -32,7 +30,7 @@ namespace sw
         }
 
         /** @brief 두 문자열을 비교합니다. 길이가 다르면 거짓이고, 시간은 짧은 쪽 길이에만 든다(길이 자체는 숨기지 않는다). */
-        [[nodiscard]] static bool equalsConstantTime( std::string_view left, std::string_view right )
+        [[nodiscard]] static bool equalsConstantTime( string_view left, string_view right )
         {
             uint8        difference = left.size() == right.size() ? 0 : 1;
             const size_t common     = left.size() < right.size() ? left.size() : right.size();

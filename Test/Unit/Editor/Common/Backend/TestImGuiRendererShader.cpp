@@ -26,7 +26,7 @@ SW_TEST_CASE( ImGuiRendererShaderTest, VertexWordsMatchImDrawVert )
     const AbsolutePath projectRoot = ProcessRoots::get()._project;
     SW_REQUIRE_FALSE( projectRoot.empty() );
     string shaderText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/editor/shaders/imgui.hlsl" ), shaderText ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/editor/resource/shaders/imgui.hlsl" ), shaderText ).has_value() );
 
     string declaration = "static const uint kImGuiVertexWords = ";
     StringUtil::appendNumber( declaration, static_cast<uint32>( sizeof( ImDrawVert ) / sizeof( uint32 ) ) );

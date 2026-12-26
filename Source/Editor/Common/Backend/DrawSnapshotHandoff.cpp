@@ -29,14 +29,14 @@ namespace sw::editor
             static void waitForRenderThread( TryOnce&& tryOnce, const utf8* pWait )
             {
                 const Duration limit    = Duration::fromSeconds( static_cast<float32>( kRenderStallLimitSeconds ) );
-                Deadline       deadline = Deadline::after( SystemMonotonicClock::get(), limit );
+                Deadline       deadline = Deadline::after( ClockReference::realTime(), limit );
                 while ( tryOnce() == false )
                 {
                     if ( deadline.isExpired() )
                     {
                         if ( Process::isDebuggerPresent() == false )
                             reportFatalError( "The render thread did not answer the editor draw snapshot handoff (%#) for %# s - it is hung or skipped endRender", pWait, kRenderStallLimitSeconds );
-                        deadline = Deadline::after( SystemMonotonicClock::get(), limit );
+                        deadline = Deadline::after( ClockReference::realTime(), limit );
                     }
                     ThreadUtil::yield();
                 }
@@ -86,19 +86,30 @@ namespace sw::editor
     uint32 DrawSnapshotHandoff::beginRender()
     {
         ScopedLock<mutex> lock{ _mutex };
-        _renderingSlot     = _publishedSlot;
-        _bPublishedPending = false;
+        // 앞 프레임 끝이 미리 집어 둔 슬롯이 있으면 그것이 이 프레임의 몫이다 — 그 뒤에 낸 스냅샷은 게시 대기로 남아 이 프레임의 끝이 집는다(낸 차례대로 그린다).
+        if ( _renderingSlot == kInvalidSlot )
+        {
+            _renderingSlot     = _publishedSlot;
+            _bPublishedPending = false;
+        }
         return _renderingSlot;
     }
 
     void DrawSnapshotHandoff::endRender()
     {
         ScopedLock<mutex> lock{ _mutex };
-        // 이 프레임은 UI 를 그리지 않았다(프레임 본문이 present 훅 전에 멈췄다 — 렌더 스레드는 그래도 이것을 부른다). 낸 스냅샷을 건너뛴 것으로 치고 게시 대기를 푼다.
-        // 풀지 않으면 UI 스레드가 게시에서 기다리느라 다음 패킷을 내지 못하고, 렌더 스레드는 그 패킷을 기다린다.
+        // 프레임 하나는 스냅샷 하나만 끝낸다. 이 프레임의 몫은 집은 슬롯이고, 없으면(미리 집은 것이 없고 `beginRender` 도 부르지 않았다) 기다리던 게시다. 프레임 본문이 present 훅 전에
+        // 멈춰 그리지 못했어도 끝낸다 — 남기면 UI 스레드가 게시에서 기다리느라 다음 패킷을 내지 못하고, 렌더 스레드는 그 패킷을 기다린다.
         if ( _renderingSlot == kInvalidSlot )
             _bPublishedPending = false;
         _renderingSlot = kInvalidSlot;
+        // 남은 게시는 다음 프레임의 몫이다. 여기서 집어 UI 스레드의 다음 게시를 푼다 — 다음 프레임의 `beginRender`(씬 기록 뒤)까지 미루면 그동안 UI 스레드가 게시에 서 있고
+        // 게임 틱이 씬 기록과 겹치지 못한다.
+        if ( _bPublishedPending )
+        {
+            _renderingSlot     = _publishedSlot;
+            _bPublishedPending = false;
+        }
     }
 
     void DrawSnapshotHandoff::abandon()

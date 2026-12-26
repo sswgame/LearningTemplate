@@ -92,6 +92,94 @@ namespace sw
         return -1.0f;
     }
 
+    const LaneChampion* LaneBattleGameModeComponent::findPlayerChampion() const
+    {
+        return _match.getChampions().empty() ? nullptr : &_match.getChampions()[static_cast<size_t>( getLocalPlayer() )];
+    }
+
+    const LaneUnit* LaneBattleGameModeComponent::findPlayerUnit() const
+    {
+        const LaneChampion* const pPlayer = findPlayerChampion();
+        return pPlayer == nullptr || pPlayer->_unit == kNoLaneIndex ? nullptr : &_match.getUnits()[static_cast<size_t>( pPlayer->_unit )];
+    }
+
+    optional<float32> LaneBattleGameModeComponent::findPlayerZ() const
+    {
+        const LaneUnit* const pUnit = findPlayerUnit();
+        return pUnit != nullptr ? optional<float32>{ pUnit->_position._y } : nullopt;
+    }
+
+    optional<float32> LaneBattleGameModeComponent::findPlayerRespawn() const
+    {
+        const LaneUnit* const pUnit = findPlayerUnit();
+        if ( pUnit == nullptr )
+            return nullopt;
+        return pUnit->isAlive() ? 0.0f : findPlayerChampion()->_respawn;
+    }
+
+    optional<float32> LaneBattleGameModeComponent::findPlayerGold() const
+    {
+        const LaneChampion* const pPlayer = findPlayerChampion();
+        return pPlayer != nullptr ? optional<float32>{ pPlayer->_gold } : nullopt;
+    }
+
+    optional<int32> LaneBattleGameModeComponent::findPlayerAssists() const
+    {
+        const LaneChampion* const pPlayer = findPlayerChampion();
+        return pPlayer != nullptr ? optional<int32>{ pPlayer->_assists } : nullopt;
+    }
+
+    optional<int32> LaneBattleGameModeComponent::findPlayerLastHits() const
+    {
+        const LaneChampion* const pPlayer = findPlayerChampion();
+        return pPlayer != nullptr ? optional<int32>{ pPlayer->_lastHits } : nullopt;
+    }
+
+    optional<int32> LaneBattleGameModeComponent::findItemPrice( const hashed_string& item ) const
+    {
+        if ( findPlayerChampion() == nullptr )
+            return nullopt;
+        return _match.computePrice( getLocalPlayer(), item );
+    }
+
+    int32 LaneBattleGameModeComponent::countSeenEnemies() const
+    {
+        const LaneUnit* const pPlayer = findPlayerUnit();
+        if ( pPlayer == nullptr )
+            return 0;
+        int32 count = 0;
+        for ( const LaneChampion& champion : _match.getChampions() )
+        {
+            const bool bEnemy = champion._team != pPlayer->_team && _match.getUnits()[static_cast<size_t>( champion._unit )].isAlive();
+            count += bEnemy && _match.isVisible( pPlayer->_team, champion._unit ) ? 1 : 0;
+        }
+        return count;
+    }
+
+    optional<int32> LaneBattleGameModeComponent::findUnitTarget( int32 unit ) const
+    {
+        if ( unit < 0 || unit >= static_cast<int32>( _match.getUnits().size() ) )
+            return nullopt;
+        return _match.getUnits()[static_cast<size_t>( unit )]._target;
+    }
+
+    bool LaneBattleGameModeComponent::buyItem( const hashed_string& item )
+    {
+        LaneCommand command;
+        command._kind = LaneCommandKind::Buy;
+        command._id   = item;
+        return submitPlayerCommand( command );
+    }
+
+    bool LaneBattleGameModeComponent::castAt( int32 slot, float32 x, float32 z )
+    {
+        LaneCommand command;
+        command._kind  = LaneCommandKind::Cast;
+        command._slot  = slot;
+        command._point = float2{ x, z };
+        return submitPlayerCommand( command );
+    }
+
     bool LaneBattleGameModeComponent::startGame()
     {
         if ( acquireRequired( _dataPath.path(), _pCatalog ) == false )

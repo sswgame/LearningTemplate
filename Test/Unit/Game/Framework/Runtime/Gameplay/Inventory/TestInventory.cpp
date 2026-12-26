@@ -20,8 +20,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
-#include <cstring>
 #include <limits>
 
 namespace sw
@@ -321,6 +321,37 @@ SW_TEST_CASE( InventoryTest, FreshDurableStackStartsAtMaxDurability )
 }
 
 /**
+ * @brief [InventoryTest] 서버가 가진 장비 개체는 내구도가 0 이 되어도 칸에 남고, 깎인 만큼만 개체별로 모아 한 번 넘긴다
+ */
+SW_TEST_CASE( InventoryTest, ServerInstanceWearIsCollectedAndNeverRemovesTheSlot )
+{
+    sw::ItemCatalog catalog;
+    registerCatalog( catalog );
+    sw::Inventory inventory{ catalog, 2 };
+
+    sw::InventorySlot serverSword;
+    serverSword._itemID     = kSword;
+    serverSword._count      = 1;
+    serverSword._durability = 10.0f;
+    serverSword._instanceID = uint64( 0xab );
+    SW_REQUIRE_TRUE( inventory.addStack( serverSword ) );
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( kSword, 1 ) );
+
+    SW_EXPECT_FALSE( inventory.reduceSlotDurability( 0, 4.0f ) );
+    SW_EXPECT_FALSE( inventory.reduceSlotDurability( 0, 9.0f ) ); // 남은 6 만 닳는다
+    SW_EXPECT_FALSE( inventory.reduceSlotDurability( 0, 1.0f ) ); // 이미 0 이다
+    SW_EXPECT_FALSE( inventory.reduceSlotDurability( 1, 5.0f ) ); // 로컬 아이템은 서버에 넘길 마모가 없다
+    SW_EXPECT_EQUAL( 1, inventory.getSlot( 0 )._count );
+    SW_EXPECT_NEAR( 0.0f, inventory.getSlot( 0 )._durability, 0.0001f );
+
+    const sw::vector<sw::InventoryServerWear> listWear = inventory.takeServerWear();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listWear.size() );
+    SW_EXPECT_EQUAL( uint64( 0xab ), listWear[0]._instanceID );
+    SW_EXPECT_NEAR( 10.0f, listWear[0]._wear, 0.0001f );
+    SW_EXPECT_TRUE( inventory.takeServerWear().empty() );
+}
+
+/**
  * @brief [CraftingTest] 닳은 장비가 재료인 작업을 대기열에 넣었다 취소하면 같은 내구도로 돌아온다(새것이 되지 않는다, 감사 G-3). 저장 · 복원한 대기열도 같다
  */
 SW_TEST_CASE( CraftingTest, CancelReturnsWornInputWithSameDurability )
@@ -357,6 +388,100 @@ SW_TEST_CASE( CraftingTest, CancelReturnsWornInputWithSameDurability )
     SW_REQUIRE_TRUE( returnedSlot.has_value() );
     SW_EXPECT_EQUAL( 40.0f, inventory.getSlot( returnedSlot.value() )._durability );
     SW_EXPECT_EQUAL( 2, inventory.getItemCount( kStone ) );
+}
+
+/**
+ * @brief [CraftingTest] 태그 재료는 품질 하한을 지킨 것 가운데 낮은 품질부터 쓰고, id 재료로 쓴 것을 태그 재료로 다시 세지 않는다. 취소는 꺼낸 그 아이템을 돌려준다
+ */
+SW_TEST_CASE( CraftingTest, TagInputTakesTheLowestQualityThatFits )
+{
+    (void)sw::test::declareTestTag( "Test.Produce.Egg" );
+    sw::ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog>
+        <Item id="egg" maxStack="9" tags="Test.Produce.Egg"/><Item id="fine_egg" maxStack="9" tags="Test.Produce.Egg" quality="1"/>
+        <Item id="best_egg" maxStack="9" tags="Test.Produce.Egg" quality="2"/><Item id="cake" maxStack="9"/>
+    </ItemCatalog>)",
+                                                   "CraftingTest" ) );
+    sw::RecipeCatalog recipes;
+    SW_REQUIRE_TRUE( recipes.loadFromDetachedText( R"(<RecipeCatalog>
+        <Recipe id="Fine" time="5"><InTag tag="Test.Produce" minQuality="1"/><Out item="cake"/></Recipe>
+        <Recipe id="Pair"><In item="egg"/><InTag tag="Test.Produce.Egg"/><Out item="cake"/></Recipe>
+    </RecipeCatalog>)",
+                                                   "CraftingTest" ) );
+    const sw::hashed_string kFine{ "Fine" };
+    const sw::hashed_string kPair{ "Pair" };
+    const sw::hashed_string kEgg{ "egg" };
+    const sw::hashed_string kFineEgg{ "fine_egg" };
+    const sw::hashed_string kBestEgg{ "best_egg" };
+    const sw::hashed_string kNoStation{};
+    sw::Crafter             crafter{ recipes };
+
+    sw::Inventory inventory{ catalog, 6 };
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( kEgg, 1 ) );
+    SW_EXPECT_TRUE( crafter.evaluate( kFine, inventory, kNoStation, 1 ) == sw::CraftResult::MissingInputs ); // 품질이 모자라다
+    SW_EXPECT_TRUE( crafter.evaluate( kPair, inventory, kNoStation, 1 ) == sw::CraftResult::MissingInputs ); // 하나를 두 줄에 세지 않는다
+
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( kFineEgg, 1 ) );
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( kBestEgg, 1 ) );
+    SW_EXPECT_TRUE( crafter.evaluate( kFine, inventory, kNoStation, 1, 2 ) == sw::CraftResult::Ok );
+    SW_EXPECT_TRUE( crafter.evaluate( kFine, inventory, kNoStation, 1, 3 ) == sw::CraftResult::MissingInputs );
+
+    SW_REQUIRE_TRUE( crafter.enqueue( kFine, inventory, kNoStation, 1 ) == sw::CraftResult::Ok );
+    SW_EXPECT_EQUAL( 1, inventory.getItemCount( kEgg ) );
+    SW_EXPECT_EQUAL( 0, inventory.getItemCount( kFineEgg ) );
+    SW_EXPECT_EQUAL( 1, inventory.getItemCount( kBestEgg ) ); // 뒤쪽 칸이지만 더 좋은 것은 남긴다
+    SW_REQUIRE_TRUE( crafter.cancel( 0, inventory ) );
+    SW_EXPECT_EQUAL( 1, inventory.getItemCount( kFineEgg ) );
+
+    SW_REQUIRE_TRUE( crafter.craft( kPair, inventory, kNoStation, 1 ) == sw::CraftResult::Ok );
+    SW_EXPECT_EQUAL( 0, inventory.getItemCount( kEgg ) );
+    SW_EXPECT_EQUAL( 0, inventory.getItemCount( kFineEgg ) );
+    SW_EXPECT_EQUAL( 1, inventory.getItemCount( kBestEgg ) );
+}
+
+/**
+ * @brief [CraftingTest] 한 아이템이 여러 재료 줄에 맞으면 다른 줄이 다음 횟수에 쓸 것을 남긴다. 태그 줄을 적은 순서는 상관없다
+ * @details 결함: 태그 줄이 품질만 보고 egg 부터 먹어 둘째 횟수의 좁은 줄이 비었다. 변이: `MaterialSlot::_lineCount` 비교를 지우면 진다.
+ */
+SW_TEST_CASE( CraftingTest, OverlappingInputsLeaveEnoughForTheNextUnit )
+{
+    (void)sw::test::declareTestTag( "Test.Produce.Egg" );
+    (void)sw::test::declareTestTag( "Test.Produce.Milk" );
+    sw::ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog>
+        <Item id="egg" maxStack="9" tags="Test.Produce.Egg"/><Item id="fine_egg" maxStack="9" tags="Test.Produce.Egg" quality="1"/>
+        <Item id="milk" maxStack="9" tags="Test.Produce.Milk" quality="1"/><Item id="cake" maxStack="9"/>
+    </ItemCatalog>)",
+                                                   "CraftingTest" ) );
+    sw::RecipeCatalog recipes;
+    SW_REQUIRE_TRUE( recipes.loadFromDetachedText( R"(<RecipeCatalog>
+        <Recipe id="IDAndTag"><In item="egg"/><InTag tag="Test.Produce.Egg"/><Out item="cake"/></Recipe>
+        <Recipe id="NarrowFirst"><InTag tag="Test.Produce.Egg"/><InTag tag="Test.Produce"/><Out item="cake"/></Recipe>
+        <Recipe id="WideFirst"><InTag tag="Test.Produce"/><InTag tag="Test.Produce.Egg"/><Out item="cake"/></Recipe>
+    </RecipeCatalog>)",
+                                                   "CraftingTest" ) );
+    struct OverlapCase
+    {
+        sw::hashed_string _recipe;
+        sw::hashed_string _otherItem;
+    };
+    const OverlapCase arrCase[] = {
+        { sw::hashed_string( "IDAndTag" ), sw::hashed_string( "fine_egg" ) },
+        { sw::hashed_string( "NarrowFirst" ), sw::hashed_string( "milk" ) },
+        { sw::hashed_string( "WideFirst" ), sw::hashed_string( "milk" ) },
+    };
+    for ( const OverlapCase& overlap : arrCase )
+    {
+        sw::Inventory inventory{ catalog, 6 };
+        sw::Crafter   crafter{ recipes };
+        SW_REQUIRE_EQUAL( 2, inventory.addItem( sw::hashed_string( "egg" ), 2 ) );
+        SW_REQUIRE_EQUAL( 2, inventory.addItem( overlap._otherItem, 2 ) );
+        SW_EXPECT_TRUE( crafter.evaluate( overlap._recipe, inventory, sw::hashed_string{}, 1, 3 ) == sw::CraftResult::MissingInputs );
+        SW_EXPECT_TRUE( crafter.craft( overlap._recipe, inventory, sw::hashed_string{}, 1, 2 ) == sw::CraftResult::Ok );
+        SW_EXPECT_EQUAL( 0, inventory.getItemCount( sw::hashed_string( "egg" ) ) );
+        SW_EXPECT_EQUAL( 0, inventory.getItemCount( overlap._otherItem ) );
+        SW_EXPECT_EQUAL( 2, inventory.getItemCount( sw::hashed_string( "cake" ) ) );
+    }
 }
 
 /**
@@ -446,7 +571,7 @@ SW_TEST_CASE( ShopTest, BuyBackReturnsWornItemWithSameDurability )
 </ItemCatalog>)",
                                                    "ShopTest" ) );
     sw::ShopCatalog shops;
-    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" sellMultiplier="0.5" buybackLimit="2"/></ShopCatalog>)", "ShopTest" ) );
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" currency="Gold" sellMultiplier="0.5" buybackLimit="2"/></ShopCatalog>)", "ShopTest" ) );
     const sw::hashed_string kSmith{ "smith" };
 
     sw::Inventory inventory{ catalog, 2 };
@@ -489,7 +614,7 @@ SW_TEST_CASE( ShopTest, SellsChosenSlotAndReportsBuyBack )
 </ItemCatalog>)",
                                                    "ShopTest" ) );
     sw::ShopCatalog shops;
-    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buybackLimit="1"/></ShopCatalog>)", "ShopTest" ) );
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" currency="Gold" buybackLimit="1"/></ShopCatalog>)", "ShopTest" ) );
     const sw::hashed_string kSmith{ "smith" };
 
     sw::Inventory inventory{ catalog, 3 };
@@ -510,7 +635,7 @@ SW_TEST_CASE( ShopTest, SellsChosenSlotAndReportsBuyBack )
     sw::ShopCatalog missingLimit;
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "Shop.ShopInvalidFieldsSkipped" );
-    SW_EXPECT_FALSE( missingLimit.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buybackLimit="0"/><Shop id="bare"/></ShopCatalog>)", "ShopTest" ) );
+    SW_EXPECT_FALSE( missingLimit.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" currency="Gold" buybackLimit="0"/><Shop id="bare" currency="Gold"/></ShopCatalog>)", "ShopTest" ) );
     SW_EXPECT_TRUE( missingLimit.isEmpty() );
 
     SW_REQUIRE_TRUE( shop.buyBack( kSmith, 0, wallet, inventory ) == sw::ShopResult::Ok );
@@ -519,6 +644,18 @@ SW_TEST_CASE( ShopTest, SellsChosenSlotAndReportsBuyBack )
     SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._kind == sw::ShopEvent::Kind::Sold );
     SW_EXPECT_TRUE( listEvent[1]._kind == sw::ShopEvent::Kind::BoughtBack );
+}
+
+/**
+ * @brief [ShopTest] 통화를 적지 않은 가게는 파일째 거절한다 — 정해 둔 통화로 열면 다른 통화를 쓰는 게임의 가게가 조용히 그 통화를 받는다
+ */
+SW_TEST_CASE( ShopTest, ShopWithoutCurrencyIsRejected )
+{
+    sw::ShopCatalog shops;
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "Shop.ShopInvalidFieldsSkipped" );
+    SW_EXPECT_FALSE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buybackLimit="0"/></ShopCatalog>)", "ShopTest" ) );
+    SW_EXPECT_TRUE( shops.isEmpty() );
 }
 
 /**
@@ -552,7 +689,7 @@ SW_TEST_CASE( ShopTest, SellThatOverflowsTheWalletKeepsTheItem )
     sw::ItemCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="sword" maxStack="1" value="40"/></ItemCatalog>)", "ShopTest" ) );
     sw::ShopCatalog shops;
-    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buybackLimit="1"/></ShopCatalog>)", "ShopTest" ) );
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" currency="Gold" buybackLimit="1"/></ShopCatalog>)", "ShopTest" ) );
     const sw::hashed_string kSmith{ "smith" };
 
     sw::Inventory inventory{ catalog, 2 };
@@ -576,7 +713,7 @@ SW_TEST_CASE( ShopTest, NonFinitePriceModifierIsRefused )
     sw::ItemCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="sword" maxStack="1" value="40"/></ItemCatalog>)", "ShopTest" ) );
     sw::ShopCatalog shops;
-    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buybackLimit="0"/></ShopCatalog>)", "ShopTest" ) );
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" currency="Gold" buybackLimit="0"/></ShopCatalog>)", "ShopTest" ) );
     const sw::hashed_string kSmith{ "smith" };
     sw::ShopManager         shop{ shops, catalog };
 
@@ -590,7 +727,7 @@ SW_TEST_CASE( ShopTest, NonFinitePriceModifierIsRefused )
 
     // 단가 × 배율이 int32 를 넘으면 반올림 변환 전에 int32 최댓값으로 묶는다
     sw::ShopCatalog huge;
-    SW_REQUIRE_TRUE( huge.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buyMultiplier="1e30" sellMultiplier="1e30" buybackLimit="0"><Stock item="sword"/></Shop></ShopCatalog>)", "ShopTest" ) );
+    SW_REQUIRE_TRUE( huge.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" currency="Gold" buyMultiplier="1e30" sellMultiplier="1e30" buybackLimit="0"><Stock item="sword"/></Shop></ShopCatalog>)", "ShopTest" ) );
     sw::ShopManager hugeShop{ huge, catalog };
     SW_EXPECT_EQUAL( std::numeric_limits<int32>::max(), hugeShop.computeBuyPrice( kSmith, kSword ).value_or( 0 ) );
 
@@ -601,15 +738,15 @@ SW_TEST_CASE( ShopTest, NonFinitePriceModifierIsRefused )
     const float32     kOne      = 1.0f;
     const float32     kInfinity = std::numeric_limits<float32>::infinity();
     uint8             arrOne[sizeof( float32 )]; // 상태 바이트끼리 견준다
-    std::memcpy( arrOne, &kOne, sizeof( arrOne ) );
+    sw::Memory::copy( arrOne, &kOne, sizeof( arrOne ) );
     size_t foundAt = listByte.size();
     for ( size_t offset = 0; offset + sizeof( float32 ) <= listByte.size(); ++offset )
     {
-        if ( foundAt == listByte.size() && std::memcmp( listByte.data() + offset, arrOne, sizeof( arrOne ) ) == 0 )
+        if ( foundAt == listByte.size() && sw::Memory::compare( listByte.data() + offset, arrOne, sizeof( arrOne ) ) == 0 )
             foundAt = offset;
     }
     SW_REQUIRE_TRUE( foundAt < listByte.size() );
-    std::memcpy( listByte.data() + foundAt, &kInfinity, sizeof( float32 ) );
+    sw::Memory::copy( listByte.data() + foundAt, &kInfinity, sizeof( float32 ) );
     sw::ShopManager restored{ shops, catalog };
     sw::Archive     patchedReading( listByte.data(), listByte.size() );
     SW_EXPECT_FALSE( restored.readState( patchedReading ) );
@@ -631,7 +768,7 @@ SW_TEST_CASE( WalletTest, RestoreRefusesTheSameCurrencyTwice )
     size_t foundAt = listByte.size();
     for ( size_t offset = 0; offset + 4 <= listByte.size(); ++offset )
     {
-        if ( std::memcmp( listByte.data() + offset, "Gems", 4 ) == 0 )
+        if ( sw::Memory::compare( listByte.data() + offset, "Gems", 4 ) == 0 )
             foundAt = offset;
     }
     SW_REQUIRE_TRUE( foundAt < listByte.size() );
@@ -640,7 +777,7 @@ SW_TEST_CASE( WalletTest, RestoreRefusesTheSameCurrencyTwice )
     sw::Archive intactReading( listByte.data(), listByte.size() );
     SW_EXPECT_TRUE( intact.readState( intactReading ) );
 
-    std::memcpy( listByte.data() + foundAt, "Gold", 4 );
+    sw::Memory::copy( listByte.data() + foundAt, "Gold", 4 );
     sw::Wallet  restored;
     sw::Archive patchedReading( listByte.data(), listByte.size() );
     SW_EXPECT_FALSE( restored.readState( patchedReading ) );
@@ -653,11 +790,11 @@ SW_TEST_CASE( ShopTest, SellAboveBuyIsRejected )
     SW_EXPECT_LOG( "Shop.SellAboveBuy" );
     SW_EXPECT_LOG( "Shop.ShopInvalidFieldsSkipped" );
     sw::ShopCatalog shops;
-    SW_EXPECT_FALSE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="fair" buyMultiplier="1" sellMultiplier="0.5" buybackLimit="0"/><Shop id="leak" buyMultiplier="1" sellMultiplier="1.5" buybackLimit="0"/></ShopCatalog>)",
+    SW_EXPECT_FALSE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="fair" currency="Gold" buyMultiplier="1" sellMultiplier="0.5" buybackLimit="0"/><Shop id="leak" currency="Gold" buyMultiplier="1" sellMultiplier="1.5" buybackLimit="0"/></ShopCatalog>)",
                                                  "ShopTest" ) );
     SW_EXPECT_TRUE( shops.isEmpty() );
 
-    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="fair" buyMultiplier="1" sellMultiplier="0.5" buybackLimit="0"/></ShopCatalog>)", "ShopTest" ) );
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="fair" currency="Gold" buyMultiplier="1" sellMultiplier="0.5" buybackLimit="0"/></ShopCatalog>)", "ShopTest" ) );
     SW_EXPECT_TRUE( shops.find( sw::hashed_string{ "fair" } ) != nullptr );
 }
 
@@ -671,8 +808,8 @@ SW_TEST_CASE( ShopTest, StockPriceBelowSellPriceIsRefused )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="sword" maxStack="1" value="40"/></ItemCatalog>)", "ShopTest" ) );
     sw::ShopCatalog shops;
     SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog>
-  <Shop id="leak" buybackLimit="0"><Stock item="sword" price="10"/></Shop>
-  <Shop id="fair" buybackLimit="0"><Stock item="sword" price="30"/></Shop>
+  <Shop id="leak" currency="Gold" buybackLimit="0"><Stock item="sword" price="10"/></Shop>
+  <Shop id="fair" currency="Gold" buybackLimit="0"><Stock item="sword" price="30"/></Shop>
 </ShopCatalog>)",
                                                  "ShopTest" ) );
     const sw::hashed_string kLeak{ "leak" };

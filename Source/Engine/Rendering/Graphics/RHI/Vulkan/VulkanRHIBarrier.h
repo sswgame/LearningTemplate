@@ -52,7 +52,7 @@ namespace sw
                                                VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT };
 
         /// @brief 버퍼 상태마다의 쓰임입니다. `Common` 은 처음 상태다(앞 쓰임이 없어 TOP_OF_PIPE 는 첫 범위가 비고, 뒤에 오면 접근 없는 실행 의존이다).
-        static constexpr auto kArrBufferUse = makeKeyedEnumTable<RHIBufferState, Use>( {
+        static constexpr auto kArrBufferUse = EnumArray<RHIBufferState, Use>::makeKeyed( {
             {          RHIBufferState::Common,                                                                                                                 { VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, 0 }},
             {  RHIBufferState::ShaderResource,                                                                                                         { kShaderReadStages, VK_ACCESS_SHADER_READ_BIT }},
             { RHIBufferState::UnorderedAccess,                                                                                                                                         kUnorderedAccess},
@@ -86,7 +86,7 @@ namespace sw
             Use           _use;
         };
         // 스왑체인 렌더 패스는 같은 단계에서 이어 그리므로(`VulkanRHIRenderPassCache` 의존성) Present 는 컬러 첨부와 같은 쓰임이다.
-        static constexpr auto kArrImageUse = makeKeyedEnumTable<ImageUse, ImageUseRow>( {
+        static constexpr auto kArrImageUse = EnumArray<ImageUse, ImageUseRow>::makeKeyed( {
             {      ImageUse::Undefined,                                    { VK_IMAGE_LAYOUT_UNDEFINED, { VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, 0 } }},
             {ImageUse::UnorderedAccess,                                                              { VK_IMAGE_LAYOUT_GENERAL, kUnorderedAccess }},
             {ImageUse::ColorAttachment,                                             { VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, kColorAttachment }},
@@ -104,7 +104,7 @@ namespace sw
             ImageUse _color;
             ImageUse _depth; ///< 깊이는 RW 텍스처가 될 수 없다 — UnorderedAccess 칸은 Undefined 이고 부르는 쪽이 건너뛴다
         };
-        static constexpr auto kArrTextureStateUse = makeKeyedEnumTable<RHITextureState, TextureStateUse>( {
+        static constexpr auto kArrTextureStateUse = EnumArray<RHITextureState, TextureStateUse>::makeKeyed( {
             { RHITextureState::ShaderResource,            { ImageUse::ShaderRead, ImageUse::DepthRead }},
             {   RHITextureState::RenderTarget, { ImageUse::ColorAttachment, ImageUse::DepthAttachment }},
             {RHITextureState::UnorderedAccess,       { ImageUse::UnorderedAccess, ImageUse::Undefined }},

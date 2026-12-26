@@ -16,7 +16,7 @@ namespace sw::editor
     class EditorToolDefaultsReloadSubsystem : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorToolDefaultsReloadSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorToolDefaultsReloadSubsystem", MemoryTag::Editor );
 
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override { _handler.reset(); }

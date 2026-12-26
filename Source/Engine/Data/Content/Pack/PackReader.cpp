@@ -14,6 +14,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Content/AssetPaths.h"
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/CompressionStream.h"
@@ -138,7 +139,7 @@ namespace sw
         other.closeLocked();
     }
 
-    bool PackReader::open( const DiskPath& packFilePath, const PackIndexTrust* pTrust )
+    bool PackReader::open( const IContentFileSource& source, const DiskPath& packFilePath, const PackIndexTrust* pTrust )
     {
         // 잠금은 잎이다 — 오류 · 안내 로그는 잠금을 놓은 뒤에 쓴다(실패 경로는 먼저 닫고 놓고, 콘텐츠 소스가 남기는 줄은 미룬다).
         const ScopedDeferredLog deferredLog;
@@ -148,7 +149,7 @@ namespace sw
         if ( packFilePath.empty() )
             return false;
 
-        const AsyncFileHandle file = IContentFileSource::getCurrent().open( packFilePath ); // DiskPath 는 이미 `/` 구분자다
+        const AsyncFileHandle file = source.open( packFilePath ); // DiskPath 는 이미 `/` 구분자다
         if ( file.isValid() == false )
         {
             lock.unlock();
@@ -722,6 +723,13 @@ namespace sw
             return false;
         }
         _mountDomain.assign( pool.substr( 0, domainEnd ) );
+        // 소유 확인(`PackManager`)과 패치 빼기(`PackPatchBuilder`)는 AppID 로 DLC 를 가린다. AppID 가 빠진 DLC 팩을 열어 주면 사지 않은 플레이어에게도 붙으므로 도메인과 맞지 않는 팩은 열지 않는다.
+        if ( AssetPaths::isDLCPack( _mountDomain ) != ( _header._dlcAppID != 0 ) )
+        {
+            SW_LOG_ERROR_ID( "PackReader.DLCAppIDMismatch", "팩 '%#' 의 DLC AppID %# 이 마운트 도메인 '%#' 과 맞지 않는다 - DLC 팩(dlc/<이름>)은 AppID 가 꼭 있고 다른 팩은 없다(다시 굽는다)", _packFilePath.str(),
+                             static_cast<uint32>( _header._dlcAppID ), _mountDomain );
+            return false;
+        }
 
         // FAT 은 경로 해시 오름차순이어야 한다 — 리더는 정렬을 믿고 이진 탐색한다. 같은 해시 둘도 거절한다(어느 쪽이 이길지 조용히 정하지 않는다).
         // 항목 검사보다 먼저 FAT 전체를 본다 — 순서가 바뀐 FAT 은 블록 줄도 어긋나므로, 뒤에서 보면 원인 대신 블록 불일치로 보고된다.
@@ -782,7 +790,7 @@ namespace sw
             return false;
         }
 
-        if ( isPackBlockSizeValid( _header._blockSize ) == false )
+        if ( PackHeader::isBlockSizeValid( _header._blockSize ) == false )
         {
             SW_LOG_ERROR_ID( "PackReader.PackBlockSizeInvalid", "Pack block size %# is not a power of two within the format limits: %#", static_cast<uint32>( _header._blockSize ), _packFilePath.str() );
             return false;

@@ -39,7 +39,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/AsyncLoadSlot.h"
+#include "Core/Concurrency/AsyncLoadResult.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -71,7 +71,7 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 하위 레벨 적재는 스냅숏 복원이 다시 세운다.
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "SceneSubLevels" );
+        SW_SUBSYSTEM_NAME( "SceneSubLevels", MemoryTag::Scene );
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
 
@@ -199,7 +199,7 @@ namespace sw
             SceneSettings                         _settings;
             string                                _contentPath;
         };
-        using DocumentRead = AsyncLoadSlot<DocumentContent>;
+        using DocumentRead = AsyncLoadResult<DocumentContent>;
 
         /** @brief 하위 레벨 하나입니다. `Scene::CellBuild` 가 `_listNode` 를 가리키므로 따로 든다(`unique_ptr`). */
         struct SubLevel

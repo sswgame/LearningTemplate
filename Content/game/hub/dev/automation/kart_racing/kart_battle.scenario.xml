@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  카트 풍선 배틀(hub.minigames.xml 의 kartbattle)을 자동 플레이로 — 아이템이 풍선을 터뜨리고, 시간 안에 네 대의 순위가 모두 정해진다.
+  실행: App -scenario=dev/game/automation/kart_racing/kart_battle.scenario.xml -unattended
+-->
+<Scenario name="game.kart_racing.kart_battle" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="kartbattle"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
+	<WaitUntil watch="KartRacing.Phase" is="InProgress" timeoutFrames="600"/>
+	<Expect watch="KartRacing.BalloonLostCount" equals="0"/>
+	<WaitUntil watch="KartRacing.BalloonLostCount" atLeast="1" timeoutFrames="3600"/>
+	<WaitUntil watch="KartRacing.Phase" is="Ended" timeoutFrames="4200"/>
+	<Expect watch="KartRacing.FinishedCount" equals="4"/>
+	<Pass/>
+</Scenario>

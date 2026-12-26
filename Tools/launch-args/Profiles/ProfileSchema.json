@@ -82,6 +82,7 @@
                     }
                 },
                 "max_comment_lines": { "type": "integer", "minimum": 0, "default": 3, "description": "A // block above a call becomes its description when it is at most this many lines." },
+                "string_types": { "type": "array", "items": { "type": "string" }, "description": "A default value that constructs one of these types (Type{} or Type::make( ... )) is a string argument with an empty default. A type written without its namespace matches too." },
                 "exclusive_groups": {
                     "type": "array",
                     "description": "Mutually exclusive flags shown as one choice.",
@@ -90,7 +91,7 @@
                         "required": [ "id" ],
                         "additionalProperties": false,
                         "properties": {
-                            "id": { "type": "string" },
+                            "id": { "type": "string", "minLength": 1 },
                             "label": { "type": "string" },
                             "arguments": { "type": "array", "items": { "type": "string" }, "description": "Names of flags already in the catalog." },
                             "table_macro": { "type": "string", "description": "A call of this macro in an argument file is replaced by one flag per row of a JSON table." },
@@ -111,6 +112,57 @@
             "properties": {
                 "prefix": { "type": "string", "default": "-", "description": "A prefix made only of '-' accepts any number of dashes when reading." },
                 "separator": { "type": "string", "default": "=" }
+            }
+        },
+        "value_sources": {
+            "type": "array",
+            "description": "Entries whose value is picked from workspace files (command 'Pick a Value From Workspace Files…', the row's pick button).",
+            "items": {
+                "type": "object",
+                "required": [ "files" ],
+                "additionalProperties": false,
+                "properties": {
+                    "label": { "type": "string", "description": "What the files are (shown in the picker)." },
+                    "global_variables": { "type": "array", "items": { "type": "string" }, "description": "Global variable names that take such a value." },
+                    "arguments": { "type": "array", "items": { "type": "string" }, "description": "Argument names (the macro's name argument, not the spelling) that take such a value." },
+                    "separator": { "type": "string", "description": "When set, several files can be picked and are passed as one value joined by this text." },
+                    "files": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": [ "glob" ],
+                            "additionalProperties": false,
+                            "properties": {
+                                "glob": { "type": "string", "minLength": 1, "description": "Workspace-relative glob of the candidate files." },
+                                "strip_prefix": { "type": "string", "description": "Removed from the start of the file path." },
+                                "prefix": { "type": "string", "description": "Put in front of what is left: the value is prefix + (path - strip_prefix)." }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "presets": {
+            "type": "array",
+            "description": "Presets shared with everyone who uses this profile (read-only in the view; personal presets live in .vscode/launchArgs.json). Loading one imports its command line.",
+            "items": {
+                "type": "object",
+                "required": [ "name", "arguments" ],
+                "additionalProperties": false,
+                "properties": {
+                    "name": { "type": "string", "minLength": 1 },
+                    "description": { "type": "string" },
+                    "arguments": { "type": "array", "items": { "type": "string" }, "description": "Command-line texts as they are passed, e.g. \"-key=value\"." },
+                    "environment": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": [ "name" ],
+                            "additionalProperties": false,
+                            "properties": { "name": { "type": "string" }, "value": { "type": "string" } }
+                        }
+                    }
+                }
             }
         },
         "module": {

@@ -60,7 +60,7 @@ namespace sw::editor
                 {
                     (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<HierarchyPanel>( true );
                     HierarchyPanel*    pHierarchy = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<HierarchyPanel>();
-                    GameObjectManager* pManager   = editor::getActiveObjectManager();
+                    GameObjectManager* pManager   = editor::EditorSceneUtil::getActiveObjectManager();
                     if ( context.expect( pHierarchy != nullptr && pManager != nullptr, "no hierarchy panel or active scene" ) == false )
                         return test::TestStep::Done;
 
@@ -195,7 +195,7 @@ namespace sw::editor
             {
                 static test::TestStep runVisibilityToggleFits( test::TestStepContext& context )
                 {
-                    GameObjectManager* pManager = editor::getActiveObjectManager();
+                    GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                         return test::TestStep::Done;
                     (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<HierarchyPanel>( true );
@@ -257,7 +257,7 @@ namespace sw::editor
                 {
                     constexpr const utf8* kRowTestObjectName = "EditorSelfTestRowProbe";
                     constexpr uint32      kMaxMarkWaitStep   = 10;
-                    GameObjectManager*    pManager           = editor::getActiveObjectManager();
+                    GameObjectManager*    pManager           = editor::EditorSceneUtil::getActiveObjectManager();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                         return test::TestStep::Done;
                     (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<HierarchyPanel>( true );

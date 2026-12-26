@@ -22,9 +22,14 @@ SW_TEST_CASE( RewindHistoryTest, StepBackRestoresEarlierBytes )
     const vector<uint8> third{ 1, 9, 3, 4, 5 };
     RewindHistory       history;
     history.setLimits( Duration::fromSeconds( 10 ), kByteCountLimit );
-    history.record( vector<uint8>{ first }, Duration::zero() );
-    history.record( vector<uint8>{ second }, Duration::fromMilliseconds( 100 ) );
-    history.record( vector<uint8>{ third }, Duration::fromMilliseconds( 100 ) );
+    vector<uint8> frame{ first };
+    history.record( frame, Duration::zero() );
+    frame                      = second;
+    const uint8* const pSecond = frame.data();
+    history.record( frame, Duration::fromMilliseconds( 100 ) );
+    frame = third;
+    history.record( frame, Duration::fromMilliseconds( 100 ) );
+    SW_EXPECT_TRUE( frame.data() == pSecond ); // 앞 프레임의 버퍼가 돌아온다
     SW_EXPECT_TRUE( history.getLength() == Duration::fromMilliseconds( 200 ) );
 
     SW_EXPECT_TRUE( history.stepBack() );
@@ -42,7 +47,8 @@ SW_TEST_CASE( RewindHistoryTest, LimitsDropTheOldestFrames )
     history.setLimits( Duration::fromMilliseconds( 150 ), kByteCountLimit );
     for ( uint8 value = 0; value < 3; ++value )
     {
-        history.record( vector<uint8>{ value }, Duration::fromMilliseconds( 100 ) );
+        vector<uint8> frame{ value };
+        history.record( frame, Duration::fromMilliseconds( 100 ) );
     }
     SW_EXPECT_EQUAL( size_t{ 2 }, history.getFrameCount() );
 

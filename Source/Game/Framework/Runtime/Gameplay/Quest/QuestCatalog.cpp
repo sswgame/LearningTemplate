@@ -48,7 +48,7 @@ namespace sw
         }
 
         /** @brief 스스로 세는 종류마다 태그로 세는가입니다. 쓰러뜨림만 태그로 센다(Lyra 처럼 대상을 게임플레이 태그로 맞춘다). */
-        constexpr EnumArray<QuestTrackedObjectiveKind, bool> kArrTagTarget = makeKeyedEnumTable<QuestTrackedObjectiveKind, bool>( {
+        constexpr EnumArray<QuestTrackedObjectiveKind, bool> kArrTagTarget = EnumArray<QuestTrackedObjectiveKind, bool>::makeKeyed( {
             {  QuestTrackedObjectiveKind::Defeat,  true},
             {QuestTrackedObjectiveKind::Interact, false},
             {     QuestTrackedObjectiveKind::Cue, false},
@@ -57,10 +57,10 @@ namespace sw
 
     hashed_string QuestObjective::getCountedKindName( QuestTrackedObjectiveKind kind )
     {
-        const EnumInfo* const pInfo = findEnumInfo<QuestTrackedObjectiveKind>();
+        const EnumInfo* const pInfo = EnumNameCache::findEnumInfo<QuestTrackedObjectiveKind>();
         if ( pInfo == nullptr )
         {
-            reportEnumInfoMissing( typeFqn<QuestTrackedObjectiveKind>() ); // 데이터가 아니라 호스트 결함이다. 빈 이름은 어떤 목표에도 세이지 않는다
+            EnumNameCache::reportMissing( typeFqn<QuestTrackedObjectiveKind>() ); // 데이터가 아니라 호스트 결함이다. 빈 이름은 어떤 목표에도 세이지 않는다
             return hashed_string{};
         }
         return pInfo->getNameByValue( static_cast<int64>( kind ) );
@@ -183,7 +183,7 @@ namespace sw
                 context.addError( "QuestCatalog.StageRewardBeforeComplete", "quest '%#' stage '%#' gives a reward but is not the complete stage - abandoning and taking the quest again would repeat it; move the reward to the complete stage", pID, stage._id.c_str() );
                 bValid = false;
             }
-            // 없는 단계로 가는 다음 · 갈래는 참조 표(`engine/settings/datacatalogreferences.xml` — 같은 퀘스트 안)가 오류로 알리고 로드를 멈춘다(예전에는 경고만 하고 영원히 도는 퀘스트가 섰다).
+            // 없는 단계로 가는 다음 · 갈래는 참조 표(`engine/settings/data_catalog_references.xml` — 같은 퀘스트 안)가 오류로 알리고 로드를 멈춘다(예전에는 경고만 하고 영원히 도는 퀘스트가 섰다).
         }
         if ( quest._listStage.empty() )
         {

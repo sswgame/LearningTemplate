@@ -17,6 +17,10 @@ const test = require('node:test');
 
 const CatalogProfile = require('../Source/CatalogProfile');
 const { CatalogScanner, parseSourceText, parseArgumentText, ValueKind, kGeneralGroup } = require('../Source/CatalogScanner');
+const LaunchArgumentUtil = require('../Source/LaunchArgumentUtil');
+const ValueSource = require('../Source/ValueSource');
+
+const { EntryKind } = LaunchArgumentUtil;
 
 const kRepositoryRoot = path.resolve(__dirname, '..', '..', '..');
 const kSwProfilePath = path.resolve(__dirname, '..', 'Profiles', 'SwEngine.json');
@@ -56,6 +60,54 @@ test('a foreign profile reads its own macros, argument order and exclusive group
     ]);
 });
 
+test('a type written without its namespace maps through type_map, and an ambiguous tail does not', () => {
+    const profile = CatalogProfile.normalizeProfile({
+        global_variable: { files: ['src/**/*.cc'], macros: ['CVAR'], type_map: { 'app::Text': 'string', 'a::Size': 'int', 'b::Size': 'float' } },
+    });
+    const source = parseSourceText('src/A.cc', 'CVAR( Text, title, "", "t" );\nCVAR( app::Text, name, "", "n" );\nCVAR( Size, size, 0, "s" );', profile);
+    assert.deepEqual(source.listGlobalVariable.map((variable) => [variable.name, variable.valueKind]), [
+        ['title', ValueKind.String],
+        ['name', ValueKind.String],
+        ['size', ValueKind.Enum],
+    ]);
+    assert.equal(CatalogProfile.findValueKind(profile.globalVariable.mapType, 'Unknown'), null);
+});
+
+test('an argument sample that constructs a listed string type is a string argument', () => {
+    const profile = CatalogProfile.normalizeProfile({
+        argument: { files: ['flags.inc'], macro: 'FLAG', argument_index: { name: 0, default_value: 1, spelling_start: 2 }, string_types: ['app::DiskPath'] },
+    });
+    const text = [
+        'FLAG( IN_FILE, DiskPath{}, "in" )',
+        'FLAG( OUT_DIR, DiskPath::makeOutput( "Out" ), "out-dir" )',
+        'FLAG( QUALIFIED, app::DiskPath::makeOutput( kFolder ), "qualified" )',
+        'FLAG( OTHER, Other{}, "other" )',
+    ].join('\n');
+    const argument = parseArgumentText('flags.inc', text, profile, new Map());
+    assert.deepEqual(argument.listArgument.map((item) => [item.name, item.valueKind, item.defaultText]), [
+        ['IN_FILE', ValueKind.String, ''],
+        ['OUT_DIR', ValueKind.String, ''],
+        ['QUALIFIED', ValueKind.String, ''],
+    ]);
+    assert.deepEqual(argument.listProblem, ['flags.inc:4: cannot read OTHER (spelling or default value)']);
+});
+
+test('an enum variable written with its namespace finds the enum definition', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'launch-args-'));
+    try {
+        fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+        fs.writeFileSync(path.join(root, 'src', 'Mode.cc'), 'namespace app { enum class Mode { A, B }; }\nDEFINE_CVAR( mode, app::Mode, app::Mode::B, "m" );\n');
+        fs.writeFileSync(path.join(root, 'src', 'flags.inc'), 'FLAG( USE_GL, "gl", false )\nFLAG( USE_VK, "vk", false )\n');
+        const scanner = new CatalogScanner(root, makeForeignProfile());
+        await scanner.scanAll();
+        const catalog = scanner.makeCatalog();
+        assert.deepEqual(catalog.listProblem, []);
+        assert.deepEqual([catalog.listGlobalVariable[0].valueKind, catalog.listGlobalVariable[0].listEnumerator, catalog.listGlobalVariable[0].defaultText], [ValueKind.Enum, ['A', 'B'], 'B']);
+    } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+    }
+});
+
 test('an empty profile scans nothing and reports no problem', async () => {
     const profile = CatalogProfile.makeEmptyProfile();
     assert.equal(CatalogProfile.hasCatalogSource(profile), false);
@@ -67,49 +119,89 @@ test('an empty profile scans nothing and reports no problem', async () => {
 
 test('a broken profile field is reported instead of silently ignored', () => {
     const profile = CatalogProfile.normalizeProfile({ global_variable: { type_map: { foo: 'number' } }, rules: [{ message: 'x' }] });
-    assert.equal(profile.listProblem.length, 2);
+    assert.deepEqual(profile.listProblem, ['global_variable.type_map.foo: must be one of bool, int, float, string, enum', 'rules[0]: "level" is required']);
+    assert.deepEqual(profile.listRule, [], 'the broken rule is dropped');
 });
 
-test('makeGlobRegExp handles **, * and braces', () => {
-    const globRe = CatalogProfile.makeGlobRegExp('Source/**/*.{cpp,h}');
-    assert.equal(globRe.test('Source/a.cpp'), true);
-    assert.equal(globRe.test('Source/x/y/a.h'), true);
-    assert.equal(globRe.test('Source/x/a.inl'), false);
-    assert.equal(globRe.test('Other/a.cpp'), false);
-    assert.equal(CatalogProfile.getGlobBaseFolder('Source/**/*.cpp'), 'Source');
-    assert.equal(CatalogProfile.getGlobBaseFolder('Config/Build/CookContract.json'), 'Config/Build');
+test('the profile is checked against ProfileSchema.json: a key the schema does not list is a problem', () => {
+    const profile = CatalogProfile.normalizeProfile({
+        $schema: './ProfileSchema.json',
+        name: 7,
+        argument: { empty_string_types: ['OldName'], argument_index: { name: -1 }, exclusive_groups: [{ id: '' }] },
+        global_variable: { macros: ['PLAIN', { name: 'TAGGED', tag: 't' }, { tag: 'no name' }, 3] },
+        mistyped_section: {},
+    });
+    assert.deepEqual(profile.listProblem, [
+        'name: must be a string',
+        'argument.empty_string_types: unknown key',
+        'argument.argument_index.name: must be at least 0',
+        'argument.exclusive_groups[0].id: must not be empty',
+        'global_variable.macros[2]: does not match any allowed form',
+        'global_variable.macros[3]: does not match any allowed form',
+        'mistyped_section: unknown key',
+    ]);
+    assert.deepEqual(profile.globalVariable.listMacro.map((macro) => macro.name), ['PLAIN', 'TAGGED'], 'what is well formed is still read');
+    assert.deepEqual(CatalogProfile.normalizeProfile('not an object').listProblem, [], 'no profile is the empty profile');
+});
+
+test('shared presets are read from the profile; one without a name or arguments is reported', () => {
+    const profile = CatalogProfile.normalizeProfile({
+        presets: [
+            { name: ' editor ', description: 'd', arguments: ['-EnableEditor', 3, ''], environment: [{ name: 'A', value: '1' }, { value: 'no name' }] },
+            { name: 'no arguments' },
+            { arguments: ['-x'] },
+        ],
+    });
+    assert.deepEqual(profile.listPreset, [{ name: 'editor', description: 'd', listArgument: ['-EnableEditor'], listEnvironment: [{ name: 'A', value: '1' }] }]);
+    assert.deepEqual(profile.listProblem, [
+        'presets[0].arguments[1]: must be a string',
+        'presets[0].environment[1]: "name" is required',
+        'presets[1]: "arguments" is required',
+        'presets[2]: "name" is required',
+    ]);
+    assert.deepEqual(CatalogProfile.makeEmptyProfile().listPreset, []);
 });
 
 test('the SW profile on this repository: every macro call under Source is in the catalog', async () => {
     const loaded = CatalogProfile.loadProfile(kSwProfilePath, kRepositoryRoot);
     assert.equal(loaded.problem, '');
     assert.deepEqual(loaded.profile.listProblem, []);
-    const scanner = new CatalogScanner(kRepositoryRoot, loaded.profile);
+    // 매크로 호출 수를 스캐너와 다른 방법(줄 단위 정규식)으로 센다 — 여러 줄 호출도 첫 줄은 한 줄이다.
+    // 스캐너가 읽는 글을 그 자리에서 센다(69 MB 를 두 번 읽지 않는다). 폴더 걷기는 따로 해서 스캐너가 빠뜨린 파일이 없는지 본다.
+    let expectedCount = 0;
+    let readSourceCount = 0;
+    const callRe = /^\s*SW_(?:TEST_)?GLOBAL_VARIABLE(?:_RANGE)?\s*\(\s*[A-Za-z_]/;
+    const countingFileSystem = {
+        readdir: (...args) => fs.promises.readdir(...args),
+        readFile: async (filePath, encoding) => {
+            const text = await fs.promises.readFile(filePath, encoding);
+            if (/\.(cpp|h|inl)$/.test(filePath)) {
+                readSourceCount += 1;
+                for (const line of text.split('\n')) {
+                    if (callRe.test(line))
+                        expectedCount += 1;
+                }
+            }
+            return text;
+        },
+    };
+    const scanner = new CatalogScanner(kRepositoryRoot, loaded.profile, countingFileSystem);
     await scanner.scanAll();
     const catalog = scanner.makeCatalog();
     assert.deepEqual(catalog.listProblem, []);
-
-    // 매크로 호출 수를 스캐너와 다른 방법(줄 단위 정규식)으로 센다 — 여러 줄 호출도 첫 줄은 한 줄이다.
-    let expectedCount = 0;
-    const callRe = /^\s*SW_(?:TEST_)?GLOBAL_VARIABLE(?:_RANGE)?\s*\(\s*[A-Za-z_]/;
+    assert.equal(catalog.listGlobalVariable.length, expectedCount);
+    let sourceFileCount = 0;
     const listPending = [path.join(kRepositoryRoot, 'Source')];
     while (listPending.length > 0) {
         const directoryPath = listPending.pop();
         for (const dirent of fs.readdirSync(directoryPath, { withFileTypes: true })) {
-            const entryPath = path.join(directoryPath, dirent.name);
-            if (dirent.isDirectory()) {
-                listPending.push(entryPath);
-                continue;
-            }
-            if (/\.(cpp|h|inl)$/.test(dirent.name) === false)
-                continue;
-            for (const line of fs.readFileSync(entryPath, 'utf8').split('\n')) {
-                if (callRe.test(line))
-                    expectedCount += 1;
-            }
+            if (dirent.isDirectory())
+                listPending.push(path.join(directoryPath, dirent.name));
+            else if (/\.(cpp|h|inl)$/.test(dirent.name))
+                sourceFileCount += 1;
         }
     }
-    assert.equal(catalog.listGlobalVariable.length, expectedCount);
+    assert.equal(readSourceCount, sourceFileCount, 'the scanner reads every source file under Source');
 
     // `_RANGE` 매크로는 설명 뒤에 최솟값 · 최댓값이 더 온다. 설명 칸 하나만 읽어야 따옴표 글이 그대로 남지 않는다.
     assert.deepEqual(catalog.listGlobalVariable.filter((variable) => variable.description.startsWith('"')).map((variable) => variable.name), []);
@@ -137,6 +229,57 @@ test('the SW profile on this repository: every macro call under Source is in the
     assert.deepEqual(width.listSpelling, ['W']);
     assert.equal(width.group, kGeneralGroup);
     assert.deepEqual(catalog.listArgument.filter((argument) => argument.group === 'rhi').map((argument) => argument.listSpelling[0]), ['dx11', 'dx12', 'vk', 'gl', 'wgpu']);
+
+    // 공유 프리셋: 적힌 명령줄 글이 모두 카탈로그의 제 칸으로 읽히고(철자가 바뀌면 사용자 인자로 떨어진다) 값이 맞다.
+    const importOptions = { commandLine: loaded.profile.commandLine, namePrefix: loaded.profile.globalVariable.namePrefix, mapCacheValue: {} };
+    assert.ok(loaded.profile.listPreset.length > 0);
+    for (const preset of loaded.profile.listPreset) {
+        const imported = LaunchArgumentUtil.importCommandLine(preset.listArgument, preset.listEnvironment, catalog, LaunchArgumentUtil.makeEmptySelection(), importOptions);
+        assert.deepEqual(imported.listCustomArgument, [], `shared preset "${preset.name}" names only catalog entries`);
+        const composed = LaunchArgumentUtil.composeCommandLine(catalog, imported, importOptions);
+        assert.deepEqual(composed.listIssue, []);
+        assert.equal(composed.listArgument.length, preset.listArgument.length);
+    }
+
+    // 값 출처(시나리오 · 씬): 가리키는 항목이 카탈로그의 글 항목이고, 후보 값이 실제 파일을 가리킨다.
+    for (const valueSource of loaded.profile.listValueSource) {
+        for (const name of valueSource.listGlobalVariable)
+            assert.equal(findVariable(name) === undefined ? 'missing' : findVariable(name).valueKind, ValueKind.String, `value source variable ${name}`);
+        for (const name of valueSource.listArgument)
+            assert.ok(catalog.listArgument.some((argument) => argument.name === name && argument.valueKind === ValueKind.String), `value source argument ${name}`);
+    }
+    const scenarioSource = ValueSource.findValueSource(loaded.profile, EntryKind.Argument, 'Scenario');
+    const listScenario = await ValueSource.collectValueCandidates(kRepositoryRoot, scenarioSource);
+    assert.ok(listScenario.length > 100, `${listScenario.length} scenarios`);
+    assert.ok(listScenario.every((value) => /^dev\/(engine|editor|game)\/automation\/.+\.scenario\.xml$/.test(value)), 'a scenario value is its asset path');
+    assert.ok(fs.existsSync(path.join(kRepositoryRoot, 'Content/editor/dev', listScenario.find((value) => value.startsWith('dev/editor/')).slice('dev/editor/'.length))));
+    assert.equal(scenarioSource.separator, ',', '-scenario takes several paths joined by a comma');
+    const listScene = await ValueSource.collectValueCandidates(kRepositoryRoot, ValueSource.findValueSource(loaded.profile, EntryKind.GlobalVariable, 'gv_firstScene'));
+    assert.ok(listScene.includes('dev/engine/maps/world/editor_test.scene.xml'), 'a development scene carries the dev/ domain');
+    assert.ok(listScene.some((value) => value.startsWith('game/maps/')), 'a content scene has no root folder in its asset path');
+});
+
+test('an enum defined after the variable was first read is resolved on the next catalog', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'launch-args-'));
+    try {
+        fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+        fs.writeFileSync(path.join(root, 'src', 'flags.inc'), 'FLAG( USE_GL, "gl", false )\nFLAG( USE_VK, "vk", false )\n');
+        fs.writeFileSync(path.join(root, 'src', 'Use.cc'), 'DEFINE_CVAR( mode, Mode, Mode::B, "m" );\n');
+        const scanner = new CatalogScanner(root, makeForeignProfile());
+        await scanner.scanAll();
+        const before = scanner.makeCatalog();
+        assert.equal(before.listGlobalVariable[0].valueKind, ValueKind.String, 'no enum definition yet - edited as text');
+        assert.equal(before.listProblem.length, 1);
+
+        const enumPath = path.join(root, 'src', 'Mode.cc');
+        fs.writeFileSync(enumPath, 'enum class Mode { A, B };\n');
+        assert.equal(await scanner.rescanFile(enumPath), true);
+        const after = scanner.makeCatalog();
+        assert.deepEqual(after.listProblem, []);
+        assert.deepEqual([after.listGlobalVariable[0].valueKind, after.listGlobalVariable[0].listEnumerator, after.listGlobalVariable[0].defaultText], [ValueKind.Enum, ['A', 'B'], 'B']);
+    } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+    }
 });
 
 test('rescanFile picks up a new definition and forgets a removed one', async () => {

@@ -11,6 +11,9 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationTimeline.h"
 
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
+
 #include "sw/config/AutomationReportKeys.gen.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -18,6 +21,46 @@
 
 namespace sw
 {
+    /** @brief 단계 보고의 `run` 칸 가운데 부모가 읽는 것입니다(`AutomationReportRun::write`). */
+    REFLECT()
+    struct AutomationReportFileRun
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        int32 _exitCode{ 0 };
+    };
+
+    /** @brief 단계 보고의 항목 가운데 부모가 읽는 칸입니다(`AutomationReportParams::write`). */
+    REFLECT()
+    struct AutomationReportFileItem
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _name{};
+        PROPERTY()
+        string _failureKind{};
+        PROPERTY()
+        string _reason{};
+        PROPERTY( Name = "records", Required )
+        vector<AutomationRecord> _listRecord{};
+    };
+
+    /** @brief 단계 보고 파일의 뿌리입니다. 키의 정본은 `Config/Dev/AutomationReportKeys.json` 이고, 쓰기와 어긋나면 `AutomationReportTest.WrittenReportReadsBack` 이 진다. */
+    REFLECT()
+    struct AutomationReportFile
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _kind{};
+        PROPERTY( Required )
+        AutomationReportFileRun _run{};
+        PROPERTY( Name = "items", Required )
+        vector<AutomationReportFileItem> _listItem{};
+    };
+
     namespace
     {
         /** @brief `"key": [ "a", "b" ]` 한 멤버를 씁니다. @p pListText 가 없거나 비어 있으면 `[]` 입니다. */
@@ -35,7 +78,7 @@ namespace sw
             writer.endArray();
         }
 
-        /** @brief `"goldenSamples": [ { golden, 측정값 셋, 상한 셋 } ]` 을 씁니다. 읽는 쪽은 `Scripts/verify/scenario/scenario_bisect.py --golden-margins` 다(키 이름을 바꾸지 않는다). */
+        /** @brief `"goldenSamples": [ { golden, 측정값 셋, 상한 셋 } ]` 을 씁니다. 읽는 쪽은 `Scripts/verify/scenario_bisect.py --golden-margins` 다(키 이름을 바꾸지 않는다). */
         void writeAutomationGoldenSamples( JSONWriter& writer, const vector<AutomationGoldenSample>* pListSample )
         {
             writer.key( AutomationReportKey::kGoldenSamples );
@@ -58,7 +101,7 @@ namespace sw
             return static_cast<uint32>( time.toMilliseconds() );
         }
 
-        /** @brief `"timeline": { … }` 을 씁니다 — 프레임 종류마다 `<키>Frames` · `<키>Milliseconds`, 단계 앞 대기 중 가장 긴 것은 `slowestWaits[]`. */
+        /** @brief `"timeline": { … }` 을 씁니다 — 프레임 종류마다 `<키>Frames` · `<키>Milliseconds`, 단계 앞 대기 중 가장 긴 것은 `slowestWaits[]`, 가장 긴 프레임은 `slowestFrames[]`. */
         void writeAutomationTimeline( JSONWriter& writer, const AutomationTimeline& timeline )
         {
             writer.key( AutomationReportKey::kTimeline );
@@ -76,21 +119,47 @@ namespace sw
                 writer.key( keyText.view() );
                 writer.valueUint( toAutomationMilliseconds( slice._time ) );
             }
+            const auto writeStep = [&writer]( string_view key, const string& stepKind, uint32 stepNumber )
+            {
+                StringBuilder<constant::buffer::kMax256> stepText;
+                if ( stepKind.empty() == false )
+                    stepText.appendFormat( "%# #%#", stepKind, stepNumber );
+                writer.key( key );
+                writer.valueString( stepText.view() );
+            };
             writer.key( AutomationReportKey::kSlowestWaits );
             writer.beginArray();
             for ( const AutomationSlowWait& wait : timeline.getSlowestWaits() )
             {
                 writer.beginObject();
-                writer.key( AutomationReportKey::kBeforeStep );
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%# #%#", wait._stepKind, wait._stepNumber );
-                writer.valueString( textBuilder.view() );
+                writeStep( AutomationReportKey::kBeforeStep, wait._stepKind, wait._stepNumber );
                 writer.key( AutomationReportKey::kFrame );
                 writer.valueUint( wait._frameIndex );
                 writer.key( AutomationReportKey::kFrames );
                 writer.valueUint( wait._waitedFrameCount );
                 writer.key( AutomationReportKey::kMilliseconds );
                 writer.valueUint( toAutomationMilliseconds( wait._waited ) );
+                writer.endObject();
+            }
+            writer.endArray();
+            writer.key( AutomationReportKey::kSlowestFrames );
+            writer.beginArray();
+            for ( const AutomationSlowFrame& frame : timeline.getSlowestFrames() )
+            {
+                writer.beginObject();
+                writer.key( AutomationReportKey::kKind );
+                writer.valueString( AutomationTimeline::getKindKey( frame._kind ) );
+                writeStep( AutomationReportKey::kStep, frame._stepKind, frame._stepNumber );
+                writer.key( AutomationReportKey::kFrame );
+                writer.valueUint( frame._frameIndex );
+                writer.key( AutomationReportKey::kMilliseconds );
+                writer.valueUint( toAutomationMilliseconds( frame._time ) );
+                writer.key( AutomationReportKey::kLogGapMilliseconds );
+                writer.valueUint( toAutomationMilliseconds( frame._logGap._time ) );
+                writer.key( AutomationReportKey::kLogGapAfter );
+                writer.valueString( frame._logGap._afterLogID );
+                writer.key( AutomationReportKey::kLogGapBefore );
+                writer.valueString( frame._logGap._beforeLogID );
                 writer.endObject();
             }
             writer.endArray();
@@ -175,4 +244,24 @@ namespace sw
         if ( FileUtil::writeFile( reportPath, json ).has_value() == false )
             SW_LOG_WARNING_ID( "Automation.CouldNotWriteReport", "[Scenario] could not write the report %#", reportPath.c_str() );
     }
+
+    expected<AutomationStageReport> AutomationStageReport::load( const AbsolutePath& reportPath )
+    {
+        string text;
+        if ( FileUtil::readTextFile( reportPath, text ).has_value() == false )
+            return unexpected( Error{ ErrorKind::NotFound, "could not read the stage report", reportPath.str() } );
+        // 다른 판의 앱이 쓴 보고도 온다 — 바깥 문서로 읽어 모르는 칸은 넘긴다.
+        JSONDocument document{ TextCase::Exact };
+        if ( document.parse( text, reportPath.str() ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not JSON", document.getLastError() } );
+        vector<string> listIgnoredKey;
+        auto [file, bRead]      = JSONFields::readExternal<AutomationReportFile>( document.getRoot(), reportPath.str(), listIgnoredKey );
+        const bool bScenarioRun = bRead && file._kind == TestReportWriter::getKindName( TestReportKind::Scenario ) && file._listItem.size() == 1;
+        if ( bScenarioRun == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not a scenario test report (an older app wrote it - run it again)", reportPath.str() } );
+        AutomationReportFileItem& item = file._listItem.front();
+        return AutomationStageReport{ std::move( item._name ), std::move( item._failureKind ), std::move( item._reason ), std::move( item._listRecord ), file._run._exitCode };
+    }
 } // namespace sw
+
+#include "AutomationReportParams.cpp.gen.inl"

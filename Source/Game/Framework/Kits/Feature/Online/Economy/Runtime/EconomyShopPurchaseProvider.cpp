@@ -119,7 +119,7 @@ namespace sw
             static ShopPurchaseStatus toStatus( EconomyResult result )
             {
                 // 줄 순서는 `EconomyResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrStatus = makeKeyedEnumTable<EconomyResult, ShopPurchaseStatus>( {
+                static constexpr auto kArrStatus = EnumArray<EconomyResult, ShopPurchaseStatus>::makeKeyed( {
                     {               EconomyResult::Ok,    ShopPurchaseStatus::Succeeded},
                     {     EconomyResult::UnknownOffer,     ShopPurchaseStatus::Rejected},
                     {        EconomyResult::NotOnSale,     ShopPurchaseStatus::Rejected},
@@ -152,6 +152,7 @@ namespace sw
                     {   EconomyResult::WorkshopClosed,     ShopPurchaseStatus::Rejected},
                     {     EconomyResult::ItemNotOwned,     ShopPurchaseStatus::Rejected},
                     { EconomyResult::ActionNotAllowed,     ShopPurchaseStatus::Rejected},
+                    {         EconomyResult::ItemUsed,     ShopPurchaseStatus::Rejected},
                 } );
                 return kArrStatus[result];
             }

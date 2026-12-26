@@ -20,6 +20,7 @@
 #include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/Hit/MeleeHit.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
+#include "Engine/World/Character/Socket/ResolvedSocketTable.h"
 #include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -44,7 +45,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/GameMode/Interface/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
@@ -117,9 +118,6 @@ namespace sw
             static constexpr const utf8* kReloadButton       = "Reload";
             static constexpr const utf8* kSwitchWeaponButton = "SwitchWeapon";
             static constexpr const utf8* kViewWeaponName     = "ViewWeapon";
-            static constexpr const utf8* kMuzzleSocket       = "Muzzle";
-            static constexpr const utf8* kBodyMuzzleSocket   = "MainHand.Muzzle";
-            static constexpr const utf8* kEyesSocket         = "Eyes";
             static constexpr const utf8* kAimButton          = "Aim";
             static constexpr const utf8* kAimSwitchButton    = "AimSwitch"; // 축: 음수는 왼쪽 대상, 양수는 오른쪽 대상
             static constexpr const utf8* kHoldBreathButton   = "HoldBreath";
@@ -434,6 +432,8 @@ namespace sw
     {
         if ( _hudViewModel != nullptr )
             IHUDViewModelBinder::bindIfPresent( getOwner(), nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
+        _triggerEffects.reset();                                       // 플레이가 끝나면 패드 방아쇠의 효과를 끈다
+        _triggerEffectUser.reset();
         despawnViews();
         _restore.close();
         Component::onEndPlay();
@@ -572,7 +572,7 @@ namespace sw
 
         vector<LockOnCandidate> listCandidate;
         if ( frame._bAim )
-            pGameMode->collectAimCandidates( frame._eye, pAssist->getTargetHeight(), listCandidate );
+            pGameMode->collectAimCandidates( frame._eye, listCandidate );
         const uint64 previousTarget = pAssist->getTarget();
         const float2 delta          = pAssist->update( frame, listCandidate );
         pPawn->addControlRotationOffset( delta._x, delta._y );
@@ -867,7 +867,9 @@ namespace sw
                              static_cast<uint32>( _listWeaponID.size() ) );
             return false;
         }
-        bool bArmed = true;
+        _pBoundWeapons     = pCatalog;
+        _pBoundProjectiles = pProjectiles;
+        bool bArmed        = true;
         for ( int32 weaponIndex = 0; weaponIndex < kWeaponCount; ++weaponIndex )
         {
             const CatalogKey<WeaponDef>& weaponID = _listWeaponID[static_cast<size_t>( weaponIndex )];
@@ -931,6 +933,8 @@ namespace sw
         const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
         if ( pCatalog == nullptr || pProjectiles == nullptr )
             return;
+        _pBoundWeapons     = pCatalog;
+        _pBoundProjectiles = pProjectiles;
         for ( WeaponState& weapon : _arrWeapon )
         {
             const WeaponDef*     pDef        = pCatalog->find( weapon.getDef()._id );
@@ -944,11 +948,21 @@ namespace sw
                 if ( pAttachment != nullptr )
                     listAttachment.push_back( *pAttachment );
                 else
-                    SW_LOG_ERROR_ID( "ShooterPlayer.RestoredAttachmentUnknown", "[Shooter] 되살린 총의 부착물 '%#' 이 무기 표에 없다 - 떼고 잇는다", id.c_str() );
+                    SW_LOG_ERROR_ID( "ShooterPlayer.RestoredAttachmentUnknown", "[Shooter] 든 총의 부착물 '%#' 이 무기 표에 없다 - 떼고 잇는다", id.c_str() );
             }
             if ( weapon.replaceDefinition( *pDef, *pProjectile, listAttachment ) == false )
-                SW_LOG_ERROR_ID( "ShooterPlayer.RestoredWeaponRefused", "[Shooter] 되살린 총 '%#' 을 다시 묶지 못했다", pDef->_name.c_str() );
+                SW_LOG_ERROR_ID( "ShooterPlayer.RestoredWeaponRefused", "[Shooter] 든 총 '%#' 을 다시 묶지 못했다", pDef->_name.c_str() );
         }
+    }
+
+    void ShooterPlayerComponent::rebindReloadedCatalogs()
+    {
+        const bool bSameWeapons     = game::findSubsystem<const WeaponCatalog>() == _pBoundWeapons;
+        const bool bSameProjectiles = game::findSubsystem<const ProjectileCatalog>() == _pBoundProjectiles;
+        if ( bSameWeapons && bSameProjectiles )
+            return;
+        rebindAttachments();
+        _bWeaponModelDirty = SW_TRUE; // 새 정의의 아이템(외형)이 다를 수 있다
     }
 
     int32 ShooterPlayerComponent::chooseWeaponSlot( const PawnComponent& pawn, const ControlIntent& intent, int32 currentSlot )
@@ -1824,24 +1838,24 @@ namespace sw
             // 몸이 든 무기는 외형의 소켓 이름 공간(슬롯 이름과 무기 소켓)으로 찾는다 — 몸은 남의 오브젝트라 틱 뒤에 받은 사본이다(`refreshBodySnapshot`).
             if ( _bBodyMuzzleFound == SW_FALSE )
             {
-                SW_LOG_ERROR_ID( "ShooterPlayer.BodyMuzzleMissing", "[Shooter] the body has no '%#' socket for weapon '%#' - no tracer or muzzle flash", Internal::kBodyMuzzleSocket,
+                SW_LOG_ERROR_ID( "ShooterPlayer.BodyMuzzleMissing", "[Shooter] the weapon part of the body has no '%#' socket for weapon '%#' - no tracer or muzzle flash", _muzzleSocket.c_str(),
                                  getWeaponItem( _weaponIndex ).c_str() );
                 return false;
             }
             outMuzzle = _bodyMuzzle;
             return true;
         }
-        // 1인칭에서는 손에 든 총(카메라 자식)과 그 무기의 총구 소켓을 쓴다. 무기 외형(*.itemvisuals.xml)의 소켓 에셋이 Muzzle 을 가져야 한다.
+        // 1인칭에서는 손에 든 총(카메라 자식)과 그 무기의 총구 소켓을 쓴다. 무기 외형(*.itemvisuals.xml)의 소켓 에셋이 `_muzzleSocket` 을 가져야 한다.
         const GameObject&         owner       = getOwner();
         const MeshComponent*      pViewWeapon = owner.findComponentByName<MeshComponent>( hashed_string( Internal::kViewWeaponName ) );
         const AppearanceDatabase* pDatabase   = game::findSubsystem<AppearanceDatabase>();
         const hashed_string       socketPath  = pDatabase != nullptr ? Internal::findItemSocketSet( *pDatabase, getWeaponItem( _weaponIndex ) ) : hashed_string{};
         const SocketSet*          pSockets    = socketPath.empty() ? nullptr : _weaponSockets.findSocketSet( socketPath );
-        const SocketDef*          pMuzzle     = pSockets != nullptr ? pSockets->findSocket( hashed_string( Internal::kMuzzleSocket ) ) : nullptr;
+        const SocketDef*          pMuzzle     = pSockets != nullptr ? pSockets->findSocket( _muzzleSocket ) : nullptr;
         if ( pViewWeapon == nullptr || pMuzzle == nullptr )
         {
             SW_LOG_ERROR_ID( "ShooterPlayer.ViewMuzzleMissing", "[Shooter] first-person weapon '%#' has no '%#' socket (view weapon %#, socket set '%#') - no tracer or muzzle flash",
-                             getWeaponItem( _weaponIndex ).c_str(), Internal::kMuzzleSocket, pViewWeapon != nullptr ? "found" : "missing", socketPath.c_str() );
+                             getWeaponItem( _weaponIndex ).c_str(), _muzzleSocket.c_str(), pViewWeapon != nullptr ? "found" : "missing", socketPath.c_str() );
             return false;
         }
         outMuzzle = ( pMuzzle->makeLocalTransform() * pViewWeapon->getWorldMatrix() ).getTranslation();
@@ -1852,19 +1866,22 @@ namespace sw
     {
         using Internal          = ShooterPlayerComponentInternal;
         const GameObject* pBody = findBodyObject();
-        // 눈높이는 몸의 Eyes 소켓(바인드 포즈)이 정하고, 체형의 다리 길이가 몸을 올린 만큼 따라 오른다. 몸이 조립되기 전에는 속성 값을 쓴다.
+        // 눈높이는 몸의 `_eyeSocket`(바인드 포즈)이 정하고, 체형의 다리 길이가 몸을 올린 만큼 따라 오른다. 몸이 조립되기 전에는 속성 값을 쓴다.
         const CharacterAppearanceComponent* pAppearance = pBody != nullptr ? pBody->getComponent<CharacterAppearanceComponent>() : nullptr;
         if ( _bodyEyeHeight <= 0.0f )
         {
             float4x4 eyes;
-            if ( pAppearance != nullptr && pAppearance->tryGetBindSocketTransform( hashed_string( Internal::kEyesSocket ), eyes ) )
+            if ( pAppearance != nullptr && pAppearance->tryGetBindSocketTransform( _eyeSocket, eyes ) )
                 _bodyEyeHeight = MathUtil::max( 0.5f, eyes.getTranslation()._y );
         }
         const optional<float32> legLift = Internal::readBodyLegLift( pBody );
         if ( legLift.has_value() )
             _bodyLegLift = *legLift;
-        float4x4 muzzle;
-        _bBodyMuzzleFound = pAppearance != nullptr && pAppearance->tryGetSocketWorldTransform( hashed_string( Internal::kBodyMuzzleSocket ), muzzle ) ? SW_TRUE : SW_FALSE;
+        float4x4                          muzzle;
+        const ShooterViewComponent* const pAvatar      = pBody != nullptr ? pBody->getComponent<ShooterViewComponent>() : nullptr;
+        const bool                        bMuzzleFound = pAppearance != nullptr && pAvatar != nullptr &&
+                                                         pAppearance->tryGetSocketWorldTransform( ResolvedSocketTable::makeFullName( pAvatar->getWeaponSlot(), _muzzleSocket ), muzzle );
+        _bBodyMuzzleFound                              = bMuzzleFound ? SW_TRUE : SW_FALSE;
         if ( _bBodyMuzzleFound == SW_TRUE )
             _bodyMuzzle = muzzle.getTranslation();
     }
@@ -1935,6 +1952,38 @@ namespace sw
         if ( _aimDistance > 0.0f )
             (void)formatTruncated( line, "%#  %# m", itemName, static_cast<int32>( _aimDistance ) );
         pViewModel->setItemName( _aimDistance > 0.0f ? string_view( line.c_str() ) : itemName );
+    }
+
+    void ShooterPlayerComponent::syncTriggerEffects()
+    {
+        const GameObjectManager* const   pManager    = findManager();
+        GameObject* const                pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, getOwner() ) : nullptr;
+        PlayerControllerComponent* const pPlayer     = pController != nullptr ? pController->getComponent<PlayerControllerComponent>() : nullptr;
+        const bool                       bStanding   = _bRemoteBody == SW_FALSE && isAlive() && isServerDown() == false;
+        const bool                       bGunInHand  = _bFlashlight == SW_FALSE && isHandsFull() == false;
+        const bool                       bCanShoot   = bStanding && bGunInHand; // 방아쇠를 당겨 쏠 수 있는 몸이다
+        if ( pPlayer == nullptr || bCanShoot == false )
+        {
+            _triggerEffects.reset();
+            _triggerEffectUser.reset();
+            return;
+        }
+        const uint32               userIndex   = pPlayer->getPlayerIndex();
+        const WeaponDef&           weapon      = getCurrentWeapon().getDef();
+        const GamepadTriggerEffect left        = weapon.getTriggerEffect( GamepadTrigger::Left );
+        const GamepadTriggerEffect right       = weapon.getTriggerEffect( GamepadTrigger::Right );
+        const bool                 bSameUser   = _triggerEffectUser.has_value() && *_triggerEffectUser == userIndex;
+        const bool                 bSameEffect = _leftTriggerEffect == left && _rightTriggerEffect == right;
+        if ( bSameUser && bSameEffect )
+            return;
+        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+        if ( pInput == nullptr )
+            return;
+        // 새 효과를 먼저 걸고 앞 구독을 놓는다 — 총을 바꾸는 사이에 방아쇠가 꺼졌다 켜지지 않는다
+        _triggerEffects     = pInput->claimTriggerEffects( userIndex, left, right );
+        _triggerEffectUser  = userIndex;
+        _leftTriggerEffect  = left;
+        _rightTriggerEffect = right;
     }
 
     void ShooterPlayerComponent::onWorldOriginShifted( const float3& delta )
@@ -2071,6 +2120,7 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
+        rebindReloadedCatalogs();
         if ( _bBodyRequested == SW_TRUE )
             spawnBody();
         // 쏜 광선을 적의 히트박스에 묻고 맞음을 보낸다. 적은 움찔하거나 쓰러지고, 디렉터가 다음 틱에 센다. 탄도선 · 탄착 · 소리도 여기서 쌓인다.
@@ -2099,17 +2149,18 @@ namespace sw
         {
             _bWeaponModelDirty = SW_FALSE;
             _bViewWeaponSynced = SW_FALSE; // 몸이 새 무기를 조립한 뒤(다음 틱 뒤) 1인칭 총이 그 부품을 따른다
-            // 몸의 무기는 외형의 MainHand 슬롯이다(같은 소켓 이름 MainHand.Muzzle 이 새 무기의 총구를 가리킨다).
-            GameObject*                   pBody       = findMutableBodyObject();
-            CharacterAppearanceComponent* pAppearance = pBody != nullptr ? pBody->getComponent<CharacterAppearanceComponent>() : nullptr;
-            if ( pAppearance != nullptr )
-                pAppearance->setSlotItem( hashed_string( "MainHand" ), getWeaponItem( _weaponIndex ) );
+            // 몸의 무기는 외형의 무기 슬롯이다(같은 소켓 이름이 새 무기의 총구를 가리킨다).
+            GameObject* const           pBody   = findMutableBodyObject();
+            ShooterViewComponent* const pAvatar = pBody != nullptr ? pBody->getComponent<ShooterViewComponent>() : nullptr;
+            if ( pAvatar != nullptr )
+                pAvatar->setWeaponItem( getWeaponItem( _weaponIndex ) );
         }
         if ( _bViewWeaponSynced == SW_FALSE )
             syncViewWeapon();
         if ( _bViewModeDirty == SW_TRUE )
             applyViewMode();
         updateHUD();
+        syncTriggerEffects();
         const bool bDownTimeOver = _healthStateMachine.isAlive() == false && _downTimer >= _down.toSecondsFloat32();
         if ( bDownTimeOver && _bOut == SW_FALSE )
             finishDown( *pManager, pGameMode );
@@ -2135,9 +2186,7 @@ namespace sw
         // 시작이 건 플러시는 틱 밖이면 그 자리에서 돌아, 상태 복원이 시작을 부르는 동안 몸이 서고 리플레이 키가 (플레이어, 0)으로 짝짓는다. 몸은 한 번에 하나라 열쇠가 하나다.
         recordSpawnedChild( *pBody, SpawnedChildKey::make( 0, 0 ) );
         pAvatar->setPlayer( &owner );
-        CharacterAppearanceComponent* pAppearance = pBody->getComponent<CharacterAppearanceComponent>();
-        if ( pAppearance != nullptr )
-            pAppearance->setSlotItem( hashed_string( "MainHand" ), getWeaponItem( _weaponIndex ) );
+        pAvatar->setWeaponItem( getWeaponItem( _weaponIndex ) );
         pAvatar->setFirstPerson( _bFirstPerson == SW_TRUE );
         _body = body;
     }
@@ -2169,16 +2218,14 @@ namespace sw
 
     void ShooterPlayerComponent::syncViewWeapon()
     {
-        // 1인칭 총(카메라 자식)은 몸의 MainHand 부품과 같은 메시 · 머티리얼이다 — 무기 외형(*.itemvisuals.xml)이 하나의 원본이다(씬에 총 메시 목록을 따로 두지 않는다).
-        using Internal                               = ShooterPlayerComponentInternal;
-        GameObject&                         owner    = getOwner();
-        GameObject* const                   pBody    = findMutableBodyObject();
-        const CharacterAppearanceComponent* pLook    = pBody != nullptr ? pBody->getComponent<CharacterAppearanceComponent>() : nullptr;
-        const GameObjectManager* const      pManager = findManager();
-        const bool                          bHasLook = pLook != nullptr && pManager != nullptr;
-        if ( bHasLook == false )
+        // 1인칭 총(카메라 자식)은 몸의 무기 부품과 같은 메시 · 머티리얼이다 — 무기 외형(*.itemvisuals.xml)이 하나의 원본이다(씬에 총 메시 목록을 따로 두지 않는다).
+        using Internal                            = ShooterPlayerComponentInternal;
+        GameObject&                       owner   = getOwner();
+        GameObject* const                 pBody   = findMutableBodyObject();
+        const ShooterViewComponent* const pAvatar = pBody != nullptr ? pBody->getComponent<ShooterViewComponent>() : nullptr;
+        if ( pAvatar == nullptr )
             return;
-        const GameObject* const pPart     = pManager->resolveGameObject( pLook->findSlotPartObject( hashed_string( "MainHand" ) ) );
+        const GameObject* const pPart     = pAvatar->findWeaponObject();
         const MeshComponent*    pPartMesh = pPart != nullptr ? pPart->getComponent<MeshComponent>() : nullptr;
         MeshComponent* const    pView     = owner.findComponentByName<MeshComponent>( hashed_string( Internal::kViewWeaponName ) );
         const bool              bBothMesh = pPartMesh != nullptr && pView != nullptr;

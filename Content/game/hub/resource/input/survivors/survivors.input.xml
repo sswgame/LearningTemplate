@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  서바이버(hub.minigames.xml 의 nightswarm) 의 고르기 입력. 걷기와 자리 옮기기는 공통 Move 축이다. 레이어 Survivors 는 꺼져 있고 미니게임의 inputContexts 가 켠다.
+-->
+<InputMap>
+	<layers>
+		<layer name="Survivors" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="Swarm.Confirm" layer="Survivors" trigger="Pressed">
+		<bind source="Key" code="Space"/>
+		<bind source="Gamepad" code="A"/>
+	</action>
+	<action name="Swarm.Reroll" layer="Survivors" trigger="Pressed">
+		<bind source="Key" code="R"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
+	<action name="Swarm.Banish" layer="Survivors" trigger="Pressed">
+		<bind source="Key" code="E"/>
+		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
+</InputMap>

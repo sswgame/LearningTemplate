@@ -5,13 +5,14 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/Constants.h"
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
@@ -31,7 +32,8 @@
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Window/GenericWindow.h"
@@ -49,6 +51,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneLaunchVariables.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -59,14 +62,19 @@ namespace sw
     {
         /**
          * @class AutomationShutdownWatch
-         * @brief 시나리오 실행 뒤 프로세스 종료를 지켜보는 행 감시입니다(`IAutomationRuntime::watchShutdown`). 실행기의 감시와 같은 스레드 · 행 처리를 쓴다.
+         * @brief 시나리오 실행 뒤 프로세스 종료를 지켜보는 감시입니다(`IAutomationRuntime::watchShutdown`) — 행(실행기의 감시와 같은 스레드 · 행 처리) · 종료 중에 늘어난 Error 줄 · 남은 할당을 본다.
          * @details 단계 보고는 이미 썼다 — 행 보고 경로를 비워 덮지 않고, stderr 줄과 종료 코드 12 만 남긴다. 크래시 처리기는 넘기지 않는다(종료 도중 서비스가 먼저 내려간다).
          */
         class AutomationShutdownWatch final : public IAutomationShutdownWatch
         {
         public:
-            explicit AutomationShutdownWatch( string_view lastStage )
-                : _watchdog{}
+            /** @param maxLeakedBytes 남아도 되는 바이트. 빈 값이면 누수를 보지 않는다(할당을 추적하지 않은 실행은 셀 것이 없다). */
+            AutomationShutdownWatch( string_view lastStage, const optional<uint64>& maxLeakedBytes )
+                : _errorCountAtStart{ Logger::getErrorCount() }
+                , _maxLeakedBytes{ maxLeakedBytes }
+                , _leakedBytes{ nullopt }
+                , _leakSubscription{ MemoryProfiler::registerShutdownLeakReceiver( &_leakedBytes ) }
+                , _watchdog{}
             {
                 AutomationHangPayload payload;
                 AutomationHangPayload::assign( payload._scenario, AutomationHangPayload::kScenarioBytes, lastStage );
@@ -75,19 +83,40 @@ namespace sw
                 payload._wallLimitMilliseconds = static_cast<uint32>( limit.toMilliseconds() );
                 _watchdog.publish( payload );
                 AutomationHangWatchdog::Settings settings;
-                settings._start    = SystemMonotonicClock::get().now();
+                settings._start    = MonotonicClock::now();
                 settings._limit    = limit;
                 settings._grace    = AutomationTimeLimits::kHangGrace;
-                settings._exitCode = getAutomationExitStatus( AutomationResult::TimedOut );
+                settings._exitCode = AutomationExitCodeUtil::getExitStatus( AutomationResult::TimedOut );
                 _watchdog.start( settings );
             }
 
+            int32 resolveExitCode( int32 exitCode ) const override
+            {
+                const uint64 errorCount = Logger::getErrorCount();
+                int32        resolved   = AutomationExitCodeUtil::resolveShutdownExitStatus( exitCode, _errorCountAtStart, errorCount );
+                if ( resolved != exitCode ) // 로거가 내려간 뒤라 이 줄은 stderr 로 간다. 오류 줄 자신은 로거가 내려가기 전이면 로그 파일에도 있다
+                    SW_LOG_ERROR_ID( "AutomationSessionSubsystem.ShutdownErrors", "[Scenario] 시나리오는 통과했지만 종료 중 Error 줄이 %# 개 남았다 - 종료 코드를 %# 로 바꾼다", errorCount - _errorCountAtStart, resolved );
+                if ( _maxLeakedBytes.has_value() == false )
+                    return resolved;
+                const int32 beforeLeak = resolved;
+                resolved               = AutomationExitCodeUtil::resolveShutdownLeakStatus( beforeLeak, _leakedBytes, *_maxLeakedBytes );
+                if ( resolved != beforeLeak && _leakedBytes.has_value() )
+                    SW_LOG_ERROR_ID( "AutomationSessionSubsystem.ShutdownLeak", "[Scenario] 시나리오는 통과했지만 엔진을 내린 뒤 %# 바이트가 남았다(한도 %#, 태그마다의 몫은 위 [MemoryLeak] 줄) - 종료 코드를 %# 로 바꾼다", *_leakedBytes, *_maxLeakedBytes, resolved );
+                else if ( resolved != beforeLeak )
+                    SW_LOG_ERROR_ID( "AutomationSessionSubsystem.ShutdownLeakUnknown", "[Scenario] 시나리오는 통과했지만 종료 누수 보고가 오지 않았다 - 종료 코드를 %# 로 바꾼다", resolved );
+                return resolved;
+            }
+
         private:
-            AutomationHangWatchdog _watchdog; ///< 소멸이 감시를 내린다(`~AutomationHangWatchdog` 가 `stop`)
+            uint64                                   _errorCountAtStart; ///< 내리기 시작할 때의 Error 줄 수 — 시나리오 구간의 오류는 실행기의 로그 게이트가 이미 판정했다
+            optional<uint64>                         _maxLeakedBytes;    ///< 남아도 되는 바이트. 빈 값이면 보지 않는다
+            optional<uint64>                         _leakedBytes;       ///< 메모리 프로파일러의 종료 보고가 적는다. 오지 않았으면 빈 값
+            MemoryProfiler::ShutdownLeakSubscription _leakSubscription;  ///< 위 칸을 건 구독
+            AutomationHangWatchdog                   _watchdog;          ///< 소멸이 감시를 내린다(`~AutomationHangWatchdog` 가 `stop`)
         };
 
-        /** @brief 시나리오가 첫 씬을 선언하는 `<Launch>` 변수 — 게임 프레임워크가 정의하는 이름이다(`GameInstance`). 체인의 단계는 이 씬을 새로 열고 시작한다. */
-        constexpr string_view kStartSceneVariable = "gv_firstScene";
+        /** @brief 시나리오가 첫 씬을 선언하는 `<Launch>` 변수의 이름입니다. 체인의 단계는 이 씬을 새로 열고 시작한다. */
+        constexpr string_view kStartSceneVariable = SW_GLOBAL_VARIABLE_NAME( gv_firstScene );
         /** @brief 단계 사이에 앞 씬을 비우는 빈 씬의 이름입니다. */
         constexpr string_view kStageResetSceneName = "AutomationScenarioReset";
         /** @brief 보이는 실행이 끝 결과를 남기는 기본 프레임 수입니다(60 Hz 로 1.5 초 — HUD 가 4 Hz 로 갱신하므로 몇 번은 읽힌다). */
@@ -97,7 +126,8 @@ namespace sw
     /**
      * @brief `-gv_scenarioPresentInterval=<N>`: 지켜보는 시나리오(창이 보이는 실행)가 그린 프레임 N 개마다 하나만 화면에 내보낸다(1 = 매 프레임) — 시나리오 배속.
      * @details 그리기 · 사진 · 판정은 매 프레임 그대로이고 내보내기(DWM 합성 · VSync 대기)만 준다. 표시 경로를 보는 시나리오(`present="true"`)는 늘 매 프레임이다.
-     *          게임 시간 배율(`gv_timeScale`)은 프레임마다 흘리는 시간을 바꿔 대기 프레임 · 골든이 달라지므로 배속으로 쓰지 않는다(언리얼 `-benchmark` · 유니티 `captureFramerate` 도 시간은 고정하고 루프만 빨리 돈다).
+     *          게임 시간 배율(`gv_timeScale`)은 실행기가 그리지 않는 프레임에만 건다(`gv_scenarioTimeScale`, `AutomationRunner::planNextFrameSteps`) — 그린 프레임에 걸면 프레임마다 흘리는
+     *          게임 시간이 바뀌어 골든이 달라진다(언리얼 `-benchmark` · 유니티 `captureFramerate` 도 그린 프레임의 시간은 고정한다).
      */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_scenarioPresentInterval, 1, "Watched scenario runs present one of every N drawn frames (1 = every frame) - scenario fast-forward" );
     /**
@@ -116,11 +146,13 @@ namespace sw
         , _reportPath{}
         , _workingFolder{}
         , _runPolicyError{}
+        , _maxShutdownLeakBytes{ 0 }
         , _startWindowWidth{ 0 }
         , _startWindowHeight{ 0 }
         , _listStartVariable{}
         , _stageSnapshot{}
         , _reproduceInput{}
+        , _loadRequest{}
         , _screenshotBaseline{ 0 }
         , _bUnattended{ SW_FALSE }
         , _runtime{ *this }
@@ -179,16 +211,17 @@ namespace sw
         if ( _recorder.isRecording() == false )
             return;
         ScenarioRecordParams settings;
-        settings._name                    = getAutomationScenarioStem( _recordPath );
-        settings._fixedDelta              = _pRunner != nullptr ? _pRunner->getScenario().getFixedDelta() : settings._fixedDelta;
-        settings._firstFrame              = 0;
-        settings._bIncludeSynthetic       = true;
-        settings._bStartWhenScenePlaying  = true;
-        const GenericWindow* pWindow      = MainWindowSubsystem::findMainWindow();
-        settings._clientWidth             = pWindow != nullptr ? pWindow->getWidth() : 0;
-        settings._clientHeight            = pWindow != nullptr ? pWindow->getHeight() : 0;
-        Scene*                   pScene   = engine::getSubsystem<SceneSubsystem>().getActiveScene();
-        const GameObjectManager* pManager = Scene::findObjectManager( pScene );
+        settings._name                               = AutomationScenario::getScenarioStem( _recordPath );
+        settings._fixedDelta                         = _pRunner != nullptr ? _pRunner->getScenario().getFixedDelta() : settings._fixedDelta;
+        settings._firstFrame                         = 0;
+        settings._bIncludeSynthetic                  = true;
+        settings._bStartWhenScenePlaying             = true;
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        const GenericWindow*             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        settings._clientWidth                        = pWindow != nullptr ? pWindow->getWidth() : 0;
+        settings._clientHeight                       = pWindow != nullptr ? pWindow->getHeight() : 0;
+        Scene*                   pScene              = engine::getSubsystem<SceneSubsystem>().getActiveScene();
+        const GameObjectManager* pManager            = Scene::findObjectManager( pScene );
         for ( const string& checkpointText : _listRecordWatch )
         {
             expected<ScenarioRecordCheckpoint> checkpoint = ScenarioRecorder::readCheckpoint( checkpointText, pManager );
@@ -222,7 +255,8 @@ namespace sw
         // Present 캡처는 단계마다 정한다(기본 켬). 끈 단계(`presentCapture="false"`)는 사진을 찍는 프레임만 캡처를 켜는 길을 본다 — 다음 단계가 다시 켠다.
         _pEngineRenderer->setScenarioCaptureEnabled( _pRunner->getScenario().getTestParams()._bKeepsPresentCapture );
         // 무인 실행은 창도 띄우지 않는다(App 이 띄우지 않았다 — 언리얼 -RenderOffScreen). 내보내는 단계만 메인 창을 보이고, 다음 단계가 다시 정한다.
-        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( _bUnattended && pWindow != nullptr )
             pWindow->showWindow( bPresentSkipped == false );
     }
@@ -235,11 +269,12 @@ namespace sw
             return false;
         }
         // 같은 커밋에서 이미 통과한 단계를 뺀다(묶음 검증 gpu-release). 표를 읽지 못하면 아래에서 단계마다 읽기 오류로 진다.
-        const expected<string> scenarioList = AutomationScenarioChain::applyPassedStageFile( scenarioArgument );
-        scenarioArgument                    = scenarioList.has_value() ? string_view( *scenarioList ) : scenarioArgument;
-        _reportPath                         = reportPath;
-        _workingFolder                      = FileUtil::getCurrentPath();
-        const GenericWindow* const pWindow  = MainWindowSubsystem::findMainWindow();
+        const expected<string> scenarioList          = AutomationScenarioChain::applyPassedStageFile( scenarioArgument );
+        scenarioArgument                             = scenarioList.has_value() ? string_view( *scenarioList ) : scenarioArgument;
+        _reportPath                                  = reportPath;
+        _workingFolder                               = FileUtil::getCurrentPath();
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        const GenericWindow* const       pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pWindow != nullptr )
         {
             _startWindowWidth  = pWindow->getWidth();
@@ -254,6 +289,7 @@ namespace sw
         const CommandLine& commandLine        = engine::getSubsystem<CommandLine>(); // 아래 전역 변수 관리자도 바로 getSubsystem 이라 묶임 검사는 두지 않는다
         _reproduceInput._bEditor              = commandLine.isFlagGiven( EngineDevArguments::kEnableEditor );
         _reproduceInput._listOriginalArgument = commandLine.getOriginalArguments();
+        _loadRequest                          = readLoadRequest( commandLine );
         // 녹화(`Automation/…`)를 id(`automation/…`)로 다시 돌릴 수 있게 붙인다. 못 붙이면 오류가 남고 그 id 를 읽는 단계만 읽기 오류로 진다.
         (void)ScenarioRecorder::mountAutomationDomain();
         // 골든 · 테스트 입력(`Test/Integration/Scenario/Fixtures`)을 id(`fixture/…`)로 읽게 붙인다. 소스 트리가 없으면 붙이지 않고, 그 id 를 읽는 단계가 그 까닭으로 진다.
@@ -269,6 +305,8 @@ namespace sw
         // (읽기 오류에는 반복 열쇠가 없다). 1 은 그 자리를 채우는 값일 뿐이다.
         const expected<AutomationRunPolicy> runPolicy = AutomationRunPolicy::load();
         _runPolicyError                               = runPolicy.has_value() ? string() : toString( runPolicy.error() );
+        if ( runPolicy.has_value() )
+            _maxShutdownLeakBytes = runPolicy->_maxShutdownLeakBytes;
         if ( scenarioList.has_value() == false && _runPolicyError.empty() )
             _runPolicyError = toString( scenarioList.error() );
         _pChain = make_unique<AutomationScenarioChain>();
@@ -297,7 +335,7 @@ namespace sw
         }
 
         const bool                 bLaterStage = _pChain->getStageIndex() > 0;
-        const MonotonicNanoseconds resetStart  = SystemMonotonicClock::get().now();
+        const MonotonicNanoseconds resetStart  = MonotonicClock::now();
         if ( bLaterStage )
         {
             // 앞 단계의 씬을 먼저 비운다 — 변수를 되돌리고 거는 사이에 앞 씬이 다음 단계의 설정(렌더 파이프라인)으로 그려지면 둘이 맞지 않는 조합이 생긴다
@@ -317,7 +355,7 @@ namespace sw
             // 패널 · 콘솔이 엔진 서브시스템에 써 둔 도구 상태(씬 뷰 보기 모드 · 프레임 디버거 멈춤 · 디버그 그리기 범주 · 믹서 버스 · 프로파일러 켬)는 패널을 새로 만들어도 남는다.
             // 서브시스템이 `ToolState` 칸으로 쥐므로 칸마다 시작 값으로 돌아간다.
             vector<Subsystem*> listSubsystem;
-            engine::collectInitializedSubsystems( listSubsystem );
+            engine::EngineScopeUtil::collectInitializedSubsystems( listSubsystem );
             for ( Subsystem* const pSubsystem : listSubsystem )
             {
                 pSubsystem->resetToolState();
@@ -329,15 +367,15 @@ namespace sw
             }
             // 뷰 대상(풀 · 시간 누적 기록)은 여기서 버리지 않는다. 앞 단계의 기록도 이 단계의 로딩 프레임도 시나리오 시작 프레임에 한 번 버린다(`onFrameBegin`).
             // 단계 사이 초기화가 든 시간이다 - 다음 시나리오가 시작하기까지의 프레임(새 게임 · 첫 씬)은 그 실행의 timeline `start` 가 센다.
-            SW_LOG_INFO_ID( "AutomationSessionSubsystem.StageResetTookMs", "[Scenario] stage reset took %#ms", static_cast<uint32>( ( SystemMonotonicClock::get().now() - resetStart ).toMilliseconds() ) );
+            SW_LOG_INFO_ID( "AutomationSessionSubsystem.StageResetTookMs", "[Scenario] stage reset took %#ms", static_cast<uint32>( ( MonotonicClock::now() - resetStart ).toMilliseconds() ) );
         }
 
         _pRunner = make_unique<AutomationRunner>( _pLogPolicy );
         _pRunner->setReproduceInput( _reproduceInput );
         _pRunner->armHangWatchdog(); // 실제 프로세스를 구동하는 세션만 행 감시를 켠다(상한 + 유예 뒤 보고를 쓰고 종료 코드 12 로 끝낸다)
-        _pRunner->startFromPath( AssetID{ _pChain->getCurrentPath() }, AutomationScenarioChain::makeStageReportPath( _reportPath, _pChain->getStageIndex(), _pChain->getStageCount() ) );
+        _pRunner->startFromPath( AssetID{ _pChain->getCurrentPath() }, AutomationScenarioChain::makeStageReportPath( _reportPath, _pChain->getStageIndex(), _pChain->getStageCount() ), _loadRequest );
         // 겹친 정적 등록(감시 값 · 단계 · 차단 조건 …)이 있으면 단계를 돌리지 않는다 — 뒤의 등록이 조용히 빠진 채 도는 단계는 그 등록을 본 적이 없다. 단계마다 본다(뒤에 오른 모듈의 등록도).
-        const vector<string> listRejected = collectRejectedStaticRegistrations();
+        const vector<string> listRejected = RegistrationListBase::collectRejectedStaticRegistrations();
         if ( listRejected.empty() == false && _pRunner->isActive() )
         {
             for ( const string& rejectedLine : listRejected )
@@ -359,12 +397,12 @@ namespace sw
             string                 startScene;
             // 이 단계의 `<Launch>` 는 이 단계의 명령줄이다 — 아래 재시작의 사용자 설정 적용(`GameInstance` → `reapplyAll`)이 설정에 묶인 변수를 기본값으로 덮지 않게 한다.
             vector<string> listStageGlobal;
-            for ( const AutomationAttribute& variable : _pRunner->getScenario().getTestParams()._listLaunchVariable )
+            for ( const NamedText& variable : _pRunner->getScenario().getTestParams()._listLaunchVariable )
             {
                 listStageGlobal.push_back( variable._name );
             }
             engine::getSubsystem<CommandLine>().setStageGlobalVariables( std::move( listStageGlobal ) );
-            for ( const AutomationAttribute& variable : _pRunner->getScenario().getTestParams()._listLaunchVariable )
+            for ( const NamedText& variable : _pRunner->getScenario().getTestParams()._listLaunchVariable )
             {
                 GlobalVariableInfo* const pVariable = globalVariables.findVariable( variable._name );
                 if ( pVariable == nullptr )
@@ -415,7 +453,14 @@ namespace sw
                 (void)captureStageAndDescribeLeaks(); // 첫 단계는 기준을 찍을 뿐이다
             }
             if ( startScene.empty() == false )
-                _pRunner->requireStartScene( startScene );
+            {
+                // `<Launch>` 의 씬은 참조 글이다(`guid:` 나 경로 — 게임 쪽 변수는 `GlobalAssetPath`). 게임이 여는 것과 같은 경로로 풀어 활성 씬과 견준다.
+                const expected<AssetReferenceTarget> scene = AssetIndex::readReferenceText( startScene );
+                if ( scene.has_value() )
+                    _pRunner->requireStartScene( scene->_path );
+                else
+                    _pRunner->finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "<Launch> %#=%# does not name a scene: %#", kStartSceneVariable, startScene, toString( scene.error() ) ) );
+            }
         }
     }
 
@@ -445,7 +490,8 @@ namespace sw
 
     void AutomationSessionSubsystem::restoreStartWindowSize()
     {
-        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow(); // 선택: 창 없는 하니스에는 없다
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr; // 선택: 창 없는 하니스에는 없다
         if ( pWindow == nullptr || _startWindowWidth == 0 )
             return;
         if ( pWindow->getWidth() == _startWindowWidth && pWindow->getHeight() == _startWindowHeight )
@@ -524,7 +570,7 @@ namespace sw
         // 시계를 붙잡지 않는다 — 붙잡으면 게임이 그동안 더 돌아 뒤 사진의 게임 시간이 렌더 지연에 따라 흔들린다.
         // 차례를 묻는 단계(렌더 정착 · 대기)도 비운 뒤에 본다 — 렌더 스레드가 올린 값이 늘 방금 제출한 패킷의 것이다(`AutomationRunner::needsRenderedFrame`).
         if ( _pEngineRenderer != nullptr && _pRunner->needsRenderedFrame() )
-            _pEngineRenderer->flushSubmittedPackets();
+            _pEngineRenderer->flushSubmittedPackets( ScopedMemoryTag{ MemoryTag::RenderCPU } );
         const AutomationResult result = _pRunner->onFrameEnd( *context._pInput );
         if ( result == AutomationResult::Running )
             return kEngineFrameRunning;
@@ -545,6 +591,19 @@ namespace sw
         _heldExit       = exitCode;
         _heldExitFrames = static_cast<uint32>( gv_scenarioResultHoldFrames );
         return kEngineFrameRunning;
+    }
+
+    AutomationLoadRequest AutomationSessionSubsystem::readLoadRequest( const CommandLine& commandLine )
+    {
+        int32 scale  = 0;
+        int32 frames = 0;
+        commandLine.overrideIfGiven( DevToolsArguments::kScenarioScale, scale ); // 등록의 범위가 음수를 거절한다
+        commandLine.overrideIfGiven( DevToolsArguments::kScenarioLoadFrames, frames );
+        AutomationLoadRequest request;
+        request._scale      = static_cast<uint32>( scale );
+        request._frames     = static_cast<uint32>( frames );
+        request._bCheckOnly = commandLine.isFlagGiven( DevToolsArguments::kScenarioLoadCheck );
+        return request;
     }
 
     uint32 AutomationSessionSubsystem::findCompletedScreenshotCount()
@@ -623,7 +682,7 @@ namespace sw
                 SW_LOG_INFO_ID( "AutomationSessionSubsystem.ChainFailedStage", "[Scenario] chain failed stage %#", failedLine.c_str() );
             }
         }
-        return getAutomationExitCode( _pChain->getFinalResult() );
+        return AutomationExitCodeUtil::getExitCode( _pChain->getFinalResult() );
     }
 
     EngineFrameExit AutomationSessionSubsystem::onWindowClosed( const EngineFrameContext& /*context*/ )
@@ -637,15 +696,17 @@ namespace sw
         if ( _pRunner == nullptr || _pRunner->hasEnded() )
             return kEngineFrameRunning;
         AutomationResult result = _pRunner->onWindowClosed();
-        // 창이 닫히면 루프가 끝난다 — 돌릴 단계가 남아 있으면 체인은 끝까지 가지 못했다(`CloseWindow` 는 마지막 단계에만 둔다).
-        const bool bStagesRemain = _pChain != nullptr && _pRunner->getRunResult().has_value() && _pChain->onStageEnded( *_pRunner->getRunResult(), _pRunner->getScenario().getName() );
-        if ( bStagesRemain )
+        // 창이 닫히면 루프가 끝난다 — 종료 코드는 이 단계가 아니라 체인 전체의 결과다(`CloseWindow` 는 마지막 단계에만 둔다).
+        if ( _pChain != nullptr && _pRunner->getRunResult().has_value() )
         {
-            SW_LOG_ERROR_ID( "AutomationSessionSubsystem.WindowClosedStageStill", "[Scenario] the window closed with %# stage(s) still to run (put <CloseWindow> in the last scenario of a chain)",
-                             static_cast<uint32>( _pChain->getStageCount() - _pChain->getStageIndex() ) );
-            result = AutomationResult::Failed;
+            if ( _pChain->onWindowClosed( *_pRunner->getRunResult(), _pRunner->getScenario().getName() ) )
+            {
+                SW_LOG_ERROR_ID( "AutomationSessionSubsystem.WindowClosedStageStill", "[Scenario] the window closed with %# stage(s) still to run (put <CloseWindow> in the last scenario of a chain)",
+                                 static_cast<uint32>( _pChain->getSkippedStageCount() ) );
+            }
+            result = _pChain->getFinalResult();
         }
-        return getAutomationExitCode( result );
+        return AutomationExitCodeUtil::getExitCode( result );
     }
 
     void AutomationSessionSubsystem::onAfterSceneTick( [[maybe_unused]] const EngineFrameContext& context )
@@ -654,7 +715,7 @@ namespace sw
             _pRunner->forwardPendingScreenshot();
     }
 
-    // 실행기는 스스로 엔진 범위에 선다 — 개발 도구 이미지의 등록도 호스트 라이브러리 걷기(`engine::registerHostLibraryTypes`)가 "Engine" 이름으로 걷는다. 이 폴더를 짓지 않는 구성(배포 · 전용 서버)은 등록이 없어 호스트가 찾지 못한다(`IAutomationRuntime`).
+    // 실행기는 스스로 엔진 범위에 선다 — 개발 도구 이미지의 등록도 호스트 라이브러리 걷기(`engine::ModuleRegistrationUtil::registerHostLibraryTypes`)가 "Engine" 이름으로 걷는다. 이 폴더를 짓지 않는 구성(배포 · 전용 서버)은 등록이 없어 호스트가 찾지 못한다(`IAutomationRuntime`).
     SW_MODULE_SUBSYSTEM( Engine, AutomationSessionSubsystem, IAutomationRuntime );
 
     bool AutomationSessionSubsystem::Runtime::start( Engine& engine, const CommandLine& commandLine )
@@ -696,8 +757,11 @@ namespace sw
         // 시나리오를 돌린 실행(체인이 있다)만 — 사람이 띄운 에디터 · 게임의 종료는 감시하지 않는다.
         if ( _owner._pChain == nullptr )
             return nullptr;
-        const string lastStage = _owner._pRunner != nullptr ? _owner._pRunner->getScenario().getName() : string( _owner._pChain->getCurrentPath() );
-        return make_unique<AutomationShutdownWatch>( lastStage );
+        const string     lastStage = _owner._pRunner != nullptr ? _owner._pRunner->getScenario().getName() : string( _owner._pChain->getCurrentPath() );
+        optional<uint64> maxLeakedBytes{ nullopt };
+        if ( engine::getSubsystem<CommandLine>().isFlagGiven( EngineDevArguments::kMemoryTracking ) )
+            maxLeakedBytes = _owner._maxShutdownLeakBytes;
+        return make_unique<AutomationShutdownWatch>( lastStage, maxLeakedBytes );
     }
 
     bool AutomationSessionSubsystem::Runtime::isBusy() const
@@ -713,12 +777,11 @@ namespace sw
 
     void AutomationSessionSubsystem::Runtime::runPerBackend( string_view backends, CommandLine& commandLine, CommandletState& inoutState )
     {
-        // 창 · RHI 를 세우기 전에 가로챈다 — 이 프로세스는 기다리기만 한다.
-        inoutState.enterHeadless();
+        // 창 · RHI 를 세우기 전에 가로챈다 — 이 프로세스는 기다리기만 한다. 헤드리스 표시와 누수 기준선은 작업을 고른 `CommandletRegistration::selectAndRun` 이 이미 잡았다.
         const auto failLoad = [&inoutState]()
         {
             inoutState._bFailed = SW_TRUE;
-            inoutState._failureExitCode.emplace( getAutomationExitStatus( AutomationResult::LoadError ) );
+            inoutState._failureExitCode.emplace( AutomationExitCodeUtil::getExitStatus( AutomationResult::LoadError ) );
         };
         AutomationPerBackendParams params;
         commandLine.overrideIfGiven( EngineDevArguments::kScenario, params._scenarioPath );
@@ -729,6 +792,7 @@ namespace sw
         params._listPassThroughArgument = AutomationPerBackend::filterPassThroughArguments( commandLine.getOriginalArguments() );
         commandLine.overrideIfGiven( DevToolsArguments::kScenarioBackendSplitOffset, params._splitOffset );
         commandLine.overrideIfGiven( DevToolsArguments::kScenarioBackendSlots, params._slotCount );
+        params._loadRequest                    = readLoadRequest( commandLine );
         expected<AutomationBackendSplit> split = AutomationBackendSplit::None;
         string                           splitText;
         if ( commandLine.getArgument( DevToolsArguments::kScenarioBackendSplit, splitText ) )

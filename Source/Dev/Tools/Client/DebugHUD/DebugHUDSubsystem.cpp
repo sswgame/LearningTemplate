@@ -48,7 +48,7 @@
 #include <utility>
 
 // HUD 는 Shipping 에 없는 개발 도구라 상태 변수도 테스트용이다(에디터 전역 변수 창 · 프리셋에서 빠진다).
-// 이 변수를 대상으로 하는 설정 스키마(`debughud.settings.xml`)는 개발 도구 기동만 읽는다(`DevToolsHostSubsystem`).
+// 이 변수를 대상으로 하는 설정 스키마(`debug_hud.settings.xml`)는 개발 도구 기동만 읽는다(`DevToolsHostSubsystem`).
 SW_TEST_GLOBAL_VARIABLE( bool, gv_debugHUD, false, "디버그 HUD 표시 — 개발 도구, 단축키 Ctrl+F3 · 명령 hud (사용자 설정 debug.hud)" );
 SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_debugHUDSections, "", "디버그 HUD 섹션 켬 · 끔 — 공백으로 나눈 '이름'(켬) · '-이름'(끔), 적지 않은 섹션은 기본 (사용자 설정 debug.hudSections)" );
 SW_TEST_GLOBAL_VARIABLE( int32, gv_debugHUDCorner, 0, "디버그 HUD 모서리 0 왼위 1 오위 2 왼아래 3 오아래 (사용자 설정 debug.hudCorner)" );
@@ -88,7 +88,7 @@ namespace sw
             static constexpr float4 kGraphColor{ 0.35f, 0.85f, 0.45f, 1.0f };
             static constexpr float4 kGraphBackground{ 0.0f, 0.0f, 0.0f, 0.45f };
 
-            static constexpr auto kArrCornerName = makeKeyedEnumTable<UICorner, const utf8*>( {
+            static constexpr auto kArrCornerName = EnumArray<UICorner, const utf8*>::makeKeyed( {
                 {    UICorner::TopLeft,     "topLeft"},
                 {   UICorner::TopRight,    "topRight"},
                 { UICorner::BottomLeft,  "bottomLeft"},
@@ -541,7 +541,7 @@ namespace sw
 
         /**
          * @class DebugHUDWindowScreen
-         * @brief 설정 창입니다(문서 `engine/ui/debug_hud.ui.xml`). 표시, 모서리, 불투명도는 문서의 설정 바인딩이 처리하고, 섹션 체크 상자는 이 클래스가 레지스트리에서 만듭니다.
+         * @brief 설정 창입니다(문서 `engine/ui/screens/debug_hud.ui.xml`). 표시, 모서리, 불투명도는 문서의 설정 바인딩이 처리하고, 섹션 체크 상자는 이 클래스가 레지스트리에서 만듭니다.
          * @details 체크 상자를 사용자가 바꾸면 `DebugHUDSubsystem::setSectionShown` 으로 쓰고, 명령이나 다른 곳에서 설정이 바뀌면 체크 상자를 따라 맞춥니다.
          */
         class DebugHUDWindowScreen final : public UIScreen
@@ -590,6 +590,8 @@ namespace sw
             void onTreeRebuilt() override { _seenRevision = constant::invalid_index::kUint64; }
 
         private:
+            static constexpr utf8 kSectionsName[] = "Sections"; ///< 섹션 체크 상자를 담는 문서의 패널
+
             void rebuildCheckBoxes()
             {
                 const DebugHUDRegistrySubsystem& registry = engine::getSubsystem<DebugHUDRegistrySubsystem>();
@@ -597,9 +599,12 @@ namespace sw
                 _listSectionName.clear();
                 _listCheckBox.clear();
                 _listLastChecked.clear();
-                PanelWidget* pSections = getTree().findWidget<PanelWidget>( hashed_string( "Sections" ) );
+                PanelWidget* pSections = getTree().findWidget<PanelWidget>( hashed_string( kSectionsName ) );
                 if ( pSections == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "DebugHUDSubsystem.WindowDocumentNoSections", "[UI] 디버그 HUD 창 문서 %# 에 패널 '%#' 이 없다", getDocumentPath().c_str(), kSectionsName );
                     return;
+                }
                 pSections->clearChildren();
                 for ( const DebugHUDSectionRegistration* pRegistration : registry.getSections() )
                 {
@@ -925,7 +930,7 @@ namespace sw
     {
         // HUD 가 꺼져 있어도 지나간다 — `kDrawsWhileHidden` 섹션(디버그 카메라 조작, 내비 표면 걷기)은 그때도 부른다.
         const bool                     bShown         = isShown();
-        Scene* const                   pScene         = engine::findActiveScene();
+        Scene* const                   pScene         = engine::ActiveSceneUtil::findActiveScene();
         DebugDrawQueueSubsystem* const pQueue         = engine::findSubsystem<DebugDrawQueueSubsystem>();
         const bool                     bNothingToDraw = pScene == nullptr || pScene->getObjectManager() == nullptr || pQueue == nullptr;
         if ( bNothingToDraw )

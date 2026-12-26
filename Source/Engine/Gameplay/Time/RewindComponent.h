@@ -12,6 +12,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Time/RewindHistory.h"
@@ -30,6 +31,16 @@ namespace sw
     {
         PushThrough = 0, ///< 그대로 되살린다(겹친 물체는 물리가 밀어낸다)
         Wait             ///< 비킬 때까지 기다린다(기록을 쓰지 않는다 — 브레이드의 되감기 면역 물체가 장애물로 남는 자리)
+    };
+
+    /**
+     * @brief 무엇을 넘겨받은 순간의 표시입니다(`RewindComponent::markTransfer`). 받은 쪽이 이 표시보다 앞 기록을 되살렸는지로 "넘겨받기 전으로 돌아갔나" 를 가립니다.
+     * @details "지금 거슬러 읽는 중인가" 로 어림하면 예산이 다했거나 `Wait` 로 막힌 받는 쪽을 되돌린 것으로 잘못 본다(준 쪽이 되살아나 내용이 둘이 된다).
+     */
+    struct RewindMark
+    {
+        uint32 _frameSerial{ 0 };  ///< 표시할 때까지 기록한 프레임의 차례 — 이 프레임까지는 넘겨받은 것이 실리지 않았다
+        uint32 _restoreCount{ 0 }; ///< 표시할 때까지 프레임을 되살린 횟수
     };
 
     /**
@@ -80,12 +91,16 @@ namespace sw
         /** @brief 맡은 파괴의 되돌림을 쥡니다. 되살리기 직전에 부릅니다(게임 스레드). */
         void holdDestroyUndo( DestroyUndo undo ) const { _undoDestroy = std::move( undo ); }
         /**
-         * @brief @p object 가 이번 프레임에 거슬러 읽는 중이라 넘겨받은 것을 스스로 되돌리면 true 입니다(`DestroyUndo` 가 두 번 빼지 않게 묻는다).
+         * @brief @p object 가 지금 넘겨받는 것을 나중에 가릴 표시입니다. 넘겨받은 값을 기록하지 않는 오브젝트(되감기지 않는다)면 없음입니다.
          * @param bByProperty 넘겨받은 값이 상태 코덱이 아니라 PROPERTY 에 있으면 true — 그 값은 `_bUndoDestroy` 인 오브젝트만 기록한다.
          */
-        [[nodiscard]] static bool isRestoringState( const GameObject& object, bool bByProperty );
+        [[nodiscard]] static optional<RewindMark> markTransfer( const GameObject& object, bool bByProperty );
+        /** @brief @p object 가 @p mark 뒤에 그 표시보다 앞 기록을 되살렸으면 true 입니다 — 넘겨받은 것은 이미 없다(`DestroyUndo` 가 두 번 빼지 않는다). */
+        [[nodiscard]] static bool hasRevertedTransfer( const GameObject& object, const RewindMark& mark );
 
     private:
+        /** @brief 맡은 파괴의 되돌림을 묻고 답대로 합니다 — `Undone` 은 되살리고, `Refused` 는 지우고, `NotYet` 은 꺼 둔 채 다음에 다시 묻게 적습니다. */
+        DestroyUndoResult undoDestroy();
         /** @brief 이번 프레임 몫을 기록하거나 되감습니다(틱 뒤, 게임 스레드). */
         void advance( Duration delta, Duration rewound );
         /** @brief 지금 상태를 프레임 바이트로 뜹니다. 못 뜨면 false 입니다. */
@@ -125,6 +140,8 @@ namespace sw
         uint8 _bRetired : 1;
         PROPERTY( Transient )
         uint8 _bRestored : 1; ///< 저장 상태를 읽은 오브젝트다 — 첫 기록이 태어난 때가 아니라 `_bUndoSpawn` 이 지우지 않는다
+        PROPERTY( Transient )
+        uint8 _bUndoWaiting : 1; ///< 되돌림이 `NotYet` 이라 꺼 둔 채 기다린다 — 되감기가 멎는 프레임에 한 번 더 묻는다
 
         PROPERTY( Interface = IDestroyHandler )
         DestroyHandlerPort<RewindComponent> _destroyPort{ *this };
@@ -139,7 +156,9 @@ namespace sw
         PROPERTY( Transient )
         Duration _spentBudget{};
         PROPERTY( Transient )
-        RewindHistory      _history{};
+        RewindHistory _history{};
+        PROPERTY( Transient )
+        vector<uint8>      _captureBytes{}; ///< 다음 기록을 담을 버퍼(기록이 밀어낸 프레임의 것을 돌려받아 다시 쓴다)
         GameObjectManager* _pManager{ nullptr };
         PROPERTY( Transient )
         mutable DestroyUndo _undoDestroy{}; ///< 맡은 파괴가 내용을 넘긴 것이면 도로 거두는 일
@@ -153,6 +172,10 @@ namespace sw
         Duration _tickDelta{}; ///< 이번 틱이 흐른 시간(틱 뒤 일이 읽는다)
         PROPERTY( Transient )
         Duration _tickRewound{}; ///< 이번 틱이 되감을 시간(틱 뒤 일이 읽는다)
+        PROPERTY( Transient )
+        uint32 _newestSerial{ 0 }; ///< 최신 프레임의 차례. 기록하면 늘고 거슬러 가면 준다. 기록을 비워도 0 으로 돌리지 않는다(옛 `RewindMark` 가 새 기록과 겹치지 않게)
+        PROPERTY( Transient )
+        uint32 _lastRestoredSerial{ 0 }; ///< 마지막으로 되살린 프레임의 차례(`hasRevertedTransfer`)
         PROPERTY( Transient, ReadOnly, Watch = "Rewind.RestoredFrames", Tooltip = "Times a recorded frame was restored since play began" )
         int32 _restoredFrameCount{ 0 };
         PROPERTY( Transient, ReadOnly, Watch = "Rewind.BlockedSteps", Tooltip = "Rewind steps held back by an obstacle since play began" )

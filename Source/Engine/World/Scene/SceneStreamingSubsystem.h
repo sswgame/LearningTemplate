@@ -75,7 +75,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/AsyncLoadSlot.h"
+#include "Core/Concurrency/AsyncLoadResult.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -122,7 +122,7 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 셀 적재는 스냅숏 복원이 다시 세운 자리에서 다시 정한다.
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "SceneStreaming" );
+        SW_SUBSYSTEM_NAME( "SceneStreaming", MemoryTag::Scene );
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
 
@@ -320,7 +320,7 @@ namespace sw
         void takeSourcesFrom( const SceneStreamingSubsystem& host );
 
         /** @brief 워커와 나누는 읽기 결과입니다. 워커가 씬 오브젝트를 채운 뒤 단계를 올리고, 게임 스레드는 단계를 본 뒤에만 씬 오브젝트를 가져간다. */
-        using CellContentRead = AsyncLoadSlot<vector<SceneDocument::GameObjectNode>>;
+        using CellContentRead = AsyncLoadResult<vector<SceneDocument::GameObjectNode>>;
 
         /** @brief 셀 하나 — 색인(좌표 · 레이어 · 쿠킹본 구간), 짓기를 기다리거나 떠 둔 씬 오브젝트, 올라 있으면 지은 오브젝트 id 목록입니다. */
         struct CellSlot

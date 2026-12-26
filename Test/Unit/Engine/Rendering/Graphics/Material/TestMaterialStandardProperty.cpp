@@ -61,9 +61,9 @@ SW_TEST_CASE( MaterialStandardPropertyTest, EngineMaterialsDeclareThePropertiesC
                             MaterialStandardProperty::OcclusionStrength, MaterialStandardProperty::AlphaCutoff, MaterialStandardProperty::AlbedoMap, MaterialStandardProperty::NormalMap,
                             MaterialStandardProperty::OrmMap, MaterialStandardProperty::EmissiveColor, MaterialStandardProperty::EmissiveStrength, MaterialStandardProperty::EmissiveMap } );
     Util::expectDeclares( pDefaults->_toonMaterialTemplate.get(),
-                          { MaterialStandardProperty::BaseColor, MaterialStandardProperty::EmissiveColor, MaterialStandardProperty::EmissiveStrength, MaterialStandardProperty::AlphaCutoff,
+                          { MaterialStandardProperty::BaseColor, MaterialStandardProperty::BaseColorMap, MaterialStandardProperty::EmissiveColor, MaterialStandardProperty::EmissiveStrength, MaterialStandardProperty::AlphaCutoff,
                             MaterialStandardProperty::NormalScale, MaterialStandardProperty::NormalMap, MaterialStandardProperty::EmissiveMap } );
-    Util::expectDeclares( pDefaults->_impostorMaterial.get(), { MaterialStandardProperty::AlbedoMap, MaterialStandardProperty::NormalMap } );
+    Util::expectDeclares( pDefaults->_impostorMaterial.get(), { MaterialStandardProperty::AlbedoMap, MaterialStandardProperty::NormalMap, MaterialStandardProperty::Tint } );
     Util::expectDeclares( pDefaults->_spriteMaterial.get(), { MaterialStandardProperty::AlbedoMap } );
     Util::expectDeclares( pDefaults->_defaultMaterial.get(), { MaterialStandardProperty::Color, MaterialStandardProperty::AlbedoMap, MaterialStandardProperty::Roughness } );
 }

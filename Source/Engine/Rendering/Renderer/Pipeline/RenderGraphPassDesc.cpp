@@ -36,7 +36,7 @@ namespace sw
 
     RHIAttachmentOps RenderPassAttachment::getOps() const
     {
-        return RHIAttachmentOps{ _bClearColorSRGB != 0 ? Color::decodeSRGB( _clearColor ) : _clearColor, _clearDepth, _clearStencil, _loadOp, _storeOp };
+        return RHIAttachmentOps{ _bClearColorSRGB != 0 ? Color::decodeSRGB( _clearColor ) : _clearColor, _clearDepth, _clearStencil, _loadOp, _storeOp, static_cast<uint8>( _sampleCount ) };
     }
 
     RenderGraphPassDesc::RenderGraphPassDesc()
@@ -53,6 +53,11 @@ namespace sw
         return name.empty() == false && VectorUtil::contains( _listDiscardedAttachment, name );
     }
 
+    bool RenderGraphPassDesc::usesAttachmentAsTarget( const hashed_string& name ) const
+    {
+        return name.empty() == false && ( VectorUtil::contains( _listOutput, name ) || _depthAttachment == name );
+    }
+
     uint32 RenderGraphPassDesc::collectColorOutputFormats( const vector<RenderPassAttachment>& listAttachment, RHIFormat* pOutFormat, uint32 capacity, uint32 fallbackCount ) const
     {
         if ( _listOutput.empty() )
@@ -64,7 +69,7 @@ namespace sw
             if ( colorCount >= capacity )
                 break;
             // 스왑체인은 대상마다 형식이 달라 Unknown 으로 둔다. 선언하지 않은 이름 · 깊이 첨부는 컬러 칸이 아니다.
-            const bool                        bSwapchain  = outName == getSwapchainOutputName();
+            const bool                        bSwapchain  = outName == RenderGraphPassDesc::getSwapchainOutputName();
             const RenderPassAttachment* const pAttachment = bSwapchain ? nullptr : VectorUtil::findBy<&RenderPassAttachment::_name>( listAttachment, outName );
             const bool                        bColor      = pAttachment != nullptr && RHIFormatInfo::isDepth( pAttachment->_format ) == false;
             if ( bSwapchain == false && bColor == false )

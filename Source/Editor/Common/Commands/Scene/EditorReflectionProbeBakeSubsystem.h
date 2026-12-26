@@ -34,7 +34,7 @@ namespace sw::editor
     class EditorReflectionProbeBakeSubsystem final : public EditorBakeSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorReflectionProbeBakeSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorReflectionProbeBakeSubsystem", MemoryTag::Editor );
 
         EditorReflectionProbeBakeSubsystem();
         ~EditorReflectionProbeBakeSubsystem() override;

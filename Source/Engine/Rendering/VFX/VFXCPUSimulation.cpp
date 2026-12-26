@@ -7,7 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "shared/vfx/vfx_module_math.hlsli"
+#include "shared/effects/vfx_module_math.hlsli"
 
 namespace sw
 {
@@ -179,17 +179,18 @@ namespace sw
 
     void VFXCPUSimulation::applyForceEnvironment( Particle& particle, float32 stepSeconds ) const
     {
-        const VFXForceDef& force = getDef()._force;
+        const VFXForceDef& force      = getDef()._force;
+        const uint32       fieldCount = force.computeFieldCount( static_cast<uint32>( _environment._listField.size() ) );
         // GPU 와 같이, 받을 것이 없으면 행렬 왕복도 하지 않는다.
-        if ( force._windResponse <= 0.0f && _environment._listField.empty() )
+        if ( force._windResponse <= 0.0f && fieldCount == 0u )
             return;
         const float3 position = float3::transform( particle._position, _simulationToWorld );
         const float3 gravity  = float3::transformVector( getDef()._gravity, _simulationToWorld );
         float3       velocity = float3::transformVector( particle._velocity, _simulationToWorld );
         velocity              = shadermath::VFXModuleMath::applyWind( velocity, _environment._windVelocity, force._windResponse, stepSeconds );
-        for ( const shadermath::VFXForceField& field : _environment._listField )
+        for ( uint32 fieldIndex = 0; fieldIndex < fieldCount; ++fieldIndex )
         {
-            velocity = shadermath::VFXModuleMath::applyField( field, position, velocity, gravity, force._fieldScale, stepSeconds );
+            velocity = shadermath::VFXModuleMath::applyField( _environment._listField[fieldIndex], position, velocity, gravity, force._fieldScale, stepSeconds );
         }
         particle._velocity = float3::transformVector( velocity, _worldToSimulation );
     }

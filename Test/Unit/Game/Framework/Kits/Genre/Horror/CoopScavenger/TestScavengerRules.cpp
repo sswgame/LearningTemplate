@@ -703,6 +703,21 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, InitializeRefusesBadInput )
 }
 
 /**
+ * @brief [ScavengerExpeditionTest] 날씨 줄에 두 배율(scrapValue · threat)이 없으면 원정을 열지 않는다 — 이름을 잘못 적은 날씨가 배율 1 로 읽히지 않는다
+ */
+SW_TEST_CASE_F( ScavengerExpeditionTest, MissingWeatherScaleRefusesToOpen )
+{
+    SW_EXPECT_LOG( "ScavengerExpedition.WeatherValueMissing" );
+    ScavengerBareData misnamed;
+    SW_REQUIRE_TRUE( misnamed._weather.loadFromDetachedText( R"(<WeatherCatalog><Weather id="fog"><Values scrapValue="1.2" thraet="1"/></Weather></WeatherCatalog>)", "ScavengerTest" ) );
+    SW_EXPECT_FALSE( sw::ScavengerExpedition::make( misnamed.make( _catalog ), _wallet, _clock, _weather, _flags, _storage, 1, 2 ).has_value() );
+
+    ScavengerBareData complete;
+    SW_REQUIRE_TRUE( complete._weather.loadFromDetachedText( R"(<WeatherCatalog><Weather id="fog"><Values scrapValue="1.2" threat="1"/></Weather></WeatherCatalog>)", "ScavengerTest" ) );
+    SW_EXPECT_TRUE( sw::ScavengerExpedition::make( complete.make( _catalog ), _wallet, _clock, _weather, _flags, _storage, 1, 2 ).has_value() );
+}
+
+/**
  * @brief [ScavengerExpeditionTest] 다시 연 원정은 새 원정과 같은 상태다 — 앞 원정의 지도 · 고유 번호 · 위협이 남지 않고, 다른 카탈로그로 열어도 저장이 읽힌다
  */
 SW_TEST_CASE_F( ScavengerExpeditionTest, ReinitializedExpeditionMatchesAFreshOne )
@@ -1061,6 +1076,36 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ThreatKindsHuntDifferently )
     SW_EXPECT_TRUE( next( "seer", 1u ) == sw::hashed_string( "entrance" ) );
     _expedition->toggleLight( 0 );
     SW_EXPECT_TRUE( next( "seer", 0 ) == sw::hashed_string( "entrance" ) );
+}
+
+/**
+ * @brief [ScavengerExpeditionTest] 같은 칸에 서 있어도 괴물은 저마다 알아챈 사람만 해친다. 보고 있는 괴물은 해치지 않는다
+ */
+SW_TEST_CASE_F( ScavengerExpeditionTest, ThreatsDamageOnlyWhomTheyNotice )
+{
+    SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition->land() );
+    SW_REQUIRE_TRUE( walk( *_expedition, 0, "entrance" ) );
+    sw::ScavengerThreat threat;
+    threat._areaID  = "entrance";
+    threat._bIndoor = SW_TRUE;
+    sw::vector<sw::ScavengerNoise> listNoise;
+    const auto                     canThreatDamage = [&]( const utf8* pKind, uint32 movingMask )
+    { return threat.canDamage( *_catalog.findThreat( sw::hashed_string( pKind ) ), *_expedition, listNoise, movingMask, 0 ); };
+    SW_EXPECT_TRUE( canThreatDamage( "lurker", 0 ) );
+    SW_EXPECT_TRUE( canThreatDamage( "statue", 0 ) );
+    SW_EXPECT_FALSE( canThreatDamage( "blind", 0 ) );
+    SW_EXPECT_FALSE( canThreatDamage( "seer", 0 ) );
+    SW_EXPECT_TRUE( canThreatDamage( "seer", 1u ) );
+    _expedition->toggleLight( 0 );
+    SW_EXPECT_FALSE( canThreatDamage( "statue", 0 ) );
+    SW_EXPECT_TRUE( canThreatDamage( "seer", 0 ) );
+    sw::ScavengerNoise noise;
+    noise._areaID = "entrance";
+    noise._remaining.start( sw::Duration::fromSeconds( 1 ) );
+    listNoise.push_back( noise );
+    SW_EXPECT_TRUE( canThreatDamage( "blind", 0 ) );
+    threat._areaID = "room1";
+    SW_EXPECT_FALSE( canThreatDamage( "lurker", 0 ) );
 }
 
 /**

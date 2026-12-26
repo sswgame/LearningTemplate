@@ -33,6 +33,8 @@ namespace sw
         static constexpr uint8 kDraftMark       = 0xF0; ///< 무대 투표 · 밴픽 입력의 방향 니블
         static constexpr uint8 kDraftChoiceMask = 0x0F; ///< 아래 니블: 후보 번호 + 1(0 은 고르지 않음)
 
+        static constexpr uint8 kCorruptButtonMask = 0x0F; ///< `requestCorrupt` 가 뒤집는 입력 비트(버튼 넷)
+
         FightingRollbackSession();
         ~FightingRollbackSession();
 
@@ -61,6 +63,8 @@ namespace sw
          * @param localByte 대전 중이면 `FightingMatch::encodeInput`, 준비 중이면 `makeDraftByte` 입니다.
          */
         bool advance( FightingMatch& match, FightingMatchSetup& setup, float32 stepSeconds, uint8 localByte );
+        /** @brief 진단용 — 다음 `advance` 부터 이 프로세스의 판을 상대와 한 번 갈라놓습니다(`RollbackSession::corruptConfirmedFrame`). 상태가 실제로 달라질 때까지 프레임마다 다시 합니다. */
+        void requestCorrupt() { _bCorruptRequested = SW_TRUE; }
         /** @brief 후보 번호 @p choice 를 고르는 입력 바이트입니다. 번호가 없으면(`constant::invalid_index::kInt32`) 아무것도 고르지 않습니다. */
         static uint8 makeDraftByte( int32 choice ) { return static_cast<uint8>( kDraftMark | ( ( choice + 1 ) & kDraftChoiceMask ) ); }
         /** @brief 모든 입력이 확인된 프레임의 알림을 @p outListEvent 에 더하고 들고 있던 것에서 뺍니다. 열려 있지 않으면 할 일이 없습니다. */
@@ -107,7 +111,8 @@ namespace sw
         FightingMatchSetup*    _pSetup;            ///< `_pMatch` 와 같은 때만 가리킨다
         float32                _stepSeconds;
         int32                  _nextFrame; ///< 다음에 돌릴 프레임 번호(세션의 프레임과 같다)
-        uint8                  _bFault   : 1;
-        [[maybe_unused]] uint8 _reserved : 7;
+        uint8                  _bFault            : 1;
+        uint8                  _bCorruptRequested : 1;
+        [[maybe_unused]] uint8 _reserved          : 6;
     };
 } // namespace sw

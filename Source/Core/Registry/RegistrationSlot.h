@@ -9,11 +9,10 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Registry/RegistrationSlotFwd.h"
-
-#include <atomic>
 
 namespace sw
 {
@@ -27,7 +26,7 @@ namespace sw
     {
     public:
         /** @param pSlotName 전역 열거 · 거절 로그에 나오는 칸 이름이고, 항목도 이 이름으로 목록에 오른다. 문자열 리터럴이어야 합니다. */
-        explicit RegistrationSlot( const utf8* pSlotName ) noexcept // 정적 초기화에서 불린다. 던질 수 있는 길은 메모리 부족뿐이고 그때는 멈춘다(`StaticRegistrar.h`)
+        explicit RegistrationSlot( const utf8* pSlotName ) noexcept // 정적 초기화에서 불린다. 던질 수 있는 길은 메모리 부족뿐이고 그때는 멈춘다(`StaticAutoRegister.h`)
             : _list{ pSlotName, RegistrationOrder::Insertion, TextCase::Exact, SW_DELEGATE_METHOD( RegistrationList<T>::ReleaseFunction, &RegistrationSlot::releaseBound, this ) }
             , _pItem{ nullptr }
             , _generation{ 0 }
@@ -59,7 +58,7 @@ namespace sw
             T* const pItem = get();
 #if !defined( SW_SHIPPING )
             if ( pItem == nullptr )
-                reportDevRegistrationMissing( getListName() );
+                RegistrationListBase::reportDevRegistrationMissing( getListName() );
 #endif
             return pItem;
         }
@@ -85,8 +84,8 @@ namespace sw
 
     private:
         RegistrationList<T> _list;       ///< 걸린 항목 · 이름(게임 스레드에서만 만진다)
-        std::atomic<T*>     _pItem;      ///< 걸린 항목의 원자 사본(`get`)
-        std::atomic<uint32> _generation; ///< `getGeneration`
+        atomic<T*>          _pItem;      ///< 걸린 항목의 원자 사본(`get`)
+        atomic<uint32>      _generation; ///< `getGeneration`
     };
 } // namespace sw
 

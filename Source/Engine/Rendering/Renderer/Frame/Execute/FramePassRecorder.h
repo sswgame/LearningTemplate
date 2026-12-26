@@ -29,7 +29,6 @@
 
 namespace sw
 {
-    class RenderGraph;
     class RenderGraphImportedResourceTable;
     struct RenderGraphPassContext;
     class FramePSOManager;
@@ -42,6 +41,7 @@ namespace sw
     struct FrameViewTarget;
     struct RenderView;
     struct RHITextureSlot;
+    enum class RenderCullViewKind : uint8;
 
     /**
      * @class FramePassRecorder
@@ -78,8 +78,12 @@ namespace sw
          * @details 같은 종류를 두 번 선언할 수 없다(검증) — 컬링 · 그리드는 프레임에 한 번 모든 뷰를 돈다. 등록한 자원은 문맥의 접근 핸들로 받는다(`RenderGraphPassContext::getBuffer`).
          */
         void executePass( RenderPassKind type, const RenderGraphPassContext& graphContext );
-        /** @brief 프레임 그래프가 끝난 뒤 부릅니다. 되읽기 복사(메시지가 켜진 디스패치의 링 · 주 시점 가림 타일 · GPU 메시 입자)를 @p cmd 에 요청합니다. */
+        /** @brief 프레임 그래프가 끝난 뒤 부릅니다. 되읽기 복사(메시지가 켜진 디스패치의 링 · 주 시점 가림 타일 · 뒤 단계가 없는 프레임의 컬링 결과)를 @p cmd 에 요청합니다. */
         void endFrame( IRHICommandList& cmd );
+        /** @brief 이번 프레임의 컬링 결과가 뷰 그래프에서 완성되는지입니다(2 단계 가림의 뒤 단계). true 면 모든 뷰 뒤에 `requestCullResultReadback` 을 부릅니다. */
+        bool needsCullReadbackAfterViews() const { return _bLatePhasePending != 0; }
+        /** @brief 주 시점 컬링 결과(배치마다 그린 수 · 빠진 수 · GPU 메시 입자)의 되읽기 복사를 @p cmd 에 요청합니다. 간접 인자는 등록 접근(간접 인자)이어야 합니다. */
+        void requestCullResultReadback( IRHICommandList& cmd );
         /** @brief 이번 프레임에 그린 뷰마다 그 뷰-투영과 눈 위치를 적어 둡니다(다음 프레임의 깊이 히스토리가 짝이 된다). 모든 뷰를 그린 뒤 부릅니다. */
         void rememberDepthHistoryViews();
         /**
@@ -116,8 +120,11 @@ namespace sw
         bool hasMeshletDrawArgs() const { return _meshletArgsReadyMask != 0; }
         /** @brief 컬링 슬롯 @p cullSlot 의 meshlet 간접 인자 구간 시작 원소입니다. 이번 프레임에 컴퓨트가 쓰지 않았으면 비었습니다 — 그 배치들은 배치 단위 인자로 그린다. */
         [[nodiscard]] optional<uint32> findMeshletArgsBase( uint32 cullSlot ) const;
-        /** @brief 메시 드로우가 선언 없이 읽는 버퍼(인스턴스 · 변형 정점)를 @p frameGraph 의 비동기 묶음이 아직 쓰고 있는지입니다 — 그러면 드로우 전에 조인한다. */
-        [[nodiscard]] static bool isMeshInputPending( const RenderGraph& frameGraph );
+        /**
+         * @brief 프레임 그래프 바로 뒤의 그리기가 선언 없이 읽는 자원입니다(`RenderGraph::setReadsAfterGraph`). `beginFrame` 뒤에 부릅니다.
+         * @details 인스턴스 · 변형 정점(메시 드로우)은 늘, 라이트 버퍼(그림자 · 비 가림 맵)는 입자 라이트가 쓰는 프레임에만 든다 — 읽기만 하는 프레임의 라이트 그리드는 겹쳐 돈다.
+         */
+        [[nodiscard]] const vector<hashed_string>& getReadsAfterFrameGraph() const;
         /** @brief 주 시점 가림 타일을 몇 프레임 늦게 되읽은 가장 최근 사본입니다. 어느 스레드에서 불러도 됩니다. */
         shared_ptr<const OcclusionTileSnapshot> getOcclusionSnapshot() const { return _occlusion.getSnapshot(); }
 
@@ -195,6 +202,8 @@ namespace sw
             uint32                 _cullViewIndex{ 0 };
             const RenderView*      _pRenderView{ nullptr };
             const FrameViewTarget* _pView{ nullptr };
+            RenderCullViewKind     _kind{}; ///< 무엇을 위한 시점인지와 그 번호(시점마다의 컬링 수에 적는다)
+            uint32                 _kindIndex{ 0 };
         };
         /**
          * @brief 슬롯마다 컬링을 돌리고, 압축된 투명 목록을 CPU 정렬 순서로 되돌립니다(gpu_cull/instance_sort.hlsl).
@@ -213,9 +222,9 @@ namespace sw
         bool isCullViewReady( uint32 cullViewIndex, const RenderView& renderView ) const;
         /**
          * @brief 돌 수 있는 컬링 슬롯이면 일감 목록(`_listCullJob`)에 넣고 true 입니다. 전이는 그래프가, 디스패치는 `dispatchCullAndSort` 가 목록을 따라 낸다.
-         * @param pView 뷰의 시점 슬롯이면 그 뷰(LOD 카메라 · 가림 · 투명 순번 테이블), 그림자 슬롯이면 nullptr 입니다(LOD 는 주 카메라, 가림은 보지 않는다).
+         * @details 일감의 `_pView` 는 뷰의 시점 슬롯이면 그 뷰(LOD 카메라 · 가림 · 투명 순번 테이블), 그림자 슬롯이면 nullptr 입니다(LOD 는 주 카메라, 가림은 보지 않는다).
          */
-        bool enqueueCullView( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView );
+        bool enqueueCullView( const CullJob& job );
         /**
          * @brief 일감 [@p firstJob, +@p jobCount) 를 디스패치 한 벌(되돌리기 → 컬링 → 정렬 → 인자 압축)로 거릅니다. 스레드 = 차례 × 슬롯이고 슬롯마다 뷰 표의 한 행이다.
          * @details 상수 버퍼는 머리 일감의 것을 쓴다(슬롯은 한 묶음에만 든다). 버퍼는 이미 UAV 상태다 — 앞 · 뒤 전이는 그래프가 낸다. 단계 사이는 선언한 UAV 핸들의 `uavBarrier` 다.
@@ -307,6 +316,8 @@ namespace sw
         FramePSOManager&   _psoManager;
         /// @brief 순번 테이블이 없는 뷰(주 시점, 그림자)의 정렬 디스패치가 t2 에 바인딩하는 원소 하나짜리 자리 표시 버퍼입니다. 셰이더는 플래그(`g_UseViewRank`)가 0 이면 읽지 않습니다.
         RHIStructuredBuffer _transparentRankPlaceholder{};
+        /// @brief 인스턴스 칸을 읽는 마커가 없는 프레임의 마커 투영이 바인딩하는 원소 하나짜리 자리 표시 버퍼입니다. 원소 크기가 셰이더의 `InstanceData` 와 같아야 DX11 이 받는다.
+        RHIStructuredBuffer _instancePlaceholder{};
         /// @brief GPU 컬링의 가림 판정(HZB 짓기 · 가림 타일 되읽기 · 자리표)입니다.
         HZBOcclusion _occlusion;
         /// @brief 2 단계 가림 뒤 단계의 컬링 상수입니다 — 주 시점 슬롯의 상수 버퍼는 앞 단계가 이미 이번 프레임에 썼다(한 버퍼는 프레임에 한 번만 쓴다).

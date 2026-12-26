@@ -34,7 +34,7 @@ namespace sw
     class QuestLog;
     class QuestLogComponent;
     class ReputationComponent;
-    class Wallet;
+    class WalletComponent;
 
     /** @struct CreatureTownPlacement @brief 마을 셀 하나에 놓을 오브젝트입니다(디렉터의 씬 데이터 — 시작 배치 · 마을 업그레이드). */
     REFLECT()
@@ -115,7 +115,7 @@ namespace sw
         /** @brief 마을에 사는 생물이 카탈로그의 부탁 가운데 아직 받지 않은 것을 합니다. */
         void startOfferedRequests( const QuestLog& questLog );
         /** @brief 지갑이 낼 수 있고 업그레이드 서식지가 없으면 마을 업그레이드를 삽니다. 셀이 모두 오브젝트를 받고 하나라도 바뀔 때만 치릅니다. */
-        void buyUpgrade( Wallet& wallet, int32 day );
+        void buyUpgrade( WalletComponent& wallet, int32 day );
         /** @brief 마을이 낸 알림(서식지 · 방문 · 호감도 · 부탁 · 능력 · 매력)을 소리와 로그로 알립니다. */
         void reportTownEvents( int32 day );
 
@@ -138,7 +138,7 @@ namespace sw
         vector<CreatureTownPlacement> _listStartObject{};
         PROPERTY( Category = "Economy", DisplayName = "Upgrade Habitat", Tooltip = "Habitat the town buys once the player can pay for it (empty: no upgrade)" )
         CatalogKey<HabitatDef> _upgradeHabitat{};
-        PROPERTY( Category = "Economy", DisplayName = "Upgrade Price", Tooltip = "Price of the upgrade in the default currency of the player wallet", Min = 0 )
+        PROPERTY( Category = "Economy", DisplayName = "Upgrade Price", Tooltip = "Price of the upgrade in the currency of the player wallet", Min = 0 )
         int32 _upgradePrice{ 0 };
         PROPERTY( Category = "Economy", DisplayName = "Upgrade Objects", Tooltip = "Objects that form the upgrade habitat" )
         vector<CreatureTownPlacement> _listUpgradeObject{};

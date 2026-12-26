@@ -4,6 +4,7 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
+#include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
@@ -307,6 +308,26 @@ SW_TEST_CASE( ScheduleConditionTest, ShorthandCompilesToSharedConditions )
     context._affinity = 5;
     SW_REQUIRE_TRUE( sw::ConditionExpr::compile( "affinity >= 4", "test", expr, noNames ) );
     SW_EXPECT_TRUE( expr.evaluate( world ) ); // 문맥은 복사가 아니라 주소로 든다
+}
+
+/** @brief [ScheduleConditionTest] 시계에서 채운 문맥은 계절 순서까지 알아 날짜 범위를 판정한다 */
+SW_TEST_CASE( ScheduleConditionTest, ClockContextKnowsTheSeasonOrder )
+{
+    sw::WorldClockRules rules;
+    rules._listSeason    = getSeasonOrder();
+    rules._daysPerSeason = 10;
+    sw::WorldClock clock;
+    SW_REQUIRE_TRUE( clock.initialize( rules ) );
+    const sw::ScheduleCondition deadline = readCondition( R"(fromSeason="Summer" fromDay="3")" );
+
+    sw::ScheduleConditionContext context;
+    SW_REQUIRE_TRUE( clock.setTime( 11, 6.0f ) ); // 여름 2 일
+    context.fillFromClock( clock );
+    SW_EXPECT_EQUAL( 2, context._dayOfSeason );
+    SW_EXPECT_FALSE( deadline.matches( context ) );
+    SW_REQUIRE_TRUE( clock.setTime( 12, 6.0f ) );
+    context.fillFromClock( clock );
+    SW_EXPECT_TRUE( deadline.matches( context ) );
 }
 
 SW_TEST_FILE_END()

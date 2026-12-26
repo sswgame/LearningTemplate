@@ -8,6 +8,7 @@
 
 #include "Editor/Common/Commands/Scene/EditorGameObjectCommands.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
@@ -44,24 +45,24 @@ namespace sw::editor
         {
             static void runCreate( const EditorCommandTarget& /*target*/, EditorTransaction& transaction )
             {
-                (void)EditorSceneCommands::create( transaction, editor::getActiveObjectManager(), nullptr ); // 만든 것을 선택한다 — 실패는 편집이 막힌 것이다
+                (void)EditorSceneCommands::create( transaction, editor::EditorSceneUtil::getActiveObjectManager(), nullptr ); // 만든 것을 선택한다 — 실패는 편집이 막힌 것이다
             }
 
             static void runCreateChild( const EditorCommandTarget& target, EditorTransaction& transaction )
             {
-                (void)EditorSceneCommands::create( transaction, editor::getActiveObjectManager(), EditorGameObjectCommands::findTargetObject( target ) ); // 위와 같다
+                (void)EditorSceneCommands::create( transaction, editor::EditorSceneUtil::getActiveObjectManager(), EditorGameObjectCommands::findTargetObject( target ) ); // 위와 같다
             }
 
             static void runCreateFolder( const EditorCommandTarget& /*target*/, EditorTransaction& /*transaction*/ )
             {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager != nullptr )
                     (void)EditorSiblingOrder::createFolder( *pManager, nullptr ); // 편집이 막혔으면 nullptr 이고 아무것도 바뀌지 않는다
             }
 
             static void runCreateFolderInside( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ )
             {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager != nullptr )
                     (void)EditorSiblingOrder::createFolder( *pManager, EditorGameObjectCommands::findTargetObject( target ) ); // 위와 같다
             }
@@ -74,9 +75,9 @@ namespace sw::editor
                 vector<GameObject*> listObject;
                 EditorGameObjectCommands::collectTargetObjects( target, listObject );
                 vector<GameObject*> listCreated;
-                EditorSceneCommands::duplicateObjects( transaction, editor::getActiveObjectManager(), listObject, listCreated ); // 되돌리기 한 단계
+                EditorSceneCommands::duplicateObjects( transaction, editor::EditorSceneUtil::getActiveObjectManager(), listObject, listCreated ); // 되돌리기 한 단계
                 if ( listCreated.empty() == false )
-                    editor::getMainSceneSelection().selectObjects( listCreated, SelectionMode::Replace );
+                    editor::EditorFocusUtil::getMainSceneSelection().selectObjects( listCreated, SelectionMode::Replace );
             }
 
             static void runCopy( const EditorCommandTarget& target )
@@ -89,7 +90,7 @@ namespace sw::editor
             static void runPaste( const EditorCommandTarget& /*target*/, EditorTransaction& transaction )
             {
                 vector<GameObject*> listPasted;
-                EditorSceneCommands::pasteObjects( transaction, editor::getActiveObjectManager(), listPasted ); // 되돌리기 한 단계이고, 붙여 넣은 것을 선택한다
+                EditorSceneCommands::pasteObjects( transaction, editor::EditorSceneUtil::getActiveObjectManager(), listPasted ); // 되돌리기 한 단계이고, 붙여 넣은 것을 선택한다
             }
 
             static bool canPaste( const EditorCommandTarget& /*target*/ ) { return EditorSceneCommands::hasCopiedObjects(); }
@@ -109,7 +110,7 @@ namespace sw::editor
             {
                 // 지금 선택이면 목록을 만들지 않고 캐시한 답을 쓴다 — 켜짐 검사는 프레임마다 돈다
                 if ( target._listSelectedID.empty() )
-                    return editor::getActiveObjectManager() != nullptr && editor::getMainSceneSelection().hasParentedSelectedObject();
+                    return editor::EditorSceneUtil::getActiveObjectManager() != nullptr && editor::EditorFocusUtil::getMainSceneSelection().hasParentedSelectedObject();
                 vector<GameObject*> listObject;
                 EditorGameObjectCommands::collectTargetObjects( target, listObject );
                 for ( const GameObject* pObject : listObject )
@@ -124,15 +125,15 @@ namespace sw::editor
             {
                 vector<GameObject*> listObject;
                 EditorGameObjectCommands::collectTargetObjects( target, listObject );
-                (void)EditorSceneCommands::destroyObjects( transaction, editor::getActiveObjectManager(), listObject ); // 되돌리기 한 단계
-                editor::getMainSceneSelection().clearObjectSelection();
+                (void)EditorSceneCommands::destroyObjects( transaction, editor::EditorSceneUtil::getActiveObjectManager(), listObject ); // 되돌리기 한 단계
+                editor::EditorFocusUtil::getMainSceneSelection().clearObjectSelection();
             }
 
             static bool hasSingleTargetObject( const EditorCommandTarget& target ) { return EditorGameObjectCommands::findTargetObject( target ) != nullptr; }
 
             static void runCreateHere( const EditorCommandTarget& target, EditorTransaction& transaction )
             {
-                GameObject* pCreated = EditorSceneCommands::create( transaction, editor::getActiveObjectManager(), nullptr );
+                GameObject* pCreated = EditorSceneCommands::create( transaction, editor::EditorSceneUtil::getActiveObjectManager(), nullptr );
                 if ( pCreated != nullptr && target._bHasWorldPosition )
                     EditorSceneCommands::applyLocalTransform( pCreated, target._worldPosition, float3{}, float3{ 1.0f, 1.0f, 1.0f } );
             }
@@ -141,7 +142,7 @@ namespace sw::editor
             {
                 GameObject* pOwner = nullptr;
                 if ( EditorGameObjectCommands::findTargetComponent( target, pOwner ) != nullptr )
-                    editor::getMainSceneSelection().selectObject( pOwner, SelectionMode::Replace );
+                    editor::EditorFocusUtil::getMainSceneSelection().selectObject( pOwner, SelectionMode::Replace );
             }
 
             static void runRemoveComponent( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ )
@@ -246,36 +247,36 @@ namespace sw::editor
     void EditorGameObjectCommands::collectTargetObjects( const EditorCommandTarget& target, vector<GameObject*>& outListObject )
     {
         outListObject.clear();
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
         if ( target._listSelectedID.empty() )
         {
-            editor::getMainSceneSelection().getSelectedObjects( outListObject );
+            editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( outListObject );
             return;
         }
-        editor::collectObjectsByID( *pManager, target._listSelectedID, outListObject );
+        editor::EditorSceneUtil::collectObjectsByID( *pManager, target._listSelectedID, outListObject );
     }
 
     GameObject* EditorGameObjectCommands::findTargetObject( const EditorCommandTarget& target )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return nullptr;
         if ( target._hoveredID != 0 )
             return pManager->findGameObjectByID( target._hoveredID );
-        return editor::getMainSceneSelection().getPrimaryObject();
+        return editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
     }
 
     const GameObject* EditorGameObjectCommands::findEditorCameraObject()
     {
-        const CameraComponent* pEditorCamera = EditorCamera::find( editor::getActiveScene() );
+        const CameraComponent* pEditorCamera = EditorCamera::find( editor::EditorSceneUtil::getActiveScene() );
         return pEditorCamera != nullptr ? &pEditorCamera->getOwner() : nullptr;
     }
 
     void EditorGameObjectCommands::moveTargetStep( const EditorCommandTarget& target, StepDirection direction )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         GameObject*        pObject  = findTargetObject( target );
         if ( pManager != nullptr && pObject != nullptr )
             (void)EditorSiblingOrder::moveStep( *pManager, pObject, direction, findEditorCameraObject() ); // 끝이면 아무것도 하지 않는다
@@ -289,7 +290,7 @@ namespace sw::editor
         // 컴포넌트 id 만 든다(포인터를 프레임 넘어 들지 않는다) — 메뉴를 고르는 순간 주인을 찾는다.
         // 메뉴는 대개 인스펙터가 보이는 오브젝트(메인 선택)의 컴포넌트다. 거기서 먼저 찾는다 — 켜짐 검사가 메뉴가 열린 동안 프레임마다 명령 수만큼 불러 씬 전체 훑기가 곱해진다.
         Component* pSelectedComponent = nullptr;
-        pOutOwner                     = editor::getMainSceneSelection().findSelectedObject( [&]( const GameObject& object )
+        pOutOwner                     = editor::EditorFocusUtil::getMainSceneSelection().findSelectedObject( [&]( const GameObject& object )
         {
             pSelectedComponent = object.findComponentByID( target._hoveredID );
             return pSelectedComponent != nullptr;
@@ -297,8 +298,8 @@ namespace sw::editor
         if ( pOutOwner != nullptr )
             return pSelectedComponent;
         // 메인 씬 다음에 인스펙터가 겨눈 씬(미리보기 창)을 본다 — 미리보기 카드도 같은 컴포넌트 메뉴다.
-        const Scene*             pFocusedScene = editor::getFocusedScene();
-        GameObjectManager* const arrManager[]  = { editor::getActiveObjectManager(), Scene::findObjectManager( pFocusedScene ) };
+        const Scene*             pFocusedScene = editor::EditorFocusUtil::getFocusedScene();
+        GameObjectManager* const arrManager[]  = { editor::EditorSceneUtil::getActiveObjectManager(), Scene::findObjectManager( pFocusedScene ) };
         Component*               pFound        = nullptr;
         for ( GameObjectManager* pManager : arrManager )
         {
@@ -342,7 +343,7 @@ namespace sw::editor
     {
         // 켜짐 검사는 메뉴 · 단축키 표가 프레임마다 부른다. 대상이 지금 선택이면 목록을 만들지 않고 묻는다(`collectTargetObjects` 와 같은 판정).
         if ( target._listSelectedID.empty() )
-            return editor::getActiveObjectManager() != nullptr && editor::getMainSceneSelection().hasLiveSelectedObject();
+            return editor::EditorSceneUtil::getActiveObjectManager() != nullptr && editor::EditorFocusUtil::getMainSceneSelection().hasLiveSelectedObject();
         vector<GameObject*> listObject;
         collectTargetObjects( target, listObject );
         return listObject.empty() == false;
@@ -382,7 +383,7 @@ namespace sw::editor
         {
             static DevCommandResult runSelectType( const vector<string>& listArgument )
             {
-                GameObjectManager* pManager               = editor::getActiveObjectManager();
+                GameObjectManager* pManager               = editor::EditorSceneUtil::getActiveObjectManager();
                 const bool         bInvalidSpawnArguments = pManager == nullptr;
                 if ( bInvalidSpawnArguments )
                     return DevCommandFailure::invalidArguments();
@@ -394,13 +395,33 @@ namespace sw::editor
                 return DevCommandReply::okFormat( "selected %#", EditorSceneCommands::selectObjects( listObject ) );
             }
 
+            /** @brief 고른 오브젝트가 저마다 자신을 넣어 `count` 개가 되게 복제하고(되돌리기 한 단계) 원본과 사본을 모두 고릅니다. 큰 씬을 명령으로 짓는 부하 시나리오의 입력입니다. */
+            static DevCommandResult runSelectMultiply( const vector<string>& listArgument )
+            {
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
+                int32              count    = 0;
+                if ( pManager == nullptr || DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 2, MathUtil::kMaxInt32, count ) == false )
+                    return DevCommandFailure::invalidArguments();
+                vector<GameObject*> listSource;
+                editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( listSource );
+                vector<GameObject*> listObject = listSource;
+                vector<GameObject*> listCreated;
+                EditorTransaction   transaction;
+                for ( int32 copyIndex = 1; copyIndex < count; ++copyIndex )
+                {
+                    EditorSceneCommands::duplicateObjects( transaction, pManager, listSource, listCreated );
+                    listObject.insert( listObject.end(), listCreated.begin(), listCreated.end() );
+                }
+                return DevCommandReply::okOrFailureFormat( listObject.size() > listSource.size(), "selected %#", EditorSceneCommands::selectObjects( listObject ) );
+            }
+
             /** @brief 고른 오브젝트마다 컴포넌트 하나를 추가하고 되돌리기를 하나씩 남깁니다. 시나리오가 테스트 컴포넌트를 추가하므로 "Add Component" 메뉴에서 숨긴 타입(`HideInMenu`)도 받습니다. */
             static DevCommandResult runAddComponent( const vector<string>& listArgument )
             {
                 // 사람이 인스펙터의 "Add Component" 로 하는 일과 같다. 대상 창의 선택에 추가하고, 미리보기 창이면 기록도 그 창의 스택에 남긴다.
                 uint32            addedCount{ 0 };
                 EditorTransaction transaction; // 선택 모두에 더한 것이 되돌리기 한 단계다(이름은 더하기 기록의 것). 고른 것이 없으면 0 개라 실패로 답한다
-                for ( GameObject* pObject : editor::getFocusedSelectedObjects() )
+                for ( GameObject* pObject : editor::EditorFocusUtil::getFocusedSelectedObjects() )
                 {
                     if ( EditorSceneCommands::addComponent( transaction, pObject, hashed_string( listArgument[0] ) ) != nullptr )
                         ++addedCount;
@@ -410,7 +431,7 @@ namespace sw::editor
 
             static DevCommandResult runSelectTag( const vector<string>& listArgument )
             {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::invalidArguments();
                 // 선언되지 않은 태그는 어느 오브젝트에도 붙을 수 없다 — 아무것도 고르지 않고(고른 것을 비운다) 답에 그 까닭을 적는다.
@@ -427,6 +448,8 @@ namespace sw::editor
 
     SW_DEV_COMMAND( SelectType, "select.type", "select.type <ComponentType>", "Select every object with that component type (or a derived one)",
                     &EditorGameObjectConsoleInternal::runSelectType );
+    SW_DEV_COMMAND( SelectMultiply, "select.multiply", "select.multiply <count>", "Duplicate every selected object until each has count copies (itself included) and select them all",
+                    &EditorGameObjectConsoleInternal::runSelectMultiply );
     SW_DEV_COMMAND( AddComponent, "component.add", "component.add <ComponentType>", "Add a component to every selected object (hidden test types too)",
                     &EditorGameObjectConsoleInternal::runAddComponent );
     SW_DEV_COMMAND( SelectTag, "select.tag", "select.tag <Tag>", "Select every object with that tag (or a child tag)", &EditorGameObjectConsoleInternal::runSelectTag );

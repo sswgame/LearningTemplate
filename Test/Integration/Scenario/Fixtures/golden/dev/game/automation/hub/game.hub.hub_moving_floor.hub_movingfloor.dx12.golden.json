@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/hub/hub_moving_floor.scenario.xml",
+    "backend": "dx12",
+    "platform": "windows",
+    "commit": "d5ac6a9d12abde7e25bebc548cd6bf996d21b35a-dirty",
+    "recordedUnixMs": 1798303367160,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

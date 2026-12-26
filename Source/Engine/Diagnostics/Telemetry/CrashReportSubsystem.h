@@ -18,7 +18,7 @@
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Diagnostics/Telemetry/ConsentSettingListener.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -68,6 +68,61 @@ namespace sw
         CrashReportState _state{ CrashReportState::Local };
     };
 
+    /** @brief 매니페스트 `files` 의 원소 하나입니다. */
+    REFLECT()
+    struct CrashReportFileEntry
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "name" )
+        string _name;
+        PROPERTY( Name = "bytes" )
+        uint64 _bytes{ 0 };
+    };
+
+    /**
+     * @brief 묶음의 매니페스트(`manifest.json`) 스키마입니다. 파이썬 도구도 같은 키로 읽고 쓴다(`CrashReportManifestKey`).
+     * @details 보고 프로세스는 엔진 없이 읽으므로(`ScopedStartupTypeRegistry`) 칸은 내장 형식뿐이다. 객체 · 배열 칸은 원문(`RawJSON`)이고, 모르는 상태 이름은 Local 로 본다.
+     */
+    REFLECT()
+    struct CrashReportManifest
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "schema" )
+        uint32 _schema{ 1 };
+        PROPERTY( Required, Name = "session" )
+        string _session;
+        PROPERTY( Required, Name = "crashTime" )
+        uint64 _crashTime{ 0 }; ///< 크래시 파일 시각(초)
+        PROPERTY( Name = "bundledBy" )
+        string _bundledBy; ///< 묶은 실행의 세션
+        PROPERTY( Name = "context", RawJSON )
+        string _context; ///< 컨텍스트 파일의 `키 : 값` 줄
+        PROPERTY( Name = "reason" )
+        string _reason;
+        PROPERTY( Name = "buildID" )
+        string _buildID;
+        PROPERTY( Name = "build" )
+        string _build;
+        PROPERTY( Name = "platform" )
+        string _platform;
+        PROPERTY( Name = "rhi" )
+        string _rhi;
+        PROPERTY( Name = "gpu" )
+        string _gpu;
+        PROPERTY( Name = "system", RawJSON )
+        string _system; ///< 묶은 기계의 사양
+        PROPERTY( Name = "files", RawJSON )
+        string _files; ///< 묶은 파일(`CrashReportFileEntry` 배열)
+        PROPERTY( Name = "breadcrumbCount" )
+        uint32 _breadcrumbCount{ 0 };
+        PROPERTY( Required, Name = "attempts" )
+        uint32 _attempts{ 0 };
+        PROPERTY( Name = "state" )
+        string _state; ///< `toString( CrashReportState )`
+    };
+
     /**
      * @class CrashReportSubsystem
      * @brief 엔진 서비스입니다(`game::findSubsystem<CrashReportSubsystem>()`). 클라이언트는 `CrashReportStartupSubsystem`, 전용 서버는 `ServerApp` 이 세우고 지난 크래시를 묶습니다.
@@ -81,7 +136,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. 초기화 · 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)만 컬렉션이 정한다. */
-        SW_SUBSYSTEM_NAME( "CrashReport" );
+        SW_SUBSYSTEM_NAME( "CrashReport", MemoryTag::EngineMisc );
 
         static constexpr const utf8* kConsentSettingID = "telemetry.crashReports";
         /** @brief 보고 프로세스를 띄우는 명령줄 키입니다 — `ArgumentList.xxx` 의 CRASH_REPORTER 철자(`-crash-reporter=<폴더>`). */
@@ -163,7 +218,7 @@ namespace sw
     class SW_API CrashReportStartupSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "CrashReportStartup" );
+        SW_SUBSYSTEM_NAME( "CrashReportStartup", MemoryTag::EngineMisc );
 
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;

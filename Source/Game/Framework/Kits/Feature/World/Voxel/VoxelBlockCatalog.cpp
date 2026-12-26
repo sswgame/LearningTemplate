@@ -20,7 +20,7 @@ namespace sw
         };
     } // namespace
 
-    VoxelCoord getVoxelFaceOffset( VoxelFace face )
+    VoxelCoord VoxelCoord::getFaceOffset( VoxelFace face )
     {
         switch ( face )
         {
@@ -124,7 +124,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&VoxelBlockCatalog::loadBlock>( "Block" ),
         };
-        // 얻는 블록(`drop`)이 같은 카탈로그의 블록인지는 참조 표(`datacatalogreferences.xml`)가 본다 — 틀리면 카탈로그 읽기와 쿠킹이 실패한다.
+        // 얻는 블록(`drop`)이 같은 카탈로그의 블록인지는 참조 표(`data_catalog_references.xml`)가 본다 — 틀리면 카탈로그 읽기와 쿠킹이 실패한다.
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 

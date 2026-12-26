@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  채널 대기열(기다리는 쪽) — `channel_queue_first` 의 짝. 찬 채널에 들어가려 하면 줄을 서고(앉은 채널 1 은 그대로), 자리가 나면 서버가 옮긴다.
+-->
+<Scenario name="game.testbed.netpair.channel_queue_second" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<Launch variable="gv_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 2"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.Channel" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.channel enter 2"/>
+	<WaitUntil watch="Hub.ChannelResult" is="Queued" timeoutWall="30"/>
+	<Expect watch="Hub.Channel" equals="1"/>
+	<DevCommand line="hub.online.servicestatus"/>
+	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.Channel" equals="2" timeoutWall="90"/>
+	<Expect watch="Hub.ChannelResult" is="Queued"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

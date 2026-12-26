@@ -6,12 +6,13 @@
  *          (`Game_Client_MonsterCollector` 의 `MonsterCollectorViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          전투는 명령 하나가 라운드 하나다(야생 쪽은 기대 피해가 가장 큰 기술을 쓴다). 쓰러진 개체를 바꾸는 동안은 교체 명령만 받는다. 쉼터에서는 파티를 회복하고 볼을 채운다.
  *          정한 수를 잡으면 승리, 파티가 모두 쓰러지면 패배다. 판이 끝나면 `_resultHold` 뒤 미니게임을 끝내고(디렉터 계약 ③) 잡은 수만큼의 보상을 결과 값으로 낸다.
- *          장르 완결 루프 시나리오: `dev/automation/monster_collector/monster_collector_slice.scenario.xml`.
+ *          장르 완결 루프 시나리오: `dev/game/automation/monster_collector/monster_collector_slice.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
@@ -144,6 +145,7 @@ namespace sw
         /** @brief 슬롯이 가득 차 못 배운 기술(전투 알림 `MoveLearnBlocked`)을 파티의 그 개체가 @p moveSlot 칸을 잊고 배우게 합니다. 걷는 단계가 아니거나 기다리는 기술이 없거나 슬롯이 범위 밖이면 false 입니다. */
         [[nodiscard]] bool submitReplaceMove( int32 moveSlot );
         /** @brief 못 배워 `submitReplaceMove` 를 기다리는 기술이 있으면 true 입니다. */
+        FUNCTION( Watch = "MonsterCollector.PendingMove", Tooltip = "1 while a move blocked by full slots waits for ReplaceMove or skip" )
         bool hasPendingMove() const { return _listPendingMove.empty() == false; }
         /** @brief 기다리는 맨 앞 기술을 배우지 않고 버립니다(포켓몬의 "배우지 않는다"). 다음 기술이 있으면 그것이 앞으로 옵니다. 걷는 단계가 아니거나 기다리는 기술이 없으면 false 입니다. */
         [[nodiscard]] bool submitSkipMove();
@@ -174,9 +176,21 @@ namespace sw
         /** @brief 야생 상대의 HP 입니다. 전투 중이 아니면 0 입니다. */
         FUNCTION( Watch = "MonsterCollector.FoeHP", Tooltip = "HP of the wild monster (0 outside a battle)" )
         int32 getFoeHP() const;
-        int32 getRemainingBallCount() const { return _remainingBallCount; }
-        int32 getCaptureCount() const { return _captureCount; }
-        int32 getCaptureGoal() const { return _captureGoal; }
+        /** @brief 감시 값: 첫 상대 자리의 스피드 단계(−6..+6)입니다. 전투 중이 아니면 0 입니다. */
+        FUNCTION( Watch = "MonsterCollector.FoeSpeedStage", Tooltip = "Speed stage of the first opposing monster (0 outside a battle)" )
+        int32 getFoeSpeedStage() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().getStage( MonsterBattle::kFoeTeam, MonsterStat::Speed ) : 0; }
+        /** @brief 감시 값: 첫 플레이어 자리에 나선 파티 순서입니다. 전투 중이 아니면 0 입니다. */
+        FUNCTION( Watch = "MonsterCollector.ActiveIndex", Tooltip = "Party index of the monster in the first player slot (0 outside a battle)" )
+        int32 getActiveIndex() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().getActiveIndex( MonsterBattle::kPlayerTeam ) : 0; }
+        /** @brief 감시 값: 명령을 받는 개체의 첫 기술 칸에 남은 PP 입니다. 판이 열리기 전이면 빈 값입니다. */
+        FUNCTION( Watch = "MonsterCollector.LeadPP", Tooltip = "PP left in the first move slot of the monster that takes the commands" )
+        optional<int32> findLeadPP() const;
+        /** @brief 감시 값: 명령을 받는 개체의 종 id 입니다. 판이 열리기 전이면 빈 값입니다. */
+        FUNCTION( Watch = "MonsterCollector.LeadSpecies", Tooltip = "Species id of the monster that takes the commands" )
+        optional<string> findLeadSpecies() const;
+        int32            getRemainingBallCount() const { return _remainingBallCount; }
+        int32            getCaptureCount() const { return _captureCount; }
+        int32            getCaptureGoal() const { return _captureGoal; }
         /** @brief 파티 개체 수입니다. 열린 판에서만 부른다. */
         int32 getPartySize() const { return static_cast<int32>( getStorage().getParty().size() ); }
         /** @brief 파티 맨 앞 개체의 총 경험치입니다. 열린 판에서만 부른다(열린 판의 파티는 비지 않는다). */
@@ -262,8 +276,8 @@ namespace sw
         void evolveParty();
         /** @brief 파티의 @p member 진화를 @p context 계기로 시작합니다. 맞는 분기가 없으면 false 입니다. */
         [[nodiscard]] bool startEvolution( int32 member, const EvolutionContext& context );
-        /** @brief 기다리는 진화를 @p targetID 로 확인합니다. 이제 조건이 안 맞으면 취소하고 false 입니다. */
-        bool completeEvolution( const hashed_string& targetID );
+        /** @brief 기다리는 진화를 @p targetID 로 확인합니다. 이제 조건이 안 맞으면 취소하고 false 입니다. 부르는 쪽이 `_pendingEvolution` 의 원소를 주고 본문이 그 목록을 비우므로 값으로 받습니다. */
+        bool completeEvolution( hashed_string targetID );
         /** @brief 파티의 @p member 를 @p speciesID 로 바꾸고 슬롯이 차 막힌 기술을 기다림에 더합니다. */
         [[nodiscard]] bool evolveMember( int32 member, const hashed_string& speciesID );
         /** @brief 못 배운 기술을 기다림에 더합니다. 이미 기다리면 그대로입니다. */

@@ -3,19 +3,22 @@
 #include "pch.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/ScopedDisallowDiskIO.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
+#include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAssetReferenceFields )
 
@@ -23,7 +26,7 @@ using namespace sw;
 
 /**
  * @brief [AssetReferenceFieldsTest] 소스 트리 기동이 EngineDev 의 참조 칸 표(`ProjectDevSettings`)도 읽어 두어, 디스크 IO 를 막은 구간에서 처음 불러도 단언이 없다
- * @details 변이: 표의 기동 등록자가 사슬에 붙지 않거나(EngineDev 이미지의 정적 초기화가 엔진 기동 뒤) `getProjectRules` 가 디스크를 읽으면 진다.
+ * @details 변이: 표의 기동 등록자가 사슬에 붙지 않거나(EngineDev 이미지의 정적 초기화가 엔진 기동 뒤) `getLoaded` 가 디스크를 읽으면 진다.
  */
 SW_TEST_CASE( AssetReferenceFieldsTest, ProjectRulesReadWithoutDiskIO )
 {
@@ -31,7 +34,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ProjectRulesReadWithoutDiskIO )
     const test::ScopedAssertCapture capture;
     {
         const ScopedDisallowDiskIO forbidden;
-        SW_EXPECT_FALSE( AssetReferenceFields::getProjectRules().getDomains().empty() );
+        SW_EXPECT_FALSE( AssetReferenceFields::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() ).getDomains().empty() );
     }
     SW_EXPECT_EQUAL( 0u, capture.getCount() );
 }
@@ -74,17 +77,20 @@ SW_TEST_CASE( AssetReferenceFieldsTest, FailedReloadKeepsThePreviousRules )
     SW_REQUIRE_TRUE( params.isField( "_materialPath" ) );
     const vector<string> listDomainBefore = params.getDomains();
 
-    // 칸 목록 · 정체성 규칙 · 엔진 설정은 저장소 것을 쓰고, 생성 표만 꼴이 틀린 프로젝트
+    // 칸 목록 · 정체성 규칙은 저장소 것을 쓰고, 생성 표만 꼴이 틀린 프로젝트
     const AbsolutePath root = test::makeScratchPath( "project" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "Config/Dev" ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "Config/Engine" ) ).has_value() );
-    for ( const utf8* pFile : { AssetReferenceFields::kConfigFile, AssetIdentityRules::kConfigFile, AssetReferenceFields::kEngineConfigFile } )
+    for ( const utf8* pFile : { AssetReferenceFields::kConfigFile, AssetIdentityRules::kConfigFile } )
     {
         SW_REQUIRE_TRUE( FileUtil::copyFile( ProcessRoots::get()._project.join( pFile ), root.join( pFile ) ).has_value() );
     }
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( config::kDirBuild ).join( config::kDirCacheName ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( AssetReferenceFields::kGeneratedFile ), string_view{ "{}" } ).has_value() );
 
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_EXPECT_FALSE( params.load( root ) );
+    // 빈 칸 이름은 모든 이름 없는 속성을 경로로 본다 — 표째 거절한다
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( AssetReferenceFields::kGeneratedFile ), string_view{ R"({ "listOwner": [ { "owner": "Engine", "listField": [ "mesh", "" ] } ] })" } ).has_value() );
     SW_EXPECT_LOG( "AssetReferenceFields.GeneratedInvalid" );
     SW_EXPECT_FALSE( params.load( root ) );
     SW_EXPECT_TRUE( params.isField( "_materialPath" ) );
@@ -96,9 +102,9 @@ SW_TEST_CASE( AssetReferenceFieldsTest, CatalogEntryBaseReferencesTheFileOnly )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
-    const vector<string> listPath = extractPaths( params, R"(<Root><Item _base="common/data/common.items.xml#helmet_knight"/><Item _base="helmet_knight"/></Root>)", AssetReferenceSyntax::XML );
+    const vector<string> listPath = extractPaths( params, R"(<Root><Item _base="common/definitions/catalogs/common.items.xml#helmet_knight"/><Item _base="helmet_knight"/></Root>)", AssetReferenceSyntax::XML );
     SW_REQUIRE_EQUAL( listPath.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( listPath[0], string( "common/data/common.items.xml" ) );
+    SW_EXPECT_EQUAL( listPath[0], string( "common/definitions/catalogs/common.items.xml" ) );
 }
 
 /**
@@ -150,7 +156,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ExtractsJSONAndCMake )
 
 /**
  * @brief [AssetReferenceFieldsTest] 임포트 산출물(원본과 같은 콘텐츠 경로)은 그 파일이 있어야 있고, 원본이 있다는 것만으로는 통과하지 않는지 검증. 실행마다의 사본(`scratch/`)은 검사하지 않는다
- * @details 음성 대조: 원본으로 풀던 판은 원본(`knight.glb`)이 있으면 그 옆 폴더의 없는 이름(`knight/typo.material`)도 통과시켰다(감시자 6차).
+ * @details 음성 대조: 원본으로 풀던 판은 원본(`knight.glb`)이 있으면 그 산출물 자리의 없는 이름(`materials/…/knight/typo.material`)도 통과시켰다(감시자 6차).
  */
 SW_TEST_CASE( AssetReferenceFieldsTest, ImportedOutputsResolveOnlyWhenTheyExist )
 {
@@ -159,14 +165,14 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ImportedOutputsResolveOnlyWhenTheyExist 
     AssetIDSet assets;
     assets.addFile( "raw/common/models/kaykit/knight/knight.glb" );
     assets.addFile( "common/models/kaykit/knight/knight.mesh" );
-    assets.addFile( "common/models/kaykit/knight/knight/clips/idle.animclip" );
+    assets.addFile( "common/animation/kaykit/knight/knight/idle.animclip" );
     SW_EXPECT_TRUE( assets.contains( "common/models/kaykit/knight/knight.mesh" ) );
-    SW_EXPECT_TRUE( assets.contains( "common/models/kaykit/knight/knight/clips" ) ); // 옆 폴더
+    SW_EXPECT_TRUE( assets.contains( "common/animation/kaykit/knight/knight" ) );       // 형식 폴더
     SW_EXPECT_TRUE( assets.contains( "common/models" ) );                               // 콘텐츠 폴더
     SW_EXPECT_TRUE( assets.contains( "raw/common/models" ) );                           // 원본 폴더
-    SW_EXPECT_FALSE( assets.contains( "common/models/kaykit/knight/knight/typo.material" ) ); // 원본은 있지만 산출물이 없다
-    SW_EXPECT_FALSE( assets.contains( "common/models/kaykit/knight/knight/knight.skeleton.xml" ) );
-    SW_EXPECT_FALSE( assets.contains( "common/models/kaykit/rogue.mesh" ) );
+    SW_EXPECT_FALSE( assets.contains( "common/materials/kaykit/knight/knight/typo.material" ) ); // 원본은 있지만 산출물이 없다
+    SW_EXPECT_FALSE( assets.contains( "common/rigs/kaykit/knight/knight/knight.skeleton.xml" ) );
+    SW_EXPECT_FALSE( assets.contains( "common/models/kaykit/adventurers/rogue.mesh" ) );
     SW_EXPECT_FALSE( params.isChecked( "scratch/assetmanage/probe.material" ) );
     // 산출물과 손 머티리얼은 id 로 갈리지 않는다 — 부르는 쪽이 이름 판정과 디스크 정체성(`isImportOutput`)을 함께 묻는다
     SW_EXPECT_TRUE( params.isReferrer( "common/materials/kaykit/knight/knight/a.material" ) );
@@ -254,9 +260,9 @@ SW_TEST_CASE( AssetReferenceFieldsTest, RewritesPathsLongerThanAFixedBuffer )
     newSource += join( "/models/stone.glb" );
     const vector<AssetReferenceRewriteRule> listRule = params.makeRewriteRules( oldSource, newSource, false );
     const string                            mesh     = join( "/models/stone" ); // 산출물은 원본과 같은 콘텐츠 경로다
-    SW_EXPECT_TRUE( std::any_of( listRule.begin(), listRule.end(), [&mesh]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == mesh; } ) );
+    SW_EXPECT_TRUE( ContainerUtil::containsIf( listRule, [&mesh]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == mesh; } ) );
     const string material = join( "/materials/stone" ); // 머티리얼은 형식 폴더의 같은 상대 경로다
-    SW_EXPECT_TRUE( std::any_of( listRule.begin(), listRule.end(), [&material]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == material; } ) );
+    SW_EXPECT_TRUE( ContainerUtil::containsIf( listRule, [&material]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == material; } ) );
 }
 
 /**
@@ -284,6 +290,38 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesResolveThroughTheIndexAndA
 
     SW_EXPECT_EQUAL( params.rewrite( text, AssetReferenceSyntax::XML, params.makeRewriteRules( "game/x/a.material", "game/y/b.material", false ) ), 0u );
     SW_EXPECT_TRUE( text.find( "guid:0000000000000000000000000000f1e1" ) != string::npos );
+}
+
+/**
+ * @brief [AssetReferenceFieldsTest] 글 칸(`_listTagAttribute` — 시나리오 `Launch.value` · `DevCommand.line`)의 `guid:` 낱말도 참조다. 색인이 푼 경로를 내고, 색인에 없으면 글 그대로라 "없는 경로" 로 잡힌다
+ * @details 변이: 글 칸에서 `guid:` 를 건너뛰면 참조가 하나도 나오지 않는다 — 검사가 끊긴 정체성을 못 잡고 쿠킹이 그 에셋을 따라가지 않는다.
+ */
+SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesInTagAttributesAreFollowed )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
+    const AssetGUID         guid = *AssetGUID::tryParse( "0000000000000000000000000000f1e2" );
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "game/x/maps/a.scene.xml" } } } );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
+
+    constexpr string_view kText    = "<Scenario>\n"
+                                     "  <Launch variable=\"gv_firstScene\" value=\"guid:0000000000000000000000000000f1e2\"/>\n"
+                                     "  <DevCommand line=\"netplay.start dedicated 1 scene=guid:0000000000000000000000000000f1e2\"/>\n"
+                                     "  <ExpectLog id=\"Scene.Opened\" contains=\"'guid:0000000000000000000000000000f1e2' (2 objects)\" count=\"1\"/>\n"
+                                     "  <DevCommand line=\"scene.open guid:0000000000000000000000000000dead\"/>\n"
+                                     "  <GimmickNodeDesc _kind=\"Spawner\" _params=\"maxCount=3; prefab=guid:0000000000000000000000000000f1e2; offset=0 1 0\"/>\n"
+                                     "</Scenario>\n";
+    const vector<string>  listPath = extractPaths( params, kText, AssetReferenceSyntax::XML );
+    SW_REQUIRE_EQUAL( listPath.size(), static_cast<size_t>( 5 ) );
+    SW_EXPECT_EQUAL( listPath[4], string( "game/x/maps/a.scene.xml" ) ); // 기믹 노드 매개변수 — 못 보면 쿠킹이 스폰할 프리팹을 팩에서 뺀다
+    SW_EXPECT_EQUAL( listPath[0], string( "game/x/maps/a.scene.xml" ) );
+    SW_EXPECT_EQUAL( listPath[1], string( "game/x/maps/a.scene.xml" ) ); // `=` 뒤의 낱말
+    SW_EXPECT_EQUAL( listPath[2], string( "game/x/maps/a.scene.xml" ) ); // 따옴표 안의 낱말
+    SW_EXPECT_EQUAL( listPath[3], string( "guid:0000000000000000000000000000dead" ) );
+    AssetIDSet assets;
+    assets.addFile( "game/x/maps/a.scene.xml" );
+    SW_EXPECT_FALSE( assets.contains( listPath[3] ) );
 }
 
 /**
@@ -416,6 +454,12 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedUndeclaredCasesMatchThePythonTool 
             SW_EXPECT_EQUAL( listValue[index]._value, expected.at( index ).get( "_value" ).asString() );
         }
     }
+}
+
+/** @brief [AssetReferenceFieldsTest] 참조 칸 생성 표는 읽고 쓰고 다시 읽어도 키 · 값이 같다 */
+SW_TEST_CASE( AssetReferenceFieldsTest, GeneratedTableSurvivesRewrite )
+{
+    FormatRoundTripTestUtil::expectJSONSurvivesRewrite( "sw::AssetReferenceFieldTable", R"({ "_generated": "tool", "listOwner": [ { "owner": "sw::Mesh", "listField": [ "_path" ], "listWriteTargetField": [ "_out" ] } ] })" );
 }
 
 SW_TEST_FILE_END()

@@ -413,7 +413,7 @@ namespace sw
                 // 잠든다고 알린 뒤에 큐를 본다(아래 술어). 생산자는 넣은 뒤 이 값을 보므로 둘 중 하나는 상대를 본다.
                 _bWorkerSleeping.store( true, std::memory_order_seq_cst );
                 std::atomic_thread_fence( std::memory_order_seq_cst );
-                _cv.wait_for( lock, std::chrono::milliseconds( 5 ), [this]
+                _cv.wait_for( lock, Duration::fromMilliseconds( 5 ), [this]
                 {
                     return _bIsRunning.load( std::memory_order_relaxed ) == false || _pQueue->empty() == false;
                 } );
@@ -525,15 +525,8 @@ namespace sw
         if ( t_reentryDepth.deviceWrite > 0 )
         {
             // 출력 장치가 `write` 안에서 로그를 남겼다 — 장치의 락과 이 줄이 되돌아갈 `write` 가 맞물려 멈추므로 장치를 거치지 않고 stderr 로 바로 쓴다.
-            utf8 arrLine[constant::buffer::kMax32]{};
-            formatTruncated( arrLine, sizeof( arrLine ), "%#", event._line );
-            (void)std::fputs( "[Logger] Log written from inside a log output, redirected to stderr: ", stderr );
-            (void)std::fputs( event._pMessage != nullptr ? event._pMessage : "", stderr );
-            (void)std::fputs( " -> ", stderr );
-            (void)std::fputs( event._pFile != nullptr ? event._pFile : "", stderr );
-            (void)std::fputs( ":", stderr );
-            (void)std::fputs( arrLine, stderr );
-            (void)std::fputs( "\n", stderr );
+            internal::LowLevelReportUtil::writeStandardError( "[Logger] Log written from inside a log output, redirected to stderr: %s -> %s:%d\n", event._pMessage != nullptr ? event._pMessage : "",
+                                                              event._pFile != nullptr ? event._pFile : "", event._line );
             return;
         }
         // 잠금은 잎 잠금이다(결정 5-3) — 쥔 채 남긴 로그는 그 잠금을 다시 잡는 백엔드 · 장치 · 리스너와 맞물려 멈출 수 있다.

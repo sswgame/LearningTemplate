@@ -2,7 +2,7 @@
 
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
@@ -134,8 +134,6 @@ namespace sw
 
             /** @brief 컴퓨트 스테이지에만 넣는 매크로입니다(binding.hlsli "텍스처 읽기" 절의 RW 자원 스위치). FXC 와 그 명령줄 인자(`makeCommandLineArguments`)가 함께 쓴다. */
             static constexpr const utf8* kComputeStageMacro = "SW_STAGE_COMPUTE";
-            /** @brief FXC 가 셰이더에 넣는 백엔드 매크로 이름입니다(값은 1). */
-            static constexpr const utf8* kFxcBackendMacro = "DX11";
             /** @brief 웨이브 연산이 없는 형식(`ShaderTargetFormatInfo::_bNoWaveOperations`)에 컴파일러가 늘 넣는 능력 매크로입니다(값은 1). 셰이더는 API 이름 대신 이 매크로로 가른다. */
             static constexpr const utf8* kNoWaveOperationsMacro = "SW_NO_WAVE_OPS";
 
@@ -150,6 +148,9 @@ namespace sw
             static constexpr const utf8* kArrTintArgument[] = { "--format", "wgsl", "--allow-non-uniform-derivatives", "true" };
 
 #if defined( SW_PLATFORM_WINDOWS )
+            /** @brief FXC 가 셰이더에 넣는 백엔드 매크로 이름입니다(값은 1). */
+            static constexpr const utf8* kFxcBackendMacro = "DX11";
+
             /** @brief FXC 컴파일 플래그 하나와 같은 뜻의 fxc.exe 인자입니다. 플래그는 이 표에서만 만든다. 명령줄 확인(`py -3 -m Scripts shader-syntax-check`)이 같은 표를 읽어야 엔진과 같은 컴파일이 된다. */
             struct FxcFlagArgument
             {
@@ -298,7 +299,7 @@ namespace sw
                 {
                     const uint32 remaining = _refCount.fetch_sub( 1 ) - 1;
                     if ( remaining == 0 )
-                        sw_delete( this );
+                        Memory::destroy( this );
                     return static_cast<ULONG>( remaining );
                 }
 
@@ -320,23 +321,6 @@ namespace sw
                 const ShaderIncludeResolver& _resolver;
                 atomic<uint32>               _refCount;
             };
-
-            /** @brief DXC 라이브러리의 `DxcCreateInstance` 주소를 찾습니다(`ShaderCompiler::findDXCCreateInstance` 가 한 번 부른다). 빌드가 DXC 를 `Bin/ThirdParty` 에 둔다(`sw_copy_dxc_dlls`) - 다른 곳을 찾아다니지 않는다. */
-            static void* loadDXCCreateInstance()
-            {
-                const AbsolutePath libraryPath = DynamicLibrary::findThirdPartyLibraryPath( "dxcompiler" );
-                DynamicLibrary     library     = DynamicLibrary::loadAt( libraryPath );
-                if ( library.isValid() == false )
-                    return nullptr;
-                void* const pCreateInstance = library.findSymbol( "DxcCreateInstance" );
-                if ( pCreateInstance == nullptr )
-                {
-                    SW_LOG_WARNING_ID( "ShaderCompiler.LoadedButDxcCreateInstanceNot", "%# loaded but DxcCreateInstance not found", libraryPath.c_str() );
-                    return nullptr;
-                }
-                (void)library.leakForProcessLifetime(); // 함수 정적(`findDXCCreateInstance`)이 주소를 프로세스 끝까지 쥔다
-                return pCreateInstance;
-            }
 
             /**
              * @brief SPIR-V 타깃 하나의 DXC 인자(타깃 판 · HLSL 판 · 레지스터 종류별 시프트)입니다. 타깃마다 정적 하나를 만들어 넣는 글이 정적 수명이다.
@@ -516,7 +500,7 @@ namespace sw
 
             static const DxcTargetRow& getDxcTargetRow( RHIBackend format )
             {
-                static const auto kArrDxcTargetRow = makeKeyedEnumTable<RHIBackend, DxcTargetRow>( {
+                static const auto kArrDxcTargetRow = EnumArray<RHIBackend, DxcTargetRow>::makeKeyed( {
                     {RHIBackend::DirectX11,                                                    { L"DX11=1", nullptr, nullptr, "D3D11 (DXBC)", 0 }},
                     {RHIBackend::DirectX12,                                          { L"DX12=1", nullptr, nullptr, "D3D12 (DXIL Row-Major)", 1 }},
                     {   RHIBackend::Vulkan,        { L"VULKAN=1", &appendSPIRVVulkanArguments, nullptr, "Vulkan (SPIR-V, Vulkan API target)", 1 }},
@@ -837,16 +821,6 @@ namespace sw
         return ShaderCompilerBackendInternal::runDXC( *this, step, inoutText, outResult );
 #else
         return ShaderBackendRunResult::NoOutput;
-#endif
-    }
-
-    void* ShaderCompiler::findDXCCreateInstance()
-    {
-#if defined( SW_HAS_DXC_API )
-        static void* const s_pCreateInstance = ShaderCompilerBackendInternal::loadDXCCreateInstance();
-        return s_pCreateInstance;
-#else
-        return nullptr;
 #endif
     }
 } // namespace sw

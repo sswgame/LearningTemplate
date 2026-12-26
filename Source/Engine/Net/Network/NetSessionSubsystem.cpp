@@ -7,6 +7,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
 
@@ -25,6 +26,8 @@
 #include "Engine/System/Config/ServerConfig.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Scene/GameObjectHash.h"
+
+#include "sw/config/ScriptReadKeys.gen.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpointThread.h"
@@ -49,7 +52,7 @@ namespace sw
         struct NetSessionSubsystemInternal
         {
             /** @brief 라우터 보류 시한의 시계(`NetMessageRouter::ClockFunction`) — 프레임 장벽으로 도는 동안은 엔진 시계다. */
-            static MonotonicNanoseconds readRunClock() { return engine::getRunPolicy().getClock().now(); }
+            static MonotonicNanoseconds readRunClock() { return DeterministicRunUtil::getRunPolicy().getClock().now(); }
 
             /**
              * @brief 샤드 배치가 열 수 있는 모양인가입니다. 틀리면 오류 로그와 false 입니다(다른 배치로 대신 열지 않는다).
@@ -128,6 +131,8 @@ namespace sw
             static constexpr float32 kPercent = 100.0f;
             /** @brief 초당 킬로비트(`NetConnectionStats::_sentBandwidth`)를 초당 바이트로 바꾸는 배수입니다(1000 / 8). */
             static constexpr float32 kBytesPerKilobit = 125.0f;
+            /** @brief 와이어 버전(32 비트)을 적는 16 진 자릿수입니다. */
+            static constexpr int32 kWireVersionHexDigits = 8;
 
             /** @brief 붙은 연결들의 수치를 합칩니다(수 · 바이트는 합, 손실 · RTT 는 가장 큰 값). `net.stats` 와 `net.emulation stats` 가 같은 합을 쓴다. */
             static NetStatsReport sumConnectionStats( const ShardedNetPeers& peers )
@@ -195,12 +200,6 @@ namespace sw
         NetEndpointCounters       _reported{}; ///< 서버 — 지표에 옮긴 엔드포인트 셈(늘어난 만큼 = 지금 − 이것). 샤드와 함께 0 에서 시작한다
     };
 
-    NetSessionSubsystem* NetSessionSubsystem::findListening()
-    {
-        NetSessionSubsystem* const pSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
-        return pSession != nullptr && pSession->getRole() == NetSessionRole::Server ? pSession : nullptr;
-    }
-
     NetSessionSubsystem::NetSessionSubsystem( const AssetComposition& composition )
         : _listShard{}
         , _transportDecorator{}
@@ -244,8 +243,13 @@ namespace sw
             }
             // 전용 서버는 덮어쓴 포트도 키트를 세운 뒤에 받는다(`ServerApp` 이 `startListening` 을 부른다).
             const bool bOpenServer = overridden == NetSessionLaunch::Open && outParams._role == NetSessionRole::Server;
-            if ( bOpenServer && pServerConfig != nullptr )
-                outParams._bDeferListen = true;
+            if ( bOpenServer )
+            {
+                outParams._bDeferListen = pServerConfig != nullptr;
+                outParams._bLocalPlayer = pServerConfig == nullptr;
+                if ( pServerConfig != nullptr )
+                    outParams._hostSettings._maxConnections = pServerConfig->_maxGameConnectionsPerShard; // 포트만 덮어쓴다. 상한은 서버 설정이 정한다
+            }
             return overridden; // 틀린 값이면 덮어쓰기가 알리고 `Invalid` 다
         }
         if ( bConnect == false )
@@ -299,6 +303,8 @@ namespace sw
         outParams._listenFamily     = listenAddress._family;
         outParams._bShardsSharePort = config._bGamePortReuse;
         outParams._bDeferListen     = true; // 서버 설정 세션은 호스트가 키트를 세운 뒤 받는다(`startListening`)
+
+        outParams._hostSettings._maxConnections = config._maxGameConnectionsPerShard;
         if ( config._gameStreamPort < 0 || constant::network::kMaxPort < config._gameStreamPort )
         {
             SW_LOG_ERROR_ID( "NetSessionSubsystem.ServerConfigStreamPort", "Server config _gameStreamPort %# is not a TCP port - the game port stays closed", config._gameStreamPort );
@@ -465,6 +471,7 @@ namespace sw
             // 엔드포인트의 토큰 결속 규칙(`NetEndpoint::computeFeatureMask`)과 같다 — 암호화된 세션에 인증기가 끼워졌으면 자격 없는 연결은 들어오지 못한다.
             const NetSecurityDesc& security = params._hostSettings._security;
             _state._bTicketBound            = security._mode == NetSecurityMode::Encrypted && security._pAuthenticator != nullptr ? SW_TRUE : SW_FALSE;
+            _state._bLocalPlayer            = params._bLocalPlayer ? SW_TRUE : SW_FALSE;
             for ( int32 shardIndex = 0; shardIndex < getShardCount(); ++shardIndex )
             {
                 _listShard[static_cast<size_t>( shardIndex )]->_metrics = registerShardMetrics( shardIndex );
@@ -549,7 +556,7 @@ namespace sw
             }
         }
         // 장벽으로 도는 동안은 `pollTransport` 가 엔진 시계로 갱신한다. 스레드를 띄우면 첫 갱신이 벽시계 시각을 연결에 찍어 두 시계가 섞인다
-        if ( engine::getRunPolicy().getFrameBarrier() != nullptr )
+        if ( DeterministicRunUtil::getRunPolicy().getFrameBarrier() != nullptr )
             return true;
         for ( const unique_ptr<Shard>& shard : _listShard )
         {
@@ -564,6 +571,11 @@ namespace sw
 
     void NetSessionSubsystem::logListening( const NetSessionParams& params ) const
     {
+        // 게임 콘텐츠 없이 붙는 도구(부하 봇)는 섞을 값을 계산할 수 없어 이 줄의 값을 받는다. 핸드셰이크에 드러나는 값이라 비밀이 아니다. 스크립트가 아래 줄을 기다린 뒤 읽으므로 먼저 남긴다.
+        StringBuilder<constant::buffer::kMax64> wireVersion;
+        wireVersion.appendFormat( "{\"%#\":\"%#\"}", NetWireVersionLineKey::kWireVersion,
+                                  Fmt( params._hostSettings._wireVersion, Format( NetSessionSubsystemInternal::kWireVersionHexDigits, Format::Padding::Zero ).hex() ) );
+        SW_LOG_INFO_ID( "NetSessionSubsystem.ListenWireVersion", "%#", wireVersion.c_str() );
         if ( params._shardCount == 1 )
             SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionListeningUDP", "Net session listening on UDP port %#", _state._listenPort );
         else if ( params._bShardsSharePort )
@@ -691,7 +703,7 @@ namespace sw
     {
         if ( _state._role == NetSessionRole::None )
             return;
-        pollTransport(); // 장벽이 풀린 뒤에 받는다 — 상대가 이 시각까지 보낸 것이 소켓에 있다
+        pollTransport( ScopedMemoryTag{ MemoryTag::EngineMisc } ); // 장벽이 풀린 뒤에 받는다 — 상대가 이 시각까지 보낸 것이 소켓에 있다
         reportConnectResult();
         _listEventScratch.clear();
         (void)_router.poll( _peers, nullptr, &_listEventScratch ); // 처리기가 없는 메시지는 버린다(맡은 키트가 없다)
@@ -701,9 +713,9 @@ namespace sw
         updateAssetDigest();
     }
 
-    void NetSessionSubsystem::pollTransport()
+    void NetSessionSubsystem::pollTransport( const ScopedMemoryTag& /*memoryScope*/ )
     {
-        const DeterministicRunPolicy& policy = engine::getRunPolicy();
+        const DeterministicRunPolicy& policy = DeterministicRunUtil::getRunPolicy();
         if ( policy.getFrameBarrier() == nullptr )
             return;
         _router.setClock( &NetSessionSubsystemInternal::readRunClock );
@@ -856,7 +868,7 @@ namespace sw
         return getClientHost().connectAsync( NetConnectDesc{ _state._serverAddress, _state._bTicketBound == SW_TRUE ? &_state._credentials : nullptr } );
     }
 
-    void NetSessionSubsystem::finishServerTick( uint64 tick )
+    void NetSessionSubsystem::finishServerTick( const ScopedMemoryTag& /*memoryScope*/, uint64 tick )
     {
         _state._latestServerTick = tick;
         _state._bServerTickKnown = SW_TRUE;
@@ -981,7 +993,7 @@ namespace sw
         }
         vector<AssetDigestMismatch> listMismatch;
         const float32               graceSeconds = gv_netAssetDigestGraceSeconds;
-        _digestComparer.update( engine::getRunPolicy().getClock().now(), Duration::fromSeconds( static_cast<float64>( graceSeconds ) ), listMismatch );
+        _digestComparer.update( DeterministicRunUtil::getRunPolicy().getClock().now(), Duration::fromSeconds( static_cast<float64>( graceSeconds ) ), listMismatch );
         for ( const AssetDigestMismatch& mismatch : listMismatch )
         {
             // 게임플레이 값이 클라이언트마다 다르면 판정이 어긋난다 — 받지 않는다(`docs/agents/DataInheritance.md` 조건 절의 네트워크).
@@ -1039,7 +1051,7 @@ namespace sw
         AssetDigestEntry entry;
         entry._assetID = std::move( *assetID );
         entry._hash    = body._hash;
-        if ( _digestComparer.addPeerLine( context._connectionID, entry, engine::getRunPolicy().getClock().now() ) == false )
+        if ( _digestComparer.addPeerLine( context._connectionID, entry, DeterministicRunUtil::getRunPolicy().getClock().now() ) == false )
         {
             SW_LOG_ERROR_ID( "Net.AssetDigestFlood", "Net session client %# sent more than %# asset composition lines - disconnecting it", context._connectionID, AssetDigestComparer::kMaxLinesPerPeer );
             _peers.disconnect( context._connectionID, NetLinger::none() );

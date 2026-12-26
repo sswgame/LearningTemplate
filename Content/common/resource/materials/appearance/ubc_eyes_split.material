@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UBC 눈(mi_eyes)의 색을 고르는 머티리얼(꾸미기 "EyeColor" · 부품 MaterialVariant TintedIris). 두 눈이 같은 UV 를 거울로 쓰므로 좌우는 UV 방향(MATERIAL_SPLIT_IRIS)으로 가른다.
+     `_layerColor` 는 한쪽 눈, `_secondaryColor` 는 다른 눈의 홍채 색이고 알파는 칠하는 무게다(0 이면 텍스처 그대로). -->
+<MaterialDef formatVersion="0" name="UBCEyesSplit" _base="guid:dec52472672bb347f0b472ac23617b92" cullMode="None" twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="1 1 1 1" name="_color" />
+		<item defaultValue="0 0 0 0" name="_layerColor" />
+		<item defaultValue="0 0 0 0" name="_secondaryColor" />
+		<item assetPath="common/textures/quaternius/bodies/t_eye_brown.dds" name="_albedoMap" />
+		<item assetPath="common/textures/quaternius/bodies/t_eye_normal.dds" name="_normalMap" />
+		<item defaultValue="0.35" name="_roughness" />
+		<item defaultValue="0" name="_metallic" />
+	</_properties>
+	<_permutations>
+		<_alwaysDefines>
+			<item>MATERIAL_SPLIT_IRIS</item>
+		</_alwaysDefines>
+	</_permutations>
+</MaterialDef>

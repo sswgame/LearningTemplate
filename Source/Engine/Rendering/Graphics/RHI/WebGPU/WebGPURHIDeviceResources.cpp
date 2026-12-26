@@ -359,7 +359,7 @@ namespace sw
 
         // 정점 입력: 셰이더가 읽는 속성만, 슬롯마다 한 레이아웃(슬롯 번호 = 버퍼 자리). 원소 크기는 슬롯이 정한다 — WebGPU 는 보폭이 파이프라인에 박힌다.
         const uint32              attributeMask = stages._consumedAttributeMask;
-        const RHIVertexAttribute* pAttribute    = constant::render::getMeshVertexAttributes( desc._meshVertexFormat );
+        const RHIVertexAttribute* pAttribute    = constant::render::MeshVertexTable::getAttributes( desc._meshVertexFormat );
         WGPUVertexAttribute       arrAttribute[constant::render::kVertexBufferSlotCount][constant::render::kVertexAttributeCount]{};
         uint32                    arrAttributeCount[constant::render::kVertexBufferSlotCount]{};
         WGPUVertexBufferLayout    arrBufferLayout[constant::render::kVertexBufferSlotCount]{};
@@ -384,7 +384,7 @@ namespace sw
             }
             const bool bInstance  = pAttribute[0]._inputSlot == slot ? false : constant::render::kInstanceSlotStreamSlot == slot;
             layout.stepMode       = bInstance ? WGPUVertexStepMode_Instance : WGPUVertexStepMode_Vertex;
-            layout.arrayStride    = constant::render::getVertexSlotStride( desc._meshVertexFormat, slot );
+            layout.arrayStride    = constant::render::MeshVertexTable::getVertexSlotStride( desc._meshVertexFormat, slot );
             layout.attributeCount = arrAttributeCount[slot];
             layout.attributes     = arrAttribute[slot];
             bufferLayoutCount     = slot + 1;
@@ -408,7 +408,7 @@ namespace sw
         pipelineDesc.primitive.unclippedDepth = state._bEnableDepthClip == SW_FALSE && _bDepthClipControl != SW_FALSE;
         if ( state._bEnableDepthClip == SW_FALSE && _bDepthClipControl == SW_FALSE )
             SW_LOG_WARNING_ONCE_ID( "WebGPU.DepthClipControlMissing", "WebGPU: depth-clip-control is missing - PSOs that disable depth clip draw clipped" );
-        pipelineDesc.multisample.count = 1;
+        pipelineDesc.multisample.count = desc._sampleCount;
         pipelineDesc.multisample.mask  = MathUtil::kMaxUInt32;
 
         WGPUDepthStencilState depthStencil{};
@@ -671,7 +671,7 @@ namespace sw
         textureDesc.size          = WGPUExtent3D{ desc._width, desc._height, layers };
         textureDesc.format        = format;
         textureDesc.mipLevelCount = mipLevels;
-        textureDesc.sampleCount   = 1;
+        textureDesc.sampleCount   = desc._sampleCount;
         WebGPUTextureRecord record{};
         record._texture.reset( wgpuDeviceCreateTexture( _device.get(), &textureDesc ) );
         if ( record._texture == nullptr )

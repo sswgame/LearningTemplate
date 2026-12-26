@@ -24,8 +24,8 @@ SW_TEST_CASE( PrefabInstanceRegistryTest, DestroyedPartsAreForgottenOnRelease )
     SW_REQUIRE_NOT_NULL( pKept );
     const uint64 partID = pPart->getObjectID();
     const uint64 keptID = pKept->getObjectID();
-    registry.registerNestedPart( partID, pOwner->getObjectID(), "prefabs/part.prefab.xml", "Part" );
-    registry.registerNestedPart( keptID, pOwner->getObjectID(), "prefabs/part.prefab.xml", "Kept" );
+    registry.registerNestedPart( partID, pOwner->getObjectID(), "prefabs/part.prefab.xml", "Part", 0 );
+    registry.registerNestedPart( keptID, pOwner->getObjectID(), "prefabs/part.prefab.xml", "Kept", 0 );
     SW_EXPECT_EQUAL( registry.getNestedPartCount(), size_t{ 2 } );
 
     manager.destroyGameObject( pPart );
@@ -43,10 +43,10 @@ SW_TEST_CASE( PrefabInstanceRegistryTest, PartTreeListsDirectPartsBeforeNestedOn
 {
     GameObjectManager                manager;
     PrefabInstanceRegistrySubsystem& registry = manager.getSubsystem<PrefabInstanceRegistrySubsystem>();
-    registry.registerNestedPart( 2, 1, "prefabs/part.prefab.xml", "A" );
-    registry.registerNestedPart( 3, 2, "prefabs/part.prefab.xml", "A1" );
-    registry.registerNestedPart( 4, 1, "prefabs/part.prefab.xml", "B" );
-    registry.registerNestedPart( 5, 9, "prefabs/part.prefab.xml", "Other" );
+    registry.registerNestedPart( 2, 1, "prefabs/part.prefab.xml", "A", 0 );
+    registry.registerNestedPart( 3, 2, "prefabs/part.prefab.xml", "A1", 0 );
+    registry.registerNestedPart( 4, 1, "prefabs/part.prefab.xml", "B", 0 );
+    registry.registerNestedPart( 5, 9, "prefabs/part.prefab.xml", "Other", 0 );
 
     vector<uint64> listPartID{ 7 };
     registry.collectPartTreeOf( 1, listPartID );

@@ -171,9 +171,7 @@ namespace sw
         /** @brief 레지스트리에 없는 자리입니다. */
         static constexpr uint32 kNotRegistered = constant::invalid_index::kUint32;
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "SceneNavigationSubsystem" );
-        /** @brief 할당 용도입니다 — 만들 때 · 틱 · 프레임 일 동안 매니저가 건다(`Subsystem::getSubsystemMemoryTag`). 워커 일(베이크 · 군중)은 태스크가 이 태그를 잇는다. */
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Navigation;
+        SW_SUBSYSTEM_NAME( "SceneNavigationSubsystem", MemoryTag::Navigation );
 
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
@@ -194,7 +192,7 @@ namespace sw
         const string& getSourcePath() const { return _sourcePath; }
         /** @brief 쿠킹본을 직접 줍니다(테스트 · 도구). 주면 에셋(`<씬>.navmesh`)을 찾지 않고 이것을 씁니다. */
         void setCookedAsset( shared_ptr<const NavMeshAsset> pAsset ) { _pCookedAsset = std::move( pAsset ); }
-        /** @brief 설정 표를 덮습니다(테스트 · 게임). 정하지 않으면 처음 쓸 때 엔진 기본 표(`NavMeshSettings::getDefault`)를 복사합니다. 이미 베이크한 내비메시는 버린다. */
+        /** @brief 설정 표를 덮습니다(테스트 · 게임). 정하지 않으면 처음 쓸 때 엔진 기본 표(`NavMeshSettings::getLoaded`)를 복사합니다. 이미 베이크한 내비메시는 버린다. */
         void setSettings( const NavMeshSettings& settings );
         /** @brief 설정 표입니다(덮지 않았으면 엔진 기본 표). */
         const NavMeshSettings& getSettings();

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 겨울 저장고 DLC 의 데이터 선언(ContentPackManifest). dlcAppID 는 스토어가 정하는 DLC AppID 의 자리표시다 — 스토어에 올릴 때 받은 값으로 바꾼다. -->
+<ContentPack dlcAppID="1000001">
+  <Depends pack="game"/>
+  <Data kind="recipes" owner="winterlarder" asset="66f306f3c052f33709f9463c4c7e4248"/>
+</ContentPack>

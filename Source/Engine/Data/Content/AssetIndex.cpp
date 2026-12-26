@@ -14,6 +14,7 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Content/AssetPaths.h"
 
 namespace sw
 {
@@ -55,7 +56,7 @@ namespace sw
     class AssetIndexSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "AssetIndexSubsystem" );
+        SW_SUBSYSTEM_NAME( "AssetIndexSubsystem", MemoryTag::Asset );
 
         AssetIndexSubsystem()
             : _registry{}
@@ -301,6 +302,36 @@ namespace sw
         return target;
     }
 
+    string_view AssetIndex::takeReferenceToken( string_view text )
+    {
+        size_t end = kReferencePrefix.size();
+        while ( end < text.size() && AssetPaths::isAssetIDChar( text[end] ) )
+        {
+            ++end;
+        }
+        return text.substr( 0, end );
+    }
+
+    expected<string> AssetIndex::expandReferenceTexts( string_view text )
+    {
+        string expanded;
+        size_t copiedEnd = 0;
+        for ( size_t found = text.find( kReferencePrefix ); found != string_view::npos; found = text.find( kReferencePrefix, found + kReferencePrefix.size() ) )
+        {
+            // 참조는 글자 경계에서만 시작한다 — 다른 낱말의 꼬리(`myguid:…`)를 참조로 읽지 않는다.
+            if ( found > 0 && AssetPaths::isAssetIDChar( text[found - 1] ) )
+                continue;
+            const string_view                    reference = takeReferenceToken( text.substr( found ) );
+            const expected<AssetReferenceTarget> target    = readReferenceText( reference );
+            if ( target.has_value() == false )
+                return unexpected( target.error() );
+            expanded.append( text.substr( copiedEnd, found - copiedEnd ) ).append( target->_path );
+            copiedEnd = found + reference.size();
+        }
+        expanded.append( text.substr( copiedEnd ) );
+        return expanded;
+    }
+
     string AssetIndex::makeReferenceText( string_view path, const optional<AssetGUID>& guid )
     {
         return guid.has_value() ? makeReferenceText( *guid ) : string{ path };
@@ -314,9 +345,9 @@ namespace sw
     string AssetIndex::toCacheKey( string_view path )
     {
         if ( isReferenceText( path ) == false )
-            return PathText::normalizePath( path ).str();
+            return PathUtil::normalizePath( path ).str();
         const expected<AssetReferenceTarget> target = readReferenceText( path );
-        return PathText::normalizePath( target.has_value() ? string_view{ target->_path } : path ).str(); // 풀리지 않는 글은 그 글의 칸이다 — 읽기가 "없음" 을 낸다
+        return PathUtil::normalizePath( target.has_value() ? string_view{ target->_path } : path ).str(); // 풀리지 않는 글은 그 글의 칸이다 — 읽기가 "없음" 을 낸다
     }
 
     // GUID ↔ 에셋 id 색인 — 에셋 매니저가 마운트 때 채우고(`AssetManager::mountContent`) 참조 읽기(`AssetRefBase`)가 묻는다.

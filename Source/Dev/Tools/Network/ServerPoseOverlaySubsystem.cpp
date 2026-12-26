@@ -115,7 +115,7 @@ namespace sw
             static DevCommandResult runPoses( const vector<string>& /*listArgument*/ )
             {
                 string             reply;
-                GameObjectManager* pManager = engine::findActiveObjectManager();
+                GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
                 vector<AuthorityPose> listPose;

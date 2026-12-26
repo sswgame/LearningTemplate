@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- KayKit halloween 묶음 모델이 함께 쓰는 아틀라스 머티리얼(원본 raw/common/textures/kaykit_halloween.png) -->
-<MaterialDef formatVersion="0" name="KayKitHalloween" _base="guid:5634e58d4c5e4c2b50d7902ed885a5cb">
-	<_properties>
-		<item name="_albedoMap" assetPath="guid:4d7cad8ea789c6af80726da7ae60d7f5" />
-	</_properties>
-</MaterialDef>

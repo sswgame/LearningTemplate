@@ -3,7 +3,7 @@
  * @brief 벨모라의 영웅 규칙 — 회수 무기 · 분노와 처형 · 듣기 · 동행 · 능력 장치 · 수집품 · 현장 제작과 무기 개조, 서로 부르고 동료의 몸에 반응하는 적.
  * @details 규칙은 `Runtime` 의 것(`ReturningWeapon` · `FinisherRule` · `ListenMode` · `BarkState` · `GadgetSlot` · `CollectibleLog` · `Crafter`)이고 여기서는 벨모라의 판에 잇는다.
  *          지역(`AdventureGameModeComponent`)과 지역 전투(`VelmoraEncounterGameModeComponent`) 뒤에 같은 오브젝트에 붙는다. 적은 룸의 것이라 전투 디렉터를 거쳐 친다.
- *          입력 · 그리기 · 카메라는 `VelmoraHeroViewComponent` 다. 시나리오: `dev/automation/testbed/velmora_hero.scenario.xml`.
+ *          입력 · 그리기 · 카메라는 `VelmoraHeroViewComponent` 다. 시나리오: `dev/game/automation/velmora/velmora_hero.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -198,6 +198,8 @@ namespace sw
         hashed_string _fieldRecipe{};
         PROPERTY( Category = "Rules", DisplayName = "Modification Recipe" )
         hashed_string _modRecipe{};
+        PROPERTY( Required, Category = "Rules", DisplayName = "Workbench Station", Tooltip = "Station (Recipe station) the workbench stands for when the weapon is modified" )
+        hashed_string _workbenchStation{};
         PROPERTY( Category = "Rules", DisplayName = "Upgrade Time", Min = 0.0, Units = s )
         Duration _upgradeTime{ Duration::fromSeconds( 1.5f ) };
         PROPERTY( Category = "Rules", DisplayName = "Modified Damage Scale", Min = 1.0 )

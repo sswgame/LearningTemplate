@@ -84,13 +84,13 @@ namespace sw
         /**
          * @brief 프레임 그래프 노드입니다. 프레임에 한 번, 뷰 그래프보다 먼저 돌며 모든 뷰의 몫을 기록한다(컬링 · 라이트 그리드 · 깊이 히스토리 · 스키닝 등 — `RenderPassKindInfo::isFramePass`).
          * @details 순서는 `_listResource` 이름의 읽기 · 쓰기가 정한다(뷰 그래프와 같은 규칙). 선언하지 않은 종류는 PSO 도 없고 돌지 않는다.
-         *          `_listRenderFeatureRef` 의 프레임 패스가 읽을 때 앞에 합쳐진다(여러 파이프라인이 `engine/render/frame_compute.renderfeature.xml` 한 벌을 쓴다).
+         *          `_listRenderFeatureRef` 의 프레임 패스가 읽을 때 앞에 합쳐진다(여러 파이프라인이 `engine/render/features/frame_compute.renderfeature.xml` 한 벌을 쓴다).
          */
         PROPERTY( SkipIfEmpty )
         vector<RenderGraphPassDesc> _listFramePass;
 
         /**
-         * @brief 첨부 · 프레임 자원 · 프레임 패스를 가져올 RenderFeature XML 경로입니다(선택, 예: engine/render/default.renderfeature.xml).
+         * @brief 첨부 · 프레임 자원 · 프레임 패스를 가져올 RenderFeature XML 경로입니다(선택, 예: engine/render/features/default.renderfeature.xml).
          * @details 읽을 때 적은 순서대로 그 파일의 첨부 · 자원 · 프레임 패스를 이 파이프라인 목록 앞에 합친다(`RenderPipelineAsset::mergeRenderPassRefs`) — 렌더러는 합친 목록만 본다.
          *          읽지 못하면 로드 실패이고, 이름이 겹치면 검증 오류다. 열쇠는 원소의 글이다(`_base` 자식은 하나씩 더하고 `_op="Remove"` 로 지운다).
          */
@@ -128,11 +128,11 @@ namespace sw
     {
     public:
         /**
-         * @brief 이 에셋 종류입니다 — `pipeline/` 폴더의 XML(접미사로 가르지 않는 데이터 파일). 공유 캐시(`SharedAssetCache<RenderPipelineAsset>`)가 경로마다 한 벌을 나눈다.
+         * @brief 이 에셋 종류입니다 — `pipelines/` 폴더의 XML(접미사로 가르지 않는 데이터 파일). 공유 캐시(`SharedAssetCache<RenderPipelineAsset>`)가 경로마다 한 벌을 나눈다.
          * @details 캐시에 있으므로 에디터 핫 리로드(데이터 XML 의 "쥔 캐시가 다시 읽기" 길)가 고친 파일과 `_base` 자식을 다시 읽고, 렌더러는 다시 읽기 횟수를 보고 다시 고른다
          *          (`FrameRendererSubsystem::refreshReloadedPipeline`). 유니티 Render Pipeline Asset 이 에디터에서 바로 반영되는 자리다.
          */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "RenderPipeline", AssetPathRule{ {}, "/pipeline/", ".xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "RenderPipeline", AssetPathRule{ {}, "/pipelines/", ".xml" }, {} );
 
         /** @brief 빈 파이프라인 서술로 만듭니다. */
         RenderPipelineAsset() = default;
@@ -239,6 +239,12 @@ namespace sw
          * @details 투영 지터와 TAA 기록 질의가 이 답을 본다(패스 종류를 보지 않는다).
          */
         const RenderGraphPassDesc* findTemporalJitterPass() const;
+        /**
+         * @brief 후처리가 시작하는 뷰 패스의 번호입니다 — 씬 메시를 그리는 마지막 패스 뒤에서 처음 나오는 끌 수 있는 효과 또는 출력 패스다. 없으면 패스 수입니다.
+         * @details 모듈 확장 패스의 `ExtensionInjectionPoint::PrePostProcess` 자리다. 끌 수 있는 효과만 보면 조명 앞의 SSAO · 접촉 그림자(깊이 프리패스 포워드 · 디퍼드)가 먼저 걸려,
+         *          모듈이 장면 색에 그린 것을 뒤의 조명 · 불투명 패스가 덮는다.
+         */
+        [[nodiscard]] size_t findPostProcessStart() const;
         /**
          * @brief 프레임 패스 @p pass 의 접근 목록입니다(`RenderGraph::addPass` 의 접근 판). 규칙: 입력 = 읽기(SRV), 출력 = 버퍼면 UAV · 텍스처(`_viewable`)면 렌더 타깃,
          *        `_listIndirectArgs` · `_listCopySource` · `_listCopyDestination` = 간접 인자 · 복사 원본 · 복사 대상. 한 이름이 두 번 오지 않음은 로드 검증이 보증한다.

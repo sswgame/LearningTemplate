@@ -1,8 +1,8 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
@@ -24,6 +24,14 @@ namespace sw
 {
     namespace
     {
+        /** @brief FreeType 의 할당을 엔진 할당기로 돌리는 콜백입니다(`FT_MemoryRec_`). */
+        struct FreeTypeMemory
+        {
+            static void* allocate( FT_Memory /*pMemory*/, FT_Long size ) { return Memory::allocate( static_cast<size_t>( size ) ); }
+            static void  free( FT_Memory /*pMemory*/, void* pBlock ) { Memory::free( pBlock ); }
+            static void* reallocate( FT_Memory /*pMemory*/, FT_Long /*oldSize*/, FT_Long newSize, void* pBlock ) { return Memory::reallocate( pBlock, static_cast<size_t>( newSize ) ); }
+        };
+
         /** @brief 26.6 고정소수점을 픽셀로 바꿉니다. */
         float32 fromFixed26Dot6( FT_Pos value )
         {
@@ -107,6 +115,7 @@ namespace sw
         FreeTypeRasterizer()
             : _faceMutex{}
             , _mapFace{}
+            , _memory{ nullptr, &FreeTypeMemory::allocate, &FreeTypeMemory::free, &FreeTypeMemory::reallocate }
             , _pLibrary{ nullptr }
             , _faceIDAllocator{}
             , _spreadPx{ 0 }
@@ -121,12 +130,16 @@ namespace sw
         [[nodiscard]] bool initialize()
         {
             FT_Library     pLibrary = nullptr;
-            const FT_Error error    = FT_Init_FreeType( &pLibrary );
+            const FT_Error error    = FT_New_Library( &_memory, &pLibrary );
             if ( error != 0 )
             {
                 SW_LOG_ERROR_ID( "FreeTypeRasterizer.FreeTypeInitializationFailedError", "[Text] FreeType initialization failed (error %#)", static_cast<int32>( error ) );
                 return false;
             }
+            // `FT_Init_FreeType` 이 하던 두 단계다. 제 할당기로 만든 라이브러리는 모듈을 스스로 올린다.
+            // 출처: https://freetype.org/freetype2/docs/reference/ft2-module_management.html#ft_add_default_modules
+            FT_Add_Default_Modules( pLibrary );
+            FT_Set_Default_Properties( pLibrary );
             _pLibrary = pLibrary;
             return true;
         }
@@ -140,7 +153,7 @@ namespace sw
             _mapFace.clear();
             if ( _pLibrary != nullptr )
             {
-                FT_Done_FreeType( _pLibrary );
+                FT_Done_Library( _pLibrary ); // `FT_New_Library` 의 짝 — `FT_Done_FreeType` 은 할당기 기록까지 풀려 한다
                 _pLibrary = nullptr;
             }
         }
@@ -415,6 +428,7 @@ namespace sw
     private:
         mutable mutex                        _faceMutex; ///< const 조회가 면(`FT_Face`)을 만질 때 잡는 잎 잠금
         unordered_map<FontFaceID, FaceEntry> _mapFace;
+        FT_MemoryRec_                        _memory; ///< 라이브러리가 끝까지 가리키는 할당 콜백(`FT_New_Library`)
         FT_Library                           _pLibrary;
         IDAllocator<uint32>                  _faceIDAllocator;
         uint32                               _spreadPx; ///< 라이브러리에 건 SDF 거리 폭(0 은 아직 걸지 않음)

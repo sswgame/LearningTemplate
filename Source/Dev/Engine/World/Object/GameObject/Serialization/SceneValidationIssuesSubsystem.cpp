@@ -10,6 +10,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -20,6 +21,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {
@@ -61,7 +63,8 @@ namespace sw
             uint32 validateGameObject( const GameObject& object, ValidationContext& context ) const override
             {
                 context.setSource( object.getObjectID(), object.getName().view() );
-                uint32 issueCount = 0;
+                const TypeRegistry& registry   = engine::getSubsystem<TypeRegistry>();
+                uint32              issueCount = 0;
                 for ( const Component* pComp : object.getComponents() )
                 {
                     const TypeInfo* pType = ( pComp != nullptr && pComp->isPendingDestroy() == false ) ? pComp->getTypeInfo() : nullptr;
@@ -73,9 +76,9 @@ namespace sw
                         context.setScope( pType->_name, prop._name );
                         context.addWarning( "required name is empty - write it in the prefab or scene (the next load fails: Serialization.RequiredMissing)" );
                     } );
-                    if ( ReflectionValidation::hasValidator( *pType ) == false )
+                    if ( ReflectionValidation::hasValidator( *pType, registry ) == false )
                         continue;
-                    issueCount += ReflectionValidation::validateObject( *pType, pComp, context );
+                    issueCount += ReflectionValidation::validateObject( *pType, pComp, context, registry );
                 }
                 context.setSourceComponent( 0 ); // 부르는 쪽이 이어 적는 결과가 마지막 컴포넌트에 붙지 않게
                 return issueCount;
@@ -122,8 +125,8 @@ namespace sw
             }
         };
 
-        const ObjectValidator             s_objectValidator{};
-        const IObjectValidator::Registrar s_objectValidatorRegistrar{ &s_objectValidator };
+        const ObjectValidator                s_objectValidator{};
+        const IObjectValidator::AutoRegister s_objectValidatorAutoRegister{ &s_objectValidator };
     } // namespace
 
     SW_SCENE_SUBSYSTEM( SceneValidationIssuesSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )

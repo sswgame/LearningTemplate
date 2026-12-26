@@ -37,7 +37,7 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 씬 흐름은 스냅숏 복원이 다시 세운다
-        SW_SUBSYSTEM_NAME( "GameSceneSubsystem" );
+        SW_SUBSYSTEM_NAME( "GameSceneSubsystem", MemoryTag::Game );
         /** @brief 게임 이동(포털 · 미니게임)의 번호입니다 — 플레이어가 고른 이동이 아니다. */
         static constexpr uint32 kGameplayTravel = 0;
 
@@ -71,6 +71,8 @@ namespace sw
          */
         void update();
 
+        /** @brief `-gv_firstScene` 으로 받은 씬입니다. 주지 않았으면 빈 문자열입니다. */
+        static string getFirstSceneOverride();
         /** @brief 게임이 처음 여는 씬입니다 — `-gv_firstScene` > 타이틀 씬 > 시작 맵(gamesettings). 모두 비었으면 빈 문자열입니다. */
         string getFirstScene() const;
         /** @brief 타이틀 다음에 여는 씬입니다 — 입구 씬 > 시작 맵. */
@@ -118,7 +120,7 @@ namespace sw
         bool hasPendingSceneLoad() const { return _listPendingSceneLoad.empty() == false; }
         /** @brief 타이틀 씬이 있는 게임이면 true 입니다 — 세션 명령(타이틀로)을 걸지 정한다. */
         bool hasTitleScene() const;
-        /** @brief @p scenePath 가 타이틀 씬이면 true 입니다. 에셋 id 로 견준다(`PathText::isSameAssetID`). */
+        /** @brief @p scenePath 가 타이틀 씬이면 true 입니다. 에셋 id 로 견준다(`PathUtil::isSameAssetID`). */
         bool isTitleScene( const string& scenePath ) const;
         /**
          * @brief 세션 명령(UI 전역 명령 `StartGame` · `ReturnToTitle`)의 등록 구독 하나를 맡깁니다. 여러 번 맡길 수 있고 `unregisterSessionCommands` 가 모두 거둡니다.

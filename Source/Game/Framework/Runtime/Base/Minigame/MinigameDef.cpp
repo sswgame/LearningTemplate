@@ -7,57 +7,20 @@
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
-#include "Engine/System/Module/ModuleSharedAssetCache.h"
 
-#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogRoot.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
-
-#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 루트 원소 이름입니다. */
-        constexpr const utf8* kMinigameRootName = "Minigame";
-    } // namespace
-
-    bool MinigameDef::loadFromAsset( const AssetID& assetID, MinigameDef& outDefinition )
-    {
-        return GameDataXML::loadFromAsset( outDefinition, &MinigameDef::loadRoot, assetID, kMinigameRootName );
-    }
-
-    bool MinigameDef::loadFromDetachedText( string_view xmlText, string_view sourceName, MinigameDef& outDefinition )
-    {
-        return GameDataXML::loadFromDetachedText( outDefinition, &MinigameDef::loadRoot, xmlText, sourceName, kMinigameRootName );
-    }
-
-    bool MinigameDef::insertPortal( vector<MinigameDef>& inoutListPortal, MinigameDef definition )
+    void MinigameDef::insertPortal( vector<MinigameDef>& inoutListPortal, MinigameDef definition )
     {
         size_t index = 0;
         while ( index < inoutListPortal.size() && inoutListPortal[index]._portalSlot < definition._portalSlot )
         {
             ++index;
         }
-        if ( index < inoutListPortal.size() && inoutListPortal[index]._portalSlot == definition._portalSlot )
-        {
-            SW_LOG_ERROR_ID( "MinigameDef.PortalSlotTaken", "Minigame '%#': portalSlot %# is already taken by '%#' - pick a free slot, this entrance is not built", definition._name.c_str(),
-                             definition._portalSlot, inoutListPortal[index]._name.c_str() );
-            return false;
-        }
         inoutListPortal.insert( inoutListPortal.begin() + static_cast<ptrdiff_t>( index ), std::move( definition ) );
-        return true;
-    }
-
-    bool MinigameDef::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
-    {
-        // 루트 속성은 스키마(빠진 필수 · 모르는 속성 · 깨진 값은 오류)다. 자식 원소는 없다 — 적힌 것은 모두 오타로 알린다.
-        const bool bValid   = root.overlayProperties( *this, context );
-        const bool bNoChild = root.getRawNode().reportUnknownChildren( nullptr, 0, context );
-        return bNoChild && bValid;
     }
 
     bool MinigameDef::validate( const GameFeatureSubsystem& features, string_view sourceName ) const
@@ -109,8 +72,4 @@ namespace sw
         SW_LOG_ERROR_ID( "MinigameDef.InputContextsConflict", "%#: the input contexts cannot be on together - a virtual cursor layer and a layer that binds the same stick or buttons (listed above)", sourceName );
         return false;
     }
-
-    /** 정의는 공유 캐시의 한 벌이다 — 파일이 바뀌면 다시 읽기가 새 판을 넣는다(언리얼 `UPrimaryDataAsset` 을 에셋 매니저가 한 번 올려 두는 자리). */
-    SW_MODULE_SHARED_ASSET_CACHE( MinigameDef, MinigameDef, SW_GAME_API,
-                                  MinigameDef::kAssetType.withLoader( AssetTypeLoader::with<MinigameDef, &MinigameDef::loadFromAsset>( MemoryTag::Game ) ) );
 } // namespace sw

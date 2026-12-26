@@ -130,6 +130,7 @@ namespace sw
 
     HubOnlineFlow::HubOnlineFlow()
         : _listReplyScratch{}
+        , _listRevokedScratch{}
         , _listAssignmentScratch{}
         , _listTopKills{}
         , _listSanction{}
@@ -157,6 +158,7 @@ namespace sw
         , _hubAddress{}
         , _reconnectDeadline{}
         , _shownFriendRevision{ 0 }
+        , _queueTicketID{ 0 }
         , _accountRevision{ 0 }
         , _submittedScoreCount{ 0 }
         , _refusedScoreCount{ 0 }
@@ -171,6 +173,8 @@ namespace sw
         , _stashRefusedCount{ 0 }
         , _mailListCount{ 0 }
         , _matchState{ HubMatchState::None }
+        , _lastAccountMethod{ AccountMethodID::Login }
+        , _revokeReason{ LoginRevokeReason::None }
         , _lastTradeRefusal{ TradeResult::Ok }
         , _bHubTicket{ SW_FALSE }
         , _bReconnectHub{ SW_FALSE }
@@ -307,6 +311,8 @@ namespace sw
         if ( result.isOk() )
         {
             SW_LOG_INFO_ID( "Hub.OnlineQueued", "[Hub] online queue joined (ticket %#)", result._reply._ticketID );
+            if ( _matchState == HubMatchState::Queued )
+                _queueTicketID = result._reply._ticketID;
             return;
         }
         SW_LOG_WARNING_ID( "Hub.OnlineQueueFailed", "[Hub] online queue join failed (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
@@ -367,6 +373,7 @@ namespace sw
         for ( const AccountClientReply& reply : _listReplyScratch )
         {
             _lastAccountResult           = reply._result;
+            _lastAccountMethod           = reply._operation;
             const bool bSanctionReply    = reply._operation == AccountMethodID::ReadSanctions || reply._operation == AccountMethodID::SubmitAppeal;
             const bool bSuspendedRefusal = reply._result == LoginResult::AccountSuspended;
             if ( bSuspendedRefusal )
@@ -396,6 +403,14 @@ namespace sw
             {
                 onGameTicket( reply._ticket );
             }
+        }
+        _listRevokedScratch.clear();
+        (void)pAccount->pollEvents( _listRevokedScratch );
+        for ( const AccountRevokedPush& revoked : _listRevokedScratch )
+        {
+            // 서버가 곧 연결을 닫는다. 까닭을 남겨 화면이 "다른 곳에서 로그인했다" 와 회선 끊김을 가른다
+            _revokeReason = revoked._reason;
+            SW_LOG_INFO_ID( "Hub.OnlineRevoked", "[Hub] 온라인 세션에서 밀려났다(까닭 %#, 사유 코드 '%#')", getEnumName( revoked._reason ), revoked._reasonCode.c_str() );
         }
         pollLobby( session );
         pollMatches( session );
@@ -557,11 +572,19 @@ namespace sw
         pMatchmaking->makeMatchPoller().takeAll( _matchToken, _listAssignmentScratch );
         for ( const MatchAssignment& assignment : _listAssignmentScratch )
         {
-            // 로비 경기의 배정은 티켓이 없다. 기다리는 배정은 줄 서기면 티켓이 있고 방 설정 판이면 로비 경기다 — 서로의 것으로 읽지 않는다
+            // 로비 경기의 배정은 티켓이 없다. 기다리는 배정은 줄 서기면 지금 줄의 티켓이고 방 설정 판이면 로비 경기다 — 서로의 것이나 지난 줄의 늦은 결과로 읽지 않는다
             const bool bLobbyMatch = assignment._ticketID == 0;
-            const bool bAwaited    = _matchState == ( bLobbyMatch ? HubMatchState::RoomQueued : HubMatchState::Queued );
+            const bool bAwaited    = bLobbyMatch ? _matchState == HubMatchState::RoomQueued : _matchState == HubMatchState::Queued && assignment.isForTicket( _queueTicketID );
             if ( bAwaited && bLobbyMatch )
                 requestLeaveLobby( session ); // 방 설정 판의 방은 배정 결과가 오면 일이 끝난다
+            if ( assignment._result == MatchQueueResult::Cancelled )
+            {
+                // 본인이 줄에서 빠졌거나 파티가 바뀌었다 — 매칭 실패가 아니다
+                SW_LOG_INFO_ID( "Hub.OnlineQueueLeft", "[Hub] 매칭 대기열에서 빠졌다(티켓 %#)", assignment._ticketID );
+                if ( bAwaited )
+                    clearMatch();
+                continue;
+            }
             if ( assignment._result != MatchQueueResult::Found )
             {
                 SW_LOG_WARNING_ID( "Hub.OnlineMatchNotFound", "[Hub] online match not found (result %#)", static_cast<int32>( assignment._result ) );
@@ -836,6 +859,7 @@ namespace sw
     {
         _matchState    = HubMatchState::None;
         _pendingTicket = nullopt;
+        _queueTicketID = 0;
         _matchMinigame = hashed_string{};
         _hubAddress    = NetAddress{};
         _bHubTicket    = SW_FALSE;

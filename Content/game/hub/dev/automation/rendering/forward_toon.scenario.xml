@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  툰 포워드(forward_toon_pipeline.xml) — 블룸 · 톤맵 곡선 없이 sRGB 부호화만 하는 판이다. 게임 설정이 고르는 곳은 없고, 머티리얼 무대(maps/rendering/toon_showcase)에서 이 시나리오가 지킨다.
+  기본 포워드에서는 블룸 구간이 돌고, 툰으로 바꾸면 늘지 않는다. 톤맵 곡선이 빠져 그림도 다르다. 골든은 통합에서 기록한다.
+  실행: App -scenario=dev/game/automation/rendering/forward_toon.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.rendering.forward_toon" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:88b0a19ea6a86e1e6b6720b63bc4df0b"/>
+	<Launch variable="gv_renderPipeline" value="guid:a75d4f411b530b43612e42001606bcec"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<DevCommand line="gpu.timings on"/> <!-- GPU 패스 구간은 계측이 켜졌을 때만 쌓인다 -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="camera.cut"/>
+	<WaitRenderStable/>
+	<Screenshot file="forward_toon_base.ppm"/>
+	<Expect watch="Profile.ScopeCalls" key="GPU.BloomDownsample" atLeast="1"/> <!-- 구간은 한 번 돈 뒤에야 값이 있다 — 툰의 0 은 이것과 견준 값이다 -->
+	<Variable name="gv_renderPipeline" value="guid:837602e3f0ec0ab81f9dabe06e535ad7"/>
+	<DevCommand line="camera.cut"/>
+	<WaitRenderStable/>
+	<Screenshot file="forward_toon.ppm"/>
+	<WaitUntil watch="Profile.ScopeCalls" key="GPU.Tonemap" atLeast="1" timeoutFrames="60"/>
+	<Expect watch="Profile.ScopeCalls" key="GPU.BloomDownsample" equals="0"/>
+	<DevCommand line="gpu.timings off"/>
+	<ExpectImagesDiffer first="forward_toon_base.ppm" second="forward_toon.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>
+	<ExpectImage file="forward_toon.ppm" golden="forward_toon"/>
+	<Pass/>
+</Scenario>

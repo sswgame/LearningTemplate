@@ -666,7 +666,7 @@ namespace sw
     bool WebGPURHIDevice::createDefaultResources()
     {
         // 정적 샘플러 세트 s9..s15(서술은 RHIStaticSamplerDesc.h 의 표). WebGPU 에 테두리 주소가 없어 Border 는 끝 고정이다(테두리 색 0 대신 끝 텍셀).
-        constexpr auto kArrAddress = makeKeyedEnumTable<RHISamplerAddress, WGPUAddressMode>( {
+        constexpr auto kArrAddress = EnumArray<RHISamplerAddress, WGPUAddressMode>::makeKeyed( {
             {  RHISamplerAddress::Wrap,       WGPUAddressMode_Repeat},
             { RHISamplerAddress::Clamp,  WGPUAddressMode_ClampToEdge},
             {RHISamplerAddress::Mirror, WGPUAddressMode_MirrorRepeat},

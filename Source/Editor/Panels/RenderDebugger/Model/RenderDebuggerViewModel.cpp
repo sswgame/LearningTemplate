@@ -9,6 +9,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Tools/Client/Render/MaterialChangeHistorySubsystem.h"
+
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -17,6 +19,8 @@
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererSubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimingRow.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {
@@ -37,6 +41,7 @@ namespace sw::editor
         RenderDebuggerSources sources{};
         sources._pRegistry                                 = editor::findSubsystem<RenderDebugRegistrySubsystem>();
         sources._pProfiler                                 = editor::findSubsystem<FrameProfilerSubsystem>();
+        sources._pMaterialChange                           = editor::findSubsystem<MaterialChangeHistorySubsystem>();
         const FrameRendererSubsystem* const pFrameRenderer = editor::findSubsystem<FrameRendererSubsystem>();
         sources._pOcclusion                                = pFrameRenderer != nullptr ? pFrameRenderer->getFrameRenderer().getOcclusionSnapshot() : nullptr;
         if ( pFrameRenderer != nullptr )
@@ -44,6 +49,7 @@ namespace sw::editor
             // 창이 그려지는 동안만 컬링이 빠진 수를 나눠 센다(원자 연산 비용).
             pFrameRenderer->getFrameRenderer().requestCullReasons();
             sources._cull = pFrameRenderer->getFrameRenderer().getCullStats();
+            pFrameRenderer->getFrameRenderer().copyViewCullStats( sources._listCullView );
         }
         return sources;
     }
@@ -60,6 +66,7 @@ namespace sw::editor
             _state._occlusion  = _state._pOcclusion != nullptr ? OcclusionTileStats::make( *_state._pOcclusion ) : OcclusionTileStats{};
         }
         _state._cull                            = _sources._cull;
+        _state._listCullView                    = _sources._listCullView;
         using Internal                          = RenderDebuggerViewModelInternal;
         FrameProfilerSubsystem* const pProfiler = _sources._pProfiler;
         _state._streaming._textureCount         = Internal::getCounter( pProfiler, ProfileKey::kTextureStreamingTextures );
@@ -69,7 +76,56 @@ namespace sw::editor
         _state._streaming._residentBytes        = Internal::getCounter( pProfiler, ProfileKey::kTextureStreamingResidentBytes );
         _state._streaming._poolBytes            = Internal::getCounter( pProfiler, ProfileKey::kTextureStreamingPoolBytes );
         _state._streaming._bytesInFlight        = Internal::getCounter( pProfiler, ProfileKey::kTextureStreamingBytesInFlight );
+        if ( _state._tab == RenderDebuggerTab::VisibleScene && _sources._pRegistry != nullptr )
+        {
+            _sources._pRegistry->requestStats(); // 이 탭을 보는 동안만 렌더러가 센다
+            _state._stats = _sources._pRegistry->getStats();
+        }
+        if ( _sources._pMaterialChange != nullptr )
+            syncMaterialChanges();
         return _state;
+    }
+
+    void RenderDebuggerViewModel::syncMaterialChanges()
+    {
+        MaterialChangeHistorySubsystem& history = *_sources._pMaterialChange;
+        _state._bMaterialRecording              = history.isRecording() ? SW_TRUE : SW_FALSE;
+        // 호출 줄은 심볼 변환이라 느리다 — 이 탭을 보고 있고 기록이 바뀐 프레임에만 푼다.
+        const uint64 serial = history.getSerial();
+        if ( _state._tab != RenderDebuggerTab::MaterialChanges || serial == _materialChangeSerial )
+            return;
+        _materialChangeSerial = serial;
+        vector<MaterialChangeRecord> listRecord;
+        history.copyRecords( listRecord );
+        _state._listMaterialChange.clear();
+        _state._listMaterialChange.reserve( listRecord.size() );
+        for ( MaterialChangeRecord& record : listRecord )
+        {
+            RenderMaterialChangeRow row{};
+            row._target = std::move( record._ownerName );
+            if ( record._name.empty() == false )
+                row._target.append( "  " ).append( record._name.c_str() );
+            row._previous  = std::move( record._previous );
+            row._current   = std::move( record._current );
+            row._caller    = history.findCaller( record._stack );
+            row._pKindName = getEnumName( record._kind );
+            row._count     = record._count;
+            _state._listMaterialChange.push_back( std::move( row ) );
+        }
+    }
+
+    void RenderDebuggerViewModel::setMaterialRecording( bool bRecording )
+    {
+        if ( _sources._pMaterialChange == nullptr )
+            return;
+        _sources._pMaterialChange->setRecording( bRecording );
+        _state._bMaterialRecording = bRecording ? SW_TRUE : SW_FALSE;
+    }
+
+    void RenderDebuggerViewModel::clearMaterialChanges()
+    {
+        if ( _sources._pMaterialChange != nullptr )
+            _sources._pMaterialChange->clear();
     }
 
     void RenderDebuggerViewModel::syncRegistry()

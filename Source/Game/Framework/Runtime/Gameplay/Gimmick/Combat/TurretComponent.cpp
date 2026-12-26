@@ -16,6 +16,7 @@
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
+#include "Engine/World/Link/SceneLinkSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -27,7 +28,7 @@
 #include "Engine/World/Physics/PhysicsSubsystem.h"
 #include "Engine/World/Physics/Smoke/SmokeHoleQueueSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/Ballistics.h"
@@ -51,7 +52,7 @@ namespace sw
             }
         };
 
-        const StatefulComponentRegistrar<TurretComponent> s_turretComponentStateRegistration{ "TurretComponent" };
+        const StatefulComponentAutoRegister<TurretComponent> s_turretComponentStateRegistration{ "TurretComponent" };
     } // namespace
 
     TurretShotWorld::TurretShotWorld( const vector<TurretShotTarget>& listTarget, float32 hitRadius, const IRaycastQuery& blockers, uint64 ownerID )
@@ -267,10 +268,12 @@ namespace sw
         if ( _projectiles.getProjectiles().empty() || pManager == nullptr )
             return;
         _listShotTarget.clear();
+        const SceneLinkSubsystem& links = pManager->getSubsystem<SceneLinkSubsystem>();
         for ( const GameObject* pObject : _listTagged )
         {
+            // 다른 세계의 몸은 탄이 지나간다 — 세계는 같은 공간에 떨어져 놓여 긴 탄이 닿을 수 있다
             const SceneComponent* pScene = pObject->getPrimarySceneComponent();
-            if ( pScene != nullptr )
+            if ( pScene != nullptr && links.areInSameWorld( owner, *pObject ) )
                 _listShotTarget.push_back( TurretShotTarget{ pScene->getWorldPosition(), pObject->getObjectID() } );
         }
         const ScenePhysicsRaycastQuery sceneQuery{ *pManager };
@@ -482,7 +485,7 @@ namespace sw
         for ( const GameObject* pObject : _listTagged )
         {
             const SceneComponent* pOther = pObject->getPrimarySceneComponent();
-            if ( pOther == nullptr || TargetFilter::isSelectable( *pObject ) == false )
+            if ( pOther == nullptr || TargetFilter::isSelectableBy( owner, *pObject ) == false ) // 다른 세계(영역 선포)로 간 대상은 놓는다
                 continue;
             InteractionCandidate candidate;
             candidate._position    = pOther->getWorldPosition();

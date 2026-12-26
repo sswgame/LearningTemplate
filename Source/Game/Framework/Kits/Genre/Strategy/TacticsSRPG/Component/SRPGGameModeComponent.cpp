@@ -291,7 +291,7 @@ namespace sw
             _selectedUnit = constant::invalid_index::kInt32;
             bChanged      = true;
         }
-        else if ( bBothUnits && isHostileTeam( pSelected->_team, pTarget->_team ) )
+        else if ( bBothUnits && TeamAttitudeInfo::isHostileTeam( pSelected->_team, pTarget->_team ) )
         {
             bChanged = attackTarget( *cellUnit );
             if ( bChanged == false )
@@ -348,11 +348,15 @@ namespace sw
 
     void SRPGGameModeComponent::runAIPhase()
     {
-        const int32 team = requireField().getPhaseTeam();
-        (void)_ai.runPhase( requireField(), team );
-        // 움직일 수 없는 유닛만 남았으면(이동 0 · 칠 적 없음) AI 가 멈춘다 — 페이즈를 넘긴다.
-        if ( requireField().getPhaseTeam() == team )
-            requireField().endPhase();
+        // 걸음마다 한 유닛만 움직인다. 페이즈를 한 걸음에 다 돌리면 유닛 수만큼의 계획(설 칸 × 무기 × 표적)이 한 프레임에 몰린다.
+        // 누가 행동했는지는 전장 상태라 세이브 · 다시 읽기 뒤에도 이어진다.
+        SRPGBattlefield& field = requireField();
+        const int32      team  = field.getPhaseTeam();
+        if ( _ai.runNext( field, team ) )
+            return;
+        // 행동할 유닛이 없다(다 움직였거나 이동 0 · 칠 적 없는 유닛만 남았다) — 페이즈를 넘긴다.
+        if ( field.getPhaseTeam() == team )
+            field.endPhase();
     }
 
     void SRPGGameModeComponent::settle()
@@ -422,7 +426,7 @@ namespace sw
 
     void SRPGGameModeComponent::updateMatch( GameSeconds /*frameTime*/ )
     {
-        // 적 페이즈는 한 걸음에 끝난다
+        // 적 페이즈는 걸음마다 한 유닛씩 돈다(`runAIPhase`)
         // 아군 페이즈는 명령(`confirmCell` · `endPlayerPhase`)이 진행한다. 디렉터는 적 · 제3세력 페이즈만 스스로 돈다.
         if ( requireField().getPhaseTeam() == kSRPGPlayerTeam )
             return;

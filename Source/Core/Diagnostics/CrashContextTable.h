@@ -6,9 +6,9 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/SeqlockCell.h"
 #include "Core/Concurrency/SpinLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/RingBuffer.h"
 #include "Core/Container/string.h"
@@ -88,7 +88,7 @@ namespace sw
         }
 
     private:
-        static constexpr auto kArrKeyName = makeKeyedEnumTable<CrashContextKey, const utf8*>( {
+        static constexpr auto kArrKeyName = EnumArray<CrashContextKey, const utf8*>::makeKeyed( {
             {             CrashContextKey::LogFile,                 "LogFile"},
             {               CrashContextKey::Build,                   "Build"},
             {            CrashContextKey::Platform,                "Platform"},

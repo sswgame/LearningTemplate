@@ -52,7 +52,7 @@ SW_TEST_CASE( ShaderConstantPairsTest, IndirectArgumentLayoutsMatch )
     Internal::expectUint( sceneText, "static const uint kSceneDrawArgsIndexCountOffset", SW_OFFSET_OF( RHIDrawIndexedIndirectCommand, _indexCountPerInstance ) );
     Internal::expectUint( sceneText, "static const uint kSceneDrawArgsInstanceCountOffset", SW_OFFSET_OF( RHIDrawIndexedIndirectCommand, _instanceCount ) );
 
-    const string tileText = test::EngineShaderText::read( "deferred_tile_classify.hlsl" );
+    const string tileText = test::EngineShaderText::read( "lighting/deferred_tile_classify.hlsl" );
     Internal::expectUint( tileText, "static const uint kDeferredTileArgsStride", sizeof( RHIDrawIndirectCommand ) );
     Internal::expectUint( tileText, "static const uint kDeferredTileArgsInstanceCountOffset", SW_OFFSET_OF( RHIDrawIndirectCommand, _instanceCount ) );
 }
@@ -62,7 +62,7 @@ SW_TEST_CASE( ShaderConstantPairsTest, SphericalHarmonicsConstantsMatch )
 {
     using Internal = ShaderConstantPairsTestInternal;
 
-    const string probeText = test::EngineShaderText::read( "probe_update.hlsl" );
+    const string probeText = test::EngineShaderText::read( "lighting/probe_update.hlsl" );
     float32      arrBasis[SH9Color::kBasisCount];
     SH9Color::computeBasis( float3{ 1.0f, 1.0f, 0.0f }, arrBasis ); // 단위 벡터가 아니어도 식은 그대로다 — z 가 0 이라 [6] = -zonal
     Internal::expectFloat( probeText, "static const float kBand0", arrBasis[0] );

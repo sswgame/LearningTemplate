@@ -58,8 +58,6 @@ namespace sw
         float32 getAimError() const { return _aimError; }
         /** @brief 쥔 대상까지의 거리(m)입니다. 대상이 있을 때만(`hasTarget`) 뜻이 있습니다 — 매크로의 거리 조건에 씁니다. */
         float32 getTargetDistance() const { return _targetDistance; }
-        /** @brief 겨눌 높이(대상 키의 비율)입니다. 후보의 자리를 낼 때 게임이 씁니다. */
-        float32 getTargetHeight() const { return _targetHeight; }
         /** @brief 록온한 대상 위에 띄울 표시입니다(잡거나 넘긴 순간 한 번). 그리기는 게임이 합니다. */
         const float4& getMarkerColor() const { return _markerColor; }
         float32       getMarkerSize() const { return _markerSize; }
@@ -77,8 +75,6 @@ namespace sw
         float32 _centerWeight{ 3.0f };
         PROPERTY( Category = "Aim Assist", DisplayName = "Pull Rate", Tooltip = "Radians per second the view is pulled toward the target (0: selection only)", Min = 0.0 )
         float32 _pullRate{ 1.2f };
-        PROPERTY( Category = "Aim Assist", DisplayName = "Target Height", Tooltip = "Aim point as a fraction of the target's height", Min = 0.0, Max = 1.0 )
-        float32 _targetHeight{ 0.6f };
         PROPERTY( Category = "Aim Assist", DisplayName = "Gamepad Pull Only", Tooltip = "Pull the view only when the last used device is a gamepad" )
         uint8                  _bGamepadPullOnly : 1;
         [[maybe_unused]] uint8 _reserved         : 7;

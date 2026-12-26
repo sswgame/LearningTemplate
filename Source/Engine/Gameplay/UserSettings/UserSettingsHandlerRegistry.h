@@ -2,7 +2,7 @@
  * @file UserSettingsHandlerRegistry.h
  * @brief 사용자 설정이 값을 넘기는 이름 붙은 핸들러와, 런타임 선택지 공급자의 레지스트리를 정의합니다.
  * @details 이 폴더에서 "핸들러"는 코드의 `handler` 를 가리킨다(설정 값을 받아 엔진에 건네는 델리게이트 `UserSettingHandlerDelegate`).
- *          스키마(데이터)는 `target="handler:<name>"` 과 `optionsFrom="<name>"` 으로 여기의 이름을 고른다. 코드는 이름과 동작만 가진다.
+ *          스키마(데이터)는 `targetKind="Handler" target="<name>"` 과 `optionsFrom="<name>"` 으로 여기의 이름을 고른다. 코드는 이름과 동작만 가진다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -105,35 +105,35 @@ namespace sw
     };
 
     /**
-     * @struct UserSettingsHandlerSetRegistrar
+     * @struct UserSettingsHandlerSetAutoRegister
      * @brief 엔진 기능 폴더가 자기 사용자 설정 핸들러 묶음을 스스로 올리는 정적 등록자입니다(`SW_USER_SETTINGS_HANDLER_SET` — 오디오의 `audio.*`).
      * @details 엔진 핸들러(`UserSettingsEngineHandlers::initialize`)가 자기 것을 올린 뒤 이 목록의 묶음을 차례로 올리고 구독을 같이 든다 — 스키마를 읽기 전이라
      *          엔진 스키마가 쓰는 이름이 검사를 통과한다. 그 폴더를 짓지 않는 구성(전용 서버의 오디오)은 등록자도 없어 사용자 설정이 그 기능을 모른다.
-     *          `AudioBackendRegistrar` 와 같은 모양이다 — 정적 초기화 때 머리에 이어 붙는다.
+     *          `AudioBackendAutoRegister` 와 같은 모양이다 — 정적 초기화 때 머리에 이어 붙는다.
      */
-    struct SW_API UserSettingsHandlerSetRegistrar
+    struct SW_API UserSettingsHandlerSetAutoRegister
     {
         /** @brief 묶음의 핸들러 · 공급자를 @p registry 에 올리고 구독을 @p outListRegistration 에 더합니다. */
         using RegisterFunction = void ( * )( UserSettingsHandlerRegistry& registry, vector<Subscription>& outListRegistration );
 
-        const utf8*                            _pName;
-        RegisterFunction                       _pRegister;
-        const UserSettingsHandlerSetRegistrar* _pNext;
+        const utf8*                               _pName;
+        RegisterFunction                          _pRegister;
+        const UserSettingsHandlerSetAutoRegister* _pNext;
 
-        UserSettingsHandlerSetRegistrar( const utf8* pName, RegisterFunction pRegister );
+        UserSettingsHandlerSetAutoRegister( const utf8* pName, RegisterFunction pRegister );
         /** @brief 이어 붙은 등록자 목록의 머리입니다. */
-        static const UserSettingsHandlerSetRegistrar* getHead();
+        static const UserSettingsHandlerSetAutoRegister* getHead();
         /** @brief 목록의 묶음을 모두 @p registry 에 올립니다. */
         static void registerAll( UserSettingsHandlerRegistry& registry, vector<Subscription>& outListRegistration );
     };
 } // namespace sw
 
 /**
- * @brief 사용자 설정 핸들러 묶음 @p Name 을 등록합니다. @p pRegister 는 `UserSettingsHandlerSetRegistrar::RegisterFunction` 입니다.
+ * @brief 사용자 설정 핸들러 묶음 @p Name 을 등록합니다. @p pRegister 는 `UserSettingsHandlerSetAutoRegister::RegisterFunction` 입니다.
  *        그 기능의 `.cpp` 의 `namespace sw` 안, 익명 네임스페이스 밖에서 한 번 씁니다.
  */
-#define SW_USER_SETTINGS_HANDLER_SET( Name, pRegister )                                 \
-    const ::sw::UserSettingsHandlerSetRegistrar s_userSettingsHandlerSetRegistrar##Name \
-    {                                                                                   \
-        #Name, pRegister                                                                \
+#define SW_USER_SETTINGS_HANDLER_SET( Name, pRegister )                                       \
+    const ::sw::UserSettingsHandlerSetAutoRegister s_userSettingsHandlerSetAutoRegister##Name \
+    {                                                                                         \
+        #Name, pRegister                                                                      \
     }

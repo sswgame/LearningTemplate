@@ -42,7 +42,7 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._tags = "e
 {
     using Internal = DataLayersViewModelTestInternal;
 
-    sw::Scene* const pScene = sw::editor::getActiveScene();
+    sw::Scene* const pScene = sw::editor::EditorSceneUtil::getActiveScene();
     SW_REQUIRE_NOT_NULL( pScene );
     SW_REQUIRE_NOT_NULL( sw::editor::findEditorScope() ); // 헤드리스 에디터의 서비스 범위 안에서 돈다
     sw::editor::EditorWorkspaceSubsystem& workspace = sw::editor::getSubsystem<sw::editor::EditorWorkspaceSubsystem>();

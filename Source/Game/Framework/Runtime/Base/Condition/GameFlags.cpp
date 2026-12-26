@@ -11,6 +11,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 
@@ -69,6 +70,14 @@ namespace sw
     {
         const auto mapIter = _mapFlag.find( flag );
         return mapIter != _mapFlag.end() ? mapIter->second : 0;
+    }
+
+    optional<int32> GameFlags::findDeclaredFlag( string_view name ) const
+    {
+        const optional<FlagName> flag = FlagRegistry::find( name );
+        if ( flag.has_value() == false )
+            return nullopt;
+        return getFlag( *flag );
     }
 
     bool GameFlags::hasFlag( const FlagName& flag ) const

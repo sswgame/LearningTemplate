@@ -54,7 +54,7 @@ namespace sw
             return reportPath;
         // 확장자 앞에 단계 번호를 넣는다(폴더 이름의 점은 FileUtil 이 확장자로 읽지 않는다).
         StringBuilder<constant::buffer::kMax64> suffix;
-        suffix.appendFormat( ".%#%#", static_cast<uint64>( stageIndex + 1 ), PathText::getExtension( reportPath.str() ) );
+        suffix.appendFormat( ".%#%#", static_cast<uint64>( stageIndex + 1 ), PathUtil::getExtension( reportPath.str() ) );
         return reportPath.removeExtension().appendSuffix( suffix.view() );
     }
 
@@ -155,6 +155,16 @@ namespace sw
                      : _skippedResultCount == _listPath.size()         ? AutomationResult::Skipped
                                                                        : AutomationResult::Passed;
         return false;
+    }
+
+    bool AutomationScenarioChain::onWindowClosed( const AutomationRunResult& runResult, string_view scenarioName )
+    {
+        if ( onStageEnded( runResult, scenarioName ) == false )
+            return false;
+        _bFinished         = SW_TRUE;
+        _skippedStageCount = _listPath.size() - _stageIndex; // 번호는 이미 돌리지 못한 첫 단계를 가리킨다
+        _finalResult       = _firstNonPassResult != AutomationResult::Passed ? _firstNonPassResult : AutomationResult::Failed;
+        return true;
     }
 
     bool AutomationScenarioChain::recordRepeat( const AutomationRunResult& runResult )

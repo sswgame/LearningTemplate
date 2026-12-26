@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
@@ -65,7 +67,10 @@ namespace sw
     {
         if ( isStarted() == false )
             return CityPlaceResult::OutOfBounds;
-        return requireCity().placeZone( zoneID, tile._x, tile._y ); // 칠은 배치가 아니다 — 모습은 건물이 설 때 바뀐다
+        const CityPlaceResult result = requireCity().placeZone( zoneID, tile._x, tile._y );
+        if ( result == CityPlaceResult::Ok )
+            markLayoutChanged(); // 칠한 빈 칸에 구역 표시가 선다
+        return result;
     }
 
     bool CityBuilderGameModeComponent::submitDisaster()
@@ -73,7 +78,20 @@ namespace sw
         if ( isStarted() == false )
             return false;
         const int32 count = static_cast<int32>( _pCatalog->getDisasters().size() );
-        if ( count == 0 || requireCity().strikeDisaster( requireCity().getDisasterCount() % count ) == false )
+        return count > 0 && strikeDisaster( requireCity().getDisasterCount() % count );
+    }
+
+    bool CityBuilderGameModeComponent::submitDisaster( const hashed_string& disasterID )
+    {
+        if ( isStarted() == false )
+            return false;
+        const optional<int32> index = VectorUtil::findIndexBy<&CityDisasterDef::_id, int32>( _pCatalog->getDisasters(), disasterID );
+        return index.has_value() && strikeDisaster( *index );
+    }
+
+    bool CityBuilderGameModeComponent::strikeDisaster( int32 index )
+    {
+        if ( requireCity().strikeDisaster( index ) == false )
             return false;
         markLayoutChanged();
         return true;

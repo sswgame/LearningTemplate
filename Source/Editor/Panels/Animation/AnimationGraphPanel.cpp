@@ -32,7 +32,6 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 
 #include <imgui.h>
-#include <algorithm>
 #include <imgui-node-editor/imgui_node_editor.h>
 
 namespace ed = ax::NodeEditor;
@@ -48,9 +47,8 @@ namespace sw::editor
          */
         struct AnimationGraphPanelInternal
         {
-
-            /** @brief 노드 더하기 메뉴의 클립 상태 이름입니다(이름 = 클립). 포즈 노드 종류는 이 뒤에 등록 순서로 붙는다. */
-            static constexpr const utf8* kArrClipStateName[] = { "Idle", "Walk", "Attack" };
+            /** @brief 노드 더하기 메뉴에서 클립 상태의 번호입니다. 포즈 노드 종류는 이 뒤에 등록 순서로 붙는다. */
+            static constexpr uint32 kClipStateKindID = 0;
             /** @brief 몽타주 섹션 시작 칸의 끌기 속도(초 / 픽셀)와 상한(초)입니다. */
             static constexpr float32 kSectionStartDragSpeed = 0.01f;
             static constexpr float32 kSectionStartMax       = 600.0f;
@@ -190,19 +188,17 @@ namespace sw::editor
             if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##animationAddNode" ) )
             {
                 // 클립 상태 뒤에 등록된 포즈 노드 종류 — 캔버스의 더하기 메뉴와 같은 목록(`collectAddKinds`)이다.
-                const utf8* const           arrClipTip[] = { SW_LOCKEY( "EditorAnimationGraph", "AddIdleTip" ), SW_LOCKEY( "EditorAnimationGraph", "AddWalkTip" ),
-                                                             SW_LOCKEY( "EditorAnimationGraph", "AddAttackTip" ) };
                 vector<EditorGraphNodeKind> listKind;
                 collectAddKinds( listKind );
                 for ( const EditorGraphNodeKind& kind : listKind )
                 {
-                    const bool bClipState = kind._kindID < SW_COUNT_OF( AnimationGraphPanelInternal::kArrClipStateName );
-                    if ( bClipState == false && kind._kindID == SW_COUNT_OF( AnimationGraphPanelInternal::kArrClipStateName ) )
+                    const bool bClipState = kind._kindID == AnimationGraphPanelInternal::kClipStateKindID;
+                    if ( kind._kindID == AnimationGraphPanelInternal::kClipStateKindID + 1 )
                         ImGui::SeparatorText( SW_LOCKEY( "EditorAnimationGraph", "AddPoseNodeSection" ) );
                     if ( EditorWidgets::drawMenuItem( { kind._pName } ) && addNodeOfKind( kind._kindID ) != 0 )
                         AnimationGraphEditModel::commitNodeAdded( getDocumentEditRecorder() );
                     EditorAutomationTags::recordFormat( "animationGraph.add.%#", kind._pName );
-                    EditorWidgets::drawTooltip( bClipState ? arrClipTip[kind._kindID] : SW_LOCKEY( "EditorAnimationGraph", "AddPoseNodeTip" ) );
+                    EditorWidgets::drawTooltip( bClipState ? SW_LOCKEY( "EditorAnimationGraph", "AddStateTip" ) : SW_LOCKEY( "EditorAnimationGraph", "AddPoseNodeTip" ) );
                 }
             }
             // 고른 노드 둘(고른 순서)을 잇는다 — 캔버스에서 노드를 누르고 Ctrl 로 둘째를 고른다.
@@ -408,20 +404,7 @@ namespace sw::editor
     }
     void AnimationGraphPanel::ensureDefaults()
     {
-        if ( _graph._listNode.empty() == false )
-            return;
-        _graph._listNode.push_back( GraphNode{
-            "Idle", 1, float2{ 40.0f, 40.0f }
-        } );
-        _graph._listNode.push_back( GraphNode{
-            "Walk", 2, float2{ 280.0f, 80.0f }
-        } );
-        GraphLink link{};
-        link._id       = 100;
-        link._fromNode = 1;
-        link._toNode   = 2;
-        _graph._listLink.push_back( link );
-        _graph._entryNode = "Idle";
+        AnimationGraphEditModel::ensureDefaultState( _graph );
     }
 
     void AnimationGraphPanel::applyNodeRules( AnimationGraphAsset& inoutGraph ) const
@@ -462,7 +445,7 @@ namespace sw::editor
     {
         GraphNode n{};
         n._id                 = computeNextNodeID();
-        n._name               = ( pName != nullptr ) ? pName : "Node"; // 겹치면 아래 `applyNodeRules` 가 번호를 붙인다
+        n._name               = pName; // 겹치면 아래 `applyNodeRules` 가 번호를 붙인다
         n._position._x        = 40.0f + static_cast<float32>( _graph._listNode.size() ) * 40.0f;
         n._position._y        = 40.0f + static_cast<float32>( _graph._listNode.size() ) * 30.0f;
         const uint32 nodeID   = n._id;
@@ -494,11 +477,8 @@ namespace sw::editor
         // 표는 게임 · 플러그인이 종류를 더할 수 있어 메뉴를 열 때마다 다시 읽는다. 이름 포인터는 이 목록(`_listPoseTypeName`)이 다음 호출까지 든다.
         _listPoseTypeName = AnimationGraphEditModel::getPoseNodeTypeNames();
         outListKind.clear();
-        uint32 kindID = 0;
-        for ( const utf8* pName : AnimationGraphPanelInternal::kArrClipStateName )
-        {
-            outListKind.push_back( EditorGraphNodeKind{ pName, "State", kindID++ } );
-        }
+        uint32 kindID = AnimationGraphPanelInternal::kClipStateKindID;
+        outListKind.push_back( EditorGraphNodeKind{ AnimationGraphEditModel::kNewStateName, "State", kindID++ } );
         for ( const hashed_string& typeName : _listPoseTypeName )
         {
             outListKind.push_back( EditorGraphNodeKind{ typeName.c_str(), "Pose", kindID++ } );
@@ -507,10 +487,9 @@ namespace sw::editor
 
     uint32 AnimationGraphPanel::addNodeOfKind( uint32 kindID )
     {
-        constexpr uint32 clipStateCount = SW_COUNT_OF( AnimationGraphPanelInternal::kArrClipStateName );
-        if ( kindID < clipStateCount )
-            return addNamedNode( AnimationGraphPanelInternal::kArrClipStateName[kindID] );
-        const uint32 poseIndex = kindID - clipStateCount;
+        if ( kindID == AnimationGraphPanelInternal::kClipStateKindID )
+            return addNamedNode( AnimationGraphEditModel::kNewStateName );
+        const uint32 poseIndex = kindID - AnimationGraphPanelInternal::kClipStateKindID - 1;
         return poseIndex < _listPoseTypeName.size() ? addPoseNode( _listPoseTypeName[poseIndex] ) : 0;
     }
 
@@ -676,7 +655,7 @@ namespace sw::editor
         EditorWidth::fill().applyToNextItem();
         {
             // 첫 칸 "Default" 는 값 없음(클립의 반복 방식을 따른다)이고, 나머지는 LoopMode 열거자를 리플렉션에서 읽어 열거자가 늘어도 따라온다.
-            const EnumInfo*        pLoopInfo = findEnumInfo<LoopMode>();
+            const EnumInfo*        pLoopInfo = EnumNameCache::findEnumInfo<LoopMode>();
             const utf8*            pPreview  = pNode->_loopMode.has_value() ? EditorWidgets::findEnumLabel( pLoopInfo, static_cast<int64>( *pNode->_loopMode ) ) : "Default";
             const ScopedEditorMenu combo     = EditorWidgets::beginCombo( "##stateLoop", pPreview );
             if ( combo.isOpen() && pLoopInfo != nullptr )
@@ -875,14 +854,12 @@ namespace sw::editor
         {
             for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
             {
-                const size_t                            index  = static_cast<size_t>( row );
-                const GraphLink&                        link   = _graph._listLink[index];
-                const auto                              itFrom = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
-                { return node._id == link._fromNode; } );
-                const auto                              itTo   = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
-                { return node._id == link._toNode; } );
+                const size_t                            index = static_cast<size_t>( row );
+                const GraphLink&                        link  = _graph._listLink[index];
+                const GraphNode* const                  pFrom = VectorUtil::findBy<&GraphNode::_id>( _graph._listNode, link._fromNode );
+                const GraphNode* const                  pTo   = VectorUtil::findBy<&GraphNode::_id>( _graph._listNode, link._toNode );
                 fixed_string<constant::buffer::kMax128> label;
-                formatTruncated( label, "%# -> %#%#", itFrom != _graph._listNode.end() ? itFrom->_name.c_str() : "?", itTo != _graph._listNode.end() ? itTo->_name.c_str() : "?",
+                formatTruncated( label, "%# -> %#%#", pFrom != nullptr ? pFrom->_name.c_str() : "?", pTo != nullptr ? pTo->_name.c_str() : "?",
                                  link._condition != AnimationConditionKind::None ? "  [if]" : "" );
                 const ScopedEditorID idScope( static_cast<int32>( link._id ) );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), link._id == _selectedLinkID } ) )

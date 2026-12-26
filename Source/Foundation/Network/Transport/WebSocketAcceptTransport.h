@@ -11,7 +11,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Memory/Memory.h"
@@ -82,8 +82,6 @@ namespace sw
         StreamSendResult sendFrameLocked( StreamConnectionHandle handle, Connection& connection, WebSocketFrameKind kind, const uint8* pData, int32 size );
         /** @brief Close 프레임(@p pPayload 는 닫는 까닭 코드 + 글)을 보내고 받기를 멈춘 뒤 안쪽 연결을 우아하게 닫습니다(받기 길에서 부른다 — 보내기 잠금을 잡는다). */
         void replyCloseAndClose( StreamConnectionHandle handle, Connection& connection, const uint8* pPayload, int32 payloadSize );
-
-        static constexpr int32 kMaxRetainedSendFrameBytes = 64 * 1024; ///< 보내기 버퍼가 보낸 뒤에도 쥐고 있을 용량의 상한
 
     private:
         StreamHandlerRelay<WebSocketAcceptTransport> _innerHandler; ///< 안쪽 전송의 처리기 — 받은 사건을 바깥 전송의 길로 넘긴다

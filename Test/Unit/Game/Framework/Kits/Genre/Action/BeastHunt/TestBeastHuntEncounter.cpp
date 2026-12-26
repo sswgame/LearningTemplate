@@ -45,8 +45,8 @@ namespace
             <Weapon id="bow" kind="Pierce" reach="12" magazine="2" reserve="4" reload="0.5">
                 <Move id="shot" windup="0.1" recovery="0.1" damage="10"/>
             </Weapon>
-            <Skill id="attack" perLevel="2" maxLevel="3" value="0.1"/>
-            <Skill id="health" perLevel="2" maxLevel="3" value="25"/>
+            <Skill id="attack" effect="Attack" perLevel="2" maxLevel="3" value="0.1"/>
+            <Skill id="health" effect="Health" perLevel="2" maxLevel="3" value="25"/>
             <Armor id="cap" set="mire"><Stats attack="1"/></Armor>
             <Armor id="coat" set="mire"><Stats attack="1"/></Armor>
             <SetBonus set="mire" pieces="2"><Stats attack="2"/></SetBonus>
@@ -125,6 +125,21 @@ namespace
         }
     };
 } // namespace
+
+// 스킬 id 는 데이터의 것이다. 코드는 effect 로 효과를 고르고, 없는 스킬의 포인트와 effect 없는 스킬은 읽기 오류다.
+SW_TEST_CASE( BeastHuntEncounterTest, SkillEffectIsReadFromData )
+{
+    const auto loadWith = []( const utf8* pExtra )
+    {
+        BeastHuntCatalog catalog;
+        return catalog.loadFromDetachedText( makeHuntXML( "", 2, 15.0f, "", pExtra ).c_str(), "BeastHuntTest" );
+    };
+    SW_EXPECT_TRUE( loadWith( R"(<Skill id="vigor" effect="Health"/><Meal id="feast"><Stats vigor="2"/></Meal>)" ) );
+    SW_EXPECT_LOG( "BeastHunt.UnknownSkill" );
+    SW_EXPECT_FALSE( loadWith( R"(<Meal id="typo"><Stats atack="2"/></Meal>)" ) );
+    SW_EXPECT_LOG( "BeastHunt.TimedMealHealth" );
+    SW_EXPECT_FALSE( loadWith( R"(<Skill id="vigor" effect="Health"/><Meal id="snack" duration="1"><Stats vigor="2"/></Meal>)" ) );
+}
 
 SW_TEST_CASE( BeastHuntEncounterTest, RearCutsSeverTheTailAndBothTailAndBodyAreCarved )
 {
@@ -319,8 +334,11 @@ SW_TEST_CASE( BeastHuntEncounterTest, SeveredPartDropsAWeaponThatRunsOut )
     BeastHuntCommand carve;
     carve._bCarve = true;
     hunt.step( carve );
+    SW_EXPECT_EQUAL( 0, encounter.getHeavyAmmo() );
+    SW_EXPECT_EQUAL( 1, encounter.getCarveCount() );
+    hunt.step( carve );
     SW_EXPECT_EQUAL( 2, encounter.getHeavyAmmo() );
-    SW_EXPECT_EQUAL( 0, encounter.getCarveCount() );
+    SW_EXPECT_EQUAL( 1, encounter.getCarveCount() );
 
     hunt.run( 5.0f, attack, [&encounter]()
     { return encounter.getHeavyAmmo() == 0; } );

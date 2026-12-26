@@ -21,7 +21,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
@@ -72,7 +72,7 @@ namespace sw
         };
 
         /** @brief 몸의 위치 · 가방을 모든 게임의 상태 스냅샷에 싣는다(게임마다 올리지 않는다). */
-        const StatefulComponentRegistrar<VoxelPlayerComponent> s_voxelPlayerComponentStateRegistration{ "VoxelPlayerComponent" };
+        const StatefulComponentAutoRegister<VoxelPlayerComponent> s_voxelPlayerComponentStateRegistration{ "VoxelPlayerComponent" };
     } // namespace
 
     VoxelPlayerComponent::VoxelPlayerComponent( GameObject& owner )
@@ -95,6 +95,7 @@ namespace sw
         , _bHasTarget{ SW_FALSE }
         , _bBodyPlaced{ SW_FALSE }
         , _bFlushScheduled{ SW_FALSE }
+        , _bRespawnLift{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -222,6 +223,11 @@ namespace sw
         }
         else if ( bChunkPending == false )
         {
+            if ( _bRespawnLift == SW_TRUE )
+            {
+                _body.liftOutOfBlocks( world ); // 처음 자리에 그 사이 쌓인 블록 위로 올린다(청크가 올라온 뒤에야 블록이 보인다)
+                _bRespawnLift = SW_FALSE;
+            }
             const bool bWasOnGround = _body.isOnGround();
             _body.step( world, wish, bJump, bSprint, step );
             if ( bWasOnGround == false && _body.isOnGround() )
@@ -229,7 +235,7 @@ namespace sw
         }
         // 월드 밖은 비어 있어(`VoxelWorld::isSolid`) 가장자리를 넘거나 바닥을 뚫은 몸은 여기까지 떨어진다. 처음 위치로 되돌린다.
         if ( _body.getPosition()._y < -10.0f )
-            _body.setPosition( pGameMode->findSpawnPosition()._value );
+            respawn( *pGameMode );
         placeCameraEye( *pCamera );
 
         updateTarget( *pGameMode, *pCamera );
@@ -337,8 +343,8 @@ namespace sw
             SW_LOG_ERROR_ID( "VoxelPlayer.ItemCatalogNotLoaded", "[Voxel] item catalog '%#', recipe catalog '%#' or need catalog '%#' did not load", _itemCatalog.path(), _recipeCatalog.path(), _needCatalog.path() );
             return false;
         }
-        bool bKnown = true;
-        for ( const hashed_string needID : { hashed_string( "health" ), hashed_string( "hunger" ) } )
+        bool bKnown = _pItems->validateStatNames( VoxelItemStat::kArrName );
+        for ( const hashed_string needID : { hashed_string( VoxelSurvivalState::kHealthNeed ), hashed_string( VoxelSurvivalState::kHungerNeed ) } )
         {
             if ( _pNeeds->findNeed( needID ) == nullptr )
             {
@@ -523,7 +529,13 @@ namespace sw
         _survival.revive();
         if ( gameMode.getCart().isRidden() )
             _cartRequest = CartRequest::Abandon;
+        respawn( gameMode );
+    }
+
+    void VoxelPlayerComponent::respawn( const VoxelGameModeComponent& gameMode )
+    {
         _body.setPosition( gameMode.findSpawnPosition()._value );
+        _bRespawnLift = SW_TRUE;
     }
 
     bool VoxelPlayerComponent::updateAttack( float32 deltaTime, const VoxelGameModeComponent& gameMode, const FirstPersonCameraComponent& camera, bool bAttackHeld )
@@ -647,7 +659,8 @@ namespace sw
         const VoxelGameModeComponent* pGameMode = findGameMode<VoxelGameModeComponent>();
         if ( pGameMode == nullptr || pGameMode->isStarted() == false )
             return 0;
-        const VoxelCoord eye = VoxelCoord::fromPosition( _body.getPosition() ) + VoxelCoord{ 0, 1, 0 };
+        // 발은 바닥 경계보다 살짝 아래(몸의 여유 안)에 설 수 있어 발 칸에서 한 칸 올려 구하지 않는다.
+        const VoxelCoord eye = VoxelCoord::fromPosition( _body.getEyePosition() );
         VoxelLight       light;
         light.compute( pGameMode->getWorld(), eye._x, eye._z, 1, 1, VoxelLight::computeSkyLevel( pGameMode->getHourOfDay() ) );
         return light.getLevel( eye._x, eye._y, eye._z );

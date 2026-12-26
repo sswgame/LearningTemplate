@@ -19,11 +19,11 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
 #include "Core/Concurrency/ThreadRole.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/array.h"
@@ -508,7 +508,7 @@ namespace sw
         AudioClipCache _clipStore; /**< 경로에서 클립으로 가는 캐시입니다. */
         // 게임 스레드
         ThreadRole                          _gameThread;                    ///< 게임 스레드 역할 — 명령 큐의 유일한 생산자(`initialize` 를 부른 스레드)
-        atomic<std::thread::id>             _gameThreadID;                  ///< 게임 스레드입니다 — 워커의 요청을 대기 목록으로 돌리는 판정(`isOnGameThread`). 초기화 전이면 비었다
+        atomic<thread::id>                  _gameThreadID;                  ///< 게임 스레드입니다 — 워커의 요청을 대기 목록으로 돌리는 판정(`isOnGameThread`). 초기화 전이면 비었다
         mutable mutex                       _stagingMutex;                  ///< `_listStagedCommand` 를 지킵니다. 생산자 쪽(게임 스레드 · 워커)만 잡는다 — 오디오 스레드는 잡지 않는다
         vector<Command> _listStagedCommand  SW_GUARDED_BY( _stagingMutex ); /**< 큐에 들어가기 전의 요청입니다(쌓은 순서 = 재생 id 순서). */
         vector<Command> _listPendingCommand SW_GUARDED_BY( _gameThread );   /**< 큐가 차서 다음에 넣을 요청입니다(대기 목록에서 옮긴 것, 순서 그대로). */

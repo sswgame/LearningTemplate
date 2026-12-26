@@ -100,7 +100,7 @@ namespace sw
         template <typename TStart, typename TStop>
         void addDelegateHostSubsystem( const utf8* pName, span<const utf8* const> listDependency, TStart&& onStart, TStop&& onStop )
         {
-            (void)addHostSubsystem<DelegateSubsystem>( pName, listDependency, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, std::forward<TStart>( onStart ) ),
+            (void)addHostSubsystem<DelegateSubsystem>( pName, DelegateSubsystem::kSubsystemMemoryTag, listDependency, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, std::forward<TStart>( onStart ) ),
                                                        SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, std::forward<TStop>( onStop ) ) );
         }
         /** @brief 게임 호스트 서브시스템의 이름입니다. 게임 뒤에 서야 하는 호스트 서비스(개발 콘솔)가 의존으로 적는다. */
@@ -124,12 +124,15 @@ namespace sw
         /** @brief 지금 서 있는 호스트 서브시스템을 선 순서대로 `A > B > C` 로 적습니다(기동 로그 · 테스트). */
         [[nodiscard]] string describeHostSubsystemOrder() const;
         /** @brief 바뀐 모듈 라이브러리를 보고 리로드를 돌립니다(동적 모듈 구성의 개발 계층만 — 그 밖에는 아무것도 하지 않는다). 호스트가 프레임마다 씬 틱 직전에 부릅니다. */
-        void updateModuleReload();
+        void updateModuleReload( const ScopedMemoryTag& memoryScope );
 
         /** @brief 호스트 서브시스템을 역순으로 내리고 게임 호스트 루프를 놓습니다 — 라이브러리를 쥔 루프는 엔진(모듈 라이브러리 종료 단계)보다 먼저 사라진다. 헤드리스 부팅 · 기동 실패면 선 것만 내립니다. */
         void stopHostSubsystems();
-        /** @brief 개발 도구의 프레임 훅을 떼고 엔진을 내립니다. 엔진 범위를 내린 뒤 코어 범위(종료 누수 보고)보다 먼저 호스트 범위를 비웁니다(`Engine::shutdown`). `stopHostSubsystems` 뒤에 부릅니다. */
-        void shutdownEngine();
+        /**
+         * @brief 개발 도구의 프레임 훅을 떼고 엔진을 내립니다. 엔진 범위를 내린 뒤 코어 범위(종료 누수 보고)보다 먼저 호스트 범위를 비웁니다(`Engine::shutdown`). `stopHostSubsystems` 뒤에 부릅니다.
+         * @return 엔진을 내리기 직전의 종료 코드(`Engine::getExitCode`)입니다. 게임이 내려가며 거는 실패(리플레이 기록을 쓰지 못함)까지 든다 — 더 일찍 읽으면 놓친다.
+         */
+        [[nodiscard]] ProcessExitCode shutdownEngine();
 
         SubsystemCollection& getHostScope() { return _host; }
         Engine&              getEngine() { return _engine; }

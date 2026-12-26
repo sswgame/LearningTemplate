@@ -3,9 +3,9 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/StopToken.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
@@ -24,15 +24,12 @@
 
 #include <arpa/inet.h>
 #include <cerrno>
-#include <cstring>
 #include <fcntl.h>
-#include <mutex>
 #include <netinet/in.h>
 #include <sys/epoll.h>
 #include <sys/eventfd.h>
 #include <sys/socket.h>
 #include <sys/uio.h>
-#include <thread>
 #include <unistd.h>
 
 namespace sw
@@ -322,13 +319,13 @@ namespace sw
                 return flush;
             }
 
-            /** @brief 주기 점검입니다(잠금 안). 멈추는 중이면 살아 있는 연결을 닫고(shutdown 이 테이블을 훑은 뒤에 받은 연결이다), 시한을 넘었으면 닫는다(`closeIfExpiredLocked`). */
+            /** @brief 주기 점검입니다(잠금 안). 멈추는 중이면 살아 있는 연결을 닫고(shutdown 이 테이블을 훑은 뒤에 받은 연결이다), 공통 점검(`StreamConnectionState::sweepLocked`)이 시한을 넘은 연결을 닫는다. */
             void sweepLocked( MonotonicNanoseconds now, Duration idleTimeout, bool bStopping )
             {
                 const bool bLive = getPhaseLocked() != StreamConnectionPhase::Free && isClosedLocked() == false;
                 if ( bStopping && bLive )
                     closeFdLocked( StreamCloseReason::Shutdown, true );
-                closeIfExpiredLocked( now, idleTimeout, [this]( StreamCloseReason reason )
+                StreamConnectionState::sweepLocked( now, idleTimeout, [this]( StreamCloseReason reason )
                 { closeFdLocked( reason, true ); } );
             }
 
@@ -644,7 +641,7 @@ namespace sw
                     return; // EAGAIN 이면 다음 에지를 기다린다
                 }
                 _bAcceptLimitWarned.store( false, std::memory_order_relaxed );
-                if ( _stop.isStopRequested() || _table.getOpenCount() >= _settings->_maxConnections )
+                if ( _stop.isStopRequested() )
                 {
                     PlatformSocketUtil::closeAbortive( static_cast<uint64>( fd ) );
                     continue;
@@ -655,7 +652,7 @@ namespace sw
                 EpollConnection*       pConnection = openFdConnection( fd, address, StreamConnectionPhase::Open, handle );
                 if ( pConnection == nullptr )
                 {
-                    PlatformSocketUtil::closeAbortive( static_cast<uint64>( fd ) ); // 슬롯 표가 가득 찼다
+                    PlatformSocketUtil::closeAbortive( static_cast<uint64>( fd ) ); // 연결 상한 · 주소당 상한을 넘었다(슬롯 표가 판정하고 센다)
                     continue;
                 }
                 _table.getCounters().add( StreamTransportStat::AcceptedCount );
@@ -747,10 +744,29 @@ namespace sw
             return handled;
         }
 
+        /** @brief 루프 @p loopIndex 가 맡은, 아직 거두지 않은 연결이 있는지입니다. */
+        bool hasConnectionOnLoop( int32 loopIndex ) const
+        {
+            bool bOwns = false;
+            _table.forEachSlot( [&]( EpollConnection& connection, uint32 )
+            {
+                if ( bOwns || connection.getLoopIndex() != loopIndex )
+                    return;
+                ScopedLock<mutex> lock{ connection.getMutex() };
+                bOwns = connection.getLoopIndex() == loopIndex && connection.getPhaseLocked() != StreamConnectionPhase::Free;
+            } );
+            return bOwns;
+        }
+
+        /**
+         * @brief 멈춤 요청을 받고 맡은 연결을 다 거둘 때까지 돕니다.
+         * @details 전체 열린 수가 아니라 맡은 연결만 본다. 멈춤을 보기 전에 받은 연결(`acceptAvailable`)이나 콜백 안의 `connect` 가 이미 나간 루프에 배정되면 남은 루프는
+         *          그것을 거두지 못해(`sweepLoop`), 열린 수를 기다리면 영영 돌고 `shutdown` 의 합류가 멈춘다. 그런 연결은 `shutdown` 이 합류한 뒤에 거둔다.
+         */
         void runThread( int32 loopIndex )
         {
             MonotonicNanoseconds nextSweep{};
-            while ( _stop.isStopRequested() == false || _table.getOpenCount() > 0 )
+            while ( _stop.isStopRequested() == false || hasConnectionOnLoop( loopIndex ) )
             {
                 (void)runOnce( loopIndex, Internal::kLoopWaitMilli, nextSweep );
             }
@@ -835,12 +851,12 @@ namespace sw
             {
                 EpollLoop& loop = state.getLoop( index );
                 if ( loop._thread.joinable() )
-                    loop._thread.join(); // 루프는 열린 연결이 0이 될 때까지 돈다.
+                    loop._thread.join(); // 루프는 맡은 연결을 다 거둘 때까지 돈다. 나간 루프에 뒤늦게 배정된 연결은 아래에서 거둔다
             }
         }
         else
         {
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), State::kShutdownTimeout );
+            const Deadline deadline = Deadline::after( ClockReference::realTime(), State::kShutdownTimeout );
             while ( state._table.getOpenCount() > 0 && deadline.isExpired() == false )
             {
                 (void)state.runOnce( 0, 10, state._manualNextSweep );

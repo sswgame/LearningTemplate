@@ -14,7 +14,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
@@ -26,7 +26,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<LifeCareerComponent> s_lifeCareerStateRegistration{ "LifeCareerComponent" };
+        const StatefulComponentAutoRegister<LifeCareerComponent> s_lifeCareerStateRegistration{ "LifeCareerComponent" };
     } // namespace
 
     LifeCareerComponent::LifeCareerComponent( GameObject& owner )
@@ -71,7 +71,7 @@ namespace sw
                 (void)pNeeds->applyAction( life._shiftNeedAction );
             WalletComponent* const pWallet = owner.getComponent<WalletComponent>();
             if ( pay.value_or( 0 ) > 0 && pWallet != nullptr )
-                (void)pWallet->getWallet().add( Wallet::getDefaultCurrency(), *pay );
+                (void)pWallet->getWallet().add( pWallet->getCurrency(), *pay );
         } );
     }
 

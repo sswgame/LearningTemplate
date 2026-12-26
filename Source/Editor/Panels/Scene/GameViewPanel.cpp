@@ -13,6 +13,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorPreferences.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"
+#include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
@@ -132,10 +133,10 @@ namespace sw::editor
                                 EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Text" ) ), kHint );
         }
 
-        const ViewportInputOverlay* const      pOverlay = GameViewModel::findInputOverlay();
-        const ViewportInputOverlayState* const pState   = pOverlay != nullptr ? _model.gatherInputOverlay( *pOverlay ) : nullptr;
+        const ViewportInputOverlayConfig* const pOverlay = GameViewModel::findInputOverlay();
+        const ViewportInputOverlayState* const  pState   = pOverlay != nullptr ? _model.gatherInputOverlay( *pOverlay ) : nullptr;
         if ( bImageVisible && pState != nullptr )
-            pOverlay->draw( pDrawList, imagePosition, imageSize, *pState );
+            ViewportInputOverlay::draw( pDrawList, *pOverlay, imagePosition, imageSize, *pState );
     }
 
     void GameViewPanel::drawToolbar()
@@ -156,7 +157,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "GameViewAspect" ) );
 
             // 유니티 게임 뷰의 Maximize On Play 에 해당 — 값은 환경설정(Editor/Play)이고 바꾸면 바로 저장한다.
-            EditorPlayPreferences& playPreferences = editPreferences<EditorPlayPreferences>();
+            EditorPlayPreferences& playPreferences = getInEditorScope<EditorPreferencesFile>().edit<EditorPlayPreferences>();
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Max" ) ) );
             if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Max" ), &playPreferences._bMaximizeOnPlay } ) && EditorPreferencesStore::saveOpened() == false )
                 SW_LOG_WARNING_ID( "GameViewPanel.EditorPreferencesCouldNot", "Editor preferences could not be saved" );

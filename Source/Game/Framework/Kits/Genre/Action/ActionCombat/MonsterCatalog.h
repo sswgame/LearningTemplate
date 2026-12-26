@@ -4,6 +4,7 @@
  * @details XML 형식은 다음과 같다.
  * @code
  *     <MonsterCatalog>
+ *       <Combatant abilitySet="ActionCombat.Combatant"/>
  *       <Monster id="boss" name="Boss" archetype="RangedShooter" prefab="guid:..." drop="exp:10 gold:5">
  *         <Stats hp="220" maxHP="220" atk="12" def="16" speed="0.9" radius="0.7" invincibility="0"/>
  *         <AI coolTime="1.6" firstDelay="1.2"/>
@@ -38,6 +39,7 @@
 namespace sw
 {
     class AbilitySystemComponent;
+    struct AbilitySetDef;
     struct ProjectileDef;
     class XMLNode;
 
@@ -168,6 +170,16 @@ namespace sw
         }
     };
 
+    /** @brief 게임 기능 ActionCombat 가 받는 이름 `Combatant` 의 오브젝트에 주는 것입니다(`<Combatant>`). 그 기능을 켜는 미니게임의 표는 반드시 적습니다. */
+    REFLECT()
+    struct MonsterCombatantDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        CatalogKey<AbilitySetDef> _abilitySet{}; ///< 체력을 쥐는 어빌리티 세트(게임의 어빌리티 카탈로그)
+    };
+
     /** @brief *.monsters.xml 몬스터 데이터 카탈로그 서비스입니다. 순서는 읽은 순서다(`GameCatalog::getAll`). */
     class SW_KIT_API MonsterCatalog : public GameCatalog<MonsterDef, XMLCatalog<MonsterCatalog>>
     {
@@ -175,7 +187,7 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 액션 룸이 게임 서비스로 찾으므로 게임은 `GameInstance::loadRequiredCatalog` 로 팩의 `*.monsters.xml` 을 건다(탄 `ProjectileCatalog` 와 같은 길). */
-        static constexpr const utf8* kDataKind = "MonsterCatalog";
+        static constexpr const utf8* kDataKind = "monsters";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MonsterCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".monsters.xml", AssetSuffixRole::Plain },
@@ -189,6 +201,9 @@ namespace sw
         MonsterCatalog( const MonsterCatalog& )            = delete;
         MonsterCatalog& operator=( const MonsterCatalog& ) = delete;
         MonsterCatalog& operator=( MonsterCatalog&& )      = default; ///< 카탈로그 읽기가 새 카탈로그에 읽어 옮긴다(`XMLCatalog`)
+
+        /** @brief 허수아비 · 부서지는 소품에 주는 것(`<Combatant>`)입니다. 적지 않았으면 nullptr 입니다. */
+        const MonsterCombatantDef* findCombatant() const { return _combatant._abilitySet.empty() ? nullptr : &_combatant; }
 
     private:
         static constexpr const utf8* kXMLRootName = "MonsterCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -204,6 +219,9 @@ namespace sw
          * @return 오류가 없으면 true 이고 카탈로그에 더합니다. 오류면 더하지 않습니다(모르는 archetype · 범위 밖 속도 포함).
          */
         [[nodiscard]] bool loadMonster( const XMLNode& node, ValidationContext& context );
+
+    private:
+        MonsterCombatantDef _combatant{};
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MonsterCatalog>::acquire` 로 한 벌을 받습니다. */

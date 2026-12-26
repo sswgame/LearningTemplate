@@ -4,10 +4,12 @@
 
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Rendering/Graphics/Material/IMaterialChangeListener.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -31,6 +33,17 @@ namespace sw
         struct MeshComponentInternal
         {
             static constexpr string_view kMaterialPrefix = "material.";
+
+            /** @brief 머티리얼 교체의 기록에 적을 글입니다(없으면 빈 글). 주소를 함께 적어 이름이 같은 머티리얼로 바꾼 것도 가른다. */
+            static string describeMaterial( const Material* pMaterial, const MaterialInstance* pInstance )
+            {
+                StringBuilder<constant::buffer::kMax256> text;
+                if ( pMaterial != nullptr )
+                    text.appendFormat( "%# @%#", pMaterial->getName(), Fmt( reinterpret_cast<uint64>( pMaterial ), Format().hex() ) );
+                if ( pInstance != nullptr )
+                    text.appendFormat( "%#instance @%#", pMaterial != nullptr ? ", " : "", Fmt( reinterpret_cast<uint64>( pInstance ), Format().hex() ) );
+                return text.toString();
+            }
         };
     } // namespace
 
@@ -505,6 +518,8 @@ namespace sw
 
     void MeshComponent::setMaterial( Material* pMaterial )
     {
+        const ScopedMaterialChange change( MaterialChangeKind::Material, this, getOwner().getName().view(), hashed_string{}, [this]
+        { return MeshComponentInternal::describeMaterial( _pMaterial, _materialInstance.get() ); } );
         _pMaterial = pMaterial;
         markRenderStateDirty();
     }
@@ -513,6 +528,8 @@ namespace sw
     {
         if ( _materialInstance == instance )
             return; // 같은 인스턴스다 — 뷰는 무엇을 걸었는지 따로 적지 않고 프레임마다 다시 걸어도 된다
+        const ScopedMaterialChange change( MaterialChangeKind::Material, this, getOwner().getName().view(), hashed_string{}, [this]
+        { return MeshComponentInternal::describeMaterial( _pMaterial, _materialInstance.get() ); } );
         _materialInstance = std::move( instance );
         markRenderStateDirty();
     }
@@ -686,6 +703,22 @@ namespace sw
                                                                                : AABB{ float3{ -0.5f, -0.5f, -0.5f }, float3{ 0.5f, 0.5f, 0.5f } };
         outBox           = local.transformedBy( getWorldMatrix() );
         return true;
+    }
+
+    bool MeshComponent::tryComputeVisibleBounds( const GameObjectManager& manager, AABB& outBounds )
+    {
+        outBounds = AABB::empty();
+        for ( const MeshComponent* pMesh : manager.getPrimitiveRegistry().getAll() )
+        {
+            const bool bLive  = pMesh != nullptr && pMesh->isPendingDestroy() == false;
+            const bool bShown = bLive && pMesh->isActiveInHierarchy() && pMesh->isVisible();
+            if ( bShown == false )
+                continue;
+            AABB box;
+            if ( pMesh->getRawMesh() != nullptr && pMesh->getWorldBox( box ) ) // 메시가 없으면 단위 상자를 돌려준다
+                outBounds = outBounds.unionWith( box );
+        }
+        return outBounds.isValid();
     }
 
     bool MeshComponent::tryComputeStreamingBounds( AABB& outBox ) const

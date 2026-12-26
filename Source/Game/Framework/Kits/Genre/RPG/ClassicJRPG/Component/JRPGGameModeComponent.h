@@ -8,7 +8,7 @@
  *          적의 공격에 한 번 누를 때를 받고(`submitTiming`) 라운드를 돌린다. 창이 없는 판은 마지막 명령이 바로 라운드를 돌린다.
  *          쉼터에서는 돈을 내고 쉬며 쓰러진 멤버를 일으키고 전직한다(`submitClassChange`). 장비는 걷는 동안 가방에서 낀다(`submitEquip`). 자동 플레이(`isAutoPlayOn`)도 같은 명령을 쓴다.
  *          보스를 이기면 승리, 파티가 모두 쓰러지면 패배다. 판이 끝나면 `_resultHold` 뒤 미니게임을 끝내고(디렉터 계약 ③) 번 돈을 결과 값으로 낸다.
- *          장르 완결 루프 시나리오: `dev/automation/classic_jrpg/classic_jrpg_slice.scenario.xml`.
+ *          장르 완결 루프 시나리오: `dev/game/automation/classic_jrpg/classic_jrpg_slice.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -80,7 +80,7 @@ namespace sw
         CatalogKey<ItemDef> _item{};
         PROPERTY( Min = 0 )
         int32 _gold{ 0 };
-        PROPERTY()
+        PROPERTY( Meta = "Localizable" )
         string _line{}; ///< 커맨드를 끝낼 때 HUD 에 보이는 글(현지화 키 · 원문)
 
         /** @brief @p command 를 받는지입니다. */
@@ -100,7 +100,7 @@ namespace sw
 
         PROPERTY()
         hashed_string _id{};
-        PROPERTY()
+        PROPERTY( Meta = "Localizable" )
         string _line{};
     };
 
@@ -264,6 +264,12 @@ namespace sw
         int32 getLeaderBoostPoint() const { return getBattle().getBoostPoint( 0 ); }
         FUNCTION( Watch = "JRPG.LeaderBoostPoint", Tooltip = "Boost points of the first party member in the current or last battle" )
         optional<int32> findLeaderBoostPoint() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderBoostPoint ); }
+        FUNCTION( Watch = "JRPG.ComboPoints", Tooltip = "Combo points gathered in the current or last battle" )
+        optional<int32> findComboPoints() const
+        {
+            return _run.transformWith( *this, []( const JRPGGameModeComponent& mode )
+            { return mode.getBattle().getComboPoints(); } );
+        }
         FUNCTION( Watch = "JRPG.Gold", Tooltip = "Gold held by the party" )
         int32 getGold() const;
         /** @brief 파티 맨 앞 멤버의 HP · 경험치입니다. 열린 판에서만 부른다(열린 판의 파티는 비지 않는다). */
@@ -283,7 +289,7 @@ namespace sw
         bool isNearRest() const { return isNear( _restPosition ); }
 
         [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
-        /** @brief 번 돈(지갑 - 시작 돈)을 냅니다. 패배한 판은 내지 않습니다. */
+        /** @brief 번 돈(지갑 - 시작 돈 - 이 판의 필드 커맨드 돈)을 냅니다. 패배한 판은 내지 않습니다. 필드 커맨드 돈은 계정에 한 번뿐이라 승패와 무관하게 지금까지의 합으로 냅니다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 
     protected:
@@ -459,6 +465,8 @@ namespace sw
         RateAccumulator _stride{}; ///< 다음 걸음까지 걸은 몫(걸음 단위, 0 이상 1 미만 — 상태 코덱이 밖의 값 · NaN 을 거절한다)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _commandMember{ 0 }; ///< 전투 중 명령을 기다리는 멤버
+        PROPERTY( RuntimeState, Min = 0 )
+        int64 _runFieldGold{ 0 }; ///< 이 판의 지갑에 든 필드 커맨드 돈 — 계정의 합(`JRPGStoryProgress::_fieldGold`)으로 나가므로 번 돈에서 뺀다
         PROPERTY( RuntimeState, Min = 0, Watch = "JRPG.BattleCount", Tooltip = "Battles opened in this run" )
         int32 _battleCount{ 0 }; ///< 연 전투 수 — 전투마다의 난수 시드가 된다(저장을 거쳐도 같은 전투가 나온다)
         PROPERTY( RuntimeState )

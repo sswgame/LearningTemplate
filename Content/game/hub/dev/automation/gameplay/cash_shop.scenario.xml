@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  캐시 상점 · 거래소 창구 — 입어 보기 · 구매 · 환불 · 선물 · 위탁 판매 · 구매를 화면 줄(pickAction)로 한다. 무대 maps/gameplay/commerce_demo 의 OnlineCashShop ·
+  OnlineMarket · ShopMannequin, 서버는 프로세스 안(Config/Server/Online/Hub.json). 모자 30 · 망토 40 · 검 20 골드, 거래소 수수료 5%(20 골드에 팔면 19 골드).
+  로그인 · 시작 돈만 개발 명령이다. 실행: ctest -R Scenario.hub (체인)
+-->
+<Scenario name="game.gameplay.cash_shop" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900" needsModule="Game_Server_Mailbox,Game_Server_Economy">
+	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
+	<Launch variable="gv_firstScene" value="guid:f40da2a37d4e4854a4b3d7a7f9b38f15"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>
+	<!-- 선물 받는 계정은 한 번 로그인해야 이름 색인에 든다 -->
+	<DevCommand line="hub.online.login 2"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="20"/>
+	<DevCommand line="hub.online.logout"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Disconnected,Connecting,Negotiating" timeoutWall="30"/>
+	<WaitUntil watch="Online.SessionState" is="Ready" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.sendmail 100"/>
+	<WaitUntil watch="Hub.OnlineSelfMailSent" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.claimall"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="100" timeoutWall="30"/>
+	<!-- ⑴ 입어 보기: 마네킹 머리에 모자를 씌웠다가 되돌린다 -->
+	<DevCommand line="exec OnlineCashShop openPanel"/>
+	<WaitUntil watch="Hub.EconomyMonthPaid" atLeast="0" timeoutWall="30"/>
+	<WaitUntil watch="Appearance.SlotItem" target="ShopMannequin" key="Head" is="(empty)" timeoutWall="30"/>
+	<DevCommand line="exec OnlineCashShop pickAction TryOn 0"/>
+	<WaitUntil watch="Appearance.SlotItem" target="ShopMannequin" key="Head" is="helmet_knight" timeoutWall="30"/>
+	<DevCommand line="exec OnlineCashShop pickAction EndTryOn 0"/>
+	<WaitUntil watch="Appearance.SlotItem" target="ShopMannequin" key="Head" is="(empty)" timeoutWall="30"/>
+	<!-- ⑵ 구매(두 번 눌러 확인) · 환불 · 다시 구매 -->
+	<DevCommand line="exec OnlineCashShop pickAction Buy 0"/>
+	<Expect watch="Hub.OnlineGold" equals="100"/>
+	<DevCommand line="exec OnlineCashShop pickAction Buy 0"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="70" timeoutWall="30"/>
+	<Expect watch="Hub.EconomyItemCount" equals="1"/>
+	<!-- 모자는 달에 2 번까지다. 산 수는 성공 뒤 다시 받은 지갑에 실린다 -->
+	<WaitUntil watch="Hub.EconomyLimitUse" equals="1" timeoutWall="30"/>
+	<DevCommand line="exec OnlineCashShop pickAction Refresh 0"/>
+	<WaitUntil watch="Hub.EconomyHistoryCount" atLeast="2" timeoutWall="30"/>
+	<DevCommand line="exec OnlineCashShop pickAction Refund 0"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="100" timeoutWall="30"/>
+	<Expect watch="Hub.EconomyItemCount" equals="0"/>
+	<WaitUntil watch="Hub.EconomyLimitUse" equals="0" timeoutWall="30"/>
+	<WaitUntil watch="Hub.CashShopLastReply" target="OnlineCashShop" is="Ok" timeoutWall="30"/>
+	<!-- 장비 개체도 손대지 않았으면 환불된다: 산 개체가 소각되고 값이 돌아온다 -->
+	<DevCommand line="exec OnlineCashShop pickAction Buy 3"/>
+	<DevCommand line="exec OnlineCashShop pickAction Buy 3"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="80" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineEquipment" key="sword_iron" is="sword_iron+0" timeoutWall="30"/>
+	<!-- 우편 · 모자 구매 · 모자 환불 · 검 구매. 맨 앞 줄이 검이다 -->
+	<DevCommand line="exec OnlineCashShop pickAction Refresh 0"/>
+	<WaitUntil watch="Hub.EconomyHistoryCount" atLeast="4" timeoutWall="30"/>
+	<DevCommand line="exec OnlineCashShop pickAction Refund 0"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="100" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineEquipment" key="sword_iron" is="none" timeoutWall="30"/>
+	<DevCommand line="exec OnlineCashShop pickAction Buy 0"/>
+	<DevCommand line="exec OnlineCashShop pickAction Buy 0"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="70" timeoutWall="30"/>
+	<!-- ⑶ 선물: 둘째 상품(망토)을 hub_dev2 에게. 첫 누름은 확인만 기다린다 -->
+	<DevCommand line="exec OnlineCashShop typeText hub_dev2"/>
+	<DevCommand line="exec OnlineCashShop pickAction Gift 1"/>
+	<Expect watch="Hub.OnlineGold" equals="70"/>
+	<DevCommand line="exec OnlineCashShop pickAction Gift 1"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="30" timeoutWall="30"/>
+	<Expect watch="Hub.EconomyItemCount" equals="1"/>
+	<!-- 잔액(30)보다 비싼 망토(40)는 거절되고 까닭이 창구에 남는다 -->
+	<DevCommand line="exec OnlineCashShop pickAction Buy 1"/>
+	<DevCommand line="exec OnlineCashShop pickAction Buy 1"/>
+	<WaitUntil watch="Hub.CashShopLastReply" target="OnlineCashShop" is="InsufficientFunds" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineGold" equals="30"/>
+	<!-- 장비 선물: 검 20 골드. 개체는 받는 쪽이 우편을 받을 때 생긴다 -->
+	<DevCommand line="exec OnlineCashShop typeText hub_dev2"/>
+	<DevCommand line="exec OnlineCashShop pickAction Gift 2"/>
+	<DevCommand line="exec OnlineCashShop pickAction Gift 2"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="10" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineEquipment" key="sword_iron" is="none"/>
+	<!-- ⑷ 위탁 판매: 모자를 20 골드에 올린다 -->
+	<DevCommand line="exec OnlineMarket openPanel"/>
+	<DevCommand line="exec OnlineMarket typeText 20"/>
+	<DevCommand line="exec OnlineMarket pickAction Sell 0"/>
+	<WaitUntil watch="Hub.EconomyItemCount" equals="0" timeoutWall="30"/>
+	<DevCommand line="exec OnlineMarket pickAction Refresh 0"/>
+	<WaitUntil watch="Hub.EconomyListingCount" equals="1" timeoutWall="30"/>
+	<!-- 거두면 모자가 돌아오고 등록이 빠진다. 다시 올려 다음 단계를 잇는다 -->
+	<DevCommand line="exec OnlineMarket pickAction CancelListing 0"/>
+	<WaitUntil watch="Hub.EconomyItemCount" equals="1" timeoutWall="30"/>
+	<DevCommand line="exec OnlineMarket pickAction Refresh 0"/>
+	<WaitUntil watch="Hub.EconomyListingCount" equals="0" timeoutWall="30"/>
+	<DevCommand line="exec OnlineMarket typeText 20"/>
+	<DevCommand line="exec OnlineMarket pickAction Sell 0"/>
+	<WaitUntil watch="Hub.EconomyItemCount" equals="0" timeoutWall="30"/>
+	<DevCommand line="exec OnlineMarket pickAction Refresh 0"/>
+	<WaitUntil watch="Hub.EconomyListingCount" equals="1" timeoutWall="30"/>
+	<!-- ⑸ 받는 쪽: 선물 우편을 받고 거래소에서 모자를 산다 -->
+	<DevCommand line="hub.online.logout"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Disconnected,Connecting,Negotiating" timeoutWall="30"/>
+	<WaitUntil watch="Online.SessionState" is="Ready" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 2"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.sendmail 100"/>
+	<WaitUntil watch="Hub.OnlineSelfMailSent" equals="2" timeoutWall="30"/>
+	<DevCommand line="exec OnlineCashShop openPanel"/>
+	<DevCommand line="exec OnlineCashShop pickAction ClaimMail 0"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="100" timeoutWall="30"/>
+	<WaitUntil watch="Hub.EconomyItemCount" equals="2" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineEquipment" key="sword_iron" is="sword_iron+0" timeoutWall="30"/>
+	<DevCommand line="exec OnlineMarket openPanel"/>
+	<WaitUntil watch="Hub.EconomyListingCount" equals="1" timeoutWall="30"/>
+	<DevCommand line="exec OnlineMarket pickAction BuyListing 0"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="80" timeoutWall="30"/>
+	<WaitUntil watch="Hub.EconomyItemCount" equals="3" timeoutWall="30"/>
+	<!-- ⑹ 판 쪽: 수수료 1 골드를 뺀 19 골드를 받았다 -->
+	<DevCommand line="hub.online.logout"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Disconnected,Connecting,Negotiating" timeoutWall="30"/>
+	<WaitUntil watch="Online.SessionState" is="Ready" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.wallet"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="29" timeoutWall="30"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

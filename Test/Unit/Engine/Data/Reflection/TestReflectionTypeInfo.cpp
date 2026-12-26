@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Math/VectorMath.h"
@@ -435,19 +435,19 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, GetValuePointer )
 }
 
 /**
- * @brief [ReflectionPropertyInfoTest] `PROPERTY( HandRead )` 는 그 칸의 메타데이터에만 손 읽기 표시를 켠다
- * @details 자동 읽기가 건너뛸 칸은 칸 이름 목록이 아니라 이 표시로 고른다. 생성기가 표의 멤버 이름(`_bHandRead`)으로 플래그(`kHandRead`)를 지어 싣는다.
+ * @brief [ReflectionPropertyInfoTest] 지정자 플래그(`PROPERTY( ChildElement )`)는 그 칸의 메타데이터에만 켜진다
+ * @details 생성기가 표의 멤버 이름(`_bChildElement`)으로 플래그(`kChildElement`)를 지어 싣는다. 결함이면 자식 원소 칸이 속성으로 읽히거나 속성 칸이 자식 원소로 읽힌다.
  */
-SW_TEST_CASE( ReflectionPropertyInfoTest, HandReadMarksOnlyTheMarkedField )
+SW_TEST_CASE( ReflectionPropertyInfoTest, AnnotationFlagMarksOnlyTheMarkedField )
 {
-    const sw::TypeInfo* pInfo = sw::HandReadSubject::StaticType();
+    const sw::TypeInfo* pInfo = sw::ElementFieldSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pInfo );
-    const sw::PropertyInfo* pLayout = pInfo->findProperty( sw::hashed_string( "_layout" ) );
-    const sw::PropertyInfo* pCount  = pInfo->findProperty( sw::hashed_string( "_count" ) );
-    SW_REQUIRE_NOT_NULL( pLayout );
-    SW_REQUIRE_NOT_NULL( pCount );
-    SW_EXPECT_TRUE( pLayout->_metadata->hasFlag( sw::PropertyMetadataFlag::kHandRead ) );
-    SW_EXPECT_TRUE( pCount->_metadata->hasFlag( sw::PropertyMetadataFlag::kHandRead ) == false );
+    const sw::PropertyInfo* pSource = pInfo->findProperty( sw::hashed_string( "_source" ) );
+    const sw::PropertyInfo* pLimit  = pInfo->findProperty( sw::hashed_string( "_limit" ) );
+    SW_REQUIRE_NOT_NULL( pSource );
+    SW_REQUIRE_NOT_NULL( pLimit );
+    SW_EXPECT_TRUE( pSource->_metadata->hasFlag( sw::PropertyMetadataFlag::kChildElement ) );
+    SW_EXPECT_TRUE( pLimit->_metadata->hasFlag( sw::PropertyMetadataFlag::kChildElement ) == false );
 }
 
 /**
@@ -882,8 +882,8 @@ SW_TEST_CASE( ReflectionMetadataTest, EnumeratorMetadataQuery )
     const sw::string* pIcon = first.findCustomMeta( sw::hashed_string( "Icon" ) );
     SW_REQUIRE_NOT_NULL( pIcon );
     SW_EXPECT_TRUE( *pIcon == "One" );
-    // 값으로 찾는 길(`getEnumeratorEditorMetadata`)이 이름으로 찾는 것과 같은 칸을 준다. 음성 대조: 생성기가 두 키를 줄로 내지 않으면 빈 칸이라 진다.
-    const sw::EnumeratorEditorMetadata& byValue = sw::getEnumeratorEditorMetadata( sw::TestMetaEnum::First );
+    // 값으로 찾는 길(`EnumNameCache::getEnumeratorEditorMetadata`)이 이름으로 찾는 것과 같은 칸을 준다. 음성 대조: 생성기가 두 키를 줄로 내지 않으면 빈 칸이라 진다.
+    const sw::EnumeratorEditorMetadata& byValue = sw::EnumNameCache::getEnumeratorEditorMetadata( sw::TestMetaEnum::First );
     SW_EXPECT_TRUE( &byValue == &first );
     SW_EXPECT_TRUE( first._color == sw::hashed_string( "Signal.Error" ) );
     SW_EXPECT_TRUE( first._unit == "B/s" );
@@ -1389,6 +1389,54 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeLookupCacheFollowsRegistryGenerati
 }
 
 /**
+ * @brief [ReflectionTypeRegistryTest] 같은 모듈을 다시 내려도 앞선 내리기가 남긴 묘비는 그대로이고(죽은 채 빈 목록을 답한다), 그 사이 새로 오른 타입만 내려간다(감사 Z)
+ * @details 묘비를 내릴 때마다 다시 비우면 상속 목록의 발행을 거뒀다가 다시 내는 틈이 생긴다. 한 스레드에서는 그 틈이 보이지 않아 끝 상태만 본다.
+ */
+SW_TEST_CASE( ReflectionTypeRegistryTest, SecondUnloadLeavesEarlierTombstonesAlone )
+{
+    const sw::test::ScopedTestModule scopedModule( "TestTombstoneUnload" );
+    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::hashed_string          firstFqn( "swtest::TombstoneFirst" );
+    const sw::hashed_string          secondFqn( "swtest::TombstoneSecond" );
+    const auto                       countProperties = []( const sw::TypeInfo& type )
+    {
+        size_t count = 0;
+        for ( [[maybe_unused]] const sw::PropertyInfo& prop : type.getProperties() )
+        {
+            ++count;
+        }
+        return count;
+    };
+
+    sw::TypeInfo first;
+    first._name               = sw::hashed_string( "TombstoneFirst" );
+    first._fullyQualifiedName = firstFqn;
+    first._moduleName         = sw::hashed_string( "TestTombstoneUnload" );
+    registry.registerClass( first );
+    const sw::TypeInfo* const pFirst = registry.findType( firstFqn );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    registry.unregisterTypesByModule( "TestTombstoneUnload" );
+    SW_EXPECT_FALSE( pFirst->isAlive() );
+
+    sw::TypeInfo second;
+    second._name               = sw::hashed_string( "TombstoneSecond" );
+    second._fullyQualifiedName = secondFqn;
+    second._moduleName         = sw::hashed_string( "TestTombstoneUnload" );
+    registry.registerClass( second );
+    const sw::TypeInfo* const pSecond = registry.findType( secondFqn );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    SW_EXPECT_NULL( registry.findType( firstFqn ) ); // 묘비는 찾기에 나오지 않는다
+
+    registry.unregisterTypesByModule( "TestTombstoneUnload" );
+    SW_EXPECT_FALSE( pSecond->isAlive() );
+    SW_EXPECT_FALSE( pFirst->isAlive() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, countProperties( *pFirst ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, countProperties( *pSecond ) );
+    SW_EXPECT_NULL( registry.findType( firstFqn ) );
+    SW_EXPECT_NULL( registry.findType( secondFqn ) );
+}
+
+/**
  * @brief [ReflectionTypeRegistryTest] 레지스트리를 파괴하면 타입 캐시의 답이 버려진다
  * @details 정적 `TypeLookupCache` 는 레지스트리보다 오래 산다. 엔진을 다시 만들면 옛 레지스트리의 `TypeInfo` 는 지워졌으므로,
  *          파괴가 세대를 올려 칸의 답이 더는 적중하지 않아야 한다. 적중하면 해제된 객체를 내준다.
@@ -1401,15 +1449,15 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeLookupCacheDropsAnswerWhenARegistr
     SW_REQUIRE_NOT_NULL( pFound );
 
     const sw::TypeInfo* pCached = nullptr;
-    SW_EXPECT_TRUE( cache._slot.tryGet( sw::getTypeTableGeneration(), pCached ) );
+    SW_EXPECT_TRUE( cache._slot.tryGet( sw::TypeTableGeneration::getCurrent(), pCached ) );
     SW_EXPECT_TRUE( pCached == pFound );
-    SW_EXPECT_EQUAL( sw::TypeRegistry::getGeneration(), sw::getTypeTableGeneration() );
+    SW_EXPECT_EQUAL( sw::TypeRegistry::getGeneration(), sw::TypeTableGeneration::getCurrent() );
 
     {
         const sw::TypeRegistry discardedRegistry;
     }
     pCached = nullptr;
-    SW_EXPECT_FALSE( cache._slot.tryGet( sw::getTypeTableGeneration(), pCached ) );
+    SW_EXPECT_FALSE( cache._slot.tryGet( sw::TypeTableGeneration::getCurrent(), pCached ) );
     // 엔진의 레지스트리는 그대로 살아 있으므로 다시 찾으면 같은 객체다.
     SW_EXPECT_TRUE( cache.find( fqn ) == pFound );
 }
@@ -1428,17 +1476,17 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeCacheSlotNeverPairsAGenerationWith
 
     sw::EnumInfo                    arrInfo[kGenerationCount];
     sw::TypeCacheSlot<sw::EnumInfo> slot;
-    std::atomic<uint32>             mismatchCount{ 0 };
+    sw::atomic<uint32>             mismatchCount{ 0 };
 
     // 처음 상태는 비어 있다(첫 조회가 찾는다).
     const sw::EnumInfo* pInitial = &arrInfo[1];
     SW_EXPECT_FALSE( slot.tryGet( 0, pInitial ) );
     SW_EXPECT_TRUE( pInitial == &arrInfo[1] );
 
-    sw::vector<std::thread> listThread;
+    sw::vector<sw::thread> listThread;
     for ( uint32 writerIndex = 0; writerIndex < kWriterCount; ++writerIndex )
     {
-        listThread.emplace_back( [&slot, &arrInfo, writerIndex]()
+        listThread.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&slot, &arrInfo, writerIndex]()
         {
             for ( uint32 iteration = 0; iteration < kIterationCount; ++iteration )
             {
@@ -1449,7 +1497,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeCacheSlotNeverPairsAGenerationWith
     }
     for ( uint32 readerIndex = 0; readerIndex < kReaderCount; ++readerIndex )
     {
-        listThread.emplace_back( [&slot, &arrInfo, &mismatchCount, readerIndex]()
+        listThread.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&slot, &arrInfo, &mismatchCount, readerIndex]()
         {
             for ( uint32 iteration = 0; iteration < kIterationCount; ++iteration )
             {
@@ -1462,9 +1510,9 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeCacheSlotNeverPairsAGenerationWith
             }
         } );
     }
-    for ( std::thread& thread : listThread )
+    for ( sw::thread& worker : listThread )
     {
-        thread.join();
+        worker.join();
     }
 
     SW_EXPECT_EQUAL( uint32( 0 ), mismatchCount.load() );
@@ -1595,20 +1643,21 @@ SW_TEST_CASE( ReflectionTypeInfoTest, EveryBitFieldLiesBetweenItsNeighbours )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredRangeNeedsARangeReadableType )
 {
+    const sw::TypeRegistry& registry   = sw::engine::getSubsystem<sw::TypeRegistry>();
     const auto makeRanged = []( const utf8* pTypeName, const bool bRanged )
     {
         sw::PropertyInfo prop( sw::hashed_string( "_value" ), sw::hashed_string( pTypeName ), 0 );
         prop._metadata.edit()._flags = bRanged ? sw::PropertyMetadataFlag::kHasMinRange : 0u;
         return prop;
     };
-    SW_EXPECT_TRUE( makeRanged( "UnixMilliseconds", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_TRUE( makeRanged( "MonotonicMilliseconds", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_TRUE( makeRanged( "float3", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_TRUE( makeRanged( "int32", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_FALSE( makeRanged( "hashed_string", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_FALSE( makeRanged( "EulerAngles", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_FALSE( makeRanged( "IDAllocator", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_TRUE( makeRanged( "hashed_string", false ).isDeclaredRangeReadable() );
+    SW_EXPECT_TRUE( makeRanged( "UnixMilliseconds", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_TRUE( makeRanged( "MonotonicMilliseconds", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_TRUE( makeRanged( "float3", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_TRUE( makeRanged( "int32", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_FALSE( makeRanged( "hashed_string", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_FALSE( makeRanged( "EulerAngles", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_FALSE( makeRanged( "IDAllocator", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_TRUE( makeRanged( "hashed_string", false ).isDeclaredRangeReadable( registry ) );
 
     const sw::PropertyInfo time = makeRanged( "UnixMilliseconds", true );
     SW_EXPECT_EQUAL( uint32( 1 ), uint32( time.getRangeComponentCount( sw::ReflectBuiltinOf<sw::UnixMilliseconds>::kIndex ) ) );
@@ -1642,7 +1691,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RangedAliasPropertyRegistersWithoutRel
 
     const sw::TypeInfo* pRegistered = registry.findType( sw::hashed_string( "swtest::RangedAlias" ) );
     SW_REQUIRE_NOT_NULL( pRegistered );
-    SW_EXPECT_TRUE( pRegistered->_listProperty.front().isDeclaredRangeReadable() );
+    SW_EXPECT_TRUE( pRegistered->_listProperty.front().isDeclaredRangeReadable( registry ) );
     registry.unregisterTypesByModule( "TestRangedAlias" );
 }
 
@@ -1652,17 +1701,18 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RangedAliasPropertyRegistersWithoutRel
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredMaxCountNeedsACountableType )
 {
+    const sw::TypeRegistry& registry    = sw::engine::getSubsystem<sw::TypeRegistry>();
     const auto makeCounted = []( const utf8* pTypeName, const uint32 maxCount )
     {
         sw::PropertyInfo prop( sw::hashed_string( "_value" ), sw::hashed_string( pTypeName ), 0 );
         prop._metadata.edit()._maxCount = maxCount;
         return prop;
     };
-    SW_EXPECT_TRUE( makeCounted( "string", 4 ).isDeclaredMaxCountReadable() );
-    SW_EXPECT_TRUE( makeCounted( "DynamicBitset", 4 ).isDeclaredMaxCountReadable() );
-    SW_EXPECT_FALSE( makeCounted( "int32", 4 ).isDeclaredMaxCountReadable() );
-    SW_EXPECT_FALSE( makeCounted( "hashed_string", 4 ).isDeclaredMaxCountReadable() );
-    SW_EXPECT_TRUE( makeCounted( "int32", 0 ).isDeclaredMaxCountReadable() );
+    SW_EXPECT_TRUE( makeCounted( "string", 4 ).isDeclaredMaxCountReadable( registry ) );
+    SW_EXPECT_TRUE( makeCounted( "DynamicBitset", 4 ).isDeclaredMaxCountReadable( registry ) );
+    SW_EXPECT_FALSE( makeCounted( "int32", 4 ).isDeclaredMaxCountReadable( registry ) );
+    SW_EXPECT_FALSE( makeCounted( "hashed_string", 4 ).isDeclaredMaxCountReadable( registry ) );
+    SW_EXPECT_TRUE( makeCounted( "int32", 0 ).isDeclaredMaxCountReadable( registry ) );
 
     const sw::string text( "abcde" );
     size_t           length = 0;

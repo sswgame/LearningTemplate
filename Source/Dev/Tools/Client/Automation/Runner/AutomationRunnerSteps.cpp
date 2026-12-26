@@ -9,7 +9,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
@@ -26,6 +26,7 @@
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
@@ -43,6 +44,9 @@
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
+
+#include "Foundation/Reflection/EnumInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {
@@ -184,8 +188,19 @@ namespace sw
                     outValue.setNumber( pInfo->getValue<float32>() );
                     return true;
                 }
-                case GlobalVariableType::Boolean:
                 case GlobalVariableType::Enum:
+                {
+                    // 열거자 이름으로 낸다 — 값을 넣는 쪽(`<Variable>` · 명령줄)도 이름만 받는다. Core 의 `getValueAsString` 은 리플렉션을 몰라 숫자다.
+                    const EnumInfo* pEnum = engine::getSubsystem<TypeRegistry>().findEnum( hashed_string( pInfo->_enumType.c_str() ) );
+                    if ( pEnum == nullptr )
+                    {
+                        outValue.setText( "the enum of this variable is not reflected" );
+                        return false;
+                    }
+                    outValue.setText( pEnum->toString( pInfo->getEnumValue() ) );
+                    return true;
+                }
+                case GlobalVariableType::Boolean:
                 case GlobalVariableType::String:
                 case GlobalVariableType::DiskPath:
                 {
@@ -221,9 +236,12 @@ namespace sw
             return {};
         }
 
-        /** @brief 공백 없이 `/` 뒤 끝 칸에 확장자가 있는 글(`engine/ui/pause.ui.xml`)이면 true 입니다. 이름 · 상태 글(`1/1:Rename X`, `A / B#0`)은 공백이 있어 아니다. */
+        /** @brief 공백 없이 `/` 뒤 끝 칸에 확장자가 있는 글(`engine/ui/screens/pause.ui.xml`)이면 true 입니다. 이름 · 상태 글(`1/1:Rename X`, `A / B#0`)은 공백이 있어 아니다.
+         *        시나리오가 만든 작업 도메인 사본(`scratch/…`)은 저장소에 정체성이 없어 GUID 로 적을 수 없으니 넣지 않는다. */
         static bool isAssetPathText( string_view text )
         {
+            if ( AssetPaths::isScratchAssetID( text ) )
+                return false;
             const size_t slash = text.rfind( '/' );
             return slash != string_view::npos && text.find( ' ' ) == string_view::npos && text.find( '.', slash ) != string_view::npos;
         }
@@ -448,8 +466,9 @@ namespace sw
          */
         [[nodiscard]] static expected<pair<int32, int32>> findClientPixel( float32 x, float32 y, const utf8* pNoWindowReason )
         {
-            const GenericWindow* pWindow   = MainWindowSubsystem::findMainWindow();
-            const bool           bNoWindow = pWindow == nullptr || pWindow->getWidth() == 0 || pWindow->getHeight() == 0;
+            const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+            const GenericWindow*             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+            const bool                       bNoWindow   = pWindow == nullptr || pWindow->getWidth() == 0 || pWindow->getHeight() == 0;
             if ( bNoWindow )
                 return unexpected( Error{ ErrorKind::Unsupported, pNoWindowReason } );
             return pair<int32, int32>{ MathUtil::roundToInt<int32>( x * static_cast<float32>( pWindow->getWidth() - 1 ) ),
@@ -567,13 +586,14 @@ namespace sw
         {
             const Duration within = bClose ? step.readValidatedProperties<AutomationCloseWindowParams>()._within : step.readValidatedProperties<AutomationExpectExitWithinParams>()._within;
             // 종료 시한도 멈춘 루프를 잡는 그물이다(통과는 창이 닫힌 사건) — 다른 벽시계 시한처럼 기계 배율로 늘린다.
-            runner._run._exitDeadline = SystemMonotonicClock::get().now() + AutomationRunner::scaleWallTime( within );
+            runner._run._exitDeadline = MonotonicClock::now() + AutomationRunner::scaleWallTime( within );
             if ( bClose == false )
             {
                 runner._run._expectedExitCode = step.readValidatedProperties<AutomationExpectExitWithinParams>()._exitCode;
                 return true;
             }
-            GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+            const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+            GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
             if ( pWindow == nullptr )
                 runner.recordFailure( step, "there is no window to close" );
             else
@@ -733,7 +753,7 @@ namespace sw
             }
             // 정착을 기다리는 프레임마다 도는 길이라 글을 복사하지 않는다 — 모두 정적 글이다(`condition._pName` 은 차단 조건 등록의 이름).
             const string_view conditionName = cover.isWaiting() || ( bRestartPending == false && condition.isWaiting() ) ? string_view{ condition._pName }
-                                                                                                                         : string_view{ bRestartPending ? "ViewHistoryRestart" : "Assets.Pending" };
+                                                                                                                         : string_view{ bRestartPending ? "ViewHistoryRestart" : AutomationBlocker::kPendingCaptureWatch };
             if ( run._stabilityStallClock.getUnchangedCount() >= pPolicy->_stallFrames )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -845,8 +865,8 @@ namespace sw
                 if ( cover.isWaiting() )
                     formatTruncated( reason, "the screen did not settle before the screenshot was due (still covered by %#)", cover._pName );
                 else
-                    formatstring( reason, "assets were still loading when the screenshot was due (Assets.Pending never reached 0)" );
-                runner.giveUpWait( step, AutomationFailureKind::WaitTimeout, cover.isWaiting() ? cover._pName : "Assets.Pending", reason.view() );
+                    formatTruncated( reason, "assets were still loading when the screenshot was due (%# never reached 0)", AutomationBlocker::kPendingCaptureWatch );
+                runner.giveUpWait( step, AutomationFailureKind::WaitTimeout, cover.isWaiting() ? cover._pName : AutomationBlocker::kPendingCaptureWatch, reason.view() );
                 return AutomationStepReadiness::Skip;
             }
             run.clearScreenshotStability();
@@ -875,13 +895,13 @@ namespace sw
     SW_AUTOMATION_STEP( runnerGamepadAxis, "GamepadAxis", nullptr, AutomationStepSchema::of<AutomationGamepadAxisParams>(), AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareGamepadAxis ), Simulation );
     SW_AUTOMATION_STEP( runnerText, "Text", nullptr, AutomationStepSchema::of<AutomationTextStepParams>(), AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareText ), Simulation );
     SW_AUTOMATION_STEP( runnerVariable, "Variable", &AutomationRunnerEngineSteps::runVariable, AutomationStepSchema::of<AutomationVariableParams>( &AutomationRunnerEngineSteps::validateVariable ), AutomationStepDesc{}.withReference( AutomationStepReference::GlobalVariable ), Simulation );
-    SW_AUTOMATION_QUERY_WATCH( runnerGlobalVariable, "GlobalVariable.Value", "Value of the global variable named by key (a number for int and float variables, text otherwise)",
+    SW_AUTOMATION_QUERY_WATCH( runnerGlobalVariable, "GlobalVariable.Value", "Value of the global variable named by key (a number for int and float variables, the enumerator name for enums, text otherwise)",
                                &AutomationRunnerEngineSteps::tryGetGlobalVariableValue, false, true, Simulation );
     SW_AUTOMATION_STEP( runnerExpect, "Expect", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpect>, AutomationStepSchema::of<AutomationExpectParams>( &AutomationRunnerEngineSteps::validateExpect ), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerWaitUntil, "WaitUntil", nullptr, AutomationStepSchema::of<AutomationWaitUntilParams>( &AutomationRunnerEngineSteps::validateWaitUntil ),
                         AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withStepReadiness( &AutomationRunnerEngineSteps::holdWaitUntil ).withDeclaredWait( &AutomationRunnerEngineSteps::findDeclaredWait ), Simulation );
     SW_AUTOMATION_STEP( runnerExpectVisited, "ExpectVisited", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpectVisited>, AutomationStepSchema::of<AutomationExpectVisitedParams>( &AutomationRunnerEngineSteps::validateExpectVisited ), AutomationStepDesc{}.withFrameHistory(), Simulation );
-    SW_AUTOMATION_STEP( runnerRecord, "Record", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runRecord>, AutomationStepSchema::of<AutomationRecordParams>( &AutomationRunnerEngineSteps::validateRecord ), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( runnerRecord, "Record", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runRecord>, AutomationStepSchema::of<AutomationRecordParams>( &AutomationRunnerEngineSteps::validateRecord ), AutomationStepDesc{}.withBackendEvaluation(), Simulation );
     SW_AUTOMATION_STEP( runnerStore, "Store", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runStore>, AutomationStepSchema::of<AutomationStoreParams>( &AutomationRunnerEngineSteps::validateStore ), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerExpectLog, "ExpectLog", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpectLog>, AutomationStepSchema::of<AutomationExpectLogParams>( &AutomationRunnerEngineSteps::validateExpectLog ),
                         AutomationStepDesc{}.withLogDeclaration( &AutomationRunnerEngineSteps::findDeclaredLog ), Simulation );
@@ -889,8 +909,8 @@ namespace sw
                         AutomationStepDesc{}.withStepReadiness( &AutomationRunnerEngineSteps::holdScreenshot ).withRenderStableWait( &AutomationRunnerEngineSteps::needsRenderStableForScreenshot ).withImageOutput(), Render );
     SW_AUTOMATION_STEP( runnerWaitRenderStable, "WaitRenderStable", nullptr, AutomationStepSchema::of<AutomationNoParams>(),
                         AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withStepReadiness( &AutomationRunnerEngineSteps::holdWaitRenderStable ).withRenderStableWait( &AutomationRunnerEngineSteps::needsRenderStableAlways ), Render );
-    SW_AUTOMATION_STEP( runnerExpectImage, "ExpectImage", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::deferExpectImage>, AutomationStepSchema::of<AutomationExpectImageParams>( &AutomationRunnerEngineSteps::validateExpectImage ), AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( runnerExpectImagesDiffer, "ExpectImagesDiffer", &AutomationRunnerEngineSteps::runExpectImagesDiffer, AutomationStepSchema::of<AutomationExpectImagesDifferParams>( &AutomationRunnerEngineSteps::validateExpectImagesDiffer ), AutomationStepDesc{}.withImageComparison(), Simulation );
+    SW_AUTOMATION_STEP( runnerExpectImage, "ExpectImage", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::deferExpectImage>, AutomationStepSchema::of<AutomationExpectImageParams>( &AutomationRunnerEngineSteps::validateExpectImage ), AutomationStepDesc{}.withBackendEvaluation(), Simulation );
+    SW_AUTOMATION_STEP( runnerExpectImagesDiffer, "ExpectImagesDiffer", &AutomationRunnerEngineSteps::runExpectImagesDiffer, AutomationStepSchema::of<AutomationExpectImagesDifferParams>( &AutomationRunnerEngineSteps::validateExpectImagesDiffer ), AutomationStepDesc{}.withImageComparison().withBackendEvaluation(), Simulation );
     SW_AUTOMATION_STEP( runnerCloseWindow, "CloseWindow", &AutomationRunnerEngineSteps::runCloseWindow, AutomationStepSchema::of<AutomationCloseWindowParams>(), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerExpectExitWithin, "ExpectExitWithin", &AutomationRunnerEngineSteps::runExpectExitWithin, AutomationStepSchema::of<AutomationExpectExitWithinParams>(), AutomationStepDesc{}.withPassEnd(), Simulation );
     SW_AUTOMATION_STEP( runnerPass, "Pass", &AutomationRunnerEngineSteps::runPass, AutomationStepSchema::of<AutomationNoParams>(), AutomationStepDesc{}.withStepReadiness( &AutomationRunnerEngineSteps::holdPass ).withPassEnd(), Simulation );

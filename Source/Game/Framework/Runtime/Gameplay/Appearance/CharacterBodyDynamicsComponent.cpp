@@ -31,7 +31,7 @@
 #include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
@@ -72,7 +72,7 @@ namespace sw
         };
 
         /** @brief 피부 번짐(`_listSmear`)을 모든 게임의 상태 스냅샷(세이브 · 리플레이 키)에 싣습니다. */
-        const StatefulComponentRegistrar<CharacterBodyDynamicsComponent> s_characterBodyDynamicsComponentStateRegistration{ "CharacterBodyDynamicsComponent" };
+        const StatefulComponentAutoRegister<CharacterBodyDynamicsComponent> s_characterBodyDynamicsComponentStateRegistration{ "CharacterBodyDynamicsComponent" };
     } // namespace
 
     CharacterBodyDynamicsComponent::CharacterBodyDynamicsComponent( GameObject& owner )
@@ -148,15 +148,12 @@ namespace sw
 
     void CharacterBodyDynamicsComponent::paintHits( CharacterAppearanceComponent& appearance )
     {
-        using Internal = CharacterBodyDynamicsComponentInternal;
-        static const hashed_string s_wound( "Wound" );
-        static const hashed_string s_blood( "Blood" );
-        static const hashed_string s_tear( "Tear" );
-        CharacterSurfaceState&     surface = appearance.getSurfaceState();
-        const bool                 bBlood  = ContentRulesComponent::isBloodShown( getOwner().getManager() );
-        const auto                 paint   = [this, &surface, bBlood]( const CharacterAppearanceComponent::SurfaceSpot& spot, const hashed_string& channel )
+        using Internal                 = CharacterBodyDynamicsComponentInternal;
+        CharacterSurfaceState& surface = appearance.getSurfaceState();
+        const bool             bBlood  = ContentRulesComponent::isBloodShown( getOwner().getManager() );
+        const auto             paint   = [this, &surface, bBlood]( const CharacterAppearanceComponent::SurfaceSpot& spot, const hashed_string& channel )
         {
-            if ( bBlood || channel != s_blood )
+            if ( bBlood || channel != _hitStainChannel )
                 (void)surface.paintHit( spot._part, CharacterGeometryConstant::kNoGroup, channel, spot._uv, _hitPaintRadius, 1.0f );
         };
         for ( const PendingHit& hit : _listPendingHit )
@@ -166,19 +163,19 @@ namespace sw
             const auto    skin   = appearance.traceSurface( origin, hit._direction, reach, false );
             if ( skin.has_value() )
             {
-                paint( *skin, s_wound );
-                paint( *skin, s_blood );
+                paint( *skin, _woundChannel );
+                paint( *skin, _hitStainChannel );
             }
             const auto cloth = appearance.traceSurface( origin, hit._direction, reach, true );
             // 살보다 뒤의 옷(반대편 · 뒷머리)은 맞은 면이 아니다
             const bool bFrontSide = cloth.has_value() && ( skin.has_value() == false || cloth->_distance <= skin->_distance );
             if ( bFrontSide )
             {
-                paint( *cloth, s_blood );
-                const SurfaceMask* pTear   = surface.findMask( cloth->_part, s_tear );
+                paint( *cloth, _hitStainChannel );
+                const SurfaceMask* pTear   = surface.findMask( cloth->_part, _tearChannel );
                 const bool         bCanCut = pTear != nullptr && pTear->computeCoverage( 0.5f ) < Internal::kTearCoverageCap;
                 if ( _bClothingDamage == SW_TRUE && bCanCut )
-                    paint( *cloth, s_tear );
+                    paint( *cloth, _tearChannel );
             }
         }
         _listPendingHit.clear();
@@ -186,11 +183,9 @@ namespace sw
 
     void CharacterBodyDynamicsComponent::updateFlush( CharacterAppearanceComponent& appearance, float32 seconds )
     {
-        using Internal = CharacterBodyDynamicsComponentInternal;
-        static const hashed_string s_flush( "Flush" );
-        static const hashed_string s_snow( "Snow" );
-        const SceneComponent*      pScene = getOwner().getPrimarySceneComponent();
-        const bool                 bSkip  = pScene == nullptr || seconds <= 0.0f;
+        using Internal               = CharacterBodyDynamicsComponentInternal;
+        const SceneComponent* pScene = getOwner().getPrimarySceneComponent();
+        const bool            bSkip  = pScene == nullptr || seconds <= 0.0f;
         if ( bSkip || appearance.hasSurfaceState() == false )
             return;
         const float3  position = pScene->getWorldPosition();
@@ -204,10 +199,10 @@ namespace sw
         const bool             bTagged = _flushTag.isValid() && getOwner().getTags().hasTag( _flushTag );
         if ( bTagged )
             target = 1.0f;
-        if ( surface.computeMaxValue( s_snow ) > 0.0f )
+        if ( surface.computeMaxValue( _snowChannel ) > 0.0f )
             target = MathUtil::max( target, Internal::kColdFlush );
         const float32 step = seconds * Internal::kFlushPerSecond;
-        surface.addAllRegionsValue( s_flush, MathUtil::clamp( target - surface.computeMaxValue( s_flush ), -step, step ) );
+        surface.addAllRegionsValue( _flushChannel, MathUtil::clamp( target - surface.computeMaxValue( _flushChannel ), -step, step ) );
     }
 
     void CharacterBodyDynamicsComponent::handleAnimationNotify( const AnimationNotifyInfo& notify )

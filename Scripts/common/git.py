@@ -13,10 +13,9 @@ import subprocess
 from pathlib import Path
 from typing import Sequence
 
-from . import HOOK_GIT_ENVIRONMENT
-from .condition_wait import wait_until
-from .host_platform import is_windows_host
-from .run_process import ProcessResult, run_process
+from common import HOOK_GIT_ENVIRONMENT
+from common.run_process import ProcessResult, run_process, wait_until
+from common.host_platform import is_windows_host
 
 MOVE_LOCK_TIMEOUT_SECONDS = 10.0   # IDE 의 git 이 잠깐 잡은 index.lock 이 풀리기를 기다리는 시한
 
@@ -150,6 +149,11 @@ def list_changed_files(cwd: Path, *revisions: str, pathspec: Sequence[str] = (),
     option = [f"--diff-filter={diff_filter}"] if diff_filter else []
     return [path for path in run_git_or_raise(["diff", "--name-only", "-z", "--no-renames", *option, *revisions, "--", *pathspec], cwd=cwd).split("\0")
             if path]
+
+
+def list_tree_changes(cwd: Path, *pathspec: str) -> list[str]:
+    """추적 파일의 고친 것 · 무시되지 않은 새 파일(`git status` 의 줄, `git diff` 는 새 파일을 못 본다) — 있으면 그 트리는 HEAD 커밋이 아니다. @p pathspec 이 없으면 모두."""
+    return run_git_or_raise(["status", "--porcelain", "--untracked-files=normal", "--", *pathspec], cwd=cwd).splitlines()
 
 
 def search_tracked_files(cwd: Path, *arguments: str) -> str:

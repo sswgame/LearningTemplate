@@ -5,7 +5,7 @@
  *          R · G · B 슬라이더 셋이다. 줄 위젯의 이름은 매개변수 이름(색 채널은 `이름.r`)이다. 값은 바꾸는 즉시 외형 컴포넌트에 걸려 캐릭터에 보이고(`applyOptionValue` 류),
  *          `Apply` 는 그대로 닫고, 그 밖의 닫기(`Cancel` · 뒤로 · 옷장이 끝남 · 게임 인스턴스 끝)는 열 때의 선택을 다시 건다. 선택은 외형 컴포넌트 상태로 게임 세이브에 실린다.
  *          열려 있는 동안 외형에는 미리보기 값이 걸려 있어 세이브를 막는다(`SaveBlockList` 까닭 `customization`).
- *          문서가 갖출 것: 줄을 담을 패널 `Rows`, 명령 `Apply` · `Cancel` 단추(`Content/common/ui/appearance/customization.ui.xml`).
+ *          문서가 갖출 것: 줄을 담을 패널 `Rows`, 명령 `Apply` · `Cancel` 단추(`Content/common/resource/ui/appearance/customization.ui.xml`).
  *          스키마 줄 아래에는 배치할 수 있는 피부 층(문신 · 흉터 · 바디 페인트)마다 켜기 선택기(`Mark.<id>`)와 위치 · 크기 · 각 슬라이더(`Mark.<id>.u` 등)가 선다. 여러 층을 함께 켤 수 있다.
  *          매개변수 · 항목의 보일 글은 현지화 키 `Customization.Param.<이름>` · `Customization.Option.<이름>` 이다.
  */

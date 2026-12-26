@@ -1,7 +1,7 @@
 /**
  * @file BeastHuntGameModeComponent.h
  * @brief 수렵 키트(`Game_BeastHunt`)의 디렉터 — 출발 준비(무기 · 방어구 · 식사 · 동행 수)와 사냥 한 판(`BeastHuntEncounter`)을 진행합니다.
- * @details 토벌(갈무리 뒤) · 포획이면 `Win`, 쓰러짐이 한도를 넘으면 `Lose` 로 끝냅니다. 시나리오: `dev/automation/beast_hunt/`.
+ * @details 토벌(갈무리 뒤) · 포획이면 `Win`, 쓰러짐이 한도를 넘으면 `Lose` 로 끝냅니다. 시나리오: `dev/game/automation/beast_hunt/`.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -187,6 +187,18 @@ namespace sw
         void weakenMonster( int32 percent );
         FUNCTION( DevCommand = "beasthunt.place", Tooltip = "Move the beast to the arena point x z" )
         void placeMonster( int32 x, int32 z );
+        FUNCTION( DevCommand = "beasthunt.hurt", Tooltip = "Hit the hunter for this much damage" )
+        void hurtHunter( float32 damage );
+        FUNCTION( DevCommand = "beasthunt.season", Tooltip = "Pick the season index of the next hunt while preparing" )
+        [[nodiscard]] bool chooseSeason( int32 season );
+        FUNCTION( Watch = "BeastHunt.Potions", Tooltip = "Potions left" )
+        optional<int32> findPotionCount() const;
+        FUNCTION( Watch = "BeastHunt.Slow", Tooltip = "Seconds of slow left on the beast" )
+        optional<float32> findSlowRemaining() const;
+        FUNCTION( Watch = "BeastHunt.Season", Tooltip = "Season index of the next hunt" )
+        optional<int32> findSeason() const;
+        FUNCTION( Watch = "BeastHunt.BoardResult", Tooltip = "BeastHuntBoardResult name of the open board" )
+        optional<BeastHuntBoardResult> findBoardResult() const;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -195,7 +207,7 @@ namespace sw
 
     private:
         /** @brief 걸음 뒤의 일(소리 · 결과 로그 · 끝내기)을 합니다. */
-        void settle( BeastHuntPhase before, float32 quarryHealth, float32 hunterHealth, int32 roarCount );
+        void settle( float32 quarryHealth, float32 hunterHealth, int32 roarCount );
         /** @brief 포효(분노 · 도주 · 영역 다툼) 횟수입니다. */
         int32 countRoars() const;
         /** @brief 저장한 야영지를 읽습니다. 저장이 없으면 첫 야영지이고, 깨진 저장은 오류를 남기고 첫 야영지로 둡니다. */

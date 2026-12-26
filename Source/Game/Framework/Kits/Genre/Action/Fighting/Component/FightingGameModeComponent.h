@@ -5,7 +5,7 @@
  *          (`Game_Client_Fighting` 의 `FightingViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          캐릭터 수치는 카탈로그(`FighterCatalog`), 대전 규칙 · 컴퓨터 상대의 손놀림은 씬 데이터다. 대전이 끝나면 `_resultHold` 뒤 미니게임을 끝낸다(디렉터 계약 ③) —
  *          이기면 결과 값 `money`(`_winReward`)를 내보낸다. 자동 플레이면 플레이어 쪽도 컴퓨터가 쥔다.
- *          장르 완결 루프 시나리오: `dev/automation/fighting/fighting_slice.scenario.xml`.
+ *          장르 완결 루프 시나리오: `dev/game/automation/fighting/fighting_slice.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -77,6 +77,17 @@ namespace sw
          */
         [[nodiscard]] virtual bool submitPlayerDraft( const hashed_string& choice );
 
+        // ---- 개발 명령(시나리오 · 연습) ----
+        /** @brief 상대를 @p opponentX(무대 밖이면 벽 앞)에, 플레이어를 그 왼쪽 @p distance 에 세웁니다. 대전 중이 아니면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "fighting.place", Tooltip = "Put the opponent at x (clamped to the wall) and the player this far to its left" ) bool placeFighters( float32 distance, float32 opponentX );
+        /** @brief @p player 의 체력을 정합니다. 0 이면 다음 걸음에 K.O. 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "fighting.health", Tooltip = "Set the health of a fighter (0 player, 1 opponent)" ) bool setHealth( int32 player, int32 health );
+        /**
+         * @brief 상대의 손을 컴퓨터 대신 쥡니다. 넘패드 @p direction 을 계속 쥐고 @p buttons(비트)를 다음 걸음에 한 번 누릅니다. 방향 0 이면 컴퓨터에게 돌려줍니다.
+         * @details 상대는 왼쪽을 본다. 5 는 서서 막기, 1 은 막지 않고 제자리에 앉기다(뒤가 아닌 아래라 가드가 없다).
+         */
+        [[nodiscard]] FUNCTION( DevCommand = "fighting.dummy", Tooltip = "Hold a numpad direction on the opponent and press these button bits once (direction 0 gives it back to the computer)" ) bool holdOpponent( int32 direction, int32 buttons );
+
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 대전이 끝나지 않아 입력 명령을 받으면 true 입니다. */
         bool isAcceptingInput() const override;
@@ -136,6 +147,42 @@ namespace sw
         {
             return _match.transform( []( const FightingMatch& match )
             { return match.getFighter( kPlayer )._state; } );
+        }
+        FUNCTION( Watch = "Fighting.OpponentState", Tooltip = "FighterState name of the opponent fighter" )
+        optional<FighterState> findOpponentState() const
+        {
+            return _match.transform( []( const FightingMatch& match )
+            { return match.getFighter( kOpponent )._state; } );
+        }
+        FUNCTION( Watch = "Fighting.PlayerHealth", Tooltip = "Health of the player fighter" )
+        optional<int32> findPlayerHealth() const
+        {
+            return _match.transform( []( const FightingMatch& match )
+            { return match.getFighter( kPlayer )._health; } );
+        }
+        FUNCTION( Watch = "Fighting.PlayerRage", Tooltip = "1 while the player fighter is in rage" )
+        optional<int32> findPlayerRage() const
+        {
+            return _match.transform( []( const FightingMatch& match )
+            { return static_cast<int32>( match.getFighter( kPlayer )._bRage ); } );
+        }
+        FUNCTION( Watch = "Fighting.PlayerHeat", Tooltip = "Frames of heat left on the player fighter" )
+        optional<int32> findPlayerHeat() const
+        {
+            return _match.transform( []( const FightingMatch& match )
+            { return match.getFighter( kPlayer )._heatFrames; } );
+        }
+        FUNCTION( Watch = "Fighting.ComboHits", Tooltip = "Hits of the running combo on the opponent fighter" )
+        optional<int32> findComboHits() const
+        {
+            return _match.transform( []( const FightingMatch& match )
+            { return match.getFighter( kOpponent )._comboHits; } );
+        }
+        FUNCTION( Watch = "Fighting.PlayerRounds", Tooltip = "Rounds the player has won" )
+        optional<int32> findPlayerRounds() const
+        {
+            return _match.transform( []( const FightingMatch& match )
+            { return match.getRoundWins( kPlayer ); } );
         }
 
     protected:
@@ -212,6 +259,10 @@ namespace sw
         PROPERTY( Transient )
         uint16 _queuedButtons; ///< 다음 걸음이 쓸 버튼 누름 — 클라이언트 입력이라 싣지 않는다
         PROPERTY( Transient )
+        uint16 _heldOpponentButtons; ///< 개발 명령 `fighting.dummy` 가 다음 걸음에 누를 버튼
+        PROPERTY( Transient )
         uint8 _commandDirection; ///< 마지막 입력 명령의 방향(넘패드) — 클라이언트 입력이라 싣지 않는다
+        PROPERTY( Transient )
+        uint8 _heldOpponentDirection; ///< 개발 명령 `fighting.dummy` 가 상대에게 쥐인 방향. 0 이면 컴퓨터가 쥔다
     };
 } // namespace sw

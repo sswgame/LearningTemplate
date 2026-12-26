@@ -1,12 +1,13 @@
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Data/Asset/PreloadJob.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
 #include "Foundation/File/IContentFileSource.h"
@@ -98,8 +99,9 @@ SW_TEST_CASE( PreloadJobTest, PinnedAssetIsReadOnce )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( kFileName ), bytes.data(), bytes.size() ).has_value() );
     const string path = test::ScopedScratchDomain::makeID( kFileName ).str();
 
-    const CountingContentFileSource counter{ IContentFileSource::getCurrent(), kFileName };
-    const IContentFileSource::CurrentSubscription bind = IContentFileSource::setCurrent( &counter );
+    AssetPaths&                              paths = engine::getSubsystem<AssetPaths>();
+    const CountingContentFileSource          counter{ paths.getFileSource(), kFileName };
+    const AssetPaths::FileSourceSubscription bind = paths.setFileSource( &counter );
 
     AssetStreamingQueueSubsystem queue;
     {

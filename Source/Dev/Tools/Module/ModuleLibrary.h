@@ -12,7 +12,7 @@
 #include "Core/CoreFwd.h"
 #include "Core/Module/DynamicLibrary.h"
 
-#include "Engine/System/Module/ModuleRegistrarHeads.h"
+#include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 
 namespace sw
 {
@@ -24,6 +24,8 @@ namespace sw
     {
     public:
         ModuleLibrary() noexcept;
+        /** @brief 이미 올린 이미지 @p library 와 그것이 단 등록자 머리 @p heads 를 넘겨받습니다(`open` 의 끝 걸음). 타입은 아직 올리지 않은 상태다. */
+        ModuleLibrary( string_view moduleName, DynamicLibrary library, const engine::ModuleAutoRegisterHeads& heads );
         ~ModuleLibrary();
 
         ModuleLibrary( const ModuleLibrary& )            = delete;
@@ -40,7 +42,7 @@ namespace sw
         /**
          * @brief @p libraryPath(섀도 복사본일 수 있다)를 올리고, 엔진 ABI 다이제스트를 대조하고, 라이브러리가 단 정적 등록자를 떼어 둡니다. 타입은 아직 올리지 않는다.
          * @details 핫 리로드가 옛 라이브러리를 둔 채 새 이미지를 거절할 수 있는 자리다 — 커밋할 때 `registerTypes` 를 부른다.
-         *          들어올 때 전역 등록자 머리는 비어 있어야 한다(올릴 때마다 걷는다). 등록자 이름이 @p moduleName 과 다르면 거절한다(`engine::verifyModuleRegistrars`).
+         *          들어올 때 전역 등록자 머리는 비어 있어야 한다(올릴 때마다 걷는다). 등록자 이름이 @p moduleName 과 다르면 거절한다(`engine::ModuleRegistrationUtil::verifyModuleAutoRegisterNames`).
          * @return 올리지 못했거나 대조 · 등록자 검사에 걸리면 이유를 남기고(로드 실패는 OS 오류 경고) 빈 값입니다. 걸린 라이브러리는 내린다.
          */
         [[nodiscard]] static ModuleLibrary open( string_view moduleName, const AbsolutePath& libraryPath );
@@ -48,10 +50,10 @@ namespace sw
         /**
          * @brief `open` 이 떼어 둔 등록자로 모듈 타입 · 전역 변수 · 모듈 서브시스템 · 등록 줄을 올립니다. 이미 올렸으면 아무것도 하지 않고 true 다.
          * @details `unregisterTypes` 뒤에 다시 부르면 같은 등록자로 전부 다시 올린다. 게임 호스트 루프가 인스턴스를 부수며 걷은 뒤 같은 이미지로 다시 세우는 길이다.
-         * @return 빈 값이거나 등록이 지면(`engine::registerModuleTypes` 가 올린 것을 걷었다) false 입니다. 부르는 쪽은 그 모듈을 쓰지 않는다.
+         * @return 빈 값이거나 등록이 지면(`engine::ModuleRegistrationUtil::registerModuleTypes` 가 올린 것을 걷었다) false 입니다. 부르는 쪽은 그 모듈을 쓰지 않는다.
          */
         [[nodiscard]] bool registerTypes();
-        /** @brief 올린 타입을 모듈 이름으로 걷습니다(`engine::unregisterModuleTypes`). 라이브러리는 그대로 둔다(리로드가 새 이미지를 올리기 전). */
+        /** @brief 올린 타입을 모듈 이름으로 걷습니다(`engine::ModuleRegistrationUtil::unregisterModuleTypes`). 라이브러리는 그대로 둔다(리로드가 새 이미지를 올리기 전). */
         void unregisterTypes();
         /**
          * @brief 타입 등록을 걷고 라이브러리를 내립니다. 빈 값이 된다.
@@ -77,11 +79,11 @@ namespace sw
         [[nodiscard]] DynamicLibraryView getView() const noexcept { return _library.getView(); }
 
     private:
-        string                       _name;
-        DynamicLibrary               _library;
-        engine::ModuleRegistrarHeads _heads; ///< `open` 이 떼어 둔 이 이미지의 등록자 머리. `registerTypes` 가 올리고, 걷은 뒤 다시 올릴 때도 쓴다(내릴 때 비운다)
-        uint8                        _bTypesRegistered : 1;
-        uint8                        _bKeepLoaded      : 1;
-        [[maybe_unused]] uint8       _reserved         : 6;
+        string                          _name;
+        DynamicLibrary                  _library;
+        engine::ModuleAutoRegisterHeads _heads; ///< `open` 이 떼어 둔 이 이미지의 등록자 머리. `registerTypes` 가 올리고, 걷은 뒤 다시 올릴 때도 쓴다(내릴 때 비운다)
+        uint8                           _bTypesRegistered : 1;
+        uint8                           _bKeepLoaded      : 1;
+        [[maybe_unused]] uint8          _reserved         : 6;
     };
 } // namespace sw

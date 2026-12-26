@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  편집기 부하 시나리오 — 한 프로세스 안 서버 · 클라이언트(멀티플레이 패널의 넷 시뮬레이션) 게임 다섯을 차례로 띄워 300 프레임씩 그린다. 게임마다의 값은 산출물 폴더의 net_<이름>.json 이다.
+  서버 프로세스를 따로 띄우는 길(netplay.start)은 보고가 에디터 프로세스만 재므로 쓰지 않는다. 마지막 게임은 멈추지 않아 남는 창이 그 판을 잰다.
+  실행: ctest -L ^load$ -R editor.load.net_simulation · App -EnableEditor -scenario=dev/editor/automation/engine/editor/load/net_simulation.scenario.xml -memory-tracking -unattended
+-->
+<Scenario name="editor.load.net_simulation" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_NetSimulation,Game_EditorPlugin_NetSequence">
+	<!-- 게임마다 서버 · 클라이언트 월드를 세우고 허물어 창 안의 메모리가 오르내린다 -->
+	<Load frames="6000" scales="1" scope="GT.Editor.step.panels" steadyMemory="false"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
+	<DevCommand line="panel.focus multiplayer"/>
+	<EditorWaitStable/>
+	<EditorClick mark="multiplayer.tab.inprocess" state="Down"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
+	<EditorClick mark="multiplayer.tab.inprocess" state="Up"/>
+	<WaitUntil watch="Editor.NetSimulationRunning" equals="0" timeoutFrames="60"/>
+	<BeginLoadWindow/>
+	<!-- Sample: avatars -->
+	<DevCommand line="netsim.start 2 Sample: avatars"/>
+	<WaitUntil watch="Editor.NetSimulationRunning" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.NetSimulationObjectX" target="1" key="Avatar1" near="-3" tolerance="0.01" timeoutFrames="600"/>
+	<BeginFrameStats/>
+	<AdvanceSimulation frames="300" render="true"/>
+	<EndFrameStats file="net_avatars.json"/>
+	<EditorClick mark="multiplayer.inprocess.stop" state="Down"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
+	<EditorClick mark="multiplayer.inprocess.stop" state="Up"/>
+	<WaitUntil watch="Editor.NetSimulationRunning" equals="0" timeoutFrames="60"/>
+	<!-- Sample: cutscene -->
+	<DevCommand line="netsim.start 2 Sample: cutscene"/>
+	<WaitUntil watch="Editor.NetSimulationRunning" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.NetSimulationValue" target="0" key="EveryonePlaying" equals="1" timeoutFrames="900"/>
+	<BeginFrameStats/>
+	<AdvanceSimulation frames="300" render="true"/>
+	<EndFrameStats file="net_cutscene.json"/>
+	<EditorClick mark="multiplayer.inprocess.stop" state="Down"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
+	<EditorClick mark="multiplayer.inprocess.stop" state="Up"/>
+	<WaitUntil watch="Editor.NetSimulationRunning" equals="0" timeoutFrames="60"/>
+	<!-- Sample: hide and seek -->
+	<DevCommand line="netsim.start 1 Sample: hide and seek"/>
+	<WaitUntil watch="Editor.NetSimulationRunning" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.NetSimulationValue" target="1" key="Seekers" equals="1" timeoutFrames="900"/>
+	<BeginFrameStats/>
+	<AdvanceSimulation frames="300" render="true"/>
+	<EndFrameStats file="net_hide_and_seek.json"/>
+	<EditorClick mark="multiplayer.inprocess.stop" state="Down"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
+	<EditorClick mark="multiplayer.inprocess.stop" state="Up"/>
+	<WaitUntil watch="Editor.NetSimulationRunning" equals="0" timeoutFrames="60"/>
+	<!-- Hub: shooter3d arena -->
+	<DevCommand line="netsim.start 1 Hub: shooter3d arena"/>
+	<WaitUntil watch="Editor.NetSimulationRunning" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.NetSimulationValue" target="0" key="EnemyCount" atLeast="1" timeoutFrames="2400"/>
+	<WaitUntil watch="Editor.NetSimulationValue" target="1" key="EnemyCount" atLeast="1" timeoutFrames="600"/>
+	<BeginFrameStats/>
+	<AdvanceSimulation frames="300" render="true"/>
+	<EndFrameStats file="net_shooter3d_arena.json"/>
+	<EditorClick mark="multiplayer.inprocess.stop" state="Down"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
+	<EditorClick mark="multiplayer.inprocess.stop" state="Up"/>
+	<WaitUntil watch="Editor.NetSimulationRunning" equals="0" timeoutFrames="60"/>
+	<!-- MeadowVillage: housing -->
+	<DevCommand line="netsim.start 1 MeadowVillage: housing"/>
+	<WaitUntil watch="Editor.NetSimulationRunning" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.NetSimulationValue" target="1" key="Owned" equals="1" timeoutFrames="600"/>
+	<BeginFrameStats/>
+	<AdvanceSimulation frames="300" render="true"/>
+	<EndFrameStats file="net_meadow_housing.json"/>
+</Scenario>

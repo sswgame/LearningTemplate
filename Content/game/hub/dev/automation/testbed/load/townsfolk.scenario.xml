@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  부하 시나리오 — 외형으로 차려입은 Quaternius 마을 사람 {scale} 명(UBC 몸 + 머리 · 수염 · 눈썹 · 옷 넷, 20 열 격자): 부품을 몸 메시 하나로 합친(_bMergeParts) 캐릭터의
+  캐릭터당 비용과 생성 · 삭제 비용을 잰다(characters 의 KayKit 기사와 견준다).
+  실행: ctest -L ^load$ -R testbed.load.townsfolk · App -scenario=dev/game/automation/testbed/load/townsfolk.scenario.xml -scenario-scale=200 -memory-tracking -unattended
+-->
+<Scenario name="game.testbed.load.townsfolk" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+	<Launch variable="gv_stressTestCharacters" value="{scale}"/>
+	<Launch variable="gv_stressTestCharacterColumns" value="20"/>
+	<Launch variable="gv_stressTestCharacterPrefab" value="guid:7055500ef1d8696c3deeea1e084e42a9"/>
+	<Load frames="900" scales="50,200" scope="GT.Animation.evaluate,RT.Deform.preparePool,GPU.MeshSkin"/>
+	<!-- 측정 경로를 탔는지 스스로 본다 — 모두 부품을 몸 메시 하나로 합쳤다(합치지 않은 캐릭터는 다른 비용이다) -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.MergedCharacters" atLeast="{scale}" timeoutFrames="600"/>
+	<Expect watch="Animation.SkeletalMeshes" atLeast="{scale}"/>
+	<!-- 측정하는 동안 프레임마다 하나를 지우고 새로 만든다. 끄고 나면 개체 수가 돌아와야 한다 -->
+	<Store watch="Scene.ObjectCount" as="objectsWarm"/>
+	<Variable name="gv_stressTestSpawnChurn" value="1"/>
+	<BeginLoadWindow/>
+	<AdvanceSimulation frames="960" render="true"/>
+	<Variable name="gv_stressTestSpawnChurn" value="0"/>
+	<WaitUntil watch="Scene.ObjectCount" sameAs="objectsWarm" timeoutFrames="60"/>
+	<WaitUntil watch="Appearance.MergedCharacters" atLeast="{scale}" timeoutFrames="60"/>
+</Scenario>

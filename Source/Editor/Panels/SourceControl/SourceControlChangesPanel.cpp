@@ -145,7 +145,7 @@ namespace sw::editor
 
         if ( sourceControl.getProvider().canTrackChanges() == false )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControlSubsystem", "NoGit" ) );
+            drawEmptyState( SW_LOCKEY( "EditorSourceControlSubsystem", "NoGit" ) );
             return;
         }
         if ( sourceControl.getLastError().empty() == false )
@@ -161,7 +161,7 @@ namespace sw::editor
         const vector<SourceControlChange>& listChange = sourceControl.getChanges();
         if ( listChange.empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControlSubsystem", "NoChanges" ) );
+            drawEmptyState( SW_LOCKEY( "EditorSourceControlSubsystem", "NoChanges" ) );
             return;
         }
 
@@ -251,7 +251,7 @@ namespace sw::editor
             }
             else
             {
-                const ScopedEditorStyle monoFont( EditorFontSetup::getMonoFont() );
+                const ScopedEditorStyle monoFont( getInEditorScope<const EditorFontSetup>().getMonoFont() );
                 const bool              bDiff    = sourceControl.getDetailOperation() == SourceControlOperation::Diff;
                 const vector<string>&   listLine = sourceControl.getDetailLines();
                 EditorVirtualList       virtualList( static_cast<int32>( listLine.size() ) ); // 큰 에셋의 diff 는 수만 줄이다 — 보이는 줄만 그린다(고정폭이라 줄 높이가 같다)

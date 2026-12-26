@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  잿불 성채 2 관문의 무력화 확인 — 보스 체력을 마지막 기믹(깨부수기) 선으로 깎고, 자동 플레이 공격대가 12 초 안에 무력화 게이지 500 을 비워 넘긴 뒤 토벌한다. 깨부수기 앞의 색 맞추기는 ember_keep_twin 이 본다.
+  실행: App -scenario=dev/game/automation/boss_raid/ember_keep_stagger.scenario.xml -unattended
+-->
+<Scenario name="game.boss_raid.ember_keep_stagger" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="emberkeep"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="BossRaid.Preparing" equals="1" timeoutFrames="120"/>
+	<DevCommand line="bossraid.reset Director"/>
+	<DevCommand line="bossraid.clear_gate Director"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Entry" is="Open" timeoutFrames="30"/>
+	<DevCommand line="autoplay on"/>
+	<WaitUntil watch="BossRaid.Preparing" equals="0" timeoutFrames="240"/>
+	<Expect watch="BossRaid.Staggers" equals="0"/>
+	<DevCommand line="bossraid.gimmick Director hues_missing" expect="Failed"/>
+	<DevCommand line="bossraid.gimmick Director shatter"/>
+	<WaitUntil watch="BossRaid.Stage" is="Gimmick" timeoutFrames="30"/>
+	<Expect watch="BossRaid.BossHealth" near="0.3" tolerance="0.001"/>
+	<WaitUntil watch="BossRaid.Gimmicks" equals="2" timeoutFrames="760"/>
+	<Expect watch="BossRaid.Staggers" atLeast="1"/>
+	<WaitUntil watch="BossRaid.Stage" is="Cleared" timeoutFrames="6000"/>
+	<Expect watch="Match.Result" is="Win"/>
+	<Expect watch="BossRaid.Rank" atLeast="1"/>
+	<Expect watch="BossRaid.ItemLevel" equals="1325"/>
+	<Pass/>
+</Scenario>

@@ -178,7 +178,7 @@ namespace sw
         /** @brief 합치기에서 파일 하나의 정보입니다. */
         struct MergeSource
         {
-            JSONDocument _document;
+            JSONDocument _document{ TextCase::Exact }; ///< Trace Event Format(바깥 명세)
             JSONValue    _listEvent;
             string       _label;
             string       _hostName;
@@ -781,7 +781,7 @@ namespace sw
     expected<ProfilerLoadedTrace> ProfilerTraceFile::parseTraceJSON( string_view json )
     {
         using Internal = ProfilerTraceFileInternal;
-        JSONDocument document;
+        JSONDocument document{ TextCase::Exact }; // Trace Event Format(바깥 명세)
         if ( document.parse( json ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "not valid JSON", document.getLastError() } );
         const JSONValue root = document.getRoot();
@@ -822,7 +822,7 @@ namespace sw
         int64        latestTimestamp = -1;
         for ( const AbsolutePath& file : listFile )
         {
-            const string name{ PathText::getFileNamePart( file.str() ) };
+            const string name{ PathUtil::getFileNamePart( file.str() ) };
             if ( name.size() <= string_view( kFileExtension ).size() || name.find( kFileExtension ) == string::npos )
                 continue;
             // trace_<유닉스 밀리초>.trace.json — 숫자 부분이 가장 큰 것이 최근이다.
@@ -944,11 +944,11 @@ namespace sw
         ProfilerTimeline&     timeline = profiler.getTimeline();
         if ( budgetMilliseconds <= 0 )
         {
+            capture._slowFramesUntilSave = 0; // 기록을 다른 쪽이 켰어도 버린다 — 남기면 다시 켤 때 옛 틱을 저장한다
             if ( capture._bSlowRecordingByCapture )
             {
                 timeline.setRecording( false );
                 capture._bSlowRecordingByCapture = false;
-                capture._slowFramesUntilSave     = 0;
                 capture._slowCaptureRequest.set( profiler, false );
             }
             return;

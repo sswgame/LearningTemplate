@@ -33,7 +33,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmLifeGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/CropCatalog.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmField.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
@@ -305,9 +305,9 @@ namespace sw
             if ( held.empty() == false )
                 choice.append( "HELD " ).append( held.c_str() ).append( " x" ).append( pLife->findItemCount( held ) );
             // 입질은 1.5 초라 화면에 뜨지 않으면 챌 수 없다
-            if ( pLife->getFishPhase() == FarmFishPhase::Bite )
+            if ( pLife->getFishPhase() == TimedReactionPhase::Open )
                 dialogue.append( "BITE!  (G)" );
-            else if ( pLife->getFishPhase() == FarmFishPhase::Waiting )
+            else if ( pLife->getFishPhase() == TimedReactionPhase::Waiting )
                 dialogue.append( "FISHING..." );
             else if ( pLife->getMineFloor() > 0 )
                 dialogue.append( "MINE B" ).append( pLife->getMineFloor() ).append( "F" );
@@ -437,7 +437,7 @@ namespace sw
 
     void FarmFieldViewComponent::prepareLooks( const FarmGameModeComponent& director, Material* pSoilMaterial, Material* pCropMaterial )
     {
-        static constexpr auto kSoilColorMember = makeKeyedEnumTable<FarmSoilState, SRGBColor FarmFieldViewComponent::*>( {
+        static constexpr auto kSoilColorMember = EnumArray<FarmSoilState, SRGBColor FarmFieldViewComponent::*>::makeKeyed( {
             {  FarmSoilState::Grass,   &FarmFieldViewComponent::_grassSoilColor},
             { FarmSoilState::Tilled,  &FarmFieldViewComponent::_tilledSoilColor},
             {FarmSoilState::Watered, &FarmFieldViewComponent::_wateredSoilColor},

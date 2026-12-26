@@ -1,6 +1,7 @@
 // TestCaseStateSnapshotTest — 단위 케이스가 흘린 프로세스 상태(되돌리지 않은 전역 변수 · 남은 태스크)를 이름으로 내고, 흘린 것이 다음 케이스의 기준이 되는지(nogpu).
 #include "pch.h"
 
+#include "Core/Base/ScopedRollback.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringUtil.h"
 
@@ -45,19 +46,6 @@ SW_TEST_CASE( TestCaseStateSnapshotTest, UnrestoredVariableIsNamedOnce )
     pInfo->setValue<int32>( kept );
 }
 
-namespace
-{
-    /** @brief 엔진 전역 변수 관리자에 테스트 변수를 하나 올리고 내립니다(단언이 일찍 끝나도 내린다). */
-    struct ScopedTestVariable
-    {
-        static constexpr string_view kModuleName = "TestCaseStateSnapshotTest";
-
-        GlobalValue<int32> _value{ 0 }; // 관리자는 맨 `int32` 칸을 받지 않는다(원자 칸)
-
-        ~ScopedTestVariable() { engine::getSubsystem<GlobalVariableManager>().unregisterVariablesByModule( kModuleName ); }
-    };
-} // namespace
-
 /**
  * @brief [TestCaseStateSnapshotTest] 케이스 도중 변수 등록이 바뀌어도(모듈 올림) 되돌리지 않은 값은 나온다
  * @details 등록 세대가 바뀌면 목록을 다시 채우며 기준 글도 지금 값으로 덮어, 같은 케이스가 바꾼 값을 놓쳤다(거짓 통과).
@@ -73,8 +61,10 @@ SW_TEST_CASE( TestCaseStateSnapshotTest, UnrestoredVariableIsNamedAcrossRegistra
     probe.beginCase();
     pInfo->setValue<int32>( kept + 1 );
     {
-        ScopedTestVariable added;
-        SW_REQUIRE_TRUE( manager.registerVariable( "gv_testCaseSnapshotAdded", added._value, int32{ 0 }, "test", "", ScopedTestVariable::kModuleName ) );
+        constexpr string_view kModuleName = "TestCaseStateSnapshotTest";
+        GlobalValue<int32> added{ 0 }; // 관리자는 맨 `int32` 칸을 받지 않는다(원자 칸)
+        const ScopeExit unregisterAdded{ [&manager, kModuleName]() { manager.unregisterVariablesByModule( kModuleName ); } };
+        SW_REQUIRE_TRUE( manager.registerVariable( "gv_testCaseSnapshotAdded", added, int32{ 0 }, "test", "", kModuleName ) );
         probe.endCase( listLeak );
     }
     pInfo->setValue<int32>( kept );

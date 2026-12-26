@@ -88,7 +88,7 @@ namespace sw
 
     // 시나리오 · 개발용 입구 — 맵의 진입 자리는 `MinigameTriggerComponent` 다.
     SW_DEV_COMMAND( MinigameEnter, "minigame.enter", "minigame.enter <name> [<anchor object>]",
-                    "Stack a minigame (<pack>/minigames/<name>.minigame.xml); a sub-level minigame is placed at the anchor object's transform", &MinigameSubsystemDevCommandsInternal::runEnterCommand );
+                    "Stack a minigame (a name in *.minigames.xml); a sub-level minigame is placed at the anchor object's transform", &MinigameSubsystemDevCommandsInternal::runEnterCommand );
     SW_DEV_COMMAND( MinigameLeave, "minigame.leave", "minigame.leave [result] [name=amount ...]",
                     "Leave the top minigame and return to the scene it was entered from (restored from the capture on a scene switch; the entrance scene without one), then hand over the result and its values",
                     &MinigameSubsystemDevCommandsInternal::runLeaveCommand );

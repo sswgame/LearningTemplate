@@ -1,6 +1,8 @@
 // RegistrationList — 중복 · nullptr 거절과 빼기의 순서, 저장소 유지 · 보관 저장소로 돌아가기, 이름 사본 · 이름 중복, (순서, 이름) 정렬, 전역 열거.
 #include "pch.h"
 
+#include "Core/Base/ScopedRollback.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
@@ -85,11 +87,8 @@ SW_TEST_CASE( RegistrationListTest, RemoveKeepsTheStorageAndReleasesItWhenEmpty 
 SW_TEST_CASE( RegistrationListTest, GrowthReturnsToTheKeptStorageWhenLaterItemsLeave )
 {
     // 기준선 전에는 끄고, 이른 항목을 올린 뒤 기준선처럼 켠다. 케이스가 끝나면 원래 값으로 되돌린다.
-    struct KeepStorageGuard
-    {
-        const bool _bWasKeeping = RegistrationListBase::setStorageKeptOnGrowth( false );
-        ~KeepStorageGuard() { (void)RegistrationListBase::setStorageKeptOnGrowth( _bWasKeeping ); }
-    } keepStorage;
+    const bool bWasKeeping = RegistrationListBase::setStorageKeptOnGrowth( false );
+    const ScopeExit restoreKeeping{ [bWasKeeping]() { (void)RegistrationListBase::setStorageKeptOnGrowth( bWasKeeping ); } };
 
     RegistrationProbe arrEarly[4]{};
     RegistrationProbe late{};
@@ -326,14 +325,12 @@ SW_TEST_CASE( RegistrationListTest, ListAppearsInTheGlobalEnumerationWhileAlive 
         // 살아 있는 모든 목록에서 같은 이름이 둘 오르지 않았다(리로드 표지 밖의 중복은 목록이 거절한다).
         for ( const RegistrationListBase* pList : listRegistration )
         {
+            unordered_set<string> uniqueName; // 테스트 케이스 목록만 1 만 줄이 넘는다 — 이름 쌍마다 견주지 않는다
             for ( uint32 index = 0; index < pList->getCount(); ++index )
             {
-                if ( pList->getNameAt( index ).empty() )
-                    continue;
-                for ( uint32 other = index + 1; other < pList->getCount(); ++other )
-                {
-                    SW_EXPECT_FALSE_MSG( pList->getNameAt( index ) == pList->getNameAt( other ), pList->getListName() );
-                }
+                const string& name = pList->getNameAt( index );
+                if ( name.empty() == false )
+                    SW_EXPECT_TRUE_MSG( uniqueName.insert( name ).second, pList->getListName() );
             }
         }
     }

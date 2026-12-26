@@ -68,7 +68,7 @@ SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
     game::ScopedGameScope scopedScope( scope );
 
     int32              eventCount   = 0;
-    const Subscription subscription = dispatcher.subscribe<GimmickCueEvent>( getGameEventChannel(), [&eventCount]( const GimmickCueEvent& )
+    const Subscription subscription = dispatcher.subscribe<GimmickCueEvent>( GameEventUtil::getChannel(), [&eventCount]( const GimmickCueEvent& )
     { ++eventCount; } );
 
     GameObjectManager manager;

@@ -35,6 +35,8 @@ namespace sw
         static const ProfileKey kTextureStreamingPoolBytes;
         static const ProfileKey kTextureStreamingBytesInFlight;
         static const ProfileKey kTextureUploadWaiting;
+        static const ProfileKey kObjectsSpawned;
+        static const ProfileKey kObjectsDestroyed;
 
     private:
         const utf8* _pName;
@@ -53,4 +55,6 @@ namespace sw
     inline constexpr ProfileKey ProfileKey::kTextureStreamingPoolBytes{ "RT.TextureStreaming.poolBytes" };
     inline constexpr ProfileKey ProfileKey::kTextureStreamingBytesInFlight{ "RT.TextureStreaming.bytesInFlight" };
     inline constexpr ProfileKey ProfileKey::kTextureUploadWaiting{ "RT.TextureUpload.waiting" };
+    inline constexpr ProfileKey ProfileKey::kObjectsSpawned{ "Scene.ObjectsSpawned" };
+    inline constexpr ProfileKey ProfileKey::kObjectsDestroyed{ "Scene.ObjectsDestroyed" };
 } // namespace sw

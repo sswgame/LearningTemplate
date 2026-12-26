@@ -14,6 +14,7 @@
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -53,33 +54,68 @@ namespace sw
                 return bInherits ? lhs.hasInstanceState() : rhs.hasInstanceState();
             }
 
-            /** @brief 한 번 치 재료를 꺼내 조각으로 돌려줍니다. 재료 수는 `evaluate` 가 미리 확인했다. 같은 순위는 뒤쪽 칸부터다(`Inventory::takeItem` 과 같다). */
-            static vector<InventorySlot> takeUnit( Inventory& inventory, const RecipeDef& recipe )
+            /** @brief 재료 줄 하나를 채울 수 있는 칸입니다. */
+            struct MaterialSlot
             {
-                vector<InventorySlot> listTaken;
-                for ( const ItemStack& item : recipe._inputs.getItems() )
+                int32 _slot{ 0 };
+                int32 _lineCount{ 0 }; ///< 이 아이템이 맞는 재료 줄 수
+                int32 _quality{ 0 };
+            };
+
+            /** @brief 태그 재료 @p input 에 아이템 @p pDef 가 맞으면 true 입니다. 카탈로그에 없는 아이템(nullptr)은 맞지 않습니다. */
+            static bool matchesInput( const RecipeTagInputDef& input, const ItemDef* pDef )
+            {
+                return pDef != nullptr && pDef->matchesTag( input._tag, input._minQuality );
+            }
+
+            /** @brief 아이템 @p itemID 가 맞는 @p recipe 의 재료 줄(id · 태그) 수입니다. */
+            static int32 countMatchingLines( const RecipeDef& recipe, const hashed_string& itemID, const ItemDef* pDef )
+            {
+                int32 lineCount = recipe._inputs.hasItem( itemID ) ? 1 : 0;
+                for ( const RecipeTagInputDef& input : recipe._listTagInput )
                 {
-                    vector<int32> listSlot;
-                    for ( int32 slot = inventory.getSlotCount() - 1; slot >= 0; --slot )
-                    {
-                        const InventorySlot* pSlot     = inventory.findFilledSlot( slot );
-                        const bool           bMaterial = pSlot != nullptr && pSlot->_itemID == item._itemID && pSlot->isServerItem() == false;
-                        if ( bMaterial )
-                            listSlot.push_back( slot );
-                    }
-                    VectorUtil::sort<SortStability::Stable>( listSlot, [&recipe, &inventory]( int32 lhs, int32 rhs )
-                    { return isConsumedBefore( recipe, inventory.getSlot( lhs ), inventory.getSlot( rhs ) ); } );
-                    int32 left = item._count;
-                    for ( const int32 slot : listSlot )
-                    {
-                        if ( left <= 0 )
-                            break;
-                        InventorySlot piece = inventory.takeFromSlot( slot, left );
-                        left -= piece._count;
-                        listTaken.push_back( std::move( piece ) );
-                    }
+                    lineCount += matchesInput( input, pDef ) ? 1 : 0;
                 }
-                return listTaken;
+                return lineCount;
+            }
+
+            /**
+             * @brief @p matches( 칸, 아이템 정의 ) 를 지난 칸에서 @p count 개를 꺼냅니다. 모자라면 false 입니다.
+             * @details 같은 순위는 맞는 재료 줄이 적은 것(다른 줄 · 다음 횟수가 쓸 것을 남긴다), 품질이 낮은 것, 뒤쪽 칸(`Inventory::takeItem` 과 같다) 차례다.
+             */
+            template <typename TMatch>
+            static bool takePieces( Inventory& inoutInventory, const RecipeDef& recipe, int32 count, const TMatch& matches, vector<InventorySlot>& outListTaken )
+            {
+                vector<MaterialSlot> listMaterial;
+                for ( int32 slot = inoutInventory.getSlotCount() - 1; slot >= 0; --slot )
+                {
+                    const InventorySlot* pSlot = inoutInventory.findFilledSlot( slot );
+                    if ( pSlot == nullptr || pSlot->isServerItem() )
+                        continue;
+                    const ItemDef* pDef = inoutInventory.getCatalog().find( pSlot->_itemID );
+                    if ( matches( *pSlot, pDef ) )
+                        listMaterial.push_back( MaterialSlot{ slot, countMatchingLines( recipe, pSlot->_itemID, pDef ), pDef != nullptr ? pDef->_quality : 0 } );
+                }
+                VectorUtil::sort<SortStability::Stable>( listMaterial, [&recipe, &inoutInventory]( const MaterialSlot& lhs, const MaterialSlot& rhs )
+                {
+                    const InventorySlot& lhsSlot = inoutInventory.getSlot( lhs._slot );
+                    const InventorySlot& rhsSlot = inoutInventory.getSlot( rhs._slot );
+                    if ( isConsumedBefore( recipe, lhsSlot, rhsSlot ) )
+                        return true;
+                    if ( isConsumedBefore( recipe, rhsSlot, lhsSlot ) )
+                        return false;
+                    return lhs._lineCount != rhs._lineCount ? lhs._lineCount < rhs._lineCount : lhs._quality < rhs._quality;
+                } );
+                int32 left = count;
+                for ( const MaterialSlot& material : listMaterial )
+                {
+                    if ( left <= 0 )
+                        break;
+                    InventorySlot piece = inoutInventory.takeFromSlot( material._slot, left );
+                    left -= piece._count;
+                    outListTaken.push_back( std::move( piece ) );
+                }
+                return left <= 0;
             }
 
             /**
@@ -153,6 +189,47 @@ namespace sw
     {
     }
 
+    bool RecipeDef::hasInputs( const Inventory& inventory, int32 count ) const
+    {
+        for ( const ItemStack& item : _inputs.getItems() )
+        {
+            if ( static_cast<int64>( inventory.getItemCount( item._itemID ) ) < static_cast<int64>( item._count ) * count )
+                return false;
+        }
+        if ( _listTagInput.empty() )
+            return true;
+        // 한 아이템이 여러 줄에 맞을 수 있어 줄마다 세면 같은 것을 두 번 센다. 사본에서 실제로 꺼내 본다
+        Inventory             probe = inventory;
+        vector<InventorySlot> listTaken;
+        for ( int32 unit = 0; unit < count; ++unit )
+        {
+            if ( takeInputs( probe, listTaken ) == false )
+                return false;
+        }
+        return true;
+    }
+
+    bool RecipeDef::takeInputs( Inventory& inoutInventory, vector<InventorySlot>& outListTaken ) const
+    {
+        for ( const ItemStack& item : _inputs.getItems() )
+        {
+            const bool bTaken = RecipeCatalogInternal::takePieces(
+                inoutInventory, *this, item._count, [&item]( const InventorySlot& slot, const ItemDef* )
+            { return slot._itemID == item._itemID; }, outListTaken );
+            if ( bTaken == false )
+                return false;
+        }
+        for ( const RecipeTagInputDef& input : _listTagInput )
+        {
+            const bool bTaken = RecipeCatalogInternal::takePieces(
+                inoutInventory, *this, input._count, [&input]( const InventorySlot&, const ItemDef* pDef )
+            { return RecipeCatalogInternal::matchesInput( input, pDef ); }, outListTaken );
+            if ( bTaken == false )
+                return false;
+        }
+        return true;
+    }
+
     // ------------------------------------------------------------------------------
     // RecipeCatalog
     // ------------------------------------------------------------------------------
@@ -172,6 +249,7 @@ namespace sw
         auto [recipe, bValid] = XMLFields::readProperties<RecipeDef>( node, context );
         const utf8* const pID = recipe._id.c_str();
         bValid                = recipe._inputs.readLines( node, "In", context ) && bValid;
+        bValid                = GameDataXML::readChildrenInto( node, "InTag", context, recipe._listTagInput ) && bValid;
         bValid                = recipe._tools.readLines( node, "Tool", context ) && bValid;
         bValid                = recipe._outputs.readLines( node, "Out", context ) && bValid;
         if ( bValid == false )
@@ -213,11 +291,8 @@ namespace sw
             return CraftResult::LevelTooLow;
         if ( inventory.hasItems( pRecipe->_tools ) == false )
             return CraftResult::MissingTools;
-        for ( const ItemStack& item : pRecipe->_inputs.getItems() )
-        {
-            if ( static_cast<int64>( inventory.getItemCount( item._itemID ) ) < static_cast<int64>( item._count ) * count )
-                return CraftResult::MissingInputs;
-        }
+        if ( pRecipe->hasInputs( inventory, count ) == false )
+            return CraftResult::MissingInputs;
         for ( const ItemStack& item : pRecipe->_outputs.getItems() )
         {
             // 결과는 `item._count * count`(int32)로 넣는다 — 넘치면 음수 개수라 재료만 가져가고 아무것도 주지 않는다
@@ -237,8 +312,9 @@ namespace sw
         vector<InventorySlot>     listOutput;
         for ( int32 unit = 0; unit < count; ++unit )
         {
-            const vector<InventorySlot> listInput      = RecipeCatalogInternal::takeUnit( inventory, *pRecipe );
-            vector<InventorySlot>       listUnitOutput = RecipeCatalogInternal::makeStacks( pRecipe->_outputs, 1 );
+            vector<InventorySlot> listInput;
+            (void)pRecipe->takeInputs( inventory, listInput ); // 재료는 evaluate 가 봤다
+            vector<InventorySlot> listUnitOutput = RecipeCatalogInternal::makeStacks( pRecipe->_outputs, 1 );
             RecipeCatalogInternal::applyInheritance( *pRecipe, inventory.getCatalog(), listInput, listUnitOutput );
             listOutput.insert( listOutput.end(), listUnitOutput.begin(), listUnitOutput.end() );
         }
@@ -257,7 +333,8 @@ namespace sw
         CraftJob         job;
         for ( int32 unit = 0; unit < count; ++unit )
         {
-            job._listUnitInput.push_back( RecipeCatalogInternal::takeUnit( inventory, *pRecipe ) );
+            job._listUnitInput.push_back( vector<InventorySlot>{} );
+            (void)pRecipe->takeInputs( inventory, job._listUnitInput.back() ); // 재료는 evaluate 가 봤다
         }
         job._recipeID  = recipeID;
         job._remaining = pRecipe->_time;
@@ -316,8 +393,7 @@ namespace sw
             }
             for ( const InventorySlot& output : listOutput )
             {
-                DestroyUndo takeBack;                            // 제작 결과는 지우는 오브젝트가 없어 거둘 일이 없다
-                (void)receiver.receiveStack( output, takeBack ); // 자리는 위에서 봤다
+                (void)receiver.receiveStack( output ); // 자리는 위에서 봤다
             }
             outListFinished.push_back( job._recipeID );
             job._listUnitInput.erase( job._listUnitInput.begin() ); // 이 한 번의 재료는 다 썼다(작업마다 남은 횟수만큼 있다, 읽기가 확인한다)
@@ -384,6 +460,6 @@ namespace sw
         }
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<RecipeCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<RecipeCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( RecipeCatalog, RecipeCatalog, SW_GAME_API, RecipeCatalog::kAssetType.withLoader( AssetTypeLoader::of<RecipeCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

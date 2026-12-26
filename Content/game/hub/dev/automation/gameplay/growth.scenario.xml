@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  캐릭터 성장 — maps/gameplay/zone_showcase 의 Walker(CharacterGrowthComponent)를 성장 지역 여섯에 차례로 둔다.
+  ① 수련장: 경험치 200 → 레벨 3(최대 체력 140, 스탯 점수 6 · 스킬 점수 4). ② 교관: 힘에 3 점(공격력 16).
+  ③ 제단: toughness(패시브 방어 5) · focus(액티브) 1 랭크. ④ 명상터: focus 사용 → 숙련 2 → 어빌리티 2(공격력 16 + 10).
+  ⑤ 훈련대: toughness 2 랭크(방어 10), focus 숙련 3 → 걸려 있는 버프가 다시 계산된다(16 + 15). ⑥ 망각의 샘: toughness 환급.
+  값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/gameplay/growth.scenario.xml -unattended
+-->
+<Scenario name="game.gameplay.growth" fixedDelta="0.0166667" timeoutFrames="4200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:4fdc206380022a482c79074b12ea9e11"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Growth.Level" target="Walker" equals="1"/>
+
+	<DevCommand line="object.place Walker 44 0.05 -6"/>
+	<WaitUntil watch="Growth.Level" target="Walker" equals="3" timeoutFrames="60"/>
+	<Expect watch="Growth.StatPoints" target="Walker" equals="6"/>
+	<Expect watch="Growth.SkillPoints" target="Walker" equals="4"/>
+	<Expect watch="Ability.Attribute" target="Walker" key="MaxHealth" equals="140"/>
+	<!-- 연계 기술: Walker 레벨 3 이 계정 기록(link_walker)이 된다. Villager 는 다시 읽으면 공격력 12 (기록은 프로필에 남아 앞 값은 판정하지 않는다) -->
+	<DevCommand line="exec Villager refreshLinks"/>
+	<Expect watch="Ability.Attribute" target="Villager" key="AttackPower" equals="12"/>
+
+	<DevCommand line="object.place Walker 50 0.05 -6"/>
+	<WaitUntil watch="Growth.StatPoints" target="Walker" equals="3" timeoutFrames="60"/>
+	<Expect watch="Ability.Attribute" target="Walker" key="AttackPower" equals="16"/>
+
+	<DevCommand line="object.place Walker 56 0.05 -6"/>
+	<WaitUntil watch="Growth.SkillRank" target="Walker" key="focus" equals="1" timeoutFrames="60"/>
+	<Expect watch="Growth.SkillRank" target="Walker" key="toughness" equals="1"/>
+	<Expect watch="Growth.SkillPoints" target="Walker" equals="2"/>
+	<Expect watch="Ability.Attribute" target="Walker" key="Armor" equals="5"/>
+	<Expect watch="Ability.Level" target="Walker" key="GA_HeroFocus" equals="1"/>
+
+	<DevCommand line="object.place Walker 62 0.05 -6"/>
+	<WaitUntil watch="Growth.ProficiencyLevel" target="Walker" key="GA_HeroFocus" equals="2" timeoutFrames="60"/>
+	<Expect watch="Ability.Level" target="Walker" key="GA_HeroFocus" equals="2"/>
+	<Expect watch="Ability.Attribute" target="Walker" key="AttackPower" equals="26"/>
+
+	<DevCommand line="object.place Walker 68 0.05 -6"/>
+	<WaitUntil watch="Growth.ProficiencyLevel" target="Walker" key="GA_HeroFocus" equals="3" timeoutFrames="60"/>
+	<Expect watch="Ability.Level" target="Walker" key="GA_HeroFocus" equals="3"/>
+	<Expect watch="Ability.Attribute" target="Walker" key="AttackPower" equals="31"/>
+	<Expect watch="Ability.Attribute" target="Walker" key="Armor" equals="10"/>
+
+	<DevCommand line="object.place Walker 73 0.05 -6"/>
+	<WaitUntil watch="Growth.SkillRank" target="Walker" key="toughness" equals="0" timeoutFrames="60"/>
+	<Expect watch="Ability.Level" target="Walker" key="GA_HeroToughness" equals="0"/>
+	<Expect watch="Ability.Attribute" target="Walker" key="Armor" equals="0"/>
+	<Expect watch="Growth.SkillPoints" target="Walker" equals="3"/>
+
+	<!-- ⑦ 스킬 트리 화면의 줄: 0 점수 · 1 [zone_hero] · 2 toughness · 3 focus · 4 focus 내리기 · 5 되돌리기 · 6 [zone_scout] …. 올리면 내리기 줄이 3 에 생긴다. -->
+	<DevCommand line="exec Walker openSkillTree"/>
+	<Expect watch="SkillTree.Open" target="Walker" equals="1"/>
+	<DevCommand line="exec Walker pickSkillRow 2"/>
+	<Expect watch="Growth.SkillRank" target="Walker" key="toughness" equals="1"/>
+	<Expect watch="Ability.Attribute" target="Walker" key="Armor" equals="5"/>
+	<DevCommand line="exec Walker pickSkillRow 3"/>
+	<Expect watch="Growth.SkillRank" target="Walker" key="toughness" equals="0"/>
+	<Expect watch="Growth.SkillPoints" target="Walker" equals="3"/>
+	<!-- ⑧ 줄 5 는 zone_hero 되돌리기(값 없음) -->
+	<DevCommand line="exec Walker pickSkillRow 5"/>
+	<Expect watch="Growth.SkillRank" target="Walker" key="focus" equals="0"/>
+	<Expect watch="Growth.SkillPoints" target="Walker" equals="4"/>
+	<Expect watch="Ability.Level" target="Walker" key="GA_HeroFocus" equals="0"/>
+
+	<!-- ⑨ 둘째 트리와 프리셋. 줄: 6 sprint · 7 dash · 8 zone_scout 되돌리기(30 골드) · 9 프리셋 1 저장 · 10 프리셋 1 적용. -->
+	<DevCommand line="exec Walker pickSkillRow 6"/>
+	<DevCommand line="exec Walker pickSkillRow 7"/>
+	<Expect watch="Growth.SkillRank" target="Walker" key="dash" equals="1"/>
+	<Expect watch="Growth.SkillPoints" target="Walker" equals="2"/>
+	<DevCommand line="exec Walker pickSkillRow 9"/>
+	<DevCommand line="cheat.money 50"/>
+	<DevCommand line="exec Walker pickSkillRow 8"/>
+	<Expect watch="Growth.SkillRank" target="Walker" key="sprint" equals="0"/>
+	<Expect watch="Session.Money" equals="20"/>
+	<DevCommand line="exec Walker pickSkillRow 10"/>
+	<Expect watch="Growth.SkillRank" target="Walker" key="dash" equals="1"/>
+	<Expect watch="Session.Money" equals="20"/>
+
+	<!-- ⑩ 수련: 허수아비를 두 번 때려 승급 시험을 통과하고, 승급한 뒤의 수업(10 골드)이 경험치를 준다. -->
+	<DevCommand line="train.start Walker spar"/>
+	<DevCommand line="train.cancel Walker"/>
+	<Expect watch="Training.Busy" target="Walker" equals="0"/>
+	<DevCommand line="dummy.reset PracticeDummy"/>
+	<DevCommand line="train.start Walker spar"/>
+	<Expect watch="Training.Busy" target="Walker" equals="1"/>
+	<DevCommand line="dummy.strike PracticeDummy 5"/>
+	<DevCommand line="dummy.strike PracticeDummy 5"/>
+	<Expect watch="Dummy.BestCombo" target="PracticeDummy" equals="2"/>
+	<Expect watch="Dummy.Hits" target="PracticeDummy" equals="2"/>
+	<Expect watch="Dummy.Damage" target="PracticeDummy" equals="10"/>
+	<WaitUntil watch="Training.Rank" target="Walker" equals="1" timeoutFrames="120"/>
+	<!-- 앞의 두 타가 한 프레임에 들면 간격이 0 이라, 시간이 지난 세 번째 타 뒤에 초당 피해를 본다. -->
+	<DevCommand line="dummy.strike PracticeDummy 5"/>
+	<Expect watch="Dummy.DamagePerSecond" target="PracticeDummy" atLeast="1"/>
+	<DevCommand line="train.start Walker lesson"/>
+	<WaitUntil watch="Growth.Level" target="Walker" equals="4" timeoutFrames="120"/>
+	<Expect watch="Session.Money" equals="10"/>
+	<Expect watch="Training.Completed" target="Walker" equals="2"/>
+	<Expect watch="Training.Passed" target="Walker" equals="1"/>
+	<Expect watch="Training.Fatigue" target="Walker" atMost="30"/>
+
+	<!-- ⑪ 수련 화면. 줄: 0 머리 · 1 spar · 2 spar 기록 · 3 lesson · 4 bout · 5 bout 기록 · 6 meditate · 7 반복 · 8 그만두기. 대련(bout)은 화면으로 시작한다. -->
+	<DevCommand line="exec Walker openTraining"/>
+	<Expect watch="Training.Open" target="Walker" equals="1"/>
+	<DevCommand line="exec Walker pickTrainingRow 4"/>
+	<Expect watch="Training.Busy" target="Walker" equals="1"/>
+	<!-- ⑫ 대련 상대(행동 트리)가 4 m 를 다가와 때린다. 8 초 동안 막지 않고 서 있으면 1 초 간격 타격이 한도(3 대)를 넘어 시험에 떨어진다. -->
+	<WaitUntil watch="Training.HitsTaken" target="Walker" atLeast="4" timeoutFrames="480"/>
+	<WaitUntil watch="Training.Busy" target="Walker" equals="0" timeoutFrames="300"/>
+	<Expect watch="Training.Passed" target="Walker" equals="0"/>
+
+	<!-- ⑬ 게임을 끈 동안의 방치 수련: 60 초짜리 명상을 시작하고 100 초가 지난 것처럼 돌리면 끝나 있고 비급 스킬(focus, 점수 없이)을 익혔다. -->
+	<DevCommand line="train.start Walker meditate"/>
+	<Expect watch="Training.Busy" target="Walker" equals="1"/>
+	<DevCommand line="train.away Walker 100"/>
+	<Expect watch="Training.Busy" target="Walker" equals="0"/>
+	<Expect watch="Training.OfflineCompleted" target="Walker" equals="1"/>
+	<Expect watch="Growth.SkillRank" target="Walker" key="focus" equals="1"/>
+
+	<!-- ⑭ 스킬 진화: 프리셋 줄(10~13) 뒤의 줄 14 가 focus > GA_HeroFocusSurge 다. 숙련은 앞 어빌리티의 것을 잇고, 되돌리면(같은 줄 14) 돌아온다. -->
+	<DevCommand line="exec Walker pickSkillRow 14"/>
+	<Expect watch="Ability.Level" target="Walker" key="GA_HeroFocus" equals="0"/>
+	<Expect watch="Ability.Level" target="Walker" key="GA_HeroFocusSurge" atLeast="2"/>
+	<Expect watch="Growth.SkillRank" target="Walker" key="focus" equals="1"/>
+	<DevCommand line="exec Walker pickSkillRow 14"/>
+	<Expect watch="Ability.Level" target="Walker" key="GA_HeroFocusSurge" equals="0"/>
+	<Expect watch="Ability.Level" target="Walker" key="GA_HeroFocus" atLeast="2"/>
+	<Pass/>
+</Scenario>

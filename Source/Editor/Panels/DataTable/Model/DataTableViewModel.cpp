@@ -305,7 +305,7 @@ namespace sw::editor
         return bDirty ? LocalizationReloadResult::Conflict : LocalizationReloadResult::Reload;
     }
 
-    void DataTableViewModel::pollBackgroundJobs()
+    void DataTableViewModel::pollBackgroundJobs( AssetWriter& writer )
     {
         collectLocalizationToolResult();
         LocalizationSheet   loadedSheet;
@@ -325,8 +325,10 @@ namespace sw::editor
             }
             else
             {
-                _requestedProjectIndex = _selectedProjectIndex.get();
-                _localizationJob.start<&EditorLocalizationCommands::loadLocalizationJob>( "EditorLocalizationLoad", _listLocalizationProject[static_cast<size_t>( _selectedProjectIndex.get() )] );
+                _requestedProjectIndex    = _selectedProjectIndex.get();
+                const string& projectPath = _listLocalizationProject[static_cast<size_t>( _selectedProjectIndex.get() )];
+                EditorLocalizationCommands::captureLocalizationBaseline( writer, projectPath ); // 워커가 읽기 바로 앞이다
+                _localizationJob.start<&EditorLocalizationCommands::loadLocalizationJob>( "EditorLocalizationLoad", projectPath );
             }
         }
 
@@ -353,11 +355,12 @@ namespace sw::editor
             outListPath.push_back( _gameDataPath );
     }
 
-    void DataTableViewModel::revertLocalization()
+    void DataTableViewModel::revertLocalization( AssetWriter& writer )
     {
         if ( _bLocalizationDirty == false )
             return;
         clearLocalizationHistory();
+        EditorLocalizationCommands::captureLocalizationBaseline( writer, _localizationSheet._projectPath.str() );
         // 읽지 못한 테이블은 비어 보이고, 저장은 그 파일을 덮지 않는다(`saveLocalization`).
         if ( EditorLocalizationCommands::loadLocalizationProject( _localizationSheet._projectPath.str(), _localizationSheet ) == false )
             SW_LOG_WARNING_ID( "DataTablePanel.SomeLocalizationFilesCould", "Some localization files could not be read - see the warnings above" );
@@ -576,7 +579,7 @@ namespace sw::editor
     {
         _bGameDataLoaded = SW_FALSE;
         // data 폴더(활성 게임이 싣는 팩마다)는 여기(에디터 스레드)서 찾아 넘긴다 — 에디터 상태는 워커가 읽지 않는다.
-        _gameDataJob.start<&EditorLocalizationCommands::collectGameDataJob>( "EditorGameDataScan", EditorLocalizationCommands::collectGameDataFolderPaths() );
+        _gameDataJob.start<&EditorLocalizationCommands::collectGameDataJob>( "EditorGameDataScan", EditorLocalizationCommands::collectGameDataFolders() );
     }
 
     void DataTableViewModel::replaceGameDataRawText( string_view text )

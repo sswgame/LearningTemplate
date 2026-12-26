@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import abc
 import contextlib
+import functools
 import importlib
 import os
 import sys
@@ -22,7 +23,7 @@ from common.script_command import CommandError
 from common.config_file import describe_path
 from common.project_constants import DIR_BUILD
 from common.project_paths import get_project_root
-from common.shared_file_update import replace_text_atomically
+from common.file_store import replace_text_atomically
 
 
 def write_generated_file(path: Path, content: str, *, tag: str, summary: str = "", newline: str | None = None,
@@ -83,6 +84,12 @@ def to_constant_name(name: str) -> str:
     return "k" + name[0].upper() + name[1:]
 
 
+@functools.lru_cache(maxsize=None)
+def _resolve_path(path: Path) -> Path:
+    """`path.resolve()` 를 프로세스에서 경로마다 한 번만 — configure 의 단계들이 같은 폴더(저장소 뿌리 · 출력 폴더)를 열 번 풀었고, Windows 는 풀 때마다 핸들을 연다."""
+    return path.resolve()
+
+
 #: `skip_read_record` 안에 있는 깊이 — 0 이 아니면 읽기를 `.deps` 에 올리지 않는다.
 _unrecorded_depth = [0]
 
@@ -109,8 +116,8 @@ def record_read_files(root: Path, *output_dirs: Path) -> Iterator[set[Path]]:
     CMake 가 이 목록을 CMAKE_CONFIGURE_DEPENDS 에 넣어 생성기 코드나 그것이 읽은 표가 바뀌면 configure 가 다시 돈다. 손으로 적은
     입력 목록은 새 입력을 빠뜨린다(층 표 · 매니페스트 · 생성기 .py). 읽기는 감사 훅의 `open` 사건으로 보고, 쓰는 출력 폴더는 뺀다.
     """
-    root_prefix = os.path.normcase(str(root.resolve())) + os.sep
-    output_prefixes = tuple(os.path.normcase(str(folder.resolve())) + os.sep for folder in output_dirs)
+    root_prefix = os.path.normcase(str(_resolve_path(root))) + os.sep
+    output_prefixes = tuple(os.path.normcase(str(_resolve_path(folder))) + os.sep for folder in output_dirs)
     opened: set[str] = set()
     files: set[Path] = set()
     active = [True]
@@ -160,8 +167,8 @@ def require_build_output_dir(path: Path) -> None:
     빌드 폴더가 저장소 뿌리인 실행(뿌리 CMakeLists 를 `cmake -P` 로 돌리면 CMAKE_BINARY_DIR 가 작업 폴더다)이 가드 파일 7 만여 장을
     추적 경로에 써 커밋에 섞였다. 생성물 자리를 하나로 정하고 그 밖은 쓰기 전에 거절한다.
     """
-    root = get_project_root().resolve()
-    resolved = Path(path).resolve()
+    root = _resolve_path(get_project_root())
+    resolved = _resolve_path(Path(path))
     if resolved.is_relative_to(root) and not resolved.is_relative_to(root / DIR_BUILD):
         raise GeneratorError(resolved, f"configure 생성물 폴더가 저장소 안 `{DIR_BUILD}/` 밖이다 — "
                                        f"빌드 폴더는 `{DIR_BUILD}/<프리셋>`(cmake --preset) 이나 저장소 밖이어야 한다")

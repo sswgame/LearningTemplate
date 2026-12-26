@@ -1,0 +1,281 @@
+<Scene formatVersion="0" name="WeatherGarden">
+	<!-- 환경 마당(automation/outdoor/weather_garden) — 날씨 · 바람 · 풀베기 · 피 데칼을 한 자리에서 본다. 날씨는 Weather 의 판 상태가 environment/weather_garden.weather.xml 로 연다.
+	     가운데(원점) 빈 마당: 바닥은 날씨 묶음을 따르는 환경 표면(젖음 · 웅덩이 · 눈). 왼쪽 풀밭(x -8 ~ 0): Fighter(스켈레톤 전사)가 휘두르면(HitWindow — foliage 0.9) 풀이 베이고 3 초 뒤 다시 자라며,
+	     둘레의 Target 이 맞아 피 데칼을 땅에 남긴다(HitDecalComponent, 비에 씻긴다). 앞 Flag: 바람에 날리는 천. 오른쪽(x 9 ~ 15) Shelter: 지붕과 뒤 벽 — 비가 들지 않고 빗소리가 먹먹하다.
+	     왼쪽 끝 Hall: 14 m 높이의 지붕 — 강수가 태어나는 높이(시점 위 10 m)보다 높아도 안에서 비가 생기지 않는다.
+	     Rain · Snow 는 주 시점을 따라다니는 강수다(PrecipitationComponent). -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,3,-10" _localRotation="0.18,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="57.29578" _nearZ="0.1" _farZ="200" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.75,-0.6,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.96,0.9,1" _intensity="1.2" _ambient="0.3" _shadowExtent="24" _shadowDistance="60" _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="Sky">
+			<GameObject _schemaVersion="0" _name="Sky" _bActive="true">
+				<_listComponent>
+					<SkyComponent _localID="14376368575749838118" _zenithColor="0.3,0.45,0.75,1" _horizonColor="0.75,0.8,0.85,1" _groundColor="0.18,0.16,0.14,1" _intensity="1" _horizonExponent="3" _mode="Gradient" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="Fog">
+			<GameObject _schemaVersion="0" _name="Fog" _bActive="true">
+				<_listComponent>
+					<FogComponent _localID="10756143758068416081" _color="0.62,0.66,0.7,1">
+						<_settings _density="0.004" _heightFalloff="0.05" />
+					</FogComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="5" name="Wind">
+			<GameObject _schemaVersion="0" _name="Wind" _bActive="true">
+				<_listComponent>
+					<WindComponent _localID="486898894148715097" _direction="90">
+						<_settings _strength="0.2" _gustStrength="0.2" _gustFrequency="0.25" _swayFrequency="1.2" _speed="1" />
+					</WindComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="6" name="Weather">
+			<GameObject _schemaVersion="0" _name="Weather" _bActive="true">
+				<_listComponent>
+					<GameStateComponent _localID="6673597520240684436" />
+					<WeatherComponent _localID="3377167033740769073" _weatherDataPath="guid:90c3f7d15e2a4b6c8d417fa2b6e05391" _startWeather="clear" _seed="7" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="7" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="Stone" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="30,0.25,30" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.25,0" _localRotation="0,0,0" _localScale="60,1,60" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Plane" _materialPath="guid:27e8b5f04c914e0fa1d36c5b9f7280ed" _boundsRadius="45" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="8" name="Shelter">
+			<GameObject _schemaVersion="0" _name="Shelter" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="12,3,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="Stone" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="3,0.1,3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="3,1.5,0.1" _radius="0.5" _halfHeight="0.5" _localPosition="0,-1.5,3" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="6,0.2,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="4.4" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="9" name="ShelterWall">
+			<GameObject _schemaVersion="0" _name="ShelterWall" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="12,1.5,3" _localRotation="0,0,0" _localScale="6,3,0.2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="3.5" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="10" name="Grass">
+			<GameObject _schemaVersion="0" _name="Grass" _bActive="true">
+				<_listComponent>
+					<FoliageComponent _localID="17998239760615883236" _localPosition="-4,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _regionSize="8,8" _cellSize="8" _regrow="3">
+						<_listLayer>
+							<FoliageLayer _name="Grass" _materialPath="guid:1259c59255193befd5cea3a0fd0b9676" _tint="0.679976,0.854306,0.546854,1" _tintVariation="0.3" _fadeStart="50" _fadeEnd="70" _windResponse="1" _swayHeight="0.6" _bendStrength="1" _bAllowCut="true">
+								<_rule _density="4" _minDistance="0.3" _scaleMin="0.8" _scaleMax="1.2" _yawMin="0" _yawMax="360" _alignToNormal="0" _slopeMin="0" _slopeMax="90" _heightMin="-100" _heightMax="100" _heightOffset="0" _layerMinWeight="0" _layerIndex="-1" _densityLayerIndex="-1" _seed="11" />
+								<_listMesh>
+									<FoliageMesh _meshID="GrassClump" _weight="1" />
+								</_listMesh>
+							</FoliageLayer>
+						</_listLayer>
+					</FoliageComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="11" name="Fighter">
+			<GameObject _schemaVersion="0" _name="Fighter" _bActive="true">
+				<_listComponent>
+					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="-4,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" _visibilityBasedTickOption="AlwaysTickPoseAndRefreshBones" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationSetPath="guid:f16f0881b585be5590c84b56aa39346f" _initialState="Walking_A" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SkeletonWarrior" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<SocketSetComponent _localID="7203911658842047713" _socketSetPath="guid:88459ede77129d62f7781de030072fad" />
+					<AnimationNotifyComponent _localID="3803990792213876096" _notifyTablePath="guid:41d588160a20a771c2a97324cfa7aca3" />
+					<WeaponTrailComponent _localID="5190264417733812041" _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="17" name="Telegraph">
+			<GameObject _schemaVersion="0" _name="Telegraph" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-4,0,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<AreaIndicatorComponent _localID="8140227755106329944" _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" _shapeKind="Sector" _radius="3.5" _halfAngle="40" _damage="0" _bActivateOnBeginPlay="true">
+						<_targetTags><_listTag><item>Telegraph.Target</item></_listTag></_targetTags>
+					</AreaIndicatorComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="18" name="Snowfield">
+			<GameObject _schemaVersion="0" _name="Snowfield" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="8,0,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<DeformableGroundComponent _localID="2938471150467120533" _halfExtents="3,2,3" _depth="0.6" _snowfallRefillSpeed="0.05" _burstEffect="guid:ec621ac7a096485c8dc855a2d40cfe1e">
+						<_footprint _shape="Print" _size="0.7,0.7" _depth="0.15" _rimHeight="0.05" _rimWidth="0.15" _fillSpeed="0.005" />
+						<_targetTags><_listTag><item>Tread.Walker</item></_listTag></_targetTags>
+					</DeformableGroundComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="19" name="Wader">
+			<GameObject _schemaVersion="0" _name="Wader" _bActive="true">
+				<_listComponent>
+					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="8,0.05,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
+					<TagComponent _localID="6620915487213350917">
+						<_tags><_listTag><item>Tread.Walker</item></_listTag></_tags>
+					</TagComponent>
+					<!-- 몸과 발 디딤 리그 — 파인 눈만큼 발 기준면이 내려가는 것을 Rig.Output 으로 본다 -->
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" _visibilityBasedTickOption="AlwaysTickPoseAndRefreshBones" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<PoseModifierComponent _localID="8397761042515027675" _rigPath="guid:b7e4a1c95d0248f3a6c1e9027d4f8b3a" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SeaSailor" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 모래 언덕(Dune): 눈과 같은 계산, 강설 되메움 없이 모래 가루. DuneWader 는 몸 없이 파기만 한다. -->
+		<node id="21" name="Dune">
+			<GameObject _schemaVersion="0" _name="Dune" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-8,0,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<DeformableGroundComponent _localID="2938471150467120533" _halfExtents="2,2,2" _depth="0.3" _minMoveScale="0.6" _refillSpeed="0.02" _burstEffect="guid:cc92c69be3fc4c6b9b7c528be3d1f9a8">
+						<_footprint _shape="Print" _size="0.6,0.6" _depth="0.08" _rimHeight="0.03" _rimWidth="0.12" _fillSpeed="0.02" />
+						<_targetTags><_listTag><item>Tread.Walker</item></_listTag></_targetTags>
+					</DeformableGroundComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="22" name="DuneWader">
+			<GameObject _schemaVersion="0" _name="DuneWader" _bActive="true">
+				<_listComponent>
+					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="-8,0.05,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
+					<TagComponent _localID="6620915487213350917">
+						<_tags><_listTag><item>Tread.Walker</item></_listTag></_tags>
+					</TagComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="12" name="Target">
+			<GameObject _schemaVersion="0" _name="Target" _bActive="true">
+				<_listComponent>
+					<TagComponent _localID="6620915487213350917">
+						<_tags><_listTag><item>Telegraph.Target</item></_listTag></_tags>
+					</TagComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-4,0.9,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _material="Stone" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.2,0.9,0.2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,1" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.2,0.9,0.2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,-1" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.2,0.9,0.2" _radius="0.5" _halfHeight="0.5" _localPosition="1,0,0" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.2,0.9,0.2" _radius="0.5" _halfHeight="0.5" _localPosition="-1,0,0" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<HitDecalComponent _localID="11640283945177203361" _decalPrefab="guid:3b9e6f0d82c14a57b6d1f2908e4c7a15" _reach="2.5" _sizeMin="0.6" _sizeMax="1.1" _depth="0.4" _minDamage="1" _seed="5" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="13" name="Flag">
+			<GameObject _schemaVersion="0" _name="Flag" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="3,2.4,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="" _materialPath="guid:2c1cce8b2bc8b7d55066be67130652aa" _boundsRadius="2" />
+					<ClothComponent _localID="10065198837581336125" _width="1.2" _height="0.8" _columnCount="13" _rowCount="9" _pinMode="TopEdge" _mass="0.3" _stretchCompliance="0" _shearCompliance="0" _bendCompliance="0.001" _linearDamping="0.1" _friction="0.2" _gravityFactor="1" _vertexRadius="0.02" _iterationCount="6" _windDrag="1" _layer="Default" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="14" name="Rain">
+			<GameObject _schemaVersion="0" _name="Rain" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="0,10,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:7d0f3c1a5b8e4f62a9c4d1e07b2f6a31" _seed="14" _bPlayOnBegin="false" />
+					<PrecipitationComponent _localID="15928374650192837465" _weatherValue="rain" _intensityParameter="Intensity" _height="10" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="15" name="Snow">
+			<GameObject _schemaVersion="0" _name="Snow" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="0,10,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:c5e2918f0d7b4a3c8e61f4a2b9d05c77" _seed="15" _bPlayOnBegin="false" />
+					<PrecipitationComponent _localID="15928374650192837465" _weatherValue="snowfall" _intensityParameter="Intensity" _height="10" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="16" name="Hall">
+			<GameObject _schemaVersion="0" _name="Hall" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-18,14,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="Stone" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="5,0.1,5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="10,0.2,10" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="7.2" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 콘텐츠 규칙: 혈흔(0 끔) — 시나리오가 끄고 피 데칼이 서지 않는지 본다 -->
+		<node id="20" name="Rules">
+			<GameObject _schemaVersion="0" _name="Rules" _bActive="true">
+				<_listComponent>
+					<ContentRulesComponent _localID="7310147000000000001">
+						<_listRule>
+							<ContentRuleDef _id="content.blood" _name="Blood" _category="Content" _minValue="0" _maxValue="1" _defaultValue="1" />
+								<ContentRuleDef _id="world.timeCycle" _name="Time passes" _category="World" _minValue="0" _maxValue="1" _defaultValue="1" />
+								<ContentRuleDef _id="world.weatherCycle" _name="Weather changes" _category="World" _minValue="0" _maxValue="1" _defaultValue="1" />
+						</_listRule>
+					</ContentRulesComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 색 보정 볼륨: 날씨 카탈로그의 ColorKey 가 게인 · 채도에 배율을 건다(켠 칸만 받는다) -->
+		<node id="23" name="Grade">
+			<GameObject _schemaVersion="0" _name="Grade" _bActive="true">
+				<_listComponent>
+					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_overrides _bColorGain="true" _bSaturation="true" />
+					</PostProcessVolumeComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

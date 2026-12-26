@@ -48,6 +48,10 @@ namespace sw
                 }
                 else if ( slot._deviceKind == InputDeviceKind::Gamepad )
                 {
+                    // 방아쇠를 버튼으로 읽는 컨트롤은 버튼 열거 밖의 번호다 — 축 이름으로 적는다
+                    const optional<GamepadDevice::Axis> triggerAxis = GamepadDevice::findTriggerAxis( slot._controlIndex );
+                    if ( triggerAxis.has_value() )
+                        return getEnumName( *triggerAxis );
                     const GamepadButton btn = static_cast<GamepadButton>( slot._controlIndex );
                     if ( btn != GamepadButton::Count )
                     {
@@ -249,9 +253,19 @@ namespace sw
             if ( bPadInRange == false )
                 return false;
             const GamepadButton button = findGamepadButtonByName( name );
-            if ( button == GamepadButton::Count )
+            if ( button != GamepadButton::Count )
+            {
+                outSlot = InputKey::fromGamepadButton( button, static_cast<uint8>( padIndex ) );
+                return true;
+            }
+            // 방아쇠를 버튼으로 읽는 컨트롤(`Gamepad.RightTrigger`)
+            const optional<GamepadDevice::Axis> axis = tryParseEnum<GamepadDevice::Axis>( name );
+            if ( axis.has_value() == false )
                 return false;
-            outSlot = InputKey::fromGamepadButton( button, static_cast<uint8>( padIndex ) );
+            const optional<uint16> control = GamepadDevice::findTriggerControl( *axis );
+            if ( control.has_value() == false )
+                return false;
+            outSlot = InputKey::fromCustom( InputDeviceKind::Gamepad, *control, static_cast<uint8>( padIndex ) );
             return true;
         }
         return false;
@@ -279,7 +293,11 @@ namespace sw
                 builder.append( IInputDeviceInternal::kGamepadPrefix );
                 if ( slot._deviceIndex != 0 )
                     builder.appendFormat( "%#", static_cast<uint32>( slot._deviceIndex ) );
-                builder.appendFormat( ".%#", getEnumName( static_cast<GamepadButton>( slot._controlIndex ) ) );
+                const optional<GamepadDevice::Axis> triggerAxis = GamepadDevice::findTriggerAxis( slot._controlIndex );
+                if ( triggerAxis.has_value() )
+                    builder.appendFormat( ".%#", getEnumName( *triggerAxis ) );
+                else
+                    builder.appendFormat( ".%#", getEnumName( static_cast<GamepadButton>( slot._controlIndex ) ) );
                 return builder.toString();
             }
             case InputDeviceKind::Touch:

@@ -340,7 +340,7 @@ namespace sw::editor
         _selectedObject.clear();
         _pPreviewScene       = &scene;
         _pPreviewStack       = &stack;
-        _previewRegistration = editor::registerPreviewSelection( *this );
+        _previewRegistration = editor::EditorFocusUtil::registerPreviewSelection( *this );
     }
 
     void EditorSelectionSubsystem::unlinkPreviewScope()
@@ -353,7 +353,7 @@ namespace sw::editor
 
     Scene* EditorSelectionSubsystem::getScene() const
     {
-        return _pPreviewScene != nullptr ? _pPreviewScene : editor::getActiveScene();
+        return _pPreviewScene != nullptr ? _pPreviewScene : editor::EditorSceneUtil::getActiveScene();
     }
 
     GameObjectManager* EditorSelectionSubsystem::findObjectManager() const
@@ -376,14 +376,21 @@ namespace sw::editor
         const GameObjectManager* pManager = Scene::findObjectManager( getScene() );
         if ( pManager == nullptr )
             return 0;
-        return Hasher{}.add( _revision ).add( pManager->getStructureGeneration() ).add( pManager->getTransformHierarchy().getGeneration() ).finish();
+        return Hasher{}.add( _revision ).add( pManager->getStructureGeneration() ).add( getEditTransformGeneration() ).finish();
+    }
+
+    uint64 EditorSelectionSubsystem::getEditTransformGeneration() const
+    {
+        const GameObjectManager* pManager = Scene::findObjectManager( getScene() );
+        // 뺄셈은 부호 없는 수라 씬이 바뀌어 세대가 작아져도 값이 하나로 정해진다 — 견주기만 하는 열쇠다.
+        return pManager != nullptr ? pManager->getTransformHierarchy().getGeneration() - _excludedTransformWrites : 0;
     }
 
     void EditorSelectionSubsystem::notifyChanged()
     {
         ++_revision;
         // 바뀐 선택이 겨누는 선택이 된다 — 미리보기 창에서 고르면 그 창의 것, 메인에서 고르면 메인으로 돌아온다.
-        editor::setFocusedSelection( isPreviewScope() ? this : nullptr );
+        editor::EditorFocusUtil::setFocusedSelection( isPreviewScope() ? this : nullptr );
         // 동기화 채널에 자기 문맥으로 알린다 — 선택은 옮기지 않고, 받는 쪽이 따를 문맥을 고른다(`EditorSelectionSyncSubsystem`).
         EditorSelectionSyncSubsystem* pSync = editor::findSubsystem<EditorSelectionSyncSubsystem>();
         if ( pSync != nullptr )

@@ -94,20 +94,6 @@ namespace sw
         addError( "Character.ElementUnknown", node, "is not a known element here" );
     }
 
-    template <typename T>
-    void CharacterDataReader::readAttribute( const XMLNode& node, const utf8* pName, Requirement requirement, T& inoutValue )
-    {
-        (void)XMLReadUtil::readAttribute( node, pName, requirement, _issues, inoutValue ); // 실패는 이 읽개의 문맥에 쌓이고 `finish` 가 낸다
-    }
-
-    template SW_API void CharacterDataReader::readAttribute<int32>( const XMLNode&, const utf8*, Requirement, int32& );
-    template SW_API void CharacterDataReader::readAttribute<float32>( const XMLNode&, const utf8*, Requirement, float32& );
-    template SW_API void CharacterDataReader::readAttribute<bool>( const XMLNode&, const utf8*, Requirement, bool& );
-    template SW_API void CharacterDataReader::readAttribute<float3>( const XMLNode&, const utf8*, Requirement, float3& );
-    template SW_API void CharacterDataReader::readAttribute<quaternion>( const XMLNode&, const utf8*, Requirement, quaternion& );
-    template SW_API void CharacterDataReader::readAttribute<hashed_string>( const XMLNode&, const utf8*, Requirement, hashed_string& );
-    template SW_API void CharacterDataReader::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, Requirement, vector<hashed_string>& );
-
     bool CharacterDataReader::finish() const
     {
         return _issues.report();

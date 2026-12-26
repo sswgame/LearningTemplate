@@ -38,6 +38,27 @@ namespace sw
         Victory      ///< 마지막 구간을 버텼다
     };
 
+    /** @brief 판이 읽는 선택지 능력치(`RunUpgradeCatalog` 의 `<Stats>`)의 이름입니다. 그 밖의 이름을 적은 카탈로그로는 판을 열지 않는다. */
+    struct SurvivorsStat
+    {
+        static constexpr utf8 kDamage[]      = "damage"; ///< 여기부터 넷은 무기 하나의 값
+        static constexpr utf8 kCooldown[]    = "cooldown";
+        static constexpr utf8 kRange[]       = "range";
+        static constexpr utf8 kCount[]       = "count";
+        static constexpr utf8 kMight[]       = "might"; ///< 모든 무기의 피해 배율에 더한다
+        static constexpr utf8 kHaste[]       = "haste";
+        static constexpr utf8 kMaxHP[]       = "maxHP";
+        static constexpr utf8 kSpeed[]       = "speed";
+        static constexpr utf8 kMagnet[]      = "magnet";
+        static constexpr utf8 kGoldBonus[]   = "greed";
+        static constexpr utf8 kEnemyHealth[] = "enemyHealth";
+        static constexpr utf8 kEnemySpeed[]  = "enemySpeed";
+        static constexpr utf8 kEnemyDamage[] = "enemyDamage";
+        static constexpr utf8 kSpawnRate[]   = "spawnRate";
+
+        static constexpr const utf8* kArrName[] = { kDamage, kCooldown, kRange, kCount, kMight, kHaste, kMaxHP, kSpeed, kMagnet, kGoldBonus, kEnemyHealth, kEnemySpeed, kEnemyDamage, kSpawnRate };
+    };
+
     /** @brief 판의 조절 값입니다. 값은 데이터(디렉터의 `_rules`)가 정하고 코드 기본값은 없다. */
     REFLECT()
     struct SW_KIT_API SurvivorsRules
@@ -65,7 +86,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0 )
         float32 _spawnGrowthPerSecond{ 0.0f }; ///< 판이 흐른 초마다 더하는 초당 적 수
         PROPERTY( Required, Min = 1 )
-        int32 _maxEnemyCount{ 0 };
+        int32 _maxEnemyCount{ 0 }; ///< 적과 바닥 보석 각각의 상한(뷰의 인스턴스 자리 수)
         PROPERTY( Required, Min = 0.0 )
         float32 _enemyHP{ 0.0f };
         PROPERTY( Required, Min = 0.0 )
@@ -188,10 +209,23 @@ namespace sw
         int32                         getLevel() const { return _level.getLevel(); }
         int32                         getFloor() const;
         int32                         getGold() const { return _gold; }
+        /** @brief 이 상태가 주운 보석 수입니다(누적). 저장하지 않는 값이라 뷰는 늘어난 만큼만 읽는다(흡수 효과). */
+        int32 getCollectedGemCount() const { return _collectedGemCount; }
         /** @brief 금화를 더합니다(시나리오 · 확인용). */
-        void    addGold( int32 amount ) { _gold = MathUtil::max( 0, _gold + amount ); }
-        int32   getDeathCount() const { return _deathCount; }
-        float32 getElapsed() const { return _runElapsed; }
+        void addGold( int32 amount ) { _gold = MathUtil::max( 0, _gold + amount ); }
+        /** @brief 레벨 업을 거치지 않고 강화 @p id 를 @p rankCount 번 얻습니다(시나리오 · 확인용). 판 밖이거나 하나라도 얻지 못하면 false 입니다. */
+        [[nodiscard]] bool takeUpgrade( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, const hashed_string& id, int32 rankCount );
+        /** @brief 지금 구간의 시간을 다 채웁니다(시나리오 · 확인용). 다음 걸음이 구간을 끝낸다. `Playing` 이 아니면 false 입니다. */
+        [[nodiscard]] bool skipSegment( const SurvivorsRules& rules );
+        /** @brief 플레이어의 체력을 깎습니다(시나리오 · 확인용). 0 이하면 다음 걸음이 판을 끝낸다. `Playing` 이 아니면 false 입니다. */
+        [[nodiscard]] bool hurtPlayer( float32 damage );
+
+        int32 getRerollLeft() const { return _rerollLeft; }
+        int32 getBanishLeft() const { return _banishLeft; }
+        /** @brief 지금 구간의 갈림길 종류입니다. 판을 시작하기 전이면 빈 값입니다. */
+        hashed_string getNodeKind() const;
+        int32         getDeathCount() const { return _deathCount; }
+        float32       getElapsed() const { return _runElapsed; }
         /** @brief 건 난이도 조건의 열기 합입니다. 조건은 준비에서만 바뀌고 판은 그 사본으로 돌므로, 준비에서는 고르는 대로 · 판에서는 그 판의 값이다. */
         int32           getHeat( const RunUpgradeCatalog& catalog ) const { return _conditions.computeHeat( catalog ); }
         const RunBuild& getBuild() const { return _build; }
@@ -209,18 +243,19 @@ namespace sw
 
     private:
         void step( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, const float2& move );
-        void startRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
-        void makePrepareChoices( const RunUpgradeCatalog& catalog );
-        void rollLevelChoices( const RunUpgradeCatalog& catalog );
-        void enterNode( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, int32 nodeIndex );
-        void endSegment( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
-        void fall( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
-        void computeStats( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
-        void attack( const RunUpgradeCatalog& catalog );
-        void spawnWave( const SurvivorsRules& rules );
-        void moveEnemies( const SurvivorsRules& rules );
-        void collectGems( const SurvivorsRules& rules );
-        void removeDeadEnemies( const SurvivorsRules& rules );
+        /** @brief 새 판을 엽니다. 지도를 긋지 못하면 false 이고 준비 단계의 선택지와 값은 그대로입니다. */
+        [[nodiscard]] bool startRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
+        void               makePrepareChoices( const RunUpgradeCatalog& catalog );
+        void               rollLevelChoices( const RunUpgradeCatalog& catalog );
+        void               enterNode( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, int32 nodeIndex );
+        void               endSegment( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
+        void               fall( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
+        void               computeStats( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
+        void               attack( const RunUpgradeCatalog& catalog );
+        void               spawnWave( const SurvivorsRules& rules );
+        void               moveEnemies( const SurvivorsRules& rules );
+        void               collectGems( const SurvivorsRules& rules );
+        void               removeDeadEnemies( const SurvivorsRules& rules );
         /** @brief 판을 끝낼 때 처치 · 열기 · 탐욕으로 번 금화를 더하고 지닌 장신구의 인연을 올립니다. */
         void settleRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
 
@@ -285,5 +320,7 @@ namespace sw
         int32 _heatCleared{ 0 }; ///< 이긴 판의 가장 높은 열기
         PROPERTY( RuntimeState )
         SurvivorsPhase _phase{ SurvivorsPhase::Prepare };
+        PROPERTY( Transient )
+        int32 _collectedGemCount{ 0 }; ///< 주운 보석 수(누적). 규칙이 읽지 않는 그림용 값이라 상태에 싣지 않는다
     };
 } // namespace sw

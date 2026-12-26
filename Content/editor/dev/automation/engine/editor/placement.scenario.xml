@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 씬 뷰 애셋 배치(S3): 끄는 동안 고스트, 커서 아래 표면에 놓기, 표면이 없으면 놓지 않기(원점에 놓지 않는다), 놓을 수 없는 종류는 열기.
+  ① 메시를 누른 채 씬 뷰 위로 옮기면 고스트(놓일 자리 고리 · 법선 · "Place … on the …" 글)가 그려진다. 떼면 표면 위에 하나 생기고 되돌리기가 하나 쌓인다.
+  ② 되돌리기 → 다시 실행이 같은 자리로 돌아온다(씬 해시가 놓은 직후와 같다 — 예전 프리팹 드롭은 위치를 기록 뒤에 입혀 다시 실행에서 원점으로 갔다).
+  ③ 카메라를 하늘로 돌리고 놓으면 표면이 없어 아무것도 생기지 않는다(거절 수 1, 되돌리기 그대로). 고스트 글은 오류 색으로 이유를 적는다.
+  ④ 머티리얼은 놓을 수 없는 종류다 — 고스트가 "놓으면 연다" 고 알리고, 놓으면 열린다(연 수 1, 씬에 오브젝트가 생기지 않는다).
+  볼 그림: placement/ghost.png(캔버스 가운데 고리 + 위로 선 법선 + 커서 옆 글), placement/nosurface.png(빨간 글), placement/opens.png(회색 글).
+  볼 값: Editor.PlacementSurface 1 · 2 · 3 중 하나(editortest 씬 가운데가 무엇이냐에 따라), Editor.PlacementY ≥ 0.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/placement.scenario.xml -unattended
+-->
+<Scenario name="editor.placement" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="Immediately" input="exclusive">
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.resetOptional"/>
+	<EditorWaitStable/>
+	<DevCommand line="scene.open guid:3fcd0f83c113a08accb7a73b7f3ca1bc"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.UndoCount" equals="0" timeoutFrames="600"/>
+	<DevCommand line="panel.focus content_browser"/>
+	<EditorWaitStable/>
+	<DevCommand line="content.open dev/editor/models/fracture"/>
+	<EditorWaitStable/>
+	<EditorClick mark="contentBrowser.search"/>
+	<EditorWaitStable/>
+	<EditorText value="crate_medium.mesh"/>
+	<EditorWaitStable/>
+	<!-- ① 누른 채 옮겨 고스트를 본 뒤 뗀다 -->
+	<EditorClick mark="contentBrowser.asset.crate_medium.mesh" state="Down"/>
+	<AdvanceSimulation frames="3"/> <!-- 끌어 놓기는 누름 · 옮김을 다른 프레임에 나눠야 시작된다(프레임 경계) -->
+	<EditorHover mark="sceneView.canvas" anchor="0.45,0.5"/>
+	<AdvanceSimulation frames="3"/> <!-- 끌어 놓기는 누름 · 옮김을 다른 프레임에 나눠야 시작된다(프레임 경계) -->
+	<EditorHover mark="sceneView.canvas"/>
+	<WaitUntil watch="Editor.PlacementGhostShown" equals="1" timeoutFrames="60"/>
+	<Expect watch="Editor.PlacementSurface" isOneOf="Collider,Bounds,GroundPlane"/>
+	<!-- 놓기 전 회전: 끄는 동안 Z 는 직각 걸음(_placementRotateStep)만큼, Shift+Z 는 반대로 돈다(모델 테스트 RotateStepsWrapAndMapToTheUpAxis) -->
+	<EditorKey key="Z"/>
+	<WaitUntil watch="Editor.PlacementYaw" equals="90" timeoutFrames="30"/>
+	<EditorKey key="Z"/>
+	<WaitUntil watch="Editor.PlacementYaw" equals="180" timeoutFrames="30"/>
+	<EditorKey key="Shift+Z"/>
+	<WaitUntil watch="Editor.PlacementYaw" equals="90" timeoutFrames="30"/>
+	<CaptureEditorUI file="placement/ghost.png" everyBackend="true"/>
+	<EditorClick mark="sceneView.canvas" state="Up"/>
+	<WaitUntil watch="Editor.PlacedCount" equals="1" timeoutFrames="90"/>
+	<Expect watch="Editor.UndoCount" equals="1"/>
+	<Expect watch="Editor.SelectionCount" equals="1"/>
+	<Expect watch="Editor.PlacementY" atLeast="0"/>
+	<Expect watch="Editor.SelectedYaw" equals="90"/>
+	<WaitUntil watch="Editor.PlacementYaw" equals="0" timeoutFrames="30"/>
+	<Store watch="Editor.SceneHash" as="placed"/>
+	<!-- ② 되돌리기 · 다시 실행은 같은 자리 -->
+	<EditorWaitStable/>
+	<DevCommand line="editor edit.undo"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.SceneHash" differsFrom="placed"/>
+	<DevCommand line="editor edit.redo"/>
+	<WaitUntil watch="Editor.SceneHash" sameAs="placed" timeoutFrames="60"/>
+	<!-- ③ 하늘을 보면 표면이 없다 — 놓지 않는다 -->
+	<EditorWaitStable/>
+	<DevCommand line="camera.set 0 5 -10 -60 0"/>
+	<EditorWaitStable/>
+	<EditorClick mark="contentBrowser.asset.crate_medium.mesh" state="Down"/>
+	<AdvanceSimulation frames="3"/> <!-- 끌어 놓기는 누름 · 옮김을 다른 프레임에 나눠야 시작된다(프레임 경계) -->
+	<EditorHover mark="sceneView.canvas" anchor="0.45,0.5"/>
+	<AdvanceSimulation frames="3"/> <!-- 끌어 놓기는 누름 · 옮김을 다른 프레임에 나눠야 시작된다(프레임 경계) -->
+	<EditorHover mark="sceneView.canvas"/>
+	<WaitUntil watch="Editor.PlacementGhostShown" equals="1" timeoutFrames="60"/>
+	<Expect watch="Editor.PlacementSurface" is="None"/>
+	<CaptureEditorUI file="placement/nosurface.png"/>
+	<EditorClick mark="sceneView.canvas" state="Up"/>
+	<WaitUntil watch="Editor.PlacementRefusedCount" equals="1" timeoutFrames="90"/>
+	<Expect watch="Editor.PlacedCount" equals="1"/>
+	<Expect watch="Editor.UndoCount" equals="1"/>
+	<ExpectLog id="EditorViewportAssetPlacement.NoSurface" atLeast="1"/>
+	<!-- ④ 놓을 수 없는 종류는 연다 -->
+	<EditorWaitStable/>
+	<DevCommand line="content.open dev/engine/materials/matgraph"/>
+	<EditorWaitStable/>
+	<EditorClick mark="contentBrowser.search"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorText value="layered_stone_clean"/>
+	<EditorWaitStable/>
+	<EditorClick mark="contentBrowser.asset.layered_stone_clean.material" state="Down"/>
+	<AdvanceSimulation frames="3"/> <!-- 끌어 놓기는 누름 · 옮김을 다른 프레임에 나눠야 시작된다(프레임 경계) -->
+	<EditorHover mark="sceneView.canvas" anchor="0.45,0.5"/>
+	<AdvanceSimulation frames="3"/> <!-- 끌어 놓기는 누름 · 옮김을 다른 프레임에 나눠야 시작된다(프레임 경계) -->
+	<EditorHover mark="sceneView.canvas"/>
+	<WaitUntil watch="Editor.PlacementGhostShown" equals="1" timeoutFrames="60"/>
+	<CaptureEditorUI file="placement/opens.png"/>
+	<EditorClick mark="sceneView.canvas" state="Up"/>
+	<WaitUntil watch="Editor.PlacementOpenedCount" equals="1" timeoutFrames="90"/>
+	<Expect watch="Editor.PlacedCount" equals="1"/>
+	<!-- 연 머티리얼 문서 패널이 포커스를 가져 Editor.UndoCount 가 그 패널 스택(빈 것)을 본다(E-3) — 씬 스택이 그대로인지는 씬 뷰로 돌아와 본다 -->
+	<DevCommand line="panel.focus scene_view"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.UndoCount" equals="1"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

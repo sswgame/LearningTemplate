@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/AreaSurvival/AreaSurvivalMatch.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 SW_TEST_FILE_BEGIN( TestAreaSurvivalMatch )
 
@@ -88,6 +89,22 @@ SW_TEST_CASE( AreaSurvivalTest, BotsFinishAndReplayMatches )
     sw::AreaSurvivalMatch replayed;
     SW_EXPECT_TRUE( replayed.replay( data._catalog, data._recipes, data._loot, 5, match.getCommandLog(), match.getStepCount() ) );
     SW_EXPECT_EQUAL( match.computeStateHash(), replayed.computeStateHash() );
+}
+
+/** @brief [AreaSurvivalTest] 태그 재료를 쓰는 레시피 · 없는 전리품 표로는 판을 열지 않는다(재료 없이 만들어 주지 않는다) */
+SW_TEST_CASE( AreaSurvivalTest, RefusesTagInputsAndUnknownLoot )
+{
+    SW_EXPECT_LOG( "AreaSurvival.TagInputUnsupported" );
+    SW_EXPECT_LOG( "AreaSurvival.UnknownLoot" );
+    (void)sw::test::declareTestTag( "Test.Salvage" );
+    SmallSurvivalData data;
+    SW_REQUIRE_TRUE( data.load() );
+    sw::RecipeCatalog tagRecipes;
+    SW_REQUIRE_TRUE( tagRecipes.loadFromDetachedText( "<RecipeCatalog><Recipe id=\"salvage_blade\"><InTag tag=\"Test.Salvage\"/><Out item=\"salvage_blade\"/></Recipe></RecipeCatalog>" ) );
+    sw::AreaSurvivalMatch match;
+    SW_EXPECT_FALSE( match.initialize( data._catalog, tagRecipes, data._loot, 3 ) );
+    SW_EXPECT_FALSE( match.initialize( data._catalog, data._recipes, sw::LootCatalog{}, 3 ) );
+    SW_EXPECT_TRUE( match.getSurvivors().empty() );
 }
 
 SW_TEST_FILE_END()

@@ -58,7 +58,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, EditsKeepTheFileShape )
     const string                text = "{\n  \"_comment\": \"표\",\n  \"limit\": 0.5,\n  \"on\": true,\n  \"names\": [\n    \"a\"\n  ]\n}\n";
     CommandStack                documentStack{ kTestLimit };
     ProjectSettingsJSONDocument document{ documentStack };
-    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Lint/Sample.json" ), text ).has_value() );
+    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/Sample.json" ), text ).has_value() );
     SW_EXPECT_EQUAL( document.makeText(), text );
     SW_EXPECT_EQUAL( document.countLeaves(), 4u );
 
@@ -108,7 +108,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, GeneratedFileIsReadOnly )
     SW_EXPECT_FALSE( document.setLeafText( value, "2" ) );
     SW_EXPECT_FALSE( document.removeChild( ProjectSettingsJSONDocument::kRootNode, 0 ) );
     SW_EXPECT_LOG( "ProjectSettingsJSON.SaveRefused" );
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_FALSE( document.saveDocument( writer ) );
 
     CommandStack                handStack{ kTestLimit };
@@ -192,21 +192,21 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, UndoRestoresEachEdit )
 SW_TEST_CASE( ProjectSettingsJSONDocumentTest, SharedWindowStackKeepsUnsavedPerPage )
 {
     CommandStack                windowStack{ kTestLimit };
-    ProjectSettingsJSONDocument lint{ windowStack };
-    ProjectSettingsJSONDocument quarantine{ windowStack };
-    SW_REQUIRE_TRUE( lint.openText( ProcessRoots::get()._project.join( "Config/Lint/A.json" ), "{\"a\":1}" ).has_value() );
-    SW_REQUIRE_TRUE( quarantine.openText( ProcessRoots::get()._project.join( "Config/Verify/B.json" ), "{\"b\":1}" ).has_value() );
-    SW_REQUIRE_TRUE( lint.setLeafText( lint.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0], "2" ) );
-    SW_REQUIRE_TRUE( quarantine.setLeafText( quarantine.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0], "2" ) );
+    ProjectSettingsJSONDocument devTable{ windowStack };
+    ProjectSettingsJSONDocument verifyTable{ windowStack };
+    SW_REQUIRE_TRUE( devTable.openText( ProcessRoots::get()._project.join( "Config/Dev/A.json" ), "{\"a\":1}" ).has_value() );
+    SW_REQUIRE_TRUE( verifyTable.openText( ProcessRoots::get()._project.join( "Config/Verify/B.json" ), "{\"b\":1}" ).has_value() );
+    SW_REQUIRE_TRUE( devTable.setLeafText( devTable.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0], "2" ) );
+    SW_REQUIRE_TRUE( verifyTable.setLeafText( verifyTable.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0], "2" ) );
     SW_REQUIRE_EQUAL( windowStack.getCommandCount(), size_t{ 2 } );
 
-    SW_REQUIRE_TRUE( windowStack.undo() ); // 맨 위(격리 표)부터 되돌린다
-    SW_EXPECT_FALSE( quarantine.isUnsaved() );
-    SW_EXPECT_TRUE( lint.isUnsaved() );
+    SW_REQUIRE_TRUE( windowStack.undo() ); // 맨 위(검증 표)부터 되돌린다
+    SW_EXPECT_FALSE( verifyTable.isUnsaved() );
+    SW_EXPECT_TRUE( devTable.isUnsaved() );
 
-    SW_REQUIRE_TRUE( quarantine.openText( ProcessRoots::get()._project.join( "Config/Verify/B.json" ), "{\"b\":1}" ).has_value() ); // 다시 읽기
+    SW_REQUIRE_TRUE( verifyTable.openText( ProcessRoots::get()._project.join( "Config/Verify/B.json" ), "{\"b\":1}" ).has_value() ); // 다시 읽기
     SW_EXPECT_EQUAL( windowStack.getCommandCount(), size_t{ 1 } );                                                                               // 그 페이지 단계만 빠진다
-    SW_EXPECT_TRUE( lint.isUnsaved() );
+    SW_EXPECT_TRUE( devTable.isUnsaved() );
 }
 
 /**
@@ -220,7 +220,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, InvalidJSONDoesNotOpen )
     SW_EXPECT_FALSE( document.openText( ProcessRoots::get()._project.join( "Config/Broken.json" ), "{ \"a\": }" ).has_value() );
     SW_EXPECT_FALSE( document.isOpen() );
     SW_EXPECT_LOG( "ProjectSettingsJSON.SaveRefused" );
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_FALSE( document.saveDocument( writer ) );
 }
 
@@ -235,14 +235,14 @@ SW_TEST_CASE( ProjectSettingsEntryTest, TablesSkipTypedFiles )
     listTyped[0]._typeName     = "EngineConfig";
     vector<ProjectSettingsEntry> listTable;
     SW_REQUIRE_TRUE( ProjectSettingsEntry::collectTables( projectRoot, listTyped, listTable ) );
-    bool bNamingWords = false;
+    bool bScenarioChains = false;
     for ( const ProjectSettingsEntry& table : listTable )
     {
         SW_EXPECT_TRUE( table.isTable() );
         SW_EXPECT_NOT_EQUAL( table._page, string( "Engine/EngineConfig" ) );
-        bNamingWords = bNamingWords || table._page == "Lint/NamingWords";
+        bScenarioChains = bScenarioChains || table._page == "Verify/ScenarioChains";
     }
-    SW_EXPECT_TRUE( bNamingWords );
+    SW_EXPECT_TRUE( bScenarioChains );
 }
 
 /**
@@ -272,7 +272,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, RestoredCopyIsAnUnsavedEdit )
     const string                copyText = "{\n  \"limit\": 0.25,\n  \"names\": [\n    \"a\"\n  ]\n}\n";
     CommandStack                documentStack{ kTestLimit };
     ProjectSettingsJSONDocument document{ documentStack };
-    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Lint/Sample.json" ), text ).has_value() );
+    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/Sample.json" ), text ).has_value() );
     SW_REQUIRE_TRUE( document.restoreText( copyText ) );
     SW_EXPECT_EQUAL( document.makeText(), copyText );
     SW_EXPECT_TRUE( document.isUnsaved() );
@@ -289,7 +289,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, NumberDraftIsCommittedWhenAnother
 {
     CommandStack                documentStack{ kTestLimit };
     ProjectSettingsJSONDocument document{ documentStack };
-    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Lint/Sample.json" ), "{\"upper\":1,\"lower\":2}" ).has_value() );
+    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/Sample.json" ), "{\"upper\":1,\"lower\":2}" ).has_value() );
     const uint32 upper = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0];
     const uint32 lower = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[1];
 

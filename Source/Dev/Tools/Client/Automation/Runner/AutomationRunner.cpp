@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -13,7 +14,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/BusyTimeAccumulator.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
@@ -26,6 +27,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
+#include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
@@ -51,6 +53,14 @@
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
+#if defined( SW_PLATFORM_WINDOWS )
+    #include "Core/Base/PlatformOSHeaders.h" // 전경 가져오기(`bringToForeground`)의 Win32 창 함수
+#elif defined( SW_PLATFORM_POSIX )
+// 전경 가져오기는 Windows 에만 구현이 있다.
+#else
+    #error "Unsupported platform"
+#endif
+
 // AutomationStepTimeline
 namespace sw
 {
@@ -59,9 +69,22 @@ namespace sw
         // 0 · 음수 · NaN 이면 모든 벽시계 시한이 0 이 되어 시나리오마다 첫 프레임에 시한으로 진다 — 범위가 받는 입구(명령줄 · 콘솔)에서 거절한다.
         constexpr float32 kMinScenarioWallScale = 0.1f;
         constexpr float32 kMaxScenarioWallScale = 100.0f;
+        // 걸음 수는 정수다(소수 배속은 프레임마다 걸음 수가 달라 시나리오 프레임을 셀 수 없다). 상한은 게임 배속의 상한(`GameTimeScaleSubsystem::kMaxScale`)이다.
+        constexpr int32 kMinScenarioTimeScale     = 1;
+        constexpr int32 kMaxScenarioTimeScale     = 16;
+        constexpr int32 kDefaultScenarioTimeScale = 8;
+        static_assert( static_cast<float32>( kMaxScenarioTimeScale ) <= GameTimeScaleSubsystem::kMaxScale, "the scenario time scale is set through gv_timeScale" );
     } // namespace
     SW_TEST_GLOBAL_VARIABLE_RANGE( float32, gv_scenarioWallScale, 1.0f, "시나리오 벽시계 시한의 배율 (소프트웨어 렌더러처럼 느린 기계는 키운다)", kMinScenarioWallScale,
                                    kMaxScenarioWallScale );
+    /**
+     * @brief `-gv_scenarioTimeScale=<N>`: 실행기가 그리지 않는 프레임(진행 구간 · 게임 상태만 읽는 조건 대기)에 거는 게임 배속입니다(1 = 걸지 않는다).
+     * @details 게임 걸음의 크기는 그대로이고 한 호스트 프레임에 걸음을 N 번 돈다(`FrameClock`). 걸음마다 시나리오 프레임을 세고 조건을 판정해 1 배속과 같은 걸음에서 단계가 돈다.
+     *          호스트 프레임마다 한 번 도는 것(런타임 UI · 오디오 · 렌더 패킷)은 걸음보다 덜 돈다 — 판정이 1 배속과 같은지는 `-gv_scenarioTimeScale=1` 실행과 견준다.
+     *          기본 8 은 재지 않고 정했다: 호스트 프레임 몫의 7/8 을 덜고, 16 으로 올려 더 더는 몫은 1/16 뿐인데 UI · 오디오가 걸음보다 뒤처지는 폭은 두 배다.
+     */
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_scenarioTimeScale, kDefaultScenarioTimeScale, "시나리오 실행기가 그리지 않는 프레임에 거는 게임 배속 (1 = 걸지 않는다)", kMinScenarioTimeScale,
+                                   kMaxScenarioTimeScale );
 
     AutomationStepTimeline::AutomationStepTimeline()
         : _listPendingScreenshot{}
@@ -104,6 +127,10 @@ namespace sw
         , _noDrawStartValue{}
         , _drawnProbeValue{}
         , _drawnProbeHeldFrames{ 0 }
+        , _simulationOnlyAdvanceFrames{ 0 }
+        , _heldStepTimeoutFrames{}
+        , _plannedStepCount{ 1 }
+        , _packedStepCount{ 0 }
     {
     }
 
@@ -127,6 +154,8 @@ namespace sw
         struct AutomationRunnerInternal
         {
             static constexpr uint32 kWaitingForRefreshFrames = 64; ///< 붙잡는 단계가 대기 까닭 글(감시 값 · 진척이 든다)을 다시 짓는 간격(`isWaitingForDue`) - 대기 보고는 이만큼 묵은 값을 본다
+            /// 마지막 입력 이벤트 뒤 이만큼 지나야 게임 걸음을 묶는다(`canPackGameSteps`) — 입력 맵의 선입력 · 두 번 누르기 창 · 뗀 뒤 단계가 실제 시간으로 꺼지는 여유다
+            static constexpr Duration kInputIdleTime = Duration::fromSeconds( 1 );
 
             /**
              * @brief 이 실행의 산출물 폴더(`Automation/<시나리오>/<프로세스>`)입니다 — 사진 · 녹화가 여기 쌓인다.
@@ -135,7 +164,7 @@ namespace sw
              */
             static AbsolutePath makeOutputFolder( string_view scenarioName )
             {
-                return FileUtil::reserveUniquePath( makeAutomationOutputFolderPath().join( scenarioName ).join( to_string( Process::getCurrentProcessID() ) ), {}, FileEntryKind::Folder );
+                return FileUtil::reserveUniquePath( AutomationScenario::makeOutputFolderPath().join( scenarioName ).join( to_string( Process::getCurrentProcessID() ) ), {}, FileEntryKind::Folder );
             }
         };
     } // namespace
@@ -146,6 +175,7 @@ namespace sw
         , _startPause{}
         , _renderStablePause{}
         , _virtualInput{}
+        , _stepHandler{}
         , _evaluator{ std::move( pLogPolicy ) }
         , _run{}
         , _reportPath{}
@@ -154,6 +184,7 @@ namespace sw
         , _bStarted{ SW_FALSE }
         , _bEnded{ SW_FALSE }
         , _bHangWatchArmed{ SW_FALSE }
+        , _bInputHoldsControl{ SW_FALSE }
         , _reserved{ 0 }
         , _startedAt{}
         , _reproduceInput{}
@@ -173,6 +204,7 @@ namespace sw
     {
         (void)restoreFilesNow(); // 끝맺지 못하고 사라지는 실행(행 감시 · 강제 종료 길)도 맡긴 파일을 되돌린다 — 못 쓴 파일은 쓰기가 오류로 남겼다
         releaseWriteFilter();
+        endPlannedSteps(); // 건 배속을 남기지 않는다(걸지 않았으면 엔진 서비스를 건드리지 않는다)
     }
 
     void AutomationRunner::holdGameTimeUntilStart()
@@ -213,12 +245,13 @@ namespace sw
         _writeFilterRegistration.reset();
     }
 
-    void AutomationRunner::startFromPath( const AssetID& assetID, const AbsolutePath& reportPath )
+    void AutomationRunner::startFromPath( const AssetID& assetID, const AbsolutePath& reportPath, const AutomationLoadRequest& loadRequest )
     {
         const string_view scenarioPath = assetID.view();
         markWallStart();
         _reportPath                 = reportPath;
-        const expected<void> loaded = _scenario.loadFromPath( assetID );
+        _loadRequest                = loadRequest;
+        const expected<void> loaded = _scenario.loadFromPath( assetID, loadRequest );
         if ( loaded.has_value() == false )
         {
             const string error = toString( loaded.error() );
@@ -253,7 +286,8 @@ namespace sw
             const Scene* pActive = sceneManager.getActiveScene();
             if ( pActive == nullptr )
                 return true; // 게임이 기동하며 연 씬이 아직 서는 중이다 — 선 뒤에 그 씬인지 본다
-            if ( pActive->getSourcePath() == _startScenePath )
+            // 색인이 푼 경로(`guid:` 로 적은 `<Launch>`)와 씬이 든 경로는 철자(대소문자 · 구분자)가 다를 수 있다.
+            if ( PathUtil::isSameAssetID( pActive->getSourcePath(), _startScenePath ) )
             {
                 _startScenePath.clear();
                 return false;
@@ -319,7 +353,7 @@ namespace sw
 
     void AutomationRunner::restoreFileAtEnd( const AbsolutePath& absolutePath, string originalText )
     {
-        for ( const std::pair<AbsolutePath, string>& entry : _listFileRestore )
+        for ( const pair<AbsolutePath, string>& entry : _listFileRestore )
         {
             if ( entry.first.isSamePath( absolutePath ) )
                 return; // 처음 맡긴 글이 원본이다 — 두 번째 덮어쓰기 전의 글은 이미 바뀐 글이다
@@ -344,7 +378,38 @@ namespace sw
 
     GameObjectManager* AutomationRunner::findActiveObjectManager() const
     {
-        return engine::findActiveObjectManager();
+        return engine::ActiveSceneUtil::findActiveObjectManager();
+    }
+
+    bool AutomationRunner::bringToForeground()
+    {
+#if defined( SW_PLATFORM_WINDOWS )
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        const HWND                       hwnd        = pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
+        if ( hwnd == nullptr )
+            return false;
+        // 최소화된 창도 전경(활성)일 수 있다 — 그때는 클라이언트가 없어 커서를 가둘 수 없으므로 먼저 복원한다.
+        if ( IsIconic( hwnd ) != FALSE )
+            ShowWindow( hwnd, SW_RESTORE );
+        if ( GetForegroundWindow() == hwnd )
+            return true;
+        // 전경 스레드의 입력 큐에 잠깐 붙어 `SetForegroundWindow` 의 전경 잠금을 넘는다(키 입력을 흉내 내지 않는다).
+        // 다른 프로세스가 전경이면 `SetForegroundWindow` 만으로는 거절되고 작업 표시줄만 깜박인다(다른 작업자의 App 창이 떠 있는 기계).
+        const HWND  foreground       = GetForegroundWindow();
+        const DWORD foregroundThread = foreground != nullptr ? GetWindowThreadProcessId( foreground, nullptr ) : 0;
+        const DWORD thisThread       = GetCurrentThreadId();
+        const bool  bAttach          = foregroundThread != 0 && foregroundThread != thisThread && AttachThreadInput( thisThread, foregroundThread, TRUE ) != FALSE;
+        BringWindowToTop( hwnd );
+        SetForegroundWindow( hwnd );
+        if ( bAttach )
+            AttachThreadInput( thisThread, foregroundThread, FALSE );
+        return GetForegroundWindow() == hwnd;
+#elif defined( SW_PLATFORM_POSIX )
+        return false;
+#else
+    #error "Unsupported platform"
+#endif
     }
 
     void AutomationRunner::onFrameBegin( InputSubsystem& input )
@@ -405,6 +470,8 @@ namespace sw
             }
             _bStarted = SW_TRUE;
             _startPause.reset(); // 시작 프레임부터 게임 시간이 흐른다
+            // 배속 프레임의 걸음마다 시나리오 프레임을 세고 붙잡은 조건을 본다(`planNextFrameSteps` 가 건 프레임만).
+            _stepHandler = engine::getSubsystem<GameTimeScaleSubsystem>().registerStepHandler( SW_DELEGATE_METHOD( GameStepHandlerDelegate, &AutomationRunner::onGameStepEnded, this ) );
             // 상한을 다시 구한다 — 에디터 단계(CaptureEditorUI …)는 에디터 모듈이 실리며 등록돼, 시나리오를 읽던 때의 계산에는 그 단계 예산이 빠져 150 초로 남았다.
             // 행 감시도 같은 상한을 본다 — 바꿨으면 새 상한으로 다시 건다(옛 상한의 감시가 실행기보다 먼저 프로세스를 끝냈다).
             const Duration limitAtStart = computeWallLimit( _scenario );
@@ -421,13 +488,12 @@ namespace sw
             _virtualInput = input.attachVirtualInput( _inputScript, _scenario.getInputMode() );
             // 배타 시나리오는 무인 실행이다. 사람이 같은 PC 에서 마우스를 움직여도 에디터 UI 까지 결과가 바뀌지 않게 장치 이벤트를 창 메시지 단계에서 버린다.
             input.setOSDeviceInputBlocked( _scenario.getInputMode() == VirtualInputMode::Exclusive );
-            GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+            const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+            GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
             if ( pWindow != nullptr )
                 (void)pWindow->requestInputFocus(); // 청하지 않는 창 시스템(Windows · Wayland · 웹)은 OS 가 초점을 맡는다
             SW_LOG_INFO_ID( "Automation.StartedAfterFrame", "[Scenario] %# started after %# frame(s)", _scenario.getName().c_str(), _run._waitFrameCount );
             updateCrashContext( "started" );
-            if ( _scenario.usesLoadWindowStep() == false )
-                startLoadWindow();
         }
         else if ( holdClockForBackgroundJobs( input ) || holdClockForScreenshot( input ) )
         {
@@ -439,6 +505,8 @@ namespace sw
             const uint32 advanceFrames = _scenario.findAdvanceSimulationFramesStartingAt( _run._frameIndex );
             if ( advanceFrames > 0 )
                 advanceSimulation( advanceFrames );
+            if ( _run._simulationOnlyAdvanceFrames > 0 && isActive() )
+                skipDrawingThisFrame();
         }
         // 액션 계층 단계(레지스트리의 `_bBeforeInput`)는 그 프레임의 입력 재생과 게임 틱 전에 넣는다.
         const vector<AutomationStep>& listStep = _scenario.getSteps();
@@ -473,6 +541,8 @@ namespace sw
 
     AutomationResult AutomationRunner::onFrameEnd( InputSubsystem& input )
     {
+        // 이 프레임에 건 배속을 먼저 되돌린다 — 아래 단계(`Time.ScaleSetting` 판정 · 시나리오의 `gv_timeScale` 쓰기)는 1 배속의 값을 본다.
+        endPlannedSteps();
         // 붙잡힌 프레임도 센다 — 시계를 붙잡는 동안에도 크래시 자리와 벽시계 감시가 갱신돼야 한다.
         ++_run._seenFrameCount;
         _frameStats.onFrameEnd(); // 벤치마크 구간이면 이 프레임의 벽시계 시간을 쌓는다
@@ -533,7 +603,7 @@ namespace sw
                     break;
                 }
             }
-            const bool bExitDeadlineExceeded = isActive() && _run._exitDeadline.has_value() && *_run._exitDeadline < SystemMonotonicClock::get().now();
+            const bool bExitDeadlineExceeded = isActive() && _run._exitDeadline.has_value() && *_run._exitDeadline < MonotonicClock::now();
             if ( bExitDeadlineExceeded )
                 finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "the window was asked to close but the loop kept running past ExpectExitWithin", {} ) );
             // 단계 시점(`_frameIndex`)은 붙잡은 프레임(`WaitUntil` · 입력 대상 자리 잡기 · 씬 로드 …)에 서 있다(뒤 단계가 그만큼 밀린다). 프레임 시한도 이 축으로 본다 —
@@ -545,22 +615,24 @@ namespace sw
             // 사진 뒤에 이 프레임의 단계가 남았으면 시나리오 프레임은 그대로이고 뒤 입력을 민다. 프레임을 세면 다음 프레임의 입력(누르기 · 떼기)이
             // 남은 단계보다 먼저 들어간다(사진 셋 뒤의 `gv_timeScale 1` 보다 `<Release>` 가 먼저 나가 캐릭터가 움직이지 않았다).
             if ( bScenarioClockRuns && bStepsLeftBehindShot )
+            {
                 _inputScript.delayEventsFrom( input.getVirtualFrameIndex( _inputScript ), 1 );
+            }
             else if ( bScenarioClockRuns )
+            {
                 ++_run._frameIndex;
-            // 창 닫기를 기다리는 동안은 프레임 시한을 보지 않는다(벽시계 시한이 본다). 부하 시나리오는 측정 창이 끝을 정하므로(아래) 벽시계 시한 · 행 감시만 본다.
-            const bool bLoad                = _scenario.getTestParams()._load.has_value();
-            const bool bFrameTimeoutReached = isActive() && _run._exitDeadline.has_value() == false && bLoad == false && _run._frameIndex > _scenario.getTimeoutFrames();
-            if ( bFrameTimeoutReached )
-                finish( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, "timeoutFrames reached without <Pass/>", {} ) );
+                // 진행 구간의 그리지 않는 프레임 하나가 지났다. 배속 프레임의 앞 걸음은 걸음 처리기가 이미 셌다(`AutomationStepTimeline::recordGameStep`).
+                if ( _run._simulationOnlyAdvanceFrames > 0 )
+                    --_run._simulationOnlyAdvanceFrames;
+            }
+            finishIfFrameTimeoutReached();
             // 부하 시나리오의 끝 — 측정 창이 닫혔고(보고를 냈다) 단계가 다 돌았다. 어느 쪽이 먼저 끝나도 된다(창이 먼저면 남은 대기는 제 시한이 묶는다).
-            // 창이 닫히지 않거나(`-gv_profileFrames` 를 함께 줬다) 판정이 멈추면 다른 시나리오와 같은 벽시계 시한 · 행 감시가 끝낸다(측정 창 길이는 상한에 든다 — `computeWallLimit`).
-            const FrameProfileSessionSubsystem* const pProfileSession = bLoad ? engine::findSubsystem<FrameProfileSessionSubsystem>() : nullptr;
-            const bool                                bLoadMeasured   = pProfileSession != nullptr && pProfileSession->isCompleted();
-            const bool                                bLoadFinished   = bLoadMeasured && _run._nextStepIndex >= listStep.size();
+            // 창이 닫히지 않거나 판정이 멈추면 다른 시나리오와 같은 벽시계 시한 · 행 감시가 끝낸다(측정 창 길이는 상한에 든다 — `computeWallLimit`).
+            const bool bLoadFinished = isLoadWindowClosed() && _run._nextStepIndex >= listStep.size();
             if ( isActive() && bLoadFinished )
                 finish( AutomationRunResult::passed() );
         }
+        planNextFrameSteps( input );
         if ( _bEnded == SW_FALSE )
         {
             recordTimelineFrame( stepIndexBefore );
@@ -571,14 +643,35 @@ namespace sw
         return getResult();
     }
 
+    bool AutomationRunner::isLoadWindowClosed() const
+    {
+        const optional<AutomationLoad>& load = _scenario.getTestParams()._load;
+        if ( load.has_value() == false )
+            return false;
+        if ( _loadRequest._bCheckOnly )
+            return _loadCheckStartFrame.has_value() && _run._seenFrameCount - *_loadCheckStartFrame >= load->_frames;
+        const FrameProfileSessionSubsystem* const pProfileSession = engine::findSubsystem<FrameProfileSessionSubsystem>();
+        return pProfileSession != nullptr && pProfileSession->isCompleted();
+    }
+
     void AutomationRunner::startLoadWindow()
     {
         const optional<AutomationLoad>& declared = _scenario.getTestParams()._load;
         if ( declared.has_value() == false )
             return;
         const AutomationLoad& load = *declared;
-        // 측정 창은 시나리오가 시작한 프레임이나 `<BeginLoadWindow/>` 프레임부터다(로딩 · 준비를 빼고 측정한다 —`FrameProfileSessionSubsystem` 이 늦게 건 목표를 읽는다). 끝은 실행기가 정한다: 측정 창(벽시계)과
-        // 판정 단계(시뮬레이션 시계)가 둘 다 끝나야 통과다. 예전에는 측정 보고가 종료를 요청해, 부하에 느려진 실행은 판정이 돌기 전에 창이 닫혀 졌다.
+        // 측정 창은 실제 게임처럼 게임 · 렌더 스레드가 겹쳐 돌아야 한다. 프레임마다 에셋 · 렌더를 끝내는 결정적 정책(그림 재현용)은 여기서부터 끈다(다음 단계는 `startStage` 가 다시 켠다).
+        DeterministicRunPolicy policy = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
+        policy.setFinishAssetJobsEachFrame( false );
+        engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
+        if ( _loadRequest._bCheckOnly )
+        {
+            _loadCheckStartFrame = _run._seenFrameCount;
+            SW_LOG_INFO_ID( "Automation.LoadCheckStarted", "[Scenario] 부하 확인 %# 프레임(규모 %#, 재지 않는다)", load._frames, _scenario.getTestParams()._loadScale );
+            return;
+        }
+        // 창은 `<BeginLoadWindow/>` 프레임부터다(로딩 · 준비를 빼고 측정한다 — `FrameProfileSessionSubsystem` 이 늦게 건 목표를 읽는다). 끝은 실행기가 정한다: 측정 창과
+        // 판정 단계가 둘 다 끝나야 통과다. 예전에는 측정 보고가 종료를 요청해, 부하에 느려진 실행은 판정이 돌기 전에 창이 닫혀 졌다.
         FrameProfileSessionSubsystem* const pProfileSession = engine::findSubsystem<FrameProfileSessionSubsystem>();
         if ( pProfileSession == nullptr )
         {
@@ -586,36 +679,25 @@ namespace sw
             return;
         }
         pProfileSession->setExitOnCompletion( false );
-        // 측정 창은 실제 게임처럼 게임 · 렌더 스레드가 겹쳐 돌아야 한다. 프레임마다 에셋 · 렌더를 끝내는 결정적 정책(그림 재현용)은 여기서부터 끈다.
-        DeterministicRunPolicy policy = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
-        policy.setFinishAssetJobsEachFrame( false );
-        engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
-        const int32 seconds = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( load._duration.toSeconds() ) ); // 측정 창 변수(`gv_profileSeconds`)는 정수 초다
-        if ( engine::getSubsystem<GlobalVariableManager>().setValueFromString( "gv_profileSeconds", to_string( seconds ) ) == false )
+        pProfileSession->setLoadScale( _scenario.getTestParams()._loadScale );
+        if ( gv_profileFrames.trySet( static_cast<int32>( load._frames ) ) == false )
         {
-            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> could not set gv_profileSeconds (a build without the frame profiler?)", {} ) );
+            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> frames is outside the range of gv_profileFrames", {} ) );
             return;
         }
-        // 측정 창의 기계 판독 보고(`profile.report.json`)를 산출물 폴더에 쓴다. 예산과 견주는 `load-budget check`(Scripts/verify/preflight/load_budget.py)가 로그 글 대신 칸으로 읽는다. 명령줄로 경로를 이미 줬으면 그것을 둔다.
-        GlobalVariableManager&    variables        = engine::getSubsystem<GlobalVariableManager>();
-        const GlobalVariableInfo* pReportPath      = variables.findVariable( "gv_profileReportPath" );
-        const bool                bReportPathGiven = pReportPath != nullptr && pReportPath->getValueAsString().empty() == false;
-        if ( bReportPathGiven == false && variables.setValueFromString( "gv_profileReportPath", _outputFolder.join( "profile.report.json" ).str() ) == false )
-        {
-            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> could not set gv_profileReportPath", {} ) );
-            return;
-        }
-        SW_LOG_INFO_ID( "Automation.LoadWindowClientsMeshes", "[Scenario] load window %# s (clients %#, meshes %#, movers %#, network '%#')", seconds, load._clientCount, load._meshCount, load._moverCount,
-                        load._network.c_str() );
+        // 측정 창의 기계 판독 보고(`profile.report.json`)를 산출물 폴더에 쓴다. 예산과 견주는 `load-budget check`(Scripts/verify/load_budget.py)가 로그 글 대신 칸으로 읽는다. 명령줄로 경로를 이미 줬으면 그것을 둔다.
+        if ( gv_profileReportPath.isEmpty() )
+            gv_profileReportPath.set( _outputFolder.join( "profile.report.json" ).str() );
+        SW_LOG_INFO_ID( "Automation.LoadWindowStarted", "[Scenario] 부하 측정 창 %# 프레임(규모 %#)", load._frames, _scenario.getTestParams()._loadScale );
     }
 
     void AutomationRunner::markWallStart()
     {
-        _run._wallStart    = SystemMonotonicClock::get().now();
+        _run._wallStart    = MonotonicClock::now();
         _run._lastFrameEnd = _run._wallStart;
         // 셰이더 컴파일(빈 캐시의 첫 실행)은 일하는 시간이다 — 시한에 세지 않는다(언리얼 자동화도 셰이더 컴파일을 기다린다). 행 감시도 같은 값을 뺀다.
         _run._pCompileBusy       = &engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator();
-        _run._compileBusyAtStart = _run._pCompileBusy->getBusy( SystemMonotonicClock::get().now() );
+        _run._compileBusyAtStart = _run._pCompileBusy->getBusy( MonotonicClock::now() );
         _startedUnixMs           = WallClock::nowUnixMilliseconds().count();
         LocalCalendarTime calendar{};
         if ( WallClock::toLocalCalendar( _startedUnixMs / constant::time::kMillisecondsPerSecond, calendar ) == false )
@@ -642,23 +724,21 @@ namespace sw
             else
                 kind = bStepRan ? AutomationFrameKind::StepRan : AutomationFrameKind::ScheduledWait;
         }
-        const MonotonicNanoseconds now       = SystemMonotonicClock::get().now();
+        const MonotonicNanoseconds now       = MonotonicClock::now();
         const Duration             frameTime = now - _run._lastFrameEnd;
         _wallProfile.recordFrame( kind, frameTime );
         if ( kind == AutomationFrameKind::StepRan )
             _wallProfile.recordStepFrame( _run._currentStepKind, frameTime );
+        AutomationLogGap logGap = _evaluator.takeLongestLogGap(); // 프레임마다 꺼내야 다음 프레임의 구간이 이 프레임을 물지 않는다
+        if ( _wallProfile.isAmongSlowestFrames( frameTime ) )
+            _wallProfile.recordSlowFrame( AutomationSlowFrame{ kind, _run._currentStepKind, _run._currentStepNumber, _run._frameIndex, frameTime, std::move( logGap ) } );
         _run._lastFrameEnd = now;
     }
 
     void AutomationRunner::advanceSimulation( uint32 frameCount )
     {
-        // 그리지 않고 고정 걸음만 진행한다 — 결과(게임 상태)는 그리며 진행한 것과 같아야 한다(`game.testbed.advance_simulation` 이 두 길의 변환 해시를 견준다).
+        // 그리지 않고 고정 걸음만 진행한다 — 결과(게임 상태)는 그리며 진행한 것과 같아야 한다(`game.simulation.advance_simulation` 이 두 길의 변환 해시를 견준다).
         // 마지막 몇 프레임은 뒤 단계가 그린 결과를 읽을 때만 그린다 — 렌더 프레임에 묶인 기록(TAA · 노출 적응 · GPU 입자)이 그 전에 자리 잡게. 수는 정책 파일의 칸이고 없으면 멈춘다(기본값이 없다).
-        if ( engine::getRunPolicy().getFrameBarrier() != nullptr )
-        {
-            finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "<AdvanceSimulation> cannot run under a frame barrier: its frames do not wait for the other processes", {} ) );
-            return;
-        }
         const expected<AutomationGoldenPolicy>& policy = _evaluator.getGoldenPolicy();
         if ( policy.has_value() == false )
         {
@@ -670,15 +750,88 @@ namespace sw
         const uint32 drawnFrameCount = bNeedsDrawnTail ? policy->_advanceDrawnFrames : 0;
         if ( frameCount <= drawnFrameCount )
             return; // 모두 그린다
-        frameCount -= drawnFrameCount;
-        const Duration            fixedFrameDelta = engine::getRunPolicy().getFixedFrameDelta();
-        FrameSkipSubsystem* const pQueue          = engine::findSubsystem<FrameSkipSubsystem>(); // 클라이언트 호스트 전용 서비스(HostOnly)다 — 없으면 이 단계를 받을 수 없다
-        if ( pQueue == nullptr || pQueue->request( frameCount, fixedFrameDelta ) == false )
-        {
+        _run._simulationOnlyAdvanceFrames = frameCount - drawnFrameCount;
+        _run._advanceSimulationFrameCount += _run._simulationOnlyAdvanceFrames;
+    }
+
+    void AutomationRunner::skipDrawingThisFrame()
+    {
+        FrameSkipSubsystem* const pQueue = engine::findSubsystem<FrameSkipSubsystem>(); // 클라이언트 호스트 전용 서비스(HostOnly)다 — 없으면 이 단계를 받을 수 없다
+        // 맡긴 프레임이 줄에 남아 있으면 더 맡기지 않는다 — 수가 쌓이면 구간 뒤의 그릴 프레임까지 건너뛴다.
+        const bool bHanded = pQueue != nullptr && ( pQueue->getRemainingCount() > 0 || pQueue->request( 1, DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ) );
+        if ( bHanded == false )
             finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "<AdvanceSimulation> could not hand its frames to the simulation-only frame queue", {} ) );
+    }
+
+    bool AutomationRunner::canPackGameSteps( const InputSubsystem& input ) const
+    {
+        // 부하 시나리오는 그린 프레임의 시간을 재고, 에디터 UI 는 호스트 프레임마다 한 번 돈다. 프레임 장벽은 묶은 걸음도 하나씩 지나고(`App::runExtraGameSteps`) 넷 세션도 걸음마다 받아 막지 않는다.
+        const bool bFixedDelta = DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() > Duration::zero();
+        const bool bPlainRun   = _scenario.getTestParams()._load.has_value() == false && _reproduceInput._bEditor == false;
+        if ( bFixedDelta == false || bPlainRun == false )
+            return false;
+        // 시나리오 · 게임이 배율을 바꿨거나(1 이 아니다) 게임 시간이 서 있으면 건드리지 않는다 — 그 배율이 테스트 내용이다.
+        const GameTimeScaleSubsystem& timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
+        const bool                    bTimeRuns = timeScale.isPaused() == false && timeScale.getSetting() == 1.0f;
+        // 입력이 다 끝난 뒤에만 묶는다. 낼 이벤트가 남았으면 걸음 사이에 낼 수 없고, 쥔 컨트롤 · 선입력은 호스트 프레임마다 실제 시간으로 세어 다른 걸음에 발동한다.
+        const uint32 idleFrames   = convertToFrames( AutomationRunnerInternal::kInputIdleTime );
+        const uint32 virtualFrame = input.getVirtualFrameIndex( _inputScript );
+        const bool   bInputOver   = _bInputHoldsControl == SW_FALSE && _inputScript.isFinished( virtualFrame > idleFrames ? virtualFrame - idleFrames : 0u );
+        const bool   bInputQuiet  = _scenario.getInputMode() == VirtualInputMode::Exclusive && bInputOver;
+        // 사진이 아직 렌더 패킷을 기다리면 다음 프레임은 그린다(`shouldHoldForCondition` 과 같은 조건).
+        const bool bScreenshotInFlight = hasPendingScreenshot() || _run._screenshotRequestedCount != _run._screenshotCompletedCount;
+        return bTimeRuns && bInputQuiet && bScreenshotInFlight == false;
+    }
+
+    void AutomationRunner::planNextFrameSteps( const InputSubsystem& input )
+    {
+        if ( isActive() == false || _bStarted == SW_FALSE )
             return;
+        const uint32 stepCount = _run.planGameSteps( static_cast<uint32>( gv_scenarioTimeScale ) );
+        if ( stepCount <= 1 || canPackGameSteps( input ) == false )
+            return;
+        engine::getSubsystem<GameTimeScaleSubsystem>().set( static_cast<float32>( stepCount ) );
+        _run._plannedStepCount = stepCount;
+    }
+
+    void AutomationRunner::endPlannedSteps()
+    {
+        if ( _run._plannedStepCount <= 1 )
+            return;
+        GameTimeScaleSubsystem& timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
+        if ( timeScale.getSetting() == static_cast<float32>( _run._plannedStepCount ) )
+            timeScale.set( 1.0f );
+        _run._plannedStepCount = 1;
+    }
+
+    GameStepFlow AutomationRunner::onGameStepEnded()
+    {
+        if ( _run._plannedStepCount <= 1 )
+            return GameStepFlow::Continue;
+        // 시계 잡기 조건이 붙잡은 프레임은 1 배속처럼 한 걸음만 돈다(끝난 실행은 `finish` 가 배속을 풀어 위에서 돌아간다).
+        if ( _run._bClockHeld == SW_TRUE )
+            return GameStepFlow::EndFrame;
+        _evaluator.sampleWatches( *this ); // 1 배속이면 프레임마다 뜨는 표본이다 — `<ExpectVisited>` 가 걸음 사이에 스친 값을 놓치지 않는다
+        bool bHeldConditionReady = false;
+        if ( _run._holdFrameCount > 0 )
+        {
+            // 붙잡는 동안 단계 상태에 든 속성이다(`shouldHoldForCondition` 이 첫 프레임에 풀었다).
+            const AutomationWaitUntilParams& params   = AutomationHeldProperties<AutomationWaitUntilParams>::read( *this, _scenario.getSteps()[_run._nextStepIndex] );
+            bool                             bMatched = false;
+            string                           message;
+            bHeldConditionReady = _evaluator.compareWatch( *this, params, AutomationWatchText::Skip, bMatched, message ) && bMatched;
         }
-        _run._advanceSimulationFrameCount += frameCount;
+        const GameStepFlow flow = _run.recordGameStep( bHeldConditionReady );
+        _evaluator.setFrameIndex( _run._frameIndex );
+        finishIfFrameTimeoutReached();
+        return isActive() ? flow : GameStepFlow::EndFrame;
+    }
+
+    void AutomationRunner::finishIfFrameTimeoutReached()
+    {
+        const bool bWatchesFrames = isActive() && _run._exitDeadline.has_value() == false && _scenario.getTestParams()._load.has_value() == false;
+        if ( bWatchesFrames && _run._frameIndex > _scenario.getTimeoutFrames() )
+            finish( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, "timeoutFrames reached without <Pass/>", {} ) );
     }
 
     void AutomationRunner::reportOngoingWait()
@@ -719,7 +872,7 @@ namespace sw
         // 부하 시나리오의 측정 창(워밍업 포함)도 같은 상한에 든다 — 예전에는 따로 둔 배율 없는 그물이 프레임 끝에서만 봐서, 게임 스레드가 측정 뒤 대기에서 멈추면 행 감시 없이 ctest 시한까지 갔다.
         const optional<AutomationLoad>& load = scenario.getTestParams()._load;
         if ( load.has_value() )
-            limit += Duration::fromSeconds( MathUtil::ceil( load->_duration.toSeconds() ) ) * 2 + AutomationTimeLimits::kLoadDeadlineSlack;
+            limit += AutomationTimeLimits::kLoadFrameWall * static_cast<int64>( load->_frames ) + AutomationTimeLimits::kLoadDeadlineSlack;
         for ( const AutomationStep& step : scenario.getSteps() )
         {
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
@@ -746,7 +899,7 @@ namespace sw
 
     MonotonicNanoseconds AutomationRunner::readNowWithoutCompile() const
     {
-        const MonotonicNanoseconds now = SystemMonotonicClock::get().now();
+        const MonotonicNanoseconds now = MonotonicClock::now();
         if ( _run._pCompileBusy == nullptr )
             return now;
         return now - _run._pCompileBusy->getBusy( now );
@@ -754,7 +907,7 @@ namespace sw
 
     Duration AutomationRunner::readElapsedWithoutCompile() const
     {
-        const MonotonicNanoseconds now     = SystemMonotonicClock::get().now();
+        const MonotonicNanoseconds now     = MonotonicClock::now();
         const Duration             elapsed = now - _run._wallStart;
         if ( _run._pCompileBusy == nullptr )
             return elapsed;
@@ -782,14 +935,10 @@ namespace sw
     string AutomationRunner::findBackendName()
     {
         // 창이 없는 호스트는 디바이스를 만들지 않아 `gv_rhiBackend` 가 설정 기본값일 뿐이다 — 그때는 적지 않는다.
-        // 엔진 전역 칸은 Engine 이미지 밖에서 링크할 수 없다 — 이름으로 찾아 읽는다(RHIBackendSwitchSubsystem 와 같은 길).
-        GlobalVariableManager* const pVariables = engine::findSubsystem<GlobalVariableManager>(); // 묶이기 전이면 nullptr
-        if ( pVariables == nullptr || MainWindowSubsystem::findMainWindow() == nullptr )
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        if ( pWindowHost == nullptr || pWindowHost->findWindow() == nullptr )
             return string{};
-        const GlobalVariableInfo* const pBackend = pVariables->findVariable( "gv_rhiBackend" );
-        if ( pBackend == nullptr )
-            return string{};
-        return string{ RHI::getBackendTypeName( static_cast<RHIBackend>( pBackend->getValue<int32>() ) ) }; // 저장소 주소를 형식으로 바꿔 읽지 않는다 — enum 값은 변수 정보가 읽는다
+        return string{ RHI::getBackendTypeName( gv_rhiBackend ) };
     }
 
     string AutomationRunner::describeRunPosition() const
@@ -821,7 +970,7 @@ namespace sw
     string AutomationRunner::makeReproduceCommand() const
     {
         AutomationReproduceInput reproduceInput = _reproduceInput;
-        for ( const AutomationAttribute& variable : _scenario.getTestParams()._listLaunchVariable )
+        for ( const NamedText& variable : _scenario.getTestParams()._listLaunchVariable )
         {
             // `<Launch>` 변수는 명령줄에 있어야 시작한다
             StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( reproduceInput._listExtraArgument, "-%#=%#", variable._name, variable._value );
@@ -854,7 +1003,7 @@ namespace sw
         settings._excludedBusyAtStart = _run._compileBusyAtStart;
         settings._limit               = _wallLimit;
         settings._grace               = AutomationTimeLimits::kHangGrace;
-        settings._exitCode            = getAutomationExitStatus( AutomationResult::TimedOut );
+        settings._exitCode            = AutomationExitCodeUtil::getExitStatus( AutomationResult::TimedOut );
         settings._pCrashHandler       = &engine::getSubsystem<CrashHandler>();
         _hangWatchdog.start( settings );
     }
@@ -875,7 +1024,7 @@ namespace sw
         {
             if ( _run._exitDeadline.has_value() )
             {
-                const MonotonicNanoseconds  now          = SystemMonotonicClock::get().now();
+                const MonotonicNanoseconds  now          = MonotonicClock::now();
                 const QuitRequestSubsystem& quitRequest  = engine::getSubsystem<QuitRequestSubsystem>();
                 const int32                 quitExitCode = quitRequest.isRequested() ? static_cast<int32>( quitRequest.getExitCode() ) : 0;
                 if ( quitExitCode != _run._expectedExitCode )
@@ -928,6 +1077,7 @@ namespace sw
             return;
         _startPause.reset(); // 시작하지 못하고 끝나도(시작 시한 · 읽기 오류) 다음 단계에 정지가 남지 않는다
         _renderStablePause.reset();
+        endPlannedSteps(); // 건 배속도 남기지 않는다(걸음 처리기는 `endRun` 이 푼다 — 처리기 안에서 끝맺을 수 있다)
         // 통과로 끝맺었는데 적힌 실패가 있으면 첫 실패 줄이 까닭이다 — 끝 단계 이름(`<Pass/>`)이 실패의 까닭으로 남지 않는다.
         const vector<string>& listFailure = _evaluator.getFailures();
         _runResult                        = runResult.concludeWithFailures( listFailure.empty() ? string_view{} : string_view{ listFailure.front() }, _evaluator.getFirstFailureKind() );
@@ -936,7 +1086,7 @@ namespace sw
     expected<void, string> AutomationRunner::prepare()
     {
         // 기동 때 정해지는 값(첫 씬 · 렌더 파이프라인)은 시나리오가 바꿀 수 없다 — 띄운 명령줄이 선언과 다르면 다른 화면을 단언하게 되므로 멈춘다.
-        for ( const AutomationAttribute& variable : _scenario.getTestParams()._listLaunchVariable )
+        for ( const NamedText& variable : _scenario.getTestParams()._listLaunchVariable )
         {
             const GlobalVariableInfo* pInfo           = engine::getSubsystem<GlobalVariableManager>().findVariable( variable._name );
             bool                      bMatched        = false;
@@ -976,6 +1126,7 @@ namespace sw
                 return unexpected( step.describeError( prepared.error() ) );
         }
         _evaluator.prepare( _scenario );
+        _bInputHoldsControl = _inputScript.hasHeldControlAtEnd() ? SW_TRUE : SW_FALSE; // 입력 단계가 모두 가상 입력으로 옮겨진 뒤다
         return {};
     }
 
@@ -1076,7 +1227,7 @@ namespace sw
     {
         // 맞았는지만 본다(`Skip`) — 대기 프레임마다 주어 · 값 · 규칙 글을 짓지 않는다. 글이 필요한 길은 `describeWait` 가 `Build` 로 다시 읽어 짓는다.
         // 붙잡는 프레임마다 다시 풀지 않는다(단계 상태). 참조는 이 함수가 돌아올 때까지 산다.
-        const AutomationWaitUntilParams&                params   = readHeldProperties<AutomationWaitUntilParams>( *this, step );
+        const AutomationWaitUntilParams&                params   = AutomationHeldProperties<AutomationWaitUntilParams>::read( *this, step );
         bool                                            bMatched = false;
         string                                          message;
         const bool                                      bHasValue      = _evaluator.compareWatch( *this, params, AutomationWatchText::Skip, bMatched, message );
@@ -1112,7 +1263,7 @@ namespace sw
             if ( kind == AutomationFailureKind::WatchSourceMismatch )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "watch '%#' is registered as Simulation but only changed after a drawn frame - register it as Render", watchName );
+                textBuilder.appendFormat( "watch '%#' only changed after a drawn frame - register it as Render", watchName );
                 giveUpWait( step, kind, watchName, textBuilder.view() );
             }
             else
@@ -1144,13 +1295,21 @@ namespace sw
                 _run._bSimulationOnlyWait = canWaitWithoutDrawing( step ) ? SW_TRUE : SW_FALSE;
                 if ( _run._bSimulationOnlyWait )
                     _run._noDrawStartValue = readValueText();
+                // 걸음마다 판정해도 되는 대기만 배속을 받는다(`planGameSteps`): 그리지 않고, 게임 걸음이 바꾸는 값이고(`Simulation`), 시한이 프레임 · 게임 초다. 벽시계 시한의 대기는 바깥 일을 기다리고
+                // `HostFrame` 값은 호스트 프레임에 한 번 바뀌어, 게임 걸음을 늘려도 빨라지지 않는다.
+                const AutomationWatchRegistration* const pRegistration = AutomationWatchRegistry::findRegistrationForStep( step );
+                const bool                               bStepWritten  = pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Simulation;
+                const bool                               bNotWallClock = timeout._bWallSeconds == false;
+                const bool                               bPackable     = bStepWritten && bNotWallClock;
+                if ( _run._bSimulationOnlyWait && bPackable )
+                    _run._heldStepTimeoutFrames = timeoutFrames;
             }
             // 다음 프레임 하나를 그리지 않게 맡긴다. 사진이 아직 렌더 패킷을 기다리면 그 프레임은 그린다(사진은 그린 패킷이 찍는다).
             const bool                bScreenshotInFlight = hasPendingScreenshot() || _run._screenshotRequestedCount != _run._screenshotCompletedCount;
             FrameSkipSubsystem* const pQueue              = _run._bSimulationOnlyWait ? engine::findSubsystem<FrameSkipSubsystem>() : nullptr;
             const bool                bQueueIdle          = pQueue != nullptr && pQueue->getRemainingCount() == 0;
             if ( bQueueIdle && bScreenshotInFlight == false )
-                (void)pQueue->request( 1, engine::getRunPolicy().getFixedFrameDelta() ); // 고정 델타는 `canWaitWithoutDrawing` 이 봤다 — 거절하지 않는다
+                (void)pQueue->request( 1, DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ); // 고정 델타는 `canWaitWithoutDrawing` 이 봤다 — 거절하지 않는다
             return true;
         }
         _run._bSimulationOnlyWait = SW_FALSE;
@@ -1184,12 +1343,10 @@ namespace sw
     bool AutomationRunner::canWaitWithoutDrawing( const AutomationStep& step ) const
     {
         const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findRegistrationForStep( step );
-        const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Simulation;
+        const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source != AutomationReadSource::Render;
         // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 시나리오는 그린 프레임의 시간을 잰다.
-        const bool bWallClockOrLoad = engine::getRunPolicy().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load.has_value();
-        // 프레임 장벽에서 그리지 않는 프레임은 장벽 밖에서 시각을 밀어 상대와 어긋난다.
-        const bool bMustDraw = bWallClockOrLoad || engine::getRunPolicy().getFrameBarrier() != nullptr;
-        if ( bReadsState == false || bMustDraw )
+        const bool bWallClockOrLoad = DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load.has_value();
+        if ( bReadsState == false || bWallClockOrLoad )
             return false;
         return _scenario.needsDrawnFramesFrom( _run._nextStepIndex + 1 ) == false;
     }
@@ -1235,7 +1392,7 @@ namespace sw
 
     AbsolutePath AutomationRunner::resolveOutputPath( string_view file ) const
     {
-        return PathText::isAbsolutePath( file ) ? FileUtil::toDiskPath( file ) : _outputFolder.join( file );
+        return PathUtil::isAbsolutePath( file ) ? FileUtil::toDiskPath( file ) : _outputFolder.join( file );
     }
 
     void AutomationRunner::endRun()
@@ -1243,13 +1400,14 @@ namespace sw
         if ( _bEnded == SW_TRUE )
             return;
         _bEnded       = SW_TRUE;
-        _run._wallEnd = SystemMonotonicClock::get().now();
+        _run._wallEnd = MonotonicClock::now();
         _run._pHeldStepState.reset(); // 붙잡힌 채 끝난 단계의 상태(요청한 씬 로드 …)를 이 실행과 함께 지운다(대기 함수 밖이라 바로 지운다)
         _run.clearHeldStepState();
         (void)restoreFilesNow(); // 쓰기 게이트를 놓기 전에 — 되돌리는 쓰기도 같은 규칙을 받는다. 못 쓴 파일은 오류로 남는다
         releaseWriteFilter();
         _hangWatchdog.stop();  // 정상 끝맺음이 보고를 쓴다 — 감시가 같은 보고를 덮거나 프로세스를 끝내지 못하게 먼저 내린다
         _virtualInput.reset(); // 이 실행이 부른 입력 재생(`bugreport.replay` …)도 함께 떨어진다
+        _stepHandler.reset();
         _evaluator.stopLogCapture();
         if ( _runResult.has_value() == false )
             _runResult = AutomationRunResult::failed( AutomationFailureKind::Assertion, "the run ended without a result", describeRunPosition() ); // 끝맺는 길은 모두 판정을 정한다 — 남은 틈을 통과로 두지 않는다
@@ -1302,10 +1460,16 @@ namespace sw
         // 결과마다 말씨가 다른 위 줄과 별개로, 시작 줄(`started after`)과 짝이 되는 같은 모양의 끝 줄을 남긴다(grep 한 번으로 시작 · 끝을 묶는다).
         SW_LOG_INFO_ID( "Automation.FinishedFrames", "[Scenario] %# finished %# frames %#", _scenario.getName().c_str(), getEnumName( result ), _run._frameIndex );
         SW_LOG_INFO_ID( "Automation.Timeline", "[Scenario] %# timeline: %#", _scenario.getName().c_str(), _wallProfile.describe().c_str() );
+        // 배속을 받은 시나리오만 남긴다 — 판정이 1 배속(`-gv_scenarioTimeScale=1`)과 같은지 견줄 대상이다.
+        if ( _run._packedStepCount > 0 )
+        {
+            SW_LOG_INFO_ID( "Automation.TimeScaleSteps", "[Scenario] %# 배속으로 게임 걸음 %# 개를 호스트 프레임 없이 돌았다 (gv_scenarioTimeScale %#)", _scenario.getName().c_str(), _run._packedStepCount,
+                            static_cast<int32>( gv_scenarioTimeScale ) );
+        }
         AutomationReportParams report{};
         report._scenarioName         = _scenario.getName();
         report._pResultName          = getEnumName( result );
-        report._exitCode             = getAutomationExitStatus( result );
+        report._exitCode             = AutomationExitCodeUtil::getExitStatus( result );
         report._frameCount           = _run._frameIndex;
         report._pRunResult           = &runResult;
         report._pListFailure         = &_evaluator.getFailures();

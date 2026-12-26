@@ -7,7 +7,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/GameAPI.h"
-#include "Engine/System/Module/ModuleRegistrarHeads.h"
+#include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 
 #include "Host/ModuleManager/GameHostLoop.h"
 
@@ -25,8 +25,11 @@ namespace sw
 
     bool StaticGameModuleLoader::startGameInstance()
     {
-        // 정적 링크 표로 바로 세운다. 실패를 알릴 리로드 그래프가 없어 그 답이 곧 기동 결과다 — true 로 덮으면 배포 호스트가 게임 없이 선다.
-        return _loop.onAfterGameReload( DynamicLibraryView{} );
+        // 정적 링크 표로 바로 세운다. 이 답이 곧 기동 결과다 — true 로 덮으면 배포 호스트가 게임 없이 선다.
+        const expected<void> started = _loop.onAfterGameReload( DynamicLibraryView{} );
+        if ( started.has_value() == false )
+            SW_LOG_ERROR_ID( "StaticGameModuleLoader.GameNotStarted", "The game could not be started: %#", started.error() );
+        return started.has_value();
     }
 
     DynamicLibraryView StaticGameModuleLoader::getLoadedModuleHandle( string_view /*moduleName*/ ) const
@@ -36,18 +39,13 @@ namespace sw
 
     bool StaticGameModuleLoader::registerModuleTypes( string_view /*moduleName*/ )
     {
-        return true; // 리플렉션 단계가 링크된 모든 등록자를 이미 올렸다(`engine::registerHostLibraryTypes`)
+        return true; // 리플렉션 단계가 링크된 모든 등록자를 이미 올렸다(`engine::ModuleRegistrationUtil::registerHostLibraryTypes`)
     }
 
     void StaticGameModuleLoader::unregisterModuleTypes( string_view moduleName )
     {
         if ( engine::isEveryEngineSubsystemBound() )
-            engine::unregisterModuleTypes( moduleName );
-    }
-
-    void StaticGameModuleLoader::markReloadGraphBroken( const utf8* /*pReason*/ )
-    {
-        // 리로드가 없다. 표를 받지 못한 까닭은 부른 쪽(`GameHostLoop::onAfterGameReload`)의 실패 경로가 이미 남겼다.
+            engine::ModuleRegistrationUtil::unregisterModuleTypes( moduleName );
     }
 
     // 링크된 `exportGameAPI` 는 정적 구성에만 있다 — 이 함수만 전처리로 가른다. 동적 구성의 호스트는 이 적재기를 만들지 않는다

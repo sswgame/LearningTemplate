@@ -8,6 +8,7 @@
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
+#include "Engine/Platform/Input/Core/HidPadState.h"
 
 namespace sw
 {
@@ -41,8 +42,56 @@ namespace sw
 
             static constexpr uint8 kCalibrationReportID              = 0x05;
             static constexpr uint8 kDualShock4UsbCalibrationReportID = 0x02;
-            static constexpr uint8 kDualSenseBluetoothReportID       = 0x31;
-            static constexpr uint8 kDualShock4BluetoothReportID      = 0x11;
+            static constexpr uint8 kDualSenseBluetoothReportID       = 0x31; ///< 입력 · 출력 보고가 같은 번호다
+            static constexpr uint8 kDualShock4BluetoothReportID      = 0x11; ///< 입력 · 출력 보고가 같은 번호다
+
+            // 출력 보고. 공통 구조체는 USB 가 보고 ID 바로 뒤, 블루투스가 앞머리 두 바이트 뒤에서 시작한다
+            static constexpr uint8  kOutputChecksumSeed          = 0xA2; ///< HIDP 출력 머리(DATA | OUTPUT)
+            static constexpr uint32 kUsbOutputOffset             = 1;
+            static constexpr uint32 kBluetoothOutputOffset       = 3;
+            static constexpr uint8  kDualSenseUsbOutputReportID  = 0x02;
+            static constexpr uint32 kDualSenseUsbOutputSize      = 48;   ///< 보고 ID + 공통 구조체 47 바이트(HID 서술자의 출력 보고 길이)
+            static constexpr uint8  kDualSenseOutputTag          = 0x10; ///< 블루투스 셋째 바이트. 없으면 패드가 보고를 버린다
+            static constexpr uint8  kSequenceMask                = 0x0F; ///< 블루투스 둘째 바이트의 위 4 비트가 순번이다
+            static constexpr uint8  kDualShock4UsbOutputReportID = 0x05;
+            static constexpr uint32 kDualShock4UsbOutputSize     = 32;
+            static constexpr uint8  kDualShock4HardwareControl   = 0xC0 | 0x04; ///< HID 데이터 있음 · CRC 있음 · 입력 보고 간격 4 ms(커널 기본값)
+
+            // DualSense 공통 구조체 안의 자리와 깃발
+            static constexpr uint32 kDualSenseFlag0At         = 0;
+            static constexpr uint32 kDualSenseMotorRightAt    = 2;
+            static constexpr uint32 kDualSenseMotorLeftAt     = 3;
+            static constexpr uint32 kDualSenseRightTriggerAt  = 10;
+            static constexpr uint32 kDualSenseLeftTriggerAt   = 21;
+            static constexpr uint32 kDualSenseFlag2At         = 38;
+            static constexpr uint8  kFlag0CompatibleVibration = 0x01; ///< 옛 진동 방식
+            static constexpr uint8  kFlag0VibrationSelect     = 0x02; ///< 소리 햅틱 대신 모터 진동을 고른다
+            static constexpr uint8  kFlag0RightTrigger        = 0x04;
+            static constexpr uint8  kFlag0LeftTrigger         = 0x08;
+            static constexpr uint8  kFlag2VibrationV2         = 0x04;
+
+            // DualShock 4 공통 구조체. 모터 깃발만 켜면 라이트바는 그대로다
+            static constexpr uint32 kDualShock4Flag0At      = 0;
+            static constexpr uint32 kDualShock4MotorRightAt = 3;
+            static constexpr uint32 kDualShock4MotorLeftAt  = 4;
+            static constexpr uint8  kDualShock4MotorFlag    = 0x01;
+
+            static constexpr uint32 kFeatureVersionOffset = 44;     ///< 기능 판(uint16 LE). 위 바이트가 주 판이다
+            static constexpr uint32 kVibrationV2Version   = 0x0215; ///< 2.21
+
+            // 방아쇠 효과 11 바이트: 종류, 켠 구역 비트(2), 구역마다 3 비트 세기(4), 빈 칸(2), 주파수, 빈 칸
+            static constexpr uint8  kTriggerOff          = 0x05;
+            static constexpr uint8  kTriggerFeedback     = 0x21;
+            static constexpr uint8  kTriggerWeapon       = 0x25;
+            static constexpr uint8  kTriggerVibration    = 0x26;
+            static constexpr int32  kTriggerZoneMax      = 9; ///< 당김 구역 0 ~ 9
+            static constexpr int32  kTriggerStrengthMax  = 8; ///< 세기 1 ~ 8(0 은 꺼짐)
+            static constexpr uint32 kTriggerForceBits    = 3;
+            static constexpr int32  kWeaponStartMin      = 2; ///< 걸림은 구역 2 ~ 7 에서 시작하고
+            static constexpr int32  kWeaponStartMax      = 7;
+            static constexpr int32  kWeaponEndMax        = 8; ///< 시작 다음 구역 ~ 8 에서 풀린다
+            static constexpr uint32 kTriggerFrequencyAt  = 9;
+            static constexpr int32  kTriggerFrequencyMax = 255;
 
             /** @brief 모델 · 연결 방식마다 다른 자리입니다. */
             struct Layout
@@ -103,6 +152,98 @@ namespace sw
 
                 const uint32 arrMask[] = { up, up | right, right, down | right, down, down | left, left, up | left };
                 return hat < SW_COUNT_OF( arrMask ) ? arrMask[hat] : 0u;
+            }
+
+            /** @brief [0, 1] 값을 0 ~ @p stepMax 의 눈금으로 옮깁니다. */
+            static int32 toStep( float32 value, int32 stepMax )
+            {
+                return MathUtil::clamp( MathUtil::roundToInt<int32>( value * static_cast<float32>( stepMax ) ), 0, stepMax );
+            }
+
+            static uint8 toMotorByte( float32 strength )
+            {
+                return static_cast<uint8>( MathUtil::roundToInt<int32>( MathUtil::clamp( strength, 0.0f, 1.0f ) * kByteMax ) );
+            }
+
+            /** @brief 구역 @p startZone 부터 끝 구역까지를 켜고 구역마다 세기 @p strength (1 ~ 8)를 채웁니다. */
+            static void writeTriggerZones( uint8 mode, int32 startZone, int32 strength, uint8* pOutEffect )
+            {
+                uint32 activeZones = 0;
+                uint32 forceZones  = 0;
+                for ( int32 zone = startZone; zone <= kTriggerZoneMax; ++zone )
+                {
+                    activeZones |= 1u << zone;
+                    forceZones |= static_cast<uint32>( strength - 1 ) << ( static_cast<uint32>( zone ) * kTriggerForceBits );
+                }
+                pOutEffect[0] = mode;
+                pOutEffect[1] = static_cast<uint8>( activeZones & 0xFF );
+                pOutEffect[2] = static_cast<uint8>( activeZones >> 8 );
+                for ( uint32 byteIndex = 0; byteIndex < sizeof( uint32 ); ++byteIndex )
+                {
+                    pOutEffect[3 + byteIndex] = static_cast<uint8>( ( forceZones >> ( byteIndex * 8 ) ) & 0xFF );
+                }
+            }
+
+            static uint32 computeChecksum( uint8 seed, const uint8* pReport )
+            {
+                uint8 arrBytes[1 + SonyPadProtocol::kBluetoothReportSize - kChecksumSize];
+                arrBytes[0] = seed;
+                for ( uint32 index = 0; index < SonyPadProtocol::kBluetoothReportSize - kChecksumSize; ++index )
+                {
+                    arrBytes[index + 1] = pReport[index];
+                }
+                return Hash::compute<HashAlgorithm::CRC32>( arrBytes, sizeof( arrBytes ) );
+            }
+
+            /** @brief 진동 @p low · @p high 와 방아쇠 효과 둘(@p pArrTrigger, `GamepadTrigger` 순서)을 싣는 출력 보고를 씁니다. 버퍼가 작으면 0 입니다. */
+            static uint32 writeOutputReport( SonyPadProtocol& pad, float32 low, float32 high, const GamepadTriggerEffect* pArrTrigger, span<uint8> outBytes )
+            {
+                const bool   bDualSense = pad._model == SonyPadModel::DualSense;
+                const uint32 usbSize    = bDualSense ? kDualSenseUsbOutputSize : kDualShock4UsbOutputSize;
+                const uint32 size       = pad._bBluetooth ? SonyPadProtocol::kBluetoothReportSize : usbSize;
+                if ( outBytes.size() < size )
+                    return 0;
+                for ( uint32 index = 0; index < size; ++index )
+                {
+                    outBytes[index] = 0;
+                }
+                uint8* const pCommon = outBytes.data() + ( pad._bBluetooth ? kBluetoothOutputOffset : kUsbOutputOffset );
+                if ( bDualSense )
+                {
+                    outBytes[0] = pad._bBluetooth ? kDualSenseBluetoothReportID : kDualSenseUsbOutputReportID;
+                    if ( pad._bBluetooth )
+                    {
+                        outBytes[1]         = static_cast<uint8>( pad._outputSequence << 4 );
+                        outBytes[2]         = kDualSenseOutputTag;
+                        pad._outputSequence = static_cast<uint8>( ( pad._outputSequence + 1 ) & kSequenceMask );
+                    }
+                    const uint32 changeFlags        = kFlag0VibrationSelect | kFlag0RightTrigger | kFlag0LeftTrigger;
+                    pCommon[kDualSenseFlag0At]      = static_cast<uint8>( changeFlags | ( pad._bVibrationV2 ? 0u : kFlag0CompatibleVibration ) );
+                    pCommon[kDualSenseFlag2At]      = pad._bVibrationV2 ? kFlag2VibrationV2 : uint8{ 0 };
+                    pCommon[kDualSenseMotorRightAt] = toMotorByte( high );
+                    pCommon[kDualSenseMotorLeftAt]  = toMotorByte( low );
+                    SonyPadProtocol::encodeTriggerEffect( pArrTrigger[static_cast<uint32>( GamepadTrigger::Right )], pCommon + kDualSenseRightTriggerAt );
+                    SonyPadProtocol::encodeTriggerEffect( pArrTrigger[static_cast<uint32>( GamepadTrigger::Left )], pCommon + kDualSenseLeftTriggerAt );
+                }
+                else
+                {
+                    outBytes[0] = pad._bBluetooth ? kDualShock4BluetoothReportID : kDualShock4UsbOutputReportID;
+                    if ( pad._bBluetooth )
+                        outBytes[1] = kDualShock4HardwareControl;
+                    pCommon[kDualShock4Flag0At]      = kDualShock4MotorFlag;
+                    pCommon[kDualShock4MotorRightAt] = toMotorByte( high );
+                    pCommon[kDualShock4MotorLeftAt]  = toMotorByte( low );
+                }
+                if ( pad._bBluetooth )
+                {
+                    const uint32 checksum = SonyPadProtocol::computeOutputChecksum( outBytes.data() );
+                    uint8* const pTail    = outBytes.data() + size - kChecksumSize;
+                    for ( uint32 byteIndex = 0; byteIndex < kChecksumSize; ++byteIndex )
+                    {
+                        pTail[byteIndex] = static_cast<uint8>( ( checksum >> ( byteIndex * 8 ) ) & 0xFF );
+                    }
+                }
+                return size;
             }
         };
     } // namespace
@@ -225,13 +366,114 @@ namespace sw
 
     uint32 SonyPadProtocol::computeInputChecksum( const uint8* pReport )
     {
+        return SonyPadProtocolInternal::computeChecksum( SonyPadProtocolInternal::kInputChecksumSeed, pReport );
+    }
+
+    uint32 SonyPadProtocol::computeOutputChecksum( const uint8* pReport )
+    {
+        return SonyPadProtocolInternal::computeChecksum( SonyPadProtocolInternal::kOutputChecksumSeed, pReport );
+    }
+
+    bool SonyPadProtocol::usesVibrationV2( uint16 productID, span<const uint8> versionReport )
+    {
         using Internal = SonyPadProtocolInternal;
-        uint8 arrBytes[1 + kBluetoothReportSize - Internal::kChecksumSize];
-        arrBytes[0] = Internal::kInputChecksumSeed;
-        for ( uint32 index = 0; index < kBluetoothReportSize - Internal::kChecksumSize; ++index )
+        if ( productID == kDualSenseEdgeProductID )
+            return true;
+        const bool bReport = versionReport.size() >= Internal::kFeatureVersionOffset + sizeof( uint16 ) && versionReport[0] == kVersionReportID;
+        if ( productID != kDualSenseProductID || bReport == false )
+            return false;
+        const uint32 version = ByteReader{ versionReport.data() + Internal::kFeatureVersionOffset, sizeof( uint16 ) }.readUint16();
+        return version >= Internal::kVibrationV2Version;
+    }
+
+    void SonyPadProtocol::encodeTriggerEffect( const GamepadTriggerEffect& effect, uint8* pOutEffect )
+    {
+        using Internal = SonyPadProtocolInternal;
+        for ( uint32 index = 0; index < kTriggerEffectSize; ++index )
         {
-            arrBytes[index + 1] = pReport[index];
+            pOutEffect[index] = 0;
         }
-        return Hash::compute<HashAlgorithm::CRC32>( arrBytes, sizeof( arrBytes ) );
+        pOutEffect[0]        = Internal::kTriggerOff;
+        const int32 strength = Internal::toStep( effect._strength, Internal::kTriggerStrengthMax );
+        if ( strength == 0 )
+            return;
+        const int32 startZone = Internal::toStep( effect._start, Internal::kTriggerZoneMax );
+        switch ( effect._mode )
+        {
+            case GamepadTriggerEffectMode::Off:
+            {
+                return;
+            }
+            case GamepadTriggerEffectMode::Feedback:
+            {
+                Internal::writeTriggerZones( Internal::kTriggerFeedback, startZone, strength, pOutEffect );
+                return;
+            }
+            case GamepadTriggerEffectMode::Weapon:
+            {
+                const int32  weaponStart = MathUtil::clamp( startZone, Internal::kWeaponStartMin, Internal::kWeaponStartMax );
+                const int32  weaponEnd   = MathUtil::clamp( Internal::toStep( effect._end, Internal::kTriggerZoneMax ), weaponStart + 1, Internal::kWeaponEndMax );
+                const uint32 zoneBits    = ( 1u << weaponStart ) | ( 1u << weaponEnd );
+                pOutEffect[0]            = Internal::kTriggerWeapon;
+                pOutEffect[1]            = static_cast<uint8>( zoneBits & 0xFF );
+                pOutEffect[2]            = static_cast<uint8>( zoneBits >> 8 );
+                pOutEffect[3]            = static_cast<uint8>( strength - 1 );
+                return;
+            }
+            case GamepadTriggerEffectMode::Vibration:
+            {
+                const int32 frequency = MathUtil::clamp( MathUtil::roundToInt<int32>( effect._frequency ), 0, Internal::kTriggerFrequencyMax );
+                if ( frequency == 0 )
+                    return;
+                Internal::writeTriggerZones( Internal::kTriggerVibration, startZone, strength, pOutEffect );
+                pOutEffect[Internal::kTriggerFrequencyAt] = static_cast<uint8>( frequency );
+                return;
+            }
+        }
+    }
+
+    void SonyPadProtocol::setVibration( float32 low, float32 high )
+    {
+        const bool bChanged = low != _lowMotor || high != _highMotor;
+        _lowMotor           = low;
+        _highMotor          = high;
+        _bOutputDirty       = _bOutputDirty || bChanged;
+    }
+
+    bool SonyPadProtocol::setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect )
+    {
+        if ( supportsTriggerEffect() == false )
+            return false;
+        GamepadTriggerEffect& current = _arrTriggerEffect[static_cast<uint32>( trigger )];
+        _bOutputDirty                 = _bOutputDirty || current != effect;
+        current                       = effect;
+        return true;
+    }
+
+    uint32 SonyPadProtocol::takeOutputReport( span<uint8> outBytes )
+    {
+        if ( _bOutputDirty == false )
+            return 0;
+        const uint32 size = SonyPadProtocolInternal::writeOutputReport( *this, _lowMotor, _highMotor, _arrTriggerEffect, outBytes );
+        if ( size == 0 )
+            return 0;
+        _bOutputDirty = false;
+        _bOutputSent  = true;
+        return size;
+    }
+
+    uint32 SonyPadProtocol::takeResetReport( span<uint8> outBytes )
+    {
+        if ( _bOutputSent == false )
+            return 0;
+        _lowMotor  = 0.0f;
+        _highMotor = 0.0f;
+        for ( GamepadTriggerEffect& effect : _arrTriggerEffect )
+        {
+            effect = GamepadTriggerEffect{};
+        }
+        _bOutputDirty = false;
+        _bOutputSent  = false;
+        return SonyPadProtocolInternal::writeOutputReport( *this, _lowMotor, _highMotor, _arrTriggerEffect, outBytes );
     }
 } // namespace sw

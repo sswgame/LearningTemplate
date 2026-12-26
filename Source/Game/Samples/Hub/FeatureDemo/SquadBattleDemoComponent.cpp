@@ -4,10 +4,10 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/WallClock.h"
 
 #include "Engine/Animation/Component/PlanarSkinComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -36,11 +36,16 @@ namespace sw
             static constexpr int32           kNoPart              = -1; ///< 감시 값이 "없는 부위" 를 알리는 수
             static constexpr float32         kPercent             = 0.01f;
 
-            static const hashed_string& getGuildAllowanceID()
-            {
-                static const hashed_string s_id{ "GuildBoss" };
-                return s_id;
-            }
+            /** @brief 던전 축복(`_boonPath`)이 주는 능력치의 이름입니다. */
+            static constexpr utf8        kDamageBoon[] = "damage";
+            static constexpr utf8        kCoverBoon[]  = "cover";
+            static constexpr utf8        kBurstBoon[]  = "burst";
+            static constexpr const utf8* kArrBoon[]    = { kDamageBoon, kCoverBoon, kBurstBoon };
+
+            /** @brief 낀 장비가 주는 능력치의 이름입니다(백분율). 여러 게임이 함께 쓰는 아이템 표라 이름에 분대를 붙인다. */
+            static constexpr utf8 kDamageGear[] = "squadDamage";
+            static constexpr utf8 kCoverGear[]  = "squadCover";
+            static constexpr utf8 kBurstGear[]  = "squadBurst";
         };
     } // namespace
 
@@ -56,6 +61,8 @@ namespace sw
         if ( acquireRequired( _weaponPath, _pWeapons ) == false || acquireRequired( _projectilePath, _pProjectiles ) == false )
             return false;
         if ( acquireRequired( _elementPath, _pElements ) == false || acquireRequired( _boonPath, _pBoons ) == false )
+            return false;
+        if ( _pBoons->validateStatNames( SquadBattleDemoComponentInternal::kArrBoon ) == false )
             return false;
 
         _boonRandom.setSeed( _seed );
@@ -148,8 +155,8 @@ namespace sw
         if ( _mode == SquadMode::GuildBoss )
         {
             // 상용 서비스처럼 벽시계의 하루 경계(`_resetHour`)에서 입장 횟수가 다시 찬다
-            _guild.advanceDay( _guildRules, PeriodicProgress::computeDay( WallClock::nowUnixMilliseconds().toSeconds(), _guildRules._resetHour ) );
-            if ( _guild.trySpend( _guildRules, SquadBattleDemoComponentInternal::getGuildAllowanceID(), 1 ) == false )
+            _guild.advanceDay( _guildRules, PeriodicProgress::computeDay( DeterministicRunUtil::nowUnixMilliseconds().toSeconds(), _guildRules._resetHour ) );
+            if ( _guild.trySpend( _guildRules, _guildAllowance, 1 ) == false )
                 return;
         }
 
@@ -167,9 +174,9 @@ namespace sw
                 ++_room;
             StatBlock stats;
             _build.computeStats( *_pBoons, stats );
-            modifiers._damageScale        = 1.0f + stats.getValue( hashed_string( "damage" ) );
-            modifiers._coverScale         = 1.0f + stats.getValue( hashed_string( "cover" ) );
-            modifiers._burstDurationScale = 1.0f + stats.getValue( hashed_string( "burst" ) );
+            modifiers._damageScale        = 1.0f + stats.getValue( hashed_string( SquadBattleDemoComponentInternal::kDamageBoon ) );
+            modifiers._coverScale         = 1.0f + stats.getValue( hashed_string( SquadBattleDemoComponentInternal::kCoverBoon ) );
+            modifiers._burstDurationScale = 1.0f + stats.getValue( hashed_string( SquadBattleDemoComponentInternal::kBurstBoon ) );
         }
         else if ( _mode == SquadMode::GuildBoss )
         {
@@ -199,10 +206,10 @@ namespace sw
             return;
         const auto percent = [pGear]( const utf8* pStat )
         { return pGear->computeEquippedStat( hashed_string( pStat ) ); };
-        const float32 damage = percent( "squadDamage" );
+        const float32 damage = percent( SquadBattleDemoComponentInternal::kDamageGear );
         inoutModifiers._damageScale *= 1.0f + damage * SquadBattleDemoComponentInternal::kPercent;
-        inoutModifiers._coverScale *= 1.0f + percent( "squadCover" ) * SquadBattleDemoComponentInternal::kPercent;
-        inoutModifiers._burstDurationScale *= 1.0f + percent( "squadBurst" ) * SquadBattleDemoComponentInternal::kPercent;
+        inoutModifiers._coverScale *= 1.0f + percent( SquadBattleDemoComponentInternal::kCoverGear ) * SquadBattleDemoComponentInternal::kPercent;
+        inoutModifiers._burstDurationScale *= 1.0f + percent( SquadBattleDemoComponentInternal::kBurstGear ) * SquadBattleDemoComponentInternal::kPercent;
         _gearDamagePercent = static_cast<int32>( damage );
     }
 
@@ -354,7 +361,7 @@ namespace sw
 
     int32 SquadBattleDemoComponent::getGuildTries() const
     {
-        return _guild.getRemaining( _guildRules, SquadBattleDemoComponentInternal::getGuildAllowanceID() );
+        return _guild.getRemaining( _guildRules, _guildAllowance );
     }
 
     int32 SquadBattleDemoComponent::getGuildRank() const

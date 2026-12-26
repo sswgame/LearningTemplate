@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Delegate.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -13,12 +14,22 @@ namespace sw
     class GameObjectManager;
     class ObjectRemovalKey;
 
+    /** @brief `DestroyUndo` 의 답입니다. */
+    ENUM()
+    enum class DestroyUndoResult : uint8
+    {
+        Undone = 0, ///< 넘긴 것을 도로 거뒀다(받는 쪽이 제 되감기로 이미 되돌렸어도 같다) — 되살린다
+        Refused,    ///< 거둘 수 없다(이미 썼다 · 꺼냈다) — 되살리지 않고 파괴를 확정한다
+        NotYet      ///< 받는 쪽이 기록을 가졌는데 아직 넘겨받기 전으로 돌아가지 않았다 — 꺼 둔 채 두고 다음 되감기 걸음에 다시 묻는다
+    };
+
     /**
-     * @brief 내용을 다른 곳에 넘기고 지운 오브젝트를 되살리기 직전에 부릅니다. 넘긴 것을 도로 거두고 true, 거둘 수 없으면(이미 썼다 · 꺼냈다) false 입니다.
-     * @details false 면 되살리지 않고 파괴를 확정한다. 받는 쪽이 같은 되감기로 자기 상태를 되돌리면 거두지 않고 true 다(두 번 빼지 않는다).
+     * @brief 내용을 다른 곳에 넘기고 지운 오브젝트를 되살리기 직전에 부릅니다. 넘긴 것을 도로 거두고 답합니다(`DestroyUndoResult`).
+     * @details 받는 쪽이 되감기 기록을 가지면 손으로 빼지 않는다 — 기록에 넘겨받은 것이 남아 다음 걸음이 되살린다. 그 기록이 넘겨받기 전으로 돌아갔을 때만
+     *          `Undone` 이고(`RewindComponent::hasRevertedTransfer`), 예산이 다했거나 막혀 돌아가지 못하면 `NotYet` 이라 내용이 한 곳에만 남는다.
      *          받는 쪽은 포인터가 아니라 핸들로 쥔다. 새로 세운 것을 없앨 때는 @p key 로 `removeGameObject` 를 부른다(그것의 파괴 취소에 다시 맡기지 않는다).
      */
-    using DestroyUndo = Delegate<bool( GameObjectManager&, const ObjectRemovalKey& key )>;
+    using DestroyUndo = Delegate<DestroyUndoResult( GameObjectManager&, const ObjectRemovalKey& key )>;
 
     /**
      * @class IDestroyHandler

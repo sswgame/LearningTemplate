@@ -985,6 +985,62 @@ SW_TEST_CASE( NetMessageRouterTest, ReliableMessagesWaitForTheirHandler )
 
 namespace
 {
+    /** @brief 준비된 뒤 받는 첫 메시지에서 세션을 닫는 보류 처리기입니다(메시지를 받다가 방을 떠나는 게임 코드의 모양). */
+    class SessionClosingHandler final : public NetTableHandler<SessionClosingHandler, NetMessageTable<NetMessageRange::kGame, HoldingHandler::Message>, HoldingHandler::Message>
+    {
+    public:
+        using Message = HoldingHandler::Message;
+
+        NetMessageRouter* _pRouter{ nullptr };
+        int32             _receivedCount{ 0 };
+        bool              _bReady{ false };
+
+        uint64 readHoldKey( Message, BitReader& body ) const { return body.readVarUint(); }
+
+        NetHandleResult receive( Message, const NetMessageContext& context, BitReader& body )
+        {
+            (void)context;
+            (void)body.readVarUint();
+            (void)body.readVarUint();
+            if ( _bReady == false )
+                return NetHandleResult::NotReady;
+            ++_receivedCount;
+            _pRouter->closeSession();
+            return NetHandleResult::Handled;
+        }
+    };
+} // namespace
+
+/**
+ * @brief [NetMessageRouterTest] 처리기가 보류 메시지를 받다가 세션을 닫으면 남은 보류는 버려진다 — 다시 세워져 다음 세션의 처리기에 닿지 않는다(감사 M)
+ * @details 떼어 둔 보류 줄을 도는 중에 세션이 닫히면 남은 메시지는 처리기가 없어 "아직" 으로 다시 세워졌고, 다음 세션의 처리기가 서면 그 메시지를 받았다.
+ */
+SW_TEST_CASE( NetMessageRouterTest, HeldMessagesOfAClosedSessionDoNotReachTheNextSession )
+{
+    HoldTestRig           rig;
+    SessionClosingHandler closing;
+    closing._pRouter                           = &rig._clientRouter;
+    const sw::Subscription closingSubscription = rig._clientRouter.registerHandler( &closing );
+    rig.send( 1, 10 );
+    rig.send( 2, 20 ); // 열쇠가 달라 앞 메시지에 막히지 않는다 — 둘 다 보류된다
+    rig.pollAll();
+    SW_REQUIRE_EQUAL( 2, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
+
+    closing._bReady = true;
+    rig.pollAll(); // 첫 보류를 받으며 세션을 닫는다
+    SW_EXPECT_EQUAL( 1, closing._receivedCount );
+    SW_EXPECT_EQUAL( 0, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
+
+    HoldingHandler next; // 다음 세션의 처리기
+    next._listReadyKey.push_back( 1 );
+    next._listReadyKey.push_back( 2 );
+    const sw::Subscription nextSubscription = rig._clientRouter.registerHandler( &next );
+    rig.pollAll();
+    SW_EXPECT_TRUE( next._listHandled.empty() );
+}
+
+namespace
+{
     /** @brief 월드 범위 표를 받는 처리기입니다 — 받은 값을 순서대로 적습니다. */
     struct WorldTestMessage
     {
@@ -1078,6 +1134,38 @@ SW_TEST_CASE( NetMessageRouterTest, WorldMessagesReachOnlyTheirOwnScene )
     SW_EXPECT_EQUAL( uint64{ 4 }, secondScene._listNumber[0] );
     SW_REQUIRE_EQUAL( size_t{ 1 }, serverHandler._listNumber.size() );
     SW_EXPECT_EQUAL( uint64{ 91 }, serverHandler._listNumber[0] );
+}
+
+/**
+ * @brief [NetMessageRouterTest] 월드를 나간 연결이 지금 세대로 보낸 월드 범위 메시지는 서버 처리기에 닿지 않고, 다시 들어오면 닿는다
+ *        결함: 세대 바이트만 봐서, 나간 뒤 보낸 조작이 `onPeerLeftWorld` 로 지워지지 않는 상태를 남겼다(항해의 선원 자리)
+ */
+SW_TEST_CASE( NetMessageRouterTest, WorldMessagesFromAPeerThatLeftAreDropped )
+{
+    HoldTestRig            rig;
+    WorldTestHandler       serverHandler;
+    WorldTestHandler       clientHandler;
+    const sw::Subscription serverSubscription = rig._serverRouter.registerHandler( &serverHandler );
+    const sw::Subscription clientSubscription = rig._clientRouter.registerHandler( &clientHandler );
+    rig._serverRouter.openWorld( rig._pair.getServer(), WorldTestUtil::kFirstScene );
+    rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
+    rig.pollAll();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, serverHandler._listEntered.size() );
+
+    NetMessageWriter writer;
+    writer.begin( NetMessageRange::kRouterPresenceKind ).writeBits( 0, 8 ); // 나갔다고만 알리고 이쪽 세대는 그대로 둔 클라이언트
+    SW_REQUIRE_TRUE( writer.sendRaw( rig._pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered ) );
+    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( rig._pair.getClient( 0 ), 50 ) );
+    rig.pollAll();
+    SW_EXPECT_EQUAL( size_t{ 1 }, serverHandler._listLeft.size() );
+    SW_EXPECT_TRUE( serverHandler._listNumber.empty() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, RouterAccess::getOtherWorldCount( rig._serverRouter ).get() );
+
+    rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
+    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( rig._pair.getClient( 0 ), 51 ) );
+    rig.pollAll();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, serverHandler._listNumber.size() );
+    SW_EXPECT_EQUAL( uint64{ 51 }, serverHandler._listNumber[0] );
 }
 
 /** @brief [NetMessageRouterTest] 늦게 단 서버 처리기도 이미 들어와 있는 연결을 한 번 알고, 같은 씬을 다시 세우거나(클라이언트) 다시 열면(서버) 다시 들어온 것이다 */

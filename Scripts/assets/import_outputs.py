@@ -16,9 +16,9 @@ import argparse
 import sys
 from dataclasses import dataclass, field
 
-from common.console_prompt import ask
+from assets.console_prompt import ask
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 from assets.asset_guid import (META_EXTENSION, SIDECAR, SOURCE, Rules, classify, iterate_imported_sources, list_worktree_ids, load_rules,
                                make_meta_text, make_output_id, make_source_disk_path, parse_meta, read_worktree_texts)
 
@@ -72,7 +72,6 @@ def make_meta_without_rows(source_id: str, text: str, list_name: list[str]) -> s
 
 class ImportOutputsCommand(Command):
     name = "import-outputs"
-    help = "임포트 산출물과 원본 .meta 산출물 표의 어긋남(원본 없는 산출물 · 파일 없는 표 줄 · 표에 없는 산출물)을 보이고, 터미널이면 지울지 묻는다"
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         root = context.root

@@ -84,7 +84,7 @@ namespace sw
         /** @brief 지금 자리를 연속 판정의 첫 출발점으로 둡니다(바디는 첫 물리 프레임에 생긴다 — 그 사이의 이동도 쓸린다). */
         void onBeginPlay() override;
 
-        /** @brief 충돌 프로필 이름입니다(`physicssettings.xml` 의 `CollisionProfileDef`). 시작한 뒤에 바꿔도 다음 물리 프레임부터 그 프로필로 걸러집니다. */
+        /** @brief 충돌 프로필 이름입니다(`physics_settings.xml` 의 `CollisionProfileDef`). 시작한 뒤에 바꿔도 다음 물리 프레임부터 그 프로필로 걸러집니다. */
         const hashed_string& getLayer() const { return _layer; }
         void                 setLayer( const hashed_string& layer ) { _layer = layer; }
 

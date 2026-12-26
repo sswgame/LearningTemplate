@@ -58,7 +58,7 @@ namespace sw
         Hang,                ///< 프레임이 멈췄다(행 감시)
         RepeatedFailure,     ///< 같은 실패가 되풀이되어 체인을 멈췄다
         StageStateLeak,      ///< 앞 단계가 프로세스에 상태를 남겼다(시작하지 않았다) — 까닭이 무엇인지 댄다
-        WatchSourceMismatch, ///< `Simulation` 으로 등록한 감시 값이 그린 프레임 뒤에야 바뀌었다. 등록(`AutomationReadSource`)을 `Render` 로 고친다
+        WatchSourceMismatch, ///< `Render` 가 아닌 것으로 등록한 감시 값이 그린 프레임 뒤에야 바뀌었다. 등록(`AutomationReadSource`)을 `Render` 로 고친다
     };
 
     /**

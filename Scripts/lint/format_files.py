@@ -11,13 +11,11 @@ import tempfile
 from pathlib import Path
 from typing import Sequence
 
-from common.clang_format import resolve_clang_format
-from common.exit_code import ExitCode
+from common.tool_download import resolve_clang_format
+from common.run_process import ExitCode, run_process, run_until_non_zero
 from common.project_paths import get_project_root
 from common.project_constants import CPP_ALL_EXTENSIONS, LINT_TARGET_REL_DIRS, NOT_OUR_DIR_NAMES, SHADER_SOURCE_EXTENSIONS
-from common.run_process import run_process
-from lint.lint_scope import LintScope
-from common.parallel import run_until_non_zero
+from common.repo_index import LintScope
 
 CPP_SUFFIXES = tuple(sorted(CPP_ALL_EXTENSIONS))
 SHADER_SUFFIXES = tuple(sorted(SHADER_SOURCE_EXTENSIONS))

@@ -3,11 +3,13 @@
 #include "pch.h"
 
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -16,7 +18,6 @@
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/File/IContentFileSource.h"
@@ -382,9 +383,10 @@ SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
     SW_EXPECT_TRUE( cooked._listStreamingCell[0].hasFileContent() );
     SW_EXPECT_TRUE( cooked._listStreamingCell[0]._listGameObjectNode.empty() ); // 색인만 상주한다
 
-    LatchedContentFileSource      latched{ IContentFileSource::getCurrent(), kFileName };
-    const IContentFileSource::CurrentSubscription contentSource = IContentFileSource::setCurrent( &latched );
-    Scene                         scene{ "Cooked" };
+    AssetPaths&                              paths = engine::getSubsystem<AssetPaths>();
+    LatchedContentFileSource                 latched{ paths.getFileSource(), kFileName };
+    const AssetPaths::FileSourceSubscription contentSource = paths.setFileSource( &latched );
+    Scene                                    scene{ "Cooked" };
     SW_REQUIRE_TRUE( scene.instantiate( cooked ) );
     SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
 
@@ -730,7 +732,7 @@ SW_TEST_CASE( SceneStreamingTest, ObjectArrivingAtABuildingCellIsBuiltWithIt )
 /** @brief [SceneStreamingTest] 앵커에서 뗀 하위 레벨 멤버는 자리가 있는 루트여도 셀에 들지 않는다 — 셀과 함께 지워지지 않고 하위 레벨 몫으로 남는다 */
 SW_TEST_CASE( SceneStreamingTest, DetachedSubLevelMemberStaysOutOfCells )
 {
-    const string shopScene = test::makeMinimalSceneXML(
+    const string shopScene = test::SceneXMLTestUtil::makeMinimal(
         "Shop", "<gameObjects><node id=\"1\" name=\"Box\"><GameObject _schemaVersion=\"0\" _name=\"Box\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" "
                 "_localPosition=\"0,1,0\" /></_listComponent></GameObject></node></gameObjects>" );
     const test::ScopedDeterministicRunPolicy   policy{ false };

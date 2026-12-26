@@ -9,8 +9,8 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/IntrusiveList.h"
@@ -21,14 +21,12 @@
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/StaticRegistrar.h"
+#include "Core/Registry/StaticAutoRegister.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
 {
-    struct SourceLocation;
-
     /**
      * @class RegistrationListBase
      * @brief 살아 있는 `RegistrationList` 를 한곳에서 열거하는 연결 고리입니다(진단 · 테스트용 — 소유 관리자가 아닙니다).
@@ -64,6 +62,15 @@ namespace sw
         /** @brief 목록이 저장소를 키울 때 기준선 때 저장소를 보관하는지입니다. */
         static bool isStorageKeptOnGrowth();
 
+        /** @brief 개발 구성에서 반드시 걸려야 하는 칸(@p pSlotName)이 비었다고 적고 멈춥니다(`RegistrationSlot::getDevRequired`). */
+        [[noreturn]] static void reportDevRegistrationMissing( const utf8* pSlotName );
+
+        /**
+         * @brief 지금까지 겹친 이름으로 거절된 정적 등록의 줄입니다(두 자리 포함, 앞의 몇 줄만 — 나머지는 수만 `(+N more)` 줄로). 비면 겹친 정적 등록이 없다.
+         * @details 시작 단계가 부른다 — 비지 않으면 로드 오류로 시작하지 않는다(`TestRunner::run` · `AutomationSessionSubsystem::begin`).
+         */
+        [[nodiscard]] static vector<string> collectRejectedStaticRegistrations();
+
     protected:
         /** @brief 전역 연결 목록에 오릅니다. */
         explicit RegistrationListBase( const utf8* pListName );
@@ -83,14 +90,6 @@ namespace sw
         Insertion,       ///< 등록한 순서(빼도 남은 것의 순서는 그대로)
         ByOrderThenName, ///< (순서 값, 이름) 사전순 — 정적 초기화 순서가 번역 단위마다 다른 등록자(에디터 확장)를 위해
     };
-
-    /** @brief 개발 구성에서 반드시 걸려야 하는 칸(@p pSlotName)이 비었다고 적고 멈춥니다(`RegistrationSlot::getDevRequired`). */
-    [[noreturn]] SW_API void reportDevRegistrationMissing( const utf8* pSlotName );
-    /**
-     * @brief 지금까지 겹친 이름으로 거절된 정적 등록의 줄입니다(두 자리 포함, 앞의 몇 줄만 — 나머지는 수만 `(+N more)` 줄로). 비면 겹친 정적 등록이 없다.
-     * @details 시작 단계가 부른다 — 비지 않으면 로드 오류로 시작하지 않는다(`TestRunner::run` · `AutomationSessionSubsystem::begin`).
-     */
-    [[nodiscard]] SW_API vector<string> collectRejectedStaticRegistrations();
 
     namespace internal
     {
@@ -184,6 +183,20 @@ namespace sw
             T*                   _pItem;
             RegistrationEntryKey _key;
         };
+
+        /** @brief `SW_DEFINE_REGISTRATION_LIST` 의 형식 인자를 목록 형식으로 바꿉니다. 항목 형식이면 기본 정책(`Reject`) 목록, 목록 형식이면 그대로다. */
+        template <typename T>
+        struct RegistrationListTypeSelector
+        {
+            using Type = RegistrationList<T>;
+        };
+        template <typename T, DuplicateNamePolicy kDuplicatePolicy>
+        struct RegistrationListTypeSelector<RegistrationList<T, kDuplicatePolicy>>
+        {
+            using Type = RegistrationList<T, kDuplicatePolicy>;
+        };
+        template <typename T>
+        using RegistrationListTypeOf = typename RegistrationListTypeSelector<T>::Type;
     } // namespace internal
 
     /**
@@ -328,7 +341,7 @@ namespace sw
         {
             T* const                 pRaw   = pItem.get();
             const RegistrationResult result = addShadowing( pRaw, name, order, true );
-            reportRegistrationRejected( result, pWhat, name, nullptr, kDuplicatePolicy );
+            RegistrationUtil::reportRejected( result, pWhat, name, nullptr, kDuplicatePolicy );
             if ( result != RegistrationResult::Added )
                 return {};
             keepOwned( std::move( pItem ) );
@@ -413,14 +426,14 @@ namespace sw
         {
             const RegistrationResult result = add( pItem, name, order );
             // 겹친 이름이면 먼저 오른 항목을 넘긴다 — 두 정적 등록의 자리를 함께 찍는다.
-            // 함수 항목은 정적 등록자도 주소를 적지 않으니(`StaticRegistrar::toAddress`) 넘기지 않는다. 함수 포인터를 void* 로 바꾸는 것은 표준 C++ 가 아니다.
+            // 함수 항목은 정적 등록자도 주소를 적지 않으니(`StaticAutoRegister::toAddress`) 넘기지 않는다. 함수 포인터를 void* 로 바꾸는 것은 표준 C++ 가 아니다.
             const void* pExistingItem = nullptr;
             if constexpr ( std::is_object_v<T> )
             {
                 if ( result == RegistrationResult::DuplicateName )
                     pExistingItem = findByName( name );
             }
-            reportRegistrationRejected( result, pWhat, name, pExistingItem, kDuplicatePolicy );
+            RegistrationUtil::reportRejected( result, pWhat, name, pExistingItem, kDuplicatePolicy );
             return result;
         }
 
@@ -632,6 +645,8 @@ namespace sw
         uint32 getCount() const override { return static_cast<uint32>( _listItem.size() ); }
         /** @brief 순서대로 index 번째 항목입니다. */
         T* getAt( uint32 index ) const { return _listItem[index]; }
+        /** @brief 순서의 마지막 항목입니다(없으면 nullptr). 나중에 오른 것이 이기는 표가 쓴다. */
+        T* findLast() const { return _listItem.empty() ? nullptr : _listItem.back(); }
         /** @brief index 번째 항목을 올릴 때 복사한 이름입니다(없으면 빈 글). */
         const string& getNameAt( uint32 index ) const override { return _listKey[index]._name; }
         /** @brief 올라 있는 이름을 순서대로 @p outListName 뒤에 붙입니다. 원소는 `string_view` 로 만드는 이름 형식이다(`string` · `hashed_string`). */
@@ -871,7 +886,7 @@ namespace sw
                 if ( result == RegistrationResult::DuplicateName )
                     pFirst = _list.findByName( name );
             }
-            reportRegistrationRejected( result, pWhat, name, pFirst, kDuplicatePolicy ); // 로그는 잠금 밖이다(잎 잠금)
+            RegistrationUtil::reportRejected( result, pWhat, name, pFirst, kDuplicatePolicy ); // 로그는 잠금 밖이다(잎 잠금)
             return result;
         }
 
@@ -968,23 +983,6 @@ namespace sw
         /** @brief `subscribe` 가 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
         SubscriptionList<T*> _subscriptions;
     };
-
-    namespace internal
-    {
-        /** @brief `SW_DEFINE_REGISTRATION_LIST` 의 형식 인자를 목록 형식으로 바꿉니다. 항목 형식이면 기본 정책(`Reject`) 목록, 목록 형식이면 그대로다. */
-        template <typename T>
-        struct RegistrationListTypeSelector
-        {
-            using Type = RegistrationList<T>;
-        };
-        template <typename T, DuplicateNamePolicy kDuplicatePolicy>
-        struct RegistrationListTypeSelector<RegistrationList<T, kDuplicatePolicy>>
-        {
-            using Type = RegistrationList<T, kDuplicatePolicy>;
-        };
-        template <typename T>
-        using RegistrationListTypeOf = typename RegistrationListTypeSelector<T>::Type;
-    } // namespace internal
 } // namespace sw
 
 /**

@@ -19,7 +19,7 @@ namespace sw
         // 남은 비율이 끝에서 정확히 0 을 보장하고, 감쇠 시간이 있으면 처음이 더 세다.
         const float32 remaining    = MathUtil::saturate( 1.0f - _elapsed / duration );
         const float32 decaySeconds = _def._decay.toSecondsFloat32(); // 누적기(`_elapsed`)와 같은 float 로 견준다
-        const float32 decay        = decaySeconds > 0.0f ? ::expf( -_elapsed / decaySeconds ) : 1.0f;
+        const float32 decay        = decaySeconds > 0.0f ? MathUtil::exp( -_elapsed / decaySeconds ) : 1.0f;
         return remaining * decay;
     }
 

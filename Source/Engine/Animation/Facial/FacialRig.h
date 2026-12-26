@@ -44,7 +44,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Pose name (expression curve name, or a viseme name of the lip sync table); unique in its list" )
+        PROPERTY( InheritKey, Tooltip = "Pose name (expression curve name, or a viseme name of the lip sync table); unique in its list" )
         hashed_string _name;
         PROPERTY( Tooltip = "Morph target weights of this pose (empty: the pose moves nothing)" )
         vector<FacialTargetWeight> _listTarget;
@@ -138,6 +138,12 @@ namespace sw
         FacialBlinkDef _blink;
         PROPERTY( Tooltip = "Eye gaze and saccades" )
         FacialGazeDef _gaze;
+
+    public:
+        /// @brief 임포트가 얼굴 리그 글을 쓸 때의 칸 이름입니다. 멤버에서 나온다.
+        static constexpr const utf8* kExpressionListKey = SW_PROPERTY_NAME_TEXT( FacialRig, _listExpression );
+        static constexpr const utf8* kVisemeListKey     = SW_PROPERTY_NAME_TEXT( FacialRig, _listViseme );
+        static constexpr const utf8* kBlinkKey          = SW_PROPERTY_NAME_TEXT( FacialRig, _blink );
     };
 
     /**

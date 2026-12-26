@@ -4,11 +4,12 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
+#include "Editor/Common/GUI/Panel/Model/EditorPreviewViewport.h"
 #include "Editor/Common/Widgets/Model/EditorTimelineState.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -36,11 +37,11 @@ namespace sw::editor
      *            `populatePreviewScene` 을 한 번 부른다. 포커스가 바뀌면 초점 씬을 등록하거나 해제한다(Undo 스택은 문서 패널 기반의 것을 패널 관리자가 건다).
      *          - 뷰포트 위치에서 `drawPreviewViewport( size )` 를 부른다. 이 함수를 부른 프레임만 그리므로, 가려진 탭은 그리지 않는다.
      *          - 미리보기 씬의 오브젝트 편집은 거래(`EditorTransaction::recordModify` — 오브젝트의 씬으로 스택을 고른다)와 `getDocumentCommandStack` 으로 창의 스택(문서의 스택)에 남긴다. 창이 포커스일 때
-     *            Ctrl+Z 는 이 스택만 되돌리고(`editor::getFocusedCommandStack`), 메인 씬 기록은 그대로 둔다. 창을 닫으면 스택도 사라진다
+     *            Ctrl+Z 는 이 스택만 되돌리고(`editor::EditorFocusUtil::getFocusedCommandStack`), 메인 씬 기록은 그대로 둔다. 창을 닫으면 스택도 사라진다
      *            (되돌리기 어려운 결정 4). 문서 텍스트 편집(`DocumentEditRecorder`)도 이 스택에 남는다(`getDocumentCommandStack`, 감사 P0-2) —
      *            창에 포커스를 둔 Ctrl+Z 가 그 편집을 되돌리고, 창을 닫으면(`releasePreview`) 씬 편집과 함께 버린다.
      *          - 선택은 창마다 따로 있다(`getPreviewSelection`, 이 창의 씬과 스택에 묶인 `EditorSelectionSubsystem`). 창이 포커스를 얻거나 선택이 바뀌면
-     *            인스펙터가 그 선택을 대상으로 삼는다(`editor::getFocusedSelection`). 인스펙터의 값과 구조 편집, 전역 명령(삭제, 정렬 등)의 기록은
+     *            인스펙터가 그 선택을 대상으로 삼는다(`editor::EditorFocusUtil::getFocusedSelection`). 인스펙터의 값과 구조 편집, 전역 명령(삭제, 정렬 등)의 기록은
      *            이 창의 스택에 남는다. `EditorTransaction` 이 오브젝트가 있는 씬으로 스택을 고르기 때문이다.
      *          - 미저장은 창 스택의 판 번호가 저장 지점과 다른 것이다(`EditorDocumentPanelBase::isDocumentDirty`). 그래서 파생 창이 미리보기 씬 편집을
      *            따로 알릴 필요가 없다. 저장 경로 밖에서 문서를 쓰면 `clearDocumentDirty`, 문서를 다시 만들면 `resetDocumentHistory` 를 부른다.
@@ -72,8 +73,8 @@ namespace sw::editor
         /** @brief 지금 연 문서가 @p assetPath(에셋 id)이고 읽기에 성공했으면 true 입니다. 읽지 못했으면 편집 사본은 앞 문서의 값이다. */
         bool hasDocument( string_view assetPath ) const { return getLoadedAssetPath() == assetPath && isDocumentLoaded() && isDocumentLoadFailed() == false; }
         /**
-         * @brief 감시 값 본문 — 지금 연 문서가 `gv_editorWatchAsset`(에셋 id)이면 @p outValue 를 1, 아니면 0 으로 하고 true 를 돌려줍니다.
-         *        전역 변수 관리자나 그 변수가 없으면 값을 만들 수 없어 false 입니다(관리자가 없으면 오류를 남긴다).
+         * @brief 감시 값 본문 — 지금 연 문서가 `gv_editorWatchAsset`(`guid:` 참조나 에셋 id)이면 @p outValue 를 1, 아니면 0 으로 하고 true 를 돌려줍니다.
+         *        `guid:` 를 풀지 못하면 false 입니다(값 없음, `EditorWatchUtil::findWatchedAssetPath`).
          */
         [[nodiscard]] bool tryGetDocumentIsWatchAsset( float64& outValue ) const;
 
@@ -91,6 +92,10 @@ namespace sw::editor
          * @details 창을 처음 열 때의 카메라(`populatePreviewScene` 의 `frameSphere`)와 같은 값을 돌려주면 된다 — 사용자가 돌리고 멀어진 뒤 되돌아오는 길이다.
          */
         virtual bool tryGetPreviewFrameSphere( float3& /*outCenter*/, float32& /*outRadius*/ ) const { return false; }
+        /** @brief 막대의 모델 고르기가 보일 내장 도형 이름입니다(`MeshAssetFormat::kArrBuiltinName`). 대상을 도형에 입혀 보이는 창(머티리얼)만 돌려주고, 비면 고르기를 보이지 않습니다. */
+        virtual string_view getPreviewModel() const { return {}; }
+        /** @brief 막대에서 고른 내장 도형으로 미리보기 대상을 바꿉니다. `getPreviewModel` 이 이름을 돌려주는 창만 불린다. */
+        virtual void setPreviewModel( string_view /*meshID*/ ) {}
         /** @brief 문지르기 막대가 보일 시각과 길이(초)입니다. 시간축이 있는 미리보기(클립 · 짝 애니메이션)만 true 를 돌려줍니다. */
         virtual bool tryGetPreviewTimeline( float32& /*outTime*/, float32& /*outDuration*/ ) const { return false; }
         /** @brief 문지르기 막대를 끌었을 때 그 시각(초)으로 옮깁니다. `tryGetPreviewTimeline` 이 true 인 창만 불린다. */
@@ -122,12 +127,14 @@ namespace sw::editor
 
     private:
         /**
-         * @brief 뷰포트 위 재생 막대입니다 — 재생/멈춤 · 한 프레임 · 속도 · 문지르기 · 맞춤 · 바닥 · 축(언리얼 애셋 편집기 뷰포트 툴바 · Persona 재생 막대).
+         * @brief 뷰포트 위 재생 막대입니다 — 재생/멈춤 · 한 프레임 · 속도 · 문지르기 · 맞춤 · 바닥 · 축, 둘째 줄에 하늘 · 모델(언리얼 애셋 편집기 뷰포트 툴바 · Persona 재생 막대).
          * @details 재생과 속도는 미리보기 씬의 세계 시계(`SceneTimeClocks`) 배속으로 건다 — 애니메이션 · 파티클 · 물리가 한 번에 따른다.
          */
         void drawPreviewBar( const float2& origin, const float2& size );
+        /** @brief 재생 막대의 둘째 줄입니다 — 하늘(기본 · `EditorToolDefaults::_listPreviewSky`)과 모델 고르기. 고를 것이 없는 창에는 줄이 없습니다. @p scope 는 자동화 표식의 머리다. */
+        void drawPreviewStageRow( string_view scope );
         /**
-         * @brief 재생 막대가 고친 값을 미리보기 씬에 겁니다(Model). 바뀐 바닥 보임(`_bFloorChanged`)을 바닥 오브젝트에, 멈춤 · 속도(@p speed, 고른 칸) · 한 프레임 요청을 시간 배율에.
+         * @brief 재생 막대가 고친 값을 미리보기 씬에 겁니다(Model). 바뀐 바닥 보임(`_bFloorChanged`)을 바닥 오브젝트에, 고른 하늘 · 모델을 씬에, 멈춤 · 속도(@p speed, 고른 칸) · 한 프레임 요청을 시간 배율에.
          * @details 막대(View)는 값만 고치고 씬을 만지지 않는다. 막대를 그린 뒤 같은 프레임에 부르므로 예전처럼 그 프레임의 씬 틱부터 따른다.
          */
         void applyPreviewBar( float32 speed );
@@ -157,7 +164,9 @@ namespace sw::editor
 
     private:
         EditorPreviewViewport                _viewport;
-        EditorTimelineState                  _scrubTimeline; ///< 재생 막대의 문지르기 눈금자 상태(시퀀서와 같은 시간축 위젯 `EditorTimeline`)
+        EditorTimelineState                  _scrubTimeline;  ///< 재생 막대의 문지르기 눈금자 상태(시퀀서와 같은 시간축 위젯 `EditorTimeline`)
+        optional<string>                     _requestedSky;   ///< 막대가 고른 하늘 프리팹(비면 기본 하늘) — `applyPreviewBar` 가 씬에 걸고 지운다
+        string_view                          _requestedModel; ///< 막대가 고른 내장 도형(정적 글). 비면 바꾼 것이 없다
         unique_ptr<EditorSelectionSubsystem> _pSelection;
         unique_ptr<ScenePlaySnapshot>        _pModuleState;                ///< 모듈 리로드 동안 맡은 오브젝트 상태(`onModuleUnloading`). 없으면 nullptr
         Subscription                         _moduleUnloadingSubscription; ///< 미리보기 씬이 있는 동안

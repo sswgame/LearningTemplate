@@ -86,7 +86,7 @@ namespace sw
         {
             const uint32 slot = parallel.getCurrentSlot();
             if ( _pSlot == nullptr || slot >= _slotCount )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return _pSlot[slot];
         }
 

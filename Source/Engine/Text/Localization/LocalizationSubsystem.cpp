@@ -9,6 +9,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Registry/RegistrationList.h"
@@ -50,6 +51,26 @@ namespace sw
                     VectorUtil::addUnique( inoutListChain, code );
                     code = CultureTable::makeParentCode( code );
                 }
+            }
+
+            /** @brief 프로젝트 파일 하나의 경로 · 있음 · 글을 앞 해시 @p hash 에 이어 접습니다(`MountedProject::_contentHash`). 읽지 못한 파일의 글은 비어 있다. */
+            [[nodiscard]] static uint64 foldFileText( const uint64 hash, const string& path, const bool bRead, const string& text )
+            {
+                return Hasher{ hash }.add( path, TextCase::Exact ).add( bRead ).add( bRead ? text : string{}, TextCase::Exact ).finish();
+            }
+
+            /** @brief 파일들(@p listFilePath)의 지금 글 해시입니다. 올릴 때와 같은 차례(`_listFilePath`)로 접어, 같으면 그 프로젝트는 다시 읽어도 같은 것이다. */
+            [[nodiscard]] static uint64 computeContentHash( const vector<string>& listFilePath )
+            {
+                uint64 hash{ 0 };
+                string text;
+                for ( const string& path : listFilePath )
+                {
+                    const AssetID assetID{ path };
+                    const bool    bRead = AssetIO::hasAsset( assetID ) && AssetIO::readTextAsset( assetID, text );
+                    hash                = foldFileText( hash, path, bRead, text );
+                }
+                return hash;
             }
         };
     } // namespace
@@ -188,11 +209,13 @@ namespace sw
         outProject._projectPath = string( projectPath );
         outProject._listFilePath.clear();
         outProject._listFilePath.push_back( outProject._projectPath );
+        outProject._contentHash = LocalizationSubsystemInternal::foldFileText( 0, outProject._projectPath, true, text );
         return true;
     }
 
     bool LocalizationSubsystem::readProject( const AssetID& assetID, MountedProject& outProject )
     {
+        using Internal = LocalizationSubsystemInternal;
         if ( readProjectFile( assetID, outProject ) == false )
             return false;
         const string_view projectPath = assetID.view();
@@ -205,10 +228,12 @@ namespace sw
         {
             const string tablePath = LocalizationProject::makeSiblingPath( projectPath, tableName );
             outProject._listFilePath.push_back( tablePath );
-            SourceStringTable    table;
-            const expected<void> read = AssetIO::readTextAsset( AssetID{ tablePath }, text )
-                                          ? table.loadFromDetachedText( text, tablePath )
-                                          : expected<void>{ unexpected( Error{ ErrorKind::NotFound, "cannot read the file", tablePath } ) };
+            SourceStringTable table;
+            const bool        bTextRead = AssetIO::readTextAsset( AssetID{ tablePath }, text );
+            outProject._contentHash     = Internal::foldFileText( outProject._contentHash, tablePath, bTextRead, text );
+            const expected<void> read   = bTextRead
+                                            ? table.loadFromDetachedText( text, tablePath )
+                                            : expected<void>{ unexpected( Error{ ErrorKind::NotFound, "cannot read the file", tablePath } ) };
             if ( read.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "LocalizationSubsystem.StringTableNotLoaded", "String table '%#' is not loaded: %#", tablePath.c_str(), read.error() );
@@ -231,9 +256,12 @@ namespace sw
         {
             const string translationPath = LocalizationProject::makeTranslationPath( projectPath, culture );
             outProject._listFilePath.push_back( translationPath );
-            if ( AssetIO::hasAsset( AssetID{ translationPath } ) == false )
+            const bool bExists      = AssetIO::hasAsset( AssetID{ translationPath } );
+            const bool bTextRead    = bExists && AssetIO::readTextAsset( AssetID{ translationPath }, text );
+            outProject._contentHash = Internal::foldFileText( outProject._contentHash, translationPath, bTextRead, text );
+            if ( bExists == false )
                 continue; // 아직 번역이 없는 문화권이다. 수집과 가져오기가 만든다
-            if ( AssetIO::readTextAsset( AssetID{ translationPath }, text ) == false )
+            if ( bTextRead == false )
             {
                 SW_LOG_ERROR_ID( "LocalizationSubsystem.TranslationTableCannotRead", "Translation table '%#' cannot be read", translationPath.c_str() );
                 bAllRead = false;
@@ -274,13 +302,23 @@ namespace sw
 
     bool LocalizationSubsystem::mountProjectFrom( const AssetID& assetID, LocalizationScope scope, ContentSource source )
     {
-        const string_view projectPath = assetID.view();
-        MountedProject    mounted;
-        mounted._scope = scope;
+        vector<MountedProject> listIncoming( 1 );
+        MountedProject&        mounted = listIncoming.front();
+        mounted._scope                 = scope;
         // 일부 표만 읽힌 프로젝트는 올리지 않는다(못 읽은 파일은 읽기가 오류로 남겼다). 올리면 빠진 문화권의 글이 폴백으로 조용히 나온다.
         const bool bRead = source == ContentSource::Cooked ? readCookedProject( assetID, mounted ) : readProject( assetID, mounted );
-        if ( bRead == false )
-            return false;
+        return bRead && mountReadProjects( std::move( listIncoming ) );
+    }
+
+    bool LocalizationSubsystem::mountReadProjects( vector<MountedProject>&& listIncoming )
+    {
+        if ( listIncoming.empty() )
+            return true;
+        vector<string> listPath;
+        for ( const MountedProject& incoming : listIncoming )
+        {
+            listPath.push_back( incoming._projectPath );
+        }
 
         string oldLanguage;
         string newLanguage;
@@ -288,19 +326,25 @@ namespace sw
             const ScopedDeferredLog  deferredLog;
             UniqueLock<shared_mutex> lock{ _mutex };
             {
-                const expected<void> checked = validateKeyHashesLocked( &mounted, nullptr );
+                const expected<void> checked = validateKeyHashesLocked( listIncoming, nullptr );
                 if ( checked.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Localization project '%#' is not mounted: %#", projectPath, checked.error() );
+                    for ( const string& path : listPath )
+                    {
+                        SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Localization project '%#' is not mounted: %#", path, checked.error() );
+                    }
                     return false;
                 }
             }
-            MountedProject* const pExisting = VectorUtil::findIf( _listProject, [&]( const MountedProject& existing )
-            { return existing._project._name == mounted._project._name; } );
-            if ( pExisting != nullptr )
-                *pExisting = std::move( mounted );
-            else
-                _listProject.push_back( std::move( mounted ) );
+            for ( MountedProject& incoming : listIncoming )
+            {
+                MountedProject* const pExisting = VectorUtil::findIf( _listProject, [&incoming]( const MountedProject& existing )
+                { return existing._project._name == incoming._project._name; } );
+                if ( pExisting != nullptr )
+                    *pExisting = std::move( incoming );
+                else
+                    _listProject.push_back( std::move( incoming ) );
+            }
             oldLanguage = _currentLanguage;
             if ( _currentLanguage.empty() )
                 _currentLanguage = _listProject.back()._project._sourceCulture;
@@ -309,7 +353,10 @@ namespace sw
             rebuildLookupChainLocked();
         }
         syncCookedTables();
-        SW_LOG_INFO_ID( "LocalizationSubsystem.MountedLocalizationProject", "Mounted localization project '%#'.", projectPath );
+        for ( const string& path : listPath )
+        {
+            SW_LOG_INFO_ID( "LocalizationSubsystem.MountedLocalizationProject", "Mounted localization project '%#'.", path );
+        }
         notifyLanguageChanged( oldLanguage, newLanguage );
         return true;
     }
@@ -372,16 +419,23 @@ namespace sw
         }
         if ( bRemoved )
             notifyLanguageChanged( language, language );
-        bool bAllMounted{ true };
+        // 모두 읽은 뒤 한 번에 올린다. 키 충돌 검사와 실행 표 다시 짓기는 올린 프로젝트 전부를 훑어, 하나씩 올리면 모듈 수의 제곱으로 는다(키트 15 개에 2 초).
+        const bool             bSource = AssetIO::usesSource();
+        bool                   bAllMounted{ true };
+        vector<MountedProject> listIncoming;
         for ( const string& path : listToMount )
         {
-            if ( mountProject( AssetID{ path }, LocalizationScope::Module ) == false )
+            MountedProject mounted;
+            mounted._scope = LocalizationScope::Module;
+            if ( ( bSource ? readProject( AssetID{ path }, mounted ) : readCookedProject( AssetID{ path }, mounted ) ) == false )
             {
                 SW_LOG_ERROR_ID( "LocalizationSubsystem.ModuleProjectNotMounted", "Localization project '%#' of a loaded module is not (fully) loaded - its text would show as keys", path );
                 bAllMounted = false;
+                continue;
             }
+            listIncoming.push_back( std::move( mounted ) );
         }
-        return bAllMounted;
+        return mountReadProjects( std::move( listIncoming ) ) && bAllMounted;
     }
 
     void LocalizationSubsystem::unmountProjects( LocalizationScope scope )
@@ -476,7 +530,7 @@ namespace sw
         {
             UniqueLock<shared_mutex> lock{ _mutex };
             {
-                const expected<void> checked = validateKeyHashesLocked( nullptr, &incoming );
+                const expected<void> checked = validateKeyHashesLocked( {}, &incoming );
                 if ( checked.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Translation for '%#' is not loaded: %#", languageCode, checked.error() );
@@ -566,9 +620,12 @@ namespace sw
         const string_view projectPath = assetID.view();
         if ( projectPath.empty() )
             return false;
-        unmountProjects( LocalizationScope::Game );
+        // 게임을 다시 시작할 때마다 부른다. 올라 있는 것과 파일 글이 같으면 다시 해석하지 않는다(내리고 올리면 전체 표를 두 번 다시 짓는다 — 시나리오 단계마다 0.26 초).
+        const bool bAlreadyMounted = isGameProjectUnchanged( assetID );
+        if ( bAlreadyMounted == false )
+            unmountProjects( LocalizationScope::Game );
         setFallbackLanguage( fallbackLanguage.empty() ? string_view( constant::locale::kDefaultLanguage ) : fallbackLanguage );
-        if ( mountProject( assetID, LocalizationScope::Game ) == false )
+        if ( bAlreadyMounted == false && mountProject( assetID, LocalizationScope::Game ) == false )
             return false; // 까닭은 마운트가 남겼다. 엔진 · 모듈 프로젝트가 올라 있어도 게임 글이 없는 기동은 실패다
 
         string preferredLanguage;
@@ -593,10 +650,29 @@ namespace sw
         return true;
     }
 
+    bool LocalizationSubsystem::isGameProjectUnchanged( const AssetID& assetID ) const
+    {
+        vector<string> listFilePath;
+        uint64         contentHash{ 0 };
+        {
+            ScopedSharedLock<shared_mutex> lock{ _mutex };
+            for ( const MountedProject& project : _listProject )
+            {
+                if ( project._scope != LocalizationScope::Game )
+                    continue;
+                if ( listFilePath.empty() == false || PathUtil::isSameAssetID( project._projectPath, assetID.view() ) == false )
+                    return false; // 다른 게임 프로젝트가 올라 있다
+                listFilePath = project._listFilePath;
+                contentHash  = project._contentHash;
+            }
+        }
+        return listFilePath.empty() == false && LocalizationSubsystemInternal::computeContentHash( listFilePath ) == contentHash;
+    }
+
     // ------------------------------------------------------------------------------
     // 실행 테이블 다시 채우기
     // ------------------------------------------------------------------------------
-    expected<void> LocalizationSubsystem::validateKeyHashesLocked( const MountedProject* pIncomingProject, const TranslationTable* pIncomingLoose ) const
+    expected<void> LocalizationSubsystem::validateKeyHashesLocked( const span<const MountedProject> listIncoming, const TranslationTable* pIncomingLoose ) const
     {
         LocalizationKeyIndex index{ _pCheckKeyHash };
         const auto           addTable = [&index]( const TranslationTable& table ) -> expected<void>
@@ -628,16 +704,17 @@ namespace sw
 
         for ( const MountedProject& project : _listProject )
         {
-            const bool bReplaced = pIncomingProject != nullptr && ( project._project._name == pIncomingProject->_project._name || project._projectPath == pIncomingProject->_projectPath );
+            const bool bReplaced = ContainerUtil::containsIf( listIncoming, [&project]( const MountedProject& incoming )
+            { return project._project._name == incoming._project._name || project._projectPath == incoming._projectPath; } );
             if ( bReplaced )
                 continue;
             const expected<void> added = addProject( project );
             if ( added.has_value() == false )
                 return added;
         }
-        if ( pIncomingProject != nullptr )
+        for ( const MountedProject& incoming : listIncoming )
         {
-            const expected<void> added = addProject( *pIncomingProject );
+            const expected<void> added = addProject( incoming );
             if ( added.has_value() == false )
                 return added;
         }
@@ -898,7 +975,7 @@ namespace sw
         const auto                     it      = _mapLanguageTable.find( code );
         const bool                     bLoaded = it != _mapLanguageTable.end() && it->second->empty() == false;
         // 쿠킹본은 사슬에 든 문화권만 읽어 두므로 고를 수 있는 문화권은 프로젝트가 적은 쿠킹된 문화권이다.
-        const bool bCooked = std::any_of( _listProject.begin(), _listProject.end(), [&code]( const MountedProject& project )
+        const bool bCooked = ContainerUtil::containsIf( _listProject, [&code]( const MountedProject& project )
         { return VectorUtil::contains( project._listCookedCulture, code ); } );
         if ( bLoaded == false && bCooked == false )
             return false;
@@ -1101,7 +1178,7 @@ namespace sw
             return; // 엔진의 관리자가 아니다 — 에셋 조건은 엔진의 언어를 따른다
         // 에셋 조건의 `locale` 축 — 언어별 값 · 경로 교체(`<_when _if="locale.ko">` · `<Remap when>`)가 읽는다. 언어 코드는 이미 `CultureTable::normalizeCode` 를 지나
         // 소문자 · `_` 꼴이라(`en-US` → `locale.en_us`) 축 값으로 늘 받힌다. 받히지 않으면 `AssetTags` 가 오류를 남긴다. 언어가 없으면 축도 없다.
-        (void)engine::getSubsystem<AssetTags>().setAxisValue( "locale", getCurrentLanguage() );
+        (void)engine::getSubsystem<AssetTags>().setAxisValue( AssetTags::kLocaleAxis, getCurrentLanguage() );
     }
 
     void LocalizationSubsystem::notifyLanguageChanged( string_view oldLanguage, string_view newLanguage )
@@ -1111,7 +1188,7 @@ namespace sw
         _onLanguageChanged.broadcast( oldLanguage, newLanguage );
     }
 
-    ReloadResult LocalizationSubsystem::reloadChangedFile( string_view changedPath )
+    ReloadResult LocalizationSubsystem::reloadChangedFile( const AssetID& changedID )
     {
         string            projectPath;
         LocalizationScope scope{ LocalizationScope::Game };
@@ -1122,7 +1199,7 @@ namespace sw
                 for ( const string& filePath : project._listFilePath )
                 {
                     // 둘 다 에셋 id 다 — 정규화한 id 가 같은지만 본다(꼬리 글자로 같다고 보면 다른 폴더의 같은 이름 파일 저장이 엉뚱한 프로젝트를 다시 읽는다).
-                    const bool bSameFile = filePath.empty() == false && PathText::isSameAssetID( filePath, changedPath );
+                    const bool bSameFile = filePath.empty() == false && PathUtil::isSameAssetID( filePath, changedID.view() );
                     if ( projectPath.empty() && bSameFile )
                     {
                         projectPath = project._projectPath;
@@ -1149,7 +1226,7 @@ namespace sw
             const ScopedDeferredLog  deferredLog;
             UniqueLock<shared_mutex> lock{ _mutex };
             {
-                const expected<void> checked = validateKeyHashesLocked( &reloaded, nullptr );
+                const expected<void> checked = validateKeyHashesLocked( span<const MountedProject>( &reloaded, 1 ), nullptr );
                 if ( checked.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Localization project '%#' is not reloaded - keeping the previous text: %#", projectPath.c_str(), checked.error() );
@@ -1170,7 +1247,7 @@ namespace sw
         }
         if ( bSource == false )
             syncCookedTables();
-        SW_LOG_INFO_ID( "LocalizationSubsystem.ReloadedLocalizationProjectChanged", "Reloaded localization project '%#' (changed: %#).", projectPath.c_str(), changedPath );
+        SW_LOG_INFO_ID( "LocalizationSubsystem.ReloadedLocalizationProjectChanged", "Reloaded localization project '%#' (changed: %#).", projectPath.c_str(), changedID.view() );
         notifyLanguageChanged( language, language );
         return ReloadResult::Reloaded;
     }
@@ -1182,7 +1259,7 @@ namespace sw
         {
             for ( const string& filePath : project._listFilePath )
             {
-                if ( filePath.empty() == false && PathText::isSameAssetID( filePath, path ) )
+                if ( filePath.empty() == false && PathUtil::isSameAssetID( filePath, path ) )
                     return true;
             }
         }

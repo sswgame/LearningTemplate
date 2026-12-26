@@ -32,12 +32,12 @@ namespace sw
         return make_unique<StreamPeer>( handle, std::move( tlsSession ) );
     }
 
-    bool StreamPeer::writePlain( IStreamTransport& transport, const uint8* pData, size_t size )
+    StreamSendResult StreamPeer::writePlain( IStreamTransport& transport, const uint8* pData, size_t size )
     {
         if ( _tlsSession == nullptr )
-            return isQueued( transport.send( _handle, pData, static_cast<int32>( size ) ) );
+            return transport.send( _handle, pData, static_cast<int32>( size ) );
         if ( _tlsSession->writePlaintext( pData, static_cast<int32>( size ) ) == false )
-            return false;
+            return StreamSendResult::Closed;
         return flushCiphertext( transport );
     }
 
@@ -50,15 +50,15 @@ namespace sw
         }
         // 세션이 내놓은 레코드(핸드셰이크 답 · 세션 표 · 모아 둔 평문)를 보내지 못하면 TLS 흐름이 끊긴다 — 버리지 않고 실패로 돌려 주인이 닫게 한다.
         const bool bFed         = _tlsSession->feedCiphertext( pData, size );
-        const bool bFlushedFeed = flushCiphertext( transport ); // 핸드셰이크 답 · 세션 표
+        const bool bFlushedFeed = isQueued( flushCiphertext( transport ) ); // 핸드셰이크 답 · 세션 표
         const bool bRead        = bFed && _tlsSession->getState() != TLSSessionState::Failed && _tlsSession->readPlaintext( outPlainBytes );
-        const bool bFlushedRead = flushCiphertext( transport ); // 핸드셰이크가 끝나며 내보낸 모아 둔 평문
+        const bool bFlushedRead = isQueued( flushCiphertext( transport ) ); // 핸드셰이크가 끝나며 내보낸 모아 둔 평문
         return bRead && bFlushedFeed && bFlushedRead;
     }
 
     bool StreamPeer::flushHandshake( IStreamTransport& transport )
     {
-        return _tlsSession == nullptr || flushCiphertext( transport );
+        return _tlsSession == nullptr || isQueued( flushCiphertext( transport ) );
     }
 
     const utf8* StreamPeer::getFailureText() const
@@ -76,12 +76,14 @@ namespace sw
         return _tlsSession != nullptr ? _tlsSession->getNegotiatedProtocol() : string();
     }
 
-    bool StreamPeer::flushCiphertext( IStreamTransport& transport )
+    StreamSendResult StreamPeer::flushCiphertext( IStreamTransport& transport )
     {
         _cipherBytes.clear();
         _tlsSession->takeCiphertext( _cipherBytes );
         if ( _cipherBytes.empty() )
-            return true;
-        return isQueued( transport.send( _handle, _cipherBytes.data(), static_cast<int32>( _cipherBytes.size() ) ) );
+            return StreamSendResult::Queued;
+        const StreamSendResult result = transport.send( _handle, _cipherBytes.data(), static_cast<int32>( _cipherBytes.size() ) );
+        StreamLimit::releaseScratch( _cipherBytes ); // 전송이 바이트를 옮겼다 — 큰 몸 한 번의 블록을 연결이 쥐고 있지 않게
+        return result;
     }
 } // namespace sw

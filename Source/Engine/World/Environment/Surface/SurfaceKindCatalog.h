@@ -1,7 +1,7 @@
 /**
  * @file SurfaceKindCatalog.h
  * @brief 표면 종류 표입니다. 바닥이 무엇인지(눈 · 모래 · 돌 · 물)와 그 표면이 하는 일(사건 반응 · 이동 계수 · 구름 저항 · 그립 · 지역 프로필)을 한 곳에 둡니다.
- * @details 표면 종류의 이름은 물리 재질 이름과 같다(`physicssettings.xml` 의 `_listMaterial`) — 콜라이더는 재질을, 지형 레이어는 그 레이어가 뜻하는 재질
+ * @details 표면 종류의 이름은 물리 재질 이름과 같다(`physics_settings.xml` 의 `_listMaterial`) — 콜라이더는 재질을, 지형 레이어는 그 레이어가 뜻하는 재질
  *          (`TerrainLayer::_physicsMaterial`)을, 물은 표의 `_waterKind` 를 낸다(`SurfaceSample`). 언리얼 `UPhysicalMaterial::SurfaceType` · 랜드스케이프 레이어의
  *          물리 재질과 같은 자리다 — 형식(콜라이더 · 높이장 · 물)마다 데이터를 합치지 않고, 각 형식이 재질 이름 하나를 내는 어댑터가 된다.
  *          물리 마찰(`PhysicsMaterialDef::_friction`)과 게임 이동 계수(`_moveScale`)는 같은 값이라고 가정하지 않는다 — 얼음은 미끄럽지만 걷는 속도는 그대로다.
@@ -19,7 +19,7 @@
  *
  *          XML 예(`ReflectedXMLFile`):
  *          @code
- *          <SurfaceKindCatalog _waterKind="Water" _deformResolution="512" _deformExtent="16" _deformDepthRange="0.15" _wetnessCollection="engine/materials/weather.matparams.xml"
+ *          <SurfaceKindCatalog _waterKind="Water" _deformResolution="512" _deformExtent="16" _deformDepthRange="0.15" _wetnessCollection="engine/materials/nature/weather.matparams.xml"
  *                            _wetnessParameter="Weather" _wetThreshold="0.5" _wetFeetSteps="6" _wetPrintSize="0.12,0.26" _wetPrintDrySpeed="0.05" _stepEffectPoolSize="16">
  *            <_listKind>
  *              <SurfaceKindDef _name="Snow" _moveScale="0.85">
@@ -33,6 +33,7 @@
  *          발자국은 표면 변형 층(`SurfaceDeformSubsystem`)의 도장이다 — 눈 전용 오브젝트가 없고, 어느 종류든 반응에 `_footprint` 를 적으면 자국이 남는다.
  *          물에서 나온 발(`_feetWetness`)은 그 뒤 `_wetFeetSteps` 걸음 동안 마른 땅에 젖은 자국을 남기고(같은 층의 젖음 채널), 자국은 `_wetPrintDrySpeed` 로 마른다.
  *          변형 층의 격자 크기 · 창 너비 · 깊이 범위도 이 표가 정한다(지면 머티리얼이 읽는 텍스처 하나).
+ *          물을 누른 반응(발걸음 · 탄 맞음 · 강체 충돌 줄의 `_ripple`)은 같은 층의 물결 채널에서 고리로 퍼진다 — 퍼지는 속도 · 잦아듦은 표의 `_rippleSpeed` · `_rippleDamping` 이다.
  *          소리는 오디오 이벤트 이름이라 이벤트 라이브러리를 가진 게임이 덮어쓰기 층으로 적는다 — 엔진 표는 비워 둔다(Hub: layers/shooter_3d/surface_reactions).
  */
 #pragma once
@@ -134,6 +135,8 @@ namespace sw
         SurfaceStampDef _footprint;
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "How wet the feet come out (water 1, wet mud 0.4); later steps on dry ground leave wet prints" )
         float32 _feetWetness{ 0.0f };
+        PROPERTY( Tooltip = "Ripple the foot, projectile or body raises on the water surface at the point - Footstep, ProjectileHit and Impact rows only (no depth: none)" )
+        SurfaceRippleDef _ripple;
         PROPERTY( Tooltip = "What the projectile does (ProjectileHit rows only); Default keeps the projectile's own bounce and pierce counts" )
         SurfaceProjectileResult _result{ SurfaceProjectileResult::Default };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Chance the row applies; a failed roll falls through to the next row (ProjectileHit rows only)" )
@@ -215,6 +218,10 @@ namespace sw
         float32 _deformDepthRange{ 0.0f };
         PROPERTY( Min = 0, Max = 67108864, Tooltip = "Memory budget in bytes for trenches that left the deform window; they come back when the window returns (0: drop them)" )
         uint32 _deformStoreByteCount{ 1u << 21 };
+        PROPERTY( Min = 0.0, Max = 8.0, Units = "m/s", Tooltip = "Speed the ripples on water spread at (0: no ripples). The texel size limits it: a combination the layer cannot solve is a load error" )
+        float32 _rippleSpeed{ 0.0f };
+        PROPERTY( Min = 0.0, Max = 16.0, Tooltip = "How fast ripples die down, per second: a ring loses 63 % of its height every 2 / value seconds" )
+        float32 _rippleDamping{ 0.0f };
         PROPERTY( Required, Tooltip = "Material parameter collection whose value says how wet the open ground is (the one ground materials bind for rain)" )
         DataPath _wetnessCollection;
         PROPERTY( Required, Tooltip = "Parameter of _wetnessCollection whose x is the ground wetness (0..1)" )

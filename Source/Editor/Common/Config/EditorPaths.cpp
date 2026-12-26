@@ -5,9 +5,10 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
+
+#include "Dev/Tools/DevToolsVariables.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -19,9 +20,6 @@
 
 namespace sw::editor
 {
-    SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_editorStateDir, "",
-                             "에디터 상태 폴더(build/State/Editor 대신, 절대 경로 또는 기동한 셸의 작업 폴더 기준 상대 경로) — 자동화가 빈 폴더로 시작할 때 쓴다 (비우면 build/State/Editor)" );
-
     namespace
     {
         struct EditorPathsInternal
@@ -51,7 +49,7 @@ namespace sw::editor
 
     string EditorPaths::getSceneDialogFolderPath()
     {
-        return findContentFolder( PathText::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kMapsFolder ) ).str();
+        return findContentFolder( PathUtil::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kMapsFolder ) ).str();
     }
 
     vector<string> EditorPaths::collectGamePackRoots()
@@ -73,7 +71,7 @@ namespace sw::editor
         vector<DiskPath> listFolder;
         for ( const string& packRoot : collectGamePackRoots() )
         {
-            DiskPath found = findContentFolder( PathText::joinPath( packRoot, folder ) );
+            DiskPath found = findContentFolder( PathUtil::joinPath( packRoot, folder ) );
             if ( found.empty() == false )
                 listFolder.push_back( std::move( found ) );
         }

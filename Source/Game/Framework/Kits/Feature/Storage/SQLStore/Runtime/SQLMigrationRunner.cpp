@@ -100,7 +100,7 @@ namespace sw
              */
             [[nodiscard]] static expected<void> readList( string_view folder, vector<SQLMigrationListEntry>& outListEntry )
             {
-                const string listPath = PathText::joinPath( folder, SQLMigrationRunner::kListFileName );
+                const string listPath = PathUtil::joinPath( folder, SQLMigrationRunner::kListFileName );
                 string       text;
                 if ( AssetIO::readTextAsset( AssetID{ listPath }, text ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "cannot read the migration list", listPath } );
@@ -111,11 +111,12 @@ namespace sw
                     errorBuilder.appendFormat( "%#, %#", listPath, document.getLastError() );
                     return unexpected( Error{ ErrorKind::InvalidArgument, "migration list is not XML", errorBuilder.view() } );
                 }
-                const XMLNode root = document.getRoot( "SQLMigrationList" );
-                if ( root.isValid() == false || root.getFirstAttribute().isValid() )
+                const XMLNode     root = document.getRoot( "SQLMigrationList" );
+                ValidationContext context( listPath );
+                // 뿌리는 속성을 받지 않는다 — 아는 이름이 없으니 적힌 속성은 모두 모르는 이름이다.
+                if ( root.isValid() == false || root.reportUnknownAttributes( nullptr, 0, context ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "migration list must be a <SQLMigrationList> element without attributes", listPath } );
                 outListEntry.clear();
-                ValidationContext context( listPath );
                 for ( const XMLNode node : root.children() )
                 {
                     auto [entry, bEntryRead] = XMLFields::readProperties<SQLMigrationListEntry>( node, context );
@@ -156,7 +157,7 @@ namespace sw
                     return result;
                 for ( const AssetID& filePath : listFilePath )
                 {
-                    const string  fileName{ PathText::getFileNamePart( filePath.view() ) };
+                    const string  fileName{ PathUtil::getFileNamePart( filePath.view() ) };
                     MigrationFile file;
                     if ( parseFileName( fileName, file ) == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "migration file is not named NNNN_name.sql or NNNN_name.<driver>.sql", fileName } );
@@ -204,8 +205,8 @@ namespace sw
             // 방언 분기 파일이 있으면 공통 파일 대신 쓴다. 다른 드라이버의 방언 파일은 읽지 않는다.
             StringBuilder<constant::buffer::kMax256> driverFileName;
             driverFileName.appendFormat( "%#.%#.sql", stem, driverName );
-            const string driverPath = PathText::joinPath( folder, driverFileName.view() );
-            const string commonPath = PathText::joinPath( folder, commonFileName.view() );
+            const string driverPath = PathUtil::joinPath( folder, driverFileName.view() );
+            const string commonPath = PathUtil::joinPath( folder, commonFileName.view() );
             const bool   bHasDriver = AssetIO::hasAsset( AssetID{ driverPath } );
             if ( bHasDriver == false && AssetIO::hasAsset( AssetID{ commonPath } ) == false )
                 return unexpected( SQLMigrationRunnerInternal::makeError( ErrorKind::NotFound, "the migration has no common file and no file for the driver", file._version, driverName ) );
@@ -230,7 +231,7 @@ namespace sw
         for ( const AssetID& filePath : listFilePath )
         {
             SQLMigrationRunnerInternal::MigrationFile file;
-            if ( SQLMigrationRunnerInternal::parseFileName( PathText::getFileNamePart( filePath.view() ), file ) == false || file._driverName.empty() )
+            if ( SQLMigrationRunnerInternal::parseFileName( PathUtil::getFileNamePart( filePath.view() ), file ) == false || file._driverName.empty() )
                 continue; // 이름이 틀린 파일은 `loadMigrations` 가 오류로 멈춘다
             VectorUtil::addUnique( inoutListName, file._driverName );
         }

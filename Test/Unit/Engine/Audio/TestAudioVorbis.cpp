@@ -125,7 +125,7 @@ namespace
 SW_TEST_CASE( AudioVorbisTest, DecodesARealOggFile )
 {
     sw::vector<uint8> bytes;
-    SW_REQUIRE_TRUE( OGGTestFile::read( "Content/common/sounds/kenney_impact_sounds/footstep/footstep_concrete_000.ogg", bytes ) );
+    SW_REQUIRE_TRUE( OGGTestFile::read( "Content/common/resource/sounds/kenney/impact_sounds/footstep/footstep_concrete_000.ogg", bytes ) );
     SW_REQUIRE_TRUE( bytes.size() > 4 );
 
     sw::AudioPCM pcm;
@@ -142,7 +142,7 @@ SW_TEST_CASE( AudioVorbisTest, DecodesARealOggFile )
 SW_TEST_CASE( AudioVorbisTest, OpensACommentLargerThanOnePage )
 {
     sw::vector<uint8> source;
-    SW_REQUIRE_TRUE( OGGTestFile::read( "Content/common/sounds/kenney_impact_sounds/footstep/footstep_concrete_000.ogg", source ) );
+    SW_REQUIRE_TRUE( OGGTestFile::read( "Content/common/resource/sounds/kenney/impact_sounds/footstep/footstep_concrete_000.ogg", source ) );
     sw::AudioPCM expected;
     SW_REQUIRE_TRUE( sw::AudioVorbisDecoder::decode( source.data(), source.size(), expected ) );
 

@@ -27,11 +27,6 @@
 
 #include "Foundation/Object/GameObjectHandle.h"
 
-namespace sw::editor
-{
-    class AssetWriter;
-} // namespace sw::editor
-
 namespace sw
 {
     class GameObject;
@@ -41,6 +36,8 @@ namespace sw
 
 namespace sw::editor
 {
+    class AssetWriter;
+
     class EditorDocument;
 
     /**
@@ -50,7 +47,7 @@ namespace sw::editor
     class MeshModifierEditorSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "MeshModifierEditorSubsystem" );
+        SW_SUBSYSTEM_NAME( "MeshModifierEditorSubsystem", MemoryTag::Editor );
 
         /** @brief 미리보기 선을 그릴 최대 삼각형 수입니다. 넘으면 고르게 건너뜁니다. */
         static constexpr size_t kMaxPreviewTriangleCount = 20000;

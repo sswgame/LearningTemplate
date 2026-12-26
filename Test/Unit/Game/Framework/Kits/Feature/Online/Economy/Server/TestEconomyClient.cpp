@@ -32,17 +32,21 @@ namespace
     struct EconomyTestReply
     {
         vector<LedgerBalance> _listBalance{};
+        vector<LedgerItem>    _listItem{};
+        float32               _maxWearPerReport{ 0.0f };
         EconomyResult         _result{ EconomyResult::Ok };
+        uint16                _wearErrorCode{ OnlineError::kOk }; ///< kOk 가 아니면 마모 보고가 이 공통 오류로 끝난다
     };
 
     /** @brief 서버 쪽 가짜 — 정해 둔 답으로 응답하고 받은 것을 기록합니다. */
     class FakeEconomyService final : public IOnlineServerService
     {
     public:
-        vector<EconomyRedeemRequest> _listRedeem{};
-        vector<NetIdempotencyKey>    _listKey{};
-        vector<uint16>               _listMethod{};
-        EconomyTestReply             _reply{};
+        vector<EconomyRedeemRequest>   _listRedeem{};
+        vector<EconomyWorkshopRequest> _listWear{};
+        vector<NetIdempotencyKey>      _listKey{};
+        vector<uint16>                 _listMethod{};
+        EconomyTestReply               _reply{};
 
         const OnlineProtocolEntry& getProtocol() const override { return EconomyProtocol::kOnlineEntry; }
         bool                       isAnonymousMethod( uint16 method ) const override
@@ -63,17 +67,46 @@ namespace
                 SW_EXPECT_TRUE( EconomyProtocol::MessageTypes::read( body, request ) == LayoutReadResult::Ok );
                 _listRedeem.push_back( request );
             }
-            respond( host, context );
+            if ( context._method == EconomyMethod::UseWorkshop::kID )
+                respondWear( host, context, body );
+            else
+                respond( host, context );
         }
 
     private:
+        /** @brief 마모 보고를 기록하고, 받아들이면 그 개체의 내구도를 깎아 돌려줍니다. */
+        void respondWear( OnlineServiceHost& host, const OnlineCallContext& context, BitReader& body )
+        {
+            EconomyWorkshopRequest request;
+            SW_EXPECT_TRUE( EconomyProtocol::MessageTypes::read( body, request ) == LayoutReadResult::Ok );
+            _listWear.push_back( request );
+            if ( _reply._wearErrorCode != OnlineError::kOk )
+            {
+                (void)host.respondError( context._token, _reply._wearErrorCode );
+                return;
+            }
+            EconomyWorkshopReply reply;
+            reply._result = _reply._result;
+            for ( LedgerItem& item : _reply._listItem )
+            {
+                const bool bWorn = item._assetID == request._assetID && reply._result == EconomyResult::Ok;
+                if ( bWorn == false )
+                    continue;
+                item._state._durability -= request._wear;
+                reply._item = item;
+            }
+            (void)host.respondReply<EconomyProtocol::MessageTypes>( context._token, reply );
+        }
+
         /** @brief 메서드의 응답 형식으로 답합니다. 진짜 서비스와 같은 규칙(`respondReply` — 스토어 대기는 기억하지 않는다)이다. */
         void respond( OnlineServiceHost& host, const OnlineCallContext& context ) const
         {
             if ( context._method == EconomyMethod::GetWallet::kID )
             {
                 EconomyWalletReply reply;
-                reply._listBalance = _reply._listBalance;
+                reply._listBalance      = _reply._listBalance;
+                reply._listItem         = _reply._listItem;
+                reply._maxWearPerReport = _reply._maxWearPerReport;
                 (void)host.respondReply<EconomyProtocol::MessageTypes>( context._token, reply );
             }
             else if ( context._method == EconomyMethod::Purchase::kID )
@@ -122,7 +155,7 @@ namespace
             SW_EXPECT_TRUE( _rig._clients.getClient( _clientIndex ).isReady() );
         }
 
-        void poll() { test::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
+        void poll() { test::OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
     };
 
     /** @brief 받은 답 하나입니다. 메서드마다 응답 형식이 달라 공통 칸만 옮겨 적는다. */
@@ -218,6 +251,39 @@ namespace
   <Item id="stone" category="Material" maxStack="10" weight="1"/>
   <Item id="arrow" category="Ammo" maxStack="20" weight="1"/>
 </ItemCatalog>)";
+    };
+
+    /** @brief 내구도 40 인 서버 장비 하나를 가진 계정과 그 가방입니다. 서버는 마모를 한 번에 10 까지 받는다. */
+    struct WearReportFixture
+    {
+        static constexpr uint64 kInstanceID = 0xab;
+
+        EconomyClientFixture _client{};
+        ItemCatalog          _catalog{};
+        Inventory            _bag{ _catalog, 2 };
+
+        WearReportFixture()
+        {
+            SW_EXPECT_TRUE( _catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" durability="40"/></ItemCatalog>)", "WearReportFixture" ) );
+            LedgerItem core;
+            core._assetID           = LedgerAssetID::parseOrEmpty( "item.core-00000000000000ab" );
+            core._state._durability = 40.0f;
+            EconomyTestReply& reply = _client._service._reply;
+            reply._listBalance.push_back( LedgerBalance{ core._assetID, 1 } );
+            reply._listItem.push_back( core );
+            reply._maxWearPerReport = 10.0f;
+            (void)_client._economy.call<EconomyMethod::GetWallet>( OnlineReplyDelegate<EconomyMethod::GetWallet>{} );
+            _client.poll();
+        }
+
+        /** @brief 서버 장비를 가방에 비춘 뒤 보이는 내구도입니다. */
+        float32 readShownDurability()
+        {
+            SW_EXPECT_EQUAL( 0, _client._economy.applyLedgerEquipment( _bag, nullptr ) );
+            const optional<int32> held = _bag.findFirstSlot( hashed_string( "core" ) );
+            SW_EXPECT_TRUE( held.has_value() );
+            return held.has_value() ? _bag.getSlot( *held )._durability : -1.0f;
+        }
     };
 } // namespace
 
@@ -482,6 +548,68 @@ SW_TEST_CASE( EconomyClientStateTest, BagWithoutEquipmentSkipsUnknownDefinitions
 
     SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( {}, listItem, true, bag, nullptr ) );
     SW_EXPECT_EQUAL( 4, bag.countEmptySlots() );
+}
+
+/** @brief [EconomyClientTest] 마모 보고가 일시 오류로 끝나면 같은 키 · 같은 본문으로 다시 보내고, 그사이 닳은 것은 새 키로 따로 간다. 원장에 적히기 전에도 보이는 내구도가 되돌아가지 않는다 */
+SW_TEST_CASE( EconomyClientTest, WearReportRetriesWithTheSameKey )
+{
+    WearReportFixture   rig;
+    FakeEconomyService& service = rig._client._service;
+    EconomyClient&      economy = rig._client._economy;
+    economy.reportWear( WearReportFixture::kInstanceID, 3.0f );
+    SW_EXPECT_NEAR( 37.0f, rig.readShownDurability(), 1.0e-4f );
+
+    service._reply._wearErrorCode = OnlineError::kUnavailable;
+    SW_EXPECT_TRUE( economy.flushWear() );
+    SW_EXPECT_FALSE( economy.flushWear() ); // 응답을 기다린다
+    rig._client.poll();
+    SW_REQUIRE_EQUAL( size_t( 1 ), service._listWear.size() );
+    economy.reportWear( WearReportFixture::kInstanceID, 2.0f );
+    SW_EXPECT_NEAR( 35.0f, rig.readShownDurability(), 1.0e-4f );
+
+    service._reply._wearErrorCode = OnlineError::kOk;
+    SW_EXPECT_TRUE( economy.flushWear() );
+    rig._client.poll();
+    rig._client.poll(); // 남은 것은 응답을 받은 뒤 이어 나간다
+    SW_REQUIRE_EQUAL( size_t( 3 ), service._listWear.size() );
+    SW_EXPECT_NEAR( 3.0f, service._listWear[1]._wear, 1.0e-4f );
+    SW_EXPECT_NEAR( 2.0f, service._listWear[2]._wear, 1.0e-4f );
+    SW_REQUIRE_EQUAL( size_t( 3 ), service._listKey.size() );
+    SW_EXPECT_TRUE( service._listKey[0] == service._listKey[1] );
+    SW_EXPECT_FALSE( service._listKey[1] == service._listKey[2] );
+    SW_EXPECT_NEAR( 35.0f, rig.readShownDurability(), 1.0e-4f );
+    SW_EXPECT_FALSE( economy.flushWear() );
+}
+
+/** @brief [EconomyClientTest] 서버 상한을 넘는 마모는 나눠 보낸다. 거절된 보고는 버려 원장의 내구도로 돌아가고, 갖지 않은 개체의 마모는 쌓지 않는다 */
+SW_TEST_CASE( EconomyClientTest, WearReportSplitsAndDropsRefused )
+{
+    WearReportFixture   rig;
+    FakeEconomyService& service = rig._client._service;
+    EconomyClient&      economy = rig._client._economy;
+    economy.reportWear( 0xcd, 5.0f );
+    SW_EXPECT_FALSE( economy.flushWear() );
+
+    economy.reportWear( WearReportFixture::kInstanceID, 25.0f );
+    SW_EXPECT_TRUE( economy.flushWear() );
+    for ( int32 round = 0; round < 3; ++round )
+    {
+        rig._client.poll();
+    }
+    SW_REQUIRE_EQUAL( size_t( 3 ), service._listWear.size() );
+    SW_EXPECT_NEAR( 10.0f, service._listWear[0]._wear, 1.0e-4f );
+    SW_EXPECT_NEAR( 10.0f, service._listWear[1]._wear, 1.0e-4f );
+    SW_EXPECT_NEAR( 5.0f, service._listWear[2]._wear, 1.0e-4f );
+    SW_EXPECT_NEAR( 15.0f, rig.readShownDurability(), 1.0e-4f );
+
+    service._reply._result = EconomyResult::LimitReached;
+    economy.reportWear( WearReportFixture::kInstanceID, 14.0f );
+    SW_EXPECT_TRUE( economy.flushWear() );
+    rig._client.poll();
+    rig._client.poll();
+    SW_EXPECT_EQUAL( size_t( 4 ), service._listWear.size() ); // 남은 4 도 버린다
+    SW_EXPECT_FALSE( economy.flushWear() );
+    SW_EXPECT_NEAR( 15.0f, rig.readShownDurability(), 1.0e-4f );
 }
 
 /** @brief [StorePurchaseFlowTest] 월 결제 한도: 딱 한도까지는 열고 1 원이라도 넘으면 막는다. 이번 달 금액을 모르면 막고, 한도가 없으면 언제나 연다 */

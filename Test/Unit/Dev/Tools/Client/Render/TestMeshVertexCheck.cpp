@@ -36,7 +36,7 @@ SW_TEST_CASE( MeshVertexCheckTest, FindsTheVertexWhoseNormalWasLost )
     SW_EXPECT_FALSE( MeshVertexCheck::findDifference( MeshVertexFormat::Packed, kVertexCount, listExpected.data(), listActual.data() ).has_value() );
 
     constexpr uint32 kLostVertex                           = 6;
-    const uint32     normalY                               = RHIMeshVertexStreams::computeAttributeOffset( kVertexCount ) + kLostVertex * constant::render::getMeshAttributeStride( MeshVertexFormat::Packed ) + 1u;
+    const uint32     normalY                               = RHIMeshVertexStreams::computeAttributeOffset( kVertexCount ) + kLostVertex * constant::render::MeshVertexTable::getMeshAttributeStride( MeshVertexFormat::Packed ) + 1u;
     listActual[normalY]                                    = 0;
     const optional<MeshVertexCheck::Difference> difference = MeshVertexCheck::findDifference( MeshVertexFormat::Packed, kVertexCount, listExpected.data(), listActual.data() );
     SW_REQUIRE_TRUE( difference.has_value() );

@@ -10,6 +10,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Process/Process.h"
 #include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -629,7 +630,6 @@ namespace sw
         {
             out.appendFormat( "  %#  %#\n", row._pFlag, row._pHelp );
         }
-        (void)std::fwrite( out.c_str(), 1, out.size(), stdout );
-        (void)std::fflush( stdout );
+        (void)Process::writeStandardOutput( out.view() ); // 사용법 글 — 못 쓰면 알릴 곳이 없다
     }
 } // namespace sw

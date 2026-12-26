@@ -124,7 +124,7 @@ SW_TEST_CASE( SceneStateHashTest, NameFoldIgnoresCase )
     SW_EXPECT_EQUAL( foldName( "StateHashHero" ), foldName( "statehashhero" ) );
     SW_EXPECT_TRUE( foldName( "StateHashHero" ) != foldName( "StateHashVillain" ) );
     Hasher fromText;
-    fromText.add( std::string_view( "STATEHASHHERO" ), TextCase::IgnoreCase ); // intern 하지 않은 글에서도 같은 값이다(`GameObjectHash::compute`)
+    fromText.add( string_view( "STATEHASHHERO" ), TextCase::IgnoreCase ); // intern 하지 않은 글에서도 같은 값이다(`GameObjectHash::compute`)
     SW_EXPECT_EQUAL( foldName( "StateHashHero" ), fromText.finish() );
     Hasher lowerBytes; // 정본 글자는 소문자 철자의 바이트다 — 이름 찾기용 해시(`getHash`)를 섞지 않는다
     lowerBytes.add( static_cast<uint32>( 13 ) );
@@ -217,7 +217,7 @@ SW_TEST_CASE( SceneStateHashTest, NanPositionIsIndependentOfCreationOrder )
 
 /**
  * @brief [SceneStateHashTest] 실행 중에 세운 파생 오브젝트(`GameObject::setTransient`)는 상태가 아니다 — 움직여도 해시가 그대로다
- * @details 외형 조립의 부품은 워커가 끝낸 프레임에 붙어 자리가 실행마다 달랐다(game.testbed.shooter_3d_slice 의 두 번 불러오기 해시). 표시를 지우면 진다.
+ * @details 외형 조립의 부품은 워커가 끝낸 프레임에 붙어 자리가 실행마다 달랐다(game.shooter_3d.shooter_3d_slice 의 두 번 불러오기 해시). 표시를 지우면 진다.
  */
 SW_TEST_CASE( SceneStateHashTest, TransientObjectsAreNotState )
 {
@@ -299,7 +299,7 @@ namespace
     bool changeLeafValue( const TypeRegistry& registry, const PropertyInfo& prop, const hashed_string& typeName, void* pValue )
     {
         // 내장 타입은 표(`ReflectBuiltins.xxx`)의 State 역할 · Layout 으로 바꾼다 — 상태 해시가 접는 길과 같은 칸이라 형식 이름을 따로 나열하지 않는다.
-        const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( typeName );
+        const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( typeName, registry );
         if ( builtinIndex != ReflectBuiltinIndex::kNone )
         {
             const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );

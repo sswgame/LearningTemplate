@@ -33,10 +33,10 @@ namespace sw::editor
         outListBreadcrumb.clear();
         const AbsolutePath root       = ContentBrowserBreadcrumbInternal::makeFolderPath( rootAbs );
         const AbsolutePath folder     = ContentBrowserBreadcrumbInternal::makeFolderPath( folderAbs );
-        const bool         bUnderRoot = root.empty() == false && PathText::isPathUnderRoot( root.str(), folder.str(), RootInclusion::IncludeRoot );
+        const bool         bUnderRoot = root.empty() == false && PathUtil::isPathUnderRoot( root.str(), folder.str(), RootInclusion::IncludeRoot );
         if ( bUnderRoot == false )
         {
-            outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ PathText::getFileNamePart( folder.str() ) }, folder } );
+            outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ PathUtil::getFileNamePart( folder.str() ) }, folder } );
             return;
         }
 
@@ -56,7 +56,7 @@ namespace sw::editor
     void ContentBrowserBreadcrumb::appendChildBreadcrumb( const AbsolutePath& childAbs, vector<ContentBrowserBreadcrumb>& inoutListBreadcrumb )
     {
         const AbsolutePath child = ContentBrowserBreadcrumbInternal::makeFolderPath( childAbs );
-        inoutListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ PathText::getFileNamePart( child.str() ) }, child } );
+        inoutListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ PathUtil::getFileNamePart( child.str() ) }, child } );
     }
 
     ContentBrowserFolderCache::ContentBrowserFolderCache( ContentBrowserFolderScanFunction pfnScan )
@@ -67,7 +67,7 @@ namespace sw::editor
 
     const vector<AbsolutePath>& ContentBrowserFolderCache::acquireChildFolders( const AbsolutePath& folderAbs )
     {
-        const string key = PathText::normalizePath( PathText::trimTrailingSlashes( folderAbs.str() ) ).str();
+        const string key = PathUtil::normalizePath( PathUtil::trimTrailingSlashes( folderAbs.str() ) ).str();
         const auto   it  = _mapChildFolder.find( key );
         if ( it != _mapChildFolder.end() )
             return *it->second;

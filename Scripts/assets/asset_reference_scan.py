@@ -11,7 +11,7 @@ GUID 로 적은 참조(`guid:<32자>`)는 색인을 짓는 쪽(`App --check-asse
 - 있음 판정은 스테이지(인덱스) 기준이다. 커밋하지 않은 파일은 없는 것으로 본다(작업 트리에만 있는 파일을 가리킨 커밋은 다른 체크아웃에서 끊긴다).
   임포트 산출물은 원본과 같은 콘텐츠 경로에 커밋한다. 원본 `.meta` 산출물 표에 오른 이름도 있는 것으로 친다(`open_index_outputs`). 원본이 있다는 것만으로는 치지 않는다.
 - 검사 범위는 인덱스의 모든 참조 파일(Content 의 글 에셋 + `_listCMakeFile`)이다 — 지우거나 옮긴 에셋을 가리키던 다른 파일(역참조)도 같은 판정에서 잡힌다.
-  참조 파일마다 뽑은 경로는 블롭 id 키 색인(`index_cache`)에 두어 커밋마다 바뀐 파일만 다시 읽는다. 저장소가 깨끗해야 하므로(ctest 가 지킨다) 걸린 것은 모두 이 커밋이 고칠 몫이다.
+  참조 파일마다 뽑은 경로는 블롭 id 키 색인(`repo_index`)에 두어 커밋마다 바뀐 파일만 다시 읽는다. 저장소가 깨끗해야 하므로(ctest 가 지킨다) 걸린 것은 모두 이 커밋이 고칠 몫이다.
 """
 
 from __future__ import annotations
@@ -23,14 +23,15 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Iterable, Iterator
+from typing import Callable, Iterable, Iterator, Mapping
 
 from common.config_file import require_config, require_value
-from common.content_roots import SCRATCH, load_domain_roles
+from common.content_layout import SCRATCH, load_domain_roles
 from common.git import get_main_working_tree, list_tracked_files, read_blobs
 from common.project_constants import DIR_CONFIG, FILE_ASSET_REFERENCE_FIELD_TABLE
-from common.script_read_keys import ScriptMember
-from assets.asset_guid import ASSET_FOLDERS, CONTENT_ROOTS, GUID_REFERENCE_PREFIX, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, open_index_outputs
+from common.key_tables import ScriptMember
+from assets.asset_guid import (GUID_REFERENCE_PREFIX, LAYOUT, META_EXTENSION, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, open_index_outputs,
+                               parse_meta)
 
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
 ConfigField = ScriptMember.AssetReferenceFieldsConfig     # 설정의 칸 이름(C++ `AssetReferenceFields.h` 의 멤버)
@@ -38,14 +39,13 @@ PatternField = ScriptMember.AssetReferenceConfigPattern
 GENERATED_PATH = FILE_ASSET_REFERENCE_FIELD_TABLE   # 리플렉션 파서가 낸 경로 칸 표 — 빌드(Scripts/generators/asset_reference_field_list.py)가 쓴다
 MISSING_TABLE_MESSAGE = f"경로 칸 표 {GENERATED_PATH} 가 없다 — 빌드가 만든다(cmake --build --preset Ninja-Debug, 워크트리는 메인 작업 폴더의 것을 읽는다)"
 # 경로 낱말을 가르는 글자(값 하나에 경로 여럿 — 쉼표 · 세미콜론 · 공백). 경로 안에는 오지 않는다(에셋 이름 규칙 `[a-z0-9_.-/]`).
-TOKEN_SEPARATORS = ",; \t\r\n#()="  # `( ) =` 는 명령 글 안의 경로(`object.spawn(prefab=<경로>)`)를 가른다. `#` 뒤는 파일 안의 항목 id 다(`_base="common/data/common.items.xml#helmet_knight"`)
+TOKEN_SEPARATORS = ",; \t\r\n#()='"  # `( ) =` 는 명령 글 안의 경로(`object.spawn(prefab=<경로>)`)를 가른다. `#` 뒤는 파일 안의 항목 id 다(`_base="common/definitions/catalogs/common.items.xml#helmet_knight"`). `'` 는 로그 글이 경로를 감싼 따옴표다(`contains="'<경로>' (2 emitters)"`)
 # 이 글자가 든 낱말은 경로가 아니라 틀이다(`{bind:…}` · CMake `${…}` · 와일드카드).
 TEMPLATE_CHARACTERS = "{}$*%<>"
 
 
-ASSET_FOLDER_PREFIXES = tuple(folder.lower() + "/" for folder in ASSET_FOLDERS)
-
 ENGINE_CONFIG_PREFIXES = (f"{DIR_CONFIG}/Engine/", f"{DIR_CONFIG}/Platform/")   # `EngineConfig` 의 바탕 · 플랫폼 층
+
 
 PATTERN_ASSET_ID = "AssetID"                 # 에셋 id 패턴(뿌리 칸이 있으면 그 글 뒤) — 맞는 에셋이 있어야 하고 옮기기가 고친다
 PATTERN_DOMAIN_RELATIVE = "DomainRelative"   # 도메인(`engine` · `game`) 뒤 경로 패턴 — 어느 도메인에서든 맞으면 된다. 도메인마다 닿아 옮기기가 고치지 않는다
@@ -75,7 +75,7 @@ class FieldConfig:
     list_imported: tuple[ImportedFolder, ...]
     list_cmake_file: tuple[str, ...]
     list_cmake_argument: tuple[str, ...]
-    list_tag_attribute: tuple[str, ...]   # `<요소>.<속성>` 꼴. 리플렉션 칸이 아닌데 경로를 담는 속성(시나리오 `Launch.value`, 값이 전역 변수라 형식이 없다)
+    list_tag_attribute: tuple[str, ...]   # `<요소>.<속성>` 꼴. 리플렉션 칸이 아닌데 참조(`guid:` · 경로)를 담는 속성(시나리오 `Launch.value`, 값이 전역 변수라 형식이 없다)
     list_config_file: tuple[str, ...]   # 경로 칸(리플렉션 표)을 훑는 설정 JSON 의 저장소 기준 패턴
     list_config_pattern: tuple[ConfigPattern, ...]
     list_write_target_field: tuple[str, ...]   # 값이 쓰는 자리(산출물 폴더 · 저장 파일)인 경로 칸 — 옮기기는 고치지만 있는지는 보지 않는다
@@ -126,7 +126,7 @@ def load_config(project_root: Path) -> FieldConfig:
         raise ValueError(f"{CONFIG_PATH}: {ConfigField._listConfigPattern} 의 {PatternField._kind} {list_bad_kind} 는 {PATTERN_KINDS} 가운데 하나여야 한다")
     # 작업 도메인은 경로지만 실행마다의 사본이라 있는지 보지 않는다. 이름은 도메인 역할 표가 정한다(C++ `AssetReferenceFields::load` 와 같다).
     scratch_domain = load_domain_roles(project_root)[SCRATCH]
-    return FieldConfig((*require_value(document, ConfigField._listDomain, list, config_path), scratch_domain), (*require_value(document, ConfigField._listUncheckedDomain, list, config_path), scratch_domain),
+    return FieldConfig((*LAYOUT.reference_domains, scratch_domain), (*require_value(document, ConfigField._listUncheckedDomain, list, config_path), scratch_domain),
                        tuple(require_value(document, ConfigField._listTextExtension, list, config_path)), frozenset(set_field), rules.list_imported,
                        tuple(require_value(document, ConfigField._listCMakeFile, list, config_path)), tuple(require_value(document, ConfigField._listCMakeArgument, list, config_path)),
                        tuple(require_value(document, ConfigField._listTagAttribute, list, config_path)), tuple(require_value(document, ConfigField._listConfigFile, list, config_path)), list_config_pattern,
@@ -319,12 +319,12 @@ def is_checked_path(asset_id: str, config: FieldConfig) -> bool:
 
 
 def is_referrer(relative_path: str, config: FieldConfig) -> bool:
-    """참조를 훑는 파일인지 — Content · Content_Dev 의 글 에셋(사본 도메인 밖)과 CMake 파일. 임포터가 참조를 맞추는 산출물은 `list_referrers` 가 뺀다."""
+    """참조를 훑는 파일인지 — 배포 · 개발 전용 콘텐츠의 글 에셋(사본 도메인 밖)과 CMake 파일. 임포터가 참조를 맞추는 산출물은 `list_referrers` 가 뺀다."""
     normalized = relative_path.replace("\\", "/")
     if normalized in config.list_cmake_file or is_config_referrer(normalized, config):
         return True
     lowered = normalized.lower()
-    if not lowered.startswith(ASSET_FOLDER_PREFIXES) or not lowered.endswith(config.list_text_extension):
+    if not lowered.endswith(config.list_text_extension) or not LAYOUT.is_asset_path(lowered):
         return False
     if lowered.rsplit("/", 1)[-1] == REDIRECT_FILE_NAME:
         return False   # 리다이렉트 표는 저장된 기록의 옛 경로를 적는 글이다 — 참조가 아니다(`from` 은 다른 형식의 경로 칸 이름이기도 하다, C++ `AssetReferenceFields::isReferrer` 와 같다)
@@ -340,12 +340,20 @@ def list_referrers(list_index: Iterable[str], config: FieldConfig, set_output_id
     return [path for path in list_index if is_referrer(path, config) and (find_asset_id(path) or "").lower() not in set_generated]
 
 
+@functools.cache
+def _collect_tag_attribute_names(list_tag_attribute: tuple[str, ...]) -> frozenset[str]:
+    """글 칸(`<요소>.<속성>`)의 속성 이름 — 참조의 칸 이름(`Reference.field`)은 속성 이름이다."""
+    return frozenset(entry.rpartition(".")[2] for entry in list_tag_attribute)
+
+
 def needs_guid_reference(relative_path: str, field: str, config: FieldConfig) -> bool:
     """
-    @p relative_path 의 칸 @p field 가 곁 `.meta` 있는 에셋을 `guid:` 로 적어야 하는 자리인지 — 리플렉션 경로 칸(`AssetRef` · `DataPath`)이면 그렇다.
-    글 칸(`_listTagAttribute`)과 CMake 인자는 값을 글 그대로 써서 GUID 를 풀지 못하고, 엔진 설정은 에셋 색인을 짓는 값(`_listAssetSearchPriority`)을 들어 색인보다 먼저 읽는다. 쓰는 자리 칸은 에셋을 가리키지 않는다.
+    @p relative_path 의 칸 @p field 가 곁 `.meta` 있는 에셋을 `guid:` 로 적어야 하는 자리인지 — 리플렉션 경로 칸(`AssetRef` · `DataPath`)과 글 칸(`_listTagAttribute`)이 그렇다.
+    글 칸의 `guid:` 는 값을 받는 쪽(전역 변수 `GlobalAssetPath` · 개발 명령 `readAssetArgument` · `ExpectLog`)이 푼다. CMake 인자는 값을 글 그대로 넘기고,
+    엔진 설정은 에셋 색인을 짓는 값(`_listAssetSearchPriority`)을 들어 색인보다 먼저 읽는다. 쓰는 자리 칸은 에셋을 가리키지 않는다.
     """
-    return field in config.set_field and field not in config.list_write_target_field and not relative_path.startswith(ENGINE_CONFIG_PREFIXES)
+    is_reference_field = field in config.set_field or field in _collect_tag_attribute_names(config.list_tag_attribute)
+    return is_reference_field and field not in config.list_write_target_field and not relative_path.startswith(ENGINE_CONFIG_PREFIXES)
 
 
 def find_path_reference_problems(map_reference: dict[str, list[Reference]], map_guid: dict[str, str], config: FieldConfig) -> list[str]:
@@ -353,6 +361,18 @@ def find_path_reference_problems(map_reference: dict[str, list[Reference]], map_
     return [f"{relative_path}:{reference.line}: {reference.field} = '{reference.path}' — 곁 .meta 가 있는 에셋은 '{GUID_REFERENCE_PREFIX}{map_guid[reference.path]}' 로 적는다"
             for relative_path, list_reference in map_reference.items() for reference in list_reference
             if reference.path in map_guid and needs_guid_reference(relative_path, reference.field, config)]
+
+
+def rewrite_path_references(relative_path: str, text: str, map_guid: Mapping[str, str], config: FieldConfig) -> tuple[str, int]:
+    """
+    파일 하나의 글에서 곁 `.meta` 가 있는 에셋(@p map_guid: 소문자 에셋 id → GUID)을 경로로 적은 참조를 `guid:<32자>` 로 고쳐 씁니다. 반환은 (글, 고친 수).
+    고치는 자리는 `find_path_reference_problems` 가 알리는 자리와 같다(같은 뽑기 · 같은 `needs_guid_reference`). 칸 밖의 글은 그대로다.
+    """
+    list_edit = [(reference.start, reference.end, GUID_REFERENCE_PREFIX + map_guid[reference.path]) for reference in extract_references(relative_path, text, config)
+                 if reference.path in map_guid and needs_guid_reference(relative_path, reference.field, config)]
+    for start, end, rewritten in sorted(list_edit, reverse=True):
+        text = text[:start] + rewritten + text[end:]
+    return text, len(list_edit)
 
 
 def is_config_referrer(relative_path: str, config: FieldConfig) -> bool:
@@ -428,7 +448,7 @@ def _list_entries(relative_path: str, config: FieldConfig) -> list[ConfigPattern
 def extract_config_patterns(relative_path: str, text: str, config: FieldConfig) -> list[list]:
     """
     설정 파일 하나에서 검사할 패턴을 `[키 길, 패턴, 안이어야 하는 패턴 목록 또는 None, 도메인 기준인가]` 줄로 뽑습니다.
-    `_bMayMatchNothing` 칸과 파일 이름 패턴(`FileName`)은 빼고, 줄은 JSON 으로 쓸 수 있는 값이라 린트 색인(`index_cache`)에 그대로 둔다. 판정은 `_find_unmatched` 다.
+    `_bMayMatchNothing` 칸과 파일 이름 패턴(`FileName`)은 빼고, 줄은 JSON 으로 쓸 수 있는 값이라 린트 색인(`repo_index`)에 그대로 둔다. 판정은 `_find_unmatched` 다.
     """
     list_entry = [entry for entry in _list_entries(relative_path, config) if not entry.may_match_nothing and entry.kind != PATTERN_FILE_NAME]
     if not list_entry:
@@ -446,6 +466,12 @@ def extract_config_patterns(relative_path: str, text: str, config: FieldConfig) 
     return list_row
 
 
+def _strip_domain(asset_id: str) -> str:
+    """도메인 아래 경로. 콘텐츠 도메인이 아니면 첫 마디만 뗀다."""
+    parts = LAYOUT.split_asset_id(asset_id)
+    return parts.relative if parts is not None else asset_id.partition("/")[2]
+
+
 def _find_unmatched(list_row: Iterable[list], assets: AssetSet, config: FieldConfig) -> list[tuple[str, str]]:
     """
     `extract_config_patterns` 의 줄 가운데 맞는 에셋이 없는 패턴을 `(키 길, 패턴 소문자)` 로 냅니다.
@@ -456,7 +482,7 @@ def _find_unmatched(list_row: Iterable[list], assets: AssetSet, config: FieldCon
     out: list[tuple[str, str]] = []
     for key_path, pattern, list_within, is_domain_relative in list_row:
         if is_domain_relative and set_domain_relative is None:
-            set_domain_relative = {owner_id.partition("/")[2] for owner_id in set_owner_id if "/" in owner_id}
+            set_domain_relative = {_strip_domain(owner_id) for owner_id in set_owner_id if "/" in owner_id}
         set_candidate = set_domain_relative if is_domain_relative else set_owner_id
         list_within_match = [_compile_path_pattern(within) for within in list_within] if list_within is not None else None
         matches = _compile_path_pattern(pattern)
@@ -518,8 +544,9 @@ def find_undeclared_path_values(relative_path: str, text: str, config: FieldConf
         value = text[start:end]
         lowered = value.replace("\\", "/").lower()
         # 경로 · 패턴에는 빈칸이 오지 않는다(에셋 이름 규칙) — 설명 글(`$schema_note`)의 `*` 는 패턴이 아니다.
-        # 원본 뿌리의 id(`raw/…`)도 경로다 — 참조 도메인 목록(`_listDomain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(L7 의 모델 임포트 규칙).
-        is_domain_path = any(lowered.startswith(domain + "/") for domain in config.list_domain) or any(lowered.startswith(root.domain + "/") for root in CONTENT_ROOTS if root.domain)
+        # 원본 id(`raw/…`)도 경로다 — 참조 도메인 목록(`list_domain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(L7 의 모델 임포트 규칙).
+        # 도메인 이름뿐인 `dev/<도메인>` · `dev/dlc`(에셋 검색 목록)는 에셋을 가리키지 않는다.
+        is_domain_path = lowered.removeprefix(LAYOUT.development_domain + "/") not in LAYOUT.reference_domains and any(lowered.startswith(domain + "/") for domain in (*config.list_domain, LAYOUT.source_domain))
         is_path_shape = not any(character.isspace() for character in value) and (is_domain_path or "*" in value)
         if is_path_shape and key_path.rsplit(".", 1)[-1] not in config.set_field and key_path not in set_declared:
             out.append((key_path, value))
@@ -582,7 +609,7 @@ def rewrite_config_patterns(relative_path: str, text: str, list_rule: list[tuple
 def read_staged_texts(project_root: Path, list_relative_path: list[str]) -> dict[str, str]:
     """
     커밋하는 인덱스의 글(`:경로`). 범위의 파일은 인덱스에 있으므로 못 읽으면 멈춘다(건너뛰면 검사 없이 지나간다).
-    `index_cache.read_index_blobs` 와 다르다: 그쪽은 작업 트리 바이트를 대신하려고 체크아웃이 바꾸는 파일 · 못 읽은 파일을 빼고, 이쪽은 커밋할 글 전부다.
+    `repo_index.read_index_blobs` 와 다르다: 그쪽은 작업 트리 바이트를 대신하려고 체크아웃이 바꾸는 파일 · 못 읽은 파일을 빼고, 이쪽은 커밋할 글 전부다.
     """
     map_blob = read_blobs(project_root, [f":{path}" for path in list_relative_path])
     list_missing = [path for path in list_relative_path if map_blob[f":{path}"] is None]
@@ -624,6 +651,31 @@ def collect_undeclared_problems(map_row: dict[str, list]) -> list[str]:
     """설정 파일들의 선언 밖 경로 모양 칸(`find_undeclared_path_values`)을 `파일: 키 길 = '값'` 으로 모읍니다."""
     return [f"{relative_path}: {key_path} = '{value}' 는 에셋 경로 · 패턴 모양인데 선언 밖 칸이다 — 리플렉션 경로 칸(AssetRef · DataPath)으로 두거나 {CONFIG_PATH} 의 {ConfigField._listConfigPattern} 에 적는다"
             for relative_path, list_row in map_row.items() for key_path, value in list_row]
+
+
+def rewrite_worktree_path_references(project_root: Path) -> tuple[int, int]:
+    """
+    작업 트리의 참조 파일에서 곁 `.meta` 가 있는 에셋을 경로로 적은 참조를 `guid:` 로 고쳐 씁니다(`asset-ids --rewrite-references`). 반환은 (고친 참조 수, 고친 파일 수).
+    바이트로 읽고 써서 줄 끝(CRLF · LF)과 BOM 을 그대로 둔다. 정체성은 작업 트리의 곁 `.meta` 에서 읽는다 — 산출물 표의 줄(곁 `.meta` 없는 산출물)은 경로로 적어도 되므로 고치지 않는다.
+    """
+    config = load_config(project_root)
+    rules = load_rules(project_root)
+    list_index = [path for path in list_tracked_files(project_root) if (project_root / path).is_file()]
+    map_guid: dict[str, str] = {}
+    for path in list_index:
+        asset_id = find_asset_id(path) or ""
+        meta = parse_meta((project_root / path).read_text(encoding="utf-8")) if asset_id.endswith(META_EXTENSION) else None
+        if meta is not None:
+            map_guid[asset_id[:-len(META_EXTENSION)].lower()] = meta[0]
+    reference_count = file_count = 0
+    for path in list_referrers(list_index, config, open_index_outputs(project_root, rules).summary, rules):
+        text = (project_root / path).read_bytes().decode("utf-8")
+        rewritten, count = rewrite_path_references(path, text, map_guid, config)
+        if count:
+            (project_root / path).write_bytes(rewritten.encode("utf-8"))
+            reference_count += count
+            file_count += 1
+    return reference_count, file_count
 
 
 def find_working_tree_reference_problems(project_root: Path) -> list[str]:

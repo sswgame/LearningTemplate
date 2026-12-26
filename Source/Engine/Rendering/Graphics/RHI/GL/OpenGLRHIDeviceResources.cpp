@@ -50,7 +50,7 @@ namespace sw
             GLenum _pixelType;
         };
 
-        constexpr auto kArrFormatRow = makeKeyedEnumTable<RHIFormat, OpenGLFormatRow>( {
+        constexpr auto kArrFormatRow = EnumArray<RHIFormat, OpenGLFormatRow>::makeKeyed( {
             {       RHIFormat::R8G8B8A8_UNORM,                         { GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE }},
             {       RHIFormat::B8G8R8A8_UNORM,                         { GL_RGBA8, GL_BGRA, GL_UNSIGNED_BYTE }},
             // half 는 GL_HALF_FLOAT 다. GL_FLOAT 로 두면 GL 이 픽셀당 16 바이트를 읽고 쓰는데 엔진이 잡아 둔 버퍼는
@@ -567,15 +567,22 @@ namespace sw
         const OpenGLFormatRow& formatRow        = getFormatRow( desc._format );
         const GLenum           glInternalFormat = formatRow._internalFormat;
         const bool             bDepth           = desc._bIsDepthStencil || desc._format == RHIFormat::D24_UNORM_S8_UINT;
+        const bool             bMultisample     = desc._sampleCount > 1; // 밉 하나 · 면 하나의 Texture2D 뿐이다(`isSampleCountValid`)
+        const GLenum           surfaceTarget    = bMultisample ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D;
         const GLenum           target           = ( desc._dimension == RHITextureDimension::TextureCube )    ? GL_TEXTURE_CUBE_MAP
                                                 : ( desc._dimension == RHITextureDimension::Texture2DArray ) ? GL_TEXTURE_2D_ARRAY
-                                                                                                             : GL_TEXTURE_2D;
+                                                                                                             : surfaceTarget;
 
         GLuint glTexture{ 0 };
         glGenTextures( 1, &glTexture );
         glBindTexture( target, glTexture );
 
-        if ( target == GL_TEXTURE_2D_ARRAY )
+        if ( bMultisample )
+        {
+            // 샘플 자리를 고정한다 — 색 첨부와 깊이 첨부의 자리 설정이 다르면 FBO 가 불완전하다. https://registry.khronos.org/OpenGL-Refpages/gl4/html/glTexStorage2DMultisample.xhtml
+            glTexStorage2DMultisample( target, static_cast<GLsizei>( desc._sampleCount ), glInternalFormat, static_cast<GLsizei>( desc._width ), static_cast<GLsizei>( desc._height ), GL_TRUE );
+        }
+        else if ( target == GL_TEXTURE_2D_ARRAY )
         {
             glTexStorage3D( GL_TEXTURE_2D_ARRAY, static_cast<GLsizei>( mipLevels ), glInternalFormat, static_cast<GLsizei>( desc._width ),
                             static_cast<GLsizei>( desc._height ), static_cast<GLsizei>( desc._arraySize ) );
@@ -592,7 +599,8 @@ namespace sw
                           0, formatRow._pixelFormat, formatRow._pixelType, nullptr );
         }
 
-        if ( bDepth )
+        // 멀티샘플 텍스처는 샘플러 매개변수를 받지 않는다(GL_INVALID_ENUM).
+        if ( bDepth && bMultisample == false )
         {
             glTexParameteri( target, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
             glTexParameteri( target, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
@@ -601,7 +609,7 @@ namespace sw
             glTexParameteri( target, GL_TEXTURE_COMPARE_MODE, GL_NONE );
             glTexParameteri( target, GL_DEPTH_STENCIL_TEXTURE_MODE, GL_DEPTH_COMPONENT );
         }
-        else
+        else if ( bMultisample == false )
         {
             const GLint minFilter = ( mipLevels > 1 ) ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR;
             glTexParameteri( target, GL_TEXTURE_MIN_FILTER, minFilter );
@@ -898,8 +906,9 @@ namespace sw
             return 0;
         // 모르는 형식을 올리면 GL_INVALID_ENUM(디버그 출력 오류)이라 먼저 거른다. 아는 형식인데 드라이버가 거절하면 오류 없이 LINK_STATUS 만 false 다.
         // https://registry.khronos.org/OpenGL/extensions/ARB/ARB_get_program_binary.txt
-        GLuint program{ 0 };
-        GLint  isLinked{ GL_FALSE };
+        const MonotonicNanoseconds loadStart = MonotonicClock::now();
+        GLuint                     program{ 0 };
+        GLint                      isLinked{ GL_FALSE };
         if ( VectorUtil::contains( _listProgramBinaryFormat, binaryFormat ) )
         {
             program = glCreateProgram();
@@ -910,6 +919,7 @@ namespace sw
         if ( isLinked == GL_TRUE )
         {
             ++_programCachedCount;
+            _programCachedTime += MonotonicClock::now() - loadStart;
             return program;
         }
         if ( program != 0 )

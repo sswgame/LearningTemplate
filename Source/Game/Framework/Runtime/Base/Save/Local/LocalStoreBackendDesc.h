@@ -70,9 +70,9 @@ namespace sw
     {
     public:
         /** @param pBackendName 설정 `_backend` 에 쓰는 이름(정적 문자열) */
-        LocalStoreFactoryRegistration( const utf8* pBackendName, LocalStoreBackendCreateSignature& createFunction, SourceLocation site = SourceLocation::current() )
+        LocalStoreFactoryRegistration( const utf8* pBackendName, LocalStoreBackendCreateSignature& createFunction, source_location site = source_location::current() )
             : _backend{ pBackendName, &createFunction }
-            , _registrar{ &_backend, &NamedEntryRegistry<LocalStoreBackendDesc>::subscribeEntry, site }
+            , _autoRegister{ &_backend, &NamedEntryRegistry<LocalStoreBackendDesc>::subscribeEntry, site }
         {
         }
 
@@ -80,7 +80,7 @@ namespace sw
         LocalStoreFactoryRegistration& operator=( const LocalStoreFactoryRegistration& ) = delete;
 
     private:
-        LocalStoreBackendDesc                         _backend;   ///< 표에 오르는 줄(이 등록과 수명이 같다)
-        StaticRegistrar<const LocalStoreBackendDesc*> _registrar; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
+        LocalStoreBackendDesc                            _backend;      ///< 표에 오르는 줄(이 등록과 수명이 같다)
+        StaticAutoRegister<const LocalStoreBackendDesc*> _autoRegister; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
     };
 } // namespace sw

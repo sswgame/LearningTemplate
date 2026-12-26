@@ -149,7 +149,7 @@ namespace sw
         const TileWarp* pWarp = _pTileMap->findWarp( _tile._x, _tile._y );
         if ( pWarp != nullptr )
         {
-            _pendingWarpMap      = pWarp->_targetMap;
+            _pendingWarpMap      = pWarp->_targetMap.path();
             _pendingWarpSpawn._x = pWarp->_targetTileX;
             _pendingWarpSpawn._y = pWarp->_targetTileY;
             _bWarpPending        = SW_TRUE;

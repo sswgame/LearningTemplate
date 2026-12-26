@@ -21,9 +21,12 @@ namespace sw
             /** @brief 등록된 코덱 표입니다. 번호 순서입니다. */
             static const EnumArray<AnimationCodecID, const IAnimationCodec*>& getCodecTable()
             {
-                static const auto s_arrCodec = makeKeyedEnumTable<AnimationCodecID, const IAnimationCodec*>( {
-                    {AnimationCodecID::Raw, &RawAnimationCodec::getInstance()},
-                    {AnimationCodecID::ACL, &ACLAnimationCodec::getInstance()},
+                // 코덱은 상태가 없다 — 표가 인스턴스를 든다(코덱마다 정적 접근자를 두지 않는다).
+                static const RawAnimationCodec s_rawCodec;
+                static const ACLAnimationCodec s_aclCodec;
+                static const auto              s_arrCodec = EnumArray<AnimationCodecID, const IAnimationCodec*>::makeKeyed( {
+                    {AnimationCodecID::Raw, &s_rawCodec},
+                    {AnimationCodecID::ACL, &s_aclCodec},
                 } );
                 return s_arrCodec;
             }

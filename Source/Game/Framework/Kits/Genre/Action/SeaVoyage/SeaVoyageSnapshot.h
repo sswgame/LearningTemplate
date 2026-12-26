@@ -98,7 +98,9 @@ namespace sw
         static constexpr uint32 kMaxBalls = 64;
 
         PROPERTY()
-        uint32 _tick{ 0 };
+        uint32 _tick{ 0 }; ///< 보낸 차례
+        PROPERTY()
+        uint32 _serverTick{ 0 }; ///< 보낸 때의 월드 서버 틱(`SceneNetContextSubsystem::getServerTick`). 받은 쪽이 이 시각으로 배와 갑판 위의 사람을 잇는다
         PROPERTY()
         SeaShipSnapshot _player{};
         PROPERTY()
@@ -127,6 +129,10 @@ namespace sw
         uint8 _bDiving{ SW_FALSE };
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bBiting{ SW_FALSE };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bOtherWalking{ SW_FALSE }; ///< 받는 선원이 아닌 사람의 걷기가 지금 플레이어를 움직인다. 아래와 함께 연결마다 다르다(`SeaVoyageGameModeComponent::writeCrewReply`)
+        PROPERTY()
+        uint32 _inputAck{ 0 }; ///< 플레이어의 자리가 치른, 받는 선원의 예측 틱(`NetInputAck::computeTick`). 0 은 아직 그 선원의 조작을 받지 않았다
     };
 
     /**
@@ -138,7 +144,10 @@ namespace sw
     struct SeaCrewInput
     {
         REFLECT_BODY();
+        static constexpr float32 kStickStep = 0.05f; ///< 축 네 칸의 `Step`
 
+        PROPERTY()
+        uint32 _tick{ 0 }; ///< 보낸 때의 예측 틱(`NetSelfPose::getTick`). 호스트는 자리와 함께 돌려주기만 한다
         PROPERTY( Step = 0.05, Min = -1, Max = 1 )
         float32 _walkX{ 0.0f };
         PROPERTY( Step = 0.05, Min = -1, Max = 1 )
@@ -170,10 +179,13 @@ namespace sw
             const float32 length = stick.getLength();
             return length > 1.0f ? stick * ( 1.0f / length ) : stick;
         }
+        /** @brief 축을 잡고 있으면 true 입니다. */
+        static bool isStickHeld( const float2& stick ) { return stick.getLengthSquared() > MathUtil::kEpsilon; }
         /** @brief 호스트 조작이 있으면 그것, 없으면 선원 조작입니다. */
-        static float2 mergeStick( const float2& local, const float2& crew ) { return local.getLengthSquared() > MathUtil::kEpsilon ? local : crew; }
+        static float2 mergeStick( const float2& local, const float2& crew ) { return isStickHeld( local ) ? local : crew; }
 
-        float2 getWalk() const { return float2{ _walkX, _walkY }; }
+        /** @brief 호스트가 쓰는 걷기입니다(양자화한 축을 다시 자른 값). 자기 몸 예측이 호스트와 같은 값으로 걷습니다. */
+        float2 computeWalk() const { return clampStick( float2{ MathUtil::round( _walkX / kStickStep ) * kStickStep, MathUtil::round( _walkY / kStickStep ) * kStickStep } ); }
         float2 getHelm() const { return float2{ _helmX, _helmY }; }
         /** @brief 한 번짜리 명령이나 돛 조정이 있으면 true 입니다. */
         bool hasCommand() const { return ( _bAttack | _bFire | _bDock | _bDive | _bFish | _bUpgrade | _bAnchor ) != 0 || _trimDelta != 0.0f; }

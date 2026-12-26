@@ -8,8 +8,6 @@
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
-#include <cstring>
-
 namespace sw
 {
     namespace
@@ -106,7 +104,7 @@ namespace sw
         uint32 magic = 0;
         if ( bytes.size() < sizeof( XMLBinaryHeader ) )
             return false;
-        std::memcpy( &magic, bytes.data(), sizeof( magic ) );
+        Memory::copy( &magic, bytes.data(), sizeof( magic ) );
         return magic == kFormat._tag;
     }
 

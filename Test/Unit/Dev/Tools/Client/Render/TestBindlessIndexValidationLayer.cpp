@@ -7,7 +7,7 @@
  */
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Delegate/DecoratorChain.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
@@ -18,9 +18,8 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-
-#include <thread>
 
 namespace sw
 {
@@ -185,10 +184,10 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, ConcurrentReportsLogOnce )
     const hashed_string passName{ "ShadowAtlas" };
     const hashed_string field{ "g_ShadowMapIndex" };
     atomic<uint32>      failCount{ 0 };
-    vector<std::thread> listThread;
+    vector<thread> listThread;
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        listThread.emplace_back( [this, &device, &failCount, &passName, &field]()
+        listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [this, &device, &failCount, &passName, &field]()
         {
             for ( uint32 repeat = 0; repeat < 64; ++repeat )
             {
@@ -197,9 +196,9 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, ConcurrentReportsLogOnce )
             }
         } );
     }
-    for ( std::thread& thread : listThread )
+    for ( thread& worker : listThread )
     {
-        thread.join();
+        worker.join();
     }
 
     SW_EXPECT_EQUAL( kThreadCount * 64u, failCount.load() );

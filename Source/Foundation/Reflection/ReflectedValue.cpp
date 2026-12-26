@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
@@ -21,6 +21,7 @@
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/EnumInfo.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 #include <cstddef>
@@ -590,7 +591,7 @@ namespace sw
                 }
                 else if constexpr ( std::is_integral_v<T> )
                 {
-                    const float64 rounded = std::round( value );
+                    const float64 rounded = MathUtil::round( value );
                     if ( isInIntegerRange<T>( rounded ) == false )
                         return false;
                     *static_cast<T*>( pValue ) = static_cast<T>( rounded );
@@ -598,7 +599,7 @@ namespace sw
                 }
                 else
                 {
-                    const bool bOutOfRange = MathUtil::isFinite( value ) && std::fabs( value ) > static_cast<float64>( std::numeric_limits<T>::max() );
+                    const bool bOutOfRange = MathUtil::isFinite( value ) && MathUtil::abs( value ) > static_cast<float64>( std::numeric_limits<T>::max() );
                     if ( bOutOfRange )
                         return false;
                     *static_cast<T*>( pValue ) = static_cast<T>( value );
@@ -631,7 +632,7 @@ namespace sw
                     }
                     else if constexpr ( std::is_integral_v<T> )
                     {
-                        const float64 rounded = std::round( value );
+                        const float64 rounded = MathUtil::round( value );
                         if ( rounded >= static_cast<float64>( std::numeric_limits<T>::max() ) )
                             field = std::numeric_limits<T>::max();
                         else if ( rounded <= static_cast<float64>( std::numeric_limits<T>::lowest() ) )
@@ -713,7 +714,7 @@ namespace sw
 
         bool ReflectSourceValue::read( const ReflectedValue& in )
         {
-            const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findRow( ReflectBuiltinInfo::findBuiltinIndex( in._typeName ) );
+            const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findRow( ReflectBuiltinInfo::findCanonicalBuiltinIndex( in._typeName ) );
             if ( pRow != nullptr )
             {
                 pRow->_pReadSource( in._value.getRawPointer(), *this );
@@ -721,8 +722,8 @@ namespace sw
                     parseTextAsNumber();
                 return _bText || _bNumber;
             }
-            const EnumInfo* pEnumInfo = TypeRegistry::getBound().findEnum( in._typeName );
-            if ( pEnumInfo == nullptr || in._value.getStoredSize() != pEnumInfo->_size )
+            const EnumInfo* const pEnumInfo = in.findStoredEnum();
+            if ( pEnumInfo == nullptr )
                 return false;
             const int64 raw = pEnumInfo->readValueFromMemory( in._value.getRawPointer() );
             setNumber( static_cast<float64>( raw ), true, raw );
@@ -796,18 +797,21 @@ namespace sw
         return pRow != nullptr ? pRow->_pFormat( pValue ) : string();
     }
 
-    ReflectBuiltinIndex ReflectBuiltinInfo::findBuiltinIndex( const hashed_string& typeName )
+    ReflectBuiltinIndex ReflectBuiltinInfo::findBuiltinIndex( const hashed_string& typeName, const TypeRegistry& registry )
+    {
+        const ReflectBuiltinIndex index = findCanonicalBuiltinIndex( typeName );
+        if ( index != ReflectBuiltinIndex::kNone || typeName.empty() )
+            return index;
+        // 별칭(`int` · `sw::string` …)은 레지스트리의 정규 이름으로 다시 찾는다.
+        const hashed_string canonical = registry.canonicalTypeName( typeName );
+        return canonical == typeName ? ReflectBuiltinIndex::kNone : findCanonicalBuiltinIndex( canonical );
+    }
+
+    ReflectBuiltinIndex ReflectBuiltinInfo::findCanonicalBuiltinIndex( const hashed_string& typeName )
     {
         if ( typeName.empty() )
             return ReflectBuiltinIndex::kNone;
-        const array<hashed_string, ReflectedValueInternal::kBuiltinTypeCount>& arrListName = ReflectedValueInternal::getNameTable();
-        if ( const optional<ReflectBuiltinIndex> index = VectorUtil::findIndex<ReflectBuiltinIndex>( arrListName, typeName ) )
-            return *index;
-        // 별칭(`int` · `sw::string` …)은 레지스트리의 정규 이름으로 다시 찾는다.
-        const hashed_string canonical = TypeRegistry::getBound().canonicalTypeName( typeName );
-        if ( canonical == typeName )
-            return ReflectBuiltinIndex::kNone;
-        return VectorUtil::findIndex<ReflectBuiltinIndex>( arrListName, canonical ).value_or( ReflectBuiltinIndex::kNone );
+        return VectorUtil::findIndex<ReflectBuiltinIndex>( ReflectedValueInternal::getNameTable(), typeName ).value_or( ReflectBuiltinIndex::kNone );
     }
 
     bool ReflectBuiltinInfo::convertToBuiltin( const ReflectedValue& in, const ReflectBuiltinIndex builtinIndex, TaskValue& outValue )
@@ -821,16 +825,21 @@ namespace sw
         return pRow->_pConvertSource( source, outValue );
     }
 
+    const EnumInfo* ReflectedValue::findStoredEnum() const
+    {
+        const EnumInfo* const pEnumInfo = EnumNameCache{}.find( _typeName );
+        return pEnumInfo != nullptr && _value.getStoredSize() == pEnumInfo->_size ? pEnumInfo : nullptr;
+    }
+
     bool ReflectedValue::readEnumValue( const hashed_string& enumTypeName, int64& outValue ) const
     {
-        const EnumInfo* pTarget = TypeRegistry::getBound().findEnum( enumTypeName );
+        const EnumInfo* pTarget = EnumNameCache{}.find( enumTypeName );
         if ( pTarget == nullptr )
             return false;
         // 다른 열거형의 값은 받지 않는다 — 숫자가 같아도 뜻이 다르다.
-        if ( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) == ReflectBuiltinIndex::kNone )
+        if ( ReflectBuiltinInfo::findCanonicalBuiltinIndex( _typeName ) == ReflectBuiltinIndex::kNone )
         {
-            const EnumInfo* pSource = TypeRegistry::getBound().findEnum( _typeName );
-            if ( pSource != pTarget || _value.getStoredSize() != pTarget->_size )
+            if ( findStoredEnum() != pTarget )
                 return false;
             outValue = pTarget->readValueFromMemory( _value.getRawPointer() );
             return true;
@@ -843,11 +852,11 @@ namespace sw
     {
         if ( isEmpty() )
             return string();
-        const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findRow( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) );
+        const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findRow( ReflectBuiltinInfo::findCanonicalBuiltinIndex( _typeName ) );
         if ( pRow != nullptr )
             return pRow->_pFormat( _value.getRawPointer() );
-        const EnumInfo* pEnumInfo = TypeRegistry::getBound().findEnum( _typeName );
-        if ( pEnumInfo != nullptr && _value.getStoredSize() == pEnumInfo->_size )
+        const EnumInfo* const pEnumInfo = findStoredEnum();
+        if ( pEnumInfo != nullptr )
         {
             const int64 raw   = pEnumInfo->readValueFromMemory( _value.getRawPointer() );
             const utf8* pName = pEnumInfo->getCStringByValue( raw );

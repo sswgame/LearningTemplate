@@ -41,20 +41,10 @@ namespace sw::editor
     {
     }
 
-    PrefabEditorPanel* PrefabEditorPanel::findWindow()
-    {
-        return getInEditorScope<EditorPanelCollectionSubsystem>().findPanel<PrefabEditorPanel>();
-    }
-
-    PrefabEditorPanel* PrefabEditorPanel::findIsolatingWindow()
-    {
-        PrefabEditorPanel* pWindow = findWindow();
-        return ( pWindow != nullptr && pWindow->isOpen() && pWindow->isIsolating() ) ? pWindow : nullptr;
-    }
-
     bool PrefabEditorPanel::openWindow( string_view prefabPath )
     {
-        return findWindow() != nullptr && PrefabEditorViewModel::requestOpenWindow( prefabPath, kPanelID );
+        const PrefabEditorPanel* const pWindow = getInEditorScope<EditorPanelCollectionSubsystem>().findPanel<PrefabEditorPanel>();
+        return pWindow != nullptr && PrefabEditorViewModel::requestOpenWindow( prefabPath, kPanelID );
     }
 
     void PrefabEditorPanel::populatePreviewScene( Scene& /*scene*/ )
@@ -161,7 +151,7 @@ namespace sw::editor
 
         if ( getLoadedAssetPath().empty() || _viewState._bIsolating == SW_FALSE )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "OpenAPrefabWithOpenAbove" ) );
+            drawEmptyState( SW_LOCKEY( "EdLabel", "OpenAPrefabWithOpenAbove" ) );
             EditorWidgets::drawPanelStatus( _viewState._status.c_str() );
             return;
         }

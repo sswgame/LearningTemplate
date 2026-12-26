@@ -66,7 +66,7 @@ namespace sw
         ReceiptInvalid,    ///< 서명, 형식, 상품이 맞지 않거나 모르는 스토어이거나 허락하지 않은 샌드박스이다
         ReceiptRefunded,   ///< 환불되었거나 취소된 거래이다
         ReceiptPending,    ///< 스토어에 닿지 못했다. 같은 영수증으로 다시 시도한다
-        AlreadyRedeemed,   ///< 이미 지급한 영수증이다(다른 계정이 받았거나, 분개가 보존 정리로 지워졌거나, 지급 전 부분 환불로 내용이 달라진 재전송). 다시 내도 더 받지 못한다
+        AlreadyRedeemed,   ///< 이미 지급한 영수증이다(다른 계정이 받았거나, 분개가 보존 정리로 지워졌거나, 지급한 뒤 상품 카탈로그가 바뀌었거나, 지급 전 부분 환불로 내용이 달라진 재전송). 다시 내도 더 받지 못한다
         AlreadyRefunded,   ///< 이미 환불되었거나 청약철회한 거래이다
         WithdrawalExpired, ///< 청약철회 기한(구매 뒤 7일)이 지났다
         NotPurchaser,      ///< 다른 계정이 받은 거래이거나 받은 적이 없는 거래이다. 영수증의 구매자가 이 계정이 아닐 때도 쓴다
@@ -89,6 +89,7 @@ namespace sw
         WorkshopClosed,    ///< 이 서버는 작업장을 열지 않았다(설정 `_workshop`)
         ItemNotOwned,      ///< 이 계정이 가진 장비 개체가 아니다. 없는 id 와 남의 것을 가르지 않는다
         ActionNotAllowed,  ///< 그 장비에 할 수 없는 일이다(마지막 강화 단계 · 조건이 안 맞는 진화 · 되돌릴 형태 없음 · 닳지 않는 장비 · 이미 온전함)
+        ItemUsed,          ///< 환불할 장비를 이미 썼거나(강화 · 마모 · 진화 · 양도) 지금 가방에 없다
         Count
     };
 
@@ -319,6 +320,8 @@ namespace sw
         vector<EconomyPurchaseUse> _listPurchaseUse{}; ///< 한도 있는 상품 가운데 이번 주기에 산 것만. 남은 수는 화면이 상품 표의 `limit` 에서 뺀다
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
         vector<LedgerItem> _listItem{}; ///< 가진 장비 개체(`ItemInstance` 잔액)의 상태
+        PROPERTY( Min = 0.0 )
+        float32 _maxWearPerReport{ 0.0f }; ///< 마모 보고(`EconomyWorkshopAction::Wear`) 한 번의 상한. 0 이면 작업장이 닫혀 보고하지 않는다
     };
 
     /** @brief 내역(`GetHistory`)의 응답입니다. */

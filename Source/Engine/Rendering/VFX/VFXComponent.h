@@ -132,6 +132,8 @@ namespace sw
          * @details 효과를 다시 읽으면(`setEffectPath` · 핫 리로드) 모두 켜진다. 에디터 미리보기의 방출기 격리(solo)도 이 길이다. 범위 밖이면 false 입니다.
          */
         bool setEmitterEnabled( uint32 emitterIndex, bool bEnabled );
+        /** @brief 되풀이하는 방출기가 하나라도 있으면 true 입니다 — 저절로 끝나지 않는 효과다. */
+        [[nodiscard]] bool isLooping() const;
         /** @brief 방출기 @p emitterIndex 가 켜져 있으면 true 입니다. 범위 밖이면 false 입니다. */
         bool isEmitterEnabled( uint32 emitterIndex ) const;
 
@@ -166,7 +168,7 @@ namespace sw
 
         /**
          * @brief 파티클 라이트(`VFXLightDef`)를 @p outList 끝에 점광으로 붙입니다(마지막 틱에 낸 입자로). 꺼져 있거나 입자가 없으면 붙이지 않습니다.
-         * @details 씬 라이트 수집(`collectSceneLights`)이 라이트 컴포넌트 뒤에 부른다. 방출기마다 낸 순서의 앞 `_maxLights` 개다.
+         * @details 씬 라이트 수집(`GPULightBuffer::collectSceneLights`)이 라이트 컴포넌트 뒤에 부른다. 방출기마다 낸 순서의 앞 `_maxLights` 개다.
          */
         void appendGPULights( vector<GPULight>& outList ) const;
 
@@ -244,6 +246,8 @@ namespace sw
         vector<MeshEmitter> _listMeshEmitter; ///< 방출기마다 하나(`_listSimulation` 과 길이가 같다)
         PROPERTY( Transient )
         vector<MeshHandle> _listMeshLoad; ///< 방출기마다 메시 로드(`_listSimulation` 과 길이가 같다, 메시 방출기가 아니거나 내장 도형이면 빈 핸들)
+        PROPERTY( Transient )
+        VFXForceEnvironment _forceEnvironment; ///< 이번 틱에 읽은 바람 · 힘장(방출기 모두가 나눠 받는다. 목록의 용량을 틱마다 다시 쓴다)
         PROPERTY( Transient )
         vector<uint8>                  _listEmitterEnabled; ///< 방출기마다 켜짐(1) · 꺼짐(0)(`_listSimulation` 과 길이가 같다, 효과를 읽으면 모두 1)
         shared_ptr<const VFXEffectDef> _pEffect;            ///< 읽은 효과(공유 캐시의 한 벌 — 사용자 파라미터의 기본값과 방출기 정의를 든다). 읽지 못했으면 nullptr

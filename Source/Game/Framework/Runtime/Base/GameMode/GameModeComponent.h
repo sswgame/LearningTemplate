@@ -212,6 +212,8 @@ namespace sw
         GameObject* spawnPrefab( GameObjectManager& manager, string_view prefabPath, SpawnedChildKey key, const utf8* pName, const PrefabPoolPolicy& pool );
         /** @brief `spawnPrefab( …, pool )` 로 꺼낸 오브젝트를 돌려주고 @p inoutHandle 을 비웁니다. 그 경로의 풀이 없으면(정책 0) 지웁니다. */
         void releaseSpawned( GameObjectManager& manager, string_view prefabPath, GameObjectHandle& inoutHandle );
+        /** @brief 풀 정책으로 꺼낸 프리팹의 풀들이 지금까지 새로 만든 인스턴스 수의 합입니다(쉬던 것을 꺼내면 늘지 않는다. 배포 구성은 0). */
+        uint64 getPooledCreatedCount() const;
         /** @brief 세운 오브젝트를 이 디렉터가 세운 파생으로 적고(`Component::recordSpawnedChild`) 정리할 목록에 넣습니다. 코드로 만든 오브젝트도 이 길로 넣는다. */
         void trackSpawned( GameObject& object, SpawnedChildKey key );
         /** @brief 스폰한 오브젝트 하나를 지우고 @p inoutHandle 을 비웁니다. 이미 없으면 핸들만 비웁니다. */

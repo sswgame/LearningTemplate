@@ -4,8 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/WallClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -185,10 +185,13 @@ namespace sw
             SW_LOG_ERROR_ID( "MonsterHunt.UnknownMutagen", "Monster hunt game mode: the catalog has no mutagen '%#' - the contract does not open", mutagen.c_str() );
             return false;
         }
+        const utf8* const arrStatName[] = { _attackStat.c_str(), _pCatalog->getCombat()._intensityStat.c_str() }; // 판이 읽는 능력치 둘
+        if ( _pCatalog->validateStatNames( arrStatName ) == false )
+            return false;
         _skills.initialize( nullptr );
         if ( _skillTreeCatalog.empty() )
             return true;
-        if ( acquireRequired( _skillTreeCatalog.path(), _pSkillTreeCatalog ) == false )
+        if ( acquireRequired( _skillTreeCatalog.path(), _pSkillTreeCatalog ) == false || _pSkillTreeCatalog->validateStatNames( arrStatName ) == false )
             return false;
         const SkillTreeDef* const pTree = _pSkillTreeCatalog->find( _skillTree.key() );
         if ( pTree == nullptr )
@@ -393,7 +396,7 @@ namespace sw
 
     void MonsterHuntGameModeComponent::advanceFatigueDay()
     {
-        const int64 unixSeconds = WallClock::nowUnixMilliseconds().count() / MonsterHuntGameModeComponentInternal::kMillisecondsPerSecond;
+        const int64 unixSeconds = DeterministicRunUtil::nowUnixMilliseconds().count() / MonsterHuntGameModeComponentInternal::kMillisecondsPerSecond;
         _progress._fatigue.advanceDay( _fatigueRules, PeriodicProgress::computeDay( unixSeconds, _fatigueRules._resetHour ) );
     }
 

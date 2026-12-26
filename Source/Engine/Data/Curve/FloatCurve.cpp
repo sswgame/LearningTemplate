@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "shared/curve_math.hlsli"
+#include "shared/common/curve_math.hlsli"
 
 #include <algorithm>
 

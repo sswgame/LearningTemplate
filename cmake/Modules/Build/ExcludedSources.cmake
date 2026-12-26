@@ -4,6 +4,7 @@
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/CMakeUtility.cmake")
 
 # ------------------------------------------------------------------------------
 # 이 구성이 일부러 짓지 않는 소스 — 빼는 자리가 적는 목록(`SW_EXCLUDED_SOURCES`)
@@ -35,7 +36,7 @@ set(SW_DEV_ONLY_SOURCE_PATTERNS ${dev_folder_patterns})
 sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _clientOnlyFolders Client "/" SW_CLIENT_ONLY_SOURCE_PATTERNS)
 sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _serverOnlyFolders Server "/" SW_SERVER_ONLY_SOURCE_PATTERNS)
 
-# 전용 서버가 통째로 짓지 않는 엔진 폴더(`Source/Engine/` 기준) — 같은 표의 `_serverExcludedEngineFolders`. 타깃 경계(`Scripts/common/target_rules.py`)도 이 칸으로 헤더를 막는다.
+# 전용 서버가 통째로 짓지 않는 엔진 폴더(`Source/Engine/` 기준) — 같은 표의 `_serverExcludedEngineFolders`. 타깃 경계(`Scripts/common/layer_rules.py`)도 이 칸으로 헤더를 막는다.
 # 칸이 없거나 비었으면 멈춘다(빈 목록이면 서버가 렌더러를 조용히 짓는다). 줄이 가리키는 폴더가 있는지는 린트 `folder-layout` 이 본다.
 sw_require_json_value(engine_folder_count "${SW_TARGET_FOLDER_TABLE}" LENGTH _serverExcludedEngineFolders)
 if(engine_folder_count EQUAL 0)
@@ -64,7 +65,7 @@ endif()
 # 전용 서버 구성의 표(아래)와 클라이언트 전용 형식 표(Source/Host/Server/CMakeLists.txt — Game 구성의 Server 도 만든다)가 이 목록 하나를 읽는다.
 set(SW_SERVER_EXCLUDED_SOURCE_PATTERNS ${SW_CLIENT_ONLY_SOURCE_PATTERNS})
 # 그 폴더의 `Interface/`(서버가 보는 창구, FolderLayout 4 절)는 서버도 짓는다. CMake 정규식에는 부정 전방 탐색이 없어 "바로 아래 파일이거나 이름이
-# `Interface` 가 아닌 하위 폴더" 를 글자마다 갈라 적는다. 판정 짝은 `Scripts/common/target_rules.py` 의 `is_blocked_by` 다.
+# `Interface` 가 아닌 하위 폴더" 를 글자마다 갈라 적는다. 판정 짝은 `Scripts/common/layer_rules.py` 의 `is_blocked_by` 다.
 set(not_interface_path "([^/]+$|[^I/][^/]*/|I[^n/][^/]*/|In[^t/][^/]*/|Int[^e/][^/]*/|Inte[^r/][^/]*/|Inter[^f/][^/]*/|Interf[^a/][^/]*/|Interfa[^c/][^/]*/|Interfac[^e/][^/]*/|Interface[^/]+/)")
 foreach(engine_folder IN LISTS SW_SERVER_EXCLUDED_ENGINE_FOLDERS)
 	list(APPEND SW_SERVER_EXCLUDED_SOURCE_PATTERNS "/Source/Engine/${engine_folder}/${not_interface_path}")
@@ -135,22 +136,6 @@ function(sw_filter_configuration_sources LIST_VAR)
 	set(${LIST_VAR} "${${LIST_VAR}}" PARENT_SCOPE)
 endfunction()
 
-# 타깃 TARGET_NAME 의 SOURCES 가운데 .c · .cpp 를 절대 경로(정규화)로 OUT_VAR 에 담는다. 생성기 식(`$<…>`)은 뺀다.
-function(sw_get_target_compiled_sources_internal OUT_VAR TARGET_NAME)
-	set(list_source_path "")
-	get_target_property(list_source ${TARGET_NAME} SOURCES)
-	if(list_source)
-		get_target_property(target_source_dir ${TARGET_NAME} SOURCE_DIR)
-		list(FILTER list_source INCLUDE REGEX "\\.(c|cpp)$")
-		list(FILTER list_source EXCLUDE REGEX "^\\$<")
-		foreach(source IN LISTS list_source)
-			cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${target_source_dir}" NORMALIZE OUTPUT_VARIABLE source_path)
-			list(APPEND list_source_path "${source_path}")
-		endforeach()
-	endif()
-	set(${OUT_VAR} ${list_source_path} PARENT_SCOPE)
-endfunction()
-
 # 걸린 파일(ARGN)마다 "<타깃>: <경로> (REASON)" 줄을 부른 쪽의 list_violation 에 더한다. 타깃의 소스는 부른 쪽의 list_target · list_source_of_<타깃> 을 본다.
 function(sw_append_violations_internal REASON)
 	foreach(source_path IN LISTS ARGN)
@@ -178,7 +163,7 @@ function(sw_require_built_sources)
 	sw_get_all_targets(list_target)
 	set(list_all "")
 	foreach(target IN LISTS list_target)
-		sw_get_target_compiled_sources_internal(list_source_of_${target} ${target})
+		sw_get_target_compiled_sources(list_source_of_${target} ${target})
 		list(APPEND list_all ${list_source_of_${target}})
 	endforeach()
 	list(REMOVE_DUPLICATES list_all)

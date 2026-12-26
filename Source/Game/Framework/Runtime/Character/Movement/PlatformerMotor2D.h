@@ -39,6 +39,13 @@ namespace sw
         SlopeDown, ///< 왼쪽으로 오르는 45° 땅
     };
 
+    /** @brief 선분이 처음 들어선 벽 칸입니다(`PlatformTileMap::findSolidOnSegment`). */
+    struct PlatformTileHit
+    {
+        float2 _position{}; ///< 벽 면 위의 자리
+        float2 _normal{};   ///< 들어선 면의 바깥 법선. 벽 안에서 출발했으면 들어선 면이 없어 0 이다
+    };
+
     /** @brief 타일 지형입니다. (0,0) 타일의 왼쪽 아래가 `_origin` 입니다. */
     class SW_GAME_API PlatformTileMap
     {
@@ -54,13 +61,20 @@ namespace sw
 
         /** @brief 맵 밖은 벽으로 봐서 떨어져 나가지 않게 합니다. 아래쪽 밖만 빈 타일(구덩이)입니다. */
         PlatformTile getTile( int32 x, int32 y ) const;
-        int32        computeTileX( float32 worldX ) const;
-        int32        computeTileY( float32 worldY ) const;
-        float32      getTileLeft( int32 x ) const { return _origin._x + static_cast<float32>( x ) * _tileSize; }
-        float32      getTileBottom( int32 y ) const { return _origin._y + static_cast<float32>( y ) * _tileSize; }
-        float32      getTileSize() const { return _tileSize; }
-        int32        getWidth() const { return _topology._width; }
-        int32        getHeight() const { return _topology._height; }
+        /** @brief 선분 @p from → @p to 가 지나는 칸을 차례로 밟아 처음 만난 벽 칸입니다. 빠른 탄이 끝 칸만 보아 얇은 벽을 건너뛰지 않게 쓴다. */
+        [[nodiscard]] optional<PlatformTileHit> findSolidOnSegment( const float2& from, const float2& to ) const;
+        /**
+         * @brief 중력 없이 바닥을 걷는 몸(반폭 @p halfWidth)이 @p position 에서 x 로 @p delta 만큼 걸은 뒤의 x 입니다. 벽 · 위험 칸 앞과 발판 끝에서는 걷지 않고 지금 x 를 답합니다.
+         * @details 발밑에 바닥이 없는 몸(끌려와 떠 있는 적)은 발판 끝을 보지 않는다. 발판이 없어 영영 서 있지 않게 한다.
+         */
+        [[nodiscard]] float32 computeWalkX( const float2& position, float32 delta, float32 halfWidth ) const;
+        int32                 computeTileX( float32 worldX ) const;
+        int32                 computeTileY( float32 worldY ) const;
+        float32               getTileLeft( int32 x ) const { return _origin._x + static_cast<float32>( x ) * _tileSize; }
+        float32               getTileBottom( int32 y ) const { return _origin._y + static_cast<float32>( y ) * _tileSize; }
+        float32               getTileSize() const { return _tileSize; }
+        int32                 getWidth() const { return _topology._width; }
+        int32                 getHeight() const { return _topology._height; }
         /** @brief 칸이 바뀔 때마다 새로 받는 토큰입니다. 칸에서 만든 보기 목록을 든 쪽이 토큰을 들고 견주어 다시 만들지 정한다(복사한 지도는 같은 칸이라 같은 토큰). */
         const IdentityToken& getRevision() const { return _revision; }
 

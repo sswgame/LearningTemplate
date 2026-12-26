@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  패배 — 반격 웨이브가 나오고, 병사가 죽으면 사기를 받는 수가 준다. 지휘관이 쓰러지고 전초기지를 빼앗긴 뒤 본진에서 다시 일어나고, 본진까지 잃으면 진다.
+  웨이브 간격 타이머는 단위 테스트 ConquestRulesTest.CounterWaves 가 본다. 미니게임 데이터의 간격은 0(꺼짐)이라 여기서는 conquest.wave 로 내보낸다.
+  감시 값: Conquest.EnemyCount · .Morale · .CommanderDown · .Territory · .CommanderX · Match.Result.
+  실행: App -scenario=dev/game/automation/side_scroll_conquest/side_scroll_conquest_defeat.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.side_scroll_conquest.side_scroll_conquest_defeat" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="sidescrollconquest"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Conquest.Territory" equals="1" timeoutFrames="120"/>
+	<Expect watch="Conquest.EnemyCount" equals="2"/>
+	<DevCommand line="conquest.wave"/>
+	<Expect watch="Conquest.EnemyCount" equals="4"/> <!-- 기본 수 2, 첫 분 · 거점 하나라 더하는 수가 없다 -->
+	<DevCommand line="conquest.remove 1 99"/>
+	<Expect watch="Conquest.EnemyCount" equals="0"/>
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Conquest.CommanderX" atLeast="15" timeoutFrames="600"/>
+	<Release slot="Key.D"/>
+	<WaitUntil watch="Conquest.Territory" equals="2" timeoutFrames="300"/>
+	<Expect watch="Conquest.CommanderDown" equals="0"/>
+	<DevCommand line="conquest.spawn 0 spear 3 15"/>
+	<WaitUntil watch="Conquest.Morale" equals="3" timeoutFrames="30"/>
+	<DevCommand line="conquest.spawn 1 raider 20 22"/>
+	<WaitUntil watch="Conquest.Morale" atMost="2" timeoutFrames="1200"/>
+	<WaitUntil watch="Conquest.CommanderDown" equals="1" timeoutFrames="1800"/>
+	<Expect watch="Conquest.Morale" equals="0"/>
+	<WaitUntil watch="Conquest.Territory" equals="1" timeoutFrames="600"/>
+	<DevCommand line="conquest.remove 1 99"/>
+	<WaitUntil watch="Conquest.CommanderDown" equals="0" timeoutFrames="700"/> <!-- 부활 대기 10 초 -->
+	<Expect watch="Conquest.CommanderX" near="0" tolerance="0.5"/>
+	<DevCommand line="conquest.spawn 1 raider 20 6"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="1800"/>
+	<Expect watch="Conquest.Territory" equals="0"/>
+	<ExpectLog id="Conquest.Lost" count="1"/>
+	<Pass/>
+</Scenario>

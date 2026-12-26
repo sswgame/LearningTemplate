@@ -33,7 +33,7 @@ namespace sw
             static constexpr utf8  kInstanceSeparator   = '-';
 
             // 저장된 키의 글 꼴이다. Mint · Sink 는 접두가 키 전체다. 보유자 키는 원장 키(`<보유자 키>/<자산 id>`)의 앞 칸이라 '/' 를 쓰지 않는다.
-            static constexpr EnumArray<LedgerHolderKind, string_view> kArrHolderKeyPrefix = makeKeyedEnumTable<LedgerHolderKind, string_view>( {
+            static constexpr EnumArray<LedgerHolderKind, string_view> kArrHolderKeyPrefix = EnumArray<LedgerHolderKind, string_view>::makeKeyed( {
                 {LedgerHolderKind::Account,    "acct."},
                 { LedgerHolderKind::Escrow,     "esc."},
                 {   LedgerHolderKind::Mint, "sys.mint"},
@@ -41,7 +41,7 @@ namespace sw
             } );
 
             // 저장된 자산 id 의 글 꼴이다. 아이템과 인스턴스 아이템은 접두가 같고 이름 꼴(`<정의>-<16 진 16>`)로 가른다.
-            static constexpr EnumArray<LedgerAssetKind, string_view> kArrAssetPrefix = makeKeyedEnumTable<LedgerAssetKind, string_view>( {
+            static constexpr EnumArray<LedgerAssetKind, string_view> kArrAssetPrefix = EnumArray<LedgerAssetKind, string_view>::makeKeyed( {
                 {    LedgerAssetKind::Currency,  "cur."},
                 {        LedgerAssetKind::Item, "item."},
                 {LedgerAssetKind::ItemInstance, "item."},
@@ -374,6 +374,7 @@ namespace sw
         , _bAllowDebt{ SW_FALSE }
         , _bOwnerStorage{ SW_FALSE }
         , _listMintItem{}
+        , _previousFormID{}
         , _pPolicy{ pPolicy }
     {
     }

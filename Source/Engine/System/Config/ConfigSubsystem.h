@@ -140,7 +140,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "Config" );
+        SW_SUBSYSTEM_NAME( "Config", MemoryTag::EngineMisc );
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터의 설정 감시 · 프로젝트 설정 창이 찾는다(게임 모듈은 볼 이유가 없다)
         ConfigSubsystem();
         ~ConfigSubsystem() override;
@@ -213,7 +213,7 @@ namespace sw
         /**
          * @brief 파일에서 읽은 설정 중 경로(바탕 · 덮어쓰기 · 품질 단계 표 파일)가 @p changedPath 인 것을 제자리에서 다시 읽고 `onConfigReloaded` 를 알립니다.
          * @details 설정 객체는 바꾸지 않고 값만 덮어쓴다(엔진 설정은 `_render` 만, `overwriteEngineConfig`). 기동 때 받아 둔 포인터(`Engine::_pEngineConfig`)가 그대로 유효하다. JSON 이
-         *          깨졌으면 경고를 남기고 이전 값을 그대로 둔다. 경로는 `PathText::isSameDiskPath` 로 비교한다.
+         *          깨졌으면 경고를 남기고 이전 값을 그대로 둔다. 경로는 `PathUtil::isSameDiskPath` 로 비교한다.
          * @return 다시 읽었으면 `Reloaded`, 파일에서 읽은 설정이 아닌 경로면 `NotTracked`, 깨진 파일이면(오류를 남겼다) `Failed`
          */
         [[nodiscard]] ReloadResult reloadConfigFile( string_view changedPath );

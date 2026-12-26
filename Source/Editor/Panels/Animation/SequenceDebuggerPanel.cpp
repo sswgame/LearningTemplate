@@ -13,6 +13,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -37,6 +38,8 @@ namespace sw::editor
         ~SequenceDebuggerPanel() override = default;
 
         const utf8* getPanelTitle() const override { return "Cutscene Debugger"; }
+        /** @brief 마지막으로 그린 바인딩 · 기록 줄 수의 합입니다. */
+        size_t getRowCount() const { return _viewState._listBinding.size() + _viewState._listHistory.size(); }
 
     protected:
         void drawContent() override;
@@ -53,6 +56,8 @@ namespace sw::editor
     };
 
     SW_EDITOR_PANEL( SequenceDebuggerPanel, SequenceDebuggerPanel::kPanelID, EditorPanelCategory::Tool, SequenceDebugger );
+    SW_AUTOMATION_PANEL_WATCH( editorSequenceDebuggerRows, "Editor.SequenceDebuggerRows", "Binding and history rows the Cutscene Debugger lists for the watched player (fails while the panel is closed)", SequenceDebuggerPanel,
+                               &SequenceDebuggerPanel::getRowCount, Simulation );
     SequenceDebuggerPanel::SequenceDebuggerPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다
         , _viewModel{}
@@ -65,7 +70,7 @@ namespace sw::editor
         gatherViewState( _viewModel, _viewState );
         if ( _viewState._listPlayer.empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSequenceDebugger", "NoPlayersHint" ) );
+            drawEmptyState( SW_LOCKEY( "EditorSequenceDebugger", "NoPlayersHint" ) );
             return;
         }
         drawPlayerPicker();

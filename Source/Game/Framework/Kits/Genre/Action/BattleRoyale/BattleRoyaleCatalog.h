@@ -186,7 +186,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = "m/s" )
         float32 _proneSpeed{ 1.5f };
         PROPERTY( Min = 0.0, Max = 1.0 )
-        float32 _proneHitScale{ 0.5f }; ///< 엎드린 사람이 맞을 확률의 배율
+        float32 _proneHitScale{ 0.5f }; ///< 엎드린 사람이 맞을 확률 배율의 상한(조준이 정확해도 이만큼만 맞는다)
         PROPERTY( Min = 0.0, Units = m )
         float32 _proneSightRange{ 20.0f }; ///< 이 거리 밖의 엎드린 사람은 보이지 않는다
         PROPERTY( Min = 0.0, Units = m )
@@ -319,12 +319,46 @@ namespace sw
         float32 _healPerSecond{ 2.0f }; ///< 음료가 도는 동안 초당 차는 체력
     };
 
-    /** @brief 배틀 패스(시즌) 경험치 설정입니다. */
+    /** @brief 시즌 단계 `_firstTier`..`_lastTier` 에 오를 때마다 받는 보상 한 줄(`<Reward firstTier lastTier value amount/>`)입니다. 값 이름의 뜻(지갑 · 평판 · 퀘스트)은 결과를 받는 쪽의 보상 표가 정한다(`MinigameResultValue`). */
+    REFLECT()
+    struct BattleRoyaleSeasonRewardDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 1 )
+        int32 _firstTier{ 1 };
+        PROPERTY( Required, Min = "_firstTier" )
+        int32 _lastTier{ 1 };
+        PROPERTY( Required )
+        hashed_string _value{};
+        PROPERTY( Min = 1 )
+        int32 _amount{ 1 };
+
+        /** @brief 단계 @p tier 까지 오르며 이 줄이 준 수의 합입니다(오른 단계 가운데 이 줄의 범위에 든 수 × `_amount`). */
+        int64 computeTotalAmount( int32 tier ) const
+        {
+            const int32 last = _lastTier < tier ? _lastTier : tier;
+            return last >= _firstTier ? static_cast<int64>( last - _firstTier + 1 ) * _amount : 0;
+        }
+    };
+
+    /** @brief 배틀 패스(시즌) 경험치와 단계 보상 설정입니다. */
     REFLECT()
     struct BattleRoyaleSeasonDef
     {
         REFLECT_BODY();
 
+        vector<BattleRoyaleSeasonRewardDef> _listReward{};
+        PROPERTY( Required )
+        hashed_string _matchesStat{}; ///< 마친 판을 세는 통계 id(`StatCatalog`)
+        PROPERTY( Required )
+        hashed_string _winsStat{};
+        PROPERTY( Required )
+        hashed_string _killsStat{};
+        PROPERTY( Required )
+        hashed_string _xpStat{}; ///< 시즌 경험치 통계. 이 경험치에서 나온 보상의 받기 이름이기도 하다
+        PROPERTY( Required )
+        hashed_string _tierStat{}; ///< 가장 높이 오른 단계를 적는 통계
         PROPERTY( Min = 0 )
         int32 _xpPerMatch{ 100 };
         PROPERTY( Min = 0 )
@@ -336,6 +370,8 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _maxTier{ 50 };
 
+        /** @brief 카탈로그가 `<Season>` 을 적었으면 true 입니다. 적지 않은 판은 시즌 통계를 남기지 않는다. */
+        bool isDeclared() const { return _xpStat.empty() == false; }
         /** @brief 누적 경험치 @p xp 의 시즌 단계(0.._maxTier)입니다. */
         int32 computeTier( int64 xp ) const
         {
@@ -362,7 +398,7 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.battleroyale.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "BattleRoyaleCatalog";
+        static constexpr const utf8* kDataKind = "battleroyale";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<BattleRoyaleCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".battleroyale.xml", AssetSuffixRole::Plain },
@@ -397,6 +433,7 @@ namespace sw
         [[nodiscard]] bool           loadZone( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSupplyDrop( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadBombing( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadSeason( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<BattleRoyaleThrowableDef>      _throwableCatalog;

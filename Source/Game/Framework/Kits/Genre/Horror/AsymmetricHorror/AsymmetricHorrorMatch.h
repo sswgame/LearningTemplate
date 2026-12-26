@@ -45,6 +45,7 @@ namespace sw
     class BitWriter;
 
     /** @brief 생존자의 상태입니다. */
+    ENUM()
     enum class SurvivorState : uint8
     {
         Healthy = 0,
@@ -308,6 +309,12 @@ namespace sw
         // --- 살인마 ---
         void               moveKiller( const float3& direction, float32 deltaTime );
         KillerAttackResult killerAttack();
+        /** @brief 생존자를 한 단계 다치게 합니다(건강 → 부상 → 빈사). 공격의 피해 부분이고 거리 · 방향 · 쿨다운은 보지 않습니다. 서 있지 않으면 `NotReady` 입니다. */
+        KillerAttackResult hitSurvivor( int32 survivor );
+        /** @brief 살인마를 옮기고 @p lookAt 을 보게 합니다(개발 명령의 판 만들기). */
+        void placeKiller( const float3& position, const float3& lookAt );
+        /** @brief 생존자를 옮깁니다(개발 명령의 판 만들기). 하던 일은 그만둡니다. 들렸거나 걸렸거나 판을 떠났으면 false 입니다. */
+        [[nodiscard]] bool placeSurvivor( int32 survivor, const float3& position );
         [[nodiscard]] bool pickUp( int32 survivor );
         [[nodiscard]] bool hookCarried( int32 hook );
         [[nodiscard]] bool kickGenerator( int32 generator );
@@ -357,9 +364,11 @@ namespace sw
         int32 getSurvivorTeam() const { return _survivorTeam; }
         int32 getCompletedGeneratorCount() const { return _completedGeneratorCount; }
         /** @brief 전원까지 남은 발전기 수입니다(전원이 들어왔으면 0). */
-        int32             countRemainingGenerators() const;
-        bool              isEveryGatePowered() const { return _bGatesPowered == SW_TRUE; }
-        bool              isHatchOpen() const { return _bHatchOpen == SW_TRUE; }
+        int32 countRemainingGenerators() const;
+        bool  isEveryGatePowered() const { return _bGatesPowered == SW_TRUE; }
+        bool  isHatchOpen() const { return _bHatchOpen == SW_TRUE; }
+        /** @brief 붕괴까지 남은 시간(초)입니다. 붕괴가 시작되지 않았으면 0 입니다. */
+        float32           getCollapseLeft() const { return _collapseRemaining.getRemaining(); }
         const MatchState& getMatch() const { return _match; }
         bool              isMatchEnded() const { return _match.getPhase() == MatchPhase::Ended; }
         int32             countStandingSurvivors() const;

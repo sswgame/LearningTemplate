@@ -1,54 +1,19 @@
 /**
  * @file GPUTimestampSlotMask.h
  * @brief GPU 타임스탬프 슬롯마다 한 비트(기록됨 · 준비됨)의 집합입니다. 다섯 백엔드와 공통 해석(`RHITimestampFrame`)이 같은 형식을 쓴다.
- * @details 슬롯 수(`constant::render::kMaxGPUTimestampSlot`)가 64 를 넘어 정수 하나로 담을 수 없어 64 비트 단어 배열로 둔다. 비트 연산은 이 형식의 함수로만 한다
- *          (`1u << slot` 은 32 를 넘으면 정의되지 않고, 단어 하나를 가정한 연산은 슬롯을 늘리면 조용히 잘린다).
+ * @details 비트 연산은 이 형식(`RHISlotMask`)의 함수로만 한다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
-#include "Core/Math/MathUtil.h"
+#include "Core/Base/atomic.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
-
-#include <limits>
+#include "Engine/Rendering/Graphics/RHI/RHISlotMask.h"
 
 namespace sw
 {
-    /**
-     * @struct GPUTimestampSlotMask
-     * @brief 슬롯 비트 집합입니다(값 형식). 기본값은 빈 집합이다.
-     */
-    struct GPUTimestampSlotMask
-    {
-        static constexpr uint32 kBitsPerWord = static_cast<uint32>( std::numeric_limits<uint64>::digits );
-        static constexpr uint32 kWordCount   = MathUtil::divideAndRoundUp( constant::render::kMaxGPUTimestampSlot, kBitsPerWord );
-
-        uint64 _arrWord[kWordCount]{};
-
-        /** @brief 슬롯 @p slotIndex 의 비트가 섰으면 true 입니다. 범위 밖은 false 다. */
-        [[nodiscard]] constexpr bool test( uint32 slotIndex ) const
-        {
-            return slotIndex < constant::render::kMaxGPUTimestampSlot && ( _arrWord[slotIndex / kBitsPerWord] & ( uint64{ 1 } << ( slotIndex % kBitsPerWord ) ) ) != 0;
-        }
-        /** @brief 슬롯 @p slotIndex 의 비트를 세웁니다. 범위 밖은 무시한다. */
-        constexpr void set( uint32 slotIndex )
-        {
-            if ( slotIndex < constant::render::kMaxGPUTimestampSlot )
-                _arrWord[slotIndex / kBitsPerWord] |= uint64{ 1 } << ( slotIndex % kBitsPerWord );
-        }
-        /** @brief 선 비트가 하나라도 있으면 true 입니다. */
-        [[nodiscard]] constexpr bool any() const
-        {
-            for ( const uint64 word : _arrWord )
-            {
-                if ( word != 0 )
-                    return true;
-            }
-            return false;
-        }
-    };
-    static_assert( GPUTimestampSlotMask::kWordCount * GPUTimestampSlotMask::kBitsPerWord >= constant::render::kMaxGPUTimestampSlot, "타임스탬프 슬롯 비트 집합이 슬롯 수보다 좁다" );
+    /** @brief 타임스탬프 슬롯 비트 집합입니다. */
+    using GPUTimestampSlotMask = RHISlotMask<constant::render::kMaxGPUTimestampSlot>;
 
     /**
      * @struct GPUTimestampSlotAtomicMask

@@ -9,9 +9,6 @@
 
 #include "Foundation/Network/NetProtocol.h"
 
-#include <chrono>
-#include <thread>
-
 namespace sw
 {
     // ------------------------------------------------------------------------------
@@ -161,7 +158,7 @@ namespace sw
     {
         // 날아가는 것을 여기서도 배달한다 — 엔드포인트 스레드는 다음 기한까지 자므로 다른 엔드포인트의 `update` 가 배달해 주기를 기다리면 그 기한만큼 늦는다.
         // 세대를 먼저 읽고 편지함 · 깨움을 본다. 그 뒤에 이 주소로 보낸 패킷(`LoopbackNetwork::enqueue`)과 `wake` 는 세대를 올려 아래 대기가 바로 돌아온다.
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
+        const Deadline deadline = Deadline::after( ClockReference::realTime(), timeout );
         for ( ;; )
         {
             const uint32 epoch = _activityEpoch.load( std::memory_order_acquire );

@@ -416,7 +416,7 @@ namespace sw::editor
             }
 
             // 로그 줄은 고정폭이다 — 시각 · 태그 열이 줄마다 맞아야 읽힌다(본문 UI 는 그로테스크). 줄 높이도 이 글꼴로 잰다.
-            const ScopedEditorStyle monoFont( EditorFontSetup::getMonoFont() );
+            const ScopedEditorStyle monoFont( getInEditorScope<const EditorFontSetup>().getMonoFont() );
             // 맨 아래에 붙어 있을 때만 새 로그를 따라간다 — 값은 지난 프레임 배치 기준이다(스크롤은 다음 Begin 에 적용된다).
             const float32 lineHeight = ImGui::GetTextLineHeightWithSpacing();
             const bool    bAtBottom  = OutputLogRows::isScrolledToBottom( ImGui::GetScrollY(), ImGui::GetScrollMaxY(), lineHeight * 0.5f );
@@ -708,8 +708,7 @@ namespace sw::editor
 
     void OutputLogPanel::onLogWritten( const LogEntry& entry )
     {
-        const ScopedMemoryTag memoryScope{ kMemoryTag }; // 로거 스레드가 부른다 — 모듈 경계를 지나지 않는다
-        OutputLogEntry        consoleEntry;
+        OutputLogEntry consoleEntry;
         static_cast<LogEntry&>( consoleEntry ) = entry;
         // 받는 순간 묻는다 — 선언은 케이스 · 시나리오 단계가 도는 동안만 살고, 로그는 부른 스레드에서 바로 온다. 시나리오는 로그 게이트와 같은 판정(`classify`)을 읽는다
         // (`<AllowLog>` 는 나와도 되는 줄일 뿐 기대한 줄이 아니라 경고색 그대로다). 언리얼 Automation 의 `AddExpectedError` 도 기대 오류를 로그 출력에서 따로 표시한다.

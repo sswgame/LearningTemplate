@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UBC 남성 몸 살 — 임포트 머티리얼의 텍스처를 외형 피부 머티리얼에 얹는다. 게임 캐릭터가 표면 상태 채널(상처 · 피 · 눈물 · 젖음 · 눈 · 홍조)을 그린다. -->
+<MaterialDef formatVersion="0" name="UBCMaleSkin" _base="guid:840a34cee276109e0b3866e08bd97f76" cullMode="None" twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="1 1 1 1" name="_color" />
+		<item assetPath="common/textures/quaternius/bodies/t_superhero_male_dark.dds" name="_albedoMap" />
+		<item assetPath="common/textures/quaternius/bodies/t_superhero_male_normal.dds" name="_normalMap" />
+		<item assetPath="guid:19e15e052cda4f51907c9883f24a72f4" name="_maskMap" />
+		<item defaultValue="1" name="_roughness" />
+		<item defaultValue="0" name="_metallic" />
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item assetPath="common/textures/quaternius/bodies/t_superhero_male_roughness.dds" name="_ormMap" />
+	</_properties>
+</MaterialDef>

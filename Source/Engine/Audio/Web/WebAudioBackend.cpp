@@ -12,8 +12,8 @@
 
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/StopToken.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/RingBuffer.h"
 #include "Core/Container/vector.h"
@@ -91,24 +91,21 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-// 브라우저 쪽 본문은 WebAudioBackend.js(Emscripten JS 라이브러리)다. 메인(브라우저) 스레드로 넘겨 부른다(`__proxy: 'sync'`).
-extern "C"
-{
-    int  swWebAudioIsAvailable();
-    int  swWebAudioStart( uint32* pReadIndex, uint32* pWriteIndex, float32* pSample, uint32 capacity, uint32 channelCount, uint32 sampleRate, uint32* pStatus, uint32* pUnderrunCount, void* pState );
-    void swWebAudioStop( int contextID );
-
-    /** @brief (브라우저 메인 스레드) AudioContext 를 다 닫은 뒤 JS 가 공유 상태를 돌려준다 — 그때서야 워클릿이 링을 만지지 않는다. */
-    EMSCRIPTEN_KEEPALIVE void swWebAudioReleaseStream( void* pState )
+    // 브라우저 쪽 본문은 WebAudioBackend.js(Emscripten JS 라이브러리)다. 메인(브라우저) 스레드로 넘겨 부른다(`__proxy: 'sync'`).
+    extern "C"
     {
-        const sw::unique_ptr<sw::WebAudioStreamState> state( static_cast<sw::WebAudioStreamState*>( pState ) );
-    }
-}
+        int  swWebAudioIsAvailable();
+        int  swWebAudioStart( uint32* pReadIndex, uint32* pWriteIndex, float32* pSample, uint32 capacity, uint32 channelCount, uint32 sampleRate, uint32* pStatus, uint32* pUnderrunCount, void* pState );
+        void swWebAudioStop( int contextID );
 
-namespace sw
-{
+        /** @brief (브라우저 메인 스레드) AudioContext 를 다 닫은 뒤 JS 가 공유 상태를 돌려준다 — 그때서야 워클릿이 링을 만지지 않는다. */
+        EMSCRIPTEN_KEEPALIVE void swWebAudioReleaseStream( void* pState )
+        {
+            const unique_ptr<WebAudioStreamState> state( static_cast<WebAudioStreamState*>( pState ) );
+        }
+    }
+
     /** @brief 웹 백엔드의 상태 전부입니다. */
     struct WebAudioBackendImpl
     {

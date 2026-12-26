@@ -118,7 +118,7 @@ namespace sw
                 return true;
             }
 
-            /** @brief 필드 하나의 페이로드를 프로퍼티에 읽어 넣습니다. 기록 타입이 다르면 이관(`tryCoercePropertyBinary`)에 기록 타입 이름을 넘긴다. */
+            /** @brief 필드 하나의 페이로드를 프로퍼티에 읽어 넣습니다. 기록 타입이 다르면 이관(`SchemaReadUtil::tryCoercePropertyBinary`)에 기록 타입 이름을 넘긴다. */
             [[nodiscard]] static FieldReadResult readTaggedPayload( const PropertyInfo& prop, void* pInstance, const uint8* pPayload, uint32 payloadSize, uint32 wireTypeHash,
                                                                     const SerializeContext& context, BinaryWireVersion wireVersion )
             {
@@ -129,7 +129,7 @@ namespace sw
                     return PropertySerializer::applyPropertyBinary( prop, MutableObjectAddress{ pInstance }, pPayload, payloadSize, context, wireVersion );
                 }
                 // 기록 타입을 모르면(지운 enum · 지운 타입) 이관이 칸 실패로 돌려준다. 프로퍼티 단위로 넘긴다(값 주소를 여기서 꺼내면 비트필드는 그 바이트 주소라 이웃 플래그까지 덮는다).
-                return tryCoercePropertyBinary( prop, MutableObjectAddress{ pInstance }, pPayload, payloadSize, context, findWireTypeName( wireTypeHash ), wireVersion );
+                return SchemaReadUtil::tryCoercePropertyBinary( prop, MutableObjectAddress{ pInstance }, pPayload, payloadSize, context, SchemaReadUtil::findWireTypeName( wireTypeHash ), wireVersion );
             }
 
             /**
@@ -282,7 +282,7 @@ namespace sw
              *          되돌릴 수 없는 소유 포인터 목록(되돌리면 컴포넌트를 새로 만든다)이 읽다 말면 객체째 실패한다.
              *          두 플래그는 따로다. 혼합 빌드 사이의 메시지는 (1) 만 켜서 새 빌드가 더한 필드는 건너뛰고 모르는 열거자는 거절한다. 중첩 구조체도
              *          같은 컨텍스트로 이 루프를 다시 지나므로(`ValueSerializer::deserializeValueBinary`) 모든 깊이에서 정책이 같다.
-             *          기록 타입이 다르면 둘 다 이관(`tryCoerceBinaryPayload`)으로 간다. 기록 타입을 아는 스칼라는 이관이 값으로
+             *          기록 타입이 다르면 둘 다 이관(`SchemaReadUtil::tryCoerceBinaryPayload`)으로 간다. 기록 타입을 아는 스칼라는 이관이 값으로
              *          옮기고, 나머지는 제 타입으로 끝까지 읽히는지부터 본다. 이관이 안 되면 읽지 못한 프로퍼티다. 제 타입으로 "읽힌 만큼" 받지 않는다
              *          (`int32` 0 을 `vector<int32>` 로 읽으면 원소 수 0 으로 성공해 값이 조용히 빈다).
              *          신뢰할 수 없는 스트림의 경계 검사가 `readTaggedField` 안에 있다. 사본이 하나여야 그 검사가 한쪽에서만 빠지는 일이 없다.
@@ -413,14 +413,14 @@ namespace sw
                     return { readBody( pInstance, typeInfo, pBody, bodySize, ReadStrictness::Strict, nullptr, context ), readVersion };
                 }
 
-                // 절차는 JSON, XML 과 공통이다(`runVersionedDeserialize`). 바이너리만 다른 것은 두 가지다.
+                // 절차는 JSON, XML 과 공통이다(`SchemaReadUtil::runVersionedDeserialize`). 바이너리만 다른 것은 두 가지다.
                 // 버전을 본문 앞에서 이미 읽었고, orphan 이 하나라도 있으면 이관 없이는 거절한다. 바이너리는 손으로 고치는 포맷이 아니라,
                 // 모르는 필드가 있다는 것은 스키마가 바뀌었다는 뜻이기 때문이다. 지운 필드를 버려도 되는 호출부는 컨텍스트로 그렇게 말한다
                 // (`setAllowUnknownProperties`, 오브젝트 상태). 버전이 다르면 그래도 거절한다.
                 // orphan 은 모르는 이름과 읽지 못한 아는 필드를 함께 담으므로 두 깃발이 모두 켜졌을 때만 버린다. 모르는 이름만 버리는 읽기는 `Strict` 다.
                 const bool               bIgnoreOrphan = context.shouldSkipUnknownProperties() && context.shouldSkipUnreadableProperties();
                 const SchemaOrphanPolicy orphanPolicy  = bIgnoreOrphan ? SchemaOrphanPolicy::Ignore : SchemaOrphanPolicy::Reject;
-                const bool               bRead         = runVersionedDeserialize(
+                const bool               bRead         = SchemaReadUtil::runVersionedDeserialize(
                     readVersion, MutableObjectAddress{ pInstance }, typeInfo, params.getExpectedVersion(), SchemaVersionSource::Stream, orphanPolicy,
                     SW_DELEGATE_LAMBDA( SoftDeserializeFunction,
                                         [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& ) -> bool

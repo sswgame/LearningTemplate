@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  RTS 매치 미니게임(starskirmish)의 승리 — 적 사령부를 부수면 다른 건물이 남아 있어도 임무 트리거(decapitate)가 이긴 판으로 끝낸다.
+  트리거 셋: 브리핑(1 초) · 아카데미 보상 · 사령부.
+  실행: App -scenario=dev/game/automation/star_skirmish/star_skirmish_victory.scenario.xml -unattended
+-->
+<Scenario name="game.star_skirmish.star_skirmish_victory" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="starskirmish"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Skirmish.TriggerCount" equals="1" timeoutFrames="180"/>
+	<DevCommand line="skirmish.spawn academy 18 18"/>
+	<WaitUntil watch="Skirmish.TriggerCount" equals="2" timeoutFrames="30"/>
+	<DevCommand line="skirmish.spawnEnemy supply_depot 24 14"/> <!-- 건물이 남아 전멸 판정이 아니라 트리거가 끝낸다 -->
+	<Expect watch="Skirmish.EnemyUnitCount" key="command_center" equals="1"/>
+	<DevCommand line="skirmish.spawn tank 46 44"/>
+	<DevCommand line="skirmish.spawn tank 46 46"/>
+	<DevCommand line="skirmish.spawn tank 46 48"/>
+	<DevCommand line="skirmish.spawn tank 46 50"/>
+	<DevCommand line="skirmish.spawn tank 48 44"/>
+	<DevCommand line="skirmish.spawn tank 48 46"/>
+	<DevCommand line="skirmish.spawn tank 48 48"/>
+	<DevCommand line="skirmish.spawn tank 48 50"/>
+	<!-- 사령부 1500, 탱크 피해 30 에서 방어 1 을 뺀 29 를 2.2 초마다 → 여덟이면 15 초쯤. 일꾼을 먼저 치는 몫을 더해 60 초를 준다. -->
+	<DevCommand line="skirmish.order 50 50"/>
+	<WaitUntil watch="Skirmish.EnemyUnitCount" key="command_center" equals="0" timeoutFrames="3600"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="30"/>
+	<Expect watch="Skirmish.TriggerCount" equals="3"/>
+	<Expect watch="Skirmish.EnemyUnitCount" key="supply_depot" atLeast="1"/>
+	<Pass/>
+</Scenario>

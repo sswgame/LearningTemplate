@@ -26,7 +26,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Client/ParkGuestComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Component/ParkGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -259,6 +259,7 @@ namespace sw
     void ParkViewComponent::updateGuestHUD( const ParkGameModeComponent& director )
     {
         const ParkGuest* const pGuest = director.getSimulation().findGuestByID( _selectedGuest );
+        _selectedThought              = pGuest != nullptr ? pGuest->_thought : ParkGuestThought::None;
         if ( pGuest == nullptr )
         {
             _selectedGuest = 0; // 공원을 떠났다

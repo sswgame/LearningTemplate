@@ -123,7 +123,7 @@ namespace sw::editor
             /** @brief `content.open <에셋 폴더>` 명령입니다. 콘텐츠 브라우저를 열고 그 폴더로 이동합니다. 언리얼의 Sync to Content Browser 와 같습니다. */
             static DevCommandResult runContentOpen( const vector<string>& listArgument )
             {
-                const AbsolutePath folderAbs = ContentBrowserViewModel::findAssetFile( PathText::normalizePath( listArgument[0] ).str() );
+                const AbsolutePath folderAbs = ContentBrowserViewModel::findAssetFile( PathUtil::normalizePath( listArgument[0] ).str() );
                 if ( FileUtil::isFolder( folderAbs ) == false )
                     return DevCommandFailure::invalidArguments();
                 ContentBrowserViewModel::postRequest( ContentBrowserRequestKind::OpenFolder, folderAbs );
@@ -132,7 +132,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_DEV_COMMAND( ContentOpen, "content.open", "content.open <asset folder>", "Show an asset folder in the Content Browser (e.g. dev/models)",
+    SW_DEV_COMMAND( ContentOpen, "content.open", "content.open <asset folder>", "Show an asset folder in the Content Browser (e.g. dev/editor/models)",
                     &ContentBrowserCommandsInternal::runContentOpen );
     // 순서 칸(`*.commands.xml`): 100 탐색기 · 경로, 200 참조, 300 버전 관리, 900 파일 편집.
     SW_EDITOR_COMMAND( AssetShowInExplorer, "asset.showInExplorer", &ContentBrowserCommandsInternal::showInExplorer, &ContentBrowserCommandsInternal::hasTarget, NoScene, nullptr );

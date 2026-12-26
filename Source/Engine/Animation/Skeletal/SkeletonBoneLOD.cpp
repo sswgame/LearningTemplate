@@ -100,64 +100,31 @@ namespace sw
     bool SkeletonBoneLOD::parseRoot( const XMLNode& root, ValidationContext& context )
     {
         // 판정은 문맥에 적고 읽기를 멈추는 자리에서 낸다.
-        const auto [shape, bShape] = XMLFields::readProperties<SkeletonBoneLODRootParams>( root, context );
-        if ( XMLFields::hasOnlyFieldChildren<SkeletonBoneLODRootParams>( root, context ) == false || bShape == false )
+        auto [params, bRead] = XMLFields::readProperties<SkeletonBoneLODRootParams>( root, context );
+        if ( bRead == false )
             return false;
-        const SkeletonBoneLODRowShape rows{};
-        const XMLNode                 coreBones = XMLFields::findFieldChild( root, shape, shape._coreBones );
-        for ( const XMLNode bone : coreBones.children() )
+        for ( const SkeletonBoneLODCoreBone& bone : params._coreBones )
         {
-            const PropertyReadResult<SkeletonBoneLODCoreBone> boneRead     = XMLFields::isField( bone, rows, rows._bone ) ? XMLFields::readProperties<SkeletonBoneLODCoreBone>( bone, context )
-                                                                                                                          : PropertyReadResult<SkeletonBoneLODCoreBone>{};
-            const bool                                        bBoneElement = boneRead._bValid && XMLFields::hasOnlyFieldChildren<SkeletonBoneLODCoreBone>( bone, context );
-            if ( bBoneElement == false )
-            {
-                context.addError( "SkeletonBoneLOD.CoreBonesHolds", "<coreBones> holds only <bone name=\"...\"/> elements" );
-                return false;
-            }
-            _listCoreBone.push_back( boneRead._value._name );
+            _listCoreBone.push_back( bone._name );
         }
-        const XMLNode levels = XMLFields::findFieldChild( root, shape, shape._levels );
-        size_t        levelCount{ 0 };
-        for ( const XMLNode level : levels.children() )
+        for ( size_t levelIndex = 0; levelIndex < params._levels.size(); ++levelIndex )
         {
-            const size_t levelIndex  = levelCount++;
-            auto [entry, bEntryRead] = XMLFields::isField( level, rows, rows._level ) ? XMLFields::readProperties<SkeletonBoneLODLevel>( level, context ) : PropertyReadResult<SkeletonBoneLODLevel>{};
-            if ( bEntryRead == false || XMLFields::hasOnlyFieldChildren<SkeletonBoneLODLevel>( level, context ) == false )
+            const SkeletonBoneLODLevel& level = params._levels[levelIndex];
+            if ( levelIndex > 0 && level._maxScreenSize >= params._levels[levelIndex - 1]._maxScreenSize )
             {
-                context.addError( "SkeletonBoneLOD.BoneLODLevelsHolds", "<levels> holds only <level> elements" );
+                context.addError( "SkeletonBoneLOD.BoneLODLevelMax", "level %# max_screen_size %# must be smaller than the previous level's", levelIndex, level._maxScreenSize );
                 return false;
             }
-            const XMLNode removed          = XMLFields::findFieldChild( level, entry, entry._listRemovedBone );
-            const bool    bInvalidLODLevel = removed.isValid() == false || removed.findChild().isValid() == false;
-            if ( bInvalidLODLevel )
+            for ( const hashed_string& boneName : level._listRemovedBone )
             {
-                context.addError( "SkeletonBoneLOD.BoneLODLevelNeeds", "level %# needs a non-empty <remove> list", levelIndex );
-                return false;
-            }
-            if ( _listLevel.empty() == false && entry._maxScreenSize >= _listLevel.back()._maxScreenSize )
-            {
-                context.addError( "SkeletonBoneLOD.BoneLODLevelMax", "level %# max_screen_size %# must be smaller than the previous level's", levelIndex, entry._maxScreenSize );
-                return false;
-            }
-            for ( const XMLNode bone : removed.children() )
-            {
-                if ( bone.isNamed( kXMLItemTag ) == false )
-                {
-                    context.addError( "SkeletonBoneLOD.BoneLODLevelRemove", "level %# <remove> must hold <item> bone names", levelIndex );
-                    return false;
-                }
-                const hashed_string boneName( string_view{ bone.getText() } );
                 // 같은 파일이 선언한 핵심 본을 빼면 읽기에서 멈춘다(부모 사슬 · 사용처의 본은 스켈레톤을 알아야 해서 `computeMasks` 가 본다).
-                if ( VectorUtil::contains( _listCoreBone, boneName ) )
-                {
-                    context.addError( "SkeletonBoneLOD.CoreBoneRemoved", "level %# removes core bone '%#'", levelIndex, boneName.c_str() );
-                    return false;
-                }
-                entry._listRemovedBone.push_back( boneName );
+                if ( VectorUtil::contains( _listCoreBone, boneName ) == false )
+                    continue;
+                context.addError( "SkeletonBoneLOD.CoreBoneRemoved", "level %# removes core bone '%#'", levelIndex, boneName.c_str() );
+                return false;
             }
-            _listLevel.push_back( std::move( entry ) );
         }
+        _listLevel = std::move( params._levels );
         return context.hasError() == false; // 이름의 빈 철자(Xml.EmptyNameSpelled)도 읽기를 멈춘다
     }
 
@@ -353,7 +320,7 @@ namespace sw
         if ( StringUtil::endsWith( boneLODPath, kExtension ) == false )
             return;
         const string_view                        stemPath = boneLODPath.substr( 0, boneLODPath.size() - kExtension.size() );
-        const string_view                        stem     = PathText::getFileNamePart( stemPath );
+        const string_view                        stem     = PathUtil::getFileNamePart( stemPath );
         StringBuilder<constant::buffer::kMax256> importedPath;
         importedPath.appendFormat( "%#/%#%#", stemPath, stem, Skeleton::kExtension );
         outImportedPath.assign( importedPath.view() ); // 임포트한 스켈레톤은 옆 폴더에 있다(`Skeleton::makeSidePath` 의 거꾸로)
@@ -363,12 +330,9 @@ namespace sw
     }
 
     SW_DATA_INHERITANCE_SCHEMA( SkeletonBoneLOD, &SkeletonBoneLOD::makeInheritanceSchema );
+
+    SW_SHARED_ASSET_CACHE( SkeletonBoneLOD, SkeletonBoneLOD, SkeletonBoneLOD::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<SkeletonBoneLOD>( MemoryTag::Animation ) ) );
 } // namespace sw
 
 // 스켈레톤 옆의 본 LOD(`SkeletalMeshComponent` 가 스켈레톤 경로에서 이 이름으로 찾는다) — 스켈레톤이 아니면 빈 글이다.
 SW_ASSET_COMPANION( SkeletonBoneLOD, &::sw::SkeletonBoneLOD::makePathForSkeleton );
-
-namespace sw
-{
-    SW_SHARED_ASSET_CACHE( SkeletonBoneLOD, SkeletonBoneLOD, SkeletonBoneLOD::kAssetType.withLoader( AssetTypeLoader::of<SkeletonBoneLOD>( MemoryTag::Animation ) ) );
-} // namespace sw

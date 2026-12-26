@@ -4,7 +4,7 @@
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 음악 · 입력 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_Rhythm` 의 `RhythmViewComponent`)이
  *          이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다. 자동 플레이(`isAutoPlayOn`)면 판이 판정 시각에 스스로 누른다.
  *          곡의 시각은 데이터가 고른 시계 하나다(`RhythmClock`) — 음악이면 클라이언트가 오디오 구간 시계를 넘기고(벽시계를 쓰지 않는다), 시뮬레이션이면 프레임 시간을 더한다(소리 없는 판 · 테스트).
- *          곡을 깨면 `win`(상금), 라이프가 다하면 `lose` 로 미니게임을 끝낸다. 시나리오: `dev/automation/rhythm/rhythm.scenario.xml`.
+ *          곡을 깨면 `win`(상금), 라이프가 다하면 `lose` 로 미니게임을 끝낸다. 시나리오: `dev/game/automation/rhythm/rhythm.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -66,6 +66,9 @@ namespace sw
         RhythmClock              getClock() const { return _clock; }
         float32                  getMusicTime() const { return _musicTime; }
         float32                  getMaxLife() const { return _playSettings._maxLife; }
+        int32                    getHoldBreakCount() const { return _holdBreakCount; }
+        FUNCTION( Watch = "Rhythm.LastGrade", Tooltip = "Grade of the last judgment (Miss for a missed one)" )
+        hashed_string getLastGrade() const { return _lastGrade; }
         FUNCTION( Watch = "Rhythm.State", Tooltip = "MatchResult name of the song" )
         MatchResult getState() const { return _session.getState(); }
         FUNCTION( Watch = "Rhythm.Judged", Tooltip = "Judgments so far (long notes count twice)" )
@@ -115,5 +118,9 @@ namespace sw
         vector<RhythmEvent> _listEvent;
         PROPERTY( RuntimeState, Min = 0, Watch = "Rhythm.MusicTime", Tooltip = "Music time the song is judged at (s)" )
         float32 _musicTime{ 0.0f }; ///< 지금 곡 시각(초)
+        PROPERTY( RuntimeState, Min = 0, Watch = "Rhythm.HoldBreaks", Tooltip = "Long notes let go before their end" )
+        int32 _holdBreakCount{ 0 };
+        PROPERTY( RuntimeState )
+        hashed_string _lastGrade{};
     };
 } // namespace sw

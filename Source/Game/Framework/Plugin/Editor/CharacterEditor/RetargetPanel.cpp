@@ -256,7 +256,7 @@ namespace sw::editor
         _published._previewSegmentCount = 0; // 미리보기를 접거나 스켈레톤을 지운 프레임에 앞 값이 남지 않게 그릴 때만 채운다
         if ( getLoadedAssetPath().empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "OpenARetargetXmlOrTypeANew" ) );
+            drawEmptyState( SW_LOCKEY( "EdPlugin", "OpenARetargetXmlOrTypeANew" ) );
             return;
         }
         ImGui::TextDisabled( "%s", getLoadedAssetPath().c_str() );

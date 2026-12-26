@@ -2,7 +2,7 @@
 
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -183,6 +183,15 @@ namespace sw
         registerFixedStep<&CharacterControllerComponent::onPrePhysicsStep>( manager, FixedStepGroup::PreStep );
         registerFixedStep<&CharacterControllerComponent::onPostPhysicsStep>( manager, FixedStepGroup::PostStep );
         registerFixedStep<&CharacterControllerComponent::onPhysicsFrameEnd>( manager, FixedStepGroup::FrameEnd );
+    }
+
+    void CharacterControllerComponent::onUnregister( GameObjectManager& manager )
+    {
+        // 핸들(창구가 캐릭터를 가리는 열쇠)이 아직 유효한 지금 알린다.
+        ICharacterMoveListener* const pStepListener = engine::findSubsystem<ICharacterMoveListener>();
+        if ( pStepListener != nullptr )
+            pStepListener->onCharacterUnregistered( *this );
+        PhysicsComponent::onUnregister( manager );
     }
 
     void CharacterControllerComponent::onWorldOriginShifted( const float3& delta )

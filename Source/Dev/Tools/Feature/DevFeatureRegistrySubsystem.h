@@ -18,12 +18,12 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Registry/StaticRegistrar.h"
+#include "Core/Registry/StaticAutoRegister.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Dev/Tools/Feature/DevFeatureCleanupList.h"
 
-#include "Engine/Base/Module/ModuleEntryRegistrar.h"
+#include "Engine/Base/Module/ModuleEntryAutoRegister.h"
 
 namespace sw
 {
@@ -47,8 +47,7 @@ namespace sw
     class SW_DEV_TOOLS_API DevFeatureRegistrySubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
-        SW_SUBSYSTEM_NAME( "DevFeatureRegistrySubsystem" );
+        SW_SUBSYSTEM_NAME( "DevFeatureRegistrySubsystem", MemoryTag::EngineMisc );
 
         DevFeatureRegistrySubsystem();
         ~DevFeatureRegistrySubsystem() override;
@@ -97,8 +96,8 @@ namespace sw
         RegistrationList<const DevFeatureRegistration> _registration SW_GUARDED_BY( _mutex );
     };
 
-    /** @brief `SW_DEV_FEATURE` 이 두는 정적 등록자입니다. 기능 DLL 을 올릴 때 붙고 내리기 전에 떨어진다(`ModuleEntryRegistrar`). */
-    using DevFeatureRegistrar = ModuleEntryRegistrar<DevFeatureRegistrySubsystem, const DevFeatureRegistration*>;
+    /** @brief `SW_DEV_FEATURE` 이 두는 정적 등록자입니다. 기능 DLL 을 올릴 때 붙고 내리기 전에 떨어진다(`ModuleEntryAutoRegister`). */
+    using DevFeatureAutoRegister = ModuleEntryAutoRegister<DevFeatureRegistrySubsystem, const DevFeatureRegistration*>;
 } // namespace sw
 
 /**
@@ -106,4 +105,4 @@ namespace sw
  * @param name    기능 이름(식별자). 글로 바꿔 등록 이름으로 쓰고 변수 이름에도 붙인다
  * @param pAttach `bool( DevFeatureCleanupList& )` 붙이기 함수
  */
-#define SW_DEV_FEATURE( name, pAttach ) SW_STATIC_REGISTRATION( devFeature, ::sw::DevFeatureRegistration, ::sw::DevFeatureRegistrar, name, #name, pAttach )
+#define SW_DEV_FEATURE( name, pAttach ) SW_STATIC_REGISTRATION( devFeature, ::sw::DevFeatureRegistration, ::sw::DevFeatureAutoRegister, name, #name, pAttach )

@@ -16,13 +16,14 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -116,7 +117,7 @@ namespace sw
                     return;
                 }
                 const uint64 permutationHash = ShaderCooker::computePermutationHash( listPermutation );
-                const string normPath        = PathText::normalizeSeparators( shaderPath );
+                const string normPath        = PathUtil::normalizeSeparators( shaderPath );
                 const string requestKey      = makeRequestKey( normPath, entryPoint, stage, permutationHash );
                 const auto   indexIt         = _mapIndex.find( requestKey );
                 if ( indexIt != _mapIndex.end() )
@@ -223,11 +224,14 @@ namespace sw
 
             /**
              * @brief @p rootDir 아래 콘텐츠 파일(확장자 @p extension)을 모읍니다. 폴더가 없으면 요청이 없어 빈 목록으로 true 이고, 도중에 멈춘 목록은 요청을 빠뜨린 채 쿠킹하므로 false 입니다.
-             *        경로는 `collectContentFiles` 가 알린다(작업 도메인 `scratch` 는 콘텐츠가 아니라 뺀다).
+             *        콘텐츠 뿌리면 배포 · 개발 전용 도메인 전부를, 도메인 안 폴더면 그 폴더만 훑는다(엔진만 모으는 테스트).
              */
             [[nodiscard]] static bool collectContentFilesInFolder( const AbsolutePath& rootDir, string_view extension, vector<AbsolutePath>& outListFile )
             {
-                return FileUtil::isFolder( rootDir ) == false || AssetPaths::collectContentFiles( rootDir, extension, outListFile );
+                if ( FileUtil::isFolder( rootDir ) == false )
+                    return true;
+                const bool bInsideDomain = AssetPaths::toContentAssetID( engine::getSubsystem<AssetPaths>().getRootFolderPath(), rootDir.str() ).empty() == false;
+                return bInsideDomain ? FileUtil::collectFiles( rootDir, extension, outListFile, ScanDepth::Recursive ) : AssetPaths::collectContentFiles( rootDir, extension, outListFile );
             }
 
             /** @brief 패스 종류 @p passType 의 메시 패스입니다. 빈 진입점은 스테이지 기본값이다(`ShaderStageInfo::resolveEntryPoint`). */
@@ -302,9 +306,9 @@ namespace sw
                 {
                     // 훑기가 콘텐츠 뿌리 아래에서 낸 파일이라 오지 않는 자리다. 경로 그대로면 어떤 닿은 id 와도 맞지 않아 경고가 빠질 뿐이다.
                     SW_LOG_ERROR_ID( "ShaderCooker.OriginOutsideRoot", "Shader cook: '%#' is not under the content root '%#' - its requests have no asset origin", absPath, contentRoot.str() );
-                    return PathText::normalizePath( absPath ).str();
+                    return PathUtil::normalizePath( absPath ).str();
                 }
-                return PathText::normalizePath( assetID ).str();
+                return PathUtil::normalizePath( assetID ).str();
             }
 
             /** @brief 두 define 목록을 합칩니다 — 같은 이름은 오른쪽 값으로 바꾼다(런타임 PSO 변형과 같은 함수 `MaterialPermutation::mergeDefine`). */
@@ -341,7 +345,7 @@ namespace sw
                 }
             }
 
-            /** @brief 1) 렌더 파이프라인 XML(`pipeline` 폴더)의 패스마다 셰이더 요청을 더하고, 씬 메시 패스는 머티리얼과 곱할 목록에 넣습니다. */
+            /** @brief 1) 렌더 파이프라인 XML(`pipelines` 폴더)의 패스마다 셰이더 요청을 더하고, 씬 메시 패스는 머티리얼과 곱할 목록에 넣습니다. */
             [[nodiscard]] static bool collectPipelinePassRequests( const AbsolutePath& rootDir, const EngineDefaultAssets& engineDefaultAssets, vector<MeshPassInfo>& outListMeshPass,
                                                                    RequestList& outListRequest )
             {
@@ -351,7 +355,7 @@ namespace sw
                 bool bAllRead = true;
                 for ( const AbsolutePath& xmlPath : listXMLFile )
                 {
-                    if ( AssetRefBase::isPathOfTarget( PathText::normalizeSeparators( xmlPath.str() ), RenderPipelineAsset::kAssetType ) == false )
+                    if ( AssetRefBase::isPathOfTarget( PathUtil::normalizeSeparators( xmlPath.str() ), RenderPipelineAsset::kAssetType ) == false )
                         continue;
 
                     const vector<string> listPipelineOrigin{ makeOriginID( xmlPath.str() ) };
@@ -480,7 +484,7 @@ namespace sw
              */
             static void collectEngineShaderRequests( const EngineDefaultAssets& engineDefaultAssets, RequestList& outListRequest )
             {
-                // 스프라이트는 머티리얼 셰이더라 머티리얼 없이 컴파일하면 칸 0 을 적는다(웹은 칸 수가 없으면 머티리얼 칸 읽기가 정의되지 않는다).
+                // 스프라이트는 머티리얼 셰이더라 머티리얼 없이 컴파일하면 칸 0 을 적는다(에뮬은 칸 수가 없으면 머티리얼 칸 읽기가 정의되지 않는다).
                 const vector<string> listNoMaterialDefine{ MaterialPermutation::makeTextureCountDefine( 0 ) };
                 const vector<string> listNoMaterialShader = { engineDefaultAssets._shaderSprite2D.get(), engineDefaultAssets._shaderSprite2DLit.get() };
                 for ( const string& path : listNoMaterialShader )
@@ -792,7 +796,7 @@ namespace sw
              */
             [[nodiscard]] static bool collectReferencedShaderRequests( const AbsolutePath& rootDir, RequestList& outListRequest )
             {
-                const AssetReferenceFields& rules = AssetReferenceFields::getProjectRules();
+                const AssetReferenceFields& rules = AssetReferenceFields::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() );
                 unordered_set<string>       uniqueRequestedShader; // 1) ~ 5) 가 요청한 원본만 — 여기서 더한 원본도 다른 글 에셋의 출처를 받는다
                 for ( const ShaderCookRequest& request : outListRequest._list )
                 {

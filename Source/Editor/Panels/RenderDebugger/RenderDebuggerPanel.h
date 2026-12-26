@@ -1,6 +1,6 @@
 /**
  * @file RenderDebuggerPanel.h
- * @brief 렌더 디버거 창 — 프레임 디버거 · 렌더 그래프 그림 · 버퍼 보기 · 가림과 스트리밍을 탭으로 봅니다(유니티 Frame Debugger · Rendering Debugger, 언리얼 RDG Insights 자리).
+ * @brief 렌더 디버거 창 — 프레임 디버거 · 렌더 그래프 그림 · 버퍼 보기 · 가림과 스트리밍 · 보이는 메시와 머티리얼 · 머티리얼 변경을 탭으로 봅니다(유니티 Frame Debugger · Rendering Debugger, 언리얼 RDG Insights 자리).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -51,6 +51,9 @@ namespace sw::editor
         /** @brief 고른 버퍼를 읽어 표가 있으면 행 수, 아니면 0 입니다. */
         uint32 getBufferRowCount() const;
 
+        /** @brief 보이는 메시 · 머티리얼 표의 줄 수입니다. */
+        uint32 getVisibleBatchCount() const { return _pState != nullptr ? static_cast<uint32>( _pState->_stats._listMesh.size() + _pState->_stats._listMaterial.size() ) : 0u; }
+
     protected:
         void drawContent() override;
 
@@ -67,6 +70,8 @@ namespace sw::editor
         void drawGraphCanvas( const RenderGraphSnapshot& graph );
         void drawBuffersTab();
         void drawOcclusionTab();
+        void drawVisibleSceneTab();
+        void drawMaterialChangesTab();
         /** @brief 탭 하나를 열고, 고른 탭이면 @p pDrawTab 으로 내용을 그리며 그 탭이 바뀌었으면 ViewModel 에 알립니다. */
         void drawTab( const utf8* pLabel, const utf8* pMark, RenderDebuggerTab tab, void ( RenderDebuggerPanel::*pDrawTab )() );
 

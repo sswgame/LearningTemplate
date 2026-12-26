@@ -31,7 +31,7 @@ namespace sw
         UAV,            ///< `RWStructuredBuffer` · `RWByteAddressBuffer` · `RWTexture2D` (u#)
     };
 
-    /** @brief 셰이더 형식의 매개변수 표 한 줄입니다. 표는 그 형식의 `Parameter` 를 열쇠로 `makeKeyedEnumTable` 이 짓는다(줄 순서가 어긋나면 컴파일이 멈춘다). */
+    /** @brief 셰이더 형식의 매개변수 표 한 줄입니다. 표는 그 형식의 `Parameter` 를 열쇠로 `EnumArray::makeKeyed` 가 짓는다(줄 순서가 어긋나면 컴파일이 멈춘다). */
     struct ComputeShaderParameterInfo
     {
         const utf8*                _pName; ///< 셰이더의 선언 이름(리플렉션 이름)
@@ -81,10 +81,13 @@ namespace sw
 
     private:
         /**
-         * @brief @p pso 를 걸고 풀어 둔 번호로 @p pValues(서수 순, 무효 번호는 걸지 않는다)를 겁니다. 이 표가 @p pInfo 로 풀리지 않았으면 오류를 남기고 false 입니다.
+         * @brief @p pso 를 걸고 풀어 둔 번호로 @p pValues(서수 순, 무효 번호는 걸지 않는다)를 겁니다. 이 표가 @p table 로 풀리지 않았으면 오류를 남기고 false 입니다.
          * @details 템플릿이 아닌 몸통이다 — 셰이더 형식마다 명령 면 헤더를 끌지 않는다.
          */
-        [[nodiscard]] bool apply( IRHIPassCommandList& commands, RHIPipelineStateHandle pso, const ComputeShaderParameterInfo* pInfo, const uint32* pValues ) const;
+        [[nodiscard]] bool apply( IRHIPassCommandList& commands, RHIPipelineStateHandle pso, const ComputeShaderParameterTable& table, const uint32* pValues ) const;
+
+        /** @brief @p table 이 풀 때 쓴 표와 같은지입니다. 표는 헤더의 상수라 DLL 마다 사본이 있다 — 주소가 다르면 줄을 견준다. */
+        bool isResolvedFor( const ComputeShaderParameterTable& table ) const;
 
     private:
         template <class TShader>
@@ -110,7 +113,7 @@ namespace sw
     /**
      * @class ComputeShaderParameters
      * @brief 셰이더 형식 @p TShader 의 매개변수 값입니다 — 서수로 채우고 `apply` 가 PSO 를 걸고 풀어 둔 번호로 겁니다.
-     * @details @p TShader 는 `enum Parameter : uint8 { …, Count }` 와 `static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( … )` 를 둔다.
+     * @details @p TShader 는 `enum Parameter : uint8 { …, Count }` 와 `static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( … )` 를 둔다.
      *          채우지 않은 서수는 걸지 않는다(셰이더가 그 칸을 읽지 않는 실행 · 자리표가 필요 없는 칸).
      */
     template <class TShader>
@@ -147,7 +150,7 @@ namespace sw
          */
         [[nodiscard]] bool apply( IRHIPassCommandList& commands, const ComputePipeline& pipeline ) const
         {
-            return pipeline._bindings.apply( commands, pipeline._pso, TShader::kParameters.data(), _arrValue );
+            return pipeline._bindings.apply( commands, pipeline._pso, TShader::kParameters, _arrValue );
         }
 
     private:

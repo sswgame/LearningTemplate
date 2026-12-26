@@ -18,7 +18,7 @@
 #include "Core/Delegate/DelegateSlot.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
-#include "Core/Event/ConsumerLock.h"
+#include "Core/Event/EventBuffer.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"

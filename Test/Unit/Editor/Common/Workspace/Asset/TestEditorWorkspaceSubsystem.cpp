@@ -71,7 +71,7 @@ SW_TEST_CASE( EditorWorkspaceSubsystemAssetRemapTest, GameObjectPrefabPathFollow
     GameObject* const pObject = scene.getObjectManager()->createGameObject( hashed_string( "ReferencePrefabProbe" ) );
     (void)pObject->addComponent<SceneComponent>();
     const uint64 objectID = pObject->getObjectID();
-    scene.setGameObjectPrefabPath( objectID, "scratch/p04/old.prefab.xml" );
+    scene.setGameObjectPrefabPath( objectID, "scratch/p04/old.prefab.xml", 0 );
 
     unordered_map<string, string> mapMove;
     mapMove.insert_or_assign( string( "scratch/p04/old.prefab.xml" ), string( "scratch/p04/new.prefab.xml" ) );

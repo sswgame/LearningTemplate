@@ -5,6 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/EnumUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Material/MaterialXML.h"
@@ -19,7 +21,7 @@ namespace sw
         /** @brief 기능 define 하나의 조건입니다. 조건이 없는 칸은 비운다. */
         struct MaterialFeatureRule
         {
-            static constexpr uint32 kMaxConflictCount = 7;
+            static constexpr uint32 kMaxConflictCount = 8;
             static constexpr uint32 kBlendOnly        = EnumUtil::bit<uint32>( MaterialAlphaMode::Blend );
             static constexpr uint32 kOpaqueOnly       = EnumUtil::bit<uint32>( MaterialAlphaMode::Opaque );
             static constexpr uint32 kAnyAlphaMode     = kOpaqueOnly | EnumUtil::bit<uint32>( MaterialAlphaMode::Mask ) | kBlendOnly;
@@ -31,19 +33,27 @@ namespace sw
             const utf8* _pRequiredProperty{ nullptr };           ///< 셰이더가 읽는 필수 프로퍼티
             const utf8* _arrConflictDefine[kMaxConflictCount]{}; ///< 함께 쓸 수 없는 기능 define
             bool        _bNeedsBackCull{ false };                ///< `cullMode` 를 덮어 뒷면 말고 다른 면을 거르면 안 된다
+            bool        _bNeedsPassBlend{ false };               ///< 블렌드(`blendPreset` · `_listBlendTarget`)를 덮으면 안 된다
         };
 
         /** @brief 기능 define 표입니다 — 새 기능은 여기 한 줄이다. */
         constexpr MaterialFeatureRule kArrFeatureRule[] = {
             { kMaterialRefractionDefine, MaterialFeatureRule::kBlendOnly, "refraction reads the scene colour copy, which exists only for the transparent pass", nullptr, {} },
             { kMaterialDistortionDefine, MaterialFeatureRule::kBlendOnly, "the distortion pass draws transparent batches only", nullptr, {} },
+            { kMaterialOrderIndependentDefine,
+             MaterialFeatureRule::kBlendOnly,
+             "the weighted transparent pass draws transparent batches only",
+             nullptr,
+             { kMaterialRefractionDefine, kMaterialDistortionDefine },
+             false,
+             true },
             { kMaterialOutlineDefine, MaterialFeatureRule::kNotBlend, "the mesh outline pass draws opaque batches only", nullptr, {} },
             { kMaterialDisplacementDefine, MaterialFeatureRule::kAnyAlphaMode, nullptr, kMaterialDisplacementMapProperty, { kMaterialOutlineDefine } },
             { kMaterialDomainPostProcessDefine,
              MaterialFeatureRule::kOpaqueOnly,
              "a post process material is a fullscreen draw without alpha",
              nullptr,
-             { kMaterialDomainSurfaceDefine, kMaterialDistortionDefine, kMaterialOutlineDefine, kMaterialVertexDeformDefine, kMaterialDisplacementDefine, kMaterialRefractionDefine, kMaterialTranslucentDefine } },
+             { kMaterialDomainSurfaceDefine, kMaterialDistortionDefine, kMaterialOutlineDefine, kMaterialVertexDeformDefine, kMaterialDisplacementDefine, kMaterialRefractionDefine, kMaterialTranslucentDefine, kMaterialOrderIndependentDefine } },
             { kMaterialMeshletCullingDefine,
              MaterialFeatureRule::kNotBlend,
              "meshlet culling draws opaque batches only",
@@ -81,6 +91,11 @@ namespace sw
                 SW_LOG_ERROR_ID( "Material.UnsupportedFeature", "머티리얼 '%#'(%#): %# 는 뒷면 컬링이어야 한다 - meshlet 원뿔 판정이 뒤를 보는 삼각형을 뺀다", desc._name, sourceLabel, rule._pDefine );
                 bSupported = false;
             }
+            if ( rule._bNeedsPassBlend && state._blendTargetCount != 0 )
+            {
+                SW_LOG_ERROR_ID( "Material.UnsupportedFeature", "머티리얼 '%#'(%#): %# 는 블렌드를 덮을 수 없다 - 누적식은 패스가 정하고 곧은 알파만 섞는다", desc._name, sourceLabel, rule._pDefine );
+                bSupported = false;
+            }
             const bool bPropertyMissing = rule._pRequiredProperty != nullptr && ContainerUtil::containsIf( listProperty, [&rule]( const MaterialProperty& prop )
             { return string_view( prop._name ) == rule._pRequiredProperty; } ) == false;
             if ( bPropertyMissing )
@@ -94,13 +109,13 @@ namespace sw
 
     uint64 MaterialPermutation::getPermutationGeneration()
     {
-        const MaterialCache* const pCache = MaterialCache::findBound();
+        const MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
         return pCache != nullptr ? pCache->getPermutationLog().getGeneration() : 0u; // 0 = 모름(세대는 1 부터)
     }
 
     void MaterialPermutation::recordPermutationChange( const void* pOwner )
     {
-        MaterialCache* const pCache = MaterialCache::findBound();
+        MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
         if ( pCache != nullptr )
             pCache->getPermutationLog().record( pOwner ); // 엔진 없이 만든 머티리얼은 읽는 쪽도 "모름" 이라 적을 곳이 없다
     }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 거절 시험용 모드 — refused_cycle_b 와 서로 기댄다 (login-connect-session mod_refusal 이 켜고, 게임이 뜨지 않는지 본다) -->
+<Mod id="refused_cycle_a" version="1.0.0" minContentVersion="0" maxContentVersion="0" priority="0">
+	<Dependency id="refused_cycle_b" minVersion="1.0.0" optional="false"/>
+</Mod>

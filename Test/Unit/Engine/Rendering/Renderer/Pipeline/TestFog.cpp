@@ -185,6 +185,8 @@ SW_TEST_CASE( FogTest, PassTypeRowDeclaresDepthOnlyBlendedDraw )
         SW_EXPECT_TRUE( RenderPassKindInfo::find( type ).shouldCullWhenUnconsumed() ); // 볼륨 안개가 없는 뷰는 출력 · 기록이 없다
     }
     SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::VolumetricFog ).getInputContract().hasRole( EngineTextureRole::ShadowMap ) );
+    // 표면과 같은 `Shadow::sampleAtWorld` 를 부르므로 모멘트 맵도 계약에 있어야 한다.
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::VolumetricFog ).getInputContract().hasRole( EngineTextureRole::ShadowMoment ) );
     SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::VolumetricFog ).getDefaultHistoryRole() == EngineTextureRole::GBufferAlbedo );
 }
 

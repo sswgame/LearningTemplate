@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  사격장 환경 처치 — 드럼통을 쏘면 터지고, 옆 드럼통이 연쇄로 터지며, 터진 드럼통은 더는 탄을 막지 않는다(조준선이 뒤로 지나간다).
+  실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_environment.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
+-->
+<Scenario name="game.shooter_3d.shooter_3d_environment" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>
+	<DevCommand line="cheat.shooter.god"/>
+	<DevCommand line="cheat.shooter.aim Ph.barrel_03_2 0.5"/>
+	<!-- 거리 측정기(AimDistance)는 정조준하는 동안만 잰다. 조준선이 드럼통 앞면에서 끝난다 -->
+	<ActionPress name="Aim"/>
+	<WaitUntil watch="Shooter.AimDistance" atLeast="1" timeoutFrames="10"/>
+	<Expect watch="Shooter.AimDistance" atMost="12.2"/>
+	<Expect watch="Gimmick.BarrelExploded" target="Ph.barrel_03_2" equals="0"/>
+	<Expect watch="Gimmick.BarrelExploded" target="Ph.barrel_03[0]" equals="0"/> <!-- [0] 은 접미 없는 Ph.barrel_03 — 그냥 적으면 _2 … _7 과 갈리지 않는다 -->
+	<ActionPress name="Fire"/>
+	<WaitUntil watch="Gimmick.BarrelExploded" target="Ph.barrel_03_2" equals="1" timeout="2"/>
+	<ActionRelease name="Fire"/>
+	<!-- 옆 드럼통은 폭발에 맞아 다음 걸음에 터지고, 조준선은 드럼통이 있던 자리를 지나 바닥까지 간다 -->
+	<WaitUntil watch="Gimmick.BarrelExploded" target="Ph.barrel_03[0]" equals="1" timeout="1"/>
+	<WaitUntil watch="Shooter.AimDistance" atLeast="13" timeoutFrames="20"/>
+	<ActionRelease name="Aim"/>
+	<Pass/>
+</Scenario>

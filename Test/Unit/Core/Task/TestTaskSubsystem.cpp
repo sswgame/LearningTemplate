@@ -4,7 +4,7 @@
 
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
@@ -21,8 +21,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
-
-#include <thread>
 
 namespace sw
 {
@@ -114,9 +112,9 @@ namespace
         }
 
         /** @brief 부른 차례의 구간 목록입니다(호출이 모두 끝난 뒤에 읽는다). */
-        sw::vector<std::pair<uint32, uint32>> list() const
+        sw::vector<sw::pair<uint32, uint32>> list() const
         {
-            sw::vector<std::pair<uint32, uint32>> listCall;
+            sw::vector<sw::pair<uint32, uint32>> listCall;
             const uint32                          count = sw::MathUtil::min( _count.load(), kCapacity );
             for ( uint32 index = 0; index < count; ++index )
             {
@@ -836,7 +834,7 @@ SW_TEST_CASE( TaskManagerTest, ConcurrentSubmitLosesNothing )
  */
 SW_TEST_CASE( TaskManagerTest, DestroyedManagerReturnsItsStageNodes )
 {
-    sw::MemoryProfiler* pMemory = sw::MemoryProfiler::getActive();
+    sw::MemoryProfiler* pMemory = sw::test::findRunMemoryProfiler();
     SW_REQUIRE_NOT_NULL( pMemory );
 
     runStageLifetimeCycle( kLeakProbeStageCount ); // 워밍업
@@ -865,7 +863,7 @@ SW_TEST_CASE( TaskManagerTest, DestroyedManagerReturnsItsStageNodes )
  */
 SW_TEST_CASE( TaskManagerTest, HandlesOutlivingTheManagerKeepTheirNodes )
 {
-    sw::MemoryProfiler* pMemory = sw::MemoryProfiler::getActive();
+    sw::MemoryProfiler* pMemory = sw::test::findRunMemoryProfiler();
     SW_REQUIRE_NOT_NULL( pMemory );
     const bool bWasTracking = pMemory->isTrackingEnabled();
     pMemory->setTrackingEnabled( true );
@@ -1455,7 +1453,7 @@ SW_TEST_CASE( TaskManagerTest, CycleCheckVisitsEachNodeOnceOnOverlappingDiamonds
     // 새 태스크 → 사다리 맨 앞. 사다리 전체(경로 2^40)를 훑어도 새 태스크에는 닿지 않으므로 사이클이 아니다.
     sw::TaskHandle before = manager.emplaceTask( "BeforeHead", countRun );
     listTask.push_back( before );
-    const sw::Deadline checkDeadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), kWaitTimeout );
+    const sw::Deadline checkDeadline = sw::Deadline::after( sw::ClockReference::realTime(), kWaitTimeout );
     SW_REQUIRE_TRUE( before.runBefore( head ) );
     SW_EXPECT_FALSE_MSG( checkDeadline.isExpired(), "겹치는 다이아몬드에서 사이클 검사가 노드를 되풀이해 훑었습니다" );
 
@@ -1848,12 +1846,12 @@ SW_TEST_CASE( TaskManagerTest, TaskInheritsCreatorMemoryTag )
     sw::atomic<int32>     stackRunCount{ 0 };
     sw::atomic<int32>     stackWrongTagCount{ 0 };
     sw::atomic<int32>     workerChunkCount{ 0 };
-    const std::thread::id callerID = std::this_thread::get_id();
+    const sw::thread::id callerID = sw::ThreadUtil::getCurrentThreadID();
     {
         const sw::ScopedMemoryTag materialScope{ sw::MemoryTag::Material };
         sw::TaskSubsystem::parallelFor( &manager, kCount, sw::ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&stackRunCount, &stackWrongTagCount, &workerChunkCount, callerID]( uint32 start, uint32 end )
         {
-            if ( std::this_thread::get_id() == callerID )
+            if ( sw::ThreadUtil::getCurrentThreadID() == callerID )
             {
                 // 워커가 청크 하나를 실행할 때까지 호출 스레드를 붙든다 — 청크가 모두 호출 스레드에서 돌면 상속을 보지 못한다.
                 (void)sw::test::waitUntil( [&workerChunkCount]() { return workerChunkCount.load( std::memory_order_acquire ) != 0; }, kWaitTimeout );
@@ -1941,13 +1939,13 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostSplitsHeavyItemsAtTheFirstItem )
         }
     } ) );
 
-    const sw::vector<std::pair<uint32, uint32>> listCall = recorder.list();
+    const sw::vector<sw::pair<uint32, uint32>> listCall = recorder.list();
     SW_REQUIRE_TRUE( listCall.empty() == false );
     SW_EXPECT_EQUAL( 0u, listCall.front().first );
     SW_EXPECT_EQUAL( 1u, listCall.front().second );
     SW_EXPECT_TRUE( listCall.size() >= 3u );
     bool bRestInOneBlock = false;
-    for ( const std::pair<uint32, uint32>& call : listCall )
+    for ( const sw::pair<uint32, uint32>& call : listCall )
     {
         if ( call.first == 1u && call.second == 64u )
             bRestInOneBlock = true;
@@ -1967,7 +1965,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostKeepsVeryLightJobsSerial )
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
 
     constexpr uint32                      kCount = 4000;
-    sw::vector<std::pair<uint32, uint32>> listExpected;
+    sw::vector<sw::pair<uint32, uint32>> listExpected;
     for ( uint32 done = 0, chunk = 1; done < kCount; chunk *= 2 )
     {
         const uint32 end = sw::MathUtil::min( kCount, done + chunk );
@@ -2003,12 +2001,12 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostSplitsWhenClockSaysCostly )
         pRecorder->record( start, end );
     } ) );
 
-    const sw::vector<std::pair<uint32, uint32>> listCall = recorder.list();
+    const sw::vector<sw::pair<uint32, uint32>> listCall = recorder.list();
     SW_REQUIRE_TRUE( listCall.empty() == false );
     SW_EXPECT_EQUAL( 0u, listCall.front().first );
     SW_EXPECT_EQUAL( 1u, listCall.front().second );
     bool bRestInOneBlock = false;
-    for ( const std::pair<uint32, uint32>& call : listCall )
+    for ( const sw::pair<uint32, uint32>& call : listCall )
     {
         if ( call.first == 1u && call.second == 4000u )
             bRestInOneBlock = true;
@@ -2271,7 +2269,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelIntoFillsEverySlotWithItsOwnIndex )
 SW_TEST_CASE( TaskManagerTest, ParallelForWithoutPoolRunsWholeRangeOnCaller )
 {
     constexpr uint32                      kCount = 100;
-    sw::vector<std::pair<uint32, uint32>> listCall;
+    sw::vector<sw::pair<uint32, uint32>> listCall;
     sw::TaskSubsystem::parallelFor( nullptr, kCount, sw::ParallelSchedule::byCost(), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&listCall]( uint32 start, uint32 end )
     { listCall.emplace_back( start, end ); } ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listCall.size() );
@@ -2357,10 +2355,10 @@ SW_TEST_CASE( TaskManagerTest, JoinWaitIsCountedAndTakeResetsTheStats )
     const sw::TaskProfileHook::Binding probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
 
     sw::atomic<int32>     workerChunkCount{ 0 };
-    const std::thread::id callerID = std::this_thread::get_id();
+    const sw::thread::id callerID = sw::ThreadUtil::getCurrentThreadID();
     sw::TaskSubsystem::parallelFor( &manager, 64, sw::ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&workerChunkCount, callerID]( uint32, uint32 )
     {
-        if ( std::this_thread::get_id() != callerID )
+        if ( sw::ThreadUtil::getCurrentThreadID() != callerID )
         {
             // 첫 워커 청크는 호출 스레드가 합류 대기에 들어갈 때까지 붙든다.
             if ( workerChunkCount.fetch_add( 1, std::memory_order_acq_rel ) == 0 )
@@ -2533,7 +2531,7 @@ SW_TEST_CASE( TaskManagerTest, MainThreadQueuePastCapacityDoesNotWaitForTheMainT
     sw::atomic<int32> ranCount{ 0 };
     sw::atomic<int32> wrongThreadCount{ 0 };
 
-    std::thread producer{ [&manager, &ranCount, &wrongThreadCount]()
+    sw::thread producer{ sw::ThreadTestAccess::getKey(), "TestWorker", [&manager, &ranCount, &wrongThreadCount]()
     {
         for ( int32 index = 0; index < kTaskCount; ++index )
         {
@@ -2758,6 +2756,114 @@ SW_TEST_CASE( TaskManagerTest, FutureRunsEveryContinuationAttachedBeforeReady )
     SW_EXPECT_EQUAL( 5, first.get() );
     SW_EXPECT_EQUAL( 40, second.get() );
     SW_EXPECT_EQUAL( 4, all.get()[0] );
+}
+
+/**
+ * @brief 값을 넣지 않은 채 마지막 약속 핸들이 사라지면 그 future 는 버려진 것으로 끝난다 — 기다림이 돌아오고 준비됨은 거짓으로 남는다(감사 AF)
+ * @details 예전에는 `wait` 가 영영 돌아오지 않았다. 버려진 future 에 건 후속은 불리지 않고 그 결과 future(`then` · `whenAll`)도 버려진다.
+ */
+SW_TEST_CASE( TaskManagerTest, PromiseDestroyedWithoutAValueEndsItsFutures )
+{
+    sw::TaskFuture<int32>             future;
+    sw::TaskFuture<int32>             chained;
+    sw::TaskFuture<sw::vector<int32>> all;
+    int32                             continuationCallCount = 0;
+    {
+        sw::TaskPromise<int32> promise;
+        future  = promise.getFuture();
+        chained = future.then( [&continuationCallCount]( const int32& value )
+        {
+            ++continuationCallCount;
+            return value + 1;
+        } );
+        all     = sw::TaskFuture<int32>::whenAll( sw::vector<sw::TaskFuture<int32>>{ future } );
+    }
+    future.wait();
+    chained.wait();
+    all.wait();
+    SW_EXPECT_FALSE( future.isReady() );
+    SW_EXPECT_FALSE( chained.isReady() );
+    SW_EXPECT_FALSE( all.isReady() );
+    SW_EXPECT_FALSE( future.waitFor( sw::Duration::fromSeconds( 30 ) ) ); // 버려진 future 는 시한을 쓰지 않고 바로 false 다
+    SW_EXPECT_EQUAL( 0, continuationCallCount );
+
+    // 버려진 뒤에 건 후속도 불리지 않고 그 future 도 버려진다
+    const sw::TaskFuture<int32> late = future.then( [&continuationCallCount]( const int32& value )
+    {
+        ++continuationCallCount;
+        return value;
+    } );
+    late.wait();
+    SW_EXPECT_FALSE( late.isReady() );
+    SW_EXPECT_EQUAL( 0, continuationCallCount );
+}
+
+/**
+ * @brief 약속은 복사해도 같은 약속이다 — 사본이 하나라도 남아 있으면 버려지지 않고, 남은 사본으로 값을 넣으면 future 가 준비된다
+ */
+SW_TEST_CASE( TaskManagerTest, PromiseCopyKeepsTheFuturePendingUntilTheLastHandle )
+{
+    sw::TaskFuture<int32>  future;
+    sw::TaskPromise<int32> kept;
+    {
+        sw::TaskPromise<int32> original;
+        future = original.getFuture();
+        kept   = original;
+    }
+    SW_EXPECT_FALSE( future.isReady() );
+    kept.setValue( 9 );
+    SW_REQUIRE_TRUE( future.isReady() );
+    SW_EXPECT_EQUAL( 9, future.get() );
+
+    // 값을 넣은 뒤에 마지막 핸들이 사라져도 준비된 future 는 그대로다
+    sw::TaskFuture<int32> filled;
+    {
+        sw::TaskPromise<int32> promise;
+        filled = promise.getFuture();
+        promise.setValue( 3 );
+    }
+    SW_REQUIRE_TRUE( filled.isReady() );
+    SW_EXPECT_EQUAL( 3, filled.get() );
+}
+
+namespace
+{
+    /** @brief 본문에서 다음 태스크를 자식으로 만드는 사슬입니다. 부모는 자식이 끝나야 끝나므로 맨 끝 태스크의 완료가 사슬 전체를 거슬러 올라간다. */
+    struct DeepChildChainProbe
+    {
+        static constexpr uint32 kDepth = 100000;
+
+        sw::TaskSubsystem* _pManager{ nullptr };
+        sw::atomic<uint32> _ranCount{ 0 };
+
+        void runLink()
+        {
+            if ( _ranCount.fetch_add( 1, std::memory_order_acq_rel ) + 1 >= kDepth )
+                return;
+            sw::TaskHandle child = _pManager->emplaceTask( "DeepChildChain", SW_DELEGATE_METHOD( sw::TaskDelegate, &DeepChildChainProbe::runLink, this ) );
+            child.submit();
+        }
+    };
+} // namespace
+
+/**
+ * @brief 본문에서 자식을 만드는 사슬이 10 만 겹이어도 맨 끝 자식의 완료가 스택을 넘치지 않고 조상을 모두 끝낸다(감사 X)
+ * @details 완료 처리가 부모로 재귀하던 때는 사슬 깊이만큼 스택이 쌓였다. 이어 실행(`executeTask`)처럼 루프로 올라간다.
+ */
+SW_TEST_CASE( TaskManagerTest, DeepChildChainCompletesWithoutRecursingPerAncestor )
+{
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+
+    DeepChildChainProbe probe;
+    probe._pManager     = &manager;
+    sw::TaskHandle root = manager.emplaceTask( "DeepChildChain", SW_DELEGATE_METHOD( sw::TaskDelegate, &DeepChildChainProbe::runLink, &probe ) );
+    root.submit();
+    manager.waitAll( "TaskManagerTest" );
+    SW_EXPECT_EQUAL( DeepChildChainProbe::kDepth, probe._ranCount.load() );
+    SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
+    SW_EXPECT_TRUE( root.isCompleted() );
+    manager.shutdown();
 }
 
 /**

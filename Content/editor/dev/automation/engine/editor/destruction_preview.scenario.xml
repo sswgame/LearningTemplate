@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 파괴 미리보기 창(destruction_preview): 엔진 파괴 프로필(engine/destruction)의 실행마다 새 사본(scratch/destructionpreview — <Scratch>)을 연다. 원본은 건드리지 않는다.
+  ① 나무 프로필(wood — 깊이별 임계값 둘)을 열고 Links 절의 strength 칸(Ctrl+클릭으로 값 입력)에 150 을 넣으면 문서가 dirty 가 되고 Ctrl+Z · Ctrl+Y 로 되돌리고 다시 한다.
+  ② Add depth 로 임계값이 셋이 된다.
+  ③ 저장 왕복: 저장 → 글 붙잡기 → 디스크에서 다시 읽기 → 저장 → 같은 바이트. 다시 읽어도 임계값은 셋이다.
+  ④ 메시 칸에 표본 상자(dev/editor/models/fracture/crate_medium.mesh — 곁에 .fracture)를 적어 Spawn 하면 대상이 파쇄 에셋을 읽고(조각 수), Impact 가 조각을 떼어 내며(떨어진 조각 수), Reset 이 온전한 대상을 다시 놓는다.
+  감시 값: Editor.DestructionPreviewThresholds · Editor.DirtyDocumentCount → Editor.DestructionPreviewPieces → Editor.DestructionPreviewDetachedPieces → Editor.DestructionPreviewSceneFrames.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/destruction_preview.scenario.xml -unattended
+-->
+<Scenario name="editor.destruction_preview" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="Immediately" input="exclusive">
+	<Scratch from="engine/destruction" as="scratch/destructionpreview"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus destruction_preview"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/destructionpreview/wood.destruction.xml"/>
+	<WaitUntil watch="Editor.DestructionPreviewThresholds" equals="2" timeoutFrames="600"/>
+	<EditorWaitStable/>
+	<!-- ① 속성 격자로 프로필 값 고치기 -->
+	<EditorClick mark="inspector.property.DestructionLinkParams._strength" mods="ctrl"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorWaitStable/>
+	<EditorText value="150"/>
+	<EditorWaitStable/>
+	<EditorKey key="Enter"/>
+	<WaitUntil watch="Editor.DirtyDocumentCount" equals="1" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+Z"/>
+	<WaitUntil watch="Editor.DirtyDocumentCount" equals="0" timeoutFrames="60"/>
+	<EditorKey key="Ctrl+Y"/>
+	<WaitUntil watch="Editor.DirtyDocumentCount" equals="1" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<!-- ② 깊이 더하기 -->
+	<EditorClick mark="destruction.addThreshold"/>
+	<WaitUntil watch="Editor.DestructionPreviewThresholds" equals="3" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<!-- ③ 저장 왕복 -->
+	<DevCommand line="panel.saveDocument destruction_preview"/>
+	<DevCommand line="asset.snapshotScratch scratch/destructionpreview/wood.destruction.xml"/>
+	<DevCommand line="panel.reloadDocument destruction_preview"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.DestructionPreviewThresholds" equals="3"/>
+	<DevCommand line="panel.saveDocument destruction_preview"/>
+	<DevCommand line="asset.expectScratchUnchanged scratch/destructionpreview/wood.destruction.xml"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<!-- ④ 부숴 보기 -->
+	<EditorClick mark="destruction.meshField"/>
+	<EditorText value="dev/editor/models/fracture/crate_medium.mesh"/>
+	<EditorWaitStable/>
+	<EditorClick mark="destruction.spawn"/>
+	<WaitUntil watch="Editor.DestructionPreviewPieces" atLeast="2" timeoutFrames="600"/>
+	<Expect watch="Editor.DestructionPreviewDetachedPieces" equals="0"/>
+	<EditorWaitStable/>
+	<EditorClick mark="destruction.impact"/>
+	<WaitUntil watch="Editor.DestructionPreviewDetachedPieces" atLeast="1" timeoutFrames="300"/>
+	<EditorWaitStable/>
+	<EditorClick mark="destruction.reset"/>
+	<WaitUntil watch="Editor.DestructionPreviewDetachedPieces" equals="0" timeoutFrames="300"/>
+	<WaitUntil watch="Editor.DestructionPreviewSceneFrames" atLeast="30" timeoutFrames="600"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>
