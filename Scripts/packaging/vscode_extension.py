@@ -1,10 +1,10 @@
 """
-저장소 안 VS Code 확장(`Tools/launch-args` · `Tools/comment-fold`)의 테스트 · 패키징 · 설치. Node.js · npm · vsce 없이 돈다.
+저장소 안 VS Code 확장(`Tools/launch-args` · `Tools/comment-fold` · `Tools/asset-guid`)의 테스트 · 패키징 · 설치. Node.js · npm · vsce 없이 돈다.
 
 VS Code 안에 든 Node 런타임(`ELECTRON_RUN_AS_NODE=1 Code.exe`)으로 테스트를 돌리고, VSIX(zip + 매니페스트)는 파이썬이 직접 쓴다.
 확장 폴더를 여럿 주면 차례로 하고, 하나라도 지면 실패로 끝난다.
 
-  py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold   # 단위 테스트(node:test, Tests/*Test.js)
+  py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold Tools/asset-guid   # 단위 테스트(node:test, Tests/*Test.js)
   py -3 -m Scripts vscode-extension test --integration Tools/comment-fold       # + 격리된 VS Code 확장 호스트 통합 테스트
   py -3 -m Scripts vscode-extension package Tools/comment-fold                  # 테스트 뒤 dist/<이름>-<판>.vsix
   py -3 -m Scripts vscode-extension install Tools/comment-fold                  # 테스트 · 패키징 뒤 지금 VS Code 에 설치
