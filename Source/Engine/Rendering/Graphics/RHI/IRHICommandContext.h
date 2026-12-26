@@ -92,7 +92,6 @@ namespace sw
         RHIShaderTextureRef bindTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv ) final;
         RHIShaderTextureRef bindComputeTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv ) final;
         RHIShaderTextureRef bindComputeRWTexture( ComputeRWTextureSlot rwSlot, RHIUnorderedAccessIndex uav ) final;
-        void                bindGraphicsUAV( RHIUnorderedAccessIndex index, uint32 slot ) final;
 
         // ------------------------------------------------------------------------------
         // 렌더 패스
@@ -270,6 +269,8 @@ namespace sw
 
         /** @brief 종류의 칸([@p firstSlot, @p endSlot) 안)에 겁니다. 칸이 범위 밖이면 @p pOperation 이름으로 알리고 버립니다. */
         void bindSlot( RHIBindPoint point, RHIShaderSlotKind kind, uint32 firstSlot, uint32 endSlot, RHIDescriptorIndex index, uint32 slot, const utf8* pOperation );
+        /** @brief 새 PSO 를 건 @p point 에 셰이더 메시지 링을 겁니다(`IRHIDevice::getGPUMessageUAV`). PSO 가 바뀌면 슬롯이 비므로 그때마다 건다. 링이 없으면 아무것도 하지 않습니다. */
+        void bindGPUMessageRing( RHIBindPoint point );
         /** @brief 루트 상수를 씁니다. 블록을 넘으면 @p pOperation 이름으로 알리고 버립니다. */
         void writeRootConstants( RHIBindPoint point, uint32 count, const void* pData, uint32 firstDword, const utf8* pOperation );
         /** @brief (개발 구성) 새로 건 PSO @p pso 의 셰이더가 읽는 루트 상수 칸 수를 @p point 의 대조에 적습니다. */

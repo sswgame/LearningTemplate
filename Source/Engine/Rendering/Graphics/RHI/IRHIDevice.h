@@ -1062,6 +1062,13 @@ namespace sw
         RHIBufferStrideTable& getBufferStrideTable() const { return *_pBufferStrideTable; }
         /** @brief 컴퓨트 디스패치가 건 버퍼의 기록입니다(개발 구성만 채운다 — 버퍼 보기). 병렬 기록 스레드에서 불러도 된다. */
         RHIComputeBindingLog& getComputeBindingLog() const { return *_pComputeBindingLog; }
+        /**
+         * @brief 셰이더 메시지 링(`GPUMessageChannel`)의 쓰기 번호입니다. 무효면 링이 없다. 컨텍스트가 PSO 를 걸 때마다 두 단계의 `kGPUMessageUAV` 칸에 건다.
+         * @details 패스마다 링을 걸면 거는 것을 빠뜨린 패스의 메시지가 조용히 사라진다. 한 곳에서 걸어 어느 셰이더든 메시지를 쓸 수 있게 한다.
+         *          렌더러가 여럿이면 렌더 스레드가 프레임 기록 앞에 그 렌더러의 링으로 바꾼다. 병렬 기록 스레드는 기록 구간 안에서 읽기만 한다.
+         */
+        RHIUnorderedAccessIndex getGPUMessageUAV() const { return _gpuMessageUAV; }
+        void                    setGPUMessageUAV( RHIUnorderedAccessIndex index ) { _gpuMessageUAV = index; }
 
         // ------------------------------------------------------------------------------
         // 컨텍스트 스레드 바인딩 — DX11 즉시 컨텍스트와 OpenGL(wgl/egl MakeCurrent)만 덮는다. DX12 · Vulkan · WebGPU 는 컨텍스트가 스레드에 묶이지 않아 기본값이다.
@@ -1644,6 +1651,8 @@ namespace sw
         DecoratorChain<IBindlessIndexValidator>* _pBindlessIndexValidatorSlot;
         /// @brief 컴퓨트 디스패치가 건 버퍼의 기록입니다(getComputeBindingLog 참고).
         unique_ptr<RHIComputeBindingLog> _pComputeBindingLog;
+        /// @brief 지금 기록하는 렌더러의 셰이더 메시지 링입니다(getGPUMessageUAV 참고).
+        RHIUnorderedAccessIndex _gpuMessageUAV{};
         /// @brief 공통 입구의 계약 검사입니다(`getContractValidator`).
         unique_ptr<RHIContractValidator> _pContractValidator;
         /// @brief 마지막 `initialize` 의 단계별 시간입니다(`markInitPhase`).

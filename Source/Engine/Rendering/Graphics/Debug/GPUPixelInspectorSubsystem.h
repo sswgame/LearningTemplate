@@ -1,8 +1,8 @@
 /**
  * @file GPUPixelInspectorSubsystem.h
- * @brief 픽셀 검사기입니다 — `gpu.inspect x y [첨부]` 가 고른 픽셀을 셰이더 메시지(`SW_GPU_PRINT`)의 선택으로 넘기고, 그 픽셀의 첨부 값을 한 번 읽어 로그로 냅니다.
+ * @brief 픽셀 검사기입니다 — `gpu.inspect x y [첨부]` 가 고른 픽셀을 셰이더 메시지(`SW_GPU_PRINT_TEXT`)의 선택으로 넘기고, 그 픽셀의 첨부 값을 한 번 읽어 로그로 냅니다.
  * @details 언리얼 `r.ShaderPrint` 의 커서 선택(`ShaderPrint::GetCursorPos`)과 RenderDoc 픽셀 기록 · PIX 픽셀 히스토리의 한 줄판이다. 선택은 둘로 쓰인다:
- *          - 셰이더 메시지 채널이 프레임마다 머리 칸에 올린다(`GPUMessageChannel::updateControl`) — 그 픽셀에서만 `SW_GPU_PRINT` 가 적는다.
+ *          - 셰이더 메시지 채널이 프레임마다 머리 칸에 올린다(`GPUMessageChannel::updateControl`) — 그 픽셀에서만 `SW_GPU_PRINT_TEXT` 가 적는다.
  *          - 렌더 스레드가 프레임 끝에 한 번 공개된 첨부(`RenderTargetRegistrySubsystem`)를 읽어 그 픽셀 값을 `GPUInspect.Pixel` 줄로 낸다(`takeAttachmentDump` 를 개발 도구의 `IRenderDebugHook::serviceAfterFrameEnd` 가 꺼낸다 — 한 번에 한 번, GPU 를 기다리는 읽기).
  *          상태는 서비스 범위의 서브시스템이 든다(개발 명령은 게임 스레드, 읽는 쪽은 렌더 스레드 — 잠금 하나).
  */
@@ -30,7 +30,7 @@ namespace sw
 
         /** @brief 픽셀을 고르고(셰이더 출력의 선택) 그 픽셀의 첨부 값 읽기를 한 번 요청합니다. @p attachment 가 비면 공개된 첨부 모두입니다. */
         void requestPixelInspection( uint32 x, uint32 y, string_view attachment );
-        /** @brief 컴퓨트 스레드(디스패치 스레드 번호)를 고릅니다 — 그 스레드에서만 `SW_GPU_PRINT` 가 적는다. */
+        /** @brief 컴퓨트 스레드(디스패치 스레드 번호)를 고릅니다 — 그 스레드에서만 `SW_GPU_PRINT_TEXT` 가 적는다. */
         void selectThread( uint32 thread );
         /** @brief 선택을 모두 지웁니다(셰이더 출력이 멈춘다). */
         void clearSelection();

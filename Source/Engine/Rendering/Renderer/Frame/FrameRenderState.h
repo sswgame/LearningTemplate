@@ -347,7 +347,7 @@ namespace sw
          */
         TemporalJitterSequence _temporalJitter{};
         /**
-         * @brief 셰이더 메시지 링(`-gv_gpuMessages`)입니다. `FramePassRecorder` 의 컴퓨트(컬링 · 모프)와 그래프의 그래픽스 패스(`FrameRecorder::bindForDraw`)가 함께 u4 로 쓴다.
+         * @brief 셰이더 메시지 링(`-gv_gpuMessages`)입니다. 모든 패스의 셰이더가 u7 로 쓴다(명령 컨텍스트가 PSO 마다 건다).
          * @details 업로드 단계가 선택을 올리고(`prepareGPUMessageControl`) `FramePassRecorder::beginFrame` 이 앞 프레임들의 기록을 로그로 내며(`poll`), 컴퓨트 뒤에 되읽기를 요청한다(`requestReadback`) — 그래픽스 패스의 기록은 다음 프레임의 사본에 실린다(누적 카운터라 잃지 않는다).
          *          꺼져 있으면 비어 있다.
          */

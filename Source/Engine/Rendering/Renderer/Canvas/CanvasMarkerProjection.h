@@ -17,7 +17,6 @@ namespace sw
     struct CanvasFrameData;
 
     class CanvasQuadBuffer;
-    class GPUMessageChannel;
     class IRHIPassCommandList;
     class IRHIDevice;
     class RHIUploadPhase;
@@ -43,7 +42,7 @@ namespace sw
          * @details 인자는 `CanvasRenderer::recordMarkerProjection` 과 같습니다.
          */
         void record( IRHIPassCommandList& cmd, const CanvasQuadBuffer& quadBuffer, const ComputePipeline& pipeline, RHIBufferHandle instanceBuffer, RHIBufferSRVIndex instanceSRV,
-                     RHIBufferSRVIndex placeholderSRV, const GPUMessageChannel& messages, bool bShowInstanceSlots ) const;
+                     RHIBufferSRVIndex placeholderSRV, bool bShowInstanceSlots ) const;
         /** @brief 입력 행 버퍼를 해제합니다(디바이스가 없으면 핸들만 잊습니다). */
         void release( IRHIDevice* pDevice );
 

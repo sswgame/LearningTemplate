@@ -2,7 +2,7 @@
  * @file GPUDiagnosticsDevCommands.cpp
  * @brief GPU 진단 개발 명령입니다. `gpu.inspect x y [첨부] | off`(픽셀 검사 · 셰이더 출력 선택), `gpu.thread n`(컴퓨트 스레드 선택), `gpu.rhicontract`(RHI 계약 검사, `RHIContractCheck`), `gpu.timings [on|off]`(패스별 GPU 시간 줄).
  * @details 언리얼 `r.ShaderPrint` 커서 · `stat gpu`, RenderDoc 픽셀 기록과 같은 자리다. 상태는 엔진 서브시스템(`GPUPixelInspectorSubsystem` · `FrameProfilerSubsystem`)이 들고, 이 파일은 명령 줄만 푼다.
- *          셰이더 출력(`SW_GPU_PRINT`)은 `-gv_gpuMessages=1` 로 띄운 실행에서만 줄이 나온다(메시지 변형 PSO). 첨부 값 줄(`GPUInspect.Pixel`)은 늘 나온다.
+ *          셰이더 출력(`SW_GPU_PRINT_TEXT`)은 `-gv_gpuMessages=1` 로 띄운 실행에서만 줄이 나온다(메시지 변형 PSO). 첨부 값 줄(`GPUInspect.Pixel`)은 늘 나온다.
  *          우편함(`RenderDebugRegistrySubsystem`) 요청을 렌더 스레드에서 처리하는 검사 셋은 `RenderDebugChecks.cpp` 다.
  */
 #include "pch.h"
@@ -77,7 +77,7 @@ namespace sw
                 if ( parseCoordinate( listArgument[0], thread ) == false )
                     return DevCommandFailure::invalidArguments();
                 pInspector->selectThread( thread );
-                return DevCommandReply::okFormat( "SW_GPU_PRINT now writes for compute dispatch thread %#", thread );
+                return DevCommandReply::okFormat( "SW_GPU_PRINT_TEXT now writes for compute dispatch thread %#", thread );
             }
 
             static DevCommandResult runShow( const vector<string>& listArgument )
@@ -128,8 +128,8 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( GPUInspectPixel, "gpu.inspect", "gpu.inspect <x> <y> [attachment] | gpu.inspect off",
-                    "Log the attachment values at a pixel and select it for SW_GPU_PRINT (shader prints need -gv_gpuMessages=1)", &GPUDiagnosticsDevCommandsInternal::runInspect );
-    SW_DEV_COMMAND( GPUSelectThread, "gpu.thread", "gpu.thread <dispatch thread>", "Select the compute dispatch thread for SW_GPU_PRINT", &GPUDiagnosticsDevCommandsInternal::runThread );
+                    "Log the attachment values at a pixel and select it for SW_GPU_PRINT_TEXT (shader prints need -gv_gpuMessages=1)", &GPUDiagnosticsDevCommandsInternal::runInspect );
+    SW_DEV_COMMAND( GPUSelectThread, "gpu.thread", "gpu.thread <dispatch thread>", "Select the compute dispatch thread for SW_GPU_PRINT_TEXT", &GPUDiagnosticsDevCommandsInternal::runThread );
     SW_DEV_COMMAND( GPUShowAttachment, "gpu.show", "gpu.show <attachment> | gpu.show off", "Show a pipeline attachment (GBuffer, depth, ...) on screen instead of the normal output",
                     &GPUDiagnosticsDevCommandsInternal::runShow );
     SW_DEV_COMMAND( GPURHIContract, "gpu.rhicontract", "gpu.rhicontract", "Check the common RHI entry points on the live device (rejections, bindings, readback) and log RHIContractCheck.Done",

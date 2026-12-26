@@ -96,7 +96,7 @@ namespace sw
         static constexpr uint32 kConstantBufferCount  = shaderslot::kConstantBufferSlotCount;
         static constexpr uint32 kBufferResourceCount  = shaderslot::kSRVSlotCount;
         static constexpr uint32 kShaderResourceCount  = shaderslot::kEngineTexture0 + shaderslot::kEngineTextureCount;
-        static constexpr uint32 kUnorderedAccessCount = shaderslot::kComputeTextureUAV0 + shaderslot::kComputeTextureUAVSlotCount;
+        static constexpr uint32 kUnorderedAccessCount = shaderslot::kComputeUAVSlotCount;
         static constexpr uint32 kKindCount            = static_cast<uint32>( RHIShaderSlotKind::Count );
         static_assert( kBufferResourceCount <= shaderslot::kMaterialTexture0, "버퍼 슬롯 띠는 텍스처 슬롯 앞에서 끝난다" );
 

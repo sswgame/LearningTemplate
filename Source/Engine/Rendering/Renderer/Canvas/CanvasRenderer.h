@@ -20,7 +20,6 @@ namespace sw
     struct CanvasFrameData;
     struct CanvasTextureRef;
 
-    class GPUMessageChannel;
     class IRHICommandList;
     class IRHIPassCommandList;
     class IRHIDevice;
@@ -83,10 +82,9 @@ namespace sw
          * @param pipeline `RenderPassKind::CanvasMarker` 의 엔진 컴퓨트 PSO 입니다. 비면(셰이더가 쿠킹되지 않았거나 컴퓨트 능력이 없는 백엔드) 오류를 한 번 남기고 아무것도 하지 않습니다 —
          *        그 마커는 CPU 가 앵커 배율을 0 으로 올렸으므로 그려지지 않는다(CPU 투영으로 대신하지 않는다).
          * @param bShowInstanceSlots 보기 모드 `MarkerSlots` 입니다 — 참이면 컴퓨트가 앵커의 네 번째 값에 인스턴스 칸 유무 코드를 써 캔버스가 마커 위젯을 칠한다.
-         * @param messages 셰이더 메시지 링입니다. 메시지 변형 PSO 일 때 매개변수(u4)로 겁니다(꺼져 있으면 걸지 않는다).
          */
         void recordMarkerProjection( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, RHIBufferHandle instanceBuffer, RHIBufferSRVIndex instanceSRV, RHIBufferSRVIndex placeholderSRV,
-                                     const GPUMessageChannel& messages, bool bShowInstanceSlots );
+                                     bool bShowInstanceSlots );
         /** @brief 마지막 `prepareFrame` 에서 주 출력 사각형이 버퍼에서 시작하는 위치입니다(버퍼 맨 앞은 화면 앵커입니다). */
         uint32 getMainQuadBase() const { return _quadBuffer.getMainQuadBase(); }
         /** @brief 이번 프레임 사각형 버퍼(앵커 · 주 출력 · 대상)입니다. 마커 투영이 쓰는 프레임에 프레임 그래프 표가 등록한다(`CanvasMarkers`). */

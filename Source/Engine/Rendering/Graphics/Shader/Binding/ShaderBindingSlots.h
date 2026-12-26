@@ -53,7 +53,7 @@ namespace sw
     };
 
     /**
-     * @brief 에뮬 백엔드(DX11 · GL)의 컴퓨트 RW 텍스처 칸(u5..u7, 셰이더의 `g_SwRWSlot<n>`)입니다. 열거자 값이 셰이더가 받는 서수(`Bindless::loadRwTexture2D` 의 index)입니다.
+     * @brief 에뮬 백엔드(DX11 · GL)의 컴퓨트 RW 텍스처 칸(u4..u6, 셰이더의 `g_SwRWSlot<n>`)입니다. 열거자 값이 셰이더가 받는 서수(`Bindless::loadRwTexture2D` 의 index)입니다.
      * @details 칸은 이 열거자로만 고른다(`EngineTextureRole` 과 같은 꼴). 이름은 `shaderslot::emulated::kRWTextureNames` 가 든다.
      */
     ENUM()
@@ -610,12 +610,20 @@ namespace sw
         // 3) 컴퓨트와 샘플러
         // ------------------------------------------------------------------------------
         inline constexpr uint32 kComputeSRVSlotCount = SW_COMPUTE_SRV_SLOT_COUNT;
+        /// @brief 쓰기 슬롯 수입니다(u0..u7 — 셰이더 소유 버퍼 · RW 텍스처 · 메시지 링).
         inline constexpr uint32 kComputeUAVSlotCount = SW_COMPUTE_UAV_SLOT_COUNT;
         /// @brief 컴퓨트 셰이더가 제 쓰기 버퍼로 쓰는 슬롯 수입니다(u0..u3).
         inline constexpr uint32 kComputeShaderUAVSlotCount = SW_COMPUTE_SHADER_UAV_SLOT_COUNT;
-        /// @brief 셰이더 메시지 링의 쓰기 슬롯(u4)입니다 — 셰이더 소유 슬롯 바로 뒤, RW 텍스처 슬롯 바로 앞이라 어느 컴퓨트와도 겹치지 않습니다. 그래픽스 단계도 같은 번호다(`IRHICommandList::bindGraphicsUAV`).
+        /// @brief 셰이더 메시지 링의 쓰기 슬롯(u7)입니다 — 마지막 칸이라 D3D11 픽셀 셰이더가 렌더 타깃 일곱 장까지 함께 겁니다. 그래픽스 단계도 같은 번호다(`IRHIDevice::setGPUMessageUAV`).
         inline constexpr uint32 kGPUMessageUAV = SW_SLOT_GPU_MESSAGE_UAV;
-        /// @brief 컴퓨트 RW 텍스처 슬롯 u5..u7 입니다. DX11 과 GL 만 실제 슬롯이고, DX12 와 Vulkan 은 배열 인덱스라 리플렉션에 칸이 없어 컴퓨트 매개변수 구조체가 걸지 않습니다(`ComputeShaderParameters.h`).
+        /// @brief 버퍼를 거는 쓰기 슬롯 수입니다(셰이더 소유 버퍼 + 메시지 링). 나머지 쓰기 슬롯은 RW 텍스처다.
+        inline constexpr uint32 kComputeBufferUAVSlotCount = kComputeShaderUAVSlotCount + 1;
+        /// @brief 쓰기 슬롯 @p slot 이 버퍼 자리인지입니다. 아니면 RW 텍스처 자리이고, 네이티브 bindless(DX12 · Vulkan)에서는 빈 자리입니다.
+        struct UAVSlotUtil
+        {
+            [[nodiscard]] static constexpr bool isBufferSlot( uint32 slot ) { return slot < kComputeShaderUAVSlotCount || slot == kGPUMessageUAV; }
+        };
+        /// @brief 컴퓨트 RW 텍스처 슬롯 u4..u6 입니다. DX11 과 GL 만 실제 슬롯이고, DX12 와 Vulkan 은 배열 인덱스라 리플렉션에 칸이 없어 컴퓨트 매개변수 구조체가 걸지 않습니다(`ComputeShaderParameters.h`).
         inline constexpr uint32 kComputeTextureUAV0         = SW_SLOT_COMPUTE_TEXUAV0;
         inline constexpr uint32 kComputeTextureUAVSlotCount = SW_COMPUTE_TEXUAV_SLOT_COUNT;
         inline constexpr uint32 kStaticSamplerCount         = SW_STATIC_SAMPLER_COUNT;
@@ -688,7 +696,7 @@ namespace sw
         namespace gl
         {
             inline constexpr uint32 kUAVBinding0          = SW_GL_UAV_BINDING0;
-            inline constexpr uint32 kImageUnit0           = SW_GL_IMAGE_UNIT0; ///< 컴퓨트 RW 텍스처 u5..u7이 이미지 유닛 0..2 에 대응한다.
+            inline constexpr uint32 kImageUnit0           = SW_GL_IMAGE_UNIT0; ///< 컴퓨트 RW 텍스처 u4..u6이 이미지 유닛 0..2 에 대응한다.
             inline constexpr uint32 kMinCombinedUnitCount = 80;                ///< 모든 GL 4 드라이버가 주는 GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS 의 최솟값(단계 다섯 × 16). 엔진 칸 끝이 이 안이면 어느 드라이버에서도 묶인다
 
             /// @brief 결합 샘플러를 쓰는 유닛 번호의 끝(머티리얼 t16..t31 · 엔진 t32..)입니다. GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS 가 이 이상이어야 한다.
@@ -968,7 +976,7 @@ namespace sw
             inline constexpr const utf8* kBindlessRwTextures = "g_SwBindlessRWTex2D";
             inline constexpr const utf8* kSamplers           = "g_SwSamplers";         ///< Vulkan: set 1 binding 1 immutable sampler 배열(s0..s6). DX12 칸마다의 이름은 `kStaticSamplerNames`
             inline constexpr const utf8* kShadowSampler      = "g_SwSamplerShadowCmp"; ///< s7 비교 샘플러
-            inline constexpr const utf8* kGPUMessageRing     = "g_GPUMessageRW";       ///< 셰이더 메시지 링(쓰기 슬롯 u4, gpu_message.hlsli).
+            inline constexpr const utf8* kGPUMessageRing     = "g_GPUMessageRW";       ///< 셰이더 메시지 링(쓰기 슬롯 u7, gpu_message.hlsli).
             inline constexpr const utf8* kCanvasQuads        = "g_SwCanvasQuads";      ///< t11(캔버스 패스). 화면 2D 사각형
             inline constexpr const utf8* kParticles          = "g_SwParticles";        ///< t11(투명 패스의 입자 그리기). 방출기 하나의 입자(particle.hlsl)
             inline constexpr const utf8* kParticleOrder      = "g_SwParticleOrder";    ///< t3(투명 패스의 입자 그리기). 정렬 모드가 있는 방출기의 입자 번호 순서(particle.hlsl)
@@ -1286,15 +1294,14 @@ namespace sw
         static_assert( kRootConstantSpace != 0 && kRootConstantSpace != bindless::kTextureSpace, "루트 상수 space 가 슬롯/텍스처 배열과 겹친다" );
         static_assert( kRootConstantEmulationSlot < kConstantBufferSlotCount && kRootConstantEmulationSlot != kPassConstantBuffer && kRootConstantEmulationSlot != kMaterialConstantBuffer,
                        "루트 상수 에뮬 슬롯은 예약 CB 와 겹치지 않는 b# 자리여야 한다" );
-        static_assert( kComputeTextureUAV0 == kComputeUAVSlotCount && kComputeTextureUAV0 + kComputeTextureUAVSlotCount <= vk::kRangeSize,
-                       "컴퓨트 RW 텍스처 슬롯은 버퍼 UAV 슬롯 바로 다음이어야 한다" );
+        static_assert( kComputeTextureUAV0 == kComputeShaderUAVSlotCount, "컴퓨트 RW 텍스처 슬롯은 셰이더 소유 쓰기 버퍼 슬롯 바로 다음이어야 한다" );
         static_assert( SW_SLOT_COMPUTE_TEXUAV1 == SW_SLOT_COMPUTE_TEXUAV0 + 1 && SW_SLOT_COMPUTE_TEXUAV2 == SW_SLOT_COMPUTE_TEXUAV0 + 2 &&
                            SW_COMPUTE_TEXUAV_SLOT_COUNT == 3 && SW_GL_IMAGE_UNIT1 == SW_GL_IMAGE_UNIT0 + 1 && SW_GL_IMAGE_UNIT2 == SW_GL_IMAGE_UNIT0 + 2,
                        "RW 텍스처 슬롯/이미지 유닛은 연속이어야 한다 (셰이더가 서수로 고른다)" );
-        // 컴퓨트 쓰기 슬롯 지도: 셰이더 소유 u0..u3 | 메시지 링 u4 | RW 텍스처 u5..u7. 셋이 겹치지 않고 빈틈이 없어야 한다 — 메시지를 새 컴퓨트에 쓰려는 사람이 슬롯을 따로 잡을 필요가 없다는 근거다.
-        static_assert( kGPUMessageUAV == kComputeShaderUAVSlotCount && kComputeUAVSlotCount == kComputeShaderUAVSlotCount + 1 && kGPUMessageUAV < kComputeUAVSlotCount,
-                       "메시지 링 슬롯은 셰이더 소유 쓰기 슬롯 바로 뒤이고 쓰기 버퍼 슬롯 수의 마지막이어야 한다" );
-        // 셰이더마다 u4 를 침범하는지는 쿠킹 때 ShaderBindingValidator(validateMessageSlot)가 바이너리 리플렉션으로 본다.
+        // 쓰기 슬롯 지도: 셰이더 소유 u0..u3 | RW 텍스처 u4..u6 | 메시지 링 u7. 셋이 겹치지 않고 빈틈이 없어야 한다 — 메시지를 새 셰이더에 쓰려는 사람이 슬롯을 따로 잡을 필요가 없다는 근거다.
+        static_assert( kGPUMessageUAV == kComputeTextureUAV0 + kComputeTextureUAVSlotCount && kComputeUAVSlotCount == kGPUMessageUAV + 1,
+                       "메시지 링 슬롯은 RW 텍스처 슬롯 바로 뒤이고 쓰기 슬롯의 마지막이어야 한다" );
+        // 셰이더마다 u7 을 침범하는지는 쿠킹 때 ShaderBindingValidator(validateMessageSlot)가 바이너리 리플렉션으로 본다.
         static_assert( kStaticSamplerArrayCount + 1 == kStaticSamplerCount && kSamplerShadowCmp == kStaticSamplerArrayCount,
                        "비교 샘플러는 샘플러 배열 바로 다음 번호(마지막)여야 한다" );
         static_assert( gl::kUAVBinding0 >= kSRVSlotCount && gl::kUAVBinding0 >= kComputeSRVSlotCount, "GL UAV SSBO 번호가 SRV 번호와 겹친다" );

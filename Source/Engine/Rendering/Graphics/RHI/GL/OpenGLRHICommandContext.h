@@ -66,7 +66,7 @@ namespace sw
         void bindUniformSlot( uint32 slot, RHIDescriptorIndex index );
         /** @brief t 슬롯에 겁니다 — 버퍼 칸은 SSBO(레지스터 번호 그대로), 텍스처 칸은 텍스처 유닛입니다. 무효 번호면 뗍니다. */
         void bindResourceSlot( uint32 slot, RHIDescriptorIndex index );
-        /** @brief u 슬롯에 겁니다 — 버퍼는 SSBO `kUAVBinding0 + slot`, RW 텍스처(u5..)는 이미지 유닛입니다. 무효 번호면 뗍니다. */
+        /** @brief u 슬롯에 겁니다 — 버퍼는 SSBO `kUAVBinding0 + slot`, RW 텍스처(u4..u6)는 이미지 유닛입니다. 무효 번호면 뗍니다. */
         void bindUnorderedAccessSlot( uint32 slot, RHIDescriptorIndex index );
         /**
          * @brief 건 PSO 가 읽는 정점 슬롯만 VAO 로 겁니다(정점 입력이 없으면 빈 VAO). 읽는 슬롯에 버퍼가 없거나 건 버퍼가 부서졌으면 알리고 false 이며, 드로우를 버립니다(다섯 백엔드가 같다).

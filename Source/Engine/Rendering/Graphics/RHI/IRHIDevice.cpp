@@ -842,6 +842,7 @@ namespace sw
         , _pBufferStrideTable{ make_unique<RHIBufferStrideTable>() }
         , _pBindlessIndexValidatorSlot{ nullptr }
         , _pComputeBindingLog{ make_unique<RHIComputeBindingLog>() }
+        , _gpuMessageUAV{}
         , _pContractValidator{ make_unique<RHIContractValidator>() }
         , _initPhaseTimings{}
         , _drawDiagnostics{ *this }

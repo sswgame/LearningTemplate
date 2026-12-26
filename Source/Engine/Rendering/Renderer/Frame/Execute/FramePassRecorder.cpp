@@ -229,7 +229,7 @@ namespace sw
         _state._gpuMessages.poll();
         _state._vfxMeshReadback.poll();
         _state._passVisibility.poll();
-        _state._gpuMessages.transitionForWrite( cmd ); // 준비 단계의 업로드(`prepareGPUMessageControl`)가 읽기 상태로 남긴다. 패스 몸통은 전이하지 않는다
+        _state._gpuMessages.transitionForWrite( *_pDevice, cmd ); // 준비 단계의 업로드(`prepareGPUMessageControl`)가 읽기 상태로 남긴다. 패스 몸통은 전이하지 않는다
         // 가닥 머리카락은 그래프 자원이 아니라 상태 버퍼를 스스로 전이하므로, 패스보다 먼저 한 번에 푼다.
         _state._strandHairRenderer.simulate( cmd, _psoManager.getComputePSO( RenderPassKind::StrandHairSimulate ) );
         // 물 잔물결 층도 제 버퍼 · 텍스처를 스스로 전이한다. 물을 그리는 패스보다 먼저 한 걸음을 푼다.
@@ -374,13 +374,13 @@ namespace sw
         if ( graphContext.isRegistered( RenderGraphBufferUAV{ FrameResource::canvasMarkers() } ) == false )
             return;
         _state._canvasRenderer.recordMarkerProjection( cmd, _psoManager.getComputePSO( RenderPassKind::CanvasMarker ), _state._gpuScene.getInstanceBuffer()._buffer,
-                                                       _state._gpuScene.getInstanceBuffer()._srv, _instancePlaceholder._srv, _state._gpuMessages,
+                                                       _state._gpuScene.getInstanceBuffer()._srv, _instancePlaceholder._srv,
                                                        _state.getMainView()._settings._viewMode == RenderViewMode::MarkerSlots );
     }
 
     void FramePassRecorder::endFrame( IRHICommandList& cmd )
     {
-        // 메시지가 켜진 디스패치(컬링 · 모프 · 마커)가 끝났다 — 링을 읽기 버퍼로 복사하는 명령을 넣는다(그래픽스 패스의 기록은 다음 프레임 사본에 실린다).
+        // 프레임 그래프의 디스패치가 끝났다 — 링을 읽기 버퍼로 복사하는 명령을 넣는다(그래픽스 패스의 기록은 다음 프레임 사본에 실린다).
         _state._gpuMessages.requestReadback( cmd );
         // 가림 타일의 되읽기 — 짓기(HZBBuild 패스)와 컬링이 끝난 프레임 끝이다. 컬링이 없는 백엔드(DX11)는 짓지 않는다.
         _occlusion.requestReadback( cmd, _pDevice, isOcclusionCullingEnabled(), _state.getMainView() );
@@ -676,7 +676,6 @@ namespace sw
         parameters.set( MeshMorphShader::RestVertices, _state._deform._meshMorphPool.getRestBuffer()._srv );
         parameters.set( MeshMorphShader::DeformPrograms, programSRV ); // 칸 표 + 변형 프로그램
         parameters.set( MeshMorphShader::MorphVertices, _state._deform._meshMorphPool.getMorphBuffer()._uav );
-        parameters.set( MeshMorphShader::GPUMessages, _state._gpuMessages.getComputeUAV() ); // 메시지 변형 PSO 일 때만 셰이더가 읽는다
         if ( parameters.apply( cmd, morphPipeline ) )
             cmd.dispatchThreads( morphParams._vertexCount, 1, 1 );
     }
@@ -1156,7 +1155,6 @@ namespace sw
         cullParameters.set( GPUCullShader::LODState, scene.hasLODState( headJob._cullViewIndex ) ? scene.getCullLODState()._uav : _lodStatePlaceholder._uav );
         // 차례 표시는 앞 단계만 쓴다. 한 단계는 자리표를 건다(셰이더가 단계 0 이면 건드리지 않는다).
         cullParameters.set( GPUCullShader::OccludedOrders, ordersUAV );
-        cullParameters.set( GPUCullShader::GPUMessages, _state._gpuMessages.getComputeUAV() ); // 메시지 변형 PSO 일 때만 셰이더가 읽는다
         // 슬롯의 그리는 차례마다 스레드 하나를 쓴다(차례의 칸은 차례 목록에서 읽는다). 그래야 보이는 것을 골라 압축할 수 있다.
         if ( cullParameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::GPUCull ) ) )
             cmd.dispatchThreads( cullParams._instanceCount, jobCount, 1 );
@@ -1505,7 +1503,6 @@ namespace sw
         parameters.set( GPUCullShader::InstanceOrder, scene.getInstanceOrderBuffer()._srv );
         parameters.set( GPUCullShader::LODState, bLOD ? scene.getCullLODState()._uav : _lodStatePlaceholder._uav );
         parameters.set( GPUCullShader::OccludedOrders, _occludedOrders._uav );
-        parameters.set( GPUCullShader::GPUMessages, _state._gpuMessages.getComputeUAV() );
         // 앞 단계가 모은 목록 길이만큼만 돈다(언리얼 FInstanceCullingContext 의 뒤 단계 간접 디스패치 자리). 목록은 컬링이 UAV 로 묶으므로 같은 버퍼를 간접 인자로 읽지 못한다
         // (`_lateCullDispatchArgs` 설명). 되돌리기 커널이 뒤 단계 행이면 목록 머리의 그룹 수를 인자 버퍼로 옮긴다 — 패스 기록 면에는 버퍼 복사가 없다. 끝에 인자를 등록 접근(UAV)으로 되돌린다.
         const RenderGraphBufferUAV orders = ViewGraphResource::getOccludedOrders();

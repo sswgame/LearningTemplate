@@ -69,7 +69,7 @@ Vulkan 하한은 1.2 다. 1.3 코어 · 확장(sync2 · dynamic rendering)은 �
 | API | Vulkan 1.2 | `VulkanRHIRequiredVersion` |
 | 디스크립터 인덱싱 | 1.2 기능 다섯과 update-after-bind 한도(텍스처 · RW 텍스처 배열 크기) | 기능은 `isBindlessCapable`, 한도는 `VulkanPhysicalDeviceCapabilities` |
 | 컴퓨트 그룹 | `maxComputeWorkGroupInvocations` · `maxComputeWorkGroupSize[0]` 256 이상 | `VulkanPhysicalDeviceCapabilities` |
-| 단계당 저장 버퍼 | `kSRVSlotCount + kComputeUAVSlotCount`(21) 이상 | `VulkanPhysicalDeviceCapabilities` |
+| 단계당 저장 버퍼 | `kSRVSlotCount + kComputeBufferUAVSlotCount`(21) 이상 | `VulkanPhysicalDeviceCapabilities` |
 | 동적 UBO(상수 칸) | `maxDescriptorSetUniformBuffersDynamic` · `maxDescriptorSetUpdateAfterBindUniformBuffersDynamic` 이 `kConstantBufferSlotCount`(5, 명세 최솟값 8 안) 이상, `minUniformBufferOffsetAlignment` 가 256 을 나눈다 | `VulkanPhysicalDeviceCapabilities` |
 | 푸시 상수 · 색 첨부 수 | `kRootConstantDwords × 4` 바이트, `maxColorAttachments` 8 | `VulkanPhysicalDeviceCapabilities` |
 | 버퍼 · 텍스처 · groupshared 크기 | `RHIDeviceLimits::kMin*`(명세 최솟값 = Android Baseline 2022) | `RHIDeviceLimits::findBelowFloor`. 장치 실제 값을 넘는 생성은 `IRHIDevice` 가 거절한다 |

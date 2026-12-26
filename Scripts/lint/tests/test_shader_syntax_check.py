@@ -24,14 +24,14 @@ from common.git import get_main_working_tree  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.key_tables import DevConfigSection, ScriptMember, ShaderPlanKey  # noqa: E402
 from common.script_command import ScriptContext  # noqa: E402
-from lint.shader_syntax_check import (DXC_TOOL_PATH, CheckReport, ShaderSyntaxCommand, ShaderVariant, cover_variants, find_disallowed_warnings, is_standalone_header,  # noqa: E402
-                                  make_compile_command, read_dependency_dump, read_diagnostics, read_problems, read_variants, select_variants, write_header_probes)
+from lint.shader_syntax_check import (DXC_TOOL_PATH, CheckReport, ShaderSyntaxCommand, ShaderVariant, cover_variants, find_disallowed_warnings, find_include_roots,  # noqa: E402
+                                  is_standalone_header, make_compile_command, read_dependency_dump, read_diagnostics, read_problems, read_variants, select_variants, write_header_probes)
 
 MAIN_ROOT = get_main_working_tree(get_project_root())   # 워크트리에는 build 가 없다
 DXC = MAIN_ROOT / "build/vcpkg_installed/x64-windows" / DXC_TOOL_PATH
 
 PLAN = {
-    ShaderPlanKey.includeRoots: ["engine/shaders"],
+    ShaderPlanKey.includeRoots: ["engine/resource/shaders"],
     ShaderPlanKey.engineDefines: ["SW_MATERIAL_PADDING_FIELD=_swPad"],
     ShaderPlanKey.stages: {"vs": {ShaderPlanKey.macro: "SW_SHADER_STAGE_VERTEX", ShaderPlanKey.entry: "VSMain"}, "cs": {ShaderPlanKey.macro: "SW_SHADER_STAGE_COMPUTE", ShaderPlanKey.entry: "CSMain"}},
     ShaderPlanKey.formats: {"dx11": {"vs": ["fxc", "/T", "vs_5_0", "/Ges", "/Zpr", "/D", "DX11=1"]},
@@ -41,6 +41,12 @@ PLAN = {
     ShaderPlanKey.requests: [{ShaderPlanKey.source: "Game/Pack/shaders/a.hlsl", ShaderPlanKey.entry: "", ShaderPlanKey.stage: "vs", ShaderPlanKey.defines: ["A=1"], ShaderPlanKey.formats: ["dx11", "vk"]}],
 }
 ALL = ("dx11", "vk", "web")
+
+
+class IncludeRootsTest(unittest.TestCase):
+    def test_plan_root_is_the_shader_folder_on_disk(self) -> None:
+        """계획의 루트를 에셋 id 로 읽으면 resource 폴더가 두 번 들어가 모든 셰이더가 include 를 찾지 못한다."""
+        self.assertEqual(find_include_roots(PLAN, Path("C:/t")), [Path("C:/t") / make_source_disk_path("engine/shaders")])
 
 
 class ReadVariantsTest(unittest.TestCase):
@@ -135,7 +141,7 @@ class ResultCacheTest(unittest.TestCase):
     @unittest.skipUnless(DXC.is_file(), "본 트리 vcpkg 의 dxc 가 없다")
     def test_second_run_hits_and_read_header_change_or_failure_runs_again(self) -> None:
         """같은 입력은 두 번째에 적중하고, 읽은 include 가 바뀌거나 define 이 바뀌면 다시 돈다. 진 변형은 적지 않아 늘 다시 돈다."""
-        plan = {ShaderPlanKey.includeRoots: ["engine/shaders"], ShaderPlanKey.engineDefines: [], ShaderPlanKey.formatDefines: {"vk": []}, ShaderPlanKey.wgslFormat: "web", ShaderPlanKey.tint: [],
+        plan = {ShaderPlanKey.includeRoots: ["engine/resource/shaders"], ShaderPlanKey.engineDefines: [], ShaderPlanKey.formatDefines: {"vk": []}, ShaderPlanKey.wgslFormat: "web", ShaderPlanKey.tint: [],
                 ShaderPlanKey.stages: {"vs": {ShaderPlanKey.macro: "SW_SHADER_STAGE_VERTEX", ShaderPlanKey.entry: "VSMain"}}, ShaderPlanKey.formats: {"vk": {"vs": ["dxc", "-T", "vs_6_0", "-spirv"]}}}
         with tempfile.TemporaryDirectory() as temporary:
             project = Path(temporary).resolve()

@@ -173,7 +173,7 @@ namespace sw
          */
         uint8 _bCopyQueue{ SW_FALSE };
         /**
-         * @brief 픽셀 셰이더가 쓰기 버퍼(UAV · 스토리지 버퍼)에 쓸 수 있는지입니다(`IRHICommandList::bindGraphicsUAV`) — 셰이더 메시지 채널(`GPUMessageChannel`)이 그래픽스 단계에서 쓴다.
+         * @brief 픽셀 셰이더가 쓰기 버퍼(UAV · 스토리지 버퍼)에 쓸 수 있는지입니다. 셰이더 메시지 채널(`GPUMessageChannel`)이 그래픽스 단계에서 쓴다.
          * @details DX11(기능 수준 11) · DX12 · OpenGL 4.3+ 은 늘 참이고, Vulkan 은 디바이스 기능 `fragmentStoresAndAtomics` 가 있어야 참이다. 거짓이면 메시지 채널을 요구한 실행이 초기화에서 멈춘다
          *          (메시지 변형 PSO 를 버퍼 없이 돌리지 않는다).
          */

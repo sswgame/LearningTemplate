@@ -1390,7 +1390,7 @@ namespace sw
         if ( bRequiredFeatures == false )
             return false;
         _bIndependentBlend = deviceFeatures.independentBlend ? 1 : 0;
-        // 선택 스테이지(파이프라인 XML)와 픽셀 단계 쓰기(셰이더 메시지 채널 `SW_GPU_PRINT`)는 표가 켰다. 없는 장치에서 그런 PSO 는 오류로 만들어지지 않는다.
+        // 선택 스테이지(파이프라인 XML)와 픽셀 단계 쓰기(셰이더 메시지 채널 `SW_GPU_PRINT_TEXT`)는 표가 켰다. 없는 장치에서 그런 PSO 는 오류로 만들어지지 않는다.
         _bGeometryShader     = deviceFeatures.geometryShader;
         _bTessellationShader = deviceFeatures.tessellationShader;
         // RW 텍스처 배열(RWTexture2D<float4>[])의 동적 인덱싱.
@@ -3751,7 +3751,7 @@ namespace sw
         // 2) set 0 = 슬롯 세트. binding 0..15 = b# (동적 UBO), 16..31 = t# (SSBO), 32..47 = u# (SSBO). b 가 동적이라 링 칸 · 페이지 구간이 바뀌어도
         //    세트를 새로 쓰지 않고 vkCmdBindDescriptorSets 의 동적 오프셋만 바꾼다(Vulkan 1.0 코어, 언리얼 Vulkan RHI 의 동적 UB 와 같은 자리). 모두 partially-bound 라
         //    드로우마다 실제로 쓰인 슬롯만 쓴다(셰이더가 정적으로 참조하는 슬롯은 반드시 걸려 있어야 한다: b0/b1 은 더미로 채운다).
-        //    띠 안에서 슬롯 수(kConstantBufferSlotCount · kSRVSlotCount · kComputeUAVSlotCount)를 넘는 자리는 descriptorCount 0 으로 비운다. 단계당 저장 버퍼 한도는
+        //    띠 안에서 슬롯 수(kConstantBufferSlotCount · kSRVSlotCount)를 넘는 자리와 u 띠에서 버퍼 자리가 아닌 칸(`UAVSlotUtil::isBufferSlot`)은 descriptorCount 0 으로 비운다. 단계당 저장 버퍼 한도는
         //    선언한 수로 재므로(VUID-VkPipelineLayoutCreateInfo-descriptorType-03018) 장치 고르기의 하한(`VulkanPhysicalDeviceCapabilities::kMinPerStageStorageBuffers`)과 같은 수만 선언한다.
         //    https://docs.vulkan.org/refpages/latest/refpages/source/VkDescriptorSetLayoutBinding.html ("If descriptorCount is zero this binding entry is reserved")
         {
@@ -3759,12 +3759,17 @@ namespace sw
             VkDescriptorBindingFlags     arrFlags[vk::kSlotBindingCount]{};
             for ( uint32 bindingIndex = 0; bindingIndex < vk::kSlotBindingCount; ++bindingIndex )
             {
-                const bool   bUniform                    = bindingIndex < vk::kTShift;
-                const uint32 bandSlot                    = bindingIndex - ( bUniform ? vk::kBShift : ( bindingIndex < vk::kUShift ? vk::kTShift : vk::kUShift ) );
-                const uint32 bandCount                   = bUniform ? shaderslot::kConstantBufferSlotCount : ( bindingIndex < vk::kUShift ? shaderslot::kSRVSlotCount : shaderslot::kComputeUAVSlotCount );
+                const bool bUniform = bindingIndex < vk::kTShift;
+                bool       bUsed{ false };
+                if ( bUniform )
+                    bUsed = bindingIndex - vk::kBShift < shaderslot::kConstantBufferSlotCount;
+                else if ( bindingIndex < vk::kUShift )
+                    bUsed = bindingIndex - vk::kTShift < shaderslot::kSRVSlotCount;
+                else
+                    bUsed = shaderslot::UAVSlotUtil::isBufferSlot( bindingIndex - vk::kUShift );
                 arrBinding[bindingIndex].binding         = bindingIndex;
                 arrBinding[bindingIndex].descriptorType  = bUniform ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-                arrBinding[bindingIndex].descriptorCount = bandSlot < bandCount ? 1u : 0u;
+                arrBinding[bindingIndex].descriptorCount = bUsed ? 1u : 0u;
                 arrBinding[bindingIndex].stageFlags      = allStages;
                 arrFlags[bindingIndex]                   = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT;
             }
@@ -4112,8 +4117,8 @@ namespace sw
     {
         // 세트 하나가 b/t/u 슬롯을 모두 걸 수 있게 잡는다. 종류별로 덜 잡으면 컴퓨트 패스가 많을 때 maxSets 전에 바닥난다.
         VkDescriptorPoolSize arrPoolSize[] = {
-            {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC,                             kSlotSetsPerPool * shaderslot::kConstantBufferSlotCount},
-            {        VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, kSlotSetsPerPool * ( shaderslot::kSRVSlotCount + shaderslot::kComputeUAVSlotCount )},
+            {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC,                                   kSlotSetsPerPool * shaderslot::kConstantBufferSlotCount},
+            {        VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, kSlotSetsPerPool * ( shaderslot::kSRVSlotCount + shaderslot::kComputeBufferUAVSlotCount )},
         };
         VkDescriptorPoolCreateInfo poolInfo{};
         poolInfo.sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;

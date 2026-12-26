@@ -541,8 +541,8 @@ namespace sw
     void OpenGLRHICommandContext::bindUnorderedAccessSlot( uint32 slot, RHIDescriptorIndex index )
     {
         // 인덱스는 UAV 레지스트리의 것이다. 그 레지스트리는 RW 텍스처와 버퍼를 함께 담으므로 어느 쪽인지는 레코드가 말해 준다.
-        // u5..u7 은 이미지 유닛(SW_GL_IMAGE_UNIT0 + 서수), 그 앞은 SSBO `kUAVBinding0 + slot`(= `-fvk-u-shift`)이다. GL 의 번호는 단계를 가리지 않아 그래픽스도 같은 자리다.
-        const bool                     bImageSlot = slot >= shaderslot::kComputeTextureUAV0;
+        // u4..u6 은 이미지 유닛(SW_GL_IMAGE_UNIT0 + 서수), 나머지는 SSBO `kUAVBinding0 + slot`(= `-fvk-u-shift`)이다. GL 의 번호는 단계를 가리지 않아 그래픽스도 같은 자리다.
+        const bool                     bImageSlot = shaderslot::UAVSlotUtil::isBufferSlot( slot ) == false;
         const bool                     bBound     = index != kInvalidDescriptorIndex;
         const RHIBindlessResourceEntry record     = bBound ? _pDevice->_bindless.findUAV( RHIUnorderedAccessIndex{ index } ) : RHIBindlessResourceEntry{};
         if ( bImageSlot )

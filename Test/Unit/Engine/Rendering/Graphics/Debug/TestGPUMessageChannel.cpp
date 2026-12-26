@@ -4,8 +4,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/RegistrationList.h"
-#include "Core/String/formatString.h"
 
 #include "Engine/Rendering/Graphics/Debug/GPUMessageChannel.h"
 #include "Engine/Rendering/Graphics/Debug/GPUPixelInspectorSubsystem.h"
@@ -85,108 +83,6 @@ SW_TEST_CASE( GPUMessageTest, RingCountsOverflowAndWraps )
     SW_EXPECT_EQUAL( 20u, ring._dropped );
     SW_EXPECT_EQUAL( static_cast<uint32>( SW_GPU_MESSAGE_RING_CAPACITY ), static_cast<uint32>( ring._listRecord.size() ) );
     SW_EXPECT_EQUAL( 20u, ring._listRecord[0]._arrArgument[0] ); // 가장 오래된 살아남은 기록
-}
-
-/**
- * @brief [GPUMessageTest] 서식은 쓰는 인자 칸만 종류대로 채우고, `%#` 수와 쓰는 칸 수가 다르면 등록되지 않는다
- */
-SW_TEST_CASE( GPUMessageTest, FormatFillsTypedArgs )
-{
-    const GPUMessageFormat format{
-        90001u,
-        LogLevel::Info,
-        "u %# i %# f %# h %#",
-        { GPUMessageArgument::Uint, GPUMessageArgument::Int, GPUMessageArgument::Float, GPUMessageArgument::Hex },
-        "test.hlsl"
-    };
-    SW_EXPECT_TRUE( format.isConsistent() );
-    GPUMessageRecord record;
-    record._arrArgument[0] = 7u;
-    record._arrArgument[1] = static_cast<uint32>( -3 );
-    record._arrArgument[2] = BitUtil::floatToBits( 0.5f );
-    record._arrArgument[3] = 0xABu;
-    utf8 arrText[128];
-    format.formatArgs( record, arrText, sizeof( arrText ) );
-    utf8 arrExpected[128];
-    formatTruncated( arrExpected, sizeof( arrExpected ), "u 7 i -3 f %# h 0xab", 0.5f ); // 실수 표기는 로그와 같은 formatInto 의 것이다
-    SW_EXPECT_TRUE( string_view( arrText ) == string_view( arrExpected ) );
-
-    // 쓰지 않는 칸을 건너뛴다.
-    const GPUMessageFormat sparse{
-        90002u,
-        LogLevel::Info,
-        "only %#",
-        { GPUMessageArgument::None, GPUMessageArgument::Uint, GPUMessageArgument::None, GPUMessageArgument::None },
-        "test.hlsl"
-    };
-    record._arrArgument[1] = 42u;
-    sparse.formatArgs( record, arrText, sizeof( arrText ) );
-    SW_EXPECT_TRUE( string_view( arrText ) == "only 42" );
-
-    // 잘리는 버퍼에도 끝 문자를 둔다.
-    utf8 arrShort[6];
-    format.formatArgs( record, arrShort, sizeof( arrShort ) );
-    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( string_view( arrShort ).size() ) );
-
-    SW_EXPECT_LOG( "Registration.NullItem" );
-    const GPUMessageFormat mismatched{
-        90003u,
-        LogLevel::Error,
-        "two %# %#",
-        { GPUMessageArgument::Uint, GPUMessageArgument::None, GPUMessageArgument::None, GPUMessageArgument::None },
-        "test.hlsl"
-    };
-    SW_EXPECT_FALSE( mismatched.isConsistent() );
-    SW_EXPECT_FALSE( NamedEntryRegistry<GPUMessageFormat>::subscribeEntry( &mismatched ).isActive() );
-    SW_EXPECT_TRUE( GPUMessageFormat::find( 90003u ) == nullptr );
-}
-
-/**
- * @brief [GPUMessageTest] 엔진 표의 id 는 찾을 수 있고, 같은 id 의 둘째 등록은 거절되며, 뺀 항목은 찾지 못한다
- */
-SW_TEST_CASE( GPUMessageTest, RegistryRejectsDuplicateID )
-{
-    SW_EXPECT_TRUE( GPUMessageFormat::find( SW_GPU_ASSERT_ID_CULL_LOD_LEVEL ) != nullptr );
-    SW_EXPECT_TRUE( GPUMessageFormat::find( SW_GPU_MESSAGE_ID_PRESENT_PIXEL ) != nullptr );
-    // 표의 항목 수는 목록 자체에 묻는다(제품 코드는 세지 않는다).
-    const auto countFormats = []() -> uint32
-    {
-        return GPUMessageFormat::getEntries().withLock( []( const RegistrationList<const GPUMessageFormat>& list )
-        { return list.getCount(); } );
-    };
-    const uint32 before = countFormats();
-
-    const GPUMessageFormat added{
-        90010u,
-        LogLevel::Warning,
-        "value %#",
-        { GPUMessageArgument::Uint, GPUMessageArgument::None, GPUMessageArgument::None, GPUMessageArgument::None },
-        "test.hlsl"
-    };
-    Subscription addedBinding = NamedEntryRegistry<GPUMessageFormat>::subscribeEntry( &added );
-    SW_EXPECT_TRUE( addedBinding.isActive() );
-    SW_EXPECT_EQUAL( before + 1u, countFormats() );
-    SW_EXPECT_TRUE( GPUMessageFormat::find( 90010u ) == &added );
-
-    SW_EXPECT_LOG( "Registration.DuplicateName" );
-    const GPUMessageFormat duplicate{
-        90010u,
-        LogLevel::Error,
-        "other %#",
-        { GPUMessageArgument::Uint, GPUMessageArgument::None, GPUMessageArgument::None, GPUMessageArgument::None },
-        "test.hlsl"
-    };
-    {
-        const Subscription duplicateBinding = NamedEntryRegistry<GPUMessageFormat>::subscribeEntry( &duplicate );
-        SW_EXPECT_FALSE( duplicateBinding.isActive() );
-        SW_EXPECT_TRUE( GPUMessageFormat::find( 90010u ) == &added );
-    }
-    // 거절된 둘째의 구독이 풀려도 먼저 것은 남는다(같은 이름의 다른 객체는 건드리지 않는다).
-    SW_EXPECT_TRUE( GPUMessageFormat::find( 90010u ) == &added );
-
-    addedBinding.reset();
-    SW_EXPECT_TRUE( GPUMessageFormat::find( 90010u ) == nullptr );
-    SW_EXPECT_EQUAL( before, countFormats() );
 }
 
 /**

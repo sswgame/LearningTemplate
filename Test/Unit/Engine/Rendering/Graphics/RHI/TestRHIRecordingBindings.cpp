@@ -120,6 +120,28 @@ SW_TEST_CASE( RHIRecordingBindingsTest, AnotherPipelineClearsTheSlots )
     SW_EXPECT_TRUE( listChange[1].second == kInvalidDescriptorIndex );
 }
 
+/** @brief [RHIRecordingBindingsTest] 장치에 셰이더 메시지 링이 있으면 PSO 를 걸 때마다 두 단계의 링 칸에 걸리고, 없으면 칸이 비어 있다. 변이: 걸기를 슬롯 비우기 앞에 두면 새 PSO 에서 링이 사라진다. */
+SW_TEST_CASE( RHIRecordingBindingsTest, MessageRingFollowsEveryPipeline )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    const RHIShaderSlots&       graphics = context.getBindings().getSlots( RHIBindPoint::Graphics );
+    const RHIShaderSlots&       compute  = context.getBindings().getSlots( RHIBindPoint::Compute );
+
+    context.setComputePipelineState( RHIPipelineStateHandle{ 20 } );
+    SW_EXPECT_FALSE( compute.isBound( RHIShaderSlotKind::UnorderedAccess, shaderslot::kGPUMessageUAV ) );
+
+    device.setGPUMessageUAV( RHIUnorderedAccessIndex{ 6 } );
+    context.setComputePipelineState( RHIPipelineStateHandle{ 21 } );
+    context.beginRenderPass( makeBackBufferPass() );
+    for ( const uint32 pipeline : { 10u, 11u } )
+    {
+        context.setPipelineState( RHIPipelineStateHandle{ pipeline } );
+        SW_EXPECT_TRUE( graphics.isBound( RHIShaderSlotKind::UnorderedAccess, shaderslot::kGPUMessageUAV ) );
+    }
+    SW_EXPECT_TRUE( compute.isBound( RHIShaderSlotKind::UnorderedAccess, shaderslot::kGPUMessageUAV ) );
+}
+
 /** @brief [RHIRecordingBindingsTest] 렌더 패스를 열면 그래픽스 PSO · 슬롯이 비고 컴퓨트 쪽은 그대로다. */
 SW_TEST_CASE( RHIRecordingBindingsTest, OpeningAPassResetsGraphicsOnly )
 {

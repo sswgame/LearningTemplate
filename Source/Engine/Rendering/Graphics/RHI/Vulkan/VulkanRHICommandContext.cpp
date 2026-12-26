@@ -545,8 +545,8 @@ namespace sw
         const bool   bUAV         = kind == RHIShaderSlotKind::UnorderedAccess;
         const bool   bConstant    = kind == RHIShaderSlotKind::ConstantBuffer;
         const uint32 bindingIndex = slot + ( bConstant ? vk::kBShift : ( bUAV ? vk::kUShift : vk::kTShift ) );
-        // 텍스처 칸(t16..)과 RW 텍스처 칸(u5..)은 에뮬 백엔드의 것이다 — 여기서는 네이티브 bindless 세트(set 1)를 셰이더가 번호로 읽는다.
-        const bool bUAVOutside = bUAV && slot >= shaderslot::kComputeUAVSlotCount;
+        // 텍스처 칸(t16..)과 RW 텍스처 칸(u4..u6)은 에뮬 백엔드의 것이다 — 여기서는 네이티브 bindless 세트(set 1)를 셰이더가 번호로 읽는다.
+        const bool bUAVOutside = bUAV && shaderslot::UAVSlotUtil::isBufferSlot( slot ) == false;
         const bool bSRVOutside = bConstant == false && bUAV == false && slot >= shaderslot::kSRVSlotCount;
         if ( bUAVOutside || bSRVOutside )
             return;
@@ -697,7 +697,7 @@ namespace sw
             if ( bBound == false )
             {
                 // 컴퓨트 쓰기 슬롯은 비워 두지 않는다 — 다시 받은 세트에 남은 디스크립터(놓은 버퍼)에 쓴다. 레이아웃이 partially-bound 라 검증 레이어도 보지 못한다.
-                const bool bComputeWrite = bCompute && vk::kUShift <= bindingIndex && bindingIndex < vk::kUShift + shaderslot::kComputeUAVSlotCount;
+                const bool bComputeWrite = bCompute && vk::kUShift <= bindingIndex && shaderslot::UAVSlotUtil::isBufferSlot( bindingIndex - vk::kUShift );
                 const bool bDummyUniform = bUniform && bindingIndex < shaderslot::kConstantBufferSlotCount;
                 if ( bDummyUniform == false && bComputeWrite == false )
                     continue;

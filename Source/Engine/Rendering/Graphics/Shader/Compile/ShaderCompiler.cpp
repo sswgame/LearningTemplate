@@ -31,6 +31,7 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompileSession.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderDeadCodeStripper.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderMessageText.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceRecord.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
@@ -350,7 +351,7 @@ namespace sw
                 CompileSetup      _setup;
                 vector<CookInput> _listInput; ///< 주 소스와 전처리가 연 것(없던 후보 포함)
                 SourceKey         _sourceKey; ///< 글 키. 0 이면 글로 겹치지 않는 요청(디버그 코드젠)이다
-                vector<uint8>     _text;      ///< 전처리한 글
+                vector<uint8>     _text;      ///< 전처리한 글. 비면 원본 소스를 바로 컴파일하는 요청(디버그 코드젠)이다
 
                 /** @brief 준비가 모은 입력을 이 요청의 작업 @p job 에 다시 적습니다. 작업은 스레드 사슬에 걸리는 RAII 라 부르는 쪽 스택에 둔다. */
                 void recordInputsTo( CookJob& job ) const
@@ -420,6 +421,41 @@ namespace sw
                 return false;
             }
 
+            /** @brief 메시지 변형인지입니다. 디버그 코드젠도 이 변형은 전처리한 글로 컴파일한다(셰이더에 적은 글을 번호로 바꾸는 자리가 전처리한 글이다). */
+            static bool isMessageVariant( const ShaderCompileDesc& desc ) { return VectorUtil::findBy<&ShaderMacroDefine::_name>( desc._listDefine, string_view( kGPUMessagesDefine ) ) != nullptr; }
+
+            /**
+             * @brief 전처리한 글 @p inoutText 의 메시지 글을 번호로 바꾸고 글을 DDC 에 적습니다. 못 하면 오류입니다.
+             * @details 적지 못해도 컴파일을 실패로 끝낸다 — 바이트코드의 기록만 남으면 다음 실행이 이 자리를 지나지 않아 그 번호는 끝까지 글을 찾지 못한다.
+             */
+            [[nodiscard]] static expected<void> resolveMessageTexts( const DerivedDataCache& cache, vector<uint8>& inoutText )
+            {
+                string                                    resolved;
+                const expected<vector<ShaderMessageText>> listText = ShaderMessageText::resolveAll( string_view( reinterpret_cast<const utf8*>( inoutText.data() ), inoutText.size() ), resolved );
+                if ( listText.has_value() == false )
+                    return unexpected( listText.error() );
+                if ( listText->empty() )
+                    return {};
+                for ( const ShaderMessageText& message : *listText )
+                {
+                    const string                      description = ShaderMessageText::makeCacheDescription( message._id );
+                    const uint64                      key         = Hash::compute( description, TextCase::Exact );
+                    vector<uint8>                     bytes;
+                    const bool                        bFound = cache.find( key, description, bytes );
+                    const optional<ShaderMessageText> old    = bFound ? ShaderMessageText::decode( message._id, bytes ) : nullopt;
+                    const bool                        bSame  = old.has_value() && old->_source == message._source && old->_format == message._format;
+                    if ( bSame )
+                        continue;
+                    if ( old.has_value() )
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "다른 셰이더 파일의 메시지 글과 번호가 겹친다. 글을 조금 바꾼다", message._format } );
+                    if ( cache.store( key, description, message.encode() ) == false )
+                        return unexpected( Error{ ErrorKind::ExternalFailure, "셰이더 메시지 글을 셰이더 DDC 에 적지 못했다", message._format } );
+                }
+                const uint8* const pResolved = reinterpret_cast<const uint8*>( resolved.data() );
+                inoutText.assign( pResolved, pResolved + resolved.size() );
+                return {};
+            }
+
             /** @brief DDC 적중이면 @p outResult 를 채우고, 컴파일해야 하면 그 재료를 돌려줍니다. 빈 값인데 성공이 아니면 실패다(오류 글을 담았다). */
             [[nodiscard]] static optional<PendingCompile> prepare( CompileSetup opened, ShaderCompileSession* pSession, ShaderCompileResult& outResult )
             {
@@ -462,8 +498,9 @@ namespace sw
                 }
 
                 // 전처리한 글로 한 번 더 찾는다 — 이 글을 낸 다른 변형이 이미 컴파일했으면 그 바이트코드다(`makeSourceKey`). include 처리기가 이 스레드의 작업에 입력을 적으므로
-                // 적중이어도 이 변형의 기록이 온전하다. 디버그 코드젠은 원본 소스를 바로 컴파일한다.
-                if ( setup._call._desc._bDebugCodegen == SW_FALSE )
+                // 적중이어도 이 변형의 기록이 온전하다. 디버그 코드젠은 원본 소스를 바로 컴파일한다(메시지 변형만 전처리를 거친다).
+                const bool bDebugCodegen = setup._call._desc._bDebugCodegen != SW_FALSE;
+                if ( bDebugCodegen == false || isMessageVariant( setup._call._desc ) )
                 {
                     const ShaderBackendRunResult runResult = setup._call.run( ShaderBackendStep::Preprocess, pending._text, outResult );
                     if ( runResult != ShaderBackendRunResult::Succeeded )
@@ -477,6 +514,18 @@ namespace sw
                         outResult._record = CookRecord::make( job, 0 );
                         return nullopt;
                     }
+                    const expected<void> messages = resolveMessageTexts( *setup._pCache, pending._text );
+                    if ( messages.has_value() == false )
+                    {
+                        setError( messages.error(), outResult );
+                        SW_LOG_ERROR_ID( "ShaderCompiler.MessageText", "%# (Path: %#)", outResult._errorMessage, setup._call._desc._source.c_str() );
+                        outResult._record = CookRecord::make( job, 0 );
+                        return nullopt;
+                    }
+                }
+                // 글 키는 최적화한 바이트코드의 것이다. 디버그 코드젠은 글로 겹치지 않는다(키 0).
+                if ( bDebugCodegen == false )
+                {
                     pending._sourceKey = makeSourceKey( setup, pending._text );
                     if ( setup._action._bUseCache && tryLoadBytecodeByText( *setup._pCache, pending._sourceKey, outResult._bytecode ) )
                     {
@@ -520,7 +569,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> progressBuilder;
                 progressBuilder.appendFormat( "%# %# (%#) compile", desc._source.c_str(), desc._entryPoint, setup._call._profile );
                 const ScopedProgressReport   progress{ progressBuilder.toString() };
-                const ShaderBackendStep      step      = desc._bDebugCodegen != SW_FALSE ? ShaderBackendStep::CompileSource : ShaderBackendStep::CompilePreprocessed;
+                const ShaderBackendStep      step      = pending._text.empty() ? ShaderBackendStep::CompileSource : ShaderBackendStep::CompilePreprocessed; // 전처리하지 않은 요청(디버그 코드젠)은 원본을 컴파일한다
                 const ShaderBackendRunResult runResult = setup._call.run( step, pending._text, outResult );
                 if ( runResult != ShaderBackendRunResult::Succeeded )
                 {
@@ -1020,6 +1069,18 @@ namespace sw
         };
         appendLimitDefine( "SW_STAGE_TEXTURE_UNIT_LIMIT", ShaderBindingValidator::findStageTextureUnitLimit( targetFormat ) );
         appendLimitDefine( "SW_STAGE_STORAGE_BUFFER_LIMIT", ShaderBindingValidator::findStageStorageBufferLimit( targetFormat ) );
+    }
+
+    optional<ShaderMessageText> ShaderCompiler::findMessageText( uint32 id )
+    {
+        const expected<DerivedDataCache>& cache = ShaderCompilerInternal::getDerivedDataCache();
+        if ( cache.has_value() == false )
+            return nullopt;
+        const string  description = ShaderMessageText::makeCacheDescription( id );
+        vector<uint8> bytes;
+        if ( cache->find( Hash::compute( description, TextCase::Exact ), description, bytes ) == false )
+            return nullopt;
+        return ShaderMessageText::decode( id, bytes );
     }
 
     uint64 ShaderCompiler::getToolchainDigest()
