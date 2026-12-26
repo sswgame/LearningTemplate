@@ -181,7 +181,7 @@ SW_TEST_CASE( EventTest, SameNameInAnotherNamespaceIsAnotherEvent )
     const sw::Subscription       subscription   = dispatcher.subscribe<SameNameProbeA::SameNameEvent>( [&receivedCountA]( const SameNameProbeA::SameNameEvent& ) { ++receivedCountA; } );
     dispatcher.publish( eventB );
     dispatcher.push( eventB );
-    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+    dispatcher.processEvents( sw::ScopedMemoryTag{ sw::MemoryTag::EngineMisc } );
     SW_EXPECT_EQUAL( 0u, receivedCountA );
     dispatcher.publish( eventA );
     SW_EXPECT_EQUAL( 1u, receivedCountA );
@@ -285,7 +285,7 @@ SW_TEST_CASE( EventTest, QueuedEventsDispatchInPushOrder )
     }
     SW_EXPECT_EQUAL( size_t{ 4 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
 
-    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+    dispatcher.processEvents( sw::ScopedMemoryTag{ sw::MemoryTag::EngineMisc } );
     SW_REQUIRE_EQUAL( size_t{ 4 }, listWidth.size() );
     for ( int32 index = 0; index < 4; ++index )
     {
@@ -356,7 +356,7 @@ SW_TEST_CASE( EventTest, FrameAllocatorOverflowFallback )
 
     SW_EXPECT_EQUAL( 0, receivedCount );
 
-    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+    dispatcher.processEvents( sw::ScopedMemoryTag{ sw::MemoryTag::EngineMisc } );
 
     SW_EXPECT_EQUAL( kTotalEvents, receivedCount );
     SW_EXPECT_EQUAL( kTotalEvents - 1, lastReceivedIndex );
@@ -385,7 +385,7 @@ SW_TEST_CASE( EventTest, OverflowBlockKeepsEventAlignment )
     {
         dispatcher.push( OverAlignedEvent{} );
     }
-    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+    dispatcher.processEvents( sw::ScopedMemoryTag{ sw::MemoryTag::EngineMisc } );
 
     SW_EXPECT_EQUAL( kTotalEvents, receivedCount );
     SW_EXPECT_EQUAL( 0, misalignedCount );
@@ -409,7 +409,7 @@ SW_TEST_CASE( EventTest, ReentrantProcessEventsIsRefused )
         lastWidth = e._width;
         if ( e._width == 0 )
         {
-            dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+            dispatcher.processEvents( sw::ScopedMemoryTag{ sw::MemoryTag::EngineMisc } );
             dispatcher.clear();
         }
     } );
@@ -420,7 +420,7 @@ SW_TEST_CASE( EventTest, ReentrantProcessEventsIsRefused )
         evt._width = index;
         dispatcher.push( evt );
     }
-    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+    dispatcher.processEvents( sw::ScopedMemoryTag{ sw::MemoryTag::EngineMisc } );
 
     SW_EXPECT_EQUAL( 3, receivedCount );
     SW_EXPECT_EQUAL( 2, lastWidth );
@@ -474,11 +474,11 @@ SW_TEST_CASE( EventTest, GameInstanceEndDropsQueuedEventsAndKeepsSubscriptions )
     dispatcher.resetGameInstanceState( sw::GameInstanceBoundary::Ended );
     SW_EXPECT_TRUE( dispatcher.findGameInstanceStateName() == nullptr );
     SW_EXPECT_EQUAL( 0, DestructorCountingEvent::s_liveCount );
-    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+    dispatcher.processEvents( sw::ScopedMemoryTag{ sw::MemoryTag::EngineMisc } );
     SW_EXPECT_EQUAL( 0u, receivedCount );
 
     dispatcher.push( DestructorCountingEvent{} );
-    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+    dispatcher.processEvents( sw::ScopedMemoryTag{ sw::MemoryTag::EngineMisc } );
     SW_EXPECT_EQUAL( 1u, receivedCount );
 }
 
@@ -546,7 +546,7 @@ SW_TEST_CASE( EventTest, PushFromWorkerThreadsReachesPollingThread )
 
     SW_EXPECT_EQUAL( static_cast<size_t>( kThreadCount * kEventsPerThread ), sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
 
-    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+    dispatcher.processEvents( sw::ScopedMemoryTag{ sw::MemoryTag::EngineMisc } );
 
     SW_EXPECT_EQUAL( kThreadCount * kEventsPerThread, receivedCount );
     SW_EXPECT_EQUAL( kThreadCount * kEventsPerThread, widthSum );
@@ -570,7 +570,7 @@ SW_TEST_CASE( EventTest, BusThreadIsTheThreadThatProcessesEvents )
     SW_EXPECT_TRUE( bOtherThreadBeforeOwner );
     SW_EXPECT_TRUE( dispatcher.isBusThread() );
 
-    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } ); // 이 스레드가 주인이 된다
+    dispatcher.processEvents( sw::ScopedMemoryTag{ sw::MemoryTag::EngineMisc } ); // 이 스레드가 주인이 된다
     SW_EXPECT_TRUE( dispatcher.isBusThread() );
     bool       bOtherThreadAfterOwner = true;
     sw::thread after( sw::ThreadTestAccess::getKey(), "TestWorker", [&dispatcher, &bOtherThreadAfterOwner]()
@@ -625,7 +625,7 @@ SW_TEST_CASE( EventTest, DiscardingRunsEventDestructorsOutsideTheQueueLock )
 
     uint32                 receivedCount = 0;
     const sw::Subscription subscription  = dispatcher.subscribe<CloseProbeEvent>( [&receivedCount]( const CloseProbeEvent& ) { ++receivedCount; } );
-    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+    dispatcher.processEvents( sw::ScopedMemoryTag{ sw::MemoryTag::EngineMisc } );
     SW_EXPECT_EQUAL( 1u, receivedCount );
     SW_EXPECT_EQUAL( size_t{ 0 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
 }
