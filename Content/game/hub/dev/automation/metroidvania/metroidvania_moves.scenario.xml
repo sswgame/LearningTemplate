@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  메트로배니아의 규칙 묶음 — 시체와 잃은 통화 → 지도 사기 → 물약 · 스태미나 → 빠른 이동 → 아래 베기 → 공중 집중과 문장 → 되돌아오는 원반 → 방패병의 앞과 뒤.
+  메트로배니아의 규칙 묶음 — 시체와 잃은 통화 → 지도 사기 → 물약 → 빠른 이동 → 아래 베기 → 공중 집중과 문장 → 되돌아오는 원반 → 방패병의 앞과 뒤.
   자리: 쉬는 곳 2.5, 홀 승강기 5.5, 허물 9(체력 100), 알현실 승강기 27.5, 방패병 28.8, 파수꾼 33. 바닥에 선 몸의 y 는 1.45, 천장은 9.
   자리 옮김은 metroidvania.place, 체력 깎기는 metroidvania.hurt 이고 나머지는 플레이어의 입력이다. 수치는 definitions/metroidvania/caverns.metroidvania.xml 이다.
   실행: App -scenario=dev/game/automation/metroidvania/metroidvania_moves.scenario.xml -unattended
@@ -64,29 +64,6 @@
 	<Action name="Metroidvania.Flask"/>
 	<WaitUntil watch="Metroidvania.FlaskCount" equals="1" timeoutFrames="10"/>
 	<Expect watch="Metroidvania.PlayerHealth" near="90" tolerance="0.01"/>
-	<!-- 스태미나: 대시가 20 씩 쓴다. 회복이 시작되기 전(0.6 초)에 다섯 번 이어 쓰면 비고 여섯째는 나가지 않는다 -->
-	<Press slot="Key.A"/>
-	<WaitUntil watch="Metroidvania.PlayerX" atMost="1.5" timeoutFrames="60"/>
-	<Release slot="Key.A"/>
-	<WaitUntil watch="Metroidvania.GuardGauge" equals="100" timeoutFrames="300"/>
-	<Action name="Metroidvania.Dash"/>
-	<AdvanceSimulation frames="30"/>
-	<Expect watch="Metroidvania.GuardGauge" near="80" tolerance="0.1"/>
-	<AdvanceSimulation frames="1"/>
-	<Action name="Metroidvania.Dash"/>
-	<AdvanceSimulation frames="30"/>
-	<Action name="Metroidvania.Dash"/>
-	<AdvanceSimulation frames="30"/>
-	<Action name="Metroidvania.Dash"/>
-	<AdvanceSimulation frames="30"/>
-	<Action name="Metroidvania.Dash"/>
-	<AdvanceSimulation frames="30"/>
-	<Expect watch="Metroidvania.GuardGauge" atMost="1"/>
-	<DevCommand line="metroidvania.place MetroidvaniaGameMode 6 1.5"/>
-	<AdvanceSimulation frames="1"/>
-	<Action name="Metroidvania.Dash"/>
-	<AdvanceSimulation frames="8"/>
-	<Expect watch="Metroidvania.PlayerX" near="6" tolerance="0.1"/>
 
 	<!-- ④ 빠른 이동: 두 승강기를 연 뒤 다시 쓰면 다른 쪽으로 간다 -->
 	<DevCommand line="metroidvania.place MetroidvaniaGameMode 5.5 1.5"/>

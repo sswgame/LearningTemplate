@@ -10,6 +10,7 @@
 	<Scratch from="dev/game/automation/testbed/desktop/editor/shader_reload" as="scratch/shaderbroken"/>
 	<AllowLog id="ShaderCacheSubsystem.RuntimeShaderReflectionFailed" reason="깨진 셰이더의 리플렉션 요청이 컴파일 실패를 경고로 남긴다"/>
 	<AllowLog id="RenderPSOCache.MaterialPSOVariantFailed" reason="레이아웃이 없는 머티리얼의 변형 PSO 를 짓는 자리에 닿으면 남긴다"/>
+	<AllowLog id="RHI.PipelineShaderCompileFailed" reason="그 변형 PSO 의 픽셀 셰이더가 진 까닭 줄이다(MaterialPSOVariantFailed 와 함께 나온다)"/>
 	<DevCommand line="asset.overwriteScratch scratch/shaderbroken/shaders/glow_broken.hlsl scratch/shaderbroken/shaders/glow.hlsl"/>
 	<EditorWaitStable/>
 	<DevCommand line="scene.open scratch/shaderbroken/shader_reload.scene.xml"/>

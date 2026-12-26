@@ -35,9 +35,10 @@ namespace sw
         }
         ~SocketAnchorComponent() override = default;
 
-        /** @brief 첫 프레임을 그리기 전에 소켓 자리로 갑니다(스켈레톤을 아직 받지 않았으면 첫 틱이 맞춘다). */
-        void onBeginPlay() override;
-        /** @brief 소켓 자리로 갑니다. 스켈레톤을 받은 뒤에도 소켓을 찾지 못하면 오류를 한 번 남깁니다. */
+        /**
+         * @brief 소켓 자리로 갑니다. 스켈레톤을 받은 뒤에도 소켓을 찾지 못하면 오류를 한 번 남깁니다.
+         * @details 시작할 때(`onBeginPlay`)는 맞추지 않는다 — 아직 평가하지 않은 기본 자세의 자리로 가, 리플레이 키가 되돌린 자리를 덮는다. 첫 그리기보다 첫 틱이 먼저다.
+         */
         void onTick( TickContext& context ) override;
 
         const hashed_string& getSocketName() const { return _socketName; }

@@ -1,6 +1,6 @@
 <Scene formatVersion="0" _base="guid:12d39350b79eb1e5903098fceef6374f" name="Shooter3DStrangerRoad">
 	<!-- "낯선 플레이어 동행" 무대(hub.minigames.xml 의 shooter3d_stranger_road) — 아레나를 물려받아 적을 내지 않고(_bSpawnEnemies), 전용 서버가 접속자 둘을 짝지어 동행 에너지를 채운다.
-	     값(짝 거리 · 따뜻해지는 거리 · 차는 속도 · 신호)은 StrangerRoad 의 _rules 다. -->
+	     값(짝 거리 · 따뜻해지는 거리 · 차는 속도 · 신호)은 StrangerRoad 의 _rules 다. 따뜻해지는 거리는 아레나의 두 시작 자리 사이(4 m)보다 길다. -->
 	<gameObjects>
 		<node id="51" name="ShooterGameMode">
 			<GameObject _schemaVersion="0" _name="ShooterGameMode" _bActive="true">
@@ -18,7 +18,7 @@
 			<GameObject _schemaVersion="0" _name="StrangerRoad" _bActive="true">
 				<_listComponent>
 					<NetStrangerRoadSessionComponent _localID="7310150000000000201">
-						<_rules _pairRange="30" _warmRange="3" _energyMax="100" _warmPerSecond="20" _pingBonus="10" />
+						<_rules _pairRange="30" _warmRange="5" _energyMax="100" _warmPerSecond="20" _pingBonus="10" />
 					</NetStrangerRoadSessionComponent>
 					<HUDControllerComponent _localID="7310150000000000202" _documentPath="guid:ec9be13ac9e941948218cde6226e3e82" />
 					<StrangerRoadViewComponent _localID="7310150000000000203" _pingAction="Stranger.Ping" />

@@ -6,9 +6,11 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Net/Server/IServerService.h"
 #include "Engine/Net/Server/ServiceHealthRegistry.h"
 #include "Engine/System/Config/Server/ServerSecret.h"
@@ -47,6 +49,8 @@ namespace sw
         {
             /** @brief 원격 설정을 저장소에서 다시 읽는 간격입니다. 바꾼 서버는 버스로 바로 알리므로, 이것은 버스를 놓친 서버의 늦은 따라잡기다. */
             static constexpr Duration kRemoteConfigReload = Duration::fromSeconds( 60 );
+            /** @brief 종료 드레인이 무엇을 기다리는지 남기는 간격입니다. */
+            static constexpr Duration kDrainReport = Duration::fromSeconds( 10 );
 
             static bool isMemoryDriver( string_view driver ) { return driver == OnlineServerStoreDesc::kMemoryDriverName; }
 
@@ -214,13 +218,14 @@ namespace sw
     {
         MemoryServiceDatabase _memoryDatabase{};
 
-        const IClock&                     _clock;                         ///< 설정이 준 단조 시계(메모리 캐시 · 키트의 HTTP 시한)
+        const IClock&                     _clock;                         ///< 설정이 준 단조 시계(메모리 캐시의 만료)
+        SystemMonotonicClock              _networkClock{};                ///< 키트의 외부 HTTP 시한을 재는 시계. 바깥 서버의 답은 벽시계로 온다
         MetricRegistry&                   _metricRegistry;                ///< 설정이 준 지표 레지스트리(키트 문맥과 버스 읽기 기록이 나눠 쓴다)
         ServerBusReadLog                  _busReadLog{ _metricRegistry }; ///< 버스 읽기 거절 지표다. 키트에 가는 앞과 호스트의 앞이 함께 받는다
         unique_ptr<MemoryCacheDatabase>   _memoryCacheDatabase{};         ///< 캐시 드라이버가 메모리일 때만 있다
         OnlineServerConfig                _config{};
         SubsystemCollection               _kitScope{}; ///< 기반 노드와 키트 노드를 소유하고, 키트가 내놓은 인터페이스를 타입으로 찾게 한다
-        OnlineServerKitContext            _context{ _kitScope, _clock, _metricRegistry };
+        OnlineServerKitContext            _context{ _kitScope, _networkClock, _metricRegistry };
         unique_ptr<ServiceStore>          _store{};
         unique_ptr<ICacheStore>           _cache{};
         unique_ptr<IStreamTransport>      _ownedTransport{};
@@ -238,6 +243,7 @@ namespace sw
         ServiceHealthRegistry*            _pHealthRegistry{ nullptr };
         UnixMilliseconds                  _nextRemoteConfigReloadMs{ 0 }; ///< 벽시계 틱이라 `ServicePeriodicJob::isPeriodDue` 로 되돌림을 견뎌 잰다
         optional<int32>                   _gameConnectionCount{};         ///< 게임 포트에 붙은 접속 수(`setGameConnectionCount`). 없으면 게임 포트를 열지 않는 서버다
+        optional<UnixMilliseconds>        _nextDrainReportMs;             ///< 종료를 알린 뒤에만 값이 있다
         optional<int32>                   _healthCheckIndex;              ///< 헬스 표에 올린 검사(표가 없으면 비어 있다)
         int32                             _reportedLoad{ 0 };             ///< 마지막으로 등록에 알린 부하 — 늘어난 만큼 서버 사이의 좌석 예약을 확정한다
         Parts( const IClock& clock, MetricRegistry& metricRegistry )
@@ -726,6 +732,18 @@ namespace sw
             parts._nextRemoteConfigReloadMs = now + OnlineServerRuntimeInternal::kRemoteConfigReload;
             parts._remoteConfig.requestReload( *parts._store );
         }
+        if ( parts._nextDrainReportMs.has_value() && ServicePeriodicJob::isPeriodDue( now, *parts._nextDrainReportMs, OnlineServerRuntimeInternal::kDrainReport ) )
+        {
+            parts._nextDrainReportMs = now + OnlineServerRuntimeInternal::kDrainReport;
+            StringBuilder<constant::buffer::kMax256> openKits;
+            for ( const OnlineServerKitSubsystem* pKit : parts._listKit )
+            {
+                const int32 openCount = pKit->getOpenJobCount();
+                if ( openCount > 0 )
+                    openKits.appendFormat( " %# %#", pKit->getKitName().c_str(), openCount );
+            }
+            SW_LOG_INFO_ID( "OnlineServerRuntime.DrainWaiting", "종료 드레인: 온라인 서비스에 연결 %# 개가 남았다. 남은 일:%#", parts._host.getConnectionCount(), openKits.view().empty() ? " 없음" : openKits.c_str() );
+        }
     }
 
     OnlineServiceHost& OnlineServerRuntime::getHost()
@@ -763,6 +781,7 @@ namespace sw
         {
             pKit->beginShutdown( notification );
         }
+        _parts->_nextDrainReportMs = DeterministicRunUtil::nowUnixMilliseconds() + OnlineServerRuntimeInternal::kDrainReport;
     }
 
     void OnlineServerRuntime::collectKitNames( vector<string>& outListName ) const

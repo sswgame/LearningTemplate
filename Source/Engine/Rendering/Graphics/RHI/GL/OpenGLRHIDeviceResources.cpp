@@ -906,8 +906,9 @@ namespace sw
             return 0;
         // 모르는 형식을 올리면 GL_INVALID_ENUM(디버그 출력 오류)이라 먼저 거른다. 아는 형식인데 드라이버가 거절하면 오류 없이 LINK_STATUS 만 false 다.
         // https://registry.khronos.org/OpenGL/extensions/ARB/ARB_get_program_binary.txt
-        GLuint program{ 0 };
-        GLint  isLinked{ GL_FALSE };
+        const MonotonicNanoseconds loadStart = MonotonicClock::now();
+        GLuint                     program{ 0 };
+        GLint                      isLinked{ GL_FALSE };
         if ( VectorUtil::contains( _listProgramBinaryFormat, binaryFormat ) )
         {
             program = glCreateProgram();
@@ -918,6 +919,7 @@ namespace sw
         if ( isLinked == GL_TRUE )
         {
             ++_programCachedCount;
+            _programCachedTime += MonotonicClock::now() - loadStart;
             return program;
         }
         if ( program != 0 )

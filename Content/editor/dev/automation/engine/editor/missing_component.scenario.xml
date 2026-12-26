@@ -29,7 +29,7 @@
 	<WaitUntil watch="Editor.SceneDirty" equals="0" timeoutFrames="120"/>
 	<DevCommand line="asset.expectScratchContains scratch/missingcomponent/missing_component.scene.xml NeighborRenamed"/>
 	<DevCommand line="asset.expectScratchContains scratch/missingcomponent/missing_component.scene.xml GoneComponent"/>
-	<DevCommand line="asset.expectScratchContains scratch/missingcomponent/missing_component.scene.xml _value=&quot;7&quot;"/>
+	<DevCommand line="asset.expectScratchContains scratch/missingcomponent/missing_component.scene.xml KeptValue"/>
 	<Expect watch="Scene.MissingComponentCount" equals="1"/>
 	<EditorWaitStable/>
 	<Variable name="gv_editorUiScale" value="0"/>

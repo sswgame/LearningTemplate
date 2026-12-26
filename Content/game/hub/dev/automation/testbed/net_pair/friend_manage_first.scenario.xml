@@ -21,6 +21,8 @@
 	<!-- ② -->
 	<DevCommand line="hub.online.peer remove"/>
 	<WaitUntil watch="Hub.PeerResult" is="Ok" timeoutWall="30"/>
+	<!-- 서버는 지워진 쪽에만 알린다. 지운 쪽은 화면이 하듯 목록을 다시 묻는다 -->
+	<DevCommand line="hub.online.friend list"/>
 	<WaitUntil watch="Hub.FriendCount" equals="0" timeoutWall="30"/>
 	<!-- ③ 실행기는 관계 목록의 답을 보고 상대에게 신청시키고, 신청이 끝난 뒤 서비스 상태를 묻게 한다 -->
 	<DevCommand line="hub.online.peer block"/>

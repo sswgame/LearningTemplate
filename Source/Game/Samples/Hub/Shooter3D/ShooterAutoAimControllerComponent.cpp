@@ -92,7 +92,7 @@ namespace sw
         // 보이는 적 가운데 가장 가까운 가슴. 보이는 적이 없으면 가장 가까운 적을 겨누되 쏘지 않는다(엄폐물에 탄을 버리지 않는다 — 트리가 TargetVisible 을 본다).
         const float3            eye = origin.toAbsolute( pPlayer->getEyePosition() );
         vector<LockOnCandidate> listCandidate;
-        pGameMode->collectAimCandidates( eye, _chestHeight, listCandidate );
+        pGameMode->collectAimCandidates( eye, listCandidate );
         const uint64 bestID = LockOnSelector::findBest( LockOnRules::makeNearest( Internal::kSearchRadius ), eye, float3{ 0.0f, 0.0f, 1.0f }, listCandidate );
         blackboard.set( Internal::kHasEnemyKey, bestID != 0 );
         if ( bestID == 0 )

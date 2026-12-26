@@ -96,11 +96,14 @@
 	<Release slot="Key.W"/>
 
 	<!-- ⑦ 플레이어 3인칭: 시점만 바꿔 뒤로 걸어 진흙 → 웅덩이 → 흙을 되밟는다 -->
+	<!-- 앞으로 갈 때 센 걸음을 빼고 기다린다 — 빼지 않으면 대기가 바로 끝나 플레이어가 진흙에 선 채라 ⑩ 이 누르는 웅덩이가 화면 밖이다 -->
+	<Store watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Water" as="waterStepsForward"/>
+	<Store watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Dirt" as="dirtStepsForward"/>
 	<DevCommand line="camera.preset thirdperson"/>
 	<Press slot="Key.S"/>
-	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Water" atLeast="2" timeout="5"/>
+	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Water" increaseFrom="waterStepsForward" increaseBy="2" timeout="5"/>
 	<Expect watch="Surface.ObjectFootstepEffectOn" target="PlayerBody" key="Water" isAsset="guid:33fcdf06a30b4593ad8c78e306cdc568"/>
-	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Dirt" atLeast="2" timeout="5"/>
+	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Dirt" increaseFrom="dirtStepsForward" increaseBy="2" timeout="5"/>
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="PlayerBody" key="Dirt" is="Footstep.Dirt"/>
 	<Release slot="Key.S"/>
 	<DevCommand line="camera.preset firstperson"/>

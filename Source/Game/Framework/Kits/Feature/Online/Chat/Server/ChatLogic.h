@@ -168,9 +168,9 @@ namespace sw
         [[nodiscard]] ServiceStoreResult deleteAccountWithQueue( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const;
         /**
          * @brief 참여자 색인보다 먼저 쓴 귓속말 채널에 색인 줄을 넣습니다(판 있는 백필 `ServiceBackfillRecord`, 한 호출에 채널 한 쪽). 줄의 날짜는 채널의 마지막 기록 날짜다.
-         * @param outbDone 이 판이 끝났으면 참이다. 저장소 스레드에서 부른다.
+         * @param outReport 쪽 하나의 결과다(`ServiceBackfillRecord::runPage`). 저장소 스레드에서 부른다.
          */
-        [[nodiscard]] static ServiceStoreResult backfillWhisperParticipants( IServiceStoreConnection& connection, Duration rollout, UnixMilliseconds now, bool& outbDone );
+        [[nodiscard]] static ServiceStoreResult backfillWhisperParticipants( IServiceStoreConnection& connection, Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport );
 
         // 클라이언트 요청이다. 결과는 같은 요청 태그로 takeCompletions 에서 받는다
         void joinChannel( AccountID accountID, string_view channelID, UnixMilliseconds now, uint64 requestTag );

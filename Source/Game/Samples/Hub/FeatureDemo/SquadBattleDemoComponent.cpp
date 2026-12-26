@@ -4,10 +4,10 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/WallClock.h"
 
 #include "Engine/Animation/Component/PlanarSkinComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -155,7 +155,7 @@ namespace sw
         if ( _mode == SquadMode::GuildBoss )
         {
             // 상용 서비스처럼 벽시계의 하루 경계(`_resetHour`)에서 입장 횟수가 다시 찬다
-            _guild.advanceDay( _guildRules, PeriodicProgress::computeDay( WallClock::nowUnixMilliseconds().toSeconds(), _guildRules._resetHour ) );
+            _guild.advanceDay( _guildRules, PeriodicProgress::computeDay( DeterministicRunUtil::nowUnixMilliseconds().toSeconds(), _guildRules._resetHour ) );
             if ( _guild.trySpend( _guildRules, _guildAllowance, 1 ) == false )
                 return;
         }

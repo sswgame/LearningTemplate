@@ -168,6 +168,9 @@ namespace sw
         constexpr uint32 kZeroRank = 0;
         if ( _transparentRankPlaceholder.ensureCapacity( _pDevice, sizeof( uint32 ), 1, RHIBufferUsage::ShaderResource, true, false, &kZeroRank ) == false )
             SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateTransparentRank", "Failed to create the transparent rank placeholder - extra views draw transparency in the main view order" );
+        const GPUInstance noInstance{};
+        if ( _instancePlaceholder.ensureCapacity( _pDevice, sizeof( GPUInstance ), 1, RHIBufferUsage::ShaderResource, true, false, &noInstance ) == false )
+            SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateInstancePlaceholder", "마커 투영의 인스턴스 자리 표시 버퍼를 만들지 못했다 - GPU 로 투영하는 마커가 빈 슬롯을 바인딩한다" );
         _occlusion.ensurePlaceholder( _pDevice );
         // 컬링 UAV 자리표 — 컴퓨트 컬링이 없는 백엔드는 UAV 버퍼를 만들지 못하므로 만들지 않는다(`RHIStructuredBuffer::ensureCapacity` 의 계약).
         const RHIBufferUsage cullPlaceholderUsage = RHIBufferUsage::Structured | RHIBufferUsage::UnorderedAccess;
@@ -202,6 +205,7 @@ namespace sw
     void FramePassRecorder::releaseResources()
     {
         _transparentRankPlaceholder.release( _pDevice );
+        _instancePlaceholder.release( _pDevice );
         _occlusion.release( _pDevice );
         _lateCullCb.release( _pDevice );
         for ( RHIConstantBuffer& constants : _listMeshletCullCb )
@@ -370,7 +374,7 @@ namespace sw
         if ( graphContext.isRegistered( RenderGraphBufferUAV{ FrameResource::canvasMarkers() } ) == false )
             return;
         _state._canvasRenderer.recordMarkerProjection( cmd, _psoManager.getComputePSO( RenderPassKind::CanvasMarker ), _state._gpuScene.getInstanceBuffer()._buffer,
-                                                       _state._gpuScene.getInstanceBuffer()._srv, _transparentRankPlaceholder._srv, _state._gpuMessages,
+                                                       _state._gpuScene.getInstanceBuffer()._srv, _instancePlaceholder._srv, _state._gpuMessages,
                                                        _state.getMainView()._settings._viewMode == RenderViewMode::MarkerSlots );
     }
 
@@ -380,15 +384,21 @@ namespace sw
         _state._gpuMessages.requestReadback( cmd );
         // 가림 타일의 되읽기 — 짓기(HZBBuild 패스)와 컬링이 끝난 프레임 끝이다. 컬링이 없는 백엔드(DX11)는 짓지 않는다.
         _occlusion.requestReadback( cmd, _pDevice, isOcclusionCullingEnabled(), _state.getMainView() );
-        // GPU 메시 입자의 살아 있는 수 · 주 시점이 그린 수 — 컬링과 그리기가 끝난 프레임 끝이다(자동화 감시 값 `VFX.GPUMesh*`).
-        if ( _pDevice != nullptr )
-        {
-            _state._particleRenderer.getGPUSimulation().collectMeshProbeSources( _listScratchMeshProbeSource );
-            _state._vfxMeshReadback.requestReadback( *_pDevice, cmd, _listScratchMeshProbeSource, _state._gpuScene.getInstances(), _state._gpuScene.getCullArgs()._buffer,
-                                                     isGPUCullingActive() );
-            // 주 시점이 배치마다 그린 수 — 다음 프레임들의 패스 고르기가 숨은 굴절 · 왜곡 패스를 뺀다(`FrameRenderer::prepareViewPassSceneState`).
-            _state._passVisibility.requestReadback( *_pDevice, cmd, _state._gpuScene, isGPUCullingActive(), _pDevice->getFrameNumber() );
-        }
+        // 2 단계 가림의 뒤 단계는 뷰 그래프에서 개수를 더한다 — 그 프레임의 컬링 결과는 뷰 뒤에 복사한다(`FrameRecorder::recordFrameTail`).
+        if ( needsCullReadbackAfterViews() == false )
+            requestCullResultReadback( cmd );
+    }
+
+    void FramePassRecorder::requestCullResultReadback( IRHICommandList& cmd )
+    {
+        if ( _pDevice == nullptr )
+            return;
+        // GPU 메시 입자의 살아 있는 수 · 주 시점이 그린 수(자동화 감시 값 `VFX.GPUMesh*`)
+        _state._particleRenderer.getGPUSimulation().collectMeshProbeSources( _listScratchMeshProbeSource );
+        _state._vfxMeshReadback.requestReadback( *_pDevice, cmd, _listScratchMeshProbeSource, _state._gpuScene.getInstances(), _state._gpuScene.getCullArgs()._buffer,
+                                                 isGPUCullingActive() );
+        // 주 시점이 배치마다 그린 수 — 다음 프레임들의 패스 고르기가 숨은 굴절 · 왜곡 패스를 뺀다(`FrameRenderer::prepareViewPassSceneState`).
+        _state._passVisibility.requestReadback( *_pDevice, cmd, _state._gpuScene, isGPUCullingActive(), _pDevice->getFrameNumber() );
     }
 
     bool FramePassRecorder::usesGPUGeneratedCommands() const

@@ -125,7 +125,7 @@ namespace
             SecretBuffer outBytes;
             processFrames( peer, outBytes );
             if ( outBytes.empty() == false )
-                SW_EXPECT_TRUE( peer._link->writePlain( *_transport, outBytes.data(), outBytes.size() ) );
+                SW_EXPECT_TRUE( isQueued( peer._link->writePlain( *_transport, outBytes.data(), outBytes.size() ) ) );
         }
 
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override

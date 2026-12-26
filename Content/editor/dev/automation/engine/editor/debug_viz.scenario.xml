@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   에디터 시나리오 — 씬 뷰 디버그 그림(본 · 소켓, AI 감각 · 경로 · 판단 상태)의 켬/끔과 선택만/전체를 그려진 수로 본다(maps/interface/debug_viz).
-  본: 기사 한 명에 본 선분 40(본 41 · 루트 1) · 소켓 선분 6(칼 소켓 2 × 축 3). "선택만"(기본 켬)은 고른 기사만, 끄면 두 명.
+  본: 기사 한 명에 본 선분 40(본 41 · 루트 1) · 소켓 선분 9(칼 소켓 3 × 축 3). "선택만"(기본 켬)은 고른 기사만, 끄면 두 명.
   AI(플레이 중): 경비 하나에 감각 선분 62(시야 가장자리 2 + 호 16 + 놓치는 거리 호 16 + 주변 원 24 + 기억한 Target 4) · 경로 선분 1(내비 에이전트 없음) · 상태 글 1.
   감시 값: Editor.BoneSegments · Editor.SocketSegments · Editor.AISenseSegments · Editor.AIPathSegments · Editor.AIStateTexts.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/debug_viz.scenario.xml -unattended
@@ -24,12 +24,12 @@
 	<Expect watch="Editor.BoneSegments" equals="0"/>
 	<EditorClick mark="hierarchy.row.KnightA"/>
 	<WaitUntil watch="Editor.BoneSegments" equals="40" timeoutFrames="300"/>
-	<WaitUntil watch="Editor.SocketSegments" equals="6" timeoutFrames="300"/>
+	<WaitUntil watch="Editor.SocketSegments" equals="9" timeoutFrames="300"/>
 	<EditorWaitStable/>
 	<!-- 전체 -->
 	<EditorClick mark="viewport.visualizer.debug_selected_only"/>
 	<WaitUntil watch="Editor.BoneSegments" equals="80" timeoutFrames="60"/>
-	<WaitUntil watch="Editor.SocketSegments" equals="12" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.SocketSegments" equals="18" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<!-- AI — 조종자는 플레이를 시작할 때 빙의한다 -->
 	<EditorClick mark="toolbar.play"/>

@@ -9,9 +9,9 @@
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="areasurvival" timeoutWall="60"/>
 	<WaitUntil watch="AreaSurvival.Alive" equals="8" timeoutFrames="600"/>
-	<DevCommand line="areasurvival.bots Director 0"/>
-	<DevCommand line="areasurvival.place Director 4 40 40"/> <!-- 숲에서 시작하는 둘을 광장으로 -->
-	<DevCommand line="areasurvival.place Director 5 41 40"/>
+	<DevCommand line="areasurvival.bots AreaSurvivalGameMode 0"/>
+	<DevCommand line="areasurvival.place AreaSurvivalGameMode 4 40 40"/> <!-- 숲에서 시작하는 둘을 광장으로 -->
+	<DevCommand line="areasurvival.place AreaSurvivalGameMode 5 41 40"/>
 
 	<!-- 제작: 재료가 없으면 만들지 못하고, 만든 장비는 바로 낀다 -->
 	<Expect watch="AreaSurvival.PlayerAttack" near="12" tolerance="0.01"/>
@@ -21,20 +21,20 @@
 	<Action name="AreaSurvival.Craft"/>
 	<AdvanceSimulation frames="3"/>
 	<Expect watch="AreaSurvival.PlayerItems" equals="0"/>
-	<DevCommand line="areasurvival.give Director salvage_scrap 2"/>
-	<DevCommand line="areasurvival.give Director salvage_wood 1"/>
+	<DevCommand line="areasurvival.give AreaSurvivalGameMode salvage_scrap 2"/>
+	<DevCommand line="areasurvival.give AreaSurvivalGameMode salvage_wood 1"/>
 	<AdvanceSimulation frames="1"/>
 	<Action name="AreaSurvival.Craft"/>
 	<WaitUntil watch="AreaSurvival.PlayerAttack" near="30" tolerance="0.01" timeoutFrames="30"/>
 	<Expect watch="AreaSurvival.PlayerItems" equals="1"/> <!-- 재료 셋이 칼 하나가 됐다 -->
-	<DevCommand line="areasurvival.give Director salvage_cloth 3"/>
+	<DevCommand line="areasurvival.give AreaSurvivalGameMode salvage_cloth 3"/>
 	<AdvanceSimulation frames="1"/>
 	<Action name="AreaSurvival.Craft"/>
 	<WaitUntil watch="AreaSurvival.PlayerHealth" near="420" tolerance="0.01" timeoutFrames="30"/>
 	<Expect watch="AreaSurvival.PlayerItems" equals="2"/>
 
 	<!-- 사냥: 칼 30 으로 세 번. 숙련 경험 3 + 10 이 공격을 1 할 올린다 -->
-	<DevCommand line="areasurvival.place Director 0 65 64"/>
+	<DevCommand line="areasurvival.place AreaSurvivalGameMode 0 65 64"/>
 	<Expect watch="AreaSurvival.WildHealth" key="stray_hound" near="90" tolerance="0.01"/>
 	<AdvanceSimulation frames="1"/>
 	<Action name="AreaSurvival.Attack"/>
@@ -53,16 +53,16 @@
 	<Action name="AreaSurvival.Interact"/>
 	<AdvanceSimulation frames="6"/>
 	<Expect watch="AreaSurvival.PlayerItems" sameAs="afterGather"/>
-	<DevCommand line="areasurvival.place Director 0 63.28 72"/>
+	<DevCommand line="areasurvival.place AreaSurvivalGameMode 0 63.28 72"/>
 	<AdvanceSimulation frames="1"/>
 	<Action name="AreaSurvival.Interact"/>
 	<WaitUntil watch="AreaSurvival.PlayerItems" increaseFrom="afterGather" increaseBy="1" timeoutFrames="30"/>
 
 	<!-- 음식 -->
-	<DevCommand line="areasurvival.hurt Director 0 250"/>
+	<DevCommand line="areasurvival.hurt AreaSurvivalGameMode 0 250"/>
 	<Store watch="AreaSurvival.PlayerHealth" as="hurtHealth"/>
 	<Expect watch="AreaSurvival.PlayerHealth" atMost="170"/>
-	<DevCommand line="areasurvival.give Director salvage_stew 1"/>
+	<DevCommand line="areasurvival.give AreaSurvivalGameMode salvage_stew 1"/>
 	<AdvanceSimulation frames="1"/>
 	<Action name="AreaSurvival.Use"/>
 	<WaitUntil watch="AreaSurvival.PlayerHealth" increaseFrom="hurtHealth" increaseBy="119.9" timeoutFrames="30"/>

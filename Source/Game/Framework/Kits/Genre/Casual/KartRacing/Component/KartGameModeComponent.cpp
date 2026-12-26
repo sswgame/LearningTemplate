@@ -332,7 +332,7 @@ namespace sw
     optional<hashed_string> KartGameModeComponent::findPlayerItem() const
     {
         const KartRacer* const pPlayer = _race.findRacer( kPlayerRacer );
-        return pPlayer != nullptr && pPlayer->_itemID.empty() == false ? optional<hashed_string>{ pPlayer->_itemID } : nullopt;
+        return pPlayer != nullptr ? optional<hashed_string>{ pPlayer->_itemID } : nullopt; // 빈손은 빈 이름이다
     }
 
     bool KartGameModeComponent::isPlayerSpinning() const

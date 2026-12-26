@@ -299,13 +299,6 @@ class ToolCall:
             return [resolve_path(PROJECT_ROOT, self.path)]
         return [path for command in self.commands for path in command.list_writes()]
 
-    def search_target(self) -> str:
-        """Grep 의 폴더와 파일 거르개를 한 경로로 적은 것."""
-        file_type = self.input.get("type")
-        glob = self.input.get("glob") or (f"*.{file_type}" if file_type else "")
-        return resolve_path(PROJECT_ROOT, "/".join(part for part in (str(self.input.get("path", "")), str(glob)) if part) or ".")
-
-
 class RefusalRules:
     """`_refuse` 의 판정. 규칙마다 `kind` 하나이고 종류마다 함수 하나다."""
 
@@ -314,11 +307,15 @@ class RefusalRules:
         self._call = call
         self._state = state
         self._matchers = {"shell": self._match_shell, "shellRead": self._match_shell_read, "write": self._match_write,
-                          "symbolSearch": self._match_symbol_search, "debugger": self._match_debugger}
+                          "debugger": self._match_debugger}
 
     def find(self) -> str | None:
         for rule in self._table.table["_refuse"]:
+            if rule.get("isOncePerContext") and rule["name"] in self._state.known:   # 되풀이 거절은 왕복만 늘린다
+                continue
             if self._matchers[rule["kind"]](rule):
+                if rule.get("isOncePerContext"):
+                    self._state.known.add(rule["name"])
                 return f"[도구 정책 {rule['name']}] {rule['hint']}"
         return None
 
@@ -355,15 +352,6 @@ class RefusalRules:
         except (OSError, ValueError):
             return False
         return isinstance(root, dict) and key in root
-
-    def _match_symbol_search(self, rule: dict) -> bool:
-        """문맥마다 한 번만 거절한다. CodeGraph 가 없는 에이전트도 같은 호출을 다시 부르면 지나간다."""
-        if self._call.tool != "Grep" or "codegraph" in self._state.known:
-            return False
-        if not self._match_path(rule, self._call.search_target()) or not self._search(rule["pattern"], str(self._call.input.get("pattern", ""))):
-            return False
-        self._state.known.add("codegraph")
-        return True
 
     def _match_debugger(self, rule: dict) -> bool:
         return self._call.tool.startswith("mcp__mcp-windbg__") and self._search(rule["debugger"], str(self._call.input.get("command", "")))
@@ -544,14 +532,14 @@ def on_session_start(payload: dict) -> dict | None:
 
 def _find_turn_end_problems(payload: dict, table: dict) -> list:
     """메인 세션이 턴을 끝낼 때의 사실: 합쳐졌는데 남은 워크트리와 줄어든 작업자 수."""
-    from session_state import WorkerTracker, describe_fewer_workers, describe_leftover_worktree_roots, list_merged_worktree_roots, pick_leftover_worktree_roots, read_branch_stat
+    from session_state import WorkerTracker, describe_fewer_workers, describe_leftover_worktree_roots, is_refill_paused, list_merged_worktree_roots, pick_leftover_worktree_roots, read_branch_stat
     session_id, rules = _find_session_id(payload), table["_turnEnd"]
     state, workers, stat = ContextState(session_id), WorkerTracker(STATE_DIR, session_id).list_running(), read_branch_stat(PROJECT_ROOT, rules)
     # git 은 통합 갈래가 움직였거나 지난 결과에 이제 알릴 것(작업자가 끝나 풀린 곳)이 있을 때만 띄운다. 알림은 늘 지금의 git 상태로 낸다: 그 사이 작업자가 더 커밋했을 수 있다.
     if stat != state.turn_end_stat or pick_leftover_worktree_roots(state.merged_worktree_roots, STATE_DIR, state.known):
         state.merged_worktree_roots = list_merged_worktree_roots(PROJECT_ROOT, rules)
     problems = [describe_leftover_worktree_roots(pick_leftover_worktree_roots(state.merged_worktree_roots, STATE_DIR, state.known), rules, state.known),
-                describe_fewer_workers(workers, state.worker_count, table["_agentPrompt"]["workerLimit"])]
+                None if is_refill_paused(PROJECT_ROOT, rules) else describe_fewer_workers(workers, state.worker_count, table["_agentPrompt"]["workerLimit"])]
     state.worker_count, state.turn_end_stat = len(workers), stat
     state.save()
     return [problem for problem in problems if problem]

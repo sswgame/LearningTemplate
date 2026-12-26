@@ -4,6 +4,7 @@
   KickReason: Abuse = 1.
 -->
 <Scenario name="game.testbed.netpair.session_target" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<AllowLog id="NetSessionSubsystem.NetSessionLostServer" reason="서버가 내보내며 연결을 끊는 것이 이 시나리오의 조건이다"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login hub_kick3 hub_kick3_pw_1"/>

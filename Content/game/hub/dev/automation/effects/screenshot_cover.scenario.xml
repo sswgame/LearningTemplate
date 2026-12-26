@@ -21,7 +21,7 @@
 	<Expect watch="Screen.CoverAlpha" equals="0"/>
 	<LoadScene path="guid:3fcd0f83c113a08accb7a73b7f3ca1bc" timeoutFrames="600"/>
 	<WaitUntil watch="Screen.CoverAlpha" atLeast="0.5" timeoutFrames="300"/>
-	<WaitUntil watch="Screen.CoverAlpha" equals="0" timeoutFrames="120"/>
+	<WaitUntil watch="Screen.CoverAlpha" equals="0" timeoutWall="10"/> <!-- 덮개는 실제 시간으로 걷힌다 -->
 	<Expect watch="Scene.Transitioning" equals="0"/>
 	<Pass/>
 </Scenario>

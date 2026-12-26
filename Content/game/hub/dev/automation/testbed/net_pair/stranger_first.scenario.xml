@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   낯선 플레이어 동행(첫 사람) — `py -3 -m Scripts online-service-session stranger_road` 가 전용 서버(서버 종류 road)와 두 클라이언트로 돈다. 짝은 stranger_second.
-  매칭(stranger_duo)으로 모인 두 몸(아레나 시작 자리 1.2 m 간격)을 서버가 짝지어 에너지가 차고, 신호가 오간 뒤 짝이 나가면 풀리는 것을 본다. 값은 모두 서버가 보낸 것이다.
+  매칭(stranger_duo)으로 모인 두 몸(아레나 시작 자리 4 m 간격)을 서버가 짝지어 에너지가 차고, 신호가 오간 뒤 짝이 나가면 풀리는 것을 본다. 값은 모두 서버가 보낸 것이다.
   신호는 플레이 입력(Stranger.Ping)으로 낸다: 첫 사람은 키보드 M, 둘째는 패드 Y.
 -->
 <Scenario name="game.testbed.netpair.stranger_first" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

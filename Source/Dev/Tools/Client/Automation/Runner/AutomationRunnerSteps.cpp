@@ -45,6 +45,9 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Foundation/Reflection/EnumInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
+
 namespace sw
 {
     /**
@@ -185,8 +188,19 @@ namespace sw
                     outValue.setNumber( pInfo->getValue<float32>() );
                     return true;
                 }
-                case GlobalVariableType::Boolean:
                 case GlobalVariableType::Enum:
+                {
+                    // 열거자 이름으로 낸다 — 값을 넣는 쪽(`<Variable>` · 명령줄)도 이름만 받는다. Core 의 `getValueAsString` 은 리플렉션을 몰라 숫자다.
+                    const EnumInfo* pEnum = engine::getSubsystem<TypeRegistry>().findEnum( hashed_string( pInfo->_enumType.c_str() ) );
+                    if ( pEnum == nullptr )
+                    {
+                        outValue.setText( "the enum of this variable is not reflected" );
+                        return false;
+                    }
+                    outValue.setText( pEnum->toString( pInfo->getEnumValue() ) );
+                    return true;
+                }
+                case GlobalVariableType::Boolean:
                 case GlobalVariableType::String:
                 case GlobalVariableType::DiskPath:
                 {
@@ -881,7 +895,7 @@ namespace sw
     SW_AUTOMATION_STEP( runnerGamepadAxis, "GamepadAxis", nullptr, AutomationStepSchema::of<AutomationGamepadAxisParams>(), AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareGamepadAxis ), Simulation );
     SW_AUTOMATION_STEP( runnerText, "Text", nullptr, AutomationStepSchema::of<AutomationTextStepParams>(), AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareText ), Simulation );
     SW_AUTOMATION_STEP( runnerVariable, "Variable", &AutomationRunnerEngineSteps::runVariable, AutomationStepSchema::of<AutomationVariableParams>( &AutomationRunnerEngineSteps::validateVariable ), AutomationStepDesc{}.withReference( AutomationStepReference::GlobalVariable ), Simulation );
-    SW_AUTOMATION_QUERY_WATCH( runnerGlobalVariable, "GlobalVariable.Value", "Value of the global variable named by key (a number for int and float variables, text otherwise)",
+    SW_AUTOMATION_QUERY_WATCH( runnerGlobalVariable, "GlobalVariable.Value", "Value of the global variable named by key (a number for int and float variables, the enumerator name for enums, text otherwise)",
                                &AutomationRunnerEngineSteps::tryGetGlobalVariableValue, false, true, Simulation );
     SW_AUTOMATION_STEP( runnerExpect, "Expect", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpect>, AutomationStepSchema::of<AutomationExpectParams>( &AutomationRunnerEngineSteps::validateExpect ), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerWaitUntil, "WaitUntil", nullptr, AutomationStepSchema::of<AutomationWaitUntilParams>( &AutomationRunnerEngineSteps::validateWaitUntil ),

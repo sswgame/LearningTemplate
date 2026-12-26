@@ -67,7 +67,10 @@ namespace sw
     {
         if ( isStarted() == false )
             return CityPlaceResult::OutOfBounds;
-        return requireCity().placeZone( zoneID, tile._x, tile._y ); // 칠은 배치가 아니다 — 모습은 건물이 설 때 바뀐다
+        const CityPlaceResult result = requireCity().placeZone( zoneID, tile._x, tile._y );
+        if ( result == CityPlaceResult::Ok )
+            markLayoutChanged(); // 칠한 빈 칸에 구역 표시가 선다
+        return result;
     }
 
     bool CityBuilderGameModeComponent::submitDisaster()

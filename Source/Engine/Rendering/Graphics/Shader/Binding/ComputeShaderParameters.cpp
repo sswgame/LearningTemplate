@@ -109,9 +109,25 @@ namespace sw
         return true;
     }
 
-    bool ComputeShaderBindings::apply( IRHIPassCommandList& commands, RHIPipelineStateHandle pso, const ComputeShaderParameterInfo* pInfo, const uint32* pValues ) const
+    bool ComputeShaderBindings::isResolvedFor( const ComputeShaderParameterTable& table ) const
     {
-        if ( _pInfo != pInfo || pso == nullptr )
+        if ( _pInfo == table._pInfo )
+            return true;
+        const bool bBothFilled = _pInfo != nullptr && table._pInfo != nullptr;
+        if ( bBothFilled == false || _count != table._count )
+            return false;
+        for ( uint32 ordinal = 0; ordinal < _count; ++ordinal )
+        {
+            const bool bSameRow = _pInfo[ordinal]._kind == table._pInfo[ordinal]._kind && string_view( _pInfo[ordinal]._pName ) == string_view( table._pInfo[ordinal]._pName );
+            if ( bSameRow == false )
+                return false;
+        }
+        return true;
+    }
+
+    bool ComputeShaderBindings::apply( IRHIPassCommandList& commands, RHIPipelineStateHandle pso, const ComputeShaderParameterTable& table, const uint32* pValues ) const
+    {
+        if ( pso == nullptr || isResolvedFor( table ) == false )
         {
             SW_LOG_ERROR_ID( "ComputeShaderBindings.PipelineTableMismatch", "A compute pipeline was applied with another shader's parameter table (or without a PSO) - the dispatch is skipped" );
             return false;

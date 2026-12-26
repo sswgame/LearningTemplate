@@ -312,7 +312,11 @@ namespace sw::editor
 
     bool EditorInputGUI::wasItemResetRequested()
     {
-        return wasItemClickedWithoutDrag( kResetToDefaultButton );
+        if ( wasItemClickedWithoutDrag( kResetToDefaultButton ) == false )
+            return false;
+        // ImGui 는 왼쪽 클릭에서만 치던 칸을 놓는다. 다른 칸(검색 칸)이 활성인 채면 되돌리기 구간이 닫히지 않아 Undo 단추가 다음 클릭까지 꺼져 있다.
+        ImGui::ClearActiveID();
+        return true;
     }
 
     EditorPointerState EditorInputGUI::getPointerState()
