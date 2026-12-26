@@ -14,9 +14,12 @@
 
 1. **구조로 푼다.** 같은 결함이 또 나올 수 있으면 그 모양을 쓸 수 없게 형식 · API · 데이터 구조를 바꾼다(예: 경로는 `DataPath`, 읽기 결과는 `[[nodiscard]]`). 린트 · 주석 · 문서 규칙은 형식으로 못 막는 틈에만 이유와 함께 둔다.
    - 필수 값이 없으면 폴백 없이 오류로 멈춘다.
-   - 일을 마치면 근본 원인과, 같은 모양을 전수 검색한 수(`N 곳`, 없으면 `0 곳`)를 한 줄로 보고한다.
+   - 일을 마치면 근본 원인과, 같은 모양을 전수 검색한 수(`N 곳`, 없으면 `0 곳`)를 한 줄로 보고한다. 결함은 왜 그때 안 걸렸고 무엇이 다시 못 생기게 하는지까지 답해야 끝이다.
+   - **하나를 더할 때 고치는 곳은 1 이다**(사용자 결정 2026-12-26). 컴파일이 빠짐을 잡아도 같은 사실을 여러 곳(선언 · 목록 · 표 · 분기 · 등록)에 적으면 구조 결함이다. 계획에 그 수를 적고, 1 보다 크면 구현하지 않는다. 새 동작의 구현 코드는 세지 않는다.
+   - **있는 것을 먼저 쓴다**(2026-12-26). 계획에 쓸 기존 형식 · 함수를 적고, 새로 만드는 것은 찾아본 것과 못 쓰는 이유를 적는다.
    - 과설계 · 과분할 · 공통화와 단일화가 안 된 코드는 지시를 기다리지 않고 `Source` 전체에서 찾아 고친다(사용자 결정 2026-12-19). 이름이 닮은 것만 보지 말고 같은 사실을 여러 번 적고 검사로 맞추는 구조까지 본다. 다른 갈래와 파일이 겹친다 · 지금은 쓰는 게임이 없다 · 고칠 양이 많다는 미룰 까닭이 아니다.
 2. **검증은 묶음 끝에 한 번.** 단계마다 코드 → 린트(`py -3 -m Scripts lint`) → 커밋만 하고, 빌드 · 검증 · 측정 · 병합 · push 는 묶음 끝에 한 번씩 한다.
+   - 묶음은 작게 잡아 자주 push 한다(사용자 지적 2026-12-26: push 안 한 커밋 2,966 개에서 39 건이 한꺼번에 졌다).
    - 묶음의 차례는 갈래를 모두 합친다 → 폴더별 `code-simplifier` → preflight → push 다. 고침 하나 · 갈래 하나마다 preflight 를 돌리지 않는다.
    - 검증한 커밋 뒤에 문서 · 스킬 · 훅 · 린트 표(`Scripts/verify/Verify.json` 의 `_nonInputPaths`)만 바뀐 커밋은 검증 없이 바로 push 한다(pre-push 게이트가 판정).
    - 병렬 작업자는 최신 main 에서 워크트리를 만들어 커밋하고 멈춘다. 통합 담당이 모아 검증한다.
@@ -48,12 +51,12 @@
 | 성능 · 온라인 · 전수 이전 · 병합 전 읽기 · 영역 점검 | `performance-optimization`(측정 먼저) · `security-and-hardening`(온라인 서버 · HTTP · 로그인 · 영수증은 반드시) · `deprecation-and-migration` · `code-review-and-quality`(독립 검토는 에이전트 `code-reviewer`) |
 | 이전 세션에서 다뤘나 | `git log --grep` · `git log -S`(커밋 본문의 원인 · 조치 · 결과). 찾은 것은 코드와 대조한 뒤에만 쓴다 |
 
-설치한 플러그인 · MCP 는 모두 쓴다(사용자 결정 2026-12-18). 예외는 `clangd-lsp` 다: 끈다(사용자 결정 2026-12-26 — 워크트리 파일을 빌드 정보 없이 열어 쓸 수 없는 진단만 냈다). superpowers 스킬과 이 저장소 절차가 충돌하면 이 저장소 절차가 정본이다(브랜치 마무리 · 병합 · push 는 `preflight` · `integrator`, 워크트리 · 작업자 띄우기 · 계획 실행은 Integration · `agent-dispatch`, 설계 · 계획 산출은 docs 새 파일이 아니라 NEXT 줄 · 커밋 본문 · 스크래치패드).
+일마다 기준 스킬은 위 표의 하나다. 설치한 플러그인 · MCP(2026-12-18)는 아래 표에 적은 일에만 보충으로 쓴다(사용자 지적 2026-12-26: 같은 일의 스킬이 여럿이면 헷갈린다). 예외는 `clangd-lsp` 다: 끈다(사용자 결정 2026-12-26 — 워크트리 파일을 빌드 정보 없이 열어 쓸 수 없는 진단만 냈다). superpowers 스킬과 이 저장소 절차가 충돌하면 이 저장소 절차가 정본이다(브랜치 마무리 · 병합 · push 는 `preflight` · `integrator`, 워크트리 · 작업자 띄우기 · 계획 실행은 Integration · `agent-dispatch`, 설계 · 계획 산출은 docs 새 파일이 아니라 NEXT 줄 · 커밋 본문 · 스크래치패드).
 
 | 일 | 같이 쓰는 플러그인 · MCP |
 | --- | --- |
-| 결함 | `superpowers:systematic-debugging`(가설 → 증거) · `test-driven-development`(회귀 테스트) · `engineering:debug`(보충) · 크래시 덤프는 MCP `mcp-windbg`(`scenario-debug` 6 절) |
-| 완료 보고 · 리뷰 | 보고 전 `superpowers:verification-before-completion` · 변경분 `/code-review` · 보안 변경분 `/security-review` · `engineering:code-review`(보충) · 받은 지적은 `superpowers:receiving-code-review` · 하루 요약을 청하면 `engineering:standup` |
+| 결함 | `superpowers:systematic-debugging`(가설 → 증거) · `test-driven-development`(회귀 테스트) · 크래시 덤프는 MCP `mcp-windbg`(`scenario-debug` 6 절) |
+| 완료 보고 · 리뷰 | 보고 전 `superpowers:verification-before-completion` · 변경분 `/code-review` · 보안 변경분 `/security-review` · 받은 지적은 `superpowers:receiving-code-review` · 하루 요약을 청하면 `engineering:standup` |
 | 설계 · 계획 · 테스트 설계 | `superpowers:brainstorming` · `writing-plans` · `engineering:system-design` · `architecture` · `testing-strategy` |
 | 영역 점검 · 구조 정리 | `engineering:tech-debt` · 서브시스템 지도 `code-graph:code-graph`(HTML 은 스크래치패드) · 병합 뒤 폴더별 단일화는 `code-simplifier`(작업 종류 simplify) · `/simplify` |
 | 맡길 때 | 나눌지 판단은 `superpowers:dispatching-parallel-agents`, 에이전트와 띄움은 `agent-dispatch` |
@@ -79,7 +82,7 @@
 3. 고치기 전에 `codegraph_explore` 로 그 심볼의 원문과 영향 범위를 한 번에 본다(그 원문으로 바로 Edit 한다).
 4. 문서 · 설계 결정은 docs 를 Grep 하고 `git log --grep` 으로 찾는다.
 
-전용 도구로 답이 안 나오면 그 이유를 한 줄로 말하고 Glob · Read 를 쓴다. 일상적인 소스 편집에 sed 를 쓰지 않는다. 그래프가 보지 않는 곳(Scripts · cmake · Config · docs)은 바로 Grep 한다. Source · Test 의 글자 모양(주석 꼴 · 정규식)도 바로 Grep 하고, 이름 하나를 찾을 때는 CodeGraph 가 먼저다(훅 `code-intel-before-grep` 이 문맥마다 한 번 돌려보낸다).
+전용 도구로 답이 안 나오면 그 이유를 한 줄로 말하고 Glob · Read 를 쓴다. 일상적인 소스 편집에 sed 를 쓰지 않는다. 그래프가 보지 않는 곳(Scripts · cmake · Config · docs)은 바로 Grep 한다. Source · Test 의 글자 모양(주석 꼴 · 정규식)도 바로 Grep 하고, 이름 하나를 찾을 때는 CodeGraph 가 먼저다.
 
 CodeGraph 인덱스는 메인 작업 폴더에만 있어 워크트리 작업자는 main 기준 원문을 받는다(자기 갈래에서 바꾼 곳은 워크트리 파일을 Read). 설치 · 다시 짓기는 Integration "코드 인텔리전스 상태" 에 있다.
 

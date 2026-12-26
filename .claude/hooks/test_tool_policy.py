@@ -147,17 +147,6 @@ class RefusalTest(PolicyTestCase):
                            "grep -rn foo Scripts docs", "grep -n name Source/Game/Hub.online.json", "cat > msg.txt <<'EOF'\ngrep foo Source\nEOF", "git diff -- Source | grep '^+'",
                            "codegraph query \"find grep callers\" | head -20", ("PowerShell", "git ls-files Source | Select-String -Pattern 'Foo'"), ("PowerShell", "Get-Content build/p.log -Tail 20")])
 
-    def test_symbol_search_starts_at_the_graph_once(self) -> None:
-        symbol = {"pattern": "\\bWidgetFrame\\b", "path": "D:/P/Source/Engine"}
-        for tool_input in ({**symbol, "path": "D:/P/docs"}, {**symbol, "glob": "*.json"}, {**symbol, "type": "json"}, {**symbol, "pattern": "Foo\\(|TODO"}):
-            self.assertEqual(self.find_refusal("Grep", tool_input), "", tool_input)
-        self.assertIn("code-intel-before-grep", self.find_refusal("Grep", symbol))
-        self.assertEqual(self.find_refusal("Grep", symbol), "")   # CodeGraph 가 없는 에이전트도 다시 부르면 된다
-        for index, (tool, tool_input) in enumerate((("mcp__codegraph__codegraph_explore", {"query": "x"}), ("Bash", {"command": "cd D:/P && codegraph callers Foo | head -5"}),
-                                                    ("MCP:codegraph_explore", {"query": "x"}))):
-            self.run_call(tool, tool_input, agent_id=f"a{index}")
-            self.assertEqual(self.find_refusal("Grep", symbol, agent_id=f"a{index}"), "", tool)
-
     def test_reading_a_named_file_is_never_refused(self) -> None:
         for path in ("D:/P/Source/Engine/A.h", "D:/P/Test/Unit/Core/TestA.cpp"):
             self.assertEqual(self.find_refusal("Read", {"file_path": path}), "", path)
@@ -546,7 +535,7 @@ class AgentPromptTest(unittest.TestCase):
 
     def test_default_grade_of_every_kind(self) -> None:
         """기본값 표(사용자 결정 2026-12-25)."""
-        defaults = {"find": "haiku low", "web": "haiku low", "survey": "sonnet medium", "script-run": "haiku low", "mechanical": "sonnet low", "fix": "sonnet medium", "implement": "opus medium",
+        defaults = {"find": "haiku low", "web": "haiku low", "survey": "sonnet medium", "script-run": "haiku low", "mechanical": "sonnet low", "fix": "sonnet medium", "implement": "sonnet high",
                     "simplify": "sonnet high", "restructure": "opus high", "review": "opus high", "plan": "opus high"}
         self.assertEqual({name: kind["grades"][0] for name, kind in TABLE["_agentPrompt"]["kinds"].items()}, defaults)
 
@@ -675,7 +664,7 @@ class RuleTableTest(PolicyTestCase):
         """코드가 모르는 칸은 조용히 무시돼 그 조건이 꺼진 채 돈다."""
         common = {"_comment", "name", "kind", "hint"}
         fields = {"shell": {"shell", "directory"}, "shellRead": {"path", "exceptPath"}, "write": {"path", "exceptPath", "jsonKey", "isMainTreeOnly", "exceptAgentTypes"},
-                  "symbolSearch": {"path", "exceptPath", "pattern"}, "debugger": {"debugger"}}
+                  "debugger": {"debugger"}}
         for rule in TABLE["_refuse"]:
             self.assertLessEqual(set(rule), common | fields[rule["kind"]], rule["name"])
         for entry in TABLE["_advise"]:

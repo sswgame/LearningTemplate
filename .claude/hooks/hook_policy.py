@@ -299,13 +299,6 @@ class ToolCall:
             return [resolve_path(PROJECT_ROOT, self.path)]
         return [path for command in self.commands for path in command.list_writes()]
 
-    def search_target(self) -> str:
-        """Grep 의 폴더와 파일 거르개를 한 경로로 적은 것."""
-        file_type = self.input.get("type")
-        glob = self.input.get("glob") or (f"*.{file_type}" if file_type else "")
-        return resolve_path(PROJECT_ROOT, "/".join(part for part in (str(self.input.get("path", "")), str(glob)) if part) or ".")
-
-
 class RefusalRules:
     """`_refuse` 의 판정. 규칙마다 `kind` 하나이고 종류마다 함수 하나다."""
 
@@ -314,7 +307,7 @@ class RefusalRules:
         self._call = call
         self._state = state
         self._matchers = {"shell": self._match_shell, "shellRead": self._match_shell_read, "write": self._match_write,
-                          "symbolSearch": self._match_symbol_search, "debugger": self._match_debugger}
+                          "debugger": self._match_debugger}
 
     def find(self) -> str | None:
         for rule in self._table.table["_refuse"]:
@@ -355,15 +348,6 @@ class RefusalRules:
         except (OSError, ValueError):
             return False
         return isinstance(root, dict) and key in root
-
-    def _match_symbol_search(self, rule: dict) -> bool:
-        """문맥마다 한 번만 거절한다. CodeGraph 가 없는 에이전트도 같은 호출을 다시 부르면 지나간다."""
-        if self._call.tool != "Grep" or "codegraph" in self._state.known:
-            return False
-        if not self._match_path(rule, self._call.search_target()) or not self._search(rule["pattern"], str(self._call.input.get("pattern", ""))):
-            return False
-        self._state.known.add("codegraph")
-        return True
 
     def _match_debugger(self, rule: dict) -> bool:
         return self._call.tool.startswith("mcp__mcp-windbg__") and self._search(rule["debugger"], str(self._call.input.get("command", "")))

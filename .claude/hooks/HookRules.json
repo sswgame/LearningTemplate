@@ -87,7 +87,7 @@
         "subagentTypes": ["implementer"], "grades": ["sonnet medium", "haiku medium"], "edits": true,
         "evidence": [{ "grades": ["haiku medium"], "name": "띄운 쪽이 바꿈을 정해 준 고침만(`옛 글` 과 `새 글`)", "anyOf": ["옛 글[\\s\\S]{0,600}새 글"] }]
       },
-      "implement": { "_comment": "기능 · 결함 수정, 테스트 고치기. high 는 여러 층에 걸치거나 되돌리는 값이 큰 일(직렬화 형식 · 온라인 서버)", "subagentTypes": ["implementer"], "grades": ["opus medium", "opus high"], "edits": true },
+      "implement": { "_comment": "기능 · 결함 수정, 테스트 고치기. high 는 여러 층에 걸치거나 되돌리는 값이 큰 일(직렬화 형식 · 온라인 서버)", "subagentTypes": ["implementer"], "grades": ["sonnet high", "opus medium", "opus high"], "edits": true },
       "simplify": { "_comment": "병합 뒤 닿은 폴더 하나의 단일화 · 공통화", "subagentTypes": ["code-simplifier:code-simplifier"], "grades": ["sonnet high", "opus high"], "edits": true },
       "restructure": {
         "_comment": "구조 개편, 여러 갈래 통합 · 충돌 풀기, 엔진 비교 설계",
@@ -111,7 +111,7 @@
   },
   "_refuse": [
     {
-      "_comment": "kind 마다 보는 것이 다르다. shell: 단순 명령마다 한 줄로 다시 적은 글(파이프를 받으면 `| ` 로 시작, 백그라운드는 ` &` 로 끝, 입력을 받으면 ` <<`, `timeout N` 으로 감싼 것은 벗기고 ` @timeout`, 리다이렉트는 뺀다. bash 예약어는 제 줄). directory 가 있으면 그 명령의 실행 폴더나 인자가 거기 있어야 한다. write: Edit · Write 와 셸(리다이렉트 · sed -i · cp · rm …)이 쓰는 경로. shellRead: 셸이 여는 경로. symbolSearch: Grep. debugger: 디버거 MCP 의 명령.",
+      "_comment": "kind 마다 보는 것이 다르다. shell: 단순 명령마다 한 줄로 다시 적은 글(파이프를 받으면 `| ` 로 시작, 백그라운드는 ` &` 로 끝, 입력을 받으면 ` <<`, `timeout N` 으로 감싼 것은 벗기고 ` @timeout`, 리다이렉트는 뺀다. bash 예약어는 제 줄). directory 가 있으면 그 명령의 실행 폴더나 인자가 거기 있어야 한다. write: Edit · Write 와 셸(리다이렉트 · sed -i · cp · rm …)이 쓰는 경로. shellRead: 셸이 여는 경로. debugger: 디버거 MCP 의 명령.",
       "name": "no-git-stash",
       "kind": "shell",
       "shell": "(?m)^(?:\\| )?git(?: -[Cc] \\S+| --\\S+)* stash\\b(?! (?:list|show)\\b)",
@@ -206,14 +206,6 @@
       "path": "/(?:Source|Test|Mods)(?:/|$)",
       "exceptPath": "\\.(?:json|xml|md|txt|toml|ya?ml|ini|cmake|csv|meta)$",
       "hint": "대신 `codegraph_explore {\"query\": \"<심볼 · 파일 이름>\"}`, 아는 줄은 Read(offset · limit), 글자 찾기는 Grep 도구, 고치기는 Edit · `py -3 -m Scripts rename-symbol`."
-    },
-    {
-      "name": "code-intel-before-grep",
-      "kind": "symbolSearch",
-      "path": "/(?:Source|Test|Mods)(?:/|$)",
-      "exceptPath": "\\.(?:json|xml|md|txt|toml|ya?ml|ini|cmake|csv|meta)$",
-      "pattern": "^(?:\\\\b)?[A-Za-z_]\\w*(?:::\\w+)*(?:\\\\b)?$",
-      "hint": "대신 `codegraph_explore {\"query\": \"<그 이름>\"}`(정의 · 호출처 · 영향을 한 번에 준다). 그래도 글자로 찾아야 하면 이 호출을 다시 한다."
     }
   ],
   "_advise": [

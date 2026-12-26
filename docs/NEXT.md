@@ -2,11 +2,28 @@
 
 할 일 · 계획만 둔다. 한 줄은 "무엇을 한다" 하나다. 끝난 줄은 지우고(기록은 git), 까닭 · 배경 · 끝난 일 설명은 커밋 본문에 쓴다. 규칙 · 결정은 `docs/agents/`, 절차는 스킬(`ponytail` 결함 고치기 · `preflight` · `linux-verify` · `scenario-debug`)에 둔다.
 
+## 000. 다음 세션이 먼저 할 일(이 절이 아래의 차례 줄보다 앞선다)
+
+상세는 `D:/Projects/Personal/LT-wt/notes/session-20261225b/handoff.md` 의 같은 이름 절.
+
+- 차례(사용자 질문 2026-12-26): ① push 뒤 시나리오 · 골든을 돌려 기준선을 만든다 → ② 시험 틀 개편 → ③ 지우기 · 합치기(기능 갈래를 띄우지 않는다) → ④ 미니게임 공통 부품 → ⑤ 성능 측정 · 최적화와 `w-deps` 병합 → ⑥ 미니게임을 하나씩.
+- 폴더를 가로지르는 조사: 확장 지점(enum · 등록 표 · 메시지 · 패스 · 설정)마다 하나를 더할 때 고치는 곳을 세어 1 로 줄인다(`reports/survey_case_branches.md`, case 줄 4,961 · enum 523 · if 비교 2,952 줄은 후보이고 분류 전이다). `CommonStructures.md` 가 실제와 맞는지도 본다.
+- 렌더 패스를 XML 정의로 끝낸다(사용자 지시 2026-11-26 · 12-26): C++ 에는 실행 원형만, `RenderPassKind` 와 분기 · 표 삭제, 4 백엔드 골든 동일.
+- CMake 를 `Scripts` 처럼 공통화 · 단순화한다(111 파일 10,895 줄, 고칠 곳 1, Debug · Release · Shipping 통과).
+- `Scripts/<폴더>/tests` 를 `Test/Scripts/<폴더>` 로 옮긴다. clangd 워크트리 지원(`clangd_db.py` · `LT-wt/.clangd`)을 지운다.
+- `Source/Host/ModuleManager` 폴더 · 타깃 · `SW_MODULEMANAGER_API` 를 `GameHost` 로 개명한다.
+- 서버: 손으로 쓴 패킷 본문 35 개를 `REFLECT` 구조체로(XML 생성기는 만들지 않는다), 고정 · 가변 · 상한 초과 · 잘림 테스트. Linux 는 systemd `Type=notify` + `WatchdogSec`.
+- `sw::source_location`(std 호환, `SW_ENABLE_STL_SOURCE_LOCATION`)으로 `SourceLocation` 과 `__func__` 16 곳을 바꾼다.
+- Vulkan 의 `VULKAN_SDK` 레이어 폴백을 지운다(ThirdParty 것만, 없으면 오류).
+- 시험 틀 · 시나리오 전면 개편(단위 테스트 2,145 파일 · 시나리오 1,124 개): 시간 · 흔들림 · 중복을 재고 층을 나눈다. 빠지는 단언 0.
+- 부하 예산을 사양 층(최소 · 권장 · 기준)별 데이터로, 끊김 판정과 메모리 상한을 더한다(`Testing.md`).
+- GPU 디버깅 보강: 보이는 머티리얼 · 메시 목록, 뷰별 컬링 수, 자원 상주 상태, 게임 화면 HUD. 머티리얼 파라미터 · 퍼뮤테이션 변경 추적(누가 · 이전 → 새 값).
+- 훅: 턴 끝 작업자 수 알림은 새 작업자 금지 지시 중에 끈다. 셸 읽기 거절이 작업자당 반복되는지 보고 에이전트 정의를 고친다.
+- 골든 없는 시나리오 커밋, 제목 없는 편집기 등록, 계약 변경을 못 따라간 테스트가 커밋 때 걸리게 한다.
+- 작업자 보고에만 남은 항목(인계 문서 "작업자 보고에만 있고")을 대조해 이 문서로 옮긴다.
+
 ## 00. 진행 중인 물결
 
-- 마무리(사용자 지시 2026-12-26): 새 작업자를 띄우지 않는다. 도는 작업자(`w-plugins3` · `w-scripts` · `w-lantern` · `w-texslots`)가 끝나면 검토 → 병합 → preflight → push 를 먼저 하고, 남은 줄은 다음 세션에서 잇는다(폴더별 code-simplifier 와 Scripts 2 단계 포함). 넘길 때 `D:/Projects/Personal/LT-wt/notes/session-20261225b/handoff.md` 를 새로 적는다.
-- 이어받기(2026-12-25 둘째 세션이 끊겼으면): `D:/Projects/Personal/LT-wt/notes/session-20261225b/handoff.md` 를 읽고 갈래를 잇는다. 워크트리를 지우거나 되돌리지 않는다. 모두 병합했으면 이 줄을 지운다.
-- 작업자 상한 50 은 2026-12-25 둘째 세션에만 쓴다(사용자 지시). 모델 · effort 는 그 세션 도중에 작업자 표 기본값으로 되돌렸고 UltraCode 는 쓰지 않는다(사용자 지시). 그 세션이 끝났으면 이 줄을 지운다.
 - 디컴파일 저장소 넷(`zeldaret/tp` · `VideogameSources/gta3-decomp-alt` · `creativewild/rdr2-scripts-decompiled` · `Dannode36/StardewValleyDecompiled`)에서 가져올 게임 시스템 · 기술을 확인한다(사용자 지시 2026-12-26). 설계 생각만 참고하고 코드 · 데이터 · 에셋은 옮기지 않는다(닌텐도 · Take-Two · Rockstar · ConcernedApe 저작물).
 - 던그리드 · 스컬의 게임 요소 조사(사용자 지시 2026-12-26): 공개 소개 · 위키에서 뽑아 우리 키트 · 미니게임과 대조한다. 규칙만 참고하고 그림 · 이름 · 수치 표는 옮기지 않는다.
 - 게임 추가(사용자 지시 2026-12-26): 이 세션에서 말한 게임을 모두 허브 월드 미니게임으로 넣는다 — 젤다 황혼의 공주 · GTA3 · RDR2 · 스타듀밸리 · 던그리드 · 스컬 · 멜티블러드 · 악튜러스 · Escape From Duckov · Hollow Knight 시리즈 · SD건담 G 제네레이션 이터널 스타일. 조사 → 키트 대조 → 게임별 설계 → 구현. 이름 · 캐릭터 · 기체 · 그림 · 맵 · 음악은 새로 만든다.
