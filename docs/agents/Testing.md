@@ -16,7 +16,7 @@
 
 ## 시나리오
 
-- 여러 프로세스 시나리오도 고정 프레임 시간으로 돈다. 벽시계를 따라가게 만드는 선언은 없고, 세션 스크립트의 프레임 장벽(`Scripts/network_sessions/frame_barrier.py`, `MultiProcessSession( frame_barrier_paced=… )`)이 프로세스들의 시뮬레이션 시각을 맞춘다(사용자 결정 2026-12-24). 전용 서버 · 저장소 워커처럼 벽시계 일이 있는 세션은 `True`(벽시계보다 빠르지 않게), 앱 프로세스끼리면 `False`(전속)다. 게임 스레드에서 읽는 네트워크 시한은 `DeterministicRunUtil::getRunPolicy().getClock()` 을 쓴다(OS 시계를 직접 읽으면 장벽에서 선 시간이 시한에 든다). 장벽에서는 `<AdvanceSimulation>` · 그리지 않는 대기를 쓰지 않는다.
+- 여러 프로세스 시나리오도 고정 프레임 시간으로 돈다. 벽시계를 따라가게 만드는 선언은 없고, 세션 스크립트의 프레임 장벽(`Scripts/network_sessions/frame_barrier.py`, `MultiProcessSession( frame_barrier=True )`)이 프로세스들의 시뮬레이션 시각을 맞춘다(사용자 결정 2026-12-24). 전용 서버가 있어도 벽시계에 묶지 않고 전속으로 돈다. 그래서 게임 · 서버의 시각은 실행 시계에서 읽는다: 만료 · 기간 · 하루 경계는 `DeterministicRunUtil::nowUnixMilliseconds()`, 시한은 `DeterministicRunUtil::getRunPolicy().getClock()`, 시계를 오래 빌려 주는 곳은 `DeterministicRunUtil::getRunClock()` 이다. OS 시계(`WallClock` · `SystemMonotonicClock`)는 소켓 · 외부 HTTP · 디스크 · 다른 프로세스처럼 바깥 일을 기다리는 시한과 측정에만 쓴다. 워커 스레드가 하는 일(저장소 · 비밀번호 해시)은 고정 걸음 실행이면 그 갱신에서 끝을 기다린다. 세션 스크립트가 로그를 기다리는 동안에는 장벽이 `advance` 로 한 토막씩만 나아간다.
 - 골든 · `<Record>` 는 혼자 돈 실행에서만 기록하고 체인으로 검증한다.
 - 기다림은 `<WaitUntil>` · `<Expect watch>` 조건 대기로 한다. 짧은 고정 대기 · 시나리오마다 `gv_timeScale` 적기(그리지 않는 프레임의 배속은 실행기가 `gv_scenarioTimeScale` 로 한 번에 건다. 그리며 기다리는 구간만 [시나리오 README](../../Test/Integration/Scenario/README.md) "대기" 대로 감싼다) · 사진 수 줄이기 · 백엔드 함께 돌리기는 하지 않는다.
 - 새 시나리오의 시간 기준은 백엔드당 5 초(`py -3 -m Scripts verify-history report` 의 중앙값)다. 넘으면 씬 로드 · 고정 진행 · 그리는 대기 가운데 무엇이 드는지 재서 커밋 본문에 적는다. `<AdvanceSimulation>` 은 시간이 내용인 구간에만 그 길이만큼 쓰고, `render="true"` 는 그린 프레임을 읽는 단계가 있을 때만 쓴다(없으면 읽기 오류). 같은 씬을 여는 확인은 새 시나리오를 만들지 않고 있는 시나리오에 단계를 더한다.
@@ -34,3 +34,10 @@
   - 도중 생성 · 삭제를 넣고(`gv_stressTestSpawnChurn` · 기능의 추가 · 제거 명령) 창 앞 `<Store>` 와 끝 `<Expect sameAs>` 로 개체 수가 돌아왔는지 단언한다. `<Pass/>` · `<AllowLog>` 는 쓰지 않는다. 내용이 원래 늘어나는 시나리오만 `steadyMemory="false"` 와 이유 주석을 둔다.
   - 문턱은 `Scripts/verify/LoadBudgets.json` 머리 칸이다(식은 `Scripts/verify/load_budget.py`). 예산 줄은 통합이 `py -3 -m Scripts load-budget fill` 로 여러 번 돌린 중앙값을 채우고 손으로 고치지 않는다. 묶음 검증의 load 단계가 견주고, 시간만 넘은 항목은 두 번 더 돌려 중앙값으로 다시 본다. 할당 수 · 호출 수 · 메모리는 바로 진다.
   - 증가율 · 할당 · 메모리 기울기에 지는 시나리오는 `fill` 이 채우지 않는다(느린 값이 기준이 된다). 먼저 고친다.
+
+## 부하 테스트 판정(사용자 지시 2026-12-26)
+
+- 최소 사양(RAM 8 GB · VRAM 4 GB · 게임 프로세스 4 GB)에서 30 fps 이상이다. 값은 데이터에 둔다.
+- 평균 · p50 · p95 만으로 통과시키지 않는다. p99 · 최대, 33.3 ms · 50 ms 초과 수, 연속 느린 프레임 길이를 재고 끊긴 프레임의 번호와 상위 스코프를 남긴다. 기본 판정은 준비 구간을 뺀 창에서 p99 ≤ 33.3 ms, 50 ms 초과 0 회다.
+- 측정 구간이 비정상적으로 길어지면 진다(구간별 벽시계 상한). 로딩 · 씬 전환 창은 따로 선언한다.
+- 메모리 상한을 걸고 재며(Windows 는 Job Object, GPU 는 RHI 예산), 측정 창 끝의 누수를 함께 본다.

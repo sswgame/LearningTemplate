@@ -2,6 +2,7 @@
 
 #include "Engine/Rendering/VFX/VFXComponent.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/RandomMix.h"
@@ -172,6 +173,10 @@ namespace sw
         const bool    bCanRewind = rewound > 0.0f && hasElapsedSteps();
         if ( _bPlaying == false && bCanRewind == false )
             return;
+        // 끝나지 않는 효과(비 · 눈 · 횃불)는 다시 재생되지 않아 품질 설정이 닿지 않는다 — 배율이 바뀌면 다시 시작한다(언리얼도 품질이 바뀌면 도는 Niagara 를 다시 세운다).
+        // 한 번 도는 효과는 도중에 되풀이되지 않게 다음 재생부터 따른다.
+        if ( VFXComponentInternal::getQualitySpawnScale() != _spawnScale && isLooping() )
+            play();
 
         // 충돌하는 방출기가 있고 물리 씬(3D)이 있을 때만 질의를 만든다. 물리 씬이 없는 씬에서는 충돌 없이 돈다(닿을 것이 없다).
         bool bAnyCollision  = false;
@@ -239,6 +244,12 @@ namespace sw
         }
         _bPlaying = bAllFinished == false;
         publishParticles();
+    }
+
+    bool VFXComponent::isLooping() const
+    {
+        return ContainerUtil::containsIf( _listSimulation, []( const EmitterSimulation& simulation )
+        { return getSimulationDef( simulation )._loopMode == LoopMode::Loop; } );
     }
 
     bool VFXComponent::setEmitterEnabled( uint32 emitterIndex, bool bEnabled )
@@ -558,7 +569,7 @@ namespace sw
             return; // 방출기 없이 아무것도 그리지 않는다
         const VFXEffectDef& effect = *_pEffect;
         _listSimulation.reserve( effect._listEmitter.size() );
-        // 이펙트 품질(사용자 설정 graphics.effectsQuality → 선택지의 targetValue)은 시뮬레이션을 지을 때 정한다 — 바꾸면 다음 재생부터 따른다(`play`).
+        // 이펙트 품질(사용자 설정 graphics.effectsQuality → 선택지의 targetValue)은 시뮬레이션을 지을 때 정한다 — 바꾸면 다음 재생부터(`play`), 되풀이하는 효과는 다음 틱에 다시 시작해(`onTick`) 따른다.
         const float32 spawnScale = VFXComponentInternal::getQualitySpawnScale();
         _spawnScale              = spawnScale;
         for ( uint32 emitterIndex = 0; emitterIndex < static_cast<uint32>( effect._listEmitter.size() ); ++emitterIndex )

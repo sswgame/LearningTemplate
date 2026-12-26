@@ -9,12 +9,12 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/WallClock.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -231,7 +231,7 @@ namespace sw
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
                     return DevCommandFailure::make( plot.error() );
-                const int64 later  = WallClock::nowUnixMilliseconds().toSeconds() + static_cast<int64>( hours ) * PeriodicProgress::kSecondsPerHour;
+                const int64 later  = DeterministicRunUtil::nowUnixMilliseconds().toSeconds() + static_cast<int64>( hours ) * PeriodicProgress::kSecondsPerHour;
                 const int32 amount = ( *plot )->claimIdleReward( later );
                 return DevCommandReply::okFormat( "idle %# funds %#", amount, ( *plot )->getFunds() );
             }

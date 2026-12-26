@@ -25,7 +25,7 @@
 	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="900"/>
 	<Expect watch="ActionCombat.PlayerHP" equals="0"/>
 	<Expect watch="ActionCombat.PlayerHits" equals="6"/>
-	<Expect watch="ActionCombat.Alive" equals="1"/>
+	<Expect watch="ActionCombat.Alive" equals="0"/> <!-- 쓰러지면 룸을 비운다 -->
 	<ExpectLog id="ActionCombat.Defeat" count="1"/>
 	<Pass/>
 </Scenario>

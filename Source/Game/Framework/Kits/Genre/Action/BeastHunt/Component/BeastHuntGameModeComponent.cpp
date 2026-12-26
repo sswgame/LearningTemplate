@@ -203,10 +203,9 @@ namespace sw
                 startHunt();
             return;
         }
-        const BeastHuntPhase before       = _encounter.getPhase();
-        const float32        quarryHealth = _encounter.getMonsterHealth().getHealth();
-        const float32        hunterHealth = _encounter.getHunterHealth().getHealth();
-        const int32          roarCount    = countRoars();
+        const float32 quarryHealth = _encounter.getMonsterHealth().getHealth();
+        const float32 hunterHealth = _encounter.getHunterHealth().getHealth();
+        const int32   roarCount    = countRoars();
         _encounter.update( frameTime, isAutoPlayOn() ? _encounter.makeBotCommand() : _command );
         // 누름은 한 걸음에만 쓴다(이동은 다음 입력까지 유지)
         const float2 move   = _command._move;
@@ -214,10 +213,10 @@ namespace sw
         _command            = BeastHuntCommand{};
         _command._move      = move;
         _command._bFocus    = bFocus;
-        settle( before, quarryHealth, hunterHealth, roarCount );
+        settle( quarryHealth, hunterHealth, roarCount );
     }
 
-    void BeastHuntGameModeComponent::settle( BeastHuntPhase before, float32 quarryHealth, float32 hunterHealth, int32 roarCount )
+    void BeastHuntGameModeComponent::settle( float32 quarryHealth, float32 hunterHealth, int32 roarCount )
     {
         const BeastHuntPhase stage = _encounter.getPhase();
         if ( _encounter.getMonsterHealth().getHealth() < quarryHealth )
@@ -226,8 +225,7 @@ namespace sw
             getSoundQueue().queueEvent( _hurtSound );
         if ( countRoars() > roarCount )
             getSoundQueue().queueEvent( _roarSound );
-        if ( stage == before )
-            return;
+        // 걸음 밖에서(개발 명령) 끝난 사냥도 여기서 끝낸다. 끝난 판은 `updateMatch` 가 다시 돌지 않는다
         const bool bWon = stage == BeastHuntPhase::Slain || stage == BeastHuntPhase::Captured;
         if ( bWon == false && stage != BeastHuntPhase::Failed )
             return;
@@ -265,10 +263,9 @@ namespace sw
     {
         if ( isHunting() == false )
             return;
-        const BeastHuntPhase before       = _encounter.getPhase();
-        const float32        hunterHealth = _encounter.getHunterHealth().getHealth();
+        const float32 hunterHealth = _encounter.getHunterHealth().getHealth();
         _encounter.hurtHunter( damage );
-        settle( before, _encounter.getMonsterHealth().getHealth(), hunterHealth, countRoars() );
+        settle( _encounter.getMonsterHealth().getHealth(), hunterHealth, countRoars() );
     }
 
     bool BeastHuntGameModeComponent::chooseSeason( int32 season )

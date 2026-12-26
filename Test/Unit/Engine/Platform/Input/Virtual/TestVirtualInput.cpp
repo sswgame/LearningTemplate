@@ -156,6 +156,32 @@ SW_TEST_CASE( VirtualInputScriptTest, DelayKeepsReleaseOfEmittedTap )
     SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 9 ).size() );
 }
 
+/** @brief [VirtualInputScriptTest] 밀기: 이미 시작한 되풀이 탭의 남은 누름은 제 프레임에 난다 — 누른 수를 기다리는 조건 대기가 선다(`<Action count>` 뒤의 대기) */
+SW_TEST_CASE( VirtualInputScriptTest, DelayKeepsStartedRepeatedTap )
+{
+    VirtualInputScript script;
+    const InputKey     keyW{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::W ) };
+    SW_REQUIRE_TRUE( script.addRepeatedTap( 1, keyW, 1, 3, 3 ) );
+    SW_REQUIRE_TRUE( script.addTap( 2, InputKey{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::A ) }, 1 ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 1 ).size() );
+    for ( uint32 frame = 2; frame <= 8; ++frame )
+    {
+        script.delayEventsFrom( frame, 1 ); // 조건 대기 내내 시계가 멈춘다
+        const bool bQuiet = frame == 3 || frame == 6;
+        SW_EXPECT_EQUAL( bQuiet ? size_t( 0 ) : size_t( 1 ), emit( script, frame ).size() );
+    }
+    SW_EXPECT_EQUAL( size_t( 1 ), emit( script, 9 ).size() ); // 뒤 단계의 A 는 대기만큼 밀렸다
+    SW_EXPECT_EQUAL( size_t( 1 ), emit( script, 10 ).size() );
+
+    // 아직 시작하지 않은 되풀이 탭은 통째로 밀린다
+    VirtualInputScript later;
+    SW_REQUIRE_TRUE( later.addRepeatedTap( 4, keyW, 1, 2, 2 ) );
+    later.delayEventsFrom( 2, 10 );
+    SW_EXPECT_TRUE( emit( later, 4 ).empty() );
+    SW_EXPECT_EQUAL( size_t( 1 ), emit( later, 14 ).size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), emit( later, 16 ).size() );
+}
+
 /** @brief [VirtualInputScriptTest] 같은 키의 구간이 겹치면 마지막 구간의 끝에서만 뗀다 — 앞 단계의 떼기가 다음 단계의 누름을 끊지 않는다. 겹친 채 시작하면 떼고 다음 프레임에 누르고, 맞닿은 구간은 한 프레임에 떼고 누른다 */
 SW_TEST_CASE( VirtualInputScriptTest, OverlappingSpansReleaseOnce )
 {

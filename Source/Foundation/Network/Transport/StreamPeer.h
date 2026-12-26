@@ -42,8 +42,12 @@ namespace sw
          * @details 연결이 없으면 피어도 없다. 핸들이 무효면 nullptr 입니다.
          */
         [[nodiscard]] static unique_ptr<StreamPeer> open( StreamConnectionHandle handle, ITLSContext* pTLSContext );
-        /** @brief 평문을 연결에 싣습니다(TLS 핸드셰이크 전이면 세션이 모았다가 보낸다). */
-        [[nodiscard]] bool writePlain( IStreamTransport& transport, const uint8* pData, size_t size );
+        /**
+         * @brief 평문을 연결에 싣습니다(TLS 핸드셰이크 전이면 세션이 모았다가 보낸다). TLS 세션이 받지 않으면 `Closed` 입니다.
+         * @details 전송의 보낼 줄 상한(`_maxQueuedSendBytes`)보다 큰 것은 한 번에 실을 수 없다. 나눠 싣고 `QueuedAboveHighWatermark` 면 `onStreamWritable` 을 기다린다.
+         *          핸드셰이크 전에 모으는 평문에는 상한이 없다 — 큰 본문은 `isEstablished` 뒤에 싣는다.
+         */
+        [[nodiscard]] StreamSendResult writePlain( IStreamTransport& transport, const uint8* pData, size_t size );
         /** @brief 받은 바이트를 평문으로 복호화해 @p outPlainBytes 뒤에 붙입니다. TLS 실패거나 세션이 내놓은 레코드를 보내지 못했으면 false. 응답에 토큰이 실리므로 지우는 버퍼에만 꺼낸다. */
         [[nodiscard]] bool readReceived( IStreamTransport& transport, const uint8* pData, int32 size, SecretBuffer& outPlainBytes );
         /** @brief TLS 핸드셰이크를 시작합니다. 클라이언트가 연결이 열린 직후 부릅니다. */
@@ -58,7 +62,7 @@ namespace sw
         string getNegotiatedProtocol() const;
 
     private:
-        [[nodiscard]] bool flushCiphertext( IStreamTransport& transport );
+        [[nodiscard]] StreamSendResult flushCiphertext( IStreamTransport& transport );
 
     private:
         vector<uint8>                _cipherBytes;

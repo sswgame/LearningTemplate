@@ -9,7 +9,7 @@
 	<Launch variable="gv_firstScene" value="guid:9d4a7c1e5b2f4863b0c8e6a2f715d94c"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<AdvanceSimulation frames="10"/>
-	<Expect watch="Needs.LowestRatio" target="Survivor" equals="1"/>
+	<Expect watch="Needs.LowestRatio" target="Survivor" atLeast="0.9"/> <!-- 기분은 늘 천천히 가라앉아(초당 0.1%) 꼭 1 은 아니다. 아래의 멀쩡함도 같다 -->
 
 	<!-- ① 좀비 · 바리케이드 · 감염 -->
 	<DevCommand line="object.place Survivor 0 0 6"/>
@@ -44,24 +44,24 @@
 	<WaitUntil watch="Object.Z" target="BlindHunter" atLeast="5" timeoutFrames="300"/>
 
 	<!-- ⑤ 물속에서 숨이 줄고 나오면 찬다 -->
-	<Expect watch="Needs.LowestRatio" target="Diver" equals="1"/>
+	<Expect watch="Needs.LowestRatio" target="Diver" atLeast="0.9"/>
 	<!-- 콘텐츠 규칙: 생존 수치를 끄면 물속에서도 숨이 줄지 않는다 -->
 	<DevCommand line="exec Rules setRule survival.needs 0"/>
 	<DevCommand line="object.place Diver 240 0.5 8"/>
 	<AdvanceSimulation frames="180"/> <!-- 일어나지 않음 — 시간이 내용 -->
-	<Expect watch="Needs.LowestRatio" target="Diver" equals="1"/>
+	<Expect watch="Needs.LowestRatio" target="Diver" atLeast="0.9"/>
 	<DevCommand line="exec Rules setRule survival.needs 1"/>
 	<WaitUntil watch="Needs.LowestRatio" target="Diver" atMost="0.8" timeoutFrames="600"/>
 	<DevCommand line="object.place Diver 240 0.5 0"/>
-	<WaitUntil watch="Needs.LowestRatio" target="Diver" equals="1" timeoutFrames="600"/>
+	<WaitUntil watch="Needs.LowestRatio" target="Diver" atLeast="0.9" timeoutFrames="600"/>
 	<!-- ⑥ 다리 함정: 밟은 감염체는 다리가 부서져 기어 오고, 함정은 다 쓰면 사라진다(①~⑤ 동안 이미 밟았다) -->
 	<WaitUntil watch="Object.Property" target="Snare" key="TrapComponent._usedCount" equals="1" timeoutFrames="300"/>
 	<Expect watch="Object.Property" target="Crawler" key="InfectedComponent._legDamageTaken" equals="40"/>
 
 	<!-- ⑦ 터지는 감염체 -->
-	<Expect watch="Needs.LowestRatio" target="Bystander" equals="1"/>
+	<Expect watch="Needs.LowestRatio" target="Bystander" atLeast="0.9"/>
 	<DevCommand line="survival.hit Bloater 100 0"/>
-	<Expect watch="Needs.LowestRatio" target="Bystander" atMost="0.9"/>
+	<Expect watch="Needs.LowestRatio" target="Bystander" atMost="0.85"/>
 
 	<!-- ⑧ 냄새: 멀쩡한 사람은 지나치고 다치면 쫓아온다 -->
 	<Expect watch="Object.Z" target="Hound" atMost="0.1"/>

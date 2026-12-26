@@ -24,10 +24,13 @@
 	<Action name="BeastHunt.Attack"/>
 	<AdvanceSimulation frames="40"/> <!-- 연속 동작(시간이 내용) -->
 	<Action name="BeastHunt.Attack"/>
-	<AdvanceSimulation frames="40"/>
-	<Action name="BeastHunt.Attack"/>
 	<WaitUntil watch="BeastHunt.Severed" equals="1" timeoutFrames="40"/>
 	<AdvanceSimulation frames="40"/> <!-- 뒷동작(시간이 내용) -->
+	<!-- 꼬리를 먼저 갈무리하고, 한 번 더 누르면 떨어진 몽둥이를 줍는다 -->
+	<Action name="BeastHunt.Carve"/>
+	<WaitUntil watch="BeastHunt.Carves" equals="1" timeoutFrames="30"/>
+	<Expect watch="BeastHunt.HeavyAmmo" equals="0"/>
+	<AdvanceSimulation frames="1"/>
 	<Action name="BeastHunt.Carve"/>
 	<WaitUntil watch="BeastHunt.HeavyAmmo" equals="3" timeoutFrames="30"/>
 	<Action name="BeastHunt.Attack"/>

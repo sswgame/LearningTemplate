@@ -113,6 +113,19 @@ def is_process_alive(pid: int) -> bool:
     return True
 
 
+def create_named_semaphore(name: str, count: int) -> int:
+    """이름 있는 세마포어를 @p count 개가 찬 채로 만들고 그 핸들을 돌려준다(Windows). 핸들은 닫지 않는다. 이 프로세스가 끝나면 OS 가 닫고 이름도 사라진다."""
+    import ctypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateSemaphoreW.restype = ctypes.c_void_p
+    kernel32.CreateSemaphoreW.argtypes = (ctypes.c_void_p, ctypes.c_long, ctypes.c_long, ctypes.c_wchar_p)
+    handle = kernel32.CreateSemaphoreW(None, count, count, name)
+    if not handle:
+        raise RuntimeError(f"[HostPlatform] CreateSemaphoreW({name}) 가 졌다(오류 {ctypes.get_last_error()})")
+    return handle
+
+
 def executable_name(stem: str) -> str:
     """호스트의 실행 파일 이름(`App` → `App.exe`)."""
     return f"{stem}{HOST.executable_suffix}"

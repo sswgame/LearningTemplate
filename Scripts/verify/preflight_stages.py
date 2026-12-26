@@ -71,7 +71,8 @@ class ImportedAssets(Prerequisite):
 class CookedPacks(Prerequisite):
     """이 커밋 App 이 구운 `Bin/Packs` — 팩 형식이 바뀐 커밋 뒤 옛 팩이 남으면 그 팩을 스테이징하는 시나리오(`editor.packaging` 의 Skip cook)가 `cook first` 로 진다.
     ctest 는 `Pack.CookedContent` 를 시나리오 앞에 두지만(`SW_CPU_HEAVY_TEST` 의 DEPENDS) changed 는 ctest 를 거치지 않아 그 앞 단계가 없다(`IMPORTED` 와 같은 까닭).
-    굽기는 입력이 같으면 건너뛴다(`<빌드>/Intermediate/Cook/Cooked` 스테이징). 그 항목이 없는 구성(Linux)에서는 ctest 가 돌 항목 없이 끝난다."""
+    굽기는 입력이 같으면 건너뛴다(`<빌드>/Intermediate/Cook/Cooked` 스테이징). 그 항목이 없는 구성(Linux)에서는 ctest 가 돌 항목 없이 끝난다.
+    build 단계의 갈래(`PackCookJob`)가 굽는다. build 를 건너뛰면 실행기가 changed 앞에서 굽는다."""
 
     test = "Pack.CookedContent"
 
@@ -148,14 +149,13 @@ class ShippingBuildJob(Job):
 
     name = "shipping build"
     record = "shipping"   # 배포 빌드와 shipping-check 를 한 기록으로 — 기동 확인은 그 빌드 산출물만 띄운다
-    # 배포 팩은 호스트 개발 빌드가 굽는다(CookAssets 가 Ninja-Release · Ninja-Release-Server 를 먼저 짓는다 — HostTools.cmake). 같은 폴더를 다른 갈래가 동시에 짓지 않게
-    # 서버 개발 빌드도 이 갈래가 서버 배포 앞에서 짓는다(Ninja-Release 는 이 갈래보다 먼저 끝났다).
-    presets = (SHIPPING_CLIENT_PRESET, SERVER.preset, WINDOWS_SHIPPING_SERVER_PRESET)
+    # 배포 팩은 호스트 개발 빌드가 굽는다(CookAssets 가 Ninja-Release · Ninja-Release-Server 를 먼저 짓는다 — HostTools.cmake). 같은 폴더를 두 사슬이 동시에 짓지 않게
+    # 서버 개발 빌드는 서버 배포와 한 사슬이다. 플레이어 배포의 호스트(Ninja-Release)는 이 갈래보다 먼저 끝나 두 사슬이 겹쳐도 된다.
+    chains = ((SHIPPING_CLIENT_PRESET,), (SERVER.preset, WINDOWS_SHIPPING_SERVER_PRESET))
     provides = (SERVER,)   # cpu 단계의 입력 — build 를 건너뛰면 실행기가 이것만 따로 짓는다
 
     def run(self, shell: StageContext) -> bool:
-        for preset in self.presets:
-            shell.build(preset)
+        shell.build_chains(*self.chains)
         # 기동 · 종료 확인을 빌드 갈래 끝에서 바로 — 살아 있음 판정이라 다른 빌드와 겹쳐도 되고, 실패가 cpu 단계 끝(2026-11-21 시작 74 분 뒤)이 아니라 배포 빌드 직후에 나온다.
         return _run_shipping_check(shell, "--skip-build")
 
@@ -171,6 +171,19 @@ class DebugBuildJob(Job):
             shell.build(DEBUG_PRESET)
         except StageFailedError:
             return False
+        return True
+
+
+class PackCookJob(Job):
+    """changed 가 쓸 팩을 빌드와 겹쳐 굽는다. changed 앞에서 혼자 돌 때는 158 초(2026-12-27) 동안 코어가 놀았다. 이 항목이 띄우는 시나리오는 고정 간격 ·
+    프레임 시한이고 벽시계로 보는 것은 에셋 대기 60 초뿐이라 빌드와 겹쳐도 된다. 임포트 산출물을 읽으므로 임포트 뒤에 띄운다."""
+
+    name = "cooked packs"
+    record = "packs"
+    provides = (COOKED_PACKS,)
+
+    def run(self, shell: StageContext) -> bool:
+        COOKED_PACKS.prepare(shell)
         return True
 
 
@@ -264,9 +277,9 @@ class ShaderWarmJob(Job):
 # 단계 — 적은 차례로 돈다
 # ------------------------------------------------------------------------------
 class BuildStage(Stage):
-    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → 에셋 참조 린트 → App 기동 확인(지면 뒤 빌드 · 테스트를 돌리지 않는다) → 임포트 → 배포 Client → 서버(Release) → 배포 Server 빌드 · 쿠킹 → shipping-check → Debug 빌드(테스트 없음).
-    배포 빌드는 증분 빌드의 링크 꼬리에 비는 코어를 쓴다(2026-11-13: CPU 단계 11.5 분 중 9 분이 배포 빌드였다). 건너뛰면 뒤 단계가 쓸 입력만 증분으로 마련한다 — 배포 프리셋은
-    --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.startup` · `build.import` · `build.shipping` · `build.debug`)을 남기고,
+    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → 에셋 참조 린트 → App 기동 확인(지면 뒤 빌드 · 테스트를 돌리지 않는다) → 임포트 → 겹쳐서 [배포 Client ‖ 서버(Release) → 배포 Server](빌드 · 쿠킹) → shipping-check ‖ changed 의 팩 굽기 ‖ Debug 빌드(테스트 없음).
+    겹친 빌드는 코어 토큰 하나를 나눠 쓴다(`StageContext._share_build_tokens`). 건너뛰면 뒤 단계가 쓸 입력만 증분으로 마련한다 — 배포 프리셋은
+    --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.startup` · `build.import` · `build.shipping` · `build.packs` · `build.debug`)을 남기고,
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다(판정은 단계 기록과 같은 `verify_record.read_skip_decision`). lint 는 빠르니 늘 다시 돈다."""
 
     name = "build"
@@ -274,14 +287,14 @@ class BuildStage(Stage):
     last_start = "build"
     record = "build"
     standing_jobs = (LintJob(), CacheEvictJob())   # lint 는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
-    steps = (RELEASE, ASSET_REFERENCES, APP_STARTUP, IMPORTED, ShippingBuildJob(), DebugBuildJob())
+    steps = (RELEASE, ASSET_REFERENCES, APP_STARTUP, IMPORTED, ShippingBuildJob(), PackCookJob(), DebugBuildJob())
 
 
 class TidyStage(BackgroundStage):
     """바뀐 파일 clang-tidy(tidy 가 마지막으로 통과한 커밋 기준, 기록이 없으면 origin/main. 통과한 TU 는 포함 닫힘 해시로 캐시 — build/Cache/TidyCache). 방금 지은 Release 의 컴파일 DB 를 쓴다(유니티 묶음은 tidy 가 원본 TU 로 펼친다).
-    Release 빌드 직후 `preflight tidy --sha <sha>` 를 떼어 띄우고 기다리지 않는다(BackgroundStage). 끝 줄 · WINDOWS_OK · build/Verify/ok 에 들지 않고 묶음 검증이 끝나도 계속 돈다.
+    push 를 막는 단계가 모두 끝난 뒤(지고 멈춰도) `preflight tidy --sha <sha>` 를 떼어 띄우고 기다리지 않는다(BackgroundStage). 끝 줄 · WINDOWS_OK · build/Verify/ok 에 들지 않고 묶음 검증이 끝나도 계속 돈다.
     결과는 제 로그 끝 줄 TIDY_RESULT= 와 통과 기록 tidy 에만 남고, 다음 실행이 시작에서 그 줄을 찍는다(진단이 있으면 다음 묶음에서 고친다). 앞 tidy 가 아직 돌면 새 것은 잠금을
-    못 잡고 곧바로 물러난다(그 커밋은 다음 tidy 가 범위로 덮는다). 낮은 우선순위라 겹친 테스트가 CPU 를 먼저 받는다. --from changed|cpu|gpu-release 로도 건너뛰지 않는다."""
+    못 잡고 곧바로 물러난다(그 커밋은 다음 tidy 가 범위로 덮는다). --from changed|cpu|gpu-release 로도 건너뛰지 않는다."""
 
     name = "tidy"
     time_limit = "_preflightTidySeconds"
@@ -308,8 +321,7 @@ class ChangedStage(Stage):
     time_limit = "_preflightChangedSeconds"
     last_start = name
     record = CHANGED_RECORD
-    inputs = (RELEASE, IMPORTED)   # ctest 고정 단계 없이 App 을 바로 띄운다
-    steps = (COOKED_PACKS,)        # ctest 의 DEPENDS 도 거치지 않는다 — 시나리오 앞에서 팩을 이 커밋 App 으로 굽는다
+    inputs = (RELEASE, IMPORTED, COOKED_PACKS)   # ctest 고정 단계 · DEPENDS 없이 App 을 바로 띄운다 — 팩도 이 커밋 App 이 구운 것이어야 한다
     log = f"{LOG_FOLDER}/changed.log"
 
     def run(self, shell: StageContext) -> None:
@@ -325,8 +337,7 @@ class ChangedStage(Stage):
             raise StageFailedError("changed")
 
     def make_failure(self, reason: str, sha: str) -> str:
-        where = self.log if reason == self.name else reason   # changed 앞의 팩 굽기가 졌으면 이 로그는 이번에 쓰이지 않았다
-        return f"CHANGED_FAILED sha={sha} - {where} (cpu · gpu-release 를 시작하지 않는다)"
+        return f"CHANGED_FAILED sha={sha} - {self.log} (cpu · gpu-release 를 시작하지 않는다)"
 
 
 class CpuStage(Stage):

@@ -467,8 +467,10 @@ namespace sw
         // 결과를 읽은 뷰가 없어도(뷰 그래프 없음 · 실패) 프레임 그래프의 비동기 묶음은 여기서 반드시 조인한다.
         _state._frameGraph.joinPendingAsync( nullptr );
         // 마지막 패스가 어느 리스트(병렬 레벨 · 추가 뷰)에서 끝나든 그 뒤에 제출되는 작은 리스트 하나다(같은 큐는 제출 순서로 실행된다).
-        const bool bShowsBufferView = _pDebugChecks != nullptr && _state._pRenderDebug != nullptr;
-        if ( bShowsBufferView == false && _state._gpuFrameClock.isWritingFrame() == false )
+        const bool bShowsBufferView   = _pDebugChecks != nullptr && _state._pRenderDebug != nullptr;
+        const bool bNeedsCullReadback = _framePassRecorder.needsCullReadbackAfterViews();
+        const bool bCopiesNothing     = bShowsBufferView == false && bNeedsCullReadback == false;
+        if ( bCopiesNothing && _state._gpuFrameClock.isWritingFrame() == false )
             return;
         if ( _frameEndCommandList == nullptr )
             _frameEndCommandList = pDevice->createCommandList();
@@ -476,6 +478,8 @@ namespace sw
         if ( pCmd == nullptr )
             return;
         pCmd->beginCommandList();
+        if ( bNeedsCullReadback )
+            _framePassRecorder.requestCullResultReadback( *pCmd );
         // 버퍼 보기는 비동기 컴퓨트가 쓴 버퍼도 복사하므로 조인 뒤인 프레임 끝이다. 그래프가 되돌려 둔 접근(등록 접근)에서 읽고, 뷰 그래프도 끝에 그 접근으로 되돌린다.
         if ( bShowsBufferView )
             _pDebugChecks->recordAfterFrameGraph( *pCmd, pDevice, _importedResourceTable, _frameGraphContext, _psoManager.getCache(), *_state._pRenderDebug );

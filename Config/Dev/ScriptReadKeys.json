@@ -322,6 +322,22 @@
                 ]
             }
         },
+        "Game/Framework/Kits/Feature/Online/Chat/Server/ChatKitConfig.h": {
+            "source": "Game/Framework/Kits/Feature/Online/Chat/Server/ChatOnlineServerKit.cpp",
+            "types": {
+                "ChatKitConfig": [
+                    "_spam"
+                ]
+            }
+        },
+        "Game/Framework/Kits/Feature/Online/Chat/Server/ChatWordFilter.h": {
+            "source": "Game/Framework/Kits/Feature/Online/Chat/Server/ChatOnlineServerKit.cpp",
+            "types": {
+                "ChatSpamConfig": [
+                    "_burstCount"
+                ]
+            }
+        },
         "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingKitConfig.h": {
             "source": "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingOnlineServerKit.cpp",
             "types": {

@@ -655,10 +655,12 @@ namespace sw
     {
         using Internal = BeastHuntEncounterInternal;
 
-        const BeastHuntMonsterDef& def      = *findMonster();
-        const float32              range    = _pCatalog->getRules()._carveRange;
-        const bool                 bDead    = _stage == BeastHuntPhase::Carve;
-        const bool                 bDropped = bDead == false && _bHeavyDropped;
+        const BeastHuntMonsterDef& def   = *findMonster();
+        const float32              range = _pCatalog->getRules()._carveRange;
+        const bool                 bDead = _stage == BeastHuntPhase::Carve;
+        // 꼬리를 갈무리할 수 있으면 그것이 먼저다. 갈무리만 하려는 사람이 떼어 낸 무기를 억지로 들지 않는다
+        const bool bTailLeft = countSeveredParts() > 0 && float2::getDistance( _hunterPosition, _tailPosition ) <= range && _strike.findCarvePart( def._strike, false ).has_value();
+        const bool bDropped  = bDead == false && bTailLeft == false && _bHeavyDropped;
         if ( bDropped && float2::getDistance( _hunterPosition, _heavyPosition ) <= range )
         {
             _bHeavyDropped = false;

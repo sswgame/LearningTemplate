@@ -351,6 +351,7 @@ namespace sw
             /**
              * @brief 부모 보고를 씁니다. 스크립트는 띄운 실행(백엔드 · 맡은 단계)을 보고 폴더 대신 이것에서 읽는다(`Scripts/verify/history_store.py` `read_parent_report`).
              * @details 백엔드마다 맡은 단계(`stages[]`: 경로 · 시나리오 이름, 이름을 못 읽었으면 경로)와 띄운 시각을 적어, 보고 없이 죽은 단계도 이름을 갖는다.
+             *          자식을 띄우거나 거둘 때마다 다시 쓴다. 이 부모가 바깥 시한에 끊겨도 어느 백엔드가 무엇을 맡았는지 남는다(거두지 않은 자식의 결과는 unfinished).
              */
             static void writeReport( const AutomationPerBackendParams& params, const AbsolutePath& reportPath, const vector<string>& listScenario,
                                      const AutomationScenarioTable& table, const vector<unique_ptr<Child>>& listChild, const vector<string>& listRecordMismatch,
@@ -819,10 +820,13 @@ namespace sw
             child._flushThread.join();
             child._bLaunched = false;
         };
+        // 보고 인자가 없어도 기본 폴더에 쓴다. 이력 쌓기 · 진 단계 다시 돌기가 띄운 실행을 이 보고에서 읽는다(자식 보고가 생긴 폴더로 세면 죽은 자식이 빠진다).
+        const AbsolutePath parentReportPath = params._reportPath.empty() ? defaultFolder.join( "parent" ).appendSuffix( ".json" ) : params._reportPath;
         // 슬롯 안에서 띄우고, 끝나거나 시한이 지난 자식을 거두며 다음을 띄운다(쿠킹 표 순서).
         while ( true )
         {
-            size_t runningCount = 0;
+            size_t runningCount  = 0;
+            bool   bChildChanged = false;
             for ( unique_ptr<Internal::Child>& pChild : listChild )
             {
                 if ( pChild->_bLaunched )
@@ -830,6 +834,7 @@ namespace sw
                 const bool bChildOver = pChild->_bLaunched && ( pChild->_process.isRunning() == false || pChild->_killDeadline.isExpired() || pChild->_stallDeadline.isExpired() );
                 if ( bChildOver )
                     finishChild( *pChild );
+                bChildChanged = bChildChanged || bChildOver;
                 runningCount += pChild->_bLaunched ? 1 : 0;
             }
             for ( unique_ptr<Internal::Child>& pChild : listChild )
@@ -837,6 +842,7 @@ namespace sw
                 if ( pChild->_bPending && runningCount < slotCount )
                 {
                     launchChild( *pChild );
+                    bChildChanged = true;
                     runningCount += pChild->_bLaunched ? 1 : 0;
                 }
             }
@@ -844,6 +850,8 @@ namespace sw
             { return pChild->_bPending; } );
             if ( runningCount == 0 && bAnyPending == false )
                 break;
+            if ( bChildChanged )
+                Internal::writeReport( params, parentReportPath, listScenario, scenarioTable, listChild, {}, {}, AutomationExitCodeUtil::getExitStatus( AutomationResult::Failed ) );
             // 자식 하나가 끝나거나 가장 이른 시한(프로세스 · 정지)이 올 때까지 잠든다. 로그 크기는 표본 간격마다 다시 본다.
             vector<const Process*> listRunning;
             Duration               wait = Internal::kProgressSampleInterval;
@@ -900,8 +908,6 @@ namespace sw
         {
             SW_LOG_INFO_ID( "ScenarioPerBackend.StageFailure", "[Scenario] per-backend failure: %#", line.c_str() );
         }
-        // 보고 인자가 없어도 기본 폴더에 쓴다. 이력 쌓기 · 진 단계 다시 돌기가 띄운 실행을 이 보고에서 읽는다(자식 보고가 생긴 폴더로 세면 죽은 자식이 빠진다).
-        const AbsolutePath parentReportPath = params._reportPath.empty() ? defaultFolder.join( "parent" ).appendSuffix( ".json" ) : params._reportPath;
         Internal::writeReport( params, parentReportPath, listScenario, scenarioTable, listChild, listRecordMismatch, listFailureLine, exitCode );
         // 기록 대조만 진 실행은 진 단계가 없다 — 끝 줄의 실패 수가 0 이어도 결과 이름(종료 코드)이 실패를 말한다.
         const string resultLine = makeResultLine( exitCode, summary._stageCount, summary._failedCount, summary._notRunCount );

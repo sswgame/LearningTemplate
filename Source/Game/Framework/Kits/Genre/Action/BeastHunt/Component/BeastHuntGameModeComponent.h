@@ -207,7 +207,7 @@ namespace sw
 
     private:
         /** @brief 걸음 뒤의 일(소리 · 결과 로그 · 끝내기)을 합니다. */
-        void settle( BeastHuntPhase before, float32 quarryHealth, float32 hunterHealth, int32 roarCount );
+        void settle( float32 quarryHealth, float32 hunterHealth, int32 roarCount );
         /** @brief 포효(분노 · 도주 · 영역 다툼) 횟수입니다. */
         int32 countRoars() const;
         /** @brief 저장한 야영지를 읽습니다. 저장이 없으면 첫 야영지이고, 깨진 저장은 오류를 남기고 첫 야영지로 둡니다. */

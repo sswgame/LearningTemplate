@@ -146,7 +146,7 @@ namespace sw
             const bool bNotShown    = bHiddenByFog || unit.isContained();            // 탄 유닛은 판 위에 없다
             if ( bNotShown || _shownUnitModels->find( unit._pDef->_id ) == nullptr ) // 모든 유닛에 모델 줄이 있음은 처음에 보았다 — 없는 것은 다시 읽힌 카탈로그의 새 유닛이다
                 return;
-            _unitViews.show( static_cast<size_t>( unit._id.index() ), unit._id );
+            _unitViews.show( static_cast<size_t>( unit._id.index() ), UnitView{ unit._id, unit._pDef } );
         } );
         _unitViews.endCollect();
         _unitViews.flush( [this, &manager]( GameObjectHandle& inoutHandle )
@@ -154,8 +154,8 @@ namespace sw
             if ( _unitViewPool.has_value() )
                 _unitViewPool->release( manager, inoutHandle ); // 죽음 · 안개로 빠진 유닛 뷰는 풀에 돌려준다
             inoutHandle = GameObjectHandle{};
-        }, [this, &manager, &world]( size_t, RTSUnitID unitID )
-        { return spawnUnit( manager, world, unitID ); } );
+        }, [this, &manager, &world]( size_t, const UnitView& view )
+        { return spawnUnit( manager, world, view._id ); } );
     }
 
     bool RTSBattlefieldViewComponent::acquireUnitModels( const RTSGameModeComponent& director )

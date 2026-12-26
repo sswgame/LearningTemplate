@@ -48,15 +48,16 @@ namespace sw
         _job.holdRun( run );
     }
 
-    void ServiceBackfillJob::complete( ServiceStoreResult result, bool bDone, ServiceStoreCompletion completion )
+    void ServiceBackfillJob::complete( ServiceStoreResult result, const ServiceBackfillReport& report, ServiceStoreCompletion completion )
     {
         _job.finish();
-        if ( result == ServiceStoreResult::Ok && bDone == false )
+        const bool bPageLeft = report._bDone == false && report.isWaitingForRollout() == false;
+        if ( result == ServiceStoreResult::Ok && bPageLeft )
         {
             _job.request(); // 쪽 하나를 돌았다. 같은 회차를 들고 다음 틱에 잇는다
             return;
         }
-        if ( bDone )
+        if ( report._bDone )
             _bDone = SW_TRUE;
         if ( result != ServiceStoreResult::Ok && completion.isCancelled() == false ) // 종료 때문에 취소된 일은 경고하지 않는다
         {

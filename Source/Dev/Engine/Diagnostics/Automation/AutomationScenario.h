@@ -367,7 +367,7 @@ namespace sw
          * @details 그리지 않는 대기(`AutomationRunner::canWaitWithoutDrawing`)가 본다.
          *          렌더를 읽는 것은 `AutomationReadSource::Render` 인 감시 값 · 단계다. 사이에 렌더 정착(`WaitRenderStable` · `Screenshot stability="Render"`)이 있으면 그 정착이 기록을 새로 쌓으므로
          *          뒤의 읽기는 앞 프레임과 상관없다. 측정 구간 · 값 이력(`_bReadsFrameHistory`)은 정착 뒤에 있어도 앞 프레임을 담는다.
-         *          정착 감시 값(`_bRenderStableOrder`, `Assets.Pending`)을 기다리는 `<WaitUntil>` 은 제 프레임을 그려 가며 따라잡기까지 세므로 앞 프레임을 읽지 않는다.
+         *          정착 감시 값(`_bRenderStableOrder`, `Assets.Pending`)을 기다리는 `<WaitUntil>` 은 제 프레임을 그려 가며 따라잡기까지 세므로 앞 프레임을 읽지 않는다. 스스로 자리 잡는 단계(`_bWaitsUntilStable`, 에디터 클릭)도 같다.
          */
         [[nodiscard]] bool needsDrawnFramesFrom( size_t firstStepIndex ) const;
         /** @brief @p step 과 같은 프레임에 있는 다른 단계 하나를 반환합니다. 없으면 nullptr 입니다(`WaitUntil` 은 그 프레임에 혼자 있어야 한다 — 실행기 준비와 실행기 없는 검사가 함께 쓴다). */

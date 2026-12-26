@@ -572,7 +572,7 @@ namespace sw
 
         vector<LockOnCandidate> listCandidate;
         if ( frame._bAim )
-            pGameMode->collectAimCandidates( frame._eye, pAssist->getTargetHeight(), listCandidate );
+            pGameMode->collectAimCandidates( frame._eye, listCandidate );
         const uint64 previousTarget = pAssist->getTarget();
         const float2 delta          = pAssist->update( frame, listCandidate );
         pPawn->addControlRotationOffset( delta._x, delta._y );

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 시나리오 — 콘텐츠 브라우저 썸네일(R9): engine/textures 를 열면 DDS 가 썸네일 캐시에 올라가 실제 텍스처로 그려지고(Editor.ThumbnailCacheCount),
+  에디터 시나리오 — 콘텐츠 브라우저 썸네일(R9): engine/textures/placeholder 를 열면 DDS 가 썸네일 캐시에 올라가 실제 텍스처로 그려지고(Editor.ThumbnailCacheCount),
   그림 썸네일이 없는 종류(engine/definitions 의 Data)는 종류 아이콘을 가운데에 그린다(Editor.ThumbnailFallbackGlyphCount).
-  머티리얼(engine/materials)은 그 머티리얼이 적은 색 텍스처를 공 모양으로 그린다(Editor.ThumbnailRoundImageCount — 그림은 에디터 에셋 색인의 의존에서 고른다).
+  머티리얼(engine/materials/default)은 그 머티리얼이 적은 색 텍스처를 공 모양으로 그린다(Editor.ThumbnailRoundImageCount — 그림은 에디터 에셋 색인의 의존에서 고른다).
   렌더 썸네일(gv_editorRenderedThumbnails)은 여기까지 꺼 두고, 켠 뒤 머티리얼 · 메시(kaykit/dungeon) · 프리팹(props) 폴더의 카드가
   미리보기 씬에서 렌더한 그림으로 그려지는지(Editor.ThumbnailRenderedImageCount), 다 그리면 그 씬이 내려가는지(Editor.PreviewSceneCount) 본다.
   CaptureEditorUI 의 PNG({out}/)로 여섯 화면을 본다.
@@ -25,12 +25,12 @@
 	<EditorWaitStable/>
 	<EditorKey key="Backspace"/>
 	<EditorWaitStable/>
-	<DevCommand line="content.open engine/textures"/>
+	<DevCommand line="content.open engine/textures/placeholder"/>
 	<!-- 폴더 목록은 워커 잡이고 썸네일은 프레임마다 하나씩 읽으므로, 고정 프레임이 아니라 캐시가 찰 때까지 기다린다 -->
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ThumbnailCacheCount" atLeast="1" timeoutFrames="800"/>
 	<EditorWaitStable/>
-	<!-- engine/textures 에는 빠진 텍스처 그림 자체(missing.dds — 마젠타 체크무늬)가 있어 그 썸네일 한 칸(약 0.07 %)만 허용한다 -->
+	<!-- 이 폴더에는 빠진 텍스처 그림 자체(missing.dds — 마젠타 체크무늬)가 있어 그 썸네일 한 칸(약 0.07 %)만 허용한다 -->
 	<CaptureEditorUI file="textures.png" maxMagentaFraction="0.001" everyBackend="true"/>
 	<EditorWaitStable/>
 	<DevCommand line="content.open engine/definitions/catalogs"/>
@@ -39,7 +39,7 @@
 	<EditorWaitStable/>
 	<CaptureEditorUI file="data.png"/>
 	<EditorWaitStable/>
-	<DevCommand line="content.open engine/materials"/>
+	<DevCommand line="content.open engine/materials/default"/>
 	<EditorWaitStable/>
 	<!-- 색인 스캔과 텍스처 읽기는 워커라 고정 프레임이 아니라 공 모양 썸네일이 그려질 때까지 기다린다. missing_material 의 그림은 빠진 텍스처(마젠타 체크무늬)라 그 한 칸만 허용한다 -->
 	<WaitUntil watch="Editor.ThumbnailRoundImageCount" atLeast="1" timeoutFrames="800"/>

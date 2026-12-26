@@ -132,6 +132,8 @@ namespace sw
          * @details 효과를 다시 읽으면(`setEffectPath` · 핫 리로드) 모두 켜진다. 에디터 미리보기의 방출기 격리(solo)도 이 길이다. 범위 밖이면 false 입니다.
          */
         bool setEmitterEnabled( uint32 emitterIndex, bool bEnabled );
+        /** @brief 되풀이하는 방출기가 하나라도 있으면 true 입니다 — 저절로 끝나지 않는 효과다. */
+        [[nodiscard]] bool isLooping() const;
         /** @brief 방출기 @p emitterIndex 가 켜져 있으면 true 입니다. 범위 밖이면 false 입니다. */
         bool isEmitterEnabled( uint32 emitterIndex ) const;
 

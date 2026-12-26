@@ -57,7 +57,8 @@
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter ruintrial"/>
 	<WaitUntil watch="RuinTrial.Preparing" equals="1" timeoutFrames="900"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/> <!-- 전환이 끝나야 입력이 닿는다 -->
+	<AdvanceSimulation frames="1"/>
 	<Action name="RuinTrial.Gear"/>
 	<WaitUntil watch="RuinTrial.Gear" equals="1" timeoutFrames="30"/>
 	<Action name="RuinTrial.Gear"/>

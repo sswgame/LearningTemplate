@@ -52,8 +52,8 @@
 	<EditorClick mark="rigdebug.save"/>
 	<EditorWaitStable/>
 	<DevCommand line="asset.expectScratchUnchanged scratch/saveroundtriprig/knight.rig.xml"/>
-	<!-- 더하기 한 번 + 저장 두 번 -->
-	<ExpectLog id="RigDebugPanel.RigSettingsSaved" count="3"/>
+	<!-- 더하기 한 번 + 첫 저장 한 번. 두 번째 저장은 파일과 같은 글이라 쓰지 않는다(RigSaveParams::writeToRigFile) -->
+	<ExpectLog id="RigDebugPanel.RigSettingsSaved" count="2"/>
 	<EditorClick mark="toolbar.stop"/>
 	<WaitUntil watch="Editor.PlayState" is="Stopped" timeoutFrames="75"/>
 	<EditorWaitStable/>

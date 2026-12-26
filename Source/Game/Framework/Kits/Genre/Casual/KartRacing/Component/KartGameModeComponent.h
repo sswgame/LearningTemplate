@@ -98,7 +98,7 @@ namespace sw
         int32 getSpinBoostCount() const { return sumByRacer( &KartRacer::_spinBoostCount ); }
         FUNCTION( Watch = "KartRacing.TopSpeedScale", Tooltip = "Highest rubber-band speed scale of the karts right now (1 = no help)" )
         float32 getTopSpeedScale() const;
-        FUNCTION( Watch = "KartRacing.PlayerItem", Tooltip = "Item id the player kart holds (none when empty)" )
+        FUNCTION( Watch = "KartRacing.PlayerItem", Tooltip = "Item id the player kart holds (empty text when it holds nothing)" )
         optional<hashed_string> findPlayerItem() const;
         FUNCTION( Watch = "KartRacing.PlayerSpinning", Tooltip = "1 while the player kart spins from a hit" )
         bool isPlayerSpinning() const;

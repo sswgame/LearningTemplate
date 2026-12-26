@@ -7,10 +7,10 @@
 
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Time/WallClock.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/Module/IServerKitLocator.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventControl.h"
@@ -32,10 +32,9 @@ namespace sw
 
         struct LiveOpsEventDevCommandsInternal
         {
-            static constexpr int32  kMaxMinutes       = 1440;
-            static constexpr uint64 kDevInstigatorID  = 0; ///< 감사 기록에서 사람 계정이 아닌 개발 콘솔
-            static constexpr uint64 kUntrackedRequest = 0; ///< 완료를 기다리는 쪽이 없는 요청 태그
-            static constexpr uint64 kAnnouncementID   = 1; ///< 개발 명령은 공지 하나를 덮어쓴다
+            static constexpr int32  kMaxMinutes      = 1440;
+            static constexpr uint64 kDevInstigatorID = 0; ///< 감사 기록에서 사람 계정이 아닌 개발 콘솔
+            static constexpr uint64 kAnnouncementID  = 1; ///< 개발 명령은 공지 하나를 덮어쓴다
 
             static ServiceOperator makeOperator() { return ServiceOperator{ kDevInstigatorID, make_shared<DevOperatorGuard>() }; }
 
@@ -50,10 +49,10 @@ namespace sw
                 IServerDirectoryControl* const pControl = findServiceControl();
                 if ( pControl == nullptr )
                     return DevCommandFailure::make( "liveops.maintenance: needs a dedicated server with the server directory kit" );
-                const UnixMilliseconds now = WallClock::nowUnixMilliseconds();
+                const UnixMilliseconds now = DeterministicRunUtil::nowUnixMilliseconds();
                 if ( listArgument[0] == "off" && listArgument.size() == 2 )
                 {
-                    pControl->clearMaintenance( listArgument[1], makeOperator(), "dev", now, kUntrackedRequest );
+                    pControl->clearMaintenance( listArgument[1], makeOperator(), "dev", now, ServiceControlCompletion::kUntrackedRequest );
                     return DevCommandReply::ok( "liveops.maintenance: queued" );
                 }
                 int32      minutes  = 0;
@@ -64,7 +63,7 @@ namespace sw
                 change._scope = listArgument[1];
                 change._start = now;
                 change._end   = now + Duration::fromSeconds( static_cast<int64>( minutes ) * constant::time::kSecondsPerMinute );
-                pControl->setMaintenance( change, makeOperator(), "dev", now, kUntrackedRequest );
+                pControl->setMaintenance( change, makeOperator(), "dev", now, ServiceControlCompletion::kUntrackedRequest );
                 return DevCommandReply::ok( "liveops.maintenance: queued" );
             }
 
@@ -73,10 +72,10 @@ namespace sw
                 IServerDirectoryControl* const pControl = findServiceControl();
                 if ( pControl == nullptr )
                     return DevCommandFailure::make( "liveops.announce: needs a dedicated server with the server directory kit" );
-                const UnixMilliseconds now = WallClock::nowUnixMilliseconds();
+                const UnixMilliseconds now = DeterministicRunUtil::nowUnixMilliseconds();
                 if ( listArgument[0] == "off" )
                 {
-                    pControl->removeAnnouncement( kAnnouncementID, makeOperator(), now, kUntrackedRequest );
+                    pControl->removeAnnouncement( kAnnouncementID, makeOperator(), now, ServiceControlCompletion::kUntrackedRequest );
                     return DevCommandReply::ok( "liveops.announce: queued" );
                 }
                 ServerDirectoryAnnouncementChange change;
@@ -84,7 +83,7 @@ namespace sw
                 change._text           = listArgument[0];
                 change._bLiteralText   = SW_TRUE;
                 change._start          = now;
-                pControl->postAnnouncement( change, makeOperator(), now, kUntrackedRequest );
+                pControl->postAnnouncement( change, makeOperator(), now, ServiceControlCompletion::kUntrackedRequest );
                 return DevCommandReply::ok( "liveops.announce: queued" );
             }
 
@@ -97,12 +96,12 @@ namespace sw
                 int32 minutes = 0;
                 if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, kMaxMinutes, minutes ) == false )
                     return DevCommandFailure::invalidArguments();
-                const UnixMilliseconds                   now = WallClock::nowUnixMilliseconds();
+                const UnixMilliseconds                   now = DeterministicRunUtil::nowUnixMilliseconds();
                 StringBuilder<constant::buffer::kMax512> json;
                 // id 는 라이브 운영 키트가 검사한다 — 규칙 밖 글자(따옴표 포함)는 정의가 거절된다
                 json.appendFormat( "{\"_eventID\":\"%#\",\"_kind\":\"%#\",\"_startMs\":%#,\"_endMs\":%#}", listArgument[0].c_str(), listArgument[0].c_str(),
                                    ( now - Duration::fromSeconds( 1 ) ).count(), ( now + Duration::fromSeconds( static_cast<int64>( minutes ) * constant::time::kSecondsPerMinute ) ).count() );
-                pControl->setEventJSON( json.view(), makeOperator(), "dev", now, kUntrackedRequest );
+                pControl->setEventJSON( json.view(), makeOperator(), "dev", now, ServiceControlCompletion::kUntrackedRequest );
                 return DevCommandReply::ok( "liveops.openevent: queued" );
             }
         };

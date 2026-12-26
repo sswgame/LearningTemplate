@@ -119,11 +119,8 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "interval must be longer than hold to press again", framesBuilder.view() } );
                 }
                 connectGamepad( runner.getInputScript(), step._frameIndex, pBinding->_arrSlot[0] );
-                for ( uint32 pressIndex = 0; pressIndex < params._count; ++pressIndex )
-                {
-                    if ( runner.getInputScript().addTap( step._frameIndex + pressIndex * intervalFrames, pBinding->_arrSlot[0], holdFrames ) == false )
-                        return unexpected( Error{ ErrorKind::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
-                }
+                if ( runner.getInputScript().addRepeatedTap( step._frameIndex, pBinding->_arrSlot[0], holdFrames, params._count, intervalFrames ) == false )
+                    return unexpected( Error{ ErrorKind::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
                 return {};
             }
 

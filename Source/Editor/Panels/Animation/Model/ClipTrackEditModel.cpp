@@ -375,7 +375,8 @@ namespace sw::editor
             return;
         }
         _importedNotifyCount = static_cast<uint32>( clip.getNotifyTrack().getEvents().size() );
-        _status              = SW_LOCTEXT( "EdClipTrack", "Saved", "Saved" );
+        if ( isUnsaved() == false )
+            _status = SW_LOCTEXT( "EdClipTrack", "Saved", "Saved" ); // 임포트가 도는 동안 다시 고쳤으면 그 편집은 아직 저장 전이다
     }
 
     expected<void> ClipTrackEditModel::setLoopMode( optional<LoopMode> loopMode )

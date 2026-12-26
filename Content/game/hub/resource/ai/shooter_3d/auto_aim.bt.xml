@@ -7,7 +7,7 @@
   - 판이 아니면 서고 초점을 지운다.
   - 늘 나선의 앞 점으로 간다. 적이 없으면 Patrol, 있으면 Aim 으로 그 가슴을 바라본다.
   - 보이고 조준 오차가 문턱 안이며 교전 거리 안이면 Fire(쏜다, MeleeOnly 면 쏘지 않는다). 근접을 켰고 손 닿는 거리면 Melee 도 누른다(보이지 않는 적에는 탄을 버리지 않는다).
-  - 가까우면 산탄총(Weapon2), 멀면 소총(Weapon1) — 탄이 남은 쪽만, 이미 든 무기면 누르지 않는다.
+  - 가까우면 산탄총(Weapon2), 멀거나 산탄총이 비었으면 소총(Weapon1) — 탄이 남은 쪽만, 이미 든 무기면 누르지 않는다.
   상태 이름(ai.state, 감시 값 AI.State): Patrol · Aim · Fire.
 -->
 <BehaviorTree>
@@ -47,7 +47,7 @@
 							<Action task="ai.press" button="Weapon2"/>
 						</Sequence>
 						<Sequence id="rifle" name="Rifle">
-							<Condition test="blackboard(TargetDistance) >= blackboard(CloseRangeDistance) &amp;&amp; blackboard(WeaponIndex) != 0 &amp;&amp; blackboard(RifleAmmo) > 0"/>
+							<Condition test="(blackboard(TargetDistance) >= blackboard(CloseRangeDistance) || blackboard(ShotgunAmmo) &lt;= 0) &amp;&amp; blackboard(WeaponIndex) != 0 &amp;&amp; blackboard(RifleAmmo) > 0"/>
 							<Action task="ai.press" button="Weapon1"/>
 						</Sequence>
 					</Selector>

@@ -39,10 +39,10 @@
 	<EditorClick mark="animGraph.view.align.top"/>
 	<WaitUntil watch="Editor.GraphAlignedNodeCount" equals="2" timeoutFrames="30"/>
 	<EditorWaitStable/>
-	<!-- 핀 끌어 노드 만들기: Walk 의 출력 핀(노드 2 → 핀 22)을 아래 빈 곳에 놓고 Attack 을 고른다 -->
+	<!-- 핀 끌어 노드 만들기: Walk 의 출력 핀(노드 2 → 핀 22)을 아래 빈 곳에 놓고 State 를 고른다 -->
 	<EditorDrag mark="animGraph.pin.22" dx="0" dy="220"/>
 	<EditorWaitStable/>
-	<EditorText value="att"/>
+	<EditorText value="state"/>
 	<EditorWaitStable/>
 	<EditorKey key="Enter"/>
 	<WaitUntil watch="Editor.GraphNodeCount" equals="3" timeoutFrames="60"/>

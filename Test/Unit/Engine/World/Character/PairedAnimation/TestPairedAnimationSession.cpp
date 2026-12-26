@@ -87,6 +87,23 @@ SW_TEST_CASE( PairedAnimationSessionTest, DeactivatedParticipantEndsTheSession )
     SW_EXPECT_TRUE( rig.getSession().getAbortReason() == PairedAnimationAbortReason::ParticipantDeactivated );
 }
 
+/**
+ * @brief [PairedAnimationSessionTest] 끝난 틱에 같은 클립으로 다시 시작한 앵커의 시각은 새로 들어오는 슬롯에서 읽는다 — 예전에는 앞 세션의 끝난 클립을 읽어 다른 역할이 어긋났다며 중단하고, 재시작마다 되풀이됐다
+ */
+SW_TEST_CASE( PairedAnimationSessionTest, RestartOnTheSameClipReadsTheIncomingSlot )
+{
+    test::PairedAnimationTestRig rig;
+    const Duration               exitBlend  = Duration::fromMilliseconds( 200 );
+    const Duration               enterBlend = Duration::fromMilliseconds( 100 );
+    // 앞 세션의 끝(0.9 초) → 종료 상태로 넘어가는 중 → 새 세션의 같은 클립: 현재 슬롯에 옛 클립이, 다음 슬롯에 새 클립이 있다
+    SW_REQUIRE_TRUE( rig.getAttacker().seekCurrentTime( 0.9f ) );
+    SW_REQUIRE_TRUE( rig.getAttacker().crossfade( hashed_string( "idle" ), LoopMode::Loop, exitBlend ) );
+    SW_REQUIRE_TRUE( rig.getAttacker().crossfade( hashed_string( "attacker" ), LoopMode::Once, enterBlend ) );
+    rig.update();
+    SW_EXPECT_TRUE( rig.getSession().isPlaying() );
+    SW_EXPECT_NEAR( 0.0f, rig.getSession().getTime(), 1.0e-4f );
+}
+
 /** @brief [PairedAnimationSessionTest] 번호 0("없음")과 최댓값(다음 번호가 0 으로 넘친다)을 든 스냅샷은 복원하지 않는다 */
 SW_TEST_CASE( PairedAnimationSessionTest, SnapshotWithoutUsableSessionIDIsRefused )
 {
