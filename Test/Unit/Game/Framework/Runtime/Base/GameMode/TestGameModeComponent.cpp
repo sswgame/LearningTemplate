@@ -86,10 +86,15 @@ SW_TEST_CASE( GameModeTest, RestoredStateIsAppliedAfterTheReset )
     GameObjectManager      manager;
     GameModeTestComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GameModeTestComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
+    Archive unopened;
+    pGameMode->writeState( unopened );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( unopened.getSize() ) ); // 열리지 않은 판(편집 중인 씬)에는 실을 상태가 없다
+    manager.beginPlay();
     pGameMode->_roundCount = 7;
     pGameMode->_winner     = 3;
     Archive saved;
     pGameMode->writeState( saved );
+    manager.endPlay();
     vector<uint8> bytes;
     saved.writeData( bytes );
     sw::ComponentStateCodec::restoreComponent( *pGameMode, std::move( bytes ) );

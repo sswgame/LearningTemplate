@@ -139,15 +139,16 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, InputBeforeTheGameOpensIsRefused )
     SW_EXPECT_FALSE( pGameMode->findAbilityCount().has_value() );
 }
 
-/** @brief [MetroidvaniaGameModeTest] 판이 열리기 전의 상태 쓰기는 빈 규칙 상태를 역참조하지 않고 거절한다(`StateIO::validate` 는 쓰기에서 늘 통과해 `validateFilled` 로 막는다) */
-SW_TEST_CASE( MetroidvaniaGameModeTest, WriteBeforeTheGameOpensIsRefused )
+/** @brief [MetroidvaniaGameModeTest] 판이 열리기 전의 상태 쓰기는 빈 규칙 상태를 역참조하지 않고 아무것도 싣지 않는다(기반 `GameModeComponent::serializeState` 가 막는다) */
+SW_TEST_CASE( MetroidvaniaGameModeTest, WriteBeforeTheGameOpensStoresNothing )
 {
     GameObjectManager              manager;
     MetroidvaniaGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<MetroidvaniaGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
     Archive written;
     pGameMode->writeState( written );
-    SW_EXPECT_FALSE( written.isOk() );
+    SW_EXPECT_TRUE( written.isOk() );
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( written.getSize() ) );
 }
 
 /** @brief [MetroidvaniaGameModeTest] 규칙 카탈로그가 범위에 없으면 오류를 남기고 판을 열지 않는다 */

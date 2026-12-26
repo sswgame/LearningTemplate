@@ -21,6 +21,8 @@ namespace sw
     void SocketAnchorComponent::onTick( TickContext& context )
     {
         SceneComponent::onTick( context );
+        if ( hasBegunPlay() == false )
+            return; // 편집 중인 씬도 틱한다 — 소켓 표는 시작할 때 읽고, 포즈를 따라가면 저장할 자리가 바뀐다
         const bool bFollowing = _socketName.empty() || snapToSocket();
         if ( bFollowing || _bMissingReported == SW_TRUE )
             return;
