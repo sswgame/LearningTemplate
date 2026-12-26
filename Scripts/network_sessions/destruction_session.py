@@ -158,7 +158,7 @@ def _run(preset: str) -> int:
 
 def _run_late_join(preset: str) -> int:
     problems: list[str] = []
-    with MultiProcessSession("destruction-session", preset, "DestructionLateJoin", budget_seconds=_LATE_JOIN_ITEM.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("destruction-session", preset, "DestructionLateJoin", budget_seconds=_LATE_JOIN_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)

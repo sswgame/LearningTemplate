@@ -183,7 +183,7 @@ namespace sw
                 return false;
             }
 
-            _thread = sw::thread( FoundationThreadAccess::getKey(), "IO.Uring", &IOUringAsyncFileIOBackend::run, this, Memory::getCurrentMemoryTag() );
+            _thread = sw::thread( FoundationThreadAccess::getKey(), "IO.Uring", &IOUringAsyncFileIOBackend::run, this );
             return true;
         }
 
@@ -202,9 +202,8 @@ namespace sw
 
     private:
         /** @brief 채우고 · 제출하고 · 완료를 회수하는 루프입니다. 큐가 멈추고 걸린 것이 없으면 끝납니다. */
-        void run( MemoryTag memoryTag )
+        void run()
         {
-            const ScopedMemoryTag threadMemoryTag{ memoryTag };
             if ( armWakeRead() == false )
             {
                 failRing();

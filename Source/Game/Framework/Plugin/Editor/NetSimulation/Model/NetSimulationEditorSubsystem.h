@@ -65,7 +65,7 @@ namespace sw::editor
     class NetSimulationEditorSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "NetSimulationEditorSubsystem" );
+        SW_SUBSYSTEM_NAME( "NetSimulationEditorSubsystem", MemoryTag::Editor );
         static constexpr int32  kMaxClients       = 4;
         static constexpr uint32 kMaxStepsPerFrame = 4;
 

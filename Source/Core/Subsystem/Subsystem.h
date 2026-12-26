@@ -273,12 +273,10 @@ namespace sw
         virtual SubsystemHostMask getSubsystemHost() const { return SubsystemHostMask::All; }
         /**
          * @brief 이 서브시스템이 할당하는 메모리의 용도입니다. 만드는 동안(`SubsystemCollection::emplaceSubsystem`) · 초기화 · 재시작을 부르는 동안 이 태그가 걸립니다.
-         * @details 값은 형식 상수 `kSubsystemMemoryTag` 하나다(파생이 같은 이름으로 가린다) — 컬렉션에 넣을 때 그 형식의 값을 붙인다(`SubsystemCollection::add`).
-         *          예전에는 가상 함수와 별개로 만드는 쪽이 메모리 태그를 손으로 다시 걸었다(같은 값을 두 곳에 적었다).
+         * @details 값은 형식 상수 `kSubsystemMemoryTag` 하나고 `SW_SUBSYSTEM_NAME` 의 둘째 인자가 정한다 — 컬렉션에 넣을 때 그 형식의 값을 붙인다(`SubsystemCollection::add`).
+         *          기반에는 기본값이 없다. 용도를 적지 않은 형식이 조용히 EngineMisc 로 세지 않고 컴파일 오류가 되게 한다.
          */
         MemoryTag getSubsystemMemoryTag() const { return _memoryTag; }
-        /** @brief 기본 용도입니다. 파생이 `static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::…;` 로 가립니다. */
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
         /** @brief 기본은 제 범위에만 보인다. 에디터가 찾는 호스트 서브시스템이 `static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;` 로 가린다. */
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::ScopeOnly;
         /** @brief 컬렉션이 넣을 때 붙인 형식의 `kSimulationState` 입니다. 선언하지 않은 형식(프로세스 수명)은 `Process` 종류다. 키가 엔진 · 게임 범위를 걸을 때 읽는다. */
@@ -294,21 +292,23 @@ namespace sw
     private:
         friend class SubsystemCollection;
         friend class ToolStateSlot;
-        MemoryTag                _memoryTag{ MemoryTag::EngineMisc };                          ///< 컬렉션이 넣을 때 붙인 형식의 `kSubsystemMemoryTag`
+        MemoryTag                _memoryTag{ MemoryTag::Unknown };                             ///< 컬렉션이 넣을 때 붙인 형식의 `kSubsystemMemoryTag`(붙이기 전에는 Unknown)
         ToolStateSlot*           _pFirstToolState{ nullptr };                                  ///< 도구 상태 칸 목록(`ToolStateSlot::registerOwner`)
         SubsystemSimulationState _simulationState{ SubsystemSimulationStateKind::Process, 0 }; ///< 컬렉션이 넣을 때 붙인 형식의 `kSimulationState`
     };
 
 /**
- * @brief 서브시스템 이름 상수 `kSubsystemName`(의존 칸이 가리킨다)과 그것을 돌려주는 `getSubsystemName` 재정의를 한 줄로 적습니다. 클래스의 public 구역에 둔다.
- * @details 이름을 상수와 접근자로 두 번 적던 것을 하나로 모은다. 실행 중에 이름을 받는 형식(`DelegateSubsystem`)은 접근자를 손으로 재정의한다.
+ * @brief 서브시스템 이름 상수 `kSubsystemName`(의존 칸이 가리킨다)과 그것을 돌려주는 `getSubsystemName` 재정의, 할당 용도 `kSubsystemMemoryTag` 를 한 줄로 적습니다. 클래스의 public 구역에 둔다.
+ * @details 이름을 상수와 접근자로 두 번 적던 것을 하나로 모은다. 실행 중에 이름을 받는 형식(`DelegateSubsystem`)은 접근자를 손으로 재정의하고 용도 상수를 따로 적는다.
+ * @param Tag 만들기 · 초기화 · 재시작이 할당하는 용도(`MemoryTag::…`)입니다(`Subsystem::getSubsystemMemoryTag`).
  */
-#define SW_SUBSYSTEM_NAME( Name )                                    \
-    static constexpr const ::utf8* kSubsystemName = Name;            \
-    const ::utf8*                  getSubsystemName() const override \
-    {                                                                \
-        return kSubsystemName;                                       \
-    }                                                                \
+#define SW_SUBSYSTEM_NAME( Name, Tag )                                 \
+    static constexpr const ::utf8*   kSubsystemName      = Name;       \
+    static constexpr ::sw::MemoryTag kSubsystemMemoryTag = Tag;        \
+    const ::utf8*                    getSubsystemName() const override \
+    {                                                                  \
+        return kSubsystemName;                                         \
+    }                                                                  \
     static_assert( true, "SW_SUBSYSTEM_NAME 뒤에는 세미콜론을 둔다" )
 
     inline void ToolStateSlot::registerOwner( Subsystem& owner )

@@ -20,7 +20,7 @@ namespace sw
     class ProfilerLaunchSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ProfilerLaunchSubsystem" );
+        SW_SUBSYSTEM_NAME( "ProfilerLaunchSubsystem", MemoryTag::EngineMisc );
 
         ProfilerLaunchSubsystem();
 

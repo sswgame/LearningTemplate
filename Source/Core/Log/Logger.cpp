@@ -57,7 +57,7 @@ namespace sw
          * @brief 로그보다 아래 층의 보고(`SW_LOW_LEVEL_*`)를 로그 줄로 넘깁니다. 백엔드가 아직 없으면 false 를 돌려주어 stderr 로 가게 합니다(`reportLowLevel`).
          * @details 태그(`SW_LOG_TAG`)는 이 파일(Core)의 것, 곧 Engine 입니다. 보고한 곳은 줄의 파일 · 줄 번호가 가리킨다.
          */
-        bool forwardLowLevelReport( internal::LowLevelReportLevel level, const utf8* pFile, int32 line, const utf8* pMessage, const utf8* pID ) noexcept
+        bool forwardLowLevelReport( internal::LowLevelReportLevel level, source_location location, const utf8* pMessage, const utf8* pID ) noexcept
         {
             if ( s_globalBackend.get() == nullptr )
                 return false;
@@ -65,7 +65,7 @@ namespace sw
             const ScopedLeafLockExemption exemption; // 아래 층의 보고는 부른 쪽이 잠금을 쥐었는지 모른다
             const LogLevel                logLevel = level == internal::LowLevelReportLevel::Warning ? LogLevel::Warning : LogLevel::Error;
             if ( Logger::shouldLog( logLevel ) )
-                Logger::writeLogGlobal( logLevel, SW_LOG_TAG, pMessage, SourceLocation{ pFile, line }, pID );
+                Logger::writeLogGlobal( logLevel, SW_LOG_TAG, pMessage, location, pID );
             if ( level == internal::LowLevelReportLevel::Fatal )
                 Logger::flushGlobalForCrash(); // 곧 멈춘다(`reportFatal`) — 비동기 백엔드가 쥔 줄을 내보낸다
             return true;
@@ -124,16 +124,16 @@ namespace sw
         return s_globalBackend.get();
     }
 
-    void Logger::printAssertFailureToStderr( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line, [[maybe_unused]] const utf8* pFunction ) noexcept
+    void Logger::printAssertFailureToStderr( const utf8* pExpression, const utf8* pMessage, source_location location, const utf8* pFunction ) noexcept
     {
-        internal::LowLevelReportUtil::writeStandardError( "\n[SW_LOG_ASSERT] %s\n  %s\n  at %s:%d\n  in %s\n", pExpression, pMessage, pFile, line, pFunction );
+        internal::LowLevelReportUtil::writeStandardError( "\n[SW_LOG_ASSERT] %s\n  %s\n  at %s:%u\n  in %s\n", pExpression, pMessage, location.file_name(), location.line(), pFunction );
     }
 
-    bool Logger::reportAssertFailure( const utf8* pTag, const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line, const utf8* pFunction ) noexcept
+    bool Logger::reportAssertFailure( const utf8* pTag, const utf8* pExpression, const utf8* pMessage, source_location location, const utf8* pFunction ) noexcept
     {
         const ScopedLeafLockExemption exemption; // 단언은 잠금을 쥔 자리에서도 진다 — 보고가 잎 잠금 단언으로 덮이지 않게
 #if defined( SW_DO_CHECKS )
-        printAssertFailureToStderr( pExpression, pMessage, pFile, line, pFunction != nullptr ? pFunction : "" );
+        printAssertFailureToStderr( pExpression, pMessage, location, pFunction != nullptr ? pFunction : "" );
 #endif
         if ( shouldLog( LogLevel::Error ) )
         {
@@ -146,17 +146,17 @@ namespace sw
                              "FileName   : %#\n"
                              "%#%#%#"
                              "Line       : %#",
-                             pExpression, pMessage, pFile, bHasFunction ? "Function   : " : "", bHasFunction ? pFunction : "", bHasFunction ? "\n" : "", line );
-            writeLogGlobal( LogLevel::Error, pTag, arrLine, SourceLocation{ pFile, line }, SW_ASSERT_LOG_ID );
+                             pExpression, pMessage, location.file_name(), bHasFunction ? "Function   : " : "", bHasFunction ? pFunction : "", bHasFunction ? "\n" : "", location.line() );
+            writeLogGlobal( LogLevel::Error, pTag, arrLine, location, SW_ASSERT_LOG_ID );
         }
 #if defined( SW_DO_CHECKS )
-        return internal::AssertUtil::tryCaptureAssert() == false && internal::AssertUtil::shouldBreakOnAssert( pExpression, pMessage, SourceLocation{ pFile, line } );
+        return internal::AssertUtil::tryCaptureAssert() == false && internal::AssertUtil::shouldBreakOnAssert( pExpression, pMessage, location );
 #else
         return false;
 #endif
     }
 
-    void Logger::writeLogGlobal( LogLevel level, const utf8* pTag, const utf8* pMessage, SourceLocation location, const utf8* pID )
+    void Logger::writeLogGlobal( LogLevel level, const utf8* pTag, const utf8* pMessage, source_location location, const utf8* pID )
     {
         writeEventGlobal( LogEvent{ level, pTag, pMessage, location, pID } );
     }
@@ -240,7 +240,7 @@ namespace sw
             }
         }
         if ( droppedCount > 0 )
-            pBackend->writeEvent( LogEvent{ LogLevel::Warning, "Log", "Lines logged before the log backend existed overflowed the backlog - only the first ones were kept (raise kMaxBacklogLine)", SourceLocation::current() } );
+            pBackend->writeEvent( LogEvent{ LogLevel::Warning, "Log", "Lines logged before the log backend existed overflowed the backlog - only the first ones were kept (raise kMaxBacklogLine)", source_location::current() } );
         return subscription;
     }
 } // namespace sw

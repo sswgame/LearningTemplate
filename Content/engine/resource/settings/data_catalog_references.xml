@@ -143,6 +143,11 @@
 		<Reference owner="Pattern/State" attribute="onHit" target="State" inEntry="true"/>
 		<Reference owner="Pattern/Phase" attribute="start" target="State" inEntry="true"/>
 	</Catalog>
+	<Catalog root="ActionPlatformer">
+		<Reference owner="Room/Enemy" attribute="pattern" target="Pattern"/>
+		<Reference owner="RoomPiece/Enemy" attribute="pattern" target="Pattern"/>
+		<Reference owner="Room" attribute="foods" target="Food"/>
+	</Catalog>
 	<!-- 격투 캐릭터의 기술은 루트 moves 가 가리키는 기술 카탈로그(MoveCatalog)의 프레임 데이터다 — frames 를 적지 않으면 자기 id. -->
 	<Catalog root="FighterCatalog">
 		<Reference owner="Fighter/Move" attribute="frames" defaultAttribute="id" target="Move" file="moves"/>
@@ -184,6 +189,8 @@
 	<CatalogKey tag="RunUpgradeDef" catalog="RunUpgradeCatalog" entry="Upgrade"/>
 	<Element type="ActionRogueFacilityDef" catalog="ActionPlatformer" path="Rogue/Facility"/>
 	<Field owner="ActionRogueFacilityDef" field="upgrades" tag="RunUpgradeDef"/>
+	<Element type="ActionFoodDef" catalog="ActionPlatformer" path="Food"/>
+	<Field owner="ActionFoodDef" field="_upgrade" tag="RunUpgradeDef"/>
 	<CatalogKey tag="SRPGTerrainDef" catalog="SRPGCatalog" entry="Terrain"/>
 	<CatalogKey tag="SRPGUnitDef" catalog="SRPGCatalog" entry="Unit"/>
 	<CatalogKey tag="SRPGPilotDef" catalog="SRPGCatalog" entry="Pilot"/>

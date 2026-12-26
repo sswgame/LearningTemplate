@@ -85,7 +85,7 @@ namespace sw
 
         // Subsystem — 화면 스택에 의존한다. 종료는 등록한 컴포넌트가 이 서비스를 잊게 하고(컴포넌트가 더 오래 남을 수 있다) 마커 화면을 닫는다.
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "UIWidgetComponents" );
+        SW_SUBSYSTEM_NAME( "UIWidgetComponents", MemoryTag::UI );
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
         span<const utf8* const> getSubsystemDependencies() const override;

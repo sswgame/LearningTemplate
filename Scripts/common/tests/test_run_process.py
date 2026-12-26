@@ -18,6 +18,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import run_process as run_process_module  # noqa: E402
+from common.host_platform import is_windows_host  # noqa: E402
 from common.run_process import flat_map_in_processes, map_in_threads, run_until_non_zero, spawn_process  # noqa: E402
 
 
@@ -40,6 +41,17 @@ class FakeProcess:
     def wait(self) -> int:
         self.returncode = 0
         return 0
+
+
+class MemoryLimitTest(unittest.TestCase):
+    @unittest.skipUnless(is_windows_host(), "Linux 는 cgroup 을 밖에서 건다")
+    def test_child_inherits_the_commit_limit(self) -> None:
+        """상한을 건 프로세스가 띄운 자식에서 상한보다 큰 할당은 실패하고 작은 할당은 된다."""
+        child = "import sys\nfor size in (50, 900):\n    try:\n        bytearray(size << 20); print(size)\n    except MemoryError:\n        print('over')"
+        parent = f"import subprocess, sys\nsys.path.insert(0, {str(Path(__file__).resolve().parents[2])!r})\nfrom common.host_platform import limit_process_memory\n" \
+                 f"limit_process_memory(400 << 20)\nsubprocess.run([sys.executable, '-c', {child!r}], check=True)"
+        result = run_process_module.run_process([sys.executable, "-X", "utf8", "-c", parent], timeout_seconds=60)
+        self.assertEqual((result.return_code, result.stdout.split()), (0, ["50", "over"]), result.stderr)
 
 
 class RunProcessTest(unittest.TestCase):

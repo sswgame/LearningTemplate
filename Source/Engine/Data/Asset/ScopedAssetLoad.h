@@ -55,7 +55,7 @@ namespace sw
         virtual void submit( const AssetLoadRecord& record ) = 0;
         /** @brief 부른 스레드에서 끝난 동기 로드(`TaskExecutionThread::CallingThread`) 하나를 받습니다. */
         virtual void recordSyncLoad( const utf8* pKind, string_view path, uint64 elapsedNanoseconds ) = 0;
-        /** @brief 씬 갱신(컴포넌트 틱 · 프레임 시스템)이 도는 동안인지를 받습니다(게임 스레드 — `Engine::updateScenes`). */
+        /** @brief 씬 갱신(컴포넌트 틱 · 프레임 시스템)이 도는 동안인지를 받습니다(게임 스레드 — `Engine::Frame::tickActiveScene`). */
         virtual void setSceneUpdateActive( bool bActive ) = 0;
 
         SW_SUBSYSTEM_SLOT( IAssetLoadListener, Optional, HostOnly );

@@ -2,12 +2,11 @@
 // 클라이언트는 깨진 목록 · 경로가 될 수 있는 이름을 받지 않는다(nogpu, 연결 없음 — 가짜 상대).
 #include "pch.h"
 
-#include "Core/Serialization/BitWriter.h"
-
 #include "Game/Framework/Runtime/Base/Minigame/MinigameReplicationClient.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameReplicationServer.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 
 SW_TEST_FILE_BEGIN( TestMinigameReplication )
@@ -21,11 +20,13 @@ namespace
         static constexpr MonotonicNanoseconds kStart{};
         static constexpr MonotonicNanoseconds kDeadline{ 1000 };
 
-        /** @brief 손으로 쓴 본문 앞에 종류 · 월드 세대를 붙입니다. */
-        static vector<uint8> makeMessage( uint8 kind, const BitWriter& body )
+        /** @brief 본문 앞에 종류 · 월드 세대를 붙입니다. */
+        template <typename TMessage>
+        static vector<uint8> makeMessage( const typename TMessage::Body& body )
         {
-            vector<uint8> bytes{ kind, uint8{ 0 } };
-            bytes.insert( bytes.end(), body.getBytes().begin(), body.getBytes().begin() + body.getByteCount() );
+            vector<uint8>       bytes{ MinigameNetMessage::Table::getKindOf<TMessage>(), uint8{ 0 } };
+            const vector<uint8> bodyBytes = test::NetBodyTestUtil::write<TMessage>( body );
+            bytes.insert( bytes.end(), bodyBytes.begin(), bodyBytes.end() );
             return bytes;
         }
 
@@ -37,25 +38,18 @@ namespace
 
         static NetHandleResult sendReady( MinigameReplicationServer& server, int32 connectionID, uint32 entryID, bool bLoaded )
         {
-            BitWriter writer;
-            writer.writeVarUint( entryID );
-            writer.writeBool( bLoaded );
-            return server.handleMessage( connectionID, makeMessage( MinigameNetMessage::Table::getKindOf<MinigameNetMessage::Ready>(), writer ) );
+            return server.handleMessage( connectionID, makeMessage<MinigameNetMessage::Ready>( MinigameReadyBody{ entryID, bLoaded } ) );
         }
 
-        /** @brief 항목 하나짜리 목록 본문을 손으로 씁니다. */
-        static NetHandleResult receiveState( MinigameReplicationClient& client, string_view name, uint32 entryID, float32 x )
+        static MinigameNetEntry makeEntry( string_view name, uint32 entryID, float32 x )
         {
-            BitWriter writer;
-            writer.writeVarUint( 1u );
-            writer.writeVarUint( entryID );
-            writer.writeBool( true );
-            writer.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );
-            for ( const float32 value : { x, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f } )
-            {
-                writer.writeFloat( value );
-            }
-            return client.handleMessage( 0, makeMessage( MinigameNetMessage::Table::getKindOf<MinigameNetMessage::State>(), writer ) );
+            return MinigameNetEntry{ string( name ), SubLevelPlacement{ float3{ x, 0.0f, 0.0f }, float3{} }, entryID, SW_TRUE };
+        }
+
+        /** @brief 항목 하나짜리 목록을 받게 합니다. */
+        static NetHandleResult receiveState( MinigameReplicationClient& client, string_view name, uint32 entryID )
+        {
+            return client.handleMessage( 0, makeMessage<MinigameNetMessage::State>( MinigameStateBody{ { makeEntry( name, entryID, 4.0f ) } } ) );
         }
     };
     using Util = MinigameReplicationTestUtil;
@@ -160,18 +154,19 @@ SW_TEST_CASE( MinigameReplicationTest, PeerJoiningDuringTheWaitIsAwaited )
     SW_EXPECT_TRUE( server.isReady( "cardtable", Util::kStart ) );
 }
 
-/** @brief [MinigameReplicationTest] 클라이언트는 경로가 될 수 있는 이름 · 유한하지 않은 자리 · 번호 없는 항목을 받지 않고, 받아 둔 목록은 그대로다. 서버도 그런 이름을 싣지 않는다 */
+/** @brief [MinigameReplicationTest] 클라이언트는 경로가 될 수 있는 이름 · 번호 없거나 겹치는 항목을 받지 않고, 받아 둔 목록은 그대로다. 서버도 그런 이름을 싣지 않는다 */
 SW_TEST_CASE( MinigameReplicationTest, HostileListIsRefused )
 {
     SW_EXPECT_LOG( "MinigameReplication.EntryRefused" );
     MinigameReplicationClient client;
-    SW_REQUIRE_TRUE( Util::receiveState( client, "cardtable", 1, 4.0f ) == NetHandleResult::Handled );
+    SW_REQUIRE_TRUE( Util::receiveState( client, "cardtable", 1 ) == NetHandleResult::Handled );
     for ( const string_view name : { string_view( "../secret" ), string_view( "a/b" ), string_view( "" ), string_view( "Card" ), string_view( "c:d" ) } )
     {
-        SW_EXPECT_TRUE( Util::receiveState( client, name, 2, 0.0f ) == NetHandleResult::Malformed );
+        SW_EXPECT_TRUE( Util::receiveState( client, name, 2 ) == NetHandleResult::Malformed );
     }
-    SW_EXPECT_TRUE( Util::receiveState( client, "cardtable", 2, std::numeric_limits<float32>::quiet_NaN() ) == NetHandleResult::Malformed );
-    SW_EXPECT_TRUE( Util::receiveState( client, "cardtable", 0, 0.0f ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( Util::receiveState( client, "cardtable", 0 ) == NetHandleResult::Malformed );
+    const MinigameStateBody twice{ { Util::makeEntry( "cardtable", 2, 0.0f ), Util::makeEntry( "themepark", 2, 0.0f ) } };
+    SW_EXPECT_TRUE( client.handleMessage( 0, Util::makeMessage<MinigameNetMessage::State>( twice ) ) == NetHandleResult::Malformed );
     SW_REQUIRE_EQUAL( size_t( 1 ), client.getEntries().size() );
     SW_EXPECT_EQUAL( 1u, client.getEntries()[0]._entryID );
 
@@ -179,6 +174,22 @@ SW_TEST_CASE( MinigameReplicationTest, HostileListIsRefused )
     MinigameReplicationServer server;
     server.initialize( &peers );
     SW_EXPECT_FALSE( server.addEntry( "../secret", SubLevelPlacement{}, true, Util::kDeadline ) );
+}
+
+/** @brief [MinigameReplicationTest] 본문은 빈 목록 · 채운 목록 모두 그대로 돌아오고 잘림 · 남는 바이트를 거절하며, 상한을 넘는 목록 · 이름과 유한하지 않은 자리는 쓰지 않는다 */
+SW_TEST_CASE( MinigameReplicationTest, BodiesAreStrict )
+{
+    SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
+    using Bodies = test::NetBodyTestUtil;
+    Bodies::expectStrict<MinigameNetMessage::Ready>( MinigameReadyBody{ 300u, true } );
+    Bodies::expectStrict<MinigameNetMessage::State>( MinigameStateBody{} );
+    Bodies::expectStrict<MinigameNetMessage::State>( MinigameStateBody{ { Util::makeEntry( "cardtable", 1, 1.0f ), Util::makeEntry( "themepark", 2, -1.0f ) } } );
+    MinigameStateBody tooMany;
+    tooMany._listEntry.resize( MinigameNetMessage::kMaxEntry + 1u );
+    Bodies::expectWriteRefused<MinigameNetMessage::State>( tooMany );
+    const string longName( static_cast<size_t>( MinigameNetMessage::kMaxNameLength ) + 1u, 'a' );
+    Bodies::expectWriteRefused<MinigameNetMessage::State>( MinigameStateBody{ { Util::makeEntry( longName, 1, 0.0f ) } } );
+    Bodies::expectWriteRefused<MinigameNetMessage::State>( MinigameStateBody{ { Util::makeEntry( "cardtable", 1, std::numeric_limits<float32>::infinity() ) } } );
 }
 
 SW_TEST_FILE_END()

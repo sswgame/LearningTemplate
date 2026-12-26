@@ -4,7 +4,6 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/WallClock.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
@@ -185,7 +184,7 @@ namespace sw::editor
             }
         }
 
-        const UnixMilliseconds now = WallClock::nowUnixMilliseconds(); // 제재 종류마다 시계를 읽지 않는다
+        const UnixMilliseconds now = AdminToolSubsystem::getNow(); // 제재 종류마다 시계를 읽지 않는다
         for ( const ServiceSanctionKind kind : EnumRange<ServiceSanctionKind>{} )
         {
             if ( kind != ServiceSanctionKind{} )

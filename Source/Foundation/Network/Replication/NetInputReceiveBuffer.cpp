@@ -3,9 +3,6 @@
 #include "Foundation/Network/Replication/NetInputReceiveBuffer.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitWriter.h"
-
-#include "Foundation/Network/Message/NetSendBudget.h"
 
 namespace sw
 {
@@ -101,45 +98,12 @@ namespace sw
         return _bHasEntry == SW_TRUE && first <= _latestTick ? static_cast<int32>( _latestTick - first + 1u ) : 0;
     }
 
-    int32 NetInputSendWindow::write( BitWriter& writer, NetSendBudget& budget ) const
-    {
-        const uint32 first    = getFirstPendingTick();
-        const uint32 maxCount = static_cast<uint32>( MathUtil::min( getPendingCount(), MathUtil::max( 0, _format._maxEntryCount ) ) );
-        // 개수 필드는 항목보다 먼저 쓰므로 가장 큰 값으로 센다. 오래된 것부터 — 새 것부터 실으면 못 실은 옛 것이 영구 빈틈이 된다.
-        budget.reserveBits( BitMath::computeVarUintBits( first ) + BitMath::computeVarUintBits( maxCount ) );
-        uint32 count = 0;
-        while ( count < maxCount && budget.tryReserveBits( computeEntryBits( getEntry( first + count ) ) ) )
-        {
-            ++count;
-        }
-        writer.writeVarUint( first );
-        writer.writeVarUint( count );
-        for ( uint32 index = 0; index < count; ++index )
-        {
-            writeEntry( writer, getEntry( first + index ) );
-        }
-        return static_cast<int32>( count );
-    }
-
     const NetInputEntry& NetInputSendWindow::getEntry( uint32 tick ) const
     {
         const NetInputEntry* pEntry = _listEntry.find( tick );
         if ( pEntry == nullptr ) // [_oldestTick, _latestTick] 는 이어 넣었고 고리 크기를 넘지 않는다 — 늘 들어 있다
             ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
         return *pEntry;
-    }
-
-    int32 NetInputSendWindow::computeEntryBits( const NetInputEntry& entry ) const
-    {
-        return _format._fixedEntryBytes > 0 ? _format._fixedEntryBytes * 8 : BitMath::computeBlobBits( static_cast<int32>( entry._bytes.size() ) );
-    }
-
-    void NetInputSendWindow::writeEntry( BitWriter& writer, const NetInputEntry& entry ) const
-    {
-        if ( _format._fixedEntryBytes > 0 )
-            writer.writeBytes( entry._bytes.data(), _format._fixedEntryBytes ); // 크기는 `tryAppend` 가 맞췄다
-        else
-            writer.writeBlob( entry._bytes.data(), static_cast<int32>( entry._bytes.size() ) );
     }
 
     NetInputReceiveBuffer::NetInputReceiveBuffer()
@@ -187,46 +151,6 @@ namespace sw
         NetInputReceiveBufferInternal::fillEntry( _listEntry, tick, pData, byteCount );
         advanceFirstMissingTick();
         return true;
-    }
-
-    bool NetInputReceiveBuffer::read( BitReader& reader, vector<uint32>* pOutListNewTick )
-    {
-        if ( pOutListNewTick != nullptr )
-            pOutListNewTick->clear();
-        const uint64 first      = reader.readVarUint();
-        const uint64 count      = reader.readVarUint();
-        const uint64 maxCount   = static_cast<uint64>( MathUtil::max( 0, _format._maxEntryCount ) );
-        const uint64 tickLimit  = static_cast<uint64>( kNoWindowEnd );
-        const bool   bValidHead = reader.hasFailed() == false && first <= tickLimit && count <= maxCount && first + count <= tickLimit;
-        if ( bValidHead == false )
-            return false;
-        // 먼저 끝까지 훑는다 — 앞 항목만 넣고 뒤에서 깨지면 받은 쪽은 메시지를 깨짐으로 세는데 앞 입력은 이미 들어가 있다.
-        BitReader check = reader;
-        for ( uint64 index = 0; index < count; ++index )
-        {
-            if ( skipEntry( check ) == false )
-                return false;
-        }
-        if ( check.readEnd() == false )
-            return false; // 번들 뒤 남는 비트 — 앞 입력도 넣지 않는다
-        if ( _mode == NetInputWindowMode::FollowNewest && count > 0 )
-            followTick( static_cast<uint32>( first + count - 1u ) );
-        for ( uint64 index = 0; index < count; ++index )
-        {
-            const uint32 tick = static_cast<uint32>( first + index );
-            if ( canStore( tick ) == false )
-            {
-                (void)skipEntry( reader ); // 창 밖 · 이미 가진 것 — 다시 보낸 것이 대부분이라 버퍼를 잡지 않고 넘긴다
-                continue;
-            }
-            NetInputEntry& entry = _listEntry.claim( tick );
-            (void)readEntry( reader, entry ); // 위에서 끝까지 훑었다 — 깨지지 않는다
-            entry._tick = tick;
-            if ( pOutListNewTick != nullptr )
-                pOutListNewTick->push_back( tick );
-        }
-        advanceFirstMissingTick();
-        return reader.hasFailed() == false;
     }
 
     const NetInputEntry* NetInputReceiveBuffer::find( uint32 tick ) const
@@ -289,20 +213,5 @@ namespace sw
         {
             ++_firstMissingTick;
         }
-    }
-
-    bool NetInputReceiveBuffer::readEntry( BitReader& reader, NetInputEntry& outEntry ) const
-    {
-        if ( _format._fixedEntryBytes > 0 )
-        {
-            outEntry._bytes.resize( static_cast<size_t>( _format._fixedEntryBytes ) );
-            return reader.readBytes( outEntry._bytes.data(), _format._fixedEntryBytes );
-        }
-        return reader.readBlob( outEntry._bytes, _format._maxEntryBytes );
-    }
-
-    bool NetInputReceiveBuffer::skipEntry( BitReader& reader ) const
-    {
-        return _format._fixedEntryBytes > 0 ? reader.skipBytes( _format._fixedEntryBytes ) : reader.skipBlob( _format._maxEntryBytes );
     }
 } // namespace sw

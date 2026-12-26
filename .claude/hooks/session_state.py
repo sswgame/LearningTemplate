@@ -206,6 +206,15 @@ def describe_leftover_worktree_roots(leftover: list, rules: dict, known: set) ->
             "(멈춘 작업자를 다시 깨워 이을 일이 남았으면 둔다. `branch -d` 는 그 갈래가 합쳐진 통합 갈래의 워크트리에서 돌려야 받는다). 끝났는지 모르는 곳은 두고 까닭을 적는다")
 
 
+def is_refill_paused(root: str, rules: dict) -> bool:
+    """docs/NEXT.md 에 새 작업자를 띄우지 않는다는 세션 지시가 있는가."""
+    try:
+        with open(f"{root}/docs/NEXT.md", encoding="utf-8") as stream:
+            return re.search(rules["refillPausedPattern"], stream.read()) is not None
+    except OSError:
+        return False
+
+
 def describe_fewer_workers(workers: list, last_running: int | None, worker_limit: int) -> str | None:
     """고치는 작업자(@p workers, `WorkerTracker.list_running`)가 지난 턴 끝보다 줄었을 때 알리는 글. 상한과 견주지 않는다: 사용자가 그 세션에만 올린 상한은 표가 아니라
     NEXT 에 있어, 표 값 아래일 때만 알리면 그 세션에서는 알림이 나오지 않는다."""

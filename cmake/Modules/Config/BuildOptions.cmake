@@ -124,6 +124,7 @@ option(SW_VCPKG_FORCE_INSTALL "설치 트리 및 스탬프가 일치해도 vcpkg
 # ------------------------------------------------------------------------------
 option(SW_ENABLE_LTO "Shipping 배포 빌드 시 ThinLTO(링크 타임 최적화) 활성화" ON)
 option(SW_ENABLE_STL_CONTAINER "std 짝이 있는 컨테이너와 기본 할당자를 std 로 바꾼다(sw::vector · string · deque · array · map · set · unordered_map · unordered_set 과 unique_ptr · shared_ptr · weak_ptr 가 std 형식의 별칭)" OFF)
+option(SW_ENABLE_STL_SOURCE_LOCATION "sw::source_location 을 std::source_location 별칭으로 바꾼다(C++20 형식이라 켠 구성은 C++20 으로 짓는다)" OFF)
 option(SW_DISABLE_CHECKS "배포가 아닌 구성에서 불변식 검사(SW_DO_CHECKS)를 끈다 — 벤치 구성(Ninja-Release-NoChecks)이 배포와 같은 코드를 테스트 실행기로 잰다" OFF)
 
 # Release · Shipping 의 디버그 정보 — lines(함수 · 줄 표만: 크래시 스택이 이름 · 줄을 낸다) | full(지역 변수까지, 오브젝트 · 캐시 · 링크가 크게 는다) | none.
@@ -183,7 +184,7 @@ if(CMAKE_GENERATOR MATCHES "Ninja")
 		set(cpu_count 4)
 	endif()
 
-	# 링크 동시 실행 개수 — ThinLTO 로 링크하는 구성만 좁게 묶는다(LinkJobPool.cmake). 두 수는 Lto.cmake 가 링크 하나의 스레드 수를 나눌 때도 읽는다.
+	# 링크 동시 실행 개수 — ThinLTO 로 링크하는 구성은 하나씩이다(LinkJobPool.cmake). 두 수는 Lto.cmake 가 링크 하나의 스레드 수를 나눌 때도 읽는다.
 	include("${CMAKE_CURRENT_LIST_DIR}/LinkJobPool.cmake")
 	set(SW_COMPILE_JOB_COUNT ${cpu_count})
 	sw_get_link_pool_size(${SW_COMPILE_JOB_COUNT} ${SW_SHIPPING_LTO} SW_LINK_JOB_COUNT)

@@ -55,7 +55,7 @@ namespace sw
     class SW_KIT_API AccountTicketSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "AccountTicketSubsystem" );
+        SW_SUBSYSTEM_NAME( "AccountTicketSubsystem", MemoryTag::Game );
 
         AccountTicketSubsystem();
         ~AccountTicketSubsystem() override;

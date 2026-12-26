@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  종루 미니게임(maps/belfry_run · 데이터 *.actionplatformer.xml) — 준비 → 갈림길 → 방 → 축복을 되풀이해 두 구역을 오르고 종지기를 쓰러뜨려 이긴다. 이어 다시 들어가 구한 이웃의 시설에서 강화를 사고, 쓰러져 진다.
+  첫 방은 실제 입력으로 조준 · 두 번 뛰기 · 주문을 본다. 갈림길의 방은 씨앗이 정하므로 나머지 방은 actionplatformer.clear_room 으로 지난다.
+  감시 값: ActionPlatformer.RoguePhase(ActionRoguePhase) · .EnemiesAlive · .Foods · .Satiety · .Facilities · .Chapter · Match.Result(MatchResult).
+  실행: App -scenario=dev/game/automation/belfry_run/belfry_run_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.belfry_run)
+-->
+<Scenario name="game.belfry_run.belfry_run_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="belfryrun"/>
+	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
+	<!-- 앞 실행의 진행을 지운다 -->
+	<DevCommand line="actionplatformer.reset_rogue BelfryGameMode"/>
+	<Expect watch="ActionPlatformer.RoguePhase" is="Prepare"/>
+	<Expect watch="ActionPlatformer.Gold" equals="0"/>
+	<Expect watch="ActionPlatformer.Facilities" equals="0"/>
+	<!-- 첫 방: 매달린 등은 앞으로 휘둘러서는 닿지 않고 위로 겨눠야 깨진다 -->
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.Health" equals="10"/>
+	<Expect watch="ActionPlatformer.Mana" equals="6"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" equals="2"/>
+	<Press slot="Key.D"/>
+	<WaitUntil watch="ActionPlatformer.PlayerX" atLeast="8" timeoutFrames="120"/>
+	<Release slot="Key.D"/>
+	<AdvanceSimulation frames="20"/>
+	<Action name="BelfryRun.Attack"/>
+	<AdvanceSimulation frames="60"/>
+	<ExpectLog id="ActionPlatformer.MoveStarted" count="1"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" equals="2"/>
+	<Press slot="Key.I"/>
+	<AdvanceSimulation frames="3"/>
+	<Action name="BelfryRun.Attack"/>
+	<WaitUntil watch="ActionPlatformer.EnemiesAlive" equals="1" timeoutFrames="60"/>
+	<Release slot="Key.I"/>
+	<!-- 두 번 뛴다: 한 번 뛰는 높이(3.2 m)를 넘어선다 -->
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" atLeast="3.5" timeoutFrames="40"/>
+	<Release slot="Key.Space"/>
+	<AdvanceSimulation frames="3"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" atLeast="5" timeoutFrames="60"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="120"/>
+	<!-- 주문: 기어 오는 적이 다가오기를 기다려 쓴다. 주문은 판마다 뽑으므로 피해는 보지 않는다 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="ActionPlatformer.PlayerX" atLeast="13" timeoutFrames="120"/>
+	<Release slot="Key.D"/>
+	<AdvanceSimulation frames="110"/>
+	<Action name="BelfryRun.Spell"/>
+	<AdvanceSimulation frames="4"/>
+	<ExpectLog id="ActionPlatformer.SpellCast" count="1"/>
+	<Expect watch="ActionPlatformer.Mana" atMost="5"/>
+	<DevCommand line="actionplatformer.clear_room BelfryGameMode"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="60"/>
+	<Expect watch="ActionPlatformer.Gold" equals="15"/>
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
+	<!-- 층계참(조각 셋)이나 무기고 -->
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" atLeast="3"/>
+	<DevCommand line="actionplatformer.clear_room BelfryGameMode"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="60"/>
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
+	<!-- 부엌: 지나면 음식을 받고, 고르는 동안에도 먹는다 -->
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" equals="2"/>
+	<Store watch="ActionPlatformer.Foods" as="before_kitchen"/>
+	<DevCommand line="actionplatformer.clear_room BelfryGameMode"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="60"/>
+	<WaitUntil watch="ActionPlatformer.Foods" increaseFrom="before_kitchen" increaseBy="1" timeoutFrames="10"/>
+	<Expect watch="ActionPlatformer.Satiety" equals="0"/>
+	<Action name="BelfryRun.Eat"/>
+	<WaitUntil watch="ActionPlatformer.Satiety" atLeast="35" timeoutFrames="30"/>
+	<ExpectLog id="ActionPlatformer.FoodEaten" count="1"/>
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
+	<!-- 장부 관리인: 쓰러뜨리면 대장장이를 구하고 다음 구역으로 이어진다 -->
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
+	<WaitUntil watch="ActionPlatformer.Cutscene" equals="0" timeoutFrames="10"/>
+	<Action name="BelfryRun.Attack"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" equals="1"/>
+	<DevCommand line="actionplatformer.clear_room BelfryGameMode"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="60"/>
+	<Expect watch="ActionPlatformer.Facilities" equals="1"/>
+	<Expect watch="ActionPlatformer.Chapter" equals="0"/>
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
+	<Expect watch="ActionPlatformer.Chapter" equals="1"/>
+	<!-- 들보(조각 셋) -->
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" atLeast="4"/>
+	<DevCommand line="actionplatformer.clear_room BelfryGameMode"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="60"/>
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
+	<!-- 갈림길의 방 둘 -->
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" atLeast="2"/>
+	<DevCommand line="actionplatformer.clear_room BelfryGameMode"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="60"/>
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
+	<!-- 갈림길의 방 둘 -->
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" atLeast="2"/>
+	<DevCommand line="actionplatformer.clear_room BelfryGameMode"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="60"/>
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
+	<!-- 종지기: 쓰러뜨리면 이긴다 -->
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
+	<WaitUntil watch="ActionPlatformer.Cutscene" equals="0" timeoutFrames="10"/>
+	<Action name="BelfryRun.Attack"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" equals="1"/>
+	<DevCommand line="actionplatformer.clear_room BelfryGameMode"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<ExpectLog id="ActionPlatformer.RogueWon" count="1"/>
+	<ExpectLog id="ActionPlatformer.RogueRoomCleared" count="8"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+
+	<!-- 다시 들어가면 구한 대장장이의 시설이 열려 있다. 강화를 사고 시작한 판에서 쓰러지면 바로 진다 -->
+	<DevCommand line="minigame.enter belfryrun"/>
+	<WaitUntil watch="Minigame.Active" is="belfryrun" timeoutWall="60"/>
+	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
+	<Expect watch="ActionPlatformer.Facilities" atLeast="1"/>
+	<Expect watch="ActionPlatformer.Upgrades" equals="0"/>
+	<Expect watch="ActionPlatformer.Gold" atLeast="120"/>
+	<Action name="BelfryRun.Choice2"/>
+	<WaitUntil watch="ActionPlatformer.Upgrades" equals="1" timeoutFrames="30"/>
+	<Expect watch="ActionPlatformer.RoguePhase" is="Prepare"/>
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
+	<Expect watch="ActionPlatformer.Foods" equals="0"/>
+	<Expect watch="ActionPlatformer.Satiety" equals="0"/>
+	<Action name="BelfryRun.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<DevCommand line="actionplatformer.kill"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<ExpectLog id="ActionPlatformer.RogueDied" count="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>

@@ -45,7 +45,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. 초기화하거나 종료할 것이 없고, 수명만 컬렉션이 정합니다. */
-        SW_SUBSYSTEM_NAME( "ExtensionRenderPass" );
+        SW_SUBSYSTEM_NAME( "ExtensionRenderPass", MemoryTag::RenderCPU );
 
         /**
          * @class ScopedExtensionRender
@@ -66,8 +66,6 @@ namespace sw
             const ScopedDeferredLog _deferredLog; ///< 잠금보다 먼저 — 구간(기록 · 제출 · 모듈 코드)이 남긴 줄은 놓은 뒤에 쓴다
             ScopedLock<mutex>       _lock;
         };
-
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
 
         /**
          * @brief 확장 객체를 올리고 그 자리에서 패스 선언을 받은 뒤(`IRenderExtension::declarePasses`), 그 등록을 소유하는 구독을 돌려줍니다.

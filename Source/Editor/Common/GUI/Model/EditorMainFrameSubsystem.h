@@ -15,7 +15,7 @@ namespace sw::editor
     class EditorMainFrameSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorMainFrameSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorMainFrameSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
 
         EditorMenuBarUIState&       getMenuBarState() { return _menuBarState; }

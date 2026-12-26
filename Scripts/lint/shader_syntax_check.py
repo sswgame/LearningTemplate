@@ -10,6 +10,7 @@ Scripts/lint/shader_syntax_check.py
   … --formats dx11,web        # 형식 폴더 이름(계획의 `formats` 열쇠 — dx11 · dx12 · vk · gl · web 꼴), 기본은 계획의 모든 형식
   … --variants all            # 변형을 모두(기본 cover: 진입점마다 define 하나하나가 한 번은 들게 고른 변형만)
   … --plan <파일>             # 앞서 쓴 계획을 다시 쓴다(없으면 본 트리 App 으로 새로 쓴다)
+  … --report <파일>           # 결과를 JSON 으로도 쓴다(편집기 확장 Tools/shader-assist 가 읽는다). 꼴은 `CheckReport`
   py -3 -m Scripts shader-syntax-check --headers [--changed [기준] | --files …]   # 헤더 단독: .hlsli 마다 그 헤더 하나만 include 하는 빈 진입점(없으면 Content 의 .hlsli 모두)
 
 헤더 단독 모드는 ezEngine 의 헤더 단독 컴파일 점검 자리다. 진입점 셰이더는 앞서 include 한 헤더가 뒤 헤더의 빠진 include 를 가려 준다. 계획의 첫 DXC 형식(--formats 로 바꾼다) ·
@@ -36,7 +37,7 @@ import json
 import re
 import tempfile
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from assets.asset_guid import CONTENT_FOLDER, make_source_disk_path
@@ -215,6 +216,64 @@ def read_problems(output: str) -> list[str]:
     return list_line[:MAX_ERRORS_PER_VARIANT] or [output.strip()[-400:]]
 
 
+@dataclass(frozen=True)
+class ShaderDiagnostic:
+    """컴파일러가 짚은 자리 하나. 줄 · 칸은 1 부터다."""
+    path: Path
+    line: int
+    column: int
+    severity: str   # error · warning
+    message: str
+
+
+#: 자리가 있는 진단 줄: DXC `파일:줄:칸: error: 글`, FXC `파일(줄,칸-칸): error X3004: 글`(칸 없이 `(줄)` 도 낸다).
+LINE_DIAGNOSTIC_PATTERN = re.compile(r"(?P<path>.+?)(?::(?P<dxc_line>\d+):(?P<dxc_column>\d+)|\((?P<fxc_line>\d+)(?:,(?P<fxc_column>\d+))?[-,\d]*\)): (?:fatal )?(?P<severity>error|warning)(?P<message>\b.*)")
+#: 자리가 없는 진단 줄: `error: validation errors` · `fatal error: generated SPIR-V is invalid: …` · `error X3501: 'PSMain': entrypoint not found`.
+SOURCE_DIAGNOSTIC_PATTERN = re.compile(r"(?:fatal )?(?P<severity>error|warning)(?P<message>(?: X\d+)?: .*)")
+
+
+def read_diagnostics(output: str, source: Path, list_allowed_warning: list[str]) -> list[ShaderDiagnostic]:
+    """dxc · fxc 출력의 오류와 목록 밖 경고. 자리가 없는 진단은 @p source 의 첫 줄에 둔다."""
+    list_diagnostic = []
+    for line in output.splitlines():
+        located = LINE_DIAGNOSTIC_PATTERN.fullmatch(line.strip())
+        match = located or SOURCE_DIAGNOSTIC_PATTERN.fullmatch(line.strip())
+        if match is None or (match["severity"] == "warning" and any(pattern in line for pattern in list_allowed_warning)):
+            continue
+        path, line_number, column = source, 1, 1
+        if located is not None:
+            path = Path(located["path"])
+            line_number, column = int(located["dxc_line"] or located["fxc_line"]), int(located["dxc_column"] or located["fxc_column"] or 1)
+        list_diagnostic.append(ShaderDiagnostic(path.resolve(), line_number, column, match["severity"], match["message"].removeprefix(":").strip()))
+    return list_diagnostic
+
+
+@dataclass(frozen=True)
+class VariantResult:
+    """변형 하나의 결과. @p problems 는 사람이 읽는 줄(비면 통과), @p diagnostics 는 같은 실패의 자리다."""
+    problems: list[str] = field(default_factory=list)
+    diagnostics: list[ShaderDiagnostic] = field(default_factory=list)
+    is_cached: bool = False
+
+
+@dataclass
+class CheckReport:
+    """`--report` 의 내용. 검사가 끝까지 돌았을 때만 쓴다(계획이 없는 등 시작하지 못하면 파일이 없고 까닭은 표준 출력에 있다)."""
+    sources: list[Path] = field(default_factory=list)      # 컴파일한 진입점 셰이더
+    unreached: list[Path] = field(default_factory=list)    # 어느 쿠킹 요청도 include 하지 않아 보지 않은 파일
+    map_variant: dict[tuple[Path, ShaderDiagnostic], list[str]] = field(default_factory=dict)   # (진입점 셰이더, 진단) → 그 진단을 낸 변형
+
+    def add_failure(self, source: Path, variant_label: str, list_diagnostic: list[ShaderDiagnostic]) -> None:
+        for diagnostic in dict.fromkeys(list_diagnostic):
+            self.map_variant.setdefault((source, diagnostic), []).append(variant_label)
+
+    def write(self, path: Path) -> None:
+        list_row = [{"source": str(source), "path": str(diagnostic.path), "line": diagnostic.line, "column": diagnostic.column, "severity": diagnostic.severity,
+                     "message": diagnostic.message, "variants": list_label} for (source, diagnostic), list_label in self.map_variant.items()]
+        path.write_text(json.dumps({"sources": [str(source) for source in self.sources], "unreached": [str(source) for source in self.unreached], "diagnostics": list_row},
+                                   ensure_ascii=False), encoding="utf-8")
+
+
 class ShaderSyntaxCommand(Command):
     name = "shader-syntax-check"
 
@@ -226,9 +285,17 @@ class ShaderSyntaxCommand(Command):
         parser.add_argument("--plan", type=Path, help="앞서 쓴 컴파일 계획(JSON). 없으면 본 트리 App 으로 새로 쓴다")
         parser.add_argument("--jobs", type=int, default=DEFAULT_JOBS, help=f"동시 컴파일 수(기본 {DEFAULT_JOBS})")
         parser.add_argument("--preset", default=DEFAULT_PRESET, help=f"계획을 쓸 App 과 tint 의 프리셋(기본 {DEFAULT_PRESET})")
+        parser.add_argument("--report", type=Path, help="결과를 이 파일에 JSON 으로도 쓴다. 중간 산출물도 이 파일의 폴더에 두어, 부르는 쪽이 실행을 끊어도 폴더째 지울 수 있다")
         parser.add_argument("--headers", action="store_true", help="헤더 단독 모드: .hlsli 마다 그 헤더 하나만 include 하는 빈 진입점(--changed · --files 가 없으면 Content 의 .hlsli 모두)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
+        report = CheckReport()
+        code = self._compile_changed(context, args, report)
+        if args.report is not None and code != ExitCode.USAGE_ERROR:
+            report.write(args.report)
+        return code
+
+    def _compile_changed(self, context: ScriptContext, args: argparse.Namespace, report: CheckReport) -> int:
         if args.changed is None and not args.files and not args.headers:
             self.parser.error("--changed [기준] 또는 --files 를 준다")
         tree_root, main_root = context.root, context.main_root
@@ -248,7 +315,7 @@ class ShaderSyntaxCommand(Command):
             print("[shader-syntax-check] 바뀐 셰이더가 없다")
             return ExitCode.PASSED
 
-        with tempfile.TemporaryDirectory(prefix="sw-shader-syntax-") as work:
+        with tempfile.TemporaryDirectory(prefix="sw-shader-syntax-", dir=args.report.parent if args.report is not None else None) as work:
             work_folder = Path(work)
             plan = self._read_plan(args, main_root, work_folder)
             if plan is None:
@@ -259,6 +326,7 @@ class ShaderSyntaxCommand(Command):
                 default_format = [next(name for name, stages in plan[ShaderPlanKey.formats].items() if stages[plan[ShaderPlanKey.pixelStage]][0] == "dxc")]
             else:
                 selected, list_unreached = select_variants(read_variants(plan), list_changed, tree_root, list_root)
+                report.unreached = list_unreached
                 for path in list_unreached:
                     print(f"[shader-syntax-check] 건너뜀(어느 쿠킹 요청도 include 하지 않는다): {path.relative_to(tree_root).as_posix()}")
                 if args.variants == "cover":
@@ -269,7 +337,7 @@ class ShaderSyntaxCommand(Command):
             if unknown:
                 print(f"[shader-syntax-check] 계획에 없는 형식: {', '.join(unknown)} (있는 것: {', '.join(plan[ShaderPlanKey.formats])})")
                 return ExitCode.USAGE_ERROR
-            return self._compile(plan, selected, list_format, tree_root, list_root, main_root, args, work_folder)
+            return self._compile(plan, selected, list_format, tree_root, list_root, main_root, args, work_folder, report)
 
     def _read_plan(self, args: argparse.Namespace, main_root: Path, work_folder: Path) -> dict | None:
         """--plan 을 읽거나 본 트리 App 으로 새로 쓴다. 못 하면 까닭을 찍고 None."""
@@ -296,7 +364,7 @@ class ShaderSyntaxCommand(Command):
         return plan
 
     def _compile(self, plan: dict, selected: list[ShaderVariant], list_format: list[str], tree_root: Path, list_root: list[Path], main_root: Path,
-                 args: argparse.Namespace, work_folder: Path) -> int:
+                 args: argparse.Namespace, work_folder: Path, report: CheckReport) -> int:
         triplet = "x64-windows" if is_windows_host() else "x64-linux"
         map_compiler = {"dxc": get_build_dir("vcpkg_installed", main_root) / triplet / DXC_TOOL_PATH, "fxc": _find_fxc()}
         tint = get_bin_dir(args.preset, main_root) / BIN_THIRD_PARTY_FOLDER / executable_name("tint")
@@ -326,7 +394,7 @@ class ShaderSyntaxCommand(Command):
             dumped = run_process([*command[:-3], "-M", source])   # 끝의 `-Fo <산출> <원본>` 대신
             return read_dependency_dump(dumped.stdout) if dumped.return_code == 0 else None
 
-        def compile_job(index: int) -> tuple[list[str], bool]:
+        def compile_job(index: int) -> VariantResult:
             format_name, variant = list_job[index]
             tool = plan[ShaderPlanKey.formats][format_name][variant.stage][0]
             is_wgsl = format_name == plan[ShaderPlanKey.wgslFormat]
@@ -337,42 +405,54 @@ class ShaderSyntaxCommand(Command):
             key = cache.make_key("shader-syntax-check", map_tool_digest[tool], closure_digest if tool == "fxc" else "", f"{tint_digest} {json.dumps(plan[ShaderPlanKey.tint])}" if is_wgsl else "",
                                  json.dumps(list_allowed_warning), *key_command)
             if cache.is_passed(key):
-                return [], True
+                return VariantResult(is_cached=True)
             with get_machine_slots().hold():   # 다른 작업자의 셰이더 검사 · tidy 와 기계 코어 수를 나눈다
                 return compile_variant(index, tool, command, is_wgsl, output, key)
 
-        def compile_variant(index: int, tool: str, command: list[str], is_wgsl: bool, output: Path, key: str) -> tuple[list[str], bool]:
+        def compile_variant(index: int, tool: str, command: list[str], is_wgsl: bool, output: Path, key: str) -> VariantResult:
             """캐시에 없는 변형 하나를 컴파일하고, 통과하면 읽은 파일과 함께 적는다."""
+            source = Path(command[-1]).resolve()
+
+            def fail_at_source(severity: str, list_problem: list[str]) -> VariantResult:
+                """HLSL 자리를 모르는 실패(Tint 는 SPIR-V 를 읽는다). 진입점 셰이더의 첫 줄에 둔다."""
+                return VariantResult(list_problem, [ShaderDiagnostic(source, 1, 1, severity, "\n".join(list_problem))])
+
             result = run_process(command)
+            text = result.stdout + result.stderr
+            list_diagnostic = read_diagnostics(text, source, list_allowed_warning)
             if result.return_code != 0:
-                return read_problems(result.stdout + result.stderr), False
-            list_warning = find_disallowed_warnings(result.stdout + result.stderr, list_allowed_warning)
+                list_problem = read_problems(text)
+                return VariantResult(list_problem, list_diagnostic) if any(item.severity == "error" for item in list_diagnostic) else fail_at_source("error", list_problem)
+            list_warning = find_disallowed_warnings(text, list_allowed_warning)
             if list_warning:
-                return [f"경고(목록 {DEV_CONFIG_PATH.as_posix()}:{DevConfigSection._shaderWarning} 밖 — 엔진에서 컴파일 실패): {line}" for line in list_warning[:MAX_ERRORS_PER_VARIANT]], False
+                list_problem = [f"경고(목록 {DEV_CONFIG_PATH.as_posix()}:{DevConfigSection._shaderWarning} 밖 — 엔진에서 컴파일 실패): {line}" for line in list_warning[:MAX_ERRORS_PER_VARIANT]]
+                return VariantResult(list_problem, list_diagnostic) if list_diagnostic else fail_at_source("warning", list_problem)
             if is_wgsl:
                 # WGSL 은 쿠커처럼 SPIR-V 를 Tint 로 옮겨 본다(Dawn 의 WGSL 규칙은 SPIR-V 에 없다).
                 translated = run_process([tint, *plan[ShaderPlanKey.tint], "-o", work_folder / f"{index}.wgsl", output])
                 if translated.return_code != 0:
-                    return ["tint: " + line for line in read_problems(translated.stdout + translated.stderr)], False
+                    return fail_at_source("error", ["tint: " + line for line in read_problems(translated.stdout + translated.stderr)])
                 list_warning = find_disallowed_warnings(translated.stdout + translated.stderr, list_allowed_warning)
                 if list_warning:
-                    return [f"tint 경고(목록 밖): {line}" for line in list_warning[:MAX_ERRORS_PER_VARIANT]], False
+                    return fail_at_source("warning", [f"tint 경고(목록 밖): {line}" for line in list_warning[:MAX_ERRORS_PER_VARIANT]])
             list_dependency = find_dependencies(tool, command)
             if list_dependency is not None:
                 cache.record_passed(key, list_dependency)
-            return [], False
+            return VariantResult()
 
         lower_priority()
         started = time.monotonic()
         print(f"[shader-syntax-check] 변형 {len(selected)}개 × 형식 {len(list_format)}개 = {len(list_job)}개 · 동시 {args.jobs}", flush=True)
         failed_count = 0
         hit_count = 0
-        for (format_name, variant), (list_problem, hit) in zip(list_job, map_in_threads(compile_job, range(len(list_job)), args.jobs)):
-            hit_count += hit
-            if not list_problem:
+        report.sources = list(dict.fromkeys(_find_source_path(tree_root, variant).resolve() for _, variant in list_job))
+        for (format_name, variant), result in zip(list_job, map_in_threads(compile_job, range(len(list_job)), args.jobs)):
+            hit_count += result.is_cached
+            if not result.problems:
                 continue
             failed_count += 1
-            defines = " ".join(variant.defines)
-            print(f"  [{format_name}] {variant.source} {variant.entry} ({variant.stage}) {defines}", *(f"    {line}" for line in list_problem), sep="\n", flush=True)
+            variant_label = f"{variant.entry} ({variant.stage}) {' '.join(variant.defines)}".rstrip()
+            report.add_failure(_find_source_path(tree_root, variant).resolve(), f"[{format_name}] {variant_label}", result.diagnostics)
+            print(f"  [{format_name}] {variant.source} {variant_label}", *(f"    {line}" for line in result.problems), sep="\n", flush=True)
         print(f"[shader-syntax-check] {'FAIL' if failed_count else 'OK'} — {len(list_job)}개 가운데 오류 {failed_count}개 · 캐시 적중 {hit_count}/{len(list_job)} ({time.monotonic() - started:.0f} s)")
         return ExitCode.FAILURE if failed_count else ExitCode.PASSED

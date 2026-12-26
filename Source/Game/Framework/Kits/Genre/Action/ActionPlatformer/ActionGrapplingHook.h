@@ -42,8 +42,13 @@ namespace sw
 
         ActionGrapplingHook();
 
-        /** @brief @p origin 에서 바라보는 쪽(@p facing) @p range 안, 높이 차 @p height 안의 가장 가까운 자리 번호입니다. 없으면 값이 없습니다. 같은 x 는 `Bolt` 주문만 눈앞으로 치고 갈고리는 치지 않습니다(@p bIncludeSameColumn). */
-        [[nodiscard]] static optional<int32> findTarget( const float2& origin, int32 facing, float32 range, float32 height, bool bIncludeSameColumn, const vector<float2>& listPosition );
+        /**
+         * @brief @p origin 에서 겨눈 방향(@p aim, 길이 1) @p range 안, 겨눈 줄에서 옆으로 @p width 안의 가장 가까운 자리 번호입니다. 없으면 값이 없습니다.
+         *        바로 옆(겨눈 쪽으로 나아간 거리 0)은 `Bolt` 주문만 눈앞으로 치고 갈고리는 치지 않습니다(@p bIncludeBeside).
+         */
+        [[nodiscard]] static optional<int32> findTarget( const float2& origin, const float2& aim, float32 range, float32 width, bool bIncludeBeside, const vector<float2>& listPosition );
+        /** @brief @p offset 을 겨눈 방향 @p aim(길이 1)으로 나아간 거리(x)와 겨눈 줄에서 옆으로 벗어난 거리(y, 0 이상)로 나눕니다. */
+        [[nodiscard]] static float2 toAimSpace( const float2& offset, const float2& aim );
 
         /** @brief 건 적에게 돌진할 때 서는 자리입니다(적 앞 `holdDistance` 의 절반). */
         [[nodiscard]] static float2 computeDashPosition( const float2& target, int32 facing, const ActionGrapplingHookDef& def );

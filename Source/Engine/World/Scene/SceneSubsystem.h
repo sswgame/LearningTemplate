@@ -121,8 +121,7 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 활성 씬은 스냅숏 복원이 다시 세운다
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "Scene" );
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Scene;
+        SW_SUBSYSTEM_NAME( "Scene", MemoryTag::Scene );
         /**
          * @brief 빈 매니저로 만듭니다. 엔진 서비스 묶음은 바인딩된 표에서 한 번 읽어 둡니다(`SceneEngineSubsystems::makeFromBoundEngine`).
          * @details 서비스 저장소는 표를 묶기 전에 이것을 만든다 — 그래서 `initializeSubsystem` 이 묶인 뒤의 표를 다시 읽습니다.
@@ -356,7 +355,7 @@ namespace sw
         SceneLoadRequestedDelegate& onSceneLoadRequested() { return _onSceneLoadRequested; }
 
     private:
-        // 프레임 틱은 엔진 루프만 부른다(`Engine::updateScenes`) — 게임 모듈이 한 프레임에 두 번 틱하는 길이 없다.
+        // 프레임 틱은 엔진 루프만 부른다(`Engine::Frame::updateScenes`) — 게임 모듈이 한 프레임에 두 번 틱하는 길이 없다.
         friend class Engine;
         /** @brief 열기 전에 미리 읽는 씬 하나입니다. */
         struct AheadPreload
@@ -386,7 +385,7 @@ namespace sw
         void update( GameSeconds deltaTime );
         /**
          * @brief 이번 프레임에 그려질 미리보기 씬(@p listDrawnSceneKey)을 실제 경과로 틱합니다. 배속은 그 씬의 세계 시계가 곱하고, 전역 `GameTimeScaleSubsystem` 은 곱하지 않습니다(게임 월드 전용).
-         * @details 활성 씬 틱과 별개로 프레임마다 한 번 부릅니다(`Engine::updateScenes` 가 호스트의 미리보기 뷰 요청에서 키를 모아 넘긴다).
+         * @details 활성 씬 틱과 별개로 프레임마다 한 번 부릅니다(`Engine::Frame::updateScenes` 가 호스트의 미리보기 뷰 요청에서 키를 모아 넘긴다).
          *          정책이 `ScenePreviewTick::External` 이거나 키가 목록에 없는 씬은 건너뜁니다. 틱 중에 미리보기 씬을 만들거나 내리지 마십시오.
          */
         void updatePreviewScenes( RealSeconds unscaledDeltaTime, vector_reference<const SceneKey> listDrawnSceneKey );

@@ -263,6 +263,28 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyRefusesFileWithoutDigest )
     SW_EXPECT_FALSE( FileUtil::exists( original ) );
 }
 
+/** @brief [ModuleHotReloadLogicTest] 섀도 복사본: 디버그 심볼은 청할 때만 복사한다. 무인 자동화가 쓰지 않는 PDB 를 프로세스마다 모두 복사했다 */
+SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyCopiesDebugSymbolsOnlyWhenAsked )
+{
+    ShadowCopyParams params{};
+    params._moduleName         = ModuleCompiler::kGameModuleName;
+    params._originalModulePath = DynamicLibrary::findModuleLibraryPath( params._moduleName );
+    SW_REQUIRE_TRUE( FileUtil::exists( params._originalModulePath ) );
+    const bool        bHasSymbols = ModuleShadowCopy::findBuiltDebugSymbolPath( params._originalModulePath ).empty() == false; // 리눅스는 심볼이 라이브러리 안에 있을 수 있다
+    ShadowCopySerials serials{};
+    serials._reloadCount = 9100; // 이 프로세스의 매니저가 쓰는 사본과 겹치지 않는 번호
+    for ( const bool bCopyDebugSymbols : { true, false } )
+    {
+        params._bCopyDebugSymbols = bCopyDebugSymbols;
+        ShadowLibraryNameState name{};
+        AbsolutePath           shadowPath{};
+        SW_REQUIRE_TRUE( ModuleShadowCopy::writeShadowCopy( params, serials, name, shadowPath ) );
+        SW_EXPECT_TRUE( FileUtil::exists( shadowPath ) );
+        SW_EXPECT_EQUAL( bCopyDebugSymbols && bHasSymbols, FileUtil::exists( ModuleShadowCopy::getDebugSymbolPath( shadowPath ) ) );
+        ModuleShadowCopy::removeArtifacts( shadowPath );
+    }
+}
+
 namespace
 {
     /** @brief 빌드 칸 테스트의 재료입니다. */

@@ -718,6 +718,7 @@ namespace sw
         const DeterministicRunPolicy& policy = DeterministicRunUtil::getRunPolicy();
         if ( policy.getFrameBarrier() == nullptr )
             return;
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         _router.setClock( &NetSessionSubsystemInternal::readRunClock );
         const MonotonicNanoseconds now = policy.getClock().now();
         for ( const unique_ptr<Shard>& shard : _listShard )
@@ -1077,7 +1078,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::Traffic, const NetMessageContext& /*context*/, BitReader& /*body*/ )
+    NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::Traffic, const NetMessageContext& /*context*/, const NetTrafficBody& /*body*/ )
     {
         return NetHandleResult::Handled; // 마스크 밖이라 오지 않는다 — 부하 메시지는 받는 쪽 라우터가 버린다
     }

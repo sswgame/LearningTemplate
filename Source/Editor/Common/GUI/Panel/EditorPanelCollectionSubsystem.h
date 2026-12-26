@@ -152,7 +152,7 @@ namespace sw::editor
     public:
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "EditorPanelCollectionSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorPanelCollectionSubsystem", MemoryTag::Editor );
         /** @brief Shift+Space 최대화와 플레이 때 최대화가 함께 쓰는 임시 레이아웃 이름입니다(에디터 상태 폴더의 `Temp`). */
         static constexpr const utf8* kMaximizeLayoutName = "maximize-restore";
         EditorPanelCollectionSubsystem();

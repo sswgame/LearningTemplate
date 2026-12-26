@@ -10,7 +10,6 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
@@ -147,9 +146,8 @@ namespace sw
     class SW_API EngineRendererSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EngineRenderer" );
-        static constexpr MemoryTag         kSubsystemMemoryTag = MemoryTag::RenderCPU;
-        static constexpr SubsystemHostMask kSubsystemHost      = EngineSubsystemHost::kClient; ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
+        SW_SUBSYSTEM_NAME( "EngineRenderer", MemoryTag::RenderCPU );
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
 
         /** @brief 인자는 `EngineRenderer` 의 것입니다. */
         EngineRendererSubsystem( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem );

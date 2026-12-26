@@ -64,7 +64,7 @@ namespace sw
                 static constexpr const utf8*   kArrDependent[] = { AsyncFileIOSubsystem::kSubsystemName, IEngineAudio::kOwnerSubsystemName, InputSubsystem::kSubsystemName,
                                                                    SceneSubsystem::kSubsystemName };
                 const ISubsystemLocator* const pScope          = &scope;
-                (void)scope.add( make_unique<DelegateSubsystem>( ModuleLoadPhaseSubsystem::kUnloadPhaseName, kArrDependency, nullptr,
+                (void)scope.add( make_unique<DelegateSubsystem>( ModuleLoadPhaseSubsystem::kUnloadPhaseName, MemoryTag::Reflection, kArrDependency, nullptr,
                                                                  SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [pScope]()
                 {
                     ModuleLoaderSubsystem* pHost = findSubsystemFrom<ModuleLoaderSubsystem>( pScope );

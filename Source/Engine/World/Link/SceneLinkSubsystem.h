@@ -35,7 +35,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 소속은 컴포넌트가 들고 나머지는 다시 정한다
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        SW_SUBSYSTEM_NAME( "SceneLinks" );
+        SW_SUBSYSTEM_NAME( "SceneLinks", MemoryTag::Scene );
 
         explicit SceneLinkSubsystem( GameObjectManager& manager );
 

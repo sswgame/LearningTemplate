@@ -37,6 +37,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -293,28 +294,36 @@ SW_TEST_CASE( CoopGroupComponentTest, LateJoinerGetsStateAndStrangersAreRejected
     SW_EXPECT_TRUE( rig._serverSeats._pGroup->findParty( 1 )->getMemberCount() == 0 );
 }
 
-/** @brief [CoopGroupComponentTest] 상한을 넘는 일원 수 · 이름 길이는 상태 · 요청 본문에서 거절한다 */
+/** @brief [CoopGroupComponentTest] 상한을 넘는 일원 수 · 표식 수 · 이름 길이는 싣지 못하고, 자리 수를 넘는 자리 번호는 받는 쪽이 거절한다 */
 SW_TEST_CASE( CoopGroupComponentTest, BodiesOverLimitAreRejected )
 {
-    BitWriter state;
-    state.writeVarUint( 0u );
-    state.writeVarUint( 1u );
-    state.writeVarUint( PartyNetMessage::kMaxMember + 1u );
-    const vector<uint8>  stateBytes = state.releaseBytes();
-    BitReader            stateReader( stateBytes.data(), static_cast<int32>( stateBytes.size() ) );
-    uint32               ownSeat = 0;
-    vector<PartyNetSeat> listSeat;
-    SW_EXPECT_FALSE( PartyNetSeat::read( stateReader, ownSeat, listSeat ) );
+    SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
+    PartyStateBody crowded;
+    crowded._listSeat.resize( 1 );
+    crowded._listSeat[0]._listMember.resize( PartyNetLimit::kMaxMember );
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::State>( crowded );
+    crowded._listSeat[0]._listMember.emplace_back();
+    test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::State>( crowded );
+    PartyStateBody manySeats;
+    manySeats._listSeat.resize( CoopGroupComponent::kMaxSeat + 1 );
+    test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::State>( manySeats );
 
-    PartyCommand command;
-    command._kind     = PartyCommandKind::Recruit;
-    command._memberID = hashed_string( "0123456789012345678901234567890123456789012345678901234567890123456789" ); // 70 바이트
-    BitWriter writer;
-    PartyNetCommand::write( writer, command );
-    const vector<uint8> bytes = writer.releaseBytes();
-    BitReader           reader( bytes.data(), static_cast<int32>( bytes.size() ) );
-    PartyNetCommand     read;
-    SW_EXPECT_FALSE( PartyNetCommand::read( reader, read ) );
+    PartyMarkStateBody marks;
+    marks._listMark.resize( PartyNetLimit::kMaxMark );
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::MarkState>( marks );
+    marks._listMark.emplace_back();
+    test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::MarkState>( marks );
+
+    PartyNetCommand command;
+    command._memberName.assign( PartyNetLimit::kMaxNameLength, 'a' );
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::Command>( command );
+    command._memberName.push_back( 'a' );
+    test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Command>( command );
+
+    PartyStateBody farSeat;
+    farSeat._ownSeat = CoopGroupComponent::kMaxSeat;
+    PartyReplicationClient client;
+    SW_EXPECT_TRUE( client.receive( PartyNetMessage::State{}, NetMessageContext{}, farSeat ) == NetHandleResult::Malformed );
 }
 
 /** @brief [CoopGroupComponentTest] 표식은 서버가 판정해 자리에 세우고 자리에 앉은 연결에만 보낸다(셋째 연결은 받지 못한다). 닿지 않는 자리의 요청은 버리고, Move 는 그 자리의 동료를 보낸다 */
@@ -751,33 +760,26 @@ SW_TEST_CASE( CoopGroupComponentTest, LinkNeedsAnotherAttackerInTime )
     SW_EXPECT_FALSE( tracker.record( target, second ) );
 }
 
-/** @brief [CoopGroupComponentTest] 편성 요청 본문은 왕복하고, 잘린 본문 · 모르는 종류는 거절한다 */
-SW_TEST_CASE( CoopGroupComponentTest, CommandBodyRejectsMalformed )
+/** @brief [CoopGroupComponentTest] 네 본문은 왕복하고 잘리거나 남으면 거절된다. 모르는 종류의 요청도 거절한다 */
+SW_TEST_CASE( CoopGroupComponentTest, BodiesAreStrict )
 {
-    PartyCommand command;
-    command._kind     = PartyCommandKind::SendTo;
-    command._memberID = hashed_string( "a" );
-    command._point    = float3{ 1.0f, 2.0f, 3.0f };
-    BitWriter writer;
-    PartyNetCommand::write( writer, command );
-    const vector<uint8> bytes = writer.releaseBytes();
-
-    PartyNetCommand read;
-    BitReader       whole( bytes.data(), static_cast<int32>( bytes.size() ) );
-    SW_REQUIRE_TRUE( PartyNetCommand::read( whole, read ) );
-    SW_EXPECT_TRUE( read._kind == PartyCommandKind::SendTo && read._memberName == "a" && read._point._z == 3.0f );
-
-    BitReader truncated( bytes.data(), static_cast<int32>( bytes.size() ) - 4 );
-    SW_EXPECT_FALSE( PartyNetCommand::read( truncated, read ) );
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::Command>( PartyNetCommand{ PartyCommandKind::SendTo, true, "a", float3{ 1.0f, 2.0f, 3.0f } } );
+    const PartyNetMark mark{ float3{ 4.0f, 5.0f, 6.0f }, 0x1122334455667788ull, PingKind::Danger };
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::MarkRequest>( mark );
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::MarkState>( PartyMarkStateBody{ { mark, mark } } );
+    PartyStateBody state;
+    state._ownSeat = 1;
+    state._listSeat.resize( 2 );
+    state._listSeat[1]._listMember.push_back( PartyNetMember{ "ally", PartyOrder::Wait, true, true, float3{ 7.0f, 8.0f, 9.0f } } );
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::State>( state );
 
     BitWriter badKind;
-    badKind.writeBits( static_cast<uint32>( PartyCommandKind::Count ), PartyNetMessage::kKindBits );
-    badKind.writeBool( false );
-    badKind.writeVarUint( 0u );
-    badKind.writeFloat3( float3{} );
-    const vector<uint8> badBytes = badKind.releaseBytes();
-    BitReader           bad( badBytes.data(), static_cast<int32>( badBytes.size() ) );
-    SW_EXPECT_FALSE( PartyNetCommand::read( bad, read ) );
+    badKind.writeBits( static_cast<uint32>( PartyCommandKind::Count ), BitMath::computeBitsRequired( 0, static_cast<int32>( PartyCommandKind::Count ) - 1 ) );
+    for ( int32 word = 0; word < 8; ++word )
+    {
+        badKind.writeUint32( 0 );
+    }
+    test::NetBodyTestUtil::expectReadRefused<PartyNetMessage::Command>( badKind );
 }
 
 SW_TEST_FILE_END()

@@ -16,23 +16,44 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/Data/Compression/VoiceChatFormat.h"
+#include "Engine/Net/Network/NetMessageBodyCodec.h"
+
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Foundation/Network/NetProtocol.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     class INetPeers;
 
-    /** @brief 매 틱 갱신하는 조종 입력입니다. */
+    /** @brief 선 형식의 상한입니다. 본문 형식(`PROPERTY( MaxCount )`)과 `SeatSessionMessage` 가 함께 쓴다. */
+    struct SeatSessionLimit
+    {
+        static constexpr int32 kMaxSeatCount   = 16;
+        static constexpr int32 kLastSeat       = kMaxSeatCount - 1;
+        static constexpr int32 kNoSeat         = -1;
+        static constexpr int32 kMaxStateBytes  = 4096;
+        static constexpr int32 kMaxRecordBytes = 4096;
+    };
+
+    /** @brief 매 틱 갱신하는 조종 입력이고, 그대로 입력 메시지의 본문입니다. */
+    REFLECT()
     struct SeatInput
     {
-        float2  _move{};          ///< 걸음(길이 1 이하로 서버가 자른다)
-        float32 _yaw{ 0.0f };     ///< 조준 요
-        float32 _pitch{ 0.0f };   ///< 조준 피치
-        uint32  _buttonMask{ 0 }; ///< 누르고 있는 버튼
-        uint32  _sequence{ 0 };   ///< 보낸 차례(1 부터, `SeatSessionClient::sendInput` 이 매긴다) — 서버는 이보다 새 것만 받는다
+        REFLECT_BODY();
+        PROPERTY()
+        float2 _move{}; ///< 걸음(길이 1 이하로 서버가 자른다)
+        PROPERTY( Min = -100, Max = 100 )
+        float32 _yaw{ 0.0f }; ///< 조준 요(라디안). 범위는 조준각으로 말이 되는 상한이다
+        PROPERTY( Min = -100, Max = 100 )
+        float32 _pitch{ 0.0f }; ///< 조준 피치
+        PROPERTY()
+        uint32 _buttonMask{ 0 }; ///< 누르고 있는 버튼
+        PROPERTY()
+        uint32 _sequence{ 0 }; ///< 보낸 차례(1 부터, `SeatSessionClient::sendInput` 이 매긴다) — 서버는 이보다 새 것만 받는다
     };
 
     /** @brief 한 번뿐인 행동입니다. 뜻은 게임이 정합니다. */
@@ -53,37 +74,97 @@ namespace sw
         uint32        _sequence{ 0 }; ///< 흐름 안의 패킷 순번(1 부터)
     };
 
-    /** @brief 바뀔 때만 보내는 값 하나입니다. */
+    /** @brief 바뀔 때만 보내는 값 하나이고, 그대로 레코드 메시지의 본문입니다. */
+    REFLECT()
     struct SeatRecord
     {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = SeatSessionLimit::kMaxRecordBytes, Min = 0, Max = 255 )
         vector<uint8> _bytes{};
-        uint32        _key{ 0 };
+        PROPERTY()
+        uint32 _key{ 0 };
     };
 
+    /** @brief 자리 알림 본문입니다. 빈 자리가 없으면 `SeatSessionMessage::kNoSeat` 이다. */
+    REFLECT()
+    struct SeatWelcomeBody
+    {
+        REFLECT_BODY();
+        PROPERTY( Min = SeatSessionLimit::kNoSeat, Max = SeatSessionLimit::kLastSeat )
+        int32 _seat{ SeatSessionLimit::kNoSeat };
+    };
+
+    /** @brief 행동 본문입니다. 자리는 서버가 연결로 정한다. */
+    REFLECT()
+    struct SeatActionBody
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        uint32 _action{ 0 };
+        PROPERTY()
+        int32 _argument{ 0 };
+    };
+
+    /** @brief 상태 스냅샷 본문입니다. 바이트의 배치와 판은 게임의 상태 형식(`StateFormatDesc`)이 정한다. */
+    REFLECT()
+    struct SeatStateBody
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        uint32 _sequence{ 0 };
+        PROPERTY( MaxCount = SeatSessionLimit::kMaxStateBytes, Min = 0, Max = 255 )
+        vector<uint8> _bytes{};
+    };
+
+    /** @brief 말한 음성 패킷 본문입니다. */
+    REFLECT()
+    struct SeatVoiceBody
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        uint32 _sequence{ 0 };
+        PROPERTY( MaxCount = VoiceChatFormat::kMaxPacketBytes, Min = 0, Max = 255 )
+        vector<uint8> _bytes{};
+    };
+
+    /** @brief 서버가 넘기는 음성 패킷 본문입니다. */
+    REFLECT()
+    struct SeatHeardBody
+    {
+        REFLECT_BODY();
+        PROPERTY( Min = 0, Max = SeatSessionLimit::kLastSeat )
+        int32 _seat{ 0 }; ///< 말한 자리
+        PROPERTY()
+        uint32 _epoch{ 0 };
+        PROPERTY()
+        uint32 _sequence{ 0 };
+        PROPERTY( Min = 0, Max = 1, Step = 0.004 )
+        float32 _gain{ 1.0f };
+        PROPERTY( MaxCount = VoiceChatFormat::kMaxPacketBytes, Min = 0, Max = 255 )
+        vector<uint8> _bytes{};
+    };
     /** @brief 메시지 표와 상한입니다. */
     struct SeatSessionMessage
     {
-        using Welcome = NetMessageDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
-        using Input   = NetLimitedMessageDesc<NetMessageDesc<1, NetMessageDirection::ToServer, NetChannelKind::Unreliable, 1>, NetRequestLimit::kPerTick>; ///< 판 1 은 입력 번호
-        using Action  = NetLimitedMessageDesc<NetMessageDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>;
-        using State   = NetMessageSenderChannelDesc<3, NetMessageDirection::ToClient, NetChannelKind::Unreliable, 3>; ///< 판 1 은 숨바꼭질 상태의 서버 틱 · 입력 확인 번호, 판 2 는 숨은 역할 상태의 서버 틱, 판 3 은 숨은 역할 상태의 입력 확인
-        using Record  = NetMessageDesc<4, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
-        using Voice   = NetLimitedMessageDesc<NetMessageDesc<5, NetMessageDirection::ToServer, NetChannelKind::Unreliable, 1>, NetRequestLimit::kPerTick>; // 본문 판 1: 순번 + Opus
-        using Heard   = NetMessageDesc<6, NetMessageDirection::ToClient, NetChannelKind::Unreliable, 1>;                                                   // 본문 판 1: 흐름 · 순번 + Opus
+        using Welcome = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, SeatWelcomeBody>;
+        using Input   = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToServer, NetChannelKind::Unreliable, SeatInput>, NetRequestLimit::kPerTick>;
+        using Action  = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, SeatActionBody>, NetRequestLimit::kCommand>;
+        using State   = NetSenderChannelBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::Unreliable, SeatStateBody>;
+        using Record  = NetMessageBodyDesc<4, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, SeatRecord>;
+        using Voice   = NetLimitedMessageDesc<NetMessageBodyDesc<5, NetMessageDirection::ToServer, NetChannelKind::Unreliable, SeatVoiceBody>, NetRequestLimit::kPerTick>;
+        using Heard   = NetMessageBodyDesc<6, NetMessageDirection::ToClient, NetChannelKind::Unreliable, SeatHeardBody>;
         using Table   = NetWorldMessageTable<NetMessageRange::kSeatSession, Welcome, Input, Action, State, Record, Voice, Heard>;
 
-        static constexpr int32   kMaxSeatCount       = 16;
-        static constexpr int32   kNoSeat             = -1;
-        static constexpr int32   kMaxStateBytes      = 4096;
-        static constexpr int32   kMaxRecordBytes     = 4096;
+        static constexpr int32   kMaxSeatCount       = SeatSessionLimit::kMaxSeatCount;
+        static constexpr int32   kNoSeat             = SeatSessionLimit::kNoSeat;
+        static constexpr int32   kMaxStateBytes      = SeatSessionLimit::kMaxStateBytes;
+        static constexpr int32   kMaxRecordBytes     = SeatSessionLimit::kMaxRecordBytes;
         static constexpr int32   kMaxUnreliableState = 1000; ///< 넘으면 신뢰 채널(조각)로 보낸다
         static constexpr uint32  kMaxQueuedActions   = 64;
         static constexpr uint32  kMaxQueuedVoice     = 128;   ///< 16 자리가 프레임 하나 동안 낸 패킷보다 넉넉하다
         static constexpr float32 kVoiceBurstBlocks   = 20.0f; ///< 한 자리가 몰아 보낼 수 있는 패킷(400 ms)
         static constexpr float32 kVoiceBlocksPerSec  = 60.0f; ///< 채우는 빠르기 — 실제 음성은 초당 50 패킷이라 그 위는 버린다
         static constexpr uint32  kMaxRecordKeys      = 80;    ///< 숨바꼭질이 65 개를 쓴다(몸 64 + 소품 목록 1)
-        static constexpr uint8   kFullGainByte       = 255;
-        static constexpr float32 kMaxAimAngle        = 100.0f; ///< 라디안 — 조준각으로 말이 되는 상한
     };
 
     /** @brief 서버 쪽입니다. 자리를 나눠 주고 입력 · 행동 · 음성을 모읍니다. */
@@ -97,9 +178,9 @@ namespace sw
         /** @brief 새 연결에 자리 알림과 레코드를 보내고, 지난 시간 @p deltaSeconds 만큼 음성 몫을 채웁니다(게임 스레드, 프레임마다). */
         void flush( float32 deltaSeconds );
 
-        NetHandleResult receive( SeatSessionMessage::Input, const NetMessageContext& context, BitReader& body );
-        NetHandleResult receive( SeatSessionMessage::Action, const NetMessageContext& context, BitReader& body );
-        NetHandleResult receive( SeatSessionMessage::Voice, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( SeatSessionMessage::Input, const NetMessageContext& context, const SeatInput& body );
+        NetHandleResult receive( SeatSessionMessage::Action, const NetMessageContext& context, const SeatActionBody& body );
+        NetHandleResult receive( SeatSessionMessage::Voice, const NetMessageContext& context, const SeatVoiceBody& body );
         void            onPeerEnteredWorld( int32 connectionID ) override;
         void            onPeerLeftWorld( int32 connectionID ) override;
 
@@ -157,10 +238,10 @@ namespace sw
 
         void initialize( INetPeers* pPeers );
 
-        NetHandleResult receive( SeatSessionMessage::Welcome, const NetMessageContext& context, BitReader& body );
-        NetHandleResult receive( SeatSessionMessage::State, const NetMessageContext& context, BitReader& body );
-        NetHandleResult receive( SeatSessionMessage::Record, const NetMessageContext& context, BitReader& body );
-        NetHandleResult receive( SeatSessionMessage::Heard, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( SeatSessionMessage::Welcome, const NetMessageContext& context, const SeatWelcomeBody& body );
+        NetHandleResult receive( SeatSessionMessage::State, const NetMessageContext& context, const SeatStateBody& body );
+        NetHandleResult receive( SeatSessionMessage::Record, const NetMessageContext& context, const SeatRecord& body );
+        NetHandleResult receive( SeatSessionMessage::Heard, const NetMessageContext& context, const SeatHeardBody& body );
         void            onWorldOpened( uint32 generation ) override;
 
         /** @brief 받은 내 자리입니다. 아직 모르거나 구경 중이면 `kNoSeat` 입니다. */

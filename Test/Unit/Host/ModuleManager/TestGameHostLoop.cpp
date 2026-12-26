@@ -180,9 +180,8 @@ namespace
     class BoundaryProbeSubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag                kSubsystemMemoryTag = MemoryTag::EngineMisc;
         static constexpr SubsystemSimulationState kSimulationState    = SubsystemSimulationState::presentation();
-        SW_SUBSYSTEM_NAME( "GameHostLoopTestBoundaryProbe" );
+        SW_SUBSYSTEM_NAME( "GameHostLoopTestBoundaryProbe", MemoryTag::EngineMisc );
 
         static inline uint32 s_endedCount{ 0 };
         static inline uint32 s_startingCount{ 0 };

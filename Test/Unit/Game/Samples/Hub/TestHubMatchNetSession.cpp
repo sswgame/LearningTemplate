@@ -14,6 +14,9 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Net/Network/LoopbackServerConfig.h"
+#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
+
+#include <limits>
 
 SW_TEST_FILE_BEGIN( TestHubMatchNetSession )
 
@@ -33,6 +36,31 @@ namespace
         SW_EXPECT_TRUE( link.receive( HubMatchNetMessage::RaidInput{}, context, input ) == NetHandleResult::Handled );
     }
 } // namespace
+
+/** @brief [HubMatchNetSessionTest] 자기장 본문은 그대로 돌아오고 잘린 바이트 · 남는 바이트를 거절하며, 음수 반지름 · 단계 상한 초과 · 유한하지 않은 자리는 쓰지도 읽지도 않는다 */
+SW_TEST_CASE( HubMatchNetSessionTest, ZoneBodyIsStrict )
+{
+    using Util = test::NetBodyTestUtil;
+
+    BattleRoyaleZoneState state;
+    state._phaseIndex = 2;
+    state._stage      = BattleRoyaleZonePhase::Shrinking;
+    state._center     = float2{ 450.0f, 512.5f };
+    state._radius     = 100.0f;
+    state._nextRadius = 50.0f;
+    Util::expectStrict<HubMatchNetMessage::Zone>( state );
+
+    SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
+    BattleRoyaleZoneState negative = state;
+    negative._radius               = -1.0f;
+    Util::expectWriteRefused<HubMatchNetMessage::Zone>( negative );
+    BattleRoyaleZoneState late = state;
+    late._phaseIndex           = 2000;
+    Util::expectWriteRefused<HubMatchNetMessage::Zone>( late );
+    BattleRoyaleZoneState nowhere = state;
+    nowhere._center._x            = std::numeric_limits<float32>::infinity();
+    Util::expectWriteRefused<HubMatchNetMessage::Zone>( nowhere );
+}
 
 /** @brief [HubMatchNetSessionTest] 원격 연결은 호스트(0)를 뺀 빈 공격대원을 차례로 맡고, 조작은 보낸 연결의 공격대원에만 실린다. 자리가 없는 연결의 조작은 버린다 */
 SW_TEST_CASE( HubMatchNetSessionTest, RaidInputGoesToTheSeatOfItsConnection )

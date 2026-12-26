@@ -58,7 +58,7 @@ namespace sw
     public:
         static constexpr uint32 kSlowestCount           = 16;
         static constexpr uint64 kSyncLoadLogNanoseconds = static_cast<uint64>( constant::time::kNanosecondsPerMillisecond ); ///< 씬 갱신 안의 동기 로드를 알리는 문턱
-        SW_SUBSYSTEM_NAME( "AssetLoadProfilerSubsystem" );
+        SW_SUBSYSTEM_NAME( "AssetLoadProfilerSubsystem", MemoryTag::EngineMisc );
 
         SubsystemInitResult initializeSubsystem() override;
 
@@ -71,7 +71,7 @@ namespace sw
         /** @brief 로드 한 번을 더합니다. 꺼져 있으면 버립니다. */
         void submit( const AssetLoadRecord& record );
         /**
-         * @brief 씬 갱신(컴포넌트 틱 · 프레임 시스템)이 도는 동안인지를 정합니다(게임 스레드 — `Engine::updateScenes`).
+         * @brief 씬 갱신(컴포넌트 틱 · 프레임 시스템)이 도는 동안인지를 정합니다(게임 스레드 — `Engine::Frame::tickActiveScene`).
          * @details 그동안의 동기 로드는 그 프레임을 로드 시간만큼 멈춘다. 씬을 짓는 로드(로딩 화면 · 에디터 명령)는 이 밖이라 세지 않는다.
          */
         void setSceneUpdateActive( bool bActive );

@@ -112,13 +112,13 @@ namespace sw
         return metadata;
     }
 
-    LogEvent::LogEvent( LogLevel level, const utf8* pTag, const utf8* pMessage, SourceLocation location, const utf8* pID )
+    LogEvent::LogEvent( LogLevel level, const utf8* pTag, const utf8* pMessage, source_location location, const utf8* pID )
         : _metadata{ LogMetadata::captureNow() }
         , _pTag{ pTag }
         , _pMessage{ pMessage }
-        , _pFile{ location._pFile }
+        , _pFile{ location.file_name() }
         , _pID{ pID }
-        , _line{ location._line }
+        , _line{ static_cast<int32>( location.line() ) }
         , _level{ level }
     {
     }

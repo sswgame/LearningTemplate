@@ -13,6 +13,7 @@
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -159,23 +160,22 @@ namespace
         /** @brief 플레이어 1 의 롤백 입력 메시지 — 확인 · 이점은 비우고 [@p first, @p first + 입력 수) 프레임을 싣는다. */
         static void sendRollbackInput( RollbackSession& session, int32 first, const vector<uint8>& listInput, uint32 matchID = 0 )
         {
+            RollbackInputBody body;
+            body._matchID         = matchID;
+            body._player          = 1;
+            body._listPeer        = vector<RollbackPeerBody>( 2 );
+            body._firstInputFrame = static_cast<uint32>( first );
+            body._listInput       = listInput;
+            SW_EXPECT_TRUE( NetHandleResult::Handled == deliver<NetLockstepMessage::RollbackInput>( session, body ) );
+        }
+
+        /** @brief 본문 하나를 메시지로 써서 세션에 건넵니다. */
+        template <typename TMessage>
+        static NetHandleResult deliver( RollbackSession& session, const typename TMessage::Body& body )
+        {
             NetMessageWriter writer;
-            BitWriter&       body = writer.begin( NetLockstepMessage::kRollbackInput );
-            body.writeVarUint( matchID );
-            body.writeVarUint( 1u );
-            body.writeVarUint( 0u );
-            for ( int32 player = 0; player < 2; ++player )
-            {
-                body.writeVarUint( 0u );
-                body.writeVarInt( 0 );
-            }
-            body.writeVarUint( static_cast<uint64>( first ) );
-            body.writeVarUint( listInput.size() );
-            for ( const uint8 input : listInput )
-            {
-                body.writeBits( input, 8 );
-            }
-            SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+            SW_EXPECT_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, TMessage>( body ) ) );
+            return session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) );
         }
     };
 } // namespace
@@ -656,6 +656,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackRefusesOutOfRangeSettings )
     SW_EXPECT_FALSE( session.initialize( nullptr, &game, 2, 0, negativeAdvantage ) );
     SW_EXPECT_FALSE( session.initialize( nullptr, &game, 2, 2, RollbackDesc{} ) ); // 내 번호가 플레이어 수 밖
     SW_EXPECT_FALSE( session.initialize( nullptr, &game, 0, 0, RollbackDesc{} ) );
+    SW_EXPECT_FALSE( session.initialize( nullptr, &game, RollbackLimit::kMaxPlayers + 1, 0, RollbackDesc{} ) );
     SW_EXPECT_FALSE( session.initialize( nullptr, nullptr, 2, 0, RollbackDesc{} ) );
     RollbackDesc tooLongPrediction;
     tooLongPrediction._maxPrediction = RollbackSession::kMaxPrediction + 1;
@@ -806,32 +807,50 @@ SW_TEST_CASE( NetLockstepTest, PendingChecksumsExpireOneTickAtATime )
 }
 
 /**
- * @brief [NetLockstepTest] 손 본문 롤백 입력 — 입력 묶음 뒤 남는 바이트 · 잘린 묶음은 깨진 메시지다
+ * @brief [NetLockstepTest] 롤백 입력 · 확정 상태 본문은 비어도 가득 차도 그대로 오가고, 상한을 넘으면 쓰지 못하며, 잘림 · 남는 바이트는 거절한다
  */
-SW_TEST_CASE( NetLockstepTest, RollbackInputRejectsTrailingBytesAndTruncation )
+SW_TEST_CASE( NetLockstepTest, RollbackBodiesAreStrict )
+{
+    test::NetBodyTestUtil::expectStrict<NetLockstepMessage::RollbackInput>( RollbackInputBody{} );
+    RollbackInputBody input;
+    input._matchID         = 7;
+    input._player          = 1;
+    input._frame           = 1000;
+    input._firstInputFrame = 990;
+    input._listPeer.assign( static_cast<size_t>( RollbackLimit::kMaxPlayers ), RollbackPeerBody{ 990, -3 } );
+    input._listInput.assign( static_cast<size_t>( RollbackLimit::kFrameWindow ), uint8{ 0xA5 } );
+    test::NetBodyTestUtil::expectStrict<NetLockstepMessage::RollbackInput>( input );
+    test::NetBodyTestUtil::expectStrict<NetLockstepMessage::RollbackState>( RollbackStateBody{ 7, 60, vector<uint8>( 300, uint8{ 0x5A } ) } );
+
+    SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
+    input._listInput.push_back( 0 );
+    test::NetBodyTestUtil::expectWriteRefused<NetLockstepMessage::RollbackInput>( input );
+    test::NetBodyTestUtil::expectWriteRefused<NetLockstepMessage::RollbackState>( RollbackStateBody{ 0, 0, vector<uint8>( static_cast<size_t>( RollbackLimit::kMaxStateBytes ) + 1, uint8{ 0 } ) } );
+}
+
+/**
+ * @brief [NetLockstepTest] 같은 판인데 플레이어 수가 다르거나 이점이 창 밖이면 깨진 메시지이고, 그 메시지의 입력은 하나도 들어오지 않는다
+ */
+SW_TEST_CASE( NetLockstepTest, RollbackInputWithAForeignShapeIsMalformed )
 {
     NetLockstepTestInternal::InputRecordingGame game;
     RollbackSession                             session;
     SW_REQUIRE_TRUE( session.initialize( nullptr, &game, 2, 0, RollbackDesc{} ) );
-    NetMessageWriter writer;
-    BitWriter&       body = writer.begin( NetLockstepMessage::kRollbackInput );
-    body.writeVarUint( 0u ); // 판 번호
-    body.writeVarUint( 1u ); // 플레이어
-    body.writeVarUint( 0u ); // 프레임
-    for ( int32 player = 0; player < 2; ++player )
+    RollbackInputBody body;
+    body._player          = 1;
+    body._firstInputFrame = 2;
+    body._listInput       = vector<uint8>{ 0x11 };
+    body._listPeer        = vector<RollbackPeerBody>( 3 );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == NetLockstepTestInternal::deliver<NetLockstepMessage::RollbackInput>( session, body ) );
+    body._listPeer                    = vector<RollbackPeerBody>( 2 );
+    body._listPeer[0]._localAdvantage = RollbackSession::kFrameWindow + 1;
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == NetLockstepTestInternal::deliver<NetLockstepMessage::RollbackInput>( session, body ) );
+    for ( int32 frame = 0; frame < 4; ++frame )
     {
-        body.writeVarUint( 0u );
-        body.writeVarInt( 0 );
+        SW_EXPECT_TRUE( session.advanceFrame( 0 ) );
     }
-    body.writeVarUint( 0u ); // 첫 프레임
-    body.writeVarUint( 1u ); // 입력 수
-    body.writeBits( 0x11, 8 );
-    const vector<uint8> listExact = NetMessageWriterTestAccess::getBytes( writer );
-    body.writeBits( 0xFFu, 8 ); // 남는 바이트
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
-    const vector<uint8> listTruncated( listExact.begin(), listExact.end() - 1 );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == session.handleMessage( 0, listTruncated ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, listExact ) );
+    SW_EXPECT_EQUAL( RollbackDesc{}._inputDelay - 1, session.getConfirmedFrame() ); // 지연 프레임까지만 안다
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == NetLockstepTestInternal::deliver<NetLockstepMessage::RollbackState>( session, RollbackStateBody{} ) ); // 빈 상태
 }
 
 SW_TEST_FILE_END()

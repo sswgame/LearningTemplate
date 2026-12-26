@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  종루 미니게임(maps/belfry_run)의 입력 차이 — Hub 공통 묶음(*.gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 이동은 공통 Move 축이다.
+  레이어 BelfryRun 은 꺼져 있고 미니게임의 inputContexts 가 들어가 있는 동안만 켠다. 공통 Move 가 방향키를 쓰므로 조준은 I · J · K · L 과 오른쪽 스틱이다. 조준하지 않으면 걷는 쪽으로 휘두른다.
+-->
+<InputMap>
+	<layers>
+		<layer name="BelfryRun" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="BelfryRun.Aim" layer="BelfryRun">
+		<vector2d up="I" down="K" left="J" right="L"/>
+		<stick stick="Right"/>
+	</action>
+	<action name="BelfryRun.Jump" layer="BelfryRun" trigger="Down">
+		<bind source="Key" code="Space"/>
+		<bind source="Gamepad" code="A"/>
+	</action>
+	<action name="BelfryRun.Dash" layer="BelfryRun" trigger="Pressed">
+		<bind source="Key" code="LeftShift"/>
+		<bind source="Gamepad" code="B"/>
+	</action>
+	<action name="BelfryRun.Attack" layer="BelfryRun" trigger="Pressed">
+		<bind source="Key" code="U"/>
+		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
+	<action name="BelfryRun.Spell" layer="BelfryRun" trigger="Pressed">
+		<bind source="Key" code="O"/>
+		<bind source="Gamepad" code="Y"/>
+	</action>
+	<action name="BelfryRun.Eat" layer="BelfryRun" trigger="Pressed">
+		<bind source="Key" code="F"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
+	<action name="BelfryRun.Choice1" layer="BelfryRun" trigger="Pressed">
+		<bind source="Key" code="Digit1"/>
+		<bind source="Gamepad" code="DPadLeft"/>
+	</action>
+	<action name="BelfryRun.Choice2" layer="BelfryRun" trigger="Pressed">
+		<bind source="Key" code="Digit2"/>
+		<bind source="Gamepad" code="DPadUp"/>
+	</action>
+	<action name="BelfryRun.Choice3" layer="BelfryRun" trigger="Pressed">
+		<bind source="Key" code="Digit3"/>
+		<bind source="Gamepad" code="DPadRight"/>
+	</action>
+</InputMap>

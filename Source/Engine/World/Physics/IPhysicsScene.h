@@ -547,7 +547,9 @@ namespace sw
         static void shutdown3D();
         /** @brief 설정(중력, 레이어 테이블, 재질)으로 3D 씬 하나를 만듭니다. 올라와 있지 않으면 nullptr 입니다. */
         static unique_ptr<IPhysicsScene3D> createScene3D( const PhysicsSettings& settings );
-        /** @brief 설정(중력, 레이어 테이블, 재질, 서브 스텝)으로 2D 씬 하나를 만듭니다. 2D 백엔드는 전역 상태가 없다(월드마다 따로 있다). */
+        /** @brief 2D 백엔드의 할당을 엔진 할당기로 돌립니다. 첫 2D 씬보다 먼저 부릅니다(씬이 있는 동안 바꾸면 남의 힙을 푼다). 다른 전역 상태는 없어 내릴 것이 없다. */
+        static void initialize2D();
+        /** @brief 설정(중력, 레이어 테이블, 재질, 서브 스텝)으로 2D 씬 하나를 만듭니다. */
         static unique_ptr<IPhysicsScene2D> createScene2D( const PhysicsSettings& settings );
     };
 } // namespace sw

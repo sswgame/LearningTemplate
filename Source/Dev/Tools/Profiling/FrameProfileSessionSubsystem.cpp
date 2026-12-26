@@ -26,6 +26,7 @@
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Diagnostics/Observability/ProcessMetrics.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Diagnostics/Profiling/MemoryBudgetMonitor.h"
 #include "Engine/Platform/Window/FramePacer.h"
@@ -319,14 +320,18 @@ namespace sw
         report._microPerFrame      = elapsedMicro / static_cast<int64>( frames == 0 ? 1 : frames );
         report._listWorstFrameMicro.assign( std::begin( _arrWorstFrameMicro ), std::end( _arrWorstFrameMicro ) );
         static_assert( SW_COUNT_OF( kArrHitchThresholdMicro ) == 3, "보고 칸(_over16ms · _over33ms · _over100ms)은 임계값 셋에 맞춘다" );
-        report._over16ms                                = _arrHitchCount[0];
-        report._over33ms                                = _arrHitchCount[1];
-        report._over100ms                               = _arrHitchCount[2];
-        const FramePacing pacing                        = computePacing( _arrPacingBin, kPacingBinCount );
-        report._pacingMedianMicro                       = pacing._medianMicro;
-        report._pacingOverOneAndHalf                    = pacing._overOneAndHalfMedian;
-        report._pacingOverTwoAndHalf                    = pacing._overTwoAndHalfMedian;
-        report._p95FrameMicro                           = pacing._p95Micro;
+        report._over16ms             = _arrHitchCount[0];
+        report._over33ms             = _arrHitchCount[1];
+        report._over100ms            = _arrHitchCount[2];
+        const FramePacing pacing     = computePacing( _arrPacingBin, kPacingBinCount );
+        report._pacingMedianMicro    = pacing._medianMicro;
+        report._pacingOverOneAndHalf = pacing._overOneAndHalfMedian;
+        report._pacingOverTwoAndHalf = pacing._overTwoAndHalfMedian;
+        report._p95FrameMicro        = pacing._p95Micro;
+        uint64 residentBytes         = 0;
+        uint64 peakResidentBytes     = 0;
+        if ( ProcessMetrics::tryGetResidentBytes( residentBytes, peakResidentBytes ) )
+            report._peakResidentBytes = static_cast<int64>( peakResidentBytes );
         const MemoryProfiler* const pMemory             = engine::findSubsystem<MemoryProfiler>();
         const bool                  bAllocationsTracked = _bAllocationTrackingStarted == SW_TRUE && pMemory != nullptr;
         if ( bAllocationsTracked && frames > 0 )
@@ -506,8 +511,8 @@ namespace sw
                 const CallStackAllocationStats& site       = listSite[index];
                 const uint64                    countX10   = ( site._totalCount * 10 ) / frames;
                 const uint64                    bytesFrame = site._totalBytes / frames;
-                SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.FrameBFrameTotal", "[Profile]  #%#  %#.%# /frame  %# B/frame  (total %#)", index + 1, countX10 / 10, countX10 % 10,
-                                bytesFrame, site._totalCount );
+                SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.FrameBFrameTotal", "[Profile]  #%#  [%#]  %#.%# /frame  %# B/frame  (total %#)", index + 1, getMemoryTagName( site._tag ),
+                                countX10 / 10, countX10 % 10, bytesFrame, site._totalCount );
                 SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.CallSite", "%#", CallStackCapture::symbolize( site._stack ).c_str() );
             }
         }

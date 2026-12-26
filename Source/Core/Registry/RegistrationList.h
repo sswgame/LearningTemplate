@@ -27,8 +27,6 @@
 
 namespace sw
 {
-    struct SourceLocation;
-
     /**
      * @class RegistrationListBase
      * @brief 살아 있는 `RegistrationList` 를 한곳에서 열거하는 연결 고리입니다(진단 · 테스트용 — 소유 관리자가 아닙니다).

@@ -44,7 +44,7 @@ namespace sw
         class DevConsoleHostSubsystem final : public Subsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "DevConsole" );
+            SW_SUBSYSTEM_NAME( "DevConsole", MemoryTag::EngineMisc );
 
             /** @brief @p pDevTools 는 개발 계층의 칸을 가리킨다 — 호스트 범위를 세울 때 채워지고, 이 서비스는 그 뒤에 선다. */
             DevConsoleHostSubsystem( DevToolsHostSubsystem* const& pDevTools, const utf8* pGameServiceName, HostKind hostKind )

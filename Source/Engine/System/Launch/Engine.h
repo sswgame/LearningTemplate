@@ -28,7 +28,6 @@ namespace sw
     struct EngineDefaultAssets;
     struct EngineFrameContext;
     struct FrameViewports;
-    struct ViewportTarget;
 
     class AssetManager;
     class AssetStreamingQueueSubsystem;
@@ -179,25 +178,12 @@ namespace sw
         RHIInitResult getRHIInitResult() const { return _rhiInitResult; }
 
     private:
+        struct Frame; ///< 한 프레임의 단계 함수와 순서 표(Engine.cpp)
+
         /** @brief 설정 파일을 다시 읽었습니다(`ConfigSubsystem::onConfigReloaded`). 게임 설정 활성본 · 선호 수직 동기화를 다시 맞춥니다. */
         void onConfigReloaded( const hashed_string& configTypeName );
         /** @brief 프레임 관찰자에게 넘길 이번 프레임의 문맥(입력 · 렌더 스레드가 쓴 스크린샷 수 · 프레임 시간 · 활성 씬)을 만듭니다. */
         EngineFrameContext makeFrameContext() const;
-        /** @brief 프레임 앞 서브시스템을 돌립니다 — 셰이더 핫 리로드, 파일 대화 상자 결과, 에셋 스트리밍 큐, 씬 전환, 이벤트, 오디오(`update` 의 첫 구간). `SceneTick::Done` 이면 걸음 몫은 뺀다. */
-        void updateFrameSubsystems( SceneTick sceneTick );
-        /** @brief 결정적 실행이면 걸린 에셋 일을 모두 끝냅니다 — 게임 걸음마다 부릅니다. */
-        void finishDeterministicAssetJobs();
-        /** @brief 게임 걸음마다 도는 서브시스템입니다(스트리밍 완료 → 씬 전환 → 이벤트). */
-        void updateStepServices();
-        /** @brief 활성 씬을 한 걸음 틱합니다. 그동안 에셋 로드 관찰자에게 씬 갱신 중임을 알립니다. */
-        void tickActiveScene( GameSeconds deltaTime );
-        /**
-         * @brief 활성 씬을 틱합니다. 게임 카메라와 입력이 쓰는 게임 화면 크기를 틱 전에 적고(@p vpWidth · @p vpHeight), 미리보기 씬은 활성 씬의 정지 · 재생과 무관하게 돌립니다.
-         * @details 미리보기 씬은 @p views 가 이번 프레임에 그려 달라고 한 씬만 틱합니다(`ScenePreviewTick::WhenDrawn`).
-         */
-        void updateScenes( GameSeconds deltaTime, const FrameViewports& views, uint32 vpWidth, uint32 vpHeight, SceneTick sceneTick );
-        /** @brief 런타임 UI 를 이번 프레임의 게임 상태로 돌립니다(게임 틱 뒤 · 렌더 패킷 앞). 디버그 HUD 와 음성 자막을 먼저 넘기고, 뷰포트는 게임이 그려지는 화면으로 정합니다. */
-        void updateRuntimeUI( const ViewportTarget& mainOutput, uint32 vpWidth, uint32 vpHeight );
 
     private:
         /**

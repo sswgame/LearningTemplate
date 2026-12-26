@@ -8,17 +8,21 @@ namespace sw
 {
     ActionGrapplingHook::ActionGrapplingHook() = default;
 
-    optional<int32> ActionGrapplingHook::findTarget( const float2& origin, int32 facing, float32 range, float32 height, bool bIncludeSameColumn, const vector<float2>& listPosition )
+    float2 ActionGrapplingHook::toAimSpace( const float2& offset, const float2& aim )
+    {
+        return float2{ offset.dot( aim ), MathUtil::abs( offset._x * aim._y - offset._y * aim._x ) };
+    }
+
+    optional<int32> ActionGrapplingHook::findTarget( const float2& origin, const float2& aim, float32 range, float32 width, bool bIncludeBeside, const vector<float2>& listPosition )
     {
         optional<int32> best;
         float32         bestDistance = range;
         for ( size_t index = 0; index < listPosition.size(); ++index )
         {
-            const float32 ahead    = ( listPosition[index]._x - origin._x ) * static_cast<float32>( facing );
-            const float32 offsetY  = MathUtil::abs( listPosition[index]._y - origin._y );
+            const float2  local    = toAimSpace( listPosition[index] - origin, aim );
             const float32 distance = float2::getDistance( origin, listPosition[index] );
-            const bool    bAhead   = bIncludeSameColumn ? 0.0f <= ahead : 0.0f < ahead;
-            const bool    bInReach = bAhead && offsetY <= height && distance <= bestDistance;
+            const bool    bAhead   = bIncludeBeside ? 0.0f <= local._x : 0.0f < local._x;
+            const bool    bInReach = bAhead && local._y <= width && distance <= bestDistance;
             if ( bInReach == false )
                 continue;
             best         = static_cast<int32>( index );

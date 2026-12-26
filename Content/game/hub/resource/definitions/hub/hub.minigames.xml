@@ -26,6 +26,10 @@
   <!-- 늪지 대형 괴물 수렵 미니게임 — BeastHunt 키트. 판은 맵의 BeastHuntGameModeComponent 가 돌리고 입력 · 모습은 같은 오브젝트의 BeastHuntViewComponent(Game_Client_BeastHunt)다.
        시나리오 automation/beast_hunt 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="beasthunt" map="guid:989a27ef583e4d97bb8fea724d728962" entry="SceneSwitch" portalSlot="50" saveAllowed="false" features="BeastHunt" inputContexts="Movement,BeastHunt" catalogs="beasthunt"/>
+  <!-- 종루 등반 미니게임(짧은 로그라이트) — ActionPlatformer 키트의 갈림길 판. 두 구역의 방을 골라 오르며 축복 · 음식을 모으고 꼭대기의 종지기를 쓰러뜨리면 이긴다. 쓰러지면 지지만 금화 · 구한 이웃 · 산 강화는 판의 진행 파일에 남는다.
+       규칙은 definitions/belfry_run/belfry_run.actionplatformer.xml 이고 이 미니게임 범위에서만 키트 시연의 것을 대신한다(game.pack.xml 의 owner). 짧은 판이라 안에서 저장하지 않는다.
+       시나리오 automation/belfry_run/belfry_run_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
+  <Minigame name="belfryrun" map="guid:04e5375c49044239a80a1b95131df674" entry="SceneSwitch" portalSlot="65" saveAllowed="false" features="ActionPlatformer" inputContexts="Movement,BelfryRun" catalogs="actionplatformer"/>
   <!-- 폭파 미션 — 지점 하나(BombSiteComponent)와 상대 봇 하나. 1 라운드는 설치하는 쪽, 2 라운드부터 해체하는 쪽이고 2 선승이다.
        허브 입구는 자리 36 이다(automation/hub/hub_portals). 시나리오 automation/hub/bomb_mission.scenario.xml 은 실행 전역 변수 gv_firstMinigame 로 바로 들어간다. -->
   <Minigame name="bombmission" map="guid:f32833c499a63edd71ce57d5594ddaed" entry="SceneSwitch" portalSlot="36" inputContexts="Movement,Interaction"/>

@@ -2,17 +2,18 @@
  * @file SourcePathUtil.h
  * @brief 소스 파일 경로가 개발 전용 소스(배포 구성이 짓지 않는 자리)인지 컴파일 시간에 가립니다(`SourcePathUtil::isDevelopmentSourcePath`).
  * @details 자리 표는 `Config/Build/DevFolders.json` 하나다(생성 헤더 `sw/config/DevSourceFolders.gen.h`). 배포에서 `Dev/` 를 빼는 CMake 도 같은 표를 읽는다.
- *          개발 등록 매크로(개발 명령 · 감시 값 · 시나리오 단계 · 디버그 HUD)와 테스트 전역 변수가 `__FILE__` 으로 부른다 — 개발 구성에서도 그 밖 파일에 두면 컴파일되지 않는다.
+ *          개발 등록 매크로(개발 명령 · 감시 값 · 시나리오 단계 · 디버그 HUD)와 테스트 전역 변수가 제 파일 경로(`source_location`)로 부른다 — 개발 구성에서도 그 밖 파일에 두면 컴파일되지 않는다.
  *          같은 DLL 안의 폴더라 include 게이트로는 가르지 못하고, 유니티 빌드는 파일마다 정의를 달리할 수 없어 경로를 상수로 본다.
  */
 #pragma once
 #include "Core/Base/CharUtil.h"
+#include "Core/Base/source_location.h"
 
 #include "sw/config/DevSourceFolders.gen.h"
 
 namespace sw
 {
-    /** @brief 소스 파일 경로(`__FILE__`)가 어느 뿌리 · 폴더에 있는지 컴파일 시간에 가립니다. */
+    /** @brief 소스 파일 경로(`source_location::file_name`)가 어느 뿌리 · 폴더에 있는지 컴파일 시간에 가립니다. */
     struct SourcePathUtil
     {
         /** @brief @p pPath 가 @p pPrefix(`/` 구분)로 시작하면 그 뒤를, 아니면 nullptr 을 돌려줍니다. */
@@ -49,7 +50,7 @@ namespace sw
         }
 
         /**
-         * @brief @p pPath(`__FILE__`)가 표의 자리 아래 `Dev/` 폴더 안(`Source/Dev/` · 게임의 `Dev/`)이면 true 입니다. 에디터 · 테스트 소스는 넣지 않는다.
+         * @brief @p pPath 가 표의 자리 아래 `Dev/` 폴더 안(`Source/Dev/` · 게임의 `Dev/`)이면 true 입니다. 에디터 · 테스트 소스는 넣지 않는다.
          * @details 일반 전역 변수 정의(`SW_GLOBAL_VARIABLE`)가 이 자리를 거절한다. 배포가 짓지 않는 개발 도구의 스위치는 테스트용 변수다(에디터 전역 변수 창 · 프리셋에 싣지 않는다).
          */
         static constexpr bool isDevFolderSourcePath( const char* pPath )
@@ -69,7 +70,7 @@ namespace sw
         }
 
         /**
-         * @brief @p pPath(`__FILE__`)가 개발 전용 소스면 true 입니다. 테스트 소스(`isTestSourcePath`), 마지막 `Source` 폴더 아래에서 모듈 뿌리(DevTools · Editor …) 아래,
+         * @brief @p pPath 가 개발 전용 소스면 true 입니다. 테스트 소스(`isTestSourcePath`), 마지막 `Source` 폴더 아래에서 모듈 뿌리(DevTools · Editor …) 아래,
          *        표의 자리 아래 `Dev/` 안, 또는 표의 자리 아래 `Editor/` 안이다. 구분자는 `/` · `\` 둘 다 받는다. 소스 뿌리가 경로에 없으면 폴백 없이 false 다.
          * @details 상수식이고 경로를 표의 줄 수만큼 앞에서 훑는다(매크로 하나에 수백 글자 비교).
          */
@@ -173,7 +174,7 @@ namespace sw
         }
     };
 
-    // 빌드의 `__FILE__` 꼴은 저장소 루트 기준 상대 경로다(Windows 는 `\`). 절대 경로 사례는 뿌리를 어디서 찾는지 보는 것이다.
+    // 빌드가 주는 경로 꼴은 저장소 루트 기준 상대 경로다(Windows 는 `\`). 절대 경로 사례는 뿌리를 어디서 찾는지 보는 것이다.
     static_assert( SourcePathUtil::isDevelopmentSourcePath( "Source\\Editor\\SelfTest\\EditorWatchState.h" ) );
     static_assert( SourcePathUtil::isDevFolderSourcePath( "Source/Dev/Tools/DebugDraw/VisualLoggerSubsystem.cpp" ) );
     static_assert( SourcePathUtil::isTestSourcePath( "Test\\Unit\\Engine\\Audio\\TestMixer.cpp" ) );
@@ -222,4 +223,4 @@ namespace sw
  * @brief 개발 등록 매크로(`pMacroName`)를 쓴 파일이 개발 전용 소스인지 컴파일에서 봅니다. 등록 매크로의 개발 구성 정의가 맨 앞에 둔다.
  * @details 배포 구성은 그 매크로 자체가 오류다(배포는 개발 전용 소스를 짓지 않는다). 개발 구성도 이 검사로 같은 자리를 지킨다 — 개발 빌드에서 바로 드러난다.
  */
-#define SW_DEV_REGISTRATION_PATH_CHECK( pMacroName ) static_assert( ::sw::SourcePathUtil::isDevelopmentSourcePath( __FILE__ ), pMacroName " belongs in a development-only source (a folder of Config/Build/DevFolders.json or Test/)" )
+#define SW_DEV_REGISTRATION_PATH_CHECK( pMacroName ) static_assert( ::sw::SourcePathUtil::isDevelopmentSourcePath( ::sw::source_location::current().file_name() ), pMacroName " belongs in a development-only source (a folder of Config/Build/DevFolders.json or Test/)" )

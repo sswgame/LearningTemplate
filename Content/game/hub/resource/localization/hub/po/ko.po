@@ -945,6 +945,12 @@ msgctxt "Fuel Can"
 msgid "Fuel Can"
 msgstr "연료통"
 
+#. Context: TextWidget._text
+#: game/ui/belfry_run/hud.ui.xml
+msgctxt "Fullness"
+msgid "Fullness"
+msgstr "배부름"
+
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
 msgctxt "Furnace"
@@ -1012,6 +1018,7 @@ msgid "Gloom"
 msgstr "어스름"
 
 #. Context: TextWidget._text
+#: game/ui/belfry_run/hud.ui.xml
 #: game/ui/classic_jrpg/hud.ui.xml
 #: game/ui/restaurant_sim/hud.ui.xml
 #: game/ui/side_scroll_conquest/hud.ui.xml
@@ -1100,6 +1107,7 @@ msgid "Healing Potion"
 msgstr "치유 물약"
 
 #. Context: TextWidget._text
+#: game/ui/belfry_run/hud.ui.xml
 #: game/ui/survival_horde/hud.ui.xml
 msgctxt "Health"
 msgid "Health"
@@ -1861,6 +1869,12 @@ msgstr "마력"
 msgctxt "Magistrate"
 msgid "Magistrate"
 msgstr "치안판사"
+
+#. Context: TextWidget._text
+#: game/ui/belfry_run/hud.ui.xml
+msgctxt "Mana"
+msgid "Mana"
+msgstr "마나"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -2832,6 +2846,12 @@ msgid "The beast fears the right oil"
 msgstr "괴물은 맞는 오일을 두려워합니다"
 
 #. Context: TextWidget._text
+#: game/ui/belfry_run/hud.ui.xml
+msgctxt "The bell of the tower rings again"
+msgid "The bell of the tower rings again"
+msgstr "탑의 종이 다시 울립니다"
+
+#. Context: TextWidget._text
 #: game/ui/restaurant_sim/hud.ui.xml
 msgctxt "The books do not balance"
 msgid "The books do not balance"
@@ -3354,6 +3374,12 @@ msgstr "죽었습니다"
 msgctxt "You died - watching crew member"
 msgid "You died - watching crew member"
 msgstr "사망 - 관전 중인 승무원"
+
+#. Context: TextWidget._text
+#: game/ui/belfry_run/hud.ui.xml
+msgctxt "You fell - those you freed still wait below"
+msgid "You fell - those you freed still wait below"
+msgstr "쓰러졌습니다 - 구한 이웃은 아래에서 기다립니다"
 
 #. Context: TextWidget._text
 #: game/ui/metroidvania/hud.ui.xml

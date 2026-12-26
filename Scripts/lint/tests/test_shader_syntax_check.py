@@ -6,6 +6,7 @@ shader-syntax-check 의 회귀 검사 — 계획 읽기, include 닫힘으로 �
 
 from __future__ import annotations
 
+import argparse
 import io
 import json
 import sys
@@ -22,8 +23,9 @@ from common.fixture_files import write_fixture_file as write  # noqa: E402
 from common.git import get_main_working_tree  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.key_tables import DevConfigSection, ScriptMember, ShaderPlanKey  # noqa: E402
-from lint.shader_syntax_check import (DXC_TOOL_PATH, ShaderSyntaxCommand, ShaderVariant, cover_variants, find_disallowed_warnings, find_include_roots, is_standalone_header,  # noqa: E402
-                                  make_compile_command, read_dependency_dump, read_problems, read_variants, select_variants, write_header_probes)
+from common.script_command import ScriptContext  # noqa: E402
+from lint.shader_syntax_check import (DXC_TOOL_PATH, CheckReport, ShaderSyntaxCommand, ShaderVariant, cover_variants, find_disallowed_warnings, find_include_roots,  # noqa: E402
+                                  is_standalone_header, make_compile_command, read_dependency_dump, read_diagnostics, read_problems, read_variants, select_variants, write_header_probes)
 
 MAIN_ROOT = get_main_working_tree(get_project_root())   # 워크트리에는 build 가 없다
 DXC = MAIN_ROOT / "build/vcpkg_installed/x64-windows" / DXC_TOOL_PATH
@@ -154,7 +156,7 @@ class ResultCacheTest(unittest.TestCase):
                 with tempfile.TemporaryDirectory() as work, mock.patch("lint.shader_syntax_check.CACHE_DIR", Path(temporary) / "cache"), \
                      mock.patch("lint.shader_syntax_check.lower_priority"), mock.patch("sys.stdout", new_callable=io.StringIO) as output:
                     result = ShaderSyntaxCommand()._compile(plan, list(list_variant), ["vk"], project, [shaders], MAIN_ROOT,
-                                                            mock.Mock(preset="Ninja-Release", jobs=2), Path(work))
+                                                            mock.Mock(preset="Ninja-Release", jobs=2), Path(work), CheckReport())
                 return result, output.getvalue()
 
             self.assertIn("캐시 적중 0/1", run(variant)[1])
@@ -164,7 +166,7 @@ class ResultCacheTest(unittest.TestCase):
             write(header, "float4 f() { return 2; }\n")
             self.assertIn("캐시 적중 0/1", run(variant)[1])   # 읽은 include
             self.assertIn("캐시 적중 0/1", run(ShaderVariant("engine/shaders/a.hlsl", "VSMain", "vs", ("X=1",), ("vk",)))[1])   # define
-            write(source, "float4 VSMain() : SV_Position { return missing; }\n")
+            write(source, "float4 VSMain() : SV_Position { return undefined_thing; }\n")
             for _ in range(2):
                 result, output = run(variant)
                 self.assertEqual(result, ExitCode.FAILURE)
@@ -175,6 +177,64 @@ class ReadProblemsTest(unittest.TestCase):
     def test_error_line_before_a_long_shutdown_log_is_kept(self) -> None:
         shutdown = [f"[Info] shutdown stage {index}" for index in range(100)]
         self.assertEqual(read_problems("\n".join(["[Error] module load failed", *shutdown])), ["[Error] module load failed"])
+
+
+class ReadDiagnosticsTest(unittest.TestCase):
+    """줄 꼴은 dxc 1.9 · fxc 10.0.26100 이 실제로 낸 것이다."""
+
+    def read(self, *lines: str, allowed: tuple[str, ...] = ()) -> list[tuple[str, int, int, str, str]]:
+        source = Path(tempfile.gettempdir()) / "a.hlsl"
+        return [(item.path.name, item.line, item.column, item.severity, item.message) for item in read_diagnostics("\n".join(lines), source, list(allowed))]
+
+    def test_dxc_and_fxc_lines_are_read_and_notes_are_not(self) -> None:
+        self.assertEqual(self.read("In file included from C:/t/a.hlsl:1:", "C:/t/sub/inc.hlsli:3:12: error: use of undeclared identifier 'x'", "    return x;", "           ^",
+                                   "C:/t/a.hlsl:2:1: note: declared here", "C:/t/a.hlsl:1:10: fatal error: 'gone.hlsli' file not found"),
+                         [("inc.hlsli", 3, 12, "error", "use of undeclared identifier 'x'"), ("a.hlsl", 1, 10, "error", "'gone.hlsli' file not found")])
+        self.assertEqual(self.read("C:\\t (1)\\b.hlsli(3,12-25): error X3004: undeclared identifier 'x'", "C:\\t\\b.hlsli(7): error X3000: syntax error", "", "compilation failed; no code produced"),
+                         [("b.hlsli", 3, 12, "error", "X3004: undeclared identifier 'x'"), ("b.hlsli", 7, 1, "error", "X3000: syntax error")])
+
+    def test_error_without_line_goes_to_the_source_and_allowed_warning_is_dropped(self) -> None:
+        self.assertEqual(self.read("error: validation errors", "error X3501: 'PSMain': entrypoint not found", "C:/t/b.hlsl(9,1): warning X3571: pow(f, e)", "C:/t/b.hlsl(9,1): warning X4000: uninitialized",
+                                   allowed=("X3571",)),
+                         [("a.hlsl", 1, 1, "error", "validation errors"), ("a.hlsl", 1, 1, "error", "X3501: 'PSMain': entrypoint not found"), ("b.hlsl", 9, 1, "warning", "X4000: uninitialized")])
+
+
+class ReportTest(unittest.TestCase):
+    @unittest.skipUnless(DXC.is_file(), "본 트리 vcpkg 의 dxc 가 없다")
+    def test_report_places_header_error_and_lists_unreached_files(self) -> None:
+        plan = {**PLAN, ShaderPlanKey.engineDefines: [], ShaderPlanKey.pixelStage: "vs", ShaderPlanKey.wgslFormat: "web", ShaderPlanKey.tint: [], ShaderPlanKey.formats: {"vk": {"vs": ["dxc", "-T", "vs_6_0", "-spirv"]}},
+                ShaderPlanKey.requests: [{ShaderPlanKey.source: "engine/shaders/a.hlsl", ShaderPlanKey.entry: "", ShaderPlanKey.stage: "vs", ShaderPlanKey.defines: [define], ShaderPlanKey.formats: ["vk"]} for define in ("A=1", "B=1")]}
+        with tempfile.TemporaryDirectory() as temporary:
+            project = Path(temporary).resolve()
+            shaders = project / make_source_disk_path("engine/shaders")
+            write(project / "Config/Dev/DevConfig.json", json.dumps({"_comment": "테스트 표", DevConfigSection._shaderWarning: {ScriptMember.ShaderWarningPolicy._listAllowed: []}}))
+            plan_file = write(project / "plan.json", json.dumps(plan))
+            header = write(shaders / "inc.hlsli", "float4 f()\n{\n    return undefined_thing;\n}\n")
+            lonely = write(shaders / "lonely.hlsli")
+            source = write(shaders / "a.hlsl", '#include "inc.hlsli"\nfloat4 VSMain() : SV_Position { return f(); }\n')
+            report_file = project / "report/report.json"
+            report_file.parent.mkdir()
+            context = ScriptContext(project)
+            context.__dict__["main_root"] = MAIN_ROOT   # cached_property 를 채운다(임시 폴더는 git 저장소가 아니다)
+
+            def run(*list_argument: object) -> int:
+                command = ShaderSyntaxCommand()
+                command.parser = argparse.ArgumentParser()
+                command.add_arguments(command.parser)
+                with mock.patch("lint.shader_syntax_check.CACHE_DIR", project / "cache"), mock.patch("lint.shader_syntax_check.lower_priority"), mock.patch("sys.stdout", new_callable=io.StringIO):
+                    return command.run(context, command.parser.parse_args([str(argument) for argument in list_argument]))
+
+            self.assertEqual(run("--files", header, lonely, "--plan", plan_file, "--report", report_file), ExitCode.FAILURE)
+            report = json.loads(report_file.read_text(encoding="utf-8"))
+            self.assertEqual((report["sources"], report["unreached"]), ([str(source)], [str(lonely)]))
+            [row] = report["diagnostics"]
+            self.assertEqual((row["source"], row["path"], row["line"], row["column"], row["severity"]), (str(source), str(header), 3, 12, "error"))
+            self.assertEqual(row["variants"], ["[vk] VSMain (vs) A=1", "[vk] VSMain (vs) B=1"])
+            self.assertEqual([path.name for path in report_file.parent.iterdir()], ["report.json"])   # 중간 산출물 폴더는 남지 않는다
+
+            report_file.unlink()
+            self.assertEqual(run("--files", header, "--preset", "No-Such-Preset", "--report", report_file), ExitCode.USAGE_ERROR)   # App 이 없어 계획을 못 쓴다
+            self.assertFalse(report_file.exists())
 
 
 class DependencyDumpTest(unittest.TestCase):

@@ -63,6 +63,7 @@ namespace sw
 
         if ( PhysicsBackend::initialize3D() == false )
             return false;
+        PhysicsBackend::initialize2D();
         _bInitialized = SW_TRUE;
         SW_LOG_INFO_ID( "PhysicsSubsystem.PhysicsReadyLayersMaterials", "Physics ready: %# collision channels, %# materials, %# sub-steps per fixed step", _settings._listChannel.size(), _settings._listMaterial.size(), _settings._subStepCount );
         return true;

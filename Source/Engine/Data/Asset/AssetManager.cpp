@@ -135,6 +135,7 @@ namespace sw
 
     void AssetManager::finishPendingAssetJobs()
     {
+        const ScopedMemoryTag         memoryScope{ kSubsystemMemoryTag };
         constexpr string_view         kOwner      = "AssetManager::finishPendingAssetJobs";
         TaskSubsystem&                taskManager = engine::getSubsystem<TaskSubsystem>();
         AssetStreamingQueueSubsystem& streaming   = engine::getSubsystem<AssetStreamingQueueSubsystem>();
@@ -337,8 +338,9 @@ namespace sw
 
     size_t AssetManager::collectUnusedAssets( uint32 graceFrames ) const
     {
-        size_t releasedCount = 0;
-        size_t passCount     = 0;
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
+        size_t                releasedCount = 0;
+        size_t                passCount     = 0;
         do
         {
             passCount = 0;

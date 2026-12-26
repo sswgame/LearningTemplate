@@ -41,5 +41,7 @@ namespace sw
          * @return 이미지 하나라도 열쇠가 없으면(웹 wasm 에는 ELF 노트가 없다) 비어 있습니다. 폴백 값을 두면 다른 빌드를 같다고 보게 된다.
          */
         [[nodiscard]] static optional<uint64> foldBuildID( const vector<const void*>& listImageAddress );
+        /** @brief 이미 찾은 이미지 열쇠(`_id`) @p listImageKey 로 `foldBuildID` 와 같은 값을 냅니다. 모듈을 많이 올린 쪽이 이미지마다 OS 에 다시 묻지 않게 한다. */
+        [[nodiscard]] static optional<uint64> foldImageKeys( vector<string> listImageKey );
     };
 } // namespace sw

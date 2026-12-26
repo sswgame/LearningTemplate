@@ -192,6 +192,21 @@ namespace sw
         uint64 _hash{ 0 };
     };
 
+    /** @brief `net.traffic` 부하 본문의 상한입니다. */
+    struct NetTrafficLimit
+    {
+        static constexpr int32 kMaxPaddingBytes = 1000; ///< 종류 바이트와 길이 칸을 더해도 메시지가 조각나지 않는다(`NetConnection::kMaxSingleMessageSize`)
+    };
+
+    /** @brief `net.traffic` 부하 본문입니다. 크기만 뜻이 있어 0 으로 채운다. */
+    REFLECT()
+    struct NetTrafficBody
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = NetTrafficLimit::kMaxPaddingBytes, Min = 0, Max = 255 )
+        vector<uint8> _padding{};
+    };
+
     class INetTransport;
 
     /** @brief 샤드 전송 데코레이터 — 샤드 번호와 안쪽 전송(소켓)을 받아 감싼 전송을 돌려준다(nullptr 이면 감싸지 않는다). */
@@ -219,7 +234,7 @@ namespace sw
          * @details 재전송 수치를 보려고 신뢰 메시지를 흘리는 용도다 — 키트가 없는 게임(Hub)의 세션은 연결 유지 패킷만 오가서 다시 보낼 것이 없다.
          *          0x0F 는 라우터의 판 알림 종류다(`NetMessageRange::kRouterWireVersionKind`) — 예전에 여기 있어 받는 라우터가 부하 메시지를 판 알림으로 읽었다(표가 이제 컴파일 오류로 막는다).
          */
-        using Traffic = NetMessageDesc<0x0E, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>;
+        using Traffic = NetMessageBodyDesc<0x0E, NetMessageDirection::Both, NetChannelKind::ReliableOrdered, NetTrafficBody>;
         using Table   = NetMessageTable<NetMessageRange::kEngine, ServerTick, ShutdownNotification, AssetDigest, Traffic>;
 
         static constexpr uint8 kServerTick           = Table::getKindOf<ServerTick>();
@@ -259,7 +274,7 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 네트워크 연결이다. 재생은 기록한 의도로 돈다
-        SW_SUBSYSTEM_NAME( "NetSessionSubsystem" );
+        SW_SUBSYSTEM_NAME( "NetSessionSubsystem", MemoryTag::EngineMisc );
         void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
         const utf8* findGameInstanceStateName() const override;
         /** @brief 엔진 기동 때는 열지 않습니다 — 전용 서버의 서버 문맥은 게임 인스턴스 앞에 걸리므로 `openFromLaunch` 가 엽니다. */
@@ -269,9 +284,8 @@ namespace sw
          * @details 연결의 봉인기(`INetAEAD`)는 암호 제공자의 모듈(GameFramework)이 만든 객체다 — 모듈 라이브러리가 내려간 뒤(`ModuleUnloadStage` 의 종료)에 닫으면 끊김 통지를 봉인하며 사라진 코드를 부른다.
          *          모든 서브시스템이 살아 있는 앞 단계에서 닫는다. 공용 모듈은 실행 중에 다시 읽히지 않으므로(`ModuleHotReloadManager` 가 거절한다) 종료만 본다.
          */
-        void                       stopSubsystem() override { shutdown(); }
-        void                       shutdownSubsystem() override { shutdown(); }
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
+        void stopSubsystem() override { shutdown(); }
+        void shutdownSubsystem() override { shutdown(); }
         /**
          * @brief `makeLaunchParams` 가 정한 역할(실행 인자, 없으면 전용 서버 설정)로 세션을 엽니다. 이미 열려 있으면 그대로 둡니다(리로드로 다시 선 게임 인스턴스).
          * @details 둘 다 없으면 열지 않고 true 다(혼자 하는 게임). 인자 · 설정이 틀렸거나 고른 역할을 열지 못하면(포트 사용 중) false 다 —
@@ -568,7 +582,7 @@ namespace sw
         NetHandleResult receive( NetSessionMessage::ServerTick, const NetMessageContext& context, const NetServerTickBody& body );
         NetHandleResult receive( NetSessionMessage::ShutdownNotification, const NetMessageContext& context, const NetShutdownNotification& body );
         NetHandleResult receive( NetSessionMessage::AssetDigest, const NetMessageContext& context, const NetAssetDigestBody& body );
-        NetHandleResult receive( NetSessionMessage::Traffic, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( NetSessionMessage::Traffic, const NetMessageContext& context, const NetTrafficBody& body );
         /** @brief 지난번 뒤에 바뀐 로드 축 조건 · 층 합성(`AssetComposition::collectTagDependentChanges`)을 한 줄씩 서버에 보냅니다(클라이언트). 접속 때는 번호를 0 으로 돌려 모두 보낸다. */
         void sendAssetDigest( int32 connectionID );
         /** @brief 합성 대조의 프레임 일입니다 — 클라이언트는 바뀐 줄을 보내고, 서버는 유예가 지나도 어긋난 연결을 끊는다. */

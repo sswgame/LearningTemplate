@@ -18,11 +18,11 @@
 
 namespace sw
 {
-    /** @brief 배속 프레임의 앞 걸음 하나가 씬 진행까지 끝난 뒤 호스트가 정하는 것입니다(`FrameClock::runPendingSteps`). */
+    /** @brief 프레임을 이어 돌지입니다. 배속 프레임의 앞 걸음이 씬 진행까지 끝난 뒤(`FrameClock::runPendingSteps`)와 프레임 단계 하나가 끝난 뒤(`FrameStep`)에 정합니다. */
     enum class GameStepFlow : uint8
     {
-        Continue, ///< 남은 걸음을 이어 돈다
-        EndFrame, ///< 남은 걸음을 버리고 이 프레임을 닫는다 — 방금 돈 걸음이 이 프레임의 마지막이다
+        Continue, ///< 남은 걸음 · 단계를 이어 돈다
+        EndFrame, ///< 남은 걸음 · 단계를 버리고 이 프레임을 닫는다 — 방금 돈 것이 이 프레임의 마지막이다
     };
 
     /**

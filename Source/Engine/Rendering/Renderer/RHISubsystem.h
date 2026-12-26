@@ -26,7 +26,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( kRHISubsystemName );
+        SW_SUBSYSTEM_NAME( kRHISubsystemName, MemoryTag::RenderCPU );
 
         /** @brief 디바이스 없는 RHI 객체를 만듭니다(창과 디바이스는 `initializeSubsystem` 이 만듭니다). */
         RHISubsystem();
@@ -40,8 +40,7 @@ namespace sw
         void                               shutdownSubsystem() override;
         span<const utf8* const>            getSubsystemDependencies() const override;
         SubsystemHostMask                  getSubsystemHost() const override;
-        static constexpr MemoryTag         kSubsystemMemoryTag = MemoryTag::RenderCPU;
-        static constexpr SubsystemHostMask kSubsystemHost      = EngineSubsystemHost::kClient; ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
 
         /** @brief 이 서브시스템이 시작된 뒤의 RHI 입니다(디바이스가 있습니다). 시작하지 않았으면(전용 서버, 헤드리스, 실패) nullptr 입니다. */
         RHI* findRHI() const { return _bReady ? _rhi.get() : nullptr; }

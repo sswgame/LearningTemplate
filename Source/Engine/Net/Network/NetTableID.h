@@ -20,7 +20,7 @@
 
 namespace sw
 {
-    /** @brief 복제 타입 번호의 공간입니다. 와이어 칸(스냅샷의 가변 정수 · `MMONetObjectEnterHeader::_typeID`)은 uint32 이고 핸드셰이크(`NetMessageChannel::registerReplicatedType`)가 uint8 로 올려 1 ~ 255 다. */
+    /** @brief 복제 타입 번호의 공간입니다. 와이어 칸(스냅샷의 가변 정수 · `MMONetObjectEnterEntry::_typeID`)은 uint32 이고 핸드셰이크(`NetMessageChannel::registerReplicatedType`)가 uint8 로 올려 1 ~ 255 다. */
     struct NetObjectTypePolicy
     {
         using Value                  = uint32;

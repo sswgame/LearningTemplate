@@ -6,6 +6,7 @@
 #include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 
 SW_TEST_FILE_BEGIN( TestSeatSession )
@@ -224,6 +225,50 @@ SW_TEST_CASE( SeatSessionTest, VoiceReplaysAreDroppedAndTruncatedHeardIsRejected
     SW_EXPECT_EQUAL( uint32{ 3 }, listHeard[0]._epoch );
     SW_EXPECT_EQUAL( uint32{ 9 }, listHeard[0]._sequence );
     SW_EXPECT_TRUE( listHeard[0]._bytes == packet );
+}
+
+/** @brief [SeatSessionTest] 본문은 고정 · 가변 모두 값이 그대로 돌아오고 잘림 · 남는 바이트를 거절하며, 상한과 자리 · 조준각 범위를 넘으면 쓰지도 읽지도 않는다 */
+SW_TEST_CASE( SeatSessionTest, BodiesAreStrict )
+{
+    SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
+    using Util = test::NetBodyTestUtil;
+    Util::expectStrict<SeatSessionMessage::Welcome>( SeatWelcomeBody{ SeatSessionMessage::kNoSeat } );
+    Util::expectStrict<SeatSessionMessage::Welcome>( SeatWelcomeBody{ SeatSessionMessage::kMaxSeatCount - 1 } );
+    Util::expectStrict<SeatSessionMessage::Input>( SeatInput{ float2{ 0.5f, -1.0f }, -3.0f, 1.5f, 0xFFFFFFFFu, 300u } );
+    Util::expectStrict<SeatSessionMessage::Action>( SeatActionBody{ 7u, -1 } );
+    Util::expectStrict<SeatSessionMessage::State>( SeatStateBody{ 1u, {} } );
+    Util::expectStrict<SeatSessionMessage::State>( SeatStateBody{ 1u, { uint8{ 1 }, uint8{ 255 } } } );
+    Util::expectStrict<SeatSessionMessage::Record>( SeatRecord{ { uint8{ 9 } }, 4u } );
+    Util::expectStrict<SeatSessionMessage::Voice>( SeatVoiceBody{ 2u, { uint8{ 3 }, uint8{ 4 } } } );
+    Util::expectStrict<SeatSessionMessage::Heard>( SeatHeardBody{ SeatSessionMessage::kMaxSeatCount - 1, 3u, 9u, 1.0f, { uint8{ 5 } } } );
+
+    Util::expectWriteRefused<SeatSessionMessage::Welcome>( SeatWelcomeBody{ SeatSessionMessage::kMaxSeatCount } );
+    Util::expectWriteRefused<SeatSessionMessage::Input>( SeatInput{ float2{}, 101.0f, 0.0f, 0u, 1u } );
+    Util::expectWriteRefused<SeatSessionMessage::State>( SeatStateBody{ 1u, vector<uint8>( SeatSessionMessage::kMaxStateBytes + 1 ) } );
+    Util::expectWriteRefused<SeatSessionMessage::Record>( SeatRecord{ vector<uint8>( SeatSessionMessage::kMaxRecordBytes + 1 ), 1u } );
+    Util::expectWriteRefused<SeatSessionMessage::Voice>( SeatVoiceBody{ 1u, vector<uint8>( VoiceChatFormat::kMaxPacketBytes + 1 ) } );
+}
+
+/** @brief [SeatSessionTest] 조작한 상대가 보낸 범위 밖 조준각과 상한을 넘는 음성 길이는 서버가 Malformed 로 거절한다 */
+SW_TEST_CASE( SeatSessionTest, HostileBodiesAreRefusedByTheirValue )
+{
+    BitWriter aim;
+    for ( const float32 value : { 0.0f, 0.0f, 101.0f, 0.0f } )
+    {
+        aim.writeFloat( value );
+    }
+    aim.writeVarUint( 0u );
+    aim.writeVarUint( 1u );
+    test::NetBodyTestUtil::expectReadRefused<SeatSessionMessage::Input>( aim );
+
+    BitWriter voice;
+    voice.writeVarUint( 1u );
+    voice.writeBits( VoiceChatFormat::kMaxPacketBytes + 1, BitMath::computeBitsRequired( 0, VoiceChatFormat::kMaxPacketBytes ) ); // 길이 칸은 상한의 비트 폭이라 401 도 담긴다
+    for ( uint32 index = 0; index <= VoiceChatFormat::kMaxPacketBytes; ++index )
+    {
+        voice.writeBits( 1u, 8 );
+    }
+    test::NetBodyTestUtil::expectReadRefused<SeatSessionMessage::Voice>( voice );
 }
 
 SW_TEST_FILE_END()

@@ -9,14 +9,7 @@
  *          - 키트 틱 예산은 설정값과 연결 할당량 중 작은 값입니다. 할당량은 현재 송신 속도(`NetConnectionStats::_sendBytesPerSecond`)와 틱 간격으로 계산하며,
  *            `NetSendThrottle`이 RTT · 손실에 따라 송신 속도를 조절합니다.
  *          메시지가 채널 상한을 넘으면 전송 단계에서 오류와 함께 버립니다.
- * @code
- *     BitWriter&    writer = _messageWriter.begin( kKind );
- *     writer.writeVarUint( tick );
- *     NetSendBudget budget( _settings._budgetBytes );
- *     budget.reserveBits( writer.getBitCount() + 1 );              // 이미 쓴 것 + 끝 표시
- *     for ( each item ) if ( budget.tryReserveBits( 1 + computeItemBits( item ) ) ) { writer.writeBool( true ); writeItem( item ); }
- *     writer.writeBool( false );
- * @endcode
+ *          표 메시지의 본문은 항목 크기를 스키마로 재는 Engine 의 `NetBodyBudget` 으로 채웁니다.
  */
 #pragma once
 #include "Core/Base/Duration.h"

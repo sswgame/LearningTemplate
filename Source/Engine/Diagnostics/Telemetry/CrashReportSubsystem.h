@@ -136,7 +136,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. 초기화 · 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)만 컬렉션이 정한다. */
-        SW_SUBSYSTEM_NAME( "CrashReport" );
+        SW_SUBSYSTEM_NAME( "CrashReport", MemoryTag::EngineMisc );
 
         static constexpr const utf8* kConsentSettingID = "telemetry.crashReports";
         /** @brief 보고 프로세스를 띄우는 명령줄 키입니다 — `ArgumentList.xxx` 의 CRASH_REPORTER 철자(`-crash-reporter=<폴더>`). */
@@ -218,7 +218,7 @@ namespace sw
     class SW_API CrashReportStartupSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "CrashReportStartup" );
+        SW_SUBSYSTEM_NAME( "CrashReportStartup", MemoryTag::EngineMisc );
 
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;

@@ -38,7 +38,7 @@ namespace sw
     class SW_API GameTimeScaleSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "GameTimeScaleSubsystem" );
+        SW_SUBSYSTEM_NAME( "GameTimeScaleSubsystem", MemoryTag::EngineMisc );
         static constexpr float32 kMinScale = 0.0f;
         static constexpr float32 kMaxScale = 16.0f;
 

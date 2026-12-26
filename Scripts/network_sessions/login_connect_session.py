@@ -156,7 +156,7 @@ def _start_hub_server(group: MultiProcessSession, server_exe: Path, accounts: tu
 
 
 def _run_mmo(argument: argparse.Namespace) -> int:
-    with MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/mmo", budget_seconds=_MAP_ITEM["mmo"].session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/mmo", budget_seconds=_MAP_ITEM["mmo"].session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -212,7 +212,7 @@ def find_card_result_problems(first: ChildProcess, second: ChildProcess) -> list
 
 
 def _run_cards(argument: argparse.Namespace) -> int:
-    with MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/cards", clean=True, budget_seconds=_MAP_ITEM["cards"].session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/cards", clean=True, budget_seconds=_MAP_ITEM["cards"].session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -285,7 +285,7 @@ def _start_match_servers(group: MultiProcessSession, server_exe: Path, cache_ser
                          minigame: str = MATCH_MINIGAME, server_kind: str = "game") -> tuple[list[ChildProcess], dict[str, str]] | None:
     """허브 서버와 매치 서버를 띄운다(저장소 SQLite 파일 하나 · 캐시 하나를 나눠 가진다). (서버들, 클라이언트에 줄 주소 변수)이고, 게임 포트를 열지 못하면 까닭을 찍고 None."""
     store = {_StoreField._driver: "sqlite", _StoreField._connection: (group.out_dir / "match.sqlite").as_posix()}
-    cache = cache_server.make_config_entry("netpair")
+    cache = cache_server.make_config_entry("netpair", group.clock)
     hub_port, hub_service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
     hub_online, match_online = make_match_online_configs(accounts, server_kind)
     hub_config = write_server(group.out_dir, "Hub", hub_port, hub_service_port, hub_online, store, cache)
@@ -313,7 +313,7 @@ def _stop_servers(list_server: list[ChildProcess]) -> None:
 def _run_one_player(argument: argparse.Namespace, mode: str, scenario: str, match_counts: tuple[tuple[str, int], ...], required_match_ids: tuple[str, ...], ok_message: str) -> int:
     """허브 · 매치 서버와 클라이언트 하나를 돌린다 — 매치에 갔다가 허브로 돌아온다. 매치 서버 로그에서 @p match_counts 는 수가 같아야 하고 @p required_match_ids 는 한 줄 이상이어야 한다."""
     with RESPCacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, f"NetPairRun/{mode}", clean=True,
-                                                             budget_seconds=_MAP_ITEM[mode].session_seconds, frame_barrier_paced=True) as group:
+                                                             budget_seconds=_MAP_ITEM[mode].session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -346,7 +346,7 @@ def _run_two_players(argument: argparse.Namespace, mode: str, scenarios: tuple[s
                      match_counts: tuple[tuple[str, int], ...], first_watches: tuple[str, str] | None, second_watches: tuple[str, str] | None, ok_message: str) -> int:
     """허브 · 매치 서버와 두 클라이언트를 돌린다 — 첫 사람이 매치에 들어간 뒤 둘째가 같은 서버의 빈 자리로 들어간다. 바닥 감시 값을 주면 첫 사람의 자기 자리와 둘째가 본 자리를 견준다."""
     with RESPCacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, f"NetPairRun/{mode}", clean=True,
-                                                             budget_seconds=_MAP_ITEM[mode].session_seconds, frame_barrier_paced=True) as group:
+                                                             budget_seconds=_MAP_ITEM[mode].session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -385,7 +385,7 @@ def _run_floor(argument: argparse.Namespace) -> int:
 def _run_kick(argument: argparse.Namespace) -> int:
     """투표자 둘 → 대상 순으로 하나씩 들인다(명단 차례가 시나리오의 대상 번호다). 대상의 재입장이 거절된 뒤 다른 계정이 들어온다."""
     with RESPCacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/kick", clean=True,
-                                                             budget_seconds=_MAP_ITEM["kick"].session_seconds, frame_barrier_paced=True) as group:
+                                                             budget_seconds=_MAP_ITEM["kick"].session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -413,7 +413,7 @@ def _run_kick(argument: argparse.Namespace) -> int:
 def _run_room(argument: argparse.Namespace) -> int:
     """방장이 허브에 선 뒤 손님을 들인다 — 로비 만들기 → 준비 → 시작 → 매치 서버에서 방장 추방 → 손님은 허브로 돌아온다."""
     with RESPCacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/room", clean=True,
-                                                             budget_seconds=_MAP_ITEM["room"].session_seconds, frame_barrier_paced=True) as group:
+                                                             budget_seconds=_MAP_ITEM["room"].session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -468,7 +468,7 @@ def _run_bots(argument: argparse.Namespace) -> int:
 def _run_cards_return(argument: argparse.Namespace) -> int:
     """먼저 온 사람이 탁자의 첫 자리에 앉은 뒤 짝을 들인다 — 판 도중 회선이 끊긴 쪽이 돌아온 자리와, 둘이 떠난 탁자가 닫힌 것은 허브 서버 로그가 말한다."""
     with RESPCacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/cards_return", clean=True,
-                                                             budget_seconds=_MAP_ITEM["cards_return"].session_seconds, frame_barrier_paced=True) as group:
+                                                             budget_seconds=_MAP_ITEM["cards_return"].session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)

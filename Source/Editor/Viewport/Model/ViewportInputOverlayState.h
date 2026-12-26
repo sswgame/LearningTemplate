@@ -89,7 +89,7 @@ namespace sw::editor
     class ViewportInputOverlaySubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ViewportInputOverlaySubsystem" );
+        SW_SUBSYSTEM_NAME( "ViewportInputOverlaySubsystem", MemoryTag::Editor );
 
         ViewportInputOverlayConfig _config{};
         void                       resetToFreshEditor() override { _config = ViewportInputOverlayConfig{}; }

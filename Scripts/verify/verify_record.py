@@ -12,11 +12,12 @@ Scripts/verify/verify_record.py
   바뀐 파일만 보는 갈래(tidy · changed)의 범위 기준도 이 기록에서 고른다(`find_scope_base`).
 - `build/Verify/ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`environment_setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지(또는
   이것의 후손이고 그 뒤 바뀐 파일이 모두 `_nonInputPaths` 인지) 본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
-- 기록 JSON(stages · failed_tests · load_groups)은 `_update_record` 하나로 고친다(잠금 + 임시 파일 원자 교체). 깨진 파일은 `_read_record` 가 까닭을 찍고 멈춘다.
+- 기록 JSON(stages · failed_tests · passed_items · load_groups)은 `_update_record` 하나로 고친다(잠금 + 임시 파일 원자 교체). 깨진 파일은 `_read_record` 가 까닭을 찍고 멈춘다.
 - `build/Verify/failed_tests.json`: 기록 칸(`changed` · `cpu.server` · `gpu-release` · `linux`) → {진 커밋 sha, 진 이름(`changed` 는 못 끝낸 몫을 고른 파일 경로)}.
   다음 실행이 같은 단계에서 이어 돈다(`find_resume_point`): 진 커밋이 그 단계의 범위 기준(마지막 통과 커밋)의 자손이고 이 커밋의 조상이면 진 이름과 진 커밋 뒤 바뀐 것만 돈다.
   소스가 바뀌어도 통과한 항목은 다시 돌지 않는다(사용자 결정 2026-11-30: 묶음마다 전체를 돌지 않는다, 바뀐 소스가 깨뜨린 통과 항목은 다음 묶음의 증분 빌드 · 단위가 드러낸다).
   통과하면 칸을 지운다. 단계 하나가 지면 뒤 단계는 돌지 않으므로 그 단계의 통과한 하위 일은 진 커밋의 통과 기록으로 건너뛴다(`preflight_run._is_step_covered`).
+- `build/Verify/passed_items.json`: changed 의 항목 → 통과한 입력의 해시(`item_inputs.py`). 해시가 같으면 어느 커밋 · 끊긴 실행이 적었든 다시 돌지 않는다.
 - `build/Verify/load_groups.json`: 부하 묶음 → 미룬 수 · 진 표시 · 걸린 초(`LoadGroupRecord`). 진 표시는 `failed_tests.json` 과 달리 진 커밋이 조상인지 · `--full` 인지 보지 않고 통과할 때까지 남는다.
 
 - `build/Verify/failures.jsonl` · `.md`: 이번 검증의 실패만 한 줄씩(단계 · 항목 · 백엔드 · 종류 · 까닭 · 로그 · 덤프 · 그 항목 하나만 다시 돌릴 명령). Linux 쪽(`linux_verify.py`)도 WSL 에서 같은 함수로 쓴다. 묶음 검증이 시작에서 비우고, 단계마다 실패가
@@ -54,6 +55,7 @@ VERIFY_FOLDER = Path("build") / "Verify"   # 묶음 검증의 기록 · 잠금 �
 STAGES_FILE = VERIFY_FOLDER / "stages.json"
 OK_FILE = VERIFY_FOLDER / "ok"
 FAILED_TESTS_FILE = VERIFY_FOLDER / "failed_tests.json"   # 기록 칸 → 진 커밋 · 진 테스트 이름(이어 돌기). 실패 요약(FAILURES_*)은 실행마다 비우고 이것은 다음 실행까지 남긴다
+PASSED_ITEMS_FILE = VERIFY_FOLDER / "passed_items.json"
 LOAD_GROUPS_FILE = VERIFY_FOLDER / "load_groups.json"
 FAILURES_FILE = VERIFY_FOLDER / "failures.jsonl"
 FAILURES_TABLE = VERIFY_FOLDER / "failures.md"
@@ -310,6 +312,22 @@ def write_failed_tests(project_root: Path, stage: str, sha: str, list_test: Sequ
     return ExitCode.PASSED
 
 
+def read_passed_items(project_root: Path) -> dict[str, str]:
+    return _read_record(get_main_working_tree(project_root) / PASSED_ITEMS_FILE)
+
+
+def update_passed_items(project_root: Path, map_digest: Mapping[str, str | None]) -> None:
+    """항목마다 통과한 입력의 해시를 적는다. None 이면 그 항목을 지운다."""
+    def change(map_passed: dict) -> None:
+        for key, digest in map_digest.items():
+            if digest is None:
+                map_passed.pop(key, None)
+            else:
+                map_passed[key] = digest
+
+    _update_record(get_main_working_tree(project_root) / PASSED_ITEMS_FILE, change)
+
+
 def read_load_groups(project_root: Path) -> dict[str, LoadGroupRecord]:
     return {group: LoadGroupRecord(**row) for group, row in _read_record(get_main_working_tree(project_root) / LOAD_GROUPS_FILE).items()}
 
@@ -362,10 +380,16 @@ def run_pre_push(project_root: Path, list_line: Sequence[str]) -> int:
     return ExitCode.FAILURE if list_problem else ExitCode.PASSED
 
 
+def read_non_input_paths(project_root: Path, stage: str) -> list[str]:
+    """단계 @p stage 의 입력이 아닌 경로 — `_nonInputPaths` 에 `_stageNonInputPaths` 가운데 그 단계의 것을 더한 것."""
+    map_stage_path = read_verify_list_table("_stageNonInputPaths", project_root)
+    return [*read_verify_list("_nonInputPaths", project_root), *(path for path, list_stage in map_stage_path.items() if stage in list_stage)]
+
+
 def read_skip_decision(project_root: Path, stage: str, sha: str) -> tuple[bool, str]:
     """
     `decide_skip` 을 기록 파일 · git · Scripts/verify/Verify.json 으로 부른다 — (통과 기록 @p stage 가 @p sha 를 덮나, 까닭).
-    입력이 아닌 경로는 `_nonInputPaths` 에 `_stageNonInputPaths` 가운데 이 단계(`build.shipping` 은 build)의 경로를 더한 것이다.
+    입력이 아닌 경로는 `read_non_input_paths` 다(`build.shipping` 은 build 의 것).
     """
     main_tree = get_main_working_tree(project_root)
     map_stage = read_stages(main_tree)
@@ -376,10 +400,7 @@ def read_skip_decision(project_root: Path, stage: str, sha: str) -> tuple[bool, 
             list_changed = list_changed_between(project_root, recorded, sha)
         except RuntimeError:
             list_changed = None   # 지운 커밋 · 다른 저장소 — 견주지 못했다고 적고 돈다
-    record_stage = stage.partition(".")[0]
-    map_stage_path = read_verify_list_table("_stageNonInputPaths", project_root)
-    list_prefix = [*read_verify_list("_nonInputPaths", project_root), *(path for path, list_stage in map_stage_path.items() if record_stage in list_stage)]
-    return decide_skip(stage, sha, map_stage, list_changed, list_prefix)
+    return decide_skip(stage, sha, map_stage, list_changed, read_non_input_paths(project_root, stage.partition(".")[0]))
 
 
 def run_skip(project_root: Path, stage: str, sha: str) -> int:

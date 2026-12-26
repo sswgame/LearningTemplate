@@ -165,7 +165,7 @@ namespace sw
         /** @brief 스냅샷 생성을 나눠 처리할 작업 스레드 풀을 지정합니다. 게임은 `game::findSubsystem<TaskSubsystem>()` 를 넘깁니다(작업 풀은 `GameVisible`). nullptr 이면 호출한 스레드에서 처리합니다. */
         void            setTaskManager( TaskSubsystem* pTaskManager, uint32 serialThreshold = NetParallelFor::kDefaultSerialThreshold );
         NetHandleResult receive( NetClientServerMessage::SnapshotAck, const NetMessageContext& context, const NetSnapshotAckBody& body );
-        NetHandleResult receive( NetClientServerMessage::Input, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( NetClientServerMessage::Input, const NetMessageContext& context, const NetInputBody& body );
         /** @brief 연결별 상태(확인 틱, 입력 큐, 처리한 입력 틱)를 초기화합니다. 같은 슬롯에 새로 온 클라이언트가 이전 상태를 물려받지 않게 합니다. */
         void onPeerEnteredWorld( int32 connectionID ) override;
         void onPeerLeftWorld( int32 connectionID ) override;
@@ -241,6 +241,7 @@ namespace sw
             vector<uint8>             _listCurrent{};  ///< `_listRelevantIndex` 의 항목마다 `writeDelta` 가 낸 결과(`NetSnapshot::kNetObject*`)
             vector<NetRelevantObject> _listRelevant{}; ///< 정책이 고른 이 연결의 복제 객체(`IReplicationPolicy::collectRelevantNetObjects`)
             vector<NetRelevantObject> _listMerged{};   ///< 위에 지난 판단을 이어 가는 휴면 복제 객체를 월드 차례로 합친 것
+            NetSnapshotBody           _snapshotBody{}; ///< `writeDelta` 가 채우는 본문
             NetMessageWriter          _messageWriter{};
         };
 
@@ -248,8 +249,7 @@ namespace sw
         void         sendSnapshotRange( uint32 start, uint32 end );
         void         sendSnapshot( int32 connectionID, ClientState& client, SnapshotScratch& scratch );
         /** @brief 이 클라이언트가 확인을 기다리는 전송을 판정합니다. 확인한 틱이 보낸 틱을 지났는데 확인된 스냅샷에 그때 보낸 상태가 없으면 잃은 것으로 보고 우선도를 되돌립니다. */
-        void               resolveUnconfirmedSends( ClientState& client, const vector<uint32>& listRelevantIndex ) const;
-        [[nodiscard]] bool handleInput( ClientState& client, BitReader& reader );
+        void resolveUnconfirmedSends( ClientState& client, const vector<uint32>& listRelevantIndex ) const;
         /** @brief @p tick 의 입력(없으면 늦게 온 가장 새 입력)을 `_lastInput` 에 두고 창을 그 틱 뒤로 밉니다. 받은 입력이 한 번도 없으면 false 입니다(`popInput` · `popIntent` 가 같은 규칙). */
         [[nodiscard]] bool takeInput( ClientState& client, uint32 tick, bool& outbExact );
         /** @brief 읽지 못한 의도를 셉니다. 그 바이트는 되풀이 입력으로 남기지 않고, `kMaxMalformedIntentCount` 번째에 연결을 끊습니다. */

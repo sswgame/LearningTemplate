@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
@@ -103,12 +102,13 @@ namespace sw
         const bool bNothingToSend = _bChanged == SW_FALSE && _joining.empty();
         if ( _pPeers == nullptr || bNothingToSend )
             return;
-        writeState();
-        if ( _bChanged == SW_TRUE )
+        // 실을 수 없는 값(유한하지 않은 자리)이면 오류 로그가 남고 이번 목록은 나가지 않는다 — 매 갱신 되풀이하지 않고 목록이 바뀔 때 다시 쓴다
+        const bool bWritten = _writer.writeMessage<MinigameNetMessage::Table, MinigameNetMessage::State>( MinigameStateBody{ _listEntry } );
+        if ( bWritten && _bChanged == SW_TRUE )
         {
             (void)_writer.send( *_pPeers, NetSendTarget::all() ); // 방금 들어온 연결도 월드 안이라 함께 받는다
         }
-        else
+        else if ( bWritten )
         {
             for ( const int32 connectionID : _joining.getConnections() )
             {
@@ -119,32 +119,14 @@ namespace sw
         _joining.clear();
     }
 
-    void MinigameReplicationServer::writeState()
+    NetHandleResult MinigameReplicationServer::receive( MinigameNetMessage::Ready, const NetMessageContext& context, const MinigameReadyBody& body )
     {
-        BitWriter& writer = _writer.beginMessage<MinigameNetMessage::Table, MinigameNetMessage::State>();
-        writer.writeVarUint( _listEntry.size() );
-        for ( const MinigameNetEntry& entry : _listEntry )
-        {
-            writer.writeVarUint( entry._entryID );
-            writer.writeBool( entry._bReleased == SW_TRUE );
-            writer.writeBlob( reinterpret_cast<const uint8*>( entry._name.data() ), static_cast<int32>( entry._name.size() ) );
-            writer.writeFloat3( entry._placement._position );
-            writer.writeFloat3( entry._placement._rotation );
-        }
-    }
-
-    NetHandleResult MinigameReplicationServer::receive( MinigameNetMessage::Ready, const NetMessageContext& context, BitReader& body )
-    {
-        const uint32 entryID = body.readVarUint<uint32>();
-        const bool   bLoaded = body.readBool();
-        if ( body.readEnd() == false )
-            return NetHandleResult::Malformed;
         // 기다리던 연결의 답만 센다 — 모르는 번호(이미 나온 하위 레벨) · 두 번째 답은 할 일이 없다.
-        const optional<size_t> index = VectorUtil::findIndexBy<&MinigameNetEntry::_entryID>( _listEntry, entryID );
+        const optional<size_t> index = VectorUtil::findIndexBy<&MinigameNetEntry::_entryID>( _listEntry, body._entryID );
         if ( index.has_value() == false )
             return NetHandleResult::Handled;
         const bool bWaited = _listBarrier[*index].remove( context._connectionID );
-        if ( bWaited && bLoaded == false )
+        if ( bWaited && body._bLoaded == false )
             SW_LOG_WARNING_ID( "MinigameReplication.ClientNotLoaded", "Connection %# could not add minigame '%#' - it plays on without it", context._connectionID, _listEntry[*index]._name );
         return NetHandleResult::Handled;
     }

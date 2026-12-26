@@ -188,6 +188,29 @@ SW_TEST_CASE( EventTest, SameNameInAnotherNamespaceIsAnotherEvent )
 }
 
 /**
+ * @brief [EventTest] 큐를 비우는 일은 부른 쪽이 아니라 디스패처의 용도로 센다 — 엔진 루프 · 모듈 다시 읽기 어디서 불러도 같다
+ * @details 변이: `processEvents` 가 제 구간을 열지 않으면 부른 쪽의 `Audio` 가 보인다. 구독자는 용도 없이(`Unknown`) 구독해 지금 태그를 그대로 본다.
+ */
+SW_TEST_CASE( EventTest, ProcessEventsRunsUnderDispatcherMemoryTag )
+{
+    if constexpr ( sw::kMemoryTagScopesEnabled )
+    {
+        sw::EventDispatcherSubsystem dispatcher;
+        sw::MemoryTag                seenTag      = sw::MemoryTag::Unknown;
+        const sw::Subscription       subscription = [&]()
+        {
+            const sw::ScopedMemoryTag subscribeScope{ sw::MemoryTag::Unknown };
+            return dispatcher.subscribe<CloseProbeEvent>( [&seenTag]( const CloseProbeEvent& ) { seenTag = sw::Memory::getCurrentMemoryTag(); } );
+        }();
+        const sw::ScopedMemoryTag callerScope{ sw::MemoryTag::Audio };
+        dispatcher.push( CloseProbeEvent{} );
+        dispatcher.processEvents();
+        SW_EXPECT_TRUE( seenTag == sw::EventDispatcherSubsystem::kSubsystemMemoryTag );
+        SW_EXPECT_TRUE( sw::Memory::getCurrentMemoryTag() == sw::MemoryTag::Audio );
+    }
+}
+
+/**
  * @brief 디스패처 push 와 dispatch
  */
 SW_TEST_CASE( EventTest, DispatcherPushAndDispatch )

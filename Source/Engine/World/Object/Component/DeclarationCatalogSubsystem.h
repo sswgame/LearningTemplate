@@ -40,7 +40,7 @@ namespace sw
     class SW_API DeclarationCatalogSubsystem : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "DeclarationTable" );
+        SW_SUBSYSTEM_NAME( "DeclarationTable", MemoryTag::Reflection );
 
         /** @brief 태그 표(`TagCatalog`)입니다. 종류 이름은 그 에셋 종류 등록(`SW_ASSET_TYPE`)도 이 값을 쓴다. */
         static constexpr DeclarationCatalogFile kTagTableFile{ "tags", true };

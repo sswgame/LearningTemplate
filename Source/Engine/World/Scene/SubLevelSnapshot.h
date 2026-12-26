@@ -33,9 +33,13 @@ namespace sw
     };
 
     /** @brief 하위 레벨을 놓을 자리입니다(앵커의 절대 위치는 월드 원점과 무관, `Scene::getWorldOrigin` · 오일러 회전은 `SceneComponent::setLocalRotation` 과 같은 규칙, 라디안). */
+    REFLECT()
     struct SubLevelPlacement
     {
+        REFLECT_BODY();
+        PROPERTY()
         float3 _position{};
+        PROPERTY( Units = rad )
         float3 _rotation{};
 
         /** @brief 자리 · 회전이 모두 유한하면 true 입니다. 하위 레벨을 받는 길(`SceneSubLevelSubsystem::addSubLevel` · 세이브 읽기)이 이것으로 거른다. */

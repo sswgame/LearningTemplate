@@ -8,8 +8,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/WallClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -238,7 +238,7 @@ namespace sw
         const HousingPlacement* pPlacement = result == HousingUseResult::Ok ? _layout.findPlacement( placementID ) : nullptr;
         const HousingPartDef*   pPart      = pPlacement != nullptr ? _pCatalog->findPart( pPlacement->_partID ) : nullptr;
         if ( pPart != nullptr && pPart->_function == HousingFurnitureFunction::Storage )
-            (void)claimIdleReward( WallClock::nowUnixMilliseconds().toSeconds() ); // 받은 양은 지갑에 남는다
+            (void)claimIdleReward( DeterministicRunUtil::nowUnixMilliseconds().toSeconds() ); // 받은 양은 지갑에 남는다
         return finishUse( result );
     }
 

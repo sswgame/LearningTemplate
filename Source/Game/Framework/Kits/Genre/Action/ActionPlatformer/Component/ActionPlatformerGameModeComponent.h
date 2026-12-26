@@ -64,6 +64,7 @@ namespace sw
         static constexpr uint8 kSwitch = 1u << 2;
         static constexpr uint8 kCast   = 1u << 3;
         static constexpr uint8 kDash   = 1u << 4;
+        static constexpr uint8 kEat    = 1u << 5;
     };
 
     /**
@@ -76,6 +77,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         float2 _move{}; ///< -1..1. y 는 사다리 · 발판 내려가기 · 대시와 드릴 방향
+        PROPERTY()
+        float2 _aim{}; ///< 겨눈 방향(-1..1). 0 이면 바라보는 쪽이다. 근접 · 사격 · `Bolt` 주문이 이 방향으로 나간다
         PROPERTY()
         uint8 _bJumpHeld{ SW_FALSE };
         PROPERTY()
@@ -120,6 +123,7 @@ namespace sw
     struct ActionPlatformerEnemy
     {
         AIPatternBrain _brain;
+        hashed_string  _patternID{}; ///< 뷰가 패턴마다의 모습을 고른다
         float2         _position{ 0.0f, 0.0f };
         int32          _health{ 1 };
         int32          _maxHealth{ 1 };
@@ -209,6 +213,9 @@ namespace sw
         /** @brief 갈림길 판의 저장한 계정 진행을 지우고 준비 단계로 엽니다. */
         FUNCTION( DevCommand = "actionplatformer.reset_rogue", Tooltip = "Forget permanent upgrades and gold of the rogue run" )
         void resetRogueProgress();
+        /** @brief 지금 곳의 적을 모두 쓰러뜨립니다. 방의 모습을 씨앗이 정하는 판을 시나리오가 지나갈 때 쓴다. 진행 중이 아니면 아무것도 하지 않습니다. */
+        FUNCTION( DevCommand = "actionplatformer.clear_room", Tooltip = "Defeat every enemy of the current room" )
+        void defeatEnemies();
         /** @brief 보고 있는 컷신입니다. 없으면 nullptr 입니다. */
         const ActionCutsceneDef* findCutscene() const;
         FUNCTION( Watch = "ActionPlatformer.Cutscene", Tooltip = "Panel index of the cutscene on screen (no value = none)" )
@@ -223,6 +230,14 @@ namespace sw
         int32 getRogueHealth() const { return _rogue.getHealth(); }
         FUNCTION( Watch = "ActionPlatformer.Mana", Tooltip = "Spell mana of the rogue run" )
         int32 getRogueMana() const { return _rogue.getMana(); }
+        FUNCTION( Watch = "ActionPlatformer.Satiety", Tooltip = "How full the player of the rogue run is" )
+        int32 getSatiety() const { return _rogue.getSatiety(); }
+        FUNCTION( Watch = "ActionPlatformer.Foods", Tooltip = "Foods in the bag of the rogue run" )
+        int32 getFoodCount() const { return static_cast<int32>( _rogue.getFoods().size() ); }
+        /** @brief 체력 · 마나 · 배부름을 최대에 견준 비율(0..1)입니다. 갈림길 판이 아니면 0 입니다(HUD 막대). */
+        float3 computeRogueRatio() const;
+        /** @brief 가방 맨 앞 음식의 이름입니다. 비었으면 빈 글입니다. */
+        string_view findNextFoodName() const;
         FUNCTION( Watch = "ActionPlatformer.Curses", Tooltip = "Boons still in their cursed rooms" )
         int32 getCurseCount() const { return static_cast<int32>( _rogue.getBuild()._listCurse.size() ); }
         FUNCTION( Watch = "ActionPlatformer.Chapter", Tooltip = "Chapter index of the rogue run (0 = the first map)" )
@@ -255,6 +270,8 @@ namespace sw
         }
         /** @brief 플레이어가 눈앞을 향한 방향입니다(−1 · 1). */
         int32 getPlayerFacing() const { return _playerFacing; }
+        /** @brief 겨눈 방향(길이 1)입니다. 조준 입력이 없으면 바라보는 쪽입니다. */
+        float2 computeAim() const;
         /** @brief 싸움이 열린 판이면 시뮬레이션(탄 · 콤보 · 패리), 아니면 nullptr 입니다. */
         const ActionPlatformerCombatSimulation* findCombat() const { return _combat.findValue(); }
         const vector<ActionPlatformerEnemy>&    getEnemies() const { return _listEnemy; }
@@ -271,8 +288,8 @@ namespace sw
         ActionStageRun&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 지형 줄 @p listRow 로 칸 지형과 키트 격자를 칠합니다. 줄이 없거나 읽지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool populateTerrain( const vector<string>& listRow );
-        /** @brief 지금 서 있는 곳이 갈림길의 방이면 그 정의, 아니면(씬의 자리) nullptr 입니다. */
-        const ActionRoomDef* findActiveRoom() const;
+        /** @brief 지금 서 있는 곳이 갈림길의 방이면 조각까지 붙인 그 방, 아니면(씬의 자리) 값이 없습니다. */
+        optional<ActionRoomDef> makeActiveRoom() const;
         /** @brief 지금 곳(방 또는 씬)의 지형을 칠합니다. */
         [[nodiscard]] bool populateAreaTerrain();
         /** @brief 지금 곳(방 또는 씬)의 적을 세웁니다. */
@@ -291,6 +308,8 @@ namespace sw
         void updateCutscene( float32 deltaTime );
         /** @brief 이번 판의 주문을 씁니다. 맞힐 적이 없거나 마나가 모자라면 아무것도 하지 않습니다. */
         void castSpell();
+        /** @brief 음식 하나를 먹습니다. 배가 부르거나 가방이 비었으면 아무것도 하지 않습니다. */
+        void eatFood();
         /** @brief 방의 적을 다 쓰러뜨렸습니다. 마지막 방이면 판을 이깁니다. */
         void clearRogueRoom();
         /** @brief 챕터가 @p chapterBefore 에서 바뀌었으면 씬의 자리를 다시 엽니다(새 지도에서는 아직 어느 방에도 서지 않아, 저장한 판을 읽을 때 세우는 지형 · 적과 같아야 한다). */

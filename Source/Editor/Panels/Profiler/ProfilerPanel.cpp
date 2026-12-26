@@ -167,7 +167,8 @@ namespace sw::editor
                     ImGui::TextUnformatted( SW_LOCKEY( "EdText", "NoDetailedCallStackDataAvailableOrAll" ) );
                     return;
                 }
-                const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "CallStackTable", { { "Bytes (Count)" }, { "Call Stack" } }, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable );
+                const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "CallStackTable", { { "Bytes (Count)" }, { "Tag" }, { "Call Stack" } },
+                                                                                 ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable );
                 if ( table.isOpen() == false )
                     return;
 
@@ -185,10 +186,15 @@ namespace sw::editor
                     ImGui::TextUnformatted( allocBuffer.c_str() );
 
                     ImGui::TableNextColumn();
+                    ImGui::TextUnformatted( getMemoryTagName( info._tag ) );
 
-                    // 호출 스택을 펼쳐 볼 수 있도록 트리로 만든다
+                    ImGui::TableNextColumn();
+
+                    // 호출 스택을 펼쳐 볼 수 있도록 트리로 만든다. 같은 스택이 태그마다 한 줄씩이라 위젯 ID 에 태그를 넣는다.
                     StringBuilder<constant::buffer::kMax256> treeLabelBuilder;
                     treeLabelBuilder.appendFormat( "Stack Hash: %#", info._stack._hash );
+                    treeLabelBuilder.append( "##" );
+                    treeLabelBuilder.append( getMemoryTagName( info._tag ) );
                     string treeLabel = treeLabelBuilder.toString();
                     if ( const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Node, treeLabel.c_str() } ) )
                     {

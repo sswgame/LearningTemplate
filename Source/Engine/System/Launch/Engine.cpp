@@ -16,6 +16,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -105,6 +106,70 @@
 
 namespace sw
 {
+    /**
+     * @struct Engine::Frame
+     * @brief 엔진 루프 한 번이 도는 단계들입니다. 순서와 할당의 용도는 `runBegin` · `runGameStep` · `runUpdate` · `runEnd` 의 단계 표가 말하고, 루프 함수는 표만 돌립니다(`FrameStep`).
+     */
+    struct Engine::Frame
+    {
+        using Step = FrameStep<Frame>;
+
+        Engine&                           _engine;
+        const FrameViewports*             _pViews{ nullptr };                   ///< `runUpdate` 에만 있다
+        const ViewCameraProviderDelegate* _pSceneViewCameraProvider{ nullptr }; ///< `runUpdate` 에만 있다
+        GameSeconds                       _deltaTime{};                         ///< 이번 걸음의 게임 시간
+        uint32                            _viewWidth{ 0 };                      ///< 게임이 그려지는 픽셀 크기(`Engine::update` 가 정한다)
+        uint32                            _viewHeight{ 0 };
+        SceneTick                         _sceneTick{ SceneTick::Run };
+
+        void         runBegin();
+        GameStepFlow runGameStep();
+        void         runUpdate();
+        void         runEnd();
+
+    private:
+        // 프레임 시작
+        void notifyFrameBegin();
+        void beginInput();
+        void processUIInput();
+        // 게임 걸음마다 — `runGameStep` 과 `runUpdate` 가 같이 쓴다.
+        /**
+         * @brief 걸음 몫(에셋 도착 · 스트리밍 · 씬 전환 · 이벤트)을 돌아야 하면 true 입니다.
+         * @details `Done` 이면 방금 닫은 걸음이 `advanceGameStep` 에서 이미 돌렸다. 씬 틱 없이 한 번 더 돌면 걸음 처리기가 본 상태가 프레임 끝 전에 바뀐다.
+         */
+        bool isGameStepDue() const { return _sceneTick != SceneTick::Done; }
+        /** @brief 결정적 실행이면 걸린 에셋 일을 모두 끝냅니다. */
+        void finishDeterministicAssetJobs();
+        void updateAssetStreaming();
+        void updateSceneTransitions();
+        void processEvents();
+        /** @brief 활성 씬을 한 걸음 틱합니다. 그동안 에셋 로드 관찰자에게 씬 갱신 중임을 알립니다. */
+        void         tickActiveScene();
+        void         tickGameStepScene();
+        GameStepFlow finishGameStep();
+        // 갱신
+        void beginGlyphFrame();
+        void reloadDependentAssets();
+        void collectUnusedAssets();
+        void updateAudio();
+        /**
+         * @brief 활성 씬을 틱합니다. 게임 카메라와 입력이 쓰는 게임 화면 크기를 틱 전에 적고, 미리보기 씬은 활성 씬의 정지 · 재생과 무관하게 돌립니다.
+         * @details 미리보기 씬은 호스트가 이번 프레임에 그려 달라고 한 씬만 틱합니다(`ScenePreviewTick::WhenDrawn`).
+         */
+        void updateScenes();
+        void notifyAfterSceneTick();
+        /** @brief 런타임 UI 를 이번 프레임의 게임 상태로 돌립니다(게임 틱 뒤 · 렌더 패킷 앞). 뷰포트는 게임이 그려지는 화면으로 정합니다. */
+        void updateRuntimeUI();
+        void submitRenderFrame();
+        void completeRuntimeUI();
+        // 프레임 끝
+        void endProfiler();
+        void updateMemoryBudget();
+        void notifyFrameEnd();
+        void endInput();
+        void endDebugDraw();
+    };
+
     Engine::Engine()
         : _coreScope{}
         , _sharedScope{}
@@ -440,169 +505,17 @@ namespace sw
         _steppedDeltaTime       = GameSeconds{};
         // 실제 경과는 호스트가 따로 적는 단계가 아니라 프레임 시작의 인자다 — 적지 않은 호스트가 생길 수 없다.
         engine::getSubsystem<GameTimeScaleSubsystem>().setUnscaledDeltaTime( unscaledDeltaTime );
-        // 관찰자의 프레임 앞 단계(시나리오의 시작 조건 · 가상 입력 붙이기 · 행동 층 단계)는 이 프레임의 입력 재생 전이다.
-        if ( _frameHooks.isBound() )
-            _frameHooks.notifyFrameBegin( makeFrameContext() );
-        if ( _pInputSubsystem != nullptr )
-            _pInputSubsystem->beginFrame( unscaledDeltaTime ); // 장치는 게임 시간과 무관하다 — 배율을 곱하면 정지 동안 진동이 꺼지지 않고 가상 커서가 서며, 슬로 모션에서 길게 누르기 · 누른 순간이 늘어난다
-        // UI 는 게임 틱보다 먼저 입력을 받는다 — UI 가 먹은 행동 · 마우스 버튼은 이번 프레임 폰의 의도에 들지 않는다(플레이어 조종자가 본다).
-        if ( _pEngineUI != nullptr )
-            _pEngineUI->processFrameInput( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() ); // 정지 메뉴의 탐색 반복은 실제 시간
-    }
-
-    void Engine::updateFrameSubsystems( SceneTick sceneTick )
-    {
-        // 글리프 캐시의 프레임 시계 — 래스터화 예산이 프레임마다 되살아나는 유일한 길이다(프로파일러 프레임 수는 꺼지면 늘 0 이다).
-        if ( _pFontSubsystem != nullptr && _pFontSubsystem->isInitialized() )
-            _pFontSubsystem->getGlyphCache().beginFrame();
-        // `Done` 이면 방금 닫은 걸음이 `advanceGameStep` 에서 걸음 몫(에셋 도착 · 스트리밍 · 씬 전환 · 이벤트)을 이미 돌렸다. 씬 틱 없이 한 번 더 돌면 걸음 처리기가 본 상태가 프레임 끝 전에 바뀐다.
-        const bool bStepServicesDue = sceneTick != SceneTick::Done;
-        if ( bStepServicesDue )
-            finishDeterministicAssetJobs();
-        // 품질 · 언어 · 데이터 레이어 태그나 덮어쓰기 층이 바뀌었으면 그 값에 기댄 에셋을 쥔 캐시가 다시 읽는다(틱 밖 — 쥔 쪽은 다음 틱에 새 값을 본다).
-        {
-            SW_PROFILE_SCOPE( "GT.Asset.reloadDependents" );
-            (void)engine::getSubsystem<AssetManager>().reloadComposedDependents();
-            (void)engine::getSubsystem<AssetManager>().collectRetiredAssetVersions(); // 다시 읽기 정리가 남긴 옛 판을 프레임 경계에서 놓는다
-        }
-        {
-            SW_PROFILE_SCOPE( "GT.Asset.collectUnused" );
-            (void)engine::getSubsystem<AssetManager>().collectUnusedAssets( AssetCacheBase::kUnusedGraceFrames ); // 놓인 지 유예 프레임이 지난 에셋을 거둔다
-        }
-        if ( bStepServicesDue )
-            updateStepServices();
-        if ( _pEngineAudio != nullptr )
-        {
-            SW_PROFILE_SCOPE( "GT.Audio.update" );
-            _pEngineAudio->setGamePaused( _bGamePaused != SW_FALSE );
-            _pEngineAudio->update( _frameUnscaledDeltaTime ); // 장치는 게임이 멈춰도 돈다 — 장치 없는 렌더도 같아야 정지 · 에디터에서 오디오 상태가 움직인다
-        }
-    }
-
-    void Engine::finishDeterministicAssetJobs()
-    {
-        // 결정적 실행: 에셋 도착을 게임 걸음에 묶는다. 렌더 스레드가 받은 프레임을 다 끝낸 뒤(그 프레임의 업로드가 이 대기 중 도착한 로드를 집지 않게)
-        // 걸린 에셋 일을 모두 끝낸다 — 그러면 지난 걸음에 요청한 에셋은 늘 이번 걸음의 씬과 렌더가 쓴다.
-        if ( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() == false )
-            return;
-        SW_PROFILE_SCOPE( "GT.Asset.finishPending" );
-        if ( _pEngineRenderer != nullptr )
-            _pEngineRenderer->flushSubmittedPackets();
-        engine::getSubsystem<AssetManager>().finishPendingAssetJobs();
-    }
-
-    void Engine::updateStepServices()
-    {
-        // 결정적 실행이면 `FrameCountLimit` 이 상한을 풀어 끝난 스트리밍 완료를 이번 걸음에 모두 부른다.
-        {
-            SW_PROFILE_SCOPE( "GT.Asset.streamingQueue" );
-            engine::getSubsystem<AssetStreamingQueueSubsystem>().update( FrameCountLimit::fromCount( AssetStreamingQueueSubsystem::kMaxCompletionsPerFrame ) );
-        }
-        if ( _pSceneManager != nullptr )
-        {
-            SW_PROFILE_SCOPE( "GT.Scene.transitions" );
-            _pSceneManager->updateTransitions();
-        }
-        if ( _pEventDispatcher != nullptr )
-        {
-            SW_PROFILE_SCOPE( "GT.Event.process" );
-            _pEventDispatcher->processEvents();
-        }
-    }
-
-    void Engine::tickActiveScene( GameSeconds deltaTime )
-    {
-        if ( _pSceneManager == nullptr )
-            return;
-        IAssetLoadListener* const pLoadListener = engine::findSubsystem<IAssetLoadListener>();
-        if ( pLoadListener != nullptr )
-            pLoadListener->setSceneUpdateActive( true );
-        _pSceneManager->update( deltaTime );
-        if ( pLoadListener != nullptr )
-            pLoadListener->setSceneUpdateActive( false );
+        Frame frame{ *this };
+        frame.runBegin();
     }
 
     GameStepFlow Engine::advanceGameStep( GameSeconds deltaTime )
     {
         if ( _headlessState.isHeadless() )
             return GameStepFlow::Continue;
-        finishDeterministicAssetJobs();
-        updateStepServices();
-        {
-            SW_PROFILE_SCOPE( "GT.Scene.tick" );
-            tickActiveScene( deltaTime );
-        }
-        _steppedDeltaTime += deltaTime;
-        GameTimeScaleSubsystem& timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
-        _steppedFrameEvents.consume( _pInputSubsystem, timeScale );
-        // 걸음 처리기가 프레임을 닫으면 이 걸음이 이 프레임의 마지막이다 — 다음 걸음으로 잇지 않는다(1 배속에서 프레임이 여기서 끝난 것과 같다).
-        if ( timeScale.notifyStepEnded() == GameStepFlow::EndFrame )
-            return GameStepFlow::EndFrame;
-        Scene* const pScene = _pSceneManager != nullptr ? _pSceneManager->getActiveScene() : nullptr;
-        if ( pScene != nullptr && pScene->getObjectManager() != nullptr )
-            pScene->getObjectManager()->continueFrame(); // 다음 걸음은 같은 호스트 프레임이다(카메라 컷)
-        return GameStepFlow::Continue;
-    }
-
-    void Engine::updateScenes( GameSeconds deltaTime, const FrameViewports& views, uint32 vpWidth, uint32 vpHeight, SceneTick sceneTick )
-    {
-        const ViewportTarget& mainOutput = views.getMainOutput();
-        const bool            bTickScene = sceneTick == SceneTick::Run;
-        _sceneDeltaSeconds               = sceneTick == SceneTick::Pause ? GameSeconds{} : _frameDeltaTime; // 모든 걸음의 합 — 디버그 도형의 지속 시간
-        BLOCK( "Scene update" )
-        {
-            SW_PROFILE_SCOPE( "GT.Scene.tick" );
-            // 게임 카메라가 그리는 뷰포트 크기를 틱 전에 적는다 — 픽셀 퍼펙트 카메라가 배율을 고른다(`CameraRegistry::getViewportWidth`).
-            Scene* pTickScene = ( _pSceneManager != nullptr ) ? _pSceneManager->getActiveScene() : nullptr;
-            if ( pTickScene != nullptr && pTickScene->getObjectManager() != nullptr )
-                pTickScene->getObjectManager()->getCameraRegistry().setViewportSize( vpWidth, vpHeight );
-            // 입력의 게임 화면도 같은 값이다(포인터 비율 · 가상 커서 영역). 창 안 위치는 주 출력이 그린 이미지의 위치다(ViewportTarget::_windowX · _windowY, 백버퍼면 0).
-            if ( _pInputSubsystem != nullptr )
-            {
-                _pInputSubsystem->setGameViewRect( InputViewRect{
-                    int2{          mainOutput._windowX,            mainOutput._windowY},
-                    int2{static_cast<int32>( vpWidth ), static_cast<int32>( vpHeight )}
-                } );
-            }
-            if ( bTickScene )
-                tickActiveScene( deltaTime );
-            // 미리보기 씬은 활성 씬의 정지 · 재생과 무관하게 자기 정책으로 돈다(에디터가 멈춘 중에도 애니메이션 창은 돈다).
-            // 틱 여부는 이번 프레임에 그려지는지다 — 렌더 패킷(`RenderPacketBuilder::populateScenePreviews`)과 같은 요청 · 같은 조건(유효한 타깃)으로 고른다.
-            if ( _pSceneManager != nullptr )
-            {
-                SceneKey     arrDrawnSceneKey[kMaxPreviewSceneView]{};
-                uint32       drawnSceneCount = 0;
-                const uint32 requestCount    = MathUtil::min( views._previewViewCount, kMaxPreviewSceneView );
-                for ( uint32 requestIndex = 0; requestIndex < requestCount; ++requestIndex )
-                {
-                    const PreviewSceneView& request = views._arrPreviewView[requestIndex];
-                    if ( request._target.isValid() )
-                        arrDrawnSceneKey[drawnSceneCount++] = request._sceneKey;
-                }
-                // 시간은 실제 경과다 — 게임 시간 배율 · 정지(멈춘 편집기에서는 게임의 로딩 화면이 정지를 쥐어 0)를 곱하면 미리보기가 멈췄다(VFX 미리보기의 입자 0).
-                // 미리보기마다의 배속은 그 씬의 세계 시계(`SceneTimeClocks`)가 곱한다.
-                _pSceneManager->updatePreviewScenes( _frameUnscaledDeltaTime, vector_reference<const SceneKey>( arrDrawnSceneKey, drawnSceneCount ) );
-            }
-        }
-    }
-
-    void Engine::updateRuntimeUI( const ViewportTarget& mainOutput, uint32 vpWidth, uint32 vpHeight )
-    {
-        if ( _pEngineUI == nullptr )
-            return; // UI 를 짓지 않는 구성(전용 서버)
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        const GenericWindow* const       pMainWindow = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
-        EngineUIFrame                    frame{};
-        frame._width         = vpWidth;
-        frame._height        = vpHeight;
-        frame._pointerOrigin = int2{ mainOutput._windowX, mainOutput._windowY };
-        frame._contentScale  = pMainWindow != nullptr ? pMainWindow->getContentScale() : 1.0f;
-        // 플랫폼 안전 여백(노치 · 시스템 바)은 창 전체에 그릴 때만 맞다 — 에디터 게임 뷰(창 안의 이미지)는 창의 여백과 무관하다.
-        const bool bWholeWindow  = pMainWindow != nullptr && pMainWindow->getWidth() == vpWidth && pMainWindow->getHeight() == vpHeight;
-        frame._safeInsets        = bWholeWindow ? pMainWindow->getSafeAreaInsets() : float4{};
-        frame._unscaledDeltaTime = engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime();
-        frame._bGamePaused       = _bGamePaused != SW_FALSE;
-        _pEngineUI->updateFrame( frame );
+        Frame frame{ *this };
+        frame._deltaTime = deltaTime;
+        return frame.runGameStep();
     }
 
     void Engine::update( GameSeconds deltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, SceneTick sceneTick )
@@ -631,32 +544,15 @@ namespace sw
         // 답할 수 없다. 그 답이 없으면 다음 최적화 대상을 고르는 근거도 없다.
         SW_PROFILE_SCOPE( ProfileKey::kGameFrame.c_str() );
 
-        // 프레임 순서가 곧 의미다: 공용 서브시스템 → 씬 틱 → 관찰자 → 런타임 UI → 렌더 패킷.
-        updateFrameSubsystems( sceneTick );
-        updateScenes( deltaTime, views, vpWidth, vpHeight, sceneTick );
-
-        // 게임 걸음이 끝났다 — 관찰자 · UI 는 이번 프레임의 눌림 · 뗌과 실제 경과를 본다.
-        _steppedFrameEvents.restore( _pInputSubsystem, engine::getSubsystem<GameTimeScaleSubsystem>(), _frameUnscaledDeltaTime );
-
-        // 관찰자 훅 `onAfterSceneTick` — 이 프레임의 게임 상태가 정해진 뒤(씬 틱 뒤), 런타임 UI · 렌더 패킷 앞이라는 순서가 뜻이 있다(텔레메트리의 장면별 프레임 시간,
-        // 디버그 HUD 범주의 그리기 — 이번 프레임에 넣은 선이 endFrame 에서 확정된다).
-        if ( _frameHooks.isBound() )
-            _frameHooks.notifyAfterSceneTick( makeFrameContext() );
-
-        // 런타임 UI — 이번 프레임의 게임 상태로 애니메이션 · 스타일 · 레이아웃을 돌린다(게임 틱 뒤 · 렌더 패킷 앞). UI 단위 크기 · 배율 · 안전 영역은
-        // 해상도 규칙과 사용자 배율(gv_uiScale)로 정한다.
-        updateRuntimeUI( mainOutput, vpWidth, vpHeight );
-        if ( _pEngineRenderer != nullptr )
-        {
-            // 그리지 않고 진행하는 고정 걸음(`FrameSkipSubsystem` — 시나리오 `<AdvanceSimulation>`)이면 패킷은 짓되 그리지 않는다. 고정 프레임 시간이 없으면 서비스가 거절한다.
-            FrameSkipSubsystem* const pSimulationOnly = engine::findSubsystem<FrameSkipSubsystem>();
-            const FrameDrawMode       drawMode        = pSimulationOnly != nullptr ? pSimulationOnly->beginFrame( DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ) : FrameDrawMode::Draw;
-            // 렌더 쪽 시계(추가 뷰 갱신 주기)는 실제 경과로 돈다. 게임 시간이면 정지 · 사진 앞 렌더 정착 동안 버린 추가 뷰를 다시 그리지 못한다.
-            _pEngineRenderer->submitFrame( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), views, sceneViewCameraProvider, drawMode );
-        }
-        // 패킷 빌더가 캔버스 앞에서 이미 합류한다. 렌더러가 없거나 패킷을 내지 않은 프레임도 UI 그리기를 프레임 밖으로 넘기지 않는다.
-        if ( _pEngineUI != nullptr )
-            _pEngineUI->completeFrame();
+        _sceneDeltaSeconds = sceneTick == SceneTick::Pause ? GameSeconds{} : _frameDeltaTime; // 모든 걸음의 합 — 디버그 도형의 지속 시간
+        Frame frame{ *this };
+        frame._pViews                   = &views;
+        frame._pSceneViewCameraProvider = &sceneViewCameraProvider;
+        frame._deltaTime                = deltaTime;
+        frame._viewWidth                = vpWidth;
+        frame._viewHeight               = vpHeight;
+        frame._sceneTick                = sceneTick;
+        frame.runUpdate();
     }
 
     void Engine::update( GameSeconds deltaTime, SceneTick sceneTick )
@@ -666,41 +562,318 @@ namespace sw
 
     void Engine::endFrame()
     {
+        Frame frame{ *this };
+        frame.runEnd();
+    }
+
+    void Engine::Frame::runBegin()
+    {
+        static constexpr Step kArrStep[] = {
+            Step::of<MemoryTag::EngineMisc>( &Frame::notifyFrameBegin ),
+            Step::of<InputSubsystem::kSubsystemMemoryTag>( &Frame::beginInput ),
+            Step::of<MemoryTag::UI>( &Frame::processUIInput ), // UI 는 게임 틱보다 먼저 입력을 받는다 — UI 가 먹은 행동 · 마우스 버튼은 이번 프레임 폰의 의도에 들지 않는다(플레이어 조종자가 본다)
+        };
+        (void)Step::run( *this, kArrStep );
+    }
+
+    GameStepFlow Engine::Frame::runGameStep()
+    {
+        static constexpr Step kArrStep[] = {
+            Step::of<AssetManager::kSubsystemMemoryTag>( &Frame::finishDeterministicAssetJobs ),
+            Step::of<AssetStreamingQueueSubsystem::kSubsystemMemoryTag>( &Frame::updateAssetStreaming ),
+            Step::of<SceneSubsystem::kSubsystemMemoryTag>( &Frame::updateSceneTransitions ),
+            Step::of<EventDispatcherSubsystem::kSubsystemMemoryTag>( &Frame::processEvents ),
+            Step::of<SceneSubsystem::kSubsystemMemoryTag>( &Frame::tickGameStepScene ),
+            Step::of<MemoryTag::EngineMisc>( &Frame::finishGameStep ),
+        };
+        return Step::run( *this, kArrStep );
+    }
+
+    void Engine::Frame::runUpdate()
+    {
+        // 프레임 순서가 곧 의미다: 공용 서브시스템 → 씬 틱 → 관찰자 → 런타임 UI → 렌더 패킷.
+        static constexpr Step kArrStep[] = {
+            Step::of<FontSubsystem::kSubsystemMemoryTag>( &Frame::beginGlyphFrame ),
+            Step::of<AssetManager::kSubsystemMemoryTag>( &Frame::finishDeterministicAssetJobs ),
+            Step::of<AssetManager::kSubsystemMemoryTag>( &Frame::reloadDependentAssets ),
+            Step::of<AssetManager::kSubsystemMemoryTag>( &Frame::collectUnusedAssets ),
+            Step::of<AssetStreamingQueueSubsystem::kSubsystemMemoryTag>( &Frame::updateAssetStreaming ),
+            Step::of<SceneSubsystem::kSubsystemMemoryTag>( &Frame::updateSceneTransitions ),
+            Step::of<EventDispatcherSubsystem::kSubsystemMemoryTag>( &Frame::processEvents ),
+            Step::of<MemoryTag::Audio>( &Frame::updateAudio ),
+            Step::of<SceneSubsystem::kSubsystemMemoryTag>( &Frame::updateScenes ),
+            Step::of<MemoryTag::EngineMisc>( &Frame::notifyAfterSceneTick ),
+            Step::of<MemoryTag::UI>( &Frame::updateRuntimeUI ),
+            Step::of<MemoryTag::RenderCPU>( &Frame::submitRenderFrame ),
+            Step::of<MemoryTag::UI>( &Frame::completeRuntimeUI ),
+        };
+        (void)Step::run( *this, kArrStep );
+    }
+
+    void Engine::Frame::runEnd()
+    {
+        static constexpr Step kArrStep[] = {
+            Step::of<FrameProfilerSubsystem::kSubsystemMemoryTag>( &Frame::endProfiler ),
+            Step::of<MemoryBudgetSubsystem::kSubsystemMemoryTag>( &Frame::updateMemoryBudget ),
+            Step::of<MemoryTag::EngineMisc>( &Frame::notifyFrameEnd ),
+            Step::of<InputSubsystem::kSubsystemMemoryTag>( &Frame::endInput ),
+            Step::of<MemoryTag::RenderCPU>( &Frame::endDebugDraw ),
+        };
+        (void)Step::run( *this, kArrStep );
+    }
+
+    void Engine::Frame::notifyFrameBegin()
+    {
+        // 관찰자의 프레임 앞 단계(시나리오의 시작 조건 · 가상 입력 붙이기 · 행동 층 단계)는 이 프레임의 입력 재생 전이다.
+        if ( _engine._frameHooks.isBound() )
+            _engine._frameHooks.notifyFrameBegin( _engine.makeFrameContext() );
+    }
+
+    void Engine::Frame::beginInput()
+    {
+        if ( _engine._pInputSubsystem != nullptr )
+            _engine._pInputSubsystem->beginFrame( _engine._frameUnscaledDeltaTime ); // 장치는 게임 시간과 무관하다 — 배율을 곱하면 정지 동안 진동이 꺼지지 않고 가상 커서가 서며, 슬로 모션에서 길게 누르기 · 누른 순간이 늘어난다
+    }
+
+    void Engine::Frame::processUIInput()
+    {
+        if ( _engine._pEngineUI != nullptr )
+            _engine._pEngineUI->processFrameInput( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() ); // 정지 메뉴의 탐색 반복은 실제 시간
+    }
+
+    void Engine::Frame::finishDeterministicAssetJobs()
+    {
+        // 결정적 실행: 에셋 도착을 게임 걸음에 묶는다. 렌더 스레드가 받은 프레임을 다 끝낸 뒤(그 프레임의 업로드가 이 대기 중 도착한 로드를 집지 않게)
+        // 걸린 에셋 일을 모두 끝낸다 — 그러면 지난 걸음에 요청한 에셋은 늘 이번 걸음의 씬과 렌더가 쓴다.
+        if ( isGameStepDue() == false || DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() == false )
+            return;
+        SW_PROFILE_SCOPE( "GT.Asset.finishPending" );
+        if ( _engine._pEngineRenderer != nullptr )
+            _engine._pEngineRenderer->flushSubmittedPackets();
+        engine::getSubsystem<AssetManager>().finishPendingAssetJobs();
+    }
+
+    void Engine::Frame::updateAssetStreaming()
+    {
+        if ( isGameStepDue() == false )
+            return;
+        // 결정적 실행이면 `FrameCountLimit` 이 상한을 풀어 끝난 스트리밍 완료를 이번 걸음에 모두 부른다.
+        SW_PROFILE_SCOPE( "GT.Asset.streamingQueue" );
+        engine::getSubsystem<AssetStreamingQueueSubsystem>().update( FrameCountLimit::fromCount( AssetStreamingQueueSubsystem::kMaxCompletionsPerFrame ) );
+    }
+
+    void Engine::Frame::updateSceneTransitions()
+    {
+        if ( isGameStepDue() == false || _engine._pSceneManager == nullptr )
+            return;
+        SW_PROFILE_SCOPE( "GT.Scene.transitions" );
+        _engine._pSceneManager->updateTransitions();
+    }
+
+    void Engine::Frame::processEvents()
+    {
+        if ( isGameStepDue() == false || _engine._pEventDispatcher == nullptr )
+            return;
+        SW_PROFILE_SCOPE( "GT.Event.process" );
+        _engine._pEventDispatcher->processEvents();
+    }
+
+    void Engine::Frame::tickActiveScene()
+    {
+        if ( _engine._pSceneManager == nullptr )
+            return;
+        IAssetLoadListener* const pLoadListener = engine::findSubsystem<IAssetLoadListener>();
+        if ( pLoadListener != nullptr )
+            pLoadListener->setSceneUpdateActive( true );
+        _engine._pSceneManager->update( _deltaTime );
+        if ( pLoadListener != nullptr )
+            pLoadListener->setSceneUpdateActive( false );
+    }
+
+    void Engine::Frame::tickGameStepScene()
+    {
+        SW_PROFILE_SCOPE( "GT.Scene.tick" );
+        tickActiveScene();
+    }
+
+    GameStepFlow Engine::Frame::finishGameStep()
+    {
+        _engine._steppedDeltaTime += _deltaTime;
+        GameTimeScaleSubsystem& timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
+        _engine._steppedFrameEvents.consume( _engine._pInputSubsystem, timeScale );
+        // 걸음 처리기가 프레임을 닫으면 이 걸음이 이 프레임의 마지막이다 — 다음 걸음으로 잇지 않는다(1 배속에서 프레임이 여기서 끝난 것과 같다).
+        if ( timeScale.notifyStepEnded() == GameStepFlow::EndFrame )
+            return GameStepFlow::EndFrame;
+        Scene* const pScene = _engine._pSceneManager != nullptr ? _engine._pSceneManager->getActiveScene() : nullptr;
+        if ( pScene != nullptr && pScene->getObjectManager() != nullptr )
+            pScene->getObjectManager()->continueFrame(); // 다음 걸음은 같은 호스트 프레임이다(카메라 컷)
+        return GameStepFlow::Continue;
+    }
+
+    void Engine::Frame::beginGlyphFrame()
+    {
+        // 글리프 캐시의 프레임 시계 — 래스터화 예산이 프레임마다 되살아나는 유일한 길이다(프로파일러 프레임 수는 꺼지면 늘 0 이다).
+        if ( _engine._pFontSubsystem != nullptr && _engine._pFontSubsystem->isInitialized() )
+            _engine._pFontSubsystem->getGlyphCache().beginFrame();
+    }
+
+    void Engine::Frame::reloadDependentAssets()
+    {
+        // 품질 · 언어 · 데이터 레이어 태그나 덮어쓰기 층이 바뀌었으면 그 값에 기댄 에셋을 쥔 캐시가 다시 읽는다(틱 밖 — 쥔 쪽은 다음 틱에 새 값을 본다).
+        SW_PROFILE_SCOPE( "GT.Asset.reloadDependents" );
+        AssetManager& assetManager = engine::getSubsystem<AssetManager>();
+        (void)assetManager.reloadComposedDependents();
+        (void)assetManager.collectRetiredAssetVersions(); // 다시 읽기 정리가 남긴 옛 판을 프레임 경계에서 놓는다
+    }
+
+    void Engine::Frame::collectUnusedAssets()
+    {
+        SW_PROFILE_SCOPE( "GT.Asset.collectUnused" );
+        (void)engine::getSubsystem<AssetManager>().collectUnusedAssets( AssetCacheBase::kUnusedGraceFrames ); // 놓인 지 유예 프레임이 지난 에셋을 거둔다
+    }
+
+    void Engine::Frame::updateAudio()
+    {
+        if ( _engine._pEngineAudio == nullptr )
+            return;
+        SW_PROFILE_SCOPE( "GT.Audio.update" );
+        _engine._pEngineAudio->setGamePaused( _engine._bGamePaused != SW_FALSE );
+        _engine._pEngineAudio->update( _engine._frameUnscaledDeltaTime ); // 장치는 게임이 멈춰도 돈다 — 장치 없는 렌더도 같아야 정지 · 에디터에서 오디오 상태가 움직인다
+    }
+
+    void Engine::Frame::updateScenes()
+    {
+        SW_PROFILE_SCOPE( "GT.Scene.tick" );
+        SceneSubsystem* const pSceneManager = _engine._pSceneManager;
+        // 게임 카메라가 그리는 뷰포트 크기를 틱 전에 적는다 — 픽셀 퍼펙트 카메라가 배율을 고른다(`CameraRegistry::getViewportWidth`).
+        Scene* const pTickScene = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
+        if ( pTickScene != nullptr && pTickScene->getObjectManager() != nullptr )
+            pTickScene->getObjectManager()->getCameraRegistry().setViewportSize( _viewWidth, _viewHeight );
+        // 입력의 게임 화면도 같은 값이다(포인터 비율 · 가상 커서 영역). 창 안 위치는 주 출력이 그린 이미지의 위치다(ViewportTarget::_windowX · _windowY, 백버퍼면 0).
+        if ( _engine._pInputSubsystem != nullptr )
         {
-            // 작업 시스템 대기 계기 — 이 프레임의 합류 대기 · 잠들기 몫(측정 먼저: 묶음 제출 · 우선순위 레인을 정하기 전의 근거). 카운터 창을 닫기 전에 더한다.
-            const TaskSubsystem::WaitStats taskWait = engine::getSubsystem<TaskSubsystem>().takeWaitStats();
-            SW_PROFILE_COUNT( "Task.Join.waits", taskWait._joinWaitCount );
-            SW_PROFILE_COUNT( "Task.Join.waitMicros", taskWait._joinWaitNanos / static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond ) );
-            SW_PROFILE_COUNT( "Task.Join.parks", taskWait._joinParkCount );
-            SW_PROFILE_COUNT( "Task.Idle.parks", taskWait._idleParkCount );
+            const ViewportTarget& mainOutput = _pViews->getMainOutput();
+            _engine._pInputSubsystem->setGameViewRect( InputViewRect{
+                int2{             mainOutput._windowX,               mainOutput._windowY},
+                int2{static_cast<int32>( _viewWidth ), static_cast<int32>( _viewHeight )}
+            } );
         }
+        if ( _sceneTick == SceneTick::Run )
+            tickActiveScene();
+        if ( pSceneManager == nullptr )
+            return;
+        // 미리보기 씬은 활성 씬의 정지 · 재생과 무관하게 자기 정책으로 돈다(에디터가 멈춘 중에도 애니메이션 창은 돈다).
+        // 틱 여부는 이번 프레임에 그려지는지다 — 렌더 패킷(`RenderPacketBuilder::populateScenePreviews`)과 같은 요청 · 같은 조건(유효한 타깃)으로 고른다.
+        SceneKey     arrDrawnSceneKey[kMaxPreviewSceneView]{};
+        uint32       drawnSceneCount = 0;
+        const uint32 requestCount    = MathUtil::min( _pViews->_previewViewCount, kMaxPreviewSceneView );
+        for ( uint32 requestIndex = 0; requestIndex < requestCount; ++requestIndex )
+        {
+            const PreviewSceneView& request = _pViews->_arrPreviewView[requestIndex];
+            if ( request._target.isValid() )
+                arrDrawnSceneKey[drawnSceneCount++] = request._sceneKey;
+        }
+        // 시간은 실제 경과다 — 게임 시간 배율 · 정지(멈춘 편집기에서는 게임의 로딩 화면이 정지를 쥐어 0)를 곱하면 미리보기가 멈췄다(VFX 미리보기의 입자 0).
+        // 미리보기마다의 배속은 그 씬의 세계 시계(`SceneTimeClocks`)가 곱한다.
+        pSceneManager->updatePreviewScenes( _engine._frameUnscaledDeltaTime, vector_reference<const SceneKey>( arrDrawnSceneKey, drawnSceneCount ) );
+    }
+
+    void Engine::Frame::notifyAfterSceneTick()
+    {
+        // 게임 걸음이 끝났다 — 관찰자 · UI 는 이번 프레임의 눌림 · 뗌과 실제 경과를 본다.
+        _engine._steppedFrameEvents.restore( _engine._pInputSubsystem, engine::getSubsystem<GameTimeScaleSubsystem>(), _engine._frameUnscaledDeltaTime );
+        // 관찰자 훅 `onAfterSceneTick` — 이 프레임의 게임 상태가 정해진 뒤(씬 틱 뒤), 런타임 UI · 렌더 패킷 앞이라는 순서가 뜻이 있다(텔레메트리의 장면별 프레임 시간,
+        // 디버그 HUD 범주의 그리기 — 이번 프레임에 넣은 선이 endFrame 에서 확정된다).
+        if ( _engine._frameHooks.isBound() )
+            _engine._frameHooks.notifyAfterSceneTick( _engine.makeFrameContext() );
+    }
+
+    void Engine::Frame::updateRuntimeUI()
+    {
+        if ( _engine._pEngineUI == nullptr )
+            return; // UI 를 짓지 않는 구성(전용 서버)
+        // UI 단위 크기 · 배율 · 안전 영역은 해상도 규칙과 사용자 배율(gv_uiScale)로 정한다.
+        const ViewportTarget&            mainOutput  = _pViews->getMainOutput();
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        const GenericWindow* const       pMainWindow = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        EngineUIFrame                    frame{};
+        frame._width         = _viewWidth;
+        frame._height        = _viewHeight;
+        frame._pointerOrigin = int2{ mainOutput._windowX, mainOutput._windowY };
+        frame._contentScale  = pMainWindow != nullptr ? pMainWindow->getContentScale() : 1.0f;
+        // 플랫폼 안전 여백(노치 · 시스템 바)은 창 전체에 그릴 때만 맞다 — 에디터 게임 뷰(창 안의 이미지)는 창의 여백과 무관하다.
+        const bool bWholeWindow  = pMainWindow != nullptr && pMainWindow->getWidth() == _viewWidth && pMainWindow->getHeight() == _viewHeight;
+        frame._safeInsets        = bWholeWindow ? pMainWindow->getSafeAreaInsets() : float4{};
+        frame._unscaledDeltaTime = engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime();
+        frame._bGamePaused       = _engine._bGamePaused != SW_FALSE;
+        _engine._pEngineUI->updateFrame( frame );
+    }
+
+    void Engine::Frame::submitRenderFrame()
+    {
+        if ( _engine._pEngineRenderer == nullptr )
+            return;
+        // 그리지 않고 진행하는 고정 걸음(`FrameSkipSubsystem` — 시나리오 `<AdvanceSimulation>`)이면 패킷은 짓되 그리지 않는다. 고정 프레임 시간이 없으면 서비스가 거절한다.
+        FrameSkipSubsystem* const pSimulationOnly = engine::findSubsystem<FrameSkipSubsystem>();
+        const FrameDrawMode       drawMode        = pSimulationOnly != nullptr ? pSimulationOnly->beginFrame( DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ) : FrameDrawMode::Draw;
+        // 렌더 쪽 시계(추가 뷰 갱신 주기)는 실제 경과로 돈다. 게임 시간이면 정지 · 사진 앞 렌더 정착 동안 버린 추가 뷰를 다시 그리지 못한다.
+        _engine._pEngineRenderer->submitFrame( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), *_pViews, *_pSceneViewCameraProvider, drawMode );
+    }
+
+    void Engine::Frame::completeRuntimeUI()
+    {
+        // 패킷 빌더가 캔버스 앞에서 이미 합류한다. 렌더러가 없거나 패킷을 내지 않은 프레임도 UI 그리기를 프레임 밖으로 넘기지 않는다.
+        if ( _engine._pEngineUI != nullptr )
+            _engine._pEngineUI->completeFrame();
+    }
+
+    void Engine::Frame::endProfiler()
+    {
+        // 작업 시스템 대기 계기 — 이 프레임의 합류 대기 · 잠들기 몫(측정 먼저: 묶음 제출 · 우선순위 레인을 정하기 전의 근거). 카운터 창을 닫기 전에 더한다.
+        const TaskSubsystem::WaitStats taskWait = engine::getSubsystem<TaskSubsystem>().takeWaitStats();
+        SW_PROFILE_COUNT( "Task.Join.waits", taskWait._joinWaitCount );
+        SW_PROFILE_COUNT( "Task.Join.waitMicros", taskWait._joinWaitNanos / static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond ) );
+        SW_PROFILE_COUNT( "Task.Join.parks", taskWait._joinParkCount );
+        SW_PROFILE_COUNT( "Task.Idle.parks", taskWait._idleParkCount );
         engine::getSubsystem<FrameProfilerSubsystem>().endFrame();
         // 외부 프로파일러(Tracy)의 주 프레임 경계 — 게임 스레드 프레임이다.
         IProfilerBackend* pProfilerBackend = ProfilerBackend::getActiveBackend();
         if ( pProfilerBackend != nullptr )
             pProfilerBackend->markFrame( nullptr );
+    }
 
-        if ( _pMemoryBudget != nullptr )
-            _pMemoryBudget->onFrameEnd();
+    void Engine::Frame::updateMemoryBudget()
+    {
+        if ( _engine._pMemoryBudget != nullptr )
+            _engine._pMemoryBudget->onFrameEnd();
+    }
 
+    void Engine::Frame::notifyFrameEnd()
+    {
         // 관찰자의 프레임 뒤 단계(시나리오의 단언 · 환경 단계)는 씬 틱 · 렌더 제출 뒤, 입력 프레임을 닫기 전이다(그 프레임의 눌림 엣지가 아직 보인다).
         // 모든 관찰자를 부른다(멈추지 않는다). 여럿이 코드를 내면 처음 것의 코드다(`QuitRequestSubsystem::request` 는 처음 요청만 받는다).
-        if ( _frameHooks.isBound() )
-        {
-            const EngineFrameExit observerExitCode = _frameHooks.notifyFrameEnd( makeFrameContext() );
-            if ( observerExitCode.has_value() )
-                _pQuitRequest->request( *observerExitCode );
-        }
-        if ( _pInputSubsystem != nullptr )
-            _pInputSubsystem->endFrame();
+        if ( _engine._frameHooks.isBound() == false )
+            return;
+        const EngineFrameExit observerExitCode = _engine._frameHooks.notifyFrameEnd( _engine.makeFrameContext() );
+        if ( observerExitCode.has_value() )
+            _engine._pQuitRequest->request( *observerExitCode );
+    }
+
+    void Engine::Frame::endInput()
+    {
+        if ( _engine._pInputSubsystem != nullptr )
+            _engine._pInputSubsystem->endFrame();
+    }
+
+    void Engine::Frame::endDebugDraw()
+    {
         // 이번 프레임에 넣은 디버그 도형을 보이는 목록으로 확정하고, 씬이 흘린 시간만큼 지속 시간을 줄인다(일시정지면 그대로 남는다).
         // 큐 · 기록은 개발 도구가 건다 — 배포 구성은 칸이 비어 아무것도 하지 않는다.
         if ( IDebugDrawQueue* const pDebugDraw = engine::findSubsystem<IDebugDrawQueue>() )
-            pDebugDraw->endFrame( _sceneDeltaSeconds );
+            pDebugDraw->endFrame( _engine._sceneDeltaSeconds );
         if ( IVisualLogger* const pVisualLogger = engine::findSubsystem<IVisualLogger>() )
             pVisualLogger->endFrame();
     }
-
     RenderThread* Engine::getRenderThread() const
     {
         return _pEngineRenderer != nullptr ? _pEngineRenderer->findRenderThread() : nullptr;

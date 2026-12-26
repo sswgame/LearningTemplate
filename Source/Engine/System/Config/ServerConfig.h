@@ -96,7 +96,7 @@ namespace sw
         /** @brief 크래시 문맥 파일 끝에 싣는 최근 틱 수입니다. 문맥 파일 버퍼 8KB 안이어야 한다(한 줄 70 바이트쯤 — 예 40). */
         PROPERTY( Required, Min = 0, Max = 100 )
         int32 _crashTailTicks{ 0 };
-        /** @brief 서버 루프가 이만큼(밀리초) 틱을 돌지 못하면 `/healthz` 가 살아 있지 않음으로 답합니다(예 10000). */
+        /** @brief 서버 루프가 이만큼(밀리초) 틱을 돌지 못하면 `/healthz` 가 살아 있지 않음으로 답합니다(예 10000). systemd 유닛의 `WatchdogSec`(`Scripts/packaging/server_image.py`)도 이 값에서 나온다. */
         PROPERTY( Required, Min = 100, Max = 600000, Units = ms )
         Duration _livenessTimeout{};
     };

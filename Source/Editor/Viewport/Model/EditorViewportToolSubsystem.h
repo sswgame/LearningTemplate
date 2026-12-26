@@ -33,7 +33,7 @@ namespace sw::editor
     class EditorViewportToolSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorViewportToolSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorViewportToolSubsystem", MemoryTag::Editor );
 
         EditorViewportToolSubsystem();
         ~EditorViewportToolSubsystem() override;

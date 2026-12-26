@@ -83,11 +83,10 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 기록
-        SW_SUBSYSTEM_NAME( "VisualLoggerSubsystem" );
+        SW_SUBSYSTEM_NAME( "VisualLoggerSubsystem", MemoryTag::RenderCPU );
         /** @brief 용량(기록 수)입니다. 프레임마다 수십 개를 적는 AI 몇 마리를 몇 분 동안 담는 크기다. */
         static constexpr uint32     kCapacity = 20000;
         static constexpr FormatDesc kFileFormat{ "SWVL" };
-        static constexpr MemoryTag  kSubsystemMemoryTag = MemoryTag::RenderCPU;
 
         VisualLoggerSubsystem();
 

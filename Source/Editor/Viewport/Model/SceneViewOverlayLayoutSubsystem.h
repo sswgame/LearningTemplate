@@ -42,7 +42,7 @@ namespace sw::editor
     class SceneViewOverlayLayoutSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "SceneViewOverlayLayoutSubsystem" );
+        SW_SUBSYSTEM_NAME( "SceneViewOverlayLayoutSubsystem", MemoryTag::Editor );
         static constexpr const utf8* kFileName = "ViewportOverlays.json";
 
         /** @brief 씬 뷰의 바 넷(등록 · 메뉴 순)입니다. */

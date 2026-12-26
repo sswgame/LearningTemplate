@@ -7,6 +7,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
+
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 
 namespace sw
@@ -138,6 +140,9 @@ namespace sw
 
     int32 PasswordHashQueue::pollCompletions( vector<PasswordHashCompletion>& outListCompletion )
     {
+        // 고정 걸음 실행은 시뮬레이션 시각이 벽시계보다 앞서 간다. 도는 해시를 이 걸음에서 끝내지 않으면 로그인 하나에 드는 시뮬레이션 시간이 기계 속도에 달린다.
+        if ( _runningCount > 0 && DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() > Duration::zero() )
+            _pTaskManager->waitTaskGroup( _stage, "PasswordHashQueue::pollCompletions" );
         vector<HashJob*> listFinished;
         _finishedQueue.takeAll( listFinished );
         for ( HashJob* pFinished : listFinished )

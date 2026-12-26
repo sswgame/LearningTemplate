@@ -51,7 +51,7 @@ namespace sw::editor
         for ( uint32 index = scope.getSubsystemCount(); index-- > 0; )
         {
             Subsystem& subsystem = scope.getSubsystem( index );
-            SW_ASSERT( subsystem.getSubsystemMemoryTag() == kSubsystemMemoryTag ); // 에디터 범위의 소유물은 모두 EditorSubsystem 이다
+            SW_ASSERT( subsystem.getSubsystemMemoryTag() == MemoryTag::Editor ); // 에디터 범위의 소유물은 모두 EditorSubsystem 이다
             static_cast<EditorSubsystem&>( subsystem ).resetToFreshEditor();
         }
     }

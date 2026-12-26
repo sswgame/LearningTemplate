@@ -1,0 +1,397 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  종루 미니게임(maps/belfry_run) — 종이 멎은 탑을 두 구역 올라 꼭대기의 종지기를 쓰러뜨리는 판. 방 갈림길 · 축복 · 음식 · 구출한 이웃의 시설을 쓴다.
+  방은 글자 하나가 1 m 이고 31 x 10 칸이 화면 하나다. 서 있는 몸의 가운데는 딛는 면 + 0.45 라 적의 y 도 그 값이다(적은 떨어지지 않는다).
+  축복 · 음식의 강화 · 시설이 파는 강화는 belfry_run.runupgrades.xml, 콤보는 belfry_run.moves.xml 이다.
+-->
+<ActionPlatformer>
+	<!-- 공중에서 한 번 더 뛴다(extraJumpCount) -->
+	<Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="45" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="1" airDashCount="1" wallJump="true"/>
+	<Grading time="1" hits="1" collect="0">
+		<Grade id="S" min="85"/>
+		<Grade id="A" min="60"/>
+		<Grade id="B" min="0"/>
+	</Grading>
+	<Stage id="belfry" name="Silent Belfry" parTime="600" lives="1" hitTolerance="15">
+		<Respawn>
+			<Policy kind="NearestSpawnPoint"/>
+		</Respawn>
+	</Stage>
+	<!-- 적 패턴. moveX 는 플레이어 쪽이 양수, 60 프레임이 1 초다. 때리기 전에 멈칫하는 상태(rear · raise)가 피할 틈이다 -->
+	<Pattern id="hung_lamp" start="hang">
+		<State id="hang"/>
+	</Pattern>
+	<Pattern id="crawler" start="sleep">
+		<State id="sleep" near="8" onNear="creep"/>
+		<State id="creep" moveX="1" near="1.1" onNear="rear" onHit="flinch"/>
+		<State id="rear" frames="20" next="bite" onHit="flinch"/>
+		<State id="bite" attack="true" frames="12" next="rest"/>
+		<State id="rest" frames="45" next="creep" onHit="flinch"/>
+		<State id="flinch" moveX="-0.6" frames="14" next="creep"/>
+	</Pattern>
+	<Pattern id="slinger" start="watch">
+		<State id="watch" near="11" onNear="aim"/>
+		<State id="aim" frames="45" next="throw" onHit="flinch"/>
+		<State id="throw" fire="true" fireSpeed="7" frames="80" next="aim" onHit="flinch"/>
+		<State id="flinch" frames="20" next="aim"/>
+	</Pattern>
+	<!-- 날아다니는 것은 놓인 높이에 떠서 옆으로만 움직인다 -->
+	<Pattern id="gloomwing" start="roost">
+		<State id="roost" near="6" onNear="glide"/>
+		<State id="glide" moveX="1" near="1" onNear="nip" onHit="flinch"/>
+		<State id="nip" attack="true" frames="10" next="retreat"/>
+		<State id="retreat" moveX="-1" frames="50" next="glide" onHit="flinch"/>
+		<State id="flinch" moveX="-1" frames="20" next="glide"/>
+	</Pattern>
+	<Pattern id="bell_guard" start="stand">
+		<State id="stand" near="9" onNear="march"/>
+		<State id="march" moveX="0.6" near="1.15" onNear="raise"/>
+		<State id="raise" frames="32" next="smash"/>
+		<State id="smash" attack="true" frames="14" next="recover"/>
+		<State id="recover" frames="60" next="march"/>
+	</Pattern>
+	<Pattern id="acolyte" start="pray">
+		<State id="pray" near="10" onNear="chant"/>
+		<State id="chant" frames="50" next="spark" near="3" onNear="flee" onHit="flee"/>
+		<State id="spark" fire="true" fireSpeed="5" frames="26" next="spark_again"/>
+		<State id="spark_again" fire="true" fireSpeed="8" frames="70" next="chant" onHit="flee"/>
+		<State id="flee" moveX="-1" frames="35" next="chant"/>
+	</Pattern>
+	<!-- 첫 구역의 끝: 장부 관리인. 절반 아래에서 던지기를 섞어 몰아친다 -->
+	<Pattern id="steward" start="count">
+		<State id="count" near="16" onNear="walk"/>
+		<State id="walk" moveX="0.7" frames="110" next="toss" near="1.15" onNear="raise"/>
+		<State id="raise" frames="28" next="slam"/>
+		<State id="slam" attack="true" frames="14" next="gloat"/>
+		<State id="gloat" frames="55" next="walk"/>
+		<State id="toss" fire="true" fireSpeed="8" frames="40" next="walk"/>
+		<State id="collect" moveX="1.0" frames="50" next="toss_twice" near="1.15" onNear="quick_raise"/>
+		<State id="quick_raise" frames="16" next="quick_slam"/>
+		<State id="quick_slam" attack="true" frames="14" next="toss_twice"/>
+		<State id="toss_twice" fire="true" fireSpeed="10" frames="22" next="toss_last"/>
+		<State id="toss_last" fire="true" fireSpeed="7" frames="45" next="collect"/>
+		<Phase below="0.5" start="collect"/>
+	</Pattern>
+	<!-- 꼭대기: 종지기. 걸어와 치고 → 물러서며 던지고 → 마지막에는 쉬지 않고 울린다 -->
+	<Pattern id="bellkeeper" start="hang">
+		<State id="hang" near="18" onNear="stalk"/>
+		<State id="stalk" moveX="0.8" frames="120" next="ring" near="1.15" onNear="raise"/>
+		<State id="raise" frames="30" next="toll"/>
+		<State id="toll" attack="true" frames="16" next="sway"/>
+		<State id="sway" frames="50" next="stalk"/>
+		<State id="ring" fire="true" fireSpeed="7" frames="50" next="stalk"/>
+		<State id="step_back" moveX="-0.8" frames="40" next="ring_low"/>
+		<State id="ring_low" fire="true" fireSpeed="6" frames="24" next="ring_high"/>
+		<State id="ring_high" fire="true" fireSpeed="10" frames="40" next="lunge"/>
+		<State id="lunge" moveX="1" frames="70" next="step_back" near="1.15" onNear="quick_raise"/>
+		<State id="quick_raise" frames="18" next="quick_toll"/>
+		<State id="quick_toll" attack="true" frames="16" next="step_back"/>
+		<State id="frenzy" moveX="1" frames="40" next="peal" near="1.15" onNear="last_raise"/>
+		<State id="last_raise" frames="14" next="last_toll"/>
+		<State id="last_toll" attack="true" frames="12" next="peal"/>
+		<State id="peal" fire="true" fireSpeed="9" frames="26" next="frenzy"/>
+		<Phase below="0.65" start="step_back"/>
+		<Phase below="0.3" start="frenzy"/>
+	</Pattern>
+	<Spell id="wick_dart" name="Wick Dart" kind="Bolt" damage="3" mana="2" range="12"/>
+	<Spell id="peal" name="Peal" kind="Nova" damage="2" mana="3" range="5"/>
+	<Spell id="hand_chime" name="Hand Chime" kind="Nova" damage="1" mana="1" range="3.5"/>
+	<!-- 배부름 한도(100)와 방마다 꺼지는 25 때문에 다 먹을 수 없다 — 큰 음식 하나와 작은 음식 둘을 견주게 한다 -->
+	<Food id="black_bread" name="Black Bread" satiety="35" heal="3"/>
+	<Food id="onion_soup" name="Onion Soup" satiety="50" heal="4" upgrade="warm_belly"/>
+	<Food id="salted_ham" name="Salted Ham" satiety="65" heal="2" upgrade="strong_arm"/>
+	<Food id="honey_cake" name="Honey Cake" satiety="45" heal="2" upgrade="clear_voice"/>
+	<!-- 첫 방: 머리 위에 매달린 등은 앞으로 휘둘러서는 닿지 않는다 — 위로 겨누는 법을 여기서 배운다 -->
+	<Room id="gate" kind="Gate" startX="1.5" startY="1.6">
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#...........-----.............#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="###############################"/>
+		<Enemy pattern="hung_lamp" x="8.5" y="2.9" health="1"/>
+		<Enemy pattern="crawler" x="21" y="1.45" health="3"/>
+	</Room>
+	<!-- 층계참 · 들보: 적은 입구 뒤에 조각 셋을 섞어 붙인다. 폭 6 + 8 x 3 + 벽 1 = 31 칸이 화면 하나다 -->
+	<Room id="stairwell" kind="Stairwell" startX="1.5" startY="1.6" piecePool="lower" pieceCount="3">
+		<Row tiles="#....."/>
+		<Row tiles="#....."/>
+		<Row tiles="#....."/>
+		<Row tiles="#....."/>
+		<Row tiles="#....."/>
+		<Row tiles="#....."/>
+		<Row tiles="#....."/>
+		<Row tiles="#....."/>
+		<Row tiles="#....."/>
+		<Row tiles="######"/>
+	</Room>
+	<Room id="rafters" kind="Rafters" startX="1.5" startY="1.6" piecePool="upper" pieceCount="3">
+		<Row tiles="#....."/>
+		<Row tiles="#....."/>
+		<Row tiles="#....."/>
+		<Row tiles="#....."/>
+		<Row tiles="#....."/>
+		<Row tiles="#....."/>
+		<Row tiles="#....."/>
+		<Row tiles="#....."/>
+		<Row tiles="#....."/>
+		<Row tiles="######"/>
+	</Room>
+	<!-- 부엌: 지나면 음식 하나를 받는다 -->
+	<Room id="scullery" kind="Kitchen" startX="1.5" startY="1.6" foods="black_bread,onion_soup,salted_ham">
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#........-----....-----.......#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............####............#"/>
+		<Row tiles="###############################"/>
+		<Enemy pattern="crawler" x="12" y="1.45" health="2"/>
+		<Enemy pattern="slinger" x="20.5" y="4.45" health="2"/>
+	</Room>
+	<Room id="granary" kind="Kitchen" startX="1.5" startY="1.6" foods="onion_soup,honey_cake,salted_ham">
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.........###.......###.......#"/>
+		<Row tiles="#........#####.....#####......#"/>
+		<Row tiles="###############################"/>
+		<Enemy pattern="gloomwing" x="16.5" y="2.2" health="2"/>
+		<Enemy pattern="crawler" x="27" y="1.45" health="2"/>
+	</Room>
+	<Room id="armory" kind="Armory" startX="1.5" startY="1.6" foods="salted_ham">
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.......---------------.......#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="###############################"/>
+		<Enemy pattern="bell_guard" x="14" y="1.45" health="5"/>
+		<Enemy pattern="bell_guard" x="24" y="1.45" health="5"/>
+		<Enemy pattern="slinger" x="20" y="4.45" health="3"/>
+	</Room>
+	<Room id="vault" kind="Vault" startX="1.5" startY="1.6" foods="honey_cake">
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#...........-------...........#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.....------.......------.....#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="###############################"/>
+		<Enemy pattern="acolyte" x="15.5" y="7.45" health="4"/>
+		<Enemy pattern="bell_guard" x="18" y="1.45" health="5"/>
+		<Enemy pattern="gloomwing" x="22" y="5" health="3"/>
+	</Room>
+	<Room id="steward_hall" kind="Steward" startX="1.5" startY="1.6" cutscene="steward_counts">
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#....----.............----....#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="###############################"/>
+		<Enemy pattern="steward" x="22" y="1.45" health="14"/>
+	</Room>
+	<Room id="bell_chamber" kind="Bell" startX="1.5" startY="1.6" cutscene="keeper_wakes">
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#...........-------...........#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#....-----...........-----....#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="###############################"/>
+		<Enemy pattern="bellkeeper" x="23" y="1.45" health="22"/>
+	</Room>
+	<!-- 조각의 양 끝 열은 방의 오른쪽 끝(맨 아래만 바닥)과 같아야 한다 -->
+	<RoomPiece id="cracked_stairs" pool="lower">
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="...--..."/>
+		<Row tiles="........"/>
+		<Row tiles="..##...."/>
+		<Row tiles="########"/>
+		<Enemy pattern="slinger" x="4" y="4.45" health="2"/>
+		<Enemy pattern="crawler" x="6" y="1.45" health="2"/>
+	</RoomPiece>
+	<RoomPiece id="hanging_ledges" pool="lower">
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles=".----..."/>
+		<Row tiles="........"/>
+		<Row tiles="....---."/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="########"/>
+		<Enemy pattern="gloomwing" x="3" y="6.9" health="1"/>
+		<Enemy pattern="crawler" x="3" y="1.45" health="2"/>
+	</RoomPiece>
+	<RoomPiece id="rubble" pool="lower">
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="...##..."/>
+		<Row tiles="..####.."/>
+		<Row tiles="########"/>
+		<Enemy pattern="slinger" x="4" y="3.45" health="2"/>
+	</RoomPiece>
+	<RoomPiece id="guard_post" pool="lower">
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="..----.."/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="########"/>
+		<Enemy pattern="bell_guard" x="5" y="1.45" health="3"/>
+	</RoomPiece>
+	<RoomPiece id="bell_beams" pool="upper">
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="...--..."/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles=".--..--."/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="########"/>
+		<Enemy pattern="acolyte" x="4" y="7.45" health="3"/>
+		<Enemy pattern="crawler" x="4" y="1.45" health="3"/>
+	</RoomPiece>
+	<RoomPiece id="rope_loft" pool="upper">
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles=".--..--."/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="..----.."/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="########"/>
+		<Enemy pattern="gloomwing" x="4" y="5.2" health="2"/>
+		<Enemy pattern="gloomwing" x="6" y="8" health="2"/>
+	</RoomPiece>
+	<RoomPiece id="stone_teeth" pool="upper">
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles=".##..##."/>
+		<Row tiles="########"/>
+		<Enemy pattern="bell_guard" x="4" y="1.45" health="4"/>
+		<Enemy pattern="slinger" x="6" y="2.45" health="3"/>
+	</RoomPiece>
+	<RoomPiece id="crawlway" pool="upper">
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="........"/>
+		<Row tiles="..####.."/>
+		<Row tiles="........"/>
+		<Row tiles="########"/>
+		<Enemy pattern="crawler" x="4" y="3.45" health="3"/>
+		<Enemy pattern="acolyte" x="6.5" y="1.45" health="3"/>
+	</RoomPiece>
+	<!-- 도트 컷신: 보스 방에 들어서면 보인다(공격 키로 건너뛴다) -->
+	<Cutscene id="steward_counts">
+		<Ink key="k" color="0.22,0.24,0.3,1"/>
+		<Ink key="g" color="0.95,0.75,0.3,1"/>
+		<Panel text="Every step you climbed is on the Steward's bill." time="2.5">
+			<Row tiles="....kkkk...."/>
+			<Row tiles="...kkkkkk..."/>
+			<Row tiles="...kgkkgk..."/>
+			<Row tiles="...kkkkkk..."/>
+			<Row tiles=".kkkkkkkkkk."/>
+			<Row tiles=".kkgggggkkk."/>
+			<Row tiles=".kkkkkkkkkk."/>
+		</Panel>
+	</Cutscene>
+	<Cutscene id="keeper_wakes">
+		<Ink key="b" color="0.72,0.52,0.22,1"/>
+		<Ink key="k" color="0.2,0.18,0.26,1"/>
+		<Ink key="e" color="0.95,0.35,0.25,1"/>
+		<Panel text="The great bell has no clapper." time="2">
+			<Row tiles=".....bb....."/>
+			<Row tiles="....bbbb...."/>
+			<Row tiles="...bbbbbb..."/>
+			<Row tiles="...bbbbbb..."/>
+			<Row tiles="..bbbbbbbb.."/>
+			<Row tiles=".bbbbbbbbbb."/>
+		</Panel>
+		<Panel text="Its Keeper swings from the rope instead." time="2.5">
+			<Row tiles=".....bb....."/>
+			<Row tiles="....bbbb...."/>
+			<Row tiles="...bbbbbb..."/>
+			<Row tiles="..bbbbbbbb.."/>
+			<Row tiles=".bbbbbbbbbb."/>
+			<Row tiles=".....kk....."/>
+			<Row tiles="....keek...."/>
+			<Row tiles="....kkkk...."/>
+		</Panel>
+	</Cutscene>
+	<!-- 쓰러지면 판을 진다(endsOnDeath). 금화 · 구한 이웃 · 산 강화는 남아 다음 판의 준비 단계에 선다 -->
+	<Rogue id="belfry" combos="hatchet,maul,pike" spells="wick_dart,peal,hand_chime" health="10" mana="6" manaPerKill="1" gold="15" satietyMax="100" satietyPerRoom="25" endsOnDeath="true">
+		<Chapter floors="4" columns="3" paths="3">
+			<Node kind="Stairwell" weight="2"/>
+			<Node kind="Armory" weight="1"/>
+			<Floor index="0" kind="Gate"/>
+			<Floor index="2" kind="Kitchen"/>
+			<Floor index="-1" kind="Steward"/>
+		</Chapter>
+		<Chapter floors="4" columns="3" paths="3">
+			<Node kind="Rafters" weight="2"/>
+			<Node kind="Kitchen" weight="1" minFloor="1"/>
+			<Node kind="Vault" weight="1" minFloor="1"/>
+			<Floor index="0" kind="Rafters"/>
+			<Floor index="-1" kind="Bell"/>
+		</Chapter>
+		<!-- 준비 단계의 칸은 셋(시작 + 둘)이라 시설 하나가 강화 하나를 판다 -->
+		<Facility npc="smith" room="Steward" upgrades="tempered_edge"/>
+		<Facility npc="chandler" room="Vault" upgrades="lucky_knot"/>
+	</Rogue>
+</ActionPlatformer>

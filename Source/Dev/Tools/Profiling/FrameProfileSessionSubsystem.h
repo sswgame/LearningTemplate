@@ -33,7 +33,7 @@ namespace sw
     class FrameProfileSessionSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "FrameProfileSessionSubsystem" );
+        SW_SUBSYSTEM_NAME( "FrameProfileSessionSubsystem", MemoryTag::EngineMisc );
 
         /**
          * @brief 통계에서 버리는 초반 프레임 수입니다.

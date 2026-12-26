@@ -76,7 +76,7 @@ namespace sw
          * @details 거절된 클라이언트는 호스트가 없는 클라이언트와 같다. 입력을 보내지 않는다.
          */
         [[nodiscard]] bool initialize( INetPeers* pHost, NetClock& worldClock, const ReplicationClientDesc& settings );
-        NetHandleResult    receive( NetClientServerMessage::Snapshot, const NetMessageContext& context, BitReader& body );
+        NetHandleResult    receive( NetClientServerMessage::Snapshot, const NetMessageContext& context, const NetSnapshotBody& body );
         /** @brief 서버의 새 월드(새 연결 포함)에 들어왔습니다. 받은 스냅샷과 화면 시각을 처음부터 다시 합니다 — 새 월드의 틱은 앞 월드보다 작다. */
         void onWorldOpened( uint32 generation ) override;
         /**

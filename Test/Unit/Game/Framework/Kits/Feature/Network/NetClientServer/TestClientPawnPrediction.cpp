@@ -104,7 +104,7 @@ SW_TEST_CASE( PredictedPawnReplicatorTest, ReconcileReplaysAndSmooths )
     }
     // 서버는 틱 1 에서 0.5 만 갔다 — 틱 2 · 3 의 입력을 다시 돌려 2.5 가 된다.
     NetOwnerState owner;
-    owner._bPresent  = SW_TRUE;
+    owner._bPresent  = true;
     owner._inputTick = 1;
     SW_REQUIRE_TRUE( replicator.isNewOwnerState( &owner ) );
     LineState server;

@@ -9,6 +9,8 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWritePolicy.h"
+#include "Core/Memory/Int32MemoryCallbacks.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
@@ -277,6 +279,20 @@ namespace sw
         };
 
     public:
+        /**
+         * @brief SQLite 의 할당을 엔진 할당기로 돌립니다. 드라이버는 키트를 올릴 때 서므로 첫 연결보다 먼저다(초기화 뒤의 `SQLITE_CONFIG_MALLOC` 은 거절된다).
+         * @details 키트를 다시 올리면 sqlite3 는 이미 초기화돼 있어 `SQLITE_MISUSE` 가 온다. 앞 판이 건 것이 Core 의 함수라 그대로 맞다.
+         *          출처: https://www.sqlite.org/c3ref/c_config_covering_index_scan.html#sqliteconfigmalloc , https://www.sqlite.org/c3ref/mem_methods.html
+         */
+        SQLiteDriver()
+        {
+            sqlite3_mem_methods methods{ &Int32MemoryCallbacks::allocate, &Memory::free, &Int32MemoryCallbacks::reallocate, &Int32MemoryCallbacks::getAllocationSize,
+                                         &Int32MemoryCallbacks::roundUpSize, &Int32MemoryCallbacks::initialize, &Int32MemoryCallbacks::shutdown, nullptr };
+            const int32         code = sqlite3_config( SQLITE_CONFIG_MALLOC, &methods );
+            if ( code != SQLITE_OK && code != SQLITE_MISUSE )
+                SW_LOW_LEVEL_ERROR( "[SQLiteDriver] SQLite 가 엔진 할당기를 거절했습니다(%d)", code ); // 정적 등록 중이라 로거보다 아래 층으로 낸다
+        }
+
         const utf8*                          getName() const override { return "sqlite"; }
         expected<unique_ptr<ISQLConnection>> openConnection( string_view connection, string_view secret ) override;
     };
