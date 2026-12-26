@@ -4415,8 +4415,8 @@
 		       text="Tracy 뷰어를 띄우지 못했습니다(로그를 보세요)"
 		       sourceHash="2f7c0d6caaeb55e1" />
 		<entry key="Enum.EditorTracyLaunchResult.ViewerNotFound"
-		       text="gv_tracyViewerPath 에서 Tracy 뷰어를 찾지 못했습니다. 그 자리에 tracy-profiler(0.14.1)를 두거나 변수가 뷰어를 가리키게 하세요"
-		       sourceHash="78b83adefedd40e1" />
+		       text="gv_tracyViewerPath 에서 Tracy 뷰어를 찾지 못했습니다. 그 자리에 tracy-profiler(0.15.1)를 두거나 변수가 뷰어를 가리키게 하세요"
+		       sourceHash="64ec190c0dbb38b8" />
 		<entry key="Enum.SequenceTrackIssue.ChannelCount"
 		       text="종류에 맞지 않는 채널 수입니다. 파일이 읽히지 않습니다 — 트랙을 지우고 다시 더하세요."
 		       sourceHash="d01870a468f16a7e" />
