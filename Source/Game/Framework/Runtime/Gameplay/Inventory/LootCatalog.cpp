@@ -191,10 +191,15 @@ namespace sw
             {
                 pickChance += getEntryWeight( entry ) / totalWeight * computeEntryChance( entry, itemID, depth, inoutSteps );
             }
-            const float32 rolls = 0.5f * static_cast<float32>( table._minRolls + table._maxRolls );
-            missChance *= MathUtil::pow( 1.0f - MathUtil::saturate( pickChance ), rolls );
+            missChance *= computeMissChance( table, pickChance );
         }
         return 1.0f - missChance;
+    }
+
+    float32 LootCatalog::computeMissChance( const LootTableDef& table, float32 share )
+    {
+        const float32 rolls = 0.5f * static_cast<float32>( table._minRolls + table._maxRolls );
+        return MathUtil::pow( 1.0f - MathUtil::saturate( share ), rolls );
     }
 
     float32 LootCatalog::computeDropChance( const hashed_string& tableID, const hashed_string& itemID ) const

@@ -152,6 +152,8 @@ namespace sw
         bool roll( const hashed_string& tableID, DeterministicRandom32& random, ItemStackList& outItems, float32 luck = 1.0f ) const;
         /** @brief 아이템 하나가 나올 확률의 근삿값입니다. 한 번 굴릴 때를 기준으로 하고, 테이블 안의 테이블과 항상 주는 항목을 포함합니다. 도감과 툴팁에 씁니다. */
         float32 computeDropChance( const hashed_string& tableID, const hashed_string& itemID ) const;
+        /** @brief 한 번 뽑을 때의 몫이 @p share 인 줄이 @p table 을 한 번 굴리는 동안 한 번도 뽑히지 않을 확률의 근삿값입니다. 굴림 수는 최소와 최대의 가운데로 친다. */
+        static float32 computeMissChance( const LootTableDef& table, float32 share );
 
     private:
         /** @brief 굴리기 한 번에 남은 판정 수입니다(`kMaxRollSteps`). */

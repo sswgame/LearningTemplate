@@ -196,7 +196,7 @@ SW_TEST_CASE( SpriteLibraryEditModelTest, VariantRemovesTheEmptiedCategory )
     SW_EXPECT_TRUE( model.getLibrary()._listCategory.empty() );
 }
 
-// 뺀 이름으로 다시 더한 라벨 · 분류는 부모의 것이 아니라 새 것이다. 뺀 표시(`_op="Remove"`)가 남으면 더한 것이 보이지 않는다.
+// 뺀 이름으로 다시 더한 라벨 · 분류는 부모의 것이 아니라 새 것이다. 뺀 표시(`_op="Remove"`)가 남으면 더한 것이 보이지 않는다. 그것을 다시 빼도 부모의 것은 돌아오지 않는다.
 SW_TEST_CASE( SpriteLibraryEditModelTest, RemovedNameCanBeAddedAgain )
 {
     const test::ScopedScratchDomain domain;
@@ -218,7 +218,10 @@ SW_TEST_CASE( SpriteLibraryEditModelTest, RemovedNameCanBeAddedAgain )
     SW_REQUIRE_TRUE( label.has_value() );
     SW_EXPECT_EQUAL( string( "Label" ), model.getLabel( model.getRows()[*label] )._name );
     SW_EXPECT_NEAR( 0.0f, model.getLabel( model.getRows()[*label] )._uvRect._x, kTolerance );
-    SW_REQUIRE_TRUE( modelStack.undo() );
+    SW_REQUIRE_TRUE( model.removeLabel( *label ) );
+    SW_EXPECT_FALSE( model.findRow( "Category", "Label" ).has_value() );
+    SW_EXPECT_EQUAL( size_t( 1 ), model.getRows().size() );
+    SW_EXPECT_TRUE( model.getDocument().getText().find( "_uvRect" ) == string::npos ); // 다시 더할 때 되살아날 칸이 남지 않는다
 
     SW_REQUIRE_TRUE( model.removeLabel( 0 ) );
     SW_REQUIRE_TRUE( model.getRows().empty() );
@@ -226,6 +229,8 @@ SW_TEST_CASE( SpriteLibraryEditModelTest, RemovedNameCanBeAddedAgain )
     SW_REQUIRE_TRUE( category.has_value() );
     SW_REQUIRE_EQUAL( size_t( 1 ), model.getRows().size() ); // 부모의 Idle 은 돌아오지 않는다
     SW_EXPECT_EQUAL( string( "Category" ), model.getCategory( model.getRows()[*category] )._name );
+    SW_REQUIRE_TRUE( model.removeLabel( *category ) );
+    SW_EXPECT_TRUE( model.getLibrary()._listCategory.empty() );
 }
 
 SW_TEST_FILE_END()

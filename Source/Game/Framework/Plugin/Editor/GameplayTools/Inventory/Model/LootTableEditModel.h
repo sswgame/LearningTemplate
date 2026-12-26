@@ -2,7 +2,7 @@
  * @file LootTableEditModel.h
  * @brief 전리품 테이블(`*.loot.xml`)의 편집 모델 — 테이블마다 줄의 몫(한 번 뽑을 때)과 나올 확률(한 번 굴릴 때), 가중치 · 확률 편집. ImGui 를 모릅니다.
  * @details 값과 확률은 런타임 카탈로그(`LootCatalog`)의 것이다. 아이템의 확률은 안쪽 테이블과 항상 주는 줄까지 치는 `LootCatalog::computeDropChance` 를 그대로 쓴다 — 창이 보이는 수와 도감이 보이는 수가 같다.
- *          통화 · 테이블 줄은 그 줄이 한 번이라도 뽑힐 확률이다. 범위의 판정은 로더의 것이고 기반(`CatalogDomainEditModel`)이 로더가 거절하는 편집을 넣지 않는다.
+ *          통화 · 테이블 줄은 그 줄이 한 번이라도 뽑힐 확률이다(`LootCatalog::computeMissChance`). 범위의 판정은 로더의 것이고 기반(`CatalogDomainEditModel`)이 로더가 거절하는 편집을 넣지 않는다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

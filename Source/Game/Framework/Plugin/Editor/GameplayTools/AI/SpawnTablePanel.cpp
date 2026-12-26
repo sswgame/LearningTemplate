@@ -294,12 +294,13 @@ namespace sw::editor
 
     void SpawnTablePanel::drawTimeline()
     {
-        const float64  viewEnd = static_cast<float64>( _model.computeViewEnd() );
+        const float64  viewEnd  = static_cast<float64>( _model.computeViewEnd() );
+        const float64  headTime = MathUtil::min( _previewTime, viewEnd ); // 편집 · 되돌리기로 축이 짧아졌을 수 있다
         EditorTimeline timeline;
         timeline._pID              = "##spawnTableTime";
         timeline._viewEnd          = viewEnd;
         timeline._rangeEnd         = viewEnd;
-        timeline._time             = MathUtil::min( _previewTime, viewEnd );
+        timeline._time             = headTime;
         timeline._snap             = kTimeSnap;
         timeline._labelWidth       = EditorWidth::columns( kLabelColumns );
         timeline._pTimeLabelFormat = "%.0f s";
@@ -324,7 +325,7 @@ namespace sw::editor
             reportEdit( _model.moveEntryStart( *track._draggedEntry, track._entryDelta ) );
         }
         if ( _model.getTable().getPacing() == SpawnPacing::Budget )
-            ImGui::TextDisabled( "%s %.2f", SW_LOCKEY( "EdSpawnTable", "RateAtHead" ), static_cast<float64>( _model.computeBudgetRate( static_cast<float32>( _previewTime ) ) ) );
+            ImGui::TextDisabled( "%s %.2f", SW_LOCKEY( "EdSpawnTable", "RateAtHead" ), static_cast<float64>( _model.computeBudgetRate( static_cast<float32>( headTime ) ) ) );
         else
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdSpawnTable", "IntervalHint" ) );
     }

@@ -32,11 +32,11 @@ namespace
                                      "  <Table id=\"empty\" none=\"3\"/>\n"
                                      "</LootCatalog>\n";
 
-    constexpr float32 kTolerance = 1.0e-4f;
-    constexpr uint32  kFirstTable      = 0;
-    constexpr uint32  kEmptyTable     = 2;
-    constexpr uint32  kFirstEntry      = 0;
-    constexpr uint32  kAlwaysEntry      = 3; ///< `<Entry>` 셋 뒤의 `<Always>`
+    constexpr float32 kTolerance   = 1.0e-4f;
+    constexpr uint32  kFirstTable  = 0;
+    constexpr uint32  kEmptyTable  = 2;
+    constexpr uint32  kFirstEntry  = 0;
+    constexpr uint32  kAlwaysEntry = 3; ///< `<Entry>` 셋 뒤의 `<Always>`
 } // namespace
 
 // 몫은 "없음" 까지 합친 가중치의 비이고, 나올 확률은 굴림 수만큼 뽑은 것이다. 줄 것이 없는 테이블은 모두 "없음" 이다.
@@ -52,9 +52,9 @@ SW_TEST_CASE( LootTableEditModelTest, SharesAndDropChancesFollowTheWeights )
     SW_EXPECT_EQUAL( string( "table: gems" ), row._listEntry[1]._label );
     SW_EXPECT_EQUAL( string( "currency: Coins" ), row._listEntry[2]._label );
     SW_EXPECT_NEAR( 0.5f, row._listEntry[kFirstEntry]._share, kTolerance );
-    SW_EXPECT_NEAR( 0.75f, row._listEntry[kFirstEntry]._dropChance, kTolerance );  // 1 - 0.5^2
-    SW_EXPECT_NEAR( 0.36f, row._listEntry[1]._dropChance, kTolerance );      // 1 - 0.8^2
-    SW_EXPECT_NEAR( 0.19f, row._listEntry[2]._dropChance, kTolerance );      // 1 - 0.9^2
+    SW_EXPECT_NEAR( 0.75f, row._listEntry[kFirstEntry]._dropChance, kTolerance ); // 1 - 0.5^2
+    SW_EXPECT_NEAR( 0.36f, row._listEntry[1]._dropChance, kTolerance );           // 1 - 0.8^2
+    SW_EXPECT_NEAR( 0.19f, row._listEntry[2]._dropChance, kTolerance );           // 1 - 0.9^2
     SW_EXPECT_NEAR( 0.2f, row._noneShare, kTolerance );
     SW_EXPECT_TRUE( row._listEntry[kAlwaysEntry]._bAlways );
     SW_EXPECT_NEAR( 0.75f, row._listEntry[kAlwaysEntry]._dropChance, kTolerance );

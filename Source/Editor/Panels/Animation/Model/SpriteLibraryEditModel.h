@@ -55,7 +55,7 @@ namespace sw::editor
         [[nodiscard]] optional<uint32> addLabel( uint32 row );
         /**
          * @brief 라벨 @p row 를 뺍니다. 이 파일이 덮어쓴 라벨이면 부모의 값으로 돌아가고, 물려받기만 한 라벨이면 이 파일에서 뺀다(부모 파일은 그대로다).
-         * @details 비게 되는 분류까지 뺀다 — 라벨이 없는 분류는 행이 없어 창에서 다시 고를 수 없다. 그 분류가 부모의 것이면 분류를 뺀 표시를 적는다.
+         * @details 뺀 이름으로 다시 더한 라벨을 빼면 부모의 라벨이 되살아나지 않는다. 비게 되는 분류까지 뺀다 — 라벨이 없는 분류는 행이 없어 창에서 다시 고를 수 없다. 그 분류가 부모의 것이면 분류를 뺀 표시를 적는다.
          */
         [[nodiscard]] bool removeLabel( uint32 row );
         /** @brief 행 @p row 의 프레임을 @p uvRect(u, v, 폭, 높이)로 정합니다. 물려받은 행이면 덮어쓴 라벨을 이 파일에 적는다. */
@@ -68,7 +68,7 @@ namespace sw::editor
         void               rebuildRows() override;
         /** @brief 이 파일의 분류 @p category 끝에 라벨 하나를 더한 원문입니다. 분류 · 목록 원소가 없으면 함께 더한다. */
         [[nodiscard]] expected<string> makeTextWithLabel( string_view category, string_view label, const float4& uvRect ) const;
-        /** @brief 행 @p row 의 라벨을 뺀 원문입니다. 이 파일이 적은 원소는 비게 되는 목록 · 분류까지 지우고, 물려받은 라벨은 `_op="Remove"` 로 적는다. */
+        /** @brief 행 @p row 의 라벨을 뺀 원문입니다. 이 파일이 적은 원소는 비게 되는 목록 · 분류까지 지우고, 부모의 것을 대신한 원소와 물려받은 라벨은 `_op="Remove"` 로 적는다. */
         [[nodiscard]] expected<string> makeTextWithoutLabel( const SpriteLibraryRow& row ) const;
         /** @brief @p text 에서 부모의 분류 @p category 를 뺀 원문입니다. 이 파일이 그 분류에 적은 것은 뺀 표시 하나로 바뀐다. */
         [[nodiscard]] static expected<string> makeTextWithoutInheritedCategory( string text, string_view category );

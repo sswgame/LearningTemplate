@@ -84,6 +84,24 @@ namespace sw::editor
                     return unexpected( labelList.error() );
                 return openChild( inoutText, inoutDraft, *labelList, kLabelElement, label );
             }
+
+            /**
+             * @brief 부모에도 있는 분류 · 라벨의 원소 @p element 를 뺀 표시(`_op="Remove"`) 하나로 바꾼 원문입니다.
+             * @details 적은 칸과 아래 원소는 함께 버린다 — 남기면 뺀 이름으로 다시 더할 때 되살아난다.
+             */
+            [[nodiscard]] static expected<string> makeTextWithRemoval( string text, CatalogXMLText& inoutDraft, int32 element )
+            {
+                const string                         elementName = inoutDraft.getElement( element )._name;
+                const int32                          list        = *inoutDraft.getElement( element )._parent; // 지운 원소보다 앞이라 번호가 그대로다
+                const vector<CatalogXMLNewAttribute> listAttribute{
+                    CatalogXMLNewAttribute{               kNameAttribute, string( inoutDraft.getElement( element ).getAttributeValue( kNameAttribute ) )},
+                    CatalogXMLNewAttribute{DataInheritance::kOpAttribute,                                                     DataInheritance::kOpRemove}
+                };
+                const expected<void> dropped = acceptEdit( text, inoutDraft, CatalogXMLText::removeElement( text, inoutDraft.getElement( element ) ) );
+                if ( dropped.has_value() == false )
+                    return unexpected( dropped.error() );
+                return CatalogXMLText::appendChildElement( text, inoutDraft.getElement( list ), inoutDraft.getElements(), elementName, listAttribute );
+            }
         };
     } // namespace
 
@@ -180,14 +198,16 @@ namespace sw::editor
                 return unexpected( labelElement.error() );
             return CatalogXMLText::setAttributeValue( text, draft.getElement( *labelElement ), DataInheritance::kOpAttribute, DataInheritance::kOpRemove );
         }
+        // 비게 되는 목록 · 분류까지 올라간다. 부모의 것을 대신한 원소(`_op="Replace"`)를 지우면 부모의 것이 되살아나므로 거기서 멈춰 뺀 표시로 바꾼다
         int32 removed = *row._element;
-        for ( int32 parent = *draft.getElement( removed )._parent; parent != draft.getRootIndex(); parent = *draft.getElement( parent )._parent )
+        while ( draft.getElement( removed ).getAttributeValue( DataInheritance::kOpAttribute ) != DataInheritance::kOpReplace )
         {
-            if ( draft.getElement( parent )._listChild.size() > 1 )
-                break;
+            const int32 parent = *draft.getElement( removed )._parent;
+            if ( parent == draft.getRootIndex() || draft.getElement( parent )._listChild.size() > 1 )
+                return CatalogXMLText::removeElement( text, draft.getElement( removed ) );
             removed = parent;
         }
-        return CatalogXMLText::removeElement( text, draft.getElement( removed ) );
+        return Internal::makeTextWithRemoval( std::move( text ), draft, removed );
     }
 
     expected<string> SpriteLibraryEditModel::makeTextWithoutInheritedCategory( string text, string_view category )
@@ -197,19 +217,11 @@ namespace sw::editor
         const expected<void> parsed = draft.parse( text );
         if ( parsed.has_value() == false )
             return unexpected( parsed.error() );
-        // 분류 아래에 적은 것은 함께 버린다 — 뺀 분류의 라벨은 뜻이 없다. 원소가 없으면 열어서 곧 뺀다(목록 원소를 얻는 길이 하나다)
+        // 원소가 없으면 열어서 곧 뺀다(목록 원소를 얻는 길이 하나다)
         const expected<int32> written = Internal::openCategory( text, draft, category );
         if ( written.has_value() == false )
             return unexpected( written.error() );
-        const int32          categoryList = *draft.getElement( *written )._parent;
-        const expected<void> dropped      = Internal::acceptEdit( text, draft, CatalogXMLText::removeElement( text, draft.getElement( *written ) ) );
-        if ( dropped.has_value() == false )
-            return unexpected( dropped.error() );
-        const vector<CatalogXMLNewAttribute> listAttribute{
-            CatalogXMLNewAttribute{     Internal::kNameAttribute,         string( category )},
-            CatalogXMLNewAttribute{DataInheritance::kOpAttribute, DataInheritance::kOpRemove}
-        };
-        return CatalogXMLText::appendChildElement( text, draft.getElement( categoryList ), draft.getElements(), Internal::kCategoryElement, listAttribute );
+        return Internal::makeTextWithRemoval( std::move( text ), draft, *written );
     }
 
     optional<uint32> SpriteLibraryEditModel::addCategory()

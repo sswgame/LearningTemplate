@@ -2,8 +2,6 @@
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Inventory/Model/LootTableEditModel.h"
 
-#include "Core/Math/MathUtil.h"
-
 namespace sw::editor
 {
     namespace
@@ -38,13 +36,6 @@ namespace sw::editor
                     label = entry._itemID.c_str();
                 }
                 return label;
-            }
-
-            /** @brief 몫 @p share 인 줄이 @p table 을 한 번 굴릴 때 한 번이라도 뽑힐 확률입니다. 굴림 수는 런타임의 근사(`LootCatalog::computeDropChance`)와 같이 가운데 값이다. */
-            static float32 computePickChance( const LootTableDef& table, float32 share )
-            {
-                const float32 rolls = 0.5f * static_cast<float32>( table._minRolls + table._maxRolls );
-                return 1.0f - MathUtil::pow( 1.0f - MathUtil::saturate( share ), rolls );
             }
         };
     } // namespace
@@ -104,7 +95,7 @@ namespace sw::editor
                 entryRow._label      = Internal::makeLabel( item );
                 entryRow._value      = item._weight;
                 entryRow._share      = total > 0.0f ? item._weight / total : 0.0f;
-                entryRow._dropChance = item._itemID.empty() ? Internal::computePickChance( def, entryRow._share ) : _catalog.computeDropChance( def._id, item._itemID );
+                entryRow._dropChance = item._itemID.empty() ? 1.0f - LootCatalog::computeMissChance( def, entryRow._share ) : _catalog.computeDropChance( def._id, item._itemID );
                 entryRow._element    = listEntry[entry];
                 row._listEntry.push_back( std::move( entryRow ) );
             }
