@@ -6,7 +6,7 @@
 -->
 <Scenario name="game.rendering.forward_mobile_prepass" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
-	<Launch variable="gv_renderPipeline" value="guid:e5965185bb2be0abebadf7169d26afbb"/>
+	<Launch variable="gv_renderPipeline" value="guid:4248b9e805b846afb1d9485068611db6"/>
 	<Launch variable="gv_postQuality" value="1"/> <!-- 화면 공간 가림(품질 2 부터, 프리패스 판에만 있다)을 빼고 견준다 -->
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
@@ -15,13 +15,14 @@
 	<DevCommand line="object.active DitherCube 0"/> <!-- 나타남 디더는 시각에 따라 그림이 다르다 -->
 	<DevCommand line="camera.cut"/>
 	<WaitRenderStable/>
-	<Screenshot file="forward_mobile_prepass_base.ppm"/>
-	<Expect watch="Profile.ScopeCalls" key="GPU.DepthPrepass" equals="0"/>
-	<Variable name="gv_renderPipeline" value="guid:4248b9e805b846afb1d9485068611db6"/>
-	<DevCommand line="camera.cut"/>
-	<WaitRenderStable/>
+	<!-- 프리패스 판을 먼저 그린다 — 구간은 한 번 돈 뒤에야 값이 있어, 돌기 전의 0 은 읽지 못한다 -->
 	<Screenshot file="forward_mobile_prepass.ppm"/>
 	<Expect watch="Profile.ScopeCalls" key="GPU.DepthPrepass" atLeast="1"/>
+	<Variable name="gv_renderPipeline" value="guid:e5965185bb2be0abebadf7169d26afbb"/>
+	<DevCommand line="camera.cut"/>
+	<WaitRenderStable/>
+	<Screenshot file="forward_mobile_prepass_base.ppm"/>
+	<Expect watch="Profile.ScopeCalls" key="GPU.DepthPrepass" equals="0"/>
 	<DevCommand line="gpu.timings off"/>
 	<ExpectImagesDiffer first="forward_mobile_prepass_base.ppm" second="forward_mobile_prepass.ppm" region="0,0,1,1" minDiffering="0" maxDiffering="0.002"/>
 	<ExpectImage file="forward_mobile_prepass.ppm" golden="forward_mobile_prepass"/>

@@ -10,15 +10,16 @@
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<DevCommand line="gpu.timings on"/> <!-- GPU 패스 구간은 계측이 켜졌을 때만 쌓인다 -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="camera.cut"/>
 	<WaitRenderStable/>
 	<Screenshot file="forward_toon_base.ppm"/>
+	<Expect watch="Profile.ScopeCalls" key="GPU.BloomDownsample" atLeast="1"/> <!-- 구간은 한 번 돈 뒤에야 값이 있다 — 툰의 0 은 이것과 견준 값이다 -->
 	<Variable name="gv_renderPipeline" value="guid:837602e3f0ec0ab81f9dabe06e535ad7"/>
 	<DevCommand line="camera.cut"/>
 	<WaitRenderStable/>
 	<Screenshot file="forward_toon.ppm"/>
-	<DevCommand line="gpu.timings on"/> <!-- 툰으로 바뀐 뒤에 켠다 — 블룸 구간이 한 번도 없어야 한다 -->
 	<WaitUntil watch="Profile.ScopeCalls" key="GPU.Tonemap" atLeast="1" timeoutFrames="60"/>
 	<Expect watch="Profile.ScopeCalls" key="GPU.BloomDownsample" equals="0"/>
 	<DevCommand line="gpu.timings off"/>
