@@ -119,7 +119,7 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 해시 기록
-        SW_SUBSYSTEM_NAME( "StateHashHistorySubsystem" );
+        SW_SUBSYSTEM_NAME( "StateHashHistorySubsystem", MemoryTag::Scene );
         /** @brief 이름 붙은 줄의 상한입니다(풀린 줄도 센다). 넘으면 등록을 거절합니다. */
         static constexpr uint32 kMaxChannels = 8;
         /** @brief 씬 줄을 뜻하는 이름입니다(명령 인자에서 이름을 생략한 것과 같다). */

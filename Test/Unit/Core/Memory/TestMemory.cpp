@@ -6,6 +6,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Int32MemoryCallbacks.h"
 #include "Core/Memory/LinearAllocator.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryBlock.h"
@@ -67,6 +68,56 @@ SW_TEST_CASE( MemoryTest, SmallAlignmentKeepsTheHeaderAligned )
     {
         sw::Memory::free( pBlock );
     }
+}
+
+/**
+ * @brief [MemoryTest] 재할당은 앞쪽 바이트와 옛 블록의 용도 태그를 남기고, nullptr · 0 은 할당 · 해제다
+ */
+SW_TEST_CASE( MemoryTest, ReallocateKeepsContentsAndTag )
+{
+    using namespace sw;
+    constexpr size_t kOldSize = 24;
+    constexpr size_t kNewSize = 4096;
+    void*            pBlock   = nullptr;
+    {
+        const ScopedMemoryTag memoryScope{ MemoryTag::Audio };
+        pBlock = Memory::reallocate( nullptr, kOldSize );
+    }
+    SW_REQUIRE_NOT_NULL( pBlock );
+    SW_EXPECT_TRUE( Memory::getAllocationSize( pBlock ) >= kOldSize );
+    Memory::set( pBlock, 0x5A, kOldSize );
+
+    const ScopedMemoryTag memoryScope{ MemoryTag::Physics };
+    const int64           audioBytes = Memory::getThreadLiveBytes( MemoryTag::Audio );
+    void*                 pGrown     = Memory::reallocate( pBlock, kNewSize );
+    SW_REQUIRE_NOT_NULL( pGrown );
+    for ( size_t byteIndex = 0; byteIndex < kOldSize; ++byteIndex )
+    {
+        SW_EXPECT_EQUAL( 0x5Au, static_cast<uint32>( static_cast<const uint8*>( pGrown )[byteIndex] ) );
+    }
+    if constexpr ( kMemoryTagScopesEnabled )
+        SW_EXPECT_EQUAL( static_cast<int64>( kNewSize - kOldSize ), Memory::getThreadLiveBytes( MemoryTag::Audio ) - audioBytes );
+    SW_EXPECT_NULL( Memory::reallocate( pGrown, 0 ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, Memory::getAllocationSize( nullptr ) );
+}
+
+/**
+ * @brief [MemoryTest] `int` 크기 콜백은 넘치는 요청을 거절하고, 거절한 재할당은 옛 블록을 남긴다(SQLite `sqlite3_mem_methods` 계약)
+ */
+SW_TEST_CASE( MemoryTest, Int32CallbacksRejectSizesThatDoNotFit )
+{
+    using namespace sw;
+    SW_EXPECT_EQUAL( 0, Int32MemoryCallbacks::roundUpSize( 0 ) );
+    SW_EXPECT_EQUAL( 8, Int32MemoryCallbacks::roundUpSize( 1 ) );
+    SW_EXPECT_EQUAL( 16, Int32MemoryCallbacks::roundUpSize( 16 ) );
+    SW_EXPECT_EQUAL( 0, Int32MemoryCallbacks::roundUpSize( 0x7FFFFFFF ) );
+    SW_EXPECT_NULL( Int32MemoryCallbacks::allocate( 0 ) );
+
+    void* pBlock = Int32MemoryCallbacks::allocate( 16 );
+    SW_REQUIRE_NOT_NULL( pBlock );
+    SW_EXPECT_NULL( Int32MemoryCallbacks::reallocate( pBlock, 0 ) );
+    SW_EXPECT_TRUE( Int32MemoryCallbacks::getAllocationSize( pBlock ) >= 16 );
+    Memory::free( pBlock );
 }
 
 /**

@@ -3,9 +3,8 @@
 #include "Core/Base/ReadResult.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Time/IClock.h"
-#include "Core/Time/WallClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
@@ -46,7 +45,7 @@ namespace sw
             [[nodiscard]] expected<void> startService( const ServerServiceContext& context ) override;
             void                         stopService() override;
             bool                         isServiceRunning() const override { return _bRunning == SW_TRUE; }
-            void                         update( UnixMilliseconds now ) override;
+            void                         update( const ScopedMemoryTag& memoryScope, UnixMilliseconds now ) override;
             int32                        getConnectionCount() const override { return _runtime.getConnectionCount(); }
             int32                        getOpenJobCount() const override { return _runtime.getOpenJobCount(); }
             void                         beginShutdown( const ServerShutdownNotification& notification ) override { _runtime.beginShutdown( notification ); }
@@ -61,7 +60,6 @@ namespace sw
             void onModuleUnloading( string_view moduleName );
 
         private:
-            SystemMonotonicClock           _clock; ///< 런타임이 빌린다(메모리 캐시 만료 · 외부 HTTP 시한). 런타임보다 먼저 선언한다
             OnlineServerRuntime            _runtime;
             optional<ServerServiceContext> _context;                 ///< 서버가 시작할 때 넘긴 문맥(리로드 뒤 다시 세울 때 쓴다). 시작 전 · 멈춘 뒤에는 없다
             Subscription                   _moduleUnloading;         ///< 서버가 시작한 뒤부터 멈출 때까지 건다
@@ -79,7 +77,7 @@ namespace sw
         class OnlineServerSubsystem final : public Subsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "OnlineServer" );
+            SW_SUBSYSTEM_NAME( "OnlineServer", MemoryTag::Game );
 
             /** @brief 서버가 멈추기 전에 이 모듈이 내려가는 길에서도 빌린 문맥을 놓는다. 이미 멈췄으면 아무것도 하지 않는다. */
             void              stopSubsystem() override { _service.stopService(); }
@@ -94,8 +92,7 @@ namespace sw
     } // namespace
 
     OnlineServerService::OnlineServerService()
-        : _clock{}
-        , _runtime{}
+        : _runtime{}
         , _context{}
         , _moduleUnloading{}
         , _pKitDirectory{ nullptr }
@@ -162,7 +159,7 @@ namespace sw
         _bRestartAfterReload = SW_TRUE;
     }
 
-    void OnlineServerService::update( UnixMilliseconds now )
+    void OnlineServerService::update( const ScopedMemoryTag& /*memoryScope*/, UnixMilliseconds now )
     {
         if ( _bRestartAfterReload == SW_TRUE )
         {
@@ -215,7 +212,7 @@ namespace sw
         settings._config          = std::move( onlineConfig );
         settings._pMetricRegistry = &context._metricRegistry;
         settings._pHealthRegistry = context._pHealthRegistry;
-        settings._pClock          = &_clock;
+        settings._pClock          = &DeterministicRunUtil::getRunClock();
         settings._gamePort        = static_cast<uint16>( serverConfig._gamePort );
         // 연이은 포트 샤드면 배정이 계정마다 한 포트를 고른다. 한 포트를 나누면(`_bGamePortReuse`) 커널이 나누므로 알릴 포트는 하나다.
         settings._gamePortCount = static_cast<uint8>( serverConfig._bGamePortReuse ? 1 : serverConfig._gamePortShardCount );
@@ -244,7 +241,7 @@ namespace sw
         if ( ServerSecret::read( serverConfig._tlsPrivateKeySecretEnvironment, Requirement::Optional, passphrase ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the TLS private key passphrase environment variable is not set", serverConfig._tlsPrivateKeySecretEnvironment } );
         settings._tlsPrivateKeyPassphrase = passphrase;
-        expected<void> started            = _runtime.initialize( std::move( settings ), WallClock::nowUnixMilliseconds() );
+        expected<void> started            = _runtime.initialize( std::move( settings ), DeterministicRunUtil::nowUnixMilliseconds() );
         if ( started.has_value() == false ) // 예외 — 호스트 최상위(서버 서비스의 뿌리)가 시각을 정한다
             return started;
         _pKitDirectory = context._pKitDirectory;

@@ -135,7 +135,7 @@ namespace sw::editor
         uint64         _pendingRenameID{ 0 }; ///< 이름 바꾸기 명령이 고른 오브젝트. 다음 gather 가 입력 칸을 연다
         vector<uint64> _listIsolatedID{};     ///< 선택한 것만 보기가 숨긴 오브젝트(비었으면 꺼짐)
 
-        SW_SUBSYSTEM_NAME( "HierarchyRequestSubsystem" );
+        SW_SUBSYSTEM_NAME( "HierarchyRequestSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
     };
 

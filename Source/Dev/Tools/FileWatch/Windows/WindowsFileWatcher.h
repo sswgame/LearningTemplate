@@ -15,7 +15,6 @@
 namespace sw
 {
     class DiskPath;
-    enum class MemoryTag : uint8;
 
     // ------------------------------------------------------------------------------
     // 1) WindowsFileWatcher — 워커가 IOCP 완료를 큐에 넣고, pollEvents 가 꺼낸다
@@ -39,7 +38,7 @@ namespace sw
 
     private:
         /** @brief ReadDirectoryChangesW 의 완료 결과를 이벤트 큐에 넣습니다. */
-        void workerThreadMain( MemoryTag memoryTag );
+        void workerThreadMain();
         /** @brief 완료된 `FILE_NOTIFY_INFORMATION` 목록(@p pBuffer 부터 `NextEntryOffset` 으로 이어진다)을 변경으로 바꿔 큐에 넣습니다. */
         void pushNotifyEntries( const uint8* pBuffer );
 

@@ -27,7 +27,7 @@ namespace sw
     class SW_DEV_TOOLS_API NetEmulationSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "NetEmulationSubsystem" );
+        SW_SUBSYSTEM_NAME( "NetEmulationSubsystem", MemoryTag::EngineMisc );
 
         explicit NetEmulationSubsystem( NetSessionSubsystem& session );
         ~NetEmulationSubsystem() override;

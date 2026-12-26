@@ -295,7 +295,7 @@ namespace sw
         } );
     }
 
-    AssetTypeAutoRegister::AssetTypeAutoRegister( const AssetTypeDesc& def, SourceLocation site ) noexcept
+    AssetTypeAutoRegister::AssetTypeAutoRegister( const AssetTypeDesc& def, source_location site ) noexcept
         : _def{ def } // 인자는 등록 줄의 임시값일 수 있다. 레지스트리는 주소를 들므로 자기 사본을 올린다
         , _autoRegister{ &_def, &AssetTypeAutoRegister::subscribeType, site }
     {

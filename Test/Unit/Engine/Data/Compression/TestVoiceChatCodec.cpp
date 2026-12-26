@@ -1,6 +1,8 @@
 // VoiceChatCodecTest — 음성 대화 Opus 코덱: 왕복, 손상 · 길이가 틀린 패킷 거절, 순번(중복 · 역순 · 빈틈 · 새 흐름)(nogpu).
 #include "pch.h"
 
+#include "Core/Memory/Memory.h"
+
 #include "Engine/Data/Compression/VoiceChatFormat.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -44,6 +46,24 @@ namespace
         }
     };
 } // namespace
+
+/** @brief [VoiceChatCodecTest] 코덱 상태는 엔진 할당기에서 잡혀 용도 태그에 세이고, 놓으면 모두 돌아온다 */
+SW_TEST_CASE( VoiceChatCodecTest, CodecStateCountsUnderTheCallerTag )
+{
+    if constexpr ( kMemoryTagScopesEnabled )
+    {
+        const ScopedMemoryTag memoryScope{ MemoryTag::Audio };
+        const int64           before = Memory::getThreadLiveBytes( MemoryTag::Audio );
+        {
+            const VoiceChatEncoder encoder;
+            const int64            encoderBytes = Memory::getThreadLiveBytes( MemoryTag::Audio );
+            SW_EXPECT_TRUE( encoderBytes > before );
+            const VoiceChatDecoder decoder;
+            SW_EXPECT_TRUE( Memory::getThreadLiveBytes( MemoryTag::Audio ) > encoderBytes );
+        }
+        SW_EXPECT_EQUAL( before, Memory::getThreadLiveBytes( MemoryTag::Audio ) );
+    }
+}
 
 /** @brief [VoiceChatCodecTest] 인코딩한 사인파는 같은 길이로 풀리고 세기가 남는다 */
 SW_TEST_CASE( VoiceChatCodecTest, RoundTripKeepsLengthAndEnergy )

@@ -41,7 +41,7 @@ namespace sw
         vector<string>{}.swap( _listLine );
     }
 
-    bool StandardInputCommands::poll( const StandardInputCommandDelegate& onCommand )
+    bool StandardInputCommands::poll( const ScopedMemoryTag& /*memoryScope*/, const StandardInputCommandDelegate& onCommand )
     {
         if ( _reader == nullptr )
             return false;

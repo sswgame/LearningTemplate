@@ -21,7 +21,7 @@ namespace
         ToolState<float32> _volume{ *this, 1.0f };
         ToolState<string>  _stopPass{ *this, string{}, &_mutex };
 
-        SW_SUBSYSTEM_NAME( "ToolStateTest" );
+        SW_SUBSYSTEM_NAME( "ToolStateTest", MemoryTag::EngineMisc );
     };
 } // namespace
 

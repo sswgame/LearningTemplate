@@ -310,10 +310,11 @@ namespace sw
     {
         using delegate_type = Delegate<R( Args... )>;
 
-        /** @brief 구독 번호와 델리게이트 한 쌍입니다. 번호 0 은 푼 항목입니다. */
+        /** @brief 구독 하나입니다. 번호 0 은 푼 항목입니다. */
         struct DelegateEntry
         {
             uint64        _id;
+            MemoryTag     _memoryTag; ///< 구독한 때의 할당 태그. 부르는 동안 건다(`resolveSubscriberMemoryTag`)
             delegate_type _delegate;
         };
 
@@ -432,8 +433,10 @@ namespace sw
             for ( size_t entryIndex = 0; entryIndex < numDelegates; ++entryIndex )
             {
                 const DelegateEntry& entry = _listDelegate[entryIndex];
-                if ( entry._id != 0 && entry._delegate.isBound() )
-                    entry._delegate( args... );
+                if ( entry._id == 0 || entry._delegate.isBound() == false )
+                    continue;
+                const ScopedMemoryTag memoryScope{ resolveSubscriberMemoryTag( entry._memoryTag ) };
+                entry._delegate( args... );
             }
             endBroadcast();
         }
@@ -466,9 +469,11 @@ namespace sw
             const size_t numDelegates = _listDelegate.size();
             for ( size_t entryIndex = 0; entryIndex < numDelegates; ++entryIndex )
             {
-                const delegate_type& callee = _listDelegate[entryIndex]._delegate;
-                if ( callee.isBound() )
-                    callee( args... );
+                const DelegateEntry& entry = _listDelegate[entryIndex];
+                if ( entry._delegate.isBound() == false )
+                    continue;
+                const ScopedMemoryTag memoryScope{ resolveSubscriberMemoryTag( entry._memoryTag ) };
+                entry._delegate( args... );
             }
         }
 
@@ -480,7 +485,7 @@ namespace sw
         [[nodiscard]] Subscription add( delegate_type newDelegate )
         {
             const uint64 id = ++_lastID;
-            ( _broadcastDepth > 0 ? _listPendingAdd : _listDelegate ).push_back( DelegateEntry{ id, std::move( newDelegate ) } );
+            ( _broadcastDepth > 0 ? _listPendingAdd : _listDelegate ).push_back( DelegateEntry{ id, Memory::getCurrentMemoryTag(), std::move( newDelegate ) } );
             return issueSubscription( id );
         }
 
@@ -504,8 +509,10 @@ namespace sw
             {
                 const size_t         entryIndex = bReverse ? numDelegates - 1 - step : step;
                 const DelegateEntry& entry      = _listDelegate[entryIndex]; // `broadcast` 와 같은 까닭으로 그 자리에서 부른다
-                if ( entry._id != 0 && entry._delegate.isBound() )
-                    bStopped = onResult( entry._delegate( args... ) );
+                if ( entry._id == 0 || entry._delegate.isBound() == false )
+                    continue;
+                const ScopedMemoryTag memoryScope{ resolveSubscriberMemoryTag( entry._memoryTag ) };
+                bStopped = onResult( entry._delegate( args... ) );
             }
             endBroadcast();
             return bStopped;

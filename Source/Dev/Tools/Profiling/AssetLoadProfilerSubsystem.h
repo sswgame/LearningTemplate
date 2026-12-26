@@ -58,7 +58,7 @@ namespace sw
     public:
         static constexpr uint32 kSlowestCount           = 16;
         static constexpr uint64 kSyncLoadLogNanoseconds = static_cast<uint64>( constant::time::kNanosecondsPerMillisecond ); ///< 씬 갱신 안의 동기 로드를 알리는 문턱
-        SW_SUBSYSTEM_NAME( "AssetLoadProfilerSubsystem" );
+        SW_SUBSYSTEM_NAME( "AssetLoadProfilerSubsystem", MemoryTag::EngineMisc );
 
         SubsystemInitResult initializeSubsystem() override;
 

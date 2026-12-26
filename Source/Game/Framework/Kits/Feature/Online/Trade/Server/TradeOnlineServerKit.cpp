@@ -6,8 +6,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Time/WallClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Net/Server/IServerService.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
@@ -129,7 +129,7 @@ namespace sw
                 // 상대 찾기와 원장 정책은 필수 키트라 정렬이 없으면 기동 오류로 막았다.
                 _server.initialize( &_service, &interfaces.get<IAccountDirectory>(), interfaces.find<AccountPresence>(), context._metricRegistry );
                 _server.setBalanceNotification( interfaces.find<IBalanceChangedListener>() ); // 경제 키트(정산 잔액 변경 알림)
-                _service.recoverOwnedTrades( WallClock::nowUnixMilliseconds() );              // 앞 실행이 연 채 멈춘 거래를 닫는다 — 부르는 곳이 없어 당사자가 시한까지 묶여 있었다
+                _service.recoverOwnedTrades( DeterministicRunUtil::nowUnixMilliseconds() );   // 앞 실행이 연 채 멈춘 거래를 닫는다 — 부르는 곳이 없어 당사자가 시한까지 묶여 있었다
                 return {};
             }
 

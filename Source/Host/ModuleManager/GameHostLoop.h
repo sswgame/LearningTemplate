@@ -147,7 +147,7 @@ namespace sw
          *          호스트(App)가 프레임 경계에서 부른다. 쓸 장치가 없거나 모듈을 다시 세우지 못하면 @p quitRequest 에 종료를 건다. 렌더러가 없는 호스트(전용 서버)는 할 일이 없다.
          * @return 예약이 없거나 요청대로 섰으면 true 입니다(`DeviceChangeSequence::apply`).
          */
-        [[nodiscard]] bool applyPendingDeviceChange( QuitRequestSubsystem& quitRequest );
+        [[nodiscard]] bool applyPendingDeviceChange( const ScopedMemoryTag& memoryScope, QuitRequestSubsystem& quitRequest );
 
         // 3) 적재기 · 호스트 모듈이 부르는 지점
         /**

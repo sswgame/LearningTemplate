@@ -6,6 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/CommandLine/CommandLine.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Diagnostics/PhaseTimings.h"
@@ -13,6 +14,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Process/Process.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -643,6 +645,9 @@ namespace sw
         outParams._moduleName              = context._moduleName;
         outParams._originalModulePath      = context._originalModulePath;
         outParams._bReplacingLoadedLibrary = context._library.isValid();
+        // 자동화 실행은 프로세스마다 모듈 150 여 개의 PDB 를 복사하느라 기동이 0.6 초 길었다. 프로세스 안의 심볼 풀이는 `Bin/Symbols` 의 원본을 이름으로 찾아 복사본을 쓰지 않는다.
+        const CommandLine* const pCommandLine = engine::findSubsystem<CommandLine>();
+        outParams._bCopyDebugSymbols          = pCommandLine == nullptr || pCommandLine->isAutomatedRun() == false || Process::isDebuggerPresent();
 
         // 이 매니저가 올리지 않은 의존(공용 GameFramework · Engine)은 넣지 않는다 — 원래 이름 그대로 이미 올라온 라이브러리에 묶인다.
         for ( const string& dependencyName : context._listDependsOn )
@@ -929,7 +934,7 @@ namespace sw
         // 그 모듈의 구독자는 인스턴스와 함께 이미 풀렸으므로 남은 구독자(엔진 · 다른 모듈)만 받는다.
         EventDispatcherSubsystem* const pEventDispatcher = engine::findSubsystem<EventDispatcherSubsystem>();
         if ( pEventDispatcher != nullptr )
-            pEventDispatcher->processEvents();
+            pEventDispatcher->processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
     }
 
     expected<void> ModuleHotReloadManager::prepareCascade( const vector<string>& listOrder, vector<PreparedEntry>& outListPrepared )

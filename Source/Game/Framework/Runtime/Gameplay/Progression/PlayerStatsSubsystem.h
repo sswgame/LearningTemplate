@@ -40,7 +40,7 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 플랫폼 통계 · 업적이다. 규칙이 읽지 않는다
-        SW_SUBSYSTEM_NAME( "PlayerStats" );
+        SW_SUBSYSTEM_NAME( "PlayerStats", MemoryTag::Game );
         static constexpr const utf8* kStatsCloudFile        = "stats.bin";
         static constexpr const utf8* kAchievementsCloudFile = "achievements.bin";
 

@@ -47,19 +47,19 @@ SW_TEST_CASE( WindowLifecycleTest, NotifiesOnlyOnStateChange )
 SW_TEST_CASE( WindowLifecycleTest, SimulatedInterruptionEndsAfterItsTicks )
 {
     FakeWindow window;
-    window.advanceLifecycleTick();
+    window.advanceLifecycleTick( ScopedMemoryTag{ MemoryTag::EngineMisc } );
     SW_EXPECT_EQUAL( uint64{ 0 }, window.getRenderPausedTickCount().get() );
 
     window.simulateAppInterruption( 3 );
     SW_EXPECT_TRUE( window.isRenderPaused() );
-    window.advanceLifecycleTick();
-    window.advanceLifecycleTick();
+    window.advanceLifecycleTick( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+    window.advanceLifecycleTick( ScopedMemoryTag{ MemoryTag::EngineMisc } );
     SW_EXPECT_TRUE( window.isRenderPaused() );
-    window.advanceLifecycleTick(); // 이 틱은 멈춘 채 세고 끝에 돌아온다 — 메인 루프는 이 틱에 프레임을 돈다
+    window.advanceLifecycleTick( ScopedMemoryTag{ MemoryTag::EngineMisc } ); // 이 틱은 멈춘 채 세고 끝에 돌아온다 — 메인 루프는 이 틱에 프레임을 돈다
     SW_EXPECT_FALSE( window.isRenderPaused() );
     SW_EXPECT_EQUAL( uint64{ 3 }, window.getRenderPausedTickCount().get() );
 
-    window.advanceLifecycleTick();
+    window.advanceLifecycleTick( ScopedMemoryTag{ MemoryTag::EngineMisc } );
     SW_EXPECT_EQUAL( uint64{ 3 }, window.getRenderPausedTickCount().get() );
 }
 
@@ -102,8 +102,8 @@ SW_TEST_CASE( WindowLifecycleTest, ResizeIsAppliedOncePerFrameWithTheLastSize )
     SW_EXPECT_TRUE( window.hasPendingResize() );
     SW_EXPECT_EQUAL( 1000u, window.getWidth() );
 
-    window.applyPendingResize();
-    window.applyPendingResize(); // 대기가 없으면 다시 부르지 않는다
+    window.applyPendingResize( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+    window.applyPendingResize( ScopedMemoryTag{ MemoryTag::EngineMisc } ); // 대기가 없으면 다시 부르지 않는다
     SW_REQUIRE_EQUAL( size_t{ 1 }, listWidth.size() );
     SW_EXPECT_EQUAL( 1000u, listWidth[0] );
     SW_EXPECT_EQUAL( 700u, lastHeight );

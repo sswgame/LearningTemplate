@@ -7,6 +7,7 @@ load 단계가 돌 부하 항목 고르기(`load_scope.py`) — 첫 측정 몫�
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -14,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify.changed_tests import CtestItem  # noqa: E402
 from verify.gpu_scope import ContentReach  # noqa: E402
-from verify.load_scope import LoadPlan, add_seconds, decide_load_plan, find_group, mark_failed, mark_passed  # noqa: E402
+from verify.load_scope import CTEST_COST_FILE, LoadPlan, add_seconds, decide_load_plan, find_group, mark_failed, mark_passed, read_ctest_costs  # noqa: E402
 from verify.stage_context import list_unfinished_ctest, read_ctest_seconds  # noqa: E402
 from verify.verify_record import LoadGroupRecord  # noqa: E402
 
@@ -89,6 +90,21 @@ class DecideLoadPlanTest(unittest.TestCase):
 
     def test_first_run_has_no_seconds_and_runs_all(self) -> None:
         self.assertEqual(self.decide(1.0, {}).list_deferred, (), "잰 적이 없으면 어림할 수 없다 — 단계 시한이 막는다")
+
+    def test_ctest_costs_stand_in_for_missing_records(self) -> None:
+        """기록이 없는 기계의 첫 실행도 ctest 가 쌓은 초로 몫을 지킨다(없으면 전부 돌아 부하만 십여 분이다). 기록이 있으면 기록이 먼저다."""
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(read_ctest_costs(Path(folder)), {})
+            path = Path(folder) / CTEST_COST_FILE
+            path.parent.mkdir(parents=True)
+            list_line = [f"{item.name} 3 20.5" for item in self.ITEMS[:-1]] + [f"{self.ITEMS[-1].name} 0 0", "---", "Scenario.failed"]
+            path.write_text("\n".join(list_line) + "\n", encoding="utf-8")
+            map_cost = read_ctest_costs(Path(folder))
+        self.assertEqual(map_cost, {item.name: 20.5 for item in self.ITEMS[:-1]}, "돈 적 없는 항목의 0 초는 값이 아니다")
+        plan = decide_load_plan(self.ITEMS, {}, 90.0, MAX_DEFERRED, map_cost=map_cost)
+        self.assertEqual((_run_groups(plan), len(plan.list_deferred)), (["a", "b"], 2))
+        recorded = decide_load_plan(self.ITEMS, self.RECORD, 80.0, MAX_DEFERRED, map_cost=map_cost)
+        self.assertEqual(_run_groups(recorded), ["a", "b"])
 
     def test_online_items_group_by_bot_count(self) -> None:
         items = [CtestItem(f"OnlineLoadBot.load.chat.x{scale}", ("OnlineLoadBot", "--clients", str(scale)), "", labels=("load",)) for scale in (100, 400)]

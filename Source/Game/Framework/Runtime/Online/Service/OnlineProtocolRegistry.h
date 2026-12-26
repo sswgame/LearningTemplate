@@ -188,7 +188,7 @@ namespace sw
          * 두 번째 인자는 키트의 프로토콜 표입니다. 영역, 이름 순서, 메서드와 타입의 짝을 여기서 가져옵니다.
          */
         template <typename TMethodTable, typename TMethodList, typename TPushList, typename TErrorBodyList>
-        OnlineProtocolEntry( const utf8* pName, OnlineProtocolTable<TMethodTable, TMethodList, TPushList, TErrorBodyList>, SourceLocation site = SourceLocation::current() )
+        OnlineProtocolEntry( const utf8* pName, OnlineProtocolTable<TMethodTable, TMethodList, TPushList, TErrorBodyList>, source_location site = source_location::current() )
             : OnlineProtocolEntry( pName, TMethodTable::kRangeBase, &computeMethodHash<typename TMethodTable::MethodID, typename TMethodTable::PushID>,
                                    &OnlineProtocolTable<TMethodTable, TMethodList, TPushList, TErrorBodyList>::computeMessageHash, site )
         {
@@ -224,7 +224,7 @@ namespace sw
 
         using SchemaHashFunction = uint64 ( * )();
 
-        OnlineProtocolEntry( const utf8* pName, uint16 methodRange, SchemaHashFunction pComputeMethodHash, SchemaHashFunction pComputeMessageHash, SourceLocation site );
+        OnlineProtocolEntry( const utf8* pName, uint16 methodRange, SchemaHashFunction pComputeMethodHash, SchemaHashFunction pComputeMessageHash, source_location site );
 
         /** @brief @p enumFqn 열거형의 0 .. @p count - 1 열거자 이름입니다. 이름이 없는 값이 있으면 이유를 남기고 멈춥니다. */
         static vector<string> collectEnumNames( const hashed_string& enumFqn, int32 count );

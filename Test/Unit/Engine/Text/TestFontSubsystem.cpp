@@ -3,11 +3,13 @@
 #include "pch.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/FontSubsystem.h"
+#include "Engine/Text/IFontRasterizer.h"
 #include "Engine/Text/TextItemizer.h"
 #include "Engine/Text/TextLayoutEngine.h"
 
@@ -52,6 +54,24 @@ namespace
         }
     };
 } // namespace
+
+/** @brief [FontSubsystemTest] FreeType 의 할당은 엔진 할당기를 지난다 — 라이브러리를 열면 모듈마다 블록이 세이고, 닫으면 모두 돌아온다 */
+SW_TEST_CASE( FontSubsystemTest, RasterizerLibraryUsesTheEngineAllocator )
+{
+    if constexpr ( sw::kMemoryTagScopesEnabled )
+    {
+        constexpr uint64          kMinLibraryBlocks = 8; // 엔진 쪽 할당은 래스터라이저 객체 하나다
+        const sw::ScopedMemoryTag memoryScope{ sw::MemoryTag::UI };
+        const int64               beforeBytes = sw::Memory::getThreadLiveBytes( sw::MemoryTag::UI );
+        const uint64              beforeCount = sw::Memory::getThreadAllocationCount();
+        {
+            const sw::unique_ptr<sw::IFontRasterizer> pRasterizer = sw::IFontRasterizer::createDefault();
+            SW_REQUIRE_NOT_NULL( pRasterizer.get() );
+            SW_EXPECT_TRUE( sw::Memory::getThreadAllocationCount() - beforeCount > kMinLibraryBlocks );
+        }
+        SW_EXPECT_EQUAL( beforeBytes, sw::Memory::getThreadLiveBytes( sw::MemoryTag::UI ) );
+    }
+}
 
 /** @brief [FontSubsystemTest] 엔진 카탈로그가 읽히고 기본 가족(저장소 글꼴)이 열린다 — 'A' 는 사슬에서 글리프를 찾는다 */
 SW_TEST_CASE( FontSubsystemTest, CatalogDefaultFamilyOpens )

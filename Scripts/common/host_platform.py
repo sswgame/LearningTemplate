@@ -85,6 +85,41 @@ def read_available_commit_bytes() -> int:
     raise RuntimeError("[HostPlatform] /proc/meminfo 에 MemAvailable 이 없다")
 
 
+def limit_process_memory(limit_bytes: int) -> None:
+    """
+    이 프로세스와 앞으로 띄울 자식마다의 커밋 한도를 @p limit_bytes 로 묶는다(되돌리지 못한다). 넘는 할당은 실패한다. 엔진은 이 한도를 기기 메모리로 읽는다(C++ `JobObjectLimit::readMemoryLimit`).
+    자식을 띄운 뒤 넣으면 그 사이의 할당이 새므로, 이 프로세스가 먼저 들어가 물려준다.
+    출처: https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information (JOB_OBJECT_LIMIT_PROCESS_MEMORY 는 확장 구조체가 필요하다)
+    """
+    if not is_windows_host():
+        # rlimit 은 엔진이 읽지 않고 주소 예약까지 센다. cgroup 은 권한이 있는 쪽이 만들어야 해서 밖에서 건다.
+        raise RuntimeError("[HostPlatform] Linux 의 메모리 상한은 cgroup 으로 건다 - `systemd-run --user --scope -p MemoryMax=<바이트> <명령>`")
+    import ctypes
+    from ctypes import wintypes
+
+    class BasicLimit(ctypes.Structure):
+        _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64), ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                    ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD), ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD), ("SchedulingClass", wintypes.DWORD)]
+
+    class ExtendedLimit(ctypes.Structure):
+        _fields_ = [("BasicLimitInformation", BasicLimit), ("IoInfo", ctypes.c_uint64 * 6), ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
+                    ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+    limit_process_memory_flag, extended_limit_class = 0x00000100, 9
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateJobObjectW.restype = kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel32.CreateJobObjectW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR)
+    kernel32.SetInformationJobObject.argtypes = (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)
+    kernel32.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
+    limit = ExtendedLimit()
+    limit.BasicLimitInformation.LimitFlags = limit_process_memory_flag
+    limit.ProcessMemoryLimit = limit_bytes
+    job = kernel32.CreateJobObjectW(None, None)   # 닫지 않는다. 안의 프로세스가 끝나면 함께 사라진다
+    if not job or not kernel32.SetInformationJobObject(job, extended_limit_class, ctypes.byref(limit), ctypes.sizeof(limit)) \
+            or not kernel32.AssignProcessToJobObject(job, kernel32.GetCurrentProcess()):
+        raise RuntimeError(f"[HostPlatform] 메모리 상한 {limit_bytes} 바이트를 걸지 못했다(오류 {ctypes.get_last_error()})")
+
+
 def is_process_alive(pid: int) -> bool:
     """
     @p pid 의 프로세스가 아직 돌면 True 다. 있는지 모르면(권한 없음 · 0 이하 pid) 도는 것으로 본다. 지우기 판정이 남의 것을 건드리지 않는 쪽으로 틀리게 하려는 것이다.
@@ -111,6 +146,19 @@ def is_process_alive(pid: int) -> bool:
     except PermissionError:
         return True
     return True
+
+
+def create_named_semaphore(name: str, count: int) -> int:
+    """이름 있는 세마포어를 @p count 개가 찬 채로 만들고 그 핸들을 돌려준다(Windows). 핸들은 닫지 않는다. 이 프로세스가 끝나면 OS 가 닫고 이름도 사라진다."""
+    import ctypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateSemaphoreW.restype = ctypes.c_void_p
+    kernel32.CreateSemaphoreW.argtypes = (ctypes.c_void_p, ctypes.c_long, ctypes.c_long, ctypes.c_wchar_p)
+    handle = kernel32.CreateSemaphoreW(None, count, count, name)
+    if not handle:
+        raise RuntimeError(f"[HostPlatform] CreateSemaphoreW({name}) 가 졌다(오류 {ctypes.get_last_error()})")
+    return handle
 
 
 def executable_name(stem: str) -> str:

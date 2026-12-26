@@ -91,7 +91,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "ContentHashCacheSubsystem" );
+        SW_SUBSYSTEM_NAME( "ContentHashCacheSubsystem", MemoryTag::Asset );
 
         ContentHashCacheSubsystem();
 

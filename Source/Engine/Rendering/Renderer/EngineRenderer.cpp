@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Renderer/EngineRenderer.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
@@ -97,7 +98,12 @@ namespace sw
         _pFontSubsystem = findSubsystemFrom<FontSubsystem>( &_startupScope );
         // 렌더 스레드가 앞 패킷을 그리며 엔진 설정(`_render`)을 읽는다 — 설정을 제자리에서 덮는 길(품질 옵션 · 파일 다시 읽기)은 받은 패킷을 끝낸 뒤에 덮는다.
         if ( ConfigSubsystem* const pConfigManager = engine::findSubsystem<ConfigSubsystem>() )
-            pConfigManager->setWriteFence( SW_DELEGATE_METHOD( ConfigWriteFenceDelegate, &EngineRenderer::flushSubmittedPackets, this ) );
+        {
+            pConfigManager->setWriteFence( SW_DELEGATE_LAMBDA( ConfigWriteFenceDelegate, [this]()
+            {
+                flushSubmittedPackets( ScopedMemoryTag{ MemoryTag::RenderCPU } );
+            } ) );
+        }
         // 장치 분실 정책은 짐작하지 않는다 — 값이 없으면 기동을 오류로 끝낸다(폴백 없음).
         _deviceLostPolicy = engine::getSubsystem<EngineConfig>()._deviceLostPolicy;
         if ( _deviceLostPolicy == RHIDeviceLostPolicy::None )
@@ -138,7 +144,7 @@ namespace sw
         return _rhiSubsystem.getInitResult();
     }
 
-    void EngineRenderer::flushSubmittedPackets()
+    void EngineRenderer::flushSubmittedPackets( const ScopedMemoryTag& /*memoryScope*/ )
     {
         if ( _pRenderThread != nullptr )
             _pRenderThread->pollPackets();
@@ -177,7 +183,7 @@ namespace sw
         _failedBackendChangeCount.reset();
         if ( _pFrameRenderer == nullptr )
             return;
-        flushSubmittedPackets(); // 받은 패킷(앞 인스턴스의 프레임)을 먼저 끝낸다 — 그 프레임이 비운 카운터에 더하지 않게
+        flushSubmittedPackets( ScopedMemoryTag{ MemoryTag::RenderCPU } ); // 받은 패킷(앞 인스턴스의 프레임)을 먼저 끝낸다 — 그 프레임이 비운 카운터에 더하지 않게
         _pFrameRenderer->resetGameInstanceCounters();
         // 시나리오 단계의 실행 인자는 재시작 전에 이미 걸렸다(`AutomationSessionSubsystem::startStage`) — 지금 뜬 값이 새 인스턴스의 값이다.
         if ( _pRenderThread == nullptr )
@@ -274,7 +280,7 @@ namespace sw
     void EngineRenderer::onMainWindowLifecycle( const WindowLifecycleEvent event )
     {
         if ( event == WindowLifecycleEvent::SurfaceLost || event == WindowLifecycleEvent::AppSuspended )
-            flushSubmittedPackets();
+            flushSubmittedPackets( ScopedMemoryTag{ MemoryTag::RenderCPU } );
         // 표면은 이 통보가 돌아오면 사라진다(Android) — 스왑체인 · 표면을 지금 놓고, 돌아오면 새 창으로 다시 짓는다. 멈춘 동안은 프레임을 돌지 않는다(`GenericWindow::isRenderPaused`).
         const bool bHasDevice = _pRHI != nullptr && _pRHI->hasDevice();
         if ( bHasDevice && event == WindowLifecycleEvent::SurfaceLost )
@@ -342,7 +348,7 @@ namespace sw
         _pRHI->getDevice().resize( RHILogicalExtent{ width, height } ); // 창 크기는 사용자가 보는 방향이다
     }
 
-    void EngineRenderer::submitFrame( const RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, const FrameDrawMode drawMode )
+    void EngineRenderer::submitFrame( const ScopedMemoryTag& /*memoryScope*/, const RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, const FrameDrawMode drawMode )
     {
         // 장치를 잃었으면 검은 화면으로 계속 돌지 않는다 — 렌더 스레드가 잃은 프레임을 Present 한 다음 게임 스레드 프레임에서 정책대로 끝낸다.
         const bool bDeviceCreated = _pRHI != nullptr && _pRHI->hasDevice();
@@ -397,8 +403,7 @@ namespace sw
         // 이번 프레임의 게임 상태를 싣고, 캔버스는 UI 갱신이 칠한 목록을 싣는다.
         BLOCK( "RenderFramePacket 제출" )
         {
-            const ScopedMemoryTag memoryScope{ EngineRendererSubsystem::kSubsystemMemoryTag }; // 패킷은 렌더러의 CPU 측 몫이다(주인 서브시스템의 용도)
-            RenderFramePacket&    packet = _pPacketBuilder->beginPacket();
+            RenderFramePacket& packet = _pPacketBuilder->beginPacket();
             // 화면 출력은 패킷이 뜬 요청을 능력에 맞춰 적용한 값으로 싣는다 — 렌더러는 장치의 색 공간과 이 값(종이 흰색 · 최대 휘도)만 본다.
             packet._settings._displayOutput = applyDisplayOutput( packet._settings._displayOutput );
             // 그리지 않는 프레임도 패킷은 똑같이 짓는다 — 짓기가 게임 상태를 건드리는 몫(LOD 뷰 · 그려진 화면비 · 컷 소비)과 GPU 장면의 고친 구간이 그리는 실행과 같아야 한다.

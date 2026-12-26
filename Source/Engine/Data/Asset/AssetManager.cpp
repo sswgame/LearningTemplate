@@ -133,7 +133,7 @@ namespace sw
             engine::getSubsystem<TaskSubsystem>().waitTaskGroup( loadStage, pOwner );
     }
 
-    void AssetManager::finishPendingAssetJobs()
+    void AssetManager::finishPendingAssetJobs( const ScopedMemoryTag& /*memoryScope*/ )
     {
         constexpr string_view         kOwner      = "AssetManager::finishPendingAssetJobs";
         TaskSubsystem&                taskManager = engine::getSubsystem<TaskSubsystem>();
@@ -312,7 +312,7 @@ namespace sw
         engine::getSubsystem<AssetStreamingQueueSubsystem>().clearCompletionRecord();
     }
 
-    uint32 AssetManager::reloadComposedDependents() const
+    uint32 AssetManager::reloadComposedDependents( const ScopedMemoryTag& /*memoryScope*/ ) const
     {
         vector<string> listAssetID;
         engine::getSubsystem<AssetComposition>().takePendingReload( listAssetID );
@@ -325,7 +325,7 @@ namespace sw
         return reloadedCount;
     }
 
-    size_t AssetManager::collectRetiredAssetVersions()
+    size_t AssetManager::collectRetiredAssetVersions( const ScopedMemoryTag& /*memoryScope*/ )
     {
         size_t releasedCount = 0;
         for ( AssetCacheBase* pCache : _registeredAssetCache.getItems() ) // 프레임마다 돈다 — 목록을 복사하지 않는다
@@ -335,7 +335,7 @@ namespace sw
         return releasedCount;
     }
 
-    size_t AssetManager::collectUnusedAssets( uint32 graceFrames ) const
+    size_t AssetManager::collectUnusedAssets( const ScopedMemoryTag& /*memoryScope*/, uint32 graceFrames ) const
     {
         size_t releasedCount = 0;
         size_t passCount     = 0;
@@ -377,7 +377,7 @@ namespace sw
         // 지금 쥔 항목은 놓일 때 유예에 들지 않게 표시한다.
         if ( listAssetID.empty() == false )
         {
-            (void)collectUnusedAssets( 0 );
+            (void)collectUnusedAssets( ScopedMemoryTag{ MemoryTag::Asset }, 0 );
             dropAssetRetention();
         }
         const vector<AssetCacheBase*> listCache     = getAllAssetCache();
@@ -561,8 +561,8 @@ namespace sw
     void AssetManager::onDiskDomainUnmounted( string_view domain )
     {
         // 읽는 중인 로드는 기다리지 않는다. 강한 표는 칸을 떼며 세대를 올려 그 결과를 넣지 않는다(`AssetLoadTable::eraseIf`).
-        (void)collectUnusedAssets( 0 ); // 놓인 채 남은 항목이 다시 붙인 폴더의 같은 id 에 옛 판을 주지 않게
-        dropAssetRetention();           // 아직 쥔 항목과 읽는 중인 로드도 놓일 때 남지 않게
+        (void)collectUnusedAssets( ScopedMemoryTag{ MemoryTag::Asset }, 0 ); // 놓인 채 남은 항목이 다시 붙인 폴더의 같은 id 에 옛 판을 주지 않게
+        dropAssetRetention();                                                // 아직 쥔 항목과 읽는 중인 로드도 놓일 때 남지 않게
         size_t evictedCount = 0;
         for ( AssetCacheBase* pCache : _registeredAssetCache.getItems() )
         {
@@ -696,7 +696,7 @@ namespace sw
         {
             if ( boundary == GameInstanceBoundary::Ended )
             {
-                (void)pAssetManager->collectUnusedAssets( 0 );
+                (void)pAssetManager->collectUnusedAssets( ScopedMemoryTag{ MemoryTag::Asset }, 0 );
                 (void)pAssetManager->resetGameInstanceValues();
             }
         } ),

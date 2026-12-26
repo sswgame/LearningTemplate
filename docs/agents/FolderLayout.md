@@ -4,7 +4,7 @@
 
 ## 0 층 격자
 
-최상위 폴더의 자리다. 칸은 높이와 종류 두 축으로 정하고, 한 칸은 높이 · 종류가 모두 같거나 낮은 칸만 include 한다. 배포에는 Runtime 종류만 든다(언리얼 모듈 종류 Runtime · Developer · Editor, 층 Core → CoreUObject → Engine).
+최상위 폴더의 자리다. 칸은 높이와 종류 두 축으로 정하고, 한 칸은 높이 · 종류가 모두 같거나 낮은 칸만 include 한다. 배포에는 Runtime 종류만 든다.
 
 | 축 | 낮음 → 높음 |
 | --- | --- |
@@ -13,8 +13,8 @@
 
 | 최상위 폴더 | 담는 것 |
 | --- | --- |
-| `Core` | 반사 없는 기반(반사 코드 생성기가 링크한다). 생성기와 반사 몸통이 함께 읽는 스키마 값만 `Core/ReflectionSchema` 에 둔다 |
-| `Foundation` | 반사 몸통 · Network · Compression · 비동기 파일 읽기 · 오브젝트 핸들 · 프로세스 |
+| `Core` | 반사 없는 기반(1 절) |
+| `Foundation` | Core 위 공용 기반(1 절) |
 | `Engine` | 런타임 엔진 기능 |
 | `Game` | `Framework`(장르 공통 틀 · 키트) + `Samples`(게임 프로젝트 Hub, 언리얼 `Samples/Games` 자리) |
 | `Editor` | 에디터 |
@@ -22,7 +22,7 @@
 | `Host` | App · Server · ModuleManager |
 | `Programs` | 따로 빌드하는 도구 실행 파일 |
 
-저장소의 편집기 확장은 모두 `Tools/<이름>/` 에 두며, 엔진 빌드 · 층 표 밖이고 확장마다 `package.json` · `Tests/` 를 갖는다. TypeScript 확장(`clangd-assist`)은 Node · npm 으로 짓고 저장소 전용 도구 확장은 Node 없이 `py -3 -m Scripts vscode-extension` 으로 묶는다.
+저장소의 편집기 확장은 모두 `Tools/<이름>/` 에 두며, 엔진 빌드 · 층 표 밖이고 확장마다 `package.json` · `Tests/` 를 갖는다. TypeScript 확장(`clangd-assist`)은 Node · npm 으로 짓고 저장소 전용 도구 확장은 Node 없이 `py -3 -m Scripts vscode-extension` 으로 묶는다. 두 확장이 함께 쓰는 코드는 `Tools/vscode-shared` 에 두고, 쓰는 확장의 package.json `dependencies` 에 `file:../vscode-shared` 로 적는다(도구가 VSIX 에 함께 담는다).
 
 층 바닥 폴더는 `Core/Base` · `Foundation/Base` · `Engine/Base` · `Game/Framework/Runtime/Base`, 엔진 pch 묶음은 `Engine/Base/EngineSharedPCH.h` 다(`Foundation` 이름은 최상위 층 `Source/Foundation` 만 쓴다. 언리얼의 HAL · Misc · Templates 나눔은 Misc 가 금지 폴더 이름이라 따르지 않는다).
 
@@ -30,7 +30,7 @@
 
 | 타깃 | 두는 것 | 두지 않는 것 |
 | --- | --- | --- |
-| `Core` | 엔진 · 게임을 모르는 기반(형식 · 컨테이너 · 글자 · 수학 · 스레드 · 파일 · 로그), 반사 코드 생성기와 런타임이 함께 읽는 반사 스키마 값(`ReflectionSchema` — 열거 · 상수 · 이름 규칙 · 단위 표, C++ 판 언리얼 UHT 가 CoreUObject 형식을 함께 쓴 자리) | 씬 · 에셋 · 리플렉션 레지스트리 · `REFLECT` · 게임 낱말, Foundation include |
+| `Core` | 엔진 · 게임을 모르는 기반(형식 · 컨테이너 · 글자 · 수학 · 스레드 · 파일 · 로그), 반사 코드 생성기와 런타임이 함께 읽는 반사 스키마 값(`Core/ReflectionSchema` 에는 이것만 둔다) | 씬 · 에셋 · 리플렉션 레지스트리 · `REFLECT` · 게임 낱말, Foundation include |
 | `Foundation` | Core 위 공용 기반(압축 · 네트워크 · 비동기 파일 읽기 · 반사 몸통 · 오브젝트 핸들 · 프로세스). Engine.dll 에 드는 OBJECT 묶음이고 ReflectionParser 는 링크하지 않는다 | Engine 과 그 위 include |
 | `Engine` | 런타임 제품 기능과 그 확장점 | 에디터만 부르는 함수(`WITH_EDITOR` 없음), 개발 도구 구현 |
 | `DevTools` | 엔진 확장점에 스스로 붙는 개발 도구(배포 제외). 클라이언트 전용은 `Dev/Tools/Client`, 머티리얼 그래프 컴파일러는 `Dev/Tools/Material`, 쿠킹 명령 · 쿠커는 `Dev/Tools/Cook`(셰이더는 `Dev/Tools/Client/Cook`), 동적 모듈 라이브러리 · 매니페스트 읽기는 `Dev/Tools/Module` | 게임 · GF · ModuleManager 내부를 아는 것 |
@@ -39,17 +39,16 @@
 | `App` · `Server` | 그 실행 파일에만 있는 호스트 배선 | 엔진 기능, 개발 도구 구현(붙이는 줄만) |
 | `Editor` | 에디터 기능 전부(키트 하나의 에디터 확장은 그 키트 `Editor/`) | 런타임이 쓰는 것 |
 | `Game/Framework` | 장르 공통 틀(`Runtime`) · 키트(`Kits`) · 에디터 플러그인(`Plugin`). 클라이언트 전용은 `Client/` | 범용 수학 · 컨테이너 |
-| `Programs` | 따로 빌드하는 도구 실행 파일 | |
 | `Game/Samples` | 게임 하나(새 게임 폴더를 만들지 않는다 — Hub) | |
 
 ## 2 층 표
 
-폴더별 층 번호와 하는 일의 정본은 `Config/Build/Layers/` 의 `CoreLayers.toml` · `EngineLayers.toml` · `GameFrameworkLayers.toml` · `EditorLayers.toml`(키마다 주석)이다. 숫자가 큰 쪽이 위이고, 표에 없는 폴더는 configure 가 멈춘다.
+폴더별 층 번호와 하는 일의 정본은 `Config/Build/Layers/` 의 `CoreLayers.toml` · `EngineLayers.toml` · `GameFrameworkLayers.toml` · `EditorLayers.toml`(키마다 주석)이다. 숫자가 큰 쪽이 위다.
 
-- 층 격자(`Scripts/common/LayerGrid.toml`, 높이 Core → Foundation → Engine → Game → Host × 종류 Runtime → Dev → Editor)는 타깃 사이의 상한이다. 높이나 종류가 더 높은 칸을 include 하면 린트 `layers`(grid 갈래)가 멈추고, 지금 어긋남은 기준선 `LayersBaseline.json` 에 있다(고치면 `--ratchet`).
+- 층 격자(`Scripts/common/LayerGrid.toml`, 0 절의 두 축)는 타깃 사이의 상한이다. 높이나 종류가 더 높은 칸을 include 하면 린트 `layers`(grid 갈래)가 멈추고, 지금 어긋남은 기준선 `LayersBaseline.json` 에 있다(고치면 `--ratchet`).
 - 같은 층끼리 include 하면 린트 `layers` 가 멈춘다. 층 안 순환이 남은 층은 `EngineLayers.toml` `[sameLayerCycle]` 에 까닭과 끊을 곳이 있다.
 
-`Engine` 최상위 폴더는 성격별 분류만 두고 기능 폴더는 그 아래에 둔다(언리얼 `Engine/Source/Runtime` 의 영역 묶음 자리). `Dev/Engine` · `Test/Unit/Engine` 도 같은 모양이고, 그 최상위의 구성 폴더(`Client/`) 안도 분류 이름을 쓴다. 분류 밖 최상위 폴더와 `X/` 곁의 `XCore/` · `XNotify/` 는 린트 `folder-layout` 이 막는다(분류를 늘리면 `FolderLayout.json` `_engineCategories` 와 이 표를 함께 고친다).
+`Engine` 최상위 폴더는 성격별 분류만 두고 기능 폴더는 그 아래에 둔다. `Dev/Engine` · `Test/Unit/Engine` 도 같은 모양이고, 그 최상위의 구성 폴더(`Client/`) 안도 분류 이름을 쓴다. 분류 밖 최상위 폴더와 `X/` 곁의 `XCore/` · `XNotify/` 는 린트 `folder-layout` 이 막는다(분류를 늘리면 `FolderLayout.json` `_engineCategories` 와 이 표를 함께 고친다).
 
 | 분류 | 담는 것 |
 | --- | --- |
@@ -70,9 +69,9 @@
 
 CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Environment·Config>/` 는 `include()` 만 하는 모듈, `Toolchain/` 플래그 · 툴체인, `ScriptMode/` 는 `cmake -P` 전용, `Templates/` 는 `configure_file` 입력, 빌드 정책 데이터는 `Config/Build/`(`Config/` 에는 손으로 적거나 커밋하는 기준선만 두고 생성물은 `build/`), 테스트 전용 `cmake -P` 드라이버는 `Test/Integration/<영역>/Run*.cmake`(함께 쓰는 함수는 그 옆 파일).
 
-`Scripts/` 는 하는 일로 폴더를 나누고 폴더 하나는 파일을 바로 담는다(하위 폴더는 `tests/` 와 `lint/rules/` · `lint/tables/` 뿐이다): `common/`(모두가 쓰는 도우미) → `network_sessions/`(온라인 · 원격 세션) → `generators/`(CMake 가 부르는 생성기) → `environment_setup/`(설치 · git 훅 · 캐시 비우기) → `assets/`(에셋 굽기 · 정체성 · 팩) → `lint/`(커밋 훅 · 묶음 `--all`, 규칙은 `rules/<규칙>.py`) → `packaging/`(배포 패키지) → `source_edit/`(이름 바꾸기 · 옮기기 · 키트 만들기) → `verify/`(묶음 끝 검증 · 시나리오). 화살표가 import 차례다: 제 폴더와 앞 폴더만 import 한다(린트 `python-style` 강제, 테스트는 뺀다). 뒤 폴더의 코드가 필요하면 그 코드를 앞 폴더로 옮긴다. 파이썬 도구만 읽는 표는 `Config/` 가 아니라 읽는 폴더에 둔다: 린트 표(낱말 · 예외 · 기준선)는 `lint/tables/`, 검증 정책 · 격리 · 부하 예산은 `verify/`, 층 격자는 `common/`, 저장 형식 스냅숏은 `packaging/`. 린트 표 폴더는 `Scripts/verify/Verify.json` 의 `_nonInputPaths` 가 통째로 덮는다(검증 없이 push).
+`Scripts/` 는 하는 일로 폴더를 나누고 폴더 하나는 파일을 바로 담는다(하위 폴더는 `tests/` 와 `lint/rules/` · `lint/tables/` 뿐이다): `common/` → `network_sessions/` → `generators/` → `environment_setup/` → `assets/` → `lint/` → `packaging/` → `source_edit/` → `verify/`. 화살표가 import 차례다: 제 폴더와 앞 폴더만 import 한다(린트 `python-style` 강제, 테스트는 뺀다). 뒤 폴더의 코드가 필요하면 그 코드를 앞 폴더로 옮긴다. 파이썬 도구만 읽는 표는 `Config/` 가 아니라 읽는 폴더에 둔다: 린트 표(낱말 · 예외 · 기준선)는 `lint/tables/`, 검증 정책 · 격리 · 부하 예산은 `verify/`, 층 격자는 `common/`, 저장 형식 스냅숏은 `packaging/`. 린트 표 폴더는 `Scripts/verify/Verify.json` 의 `_nonInputPaths` 가 통째로 덮는다(검증 없이 push).
 
-빌드 폴더(`build/<프리셋>/`) 맨 위에는 `Bin/`(실행 파일 · DLL · PDB · 팩, 실행 산출물 `Logs` · `Automation` 등), `Intermediate/`(빌드가 다시 만드는 것), CMake · Ninja · CTest 가 스스로 쓰는 것만 둔다(언리얼 `Binaries` · `Intermediate`). 경로 변수와 허용 이름의 정본은 `cmake/Modules/Config/BuildFolders.cmake` 이고 CTest `Build.Layout` · shipping-check 가 본다. `Intermediate/` 안의 자리를 옮기면 `SW_INTERMEDIATE_LAYOUT_VERSION` 을 올린다.
+빌드 폴더(`build/<프리셋>/`) 맨 위에는 `Bin/`(실행 파일 · DLL · PDB · 팩, 실행 산출물 `Logs` · `Automation` 등), `Intermediate/`(빌드가 다시 만드는 것), CMake · Ninja · CTest 가 스스로 쓰는 것만 둔다. 경로 변수와 허용 이름의 정본은 `cmake/Modules/Config/BuildFolders.cmake` 이고 CTest `Build.Layout` · shipping-check 가 본다. `Intermediate/` 안의 자리를 옮기면 `SW_INTERMEDIATE_LAYOUT_VERSION` 을 올린다.
 
 `Config/` 의 하위 폴더는 누가 언제 읽는지로 정한다.
 
@@ -92,7 +91,7 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 - 배포 구성은 `Test/` 를 글롭하지도 include 경로에 두지도 않는다.
 - 테스트 경로 판정은 셋이고 같은 자리를 본다: CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake), C++ `SourcePathUtil::isTestSourcePath`(Core/Base/SourcePathUtil.h), 파이썬 `is_test_path`(Scripts/common/project_paths.py).
 - `Source/` 안 `Tests/` 폴더는 테스트로 읽지 않는다. 생기면 `py -3 -m Scripts move-source --base . Source/<경로>/Tests=Test/Unit/<경로>` 로 옮긴다.
-- 시나리오 골든(`.ppm` · `.golden.json`)과 시나리오가 읽는 테스트 입력 파일은 `Test/Integration/Scenario/Fixtures/` 에 둔다(골든은 `golden/<시나리오의 에셋 id 폴더>/`). `Content/` 에는 게임이 읽는 에셋만 둔다. 실행은 소스 트리에서만 이 폴더를 도메인 역할 `fixture` 로 붙이고 팩에 굽지 않는다(언리얼도 스크린샷 비교의 기준 그림을 프로젝트 `Test/` 아래 둔다).
+- 시나리오 골든(`.ppm` · `.golden.json`)과 시나리오가 읽는 테스트 입력 파일은 `Test/Integration/Scenario/Fixtures/` 에 둔다(골든은 `golden/<시나리오의 에셋 id 폴더>/`). `Content/` 에는 게임이 읽는 에셋만 둔다. 실행은 소스 트리에서만 이 폴더를 도메인 역할 `fixture` 로 붙이고 팩에 굽지 않는다.
 - 시연 모드는 시나리오 · 테스트 자료라 `Test/Mods/` 에 두고 맨 위 `Mods/` 는 만들지 않는다. 패키지의 모드 설치 폴더는 실행 파일 옆 `Mods/`(`ModSession::getInstallFolder`, 테스트 `ModSessionTest.InstallFolder*`).
 - 시나리오 체인 표는 `Config/Verify/`, 격리 표는 `Scripts/verify/Quarantine.json`, VS Code 확장 JS 테스트는 확장 옆 `Tests/`, 파이썬은 `Scripts/<폴더>/tests/`. `Testing/` 은 CTest 출력 이름이라 폴더로 만들지 않는다.
 
@@ -104,19 +103,19 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 | `<기능>/Component` 에는 `*Component` 만(린트 `folder-layout` 강제) | 씬 서브시스템 · 질의는 `<기능>/Scene` |
 | 파일 이름 = 주 형식: `X.h` 는 형식 · 이름공간 `X` 를 선언하고(인터페이스는 `IX.h`), 짝 헤더 없는 `X.cpp` 는 `X` 를 정의하거나 `X` 의 앞머리 · 꼬리 형식 멤버를 정의하거나 진입점이다. 같은 헤더의 작은 형식(값 · 열거 · 등록 줄)은 주 형식 곁에 두고 형식마다 나누지 않는다. 어긋나면 파일 이름을 주 형식(가장 큰 형식이나 다른 형식이 기대는 형식) 이름으로 바꾸고, 주 형식이 없는 모음(상수 · 열거 묶음)은 쓰는 주인 형식의 헤더로 합친다. `*Fwd.h` · `*Macros.h` · `*API.h` · `*Exports.h` · `pch.h` · 생성 파일 · 등록 파일(`_registrationFileSuffixes`)은 빼고, 일부러 모은 헤더는 `_multiTypeHeaders` 에 까닭과 함께 올린다. 끝 낱말 `Types` · `Support` · `Defines` · `Helpers` · `Misc` 파일 이름 금지(`_bannedFileStems`, 온라인 키트 `<Kit>Types.h` 만 예외). 린트 `folder-layout` 강제, 지금 위반은 기준선 `FolderLayoutBaseline.json` | 파일 이름으로 주 형식을 찾고, 작은 형식은 한 헤더에 모아 파일 수를 늘리지 않는다 |
 | 키트 폴더는 평평하게: 장르 키트는 카탈로그 · 규칙 파일(엔진 시계 · 렌더를 모른다)을 키트 바로 아래, 하위 폴더는 `Component/`(디렉터 · 컴포넌트) · `Client/`(뷰 · 입력 · HUD — 따로 짓는 `Game_Client_<X>`, 디렉터의 명령 · 읽기 API 만 쓴다) · `Editor/` 와 하위 게임만(테스트는 `Test/Unit/<키트 경로>/`). 뼈대는 `create-kit`. 온라인 키트는 `Runtime/` · `Server/` 바로 아래(뼈대 `create-kit --group Feature/Online`) | 키트는 파일 10 ~ 20 개 |
-| 모듈 매니페스트 `<모듈>.module.json` 은 그 모듈의 소스 폴더에 둔다(한곳에 모으지 않는다). 기본값과 같은 키(`_version` 1.0.0 · `_bEnabledByDefault` true, `module_manifest.py`)는 적지 않는다. 모듈 폴더의 `CMakeLists.txt` 는 매니페스트로 말할 수 없는 설정(서드파티 `find_package` · 더 붙일 정의)이 있을 때만 두고, 나머지는 `sw_add_modules_of_kind` 가 매니페스트로 만든다 | 언리얼 `.uplugin` · 유니티 `.asmdef` 처럼 모듈을 옮기거나 지울 때 매니페스트가 함께 가고, 모듈을 더할 때 중앙 목록을 고치지 않는다 |
-| 키트 · 게임의 모듈 폴더 이름이 모듈 이름과 대상을 정한다. 키트는 `Kits/<성격>/<묶음>/<키트>/` 와 그 아래 `Runtime/`(`Game_<키트>`) · `Client/`(`Game_Client_<키트>`) · `Server/`(`Game_Server_<키트>`) · `Editor/`(`Game_EditorPlugin_<키트>`, EditorExtension)만 매니페스트를 둔다. 키트 바로 아래 매니페스트는 `Game_<키트>` 다. `Plugin/Editor/<이름>/` 은 `Game_EditorPlugin_<이름>`, 게임 모듈은 `Game/Samples/<게임>/` 이다. 키트의 개발 몫은 `Source/Dev/Features/<영역>/` 의 개발 기능 DLL(`DevFeature_<X>`)이다. 어긋나면 configure(`resolve-modules`, `module_manifest.find_folder_problem`)가 멈춘다 | 언리얼 플러그인 모듈 Type(Runtime · ClientOnly · ServerOnly · Editor)을 폴더가 정한다. 이름과 폴더가 따로 놀면 대상이 다른 소스가 섞인다 |
+| 모듈 매니페스트 `<모듈>.module.json` 은 그 모듈의 소스 폴더에 둔다(한곳에 모으지 않는다). 기본값과 같은 키(`_version` 1.0.0 · `_bEnabledByDefault` true, `module_manifest.py`)는 적지 않는다. 모듈 폴더의 `CMakeLists.txt` 는 매니페스트로 말할 수 없는 설정(서드파티 `find_package` · 더 붙일 정의)이 있을 때만 두고, 나머지는 `sw_add_modules_of_kind` 가 매니페스트로 만든다 | 모듈을 옮기거나 지울 때 매니페스트가 함께 가고, 모듈을 더할 때 중앙 목록을 고치지 않는다 |
+| 키트 · 게임의 모듈 폴더 이름이 모듈 이름과 대상을 정한다. 키트는 `Kits/<성격>/<묶음>/<키트>/` 와 그 아래 `Runtime/`(`Game_<키트>`) · `Client/`(`Game_Client_<키트>`) · `Server/`(`Game_Server_<키트>`) · `Editor/`(`Game_EditorPlugin_<키트>`, EditorExtension)만 매니페스트를 둔다. 키트 바로 아래 매니페스트는 `Game_<키트>` 다. `Plugin/Editor/<이름>/` 은 `Game_EditorPlugin_<이름>`, 게임 모듈은 `Game/Samples/<게임>/` 이다. 키트의 개발 몫은 `Source/Dev/Features/<영역>/` 의 개발 기능 DLL(`DevFeature_<X>`)이다. 어긋나면 configure(`resolve-modules`, `module_manifest.find_folder_problem`)가 멈춘다 | 이름과 폴더가 따로 놀면 대상이 다른 소스가 섞인다 |
 | 개발 기능은 `Source/Dev/Tools/`, 영역 · 키트 하나의 개발 몫은 `Source/Dev/Features/<영역>/`. `Dev/` 폴더는 `Config/Build/DevFolders.json` 에 까닭과 함께 적은 자리만(린트 `folder-layout` 강제) | DevTools 는 GF · 게임 · ModuleManager · App 을 못 본다 — 엔진이 확장점을 내고 DevTools 가 붙는다 |
 | 개발 전용 소스(`Dev/Game` · `Dev/Features`)는 등록하는 것으로 이름 짓는다: 개발 명령 `<X>DevCommands`, 자동화 감시 값 `<X>Watches`, HUD 섹션 `<X>DebugSections`, 시나리오 단계 `<X>AutomationSteps`, 캡처 · 끝내기 차단 `<X>CaptureBlock` · `<X>FinishBlock`. 짝 헤더 없이 등록만 하는 다른 .cpp 도 같다: 에디터 명령 `<X>Commands`, 게임 기능 `<Kit>GameFeature`, 데이터 종류 `<X>DataKinds`, 에디터 자체 테스트 `<X>SelfTests`, 시각화 `<X>Visualizer`, 맵 검사 `<X>MapCheck`, 게임 액션 `<X>GameActions`, 영역 모듈 `<X>ZoneBehaviors`, 자동 플레이 `<X>Autoplay`, 화면 전환 `<X>ScreenSwitch`(표 `_registrationFileSuffixes`) | 파일 이름으로 그 기능의 명령 · 감시를 찾는다 |
 | 실행 중 바꾸기 · 핫스왑은 개발, 기동 때 고르기는 제품 | 언리얼도 RHI · 모듈 교체는 재시작 |
-| 에디터 작업 공간(`Editor/Common/Workspace`)은 일마다 하위 폴더(`Selection` · `Notification` · `Layout` · `View` · `Undo` · `Play` · `NetPlay` · `HotReload` · `Asset` · `Scene` · `Diagnostics`)에 두고 뿌리에는 `EditorWorkspaceSubsystem` · 서브시스템 창구만 둔다. 뷰포트 Model 은 `Gizmo/` · `Visualizers/`, 설정 계열 창은 창마다 폴더(`Panels/Preferences` · `UserSettings` · `Modules` · `GlobalVariables`), 짝을 이루는 기능(시나리오 재생기 · 녹화기)은 한 폴더 | 층은 `Common/<하위 폴더>` 단위라 나눠도 층 표가 그대로다. 언리얼 UnrealEd 도 기능마다 폴더 |
+| 에디터 작업 공간(`Editor/Common/Workspace`)은 일마다 하위 폴더에 두고 뿌리에는 `EditorWorkspaceSubsystem` · 서브시스템 창구만 둔다. 뷰포트 Model 은 `Gizmo/` · `Visualizers/`, 설정 계열 창은 창마다 폴더(`Panels/Preferences` · `UserSettings` · `Modules` · `GlobalVariables`), 짝을 이루는 기능(시나리오 재생기 · 녹화기)은 한 폴더 | 층은 `Common/<하위 폴더>` 단위라 나눠도 층 표가 그대로다 |
 | 층 경계는 실제 순환 · 독립 배포 요구가 확인된 층만 별도 링크 타깃으로 나눈다 | 타깃 수만 는다 |
 | 한 기능의 아래 층 · 위 층 몫은 그 기능 폴더의 하위 폴더에 두고 층 표에 그 경로를 적는다(`Animation/Core`). `XCore` · `XNotify` 를 `X` 옆에 평행하게 만들지 않는다. 서버가 보는 창구는 주인 폴더의 `Interface/` 이고, 여러 기능의 창구를 모은 폴더를 만들지 않는다(사용자 결정 2026-12-23) | 층 표는 가장 긴 접두어가 이기므로 최상위를 나눌 까닭이 없다 |
 | 옮기지 않는 것: `Core/Base/EnumUtil.h`(생성 헤더가 include 하는 잎, `<type_traits>` 만 include), `Engine/UI/Screen/UIScreenSwitches`(확장점 자체), `Core/Diagnostics/SubsystemTimingReport` · `Engine/Diagnostics/Profiling/FrameProfileReport`(보고 값 형식), App 의 `Dev/` | |
 
 ## 5 콘텐츠
 
-- **설정과 데이터**(언리얼 `Config/` ↔ `Content/`, 유니티 `ProjectSettings/` ↔ `Assets/`): `Config/` 는 프로그램 · 도구 · 빌드 · 서버 배포가 어떻게 도는지를 정한다. 콘텐츠를 올리기 전에 읽을 수 있고 에셋 id 로 참조하지 않는다. `Content/` 는 게임이 무엇인지를 정한다(작업자가 손보고, 쿠킹해 팩에 담고, 에셋 id 로 읽는다). 게임 팩마다 다른 값은 `Content/` 에 둔다. 한 사실(데이터가 어느 팩에 있는지 등)은 한 곳에만 적고, 파일 위치나 팩 매니페스트에서 알 수 있는 것을 설정 줄로 다시 적지 않는다.
+- **설정과 데이터**: `Config/` 는 프로그램 · 도구 · 빌드 · 서버 배포가 어떻게 도는지를 정한다. 콘텐츠를 올리기 전에 읽을 수 있고 에셋 id 로 참조하지 않는다. `Content/` 는 게임이 무엇인지를 정한다(작업자가 손보고, 쿠킹해 팩에 담고, 에셋 id 로 읽는다). 게임 팩마다 다른 값은 `Content/` 에 둔다. 한 사실(데이터가 어느 팩에 있는지 등)은 한 곳에만 적고, 파일 위치나 팩 매니페스트에서 알 수 있는 것을 설정 줄로 다시 적지 않는다.
 - **`Content/` 아래는 도메인이 먼저다**(사용자 결정 2026-12-25): `Content/<도메인 폴더>/<종류 폴더>/<형식 폴더>/<상대 경로>`. 도메인 폴더는 `engine` · `common` · `editor` · `game/<게임>` · `game/<게임>/dlc/<이름>` 이고, 종류 폴더는 모든 도메인에서 같은 셋이다. 도메인 폴더 하나가 통째로 서브모듈이 될 수 있게 도메인의 파일을 그 폴더 밖에 두지 않는다. 표는 `Config/Build/ContentFolders.json` 의 `_kindFolders` · `_domains` 하나이고(C++ `AssetPaths` · 파이썬 `common/content_layout.py` · CMake `ContentLayout.cmake` 가 읽는다) 린트 `assets` 가 자리를 막는다.
 
   | 종류 폴더 | 무엇 | 에셋 id | 배포 |
@@ -129,17 +128,17 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 - `Content/` 아래는 전부 소문자(`[a-z0-9_.-]+`)다. 예외는 `README.md` 하나.
 - 파일 · 폴더 이름의 낱말은 `_` 로 나눈다(snake_case, 사용자 결정 2026-12-23). `.` 은 형식 접미사 앞에만 쓴다. 붙여 쓴 이름은 린트 `assets` 가 막고(강제), 사전 · 업계에서 한 낱말이면 `ContentFolders.json` 의 `_singleWords` 에 올린다.
 - **도메인 역할은 콘텐츠 레이어와 다른 종류다.** 레이어(`common` · `editor` · `engine` · `game` · `dlc/<이름>`)는 `Content/` 아래 폴더이고 팩 · 검색 순서에 든다. 역할 도메인(사본 `scratch` · 그 아래 가져오기 그릇 · 녹화 `saved` · 에디터 자동 저장 `autosave` · 시나리오 픽스처 `fixture`)은 콘텐츠 트리 밖 디스크 폴더를 id 첫 마디로 붙인 것이고 팩에 담지 않는다. 이름은 `Config/Build/ContentFolders.json` 의 `_kindFolders`(원본 · 개발 전용의 앞 마디) · `_domainRoles`(나머지) 표 하나가 정한다. 코드는 C++ `AssetPaths::getDomainName( AssetDomainRole::… )`, 파이썬 `common.content_layout.load_domain_roles` 로만 묻고, 이름 리터럴은 린트(`code-patterns` 의 `domainNames`)가 막는다. 시나리오 XML 의 `as="scratch/…"` 는 데이터라 글자로 적고, 표와 다르면 시나리오 읽기 검사가 거절한다. 새 역할은 표에 줄을 더하고 `AssetDomainRole` 열거자를 같은 철자 · 같은 순서로 더한다(어긋나면 `AssetPaths.cpp` 의 `static_assert` 가 컴파일을 멈춘다).
-- **개발 전용 콘텐츠는 그 도메인의 `dev/` 에 둔다**(언리얼 Developers 폴더 자리). 시나리오와 그 자료는 `automation/<묶음 또는 주제>/`(엔진 · 에디터 기능은 `engine`), 편집기 · 기능 시험 에셋은 `resource/` 와 같은 형식 폴더다. 도메인마다 팩 하나(`dev/dev_<도메인>.pack`, 매니페스트 `<도메인>/dev/<도메인>.pack.xml` 의 `automationOnly`)로 굽고 배포 패키지에는 넣지 않는다. 배포 콘텐츠는 개발 전용을 가리키지 않는다(lint `assets`).
-- **임포트 원본은 그 도메인의 `raw/` 에 둔다.** 산출물 `<도메인>/resource/<형식>/<경로>` 의 원본은 `<도메인>/raw/<형식>/<경로>`, `<도메인>/dev/…` 의 원본은 `<도메인>/raw/dev/…` 다. Godot 의 `res://` ↔ `.godot/imported` 처럼 경로를 저장하지 않고 규칙으로 계산한다(C++ `AssetIdentityRules`, 파이썬 `ImportedFolder.make_source_path`). 원본의 형식 폴더는 `ContentFolders.json` 의 `_rawFolders` 이고, `<형식>_raw/` 폴더는 두지 않는다. 팩에 담는 음성 원본 `voice/` 만 `resource/` 에 남는다. 옮기기는 `move-asset raw/<옛> raw/<새>` 이고, 콘텐츠 쪽 폴더를 옮기면 같은 자리의 원본도 따라간다.
-- **임포트 산출물은 원본과 같은 상대 경로의 `resource/`(개발 전용은 `dev/`)에 두고 원본과 함께 커밋한다.** 따로 된 산출물 뿌리 · id 도메인은 두지 않는다(언리얼 `.uasset` 처럼 받은 클론이 다시 임포트하지 않는다). 바이너리 산출물(`.dds` · `.mesh` · `.animclip` · `.fracture` · `.heightfield` · `.layerweights` · `.groom`)은 Git LFS(`.gitattributes`)이고, 글 산출물과 `import.stamp` 는 그대로 커밋한다. 산출물은 자기 정체성(곁 `.meta`)이 없고 GUID 는 원본 `.meta` 의 산출물 표 줄이다. 원본을 지우거나 옮겨 남은 산출물과 표 어긋남은 `py -3 -m Scripts import-outputs` 가 찾아 지울지 묻는다. 참조 없는 소스는 옮기지 말고 지운다.
-  - 덮어쓰기 확인(언리얼 임포트와 같다): 임포터는 자기 정체성을 든 파일(손 에셋)을 덮거나 지우지 않는다. 그런 파일을 덮게 되면 그 원본을 임포트하지 않고 묻는다. 명령줄은 `py -3 -m Scripts import-assets` 가 App 을 돌려 그 파일 목록(로그 id `AssetImportEntry.OverwriteTarget`)을 보이고 터미널에서 묻는다. 에디터 핫 리로드는 워커의 결과를 에디터 스레드로 넘겨 확인 창으로 묻는다. 허락하면 보인 파일과 `.meta` 만 지우고 다시 임포트한다. App 은 묻지 않는다(언리얼 ImportAssets 커맨드릿 · Godot `--import` 처럼 명령줄 임포트에 대화가 없다): `App --import-*` 와 자동 실행(`-unattended` · 시나리오)은 덮지 않고 목록을 대며 실패한다. 표준 입력이 터미널이 아닌 실행(에이전트 · Git Bash mintty)도 묻지 않고 실패한다. 기다리지 않는다.
-  - 텍스처: 런타임은 DDS 만 읽고, 소스는 그 도메인 `raw/` 의 같은 상대 경로에 둔다. `App --import-textures` 가 쓰고 `App --check-textures` 가 어긋남을 잡는다. 원본 `.meta` 가 쓰임(임포트 예외 `kind`, `TextureKind`)을 선언하고 `Config/Editor/TextureImportConfig.json` 이 쓰임마다 압축을 정한다. 선언이 없으면 임포트 오류다(파일 · 폴더 이름으로 고르지 않는다). 선언이 내용과 어긋나면(노멀 맵을 Color · ORM · Roughness 로, 노멀 맵이 아닌 것을 Normal 로) 임포트가 경고 `TextureImporter.KindContentMismatch` 를 남기고 선언대로 굽는다 — `.meta` 의 `kind` 를 고친다.
+- **개발 전용 콘텐츠는 그 도메인의 `dev/` 에 둔다**. 시나리오와 그 자료는 `automation/<묶음 또는 주제>/`(엔진 · 에디터 기능은 `engine`), 편집기 · 기능 시험 에셋은 `resource/` 와 같은 형식 폴더다. 도메인마다 팩 하나(`dev/dev_<도메인>.pack`, 매니페스트 `<도메인>/dev/<도메인>.pack.xml` 의 `automationOnly`)로 굽고 배포 패키지에는 넣지 않는다. 배포 콘텐츠는 개발 전용을 가리키지 않는다(lint `assets`).
+- **임포트 원본은 그 도메인의 `raw/` 에 둔다.** 산출물 `<도메인>/resource/<형식>/<경로>` 의 원본은 `<도메인>/raw/<형식>/<경로>`, `<도메인>/dev/…` 의 원본은 `<도메인>/raw/dev/…` 다. 경로를 저장하지 않고 규칙으로 계산한다(C++ `AssetIdentityRules`, 파이썬 `ImportedFolder.make_source_path`). 원본의 형식 폴더는 `ContentFolders.json` 의 `_rawFolders` 이고, `<형식>_raw/` 폴더는 두지 않는다. 팩에 담는 음성 원본 `voice/` 만 `resource/` 에 남는다. 옮기기는 `move-asset raw/<옛> raw/<새>` 이고, 콘텐츠 쪽 폴더를 옮기면 같은 자리의 원본도 따라간다.
+- **임포트 산출물은 원본과 같은 상대 경로의 `resource/`(개발 전용은 `dev/`)에 두고 원본과 함께 커밋한다.** 따로 된 산출물 뿌리 · id 도메인은 두지 않는다(받은 클론이 다시 임포트하지 않는다). 바이너리 산출물(`.dds` · `.mesh` · `.animclip` · `.fracture` · `.heightfield` · `.layerweights` · `.groom`)은 Git LFS(`.gitattributes`)이고, 글 산출물과 `import.stamp` 는 그대로 커밋한다. 산출물은 자기 정체성(곁 `.meta`)이 없고 GUID 는 원본 `.meta` 의 산출물 표 줄이다. 원본을 지우거나 옮겨 남은 산출물과 표 어긋남은 `py -3 -m Scripts import-outputs` 가 찾아 지울지 묻는다. 참조 없는 소스는 옮기지 말고 지운다.
+  - 덮어쓰기 확인: 임포터는 자기 정체성을 든 파일(손 에셋)을 덮거나 지우지 않는다. 그런 파일을 덮게 되면 그 원본을 임포트하지 않고 묻는다. 명령줄은 `py -3 -m Scripts import-assets` 가 App 을 돌려 그 파일 목록(로그 id `AssetImportEntry.OverwriteTarget`)을 보이고 터미널에서 묻는다. 에디터 핫 리로드는 워커의 결과를 에디터 스레드로 넘겨 확인 창으로 묻는다. 허락하면 보인 파일과 `.meta` 만 지우고 다시 임포트한다. App 은 묻지 않는다(명령줄 임포트에는 대화가 없다): `App --import-*` 와 자동 실행(`-unattended` · 시나리오)은 덮지 않고 목록을 대며 실패한다. 표준 입력이 터미널이 아닌 실행(에이전트 · Git Bash mintty)도 묻지 않고 실패한다. 기다리지 않는다.
+  - 텍스처: 런타임은 DDS 만 읽는다. `App --import-textures` 가 쓰고 `App --check-textures` 가 어긋남을 잡는다. 원본 `.meta` 가 쓰임(임포트 예외 `kind`, `TextureKind`)을 선언하고 `Config/Editor/TextureImportConfig.json` 이 쓰임마다 압축을 정한다. 선언이 없으면 임포트 오류다(파일 · 폴더 이름으로 고르지 않는다). 선언이 내용과 어긋나면(노멀 맵을 Color · ORM · Roughness 로, 노멀 맵이 아닌 것을 Normal 로) 임포트가 경고 `TextureImporter.KindContentMismatch` 를 남기고 선언대로 굽는다 — `.meta` 의 `kind` 를 고친다.
   - 모델: glTF 는 `<도메인>/raw/models/` 에 두고 `App --import-models` 가 `models/<name>.mesh` 를 쓴다(`--check-models`). PBR glTF 머티리얼은 `engine/materials/default/pbr_material.material` 에서 `materials/<name>/<material>.material` 이 된다(모델의 상대 경로를 그대로 따른다. 클립 `animation/` · 스켈레톤 `rigs/` 도 같다. 계산은 `AssetIdentity.json` 의 `_listFormatFolder` 줄).
 - **임포트 결과도 손 에셋처럼 둔다**(사용자 결정 2026-12-26): 이름에 해시를 붙이지 않고 `imported` 같은 공유 저장소를 두지 않는다. 다른 것은 폴더로 나누고, 같은 폴더에 두면 사람이 읽는 이름으로 가른다.
   - 자리는 텍스처와 같은 규칙(`raw/<형식>/<경로>` ↔ `resource/<형식>/<경로>`) 하나다. 원본 하나가 결과 여럿이면 원본 이름 폴더 아래 원본 안의 이름으로 둔다: 클립 `animation/<모델>/<클립>.animclip` · 머티리얼 `materials/<모델>/<머티리얼>.material` · 스켈레톤 `rigs/<모델>/<이름>.skeleton.xml` · 모델이 꺼낸 이미지 `raw/<도메인>/textures/<모델>/<이미지>.png`(→ `textures/<모델>/<이미지>.dds`).
   - 내용이 같아도 원본이 다르면 각자 갖는다. 한 원본 안에서 결과 이름이 겹치거나 꺼낼 이미지가 손 텍스처와 겹치면 덮거나 번호를 붙이지 않고 임포트 오류다(원본의 이름을 고친다). 이름이 바뀌거나 사라진 결과는 그 원본을 다시 임포트할 때 지운다.
   - 임포트한 머티리얼 · 클립은 다시 임포트하면 새로 쓰인다. 값을 고치려면 Extract Materials 로 손 머티리얼을 만들고(원본 `.meta` 의 리맵), 손 애니메이션 셋은 클립 경로가 아니라 `set` 으로 빌려 온다.
-- **Content 의 폴더 이름은 밑줄로 시작하지 않는다**(`_store` · `_skeletons` · `_shared` 를 없앴다). 리타깃해 구운 클립은 `common/animation/retargeted/<프로필>/<원본 클립 이름>.animclip` 이다(`EngineConfig._retargetedClipFolder`). 한 게임만 쓰는 에셋은 `common/` 에 두지 않고 `game/` 에 둔다(덮어쓰기 층 `game/layers/<게임>/…` 포함).
+- **Content 의 폴더 이름은 밑줄로 시작하지 않는다**. 리타깃해 구운 클립은 `common/animation/retargeted/<프로필>/<원본 클립 이름>.animclip` 이다(`EngineConfig._retargetedClipFolder`). 한 게임만 쓰는 에셋은 `common/` 에 두지 않고 `game/` 에 둔다(덮어쓰기 층 `game/layers/<게임>/…` 포함).
 - **애니메이션 세트**(`*.animset.xml`): 손으로 쓴 세트는 `_base="<set>"` 로 상속하고 `<clip name set [source]/>` 로 빌려 온다(`path` 금지). 클립은 이름으로 찾는다.
 - **도메인 안의 자리(사용자 결정 2026-12-23)**: 종류 폴더와 형식 폴더 사이에 팩 · 미니게임 층을 두지 않고, 미니게임 이름은 상대 경로에 들어간다(id `game/maps/nile_city/…`). 도메인마다 팩 하나로 굽고(`game` 은 게임 프리셋의 `_packRoot`) 임포트는 제 도메인에만 쓴다. DLC 는 최상위 도메인이 아니라 게임 폴더의 `dlc/<이름>/` 이고 종류 폴더는 다른 도메인과 같다.
   - 같은 상대 경로가 여러 도메인에 있을 때 이기는 차례는 `Config/Engine/EngineConfig.json` 의 `_assetSearch._listAssetSearchPriority` 하나다(고른 게임의 DLC → 게임 → common → engine → editor, 도메인마다 배포가 개발 전용보다 먼저). 낱개 파일은 그 차례로 찾고, 팩은 쿠커가 같은 차례로 우선순위를 적는다(`AssetSearchOrder`). 다른 게임의 폴더는 찾지 않고, 팩 매니페스트에 우선순위를 적지 않는다.

@@ -310,7 +310,7 @@ namespace sw
         ShardArray<LeakSpanShard>        _blockShard;     ///< `FullStacks` 창의 블록 · 스택 테이블(블록 주소로 슬롯을 고른다)
     };
 
-    /** @brief 콜 스택별 현재 할당량입니다. */
+    /** @brief 콜 스택과 태그의 짝마다 현재 할당량입니다. 같은 스택도 태그가 다르면 다른 줄이다(`Unknown` 이 어디서 나는지 가른다). */
     struct CallStackAllocationStats
     {
         CallStack _stack;
@@ -318,6 +318,7 @@ namespace sw
         uint64    _currentCount{ 0 };
         uint64    _totalBytes{ 0 }; ///< 이 위치에서 지금까지 할당한 바이트 누계(churn)
         uint64    _totalCount{ 0 }; ///< 이 위치에서 지금까지 할당한 횟수 누계(churn)
+        MemoryTag _tag{ MemoryTag::Unknown };
     };
 
     /** @brief `getTopCallStacks` 의 정렬 기준입니다. */
@@ -453,7 +454,7 @@ namespace sw
         /** @brief 기준선 뒤로 남은 블록을 태그마다 stderr 에 남기고, 걸린 칸(`registerShutdownLeakReceiver`)에 합계를 적습니다. 열린 창이 없으면 오류 줄을 남기고 칸은 비운다. */
         void reportShutdownLeaks();
 
-        /** @brief 콜 스택별 집계를 @p order 기준 내림차순으로 정렬해 반환합니다(세부 추적이 켜져 있을 때만 채워집니다). */
+        /** @brief 콜 스택 · 태그별 집계를 @p order 기준 내림차순으로 정렬해 반환합니다(세부 추적이 켜져 있을 때만 채워집니다). */
         vector<CallStackAllocationStats> getTopCallStacks( TopCallStackOrder order = TopCallStackOrder::LiveBytes ) const;
 
     private:
@@ -479,7 +480,7 @@ namespace sw
 
         Memory::AllocationTrackerSubscription _trackerRegistration; ///< 할당기에 건 등록. 엔진 기록기가 먼저 걸린 뒤의 지역 프로파일러(테스트)는 빈 토큰이다
 
-        // 콜 스택 세부 추적용 — 할당 때 `_bDetailedTrackingEnabled` 가 true 였던 블록만 올라간다(해제는 블록 헤더의 해시로 내린다)
+        // 콜 스택 세부 추적용 — 할당 때 `_bDetailedTrackingEnabled` 가 true 였던 블록만 올라간다(해제는 블록 헤더의 해시로 내린다). 키는 스택과 태그를 함께 섞은 값이다
         mutable mutex                                                      _stackMapMutex;
         unordered_map<uint64, CallStackAllocationStats> _mapCallStackStats SW_GUARDED_BY( _stackMapMutex );
 

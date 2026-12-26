@@ -182,7 +182,7 @@ SW_TEST_CASE( ConcurrencyBenchTest, LogWriteCost, ._tags = "bench", ._disabledRe
             {
                 for ( int32 index = 0; index < count; ++index )
                 {
-                    logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "ConcurrencyBenchTest.LogWriteCost line of a usual length", SourceLocation::current() } );
+                    logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "ConcurrencyBenchTest.LogWriteCost line of a usual length", source_location::current() } );
                 }
             } );
             const Stopwatch flushWatch;

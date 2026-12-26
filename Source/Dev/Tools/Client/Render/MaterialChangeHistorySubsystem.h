@@ -43,7 +43,7 @@ namespace sw
     {
     public:
         static constexpr uint32 kCapacity = 256; ///< 줄 수의 상한. 넘으면 가장 오래전에 바뀐 줄이 밀린다
-        SW_SUBSYSTEM_NAME( "MaterialChangeHistorySubsystem" );
+        SW_SUBSYSTEM_NAME( "MaterialChangeHistorySubsystem", MemoryTag::RenderCPU );
 
         MaterialChangeHistorySubsystem();
 

@@ -103,6 +103,8 @@ namespace sw
          *        오류도 이 시나리오의 줄이다. 시작할 때(`prepare`)부터 잡으면 그 구간의 줄이 어느 창에도 들지 않아 사라졌다(허브 농장 꽃 텍스처의 D3D11 생성 실패).
          */
         void startLogCapture() { _logCapture.start(); }
+        /** @brief 이 프레임에서 로그 줄이 가장 오래 끊긴 구간입니다(`AutomationLogCapture::takeLongestGap`). 프레임마다 한 번 부른다. */
+        [[nodiscard]] AutomationLogGap takeLongestLogGap() { return _logCapture.takeLongestGap(); }
 
         /**
          * @brief 실패 한 줄을 적습니다(시나리오는 계속 진행하고 끝에서 Failed 가 됩니다).

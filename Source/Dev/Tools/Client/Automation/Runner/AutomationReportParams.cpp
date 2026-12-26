@@ -101,7 +101,7 @@ namespace sw
             return static_cast<uint32>( time.toMilliseconds() );
         }
 
-        /** @brief `"timeline": { … }` 을 씁니다 — 프레임 종류마다 `<키>Frames` · `<키>Milliseconds`, 단계 앞 대기 중 가장 긴 것은 `slowestWaits[]`. */
+        /** @brief `"timeline": { … }` 을 씁니다 — 프레임 종류마다 `<키>Frames` · `<키>Milliseconds`, 단계 앞 대기 중 가장 긴 것은 `slowestWaits[]`, 가장 긴 프레임은 `slowestFrames[]`. */
         void writeAutomationTimeline( JSONWriter& writer, const AutomationTimeline& timeline )
         {
             writer.key( AutomationReportKey::kTimeline );
@@ -119,21 +119,47 @@ namespace sw
                 writer.key( keyText.view() );
                 writer.valueUint( toAutomationMilliseconds( slice._time ) );
             }
+            const auto writeStep = [&writer]( string_view key, const string& stepKind, uint32 stepNumber )
+            {
+                StringBuilder<constant::buffer::kMax256> stepText;
+                if ( stepKind.empty() == false )
+                    stepText.appendFormat( "%# #%#", stepKind, stepNumber );
+                writer.key( key );
+                writer.valueString( stepText.view() );
+            };
             writer.key( AutomationReportKey::kSlowestWaits );
             writer.beginArray();
             for ( const AutomationSlowWait& wait : timeline.getSlowestWaits() )
             {
                 writer.beginObject();
-                writer.key( AutomationReportKey::kBeforeStep );
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%# #%#", wait._stepKind, wait._stepNumber );
-                writer.valueString( textBuilder.view() );
+                writeStep( AutomationReportKey::kBeforeStep, wait._stepKind, wait._stepNumber );
                 writer.key( AutomationReportKey::kFrame );
                 writer.valueUint( wait._frameIndex );
                 writer.key( AutomationReportKey::kFrames );
                 writer.valueUint( wait._waitedFrameCount );
                 writer.key( AutomationReportKey::kMilliseconds );
                 writer.valueUint( toAutomationMilliseconds( wait._waited ) );
+                writer.endObject();
+            }
+            writer.endArray();
+            writer.key( AutomationReportKey::kSlowestFrames );
+            writer.beginArray();
+            for ( const AutomationSlowFrame& frame : timeline.getSlowestFrames() )
+            {
+                writer.beginObject();
+                writer.key( AutomationReportKey::kKind );
+                writer.valueString( AutomationTimeline::getKindKey( frame._kind ) );
+                writeStep( AutomationReportKey::kStep, frame._stepKind, frame._stepNumber );
+                writer.key( AutomationReportKey::kFrame );
+                writer.valueUint( frame._frameIndex );
+                writer.key( AutomationReportKey::kMilliseconds );
+                writer.valueUint( toAutomationMilliseconds( frame._time ) );
+                writer.key( AutomationReportKey::kLogGapMilliseconds );
+                writer.valueUint( toAutomationMilliseconds( frame._logGap._time ) );
+                writer.key( AutomationReportKey::kLogGapAfter );
+                writer.valueString( frame._logGap._afterLogID );
+                writer.key( AutomationReportKey::kLogGapBefore );
+                writer.valueString( frame._logGap._beforeLogID );
                 writer.endObject();
             }
             writer.endArray();

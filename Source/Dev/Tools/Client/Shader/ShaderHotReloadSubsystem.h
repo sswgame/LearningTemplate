@@ -30,8 +30,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "ShaderHotReload" );
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Shader;
+        SW_SUBSYSTEM_NAME( "ShaderHotReload", MemoryTag::Shader );
         /** @brief 에디터가 재컴파일 실패를 알림으로 띄우고 다시 컴파일을 건다(`EditorStatusViewModel::syncShaderReloadNotifications`). */
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;
 

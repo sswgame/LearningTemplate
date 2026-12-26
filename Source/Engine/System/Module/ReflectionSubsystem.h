@@ -22,7 +22,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "Reflection" );
+        SW_SUBSYSTEM_NAME( "Reflection", MemoryTag::Reflection );
 
         /** @brief @p typeRegistry 를 넘겨받습니다(호스트가 범위에 `exposeMember` 로 걸어 서비스 표가 찾는다). */
         explicit ReflectionSubsystem( unique_ptr<TypeRegistry> typeRegistry );
@@ -35,8 +35,7 @@ namespace sw
         /** @brief enum 이름 풀이는 타입 표를 본다 — 표가 소멸하기 전에 뗀다. */
         void shutdownSubsystem() override;
         /** @brief 설정 · 엔진 데이터는 낮은 층이라 이것의 이름을 모른다 — 역방향으로 적는다. */
-        span<const utf8* const>    getSubsystemDependents() const override;
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Reflection;
+        span<const utf8* const> getSubsystemDependents() const override;
 
         TypeRegistry& getTypeRegistry() const { return *_typeRegistry; }
 

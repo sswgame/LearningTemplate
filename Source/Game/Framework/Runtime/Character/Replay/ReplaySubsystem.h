@@ -56,7 +56,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 리플레이 기록 도구
-        SW_SUBSYSTEM_NAME( "ReplaySubsystem" );
+        SW_SUBSYSTEM_NAME( "ReplaySubsystem", MemoryTag::Game );
 
         /**
          * @param instance 키 스냅샷을 찍을 게임 인스턴스(이 서브시스템을 소유한다)

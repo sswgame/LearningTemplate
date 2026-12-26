@@ -53,12 +53,12 @@ namespace sw
     class OnlineClientAutoRegister
     {
     public:
-        explicit OnlineClientAutoRegister( const utf8* pName, SourceLocation site = SourceLocation::current() )
+        explicit OnlineClientAutoRegister( const utf8* pName, source_location site = source_location::current() )
             : OnlineClientAutoRegister( pName, &OnlineClientAutoRegister::create, site )
         {
         }
         /** @param pCreate `initialize( &client )` 하나로 묶이지 않는 클라이언트(계정 — 빌드 글을 받는다)의 만듦 함수입니다. */
-        OnlineClientAutoRegister( const utf8* pName, OnlineClientFactory::CreateFunction pCreate, SourceLocation site = SourceLocation::current() )
+        OnlineClientAutoRegister( const utf8* pName, OnlineClientFactory::CreateFunction pCreate, source_location site = source_location::current() )
             : _factory{ pName, pCreate, Hash::computeTypeKey<TClient>() }
             , _autoRegister{ &_factory, &NamedEntryRegistry<OnlineClientFactory>::subscribeEntry, site }
         {

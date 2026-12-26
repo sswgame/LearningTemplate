@@ -129,6 +129,17 @@ namespace sw
          */
         static void free( void* pPointer );
         /**
+         * @brief `allocate` · `reallocate` 블록의 크기를 바꿉니다. 앞쪽 `min( 옛 크기, newSize )` 바이트가 남고 옛 블록의 용도 태그를 잇습니다. 외부 라이브러리의 재할당 콜백이 부릅니다.
+         * @details nullptr 이면 `allocate( newSize )`, @p newSize 가 0 이면 풀고 nullptr 입니다(`MemoryBackend::reallocate` 와 같은 계약). 실패하면 nullptr 이고 @p pBlock 은 그대로 살아 있습니다.
+         *          `allocateAligned` 블록에는 쓰지 않습니다 — 새 블록이 그 정렬을 지키지 않는다.
+         */
+        [[nodiscard]] static void* reallocate( void* pBlock, size_t newSize );
+        /**
+         * @brief 블록에 쓸 수 있는 바이트 수입니다(요청한 크기 이상). nullptr 이면 0 입니다.
+         * @details 배포본은 블록 헤더가 없어 백엔드에 묻습니다. 그때 `allocateAligned` 블록은 재지 못합니다(`MemoryBackend::getUsableSize`).
+         */
+        [[nodiscard]] static size_t getAllocationSize( const void* pBlock );
+        /**
          * @brief `T` 원소 @p count 개가 들어갈 블록을 `kUsesAlignedAllocation` 이 고른 할당 함수로 잡습니다. 원소는 만들지 않는다. 해제는 `free` 다.
          * @details `Allocator` · `Memory::createArray` · `make_unique` 가 부른다. 크기가 넘치면 요청보다 훨씬 작은 블록이 잡혀 부르는 쪽이 그 밖에 쓰므로,
          *          표준 할당자처럼 넘침과 할당 실패 모두 `std::bad_alloc` 을 던진다. 몸통은 `kUsesAlignedAllocation` 뒤에 있다.
@@ -227,7 +238,7 @@ namespace sw
          */
         [[nodiscard]] static int64 getThreadLiveBytes( MemoryTag tag );
 
-        /** @brief 현재 스레드의 할당 태그를 설정합니다. 보통은 구조 자리(서브시스템 생성 · 초기화, 에셋 로더, 모듈 경계, 스레드 · 태스크 상속)가 `ScopedMemoryTag` 로 겁니다. */
+        /** @brief 현재 스레드의 할당 태그를 설정합니다. 보통은 구조 자리(서브시스템 생성 · 초기화, 에셋 로더, 모듈 경계, 태스크 · 구독 상속)가 `ScopedMemoryTag` 로 겁니다. 스레드 전체에 거는 것은 `sw::thread` 의 진입점뿐이다. */
         static void setCurrentMemoryTag( MemoryTag tag );
         /** @brief 현재 스레드의 할당 태그를 반환합니다. 태그를 주지 않은 할당이 이 태그로 분류됩니다. */
         static MemoryTag getCurrentMemoryTag();
@@ -1013,6 +1024,8 @@ namespace sw
     /**
      * @brief 스코프 동안 현재 스레드의 할당 태그를 바꿨다가 되돌립니다.
      * @details `kMemoryTagScopesEnabled` 가 아니면 아무 일도 하지 않습니다(TLS 를 읽지도 쓰지도 않습니다).
+     *          프레임 루프가 부르는 단계 함수는 `const ScopedMemoryTag&` 를 첫 인자로 받습니다. 복사할 수 없어 부르는 줄이 구간을 열어야 하고, 용도 없이 부르면 컴파일되지 않는다.
+     *          `queue.update( ScopedMemoryTag{ MemoryTag::Asset }, limit )` — 임시의 구간은 그 호출이 끝날 때까지다.
      */
     struct SW_API ScopedMemoryTag
     {

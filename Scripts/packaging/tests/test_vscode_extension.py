@@ -1,6 +1,6 @@
 """
 VS Code 확장 패키징(`vscode_extension.py`) 회귀 검사 — 필요한 확장의 판 고르기(숫자 순), 확장자 없는 파일의 콘텐츠 형식, 테스트를 건너뛴 패키징이 VS Code 를 찾지 않는지,
-설치가 낡은 VSIX 를 쓰지 않는지, 임시 폴더를 못 지워도 통합 테스트의 결과가 남는지.
+설치가 낡은 VSIX 를 쓰지 않는지, 함께 쓰는 코드(`file:` 의존)가 VSIX 에 담기는지, 임시 폴더를 못 지워도 통합 테스트의 결과가 남는지.
 
 실행: python -X utf8 Scripts/packaging/tests/test_vscode_extension.py. 임시 폴더만 쓰고 VS Code 를 띄우지 않는다.
 """
@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import re
 import sys
 import tempfile
 import unittest
@@ -20,7 +21,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.script_command import ScriptContext  # noqa: E402
+from common.script_command import CommandError, ScriptContext  # noqa: E402
 from packaging import vscode_extension  # noqa: E402
 from packaging.vscode_extension import VscodeExtensionCommand, find_required_extensions, make_content_types  # noqa: E402
 
@@ -79,6 +80,42 @@ class VscodeExtensionTest(unittest.TestCase):
                 unit_tests.return_value = False
                 self.assertFalse(VscodeExtensionCommand().run_one(args, Path("code"), extension))
             install.assert_called_once_with(Path("code"), stale)
+
+    def test_package_copies_local_dependency_again(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            extension = _write_extension(Path(folder))
+            shared = Path(folder) / "shared"
+            (shared / "Source").mkdir(parents=True)
+            (shared / "Source" / "Common.js").write_text("new", encoding="utf-8")
+            (shared / "notes.txt").write_text("", encoding="utf-8")
+            (shared / "package.json").write_text(json.dumps({"name": "shared", "files": ["Source"]}), encoding="utf-8")
+            package_path = extension / "package.json"
+            package_json = json.loads(package_path.read_text(encoding="utf-8"))
+            package_path.write_text(json.dumps(dict(package_json, dependencies={"shared": "file:../shared"})), encoding="utf-8")
+            stale = extension / "node_modules" / "shared" / "Source" / "Removed.js"
+            stale.parent.mkdir(parents=True)
+            stale.write_text("old", encoding="utf-8")
+            with zipfile.ZipFile(vscode_extension.write_package(extension)) as archive:
+                list_shared = [name for name in archive.namelist() if "node_modules" in name]
+                self.assertEqual(sorted(list_shared), ["extension/node_modules/shared/Source/Common.js", "extension/node_modules/shared/package.json"])
+                self.assertEqual(archive.read("extension/node_modules/shared/Source/Common.js"), b"new")
+            package_path.write_text(json.dumps(dict(package_json, dependencies={"left-pad": "^1.0.0"})), encoding="utf-8")
+            with self.assertRaises(CommandError):
+                vscode_extension.copy_local_dependencies(extension)
+
+    def test_package_contains_every_required_file(self) -> None:
+        repository = Path(__file__).resolve().parents[3]
+        for name in ("asset-guid", "shader-assist"):
+            with self.subTest(name), tempfile.TemporaryDirectory() as folder:
+                shutil.copytree(repository / "Tools" / "vscode-shared", Path(folder) / "vscode-shared")
+                shutil.copytree(repository / "Tools" / name, Path(folder) / name, ignore=shutil.ignore_patterns("node_modules", "dist"))
+                with zipfile.ZipFile(vscode_extension.write_package(Path(folder) / name)) as archive:
+                    set_name = set(archive.namelist())
+                    list_require = [(entry, spec) for entry in set_name if entry.endswith(".js") for spec in re.findall(r"require\('((?:\.|vscode-shared/)[^']*)'\)", archive.read(entry).decode("utf-8"))]
+                self.assertTrue(any(spec.startswith("vscode-shared/") for _entry, spec in list_require))
+                for entry, spec in list_require:
+                    base = entry.rsplit("/", 1)[0] if spec.startswith("./") else "extension/node_modules"
+                    self.assertIn(f"{base}/{spec.removeprefix('./')}.js", set_name, f"{entry} 의 {spec}")
 
     def test_locked_temporary_file_keeps_the_result(self) -> None:
         list_open = []

@@ -54,12 +54,12 @@ namespace sw
 
         [[nodiscard]] bool initializeWindow( const utf8* pTitle, uint32 width, uint32 height ) override;
         void               destroy() override;
-        bool               processMessages() override;
+        bool               processMessages( const ScopedMemoryTag& memoryScope ) override;
         /**
          * @brief 앱 명령 · 입력이 오거나 @p timeoutMilliseconds 가 지날 때까지 ALooper 에서 기다립니다(`ALooper_pollOnce`). 받은 입력은 모아 두고 다음 `processMessages` 가 넘긴다.
          * @details 콜백 창의 기본(바로 돌아옴)을 쓰면 멈춘 앱(표면 없음 · onPause)이 잠과 깨기를 되풀이하며 명령을 늦게 받는다. 여기서는 명령이 오면 곧 깬다.
          */
-        void              waitForMessages( uint32 timeoutMilliseconds ) override;
+        void              waitForMessages( const ScopedMemoryTag& memoryScope, uint32 timeoutMilliseconds ) override;
         NativeSurfaceKind getSurfaceKind() const override { return NativeSurfaceKind::AndroidWindow; }
         /** @brief 묶지 않는다 — 손가락 입력에는 묶을 포인터가 없다(마우스 캡처 `View.requestPointerCapture` 는 아직 잇지 않았다). 풀기는 늘 된다. */
         [[nodiscard]] bool supportsPointerLock() const override { return false; }

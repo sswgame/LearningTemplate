@@ -57,6 +57,7 @@ namespace sw
         , _listProgramBinaryFormat{}
         , _programDriverHash{ 0 }
         , _programBuildTime{}
+        , _programCachedTime{}
         , _programCachedCount{ 0 }
         , _programBuiltCount{ 0 }
         , _arrRootConstantUbo{}
@@ -902,13 +903,14 @@ namespace sw
         _programCacheFile.saveAndClose();
         if ( _programCachedCount + _programBuiltCount > 0 )
         {
-            SW_LOG_INFO_ID( "OpenGL.ProgramCacheStats", "프로그램: 캐시 바이너리 %# 개, SPIR-V 빌드 %# 개(%# ms).", _programCachedCount, _programBuiltCount,
-                            _programBuildTime.toMilliseconds() );
+            SW_LOG_INFO_ID( "OpenGL.ProgramCacheStats", "프로그램: 캐시 바이너리 %# 개(%# ms), SPIR-V 빌드 %# 개(%# ms).", _programCachedCount, _programCachedTime.toMilliseconds(),
+                            _programBuiltCount, _programBuildTime.toMilliseconds() );
         }
         _listProgramBinaryFormat.clear();
         _programCachedCount = 0;
         _programBuiltCount  = 0;
         _programBuildTime   = Duration{};
+        _programCachedTime  = Duration{};
         {
             UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
             _bindless._buffer.clear();

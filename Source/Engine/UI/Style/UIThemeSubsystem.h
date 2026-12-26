@@ -74,7 +74,7 @@ namespace sw
 
         // Subsystem — 기동이 테마 목록을 읽어 설정의 테마를 고른다.
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "UIThemes" );
+        SW_SUBSYSTEM_NAME( "UIThemes", MemoryTag::UI );
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
         /** @brief 팩 설정의 목록 경로를 읽고, 테마 시트를 스타일 시트 캐시에서 읽는다. 설정의 테마 이름은 사용자 설정이다. */

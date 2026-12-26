@@ -9,7 +9,9 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/IClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
@@ -469,7 +471,12 @@ namespace sw
             }
         }
         if ( _settings._pServiceStore != nullptr )
+        {
+            // 고정 걸음 실행은 시뮬레이션 시각이 벽시계보다 앞서 간다. 맡긴 저장 일을 이 걸음에서 끝내지 않으면 요청 하나에 드는 시뮬레이션 시간이 디스크 속도에 달린다. 시한을 넘긴 일은 다음 갱신이 거둔다.
+            if ( DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() > Duration::zero() )
+                (void)_settings._pServiceStore->drain( Deadline::after( ClockReference::realTime(), ServiceStore::kStopDrain ) );
             (void)_settings._pServiceStore->pollCompletions(); // 끝난 저장 일의 complete 가 맡긴 서비스를 부른다 — 서비스 틱보다 먼저
+        }
         for ( IOnlineServerService* pService : _listService )
         {
             pService->onServiceTick( *this, now );

@@ -29,7 +29,7 @@ namespace sw::editor
     public:
         static constexpr int32 kSubsystemOrder = 9130; ///< 시나리오 기록(9120) 다음 — 서로 의존하지 않는다
 
-        SW_SUBSYSTEM_NAME( "EditorNavigationBakeSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorNavigationBakeSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override { _runCount = 0; }
 
         void   recordRun() { ++_runCount; }

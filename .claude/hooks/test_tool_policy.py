@@ -78,7 +78,7 @@ class RefusalTest(PolicyTestCase):
     def assert_shell(self, rule: str, refused: Sequence[str | tuple[str, str]], allowed: Sequence[str | tuple[str, str]]) -> None:
         for command in refused:
             tool, command = command if isinstance(command, tuple) else ("Bash", command)
-            self.assertIn(f"[도구 정책 {rule}]", self.find_shell_refusal(command, tool), command)
+            self.assertIn(f"[도구 정책 {rule}]", self.find_shell_refusal(command, tool, session_id=f"t-{command}"), command)   # 한 번만 거절하는 규칙이 있어 명령마다 새 문맥
         for command in allowed:
             tool, command = command if isinstance(command, tuple) else ("Bash", command)
             self.assertEqual(self.find_shell_refusal(command, tool), "", command)
@@ -147,16 +147,17 @@ class RefusalTest(PolicyTestCase):
                            "grep -rn foo Scripts docs", "grep -n name Source/Game/Hub.online.json", "cat > msg.txt <<'EOF'\ngrep foo Source\nEOF", "git diff -- Source | grep '^+'",
                            "codegraph query \"find grep callers\" | head -20", ("PowerShell", "git ls-files Source | Select-String -Pattern 'Foo'"), ("PowerShell", "Get-Content build/p.log -Tail 20")])
 
-    def test_symbol_search_starts_at_the_graph_once(self) -> None:
-        symbol = {"pattern": "\\bWidgetFrame\\b", "path": "D:/P/Source/Engine"}
-        for tool_input in ({**symbol, "path": "D:/P/docs"}, {**symbol, "glob": "*.json"}, {**symbol, "type": "json"}, {**symbol, "pattern": "Foo\\(|TODO"}):
-            self.assertEqual(self.find_refusal("Grep", tool_input), "", tool_input)
-        self.assertIn("code-intel-before-grep", self.find_refusal("Grep", symbol))
-        self.assertEqual(self.find_refusal("Grep", symbol), "")   # CodeGraph 가 없는 에이전트도 다시 부르면 된다
-        for index, (tool, tool_input) in enumerate((("mcp__codegraph__codegraph_explore", {"query": "x"}), ("Bash", {"command": "cd D:/P && codegraph callers Foo | head -5"}),
-                                                    ("MCP:codegraph_explore", {"query": "x"}))):
-            self.run_call(tool, tool_input, agent_id=f"a{index}")
-            self.assertEqual(self.find_refusal("Grep", symbol, agent_id=f"a{index}"), "", tool)
+    def test_shell_reading_code_is_refused_once_per_context(self) -> None:
+        self.assertIn("no-shell-code-exploration", self.find_shell_refusal("cat Source/A.h", session_id="once"))
+        self.assertEqual(self.find_shell_refusal("cat Source/B.h", session_id="once"), "")
+
+    def test_refill_is_paused_while_new_workers_are_banned(self) -> None:
+        import session_state
+        root = tempfile.mkdtemp()
+        (Path(root) / "docs").mkdir()
+        for text, expected in (("- 새 작업자를 띄우지 않는다.\n", True), ("- 다른 줄\n", False)):
+            (Path(root) / "docs" / "NEXT.md").write_text(text, encoding="utf-8")
+            self.assertEqual(session_state.is_refill_paused(root, TABLE["_turnEnd"]), expected)
 
     def test_reading_a_named_file_is_never_refused(self) -> None:
         for path in ("D:/P/Source/Engine/A.h", "D:/P/Test/Unit/Core/TestA.cpp"):
@@ -546,7 +547,7 @@ class AgentPromptTest(unittest.TestCase):
 
     def test_default_grade_of_every_kind(self) -> None:
         """기본값 표(사용자 결정 2026-12-25)."""
-        defaults = {"find": "haiku low", "web": "haiku low", "survey": "sonnet medium", "script-run": "haiku low", "mechanical": "sonnet low", "fix": "sonnet medium", "implement": "opus medium",
+        defaults = {"find": "haiku low", "web": "haiku low", "survey": "sonnet medium", "script-run": "haiku low", "mechanical": "sonnet low", "fix": "sonnet medium", "implement": "sonnet high",
                     "simplify": "sonnet high", "restructure": "opus high", "review": "opus high", "plan": "opus high"}
         self.assertEqual({name: kind["grades"][0] for name, kind in TABLE["_agentPrompt"]["kinds"].items()}, defaults)
 
@@ -673,9 +674,9 @@ class RuleTableTest(PolicyTestCase):
 
     def test_every_rule_field_is_read(self) -> None:
         """코드가 모르는 칸은 조용히 무시돼 그 조건이 꺼진 채 돈다."""
-        common = {"_comment", "name", "kind", "hint"}
+        common = {"_comment", "name", "kind", "hint", "isOncePerContext"}
         fields = {"shell": {"shell", "directory"}, "shellRead": {"path", "exceptPath"}, "write": {"path", "exceptPath", "jsonKey", "isMainTreeOnly", "exceptAgentTypes"},
-                  "symbolSearch": {"path", "exceptPath", "pattern"}, "debugger": {"debugger"}}
+                  "debugger": {"debugger"}}
         for rule in TABLE["_refuse"]:
             self.assertLessEqual(set(rule), common | fields[rule["kind"]], rule["name"])
         for entry in TABLE["_advise"]:
@@ -683,7 +684,7 @@ class RuleTableTest(PolicyTestCase):
         for section in ("_refuse", "_advise"):
             names = [rule["name"] for rule in TABLE[section]]
             self.assertEqual(len(names), len(set(names)), section)
-        self.assertEqual(set(TABLE["_turnEnd"]), {"_comment", "integrationBranches", "keepBranch", "shownWorktrees", "promptLetters", "promptContextLetters", "harnessTags"})
+        self.assertEqual(set(TABLE["_turnEnd"]), {"_comment", "integrationBranches", "keepBranch", "shownWorktrees", "promptLetters", "promptContextLetters", "harnessTags", "refillPausedPattern"})
 
     def test_skills_loaded_at_start_match_the_agent_definitions(self) -> None:
         """표가 "이미 실려 있다" 고 본 스킬은 에이전트 정의의 `skills` 칸이 실제로 싣는 것이어야 한다. 실린 스킬은 처음 닿은 경로에서 다시 알리지 않는다.

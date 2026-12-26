@@ -34,7 +34,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        SW_SUBSYSTEM_NAME( "ForceFieldSubsystem" );
+        SW_SUBSYSTEM_NAME( "ForceFieldSubsystem", MemoryTag::Physics );
 
         static constexpr Duration kImpulseDuration = Duration::fromMilliseconds( 100 ); ///< 방사형 충격이 힘을 주는 시간 — 속도 변화를 이 시간에 나눠 준다
 
