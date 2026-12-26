@@ -11,6 +11,7 @@
   돌 것이 있으면 먼저 프리셋을 증분 빌드한다 — HEAD 와 다른 옛 바이너리로 판정하지 않는다(지면 `CHANGED_FAILED`).
   둘 다 없는 기준 파일만 쓴다(`--record-missing-snapshots` · `-scenario-record-missing-golden`) — 쓴 케이스 · 시나리오는 `MissingBaseline` 으로 지고, 쓴 파일(추적 안 된
   `Test/Integration/Scenario/Fixtures/golden/` · `Snapshots/`)이 있으면 목록을 내고 멈춘다. 통합 담당이 보고 커밋한 뒤 `--from changed` 로 다시 돌려 기록 없이 통과해야 한다.
+  체인 항목은 ctest 와 같은 슬롯 규칙(PROCESSORS · RUN_SERIAL · `_ctestJobs`)으로 겹쳐 돈다(`run_batches_in_slots`).
   실행 줄마다 `[HH:MM:SS] [Changed n/전체 · 남은 …]` 머리가 붙고, 실행이 끝나는 대로 진 줄을 실패 요약(`verify_record.append_failures`)에 덧붙인다.
   끝의 표는 진 줄만(항목 · 새것/바뀐 것 · 실패 종류 · 까닭 · 그 파일을 더한 갈래), 통과 · 돌지 않은 것은 수 한 줄이다. 끝 줄은 `CHANGED_OK=<sha>` 또는 `CHANGED_FAILED` 다. 새 시나리오가 모든 백엔드에서
   같은 단언으로 지면 `전제`, 한 백엔드만 지면 `백엔드 <이름>` 으로 묶는다.
@@ -25,6 +26,7 @@ import re
 import shutil
 import subprocess
 import time
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import AbstractSet, Callable, Iterable, Mapping, Sequence
@@ -39,7 +41,7 @@ from common.key_tables import ReportKey, ReportKind, read_script_time_limit, rea
 from common.git import list_tracked_files, read_head_commit, run_git, run_git_or_raise
 from common.project_paths import CODE_ROOTS, UNIT_TEST_ROOT, find_module_path, get_build_dir, to_source_form
 from common.script_command import CommandError, require_preset_build
-from common.verify_config import read_verify_number
+from common.verify_config import count_memory_jobs, read_verify_number
 from verify.history_store import BackendRun, QuarantineEntry, read_parent_report, read_quarantine
 from verify.affected_scenarios import read_reach, select_reached
 from verify.affected_unit_tests import DEPENDENT_TEST_LIMIT, DependentSelection, Reach, find_dependent_tests, find_include_index_cache, select_nearest
@@ -96,6 +98,8 @@ class CtestItem:
     timeout_seconds: int = CTEST_DEFAULT_TIMEOUT_SECONDS   # ctest TIMEOUT 속성
     labels: tuple[str, ...] = ()                           # ctest LABELS 속성
     evaluated_by_output: bool = False                      # ctest 가 PASS_REGULAR_EXPRESSION · WILL_FAIL 로 판정한다(음성 시나리오는 보고의 실패가 통과다)
+    slots: int = 1                                         # ctest PROCESSORS 속성(체인은 함께 도는 백엔드 수)
+    is_serial: bool = False                                # ctest RUN_SERIAL 속성
 
 
 @dataclass
@@ -279,7 +283,8 @@ def parse_ctest_items(json_text: str) -> list[CtestItem]:
         labels = properties.get("LABELS") or ()
         evaluated_by_output = bool(properties.get("PASS_REGULAR_EXPRESSION")) or properties.get("WILL_FAIL") is True
         list_item.append(CtestItem(test["name"], tuple(test["command"]), properties.get("WORKING_DIRECTORY", ""), timeout,
-                                   tuple(labels) if isinstance(labels, list) else (str(labels),), evaluated_by_output))
+                                   tuple(labels) if isinstance(labels, list) else (str(labels),), evaluated_by_output,
+                                   int(properties.get("PROCESSORS", 1)), properties.get("RUN_SERIAL") is True))
     return list_item
 
 
@@ -764,6 +769,36 @@ def decide_changed(list_row: Sequence[ChangedRow], list_recorded: Sequence[str],
     return "CHANGED_FAILED" if list_recorded or any(row.kind for row in list_row) else f"CHANGED_OK={sha}"
 
 
+def _can_start_batch(batch: ScenarioBatch, list_running: Sequence[ScenarioBatch], slot_count: int) -> bool:
+    """
+    도는 묶음 옆에서 @p batch 를 띄울 수 있나. 도는 것이 없으면 슬롯이 모자라도 띄운다(ctest 와 같다).
+    같은 항목의 두 묶음은 겹치지 않는다. ctest 는 항목 하나를 한 번만 띄우므로 그 겹침은 어디서도 돈 적이 없다.
+    """
+    if not list_running:
+        return True
+    if batch.item.is_serial or any(running.item.is_serial or running.item.name == batch.item.name for running in list_running):
+        return False
+    return batch.item.slots + sum(running.item.slots for running in list_running) <= slot_count
+
+
+def run_batches_in_slots(list_batch: Sequence[ScenarioBatch], slot_count: int, execute: Callable[[ScenarioBatch], None]) -> None:
+    """
+    묶음을 ctest -j@p slot_count 처럼 겹쳐 돈다 — gpu-release 가 같은 항목들을 겹쳐 돌리는 규칙 그대로다. 백엔드를 하나씩 도는 체인(슬롯 1 — 사격장 · load_check)이
+    네 백엔드 체인 옆에서 돈다. 하나씩 돌리면 그 체인 하나가 GPU 를 놀린 채 십여 분을 잡았다(2026-12-27). 예외는 도는 것이 끝난 뒤 올라온다.
+    """
+    list_pending = list(list_batch)
+    map_running: dict[Future[None], ScenarioBatch] = {}
+    with ThreadPoolExecutor(max_workers=max(1, slot_count)) as executor:
+        while list_pending or map_running:
+            for batch in list(list_pending):
+                if _can_start_batch(batch, list(map_running.values()), slot_count):
+                    list_pending.remove(batch)
+                    map_running[executor.submit(execute, batch)] = batch
+            for future in wait(map_running, return_when=FIRST_COMPLETED).done:
+                del map_running[future]
+                future.result()
+
+
 def select_determinism_stages(item: CtestItem, scenario: str, name: str, build_dir: Path) -> tuple[list[str], int, str]:
     """결정성 판정에 넘길 (단계 경로들, 대상 번호, 출력에 적을 말). 나눠 주는 체인(`-scenario-backend-split`)은 ctest 목록의 이웃이 그 백엔드에서 앞서 돈 단계가 아니다.
     그래서 백엔드 체인 로그(`Testing/Logs/<항목>.<백엔드>.log`)의 순서를 쓰고, 로그에서 대상을 못 찾으면 대상 하나만 넘긴다(`choose_split_chain_stages`)."""
@@ -929,10 +964,9 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
         run_batch(batch)
         record_rows(batch, read_batch_rows(batch, find_branch), batch.folder / "parent.log", batch.command)
 
-    # 단위는 CPU 일이라 함께, 시나리오는 시간 · 그림을 판정하므로 하나씩(묶음 검증의 gpu 단계를 혼자 도는 것과 같은 까닭).
+    # 단위는 CPU 일이라 함께, 시나리오는 시간 · 그림을 판정하므로 그 뒤에 gpu-release 의 ctest 와 같은 슬롯 안에서.
     list(map_in_threads(execute, list_unit_run, len(list_unit_run)))
-    for batch in list_batch:
-        execute_batch(batch)
+    run_batches_in_slots(list_batch, count_memory_jobs(preset, int(read_verify_number("_ctestJobs", project_root)), project_root), execute_batch)
     for run in list_scenario_run:
         execute(run)
     list_determinism_row = _run_new_scenario_determinism(list_item, map_scenario, project_root, build_dir, find_branch, map_quarantine)

@@ -7,7 +7,7 @@ CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부
 - `sw_write_vcpkg_overlay_triplets`(cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake): 생성한 x64-linux 트리플릿의 바이트는 그대로이고(바뀌면 포트를 모두 다시 짓는다)
   arm64-linux 는 FMA 축약 끄기(`-ffp-contract=off`)만 더한다. arm64-android 도 기본 triplet 에 그 깃발을 더한다.
 - `sw_compute_unity_groups_internal`(cmake/Modules/Build/UnityBuild.cmake): 유니티 묶음 나누기. 소스마다 열쇠 · 칸을 세는 기준 구현과 같은 묶음이 나온다.
-- `sw_get_link_pool_size`(cmake/Modules/Config/LinkJobPool.cmake): Ninja 링크 풀 크기 — ThinLTO 구성만 좁게 묶는다.
+- `sw_get_link_pool_size`(cmake/Modules/Config/LinkJobPool.cmake): Ninja 링크 풀 크기 — ThinLTO 구성은 하나(그 링크가 코어를 모두 쓴다).
 - `sw_resolve_auto_option`(cmake/Modules/Config/AutoOption.cmake): 유도 옵션의 틀 — 캐시는 auto 로 남고 푼 값은 보통 변수, 모르는 값은 실패.
 - `sw_resolve_memory_backend`(cmake/Modules/Config/MemoryBackend.cmake): 힙 백엔드 auto 풀기 — 새니타이저 · 웹만 crt, 명시한 mimalloc 이 걸리면 구성 실패.
 - `read_enum_names`(`Scripts/common/module_manifest.py`): 매니페스트 낱말을 `ModuleCatalog.h` 의 열거자 이름에서 읽는다.
@@ -246,9 +246,9 @@ def _link_job_counts(cases: list[tuple[int, bool]]) -> dict[str, str]:
 
 
 class LinkJobPoolTest(unittest.TestCase):
-    def test_lto_is_quarter_with_narrow_cap(self) -> None:
+    def test_lto_links_one_at_a_time(self) -> None:
         jobs = _link_job_counts([(4, True), (16, True), (64, True)])
-        self.assertEqual((jobs["4-True"], jobs["16-True"], jobs["64-True"]), ("2", "4", "4"))
+        self.assertEqual((jobs["4-True"], jobs["16-True"], jobs["64-True"]), ("1", "1", "1"))
 
     def test_without_lto_is_half_with_wider_cap(self) -> None:
         jobs = _link_job_counts([(2, False), (12, False), (32, False)])
