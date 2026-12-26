@@ -10,6 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/DeadlockDetector.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
@@ -321,4 +322,27 @@ SW_TEST_CASE( ThreadTest, EntryPointPreparesTheCrashStack )
     worker.join();
     SW_EXPECT_TRUE( bPrepared.load() );
 }
+/**
+ * @brief 새 스레드는 만든 스레드의 할당 태그에서 시작하고, 그 안의 스레드도 이어받는다
+ * @details 스레드 함수가 태그를 인자로 받아 걸던 때는 빠뜨린 스레드의 할당이 모두 `Unknown` 이었다.
+ */
+SW_TEST_CASE( ThreadTest, StartsWithTheCreatorsMemoryTag )
+{
+    MemoryTag outer{ MemoryTag::Unknown };
+    MemoryTag inner{ MemoryTag::Unknown };
+    {
+        const ScopedMemoryTag ownerTag{ MemoryTag::Audio };
+        sw::thread            worker( ThreadTestAccess::getKey(), "TagOuter", [&outer, &inner]()
+                   {
+            outer = Memory::getCurrentMemoryTag();
+            sw::thread nested( ThreadTestAccess::getKey(), "TagInner", [&inner]()
+                               { inner = Memory::getCurrentMemoryTag(); } );
+            nested.join();
+        } );
+        worker.join();
+    }
+    SW_EXPECT_TRUE( outer == MemoryTag::Audio );
+    SW_EXPECT_TRUE( inner == MemoryTag::Audio );
+}
+
 SW_TEST_FILE_END()

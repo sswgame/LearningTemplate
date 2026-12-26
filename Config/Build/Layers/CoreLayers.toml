@@ -38,6 +38,7 @@ Event = 10
 # 하위 폴더 층 — 바깥 폴더와 다른 층에 서는 하위 폴더. 키는 `/` 가 들어 있어 따옴표로 감싼다(TOML).
 [sublayer]
 "Hash/ID128.h" = 4        # 128 비트 고유 값(언리얼 FGuid) — Math · 컨테이너를 써서 Hash 층보다 위. 에셋 정체성 AssetGUID 가 든다
+"Concurrency/thread.cpp" = 2  # 스레드 진입점의 구현 — 만든 쪽의 할당 태그를 새 스레드에 걸어 Memory 를 쓴다(thread.h 는 태그 이름만 알아 층 1 에 남는다)
 "Concurrency/Queue" = 3   # 스레드 사이에서 나눠 쓰는 자료 구조(ConcurrentQueue · WorkStealingDeque · LockedSwapQueue · SharedVectorPool) — vector 를 써서 Container 위
 "Log/Backend" = 11        # 기본 로그 백엔드 AsyncLogBackend(포맷 · 리스너 · 비동기 큐) — 파일 · 프로세스 · 진단을 써서 맨 위(포트는 아래, 구현은 위)
 "Log/Output" = 11         # 출력 장치(ILogOutput 과 콘솔 · 파일 · JSON lines 구현, 언리얼 FOutputDevice) — 파일 · 프로세스를 써서 맨 위

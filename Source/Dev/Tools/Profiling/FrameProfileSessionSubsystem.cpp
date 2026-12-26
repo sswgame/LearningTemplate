@@ -506,8 +506,8 @@ namespace sw
                 const CallStackAllocationStats& site       = listSite[index];
                 const uint64                    countX10   = ( site._totalCount * 10 ) / frames;
                 const uint64                    bytesFrame = site._totalBytes / frames;
-                SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.FrameBFrameTotal", "[Profile]  #%#  %#.%# /frame  %# B/frame  (total %#)", index + 1, countX10 / 10, countX10 % 10,
-                                bytesFrame, site._totalCount );
+                SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.FrameBFrameTotal", "[Profile]  #%#  [%#]  %#.%# /frame  %# B/frame  (total %#)", index + 1, getMemoryTagName( site._tag ),
+                                countX10 / 10, countX10 % 10, bytesFrame, site._totalCount );
                 SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.CallSite", "%#", CallStackCapture::symbolize( site._stack ).c_str() );
             }
         }
