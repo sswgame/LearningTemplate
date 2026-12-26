@@ -117,6 +117,8 @@
   <inputMap path="guid:d18917eeabae49beabdff16d4c16b36c"/>
   <!-- 대규모 전장(maps/battlefield)의 분대 지휘 · 검 · 밀기 — 꺼진 레이어 Battlefield(폰의 입력 레이어가 켠다) -->
   <inputMap path="guid:b8d24e07a9c346f1bd52e6a0c19f7d43"/>
+  <!-- 종루 등반 미니게임(maps/belfry_run)의 뛰기 · 돌진 · 공격 · 조준 · 주문 · 먹기 · 고르기 — 꺼진 레이어 BelfryRun(미니게임이 켠다). 걷기는 공통. -->
+  <inputMap path="guid:891f92a472a24fc581c35464f35d38dc"/>
   <!-- 벤치 캐릭터 프리팹(-gv_stressTestCharacterPrefab — 부하 시나리오 load/townsfolk)의 외형은 공용 팩(common)의 외형 데이터다. 외형이 장비 아이템을 참조하므로 아이템도 함께 -->
   <RequiredData kind="items" pack="common"/>
   <RequiredData kind="appearance" pack="common"/>

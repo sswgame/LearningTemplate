@@ -19,6 +19,18 @@ namespace sw
                              rogue.getSpellID().c_str() );
         (void)setField( _status, status.view(), "_status" );
 
+        const float3 ratio = director.computeRogueRatio();
+        (void)SW_SET_VIEW_MODEL_RATIO( _healthRatio, ratio._x );
+        (void)SW_SET_VIEW_MODEL_RATIO( _manaRatio, ratio._y );
+        (void)SW_SET_VIEW_MODEL_RATIO( _satietyRatio, ratio._z );
+        (void)SW_SET_VIEW_MODEL_FIELD( _gold, rogue.getGold() );
+        StringBuilder<constant::buffer::kMax128> food;
+        if ( director.getFoodCount() > 0 )
+            food.appendFormat( "%# x%#", string( director.findNextFoodName() ).c_str(), director.getFoodCount() );
+        (void)SW_SET_VIEW_MODEL_FIELD( _food, food.view() );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, director.getMatchResult() == MatchResult::Win );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _loseVisibility, director.getMatchResult() == MatchResult::Lose );
+
         const ActionCutsceneDef* pCutscene = director.findCutscene();
         const optional<int32>    panel     = director.findCutscenePanel();
         string_view              cutsceneText;

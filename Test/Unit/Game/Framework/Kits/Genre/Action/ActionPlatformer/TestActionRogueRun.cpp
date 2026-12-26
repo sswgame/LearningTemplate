@@ -14,6 +14,7 @@ namespace
     constexpr const utf8* kRogueXML = R"(<ActionPlatformer>
   <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Grading><Grade id="S" min="90"/></Grading>
+  <Pattern id="dummy" start="idle"><State id="idle"/></Pattern>
   <Spell id="bolt" name="Bolt" kind="Bolt" damage="2" mana="2" range="10"/>
   <Spell id="nova" name="Nova" kind="Nova" damage="1" mana="3" range="5"/>
   <Room id="hall" kind="Battle" startX="1.5" startY="1.6"><Row tiles="####"/><Enemy pattern="dummy" x="2" y="1.5"/></Room>
@@ -297,7 +298,7 @@ SW_TEST_CASE( ActionRogueRunTest, LoadoutVariesAndManaIsSpent )
     SW_EXPECT_EQUAL( 1, run.getMana() );
 }
 
-/** @brief [ActionRogueRunTest] Bolt 는 바라보는 쪽 같은 높이의 가장 가까운 하나, Nova 는 범위 안 모두를 맞힌다 */
+/** @brief [ActionRogueRunTest] Bolt 는 겨눈 줄의 가장 가까운 하나, Nova 는 범위 안 모두를 맞힌다 */
 SW_TEST_CASE( ActionRogueRunTest, SpellsPickTheirTargets )
 {
     sw::ActionPlatformerCatalog catalog;
@@ -305,12 +306,141 @@ SW_TEST_CASE( ActionRogueRunTest, SpellsPickTheirTargets )
     const sw::vector<sw::float2> listPosition{ sw::float2{ -1.0f, 0.0f }, sw::float2{ 6.0f, 0.0f }, sw::float2{ 3.0f, 0.0f }, sw::float2{ 2.0f, 4.0f } };
     sw::vector<int32>            listTarget;
 
-    sw::ActionRogueRun::findSpellTargets( *catalog.findSpell( sw::hashed_string( "bolt" ) ), sw::float2{ 0.0f, 0.0f }, 1, 1.0f, listPosition, listTarget );
+    sw::ActionRogueRun::findSpellTargets( *catalog.findSpell( sw::hashed_string( "bolt" ) ), sw::float2{ 0.0f, 0.0f }, sw::float2{ 1.0f, 0.0f }, 1.0f, listPosition, listTarget );
     SW_REQUIRE_TRUE( listTarget.size() == 1 );
     SW_EXPECT_EQUAL( 2, listTarget[0] );
 
-    sw::ActionRogueRun::findSpellTargets( *catalog.findSpell( sw::hashed_string( "nova" ) ), sw::float2{ 0.0f, 0.0f }, 1, 1.0f, listPosition, listTarget );
+    // 비스듬히 위로 겨누면 그 줄 위의 것을 맞힌다
+    const sw::float2 aim = sw::float2{ 2.0f, 4.0f }.normalized();
+    sw::ActionRogueRun::findSpellTargets( *catalog.findSpell( sw::hashed_string( "bolt" ) ), sw::float2{ 0.0f, 0.0f }, aim, 1.0f, listPosition, listTarget );
+    SW_REQUIRE_TRUE( listTarget.size() == 1 );
+    SW_EXPECT_EQUAL( 3, listTarget[0] );
+
+    sw::ActionRogueRun::findSpellTargets( *catalog.findSpell( sw::hashed_string( "nova" ) ), sw::float2{ 0.0f, 0.0f }, sw::float2{ 1.0f, 0.0f }, 1.0f, listPosition, listTarget );
     SW_EXPECT_EQUAL( 3, static_cast<int32>( listTarget.size() ) );
+}
+
+/** @brief [ActionRogueRunTest] 음식은 배부름 한도 안에서만 먹고, 먹으면 회복하고 강화를 얻는다. 방을 지나면 배가 꺼지고, 쓰러지면 가방 · 배부름 · 강화를 잃는다. 상태 바이트로 왕복한다 */
+SW_TEST_CASE( ActionRogueRunTest, FoodHealsUntilThePlayerIsFull )
+{
+    sw::ActionPlatformerCatalog catalog;
+    sw::RunUpgradeCatalog       upgrades;
+    sw::string                  text        = kRogueXML;
+    sw::string                  upgradeText = kUpgradeXML;
+    text.insert( text.find( "</ActionPlatformer>" ), R"(<Food id="soup" name="Soup" satiety="60" heal="3" upgrade="full"/><Food id="bread" name="Bread" satiety="40"/>)" );
+    text.insert( text.find( "gold=\"10\"" ), "satietyMax=\"100\" satietyPerRoom=\"30\" " );
+    upgradeText.insert( upgradeText.find( "</RunUpgradeCatalog>" ), R"(<Upgrade id="full" name="Full" kind="Passive"><Stats health="2"/></Upgrade>)" );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( text, "ActionRogueRunTest" ) );
+    SW_REQUIRE_TRUE( upgrades.loadFromDetachedText( upgradeText, "ActionRogueRunTest" ) );
+    SW_REQUIRE_TRUE( catalog.validateFoodUpgrades( upgrades ) );
+    const sw::ActionRogueDef& def = *catalog.findRogue( sw::hashed_string( "descent" ) );
+
+    sw::ActionRogueRun run;
+    run.initialize( def, upgrades, 1 );
+    run.takeFood( sw::hashed_string( "soup" ) );
+    SW_EXPECT_TRUE( run.eatFood( def, upgrades, catalog ) == nullptr ); // 준비 단계에서는 먹지 않는다
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, sw::ActionRogueRun::kStartSlot ) );
+    SW_EXPECT_TRUE( run.getFoods().empty() ); // 새 판은 빈 가방이다
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
+
+    for ( const utf8* pFoodID : { "soup", "soup", "bread" } )
+    {
+        run.takeFood( sw::hashed_string( pFoodID ) );
+    }
+    run.hurt( upgrades, 4 );
+    const sw::ActionFoodDef* pEaten = run.eatFood( def, upgrades, catalog );
+    SW_REQUIRE_NOT_NULL( pEaten );
+    SW_EXPECT_EQUAL( sw::hashed_string( "soup" ), pEaten->_id );
+    SW_EXPECT_EQUAL( 9, run.getHealth() );
+    SW_EXPECT_EQUAL( 12, run.getMaxHealth( def, upgrades ) );
+    // 두 번째 수프는 한도(100)를 넘겨 건너뛰고, 들어가는 빵을 먹는다
+    pEaten = run.eatFood( def, upgrades, catalog );
+    SW_REQUIRE_NOT_NULL( pEaten );
+    SW_EXPECT_EQUAL( sw::hashed_string( "bread" ), pEaten->_id );
+    SW_EXPECT_EQUAL( 100, run.getSatiety() );
+    SW_EXPECT_TRUE( run.eatFood( def, upgrades, catalog ) == nullptr );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), run.getFoods().size() );
+
+    run.clearRoom( def, upgrades );
+    SW_EXPECT_EQUAL( 70, run.getSatiety() );
+    sw::ActionRogueRun restored;
+    SW_REQUIRE_TRUE( sw::StateBytesTestUtil::roundTrips( run, restored ) );
+    SW_EXPECT_EQUAL( 70, restored.getSatiety() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), restored.getFoods().size() );
+    SW_EXPECT_EQUAL( run.getRoomSeed(), restored.getRoomSeed() );
+
+    run.fail( def, upgrades );
+    SW_EXPECT_EQUAL( 0, run.getSatiety() );
+    SW_EXPECT_TRUE( run.getFoods().empty() );
+    SW_EXPECT_EQUAL( 10, run.getMaxHealth( def, upgrades ) );
+}
+
+/** @brief [ActionRogueRunTest] 판 안의 축복 · 영구 강화를 적은 음식은 판을 열 때 거절한다 */
+SW_TEST_CASE( ActionRogueRunTest, FoodMustGrantAPassiveUpgrade )
+{
+    SW_EXPECT_LOG( "ActionPlatformer.FoodUnknownUpgrade" );
+    sw::ActionPlatformerCatalog catalog;
+    sw::RunUpgradeCatalog       upgrades;
+    sw::string                  text = kRogueXML;
+    text.insert( text.find( "</ActionPlatformer>" ), R"(<Food id="soup" name="Soup" satiety="60" upgrade="vitality"/>)" );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( text, "ActionRogueRunTest" ) );
+    SW_REQUIRE_TRUE( upgrades.loadFromDetachedText( kUpgradeXML, "ActionRogueRunTest" ) );
+    SW_EXPECT_FALSE( catalog.validateFoodUpgrades( upgrades ) );
+}
+
+/** @brief [ActionRogueRunTest] 방은 적은 부분 뒤에 묶음의 조각을 섞어 붙이고 벽으로 막는다. 조각의 적은 붙은 자리로 옮겨지고, 같은 씨앗은 같은 방이며, 씨앗에 따라 차례가 달라진다 */
+SW_TEST_CASE( ActionRogueRunTest, RoomsAreAssembledFromPieces )
+{
+    sw::ActionPlatformerCatalog catalog;
+    sw::string                  text = kRogueXML;
+    text.insert( text.find( "</ActionPlatformer>" ), R"(<Room id="tower" kind="Tower" startX="1.5" startY="1.6" piecePool="stairs" pieceCount="2" foods="a,b"><Row tiles="#.."/><Row tiles="###"/></Room>
+<RoomPiece id="ledge" pool="stairs"><Row tiles=".-."/><Row tiles="###"/><Enemy pattern="dummy" x="1" y="1.5"/></RoomPiece>
+<RoomPiece id="block" pool="stairs"><Row tiles=".#.."/><Row tiles="####"/><Enemy pattern="dummy" x="3" y="1.5"/></RoomPiece>
+<RoomPiece id="other" pool="cellar"><Row tiles="."/><Enemy pattern="dummy" x="0" y="1.5"/></RoomPiece>
+<Food id="a" name="A" satiety="1"/><Food id="b" name="B" satiety="1"/>)" );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( text, "ActionRogueRunTest" ) );
+    const sw::hashed_string kind( "Tower" );
+
+    int32 ledgeFirstCount = 0;
+    int32 foodACount      = 0;
+    for ( uint32 seed = 1; seed <= 16; ++seed )
+    {
+        const sw::optional<sw::ActionRoomDef> room = catalog.makeRoom( kind, 0, seed );
+        const sw::optional<sw::ActionRoomDef> same = catalog.makeRoom( kind, 0, seed );
+        SW_REQUIRE_TRUE( room.has_value() && same.has_value() );
+        SW_REQUIRE_TRUE( room->_listRow.size() == 2 && room->_listEnemy.size() == 2 && room->_listFood.size() == 1 );
+        SW_EXPECT_TRUE( room->_listRow[0]._tiles == same->_listRow[0]._tiles );
+        SW_EXPECT_TRUE( room->_listRow[1]._tiles == "###########" );
+        const bool bLedgeFirst = room->_listRow[0]._tiles == "#...-..#..#";
+        SW_EXPECT_TRUE( bLedgeFirst || room->_listRow[0]._tiles == "#...#...-.#" );
+        SW_EXPECT_EQUAL( bLedgeFirst ? 4.0f : 6.0f, room->_listEnemy[0]._x );
+        SW_EXPECT_EQUAL( bLedgeFirst ? 9.0f : 8.0f, room->_listEnemy[1]._x );
+        ledgeFirstCount += bLedgeFirst ? 1 : 0;
+        foodACount += room->_listFood[0] == sw::hashed_string( "a" ) ? 1 : 0;
+    }
+    SW_EXPECT_TRUE( 0 < ledgeFirstCount && ledgeFirstCount < 16 );
+    SW_EXPECT_TRUE( 0 < foodACount && foodACount < 16 );
+    SW_EXPECT_FALSE( catalog.makeRoom( sw::hashed_string( "Nowhere" ), 0, 1 ).has_value() );
+}
+
+/** @brief [ActionRogueRunTest] 묶음이 비었거나, 이음 열이 어긋나거나, 줄 · 적이 없는 조각은 읽기 오류다 — 어느 씨앗에서만 막히는 방을 두지 않는다 */
+SW_TEST_CASE( ActionRogueRunTest, BrokenRoomPiecesAreRejected )
+{
+    SW_EXPECT_LOG( "ActionPlatformerCatalog.RoomPieceMissing" );
+    SW_EXPECT_LOG( "ActionPlatformerCatalog.RoomPieceSeam" );
+    SW_EXPECT_LOG( "ActionPlatformerCatalog.RoomPieceIncomplete" );
+    constexpr const utf8* kRoomXML = R"(<Room id="tower" kind="Tower" startX="1.5" startY="1.6" piecePool="stairs" pieceCount="1"><Row tiles="#."/><Row tiles="##"/></Room>)";
+    for ( const utf8* pPiece : { "",
+                                 R"(<RoomPiece id="a" pool="stairs"><Row tiles="#."/><Row tiles="##"/><Enemy pattern="dummy" x="1" y="1.5"/></RoomPiece>)",
+                                 R"(<RoomPiece id="a" pool="stairs"><Row tiles="##"/><Enemy pattern="dummy" x="1" y="1.5"/></RoomPiece>)",
+                                 R"(<RoomPiece id="a" pool="stairs"><Row tiles=".."/><Row tiles="##"/></RoomPiece>)" } )
+    {
+        sw::ActionPlatformerCatalog catalog;
+        sw::string                  text = kRogueXML;
+        text.insert( text.find( "</ActionPlatformer>" ), pPiece );
+        text.insert( text.find( "</ActionPlatformer>" ), kRoomXML );
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( text, "ActionRogueRunTest" ) );
+    }
 }
 
 /** @brief [ActionRogueRunTest] 컷신은 적은 시간만큼 그림을 차례로 보이고 끝나면 번호가 없다. 잉크에 없는 글자는 빈 점이다 */

@@ -37,6 +37,9 @@ namespace sw
             /** @brief 바라보는 쪽(−1 왼쪽 · 1 오른쪽)입니다. 플레이어와 적이 같이 씁니다. */
             static constexpr int32 kFacingLeft  = -1;
             static constexpr int32 kFacingRight = 1;
+
+            /** @brief 이보다 짧은 조준 입력은 겨누지 않은 것입니다(스틱이 가운데로 돌아오며 남기는 값). */
+            static constexpr float32 kAimDeadzone = 0.3f;
         };
     } // namespace
 
@@ -155,7 +158,7 @@ namespace sw
             }
             if ( acquireRequired( _upgradeDataPath, _pUpgrades ) == false || _pUpgrades->validateStatNames( ActionRogueStat::kArrName ) == false )
                 return false;
-            if ( pRogue->validateFacilityUpgrades( *_pUpgrades ) == false )
+            if ( pRogue->validateFacilityUpgrades( *_pUpgrades ) == false || _pCatalog->validateFoodUpgrades( *_pUpgrades ) == false )
                 return false;
             openRogue( *pRogue );
         }
@@ -221,18 +224,20 @@ namespace sw
         return isRogue() && _rogue.getComboID().empty() == false ? _rogue.getComboID() : _comboID;
     }
 
-    const ActionRoomDef* ActionPlatformerGameModeComponent::findActiveRoom() const
+    optional<ActionRoomDef> ActionPlatformerGameModeComponent::makeActiveRoom() const
     {
-        return isRogue() && _rogue.isInDungeon() ? _pCatalog->findRoom( _rogue.getRoomKind(), _rogue.getRoomVariant() ) : nullptr;
+        if ( isRogue() == false || _rogue.isInDungeon() == false )
+            return nullopt;
+        return _pCatalog->makeRoom( _rogue.getRoomKind(), _rogue.getRoomVariant(), _rogue.getRoomSeed() );
     }
 
     bool ActionPlatformerGameModeComponent::populateAreaTerrain()
     {
-        const ActionRoomDef* pRoom = findActiveRoom();
-        if ( pRoom == nullptr )
+        const optional<ActionRoomDef> room = makeActiveRoom();
+        if ( room.has_value() == false )
             return populateTerrain( _listTerrainRow );
         vector<string> listRow;
-        for ( const ActionRoomRowDef& row : pRoom->_listRow )
+        for ( const ActionRoomRowDef& row : room->_listRow )
         {
             listRow.push_back( row._tiles );
         }
@@ -241,11 +246,11 @@ namespace sw
 
     bool ActionPlatformerGameModeComponent::populateAreaEnemies()
     {
-        const ActionRoomDef* pRoom = findActiveRoom();
-        if ( pRoom == nullptr )
+        const optional<ActionRoomDef> room = makeActiveRoom();
+        if ( room.has_value() == false )
             return populateEnemies( _listEnemyPlacement );
         vector<ActionPlatformerEnemyPlacement> listPlacement;
-        for ( const ActionRoomEnemyDef& enemy : pRoom->_listEnemy )
+        for ( const ActionRoomEnemyDef& enemy : room->_listEnemy )
         {
             ActionPlatformerEnemyPlacement placement;
             placement._patternID = enemy._patternID;
@@ -258,10 +263,10 @@ namespace sw
 
     bool ActionPlatformerGameModeComponent::openArea()
     {
-        const ActionRoomDef* pRoom = findActiveRoom();
+        const optional<ActionRoomDef> room = makeActiveRoom();
         if ( populateAreaTerrain() == false || populateAreaEnemies() == false )
             return false;
-        placeBody( pRoom != nullptr ? float2{ pRoom->_startX, pRoom->_startY } : _startPosition );
+        placeBody( room.has_value() ? float2{ room->_startX, room->_startY } : _startPosition );
         _playerFacing = ActionPlatformerGameModeComponentInternal::kFacingRight;
         _hook.reset( _pCatalog->getHookSettings() );
         _combatTimer                                      = FixedStepTimer{ ActionPlatformerCombatSimulation::kFrameTime, constant::time::kDefaultMaxFrameSeconds };
@@ -270,7 +275,7 @@ namespace sw
         if ( combat.has_value() == false )
             return false;
         _combat.emplace( std::move( *combat ) );
-        _cutsceneID   = pRoom != nullptr ? pRoom->_cutscene : hashed_string{};
+        _cutsceneID   = room.has_value() ? room->_cutscene : hashed_string{};
         _cutsceneTime = 0.0f;
         if ( _cutsceneID.empty() == false )
             SW_LOG_INFO_ID( "ActionPlatformer.CutsceneStarted", "[ActionPlatformer] cutscene '%#'", _cutsceneID.c_str() );
@@ -351,7 +356,7 @@ namespace sw
         vector<size_t> listEnemyIndex;
         gatherAliveEnemies( nullptr, listPosition, listEnemyIndex );
         vector<int32> listTarget;
-        ActionRogueRun::findSpellTargets( *pSpell, _body.getPosition(), _playerFacing, _enemyRadius + _playerRadius, listPosition, listTarget );
+        ActionRogueRun::findSpellTargets( *pSpell, _body.getPosition(), computeAim(), _enemyRadius + _playerRadius, listPosition, listTarget );
         if ( listTarget.empty() || _rogue.spendMana( pSpell->_mana ) == false )
             return;
         SW_LOG_INFO_ID( "ActionPlatformer.SpellCast", "[ActionPlatformer] cast '%#' at %# enemies", pSpell->_id.c_str(), listTarget.size() );
@@ -360,6 +365,29 @@ namespace sw
         {
             hurtEnemy( _listEnemy[listEnemyIndex[static_cast<size_t>( target )]], damage );
         }
+    }
+
+    void ActionPlatformerGameModeComponent::eatFood()
+    {
+        const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueID );
+        const ActionFoodDef*  pFood  = pRogue != nullptr ? _rogue.eatFood( *pRogue, *_pUpgrades, *_pCatalog ) : nullptr;
+        if ( pFood != nullptr )
+            SW_LOG_INFO_ID( "ActionPlatformer.FoodEaten", "[ActionPlatformer] '%#' 을 먹었습니다 - 배부름 %#, 체력 %#", pFood->_id.c_str(), _rogue.getSatiety(), _rogue.getHealth() );
+    }
+
+    float3 ActionPlatformerGameModeComponent::computeRogueRatio() const
+    {
+        const ActionRogueDef* pRogue = isStarted() && isRogue() ? _pCatalog->findRogue( _rogueID ) : nullptr;
+        if ( pRogue == nullptr )
+            return float3{};
+        return float3{ DepletionUtil::ratio( _rogue.getHealth(), _rogue.getMaxHealth( *pRogue, *_pUpgrades ) ), DepletionUtil::ratio( _rogue.getMana(), _rogue.getMaxMana( *pRogue, *_pUpgrades ) ),
+                       DepletionUtil::ratio( _rogue.getSatiety(), pRogue->_satietyMax ) };
+    }
+
+    string_view ActionPlatformerGameModeComponent::findNextFoodName() const
+    {
+        const ActionFoodDef* pFood = _rogue.getFoods().empty() ? nullptr : _pCatalog->findFood( _rogue.getFoods().front() );
+        return pFood != nullptr ? string_view{ pFood->_name } : string_view{};
     }
 
     void ActionPlatformerGameModeComponent::openRogue( const ActionRogueDef& def )
@@ -390,6 +418,17 @@ namespace sw
         saveRogueProgress();
     }
 
+    void ActionPlatformerGameModeComponent::defeatEnemies()
+    {
+        if ( isAcceptingInput() == false )
+            return;
+        for ( ActionPlatformerEnemy& enemy : _listEnemy )
+        {
+            if ( enemy._bAlive == SW_TRUE )
+                hurtEnemy( enemy, enemy._health );
+        }
+    }
+
     void ActionPlatformerGameModeComponent::clearRogueRoom()
     {
         const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueID );
@@ -397,6 +436,14 @@ namespace sw
             return;
         const int32 rescuedBefore = getFacilityCount();
         const int32 chapterBefore = _rogue.getChapterIndex();
+        // 다음 챕터로 넘어가면 지금 방을 알 수 없으므로 지나기 전에 음식을 받는다.
+        const optional<ActionRoomDef> room  = makeActiveRoom();
+        const bool                    bFood = room.has_value() && room->_listFood.empty() == false;
+        if ( bFood )
+        {
+            _rogue.takeFood( room->_listFood.front() );
+            SW_LOG_INFO_ID( "ActionPlatformer.FoodTaken", "[ActionPlatformer] 음식 '%#' 을 받았습니다", room->_listFood.front().c_str() );
+        }
         _rogue.clearRoom( *pRogue, *_pUpgrades );
         saveRogueProgress();
         if ( rescuedBefore < getFacilityCount() )
@@ -431,6 +478,7 @@ namespace sw
                 return false;
             }
             ActionPlatformerEnemy enemy{ std::move( brain ) };
+            enemy._patternID = placement._patternID;
             enemy._position  = placement._position;
             enemy._health    = placement._health;
             enemy._maxHealth = placement._health;
@@ -527,8 +575,12 @@ namespace sw
             _rogue.fail( *pRogue, *_pUpgrades );
             saveRogueProgress();
             SW_LOG_INFO_ID( "ActionPlatformer.RogueDied", "[ActionPlatformer] the run ended - %# gold kept", _rogue.getGold() );
-            if ( openArea() == false )
-                finishMatch( MatchResult::Lose ); // 까닭은 여는 쪽이 남겼다
+            // 다시 열지 못한 까닭은 여는 쪽이 남긴다. 지는 판도 준비 단계의 자리를 연다 — 결과를 보이는 동안 저장한 상태의 지형 · 적이 단계와 맞아야 한다.
+            const bool bOpened = openArea();
+            if ( bOpened && pRogue->_bEndsOnDeath == false )
+                return true;
+            (void)run.die();
+            finishMatch( MatchResult::Lose );
             return true;
         }
         // 죽은 자리에서 쥐고 휘두르던 것은 놓는다. 쥔 적은 두뇌를 쉬므로, 두면 일어선 몸이 먼 적을 그대로 끌어온다.
@@ -575,6 +627,9 @@ namespace sw
         ActionStageRun& run       = requireRun();
         if ( run.getState() != ActionStageState::Playing )
             return;
+        const bool bEat = _command.takePress( ActionPlatformerPress::kEat );
+        if ( bEat && isRogue() )
+            eatFood(); // 고르는 동안에도 먹는다
         if ( isRogue() && _rogue.getPhase() != ActionRoguePhase::Room )
         {
             updateRogueChoice(); // 고르는 동안 세상은 멈춘다
@@ -610,8 +665,11 @@ namespace sw
         _bJumpHeldLastFrame        = bJumpHeld ? SW_TRUE : SW_FALSE;
         _bGrappleHeldLastFrame     = _command._bGrappleHeld == SW_TRUE ? SW_TRUE : SW_FALSE;
 
-        if ( _command._move._x != 0.0f )
-            _playerFacing = _command._move._x < 0.0f ? ActionPlatformerGameModeComponentInternal::kFacingLeft : ActionPlatformerGameModeComponentInternal::kFacingRight;
+        // 겨눈 쪽을 보고, 겨누지 않으면 걷는 쪽을 본다(뒤로 걸으며 앞을 겨눌 수 있다).
+        const bool    bAimed = _command._aim.getLength() > ActionPlatformerGameModeComponentInternal::kAimDeadzone;
+        const float32 lookX  = bAimed ? _command._aim._x : _command._move._x;
+        if ( lookX != 0.0f )
+            _playerFacing = lookX < 0.0f ? ActionPlatformerGameModeComponentInternal::kFacingLeft : ActionPlatformerGameModeComponentInternal::kFacingRight;
         // 조준(감속 키를 누르거나 걸어 쥔 채)하는 동안 세상만 느려진다. 진행 시간(점수)은 그대로 흐른다.
         const ActionGrapplingHookDef& hookDef = _pCatalog->getHookSettings();
         _timeScale                            = 1.0f;
@@ -638,6 +696,12 @@ namespace sw
         }
         run.update( deltaTime );
         applyMarkers();
+    }
+
+    float2 ActionPlatformerGameModeComponent::computeAim() const
+    {
+        const float2 forward{ static_cast<float32>( _playerFacing ), 0.0f };
+        return _command._aim.normalizedOr( forward, ActionPlatformerGameModeComponentInternal::kAimDeadzone );
     }
 
     void ActionPlatformerGameModeComponent::hurtPlayer()
@@ -675,15 +739,14 @@ namespace sw
         const bool bCanHit = timeline.isPlaying() && timeline.getPhase() == MovePhase::Active && timeline.hasContact() == false;
         if ( bCanHit == false )
             return;
-        const float2  playerPosition = _body.getPosition();
-        const float32 facing         = static_cast<float32>( _playerFacing );
+        const float2 playerPosition = _body.getPosition();
+        const float2 aim            = computeAim();
         for ( ActionPlatformerEnemy& enemy : _listEnemy )
         {
-            const float32 ahead       = ( enemy._position._x - playerPosition._x ) * facing;
-            const float32 offsetY     = MathUtil::abs( enemy._position._y - playerPosition._y );
-            const bool    bInReach    = 0.0f <= ahead && ahead <= _meleeReach;
-            const bool    bSameHeight = offsetY <= _enemyRadius + _playerRadius;
-            const bool    bTarget     = enemy._bAlive == SW_TRUE && bInReach && bSameHeight;
+            const float2 local    = ActionGrapplingHook::toAimSpace( enemy._position - playerPosition, aim );
+            const bool   bInReach = 0.0f <= local._x && local._x <= _meleeReach;
+            const bool   bInLine  = local._y <= _enemyRadius + _playerRadius;
+            const bool   bTarget  = enemy._bAlive == SW_TRUE && bInReach && bInLine;
             if ( bTarget == false )
                 continue;
             combat.onMeleeContact( false );
@@ -739,7 +802,7 @@ namespace sw
             vector<size_t> listEnemyIndex;
             gatherAliveEnemies( nullptr, listTarget, listEnemyIndex );
             const optional<ProjectileState> shot  = findShotInReach();
-            const optional<int32>           enemy = ActionGrapplingHook::findTarget( player, _playerFacing, def._range, def._height, false, listTarget );
+            const optional<int32>           enemy = ActionGrapplingHook::findTarget( player, float2{ static_cast<float32>( _playerFacing ), 0.0f }, def._range, def._height, false, listTarget );
             if ( shot.has_value() )
             {
                 const float2 position{ shot->_position._x, shot->_position._y };
@@ -811,7 +874,7 @@ namespace sw
             listShot.push_back( &projectile );
         }
         const ActionGrapplingHookDef& def    = _pCatalog->getHookSettings();
-        const optional<int32>         picked = ActionGrapplingHook::findTarget( _body.getPosition(), _playerFacing, def._range, def._height, false, listPosition );
+        const optional<int32>         picked = ActionGrapplingHook::findTarget( _body.getPosition(), float2{ static_cast<float32>( _playerFacing ), 0.0f }, def._range, def._height, false, listPosition );
         if ( picked.has_value() == false )
             return nullopt;
         return *listShot[static_cast<size_t>( *picked )];
@@ -871,8 +934,8 @@ namespace sw
             const bool bFireHeld = _command._bFireHeld == SW_TRUE;
             if ( bFireHeld )
             {
-                const float32 facing = static_cast<float32>( _playerFacing );
-                (void)combat.fireGun( playerPosition + float2{ facing * _muzzleOffset, 0.0f }, float2{ facing, 0.0f }, _bFireHeldLastStep == SW_FALSE ); // 막힌 발사(쿨다운 · 재장전)는 총이 알린다
+                const float2 aim = computeAim();
+                (void)combat.fireGun( playerPosition + aim * _muzzleOffset, aim, _bFireHeldLastStep == SW_FALSE ); // 막힌 발사(쿨다운 · 재장전)는 총이 알린다
             }
             _bFireHeldLastStep = bFireHeld ? SW_TRUE : SW_FALSE;
         }

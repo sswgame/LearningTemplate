@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -21,6 +22,27 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct ActionPlatformerCatalogInternal
+        {
+            static constexpr utf8 kWallTile = '#'; ///< 조각을 다 붙인 방의 오른쪽 끝을 막는 글자
+
+            /** @brief 줄마다의 @p bLast 이면 마지막, 아니면 첫 글자를 위에서부터 이은 이음 열입니다. 빈 줄은 이을 수 없으므로 빈 글로 답합니다. */
+            static string makeSeam( const vector<ActionRoomRowDef>& listRow, bool bLast )
+            {
+                string seam;
+                for ( const ActionRoomRowDef& row : listRow )
+                {
+                    if ( row._tiles.empty() || row._tiles.size() != listRow.front()._tiles.size() )
+                        return string{};
+                    seam += bLast ? row._tiles.back() : row._tiles.front();
+                }
+                return seam;
+            }
+        };
+    } // namespace
+
     RunMapRules ActionRogueChapterDef::makeMapRules() const
     {
         return RunMapRules::make( _floorCount, _columnCount, _pathCount, _listNodeRule, _listForcedFloor );
@@ -83,10 +105,71 @@ namespace sw
         return listRoom.empty() ? nullptr : listRoom[static_cast<size_t>( variant ) % listRoom.size()];
     }
 
+    optional<ActionRoomDef> ActionPlatformerCatalog::makeRoom( const hashed_string& kind, int32 variant, uint32 seed ) const
+    {
+        const ActionRoomDef* pRoom = findRoom( kind, variant );
+        if ( pRoom == nullptr )
+            return nullopt;
+        ActionRoomDef         room = *pRoom;
+        DeterministicRandom32 random{ seed };
+        if ( room._listFood.empty() == false )
+        {
+            const hashed_string foodID = room._listFood[static_cast<size_t>( random.nextInt( 0, static_cast<int32>( room._listFood.size() ) - 1 ) )];
+            room._listFood.clear();
+            room._listFood.push_back( foodID );
+        }
+        if ( room._piecePool.empty() )
+            return room;
+        vector<const ActionRoomPieceDef*> listPiece;
+        for ( const ActionRoomPieceDef& piece : _roomPieceCatalog.getAll() )
+        {
+            if ( piece._pool == room._piecePool )
+                listPiece.push_back( &piece );
+        }
+        random.shuffle( listPiece );
+        for ( int32 index = 0; index < room._pieceCount; ++index )
+        {
+            const ActionRoomPieceDef& piece = *listPiece[static_cast<size_t>( index ) % listPiece.size()];
+            const float32             left  = static_cast<float32>( room._listRow.front()._tiles.size() ); // 글자 하나가 1 m 칸이다
+            for ( ActionRoomEnemyDef enemy : piece._listEnemy )
+            {
+                enemy._x += left;
+                room._listEnemy.push_back( enemy );
+            }
+            for ( size_t row = 0; row < room._listRow.size(); ++row )
+            {
+                room._listRow[row]._tiles += piece._listRow[row]._tiles;
+            }
+        }
+        for ( ActionRoomRowDef& row : room._listRow )
+        {
+            row._tiles += ActionPlatformerCatalogInternal::kWallTile;
+        }
+        return room;
+    }
+
+    bool ActionPlatformerCatalog::validateFoodUpgrades( const RunUpgradeCatalog& upgrades ) const
+    {
+        bool bValid = true;
+        for ( const ActionFoodDef& food : _foodCatalog.getAll() )
+        {
+            if ( food._upgrade.empty() )
+                continue;
+            const RunUpgradeDef* const pUpgrade = upgrades.find( food._upgrade );
+            if ( pUpgrade != nullptr && pUpgrade->_kind == RunUpgradeKind::Passive )
+                continue;
+            SW_LOG_ERROR_ID( "ActionPlatformer.FoodUnknownUpgrade", "[ActionPlatformer] 음식 '%#' 의 강화 '%#' 은 Passive 강화가 아닙니다", food._id.c_str(), food._upgrade.c_str() );
+            bValid = false;
+        }
+        return bValid;
+    }
+
     ActionPlatformerCatalog::ActionPlatformerCatalog()
         : _stageCatalog{}
         , _patternCatalog{}
         , _roomCatalog{}
+        , _roomPieceCatalog{}
+        , _foodCatalog{}
         , _spellCatalog{}
         , _cutsceneCatalog{}
         , _rogueCatalog{}
@@ -112,6 +195,8 @@ namespace sw
             Element::of<&ActionPlatformerCatalog::loadMotor>( "Motor" ),
             Element::of<&ActionPlatformerCatalog::loadHook>( "Hook" ),
             Element::of<&ActionPlatformerCatalog::loadRoom>( "Room" ),
+            Element::of<&ActionPlatformerCatalog::loadRoomPiece>( "RoomPiece" ),
+            Element::of<&ActionPlatformerCatalog::loadFood>( "Food" ),
             Element::of<&ActionPlatformerCatalog::loadSpell>( "Spell" ),
             Element::of<&ActionPlatformerCatalog::loadCutscene>( "Cutscene" ),
             Element::of<&ActionPlatformerCatalog::loadRogue>( "Rogue" ),
@@ -129,7 +214,9 @@ namespace sw
             context.addError( "ActionPlatformerCatalog.MotorMissing", "needs one <Motor .../> line (every movement rule value is data)" );
             return XMLElementReadResult::makeFailed();
         }
-        if ( validateRogues( context ) == false )
+        const bool bRogues = validateRogues( context );
+        const bool bPieces = validateRoomPieces( context );
+        if ( bRogues == false || bPieces == false )
             return XMLElementReadResult::makeFailed();
         return result;
     }
@@ -159,12 +246,34 @@ namespace sw
         bool                              bValid = read._bValid;
         bValid                                   = GameDataXML::readChildrenInto( node, "Row", context, room._listRow ) && bValid;
         bValid                                   = GameDataXML::readChildrenInto( node, "Enemy", context, room._listEnemy ) && bValid;
-        if ( room._listRow.empty() || room._listEnemy.empty() )
+        const bool bEnemies                      = room._listEnemy.empty() == false || room._piecePool.empty() == false; // 조각은 저마다 적을 가진다
+        if ( room._listRow.empty() || bEnemies == false )
         {
             context.addError( "ActionPlatformerCatalog.RoomIncomplete", "<Room id=\"%#\"> needs <Row> and <Enemy>", room._id.c_str() );
             bValid = false;
         }
         return bValid && GameDataXML::addUnique( room, context, _roomCatalog );
+    }
+
+    bool ActionPlatformerCatalog::loadRoomPiece( const XMLNode& node, ValidationContext& context )
+    {
+        PropertyReadResult<ActionRoomPieceDef> read   = XMLFields::readProperties<ActionRoomPieceDef>( node, context );
+        ActionRoomPieceDef&                    piece  = read._value;
+        bool                                   bValid = read._bValid;
+        bValid                                        = GameDataXML::readChildrenInto( node, "Row", context, piece._listRow ) && bValid;
+        bValid                                        = GameDataXML::readChildrenInto( node, "Enemy", context, piece._listEnemy ) && bValid;
+        if ( piece._listRow.empty() || piece._listEnemy.empty() )
+        {
+            context.addError( "ActionPlatformerCatalog.RoomPieceIncomplete", "<RoomPiece id=\"%#\"> 에 <Row> 와 <Enemy> 가 있어야 합니다", piece._id.c_str() );
+            bValid = false;
+        }
+        return bValid && GameDataXML::addUnique( piece, context, _roomPieceCatalog );
+    }
+
+    bool ActionPlatformerCatalog::loadFood( const XMLNode& node, ValidationContext& context )
+    {
+        auto [food, bFoodRead] = XMLFields::readProperties<ActionFoodDef>( node, context );
+        return bFoodRead && GameDataXML::addUnique( food, context, _foodCatalog );
     }
 
     bool ActionPlatformerCatalog::loadSpell( const XMLNode& node, ValidationContext& context )
@@ -316,6 +425,36 @@ namespace sw
                 context.addError( "ActionPlatformerCatalog.RogueUnknownName", "<Rogue id=\"%#\"> names '%#' that no <Spell> or <Room> declares", rogue._id.c_str(), missing.c_str() );
                 bValid = false;
             }
+        }
+        return bValid;
+    }
+
+    bool ActionPlatformerCatalog::validateRoomPieces( ValidationContext& context ) const
+    {
+        bool bValid = true;
+        for ( const ActionRoomDef& room : _roomCatalog.getAll() )
+        {
+            if ( room._piecePool.empty() )
+                continue;
+            const string seam       = ActionPlatformerCatalogInternal::makeSeam( room._listRow, true );
+            bool         bPoolFound = false;
+            for ( const ActionRoomPieceDef& piece : _roomPieceCatalog.getAll() )
+            {
+                if ( piece._pool != room._piecePool )
+                    continue;
+                bPoolFound        = true;
+                const bool bLeft  = ActionPlatformerCatalogInternal::makeSeam( piece._listRow, false ) == seam;
+                const bool bRight = ActionPlatformerCatalogInternal::makeSeam( piece._listRow, true ) == seam;
+                const bool bFits  = bLeft && bRight;
+                if ( bFits && seam.empty() == false )
+                    continue;
+                context.addError( "ActionPlatformerCatalog.RoomPieceSeam", "<RoomPiece id=\"%#\"> 의 줄 수나 양 끝 열이 <Room id=\"%#\"> 의 오른쪽 끝 열과 다릅니다", piece._id.c_str(), room._id.c_str() );
+                bValid = false;
+            }
+            if ( bPoolFound && room._pieceCount > 0 )
+                continue;
+            context.addError( "ActionPlatformerCatalog.RoomPieceMissing", "<Room id=\"%#\"> 의 묶음 '%#' 에 <RoomPiece> 가 없거나 pieceCount 가 0 입니다", room._id.c_str(), room._piecePool.c_str() );
+            bValid = false;
         }
         return bValid;
     }
