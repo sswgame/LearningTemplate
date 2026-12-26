@@ -14,6 +14,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Renderer/EngineRenderer.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/FrameVirtualShadow.h"
 #include "Engine/Rendering/Renderer/RHISubsystem.h"
 
 namespace sw
@@ -91,6 +92,13 @@ namespace sw
                 { return ( device.*kQuery )() ? 1.0 : 0.0; } );
             }
 
+            /** @brief 감시 값 `RHI.VirtualShadowPool` 입니다(`FrameVirtualShadow::isSupported`). */
+            [[nodiscard]] static bool tryGetVirtualShadowPool( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                return readFromDevice( outValue, []( const IRHIDevice& device )
+                { return FrameVirtualShadow::isSupported( device.getBackendType() ) ? 1.0 : 0.0; } );
+            }
+
             /** @brief 감시 값 `RHI.SupportsBC7` 입니다. 네 데스크톱 백엔드가 모두 1 이어야 합니다(`IRHIDevice::supportsTextureFormat` 의 실제 장치 답). */
             [[nodiscard]] static bool tryGetSupportsBC7( const GameObjectManager* /*pManager*/, float64& outValue )
             {
@@ -140,8 +148,8 @@ namespace sw
                          &RHIWatchesInternal::tryGetCapability<&RHICapabilities::_bTessellationStages>, Render );
     SW_AUTOMATION_WATCH( rhiDrawIndirectCount, "RHI.DrawIndirectCount", "1 when indirect multi-draw reads its draw count from a GPU buffer (meshlet culling needs it) - 0 on DX11, WebGPU and devices without drawIndirectCount",
                          &RHIWatchesInternal::tryGetCapability<&RHICapabilities::_bDrawIndirectCount>, Render );
-    SW_AUTOMATION_WATCH( rhiNativeBindless, "RHI.NativeBindless", "1 when shaders sample textures by bindless index (DX12, Vulkan with its texture set; virtual shadow maps need it) - 0 on DX11, OpenGL and WebGPU",
-                         &RHIWatchesInternal::tryGetDeviceSupport<&IRHIDevice::supportsNativeBindlessSampling>, Render );
+    SW_AUTOMATION_WATCH( rhiVirtualShadowPool, "RHI.VirtualShadowPool", "1 when the lighting shaders of this backend can read the virtual shadow page pool - 0 on WebGPU (16 textures per stage)",
+                         &RHIWatchesInternal::tryGetVirtualShadowPool, Render );
     SW_AUTOMATION_WATCH( rhiBindlessValidatorLayers, "RHI.BindlessValidatorLayers", "Decorators wrapped around the RHI bindless index validator slot (rebuilt at the next frame start after a change)",
                          &RHIWatchesInternal::tryGetBindlessValidatorLayers, Render );
     SW_AUTOMATION_WATCH( textureFormatVariantActive, "Texture.FormatVariantActive", "1 when textures read a cooked format variant instead of the imported DDS (0 on the desktop target)", &RHIWatchesInternal::tryGetFormatVariantActive, Render );

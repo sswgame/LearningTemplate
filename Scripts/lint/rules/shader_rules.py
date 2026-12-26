@@ -14,8 +14,11 @@ Scripts/lint/rules/shader_rules.py
 3. C++ · 셰이더 경계(`includeBoundary`): C++ 와 함께 컴파일하는 셰이더 헤더는 `Content/engine/resource/shaders/shared/` 에만 둔다(언리얼의 Shaders/Shared 와 같은 자리).
    C++ 는 `"shared/…"` 의 .hlsli 만 include 하고, shared 의 파일은 shared 만 include 하며, .h 를 include 하는 셰이더 파일은 바닥 파일(`shader_shared.hlsli`) 하나다.
 4. 이름 꼴(`names`): 구조체 · 필드 · 함수 · include 가드의 철자(docs/agents/NamingCpp.md "HLSL"). C++ 이름은 린트 `naming-words` 가 보지만 셰이더는 읽지 않는다.
+5. 바인딩 갈래(`bindingBranch`): 바인딩 방식 · 단계 텍스처 한도의 매크로(`SW_NATIVE_BINDLESS` · `SW_STAGE_TEXTURE_UNIT_LIMIT`)로 가르는 전처리 줄은 `binding/` 과 `common/common.hlsli` 에만 둔다.
+   기능 셰이더가 그 매크로로 갈라 `return 1` 을 적으면 그 백엔드에서 기능이 아무 말 없이 꺼진다(가상 그림자 · 물 잔물결이 DX11 · GL 에서 그랬다). 기능 셰이더는 기능 이름(`SW_SURFACE_READS_*`)을 본다.
 
 왜 형식이 아니라 린트인가. HLSL 에는 분기 모양 · "이 함수는 미분을 쓴다" 를 형식으로 적을 자리가 없고, C++ 와 셰이더가 include 디렉터리 하나를 함께 써 컴파일러는 경계를 모른다.
+매크로는 include 한 파일 모두에 보이고, 끝에서 `#undef` 하면 밖의 `defined( … )` 가 오류 없이 거짓이 되어 5 번을 오히려 숨긴다.
 
   py -3 -m Scripts lint shaders [--self-check]
 """
@@ -470,10 +473,44 @@ class NamePart(RulePart):
         assert len(_find_name_problems("a.hlsli", "float get()\n{\n}\n")) == 1
 
 
+_BINDING_BRANCH_RE = re.compile(r"^[ \t]*#[ \t]*(?:el)?if[^\n]*?\b(SW_NATIVE_BINDLESS|SW_STAGE_TEXTURE_UNIT_LIMIT)\b", re.M)
+_BINDING_BRANCH_HOMES = ("Content/engine/resource/shaders/binding/", "Content/engine/resource/shaders/common/common.hlsli")
+
+
+def _find_binding_branch_problems(path: str, text: str) -> list[str]:
+    """바인딩 방식 · 텍스처 한도로 가르는 전처리 줄을 "파일:줄: 까닭" 으로 돌려준다. 줄 끝 주석은 보지 않는다."""
+    if path.startswith(_BINDING_BRANCH_HOMES):
+        return []
+    code = re.sub(r"//[^\n]*", "", text)
+    return [f"{path}:{get_line_of(code, found.start(1))}: `{found[1]}` 로 가른다 — 백엔드마다 다른 바인딩은 binding/ 의 함수가 풀고, 텍스처 한도로 빠지는 읽기는 common.hlsli 예산의 "
+            "기능 이름(SW_SURFACE_READS_*)으로 가른다" for found in _BINDING_BRANCH_RE.finditer(code)]
+
+
+class BindingBranchPart(RulePart):
+    key = "bindingBranch"
+    roots = ("Content/", "Source/")
+    suffixes = EXTENSIONS
+    skip_parts = SKIP_THIRD_PARTY
+
+    def inspect(self, file: SourceFile) -> list[str]:
+        return _find_binding_branch_problems(file.path, file.text)
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
+        return [problem for list_problem in found.values() for problem in list_problem]
+
+    def self_check(self) -> None:
+        shader = "Content/engine/resource/shaders/lighting/lighting.hlsli"
+        for bad in ("#if defined( SW_NATIVE_BINDLESS )\n", "    #elif SW_STAGE_TEXTURE_UNIT_LIMIT <= 16\n", "#ifdef SW_NATIVE_BINDLESS\n", "# ifndef SW_NATIVE_BINDLESS\n"):
+            assert len(_find_binding_branch_problems(shader, bad)) == 1, bad
+            for home in _BINDING_BRANCH_HOMES:
+                assert _find_binding_branch_problems(home if home.endswith(".hlsli") else home + "binding_texture.hlsli", bad) == [], (home, bad)
+        assert _find_binding_branch_problems(shader, "#if defined( SW_SURFACE_READS_VIRTUAL_SHADOW ) // SW_NATIVE_BINDLESS 가 아니다\n") == []
+
+
 class ShadersRule(LintRule):
     id = "shaders"
-    caches_inspect = True   # inspect 하는 세 갈래(분기 사슬 · include 경계 · 이름 꼴)는 파일 글만 본다. 저장소 전체 실행이 C++ · 셰이더 약 1.5 만 파일을 매번 다시 읽고 훑었다
+    caches_inspect = True   # inspect 하는 갈래(분기 사슬 · include 경계 · 이름 꼴 · 바인딩 갈래)는 파일 글만 본다. 저장소 전체 실행이 C++ · 셰이더 약 1.5 만 파일을 매번 다시 읽고 훑었다
     group = "셰이더"
-    blocks = "`if ( a && b ) … else if ( a )` 사슬(NVIDIA GL 오컴파일) · 픽셀 버리기(clip · discard) 뒤의 미분 읽기 · shared 밖 셰이더 헤더의 C++ include · 바닥 파일 밖 셰이더의 .h include · 구조체 · 필드 · 함수 · include 가드의 이름 꼴"
-    why_not_type = "HLSL 에 분기 모양 · 미분을 쓰는 함수를 적을 형식이 없고, C++ 와 셰이더가 include 디렉터리를 함께 쓰며, 이름 꼴은 컴파일러가 보지 않는다"
-    parts = (BranchChainPart, KillOrderPart, IncludeBoundaryPart, NamePart)
+    blocks = "`if ( a && b ) … else if ( a )` 사슬(NVIDIA GL 오컴파일) · 픽셀 버리기(clip · discard) 뒤의 미분 읽기 · shared 밖 셰이더 헤더의 C++ include · 바닥 파일 밖 셰이더의 .h include · 구조체 · 필드 · 함수 · include 가드의 이름 꼴 · binding/ 밖에서 바인딩 방식 · 텍스처 한도로 가르는 전처리 줄"
+    why_not_type = "HLSL 에 분기 모양 · 미분을 쓰는 함수를 적을 형식이 없고, C++ 와 셰이더가 include 디렉터리를 함께 쓰며, 이름 꼴은 컴파일러가 보지 않고, 매크로는 include 한 파일 모두에 보인다"
+    parts = (BranchChainPart, KillOrderPart, IncludeBoundaryPart, NamePart, BindingBranchPart)

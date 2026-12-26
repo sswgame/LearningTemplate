@@ -169,7 +169,7 @@ namespace sw
              */
             static bool isNumericTypeName( hashed_string typeName )
             {
-                const ReflectBuiltinKind builtinClass = ReflectBuiltinInfo::getBuiltinKind( ReflectBuiltinInfo::findBuiltinIndex( typeName ) ); // 기록 타입의 이름이라 칸 묶음이 없다
+                const ReflectBuiltinKind builtinClass = ReflectBuiltinInfo::getBuiltinKind( ReflectBuiltinInfo::findBuiltinIndex( typeName, engine::getSubsystem<TypeRegistry>() ) ); // 기록 타입의 이름이라 칸 묶음이 없다
                 return builtinClass == ReflectBuiltinKind::Bool || builtinClass == ReflectBuiltinKind::Number;
             }
 

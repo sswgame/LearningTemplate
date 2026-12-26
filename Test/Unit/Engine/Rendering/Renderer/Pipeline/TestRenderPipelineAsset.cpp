@@ -2216,10 +2216,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, EveryPipelineDrawsPostProcessMaterials )
 }
 
 /**
- * @brief [RenderPipelineAssetTest] 그림자 모멘트를 읽는 패스는 깊이 그림자 맵을 먼저, 모멘트 맵을 뒤에 적는다 — 같은 역할이라 나중 것이 걸린다. 모바일 · 2D 에는 패스가 없다
- * @details 변이: 두 줄의 차례를 바꾸면 지수 · 분산 필터가 돌아도 셰이더가 깊이를 읽어 PCF 그림이 된다.
+ * @brief [RenderPipelineAssetTest] 그림자 모멘트 맵은 제 역할의 칸에 걸리고, 읽는 패스는 깊이 그림자 맵도 함께 적는다(모멘트 패스가 돌지 않는 뷰가 읽는다). 모바일 · 2D 에는 패스가 없다
+ * @details 변이: 모멘트 첨부의 역할을 ShadowMap 으로 되돌리면 깊이와 같은 칸을 덮어쓴다. 깊이를 빼면 필터 0 · 1 의 그림자가 사라진다.
  */
-SW_TEST_CASE( RenderPipelineAssetTest, ShadowMomentFollowsTheDepthItReplaces )
+SW_TEST_CASE( RenderPipelineAssetTest, ShadowMomentHasItsOwnRoleBesideTheDepth )
 {
     uint32 readerCount{ 0 };
     for ( const string& id : RenderPipelineTestUtil::collectPipelineIDs( true ) )
@@ -2229,23 +2229,65 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShadowMomentFollowsTheDepthItReplaces )
         uint32 momentPassCount{ 0 };
         for ( const RenderGraphPassDesc& pass : asset.getDesc()._listPass )
         {
-            momentPassCount += pass._type == RenderPassKind::ShadowMoment ? 1u : 0u;
-            uint32 momentIndex = constant::invalid_index::kUint32;
-            uint32 depthIndex  = constant::invalid_index::kUint32;
-            for ( uint32 inputIndex = 0; inputIndex < static_cast<uint32>( pass._listInput.size() ); ++inputIndex )
+            const bool bMomentPass = pass._type == RenderPassKind::ShadowMoment;
+            momentPassCount += bMomentPass ? 1u : 0u;
+            bool bReadsMoment{ false };
+            bool bReadsDepth{ false };
+            for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
             {
-                momentIndex = pass._listInput[inputIndex] == hashed_string( "ShadowMoment" ) ? inputIndex : momentIndex;
-                depthIndex  = pass._listInput[inputIndex] == hashed_string( "ShadowMap" ) ? inputIndex : depthIndex;
+                if ( input._attachment == hashed_string( "ShadowMoment" ) )
+                    SW_EXPECT_TRUE_MSG( input._role == EngineTextureRole::ShadowMoment, id.c_str() );
+                bReadsMoment = bReadsMoment || input._role == EngineTextureRole::ShadowMoment;
+                bReadsDepth  = bReadsDepth || input._role == EngineTextureRole::ShadowMap;
             }
-            if ( momentIndex == constant::invalid_index::kUint32 )
+            if ( bMomentPass )
+            {
+                SW_EXPECT_TRUE_MSG( bReadsMoment != bReadsDepth, id.c_str() ); // 첫 패스는 깊이만, 둘째는 첫 패스의 모멘트만
+                continue;
+            }
+            if ( bReadsMoment == false )
                 continue;
             ++readerCount;
-            SW_EXPECT_TRUE_MSG( depthIndex < momentIndex, id.c_str() );
+            SW_EXPECT_TRUE_MSG( bReadsDepth, id.c_str() );
         }
         const bool bNoMoment = id.find( "mobile" ) != string::npos || id.find( "2d" ) != string::npos;
         SW_EXPECT_TRUE_MSG( bNoMoment == false || momentPassCount == 0, id.c_str() );
     }
     SW_EXPECT_TRUE( readerCount >= 4u ); // 포워드 · 프리패스 포워드 · 디퍼드의 조명과 포워드 전용
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 모멘트 패스는 그림자 깊이나 앞 패스의 모멘트 하나만 읽는다. 입력이 없거나 둘 다 적으면 읽기 오류다
+ * @details 변이: `validateShadowMomentInputs` 를 지우면 두 거절 단언이 진다(계약 표의 두 역할은 모두 고를 수 있는 입력이라 빈 목록도 지난다).
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, ShadowMomentPassReadsExactlyOneSource )
+{
+    const auto makeXML = []( string_view verticalInput )
+    {
+        StringBuilder<constant::buffer::kMax2048> xml;
+        xml.appendFormat( "<RenderPipelineDesc _name=\"Test\"><_listAttachment>"
+                          "<RenderPassAttachment _name=\"CasterDepth\" _role=\"ShadowMap\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
+                          "<RenderPassAttachment _name=\"MomentH\" _role=\"ShadowMoment\" _format=\"R32G32_FLOAT\" _clearColor=\"0,0,0,0\" _loadOp=\"Clear\"/>"
+                          "<RenderPassAttachment _name=\"MomentV\" _role=\"ShadowMoment\" _format=\"R32G32_FLOAT\" _clearColor=\"0,0,0,0\" _loadOp=\"Clear\"/>"
+                          "</_listAttachment><_listPass>"
+                          "<RenderGraphPassDesc _name=\"Shadow\" _type=\"Shadow\" _depthAttachment=\"CasterDepth\" %#>"
+                          "<_listInput/><_listOutput><item>CasterDepth</item></_listOutput></RenderGraphPassDesc>"
+                          "<RenderGraphPassDesc _name=\"Horizontal\" _type=\"ShadowMoment\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\">"
+                          "<_listInput><item>CasterDepth</item></_listInput><_listOutput><item>MomentH</item></_listOutput></RenderGraphPassDesc>"
+                          "<RenderGraphPassDesc _name=\"Vertical\" _type=\"ShadowMoment\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\">"
+                          "<_listInput>%#</_listInput><_listOutput><item>MomentV</item></_listOutput></RenderGraphPassDesc>"
+                          "</_listPass></RenderPipelineDesc>",
+                          RenderPipelineTestUtil::kOpaqueState, verticalInput );
+        return string( xml.view() );
+    };
+    RenderPipelineAsset asset;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, makeXML( "<item>MomentH</item>" ) ) );
+
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassShadowMomentInput" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, makeXML( "" ) ) );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, makeXML( "<item>CasterDepth</item><item>MomentH</item>" ) ) );
 }
 
 /** @brief [RenderPipelineAssetTest] 데칼 패스는 DBufferA · B · C 에만 쓴다(차례 그대로) — 엔진 디퍼드 · 포워드 프리패스 · 모바일 프리패스는 깊이 프리패스 뒤 · 베이스 패스 앞에 두고 베이스 패스가 셋을 읽는다 */

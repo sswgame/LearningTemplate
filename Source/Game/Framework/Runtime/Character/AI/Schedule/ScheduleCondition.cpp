@@ -351,6 +351,21 @@ namespace sw
         return bValid;
     }
 
+    void ScheduleConditionContext::fillFromClock( const WorldClock& clock )
+    {
+        fillFromDay( clock.getSettings(), clock.getDay() );
+        _phase = clock.getDayPhase();
+    }
+
+    void ScheduleConditionContext::fillFromDay( const WorldClockRules& rules, int32 day )
+    {
+        const int32 seasonCount = static_cast<int32>( rules._listSeason.size() );
+        _day                    = day;
+        _dayOfSeason            = day % rules._daysPerSeason + 1;
+        _season                 = seasonCount != 0 ? rules._listSeason[static_cast<size_t>( ( day / rules._daysPerSeason ) % seasonCount )] : hashed_string{};
+        _pSeasonOrder           = &rules._listSeason;
+    }
+
     void ScheduleConditionContext::fillGameplayContext( GameplayContext& outContext ) const
     {
         outContext.set<GameFlagsContextKey>( _pFlags );

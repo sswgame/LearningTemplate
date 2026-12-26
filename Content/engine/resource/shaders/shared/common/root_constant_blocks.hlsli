@@ -151,7 +151,8 @@ struct WaterRippleRootConstants
 /** rhi_contract.hlsl — C++ RHIContractCheck(개발 도구). */
 struct RHIContractRootConstants
 {
-    float4 _color SW_SHADER_SHARED_VALUE_INIT;
+    float4 _color      SW_SHADER_SHARED_VALUE_INIT;
+    uint _textureIndex SW_SHADER_SHARED_VALUE_INIT; // 엔진 텍스처 칸(WaterRipple)의 번호. 걸지 않은 그리기는 무효 번호다
 };
 
 SW_SHADER_SHARED_END

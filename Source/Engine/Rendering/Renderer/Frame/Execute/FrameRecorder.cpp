@@ -1609,7 +1609,7 @@ namespace sw
 
     void FrameRecorder::setInputRoleEnabled( EngineTextureRole role, bool bEnabled )
     {
-        const uint32 bit = EnumUtil::bit<uint32>( role );
+        const uint64 bit = EnumUtil::bit<uint64>( role );
         if ( bEnabled )
             _disabledInputRoleMask &= ~bit;
         else
@@ -1627,7 +1627,7 @@ namespace sw
         for ( const RenderGraphPassDesc::ResolvedAttachment& input : passDesc._listResolvedInput )
         {
             const EngineTextureRole role = input._role;
-            if ( ( _disabledInputRoleMask & EnumUtil::bit<uint32>( role ) ) != 0 || passDesc.usesAttachmentAsTarget( input._attachment ) )
+            if ( ( _disabledInputRoleMask & EnumUtil::bit<uint64>( role ) ) != 0 || passDesc.usesAttachmentAsTarget( input._attachment ) )
                 continue;
             // 이 뷰에서 빠진 패스의 출력은 걸리지 않는다(`registerPassTexture`) — 로드 검증 3-7 이 선택 입력만 그렇게 읽게 한다.
             registerPassTexture( context, resolveInputRole( role ), input._attachment );
@@ -1942,9 +1942,6 @@ namespace sw
         if ( attachment._texture == nullptr )
             return;
         context._resourceRegistry.registerTexture( role, attachment._texture, attachment._srv );
-        // 방향광 그림자 칸은 깊이와 모멘트 맵이 나눠 쓴다(역할 칸이 32 개로 꽉 찼다). 나중에 건 것이 이기고, 셰이더는 이 비트로 어느 쪽인지 안다(lighting.hlsli Shadow::usesMomentMap).
-        if ( role == EngineTextureRole::ShadowMap )
-            setPassFlag( context, shaderslot::kPassFlagShadowMoment, RHIFormatInfo::isDepth( attachment._format ) == false );
         // 원본을 비켜 읽는 효과(블룸)는 그 원본의 텍셀 크기로 비켜야 한다. 반해상도 첨부면 프레임 텍셀의 두 배다. context 는 패스마다 시드의 사본이라 다음 패스로 새지 않는다.
         const optional<float4> texel = computeRoleTexel( role, attachment._width, attachment._height );
         if ( texel.has_value() )
@@ -2152,10 +2149,18 @@ namespace sw
         context._resourceRegistry.registerTexture( EngineTextureRole::SurfaceDeform, pDeform->getHandle(), pDeform->getSRV() );
     }
 
+    void FrameRecorder::registerVirtualShadowPool( FramePassContext& context ) const
+    {
+        if ( _state._virtualShadow.isActive() == false )
+            return;
+        const RHITextureSlot& pool = _state._virtualShadow.getPool();
+        context._resourceRegistry.registerTexture( EngineTextureRole::VirtualShadowPool, pool._texture, pool._srv );
+    }
+
     void FrameRecorder::registerWaterRippleLayer( FramePassContext& context ) const
     {
-        if ( const RHIStructuredBuffer* const pRipple = _state._waterRipple.findStateBuffer() )
-            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::WaterRipple, *pRipple );
+        if ( const RHITextureSlot* const pLayer = _state._waterRipple.findLayerTexture() )
+            context._resourceRegistry.registerTexture( EngineTextureRole::WaterRipple, pLayer->_texture, pLayer->_srv );
     }
 
     void FrameRecorder::registerInstanceBuffer( FramePassContext& context )
@@ -2247,7 +2252,7 @@ namespace sw
         // 셰이더 읽기 도우미의 범위(빛 · 그림자 타일 · 그리드 · 프로브) — 버퍼의 원소 수다. 걸지 않은 버퍼는 0 이라 아무것도 읽지 않는다.
         context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwLightElementCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getBuffer()._capacityElements : 0u );
         // 마스크 볼륨(라이트 버퍼 꼬리, mask_volume.hlsli) — 버퍼를 걸지 않으면 0 이라 읽지 않는다.
-        // 가상 그림자의 머리(풀 텍스처 번호 포함) · 페이지 표는 라이트 버퍼에 실린다 — 버퍼를 걸지 않으면 끈다.
+        // 가상 그림자의 머리 · 페이지 표는 라이트 버퍼에 실린다 — 버퍼를 걸지 않으면 끈다.
         const bool bVirtualShadow = _state._virtualShadow.isActive() && _state._lightBuffer.isBindable();
         context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::VirtualShadowElement ), bVirtualShadow ? _state._virtualShadow.getElementIndex() : 0u );
         context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwMaskVolumeFirst ), _state._lightBuffer.getMaskVolumeFirst() );
@@ -3069,6 +3074,7 @@ namespace sw
         // 라이트는 패스 종류를 가리지 않는다. 포워드 지오메트리도, 디퍼드 풀스크린 조명도, 모듈 패스도 읽는다.
         // 그래서 인스턴스 버퍼(지오메트리 패스 전용)와 달리 여기서 모든 패스에 바인딩한다.
         registerLightBuffer( context );
+        registerVirtualShadowPool( context );
         registerSurfaceDeformLayer( context );
         registerWaterRippleLayer( context );
         registerRainOcclusion( context );
@@ -3757,7 +3763,7 @@ namespace sw
         // 셰이더가 PassCB 끝에 적은 칸(`SW_PASS_CB_USER_PARAMS`)을 이름으로 채운다: 입력 `g_<입력>Index` · 출력 기록 `g_<출력>HistoryIndex` 는 텍스처 번호, 값 `g_<이름>` 은 패스 상수다.
         // 열쇠는 모두 로드가 intern 했다(`ResolvedAttachment::_indexConstant` · `RenderPassValue::_resolvedConstant`).
         // 텍스처는 입력 차례 다음 기록으로 머티리얼 칸 띠를 빌린다(칸 k). 에뮬 백엔드는 t16+k 에 걸고 셰이더는 서수 k 를, 네이티브는 SRV 번호를 받는다 — 같은 규약을 머티리얼 칸이 이미 쓴다.
-        // 엔진 칸(역할 32 개)은 다 찼고 t64 부터는 칸 비트 마스크(`RHIShaderSlots::kShaderResourceCount`)를 넘어, 머티리얼을 읽지 않는 이 패스가 머티리얼 띠를 쓴다.
+        // 엔진 역할은 이름이 정해진 텍스처의 칸이고 여기 입력의 이름은 파이프라인 데이터가 짓는다 — 머티리얼을 읽지 않는 이 패스가 서수로 고르는 머티리얼 띠를 쓴다.
         static_assert( RenderGraphPassDesc::kMaxNamedPassCBParams <= shaderslot::kMaterialTextureCount, "named fullscreen textures must fit the material texture band" );
         FramePassContext&                              context  = input._context;
         const RenderGraphPassDesc&                     passDesc = input._passDesc;

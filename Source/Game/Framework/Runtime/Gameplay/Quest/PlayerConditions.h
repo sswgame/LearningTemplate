@@ -1,6 +1,6 @@
 /**
  * @file PlayerConditions.h
- * @brief 플레이어 한 명의 상태(플래그 · 평판 · 일지 · 달력)를 조건 · 동작 문맥의 칸으로 옮기는 한 곳입니다. 편성 · 육성 · 일지 · 대화 · 상점이 함께 씁니다.
+ * @brief 플레이어 한 명의 상태(플래그 · 평판 · 일지 · 달력 · 지갑 · 수배)를 조건 · 동작 문맥의 칸으로 옮기는 한 곳입니다. 편성 · 육성 · 일지 · 대화 · 상점이 함께 씁니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -18,6 +18,8 @@ namespace sw
     class GameStateComponent;
     class QuestLog;
     class ReputationState;
+    class WalletComponent;
+    struct IWantedLevelSource;
 
     /** @brief 조건(`reputation` · `reputationTier`)이 읽는 그 플레이어의 평판입니다. */
     struct ReputationContextKey
@@ -45,6 +47,20 @@ namespace sw
     {
         using Type                      = const GameStateComponent;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "PWLD" );
+    };
+
+    /** @brief 조건 `money` 가 읽는 그 플레이어의 지갑입니다. */
+    struct WalletContextKey
+    {
+        using Type                      = const WalletComponent;
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "WLLT" );
+    };
+
+    /** @brief 조건 `wanted` 가 읽는 씬의 수배 단계입니다. */
+    struct WantedLevelContextKey
+    {
+        using Type                      = const IWantedLevelSource;
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "WNTD" );
     };
 
     /** @brief 플레이어 문맥을 채웁니다. 열리지 않은 상태는 칸을 두지 않아 조건은 "모름"(거짓), 동작은 실패입니다. */

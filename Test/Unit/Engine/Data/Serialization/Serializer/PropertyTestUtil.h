@@ -10,6 +10,7 @@
 
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {
@@ -36,7 +37,8 @@ namespace sw
         [[nodiscard]] static T* findValue( TObject& object, const utf8* pName )
         {
             const PropertyInfo* const pInfo = TObject::StaticType()->findProperty( hashed_string( pName ) );
-            if ( pInfo == nullptr || ReflectBuiltinInfo::findBuiltinIndex( pInfo->_typeName ) != ReflectBuiltinOf<std::remove_cv_t<T>>::kIndex )
+            const TypeRegistry&       registry = SerializeContext::getDefault( SerializePurpose::Authoring ).getTypeRegistry();
+            if ( pInfo == nullptr || ReflectBuiltinInfo::findBuiltinIndex( pInfo->_typeName, registry ) != ReflectBuiltinOf<std::remove_cv_t<T>>::kIndex )
                 return nullptr;
             return pInfo->getValuePointer<T>( static_cast<void*>( &object ) );
         }

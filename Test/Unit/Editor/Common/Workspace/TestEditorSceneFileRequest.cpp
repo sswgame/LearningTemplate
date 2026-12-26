@@ -84,6 +84,26 @@ SW_TEST_CASE( EditorPanelOpenRequestTest, SameFrameRequestsAreAllKeptInOrder )
 }
 
 /**
+ * @brief [EditorPanelOpenRequestTest] 문서 경로 요청은 경로만 든다 — 패널 id · 종류가 비어 있어 셸이 받는 창을 고른다
+ */
+SW_TEST_CASE( EditorPanelOpenRequestTest, DocumentRequestCarriesOnlyThePath )
+{
+    sw::editor::EditorSelectionSubsystem selection;
+    sw::editor::EditorWorkspaceSubsystem workspace{
+        selection, sw::UndoBufferLimit{ 128u, 1ull << 20 }
+    };
+    workspace.requestOpenPanelForDocument( "game/definitions/hub/a.leaderboards.xml" );
+
+    sw::vector<sw::editor::EditorPanelOpenRequest> listRequest;
+    SW_REQUIRE_TRUE( workspace.takeOpenPanelRequests( listRequest ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listRequest.size() );
+    SW_EXPECT_TRUE( listRequest[0]._documentPath == "game/definitions/hub/a.leaderboards.xml" );
+    SW_EXPECT_TRUE( listRequest[0]._panelID.empty() );
+    SW_EXPECT_TRUE( listRequest[0]._documentKind.isUnknown() );
+    SW_EXPECT_FALSE( listRequest[0]._bFloat );
+}
+
+/**
  * @brief [EditorWorkspaceResetTest] 새로 띄운 에디터로 되돌리면 앞 단계의 기즈모 · 잠금 · 북마크 · 열기 요청 · 씬 파일 요청이 남지 않고, 편집 번호는 낮아지지 않는다
  */
 SW_TEST_CASE( EditorWorkspaceResetTest, ForgetsViewStateAndRequests )

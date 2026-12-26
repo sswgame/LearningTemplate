@@ -28,7 +28,9 @@ const 라도 호출로 짓는 값은 본다. 함수 안 `static const T s = f()`
 - 형식 인자가 든 형식의 참조 · 포인터를 돌려주는 정적 · 자유 함수 템플릿 `template <typename T> T& f()` · `const Wrapper<T>& f()`: 아무 형식이나 대면 전역 값이 생기는 저장소의 창구다.
 접근 구역은 가리지 않는다(자기 형식을 숨은 구역에서 내주어도 저장소는 문맥 없이 닿는다). 남의 형식을 돌려주는 모양만 public 구역에서 본다 — 닫힌 구역의 그 모양은 에디터 ViewModel 의 찾기 도우미(EditorUI.md)다.
 정적 등록 칸의 확장점 `static I* find()` 는 자기 층 아래의 서비스 범위가 없는 자리라 이름 `find` 의 포인터는 보지 않는다.
-소유 범위의 찾기 창구와 프로세스 바닥만 예외 표 `_staticAccessors`(`경로|형식::함수`, 자유 함수는 `경로|함수`)에 까닭과 함께 둔다.
+소유 범위의 찾기 창구(`getSubsystem<T>()` 따위)는 위 모양을 대신하는 정식 길이라 예외가 아니다. 정의 자리 `SERVICE_LOOKUP_DEFINITIONS` 의 자유 함수 템플릿 하나씩만 지나가고,
+같은 이름이라도 다른 파일 · 형식의 멤버 · 같은 파일의 둘째 정의는 걸린다. 자리에서 정의가 사라져도 오류다.
+프로세스 바닥과 문맥 인자가 없는 자리만 예외 표 `_staticAccessors`(`경로|형식::함수`, 자유 함수는 `경로|함수`)에 까닭과 함께 둔다.
 
 `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
 """
@@ -38,7 +40,7 @@ from __future__ import annotations
 import re
 from typing import Mapping
 from common.project_constants import ENGINE_CPP_SUFFIXES
-from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT
+from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT, get_project_root
 
 from common.cpp_text import get_line_of, strip_code
 from lint.lint_rule import RulePart, SourceFile
@@ -47,6 +49,13 @@ from lint.rule_tables import ExceptionTable
 
 # 함수 정적을 매크로 본문에 둘 수 있는 곳(세 틀의 정의 매크로)
 MACRO_ALLOWED_FILES = ("Source/Core/Registry/RegistrationList.h", "Source/Core/Registry/RegistrationSlot.h", "Source/Core/Registry/RegistrationChain.h")
+# 소유 범위의 찾기 창구를 정의하는 곳(헤더 → 자유 함수 템플릿). 엔진 · 에디터 · 게임 범위마다 하나이고, View 는 에디터 범위만 보는 창구를 쓴다(CppStyle.md)
+SERVICE_LOOKUP_DEFINITIONS: dict[str, tuple[str, ...]] = {
+    "Source/Engine/Base/EngineSubsystems.h": ("findSubsystem", "getSubsystem"),
+    "Source/Editor/Common/EditorSubsystem.h": ("findInEditorScope", "getInEditorScope"),
+    "Source/Editor/Common/Workspace/EditorSubsystems.h": ("findSubsystem", "getSubsystem"),
+    "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h": ("findSubsystem", "getSubsystem"),
+}
 NAMESPACE_HEAD = re.compile(r"(?:\bnamespace\b[^;{}()]*|extern\s+\"C\"\s*)$")
 CLASS_HEAD = re.compile(r"\b(?:class|struct|union)\b[^;{}()]*$")
 ENUM_HEAD = re.compile(r"\benum\b[^;{}()]*$")
@@ -336,6 +345,19 @@ def _find_static_accessors(code: str) -> list[tuple[int, str, str, str]]:
     return found
 
 
+def _drop_lookup_definitions(path: str, list_accessor: list[tuple[int, str, str, str]]) -> list[tuple[int, str, str, str]]:
+    """찾기 창구의 정의(`SERVICE_LOOKUP_DEFINITIONS`)를 이름마다 처음 하나만 뺍니다. 정의가 없는 이름은 `lookup` 으로 돌려줍니다."""
+    list_missing = list(SERVICE_LOOKUP_DEFINITIONS.get(path, ()))
+    list_kept: list[tuple[int, str, str, str]] = []
+    for accessor in list_accessor:
+        _, shape, name, _ = accessor
+        if shape == "keyed" and name in list_missing:
+            list_missing.remove(name)
+        else:
+            list_kept.append(accessor)
+    return list_kept + [(1, "lookup", name, "") for name in list_missing]
+
+
 def _find_macro_statics(text: str) -> list[int]:
     """매크로 본문이 함수 정적 가변 변수를 두는 줄."""
     return [get_line_of(text, m.start()) for m in re.finditer(r"(?m)^[ \t]*#\s*define\b(?:.*\\\n)*.*", text)
@@ -349,6 +371,8 @@ def _find_problems(found: Mapping[str, list[tuple[int, str, str, str]]], table: 
         for line, where, name, statement in list_static:
             if where == "macro":
                 list_problem.append(f"{path}:{line}: 매크로 본문의 함수 정적 가변 변수 — 정적 등록은 공통 틀 매크로(SW_DEFINE_REGISTRATION_LIST · SLOT · CHAIN)를 감싼다")
+            elif where == "lookup":
+                list_problem.append(f"{path}:{line}: 찾기 창구 `{name}` 의 정의가 없다 — 옮기거나 지웠으면 mutable_statics.py 의 SERVICE_LOOKUP_DEFINITIONS 를 함께 고친다")
             elif where == "accessor":
                 if not table.allows("_staticAccessors", f"{path}|{name}"):
                     list_problem.append(f"{path}:{line}: 단일체 창구 `{statement}` — 값은 주인(패널 · 도구 · 서브시스템 · 컨텍스트)의 멤버로 두고 참조로 넘긴다. 범위가 소유한 서비스는 getSubsystem<T>() · "
@@ -372,13 +396,15 @@ class MutableStaticsPart(RulePart):
 
     def inspect(self, file: SourceFile) -> list[tuple[int, str, str, str]]:
         list_macro = [] if file.path in MACRO_ALLOWED_FILES else _find_macro_statics(file.text)
-        list_accessor = [(line, "accessor", name, statement) for line, shape, name, statement in _find_static_accessors(file.code)
+        list_accessor = [(line, "lookup" if shape == "lookup" else "accessor", name, statement)
+                         for line, shape, name, statement in _drop_lookup_definitions(file.path, _find_static_accessors(file.code))
                          if shape not in ("own-const", "foreign") or file.path.endswith(HEADER_SUFFIXES)]  # `.cpp` 안의 const 표(이름 해시 묶음)는 그 파일 밖에서 보이지 않는다
         return _find_mutable_statics(file.code) + list_accessor + [(line, "macro", "", "") for line in list_macro]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[int, str, str, str]]]) -> list[str]:
         table = self.load_exceptions("_statics", "_staticAccessors")
-        return _find_problems(found, table, scope.whole_repo)
+        list_gone = [path for path in SERVICE_LOOKUP_DEFINITIONS if not (get_project_root() / path).is_file()] if scope.whole_repo else []
+        return _find_problems(found, table, scope.whole_repo) + [f"{path}:1: 찾기 창구 헤더가 없다 — mutable_statics.py 의 SERVICE_LOOKUP_DEFINITIONS 를 함께 고친다" for path in list_gone]
 
     def self_check(self) -> None:
         def statics(code: str) -> list[str]:
@@ -468,3 +494,18 @@ class MutableStaticsPart(RulePart):
         table = ExceptionTable.make("code-patterns", _statics={}, _staticAccessors={"Source/A.h|A::get": "까닭"})
         problems = _find_problems({"Source/A.h": [(1, "accessor", "A::get", "static A& get()")], "Source/B.h": [(2, "accessor", "B::get", "static B& get()")]}, table, whole_repo=True)
         assert len(problems) == 1 and problems[0].startswith("Source/B.h:2: 단일체 창구")
+
+        # 찾기 창구의 정의 자리: 그 헤더의 자유 함수 템플릿 하나씩만 지나간다
+        def filtered(path: str, code: str) -> list[tuple[str, str]]:
+            return [(shape, name) for _, shape, name, _ in _drop_lookup_definitions(path, _find_static_accessors(strip_code(code)))]
+
+        engine_header = "Source/Engine/Base/EngineSubsystems.h"
+        lookup_pair = "template <class T> T* findSubsystem() { return g<T>(); } template <class T> T& getSubsystem() { return *g<T>(); }"
+        assert filtered(engine_header, f"namespace n {{ {lookup_pair} }}") == []
+        assert filtered("Source/Engine/Base/Other.h", f"namespace n {{ {lookup_pair} }}") == [("keyed", "findSubsystem"), ("keyed", "getSubsystem")]
+        assert filtered(engine_header, f"namespace n {{ {lookup_pair} }} namespace m {{ {lookup_pair} }}") == [("keyed", "findSubsystem"), ("keyed", "getSubsystem")]
+        assert filtered(engine_header, f"{lookup_pair} struct A {{ template <class T> static T* findSubsystem(); static A& get(); }}; template <class T> T& getService();") == [
+            ("keyed", "A::findSubsystem"), ("own", "A::get"), ("keyed", "getService")]
+        assert filtered(engine_header, "template <class T> T* findSubsystem();") == [("lookup", "getSubsystem")]
+        problems = _find_problems({engine_header: [(1, "lookup", "getSubsystem", "")]}, ExceptionTable.make("code-patterns", _statics={}, _staticAccessors={}), whole_repo=False)
+        assert len(problems) == 1 and "정의가 없다" in problems[0]

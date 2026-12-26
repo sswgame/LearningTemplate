@@ -12,10 +12,14 @@
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Law/IWantedLevelSource.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
+
+#include <limits>
 
 namespace sw
 {
@@ -47,7 +51,8 @@ namespace sw
     {
         struct PlayerConditionsInternal
         {
-            static constexpr int32 kNoTier = -1; ///< 평판이나 단계가 없을 때의 단계 번호
+            static constexpr int32   kNoTier  = -1;                                        ///< 평판이나 단계가 없을 때의 단계 번호
+            static constexpr float64 kUnknown = std::numeric_limits<float64>::quiet_NaN(); ///< 읽을 것이 없을 때의 값. 어느 비교도 거짓이라 `money < 10` · `wanted == 0` 이 참이 되지 않는다
 
             static float64 readReputation( const GameplayContext& context, const ConditionNameParams& args )
             {
@@ -68,6 +73,20 @@ namespace sw
             {
                 const QuestLog* pLog = context.find<PlayerQuestContextKey>();
                 return pLog != nullptr && pLog->getStatus( args._name ) == QuestStatus::Completed;
+            }
+
+            /** @brief 지갑의 통화(`WalletComponent::getCurrency`) 잔액입니다. */
+            static float64 computeMoney( const GameplayContext& context, const EmptyParams& /*args*/ )
+            {
+                const WalletComponent* const pWallet = context.find<WalletContextKey>();
+                return pWallet != nullptr ? static_cast<float64>( pWallet->getWallet().getBalance( pWallet->getCurrency() ) ) : kUnknown;
+            }
+
+            static float64 computeWanted( const GameplayContext& context, const EmptyParams& /*args*/ )
+            {
+                const IWantedLevelSource* const pSource = context.find<WantedLevelContextKey>();
+                const optional<int32>           level   = pSource != nullptr ? pSource->findWantedLevel() : optional<int32>{};
+                return level.has_value() ? static_cast<float64>( *level ) : kUnknown;
             }
 
             /** @brief 퀘스트 결과처럼 횟수 제한 없이 그대로 더하고 뺍니다. */
@@ -95,6 +114,8 @@ namespace sw
         SW_CONDITION( reputation, ConditionNameParams, &PlayerConditionsInternal::readReputation );
         SW_CONDITION( reputationTier, ConditionNameParams, &PlayerConditionsInternal::readReputationTier );
         SW_CONDITION( questDone, ConditionNameParams, &PlayerConditionsInternal::isQuestDone );
+        SW_CONDITION( money, EmptyParams, &PlayerConditionsInternal::computeMoney );
+        SW_CONDITION( wanted, EmptyParams, &PlayerConditionsInternal::computeWanted );
 
         SW_GAME_ACTION( ReputationAdd, "reputation.add", ReputationAddActionParams, &PlayerConditionsInternal::runReputationAdd );
         SW_GAME_ACTION( ReputationAct, "reputation.act", ReputationActActionParams, &PlayerConditionsInternal::runReputationAct );
@@ -119,6 +140,12 @@ namespace sw
         const QuestLogComponent* pQuestLog = player.getComponent<QuestLogComponent>();
         if ( pQuestLog != nullptr && pQuestLog->isOpen() )
             outContext.set<PlayerQuestContextKey>( &pQuestLog->requireQuestLog() );
+        const WalletComponent* pWallet = player.getComponent<WalletComponent>();
+        if ( pWallet != nullptr )
+            outContext.set<WalletContextKey>( pWallet );
+        const IWantedLevelSource* pWanted = IWantedLevelSource::findInScene( pManager );
+        if ( pWanted != nullptr )
+            outContext.set<WantedLevelContextKey>( pWanted );
     }
 
     void PlayerConditions::fillForActions( GameObject& player, const GameObjectManager* pManager, GameplayContext& outContext )

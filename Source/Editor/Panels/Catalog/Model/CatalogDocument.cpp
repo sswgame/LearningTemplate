@@ -152,11 +152,7 @@ namespace sw::editor
         { return _text; } ),
                      SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const string& snapshot )
         {
-            // 깨진 원문도 문서 상태다(오류를 보이며 고친다) — 받은 글을 그대로 들었으면 적용한 것이다
-            _text = snapshot;
-            rebuildFromText();
-            if ( _onUndoApplied.isBound() )
-                _onUndoApplied();
+            assignText( snapshot ); // 깨진 원문도 문서 상태다(오류를 보이며 고친다) — 받은 글을 그대로 들었으면 적용한 것이다
             return true;
         } ),
                      std::move( readInteraction ) );
@@ -169,6 +165,25 @@ namespace sw::editor
         _inheritance.clearParentFiles();
         rebuildFromText();
         return _parsed.isParsed();
+    }
+
+    void CatalogDocument::assignText( string_view text )
+    {
+        _text = string( text );
+        rebuildFromText();
+        if ( _onUndoApplied.isBound() )
+            _onUndoApplied();
+    }
+
+    void CatalogDocument::applyText( string_view text )
+    {
+        const bool bChanged = text != string_view( _text );
+        assignText( text );
+        if ( bChanged == false )
+            return;
+        _state.markUnsaved(); // 새 단계로 간다. 지금 단계를 바로 저장 지점으로 삼으면 그 단계로 다시 온 다른 글이 깨끗해 보인다
+        if ( _text == _state.getSaved() )
+            _state.markSaved( _text );
     }
 
     void CatalogDocument::markSaved()

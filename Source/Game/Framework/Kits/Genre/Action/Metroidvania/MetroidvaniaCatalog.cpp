@@ -39,6 +39,7 @@ namespace sw
         , _synergyCatalog{}
         , _questCatalog{}
         , _rushCatalog{}
+        , _patternCatalog{}
         , _rules{}
         , _baseMotor{}
     {
@@ -115,6 +116,8 @@ namespace sw
             Element::of<&MetroidvaniaCatalog::_synergyCatalog>( "Synergy" ),
             Element::of<&MetroidvaniaCatalog::_questCatalog>( "Quest" ),
             Element::of<&MetroidvaniaCatalog::loadRush>( "Rush" ),
+            // 적 → 패턴 연결과 패턴 안의 상태 이름은 참조 표가 본다.
+            Element::of<&MetroidvaniaCatalog::loadPattern>( "Pattern" ),
         };
         return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
     }
@@ -171,6 +174,19 @@ namespace sw
         if ( bValid == false )
             return false;
         return GameDataXML::addUnique( rush, context, _rushCatalog );
+    }
+
+    bool MetroidvaniaCatalog::loadPattern( const XMLNode& node, ValidationContext& context )
+    {
+        auto [pattern, bValid] = AIPatternDef::readXML( node, context );
+        for ( const AIPatternStateDef& state : pattern._listState )
+        {
+            if ( state._bFire == false )
+                continue;
+            context.addError( "MetroidvaniaCatalog.PatternFires", "<Pattern id=\"%#\"> 의 상태 '%#' 은 fire 를 쓸 수 없습니다 - 이 키트의 적은 쏘지 않습니다", pattern._id.c_str(), state._id.c_str() );
+            bValid = false;
+        }
+        return bValid && GameDataXML::addUnique( pattern, context, _patternCatalog );
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MetroidvaniaCatalog>::acquire`). */

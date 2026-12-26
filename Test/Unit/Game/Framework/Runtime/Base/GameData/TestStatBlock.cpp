@@ -1,12 +1,15 @@
 // StatBlockTest — 속성 읽기(`readAttributes`)는 모든 속성이 유한한 숫자여야 한다.
+#define SW_TEST_INTERNAL // 읽기 검증에 엔진의 타입 표를 넘긴다
 #include "pch.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
@@ -75,9 +78,9 @@ SW_TEST_CASE( StatBlockTest, RepeatedNameFailsReadCheck )
     StatBlock cost;
     vector<StatValue>& listValue = *static_cast<vector<StatValue>*>( pList->getRawPointer( &cost ) ); // 칸이 비공개라 프로퍼티로 쓴다
     listValue.push_back( StatValue{ hashed_string( "gold" ), 5.0f } );
-    SW_EXPECT_FALSE( ReflectionValidation::validateRead( *pType, &cost ).hasError() );
+    SW_EXPECT_FALSE( ReflectionValidation::validateRead( *pType, &cost, engine::getSubsystem<TypeRegistry>() ).hasError() );
     listValue.push_back( StatValue{ hashed_string( "gold" ), 5.0f } );
-    SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &cost ).hasError() );
+    SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &cost, engine::getSubsystem<TypeRegistry>() ).hasError() );
 }
 
 SW_TEST_FILE_END()

@@ -30,7 +30,7 @@ DXC = MAIN_ROOT / "build/vcpkg_installed/x64-windows" / DXC_TOOL_PATH
 
 PLAN = {
     ShaderPlanKey.includeRoots: ["engine/shaders"],
-    ShaderPlanKey.engineDefines: ["SW_EMU_SLOT_ShadowMap=0"],
+    ShaderPlanKey.engineDefines: ["SW_MATERIAL_PADDING_FIELD=_swPad"],
     ShaderPlanKey.stages: {"vs": {ShaderPlanKey.macro: "SW_SHADER_STAGE_VERTEX", ShaderPlanKey.entry: "VSMain"}, "cs": {ShaderPlanKey.macro: "SW_SHADER_STAGE_COMPUTE", ShaderPlanKey.entry: "CSMain"}},
     ShaderPlanKey.formats: {"dx11": {"vs": ["fxc", "/T", "vs_5_0", "/Ges", "/Zpr", "/D", "DX11=1"]},
                 "vk": {"vs": ["dxc", "-T", "vs_6_6", "-Zpr", "-spirv", "-D", "VULKAN=1"]},
@@ -114,14 +114,14 @@ class MakeCompileCommandTest(unittest.TestCase):
         self.assertIn("/E", fxc)
         self.assertEqual(fxc[-3:], ["/Fo", "out.bin", str(project / make_source_disk_path(variant.source))])
         dxc = make_compile_command(PLAN, "vk", variant, project, [root], Path("dxc.exe"), Path("out.bin"))
-        for define in ("A=1", "SW_EMU_SLOT_ShadowMap=0", "SW_SHADER_STAGE_VERTEX=1"):
+        for define in ("A=1", "SW_MATERIAL_PADDING_FIELD=_swPad", "SW_SHADER_STAGE_VERTEX=1"):
             self.assertEqual(dxc[dxc.index(define) - 1], "-D")
         self.assertEqual(dxc[dxc.index(str(root)) - 1], "-I")
         self.assertNotIn("/nologo", dxc)
         self.assertNotIn("SW_STAGE_TEXTURE_UNIT_LIMIT=16", dxc)
 
     def test_format_defines_reach_only_their_format(self) -> None:
-        # 웹 형식의 단계 한도 define 이 빠지면 SW_STAGE_TEXTURE_LIMIT_16 갈래를 구문 검사하지 못한다(쿠커 makeFullDesc 와 같은 define).
+        # 웹 형식의 단계 한도 define 이 빠지면 단계 텍스처 예산의 갈래(common.hlsli SW_SURFACE_READS_*)를 구문 검사하지 못한다(쿠커 makeFullDesc 와 같은 define).
         project, root = Path("C:/t"), Path("C:/t") / make_source_disk_path("engine/shaders")
         variant = ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", (), ALL)
         web = make_compile_command(PLAN, "web", variant, project, [root], Path("dxc.exe"), Path("out.spv"))

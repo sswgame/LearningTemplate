@@ -239,13 +239,13 @@ SW_TEST_CASE( RHIRecordingBindingsTest, SlotOutsideTheRangeIsRejected )
     SW_EXPECT_LOG( "RHI.ShaderSlotOutOfRange" );
     context.bindConstantBuffer( RHIBufferSRVIndex{ 1 }, RHIShaderSlots::kConstantBufferCount );
     context.bindStructuredBuffer( RHIBufferSRVIndex{ 1 }, RHIShaderSlots::kBufferResourceCount );
-    (void)context.bindTextureParameter( RHITextureParameter::makeMaterialSlot( RHIShaderSlots::kShaderResourceCount ), RHITextureSRVIndex{ 1 } ); // 칸 16 + 64 는 표 밖
+    (void)context.bindTextureParameter( RHITextureParameter::makeMaterialSlot( RHIShaderSlots::kShaderResourceCount ), RHITextureSRVIndex{ 1 } ); // 머티리얼 칸 시작(16) + 표 크기는 표 밖
     RHICommandListTestAccess::bindComputeUAV( context, RHIUnorderedAccessIndex{ 1 }, RHIShaderSlots::kUnorderedAccessCount );
     for ( const RHIShaderSlots& slots : context.getBindings()._arrSlots )
     {
-        for ( const uint64 mask : slots._arrBoundMask )
+        for ( const RHIShaderSlots::Mask& mask : slots._arrBoundMask )
         {
-            SW_EXPECT_EQUAL( uint64{ 0 }, mask );
+            SW_EXPECT_FALSE( mask.any() );
         }
     }
 }
@@ -292,6 +292,39 @@ SW_TEST_CASE( RHIRecordingBindingsTest, EngineRoleTextureBindsTheRoleSlot )
     SW_REQUIRE_TRUE( listChange.size() == 1 );
     SW_EXPECT_EQUAL( shaderslot::emulated::getSlot( EngineTextureRole::SourceColor ), listChange[0].first );
     SW_EXPECT_TRUE( listChange[0].second == RHIDescriptorIndex{ 9 } );
+}
+
+/**
+ * @brief [RHIRecordingBindingsTest] 칸 번호가 64 를 넘는 역할도 걸리고, 비워지고, 다시 난다. 낮은 칸과 섞이지 않는다
+ * @details 변이: 칸 비트를 uint64 하나로 되돌리면 `1 << 64` 가 칸 0 의 비트가 되어(x86 의 시프트는 폭으로 나눈 나머지다) 칸 0 이 걸린 것으로 보여 진다.
+ */
+SW_TEST_CASE( RHIRecordingBindingsTest, RolePastSixtyFourSlotsBinds )
+{
+    constexpr uint32            kSlot = shaderslot::emulated::getSlot( EngineTextureRole::WaterRipple );
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    RHIShaderSlots&             slots = context.getBindings().getSlots( RHIBindPoint::Graphics );
+    SW_REQUIRE_TRUE( kSlot >= 64u );
+
+    context.beginRenderPass( makeBackBufferPass() );
+    context.setPipelineState( RHIPipelineStateHandle{ 10 } );
+    (void)takeChanges( slots, RHIShaderSlotKind::ShaderResource );
+    (void)context.bindTextureParameter( EngineTextureRole::WaterRipple, RHITextureSRVIndex{ 9 } );
+    SW_EXPECT_TRUE( slots.isBound( RHIShaderSlotKind::ShaderResource, kSlot ) );
+    SW_EXPECT_FALSE( slots.isBound( RHIShaderSlotKind::ShaderResource, kSlot % 64u ) );
+    vector<pair<uint32, RHIDescriptorIndex>> listChange = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
+    SW_REQUIRE_TRUE( listChange.size() == 1 );
+    SW_EXPECT_EQUAL( kSlot, listChange[0].first );
+    SW_EXPECT_TRUE( listChange[0].second == RHIDescriptorIndex{ 9 } );
+
+    slots.markAllDirty();
+    SW_EXPECT_EQUAL( size_t{ 1 }, takeChanges( slots, RHIShaderSlotKind::ShaderResource ).size() );
+
+    context.setPipelineState( RHIPipelineStateHandle{ 11 } );
+    listChange = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
+    SW_REQUIRE_TRUE( listChange.size() == 1 );
+    SW_EXPECT_EQUAL( kSlot, listChange[0].first );
+    SW_EXPECT_TRUE( listChange[0].second == kInvalidDescriptorIndex );
 }
 
 /** @brief [RHIRecordingBindingsTest] 셰이더 번호 규약 — 네이티브는 자리와 상관없이 SRV 번호, 에뮬은 머티리얼 칸만 서수이고 나머지는 0 이다. 변이: 규약을 한 자리라도 바꾸면 진다. */

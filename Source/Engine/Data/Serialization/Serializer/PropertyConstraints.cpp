@@ -195,7 +195,10 @@ namespace sw
             }
 
             /** @brief 읽기 검사(`REFLECT( ReadValidate )`)가 오류를 적지 않으면 true 입니다. */
-            static bool isReadValid( const TypeInfo& typeInfo, const ObjectAddress instance ) { return ReflectionValidation::validateRead( typeInfo, instance.get() ).hasError() == false; }
+            static bool isReadValid( const TypeInfo& typeInfo, const ObjectAddress instance )
+            {
+                return ReflectionValidation::validateRead( typeInfo, instance.get(), engine::getSubsystem<TypeRegistry>() ).hasError() == false;
+            }
         };
     } // namespace
 

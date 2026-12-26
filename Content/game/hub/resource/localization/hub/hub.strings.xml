@@ -33,6 +33,13 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="A letter from the traveler you fed: the debt is paid."
+		       source="A letter from the traveler you fed: the debt is paid."
+		       context="tutorial.hint._text">
+			<origins>
+				<item>game/maps/wild_west/prairie.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="A reel of the fair, shot from the square."
 		       source="A reel of the fair, shot from the square."
 		       context="Dialogue evidence description">
@@ -397,6 +404,11 @@
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Common Soul Gem" source="Common Soul Gem" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Companions" source="Companions" context="TextWidget._text">
 			<origins>
 				<item>game/ui/survival_horde/hud.ui.xml</item>
@@ -459,6 +471,7 @@
 		</entry>
 		<entry key="Death penalty" source="Death penalty" context="ContentRuleDef._name">
 			<origins>
+				<item>game/maps/lantern_deep/deep.scene.xml</item>
 				<item>game/maps/metroidvania/caverns.scene.xml</item>
 			</origins>
 		</entry>
@@ -469,12 +482,25 @@
 		</entry>
 		<entry key="Difficulty" source="Difficulty" context="ContentRuleDef._name">
 			<origins>
+				<item>game/maps/lantern_deep/deep.scene.xml</item>
 				<item>game/maps/metroidvania/caverns.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Dirt" source="Dirt" context="Item name">
 			<origins>
 				<item>game/definitions/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Dispatch" source="Dispatch" context="PhoneContact._name">
+			<origins>
+				<item>game/maps/survival_horde/survival_horde.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Dispatch: stay inside until the power is back."
+		       source="Dispatch: stay inside until the power is back."
+		       context="tutorial.hint._text">
+			<origins>
+				<item>game/maps/survival_horde/survival_horde.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Do the horns suit me?" source="Do the horns suit me?" context="Dialogue line">
@@ -554,6 +580,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Ember Amulet" source="Ember Amulet" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Ember Burst" source="Ember Burst" context="JRPG name">
 			<origins>
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
@@ -572,6 +603,11 @@
 		<entry key="Ember Tome" source="Ember Tome" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Embers" source="Embers" context="TextWidget._text">
+			<origins>
+				<item>game/ui/lantern_deep/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Enchanting Table" source="Enchanting Table" context="Item name">
@@ -640,6 +676,7 @@
 		</entry>
 		<entry key="Explored %" source="Explored %" context="TextWidget._text">
 			<origins>
+				<item>game/ui/lantern_deep/hud.ui.xml</item>
 				<item>game/ui/metroidvania/hud.ui.xml</item>
 			</origins>
 		</entry>
@@ -665,7 +702,22 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Fen Herb" source="Fen Herb" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Fen Hide" source="Fen Hide" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Fen Meat" source="Fen Meat" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Fen Mushroom" source="Fen Mushroom" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
@@ -730,6 +782,11 @@
 				<item>game/ui/battle_royale/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Flashlight" source="Flashlight" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Flashlight on" source="Flashlight on" context="TextWidget._text">
 			<origins>
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
@@ -777,6 +834,11 @@
 		       context="TextWidget._text">
 			<origins>
 				<item>game/ui/battlefield/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Gale Charm" source="Gale Charm" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Game Meat" source="Game Meat" context="Item name">
@@ -854,6 +916,13 @@
 		<entry key="Guard" source="Guard" context="TextWidget._text">
 			<origins>
 				<item>game/ui/battlefield/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Guard: The stag is down. The moths will not wait."
+		       source="Guard: The stag is down. The moths will not wait."
+		       context="JRPGChatLineDef._line">
+			<origins>
+				<item>game/maps/classic_jrpg/trail.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="HP" source="HP" context="TextWidget._text">
@@ -1400,6 +1469,13 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Keeper: Take these coins, the lantern oil is paid for."
+		       source="Keeper: Take these coins, the lantern oil is paid for."
+		       context="JRPGFieldNPCDef._line">
+			<origins>
+				<item>game/maps/classic_jrpg/trail.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Keys" source="Keys" context="TextWidget._text">
 			<origins>
 				<item>game/ui/ghost_hunt/hud.ui.xml</item>
@@ -1447,12 +1523,22 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Lamps left" source="Lamps left" context="TextWidget._text">
+			<origins>
+				<item>game/ui/lantern_deep/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Lantern Blade" source="Lantern Blade" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Lantern Guard" source="Lantern Guard" context="JRPG name">
+			<origins>
+				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Lantern Overcharge" source="Lantern Overcharge" context="JRPG name">
 			<origins>
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
@@ -1633,6 +1719,11 @@
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Moonbell" source="Moonbell" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Move" source="Move" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_collector/hud.ui.xml</item>
@@ -1714,6 +1805,11 @@
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Oil flasks" source="Oil flasks" context="TextWidget._text">
+			<origins>
+				<item>game/ui/lantern_deep/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Oil receipt" source="Oil receipt" context="Dialogue evidence name">
 			<origins>
 				<item>game/dialogue/court/trial.dialogue.xml</item>
@@ -1791,6 +1887,21 @@
 		<entry key="Porter" source="Porter" context="Dialogue speaker name">
 			<origins>
 				<item>game/dialogue/court/porter.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Potion of Vigor" source="Potion of Vigor" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Power Core" source="Power Core" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Power Suit" source="Power Suit" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Praise his watch." source="Praise his watch." context="Dialogue choice">
@@ -2024,6 +2135,13 @@
 				<item>game/ui/rhythm/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Scout the place and hire help first."
+		       source="Scout the place and hire help first."
+		       context="tutorial.hint._text">
+			<origins>
+				<item>game/maps/wild_west/prairie.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Scrap Metal" source="Scrap Metal" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -2054,6 +2172,13 @@
 				<item>game/ui/kart_racing/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Sentry: Well fought. The road is yours."
+		       source="Sentry: Well fought. The road is yours."
+		       context="JRPGFieldNPCDef._line">
+			<origins>
+				<item>game/maps/classic_jrpg/trail.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Served" source="Served" context="TextWidget._text">
 			<origins>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
@@ -2082,6 +2207,11 @@
 		</entry>
 		<entry key="Shop.GiftMailTitle" source="A gift for you" context="Mail title" />
 		<entry key="Shotgun Shells" source="Shotgun Shells" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Shovel" source="Shovel" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
@@ -2144,6 +2274,11 @@
 		<entry key="Snow" source="Snow" context="Item name">
 			<origins>
 				<item>game/definitions/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Snowroot" source="Snowroot" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Something fights back" source="Something fights back" context="TextWidget._text">
@@ -2392,6 +2527,11 @@
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="The deep lamp burns again" source="The deep lamp burns again" context="TextWidget._text">
+			<origins>
+				<item>game/ui/lantern_deep/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="The defendant took the shop lantern at midnight."
 		       source="The defendant took the shop lantern at midnight."
 		       context="Dialogue line">
@@ -2429,6 +2569,11 @@
 		<entry key="The land is yours!" source="The land is yours!" context="TextWidget._text">
 			<origins>
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="The last lamp went out" source="The last lamp went out" context="TextWidget._text">
+			<origins>
+				<item>game/ui/lantern_deep/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="The last lock opens. Take a breath, counsel."
@@ -2472,6 +2617,11 @@
 		       context="Dialogue evidence description">
 			<origins>
 				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="The quiet way worked." source="The quiet way worked." context="tutorial.hint._text">
+			<origins>
+				<item>game/maps/wild_west/prairie.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="The reagent stays dark: the mark is red clock oil, not blood."
@@ -2652,6 +2802,11 @@
 				<item>game/ui/monster_collector/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Walkie-Talkie" source="Walkie-Talkie" context="Item name">
+			<origins>
+				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Ward Gem" source="Ward Gem" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -2722,6 +2877,11 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Wick Flare" source="Wick Flare" context="JRPG name">
+			<origins>
+				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
+			</origins>
+		</entry>
 		<entry key="Wick Mage" source="Wick Mage" context="JRPG name">
 			<origins>
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
@@ -2730,6 +2890,13 @@
 		<entry key="Wick Robe" source="Wick Robe" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Wick: Keep the lantern lit, and I will keep the fire."
+		       source="Wick: Keep the lantern lit, and I will keep the fire."
+		       context="JRPGChatLineDef._line">
+			<origins>
+				<item>game/maps/classic_jrpg/trail.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Wild" source="Wild" context="TextWidget._text">
@@ -2854,6 +3021,13 @@
 		<entry key="Your home is lost" source="Your home is lost" context="TextWidget._text">
 			<origins>
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Your lamp went out - your embers lie where you fell"
+		       source="Your lamp went out - your embers lie where you fell"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/lantern_deep/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Your squad is out" source="Your squad is out" context="TextWidget._text">

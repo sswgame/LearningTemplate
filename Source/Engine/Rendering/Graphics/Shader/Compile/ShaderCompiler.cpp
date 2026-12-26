@@ -965,33 +965,6 @@ namespace sw
 
     void ShaderCompiler::appendEngineDefines( vector<ShaderMacroDefine>& inoutList, const ShaderEnginePolicy& enginePolicy )
     {
-        // bindless 번호 칸의 필드 이름은 바인더가 대조하는 선언(shaderslot::BindlessIndexField::tryParse)과 같은 앞말 · 뒷말로 짓는다.
-        const auto makeIndexFieldName = []( string_view key )
-        {
-            StringBuilder<constant::buffer::kMax64> fieldBuilder;
-            fieldBuilder.append( shaderslot::kBindlessIndexFieldPrefix );
-            fieldBuilder.append( key );
-            fieldBuilder.append( shaderslot::kBindlessIndexFieldSuffix );
-            return fieldBuilder.toString();
-        };
-        // 엔진 텍스처 칸 표(shaderslot::emulated) — binding.hlsli 가 PassCB 의 번호 칸과 Bindless::emulatedSlot 을 이 매크로로 펼친다.
-        for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
-        {
-            const uint32                            ordinal = static_cast<uint32>( role );
-            const utf8*                             pName   = getEnumName( role );
-            ShaderMacroDefine                       slotDefine;
-            StringBuilder<constant::buffer::kMax64> slotNameBuilder;
-            slotNameBuilder.appendFormat( "%#%#", shaderslot::emulated::kSlotMacroPrefix, pName );
-            slotDefine._name  = slotNameBuilder.toString();
-            slotDefine._value = to_string( ordinal );
-            inoutList.push_back( std::move( slotDefine ) );
-            ShaderMacroDefine                       indexDefine;
-            StringBuilder<constant::buffer::kMax64> indexNameBuilder;
-            indexNameBuilder.appendFormat( "%#%#", shaderslot::emulated::kIndexMacroPrefix, ordinal );
-            indexDefine._name  = indexNameBuilder.toString();
-            indexDefine._value = makeIndexFieldName( pName );
-            inoutList.push_back( std::move( indexDefine ) );
-        }
         // 엔진 구조 버퍼의 번호 칸 — binding.hlsli PassCB 가 SW_ENGINE_BUFFER_INDEX_<선언 이름> 으로 선언한다. 매크로 이름도 필드 이름도 선언 이름을 다듬지 않고 붙인다.
         for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
         {
@@ -1054,7 +1027,14 @@ namespace sw
         {
             // SPIR-V 타깃 환경(-fspv-target-env)은 Vulkan 요구 판이다.
             constexpr uint32 kVulkanTargetVersion = constant::render::kVulkanRequiredMajor * 1000 + constant::render::kVulkanRequiredMinor;
-            const uint64     digest               = makeToolchainDigest( CookCodeDigest::find( CookerID::Shader ), kVulkanTargetVersion, CookCodeDigest::getShaderCompilerVersion() );
+            // WebGPU 의 바인딩 시프트는 DXC 인자인데 코드 지문이 보는 파일 밖(ShaderBindingSlots.h)에 있어 따로 섞는다. Vulkan · GL 의 시프트는 binding_slots.hlsli 라 소스 해시가 본다.
+            namespace wgpu      = shaderslot::wgpu;
+            const uint64 digest = Hasher{}
+                                      .add( makeToolchainDigest( CookCodeDigest::find( CookerID::Shader ), kVulkanTargetVersion, CookCodeDigest::getShaderCompilerVersion() ) )
+                                      .add( wgpu::kTShift )
+                                      .add( wgpu::kSShift )
+                                      .add( wgpu::kUShift )
+                                      .finish();
             // 경고 목록을 좁히면 받아 준 경고로 캐시에 든 바이트코드도 다시 컴파일해야 한다. 목록을 못 읽으면 컴파일이 모두 실패하므로 섞을 값이 없어도 된다.
             const expected<ShaderWarningPolicy>& policy = ShaderCompilerInternal::getWarningPolicy();
             return policy.has_value() ? Hasher{}.add( digest ).add( policy->computeHash() ).finish() : digest;

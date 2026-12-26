@@ -102,6 +102,8 @@
   <!-- 장르 키트 시연 미니게임 — ActionPlatformer 키트. 맵의 디렉터(GameModeComponent 파생)가 읽는 스테이지(*.actionplatformer.xml)를 게임 기능 ActionPlatformer 가 미니게임 범위에 건다.
        허브 입구는 자리 30 이다(automation/hub/hub_portals). 시나리오 automation/kit_demo_action_platformer/kit_demo_action_platformer.scenario.xml 은 실행 전역 변수 gv_firstMinigame 로 바로 들어간다. -->
   <Minigame name="kitdemo_actionplatformer" map="guid:b25acce7eff70951bf40ed3fd3e1813a" entry="SceneSwitch" portalSlot="30" features="ActionPlatformer" catalogs="actionplatformer"/>
+  <!-- 목표가 있는 판 시연 — 승 · 패 조건을 씬 데이터로 적는 디렉터(MatchGoalGameModeComponent)를 밭 디렉터 뒤에 붙인다. 허브 입구 없이 시나리오 automation/kit_demos/kit_demo_goal.scenario.xml 이 gv_firstMinigame 로 들어간다. -->
+  <Minigame name="kitdemo_goal" map="guid:0a20943777fe4444a0fb69111dad9d4e" entry="SceneSwitch"/>
   <!-- 장르 키트 시연 미니게임 — ActionPlatformer 키트의 사슬 팔(적 · 탄 끌어오기 · 던지기 · 돌진 처치 · 조준 감속 · 당겨 붙기). 허브 입구 없이 시나리오 automation/kit_demo_hook/kit_demo_hook.scenario.xml 이 gv_firstMinigame 로 들어간다. -->
   <Minigame name="kitdemo_hook" map="guid:a441cbce18ccd01db16557aa524c1263" entry="SceneSwitch" features="ActionPlatformer" catalogs="actionplatformer"/>
   <!-- 장르 키트 시연 미니게임 — ActionPlatformer 키트의 이동 모드(글라이드 · 갈고리 · 드릴)와 싸움(적 패턴 · 콤보 · 총 · 패리). 맵의 디렉터가 읽는 스테이지 combat-1(*.actionplatformer.xml)을
@@ -124,6 +126,10 @@
        규칙 · 맵 수치는 definitions/lane_battle/ridge.lanebattle.xml(디렉터의 _dataPath). 짧은 대전이라 안에서 저장하지 않는다.
        시나리오 automation/lane_battle/lane_battle_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="lanebattle" map="guid:be5639cc65da4fb1a30f49225164c3a9" entry="SceneSwitch" portalSlot="44" saveAllowed="false" features="LaneBattle" inputContexts="Movement,LaneBattle"/>
+  <!-- 지하 등불 미니게임(짧은 2D 탐험) — Metroidvania 키트. 방 다섯 · 능력 둘(뜀 · 돌진) · 걸어오는 적 · 두 단계 파수꾼. 등불이 세 번 꺼지면 진다.
+       규칙은 definitions/lantern_deep/deep.metroidvania.xml 이고 방 그래프는 같은 폴더의 deep.areas.xml(맵 디렉터의 _areaDataPath)이다. 안에서 저장하고 이어 한다.
+       시나리오 automation/lantern_deep/lantern_deep_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
+  <Minigame name="lanterndeep" map="guid:37b80242a5ca46dd90bd16af64f874b8" entry="SceneSwitch" portalSlot="48" saveAllowed="true" features="Metroidvania" inputContexts="Movement,Metroidvania" catalogs="metroidvania"/>
   <!-- 초원 마을 미니게임(하우징 · 생물) — Housing · CreatureLife · Farming 키트를 한 씬 · 한 공유 상태(시계 · 지갑 · 땅)에 섞는다. 옛 게임 MeadowVillage 를 미니게임으로 흡수했다.
        키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 카탈로그(작물 · 생물 · 부탁 · 호감도 · 하우징 부품)는 맵의 디렉터가 씬 참조로 받는다. 한 프로세스 재생(NetSimulation,
        Source/Game/Samples/Hub/MeadowVillage/Dev/MeadowNetSimulationGame.cpp)의 월드는 미니게임에 들어가지 않고 같은 맵만 풀어 넣으므로 미니게임 범위의 카탈로그를 보지 못한다.

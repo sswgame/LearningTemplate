@@ -148,7 +148,6 @@
         "Source/Core/Diagnostics/CrashHandler.cpp|s_mutex": "크래시 처리 — 보고를 한 번에 하나로 묶는 잠금(죽는 스레드가 여럿일 수 있다). OS 콜백이 문맥 없이 부른다.",
         "Source/Core/Diagnostics/CrashHandler.h|_s_pInstalled": "크래시 처리 — 설치된 처리기(프로세스에 하나)를 OS 콜백이 찾는 자리다.",
         "Source/Core/Diagnostics/CrashHandler.h|_s_reportingThreadID": "크래시 처리 — 예외 필터 · 시그널 처리기는 문맥 인자 없이 불리고 비동기 시그널 안전 연산만 쓴다. 프로세스에 하나인 보고 차례 칸이다.",
-        "Source/Core/Diagnostics/MemoryProfiler.cpp|s_activeProfiler": "CRT 디버그 힙(_CrtMemCheckpoint)과 할당 훅은 프로세스 전역이다 — 그 기준점 · 훅 대상이다.",
         "Source/Core/Diagnostics/MemoryProfiler.cpp|s_bHasLeakBaseline": "CRT 디버그 힙(_CrtMemCheckpoint)과 할당 훅은 프로세스 전역이다 — 그 기준점 · 훅 대상이다.",
         "Source/Core/Diagnostics/MemoryProfiler.cpp|s_leakBaseline": "CRT 디버그 힙(_CrtMemCheckpoint)과 할당 훅은 프로세스 전역이다 — 그 기준점 · 훅 대상이다.",
         "Source/Core/Diagnostics/MemoryProfiler.cpp|s_leakBaselineDetailQuery": "CRT 디버그 힙(_CrtMemCheckpoint)과 할당 훅은 프로세스 전역이다 — 그 기준점 · 훅 대상이다.",
@@ -364,22 +363,9 @@
         "Source/Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h|s_recordType": "정적 등록자 — 코덱을 쓰는 레코드 형식을 배치 대조 목록(DurableRecordTypeList.h)에 올린다. 담는 것은 함수 서명 이름 상수와 TypeInfo 를 돌려주는 람다뿐이고, 람다는 대조할 때 부르므로 정적 초기화 차례에 다른 TU 를 읽지 않는다."
     },
     "_staticAccessors": {
-        "Source/Foundation/Reflection/TypeRegistry.h|TypeRegistry::getBound": "엔진이 묶은 서브시스템 칸을 읽는다. `getEnumName( value )` · `TypeInfo::getParentType` 은 문맥 인자가 없고, Foundation 은 위층의 engine::getSubsystem 을 부를 수 없다(layers). private 이라 반사 형식(friend)만 부른다.",
-        "Source/Foundation/Reflection/TypeRegistry.h|TypeRegistry::findBound": "getBound 와 같은 칸이다. 엔진이 서기 전에는 비어 있고 그때 열거형 이름 · 타입 찾기는 nullptr 로 답한다. private 이라 반사 형식(friend)만 부른다.",
+        "Source/Foundation/Reflection/TypeRegistry.h|TypeRegistry::findBound": "엔진이 묶은 서브시스템 칸을 읽는다. `getEnumName( value )` · `T::StaticType()` · `TypeInfo::getParentType` 은 값과 형식만 받아 문맥 인자가 없고, Foundation 은 위층의 engine::findSubsystem 을 부를 수 없다(layers). 엔진이 서기 전에는 비어 있어 nullptr 로 답한다. private 이라 반사 형식(friend)만 부른다.",
         "Source/Core/File/FileSession.h|FileSession::get": "프로세스 바닥이다. `FileUtil` 의 원자적 쓰기(정적 함수, 문맥 인자 없음)가 임시 파일을 기록하고, 로거 · 도구처럼 엔진 범위가 서기 전과 정적 소멸 중에도 쓴다. 저장소는 Process.cpp 의 s_session 이다.",
-        "Source/Core/File/ProcessRoots.h|ProcessRoots::get": "실행 파일 위치로 한 번 정하고 바뀌지 않는 경로 묶음이다. `FileSession::getDefaultRoot` · 로그 파일 · `DynamicLibrary` · Android 진입점이 엔진 범위가 서기 전에 읽는다(언리얼 FPaths 자리).",
-        "Source/Core/Diagnostics/MemoryProfiler.h|MemoryProfiler::findActive": "엔진이 묶은 서브시스템 칸을 읽는다. `getHeapBytes()` 를 부르는 게임 층 감시 값(MinigameSubsystemWatches.cpp)은 콜백에 문맥 인자가 없고, Core 와 Core 테스트는 engine::findSubsystem 을 부를 수 없다(layers). private 이라 자기 정적 함수와 테스트 접근자만 부른다.",
-        "Source/Engine/Data/Asset/Cache/SharedAssetCache.h|SharedAssetCache::getCache": "저장소가 없다. 엔진 범위의 레지스트리가 소유한 캐시를 종류 이름으로 찾아 제 형식으로 바꾸는 캐스트이고, 경로만 받는 `request( path )` · `acquire( path )` 의 몸통이 부른다. private 이다.",
-        "Source/Dev/Tools/IDevToolsClientSubsystem.h|IDevToolsClientSubsystem::find": "정적 등록 칸이다. DevTools 의 클라이언트 소스가 있으면 하나를 걸고 전용 서버에는 없다. private 이라 `DevToolsHostSubsystem::findClientSubsystem` 만 부른다.",
-        "Source/Engine/Base/EngineSubsystems.h|findSubsystem": "소유 범위의 찾기 창구 자신이다 — 엔진 범위가 묶은 서브시스템 칸을 읽는다.",
-        "Source/Engine/Base/EngineSubsystems.h|getSubsystem": "소유 범위의 찾기 창구 자신이다 — 엔진 범위가 묶은 서브시스템 칸을 읽는다.",
-        "Source/Editor/Common/EditorSubsystem.h|findInEditorScope": "소유 범위의 찾기 창구 자신이다 — View 가 에디터 범위의 서브시스템을 찾는다.",
-        "Source/Editor/Common/EditorSubsystem.h|getInEditorScope": "소유 범위의 찾기 창구 자신이다 — View 가 에디터 범위의 서브시스템을 찾는다.",
-        "Source/Editor/Common/Workspace/EditorSubsystems.h|findSubsystem": "소유 범위의 찾기 창구 자신이다 — 에디터 범위와 호스트 범위를 본다.",
-        "Source/Editor/Common/Workspace/EditorSubsystems.h|getSubsystem": "소유 범위의 찾기 창구 자신이다 — 에디터 범위와 호스트 범위를 본다.",
-        "Source/Editor/Common/Backend/Platform/ImGuiLinuxPlatformBackendBase.h|ImGuiLinuxPlatformBackendBase::getActive": "지금 ImGui 컨텍스트(BackendPlatformUserData)에 걸린 백엔드다. 뷰포트 콜백(Platform_CreateWindow 등)은 ImGuiViewport 만 받아 백엔드를 넘길 인자가 없다. protected 다.",
-        "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h|findSubsystem": "소유 범위의 찾기 창구 자신이다 — 게임 범위와 엔진 범위를 본다.",
-        "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h|getSubsystem": "소유 범위의 찾기 창구 자신이다 — 게임 범위와 엔진 범위를 본다."
+        "Source/Core/File/ProcessRoots.h|ProcessRoots::get": "실행 파일 위치로 한 번 정하고 바뀌지 않는 경로 묶음이다. `FileSession::getDefaultRoot` · 로그 파일 · `DynamicLibrary` · Android 진입점이 엔진 범위가 서기 전에 읽는다(언리얼 FPaths 자리)."
     },
     "_owners": {
         "Source/Core/Concurrency/thread": "엔진 스레드 형식 자신이다(std::thread 를 감싸 정지 요청 · 소멸자 합류 · 교착 관찰자를 붙인다)",

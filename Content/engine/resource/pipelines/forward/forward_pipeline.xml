@@ -32,9 +32,9 @@
 		                      _bClearColorSRGB="true"
 		                      _loadOp="Clear"
 		                      _resolutionSpace="Output" />
-		<!-- 방향광 그림자의 모멘트 맵 둘(가로 · 세로 블러) — ShadowMap 과 같은 역할 · 같은 한 변이다. gv_shadowFilter 가 2 · 3 일 때만 만든다. -->
-		<RenderPassAttachment _name="ShadowMomentHorizontal" _role="ShadowMap" _format="R32G32_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
-		<RenderPassAttachment _name="ShadowMoment" _role="ShadowMap" _format="R32G32_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
+		<!-- 방향광 그림자의 모멘트 맵 둘(가로 · 세로 블러) — 역할은 ShadowMoment 이고 한 변은 ShadowMap 과 같다. gv_shadowFilter 가 2 · 3 일 때만 만든다. -->
+		<RenderPassAttachment _name="ShadowMomentHorizontal" _role="ShadowMoment" _format="R32G32_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
+		<RenderPassAttachment _name="ShadowMoment" _role="ShadowMoment" _format="R32G32_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
 		<!-- 블룸 피라미드(post_bloom.hlsli 머리말) — BloomBright 가 첫 단계(1/2)이자 마지막 업 단계의 출력이고, BloomMip2..6 이 1/4..1/64 다. 업 단계가 다운 결과 위에 제자리로 섞는다.
 		     첫 단계가 모션 블러 출력(출력 공간)을 원본으로 읽으므로 단계 모두 출력 해상도 공간이다. 원본을 장면 색으로 바꾼 파생(모바일)은 Render 로 되돌린다. -->
 		<RenderPassAttachment _name="BloomBright" _role="BloomBright" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="2" _resolutionSpace="Output" />
@@ -77,7 +77,7 @@
 			<_listPermutation />
 		</RenderGraphPassDesc>
 		<!-- 지수 · 분산 그림자(shadow_moment.hlsl) — 방향광 깊이를 모멘트로 바꾸며 가로로, 이어서 세로로 흐린다. gv_shadowFilter 가 2 · 3 일 때만 돈다.
-		     읽는 패스는 ShadowMap 뒤에 ShadowMoment 를 적는다. 같은 역할이라 돌면 뒤에 적은 것이 걸리고, 돌지 않으면 깊이가 남는다. -->
+		     읽는 패스는 ShadowMap 과 ShadowMoment 를 함께 적는다. 돌면 셰이더가 ShadowMoment 를 읽고, 돌지 않으면 칸이 비어 깊이를 읽는다. -->
 		<RenderGraphPassDesc _name="ShadowMomentHorizontal"
 		                     _type="ShadowMoment"
 		                     _vertexEntryPoint="VSMain"
@@ -479,6 +479,7 @@
 		                     _bEnableDepthWrite="false">
 			<_listInput>
 				<item>ShadowMap</item>
+				<item>ShadowMoment</item>
 			</_listInput>
 			<_listOutput>
 				<item>FogFroxels</item>

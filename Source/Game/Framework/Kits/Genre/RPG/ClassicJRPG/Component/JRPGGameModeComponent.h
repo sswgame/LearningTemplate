@@ -80,7 +80,7 @@ namespace sw
         CatalogKey<ItemDef> _item{};
         PROPERTY( Min = 0 )
         int32 _gold{ 0 };
-        PROPERTY()
+        PROPERTY( Meta = "Localizable" )
         string _line{}; ///< 커맨드를 끝낼 때 HUD 에 보이는 글(현지화 키 · 원문)
 
         /** @brief @p command 를 받는지입니다. */
@@ -100,7 +100,7 @@ namespace sw
 
         PROPERTY()
         hashed_string _id{};
-        PROPERTY()
+        PROPERTY( Meta = "Localizable" )
         string _line{};
     };
 

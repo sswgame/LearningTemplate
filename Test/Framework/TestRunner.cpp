@@ -161,7 +161,8 @@ namespace sw::test
                 bool                        _bIsolatedRun{ false };       ///< 격리 케이스의 자식 프로세스로 띄워졌다(`--test-isolated-case`)
                 uint32                      _assertionCount{ 0 };
                 BaselineWriteMode           _snapshotWriteMode{ BaselineWriteMode::Off };
-                TestStepContext*            _pStepContext{ nullptr }; ///< 도는 단계형 케이스의 컨텍스트(`findRunningStepContext`). 단계형 케이스가 아니면 nullptr
+                MemoryProfiler*             _pMemoryProfiler{ nullptr }; ///< 실행을 건 쪽이 넘긴 프로파일러(`findRunMemoryProfiler`)
+                TestStepContext*           _pStepContext{ nullptr }; ///< 도는 단계형 케이스의 컨텍스트(`findRunningStepContext`). 단계형 케이스가 아니면 nullptr
                 bool                        _bActive{ SW_FALSE };
             };
 
@@ -866,6 +867,13 @@ namespace sw::test
         return state._bIsolatedRun;
     }
 
+    MemoryProfiler* findRunMemoryProfiler()
+    {
+        TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
+        ScopedLock<mutex>              lock{ state._mutex };
+        return state._pMemoryProfiler;
+    }
+
     string getChildRoleArgument()
     {
         TestRunnerInternal::CaseState& state      = TestRunnerInternal::getState();
@@ -1231,6 +1239,7 @@ namespace sw::test
                     state._skipReason.clear();
                     state._assertionCount    = 0;
                     state._snapshotWriteMode = params._snapshotWriteMode;
+                    state._pMemoryProfiler   = params._pMemoryProfiler;
                     state._scratchFolder     = scratchRoot.join( Internal::toFileName( pCase->_pName ) ).join( roundFolder.view() );
                     state._childArgument     = params._childArgument;
                     state._bIsolatedRun      = bIsolatedRun;

@@ -184,6 +184,14 @@ namespace sw::editor
         EditorPanel* findPanelByID( string_view panelID ) const;
         /** @brief 애셋 종류 @p kind 의 문서를 여는 패널(`EditorPanel::getDocumentKind`)입니다. 없으면 nullptr 입니다. */
         EditorPanel* findDocumentPanel( const EditorAssetType& kind ) const;
+        /** @brief 에셋 id @p assetPath 를 여는 패널입니다(`choosePanelForDocument`). 받는 패널이 없으면 nullptr 입니다. */
+        EditorPanel* findPanelForDocument( string_view assetPath ) const;
+        /**
+         * @brief @p listPanel 가운데 @p assetPath 를 열 패널을 고릅니다. 포커스된 창이 받으면 그 창, 아니면 전용 창, 이미 열린 창, 받는 넓이가 좁은 창(`EditorDocumentScope`) 차례입니다.
+         * @details Data 종류 하나를 여러 패널이 나눠 받아(전용 카탈로그 창 · 카탈로그 편집기 · 데이터 테이블) 종류만으로는 고를 수 없다. 언리얼은 에셋 클래스마다 편집기가 하나라 이 차례가 없다.
+         *          포커스가 먼저인 까닭은 데이터 테이블에서 카탈로그 파일을 고르는 사람이 표로 보기를 원한 것이기 때문이다.
+         */
+        [[nodiscard]] static EditorPanel* choosePanelForDocument( const vector<EditorPanel*>& listPanel, string_view assetPath );
         /** @brief id(또는 창 제목)로 열거나 닫습니다. 확장 모듈의 패널과 실행 중 id 용입니다 — 코드가 아는 패널은 `setPanelOpen<T>()` 를 씁니다. */
         bool setPanelOpen( string_view panelID, bool bOpen ) const;
         void clear();

@@ -338,18 +338,38 @@ SW_TEST_CASE( AIPatternBrainTest, BossPhasesSwitchStateOncePerThreshold )
     SW_EXPECT_EQUAL( 2, brain.getPhaseCount() );
 }
 
-/** @brief [AIPatternBrainTest] 상태가 없는 패턴, 겹친 상태 id, 문턱이 내려가지 않는 단계는 까닭을 남기고 읽기가 실패한다 */
+/** @brief [AIPatternBrainTest] 다가가는 걸음은 플레이어를 지나치지 않고 x 가 같으면 0 이며, 물러나는 걸음은 자르지 않는다 */
+SW_TEST_CASE( AIPatternBrainTest, WalkDeltaStopsAtThePlayer )
+{
+    AIPatternTestCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "AIPatternBrainTest" ) );
+    sw::AIPatternBrain  brain{ catalog._patternCatalog };
+    sw::AIPatternAction approach;
+    approach._moveX = 1.0f;
+    sw::AIPatternAction backOff;
+    backOff._moveX = -1.0f;
+    SW_EXPECT_NEAR( 0.5f, brain.computeWalkDelta( approach, 0.5f, 2.0f ), kBrainTolerance );
+    SW_EXPECT_NEAR( 0.2f, brain.computeWalkDelta( approach, 0.5f, 0.2f ), kBrainTolerance );
+    SW_EXPECT_NEAR( 0.0f, brain.computeWalkDelta( approach, 0.5f, 0.0f ), kBrainTolerance );
+    SW_EXPECT_NEAR( -0.5f, brain.computeWalkDelta( backOff, 0.5f, 0.0f ), kBrainTolerance );
+    brain.setFacing( -1 );
+    SW_EXPECT_NEAR( -0.2f, brain.computeWalkDelta( backOff, 0.5f, -0.2f ), kBrainTolerance ); // 왼쪽을 보면 음수가 다가가는 쪽이다
+}
+
+/** @brief [AIPatternBrainTest] 상태가 없는 패턴, 겹친 상태 id, 문턱이 내려가지 않는 단계, 자기 자신으로 이어지는 공격 상태는 까닭을 남기고 읽기가 실패한다 */
 SW_TEST_CASE( AIPatternBrainTest, ReadXMLRejectsBrokenPatterns )
 {
     SW_EXPECT_LOG( "AIPatternDef.NoState" );
     SW_EXPECT_LOG( "AIPatternDef.DuplicateState" );
     SW_EXPECT_LOG( "AIPatternDef.PhaseOrder" );
+    SW_EXPECT_LOG( "AIPatternDef.AttackRepeatsSelf" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" ); // 상태가 없는 패턴의 start 는 가리킬 것도 없다
     AIPatternTestCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AIPatternTest>
   <Pattern id="noState" start="a"/>
   <Pattern id="twoStates" start="a"><State id="a"/><State id="a"/></Pattern>
   <Pattern id="phaseOrder" start="a"><State id="a"/><Phase below="0.3" start="a"/><Phase below="0.6" start="a"/></Pattern>
+  <Pattern id="attackLoop" start="a"><State id="a" attack="true" next="a"/></Pattern>
 </AIPatternTest>)",
                                                    "AIPatternBrainTest" ) );
 }

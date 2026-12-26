@@ -114,7 +114,8 @@ namespace sw
          */
         [[nodiscard]] bool readIMEComposition( LPARAM lParam, string& outUTF8 )
         {
-            GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+            const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+            GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
             if ( pWindow == nullptr )
                 return false;
             HWND pHwnd = static_cast<HWND>( pWindow->tryGetWin32Handle() );
@@ -175,7 +176,8 @@ namespace sw
         /** @brief 활성 창이 마우스를 붙잡게 합니다(창 밖으로 끌어도 뗌이 도착한다). */
         void captureMouseOnActiveWindow()
         {
-            GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+            const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+            GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
             if ( pWindow == nullptr )
                 return;
             HWND pHwnd = static_cast<HWND>( pWindow->tryGetWin32Handle() );
@@ -432,7 +434,8 @@ namespace sw
             POINT cursorPoint{};
             if ( GetCursorPos( &cursorPoint ) )
             {
-                GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+                const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+                GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
                 if ( pWindow != nullptr )
                 {
                     HWND pHwnd = static_cast<HWND>( pWindow->tryGetWin32Handle() );
@@ -458,8 +461,9 @@ namespace sw
 
     void InputSubsystem::applyCursorShapePlatform()
     {
-        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
-        HWND           pHwnd   = pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        HWND                             pHwnd       = pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
         if ( pHwnd == nullptr )
             return;
         const LPCWSTR pCursorName = MAKEINTRESOURCEW( kArrWin32CursorID[_cursorShape] );
@@ -474,7 +478,8 @@ namespace sw
         if ( _pMouse == nullptr )
             return;
 
-        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pWindow == nullptr )
             return;
 
@@ -503,7 +508,8 @@ namespace sw
         if ( _pMouse == nullptr || _pMouse->getLockMode() != MouseLockMode::LockedInCenter )
             return;
 
-        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pWindow == nullptr )
             return;
         HWND pHwnd = static_cast<HWND>( pWindow->tryGetWin32Handle() );
@@ -537,8 +543,9 @@ namespace sw
 
     bool InputSubsystem::isWindowFocusedPlatform() const
     {
-        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
-        HWND           pHwnd   = pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        HWND                             pHwnd       = pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
         if ( pHwnd == nullptr )
             return _bWindowFocused == SW_TRUE;
         return GetForegroundWindow() == pHwnd;

@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Character/AI/AIPatternBrain.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -67,6 +69,15 @@ namespace sw
         }
         _bEntered = SW_FALSE;
         return action;
+    }
+
+    float32 AIPatternBrain::computeWalkDelta( const AIPatternAction& action, float32 distance, float32 playerOffsetX ) const
+    {
+        const float32 delta = action._moveX * distance;
+        if ( delta * static_cast<float32>( _facing ) <= 0.0f )
+            return delta;
+        const float32 reach = MathUtil::abs( playerOffsetX );
+        return MathUtil::clamp( delta, -reach, reach );
     }
 
     bool AIPatternBrain::notifyHit()

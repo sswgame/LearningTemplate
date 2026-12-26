@@ -69,14 +69,16 @@ namespace sw::editor
                 curves.setObject();
                 for ( const AnimationClipCurve& curve : content._listCurve )
                 {
-                    const JSONValue keys = curves.set( curve._name.view() );
+                    const JSONValue curveValue = curves.set( curve._name.view() );
+                    curveValue.setObject();
+                    const JSONValue keys = curveValue.set( "keys" );
                     keys.setArray();
                     for ( const AnimationClipCurveKey& key : curve._listKey )
                     {
-                        const JSONValue timeAndValue = keys.pushBack();
-                        timeAndValue.setArray();
-                        timeAndValue.pushBack().setFloat( StringUtil::toWrittenDouble( key._time ) );
-                        timeAndValue.pushBack().setFloat( StringUtil::toWrittenDouble( key._value ) );
+                        const JSONValue keyValue = keys.pushBack();
+                        keyValue.setObject();
+                        keyValue.set( "time" ).setFloat( StringUtil::toWrittenDouble( key._time ) );
+                        keyValue.set( "value" ).setFloat( StringUtil::toWrittenDouble( key._value ) );
                     }
                 }
             }

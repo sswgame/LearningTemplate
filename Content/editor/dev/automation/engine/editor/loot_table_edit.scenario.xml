@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 전리품 테이블 편집 창(Game_EditorPlugin_GameplayTools 의 loot_table): 테스트 표(loot_table_edit/wolf.loot.xml — 테이블 둘)의 실행마다 새 사본(scratch/loottableedit)을 연다.
+  첫 줄(엽전)은 가중치 5 / (5 + 2 + 1 + 없음 2) = 몫 0.5 이고, 두 번 뽑으므로 나올 확률은 1 - 0.5^2 = 0.75 다.
+  ① 가중치 칸에 15 를 쳐 넣는다 → 몫 15 / 20 = 0.75, 확률 1 - 0.25^2 = 0.9375. 한 번이 되돌리기 한 단계다 — Undo 단추로 0.5, Redo 단추로 다시 0.75.
+  ② 왼쪽에서 gems 를 고른다 → 첫 줄(루비)의 몫 1 / 4.
+  ③ 저장하면 런타임 로더로 검증한다(Editor.LootTableValidation = Passed). 글 붙잡기 → 디스크에서 다시 읽기(첫 테이블을 다시 고른다) → 고친 값 그대로 → 다시 저장 → 같은 바이트.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/loot_table_edit.scenario.xml -unattended
+-->
+<Scenario name="editor.loot_table_edit" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_GameplayTools">
+	<Scratch from="dev/editor/automation/engine/editor/loot_table_edit" as="scratch/loottableedit"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus loot_table"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/loottableedit/wolf.loot.xml"/>
+	<WaitUntil watch="Editor.LootTableCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+
+	<Expect watch="Editor.LootTableFirstShare" near="0.5" tolerance="0.001"/>
+	<Expect watch="Editor.LootTableFirstDropChance" near="0.75" tolerance="0.001"/>
+
+	<!-- ① 가중치 고치기 -->
+	<EditorClick mark="lootTable.entry.0"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorWaitStable/>
+	<EditorText value="15"/>
+	<EditorWaitStable/>
+	<EditorKey key="Enter"/>
+	<WaitUntil watch="Editor.LootTableFirstShare" near="0.75" tolerance="0.001" timeoutFrames="60"/>
+	<Expect watch="Editor.LootTableFirstDropChance" near="0.9375" tolerance="0.001"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
+	<EditorClick mark="lootTable.undo"/>
+	<WaitUntil watch="Editor.LootTableFirstShare" near="0.5" tolerance="0.001" timeoutFrames="60"/>
+	<EditorClick mark="lootTable.redo"/>
+	<WaitUntil watch="Editor.LootTableFirstShare" near="0.75" tolerance="0.001" timeoutFrames="60"/>
+
+	<!-- ② 다른 테이블 고르기 -->
+	<EditorWaitStable/>
+	<EditorClick mark="lootTable.item.gems"/>
+	<WaitUntil watch="Editor.LootTableFirstShare" near="0.25" tolerance="0.001" timeoutFrames="60"/>
+
+	<!-- 저장 왕복 -->
+	<DevCommand line="panel.saveDocument loot_table"/>
+	<WaitUntil watch="Editor.LootTableValidation" is="Passed" timeoutFrames="60"/>
+	<DevCommand line="asset.snapshotScratch scratch/loottableedit/wolf.loot.xml"/>
+	<DevCommand line="panel.reloadDocument loot_table"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.LootTableFirstShare" near="0.75" tolerance="0.001"/>
+	<DevCommand line="panel.saveDocument loot_table"/>
+	<DevCommand line="asset.expectScratchUnchanged scratch/loottableedit/wolf.loot.xml"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

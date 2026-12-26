@@ -136,6 +136,41 @@ namespace sw::editor
         return nullptr;
     }
 
+    EditorPanel* EditorPanelCollectionSubsystem::findPanelForDocument( string_view assetPath ) const
+    {
+        vector<EditorPanel*> listPanel;
+        listPanel.reserve( _listPanel.size() );
+        for ( const EditorPanelEntry& entry : _listPanel )
+        {
+            if ( entry._pInstance != nullptr )
+                listPanel.push_back( entry._pInstance.get() );
+        }
+        return choosePanelForDocument( listPanel, assetPath );
+    }
+
+    EditorPanel* EditorPanelCollectionSubsystem::choosePanelForDocument( const vector<EditorPanel*>& listPanel, string_view assetPath )
+    {
+        EditorPanel* pBest    = nullptr;
+        uint32       bestRank = MathUtil::kMaxUInt32;
+        for ( EditorPanel* pPanel : listPanel )
+        {
+            const EditorDocumentPanelBase* pDocument = pPanel->asDocumentPanel();
+            if ( pDocument == nullptr || pDocument->isDocumentPathAccepted( assetPath ) == false )
+                continue;
+            if ( pPanel->isOpen() && pPanel->isWindowFocused() )
+                return pPanel;
+            // 닫힌 범용 창은 열린 범용 창 모두의 뒤다. 전용 창은 닫혀 있어도 먼저다
+            const EditorDocumentScope scope          = pDocument->getDocumentScope();
+            const bool                bClosedGeneric = scope != EditorDocumentScope::Dedicated && pPanel->isOpen() == false;
+            const uint32              rank           = static_cast<uint32>( scope ) + ( bClosedGeneric ? static_cast<uint32>( EditorDocumentScope::AnyData ) : 0u );
+            if ( rank >= bestRank )
+                continue;
+            pBest    = pPanel;
+            bestRank = rank;
+        }
+        return pBest;
+    }
+
     bool EditorPanelCollectionSubsystem::setPanelOpen( string_view panelID, bool bOpen ) const
     {
         EditorPanel* pPanel = findPanelByID( panelID );

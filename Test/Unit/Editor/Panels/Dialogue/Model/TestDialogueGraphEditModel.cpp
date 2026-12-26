@@ -68,9 +68,11 @@ SW_TEST_CASE( DialogueGraphEditModelTest, RemovingAChoiceKeepsTheOtherChoicesLin
     DialogueGraphAsset graph;
     DialogueGraphEditModel::makeDefaultGraph( graph );
     DialogueAssetNode& choiceNode = graph._listNode[2];
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( choiceNode._listChoice.size() ) );
+    choiceNode._listChoice[1] = "Stays";
     DialogueGraphEditModel::removeChoice( graph, silent._recorder, choiceNode, 0 );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( choiceNode._listChoice.size() ) );
-    SW_EXPECT_TRUE( choiceNode._listChoice[0] == "Could you give me some supplies first?" );
+    SW_EXPECT_TRUE( choiceNode._listChoice[0] == "Stays" );
     SW_EXPECT_EQUAL( 4u, static_cast<uint32>( graph._listLink.size() ) );
     const uint32 firstPin = DialogueGraphAsset::encodeChoicePin( 3, 0 );
     uint32       count    = 0;

@@ -5,6 +5,7 @@
      (Editor.SpriteLibraryOwnLabelCount 1 → 2, LabelU 0 → 0.5) → Undo 단추로 1, Redo 단추로 다시 2.
   ② 아틀라스 픽셀 크기가 없는 라이브러리에 픽셀 테두리를 적으면 로더가 거절한다(SpriteLibrary.BorderNeedsAtlasSize 하나).
   ③ 라벨을 더하면 셋이고, 빼면 다시 둘이다.
+  ③-2 물려받기만 한 라벨도 뺄 수 있다: 덮어쓴 Run 을 빼면 부모의 값으로 돌아가고(적은 것 2 → 1, 라벨은 둘 그대로), 한 번 더 빼면 이 파일에서 사라진다(라벨 2 → 1). Undo 두 번으로 돌아온다.
   ④ 저장하면 런타임 로더로 검증한다(Editor.SpriteLibraryValidation = Passed). 글 붙잡기 → 디스크에서 다시 읽기 → 고친 값 그대로 → 다시 저장 → 같은 바이트.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/sprite_library_edit.scenario.xml -unattended
 -->
@@ -59,6 +60,23 @@
 	<EditorClick mark="spriteLibrary.removeLabel"/>
 	<WaitUntil watch="Editor.SpriteLibraryLabelCount" equals="2" timeoutFrames="60"/>
 	<Expect watch="Editor.SpriteLibraryOwnLabelCount" equals="2"/>
+
+	<!-- ③-2 물려받은 라벨 빼기 -->
+	<EditorClick mark="spriteLibrary.item.1"/>
+	<EditorWaitStable/>
+	<EditorClick mark="spriteLibrary.removeLabel"/>
+	<WaitUntil watch="Editor.SpriteLibraryOwnLabelCount" equals="1" timeoutFrames="60"/>
+	<Expect watch="Editor.SpriteLibraryLabelCount" equals="2"/>
+	<EditorWaitStable/>
+	<EditorClick mark="spriteLibrary.removeLabel"/>
+	<WaitUntil watch="Editor.SpriteLibraryLabelCount" equals="1" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="spriteLibrary.undo"/>
+	<WaitUntil watch="Editor.SpriteLibraryLabelCount" equals="2" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="spriteLibrary.undo"/>
+	<WaitUntil watch="Editor.SpriteLibraryOwnLabelCount" equals="2" timeoutFrames="60"/>
+	<EditorWaitStable/>
 
 	<!-- ④ 저장 왕복 -->
 	<DevCommand line="panel.saveDocument sprite_library"/>

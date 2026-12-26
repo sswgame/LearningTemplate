@@ -59,7 +59,8 @@ namespace sw
             {
                 if ( findLeftFlow() == nullptr )
                     return false;
-                outValue = static_cast<float64>( MemoryProfiler::getHeapBytes() );
+                const MemoryProfiler* const pProfiler = game::findSubsystem<MemoryProfiler>();
+                outValue                              = static_cast<float64>( pProfiler != nullptr ? pProfiler->getLiveAllocatedBytes() : MemoryProfiler::getPlatformHeapBytes() );
                 return true;
             }
         };

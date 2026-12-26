@@ -15,6 +15,7 @@
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -1162,6 +1163,16 @@ SW_TEST_CASE( MaterialGraphCompilerTest, PackKindsComeFromLibraryData )
     SW_EXPECT_EQUAL( size_t{ 0 }, library.getKindCount() );
     SW_EXPECT_TRUE( MaterialGraphNodeRegistry::find( "TestPackLeak" ) == nullptr );
     SW_EXPECT_TRUE( MaterialGraphNodeRegistry::find( "Add" )->getSourceFile().empty() ); // 엔진 등록은 그대로다
+}
+
+/** @brief [MaterialGraphCompilerTest] 노드 종류 파일은 카탈로그 편집기가 묻는 종류이고, 그 검사(진짜 로더)가 견본을 읽으면서 등록표는 건드리지 않는다 */
+SW_TEST_CASE( MaterialGraphCompilerTest, PackKindFileIsAValidatedCatalog )
+{
+    const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( MaterialGraphTestUtil::kSamplePackKinds );
+    SW_REQUIRE_NOT_NULL( pType );
+    SW_EXPECT_TRUE( pType->_name == MaterialGraphNodeLibraryDef::kAssetType._name );
+    SW_EXPECT_TRUE( AssetTypeRegistry::validateLoad( *pType, AssetID{ MaterialGraphTestUtil::kSamplePackKinds } ) );
+    SW_EXPECT_NULL( MaterialGraphNodeRegistry::find( "HeightTint" ) );
 }
 
 /** @brief [MaterialGraphCompilerTest] 견본 custom_nodes 는 팩 종류 · CustomFunction · Custom 을 함께 쓰고, 같은 파일을 두 노드가 써도 한 번만 붙는다 */

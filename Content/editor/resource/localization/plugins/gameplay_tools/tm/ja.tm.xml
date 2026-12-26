@@ -23,6 +23,7 @@
 		<entry source="Add set" text="セットを追加" />
 		<entry source="Add skill" text="スキルを追加" />
 		<entry source="Add stage" text="ステージを追加" />
+		<entry source="Always" text="常に個別判定" />
 		<entry source="An entry other entries use is not removed. Change those references first."
 		       text="他の項目が使う項目は削除しません。先にその参照を変えてください。" />
 		<entry source="Attributes" text="アトリビュート" />
@@ -30,6 +31,8 @@
 		<entry source="Base" text="基本値" />
 		<entry source="Bounds of zones, post-process volumes and reverb zones (blend radius included)"
 		       text="ゾーン・ポストプロセス・リバーブの各ボリュームの境界ボックス（ブレンド半径を含む）" />
+		<entry source="Budget / min" text="毎分の予算" />
+		<entry source="Budget per minute at the playhead:" text="再生ヘッド位置の毎分予算:" />
 		<entry source="Cancel" text="キャンセル" />
 		<entry source="Choices" text="選択肢" />
 		<entry source="Clear target" text="ターゲットを解除" />
@@ -56,6 +59,7 @@
 		<entry source="Count" text="数" />
 		<entry source="Cue presentations" text="キュー演出" />
 		<entry source="Current" text="現在値" />
+		<entry source="Curve key" text="カーブのキー" />
 		<entry source="Curve of every spline in the scene - drag the control point handles of the selected one (Shapes)"
 		       text="シーンの各スプラインの曲線 - 選択中のスプラインは制御点のハンドルをドラッグ（Shapes）" />
 		<entry source="Default: {hasDefault, select, yes {{value}} other {(none)}}"
@@ -107,6 +111,8 @@
 		<entry source="On hit" text="ヒット時" />
 		<entry source="Open a behavior tree file (*.bt.xml) with Open..."
 		       text="Open... でビヘイビアツリーファイル(*.bt.xml)を開きます" />
+		<entry source="Open a loot table file (*.loot.xml) with Open... to see and edit its drop chances."
+		       text="Open... で戦利品テーブルファイル(*.loot.xml)を開くと、出る確率を見て編集できます。" />
 		<entry source="Open a move catalog (*.moves.xml) with Open... to edit its frame data."
 		       text="Open... で技カタログ(*.moves.xml)を開くとフレームデータを編集できます。" />
 		<entry source="Open a quest file (*.quests.xml) with Open... to edit its stages."
@@ -115,6 +121,8 @@
 		       text="Open... でスケジュールカタログ(*.schedules.xml)を開くと一日のブロックと場所を編集できます。" />
 		<entry source="Open a skill tree file (*.skilltrees.xml) with Open... to edit its skills and prerequisites."
 		       text="Open... でスキルツリーファイル(*.skilltrees.xml)を開くとスキルと前提を編集できます。" />
+		<entry source="Open a spawn table (*.spawns.xml) with Open... to edit its budget curve and start times."
+		       text="Open... でスポーンテーブル(*.spawns.xml)を開くと、予算カーブと開始時刻を編集できます。" />
 		<entry source="Open an area graph (*.areas.xml) with Open... to place its areas and doors."
 		       text="Open... でエリアグラフ(*.areas.xml)を開くと部屋とドアを配置できます。" />
 		<entry source="Opened {path}" text="{path} を開きました" />
@@ -122,6 +130,7 @@
 		<entry source="Owned Tags" text="所有タグ" />
 		<entry source="Phases" text="フェーズ" />
 		<entry source="Pick a move on the left." text="左で技を選んでください。" />
+		<entry source="Pick a table on the left." text="左でテーブルを選んでください。" />
 		<entry source="Pick a zone profile (*.zone.xml) to see its modules."
 		       text="モジュールを見るにはゾーンプロファイル(*.zone.xml)を選んでください。" />
 		<entry source="Pick an NPC, archetype or event on the left."
@@ -168,6 +177,7 @@
 		<entry source="Splines" text="スプライン" />
 		<entry source="Stacks" text="スタック" />
 		<entry source="Startup" text="発生" />
+		<entry source="Table" text="テーブル" />
 		<entry source="Tag" text="タグ" />
 		<entry source="Target object" text="対象オブジェクト" />
 		<entry source="Task" text="タスク" />
@@ -195,6 +205,9 @@
 		<entry source="This move has no hitbox. Add one to give it a hit area."
 		       text="この技にはヒットボックスがありません。追加すると当たり判定ができます。" />
 		<entry source="This skill has no prerequisite." text="このスキルに前提はありません。" />
+		<entry source="This table has no entry." text="このテーブルには項目がありません。" />
+		<entry source="This table spawns at intervals - it does not use a budget."
+		       text="このテーブルは一定間隔で出します。予算は使いません。" />
 		<entry source="Time" text="時刻" />
 		<entry source="To" text="宛先" />
 		<entry source="Total" text="全体" />
@@ -209,6 +222,8 @@
 		<entry source="Uses" text="使うもの" />
 		<entry source="Uses no other entry." text="他の項目を使いません。" />
 		<entry source="Volumes" text="ボリューム境界" />
+		<entry source="Weight or chance, then the chance to drop when the table is rolled once, then the share of one pick."
+		       text="重み(または確率)、テーブルを一度振ったときに出る確率、一回の抽選での割合です。" />
 		<entry source="When" text="条件" />
 		<entry source="Why this activity now" text="今この行動をする理由" />
 		<entry source="Wires" text="ワイヤー" />

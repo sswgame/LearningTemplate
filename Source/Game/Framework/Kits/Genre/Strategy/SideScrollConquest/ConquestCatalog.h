@@ -115,7 +115,7 @@ namespace sw
 
     /** @brief 거점 하나입니다. */
     REFLECT()
-    struct ConquestSiteDef
+    struct SW_KIT_API ConquestSiteDef
     {
         REFLECT_BODY();
 

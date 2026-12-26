@@ -100,6 +100,17 @@ namespace sw::editor
         return true;
     }
 
+    string CatalogPanelBase::captureDocumentText() const
+    {
+        return getCatalogDocument().getText();
+    }
+
+    bool CatalogPanelBase::applyDocumentText( string_view text )
+    {
+        editCatalogDocument().applyText( text ); // 표 · 항목 다시 짓기는 문서의 적용 콜백이 한다
+        return true;
+    }
+
     void CatalogPanelBase::revertToSavedText()
     {
         editCatalogDocument().revert();

@@ -83,8 +83,8 @@ namespace sw
         const vector<VirtualShadowPageDraw>& getPageDraws() const { return _listPageDraw; }
         /** @brief 레벨 @p level 에서 이번 프레임에 그리는 페이지를 모두 덮는 뷰-투영(컬링용)입니다. 그 레벨에 그릴 것이 없으면 false 입니다. */
         [[nodiscard]] bool tryMakeLevelCullViewProj( uint32 level, float4x4& outViewProj ) const;
-        /** @brief 셰이더가 읽는 머리 · 페이지 표 `kElementCount` 원소를 덧붙입니다. @p poolTextureIndex 는 풀의 bindless SRV 번호입니다. */
-        void appendElements( uint32 poolTextureIndex, vector<GPULight>& inoutList ) const;
+        /** @brief 셰이더가 읽는 머리 · 페이지 표 `kElementCount` 원소를 덧붙입니다. */
+        void appendElements( vector<GPULight>& inoutList ) const;
 
         uint32 getResidentPageCount() const { return static_cast<uint32>( _mapSlot.size() ); }
         /** @brief 빛 공간 페이지 (@p pageX, @p pageY) 가 풀에 있는지입니다. */

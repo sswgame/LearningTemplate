@@ -251,7 +251,7 @@ namespace sw
 
     float4 WaterRippleRenderer::makeShaderControl() const
     {
-        return float4{ static_cast<float32>( static_cast<uint32>( _output._srv ) ), kTexelSize, 0.0f, 0.0f };
+        return float4{ kTexelSize, 0.0f, 0.0f, 0.0f };
     }
 
     void WaterRippleRenderer::release( IRHIDevice* pDevice )

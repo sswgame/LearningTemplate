@@ -2,7 +2,7 @@
 <!--
   액션 플랫포머의 사슬 팔(<Hook>): 건 적에게 돌진해 베기, 적을 던져 뒤의 적 맞히기, 적 탄을 걸어 되던지기, 조준 중 감속, 갈고리 지점에 당겨 붙기.
   씬(maps/kit_demos/kit_demo_hook): 바닥 윗면 y 1, 적 x 6(세 방) · 10 · 14 · 24(쏘는 적), 갈고리 지점 (16.5, 5.5). 플레이어와 같은 입력(D 달리기, F 사슬, J 공격, Space 점프)으로만 움직인다.
-  실행: ctest -R Scenario.game.testbed.kit_demo_hook
+  실행: ctest -R Scenario.game.kit_demos.kit_demo_hook
 -->
 <Scenario name="game.kit_demos.kit_demo_hook" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="kitdemo_hook"/>

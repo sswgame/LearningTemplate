@@ -16,6 +16,7 @@
 #include "Core/Container/EnumArray.h"
 
 #include "shared/binding/binding_slots.hlsli"
+#include "shared/binding/engine_texture_roles.hlsli"
 #include "shared/common/batch_data.hlsli"
 #include "shared/common/root_constant_blocks.hlsli"
 #include "shared/effects/vfx_simulate.hlsli"
@@ -31,48 +32,21 @@
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
+#include <limits>
+
 namespace sw
 {
     /**
      * @brief 엔진 텍스처 역할입니다. 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸 하나가 역할 하나이고, 칸 번호가 열거자 순서입니다(`shaderslot::emulated::getSlot`).
      * @details 칸을 이름 문자열로 고르면 실행 식으로 넘긴 이름을 컴파일이 막지 못한다. 열거자로만 고르므로 표에 없는 역할은 쓸 수 없다.
-     *          이름(`g_<이름>Index` 의 `<이름>` · 셰이더 매크로 `SW_EMU_SLOT_<이름>`)은 열거자 이름 그대로이고 반사로 읽는다(`getEnumName`).
+     *          열거자는 셰이더와 함께 읽는 목록 engine_texture_roles.hlsli 가 편다. 역할을 더하는 곳은 그 목록 하나이고, 이름(`g_<이름>Index` 의 `<이름>`)은 열거자 이름 그대로 반사로 읽는다(`getEnumName`).
      */
     ENUM()
     enum class EngineTextureRole : uint8
     {
-        ShadowMap,            ///< 그림자 깊이
-        SourceColor,          ///< 패스가 가공할 컬러(직전 패스의 출력)
-        GBufferAlbedo,        ///< G버퍼 알베도
-        AmbientOcclusion,     ///< SSAO 결과(AOColor). 없으면 kInvalidIndex — AO 1
-        SceneColorCopy,       ///< 반투명 앞에 떠 둔 장면 색 사본 — 반투명 패스가 선언했을 때만(water.hlsl 굴절)
-        SceneDepthCopy,       ///< 반투명 앞에 떠 둔 장면 깊이 사본(R32 실수) — 반투명 패스가 선언했을 때만(water.hlsl 두께)
-        GBufferNormal,        ///< G버퍼 노멀
-        BloomBright,          ///< 반해상도 블룸 밝은 부분(BloomDownsample 출력). 없으면 원본에서 직접 구한다
-        SceneDepth,           ///< 씬 깊이
-        GBufferMaterial,      ///< G버퍼 머티리얼 칸(금속도 · 거칠기) — 디퍼드 조명(PassTexture::loadGbufferMaterial)
-        LightCookieAtlas,     ///< 빛 쿠키 아틀라스(2D · 3D 빛 공용) — 쿠키를 쓴 빛이 있는 프레임에만
-        AutoExposure,         ///< 자동 노출의 이번 EV(1x1 R32) — 톤맵하는 패스에만(post_grade.hlsli). 없으면 EV 0
-        Velocity,             ///< 화면 속도(SceneVelocity, R16G16 실수) — TAA · 모션 블러가 선언했을 때만
-        Distortion,           ///< 화면 왜곡 오프셋(SceneDistortion, R16G16 실수) — 왜곡 적용 패스가 선언했을 때만
-        ColorGradingLUT,      ///< 컬러 그레이딩 LUT(가로 N² × 세로 N 띠, PostProcessSettings::_colorGradingLUT) — 톤맵하는 패스에, 읽힌 LUT 가 있는 뷰만
-        BloomDirtMask,        ///< 블룸 먼지 마스크(PostProcessSettings::_bloomDirtMask) — 블룸을 더하는 패스에, 읽힌 마스크가 있는 뷰만
-        ContactShadow,        ///< 접촉 그림자 마스크(ContactShadow 패스 출력, 채널 넷 = 빛 넷) — 조명 · 포워드 불투명이 선언했을 때만. 없으면 1(가림 없음)
-        GBufferCustomData,    ///< G버퍼 사용자 칸(셰이딩 모델 번호마다의 값) — 디퍼드 조명(PassTexture::sampleGbufferCustomData)
-        SurfaceDeform,        ///< 표면 변형 층의 높이 텍스처(SurfaceDeformSubsystem, 창은 g_SurfaceDeformParams) — 씬 지오메트리 패스에, 찍은 적이 있는 씬만. 지면 · 지형은 정점 단계, 물은 픽셀 단계가 읽는다
-        LocalShadowMap,       ///< 점광 · 스폿 그림자 아틀라스(방향광 ShadowMap 과 다른 텍스처 — 감사 RN-4). 그림자 캐시 복원 드로우 동안은 캐시 층
-        ColorGradingLUTBlend, ///< 겹친 볼륨이 섞는 둘째 컬러 그레이딩 LUT(PostProcessSettings::_colorGradingLUTBlend) — 톤맵하는 패스에, 두 LUT 가 다 읽힌 뷰만
-        VelocityNeighborMax,  ///< 모션 블러 이웃 최대 속도(MotionBlurNeighborMax 출력, 16² 픽셀 타일) — 모션 블러가 선언했을 때만
-        DBufferA,             ///< DBuffer 데칼 색(rgb 덮인 색, a 남은 비율, Decal 패스 출력). 베이스 패스(G버퍼 · 포워드 불투명)가 선언했고 이번 뷰에 데칼이 있을 때만
-        DBufferB,             ///< DBuffer 데칼 노멀(rgb 덮인 월드 노멀 × 0.5 + 0.5, a 남은 비율)
-        DBufferC,             ///< DBuffer 데칼 거칠기 · 금속도(r · g 덮인 값, a 남은 비율)
-        SkyClouds,            ///< 볼륨 구름(VolumetricClouds 출력, 저해상도, 산란 rgb · 불투명도 a). 스카이 패스가 선언했고 이번 뷰에 볼륨 구름이 있을 때만
-        RainOcclusion,        ///< 비 가림 맵의 깊이(FrameRainOcclusion) — 젖는 표면(지형 · 환경 표면 · 변형 지면 · 물)이 읽는다. 씬이 켜고 날씨가 있는 프레임만(웹은 읽지 않는다)
-        SkyTransmittance,     ///< 대기 전달률 LUT(SkyTransmittanceLUT 패스 출력) — 다중 산란 · 하늘 보기 · 공중 원근 LUT 패스와 스카이 패스(해 원반 · 평면 구름)가 읽는다. 대기 모드인 뷰만
-        SkyView,              ///< 하늘 보기 LUT(SkyViewLUT 패스 출력, 해 방위 기준 위도 · 경도) — 스카이 패스가 읽는다. 대기 모드인 뷰만
-        SkyAerialPerspective, ///< 공중 원근 LUT(SkyAerialPerspective 패스 출력, 깊이 조각을 가로로 이은 2D) — 안개 패스가 읽는다. 대기 모드인 뷰만
-        CloudShadow,          ///< 구름 그림자 맵(CloudShadow 패스 출력, 해 쪽 전달률) — 조명 · 포워드 불투명이 방향광에 곱한다. 볼륨 구름이 있고 gv_cloudShadows 가 켠 뷰만(웹은 읽지 않는다)
-        FogVolume,            ///< 볼륨 안개의 누적 froxel(VolumetricFogIntegrate 출력) — 안개 패스가 선언했고 이번 뷰에 볼륨 안개 패스가 돌았을 때만
+#define SW_ENGINE_TEXTURE_ROLE_ENUMERATOR( role, slot ) role,
+        SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_ROLE_ENUMERATOR )
+#undef SW_ENGINE_TEXTURE_ROLE_ENUMERATOR
         Count,
         /// 역할 없음(첨부 · 기록 칸이 비었다). 칸 번호가 0 부터 열거자 순서라 0 을 비울 수 없어 칸 밖(Count 뒤)에 둔다. `getSlot` 에 넘기지 않는다.
         Invalid = 0xFF,
@@ -156,7 +130,6 @@ namespace sw
         PreviousInstanceWorlds, ///< t15. 인스턴스마다의 지난 월드 행렬
         Decals,                 ///< decal.hlsl 패스 SRV. 원소 DecalData(decal_data.hlsli)
         LocalFogVolumes,        ///< volumetric_fog.hlsl 패스 SRV. 원소 LocalFogVolumeData(local_fog_volume_data.hlsli)
-        WaterRipple,            ///< t2. 물 잔물결 층의 최신 상태(water/water_ripple.hlsli). 에뮬 백엔드의 물 픽셀만 읽는다
         Count,
     };
 
@@ -222,7 +195,7 @@ namespace sw
         FogVolumeTemporal,     ///< 볼륨 안개 froxel 패스의 (기록 비율, 그림자 표본 수, 지역 안개 볼륨 수, 연막 구멍 수). 기록이 없으면 비율 0(`FrameFog::makeTemporalParams`)
         SurfaceDeformParams,   ///< 표면 변형 층의 창(`SurfaceDeformBinding::_params`). 지면 · 지형의 정점 셰이더와 그림자 패스가 같은 값을 읽는다
         WaterRippleParams,     ///< 물 잔물결 층의 창(`WaterRippleRenderer::makeShaderParams`). 층이 없으면 0 이고 물 셰이더가 읽지 않는다
-        WaterRippleControl,    ///< 물 잔물결 층의 상태 텍스처 번호 · 텍셀 크기(`WaterRippleRenderer::makeShaderControl`)
+        WaterRippleControl,    ///< 물 잔물결 층의 텍셀 크기(`WaterRippleRenderer::makeShaderControl`)
         MaterialGlobalWeather, ///< 전역 머티리얼 값(`MaterialGlobals`)
         MaterialGlobalRain,
         MaterialGlobalEnvironment,
@@ -331,7 +304,7 @@ namespace sw
     namespace shaderslot
     {
         /**
-         * @brief 열거자마다 `<앞말><열거자 값>` 인 셰이더 선언 이름 표입니다(`g_SwEngineTex0` …). 셰이더가 칸 번호로 짓는 선언(`SW_DECLARE_ENGINE_TEXTURE` 등)과 같은 꼴이다.
+         * @brief 열거자마다 `<앞말><열거자 값>` 인 셰이더 선언 이름 표입니다(`g_SwMaterialTex0` …). 셰이더가 칸 번호로 짓는 선언(`SW_DECLARE_TEXTURE2D( g_SwMaterialTex0, … )` 등)과 같은 꼴이다.
          * @details 컴파일 타임에 채워 상수 문맥(매개변수 표)에서도 읽는다. 이름이 칸을 넘으면 상수 평가가 실패해 컴파일이 멈춘다.
          */
         template <typename E>
@@ -394,11 +367,12 @@ namespace sw
         // 2) SRV(t#, space0): 네 백엔드 공통 슬롯
         // ------------------------------------------------------------------------------
         /**
-         * @brief 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸 레지스터 t32..t63 입니다 — 역할 하나가 칸 하나(`EngineTextureRole` 의 순서)입니다.
+         * @brief 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸 레지스터 t32.. 입니다 — 역할 하나가 칸 하나(`EngineTextureRole` 의 순서)입니다.
          * @details GL 텍스처 유닛은 레지스터 번호 그대로다(머티리얼 칸과 같은 규칙 — 유닛 t32..). DX12 · Vulkan 은 선언하지 않는다.
          */
         inline constexpr uint32 kEngineTexture0     = SW_SLOT_ENGINE_TEX0;
-        inline constexpr uint32 kEngineTextureCount = SW_ENGINE_TEXTURE_COUNT;
+        inline constexpr uint32 kEngineTextureCount = static_cast<uint32>( kEnumCount<EngineTextureRole> );
+        static_assert( kEngineTextureCount <= std::numeric_limits<uint64>::digits, "역할 집합(FrameRecorder · RenderPassInputSignature · 쿠커의 역할 비트)은 uint64 하나다" );
         /**
          * @brief 엔진 텍스처 칸(풀스크린 입력, G버퍼, 깊이, 그림자 맵 …)을 읽는 샘플러(SW_SAMPLER_*)입니다. 선형 필터와 클램프 주소를 씁니다.
          * @details 네이티브 bindless(DX12, Vulkan)와 DX11(정적 세트)은 셰이더가 이 번호로 고르고, 결합 샘플러뿐인 GL 은 엔진이 엔진 텍스처 유닛에
@@ -467,8 +441,6 @@ namespace sw
         inline constexpr uint32 kPassBuffer = SW_SLOT_PASS_SRV;
         /// @brief 입자 순서 목록(particle.hlsl 의 g_SwParticleOrder)입니다. 비어 있던 t0..t3 의 칸이라 띠(t4..)와 겹치지 않는다.
         inline constexpr uint32 kParticleOrderBuffer = SW_SLOT_PARTICLE_ORDER_SRV;
-        /// @brief 물 잔물결 층의 최신 상태(water/water_ripple.hlsli 의 g_SwWaterRipple)입니다. 에뮬 백엔드의 물 픽셀이 텍스처 대신 읽는다.
-        inline constexpr uint32 kWaterRippleBuffer = SW_SLOT_WATER_RIPPLE_SRV;
         /**
          * @brief 지금 뷰의 라이트 그리드(g_SwLightGrid, `uint` 단어 배열)입니다. 뷰마다의 그리드가 이어 붙어 있고 PassCB `g_SwLightGridBase` 가 첫 단어입니다.
          * @details CPU 생산자(`LightGrid`)는 동적 버퍼로, GPU 생산자(light_grid.hlsl)는 기본 힙 UAV 버퍼로 같은 슬롯에 바인딩한다. 셰이더는 생산자를 모른다.
@@ -547,9 +519,8 @@ namespace sw
         inline constexpr uint32 kPassFlagSkipPost       = SW_PASS_FLAG_SKIP_POST;
         inline constexpr uint32 kPassFlagSkipTonemap    = SW_PASS_FLAG_SKIP_TONEMAP;
         inline constexpr uint32 kPassFlagPointUpscale   = SW_PASS_FLAG_POINT_UPSCALE;
-        inline constexpr uint32 kPassFlagOutputSpace    = SW_PASS_FLAG_OUTPUT_SPACE;  ///< 패스가 출력 해상도 공간에 그린다(`FrameRecorder::beginColorPassMrt` 가 타깃마다 정한다)
-        inline constexpr uint32 kPassFlagFXAA           = SW_PASS_FLAG_FXAA;          ///< 뷰가 FXAA 를 건다(`RenderFrameSettings::resolveAntiAliasing`)
-        inline constexpr uint32 kPassFlagShadowMoment   = SW_PASS_FLAG_SHADOW_MOMENT; ///< ShadowMap 칸에 모멘트 맵이 걸렸다(`FrameRecorder::registerPassTexture` 가 첨부의 형식으로 정한다)
+        inline constexpr uint32 kPassFlagOutputSpace    = SW_PASS_FLAG_OUTPUT_SPACE; ///< 패스가 출력 해상도 공간에 그린다(`FrameRecorder::beginColorPassMrt` 가 타깃마다 정한다)
+        inline constexpr uint32 kPassFlagFXAA           = SW_PASS_FLAG_FXAA;         ///< 뷰가 FXAA 를 건다(`RenderFrameSettings::resolveAntiAliasing`)
         /// @brief 2D 그림자 가림막 토막 원소의 종류입니다. 빛 종류가 아니라서(레지스트리 슬롯이 없다) `kLightTypeCount` 밖에 있습니다.
         inline constexpr uint32 kLightTypeShadow2D = SW_LIGHT_TYPE_SHADOW2D;
         /// @brief 라이트 프로브 볼륨 원소의 종류입니다. 빛 종류가 아니라서 `kLightTypeCount` 밖이고, 라이트 그리드는 경계 구로 클러스터에 넣습니다.
@@ -716,9 +687,9 @@ namespace sw
         /// @brief OpenGL SSBO 번호입니다. u# 는 t# 와 겹치지 않게 SW_GL_UAV_BINDING0 부터 셉니다(DXC -fvk-u-shift 값이기도 합니다).
         namespace gl
         {
-            inline constexpr uint32 kUAVBinding0      = SW_GL_UAV_BINDING0;
-            inline constexpr uint32 kImageUnit0       = SW_GL_IMAGE_UNIT0; ///< 컴퓨트 RW 텍스처 u5..u7이 이미지 유닛 0..2 에 대응한다.
-            inline constexpr uint32 kTextureUnitLimit = 64;                ///< GL 백엔드가 묶고 추적하는 텍스처 유닛 수(유닛 = 레지스터 — 엔진 칸 끝이 이 안이어야 한다)
+            inline constexpr uint32 kUAVBinding0          = SW_GL_UAV_BINDING0;
+            inline constexpr uint32 kImageUnit0           = SW_GL_IMAGE_UNIT0; ///< 컴퓨트 RW 텍스처 u5..u7이 이미지 유닛 0..2 에 대응한다.
+            inline constexpr uint32 kMinCombinedUnitCount = 80;                ///< 모든 GL 4 드라이버가 주는 GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS 의 최솟값(단계 다섯 × 16). 엔진 칸 끝이 이 안이면 어느 드라이버에서도 묶인다
 
             /// @brief 결합 샘플러를 쓰는 유닛 번호의 끝(머티리얼 t16..t31 · 엔진 t32..)입니다. GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS 가 이 이상이어야 한다.
             inline constexpr uint32 kCombinedTextureUnitCount = kEngineTexture0 + kEngineTextureCount;
@@ -736,7 +707,7 @@ namespace sw
     #error "Config/Build/CookContract.json: the OpenGL row needs stage_texture_unit_limit (the GL fragment texture unit budget)"
 #endif
             inline constexpr uint32 kFragmentTextureUnitBudget = SW_STAGE_TEXTURE_UNIT_LIMIT_OpenGL;
-            static_assert( kMaterialTextureCount <= kFragmentTextureUnitBudget && kCombinedTextureUnitCount <= kTextureUnitLimit, "GL 텍스처 유닛 예산이 칸 계약보다 작다" );
+            static_assert( kMaterialTextureCount <= kFragmentTextureUnitBudget && kCombinedTextureUnitCount <= kMinCombinedUnitCount, "GL 텍스처 유닛 예산이 칸 계약보다 작다" );
 
             /** @brief 드라이버 한도가 모자란 쪽입니다. */
             ENUM()
@@ -761,17 +732,17 @@ namespace sw
         /**
          * @brief WebGPU 바인드 그룹 0 의 번호입니다. binding = 레지스터 종류별 시프트 + 번호(DXC -fvk-b/t/s/u-shift 와 같은 값)이고 그룹은 하나다.
          * @details 셰이더는 이 값을 읽지 않는다 — DXC 인자(ShaderCompiler)와 백엔드의 바인드 그룹(WebGPURHICommandContext)과 리플렉션의 번호 되돌림(ShaderReflectionData)만 쓴다.
-         *          t 띠가 엔진 텍스처 칸(t32..t63)까지 가므로 t 폭이 가장 넓다. 샘플러가 따로 있다 — WGSL 은 텍스처 · 샘플러를 나눠 받는다(DX11 과 같은 모양, GL 의 결합 샘플러가 아니다).
+         *          t 띠가 엔진 텍스처 칸(t32..)까지 가므로 t 폭이 가장 넓다(DX11 의 단계 SRV 칸 수 128 과 같다). 값은 셰이더 도구 지문에 섞는다(`ShaderCompiler::getToolchainDigest`). 샘플러가 따로 있다 — WGSL 은 텍스처 · 샘플러를 나눠 받는다(DX11 과 같은 모양, GL 의 결합 샘플러가 아니다).
          */
         namespace wgpu
         {
             inline constexpr uint32 kBShift    = 0;
             inline constexpr uint32 kBRange    = 16;
             inline constexpr uint32 kTShift    = 64;
-            inline constexpr uint32 kTRange    = 64;
-            inline constexpr uint32 kSShift    = 128;
+            inline constexpr uint32 kTRange    = 128;
+            inline constexpr uint32 kSShift    = 192;
             inline constexpr uint32 kSRange    = 32;
-            inline constexpr uint32 kUShift    = 160;
+            inline constexpr uint32 kUShift    = 224;
             inline constexpr uint32 kURange    = 32;
             inline constexpr uint32 kGroupSize = kUShift + kURange; ///< 바인딩 번호의 끝(그룹 하나 — WebGPU 기본 한도 maxBindingsPerBindGroup 1000 안)
             static_assert( kBShift + kBRange <= kTShift && kTShift + kTRange <= kSShift && kSShift + kSRange <= kUShift, "WebGPU 시프트 띠가 겹친다" );
@@ -781,7 +752,7 @@ namespace sw
             /**
              * @brief 셰이더 단계 하나가 선언해도 되는 샘플 텍스처 수 — 장치가 어댑터에 요구하는 maxSampledTexturesPerShaderStage 의 하한입니다.
              * @details 값은 Config/Build/CookContract.json 의 WebGPU stage_texture_unit_limit 하나다(WebGPU 명세의 기본 한도 16 — 모든 어댑터가 준다).
-             *          칸 에뮬 전체(머티리얼 16 + 엔진 32)는 이보다 커서 셰이더가 쓰는 칸만 남는 것이 전제다 — 쿠킹의 계약 검사가 넘는 바이너리를
+             *          칸 에뮬 전체(머티리얼 칸 + 엔진 칸)는 이보다 커서 셰이더가 쓰는 칸만 남는 것이 전제다 — 쿠킹의 계약 검사가 넘는 바이너리를
              *          오류로 멈추고(ShaderBindingValidator), 장치 생성이 한도가 이보다 작은 어댑터를 거절한다(WebGPURHIDevice). GL 의 kFragmentTextureUnitBudget 과 같은 모양이다.
              */
 #if !defined( SW_STAGE_TEXTURE_UNIT_LIMIT_WebGPU )
@@ -972,7 +943,7 @@ namespace sw
             {                  EngineConstant::SwMaterialTime,                    { "g_SwMaterialTime", EngineConstantBuffer::Pass }},
         } );
 
-        /** @brief 엔진 구조 버퍼의 셰이더 선언 이름입니다(binding.hlsli · lighting.hlsli · decal.hlsl · volumetric_fog.hlsl · water_ripple.hlsli). 굽기 검사의 예약 목록, 렌더러의 등록 키, PassCB 번호 칸(`BindlessIndexField`)이 함께 읽는다. */
+        /** @brief 엔진 구조 버퍼의 셰이더 선언 이름입니다(binding.hlsli · lighting.hlsli · decal.hlsl · volumetric_fog.hlsl). 굽기 검사의 예약 목록, 렌더러의 등록 키, PassCB 번호 칸(`BindlessIndexField`)이 함께 읽는다. */
         inline constexpr EnumArray<EngineStructuredBuffer, const utf8*> kEngineStructuredBufferNames = EnumArray<EngineStructuredBuffer, const utf8*>::makeKeyed( {
             {             EngineStructuredBuffer::Instances,          "g_SwInstances"},
             {             EngineStructuredBuffer::Materials,          "g_SwMaterials"},
@@ -988,7 +959,6 @@ namespace sw
             {EngineStructuredBuffer::PreviousInstanceWorlds, "g_SwPrevInstanceWorlds"},
             {                EngineStructuredBuffer::Decals,             "g_SwDecals"},
             {       EngineStructuredBuffer::LocalFogVolumes,    "g_SwLocalFogVolumes"},
-            {           EngineStructuredBuffer::WaterRipple,        "g_SwWaterRipple"},
         } );
 
         /// @brief 엔진 예약 리소스 이름입니다. binding.hlsli 와 gpu_cull.hlsl 의 선언과 같아야 합니다(계약 검증 키). 엔진 구조 버퍼는 `kEngineStructuredBufferNames` 에 있다.
@@ -1131,11 +1101,12 @@ namespace sw
         }
 
         // 계약의 내부 일관성을 검사한다. 값을 바꾸면 여기서 먼저 걸린다.
-        static_assert( kInstanceBuffer == 4, "t0..t3 은 띠 밖(t2 물 잔물결 · t3 입자 순서)이고 띠는 인스턴스 버퍼 t4 부터다 — 띠를 내리면 DX12 테이블 · Vulkan 범위 · GL SSBO 번호가 함께 움직인다" );
+        static_assert( kInstanceBuffer == 4, "t0..t3 은 띠 밖(t3 입자 순서)이고 띠는 인스턴스 버퍼 t4 부터다 — 띠를 내리면 DX12 테이블 · Vulkan 범위 · GL SSBO 번호가 함께 움직인다" );
         static_assert( kEngineTexture0 >= kMaterialTexture0 + kMaterialTextureCount && kEngineTexture0 >= vk::kRangeSize,
                        "엔진 텍스처 칸(에뮬)은 t 띠 · 머티리얼 칸 위다 — DX11 SRV 128 칸 안이고, GL 은 유닛을 칸 번호로 옮긴다" );
-        static_assert( SW_SLOT_ENGINE_TEX31 == SW_SLOT_ENGINE_TEX0 + 31 && kEngineTextureCount == 32 && kEngineTexture0 + kEngineTextureCount <= gl::kTextureUnitLimit,
-                       "엔진 텍스처 칸은 연속 32 칸이다. GL 텍스처 유닛은 머티리얼 칸처럼 레지스터 번호 그대로(t32..)라 GL 백엔드가 유닛 64 개 안에서 묶는다 (binding.hlsli 의 선언과 같다)" );
+#define SW_ENGINE_TEXTURE_SLOT_ASSERT( role, slot ) static_assert( slot == kEngineTexture0 + static_cast<uint32>( EngineTextureRole::role ), "engine_texture_roles.hlsli 의 칸은 t32 부터 줄 차례로 빈틈없이 이어진다" );
+        SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_SLOT_ASSERT )
+#undef SW_ENGINE_TEXTURE_SLOT_ASSERT
         static_assert( kMaterialTexture0 == vk::kRangeSize && kSRVSlotCount <= kMaterialTexture0,
                        "머티리얼 텍스처 슬롯(에뮬)은 Vulkan t 밴드 바로 뒤에 둔다 — DX12 테이블 · Vulkan t 밴드 밖이고 SRV 띠가 자라도 겹치지 않는다" );
         static_assert( SW_SLOT_MATERIAL_TEX1 == SW_SLOT_MATERIAL_TEX0 + 1 && SW_SLOT_MATERIAL_TEX2 == SW_SLOT_MATERIAL_TEX0 + 2 &&
@@ -1179,19 +1150,13 @@ namespace sw
          * @brief 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸입니다 — `EngineTextureRole` 이 유일한 원본이고, 역할 하나가 칸 하나입니다(칸 번호 = 열거자 순서).
          * @details 이름은 `g_<이름>Index` 의 `<이름>` 이고 열거자 이름(`getEnumName`)이다(역할 이름 `getEngineTextureRoleName` 과 렌더러가 선언 밖에서 거는 쿠키 · 노출).
          *          칸을 나눠 쓰지 않으므로 한 패스가 어떤 역할을 함께 읽어도 겹치지 않는다(언리얼 D3D11 RHI 가 셰이더 매개변수마다 레지스터를 두는 것과 같다).
-         *          셰이더 컴파일러가 항목마다 `SW_EMU_SLOT_<이름>=<칸>` 과 `SW_ENGINE_TEXTURE_INDEX_<칸>=g_<이름>Index` 매크로를 모든 컴파일에 넣는다
-         *          (`ShaderCompiler::appendEngineDefines`). `binding.hlsli` 는 둘째 매크로로 PassCB 의 `uint g_<이름>Index` 필드(네 백엔드)와
-         *          에뮬의 `Bindless::emulatedSlot` 비교를 칸 번호로 펼친다 — 셰이더에 손으로 맞춘 둘째 표가 없어, 셰이더가 읽을 수 있는 엔진 텍스처
+         *          셰이더는 같은 목록(engine_texture_roles.hlsli)으로 PassCB 의 `uint g_<이름>Index` 필드(네 백엔드) · 칸 상수 `SW_EMU_SLOT_<이름>` ·
+         *          에뮬의 텍스처 선언과 칸 분기를 편다 — 손으로 맞춘 둘째 표가 없어, 셰이더가 읽을 수 있는 엔진 텍스처
          *          인덱스는 곧 이 열거의 항목이다(언리얼 셰이더 매개변수 구조체처럼 한 정의에서 두 쪽이 나온다). 그래서 에뮬의 자홍(`kUnmappedEngineTextureColor`)은
          *          표 밖 값(루트 상수 등)을 `Bindless::sampleIndex` 에 넘긴 셰이더에서만 날 수 있다. 실행의 바인딩(`FrameRecorder::bindEngineTextures`)도 이 열거를 돈다.
          */
         namespace emulated
         {
-            inline constexpr const utf8* kSlotMacroPrefix  = "SW_EMU_SLOT_";
-            inline constexpr const utf8* kIndexMacroPrefix = "SW_ENGINE_TEXTURE_INDEX_"; ///< 뒤에 칸 번호가 붙고 값은 `g_<이름>Index` 다(PassCB 필드 이름).
-
-            static_assert( kEnumCount<EngineTextureRole> == kEngineTextureCount, "엔진 텍스처 역할 수와 칸 수(SW_ENGINE_TEXTURE_COUNT)가 다르다" );
-
             /** @brief 역할의 HLSL 레지스터(t#)입니다. */
             [[nodiscard]] constexpr uint32 getSlot( EngineTextureRole role )
             {
@@ -1215,10 +1180,12 @@ namespace sw
                 return kRWTextureNames[slot];
             }
             /**
-             * @brief 엔진 텍스처 칸의 셰이더 선언 이름입니다(common.hlsli `SW_DECLARE_ENGINE_TEXTURE` 가 칸 번호로 짓는 `g_SwEngineTex<n>`). 역할 하나가 칸 하나라 역할로 고른다.
+             * @brief 엔진 텍스처 칸의 셰이더 선언 이름 `g_SwEngineTex<역할>` 입니다(common.hlsli `SW_DECLARE_ENGINE_TEXTURE` 와 같은 꼴).
              * @details 쿠킹의 계약 검사(ShaderBindingValidator)가 이 표로 예약 자리를 만들고, 그 자리를 표에 없는 이름이 차지하면 오류로 멈춘다(셰이더 쪽 이름이 바뀌면 거기서 걸린다).
              */
-            inline constexpr NumberedNameTable<EngineTextureRole> kEngineTextureSlotNames = NumberedNameTable<EngineTextureRole>::make( "g_SwEngineTex" );
+#define SW_ENGINE_TEXTURE_SLOT_NAME( role, slot ) { EngineTextureRole::role, "g_SwEngineTex" #role },
+            inline constexpr EnumArray<EngineTextureRole, const utf8*> kEngineTextureSlotNames = EnumArray<EngineTextureRole, const utf8*>::makeKeyed( { SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_SLOT_NAME ) } );
+#undef SW_ENGINE_TEXTURE_SLOT_NAME
 
             /** @brief 머티리얼 텍스처 칸의 셰이더 선언 이름입니다(binding_texture.hlsli 의 `SW_DECLARE_TEXTURE2D( g_SwMaterialTex<n>, SW_SLOT_MATERIAL_TEX<n> )` 16 줄). */
             inline constexpr NumberedNameTable<MaterialTextureSlot> kMaterialTextureNames = NumberedNameTable<MaterialTextureSlot>::make( "g_SwMaterialTex" );
@@ -1234,7 +1201,7 @@ namespace sw
         /**
          * @brief 엔진 상수 버퍼의 bindless 번호 칸 하나의 선언입니다. 패스가 값을 넣지 않으면 바인더가 프레임 레지스트리에서 찾은 번호를 쓴다(출처에 맞는 열거자 `_ordinal` 로 찾는다).
          * @details 칸은 엔진 텍스처 역할(`EngineTextureRole`)과 엔진 구조 버퍼(`kEngineStructuredBufferNames`)마다 하나씩이고, 이 두 표에 없는 필드는 대상이 아니다.
-         *          셰이더는 필드를 컴파일러가 같은 표로 넣는 매크로(`SW_ENGINE_TEXTURE_INDEX_<칸>` · `SW_ENGINE_BUFFER_INDEX_<선언 이름>`)로만 선언해 이름이 표와 어긋나지 않는다.
+         *          셰이더는 텍스처 필드를 역할 목록(engine_texture_roles.hlsli)으로, 버퍼 필드를 컴파일러가 이 표로 넣는 매크로(`SW_ENGINE_BUFFER_INDEX_<선언 이름>`)로만 선언해 이름이 표와 어긋나지 않는다.
          *          표 밖 필드를 엔진 버퍼에 두면 채우는 쪽이 없어 굽기 검사(`validateEngineConstants`)가 멈춘다. 언리얼 `SHADER_PARAMETER_*` 처럼 C++ 선언이 칸을 정한다.
          *          셰이더 형식(`typedef uint BindlessIndex`)으로 가르지 않는 까닭: FXC · DXC 리플렉션은 형식 이름을 성분 형식에서 다시 지어 `uint` 만 남기고(DXC
          *          `CShaderReflectionType::Initialize`), SPIR-V 스칼라 형식에는 이름이 없다. 구조체로 감싸면 cbuffer 16 바이트 경계로 배치가 바뀐다.
@@ -1257,7 +1224,7 @@ namespace sw
             uint32 _ordinal{ 0 };
         };
 
-        /// @brief 텍스처 번호 칸 이름은 `<앞말><키><뒷말>`, 구조 버퍼 번호 칸 이름은 `<선언 이름><뒷말>` 이다. 매크로 값을 짓는 쪽(`ShaderCompiler::appendEngineDefines`)과 대조하는 쪽(`BindlessIndexField::tryParse`)이 함께 읽는다.
+        /// @brief 텍스처 번호 칸 이름은 `<앞말><키><뒷말>`, 구조 버퍼 번호 칸 이름은 `<선언 이름><뒷말>` 이다. 구조 버퍼 매크로 값을 짓는 쪽(`ShaderCompiler::appendEngineDefines`)과 대조하는 쪽(`BindlessIndexField::tryParse`)이 함께 읽는다.
         inline constexpr string_view kBindlessIndexFieldPrefix = "g_";
         inline constexpr string_view kBindlessIndexFieldSuffix = "Index";
         /// @brief 구조 버퍼 번호 칸의 매크로 이름 앞말입니다. 뒤에 선언 이름이 그대로 붙는다(`SW_ENGINE_BUFFER_INDEX_g_SwInstances` 의 값은 `g_SwInstancesIndex`). 선언 이름을 다듬은 별칭을 두지 않는다.

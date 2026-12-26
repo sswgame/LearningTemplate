@@ -26,6 +26,7 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/SocialResponseComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Law/IWantedLevelSource.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawState.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
@@ -295,5 +296,8 @@ namespace sw
         PROPERTY( Transient )
         uint8                  _bPossessDirty : 1; ///< 불러온 주인공의 폰에 조종자를 다시 빙의시켜야 한다
         [[maybe_unused]] uint8 _reserved      : 5;
+
+        PROPERTY( Interface = IWantedLevelSource )
+        WantedLevelPort<WesternGameModeComponent> _wantedLevelPort{ *this };
     };
 } // namespace sw

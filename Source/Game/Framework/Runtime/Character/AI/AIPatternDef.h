@@ -75,7 +75,7 @@ namespace sw
         vector<AIPatternPhaseDef> _listPhase{}; ///< 자식 `<Phase>`, `below` 가 큰 것부터 적는다
 
         /**
-         * @brief `<Pattern>` 원소 하나를 읽습니다. 상태가 없거나 상태 id 가 겹치거나 단계의 차례가 틀리면 @p context 에 오류를 적고 실패입니다.
+         * @brief `<Pattern>` 원소 하나를 읽습니다. 상태가 없거나, 상태 id 가 겹치거나, 단계의 차례가 틀리거나, 공격 상태가 자기 자신으로 이어지면 @p context 에 오류를 적고 실패입니다.
          * @details 시작 · 이어지는 상태 이름은 카탈로그 읽기와 쿠킹이 같이 쓰는 참조 표(`DataCatalogReferenceRules`)가 본다. `Pattern` 줄은 루트를 가리지 않으므로
          *          (`<Catalog root="*">`) 패턴을 받는 카탈로그를 더해도 표는 그대로다. `<Pattern>` 은 루트의 자식이어야 한다.
          */

@@ -130,10 +130,13 @@ namespace sw::editor
         if ( pActions != nullptr && pActions->open( relativePath ) )
             return true;
         // 전용 패널도 여는 동작도 없는 종류(Data 의 `*.vfx.xml` 등)는 문서 패널이 포커스 경로로 연다(`EditorDocumentPanel::getMatchingFocusedPath`).
-        // 이 층(명령)은 패널 관리자를 볼 수 없다. 아는 종류면 포커스를 세우고, 받는 문서 패널이 그 경로를 연다(없으면 브라우저처럼 선택만 남는다).
+        // 이 층(명령)은 패널 관리자를 볼 수 없다. 아는 종류면 포커스를 세우고 그 경로를 받는 패널을 열라고 셸에 청한다(받는 패널이 없으면 선택만 남는다).
+        // 포커스만 세우면 그 창이 이미 열려 있을 때만 문서가 열려, 콘텐츠 브라우저에서 두 번 눌러도 아무 일이 없었다.
         if ( EditorAssetTypeRegistry::findKind( relativePath ).isUnknown() )
             return false;
-        editor::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
+        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+        workspace.setFocusedAssetPath( string{ relativePath }.c_str() );
+        workspace.requestOpenPanelForDocument( relativePath );
         return true;
     }
 

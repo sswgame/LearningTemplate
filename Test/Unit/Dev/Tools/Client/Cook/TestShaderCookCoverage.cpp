@@ -48,6 +48,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
 
     bool                 bGTAOFromPipeline     = false;
     bool                 bTableRequest         = false;
+    uint32               weightedRequestCount  = 0;
     bool                 bParticleFromReferrer = false; // 손 목록에 없는 원본은 글 에셋의 참조(6 단계)가 모으고, 참조한 에셋이 출처다
     const vector<string> listGIPipeline{ "engine/pipelines/deferred/deferred_pipeline_gi.xml" };
     const vector<string> listDefaultAsset{ "engine/definitions/catalogs/engine.defaultassets.xml" };
@@ -62,7 +63,15 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         if ( request._shaderPath == "engine/shaders/surface/particle.hlsl" )
             bParticleFromReferrer = bParticleFromReferrer || hasOrigin( request, listDefaultAsset );
         bTableRequest = bTableRequest || hasOrigin( request, {} );
+        // 가중 누적의 무게 값은 패스 XML 에만 있다 - 값 없이 구우면 컴파일이 실패한다.
+        if ( VectorUtil::contains( request._listPermutation, string( kPassWeightedTransparentDefine ) ) )
+        {
+            ++weightedRequestCount;
+            SW_EXPECT_TRUE( ContainerUtil::containsIf( request._listPermutation, []( const string& define )
+                                                       { return string_view( define ).substr( 0, 26 ) == "SW_TRANSPARENT_WEIGHT_MAX="; } ) );
+        }
     }
+    SW_EXPECT_TRUE( weightedRequestCount > 0u );
     SW_EXPECT_TRUE( bGTAOFromPipeline );
     SW_EXPECT_TRUE( bTableRequest );
     SW_EXPECT_TRUE( bParticleFromReferrer );

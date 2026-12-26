@@ -673,5 +673,5 @@ namespace sw
         }
     }
 
-    SW_ASSET_TYPE( CultureTable, CultureTable::kAssetType );
+    SW_ASSET_TYPE( CultureTable, CultureTable::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<CultureTable>() ) );
 } // namespace sw

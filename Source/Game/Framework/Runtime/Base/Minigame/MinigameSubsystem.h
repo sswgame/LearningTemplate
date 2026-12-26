@@ -134,8 +134,11 @@ namespace sw
         /**
          * @brief 틱 뒤 작업(디렉터의 `MatchGameModeComponent::finishMatch`)에서 나가기를 맡깁니다 — 다음 `update`(틱 밖)가 `leave` 합니다. 맡긴 나가기가 이미 있으면 경고하고 이것을 버립니다.
          * @details 하위 레벨 나가기는 그 자리에서 하위 레벨을 빼므로 그 안 디렉터의 규칙 중에 부르면 자기를 지운다 — 진입(`requestEnter`)과 같은 줄로 미룬다.
+         *          결과 값은 맨 위 미니게임의 열린 디렉터들이 모은 것이다. 스스로 끝난 판과 그만두기가 같은 값을 낸다 — 판을 끝낸 디렉터 곁의 다른 디렉터(농장)가 번 것도 싣는다. 칸이 없으면 오류를 남기고 맡기지 않는다.
          */
-        void requestLeave( const hashed_string& resultName, vector<MinigameResultValue> listValue );
+        void requestLeave( const hashed_string& resultName );
+        /** @brief @p object 가 돌아올 자리 @p returnPoint 의 칸(미니게임) 안에 있으면 true 입니다 — 하위 레벨 칸이면 그 하위 레벨의 오브젝트만, 씬 전환 칸이면 활성 씬의 것 모두. */
+        [[nodiscard]] static bool isInMinigame( const MinigameReturnPoint& returnPoint, const GameObject& object );
         /**
          * @brief 플레이어가 맨 위 미니게임을 그만두게 합니다 — 그 미니게임의 열린 디렉터들이 모은 값(`IMinigameResultSource::collectMinigameResult`)을 결과 `kQuitResult` 로 맡긴다(`requestLeave`).
          * @details 스스로 끝나지 않는 미니게임(농장 · 도시 · 공원)의 나가기다 — 일시정지 메뉴의 "미니게임 나가기"(UI 전역 명령 `LeaveMinigame`)와 개발 명령 `minigame.quit` 가 부른다.

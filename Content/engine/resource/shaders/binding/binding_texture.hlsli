@@ -243,63 +243,24 @@ static float4 Bindless::gatherEngineChannel( uint index, [[maybe_unused]] uint e
 #else // !SW_NATIVE_BINDLESS
 
 // ---- 11-2) 슬롯 에뮬 (DX11 · OpenGL) ------------------------------------------
-// 엔진 텍스처 칸은 모든 단계가 선언한다(컴퓨트는 `bindComputeTextureParameter` 가 건다). GL 의 결합 샘플러 binding(32..63)은 컴퓨트의 이미지 유닛(0..2) ·
+// 엔진 텍스처 칸은 모든 단계가 선언한다(컴퓨트는 `bindComputeTextureParameter` 가 건다). GL 의 결합 샘플러 binding(32..)은 컴퓨트의 이미지 유닛(0..2) ·
 // SSBO(0..3 · 16..20)와 번호가 겹치지 않는다 — 같은 번호면 DXC 가 RW 텍스처를 결합 샘플러와 합친다. 머티리얼 칸(16..31)은 u 시프트 SSBO(16..20)와 번호가 같아도
 // SPIR-V 에서 따로 된 변수로 남고, GL 은 텍스처 유닛과 SSBO 의 이름공간이 다르다(DXC 로 확인). 그래서 컴퓨트도 선언한다(이름 바인딩 컴퓨트의 입력 칸).
-// 엔진 텍스처는 역할 하나가 한 장이다(칸 번호 = C++ 열거 EngineTextureRole 의 순서, 컴파일러가 SW_EMU_SLOT_<이름> 으로 넣는다).
+// 엔진 텍스처는 역할 하나가 한 장이다(목록 engine_texture_roles.hlsli).
 // 칸을 나눠 쓰지 않으므로 한 패스가 어떤 역할을 함께 읽어도 겹치지 않는다(언리얼 D3D11 RHI 가 셰이더 매개변수마다 레지스터를 따로 두는 것과 같다).
 // 레지스터는 DX11 t32.., GL 텍스처 유닛도 같은 번호(binding_slots.hlsli 2). DX11 은 샘플러 슬롯이 16 개뿐이라 짝이 없고 정적 세트의 엔진 텍스처 샘플러로 읽는다.
-SW_DECLARE_ENGINE_TEXTURE( 0 );
-SW_DECLARE_ENGINE_TEXTURE( 1 );
-SW_DECLARE_ENGINE_TEXTURE( 2 );
-SW_DECLARE_ENGINE_TEXTURE( 3 );
-SW_DECLARE_ENGINE_TEXTURE( 4 );
-SW_DECLARE_ENGINE_TEXTURE( 5 );
-SW_DECLARE_ENGINE_TEXTURE( 6 );
-SW_DECLARE_ENGINE_TEXTURE( 7 );
-SW_DECLARE_ENGINE_TEXTURE( 8 );
-SW_DECLARE_ENGINE_TEXTURE( 9 );
-SW_DECLARE_ENGINE_TEXTURE( 10 );
-SW_DECLARE_ENGINE_TEXTURE( 11 );
-SW_DECLARE_ENGINE_TEXTURE( 12 );
-SW_DECLARE_ENGINE_TEXTURE( 13 );
-SW_DECLARE_ENGINE_TEXTURE( 14 );
-SW_DECLARE_ENGINE_TEXTURE( 15 );
-SW_DECLARE_ENGINE_TEXTURE( 16 );
-SW_DECLARE_ENGINE_TEXTURE( 17 );
-SW_DECLARE_ENGINE_TEXTURE( 18 );
-SW_DECLARE_ENGINE_TEXTURE( 19 );
-SW_DECLARE_ENGINE_TEXTURE( 20 );
-SW_DECLARE_ENGINE_TEXTURE( 21 );
-SW_DECLARE_ENGINE_TEXTURE( 22 );
-SW_DECLARE_ENGINE_TEXTURE( 23 );
-SW_DECLARE_ENGINE_TEXTURE( 24 );
-SW_DECLARE_ENGINE_TEXTURE( 25 );
-SW_DECLARE_ENGINE_TEXTURE( 26 );
-SW_DECLARE_ENGINE_TEXTURE( 27 );
-SW_DECLARE_ENGINE_TEXTURE( 28 );
-SW_DECLARE_ENGINE_TEXTURE( 29 );
-SW_DECLARE_ENGINE_TEXTURE( 30 );
-SW_DECLARE_ENGINE_TEXTURE( 31 );
-    #if SW_ENGINE_TEXTURE_COUNT != 32
-        #error "SW_ENGINE_TEXTURE_COUNT changed - match the declarations above and SW_ENGINE_TEXTURE_SWITCH"
-    #endif
+SW_ENGINE_TEXTURE_ROLES( SW_DECLARE_ENGINE_TEXTURE )
 
-    // 머티리얼 텍스처 칸 상한(에뮬) — 아래 실행 중 분기가 이 수보다 앞의 칸만 읽어, 셰이더에는 그 칸만 남는다(리터럴 칸 접기와 같은 까닭).
-    // 웹(WEBGPU)은 단계 텍스처 한도가 16 이라 머티리얼 변형이 실제로 가진 칸만 남긴다(언리얼 머티리얼 셰이더가 머티리얼마다 쓰는 텍스처만 고정 바인딩하는 자리).
+    // 머티리얼 텍스처 칸 상한(에뮬) — 아래 실행 중 분기가 이 수보다 앞의 칸만 읽어, 셰이더에는 머티리얼 변형이 실제로 가진 칸만 남는다
+    // (언리얼 머티리얼 셰이더가 머티리얼마다 쓰는 텍스처만 고정 바인딩하는 자리).
     //   MATERIAL_TEXTURE_COUNT — 머티리얼 변형이면 머티리얼 정의가 낸다(Material::computeShaderDefines, 텍스처 프로퍼티 수 = 고정 서수 0..N-1),
     //                            머티리얼 칸을 빌려 쓰는 비머티리얼 셰이더(캔버스 · 입자 · 데칼 · 층 굽기 · ImGui · 이름 바인딩 패스)는 파일 머리에 적는다.
     //   씬 메시 패스 PSO(머티리얼 없는 배치)는 패스 define 이 0 을 적는다(RenderPassKindInfo::selectShader) — 머티리얼 변형은 같은 이름을 칸 수로 바꾼다.
-    //   웹에서 칸 수가 없으면 칸 분기 함수를 정의하지 않는다(아래 SW_MATERIAL_TEXTURE_SLOTS_DECLARED) — 기본 칸 수로 대신 그리지 않는다.
-    // 데스크톱 에뮬(DX11 128 · GL 32 단위)은 16 칸 그대로 넉넉하다. 이 갈래는 단계 텍스처 한도가 16 이하인 형식에만 둔다.
-    // 머티리얼 칸 + 패스 엔진 텍스처가 한도 안인지는 여기서 어림하지 않고 쿠킹이 단계마다 남은 수를 센다
-    // (ShaderBindingValidator::validateStageTextureUnitLimit). 고정 몫을 빼 두면 그 텍스처를 읽지 않는 셰이더(깊이 · 강조 외곽선)까지 막힌다.
-    #if defined( SW_STAGE_TEXTURE_LIMIT_16 )
-        #if defined( MATERIAL_TEXTURE_COUNT )
-            #define SW_MATERIAL_TEXTURE_SLOT_LIMIT MATERIAL_TEXTURE_COUNT
-        #endif
-    #else
-        #define SW_MATERIAL_TEXTURE_SLOT_LIMIT SW_MATERIAL_TEXTURE_SLOT_COUNT
+    //   칸 수가 없으면 칸 분기 함수를 정의하지 않는다(아래 SW_MATERIAL_TEXTURE_SLOTS_DECLARED) — 기본 칸 수로 대신 그리지 않는다.
+    // 한도가 빠듯한 형식만 이렇게 하면 DX11 · GL 은 읽지 않는 칸까지 단위를 쓰고, 칸 수를 빠뜨린 셰이더가 웹 쿠킹에서야 드러난다.
+    // 머티리얼 칸 + 엔진 텍스처가 한도 안인지는 쿠킹이 단계마다 남은 수를 센다(ShaderBindingValidator::validateStageTextureUnitLimit).
+    #if defined( MATERIAL_TEXTURE_COUNT )
+        #define SW_MATERIAL_TEXTURE_SLOT_LIMIT MATERIAL_TEXTURE_COUNT
     #endif
 
     // 머티리얼 텍스처 고정 슬롯 t16..t31(16 칸) — 번호는 binding_slots.hlsli 가 정한다 (C++ shaderslot::kMaterialTexture0 와 같은 파일).
@@ -439,7 +400,7 @@ SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex15, g_SwMaterialTex15Sampler, SW_SL
     #else
         #define SW_MATERIAL_TEXTURE_CASE_15
     #endif
-    // 머티리얼 칸 서수 @p ordinal 의 텍스처 · 샘플러로 SW_OP( 텍스처, 샘플러 ) 문장을 펼친다(SW_ENGINE_TEXTURE_SWITCH 와 같은 까닭의 리터럴 분기). 칸 밖이면 아무것도 하지 않는다.
+    // 머티리얼 칸 서수 @p ordinal 의 텍스처 · 샘플러로 SW_OP( 텍스처, 샘플러 ) 문장을 펼친다(SW_ENGINE_TEXTURE_CASE 와 같은 까닭의 리터럴 분기). 칸 밖이면 아무것도 하지 않는다.
     #define SW_MATERIAL_TEXTURE_SWITCH( ordinal ) \
         switch ( ordinal )                        \
         {                                         \
@@ -496,114 +457,17 @@ static float4 Bindless::sampleSlotWith( Texture2D slotTexture, uint samplerID, f
 }
     #endif
 
-    // 엔진 텍스처 칸 ordinal 의 텍스처 · 샘플러로 OP( 텍스처, 샘플러 ) 문장을 펼친다 — SM5.0 은 리소스 배열 동적 인덱싱이 없어 리터럴 분기다. 칸 밖이면 아무것도 하지 않는다.
-    #define SW_ENGINE_TEXTURE_SWITCH( ordinal, OP )                    \
-        switch ( ordinal )                                             \
-        {                                                              \
-            case 0u:                                                   \
-                OP( SW_ENGINE_TEXTURE( 0 ), SW_ENGINE_SAMPLER( 0 ) )   \
-                break;                                                 \
-            case 1u:                                                   \
-                OP( SW_ENGINE_TEXTURE( 1 ), SW_ENGINE_SAMPLER( 1 ) )   \
-                break;                                                 \
-            case 2u:                                                   \
-                OP( SW_ENGINE_TEXTURE( 2 ), SW_ENGINE_SAMPLER( 2 ) )   \
-                break;                                                 \
-            case 3u:                                                   \
-                OP( SW_ENGINE_TEXTURE( 3 ), SW_ENGINE_SAMPLER( 3 ) )   \
-                break;                                                 \
-            case 4u:                                                   \
-                OP( SW_ENGINE_TEXTURE( 4 ), SW_ENGINE_SAMPLER( 4 ) )   \
-                break;                                                 \
-            case 5u:                                                   \
-                OP( SW_ENGINE_TEXTURE( 5 ), SW_ENGINE_SAMPLER( 5 ) )   \
-                break;                                                 \
-            case 6u:                                                   \
-                OP( SW_ENGINE_TEXTURE( 6 ), SW_ENGINE_SAMPLER( 6 ) )   \
-                break;                                                 \
-            case 7u:                                                   \
-                OP( SW_ENGINE_TEXTURE( 7 ), SW_ENGINE_SAMPLER( 7 ) )   \
-                break;                                                 \
-            case 8u:                                                   \
-                OP( SW_ENGINE_TEXTURE( 8 ), SW_ENGINE_SAMPLER( 8 ) )   \
-                break;                                                 \
-            case 9u:                                                   \
-                OP( SW_ENGINE_TEXTURE( 9 ), SW_ENGINE_SAMPLER( 9 ) )   \
-                break;                                                 \
-            case 10u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 10 ), SW_ENGINE_SAMPLER( 10 ) ) \
-                break;                                                 \
-            case 11u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 11 ), SW_ENGINE_SAMPLER( 11 ) ) \
-                break;                                                 \
-            case 12u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 12 ), SW_ENGINE_SAMPLER( 12 ) ) \
-                break;                                                 \
-            case 13u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 13 ), SW_ENGINE_SAMPLER( 13 ) ) \
-                break;                                                 \
-            case 14u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 14 ), SW_ENGINE_SAMPLER( 14 ) ) \
-                break;                                                 \
-            case 15u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 15 ), SW_ENGINE_SAMPLER( 15 ) ) \
-                break;                                                 \
-            case 16u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 16 ), SW_ENGINE_SAMPLER( 16 ) ) \
-                break;                                                 \
-            case 17u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 17 ), SW_ENGINE_SAMPLER( 17 ) ) \
-                break;                                                 \
-            case 18u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 18 ), SW_ENGINE_SAMPLER( 18 ) ) \
-                break;                                                 \
-            case 19u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 19 ), SW_ENGINE_SAMPLER( 19 ) ) \
-                break;                                                 \
-            case 20u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 20 ), SW_ENGINE_SAMPLER( 20 ) ) \
-                break;                                                 \
-            case 21u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 21 ), SW_ENGINE_SAMPLER( 21 ) ) \
-                break;                                                 \
-            case 22u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 22 ), SW_ENGINE_SAMPLER( 22 ) ) \
-                break;                                                 \
-            case 23u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 23 ), SW_ENGINE_SAMPLER( 23 ) ) \
-                break;                                                 \
-            case 24u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 24 ), SW_ENGINE_SAMPLER( 24 ) ) \
-                break;                                                 \
-            case 25u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 25 ), SW_ENGINE_SAMPLER( 25 ) ) \
-                break;                                                 \
-            case 26u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 26 ), SW_ENGINE_SAMPLER( 26 ) ) \
-                break;                                                 \
-            case 27u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 27 ), SW_ENGINE_SAMPLER( 27 ) ) \
-                break;                                                 \
-            case 28u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 28 ), SW_ENGINE_SAMPLER( 28 ) ) \
-                break;                                                 \
-            case 29u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 29 ), SW_ENGINE_SAMPLER( 29 ) ) \
-                break;                                                 \
-            case 30u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 30 ), SW_ENGINE_SAMPLER( 30 ) ) \
-                break;                                                 \
-            case 31u:                                                  \
-                OP( SW_ENGINE_TEXTURE( 31 ), SW_ENGINE_SAMPLER( 31 ) ) \
-                break;                                                 \
-            default:                                                   \
-                break;                                                 \
-        }
+    // 엔진 텍스처 역할의 텍스처 · 샘플러로 SW_OP( 텍스처, 샘플러 ) 문장을 펼치는 case — SM5.0 은 리소스 배열 동적 인덱싱이 없어 리터럴 분기다. 칸 밖이면 아무것도 하지 않는다.
+    // switch 전체를 매크로로 감싸지 않는다 — FXC 는 매크로 몸통 안에서 함수형 매크로 이름을 목록에 넘기지 못한다(X1516).
+    #define SW_ENGINE_TEXTURE_CASE( role, slot )                          \
+        case slot##u:                                                     \
+            SW_OP( SW_ENGINE_TEXTURE( role ), SW_ENGINE_SAMPLER( role ) ) \
+            break;
 
 /**
  * @brief 에뮬 백엔드(DX11 · GL)가 칸 밖 번호(`emulatedSlot`)를 받았을 때 내는 오류 색(자홍)입니다.
  * @details 칸 밖 번호를 슬롯 0 으로 읽지 않는다 — 그러면 그림자 · 원본 색이 엉뚱한 자리에 조용히 나온다. 칸은 PassCB 역할이면 `SW_ENGINE_ROLE( 역할 )` 이,
- *          루트 상수로 받은 인덱스면 패스가 그 텍스처를 건 `SW_EMU_SLOT_<역할>` 이 정한다 — 둘 다 C++ 열거(`EngineTextureRole`)의 칸이다.
+ *          루트 상수로 받은 인덱스면 패스가 그 텍스처를 건 `SW_EMU_SLOT_<역할>` 이 정한다 — 둘 다 역할 목록(engine_texture_roles.hlsli)의 칸이다.
  * @note 칸을 인덱스 값으로 되짚지 않는다. 런타임 값으로 고르는 분기는 엔진 칸을 모두 셰이더에 남겨, 머티리얼 16 칸과 함께 GL 프래그먼트 텍스처 유닛 한도(32)를 넘었다
  *       (Mesa llvmpipe 의 forward_lit 링크 실패 — "Too many fragment shader texture samplers"). 리터럴 칸은 분기가 접혀 그 칸 하나만 남는다.
  */
@@ -615,7 +479,12 @@ static float4 Bindless::sampleIndex( uint index, uint emulatedSlot, float2 uv )
         return float4( 0, 0, 0, 1 );
         // FrameRenderer 가 같은 C++ 표(commitBindlessTextureBindings)로 역할마다 제 칸에 바인딩한다.
     #define SW_OP( tex, smp ) return tex.Sample( smp, uv );
-    SW_ENGINE_TEXTURE_SWITCH( emulatedSlot, SW_OP )
+    switch ( emulatedSlot )
+    {
+        SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_CASE )
+        default:
+            break;
+    }
     #undef SW_OP
     return kUnmappedEngineTextureColor;
 }
@@ -625,7 +494,12 @@ static float4 Bindless::sampleIndexLevelZero( uint index, uint emulatedSlot, flo
     if ( index == kInvalidIndex )
         return float4( 0, 0, 0, 1 );
     #define SW_OP( tex, smp ) return tex.SampleLevel( smp, uv, 0.0f );
-    SW_ENGINE_TEXTURE_SWITCH( emulatedSlot, SW_OP )
+    switch ( emulatedSlot )
+    {
+        SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_CASE )
+        default:
+            break;
+    }
     #undef SW_OP
     return kUnmappedEngineTextureColor;
 }
@@ -637,7 +511,7 @@ static float4 PassTexture::gatherDepthRed( float2 uv )
 {
     if ( g_SceneDepthIndex == kInvalidIndex )
         return float4( 1, 1, 1, 1 );
-    return SW_ENGINE_TEXTURE( SW_EMU_SLOT_SceneDepth ).GatherRed( SW_ENGINE_SAMPLER( SW_EMU_SLOT_SceneDepth ), PassTexture::toViewRectUV( uv ) );
+    return SW_ENGINE_TEXTURE( SceneDepth ).GatherRed( SW_ENGINE_SAMPLER( SceneDepth ), PassTexture::toViewRectUV( uv ) );
 }
     #if defined( SW_SEPARATE_SAMPLER_EMULATION )
 /** @brief DX11: 텍스처는 역할의 칸(Bindless::sampleIndex 와 같은 표), 샘플러는 정적 세트에서 samplerID 로 고른다. */
@@ -646,7 +520,12 @@ static float4 Bindless::sampleIndexWith( uint index, uint emulatedSlot, uint sam
     if ( index == kInvalidIndex )
         return float4( 0, 0, 0, 1 );
         #define SW_OP( tex, smp ) return Bindless::sampleSlotWith( tex, samplerID, uv );
-    SW_ENGINE_TEXTURE_SWITCH( emulatedSlot, SW_OP )
+    switch ( emulatedSlot )
+    {
+        SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_CASE )
+        default:
+            break;
+    }
         #undef SW_OP
     return kUnmappedEngineTextureColor;
 }
@@ -671,35 +550,42 @@ static float4 Bindless::sampleIndexWith( uint index, uint emulatedSlot, uint sam
     if ( index == kInvalidIndex )
         return float4( 0, 0, 0, 1 );
         #define SW_OP( tex, smp ) return Bindless::sampleSlotPoint( tex, uv );
-    SW_ENGINE_TEXTURE_SWITCH( emulatedSlot, SW_OP )
+    switch ( emulatedSlot )
+    {
+        SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_CASE )
+        default:
+            break;
+    }
         #undef SW_OP
     return kUnmappedEngineTextureColor;
 }
     #endif
     /**
      * @brief 에뮬 백엔드: 비교 샘플러가 없어 2x2 이웃을 게더로 읽어 각각 비교하고 쌍선형으로 섞는다 — DX12 · Vulkan 의 비교 샘플러(LINEAR)와 같은 값이다.
-     * @details 한 점만 비교하면 가장자리가 텍셀 계단이고, 하드웨어 비교 백엔드와 그림이 갈린다. 그림자 맵은 두 칸이다 — 방향광 ShadowMap, 점광 · 스폿 LocalShadowMap
-     *          (`SW_ENGINE_ROLE( ShadowMap )` · `SW_ENGINE_ROLE( LocalShadowMap )`). 칸은 리터럴이라 고른 칸 하나만 셰이더에 남는다. 다른 칸은 늘 그늘(0)이다 — 조용히 0 번 칸을 읽지 않는다.
+     * @details 한 점만 비교하면 가장자리가 텍셀 계단이고, 하드웨어 비교 백엔드와 그림이 갈린다. 그림자 맵은 세 칸이다 — 방향광 ShadowMap, 점광 · 스폿 LocalShadowMap,
+     *          가상 그림자 풀 VirtualShadowPool(`SW_ENGINE_ROLE( ShadowMap )` 꼴로 넘긴다). 칸은 리터럴이라 고른 칸 하나만 셰이더에 남는다. 다른 칸은 늘 그늘(0)이다 — 조용히 0 번 칸을 읽지 않는다.
      *          게더는 네 텍셀이 만나는 모서리를 가리킨다. 순서는 w (0,0) · z (1,0) · x (0,1) · y (1,1). depth <= 저장값이면 1 (LESS_EQUAL).
      * @note 출구가 하나이고 미분 샘플이 없다. 픽셀 하나가 이 함수를 (탭 × 캐스케이드 둘 · 점광)만큼 펼치는데, 이른 반환 셋과 미분 샘플 25 갈래(`sampleIndex`)가 있을 때는
      *       FXC 가 탭마다 반환 깃발을 남은 코드 전체에 걸고 라이트 루프를 펼칠 수 있는지까지 따져 forward_lit PSMain 하나가 29 s 였다(한 출구 10 s).
      */
-    #define SW_SHADOW_GATHER( slot )                                                                                                                 \
+    #define SW_SHADOW_GATHER( role )                                                                                                                 \
         {                                                                                                                                            \
             float2 size;                                                                                                                             \
-            SW_ENGINE_TEXTURE( slot ).GetDimensions( size.x, size.y );                                                                               \
+            SW_ENGINE_TEXTURE( role ).GetDimensions( size.x, size.y );                                                                               \
             const float2 texelPosition = uv * size - 0.5f;                                                                                           \
             weight                     = frac( texelPosition );                                                                                      \
-            stored                     = SW_ENGINE_TEXTURE( slot ).GatherRed( SW_ENGINE_SAMPLER( slot ), ( floor( texelPosition ) + 1.0f ) / size ); \
+            stored                     = SW_ENGINE_TEXTURE( role ).GatherRed( SW_ENGINE_SAMPLER( role ), ( floor( texelPosition ) + 1.0f ) / size ); \
         }
 static float Bindless::sampleShadowComparison( uint index, uint emulatedSlot, float2 uv, float depth )
 {
     float2 weight = float2( 0, 0 );
     float4 stored = float4( 0, 0, 0, 0 );
     if ( emulatedSlot == SW_EMU_SLOT_ShadowMap )
-        SW_SHADOW_GATHER( SW_EMU_SLOT_ShadowMap )
+        SW_SHADOW_GATHER( ShadowMap )
     if ( emulatedSlot == SW_EMU_SLOT_LocalShadowMap )
-        SW_SHADOW_GATHER( SW_EMU_SLOT_LocalShadowMap )
+        SW_SHADOW_GATHER( LocalShadowMap )
+    if ( emulatedSlot == SW_EMU_SLOT_VirtualShadowPool )
+        SW_SHADOW_GATHER( VirtualShadowPool )
     const float4 lit = step( depth.xxxx, stored );
     return index != kInvalidIndex ? lerp( lerp( lit.w, lit.z, weight.x ), lerp( lit.x, lit.y, weight.x ), weight.y ) : 1.0f;
 }
@@ -710,7 +596,12 @@ static float Bindless::sampleShadowComparison( uint index, uint emulatedSlot, fl
 static float4 Bindless::loadEngineTexel( uint index, uint emulatedSlot, int2 texel )
 {
     #define SW_OP( tex, smp ) return tex.Load( int3( texel, 0 ) );
-    SW_ENGINE_TEXTURE_SWITCH( emulatedSlot, SW_OP )
+    switch ( emulatedSlot )
+    {
+        SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_CASE )
+        default:
+            break;
+    }
     #undef SW_OP
     return kUnmappedEngineTextureColor;
 }
@@ -718,7 +609,12 @@ static uint2 Bindless::getEngineTextureSize( uint index, uint emulatedSlot )
 {
     uint2 size = uint2( 0, 0 );
     #define SW_OP( tex, smp ) tex.GetDimensions( size.x, size.y );
-    SW_ENGINE_TEXTURE_SWITCH( emulatedSlot, SW_OP )
+    switch ( emulatedSlot )
+    {
+        SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_CASE )
+        default:
+            break;
+    }
     #undef SW_OP
     return size;
 }
@@ -726,7 +622,12 @@ static uint2 Bindless::getEngineTextureSize( uint index, uint emulatedSlot )
 static float4 Bindless::gatherEngineChannel( uint index, uint emulatedSlot, uint channel, float2 uv )
 {
     #define SW_OP( tex, smp ) return channel == 0u ? tex.GatherRed( smp, uv ) : ( channel == 1u ? tex.GatherGreen( smp, uv ) : tex.GatherBlue( smp, uv ) );
-    SW_ENGINE_TEXTURE_SWITCH( emulatedSlot, SW_OP )
+    switch ( emulatedSlot )
+    {
+        SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_CASE )
+        default:
+            break;
+    }
     #undef SW_OP
     return kUnmappedEngineTextureColor;
 }
@@ -770,10 +671,10 @@ static float4 Bindless::loadRwTexture2D( uint index, uint2 texelPosition )
 #endif // SW_NATIVE_BINDLESS
 
 // ---- 11-3) 공통 진입 함수 (네 백엔드, 모든 단계) ------------------------------
-// 머티리얼 칸 분기(MaterialTexture 의 칸 읽기)를 정의하는지 — 웹은 칸 수(MATERIAL_TEXTURE_COUNT)가 없으면 정의하지 않는다. 그런 셰이더가 머티리얼 칸을 읽으면
+// 머티리얼 칸 분기(MaterialTexture 의 칸 읽기)를 정의하는지 — 에뮬은 칸 수(MATERIAL_TEXTURE_COUNT)가 없으면 정의하지 않는다. 그런 셰이더가 머티리얼 칸을 읽으면
 // 정의 없는 함수로 쿠킹이 멈춘다(기본 칸 수로 대신 그리지 않는다). binding.hlsli 는 모든 셰이더가 읽어 전처리기는 "칸을 읽는가" 를 모른다 — 그래서 #error 대신 정의를 뺀다.
 // 머티리얼 셰이더는 material_shader.hlsli 가 #error 로 먼저 멈춘다.
-#if defined( SW_STAGE_TEXTURE_LIMIT_16 ) && !defined( MATERIAL_TEXTURE_COUNT )
+#if !defined( SW_NATIVE_BINDLESS ) && !defined( MATERIAL_TEXTURE_COUNT )
     #define SW_MATERIAL_TEXTURE_SLOTS_DECLARED 0
 #else
     #define SW_MATERIAL_TEXTURE_SLOTS_DECLARED 1
@@ -811,7 +712,7 @@ static float4 PassTexture::sampleLightCookieAtlas( float2 uv )
     return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].SampleLevel( g_SwSampler1, uv, 0.0f );
     #endif
 #else
-    return SW_ENGINE_TEXTURE( SW_EMU_SLOT_LightCookieAtlas ).SampleLevel( SW_ENGINE_SAMPLER( SW_EMU_SLOT_LightCookieAtlas ), uv, 0.0f );
+    return SW_ENGINE_TEXTURE( LightCookieAtlas ).SampleLevel( SW_ENGINE_SAMPLER( LightCookieAtlas ), uv, 0.0f );
 #endif
 }
 /**
@@ -1066,7 +967,7 @@ static float4 PassTexture::sampleAlbedoPrevious( float2 uv )
  * @brief 이름 바인딩 패스(풀스크린 · `_inputBinding="Name"` 컴퓨트)가 건 입력 · 출력 기록을 읽습니다. 번호가 kInvalidIndex 면(빠진 입력 · 버린 기록) (0, 0, 0, 1) 입니다.
  * @details 네이티브 bindless 는 번호가 전역 SRV 번호이고, 에뮬은 머티리얼 칸 서수다. 엔진이 입력 차례대로 t16+k 에 건다(언리얼 D3D11 RHI 가 매개변수마다 레지스터를 두는 자리).
  *          에뮬 칸의 샘플러는 머티리얼 샘플러(선형 · 랩)라 UV 를 반 텍셀 안쪽으로 자른다. 밉 없는 첨부에서는 클램프 샘플러와 같은 값이다.
- *          웹은 셰이더 머리에 MATERIAL_TEXTURE_COUNT(입력 + 기록 수)를 적어야 정의된다(머티리얼 칸을 빌리는 다른 셰이더와 같다).
+ *          에뮬은 셰이더 머리에 MATERIAL_TEXTURE_COUNT(입력 + 기록 수)를 적어야 정의된다(머티리얼 칸을 빌리는 다른 셰이더와 같다).
  */
 #if SW_MATERIAL_TEXTURE_SLOTS_DECLARED
 static float4 PassTexture::sampleNamedAt( uint index, float2 fullUV )
@@ -1169,9 +1070,9 @@ static float4 PassTexture::sampleDepthPoint( float2 uv )
     return g_SwBindlessTex2D[NonUniformResourceIndex( Bindless::textureSlot( g_SceneDepthIndex ) )].SampleLevel( g_SwSampler3, viewUv, 0.0f ); // s3 = SW_SAMPLER_POINT_CLAMP
     #endif
 #elif defined( SW_SEPARATE_SAMPLER_EMULATION )
-    return SW_ENGINE_TEXTURE( SW_EMU_SLOT_SceneDepth ).SampleLevel( g_SwSampler3, viewUv, 0.0f );
+    return SW_ENGINE_TEXTURE( SceneDepth ).SampleLevel( g_SwSampler3, viewUv, 0.0f );
 #else
-    return Bindless::sampleSlotPoint( SW_ENGINE_TEXTURE( SW_EMU_SLOT_SceneDepth ), viewUv ); // GL 은 칸 샘플러가 선형이라 텍셀을 직접 읽는다
+    return Bindless::sampleSlotPoint( SW_ENGINE_TEXTURE( SceneDepth ), viewUv ); // GL 은 칸 샘플러가 선형이라 텍셀을 직접 읽는다
 #endif
 }
 static float4 PassTexture::sampleSourcePoint( float2 uv )
@@ -1242,12 +1143,12 @@ static float4 PassTexture::sampleSkyAerialPerspective( float2 uv, float distance
 /**
  * @brief 구름 그림자 맵(volumetric_clouds.hlsl `SW_PASS_CLOUD_SHADOW`)에서 월드 점 @p worldPosition 이 해 @p toSun 쪽으로 받는 구름 전달률을 읽는다.
  * @details 구름 층은 눈을 따라온다 — 점을 눈 기준 km 로 옮겨 해 쪽 반직선이 층 가운데 평면을 지나는 자리를 맵 UV 로 쓴다(굽기와 같은 식). 눈은 (0, 0, 1, 0) 의 역투영이고
- *          직교 뷰는 화면 가운데의 가까운 면 점이다(fog.hlsl 과 같은 판정). 웹은 읽지 않는다 — 포워드 셰이더의 단계 텍스처 한도(16)에 칸 하나를 더 쓰지 않는다(비 가림 맵과 같은 갈래).
+ *          직교 뷰는 화면 가운데의 가까운 면 점이다(fog.hlsl 과 같은 판정). 단계 텍스처 예산에 들지 않은 변형은 늘 1 이다(common.hlsli SW_SURFACE_READS_CLOUD_SHADOW).
  */
 static float PassTexture::sampleCloudShadow( float3 worldPosition, float3 toSun )
 {
     float transmittance = 1.0f;
-#if !defined( SW_STAGE_TEXTURE_LIMIT_16 )
+#if defined( SW_SURFACE_READS_CLOUD_SHADOW )
     SW_BRANCH if ( g_CloudShadowIndex != kInvalidIndex && toSun.y >= kCloudShadowMinSunY )
     {
         const float4 eyeHomogeneous    = mul( float4( 0.0f, 0.0f, 1.0f, 0.0f ), g_InvViewProj );

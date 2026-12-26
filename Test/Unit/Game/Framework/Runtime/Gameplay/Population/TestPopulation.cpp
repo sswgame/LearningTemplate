@@ -55,6 +55,7 @@ SW_TEST_CASE( PopulationTest, TargetFollowsHourAndZone )
 /** @brief [PopulationTest] 거리 차례가 어긋나거나 세울 후보가 없는 표는 읽지 않는다 */
 SW_TEST_CASE( PopulationTest, BrokenTablesAreRefused )
 {
+    SW_EXPECT_LOG( "XMLCatalog.NoEntries" ); // 첫 표는 루트 칸만 있다
     SW_EXPECT_LOG( "PopulationCatalog.DistanceOrder" );
     PopulationCatalog order;
     SW_EXPECT_FALSE( order.loadFromDetachedText( R"(<PopulationCatalog spawnInner="30" spawnOuter="20"/>)", "population" ) );

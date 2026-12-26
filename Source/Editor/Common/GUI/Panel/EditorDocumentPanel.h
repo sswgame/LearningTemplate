@@ -110,6 +110,9 @@ namespace sw::editor
          */
         [[nodiscard]] static bool applyAssetMove( const EditorAssetMoveEvent& event, string& inoutLoaded, vector<string>& inoutListRecent );
 
+        /** @brief 종류가 맞고 `canAcceptDocumentPath` 가 받는 경로면 true 입니다. 포커스 매칭과 같은 판정이다. */
+        [[nodiscard]] bool isDocumentPathAccepted( string_view assetPath ) const final;
+
         // 기반(`EditorDocumentPanelBase`)이 공개로 선언한 순수 가상이라 같은 공개로 겹쳐 쓴다.
         [[nodiscard]] string_view getDocumentAssetPath() const final { return _loadedAssetPath; }
         /** @brief 저장이 쓸 문서(`getSaveAssetPath`)의 디스크 자리입니다. 여러 파일을 쓰는 패널(캐릭터 · 데이터 테이블)이 재정의한다. 풀지 못하면 더하지 않는다 — 저장 자신이 이유를 남기고 진다. */
