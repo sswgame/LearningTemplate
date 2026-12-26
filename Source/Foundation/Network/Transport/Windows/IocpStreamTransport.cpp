@@ -512,7 +512,9 @@ namespace sw
                 const int32 error = WSAGetLastError();
                 if ( error == ERROR_IO_PENDING )
                     return;
-                SW_LOG_WARNING_ID( "IocpStreamTransport.AcceptExFailed", "AcceptEx failed for an accept slot (%#) - the next sweep posts it again", error );
+                // 위 검사 뒤에 `shutdown` 이 리슨 소켓을 닫으면 여기서 WSAENOTSOCK 이 난다. 멈추는 중의 실패는 알릴 일이 아니다
+                if ( _stop.isStopRequested() == false )
+                    SW_LOG_WARNING_ID( "IocpStreamTransport.AcceptExFailed", "AcceptEx failed for an accept slot (%#) - the next sweep posts it again", error );
                 _pendingAcceptCount.fetch_sub( 1, std::memory_order_relaxed );
                 closesocket( slot._socket );
                 slot._socket = INVALID_SOCKET;
