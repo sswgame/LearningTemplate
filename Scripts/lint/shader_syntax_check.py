@@ -109,6 +109,11 @@ def _find_source_path(project_root: Path, variant: ShaderVariant) -> Path:
     return source if source.is_absolute() else project_root / make_source_disk_path(variant.source)
 
 
+def find_include_roots(plan: dict, project_root: Path) -> list[Path]:
+    """계획의 include 루트 폴더. 요청의 소스와 달리 에셋 id 가 아니라 콘텐츠 루트 기준 디스크 경로다(`ShaderBatchCooker::writeCompilePlan`)."""
+    return [project_root / CONTENT_FOLDER / folder for folder in plan[ShaderPlanKey.includeRoots]]
+
+
 def _include_search_folders(source: Path, list_root: list[Path]) -> list[Path]:
     """셰이더 include 를 찾는 폴더 차례: 주 소스 폴더, include 루트(엔진 해석기와 같은 차례에 DXC 의 상대 찾기를 더한 것). 따옴표 include 는 그 앞에 포함한 파일의 폴더를 본다."""
     return [source.parent, *list_root]
@@ -248,7 +253,7 @@ class ShaderSyntaxCommand(Command):
             plan = self._read_plan(args, main_root, work_folder)
             if plan is None:
                 return ExitCode.USAGE_ERROR
-            list_root = [tree_root / make_source_disk_path(folder_id) for folder_id in plan[ShaderPlanKey.includeRoots]]
+            list_root = find_include_roots(plan, tree_root)
             if args.headers:
                 selected = write_header_probes(plan, list_changed, tree_root, work_folder)
                 default_format = [next(name for name, stages in plan[ShaderPlanKey.formats].items() if stages[plan[ShaderPlanKey.pixelStage]][0] == "dxc")]
