@@ -103,6 +103,12 @@ namespace sw
                 return text;
             }
 
+            /** @brief 값의 내장형 자리입니다. 묶음 없이 이름으로 찾은 길은 자리를 모르므로(`findValueCodecs`) 그때만 정규 이름으로 찾는다. */
+            static ReflectBuiltinIndex findBuiltinIndex( const ValueSerializer::ValueCodecs& codecs, const SerializeContext& context )
+            {
+                return codecs._builtinIndex != ReflectBuiltinIndex::kNone ? codecs._builtinIndex : ReflectBuiltinInfo::findBuiltinIndex( codecs.getHandlerName(), context.getTypeRegistry() );
+            }
+
             /**
              * @brief 구조체가 아닌 값 하나를 JSON 스칼라로 씁니다. 내장 불리언 · 수 형식만 JSON 불리언 · 수가 되고 나머지는 문자열입니다.
              * @details 갈래는 형식(`ReflectBuiltinKind`)으로 정한다. 글 처리기 값 `1E5` · `007` · `true` 를 글 생김새로 수 · 불리언으로 바꿔 쓰면
@@ -112,12 +118,15 @@ namespace sw
             SW_NOINLINE static void writeJSONScalar( JSONValue destination, const ValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding,
                                                      const ValueSerializer::ValueCodecs& codecs, const SerializeContext& context )
             {
+                const ReflectBuiltinIndex builtinIndex = findBuiltinIndex( codecs, context );
+                if ( builtinIndex == ReflectBuiltinIndex::kstring )
+                {
+                    destination.setString( static_cast<const string*>( value.get() )->c_str() ); // JSON 글은 경계가 있다. 글 처리기의 따옴표 규칙을 거치지 않는다(읽기도 같다)
+                    return;
+                }
                 StringBuilder<constant::buffer::kMax8192> text;
                 ValueSerializer::valueToText( text, value, typeName, context, pBinding );
-
-                // 묶음 없이 이름으로 찾은 길은 내장형 자리를 모른다(`findValueCodecs`). 그때만 정규 이름으로 찾는다.
-                const ReflectBuiltinIndex builtinIndex = codecs._builtinIndex != ReflectBuiltinIndex::kNone ? codecs._builtinIndex : ReflectBuiltinInfo::findBuiltinIndex( codecs.getHandlerName(), context.getTypeRegistry() );
-                const ReflectBuiltinKind  builtinClass = ReflectBuiltinInfo::getBuiltinKind( builtinIndex );
+                const ReflectBuiltinKind builtinClass = ReflectBuiltinInfo::getBuiltinKind( builtinIndex );
                 // atomic 은 갈래가 Other 라 atomic_bool 만 따로 불리언으로 쓴다(읽기는 글 처리기라 어느 쪽이든 받는다).
                 if ( builtinClass == ReflectBuiltinKind::Bool || builtinIndex == ReflectBuiltinIndex::katomic_bool )
                 {
@@ -409,6 +418,15 @@ namespace sw
                 const SerializeContext::TextReadFunction* pTextReader = codecs.findTextReader( context );
                 if ( pTextReader != nullptr )
                 {
+                    if ( source.isString() && findBuiltinIndex( codecs, context ) == ReflectBuiltinIndex::kstring )
+                    {
+                        // JSON 글은 이미 따옴표를 벗은 값이다. 글 처리기에 넘기면 값이 제 따옴표를 가질 때(`"chase"`) 그 한 쌍을 더 벗긴다.
+                        string text = source.asString();
+                        if ( ValueSerializer::allowsTextField( text ) == false )
+                            return FieldReadResult::FieldFailed;
+                        *static_cast<string*>( pValuePointer ) = std::move( text );
+                        return FieldReadResult::Read;
+                    }
                     if ( source.isString() )
                         return ContainerVisitor::makeFieldResult( ( *pTextReader )( pValuePointer, source.asString() ) );
                     const expected<string> text = source.dump();
