@@ -41,6 +41,7 @@ namespace sw
     struct FrameViewTarget;
     struct RenderView;
     struct RHITextureSlot;
+    enum class RenderCullViewKind : uint8;
 
     /**
      * @class FramePassRecorder
@@ -201,6 +202,8 @@ namespace sw
             uint32                 _cullViewIndex{ 0 };
             const RenderView*      _pRenderView{ nullptr };
             const FrameViewTarget* _pView{ nullptr };
+            RenderCullViewKind     _kind{}; ///< 무엇을 위한 시점인지와 그 번호(시점마다의 컬링 수에 적는다)
+            uint32                 _kindIndex{ 0 };
         };
         /**
          * @brief 슬롯마다 컬링을 돌리고, 압축된 투명 목록을 CPU 정렬 순서로 되돌립니다(gpu_cull/instance_sort.hlsl).
@@ -219,9 +222,9 @@ namespace sw
         bool isCullViewReady( uint32 cullViewIndex, const RenderView& renderView ) const;
         /**
          * @brief 돌 수 있는 컬링 슬롯이면 일감 목록(`_listCullJob`)에 넣고 true 입니다. 전이는 그래프가, 디스패치는 `dispatchCullAndSort` 가 목록을 따라 낸다.
-         * @param pView 뷰의 시점 슬롯이면 그 뷰(LOD 카메라 · 가림 · 투명 순번 테이블), 그림자 슬롯이면 nullptr 입니다(LOD 는 주 카메라, 가림은 보지 않는다).
+         * @details 일감의 `_pView` 는 뷰의 시점 슬롯이면 그 뷰(LOD 카메라 · 가림 · 투명 순번 테이블), 그림자 슬롯이면 nullptr 입니다(LOD 는 주 카메라, 가림은 보지 않는다).
          */
-        bool enqueueCullView( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView );
+        bool enqueueCullView( const CullJob& job );
         /**
          * @brief 일감 [@p firstJob, +@p jobCount) 를 디스패치 한 벌(되돌리기 → 컬링 → 정렬 → 인자 압축)로 거릅니다. 스레드 = 차례 × 슬롯이고 슬롯마다 뷰 표의 한 행이다.
          * @details 상수 버퍼는 머리 일감의 것을 쓴다(슬롯은 한 묶음에만 든다). 버퍼는 이미 UAV 상태다 — 앞 · 뒤 전이는 그래프가 낸다. 단계 사이는 선언한 UAV 핸들의 `uavBarrier` 다.

@@ -111,6 +111,8 @@ namespace sw::editor
             drawTab( SW_LOCKEY( "EditorRenderDebug", "RenderGraphTab" ), "renderDebugger.tab.graph", RenderDebuggerTab::RenderGraph, &RenderDebuggerPanel::drawRenderGraphTab );
             drawTab( SW_LOCKEY( "EditorRenderDebug", "BuffersTab" ), "renderDebugger.tab.buffers", RenderDebuggerTab::Buffers, &RenderDebuggerPanel::drawBuffersTab );
             drawTab( SW_LOCKEY( "EditorRenderDebug", "OcclusionTab" ), "renderDebugger.tab.occlusion", RenderDebuggerTab::Occlusion, &RenderDebuggerPanel::drawOcclusionTab );
+            drawTab( SW_LOCKEY( "EditorRenderDebug", "VisibleSceneTab" ), "renderDebugger.tab.visible", RenderDebuggerTab::VisibleScene, &RenderDebuggerPanel::drawVisibleSceneTab );
+            drawTab( SW_LOCKEY( "EditorRenderDebug", "MaterialChangesTab" ), "renderDebugger.tab.materialChanges", RenderDebuggerTab::MaterialChanges, &RenderDebuggerPanel::drawMaterialChangesTab );
         }
     }
 
@@ -459,5 +461,127 @@ namespace sw::editor
         }
         EditorWidgets::dummy( EditorSize::measured( cell * static_cast<float32>( pSnapshot->_columns ), cell * static_cast<float32>( pSnapshot->_rows ) ) );
         EditorAutomationTags::record( "renderDebugger.occlusionTiles" );
+    }
+
+    // ------------------------------------------------------------------------------
+    // 보이는 것 — 시점마다 컬링 수, 주 시점이 낸 메시 · 머티리얼
+    // ------------------------------------------------------------------------------
+    void RenderDebuggerPanel::drawVisibleSceneTab()
+    {
+        const RenderDebuggerState& state      = *_pState;
+        const auto                 drawNumber = []( uint64 value )
+        {
+            StringBuilder<constant::buffer::kMax32> text;
+            text.appendFormat( "%#", value );
+            ImGui::TableNextColumn();
+            EditorChrome::alignNextRight( ImGui::CalcTextSize( text.c_str() ).x );
+            ImGui::TextUnformatted( text.c_str() );
+        };
+
+        EditorWidgets::drawSectionHeader( SW_LOCKEY( "EditorRenderDebug", "CullViewsHeader" ) );
+        if ( state._listCullView.empty() )
+        {
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorRenderDebug", "NoCullViews" ) );
+        }
+        else if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##cullViews",
+                                                                                   { { SW_LOCKEY( "EditorRenderDebug", "ColumnView" ) },
+                                                                                     { SW_LOCKEY( "EditorRenderDebug", "ColumnDrawn" ) },
+                                                                                     { SW_LOCKEY( "EditorRenderDebug", "ColumnFrustum" ) },
+                                                                                     { SW_LOCKEY( "EditorRenderDebug", "ColumnOccluded" ) } },
+                                                                                   ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingFixedFit ) )
+        {
+            for ( const RenderViewCullStats& view : state._listCullView )
+            {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::Text( "%s %u", getEnumName( view._kind ), view._index );
+                drawNumber( view._visibleInstances );
+                drawNumber( view._frustumCulled );
+                drawNumber( view._occluded );
+            }
+        }
+
+        EditorWidgets::drawSectionHeader( SW_LOCKEY( "EditorRenderDebug", "VisibleBatchesHeader" ) );
+        const vector<RenderBatchStats>& listMesh     = state._stats._listMesh;
+        const vector<RenderBatchStats>& listMaterial = state._stats._listMaterial;
+        if ( listMesh.empty() && listMaterial.empty() )
+        {
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorRenderDebug", "NoVisibleBatches" ) );
+            return;
+        }
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##visibleBatches",
+                                                                              { { SW_LOCKEY( "EditorRenderDebug", "ColumnKind" ) },
+                                                                                { SW_LOCKEY( "EditorRenderDebug", "ColumnTriangles" ) },
+                                                                                { SW_LOCKEY( "EditorRenderDebug", "ColumnBatches" ) },
+                                                                                { SW_LOCKEY( "EditorRenderDebug", "ColumnName" ) } },
+                                                                              RenderDebuggerPanelInternal::kTableFlags ) )
+        {
+            const int32       meshCount = static_cast<int32>( listMesh.size() ); // 메시 줄 다음에 머티리얼 줄
+            EditorVirtualList virtualList( meshCount + static_cast<int32>( listMaterial.size() ) );
+            while ( virtualList.step() )
+            {
+                for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
+                {
+                    const bool              bMesh = row < meshCount;
+                    const RenderBatchStats& batch = bMesh ? listMesh[static_cast<size_t>( row )] : listMaterial[static_cast<size_t>( row - meshCount )];
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    ImGui::TextDisabled( "%s", bMesh ? SW_LOCKEY( "EditorRenderDebug", "KindMesh" ) : SW_LOCKEY( "EditorRenderDebug", "KindMaterial" ) );
+                    drawNumber( batch._triangleCount );
+                    drawNumber( batch._batchCount );
+                    ImGui::TableNextColumn();
+                    ImGui::TextUnformatted( batch._name.c_str() );
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------
+    // 머티리얼 변경 — 누가 · 앞 값 → 새 값
+    // ------------------------------------------------------------------------------
+    void RenderDebuggerPanel::drawMaterialChangesTab()
+    {
+        const RenderDebuggerState& state      = *_pState;
+        bool                       bRecording = state._bMaterialRecording != SW_FALSE;
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EditorRenderDebug", "RecordMaterialChanges" ), &bRecording } ) )
+            _viewModel.setMaterialRecording( bRecording );
+        EditorAutomationTags::record( "renderDebugger.recordMaterialChanges" );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderDebug", "RecordMaterialChangesTip" ) );
+        ImGui::SameLine();
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorRenderDebug", "ClearMaterialChanges" ) } ) )
+            _viewModel.clearMaterialChanges();
+        if ( state._listMaterialChange.empty() )
+        {
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorRenderDebug", "NoMaterialChanges" ) );
+            return;
+        }
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##materialChanges",
+                                                                              { { SW_LOCKEY( "EditorRenderDebug", "ColumnKind" ) },
+                                                                                { SW_LOCKEY( "EditorRenderDebug", "ColumnTarget" ) },
+                                                                                { SW_LOCKEY( "EditorRenderDebug", "ColumnPrevious" ) },
+                                                                                { SW_LOCKEY( "EditorRenderDebug", "ColumnCurrent" ) },
+                                                                                { SW_LOCKEY( "EditorRenderDebug", "ColumnCount" ) },
+                                                                                { SW_LOCKEY( "EditorRenderDebug", "ColumnCaller" ) } },
+                                                                              RenderDebuggerPanelInternal::kTableFlags ) )
+        {
+            EditorVirtualList virtualList( static_cast<int32>( state._listMaterialChange.size() ) );
+            while ( virtualList.step() )
+            {
+                for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
+                {
+                    const RenderMaterialChangeRow& change = state._listMaterialChange[static_cast<size_t>( row )];
+                    ImGui::TableNextRow();
+                    for ( const utf8* pText : { change._pKindName, change._target.c_str(), change._previous.c_str(), change._current.c_str() } )
+                    {
+                        ImGui::TableNextColumn();
+                        ImGui::TextUnformatted( pText );
+                    }
+                    ImGui::TableNextColumn();
+                    ImGui::Text( "%u", change._count );
+                    ImGui::TableNextColumn();
+                    ImGui::TextUnformatted( change._caller.c_str() );
+                }
+            }
+        }
     }
 } // namespace sw::editor
