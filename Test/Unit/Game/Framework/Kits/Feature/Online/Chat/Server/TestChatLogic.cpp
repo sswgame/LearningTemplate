@@ -326,12 +326,12 @@ namespace
         /** @brief 귓속말 참여자 색인 백필을 끝까지 돌립니다(예약 작업이 하는 일). 끝나야 탈퇴 정리가 귓속말 채널을 지운다. */
         static void finishParticipantBackfill( MemoryServiceDatabase& database )
         {
-            bool bDone = false;
-            for ( int32 callIndex = 0; callIndex < 16 && bDone == false; ++callIndex )
+            ServiceBackfillReport report;
+            for ( int32 callIndex = 0; callIndex < 16 && report._bDone == false; ++callIndex )
             {
-                SW_EXPECT_TRUE( ChatLogic::backfillWhisperParticipants( database, Duration::zero(), kNow, bDone ) == ServiceStoreResult::Ok );
+                SW_EXPECT_TRUE( ChatLogic::backfillWhisperParticipants( database, Duration::zero(), kNow, report ) == ServiceStoreResult::Ok );
             }
-            SW_EXPECT_TRUE( bDone );
+            SW_EXPECT_TRUE( report._bDone );
         }
     };
 } // namespace

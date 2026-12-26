@@ -92,5 +92,8 @@ namespace sw
         bool  _bRan{ false };       ///< 쪽 하나를 읽고 진행을 적었다
         bool  _bPassEnded{ false }; ///< 이 쪽에서 바퀴가 끝났다(판을 닫았거나 배포 창 때문에 처음부터 다시 돈다)
         bool  _bDone{ false };      ///< 이 판은 끝났다
+
+        /** @brief 바퀴는 끝났는데 배포 창이 남아 판을 닫지 못했습니다. 새 바퀴는 다음 예약 회차부터 돈다(바로 이으면 창이 끝날 때까지 쉬지 않고 돈다). */
+        bool isWaitingForRollout() const { return _bPassEnded && _bDone == false; }
     };
 } // namespace sw

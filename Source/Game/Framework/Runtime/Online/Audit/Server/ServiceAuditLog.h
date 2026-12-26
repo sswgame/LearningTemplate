@@ -123,6 +123,8 @@ namespace sw
      */
     struct ServiceControlCompletion
     {
+        static constexpr uint64 kUntrackedRequest = 0; ///< 답을 기다리는 호출이 없는 요청(서버 콘솔)의 태그. 완료로 나오지 않는다
+
         uint64 _requestTag{ 0 };
         uint16 _errorCode{ 0 };
     };

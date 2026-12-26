@@ -529,8 +529,8 @@ namespace sw
         updateRevocations( now );
         if ( _deletionReplay.tryStart( _store, now ) )
         {
-            _deletionReplay.start( _store, [listEntry = _listAccountDeletionHook, rollout = _deletionReplayRollout, now]( IServiceStoreConnection& connection, bool& outbDone )
-            { return LoginStoreLogic::replayAccountDeletionHook( connection, listEntry, LoginLogicInternal::kDeletionReplayAccountsPerRun, rollout, now, outbDone ); } );
+            _deletionReplay.start( _store, [listEntry = _listAccountDeletionHook, rollout = _deletionReplayRollout, now]( IServiceStoreConnection& connection, ServiceBackfillReport& outReport )
+            { return LoginStoreLogic::replayAccountDeletionHook( connection, listEntry, LoginLogicInternal::kDeletionReplayAccountsPerRun, rollout, now, outReport ); } );
         }
     }
 

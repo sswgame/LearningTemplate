@@ -1254,10 +1254,10 @@ namespace sw
     }
 
     ServiceStoreResult LoginStoreLogic::replayAccountDeletionHook( IServiceStoreConnection& connection, const vector<AccountDeletionHookEntry>& listAccountDeletionHook, int32 maxCount,
-                                                                   Duration rollout, UnixMilliseconds now, bool& outbDone )
+                                                                   Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport )
     {
         using Internal = LoginStoreLogicInternal;
-        outbDone       = false;
+        outReport      = ServiceBackfillReport{};
         bool bPageRead = false;
         for ( const AccountDeletionHookEntry& entry : listAccountDeletionHook )
         {
@@ -1280,11 +1280,14 @@ namespace sw
                 return ran;
             bPageRead = report._bRan;
             if ( report._bDone == false )
+            {
+                outReport = report;
                 return ServiceStoreResult::Ok;
+            }
             if ( report._bRan )
                 SW_LOG_INFO_ID( "LoginStoreLogic.DeletionReplayFinished", "the after-delete hook of kit '%#' ran again for every deleted account (version %#)", entry._kitName.c_str(), version );
         }
-        outbDone = true;
+        outReport._bDone = true;
         return ServiceStoreResult::Ok;
     }
 

@@ -1021,8 +1021,8 @@ namespace sw
     {
         if ( _participantBackfill.tryStart( _store, now ) )
         {
-            _participantBackfill.start( _store, [rollout = _settings._backfillRollout, now]( IServiceStoreConnection& connection, bool& outbDone )
-            { return backfillWhisperParticipants( connection, rollout, now, outbDone ); } );
+            _participantBackfill.start( _store, [rollout = _settings._backfillRollout, now]( IServiceStoreConnection& connection, ServiceBackfillReport& outReport )
+            { return backfillWhisperParticipants( connection, rollout, now, outReport ); } );
         }
         if ( _droppedHistoryCount > 0 )
         {
@@ -1125,15 +1125,12 @@ namespace sw
         return rule;
     }
 
-    ServiceStoreResult ChatLogic::backfillWhisperParticipants( IServiceStoreConnection& connection, Duration rollout, UnixMilliseconds now, bool& outbDone )
+    ServiceStoreResult ChatLogic::backfillWhisperParticipants( IServiceStoreConnection& connection, Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport )
     {
         using Internal = ChatLogicInternal;
         ChatWhisperParticipantBackfillStep step;
-        ServiceBackfillReport              report;
-        const ServiceStoreResult           ran = ServiceBackfillRecord::runPage( connection, Internal::getBackfillTable(), Internal::kParticipantBackfillKey, kWhisperParticipantBackfillVersion, rollout,
-                                                                                 now, Internal::kParticipantBackfillChannelsPerPage, step, report );
-        outbDone                               = report._bDone;
-        return ran;
+        return ServiceBackfillRecord::runPage( connection, Internal::getBackfillTable(), Internal::kParticipantBackfillKey, kWhisperParticipantBackfillVersion, rollout,
+                                               now, Internal::kParticipantBackfillChannelsPerPage, step, outReport );
     }
 
     ServiceStoreResult ChatLogic::deleteAccountWithQueue( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const
