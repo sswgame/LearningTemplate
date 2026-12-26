@@ -38,9 +38,9 @@ namespace
     static_assert( std::is_invocable_v<decltype( &UserSettingsSubsystem::update ), UserSettingsSubsystem&, RealSeconds> );
     static_assert( std::is_invocable_v<decltype( &UserSettingsSubsystem::update ), UserSettingsSubsystem&, GameSeconds> == false );
     static_assert( std::is_invocable_v<decltype( &UserSettingsSubsystem::update ), UserSettingsSubsystem&, float32> == false );
-    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, const ScopedMemoryTag&, RealSeconds> );
-    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, const ScopedMemoryTag&, GameSeconds> == false );
-    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, const ScopedMemoryTag&, float32> == false );
+    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, RealSeconds> );
+    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, GameSeconds> == false );
+    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, float32> == false );
 
     /** @brief 커밋된 엔진 설정 스키마를 @p pPlatformTag 기기가 읽는 글(`_when` 을 푼 것)입니다. 읽지 못하면 빈 글입니다. */
     string readEngineSchemaText( const char* pPlatformTag )

@@ -23,7 +23,6 @@
 namespace sw
 {
     struct FrameViewports;
-    struct ScopedMemoryTag;
     enum class RHIBackend : uint32;
     enum class RHIDeviceLostPolicy : uint8;
     enum class WindowLifecycleEvent : uint8;
@@ -55,9 +54,9 @@ namespace sw
         [[nodiscard]] RHIInitResult       getRHIInitResult() const override;
         [[nodiscard]] const IRHIDevice*   findDevice() const override;
         [[nodiscard]] RenderThread*       findRenderThread() const override { return _pRenderThread; }
-        void                              flushSubmittedPackets( const ScopedMemoryTag& memoryScope ) override;
+        void                              flushSubmittedPackets() override;
         void                              waitRenderThreadIdle( RHIWaitIdleReason reason ) override;
-        void                              submitFrame( const ScopedMemoryTag& memoryScope, RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, FrameDrawMode drawMode ) override;
+        void                              submitFrame( RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, FrameDrawMode drawMode ) override;
         [[nodiscard]] bool                hasPendingBackendChange() const override;
         [[nodiscard]] BackendChangeResult applyPendingBackendChange() override;
         void                              resetViewTargets() override;

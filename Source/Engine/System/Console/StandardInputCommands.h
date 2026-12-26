@@ -41,7 +41,7 @@ namespace sw
          * @brief 쌓인 줄을 처리합니다(`dispatchLines`). 시작하지 않았으면 아무것도 하지 않고 false 입니다.
          * @return 종료를 요청받았으면 true 입니다.
          */
-        [[nodiscard]] bool poll( const ScopedMemoryTag& memoryScope, const StandardInputCommandDelegate& onCommand );
+        [[nodiscard]] bool poll( const StandardInputCommandDelegate& onCommand );
 
         static constexpr size_t kMaxLineBytes    = 4096; ///< 이보다 긴 줄은 명령으로 보지 않고 버린다(경고)
         static constexpr size_t kMaxLinesPerPoll = 16;   ///< `poll` 한 번이 실행하는 줄 수. 남은 줄은 다음 `poll` 이 잇는다(한 프레임이 명령에 묶이지 않게)

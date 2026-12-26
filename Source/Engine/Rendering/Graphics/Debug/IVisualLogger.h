@@ -16,7 +16,6 @@
 namespace sw
 {
     struct AbsolutePosition;
-    struct ScopedMemoryTag;
 
     /**
      * @class IVisualLogger
@@ -36,7 +35,7 @@ namespace sw
         virtual void logBox( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, const float3& halfExtent, const float4& color, string_view note = {} )   = 0;
         virtual void logArrow( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note = {} ) = 0;
         /** @brief 프레임 번호를 하나 올립니다. 엔진 루프가 프레임 끝에 한 번 부릅니다. */
-        virtual void endFrame( const ScopedMemoryTag& memoryScope ) = 0;
+        virtual void endFrame() = 0;
 
     private:
         SW_SUBSYSTEM_SLOT( IVisualLogger, Optional, GameVisible );

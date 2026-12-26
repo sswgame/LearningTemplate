@@ -34,7 +34,7 @@ namespace sw
         _bInitialized    = SW_FALSE;
     }
 
-    void UserSettingsHost::update( const ScopedMemoryTag& /*memoryScope*/, RealSeconds deltaTime )
+    void UserSettingsHost::update( RealSeconds deltaTime )
     {
         if ( _bInitialized == SW_FALSE || engine::isEveryEngineSubsystemBound() == false )
             return;

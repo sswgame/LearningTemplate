@@ -152,7 +152,7 @@ namespace sw
         }
 
         /** @brief 큐에 쌓인 이벤트를 모두 브로드캐스트하고 프레임 아레나를 되감습니다. */
-        void processEvents( const ScopedMemoryTag& memoryScope );
+        void processEvents();
 
         /** @brief 큐에 쌓인 이벤트를 나누지 않고 버립니다(구독은 남는다). 버스 스레드에서 부릅니다. 되감기가 버린 시간선의 이벤트를 지우는 자리다. */
         void discardQueuedEvents();

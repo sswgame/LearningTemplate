@@ -329,7 +329,7 @@ namespace sw
         return int2{ windowRect.left, windowRect.top };
     }
 
-    bool Win32Window::processMessages( const ScopedMemoryTag& /*memoryScope*/ )
+    bool Win32Window::processMessages()
     {
         MSG windowMessage{};
         while ( PeekMessageW( &windowMessage, nullptr, 0, 0, PM_REMOVE ) != 0 )
@@ -343,7 +343,7 @@ namespace sw
         return _bShouldClose == SW_FALSE;
     }
 
-    void Win32Window::waitForMessages( const ScopedMemoryTag& /*memoryScope*/, uint32 timeoutMilliseconds )
+    void Win32Window::waitForMessages( uint32 timeoutMilliseconds )
     {
         // 이미 큐에 든 메시지에도 깨도록 QS_ALLINPUT 이다(입력 · 페인트 · 타이머 · 보낸 메시지).
         (void)MsgWaitForMultipleObjects( 0, nullptr, FALSE, timeoutMilliseconds, QS_ALLINPUT );

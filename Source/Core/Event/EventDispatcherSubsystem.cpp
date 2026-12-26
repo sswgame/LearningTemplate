@@ -94,8 +94,9 @@ namespace sw
         }
     }
 
-    void EventDispatcherSubsystem::processEvents( const ScopedMemoryTag& /*memoryScope*/ )
+    void EventDispatcherSubsystem::processEvents()
     {
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 구독자는 구독한 때의 용도로 돈다(`resolveSubscriberMemoryTag`)
         attachBusThread();
         assertBusThread();
         // 콜백 안에서 다시 부르면 안쪽 차례가 아레나를 되감아, 바깥이 아직 나눠 주는 이벤트 메모리를 다음 이벤트가 덮는다.

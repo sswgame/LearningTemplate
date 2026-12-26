@@ -1024,8 +1024,7 @@ namespace sw
     /**
      * @brief 스코프 동안 현재 스레드의 할당 태그를 바꿨다가 되돌립니다.
      * @details `kMemoryTagScopesEnabled` 가 아니면 아무 일도 하지 않습니다(TLS 를 읽지도 쓰지도 않습니다).
-     *          프레임 루프가 부르는 단계 함수는 `const ScopedMemoryTag&` 를 첫 인자로 받습니다. 복사할 수 없어 부르는 줄이 구간을 열어야 하고, 용도 없이 부르면 컴파일되지 않는다.
-     *          `queue.update( ScopedMemoryTag{ MemoryTag::Asset }, limit )` — 임시의 구간은 그 호출이 끝날 때까지다.
+     *          일을 하는 함수가 제 몸통에서 열거나 프레임 루프의 단계 표(`FrameStep`)가 엽니다. 함수 인자로 넘기지 않는다 — 부르는 쪽은 남의 할당 용도를 모른다.
      */
     struct SW_API ScopedMemoryTag
     {

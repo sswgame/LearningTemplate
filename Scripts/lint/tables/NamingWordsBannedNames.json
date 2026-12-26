@@ -3532,7 +3532,7 @@
     "reportScopedServiceConflict": "reportScopedSubsystemConflict — 게임 범위에 빌려 거는 것도 범위 조회(game::findSubsystem)의 대상이다 — Service 낱말을 뺀다",
     "ScopedServiceRegistration": "ScopedSubsystemRegistration — 게임 범위에 빌려 거는 것도 범위 조회(game::findSubsystem)의 대상이다 — Service 낱말을 뺀다",
     "ScopedServiceConflictFailsInitialize": "ScopedSubsystemConflictFailsInitialize — 게임 범위에 빌려 거는 것도 범위 조회(game::findSubsystem)의 대상이다 — Service 낱말을 뺀다",
-    "updateFrameServices": "Engine::updateFrameSubsystems — 프레임 앞에 도는 것은 서브시스템이다",
+    "updateFrameServices": "Engine::Frame::runUpdate — 프레임에 도는 것은 서브시스템이고 순서는 단계 표가 든다",
     "addHostService": "addHostSubsystem — 호스트 서비스는 HostLaunch 의 SubsystemCollection 이 의존 순서로 세우는 Subsystem 이다 — 서브시스템이라 부른다(Service 는 온라인 · 서버 서비스만)",
     "startHostServices": "startHostSubsystems — 호스트 서비스는 HostLaunch 의 SubsystemCollection 이 의존 순서로 세우는 Subsystem 이다 — 서브시스템이라 부른다(Service 는 온라인 · 서버 서비스만)",
     "stopHostServices": "stopHostSubsystems — 호스트 서비스는 HostLaunch 의 SubsystemCollection 이 의존 순서로 세우는 Subsystem 이다 — 서브시스템이라 부른다(Service 는 온라인 · 서버 서비스만)",

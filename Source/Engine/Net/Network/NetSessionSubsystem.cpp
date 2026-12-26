@@ -703,7 +703,7 @@ namespace sw
     {
         if ( _state._role == NetSessionRole::None )
             return;
-        pollTransport( ScopedMemoryTag{ MemoryTag::EngineMisc } ); // 장벽이 풀린 뒤에 받는다 — 상대가 이 시각까지 보낸 것이 소켓에 있다
+        pollTransport(); // 장벽이 풀린 뒤에 받는다 — 상대가 이 시각까지 보낸 것이 소켓에 있다
         reportConnectResult();
         _listEventScratch.clear();
         (void)_router.poll( _peers, nullptr, &_listEventScratch ); // 처리기가 없는 메시지는 버린다(맡은 키트가 없다)
@@ -713,11 +713,12 @@ namespace sw
         updateAssetDigest();
     }
 
-    void NetSessionSubsystem::pollTransport( const ScopedMemoryTag& /*memoryScope*/ )
+    void NetSessionSubsystem::pollTransport()
     {
         const DeterministicRunPolicy& policy = DeterministicRunUtil::getRunPolicy();
         if ( policy.getFrameBarrier() == nullptr )
             return;
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         _router.setClock( &NetSessionSubsystemInternal::readRunClock );
         const MonotonicNanoseconds now = policy.getClock().now();
         for ( const unique_ptr<Shard>& shard : _listShard )
@@ -868,7 +869,7 @@ namespace sw
         return getClientHost().connectAsync( NetConnectDesc{ _state._serverAddress, _state._bTicketBound == SW_TRUE ? &_state._credentials : nullptr } );
     }
 
-    void NetSessionSubsystem::finishServerTick( const ScopedMemoryTag& /*memoryScope*/, uint64 tick )
+    void NetSessionSubsystem::finishServerTick( uint64 tick )
     {
         _state._latestServerTick = tick;
         _state._bServerTickKnown = SW_TRUE;

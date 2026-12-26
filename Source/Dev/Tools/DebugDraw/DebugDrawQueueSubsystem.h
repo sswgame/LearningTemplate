@@ -180,7 +180,7 @@ namespace sw
             {
                 _owner.drawText( position, text, color, durationSeconds, category );
             }
-            void endFrame( const ScopedMemoryTag& /*memoryScope*/, GameSeconds deltaTime ) override { _owner.endFrame( deltaTime ); }
+            void endFrame( GameSeconds deltaTime ) override { _owner.endFrame( deltaTime ); }
             void applyWorldOffset( const float3& delta ) override { _owner.applyWorldOffset( delta ); }
 
         private:

@@ -49,7 +49,7 @@ namespace sw
         void dispatchQueuedEvents()
         {
             if ( EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>() )
-                pDispatcher->processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+                pDispatcher->processEvents();
         }
 
         /** @brief 되감기 키입니다. 씬 스냅샷과 서브시스템 덩이(`SubsystemSimulationChunks`)는 각자 쓴 바이트 그대로입니다. */

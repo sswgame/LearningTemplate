@@ -75,7 +75,7 @@ namespace
             {
                 while ( bDone.load( std::memory_order_acquire ) == false )
                 {
-                    _channel.poll( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+                    _channel.poll();
                     SystemMonotonicClock::sleep( Duration::fromMilliseconds( 1 ) );
                 }
             } );

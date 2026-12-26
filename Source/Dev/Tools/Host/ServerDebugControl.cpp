@@ -43,11 +43,11 @@ namespace sw
         void               stopConsole() override;
         [[nodiscard]] bool startChannel() override;
         void               stopChannel() override;
-        void               poll( const ScopedMemoryTag& memoryScope ) override;
+        void               poll() override;
         [[nodiscard]] bool executeCommand( string_view command ) override;
         bool               isHoldingTick() const override { return _bPaused && _pendingStepCount == 0; }
         bool               isPaused() const override { return _bPaused; }
-        void               onTickFinished( const ScopedMemoryTag& memoryScope ) override;
+        void               onTickFinished() override;
 
     private:
         /** @brief `executePauseCommand` 의 결과입니다. 틀린 인자를 처리한 것으로 답하지 않게 셋으로 가른다. */
@@ -192,7 +192,7 @@ namespace sw
         _transport.reset();
     }
 
-    void ServerDebugControl::poll( const ScopedMemoryTag& /*memoryScope*/ )
+    void ServerDebugControl::poll()
     {
         const bool bChannelCanOpen = _console.has_value() && gv_debugChannelToken.isEmpty() == false;
         if ( _bChannelPending == SW_TRUE && bChannelCanOpen )
@@ -217,7 +217,7 @@ namespace sw
         return false;
     }
 
-    void ServerDebugControl::onTickFinished( const ScopedMemoryTag& /*memoryScope*/ )
+    void ServerDebugControl::onTickFinished()
     {
         const uint64 tickCount     = _tickCount();
         const bool   bLastStepDone = _bPaused && _pendingStepCount > 0 && --_pendingStepCount == 0;

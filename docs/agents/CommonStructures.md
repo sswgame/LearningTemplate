@@ -144,6 +144,7 @@
 | 틱 · 콜백 구간이 미룬 일 | `DeferredDelegateQueue`: `GameObjectManager::deferStructuralChange` · `deferHierarchyChange` · `executeOrDeferPostTickOnScene`, 틱 안 `TickContext::deferPostTickOnScene`. 항목은 `Callback` · `ComponentCallback` · `ObjectCallback` · `SceneCallback` variant | Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h | 람다에 매니저 · 핸들 캡처(인라인 40 B 초과), 값 사본 캡처(`shared_ptr<const T>` 로), `isBound` 사슬 |
 | 워커가 한 번 채우고 주인이 가져가는 비동기 결과 | `AsyncLoadResult<TValue>`(`getValueToFill` → `publish`, `Pending` 아니면 `getValue`). 값은 `Ready` · `Failed`, 주인은 `getState`(`AsyncLoadState`) | Core/Concurrency/AsyncLoadResult.h | 손 `atomic<uint8>` 상태 + 값 |
 | 프레임을 넘겨 도는 워커 일 | `SnapshotFrameJob<Input, Output>`(입력은 `launch` 채우기에서만, 값 · `shared_ptr`) | Engine/Base/FrameJob.h | 주인 멤버를 읽는 `FrameJob`, 입력 생포인터 |
+| 프레임 루프(엔진 · App · 서버)의 단계 하나 | `FrameStep<TFrame>` 표 + `FrameStep::run`. 줄을 `of<MemoryTag::…>( &TFrame::단계 )` 로 더한다. 멈추는 단계는 `GameStepFlow` 를 돌려준다 | Engine/Base/EngineFrameHooks.h | 루프 몸통의 맨 호출, 단계 함수의 태그 인자 |
 | 워커에 넘기고 같은 프레임에 기다리는 일 | `FrameJob`(주인의 마지막 멤버, 결과 접근자가 `wait`), 씬 서브시스템은 `findFrameJob`. `launch` · `launchParallel` · `wait` · `finish` | Engine/Base/FrameJob.h | `TaskGroupHandle` + 깃발, 호출처가 부르는 `waitXxx` |
 
 ## 게임 데이터 · 씬

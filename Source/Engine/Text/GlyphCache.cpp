@@ -33,7 +33,7 @@ namespace sw
     {
     }
 
-    void GlyphCache::beginFrame( const ScopedMemoryTag& /*memoryScope*/ )
+    void GlyphCache::beginFrame()
     {
         ++_frameIndex;
         // 프레임 첫머리라 이번 프레임에 쓴 글리프가 아직 없다 — 옮겨도 이번 프레임에 이미 그린 사각형이 어긋나지 않는다(UI 는 바뀐 세대를 보고 다시 칠한다).

@@ -19,7 +19,6 @@
 namespace sw
 {
     class GenericWindow;
-    struct ScopedMemoryTag;
 
     /** @brief 이번 프레임을 어떤 빠르기로 도는지입니다. 감시 값 `Engine.FramePacingState` 가 이 번호를 그대로 낸다(번호를 바꾸면 시나리오도 고친다). */
     ENUM()
@@ -88,9 +87,9 @@ namespace sw
         /** @brief 프레임 맨 앞에서 부릅니다. 배경 상한이 재는 시작 시각입니다. */
         void markFrameStart();
         /** @brief 프레임 입력(에디터 UI 갱신 뒤)이 모이면 부릅니다. 조용한 프레임 수를 세고 `gv_framePacing` 과 함께 상태를 정합니다. */
-        void beginFrame( const ScopedMemoryTag& memoryScope, const FramePacingInputs& inputs );
+        void beginFrame( const FramePacingInputs& inputs );
         /** @brief 프레임 끝에 부릅니다. 최소화 · 에디터 유휴면 @p window 의 메시지를 기다리고, 그 밖은 @p window 가 다음 프레임을 미룬다(`GenericWindow::waitForNextFrame` — 배경 · 벽시계 시나리오면 상한 주기, 전속이면 미루지 않는다). */
-        void endFrame( const ScopedMemoryTag& memoryScope, GenericWindow& window ) const;
+        void endFrame( GenericWindow& window ) const;
 
         /** @brief 이번 프레임의 상태입니다(`beginFrame` 이 정했다). */
         FramePacingState getState() const { return _state; }

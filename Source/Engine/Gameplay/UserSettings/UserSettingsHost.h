@@ -12,7 +12,6 @@
 namespace sw
 {
     struct DisplaySettingsRequest;
-    struct ScopedMemoryTag;
 
     class IEngineRenderer;
     class GenericWindow;
@@ -35,7 +34,7 @@ namespace sw
         void shutdown();
 
         /** @brief 카운트다운을 진행하고 쌓인 화면 요청을 적용합니다. */
-        void update( const ScopedMemoryTag& memoryScope, RealSeconds deltaTime );
+        void update( RealSeconds deltaTime );
 
     private:
         void applyDisplayRequest( const DisplaySettingsRequest& request );
