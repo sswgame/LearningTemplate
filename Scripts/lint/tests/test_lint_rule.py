@@ -140,6 +140,38 @@ class LintRuleTest(unittest.TestCase):
         with mock.patch.object(LintRule, "__subclasses__", return_value=[WordRule, LongRule]), mock.patch.object(lint_rule, "list_imported_module_files", return_value=("helper.py",)):
             self.assertEqual(lint_rule.count_module_users.__wrapped__()["helper.py"], 1)
 
+    def test_shared_module_part_used_by_one_rule_widens_one_rule(self) -> None:
+        """여러 규칙이 import 하는 모듈에서 한 규칙만 쓰는 정의를 고치면 그 규칙이 저장소 전체를 보고, 함께 쓰는 정의면 아무도 넓히지 않는다."""
+        map_rule = find_rules(PROJECT_ROOT)
+        for path, name, list_expected in (("Scripts/common/cpp_text.py", "find_function_spans", ["code-patterns"]), ("Scripts/common/cpp_text.py", "find_gap_list", ["cpp-style"]),
+                                          ("Scripts/common/content_layout.py", "SCENARIO_WATCH_USE", ["feature-refs"]), ("Scripts/common/config_file.py", "wrap_long_line", ["assets"]),
+                                          ("Scripts/common/cpp_text.py", "strip_comments_and_strings", [])):
+            with self.subTest(path=path, name=name), mock.patch.object(lint_rule, "find_changed_definitions", return_value=frozenset({name})):
+                self.assertIn((path, name), lint_rule.count_definition_users())
+                self.assertEqual([rule.id for rule in map_rule.values() if rule.touches_own_code(LintScope((path,), (), False))], list_expected)
+
+    def test_changed_definitions_ignore_comments(self) -> None:
+        old = "from common import cpp_text\nLIMIT = 1\ndef _inner() -> int:\n    return LIMIT\ndef outer() -> int:\n    return _inner() + cpp_text.strip_code(1)\nprint(LIMIT)\n"
+        definitions = lint_rule.read_definitions("common.probe", old)
+        self.assertEqual(definitions["_inner"].set_reference, {("common.probe", "LIMIT"), ("common.probe", "int")})
+        self.assertEqual(definitions["outer"].set_reference, {("common.probe", "_inner"), ("common.probe", "int"), ("common.probe", "cpp_text"), ("common.cpp_text", "strip_code")})
+        self.assertIn(("common.probe", "LIMIT"), definitions[""].set_reference)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "Scripts" / "common" / "probe.py"
+            path.parent.mkdir(parents=True)
+            path.write_text(old.replace("return LIMIT", "return LIMIT + 1").replace("LIMIT = 1", "LIMIT = 1   # 까닭"), encoding="utf-8")
+            with mock.patch.object(lint_rule, "read_parent_texts", return_value=[old]):
+                self.assertEqual(lint_rule.find_changed_definitions.__wrapped__(Path(folder), "Scripts/common/probe.py"), {"_inner"})
+            with mock.patch.object(lint_rule, "read_parent_texts", return_value=[None]):
+                self.assertEqual(lint_rule.find_changed_definitions.__wrapped__(Path(folder), "Scripts/common/probe.py"), {"", "cpp_text", "LIMIT", "_inner", "outer"})
+
+    def test_rule_module_in_a_nested_folder_stops(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(lint_rule, "RULES_FOLDER", Path(folder)):
+            (Path(folder) / "nested").mkdir()
+            (Path(folder) / "nested" / "lost.py").write_text("", encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "nested/lost.py"):
+                find_rules.__wrapped__(PROJECT_ROOT)
+
     def test_declared_file_selection(self) -> None:
         class DeclaredRule(WordRule):
             id = "declared"

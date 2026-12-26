@@ -16,6 +16,7 @@ Scripts/lint/lint_rule.py
 from __future__ import annotations
 
 import abc
+import ast
 import collections
 import functools
 import hashlib
@@ -222,19 +223,28 @@ class LintRule(abc.ABC):
                 digest.update(digest_file(file) if file.is_file() else b"-")
         return digest.hexdigest()
 
-    def list_own_inputs(self) -> list[str]:
-        """스테이지에 있으면 이 규칙을 저장소 전체로 돌릴 파일 · 폴더 — 규칙 모듈, 이 규칙만 import 하는 도우미, 표."""
+    def touches_own_code(self, scope: LintScope) -> bool:
+        """
+        스테이지에 이 규칙만의 코드가 있다 — 규칙 모듈, 이 규칙만 import 하는 도우미 파일, 여러 규칙이 import 하는 파일에서 바뀐 최상위 정의 가운데 이 규칙만 쓰는 것.
+        파일로만 세면 `common/cpp_text.py` 처럼 여럿이 쓰는 모듈 안의 한 규칙 몫을 고친 커밋이 저장소 전체를 다시 보지 않는다.
+        """
+        if not scope.touches(("Scripts/",), suffixes=(".py",)):
+            return False   # 모듈은 모두 Scripts/ 아래의 .py 다. 없으면 import 분석(규칙 모듈 AST, 약 300 ms)을 하지 않는다
         module = type(self).__module__
         map_user_count = count_module_users()
-        return [*(path for path in list_imported_module_files(module) if path == get_module_file(module) or map_user_count[path] == 1), *self.list_tables()]
+        list_staged = [path for path in list_imported_module_files(module) if scope.touches(roots=(path,))]
+        if any(path == get_module_file(module) or map_user_count[path] == 1 for path in list_staged):
+            return True
+        set_used, map_definition_user_count = _list_used_definitions(module), count_definition_users()
+        return any((path, name) in set_used and map_definition_user_count[path, name] == 1 for path in list_staged for name in find_changed_definitions(self.root, path))
 
     def list_inputs(self) -> list[str]:
         """스테이지에 있으면 이 규칙의 자체 검사를 돌릴 파일 · 폴더 — 규칙 모듈과 그것이 import 하는 모든 모듈, 표."""
         return [*list_imported_module_files(type(self).__module__), *self.list_tables()]
 
-    # 모듈은 모두 Scripts/ 아래의 .py 다. 스테이지에 그것이 없으면 import 분석(규칙 모듈 AST, 약 300 ms)을 하지 않고 표만 본다 — 커밋 훅이 이 둘로만 묻는다.
+    # 커밋 훅은 이 둘로만 묻는다. 스테이지에 Scripts/ 의 .py 가 없으면 표만 본다.
     def touches_own_inputs(self, scope: LintScope) -> bool:
-        return scope.touches(roots=self.list_tables()) or (scope.touches(("Scripts/",), suffixes=(".py",)) and scope.touches(roots=self.list_own_inputs()))
+        return scope.touches(roots=self.list_tables()) or self.touches_own_code(scope)
 
     def touches_inputs(self, scope: LintScope) -> bool:
         return scope.touches(roots=self.list_tables()) or (scope.touches(("Scripts/",), suffixes=(".py",)) and scope.touches(roots=self.list_inputs()))
@@ -293,12 +303,11 @@ class LintRule(abc.ABC):
         return sorted(set_path)
 
     def list_table_reach(self, scope: LintScope) -> list[str] | None:
-        """스테이지에 있는 자기 입력(`list_own_inputs`)이 바꾸는 판정의 파일 — 규칙 모듈이 바뀌었거나 줄 단위로 가를 수 없는 표가 바뀌었으면 None(저장소 전체)."""
-        list_table = self.list_tables()
-        if scope.touches(("Scripts/",), suffixes=(".py",)) and scope.touches(roots=[path for path in self.list_own_inputs() if path not in list_table]):
+        """스테이지에 있는 자기 입력(표와 `touches_own_code`)이 바꾸는 판정의 파일 — 규칙의 코드가 바뀌었거나 줄 단위로 가를 수 없는 표가 바뀌었으면 None(저장소 전체)."""
+        if self.touches_own_code(scope):
             return None
         list_path: list[str] = []
-        for table in list_table:
+        for table in self.list_tables():
             if scope.touches(roots=(table,)):
                 list_reach = self.find_table_reach(table)
                 if list_reach is None:
@@ -318,7 +327,9 @@ def import_rule_classes(list_module: Sequence[str]) -> list[type[LintRule]]:
 
 @functools.cache
 def find_rules(root: Path) -> dict[str, LintRule]:
-    """id → 규칙. `Scripts/lint/rules/` 의 모듈이 정의한 `LintRule` 하위 클래스를 모두 모은다(차례는 갈래 · id). 갈래가 표에 없거나 id 가 겹치면 멈춘다(표 경로를 id 로 짓는다)."""
+    """id → 규칙. `Scripts/lint/rules/` 의 모듈이 정의한 `LintRule` 하위 클래스를 모두 모은다(차례는 갈래 · id). 갈래가 표에 없거나 id 가 겹치거나(표 경로를 id 로 짓는다) 하위 폴더에 모듈이 있으면(찾지 않아 조용히 빠진다) 멈춘다."""
+    if list_nested := sorted(path.relative_to(RULES_FOLDER).as_posix() for path in RULES_FOLDER.glob("*/**/*.py")):
+        sys.exit(f"[lint] {', '.join(list_nested)}: 규칙 모듈은 lint/rules/ 바로 아래에 둔다")
     list_rule = [rule_class(root) for rule_class in import_rule_classes([f"lint.rules.{path.stem}" for path in sorted(RULES_FOLDER.glob("*.py"))])]
     id_count = collections.Counter(rule.id for rule in list_rule)
     list_bad = [rule.id for rule in list_rule if rule.group not in GROUPS or id_count[rule.id] > 1]
@@ -334,6 +345,94 @@ def count_module_users() -> collections.Counter[str]:
     도우미가 함께 쓰는 것으로 바뀌어, 그것을 고친 커밋이 저장소 전체를 다시 보지 않는다.
     """
     return collections.Counter(path for module in {rule_class.__module__ for rule_class in LintRule.__subclasses__()} for path in list_imported_module_files(module))
+
+
+@dataclass(frozen=True)
+class Definition:
+    code: str                                  # `ast.dump` — 주석과 줄바꿈은 담지 않는다
+    set_reference: frozenset[tuple[str, str]]  # 쓰는 (모듈, 이름). 이름 `*` 는 모듈 전부다
+
+
+def read_definitions(module: str, text: str) -> dict[str, Definition]:
+    """
+    모듈 글의 최상위 이름 → 정의. 이름을 묶지 않는 문장(import 할 때 도는 것)은 이름 `""` 에 모은다. 함수 안에서 가린 이름은 가르지 않아 쓰는 곳을 더 셀 수는 있어도
+    빠뜨리지 않는다. shortcut: 글로 찾는 이름(`getattr(module, "x")`)은 보지 못한다, 규칙이 도우미를 그렇게 부르게 되면 올린다.
+    """
+    tree = ast.parse(text)
+    map_import: dict[str, tuple[str, str]] = {}   # 이름 → (모듈, 그 안의 이름). 모듈 자체면 이름이 `*`
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            for alias in node.names:
+                submodule = f"{node.module}.{alias.name}"
+                map_import[alias.asname or alias.name] = (submodule, "*") if list_imported_module_files(submodule) else (node.module, alias.name)
+        elif isinstance(node, ast.Import):
+            map_import.update({alias.asname or alias.name.split(".")[0]: (alias.name, "*") for alias in node.names})
+    map_part: dict[str, list[Definition]] = collections.defaultdict(list)
+    for statement in tree.body:
+        list_node = list(ast.walk(statement))
+        if isinstance(statement, (ast.Import, ast.ImportFrom)):
+            for name in [alias.asname or alias.name.split(".")[0] for alias in statement.names]:
+                target, member = map_import.get(name, ("", ""))
+                map_part[name].append(Definition(f"{target}.{member}", frozenset({(target, "" if member == "*" else member)})))   # 모듈째 들여온 것은 쓰는 자리가 이름을 고른다
+            continue
+        set_reference: set[tuple[str, str]] = set()
+        set_member_base: set[int] = set()   # `cpp_text.strip_code` 의 앞 이름 — 모듈 전부를 쓰는 것이 아니다
+        for node in list_node:
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and map_import.get(node.value.id, ("", ""))[1] == "*":
+                set_reference.add((map_import[node.value.id][0], node.attr))
+                set_member_base.add(id(node.value))
+            elif isinstance(node, ast.Name):
+                set_reference.add((module, node.id))
+                if node.id in map_import and id(node) not in set_member_base:
+                    set_reference.add(map_import[node.id])
+        if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            set_name = {statement.name}
+        else:
+            set_name = {node.id for node in list_node if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)}
+            set_name |= {node.name for node in list_node if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+            if not isinstance(statement, (ast.Assign, ast.AnnAssign)):
+                set_name.add("")
+        for name in set_name:
+            map_part[name].append(Definition(ast.dump(statement), frozenset(set_reference)))
+    return {name: Definition("\n".join(part.code for part in list_part), frozenset().union(*(part.set_reference for part in list_part))) for name, list_part in map_part.items()}
+
+
+@functools.cache
+def _read_module_definitions(module: str) -> dict[str, Definition]:
+    """Scripts 안 모듈의 지금 글(Scripts 밖이면 빈 표)."""
+    if get_module_file(module) not in list_imported_module_files(module):
+        return {}
+    return read_definitions(module, (RULES_FOLDER.parents[1] / f"{module.replace('.', '/')}.py").read_text(encoding="utf-8"))
+
+
+@functools.cache
+def _list_used_definitions(module: str) -> frozenset[tuple[str, str]]:
+    """모듈이 거쳐서라도 쓰는 최상위 정의의 (파일, 이름) — `list_imported_module_files` 를 파일보다 잘게 본 것이다."""
+    set_seen: set[tuple[str, str]] = set()
+    list_pending = [(module, "*")]
+    while list_pending:
+        owner, name = list_pending.pop()
+        map_definition = _read_module_definitions(owner)
+        for used in map_definition if name == "*" else {name, ""} & map_definition.keys():
+            if (owner, used) not in set_seen:
+                set_seen.add((owner, used))
+                list_pending.extend(map_definition[used].set_reference)
+    return frozenset((get_module_file(owner), name) for owner, name in set_seen)
+
+
+@functools.cache
+def count_definition_users() -> collections.Counter[tuple[str, str]]:
+    """최상위 정의마다 그것을 거쳐서라도 쓰는 규칙 모듈 수(`count_module_users` 와 같은 셈)."""
+    return collections.Counter(used for module in {rule_class.__module__ for rule_class in LintRule.__subclasses__()} for used in _list_used_definitions(module))
+
+
+@functools.cache
+def find_changed_definitions(root: Path, path: str) -> frozenset[str]:
+    """Scripts 모듈 파일 @p path 의 최상위 정의 가운데 HEAD(병합 중이면 들여오는 커밋도)와 다른 이름. 그 판에 없는 파일이면 모두다."""
+    module = path.removeprefix("Scripts/").removesuffix(".py").replace("/", ".")
+    new = read_definitions(module, read_text(root / path) or "")
+    list_old = [read_definitions(module, text or "") for text in read_parent_texts(root, path)]
+    return frozenset(name for old in list_old for name, definition in new.items() if name not in old or old[name].code != definition.code)
 
 
 def inspect_file(root: Path, path: str, list_rule: Iterable[LintRule]) -> tuple[dict[str, Any], dict[str, float]]:

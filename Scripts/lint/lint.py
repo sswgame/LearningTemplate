@@ -9,7 +9,7 @@ Scripts/lint/lint.py
   py -3 -m Scripts lint <id>            # 규칙 하나가 저장소 전체를 본다(--files: 그 파일만, --self-check: 자체 검사, --ratchet · --accept: 기준선)
 
 커밋 훅은 저장소 크기에 비례하지 않는다: 규칙은 스테이지된 파일만 보고, 여러 파일을 보는 규칙은 내용 해시 색인(`repo_index`)을 바뀐 파일만
-다시 계산해 쓴다. 규칙의 표 · 예외 · 모듈(그 규칙만 쓰는 도우미 포함)이 스테이지에 있으면 그 규칙만 저장소 전체를 보고(`LintRule.list_own_inputs` —
+다시 계산해 쓴다. 규칙의 표 · 예외 · 코드(그 규칙만 쓰는 도우미 파일과 정의 포함)가 스테이지에 있으면 그 규칙만 저장소 전체를 보고(`LintRule.touches_own_code` —
 바뀐 표 줄이 닿는 파일을 가를 수 있는 기준선 · 이름 이력은 그 파일만, `LintRule.list_table_reach`),
 여러 규칙이 함께 쓰는 도우미만 바뀌었으면 그것을 쓰는 규칙의 자체 검사를 돈다(`LintRule.list_inputs`). `--all` 은 모든 규칙의 자체 검사도 돈다.
 이 모양은 시간이 아니라 연 파일 수로 지킨다(`find_read_bound_problems` — 린트 코드가 바뀐 커밋과 `--all` 이 돈다): 파일 하나를 스테이지하면 모든 규칙을 통틀어
@@ -44,7 +44,7 @@ NOT_COUNTED_PREFIXES = ("Config/Build/", TABLE_FOLDER, f"{DIR_CACHE}/", f"{DIR_S
 
 def _select_rule_scope(rule: LintRule, scope: LintScope) -> LintScope:
     """
-    규칙 자신의 표 · 예외 · 모듈(그 규칙만 쓰는 도우미 포함)이 바뀌었으면 그 규칙만 범위를 넓힌다 — 바뀌지 않은 파일의 판정도 달라진다.
+    규칙 자신의 표 · 예외 · 코드(그 규칙만 쓰는 도우미 파일과 정의 포함)가 바뀌었으면 그 규칙만 범위를 넓힌다 — 바뀌지 않은 파일의 판정도 달라진다.
     바뀐 표 줄이 닿는 파일을 가를 수 있으면(기준선 줄 · 이름 이력의 옛 이름, `LintRule.list_table_reach`) 스테이지에 그 파일만 더하고, 아니면 저장소 전체다.
 
     여러 규칙이 함께 쓰는 도우미(`lint_rule` · `cpp_text` · common …)만 바뀌었으면 전체로 돌리지 않는다 — 도우미 하나에 규칙 수십 개가 저장소 전체를 돌았다.
