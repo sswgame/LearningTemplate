@@ -1,3 +1,4 @@
+#define SW_TEST_INTERNAL // 읽기 검증에 엔진의 타입 표를 넘긴다
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"

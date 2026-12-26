@@ -6,7 +6,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
@@ -38,7 +37,8 @@ namespace sw
         [[nodiscard]] static T* findValue( TObject& object, const utf8* pName )
         {
             const PropertyInfo* const pInfo = TObject::StaticType()->findProperty( hashed_string( pName ) );
-            if ( pInfo == nullptr || ReflectBuiltinInfo::findBuiltinIndex( pInfo->_typeName, engine::getSubsystem<TypeRegistry>() ) != ReflectBuiltinOf<std::remove_cv_t<T>>::kIndex )
+            const TypeRegistry&       registry = SerializeContext::getDefault( SerializePurpose::Authoring ).getTypeRegistry();
+            if ( pInfo == nullptr || ReflectBuiltinInfo::findBuiltinIndex( pInfo->_typeName, registry ) != ReflectBuiltinOf<std::remove_cv_t<T>>::kIndex )
                 return nullptr;
             return pInfo->getValuePointer<T>( static_cast<void*>( &object ) );
         }
