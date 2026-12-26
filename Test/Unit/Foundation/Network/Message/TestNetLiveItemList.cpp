@@ -7,6 +7,7 @@
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Network/Message/NetNumberBody.h"
 
 SW_TEST_FILE_BEGIN( TestNetLiveItemList )
 
@@ -16,8 +17,8 @@ namespace
 {
     struct LiveTestMessage
     {
-        using Start = NetMessageDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
-        using End   = NetMessageDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
+        using Start = test::NetNumberMessageDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
+        using End   = test::NetNumberMessageDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
         using Table = NetWorldMessageTable<NetMessageRange::kGame, Start, End>;
     };
 
@@ -46,22 +47,21 @@ namespace
             { return VectorUtil::contains( _listPlaying, item ); },
                 [this]( uint32 item )
             {
-                _writer.beginMessage<LiveTestMessage::Table, LiveTestMessage::End>().writeVarUint( item );
-                (void)_writer.send( _peers, NetSendTarget::all() );
+                if ( _writer.writeMessage<LiveTestMessage::Table, LiveTestMessage::End>( test::NetNumberBody{ item } ) )
+                    (void)_writer.send( _peers, NetSendTarget::all() );
             },
                 [this]( uint32 item )
             {
                 if ( item == _skipJoinItem )
                     return false;
-                _writer.beginMessage<LiveTestMessage::Table, LiveTestMessage::Start>().writeVarUint( item );
-                return true;
+                return _writer.writeMessage<LiveTestMessage::Table, LiveTestMessage::Start>( test::NetNumberBody{ item } );
             },
                 [this]()
             {
                 for ( const uint32 item : _listNew )
                 {
-                    _writer.beginMessage<LiveTestMessage::Table, LiveTestMessage::Start>().writeVarUint( item );
-                    (void)_writer.send( _peers, NetSendTarget::all() );
+                    if ( _writer.writeMessage<LiveTestMessage::Table, LiveTestMessage::Start>( test::NetNumberBody{ item } ) )
+                        (void)_writer.send( _peers, NetSendTarget::all() );
                     _live.add( item );
                     _listPlaying.push_back( item );
                 }

@@ -17,13 +17,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.config_file import ConfigError  # noqa: E402
 from common.key_tables import ScriptMember  # noqa: E402
-from packaging.server_image import SERVER_EXECUTABLE, ServerImageError, make_unit_text, read_stop_seconds, require_game_name, write_archive  # noqa: E402
+from packaging.server_image import SERVER_EXECUTABLE, ServerImageError, make_unit_text, read_stop_seconds, read_watchdog_seconds, require_game_name, write_archive  # noqa: E402
 
 
 class ServerImageTest(unittest.TestCase):
     def test_unit_and_archive(self) -> None:
-        unit = make_unit_text("Arena", read_stop_seconds({ScriptMember.ServerConfig._drainWait: 60, ScriptMember.ServerConfig._shutdownGrace: 15}))
+        unit = make_unit_text("Arena", read_stop_seconds({ScriptMember.ServerConfig._drainWait: 60, ScriptMember.ServerConfig._shutdownGrace: 15}), 20)
         assert "TimeoutStopSec=105" in unit, "시한 = 드레인 + 저장 + 여유"
+        assert "Type=notify\nNotifyAccess=main\n" in unit and "WatchdogSec=20\n" in unit and "TimeoutStartSec=300\n" in unit
         assert "ExecStart=/opt/swserver/Arena/Server -server-config=/etc/swserver/Arena.json" in unit
         assert "EnvironmentFile=/etc/swserver/Arena.env" in unit and "User=swserver" in unit
         assert "Environment=SW_USER_DATA_ROOT=/opt/swserver/Arena\n" in unit, "뿌리는 설치 폴더다"
@@ -48,6 +49,16 @@ class ServerImageTest(unittest.TestCase):
         except ServerImageError:
             pass
 
+    def test_watchdog_follows_the_liveness_timeout(self) -> None:
+        """감시 시한은 생존 시한의 두 배(초로 올림)이고, 칸이 없거나 0 이면 감시 없는 유닛을 만들지 않고 멈춘다."""
+        ops, liveness = ScriptMember.ServerConfig._ops, ScriptMember.ServerOpsPolicy._livenessTimeout
+        self.assertEqual(read_watchdog_seconds({ops: {liveness: 10000}}), 20)
+        self.assertEqual(read_watchdog_seconds({ops: {liveness: 100}}), 1)
+        self.assertEqual(read_watchdog_seconds({ops: {liveness: 1501}}), 4)
+        for config in ({}, {ops: {}}, {ops: None}, {ops: {liveness: "x"}}, {ops: {liveness: 0}}, {ops: {liveness: -1}}):
+            with self.assertRaises(ServerImageError, msg=repr(config)):
+                read_watchdog_seconds(config)
+
     def test_archive_modes_do_not_follow_the_host(self) -> None:
         """묶음의 모드는 폴더 0755 · 파일 0644 · 설치 폴더 맨 위 Server 0755 다. 호스트가 누구나 쓰게 둔 파일(Windows 0666)의 모드를 옮기지 않는다."""
         with tempfile.TemporaryDirectory(prefix="swserverimage-") as folder:
@@ -60,7 +71,7 @@ class ServerImageTest(unittest.TestCase):
             config_path = Path(folder) / "server.json"
             config_path.write_text("{}", encoding="utf-8")
             archive_path = Path(folder) / "out.tar.gz"
-            write_archive(archive_path, package_dir, config_path, "Arena", make_unit_text("Arena", 60))
+            write_archive(archive_path, package_dir, config_path, "Arena", make_unit_text("Arena", 60, 20))
             with tarfile.open(archive_path) as archive:
                 modes = {member.name: member.mode for member in archive.getmembers()}
         self.assertEqual(modes["opt/swserver/Arena/Server"], 0o755)
@@ -92,7 +103,7 @@ class ServerImageTest(unittest.TestCase):
             with self.assertRaises(ServerImageError, msg=repr(game)):
                 require_game_name(game)
             with self.assertRaises(ServerImageError, msg=repr(game)):
-                make_unit_text(game, 60)
+                make_unit_text(game, 60, 20)
 
 
 if __name__ == "__main__":

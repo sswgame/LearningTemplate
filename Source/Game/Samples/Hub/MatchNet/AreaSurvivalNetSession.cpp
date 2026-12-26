@@ -12,8 +12,6 @@ namespace sw
     {
         struct AreaSurvivalNetSessionInternal
         {
-            static constexpr int32 kKindBits = 4;
-
             /** @brief `_id` 가 장비 id 인 명령입니다. `Craft` 의 레시피 id 는 만들어지는 장비 id 와 같다(장비가 아닌 id 는 읽는 쪽이 거절한다). */
             static bool hasGearID( SurvivalCommandKind kind )
             {
@@ -23,48 +21,41 @@ namespace sw
         };
     } // namespace
 
-    void AreaSurvivalNetTraits::writeCommand( BitWriter& writer, const AreaSurvivalCatalog& catalog, const SurvivalCommand& command )
+    SurvivalCommandBody AreaSurvivalNetTraits::makeBody( const AreaSurvivalCatalog& catalog, const SurvivalCommand& command )
     {
-        uint32 code = 0;
+        SurvivalCommandBody body;
+        body._kind     = command._kind;
+        body._survivor = command._survivor;
+        body._value    = command._value;
+        body._point    = command._point;
+        body._step     = command._step;
         if ( AreaSurvivalNetSessionInternal::hasGearID( command._kind ) )
         {
             const vector<SurvivalGearDef>& listGear = catalog.getGear().getAll();
             for ( size_t index = 0; index < listGear.size(); ++index )
             {
                 if ( listGear[index]._id == command._id )
-                    code = static_cast<uint32>( index ) + 1;
+                    body._gearCode = static_cast<uint32>( index ) + 1;
             }
         }
-        writer.writeBits( static_cast<uint32>( command._kind ), AreaSurvivalNetSessionInternal::kKindBits );
-        writer.writeUint32( static_cast<uint32>( command._survivor ) );
-        writer.writeUint32( static_cast<uint32>( command._value ) );
-        writer.writeFloat( command._point._x );
-        writer.writeFloat( command._point._y );
-        writer.writeUint32( code );
-        writer.writeUint32( command._step );
+        return body;
     }
 
-    bool AreaSurvivalNetTraits::readCommand( BitReader& reader, const AreaSurvivalCatalog& catalog, SurvivalCommand& outCommand )
+    bool AreaSurvivalNetTraits::tryFromBody( const AreaSurvivalCatalog& catalog, const SurvivalCommandBody& body, SurvivalCommand& outCommand )
     {
         SurvivalCommand command;
-        const uint32    kind = reader.readBits( AreaSurvivalNetSessionInternal::kKindBits );
-        command._survivor    = static_cast<int32>( reader.readUint32() );
-        command._value       = static_cast<int32>( reader.readUint32() );
-        command._point._x    = reader.readFiniteFloat();
-        command._point._y    = reader.readFiniteFloat();
-        const uint32 code    = reader.readUint32();
-        command._step        = reader.readUint32();
-        const bool bUnknown  = kind > static_cast<uint32>( SurvivalCommandKind::SetBot );
-        if ( reader.hasFailed() || bUnknown )
-            return false;
-        command._kind                           = static_cast<SurvivalCommandKind>( kind );
+        command._kind                           = body._kind;
+        command._survivor                       = body._survivor;
+        command._value                          = body._value;
+        command._point                          = body._point;
+        command._step                           = body._step;
         const vector<SurvivalGearDef>& listGear = catalog.getGear().getAll();
-        const bool                     bNoCode  = code == 0;
+        const bool                     bNoCode  = body._gearCode == 0;
         if ( AreaSurvivalNetSessionInternal::hasGearID( command._kind ) )
         {
-            if ( bNoCode || code > listGear.size() )
+            if ( bNoCode || body._gearCode > listGear.size() )
                 return false;
-            command._id = listGear[code - 1]._id;
+            command._id = listGear[body._gearCode - 1]._id;
         }
         else if ( bNoCode == false )
         {

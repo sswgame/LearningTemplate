@@ -134,7 +134,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 꼬리 | 데이터의 쓰임 |
 | --- | --- |
 | `Def` | 저작 데이터 정의(파일에서 오고 공유되고 불변). 카탈로그의 하위 구조체도 `Def`. 코드 상수 표에는 쓰지 않는다 |
-| `Desc` | `create*` · `initialize` · 등록에 넘기는 생성 서술(`NetEndpointDesc`), 코드 상수로 적는 서술자 표 · 템플릿(`NetMessageDesc`, `GBufferAttachmentDesc`) |
+| `Desc` | `create*` · `initialize` · 등록에 넘기는 생성 서술(`NetEndpointDesc`), 코드 상수로 적는 서술자 표 · 템플릿(`NetMessageBodyDesc`, `GBufferAttachmentDesc`) |
 | `Info` | 실행 중 읽는 정적 사실 표(`TypeInfo` · `EnumInfo`, 처리기가 선언하는 매개변수 목록 `ZoneParamInfo`) |
 | `Spec` | GAS 뜻만: `Def` 에서 펼친 실행 값(`AbilitySpec`). 고르는 값(`FontDesc`) · 굽기 입력(`OutfitAtlasDef`) · 캐시 키(`VulkanRenderPassKey`)에는 쓰지 않는다 |
 | `Config` | 설정 파일 하나의 뿌리 형식(`IConfig` 파생 · `EngineConfig`), 배포마다 바뀌는 서버 · 키트 구성(`ChatKitConfig`), 임포트 프리셋 파일(`TextureImportConfig`). 코드가 지어 `initialize` · `create` 에 넘기는 값은 `Desc` |

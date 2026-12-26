@@ -5,7 +5,9 @@
 
 #include "Game/Framework/Kits/Genre/Action/AreaSurvival/AreaSurvivalCatalog.h"
 #include "Game/Samples/Hub/MatchNet/AreaSurvivalNetSession.h"
+
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAreaSurvivalNetSession )
 
@@ -34,41 +36,40 @@ SW_TEST_CASE( AreaSurvivalNetTest, CommandBodyRoundTripAndRejects )
     craft._point    = sw::float2{ 12.5f, 40.0f };
     craft._id       = "ration";
     craft._step     = 77;
-    sw::BitWriter writer;
-    sw::AreaSurvivalNetSession::writeCommand( writer, catalog, craft );
+    using Traits                        = sw::AreaSurvivalNetTraits;
+    using Message                       = sw::AreaSurvivalNetSession::Message;
+    const sw::SurvivalCommandBody body = Traits::makeBody( catalog, craft );
+    sw::test::NetBodyTestUtil::expectStrict<Message::Command>( body );
+    sw::test::NetBodyTestUtil::expectStrict<Message::Join>( sw::CommandLogJoinBody{} );
+    sw::test::NetBodyTestUtil::expectStrict<Message::Step>( sw::CommandLogStepBody{ 72000u } );
+    sw::test::NetBodyTestUtil::expectStrict<Message::Seat>( sw::CommandLogSeatBody{ 3u } );
 
-    sw::BitReader       reader( writer.getBytes().data(), writer.getByteCount() );
     sw::SurvivalCommand read;
-    SW_EXPECT_TRUE( sw::AreaSurvivalNetSession::readCommand( reader, catalog, read ) );
+    SW_EXPECT_TRUE( Traits::tryFromBody( catalog, body, read ) );
     SW_EXPECT_TRUE( read._kind == sw::SurvivalCommandKind::Craft && read._id == craft._id );
     SW_EXPECT_EQUAL( 1, read._survivor );
     SW_EXPECT_EQUAL( -1, read._value );
     SW_EXPECT_EQUAL( 77u, read._step );
     SW_EXPECT_NEAR( 12.5f, read._point._x, 0.001f );
 
-    sw::BitReader truncated( writer.getBytes().data(), writer.getByteCount() - 4 );
-    SW_EXPECT_FALSE( sw::AreaSurvivalNetSession::readCommand( truncated, catalog, read ) );
-
+    // 모르는 종류(목록의 끝 다음 값)
     sw::BitWriter unknown;
-    unknown.writeBits( 15, 4 );
+    unknown.writeBits( static_cast<uint32>( sw::SurvivalCommandKind::SetBot ) + 1u, 4 );
     for ( int32 word = 0; word < 8; ++word )
     {
         unknown.writeUint32( 0 );
     }
-    sw::BitReader unknownReader( unknown.getBytes().data(), unknown.getByteCount() );
-    SW_EXPECT_FALSE( sw::AreaSurvivalNetSession::readCommand( unknownReader, catalog, read ) );
+    sw::test::NetBodyTestUtil::expectReadRefused<Message::Command>( unknown );
 
-    // id 가 없어야 하는 명령(Move)에 장비 번호가 실린 본문
-    sw::BitWriter stray;
-    stray.writeBits( static_cast<uint32>( sw::SurvivalCommandKind::Move ), 4 );
-    stray.writeUint32( 1 );
-    stray.writeUint32( 0 );
-    stray.writeFloat( 1.0f );
-    stray.writeFloat( 1.0f );
-    stray.writeUint32( 1 );
-    stray.writeUint32( 0 );
-    sw::BitReader strayReader( stray.getBytes().data(), stray.getByteCount() );
-    SW_EXPECT_FALSE( sw::AreaSurvivalNetSession::readCommand( strayReader, catalog, read ) );
+    // 목록 밖 장비 번호 · 번호가 빠진 장비 명령 · id 가 없어야 하는 명령(Move)에 실린 장비 번호
+    sw::SurvivalCommandBody beyond = body;
+    beyond._gearCode               = 3;
+    SW_EXPECT_FALSE( Traits::tryFromBody( catalog, beyond, read ) );
+    beyond._gearCode = 0;
+    SW_EXPECT_FALSE( Traits::tryFromBody( catalog, beyond, read ) );
+    sw::SurvivalCommandBody stray;
+    stray._gearCode = 1;
+    SW_EXPECT_FALSE( Traits::tryFromBody( catalog, stray, read ) );
 }
 
 /** @brief [AreaSurvivalNetTest] 원격 자리는 호스트(0)를 뺀 모두이고, 다른 팀부터 돌아가며 채워 호스트의 동료가 뒤에 온다 */

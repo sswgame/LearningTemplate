@@ -1,16 +1,12 @@
 #include "pch.h"
 
-#include "Core/Serialization/BitWriter.h"
-
-#include "Foundation/Network/Connection/NetConnection.h"
-#include "Foundation/Network/Message/NetSendBudget.h"
 #include "Foundation/Network/Replication/NetInputReceiveBuffer.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestNetInputReceiveBuffer )
 
-// 비신뢰 입력 묶음 — 확인 기반 보내는 창(확인된 다음 틱부터 · 예산이 모자라면 오래된 것부터 · 틱이 건너뛰거나 줄 때), 받는 버퍼(창 · 빈틈없이 받은 다음 틱 ·
-// 깨진 묶음은 하나도 넣지 않는다 · 가장 새 틱을 따르는 창), 고정 길이(롤백 1 바이트 — 길이 칸 없음, 옛 배치와 같은 바이트) · 항목 스탬프.
+// 비신뢰 입력 묶음 — 확인 기반 보내는 창(확인된 다음 틱부터 · 틱이 건너뛰거나 줄 때), 받는 버퍼(창 · 빈틈없이 받은 다음 틱 · 가장 새 틱을 따르는 창), 고정 길이.
+// 묶음의 바이트(예산 · 상한 · 잘림)는 메시지 본문의 테스트가 본다(`NetSnapshotRevisionTest` · `NetLockstepTest`).
 
 using namespace sw;
 
@@ -18,18 +14,17 @@ namespace
 {
     struct NetInputReceiveBufferTestInternal
     {
-        static constexpr NetInputFormat kBlobFormat{ 0, 255, 32 };
-        static constexpr NetInputFormat kButtonFormat{ 1, 1, 64 };
+        static constexpr NetInputFormat kBlobFormat{ 0, 255 };
+        static constexpr NetInputFormat kButtonFormat{ 1, 1 };
 
-        /** @brief 보내는 창이 쓴 묶음을 받는 버퍼가 읽습니다(종류 바이트 하나를 앞에 둔 셈으로 예산을 센다). 깨졌으면 false 입니다. */
-        static bool deliver( const NetInputSendWindow& window, NetInputReceiveBuffer& buffer, int32 budgetBytes = NetConnection::kMaxSingleMessageSize )
+        /** @brief 보내는 창의 후보를 받는 버퍼에 차례로 넣습니다. */
+        static void deliver( const NetInputSendWindow& window, NetInputReceiveBuffer& buffer )
         {
-            BitWriter     writer;
-            NetSendBudget budget( budgetBytes );
-            budget.reserveBits( 8 );
-            (void)window.write( writer, budget ); // 실은 개수는 보지 않는다 — 판정은 받는 쪽 read 가 한다
-            BitReader reader( writer.getBytes().data(), writer.getByteCount() );
-            return buffer.read( reader );
+            for ( int32 index = 0; index < window.getPendingCount(); ++index )
+            {
+                const NetInputEntry& entry = window.getEntry( window.getFirstPendingTick() + static_cast<uint32>( index ) );
+                (void)buffer.store( entry._tick, entry._bytes.data(), static_cast<int32>( entry._bytes.size() ) ); // 다시 보낸 틱은 버린다
+            }
         }
     };
 } // namespace
@@ -52,7 +47,7 @@ SW_TEST_CASE( NetInputWindowTest, SendWindowStartsAfterTheAcknowledgedTick )
 
     NetInputReceiveBuffer buffer;
     buffer.initialize( 64, NetInputReceiveBufferTestInternal::kBlobFormat, NetInputWindowMode::Manual );
-    SW_REQUIRE_TRUE( NetInputReceiveBufferTestInternal::deliver( window, buffer ) );
+    NetInputReceiveBufferTestInternal::deliver( window, buffer );
     SW_EXPECT_NULL( buffer.find( 5 ) ); // 확인된 것은 다시 싣지 않는다
     for ( uint32 tick = 6; tick < 10; ++tick )
     {
@@ -114,7 +109,7 @@ SW_TEST_CASE( NetInputWindowTest, BurstLossLongerThanRecentRedundancyLeavesNoGap
         window.acknowledge( ackInFlight );
         const bool bLost = 20u <= tick && tick < 45u;
         if ( bLost == false )
-            SW_REQUIRE_TRUE( NetInputReceiveBufferTestInternal::deliver( window, buffer ) );
+            NetInputReceiveBufferTestInternal::deliver( window, buffer );
         ackInFlight = buffer.getFirstMissingTick();
     }
     SW_EXPECT_EQUAL( 100u, buffer.getFirstMissingTick() );
@@ -125,43 +120,6 @@ SW_TEST_CASE( NetInputWindowTest, BurstLossLongerThanRecentRedundancyLeavesNoGap
         SW_EXPECT_EQUAL( static_cast<uint8>( tick ), pEntry->_bytes[0] );
     }
     SW_EXPECT_TRUE( window.getPendingCount() <= 1 ); // 확인이 따라와 다시 싣는 것은 거의 없다
-}
-
-/**
- * @brief [NetInputWindowTest] 예산이 모자라면 오래된 것부터 싣고 새 것은 다음 묶음이 이어 싣는다 — 메시지 상한을 넘지 않는다
- */
-SW_TEST_CASE( NetInputWindowTest, ByteBudgetSendsTheOldestFirst )
-{
-    NetInputSendWindow window;
-    window.initialize( 32, NetInputReceiveBufferTestInternal::kBlobFormat );
-    const vector<uint8> big( 200, 3 );
-    for ( uint32 tick = 0; tick < 10; ++tick )
-    {
-        SW_REQUIRE_TRUE( window.tryAppend( tick, big.data(), static_cast<int32>( big.size() ) ) );
-    }
-
-    BitWriter     writer;
-    NetSendBudget budget( NetConnection::kMaxSingleMessageSize );
-    budget.reserveBits( 8 );
-    const int32 written = window.write( writer, budget );
-    SW_EXPECT_TRUE( 3 <= written && written < 10 );
-    SW_EXPECT_TRUE( writer.getByteCount() + 1 <= NetConnection::kMaxSingleMessageSize );
-
-    NetInputReceiveBuffer buffer;
-    buffer.initialize( 64, NetInputReceiveBufferTestInternal::kBlobFormat, NetInputWindowMode::Manual );
-    BitReader reader( writer.getBytes().data(), writer.getByteCount() );
-    SW_REQUIRE_TRUE( buffer.read( reader ) );
-    SW_EXPECT_NOT_NULL( buffer.find( 0 ) );
-    SW_EXPECT_NULL( buffer.find( 9 ) );
-    SW_EXPECT_EQUAL( static_cast<uint32>( written ), buffer.getFirstMissingTick() );
-
-    int32 rounds = 0;
-    for ( ; rounds < 5 && buffer.getFirstMissingTick() < 10u; ++rounds )
-    {
-        window.acknowledge( buffer.getFirstMissingTick() );
-        SW_REQUIRE_TRUE( NetInputReceiveBufferTestInternal::deliver( window, buffer ) );
-    }
-    SW_EXPECT_EQUAL( 10u, buffer.getFirstMissingTick() );
 }
 
 /**
@@ -207,91 +165,6 @@ SW_TEST_CASE( NetInputWindowTest, FollowNewestWindowStartsAtTheSendersTick )
     SW_EXPECT_TRUE( buffer.store( 200, &value, 1 ) ); // 앞의 것은 모두 창 아래로
     SW_EXPECT_EQUAL( 137u, buffer.getFirstMissingTick() );
     SW_EXPECT_FALSE( buffer.store( 100, &value, 1 ) );
-}
-
-/**
- * @brief [NetInputWindowTest] 깨진 묶음(길이 상한 넘음 · 개수 상한 넘음 · 모자란 바이트)은 앞 항목도 넣지 않는다
- */
-SW_TEST_CASE( NetInputWindowTest, MalformedBatchStoresNothing )
-{
-    NetInputReceiveBuffer buffer;
-    buffer.initialize( 64, NetInputReceiveBufferTestInternal::kBlobFormat, NetInputWindowMode::Manual );
-    BitWriter writer;
-    writer.writeVarUint( 4u );
-    writer.writeVarUint( 2u );
-    const uint8 tiny = 9;
-    writer.writeBlob( &tiny, 1 );
-    const vector<uint8> oversize( 300, 7 );
-    writer.writeBlob( oversize.data(), static_cast<int32>( oversize.size() ) );
-    BitReader reader( writer.getBytes().data(), writer.getByteCount() );
-    SW_EXPECT_FALSE( buffer.read( reader ) );
-    SW_EXPECT_NULL( buffer.find( 4 ) );
-    SW_EXPECT_EQUAL( 0u, buffer.getFirstMissingTick() );
-
-    BitWriter tooMany;
-    tooMany.writeVarUint( 0u );
-    tooMany.writeVarUint( 33u );
-    BitReader tooManyReader( tooMany.getBytes().data(), tooMany.getByteCount() );
-    SW_EXPECT_FALSE( buffer.read( tooManyReader ) );
-
-    BitWriter truncated;
-    truncated.writeVarUint( 0u );
-    truncated.writeVarUint( 3u );
-    truncated.writeBlob( &tiny, 1 );
-    BitReader truncatedReader( truncated.getBytes().data(), truncated.getByteCount() );
-    SW_EXPECT_FALSE( buffer.read( truncatedReader ) );
-    SW_EXPECT_NULL( buffer.find( 0 ) );
-}
-
-/**
- * @brief [NetInputWindowTest] 고정 길이 항목은 길이 칸 없이 8 비트씩 — 롤백이 손으로 쓰던 배치와 바이트까지 같다(롤백 와이어 판이 그대로인 근거)
- */
-SW_TEST_CASE( NetInputWindowTest, FixedEntriesMatchTheHandWrittenRollbackLayout )
-{
-    NetInputSendWindow window;
-    window.initialize( 64, NetInputReceiveBufferTestInternal::kButtonFormat );
-    for ( uint32 frame = 0; frame < 5; ++frame )
-    {
-        const uint8 input = static_cast<uint8>( frame * 3 + 1 );
-        SW_REQUIRE_TRUE( window.tryAppend( frame, &input, 1 ) );
-    }
-    // 롤백 메시지는 앞에 홀수 비트가 오지 않지만, 비트 경계가 어긋난 자리에서도 같아야 한다.
-    for ( int32 leadingBits = 0; leadingBits < 8; leadingBits += 3 )
-    {
-        BitWriter written;
-        written.writeBits( 0, leadingBits );
-        NetSendBudget budget( NetConnection::kMaxSingleMessageSize );
-        SW_EXPECT_EQUAL( 5, window.write( written, budget ) );
-
-        BitWriter manual;
-        manual.writeBits( 0, leadingBits );
-        manual.writeVarUint( 0u );
-        manual.writeVarUint( 5u );
-        for ( uint32 frame = 0; frame < 5; ++frame )
-        {
-            manual.writeBits( frame * 3 + 1, 8 );
-        }
-        SW_EXPECT_EQUAL( manual.getBitCount(), written.getBitCount() );
-        SW_EXPECT_TRUE( manual.getBytes() == written.getBytes() );
-    }
-}
-
-/**
- * @brief [NetInputWindowTest] 번들은 메시지 끝이다 — 온전한 번들 뒤에 바이트가 붙으면 하나도 넣지 않는다(깨진 메시지의 앞 입력이 버퍼에 남지 않는다)
- */
-SW_TEST_CASE( NetInputWindowTest, TrailingBytesLeaveTheBufferUntouched )
-{
-    NetInputReceiveBuffer buffer;
-    buffer.initialize( 64, NetInputReceiveBufferTestInternal::kBlobFormat, NetInputWindowMode::Manual );
-    BitWriter writer;
-    writer.writeVarUint( 4u ); // 첫 틱
-    writer.writeVarUint( 1u ); // 수
-    const uint8 input = 9;
-    writer.writeBlob( &input, 1 );
-    writer.writeBits( 0xFFu, 8 ); // 남는 바이트
-    BitReader reader( writer.getBytes().data(), writer.getByteCount() );
-    SW_EXPECT_FALSE( buffer.read( reader ) );
-    SW_EXPECT_NULL( buffer.find( 4 ) );
 }
 
 SW_TEST_FILE_END()

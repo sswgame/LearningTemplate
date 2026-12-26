@@ -4,7 +4,6 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallCodec.h"
@@ -74,17 +73,9 @@ namespace sw
         return _messageWriter.send( *_pPeers, NetSendTarget::peers() ) > 0 ? sequence : 0; // 채널은 `writeCall` 이 시작에서 골랐다
     }
 
-    uint64 RemoteCallClient::readHoldKey( NetRemoteCallMessage::Call, BitReader& body ) const
+    NetHandleResult RemoteCallClient::receive( NetRemoteCallMessage::Call, const NetMessageContext& context, const RemoteCallBody& call )
     {
-        return RemoteCallCodec::readTargetID( body );
-    }
-
-    NetHandleResult RemoteCallClient::receive( NetRemoteCallMessage::Call, const NetMessageContext& context, BitReader& body )
-    {
-        RemoteCallCodec::CallHead call;
-        if ( RemoteCallCodec::readHead( body, call ) == false )
-            return NetHandleResult::Malformed;
-        const bool                       bOtherWorld = call.isFromOtherWorld( RemoteCallCodec::getWorldGeneration( *_pRouter ) );
+        const bool                       bOtherWorld = RemoteCallCodec::isFromOtherWorld( call, RemoteCallCodec::getWorldGeneration( *_pRouter ) );
         const RemoteCallTargets::Target* pTarget     = bOtherWorld ? nullptr : _targets.findTarget( call._targetID );
         // 대상이 아직 서지 않았다(씬 로드 · 스폰 복제보다 먼저 왔다) — 신뢰 호출은 라우터가 보류한다. 비신뢰는 늦으면 쓸모가 없어 버린다.
         const bool bEarlierWorld  = bOtherWorld && _pRouter->isLaterWorld( call._worldGeneration ) == false; // 뒤 월드의 것이면 그 씬이 설 때까지 기다린다
@@ -99,7 +90,7 @@ namespace sw
             return NetHandleResult::Handled;
         }
         vector<ReflectedValue> listArgument;
-        if ( RemoteCallCodec::readArguments( body, call, *pFunction, listArgument ) != ReadResult::Read )
+        if ( RemoteCallCodec::readArguments( call, *pFunction, listArgument ) != ReadResult::Read )
             return NetHandleResult::Malformed;
         if ( ReflectionInvoke::call( *pFunction, pTarget->_pInstance, listArgument ) != ReflectCallResult::Ok )
             return NetHandleResult::Malformed;

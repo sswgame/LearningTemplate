@@ -8,8 +8,6 @@
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
-#include "Foundation/Network/Message/NetSendBudget.h"
-
 namespace sw
 {
     ReplicationClient::ReplicationClient( const NetObjectTypeSet& acceptedTypes )
@@ -78,28 +76,21 @@ namespace sw
     const NetOwnerState* ReplicationClient::findOwnerState() const
     {
         const NetSnapshot* pLatest = getLatest();
-        return pLatest != nullptr && pLatest->_ownerState._bPresent == SW_TRUE ? &pLatest->_ownerState : nullptr;
+        return pLatest != nullptr && pLatest->_ownerState._bPresent ? &pLatest->_ownerState : nullptr;
     }
 
-    NetHandleResult ReplicationClient::receive( NetClientServerMessage::Snapshot, const NetMessageContext& /*context*/, BitReader& body )
+    NetHandleResult ReplicationClient::receive( NetClientServerMessage::Snapshot, const NetMessageContext& /*context*/, const NetSnapshotBody& body )
     {
         // 클라이언트가 받는 쪽이므로 상대는 서버 하나뿐이다
-        // 기준 틱을 먼저 읽어 보고 그 스냅샷을 찾는다.
-        BitReader    peek         = body;
-        const uint32 tick         = peek.readVarUint<uint32>();
-        const uint32 baselineCode = peek.readVarUint<uint32>();
-        if ( peek.hasFailed() )
-            return NetHandleResult::Malformed;
+        const uint32 tick = body._tick;
         if ( _listSnapshot.hasNewest() && tick <= _listSnapshot.getNewest() )
             return NetHandleResult::Handled; // 늦게 도착한 오래된 스냅샷이다
-        const NetSnapshot*            pBaseline  = baselineCode != 0 ? _listSnapshot.find( baselineCode - 1u ) : nullptr;
+        const NetSnapshot*            pBaseline  = body._bHasBaseline ? _listSnapshot.find( body._baselineTick ) : nullptr;
         const NetSnapshot::ReadResult readResult = NetSnapshot::readDelta( body, pBaseline, _acceptedTypes, _decodeScratch );
         if ( readResult == NetSnapshot::ReadResult::Malformed )
-            return NetHandleResult::Malformed; // 잘림 · 상한 넘는 길이 · 모르는 타입 번호
+            return NetHandleResult::Malformed; // 기준과 맞지 않는 조각 · 모르는 타입 번호
         if ( readResult == NetSnapshot::ReadResult::BaselineMissing )
-            return NetHandleResult::Handled; // 기준을 이미 잃은 델타다. 형식은 맞으므로 손상된 메시지로 세지 않는다
-        if ( body.readEnd() == false )
-            return NetHandleResult::Malformed;                             // 적용 전에 본다 — 남는 바이트가 있는 스냅샷은 복원하지 않는다
+            return NetHandleResult::Handled;                               // 기준을 이미 잃은 델타다. 형식은 맞으므로 손상된 메시지로 세지 않는다
         _inputWindow.acknowledge( _decodeScratch._firstMissingInputTick ); // 서버가 빈틈없이 받은 다음 틱이다. 그 이전 입력은 다시 싣지 않는다
         std::swap( _listSnapshot.claim( tick ), _decodeScratch );          // 가장 새 틱도 이 스냅샷이 된다. 밀려난 이전 스냅샷의 버퍼는 다음 복원에 재사용한다
         _pWorldClock->observe( tick * _stride );
@@ -213,12 +204,8 @@ namespace sw
         (void)_inputWindow.tryAppend( tick, listInput.data(), static_cast<int32>( listInput.size() ) );
         if ( _pHost == nullptr )
             return true;
-        BitWriter& writer = _messageWriter.beginMessage<NetClientServerMessage::Table, NetClientServerMessage::Input>();
-        // 서버가 확인한 다음 틱부터 메시지 상한 안에서 오래된 입력부터 싣는다. 못 실은 새 입력은 확인이 올라간 뒤 다음 메시지가 싣는다.
-        NetSendBudget budget( NetConnection::kMaxSingleMessageSize );
-        budget.reserveBits( writer.getBitCount() );
-        (void)_inputWindow.write( writer, budget ); // 실은 수는 쓰지 않는다. 못 실은 입력은 다음 메시지가 싣는다
-        (void)_messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) );
+        if ( _messageWriter.writeMessage<NetClientServerMessage::Table, NetClientServerMessage::Input>( NetInputBody::make( _inputWindow ) ) )
+            (void)_messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) );
         return true;
     }
 

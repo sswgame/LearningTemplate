@@ -4,9 +4,7 @@
  */
 #pragma once
 #include "Core/Base/ReadResult.h"
-#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
@@ -26,7 +24,7 @@
 
 namespace sw
 {
-    /** @brief 메시지 본문의 인자 꼴과 함수 찾기입니다. */
+    /** @brief 호출 본문(`RemoteCallBody`)의 인자 목록을 채우고 꺼내는 규칙과 함수 찾기입니다. */
     struct RemoteCallCodec
     {
         /** @brief 대상 id · 연결 번호 @p id 의 구독 번호입니다 — id 0 이 있어 하나 민다(구독 번호 0 은 빈 구독이다). */
@@ -34,18 +32,18 @@ namespace sw
         /** @brief `toRegistrationID` 의 역입니다. */
         static uint32 fromRegistrationID( uint64 registrationID ) { return static_cast<uint32>( registrationID - 1 ); }
 
-        /** @brief 인자 하나의 이진 꼴입니다. 함수의 인자 타입이 정합니다(`findArgumentKind`). */
+        /** @brief 인자 하나가 드는 본문 목록과 값의 꼴입니다. 함수의 인자 타입이 정합니다(`findArgumentKind`). */
         ENUM()
         enum class ArgumentKind : uint8
         {
             None,     ///< 실을 수 없다(구조체 · 벡터 · 핸들) — 등록이 거절한다
-            Bool,     ///< 1 비트
-            Integer,  ///< 가변 길이 부호 있는 정수(uint64 밖의 정수)
-            Unsigned, ///< 가변 길이 부호 없는 정수(uint64)
-            Float32,  ///< float32 비트(유한만) — float32 · 성분이 하나인 압축 타입
-            Float64,  ///< float64 비트(유한만)
-            Text,     ///< 길이 + 바이트(string · hashed_string)
-            Enum,     ///< 가변 길이 정수 — 받는 쪽이 등록된 열거자만 받는다
+            Bool,     ///< 정수 목록의 0 · 1
+            Integer,  ///< 정수 목록(uint64 밖의 정수)
+            Unsigned, ///< 부호 없는 목록(uint64)
+            Float32,  ///< 실수 목록(유한만) — float32 · 성분이 하나인 압축 타입
+            Float64,  ///< 실수 목록(유한만)
+            Text,     ///< 글 목록(string · hashed_string)
+            Enum,     ///< 정수 목록 — 부를 때 인자 변환이 등록된 열거자만 받는다
         };
 
         /** @brief 호출 쓰기의 결과입니다. */
@@ -93,8 +91,8 @@ namespace sw
             return ArgumentKind::None;
         }
 
-        /** @brief 인자 하나를 그 타입으로 바꿔 씁니다. 바꿀 수 없거나 실을 수 없는 값이면 false 입니다. */
-        [[nodiscard]] static bool writeArgument( BitWriter& writer, const FunctionParameterInfo& parameter, const ReflectedValue& argument )
+        /** @brief 인자 하나를 그 타입으로 바꿔 본문 목록에 넣습니다. 바꿀 수 없거나 실을 수 없는 값이면 false 입니다. */
+        [[nodiscard]] static bool addArgument( RemoteCallBody& inoutBody, const FunctionParameterInfo& parameter, const ReflectedValue& argument )
         {
             const ArgumentKind kind = findArgumentKind( parameter );
             TaskValue          value;
@@ -105,7 +103,7 @@ namespace sw
             {
                 case ArgumentKind::Bool:
                 {
-                    writer.writeBool( *value.getPointer<bool>() );
+                    inoutBody._listInteger.push_back( *value.getPointer<bool>() ? 1 : 0 );
                     return true;
                 }
                 case ArgumentKind::Integer:
@@ -113,12 +111,12 @@ namespace sw
                     int64 integer = 0;
                     if ( ReflectBuiltinInfo::readInteger( builtinIndex, value.getRawPointer(), integer ) == false )
                         return false;
-                    writer.writeVarInt( integer );
+                    inoutBody._listInteger.push_back( integer );
                     return true;
                 }
                 case ArgumentKind::Unsigned:
                 {
-                    writer.writeVarUint( *value.getPointer<uint64>() );
+                    inoutBody._listUnsigned.push_back( *value.getPointer<uint64>() );
                     return true;
                 }
                 case ArgumentKind::Float32:
@@ -126,7 +124,7 @@ namespace sw
                     float64 number = 0.0;
                     if ( ReflectBuiltinInfo::readNumber( builtinIndex, value.getRawPointer(), number ) == false || MathUtil::isFinite( number ) == false )
                         return false;
-                    writer.writeFloat( static_cast<float32>( number ) );
+                    inoutBody._listNumber.push_back( number );
                     return true;
                 }
                 case ArgumentKind::Float64:
@@ -134,17 +132,19 @@ namespace sw
                     const float64 number = *value.getPointer<float64>();
                     if ( MathUtil::isFinite( number ) == false )
                         return false;
-                    const uint64 bits = BitUtil::doubleToBits( number );
-                    writer.writeUint32( static_cast<uint32>( bits ) );
-                    writer.writeUint32( static_cast<uint32>( bits >> 32 ) );
+                    inoutBody._listNumber.push_back( number );
                     return true;
                 }
                 case ArgumentKind::Text:
                 {
-                    const string text = ReflectBuiltinInfo::formatBuiltin( builtinIndex, value.getRawPointer() );
-                    if ( text.size() > static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentBytes ) )
+                    RemoteCallText text;
+                    text._text       = ReflectBuiltinInfo::formatBuiltin( builtinIndex, value.getRawPointer() );
+                    const bool bFits = text._text.size() <= static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentBytes );
+                    // 받는 쪽 스키마가 거절할 글(깨진 UTF-8 · NUL)은 보내지 않는다 — 보내면 이쪽 연결이 깨진 메시지를 보낸 것으로 세인다.
+                    const bool bCleanText = StringUtil::isValidUTF8( text._text ) && text._text.find( '\0' ) == string::npos;
+                    if ( bFits == false || bCleanText == false )
                         return false;
-                    writer.writeBlob( reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) );
+                    inoutBody._listText.push_back( std::move( text ) );
                     return true;
                 }
                 case ArgumentKind::Enum:
@@ -152,7 +152,7 @@ namespace sw
                     const EnumInfo* pEnumInfo = game::getSubsystem<TypeRegistry>().findEnum( parameter._pType->_pGetTypeName() );
                     if ( pEnumInfo == nullptr )
                         return false;
-                    writer.writeVarInt( pEnumInfo->readValueFromMemory( value.getRawPointer() ) ); // 위의 변환이 이미 이 열거형의 값으로 담았다
+                    inoutBody._listInteger.push_back( pEnumInfo->readValueFromMemory( value.getRawPointer() ) ); // 위의 변환이 이미 이 열거형의 값으로 담았다
                     return true;
                 }
                 case ArgumentKind::None:
@@ -163,46 +163,66 @@ namespace sw
             return false;
         }
 
-        /** @brief 인자 하나를 읽습니다. 잘렸거나 실을 수 없는 값이면 false 입니다. 타입 안의 범위(int32 · 등록된 열거자)는 부를 때 인자 변환이 봅니다. */
-        [[nodiscard]] static bool readArgument( BitReader& reader, const FunctionParameterInfo& parameter, ReflectedValue& outValue )
+        /** @brief 본문의 인자 목록마다 다음에 꺼낼 자리입니다. */
+        struct ArgumentCursor
+        {
+            size_t _integer{ 0 };
+            size_t _unsigned{ 0 };
+            size_t _number{ 0 };
+            size_t _text{ 0 };
+        };
+
+        /** @brief 인자 하나를 그 종류의 목록에서 꺼냅니다. 목록이 비었거나 실을 수 없는 값이면 false 입니다. 타입 안의 범위(int32 · 등록된 열거자)는 부를 때 인자 변환이 봅니다. */
+        [[nodiscard]] static bool takeArgument( const RemoteCallBody& body, ArgumentCursor& inoutCursor, const FunctionParameterInfo& parameter, ReflectedValue& outValue )
         {
             switch ( findArgumentKind( parameter ) )
             {
                 case ArgumentKind::Bool:
                 {
-                    outValue = ReflectedValue::make( reader.readBool() );
-                    return reader.hasFailed() == false;
+                    if ( inoutCursor._integer >= body._listInteger.size() )
+                        return false;
+                    const int64 flag = body._listInteger[inoutCursor._integer++];
+                    outValue         = ReflectedValue::make( flag != 0 );
+                    return flag == 0 || flag == 1;
                 }
                 case ArgumentKind::Integer:
                 case ArgumentKind::Enum:
                 {
-                    outValue = ReflectedValue::make( reader.readVarInt() );
-                    return reader.hasFailed() == false;
+                    if ( inoutCursor._integer >= body._listInteger.size() )
+                        return false;
+                    outValue = ReflectedValue::make( body._listInteger[inoutCursor._integer++] );
+                    return true;
                 }
                 case ArgumentKind::Unsigned:
                 {
-                    outValue = ReflectedValue::make( reader.readVarUint() );
-                    return reader.hasFailed() == false;
+                    if ( inoutCursor._unsigned >= body._listUnsigned.size() )
+                        return false;
+                    outValue = ReflectedValue::make( body._listUnsigned[inoutCursor._unsigned++] );
+                    return true;
                 }
                 case ArgumentKind::Float32:
                 {
-                    outValue = ReflectedValue::make( reader.readFiniteFloat() );
-                    return reader.hasFailed() == false;
+                    if ( inoutCursor._number >= body._listNumber.size() )
+                        return false;
+                    const float64 number = body._listNumber[inoutCursor._number++];
+                    // 이 범위 밖의 float64 는 float32 로 바꾸는 것이 정의되지 않는다 — 보내는 쪽은 float32 값만 넣는다.
+                    if ( MathUtil::abs( number ) > static_cast<float64>( std::numeric_limits<float32>::max() ) )
+                        return false;
+                    outValue = ReflectedValue::make( static_cast<float32>( number ) );
+                    return true;
                 }
                 case ArgumentKind::Float64:
                 {
-                    const uint64  low    = reader.readUint32();
-                    const uint64  bits   = low | ( static_cast<uint64>( reader.readUint32() ) << 32 );
-                    const float64 number = BitUtil::bitsToDouble( bits );
-                    outValue             = ReflectedValue::make( number );
-                    return reader.hasFailed() == false && MathUtil::isFinite( number );
+                    if ( inoutCursor._number >= body._listNumber.size() )
+                        return false;
+                    outValue = ReflectedValue::make( body._listNumber[inoutCursor._number++] );
+                    return true;
                 }
                 case ArgumentKind::Text:
                 {
-                    vector<uint8> bytes;
-                    if ( reader.readBlob( bytes, NetRemoteCallMessage::kMaxArgumentBytes ) == false )
+                    if ( inoutCursor._text >= body._listText.size() )
                         return false;
-                    outValue = ReflectedValue::makeText( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ) );
+                    outValue = ReflectedValue::makeText( body._listText[inoutCursor._text++]._text );
                     return true;
                 }
                 case ArgumentKind::None:
@@ -244,19 +264,19 @@ namespace sw
         {
             if ( listArgument.size() > function._listParameter.size() || listArgument.size() > static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentCount ) )
                 return WriteResult::BadArgument;
-            outChannel        = function._metadata->hasFlag( FunctionMetadataFlag::kReliable ) ? NetChannelKind::ReliableOrdered : NetChannelKind::Unreliable;
-            BitWriter& writer = messageWriter.beginMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( outChannel );
-            writer.writeVarUint( sequence );
-            writer.writeVarUint( targetID );
-            if ( targetID != RemoteCallTargets::kSessionTargetID )
-                writer.writeBits( worldGeneration, 8 ); // 세션 대상은 연결의 것이라 씬이 바뀌어도 같다
-            writer.writeUint32( RemoteCallTargets::getFunctionID( function ) );
-            writer.writeVarUint( listArgument.size() );
+            outChannel = function._metadata->hasFlag( FunctionMetadataFlag::kReliable ) ? NetChannelKind::ReliableOrdered : NetChannelKind::Unreliable;
+            RemoteCallBody body;
+            body._sequence        = sequence;
+            body._targetID        = targetID;
+            body._functionID      = RemoteCallTargets::getFunctionID( function );
+            body._worldGeneration = worldGeneration;
             for ( size_t index = 0; index < listArgument.size(); ++index )
             {
-                if ( writeArgument( writer, function._listParameter[index], listArgument[index] ) == false )
+                if ( addArgument( body, function._listParameter[index], listArgument[index] ) == false )
                     return WriteResult::BadArgument;
             }
+            if ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( body, outChannel ) == false )
+                return WriteResult::BadArgument;
             const int32 maxBytes = outChannel == NetChannelKind::ReliableOrdered ? NetConnection::kMaxReliableMessageSize : NetConnection::kMaxSingleMessageSize;
             return messageWriter.getByteCount() <= maxBytes ? WriteResult::Ok : WriteResult::TooLarge;
         }
@@ -264,59 +284,29 @@ namespace sw
         /** @brief 지금 월드의 세대입니다. */
         static uint8 getWorldGeneration( const NetMessageRouter& router ) { return router.getWorldGeneration(); }
 
-        /** @brief 받은 호출 하나의 머리입니다. 인자는 함수를 찾은 뒤에 읽습니다(`readArguments`). */
-        struct CallHead
-        {
-            uint32 _sequence{ 0 };
-            uint32 _targetID{ 0 };
-            uint8  _worldGeneration{ 0 }; ///< 세션 대상이면 싣지 않는다(0)
-            uint32 _functionID{ 0 };
-            uint32 _argumentCount{ 0 };
+        /** @brief 월드 대상의 세대가 @p worldGeneration 과 다르면 true 입니다 — 앞 씬의 늦은 호출은 같은 번호의 다른 대상에 닿지 않는다. 세션 대상은 연결의 것이라 씬이 바뀌어도 같다. */
+        static bool isFromOtherWorld( const RemoteCallBody& call, uint8 worldGeneration ) { return call._targetID != RemoteCallTargets::kSessionTargetID && call._worldGeneration != worldGeneration; }
 
-            /** @brief 월드 대상의 세대가 @p worldGeneration 과 다르면 true 입니다 — 앞 씬의 늦은 호출은 같은 번호의 다른 대상에 닿지 않는다. */
-            bool isFromOtherWorld( uint8 worldGeneration ) const { return _targetID != RemoteCallTargets::kSessionTargetID && _worldGeneration != worldGeneration; }
-        };
-
-        /** @brief 호출 머리에서 대상 번호만 읽습니다. 깨졌으면 0 입니다(처리기가 깨진 호출로 거른다). */
-        static uint64 readTargetID( BitReader& body )
-        {
-            (void)body.readVarUint<uint32>(); // 순번
-            return body.readVarUint<uint32>();
-        }
-
-        /** @brief 호출의 머리를 읽습니다. 상한을 넘거나 깨졌으면 false 입니다. 인자가 없다면 여기가 본문의 끝이다. */
-        [[nodiscard]] static bool readHead( BitReader& body, CallHead& outHead )
-        {
-            outHead._sequence = body.readVarUint<uint32>();
-            outHead._targetID = body.readVarUint<uint32>();
-            if ( outHead._targetID != RemoteCallTargets::kSessionTargetID )
-                outHead._worldGeneration = static_cast<uint8>( body.readBits( 8 ) );
-            outHead._functionID    = body.readUint32();
-            outHead._argumentCount = body.readCount( static_cast<uint32>( NetRemoteCallMessage::kMaxArgumentCount ) );
-            if ( body.hasFailed() )
-                return false;
-            return outHead._argumentCount > 0 || body.readEnd();
-        }
-
-        /** @brief 호출이 @p function 의 인자보다 많은 인자를 실었으면 true 입니다. 서버는 읽기 전에 보고 깨진 호출이 아니라 인자 불일치로 거절한다. */
-        static bool hasExtraArguments( const CallHead& head, const FunctionInfo& function ) { return head._argumentCount > function._listParameter.size(); }
+        /** @brief 호출이 @p function 의 인자보다 많은 인자를 실었으면 true 입니다. 서버는 꺼내기 전에 보고 깨진 호출이 아니라 인자 불일치로 거절한다. */
+        static bool hasExtraArguments( const RemoteCallBody& call, const FunctionInfo& function ) { return call.getArgumentCount() > function._listParameter.size(); }
 
         /**
-         * @brief @p function 의 인자 타입대로 인자를 읽습니다.
-         * @return 인자가 함수보다 많거나(`hasExtraArguments`), 잘렸거나, 범위 밖이거나, 인자 뒤에 남는 바이트가 있으면 `Invalid` 입니다.
+         * @brief @p function 의 인자 차례대로 목록에서 하나씩 꺼냅니다. 꺼낸 수가 실린 수와 같으므로 모두 꺼냈으면 남는 인자도 없다.
+         * @return 인자가 함수보다 많거나(`hasExtraArguments`), 그 종류의 목록이 모자라거나, 범위 밖이면 `Invalid` 입니다.
          */
-        [[nodiscard]] static ReadResult readArguments( BitReader& body, const CallHead& head, const FunctionInfo& function, vector<ReflectedValue>& outListArgument )
+        [[nodiscard]] static ReadResult readArguments( const RemoteCallBody& call, const FunctionInfo& function, vector<ReflectedValue>& outListArgument )
         {
             outListArgument.clear();
-            if ( hasExtraArguments( head, function ) )
+            if ( hasExtraArguments( call, function ) )
                 return ReadResult::Invalid;
-            outListArgument.resize( head._argumentCount );
-            for ( uint32 index = 0; index < head._argumentCount; ++index )
+            outListArgument.resize( call.getArgumentCount() );
+            ArgumentCursor cursor;
+            for ( size_t index = 0; index < outListArgument.size(); ++index )
             {
-                if ( readArgument( body, function._listParameter[index], outListArgument[index] ) == false )
+                if ( takeArgument( call, cursor, function._listParameter[index], outListArgument[index] ) == false )
                     return ReadResult::Invalid;
             }
-            return head._argumentCount == 0 || body.readEnd() ? ReadResult::Read : ReadResult::Invalid;
+            return ReadResult::Read;
         }
     };
 } // namespace sw

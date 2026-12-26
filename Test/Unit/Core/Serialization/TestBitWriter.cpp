@@ -252,8 +252,7 @@ SW_TEST_CASE( BitStreamTest, BitStreamRangedIntRoundTripsInt64Width )
 
 /**
  * @brief [BitStreamTest] 필요 없는 페이로드는 읽지 않고 넘긴다 — 그 뒤 필드가 제자리에서 읽히고, 모자라면 움직이지 않는다
- * @details 서버는 여러 패킷에 겹쳐 실려 오는 입력(최대 32 개) 가운데 이미 가진 틱을 버린다. 버릴 것까지 버퍼를 잡아 읽으면 입력 패킷마다
- *          할당이 수십 번이다(`ReplicationServer::handleInput`).
+ * @details 버릴 페이로드까지 버퍼를 잡아 읽으면 패킷마다 할당이 는다.
  */
 SW_TEST_CASE( BitStreamTest, SkippedBytesLeaveTheFollowingPropertiesInPlace )
 {

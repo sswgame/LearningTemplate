@@ -1,0 +1,72 @@
+/**
+ * @file NetBodyTestUtil.h
+ * @brief 넷 메시지 본문(`NetMessageBodyDesc`)의 왕복 · 잘림 · 남는 바이트 · 범위 밖을 메시지마다 같은 규칙으로 확인합니다.
+ */
+#pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
+#include "Core/Serialization/BitWriter.h"
+
+#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+namespace sw::test
+{
+    struct NetBodyTestUtil
+    {
+        /** @brief 종류 바이트 없이 본문만 쓴 바이트입니다. 쓰지 못하면 확인이 진다. */
+        template <typename TMessage>
+        static vector<uint8> write( const typename TMessage::Body& body )
+        {
+            BitWriter writer;
+            SW_EXPECT_TRUE( TMessage::writeBody( body, writer ) );
+            return writer.getBytes();
+        }
+
+        /** @brief 앞 @p byteCount 바이트를 본문 하나로 읽습니다. */
+        template <typename TMessage>
+        [[nodiscard]] static bool read( const vector<uint8>& bytes, size_t byteCount, typename TMessage::Body& outBody )
+        {
+            BitReader reader( bytes.data(), static_cast<int32>( byteCount ) );
+            return TMessage::readBody( reader, outBody );
+        }
+
+        /** @brief @p body 가 같은 값으로 돌아오고, 어느 바이트에서 잘려도 · 뒤에 한 바이트가 더 붙어도 거절되는지 봅니다. */
+        template <typename TMessage>
+        static void expectStrict( const typename TMessage::Body& body )
+        {
+            vector<uint8>           bytes = write<TMessage>( body );
+            typename TMessage::Body received{};
+            SW_EXPECT_TRUE( read<TMessage>( bytes, bytes.size(), received ) );
+            SW_EXPECT_TRUE( LayoutSerializer::equals( body, received ) );
+            size_t acceptedShortCount = 0;
+            for ( size_t byteCount = 0; byteCount < bytes.size(); ++byteCount )
+            {
+                typename TMessage::Body truncated{};
+                acceptedShortCount += read<TMessage>( bytes, byteCount, truncated ) ? 1u : 0u;
+            }
+            SW_EXPECT_EQUAL( size_t{ 0 }, acceptedShortCount );
+            bytes.push_back( 0 );
+            SW_EXPECT_FALSE( read<TMessage>( bytes, bytes.size(), received ) );
+        }
+
+        /** @brief 상한 · 범위를 넘은 @p body 는 쓰지 못합니다. 부르는 케이스가 `SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" )` 를 적는다. */
+        template <typename TMessage>
+        static void expectWriteRefused( const typename TMessage::Body& body )
+        {
+            BitWriter writer;
+            SW_EXPECT_FALSE( TMessage::writeBody( body, writer ) );
+        }
+
+        /** @brief 손으로 짠 비트(조작한 상대의 흉내)를 값 때문에 거절하는지 봅니다 — 스트림이 모자라서 진 것이면 확인이 진다. 나쁜 값 뒤의 칸도 채워 넘긴다. */
+        template <typename TMessage>
+        static void expectReadRefused( const BitWriter& crafted )
+        {
+            typename TMessage::Body received{};
+            BitReader               reader( crafted.getBytes().data(), crafted.getByteCount() );
+            SW_EXPECT_FALSE( TMessage::readBody( reader, received ) );
+            SW_EXPECT_FALSE( reader.hasFailed() );
+        }
+    };
+} // namespace sw::test

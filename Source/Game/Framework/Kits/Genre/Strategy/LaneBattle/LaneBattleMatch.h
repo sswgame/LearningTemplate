@@ -19,6 +19,8 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Vision/FogOfWar.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 유닛의 종류입니다. */
@@ -33,6 +35,7 @@ namespace sw
     };
 
     /** @brief 명령의 종류입니다. */
+    ENUM()
     enum class LaneCommandKind : uint8
     {
         Draft = 0, ///< `_id` 를 금지하거나 고른다

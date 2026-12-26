@@ -9,22 +9,42 @@
 #include "Game/Framework/Kits/Genre/Action/AreaSurvival/AreaSurvivalMatch.h"
 #include "Game/Samples/Hub/MatchNet/CommandLogNetSession.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class AreaSurvivalCatalog;
-    class BitReader;
-    class BitWriter;
+
+    /** @brief 명령(`SurvivalCommand`)의 넷 본문입니다. 장비 id(`Craft` · `Equip` · `Use`)는 카탈로그 장비 목록 번호 + 1 로 싣고, 없으면 0 입니다. */
+    REFLECT()
+    struct SurvivalCommandBody
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        SurvivalCommandKind _kind{ SurvivalCommandKind::Move };
+        PROPERTY()
+        int32 _survivor{ 0 };
+        PROPERTY()
+        int32 _value{ 0 };
+        PROPERTY()
+        float2 _point{};
+        PROPERTY()
+        uint32 _gearCode{ 0 };
+        PROPERTY()
+        uint32 _step{ 0 };
+    };
 
     /** @brief 구역 생존의 명령 본문 · 자리 · 봇 · 로그입니다. */
     struct AreaSurvivalNetTraits
     {
         using Command = SurvivalCommand;
+        using Body    = SurvivalCommandBody;
         using Catalog = AreaSurvivalCatalog;
         using Match   = AreaSurvivalMatch;
 
-        /** @brief 명령 본문을 씁니다. 장비 id(`Craft` · `Equip` · `Use`)는 카탈로그 장비 목록 번호 + 1(없으면 0)입니다. */
-        static void               writeCommand( BitWriter& writer, const AreaSurvivalCatalog& catalog, const SurvivalCommand& command );
-        [[nodiscard]] static bool readCommand( BitReader& reader, const AreaSurvivalCatalog& catalog, SurvivalCommand& outCommand );
+        static SurvivalCommandBody makeBody( const AreaSurvivalCatalog& catalog, const SurvivalCommand& command );
+        /** @brief 받은 본문을 명령으로 바꿉니다. 장비 번호가 목록 밖이거나, 장비를 쓰지 않는 종류에 번호가 실렸으면 false 입니다. */
+        [[nodiscard]] static bool tryFromBody( const AreaSurvivalCatalog& catalog, const SurvivalCommandBody& body, SurvivalCommand& outCommand );
         /** @brief @p order 번째(0 부터)로 온 원격 연결이 앉는 생존자 번호입니다. 자리가 없으면 `constant::invalid_index::kInt32` 입니다. */
         static int32 findSeatSurvivor( int32 order, int32 teamCount, int32 teamSize );
         static int32 findSeat( const AreaSurvivalCatalog& catalog, int32 order );

@@ -3,12 +3,10 @@
 #include "Game/Framework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplicationClient.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Base/SceneIterationKey.h"
-#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 #include "Engine/World/Character/CharacterDataCache.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationDef.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationSystem.h"
@@ -105,17 +103,6 @@ namespace sw
         return result;
     }
 
-    uint64 PairedAnimationReplicationClient::readHoldKey( NetPairedAnimationMessage::SessionState, BitReader& body ) const
-    {
-        return body.readVarUint<uint32>();
-    }
-
-    uint64 PairedAnimationReplicationClient::readHoldKey( NetPairedAnimationMessage::SessionEnd, BitReader& body ) const
-    {
-        PairedAnimationSessionEndBody end;
-        return NetPairedAnimationMessage::SessionEnd::readBody( body, end ) ? end._sessionID : 0u; // 깨진 본문은 처리기가 거른다
-    }
-
     NetHandleResult PairedAnimationReplicationClient::receive( NetPairedAnimationMessage::SessionEnd, const NetMessageContext& /*context*/, const PairedAnimationSessionEndBody& body )
     {
         if ( _pManager == nullptr )
@@ -133,13 +120,12 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult PairedAnimationReplicationClient::receive( NetPairedAnimationMessage::SessionState, const NetMessageContext& /*context*/, BitReader& body )
+    NetHandleResult PairedAnimationReplicationClient::receive( NetPairedAnimationMessage::SessionState, const NetMessageContext& /*context*/, const PairedAnimationSessionStateBody& body )
     {
         if ( _pManager == nullptr )
             return NetHandleResult::Handled; // 시작하지 않은 클라이언트 — 받을 씬이 없다
-        (void)body.readVarUint<uint32>();    // 보류의 열쇠 — 상태 안의 세션 번호가 원본이다
         PairedAnimationNetState state{};
-        if ( PairedAnimationNetState::read( body, state ) == false || body.readEnd() == false )
+        if ( PairedAnimationNetState::tryFromBody( body, state ) == false )
             return NetHandleResult::Malformed;
         // 거절은 applyState 가 오류로 남기고 셌다.
         return applyState( state ) == PairedAnimationStartResult::ParticipantNotReady ? NetHandleResult::NotReady : NetHandleResult::Handled;

@@ -1,17 +1,16 @@
 /**
  * @file NetMessageTable.h
- * @brief 게임 넷 메시지(종류 바이트 + 비트 본문)의 서술자 표입니다. 메시지마다 (영역 안 번호, 방향, 기본 채널, 본문 판)을 형식 하나에 적고,
+ * @brief 게임 넷 메시지(종류 바이트 + 본문)의 서술자 표입니다. 메시지마다 (영역 안 번호, 방향, 기본 채널, 본문 형식)을 형식 하나에 적고,
  *        받는 종류 마스크 · 종류별 디스패치 · 와이어 버전이 모두 표에서 나옵니다.
  * @details 예전에는 키트마다 종류 상수(`영역 + n`), 손으로 쓴 마스크(`1u << ( kX - kBase )` 16 곳), 손 `switch` · `if` 디스패치, 손으로 올리는 키트 와이어 버전
  *          (`NetKitWireVersion`)이 따로 놀았다. 마스크에서 종류 하나를 빠뜨리면 라우터가 그 메시지를 버렸고, 메시지를 더해도 버전을 올리지 않으면 다른 빌드와 갈리지 않았다.
  *          - 처리기는 `NetTableHandler<TDerived, TTable, TMessage...>` 로 서서 받는 메시지를 형식으로 적는다. 마스크와 디스패치는 그 목록에서 나오고,
- *            목록의 메시지마다 `receive( TMessage, const NetMessageContext&, BitReader& )` 오버로드가 없으면 컴파일되지 않는다.
- *          - 본문 형식이 있는 메시지(`Body` 를 가진 서술자 — Engine 의 `NetMessageBodyDesc`, 본문은 `REFLECT` 스키마 결합형)는 처리기가 본문을 읽지 않는다.
- *            표가 본문을 다 읽고(잘림 · 남는 비트 · 범위 밖 값 · 등록 밖 열거자는 Malformed) `receive( TMessage, const NetMessageContext&, const Body& )` 를 부른다.
+ *            목록의 메시지마다 `receive( TMessage, const NetMessageContext&, const Body& )` 오버로드가 없으면 컴파일되지 않는다.
+ *          - 메시지는 모두 본문 형식(`Body`)을 가진다(Engine 의 `NetMessageBodyDesc`, 본문은 `REFLECT` 스키마 결합형). 처리기는 본문을 읽지 않는다 —
+ *            표가 본문을 다 읽고(잘림 · 남는 비트 · 범위 밖 값 · 등록 밖 열거자는 Malformed) 넘긴다. 본문 형식이 없는 서술자는 컴파일되지 않는다.
  *            보내는 쪽은 `NetMessageWriter::writeMessage<TTable, TMessage>( body )` 하나다.
  *          - 와이어 버전(`computeWireVersion`)은 영역과 메시지마다 (번호, 방향, 채널, 본문 판)을 섞은 값이다. 메시지를 더하거나 빼거나 방향 · 채널을 바꾸면 저절로 바뀐다.
- *            본문 형식이 있는 메시지의 판은 그 형식의 스키마 해시다(`getBodyRevision`) — 필드 · 범위 · 순서를 바꾸면 저절로 바뀐다(GameServer PacketGenerator 의 자리).
- *            손으로 쓰는 비트 본문(`NetMessageDesc`)은 배치가 해시에 들지 않는다 — 본문을 바꾸면 그 메시지의 판(`BodyRevision`)만 손으로 올린다.
+ *            본문 판은 그 형식의 스키마 해시다(`getBodyRevision`) — 필드 · 범위 · 순서를 바꾸면 저절로 바뀐다(GameServer PacketGenerator 의 자리).
  *          gRPC 서비스 서술자, 언리얼 `NetSerialize` 를 가진 RPC 표의 자리입니다(기억에 의존).
  */
 #pragma once
@@ -28,39 +27,8 @@
 namespace sw
 {
     /**
-     * @brief 메시지 서술자입니다. 키트는 `using Input = NetMessageDesc<0, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>;` 로 씁니다.
-     * @tparam Offset 영역 안 번호(0 ~ 15)
-     * @tparam Channel 기본 채널. 보내는 쪽이 상태에 따라 다른 채널을 고르는 메시지(멈추면 신뢰로 보내는 자세)는 평소 채널을 적는다
-     * @tparam BodyRevision 본문 판. 본문의 형식이나 뜻을 바꾸면 올린다
-     * @details 손으로 쓰는 비트 본문의 서술자다. 본문이 스키마 결합형으로 적히는 메시지는 Engine 의 `NetMessageBodyDesc` 를 쓴다(판이 스키마 해시라 손으로 올리지 않는다).
-     */
-    template <uint8 Offset, NetMessageDirection Direction, NetChannelKind Channel, uint32 BodyRevision = 0>
-    struct NetMessageDesc
-    {
-        static constexpr uint8               kOffset        = Offset;
-        static constexpr NetMessageDirection kDirection     = Direction;
-        static constexpr NetChannelKind      kChannel       = Channel;
-        static constexpr uint32              kBodyRevision  = BodyRevision;
-        static constexpr NetChannelPolicy    kChannelPolicy = NetChannelPolicy::Descriptor;
-        static_assert( Offset < NetMessageRange::kSize, "a message must fit inside its range" );
-
-        /** @brief 와이어 버전에 섞는 본문 판입니다(`NetMessageTable::computeWireVersion`). */
-        static constexpr uint32 getBodyRevision() { return BodyRevision; }
-    };
-
-    /**
-     * @brief 보내는 쪽이 상태에 따라 채널을 고르는 손 본문 메시지의 서술자입니다(원격 호출의 신뢰 여부, 멈춘 덩어리 자세). @p DefaultChannel 은 평소 채널이다.
-     * @details 고르는 자리는 `NetMessageWriter::beginMessage( channel )` 하나다 — 이 서술자가 아니면 채널을 고르는 시작이 컴파일되지 않는다.
-     */
-    template <uint8 Offset, NetMessageDirection Direction, NetChannelKind DefaultChannel, uint32 BodyRevision = 0>
-    struct NetMessageSenderChannelDesc : NetMessageDesc<Offset, Direction, DefaultChannel, BodyRevision>
-    {
-        static constexpr NetChannelPolicy kChannelPolicy = NetChannelPolicy::SenderChooses;
-    };
-
-    /**
      * @brief 서술자 @p TMessage 에 보류를 선언합니다 — 받는 쪽이 아직 처리할 수 없으면(`NetHandleResult::NotReady`) @p HoldMilliseconds 동안 들고 있다가 순서대로 다시 주고, 끝내 못 전하면 보낸 쪽에 알린다.
-     * @details 전달 약속은 채널 이름이 아니라 메시지 선언이 갖는다. 처리기에 `uint64 readHoldKey( TMessage, BitReader ) const`(같은 열쇠끼리 순서를 지킨다)가 없으면 컴파일되지 않는다.
+     * @details 전달 약속은 채널 이름이 아니라 메시지 선언이 갖는다. 처리기에 `uint64 getHoldKey( TMessage, const Body& ) const`(같은 열쇠끼리 순서를 지킨다)가 없으면 컴파일되지 않는다.
      */
     template <typename TMessage, uint32 HoldMilliseconds>
     struct NetHeldMessageDesc : TMessage
@@ -130,7 +98,7 @@ namespace sw
     template <typename TMessage>
     struct NetMessageTraits
     {
-        /** @brief 본문 형식(`Body`)이 있으면 true 입니다 — 표가 본문을 읽어 처리기에 넘긴다. */
+        /** @brief 본문 형식(`Body`)이 있으면 true 입니다. 없는 서술자는 `NetMessageDelivery` 가 컴파일에서 막는다. */
         static constexpr bool kHasBody = internal::HasBody<TMessage>::value;
         /** @brief 보류를 선언했으면 true 입니다(`NetHeldMessageDesc`). */
         static constexpr bool kIsHeld = internal::IsHeld<TMessage>::value;
@@ -204,7 +172,7 @@ namespace sw
 
         /**
          * @brief 영역과 메시지마다 (번호, 방향, 채널, 본문 판)을 `Hasher` 로 접은 와이어 버전(아래 32 비트)입니다. 게임은 쓰는 표의 값과 자기 값을 `NetWireVersion::combine` 으로 묶는다.
-         * @details 본문 형식이 있는 메시지의 판은 실행 중 코덱의 스키마 해시라(`NetMessageBodyDesc::getBodyRevision`) 상수식이 아니다. 라우터가 등록 · 판 알림 때 부른다.
+         * @details 본문 판은 실행 중 코덱의 스키마 해시라(`NetMessageBodyDesc::getBodyRevision`) 상수식이 아니다. 라우터가 등록 · 판 알림 때 부른다.
          */
         static uint32 computeWireVersion()
         {
@@ -256,28 +224,19 @@ namespace sw
     /**
      * @struct NetMessageDelivery
      * @brief 표 메시지 하나를 처리기의 `receive` 오버로드로 넘깁니다. 표 처리기(`NetTableHandler`)와 역할마다 마스크를 고르는 처리기(엔진 세션)가 함께 쓴다.
-     * @details 본문 형식이 있는 메시지(`NetMessageTraits::kHasBody`)는 본문을 다 읽은 뒤에만 넘긴다 — 처리기가 넘침 · 범위 검사를 빠뜨릴 자리가 없다.
+     * @details 본문을 다 읽은 뒤에만 넘긴다 — 처리기가 넘침 · 범위 검사를 빠뜨릴 자리가 없다.
      *          잘림 · 남는 비트 · 범위 밖 값 · 등록 밖 열거자는 처리기를 부르지 않고 Malformed 다.
-     *          손 본문은 처리기가 Handled 를 돌려도 읽기가 넘쳤으면 Malformed 로 바꾼다 — `BitReader` 는 잘림 · 범위 밖 값(`readInt` · `readEnum` · `readCount`) ·
-     *          유한하지 않은 실수 · 남는 비트(`readEnd`)를 넘침으로 표시하므로, 처리기가 마지막 넘침 검사를 빠뜨려도 깨진 메시지가 처리된 것으로 세지지 않는다.
      */
     struct NetMessageDelivery
     {
         template <typename TMessage, typename THandler>
         static NetHandleResult deliver( THandler& handler, const NetMessageContext& context, BitReader& body )
         {
-            if constexpr ( NetMessageTraits<TMessage>::kHasBody )
-            {
-                typename TMessage::Body value{};
-                if ( TMessage::readBody( body, value ) == false )
-                    return NetHandleResult::Malformed;
-                return handler.receive( TMessage{}, context, static_cast<const typename TMessage::Body&>( value ) );
-            }
-            else
-            {
-                const NetHandleResult result = handler.receive( TMessage{}, context, body );
-                return result == NetHandleResult::Handled && body.hasFailed() ? NetHandleResult::Malformed : result;
-            }
+            static_assert( NetMessageTraits<TMessage>::kHasBody, "a table message carries a REFLECT body (NetMessageBodyDesc) - hand-written bit bodies are not supported" );
+            typename TMessage::Body value{};
+            if ( TMessage::readBody( body, value ) == false )
+                return NetHandleResult::Malformed;
+            return handler.receive( TMessage{}, context, static_cast<const typename TMessage::Body&>( value ) );
         }
     };
 
@@ -299,7 +258,7 @@ namespace sw
     /**
      * @class NetTableHandler
      * @brief 표 @p TTable 의 메시지 @p TReceived 들을 받는 처리기의 기반입니다. 영역 · 마스크 · 디스패치를 표가 맡습니다.
-     * @details 파생은 받는 메시지마다 `NetHandleResult receive( TMessage, const NetMessageContext&, BitReader& )` 를 둡니다(public). 빠지면 컴파일되지 않는다.
+     * @details 파생은 받는 메시지마다 `NetHandleResult receive( TMessage, const NetMessageContext&, const Body& )` 를 둡니다(public). 빠지면 컴파일되지 않는다.
      *          한 영역을 둘이 나눠 받으면(락스텝 · 롤백) 각자 자기 메시지만 적는다 — 라우터가 겹침을 거절한다.
      */
     template <typename TDerived, typename TTable, typename... TReceived>
@@ -356,9 +315,15 @@ namespace sw
             {
                 constexpr bool kIsReceived = ( std::is_same_v<TMessage, TReceived> || ... );
                 if constexpr ( NetMessageTraits<TMessage>::kIsHeld && kIsReceived )
-                    return _handler.readHoldKey( TMessage{}, _body );
+                {
+                    typename TMessage::Body value{};
+                    // 깨진 본문은 줄에 세우지 않는다 — 열쇠 0 으로 넘어가 곧 `deliver` 가 Malformed 로 센다.
+                    return TMessage::readBody( _body, value ) ? _handler.getHoldKey( TMessage{}, static_cast<const typename TMessage::Body&>( value ) ) : uint64{ 0 };
+                }
                 else
+                {
                     return 0;
+                }
             }
         };
 

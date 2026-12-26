@@ -102,20 +102,13 @@ namespace sw
 
     void HubMatchNetSession::sendZone( const BattleRoyaleZone& zone, bool bFinal )
     {
-        if ( canSend() == false )
-            return;
-        BitWriter& writer = _writer.beginMessage<HubMatchNetMessage::Table, HubMatchNetMessage::Zone>();
-        if ( zone.writeState( writer ) == false )
-        {
-            SW_LOG_ERROR_ID( "HubMatchNet.ZoneOutOfRange", "[HubMatchNet] a zone value is outside its declared range - the zone message is not sent" );
-            return;
-        }
-        (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), chooseSendMode( bFinal ) );
+        // 범위 밖 값이면 코덱이 오류를 남기고 false 다(보내지 않는다).
+        if ( canSend() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::Zone>( zone.getState() ) )
+            (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), chooseSendMode( bFinal ) );
     }
 
     void HubMatchNetSession::sendMech( const MechArenaSnapshot& snapshot, bool bFinal )
     {
-        // 범위 밖 값이면 코덱이 오류를 남기고 false 다(보내지 않는다).
         if ( canSend() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::Mech>( snapshot ) )
             (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), chooseSendMode( bFinal ) );
     }
@@ -221,15 +214,13 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::Zone, const NetMessageContext& /*context*/, BitReader& body )
+    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::Zone, const NetMessageContext& /*context*/, const BattleRoyaleZoneState& body )
     {
         // 서버 → 클라이언트 한 방향이라 보낸 쪽은 서버 하나뿐이다
         if ( _remoteZone.has_value() == false )
             return NetHandleResult::Handled; // 이 판에는 자기장이 없다(본이 없으면 읽을 설정이 없다)
-        BattleRoyaleZone zone = *_remoteZone;
-        if ( zone.readState( body ) == false || body.readEnd() == false )
+        if ( _remoteZone->applyState( body ) == false )
             return NetHandleResult::Malformed;
-        _remoteZone    = std::move( zone );
         _bZoneReceived = SW_TRUE;
         return NetHandleResult::Handled;
     }

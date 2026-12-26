@@ -5,9 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
@@ -23,16 +21,11 @@ namespace sw
     {
         struct NetHousingMessageInternal
         {
-            static constexpr int32  kOpBits           = 4;
-            static constexpr int32  kOwnerBits        = 2;
-            static constexpr uint32 kMaxDeltaEntries  = NetHousingMessage::kMaxDeltaBytes; ///< 델타의 id · 배치 수 상한(하나가 적어도 1 바이트다)
-            static constexpr int32  kChunkHeaderBytes = 64;                                ///< 조각 메시지의 머리(종류 · 해시 · 주인 · 잔액 · 크기 · 자리 · 길이)의 넉넉한 상한
+            static constexpr int32 kChunkHeaderBytes = 64; ///< 조각 메시지의 머리(종류 · 해시 · 주인 · 잔액 · 크기 · 자리 · 길이)의 넉넉한 상한
             /** @brief 다시 맞추기 요청에 첫 조각이 오지 않을 때 다시 보내기까지의 클라이언트 갱신 수입니다(60 Hz 로 2 초). 서버는 틱 요청 상한을 넘은 요청을 답 없이 버린다. */
             static constexpr int32 kSnapshotRetryUpdateCount = 120;
             /** @brief 클라이언트가 아직 없는 부지의 일(상태 · 델타)을 들고 있는 상한입니다. 넘으면 모두 버리고 부지 해시만 남겨, 부지가 생길 때 상태를 다시 받는다(해시 목록은 서버가 보낸 부지 수만큼 자란다). */
             static constexpr size_t kMaxHeldOps = 64;
-            static_assert( static_cast<uint32>( HousingEditOp::Count ) <= ( 1u << kOpBits ), "edit ops must fit their bits" );
-            static_assert( static_cast<uint32>( HousingPlotOwner::Count ) <= ( 1u << kOwnerBits ), "the owner must fit its bits" );
             static_assert( NetHousingMessage::kSnapshotChunkBytes + kChunkHeaderBytes <= NetConnection::kMaxReliableMessageSize, "a snapshot chunk must fit one reliable message" );
 
             static uint64 computeIDHash( const hashed_string& id ) { return static_cast<uint64>( id.getHash() ); }
@@ -46,33 +39,19 @@ namespace sw
             /** @brief 카탈로그에서 id 해시가 같은 부품입니다. 받은 글을 인턴하지 않으려고 해시로 찾는다. */
             static const HousingPartDef* findPart( const HousingPartCatalog& catalog, uint64 partHash ) { return VectorUtil::findBy<&computePartHash>( catalog.getParts(), partHash ); }
 
-            /** @brief 날 변환을 씁니다 — 칸은 `HousingTransformNetState` 의 선언이다. 선언 범위 밖이면 false 이고 @p writer 에 쓰다 만 비트가 남습니다. */
-            [[nodiscard]] static bool writeTransform( BitWriter& writer, const HousingTransform& transform )
-            {
-                HousingTransformNetState state;
-                state._position = transform._position;
-                state._level    = transform._level;
-                state._yaw      = transform._yaw;
-                return ReplicatedLayout::writeFull( state, writer );
-            }
-
-            /** @brief 날 변환을 읽습니다. 유한하지 않거나 선언 범위 밖이면 false 입니다(깨진 메시지). */
-            [[nodiscard]] static bool readTransform( BitReader& reader, HousingTransform& outTransform )
-            {
-                HousingTransformNetState state;
-                if ( ReplicatedLayout::readFull( reader, state, nullptr ) != LayoutReadResult::Ok )
-                    return false;
-                outTransform._position = state._position;
-                outTransform._level    = state._level;
-                outTransform._yaw      = state._yaw;
-                return true;
-            }
+            static HousingTransformNetState makeNetState( const HousingTransform& transform ) { return HousingTransformNetState{ transform._position, transform._level, transform._yaw }; }
+            static HousingTransform         makeTransform( const HousingTransformNetState& state ) { return HousingTransform{ state._position, state._level, state._yaw }; }
 
             static HousingPlotOwner computeOwner( uint64 owner, uint64 recipient )
             {
                 if ( owner == HousingOwnerID::kNone )
                     return HousingPlotOwner::None;
                 return owner == recipient ? HousingPlotOwner::Self : HousingPlotOwner::Other;
+            }
+
+            static HousingDeltaPlacement makeDeltaPlacement( const HousingPlacement& placement )
+            {
+                return HousingDeltaPlacement{ placement._placementID, computeIDHash( placement._partID ), placement._partVersion, placement._bSwitchedOn, makeNetState( placement._transform ) };
             }
 
             static int64 readFunds( const HousingNetPlotRef& plot ) { return plot._pWallet->getBalance( plot._pLayout->getCatalog()->getRoot()._currency ); }
@@ -153,57 +132,15 @@ namespace sw
         return true;
     }
 
-    NetHandleResult HousingReplicationServer::receive( NetHousingMessage::Edit, const NetMessageContext& context, BitReader& body )
+    NetHandleResult HousingReplicationServer::receive( NetHousingMessage::Edit, const NetMessageContext& context, const HousingEditBody& body )
     {
-        using Internal = NetHousingMessageInternal;
-        PendingEdit edit;
-        edit._connectionID = context._connectionID;
-        edit._requestID    = body.readVarUint<uint32>();
-        edit._plotHash     = body.readVarUint();
-        edit._op           = body.readEnum<decltype( edit._op )>( Internal::kOpBits );
-        if ( body.hasFailed() )
-            return NetHandleResult::Malformed;
-        switch ( edit._op )
-        {
-            case HousingEditOp::Place:
-            case HousingEditOp::Move:
-            {
-                // 놓기는 부품 id 해시, 옮기기는 배치 id 가 앞서고 변환 · 모드는 같다
-                if ( edit._op == HousingEditOp::Place )
-                    edit._partHash = body.readVarUint();
-                else
-                    edit._placementID = body.readVarUint<uint32>();
-                if ( Internal::readTransform( body, edit._transform ) == false )
-                    return NetHandleResult::Malformed;
-                edit._mode = body.readBool() ? HousingPlacementMode::Free : HousingPlacementMode::Grid;
-                break;
-            }
-            case HousingEditOp::Remove:
-            {
-                edit._placementID = body.readVarUint<uint32>();
-                break;
-            }
-            case HousingEditOp::Claim:
-            case HousingEditOp::Undo:
-            case HousingEditOp::Redo:
-            case HousingEditOp::Expand:
-            case HousingEditOp::OpenVisit:
-            case HousingEditOp::CloseVisit:
-            case HousingEditOp::Visit:
-            case HousingEditOp::Count:
-            {
-                break;
-            }
-        }
-        if ( body.readEnd() == false )
-            return NetHandleResult::Malformed; // 잘림 · 종류에 맞지 않는 꼬리(남는 바이트)
         ++_stats._editCount;
         if ( acceptRequest( context._connectionID ) == false )
         {
-            reply( edit._connectionID, edit._requestID, edit._plotHash, HousingPlaceResult::RateLimited, 0 );
+            reply( context._connectionID, body._requestID, body._plotHash, HousingPlaceResult::RateLimited, 0 );
             return NetHandleResult::Handled;
         }
-        _listPending.push_back( edit );
+        _listPending.push_back( PendingEdit{ body, context._connectionID } );
         return NetHandleResult::Handled;
     }
 
@@ -270,7 +207,7 @@ namespace sw
             const HousingPlaceResult result      = evaluateEdit( edit, listPlot, placementID );
             if ( result == HousingPlaceResult::Ok )
                 ++_stats._appliedCount;
-            reply( edit._connectionID, edit._requestID, edit._plotHash, result, placementID );
+            reply( edit._connectionID, edit._body._requestID, edit._body._plotHash, result, placementID );
         }
         _pHost->collectInWorld( _listConnected );
         vector<int32> listFresh;
@@ -327,8 +264,10 @@ namespace sw
         if ( bChanged && entry._bSent == SW_TRUE )
         {
             // 델타: 마지막으로 보낸 배치와 지금 배치를 id 순서로 견준다(둘 다 오름차순).
-            vector<uint32>                  listRemovedID;
-            vector<const HousingPlacement*> listUpsert;
+            HousingPlotDeltaBody body;
+            body._plotHash                            = entry._plotHash;
+            body._funds                               = funds;
+            body._nextPlacementID                     = layout.getNextPlacementID();
             size_t                          sentIndex = 0;
             size_t                          nowIndex  = 0;
             const vector<HousingPlacement>& listSent  = entry._listSentPlacement;
@@ -340,47 +279,31 @@ namespace sw
                                        ( sentIndex < listSent.size() && listSent[sentIndex]._placementID < listPlacement[nowIndex]._placementID );
                 if ( bSentOnly )
                 {
-                    listRemovedID.push_back( listSent[sentIndex++]._placementID );
+                    body._listRemovedID.push_back( listSent[sentIndex++]._placementID );
                     continue;
                 }
                 const bool bNowOnly = sentIndex == listSent.size() || listPlacement[nowIndex]._placementID < listSent[sentIndex]._placementID;
                 if ( bNowOnly || Internal::isSamePlacement( listSent[sentIndex], listPlacement[nowIndex] ) == false )
-                    listUpsert.push_back( &listPlacement[nowIndex] );
+                    body._listUpsert.push_back( Internal::makeDeltaPlacement( listPlacement[nowIndex] ) );
                 if ( bNowOnly == false )
                     ++sentIndex;
                 ++nowIndex;
             }
+            // 바뀐 것이 본문의 개수 상한보다 많으면 써 보지 않고 조각 전송이다
+            constexpr size_t kMaxEntries = static_cast<size_t>( NetHousingMessage::kMaxDeltaEntries );
+            const bool       bTooMany    = body._listRemovedID.size() > kMaxEntries || body._listUpsert.size() > kMaxEntries;
+            const bool       bAllWhole   = bSendWhole || bTooMany;
             for ( const int32 connectionID : _listConnected )
             {
                 if ( VectorUtil::contains( listFresh, connectionID ) )
                     continue;
-                if ( bSendWhole || hasTransfer( entry._plotHash, connectionID ) )
+                if ( bAllWhole || hasTransfer( entry._plotHash, connectionID ) )
                 {
                     startTransfer( plot, entry._plotHash, connectionID, readBytes() ); // 델타에 없는 것이 바뀌었거나 보내던 상태가 낡았다 — 새 상태로 처음부터
                     continue;
                 }
-                BitWriter& writer = _writer.beginMessage<NetHousingMessage::Table, NetHousingMessage::PlotDelta>();
-                writer.writeVarUint( entry._plotHash );
-                writer.writeBits( static_cast<uint32>( Internal::computeOwner( owner, findCallerOwner( connectionID ) ) ), Internal::kOwnerBits );
-                writer.writeVarInt( funds );
-                writer.writeVarUint( layout.getNextPlacementID() );
-                writer.writeVarUint( listRemovedID.size() );
-                for ( const uint32 removedID : listRemovedID )
-                {
-                    writer.writeVarUint( removedID );
-                }
-                writer.writeVarUint( listUpsert.size() );
-                bool bTransformsWritten = true;
-                for ( const HousingPlacement* pPlacement : listUpsert )
-                {
-                    writer.writeVarUint( pPlacement->_placementID );
-                    writer.writeVarUint( Internal::computeIDHash( pPlacement->_partID ) );
-                    writer.writeVarInt( pPlacement->_partVersion );
-                    writer.writeBool( pPlacement->_bSwitchedOn );
-                    if ( Internal::writeTransform( writer, pPlacement->_transform ) == false )
-                        bTransformsWritten = false;
-                }
-                if ( bTransformsWritten == false )
+                body._owner = Internal::computeOwner( owner, findCallerOwner( connectionID ) );
+                if ( _writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::PlotDelta>( body ) == false )
                 {
                     // 서버 레이아웃이 받아 준 배치가 와이어 범위 밖이다 — 레이아웃과 와이어 선언의 어긋남(결함)이다. 상태 바이트(범위 없는 레이아웃 저장 꼴)로 보낸다.
                     SW_LOG_ERROR_ID( "HousingReplication.PlacementOutsideWireRange", "HousingReplication: a placement of plot %# is outside the wire transform range - sent as a full state", entry._plotHash );
@@ -470,16 +393,17 @@ namespace sw
         { return transfer._offset >= static_cast<int32>( transfer._pBytes->size() ); } );
     }
 
-    HousingPlaceResult HousingReplicationServer::evaluateEdit( const PendingEdit& edit, const vector<HousingNetPlotRef>& listPlot, uint32& outPlacementID )
+    HousingPlaceResult HousingReplicationServer::evaluateEdit( const PendingEdit& pending, const vector<HousingNetPlotRef>& listPlot, uint32& outPlacementID )
     {
         using Internal                   = NetHousingMessageInternal;
+        const HousingEditBody& edit      = pending._body;
         const optional<size_t> plotIndex = Internal::findPlotIndex( listPlot, edit._plotHash );
         if ( plotIndex.has_value() == false )
             return HousingPlaceResult::UnknownPlot;
         const HousingNetPlotRef& plot        = listPlot[*plotIndex];
         HousingLayout&           layout      = *plot._pLayout;
         PlotEntry&               entry       = getOrCreateEntry( edit._plotHash );
-        const uint64             callerOwner = findCallerOwner( edit._connectionID );
+        const uint64             callerOwner = findCallerOwner( pending._connectionID );
         if ( edit._op == HousingEditOp::Claim )
         {
             if ( *plot._pOwner == callerOwner )
@@ -504,7 +428,7 @@ namespace sw
         vector<HousingTransform> listTransform;
         HousingEditRequest       request;
         request._op                   = edit._op;
-        request._candidate._transform = edit._transform;
+        request._candidate._transform = Internal::makeTransform( edit._transform );
         request._candidate._mode      = edit._mode;
         request._placementID          = edit._placementID;
         switch ( edit._op )
@@ -529,7 +453,7 @@ namespace sw
                     return HousingPlaceResult::UnknownPlacement;
                 listTransform.push_back( pPlacement->_transform );
                 if ( edit._op == HousingEditOp::Move )
-                    listTransform.push_back( edit._transform );
+                    listTransform.push_back( request._candidate._transform );
                 break;
             }
             case HousingEditOp::Undo:
@@ -552,7 +476,7 @@ namespace sw
         {
             _listReachTarget.push_back( layout.computeLocalPosition( transform ) );
         }
-        if ( isWithinReach( entry, plot, edit._connectionID, _listReachTarget ) == false )
+        if ( isWithinReach( entry, plot, pending._connectionID, _listReachTarget ) == false )
             return HousingPlaceResult::OutOfReach;
         return request.applyTo( layout, outPlacementID );
     }
@@ -691,49 +615,24 @@ namespace sw
         using Internal = NetHousingMessageInternal;
         if ( _pHost == nullptr || request._op >= HousingEditOp::Count )
             return 0;
-        const uint32 requestID = _requestIDAllocator.getNextValue();
-        BitWriter&   writer    = _writer.beginMessage<NetHousingMessage::Table, NetHousingMessage::Edit>();
-        writer.writeVarUint( requestID );
-        writer.writeVarUint( Internal::computeIDHash( plotID ) );
-        writer.writeBits( static_cast<uint32>( request._op ), Internal::kOpBits );
-        switch ( request._op )
-        {
-            case HousingEditOp::Place:
-            case HousingEditOp::Move:
-            {
-                if ( request._op == HousingEditOp::Place )
-                    writer.writeVarUint( Internal::computeIDHash( request._candidate._partID ) );
-                else
-                    writer.writeVarUint( request._placementID );
-                if ( Internal::writeTransform( writer, request._candidate._transform ) == false )
-                    return 0; // 서버가 깨진 메시지로 볼 범위 밖 변환은 보내지 않는다
-                writer.writeBool( request._candidate._mode == HousingPlacementMode::Free );
-                break;
-            }
-            case HousingEditOp::Remove:
-            {
-                writer.writeVarUint( request._placementID );
-                break;
-            }
-            case HousingEditOp::Claim:
-            case HousingEditOp::Undo:
-            case HousingEditOp::Redo:
-            case HousingEditOp::Expand:
-            case HousingEditOp::OpenVisit:
-            case HousingEditOp::CloseVisit:
-            case HousingEditOp::Visit:
-            case HousingEditOp::Count:
-            {
-                break;
-            }
-        }
+        HousingEditBody body;
+        body._requestID = _requestIDAllocator.getNextValue();
+        body._plotHash  = Internal::computeIDHash( plotID );
+        body._op        = request._op;
+        if ( request._op == HousingEditOp::Place )
+            body._partHash = Internal::computeIDHash( request._candidate._partID );
+        body._placementID = request._placementID;
+        body._transform   = Internal::makeNetState( request._candidate._transform );
+        body._mode        = request._candidate._mode;
+        if ( _writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::Edit>( body ) == false )
+            return 0; // 서버가 깨진 메시지로 볼 범위 밖 변환은 보내지 않는다
         if ( _writer.send( *_pHost, NetSendTarget::connection( 0 ) ) == 0 )
         {
             ++_stats._sendFailedCount;
             return 0;
         }
         static_cast<void>( _requestIDAllocator.allocate() );
-        return requestID;
+        return body._requestID;
     }
 
     NetHandleResult HousingReplicationClient::receive( NetHousingMessage::Reply, const NetMessageContext& /*context*/, const HousingReplyBody& body )
@@ -791,44 +690,16 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HousingReplicationClient::receive( NetHousingMessage::PlotDelta, const NetMessageContext& /*context*/, BitReader& body )
+    NetHandleResult HousingReplicationClient::receive( NetHousingMessage::PlotDelta, const NetMessageContext& /*context*/, const HousingPlotDeltaBody& body )
     {
-        using Internal = NetHousingMessageInternal;
         PendingOp op;
-        op._kind     = OpKind::Delta;
-        op._plotHash = body.readVarUint();
-        op._owner    = body.readEnum<decltype( op._owner )>( Internal::kOwnerBits );
-        if ( body.hasFailed() )
-            return NetHandleResult::Malformed;
-        op._funds           = body.readVarInt();
-        op._nextPlacementID = body.readVarUint<uint32>();
-        uint32 removedCount = 0;
-        removedCount        = body.readCount( Internal::kMaxDeltaEntries );
-        if ( body.hasFailed() )
-            return NetHandleResult::Malformed;
-        op._listRemovedID.reserve( removedCount );
-        for ( uint32 index = 0; index < removedCount && body.hasFailed() == false; ++index )
-        {
-            op._listRemovedID.push_back( body.readVarUint<uint32>() );
-        }
-        uint32 upsertCount = 0;
-        upsertCount        = body.readCount( Internal::kMaxDeltaEntries );
-        if ( body.hasFailed() )
-            return NetHandleResult::Malformed;
-        op._listUpsert.reserve( upsertCount );
-        for ( uint32 index = 0; index < upsertCount; ++index )
-        {
-            DeltaPlacement placement;
-            placement._placementID = body.readVarUint<uint32>();
-            placement._partHash    = body.readVarUint();
-            placement._partVersion = body.readVarInt<int32>();
-            placement._bSwitchedOn = body.readBool();
-            if ( Internal::readTransform( body, placement._transform ) == false )
-                return NetHandleResult::Malformed;
-            op._listUpsert.push_back( placement );
-        }
-        if ( body.readEnd() == false )
-            return NetHandleResult::Malformed;
+        op._kind            = OpKind::Delta;
+        op._plotHash        = body._plotHash;
+        op._owner           = body._owner;
+        op._funds           = body._funds;
+        op._nextPlacementID = body._nextPlacementID;
+        op._listRemovedID   = body._listRemovedID;
+        op._listUpsert      = body._listUpsert;
         _listOp.push_back( std::move( op ) );
         return NetHandleResult::Handled;
     }
@@ -840,7 +711,7 @@ namespace sw
         vector<HousingPlacement> listNext = layout.getPlacements();
         (void)VectorUtil::removeIf( listNext, [&op]( const HousingPlacement& placement )
         { return VectorUtil::contains( op._listRemovedID, placement._placementID ); } );
-        for ( const DeltaPlacement& received : op._listUpsert )
+        for ( const HousingDeltaPlacement& received : op._listUpsert )
         {
             const HousingPartDef* pPart = Internal::findPart( *layout.getCatalog(), received._partHash );
             if ( pPart == nullptr )
@@ -849,7 +720,7 @@ namespace sw
             placement._placementID = received._placementID;
             placement._partID      = pPart->_id;
             placement._partVersion = received._partVersion;
-            placement._transform   = received._transform;
+            placement._transform   = Internal::makeTransform( received._transform );
             placement._bSwitchedOn = received._bSwitchedOn;
             const size_t slot      = HousingLayout::computePlacementInsertIndex( listNext, placement._placementID );
             if ( slot < listNext.size() && listNext[slot]._placementID == placement._placementID )

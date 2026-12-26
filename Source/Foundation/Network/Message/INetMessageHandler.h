@@ -56,7 +56,7 @@ namespace sw
         WorldChanged  ///< 기다리는 사이 월드가 바뀌었다 — 대상은 앞 월드의 것이다
     };
 
-    /** @brief 메시지가 가는 방향입니다. 메시지 서술자(`NetMessageDesc`)마다 하나를 적고, 라우터가 받는 쪽 역할과 견준다. 와이어 버전에 섞인다. */
+    /** @brief 메시지가 가는 방향입니다. 메시지 서술자(`NetMessageBodyDesc`)마다 하나를 적고, 라우터가 받는 쪽 역할과 견준다. 와이어 버전에 섞인다. */
     ENUM()
     enum class NetMessageDirection : uint8
     {
@@ -118,7 +118,7 @@ namespace sw
         /** @brief 영역 안에서 맡는 종류의 마스크입니다. 비트 n 이 (영역 + n)에 해당하며, 한 영역을 여럿이 나눠 맡을 때 겹치지 않게 고릅니다. 0이면 사건만 받습니다. */
         virtual uint16 getMessageKindMask() const { return 0xFFFFu; }
         /**
-         * @brief 맡는 종류마다 갈 수 있는 방향입니다(`NetMessageDirectionMask`). 표 기반 처리기(`NetTableHandler`)는 표의 `NetMessageDesc` 에서 저절로 낸다.
+         * @brief 맡는 종류마다 갈 수 있는 방향입니다(`NetMessageDirectionMask`). 표 기반 처리기(`NetTableHandler`)는 표의 서술자에서 저절로 낸다.
          * @details 순수 가상이라 빠뜨릴 수 없다. 맡는 종류 중 방향이 없는 것이 있으면 라우터가 등록을 거절한다. 사건만 받는 처리기는 빈 값을 낸다.
          */
         virtual NetMessageDirectionMask getMessageDirectionMask() const = 0;

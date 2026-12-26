@@ -1,15 +1,18 @@
 #include "pch.h"
 
 #include "Engine/World/Scene/StreamingCellGrid.h"
-#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestKind.h"
+
+#include <limits>
 
 SW_TEST_FILE_BEGIN( TestMMOReplicatorAlwaysRelevant )
 
@@ -218,24 +221,86 @@ SW_TEST_CASE( MMOReplicatorTest, EnterIsABarrierAndUpdatesFollowIt )
 
 namespace
 {
-    /** @brief 새로 보임 메시지 하나(복제 객체 하나)를 씁니다 — 머리는 보내는 쪽과 같은 칸 선언(`MMONetObjectEnterHeader`)이다. */
+    MMOEnterBody makeMMOEnterForTest( uint32 netObjectID, uint32 wireTypeID = test::kMMOAvatarType.getValue() )
+    {
+        MMONetObjectEnterEntry entry;
+        entry._update._netObjectID = netObjectID;
+        entry._typeID              = wireTypeID; // 정적 id 0 — 동적 복제 객체
+        MMOEnterBody body;
+        body._tick = 7;
+        body._listNetObject.push_back( entry );
+        return body;
+    }
+
+    /** @brief 새로 보임 메시지 하나(복제 객체 하나)를 종류 바이트부터 씁니다. */
     void writeMMOEnterForTest( BitWriter& writer, uint32 netObjectID, uint32 wireTypeID = test::kMMOAvatarType.getValue() )
     {
         writer.writeBits( NetMMOMessage::kEnter, 8 );
-        writer.writeBits( 0, 8 );  // 월드 세대
-        writer.writeVarUint( 7u ); // 틱
-        writer.writeBool( true );
-        MMONetObjectEnterHeader header;
-        header._header._netObjectID = netObjectID;
-        header._typeID              = wireTypeID; // 정적 id 0 — 동적 복제 객체
-        SW_EXPECT_TRUE( ReplicatedLayout::writeFull( header, writer ) );
-        writer.writeVarUint( 0u ); // 상태 길이
-        writer.writeBool( false );
+        writer.writeBits( 0, 8 ); // 월드 세대
+        SW_EXPECT_TRUE( NetMMOMessage::Enter::writeBody( makeMMOEnterForTest( netObjectID, wireTypeID ), writer ) );
     }
 } // namespace
 
+/** @brief [MMOReplicatorTest] 세 본문이 상태 상한까지 그대로 돌아오고, 잘린 바이트 · 남는 바이트 · 상한 넘는 목록 · 범위 밖 자리를 거절한다 */
+SW_TEST_CASE( MMOReplicatorTest, BodiesAreStrict )
+{
+    using Util = test::NetBodyTestUtil;
+
+    MMOEnterBody enter                           = makeMMOEnterForTest( 70000 );
+    enter._listNetObject[0]._staticID            = 0x0123456789ABCDEFull;
+    enter._listNetObject[0]._update._position    = float3{ -1234.5f, 8.25f, 99999.0f };
+    enter._listNetObject[0]._update._listState   = vector<uint8>( NetMMOLimit::kMaxStateBytes, uint8{ 0xAB } );
+    MMOUpdateBody update;
+    update._tick = 9;
+    update._listNetObject.push_back( enter._listNetObject[0]._update );
+    update._listNetObject.push_back( MMONetObjectUpdateEntry{} );
+    MMOLeaveBody leave;
+    leave._listNetObjectID = vector<uint32>( NetMMOLimit::kMaxLeaveCount, 0xFFFFFFFFu );
+    Util::expectStrict<NetMMOMessage::Enter>( enter );
+    Util::expectStrict<NetMMOMessage::Update>( update );
+    Util::expectStrict<NetMMOMessage::Update>( MMOUpdateBody{} );
+    leave._listNetObjectID.resize( 3 );
+    Util::expectStrict<NetMMOMessage::Leave>( leave );
+
+    SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
+    leave._listNetObjectID.resize( NetMMOLimit::kMaxLeaveCount + 1 );
+    Util::expectWriteRefused<NetMMOMessage::Leave>( leave );
+    MMOUpdateBody longState = update;
+    longState._listNetObject[0]._listState.push_back( 0 );
+    Util::expectWriteRefused<NetMMOMessage::Update>( longState );
+    MMOUpdateBody crowded;
+    crowded._listNetObject.resize( NetMMOLimit::kMaxUpdateCount + 1 );
+    Util::expectWriteRefused<NetMMOMessage::Update>( crowded );
+    MMOUpdateBody far;
+    far._listNetObject.resize( 1 );
+    far._listNetObject[0]._position._x = 2000000.0f; // 선언 범위(±1,000,000 m) 밖
+    Util::expectWriteRefused<NetMMOMessage::Update>( far );
+}
+
+/** @brief [MMOReplicatorTest] 갱신 자리에 NaN 비트를 실은 바이트는 읽기가 거절하고, 서버는 유한하지 않은 자리의 복제 객체를 받지 않는다 */
+SW_TEST_CASE( MMOReplicatorTest, NonFinitePositionIsRejectedOnBothSides )
+{
+    BitWriter corrupt;
+    corrupt.writeVarUint( 1u ); // 틱
+    corrupt.writeBits( 1, BitMath::computeBitsRequired( 0, NetMMOLimit::kMaxUpdateCount ) );
+    corrupt.writeVarUint( 5u ); // 복제 객체 id
+    corrupt.writeFloat( std::numeric_limits<float32>::quiet_NaN() );
+    corrupt.writeFloat( 0.0f );
+    corrupt.writeFloat( 0.0f );
+    corrupt.writeBits( 0, BitMath::computeBitsRequired( 0, NetMMOLimit::kMaxStateBytes ) );
+    test::NetBodyTestUtil::expectReadRefused<NetMMOMessage::Update>( corrupt );
+
+    MMOReplicator replicator;
+    MMONetObject  netObject{ test::kMMOAvatarType };
+    netObject._netObjectID        = 9;
+    netObject._position._value._z = std::numeric_limits<float32>::infinity();
+    SW_EXPECT_LOG( "MMOReplicator.NetObjectHeaderOutOfRange" );
+    replicator.setNetObject( netObject );
+    SW_EXPECT_EQUAL( uint64{ 1 }, test::ReflectedFieldRead::read<uint64>( replicator, "_outOfRangeNetObjectCount" ) );
+}
+
 /**
- * @brief [MMOReplicatorTest] 손 본문 — 남는 바이트가 붙은 새로 보임은 깨진 메시지이고 앞부분도 보이는 목록에 들지 않는다. 상한 넘는 사라짐 개수도 깨진 메시지다
+ * @brief [MMOReplicatorTest] 남는 바이트가 붙은 새로 보임은 깨진 메시지이고 앞부분도 보이는 목록에 들지 않는다. 상한 넘는 사라짐 개수도 깨진 메시지다
  */
 SW_TEST_CASE( MMOReplicatorTest, ClientViewRejectsTrailingBytesAndHugeCounts )
 {
@@ -251,8 +316,8 @@ SW_TEST_CASE( MMOReplicatorTest, ClientViewRejectsTrailingBytesAndHugeCounts )
 
     writer.clear();
     writer.writeBits( NetMMOMessage::kLeave, 8 );
-    writer.writeBits( 0, 8 );        // 월드 세대
-    writer.writeVarUint( 1u << 20 ); // 조각 하나에 들 수 없는 수
+    writer.writeBits( 0, 8 );                                                                                                 // 월드 세대
+    writer.writeBits( NetMMOLimit::kMaxLeaveCount + 1, BitMath::computeBitsRequired( 0, NetMMOLimit::kMaxLeaveCount ) ); // 조각 하나에 들 수 없는 수
     SW_EXPECT_TRUE( NetHandleResult::Malformed == view.handleMessage( 0, writer.getBytes() ) );
     const uint8 arrTruncatedEnter[] = { NetMMOMessage::kEnter, 0, 7, 0x80 };
     SW_EXPECT_TRUE( NetHandleResult::Malformed == view.handleMessage( 0, arrTruncatedEnter, 4 ) );
