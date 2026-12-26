@@ -71,14 +71,13 @@ function(sw_copy_vcpkg_shared_lib_internal TARGET_NAME LIB_BASE_NAME SUBDIR)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 4) sw_copy_vulkan_validation_runtime_internal — Khronos validation(mimalloc 은 레이어에 정적으로 들어 있다 — ThirdParty/mimalloc/vcpkg-port)
+# 4) sw_copy_vulkan_validation_runtime_internal — Khronos validation(mimalloc · SPIRV-Tools · 유틸은 레이어에 정적으로 들어 있다 — ThirdParty/mimalloc · ThirdParty/vulkan 의 vcpkg-port)
 # 레이어는 vcpkg.json 이 Windows 에서만 받는다(Linux · Android · 웹은 시스템 · 없음) — 그 밖에서는 부르지 않는다.
 # ------------------------------------------------------------------------------
-# 매니페스트(.json)와 DLL 은 `Bin/ThirdParty/VulkanLayers/` 한 폴더에 둔다 — 로더는 매니페스트를 `VK_LAYER_PATH` 폴더에서 찾고 그 안 `library_path` 가 매니페스트 옆 DLL 을 가리킨다.
-# 폴더 이름은 `VulkanRHIDevice.cpp` 의 `kValidationLayerFolder` 와 같아야 한다. `Bin` 최상위에는 JSON 을 두지 않는다.
+# 매니페스트(.json)와 DLL 은 다른 서드파티 DLL 과 같은 `Bin/ThirdParty` 에 둔다 — 로더는 매니페스트를 `VK_LAYER_PATH` 폴더(`VulkanRHIDevice.cpp`)에서 찾고 그 안 `library_path` 가 매니페스트 옆 DLL 을 가리킨다.
 function(sw_copy_vulkan_validation_runtime_internal TARGET_NAME)
-	sw_copy_vcpkg_shared_lib_internal(${TARGET_NAME} "VkLayer_khronos_validation" ${SW_THIRD_PARTY_FOLDER_NAME}/VulkanLayers)
-	sw_copy_vcpkg_file_internal(${TARGET_NAME} "VkLayer_khronos_validation.json" ${SW_THIRD_PARTY_FOLDER_NAME}/VulkanLayers)
+	sw_copy_vcpkg_shared_lib_internal(${TARGET_NAME} "VkLayer_khronos_validation" ${SW_THIRD_PARTY_FOLDER_NAME})
+	sw_copy_vcpkg_file_internal(${TARGET_NAME} "VkLayer_khronos_validation.json" ${SW_THIRD_PARTY_FOLDER_NAME})
 endfunction()
 
 # ------------------------------------------------------------------------------
@@ -106,7 +105,7 @@ endfunction()
 # ------------------------------------------------------------------------------
 # 런타임 파일 복사 큐 — POST_BUILD는 sw_apply_runtime_copies 가 한 번에 붙인다
 # ------------------------------------------------------------------------------
-# 실행 파일 폴더 아래 SUBDIR 하위 폴더에 놓는다(검증 레이어의 `VulkanLayers/` — 로더가 매니페스트를 폴더째 찾는다. 최상위면 ""). 항목은 `<하위 폴더>|<원본>` 글로 쌓는다.
+# 실행 파일 폴더 아래 SUBDIR 하위 폴더에 놓는다(서드파티 DLL 의 `ThirdParty`. 최상위면 ""). 항목은 `<하위 폴더>|<원본>` 글로 쌓는다.
 function(sw_queue_runtime_copy TARGET_NAME SRC_FILE SUBDIR)
 	if(NOT TARGET ${TARGET_NAME})
 		sw_log(Build FATAL_ERROR "sw_queue_runtime_copy: target '${TARGET_NAME}' does not exist")
@@ -118,6 +117,7 @@ function(sw_queue_runtime_copy TARGET_NAME SRC_FILE SUBDIR)
 	endif()
 
 	set_property(TARGET ${TARGET_NAME} APPEND PROPERTY SW_RUNTIME_COPY_FILES "${SUBDIR}|${SRC_FILE}")
+	set_property(TARGET ${TARGET_NAME} APPEND PROPERTY LINK_DEPENDS "${SRC_FILE}")   # 복사는 링크 뒤에 돈다 — 링크하지 않는 DLL(검증 레이어)만 바뀌어도 다시 링크해 옛 사본이 남지 않게
 endfunction()
 
 function(sw_apply_runtime_copies TARGET_NAME)
@@ -172,7 +172,7 @@ function(sw_apply_runtime_copies TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 실행 파일 폴더 아래(`Bin/ThirdParty` · 검증 레이어는 `Bin/ThirdParty/VulkanLayers`)에 놓을 런타임 DLL — 구성마다 실제로 쓰는 것만. `Bin` 최상위에는 두지 않는다(ModuleOutputs.cmake 머리말).
+# 실행 파일 폴더 아래(`Bin/ThirdParty`)에 놓을 런타임 DLL — 구성마다 실제로 쓰는 것만. `Bin` 최상위에는 두지 않는다(ModuleOutputs.cmake 머리말).
 #   DXC        : 개발 구성만 — 런타임 HLSL 컴파일 · DXIL 리플렉션 · 셰이더 쿠킹(배포 팩도 호스트 개발 빌드가 굽는다). 배포 구성은 컴파일러를 쓰지 않는다(언리얼도 셰이더 컴파일러는 쿠커 쪽에만 둔다).
 #   검증 레이어 : SW_VULKAN_VALIDATION 인 Windows 구성만(OutputLayout.cmake 의 정의 하나를 VulkanRHIDevice 도 매크로로 읽는다)
 #   Tracy      : 개발 빌드 · Windows · SW_ENABLE_TRACY (함수 안에서 거른다)

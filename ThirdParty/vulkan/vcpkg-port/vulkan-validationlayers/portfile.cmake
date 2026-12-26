@@ -1,3 +1,5 @@
+# 내장 포트와 다른 점: 상류 1.4.370 이고, 미리 컴파일한 헤더를 끈다. clang-cl 23 은 PCH 안에서 본 예외 형식의 복사 생성자를 잃어 std::promise 가 만든 future_error 를
+# 비트로 복사한다. 큐 스레드(vvl::Queue::Retire)가 promise 를 놓을 때 같은 글을 두 번 놓아 힙이 깨진다(0xC0000374).
 set(VCPKG_LIBRARY_LINKAGE dynamic)
 
 vcpkg_from_github(
@@ -22,6 +24,7 @@ vcpkg_cmake_configure(
   OPTIONS
     -DBUILD_TESTS:BOOL=OFF
     -DUPDATE_DEPS:BOOL=OFF
+    -DCMAKE_DISABLE_PRECOMPILE_HEADERS:BOOL=ON
 )
 vcpkg_cmake_install()
 

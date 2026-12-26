@@ -51,7 +51,7 @@ namespace sw::config
 # 찾아 섀도 복사본 옆에 복사한다.
 # `Bin` 최상위에는 실행 파일만 둔다. 이 트리의 DLL(모듈 · 프로그램 모듈 · Engine 계열 · 호스트 코드 이미지)은 `Bin/Modules/<성격>/`(`sw_get_module_output_dir`),
 # 서드파티 DLL 은 `Bin/ThirdParty/`(`sw_deploy_module_runtime_dlls_internal` · `sw_deploy_runtime_dependencies`)다 — 배치 규칙은 ModuleOutputs.cmake 머리말.
-# 검증 레이어(DLL + JSON)는 `Bin/ThirdParty/VulkanLayers/` 다. `Bin` 최상위에 JSON 을 두지 않는다.
+# 검증 레이어(DLL + JSON)는 `Bin/ThirdParty/` 다. `Bin` 최상위에 JSON 을 두지 않는다.
 if(WIN32)
 	set(CMAKE_PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Bin/Symbols")
 	set(CMAKE_PDB_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/Bin/Symbols")
