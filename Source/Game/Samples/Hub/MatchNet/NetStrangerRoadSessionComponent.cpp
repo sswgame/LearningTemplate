@@ -36,10 +36,8 @@ namespace sw
         _pPeers = pPeers;
     }
 
-    NetHandleResult NetStrangerRoadServer::receive( NetStrangerRoadMessage::Ping, const NetMessageContext& context, BitReader& body )
+    NetHandleResult NetStrangerRoadServer::receive( NetStrangerRoadMessage::Ping, const NetMessageContext& context, const StrangerPingBody& /*body*/ )
     {
-        if ( body.readEnd() == false )
-            return NetHandleResult::Malformed;
         VectorUtil::addUnique( _listPing, context._connectionID ); // 한 갱신에 연결마다 한 번(연타 간격은 `StrangerPairSet` 이 본다)
         return NetHandleResult::Handled;
     }
@@ -78,12 +76,8 @@ namespace sw
             Sent*                     pSent = VectorUtil::findBy<&Sent::_connectionID>( _listSent, connectionID );
             if ( view == ( pSent != nullptr ? pSent->_view : StrangerPartnerView{} ) )
                 continue;
-            BitWriter& writer = _writer.beginMessage<NetStrangerRoadMessage::Table, NetStrangerRoadMessage::State>();
-            writer.writeBool( view._bPaired );
-            writer.writeVarUint( static_cast<uint64>( view._myEnergy ) );
-            writer.writeVarUint( static_cast<uint64>( view._partnerEnergy ) );
-            writer.writeVarUint( static_cast<uint64>( view._pingCount ) );
-            if ( _writer.send( *_pPeers, NetSendTarget::connection( connectionID ) ) == 0 )
+            const bool bWritten = _writer.writeMessage<NetStrangerRoadMessage::Table, NetStrangerRoadMessage::State>( view );
+            if ( bWritten == false || _writer.send( *_pPeers, NetSendTarget::connection( connectionID ) ) == 0 )
                 continue; // 못 보냈으면 다음 갱신에 다시 보낸다
             if ( pSent != nullptr )
                 pSent->_view = view;
@@ -109,21 +103,12 @@ namespace sw
     {
         if ( _pPeers == nullptr )
             return false;
-        _writer.beginMessage<NetStrangerRoadMessage::Table, NetStrangerRoadMessage::Ping>();
-        return _writer.send( *_pPeers, NetSendTarget::connection( 0 ) ) > 0;
+        return _writer.writeMessage<NetStrangerRoadMessage::Table, NetStrangerRoadMessage::Ping>( StrangerPingBody{} ) && _writer.send( *_pPeers, NetSendTarget::connection( 0 ) ) > 0;
     }
 
-    NetHandleResult NetStrangerRoadClient::receive( NetStrangerRoadMessage::State, const NetMessageContext& /*context*/, BitReader& body )
+    NetHandleResult NetStrangerRoadClient::receive( NetStrangerRoadMessage::State, const NetMessageContext& /*context*/, const StrangerPartnerView& body )
     {
-        constexpr uint32    kMaxValue = 1000000; // 에너지 · 신호 수의 받는 상한
-        StrangerPartnerView view;
-        view._bPaired       = body.readBool();
-        view._myEnergy      = static_cast<int32>( body.readCount( kMaxValue ) );
-        view._partnerEnergy = static_cast<int32>( body.readCount( kMaxValue ) );
-        view._pingCount     = static_cast<int32>( body.readCount( kMaxValue ) );
-        if ( body.readEnd() == false )
-            return NetHandleResult::Malformed;
-        _view = view;
+        _view = body;
         return NetHandleResult::Handled;
     }
 

@@ -10,8 +10,6 @@ namespace sw
     {
         struct LaneBattleNetSessionInternal
         {
-            static constexpr int32 kKindBits = 4;
-
             /** @brief 종류마다 `_id` 가 가리키는 목록의 번호 + 1 입니다. 목록이 없는 종류 · 없는 id 는 0 입니다. */
             template <typename TDef>
             static uint32 findCode( const vector<TDef>& listDef, const hashed_string& id )
@@ -37,43 +35,36 @@ namespace sw
         };
     } // namespace
 
-    void LaneBattleNetTraits::writeCommand( BitWriter& writer, const LaneBattleCatalog& catalog, const LaneCommand& command )
+    LaneCommandBody LaneBattleNetTraits::makeBody( const LaneBattleCatalog& catalog, const LaneCommand& command )
     {
-        uint32 code = 0;
+        LaneCommandBody body;
+        body._kind     = command._kind;
+        body._champion = command._champion;
+        body._slot     = command._slot;
+        body._value    = command._value;
+        body._point    = command._point;
+        body._step     = command._step;
         if ( command._kind == LaneCommandKind::Draft )
-            code = LaneBattleNetSessionInternal::findCode( catalog.getChampions().getAll(), command._id );
+            body._idCode = LaneBattleNetSessionInternal::findCode( catalog.getChampions().getAll(), command._id );
         else if ( command._kind == LaneCommandKind::Buy || command._kind == LaneCommandKind::Sell )
-            code = LaneBattleNetSessionInternal::findCode( catalog.getItems().getAll(), command._id );
-        writer.writeBits( static_cast<uint32>( command._kind ), LaneBattleNetSessionInternal::kKindBits );
-        writer.writeUint32( static_cast<uint32>( command._champion ) );
-        writer.writeUint32( static_cast<uint32>( command._slot ) );
-        writer.writeUint32( static_cast<uint32>( command._value ) );
-        writer.writeFloat( command._point._x );
-        writer.writeFloat( command._point._y );
-        writer.writeUint32( code );
-        writer.writeUint32( command._step );
+            body._idCode = LaneBattleNetSessionInternal::findCode( catalog.getItems().getAll(), command._id );
+        return body;
     }
 
-    bool LaneBattleNetTraits::readCommand( BitReader& reader, const LaneBattleCatalog& catalog, LaneCommand& outCommand )
+    bool LaneBattleNetTraits::tryFromBody( const LaneBattleCatalog& catalog, const LaneCommandBody& body, LaneCommand& outCommand )
     {
-        LaneCommand  command;
-        const uint32 kind   = reader.readBits( LaneBattleNetSessionInternal::kKindBits );
-        command._champion   = static_cast<int32>( reader.readUint32() );
-        command._slot       = static_cast<int32>( reader.readUint32() );
-        command._value      = static_cast<int32>( reader.readUint32() );
-        command._point._x   = reader.readFiniteFloat();
-        command._point._y   = reader.readFiniteFloat();
-        const uint32 code   = reader.readUint32();
-        command._step       = reader.readUint32();
-        const bool bUnknown = kind > static_cast<uint32>( LaneCommandKind::Guard );
-        if ( reader.hasFailed() || bUnknown )
-            return false;
-        command._kind   = static_cast<LaneCommandKind>( kind );
-        bool bKnownCode = code == 0;
+        LaneCommand command;
+        command._kind     = body._kind;
+        command._champion = body._champion;
+        command._slot     = body._slot;
+        command._value    = body._value;
+        command._point    = body._point;
+        command._step     = body._step;
+        bool bKnownCode   = body._idCode == 0;
         if ( command._kind == LaneCommandKind::Draft )
-            bKnownCode = LaneBattleNetSessionInternal::readID( catalog.getChampions().getAll(), code, command._id );
+            bKnownCode = LaneBattleNetSessionInternal::readID( catalog.getChampions().getAll(), body._idCode, command._id );
         else if ( command._kind == LaneCommandKind::Buy || command._kind == LaneCommandKind::Sell )
-            bKnownCode = LaneBattleNetSessionInternal::readID( catalog.getItems().getAll(), code, command._id );
+            bKnownCode = LaneBattleNetSessionInternal::readID( catalog.getItems().getAll(), body._idCode, command._id );
         if ( bKnownCode == false )
             return false;
         outCommand = command;

@@ -7,7 +7,7 @@
 | 단계 | 하는 일 |
 | --- | --- |
 | check | 묶을 서버 실행 파일로 `-check-config -server-config=<설정>` 을 돌린다 — 종료 0 이 아니면 멈춘다(11 = 잘못된 설정). 리눅스가 아니면 WSL 로 돌린다 |
-| unit  | `swserver-<게임>.service` — 루트 아닌 사용자, 종료 신호(SIGTERM)로 드레인, 시한은 설정의 드레인 + 저장 시간보다 길게, 비밀은 `EnvironmentFile`(묶음에 없다) |
+| unit  | `swserver-<게임>.service` — 루트 아닌 사용자, 서버가 준비됨 · 생존을 알림(`Type=notify` · `WatchdogSec`), 종료 신호(SIGTERM)로 드레인, 시한은 설정의 드레인 + 저장 시간보다 길게, 비밀은 `EnvironmentFile`(묶음에 없다) |
 | tar   | `opt/swserver/<게임>/`(패키지) · `etc/swserver/<게임>.json`(설정)과 옆 `.online.json`(있으면) · `etc/systemd/system/<유닛>` · `etc/sysusers.d` · `etc/tmpfiles.d` 조각을 한 tar.gz 로 |
 
 비밀(토큰 · 비밀번호 · 키)은 묶지 않는다 — 설정의 `*Environment` 칸이 가리키는 환경 변수를 `/etc/swserver/<게임>.env`(운영자가 두는 파일, 0600)가 준다.
@@ -24,6 +24,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import re
 import tarfile
 import tempfile
@@ -45,6 +46,10 @@ FOLDER_FRAGMENT_ROOT = PurePosixPath("/etc/tmpfiles.d")
 SERVICE_USER = "swserver"
 #: 설정의 드레인 · 저장 시간 위에 더하는 여유(초) — systemd 가 SIGKILL 로 드레인을 끊지 않게.
 STOP_MARGIN_SECONDS = 30
+#: 서버가 준비됨(`READY=1`)을 알릴 때까지의 시한(초). 팩을 읽고 DB 스키마를 맞추는 첫 기동이 systemd 기본값(90 초)을 넘을 수 있다.
+START_TIMEOUT_SECONDS = 300
+#: 생존 시한(`_livenessTimeout`)에 곱하는 수. 서버는 `WatchdogSec` 의 1/4 마다 알리므로 마지막 알림이 그만큼 낡았어도 생존 시한보다 먼저 끝내지 않는다.
+WATCHDOG_LIVENESS_FACTOR = 2
 
 
 class ServerImageError(CommandError):
@@ -75,8 +80,21 @@ def read_stop_seconds(config: dict) -> int:
         raise ServerImageError(f"설정에 {ScriptMember.ServerConfig._drainWait} · {ScriptMember.ServerConfig._shutdownGrace} 정수가 있어야 한다 ({exception!r})") from exception
 
 
-def make_unit_text(game: str, stop_seconds: int) -> str:
-    """systemd 유닛 글. 경로는 묶음의 설치 자리와 같다."""
+def read_watchdog_seconds(config: dict) -> int:
+    """systemd `WatchdogSec` — `/healthz` 의 생존 시한(밀리초)에서 셈한다. 칸이 없거나 0 이하면 멈춘다(`WatchdogSec=0` 은 감시를 끄는 값이다)."""
+    try:
+        liveness_milliseconds = int(config[ScriptMember.ServerConfig._ops][ScriptMember.ServerOpsPolicy._livenessTimeout])
+    except (KeyError, TypeError, ValueError) as exception:
+        raise ServerImageError(f"설정에 {ScriptMember.ServerConfig._ops}.{ScriptMember.ServerOpsPolicy._livenessTimeout} 정수가 있어야 한다 ({exception!r})") from exception
+    if liveness_milliseconds <= 0:
+        raise ServerImageError(f"{ScriptMember.ServerConfig._ops}.{ScriptMember.ServerOpsPolicy._livenessTimeout} 은 0 보다 커야 한다: {liveness_milliseconds}")
+    return math.ceil(liveness_milliseconds * WATCHDOG_LIVENESS_FACTOR / 1000)
+
+
+def make_unit_text(game: str, stop_seconds: int, watchdog_seconds: int) -> str:
+    """systemd 유닛 글. 경로는 묶음의 설치 자리와 같다. 알림 쪽은 `Source/Foundation/Process/ServiceManagerChannel.h` 다.
+
+    https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html"""
     install_dir = INSTALL_ROOT / require_game_name(game)
     return f"""[Unit]
 Description={game} dedicated server
@@ -84,7 +102,8 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-Type=simple
+Type=notify
+NotifyAccess=main
 User={SERVICE_USER}
 Group={SERVICE_USER}
 WorkingDirectory={install_dir}
@@ -94,7 +113,10 @@ EnvironmentFile={CONFIG_ROOT / (game + '.env')}
 # 배포본은 사용자 데이터 뿌리 아래 게임 폴더(`<뿌리>/<게임 소문자>`)에 데이터와 산출물 폴더 · `Cache` · `State` 를 함께 쓴다(UserDataPath · ProcessRoots::findInstalledDataFolder). 뿌리를 설치 폴더로 주어 아래 쓰기 폴더가 곧 그 게임 폴더다.
 Environment={ENV_SW_USER_DATA_ROOT}={install_dir}
 KillSignal=SIGTERM
+TimeoutStartSec={START_TIMEOUT_SECONDS}
 TimeoutStopSec={stop_seconds}
+# 서버 루프가 이만큼 멈추면 SIGABRT 로 끝내고(크래시 묶음이 남는다) Restart 가 다시 띄운다.
+WatchdogSec={watchdog_seconds}
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true
@@ -173,11 +195,11 @@ def _make_server_image(package_dir: Path, config_path: Path, game: str, out_dir:
     if (package_dir / SERVER_EXECUTABLE).is_file() is False:
         raise ServerImageError(f"서버 패키지에 `{SERVER_EXECUTABLE}` 가 없다: {package_dir} — `build-package --target Server` 의 리눅스 패키지 폴더를 준다")
     config = require_config(config_path)
-    stop_seconds = read_stop_seconds(config)
+    unit_text = make_unit_text(game, read_stop_seconds(config), read_watchdog_seconds(config))
     _run_config_check(package_dir, config_path)
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / f"{game}-server.tar.gz"
-    write_archive(out_path, package_dir, config_path, game, make_unit_text(game, stop_seconds))
+    write_archive(out_path, package_dir, config_path, game, unit_text)
     return out_path
 
 

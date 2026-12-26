@@ -3,8 +3,6 @@
 #include "Game/Framework/Runtime/Base/Minigame/MinigameReplicationClient.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Log/Logger.h"
-#include "Core/Serialization/BitWriter.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 
@@ -29,37 +27,20 @@ namespace sw
     {
         if ( _pPeers == nullptr )
             return;
-        BitWriter& writer = _writer.beginMessage<MinigameNetMessage::Table, MinigameNetMessage::Ready>();
-        writer.writeVarUint( entryID );
-        writer.writeBool( bLoaded );
-        (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 끊겼으면 보낼 곳이 없다 — 서버는 떠난 연결을 기다리지 않는다
+        if ( _writer.writeMessage<MinigameNetMessage::Table, MinigameNetMessage::Ready>( MinigameReadyBody{ entryID, bLoaded } ) )
+            (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 끊겼으면 보낼 곳이 없다 — 서버는 떠난 연결을 기다리지 않는다
     }
 
-    NetHandleResult MinigameReplicationClient::receive( MinigameNetMessage::State, const NetMessageContext& /*context*/, BitReader& body )
+    NetHandleResult MinigameReplicationClient::receive( MinigameNetMessage::State, const NetMessageContext& /*context*/, const MinigameStateBody& body )
     {
-        const uint32             count = body.readCount( MinigameNetMessage::kMaxEntry );
-        vector<MinigameNetEntry> listEntry;
-        vector<uint8>            nameBytes;
-        for ( uint32 index = 0; index < count; ++index )
+        for ( const MinigameNetEntry& entry : body._listEntry )
         {
-            MinigameNetEntry entry;
-            entry._entryID   = body.readVarUint<uint32>();
-            entry._bReleased = body.readBool() ? SW_TRUE : SW_FALSE;
-            if ( body.readBlob( nameBytes, MinigameNetMessage::kMaxNameLength ) == false )
-                return NetHandleResult::Malformed;
-            const string_view name{ reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() };
-            entry._placement._position = body.readFiniteFloat3();
-            entry._placement._rotation = body.readFiniteFloat3();
-            const bool bTwice          = VectorUtil::findBy<&MinigameNetEntry::_entryID>( listEntry, entry._entryID ) != nullptr;
-            const bool bBadID          = entry._entryID == 0 || bTwice;
-            if ( bBadID || MinigameNetMessage::isValidName( name ) == false )
+            const bool bTwice = VectorUtil::findBy<&MinigameNetEntry::_entryID>( body._listEntry, entry._entryID ) != &entry;
+            const bool bBadID = entry._entryID == 0 || bTwice;
+            if ( bBadID || MinigameNetMessage::isValidName( entry._name ) == false )
                 return NetHandleResult::Malformed; // 이름은 파일 경로가 된다 — 정해진 글자 밖이면 받지 않는다
-            entry._name = string( name );
-            listEntry.push_back( std::move( entry ) );
         }
-        if ( body.readEnd() == false )
-            return NetHandleResult::Malformed;
-        _listEntry = std::move( listEntry );
+        _listEntry = body._listEntry;
         _bKnown    = SW_TRUE;
         return NetHandleResult::Handled;
     }

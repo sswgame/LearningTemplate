@@ -1,7 +1,7 @@
 /**
  * @file NetStrangerRoadSessionComponent.h
  * @brief "낯선 플레이어 동행" 의 온라인 짝입니다. 서버가 접속자의 몸 자리로 짝을 맺고, 각 접속에는 그 사람이 보는 동행만 보냅니다.
- * @details 사람은 기존 매치메이킹(`stranger_duo`)이 서버 한 대에 모은다. 클라이언트는 본문 없는 신호(ping)만 보내고, 누가 보냈는지는 연결 번호로 정한다.
+ * @details 사람은 기존 매치메이킹(`stranger_duo`)이 서버 한 대에 모은다. 클라이언트는 실을 값이 없는 신호(ping)만 보내고, 누가 보냈는지는 연결 번호로 정한다.
  *          계정 · 이름은 보내지 않는다(익명).
  */
 #pragma once
@@ -9,6 +9,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Time/TimeSeconds.h"
+
+#include "Engine/Net/Network/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/StrangerBond.h"
@@ -25,12 +27,19 @@ namespace sw
     class INetPeers;
     class NetClock;
 
+    /** @brief 짝에게 내는 신호입니다. 누가 냈는지는 연결이 정하므로 실을 값이 없습니다. */
+    REFLECT()
+    struct StrangerPingBody
+    {
+        REFLECT_BODY();
+    };
+
     /** @brief 동행의 메시지 표입니다. 게임 영역의 넷째 칸을 씁니다. */
     struct NetStrangerRoadMessage
     {
         static constexpr uint8 kRangeBase = HubNetMessageRange::kStrangerRoad;
-        using Ping                        = NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>;
-        using State                       = NetMessageDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
+        using Ping                        = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, StrangerPingBody>, NetRequestLimit::kCommand>;
+        using State                       = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, StrangerPartnerView>;
         using Table                       = NetWorldMessageTable<kRangeBase, Ping, State>;
     };
 
@@ -43,7 +52,7 @@ namespace sw
         void initialize( INetPeers* pPeers );
         void update( const StrangerBondRules& rules, const vector<StrangerCandidate>& listCandidate, GameSeconds frameTime );
 
-        NetHandleResult receive( NetStrangerRoadMessage::Ping, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( NetStrangerRoadMessage::Ping, const NetMessageContext& context, const StrangerPingBody& body );
         void            onPeerEnteredWorld( int32 connectionID ) override;
         void            onPeerLeftWorld( int32 connectionID ) override;
 
@@ -75,7 +84,7 @@ namespace sw
         [[nodiscard]] bool         sendPing();
         const StrangerPartnerView& getView() const { return _view; }
 
-        NetHandleResult receive( NetStrangerRoadMessage::State, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( NetStrangerRoadMessage::State, const NetMessageContext& context, const StrangerPartnerView& body );
         void            onWorldOpened( uint32 generation ) override;
 
     private:

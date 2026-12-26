@@ -8,7 +8,6 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneStreamingSubsystem.h"
-#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 
@@ -79,52 +78,48 @@ namespace
             return settings;
         }
 
-        /** @brief 새로 보임 하나(복제 객체 하나)를 씁니다 — 머리는 보내는 쪽과 같은 칸 선언(`MMONetObjectEnterHeader`)이다. */
-        static vector<uint8> writeEnter( uint32 tick, uint32 netObjectID, uint64 staticID, const float3& position )
+        /** @brief 메시지 하나를 종류 바이트부터 씁니다(월드 세대 0). */
+        template <typename TMessage>
+        static vector<uint8> writeMessage( const typename TMessage::Body& body )
         {
             BitWriter writer;
-            writer.writeBits( NetMMOMessage::kEnter, 8 );
+            writer.writeBits( NetMMOMessage::Table::getKindOf<TMessage>(), 8 );
             writer.writeBits( 0, 8 ); // 월드 세대
-            writer.writeVarUint( tick );
-            writer.writeBool( true );
-            MMONetObjectEnterHeader header;
-            header._header._netObjectID = netObjectID;
-            header._header._position    = position;
-            header._typeID              = test::kMMOAvatarType.getValue();
-            header._staticID            = staticID;
-            const bool bWritten         = ReplicatedLayout::writeFull( header, writer );
-            SW_EXPECT_TRUE( bWritten );
-            writer.writeVarUint( 0u ); // 상태 길이
-            writer.writeBool( false );
+            SW_EXPECT_TRUE( TMessage::writeBody( body, writer ) );
             return writer.getBytes();
         }
 
-        /** @brief 갱신 하나(복제 객체 하나)를 씁니다 — 머리는 `MMONetObjectUpdateHeader` 다. */
+        /** @brief 새로 보임 하나(복제 객체 하나)입니다. */
+        static vector<uint8> writeEnter( uint32 tick, uint32 netObjectID, uint64 staticID, const float3& position )
+        {
+            MMONetObjectEnterEntry entry;
+            entry._update._netObjectID = netObjectID;
+            entry._update._position    = position;
+            entry._typeID              = test::kMMOAvatarType.getValue();
+            entry._staticID            = staticID;
+            MMOEnterBody body;
+            body._tick = tick;
+            body._listNetObject.push_back( entry );
+            return writeMessage<NetMMOMessage::Enter>( body );
+        }
+
+        /** @brief 갱신 하나(복제 객체 하나)입니다. */
         static vector<uint8> writeUpdate( uint32 tick, uint32 netObjectID, const float3& position )
         {
-            BitWriter writer;
-            writer.writeBits( NetMMOMessage::kUpdate, 8 );
-            writer.writeBits( 0, 8 ); // 월드 세대
-            writer.writeVarUint( tick );
-            writer.writeBool( true );
-            MMONetObjectUpdateHeader header;
-            header._netObjectID = netObjectID;
-            header._position    = position;
-            const bool bWritten = ReplicatedLayout::writeFull( header, writer );
-            SW_EXPECT_TRUE( bWritten );
-            writer.writeVarUint( 0u ); // 상태 길이
-            writer.writeBool( false );
-            return writer.getBytes();
+            MMONetObjectUpdateEntry entry;
+            entry._netObjectID = netObjectID;
+            entry._position    = position;
+            MMOUpdateBody body;
+            body._tick = tick;
+            body._listNetObject.push_back( entry );
+            return writeMessage<NetMMOMessage::Update>( body );
         }
 
         static vector<uint8> writeLeave( uint32 netObjectID )
         {
-            BitWriter writer;
-            writer.writeBits( NetMMOMessage::kLeave, 8 );
-            writer.writeBits( 0, 8 ); // 월드 세대
-            writer.writeVarUint( 1u );
-            writer.writeVarUint( netObjectID );
-            return writer.getBytes();
+            MMOLeaveBody body;
+            body._listNetObjectID.push_back( netObjectID );
+            return writeMessage<NetMMOMessage::Leave>( body );
         }
 
         static int32 countEvents( const vector<MMOClientEvent>& listEvent, MMOClientEvent::Kind kind, uint32 netObjectID )

@@ -136,8 +136,12 @@
                     "_opsPort",
                     "_drainWait",
                     "_shutdownGrace",
+                    "_ops",
                     "_mapStore",
                     "_mapCache"
+                ],
+                "ServerOpsPolicy": [
+                    "_livenessTimeout"
                 ],
                 "ServerStoreEntry": [
                     "_driver",

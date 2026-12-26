@@ -5,7 +5,6 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
@@ -306,11 +305,6 @@ namespace sw
         return sentCount > 0 || ( bMulticast && _pPeers->getConnectedCount() == 0 ); // 받을 클라이언트가 없는 멀티캐스트는 보낼 것이 없어 실패가 아니다
     }
 
-    uint64 RemoteCallServer::readHoldKey( NetRemoteCallMessage::Call, BitReader& body ) const
-    {
-        return RemoteCallCodec::readTargetID( body );
-    }
-
     void RemoteCallServer::onMessageDeliveryFailed( int32 connectionID, uint8 /*kind*/, uint64 key, NetDeliveryFailure reason )
     {
         // 보류를 선언한 종류는 호출 하나다
@@ -318,11 +312,8 @@ namespace sw
         SW_LOG_WARNING_ID( "RemoteCall.ClientCallDeliveryFailed", "Remote call for target %# never ran on connection %# (reason %#) - the target did not appear there", key, connectionID, static_cast<int32>( reason ) );
     }
 
-    NetHandleResult RemoteCallServer::receive( NetRemoteCallMessage::Call, const NetMessageContext& context, BitReader& body )
+    NetHandleResult RemoteCallServer::receive( NetRemoteCallMessage::Call, const NetMessageContext& context, const RemoteCallBody& call )
     {
-        RemoteCallCodec::CallHead call;
-        if ( RemoteCallCodec::readHead( body, call ) == false )
-            return NetHandleResult::Malformed;
         // 상한은 대상 · 함수 찾기 앞에서 본다 — 없는 대상 · 함수를 쏟아붓는 호출도 같은 버킷을 쓴다.
         const MonotonicNanoseconds now = _pClock();
         if ( RemoteCallServerInternal::tryConsumeBucket( _mapCallBucket, context._connectionID, _config._callBurstCount, _config._callRefillInterval, now ) == false )
@@ -332,7 +323,7 @@ namespace sw
             return NetHandleResult::Handled;
         }
         const RemoteCallTargets::Target* pTarget =
-            call.isFromOtherWorld( RemoteCallCodec::getWorldGeneration( *_pRouter ) ) ? nullptr : findCallTarget( call._targetID, context._connectionID );
+            RemoteCallCodec::isFromOtherWorld( call, RemoteCallCodec::getWorldGeneration( *_pRouter ) ) ? nullptr : findCallTarget( call._targetID, context._connectionID );
         if ( pTarget == nullptr )
         {
             sendRejected( context._connectionID, call._sequence, RemoteCallError::UnknownTarget );
@@ -373,7 +364,7 @@ namespace sw
             return NetHandleResult::Handled;
         }
         vector<ReflectedValue> listArgument; // 함수 몸이 다시 부르거나 보내도(`callSession`) 이 호출의 인자는 그대로다
-        if ( RemoteCallCodec::readArguments( body, call, *pFunction, listArgument ) != ReadResult::Read )
+        if ( RemoteCallCodec::readArguments( call, *pFunction, listArgument ) != ReadResult::Read )
             return NetHandleResult::Malformed;
         if ( pFunction->_metadata->hasFlag( FunctionMetadataFlag::kValidate ) )
         {

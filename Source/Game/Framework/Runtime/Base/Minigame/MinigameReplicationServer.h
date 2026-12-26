@@ -18,22 +18,59 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Net/Network/NetMessageBodyCodec.h"
 #include "Engine/World/Scene/SubLevelSnapshot.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetLiveItemList.h"
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/NetProtocol.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     class INetPeers;
 
+    /** @brief 서버가 들어간 하위 레벨 하나이고, 그대로 목록 메시지의 항목입니다. */
+    REFLECT()
+    struct MinigameNetEntry
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = MinigameNetMessage::kMaxNameLength )
+        string _name; ///< 미니게임 이름(하위 레벨 이름)
+        PROPERTY()
+        SubLevelPlacement _placement{}; ///< 절대 자리
+        PROPERTY()
+        uint32 _entryID{ 0 }; ///< 들어갈 때마다 새로 매긴다 — 같은 미니게임에 다시 들어간 것을 가른다
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bReleased{ SW_FALSE }; ///< 짓는다
+    };
+
+    /** @brief 서버가 들어간 하위 레벨 목록(전부) 본문입니다. */
+    REFLECT()
+    struct MinigameStateBody
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = MinigameNetMessage::kMaxEntry )
+        vector<MinigameNetEntry> _listEntry{};
+    };
+
+    /** @brief 그 번호의 맵을 다 읽었는지의 답 본문입니다. */
+    REFLECT()
+    struct MinigameReadyBody
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        uint32 _entryID{ 0 };
+        PROPERTY()
+        bool _bLoaded{ false }; ///< false 는 읽지 못했다
+    };
+
     /** @brief 하위 레벨 미니게임 복제의 메시지 표입니다. */
     struct MinigameNetMessage
     {
-        using State = NetMessageDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;                                                   ///< 서버가 들어간 하위 레벨 목록(전부)
-        using Ready = NetLimitedMessageDesc<NetMessageDesc<1, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>; ///< 그 번호의 맵을 다 읽었다 · 읽지 못했다
+        using State = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, MinigameStateBody>;
+        using Ready = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, MinigameReadyBody>, NetRequestLimit::kCommand>;
         using Table = NetWorldMessageTable<NetMessageRange::kRuntime, State, Ready>;
 
         static constexpr uint32 kMaxEntry      = 16; ///< 목록의 상한 — 쌓는 깊이 한도보다 넉넉하다
@@ -41,15 +78,6 @@ namespace sw
 
         /** @brief 미니게임 이름으로 받을 수 있는 글이면 true 입니다(`[a-z0-9_]`, 1 ~ `kMaxNameLength`) — 이름은 파일 경로가 된다. */
         [[nodiscard]] static SW_GAME_API bool isValidName( string_view name );
-    };
-
-    /** @brief 서버가 들어간 하위 레벨 하나입니다. */
-    struct MinigameNetEntry
-    {
-        string            _name;                  ///< 미니게임 이름(하위 레벨 이름)
-        SubLevelPlacement _placement{};           ///< 절대 자리
-        uint32            _entryID{ 0 };          ///< 들어갈 때마다 새로 매긴다 — 같은 미니게임에 다시 들어간 것을 가른다
-        uint8             _bReleased{ SW_FALSE }; ///< 짓는다
     };
 
     /**
@@ -77,14 +105,13 @@ namespace sw
         /** @brief 목록이 바뀌었으면 모두에게, 새로 들어온 연결에는 늘 보냅니다(게임 스레드). */
         void update();
 
-        NetHandleResult receive( MinigameNetMessage::Ready, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( MinigameNetMessage::Ready, const NetMessageContext& context, const MinigameReadyBody& body );
         void            onPeerEnteredWorld( int32 connectionID ) override;
         void            onPeerLeftWorld( int32 connectionID ) override;
 
         const vector<MinigameNetEntry>& getEntries() const { return _listEntry; }
 
     private:
-        void writeState();
         /** @brief 이름이 @p name 인 항목의 차례입니다(`_listEntry` · `_listBarrier` 공통). 없으면 빈 값입니다. */
         [[nodiscard]] optional<size_t> findEntryIndex( string_view name ) const;
 

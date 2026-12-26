@@ -387,15 +387,29 @@ namespace sw
                 {
                     case LayoutFieldKind::Bool:
                     case LayoutFieldKind::BitFieldBool:
+                    {
                         return 1;
+                    }
                     case LayoutFieldKind::Float32:
+                    {
                         return element._step > 0.0f ? 0u : static_cast<uint32>( sizeof( float32 ) * 8 );
+                    }
                     case LayoutFieldKind::Float64:
+                    {
                         return static_cast<uint32>( sizeof( float64 ) * 8 );
+                    }
                     case LayoutFieldKind::Integer:
-                        return element._min.isPresent() && element._max.isPresent() ? 0u : kVarIntChunkBits;
+                    {
+                        if ( element._min.isPresent() == false || element._max.isPresent() == false )
+                            return kVarIntChunkBits;
+                        // 범위가 둘 다 숫자면 원소마다 쓰는 비트가 정해져 있다 — 길이만 크게 적은 바이트 덩어리에 받을 버퍼를 잡지 않는다.
+                        const bool bLiteral = element._min._kind == LayoutBound::Kind::Literal && element._max._kind == LayoutBound::Kind::Literal;
+                        return bLiteral ? static_cast<uint32>( BitMath::computeBitsRequired( element._min._integer, element._max._integer ) ) : 0u;
+                    }
                     default:
+                    {
                         return 0;
+                    }
                 }
             }
 
@@ -433,12 +447,30 @@ namespace sw
                 return true;
             }
 
+            /**
+             * @brief 원소가 8 비트 그대로 실리는 바이트(`uint8`, `Min = 0, Max = 255`)이고 이어진 저장인지입니다. 그러면 원소마다 해석하지 않고 덩어리로 옮긴다.
+             * @details 비트는 원소마다 쓴 것과 같다 — 8 비트를 낮은 쪽부터 잇는다. 넷 본문의 바이트 덩어리(복제 상태 · 음성)가 틱마다 이 길을 탄다.
+             */
+            static bool isByteBlock( const LayoutSequenceOps& ops, const LayoutFieldDesc& element ) noexcept
+            {
+                const bool bByte      = element._kind == LayoutFieldKind::Integer && element._numberType == LayoutScalarType::UInt8;
+                const bool bLiteral   = element._min._kind == LayoutBound::Kind::Literal && element._max._kind == LayoutBound::Kind::Literal;
+                const bool bFullRange = bLiteral && element._min._integer == 0 && element._max._integer == std::numeric_limits<uint8>::max();
+                return bByte && bFullRange && ops._pData != nullptr;
+            }
+
             static bool writeElements( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitWriter& writer, const void* pSequence, const ScopedLayout& scope )
             {
                 const LayoutSequenceOps& ops     = *desc._pSequenceOps;
                 const size_t             count   = ops._pSize( pSequence );
                 const uint8* const       pData   = ops.getData( pSequence );
                 const LayoutFieldDesc&   element = schema._pField[desc._firstChild];
+                if ( isByteBlock( ops, element ) )
+                {
+                    if ( count > 0 )
+                        writer.writeBytes( pData, static_cast<int32>( count ) );
+                    return writer.hasFailed() == false;
+                }
                 for ( size_t index = 0; index < count; ++index )
                 {
                     if ( writeField( schema, element, writer, ops.getElement( pSequence, pData, index ), scope ) == false )
@@ -619,6 +651,8 @@ namespace sw
                 const size_t             count   = ops._pSize( pSequence );
                 uint8* const             pData   = ops.getWritableData( pSequence );
                 const LayoutFieldDesc&   element = schema._pField[desc._firstChild];
+                if ( isByteBlock( ops, element ) )
+                    return count == 0 || reader.readBytes( pData, static_cast<int32>( count ) ) ? LayoutReadResult::Ok : LayoutReadResult::Truncated;
                 for ( size_t index = 0; index < count; ++index )
                 {
                     const LayoutReadResult result = readField( schema, element, reader, ops.getWritableElement( pSequence, pData, index ), scope );

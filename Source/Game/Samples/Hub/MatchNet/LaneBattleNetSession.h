@@ -9,21 +9,42 @@
 #include "Game/Framework/Kits/Genre/Strategy/LaneBattle/LaneBattleMatch.h"
 #include "Game/Samples/Hub/MatchNet/CommandLogNetSession.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
-    class BitReader;
-    class BitWriter;
+    /** @brief 명령(`LaneCommand`)의 넷 본문입니다. 챔피언(`Draft`) · 아이템(`Buy` · `Sell`) id 는 카탈로그 목록 번호 + 1 로 싣고, 없으면 0 입니다. */
+    REFLECT()
+    struct LaneCommandBody
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        LaneCommandKind _kind{ LaneCommandKind::Move };
+        PROPERTY()
+        int32 _champion{ 0 };
+        PROPERTY()
+        int32 _slot{ 0 };
+        PROPERTY()
+        int32 _value{ 0 };
+        PROPERTY()
+        float2 _point{};
+        PROPERTY()
+        uint32 _idCode{ 0 };
+        PROPERTY()
+        uint32 _step{ 0 };
+    };
 
     /** @brief 공격로 대전의 명령 본문 · 자리 · 봇 · 로그입니다. */
     struct LaneBattleNetTraits
     {
         using Command = LaneCommand;
+        using Body    = LaneCommandBody;
         using Catalog = LaneBattleCatalog;
         using Match   = LaneBattleMatch;
 
-        /** @brief 명령 본문을 씁니다. 아이템 · 챔피언 id 는 카탈로그 목록 번호 + 1(없으면 0)입니다. */
-        static void               writeCommand( BitWriter& writer, const LaneBattleCatalog& catalog, const LaneCommand& command );
-        [[nodiscard]] static bool readCommand( BitReader& reader, const LaneBattleCatalog& catalog, LaneCommand& outCommand );
+        static LaneCommandBody makeBody( const LaneBattleCatalog& catalog, const LaneCommand& command );
+        /** @brief 받은 본문을 명령으로 바꿉니다. id 번호가 목록 밖이거나, id 를 쓰지 않는 종류에 번호가 실렸으면 false 입니다. */
+        [[nodiscard]] static bool tryFromBody( const LaneBattleCatalog& catalog, const LaneCommandBody& body, LaneCommand& outCommand );
         /** @brief @p order 번째(0 부터)로 온 원격 연결이 앉는 챔피언 번호입니다. 자리가 없으면 `kNoLaneIndex` 입니다. */
         static int32 findSeatChampion( int32 order, int32 teamSize );
         static int32 findSeat( const LaneBattleCatalog& catalog, int32 order );

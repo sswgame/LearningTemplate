@@ -1,7 +1,6 @@
 /**
  * @file NetLockstepMessage.h
  * @brief 락스텝 키트(락스텝 · 롤백 세션)의 메시지 표입니다. 두 세션이 한 영역을 나눠 받으므로 표를 따로 둔다.
- * @details 입력 · 체크섬 · 이탈 본문은 스키마 결합형(`NetMessageBodyDesc`)이다. 롤백 입력은 비트 예산에 맞춰 잘라 싣는 입력 버퍼(`RollbackInputBuffer`)라 손으로 쓰는 본문이다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -27,6 +26,14 @@ namespace sw
     struct LockstepLimit
     {
         static constexpr int32 kMaxInputBytes = 1000; ///< 틱 하나의 입력 상한. 종류, 플레이어, 틱, 길이와 함께 메시지 하나(1024 B)에 들어간다. 넘는 입력은 예약하지 않는다
+    };
+
+    /** @brief 롤백 선 형식의 상한입니다. 본문 형식(`PROPERTY( MaxCount )`)과 세션(`RollbackSession`)이 함께 쓴다. */
+    struct RollbackLimit
+    {
+        static constexpr int32 kFrameWindow   = 64;        ///< 메시지 하나에 싣는 입력 프레임 수(받는 창의 반)
+        static constexpr int32 kMaxPlayers    = 16;        ///< 한 판의 플레이어 수. 메시지마다 플레이어별 확인을 싣는다
+        static constexpr int32 kMaxStateBytes = 16 * 1024; ///< 서버가 보내는 확정 상태의 크기
     };
 
     /** @brief 틱 하나의 입력(양쪽 — 서버가 받아 다른 클라이언트에 그대로 나눈다) 본문입니다. 필드 순서가 와이어 형식이다. */
@@ -72,14 +79,57 @@ namespace sw
         uint32 _tick{ 0 };
     };
 
+    /** @brief 보낸 쪽이 플레이어 하나에 대해 아는 것입니다(확인과 프레임 이점). */
+    REFLECT()
+    struct RollbackPeerBody
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        uint32 _firstMissingFrame{ 0 }; ///< 그 플레이어의 입력을 빈틈없이 받은 다음 프레임
+        PROPERTY()
+        int32 _localAdvantage{ 0 }; ///< 그 플레이어보다 앞선 프레임 수. 받는 쪽이 창 안인지 본다
+    };
+
+    /** @brief 롤백 입력 묶음(양쪽 — 서버가 다른 클라이언트에 그대로 나눈다) 본문입니다. 프레임 하나의 입력은 1 바이트다. */
+    REFLECT()
+    struct RollbackInputBody
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        uint32 _matchID{ 0 }; ///< 판 번호(`RollbackDesc::_matchID`) — 다르면 지난 판의 늦은 메시지다
+        PROPERTY( Min = 0 )
+        int32 _player{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _frame{ 0 }; ///< 보낸 쪽의 지금 프레임
+        PROPERTY( MaxCount = RollbackLimit::kMaxPlayers )
+        vector<RollbackPeerBody> _listPeer{}; ///< 플레이어 순서. 수는 판의 플레이어 수와 같다
+        PROPERTY()
+        uint32 _firstInputFrame{ 0 };
+        PROPERTY( MaxCount = RollbackLimit::kFrameWindow, Min = 0, Max = 255 )
+        vector<uint8> _listInput{}; ///< 첫 프레임부터 하나씩
+    };
+
+    /** @brief 서버의 확정 프레임 상태(서버 → 모두) 본문입니다. */
+    REFLECT()
+    struct RollbackStateBody
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        uint32 _matchID{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _frame{ 0 };
+        PROPERTY( MaxCount = RollbackLimit::kMaxStateBytes, Min = 0, Max = 255 )
+        vector<uint8> _state{};
+    };
+
     /** @brief 락스텝 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
     struct NetLockstepMessage
     {
         using Input         = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::Both, NetChannelKind::ReliableOrdered, LockstepInputBody>, NetRequestLimit::kBurst>;
         using Checksum      = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::Both, NetChannelKind::ReliableOrdered, LockstepChecksumBody>, NetRequestLimit::kBurst>;
-        using RollbackInput = NetLimitedMessageDesc<NetMessageDesc<2, NetMessageDirection::Both, NetChannelKind::Unreliable>, NetRequestLimit::kBurst>; ///< 판 번호(`RollbackDesc::_matchID`)를 앞에 싣는다
-        using Leave         = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, LockstepLeaveBody>;                 ///< 서버 → 모두
-        using RollbackState = NetMessageDesc<4, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;                                        ///< 서버의 확정 프레임 상태. 판 번호를 앞에 싣는다
+        using RollbackInput = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::Both, NetChannelKind::Unreliable, RollbackInputBody>, NetRequestLimit::kBurst>;
+        using Leave         = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, LockstepLeaveBody>; ///< 서버 → 모두
+        using RollbackState = NetMessageBodyDesc<4, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, RollbackStateBody>;
         using Table         = NetMessageTable<NetKitMessageRange::kLockstep, Input, Checksum, RollbackInput, Leave, RollbackState>;
 
         static constexpr uint8 kInput         = Table::getKindOf<Input>();

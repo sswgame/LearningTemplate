@@ -67,9 +67,9 @@ namespace sw
          */
         [[nodiscard]] uint32 callServer( uint32 targetID, const TypeInfo& type, string_view functionName, const vector<ReflectedValue>& listArgument );
 
-        NetHandleResult receive( NetRemoteCallMessage::Call, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( NetRemoteCallMessage::Call, const NetMessageContext& context, const RemoteCallBody& body );
         /** @brief 보류의 열쇠는 대상 번호다 — 같은 대상의 호출끼리 순서를 지킨다. */
-        uint64          readHoldKey( NetRemoteCallMessage::Call, BitReader& body ) const;
+        uint64          getHoldKey( NetRemoteCallMessage::Call, const RemoteCallBody& body ) const { return body._targetID; }
         NetHandleResult receive( NetRemoteCallMessage::Rejected, const NetMessageContext& context, const RemoteCallRejectedBody& body );
 
         /** @brief 쌓인 거절 알림을 @p outListNotification 뒤에 옮깁니다. */

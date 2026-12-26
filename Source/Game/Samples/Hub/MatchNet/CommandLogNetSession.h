@@ -4,9 +4,9 @@
  * @details 클라이언트는 같은 씨앗 · 카탈로그의 판을 서버가 알린 걸음까지 다시 흘린다.
  *          - 클라이언트는 `Join`(받을 준비가 됐다)과 `Command` 만 보낸다. 자리 번호는 서버가 연결로 정하고 받은 값은 버린다. 봇 전환은 받지 않는다.
  *          - 원격 자리는 온 차례대로 채우고(`TTraits::findSeat`) `Seat` 로 알린다. 자리 없는 연결의 명령은 버린다. 빈 자리는 서버의 판에서 봇이 몬다.
- *          - 한 씬에는 이 복제를 쓰는 판이 하나라 모든 판이 영역 `HubNetMessageRange::kCommandLog` 와 메시지 표 하나를 함께 쓴다.
+ *          - 한 씬에는 이 복제를 쓰는 판이 하나라 모든 판이 영역 `HubNetMessageRange::kCommandLog` 를 함께 쓴다. 명령 본문이 판마다 달라 와이어 버전도 판마다 다르다.
  *
- *          `TTraits` 는 `Command` · `Catalog` · `Match` 형식과 본문 읽기 · 쓰기, 자리 · 봇 · 끝 판정, 로그를 냅니다.
+ *          `TTraits` 는 `Command` · `Body`(명령의 넷 본문) · `Catalog` · `Match` 형식과 명령 ↔ 본문 바꾸기, 자리 · 봇 · 끝 판정, 로그를 냅니다.
  *
  * shortcut: 상대에게 숨겨야 할 것(안개 · 블라인드 픽)까지 클라이언트가 계산할 수 있다(RTS 락스텝과 같은 한계), 경쟁전을 열면 상태 복제 + 시야 거르기로 바꾼다.
  */
@@ -17,8 +17,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Net/Network/NetMessageBodyCodec.h"
 #include "Engine/Net/Network/NetSessionSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -29,21 +29,46 @@
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Foundation/Network/NetProtocol.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <utility>
 
 namespace sw
 {
-    /** @brief 명령 기록 복제 메시지의 표입니다. 본문은 판마다 손으로 쓴 비트라 칸을 바꾸면 본문 판을 올립니다. */
+    /** @brief 클라이언트가 받을 준비가 됐다는 신호입니다. 실을 값이 없습니다. */
+    REFLECT()
+    struct CommandLogJoinBody
+    {
+        REFLECT_BODY();
+    };
+
+    /** @brief 서버가 흘린 걸음 수입니다. */
+    REFLECT()
+    struct CommandLogStepBody
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        uint32 _stepCount{ 0 };
+    };
+
+    /** @brief 서버가 정한 받는 쪽의 자리입니다. */
+    REFLECT()
+    struct CommandLogSeatBody
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        uint32 _slot{ 0 };
+    };
+
+    /** @brief 명령 기록 복제 메시지의 표입니다. @p TCommandBody 는 그 판의 명령 본문입니다. */
+    template <typename TCommandBody>
     struct CommandLogNetMessage
     {
-        static constexpr uint32 kBodyRevision = 3;
-
-        using Join    = NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, kBodyRevision>, NetRequestLimit::kCommand>;
-        using Command = NetLimitedMessageDesc<NetMessageDesc<1, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, kBodyRevision>, NetRequestLimit::kCommand>;
-        using Applied = NetMessageDesc<2, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, kBodyRevision>;
-        using Step    = NetMessageDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, kBodyRevision>;
-        using Seat    = NetMessageDesc<4, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, kBodyRevision>;
+        using Join    = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, CommandLogJoinBody>, NetRequestLimit::kCommand>;
+        using Command = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, TCommandBody>, NetRequestLimit::kCommand>;
+        using Applied = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TCommandBody>;
+        using Step    = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, CommandLogStepBody>;
+        using Seat    = NetMessageBodyDesc<4, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, CommandLogSeatBody>;
         using Table   = NetWorldMessageTable<HubNetMessageRange::kCommandLog, Join, Command, Applied, Step, Seat>;
     };
 
@@ -53,11 +78,14 @@ namespace sw
      */
     template <typename TTraits>
     class CommandLogNetSession
-        : public NetTableHandler<CommandLogNetSession<TTraits>, CommandLogNetMessage::Table, CommandLogNetMessage::Join, CommandLogNetMessage::Command,
-                                 CommandLogNetMessage::Applied, CommandLogNetMessage::Step, CommandLogNetMessage::Seat>
+        : public NetTableHandler<CommandLogNetSession<TTraits>, typename CommandLogNetMessage<typename TTraits::Body>::Table, typename CommandLogNetMessage<typename TTraits::Body>::Join,
+                                 typename CommandLogNetMessage<typename TTraits::Body>::Command, typename CommandLogNetMessage<typename TTraits::Body>::Applied,
+                                 typename CommandLogNetMessage<typename TTraits::Body>::Step, typename CommandLogNetMessage<typename TTraits::Body>::Seat>
     {
     public:
         using Command = typename TTraits::Command;
+        using Body    = typename TTraits::Body;
+        using Message = CommandLogNetMessage<Body>;
         using Catalog = typename TTraits::Catalog;
         using Match   = typename TTraits::Match;
 
@@ -69,11 +97,6 @@ namespace sw
         // 구독이 이 객체의 주소를 든다 — 옮기면 옛 주소를 가리킨다.
         CommandLogNetSession( const CommandLogNetSession& )            = delete;
         CommandLogNetSession& operator=( const CommandLogNetSession& ) = delete;
-
-        /** @brief 명령 본문을 씁니다. */
-        static void writeCommand( BitWriter& writer, const Catalog& catalog, const Command& command ) { TTraits::writeCommand( writer, catalog, command ); }
-        /** @brief 명령 본문을 읽습니다. 모르는 종류 · 목록 밖 번호 · 유한하지 않은 좌표 · 모자란 비트면 false 입니다. */
-        [[nodiscard]] static bool readCommand( BitReader& reader, const Catalog& catalog, Command& outCommand ) { return TTraits::readCommand( reader, catalog, outCommand ); }
 
         /** @brief 넷 세션이 열려 있으면 처리기를 답니다. 혼자 하는 판이면 아무것도 하지 않고 true 입니다. 영역을 남이 쥐었으면 false 입니다. */
         [[nodiscard]] bool open( const Catalog& catalog )
@@ -130,8 +153,8 @@ namespace sw
                 if ( preview.submit( command ) == false )
                     return false;
             }
-            TTraits::writeCommand( _writer.template beginMessage<CommandLogNetMessage::Table, CommandLogNetMessage::Command>(), *_pCatalog, command );
-            return _writer.send( _pNetSession->getPeers(), NetSendTarget::connection( kServerAddress ) ) != 0;
+            return _writer.template writeMessage<typename Message::Table, typename Message::Command>( TTraits::makeBody( *_pCatalog, command ) ) &&
+                   _writer.send( _pNetSession->getPeers(), NetSendTarget::connection( kServerAddress ) ) != 0;
         }
 
         /** @brief 서버 — 빈 원격 자리를 봇에 맡기고(자리 0 은 호스트다) 원격의 요청을 판에 넣습니다. */
@@ -159,8 +182,7 @@ namespace sw
                 const NetSendTarget target = NetSendTarget::connection( seat._connection );
                 if ( seat._bAnnounced == SW_FALSE )
                 {
-                    _writer.template beginMessage<CommandLogNetMessage::Table, CommandLogNetMessage::Seat>().writeUint32( static_cast<uint32>( seat._slot ) );
-                    if ( _writer.send( _pNetSession->getPeers(), target, NetSendMode::failOnFull() ) == 0 )
+                    if ( trySend<typename Message::Seat>( target, CommandLogSeatBody{ static_cast<uint32>( seat._slot ) } ) == false )
                         continue;
                     seat._bAnnounced = SW_TRUE;
                 }
@@ -168,14 +190,12 @@ namespace sw
                 bool bSentAll = true;
                 while ( bSentAll && seat._sentCount < listLog.size() )
                 {
-                    TTraits::writeCommand( _writer.template beginMessage<CommandLogNetMessage::Table, CommandLogNetMessage::Applied>(), *_pCatalog, listLog[seat._sentCount] );
-                    bSentAll = _writer.send( _pNetSession->getPeers(), target, NetSendMode::failOnFull() ) != 0;
+                    bSentAll = trySend<typename Message::Applied>( target, TTraits::makeBody( *_pCatalog, listLog[seat._sentCount] ) );
                     seat._sentCount += bSentAll ? 1 : 0;
                 }
                 if ( bSentAll == false || stepCount == seat._sentStep )
                     continue;
-                _writer.template beginMessage<CommandLogNetMessage::Table, CommandLogNetMessage::Step>().writeUint32( stepCount );
-                if ( _writer.send( _pNetSession->getPeers(), target, NetSendMode::failOnFull() ) != 0 )
+                if ( trySend<typename Message::Step>( target, CommandLogStepBody{ stepCount } ) )
                     seat._sentStep = stepCount;
             }
         }
@@ -199,10 +219,8 @@ namespace sw
             }
         }
 
-        NetHandleResult receive( CommandLogNetMessage::Join, const NetMessageContext& context, BitReader& body )
+        NetHandleResult receive( typename Message::Join, const NetMessageContext& context, const CommandLogJoinBody& /*body*/ )
         {
-            if ( body.readEnd() == false )
-                return NetHandleResult::Malformed;
             for ( const RemoteSeat& seat : _listSeat )
             {
                 if ( seat._connection == context._connectionID )
@@ -223,10 +241,10 @@ namespace sw
             }
             return NetHandleResult::Handled; // 자리가 다 찼으면 앉히지 않는다
         }
-        NetHandleResult receive( CommandLogNetMessage::Command, const NetMessageContext& context, BitReader& body )
+        NetHandleResult receive( typename Message::Command, const NetMessageContext& context, const Body& body )
         {
             Command command;
-            if ( TTraits::readCommand( body, *_pCatalog, command ) == false || body.readEnd() == false )
+            if ( TTraits::tryFromBody( *_pCatalog, body, command ) == false )
                 return NetHandleResult::Malformed;
             // 자리 없는 연결의 명령과 봇 전환(클라이언트가 시킬 일이 아니다)은 버린다. 자리는 연결이 정하고 받은 값은 버린다.
             for ( const RemoteSeat& seat : _listSeat )
@@ -238,30 +256,27 @@ namespace sw
             }
             return NetHandleResult::Handled;
         }
-        NetHandleResult receive( CommandLogNetMessage::Applied, const NetMessageContext& /*context*/, BitReader& body )
+        NetHandleResult receive( typename Message::Applied, const NetMessageContext& /*context*/, const Body& body )
         {
-            Command    command;
-            const bool bRead = TTraits::readCommand( body, *_pCatalog, command ) && body.readEnd();
-            if ( bRead == false || command._step > kMaxStep )
+            Command command;
+            if ( TTraits::tryFromBody( *_pCatalog, body, command ) == false || command._step > kMaxStep )
                 return NetHandleResult::Malformed;
             _listReceived.push_back( command );
             return NetHandleResult::Handled;
         }
-        NetHandleResult receive( CommandLogNetMessage::Step, const NetMessageContext& /*context*/, BitReader& body )
+        NetHandleResult receive( typename Message::Step, const NetMessageContext& /*context*/, const CommandLogStepBody& body )
         {
-            const uint32 stepCount = body.readUint32();
-            if ( body.readEnd() == false || stepCount > kMaxStep )
+            if ( body._stepCount > kMaxStep )
                 return NetHandleResult::Malformed;
-            _serverStep    = stepCount;
+            _serverStep    = body._stepCount;
             _bStepReceived = SW_TRUE;
             return NetHandleResult::Handled;
         }
-        NetHandleResult receive( CommandLogNetMessage::Seat, const NetMessageContext& /*context*/, BitReader& body )
+        NetHandleResult receive( typename Message::Seat, const NetMessageContext& /*context*/, const CommandLogSeatBody& body )
         {
-            const uint32 slot = body.readUint32();
-            if ( body.readEnd() == false || slot >= static_cast<uint32>( TTraits::countSlots( *_pCatalog ) ) )
+            if ( body._slot >= static_cast<uint32>( TTraits::countSlots( *_pCatalog ) ) )
                 return NetHandleResult::Malformed;
-            _seatSlot = static_cast<int32>( slot );
+            _seatSlot = static_cast<int32>( body._slot );
             return NetHandleResult::Handled;
         }
         /** @brief 새 월드입니다 — 앞 월드의 값을 잊습니다. */
@@ -290,6 +305,12 @@ namespace sw
             uint8  _bAnnounced{ 0 };
         };
 
+        /** @brief 서버 — 메시지 하나를 보냅니다. 신뢰 창이 차거나 쓸 수 없는 값이면 false 이고 다음 갱신에 다시 보냅니다. */
+        template <typename TMessage>
+        [[nodiscard]] bool trySend( const NetSendTarget& target, const typename TMessage::Body& body )
+        {
+            return _writer.template writeMessage<typename Message::Table, TMessage>( body ) && _writer.send( _pNetSession->getPeers(), target, NetSendMode::failOnFull() ) != 0;
+        }
         void reset()
         {
             _listReceived.clear();
@@ -306,8 +327,8 @@ namespace sw
             _sinceJoin += deltaSeconds;
             if ( _sinceJoin < kJoinInterval.toSecondsFloat32() )
                 return;
-            (void)_writer.template beginMessage<CommandLogNetMessage::Table, CommandLogNetMessage::Join>();
-            if ( _writer.send( _pNetSession->getPeers(), NetSendTarget::connection( kServerAddress ) ) != 0 )
+            const bool bWritten = _writer.template writeMessage<typename Message::Table, typename Message::Join>( CommandLogJoinBody{} );
+            if ( bWritten && _writer.send( _pNetSession->getPeers(), NetSendTarget::connection( kServerAddress ) ) != 0 )
                 _sinceJoin = 0.0f;
         }
 

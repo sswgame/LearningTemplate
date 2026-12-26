@@ -3,7 +3,9 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Samples/Hub/MatchNet/LaneBattleNetSession.h"
+
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestLaneBattleNetSession )
 
@@ -37,28 +39,33 @@ SW_TEST_CASE( LaneBattleNetTest, CommandBodyRoundTripAndRejects )
     buy._point    = sw::float2{ 12.5f, 40.0f };
     buy._id       = "blade";
     buy._step     = 77;
-    sw::BitWriter writer;
-    sw::LaneBattleNetSession::writeCommand( writer, catalog, buy );
+    using Traits                    = sw::LaneBattleNetTraits;
+    using Message                   = sw::LaneBattleNetSession::Message;
+    const sw::LaneCommandBody body = Traits::makeBody( catalog, buy );
+    sw::test::NetBodyTestUtil::expectStrict<Message::Command>( body );
 
-    sw::BitReader   reader( writer.getBytes().data(), writer.getByteCount() );
     sw::LaneCommand read;
-    SW_EXPECT_TRUE( sw::LaneBattleNetSession::readCommand( reader, catalog, read ) );
+    SW_EXPECT_TRUE( Traits::tryFromBody( catalog, body, read ) );
     SW_EXPECT_TRUE( read._kind == sw::LaneCommandKind::Buy && read._id == buy._id );
     SW_EXPECT_EQUAL( -1, read._value );
     SW_EXPECT_EQUAL( 77u, read._step );
     SW_EXPECT_NEAR( 12.5f, read._point._x, 0.001f );
 
-    sw::BitReader truncated( writer.getBytes().data(), writer.getByteCount() - 4 );
-    SW_EXPECT_FALSE( sw::LaneBattleNetSession::readCommand( truncated, catalog, read ) );
-
     sw::BitWriter unknown;
-    unknown.writeBits( 15, 4 );
+    unknown.writeBits( static_cast<uint32>( sw::LaneCommandKind::Guard ) + 1u, 4 );
     for ( int32 word = 0; word < 8; ++word )
     {
         unknown.writeUint32( 0 );
     }
-    sw::BitReader unknownReader( unknown.getBytes().data(), unknown.getByteCount() );
-    SW_EXPECT_FALSE( sw::LaneBattleNetSession::readCommand( unknownReader, catalog, read ) );
+    sw::test::NetBodyTestUtil::expectReadRefused<Message::Command>( unknown );
+
+    // 목록 밖 아이템 번호 · id 를 쓰지 않는 명령(Move)에 실린 번호
+    sw::LaneCommandBody beyond = body;
+    beyond._idCode             = 2;
+    SW_EXPECT_FALSE( Traits::tryFromBody( catalog, beyond, read ) );
+    sw::LaneCommandBody stray;
+    stray._idCode = 1;
+    SW_EXPECT_FALSE( Traits::tryFromBody( catalog, stray, read ) );
 }
 
 /** @brief [LaneBattleNetTest] 원격 자리는 호스트(0)를 뺀 모두이고, 온 차례대로 두 팀을 번갈아 채운다 */

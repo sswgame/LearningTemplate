@@ -14,6 +14,7 @@
  *          운영 관측을 위해 지표 레지스트리(`server_tick_seconds`, `server_dropped_ticks_total`)와 상태 확인(틱마다 박동하고, 종료 요청이 오면 비우는 중으로 바꾼다)을 항상 가진다.
  *          설정의 `_opsPort` 가 0 이 아니면 운영 HTTP 엔드포인트(`/metrics`, `/healthz`, `/readyz`, 기본 바인드는 `127.0.0.1`)를 연다.
  *          프로세스 지표(`process_resident_memory_bytes`, `server_service_connections`)는 초에 한 번 갱신한다. 관측 전부는 협력 객체 `ServerObservability` 가 든다.
+ *          systemd 유닛(`Type=notify`)으로 뜨면 준비됨 · 생존 · 내려감을 `ServiceManagerChannel` 가 알린다.
  *          게임 인스턴스를 만든 뒤 모듈 서브시스템이 공개한 서버 서비스(`IServerService`, 온라인 서비스 호스트)를 범위에서 찾아 시작하고 서버 루프마다 돌린다. 서비스는 지표와 상태
  *          레지스트리를 `ServerServiceContext` 로 받는다. 모듈 리로드 때는 서비스가 모듈 내림 알림으로 스스로 내렸다 다시 세우고, 종료 때는 서버가 게임보다 먼저 멈춘다.
  *          Dev 빌드에서는 `-gv_debugChannelPort` · `-gv_debugChannelToken` 으로 디버그 채널(루프백 · 토큰, 개발 명령 원격 실행)을 열고, `-gv_stateHashHistory` 로 틱별 상태 해시를 남긴다(S3 · S7).
@@ -76,6 +77,7 @@
 #include "sw/config/ConfigConstants.h"
 #include "sw/config/ProcessExitCodes.gen.h"
 
+#include "Foundation/Process/ServiceManagerChannel.h"
 #include "Foundation/Process/ShutdownSignal.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -182,6 +184,7 @@ namespace sw
         ServerKitDirectory             _kitFolder;            ///< 서버 키트 창구. 온라인 조립이 공개 · 거두고(`ServerServiceContext::_pKitDirectory`), `IServerKitLocator` 로 호스트 범위에 걸려 게임 모듈 범위가 찾는다
         const ServerConfig*            _pServerConfig;        // ConfigSubsystem 가 소유한다
         ServerDrain                    _drain;                ///< 종료 요청 뒤 접속이 비기를 기다리는 판정(`beginDrain` 이 시작한다)
+        ServiceManagerChannel          _serviceManager;       ///< systemd 에 보내는 준비됨 · 생존 · 내려감(`Type=notify` 유닛). 그 밖의 환경에서는 하는 일이 없다
         uint64                         _tickCount;
         MonotonicNanoseconds           _startTime;
         Duration                       _tickInterval;  ///< 한 틱 주기
@@ -316,6 +319,7 @@ namespace sw
         , _kitFolder{}
         , _pServerConfig{ nullptr }
         , _drain{}
+        , _serviceManager{}
         , _tickCount{ 0 }
         , _startTime{}
         , _tickInterval{}
@@ -369,6 +373,8 @@ namespace sw
         const bool bConfigValid = validateServerConfig( *_pServerConfig );
         if ( bConfigValid == false || _configMode == WriteMode::CheckOnly )
             return bConfigValid; // 검사만이면 여기서 끝난다(서비스 · 포트를 열지 않는다)
+        if ( _serviceManager.initialize() == false )
+            return false;
         _tickInterval = Duration::fromSeconds( 1 ) / static_cast<int64>( _pServerConfig->_tickRateHz );
         // 호스트 서브시스템(관측 · 크래시 묶음 · 서버 문맥 · 게임 · 개발 콘솔 · 디버그 채널 · 표준 입력)을 의존 순서로 세운다. 순서는 각 서비스 형식의 의존 선언이 정하고,
         // 내리는 것은 `shutdown` 의 역순 한 줄이다.
@@ -384,6 +390,9 @@ namespace sw
         if ( netSession.isListenPending() && netSession.startListening() == false )
             return false;
 
+        // 접속을 받기 시작한 뒤에 알린다 — 이 유닛을 기다리는 유닛(`After=`)이 닫힌 포트를 보지 않는다.
+        if ( _serviceManager.notifyReady() == false )
+            return false;
         _bReady = SW_TRUE;
         _observability.beginLoadWindow( MonotonicClock::now() );
         // 여기부터 모든 줄에 `[tick=N]`이 붙는다. N 은 끝낸 틱 수이며, 지금 도는 틱의 0 기준 번호다. 멀티 프로세스 재생의 Output Log 가 서버 줄을 틱 기준으로 맞춰 본다.
@@ -521,6 +530,7 @@ namespace sw
     void ServerApp::beginDrain( const ScopedMemoryTag& /*memoryScope*/, ShutdownCause cause, MonotonicNanoseconds now )
     {
         _observability.getHealthRegistry()->setDraining( true ); // /readyz 는 503 을 반환한다. 부하 분산기가 새 접속을 끊는다(종료하는 동안에도 /healthz 는 살아 있다).
+        _serviceManager.notifyStopping();
         const Duration wait = _drain.begin( cause, _pServerConfig->_drainWait, now );
         // 키트에 종료를 알리고(진행 중인 일 마무리) 게임 접속자에게 끊김 사유를 보낸다. 기다리지 않는 종료(콘솔 · Ctrl+C)는 사유 패킷이 나가기 전에 내려갈 수 있어 최선만 다한다.
         ServerShutdownNotification notification;
@@ -561,6 +571,7 @@ namespace sw
             if ( _pDebugControl != nullptr )
                 _pDebugControl->poll( ScopedMemoryTag{ MemoryTag::EngineMisc } ); // 일시정지 중에도 돈다 - 멈춘 상태의 값을 읽는 것이 쓰임이다
             _adminChannel.poll( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+            _serviceManager.updateWatchdog( MonotonicClock::now() ); // 일시정지 · 드레인 · 장벽 대기 중에도 루프가 도는 동안은 살아 있다
 
             const ShutdownCause cause = ShutdownSignal::getRequestedCause();
             if ( cause != ShutdownCause::None || _launch.getEngine().isQuitRequested() )

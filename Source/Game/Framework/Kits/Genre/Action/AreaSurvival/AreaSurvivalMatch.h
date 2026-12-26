@@ -16,9 +16,12 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 명령의 종류입니다. */
+    ENUM()
     enum class SurvivalCommandKind : uint8
     {
         Move = 0, ///< `_point` 로 걷는다

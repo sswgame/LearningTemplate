@@ -3,12 +3,10 @@
 #include "Game/Framework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplicationServer.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Base/SceneIterationKey.h"
-#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 #include "Engine/World/Character/CharacterDataCache.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationDef.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationSystem.h"
@@ -44,29 +42,24 @@ namespace sw
         return string( text.c_str(), text.size() );
     }
 
-    bool PairedAnimationNetState::write( BitWriter& writer ) const
+    bool PairedAnimationNetState::tryMakeBody( PairedAnimationSessionStateBody& outBody ) const
     {
-        if ( _assetPath.empty() )
-            return false;
-        PairedAnimationSessionStateBody body;
-        body._assetPath     = _assetPath;
-        body._listRoleNetID = _listRoleNetID;
-        if ( _snapshot.writeBytes( body._snapshotBytes ) == false )
-            return false;
-        return ReplicatedLayout::writeFull( body, writer ); // 상한(`MaxCount`)은 선언이 본다
+        outBody._sessionID     = _snapshot._sessionID;
+        outBody._assetPath     = _assetPath;
+        outBody._listRoleNetID = _listRoleNetID;
+        return _assetPath.empty() == false && _snapshot.writeBytes( outBody._snapshotBytes );
     }
 
-    bool PairedAnimationNetState::read( BitReader& reader, PairedAnimationNetState& outState )
+    bool PairedAnimationNetState::tryFromBody( const PairedAnimationSessionStateBody& body, PairedAnimationNetState& outState )
     {
         outState = PairedAnimationNetState{};
-        PairedAnimationSessionStateBody body;
-        if ( ReplicatedLayout::readFull( reader, body, nullptr ) != LayoutReadResult::Ok || body._assetPath.empty() )
+        if ( body._assetPath.empty() )
             return false;
         PairedAnimationNetState state{};
-        if ( PairedAnimationSessionSnapshot::readBytes( body._snapshotBytes, state._snapshot ) != ReadResult::Read )
+        if ( PairedAnimationSessionSnapshot::readBytes( body._snapshotBytes, state._snapshot ) != ReadResult::Read || state._snapshot._sessionID != body._sessionID )
             return false;
-        state._assetPath     = std::move( body._assetPath );
-        state._listRoleNetID = std::move( body._listRoleNetID );
+        state._assetPath     = body._assetPath;
+        state._listRoleNetID = body._listRoleNetID;
         outState             = std::move( state );
         return true;
     }
@@ -194,9 +187,8 @@ namespace sw
 
     bool PairedAnimationReplicationServer::writeStateMessage( const PairedAnimationNetState& state )
     {
-        BitWriter& writer = _writer.beginMessage<NetPairedAnimationMessage::Table, NetPairedAnimationMessage::SessionState>();
-        writer.writeVarUint( state._snapshot._sessionID ); // 보류의 열쇠 — 상태를 다 읽지 않고 안다
-        if ( state.write( writer ) )
+        PairedAnimationSessionStateBody body;
+        if ( state.tryMakeBody( body ) && _writer.writeMessage<NetPairedAnimationMessage::Table, NetPairedAnimationMessage::SessionState>( body ) )
             return true;
         SW_LOG_ERROR_ID( "PairedAnimationReplication.PairedAnimationSessionNot4", "Paired animation session %# is not replicated: path '%#' or %# roles exceed the message limits", state._snapshot._sessionID, state._assetPath.c_str(),
                          static_cast<uint32>( state._listRoleNetID.size() ) );

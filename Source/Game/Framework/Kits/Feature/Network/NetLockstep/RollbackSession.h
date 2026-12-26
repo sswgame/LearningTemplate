@@ -90,14 +90,15 @@ namespace sw
 
         static constexpr int32 kHistorySize = 128;
         /** @brief 받는 입력 프레임 창 [지금 − 창, 지금 + 창) 이자 메시지 하나에 싣는 입력의 상한입니다. 창 밖 입력은 링 버퍼 슬롯을 덮어쓰지 않게 버립니다. */
-        static constexpr int32 kFrameWindow   = kHistorySize / 2;
+        static constexpr int32 kFrameWindow = RollbackLimit::kFrameWindow;
+        static_assert( kFrameWindow * 2 == kHistorySize, "the frame window must fill the ring from both sides" );
         static constexpr int32 kMaxPrediction = 16;
         static constexpr int32 kMaxInputDelay = 8;
         /** @brief 서버가 확정 상태를 보내는 간격(프레임)이자 받는 상태의 크기 상한입니다. */
         static constexpr int32  kStateInterval = 60;
-        static constexpr uint32 kMaxStateBytes = 16 * 1024;
-        /** @brief 롤백 입력 묶음의 전송 형식입니다. 버튼 1바이트를 길이 필드 없이 담으며, 메시지 하나에 `kFrameWindow` 개까지 들어갑니다. */
-        static constexpr NetInputFormat kInputFormat{ 1, 1, kFrameWindow };
+        static constexpr uint32 kMaxStateBytes = static_cast<uint32>( RollbackLimit::kMaxStateBytes );
+        /** @brief 롤백 입력 한 프레임의 크기 규칙입니다(버튼 1바이트). */
+        static constexpr NetInputFormat kInputFormat{ 1, 1 };
         // 확인되지 않은 내 입력은 (예측 + 지연) × 2 + 1 프레임을 넘지 않는다. 메시지 하나와 받는 창 안에 들어야 다시 보낼 수 있기 때문이다.
         static_assert( 2 * ( kMaxPrediction + kMaxInputDelay ) + 1 < kFrameWindow, "unacknowledged inputs must fit one message and the receive window" );
 
@@ -108,7 +109,7 @@ namespace sw
         RollbackSession& operator=( const RollbackSession& ) = delete;
 
         /**
-         * @brief 세션을 시작합니다. 게임이 없거나, 플레이어 수가 1보다 작거나, 내 번호가 범위 밖이거나, 설정이 범위 밖이면 오류를 남기고 false 를 반환합니다.
+         * @brief 세션을 시작합니다. 게임이 없거나, 플레이어 수가 1 ~ `RollbackLimit::kMaxPlayers` 밖이거나, 내 번호가 범위 밖이거나, 설정이 범위 밖이면 오류를 남기고 false 를 반환합니다.
          * @details 실패한 세션은 시작하지 않은 것과 같다. `advanceFrame` 이 false 를 반환한다.
          */
         [[nodiscard]] bool initialize( INetPeers* pHost, IRollbackGame* pGame, int32 playerCount, int32 localPlayer, const RollbackDesc& settings );
@@ -120,9 +121,9 @@ namespace sw
          */
         [[nodiscard]] bool corruptConfirmedFrame( uint8 inputMask );
         /** @brief 롤백 입력을 받습니다(표의 메시지). 같은 영역의 락스텝 메시지는 `LockstepSession` 이 받는다. */
-        NetHandleResult receive( NetLockstepMessage::RollbackInput, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( NetLockstepMessage::RollbackInput, const NetMessageContext& context, const RollbackInputBody& body );
         /** @brief 서버의 확정 상태를 받습니다(표의 메시지). */
-        NetHandleResult receive( NetLockstepMessage::RollbackState, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( NetLockstepMessage::RollbackState, const NetMessageContext& context, const RollbackStateBody& body );
         /** @brief 서버 월드의 세대를 받았습니다. `_bMatchFollowsWorld` 인 세션이 아직 한 프레임도 못 냈으면 판 번호를 그 세대로 바꿉니다(보낼 입력은 번호만 바꿔 다시 실린다). */
         void onWorldOpened( uint32 generation ) override;
 
@@ -188,11 +189,10 @@ namespace sw
         void applyHostState();
 
     private:
-        KeyedRingBuffer<FrameRecord>  _listRecord;          ///< 프레임마다 시작 전 상태와 쓴 입력. 최근 `kHistorySize` 프레임만 보관하며 이것이 되감기 한도이다
-        vector<NetInputReceiveBuffer> _listReceive;         ///< 플레이어마다 받은 입력(내 것 포함). 빈틈없이 받은 다음 프레임이 확인 프레임이다
-        vector<PeerState>             _listPeer;            ///< 플레이어 순서이다. 내 항목은 쓰지 않는다
-        vector<uint32>                _listNewFrameScratch; ///< 메시지 하나에서 새로 받은 프레임. 버퍼를 재사용한다
-        NetInputSendWindow            _sendWindow;          ///< 내 입력. 모두가 확인한 다음 프레임부터 싣는다
+        KeyedRingBuffer<FrameRecord>  _listRecord;  ///< 프레임마다 시작 전 상태와 쓴 입력. 최근 `kHistorySize` 프레임만 보관하며 이것이 되감기 한도이다
+        vector<NetInputReceiveBuffer> _listReceive; ///< 플레이어마다 받은 입력(내 것 포함). 빈틈없이 받은 다음 프레임이 확인 프레임이다
+        vector<PeerState>             _listPeer;    ///< 플레이어 순서이다. 내 항목은 쓰지 않는다
+        NetInputSendWindow            _sendWindow;  ///< 내 입력. 모두가 확인한 다음 프레임부터 싣는다
         RollbackDesc                  _settings;
         INetPeers*                    _pHost;
         IRollbackGame*                _pGame;

@@ -192,6 +192,21 @@ namespace sw
         uint64 _hash{ 0 };
     };
 
+    /** @brief `net.traffic` 부하 본문의 상한입니다. */
+    struct NetTrafficLimit
+    {
+        static constexpr int32 kMaxPaddingBytes = 1000; ///< 종류 바이트와 길이 칸을 더해도 메시지가 조각나지 않는다(`NetConnection::kMaxSingleMessageSize`)
+    };
+
+    /** @brief `net.traffic` 부하 본문입니다. 크기만 뜻이 있어 0 으로 채운다. */
+    REFLECT()
+    struct NetTrafficBody
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = NetTrafficLimit::kMaxPaddingBytes, Min = 0, Max = 255 )
+        vector<uint8> _padding{};
+    };
+
     class INetTransport;
 
     /** @brief 샤드 전송 데코레이터 — 샤드 번호와 안쪽 전송(소켓)을 받아 감싼 전송을 돌려준다(nullptr 이면 감싸지 않는다). */
@@ -219,7 +234,7 @@ namespace sw
          * @details 재전송 수치를 보려고 신뢰 메시지를 흘리는 용도다 — 키트가 없는 게임(Hub)의 세션은 연결 유지 패킷만 오가서 다시 보낼 것이 없다.
          *          0x0F 는 라우터의 판 알림 종류다(`NetMessageRange::kRouterWireVersionKind`) — 예전에 여기 있어 받는 라우터가 부하 메시지를 판 알림으로 읽었다(표가 이제 컴파일 오류로 막는다).
          */
-        using Traffic = NetMessageDesc<0x0E, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>;
+        using Traffic = NetMessageBodyDesc<0x0E, NetMessageDirection::Both, NetChannelKind::ReliableOrdered, NetTrafficBody>;
         using Table   = NetMessageTable<NetMessageRange::kEngine, ServerTick, ShutdownNotification, AssetDigest, Traffic>;
 
         static constexpr uint8 kServerTick           = Table::getKindOf<ServerTick>();

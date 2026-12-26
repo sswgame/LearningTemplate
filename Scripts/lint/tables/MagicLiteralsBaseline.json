@@ -413,7 +413,6 @@
     "Source/Foundation/Network/Transport/Windows/IocpStreamTransport.cpp": {"integer": 1},
     "Source/Foundation/Reflection/EnumInfo.h": {"integer": 1},
     "Source/Game/Framework/Kits/Feature/Network/NetClientServer/LagCompensationHistory.h": {"integer": 1},
-    "Source/Game/Framework/Kits/Feature/Network/NetClientServer/NetSnapshot.cpp": {"integer": 1},
     "Source/Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h": {"integer": 1},
     "Source/Game/Framework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.cpp": {"float": 1},
     "Source/Game/Framework/Kits/Feature/Network/NetKitMessageRange.h": {"hex": 7},

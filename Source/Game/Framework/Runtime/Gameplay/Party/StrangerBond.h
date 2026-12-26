@@ -77,12 +77,19 @@ namespace sw
     };
 
     /** @brief 한 사람이 보는 동행입니다. 에너지는 정수로 자른 값이고, 상대의 번호 · 이름은 담지 않습니다(익명). */
+    REFLECT()
     struct StrangerPartnerView
     {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0, Max = 1000000 )
         int32 _myEnergy{ 0 };
+        PROPERTY( Min = 0, Max = 1000000 )
         int32 _partnerEnergy{ 0 };
+        PROPERTY( Min = 0, Max = 1000000 )
         int32 _pingCount{ 0 };
-        bool  _bPaired{ false };
+        PROPERTY()
+        bool _bPaired{ false };
 
         bool operator==( const StrangerPartnerView& other ) const
         {

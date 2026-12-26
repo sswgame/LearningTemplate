@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
@@ -9,7 +8,6 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Net/Network/NetSessionSubsystem.h"
 
-#include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
@@ -54,8 +52,8 @@ namespace sw
             }
 
             /**
-             * @brief `net.traffic <메시지 수> [<바이트>]` — 붙은 상대마다 그 크기의 신뢰 메시지를 그만큼 보냅니다(재전송 · 손실 수치를 보는 부하).
-             * @details 작은 메시지는 패킷 하나에 여럿 실려 패킷 수가 적다 — 손실을 확실히 맞히려면 메시지를 패킷 하나 크기(1024 바이트까지)로 키운다.
+             * @brief `net.traffic <메시지 수> [<바이트>]` — 붙은 상대마다 채움 바이트가 그만큼인 신뢰 메시지를 그 수만큼 보냅니다(재전송 · 손실 수치를 보는 부하).
+             * @details 작은 메시지는 패킷 하나에 여럿 실려 패킷 수가 적다 — 손실을 확실히 맞히려면 메시지를 패킷 하나 크기(`NetTrafficLimit::kMaxPaddingBytes` 까지)로 키운다.
              */
             static DevCommandResult runTraffic( const vector<string>& listArgument )
             {
@@ -68,14 +66,11 @@ namespace sw
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( kNoSessionReply );
                 messageCount = MathUtil::min( messageCount, kMaxTrafficMessageCount );
-                // 종류 바이트 뒤를 0 으로 채운 덩어리다. 채널은 서술자(`NetSessionMessage::Traffic`)에서 온다.
+                NetTrafficBody body;
+                body._padding.resize( static_cast<size_t>( MathUtil::min( messageBytes, NetTrafficLimit::kMaxPaddingBytes ) ) );
                 NetMessageWriter trafficWriter;
-                BitWriter&       payload    = trafficWriter.beginMessage<NetSessionMessage::Table, NetSessionMessage::Traffic>();
-                const int32      totalBytes = MathUtil::min( messageBytes, NetConnection::kMaxSingleMessageSize );
-                for ( int32 byteIndex = 1; byteIndex < totalBytes; ++byteIndex )
-                {
-                    payload.writeBits( 0u, 8 );
-                }
+                if ( trafficWriter.writeMessage<NetSessionMessage::Table, NetSessionMessage::Traffic>( body ) == false )
+                    return DevCommandFailure::make( "net traffic: the message could not be written" );
                 vector<int32> listConnection;
                 pSession->getPeers().collectConnected( listConnection );
                 int32 sentCount = 0;
@@ -117,7 +112,7 @@ namespace sw
     SW_DEV_COMMAND( NetDisconnect, "net.disconnect", "net.disconnect", "Drop every connection of the net session (a client stays disconnected until net.reconnect)",
                     &NetSessionDevCommandsInternal::runDisconnect );
     SW_DEV_COMMAND( NetReconnect, "net.reconnect", "net.reconnect", "Connect a disconnected client to its server again", &NetSessionDevCommandsInternal::runReconnect );
-    SW_DEV_COMMAND( NetTraffic, "net.traffic", "net.traffic <messages> [<bytes>]", "Send that many reliable messages (1 to 1024 bytes) to every peer (load to watch resends)",
+    SW_DEV_COMMAND( NetTraffic, "net.traffic", "net.traffic <messages> [<bytes>]", "Send that many reliable messages (1 to 1000 padding bytes) to every peer (load to watch resends)",
                     &NetSessionDevCommandsInternal::runTraffic );
     SW_DEV_COMMAND( NetStats, "net.stats", "net.stats", "Show the net session's connection and traffic numbers in one line (packets, bytes per second, RTT, loss, message kinds)",
                     &NetSessionDevCommandsInternal::runStats );

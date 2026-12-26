@@ -3,7 +3,7 @@
  * @brief 허브 미니게임 넷(배틀로얄 · 메카 아레나 · 비대칭 호러 · 항해 · 레이드)의 호스트 권위 상태를 같은 세션의 클라이언트에 알리는 넷 메시지 표와 처리기입니다.
  * @details 서버(리슨 호스트)의 판이 상태를 주기로 보내고, 붙은 클라이언트는 마지막 값을 들고 있다. 클라이언트가 올리는 것은 항해 선원 · 레이드 공격대원의 조작뿐이고 요청 상한(`NetRequestLimit`)과 대기 상한을 건다.
  *          - 레이드의 판(`BossRaidSnapshot`)은 연결마다 그 연결이 맡은 공격대원 번호와 함께 보낸다. 조작이 어느 공격대원의 것인지는 보낸 연결이 정한다(메시지의 값을 믿지 않는다).
- *          - 배틀로얄 자기장은 복제 스키마(`BattleRoyaleZone::writeState`)로 싣는다. 설정과 시드는 양쪽이 같다고 보므로 클라이언트가 자기 판의 자기장을 본으로 삼아 읽는다.
+ *          - 배틀로얄 자기장은 원 상태(`BattleRoyaleZoneState`)만 싣는다. 설정과 시드는 양쪽이 같다고 보므로 클라이언트가 자기 판의 자기장을 본으로 삼아 덮는다.
  *          - 메카 · 호러 스냅샷은 `makeSnapshot` 결과(`REFLECT` 레이아웃)를 그대로 싣는다. 화면용으로 양자화한 값이라 판 상태로 복원하지 않는다(`MechArenaSnapshot` 설명).
  *          - 항해 상태(`SeaVoyageSnapshot`)는 연결마다 그 선원의 조작을 어디까지 치렀는지와 함께 보내고, 클라이언트가 자기 판에 덮는다(`SeaVoyageSimulation::applySnapshot`).
  *          - 월드 범위 표(`NetWorldMessageTable`)라 서버가 씬을 바꾸면 앞 월드의 메시지는 라우터가 버린다. 영역 자리는 `HubNetMessageRange` 가 정한다.
@@ -16,10 +16,8 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Serialization/BitWriter.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 #include "Engine/Net/Network/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleZone.h"
@@ -39,24 +37,11 @@ namespace sw
     class NetSessionSubsystem;
 
     /**
-     * @brief 자기장 메시지의 서술자입니다. 본문은 손으로 쓴 비트(`BattleRoyaleZone::writeState`)이지만 판은 자기장의 복제 스키마 해시라, 칸을 바꾸면 와이어 버전이 갈려 라우터가 끊습니다.
-     */
-    struct HubBattleRoyaleZoneDesc : NetMessageDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>
-    {
-        /** @brief 64 비트 스키마 해시를 와이어 버전 칸(32 비트)으로 접은 값입니다(`NetMessageBodyCodec::computeRevision` 와 같은 접기). */
-        static uint32 getBodyRevision()
-        {
-            const uint64 schemaHash = ReplicatedLayout::getSchemaHash<BattleRoyaleZone>();
-            return static_cast<uint32>( schemaHash ) ^ static_cast<uint32>( schemaHash >> 32 );
-        }
-    };
-
-    /**
      * @brief 허브 판 상태 메시지의 표입니다. 상태는 서버 → 클라이언트, 항해 선원의 조작(`SeaInput`)과 레이드 공격대원의 조작(`RaidInput`)만 클라이언트 → 서버입니다. 스냅샷은 신뢰 순서 채널이라(255 개 목록이 한 패킷을 넘을 수 있다) 보내는 간격을 판 디렉터가 늦춘다.
      */
     struct HubMatchNetMessage
     {
-        using Zone      = HubBattleRoyaleZoneDesc;
+        using Zone      = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, BattleRoyaleZoneState>;
         using Mech      = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, MechArenaSnapshot>;
         using Horror    = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, AsymmetricHorrorSnapshot>;
         using Sea       = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, SeaVoyageSnapshot>;
@@ -187,7 +172,7 @@ namespace sw
         const SeaVoyageSnapshot*        findRemoteSea() const { return _remoteSea.findValue(); }
         const BossRaidSnapshot*         findRemoteRaid() const { return _remoteRaid.findValue(); }
 
-        NetHandleResult receive( HubMatchNetMessage::Zone, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( HubMatchNetMessage::Zone, const NetMessageContext& context, const BattleRoyaleZoneState& body );
         NetHandleResult receive( HubMatchNetMessage::Mech, const NetMessageContext& context, const MechArenaSnapshot& body );
         NetHandleResult receive( HubMatchNetMessage::Horror, const NetMessageContext& context, const AsymmetricHorrorSnapshot& body );
         NetHandleResult receive( HubMatchNetMessage::Sea, const NetMessageContext& context, const SeaVoyageSnapshot& body );

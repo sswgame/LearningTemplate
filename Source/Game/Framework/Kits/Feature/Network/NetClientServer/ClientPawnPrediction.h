@@ -114,7 +114,7 @@ namespace sw
         [[nodiscard]] bool record( uint32 tick, const TInput& input, const TState& stateAfter ) { return _prediction.record( tick, input, stateAfter ); }
 
         /** @brief @p pOwner 가 아직 맞추지 않은 서버의 소유자 상태인가입니다. 참이면 게임이 바이트를 읽어 `reconcile` 을 부릅니다. */
-        bool isNewOwnerState( const NetOwnerState* pOwner ) const { return pOwner != nullptr && pOwner->_bPresent == SW_TRUE && pOwner->_inputTick > _reconciledTick; }
+        bool isNewOwnerState( const NetOwnerState* pOwner ) const { return pOwner != nullptr && pOwner->_bPresent && pOwner->_inputTick > _reconciledTick; }
 
         /**
          * @brief 서버 상태(입력 @p serverTick 까지 처리한 것)로 예측을 맞춥니다. 틀렸으면 다시 돌린 최신 상태를, 기록이 밀려났으면 서버 상태를 @p inoutCurrent 에 두고 그 차이를 화면에서 녹입니다.
