@@ -14,6 +14,7 @@
 - `Source/Host/ModuleManager` 폴더 · 타깃 · `SW_MODULEMANAGER_API` 를 `GameHost` 로 개명한다.
 - 서버: 손으로 쓴 패킷 본문 35 개를 `REFLECT` 구조체로(XML 생성기는 만들지 않는다), 고정 · 가변 · 상한 초과 · 잘림 테스트. Linux 는 systemd `Type=notify` + `WatchdogSec`.
 - `sw::source_location`(std 호환, `SW_ENABLE_STL_SOURCE_LOCATION`)으로 `SourceLocation` 과 `__func__` 16 곳을 바꾼다.
+- 시나리오 시간이 늘었는지 확인한다(사용자 지적 2026-12-27): `verify-history report` 의 추세 `engine.app_suspend` x8~12 · `material_library` Vulkan x22 등. 시나리오 실행은 검증 층 · DRED · GPU 빵부스러기를 켜고 돈다(로그). `changed` 단계의 `load_check` 48 분도 본다.
 - Vulkan 의 `VULKAN_SDK` 레이어 폴백을 지운다(ThirdParty 것만, 없으면 오류).
 - `Testing.md` 의 private 접근 문단(한 줄에 몰려 있고 `CppStyle.md` "Reflection" 과 겹친다)을 항목으로 나누고 겹침을 지운다.
 - 시험 틀 · 시나리오 전면 개편(단위 테스트 2,145 파일 · 시나리오 1,124 개): 시간 · 흔들림 · 중복을 재고 층을 나눈다. 빠지는 단언 0.
