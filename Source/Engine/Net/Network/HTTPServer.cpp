@@ -103,7 +103,7 @@ namespace sw
         const auto        peerIt = _mapPeer.find( ready._handle.getPacked() );
         if ( peerIt == _mapPeer.end() )
             return; // 그새 끊겼다
-        const bool bWritten = peerIt->second->_link->writePlain( *_transport.get(), bytes.data(), bytes.size() );
+        const bool bWritten = isQueued( peerIt->second->_link->writePlain( *_transport.get(), bytes.data(), bytes.size() ) );
         _transport->close( ready._handle, bWritten ? StreamCloseMode::Graceful : StreamCloseMode::Abort );
     }
 

@@ -56,8 +56,9 @@ namespace sw
     {
         using Internal = ICrashReportUploaderInternal;
         HTTPClientRequest request;
-        request._method = HTTPMethod::Post;
-        request._url    = _endpoint;
+        request._method  = HTTPMethod::Post;
+        request._url     = _endpoint;
+        request._timeout = kUploadTimeout;
         StringBuilder<constant::buffer::kMax128> contentType;
         contentType.appendFormat( "multipart/form-data; boundary=%#", kBoundary );
         request._listHeader.push_back( HTTPHeader{ "Content-Type", contentType.toString() } );
