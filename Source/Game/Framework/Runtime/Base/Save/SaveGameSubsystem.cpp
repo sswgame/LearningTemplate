@@ -7,8 +7,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-#include "Core/Time/WallClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Net/Network/NetSessionSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -297,7 +297,7 @@ namespace sw
         if ( info.has_value() == false )
             return true; // 복원이 같은 머리를 읽었다 — 여기 오지 않는다
         _playTime = info->_playTime;
-        _awayTime = info->computeAwayTime( WallClock::nowUnixMilliseconds() );
+        _awayTime = info->computeAwayTime( DeterministicRunUtil::nowUnixMilliseconds() );
         // 넘기지 못한 결과도 이 세이브의 것이 된다 — 앞 진행이 번 것은 버린다.
         MinigameSavedState minigameState;
         if ( MinigameStack::readSaveState( info->_minigameBytes, minigameState ) )

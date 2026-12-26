@@ -73,7 +73,7 @@ namespace sw
         };
     } // namespace
 
-    OpsHTTPEndpoint::OpsHTTPEndpoint( const IClock& clock )
+    OpsHTTPEndpoint::OpsHTTPEndpoint( ClockReference clock )
         : _server{ clock }
         , _settings{}
         , _pMetricRegistry{}

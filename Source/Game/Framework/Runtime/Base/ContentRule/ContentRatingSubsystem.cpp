@@ -7,9 +7,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/CalendarDate.h"
-#include "Core/Time/WallClock.h"
 
 #include "Engine/Audio/Interface/ISoundPlayer.h"
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/UI/Interface/ISubtitleSink.h"
 
@@ -34,7 +34,7 @@ namespace sw
             static constexpr const utf8* kProfanityRule       = "content.profanity";
             static constexpr const utf8* kVoiceMuteParameter  = "ContentVoiceMute"; ///< 욕설 음성 이벤트가 볼륨 곡선을 잇는 오디오 파라미터
 
-            static int64 getUnixSeconds() { return WallClock::nowUnixMilliseconds().toSeconds(); }
+            static int64 getUnixSeconds() { return DeterministicRunUtil::nowUnixMilliseconds().toSeconds(); }
             static bool  isASCIIWord( utf8 c ) { return CharUtil::isLower( c ) || CharUtil::isDigit( c ); }
         };
     } // namespace
@@ -102,7 +102,7 @@ namespace sw
                 pSubtitles->setTextFilter( SW_DELEGATE_METHOD( ISubtitleSink::TextFilter, &ContentRatingSubsystem::maskProfanity, this ) );
         }
         sendVoiceMute();
-        const int64 now         = WallClock::nowUnixMilliseconds().count();
+        const int64 now         = DeterministicRunUtil::nowUnixMilliseconds().count();
         const int64 elapsed     = _lastUpdateMilliseconds == 0 ? 0 : MathUtil::clamp( now - _lastUpdateMilliseconds, int64{ 0 }, Internal::kMaxStepMilliseconds );
         _lastUpdateMilliseconds = now;
         _pendingMilliseconds += static_cast<int32>( elapsed );

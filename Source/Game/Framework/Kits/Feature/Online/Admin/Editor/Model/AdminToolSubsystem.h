@@ -129,6 +129,8 @@ namespace sw::editor
         [[nodiscard]] static bool parseAccountID( string_view text, AccountID& outAccountID );
         static string             formatAccountID( AccountID accountID );
         static string             formatBalance( const LedgerBalance& balance );
+        /** @brief 도구가 기간의 시작으로 보내고 남은 제재 시간을 재는 유닉스 시각입니다. 서버와 같은 시계를 읽는다(`DeterministicRunUtil::nowUnixMilliseconds`). */
+        static UnixMilliseconds getNow();
         /** @brief 유닉스 밀리초의 UTC 시각(`HH:MM:SS`)입니다. */
         static string formatClock( UnixMilliseconds time );
         /** @brief 제재 하나의 상태 글입니다(none, permanent, expired, `N s left`). @p now 는 부르는 쪽의 시계입니다. */

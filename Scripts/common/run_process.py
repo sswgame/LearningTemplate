@@ -38,10 +38,12 @@ class ExitCode(IntEnum):
 POLL_SECONDS = 0.05
 
 
-def wait_until(condition: Callable[[], bool], timeout_seconds: float, *, stop: Callable[[], bool] | None = None, poll_seconds: float = POLL_SECONDS) -> bool:
+def wait_until(condition: Callable[[], bool], timeout_seconds: float, *, stop: Callable[[], bool] | None = None, poll_seconds: float = POLL_SECONDS,
+               sleep: Callable[[float], None] = time.sleep) -> bool:
     """
     @p condition 이 참이 되면 참. @p stop 이 참이 되거나(기다리는 대상이 먼저 끝났다) @p timeout_seconds 를 넘기면 거짓.
     @p stop 은 조건보다 먼저 본다 — 대상이 끝난 뒤 마지막으로 남긴 것(로그 끝 줄)까지 조건으로 읽고 정한다.
+    @p sleep 은 다시 보기까지 쉬는 법이다 — 기다리는 대상의 시계가 벽시계가 아니면(프레임 장벽) 그 시계를 나아가게 하는 함수를 준다.
     """
     deadline = time.monotonic() + timeout_seconds
     while True:
@@ -50,7 +52,7 @@ def wait_until(condition: Callable[[], bool], timeout_seconds: float, *, stop: C
             return True
         if stopped or time.monotonic() >= deadline:
             return False
-        time.sleep(poll_seconds)
+        sleep(poll_seconds)
 
 
 # ------------------------------------------------------------------------------

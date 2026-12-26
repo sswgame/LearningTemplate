@@ -7,10 +7,10 @@
 
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Time/WallClock.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/Module/IServerKitLocator.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventControl.h"
@@ -49,7 +49,7 @@ namespace sw
                 IServerDirectoryControl* const pControl = findServiceControl();
                 if ( pControl == nullptr )
                     return DevCommandFailure::make( "liveops.maintenance: needs a dedicated server with the server directory kit" );
-                const UnixMilliseconds now = WallClock::nowUnixMilliseconds();
+                const UnixMilliseconds now = DeterministicRunUtil::nowUnixMilliseconds();
                 if ( listArgument[0] == "off" && listArgument.size() == 2 )
                 {
                     pControl->clearMaintenance( listArgument[1], makeOperator(), "dev", now, ServiceControlCompletion::kUntrackedRequest );
@@ -72,7 +72,7 @@ namespace sw
                 IServerDirectoryControl* const pControl = findServiceControl();
                 if ( pControl == nullptr )
                     return DevCommandFailure::make( "liveops.announce: needs a dedicated server with the server directory kit" );
-                const UnixMilliseconds now = WallClock::nowUnixMilliseconds();
+                const UnixMilliseconds now = DeterministicRunUtil::nowUnixMilliseconds();
                 if ( listArgument[0] == "off" )
                 {
                     pControl->removeAnnouncement( kAnnouncementID, makeOperator(), now, ServiceControlCompletion::kUntrackedRequest );
@@ -96,7 +96,7 @@ namespace sw
                 int32 minutes = 0;
                 if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, kMaxMinutes, minutes ) == false )
                     return DevCommandFailure::invalidArguments();
-                const UnixMilliseconds                   now = WallClock::nowUnixMilliseconds();
+                const UnixMilliseconds                   now = DeterministicRunUtil::nowUnixMilliseconds();
                 StringBuilder<constant::buffer::kMax512> json;
                 // id 는 라이브 운영 키트가 검사한다 — 규칙 밖 글자(따옴표 포함)는 정의가 거절된다
                 json.appendFormat( "{\"_eventID\":\"%#\",\"_kind\":\"%#\",\"_startMs\":%#,\"_endMs\":%#}", listArgument[0].c_str(), listArgument[0].c_str(),

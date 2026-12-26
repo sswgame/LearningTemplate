@@ -442,7 +442,8 @@ namespace sw
                 return true;
             const bool bWaitStep    = pRegistration != nullptr && pRegistration->isWaitOnly();
             const bool bStableWatch = pWatch != nullptr && pWatch->_bRenderStableOrder;
-            const bool bSelfStable  = bWaitStep && bStableWatch;
+            const bool bOwnWait     = pRegistration != nullptr && pRegistration->_bWaitsUntilStable;
+            const bool bSelfStable  = ( bWaitStep && bStableWatch ) || bOwnWait;
             if ( bStable || bSelfStable )
                 continue;
             // 정착하지 않는 사진(`Assets` · `None`)은 앞에 그린 기록을 그대로 찍는다.

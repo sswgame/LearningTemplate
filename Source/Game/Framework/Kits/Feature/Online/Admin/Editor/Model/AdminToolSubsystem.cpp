@@ -4,12 +4,11 @@
 
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/IClock.h"
-#include "Core/Time/WallClock.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 
@@ -22,7 +21,7 @@
 namespace sw::editor
 {
     AdminToolSubsystem::AdminToolSubsystem()
-        : _fake{ WallClock::nowUnixMilliseconds() }
+        : _fake{ getNow() }
         , _live{}
         , _pActive{ &_fake }
         , _connection{}
@@ -97,7 +96,7 @@ namespace sw::editor
     void AdminToolSubsystem::resetToFreshEditor()
     {
         disconnectServer(); // 날아가던 요청의 답(Cancelled)이 여기서 온다 — 결과 칸은 그 뒤에 비운다
-        _fake            = FakeAdminProvider{ WallClock::nowUnixMilliseconds() };
+        _fake            = FakeAdminProvider{ getNow() };
         _lookup          = AdminReply{};
         _lookupAudit     = AdminReply{};
         _reports         = AdminReply{};
@@ -113,7 +112,7 @@ namespace sw::editor
 
     void AdminToolSubsystem::updateConnection()
     {
-        _connection.update( SystemMonotonicClock{}.nowMilliseconds() );
+        _connection.update( DeterministicRunUtil::getRunClock().nowMilliseconds() );
     }
 
     AdminRequest AdminToolSubsystem::makeLookupRequest( AccountID accountID )
@@ -155,7 +154,7 @@ namespace sw::editor
         request._reasonCode   = string( reasonCode );
         request._memo         = string( memo );
         // 예전에는 음수 기간이 0(해제)이 되고 큰 기간은 넘쳐 음수 시각이 되었다.
-        if ( AdminToolSubsystem::tryMakeEnd( WallClock::nowUnixMilliseconds(), durationSeconds, request._until ) == false )
+        if ( AdminToolSubsystem::tryMakeEnd( getNow(), durationSeconds, request._until ) == false )
         {
             rejectLocally( AdminMethod::SetSanction::kID );
             return;
@@ -171,7 +170,7 @@ namespace sw::editor
         request._scopedKind    = kind;
         request._reasonCode    = string( reasonCode );
         request._memo          = string( memo );
-        if ( AdminToolSubsystem::tryMakeEnd( WallClock::nowUnixMilliseconds(), durationSeconds, request._until ) == false )
+        if ( AdminToolSubsystem::tryMakeEnd( getNow(), durationSeconds, request._until ) == false )
         {
             rejectLocally( AdminMethod::SetSanction::kID );
             return;
@@ -224,7 +223,7 @@ namespace sw::editor
         AdminRequest request;
         request._scope      = string( scope );
         request._messageKey = string( messageKey );
-        request._start      = WallClock::nowUnixMilliseconds();
+        request._start      = getNow();
         request._memo       = string( memo );
         // 예전에는 음수 기간이 0(해제할 때까지)이 되어 끝나지 않는 점검이 걸렸다.
         if ( AdminToolSubsystem::tryMakeEnd( request._start, durationSeconds, request._end ) == false )
@@ -250,7 +249,7 @@ namespace sw::editor
         request._body           = string( text );
         request._priority       = priority;
         request._bLiteralText   = SW_TRUE;
-        request._start          = WallClock::nowUnixMilliseconds();
+        request._start          = getNow();
         request._memo           = string( memo );
         if ( AdminToolSubsystem::tryMakeEnd( request._start, durationSeconds, request._end ) == false )
         {
@@ -291,7 +290,7 @@ namespace sw::editor
 
     void AdminToolSubsystem::requestRollbackPreview( AccountID accountID, string_view assetID, int64 spanSeconds )
     {
-        const UnixMilliseconds now            = WallClock::nowUnixMilliseconds();
+        const UnixMilliseconds now            = getNow();
         const int64            maxSpanSeconds = now.count() / constant::time::kMillisecondsPerSecond;
         if ( spanSeconds <= 0 || spanSeconds > maxSpanSeconds )
         {
@@ -327,7 +326,7 @@ namespace sw::editor
     void AdminToolSubsystem::send( const AdminSendDesc& desc )
     {
         ++_pendingCount;
-        _fake.setNow( WallClock::nowUnixMilliseconds() ); // 메모리 제공자는 시계를 읽지 않는다 — 도구의 뿌리인 세션이 명령마다 넣는다
+        _fake.setNow( getNow() ); // 메모리 제공자는 시계를 읽지 않는다 — 도구의 뿌리인 세션이 명령마다 넣는다
         AdminClient::ReplyDelegate onReplyDelegate = desc._route == ReplyRoute::Refresh
                                                        ? SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &AdminToolSubsystem::onRefreshReply, this )
                                                        : SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &AdminToolSubsystem::onReply, this );
@@ -449,6 +448,11 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax64> text;
         text.appendFormat( "%#%#", balance._amount, balance.isDebt() ? " (debt)" : "" );
         return text.toString();
+    }
+
+    UnixMilliseconds AdminToolSubsystem::getNow()
+    {
+        return DeterministicRunUtil::nowUnixMilliseconds();
     }
 
     string AdminToolSubsystem::formatClock( UnixMilliseconds time )

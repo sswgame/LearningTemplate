@@ -12,10 +12,10 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/WallClock.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/Module/IServerKitLocator.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
@@ -165,7 +165,7 @@ namespace sw
                 const string& currency = pSession->getGameSettings()._onlineSoftCurrency;
                 if ( HubOnlineFlow::requireSetting( currency, "onlineSoftCurrency" ) == false )
                     return DevCommandFailure::make( "hub.online.sendmail: the game setting onlineSoftCurrency is empty" );
-                const UnixMilliseconds now   = WallClock::nowUnixMilliseconds();
+                const UnixMilliseconds now   = DeterministicRunUtil::nowUnixMilliseconds();
                 const bool             bSent = listArgument.size() == 2 ? sendOnDedicatedServer( *pFlow, currency, listArgument[1], amount, now ) : sendOnLocalServer( *pSession, *pFlow, currency, amount, now );
                 if ( ( bSent ) == false )
                     return DevCommandFailure::make( "hub.online: needs the in-process server and a login, or a dedicated server and the name of an online account" );
@@ -235,7 +235,7 @@ namespace sw
                 if ( LedgerJournalKey::tryMakeFromToken( "hub.dev", request._listMintItem.front()._assetID.getName(), request._journalKey ) == false )
                     return DevCommandFailure::invalidArguments();
                 request._reason = "admin.grant";
-                request._time   = WallClock::nowUnixMilliseconds();
+                request._time   = DeterministicRunUtil::nowUnixMilliseconds();
                 kits->get<ServiceStore>().submit( make_unique<OnlineEquipmentMintJob>( std::move( request ) ) );
                 return DevCommandReply::ok( "hub.online: equipment queued" );
             }
@@ -251,7 +251,7 @@ namespace sw
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
-                if ( sendOnLocalServer( *pSession, *pFlow, listArgument[0], amount, WallClock::nowUnixMilliseconds() ) == false )
+                if ( sendOnLocalServer( *pSession, *pFlow, listArgument[0], amount, DeterministicRunUtil::nowUnixMilliseconds() ) == false )
                     return DevCommandFailure::make( "hub.online.sendasset: needs the in-process server and a login" );
                 return DevCommandReply::ok( "hub.online: mail queued" );
             }
