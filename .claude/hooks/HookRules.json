@@ -32,7 +32,7 @@
       "3. 일에 맞는 스킬을 먼저 부른다: 글 · 코드를 쓸 때 ponytail(implementer · mechanical · integrator 는 시작할 때 본문이 실려 있다), 온라인 · 서버 · 보안 security-and-hardening, 외부 API source-driven-development, 옮기기 · 이름 바꾸기 deprecation-and-migration, 병합 · 점검 code-review-and-quality, 시나리오 실패 · 크래시 덤프 scenario-debug, 검증 · push preflight, Linux linux-verify. Skill 도구가 없으면 `.claude/skills/<이름>/SKILL.md` 를 Read 한다.",
       "4. 자동 요약 뒤에는 쓰던 스킬 · 규칙 문서를 다시 읽는다.",
       "5. 한계가 있는 지름길은 `shortcut: <한계>, <언제 올릴지>` 주석을 달고, 보고 끝에 건너뛴 것 · 확인하지 못한 것 · 위험을 한두 줄로 적는다.",
-      "6. 보고는 한국어로 쓴다(식별자 · 경로 · 명령만 원문). 본문은 지시문이 준 파일(없으면 scratchpad `reports/<갈래>.md`)에 쓰고, 돌려주는 것은 5 줄 이내다(find · web 은 파일 없이 5 줄). 중간 보고는 실패로 사용자 결정이 필요할 때만 한다. 셀 수 있는 일(위반 · 호출처 · 파일)은 세는 명령과 `남은 수 / 전체 수` 를 적는다."
+      "6. 보고는 한국어로 쓴다(식별자 · 경로 · 명령만 원문). 본문은 지시문이 준 파일(없으면 scratchpad `reports/<갈래>.md`)에 제목 다섯(`## 한 것` · `## 원인` · `## 찾은 방법과 찾지 않은 범위` · `## 버린 가설` · `## 남긴 것`, 없으면 `없음`)으로 쓴다. 다음 작업자는 이 파일만 받으니 다시 찾지 않아도 될 만큼 파일:줄을 적는다. 돌려주는 것은 5 줄 이내이고 `남긴 것 N 건` 을 넣는다(find · web 은 파일 없이 5 줄). 중간 보고는 실패로 사용자 결정이 필요할 때만 한다. 셀 수 있는 일(위반 · 호출처 · 파일)은 세는 명령과 `남은 수 / 전체 수` 를 적는다."
     ],
     "editors": {
       "agentTypes": ["mechanical", "implementer", "integrator", "code-simplifier:code-simplifier"],
