@@ -524,7 +524,7 @@ def rewrite_tracked_files(root: Path, config: FieldConfig, plan: MovePlan, dry_r
         text = (root / relative_path).read_bytes().decode("utf-8", "surrogateescape")
         rewritten, edit_count = text, 0
         if is_golden_meta:
-            # 메타의 `scenario` 칸이 골든의 시나리오를 정한다(golden_names) — 옮긴 시나리오를 따라가지 않으면 다음 changed 가 멈춘다
+            # 메타의 `scenario` 칸이 골든의 시나리오를 정한다(content_layout) — 옮긴 시나리오를 따라가지 않으면 다음 changed 가 멈춘다
             rewritten, edit_count = rewrite_golden_meta_scenario(text, rules)
         elif is_field_file:
             rewritten, edit_count = _rewrite_references(relative_path, text, rules, config)

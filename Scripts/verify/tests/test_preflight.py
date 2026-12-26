@@ -25,7 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common import verify_config  # noqa: E402
 from common.key_tables import ReportKind, make_scenario_report, make_test_report, read_script_time_limit  # noqa: E402
 from common.run_process import CancellationToken, run_process, wait_until  # noqa: E402
-from common.host_platform import is_process_alive, read_available_commit_bytes  # noqa: E402
+from common.git import run_git_or_raise  # noqa: E402
+from common.host_platform import is_process_alive, is_windows_host, read_available_commit_bytes  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.verify_config import read_verify_list, read_verify_list_table  # noqa: E402
 from verify import preflight_stages, verify_record  # noqa: E402
@@ -1201,9 +1202,14 @@ class CommandTest(unittest.TestCase):
             self.assertIn(f"WINDOWS_FAILED (quarantine table) - Linux 를 돌리지 않는다 sha={SHA}", output)
             self.assertEqual([(failure.stage, failure.reason) for failure in read_failures(root)], [("quarantine", "Net.x: 만료가 지났다")], "격리 표 문제를 실패 요약에 적는다")
 
-    def test_shell_entry_passes_arguments_through(self) -> None:
-        text = (Path(__file__).resolve().parents[1] / "preflight.sh").read_text(encoding="utf-8")
-        self.assertIn('exec py -3 -m Scripts preflight "$@"', text)
+    @unittest.skipUnless(is_windows_host(), "입구가 부르는 `py` 는 Windows 실행기다")
+    def test_shell_entry_runs_from_another_folder(self) -> None:
+        """입구를 다른 작업 폴더에서 실제로 띄운다 — 스크립트의 폴더 깊이가 바뀌면 저장소를 못 찾아 진다."""
+        bash = Path(run_git_or_raise(["--exec-path"]).strip()).parents[2] / "bin" / "bash.exe"   # Git for Windows 의 것. PATH 의 bash 는 WSL 일 수 있다
+        with tempfile.TemporaryDirectory() as folder:
+            result = run_process([str(bash), (Path(__file__).resolve().parents[1] / "preflight.sh").as_posix(), "--help"], cwd=Path(folder))
+        self.assertEqual(result.return_code, 0, result.stderr)
+        self.assertIn("--no-linux", result.stdout, "인자를 그대로 넘긴다")
 
 
 if __name__ == "__main__":

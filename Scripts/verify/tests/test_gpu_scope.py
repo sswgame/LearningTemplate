@@ -33,7 +33,7 @@ LOAD = CtestItem("Scenario.hub.load.l", ("App", f"-scenario={GAME}/automation/lo
 SOAK = CtestItem("Scenario.hub.load.l.soak", LOAD.command, "", labels=("soak",))   # 재기만 하는 항목 둘 — 범위에 들지 않는다
 ITEMS = [UNIT, IMPORT, CHAIN, EDITOR, PAIR, NET, LOAD, SOAK]
 NET_TESTS = {"Net.login.mmo": (f"{GAME}/automation/net_pair/n.scenario.xml",)}
-# 골든 → 시나리오(메타의 `scenario` 칸 — golden_names.find_golden_scenario 가 읽는다). 표에 없는 골든은 KeyError 로 멈춘다(이름으로 짐작하지 않는다)
+# 골든 → 시나리오(메타의 `scenario` 칸 — content_layout.find_golden_scenario 가 읽는다). 표에 없는 골든은 KeyError 로 멈춘다(이름으로 짐작하지 않는다)
 GOLDEN_SCENARIOS = {f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm": f"{CONTENT}/automation/b.scenario.xml"}
 FIND_SCENARIO = GOLDEN_SCENARIOS.__getitem__
 # Content 기준 참조 표: a 시나리오 → 숲 씬 → 나무 머티리얼, 편집기 씬 → 바위 머티리얼(편집기 체인이 명령줄로 연다)
