@@ -1,0 +1,10 @@
+{
+  "name": "vscode-shared",
+  "description": "Code that the VS Code extensions of this repository share. An extension lists it as a file: dependency, and vscode-extension copies it into that extension.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "private": true,
+  "files": [
+    "Source"
+  ]
+}

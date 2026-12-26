@@ -1,16 +1,18 @@
 """
-저장소 안 VS Code 확장(`Tools/launch-args` · `Tools/comment-fold` · `Tools/asset-guid`)의 테스트 · 패키징 · 설치. Node.js · npm · vsce 없이 돈다.
+저장소 안 VS Code 확장(`Tools/launch-args` · `Tools/comment-fold` · `Tools/asset-guid` · `Tools/shader-assist`)의 테스트 · 패키징 · 설치. Node.js · npm · vsce 없이 돈다.
 
 VS Code 안에 든 Node 런타임(`ELECTRON_RUN_AS_NODE=1 Code.exe`)으로 테스트를 돌리고, VSIX(zip + 매니페스트)는 파이썬이 직접 쓴다.
 확장 폴더를 여럿 주면 차례로 하고, 하나라도 지면 실패로 끝난다.
 
-  py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold Tools/asset-guid   # 단위 테스트(node:test, Tests/*Test.js)
+  py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold Tools/asset-guid Tools/shader-assist   # 단위 테스트(node:test, Tests/*Test.js)
   py -3 -m Scripts vscode-extension test --integration Tools/comment-fold       # + 격리된 VS Code 확장 호스트 통합 테스트
   py -3 -m Scripts vscode-extension package Tools/comment-fold                  # 테스트 뒤 dist/<이름>-<판>.vsix
   py -3 -m Scripts vscode-extension install Tools/comment-fold                  # 테스트 · 패키징 뒤 지금 VS Code 에 설치
 
 확장마다 다른 것은 확장 폴더의 데이터가 정한다(vsce 와 같은 자리):
 - VSIX 에 담을 것: package.json `files`(폴더 · 파일 이름)와 package.json. README.md 는 있으면 담는다.
+- 확장끼리 함께 쓰는 코드: package.json `dependencies` 의 `"<이름>": "file:<상대 폴더>"`. 테스트 · 패키징 앞마다 확장의 `node_modules/<이름>` 에 새로 베끼고(생성물, git 이 무시한다)
+  VSIX 에도 그 자리로 담아, 개발할 때와 설치한 뒤에 같은 `require('<이름>/…')` 가 풀린다. npm 의 `file:` 의존과 같은 꼴이다.
 - 단위 테스트: `Tests/*Test.js` 전부.
 - 통합 테스트: `Tests/Integration/Runner.js`. 작업 폴더는 `Tests/Integration/Fixture/` 사본(없으면 빈 폴더),
   함께 띄울 사용자 확장은 `Tests/Integration/RequiredExtensions.json`(확장 폴더 이름 접두사 배열, 파일이 없으면 없음).
@@ -87,12 +89,31 @@ def _read_package_json(extension_root: Path) -> dict:
     return json.loads(package_path.read_text(encoding="utf-8"))
 
 
+def copy_local_dependencies(extension_root: Path) -> list[Path]:
+    """`dependencies` 의 `file:` 폴더를 확장의 `node_modules/<이름>` 에 새로 베끼고, 베낀 파일을 돌려준다. 앞 사본은 지워 원본에서 없어진 파일이 남지 않는다."""
+    list_copied: list[Path] = []
+    for name, spec in _read_package_json(extension_root).get("dependencies", {}).items():
+        if not spec.startswith("file:"):
+            raise CommandError(f"'file:' 의존만 묶는다(npm 을 쓰지 않는다): {extension_root.name} 의 {name} = {spec}")
+        source_root = (extension_root / spec.removeprefix("file:")).resolve()
+        target_root = extension_root / "node_modules" / name
+        if target_root.exists():
+            shutil.rmtree(target_root)
+        for source in _collect_package_files(source_root, _read_package_json(source_root)):
+            target = target_root / source.relative_to(source_root)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+            list_copied.append(target)
+    return list_copied
+
+
 def run_unit_tests(code_path: Path, extension_root: Path) -> bool:
     """`Tests/*Test.js` 를 VS Code 의 Node 로 돌린다. 테스트가 하나도 없으면 진다."""
     list_test = [str(path) for path in sorted((extension_root / "Tests").glob("*Test.js"))]
     if not list_test:
         print(f"[unit] {extension_root} 에 Tests/*Test.js 가 없다", file=sys.stderr)
         return False
+    copy_local_dependencies(extension_root)
     print(f"[unit] {extension_root.name}: {code_path} --test ({len(list_test)} 파일)", flush=True)
     # Code.exe 는 GUI 실행 파일이라 콘솔을 물려주면 출력이 사라질 수 있다 — 받아서 직접 찍는다.
     result = run_process([code_path, "--test", *list_test], cwd=extension_root, environment=dict(_make_clean_environment(), ELECTRON_RUN_AS_NODE="1"))
@@ -228,10 +249,10 @@ def make_content_types(extension_root: Path, list_file: list[Path]) -> str:
                                    for path in list_file if not path.suffix)
 
 
-def _write_package(extension_root: Path) -> Path:
+def write_package(extension_root: Path) -> Path:
     """`dist/<name>-<version>.vsix` 를 쓴다."""
     package_json = _read_package_json(extension_root)
-    list_file = _collect_package_files(extension_root, package_json)
+    list_file = _collect_package_files(extension_root, package_json) + copy_local_dependencies(extension_root)
     content_types = make_content_types(extension_root, list_file)
     output = extension_root / "dist" / f"{package_json['name']}-{package_json['version']}.vsix"
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -268,7 +289,7 @@ class VscodeExtensionCommand(Command):
         # 테스트를 건너뛴 패키징은 VS Code 를 띄우지 않으므로 찾지 않는다(VS Code 가 없는 기계에서도 VSIX 를 쓴다).
         if args.mode == "package" and args.skip_tests:
             for extension in args.extension:
-                _write_package((context.root / extension).resolve())
+                write_package((context.root / extension).resolve())
             return ExitCode.PASSED
         code_path = find_code_executable(args.code)
         list_passed = [self.run_one(args, code_path, (context.root / extension).resolve()) for extension in args.extension]
@@ -281,5 +302,5 @@ class VscodeExtensionCommand(Command):
             print(f"[package] {extension_root.name}: 단위 테스트가 져서 패키징하지 않는다(--skip-tests 로 건너뛴다)", file=sys.stderr)
             return False
         # 설치도 늘 새로 패키징한다 — dist 의 같은 판 VSIX 는 그 뒤에 고친 소스를 담지 않는다.
-        package_path = _write_package(extension_root)
+        package_path = write_package(extension_root)
         return args.mode == "package" or install_package(code_path, package_path)

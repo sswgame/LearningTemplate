@@ -11,17 +11,16 @@ const fs = require('fs');
 const path = require('path');
 
 const { kLayoutTablePath, kIdentityTablePath, ContentLayout } = require('./ContentLayout');
+const { ignoreMissing, collectFiles, readFiles } = require('./FileScan');
+const { decodeEntities } = require('./XMLText');
 
 const kMetaExtension = '.meta';
-/** @brief 한 번에 여는 `.meta` 수입니다. 모두 한꺼번에 열면 파일 핸들 상한에 닿습니다. */
-const kReadBatchSize = 64;
-const kMapXmlEntity = Object.freeze({ amp: '&', lt: '<', gt: '>', quot: '"', apos: '\'' });
 
 /** @brief 여는 태그의 속성 글을 `{ 이름: 값 }` 으로 바꿉니다. */
 function readAttributesInternal(text) {
     const attributes = {};
     for (const match of text.matchAll(/([\w:]+)\s*=\s*"([^"]*)"/g))
-        attributes[match[1]] = match[2].replace(/&(amp|lt|gt|quot|apos);/g, (whole, name) => kMapXmlEntity[name]);
+        attributes[match[1]] = decodeEntities(match[2]);
     return attributes;
 }
 
@@ -87,7 +86,7 @@ class AssetIndex {
                 uniqueMetaPath.add(changedPath);
                 continue;
             }
-            const stat = await ignoreMissingInternal(fs.promises.stat(path.join(this.root, changedPath)));
+            const stat = await ignoreMissing(fs.promises.stat(path.join(this.root, changedPath)));
             if (stat !== null && !stat.isDirectory())
                 continue;
             for (const metaPath of this._mapMeta.keys()) {
@@ -95,18 +94,14 @@ class AssetIndex {
                     uniqueMetaPath.add(metaPath);
             }
             if (stat !== null)
-                await this._collectMetaPaths(changedPath, uniqueMetaPath);
+                (await collectFiles(this.root, changedPath, /\.meta$/)).forEach((metaPath) => uniqueMetaPath.add(metaPath));
         }
-        const listMetaPath = Array.from(uniqueMetaPath);
-        for (let begin = 0; begin < listMetaPath.length; begin += kReadBatchSize) {
-            await Promise.all(listMetaPath.slice(begin, begin + kReadBatchSize).map(async (metaPath) => {
-                const text = await ignoreMissingInternal(fs.promises.readFile(path.join(this.root, metaPath), 'utf8'));
-                if (text === null)
-                    this._mapMeta.delete(metaPath);
-                else
-                    this._mapMeta.set(metaPath, parseMeta(text));
-            }));
-        }
+        await readFiles(this.root, Array.from(uniqueMetaPath), (metaPath, text) => {
+            if (text === null)
+                this._mapMeta.delete(metaPath);
+            else
+                this._mapMeta.set(metaPath, parseMeta(text));
+        });
         this._resolved = null;
     }
 
@@ -129,18 +124,6 @@ class AssetIndex {
     getCounts() {
         const { mapTarget } = this._resolve();
         return { guidCount: mapTarget.size, duplicateCount: Array.from(mapTarget.values()).filter((listTarget) => listTarget.length > 1).length };
-    }
-
-    async _collectMetaPaths(folderPath, uniqueMetaPath) {
-        const listEntry = await ignoreMissingInternal(fs.promises.readdir(path.join(this.root, folderPath), { withFileTypes: true }));
-        await Promise.all((listEntry || []).map((entry) => {
-            const entryPath = `${folderPath}/${entry.name}`;
-            if (entry.isDirectory())
-                return this._collectMetaPaths(entryPath, uniqueMetaPath);
-            if (entry.name.endsWith(kMetaExtension))
-                uniqueMetaPath.add(entryPath);
-            return undefined;
-        }));
     }
 
     _resolve() {
@@ -177,17 +160,6 @@ class AssetIndex {
         }
         this._resolved = { mapTarget, listTarget, listProblem };
         return this._resolved;
-    }
-}
-
-/** @brief 파일이 없으면 null, 다른 오류는 그대로 던집니다. */
-async function ignoreMissingInternal(promise) {
-    try {
-        return await promise;
-    } catch (error) {
-        if (error.code === 'ENOENT' || error.code === 'ENOTDIR')
-            return null;
-        throw error;
     }
 }
 
