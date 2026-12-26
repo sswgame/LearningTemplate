@@ -13,7 +13,8 @@
   다음 실행이 시작에서 그 끝 줄을 찍는다(판정 · 끝 줄에 넣지 않는다). 떼어 띄우는 단계(`BackgroundStage`)마다 이 꼴의 하위 명령이 단계 표에서 생긴다.
 - 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED(뒤 단계를 시작하지 않는다), WINDOWS_OK 뒤에는 LINUX_FAILED 다.
 - load 는 gpu-release 뒤 묶음마다 돌고 push 를 막는다. 부하 시나리오의 profile.report.json 을 `load-budget check` 가 Scripts/verify/LoadBudgets.json 과 견준다(규모마다의 예산 · 증가율 · 메모리 기울기).
-  첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 들지 않는 시나리오는 다음 묶음으로 미루고 끝 줄에 `load 미룬 항목 N` 을 찍는다(`load_scope.py`).
+  첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 들지 않는 시나리오는 다음 묶음으로 미루고 끝 줄에 `load 미룬 항목 N` 을 찍는다(`load_scope.py`). --full 이면 미루지 않는다.
+- changed 는 새 시나리오만 네 백엔드에서 돌고, 바뀐 · 옮긴 시나리오는 체인의 백엔드 나누기대로 돈다(`changed_tests.py`). --full 이면 모두 네 백엔드다.
 - gpu-release 는 바뀐 것만 돈다(`gpu_scope.py`). --full 이면 Release ctest 전부다.
 - --from 은 앞 단계를 건너뛴다. 앞 단계가 통과한 뒤 바뀐 것이 그 단계에 영향을 주지 않을 때만 쓴다(실패한 단계부터 다시 돌린다 — linux 는 Windows 가 이미 통과했고 그 뒤 고친 것이
   Linux 쪽 스크립트 · 환경뿐일 때). 끝 줄에 어디서 시작했는지 적는다. build 를 건너뛰어도 뒤 단계가 쓸 프리셋은 증분 빌드하고
@@ -99,7 +100,7 @@ class PreflightCommand(Command):
         parser.epilog = f"{parser.epilog}\n단계(도는 차례):\n" + "\n".join(f"  {stage.name:<12} {inspect.cleandoc(type(stage).__doc__)}" for stage in list_stage)
         list_name = list_start_names(list_stage)
         parser.add_argument("--from", dest="start", choices=list_name, default=list_name[0], help="앞 단계를 건너뛰고 이 단계부터")
-        parser.add_argument("--full", action="store_true", help="앞 실행의 진 기록을 잇지 않고 changed · cpu · gpu-release · linux 가 기준 뒤 전부를 돈다(gpu-release 는 Release ctest 전부 — 참조 표에 없는 에셋 · 빌드 밖 입력을 바꿨을 때)")
+        parser.add_argument("--full", action="store_true", help="앞 실행의 진 기록을 잇지 않고 changed · cpu · gpu-release · load · linux 가 기준 뒤 전부를 돈다(gpu-release 는 Release ctest 전부, load 는 부하 항목 전부, changed 는 모두 네 백엔드 — 참조 표에 없는 에셋 · 빌드 밖 입력을 바꿨을 때)")
         parser.add_argument("--no-linux", action="store_true", help="Windows 까지만(Linux 골든이 곧 바뀌는 묶음 사이)")
         parser.add_argument("--record", action="store_true", help="Linux 골든을 기록한다(linux-verify all --record — 통과 기록을 남기지 않는다)")
         parser.add_argument("--show", action="store_true", help="게임 · 에디터 테스트 창을 화면에 띄우고 테스트를 하나씩 돌린다(사람이 지켜볼 때 — 판정 · 골든은 같다)")
