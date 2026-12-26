@@ -4,6 +4,7 @@
 
 ## 00. 진행 중인 물결
 
+- 마무리(사용자 지시 2026-12-26): 새 작업자를 띄우지 않는다. 도는 작업자(`w-plugins3` · `w-scripts` · `w-lantern` · `w-texslots`)가 끝나면 검토 → 병합 → preflight → push 를 먼저 하고, 남은 줄은 다음 세션에서 잇는다(폴더별 code-simplifier 와 Scripts 2 단계 포함). 넘길 때 `D:/Projects/Personal/LT-wt/notes/session-20261225b/handoff.md` 를 새로 적는다.
 - 이어받기(2026-12-25 둘째 세션이 끊겼으면): `D:/Projects/Personal/LT-wt/notes/session-20261225b/handoff.md` 를 읽고 갈래를 잇는다. 워크트리를 지우거나 되돌리지 않는다. 모두 병합했으면 이 줄을 지운다.
 - 작업자 상한 50 은 2026-12-25 둘째 세션에만 쓴다(사용자 지시). 모델 · effort 는 그 세션 도중에 작업자 표 기본값으로 되돌렸고 UltraCode 는 쓰지 않는다(사용자 지시). 그 세션이 끝났으면 이 줄을 지운다.
 - 디컴파일 저장소 넷(`zeldaret/tp` · `VideogameSources/gta3-decomp-alt` · `creativewild/rdr2-scripts-decompiled` · `Dannode36/StardewValleyDecompiled`)에서 가져올 게임 시스템 · 기술을 확인한다(사용자 지시 2026-12-26). 설계 생각만 참고하고 코드 · 데이터 · 에셋은 옮기지 않는다(닌텐도 · Take-Two · Rockstar · ConcernedApe 저작물).
