@@ -26,6 +26,7 @@
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Content/Pack/PackReader.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Rendering/Graphics/Material/MaterialTagIndex.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
@@ -296,8 +297,8 @@ namespace sw
             return false;
         request._installFolder = getInstallFolder();
         request._buildFolder   = ProcessRoots::get()._cache.join( ModSessionInternal::kInstallFolderName );
-        // 클라이언트 코드가 없는 빌드가 전용 서버다. 운영자가 설치 폴더에 둔 목록에 맞는 모드만 올린다.
-        request._role = build::kWithClientCode ? ModSessionRole::Local : ModSessionRole::DedicatedServer;
+        // 빌드가 아니라 이 프로세스가 선 역할로 가른다 — 클라이언트 코드를 함께 담은 개발 구성의 Server 도 운영자가 설치 폴더에 둔 목록에 맞는 모드만 올린다.
+        request._role = game::getSubsystem<AssetTags>().capture().contains( AssetTags::kTargetAxis, AssetTags::kServerTarget ) ? ModSessionRole::DedicatedServer : ModSessionRole::Local;
         ModAllowList allowList;
         if ( request._role == ModSessionRole::DedicatedServer )
         {
