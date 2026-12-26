@@ -1,6 +1,9 @@
 {
     "_base": "Hub.online.json",
     "_mapKit": {
+        "account": {
+            "_login": { "_attemptBurst": 40 }
+        },
         "directory": {
             "_channel": {
                 "_listChannel": [

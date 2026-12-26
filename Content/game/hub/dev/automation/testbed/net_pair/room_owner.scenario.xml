@@ -22,6 +22,8 @@
 	<DevCommand line="minigame.quit"/>
 	<WaitUntil watch="Hub.MatchState" is="None" timeoutWall="60"/>
 	<WaitUntil watch="Hub.NetRole" is="Client" timeoutWall="30"/>
+	<!-- 역할은 붙자마자 Client 다 — 서버가 들인 뒤에 끊는다(허브 로그의 입장 수를 실행기가 센다) -->
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWall="60"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>
 </Scenario>

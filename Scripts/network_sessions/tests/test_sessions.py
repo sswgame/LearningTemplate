@@ -76,13 +76,21 @@ class NetChecks(unittest.TestCase):
         self.assertIn("client stopped", compare_logs(server, _hash_line("client", 1, "aa")).problems[0])
         self.assertIn("nothing was compared", compare_logs(server, "").problems[0])
 
-    def test_a_mismatched_client_must_end_at_the_last_server_hash(self) -> None:
+    def test_a_mismatched_client_must_end_at_a_server_hash(self) -> None:
+        find = destruction_session.find_unreached_problems
         server = _hash_line("server", 1, "aa") + _hash_line("server", 2, "bb")
         mismatched = _hash_line("client", 1, "aa") + _hash_line("client", 2, "xx") + _hash_line("client", 3, "yy")
-        self.assertEqual(destruction_session.find_unreached_problems(server, mismatched + _hash_line("client", 2, "bb")), [])
-        self.assertIn("the client has xx", destruction_session.find_unreached_problems(server, mismatched)[0])
-        self.assertIn("the client has nothing", destruction_session.find_unreached_problems(server, "")[0])
-        self.assertIn("nothing broke", destruction_session.find_unreached_problems("", "")[0])
+        recovered = mismatched + _hash_line("client", 2, "bb")
+        later = server + _hash_line("server", 5, "ee")
+        self.assertEqual(find(server, recovered, server), [])
+        self.assertEqual(find(later, recovered, server), [])  # 클라이언트가 끝난 뒤 난 사건
+        self.assertEqual(find(later, recovered + _hash_line("client", 4, "dd"), server), [])  # 서버가 한 줄로 묶은 사건들 사이에서 끝남
+        self.assertIn("the server was already at 5", find(later, recovered, later)[0])  # 클라이언트가 적용을 멈춤
+        self.assertIn("the server only reached 2", find(server, mismatched, server)[0])
+        self.assertIn("hash xx at events=2 on the client but the server had bb", find(server, mismatched + _hash_line("client", 2, "xx"), server)[0])
+        self.assertIn("nothing was compared", find(later, _hash_line("client", 4, "dd"), server)[0])
+        self.assertIn("the client has nothing", find(server, "", server)[0])
+        self.assertIn("nothing broke", find("", "", "")[0])
 
     def test_paired_animation_sessions_are_compared_by_session(self) -> None:
         compare = paired_animation_session.compare_logs

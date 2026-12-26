@@ -198,7 +198,7 @@ def _run_login_to_leaderboard(argument: argparse.Namespace, item: CtestItem, out
         if started is None:
             return int(ExitCode.FAILURE)
         server, service_port = started
-        client = group.start_scenario("client", list_exe[1], _RUN_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}, stdin=True)
+        client = group.start_scenario("client", list_exe[1], _RUN_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"})
         # 서버가 점수를 저장한 뒤라야 순위표에 있다 — 그 사건을 보고 순위표를 읽게 한다(값은 시나리오가 본다). 클라이언트가 먼저 끝났으면 기다리지 않는다.
         if server.wait_for_log("Leaderboard.ServerScoreStored", SESSION_SCENARIO_SECONDS, while_running=client):
             client.send_if_running("hub.online.topkills")
@@ -225,7 +225,7 @@ def _run_people(argument: argparse.Namespace) -> int:
             return int(ExitCode.FAILURE)
         server, service_port = started
         variables = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
-        first = group.start_scenario("client1", list_exe[1], _PEOPLE_SCENARIOS[0], variables, stdin=True)
+        first = group.start_scenario("client1", list_exe[1], _PEOPLE_SCENARIOS[0], variables)
         second = group.start_scenario("client2", list_exe[1], _PEOPLE_SCENARIOS[1], variables)
         # 장비 개체와 금화 우편은 접속한 계정에게만 간다 — 로그인을 보고 서버 콘솔로 넣고, 저장된 뒤 받는 쪽이 목록을 다시 읽게 한다(값은 시나리오가 본다).
         if first.wait_for_log("Hub.OnlineLoggedIn", SESSION_SCENARIO_SECONDS):
@@ -257,7 +257,7 @@ def _run_lobby(argument: argparse.Namespace) -> int:
         # 멤버 번호(방장 0, 투표자 1, 대상 2)는 들어온 차례다 — 앞 사람이 로비에 든 것을 보고 다음을 띄운다.
         list_client: list[ChildProcess] = []
         for index, scenario in enumerate(_LOBBY_SCENARIOS):
-            client = group.start_scenario(f"client{index + 1}", list_exe[1], scenario, variables, stdin=index == 0)
+            client = group.start_scenario(f"client{index + 1}", list_exe[1], scenario, variables)
             list_client.append(client)
             if index + 1 < len(_LOBBY_SCENARIOS) and not client.wait_for_log(_LOBBY_ENTERED_ID, SESSION_SCENARIO_SECONDS):
                 problems.append(f"{client.name} never entered the lobby")
@@ -282,7 +282,7 @@ def _run_appeal(argument: argparse.Namespace) -> int:
         if started is None:
             return int(ExitCode.FAILURE)
         server, service_port = started
-        client = group.start_scenario("client", list_exe[1], _APPEAL_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}, stdin=True)
+        client = group.start_scenario("client", list_exe[1], _APPEAL_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"})
         # 정지는 로그인한 뒤에 건다(그때는 시드 계정이 확실히 있다). 저장된 것을 보고 다시 접속시키면 자동 재접속이 거절된다.
         if client.wait_for_log("Hub.OnlineLoggedIn", SESSION_SCENARIO_SECONDS):
             server.send_if_running(f"hub.online.suspend {_APPEAL_ACCOUNT}")
@@ -341,7 +341,7 @@ def _run_channel_kick(argument: argparse.Namespace) -> int:
             return int(ExitCode.FAILURE)
         server, service_port = started
         variables = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
-        list_client = [group.start_scenario(f"client{index + 1}", list_exe[1], scenario, variables, stdin=index == 0)
+        list_client = [group.start_scenario(f"client{index + 1}", list_exe[1], scenario, variables)
                        for index, scenario in enumerate(_CHANNEL_KICK_SCENARIOS)]
         # 둘이 채널에 앉은 것을 서버 로그로 본 뒤에 운영자를 지정하고, 저장된 것을 본 뒤에 추방을 넣는다.
         if server.wait_for_log("ServerDirectory.ChannelMoved", SESSION_SCENARIO_SECONDS, count=2):
@@ -361,6 +361,10 @@ def _run_channel_kick(argument: argparse.Namespace) -> int:
 
 
 def _relay_raid_scores(server: ChildProcess, list_client: list[ChildProcess]) -> list[str]:
+    # 둘째는 두 쪽이 서로를 본 뒤에 나온다 — 먼저 나오면 첫 사람이 볼 몸이 없다.
+    if not all(client.wait_for_log("Automation.Record", SESSION_SCENARIO_SECONDS) for client in list_client):
+        return ["the two players did not both see each other in the raid instance"]
+    list_client[1].send_if_running("minigame.quit")
     # 두 사람의 점수가 저장된 뒤라야 순위표에 둘이 있다.
     if not server.wait_for_log("Leaderboard.ServerScoreStored", SESSION_SCENARIO_SECONDS, count=2, while_running=list_client[0]):
         return ["the raid server did not store both scores"]
@@ -380,17 +384,17 @@ def _relay_raid_fight(server: ChildProcess, list_client: list[ChildProcess]) -> 
 
 
 def _run_raid(argument: argparse.Namespace) -> int:
-    return _run_raid_pair(argument, _RAID_ITEM, _RAID_SCENARIOS, (), (True, False), _relay_raid_scores,
+    return _run_raid_pair(argument, _RAID_ITEM, _RAID_SCENARIOS, (), _relay_raid_scores,
                           "two channels -> one raid instance -> back to their channels -> one leaderboard, no unexpected errors or warnings")
 
 
 def _run_raid_coop(argument: argparse.Namespace) -> int:
     # 감독의 적을 끈다 — 보스와 실행기가 세운 졸개뿐이라 이름과 수가 정해진다.
-    return _run_raid_pair(argument, _RAID_COOP_ITEM, _RAID_COOP_SCENARIOS, (app_run.variable("gv_shooterNoEnemies", 1),), (False, False), _relay_raid_fight,
+    return _run_raid_pair(argument, _RAID_COOP_ITEM, _RAID_COOP_SCENARIOS, (app_run.variable("gv_shooterNoEnemies", 1),), _relay_raid_fight,
                           "two players see the same boss health -> the enemies one of them kills are gone for both, no unexpected errors or warnings")
 
 
-def _run_raid_pair(argument: argparse.Namespace, item: CtestItem, scenarios: tuple[str, ...], server_arguments: tuple[str, ...], stdin: tuple[bool, bool],
+def _run_raid_pair(argument: argparse.Namespace, item: CtestItem, scenarios: tuple[str, ...], server_arguments: tuple[str, ...],
                    relay: Callable[[ChildProcess, list[ChildProcess]], list[str]], ok_message: str) -> int:
     """전용 레이드 서버 하나와 두 클라이언트를 돌린다. @p relay 가 프로세스 사이의 사건을 잇고 문제를 돌려준다."""
     with MultiProcessSession("online-service-session", argument.preset, f"OnlineLocalRun/{argument.mode}", budget_seconds=item.session_seconds, frame_barrier_paced=True) as group:
@@ -402,7 +406,7 @@ def _run_raid_pair(argument: argparse.Namespace, item: CtestItem, scenarios: tup
             return int(ExitCode.FAILURE)
         server, service_port = started
         variables = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
-        list_client = [group.start_scenario(f"client{index + 1}", list_exe[1], scenario, variables, stdin=stdin[index]) for index, scenario in enumerate(scenarios)]
+        list_client = [group.start_scenario(f"client{index + 1}", list_exe[1], scenario, variables) for index, scenario in enumerate(scenarios)]
         problems = relay(server, list_client)
         for client in list_client:
             client.wait(SESSION_SCENARIO_SECONDS)
@@ -451,24 +455,24 @@ def _run_world_boss(argument: argparse.Namespace) -> int:
 
 
 def _run_two(argument: argparse.Namespace, item: CtestItem, drive: Callable[[ChildProcess, ChildProcess, ChildProcess], str], ok_message: str, second_after_log: str = "",
-             server_config: str = "") -> int:
-    """시드 계정 둘의 클라이언트를 서버 하나에 붙여 @p item 의 시나리오 둘을 돌린다. @p drive(서버, 첫째, 둘째)는 서로 볼 수 없는 자리를 로그로 잇고 문제(없으면 빈 글)를 돌려준다. @p second_after_log 를 주면 첫째가 그 로그를 남긴 뒤에 둘째를 띄운다. @p server_config 를 주면 인자의 설정 대신 그것을 쓴다."""
+             server_config: str = "", edit_kits: Callable[[dict], None] | None = None) -> int:
+    """시드 계정 둘의 클라이언트를 서버 하나에 붙여 @p item 의 시나리오 둘을 돌린다. @p drive(서버, 첫째, 둘째)는 서로 볼 수 없는 자리를 로그로 잇고 문제(없으면 빈 글)를 돌려준다. @p second_after_log 를 주면 첫째가 그 로그를 남긴 뒤에 둘째를 띄운다. @p server_config 를 주면 인자의 설정 대신 그것을 쓴다. @p edit_kits 는 키트 설정 사본을 고친다."""
     problems: list[str] = []
     mode = item.arguments[1]
     with MultiProcessSession("online-service-session", argument.preset, f"OnlineLocalRun/{mode}", budget_seconds=item.session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], server_config or argument.server_config)
+        started = _start_server(group, list_exe[0], server_config or argument.server_config, edit_kits=edit_kits)
         if started is None:
             return int(ExitCode.FAILURE)
         server, service_port = started
         variables = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
-        list_client = [group.start_scenario("client1", list_exe[1], item.scenarios[0], variables, stdin=True)]
+        list_client = [group.start_scenario("client1", list_exe[1], item.scenarios[0], variables)]
         if second_after_log and not list_client[0].wait_for_log(second_after_log, SESSION_SCENARIO_SECONDS):
             problems.append(f"the first client never logged {second_after_log}")
         else:
-            list_client.append(group.start_scenario("client2", list_exe[1], item.scenarios[1], variables, stdin=True))
+            list_client.append(group.start_scenario("client2", list_exe[1], item.scenarios[1], variables))
             problem = drive(server, *list_client)
             if problem:
                 problems.append(problem)
@@ -480,6 +484,11 @@ def _run_two(argument: argparse.Namespace, item: CtestItem, drive: Callable[[Chi
 
 _ADMIN_TOKEN_ENVIRONMENT = "SW_ADMIN_CHANNEL_TOKEN"   # `ServerConfig::_adminChannelTokenEnvironment` 의 기본값
 _NEXT_STEP_LINE = "hub.online.servicestatus"   # 상대의 일이 끝났다는 신호 — 시나리오는 그 답의 로그(`Hub.OnlineServiceStatus`)를 기다린다
+
+
+def _allow_fast_chat(kits: dict) -> None:
+    """말하기 창(버스트의 절반)을 넓힌다. 짝은 몇 초에 여섯 마디를 하므로 운영 창(2 마디 / 2 초)에 걸린다."""
+    kits["chat"][ScriptMember.ChatKitConfig._spam][ScriptMember.ChatSpamConfig._burstCount] = 40
 
 
 def _drive_chat(server: ChildProcess, first: ChildProcess, second: ChildProcess) -> str:
@@ -538,7 +547,7 @@ def _run_resume(argument: argparse.Namespace) -> int:
         if started is None:
             return int(ExitCode.FAILURE)
         server, service_port = started
-        client = group.start_scenario("client", list_exe[1], _RESUME_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}, stdin=True)
+        client = group.start_scenario("client", list_exe[1], _RESUME_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"})
         # 금화 우편은 접속한 계정에게만 간다 — 로그인한 뒤, 그리고 토큰으로 돌아온 뒤에 하나씩 보낸다.
         for count, (client_log, amount) in enumerate((("Hub.OnlineLoggedIn", 50), ("Hub.OnlineServiceStatus", 25)), start=1):
             if not client.wait_for_log(client_log, SESSION_SCENARIO_SECONDS):
@@ -630,6 +639,7 @@ def _run_admin_live(argument: argparse.Namespace) -> int:
     password, admin_port = secrets.token_hex(16), free_port(socket.SOCK_STREAM)
 
     def seed_admin(kits: dict) -> None:
+        _allow_fast_chat(kits)
         kits["account"][account_field._listSeedTestAccount].extend({seed_field._loginName: name, seed_field._password: password, seed_field._accountID: account_id}
                                                                    for name, account_id in ((_ADMIN_ACCOUNT, _ADMIN_ACCOUNT_ID), (_ADMIN_TARGET_ACCOUNT, _ADMIN_TARGET_ID)))
         kits["admin"][admin_field._listSeedAdmin] = [{admin_seed_field._accountID: _ADMIN_ACCOUNT_ID, admin_seed_field._role: "Super"}]
@@ -644,9 +654,9 @@ def _run_admin_live(argument: argparse.Namespace) -> int:
         server, service_port = started
         variables = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
         # 처리할 신고 하나는 채팅 짝이 남긴다. 고칠 이벤트 하나는 서버 콘솔이 연다.
-        list_client = [group.start_scenario("client1", list_exe[1], _CHAT_SCENARIOS[0], variables, stdin=True)]
+        list_client = [group.start_scenario("client1", list_exe[1], _CHAT_SCENARIOS[0], variables)]
         if list_client[0].wait_for_log("Hub.ChatStepAnswered", SESSION_SCENARIO_SECONDS):
-            list_client.append(group.start_scenario("client2", list_exe[1], _CHAT_SCENARIOS[1], variables, stdin=True))
+            list_client.append(group.start_scenario("client2", list_exe[1], _CHAT_SCENARIOS[1], variables))
             problem = _drive_chat(server, *list_client)
             if problem:
                 problems.append(problem)
@@ -655,7 +665,7 @@ def _run_admin_live(argument: argparse.Namespace) -> int:
         for client in list_client:
             client.wait(SESSION_SCENARIO_SECONDS)
         server.send_if_running("liveops.openevent channel_bonus 30")
-        editor = group.start_scenario("editor", list_exe[1], _ADMIN_SCENARIO, stdin=True, arguments=(app_run.flag("EnableEditor"),))
+        editor = group.start_scenario("editor", list_exe[1], _ADMIN_SCENARIO, arguments=(app_run.flag("EnableEditor"),))
         list_client.append(editor)
         if editor.wait_for_log("Admin.PanelOpened", SESSION_SCENARIO_SECONDS):
             editor.send_if_running(f"admin.connect 127.0.0.1:{admin_port} {_ADMIN_ACCOUNT} {password}")
@@ -667,7 +677,7 @@ def _run_admin_live(argument: argparse.Namespace) -> int:
 
 
 def _run_chat(argument: argparse.Namespace) -> int:
-    return _run_two(argument, _CHAT_ITEM, _drive_chat, "talk -> whisper -> history -> report -> block hides -> unblock -> channel mute, no unexpected errors or warnings", second_after_log="Hub.ChatStepAnswered")
+    return _run_two(argument, _CHAT_ITEM, _drive_chat, "talk -> whisper -> history -> report -> block hides -> unblock -> channel mute, no unexpected errors or warnings", second_after_log="Hub.ChatStepAnswered", edit_kits=_allow_fast_chat)
 
 
 def _run_friends(argument: argparse.Namespace) -> int:
