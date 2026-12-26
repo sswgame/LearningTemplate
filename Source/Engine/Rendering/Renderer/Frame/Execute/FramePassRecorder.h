@@ -77,8 +77,12 @@ namespace sw
          * @details 같은 종류를 두 번 선언할 수 없다(검증) — 컬링 · 그리드는 프레임에 한 번 모든 뷰를 돈다. 등록한 자원은 문맥의 접근 핸들로 받는다(`RenderGraphPassContext::getBuffer`).
          */
         void executePass( RenderPassKind type, const RenderGraphPassContext& graphContext );
-        /** @brief 프레임 그래프가 끝난 뒤 부릅니다. 되읽기 복사(메시지가 켜진 디스패치의 링 · 주 시점 가림 타일 · GPU 메시 입자)를 @p cmd 에 요청합니다. */
+        /** @brief 프레임 그래프가 끝난 뒤 부릅니다. 되읽기 복사(메시지가 켜진 디스패치의 링 · 주 시점 가림 타일 · 뒤 단계가 없는 프레임의 컬링 결과)를 @p cmd 에 요청합니다. */
         void endFrame( IRHICommandList& cmd );
+        /** @brief 이번 프레임의 컬링 결과가 뷰 그래프에서 완성되는지입니다(2 단계 가림의 뒤 단계). true 면 모든 뷰 뒤에 `requestCullResultReadback` 을 부릅니다. */
+        bool needsCullReadbackAfterViews() const { return _bLatePhasePending != 0; }
+        /** @brief 주 시점 컬링 결과(배치마다 그린 수 · 빠진 수 · GPU 메시 입자)의 되읽기 복사를 @p cmd 에 요청합니다. 간접 인자는 등록 접근(간접 인자)이어야 합니다. */
+        void requestCullResultReadback( IRHICommandList& cmd );
         /** @brief 이번 프레임에 그린 뷰마다 그 뷰-투영과 눈 위치를 적어 둡니다(다음 프레임의 깊이 히스토리가 짝이 된다). 모든 뷰를 그린 뒤 부릅니다. */
         void rememberDepthHistoryViews();
         /**
@@ -309,6 +313,8 @@ namespace sw
         FramePSOManager&   _psoManager;
         /// @brief 순번 테이블이 없는 뷰(주 시점, 그림자)의 정렬 디스패치가 t2 에 바인딩하는 원소 하나짜리 자리 표시 버퍼입니다. 셰이더는 플래그(`g_UseViewRank`)가 0 이면 읽지 않습니다.
         RHIStructuredBuffer _transparentRankPlaceholder{};
+        /// @brief 인스턴스 칸을 읽는 마커가 없는 프레임의 마커 투영이 바인딩하는 원소 하나짜리 자리 표시 버퍼입니다. 원소 크기가 셰이더의 `InstanceData` 와 같아야 DX11 이 받는다.
+        RHIStructuredBuffer _instancePlaceholder{};
         /// @brief GPU 컬링의 가림 판정(HZB 짓기 · 가림 타일 되읽기 · 자리표)입니다.
         HZBOcclusion _occlusion;
         /// @brief 2 단계 가림 뒤 단계의 컬링 상수입니다 — 주 시점 슬롯의 상수 버퍼는 앞 단계가 이미 이번 프레임에 썼다(한 버퍼는 프레임에 한 번만 쓴다).
