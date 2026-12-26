@@ -19,7 +19,6 @@
 - 병합 담당이 갈래 몇 개마다 빌드하고 그 갈래의 새 · 바뀐 시나리오를 바로 돌리게 `integrator` 에 규칙을 넣는다(2026-12-27 검증 실패 140 건 가운데 약 55 건이 한 번도 안 돌린 시나리오였다). 묶음 크기 상한도 정한다.
 - `Tools/shader-assist` 에 매크로 · 퍼뮤테이션 · 정적 스위치를 켜는 머티리얼 목록을 더한다(사용자 요청 2026-12-27, `w-shaderassist` 가 끝나면 그 위에서). 상속 값은 직접 · 물려받음을 구분하고, 패스 · 전역 설정이 정하는 이름은 정하는 곳(파일:줄)을 보인다. `.meta` 색인은 `asset-guid` 와 함께 쓰는 코드로 뺀다.
 - 셰이더 IntelliSense(사용자 요청 2026-12-27): 언어 분석은 직접 만들지 않고 기존 HLSL 언어 서버를 쓴다(clangd + `compile_commands` 와 같은 구조). `shader-assist` 가 쿠커의 컴파일 계획에서 include 폴더 · define 을 뽑아 서버 설정을 만든다. 서버는 shader-validator(MIT, DXC 진단, 변형별 `defines` · `includes`)로 고른다 — Slang 확장은 define 이 전역(`slang.predefinedMacros`)뿐이라 퍼뮤테이션을 못 담는다. 도입 때 확인할 것: 변형 JSON 을 워크스페이스에서 자동으로 읽는지(README 에 없다), 우리 셰이더의 오진 수, FXC 전용 문법. `shader-assist` 의 이동 · 호버는 서버가 덮으면 지운다.
-- C++ 디버깅 보조(사용자 질문 2026-12-27): VS Code 디버거는 CodeLLDB 라 `Source/sw.natvis` 를 읽지 않는다. MS C/C++ 확장은 clangd 와 겹쳐 들이지 않는다(사용자 2026-12-27). `sw.natvis` 를 정본으로 LLDB 표시기를 생성해 CodeLLDB 에 붙인다(문자열 · 벡터 · 맵 · 스마트 포인터부터, 못 옮긴 형식은 목록으로). 그다음 스텝 건너뛰기(`target.process.thread.step-avoid-regexp`).
 - Vulkan 의 `VULKAN_SDK` 레이어 폴백을 지운다(ThirdParty 것만, 없으면 오류).
 - `Testing.md` 의 private 접근 문단(한 줄에 몰려 있고 `CppStyle.md` "Reflection" 과 겹친다)을 항목으로 나누고 겹침을 지운다.
 - 시험 틀 · 시나리오 전면 개편(단위 테스트 2,145 파일 · 시나리오 1,124 개): 시간 · 흔들림 · 중복을 재고 층을 나눈다. 빠지는 단언 0. Net 두 프로세스 항목은 전용 서버가 있으면 프레임 장벽이 실제 속도로 묶는다(`paced=True`) — 시작 · 대기 비중을 재고, 서버 만료 · 저장소 · 해시를 장벽 시계에 태워 배속한다(사용자 질문 2026-12-27).
