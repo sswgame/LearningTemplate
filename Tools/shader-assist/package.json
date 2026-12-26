@@ -1,0 +1,36 @@
+{
+  "name": "shader-assist",
+  "displayName": "Shader Assist",
+  "description": "Help for writing HLSL in this engine - compile errors on save with the same arguments as the shader cooker, go to definition and hover for includes, macros and functions, and completions for the SW_GPU_* message macros.",
+  "version": "1.0.0",
+  "publisher": "sw-engine",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters"
+  ],
+  "keywords": [
+    "hlsl",
+    "shader"
+  ],
+  "activationEvents": [
+    "onLanguage:hlsl"
+  ],
+  "main": "./Source/Extension.js",
+  "files": [
+    "Source"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "shaderAssist.showOutput",
+        "title": "Show Output",
+        "category": "Shader Assist"
+      }
+    ]
+  }
+}
