@@ -27,7 +27,7 @@ description: 측정 먼저의 성능 작업(프레임 시간 · 로드 시간 ·
 - 프레임 시간 · 구간은 `-gv_profileFrames` · `-gv_profileSeconds` 로 App 을 돌려 본다.
 - 컨테이너 · 문자열 같은 작은 단위는 `bench` 케이스(`--test-run-disabled`)로, Release 에서 5 번 중앙값을 본다([Testing](../../../docs/agents/Testing.md)).
 - 시나리오가 값을 기록하는 감시 값(`<Expect watch>`)이 있으면 그 값을 쓴다.
-- 개체 수에 따라 느는 비용은 부하 시나리오로 잰다(`ctest -L ^load$ -R <이름>`, 규모마다 항목 `….x<규모>`. 형식은 Test/Integration/Scenario/README.md "부하 시나리오"). `py -3 -m Scripts load-budget check --since <표지 파일>` 이 이웃한 두 규모의 증가율과 함께 "개체 하나가 늘 때 드는 시간" · "가장 작은 규모에서 1 ms 를 넘는 스코프" 표를 찍는다. 다음에 고칠 곳은 이 표에서 큰 것부터 고른다.
+- 개체 수에 따라 느는 비용은 부하 시나리오로 잰다(`ctest -L ^load$ -R <이름>`, 규모마다 항목 `….x<규모>`. 형식은 Test/Integration/Scenario/README.md "부하 시나리오"). `py -3 -m Scripts load-budget check --since <표지 파일>` 이 이웃한 두 규모의 증가율과 함께 "개체 하나가 늘 때 드는 시간" · "가장 작은 규모에서 1 ms 를 넘는 스코프" 표를 찍는다. 다음에 고칠 곳은 이 표에서 큰 것부터 고른다. 최소 · 권장 사양의 품질과 메모리 상한으로 볼 때는 `py -3 -m Scripts load-budget profile --profile minimum` 이다.
 
 기준선은 Release 로 잰다(Debug · 체크가 켜진 빌드는 다른 것을 잰다).
 

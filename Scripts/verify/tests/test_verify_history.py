@@ -23,7 +23,8 @@ from common.key_tables import AppExitCode, ReportKind, make_scenario_report, mak
 from common.fixture_files import write_fixture_json  # noqa: E402
 from common.content_layout import GoldenMetaError, find_golden_scenario, make_meta_path  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
-from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ScenarioBatch, collect_pending_paths, narrow_to_dirty, ChangedRun, CtestItem, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, run_batches_in_slots, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
+from assets.asset_guid import make_source_disk_path  # noqa: E402
+from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ScenarioBatch, collect_pending_paths, narrow_to_dirty, ChangedRun, CtestItem, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, list_passed_batch_scenarios, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, run_batches_in_slots, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
 from verify.affected_unit_tests import Reach  # noqa: E402
 from verify.history_store import QuarantineEntry, SCHEMA, compute_percentile, compute_stats, decide_flaky, find_flaky, ingest, make_ctest_exclude, parse_scenario_renames, read_parent_report, read_reports, record_stage, resolve_name  # noqa: E402
 
@@ -173,7 +174,7 @@ class VerifyHistoryTest(unittest.TestCase):
         [new_batch] = list_batch
         command = new_batch.command
         assert read_value(command, "scenario") == "dev/game/automation/g/new.scenario.xml" and read_value(command, "scenario-backends") == "all"
-        assert read_value(command, "scenario-backend-split") == "independent" and command.count("-scenario-keep-going") == 1, "체인의 백엔드 나누기를 지키고, 앞 것이 져도 뒤 것까지 돈다"
+        assert read_value(command, "scenario-backend-split") is None and command.count("-scenario-keep-going") == 1, "새 시나리오는 모든 백엔드가 묶음 전부를, 앞 것이 져도 뒤 것까지 돈다"
         assert "-scenario-record-missing-golden" in command and read_value(command, "scenario-report") == str(new_batch.folder / "report.json"), command
         assert any(run.command[0] == "ctest" and "^Scenario\\.g\\.sequence\\.pair$" in run.command and run.timeout_seconds == 600 for run in list_scenario_run), "쌍은 ctest 항목 그대로"
         assert new_batch.timeout_seconds == SINGLE_SCENARIO_TIMEOUT_SECONDS, "체인에서 꺼낸 하나"
@@ -332,6 +333,19 @@ class VerifyHistoryTest(unittest.TestCase):
             assert [(row.item, row.kind) for row in rows] == [("p/a.scenario.xml", ""), ("p/b.scenario.xml", "Crash"), ("p/c.scenario.xml", "")], rows
             assert "dx12" in rows[1].reason and "dx12" in rows[2].reason and "vk" in rows[2].reason, rows   # 줄의 백엔드는 부모가 적은 명령줄 이름이다
 
+            # 단계 보고가 모두 통과여도 백엔드 사이 기록이 다르면 그 시나리오가 진다(통과로 적으면 같은 sha 의 gpu-release 가 그 단계를 뺀다)
+            _, [mismatch], _ = make_scenario_runs([item], map_scenario, Path("B"), Path(temporary) / "mismatch", lambda path: "w", batch_size=3)
+            parent = _make_parent("p/a.scenario.xml,p/b.scenario.xml,p/c.scenario.xml", 10, [entry(backend, "passed", 0, mismatch.folder, "abc") for backend in ("dx12", "vk")])
+            parent["run"]["recordMismatches"] = ["p/b.scenario.xml: record #1 'frame 3 Score': dx12=1 vk=2"]
+            write_fixture_json(mismatch.folder / "report.json", parent)
+            for index, name in enumerate("abc"):
+                write_fixture_json(mismatch.folder / f"report.dx12.{index + 1}.json", stage(name, "DirectX12"))
+                write_fixture_json(mismatch.folder / f"report.vk.{index + 1}.json", stage(name, "Vulkan"))
+            mismatch.result = ProcessResult(return_code=10)
+            mismatch_rows = read_batch_rows(mismatch, lambda path: "w")
+            assert [(row.item, row.kind) for row in mismatch_rows] == [("p/a.scenario.xml", ""), ("p/b.scenario.xml", "RecordMismatch"), ("p/c.scenario.xml", "")], mismatch_rows
+            assert list_passed_batch_scenarios([mismatch], {id(mismatch): mismatch_rows}) == ["p/a.scenario.xml", "p/c.scenario.xml"]
+
             # 초기화에서 끝난 백엔드는 다시 돌지 않고 모든 단계를 그 까닭으로 적는다(벌칸 레이어가 열리지 않을 때 시나리오 수만큼 겹쳐 돌았다)
             _, [dead], _ = make_scenario_runs([item], map_scenario, Path("B"), Path(temporary) / "dead", lambda path: "w", batch_size=3)
             write_fixture_json(dead.folder / "report.json", _make_parent("p/a.scenario.xml,p/b.scenario.xml,p/c.scenario.xml", 1, [
@@ -361,6 +375,62 @@ class VerifyHistoryTest(unittest.TestCase):
             assert make_retry_batches(single) == [], "단계 보고 하나를 부모 보고로 읽다 멈추지 않는다"
             single_rows = read_batch_rows(single, lambda path: "w")
             assert [(row.item, row.kind) for row in single_rows] == [("p/a.scenario.xml", "")], "통과한 한 백엔드 체인을 '보고가 없다' 로 세지 않는다"
+
+    def test_changed_scenarios_keep_declared_split(self) -> None:
+        """바뀐 시나리오는 체인의 백엔드 나누기대로, 새것과 --full 은 모든 백엔드에서 돈다. 나눈 자식의 단계는 부모 보고가 적은 그 자식의 목록으로 읽는다."""
+        list_path = [f"dev/game/automation/p/{name}.scenario.xml" for name in "abcd"]
+        item = CtestItem("Scenario.s", ("App.exe", f"-scenario={','.join(list_path)}", "-scenario-backends=all", "-scenario-backend-split=independent", "-unattended"), "B/Bin", 900)
+        map_changed = {path: [ChangedFile("M", make_source_disk_path(path))] for path in list_path}
+        map_changed[list_path[1]] = [ChangedFile("A", make_source_disk_path(list_path[1]))]
+        map_changed[list_path[2]] = [ChangedFile("A", "Test/Integration/Scenario/Fixtures/golden/p/c.dx12.ppm")]   # 골든만 새것이면 바뀐 것이다
+
+        def make_batches(folder: Path, map_scenario: dict[str, list[ChangedFile]], every_backend: bool = False) -> list[ScenarioBatch]:
+            return make_scenario_runs([item], map_scenario, Path("B"), folder, lambda path: "w", batch_size=4, every_backend=every_backend)[1]
+
+        def list_split(list_batch: list[ScenarioBatch]) -> list[tuple[str | None, str | None]]:
+            return [(read_value(batch.command, "scenario"), read_value(batch.command, "scenario-backend-split")) for batch in list_batch]
+
+        list_batch = make_batches(Path("O"), map_changed)
+        assert list_split(list_batch) == [(list_path[1], None), (",".join([list_path[0], *list_path[2:]]), "independent")], list_split(list_batch)
+        assert len({batch.folder for batch in list_batch}) == 2, "묶음마다 제 폴더"
+        assert list_split(make_batches(Path("O"), map_changed, every_backend=True)) == [(",".join(list_path), None)], "--full 은 나누지 않는다"
+
+        def write_stage(path: Path, name: str, backend: str, result: str = "Passed") -> None:
+            write_fixture_json(path, make_scenario_report({"name": name, "backend": backend, "result": result, "startedAtUnixMs": 1, "failureKind": "", "step": "", "reason": ""}))
+
+        def make_entry(folder: Path, backend: str, result: str, exit_code: int, names: str) -> dict:
+            return {"name": backend, "result": result, "exitCode": exit_code, "log": "", "report": str(folder / f"report.{backend}.json") if names else "", "startedAtUnixMs": 1,
+                    "stages": [{"path": f"dev/game/automation/p/{name}.scenario.xml", "name": name} for name in names]}
+
+        map_known = {path: [ChangedFile("M", make_source_disk_path(path))] for path in list_path}
+        with tempfile.TemporaryDirectory() as temporary:
+            # a 는 네 백엔드에 달린 시나리오, b · c · d 는 하나씩. dx11 은 a 에서 죽어 b 를 못 돌았고 vk 는 d 하나만 졌다. gl 은 맡은 것이 없다
+            [batch] = make_batches(Path(temporary), map_known)
+            write_fixture_json(batch.folder / "report.json", _make_parent(",".join(list_path), 1, [
+                make_entry(batch.folder, "dx11", "crashed", -1073741819, "ab"), make_entry(batch.folder, "dx12", "passed", 0, "ac"),
+                make_entry(batch.folder, "vk", "failed", 10, "d"), make_entry(batch.folder, "gl", "skipped", 13, "")]))
+            write_stage(batch.folder / "report.dx12.1.json", "a", "DirectX12")
+            write_stage(batch.folder / "report.dx12.2.json", "c", "DirectX12")
+            write_stage(batch.folder / "report.vk.json", "d", "Vulkan", "Failed")   # 단계가 하나인 자식의 보고에는 번호가 없다
+            batch.result = ProcessResult(return_code=1)
+            [retry] = make_retry_batches(batch)
+            assert list_split([retry]) == [(list_path[1], None)] and read_value(retry.command, "scenario-backends") == "dx11", "죽은 자식이 맡았던 나머지만 그 백엔드에서"
+            write_fixture_json(retry.folder / "report.json", _make_parent(list_path[1], 0, [make_entry(retry.folder, "dx11", "passed", 0, "b")]))
+            write_stage(retry.folder / "report.dx11.json", "b", "DirectX11")
+            retry.result = ProcessResult(return_code=0)
+            batch.list_retry = [retry]
+            rows = read_batch_rows(batch, lambda path: "w")
+            assert [(row.item, bool(row.kind)) for row in rows] == [(list_path[0], True), (list_path[1], False), (list_path[2], False), (list_path[3], True)], rows
+            assert rows[1].reason == "통과 — dx11" and rows[2].reason == "통과 — dx12" and rows[0].kind == "Crash", rows
+
+            # 초기화에서 끝난 백엔드는 제가 맡은 시나리오만 진다
+            [dead] = make_batches(Path(temporary) / "dead", map_known)
+            write_fixture_json(dead.folder / "report.json", _make_parent(",".join(list_path), 1, [
+                make_entry(dead.folder, "dx12", "passed", 0, "ac"), make_entry(dead.folder, "vk", "initializationFailed", 17, "bd")]))
+            write_stage(dead.folder / "report.dx12.1.json", "a", "DirectX12")
+            write_stage(dead.folder / "report.dx12.2.json", "c", "DirectX12")
+            assert make_retry_batches(dead) == []
+            assert [row.kind for row in read_batch_rows(dead, lambda path: "w")] == ["", "Crash", "", "Crash"]
 
     def test_changed_batches_overlap_like_ctest(self) -> None:
         """슬롯이 남으면 다른 항목의 묶음이 겹치고, 같은 항목 · 혼자 도는 항목 · 슬롯이 모자란 것은 겹치지 않는다. 모두 한 번씩 돈다."""
@@ -397,7 +467,7 @@ class VerifyHistoryTest(unittest.TestCase):
         """백엔드 나누기를 지킨 묶음: 단계는 자식 목록의 자리가 아니라 부모 보고가 적은 경로로 찾고, 다시 돌기는 그 자식이 맡은 것만 돈다."""
         item = CtestItem("Scenario.c", ("App.exe", "-scenario=p/a.scenario.xml,p/b.scenario.xml,p/c.scenario.xml,p/d.scenario.xml", "-scenario-keep-going", "-scenario-backends=all",
                                         "-scenario-backend-split=independent"), "B/Bin", 1200)
-        changed = [ChangedFile("A", "Content/p/x.scenario.xml")]
+        changed = [ChangedFile("M", "Content/p/x.scenario.xml")]
 
         def entry(backend: str, result: str, exit_code: int, report_folder: Path, names: str) -> dict:
             return {"name": backend, "result": result, "exitCode": exit_code, "log": "", "report": str(report_folder / f"report.{backend}.json"), "startedAtUnixMs": 1,

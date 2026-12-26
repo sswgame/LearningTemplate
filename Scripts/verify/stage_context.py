@@ -124,7 +124,7 @@ class PreflightParams:
     dry_run: bool = False
     no_linux: bool = False
     record: bool = False   # --record
-    full: bool = False     # --full: 앞 실행의 진 기록을 잇지 않고 gpu-release 도 바뀐 것만 대신 Release ctest 전부를 돈다
+    full: bool = False     # --full: 앞 실행의 진 기록을 잇지 않고 gpu-release 는 Release ctest 전부, load 는 부하 항목 전부, changed 는 모두 네 백엔드에서 돈다
 
 
 class StageContext:

@@ -136,7 +136,7 @@ COMMANDS: dict[str, CommandEntry] = {
     "golden-review": CommandEntry("verify.golden_review", "진 골든의 옛 그림 · 새 그림 · 차이(×6)를 영역대로 잘라 5 줄씩 PNG 로 그린다(판정은 사람이, --old 는 다시 뜬 뒤 견주기)"),
     "hot-reload-debug-check": CommandEntry("verify.hot_reload_debug_check", "핫 리로드 디버그 확인 — 디버거(lldb)가 붙은 채 모듈을 다시 지어 올리고 중단점이 새 모듈에서 멈추는지 본다(--variant code · layout)"),
     "linux-verify": CommandEntry("verify.linux_verify", "Linux 빌드 · 체인 · 새니타이저 · 골든 입구(WSL 클론: setup · all · build · chain · stages · rerun · sanitize · goldens …, 서버 장비: server)"),
-    "load-budget": CommandEntry("verify.load_budget", "부하 측정 보고를 예산(Scripts/verify/LoadBudgets.json)과 견준다(check) · 여러 번 돌린 중앙값으로 빈 예산을 채운다(fill) · 긴 실행의 메모리를 본다(soak)"),
+    "load-budget": CommandEntry("verify.load_budget", "부하 측정 보고를 예산(Scripts/verify/LoadBudgets.json)과 견준다(check) · 여러 번 돌린 중앙값으로 빈 예산을 채운다(fill) · 사양 층의 품질과 메모리 상한으로 돌린다(profile) · 긴 실행의 메모리를 본다(soak)"),
     "merge-branch": CommandEntry("verify.merge_branch", "작업자 갈래를 하나씩 합치고 Release 증분 빌드 뒤 바뀐 테스트와 바뀐 소스를 포함하는 테스트를 돈다(@last · @since:<커밋> 은 빌드 · 테스트만)"),
     "preflight": CommandEntry("verify.preflight", "묶음 끝 검증(입구는 bash Scripts/verify/preflight.sh 하나) — 린트 · 빌드 · 단위 · 바뀐 것이 닿는 체인 · Linux, 끝 줄 WINDOWS_OK=<sha> · VERIFIED=<sha>(--from · --full · --no-linux · --record · --show · --dry-run)"),
     "regen-goldens": CommandEntry("verify.regen_goldens", "체인을 돌려 허용치를 넘은 골든의 .ppm 만 지우고 -scenario-record-missing-golden 으로 다시 뜬다(.golden.json 은 둔다)"),

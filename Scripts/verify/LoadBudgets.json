@@ -1,5 +1,5 @@
 {
-    "_comment": "부하 측정(ctest 라벨 load)의 예산 표와 문턱. 묶음 검증의 load 단계가 `py -3 -m Scripts load-budget check` 로 각 실행의 보고와 견준다(식은 Scripts/verify/load_budget.py). 문턱은 이 머리 칸에만 있다. _allowed: 칸마다 허용 = max(예산 × _ratio, 예산 + _margin). 시간 칸은 넘으면 두 번 더 돌려 중앙값으로 다시 보고, 할당 수 · 태그 최고치는 바로 진다. _scopeP50Milliseconds 는 시나리오가 `scope` 로 선언한 스코프, 구간(`_segments`)은 프레임 중앙값의 문턱을 쓴다. _growth: 이웃한 두 규모의 증가율. 시간은 큰 규모가 _minLargeMilliseconds · 작은 규모가 _minSmallMilliseconds 이상인 모든 스코프의 지수가 _maxTimeExponent 이하(4 배에 6.1 배, 한 번 잰 흔들림 p90 1.5 배를 덮고 제곱은 걸린다), 0.5 ms 아래는 캐시를 벗어나는 자리 · 병렬 문턱을 넘는 자리에서 일의 양이 같아도 튄다(첫 실측: 비동기 작업 Job.TextureStreaming.recordScreenSize 가 5000 개에 0.36 ms · 지수 1.38). _listWaitScope 는 일이 아니라 기다림이라 시간 증가율을 보지 않는 스코프다(RT.BeginFrame 은 GPU 가 프레임 자원을 놓기를 기다린다 - GPU 가 막히는 규모부터 0 에서 GPU 시간만큼 뛴다). 호출 수 · 프레임당 할당은 큰 규모가 _minLargeCount 이상일 때, 바이트 카운터(…Bytes)는 _minLargeBytes(업로드 할당 단위 64 KB) 이상일 때 _maxCountExponent 이하. 온라인 지연은 작은 규모의 _maxOnlineP95Ratio 배와 _minOnlineP95Milliseconds 가운데 큰 쪽까지. 200 ms 는 첫 실측(봇 400 의 p95: 한 채널에 모두 모인 채팅 52 ms · 친구 요청 142 ms)이 드는 값이고, 그 안의 퇴행은 규모마다의 예산 줄이 본다. _memorySlope: 측정 창을 열로 나눈 회차의 뒤 절반에서 태그가 회차마다 늘어도 되는 바이트 · 블록. 128 KB 는 스레드마다 처음 쓸 때 서는 큰 버퍼(길 찾기 질의 하나 173 KB, 스레드 수까지만 는다)가 뒤 절반에 두 번 서는 몫이고, 작은 블록의 누수는 블록 수가 잡는다(첫 실측). _slowScopeMilliseconds: 가장 작은 규모에서 이보다 긴 스코프를 표로 찍는다(판정 아님). _measuredOn: 값을 잰 (빌드, 플랫폼, RHI). 다른 조건의 보고와는 견주지 않는다. _scenarios: 시나리오 이름(온라인은 `online.<시나리오>`) → 규모 → 값. 통합이 `load-budget fill` 로 _fillRuns 번 잰 중앙값이고 손으로 고치지 않는다. 줄이 없으면 load 단계가 지고 `fill` 이 그 줄만 채운다. 뜻한 비용 증가면 그 시나리오의 줄을 지우고 fill 한다.",
+    "_comment": "부하 측정(ctest 라벨 load)의 예산 표와 문턱. 묶음 검증의 load 단계가 `py -3 -m Scripts load-budget check` 로 각 실행의 보고와 견준다(식은 Scripts/verify/load_budget.py). 문턱은 이 머리 칸에만 있다. _allowed: 칸마다 허용 = max(예산 × _ratio, 예산 + _margin). 시간 칸은 넘으면 두 번 더 돌려 중앙값으로 다시 보고, 할당 수 · 태그 최고치는 바로 진다. _scopeP50Milliseconds 는 시나리오가 `scope` 로 선언한 스코프, 구간(`_segments`)은 프레임 중앙값의 문턱을 쓴다. _growth: 이웃한 두 규모의 증가율. 시간은 큰 규모가 _minLargeMilliseconds · 작은 규모가 _minSmallMilliseconds 이상인 모든 스코프의 지수가 _maxTimeExponent 이하(4 배에 6.1 배, 한 번 잰 흔들림 p90 1.5 배를 덮고 제곱은 걸린다), 0.5 ms 아래는 캐시를 벗어나는 자리 · 병렬 문턱을 넘는 자리에서 일의 양이 같아도 튄다(첫 실측: 비동기 작업 Job.TextureStreaming.recordScreenSize 가 5000 개에 0.36 ms · 지수 1.38). _listWaitScope 는 일이 아니라 기다림이라 시간 증가율을 보지 않는 스코프다(RT.BeginFrame 은 GPU 가 프레임 자원을 놓기를 기다린다 - GPU 가 막히는 규모부터 0 에서 GPU 시간만큼 뛴다). 호출 수 · 프레임당 할당은 큰 규모가 _minLargeCount 이상일 때, 바이트 카운터(…Bytes)는 _minLargeBytes(업로드 할당 단위 64 KB) 이상일 때 _maxCountExponent 이하. 온라인 지연은 작은 규모의 _maxOnlineP95Ratio 배와 _minOnlineP95Milliseconds 가운데 큰 쪽까지. 200 ms 는 첫 실측(봇 400 의 p95: 한 채널에 모두 모인 채팅 52 ms · 친구 요청 142 ms)이 드는 값이고, 그 안의 퇴행은 규모마다의 예산 줄이 본다. _memorySlope: 측정 창을 열로 나눈 회차의 뒤 절반에서 태그가 회차마다 늘어도 되는 바이트 · 블록. 128 KB 는 스레드마다 처음 쓸 때 서는 큰 버퍼(길 찾기 질의 하나 173 KB, 스레드 수까지만 는다)가 뒤 절반에 두 번 서는 몫이고, 작은 블록의 누수는 블록 수가 잡는다(첫 실측). _slowScopeMilliseconds: 가장 작은 규모에서 이보다 긴 스코프를 표로 찍는다(판정 아님). _deviceProfiles: 사양 층(언리얼 디바이스 프로파일 · 유니티 품질 단계 자리)마다의 절대 상한. 실제 게임 규모인 가장 작은 규모만 본다. _qualityPreset 은 engine.settings.xml 의 품질 프리셋이고 그 파일의 자동 선택 줄(8 GB 는 low 나 medium, 16 GB 는 high)에 맞춘다. _minFramesPerSecond 는 창 전체의 평균. 끊김은 _hitchMilliseconds 와 (프레임 중앙값 × _hitchMedianRatio)를 모두 넘는 프레임이다. 절대 시간은 목표 주기의 두 배(30 fps 66.7 · 60 fps 33.3)이고, 비율만 쓰면 1 ms 장면의 2 ms 프레임도 걸린다. _maxHitchCount 는 창 하나에 허용하는 수로, 보고가 싣는 가장 긴 프레임 수(5)보다 작아야 한다. 메모리 상한은 _deviceMegabytes 에서 OS · 드라이버 · 다른 프로그램 몫 _systemReserveMegabytes 를 뺀 값이다(8 GB 기기는 5 GB). reference 는 묶음 검증을 도는 이 기계다. 목표는 60 fps 지만 cloth x16 이 48 fps 라(물리 18.9 ms) 지금은 30 이고, 그것을 고치면 60 으로 올린다. _measuredDeviceProfile: load 단계가 견주고 예산 줄을 잰 층. 다른 층은 `load-budget profile --profile <이름>` 이 프리셋과 메모리 상한을 걸고 돌린다. _measuredOn: 값을 잰 (빌드, 플랫폼, RHI). 다른 조건의 보고와는 견주지 않는다. _scenarios: 시나리오 이름(온라인은 `online.<시나리오>`) → 규모 → 값. 통합이 `load-budget fill` 로 _fillRuns 번 잰 중앙값이고 손으로 고치지 않는다. 줄이 없으면 load 단계가 지고 `fill` 이 그 줄만 채운다. 뜻한 비용 증가면 그 시나리오의 줄을 지우고 fill 한다.",
     "_allowed": {
         "_frameP50Milliseconds": {
             "_ratio": 1.15,
@@ -43,6 +43,34 @@
         "_maxBytesPerRound": 131072,
         "_maxBlocksPerRound": 10
     },
+    "_systemReserveMegabytes": 3072,
+    "_deviceProfiles": {
+        "minimum": {
+            "_qualityPreset": "low",
+            "_minFramesPerSecond": 30,
+            "_hitchMilliseconds": 66.7,
+            "_hitchMedianRatio": 1.5,
+            "_maxHitchCount": 0,
+            "_deviceMegabytes": 8192
+        },
+        "recommended": {
+            "_qualityPreset": "high",
+            "_minFramesPerSecond": 60,
+            "_hitchMilliseconds": 33.3,
+            "_hitchMedianRatio": 1.5,
+            "_maxHitchCount": 0,
+            "_deviceMegabytes": 16384
+        },
+        "reference": {
+            "_qualityPreset": "high",
+            "_minFramesPerSecond": 30,
+            "_hitchMilliseconds": 33.3,
+            "_hitchMedianRatio": 1.5,
+            "_maxHitchCount": 0,
+            "_deviceMegabytes": 32768
+        }
+    },
+    "_measuredDeviceProfile": "reference",
     "_slowScopeMilliseconds": 1.0,
     "_fillRuns": 3,
     "_measuredOn": [
