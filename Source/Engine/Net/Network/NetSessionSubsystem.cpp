@@ -1078,7 +1078,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::Traffic, const NetMessageContext& /*context*/, BitReader& /*body*/ )
+    NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::Traffic, const NetMessageContext& /*context*/, const NetTrafficBody& /*body*/ )
     {
         return NetHandleResult::Handled; // 마스크 밖이라 오지 않는다 — 부하 메시지는 받는 쪽 라우터가 버린다
     }

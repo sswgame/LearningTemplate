@@ -582,7 +582,7 @@ namespace sw
         NetHandleResult receive( NetSessionMessage::ServerTick, const NetMessageContext& context, const NetServerTickBody& body );
         NetHandleResult receive( NetSessionMessage::ShutdownNotification, const NetMessageContext& context, const NetShutdownNotification& body );
         NetHandleResult receive( NetSessionMessage::AssetDigest, const NetMessageContext& context, const NetAssetDigestBody& body );
-        NetHandleResult receive( NetSessionMessage::Traffic, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( NetSessionMessage::Traffic, const NetMessageContext& context, const NetTrafficBody& body );
         /** @brief 지난번 뒤에 바뀐 로드 축 조건 · 층 합성(`AssetComposition::collectTagDependentChanges`)을 한 줄씩 서버에 보냅니다(클라이언트). 접속 때는 번호를 0 으로 돌려 모두 보낸다. */
         void sendAssetDigest( int32 connectionID );
         /** @brief 합성 대조의 프레임 일입니다 — 클라이언트는 바뀐 줄을 보내고, 서버는 유예가 지나도 어긋난 연결을 끊는다. */
