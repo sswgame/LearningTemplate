@@ -225,7 +225,8 @@ namespace sw
         outTotalBytes = static_cast<uint64>( state.lTotalCount );
 
         // 요청 번호는 할당마다 하나씩 오른다. 새 블록의 번호가 곧 지금까지의 할당 수다(이 감시 값 하나가 더해진다).
-        void* pProbe = _malloc_dbg( 1, _NORMAL_BLOCK, __FILE__, __LINE__ );
+        const source_location location = source_location::current();
+        void*                 pProbe   = _malloc_dbg( 1, _NORMAL_BLOCK, location.file_name(), static_cast<int32>( location.line() ) );
         if ( pProbe == nullptr )
             return false;
         LONG       requestNumber{ 0 }; // _CrtIsMemoryBlock 이 long* 을 받는다(Windows 분기만)

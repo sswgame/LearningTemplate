@@ -48,7 +48,7 @@ namespace sw
     class SQLDriverRegistration
     {
     public:
-        explicit SQLDriverRegistration( ISQLDriver& driver, SourceLocation site = SourceLocation::current() )
+        explicit SQLDriverRegistration( ISQLDriver& driver, source_location site = source_location::current() )
             : _entry{ &driver }
             , _autoRegister{ &_entry, &SQLDriverRegistry::subscribeEntry, site }
         {
@@ -71,7 +71,7 @@ namespace sw
     class OwnedSQLDriverRegistration
     {
     public:
-        explicit OwnedSQLDriverRegistration( SourceLocation site = SourceLocation::current() )
+        explicit OwnedSQLDriverRegistration( source_location site = source_location::current() )
             : _driver{}
             , _registration{ _driver, site }
         {
