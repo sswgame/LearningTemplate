@@ -675,7 +675,7 @@ namespace sw
         {
             _bRenderPaused = SW_TRUE;
             // 플랫폼 이벤트 루프가 메시지를 기다리므로 여기서 잠들지 않는다. 웹은 숨은 탭의 프레임 콜백이 멈추고, Android 는 ALooper 에서 명령을 기다린다.
-            _pWindow->waitForMessages( kPausedWaitMilliseconds );
+            _pWindow->waitForMessages( ScopedMemoryTag{ MemoryTag::EngineMisc }, kPausedWaitMilliseconds );
             return true;
         }
         // 멈춘 동안 흐른 실제 시간을 한 프레임의 델타로 받지 않는다.

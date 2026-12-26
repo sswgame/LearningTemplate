@@ -59,12 +59,12 @@ namespace sw
             _frameRateLimit = gv_backgroundFrameRate;
     }
 
-    void FramePacer::endFrame( const ScopedMemoryTag& /*memoryScope*/, GenericWindow& window ) const
+    void FramePacer::endFrame( const ScopedMemoryTag& memoryScope, GenericWindow& window ) const
     {
         if ( _state == FramePacingState::Minimized )
-            window.waitForMessages( kMinimizedWakeMilliseconds );
+            window.waitForMessages( memoryScope, kMinimizedWakeMilliseconds );
         else if ( _state == FramePacingState::EditorIdle )
-            window.waitForMessages( kEditorIdleWakeMilliseconds );
+            window.waitForMessages( memoryScope, kEditorIdleWakeMilliseconds );
         else // 기다리는 방법은 창이 정한다 — 전속 상태도 마감(= 시작)을 알려 웹이 미뤄 둔 프레임 콜백을 되돌린다
             window.waitForNextFrame( _frameStart, computeBackgroundDeadline( _frameStart, _frameRateLimit ) );
     }

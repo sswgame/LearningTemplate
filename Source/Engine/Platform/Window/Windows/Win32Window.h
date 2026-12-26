@@ -47,7 +47,7 @@ namespace sw
         /** @brief Windows 메시지 큐(PeekMessage)를 처리합니다. */
         bool processMessages( const ScopedMemoryTag& memoryScope ) override;
         /** @brief `MsgWaitForMultipleObjects` 로 메시지가 올 때까지 잡니다. */
-        void waitForMessages( uint32 timeoutMilliseconds ) override;
+        void waitForMessages( const ScopedMemoryTag& memoryScope, uint32 timeoutMilliseconds ) override;
         /** @brief 핸들은 HWND 입니다. */
         NativeSurfaceKind getSurfaceKind() const override { return NativeSurfaceKind::Win32; }
 

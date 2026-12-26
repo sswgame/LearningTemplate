@@ -315,7 +315,7 @@ namespace sw
         return CallbackInputWindow::processMessages( memoryScope );
     }
 
-    void AndroidWindow::waitForMessages( uint32 timeoutMilliseconds )
+    void AndroidWindow::waitForMessages( const ScopedMemoryTag& /*memoryScope*/, uint32 timeoutMilliseconds )
     {
         if ( AndroidWindowInternal::pollLooper( static_cast<int32>( timeoutMilliseconds ) ) == false )
             forceClose();

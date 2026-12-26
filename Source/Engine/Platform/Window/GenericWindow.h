@@ -158,7 +158,7 @@ namespace sw
          * @brief 창 메시지가 오거나 @p timeoutMilliseconds 가 지날 때까지 이 스레드를 재웁니다. 메시지를 꺼내지는 않는다(다음 `processMessages` 가 처리한다).
          * @details 최소화된 동안 앱 루프가 헛돌지 않게 `FramePacer` 가 부른다(Win32 `MsgWaitForMultipleObjects`, X11 · Wayland 는 연결 소켓의 `poll`).
          */
-        virtual void waitForMessages( uint32 timeoutMilliseconds ) = 0;
+        virtual void waitForMessages( const ScopedMemoryTag& memoryScope, uint32 timeoutMilliseconds ) = 0;
 
         /**
          * @brief 다음 프레임을 @p deadline(`MonotonicClock` 시각)까지 미룹니다. `FramePacer::endFrame` 이 전속 · 배경 프레임마다 부른다 — 기다릴 것이 없으면 마감이 @p frameStart 와 같다.

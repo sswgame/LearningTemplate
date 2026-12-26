@@ -43,7 +43,7 @@ namespace
         {
         }
 
-        void waitForMessages( uint32 /*timeoutMilliseconds*/ ) override { ++_messageWaitCount; }
+        void waitForMessages( const ScopedMemoryTag& /*memoryScope*/, uint32 /*timeoutMilliseconds*/ ) override { ++_messageWaitCount; }
         void waitForNextFrame( MonotonicNanoseconds frameStart, MonotonicNanoseconds deadline ) override
         {
             ++_frameWaitCount;

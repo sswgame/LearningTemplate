@@ -1357,7 +1357,7 @@ namespace sw
         return _bShouldClose == SW_FALSE;
     }
 
-    void WaylandWindow::waitForMessages( uint32 timeoutMilliseconds )
+    void WaylandWindow::waitForMessages( const ScopedMemoryTag& /*memoryScope*/, uint32 timeoutMilliseconds )
     {
         State& state = *_pState;
         if ( state._pDisplay == nullptr )

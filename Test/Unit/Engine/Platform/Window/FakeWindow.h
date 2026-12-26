@@ -29,7 +29,7 @@ namespace sw
         bool initializeWindow( const utf8* /*pTitle*/, uint32 /*width*/, uint32 /*height*/ ) override { return true; }
         void destroy() override {}
         bool processMessages( const ScopedMemoryTag& /*memoryScope*/ ) override { return true; }
-        void waitForMessages( uint32 /*timeoutMilliseconds*/ ) override {}
+        void waitForMessages( const ScopedMemoryTag& /*memoryScope*/, uint32 /*timeoutMilliseconds*/ ) override {}
         bool tryGetFrameExtents( WindowFrameExtents& outExtents ) const override
         {
             outExtents = WindowFrameExtents{};
