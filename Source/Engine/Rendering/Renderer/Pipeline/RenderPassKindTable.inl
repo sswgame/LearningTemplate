@@ -259,6 +259,7 @@ namespace sw
                     .blend( RenderPassBlend::Straight )
                     .flags( Flag::kDepthTest | Flag::kDrawsTransparentBatch | Flag::kMaterialFixedState | Flag::kMaterialBlend | kSceneColorPassFlags ),
                 // 누적식이 곧 블렌드라 머티리얼이 블렌드 · 깊이 쓰기를 덮지 못한다(kMaterialFixedState · kMaterialBlend 없음). 정렬 반투명이 빼는 배치라 보기 모드를 받는다(값 보기에서도 이 패스가 그린다).
+                // 무게의 거리 · 상한은 XML 퍼뮤테이션이 준다(kRequiresPassDesc — 이 패스가 없는 파이프라인은 PSO 도 쿠킹 요청도 없다).
                 Row( RenderPassKind::WeightedTransparent )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderForwardLit )
@@ -266,7 +267,7 @@ namespace sw
                     .requiredMaterialDefine( kMaterialOrderIndependentDefine )
                     .colorTargets( 2 )
                     .blend( RenderPassBlend::Straight )
-                    .flags( Flag::kDepthTest | Flag::kDrawsTransparentBatch | kSceneColorPassFlags ),
+                    .flags( Flag::kDepthTest | Flag::kDrawsTransparentBatch | Flag::kRequiresPassDesc | kSceneColorPassFlags ),
                 // 꺼지면(후처리를 끈 뷰 · 품질) 기록하지 않고 출력이 없다 — 읽는 쪽은 AO 역할을 바인딩하지 않아 가림 없음(1)이다(kOmittedWhenOff).
                 // G버퍼 노멀은 선택이다. 포워드는 노멀을 깊이에서 복원한다(kAmbientOcclusionNormalFromDepthDefine, 로드 검증이 둘 중 하나만 받는다).
                 Row( RenderPassKind::SSAO )
@@ -558,7 +559,7 @@ namespace sw
                 Row( RenderPassKind::VolumetricFog )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderVolumetricFog )
-                    .contract( makeContract( {}, { Role::ShadowMap } ) )
+                    .contract( makeContract( {}, { Role::ShadowMap, Role::ShadowMoment } ) )
                     .historyRole( Role::GBufferAlbedo )
                     .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed ),
                 // 주입과 같은 조건으로 돈다(읽는 안개 패스가 없거나 주입이 빠지면 함께 빠진다).

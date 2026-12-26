@@ -639,6 +639,7 @@
 		                     _bEnableDepthWrite="false">
 			<_listInput>
 				<item>ShadowMap</item>
+				<item>ShadowMoment</item>
 			</_listInput>
 			<_listOutput>
 				<item>FogFroxels</item>
