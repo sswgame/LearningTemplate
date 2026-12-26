@@ -235,14 +235,15 @@ class ServerUnitJob(CpuFailedTestsJob):
 
 class ExtensionTestsJob(Job):
     """도구 테스트. 실행 인자 GUI(VS Code 확장 Tools/launch-args, 확장이라 JS 다)가 Source 의 매크로 · 인자 표를 읽어서 엔진 쪽 이름 · 형식이 바뀌면 깨진다
-    (어디서도 돌지 않아 오래 깨져 있었다, 2026-11-08). 확장 도구가 VS Code 안의 Node 로 돌리므로 따로 깐 node 가 필요 없다. 주석 접기 확장(Tools/comment-fold)도 함께 돈다."""
+    (어디서도 돌지 않아 오래 깨져 있었다, 2026-11-08). 확장 도구가 VS Code 안의 Node 로 돌리므로 따로 깐 node 가 필요 없다. 주석 접기 확장(Tools/comment-fold)과
+    GUID 보기 확장(Tools/asset-guid, 저장소의 `.meta` 전부를 푼다)도 함께 돈다."""
 
     name = "extension tests"
     record = "extensions"
 
     def run(self, shell: StageContext) -> bool:
         shell.announce(self.name)
-        code = shell.run(["py", "-3", "-m", "Scripts", "vscode-extension", "test", "Tools/launch-args", "Tools/comment-fold"], f"{LOG_FOLDER}/extensions.log")
+        code = shell.run(["py", "-3", "-m", "Scripts", "vscode-extension", "test", "Tools/launch-args", "Tools/comment-fold", "Tools/asset-guid"], f"{LOG_FOLDER}/extensions.log")
         shell.show_matches(f"{LOG_FOLDER}/extensions.log", r"^(\[unit\]|ℹ (pass|fail))")
         if code != 0:
             shell.write_line(f"extension tests exit={code}")
