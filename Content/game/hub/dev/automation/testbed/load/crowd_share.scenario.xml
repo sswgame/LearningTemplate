@@ -14,6 +14,9 @@
 	<WaitUntil watch="Animation.CrowdSharedMeshes" atLeast="2" timeoutFrames="600"/>
 	<!-- 측정하는 동안 프레임마다 하나를 지우고 새로 만든다. 끄고 나면 개체 수가 돌아와야 한다 -->
 	<Store watch="Scene.ObjectCount" as="objectsWarm"/>
+	<!-- 모두 한 번 새로 만든 뒤에 잰다. 처음 만든 것과 다시 만든 것의 블록 수가 달라, 바퀴 도중에 재면 누수처럼 는다 -->
+	<Variable name="gv_stressTestSpawnChurn" value="10"/>
+	<AdvanceSimulation frames="110" render="true"/>
 	<Variable name="gv_stressTestSpawnChurn" value="1"/>
 	<BeginLoadWindow/>
 	<AdvanceSimulation frames="960" render="true"/>

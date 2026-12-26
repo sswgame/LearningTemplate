@@ -73,8 +73,13 @@ namespace sw
             uint32 _overTwoAndHalfMedian{ 0 }; ///< 칸 아래 끝이 중앙 간격의 2.5 배 이상인 프레임 수
         };
 
-        /** @brief 측정 창을 나누는 메모리 회차 수입니다. 첫 회차를 버리고(캐시 · 풀이 찬다) 아홉 점에 기울기를 맞춘다. */
+        /** @brief 측정 창을 나누는 메모리 회차 수입니다. */
         static constexpr uint32 kMemoryRoundCount = 10;
+        /**
+         * @brief 기울기에서 버리는 앞 회차 수입니다. 창의 앞 절반은 캐시 · 풀 · 개체마다의 버퍼가 차는 동안이고, 누수는 뒤 절반에서도 같은 만큼 는다.
+         * @details 하나만 버리면 군중 200 명을 한 바퀴 새로 만드는 데 두 회차가 넘게 걸려 고른 채움이 누수로 보인다(locomotion_2d 는 열 배 긴 창에서 평평하다).
+         */
+        static constexpr uint32 kMemoryWarmupRoundCount = kMemoryRoundCount / 2;
         /** @brief GPU 자원의 메모리 줄 이름입니다(CPU 태그 이름과 겹치지 않는다). */
         static constexpr const utf8* kGPUMemoryTagName = "GPU";
 

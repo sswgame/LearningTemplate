@@ -47,6 +47,9 @@ GPU_TAG = "GPU"                         # `RHIMemoryTracker` 의 줄(엔진 설�
 LAST_FAILED_LOG = Path("Testing/Temporary/LastTestsFailed.log")   # ctest 가 진 항목을 `번호:이름` 으로 적는 파일
 ONLINE_TEST = re.compile(rf"^{re.escape(ONLINE_TEST_PREFIX)}(.+)\.x(\d+)$")
 MIN_GROWTH_COUNT = 1.0                  # 증가율에서 작은 규모의 수가 0 에 가까울 때 쓰는 값(지수를 작게 잡는 쪽이다)
+# 카운터 이름 끝의 단위. 합이 호출 수가 아니므로 수의 증가율로 보지 않는다 — 시간 합은 스레드가 겹칠수록 부풀어 벽시계 스코프가 대신 보고, 바이트는 제 하한(`_minLargeBytes`)으로 본다.
+TIME_COUNTER_SUFFIXES = ("Nanos", "Micros")
+BYTE_COUNTER_SUFFIX = "Bytes"
 MAX_SHOWN_ROWS = 10
 Sample = TypeVar("Sample")
 Measured = Mapping[str, Mapping[int, Sequence[Sample]]]   # 이름 → 규모 → 보고(오래된 차례)
@@ -152,19 +155,22 @@ def _find_growth_problems(scenario: LoadScenario, medians: Mapping[int, LoadSamp
         subject = f"{scenario.name} x{small_scale}→x{large_scale}"
         tests = (scenario.make_test_name(small_scale), scenario.make_test_name(large_scale))
         max_time, max_count, min_count = (limits.get_growth(name) for name in ("_maxTimeExponent", "_maxCountExponent", "_minLargeCount"))
-        list_count = [("프레임당 할당", small.allocations_per_frame, large.allocations_per_frame)]
+        list_count = [("프레임당 할당", small.allocations_per_frame, large.allocations_per_frame, min_count)]
         for name, scope in large.scopes.items():
             before = small.scopes.get(name)
             if before is None:
                 continue
-            list_count.append((f"{name} 호출", before.calls_per_frame, scope.calls_per_frame))
-            if scope.p50_ms < limits.get_growth("_minLargeMilliseconds") or before.p50_ms < limits.get_growth("_minSmallMilliseconds"):
+            if name.endswith(BYTE_COUNTER_SUFFIX):
+                list_count.append((f"{name} 바이트", before.calls_per_frame, scope.calls_per_frame, limits.get_growth("_minLargeBytes")))
+            elif not name.endswith(TIME_COUNTER_SUFFIXES):
+                list_count.append((f"{name} 호출", before.calls_per_frame, scope.calls_per_frame, min_count))
+            if name in limits.table["_growth"]["_listWaitScope"] or scope.p50_ms < limits.get_growth("_minLargeMilliseconds") or before.p50_ms < limits.get_growth("_minSmallMilliseconds"):
                 continue
             exponent = _compute_exponent(before.p50_ms, scope.p50_ms, small_scale, large_scale)
             if exponent > max_time:
                 list_problem.append(Problem(subject, f"{name} 시간이 규모의 {exponent:.2f} 제곱으로 는다({before.p50_ms:.2f} → {scope.p50_ms:.2f} ms, 허용 {max_time:g})", tests))
-        for label, before_count, count in list_count:
-            if count < min_count:
+        for label, before_count, count, least in list_count:
+            if count < least:
                 continue
             exponent = _compute_exponent(max(before_count, MIN_GROWTH_COUNT), count, small_scale, large_scale)
             if exponent > max_count:

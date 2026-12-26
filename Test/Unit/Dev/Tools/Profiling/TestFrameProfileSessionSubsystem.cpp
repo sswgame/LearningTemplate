@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -109,8 +111,10 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, MemoryCurveSeparatesLeaksFromChu
     using namespace sw;
     FrameProfileSessionSubsystem::MemoryCurve leakCurve;
     FrameProfileSessionSubsystem::MemoryCurve churnCurve;
+    FrameProfileSessionSubsystem::MemoryCurve fillCurve; // 앞 절반에서만 차는 풀
     for ( uint32 round = 0; round < FrameProfileSessionSubsystem::kMemoryRoundCount; ++round )
     {
+        fillCurve.record( round, LeakCurvePoint{ MathUtil::min( round, FrameProfileSessionSubsystem::kMemoryWarmupRoundCount ) * 1000u, 1u } );
         const uint64 warmBytes = round == 0 ? 500u : 5000u; // 첫 회차에는 캐시가 아직 비어 있다
         for ( uint64 frame = 0; frame < 4; ++frame )
         {
@@ -130,6 +134,11 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, MemoryCurveSeparatesLeaksFromChu
     churnCurve.writeTo( churnRow );
     SW_EXPECT_EQUAL( int64( 0 ), churnRow._slopeBytesPerRound );
     SW_EXPECT_EQUAL( int64( 0 ), churnRow._slopeBlocksPerRound );
+
+    FrameProfileMemoryTag fillRow;
+    fillCurve.writeTo( fillRow );
+    SW_EXPECT_EQUAL( int64( 0 ), fillRow._slopeBytesPerRound );
+    SW_EXPECT_EQUAL( int64( 5000 ), fillRow._liveBytesLast );
 
     FrameProfileMemoryTag untouched;
     FrameProfileSessionSubsystem::MemoryCurve{}.writeTo( untouched );

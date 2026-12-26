@@ -375,7 +375,9 @@ namespace sw
     {
         if ( _listRound.empty() )
             return;
-        const LeakCurveResult slope = LeakCurveCriteria{}.evaluate( _listRound ); // 평평한지의 판정은 읽는 쪽(예산 대조)이 제 문턱으로 한다
+        LeakCurveCriteria criteria;
+        criteria._warmupRounds      = kMemoryWarmupRoundCount;
+        const LeakCurveResult slope = criteria.evaluate( _listRound ); // 평평한지의 판정은 읽는 쪽(예산 대조)이 제 문턱으로 한다
         outRow._liveBytesFirst      = static_cast<int64>( _listRound.front()._bytes );
         outRow._liveBytesLast       = static_cast<int64>( _listRound.back()._bytes );
         outRow._slopeBytesPerRound  = MathUtil::roundToIntClamped<int64>( slope._slopeBytesPerRound );

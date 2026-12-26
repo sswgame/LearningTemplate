@@ -45,7 +45,7 @@ HEADER = {
     "_allowed": {"_frameP50Milliseconds": {"_ratio": 1.15, "_margin": 0.5}, "_scopeP50Milliseconds": {"_ratio": 1.3, "_margin": 0.2},
                  "_p95FrameMilliseconds": {"_ratio": 1.5, "_margin": 2.0}, "_allocationsPerFrame": {"_ratio": 1.1, "_margin": 2.0},
                  "_peakMegabytes": {"_ratio": 1.1, "_margin": 2.0}, "_onlineP95Milliseconds": {"_ratio": 1.5, "_margin": 5.0}},
-    "_growth": {"_maxTimeExponent": 1.3, "_minLargeMilliseconds": 0.2, "_minSmallMilliseconds": 0.02, "_maxCountExponent": 1.1, "_minLargeCount": 10.0,
+    "_growth": {"_maxTimeExponent": 1.3, "_minLargeMilliseconds": 0.2, "_listWaitScope": ["RT.wait"], "_minSmallMilliseconds": 0.02, "_maxCountExponent": 1.1, "_minLargeCount": 10.0, "_minLargeBytes": 65536,
                 "_maxOnlineP95Ratio": 3.0, "_minOnlineP95Milliseconds": 50.0},
     "_memorySlope": {"_maxBytesPerRound": 28672, "_maxBlocksPerRound": 10},
     "_slowScopeMilliseconds": 1.0, "_fillRuns": 3,
@@ -169,6 +169,8 @@ class SampleProblemTest(unittest.TestCase):
         self.assertEqual(self.find(_make_sample(scope=1.0), _make_sample(scope=6.2)), [("x50→x200", SCOPE, (SMALL_TEST, LARGE_TEST))])
         self.assertEqual(self.find(_make_sample(scope=0.01), _make_sample(scope=0.19)), [], "큰 규모에서도 작은 스코프는 보지 않는다")
         self.assertEqual(self.find(_make_sample(scope=0.019), _make_sample(scope=1.0)), [], "작은 규모의 값이 눈금 아래면 지수를 믿을 수 없다")
+        small, large = (dataclasses.replace(_make_sample(), scopes={**_make_sample().scopes, "RT.wait": ScopeSample(time, 1.0)}) for time in (0.05, 1.44))
+        self.assertEqual(self.find(small, large), [], "GPU 를 기다리는 스코프는 일이 아니다")
 
     def test_count_growth_fails_without_rerun(self) -> None:
         """호출 수 · 할당 수는 실행마다 같다. 4 배에 4.6 배(지수 1.1)까지다."""
@@ -176,6 +178,15 @@ class SampleProblemTest(unittest.TestCase):
         self.assertEqual(self.find(_make_sample(calls=50), _make_sample(calls=231)), [("x50→x200", SCOPE, ())])
         self.assertEqual(self.find(_make_sample(allocations=100), _make_sample(allocations=461)), [("x50→x200", "프레임당", ())])
         self.assertEqual(self.find(_make_sample(calls=0), _make_sample(calls=9)), [], "큰 규모에서 프레임당 10 회 아래는 보지 않는다")
+
+    def test_unit_counters_are_not_call_counts(self) -> None:
+        """이름이 단위로 끝나는 카운터의 합은 호출 수가 아니다. 시간 합은 보지 않고, 바이트는 64 KB 부터 본다."""
+        def make(name: str, calls: float) -> LoadSample:
+            sample = _make_sample()
+            return dataclasses.replace(sample, scopes={**sample.scopes, name: ScopeSample(0.0, calls)})
+        self.assertEqual(self.find(make("GT.phaseNanos", 100), make("GT.phaseNanos", 900000)), [])
+        self.assertEqual(self.find(make("RT.uploadedBytes", 7), make("RT.uploadedBytes", 892)), [], "업로드 할당 단위 아래")
+        self.assertEqual(self.find(make("RT.uploadedBytes", 1000), make("RT.uploadedBytes", 70000)), [("x50→x200", "RT.uploadedBytes", ())])
 
 
 class OnlineTest(unittest.TestCase):

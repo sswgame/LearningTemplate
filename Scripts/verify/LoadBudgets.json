@@ -1,5 +1,5 @@
 {
-    "_comment": "부하 측정(ctest 라벨 load)의 예산 표와 문턱. 묶음 검증의 load 단계가 `py -3 -m Scripts load-budget check` 로 각 실행의 보고와 견준다(식은 Scripts/verify/load_budget.py). 문턱은 이 머리 칸에만 있다. _allowed: 칸마다 허용 = max(예산 × _ratio, 예산 + _margin). 시간 칸은 넘으면 두 번 더 돌려 중앙값으로 다시 보고, 할당 수 · 태그 최고치는 바로 진다. _scopeP50Milliseconds 는 시나리오가 `scope` 로 선언한 스코프, 구간(`_segments`)은 프레임 중앙값의 문턱을 쓴다. _growth: 이웃한 두 규모의 증가율. 시간은 큰 규모가 _minLargeMilliseconds · 작은 규모가 _minSmallMilliseconds 이상인 모든 스코프의 지수가 _maxTimeExponent 이하(4 배에 6.1 배, 한 번 잰 흔들림 p90 1.5 배를 덮고 제곱은 걸린다), 호출 수 · 프레임당 할당은 큰 규모가 _minLargeCount 이상일 때 _maxCountExponent 이하. 온라인 지연은 작은 규모의 _maxOnlineP95Ratio 배와 _minOnlineP95Milliseconds 가운데 큰 쪽까지. _memorySlope: 측정 창을 열로 나눈 회차마다 태그가 늘어도 되는 바이트 · 블록. _memorySlope 와 온라인 문턱은 아직 실측으로 정하지 않은 초기값이다. _slowScopeMilliseconds: 가장 작은 규모에서 이보다 긴 스코프를 표로 찍는다(판정 아님). _measuredOn: 값을 잰 (빌드, 플랫폼, RHI). 다른 조건의 보고와는 견주지 않는다. _scenarios: 시나리오 이름(온라인은 `online.<시나리오>`) → 규모 → 값. 통합이 `load-budget fill` 로 _fillRuns 번 잰 중앙값이고 손으로 고치지 않는다. 줄이 없으면 load 단계가 지고 `fill` 이 그 줄만 채운다. 뜻한 비용 증가면 그 시나리오의 줄을 지우고 fill 한다.",
+    "_comment": "부하 측정(ctest 라벨 load)의 예산 표와 문턱. 묶음 검증의 load 단계가 `py -3 -m Scripts load-budget check` 로 각 실행의 보고와 견준다(식은 Scripts/verify/load_budget.py). 문턱은 이 머리 칸에만 있다. _allowed: 칸마다 허용 = max(예산 × _ratio, 예산 + _margin). 시간 칸은 넘으면 두 번 더 돌려 중앙값으로 다시 보고, 할당 수 · 태그 최고치는 바로 진다. _scopeP50Milliseconds 는 시나리오가 `scope` 로 선언한 스코프, 구간(`_segments`)은 프레임 중앙값의 문턱을 쓴다. _growth: 이웃한 두 규모의 증가율. 시간은 큰 규모가 _minLargeMilliseconds · 작은 규모가 _minSmallMilliseconds 이상인 모든 스코프의 지수가 _maxTimeExponent 이하(4 배에 6.1 배, 한 번 잰 흔들림 p90 1.5 배를 덮고 제곱은 걸린다), 0.5 ms 아래는 캐시를 벗어나는 자리 · 병렬 문턱을 넘는 자리에서 일의 양이 같아도 튄다(첫 실측: 비동기 작업 Job.TextureStreaming.recordScreenSize 가 5000 개에 0.36 ms · 지수 1.38). _listWaitScope 는 일이 아니라 기다림이라 시간 증가율을 보지 않는 스코프다(RT.BeginFrame 은 GPU 가 프레임 자원을 놓기를 기다린다 - GPU 가 막히는 규모부터 0 에서 GPU 시간만큼 뛴다). 호출 수 · 프레임당 할당은 큰 규모가 _minLargeCount 이상일 때, 바이트 카운터(…Bytes)는 _minLargeBytes(업로드 할당 단위 64 KB) 이상일 때 _maxCountExponent 이하. 온라인 지연은 작은 규모의 _maxOnlineP95Ratio 배와 _minOnlineP95Milliseconds 가운데 큰 쪽까지. 200 ms 는 첫 실측(봇 400 의 p95: 한 채널에 모두 모인 채팅 52 ms · 친구 요청 142 ms)이 드는 값이고, 그 안의 퇴행은 규모마다의 예산 줄이 본다. _memorySlope: 측정 창을 열로 나눈 회차의 뒤 절반에서 태그가 회차마다 늘어도 되는 바이트 · 블록. 128 KB 는 스레드마다 처음 쓸 때 서는 큰 버퍼(길 찾기 질의 하나 173 KB, 스레드 수까지만 는다)가 뒤 절반에 두 번 서는 몫이고, 작은 블록의 누수는 블록 수가 잡는다(첫 실측). _slowScopeMilliseconds: 가장 작은 규모에서 이보다 긴 스코프를 표로 찍는다(판정 아님). _measuredOn: 값을 잰 (빌드, 플랫폼, RHI). 다른 조건의 보고와는 견주지 않는다. _scenarios: 시나리오 이름(온라인은 `online.<시나리오>`) → 규모 → 값. 통합이 `load-budget fill` 로 _fillRuns 번 잰 중앙값이고 손으로 고치지 않는다. 줄이 없으면 load 단계가 지고 `fill` 이 그 줄만 채운다. 뜻한 비용 증가면 그 시나리오의 줄을 지우고 fill 한다.",
     "_allowed": {
         "_frameP50Milliseconds": {
             "_ratio": 1.15,
@@ -28,15 +28,19 @@
     },
     "_growth": {
         "_maxTimeExponent": 1.3,
-        "_minLargeMilliseconds": 0.2,
+        "_minLargeMilliseconds": 0.5,
         "_minSmallMilliseconds": 0.02,
         "_maxCountExponent": 1.1,
         "_minLargeCount": 10.0,
+        "_minLargeBytes": 65536,
+        "_listWaitScope": [
+            "RT.BeginFrame"
+        ],
         "_maxOnlineP95Ratio": 3.0,
-        "_minOnlineP95Milliseconds": 50.0
+        "_minOnlineP95Milliseconds": 200.0
     },
     "_memorySlope": {
-        "_maxBytesPerRound": 28672,
+        "_maxBytesPerRound": 131072,
         "_maxBlocksPerRound": 10
     },
     "_slowScopeMilliseconds": 1.0,
@@ -47,35 +51,1749 @@
         "Direct3D 12"
     ],
     "_scenarios": {
-        "editor.load.hierarchy": null,
-        "editor.load.net_simulation": null,
-        "editor.load.panels": null,
-        "editor.load.panels_documents": null,
-        "editor.load.panels_play": null,
-        "editor.load.panels_tools": null,
-        "editor.load.startup_time": null,
-        "game.testbed.load.appearance_churn": null,
-        "game.testbed.load.benchmark": null,
-        "game.testbed.load.character_move": null,
-        "game.testbed.load.characters": null,
-        "game.testbed.load.housing_bulk": null,
-        "game.testbed.load.instance_churn": null,
-        "game.testbed.load.kit_round": null,
-        "game.testbed.load.kit_round_action": null,
-        "game.testbed.load.kit_round_story": null,
-        "game.testbed.load.kit_round_strategy": null,
-        "game.testbed.load.locomotion_2d": null,
-        "game.testbed.load.material_instances": null,
-        "game.testbed.load.material_params": null,
-        "game.testbed.load.material_permutation": null,
-        "game.testbed.load.material_swap": null,
-        "game.testbed.load.nav_crowd": null,
-        "game.testbed.load.nav_path_budget": null,
-        "game.testbed.load.online_services": null,
-        "game.star_skirmish.load.star_skirmish_ai_skirmish": null,
-        "game.testbed.load.streaming_cells": null,
-        "game.testbed.load.townsfolk": null,
-        "game.testbed.load.ui_screens": null,
-        "game.testbed.load.ui_widgets": null
+        "editor.load.hierarchy": {
+            "5": {
+                "_frameP50Milliseconds": 1.85,
+                "_p95FrameMilliseconds": 2.35,
+                "_allocationsPerFrame": 129.8,
+                "_scopes": {
+                    "GT.Editor.panel.hierarchy": 0.18,
+                    "GT.Editor.hierarchy.gather": 0.04
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 245.0,
+                    "Mesh": 1.8,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 1.7,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 20.9
+                }
+            },
+            "20": {
+                "_frameP50Milliseconds": 1.75,
+                "_p95FrameMilliseconds": 2.35,
+                "_allocationsPerFrame": 129.9,
+                "_scopes": {
+                    "GT.Editor.panel.hierarchy": 0.163,
+                    "GT.Editor.hierarchy.gather": 0.036
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 246.8,
+                    "Mesh": 1.8,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 3.3,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 20.9
+                }
+            }
+        },
+        "editor.load.net_simulation": {
+            "1": {
+                "_frameP50Milliseconds": 2.85,
+                "_p95FrameMilliseconds": 5.15,
+                "_allocationsPerFrame": 277.1,
+                "_scopes": {
+                    "GT.Editor.step.panels": 1.179
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.4,
+                    "Audio": 0.8,
+                    "GPU": 696.1,
+                    "Mesh": 18.9,
+                    "Navigation": 28.5,
+                    "Physics": 79.3,
+                    "Scene": 10.7,
+                    "Script": 0.0,
+                    "Texture": 0.9,
+                    "UI": 41.8
+                },
+                "_segments": {
+                    "net_avatars": 4.351,
+                    "net_cutscene": 2.778,
+                    "net_hide_and_seek": 3.103,
+                    "net_meadow_housing": 2.831,
+                    "net_shooter3d_arena": 5.307
+                }
+            }
+        },
+        "editor.load.panels": {
+            "5": {
+                "_frameP50Milliseconds": 1.85,
+                "_p95FrameMilliseconds": 2.95,
+                "_allocationsPerFrame": 298.8,
+                "_scopes": {
+                    "GT.Editor.step.panels": 0.589
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 340.3,
+                    "Mesh": 1.8,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 1.4,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 20.6
+                }
+            },
+            "20": {
+                "_frameP50Milliseconds": 2.05,
+                "_p95FrameMilliseconds": 10.45,
+                "_allocationsPerFrame": 298.8,
+                "_scopes": {
+                    "GT.Editor.step.panels": 0.655
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 342.0,
+                    "Mesh": 1.8,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 2.8,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 20.6
+                }
+            }
+        },
+        "editor.load.panels_documents": {
+            "1": {
+                "_frameP50Milliseconds": 3.05,
+                "_p95FrameMilliseconds": 4.25,
+                "_allocationsPerFrame": 2013.4,
+                "_scopes": {
+                    "GT.Editor.step.panels": 1.835
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.1,
+                    "Audio": 0.8,
+                    "GPU": 390.6,
+                    "Mesh": 1.2,
+                    "Navigation": 0.0,
+                    "Physics": 38.8,
+                    "Scene": 2.2,
+                    "Script": 0.0,
+                    "Texture": 3.5,
+                    "UI": 21.6
+                }
+            }
+        },
+        "editor.load.panels_play": {
+            "1": {
+                "_frameP50Milliseconds": 2.05,
+                "_p95FrameMilliseconds": 3.75,
+                "_allocationsPerFrame": 297.4,
+                "_scopes": {
+                    "GT.Editor.step.panels": 0.917
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.2,
+                    "Audio": 0.8,
+                    "GPU": 685.1,
+                    "Mesh": 8.9,
+                    "Navigation": 2.4,
+                    "Physics": 38.8,
+                    "Scene": 61.1,
+                    "Script": 0.0,
+                    "Texture": 0.6,
+                    "UI": 21.7
+                }
+            }
+        },
+        "editor.load.panels_tools": {
+            "1": {
+                "_frameP50Milliseconds": 3.05,
+                "_p95FrameMilliseconds": 3.95,
+                "_allocationsPerFrame": 234.9,
+                "_scopes": {
+                    "GT.Editor.step.panels": 1.835
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.1,
+                    "Audio": 0.8,
+                    "GPU": 306.7,
+                    "Mesh": 2.3,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 5.8,
+                    "Script": 0.0,
+                    "Texture": 0.7,
+                    "UI": 20.6
+                }
+            }
+        },
+        "editor.load.startup_time": {
+            "1": {
+                "_frameP50Milliseconds": 2.05,
+                "_p95FrameMilliseconds": 2.85,
+                "_allocationsPerFrame": 83.0,
+                "_scopes": {
+                    "GT.Editor.updateUI": 1.048
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.1,
+                    "Audio": 0.8,
+                    "GPU": 246.8,
+                    "Mesh": 1.9,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 5.9,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 20.9
+                }
+            }
+        },
+        "game.star_skirmish.load.star_skirmish_ai_skirmish": {
+            "1": {
+                "_frameP50Milliseconds": 1.05,
+                "_p95FrameMilliseconds": 2.05,
+                "_allocationsPerFrame": 84.2,
+                "_scopes": {
+                    "GT.Scene.tick": 0.147,
+                    "GT.Scene.tick.type.RTSUnitViewComponent": 0.061
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 259.9,
+                    "Mesh": 0.2,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 2.5,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 21.6
+                }
+            }
+        },
+        "game.testbed.load.appearance_churn": {
+            "50": {
+                "_frameP50Milliseconds": 1.95,
+                "_p95FrameMilliseconds": 12.05,
+                "_allocationsPerFrame": 2404.0,
+                "_scopes": {
+                    "GT.Appearance.syncParts": 0.917,
+                    "GT.Animation.evaluate": 0.851,
+                    "GPU.MeshSkin": 0.147
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.2,
+                    "Audio": 0.8,
+                    "GPU": 485.9,
+                    "Mesh": 4.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 36.3,
+                    "Script": 0.0,
+                    "Texture": 0.1,
+                    "UI": 0.0
+                }
+            },
+            "200": {
+                "_frameP50Milliseconds": 4.05,
+                "_p95FrameMilliseconds": 42.85,
+                "_allocationsPerFrame": 9490.3,
+                "_scopes": {
+                    "GT.Appearance.syncParts": 3.407,
+                    "GT.Animation.evaluate": 2.359,
+                    "GPU.MeshSkin": 0.393
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.5,
+                    "Audio": 0.8,
+                    "GPU": 559.1,
+                    "Mesh": 4.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 45.7,
+                    "Script": 0.0,
+                    "Texture": 0.1,
+                    "UI": 0.0
+                }
+            }
+        },
+        "game.testbed.load.benchmark": {
+            "1": {
+                "_frameP50Milliseconds": 1.15,
+                "_p95FrameMilliseconds": 1.55,
+                "_allocationsPerFrame": 28.1,
+                "_scopes": {
+                    "GT.Frame": 0.851,
+                    "RT.Frame": 1.048,
+                    "GPU.Frame": 0.917
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 226.1,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.4,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 21.9
+                },
+                "_segments": {
+                    "bench": 1.235
+                }
+            }
+        },
+        "game.testbed.load.capture_views": {
+            "1": {
+                "_frameP50Milliseconds": 1.65,
+                "_p95FrameMilliseconds": 2.05,
+                "_allocationsPerFrame": 51.5,
+                "_scopes": {
+                    "RT.Packet.extraViews": 0.018,
+                    "RT.Submit.renderTextureViews": 0.491,
+                    "GPU.Frame": 0.655
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 256.2,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.4,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            },
+            "4": {
+                "_frameP50Milliseconds": 2.75,
+                "_p95FrameMilliseconds": 3.35,
+                "_allocationsPerFrame": 111.5,
+                "_scopes": {
+                    "RT.Packet.extraViews": 0.061,
+                    "RT.Submit.renderTextureViews": 1.441,
+                    "GPU.Frame": 1.31
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 297.3,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.4,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            }
+        },
+        "game.testbed.load.character_move": {
+            "125": {
+                "_frameP50Milliseconds": 1.45,
+                "_p95FrameMilliseconds": 2.15,
+                "_allocationsPerFrame": 105.1,
+                "_scopes": {
+                    "GT.Physics.moveCharacters": 0.294
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 225.3,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 43.4,
+                    "Scene": 0.7,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 21.9
+                }
+            },
+            "500": {
+                "_frameP50Milliseconds": 2.95,
+                "_p95FrameMilliseconds": 3.85,
+                "_allocationsPerFrame": 106.8,
+                "_scopes": {
+                    "GT.Physics.moveCharacters": 1.179
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 225.3,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 44.7,
+                    "Scene": 1.4,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 21.9
+                }
+            }
+        },
+        "game.testbed.load.character_parts": {
+            "50": {
+                "_frameP50Milliseconds": 1.95,
+                "_p95FrameMilliseconds": 2.45,
+                "_allocationsPerFrame": 561.0,
+                "_scopes": {
+                    "GT.Animation.evaluate": 0.458,
+                    "GPU.MeshSkin": 0.026
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.1,
+                    "Audio": 0.8,
+                    "GPU": 234.7,
+                    "Mesh": 0.4,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 1.0,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            },
+            "200": {
+                "_frameP50Milliseconds": 3.45,
+                "_p95FrameMilliseconds": 4.15,
+                "_allocationsPerFrame": 561.0,
+                "_scopes": {
+                    "GT.Animation.evaluate": 1.441,
+                    "GPU.MeshSkin": 0.081
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.1,
+                    "Audio": 0.8,
+                    "GPU": 256.6,
+                    "Mesh": 0.4,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 2.3,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            }
+        },
+        "game.testbed.load.characters": {
+            "50": {
+                "_frameP50Milliseconds": 1.35,
+                "_p95FrameMilliseconds": 1.65,
+                "_allocationsPerFrame": 224.4,
+                "_scopes": {
+                    "GT.Animation.evaluate": 0.196,
+                    "RT.Deform.preparePool": 0.09,
+                    "GPU.MeshSkin": 0.026
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.1,
+                    "Audio": 0.8,
+                    "GPU": 234.6,
+                    "Mesh": 0.4,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 1.1,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            },
+            "200": {
+                "_frameP50Milliseconds": 1.85,
+                "_p95FrameMilliseconds": 2.15,
+                "_allocationsPerFrame": 224.4,
+                "_scopes": {
+                    "GT.Animation.evaluate": 0.458,
+                    "RT.Deform.preparePool": 0.294,
+                    "GPU.MeshSkin": 0.081
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.1,
+                    "Audio": 0.8,
+                    "GPU": 256.4,
+                    "Mesh": 0.4,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 2.5,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            }
+        },
+        "game.testbed.load.cloth": {
+            "16": {
+                "_frameP50Milliseconds": 20.55,
+                "_p95FrameMilliseconds": 21.55,
+                "_allocationsPerFrame": 3232.1,
+                "_scopes": {
+                    "GT.Scene.tick.physics": 18.874,
+                    "RT.Frame": 2.359
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 231.9,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 59.2,
+                    "Scene": 0.5,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.3
+                }
+            },
+            "64": {
+                "_frameP50Milliseconds": 73.85,
+                "_p95FrameMilliseconds": 76.65,
+                "_allocationsPerFrame": 3858.3,
+                "_scopes": {
+                    "GT.Scene.tick.physics": 67.108,
+                    "RT.Frame": 4.718
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 266.6,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 117.3,
+                    "Scene": 0.6,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.3
+                }
+            }
+        },
+        "game.testbed.load.crowd_share": {
+            "250": {
+                "_frameP50Milliseconds": 2.95,
+                "_p95FrameMilliseconds": 3.45,
+                "_allocationsPerFrame": 186.4,
+                "_scopes": {
+                    "GT.Animation.evaluate": 0.72,
+                    "GT.Animation.crowd": 0.147
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.1,
+                    "Audio": 0.8,
+                    "GPU": 228.2,
+                    "Mesh": 0.4,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 1.0,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            },
+            "1000": {
+                "_frameP50Milliseconds": 5.15,
+                "_p95FrameMilliseconds": 6.75,
+                "_allocationsPerFrame": 187.9,
+                "_scopes": {
+                    "GT.Animation.evaluate": 2.359,
+                    "GT.Animation.crowd": 0.524
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.1,
+                    "Audio": 0.8,
+                    "GPU": 231.6,
+                    "Mesh": 0.4,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 2.9,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            }
+        },
+        "game.testbed.load.faces": {
+            "16": {
+                "_frameP50Milliseconds": 0.95,
+                "_p95FrameMilliseconds": 1.45,
+                "_allocationsPerFrame": 46.3,
+                "_scopes": {
+                    "GT.Animation.evaluate": 0.106,
+                    "RT.Deform.preparePool": 0.02,
+                    "GPU.MeshSkin": 0.01
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.9,
+                    "GPU": 225.0,
+                    "Mesh": 0.1,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.6,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            },
+            "64": {
+                "_frameP50Milliseconds": 1.15,
+                "_p95FrameMilliseconds": 1.65,
+                "_allocationsPerFrame": 96.9,
+                "_scopes": {
+                    "GT.Animation.evaluate": 0.212,
+                    "RT.Deform.preparePool": 0.032,
+                    "GPU.MeshSkin": 0.012
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.9,
+                    "GPU": 226.2,
+                    "Mesh": 0.1,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.7,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            }
+        },
+        "game.testbed.load.housing_bulk": {
+            "72": {
+                "_frameP50Milliseconds": 0.95,
+                "_p95FrameMilliseconds": 1.25,
+                "_allocationsPerFrame": 27.5,
+                "_scopes": {
+                    "GPU.DepthPrepass": 0.009,
+                    "GT.GPUScene.build": 0.002
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 225.9,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 1.5,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 21.6
+                }
+            },
+            "288": {
+                "_frameP50Milliseconds": 1.05,
+                "_p95FrameMilliseconds": 1.35,
+                "_allocationsPerFrame": 27.5,
+                "_scopes": {
+                    "GPU.DepthPrepass": 0.016,
+                    "GT.GPUScene.build": 0.003
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 227.3,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 4.6,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 21.6
+                }
+            }
+        },
+        "game.testbed.load.instance_churn": {
+            "50000": {
+                "_frameP50Milliseconds": 1.15,
+                "_p95FrameMilliseconds": 1.55,
+                "_allocationsPerFrame": 192.3,
+                "_scopes": {
+                    "GT.GPUScene.build": 0.114,
+                    "GT.GPUScene.build.collect": 0.004,
+                    "GPU.DepthPrepass": 0.212
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 258.1,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.3,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.3
+                }
+            },
+            "200000": {
+                "_frameP50Milliseconds": 2.75,
+                "_p95FrameMilliseconds": 3.15,
+                "_allocationsPerFrame": 192.2,
+                "_scopes": {
+                    "GT.GPUScene.build": 0.425,
+                    "GT.GPUScene.build.collect": 0.005,
+                    "GPU.DepthPrepass": 0.851
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 365.8,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.3,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.3
+                }
+            }
+        },
+        "game.testbed.load.kit_round": {
+            "1": {
+                "_frameP50Milliseconds": 0.95,
+                "_p95FrameMilliseconds": 2.25,
+                "_allocationsPerFrame": 111.0,
+                "_scopes": {
+                    "GT.Scene.tick": 0.057,
+                    "GT.Frame": 0.655,
+                    "RT.Frame": 0.917
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.4,
+                    "Audio": 0.8,
+                    "GPU": 702.3,
+                    "Mesh": 22.2,
+                    "Navigation": 14.3,
+                    "Physics": 39.2,
+                    "Scene": 54.9,
+                    "Script": 0.0,
+                    "Texture": 1.0,
+                    "UI": 43.4
+                },
+                "_segments": {
+                    "kit_abilityarena": 1.482,
+                    "kit_battleroyale": 1.632,
+                    "kit_fighting": 1.638,
+                    "kit_harvestvalley": 1.535,
+                    "kit_kartracing": 1.581,
+                    "kit_mecharena": 1.594,
+                    "kit_nilecity": 1.246,
+                    "kit_partyarena": 1.239,
+                    "kit_restaurantsim": 1.779,
+                    "kit_shooter3d": 2.42,
+                    "kit_voxelcraft": 1.498
+                }
+            }
+        },
+        "game.testbed.load.kit_round_action": {
+            "1": {
+                "_frameP50Milliseconds": 1.25,
+                "_p95FrameMilliseconds": 2.25,
+                "_allocationsPerFrame": 74.8,
+                "_scopes": {
+                    "GT.Scene.tick": 0.163,
+                    "GT.Frame": 0.786,
+                    "RT.Frame": 1.179
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.1,
+                    "Audio": 0.8,
+                    "GPU": 509.8,
+                    "Mesh": 6.8,
+                    "Navigation": 0.0,
+                    "Physics": 39.4,
+                    "Scene": 47.3,
+                    "Script": 0.0,
+                    "Texture": 0.4,
+                    "UI": 43.3
+                },
+                "_segments": {
+                    "kit_areasurvival": 1.26,
+                    "kit_beasthunt": 0.994,
+                    "kit_emberkeep": 1.221,
+                    "kit_kitdemo_actioncombat": 0.909,
+                    "kit_kitdemo_actionplatformer": 0.897,
+                    "kit_metroidvania": 1.69,
+                    "kit_nightswarm": 3.241,
+                    "kit_ruintrial": 0.996,
+                    "kit_seavoyage": 1.825,
+                    "kit_velmora": 1.262
+                }
+            }
+        },
+        "game.testbed.load.kit_round_story": {
+            "1": {
+                "_frameP50Milliseconds": 1.55,
+                "_p95FrameMilliseconds": 2.15,
+                "_allocationsPerFrame": 85.8,
+                "_scopes": {
+                    "GT.Scene.tick": 0.294,
+                    "GT.Frame": 1.179,
+                    "RT.Frame": 1.441
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.2,
+                    "Audio": 1.0,
+                    "GPU": 578.0,
+                    "Mesh": 8.5,
+                    "Navigation": 1.4,
+                    "Physics": 39.3,
+                    "Scene": 53.7,
+                    "Script": 0.0,
+                    "Texture": 0.7,
+                    "UI": 43.6
+                },
+                "_segments": {
+                    "kit_asymmetrichorror": 1.265,
+                    "kit_cardgame": 0.815,
+                    "kit_cardrun": 0.837,
+                    "kit_classicjrpg": 1.545,
+                    "kit_coopscavenger": 1.836,
+                    "kit_courtcase": 0.899,
+                    "kit_ghosthunt": 1.965,
+                    "kit_hiddenrole": 1.021,
+                    "kit_klondike": 0.789,
+                    "kit_monstercollector": 1.104,
+                    "kit_monsterhuntrpg": 1.07,
+                    "kit_openworldwestern": 1.567,
+                    "kit_rhythm": 1.048,
+                    "kit_survivalhorror": 1.197
+                }
+            }
+        },
+        "game.testbed.load.kit_round_strategy": {
+            "1": {
+                "_frameP50Milliseconds": 1.75,
+                "_p95FrameMilliseconds": 2.65,
+                "_allocationsPerFrame": 89.4,
+                "_scopes": {
+                    "GT.Scene.tick": 0.229,
+                    "GT.Frame": 1.179,
+                    "RT.Frame": 1.703
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.2,
+                    "Audio": 0.8,
+                    "GPU": 514.7,
+                    "Mesh": 6.3,
+                    "Navigation": 0.0,
+                    "Physics": 39.6,
+                    "Scene": 38.3,
+                    "Script": 0.0,
+                    "Texture": 4.2,
+                    "UI": 49.5
+                },
+                "_segments": {
+                    "kit_battlefield": 1.157,
+                    "kit_domain": 1.148,
+                    "kit_kitdemo_tactics": 0.878,
+                    "kit_lanebattle": 1.159,
+                    "kit_meadowvillage": 1.17,
+                    "kit_parallelworld": 1.972,
+                    "kit_pixeltown": 0.742,
+                    "kit_sidescrollconquest": 0.999,
+                    "kit_survivalhorde": 1.613,
+                    "kit_themepark": 1.925
+                }
+            }
+        },
+        "game.testbed.load.lights": {
+            "32": {
+                "_frameP50Milliseconds": 1.45,
+                "_p95FrameMilliseconds": 1.95,
+                "_allocationsPerFrame": 31.4,
+                "_scopes": {
+                    "RT.Packet.lights": 0.002,
+                    "GPU.ForwardOpaque": 0.053
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 224.6,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.4,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            },
+            "128": {
+                "_frameP50Milliseconds": 1.55,
+                "_p95FrameMilliseconds": 2.05,
+                "_allocationsPerFrame": 31.4,
+                "_scopes": {
+                    "RT.Packet.lights": 0.003,
+                    "GPU.ForwardOpaque": 0.114
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 224.6,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.4,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            }
+        },
+        "game.testbed.load.locomotion_2d": {
+            "50": {
+                "_frameP50Milliseconds": 3.15,
+                "_p95FrameMilliseconds": 3.75,
+                "_allocationsPerFrame": 1291.7,
+                "_scopes": {
+                    "GT.Animation.evaluate": 0.491,
+                    "GT.Animation.phasePose": 0.262,
+                    "GPU.MeshSkin": 0.09
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.2,
+                    "Audio": 0.8,
+                    "GPU": 375.4,
+                    "Mesh": 3.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 16.7,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            },
+            "200": {
+                "_frameP50Milliseconds": 4.45,
+                "_p95FrameMilliseconds": 5.15,
+                "_allocationsPerFrame": 1290.0,
+                "_scopes": {
+                    "GT.Animation.evaluate": 1.179,
+                    "GT.Animation.phasePose": 0.655,
+                    "GPU.MeshSkin": 0.245
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.6,
+                    "Audio": 0.8,
+                    "GPU": 448.4,
+                    "Mesh": 3.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 37.4,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            }
+        },
+        "game.testbed.load.material_instances": {
+            "1250": {
+                "_frameP50Milliseconds": 0.85,
+                "_p95FrameMilliseconds": 1.05,
+                "_allocationsPerFrame": 27.4,
+                "_scopes": {
+                    "RT.Draw.gpuBatches": 0.032,
+                    "GPU.ForwardOpaque": 0.04
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 224.4,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.4,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            },
+            "5000": {
+                "_frameP50Milliseconds": 1.35,
+                "_p95FrameMilliseconds": 2.15,
+                "_allocationsPerFrame": 27.3,
+                "_scopes": {
+                    "RT.Draw.gpuBatches": 0.057,
+                    "GPU.ForwardOpaque": 0.053
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 230.5,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.4,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            }
+        },
+        "game.testbed.load.material_params": {
+            "128": {
+                "_frameP50Milliseconds": 0.85,
+                "_p95FrameMilliseconds": 1.15,
+                "_allocationsPerFrame": 118.5,
+                "_scopes": {
+                    "RT.GPUScene.uploadMaterials": 0.016,
+                    "GT.GPUScene.build": 0.03
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 223.8,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.3,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            },
+            "512": {
+                "_frameP50Milliseconds": 0.95,
+                "_p95FrameMilliseconds": 1.25,
+                "_allocationsPerFrame": 126.6,
+                "_scopes": {
+                    "RT.GPUScene.uploadMaterials": 0.032,
+                    "GT.GPUScene.build": 0.049
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 223.9,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.4,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            }
+        },
+        "game.testbed.load.material_permutation": {
+            "128": {
+                "_frameP50Milliseconds": 0.85,
+                "_p95FrameMilliseconds": 1.15,
+                "_allocationsPerFrame": 28.5,
+                "_scopes": {
+                    "GT.GPUScene.build": 0.002,
+                    "GT.GPUScene.build.collect": 0.028
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 223.8,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.3,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            },
+            "512": {
+                "_frameP50Milliseconds": 0.95,
+                "_p95FrameMilliseconds": 1.15,
+                "_allocationsPerFrame": 28.5,
+                "_scopes": {
+                    "GT.GPUScene.build": 0.002,
+                    "GT.GPUScene.build.collect": 0.03
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 224.0,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.4,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            }
+        },
+        "game.testbed.load.material_swap": {
+            "128": {
+                "_frameP50Milliseconds": 1.85,
+                "_p95FrameMilliseconds": 2.35,
+                "_allocationsPerFrame": 74.2,
+                "_scopes": {
+                    "GT.GPUScene.build": 0.122,
+                    "GT.GPUScene.build.batches": 0.081
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 223.8,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.3,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            },
+            "512": {
+                "_frameP50Milliseconds": 2.05,
+                "_p95FrameMilliseconds": 2.55,
+                "_allocationsPerFrame": 69.1,
+                "_scopes": {
+                    "GT.GPUScene.build": 0.212,
+                    "GT.GPUScene.build.batches": 0.163
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 223.9,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.4,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            }
+        },
+        "game.testbed.load.mixed_scene": {
+            "25": {
+                "_frameP50Milliseconds": 3.75,
+                "_p95FrameMilliseconds": 4.25,
+                "_allocationsPerFrame": 318.2,
+                "_scopes": {
+                    "GT.Frame": 2.883,
+                    "RT.Frame": 1.572,
+                    "GPU.Frame": 1.31,
+                    "GT.Scene.tick": 1.966
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.1,
+                    "Audio": 0.8,
+                    "GPU": 248.7,
+                    "Mesh": 0.9,
+                    "Navigation": 1.5,
+                    "Physics": 40.2,
+                    "Scene": 2.3,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 21.6
+                }
+            },
+            "100": {
+                "_frameP50Milliseconds": 8.25,
+                "_p95FrameMilliseconds": 9.25,
+                "_allocationsPerFrame": 343.3,
+                "_scopes": {
+                    "GT.Frame": 6.815,
+                    "RT.Frame": 2.621,
+                    "GPU.Frame": 2.621,
+                    "GT.Scene.tick": 5.242
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.1,
+                    "Audio": 0.8,
+                    "GPU": 281.0,
+                    "Mesh": 0.9,
+                    "Navigation": 3.1,
+                    "Physics": 43.1,
+                    "Scene": 6.5,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 21.6
+                }
+            }
+        },
+        "game.testbed.load.nav_crowd": {
+            "250": {
+                "_frameP50Milliseconds": 1.85,
+                "_p95FrameMilliseconds": 2.35,
+                "_allocationsPerFrame": 93.7,
+                "_scopes": {
+                    "GT.Navigation.tick": 0.045,
+                    "GT.Navigation.writeAgents": 0.106,
+                    "Task.Navigation.avoidance": 0.073
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 225.3,
+                    "Mesh": 0.0,
+                    "Navigation": 2.1,
+                    "Physics": 38.8,
+                    "Scene": 1.2,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 21.6
+                }
+            },
+            "1000": {
+                "_frameP50Milliseconds": 3.55,
+                "_p95FrameMilliseconds": 4.15,
+                "_allocationsPerFrame": 97.6,
+                "_scopes": {
+                    "GT.Navigation.tick": 0.18,
+                    "GT.Navigation.writeAgents": 0.36,
+                    "Task.Navigation.avoidance": 0.18
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 225.3,
+                    "Mesh": 0.0,
+                    "Navigation": 5.5,
+                    "Physics": 38.8,
+                    "Scene": 2.6,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 21.6
+                }
+            }
+        },
+        "game.testbed.load.nav_path_budget": {
+            "250": {
+                "_frameP50Milliseconds": 2.15,
+                "_p95FrameMilliseconds": 2.65,
+                "_allocationsPerFrame": 29.2,
+                "_scopes": {
+                    "Task.Navigation.pathQueue": 0.0
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 225.3,
+                    "Mesh": 0.0,
+                    "Navigation": 2.5,
+                    "Physics": 38.8,
+                    "Scene": 1.2,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 21.6
+                }
+            },
+            "1000": {
+                "_frameP50Milliseconds": 3.15,
+                "_p95FrameMilliseconds": 3.65,
+                "_allocationsPerFrame": 33.1,
+                "_scopes": {
+                    "Task.Navigation.pathQueue": 0.0
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 225.3,
+                    "Mesh": 0.0,
+                    "Navigation": 5.5,
+                    "Physics": 38.8,
+                    "Scene": 2.6,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 21.6
+                }
+            }
+        },
+        "game.testbed.load.online_services": {
+            "1": {
+                "_frameP50Milliseconds": 1.95,
+                "_p95FrameMilliseconds": 2.65,
+                "_allocationsPerFrame": 109.2,
+                "_scopes": {
+                    "GT.Scene.tick": 0.196,
+                    "GT.Frame": 1.179
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.1,
+                    "Audio": 0.8,
+                    "GPU": 365.1,
+                    "Mesh": 3.6,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 11.5,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 44.4
+                }
+            }
+        },
+        "game.testbed.load.ragdolls": {
+            "16": {
+                "_frameP50Milliseconds": 1.65,
+                "_p95FrameMilliseconds": 2.25,
+                "_allocationsPerFrame": 37.3,
+                "_scopes": {
+                    "GT.Scene.tick.physics": 0.425,
+                    "GT.Animation.evaluate": 0.18
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.1,
+                    "Audio": 0.8,
+                    "GPU": 238.0,
+                    "Mesh": 0.5,
+                    "Navigation": 0.0,
+                    "Physics": 39.7,
+                    "Scene": 0.8,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            },
+            "64": {
+                "_frameP50Milliseconds": 4.55,
+                "_p95FrameMilliseconds": 5.65,
+                "_allocationsPerFrame": 44.1,
+                "_scopes": {
+                    "GT.Scene.tick.physics": 1.835,
+                    "GT.Animation.evaluate": 0.655
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.1,
+                    "Audio": 0.8,
+                    "GPU": 247.9,
+                    "Mesh": 0.5,
+                    "Navigation": 0.0,
+                    "Physics": 41.6,
+                    "Scene": 1.2,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            }
+        },
+        "game.testbed.load.rigs": {
+            "16": {
+                "_frameP50Milliseconds": 1.15,
+                "_p95FrameMilliseconds": 1.55,
+                "_allocationsPerFrame": 33.7,
+                "_scopes": {
+                    "GT.Animation.evaluate": 0.245,
+                    "GPU.MeshSkin": 0.016
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.1,
+                    "Audio": 0.8,
+                    "GPU": 241.9,
+                    "Mesh": 0.5,
+                    "Navigation": 0.0,
+                    "Physics": 38.8,
+                    "Scene": 0.8,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            },
+            "64": {
+                "_frameP50Milliseconds": 1.85,
+                "_p95FrameMilliseconds": 2.25,
+                "_allocationsPerFrame": 33.6,
+                "_scopes": {
+                    "GT.Animation.evaluate": 0.72,
+                    "GPU.MeshSkin": 0.04
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.1,
+                    "Audio": 0.8,
+                    "GPU": 256.6,
+                    "Mesh": 0.5,
+                    "Navigation": 0.0,
+                    "Physics": 38.8,
+                    "Scene": 1.3,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            }
+        },
+        "game.testbed.load.streaming_cells": {
+            "1": {
+                "_frameP50Milliseconds": 1.65,
+                "_p95FrameMilliseconds": 5.05,
+                "_allocationsPerFrame": 251.1,
+                "_scopes": {
+                    "GT.Scene.service.SceneStreaming": 0.028
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 232.8,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 7.8,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 21.6
+                }
+            }
+        },
+        "game.testbed.load.surface_stamps": {
+            "128": {
+                "_frameP50Milliseconds": 2.95,
+                "_p95FrameMilliseconds": 3.35,
+                "_allocationsPerFrame": 31.4,
+                "_scopes": {
+                    "GT.SurfaceDeform.stampTrails": 0.425,
+                    "GT.Scene.service.SurfaceDeformSubsystem": 1.441
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 228.8,
+                    "Mesh": 2.4,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 10.8,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 21.9
+                }
+            },
+            "512": {
+                "_frameP50Milliseconds": 4.95,
+                "_p95FrameMilliseconds": 5.55,
+                "_allocationsPerFrame": 33.4,
+                "_scopes": {
+                    "GT.SurfaceDeform.stampTrails": 1.703,
+                    "GT.Scene.service.SurfaceDeformSubsystem": 1.966
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 228.8,
+                    "Mesh": 2.4,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 11.1,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 21.9
+                }
+            }
+        },
+        "game.testbed.load.tick_movers": {
+            "2500": {
+                "_frameP50Milliseconds": 4.45,
+                "_p95FrameMilliseconds": 5.25,
+                "_allocationsPerFrame": 65.5,
+                "_scopes": {
+                    "GT.Scene.tick": 1.835,
+                    "GT.GPUScene.build": 0.851
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 228.1,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 1.1,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.3
+                }
+            },
+            "10000": {
+                "_frameP50Milliseconds": 8.55,
+                "_p95FrameMilliseconds": 11.25,
+                "_allocationsPerFrame": 65.5,
+                "_scopes": {
+                    "GT.Scene.tick": 4.718,
+                    "GT.GPUScene.build": 2.097
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 240.3,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 3.0,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.3
+                }
+            }
+        },
+        "game.testbed.load.townsfolk": {
+            "50": {
+                "_frameP50Milliseconds": 5.25,
+                "_p95FrameMilliseconds": 5.95,
+                "_allocationsPerFrame": 1193.8,
+                "_scopes": {
+                    "GT.Animation.evaluate": 0.524,
+                    "RT.Deform.preparePool": 0.36,
+                    "GPU.MeshSkin": 0.122
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.2,
+                    "Audio": 0.8,
+                    "GPU": 375.4,
+                    "Mesh": 3.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 16.3,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            },
+            "200": {
+                "_frameP50Milliseconds": 6.55,
+                "_p95FrameMilliseconds": 7.35,
+                "_allocationsPerFrame": 1192.4,
+                "_scopes": {
+                    "GT.Animation.evaluate": 1.179,
+                    "RT.Deform.preparePool": 1.441,
+                    "GPU.MeshSkin": 0.262
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.5,
+                    "Audio": 0.8,
+                    "GPU": 448.4,
+                    "Mesh": 3.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 35.7,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.0
+                }
+            }
+        },
+        "game.testbed.load.ui_screens": {
+            "1": {
+                "_frameP50Milliseconds": 1.75,
+                "_p95FrameMilliseconds": 2.55,
+                "_allocationsPerFrame": 132.7,
+                "_scopes": {
+                    "Job.UI.Paint": 0.007,
+                    "GT.UI.Layout": 0.0
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.4,
+                    "Audio": 0.8,
+                    "GPU": 777.6,
+                    "Mesh": 22.6,
+                    "Navigation": 14.3,
+                    "Physics": 40.4,
+                    "Scene": 54.6,
+                    "Script": 0.0,
+                    "Texture": 0.7,
+                    "UI": 45.0
+                }
+            }
+        },
+        "game.testbed.load.ui_widgets": {
+            "15": {
+                "_frameP50Milliseconds": 4.15,
+                "_p95FrameMilliseconds": 4.65,
+                "_allocationsPerFrame": 102.5,
+                "_scopes": {
+                    "Job.UI.Paint": 1.703,
+                    "GT.UI.Layout": 0.073,
+                    "GT.UI.Markers": 0.026,
+                    "RT.Canvas.Upload": 0.049,
+                    "GPU.Canvas": 0.081
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 227.3,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.4,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 35.5
+                }
+            },
+            "60": {
+                "_frameP50Milliseconds": 7.65,
+                "_p95FrameMilliseconds": 8.45,
+                "_allocationsPerFrame": 282.5,
+                "_scopes": {
+                    "Job.UI.Paint": 4.194,
+                    "GT.UI.Layout": 0.212,
+                    "GT.UI.Markers": 0.09,
+                    "RT.Canvas.Upload": 0.073,
+                    "GPU.Canvas": 0.09
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 231.3,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.5,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 55.1
+                }
+            }
+        },
+        "game.testbed.load.vfx_emitters": {
+            "32": {
+                "_frameP50Milliseconds": 1.15,
+                "_p95FrameMilliseconds": 1.65,
+                "_allocationsPerFrame": 29.4,
+                "_scopes": {
+                    "GT.Scene.tick": 0.262,
+                    "GT.VFX.sortParticles": 0.032,
+                    "RT.VFX.Upload": 0.024,
+                    "RT.VFX.Simulate": 0.032
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 225.5,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 0.9,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.3
+                }
+            },
+            "128": {
+                "_frameP50Milliseconds": 2.15,
+                "_p95FrameMilliseconds": 3.35,
+                "_allocationsPerFrame": 29.3,
+                "_scopes": {
+                    "GT.Scene.tick": 0.917,
+                    "GT.VFX.sortParticles": 0.147,
+                    "RT.VFX.Upload": 0.073,
+                    "RT.VFX.Simulate": 0.163
+                },
+                "_peakMegabytes": {
+                    "Animation": 0.0,
+                    "Audio": 0.8,
+                    "GPU": 244.6,
+                    "Mesh": 0.0,
+                    "Navigation": 0.0,
+                    "Physics": 0.3,
+                    "Scene": 2.5,
+                    "Script": 0.0,
+                    "Texture": 0.0,
+                    "UI": 0.3
+                }
+            }
+        },
+        "online.chat_send_p99": {
+            "100": {
+                "_p95Milliseconds": {
+                    "chat_join": 0.9,
+                    "chat_send": 5.0,
+                    "login": 2.4,
+                    "logout": 1.6
+                }
+            },
+            "400": {
+                "_p95Milliseconds": {
+                    "chat_join": 34.0,
+                    "chat_send": 50.6,
+                    "login": 39.7,
+                    "logout": 30.5
+                }
+            }
+        },
+        "online.friend_presence_fanout": {
+            "100": {
+                "_p95Milliseconds": {
+                    "login": 3.0,
+                    "logout": 2.0,
+                    "social_friend_random": 2.4,
+                    "social_presence": 2.7
+                }
+            },
+            "400": {
+                "_p95Milliseconds": {
+                    "login": 6.3,
+                    "logout": 2.8,
+                    "social_friend_random": 23.1,
+                    "social_presence": 10.9
+                }
+            }
+        },
+        "online.game_udp_session": {
+            "100": {
+                "_p95Milliseconds": {
+                    "game_connect": 4.6,
+                    "game_disconnect": 0.4,
+                    "login": 4.4,
+                    "logout": 1.7
+                }
+            },
+            "400": {
+                "_p95Milliseconds": {
+                    "game_connect": 12.8,
+                    "game_disconnect": 1.0,
+                    "login": 12.7,
+                    "logout": 3.8
+                }
+            }
+        },
+        "online.ledger_mix": {
+            "100": {
+                "_p95Milliseconds": {
+                    "economy_purchase": 2.4,
+                    "economy_redeem": 3.7,
+                    "economy_wallet": 2.2,
+                    "guild_create": 1.0,
+                    "guild_deposit": 2.3,
+                    "guild_withdraw": 2.5,
+                    "leaderboard_submit": 2.3,
+                    "login": 2.7,
+                    "logout": 1.2,
+                    "mailbox_claim_all": 0.8,
+                    "trade": 1103.1
+                }
+            },
+            "400": {
+                "_p95Milliseconds": {
+                    "economy_purchase": 3.8,
+                    "economy_redeem": 5.7,
+                    "economy_wallet": 3.4,
+                    "guild_create": 1.5,
+                    "guild_deposit": 3.8,
+                    "guild_withdraw": 3.8,
+                    "leaderboard_submit": 3.5,
+                    "login": 4.0,
+                    "logout": 2.0,
+                    "mailbox_claim_all": 1.4,
+                    "trade": 904.5
+                }
+            }
+        },
+        "online.login_storm": {
+            "100": {
+                "_p95Milliseconds": {
+                    "directory_status": 1.0,
+                    "liveops_state": 0.9,
+                    "login": 11.1,
+                    "logout": 1.0
+                }
+            },
+            "400": {
+                "_p95Milliseconds": {
+                    "directory_status": 2.1,
+                    "liveops_state": 2.1,
+                    "login": 24.9,
+                    "logout": 1.2
+                }
+            }
+        }
     }
 }
