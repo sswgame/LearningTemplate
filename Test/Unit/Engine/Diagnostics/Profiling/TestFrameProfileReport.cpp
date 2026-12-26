@@ -45,7 +45,8 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     scope._avgMicro         = 16000;
     scope._callsPerFrameX10 = 10;
     report._listScope.push_back( scope );
-    report._p95FrameMicro = 16650;
+    report._p95FrameMicro     = 16650;
+    report._peakResidentBytes = 5368709120;
     FrameProfileMemoryTag tag;
     tag._name        = "Texture";
     tag._peakBytes   = 300000000;
@@ -89,6 +90,7 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     SW_EXPECT_EQUAL( string( "GT.Frame" ), read._listScope[0]._name );
     SW_EXPECT_EQUAL( int64( 16000 ), read._listScope[0]._avgMicro );
     SW_EXPECT_EQUAL( int64( 16650 ), read._p95FrameMicro );
+    SW_EXPECT_EQUAL( int64( 5368709120 ), read._peakResidentBytes );
     SW_REQUIRE_EQUAL( size_t( 1 ), read._listMemoryTag.size() );
     SW_EXPECT_EQUAL( string( "Texture" ), read._listMemoryTag[0]._name );
     SW_EXPECT_EQUAL( int64( 300000000 ), read._listMemoryTag[0]._peakBytes );
