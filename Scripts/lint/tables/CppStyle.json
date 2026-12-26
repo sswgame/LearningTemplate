@@ -209,7 +209,6 @@
         "Source/Game/Framework/Kits/Feature/Online/Account/Server/LoginLogic.h|PasswordHashAdmission": "LoginLogic 의 private 안쪽 형식이라 밖에서는 이름부터 쓸 수 없다. 시도 제한이 남았을 때만 optional 로 돌려주므로 이동이 필요하다(PassKey 는 이동을 막는다)"
     },
     "_staticOwner": {
-        "Source/Engine/Base/DeterministicRunSubsystem.h|DeterministicRunUtil": "지금 걸린 정책을 고르는 창구다. 정책의 주인은 서브시스템이고 정책 형식은 값이라, 그 형식에 두면 정적 접근자(현재 값)가 된다",
         "Source/Engine/System/Module/ModuleAutoRegisterHeads.h|ModuleRegistrationUtil": "모듈의 등록자를 떼고 올리고 내리는 절차다. 절반은 머리 묶음 없이 모듈 이름과 호스트 전역만 다루고, 머리 묶음은 인자로 넘기는 값이다",
         "Source/Engine/World/Object/GameObject/Tick/TickBatchRegistrySubsystem.h|TickBatchOf": "컴포넌트 형식과 구간 이름마다 인스턴스화하는 일괄 함수다. 등록 줄(Entry)은 그 함수를 담아 돌려주는 값이다",
         "Test/Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h|OnlineTestUtil": "서버 여럿과 클라이언트 묶음을 번갈아 돌리는 대등한 연산이다(CppStyle.md Helpers 예외 4)",
