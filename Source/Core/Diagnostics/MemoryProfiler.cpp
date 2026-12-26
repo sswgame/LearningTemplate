@@ -12,6 +12,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
@@ -115,6 +116,13 @@ namespace sw
             {
                 const uint32 slot = static_cast<uint32>( tag );
                 return slot < kMemoryTagCount ? slot : 0;
+            }
+
+            /** @brief 콜 스택 집계의 키입니다. 스택과 태그를 함께 섞고, 0 은 "스택 없음" 표지라 쓰지 않는다. */
+            static uint64 computeCallStackKey( const CallStack& stack, const MemoryTag tag )
+            {
+                const uint64 key = Hash::compute<HashAlgorithm::Local>( stack._hash, tag );
+                return key != 0 ? key : 1;
             }
 
             /** @brief 기준선 창의 기록 수준 질의입니다(`registerLeakBaselineDetailQuery`). 없으면 `TagTotals` 다. */
@@ -225,7 +233,8 @@ namespace sw
         outTotalBytes = static_cast<uint64>( state.lTotalCount );
 
         // 요청 번호는 할당마다 하나씩 오른다. 새 블록의 번호가 곧 지금까지의 할당 수다(이 감시 값 하나가 더해진다).
-        void* pProbe = _malloc_dbg( 1, _NORMAL_BLOCK, __FILE__, __LINE__ );
+        const source_location location = source_location::current();
+        void*                 pProbe   = _malloc_dbg( 1, _NORMAL_BLOCK, location.file_name(), static_cast<int32>( location.line() ) );
         if ( pProbe == nullptr )
             return false;
         LONG       requestNumber{ 0 }; // _CrtIsMemoryBlock 이 long* 을 받는다(Windows 분기만)
@@ -430,19 +439,22 @@ namespace sw
         if ( bDetailed || bWindowStacks )
         {
             CallStack stack;
-            // skipFrames: capture(0), recordAllocation(1), operator new(2). 위쪽 2프레임을 건너뛴다.
+            // capture(0) · recordAllocation(1) 을 건너뛴다. 그 위의 할당기 프레임은 보는 쪽이 이름으로 거른다(`describeFirstCallerFrame`).
             CallStackCapture::capture( stack, 2 );
 
             // 해시 0 은 "스택 없음" 표지다(해제가 표를 건너뛴다). 스택을 못 뜬 플랫폼(웹)의 블록을 0 칸에 쌓으면 빠지지 않아 가짜 누수가 된다.
             if ( bDetailed && stack._frameCount != 0 )
             {
-                outHash = stack._hash;
+                outHash = MemoryProfilerInternal::computeCallStackKey( stack, tag );
 
                 const ScopedRollback      insideProfiler{ MemoryProfilerInternal::t_bIsInsideProfiler, true };
                 ScopedLock<mutex>         lock{ _stackMapMutex };
                 CallStackAllocationStats& info = _mapCallStackStats[outHash];
                 if ( info._stack._frameCount == 0 )
+                {
                     info._stack = stack;
+                    info._tag   = tag;
+                }
                 info._currentBytes += size;
                 info._currentCount++;
                 info._totalBytes += size;

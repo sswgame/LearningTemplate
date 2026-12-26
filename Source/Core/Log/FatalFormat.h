@@ -25,11 +25,11 @@ namespace sw
     /** @brief `reportFatalError` 의 서식 글과 부른 자리입니다. 서식은 글자 상수만 받는다(부르면 저절로 만들어진다). */
     struct FatalFormat
     {
-        string_view    _format;
-        SourceLocation _location;
+        string_view     _format;
+        source_location _location;
 
         template <size_t Count>
-        constexpr FatalFormat( const utf8 ( &arrFormat )[Count], SourceLocation location = SourceLocation::current() ) noexcept
+        constexpr FatalFormat( const utf8 ( &arrFormat )[Count], source_location location = source_location::current() ) noexcept
             : _format{ arrFormat, Count - 1 }
             , _location{ location }
         {

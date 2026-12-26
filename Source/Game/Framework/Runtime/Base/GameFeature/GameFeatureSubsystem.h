@@ -43,8 +43,7 @@ namespace sw
     class SW_GAME_API GameFeatureSubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Game;
-        SW_SUBSYSTEM_NAME( "GameFeatureSubsystem" );
+        SW_SUBSYSTEM_NAME( "GameFeatureSubsystem", MemoryTag::Game );
 
         GameFeatureSubsystem();
 

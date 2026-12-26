@@ -137,7 +137,7 @@ namespace
         LoaderCallCounts _loaderCalls;
 
         void               addToHostScope( SubsystemCollection& /*host*/, Engine& /*engine*/ ) override {}
-        void               pollShellActions( RealSeconds /*deltaTime*/ ) override {}
+        void               pollShellActions( const ScopedMemoryTag& /*memoryScope*/, RealSeconds /*deltaTime*/ ) override {}
         [[nodiscard]] bool initializeModuleReload( uint8 /*targetMask*/, HostKind /*hostKind*/, const ProgramModule* /*pProgram*/, SubsystemCollection& /*host*/,
                                                    ModuleLoaderSubsystem& /*moduleLibraryHost*/, ModuleCatalog& /*outCatalog*/, ModuleResolution& /*outResolution*/ ) override
         {
@@ -147,7 +147,7 @@ namespace
         [[nodiscard]] unique_ptr<IHostModule>              createEditorHostModule( IHostLoop& /*loop*/ ) override { return nullptr; }
         [[nodiscard]] Subscription                         subscribeBeforeReloadBatch( BeforeReloadBatchDelegate /*onBeforeBatch*/ ) override { return Subscription{}; }
         void                                               requestReload( const utf8* /*pModuleName*/ ) override {}
-        void                                               updateModuleReload() override {}
+        void                                               updateModuleReload( const ScopedMemoryTag& /*memoryScope*/ ) override {}
         [[nodiscard]] bool                                 runEditorModuleCommandlets( const CommandLine& /*commandLine*/ ) override { return true; }
         void                                               attachFrameHooks( Engine& /*engine*/ ) override {}
         void                                               addConsoleHostService( SubsystemCollection& /*hostSubsystems*/, const utf8* /*pGameServiceName*/ ) override {}
@@ -159,8 +159,8 @@ namespace
         void                                               markStartupPhase( const utf8* /*pPhaseName*/ ) override {}
         void                                               logStartupPhases() override {}
         void                                               onMainLoopEntered() override {}
-        void                                               onFrameEnded() override {}
-        void                                               onMainWindowShown() override {}
+        void                                               onFrameEnded( const ScopedMemoryTag& /*memoryScope*/ ) override {}
+        void                                               onMainWindowShown( const ScopedMemoryTag& /*memoryScope*/ ) override {}
         void                                               detach() override {}
     };
 
@@ -180,9 +180,8 @@ namespace
     class BoundaryProbeSubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag                kSubsystemMemoryTag = MemoryTag::EngineMisc;
         static constexpr SubsystemSimulationState kSimulationState    = SubsystemSimulationState::presentation();
-        SW_SUBSYSTEM_NAME( "GameHostLoopTestBoundaryProbe" );
+        SW_SUBSYSTEM_NAME( "GameHostLoopTestBoundaryProbe", MemoryTag::EngineMisc );
 
         static inline uint32 s_endedCount{ 0 };
         static inline uint32 s_startingCount{ 0 };

@@ -847,6 +847,49 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleaseInsideBroadcastDoesNotWaitForI
 }
 
 /**
+ * @brief [DelegateTest] 멀티캐스트는 구독할 때의 할당 태그로 구독자를 부른다. 태그 없이 구독했으면 방송한 쪽의 태그를 둔다
+ * @details 구독자의 할당이 방송한 쪽의 용도로 세이면 이벤트를 많이 받는 모듈의 메모리가 엔진 줄에 섞인다.
+ */
+SW_TEST_CASE( DelegateTest, MulticastCallsSubscribersUnderTheirMemoryTag )
+{
+    using Memory = sw::Memory;
+    using sw::MemoryTag;
+    using sw::ScopedMemoryTag;
+    sw::vector<MemoryTag> listTag;
+    const auto            recordTag = [&listTag]()
+    { listTag.push_back( Memory::getCurrentMemoryTag() ); };
+    const auto expectTags = [&listTag]()
+    {
+        SW_EXPECT_TRUE( listTag.size() == 2 && listTag[0] == MemoryTag::UI && listTag[1] == MemoryTag::Scene );
+        listTag.clear();
+    };
+    const auto subscribeBoth = [&recordTag]( auto& source, sw::Subscription& outTagged, sw::Subscription& outPlain )
+    {
+        {
+            const ScopedMemoryTag scope{ MemoryTag::UI };
+            outTagged = source.add( sw::Delegate<void()>::create( recordTag ) );
+        }
+        const ScopedMemoryTag scope{ MemoryTag::Unknown };
+        outPlain = source.add( sw::Delegate<void()>::create( recordTag ) );
+    };
+
+    sw::MulticastDelegate<void()>       multiDel;
+    sw::LockedMulticastDelegate<void()> lockedDel;
+    sw::Subscription                    arrSubscription[4];
+    subscribeBoth( multiDel, arrSubscription[0], arrSubscription[1] );
+    subscribeBoth( lockedDel, arrSubscription[2], arrSubscription[3] );
+
+    const ScopedMemoryTag callerTag{ MemoryTag::Scene };
+    multiDel.broadcast();
+    expectTags();
+    multiDel.broadcastSnapshot();
+    expectTags();
+    lockedDel.broadcast();
+    expectTags();
+    SW_EXPECT_TRUE( Memory::getCurrentMemoryTag() == MemoryTag::Scene );
+}
+
+/**
  * @brief [DelegateTest] LockedMulticastDelegate 의 해제 둘이 한 방송과 겹쳐도 그 방송이 풀린 리스너를 부르지 않는다. 실행 중이 아닌 리스너의 해제는 방송이 끝나기를 기다리지 않는다
  * @details 방송 X 가 첫 리스너에서 멈춘 사이 다른 스레드가 L1 · L2 를 차례로 풀고 주인이 리스너를 파괴한다. X 가 이어 가도 L1 · L2 는 사본에 남은 채 건너뛴다(풀림 표시).
  *          방송 전체를 기다리던 때는 두 해제가 X 가 끝나야 돌아왔고, 그 기다림이 두 출처 사이에서 서로 물렸다(감사 F).

@@ -51,7 +51,7 @@ namespace sw
     class SW_API RenderThread
     {
     public:
-        /** @brief 렌더 스레드의 할당 태그입니다(스레드 첫 줄이 건다 — 새 스레드는 Unknown 에서 시작한다). */
+        /** @brief 렌더 스레드의 할당 태그입니다(스레드 첫 줄이 건다 — 어느 태그 아래에서 렌더 스레드를 띄우든 같은 용도다). */
         static constexpr MemoryTag kMemoryTag = MemoryTag::RenderCPU;
 
         /** @brief 지난 프레임에 씬 하나를 그린 렌더러가 그리지 못한 배치 묶음 수입니다(`findSceneReadiness`). */

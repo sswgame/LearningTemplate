@@ -311,7 +311,7 @@ namespace sw::editor
                 continue;
             // 열린 패널만 처음 그릴 때 등록한다 — `GT.Editor.step.panels` 의 패널별 몫이다.
             if ( entry._profileScopeID._slot == FrameProfilerSubsystem::kInvalidSlot )
-                entry._profileScopeID = ScopedEditorProfile::registerNamedScope( "GT.Editor.panel.", entry._id.c_str(), __func__ );
+                entry._profileScopeID = ScopedEditorProfile::registerNamedScope( "GT.Editor.panel.", entry._id.c_str() );
             const ScopedFrameProfile panelProfile{ entry._profileScopeID };
             if ( bTimed == false )
             {

@@ -28,6 +28,7 @@
 	<WaitUntil watch="Render.CullReasonGap" equals="0" timeoutFrames="120"/>
 	<Expect watch="Render.CullFrustumCulled" atLeast="1"/>
 	<Expect watch="Render.CullOccluded" equals="0"/> <!-- 절두체 안에 남은 것이 없어 가린 것도 없다 -->
+	<Expect watch="Render.CulledViews" atLeast="2"/> <!-- 주 시점과 그 그림자(캐스케이드가 있으면 캐스케이드, 없으면 합친 볼륨) -->
 
 
 	<DevCommand line="object.place GameCamera 0 5 -7"/>

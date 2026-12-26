@@ -108,7 +108,7 @@ namespace sw
 
         /**
          * @brief 원격 전송 글로 씁니다(개발 명령 `memory.snapshot` 의 답). 줄마다 탭으로 가른 칸이고 글 칸의 탭 · 줄바꿈 · 역슬래시는 `\t` · `\n` · `\\` 로 쓴다.
-         * @details 첫 줄 `swmem 1`, 머리 줄(`label` · `source` · `gpu` · `cpu` · `gpubytes`), 시트마다 `sheet <이름> <줄 수>` 뒤에 줄들. CSV 가 아닌 까닭: 받는 쪽이 따옴표 규칙 없이
+         * @details 첫 줄 `swmem 2`, 머리 줄(`label` · `source` · `gpu` · `cpu` · `gpubytes`), 시트마다 `sheet <이름> <줄 수>` 뒤에 줄들. CSV 가 아닌 까닭: 받는 쪽이 따옴표 규칙 없이
          *          줄 단위로 읽고, 숫자를 MB 칸 없이 원값 하나로 나른다.
          */
         string writeText() const;

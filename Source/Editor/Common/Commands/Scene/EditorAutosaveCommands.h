@@ -118,7 +118,7 @@ namespace sw::editor
     class EditorAutosaveSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorAutosaveSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorAutosaveSubsystem", MemoryTag::Editor );
         EditorAutosaveSubsystem();
         ~EditorAutosaveSubsystem() override;
         EditorAutosaveSubsystem( const EditorAutosaveSubsystem& )            = delete;

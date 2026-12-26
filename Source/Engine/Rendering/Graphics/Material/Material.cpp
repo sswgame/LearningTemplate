@@ -18,6 +18,7 @@
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/Rendering/Graphics/Material/IMaterialChangeListener.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
@@ -833,6 +834,10 @@ namespace sw
         MaterialProperty* pProp = findProperty( name );
         if ( pProp == nullptr )
             return false;
+        const bool                 bKeyword = pProp->_type == MaterialPropertyKind::Keyword || pProp->_type == MaterialPropertyKind::Bool;
+        const MaterialChangeKind   kind     = bKeyword ? MaterialChangeKind::Permutation : MaterialChangeKind::Parameter;
+        const ScopedMaterialChange change( kind, this, getName(), name, [pProp]
+        { return pProp->_value.empty() == false ? pProp->_value : pProp->_defaultValue; } );
         // 쓰지 못한 글(모르는 enum 이름 등)은 프로퍼티 값으로도 남기지 않는다 — 버퍼와 저장되는 값이 어긋나지 않게.
         string previousValue = std::move( pProp->_value );
         pProp->_value        = value;
@@ -843,7 +848,7 @@ namespace sw
         }
         _bufferGeneration.bump( this );
 
-        if ( pProp->_type == MaterialPropertyKind::Keyword || pProp->_type == MaterialPropertyKind::Bool )
+        if ( bKeyword )
             _defineCache.markChanged( this ); // 키워드 · 불 프로퍼티는 define 이다 — 이 머티리얼을 쓰는 칸이 해시를 다시 구한다
 
         return true;
@@ -881,6 +886,8 @@ namespace sw
         }
         if ( pSwitch->_bEnabled != ( bEnabled ? 1 : 0 ) )
         {
+            const ScopedMaterialChange change( MaterialChangeKind::Permutation, this, getName(), name, [pSwitch]
+            { return string( pSwitch->_bEnabled ? "on" : "off" ); } );
             pSwitch->_bEnabled = bEnabled ? 1 : 0;
             _defineCache.markChanged( this );
         }

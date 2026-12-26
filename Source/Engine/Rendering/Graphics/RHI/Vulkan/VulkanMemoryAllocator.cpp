@@ -4,6 +4,8 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIRequiredVersion.h"
@@ -25,15 +27,52 @@
 
 namespace sw
 {
+    namespace
+    {
+        /**
+         * @brief VMA 와 VMA 가 부르는 드라이버 호출의 CPU 메모리를 엔진 할당기로 돌리는 콜백입니다(`VkAllocationCallbacks`).
+         * @details VMA 를 지나지 않는 `vkCreate*` 는 nullptr 그대로다 — 만들기와 없애기가 같은 콜백을 받아야 해 짝을 모두 바꿔야 한다. 이 파일이 직접 만드는 이미지는 VMA 가 없애므로 같은 콜백을 넘긴다.
+         *          출처: https://docs.vulkan.org/refpages/latest/refpages/source/PFN_vkReallocationFunction.html
+         */
+        struct VulkanAllocatorMemory
+        {
+            static VKAPI_ATTR void* VKAPI_CALL allocate( void* /*pUserData*/, size_t size, size_t alignment, VkSystemAllocationScope /*scope*/ )
+            {
+                return size > 0 ? Memory::allocateAligned( size, alignment ) : nullptr;
+            }
+
+            static VKAPI_ATTR void* VKAPI_CALL reallocate( void* /*pUserData*/, void* pOriginal, size_t size, size_t alignment, VkSystemAllocationScope /*scope*/ )
+            {
+                void* const pBlock = size > 0 ? Memory::allocateAligned( size, alignment ) : nullptr;
+                if ( size > 0 && pBlock == nullptr )
+                    return nullptr; // 실패하면 옛 블록은 살아 있어야 한다
+                if ( pBlock != nullptr && pOriginal != nullptr )
+                    Memory::copy( pBlock, pOriginal, MathUtil::min( Memory::getAllocationSize( pOriginal ), size ) );
+                Memory::free( pOriginal );
+                return pBlock;
+            }
+
+            static VKAPI_ATTR void VKAPI_CALL free( void* /*pUserData*/, void* pBlock ) { Memory::free( pBlock ); }
+
+            /** @brief 넘길 콜백입니다. 배포본은 할당을 세지 않으므로 nullptr 입니다(정렬 블록의 옛 크기도 헤더가 있어야 안다). */
+            static const VkAllocationCallbacks* getCallbacks()
+            {
+                static const VkAllocationCallbacks s_callbacks{ nullptr, &VulkanAllocatorMemory::allocate, &VulkanAllocatorMemory::reallocate, &VulkanAllocatorMemory::free, nullptr, nullptr };
+                return kMemoryTagScopesEnabled ? &s_callbacks : nullptr;
+            }
+        };
+    } // namespace
+
     bool VulkanMemoryAllocator::initialize( VkInstance instance, VkPhysicalDevice physicalDevice, VkDevice device, bool bMemoryBudget )
     {
         static_assert( constant::render::kVulkanRequiredMajor == 1u && constant::render::kVulkanRequiredMinor == 2u, "VMA_VULKAN_VERSION must follow the required Vulkan version" );
         VmaAllocatorCreateInfo createInfo{};
-        createInfo.flags            = bMemoryBudget ? static_cast<VmaAllocatorCreateFlags>( VMA_ALLOCATOR_CREATE_EXT_MEMORY_BUDGET_BIT ) : VmaAllocatorCreateFlags{ 0 };
-        createInfo.physicalDevice   = physicalDevice;
-        createInfo.device           = device;
-        createInfo.instance         = instance;
-        createInfo.vulkanApiVersion = VulkanRHIRequiredVersion::getRequiredAPIVersion();
+        createInfo.flags                = bMemoryBudget ? static_cast<VmaAllocatorCreateFlags>( VMA_ALLOCATOR_CREATE_EXT_MEMORY_BUDGET_BIT ) : VmaAllocatorCreateFlags{ 0 };
+        createInfo.physicalDevice       = physicalDevice;
+        createInfo.device               = device;
+        createInfo.instance             = instance;
+        createInfo.vulkanApiVersion     = VulkanRHIRequiredVersion::getRequiredAPIVersion();
+        createInfo.pAllocationCallbacks = VulkanAllocatorMemory::getCallbacks();
         if ( isVkSuccess( vmaCreateAllocator( &createInfo, &_allocator ), "vmaCreateAllocator" ) == false )
         {
             _allocator = nullptr;
@@ -191,7 +230,7 @@ namespace sw
         // `vmaCreateAliasingImage2` 는 만들고 곧바로 묶는다 — 힙이 받지 않는 이미지를 검증 레이어 없이도 거절하려면 묶기 전에 요구를 봐야 해서 같은 일을 두 호출로 한다.
         // 종류 · 정렬 · 크기는 vkBindImageMemory 의 유효 사용(VUID-VkBindImageMemoryInfo-memory-01612 · memoryOffset-01613 · memory-01614)이다.
         VkImage image{ VK_NULL_HANDLE };
-        if ( isVkSuccess( vkCreateImage( _device, &info, nullptr, &image ), "vkCreateImage (aliasing)" ) == false )
+        if ( isVkSuccess( vkCreateImage( _device, &info, VulkanAllocatorMemory::getCallbacks(), &image ), "vkCreateImage (aliasing)" ) == false )
             return false;
         VkMemoryRequirements requirements{};
         vkGetImageMemoryRequirements( _device, image, &requirements );
@@ -224,7 +263,7 @@ namespace sw
             return nullopt;
         // 1.2 에는 서술만으로 요구를 묻는 함수(vkGetDeviceImageMemoryRequirements, 1.3 · maintenance4)가 없다 — 임시 이미지를 만들어 묻고 놓는다.
         VkImage probe{ VK_NULL_HANDLE };
-        if ( isVkSuccess( vkCreateImage( _device, &info, nullptr, &probe ), pWhere ) == false )
+        if ( isVkSuccess( vkCreateImage( _device, &info, VulkanAllocatorMemory::getCallbacks(), &probe ), pWhere ) == false )
             return nullopt;
         VkMemoryRequirements requirements{};
         vkGetImageMemoryRequirements( _device, probe, &requirements );

@@ -107,7 +107,7 @@ namespace sw::editor
 
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "EditorWorkspaceSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorWorkspaceSubsystem", MemoryTag::Editor );
         /** @brief 씬 로드 요청 알림을 겁니다(`acceptOpenedScene`). 이미 도는 요청도 이어받는다. */
         SubsystemInitResult     initializeSubsystem() override;
         void                    resetToFreshEditor() override;

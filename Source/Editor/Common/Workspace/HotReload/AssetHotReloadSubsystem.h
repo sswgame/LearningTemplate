@@ -53,7 +53,7 @@ namespace sw::editor
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "AssetHotReloadSubsystem" );
+        SW_SUBSYSTEM_NAME( "AssetHotReloadSubsystem", MemoryTag::Editor );
 
         /**
          * @brief 동시에 기억하는 바뀐 파일 수의 한도입니다. 넘으면 개별 파일을 알 수 없는 것으로 치고 전체를 다시 읽게 합니다.

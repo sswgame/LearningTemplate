@@ -127,7 +127,7 @@ namespace sw
     {
     public:
         SceneCookProcessorAutoRegister( CookerID cooker, const utf8* pOutputSuffix, const utf8* pComponentTypeName, SceneCookProcessor::TransformFunction pTransform,
-                                        SceneCookProcessor::WriteFunction pWrite, SourceLocation site = SourceLocation::current() )
+                                        SceneCookProcessor::WriteFunction pWrite, source_location site = source_location::current() )
             : _transform{ cooker, string( CookCodeDigest::getName( cooker ) ), string( pOutputSuffix ), string( pComponentTypeName ), pTransform, pWrite }
             , _autoRegister{ &_transform, &SceneCookProcessorRegistry::subscribeEntry, site }
         {

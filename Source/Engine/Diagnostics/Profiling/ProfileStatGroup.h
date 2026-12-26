@@ -49,5 +49,5 @@ namespace sw
     const ::sw::ProfileStatGroup                    qualifiedName{ #id, device };        \
     static const ::sw::ProfileStatGroupAutoRegister sw_profileStatGroupAutoRegister_##id \
     {                                                                                    \
-        &qualifiedName, ::sw::SourceLocation::current()                                  \
+        &qualifiedName, ::sw::source_location::current()                                 \
     }

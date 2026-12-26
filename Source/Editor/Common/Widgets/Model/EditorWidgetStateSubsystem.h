@@ -71,7 +71,7 @@ namespace sw::editor
     class EditorWidgetStateSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorWidgetStateSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorWidgetStateSubsystem", MemoryTag::Editor );
 
         void resetToFreshEditor() override;
 

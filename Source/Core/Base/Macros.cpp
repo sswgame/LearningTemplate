@@ -33,13 +33,13 @@ namespace sw::internal
             static constexpr size_t kAssertTextCapacity = 1024;
 
             /** @brief 보고 한 줄을 로그 줄과 같은 꼴로 stderr 에 씁니다. id 가 있으면 `[id:…] ` 를 붙인다 — stderr 줄도 로그 판정이 id 로 가른다. */
-            static void writeReportLine( LowLevelReportLevel level, const utf8* pFile, int32 line, const utf8* pMessage, const utf8* pID ) noexcept
+            static void writeReportLine( LowLevelReportLevel level, const source_location location, const utf8* pMessage, const utf8* pID ) noexcept
             {
                 const utf8* pLevel = level == LowLevelReportLevel::Error ? "Error" : "Warning";
                 if ( pID != nullptr )
-                    LowLevelReportUtil::writeStandardError( "[%s] [id:%s] %s:%d: %s\n", pLevel, pID, pFile, line, pMessage );
+                    LowLevelReportUtil::writeStandardError( "[%s] [id:%s] %s:%u: %s\n", pLevel, pID, location.file_name(), location.line(), pMessage );
                 else
-                    LowLevelReportUtil::writeStandardError( "[%s] %s:%d: %s\n", pLevel, pFile, line, pMessage );
+                    LowLevelReportUtil::writeStandardError( "[%s] %s:%u: %s\n", pLevel, location.file_name(), location.line(), pMessage );
             }
 
             /**
@@ -64,12 +64,12 @@ namespace sw::internal
 
         /**
          * @brief "이 자리 늘 무시" 로 고른 자리(파일 · 줄)입니다. 넘치면 가장 오래된 자리를 덮는다.
-         * @details 파일 글은 복사해 둔다. `__FILE__` 포인터를 들면 핫 리로드로 그 DLL 이 내려간 뒤 다음 단언의 비교가 풀린 메모리를 읽는다.
+         * @details 파일 글은 복사해 둔다. 부른 자리(`source_location`)의 글 포인터를 들면 핫 리로드로 그 DLL 이 내려간 뒤 다음 단언의 비교가 풀린 메모리를 읽는다.
          */
         struct IgnoredAssertSite
         {
-            utf8  _arrFile[constant::file::kMaxPathSize]{};
-            int32 _line{ 0 };
+            utf8   _arrFile[constant::file::kMaxPathSize]{};
+            uint32 _line{ 0 };
         };
 
         /** @brief 대화상자 상태입니다. 잠금은 대화상자가 떠 있는 동안 다른 스레드의 단언을 줄 세운다. */
@@ -94,9 +94,9 @@ namespace sw::internal
         AssertDialogState s_dialogState;
 
         /** @brief 같은 자리인가 — 파일 리터럴 주소는 번역 단위마다 다를 수 있어 글로 비교한다. */
-        bool isSameSite( const IgnoredAssertSite& site, const utf8* pFile, int32 line )
+        bool isSameSite( const IgnoredAssertSite& site, const source_location location )
         {
-            return site._line == line && pFile != nullptr && std::strcmp( site._arrFile, pFile ) == 0;
+            return site._line == location.line() && std::strcmp( site._arrFile, location.file_name() ) == 0;
         }
 #endif
     } // namespace
@@ -127,27 +127,25 @@ namespace sw::internal
             MacrosInternal::markTruncated( pBuffer, capacity );
     }
 
-    void LowLevelReportUtil::reportLowLevel( LowLevelReportLevel level, const SourceLocation location, const utf8* pMessage, const utf8* pID ) noexcept
+    void LowLevelReportUtil::reportLowLevel( LowLevelReportLevel level, const source_location location, const utf8* pMessage, const utf8* pID ) noexcept
     {
-        const utf8* const pFile = location._pFile;
-        const int32       line  = location._line;
         // Error 는 보고자가 있어도 먼저 동기로 쓴다 — 비동기 로거의 큐는 크래시 직전 메시지를 잃는다(SW_ASSERT 가 멈추기 전에 쓰는 것과 같다).
         const bool bWarning = level == LowLevelReportLevel::Warning;
         if ( bWarning == false )
-            MacrosInternal::writeReportLine( LowLevelReportLevel::Error, pFile, line, pMessage, pID ); // Fatal 도 stderr 에는 Error 로 쓴다
+            MacrosInternal::writeReportLine( LowLevelReportLevel::Error, location, pMessage, pID ); // Fatal 도 stderr 에는 Error 로 쓴다
 
         const LowLevelReporterFunction pfnReporter = s_lowLevelReporterSlot.get();
-        const bool                     bReported   = pfnReporter != nullptr && pfnReporter( level, pFile, line, pMessage, pID );
+        const bool                     bReported   = pfnReporter != nullptr && pfnReporter( level, location, pMessage, pID );
         // 로거가 서기 전이거나 로거가 없는 도구이거나 백엔드가 없다 — 경고를 잃지 않게 stderr 에 남긴다(Error · Fatal 은 위에서 이미 썼다).
         if ( bReported == false && bWarning )
-            MacrosInternal::writeReportLine( level, pFile, line, pMessage, pID );
+            MacrosInternal::writeReportLine( level, location, pMessage, pID );
     }
 
-    void LowLevelReportUtil::reportLowLevelAssert( const utf8* pExpression, const utf8* pMessage, const SourceLocation location ) noexcept
+    void LowLevelReportUtil::reportLowLevelAssert( const utf8* pExpression, const utf8* pMessage, const source_location location ) noexcept
     {
         utf8 arrText[MacrosInternal::kAssertTextCapacity];
-        (void)std::snprintf( arrText, sizeof( arrText ), "ASSERT failed\nExpression : %s\nMessage    : %s\nFileName   : %s\nLine       : %d", pExpression, pMessage, location._pFile,
-                             location._line );
+        (void)std::snprintf( arrText, sizeof( arrText ), "ASSERT failed\nExpression : %s\nMessage    : %s\nFileName   : %s\nLine       : %u", pExpression, pMessage, location.file_name(),
+                             location.line() );
         reportLowLevel( LowLevelReportLevel::Error, location, arrText, SW_ASSERT_LOG_ID );
     }
 
@@ -160,14 +158,14 @@ namespace sw::internal
         if ( AssertUtil::tryCaptureAssert() )
         {
             // 단언 가로채기를 건 테스트(`ScopedAssertCapture`)만 멈추지 않고 개수를 센다 — 가로채기는 검사 구성(SW_DO_CHECKS)에만 있다
-            reportLowLevel( LowLevelReportLevel::Error, SourceLocation::current(), arrText, SW_ASSERT_LOG_ID );
+            reportLowLevel( LowLevelReportLevel::Error, source_location::current(), arrText, SW_ASSERT_LOG_ID );
             return;
         }
 #endif
         reportFatal( arrText );
     }
 
-    void LowLevelReportUtil::reportFatal( const utf8* pMessage, const SourceLocation location ) noexcept
+    void LowLevelReportUtil::reportFatal( const utf8* pMessage, const source_location location ) noexcept
     {
         reportLowLevel( LowLevelReportLevel::Fatal, location, pMessage ); // stderr 동기 + 로그 줄 · 백엔드 비우기(`forwardLowLevelReport`)
         std::abort();
@@ -200,9 +198,9 @@ namespace sw::internal
     }
 
 #if defined( SW_DO_CHECKS )
-    void AssertUtil::printAssertFailure( const utf8* pExpression, const SourceLocation location, const utf8* pFunction ) noexcept
+    void AssertUtil::printAssertFailure( const utf8* pExpression, const source_location location, const utf8* pFunction ) noexcept
     {
-        LowLevelReportUtil::writeStandardError( "\n[SW_ASSERT] %s\n  at %s:%d\n  in %s\n", pExpression, location._pFile, location._line, pFunction );
+        LowLevelReportUtil::writeStandardError( "\n[SW_ASSERT] %s\n  at %s:%u\n  in %s\n", pExpression, location.file_name(), location.line(), pFunction );
     }
 
     bool AssertUtil::tryCaptureAssert() noexcept
@@ -260,10 +258,8 @@ namespace sw::internal
         state._ignoredSiteCount = 0;
     }
 
-    bool AssertUtil::shouldBreakOnAssert( const utf8* pExpression, const utf8* pMessage, const SourceLocation location ) noexcept
+    bool AssertUtil::shouldBreakOnAssert( const utf8* pExpression, const utf8* pMessage, const source_location location ) noexcept
     {
-        const utf8* const pFile = location._pFile;
-        const int32       line  = location._line;
         // 대화상자 구현 안에서 난 단언은 이 스레드가 이미 쥔 잠금(비재귀)을 다시 잡아 교착한다. 묻지 않고 멈춘다.
         thread_local bool s_bInDialog = false;
         if ( s_bInDialog )
@@ -277,7 +273,7 @@ namespace sw::internal
         const uint32 storedCount = state.getStoredSiteCount();
         for ( uint32 index = 0; index < storedCount; ++index )
         {
-            if ( isSameSite( state._arrIgnoredSite[index], pFile, line ) )
+            if ( isSameSite( state._arrIgnoredSite[index], location ) )
                 return false;
         }
         // 설정에서 껐으면 대화상자 없이 멈춘다(대화상자를 걸지 않은 실행과 같다). 이미 "늘 무시" 로 고른 자리는 위에서 계속 넘긴다.
@@ -285,7 +281,7 @@ namespace sw::internal
             return true;
 
         s_bInDialog               = true;
-        const AssertAction action = pfnDialog( pExpression, pMessage, pFile, line );
+        const AssertAction action = pfnDialog( pExpression, pMessage, location );
         s_bInDialog               = false;
         switch ( action )
         {
@@ -301,12 +297,12 @@ namespace sw::internal
             {
                 if ( isIgnoredAssertSiteRemembered() == false )
                     return false; // 설정이 "기억하지 않음" 이면 이번만 넘긴다 — 다음에 같은 자리에서 다시 묻는다
-                const size_t fileLength = pFile != nullptr ? std::strlen( pFile ) : constant::file::kMaxPathSize;
-                if ( fileLength >= constant::file::kMaxPathSize )
-                    return false; // 칸에 담지 못하는 자리는 기억하지 않는다(다음에 다시 묻는다)
+                const size_t fileLength = std::strlen( location.file_name() );
+                if ( location.line() == 0 || fileLength >= constant::file::kMaxPathSize )
+                    return false; // 모르는 자리와 칸에 담지 못하는 자리는 기억하지 않는다(다음에 다시 묻는다)
                 IgnoredAssertSite& site = state._arrIgnoredSite[state._ignoredSiteCount % AssertDialogState::kMaxIgnoredSiteCount];
-                std::memcpy( site._arrFile, pFile, fileLength + 1 );
-                site._line = line;
+                std::memcpy( site._arrFile, location.file_name(), fileLength + 1 );
+                site._line = location.line();
                 ++state._ignoredSiteCount;
                 return false;
             }
@@ -314,12 +310,12 @@ namespace sw::internal
         return true;
     }
 
-    bool AssertUtil::reportIndexOutOfRange( const utf8* pExpression, size_t index, size_t size, const SourceLocation location ) noexcept
+    bool AssertUtil::reportIndexOutOfRange( const utf8* pExpression, size_t index, size_t size, const source_location location ) noexcept
     {
         utf8 arrMessage[kLowLevelMessageCapacity];
         LowLevelReportUtil::formatLowLevelMessage( arrMessage, kLowLevelMessageCapacity, "index %zu out of range (size %zu)", index, size );
         // `printAssertFailure` 와 같은 꼴로 stderr 에만 동기로 남긴다 — 멈추기 전에 글이 남아야 하고, 로그로 보내지 않는 것도 `SW_ASSERT` 와 같다.
-        LowLevelReportUtil::writeStandardError( "\n[SW_CHECK_INDEX] %s: %s\n  at %s:%d\n", pExpression, arrMessage, location._pFile, location._line );
+        LowLevelReportUtil::writeStandardError( "\n[SW_CHECK_INDEX] %s: %s\n  at %s:%u\n", pExpression, arrMessage, location.file_name(), location.line() );
         return tryCaptureAssert() == false && shouldBreakOnAssert( pExpression, arrMessage, location );
     }
 #endif

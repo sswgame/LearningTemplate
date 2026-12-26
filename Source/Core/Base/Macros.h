@@ -1,10 +1,11 @@
 /**
  * @file Macros.h
- * @brief Core 공통 매크로(어서션, 디버그 브레이크, SW_API, 인라인 힌트 등)와 단언이 받는 `SourceLocation` 을 정의합니다. 타깃 매크로 검사는 TargetMacroCheck.h 에 있습니다.
+ * @brief Core 공통 매크로(어서션, 디버그 브레이크, SW_API, 인라인 힌트 등)를 정의합니다. 타깃 매크로 검사는 TargetMacroCheck.h 에, 단언이 받는 부른 자리는 source_location.h 에 있습니다.
  */
 #pragma once
 #include "Core/Base/TargetMacroCheck.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/source_location.h"
 
 #include <type_traits> // SW_REQUIRES 의 std::enable_if_t
 
@@ -125,17 +126,17 @@
      * @note 테스트가 단언 가로채기(`test::ScopedAssertCapture`)를 걸어 두었으면 멈추지 않고 개수만 센다(`tryCaptureAssert`).
      *       대화형 에디터 실행이면 App 이 설치한 대화상자가 멈출지 묻는다(`shouldBreakOnAssert`). 선택지는 이번만 무시, 디버거 중단, 이 위치 항상 무시다.
      */
-    #define SW_ASSERT( expr )                                                                                                    \
-        do                                                                                                                       \
-        {                                                                                                                        \
-            if ( !( expr ) )                                                                                                     \
-            {                                                                                                                    \
-                ::sw::internal::AssertUtil::printAssertFailure( #expr, ::sw::SourceLocation::current(), SW_FUNCTION_SIGNATURE ); \
-                if ( ::sw::internal::AssertUtil::tryCaptureAssert() == false &&                                                  \
-                     ::sw::internal::AssertUtil::shouldBreakOnAssert( #expr, nullptr, ::sw::SourceLocation::current() ) )        \
-                    SW_DEBUG_BREAK();                                                                                            \
-                ::sw::internal::AssertUtil::markAssertFailed();                                                                  \
-            }                                                                                                                    \
+    #define SW_ASSERT( expr )                                                                                                     \
+        do                                                                                                                        \
+        {                                                                                                                         \
+            if ( !( expr ) )                                                                                                      \
+            {                                                                                                                     \
+                ::sw::internal::AssertUtil::printAssertFailure( #expr, ::sw::source_location::current(), SW_FUNCTION_SIGNATURE ); \
+                if ( ::sw::internal::AssertUtil::tryCaptureAssert() == false &&                                                   \
+                     ::sw::internal::AssertUtil::shouldBreakOnAssert( #expr, nullptr, ::sw::source_location::current() ) )        \
+                    SW_DEBUG_BREAK();                                                                                             \
+                ::sw::internal::AssertUtil::markAssertFailed();                                                                   \
+            }                                                                                                                     \
         } while ( false )
 #else
     /**
@@ -240,11 +241,11 @@
     ::sw::internal::LowLevelReportUtil::formatLowLevelMessage( arrLowLevelMessage, ::sw::internal::kLowLevelMessageCapacity, __VA_ARGS__ )
 
 /** @brief 로그보다 아래 층이 한 줄을 보고합니다(`SW_LOG_ERROR` · `SW_LOG_WARNING` 에 해당). 로그 id 는 문자열 리터럴 또는 nullptr 입니다. */
-#define SW_LOW_LEVEL_INTERNAL_ID( level, pID, ... )                                                                            \
-    do                                                                                                                         \
-    {                                                                                                                          \
-        SW_LOW_LEVEL_FORMAT_INTERNAL( __VA_ARGS__ );                                                                           \
-        ::sw::internal::LowLevelReportUtil::reportLowLevel( level, ::sw::SourceLocation::current(), arrLowLevelMessage, pID ); \
+#define SW_LOW_LEVEL_INTERNAL_ID( level, pID, ... )                                                                             \
+    do                                                                                                                          \
+    {                                                                                                                           \
+        SW_LOW_LEVEL_FORMAT_INTERNAL( __VA_ARGS__ );                                                                            \
+        ::sw::internal::LowLevelReportUtil::reportLowLevel( level, ::sw::source_location::current(), arrLowLevelMessage, pID ); \
     } while ( false )
 
 /** @brief 로그보다 아래 층의 `SW_LOG_ERROR` 입니다. stderr 에 먼저 동기로 쓰고 로그로도 남깁니다. 서식은 `printf` 문법입니다. */
@@ -269,9 +270,9 @@
 
 #if defined( SW_DO_CHECKS )
     /** @brief 검사 구성의 단언 멈춤입니다(가로채기 · 대화상자는 `SW_ASSERT` 와 같다). */
-    #define SW_LOW_LEVEL_ASSERT_BREAK_INTERNAL( exprText )                                                                      \
-        if ( ::sw::internal::AssertUtil::tryCaptureAssert() == false &&                                                         \
-             ::sw::internal::AssertUtil::shouldBreakOnAssert( exprText, arrLowLevelMessage, ::sw::SourceLocation::current() ) ) \
+    #define SW_LOW_LEVEL_ASSERT_BREAK_INTERNAL( exprText )                                                                       \
+        if ( ::sw::internal::AssertUtil::tryCaptureAssert() == false &&                                                          \
+             ::sw::internal::AssertUtil::shouldBreakOnAssert( exprText, arrLowLevelMessage, ::sw::source_location::current() ) ) \
         SW_DEBUG_BREAK()
 #else
     /** @brief 배포(Shipping)에서는 멈추지 않고 보고만 합니다(`SW_LOG_ASSERT` 와 같다 — 배포본에서도 계약이 깨진 순간을 남긴다). */
@@ -282,16 +283,16 @@
  * @brief 로그보다 아래 층의 `SW_LOG_ASSERT` 입니다. 거짓이면 stderr 에 먼저 쓰고 로그로도 남긴 뒤 검사 구성에서는 멈춥니다.
  *        메시지는 `printf` 문법의 서식입니다(512 자까지).
  */
-#define SW_LOW_LEVEL_ASSERT( expr, ... )                                                                                            \
-    do                                                                                                                              \
-    {                                                                                                                               \
-        if ( !( expr ) )                                                                                                            \
-        {                                                                                                                           \
-            SW_LOW_LEVEL_FORMAT_INTERNAL( __VA_ARGS__ );                                                                            \
-            ::sw::internal::LowLevelReportUtil::reportLowLevelAssert( #expr, arrLowLevelMessage, ::sw::SourceLocation::current() ); \
-            SW_LOW_LEVEL_ASSERT_BREAK_INTERNAL( #expr );                                                                            \
-            ::sw::internal::AssertUtil::markAssertFailed();                                                                         \
-        }                                                                                                                           \
+#define SW_LOW_LEVEL_ASSERT( expr, ... )                                                                                             \
+    do                                                                                                                               \
+    {                                                                                                                                \
+        if ( !( expr ) )                                                                                                             \
+        {                                                                                                                            \
+            SW_LOW_LEVEL_FORMAT_INTERNAL( __VA_ARGS__ );                                                                             \
+            ::sw::internal::LowLevelReportUtil::reportLowLevelAssert( #expr, arrLowLevelMessage, ::sw::source_location::current() ); \
+            SW_LOW_LEVEL_ASSERT_BREAK_INTERNAL( #expr );                                                                             \
+            ::sw::internal::AssertUtil::markAssertFailed();                                                                          \
+        }                                                                                                                            \
     } while ( false )
 
 // ------------------------------------------------------------------------------
@@ -312,7 +313,7 @@
             if ( !( swCheckedIndex compare swCheckedSize ) )                                                                          \
             {                                                                                                                         \
                 if ( ::sw::internal::AssertUtil::reportIndexOutOfRange( #index " " #compare " " #size, swCheckedIndex, swCheckedSize, \
-                                                                        ::sw::SourceLocation::current() ) )                           \
+                                                                        ::sw::source_location::current() ) )                          \
                     SW_DEBUG_BREAK();                                                                                                 \
                 ::sw::internal::AssertUtil::markAssertFailed();                                                                       \
             }                                                                                                                         \
@@ -384,25 +385,6 @@
 namespace sw
 {
     /**
-     * @struct SourceLocation
-     * @brief 부른 자리(파일 · 줄)를 값으로 받습니다(C++20 `std::source_location` 자리, C++17). 파일이 nullptr 이면 모르는 자리다.
-     * @details 함수의 기본 인자에 `SourceLocation::current()` 를 두면 부른 자리가 들어와, `__FILE__` · `__LINE__` 을 넘기려고 매크로로 감싸지 않아도 된다.
-     *          `__builtin_FILE` · `__builtin_LINE` 은 clang · MSVC(2019 16.6 부터)가 C++17 에서도 부른 자리로 푼다.
-     *          로그 매크로(`SW_LOG_*`)는 이것으로 함수가 되지 못한다. 태그(`SW_LOG_TAG`)가 타깃마다 PCH 뒤에 다시 정의돼 헤더의 기본 인자에는 PCH 의 것이 굳고, 함수 인자는 상세도 검사 전에 평가된다.
-     */
-    struct SourceLocation
-    {
-        const utf8* _pFile{ nullptr };
-        int32       _line{ 0 };
-
-        /** @brief 부른 자리입니다. 기본 인자로 쓰면 그 함수를 부른 자리다. 인자는 넘기지 않는다. */
-        [[nodiscard]] static constexpr SourceLocation current( const utf8* pFile = __builtin_FILE(), int32 line = static_cast<int32>( __builtin_LINE() ) ) noexcept
-        {
-            return SourceLocation{ pFile, line };
-        }
-    };
-
-    /**
      * @struct ArrayCountUtil
      * @brief `SW_COUNT_OF` 의 몸통입니다. 포인터를 넘기면 맞는 함수가 없어 컴파일 오류가 납니다.
      */
@@ -430,7 +412,7 @@ namespace sw
         };
 
         /** @brief 대화상자 함수입니다. @p pMessage 는 `SW_LOG_ASSERT` 의 메시지이며, 없으면 nullptr 입니다. */
-        using AssertDialogFunction = AssertAction ( * )( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line );
+        using AssertDialogFunction = AssertAction ( * )( const utf8* pExpression, const utf8* pMessage, source_location location );
 
         /**
          * @struct AssertUtil
@@ -452,13 +434,13 @@ namespace sw
              *          스택만 남는다. 이 함수가 없으면 어느 식이 어긋났는지 알 수 없다.
              *          그래서 식, 파일, 줄, 함수를 남기고 버퍼를 비운 뒤 멈춘다. 로거는 비동기라 멈추면 메시지를 잃을 수 있기 때문이다.
              */
-            SW_API static void printAssertFailure( const utf8* pExpression, SourceLocation location, const utf8* pFunction ) noexcept;
+            SW_API static void printAssertFailure( const utf8* pExpression, source_location location, const utf8* pFunction ) noexcept;
             /**
              * @brief 범위 검사 실패 하나를 stderr 에 남기고(식 · 인덱스 · 크기 · 위치) 멈춰야 하면 true 를 반환합니다.
              * @details 가로채기(`test::ScopedAssertCapture`)가 걸려 있으면 세기만 하고 false, 대화상자가 있으면 묻는다(`shouldBreakOnAssert`).
              *          실패 쪽만 함수로 빼 호출하는 쪽(핫 루프)에는 비교 한 번과 드문 분기만 남긴다.
              */
-            [[nodiscard]] SW_API static bool reportIndexOutOfRange( const utf8* pExpression, size_t index, size_t size, SourceLocation location ) noexcept;
+            [[nodiscard]] SW_API static bool reportIndexOutOfRange( const utf8* pExpression, size_t index, size_t size, source_location location ) noexcept;
 
             /** @brief 가로채기가 걸려 있으면 단언 하나를 세고 true 를 반환합니다. 부르는 쪽(`SW_ASSERT`, `SW_LOG_ASSERT`)은 멈추지 않습니다. */
             [[nodiscard]] SW_API static bool tryCaptureAssert() noexcept;
@@ -480,7 +462,7 @@ namespace sw
              * @details 대화상자는 한 번에 하나만 뜬다. 떠 있는 동안 다른 스레드의 단언은 잠금에서 기다린다.
              *          대화상자 구현 안에서 난 단언(같은 스레드)은 묻지 않고 true 다. 다시 물으면 이미 쥔 잠금을 또 잡아 교착한다.
              */
-            [[nodiscard]] SW_API static bool shouldBreakOnAssert( const utf8* pExpression, const utf8* pMessage, SourceLocation location ) noexcept;
+            [[nodiscard]] SW_API static bool shouldBreakOnAssert( const utf8* pExpression, const utf8* pMessage, source_location location ) noexcept;
 #endif
 
             // 대화상자의 사용자 설정. 대화상자는 검사 구성(SW_DO_CHECKS)에만 있지만 설정은 모든 구성에 둔다 — 에디터 환경설정이 구성마다 다른 길 없이 입히고 읽는다.
@@ -516,10 +498,10 @@ namespace sw
         static constexpr size_t kLowLevelMessageCapacity = 512;
 
         /**
-         * @brief 보고자 함수입니다. @p pFile · @p line 은 보고한 위치(`__FILE__` · `__LINE__`)이고 @p pMessage 는 끝난 글, @p pID 는 로그 id(없으면 nullptr)입니다.
+         * @brief 보고자 함수입니다. @p location 은 보고한 자리이고 @p pMessage 는 끝난 글, @p pID 는 로그 id(없으면 nullptr)입니다.
          * @return 로그가 받았으면 true(수준 필터로 버려진 것도 받은 것). 받지 못했으면(백엔드 없음) false 이고, 그러면 `Warning` 은 stderr 로 갑니다.
          */
-        using LowLevelReporterFunction = bool ( * )( LowLevelReportLevel level, const utf8* pFile, int32 line, const utf8* pMessage, const utf8* pID ) noexcept;
+        using LowLevelReporterFunction = bool ( * )( LowLevelReportLevel level, source_location location, const utf8* pMessage, const utf8* pID ) noexcept;
 
         /**
          * @struct LowLevelReportUtil
@@ -539,9 +521,9 @@ namespace sw
             /** @brief @p pFormat(`printf` 문법)을 @p pBuffer 에 씁니다. @p capacity 를 넘기면 고정 버퍼 서식(`FormatString::writeEllipsis`)과 같이 끝을 `constant::log::kTruncatedMarker` 로 바꿔 잘렸음을 드러냅니다. */
             SW_API static void formatLowLevelMessage( utf8* pBuffer, size_t capacity, const utf8* pFormat, ... ) noexcept SW_PRINTF_FORMAT( 3, 4 );
             /** @brief 한 줄을 보고합니다. `Error` 는 stderr 에 먼저 쓰고 보고자에게 넘기며, `Warning` 은 보고자가 받지 못할 때만 stderr 로 갑니다. @p pID 는 로그 id 입니다. */
-            SW_API static void reportLowLevel( LowLevelReportLevel level, SourceLocation location, const utf8* pMessage, const utf8* pID = nullptr ) noexcept;
+            SW_API static void reportLowLevel( LowLevelReportLevel level, source_location location, const utf8* pMessage, const utf8* pID = nullptr ) noexcept;
             /** @brief 단언 실패 하나를 `Error` 로 보고합니다(`SW_LOG_ASSERT` 와 같은 모양의 글, 로그 id `SW_ASSERT_LOG_ID`). */
-            SW_API static void reportLowLevelAssert( const utf8* pExpression, const utf8* pMessage, SourceLocation location ) noexcept;
+            SW_API static void reportLowLevelAssert( const utf8* pExpression, const utf8* pMessage, source_location location ) noexcept;
             /**
              * @brief 부른 쪽이 전제 조건을 깨뜨렸을 때 부르는 유일한 보고 함수입니다. 모든 구성에서 `Error` 를 stderr 에 먼저 쓰고 로그로 남긴 뒤 `abort` 합니다.
              *        @p pSubject 는 어느 호출이었는지 알리는 글입니다(대개 `SW_FUNCTION_SIGNATURE` 나 타입 이름).
@@ -567,7 +549,7 @@ namespace sw
              * @details stderr 에 먼저 동기로 쓰고(로거 이전 · 정적 초기화 중에도 남는다) 로그 보고자에게 넘긴다. 보고자는 줄을 쓰고 비동기 백엔드를 비운다
              *          (`Logger::flushGlobalForCrash`) — 직접 `std::abort` 를 부르면 이 둘을 빠뜨려 크래시 직전 줄을 잃는다.
              */
-            [[noreturn]] SW_API static void reportFatal( const utf8* pMessage, SourceLocation location = SourceLocation::current() ) noexcept;
+            [[noreturn]] SW_API static void reportFatal( const utf8* pMessage, source_location location = source_location::current() ) noexcept;
         };
     } // namespace internal
 } // namespace sw

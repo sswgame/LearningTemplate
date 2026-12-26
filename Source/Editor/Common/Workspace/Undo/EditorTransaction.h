@@ -133,7 +133,7 @@ namespace sw::editor
     class SW_EDITOR_API EditorObjectEditBindingSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorObjectEditBindingSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorObjectEditBindingSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override { _selectionUpdates = EditorSelectionUpdateQueue{}; }
         void shutdownSubsystem() override { _listSubscription.clear(); }
 

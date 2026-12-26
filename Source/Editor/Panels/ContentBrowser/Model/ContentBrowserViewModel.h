@@ -172,7 +172,7 @@ namespace sw::editor
     class ContentBrowserRequestSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ContentBrowserRequestSubsystem" );
+        SW_SUBSYSTEM_NAME( "ContentBrowserRequestSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
 
         vector<ContentBrowserRequest>&    getRequests() { return _listRequest; }

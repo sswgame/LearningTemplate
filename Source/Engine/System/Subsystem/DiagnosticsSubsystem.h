@@ -25,7 +25,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "Diagnostics" );
+        SW_SUBSYSTEM_NAME( "Diagnostics", MemoryTag::EngineMisc );
 
         /**
          * @brief @p bDiagnostics 면 교착 감지기 · 플랫폼 누수 검사 · 할당 추적을 켭니다. @p bDeadlockDetection(`-deadlock-detection`)이면 교착 감지기를 세우고 `mutex` 잠금 추적을 켭니다.

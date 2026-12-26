@@ -135,6 +135,11 @@ if(SW_ENABLE_STL_CONTAINER)
 	target_compile_definitions(sw_global_options INTERFACE SW_ENABLE_STL_CONTAINER)
 	sw_log(Build STATUS "BuildConfig: SW_ENABLE_STL_CONTAINER=ON -> Container storage and allocator are the std ones")
 endif()
+# 이 형식은 내보낸 함수의 서명에 들어 타깃마다 다르면 링크되지 않는다(Core/Base/source_location.h).
+if(SW_ENABLE_STL_SOURCE_LOCATION)
+	target_compile_definitions(sw_global_options INTERFACE SW_ENABLE_STL_SOURCE_LOCATION)
+	sw_log(Build STATUS "BuildConfig: SW_ENABLE_STL_SOURCE_LOCATION=ON -> sw::source_location is std::source_location (C++20)")
+endif()
 # 검사 끄기도 헤더(해시 표의 이터레이터 세대 칸 · 레이스 칸)의 배치를 바꾸므로 모든 타겟에 같이 건다(Core/Base/Macros.h).
 if(SW_DISABLE_CHECKS)
 	target_compile_definitions(sw_global_options INTERFACE SW_NO_CHECKS)

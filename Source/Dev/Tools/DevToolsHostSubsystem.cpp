@@ -95,7 +95,7 @@ namespace sw
         class StateHashRecorderSubsystem final : public Subsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "StateHashRecorderSubsystem" );
+            SW_SUBSYSTEM_NAME( "StateHashRecorderSubsystem", MemoryTag::EngineMisc );
 
             SubsystemInitResult initializeSubsystem() override
             {

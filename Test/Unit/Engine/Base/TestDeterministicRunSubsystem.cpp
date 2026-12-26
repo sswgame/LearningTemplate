@@ -2,8 +2,10 @@
 #include "pch.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
+#include "Engine/Base/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestDeterministicRunSubsystem )
 
@@ -33,14 +35,14 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, FixedFrameDeltaAdvancesClockByFrame
     policy.setFixedFrameDelta( Duration::fromSeconds( 1.0 / 60.0 ) );
     deterministicRun.setPolicy( policy );
 
-    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
+    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
     const MonotonicNanoseconds start = deterministicRun.getClock().now();
     SW_EXPECT_TRUE( &deterministicRun.getClock() != pSystemClock );
 
     constexpr int64 kFrameCount = 120;
     for ( int64 frame = 0; frame < kFrameCount; ++frame )
     {
-        SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
+        SW_EXPECT_TRUE( deterministicRun.advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
     }
     const int64 frameNanoseconds = policy.getFixedFrameDelta().toNanoseconds();
     SW_EXPECT_EQUAL( kFrameCount * frameNanoseconds, ( deterministicRun.getClock().now() - start ).toNanoseconds() );
@@ -49,7 +51,7 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, FixedFrameDeltaAdvancesClockByFrame
     policy = deterministicRun.getPolicy();
     policy.setFixedFrameDelta( Duration::zero() );
     deterministicRun.setPolicy( policy );
-    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
+    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
     SW_EXPECT_TRUE( &deterministicRun.getClock() == pSystemClock );
 }
 
@@ -62,7 +64,7 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, TestClockIsKept )
     policy.setClock( testClock );
     deterministicRun.setPolicy( policy );
 
-    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
+    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
     SW_EXPECT_TRUE( &deterministicRun.getClock() == &testClock );
     SW_EXPECT_EQUAL( int64( 5 ), deterministicRun.getClock().nowMilliseconds().count() );
 }
@@ -78,18 +80,63 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, FrameBarrierHoldsTheClockUntilRelea
     const Duration step = deterministicRun.getPolicy().getFixedFrameDelta(); // 적지 않아도 벽시계가 아니다
     SW_EXPECT_TRUE( step > Duration::zero() );
 
-    SW_EXPECT_FALSE( deterministicRun.advanceFrameClock() );
-    SW_EXPECT_FALSE( deterministicRun.advanceFrameClock() );
+    SW_EXPECT_FALSE( deterministicRun.advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
+    SW_EXPECT_FALSE( deterministicRun.advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
     SW_EXPECT_EQUAL( 1, barrier._reportCount );
     SW_EXPECT_TRUE( barrier._lastReport == Duration::zero() );
 
     barrier._bRelease = true;
-    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
+    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
     const MonotonicNanoseconds first = deterministicRun.getClock().now();
-    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
+    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
     SW_EXPECT_EQUAL( 2, barrier._reportCount );
     SW_EXPECT_TRUE( barrier._lastReport == step );
     SW_EXPECT_TRUE( deterministicRun.getClock().now() - first == step );
+}
+
+// 만료 · 기한이 읽는 유닉스 시각도 프레임 수로 흐른다. 벽시계로 흐르면 배속 실행에서 프레임은 앞서 가는데 서버의 만료만 실제 속도로 끝난다.
+SW_TEST_CASE( DeterministicRunSubsystemTest, UnixTimeFollowsTheFixedStepClock )
+{
+    constexpr UnixMilliseconds kStart{ 1'700'000'000'000 };
+    DeterministicRunSubsystem  deterministicRun;
+    DeterministicRunPolicy     policy = deterministicRun.getPolicy();
+    policy.setFixedFrameDelta( Duration::fromMilliseconds( 250 ) );
+    deterministicRun.setPolicy( policy );
+    deterministicRun.startFixedStepClock( kStart );
+    SW_EXPECT_TRUE( deterministicRun.getPolicy().nowUnixMilliseconds() == kStart );
+
+    for ( int32 frame = 0; frame < 240; ++frame )
+    {
+        SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
+    }
+    SW_EXPECT_TRUE( deterministicRun.getPolicy().nowUnixMilliseconds() == kStart + Duration::fromSeconds( 60 ) );
+
+    // 빌려준 시계는 유닉스 시각을 모른다 — 고정 걸음의 시각이 남으면 멈춘 시각을 돌려준다
+    ManualClock testClock{ MonotonicMilliseconds{ 5 } };
+    policy = deterministicRun.getPolicy();
+    policy.setClock( testClock );
+    SW_EXPECT_TRUE( policy.nowUnixMilliseconds() > kStart + Duration::fromSeconds( 60 ) );
+
+    // 고정 시간을 끄면 벽시계로 돌아간다
+    policy = deterministicRun.getPolicy();
+    policy.setFixedFrameDelta( Duration::zero() );
+    deterministicRun.setPolicy( policy );
+    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
+    SW_EXPECT_TRUE( deterministicRun.getPolicy().nowUnixMilliseconds() > kStart + Duration::fromSeconds( 60 ) );
+}
+
+// 오래 빌린 시계는 정책이 시계를 바꾼 뒤에도 지금 시계를 읽는다 — 온라인 서버는 첫 프레임 앞에 시계를 빌린다.
+SW_TEST_CASE( DeterministicRunSubsystemTest, RunClockFollowsThePolicyClock )
+{
+    test::ScopedDeterministicRunPolicy policyGuard;
+    const IClock&                      runClock = DeterministicRunUtil::getRunClock();
+    ManualClock                        testClock{ MonotonicMilliseconds{ 5 } };
+    DeterministicRunPolicy             policy = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
+    policy.setClock( testClock );
+    engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
+    SW_EXPECT_EQUAL( int64( 5 ), runClock.nowMilliseconds().count() );
+    testClock.advance( Duration::fromMilliseconds( 3 ) );
+    SW_EXPECT_EQUAL( int64( 8 ), runClock.nowMilliseconds().count() );
 }
 
 SW_TEST_FILE_END()

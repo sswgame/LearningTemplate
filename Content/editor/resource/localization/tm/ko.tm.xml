@@ -289,6 +289,7 @@
 		<entry source="Bakes indirect light for the selected (or every) light probe volume (.probes next to the scene)"
 		       text="선택한(없으면 모든) 라이트 프로브 볼륨의 간접광을 베이크합니다(씬 옆 .probes)" />
 		<entry source="Bandwidth (KB/s)" text="대역폭(KB/s)" />
+		<entry source="Batches" text="배치" />
 		<entry source="Battery: {level}" text="배터리: {level}" />
 		<entry source="Behavior Tree" text="비헤이비어 트리" />
 		<entry source="Bind selection" text="선택 바인딩" />
@@ -399,6 +400,7 @@
 		<entry source="Center" text="가운데" />
 		<entry source="Center Left" text="왼쪽 가운데" />
 		<entry source="Center Right" text="오른쪽 가운데" />
+		<entry source="Changed by" text="바꾼 코드" />
 		<entry source="Changes" text="변경 사항" />
 		<entry source="Character Editor" text="캐릭터 편집기" />
 		<entry source="Character target" text="캐릭터 대상" />
@@ -588,6 +590,7 @@
 		<entry source="Could not save the prefab" text="프리팹을 저장하지 못했습니다" />
 		<entry source="Could not spawn the prefab" text="프리팹을 스폰하지 못했습니다" />
 		<entry source="Could not write the file" text="파일을 쓰지 못했습니다" />
+		<entry source="Count" text="횟수" />
 		<entry source="Counters" text="카운터" />
 		<entry source="Create Action" text="액션 만들기" />
 		<entry source="Create Child GameObject" text="자식 GameObject 만들기" />
@@ -737,6 +740,7 @@
 		<entry source="Draw {event} of {eventCount}: {pass} #{draw}"
 		       text="드로우 {event} / {eventCount}: {pass} #{draw}" />
 		<entry source="Drawing LOD {lod} of {count}" text="LOD {count} 개 중 {lod} 번을 그립니다" />
+		<entry source="Drawn" text="그림" />
 		<entry source="Driver" text="드라이버" />
 		<entry source="Drop a .bonemask.xml preset to use it; its bones are then read-only here. Clear it to keep the bones in this graph."
 		       text=".bonemask.xml 프리셋을 놓으면 그것을 쓰고, 그 본은 여기서 읽기만 합니다. 비우면 본을 이 그래프에 바로 적습니다." />
@@ -955,6 +959,7 @@
 		<entry source="GM Tool" text="GM 도구" />
 		<entry source="GPU Memory" text="GPU 메모리" />
 		<entry source="GPU Passes" text="GPU 패스" />
+		<entry source="GPU culling by view" text="시점별 GPU 컬링" />
 		<entry source="GPU heaps" text="GPU 힙" />
 		<entry source="GT.Frame above this pauses capturing (and a running play session) on that frame"
 		       text="GT.Frame 이 이 값을 넘으면 그 프레임에서 캡처(와 실행 중인 플레이 세션)를 멈춥니다" />
@@ -1124,6 +1129,7 @@
 		<entry source="Key time (s)" text="키 시각(초)" />
 		<entry source="Keyboard Shortcuts" text="단축키" />
 		<entry source="Keyboard Status" text="키보드 상태" />
+		<entry source="Kind" text="종류" />
 		<entry source="LOD 0  {vertexCount} vertices  {indexCount} triangles"
 		       text="LOD 0  정점 {vertexCount}개  삼각형 {indexCount}개" />
 		<entry source="LOD Fade Code" text="LOD 페이드 코드" />
@@ -1265,6 +1271,7 @@
 		<entry source="Match channels" text="채널 맞추기" />
 		<entry source="Material" text="머티리얼" />
 		<entry source="Material Graph" text="머티리얼 그래프" />
+		<entry source="Material changes" text="머티리얼 변경" />
 		<entry source="Materials" text="머티리얼" />
 		<entry source="Max" text="최대" />
 		<entry source="Max Size" text="최대 크기" />
@@ -1277,6 +1284,7 @@
 		<entry source="Mesh Preview" text="메시 미리보기" />
 		<entry source="Mesh to break (.mesh with a .fracture beside it)"
 		       text="부술 메시(옆에 .fracture 가 있는 .mesh)" />
+		<entry source="Meshes and materials the main view drew" text="주 시점이 그린 메시와 머티리얼" />
 		<entry source="Metallic" text="금속성" />
 		<entry source="Methods" text="메서드" />
 		<entry source="Min Size" text="최소 크기" />
@@ -1385,6 +1393,7 @@
 		<entry source="Network" text="네트워크" />
 		<entry source="Network presets could not be read - see the log"
 		       text="네트워크 프리셋을 읽지 못했습니다 — 로그를 보세요" />
+		<entry source="New" text="새 값" />
 		<entry source="New (untracked)" text="새 파일(추적 안 함)" />
 		<entry source="New Action Name" text="새 액션 이름" />
 		<entry source="New Collection" text="새 컬렉션" />
@@ -1406,6 +1415,8 @@
 		<entry source="No FUNCTION() methods." text="FUNCTION() 메서드가 없습니다." />
 		<entry source="No Fog component in the open scene. Add one to an object to start."
 		       text="연 씬에 Fog 컴포넌트가 없습니다. 오브젝트에 하나 더해 시작하세요." />
+		<entry source="No GPU culling counts yet. Backends without GPU culling never report them."
+		       text="아직 GPU 컬링 수가 없습니다. GPU 컬링이 없는 백엔드는 값을 내지 않습니다." />
 		<entry source="No Gamepad Connected on Port 0." text="포트 0에 연결된 게임패드가 없습니다." />
 		<entry source="No RHI device." text="RHI 디바이스가 없습니다." />
 		<entry source="No Sequence Player in the active scene. Open a scene with one, or press Play."
@@ -1488,6 +1499,8 @@
 		       text="일치하는 에셋이나 게임 오브젝트가 없습니다." />
 		<entry source="No matching assets." text="맞는 에셋이 없습니다." />
 		<entry source="No matching components." text="일치하는 컴포넌트가 없습니다." />
+		<entry source="No material change recorded. Turn recording on and run the game."
+		       text="기록된 머티리얼 변경이 없습니다. 기록을 켜고 게임을 돌리십시오." />
 		<entry source="No messages received yet" text="아직 받은 메시지가 없습니다" />
 		<entry source="No mixer graph has been published yet" text="아직 게시된 믹서 그래프가 없습니다" />
 		<entry source="No multiplayer session is running. Start one in the Session tab."
@@ -1594,6 +1607,7 @@
 		<entry source="OK" text="확인" />
 		<entry source="Object not found in the active scene."
 		       text="활성 씬에서 오브젝트를 찾지 못했습니다." />
+		<entry source="Occluded" text="가려짐" />
 		<entry source="Occlusion and Streaming" text="가림 · 스트리밍" />
 		<entry source="Occlusion tiles" text="가림 타일" />
 		<entry source="Off - {reason}" text="꺼짐 — {reason}" />
@@ -1720,6 +1734,7 @@
 		       text="보이는 모든 위젯의 레이아웃 사각형을 미리보기 위에 그립니다." />
 		<entry source="Output Folder" text="출력 폴더" />
 		<entry source="Output Log" text="출력 로그" />
+		<entry source="Outside frustum" text="절두체 밖" />
 		<entry source="Outside is same" text="맵 밖은 같음" />
 		<entry source="Outside tracker (swap chain, driver, untracked): {negative}{bytesBuf}"
 		       text="추적 밖(스왑 체인, 드라이버, 추적 안 함): {negative}{bytesBuf}" />
@@ -2059,6 +2074,8 @@
 		<entry source="Record while hidden" text="숨겨져도 기록" />
 		<entry source="Recording the whole frame ({eventCount} draws)"
 		       text="프레임 전체를 기록하는 중(드로우 {eventCount})" />
+		<entry source="Records every runtime change of a material parameter, texture, permutation switch or mesh material with the old value, the new value and the calling code. Slows down code that sets materials."
+		       text="실행 중 머티리얼 파라미터 · 텍스처 · 퍼뮤테이션 스위치 · 메시의 머티리얼이 바뀔 때마다 이전 값, 새 값, 바꾼 코드를 기록합니다. 머티리얼을 바꾸는 코드가 느려집니다." />
 		<entry source="Records input while running to Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
 		       text="실행 중 입력을 Automation/Recorded/recorded.scenario.xml 로 녹화합니다. 한 번 더 누르면 멈추고 씁니다" />
 		<entry source="Recovered Work" text="복구한 작업" />
@@ -2883,6 +2900,8 @@
 		       text="라이브러리 사본에 저장하지 않은 변경이 있습니다. 편집을 그만둘까요?" />
 		<entry source="The line the player reads. On a Choice node it is the prompt shown above the options."
 		       text="플레이어가 읽는 대사입니다. Choice 노드에서는 선택지 위에 나오는 질문입니다." />
+		<entry source="The main view has not drawn a scene batch yet."
+		       text="주 시점이 아직 씬 배치를 그리지 않았습니다." />
 		<entry source="The maps of this game, in load order: the kit maps first, then the maps the game settings list, ending with the game's own differences. Saving writes each action back to the file that set it, and files you did not change are left alone."
 		       text="이 게임의 맵을 읽는 차례대로 보입니다. 키트 맵이 먼저, 그다음 게임 설정이 적은 맵이고, 맨 끝이 게임의 차이입니다. 저장하면 액션은 그것을 정한 파일로 돌아가고, 고치지 않은 파일은 쓰지 않습니다." />
 		<entry source="The memory snapshot settings could not be read: {reason}"
@@ -3051,6 +3070,7 @@
 		       text="조건이 참인 것으로 보고 True 링크를 따라갑니다." />
 		<entry source="Treat the condition as not met and follow the False link."
 		       text="조건이 거짓인 것으로 보고 False 링크를 따라갑니다." />
+		<entry source="Triangles" text="삼각형" />
 		<entry source="True" text="참" />
 		<entry source="Turn DebugDrawQueueSubsystem categories on or off"
 		       text="DebugDrawQueueSubsystem 카테고리를 켜고 끕니다" />
@@ -3146,6 +3166,7 @@
 		       text="게임패드 0의 왼쪽 스틱에 넣을 세로 기울기로, -1(아래)에서 1(위)까지입니다." />
 		<entry source="Vibrate gamepad 0 for 0.3 seconds with the motor strengths on the left."
 		       text="왼쪽의 모터 세기로 게임패드 0을 0.3초 진동시킵니다." />
+		<entry source="View" text="시점" />
 		<entry source="View options: show only modified properties, expand or collapse all sections"
 		       text="보기 옵션: 바뀐 프로퍼티만 보기, 모든 영역 펼치기 또는 접기" />
 		<entry source="Viewport HUD" text="뷰포트 HUD" />
@@ -3158,6 +3179,7 @@
 		<entry source="Viseme" text="비즘" />
 		<entry source="Viseme track read: {frameCount} frames"
 		       text="비즘 트랙을 읽었습니다: {frameCount} 프레임" />
+		<entry source="Visible" text="보이는 것" />
 		<entry source="Visible HUD Elements:" text="보이는 HUD 요소:" />
 		<entry source="Visible in the editor - click to hide (not saved)"
 		       text="에디터에서 보입니다 - 클릭하면 숨깁니다(저장하지 않습니다)" />
@@ -3314,6 +3336,8 @@
 		<entry source="linear" text="선형" />
 		<entry source="lines" text="줄" />
 		<entry source="loop" text="반복" />
+		<entry source="material" text="머티리얼" />
+		<entry source="mesh" text="메시" />
 		<entry source="missing" text="없음" />
 		<entry source="more arguments than the function takes" text="인자가 함수가 받는 것보다 많습니다" />
 		<entry source="name" text="이름" />

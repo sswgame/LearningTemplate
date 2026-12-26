@@ -9,7 +9,7 @@
   전체    `--full` 이면 Release ctest 전부(재기만 하는 라벨 load · soak 만 뺀다).
   뺀 항목 같은 sha 에서 changed 가 통째로 돌아 통과시킨 ctest 항목(changed_tests.PASSED_TESTS_FILE). 이어 돈 changed 는 앞 실행에서 통과했고 그 뒤 입력이
           그대로인 항목 · 시나리오도 이 sha 의 기록에 이어 적는다(changed_tests.accumulate_passed).
-  뺀 단계 같은 sha 에서 changed 가 모든 백엔드로 통과시킨 시나리오 — changed 가 돈 것을 gpu-release 가 다시 돌지 않는다. changed 의 닿음 상한
+  뺀 단계 같은 sha 에서 changed 가 통과시킨 시나리오(체인의 나누기 이상으로 돌았다) — changed 가 돈 것을 gpu-release 가 다시 돌지 않는다. changed 의 닿음 상한
           (`_changedReachPerFile` · `_changedReachTotal`)을 넘은 시나리오만 여기서 처음 돈다.
 """
 
@@ -83,7 +83,7 @@ def _select_scope_tests(list_item: Sequence[CtestItem], set_scenario: AbstractSe
                         set_passed_scenario: AbstractSet[str] = frozenset(), *, include_plain: bool = True) -> tuple[list[str], list[str]]:
     """
     (범위로 돌 항목, 체인에서 뺄 단계) — 시나리오를 띄우지 않는 항목 전부와, 고른 시나리오나 닿은 에셋을 여는 시나리오 항목. 시나리오를 모르는 시나리오 항목도 돈다.
-    @p set_passed_scenario(같은 sha 에서 changed 가 모든 백엔드로 통과시킨 시나리오)는 돌 단계에서 뺀다. 체인 항목은 돌 단계 밖을 모두 뺄 단계로 싣는다.
+    @p set_passed_scenario(같은 sha 에서 changed 가 통과시킨 시나리오)는 돌 단계에서 뺀다. 체인 항목은 돌 단계 밖을 모두 뺄 단계로 싣는다.
     @p include_plain 이 거짓이면 시나리오를 띄우지 않는 항목은 싣지 않는다(진 항목을 잇는 실행 — 진 이름은 호출한 쪽이 더한다).
     """
     list_name: list[str] = []

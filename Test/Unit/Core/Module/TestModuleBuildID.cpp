@@ -162,6 +162,10 @@ SW_TEST_CASE( ModuleBuildIDTest, FoldCountsEachImageOnceInKeyOrder )
         SW_REQUIRE_TRUE( systemFirst.has_value() && systemLast.has_value() );
         SW_EXPECT_EQUAL( *systemFirst, *systemLast );
         SW_EXPECT_TRUE( *systemFirst != *hostOnly );
+        // 열쇠를 이미 아는 쪽(모듈 등록 호스트)이 접은 값도 같다.
+        const optional<uint64> fromKeys = ModuleBuildID::foldImageKeys( { ModuleBuildID::find( pSystemImage )._id } );
+        SW_REQUIRE_TRUE( fromKeys.has_value() );
+        SW_EXPECT_EQUAL( *systemFirst, *fromKeys );
     }
     else
     {

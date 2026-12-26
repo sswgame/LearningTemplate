@@ -122,6 +122,20 @@ namespace sw
                 } );
             }
 
+            /** @brief 컬링한 시점 수입니다(장면 + 그림자). 세는 값이라 빠진 수처럼 읽을 때 요청하고, 아직 되읽지 않았으면 false 다. */
+            [[nodiscard]] static bool tryGetCulledViews( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
+                if ( pSubsystem == nullptr )
+                    return false;
+                FrameRenderer& renderer = pSubsystem->getFrameRenderer();
+                renderer.requestCullReasons();
+                vector<RenderViewCullStats> listView;
+                renderer.copyViewCullStats( listView );
+                outValue = static_cast<float64>( listView.size() );
+                return listView.empty() == false;
+            }
+
             [[nodiscard]] static bool tryGetFogVolumeState( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
             {
                 outValue.setEnum( FrameFog::getLastMainVolumeState() );
@@ -218,6 +232,8 @@ namespace sw
     SW_AUTOMATION_WATCH( renderCullReasonGap, "Render.CullReasonGap",
                          "Candidates minus drawn minus (frustum + occluded) for the main view cull - 0 when no LOD crossfade or empty GPU mesh particle slot is in the scene",
                          &RendererWatchesInternal::tryGetCullReasonGap, Render );
+    SW_AUTOMATION_WATCH( renderCulledViews, "Render.CulledViews", "Views the GPU cull counted in the last read back frame: scene views, their shadow volumes, cascades and local shadow tiles",
+                         &RendererWatchesInternal::tryGetCulledViews, Render );
     SW_AUTOMATION_WATCH( renderVisibilityFrustumOverrides, "Render.VisibilityFrustumOverrides",
                          "Frames since start where the readback still called a batch kind hidden but a batch of it overlapped the main view frustum, so its passes ran (cumulative)",
                          &RendererWatchesInternal::tryGetPassVisibility<&PassVisibilityReadback::getFrustumOverrideFrames>, Render );

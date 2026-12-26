@@ -70,7 +70,7 @@ namespace sw
     {
     public:
         /** @param pBackendName 설정 `_backend` 에 쓰는 이름(정적 문자열) */
-        LocalStoreFactoryRegistration( const utf8* pBackendName, LocalStoreBackendCreateSignature& createFunction, SourceLocation site = SourceLocation::current() )
+        LocalStoreFactoryRegistration( const utf8* pBackendName, LocalStoreBackendCreateSignature& createFunction, source_location site = source_location::current() )
             : _backend{ pBackendName, &createFunction }
             , _autoRegister{ &_backend, &NamedEntryRegistry<LocalStoreBackendDesc>::subscribeEntry, site }
         {

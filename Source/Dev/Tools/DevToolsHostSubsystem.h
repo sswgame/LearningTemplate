@@ -41,7 +41,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "DevTools" );
+        SW_SUBSYSTEM_NAME( "DevTools", MemoryTag::EngineMisc );
 
         /** @brief @p fileWatch 는 호스트 개발 계층의 파일 감시 창구입니다(이것보다 오래 산다). */
         explicit DevToolsHostSubsystem( FileChangeWatcher& fileWatch );

@@ -34,7 +34,7 @@ namespace sw
     class ReflectedDevEntrySubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ReflectedDevEntrySubsystem" );
+        SW_SUBSYSTEM_NAME( "ReflectedDevEntrySubsystem", MemoryTag::Reflection );
 
         /** @brief 반사 함수나 필드 하나에서 지은 개발 명령 또는 감시 값 한 줄입니다. 등록 줄의 글은 이 객체가 든다(주소가 바뀌지 않게 힙에 둔다). */
         struct Entry

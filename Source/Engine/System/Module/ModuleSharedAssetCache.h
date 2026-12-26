@@ -15,14 +15,14 @@
  *     SW_MODULE_SHARED_ASSET_CACHE( Crops, CropCatalog, SW_KIT_API, AssetTypeDesc::makePackData( CropCatalog::kDataKind, AssetTypeLoader::of<CropCatalog>() ) );
  * @endcode
  */
-#define SW_MODULE_SHARED_ASSET_CACHE( id, AssetType, ExportMacro, ... )                                \
-    SW_SHARED_ASSET_CACHE_TYPE( id, AssetType, ExportMacro, __VA_ARGS__ );                             \
-    namespace                                                                                          \
-    {                                                                                                  \
-        class SharedAssetCacheSubsystem_##id final : public ::sw::SharedAssetCacheSubsystem<AssetType> \
-        {                                                                                              \
-        public:                                                                                        \
-            SW_SUBSYSTEM_NAME( "SharedAssetCache." #id );                                              \
-        };                                                                                             \
-    }                                                                                                  \
+#define SW_MODULE_SHARED_ASSET_CACHE( id, AssetType, ExportMacro, ... )                                      \
+    SW_SHARED_ASSET_CACHE_TYPE( id, AssetType, ExportMacro, __VA_ARGS__ );                                   \
+    namespace                                                                                                \
+    {                                                                                                        \
+        class SharedAssetCacheSubsystem_##id final : public ::sw::SharedAssetCacheSubsystem<AssetType>       \
+        {                                                                                                    \
+        public:                                                                                              \
+            SW_SUBSYSTEM_NAME( "SharedAssetCache." #id, ::sw::SharedAssetCacheType<AssetType>::kMemoryTag ); \
+        };                                                                                                   \
+    }                                                                                                        \
     SW_MODULE_SUBSYSTEM( Engine, SharedAssetCacheSubsystem_##id, SharedAssetCacheSubsystem_##id )

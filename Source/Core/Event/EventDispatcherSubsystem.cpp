@@ -94,7 +94,7 @@ namespace sw
         }
     }
 
-    void EventDispatcherSubsystem::processEvents()
+    void EventDispatcherSubsystem::processEvents( const ScopedMemoryTag& /*memoryScope*/ )
     {
         attachBusThread();
         assertBusThread();

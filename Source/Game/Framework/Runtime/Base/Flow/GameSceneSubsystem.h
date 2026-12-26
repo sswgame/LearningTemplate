@@ -37,7 +37,7 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 씬 흐름은 스냅숏 복원이 다시 세운다
-        SW_SUBSYSTEM_NAME( "GameSceneSubsystem" );
+        SW_SUBSYSTEM_NAME( "GameSceneSubsystem", MemoryTag::Game );
         /** @brief 게임 이동(포털 · 미니게임)의 번호입니다 — 플레이어가 고른 이동이 아니다. */
         static constexpr uint32 kGameplayTravel = 0;
 

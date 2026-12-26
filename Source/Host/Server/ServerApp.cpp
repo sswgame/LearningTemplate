@@ -38,7 +38,6 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
-#include "Core/Time/WallClock.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystemHost.h"
@@ -130,7 +129,7 @@ namespace sw
          */
         [[nodiscard]] bool collectPreviousCrashes();
         /** @brief 종료 요청이 처음 보였을 때 드레인(서버 운영 O3)을 시작합니다. `/readyz` 를 503 으로 바꾸고 접속이 빌 때까지의 기한을 정합니다. */
-        void beginDrain( ShutdownCause cause, MonotonicNanoseconds now );
+        void beginDrain( const ScopedMemoryTag& memoryScope, ShutdownCause cause, MonotonicNanoseconds now );
         /** @brief 드레인이 기다리는 것의 수입니다 — 서비스 연결 + 게임 UDP 접속(O3) + 키트의 진행 중인 일(`IServerService::getOpenJobCount`). 0 이면 조용히 내려갈 수 있다. */
         [[nodiscard]] int32 countDrainBlockers() const;
         void                updateOnce( StepSeconds tickStep );
@@ -341,7 +340,7 @@ namespace sw
         {
             const ScopedMemoryTag memoryScope{ DelegateSubsystem::kSubsystemMemoryTag };
             (void)_launch.getHostScope().add( make_unique<DelegateSubsystem>(
-                kShutdownSignal, span<const utf8* const>{}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, []()
+                kShutdownSignal, DelegateSubsystem::kSubsystemMemoryTag, span<const utf8* const>{}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, []()
             {
                 if ( ShutdownSignal::install() == false )
                     SW_LOW_LEVEL_WARNING( "Shutdown signal handlers are not installed - stop the server with the 'quit' console command" );
@@ -519,7 +518,7 @@ namespace sw
         return serviceConnections + gameConnections + openJob;
     }
 
-    void ServerApp::beginDrain( ShutdownCause cause, MonotonicNanoseconds now )
+    void ServerApp::beginDrain( const ScopedMemoryTag& /*memoryScope*/, ShutdownCause cause, MonotonicNanoseconds now )
     {
         _observability.getHealthRegistry()->setDraining( true ); // /readyz 는 503 을 반환한다. 부하 분산기가 새 접속을 끊는다(종료하는 동안에도 /healthz 는 살아 있다).
         const Duration wait = _drain.begin( cause, _pServerConfig->_drainWait, now );
@@ -557,18 +556,18 @@ namespace sw
         }
         while ( true )
         {
-            if ( _console.poll( SW_DELEGATE_METHOD( StandardInputCommandDelegate, &ServerApp::executeCommand, this ) ) )
+            if ( _console.poll( ScopedMemoryTag{ MemoryTag::EngineMisc }, SW_DELEGATE_METHOD( StandardInputCommandDelegate, &ServerApp::executeCommand, this ) ) )
                 ShutdownSignal::request( ShutdownCause::ConsoleCommand );
             if ( _pDebugControl != nullptr )
-                _pDebugControl->poll(); // 일시정지 중에도 돈다 - 멈춘 상태의 값을 읽는 것이 쓰임이다
-            _adminChannel.poll();
+                _pDebugControl->poll( ScopedMemoryTag{ MemoryTag::EngineMisc } ); // 일시정지 중에도 돈다 - 멈춘 상태의 값을 읽는 것이 쓰임이다
+            _adminChannel.poll( ScopedMemoryTag{ MemoryTag::EngineMisc } );
 
             const ShutdownCause cause = ShutdownSignal::getRequestedCause();
             if ( cause != ShutdownCause::None || _launch.getEngine().isQuitRequested() )
             {
-                const MonotonicNanoseconds now = MonotonicClock::now();
+                const MonotonicNanoseconds now = DeterministicRunUtil::getRunClock().now(); // 드레인 기한은 게임이 끝나기를 기다린다 — 틱과 같은 시계로 잰다
                 if ( _drain.isActive() == false )
-                    beginDrain( cause, now ); // 처음 본 순간 /readyz 를 503 으로 바꾸고 기한을 정한다
+                    beginDrain( ScopedMemoryTag{ MemoryTag::EngineMisc }, cause, now ); // 처음 본 순간 /readyz 를 503 으로 바꾸고 기한을 정한다
                 if ( _drain.isFinished( now, countDrainBlockers() ) )
                 {
                     SW_LOG_INFO_ID( "Server.DedicatedServerShutdownRequested", "Dedicated server shutdown requested (%#) after %# ticks", getEnumName( cause ), _tickCount );
@@ -579,13 +578,13 @@ namespace sw
 
             // 서버 서비스는 게임 틱과 따로 돈다. 일시정지(Dev `pause`) 중에도 로그인이나 채팅 요청은 처리한다. 모듈 리로드 뒤 다시 세우는 것도 이 갱신이 한다.
             if ( _pServerService != nullptr )
-                _pServerService->update( WallClock::nowUnixMilliseconds() );
-            _observability.updateEverySecond( MonotonicClock::now(), getServiceConnectionCount() );
+                _pServerService->update( ScopedMemoryTag{ MemoryTag::Game }, DeterministicRunUtil::nowUnixMilliseconds() );
+            _observability.updateEverySecond( ScopedMemoryTag{ MemoryTag::EngineMisc }, MonotonicClock::now(), getServiceConnectionCount() );
 
             if ( _pDebugControl != nullptr && _pDebugControl->isHoldingTick() )
             {
                 // 일시정지에서는 게임 틱만 멈춘다. 서버는 살아 있으므로 상태 확인 박동은 계속 보내(감시자가 재시작하지 않게 한다). 재개할 때 밀린 틱을 몰아서 돌지 않게 마감을 지금으로 바꾼다.
-                _observability.markAlive( MonotonicClock::now() );
+                _observability.markAlive( ScopedMemoryTag{ MemoryTag::EngineMisc }, MonotonicClock::now() );
                 SystemMonotonicClock::sleep( _tickInterval );
                 deadline = MonotonicClock::now();
                 continue;
@@ -593,10 +592,10 @@ namespace sw
 
             if ( bFrameBarrier )
             {
-                engine::getSubsystem<NetSessionSubsystem>().pollTransport();
-                if ( engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock() == false )
+                engine::getSubsystem<NetSessionSubsystem>().pollTransport( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+                if ( engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) == false )
                 {
-                    _observability.markAlive( MonotonicClock::now() ); // 남을 기다리는 중이다 — 위의 콘솔 · 서비스 갱신은 계속 돈다
+                    _observability.markAlive( ScopedMemoryTag{ MemoryTag::EngineMisc }, MonotonicClock::now() ); // 남을 기다리는 중이다 — 위의 콘솔 · 서비스 갱신은 계속 돈다
                     continue;
                 }
             }
@@ -613,11 +612,11 @@ namespace sw
             ++_statusTickSampleCount;
             ++_tickCount;
             // 끝낸 틱 번호는 세션 하나로 들어간다. 로그의 틱 시계 · 상태 해시 이력(`-gv_stateHashHistory=N`, 배포에는 없다) · 클라이언트에 보내는 번호가 그 한 값을 읽는다.
-            engine::getSubsystem<NetSessionSubsystem>().finishServerTick( _tickCount );
+            engine::getSubsystem<NetSessionSubsystem>().finishServerTick( ScopedMemoryTag{ MemoryTag::EngineMisc }, _tickCount );
             // 틱 지표 · 상태 박동 · 프레임 이력(O1) · 느린 틱 덤프 · 사용률 창(O5)은 관측이 든다.
-            _observability.recordTick( tickTime, _tickCount, getServiceConnectionCount(), _droppedTickCount, MonotonicClock::now() );
+            _observability.recordTick( ScopedMemoryTag{ MemoryTag::EngineMisc }, tickTime, _tickCount, getServiceConnectionCount(), _droppedTickCount, MonotonicClock::now() );
             if ( _pDebugControl != nullptr )
-                _pDebugControl->onTickFinished(); // 틱 상한 종료(`-gv_serverExitAfterTicks`)도 개발 조종이 건다
+                _pDebugControl->onTickFinished( ScopedMemoryTag{ MemoryTag::EngineMisc } ); // 틱 상한 종료(`-gv_serverExitAfterTicks`)도 개발 조종이 건다
 
             if ( bFrameBarrier )
                 continue; // 따라잡기 · 잠들기가 없다 — 다음 틱은 장벽이 연다
@@ -655,7 +654,7 @@ namespace sw
         _launch.getEngine().beginFrame( gameDeltaTime, RealSeconds{ tickStep.count() } ); // 서버에는 시간 배율이 없다 — 틱 하나가 실제 경과다.
         _launch.getHostLoop()->beginFrame();
         _launch.getHostLoop()->updateGameFrame( tickStep, 1, gameDeltaTime ); // 한 틱은 고정 스텝 하나다
-        _launch.updateModuleReload();
+        _launch.updateModuleReload( ScopedMemoryTag{ MemoryTag::EngineMisc } );
         const ModuleFrameState& frameState = _launch.getHostLoop()->getFrameState();
         _launch.getEngine().update( gameDeltaTime, frameState._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause );
         _launch.getEngine().endFrame();

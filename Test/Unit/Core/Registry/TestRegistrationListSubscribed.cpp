@@ -229,14 +229,14 @@ SW_TEST_CASE( RegistrationListTest, StaticAutoRegisterSubscriptionHoldsTheRegist
     const test::ScopedChainHead<ModuleObjectAutoRegister> previousHead{ chain }; // 다른 이미지가 단 것은 끝에 되돌린다
     (void)chain.takeAll();
     {
-        const StaticAutoRegister<const SubscribedEntry*> immediateAutoRegister{ &immediate, &Registry::subscribeEntry, SourceLocation::current() };
+        const StaticAutoRegister<const SubscribedEntry*> immediateAutoRegister{ &immediate, &Registry::subscribeEntry, source_location::current() };
         SW_EXPECT_TRUE( Registry::find( "immediate entry" ) == &immediate );
         SW_EXPECT_TRUE( StaticAutoRegisterSite::findSiteOf( &immediate ).has_value() );
 
         optional<StaticAutoRegister<const SubscribedEntry*>> deferredAutoRegister;
         {
             const ScopedModuleLibraryLoad imageLoadScope;
-            deferredAutoRegister.emplace( &deferred, &Registry::subscribeEntry, SourceLocation::current() );
+            deferredAutoRegister.emplace( &deferred, &Registry::subscribeEntry, source_location::current() );
         }
         SW_EXPECT_TRUE( chain.takeAll() == &*deferredAutoRegister );
         SW_EXPECT_NULL( Registry::find( "deferred entry" ) );

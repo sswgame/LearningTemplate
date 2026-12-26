@@ -33,7 +33,7 @@ namespace sw::editor
         class EditorSelfTestSessionSubsystem final : public EditorSubsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "EditorSelfTestSessionSubsystem" );
+            SW_SUBSYSTEM_NAME( "EditorSelfTestSessionSubsystem", MemoryTag::Editor );
 
             EditorSelfTestSessionSubsystem()
                 : _pRun{}

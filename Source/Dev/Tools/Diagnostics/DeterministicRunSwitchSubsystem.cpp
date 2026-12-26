@@ -3,7 +3,7 @@
  * @brief 사람이 실행 인자 · 콘솔 · 시나리오 `<Variable>` 로 주는 결정적 실행 스위치를 정책(`DeterministicRunPolicy`)에 옮기는 개발 서브시스템입니다.
  * @details - `-gv_environmentAnimate=0` : 바람 · 파도 시간을 0 에 멈춘다(`setFreezeEnvironmentTime`). 백엔드끼리 사진을 견주는 시나리오가 쓴다(벽시계 시간이 실행마다 달라 같은 프레임도 다른 그림이 된다)
  *          - `-gv_fixedFrameDelta=<초>` : 프레임마다 그 시간을 흘린다(`setFixedFrameDelta`)
- *          - `-gv_frameBarrierAddress` · `-gv_frameBarrierName` : 여러 프로세스가 프레임을 맞추는 장벽에 붙는다(`setFrameBarrier`)
+ *          - `-gv_frameBarrierAddress` · `-gv_frameBarrierName` · `-gv_frameBarrierUnixTime` : 여러 프로세스가 프레임 · 시각을 맞추는 장벽에 붙는다(`setFrameBarrier` · `startFixedStepClock`)
  *          개발 도구 소스다(DevTools, 배포 구성이 짓지 않는다. 언리얼 Developer 모듈 자리). 런타임은 이 파일을 모르고 정책만 읽는다.
  *          자동화 실행기 · 시나리오 재생기는 이 변수를 거치지 않고 정책에 직접 넣는다. 기동 때 지금 값을 옮기고, 그 뒤의 변경은 변수마다의 변경 콜백으로 받는다.
  */
@@ -12,6 +12,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Dev/Tools/Diagnostics/FrameBarrierClient.h"
@@ -34,12 +35,14 @@ namespace sw
     SW_TEST_GLOBAL_VARIABLE( GlobalString, gv_frameBarrierAddress, "", "프레임 장벽 조정자 주소 (주소:포트, 비면 장벽 없음) — 여러 프로세스 실행" );
     /** @brief `-gv_frameBarrierName=<이름>`: 조정자가 이 프로세스를 부르는 이름입니다. */
     SW_TEST_GLOBAL_VARIABLE( GlobalString, gv_frameBarrierName, "", "프레임 장벽의 참가자 이름" );
+    /** @brief `-gv_frameBarrierUnixTime=<밀리초>`: 이 프로세스가 붙는 시뮬레이션 시각의 유닉스 시각입니다(조정자가 정한다). 정수 변수는 32 비트라 글로 받습니다. */
+    SW_TEST_GLOBAL_VARIABLE( GlobalString, gv_frameBarrierUnixTime, "", "프레임 장벽에 붙는 시각의 유닉스 밀리초" );
 
     /** @class DeterministicRunSwitchSubsystem @brief 스위치 변수마다 변경 콜백을 걸고, 기동 때 지금 값(실행 인자)을 정책에 옮깁니다. */
     class DeterministicRunSwitchSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "DeterministicRunSwitchSubsystem" );
+        SW_SUBSYSTEM_NAME( "DeterministicRunSwitchSubsystem", MemoryTag::EngineMisc );
 
         SubsystemInitResult initializeSubsystem() override
         {
@@ -71,8 +74,15 @@ namespace sw
             const string address = gv_frameBarrierAddress.get();
             if ( address.empty() )
                 return SubsystemInitResult::Succeeded;
-            const string name = gv_frameBarrierName.get();
-            _barrier          = make_unique<FrameBarrierClient>();
+            const string name             = gv_frameBarrierName.get();
+            const string unixText         = gv_frameBarrierUnixTime.get();
+            int64        unixMilliseconds = 0;
+            if ( StringUtil::parseInt64( unixText, unixMilliseconds ) == false || unixMilliseconds <= 0 )
+            {
+                SW_LOG_ERROR_ID( "DeterministicRunSwitchSubsystem.FrameBarrierTimeMissing", "프레임 장벽에 붙으려면 gv_frameBarrierUnixTime 에 유닉스 밀리초가 있어야 합니다(받은 값 '%#')", unixText.c_str() );
+                return SubsystemInitResult::Failed;
+            }
+            _barrier = make_unique<FrameBarrierClient>();
             if ( _barrier->initialize( address, name ) == false )
             {
                 SW_LOG_ERROR_ID( "DeterministicRunSwitchSubsystem.FrameBarrierUnreachable", "프레임 장벽 조정자 '%#' 에 '%#' 이름으로 붙지 못했습니다", address.c_str(), name.c_str() );
@@ -80,6 +90,8 @@ namespace sw
                 return SubsystemInitResult::Failed;
             }
             setFrameBarrier( _barrier.get() );
+            // 첫 프레임이 아니라 붙는 순간부터 흐른다 — 서버는 첫 틱 앞의 초기화에서 이미 기한을 정한다.
+            engine::getSubsystem<DeterministicRunSubsystem>().startFixedStepClock( UnixMilliseconds{ unixMilliseconds } );
             return SubsystemInitResult::Succeeded;
         }
 

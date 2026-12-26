@@ -32,7 +32,7 @@ namespace sw
     class ScheduleSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ScheduleSubsystem" );
+        SW_SUBSYSTEM_NAME( "ScheduleSubsystem", MemoryTag::Game );
 
         mutex                                         _mutex;
         vector<const ScheduleSimulation*> _listSystem SW_GUARDED_BY( _mutex );

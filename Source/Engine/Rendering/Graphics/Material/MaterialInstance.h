@@ -17,6 +17,7 @@
 namespace sw
 {
     class Texture2D;
+    enum class MaterialChangeKind : uint8;
     template <typename TOwner>
     class RHIRenderResourceHook;
 
@@ -231,6 +232,8 @@ namespace sw
         [[nodiscard]] bool setRuntimeSwitch( hashed_string keyword, bool bEnabled );
         /** @brief 로그에 적을 부모 이름입니다(부모가 없으면 `<none>`). */
         string_view getParentName() const;
+        /** @brief 변경 기록에 적을 지금 값의 글입니다(덮어쓴 값, 없으면 부모 값). `ScopedMaterialChange` 가 기록 중일 때만 부른다. */
+        [[nodiscard]] string describeValue( MaterialChangeKind kind, hashed_string name ) const;
         /** @brief 정의 캐시가 더러우면 다시 만듭니다(`getCachedShaderDefines` · `getPermutationHash`). */
         void refreshCachedDefines() const;
         /**

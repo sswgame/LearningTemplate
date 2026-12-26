@@ -41,7 +41,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다 — 엔진 범위 서비스 하나(개발 명령 `input.xtest` 가 찾는다). */
-        SW_SUBSYSTEM_NAME( "XTestInputInjectorSubsystem" );
+        SW_SUBSYSTEM_NAME( "XTestInputInjectorSubsystem", MemoryTag::EngineMisc );
 
         XTestInputInjectorSubsystem();
         ~XTestInputInjectorSubsystem();
