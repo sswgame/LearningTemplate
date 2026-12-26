@@ -30,7 +30,7 @@
  *   머티리얼     MaterialTexture::sampleIndex · samplePoint · sampleGrad · computeSize
  *   컴퓨트 RW    Bindless::storeRwTexture2D · loadRwTexture2D
  *   함수는 구조체의 static 멤버로 묶는다 — FXC(DX11)에 네임스페이스가 없어 구조체가 그 자리를 맡는다. 묶음의 선언은 아래 0-1 절이다.
- *   `SW_NATIVE_BINDLESS` · `__spirv__` 분기와 `g_SwBindlessTex2D` · `g_SwEngineTex#` · `g_SwMaterialTex#` 는 **이 파일 안에서만** 쓴다.
+ *   `SW_NATIVE_BINDLESS` · `__spirv__` 분기와 `g_SwBindlessTex2D` · `g_SwEngineTex<역할>` · `g_SwMaterialTex#` 는 **이 파일 안에서만** 쓴다.
  *   셰이더 파일(.hlsl)에 이 분기를 들이지 않는다 — 새 읽기 방식이 필요하면 여기에 진입 함수를 더한다.
  *
  * 백엔드 차이
@@ -39,11 +39,11 @@
  *   ├────────┼──────────────────┼─────────────────────────────────────────┼──────────────────────────────────────────┤
  *   │ DX12   │ 네이티브 bindless│ t0 space1 무제한 배열(힙 전체 테이블)   │ 배열 원소 번호                           │
  *   │ Vulkan │ 네이티브 bindless│ set 1 binding 0 무제한 배열             │ 배열 원소 번호                           │
- *   │ DX11   │ 슬롯 에뮬        │ 엔진 t32..t63 · 머티리얼 t16..t31       │ 엔진: PassCB 인덱스와 값 비교로 슬롯 선택│
- *   │ OpenGL │ 슬롯 에뮬        │ 텍스처 유닛 16..49(결합)        │ 머티리얼: 서수 0..15 (DX11 과 같다)      │
+ *   │ DX11   │ 슬롯 에뮬        │ 엔진 t32.. · 머티리얼 t16..t31          │ 엔진: 칸은 역할 이름이 정한다            │
+ *   │ OpenGL │ 슬롯 에뮬        │ 텍스처 유닛 = 레지스터 번호(결합)       │ 머티리얼: 서수 0..15 (DX11 과 같다)      │
  *   └────────┴──────────────────┴─────────────────────────────────────────┴──────────────────────────────────────────┘
  *   네이티브인지는 common.hlsli 의 `SW_NATIVE_BINDLESS` 가 정한다(ShaderCompiler 가 DX12 · Vulkan 에만 SW_BINDLESS=1 을 준다).
- *   에뮬 백엔드는 엔진 텍스처를 역할의 칸(SW_EMU_SLOT_<역할> — C++ 표에서 나온다)으로 읽는다. 칸은 컴파일 때 정해진 값이라 그 칸 하나만 셰이더에 남는다 —
+ *   에뮬 백엔드는 엔진 텍스처를 역할의 칸(SW_EMU_SLOT_<역할> — engine_texture_roles.hlsli)으로 읽는다. 칸은 컴파일 때 정해진 값이라 그 칸 하나만 셰이더에 남는다 —
  *   인덱스 값으로 칸을 되짚으면 엔진 칸이 모두 남아 GL 프래그먼트 텍스처 유닛 한도(32)를 머티리얼 16 칸과 함께 넘었다(Mesa 링크 실패). 칸 밖 번호는 자홍(kUnmappedEngineTextureColor)이다.
  *
  * 자주 하는 실수
@@ -209,6 +209,11 @@ struct MaterialBuffer
     static uint clampIndex( uint index );
 };
 
+// 역할마다의 에뮬 칸 번호 — 루트 상수로 받은 텍스처를 읽는 컴퓨트가 이름으로 적는다(PassCB 역할은 아래 SW_ENGINE_ROLE).
+#define SW_EMU_SLOT_CONSTANT( role, slot ) static const uint SW_EMU_SLOT_##role = slot;
+SW_ENGINE_TEXTURE_ROLES( SW_EMU_SLOT_CONSTANT )
+#undef SW_EMU_SLOT_CONSTANT
+
 /**
  * @brief PassCB 역할 하나의 (인덱스, 칸) 인자 쌍입니다 — `Bindless::sampleIndex( SW_ENGINE_ROLE( SceneDepth ), uv )`. 두 값이 같은 이름에서 나와 어긋날 수 없다.
  * @details 에뮬 백엔드(DX11 · GL)는 칸이 컴파일 때 정해진 리터럴이라 그 칸의 텍스처 하나만 셰이더에 남는다. 언리얼이 셰이더 매개변수마다 텍스처 · 샘플러 자리를
@@ -367,8 +372,8 @@ SW_DECLARE_CBUFFER( FrameCB, SW_SLOT_FRAME_CB )
     float4 g_FogInscatter;
     // 표면 변형 층의 창(C++ SurfaceDeformBinding::_params) — (창 최소 x, 창 최소 z, 1 / 창 너비, 깊이 범위). z 가 0 이면 층이 없다. 텍스처는 엔진 칸 SurfaceDeform(g_SurfaceDeformIndex)
     float4 g_SurfaceDeformParams;
-    // 물 잔물결 층(C++ WaterRippleRenderer, water/water_ripple.hlsli) — (창 최소 x, 창 최소 z, 1 / 창 너비, 켬 1) · (상태 텍스처의 bindless 번호를 실수로, 텍셀 크기 m, 0, 0).
-    // w 가 0 이면 층이 없다. 네이티브 bindless 백엔드는 이 번호로 텍스처를 읽고, 에뮬 백엔드는 번호 대신 상태 버퍼 g_SwWaterRipple 을 읽는다.
+    // 물 잔물결 층(C++ WaterRippleRenderer, water/water_ripple.hlsli) — (창 최소 x, 창 최소 z, 1 / 창 너비, 켬 1) · (텍셀 크기 m, 0, 0, 0).
+    // w 가 0 이면 층이 없다. 텍스처는 엔진 칸 WaterRipple(g_WaterRippleIndex)
     float4 g_WaterRippleParams;
     float4 g_WaterRippleControl;
     // 전역 머티리얼 값(C++ MaterialGlobals) — 머티리얼마다 같은 값을 원소에 들지 않고 여기서 읽는다. 값이 바뀌어도 머티리얼을 다시 패킹하지 않는다.
@@ -495,51 +500,18 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     // 마스크 볼륨(binding_slots.hlsli 10 절 SW_MASK_*, C++ GPULightBuffer::getMaskVolumeFirst)의 라이트 버퍼 안 첫 원소와 수. 수가 0 이면 읽지 않는다.
     uint g_SwMaskVolumeFirst;
     uint g_SwMaskVolumeCount;
-    // bindless 번호 칸(C++ shaderslot::BindlessIndexField) — C++ 가 패스 레지스트리의 번호로 채우는 칸은 컴파일러가 넣는 매크로로만 선언한다.
-    // 엔진 텍스처는 SW_ENGINE_TEXTURE_INDEX_<칸>(C++ 열거 EngineTextureRole 의 열거자 이름), 엔진 구조 버퍼는 SW_ENGINE_BUFFER_INDEX_<선언 이름>(표 kEngineStructuredBufferNames 의 줄 그대로)다.
+    // bindless 번호 칸(C++ shaderslot::BindlessIndexField) — C++ 가 패스 레지스트리의 번호로 채우는 칸은 표에서 나온 이름으로만 선언한다.
+    // 엔진 텍스처 `g_<역할>Index` 는 역할 목록(engine_texture_roles.hlsli)이 펴고, 엔진 구조 버퍼는 컴파일러가 넣는 SW_ENGINE_BUFFER_INDEX_<선언 이름>(표 kEngineStructuredBufferNames 의 줄 그대로)다.
     // 바인더는 표에 있는 칸만 채운다. 표 밖 이름으로 번호 칸을 두면 채우는 쪽이 없어 굽기 검사가 멈춘다. 걸려 있지 않은 칸은 kInvalidIndex 다.
-    // 표에 없는 엔진 텍스처 인덱스는 에뮬 백엔드(DX11 · GL)가 칸을 몰라 자홍을 낸다. 아래 32 줄은 SW_ENGINE_TEXTURE_COUNT 와 같은 수다.
-#if !defined( SW_ENGINE_TEXTURE_INDEX_0 ) || !defined( SW_ENGINE_TEXTURE_INDEX_31 ) || defined( SW_ENGINE_TEXTURE_INDEX_32 ) || SW_ENGINE_TEXTURE_COUNT != 32
-    #error "SW_ENGINE_TEXTURE_INDEX_* missing or count changed - ShaderCompiler::appendEngineDefines injects them from the EngineTextureRole enumerator names; match the 32 fields below"
-#endif
 #if !defined( SW_ENGINE_BUFFER_INDEX_g_SwInstances ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwVisibleInstanceIDs ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwShadowTiles ) ||           \
     !defined( SW_ENGINE_BUFFER_INDEX_g_SwMorphVertices ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwSkinResultOffsets ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwPrevInstanceWorlds ) || \
     !defined( SW_ENGINE_BUFFER_INDEX_g_SwLights ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwLightGrid ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwLightProbes ) ||                       \
     !defined( SW_ENGINE_BUFFER_INDEX_g_SwBatches ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwVertexAnimation )
     #error "SW_ENGINE_BUFFER_INDEX_* missing - ShaderCompiler::appendEngineDefines injects one per shaderslot::kEngineStructuredBufferNames row; a renamed row must rename the PassCB field below"
 #endif
-    uint  SW_ENGINE_TEXTURE_INDEX_0;
-    uint  SW_ENGINE_TEXTURE_INDEX_1;
-    uint  SW_ENGINE_TEXTURE_INDEX_2;
-    uint  SW_ENGINE_TEXTURE_INDEX_3;
-    uint  SW_ENGINE_TEXTURE_INDEX_4;
-    uint  SW_ENGINE_TEXTURE_INDEX_5;
-    uint  SW_ENGINE_TEXTURE_INDEX_6;
-    uint  SW_ENGINE_TEXTURE_INDEX_7;
-    uint  SW_ENGINE_TEXTURE_INDEX_8;
-    uint  SW_ENGINE_TEXTURE_INDEX_9;
-    uint  SW_ENGINE_TEXTURE_INDEX_10;
-    uint  SW_ENGINE_TEXTURE_INDEX_11;
-    uint  SW_ENGINE_TEXTURE_INDEX_12;
-    uint  SW_ENGINE_TEXTURE_INDEX_13;
-    uint  SW_ENGINE_TEXTURE_INDEX_14;
-    uint  SW_ENGINE_TEXTURE_INDEX_15;
-    uint  SW_ENGINE_TEXTURE_INDEX_16;
-    uint  SW_ENGINE_TEXTURE_INDEX_17;
-    uint  SW_ENGINE_TEXTURE_INDEX_18;
-    uint  SW_ENGINE_TEXTURE_INDEX_19;
-    uint  SW_ENGINE_TEXTURE_INDEX_20;
-    uint  SW_ENGINE_TEXTURE_INDEX_21;
-    uint  SW_ENGINE_TEXTURE_INDEX_22;
-    uint  SW_ENGINE_TEXTURE_INDEX_23;
-    uint  SW_ENGINE_TEXTURE_INDEX_24;
-    uint  SW_ENGINE_TEXTURE_INDEX_25;
-    uint  SW_ENGINE_TEXTURE_INDEX_26;
-    uint  SW_ENGINE_TEXTURE_INDEX_27;
-    uint  SW_ENGINE_TEXTURE_INDEX_28;
-    uint  SW_ENGINE_TEXTURE_INDEX_29;
-    uint  SW_ENGINE_TEXTURE_INDEX_30;
-    uint  SW_ENGINE_TEXTURE_INDEX_31;
+#define SW_ENGINE_TEXTURE_INDEX_FIELD( role, slot ) uint g_##role##Index;
+    SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_INDEX_FIELD )
+#undef SW_ENGINE_TEXTURE_INDEX_FIELD
     uint  g_Flags;
     uint  SW_ENGINE_BUFFER_INDEX_g_SwInstances;          // 인스턴스 구조버퍼가 걸려 있으면 유효, kInvalidIndex 면 단위 월드 행렬 폴백 (풀스크린·픽스처)
     uint  g_SwInstanceCount;                             // 인스턴스 버퍼 원소 수 — 범위 밖 인덱스를 막는다 (DX12 루트 SRV 는 경계 검사가 없다)

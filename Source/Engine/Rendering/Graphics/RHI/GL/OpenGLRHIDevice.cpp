@@ -654,7 +654,7 @@ namespace sw
             // 엔진 텍스처 유닛(풀스크린 입력 · G버퍼 · 깊이 · 그림자 맵 · 쿠키 · 노출)은 네이티브 bindless 의 Bindless::sampleIndex 가 고르는 샘플러와 같아야
             // 블룸의 반 텍셀 탭이 같은 텍셀 넷을 섞는다. 렌더 타깃은 밉이 하나라 밉 모드를 두지 않는다.
             const GLuint engineSampler = createSampler( kEngineSamplerDesc, false );
-            for ( uint32 unit = 0; unit < shaderslot::gl::kTextureUnitLimit; ++unit )
+            for ( uint32 unit = 0; unit < shaderslot::gl::kCombinedTextureUnitCount; ++unit )
             {
                 const bool bMaterialUnit = ( shaderslot::kMaterialTexture0 <= unit && unit < shaderslot::kMaterialTexture0 + shaderslot::kMaterialTextureCount );
                 // 엔진 텍스처 칸의 GL 유닛은 레지스터 번호 그대로다(t32..).
@@ -853,7 +853,7 @@ namespace sw
 
         if ( _defaultSampler )
         {
-            for ( uint32 unit = 0; unit < shaderslot::gl::kTextureUnitLimit; ++unit )
+            for ( uint32 unit = 0; unit < shaderslot::gl::kCombinedTextureUnitCount; ++unit )
             {
                 glBindSampler( unit, 0 );
                 glBindTextureUnit( unit, 0 );

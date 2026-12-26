@@ -6,7 +6,7 @@
 // 이름 바인딩(`_inputBinding="Name"`)은 이 파일 대신 셰이더가 루트 상수를 선언 차례로 적는다:
 //     SW_ROOT_CONSTANTS_BEGIN { uint g_ComputeWidth; uint g_ComputeHeight; uint g_<출력>Index; [uint g_<출력>HistoryIndex;] uint g_<입력>Index ...; float g_<값> ...; }; SW_ROOT_CONSTANTS_END
 // 출력은 RW 번호(Bindless::storeRwTexture2D), 기록 · 입력은 읽기 번호다(PassTexture::loadNamed · getNamedSize, 빠진 입력 · 버린 기록은 kInvalidIndex).
-// 에뮬 백엔드는 기록 · 입력을 머티리얼 칸 띠에 차례로 건다 — 웹은 머리에 MATERIAL_TEXTURE_COUNT(기록 + 입력 수)를 적는다.
+// 에뮬 백엔드는 기록 · 입력을 머티리얼 칸 띠에 차례로 건다 — 셰이더 머리에 MATERIAL_TEXTURE_COUNT(기록 + 입력 수)를 적는다.
 #ifndef SW_COMPUTE_PASS_HLSLI
 #define SW_COMPUTE_PASS_HLSLI
 

@@ -201,7 +201,7 @@ SW_TEST_CASE( MaterialInstanceTest, FloatOverridesKeepTextForm )
 }
 
 /**
- * @brief [MaterialInstanceTest] 텍스처 칸 수(빈 칸 포함)가 셰이더 define MATERIAL_TEXTURE_COUNT 로 가고 인스턴스도 같은 값이다 — 웹 에뮬 셰이더 변형이 그 칸만 선언한다
+ * @brief [MaterialInstanceTest] 텍스처 칸 수(빈 칸 포함)가 셰이더 define MATERIAL_TEXTURE_COUNT 로 가고 인스턴스도 같은 값이다 — 에뮬 셰이더 변형이 그 칸만 읽는다
  * @details 칸 셋 머티리얼의 웹 변형은 머티리얼 칸 t16..t18 만 남긴다(binding_texture.hlsli SW_MATERIAL_TEXTURE_SLOT_LIMIT). 텍스처 없는 머티리얼은 0 칸이다. */
 SW_TEST_CASE( MaterialInstanceTest, TextureSlotCountReachesShaderDefine )
 {

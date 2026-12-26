@@ -2,9 +2,8 @@
  * @file WaterRippleRenderer.h
  * @brief 물 잔물결 층 — 항적 원천(`WaterWakeComponent`)이 누른 물이 퍼지고 거품이 남는 것을 컴퓨트로 시뮬레이션합니다(언리얼 Water 의 Fluid Simulation, 유니티 HDRP 의 Deformer · Foam Generator 자리). 렌더 스레드가 씁니다.
  * @details 시점을 따라가는 월드 창(한 변 `kWindowExtent`, 격자 `SW_WATER_RIPPLE_SIZE` 의 제곱)의 높이 · 거품을 구조 버퍼 둘에 번갈아 풀고(water/water_ripple_simulate.hlsl),
- *          같은 값을 RGBA16F 텍스처에도 쓴다. 물 셰이더(water/water_ripple.hlsli)가 노멀 기울임과 거품으로 읽는다. 창과 텍스처 번호는 엔진 상수
- *          `g_WaterRippleParams` · `g_WaterRippleControl` 로 간다. 엔진 텍스처 역할 칸이 가득 차, 네이티브 bindless 백엔드는 텍스처를 번호로 읽고
- *          에뮬 백엔드(DX11 · GL · WebGPU)는 상태 버퍼(`findStateBuffer`, `g_SwWaterRipple`)를 그대로 읽어 손으로 보간한다.
+ *          같은 값을 RGBA16F 텍스처에도 쓴다. 물 셰이더(water/water_ripple.hlsli)가 노멀 기울임과 거품으로 읽는다. 창과 텍셀 크기는 엔진 상수
+ *          `g_WaterRippleParams` · `g_WaterRippleControl` 로, 텍스처(`findLayerTexture`)는 엔진 텍스처 칸 `EngineTextureRole::WaterRipple` 로 간다.
  *          그림 전용이다. 부력 · 수면 질의(게임 판정)는 CPU 의 거스트너 식 그대로다. 원천이 `kIdleLimit` 동안 없으면 가라앉은 것으로 보고 쉰다.
  *          발 · 탄 · 강체가 한 번 누른 고리는 이 층이 아니라 표면 변형 층의 물결 채널(`SurfaceDeformSubsystem::applyRipple`)이다. 고리(반지름 0.25 m 안팎)는 이 층의 텍셀(0.25 m)로 풀 수 없고,
  *          그 채널의 칸으로 이 창(64 m)을 CPU 에서 풀면 칸이 너무 많아 나눴다. 물 셰이더는 두 기울기를 차례로 더한다.
@@ -79,10 +78,10 @@ namespace sw
 
         /** @brief 엔진 상수 `g_WaterRippleParams` — (창 최소 x, 창 최소 z, 1 / 창 너비, 켬 1). 텍스처에 값이 없으면 0 이다. */
         float4 makeShaderParams() const;
-        /** @brief 엔진 상수 `g_WaterRippleControl` — (상태 텍스처의 bindless 번호, 텍셀 크기 m, 0, 0). */
+        /** @brief 엔진 상수 `g_WaterRippleControl` — (텍셀 크기 m, 0, 0, 0). */
         float4 makeShaderControl() const;
-        /** @brief 물 셰이더가 읽을 최신 상태 버퍼입니다(에뮬 백엔드, `simulate` 뒤에 부릅니다). 층이 없으면 nullptr 입니다. */
-        const RHIStructuredBuffer* findStateBuffer() const { return _bHasState != SW_FALSE ? &_arrState[_readIndex] : nullptr; }
+        /** @brief 물 셰이더가 읽을 상태 텍스처입니다(`simulate` 뒤에 부릅니다). 층이 없으면 nullptr 입니다. */
+        const RHITextureSlot* findLayerTexture() const { return _bHasState != SW_FALSE ? &_output : nullptr; }
         /** @brief 이번 프레임의 걸음이 받은 원천 수입니다(감시 값 `Render.WaterRippleSources`). */
         uint32 getSourceCount() const { return _sourceCount; }
         /** @brief 이번 게임 인스턴스에서 디스패치한 걸음 수입니다(감시 값 `Render.WaterRippleSteps`). 어느 스레드에서 읽어도 됩니다. */
@@ -116,7 +115,7 @@ namespace sw
     private:
         RHIStructuredBuffer                  _arrState[2];       ///< 상태(텍셀마다 float4) 둘 — 걸음마다 읽는 쪽과 쓰는 쪽을 바꾼다
         RHIStructuredBuffer                  _sources;           ///< 원천 원소(원천마다 둘, 상한 `SW_WATER_RIPPLE_SOURCE_CAPACITY`)
-        RHITextureSlot                       _output;            ///< 네이티브 bindless 의 물 셰이더가 샘플하는 상태 텍스처(RGBA16F)
+        RHITextureSlot                       _output;            ///< 물 셰이더가 샘플하는 상태 텍스처(RGBA16F)
         vector<TrackedSource>                _listTracked;       ///< 지난 프레임의 원천 자리
         vector<float4>                       _listSourceElement; ///< 이번 걸음의 원천 원소(다시 쓰는 버퍼)
         shadermath::WaterRippleRootConstants _constants;         ///< 이번 걸음의 루트 상수(출력 번호는 디스패치가 채운다)

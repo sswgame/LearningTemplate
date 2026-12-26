@@ -4,8 +4,10 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/FrameVirtualShadow.h"
 #include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
 #include "Engine/Rendering/Renderer/Lighting/VirtualShadowClipmap.h"
+#include "Engine/System/Config/RHIBackend.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -182,6 +184,16 @@ SW_TEST_CASE( VirtualShadowClipmapTest, SceneAndLightChangesInvalidate )
     SW_EXPECT_EQUAL( clipmap.getResidentPageCount(), 0u );
 }
 
+/** @brief [VirtualShadowClipmapTest] 풀은 엔진 텍스처 칸으로 읽으므로 고정 칸 백엔드(DX11 · GL)도 켜고, 단계 텍스처 한도가 16 인 WebGPU 만 끈다 */
+SW_TEST_CASE( VirtualShadowClipmapTest, OnlyWebLacksTheTexturesForThePool )
+{
+    for ( const sw::RHIBackend backend : { sw::RHIBackend::DirectX11, sw::RHIBackend::DirectX12, sw::RHIBackend::Vulkan, sw::RHIBackend::OpenGL } )
+    {
+        SW_EXPECT_TRUE( sw::FrameVirtualShadow::isSupported( backend ) );
+    }
+    SW_EXPECT_FALSE( sw::FrameVirtualShadow::isSupported( sw::RHIBackend::WebGPU ) );
+}
+
 /**
  * @brief [VirtualShadowClipmapTest] 셰이더가 읽는 원소는 `kElementCount` 개이고, 페이지 표의 0 아닌 칸은 창 안의 상주 페이지 수다
  */
@@ -191,9 +203,8 @@ SW_TEST_CASE( VirtualShadowClipmapTest, PageTableListsResidentPages )
     sw::VirtualShadowClipmap clipmap;
     clipmap.update( Internal::makeInput( sw::float3{ 0.0f, 5.0f, 0.0f } ) );
     sw::vector<sw::GPULight> listElement;
-    clipmap.appendElements( 7u, listElement );
+    clipmap.appendElements( listElement );
     SW_REQUIRE_EQUAL( listElement.size(), static_cast<size_t>( sw::VirtualShadowClipmap::kElementCount ) );
-    SW_EXPECT_EQUAL( static_cast<uint32>( listElement[0]._extra._w ), 7u ); // 풀 텍스처 번호
 
     uint32 entryCount = 0;
     for ( size_t index = sw::VirtualShadowClipmap::kHeaderElements; index < listElement.size(); ++index )

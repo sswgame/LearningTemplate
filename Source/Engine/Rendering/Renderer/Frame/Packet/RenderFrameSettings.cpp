@@ -41,8 +41,8 @@ namespace sw
         SW_GLOBAL_VARIABLE( bool, gv_occlusionCulling, kDefaultSettings._bOcclusionCulling != SW_FALSE, "GPU 컬링의 가림 판정 — 지난 프레임 장면 깊이의 타일 최대 깊이 뒤의 인스턴스를 거른다 (컬링이 있는 백엔드)" );
         /** @brief `-gv_shadowCache=1`: 서 있는 점광 · 스폿 그림자의 정적 메시를 캐시 층에 한 번 그려 다시 씁니다(그림은 같다). */
         SW_GLOBAL_VARIABLE( bool, gv_shadowCache, kDefaultSettings._bShadowCache != SW_FALSE, "서 있는 점광 · 스폿 그림자의 정적 메시를 캐시 층에 한 번 그려 다시 쓴다 (정적 메시 MeshComponent::_bStatic 만, 그림은 같다)" );
-        /** @brief `-gv_virtualShadowMap=1`: 방향광의 정적 그림자를 클립맵 페이지에 캐시합니다(`VirtualShadowClipmap`). 네이티브 bindless · GPU 컬링이 없는 백엔드는 켜지지 않습니다. */
-        SW_GLOBAL_VARIABLE( bool, gv_virtualShadowMap, kDefaultSettings._bVirtualShadowMap != SW_FALSE, "방향광의 정적 그림자를 가상 그림자 페이지에 캐시한다 (정적 메시 MeshComponent::_bStatic 만, DX12 · Vulkan)" );
+        /** @brief `-gv_virtualShadowMap=1`: 방향광의 정적 그림자를 클립맵 페이지에 캐시합니다(`VirtualShadowClipmap`). 단계 텍스처 한도가 모자란 백엔드(웹)와 GPU 컬링이 꺼진 프레임은 켜지지 않습니다. */
+        SW_GLOBAL_VARIABLE( bool, gv_virtualShadowMap, kDefaultSettings._bVirtualShadowMap != SW_FALSE, "방향광의 정적 그림자를 가상 그림자 페이지에 캐시한다 (정적 메시 MeshComponent::_bStatic 만, 웹은 켜지지 않는다)" );
         /**
          * @brief `-gv_shadowCascadeCulling=1`: 주 시점의 방향광 그림자를 캐스케이드마다 따로 컬링합니다(캐스케이드마다 컬링 슬롯 하나) — 같은 바이너리로 전/후를 비교합니다.
          * @details 0(기본)이면 모든 타일을 덮는 합친 상자 하나로 거른다. 이득은 `perf-compare --cases shadowCascadeCulling` 이 정한다.

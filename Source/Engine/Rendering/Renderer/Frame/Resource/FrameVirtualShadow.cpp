@@ -7,6 +7,7 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidator.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 
 namespace sw
@@ -20,6 +21,12 @@ namespace sw
         , _drawnLevelMask{ 0 }
         , _bDrawPending{ SW_FALSE }
     {
+    }
+
+    bool FrameVirtualShadow::isSupported( RHIBackend backend )
+    {
+        const optional<uint32> textureLimit = ShaderBindingValidator::findStageTextureUnitLimit( backend );
+        return textureLimit.has_value() == false || *textureLimit >= SW_VIRTUAL_SHADOW_MIN_STAGE_TEXTURES;
     }
 
     void FrameVirtualShadow::beginFrame( IRHIDevice* pDevice, bool bEnabled, const VirtualShadowInput* pInput, RHIFormat depthFormat, vector<GPULight>& inoutListElement )
@@ -80,7 +87,7 @@ namespace sw
         if ( _clipmap.isActive() )
         {
             _elementIndex = static_cast<uint32>( inoutListElement.size() ) + 1u;
-            _clipmap.appendElements( _pool._srv.getValue(), inoutListElement );
+            _clipmap.appendElements( inoutListElement );
         }
     }
 

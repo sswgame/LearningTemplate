@@ -13,6 +13,7 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -40,6 +41,31 @@ namespace
                 outValue = define._value;
             }
             return foundCount;
+        }
+        /** @brief 텍스처 칸이 @p pTextureCount 개인 머티리얼의 포워드 픽셀 셰이더를 @p format 으로 컴파일합니다. */
+        static ShaderCompileResult compileForwardPixel( RHIBackend format, const utf8* pTextureCount )
+        {
+            ShaderCompileDesc desc{};
+            desc._source       = ShaderSourceID{ "engine/shaders/surface/forward_lit.hlsl" };
+            desc._entryPoint   = "PSMain";
+            desc._stage        = ShaderStage::Pixel;
+            desc._targetFormat = format;
+            desc._enginePolicy = ShaderEnginePolicy::capture();
+            desc._listDefine.push_back( ShaderMacroDefine::parse( "MATERIAL_SURFACE_MODEL_LIT=1" ) );
+            desc._listDefine.push_back( ShaderMacroDefine::parse( pTextureCount ) );
+            return ShaderCompiler::compileHLSL( desc );
+        }
+        /** @brief 이름이 @p prefix 로 시작하는 텍스처의 수입니다(짝 샘플러는 뺀다). */
+        static uint32 countTexture( const ShaderReflectionData& reflection, string_view prefix )
+        {
+            uint32 count = 0;
+            for ( const ShaderReflectedBinding& resource : reflection._listResource )
+            {
+                const string_view name = resource._name;
+                if ( StringUtil::startsWith( name, prefix ) && StringUtil::endsWith( name, "Sampler" ) == false )
+                    ++count;
+            }
+            return count;
         }
     };
 } // namespace
@@ -119,35 +145,33 @@ SW_TEST_CASE( ShaderEngineDefinesTest, LightKindMasksComeFromTheKindTable )
 }
 
 /**
- * @brief [ShaderEngineDefinesTest] bindless 번호 칸 매크로의 값(셰이더 필드 이름)마다 바인더의 대조(BindlessIndexField::tryParse)가 그 매크로를 낸 표 줄(출처 · 열거자 서수)을 돌려준다
- * @details 대상은 표 줄이 정하고 필드 이름은 그 줄에서 짓는다 — 셰이더가 매크로로 선언한 칸은 이름 꼴과 상관없이 바인더가 채운다. 변이: 매크로 값의 앞말 · 뒷말을 대조와 다르게 지으면 찾지 못해 진다.
+ * @brief [ShaderEngineDefinesTest] bindless 번호 칸의 셰이더 필드 이름마다 바인더의 대조(BindlessIndexField::tryParse)가 그 필드를 낸 표 줄(출처 · 열거자 서수)을 돌려준다
+ * @details 대상은 표 줄이 정하고 필드 이름은 그 줄에서 짓는다 — 셰이더가 표로 선언한 칸은 이름 꼴과 상관없이 바인더가 채운다. 변이: 필드 이름의 앞말 · 뒷말을 대조와 다르게 지으면 찾지 못해 진다.
  */
 SW_TEST_CASE( ShaderEngineDefinesTest, BindlessIndexMacrosMatchDeclaration )
 {
     using Source = shaderslot::BindlessIndexField::Source;
     vector<ShaderMacroDefine> listDefine;
     ShaderCompiler::appendEngineDefines( listDefine, ShaderEnginePolicy::capture() );
-    const auto expectDeclared = [&listDefine]( string_view macroName, Source source, uint32 ordinal )
+    const auto expectDeclared = []( string_view fieldName, Source source, uint32 ordinal )
     {
-        string fieldName;
-        SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listDefine, string( macroName ).c_str(), fieldName ) );
         shaderslot::BindlessIndexField field{};
-        SW_REQUIRE_TRUE( shaderslot::BindlessIndexField::tryParse( string_view( fieldName ), field ) );
+        SW_REQUIRE_TRUE( shaderslot::BindlessIndexField::tryParse( fieldName, field ) );
         SW_EXPECT_TRUE( field._source == source );
         SW_EXPECT_EQUAL( ordinal, field._ordinal );
     };
-    for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
-    {
-        StringBuilder<constant::buffer::kMax64> macroName;
-        macroName.appendFormat( "%#%#", shaderslot::emulated::kIndexMacroPrefix, static_cast<uint32>( role ) );
-        expectDeclared( macroName.view(), Source::EngineTexture, static_cast<uint32>( role ) );
-    }
+    // binding.hlsli 가 역할 목록으로 펴는 필드 이름 그대로다(`g_<역할>Index`)
+#define SW_TEST_ENGINE_TEXTURE_FIELD( role, slot ) expectDeclared( "g_" #role "Index", Source::EngineTexture, slot - SW_SLOT_ENGINE_TEX0 );
+    SW_ENGINE_TEXTURE_ROLES( SW_TEST_ENGINE_TEXTURE_FIELD )
+#undef SW_TEST_ENGINE_TEXTURE_FIELD
     for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
     {
         StringBuilder<constant::buffer::kMax64> macroName;
         macroName.append( shaderslot::kBufferIndexMacroPrefix );
         macroName.append( shaderslot::kEngineStructuredBufferNames[buffer] );
-        expectDeclared( macroName.view(), Source::EngineStructuredBuffer, static_cast<uint32>( buffer ) );
+        string fieldName;
+        SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listDefine, string( macroName.view() ).c_str(), fieldName ) );
+        expectDeclared( fieldName, Source::EngineStructuredBuffer, static_cast<uint32>( buffer ) );
     }
     // binding.hlsli 가 적는 철자다 — 매크로 이름은 선언 이름을 다듬지 않고 붙인다(앞말을 떼어 지으면 셰이더의 `#error` 가 뜬다).
     string instancesField;
@@ -175,7 +199,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, MaterialPaddingMacroMatchesDeclaration )
 
 /**
  * @brief [ShaderEngineDefinesTest] 형식 define 은 그 형식의 단계 한도(CookContract)를 하나씩 싣고, 한도가 없는 형식은 비어 있다
- * @details 컴파일(makeFullDesc)과 컴파일 계획(writeCompilePlan)이 이 함수를 함께 쓴다. 변이: 웹 한도를 빼면 shader-syntax-check 가 웹 갈래(SW_STAGE_TEXTURE_LIMIT_16)를 못 본다.
+ * @details 컴파일(makeFullDesc)과 컴파일 계획(writeCompilePlan)이 이 함수를 함께 쓴다. 변이: 웹 한도를 빼면 shader-syntax-check 가 웹에서 빠지는 표면 읽기의 갈래(common.hlsli 단계 텍스처 예산)를 못 본다.
  */
 SW_TEST_CASE( ShaderEngineDefinesTest, TargetDefinesCarryTheStageLimits )
 {
@@ -193,6 +217,67 @@ SW_TEST_CASE( ShaderEngineDefinesTest, TargetDefinesCarryTheStageLimits )
     vector<ShaderMacroDefine> listD3D12;
     ShaderCompiler::appendTargetDefines( listD3D12, RHIBackend::DirectX12 );
     SW_EXPECT_TRUE( listD3D12.empty() );
+}
+
+/**
+ * @brief [ShaderEngineDefinesTest] 웹 표면 셰이더는 머티리얼 칸을 빼고 남는 자리만큼 선택 읽기(데칼 · SSAO · 비 가림 …)를 켜고, 어느 수에서도 단계 한도를 넘지 않는다
+ * @details 셰이더의 예산(common.hlsli)은 전처리로만 정해져 그림이 아니면 드러나지 않는다. 변이: 웹에서 선택 읽기를 통째로 빼면 칸 둘 줄이, 우선순위를 뒤집으면 칸 아홉 줄이, 머티리얼 칸을
+ *          세지 않으면 한도 단언이 진다.
+ */
+SW_TEST_CASE( ShaderEngineDefinesTest, WebSurfaceSpendsTheLeftoverTextures, ._timeout = Duration::fromSeconds( 120 ) )
+{
+    if constexpr ( build::kWithClientCode == false )
+        SW_TEST_SKIP( "전용 서버는 DXC 를 싣지 않는다(sw_deploy_runtime_dependencies 는 App 만 부른다)" );
+    struct Expected
+    {
+        const utf8* _pTextureCount;
+        uint32      _materialTextureCount;
+        uint32      _decalCount;     ///< DBuffer 셋
+        uint32      _occlusionCount; ///< SSAO
+        uint32      _rainCount;      ///< 비 가림
+    };
+    const Expected arrExpected[] = {
+        { "MATERIAL_TEXTURE_COUNT=2",  2, 3, 1, 1},
+        { "MATERIAL_TEXTURE_COUNT=9",  9, 3, 0, 0},
+        {"MATERIAL_TEXTURE_COUNT=12", 12, 0, 0, 0},
+    };
+    const optional<uint32> limit = ShaderBindingValidator::findStageTextureUnitLimit( RHIBackend::WebGPU );
+    SW_REQUIRE_TRUE( limit.has_value() );
+    for ( const Expected& row : arrExpected )
+    {
+        const ShaderCompileResult result = ShaderEngineDefinesTestUtil::compileForwardPixel( RHIBackend::WebGPU, row._pTextureCount );
+        if ( result._bSuccess == false && StringUtil::contains( result._errorMessage, "is not in Bin/ThirdParty" ) )
+            SW_TEST_SKIP( "Tint 가 없는 빌드는 웹 셰이더를 굽지 않는다" );
+        SW_REQUIRE_TRUE_MSG( result._bSuccess, result._errorMessage.c_str() );
+        const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( result._bytecode, RHIBackend::WebGPU );
+        SW_REQUIRE_TRUE( reflected.has_value() );
+        const uint32 materialCount = ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwMaterialTex" );
+        SW_EXPECT_EQUAL( row._materialTextureCount, materialCount );
+        SW_EXPECT_EQUAL( row._decalCount, ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwEngineTexDBuffer" ) );
+        SW_EXPECT_EQUAL( row._occlusionCount, ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwEngineTexAmbientOcclusion" ) );
+        SW_EXPECT_EQUAL( row._rainCount, ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwEngineTexRainOcclusion" ) );
+        SW_EXPECT_TRUE( materialCount + ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwEngineTex" ) <= *limit );
+    }
+}
+
+/**
+ * @brief [ShaderEngineDefinesTest] GL 표면 셰이더도 머티리얼이 가진 칸만 읽고, 칸 수를 주지 않은 머티리얼 셰이더는 컴파일을 멈춘다
+ * @details 변이: 칸 상한을 열여섯으로 되돌리면 첫 단언이, 웹에서만 칸 수를 요구하면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( ShaderEngineDefinesTest, SlotBackendsReadOnlyTheMaterialTextures, ._timeout = Duration::fromSeconds( 120 ) )
+{
+    if constexpr ( build::kWithClientCode == false )
+        SW_TEST_SKIP( "전용 서버는 DXC 를 싣지 않는다(sw_deploy_runtime_dependencies 는 App 만 부른다)" );
+    const ShaderCompileResult result = ShaderEngineDefinesTestUtil::compileForwardPixel( RHIBackend::OpenGL, "MATERIAL_TEXTURE_COUNT=2" );
+    SW_REQUIRE_TRUE_MSG( result._bSuccess, result._errorMessage.c_str() );
+    const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( result._bytecode, RHIBackend::OpenGL );
+    SW_REQUIRE_TRUE( reflected.has_value() );
+    SW_EXPECT_EQUAL( 2u, ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwMaterialTex" ) );
+    SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwEngineTexVirtualShadowPool" ) );
+
+    const ShaderCompileResult missing = ShaderEngineDefinesTestUtil::compileForwardPixel( RHIBackend::OpenGL, "SW_FORWARD=1" );
+    SW_EXPECT_FALSE( missing._bSuccess );
+    SW_EXPECT_TRUE( StringUtil::contains( missing._errorMessage, "MATERIAL_TEXTURE_COUNT" ) );
 }
 
 /**

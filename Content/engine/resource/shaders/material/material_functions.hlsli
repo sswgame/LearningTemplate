@@ -557,12 +557,12 @@ static void SurfaceFunction::applyWetness( inout float3 inoutAlbedo, inout float
 /**
  * @brief 이 자리가 비를 맞는 정도(1 = 트인 하늘, 0 = 지붕 아래)입니다 — 비 가림 맵(위에서 내려다본 깊이)과 견준다. 맵이 없거나 맵 밖이면 1 입니다.
  * @details 노멀 쪽으로 조금 띄운 점을 읽어 벽이 제 윗면에 가려지지 않는다. 텍셀 둘레 넷을 견줘 처마 선을 흐린다.
- *          웹은 단계 텍스처 한도가 16 이라 읽지 않는다(품질도 맵을 끈다 — Config/Platform/Web).
+ *          단계 텍스처 예산에 들지 않은 변형은 늘 1 이다(common.hlsli SW_SURFACE_READS_RAIN_OCCLUSION).
  */
 static float SurfaceFunction::computeRainExposure( float3 position, float3 normal )
 {
     float exposure = 1.0f;
-#if !defined( SW_STAGE_TEXTURE_LIMIT_16 )
+#if defined( SW_SURFACE_READS_RAIN_OCCLUSION )
     SW_BRANCH if ( g_RainOcclusionParams.w > 0.0f && g_RainOcclusionIndex != kInvalidIndex )
     {
         const float3 ndc     = mul( float4( position + normal * g_RainOcclusionParams.y, 1.0f ), g_RainOcclusionViewProj ).xyz; // 정사영이라 w 가 1 이다

@@ -11,6 +11,7 @@
  * 깊이 사본만 없으면 두께는 컴포넌트가 지형에서 재어 정점 색 알파에 구워 둔 깊이(m)를 쓴다. 정점 색 rg 는 강의 흐름 방향 × 급류 배율(호수는 0, 속력 · 호수 속도는 _waveParams),
  * b 는 급류 · 낙수의 거친 정도(0..1 — 거품을 세우고 잔물결을 키운다)다.
  */
+#define SW_EXTRA_ENGINE_TEXTURE_COUNT 2 // 표면 변형 층 · 잔물결
 #include "lighting/lighting.hlsli"
 
 // 보기 모드 Roughness · Metallic 이 보이는 값 — 물은 매끈한 유전체다.
