@@ -51,6 +51,7 @@ namespace sw::editor
     {
         refreshTargetsIfStale();
         commitSelection();
+        editor::getSubsystem<RenderTargetRegistrySubsystem>().setExtractedTarget( _selectedName ); // 읽기 요청(`syncSnapshot`)보다 먼저 — 그 첨부를 쓴 프레임부터 읽는다
         const RenderTargetInfo* pSelected = findSelected();
         if ( pSelected != nullptr && _mip >= pSelected->_mipCount )
             _mip = 0;
