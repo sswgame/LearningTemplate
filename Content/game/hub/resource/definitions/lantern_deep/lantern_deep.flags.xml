@@ -1,0 +1,9 @@
+<!--
+	지하 등불의 플래그 표 — 능력 둘과 심층의 파수꾼 처치 진행이다.
+	DeclarationCatalogSubsystem 이 기동 때 이 팩 매니페스트의 flags 줄로 읽는다.
+-->
+<Flags>
+	<Flag name="ability_lantern_leap" />
+	<Flag name="ability_lantern_dash" />
+	<Flag name="boss_lantern_keeper" />
+</Flags>

@@ -1,0 +1,15 @@
+<!-- 지하 등불 카메라 — 옆에서 보는 XY 추적. 파수꾼의 방에 들어서면 상황 볼륨(maps/lantern_deep 의 KeeperView)이 BossRoom 을 켜 뒤로 물러난다. -->
+<CameraPresetCatalog>
+	<DefaultBlend curve="EaseInOut" duration="0.6" exponent="2" />
+	<Context name="BossRoom" priority="10"><Map from="explore" to="keeper" /></Context>
+	<Preset id="explore">
+		<View mode="FollowXY" offset="0,1.5,-14" />
+		<Lens fieldOfViewY="40" nearPlane="0.1" farPlane="200" />
+		<Damping positionTime="0.12" />
+	</Preset>
+	<Preset id="keeper">
+		<View mode="FollowXY" offset="0,2.5,-19" />
+		<Lens fieldOfViewY="40" nearPlane="0.1" farPlane="200" />
+		<Damping positionTime="0.25" />
+	</Preset>
+</CameraPresetCatalog>

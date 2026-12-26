@@ -35,8 +35,15 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_FIELD( _thought, thought );
     }
 
+    void MetroidvaniaHUDViewModel::setDeathsLeft( optional<int32> deathsLeft )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _deathsLeft, deathsLeft.value_or( 0 ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _deathsLeftVisibility, deathsLeft.has_value() );
+    }
+
     void MetroidvaniaHUDViewModel::setResult( MatchResult result )
     {
         (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, result == MatchResult::Win );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _loseVisibility, result == MatchResult::Lose );
     }
 } // namespace sw

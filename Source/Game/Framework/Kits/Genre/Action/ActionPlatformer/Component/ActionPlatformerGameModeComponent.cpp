@@ -710,11 +710,12 @@ namespace sw
             const bool bHooked = _hook.getTarget() == ActionGrapplingHookTarget::Enemy && _hook.getEnemyIndex() == static_cast<int32>( enemyIndex );
             if ( bHooked )
                 continue; // 끌려오는 적은 두뇌를 쉰다
-            // 패턴의 `moveX` 는 플레이어 쪽이 양수다(다가가기 · 물러나기를 데이터가 정한다). shortcut: 적은 중력 · 벽 충돌 없이 제 높이로 걷는다 — 평지 졸개용, 보스가 필요하면 몸을 붙인다.
+            // 패턴의 `moveX` 는 플레이어 쪽이 양수다(다가가기 · 물러나기를 데이터가 정한다).
             enemy._brain.setFacing( playerPosition._x < enemy._position._x ? ActionPlatformerGameModeComponentInternal::kFacingLeft : ActionPlatformerGameModeComponentInternal::kFacingRight );
             const float32         distance = float2::getDistance( enemy._position, playerPosition );
             const AIPatternAction action   = enemy._brain.advanceFrame( distance );
-            enemy._position._x += action._moveX * _enemySpeed * ActionPlatformerCombatSimulation::kFrameTime;
+            const float32         delta    = enemy._brain.computeWalkDelta( action, _enemySpeed * ActionPlatformerCombatSimulation::kFrameTime, playerPosition._x - enemy._position._x );
+            enemy._position._x             = _map.computeWalkX( enemy._position, delta, _enemyRadius );
             if ( action._bFire == SW_TRUE )
             {
                 const float2 velocity{ static_cast<float32>( enemy._brain.getFacing() ) * action._fireSpeed, 0.0f };

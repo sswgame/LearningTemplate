@@ -155,6 +155,7 @@
 		<entry key="Ember Lash" text="잉걸 채찍" sourceHash="6f826f8c734eabb8" />
 		<entry key="Ember Sage" text="잉걸현자" sourceHash="9441758da0ec4d94" />
 		<entry key="Ember Tome" text="잉걸의 책" sourceHash="093cdb520ac886e7" />
+		<entry key="Embers" text="불씨" sourceHash="bf496a1553824935" />
 		<entry key="Enchanting Table" text="마법 부여대" sourceHash="8cadf63c4174f55e" />
 		<entry key="Enemy health" text="상대 체력" sourceHash="0d8b794c5bf4bf63" />
 		<entry key="Enemy intent" text="상대가 할 일" sourceHash="edcc8c6379d35fef" />
@@ -389,6 +390,7 @@
 		<entry key="Lamp oil, sold to the witness at eleven at night."
 		       text="밤 열한 시에 증인에게 판 등유."
 		       sourceHash="5414efd4b3115037" />
+		<entry key="Lamps left" text="남은 등불" sourceHash="6ebf09610870be99" />
 		<entry key="Lantern Blade" text="등불의 검" sourceHash="83b85711b9754469" />
 		<entry key="Lantern Guard" text="등불지기" sourceHash="3a83771027d72ef6" />
 		<entry key="Lantern Overcharge" text="등불 과충전" sourceHash="d96041afd47160c7" />
@@ -458,6 +460,7 @@
 		       text="이의 있음! 이 영수증은 다른 말을 합니다."
 		       sourceHash="458fe1bd5cf00bf5" />
 		<entry key="Oil" text="오일" sourceHash="3029d319bf980a3b" />
+		<entry key="Oil flasks" text="기름병" sourceHash="9a92a301c0b69f85" />
 		<entry key="Oil receipt" text="기름 영수증" sourceHash="ba7bff0ced03470f" />
 		<entry key="Oiled hands" text="기름 묻은 손" sourceHash="4b52d353dd351fa0" />
 		<entry key="One frame shows a long coat on the tower stairs at eleven."
@@ -627,6 +630,9 @@
 		       text="지금부터 재판을 시작합니다."
 		       sourceHash="5fc0cb310e5db5de" />
 		<entry key="The day is done" text="하루가 끝났습니다" sourceHash="924f78aa245811a2" />
+		<entry key="The deep lamp burns again"
+		       text="심층의 등불이 다시 타오릅니다"
+		       sourceHash="acde553fd73c101e" />
 		<entry key="The defendant took the shop lantern at midnight."
 		       text="피고인은 자정에 가게 랜턴을 가져갔습니다."
 		       sourceHash="21663dd789adafb0" />
@@ -642,6 +648,7 @@
 		       sourceHash="15d0145c4bb5130e" />
 		<entry key="The hunter has fallen" text="사냥꾼이 쓰러졌습니다" sourceHash="62c1d7f650d90858" />
 		<entry key="The land is yours!" text="모든 거점을 얻었다!" sourceHash="8a38e00889460fce" />
+		<entry key="The last lamp went out" text="마지막 등불이 꺼졌습니다" sourceHash="1ddb9f44cee906b0" />
 		<entry key="The last lock opens. Take a breath, counsel."
 		       text="마지막 자물쇠가 열립니다. 변호인, 숨을 돌리시오."
 		       sourceHash="e76bcd1bdcaed711" />
@@ -771,6 +778,9 @@
 		<entry key="Your block" text="내 방어" sourceHash="9221517fcf7ae61b" />
 		<entry key="Your health" text="내 체력" sourceHash="8ea172c6c43fca5c" />
 		<entry key="Your home is lost" text="본진을 잃었다" sourceHash="72e7c7228a2ce48b" />
+		<entry key="Your lamp went out - your embers lie where you fell"
+		       text="등불이 꺼졌습니다 - 불씨는 쓰러진 자리에 남았습니다"
+		       sourceHash="87e711e1bfae3457" />
 		<entry key="Your squad is out" text="분대가 탈락했습니다" sourceHash="d6fb3828410be124" />
 		<entry key="Zone" text="구역" sourceHash="1667f96d19635ec7" />
 		<entry key="destroy the enemy Command Center" text="적 사령부를 파괴하라" sourceHash="d178dfd766a1eaa4" />

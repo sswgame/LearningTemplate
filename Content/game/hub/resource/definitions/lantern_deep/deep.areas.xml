@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  지하 등불의 방 그래프 — 사각형은 칸 좌표(m)이고 디렉터가 지금 방을 아는 데와 지도 화면이 쓴다.
+  쉼터에서 동쪽 회랑의 뜀을 얻어 서쪽 저수조 문턱(4 m)을 넘고, 저수조의 돌진으로 회랑 끝 가시 굴을 건넌다.
+-->
+<AreaGraph>
+	<Area id="cistern" name="Sunken Cistern" region="lantern_deep" x="0" y="0" w="13" h="13"/>
+	<Area id="refuge" name="Lamp Refuge" region="lantern_deep" x="13" y="0" w="15" h="13"/>
+	<Area id="gallery" name="Broken Gallery" region="lantern_deep" x="28" y="0" w="14" h="13"/>
+	<Area id="thorn_run" name="Thorn Run" region="lantern_deep" x="42" y="0" w="11" h="13"/>
+	<Area id="lamp_hall" name="Hall of the Deep Lamp" region="lantern_deep" x="53" y="0" w="17" h="13"/>
+	<Link from="refuge" to="gallery" kind="Passage"/>
+	<Link from="refuge" to="cistern" kind="Ledge" requires="ability_lantern_leap"/>
+	<Link from="gallery" to="thorn_run" kind="Passage"/>
+	<Link from="thorn_run" to="lamp_hall" kind="Ledge" requires="ability_lantern_dash"/>
+</AreaGraph>

@@ -39,6 +39,8 @@
   <Data kind="tags" owner="harvestvalley" asset="42ea6e516e597ed0495b2b8afc4b6036"/>
   <Data kind="monsters" owner="kitdemo_actioncombat" asset="2d8239c0234a97a081b630eb393519e0"/>
   <Data kind="srpg" owner="kitdemo_tactics" asset="4f1f6edd7e6e281918eb8d1426f35d1c"/>
+  <Data kind="flags" owner="lanterndeep" asset="d24418ffa4c848129d467da7f68d166e"/>
+  <Data kind="metroidvania" owner="lanterndeep" asset="3018a836443f42fe9c11ccd14f72001b"/>
   <Data kind="creatures" owner="meadowvillage" asset="d2b7d1327fdd49fcf0b2b71c9ee267e2"/>
   <Data kind="crops" owner="meadowvillage" asset="5efbe5ce055cfd4987645616fe67011c"/>
   <Data kind="flags" owner="meadowvillage" asset="dd0f71b4a7d2d846c888031bc72974e6"/>

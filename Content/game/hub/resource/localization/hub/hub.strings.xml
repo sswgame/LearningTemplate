@@ -471,6 +471,7 @@
 		</entry>
 		<entry key="Death penalty" source="Death penalty" context="ContentRuleDef._name">
 			<origins>
+				<item>game/maps/lantern_deep/deep.scene.xml</item>
 				<item>game/maps/metroidvania/caverns.scene.xml</item>
 			</origins>
 		</entry>
@@ -481,6 +482,7 @@
 		</entry>
 		<entry key="Difficulty" source="Difficulty" context="ContentRuleDef._name">
 			<origins>
+				<item>game/maps/lantern_deep/deep.scene.xml</item>
 				<item>game/maps/metroidvania/caverns.scene.xml</item>
 			</origins>
 		</entry>
@@ -603,6 +605,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Embers" source="Embers" context="TextWidget._text">
+			<origins>
+				<item>game/ui/lantern_deep/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Enchanting Table" source="Enchanting Table" context="Item name">
 			<origins>
 				<item>game/definitions/voxel_craft/voxel_craft.items.xml</item>
@@ -669,6 +676,7 @@
 		</entry>
 		<entry key="Explored %" source="Explored %" context="TextWidget._text">
 			<origins>
+				<item>game/ui/lantern_deep/hud.ui.xml</item>
 				<item>game/ui/metroidvania/hud.ui.xml</item>
 			</origins>
 		</entry>
@@ -1515,6 +1523,11 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Lamps left" source="Lamps left" context="TextWidget._text">
+			<origins>
+				<item>game/ui/lantern_deep/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Lantern Blade" source="Lantern Blade" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -1790,6 +1803,11 @@
 		<entry key="Oil" source="Oil" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Oil flasks" source="Oil flasks" context="TextWidget._text">
+			<origins>
+				<item>game/ui/lantern_deep/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Oil receipt" source="Oil receipt" context="Dialogue evidence name">
@@ -2509,6 +2527,11 @@
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="The deep lamp burns again" source="The deep lamp burns again" context="TextWidget._text">
+			<origins>
+				<item>game/ui/lantern_deep/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="The defendant took the shop lantern at midnight."
 		       source="The defendant took the shop lantern at midnight."
 		       context="Dialogue line">
@@ -2546,6 +2569,11 @@
 		<entry key="The land is yours!" source="The land is yours!" context="TextWidget._text">
 			<origins>
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="The last lamp went out" source="The last lamp went out" context="TextWidget._text">
+			<origins>
+				<item>game/ui/lantern_deep/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="The last lock opens. Take a breath, counsel."
@@ -2993,6 +3021,13 @@
 		<entry key="Your home is lost" source="Your home is lost" context="TextWidget._text">
 			<origins>
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Your lamp went out - your embers lie where you fell"
+		       source="Your lamp went out - your embers lie where you fell"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/lantern_deep/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Your squad is out" source="Your squad is out" context="TextWidget._text">

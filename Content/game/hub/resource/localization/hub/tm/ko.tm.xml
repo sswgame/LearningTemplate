@@ -143,6 +143,7 @@
 		<entry source="Ember Lash" text="잉걸 채찍" />
 		<entry source="Ember Sage" text="잉걸현자" />
 		<entry source="Ember Tome" text="잉걸의 책" />
+		<entry source="Embers" text="불씨" />
 		<entry source="Enchanting Table" text="마법 부여대" />
 		<entry source="Enemy health" text="상대 체력" />
 		<entry source="Enemy intent" text="상대가 할 일" />
@@ -300,6 +301,7 @@
 		<entry source="Knight Helmet (Tintable)" text="기사 투구(착색 가능)" />
 		<entry source="Knight Sword (Merged)" text="기사 검(병합)" />
 		<entry source="Lamp oil, sold to the witness at eleven at night." text="밤 열한 시에 증인에게 판 등유." />
+		<entry source="Lamps left" text="남은 등불" />
 		<entry source="Lantern Blade" text="등불의 검" />
 		<entry source="Lantern Guard" text="등불지기" />
 		<entry source="Lantern Overcharge" text="등불 과충전" />
@@ -366,6 +368,7 @@
 		<entry source="Objection! This receipt says otherwise."
 		       text="이의 있음! 이 영수증은 다른 말을 합니다." />
 		<entry source="Oil" text="오일" />
+		<entry source="Oil flasks" text="기름병" />
 		<entry source="Oil receipt" text="기름 영수증" />
 		<entry source="Oiled hands" text="기름 묻은 손" />
 		<entry source="One frame shows a long coat on the tower stairs at eleven."
@@ -530,6 +533,7 @@
 		<entry source="The court has heard enough. Guilty." text="더 들을 것은 없습니다. 유죄." />
 		<entry source="The court is now in session." text="지금부터 재판을 시작합니다." />
 		<entry source="The day is done" text="하루가 끝났습니다" />
+		<entry source="The deep lamp burns again" text="심층의 등불이 다시 타오릅니다" />
 		<entry source="The defendant took the shop lantern at midnight."
 		       text="피고인은 자정에 가게 랜턴을 가져갔습니다." />
 		<entry source="The doors were shut. Everyone knows it." text="문은 잠겨 있었소. 누구나 아는 일이오." />
@@ -540,6 +544,7 @@
 		<entry source="The harbor loves this place" text="항구가 이 식당을 사랑합니다" />
 		<entry source="The hunter has fallen" text="사냥꾼이 쓰러졌습니다" />
 		<entry source="The land is yours!" text="모든 거점을 얻었다!" />
+		<entry source="The last lamp went out" text="마지막 등불이 꺼졌습니다" />
 		<entry source="The last lock opens. Take a breath, counsel."
 		       text="마지막 자물쇠가 열립니다. 변호인, 숨을 돌리시오." />
 		<entry source="The man who pulled the rope had clock oil on his hands."
@@ -657,6 +662,8 @@
 		<entry source="Your block" text="내 방어" />
 		<entry source="Your health" text="내 체력" />
 		<entry source="Your home is lost" text="본진을 잃었다" />
+		<entry source="Your lamp went out - your embers lie where you fell"
+		       text="등불이 꺼졌습니다 - 불씨는 쓰러진 자리에 남았습니다" />
 		<entry source="Your squad is out" text="분대가 탈락했습니다" />
 		<entry source="Zone" text="구역" />
 		<entry source="destroy the enemy Command Center" text="적 사령부를 파괴하라" />

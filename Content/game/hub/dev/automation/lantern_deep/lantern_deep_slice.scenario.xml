@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  지하 등불 미니게임(lanterndeep — Game_Metroidvania 키트)의 이기는 판과 지는 판.
+  이기는 판: 쉬기 → 걸어오는 허물 → 뜀 줍기 → 2단 점프로 저수조 문턱 → 돌진 줍기 → 돌아와 쉬어 지도에 적기 → 지도 화면 → 가시 굴 → 두 단계 파수꾼 → 결과 보고 → 허브.
+  지는 판: 허브에서 다시 들어가 가시에 한 번 죽고, 두 번 더 죽어 등불 셋이 꺼진다.
+  플레이어와 같은 입력(키 · 입력 맵 액션 Metroidvania.*)만 쓰고, 지는 판만 개발 명령(metroidvania.place · metroidvania.hurt)으로 길을 줄인다.
+  자리: 시작 · 쉬는 곳 17, 허물 34.5 · 6, 뜀 39, 돌진 2.5, 문턱 벽 12(높이 4 m — 한 번 점프 3.2 m 로 못 넘는다), 가시 45~50(다섯 칸), 파수꾼 64. 달리기 7 m/s, 사거리 2.2 m. 허물은 두 번(50 씩), 파수꾼은 일곱 번(받는 피해 0.3 배 — 15 씩).
+  감시 값: Match.Result · Metroidvania.Phase · .PlayerX · .PlayerY · .Abilities · .Currency · .VisitedAreas · .MapAreas(지도에 적힌 방) · .DeathsLeft(남은 등불) · .EnemyStartup · .EnemyHealth · .EnemyPhase · .AttackReady · CameraDirector.ActivePreset · UI.ActiveScreen.
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/lantern_deep/lantern_deep_slice.scenario.xml -unattended
+-->
+<Scenario name="game.lantern_deep.lantern_deep_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="lanterndeep"/>
+	<WaitUntil watch="Minigame.Active" is="lanterndeep" timeoutWall="60"/>
+	<WaitUntil watch="Metroidvania.VisitedAreas" equals="1" timeoutFrames="120"/>
+	<Expect watch="Metroidvania.DeathsLeft" equals="3"/>
+	<Expect watch="Metroidvania.MapAreas" equals="0"/>
+	<Expect watch="CameraDirector.ActivePreset" target="GameCamera" is="explore"/>
+	<!-- 쉼터에서 쉬면 지도를 얻고 다녀온 방 하나가 적힌다 -->
+	<Action name="Metroidvania.Use"/>
+	<WaitUntil watch="Metroidvania.MapAreas" equals="1" timeoutFrames="30"/>
+	<ExpectLog id="Metroidvania.Rested" count="1"/>
+	<!-- 회랑 앞에 서서 기다리면 허물이 걸어와 준비 동작을 시작한다 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atLeast="28.6" timeoutFrames="180"/>
+	<Release slot="Key.D"/>
+	<WaitUntil watch="Metroidvania.EnemyStartup" atLeast="0.1" timeoutFrames="300"/>
+	<Expect watch="Object.X" target="GalleryMoth" atMost="33"/> <!-- 모습(메시)도 배치 자리 34.5 에서 걸어왔다 -->
+	<Action name="Metroidvania.Attack"/>
+	<WaitUntil watch="Metroidvania.EnemyHealth" atMost="50" timeoutFrames="30"/>
+	<WaitUntil watch="Metroidvania.AttackReady" equals="1" timeoutFrames="60"/>
+	<Action name="Metroidvania.Attack"/>
+	<WaitUntil watch="Metroidvania.Currency" equals="5" timeoutFrames="60"/>
+	<!-- 뜀을 줍고 문턱 벽으로 돌아간다. 회랑은 다음에 쉴 때까지 지도에 없다 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Metroidvania.Abilities" equals="1" timeoutFrames="180"/>
+	<Release slot="Key.D"/>
+	<Expect watch="Metroidvania.VisitedAreas" equals="2"/>
+	<Expect watch="Metroidvania.MapAreas" equals="1"/>
+	<Press slot="Key.A"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atMost="13.5" timeoutFrames="360"/>
+	<!-- 2단 점프로 문턱을 넘는다 — 오르는 시간(0.38 초)만큼 누르고 꼭대기에서 다시 뛴다(시간이 내용) -->
+	<Press slot="Key.Space"/>
+	<AdvanceSimulation frames="20"/>
+	<Release slot="Key.Space"/>
+	<AdvanceSimulation frames="2"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atMost="10.5" timeoutFrames="120"/>
+	<Release slot="Key.Space"/>
+	<Release slot="Key.A"/>
+	<WaitUntil watch="Metroidvania.PlayerY" atMost="2.5" timeoutFrames="90"/>
+	<!-- 저수조의 허물 -->
+	<WaitUntil watch="Metroidvania.EnemyStartup" atLeast="0.1" timeoutFrames="300"/>
+	<Action name="Metroidvania.Attack"/>
+	<WaitUntil watch="Metroidvania.EnemyHealth" atMost="50" timeoutFrames="30"/>
+	<WaitUntil watch="Metroidvania.AttackReady" equals="1" timeoutFrames="60"/>
+	<Action name="Metroidvania.Attack"/>
+	<WaitUntil watch="Metroidvania.Currency" equals="10" timeoutFrames="60"/>
+	<Press slot="Key.A"/>
+	<WaitUntil watch="Metroidvania.Abilities" equals="2" timeoutFrames="180"/>
+	<Release slot="Key.A"/>
+	<!-- 쉼터로 돌아온다 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atLeast="11.5" timeoutFrames="180"/>
+	<Press slot="Key.Space"/>
+	<AdvanceSimulation frames="20"/>
+	<Release slot="Key.Space"/>
+	<AdvanceSimulation frames="2"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atLeast="13.8" timeoutFrames="120"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atLeast="16.2" timeoutFrames="120"/>
+	<Release slot="Key.D"/>
+	<WaitUntil watch="Metroidvania.PlayerY" atMost="2.5" timeoutFrames="90"/>
+	<Action name="Metroidvania.Use"/>
+	<WaitUntil watch="Metroidvania.MapAreas" equals="3" timeoutFrames="30"/>
+	<!-- 지도 화면을 연다. 지도 키를 다시 눌러도, UI.Back(Esc)으로도 닫힌다 -->
+	<Tap slot="Key.M" hold="6"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:471876b0c09aecd0f8bb4564f875d82d" timeoutFrames="60"/>
+	<Tap slot="Key.M" hold="6"/>
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="60"/>
+	<Tap slot="Key.M" hold="6"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:471876b0c09aecd0f8bb4564f875d82d" timeoutFrames="60"/>
+	<Tap slot="Key.Escape" hold="6"/>
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="60"/>
+	<!-- 다시 나온 허물을 지나쳐 가시 굴을 넘는다 — 뛰고, 돌진하고, 내려오며 다시 뛴다(시간이 내용) -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atLeast="44.3" timeoutFrames="360"/>
+	<Press slot="Key.Space"/>
+	<AdvanceSimulation frames="8"/>
+	<Action name="Metroidvania.Dash"/>
+	<AdvanceSimulation frames="12"/>
+	<Release slot="Key.Space"/>
+	<AdvanceSimulation frames="2"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atLeast="51" timeoutFrames="120"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atLeast="56.3" timeoutFrames="180"/>
+	<Release slot="Key.D"/>
+	<Expect watch="Metroidvania.DeathsLeft" equals="3"/>
+	<Expect watch="Metroidvania.VisitedAreas" equals="5"/>
+	<WaitUntil watch="CameraDirector.ActivePreset" target="GameCamera" is="keeper" timeoutFrames="60"/>
+	<!-- 파수꾼이 걸어와 준비하면 네 번 베어 반 아래로 깎는다 -->
+	<WaitUntil watch="Metroidvania.EnemyStartup" atLeast="0.1" timeoutFrames="600"/>
+	<Expect watch="Metroidvania.EnemyPhase" equals="0"/>
+	<Action name="Metroidvania.Attack"/>
+	<WaitUntil watch="Metroidvania.EnemyHealth" atMost="85.5" timeoutFrames="30"/>
+	<WaitUntil watch="Metroidvania.AttackReady" equals="1" timeoutFrames="60"/>
+	<Action name="Metroidvania.Attack"/>
+	<WaitUntil watch="Metroidvania.EnemyHealth" atMost="70.5" timeoutFrames="30"/>
+	<WaitUntil watch="Metroidvania.AttackReady" equals="1" timeoutFrames="60"/>
+	<Action name="Metroidvania.Attack"/>
+	<WaitUntil watch="Metroidvania.EnemyHealth" atMost="55.5" timeoutFrames="30"/>
+	<WaitUntil watch="Metroidvania.AttackReady" equals="1" timeoutFrames="60"/>
+	<Action name="Metroidvania.Attack"/>
+	<WaitUntil watch="Metroidvania.EnemyHealth" atMost="40.5" timeoutFrames="30"/>
+	<!-- 자세가 무너졌다 일어나며 둘째 단계로 들어선다 -->
+	<WaitUntil watch="Metroidvania.EnemyPhase" equals="1" timeoutFrames="240"/>
+	<WaitUntil watch="Metroidvania.EnemyStartup" atLeast="0.1" timeoutFrames="240"/>
+	<Action name="Metroidvania.Attack"/>
+	<WaitUntil watch="Metroidvania.EnemyHealth" atMost="25.5" timeoutFrames="30"/>
+	<WaitUntil watch="Metroidvania.AttackReady" equals="1" timeoutFrames="60"/>
+	<Action name="Metroidvania.Attack"/>
+	<WaitUntil watch="Metroidvania.EnemyHealth" atMost="10.5" timeoutFrames="30"/>
+	<WaitUntil watch="Metroidvania.AttackReady" equals="1" timeoutFrames="60"/>
+	<Action name="Metroidvania.Attack"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<Expect watch="Metroidvania.Currency" equals="50"/>
+	<ExpectLog id="Metroidvania.Won" count="1"/>
+	<!-- 결과를 보인 뒤 스스로 끝나 허브(입구 씬)로 간다 -->
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+
+	<!-- 지는 판: 새 판은 등불 셋 · 불씨 0 으로 연다 -->
+	<DevCommand line="minigame.enter lanterndeep"/>
+	<WaitUntil watch="Minigame.Active" is="lanterndeep" timeoutWall="60"/>
+	<WaitUntil watch="Metroidvania.DeathsLeft" equals="3" timeoutFrames="120"/>
+	<Expect watch="Metroidvania.Currency" equals="0"/>
+	<DevCommand line="metroidvania.place 43.5 2.45"/>
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Metroidvania.Phase" is="Dead" timeoutFrames="120"/>
+	<Release slot="Key.D"/>
+	<Expect watch="Metroidvania.DeathsLeft" equals="2"/>
+	<WaitUntil watch="Metroidvania.Phase" is="Explore" timeoutFrames="120"/>
+	<Expect watch="Metroidvania.PlayerX" near="17" tolerance="0.5"/>
+	<DevCommand line="metroidvania.hurt 1000"/>
+	<WaitUntil watch="Metroidvania.DeathsLeft" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Metroidvania.Phase" is="Explore" timeoutFrames="120"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<DevCommand line="metroidvania.hurt 1000"/>
+	<WaitUntil watch="Metroidvania.DeathsLeft" equals="0" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="120"/>
+	<ExpectLog id="Metroidvania.Lost" count="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>

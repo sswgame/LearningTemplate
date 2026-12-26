@@ -52,6 +52,11 @@ namespace sw
          * @param playerDistance 플레이어까지의 거리(가까움 판정에 쓴다)
          */
         AIPatternAction advanceFrame( float32 playerDistance );
+        /**
+         * @brief @p action 대로 한 걸음(@p distance) 걸을 x 이동량입니다. 바라보는 쪽으로 다가갈 때는 플레이어(@p playerOffsetX = 플레이어 x − 적 x)를 지나치지 않는다.
+         * @details 지나치면 다음 프레임에 돌아서 제자리에서 떤다. x 가 같으면(머리 위의 플레이어) 다가가는 이동은 0 이다. 물러나는 이동은 그대로다.
+         */
+        [[nodiscard]] float32 computeWalkDelta( const AIPatternAction& action, float32 distance, float32 playerOffsetX ) const;
         /** @brief 맞았음을 알립니다. 지금 상태에 `onHit` 이 있으면 다음 프레임부터 그 상태로 갑니다. 상태가 바뀌었으면 true 를 반환합니다. */
         bool notifyHit();
         /**
