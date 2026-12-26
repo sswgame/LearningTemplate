@@ -15,6 +15,7 @@
 - 서버: 손으로 쓴 패킷 본문 35 개를 `REFLECT` 구조체로(XML 생성기는 만들지 않는다), 고정 · 가변 · 상한 초과 · 잘림 테스트. Linux 는 systemd `Type=notify` + `WatchdogSec`.
 - `sw::source_location`(std 호환, `SW_ENABLE_STL_SOURCE_LOCATION`)으로 `SourceLocation` 과 `__func__` 16 곳을 바꾼다.
 - Vulkan 의 `VULKAN_SDK` 레이어 폴백을 지운다(ThirdParty 것만, 없으면 오류).
+- `Testing.md` 의 private 접근 문단(한 줄에 몰려 있고 `CppStyle.md` "Reflection" 과 겹친다)을 항목으로 나누고 겹침을 지운다.
 - 시험 틀 · 시나리오 전면 개편(단위 테스트 2,145 파일 · 시나리오 1,124 개): 시간 · 흔들림 · 중복을 재고 층을 나눈다. 빠지는 단언 0.
 - 부하 예산을 사양 층(최소 · 권장 · 기준)별 데이터로, 끊김 판정과 메모리 상한을 더한다(`Testing.md`).
 - GPU 디버깅 보강: 보이는 머티리얼 · 메시 목록, 뷰별 컬링 수, 자원 상주 상태, 게임 화면 HUD. 머티리얼 파라미터 · 퍼뮤테이션 변경 추적(누가 · 이전 → 새 값).
@@ -29,8 +30,8 @@
 - 남은 미니게임 설계(`LT-wt/notes/session-20261225b/reports/minigame_plan.md` · `minigame_plan2.md`): 공통 선행과 지하 등불은 main 에 있다(지하 등불의 새 모델 · 그림 · 음악은 임포트 몫). 남은 차례: 종루(던그리드) → 철갑 전선 → 골짜기(스타듀밸리) → 가라앉은 사원 → 가면 릴레이(스컬) → 별길 순례 → 마지막 야영지(RDR2) → 고철 원정 → 달빛 결투 → 항구 심부름꾼. 허브 자리는 앞 일곱이 48 · 49 · 51 · 52 · 54 · 57 · 59, 뒤 넷이 64~67(바닥이 덮는지 확인).
 - RDR2 · 스타듀밸리 · 던그리드 · 스컬 대조에서 들일 것(`LT-wt/notes/session-20261225b/reports/decomp_compare2.md`): 로그라이크 방의 대시 · 2단 점프 · 방향 조준, 장신구 · 각인 누적과 런 포만 음식. 가공 품질을 수확마다 다르게 하려면 품질을 아이템 정의에서 인벤토리 칸으로 올린다.
 - 게임 요소 줄을 모두 구현한다(사용자 지시 2026-12-24). 기능마다 단위 테스트 · 콘텐츠 연결 · `Expect` 시나리오를 만들고, 마지막에 preflight 를 돌린다. 갈래는 게임이 아니라 공용 시스템(욕구 · 관계 · 수배 · 체간 · 총기 · 로그라이트 · 렌더 …)으로 나눈다. 착수할 때 사용자가 말한 게임들에 그 시스템과 이어지는 특이 요소가 더 있는지 웹에서 검색해 빌릴 것을 함께 넣는다(사용자 지시 2026-12-24).
-- 남은 일의 차례(사용자 지시 2026-12-25): 갈래 병합 → namespace 합치기 · 서식 → 개명 일괄(`SceneObject` → `GameObject` 포함) → `Source` 폴더 이동 · 콘텐츠 뿌리 → 컴파일 통과 → 데이터 손 읽기 0 · 저장 형식 판 0 · 기능 갈래 → 기능 ↔ 시나리오 대조의 빈 곳 채우기 · 부하 테스트 개편 → 측정 → 성능 · 결함 수정 → 폴더별 code-simplifier → `new-api-names` 이름 검토 → preflight 한 번 → push. 병합 · 단순화가 남은 동안 preflight 를 띄우지 않는다. 컨벤션 위반 · 헤더 하나와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 줄도 이번 차례 안에서 끝낸다(사용자 지적 2026-12-25): 파이썬 · CMake · 데이터 몫은 개명과 나란히, C++ 몫은 컴파일 통과 뒤 code-simplifier 앞. 이 폴더별 code-simplifier 는 갈래가 닿은 폴더만이 아니라 `Source` 전체 폴더를 돌며 전체 리팩토링(과설계 · 과분할 · 중복 · 공통화)을 함께 한다(사용자 지시 2026-12-25). 문서의 나머지 줄도 "사용자에게 받을 것" · 보류 · 이 기계에 장비가 없는 확인을 빼고 모두 이번에 한다(사용자 지시 2026-12-25).
-- `Scripts` · CMake 를 개편하고 실행 · configure · 빌드 시간을 줄인다(사용자 지시 2026-12-25). 기준: 명령 · 린트 · 생성기 · 모듈 · 타깃 · 플랫폼을 더하고 빼고 바꿀 때 고칠 곳이 한 곳이다.
+- ③ 의 범위(사용자 지시 2026-12-25): 폴더별 code-simplifier 는 `Source` 전체를 돌고 `new-api-names` 이름 검토, 컨벤션 위반 · 헤더 하나와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 잔여를 함께 끝낸다. 문서의 나머지 줄도 "사용자에게 받을 것" · 보류 · 장비 없는 확인을 빼고 한다.
+- `Scripts` · CMake 개편(사용자 지시 2026-12-25): 실행 · configure · 빌드 시간을 줄이고, 명령 · 린트 · 생성기 · 모듈 · 타깃 · 플랫폼을 더하고 빼고 바꿀 때 고칠 곳이 한 곳이다.
 - 무료 상용 이용 가능 리소스를 웹에서 더 찾아 넣는다(사용자 지시 2026-12-25 "지금 너무 적어"). 라이선스는 FolderLayout "5 콘텐츠". 받은 것은 `D:/Projects/Personal/LT-wt/asset-staging/` 에 두고 새 콘텐츠 배치에 들인다.
 - 함수 · 형식 이름을 한 번에 바꾼다(사용자 지시 2026-12-25). 정한 이름 전부와 `SceneObject` → `GameObject`(파일 레코드는 `Node` 접미사, 씬 태그 `<entity>` 포함)를 code-simplifier 앞에 끝내, 같은 파일을 이름 때문에 다시 고치지 않는다.
 - `Source` · `Test` 폴더 이동(2026-12-25 조사, 개명 뒤 `move-source`): 파일만 모인 큰 폴더를 기능별로 나눈다(`Engine/Audio` · `RHI` · `System/Config` · `Editor/Panels` 를 `Asset`/`Diagnostics`/`Level`/`Session`/`Settings` 로, `Dev` 를 영역별로), `Editor/Common` 을 `Editor/Base` · `Shell` 로 풀고 규칙(FolderLayout · EditorLayers · editor_layers.py)을 함께 고친다, `Engine/Net/Network` 를 `Net/HTTP` · `Net/Session` 으로(include 방향을 먼저 잰다), `Foundation/File` 을 `Foundation/AsyncFile` 로. 키트의 `Component/` 하위 폴더는 그대로 둔다.
