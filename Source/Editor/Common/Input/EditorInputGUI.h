@@ -234,6 +234,7 @@ namespace sw::editor
         /**
          * @brief 직전 항목(묶음이면 `ImGui::EndGroup` 뒤) 위에서 기본값 단추(`kResetToDefaultButton`)를 끌기 문턱 안에서 뗐으면 true 입니다(R10).
          * @details 가운데 단추 끌기(캔버스 화면 이동)와 겹치지 않게 뗀 순간 · 문턱 안만 센다. 기본값과 다른 칸인지는 부른 쪽이 본다(`ScopedEditorChrome::finishResetToDefaultGroup`).
+         *          true 면 왼쪽 클릭처럼 치던 칸을 놓는다.
          */
         static bool wasItemResetRequested();
         /** @brief 이번 프레임의 포인터 · 수정 키 상태입니다. */

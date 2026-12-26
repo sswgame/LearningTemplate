@@ -21,6 +21,7 @@
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -46,6 +47,20 @@ namespace sw::editor
             {
                 const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
                 return diskPath.has_value() ? FileUtil::toDiskPath( diskPath->str() ) : AbsolutePath{};
+            }
+
+            /**
+             * @brief 칸에 친 글을 서술의 예외 값(JSON 값 하나)으로 바꿉니다. JSON 값이 아니면 문자열로 봅니다. 잘못된 UTF-8 이면 nullopt 입니다.
+             * @details 물려받은 칸은 글을 따옴표 없이 보인다(`B8G8R8A8`). 같은 꼴로 친 `BC1` 이 거절되지 않게 여기서 따옴표를 씌운다.
+             */
+            static optional<string> makeOverrideText( string_view valueText )
+            {
+                JSONDocument value;
+                if ( value.tryParse( valueText ) )
+                    return string{ valueText };
+                value.getRoot().setString( valueText );
+                expected<string> quotedText = value.getRoot().dump();
+                return quotedText.has_value() ? optional<string>{ std::move( *quotedText ) } : optional<string>{};
             }
 
             /** @brief 서술 글을 읽습니다. 없거나 읽지 못하면 false 입니다. */
@@ -237,13 +252,16 @@ namespace sw::editor
         AssetMeta meta;
         if ( readMeta( meta ) == false || AssetImportPathFilter::isSelectorKey( key ) )
             return false;
+        const optional<string> overrideText = InspectorImportEditModelInternal::makeOverrideText( valueText );
+        if ( overrideText.has_value() == false )
+            return false;
         vector<AssetImportOverride> listOverride = meta._listImportOverride;
         bool                        bFound       = false;
         for ( AssetImportOverride& entry : listOverride )
         {
             if ( string_view{ entry._key } == key )
             {
-                entry._value = string{ valueText };
+                entry._value = *overrideText;
                 bFound       = true;
             }
         }
@@ -251,7 +269,7 @@ namespace sw::editor
         {
             AssetImportOverride entry;
             entry._key   = string{ key };
-            entry._value = string{ valueText };
+            entry._value = *overrideText;
             listOverride.push_back( std::move( entry ) );
         }
         return writeOverrides( listOverride, "Edit Import Setting" );
