@@ -1,7 +1,7 @@
 """
 check-next-done 회귀 검사 — 꼬리말이 가리킨 줄이 그대로면 남은 것이고, 지웠거나 고쳐 쓴 줄은 지나간다. 맞는 줄이 하나가 아니면 알리기만 한다.
 
-실행: python -X utf8 Scripts/verify/tests/test_check_next_done.py (CTest `Scripts.NextDone`). git 은 읽기 실패 케이스 하나만 임시 저장소에 띄운다.
+실행: python -X utf8 Scripts/verify/tests/test_check_next_done.py (CTest `Scripts.CheckNextDone`). git 은 읽기 실패 케이스 하나만 임시 저장소에 띄운다.
 """
 
 from __future__ import annotations

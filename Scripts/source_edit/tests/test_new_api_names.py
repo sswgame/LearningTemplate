@@ -1,7 +1,7 @@
 """
 new-api-names 회귀 검사 — diff 글에서 새 함수 · 멤버 · 등록 이름 · Config 키를 모으고, 두 갈래가 각자 더한 같은 이름을 겹침으로 낸다(D3-4).
 
-실행: python -X utf8 Scripts/source_edit/tests/test_new_api_names.py (CTest `Scripts.ApiDiff`). 저장소를 읽지 않는다.
+실행: python -X utf8 Scripts/source_edit/tests/test_new_api_names.py (CTest `Scripts.NewApiNames`). 저장소를 읽지 않는다.
 """
 
 from __future__ import annotations

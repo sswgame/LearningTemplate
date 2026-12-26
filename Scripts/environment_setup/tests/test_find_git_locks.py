@@ -1,7 +1,7 @@
 """
 find-git-locks 회귀 검사 — 빈 · 닫힌 · 오래된 잠금만 찌꺼기이고, 열린 것 · 갓 만든 것 · 내용이 든 것은 지우지 않는다.
 
-실행: python -X utf8 Scripts/environment_setup/tests/test_find_git_locks.py (CTest `Scripts.GitLocks`). 임시 폴더만 쓴다.
+실행: python -X utf8 Scripts/environment_setup/tests/test_find_git_locks.py (CTest `Scripts.FindGitLocks`). 임시 폴더만 쓴다.
 """
 
 from __future__ import annotations

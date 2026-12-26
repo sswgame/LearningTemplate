@@ -2,7 +2,7 @@
 온라인 키트 뼈대(`create-kit --group Feature/Online`) 회귀 검사 — 뼈대의 파일 자리 · 매니페스트 의존과 대상 · 공유 쪽이 서버 헤더를 보지 않는지 · 쓴 이름이 저장소에 있는지,
 중앙 표(메서드 영역 · 서버 키트 이름)의 줄, 만들 수 없는 요청의 거절.
 
-실행: python -X utf8 Scripts/source_edit/tests/test_create_online_kit.py (CTest `Scripts.NewOnlineKit`). 저장소에 쓰지 않는다.
+실행: python -X utf8 Scripts/source_edit/tests/test_create_online_kit.py (CTest `Scripts.CreateOnlineKit`). 저장소에 쓰지 않는다.
 """
 
 from __future__ import annotations
