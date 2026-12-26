@@ -11,9 +11,9 @@ const os = require('os');
 const path = require('path');
 const test = require('node:test');
 
-const { AssetIndex, parseMeta } = require('../Source/AssetIndex');
-const { kLayoutTablePath, kIdentityTablePath } = require('../Source/ContentLayout');
-const { findGuidReferences } = require('../Source/GuidReference');
+const { AssetIndex, parseMeta } = require('vscode-shared/Source/AssetIndex');
+const { kLayoutTablePath, kIdentityTablePath } = require('vscode-shared/Source/ContentLayout');
+const { findGuidReferences } = require('vscode-shared/Source/GuidReference');
 
 const kRepositoryRoot = path.resolve(__dirname, '../../..');
 const kGuidA = 'a'.repeat(32);
