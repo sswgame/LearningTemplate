@@ -1,4 +1,5 @@
 // CustomizationValueSetTest — 읽은 꾸미기 값 집합(세이브 · 데이터)은 이름마다 값 하나다.
+#define SW_TEST_INTERNAL // 읽기 검증에 엔진의 타입 표를 넘긴다
 #include "pch.h"
 
 #include "Engine/Base/EngineSubsystems.h"

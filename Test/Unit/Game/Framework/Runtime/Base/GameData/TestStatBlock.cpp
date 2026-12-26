@@ -1,4 +1,5 @@
 // StatBlockTest — 속성 읽기(`readAttributes`)는 모든 속성이 유한한 숫자여야 한다.
+#define SW_TEST_INTERNAL // 읽기 검증에 엔진의 타입 표를 넘긴다
 #include "pch.h"
 
 #include "Engine/Base/EngineSubsystems.h"
