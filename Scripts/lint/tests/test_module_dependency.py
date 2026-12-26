@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from lint.rules.module_dependency.module_dependency import extract_manifest, find_dependency_problems, find_includes, make_manifest  # noqa: E402
+from lint.rules.module_dependency import extract_manifest, find_dependency_problems, find_includes, make_manifest  # noqa: E402
 
 CORE_FOLDER = "Game/Framework/Kits/Feature/Online/OnlineCore/Server"
 ECONOMY_FOLDER = "Game/Framework/Kits/Feature/Online/Economy/Server"

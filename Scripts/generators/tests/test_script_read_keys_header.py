@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.config_file import ConfigError  # noqa: E402
-from common.script_read_keys import SCRIPT_KEYS_PATH, MemberHeader, ScriptMember, StateLayoutKey, read_script_read_keys  # noqa: E402
+from common.key_tables import SCRIPT_KEYS_PATH, MemberHeader, ScriptMember, StateLayoutKey, read_script_read_keys  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from generators.script_read_keys_header import get_member_header_name, make_keys_header_text, make_members_header_text  # noqa: E402
 

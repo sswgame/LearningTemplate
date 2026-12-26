@@ -20,12 +20,11 @@ import socket
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from common import app_arguments
-from common.http_server import free_port
+from common import app_run
+from common.app_run import free_port, payloads, read_log
 from common.script_command import Command, ScriptContext
-from common.script_read_keys import DestructionHashLineKey
-from common.exit_code import ExitCode
-from common.log_lines import payloads, read_log
+from common.key_tables import DestructionHashLineKey
+from common.run_process import ExitCode
 from network_sessions.process_session import (DEFAULT_PRESET, NET_LISTENING_ID, PAIR_SCENARIO_FOLDER, SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS, MultiProcessSession, finish_session,
                                               pair_problems, report)
 from network_sessions.network_test_items import CtestItem
@@ -142,7 +141,7 @@ def _run_late_join(preset: str) -> int:
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
         port = free_port(socket.SOCK_DGRAM)
-        server = group.start("server", [list_exe[0], *app_arguments.variables({"gv_firstScene": _SCENE, "gv_netListenPort": port})])
+        server = group.start("server", [list_exe[0], *app_run.variables({"gv_firstScene": _SCENE, "gv_netListenPort": port})])
         if not server.wait_for_log(NET_LISTENING_ID, SESSION_EVENT_SECONDS):
             return group.fail(f"the server never opened its port (log: {server.log})")
         if not server.wait_for_log(_HASH_LOG_ID, SESSION_EVENT_SECONDS):
@@ -160,7 +159,6 @@ def _run_late_join(preset: str) -> int:
 
 class DestructionSessionCommand(Command):
     name = "destruction-session"
-    help = "파괴 복제 실제 세션 확인 — 서버 · 클라이언트 두 프로세스의 구조 해시 맞대기(run · late_join · compare)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         sub = parser.add_subparsers(dest="mode", required=True)

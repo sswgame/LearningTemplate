@@ -6,9 +6,9 @@
 - 띄우기: 표준 출력 · 오류를 프로세스마다 로그 파일 하나로, 표준 입력은 개발 명령 줄용 파이프로(`start`).
 - 시나리오: 클라이언트를 시나리오로 띄우고(`start_scenario`) 값 판정은 시나리오가 한다 — 실행기는 종료 코드 · 보고 JSON(`scenario_problems` · `records`)만 본다.
 - 기다리기: 로그에 그 id 의 줄이 나오거나 프로세스가 끝날 때까지, 시간 제한과 함께(`ChildProcess.wait_for_log` — 글 정규식으로 기다리는 길은 없다).
-- 포트: 빈 포트는 `common/http_server.free_port` 로 받는다 — 고정 포트는 나란히 도는 실행 · 사람의 서버와 겹친다.
+- 포트: 빈 포트는 `common/app_run.free_port` 로 받는다 — 고정 포트는 나란히 도는 실행 · 사람의 서버와 겹친다.
 - 멈추기: 표준 입력 `quit` 로 정상 종료를 청하고, 시간을 넘기면 죽인다. 묶음을 나갈 때 남은 프로세스는 모두 멈춘다(`with` 블록).
-- 판정 출력: `[태그] FAIL: …` · 로그 경로 · OK 한 줄 · 종료 코드(`report`). 로그 줄 읽기(id · 수준 · JSON 본문)는 `common/log_lines.py`.
+- 판정 출력: `[태그] FAIL: …` · 로그 경로 · OK 한 줄 · 종료 코드(`report`). 로그 줄 읽기(id · 수준 · JSON 본문)는 `common/app_run.py`.
 """
 
 from __future__ import annotations
@@ -22,18 +22,13 @@ import time
 from pathlib import Path
 from typing import Mapping, Sequence
 
-from common import app_arguments
+from common import app_run
 from common.project_constants import DIR_AUTOMATION, ENV_SW_USER_DATA_ROOT, RELEASE_PRESET
-from common.time_limits import read_script_time_limit
-from common.automation_report_keys import ReportKey
-from common.condition_wait import wait_until
-from common.exit_code import ExitCode
+from common.key_tables import ReportKey, read_script_time_limit
+from common.run_process import ExitCode, kill_process_tree, spawn_process, wait_until
 from common.host_platform import executable_name
-from common.http_server import free_port
-from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS, count_id, problem_lines, read_log
+from common.app_run import PASSED_RESULTS, SERVER_ON_SHARED_HOST_LOG_IDS, count_id, free_port, problem_lines, read_log, read_stage_runs
 from common.project_paths import get_bin_dir
-from common.run_process import kill_process_tree, spawn_process
-from common.stage_report import PASSED_RESULTS, read_stage_runs
 from network_sessions.frame_barrier import FrameBarrier
 
 NET_LISTENING_ID = "NetSessionSubsystem.NetSessionListeningUDP"  # 서버(리슨 호스트)가 게임 UDP 포트를 열었다
@@ -235,8 +230,8 @@ class MultiProcessSession:
             raise ValueError(f"{name}: start_scenario 에 gv_userSettingsFile 을 주지 않는다 - 무인 실행이 실행마다 새 자리를 잡는다")
         report_path = self.out_dir / f"{name}.report.json"
         report_path.unlink(missing_ok=True)
-        command = [app, app_arguments.option("scenario", scenario), app_arguments.option("scenario-report", report_path), app_arguments.flag("unattended"), *arguments]
-        command += app_arguments.variables({**(variables or {}), **({"gv_standardInputCommands": 1} if stdin else {})})
+        command = [app, app_run.option("scenario", scenario), app_run.option("scenario-report", report_path), app_run.flag("unattended"), *arguments]
+        command += app_run.variables({**(variables or {}), **({"gv_standardInputCommands": 1} if stdin else {})})
         return self.start(name, command, environment=environment, stdin=stdin, report_path=report_path, scenario=scenario)
 
     def make_shared_user_data(self) -> Path:
@@ -261,7 +256,7 @@ class MultiProcessSession:
             environment[ENV_SW_USER_DATA_ROOT] = str(user_data_root)
         list_argument = [str(part) for part in command]
         if self.barrier is not None:
-            list_argument += app_arguments.variables({"gv_frameBarrierAddress": self.barrier.address, "gv_frameBarrierName": name})
+            list_argument += app_run.variables({"gv_frameBarrierAddress": self.barrier.address, "gv_frameBarrierName": name})
         print(f"[{self.tag}] {name}: {' '.join(list_argument)}")
         log = self.out_dir / f"{name}.log"
         log_file = log.open("wb")
@@ -282,14 +277,14 @@ class MultiProcessSession:
         씬 @p scene 을 전용 서버(@p server_ticks 틱 뒤 스스로 끝난다)와 거기에 붙은 클라이언트로 띄워 끝까지 돈다. 두 로그를 맞대는 확인이 쓴다. 서지 않거나 끝나지 않으면 까닭을 찍고 None.
         """
         port = free_port(socket.SOCK_DGRAM)
-        first_scene = app_arguments.variable("gv_firstScene", scene)
-        server = self.start("server", [server_exe, first_scene, app_arguments.variable("gv_netListenPort", port), app_arguments.variable("gv_serverExitAfterTicks", server_ticks)], stdin=False)
+        first_scene = app_run.variable("gv_firstScene", scene)
+        server = self.start("server", [server_exe, first_scene, app_run.variable("gv_netListenPort", port), app_run.variable("gv_serverExitAfterTicks", server_ticks)], stdin=False)
         if not server.wait_for_log(NET_LISTENING_ID, _PAIR_SECONDS):
             self.fail(f"the server never opened its port (log: {server.log})")
             return None
         # 정상 종료(`quit`)로 닫는다 - 프로세스를 끊으면 아직 파일에 내리지 않은 로그 끝(마지막 사건들)이 사라진다.
-        client = self.start("client", [client_exe, app_arguments.flag("unattended"), first_scene, app_arguments.variable("gv_standardInputCommands", 1),
-                                       app_arguments.variable("gv_netConnectAddress", f"127.0.0.1:{port}")])
+        client = self.start("client", [client_exe, app_run.flag("unattended"), first_scene, app_run.variable("gv_standardInputCommands", 1),
+                                       app_run.variable("gv_netConnectAddress", f"127.0.0.1:{port}")])
         if not server.wait(_PAIR_SECONDS):  # 서버는 틱 상한에 스스로 끝난다
             self.fail(f"the server did not finish within {_PAIR_SECONDS} s")
             return None

@@ -1,5 +1,5 @@
 """
-도구 내려받기(`common/tool_download.py`) 회귀 검사 — 압축 항목이 풀 폴더 밖을 가리키면 풀지 않고 멈추고, 받은 파일의 SHA-256 이 고정 값과 다르면 지우고 멈춘다.
+도구 내려받기(`common/tool_download.py`)의 회귀 검사.
 
 실행: python -X utf8 Scripts/common/tests/test_tool_download.py (CTest `Scripts.ToolDownload`). 임시 폴더에 압축본을 만들고 네트워크는 루프백만 쓴다.
 """
@@ -22,9 +22,12 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import tool_download  # noqa: E402
-from common.tool_download import archive_member_target, download_url, ensure_cached_download, extract_archive_safe, require_sha256  # noqa: E402
+from common.project_constants import KEY_NUMPY_WHEEL_SHA256, MINIMUM_PYTHON_VERSION  # noqa: E402
+from common.tool_download import (archive_member_target, download_url, ensure_cached_download, extract_archive_safe, find_pinned_wheel,  # noqa: E402
+                                  load_search_paths, require_sha256)
 
 
+# 도구 내려받기(`common/tool_download.py`) 회귀 검사 — 압축 항목이 풀 폴더 밖을 가리키면 풀지 않고 멈추고, 받은 파일의 SHA-256 이 고정 값과 다르면 지우고 멈춘다.
 def _can_symlink(folder: Path) -> bool:
     try:
         os.symlink("target", folder / "probe")
@@ -153,6 +156,25 @@ class PinnedHashTest(unittest.TestCase):
         for value in (None, "", "abc", "g" * 64):
             with self.assertRaises(RuntimeError, msg=repr(value)):
                 require_sha256(value, "Test")
+
+
+# 고정 휠 고르기 회귀 검사 — 지원하는 파이썬 판 · 플랫폼마다 numpy 휠이 정확히 하나 고정돼 있다.
+LIST_PLATFORM = (["win_amd64"], ["win_arm64"], ["manylinux", "x86_64"], ["manylinux", "aarch64"])
+
+
+class NumpyWheelTest(unittest.TestCase):
+    def test_every_supported_interpreter_has_one_pinned_wheel(self) -> None:
+        hash_by_name = load_search_paths()[KEY_NUMPY_WHEEL_SHA256]
+        for minor in range(MINIMUM_PYTHON_VERSION[1], 16):
+            for list_tag in LIST_PLATFORM:
+                name = find_pinned_wheel(hash_by_name, ["numpy-", f"-cp3{minor}-cp3{minor}-", *list_tag])
+                self.assertRegex(hash_by_name[name], r"^[0-9a-f]{64}$", name)
+
+    def test_unpinned_interpreter_stops(self) -> None:
+        hash_by_name = load_search_paths()[KEY_NUMPY_WHEEL_SHA256]
+        for abi in ("cp310", "cp315t", "cp316"):
+            with self.assertRaises(RuntimeError, msg=abi):
+                find_pinned_wheel(hash_by_name, ["numpy-", f"-cp315-{abi}-", "win_amd64"])
 
 
 if __name__ == "__main__":

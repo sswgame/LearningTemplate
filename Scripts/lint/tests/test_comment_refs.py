@@ -17,9 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common import HOOK_GIT_ENVIRONMENT  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.project_constants import CONTENT_FOLDERS_FILE  # noqa: E402
-from lint.index_cache import digest_file, get_dirty_files, get_working_tree_key  # noqa: E402
-from lint.lint_scope import clear_read_cache, make_staged_scope  # noqa: E402
-from lint.rules.comment_refs.comment_refs import CommentRefsRule, extract_facts, find_claim_lines, find_missing, fold_tokens  # noqa: E402
+from common.repo_index import clear_read_cache, digest_file, get_dirty_files, get_working_tree_key, make_staged_scope  # noqa: E402
+from lint.rules.comment_refs import CommentRefsRule, extract_facts, find_claim_lines, find_missing, fold_tokens  # noqa: E402
 
 CODE = "class Widget { void draw(); int _count; }; enum class Mode { Fast };\nconstexpr int kLimit = 1;\n"
 LIST_REPO = ["Source/Engine/Data/Widget.h", "Content/game/hub/dev/automation/testbed/a.scenario.xml", "Scripts/tool.py"]

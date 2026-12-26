@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.config_file import ConfigError  # noqa: E402
-from common.content_roots import AUTHORED, DEVELOPMENT, KINDS, ROLES, SOURCE, ContentLayout, load_content_layout, load_domain_roles  # noqa: E402
+from common.content_layout import AUTHORED, DEVELOPMENT, KINDS, ROLES, SOURCE, ContentLayout, load_content_layout, load_domain_roles  # noqa: E402
 from common.fixture_files import write_fixture_json  # noqa: E402
 from common.project_constants import CONTENT_FOLDERS_FILE, GAME_NAME  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402

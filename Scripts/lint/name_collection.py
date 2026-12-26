@@ -13,7 +13,7 @@ from common.project_paths import CODE_ROOTS
 from common.project_constants import ENGINE_CPP_SUFFIXES
 
 from common.cpp_text import strip_comments_and_strings
-from lint.lint_scope import LintScope, read_texts
+from common.repo_index import LintScope, read_texts
 
 ANY_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")
 

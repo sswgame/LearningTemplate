@@ -30,13 +30,11 @@ import tempfile
 from pathlib import Path, PurePosixPath
 
 from common.config_file import require_config, require_standalone_config
-from common.script_command import Command, CommandError, ScriptContext
-from common.exit_code import ExitCode
+from common.script_command import Command, CommandError, ScriptContext, to_wsl_path
+from common.run_process import ExitCode, run_process
 from common.host_platform import is_windows_host
-from common.wsl_path import to_wsl_path
 from common.project_constants import DIR_CACHE, ENV_SW_USER_DATA_ROOT, GAME_NAME
-from common.run_process import run_process
-from common.script_read_keys import ScriptMember
+from common.key_tables import ScriptMember
 
 SERVER_EXECUTABLE = "Server"
 INSTALL_ROOT = PurePosixPath("/opt/swserver")
@@ -185,7 +183,6 @@ def _make_server_image(package_dir: Path, config_path: Path, game: str, out_dir:
 
 class ServerImageCommand(Command):
     name = "server-image"
-    help = "리눅스 서버 패키지 + 운영 설정을 배포 tar.gz(systemd 유닛)로 묶는다 — 묶을 서버로 -check-config 를 먼저 돌린다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--package", type=Path, required=True, help="`build-package --target Server` 가 만든 리눅스 서버 패키지 폴더")

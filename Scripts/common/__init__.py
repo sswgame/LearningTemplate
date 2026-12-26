@@ -28,7 +28,7 @@ _sys.pycache_prefix = str(_Path(__file__).resolve().parents[2] / _DIR_CACHE / "P
 # 그 git 을 부르는 자식(cmake · 셸)이 훅의 저장소를 가리킨다(임시 저장소 `git init` 이 공용 config 에 core.bare 를 썼다). 예전에는 git 을 띄우는 자리마다
 # 떼어 냈다(`run_git` 의 환경, 린트 자체 검사의 손 정리) — 한 자리라도 빠뜨리면 같은 결함이라 여기서 한 번 뗀다. 지금 커밋하는 인덱스를 봐야 하는
 # 커밋 훅 린트만 `git.run_git_in_hook_repository` 로 떼어 둔 값을 되돌려 쓴다. 이름은 `git rev-parse --local-env-vars`(git 이 서브모듈에 들어갈 때
-# 스스로 지우는 목록)와 같다 — 테스트 `common/tests/test_git_environment.py` 가 그 출력과 견준다.
+# 스스로 지우는 목록)와 같다 — 테스트 `common/tests/test_git.py` 가 그 출력과 견준다.
 # ------------------------------------------------------------------------------
 import os as _os
 
@@ -37,7 +37,7 @@ REPOSITORY_ENVIRONMENT_NAMES = ("GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG"
                                 "GIT_PREFIX", "GIT_SHALLOW_FILE", "GIT_COMMON_DIR")
 HOOK_GIT_ENVIRONMENT: dict[str, str] = {_name: _os.environ.pop(_name) for _name in REPOSITORY_ENVIRONMENT_NAMES if _name in _os.environ}
 
-# 읽기만 하는 git(status · diff)도 색인을 새로 쓰려고 `index.lock` 을 잡는다 — 그때 강제로 끝나면(시한 · 중단) 빈 잠금이 남아 다음 커밋 · 병합이 멈춘다(`verify/preflight/find_git_locks.py`).
+# 읽기만 하는 git(status · diff)도 색인을 새로 쓰려고 `index.lock` 을 잡는다 — 그때 강제로 끝나면(시한 · 중단) 빈 잠금이 남아 다음 커밋 · 병합이 멈춘다(`environment_setup/find_git_locks.py`).
 _os.environ["GIT_OPTIONAL_LOCKS"] = "0"
 
 # git 의 HTTP 전송에는 기본 시한이 없어 멈춘 clone · fetch 가 끝나지 않는다. 초당 1 바이트 미만이 300 초 이어지면 끊는다(서버가 팩을 만드는 동안의 keepalive 는 지난다).
@@ -80,6 +80,6 @@ if _sys.version_info[:2] < _MINIMUM_PYTHON_VERSION:
         f"지금 인터프리터는 {_sys.version.split()[0]} 입니다 ({_sys.executable})."
     )
 
-from .python_packages import add_package_path as _add_package_path
+from .project_paths import add_package_path as _add_package_path
 
 _add_package_path()

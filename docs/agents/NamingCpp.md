@@ -1,6 +1,6 @@
 # NamingCpp
 
-이름 규칙 전부 — C++ · 용어 · CMake · Python · HLSL. C++ 타입은 `PascalCase`, 함수와 지역은 `camelCase`, 멤버는 `_camelCase`, 상수는 `kPascalCase`, 전역은 `gv_camelCase`, 컨테이너는 접두어 + 단수(`_listItem`). 함수 첫 단어 · 금지 이름 · 약어 · 모든 낱말과 스크립트 이름 꼴은 린트 `naming-words` 강제(표 `Config/Lint/NamingWords.json`). 콘텐츠 파일 이름은 [FolderLayout](FolderLayout.md) "콘텐츠".
+이름 규칙 전부 — C++ · 용어 · CMake · Python · HLSL. C++ 타입은 `PascalCase`, 함수와 지역은 `camelCase`, 멤버는 `_camelCase`, 상수는 `kPascalCase`, 전역은 `gv_camelCase`, 컨테이너는 접두어 + 단수(`_listItem`). 함수 첫 단어 · 금지 이름 · 약어 · 모든 낱말과 스크립트 이름 꼴은 린트 `naming-words` 강제(표 `Scripts/lint/tables/NamingWords.json`). 콘텐츠 파일 이름은 [FolderLayout](FolderLayout.md) "콘텐츠".
 
 ## Naming
 
@@ -167,7 +167,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 
 ### 용어 — 같은 단어 한 뜻
 
-새 이름이 같은 낱말을 다른 뜻으로 쓰면 이름을 바꾼다. 새 낱말은 `Config/Lint/NamingWords.json` `_words`(문맥마다 갈리면 `_scopedWords`)에 먼저 올리고, 옛 이름은 `NamingWordsBannedNames.json` 의 `_bannedNames` 에 둔다(린트 `naming-words`).
+새 이름이 같은 낱말을 다른 뜻으로 쓰면 이름을 바꾼다. 새 낱말은 `Scripts/lint/tables/NamingWords.json` `_words`(문맥마다 갈리면 `_scopedWords`)에 먼저 올리고, 옛 이름은 `NamingWordsBannedNames.json` 의 `_bannedNames` 에 둔다(린트 `naming-words`).
 
 한 개념에는 낱말 하나다. 개념표 `_concepts`(개념 → 고른 낱말 · 동의어)의 동의어마다 막는 줄이 있어야 한다: 낱말 하나는 `_bannedTerms`, 이어 나오는 것은 `_bannedPhrases`, 문맥마다 갈리는 것은 `_scopedWords`(문맥별 뜻은 그 표가 정본). `py -3 -m Scripts naming-census` 의 `concepts.tsv` 가 동의어 수를 내고, 판정을 넓힐 때 남은 이름은 기준선에 두어 새 이름만 멈춘다(`--ratchet` · `--accept`).
 
@@ -188,7 +188,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 낮은 층 · 높은 층이 서로 알아야 하면 위가 아래에 건다 (언리얼 FPlatformFileManager) |
 | 키트 하나의 에디터 확장은 그 키트의 `Editor/`. `Plugin/Editor` 는 GameFramework 자체와 여러 키트를 잇는 확장만 (언리얼 플러그인 <X>Editor) |
 | 폴더 · 파일 이름은 내용으로([FolderLayout](FolderLayout.md)). 에셋 파일 형식은 `*Asset`, XML 정의는 `*Def` |
-| 콘텐츠가 쓰는 형식의 모듈은 그 도메인이 가진다(`game/` · `common/` · `editor/` · `engine/`) — configure 가 멈춘다(`Scripts/build_checks/require_content_modules.py`) (언리얼 .uproject Plugins) |
+| 콘텐츠가 쓰는 형식의 모듈은 그 도메인이 가진다(`game/` · `common/` · `editor/` · `engine/`) — configure 가 멈춘다(`Scripts/assets/require_content_modules.py`) (언리얼 .uproject Plugins) |
 | 한 판의 규칙 · 상태 컴포넌트는 `GameMode`. `Director` 는 페이싱 · 카메라 연출만. 차지할 슬롯은 `SmartObject`, 장비는 `Equipment` (언리얼 AGameModeBase, Lyra) |
 | Def 여러 개를 담은 파일은 `<X>Catalog`. `Table` 은 가중 추첨 · 구간 표와 StringTable 만, `Set` 은 GAS 이름과 이름 → 항목 묶음만, 코드 등록 표는 `Registry` |
 | 기록 `record`, 지우기 `remove` · `clear` · `untrack`(사용자가 보는 영구 삭제 — 계정 · 에셋 · 메일 — 는 `delete`, 캐시 축출은 `evict`. `erase` 는 컨테이너 · 저장소 연산 API 와 에디터 지우개만, `discard` 는 적용하지 않은 보류분 버리기), 결과 채택 `apply` · `attach`, 허가 `allow` · `accept` |
@@ -245,20 +245,20 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 | 클래스 · 예외 · `TypeVar` | `PascalCase` |
 | 모듈 · 클래스 상수, 열거 멤버 | `UPPER_CASE`, 함수 지역 상수는 `snake_case` 지역 |
 | 바깥 API 재정의 | 바깥 철자(`setUp` · `do_POST`), `NamingWords.json` `_keep` 에 올린다 |
-| CLI 하위 명령 · 린트 규칙 id | `kebab-case`, 명령의 파일 줄기가 이름이다(`lint.py` → `lint`, `linux_verify.py` → `linux-verify`) — `find_commands` 가 어긋나면 기동 때 멈춘다 |
+| CLI 하위 명령 · 린트 규칙 id | `kebab-case`, 명령 이름은 명령 표(`common/script_command.py` 의 `COMMANDS`)에 한 줄로 적는다(테스트 `Scripts.ScriptCommand` 가 표와 클래스를 맞춘다) |
 | 검사 | 문제를 돌려주면 `find_<what>_problems`, 멈추면 `require_<what>`, 오류나 판정을 돌려주면 `validate_<what>`, bool 은 `is_` · `has_`. `check_` 는 쓰지 않는다(CMake `CheckXXX` 류 탐지만). `_banned` 동사 · `_bannedTerms` 는 스크립트 이름에도 적용된다 |
 | 예외 | 오류는 `Error` 로 끝낸다(`StageFailedError`). 오류가 아닌 멈춤 신호는 안 붙인다(`RunStop`, `_keep`) |
 | Python 이 주인인 계약의 JSON 키(`CookContract.json` · 손으로 읽는 임포트 설정) | `snake_case`. 리플렉션으로 읽는 키는 C++ 멤버 이름을 지킨다(`_width`) |
 | 셸 스크립트 · 함수 | `snake_case` |
 
-꼴(Python 3.11). docstring · 형식 주석 · encoding · `os.path` · `raise SystemExit` · 명령과 규칙끼리의 import 는 린트 `python-style` 강제:
+꼴(Python 3.11). docstring · 형식 주석 · encoding · `os.path` · `raise SystemExit` · 뒤 폴더를 쓰는 import 는 린트 `python-style` 강제:
 
 - 모듈 docstring, 그다음 `from __future__ import annotations`.
 - 모든 함수에 주석을 단다(`__init__` 은 `-> None`). `X | None` 과 내장 제네릭을 쓰고 `typing.Optional` / `List` / `Dict` 는 쓰지 않는다.
 - 텍스트 I/O 는 `encoding="utf-8"`(바이트는 `"rb"` · `read_bytes()`).
 - `pathlib.Path` 를 쓴다. `os.path` 는 `normpath` · `relpath` · `commonpath` · `commonprefix` · `expandvars` · `splitext` · `normcase`(pathlib 에 짝이 없다)에만. 그 밖은 재 보고 느린 핫 루프에서만 이유와 수치를 주석에 적고 쓴다.
 - `__main__` 한 줄은 `sys.exit(…main())`, `raise SystemExit(…)` 금지(테스트는 `unittest.main()`).
-- `Scripts/` 의 명령은 파일 하나에 `Command` 하위 클래스 하나(`common/script_command.py`): 한 줄 리터럴 `name` · `help`, `run` 은 `ExitCode` 를 돌려주고 실패는 `CommandError` 를 던진다. 파일을 더하거나 지우면 명령이 생기거나 없어지고 이름을 적은 목록은 없다. 린트 규칙도 `lint/rules/<규칙>/<규칙>.py` 파일 하나 · `LintRule` 하위 클래스 하나(`lint/lint_rule.py`): `inspect` 는 파일 하나를 보고 `evaluate` 는 찾은 것을 문제 줄로 바꾼다. 명령과 규칙은 서로 import 하지 않고 라이브러리 모듈로만 코드를 나눈다. 경로로 실행하는 파일만 `sys.exit(XCommand.main())` 으로 끝낸다.
+- `Scripts/` 의 명령은 `Command` 하위 클래스(한 줄 리터럴 `name`)이고, 이름 · 모듈 · 도움말은 `common/script_command.py` 의 표 `COMMANDS` 에 한 줄로 적는다. `run` 은 `ExitCode` 를 돌려주고 실패는 `CommandError` 를 던진다. 같은 일의 명령 여럿은 파일 하나에 둔다. 린트 규칙은 `lint/rules/<규칙>.py` 의 `LintRule` 하위 클래스다(`lint/lint_rule.py`): `inspect` 는 파일 하나를 보고 `evaluate` 는 찾은 것을 문제 줄로 바꾼다. 폴더는 제 폴더와 앞 폴더만 import 한다(차례는 [FolderLayout](FolderLayout.md) 3 절). 경로로 실행하는 파일만 `sys.exit(XCommand.main())` 으로 끝낸다.
 - 출력은 평범한 `print`. 예상한 예외만 잡는다. `except Exception` 은 계속 가야 하는 경계에서 삼킨 것을 보고할 때만. 필수 설정이 없으면 `sys.exit` 로 멈추고 `os.environ.get( "X", "<기본값>" )` 은 쓰지 않는다.
 
 ### HLSL

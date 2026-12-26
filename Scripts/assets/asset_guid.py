@@ -14,7 +14,7 @@ Scripts/assets/asset_guid.py
   표와 산출물의 어긋남은 `import-outputs` 가 찾는다.
 - `--fix` 는 조용히 새 GUID 를 만들지 않는다: `.meta` 를 잃은 파일은 HEAD 의 같은 `.meta` 에 있던 GUID 를 되살리고, 짝 잃은 `.meta` 는 원본을 내용(HEAD 의 블롭 해시)
   · 이름으로 찾아 다시 붙인다. 붙일 곳이 하나로 정해지지 않으면 오류다. 새 GUID 는 정체성이 처음 생기는 파일과 복사본에만 준다.
-- 커밋 훅(린트 규칙 `assets` 의 identity 갈래, `lint/rules/assets/assets.py`): 바뀐 파일과 그 짝의 짝 없음, 새 GUID 와 인덱스의 겹침(정체성 색인 `index_cache`), 그리고 HEAD 에 있던
+- 커밋 훅(린트 규칙 `assets` 의 identity 갈래, `lint/rules/asset_rules.py`): 바뀐 파일과 그 짝의 짝 없음, 새 GUID 와 인덱스의 겹침(정체성 색인 `repo_index`), 그리고 HEAD 에 있던
   경로의 GUID 가 바뀐 것(한 커밋에서 같은 경로를 지우고 다시 만들었다 — 내용 바꾸기는 GUID 를 지킨다)을 막는다. 저장소 전체는 `asset-ids` 가 본다.
 """
 
@@ -28,14 +28,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator
 
-from common.config_file import require_config
-from common.content_roots import get_content_layout
+from common.config_file import escape_xml, require_config, wrap_long_line
+from common.content_layout import get_content_layout
 from common.git import read_blobs, run_git_bytes_or_raise, run_git_in_hook_repository
 from common.project_paths import get_project_root
-from common.script_read_keys import ScriptMember
-from common.xml_text import escape_xml, wrap_long_line
-from lint.index_cache import Facts, decode_text, get_dirty_files, get_index_keys, open_facts, read_index_blobs
-from lint.lint_scope import LintScope, read_checkout_changes, read_index_keys, read_text
+from common.key_tables import ScriptMember
+from common.repo_index import (Facts, LintScope, decode_text, get_dirty_files, get_index_keys, open_facts, read_checkout_changes, read_index_blobs,
+                               read_index_keys, read_text)
 
 RULES_PATH = "Config/Dev/AssetIdentity.json"
 # 규칙 파일과 `.meta` 의 칸 이름 — C++ `AssetDatabase.h` 의 멤버
@@ -578,7 +577,7 @@ def _pair_of(asset_id: str, rules: Rules) -> str | None:
 
 def _open_index_identities(project_root: Path, rules: Rules, *, every_fact: bool = False, list_want: list[str] | None = None) -> Facts:
     """
-    인덱스의 `.meta` 글 색인(`index_cache`). 사실은 `.meta` 글(커밋 훅이 스테이지 밖 짝을 파일 대신 여기서 읽는다), 요약은 GUID → 그 GUID 를 정체성으로 든 파일 수다.
+    인덱스의 `.meta` 글 색인(`repo_index`). 사실은 `.meta` 글(커밋 훅이 스테이지 밖 짝을 파일 대신 여기서 읽는다), 요약은 GUID → 그 GUID 를 정체성으로 든 파일 수다.
     GUID 글로 찾으면(`git grep`) 그 에셋을 `guid:` 로 가리키는 참조 파일(씬 · 프리팹)까지 걸려 그 파일들을 읽어야 한다. 요약은 manifest 만 읽는다.
     `every_fact` 는 겹침이 걸렸을 때 겹친 파일 이름을 내려고 모든 사실을 읽는다.
     """
@@ -600,7 +599,7 @@ def read_output_ids(source_id: str, text: str | None, rules: Rules) -> list[str]
 
 def open_index_outputs(project_root: Path, rules: Rules) -> Facts:
     """
-    인덱스의 원본 `.meta` 마다 산출물 표가 가리키는 산출물 id 의 색인(`index_cache`). 요약의 열쇠가 표에 오른 산출물 id 다.
+    인덱스의 원본 `.meta` 마다 산출물 표가 가리키는 산출물 id 의 색인(`repo_index`). 요약의 열쇠가 표에 오른 산출물 id 다.
     커밋 전 참조 검사는 이 표를 "있는 산출물" 로 친다(산출물을 원본보다 늦게 커밋해도 참조가 풀린다). 원본이 있다는 것만으로 산출물을 치면 원본에서 나오지 않는 이름도 통과했다.
     """
     map_key = get_index_keys(project_root)
@@ -622,7 +621,7 @@ def _read_guid_rows(asset_id: str, text: str | None, rules: Rules) -> list[list[
 
 
 def open_index_guid_rows(project_root: Path, rules: Rules) -> Facts:
-    """인덱스의 `.meta` 마다 든 [GUID, 에셋 id] 줄의 색인(`index_cache`) — 참조의 `guid:` 를 에셋 id 로 푸는 지도의 재료다. 사실은 파일마다 줄 목록이다."""
+    """인덱스의 `.meta` 마다 든 [GUID, 에셋 id] 줄의 색인(`repo_index`) — 참조의 `guid:` 를 에셋 id 로 푸는 지도의 재료다. 사실은 파일마다 줄 목록이다."""
     map_key = get_index_keys(project_root)
     list_carrier = [path for path in map_key if (asset_id := find_asset_id(path)) is not None and classify(asset_id, rules) == SIDECAR]
     return open_facts(project_root, "assets-guid-rows", [__file__, str(project_root / RULES_PATH), str(LAYOUT.table_path)], list_carrier,

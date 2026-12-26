@@ -24,8 +24,8 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext  # noqa: E402
-from common.cook_contract_config import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
+from common.key_tables import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 from common.module_manifest import FOLLOWER_KINDS, ModuleManifest, collect_dependency_closure, read_module_manifests  # noqa: E402
 from common.project_constants import GAME_NAME  # noqa: E402
 from generators.generator_output import GeneratorError, record_read_files, require_build_output_dir, to_cmake_value, write_generated_file, write_input_list  # noqa: E402
@@ -293,7 +293,6 @@ def apply_toggle(list_manifest: list[ModuleManifest], toggle: str) -> list[Modul
 
 class ResolveModulesCommand(Command):
     name = "resolve-modules"
-    help = "모듈 매니페스트를 이 구성으로 해석해 ModuleResolution.cmake 와 모듈 표를 쓴다(run-generators 와 에디터 모듈 창이 부른다)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--output", type=Path, help="쓸 파일(<빌드>/Intermediate/Config/ModuleResolution.cmake). 옆에 읽은 입력 목록 .deps 를 쓴다")

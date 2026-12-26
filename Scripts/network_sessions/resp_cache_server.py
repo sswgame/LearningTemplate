@@ -10,7 +10,7 @@ import threading
 import time
 from collections import Counter
 
-from common.script_read_keys import ScriptMember
+from common.key_tables import ScriptMember
 
 _CacheField = ScriptMember.ServerCacheEntry
 

@@ -2,7 +2,7 @@
 Scripts/generators/time_limits_header.py
 
 Config/Dev/TimeLimits.json 의 `_scenario` · `_devTools` 를 C++ 상수 헤더(sw/config/TimeLimits.gen.h)로 옮긴다. 실행기 시한(`AutomationTimeLimits`)과 개발 도구 시한이
-이 값을 쓰고, 파이썬(`common/time_limits.py`)도 같은 파일을 읽는다 — 시한을 두 곳에 적지 않는다. 상수로 굳히는 까닭은 대소 관계를 static_assert 로 지키기 위해서다.
+이 값을 쓰고, 파이썬(`common/key_tables.py`)도 같은 파일을 읽는다 — 시한을 두 곳에 적지 않는다. 상수로 굳히는 까닭은 대소 관계를 static_assert 로 지키기 위해서다.
 스크립트 시한이 C++ 시한보다 길어야 하는 관계(`_scripts` → 체인 프로세스 시한)는 여기서 본다.
 """
 
@@ -12,9 +12,8 @@ import re
 from pathlib import Path
 
 from common.project_paths import get_project_root
-from common.time_limits import TIME_LIMITS_PATH, get_chain_kill_seconds, read_time_limit_sections
-from generators.generator_output import CodeGenerator, GeneratorError, make_generated_header, write_generated_file
-from generators.generator_output import to_constant_name as make_constant_name
+from common.key_tables import TIME_LIMITS_PATH, get_chain_kill_seconds, read_time_limit_sections
+from generators.generator_output import CodeGenerator, GeneratorError, make_generated_header, to_constant_name as make_constant_name, write_generated_file
 
 TAG = "TimeLimits"
 KEY_SHAPE = re.compile(r"_([a-z][A-Za-z0-9]*)")

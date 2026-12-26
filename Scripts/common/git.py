@@ -13,10 +13,9 @@ import subprocess
 from pathlib import Path
 from typing import Sequence
 
-from . import HOOK_GIT_ENVIRONMENT
-from .condition_wait import wait_until
-from .host_platform import is_windows_host
-from .run_process import ProcessResult, run_process
+from common import HOOK_GIT_ENVIRONMENT
+from common.run_process import ProcessResult, run_process, wait_until
+from common.host_platform import is_windows_host
 
 MOVE_LOCK_TIMEOUT_SECONDS = 10.0   # IDE 의 git 이 잠깐 잡은 index.lock 이 풀리기를 기다리는 시한
 

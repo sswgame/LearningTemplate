@@ -29,7 +29,7 @@ from pathlib import Path
 from common.project_constants import WEB_SHIPPING_PRESET
 from common.script_command import CommandError
 from common.run_process import run_process
-from packaging.pack_files import CHUNK_FOLDER_NAME, PackageError, PACK_FOLDER_NAME, require_notice_file, select_staged_packs
+from assets.pack_files import CHUNK_FOLDER_NAME, PackageError, PACK_FOLDER_NAME, require_notice_file, select_staged_packs
 
 PRESET_NAME = WEB_SHIPPING_PRESET
 #: 빌드가 내는 두 파일 — pthread 판 Emscripten 은 작업자 JS 를 따로 두지 않고 App.js 가 작업자도 띄운다.

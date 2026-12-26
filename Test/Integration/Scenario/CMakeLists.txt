@@ -133,7 +133,7 @@ function(sw_add_scenario_chain_internal test_name stage_seconds)
 	# 잠금 순서 추적)를 켠다. 설정 기본값(`_rhi._validationLayer` = DebugBuildOnly)은 사람이 Release 로 재는 실행을 위해 그대로 두고, 자동화만 인자로 켠다(언리얼 Development 에서 Gauntlet 이
 	# `-d3ddebug` · `-vulkandebug` 를 주는 것과 같은 자리). 검증 층 오류는 로그 오류라 판정의 로그 게이트에서 진다. 배포 구성에는 검증 층 · 교착 탐지가 컴파일되지 않는다.
 	# 셰이더 요청 기록(`-shader-request-log` — 자식마다 `<체인>.<백엔드>.shaderrequests`): 다음 묶음 검증의 cpu 단계가 이 폴더의 요청만 컴파일해 셰이더 DDC 를 데운다
-	# (Scripts/verify/preflight/preflight.sh 의 shader warm — 언리얼 Shader Pipeline Cache 기록 · 유니티 ShaderVariantCollection). 셰이더를 고친 묶음도 시간을 재는 이 체인이 컴파일을 떠안지 않는다.
+	# (Scripts/verify/preflight.sh 의 shader warm — 언리얼 Shader Pipeline Cache 기록 · 유니티 ShaderVariantCollection). 셰이더를 고친 묶음도 시간을 재는 이 체인이 컴파일을 떠안지 않는다.
 	sw_add_app_test(${test_name} LABEL ${list_label} TIMEOUT ${chain_timeout}
 		ARGS ${ARG_ARGS} -scenario=${scenario_list} -scenario-keep-going -scenario-backends=all ${list_split_argument} ${list_slot_argument}
 			-gv_validateBindlessIndex=DeadIndex -rhi-validation -deadlock-detection
@@ -162,7 +162,7 @@ endif()
 # 바꾸면 앞 규모의 캐시 · 풀 · 메모리 최고치가 뒤 규모에 섞이므로 프로세스를 따로 띄운다(언리얼 Gauntlet 이 구성마다 새 프로세스를 띄우는 것과 같다).
 # 성능 측정이라 체인에 넣지 않고 기본 백엔드 한 프로세스로 혼자 돈다(RUN_SERIAL — 다른 항목이 CPU · GPU 를 나눠 쓰면 잰 값이 흔들린다). 라벨이 `load` 하나라
 # 기본 실행(`-L hostgpu` · `-L nogpu`)에 들지 않고 `ctest -L ^load$` 로 돈다. 묶음 검증의 gpu-release 에서 빠지고 바로 뒤 load 단계가 따로 돌려 보고를
-# 예산(Config/Verify/LoadBudgets.json)과 견준다. `-memory-tracking` 은 할당 추적을 기동부터 켠다(측정 창에서야 켜면 그 앞에 잡힌 블록을 세지 않는다).
+# 예산(Scripts/verify/LoadBudgets.json)과 견준다. `-memory-tracking` 은 할당 추적을 기동부터 켠다(측정 창에서야 켜면 그 앞에 잡힌 블록을 세지 않는다).
 # `<Launch>` 값의 `{scale}` · `{scale*K}` 는 여기서 그 규모로 바꿔 명령줄로 준다. 시한은 `300 + frames / 10` 초다(큰 규모에서 평균 100 ms 프레임까지 담는다).
 # 선언 표 `_soak` 의 시나리오는 첫 규모로 `_soakFrames` 프레임을 도는 `….soak`(라벨 soak)이 더 선다. 묶음 검증에 없고 `py -3 -m Scripts load-budget soak` 가 돌려 메모리만 본다.
 # 같은 파일의 결함 판정(검증 층 · 교착 탐지)은 아래 체인 `Scenario.load_check` 몫이다. ARGN 은 App 에 더 줄 인자(`-EnableEditor`)다.

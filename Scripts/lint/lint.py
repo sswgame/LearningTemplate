@@ -1,19 +1,19 @@
 """
 Scripts/lint/lint.py
 
-린트 입구 하나 — 규칙은 `Scripts/lint/rules/<규칙>/<규칙>.py` 의 `LintRule` 하위 클래스다(`lint_rule.py`).
+린트 입구 하나 — 규칙은 `Scripts/lint/rules/*.py` 의 `LintRule` 하위 클래스다(`lint_rule.py`).
 
   py -3 -m Scripts lint                 # 커밋 훅: 모든 규칙이 스테이지된 파일만 본다(LintScope) + 포맷
   py -3 -m Scripts lint --all           # 묶음 검증: 모든 규칙이 저장소 전체를 본다 + 포맷(preflight.sh 첫 단계)
   py -3 -m Scripts lint --list          # 규칙 목록(갈래 · 막는 것 · 왜 린트인가 · 예외 파일)
   py -3 -m Scripts lint <id>            # 규칙 하나가 저장소 전체를 본다(--files: 그 파일만, --self-check: 자체 검사, --ratchet · --accept: 기준선)
 
-커밋 훅은 저장소 크기에 비례하지 않는다: 규칙은 스테이지된 파일만 보고, 여러 파일을 보는 규칙은 내용 해시 색인(`index_cache`)을 바뀐 파일만
-다시 계산해 쓴다. 규칙의 표 · 예외 · 모듈(그 규칙만 쓰는 도우미 포함)이 스테이지에 있으면 그 규칙만 저장소 전체를 보고(`LintRule.list_own_inputs` —
+커밋 훅은 저장소 크기에 비례하지 않는다: 규칙은 스테이지된 파일만 보고, 여러 파일을 보는 규칙은 내용 해시 색인(`repo_index`)을 바뀐 파일만
+다시 계산해 쓴다. 규칙의 표 · 예외 · 코드(그 규칙만 쓰는 도우미 파일과 정의 포함)가 스테이지에 있으면 그 규칙만 저장소 전체를 보고(`LintRule.touches_own_code` —
 바뀐 표 줄이 닿는 파일을 가를 수 있는 기준선 · 이름 이력은 그 파일만, `LintRule.list_table_reach`),
 여러 규칙이 함께 쓰는 도우미만 바뀌었으면 그것을 쓰는 규칙의 자체 검사를 돈다(`LintRule.list_inputs`). `--all` 은 모든 규칙의 자체 검사도 돈다.
 이 모양은 시간이 아니라 연 파일 수로 지킨다(`find_read_bound_problems` — 린트 코드가 바뀐 커밋과 `--all` 이 돈다): 파일 하나를 스테이지하면 모든 규칙을 통틀어
-그 파일을 한 번만 연다. 규칙은 파일 글을 `SourceFile` · `lint_scope.read_text` · `index_cache` 로만 얻는다.
+그 파일을 한 번만 연다. 규칙은 파일 글을 `SourceFile` · `common/repo_index.py` 로만 얻는다.
 저장소 전체의 사실로 내는 판정(include 그래프 · 호출 범위)은 입력 지문이 지난 커밋과 같으면 다시 내지 않는다(`LintRule.remember` — `--all` 은 늘 다시 낸다).
 통과한 것은 찍지 않는다. 통과는 한 줄, 실패만 상세를 찍는다. 고치는 것은 `py -3 -m Scripts format` 하나다(clang-format — include 순서 포함, vcpkg format-manifest).
 """
@@ -30,25 +30,24 @@ from pathlib import Path
 from typing import IO, Any, Sequence
 
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 from common.verify_config import read_verify_number
 from lint.format_files import run_clang_format_batch, run_vcpkg_manifest_format, select_format_files, select_vcpkg_manifests
-from lint.index_cache import FactsStore
+from common.repo_index import (FactsStore, LintScope, clear_read_cache, list_imported_module_files, list_staged_with_unstaged_changes, make_file_scope,
+                               make_staged_scope, make_whole_scope)
 from lint.lint_rule import LintRule, find_orphan_tables, find_rules, format_rules, inspect_file, inspect_files
-from lint.lint_scope import LintScope, clear_read_cache, list_staged_with_unstaged_changes, make_file_scope, make_staged_scope, make_whole_scope
-from lint.module_imports import list_imported_module_files
-from lint.rule_tables import RULE_FOLDER
+from lint.rule_tables import TABLE_FOLDER
 from common.project_constants import DIR_CACHE, DIR_STATE
 
 #: 입력 세기에서 뺄 폴더 머리 — 규칙의 표, 프로젝트 루트의 쓰는 폴더 둘(캐시 · 상태), git 자신.
-NOT_COUNTED_PREFIXES = ("Config/Build/", "Config/Lint/", f"{DIR_CACHE}/", f"{DIR_STATE}/", ".git/")
+NOT_COUNTED_PREFIXES = ("Config/Build/", TABLE_FOLDER, f"{DIR_CACHE}/", f"{DIR_STATE}/", ".git/")
 
 def _select_rule_scope(rule: LintRule, scope: LintScope) -> LintScope:
     """
-    규칙 자신의 표 · 예외 · 모듈(그 규칙만 쓰는 도우미 포함)이 바뀌었으면 그 규칙만 범위를 넓힌다 — 바뀌지 않은 파일의 판정도 달라진다.
+    규칙 자신의 표 · 예외 · 코드(그 규칙만 쓰는 도우미 파일과 정의 포함)가 바뀌었으면 그 규칙만 범위를 넓힌다 — 바뀌지 않은 파일의 판정도 달라진다.
     바뀐 표 줄이 닿는 파일을 가를 수 있으면(기준선 줄 · 이름 이력의 옛 이름, `LintRule.list_table_reach`) 스테이지에 그 파일만 더하고, 아니면 저장소 전체다.
 
-    여러 규칙이 함께 쓰는 도우미(`lint_rule` · `function_spans` · common …)만 바뀌었으면 전체로 돌리지 않는다 — 도우미 하나에 규칙 수십 개가 저장소 전체를 돌았다.
+    여러 규칙이 함께 쓰는 도우미(`lint_rule` · `cpp_text` · common …)만 바뀌었으면 전체로 돌리지 않는다 — 도우미 하나에 규칙 수십 개가 저장소 전체를 돌았다.
     그 도우미를 쓰는 규칙의 자체 검사가 보고, 실제 파일에서 판정이 달라졌는지는 묶음 검증 첫 단계 `lint --all` 이 본다.
     """
     if scope.whole_repo or not rule.touches_own_inputs(scope):
@@ -86,16 +85,16 @@ def list_blob_reads(list_argument: Sequence[str], input_data: bytes | str | None
 def find_read_bound_problems(project_root: Path) -> list[str]:
     """
     커밋 훅이 저장소 크기에 비례하지 않는다는 것을 형식으로 지킨다(시간을 재지 않는다): 파일 하나를 스테이지한 범위로 모든 규칙을 차례로 돌 때
-    연 파일이 그 파일 한 번뿐이어야 한다. 사실 캐시(`index_cache`)를 먼저 데우므로 캐시 미스는 0 이다 — 넘으면 어떤 규칙이 스테이지 밖 파일을 읽거나
-    (색인 없이 저장소 · 폴더 · 짝을 읽는다) 같은 파일을 따로 읽은 것이다(`lint_scope.read_bytes` 를 거치지 않았다).
+    연 파일이 그 파일 한 번뿐이어야 한다. 사실 캐시(`repo_index`)를 먼저 데우므로 캐시 미스는 0 이다 — 넘으면 어떤 규칙이 스테이지 밖 파일을 읽거나
+    (색인 없이 저장소 · 폴더 · 짝을 읽는다) 같은 파일을 따로 읽은 것이다(`repo_index` 의 읽기를 거치지 않았다).
 
-    사실 저장(`index_cache.FactsStore`)에서 읽은 줄도 센다: 저장마다 한 줄(스테이지 파일이나 그 짝)까지 — 판정에 전체가 필요한 규칙은 요약(manifest)만 읽어야 한다.
+    사실 저장(`repo_index.FactsStore`)에서 읽은 줄도 센다: 저장마다 한 줄(스테이지 파일이나 그 짝)까지 — 판정에 전체가 필요한 규칙은 요약(manifest)만 읽어야 한다.
     git 으로 읽는 블롭(`cat-file --batch` · `show`, `list_blob_reads`)도 센다 — 인덱스 블롭은 그 파일을 연 것과 같고, 다른 판(HEAD)의 블롭은 스테이지 파일 자신의 옛 판만 된다.
-    세지 않는 것: 규칙의 표(`Config/Build/` · `Config/Lint/` · 규칙 폴더, `LintRule.list_tables`), 규칙 코드(Scripts 모듈 — 사실 캐시의 판), 그 밖의 `build/Cache/` · `build/State/`, `.git/`.
+    세지 않는 것: 규칙의 표(`Config/Build/` · 표 폴더 · `Scripts/` 의 다른 표, `LintRule.list_tables`), 규칙 코드(Scripts 모듈 — 사실 캐시의 판), 그 밖의 `build/Cache/` · `build/State/`, `.git/`.
     """
     map_rule = find_rules(project_root)
     set_code = {path for rule in map_rule.values() for path in list_imported_module_files(type(rule).__module__)}
-    set_code |= {table for rule in map_rule.values() for table in rule.list_tables() if table.startswith(RULE_FOLDER)}   # 규칙 폴더의 표도 코드처럼 세지 않는다
+    set_code |= {table for rule in map_rule.values() for table in rule.list_tables() if table.startswith("Scripts/")}   # Scripts 의 표(층 격자)도 코드처럼 세지 않는다
     resolved_root = project_root.resolve()
     list_probe = list_probe_files(project_root)
     for rule in map_rule.values():
@@ -152,12 +151,12 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
             revision, _, history_path = relative.partition(":")
             if history_path:   # 다른 판의 블롭 — 스테이지 파일 자신의 옛 판만 된다(같은 파일의 다른 내용이라 다시 읽기가 아니다)
                 if history_path != probe:
-                    list_problem.append(f"{rule_id}: 스테이지 '{probe}' 하나에 스테이지 밖 '{history_path}' 의 {revision} 판 블롭을 읽는다 — 여러 파일을 보는 판정은 `index_cache` 색인으로")
+                    list_problem.append(f"{rule_id}: 스테이지 '{probe}' 하나에 스테이지 밖 '{history_path}' 의 {revision} 판 블롭을 읽는다 — 여러 파일을 보는 판정은 `repo_index` 색인으로")
                 continue
             if relative != probe:
-                list_problem.append(f"{rule_id}: 스테이지 '{probe}' 하나에 스테이지 밖 '{relative}' 를 읽는다 — 여러 파일을 보는 판정은 `index_cache` 색인으로")
+                list_problem.append(f"{rule_id}: 스테이지 '{probe}' 하나에 스테이지 밖 '{relative}' 를 읽는다 — 여러 파일을 보는 판정은 `repo_index` 색인으로")
             elif any(other == relative for _, other in list_opened[:index]):
-                list_problem.append(f"{rule_id}: 스테이지 '{probe}' 를 다른 규칙과 따로 다시 읽는다 — `lint_scope.read_text` · `readTexts` 로")
+                list_problem.append(f"{rule_id}: 스테이지 '{probe}' 를 다른 규칙과 따로 다시 읽는다 — `repo_index.read_text` · `readTexts` 로")
         list_problem += [f"{rule_id}: 스테이지 '{probe}' 하나에 사실 저장 '{store}' 의 {count} 줄을 읽는다 — 판정은 요약(`contribute`)으로"
                          for (rule_id, store), count in sorted(row_count.items()) if count > 1]
     return list_problem
@@ -214,8 +213,8 @@ def _run_lint(project_root: Path, scope: LintScope) -> int:
                 print(f"  - {line}")
 
     # 린트 코드(규칙 · 도우미 · 이 파일) · 린트 표 폴더가 바뀌면 커밋 훅의 모양(스테이지 비례 읽기)과 린트 표마다 읽는 규칙이 하나인지를 다시 본다 — 시간을 재지 않고 연 파일을 센다.
-    if scope.whole_repo or scope.touches(roots=("Scripts/lint/", "Config/Lint/")) or (
-            scope.touches(roots=("Scripts/",)) and scope.touches(roots=sorted({path for rule in map_rule.values() for path in rule.list_inputs() if path.startswith("Scripts/")}))):
+    if scope.whole_repo or scope.touches(roots=("Scripts/lint/",)) or (
+            scope.touches(("Scripts/",), suffixes=(".py",)) and scope.touches(roots=sorted({path for rule in map_rule.values() for path in rule.list_inputs() if path.startswith("Scripts/")}))):
         list_shape = find_read_bound_problems(project_root) + find_orphan_tables(project_root)
         if list_shape:
             has_errors = True
@@ -248,7 +247,6 @@ def _run_lint(project_root: Path, scope: LintScope) -> int:
 
 class LintCommand(Command):
     name = "lint"
-    help = "린트 — 인자 없음: 커밋 훅(스테이지된 파일), --all: 저장소 전체, --list: 규칙 목록, <규칙 id>: 규칙 하나"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         mode = parser.add_mutually_exclusive_group()

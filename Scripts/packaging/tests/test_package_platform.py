@@ -20,18 +20,17 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode, ProcessResult  # noqa: E402
 from common.git import read_head_commit  # noqa: E402
 from common.host_platform import HOST  # noqa: E402
 from common.project_constants import GAME_NAME  # noqa: E402
 from common.project_paths import BIN_MODULE_FOLDER, BIN_THIRD_PARTY_FOLDER, get_project_root  # noqa: E402
-from common.run_process import ProcessResult  # noqa: E402
 from packaging import build_package  # noqa: E402
 from packaging.build_package import (  # noqa: E402
     ANDROID_PLATFORM, DESKTOP_PLATFORM, MAP_TARGET_EXECUTABLE, WEB_PLATFORM, PackageCommand, PackageError, PackageRequest,
     find_preset, make_server_config_path, make_staging_dir, select_staged_entries, stage_package, verify_package,
 )
-from packaging.pack_files import BUILD_RECORD_FILE_NAME, COOK_RECORD_FILE_NAME, NOTICE_FILE_NAME, list_pack_name_of_game  # noqa: E402
+from assets.pack_files import BUILD_RECORD_FILE_NAME, COOK_RECORD_FILE_NAME, NOTICE_FILE_NAME, list_pack_name_of_game  # noqa: E402
 
 
 def _write_files(staging: Path, list_relative: list[str]) -> None:

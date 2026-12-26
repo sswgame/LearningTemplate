@@ -13,11 +13,10 @@ import argparse
 import socket
 
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
-from common.time_limits import read_script_time_limit
-from common.log_lines import problem_lines
+from common.run_process import ExitCode
+from common.key_tables import read_script_time_limit
+from common.app_run import free_port, problem_lines
 from network_sessions.process_session import DEFAULT_PRESET, PAIR_SCENARIO_FOLDER, MultiProcessSession, report
-from common.http_server import free_port
 from network_sessions.network_test_items import CtestItem
 
 _HOST_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/lockstep_host.scenario.xml"
@@ -48,7 +47,6 @@ def _run(preset: str) -> int:
 
 class LockstepSessionCommand(Command):
     name = "lockstep-session"
-    help = "락스텝 2 인 대전 — RTS 매치 미니게임(Hub starskirmish) 호스트 · 클라이언트 두 프로세스가 명령만 나눠 같은 판을 비동기 없이 도는지 본다(run)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=("run",), help="호스트와 클라이언트를 띄워 락스텝 대전을 돌리고 판정한다")

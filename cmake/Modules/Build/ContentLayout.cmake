@@ -1,7 +1,7 @@
 # ==============================================================================
 # @file cmake/Modules/Build/ContentLayout.cmake
 # @brief 콘텐츠 배치 표(Config/Build/ContentFolders.json)를 CMake 로 읽는 한 곳 — 설치 범위와 시나리오 등록이 폴더 이름을 다시 적지 않는다
-# @details 같은 표를 C++ 은 생성 헤더 `ContentRoots.gen.h`, 파이썬은 `Scripts/common/content_roots.py` 로 읽는다.
+# @details 같은 표를 C++ 은 생성 헤더 `ContentRoots.gen.h`, 파이썬은 `Scripts/common/content_layout.py` 로 읽는다.
 # ==============================================================================
 include_guard(GLOBAL)
 

@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.cmake_build import find_cmake  # noqa: E402
+from common.script_command import find_cmake  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import run_process  # noqa: E402
 

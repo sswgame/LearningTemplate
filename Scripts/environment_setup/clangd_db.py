@@ -26,10 +26,10 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from common.compile_database import (SOURCE_EXTENSIONS, expand_pch_headers, expand_unity_entries, iterate_files, read_database,
+from common.include_graph import (SOURCE_EXTENSIONS, expand_pch_headers, expand_unity_entries, iterate_files, read_database,
                                      read_other_platform_folders, rewrite_command)
 from common.config_file import read_json
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 from common.git import list_worktree_roots
 from common.project_constants import DEBUG_PRESET
 from common.script_command import Command, CommandError, ScriptContext
@@ -90,7 +90,6 @@ def find_missing_sources(main_root: Path, list_entry: list[dict]) -> list[str]:
 
 class ClangdDbCommand(Command):
     name = "clangd-db"
-    help = "clangd 컴파일 DB(build/compile_commands.json)를 프리셋 DB 에서 유니티 묶음을 펼쳐 만든다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--preset", default=DEBUG_PRESET, help=f"읽을 구성 프리셋(기본 {DEBUG_PRESET})")

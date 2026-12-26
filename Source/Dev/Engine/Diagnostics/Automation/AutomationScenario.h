@@ -41,7 +41,7 @@ namespace sw
     /**
      * @brief 시나리오 골든 · 테스트 입력을 두는 소스 트리 폴더(프로젝트 기준)입니다. `AssetDomainRole::ScenarioFixture` 도메인으로 붙인다(`AutomationGoldenUtil::mountFixtureDomain`).
      * @details 골든은 게임 콘텐츠가 아니라 테스트 기준이라 `Content/` 밖에 두고 팩에 굽지 않는다(언리얼 스크린샷 비교의 기준 그림도 프로젝트 `Test/` 아래다).
-     *          파이썬 `common/golden_names.py` 의 `FIXTURE_FOLDER` 가 같은 글이다.
+     *          파이썬 `common/content_layout.py` 의 `FIXTURE_FOLDER` 가 같은 글이다.
      */
     inline constexpr const utf8* kAutomationFixtureFolder = "Test/Integration/Scenario/Fixtures";
     /**
@@ -212,7 +212,7 @@ namespace sw
 
     /**
      * @struct AutomationLoad
-     * @brief 부하 시나리오의 부하 선언(루트 아래 `<Load>` 한 줄)입니다. 실행 하나가 규모 하나를 재고, 규모별 보고는 예산 대조(`Scripts/verify/preflight/load_budget.py`)가 견준다.
+     * @brief 부하 시나리오의 부하 선언(루트 아래 `<Load>` 한 줄)입니다. 실행 하나가 규모 하나를 재고, 규모별 보고는 예산 대조(`Scripts/verify/load_budget.py`)가 견준다.
      * @details 창 길이는 프레임 수다 — 시간으로 적으면 빠른 기계가 더 많은 프레임 · 할당을 재어 기계마다 다른 것을 잰다. 창은 `<BeginLoadWindow/>` 가 연다(필수).
      *          `scope` · `steadyMemory` 는 예산 대조가 시나리오 파일에서 읽는다. 형식을 한 곳에서 검사하려고 엔진도 읽는다.
      *          받는 속성 · 필수 · 범위는 `PROPERTY` 가 정한다(단계 인자 `AutomationStepParams` 와 같은 읽기). 한 줄에 적는다(CMake 가 그 줄에서 `frames` · `scales` 를 읽는다).

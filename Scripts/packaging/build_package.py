@@ -55,18 +55,17 @@ import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from common.script_command import Command, ScriptContext  # noqa: E402
+from common.script_command import Command, ScriptContext, run_cmake  # noqa: E402
 from common.config_file import require_standalone_config  # noqa: E402
 from common.project_paths import BIN_THIRD_PARTY_FOLDER, get_bin_dir  # noqa: E402
-from common.cmake_build import run_cmake  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
-from common.file_digest import file_sha256  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
+from common.file_store import file_sha256  # noqa: E402
 from common.git import list_tree_changes, read_head_commit  # noqa: E402
 from common.host_platform import executable_name, is_windows_host, HOST  # noqa: E402
 from common.project_constants import (  # noqa: E402
     ANDROID_SHIPPING_PRESET, DIR_CACHE, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, SHIPPING_CLIENT_PRESET, WEB_SHIPPING_PRESET,
 )
-from packaging.pack_files import (  # noqa: E402
+from assets.pack_files import (  # noqa: E402
     BUILD_RECORD_FILE_NAME, CHUNK_FOLDER_NAME, COOK_RECORD_FILE_NAME, LIST_DOMAIN_FOLDER_NAME, NOTICE_FILE_NAME, PACK_FOLDER_NAME, PackageError, require_notice_file, select_staged_packs,
 )
 
@@ -415,7 +414,6 @@ def _make_package(request: PackageRequest, project_root: Path) -> Path:
 
 class PackageCommand(Command):
     name = "build-package"
-    help = "Shipping 빌드 · 쿠킹 · 스테이징으로 배포 패키지 하나를 만든다(--platform Desktop · Web · Android, 웹은 --serve 로 로컬 서버까지)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--platform", choices=list(MAP_PLATFORM_PRESET), default=DESKTOP_PLATFORM, help="패키지를 돌릴 플랫폼(Desktop 은 이 호스트)")

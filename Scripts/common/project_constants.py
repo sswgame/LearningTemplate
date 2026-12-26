@@ -47,7 +47,7 @@ DIR_RUNTIME_GAME_PRESET = "Config/Game"
 # 하나뿐인 게임의 이름(Source/Game/Samples · Config/Game · Config/Server 의 파일 이름). CMake 는 `SW_GAME_NAME` 으로 읽고, 두 번째 게임은 configure 가 막는다(GenerateConfigConstants.cmake).
 # 게임을 인자 · 캐시 옵션으로 받는 명령은 없다. 모두 이 값을 쓴다.
 GAME_NAME = "Hub"
-# 스크립트가 부르는 CMakePresets.json 프리셋 이름은 모두 여기 둔다. `ALL_PRESETS` 의 이름마다 구성 · 빌드 프리셋이 둘 다 있는지 단위 테스트가 본다(test_cmake_build).
+# 스크립트가 부르는 CMakePresets.json 프리셋 이름은 모두 여기 둔다. `ALL_PRESETS` 의 이름마다 구성 · 빌드 프리셋이 둘 다 있는지 단위 테스트가 본다(test_script_command).
 DEBUG_PRESET = "Ninja-Debug"
 RELEASE_PRESET = "Ninja-Release"
 SANITIZER_PRESET = "Ninja-Release-ASan"
@@ -81,7 +81,7 @@ FILE_MODULE_BUILD_MARKER = "ModuleBuild.stamp"
 FILE_RUNTIME_EDITOR_TOOL_DEFAULTS = "Config/Editor/EditorToolDefaults.json"
 # 개발 전용 소스 자리(Dev · Editor 종류) 표. CMake(SourceFolderTable.cmake) · 생성기 · 린트 · 층 표가 이 한 파일을 읽는다.
 DEV_FOLDERS_FILE = "Config/Build/DevFolders.json"
-# 콘텐츠 배치(`_kindFolders` · `_domains`)와 id 도메인 역할(`_domainRoles`) 표 — `common.content_roots` 가 읽는다.
+# 콘텐츠 배치(`_kindFolders` · `_domains`)와 id 도메인 역할(`_domainRoles`) 표 — `common.content_layout` 가 읽는다.
 CONTENT_FOLDERS_FILE = "Config/Build/ContentFolders.json"
 # 개발 도구 설정(캐시 크기 · 셰이더 구문 검사 등).
 DEV_CONFIG_FILE = "Config/Dev/DevConfig.json"
@@ -156,7 +156,7 @@ SHADER_SOURCE_EXTENSIONS: set[str] = {".hlsl", ".hlsli"}
 MINIMUM_PYTHON_VERSION: tuple[int, int] = (3, 11)
 
 DIR_TOOLS_CACHE = "Tools/_cache"
-DIR_PYTHON_PACKAGES = "Tools/Python"   # `setup --install` 이 고정 휠을 인터프리터 판마다 푸는 자리(common/python_packages.py)
+DIR_PYTHON_PACKAGES = "Tools/Python"   # `setup --install` 이 고정 휠을 인터프리터 판마다 푸는 자리(common/tool_download.py)
 
 # =============================================================================
 # --- 4. JSON Schema Keys & Environment Variables (JSON 필드명 및 환경변수 심볼) -

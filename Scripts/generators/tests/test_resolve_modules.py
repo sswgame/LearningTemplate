@@ -27,7 +27,7 @@ from common.config_file import ConfigError  # noqa: E402
 from common.module_manifest import DEFAULT_VERSION, ModuleManifest, find_folder_problem, read_module_manifest, read_module_manifests  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
-from common.cook_contract_config import CookContractConfig  # noqa: E402
+from common.key_tables import CookContractConfig  # noqa: E402
 from generators.resolve_modules import (BuildModuleContext, apply_toggle, make_cmake_text, make_header_text, make_table_lines, resolve_build_modules,  # noqa: E402
                                         resolve_static_rhi_backend)
 

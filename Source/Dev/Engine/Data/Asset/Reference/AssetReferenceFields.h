@@ -272,7 +272,7 @@ namespace sw
 
         /**
          * @brief @p oldID 를 @p newID 로 옮길 때의 규칙입니다 — 그것 자신(폴더면 그 아래 전부)과, 원본(`raw/<…>/models/x.glb`)이면 그 산출물 자리(`<…>/models/x…`).
-         * @details `move-asset`(`Scripts/refactor/move_asset.py` 의 `make_rules`)과 같은 규칙이다.
+         * @details `move-asset`(`Scripts/assets/move_asset.py` 의 `make_rules`)과 같은 규칙이다.
          */
         vector<AssetReferenceRewriteRule> makeRewriteRules( string_view oldID, string_view newID, bool bFolder ) const;
         /** @brief @p inoutText 의 참조 가운데 규칙에 맞는 것만 바꿉니다(칸 밖의 글은 그대로). 반환은 바꾼 수입니다. */

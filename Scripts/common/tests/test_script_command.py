@@ -1,68 +1,110 @@
 """
-명령 발견(`common/script_command.py`) 회귀 검사 — 파일 하나를 더하면 명령이 생기고 지우면 사라지며, 머리 리터럴이 빠지거나 이름이 겹치면 멈춘다.
+명령 표와 cmake 입구(`common/script_command.py`)의 회귀 검사.
 
-실행: python -X utf8 Scripts/common/tests/test_script_command.py (CTest `Scripts.Command`). 임시 폴더에 명령 파일을 쓴다.
+실행: python -X utf8 Scripts/common/tests/test_script_command.py (CTest `Scripts.ScriptCommand`). cmake 를 띄우지 않는다.
 """
 
 from __future__ import annotations
 
+import ast
+import json
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import script_command as command  # noqa: E402
+from common.project_constants import ALL_PRESETS, CMAKE_PRESETS_FILE, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_SERVER_PRESET  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
+from common.run_process import ProcessResult  # noqa: E402
+from common.script_command import CommandError, find_preset_argument, read_preset_names, require_preset, require_preset_build, run_cmake  # noqa: E402
 
-SOURCE = 'class {0}Command(Command):\n    name = "{1}"\n    help = "{2}"\n\n    def run(self, context, args):\n        return 0\n'
+
+# 명령 표(`common/script_command.py` 의 `COMMANDS`) 회귀 검사 — 저장소의 `Command` 하위 클래스와 표의 줄이 하나씩 맞고, 모르는 이름은 멈춘다.
+SCRIPTS_DIR = Path(__file__).resolve().parents[2]
 
 
-class FindCommandsTest(unittest.TestCase):
-    def setUp(self) -> None:
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.tools = Path(folder.name) / "tools"
-        self.tools.mkdir()
-        patch = mock.patch.object(command, "SCRIPTS_DIR", Path(folder.name))
-        patch.start()
-        self.addCleanup(patch.stop)
+def _list_command_classes(text: str) -> list[str]:
+    """글 하나가 정의한 `Command` 하위 클래스의 이름 칸(`name`). 이름 리터럴이 없으면 빈 글."""
+    return [next((statement.value.value for statement in node.body if isinstance(statement, ast.Assign) and isinstance(statement.value, ast.Constant)
+                  and [target.id for target in statement.targets if isinstance(target, ast.Name)] == ["name"]), "")
+            for node in ast.parse(text).body
+            if isinstance(node, ast.ClassDef) and any((base.id if isinstance(base, ast.Name) else getattr(base, "attr", "")) == "Command" for base in node.bases)]
 
-    def test_a_file_is_a_command(self) -> None:
-        path = self.tools / "copy_file.py"
-        path.write_text(SOURCE.format("Copy", "copy-file", "사본"), encoding="utf-8")
-        self.assertEqual(command.find_commands(), {"copy-file": command.CommandEntry("tools.copy_file", "CopyCommand", "사본")})
-        path.unlink()
-        self.assertEqual(command.find_commands(), {})
 
-    def test_bad_heads_stop(self) -> None:
-        (self.tools / "copy.py").write_text(SOURCE.format("A", "copy", "x"), encoding="utf-8")
-        (self.tools / "more").mkdir()
-        (self.tools / "more" / "copy.py").write_text(SOURCE.format("B", "copy", "x"), encoding="utf-8")
-        with self.assertRaises(SystemExit, msg="겹친 이름"):
-            command.find_commands()
-        (self.tools / "more" / "copy.py").write_text('class BCommand(Command):\n    name = "other"\n\n', encoding="utf-8")
-        with self.assertRaises(SystemExit, msg="help 없음"):
-            command.find_commands()
+class CommandTableTest(unittest.TestCase):
+    def test_every_command_class_has_one_table_row(self) -> None:
+        list_found = sorted((name, ".".join(path.relative_to(SCRIPTS_DIR).with_suffix("").parts))
+                            for path in SCRIPTS_DIR.rglob("*.py") if "tests" not in path.relative_to(SCRIPTS_DIR).parts
+                            for name in _list_command_classes(path.read_text(encoding="utf-8")))
+        self.assertEqual(list_found, sorted((name, entry.module) for name, entry in command.COMMANDS.items()))
 
-    def test_name_must_match_the_file_stem(self) -> None:
-        path = self.tools / "copy_file.py"
-        path.write_text(SOURCE.format("Copy", "copy", "사본"), encoding="utf-8")
-        with self.assertRaises(SystemExit, msg="이름 copy ↔ 파일 copy_file"):
-            command.find_commands()
-        path.write_text(SOURCE.format("Copy", "copy-file", "사본"), encoding="utf-8")
-        self.assertEqual(list(command.find_commands()), ["copy-file"])
+    def test_command_classes_are_read_by_base(self) -> None:
+        self.assertEqual(_list_command_classes('class A(Command):\n    name = "a"\nclass B(script_command.Command):\n    pass\nclass C(Other):\n    name = "c"\n'), ["a", ""])
+
+    def test_unknown_name_stops(self) -> None:
+        with self.assertRaises(command.CommandError):
+            command.run_command("no-such-command", [])
 
     def test_command_error_is_one_line_and_a_violation(self) -> None:
         class FailCommand(command.Command):
             name = "fail"
-            help = "진다"
 
             def run(self, context: command.ScriptContext, args: object) -> int:
                 raise command.CommandError("까닭")
 
-        self.assertEqual(FailCommand.main([]), command.ExitCode.FAILURE)
+        with mock.patch.dict(command.COMMANDS, {"fail": command.CommandEntry(__name__, "진다")}):
+            self.assertEqual(FailCommand.main([]), command.ExitCode.FAILURE)
+
+
+# cmake 입구(`script_command.run_cmake`) — 연결된 워크트리(`.git` 이 파일)에서는 구성 · 빌드를 시작하지 않고 멈춘다. 돌리기 전 증분 빌드(`require_preset_build`)는 지면 오류 줄과 함께 멈춘다.
+class PresetNameTest(unittest.TestCase):
+    def test_every_script_preset_has_configure_and_build_presets(self) -> None:
+        root = get_project_root()
+        for section in ("configurePresets", "buildPresets"):
+            missing = sorted(set(ALL_PRESETS) - read_preset_names(root, section))
+            self.assertEqual([], missing, f"CMakePresets.json {section}")
+
+    def test_windows_server_presets_are_limited_to_windows_host(self) -> None:
+        """Linux 에서 Windows 서버 프리셋을 고르면 구성이 멈춘다(clang-cl · 유니티 빌드를 물려받는다). Linux 쌍은 `base-linux` 가 한정한다."""
+        presets = json.loads((get_project_root() / CMAKE_PRESETS_FILE).read_text(encoding="utf-8"))["configurePresets"]
+        conditions = {preset["name"]: preset.get("condition", {}).get("rhs") for preset in presets}
+        for name in (WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_SERVER_PRESET):
+            self.assertEqual("Windows", conditions[name], name)
+
+    def test_preset_argument_picks_the_section(self) -> None:
+        self.assertEqual(("Web-Shipping", "buildPresets"), find_preset_argument(["--build", "--preset", "Web-Shipping"]))
+        self.assertEqual(("Web-Shipping", "configurePresets"), find_preset_argument(["--preset=Web-Shipping", "-DX=1"]))
+        self.assertIsNone(find_preset_argument(["--build", "build/x", "--target", "CookAssets"]))
+
+    def test_a_missing_preset_stops_with_its_name(self) -> None:
+        with self.assertRaises(CommandError) as raised:
+            require_preset("No-Such-Preset", "buildPresets", get_project_root())
+        self.assertIn("'No-Such-Preset'", str(raised.exception))
+
+
+class RunCmakeTest(unittest.TestCase):
+    def test_linked_worktree_stops_before_cmake(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / ".git").write_text("gitdir: D:/repo/.git/worktrees/w\n", encoding="utf-8")
+            with self.assertRaises(CommandError) as raised:
+                run_cmake(["--build", "--preset", "Ninja-Release"], cwd=root)
+            self.assertIn("워크트리", str(raised.exception))
+
+    def test_a_failed_build_stops_with_the_error_lines(self) -> None:
+        failed = ProcessResult(return_code=1, stdout="[1/2] a.cpp\na.cpp(1): error: x\nninja: build stopped\n")
+        with unittest.mock.patch("common.script_command.run_cmake", return_value=failed) as build, self.assertRaises(CommandError) as raised:
+            require_preset_build("Ninja-Release", cwd=Path("."))
+        build.assert_called_once_with(["--build", "--preset", "Ninja-Release"], cwd=Path("."))
+        self.assertIn("a.cpp(1): error: x", str(raised.exception))
+        self.assertNotIn("build stopped", str(raised.exception))
+        with unittest.mock.patch("common.script_command.run_cmake", return_value=ProcessResult(return_code=0)):
+            require_preset_build("Ninja-Release", cwd=Path("."))
 
 
 if __name__ == "__main__":

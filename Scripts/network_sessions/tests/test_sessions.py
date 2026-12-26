@@ -19,8 +19,8 @@ SCRIPTS_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SCRIPTS_ROOT))
 
 from common.config_file import CONFIG_BASE_KEY  # noqa: E402
-from common.golden_names import make_scenario_path  # noqa: E402
-from common.script_read_keys import CrashReportManifestKey, DestructionHashLineKey, PairedAnimationEventLineKey, ScriptMember  # noqa: E402
+from common.content_layout import make_scenario_path  # noqa: E402
+from common.key_tables import CrashReportManifestKey, DestructionHashLineKey, PairedAnimationEventLineKey, ScriptMember  # noqa: E402
 from network_sessions import destruction_session, local_store_session, login_connect_session, paired_animation_session, process_session, replay_session, telemetry_session  # noqa: E402
 from network_sessions.network_test_items import read_items  # noqa: E402
 from network_sessions.destruction_session import compare_logs  # noqa: E402

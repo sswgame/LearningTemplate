@@ -2,7 +2,7 @@
  * @file AssetPaths.h
  * @brief 엔진, 공통, 게임, 에디터 에셋의 루트 경로를 해석합니다.
  * @note
- *   - 디스크 자리는 `Content/<도메인 폴더>/<종류 폴더>/<나머지>` 하나입니다. 표는 `Config/Build/ContentFolders.json`(생성 헤더 `ContentRoots.gen.h`, 파이썬 `Scripts/common/content_roots.py`)입니다.
+ *   - 디스크 자리는 `Content/<도메인 폴더>/<종류 폴더>/<나머지>` 하나입니다. 표는 `Config/Build/ContentFolders.json`(생성 헤더 `ContentRoots.gen.h`, 파이썬 `Scripts/common/content_layout.py`)입니다.
  *     - `<도메인>/x` 는 `Content/<도메인>/resource/x`, `dev/<도메인>/x` 는 `Content/<도메인>/dev/x`, `raw/<도메인>/x` 는 `Content/<도메인>/raw/x`, `raw/dev/<도메인>/x` 는 `Content/<도메인>/raw/dev/x`
  *     - `game/x` 는 고른 게임의 `Content/game/<게임>/resource/x`(언리얼 `/Game/` 처럼 id 에 게임 이름이 없다), `dlc/<이름>/x` 는 `Content/game/<게임>/dlc/<이름>/resource/x`
  *   - `Content/` 는 표시와 감시용 최상위일 뿐, findLooseFile 의 검색 루트가 아닙니다.

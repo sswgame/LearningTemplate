@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from generators.generator_output import GeneratorError  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from generators.editor_layers import generate_editor_layers  # noqa: E402
-from common.layer_table import EDITOR_ROOT_LAYER, MODULE_ROOT_FOLDER, find_core_layer, find_layer, get_editor_layer_name, read_layer_table  # noqa: E402
+from common.layer_rules import EDITOR_ROOT_LAYER, MODULE_ROOT_FOLDER, find_core_layer, find_layer, get_editor_layer_name, read_layer_table  # noqa: E402
 from generators.module_layers import LIST_LAYER_TABLE, assign_layers, generate_core_layers, require_no_stale_keys, generate_module_layers  # noqa: E402
 
 
@@ -69,7 +69,7 @@ class EngineLayerTableTest(unittest.TestCase):
 
 
 class LayerLookupTest(unittest.TestCase):
-    """생성기와 린트(`layers`)가 함께 쓰는 판정(`common/layer_table.py`)."""
+    """생성기와 린트(`layers`)가 함께 쓰는 판정(`common/layer_rules.py`)."""
 
     def test_longest_key_and_folder_boundary(self) -> None:
         map_layer = {"A": 1, "A/Low": 0, "A/Low/x.h": 3}

@@ -14,12 +14,11 @@ from pathlib import Path
 from assets.pack_manifest import MANIFEST_SUFFIX, sort_data_lines
 from common.git import list_tracked_files
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 
 
 class SortPackManifestCommand(Command):
     name = "sort-pack-manifest"
-    help = "팩 매니페스트(*.pack.xml)의 <Data> 줄을 owner(없으면 앞) · kind 순으로 다시 놓는다"
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         for path in list_tracked_files(context.root, "Content"):

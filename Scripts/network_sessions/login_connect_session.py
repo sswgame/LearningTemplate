@@ -30,16 +30,15 @@ import socket
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext
-from common import app_arguments
+from common import app_run
 from common.config_file import require_config_copy
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 from common.project_constants import DIR_CACHE, ENV_SW_USER_DATA_ROOT
 from common.project_paths import get_project_root
-from common.script_read_keys import NetWireVersionLineKey, ScriptMember
+from common.key_tables import NetWireVersionLineKey, ScriptMember
 from network_sessions.process_session import (DEFAULT_PRESET, HUB_SERVER_CONFIG, MATCH_MINIGAME, NET_LISTENING_ID, PAIR_SCENARIO_FOLDER, SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS,
                                               ChildProcess, MultiProcessSession, finish_session, report)
-from common.http_server import free_port
-from common.log_lines import payloads
+from common.app_run import free_port, payloads
 from network_sessions.network_test_items import CtestItem
 from network_sessions.resp_cache_server import RESPCacheServer
 
@@ -148,7 +147,7 @@ def _start_hub_server(group: MultiProcessSession, server_exe: Path, accounts: tu
     server_user_data = group.out_dir / "server_userdata"
     shutil.rmtree(server_user_data, ignore_errors=True)
     server_user_data.mkdir(parents=True)
-    server = group.start("server", [server_exe, app_arguments.option("server-config", server_config)],
+    server = group.start("server", [server_exe, app_run.option("server-config", server_config)],
                          environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY, ENV_SW_USER_DATA_ROOT: str(server_user_data)})
     if not server.wait_for_log(NET_LISTENING_ID, SESSION_EVENT_SECONDS):
         group.fail(f"the server never opened its game port (log: {server.log})")
@@ -292,10 +291,10 @@ def _start_match_servers(group: MultiProcessSession, server_exe: Path, cache_ser
     hub_config = write_server(group.out_dir, "Hub", hub_port, hub_service_port, hub_online, store, cache)
     match_config = write_server(group.out_dir, "Match", free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM), match_online, store, cache)
     list_server = []
-    for name, config, list_extra in (("hub", hub_config, []), ("match", match_config, [app_arguments.variable("gv_firstMinigame", minigame), *match_arguments])):
+    for name, config, list_extra in (("hub", hub_config, []), ("match", match_config, [app_run.variable("gv_firstMinigame", minigame), *match_arguments])):
         user_data = group.out_dir / f"{name}_userdata"
         user_data.mkdir()
-        server = group.start(name, [server_exe, app_arguments.option("server-config", config), *list_extra],
+        server = group.start(name, [server_exe, app_run.option("server-config", config), *list_extra],
                              environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY, ENV_SW_USER_DATA_ROOT: str(user_data)})
         if not server.wait_for_log(NET_LISTENING_ID, SESSION_EVENT_SECONDS):
             group.fail(f"the {name} server never opened its game port (log: {server.log})")
@@ -372,7 +371,7 @@ def _run_two_players(argument: argparse.Namespace, mode: str, scenarios: tuple[s
 
 
 def _run_respawn(argument: argparse.Namespace) -> int:
-    return _run_two_players(argument, "respawn", _RESPAWN_SCENARIOS, MATCH_MINIGAME, "game", (app_arguments.variable("gv_shooterNoEnemies", 1),),
+    return _run_two_players(argument, "respawn", _RESPAWN_SCENARIOS, MATCH_MINIGAME, "game", (app_run.variable("gv_shooterNoEnemies", 1),),
                             ((_DOWNED_ID, 2), (_BORN_AGAIN_ID, 2)), None, None,
                             "two players in one match server shoot each other down -> born again in the same match -> hub, no errors or warnings")
 
@@ -418,7 +417,7 @@ def _run_room(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_match_servers(group, list_exe[0], cache_server, _KICK_ACCOUNTS[:2], (app_arguments.variable("gv_shooterNoEnemies", 1),))
+        started = _start_match_servers(group, list_exe[0], cache_server, _KICK_ACCOUNTS[:2], (app_run.variable("gv_shooterNoEnemies", 1),))
         if started is None:
             return int(ExitCode.FAILURE)
         list_server, addresses = started
@@ -452,14 +451,14 @@ def _run_bots(argument: argparse.Namespace) -> int:
             return int(ExitCode.USAGE_ERROR)
         game_port, service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
         server_config = write_server(group.out_dir, "Hub", game_port, service_port, make_bots_online_config(), {_StoreField._driver: "memory"}, {_CacheField._driver: "memory"})
-        server = group.start("server", [list_exe[0], app_arguments.option("server-config", server_config)], environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY})
+        server = group.start("server", [list_exe[0], app_run.option("server-config", server_config)], environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY})
         if not server.wait_for_log(NET_LISTENING_ID, SESSION_EVENT_SECONDS):
             return group.fail(f"the server never opened its game port (log: {server.log})")
         wire_version = payloads(server.text(), _WIRE_VERSION_ID)[0][NetWireVersionLineKey.wireVersion]
         root = get_project_root()
         bots = group.start("bots", [list_exe[1], f"--scenario={root / _BOT_SCENARIO}", f"--server=127.0.0.1:{service_port}", f"--tls={root / _DEV_CERTIFICATE}",
                                     f"--game=127.0.0.1:{game_port}", f"--game-server-id={_MMO_SERVER_NAME}", f"--game-wire-version={wire_version}",
-                                    f"--clients={_BOT_COUNT}", "--max-error-percent=0", app_arguments.flag("unattended")], stdin=False)
+                                    f"--clients={_BOT_COUNT}", "--max-error-percent=0", app_run.flag("unattended")], stdin=False)
         bots.wait(SESSION_SCENARIO_SECONDS)
         server.stop()
     problems = _find_count_problems(server, (_CONNECTED_ID, _BOT_COUNT), (_HUB_ENTERED_ID, _BOT_COUNT))
@@ -509,7 +508,7 @@ def _run_mod_refusal(argument: argparse.Namespace) -> int:
             return int(ExitCode.USAGE_ERROR)
         map_exe = dict(zip(("Server", "App"), list_exe))
         for index, (stem, mods, log_id) in enumerate(_REFUSED_MODS):
-            process = group.start(f"{index}_{stem.lower()}", [map_exe[stem], app_arguments.flag("unattended"), app_arguments.variable("gv_modList", mods)], stdin=False)
+            process = group.start(f"{index}_{stem.lower()}", [map_exe[stem], app_run.flag("unattended"), app_run.variable("gv_modList", mods)], stdin=False)
             process.stop_requested = True   # 스스로 끝나는 것이 기대한 끝이다 - 다음 프로세스의 기다림이 이것을 잃은 상대로 보지 않게 한다
             logs.append(process.log)
             if not process.wait(SESSION_EVENT_SECONDS):
@@ -527,7 +526,6 @@ _MODES = {"mmo": _run_mmo, "match": _run_match, "overrun": _run_overrun, "floor"
 
 class LoginConnectSessionCommand(Command):
     name = "login-connect-session"
-    help = "두 프로세스 온라인 접속 시나리오 — 서버 · 클라이언트로 로그인 → 게임 접속 티켓 → 암호화 UDP 접속(mmo · match · overrun · floor · respawn · kick · room · bots · cards · cards_return · mod_refusal)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=tuple(_MODES))

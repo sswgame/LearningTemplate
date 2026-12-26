@@ -24,12 +24,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext
-from common import app_arguments
-from common.exit_code import ExitCode
-from common.http_server import QuietRequestHandler, make_server, read_request_body, serve_in_background
-from common.log_lines import count_id, payloads, problem_lines, read_log
+from common import app_run
+from common.run_process import ExitCode
+from common.app_run import QuietRequestHandler, count_id, make_server, payloads, problem_lines, read_log, read_request_body, serve_in_background
 from common.project_constants import ENV_SW_USER_DATA_ROOT
-from common.script_read_keys import CrashReportManifestKey, CrashReportsSentKey
+from common.key_tables import CrashReportManifestKey, CrashReportsSentKey
 from network_sessions.process_session import DEFAULT_PRESET, SESSION_EVENT_SECONDS, MultiProcessSession, report
 from network_sessions.network_test_items import CtestItem
 
@@ -134,17 +133,17 @@ def _write_fake_crash_report(reports_folder: Path) -> Path:
 def _make_app_command(group: MultiProcessSession, app_exe: Path, port: int) -> list[str | Path]:
     return [
         app_exe,
-        app_arguments.flag("unattended"),
-        app_arguments.variable("gv_standardInputCommands", "1"),
-        app_arguments.variable("gv_userSettingsFile", group.out_dir / "usersettings.json"),
-        app_arguments.variable("gv_telemetryUploadEndpoint", f"http://127.0.0.1:{port}/telemetry"),
-        app_arguments.variable("gv_crashUploadEndpoint", f"http://127.0.0.1:{port}/crash"),
+        app_run.flag("unattended"),
+        app_run.variable("gv_standardInputCommands", "1"),
+        app_run.variable("gv_userSettingsFile", group.out_dir / "usersettings.json"),
+        app_run.variable("gv_telemetryUploadEndpoint", f"http://127.0.0.1:{port}/telemetry"),
+        app_run.variable("gv_crashUploadEndpoint", f"http://127.0.0.1:{port}/crash"),
     ]
 
 
 def _run_until_crash(group: MultiProcessSession, app_exe: Path, port: int, environment: dict[str, str], problems: list[str]) -> Path:
     """게임을 띄워 일부러 죽인다. 죽지 않으면 @p problems 에 더한다."""
-    client = group.start("crash", [*_make_app_command(group, app_exe, port), app_arguments.variable("gv_crashTest", _CRASH_KIND_ACCESS_VIOLATION)], environment=environment)
+    client = group.start("crash", [*_make_app_command(group, app_exe, port), app_run.variable("gv_crashTest", _CRASH_KIND_ACCESS_VIOLATION)], environment=environment)
     client.stop_requested = True  # 죽는 것이 이 실행의 할 일이다 — 뒤 실행의 기다림이 이 끝남을 잃은 상대로 보고 그치지 않게 한다
     if not client.wait(SESSION_EVENT_SECONDS):
         problems.append(f"the crash run did not end within {SESSION_EVENT_SECONDS}s (log: {client.log})")
@@ -238,7 +237,6 @@ def _run(argument: argparse.Namespace) -> int:
 
 class TelemetrySessionCommand(Command):
     name = "telemetry-session"
-    help = "텔레메트리 · 크래시 업로드 로컬 실행 — 루프백 HTTP 수신기와 게임 네 번으로 동의한 스풀 파일 · 일부러 낸 크래시의 묶음이 거절 뒤에도 남아 HTTP 로 오는지 본다(run)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=("run",), help="수신기를 띄우고 게임을 네 번 띄워 텔레메트리 · 크래시 업로드를 본다")

@@ -75,7 +75,7 @@
 - 손으로 돌릴 때: `App -scenario=dev/game/automation/star_skirmish/load/<이름>.scenario.xml -scenario-scale=<규모> -memory-tracking -unattended`. 보고는 `Automation/<시나리오>/<프로세스>/profile.report.json` 이고 구간 기록(`<EndFrameStats file>`)이 옆에 남는다.
 - `-scenario-load-check` 는 측정 창과 보고를 열지 않고 같은 단계를 돈다(체인용). `-scenario-load-frames=N` 은 프레임 수를 바꾼다(긴 실행).
 - `-memory-tracking` 실행은 엔진을 다 내린 뒤 기동 기준선 뒤로 남은 바이트가 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_maxShutdownLeakBytes` 를 넘으면 진다(종료 코드 `Failed`). 어느 용도가 남았는지는 stderr 의 `[MemoryLeak]` 줄에 있고, 할당한 자리는 `-gv_leakWindowFullStacks=1` 로 본다.
-- 판정은 `py -3 -m Scripts load-budget check`(묶음 검증의 load 단계)가 예산 표 `Config/Verify/LoadBudgets.json` 으로 한다. 문턱은 그 표의 머리 칸에 있다: 규모마다 프레임 중앙값 · p95 · 선언한 스코프 · 구간의 시간과 프레임당 할당 수 · 메모리 태그 최고치, 이웃한 두 규모의 증가율, 창 안의 메모리 기울기. 판정과 별개로 개체 하나가 늘 때 드는 시간과 가장 작은 규모에서 느린 스코프를 표로 찍는다.
+- 판정은 `py -3 -m Scripts load-budget check`(묶음 검증의 load 단계)가 예산 표 `Scripts/verify/LoadBudgets.json` 으로 한다. 문턱은 그 표의 머리 칸에 있다: 규모마다 프레임 중앙값 · p95 · 선언한 스코프 · 구간의 시간과 프레임당 할당 수 · 메모리 태그 최고치, 이웃한 두 규모의 증가율, 창 안의 메모리 기울기. 판정과 별개로 개체 하나가 늘 때 드는 시간과 가장 작은 규모에서 느린 스코프를 표로 찍는다.
 
 ## 이미지 골든
 
@@ -127,7 +127,7 @@
 - 게임 체인에서 떼어 백엔드를 차례로 도는 무거운 시나리오와 체인 맨 뒤에 둘 시나리오(모듈 리로드)는 `Config/Verify/ScenarioChains.json` 에 적는다. 시나리오 이름 · 접두로 고르지 않는다.
 - 체인 하나가 시나리오 모두를 `-scenario=a,b,c -scenario-keep-going` 으로 돌리고, `-scenario-backends=all` 이 백엔드마다 자식 App 하나를 띄운다(창은 2×2 바둑판). 단계마다 세션이 빈 씬 → 전역 변수 되돌리기 → `<Launch>` → 게임 인스턴스를 새로 세운다(`AutomationSessionSubsystem::startStage`). 단계별 결과는 `Testing/Logs/<체인 이름>.<백엔드>.log` 의 `chain stage i/n`.
 - 무거운 장면 체인은 `-scenario-backend-slots=1`(이 폴더 `CMakeLists.txt` 의 `sw_add_scenario_chain_internal( … SLOTS 1 )`)로 차례로 돈다.
-- 넷 시나리오: 값 판정은 클라이언트 시나리오의 `<Expect>` · `<WaitUntil watch>`, 두 프로세스 비교는 `<Record>`, 서버 사건은 로그 id 의 수다. 로그 글을 정규식으로 판정하지 않는다(`Scripts/common/log_lines.py` 가 id · 수준 · JSON 본문만 낸다). 주소는 개발 명령 줄이 `{gv_onlineServerAddress}` · `{gv_gameServerAddress}` 로 받는다.
+- 넷 시나리오: 값 판정은 클라이언트 시나리오의 `<Expect>` · `<WaitUntil watch>`, 두 프로세스 비교는 `<Record>`, 서버 사건은 로그 id 의 수다. 로그 글을 정규식으로 판정하지 않는다(`Scripts/common/app_run.py` 가 id · 수준 · JSON 본문만 낸다). 주소는 개발 명령 줄이 `{gv_onlineServerAddress}` · `{gv_gameServerAddress}` 로 받는다.
 - 보이는 실행(`--show` · `SW_SHOW_WINDOWS=1`)은 디버그 HUD 맨 위에 Scenario 섹션을 그린다(`gv_debugHUDScenario` 로 끈다). 감시 값 `DebugHUDSubsystem.Shown` · `SectionCount` 는 사용자 HUD 만 센다.
 
 ## 결정적 실행
@@ -140,4 +140,4 @@
 
 ## 새 시나리오 · 기준 파일(`changed` 단계)
 
-묶음 검증(`Scripts/verify/preflight/preflight.sh`)은 빌드 직후 `py -3 -m Scripts verify-history changed --preset Ninja-Release` 로 `git diff origin/main...HEAD` 에서 (a) 바뀐 소스 · 테스트의 기능 폴더를 단위 항목에 `--test-source` 로 좁혀 돌리고, (b) 더해지거나 바뀐 시나리오를 하나씩 제 프로세스로 체인의 백엔드마다 돈다. 기준 파일은 없는 것만 쓰고(`--record-missing-snapshots` · `-scenario-record-missing-golden`) 표 하나(항목 · 새것/바뀐 것 · 실패 종류 · 까닭 · 갈래)를 낸다. 모든 백엔드에서 같은 단언으로 지면 `전제`, 한 백엔드만 지면 `백엔드 <이름>`. 지거나 처음 쓴 기준 파일이 있으면 끝 줄 `CHANGED_FAILED` 로 멈추고, 그림 · 글을 보고 커밋한 뒤 `--from changed` 로 잇는다. 에디터 폴더(`/Editor/`) 케이스는 이 단계가 고르지 않는다(편집기 체인이 돈다).
+묶음 검증(`Scripts/verify/preflight.sh`)은 빌드 직후 `py -3 -m Scripts verify-history changed --preset Ninja-Release` 로 `git diff origin/main...HEAD` 에서 (a) 바뀐 소스 · 테스트의 기능 폴더를 단위 항목에 `--test-source` 로 좁혀 돌리고, (b) 더해지거나 바뀐 시나리오를 하나씩 제 프로세스로 체인의 백엔드마다 돈다. 기준 파일은 없는 것만 쓰고(`--record-missing-snapshots` · `-scenario-record-missing-golden`) 표 하나(항목 · 새것/바뀐 것 · 실패 종류 · 까닭 · 갈래)를 낸다. 모든 백엔드에서 같은 단언으로 지면 `전제`, 한 백엔드만 지면 `백엔드 <이름>`. 지거나 처음 쓴 기준 파일이 있으면 끝 줄 `CHANGED_FAILED` 로 멈추고, 그림 · 글을 보고 커밋한 뒤 `--from changed` 로 잇는다. 에디터 폴더(`/Editor/`) 케이스는 이 단계가 고르지 않는다(편집기 체인이 돈다).

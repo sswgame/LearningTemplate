@@ -85,7 +85,7 @@ namespace sw
         int64 _closed{ 0 };
     };
 
-    /** @brief 보고서 JSON 하나입니다. 예산 대조(`Scripts/verify/preflight/load_report.py`)가 봇 수를 규모로 읽습니다. */
+    /** @brief 보고서 JSON 하나입니다. 예산 대조(`Scripts/verify/load_report.py`)가 봇 수를 규모로 읽습니다. */
     REFLECT()
     struct LoadBotReport
     {

@@ -12,8 +12,7 @@ import sys
 from pathlib import Path
 
 from common.config_file import read_json
-from common.tool_download import resolve_tools_subdir
-from common.toolchain_config import auto_bootstrap_enabled, load_search_paths, record_engine_path
+from common.tool_download import auto_bootstrap_enabled, load_search_paths, record_engine_path, resolve_tools_subdir
 from common.project_constants import (
     ENV_SW_VCPKG_AUTO_BOOTSTRAP,
     KEY_VCPKG_AUTO_BOOTSTRAP,

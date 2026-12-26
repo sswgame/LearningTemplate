@@ -1,7 +1,7 @@
 """
 Scripts/generators/content_roots.py
 
-콘텐츠 배치 표 · 도메인 역할 표(`common/content_roots.py` 가 읽는 `_contentFolder` · `_kindFolders` · `_domains` · `_domainRoles`)로 C++ 헤더(sw/config/ContentRoots.gen.h)를 생성합니다.
+콘텐츠 배치 표 · 도메인 역할 표(`common/content_layout.py` 가 읽는 `_contentFolder` · `_kindFolders` · `_domains` · `_domainRoles`)로 C++ 헤더(sw/config/ContentRoots.gen.h)를 생성합니다.
 C++ `AssetPaths`(`ContentRootKind` · `AssetDomainRole`)가 이 헤더를 읽는다.
 """
 
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from common.content_roots import ContentLayout, load_content_layout, load_domain_roles
+from common.content_layout import ContentLayout, load_content_layout, load_domain_roles
 from common.project_constants import CONTENT_FOLDERS_FILE
 from common.project_paths import get_project_root
 from generators.generator_output import CodeGenerator, make_generated_header, write_generated_file

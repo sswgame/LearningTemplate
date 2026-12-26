@@ -1480,7 +1480,7 @@ namespace sw::editor
                                          CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::WatchValues::_bodyHiddenSlotCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorBodyDataDirty, "Editor.CharacterEditorBodyDataDirty", "1 while the body data files (channel mapping, body profiles, sections) have unsaved edits",
                                          CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::WatchValues::_bodyDataDirty, Simulation );
-    // shortcut: 아래 둘은 참조 0 예외(Scripts/lint/rules/feature_refs/FeatureRefs.json)에 올라 있어 feature-refs 정규식이 읽는 SW_AUTOMATION_WATCH 꼴로 둔다. 정규식이 패널 매크로를 읽게 되면 옮긴다.
+    // shortcut: 아래 둘은 참조 0 예외(Scripts/lint/tables/FeatureRefs.json)에 올라 있어 feature-refs 정규식이 읽는 SW_AUTOMATION_WATCH 꼴로 둔다. 정규식이 패널 매크로를 읽게 되면 옮긴다.
     SW_AUTOMATION_WATCH( editorCharacterEditorBodyDataSerializeMicros, "Editor.CharacterEditorBodyDataSerializeMicros",
                          "Microseconds the last body data edit spent writing the file text again (largest of the three files, published while the Body tab draws)",
                          (&EditorPanelWatch::readField<CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::WatchValues::_bodyDataSerializeMicros, false>), Simulation );

@@ -32,9 +32,8 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from common.script_command import Command, CommandError, ScriptContext
-from common.exit_code import ExitCode
+from common.run_process import ExitCode, run_process
 from common.host_platform import is_windows_host
-from common.run_process import run_process
 
 HOST_TEST_TIMEOUT_SECONDS = 180
 MAP_CONTENT_TYPE = {
@@ -257,7 +256,6 @@ def install_package(code_path: Path, package_path: Path) -> bool:
 
 class VscodeExtensionCommand(Command):
     name = "vscode-extension"
-    help = "Tools/ 의 VS Code 확장을 테스트 · 패키징(VSIX) · 설치한다 — Node.js · npm 없이 VS Code 안의 Node 로 돈다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=("test", "package", "install"))

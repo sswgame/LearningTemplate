@@ -12,7 +12,7 @@ import os
 import subprocess
 from pathlib import Path
 
-#: App 이 있을 수 있는 빌드 폴더 — `Scripts/common/AppBinary.py` 의 `kAppBuildBinDir` 과 같은 순서다(Dev 빌드만: 임포트는 에디터 모듈의 일이다).
+#: App 이 있을 수 있는 빌드 폴더(찾는 차례, Dev 빌드만: 임포트는 에디터 모듈의 일이다).
 kAppBuildBinDir: tuple[str, ...] = (
     "build/Ninja-Debug/Bin",
     "build/Ninja-Release/Bin",

@@ -6,7 +6,7 @@ Scripts/generators/editor_layers.py
 에디터 층 표(`Config/Build/Layers/EditorLayers.toml`)를 CMake 가 읽는 `EditorLayers.cmake` 로 옮긴다.
 
 `Source/Editor` 의 폴더는 층이고 `Source/Editor/CMakeLists.txt` 가 층마다 OBJECT 라이브러리(부분)를 짓는다. 표는 여기서 한 번만 읽고 CMake 는 결과를 읽는다
-(`project_constants.py` → `ConfigVars.cmake` 와 같은 방식). 층 · View · Model 경계는 린트 `layers`(`common/layer_boundary.py`)가 include 그래프를 끝까지 따라가 판정한다.
+(`project_constants.py` → `ConfigVars.cmake` 와 같은 방식). 층 · View · Model 경계는 린트 `layers`(`common/layer_rules.py`)가 include 그래프를 끝까지 따라가 판정한다.
 
 표가 폴더와 어긋나도 멈춘다(configure 가 서지 않는다) — 표에 없는 폴더는 층을 정하고 넣고, 폴더가 사라진 줄은 지운다.
 
@@ -20,9 +20,9 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from common.compile_database import QUOTED_INCLUDE
-from common.layer_boundary import MODEL_FOLDER, is_view_header
-from common.layer_table import EDITOR_COMMON_FOLDER, EDITOR_ROOT_LAYER, MODULE_ROOT_FOLDER, get_editor_layer_name, get_layer_table_path, read_layer_table
+from common.include_graph import QUOTED_INCLUDE
+from common.layer_rules import (EDITOR_COMMON_FOLDER, EDITOR_ROOT_LAYER, MODEL_FOLDER, MODULE_ROOT_FOLDER, get_editor_layer_name, get_layer_table_path,
+                                is_view_header, read_layer_table)
 from common.module_manifest import EDITOR_PLUGIN_PREFIX, MANIFEST_SUFFIX
 from generators.generator_output import CodeGenerator, GeneratorError, write_generated_file
 from common.project_paths import get_project_root, list_relative_files_under

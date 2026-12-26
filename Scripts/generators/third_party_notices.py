@@ -24,7 +24,7 @@ from common.script_command import Command, ScriptContext  # noqa: E402
 from generators.generator_output import GeneratorError, write_generated_file  # noqa: E402
 from generators.vcpkg_manifest import read_manifest_ports  # noqa: E402
 from generators.vcpkg_status import read_installed_status  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 
 #: 포트를 짓는 데만 쓰는 vcpkg 도우미 포트의 이름 접두입니다 — 산출물에 들어가지 않는다.
 BUILD_HELPER_PREFIX = "vcpkg-"
@@ -116,7 +116,6 @@ def make_notice_text(list_port: list[str], share_root: Path, list_vendored: Sequ
 
 class ThirdPartyNoticesCommand(Command):
     name = "third-party-notices"
-    help = "vcpkg 설치 트리의 copyright 를 모아 서드파티 고지 파일을 쓴다(빌드 단계)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--manifest", required=True, help="vcpkg.json 경로")

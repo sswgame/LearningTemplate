@@ -24,7 +24,8 @@ from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E4
 from common.project_constants import DIR_CACHE, DIR_STATE  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from lint.lint import list_blob_reads  # noqa: E402
-from lint.lint_scope import LintScope, clear_read_cache  # noqa: E402
+from common.repo_index import LintScope, clear_read_cache  # noqa: E402
+from lint.rule_tables import TABLE_FOLDER  # noqa: E402
 
 MOVED_GUID = "0123456789abcdef0011223344556677"
 OTHER_GUID = "fedcba98765432100011223344556677"
@@ -56,7 +57,7 @@ def _count_reads(root: Path, scope: LintScope) -> tuple[list[str] | None, list[s
     def counting_open(file: Any, *args: Any, **kwargs: Any) -> IO[Any]:   # io.open 과 같은 인자
         if isinstance(file, (str, Path)) and resolved_root in Path(file).resolve().parents:
             relative = Path(file).resolve().relative_to(resolved_root).as_posix()
-            if not relative.startswith(("Config/", f"{DIR_CACHE}/", f"{DIR_STATE}/", ".git/")):
+            if not relative.startswith(("Config/", TABLE_FOLDER, f"{DIR_CACHE}/", f"{DIR_STATE}/", ".git/")):
                 list_opened.append(relative)
         return original_open(file, *args, **kwargs)
 

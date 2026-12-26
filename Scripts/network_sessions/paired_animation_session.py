@@ -18,9 +18,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext
-from common.script_read_keys import PairedAnimationEventLineKey
-from common.exit_code import ExitCode
-from common.log_lines import payloads, read_log
+from common.key_tables import PairedAnimationEventLineKey
+from common.run_process import ExitCode
+from common.app_run import payloads, read_log
 from network_sessions.process_session import DEFAULT_PRESET, MultiProcessSession, pair_problems, report
 from network_sessions.network_test_items import CtestItem
 
@@ -98,7 +98,6 @@ def _run(preset: str) -> int:
 
 class PairedAnimationSessionCommand(Command):
     name = "paired-animation-session"
-    help = "페어드 애니메이션 복제 실제 세션 확인 — 서버 · 클라이언트 두 프로세스의 세션 사건 맞대기(run · compare)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         sub = parser.add_subparsers(dest="mode", required=True)

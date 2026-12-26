@@ -18,8 +18,7 @@ import shutil
 from pathlib import Path
 
 from common.config_file import require_config, require_value  # noqa: E402
-from common.tool_download import ensure_cached_download, extract_archive_safe, resolve_tools_subdir, tools_cache_dir  # noqa: E402
-from common.toolchain_config import load_search_paths  # noqa: E402
+from common.tool_download import ensure_cached_download, extract_archive_safe, load_search_paths, resolve_tools_subdir, tools_cache_dir  # noqa: E402
 from common.host_platform import download_key, is_windows_host  # noqa: E402
 from common.git import checkout_pin_commit, require_commit_sha, run_git_or_raise  # noqa: E402
 from common.run_process import ProcessResult, run_process  # noqa: E402
