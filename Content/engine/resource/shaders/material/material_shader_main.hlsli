@@ -371,9 +371,9 @@ float4 PixelContext::computeSelectedLighting( MaterialSurface surface )
 float4 PixelContext::computeSelectedLighting( MaterialSurface surface )
 {
     float occlusion = surface.getOcclusion();
-        #if !defined( MATERIAL_BLEND_TRANSLUCENT ) && !defined( SW_STAGE_TEXTURE_LIMIT_16 )
+        #if !defined( MATERIAL_BLEND_TRANSLUCENT ) && defined( SW_SURFACE_READS_AMBIENT_OCCLUSION )
     // 포워드 불투명은 깊이 프리패스 뒤 SSAO 패스가 쓴 화면 가림을 머티리얼 가림에 곱한다(디퍼드 조명과 같은 자리라 앰비언트 · 프로브 빛에만 든다). 패스가 걸지 않았으면 1 이다.
-    // 반투명은 뒤 불투명의 깊이로 잰 가림이라 받지 않는다. 단계 텍스처 한도가 16 인 형식은 칸이 차 읽지 않는다(DBuffer 와 같은 갈래).
+    // 반투명은 뒤 불투명의 깊이로 잰 가림이라 받지 않는다.
     const float4 clip = mul( float4( _worldPosition, 1.0f ), g_ViewProj );
     occlusion *= PassTexture::sampleAmbientOcclusionTexel( clip.xy / max( clip.w, 1e-4f ) * float2( 0.5f, -0.5f ) + 0.5f ).r;
         #endif
@@ -525,9 +525,8 @@ SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
     #endif
 
     // DBuffer 데칼을 받는 패스 — G버퍼와 포워드 불투명이다(언리얼 DBuffer 처럼 반투명 · 왜곡 · 외곽선은 받지 않는다). 그 패스가 DBuffer 를 걸지 않았으면 읽기가 "덮지 않음" 이다.
-    // 웹(WEBGPU) 포워드는 단계 텍스처 한도 16 에 머티리얼 칸과 패스 엔진 텍스처가 거의 차(툰 11 + 4) DBuffer 셋이 들 자리가 없다 —
-    // 웹 깃발로만 뺀다(웹 G버퍼는 그림자 · 접촉 그림자를 읽지 않아 든다). 웹 포워드 프리패스 파이프라인의 데칼은 보이지 않는다.
-    #if defined( SW_PASS_GBUFFER ) || ( !defined( MATERIAL_BLEND_TRANSLUCENT ) && !defined( SW_PASS_DISTORTION ) && !defined( SW_PASS_MESH_OUTLINE ) && !defined( SW_STAGE_TEXTURE_LIMIT_16 ) )
+    // 포워드는 단계 텍스처 예산에 들 때만 읽는다(common.hlsli SW_SURFACE_READS_DBUFFER). G버퍼는 그림자 · 쿠키를 읽지 않아 늘 든다.
+    #if defined( SW_PASS_GBUFFER ) || ( !defined( MATERIAL_BLEND_TRANSLUCENT ) && !defined( SW_PASS_DISTORTION ) && !defined( SW_PASS_MESH_OUTLINE ) && defined( SW_SURFACE_READS_DBUFFER ) )
 /** @brief DBuffer 를 셰이딩 전에 표면에 섞는다 — 값 × 남은 비율 + 덮인 값(언리얼 ApplyDBufferData). 노멀은 rgb × 2 - (1 - a) 가 덮인 노멀의 합이다. */
 void MaterialSurface::applyDBuffer( float2 pixelPosition )
 {

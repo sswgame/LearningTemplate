@@ -597,7 +597,8 @@ namespace sw::editor
                 const uint32  minNodeSide = step.readValidatedProperties<EditorDockLayoutParams>()._minNodeSize; // 0 이면 아래의 기본 최소 변
                 const float32 minSide     = minNodeSide > 0 ? static_cast<float32>( minNodeSide ) : kDefaultMinDockNodeSide;
 
-                const GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+                const MainWindowSubsystem* const pWindowHost = editor::findSubsystem<MainWindowSubsystem>();
+                const GenericWindow*             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
                 if ( pWindow == nullptr || ImGui::GetCurrentContext() == nullptr )
                 {
                     runner.recordFailure( step, "no window or ImGui context" );

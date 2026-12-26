@@ -251,7 +251,7 @@ SW_TEST_CASE( WaterRippleRendererTest, StepIsPlannedOnlyForMovingSources )
     SW_EXPECT_EQUAL( 1u, renderer.getSourceCount() );
     // 텍스처에 아직 값이 없다 — 물 셰이더가 읽지 않게 창이 0 이다.
     SW_EXPECT_NEAR( 0.0f, renderer.makeShaderParams()._w, 1.0e-6f );
-    SW_EXPECT_NULL( renderer.findStateBuffer() );
+    SW_EXPECT_NULL( renderer.findLayerTexture() );
     SW_EXPECT_EQUAL( uint64{ 0 }, renderer.getStepCount().get() );
 
     listSource[0] = Util::makeSource( 0.1f );
@@ -300,7 +300,9 @@ SW_TEST_CASE( WaterRippleRendererTest, SceneChangeStartsFromEmptyWater )
     Util::runFrame( renderer, device, pipeline, first, 0.05f, 2.0f * Util::kStep );
     SW_REQUIRE_TRUE( renderer.makeShaderParams()._w == 1.0f );
     SW_EXPECT_EQUAL( uint64{ 1 }, renderer.getStepCount().get() );
-    SW_EXPECT_NOT_NULL( renderer.findStateBuffer() ); // 에뮬 백엔드의 물 픽셀이 읽는다
+    const RHITextureSlot* const pLayer = renderer.findLayerTexture();
+    SW_REQUIRE_NOT_NULL( pLayer );
+    SW_EXPECT_TRUE( pLayer->_srv != kInvalidDescriptorIndex ); // 물 픽셀이 역할 칸(모든 백엔드)으로 읽는다
 
     // 같은 키의 원천이 새 씬에서 조금 옮겨 있어도 처음 본 원천이다.
     const IdentityToken second = IdentityToken::make();

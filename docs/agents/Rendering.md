@@ -20,7 +20,7 @@
 - 첨부 크기는 프레임 크기 ÷ `_resolutionDivisor` 이거나 고정 `_width` · `_height` 이다(둘을 함께, 배율과 섞지 않는다, 그림자 맵 제외). 기록 첨부는 `_history` 로 섞는 방식을 고른다: 고정 비율 `FixedWeight`(패스가 `FrameRecorder::declarePassHistoryWeight` 로 비율을 적고 정착 조건 `RenderHistoryConvergence` 가 기다린다), 지터 패스(TAA) `Adaptive`, 일부러 남기는 잔상 `Feedback`. 쓰는 패스는 하나이고 그 패스가 끝에 기록으로 복사한다(패스 종류와 무관, TAA · VolumetricClouds 출력은 필수). 첨부는 모두 `_role`(필수, `EngineTextureRole` 이름)을 적는다. 가공 중간 색은 `SourceColor`, 그림자는 `ShadowMap` · `LocalShadowMap` 이고, 엔진은 역할을 이름 · 포맷으로 짐작하지 않는다. 프레임이 이름으로 찾는 장면 깊이 · G버퍼 알베도만 이름이 역할 이름과 같아야 한다(로드 검사).
 - 시간 누적은 패스 칸이다. `_historyRole` 은 첫 출력의 지난 기록을 걸 역할 칸(비면 표 기본값, TAA · 볼륨 구름은 `GBufferAlbedo`. 기록을 버리는 프레임은 SourceColor 입력을 건다), `_bTemporalJitter` 는 투영 지터 기준으로 파이프라인에 하나이고 TAA 는 필수다. 기록 출력 패스는 셰이더 칸 `g_TemporalSample`(Halton 자리 · 걸음 시작 · 나눗수)을 받는다. 지터 · 기록을 패스 종류로 찾지 않는다(`findTemporalJitterPass` · `FrameRecorder::bindOutputHistory`).
 - 사용자 컴퓨트 패스 `_inputBinding="Name"` 은 루트 상수를 선언 차례로 받는다: 크기 둘 · `g_<출력>Index` · 출력이 기록 첨부면 `g_<출력>HistoryIndex` · 입력마다 `g_<입력>Index` · `_listValue` 마다 `g_<이름>`(`compute_pass.hlsli` 머리말). 입력 수는 루트 상수 32 칸(`SW_ROOT_DWORD_COUNT`)과 머티리얼 텍스처 칸 띠(기록 + 입력 16, `MATERIAL_TEXTURE_COUNT`)가 정하고 깊이 형식도 읽는다. RW 칸 바인딩(기본)은 입력 둘 · 깊이 없음이다.
-- 사용자 픽셀 패스는 `_type="Fullscreen"` + `_inputBinding="Name"` + `_shaderPath`. 셰이더는 include 전에 `SW_PASS_CB_USER_PARAMS` 로 PassCB 끝에 같은 이름의 칸(`g_<입력>Index` · `g_<출력>HistoryIndex` · `g_<이름>`)을 적고 `PassTexture::sampleNamed` · `sampleNamedPrevious` 로 읽는다(16 개까지). 에뮬 백엔드는 입력 · 기록을 머티리얼 칸 띠에 차례로 건다(웹은 셰이더 머리에 `MATERIAL_TEXTURE_COUNT`). 이름 바인딩 컴퓨트는 `loadNamed` · `getNamedSize`.
+- 사용자 픽셀 패스는 `_type="Fullscreen"` + `_inputBinding="Name"` + `_shaderPath`. 셰이더는 include 전에 `SW_PASS_CB_USER_PARAMS` 로 PassCB 끝에 같은 이름의 칸(`g_<입력>Index` · `g_<출력>HistoryIndex` · `g_<이름>`)을 적고 `PassTexture::sampleNamed` · `sampleNamedPrevious` 로 읽는다(16 개까지). 에뮬 백엔드(DX11 · GL · 웹)는 입력 · 기록을 머티리얼 칸 띠에 차례로 걸므로 셰이더 머리에 그 수를 `MATERIAL_TEXTURE_COUNT` 로 적는다(없으면 컴파일이 멈춘다). 이름 바인딩 컴퓨트는 `loadNamed` · `getNamedSize`.
 - 엔진 상수 칸의 버퍼는 C++ 가 값을 쓰는 때로 고른다(binding_slots.hlsli 1 절): 프레임 시드만이면 FrameCB, 뷰 시드(`applyView*`)만이면 ViewCB, 패스 기록 중 고쳐 쓰면 PassCB. 선언과 `shaderslot::kEngineConstants` 의 그 줄(이름 · 버퍼)을 함께 고친다(굽기 검사가 대조하고, 패스가 뷰 · 프레임 칸을 고쳐 쓰면 바인더가 알린다). 드로우마다 바뀌는 값은 상수 버퍼에 두지 않고 루트 상수(`FramePassContext::_drawRoot` → 셰이더 `SW_ROOT( g_SwDraw* )`, 32 dword 안)나 인스턴스 버퍼에 싣는다.
 
 ### 머티리얼 칸
@@ -55,7 +55,7 @@
 ### 그림자 필터
 
 - `gv_shadowFilter`: 0 PCF · 1 PCSS(사용자 설정) · 2 지수 · 3 분산(개발 값). 2 · 3 은 방향광만이고 `ShadowMoment` 패스 둘(가로 · 세로)이 있는 파이프라인에서만 켜진다. 점광 · 스폿 · 볼륨 안개 · 모바일은 PCF 로 읽는다. 가리개가 겹치면 빛이 번진다.
-- 방향광 그림자를 읽는 패스는 `_listInput` 에 `ShadowMap` 다음 `ShadowMoment` 를 적는다. 역할이 같아 나중 것이 걸리고, 셰이더는 `SW_PASS_FLAG_SHADOW_MOMENT` 로 가린다. "VSM" 은 가상 그림자 맵이라 분산 그림자를 줄여 쓰지 않는다.
+- 방향광 그림자를 읽는 패스는 `_listInput` 에 `ShadowMap` 과 `ShadowMoment` 를 함께 적는다. 역할이 달라 칸이 따로이고, 셰이더는 `ShadowMoment` 칸이 걸렸으면 그것을, 비었으면 깊이를 읽는다. "VSM" 은 가상 그림자 맵이라 분산 그림자를 줄여 쓰지 않는다.
 
 ### 실시간 반사
 

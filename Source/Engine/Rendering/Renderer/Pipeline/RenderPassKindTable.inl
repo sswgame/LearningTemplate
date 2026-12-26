@@ -229,12 +229,12 @@ namespace sw
                     .passDefine( kPassDepthPrepassDefine )
                     .colorTargets( 0 )
                     .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kDepthOnly | Flag::kDrawsSceneMeshes | Flag::kOverlapsAsyncCompute ),
-                // 입력은 그림자 맵 둘(방향광 · 점광 스폿) · 접촉 그림자(깊이 프리패스 뒤의 ContactShadow 패스) · DBuffer 셋(깊이 프리패스 뒤의 Decal 패스) · 구름 그림자 맵 ·
-                // AO(깊이 프리패스 뒤의 SSAO 패스)이고 모두 선택이다. 접촉 그림자 · DBuffer · 구름 그림자 · AO 는 꺼지면 출력이 없다.
+                // 입력은 그림자 맵 둘(방향광 · 점광 스폿) · 방향광 모멘트 맵(ShadowMoment 패스) · 접촉 그림자(깊이 프리패스 뒤의 ContactShadow 패스) · DBuffer 셋(깊이 프리패스 뒤의 Decal 패스) · 구름 그림자 맵 ·
+                // AO(깊이 프리패스 뒤의 SSAO 패스)이고 모두 선택이다. 모멘트 · 접촉 그림자 · DBuffer · 구름 그림자 · AO 는 꺼지면 출력이 없다.
                 Row( RenderPassKind::ForwardOpaque )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderForwardLit )
-                    .contract( makeContract( {}, { Role::ShadowMap, Role::LocalShadowMap, Role::ContactShadow, Role::DBufferA, Role::DBufferB, Role::DBufferC, Role::CloudShadow, Role::AmbientOcclusion } ) )
+                    .contract( makeContract( {}, { Role::ShadowMap, Role::ShadowMoment, Role::LocalShadowMap, Role::ContactShadow, Role::DBufferA, Role::DBufferB, Role::DBufferC, Role::CloudShadow, Role::AmbientOcclusion } ) )
                     .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kMaterialFixedState | Flag::kMaterialBlend | Flag::kWritesVelocity | kSceneColorPassFlags ),
                 // define 은 이 PSO 를 물려받는 머티리얼 변형까지 MRT 서명으로 컴파일되게 한다. 입력은 DBuffer 셋(Decal 패스 — 데칼이 없는 뷰는 출력이 없다)뿐이고 선택이다.
                 Row( RenderPassKind::GBuffer )
@@ -249,7 +249,7 @@ namespace sw
                 Row( RenderPassKind::Lighting )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderDeferredLighting )
-                    .contract( makeContract( { Role::GBufferAlbedo, Role::GBufferNormal, Role::GBufferMaterial, Role::GBufferCustomData, Role::SceneDepth }, { Role::ShadowMap, Role::LocalShadowMap, Role::ContactShadow, Role::AmbientOcclusion, Role::CloudShadow } ) )
+                    .contract( makeContract( { Role::GBufferAlbedo, Role::GBufferNormal, Role::GBufferMaterial, Role::GBufferCustomData, Role::SceneDepth }, { Role::ShadowMap, Role::ShadowMoment, Role::LocalShadowMap, Role::ContactShadow, Role::AmbientOcclusion, Role::CloudShadow } ) )
                     .flags( Flag::kGenericFullscreen )
                     .engineResources( { RenderPassEngineResource::DeferredTileArgs, RenderPassEngineResource::DeferredTileList } ),
                 // 블렌드를 켜고 깊이 쓰기를 끄는 것까지가 패스의 몫이다. 어떤 퍼뮤테이션으로 그릴지는 머티리얼이 정한다.
@@ -259,6 +259,7 @@ namespace sw
                     .blend( RenderPassBlend::Straight )
                     .flags( Flag::kDepthTest | Flag::kDrawsTransparentBatch | Flag::kMaterialFixedState | Flag::kMaterialBlend | kSceneColorPassFlags ),
                 // 누적식이 곧 블렌드라 머티리얼이 블렌드 · 깊이 쓰기를 덮지 못한다(kMaterialFixedState · kMaterialBlend 없음). 정렬 반투명이 빼는 배치라 보기 모드를 받는다(값 보기에서도 이 패스가 그린다).
+                // 무게의 거리 · 상한은 XML 퍼뮤테이션이 준다(kRequiresPassDesc — 이 패스가 없는 파이프라인은 PSO 도 쿠킹 요청도 없다).
                 Row( RenderPassKind::WeightedTransparent )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderForwardLit )
@@ -266,7 +267,7 @@ namespace sw
                     .requiredMaterialDefine( kMaterialOrderIndependentDefine )
                     .colorTargets( 2 )
                     .blend( RenderPassBlend::Straight )
-                    .flags( Flag::kDepthTest | Flag::kDrawsTransparentBatch | kSceneColorPassFlags ),
+                    .flags( Flag::kDepthTest | Flag::kDrawsTransparentBatch | Flag::kRequiresPassDesc | kSceneColorPassFlags ),
                 // 꺼지면(후처리를 끈 뷰 · 품질) 기록하지 않고 출력이 없다 — 읽는 쪽은 AO 역할을 바인딩하지 않아 가림 없음(1)이다(kOmittedWhenOff).
                 // G버퍼 노멀은 선택이다. 포워드는 노멀을 깊이에서 복원한다(kAmbientOcclusionNormalFromDepthDefine, 로드 검증이 둘 중 하나만 받는다).
                 Row( RenderPassKind::SSAO )
@@ -546,11 +547,11 @@ namespace sw
                     .passDefine( kPassCloudShadowDefine )
                     .contract( makeContract( {}, {} ) )
                     .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed | Flag::kOverlapsAsyncCompute ),
-                // 가로 · 세로 두 번 둔다. 단계는 걸린 것이 깊이인지 모멘트인지로 셰이더가 안다(SW_PASS_FLAG_SHADOW_MOMENT).
+                // 가로 · 세로 두 번 둔다. 첫 패스는 깊이, 둘째는 첫 패스의 출력을 읽는다 — 어느 단계인지는 ShadowMoment 칸이 걸렸는지로 셰이더가 안다.
                 Row( RenderPassKind::ShadowMoment )
                     .scope( Scope::RepeatableView )
                     .shader( &EngineDefaultAssets::_shaderShadowMoment )
-                    .contract( makeContract( { Role::ShadowMap }, {} ) )
+                    .contract( makeContract( {}, { Role::ShadowMap, Role::ShadowMoment } ) )
                     .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed ),
                 // froxel 주입 + 시간 누적. 컴퓨트가 아니라 픽셀 패스인 까닭: 에뮬 백엔드(DX11 · GL · WebGPU)의 컴퓨트는 그림자 아틀라스(깊이 텍스처)를 읽지 못한다.
                 // 기록 칸 · 표본은 공통 단계가 건다(`FrameRecorder::bindOutputHistory`).
@@ -558,7 +559,7 @@ namespace sw
                 Row( RenderPassKind::VolumetricFog )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderVolumetricFog )
-                    .contract( makeContract( {}, { Role::ShadowMap } ) )
+                    .contract( makeContract( {}, { Role::ShadowMap, Role::ShadowMoment } ) )
                     .historyRole( Role::GBufferAlbedo )
                     .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed ),
                 // 주입과 같은 조건으로 돈다(읽는 안개 패스가 없거나 주입이 빠지면 함께 빠진다).

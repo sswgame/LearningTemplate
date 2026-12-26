@@ -269,7 +269,7 @@ namespace sw
         // DX12 · Vulkan 은 셰이더가 전역 bindless 인덱스로 힙 · 배열을 직접 읽는다. DX11 · GL 은 그게 안 되므로
         // (SM5.0 은 리소스 배열 동적 인덱싱이 없고, GL 은 SPIR-V 라 ARB_bindless_texture 를 못 쓴다) 엔진이
         // 머티리얼 텍스처를 t16..t31 고정 슬롯에 바인딩하고 CB 에는 서수를 넣는다.
-        // 서수는 텍스처 프로퍼티의 차례(빈 칸 포함)로 고정한다 — 셰이더 변형이 그 수만큼만 칸을 선언하고(MATERIAL_TEXTURE_COUNT, 웹 단계 텍스처 한도),
+        // 서수는 텍스처 프로퍼티의 차례(빈 칸 포함)로 고정한다 — 에뮬 셰이더 변형이 그 수만큼만 칸을 읽고(MATERIAL_TEXTURE_COUNT),
         // 인스턴스가 빈 칸을 덮어써도 같은 서수다(언리얼 머티리얼의 텍스처 매개변수가 컴파일 때 칸을 받는 것과 같다).
         const bool    bNativeBindless = pRHI->supportsNativeBindlessSampling();
         TextureCache& textures        = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();

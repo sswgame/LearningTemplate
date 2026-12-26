@@ -14,7 +14,8 @@
 
 namespace sw
 {
-    SW_ASSET_TYPE( MaterialGraphNodeLibrary, MaterialGraphNodeLibraryDef::kAssetType );
+    // 검사는 선언 파일의 모양(모르는 칸 · 판 · 겹친 이름)까지다. 식의 뜻은 종류를 등록표에 올려야 알 수 있어 `MaterialGraphNodeLibrary::addKinds` 가 본다.
+    SW_ASSET_TYPE( MaterialGraphNodeLibrary, MaterialGraphNodeLibraryDef::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<MaterialGraphNodeLibraryDef>() ) );
 
     namespace
     {

@@ -241,9 +241,9 @@ namespace sw
          */
         CloudShadow,
         /**
-         * @brief 그림자 모멘트입니다(shadow_moment.hlsl — 지수 · 분산 그림자). 방향광 그림자 맵을 흐릴 수 있는 값으로 바꾸고 한 방향으로 흐려 같은 크기 첨부(ShadowMap 역할, R32G32_FLOAT)에 쓴다.
-         *        두 번 둔다. 첫 패스는 깊이를 읽어 가로로, 둘째는 그 출력을 세로로 흐린다. 조명 · 포워드 불투명은 `ShadowMap` 뒤에 둘째의 출력을 적는다. 같은 역할이라 도는 뷰에서는 그것이
-         *        깊이를 덮고, `gv_shadowFilter` 가 2 · 3 이 아니면 돌지 않아(`kCullWhenUnconsumed` 고르기) 깊이가 남는다.
+         * @brief 그림자 모멘트입니다(shadow_moment.hlsl — 지수 · 분산 그림자). 방향광 그림자 맵을 흐릴 수 있는 값으로 바꾸고 한 방향으로 흐려 같은 크기 첨부(ShadowMoment 역할, R32G32_FLOAT)에 쓴다.
+         *        두 번 둔다. 첫 패스는 깊이를 읽어 가로로, 둘째는 그 출력을 세로로 흐린다. 조명 · 포워드 불투명은 `ShadowMap` 과 둘째의 출력을 함께 적는다. 도는 뷰에서는 셰이더가
+         *        모멘트를 읽고, `gv_shadowFilter` 가 2 · 3 이 아니면 돌지 않아(`kCullWhenUnconsumed` 고르기) 칸이 비어 깊이를 읽는다.
          */
         ShadowMoment,
         /**
@@ -661,7 +661,7 @@ namespace sw
         /** @brief 멀티샘플 첨부(`_sampleCount` 가 1 보다 큼)면 true 입니다. 셰이더 읽기 · 기록 · 나눠 쓰기를 받지 않는다. */
         [[nodiscard]] bool isMultisample() const { return _sampleCount > 1; }
         /** @brief 그림자 아틀라스(방향광 · 점광 스폿 — 깊이와 모멘트 맵)면 true 입니다. 크기는 화면이 아니라 그림자 맵 해상도 설정이 정한다. */
-        [[nodiscard]] bool isShadowAtlas() const { return _resolvedRole == EngineTextureRole::ShadowMap || _resolvedRole == EngineTextureRole::LocalShadowMap; }
+        [[nodiscard]] bool isShadowAtlas() const { return _resolvedRole == EngineTextureRole::ShadowMap || _resolvedRole == EngineTextureRole::LocalShadowMap || _resolvedRole == EngineTextureRole::ShadowMoment; }
         /**
          * @brief 이 첨부를 메모리 없는 텍스처(타일 메모리만, 셰이더 읽기 · 복사 없음)로 만들면 true 입니다. 한 묶음 안에서만 살고(`_bRenderPassLocal`) 장치에 지연 할당 메모리가 있을 때다.
          * @details 그 밖의 장치는 보통 텍스처다. 묶음이 기록에서 끊겨도 앞 패스의 저장 동작(Store)이 내용을 지켜 그림은 같다. 그때만 드라이버가 메모리를 잡는다.

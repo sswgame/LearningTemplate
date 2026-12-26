@@ -54,6 +54,12 @@ namespace sw::editor
         /** @brief 디스크를 이 글로 되돌린 뒤 부릅니다. 저장된 원문과 지금 원문이 이 글이 되고, 그전 원문은 Undo 로 돌아옵니다. */
         void replaceSavedText( string_view text );
 
+        /**
+         * @brief 원문을 되돌리기 단계 없이 @p text 로 바꿉니다. 문서 패널이 자동 저장 사본 · 옮기기 앞의 편집을 얹고 되돌리기 왕복을 볼 때 부른다. 편집은 `replaceTextChecked` · `replaceText` 다.
+         * @details 저장한 원문과 다르면 미저장이고 같으면 깨끗하다. 지금 원문과 같은 글이면 저장 지점을 건드리지 않는다. 훑지 못하는 글도 받는다(오류를 보이며 고친다).
+         */
+        void applyText( string_view text );
+
         const string& getText() const { return _text; }
         /** @brief 원문을 다시 훑을 때마다 오르는 세대입니다(읽기 · 편집 · 되돌리기 모두). 원문에서 파생한 값을 캐시한 쪽이 견준다. */
         uint32        getGeneration() const { return _generation; }
@@ -154,6 +160,8 @@ namespace sw::editor
         void setUndoAppliedDelegate( Delegate<void()> onApplied ) { _onUndoApplied = std::move( onApplied ); }
 
     private:
+        /** @brief 원문을 @p text 로 두고 다시 훑은 뒤 적용 콜백을 부릅니다. 저장 지점은 부르는 쪽이 정한다. */
+        void assignText( string_view text );
         void rebuildFromText();
         /** @brief 훑을 수 있는 글 @p text 를 원문으로 넣습니다(기록하지 않는다 — 편집 창구의 mutate 본체). 훑지 못하면 `_error` 를 적고 false 입니다. */
         [[nodiscard]] bool applyParsedText( string_view text );

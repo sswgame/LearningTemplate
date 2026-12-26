@@ -92,6 +92,7 @@
         "Test/Framework/TestCaseRegistration.h|describeError": "테스트 본문이 한정 없이 부르는 `test::` 어휘다",
         "Test/Framework/TestCaseRegistration.h|describeValue": "테스트 본문이 한정 없이 부르는 `test::` 어휘다",
         "Test/Framework/TestCaseRegistration.h|expectLog": "테스트 본문이 한정 없이 부르는 `test::` 어휘다",
+        "Test/Framework/TestCaseRegistration.h|findRunMemoryProfiler": "테스트 본문이 한정 없이 부르는 `test::` 어휘다",
         "Test/Framework/TestCaseRegistration.h|findTestParamName": "테스트 본문이 한정 없이 부르는 `test::` 어휘다",
         "Test/Framework/TestCaseRegistration.h|getChildRoleArgument": "테스트 본문이 한정 없이 부르는 `test::` 어휘다",
         "Test/Framework/TestCaseRegistration.h|isExpectedLog": "테스트 본문이 한정 없이 부르는 `test::` 어휘다",

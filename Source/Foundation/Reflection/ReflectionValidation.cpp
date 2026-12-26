@@ -360,21 +360,21 @@ namespace sw
         _listIssue.push_back( std::move( issue ) );
     }
 
-    uint32 ReflectionValidation::validateObject( const TypeInfo& type, const void* pInstance, ValidationContext& context )
+    uint32 ReflectionValidation::validateObject( const TypeInfo& type, const void* pInstance, ValidationContext& context, const TypeRegistry& registry )
     {
-        return ReflectionValidationInternal::validate( type, pInstance, context, false, TypeRegistry::getBound() );
+        return ReflectionValidationInternal::validate( type, pInstance, context, false, registry );
     }
 
-    ValidationContext ReflectionValidation::validateRead( const TypeInfo& type, const void* pInstance )
+    ValidationContext ReflectionValidation::validateRead( const TypeInfo& type, const void* pInstance, const TypeRegistry& registry )
     {
         ValidationContext context;
-        (void)ReflectionValidationInternal::validate( type, pInstance, context, true, TypeRegistry::getBound() );
+        (void)ReflectionValidationInternal::validate( type, pInstance, context, true, registry );
         return context;
     }
 
-    bool ReflectionValidation::hasValidator( const TypeInfo& type )
+    bool ReflectionValidation::hasValidator( const TypeInfo& type, const TypeRegistry& registry )
     {
-        return ReflectionValidationInternal::hasAnyValidator( type, TypeRegistry::getBound() );
+        return ReflectionValidationInternal::hasAnyValidator( type, registry );
     }
 
     bool ReflectionValidation::computeHasValidator( const TypeInfo& type, const TypeResolver& resolver )

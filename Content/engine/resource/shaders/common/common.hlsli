@@ -18,6 +18,7 @@
 #define SW_ENGINE_COMMON_HLSLI
 
 #include "shared/binding/binding_slots.hlsli"
+#include "shared/binding/engine_texture_roles.hlsli"
 #include "shared/common/shader_shared.hlsli" // 원주율 상수(kPi · kTwoPi · kHalfPi · kInvPi)
 
 // 토큰 붙이기(##)는 인자를 매크로 확장하기 **전에** 붙인다. 한 겹으로는 register( SW_CAT( t, slot ) ) 에 리터럴만 넘길 수
@@ -47,8 +48,61 @@ static const uint kInvalidIndex = 0xFFFFFFFFu;
 #endif
 // 단계 바인딩 한도. 컴파일러가 형식마다 Config/Build/CookContract.json 의 값을 SW_STAGE_TEXTURE_UNIT_LIMIT · SW_STAGE_STORAGE_BUFFER_LIMIT 로 넣는다(없으면 bindless · 넉넉한 장치).
 // 셰이더는 API 이름 대신 이 한도로 칸을 뺀다(언리얼 Platform.ush 의 능력 매크로 자리). C++ 는 리플렉션에 그 칸이 없으면 묶지 않는다(FrameRecorder::canMergeShadowTiles).
-#if defined( SW_STAGE_TEXTURE_UNIT_LIMIT ) && SW_STAGE_TEXTURE_UNIT_LIMIT <= 16
-    #define SW_STAGE_TEXTURE_LIMIT_16 1
+// 단계 텍스처 예산 — 표면 · 조명 셰이더가 고를 수 있는 읽기를 우선순위대로 남는 칸에 넣는다. 읽는 쪽은 한도가 아니라 기능 이름(SW_SURFACE_READS_*)을 본다.
+// 남는 칸은 컴파일마다 다르다: 한도 - 조명이 늘 읽는 칸 - 셰이더가 더 읽는 칸 - 머티리얼 칸. 웹(16)만 모자랄 수 있고 DX11(128) · GL(32)은 모두 든다.
+// 웹에서 무엇이 빠지는지는 머티리얼 텍스처 수가 정한다(docs/agents/Platform.md "차이를 가르는 법"의 표면 읽기 줄). 덜 세면 그림이 아니라 쿠킹이 멈춘다(ShaderBindingValidator::validateStageTextureUnitLimit).
+#define SW_LIGHTING_TEXTURE_COUNT 4 // 방향광 · 점광 그림자, 접촉 그림자, 빛 쿠키
+// 셰이더가 파일 머리에 적는, 위 넷과 머티리얼 말고 더 읽는 엔진 텍스처 수(지형의 표면 변형 층, 디퍼드의 G버퍼 등)
+#if !defined( SW_EXTRA_ENGINE_TEXTURE_COUNT )
+    #define SW_EXTRA_ENGINE_TEXTURE_COUNT 0
+#endif
+// 반투명이 읽는 장면 사본 — 굴절은 색 · 깊이 둘, 나머지는 깊이 하나(그래프 DepthFade 노드)
+#if defined( MATERIAL_REFRACTION )
+    #define SW_SCENE_COPY_TEXTURE_COUNT 2
+#elif defined( MATERIAL_BLEND_TRANSLUCENT )
+    #define SW_SCENE_COPY_TEXTURE_COUNT 1
+#else
+    #define SW_SCENE_COPY_TEXTURE_COUNT 0
+#endif
+#if !defined( SW_STAGE_TEXTURE_UNIT_LIMIT )
+    #define SW_OPTIONAL_TEXTURE_ROOM 7 // 네이티브 bindless 는 한도가 없다 — 아래 다섯 기능의 일곱 장이 모두 든다
+#elif defined( MATERIAL_TEXTURE_COUNT )
+    #define SW_OPTIONAL_TEXTURE_ROOM \
+        ( SW_STAGE_TEXTURE_UNIT_LIMIT - SW_LIGHTING_TEXTURE_COUNT - SW_EXTRA_ENGINE_TEXTURE_COUNT - SW_SCENE_COPY_TEXTURE_COUNT - MATERIAL_TEXTURE_COUNT )
+#else
+    #define SW_OPTIONAL_TEXTURE_ROOM ( SW_STAGE_TEXTURE_UNIT_LIMIT - SW_LIGHTING_TEXTURE_COUNT - SW_EXTRA_ENGINE_TEXTURE_COUNT )
+#endif
+// 우선순위 — 놓은 데칼이 통째로 사라지는 것이 가장 눈에 띄고, 모멘트 맵은 빼도 깊이를 PCF 로 읽는다. 머티리얼이 아닌 셰이더(디퍼드 조명 · 안개)는 뒤의 둘만 읽는다.
+#if !defined( SW_STAGE_TEXTURE_UNIT_LIMIT ) || ( defined( MATERIAL_TEXTURE_COUNT ) && !defined( MATERIAL_BLEND_TRANSLUCENT ) )
+    #if SW_OPTIONAL_TEXTURE_ROOM >= 3
+        #define SW_SURFACE_READS_DBUFFER      1 // 포워드 불투명의 DBuffer 데칼 셋
+        #define SW_TEXTURE_ROOM_AFTER_DBUFFER ( SW_OPTIONAL_TEXTURE_ROOM - 3 )
+    #else
+        #define SW_TEXTURE_ROOM_AFTER_DBUFFER SW_OPTIONAL_TEXTURE_ROOM
+    #endif
+    #if !defined( SW_MATERIAL_CUSTOM_LIGHTING ) && SW_TEXTURE_ROOM_AFTER_DBUFFER >= 1 // SSAO 는 기본 PBR 조명만 읽는다
+        #define SW_SURFACE_READS_AMBIENT_OCCLUSION 1                                  // 포워드 불투명의 SSAO
+        #define SW_TEXTURE_ROOM_AFTER_OCCLUSION    ( SW_TEXTURE_ROOM_AFTER_DBUFFER - 1 )
+    #else
+        #define SW_TEXTURE_ROOM_AFTER_OCCLUSION SW_TEXTURE_ROOM_AFTER_DBUFFER
+    #endif
+#else
+    #define SW_TEXTURE_ROOM_AFTER_OCCLUSION SW_OPTIONAL_TEXTURE_ROOM
+#endif
+#if ( !defined( SW_STAGE_TEXTURE_UNIT_LIMIT ) || ( defined( MATERIAL_TEXTURE_COUNT ) && !defined( MATERIAL_WEATHER_OFF ) ) ) && SW_TEXTURE_ROOM_AFTER_OCCLUSION >= 1
+    #define SW_SURFACE_READS_RAIN_OCCLUSION 1 // 날씨 표면의 비 가림 맵
+    #define SW_TEXTURE_ROOM_AFTER_RAIN      ( SW_TEXTURE_ROOM_AFTER_OCCLUSION - 1 )
+#else
+    #define SW_TEXTURE_ROOM_AFTER_RAIN SW_TEXTURE_ROOM_AFTER_OCCLUSION
+#endif
+#if SW_TEXTURE_ROOM_AFTER_RAIN >= 1
+    #define SW_SURFACE_READS_CLOUD_SHADOW 1 // 방향광에 곱하는 구름 그림자 맵
+#endif
+#if SW_TEXTURE_ROOM_AFTER_RAIN >= 2
+    #define SW_SURFACE_READS_SHADOW_MOMENT 1 // 방향광 그림자의 모멘트 맵(지수 · 분산 필터)
+#endif
+#if !defined( SW_STAGE_TEXTURE_UNIT_LIMIT ) || SW_STAGE_TEXTURE_UNIT_LIMIT >= SW_VIRTUAL_SHADOW_MIN_STAGE_TEXTURES
+    #define SW_SURFACE_READS_VIRTUAL_SHADOW 1 // 방향광의 가상 그림자 페이지. C++ 도 같은 값으로 켠다(FrameVirtualShadow::isSupported)
 #endif
 #if defined( SW_STAGE_STORAGE_BUFFER_LIMIT ) && SW_STAGE_STORAGE_BUFFER_LIMIT <= 8
     #define SW_STAGE_STORAGE_BUFFER_LIMIT_8 1
@@ -219,18 +273,18 @@ void storageBarrierWithGroupSync()
         SamplerState samplerName : register( SW_CAT( s, slot ) )
 #endif
 
-// 엔진 텍스처 칸 ordinal(리터럴 0..SW_ENGINE_TEXTURE_COUNT-1)의 이름 · 샘플러 · 선언(에뮬 — binding.hlsli 11-2). HLSL 레지스터는 SW_SLOT_ENGINE_TEX<n>(DX11),
-// GL 텍스처 유닛은 레지스터 번호 그대로다(binding_slots.hlsli 2). DX11 은 짝 샘플러 없이 정적 세트의 엔진 텍스처 샘플러로 읽는다.
-#define SW_ENGINE_TEXTURE( ordinal ) SW_CAT( g_SwEngineTex, ordinal )
+// 엔진 텍스처 역할의 이름 · 샘플러 · 선언(에뮬 — binding_texture.hlsli 11-2). SW_DECLARE_ENGINE_TEXTURE 는 목록 SW_ENGINE_TEXTURE_ROLES 에 넘기는 꼴이라 세미콜론까지 낸다.
+// slot 은 목록의 숫자 그대로 HLSL 레지스터이자 GL 텍스처 유닛이다. DX11 · WebGPU 는 짝 샘플러 없이 정적 세트의 엔진 텍스처 샘플러로 읽는다.
+#define SW_ENGINE_TEXTURE( role ) g_SwEngineTex##role
 #if defined( SW_COMBINED_SAMPLER_SLOTS )
-    #define SW_ENGINE_SAMPLER( ordinal ) SW_CAT( SW_ENGINE_TEXTURE( ordinal ), Sampler )
-    #define SW_DECLARE_ENGINE_TEXTURE( ordinal )                                                                                                                                                             \
-        [[vk::combinedImageSampler]] [[vk::binding( SW_CAT( SW_SLOT_ENGINE_TEX, ordinal ), 0 )]] Texture2D    SW_ENGINE_TEXTURE( ordinal ) : register( SW_CAT( t, SW_CAT( SW_SLOT_ENGINE_TEX, ordinal ) ) ); \
-        [[vk::combinedImageSampler]] [[vk::binding( SW_CAT( SW_SLOT_ENGINE_TEX, ordinal ), 0 )]] SamplerState SW_ENGINE_SAMPLER( ordinal ) : register( SW_CAT( s, ordinal ) )
+    #define SW_ENGINE_SAMPLER( role ) g_SwEngineTex##role##Sampler
+    #define SW_DECLARE_ENGINE_TEXTURE( role, slot )                                                                           \
+        [[vk::combinedImageSampler]] [[vk::binding( slot, 0 )]] Texture2D    SW_ENGINE_TEXTURE( role ) : register( t##slot ); \
+        [[vk::combinedImageSampler]] [[vk::binding( slot, 0 )]] SamplerState SW_ENGINE_SAMPLER( role ) : register( s##slot );
 #else
-    #define SW_ENGINE_SAMPLER( ordinal ) SW_CAT( g_SwSampler, SW_ENGINE_TEXTURE_SAMPLER )
-    #define SW_DECLARE_ENGINE_TEXTURE( ordinal ) \
-        Texture2D SW_ENGINE_TEXTURE( ordinal ) : register( SW_CAT( t, SW_CAT( SW_SLOT_ENGINE_TEX, ordinal ) ) )
+    #define SW_ENGINE_SAMPLER( role ) SW_CAT( g_SwSampler, SW_ENGINE_TEXTURE_SAMPLER )
+    #define SW_DECLARE_ENGINE_TEXTURE( role, slot ) \
+        Texture2D SW_ENGINE_TEXTURE( role ) : register( t##slot );
 #endif
 
 // ------------------------------------------------------------------------------

@@ -26,6 +26,14 @@ namespace sw::editor
         Ready     ///< 사본으로 쓸 문서 id 와 글을 꺼냈다
     };
 
+    /** @brief 문서 패널이 받는 문서의 넓이입니다. 한 파일을 여러 패널이 받으면 좁은 쪽이 연다(`EditorPanelCollectionSubsystem::choosePanelForDocument`). 값이 작을수록 좁다. */
+    enum class EditorDocumentScope : uint8
+    {
+        Dedicated, ///< 그 종류만 다루는 전용 창
+        Catalog,   ///< 등록된 카탈로그 종류를 모두 받는 창(카탈로그 편집기)
+        AnyData    ///< 데이터 XML 이면 모두 받는 창(데이터 테이블)
+    };
+
     /**
      * @class EditorDocumentPanelBase
      * @brief 저장할 문서를 가진 패널입니다. 파생은 `saveDocument` · `revertDocument` 를 구현하고 편집을 문서 스택(`getDocumentCommandStack`)의 단계로 올립니다.
@@ -92,6 +100,10 @@ namespace sw::editor
          *          빠뜨리면 그 파일은 확인 없이 Core 원자적 쓰기에서 알림 없이 진다. 유니티 `AssetModificationProcessor.OnWillSaveAssets( paths )` 가 저장할 경로 목록으로 체크아웃을 묻는 자리다.
          */
         virtual void collectFilesToSave( vector<DiskPath>& outListPath ) const = 0;
+        /** @brief @p assetPath(에셋 id)를 이 패널이 문서로 받으면 true 입니다. 연 문서 경로가 없는 상태 문서는 늘 false 입니다. */
+        [[nodiscard]] virtual bool isDocumentPathAccepted( string_view /*assetPath*/ ) const { return false; }
+        /** @brief 받는 문서의 넓이입니다. 기본은 전용이고, 여러 종류를 받는 창(카탈로그 편집기 · 데이터 테이블)만 재정의합니다. */
+        virtual EditorDocumentScope getDocumentScope() const { return EditorDocumentScope::Dedicated; }
         /** @brief 저장하지 않은 문서의 글입니다(글이 없는 문서는 빈 글). 옮기기 계획이 디스크에 없는 새 참조를 여기서 찾는다(`EditorOpenDocument`). */
         virtual string captureUnsavedText() const { return {}; }
         /** @brief 닫기 확인(Save / Don't Save / Cancel)을 기다리는 중이면 true 입니다. */

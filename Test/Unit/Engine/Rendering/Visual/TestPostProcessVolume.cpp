@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/View/PostProcessSettings.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -11,6 +12,7 @@
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/PropertyRoleUtil.h"
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestPostProcessVolume )
@@ -88,7 +90,7 @@ SW_TEST_CASE( PostProcessVolumeTest, OverrideFlagsPairEveryValue )
         {
             const PropertyInfo& prop = listValue[index];
             SW_EXPECT_TRUE( PropertyRoleUtil::applyInterpolated( prop, MutableObjectAddress( &scratch ), ValueAddress( prop.getRawPointer( static_cast<const void*>( &scratch ) ) ),
-                                                                 ValueAddress( prop.getRawPointer( static_cast<const void*>( &other ) ) ), 0.5f ) );
+                                                                 ValueAddress( prop.getRawPointer( static_cast<const void*>( &other ) ) ), 0.5f, engine::getSubsystem<TypeRegistry>() ) );
         }
     }
 }

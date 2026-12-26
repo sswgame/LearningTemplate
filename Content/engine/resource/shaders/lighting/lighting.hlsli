@@ -291,10 +291,14 @@ static bool Shadow::usesSoftFilter()
     return (uint)( g_ShadowFilter.x + 0.5f ) == SW_SHADOW_FILTER_PCSS;
 }
 
-/** @brief 이 패스가 방향광 그림자를 깊이 대신 모멘트 맵(shadow_moment.hlsl)으로 읽는지입니다. 모멘트 패스가 없는 파이프라인은 거짓이라 필터 값과 상관없이 깊이를 읽는다. */
+/** @brief 이 패스가 방향광 그림자를 깊이 대신 모멘트 맵(shadow_moment.hlsl)으로 읽는지입니다. 모멘트 패스가 돌지 않은 뷰는 칸이 비어 필터 값과 상관없이 깊이를 읽는다. */
 static bool Shadow::usesMomentMap()
 {
-    return ( g_Flags & SW_PASS_FLAG_SHADOW_MOMENT ) != 0u;
+#if defined( SW_SURFACE_READS_SHADOW_MOMENT )
+    return g_ShadowMomentIndex != kInvalidIndex;
+#else
+    return false;
+#endif
 }
 
 /**
@@ -316,7 +320,7 @@ static float Shadow::sampleMomentMap( float2 uv, float depth, float texelUv, flo
         const float2 axis   = lerp( 1.0f - blend, blend, offset );
         const float  weight = axis.x * axis.y;
         const float2 tapUv  = clamp( ( base + offset + 0.5f ) * texelUv, clampMin, clampMax );
-        const float2 stored = Bindless::loadEngineTexel( SW_ENGINE_ROLE( ShadowMap ), int2( tapUv / texelUv ) ).rg;
+        const float2 stored = Bindless::loadEngineTexel( SW_ENGINE_ROLE( ShadowMoment ), int2( tapUv / texelUv ) ).rg;
         moment += stored * weight;
         exponential += ShadingMath::computeExponentialShadowVisibility( stored.x, receiver, g_ShadowFilter.z ) * weight;
     }
@@ -423,7 +427,7 @@ static float Shadow::sampleCascade( uint cascadeIndex, float3 worldPosition, flo
  * @details 머리 원소 둘(빛 축 · 상수, 레벨 창)과 페이지 표는 g_SwLights 의 빛 뒤 g_VirtualShadowElement - 1 자리다(C++ VirtualShadowClipmap::appendElements).
  *          가장 촘촘한 레벨부터 그 점의 페이지가 풀에 있는지 본다. 페이지는 정적 메시만 담으므로 움직이는 메시의 그림자는 캐스케이드가 맡는다.
  */
-#if defined( SW_NATIVE_BINDLESS )
+#if defined( SW_SURFACE_READS_VIRTUAL_SHADOW )
 static float Shadow::sampleVirtualPages( float3 worldPosition, float3 worldNormal )
 {
     float result = 1.0f;
@@ -434,7 +438,11 @@ static float Shadow::sampleVirtualPages( float3 worldPosition, float3 worldNorma
         const LightData levels = LightBuffer::loadElement( first + 1u );
         // 레벨마다 (창 원점 x, y, 페이지 한 변 m, 0)
         const float4 arrLevel[4] = { levels._positionRadius, levels._colorIntensity, levels._directionType, levels._params };
-        bool         bFound      = false;
+        // 반복은 페이지만 고른다. 텍스처는 밖에서 한 번 읽어 필터 탭이 레벨 수만큼 펼쳐지지 않는다.
+        uint   pageEntry      = 0u; // 풀 칸 + 1
+        float  pageTexelWorld = 0.0f;
+        float3 pagePosition   = float3( 0.0f, 0.0f, 0.0f );
+        float2 pageFraction   = float2( 0.0f, 0.0f );
         for ( uint level = 0u; level < 4u; ++level )
         {
             const float pageSize   = arrLevel[level].z;
@@ -443,39 +451,37 @@ static float Shadow::sampleVirtualPages( float3 worldPosition, float3 worldNorma
             const float3 samplePosition = worldPosition + worldNormal * ( header._extra.y * texelWorld );
             const float2 pageCoord      = float2( dot( samplePosition, header._positionRadius.xyz ), dot( samplePosition, header._colorIntensity.xyz ) ) / pageSize;
             const int2   local          = int2( floor( pageCoord ) ) - int2( arrLevel[level].xy );
-            const bool   bInWindow      = bFound == false && all( local >= int2( 0, 0 ) ) && all( local < int2( 16, 16 ) );
+            const bool   bInWindow      = pageEntry == 0u && all( local >= int2( 0, 0 ) ) && all( local < int2( 16, 16 ) );
             SW_BRANCH if ( bInWindow )
             {
                 const uint      entryIndex   = level * 256u + uint( local.y ) * 16u + uint( local.x );
                 const LightData table        = LightBuffer::loadElement( first + 2u + entryIndex / 20u );
                 const float4    arrVector[5] = { table._positionRadius, table._colorIntensity, table._directionType, table._params, table._extra };
-                const uint      entry        = uint( arrVector[( entryIndex % 20u ) / 4u][entryIndex % 4u] );
-                SW_BRANCH if ( entry != 0u )
-                {
-                    bFound                = true;
-                    const float  depth    = ( dot( samplePosition, header._directionType.xyz ) - header._colorIntensity.w ) * header._directionType.w;
-                    const float2 fraction = pageCoord - floor( pageCoord );
-                    const float2 pageUv   = fraction * header._params.y + header._params.x;
-                    const uint   slot     = entry - 1u;
-                    const float2 cell     = float2( slot % 16u, slot / 16u );
-                    const float2 uv       = ( cell + float2( pageUv.x, 1.0f - pageUv.y ) ) * header._params.z;
-                    const float  texelUv  = header._params.w;
-                    const float2 clampMin = cell * header._params.z + 0.5f * texelUv;
-                    const float2 clampMax = ( cell + 1.0f ) * header._params.z - 0.5f * texelUv;
-                    const float  bias     = header._extra.x * texelWorld * header._directionType.w;
-                    SW_BRANCH if ( depth >= 0.0f && depth <= 1.0f )
-                    {
-                        const float lit = Shadow::filterAtlas( uint( header._extra.w ), 0u, uv, depth - bias, texelUv, true, clampMin, clampMax );
-                        result          = lerp( 1.0f - g_ShadowParams.y, 1.0f, saturate( lit ) );
-                    }
-                }
+                pageEntry                    = uint( arrVector[( entryIndex % 20u ) / 4u][entryIndex % 4u] );
+                pageTexelWorld               = texelWorld;
+                pagePosition                 = samplePosition;
+                pageFraction                 = pageCoord - floor( pageCoord );
             }
+        }
+        const float depth   = ( dot( pagePosition, header._directionType.xyz ) - header._colorIntensity.w ) * header._directionType.w;
+        const bool  bInPage = pageEntry != 0u && depth >= 0.0f && depth <= 1.0f;
+        SW_BRANCH if ( bInPage )
+        {
+            const float2 pageUv   = pageFraction * header._params.y + header._params.x;
+            const uint   slot     = pageEntry - 1u;
+            const float2 cell     = float2( slot % 16u, slot / 16u );
+            const float2 uv       = ( cell + float2( pageUv.x, 1.0f - pageUv.y ) ) * header._params.z;
+            const float  texelUv  = header._params.w;
+            const float2 clampMin = cell * header._params.z + 0.5f * texelUv;
+            const float2 clampMax = ( cell + 1.0f ) * header._params.z - 0.5f * texelUv;
+            const float  bias     = header._extra.x * pageTexelWorld * header._directionType.w;
+            const float  lit      = Shadow::filterAtlas( SW_ENGINE_ROLE( VirtualShadowPool ), uv, depth - bias, texelUv, true, clampMin, clampMax );
+            result                = lerp( 1.0f - g_ShadowParams.y, 1.0f, saturate( lit ) );
         }
     }
     return result;
 }
 #else
-// 페이지 풀은 bindless 번호로만 읽는다 — 에뮬 백엔드(DX11 · GL · WebGPU)는 C++ 가 가상 그림자를 켜지 않는다.
 static float Shadow::sampleVirtualPages( float3 worldPosition, float3 worldNormal )
 {
     return 1.0f;

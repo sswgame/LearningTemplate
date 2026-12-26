@@ -34,7 +34,8 @@ namespace sw::editor
 
         CatalogPanel();
 
-        const utf8* getPanelTitle() const override { return "Catalog Editor"; }
+        const utf8*         getPanelTitle() const override { return "Catalog Editor"; }
+        EditorDocumentScope getDocumentScope() const override { return EditorDocumentScope::Catalog; }
 
         /** @brief 목록의 파일 수입니다. 찾기가 끝나기 전에는 0 입니다(감시 값). */
         uint32 getFileCount() const { return static_cast<uint32>( _fileList.getRows().size() ); }

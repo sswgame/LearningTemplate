@@ -31,6 +31,7 @@ namespace sw
     class ComponentHandle;
     class GameObjectHandle;
     class SlotHandle;
+    class TypeRegistry;
 
     /**
      * @brief 내장 타입의 표 안 자리입니다. 순서는 `ReflectBuiltins.xxx` 의 줄 순서입니다.
@@ -203,11 +204,13 @@ namespace sw
          */
         [[nodiscard]] SW_API static bool convertToBuiltin( const ReflectedValue& in, ReflectBuiltinIndex builtinIndex, TaskValue& outValue );
         /**
-         * @brief 정규 이름의 내장 타입 자리입니다. 내장 타입이 아니면 `ReflectBuiltinIndex::kNone` 입니다(별칭은 `TypeRegistry` 로 정규 이름으로 바꿔 찾습니다).
-         *        표를 훑으므로 이름밖에 없을 때(기록 타입 · 이름 붙은 값)만 쓴다 — 칸은 `PropertyInfo::resolveValueTypes`, 함수 인자는 `ReflectTypeOps::_builtinIndex` 가 이미 안다.
-         * @details `ReflectBuiltinOf<T>::kIndex` 와 같은 형식이라 `findBuiltinIndex( name ) == ReflectBuiltinOf<string>::kIndex` 로 바로 견준다.
+         * @brief 정규 이름이나 별칭(`int` · `sw::string`)의 내장 타입 자리입니다. 별칭은 @p registry 로 정규 이름으로 바꿔 찾습니다. 내장 타입이 아니면 `ReflectBuiltinIndex::kNone` 입니다.
+         *        표를 훑으므로 이름밖에 없을 때(기록 타입)만 쓴다 — 칸은 `PropertyInfo::resolveValueTypes`, 함수 인자는 `ReflectTypeOps::_builtinIndex` 가 이미 안다.
+         * @details `ReflectBuiltinOf<T>::kIndex` 와 같은 형식이라 `findBuiltinIndex( name, registry ) == ReflectBuiltinOf<string>::kIndex` 로 바로 견준다.
          */
-        [[nodiscard]] SW_API static ReflectBuiltinIndex findBuiltinIndex( const hashed_string& typeName );
+        [[nodiscard]] SW_API static ReflectBuiltinIndex findBuiltinIndex( const hashed_string& typeName, const TypeRegistry& registry );
+        /** @brief 정규 이름(`getReflectTypeName` 이 준 것 — `ReflectedValue::_typeName`)의 내장 타입 자리입니다. 별칭은 풀지 않아 `kNone` 입니다. */
+        [[nodiscard]] SW_API static ReflectBuiltinIndex findCanonicalBuiltinIndex( const hashed_string& typeName );
 
         /**
          * @brief 타입 T 의 정규 이름입니다. 같은 T 는 어디서 물어도 같은 이름입니다.

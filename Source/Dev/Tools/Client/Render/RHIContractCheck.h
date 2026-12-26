@@ -3,7 +3,8 @@
  * @brief RHI 공통 입구의 계약을 살아 있는 장치에서 확인하는 개발 전용 검사입니다(`RHIContractCheck`). 개발 명령 `gpu.rhicontract` 가 요청한다(`RenderDebugRegistrySubsystem::getRHIContractCheckRequest`).
  * @details 같은 시나리오를 백엔드마다 돌려(`-scenario-backends=all`) 다섯 백엔드가 같은 답을 내는지 본다. 두 몫이다.
  *          - 거절: 틀린 텍스처 모양 · 배열 텍스처 등록 · UAV 로 만들지 않은 텍스처 · 페이지 밖 구간 · 내용 없는 정점 버퍼 · 이중 해제 · 루트 상수 넘침이 같은 로그 ID 로 남는다.
- *          - 그림: 5x1 대상에 그려 되읽는다 — 가위 뒤의 뷰포트가 가위를 되돌리는가, 넘친 루트 상수가 앞 값을 건드리지 않는가, 파이프라인을 바꾼 뒤 같은 번호를 다시 걸면 걸리는가.
+ *          - 그림: 6x1 대상에 그려 되읽는다 — 가위 뒤의 뷰포트가 가위를 되돌리는가, 넘친 루트 상수가 앞 값을 건드리지 않는가, 파이프라인을 바꾼 뒤 같은 번호를 다시 걸면 걸리는가,
+ *            64 번째 뒤의 텍스처 칸(에뮬 백엔드의 t64)이 걸리는가.
  *          주 렌더러가 `IRenderDebugHook` 로 부른다(배포 구성은 짓지 않는다).
  */
 #pragma once
@@ -56,6 +57,7 @@ namespace sw
 
     private:
         RHITextureSlot                   _target{};
+        RHITextureSlot                   _roleTexture{}; ///< 엔진 텍스처 칸에 거는 1x1 텍스처(그릴 때마다 한 색으로 지운다)
         RHIStructuredBuffer              _firstValues{};
         RHIStructuredBuffer              _secondValues{};
         RHIPipelineState                 _firstPipeline{};

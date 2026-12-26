@@ -20,6 +20,8 @@ namespace sw
     struct TypeInfo;
     struct TypeResolver;
 
+    class TypeRegistry;
+
     /**
      * @brief 검증 결과의 안전한 고침입니다 — 그 오브젝트의 한 프로퍼티를 한 값(프로퍼티 텍스트 형식)으로 바꾼다. 데이터일 뿐이고 적용은 맵 검사 패널이 한다(되돌리기 한 단계).
      * @details 값이 분명할 때만 둔다(기본값으로 되돌리기 · 런타임이 이미 쓰는 값을 적기). 모호하거나 데이터를 잃을 수 있는 결과는 고침 없이 적는다.
@@ -174,22 +176,23 @@ namespace sw
         /**
          * @brief 인스턴스를 검증합니다 — 프로퍼티 검증(상속분 포함), 값으로 든 반사 구조체 · 그 시퀀스의 원소까지 내려가고, 타입 검증은 기반부터.
          * @details 에디터 데이터 검증이다(로드 · 저장 · 인스펙터 · 맵 검사). 배포에는 데이터 검증 등록이 없어 읽기 검사만 남으므로, 읽은 값을 거절하는 자리는 `validateRead` 를 쓴다.
+         *          칸 타입은 @p registry 에서 찾는다.
          * @return 이번에 적힌 결과 수
          */
-        static uint32 validateObject( const TypeInfo& type, const void* pInstance, ValidationContext& context );
+        static uint32 validateObject( const TypeInfo& type, const void* pInstance, ValidationContext& context, const TypeRegistry& registry );
         /**
          * @brief 읽기 검사(`REFLECT( ReadValidate )`)만 돌립니다 — 값으로 든 구조체 · 그 시퀀스 원소까지 내려가고 기반부터. 배포와 개발 구성이 같은 답을 낸다.
          * @details 세이브 · 네트워크에서 읽은 값을 거절할지 정하는 자리가 쓴다(`FightingMatch::serializeState`, 스키마 결합형 읽기 끝은 스키마가 같은 함수를 부른다).
          *          결과를 값으로 돌려준다. 문맥을 받아 채우게 하면 부르는 쪽이 반환을 버리고 `hasError` 를 따로 묻는 꼴이 퍼지고, 검사는 끝에 문맥의 범위를 비우므로 부르는 쪽 문맥에 바로 돌릴 수도 없다.
          *          읽기 검사가 없는 타입(`hasReadValidator`)은 걷지 않고 빈 결과다.
          */
-        [[nodiscard]] static ValidationContext validateRead( const TypeInfo& type, const void* pInstance );
+        [[nodiscard]] static ValidationContext validateRead( const TypeInfo& type, const void* pInstance, const TypeRegistry& registry );
         /**
          * @brief 이 타입(기반 · 값으로 든 구조체 포함)에 검증 함수가 하나라도 있으면 true 입니다. 없으면 `validateObject` 를 부를 까닭이 없다.
          * @details 형식에 묶인 검사(읽기 검사 · 이름 칸)는 `TypeInfo` 의 판정 비트로 본다. 등록 · 해제가 바뀐 타입과 자손만 다시 구한다(`TypeRegistry::relinkAffectedLocked` → `TypeInfo::computeDerivedFlags`).
          *          데이터 검증 등록은 형식 등록 뒤(개발 모듈 적재)에 붙어 비트에 넣지 못하므로 부를 때 사슬과 값 멤버 타입을 내려가며 찾는다. 등록이 없는 구성(배포)은 목록이 비어 바로 끝난다.
          */
-        static bool hasValidator( const TypeInfo& type );
+        static bool hasValidator( const TypeInfo& type, const TypeRegistry& registry );
         /** @brief 위 판정을 지금 구합니다(캐시하지 않는다). 칸 타입을 재귀로 따라가므로 칸 타입의 상속 목록이 지어져 있어야 한다. 칸 타입은 @p resolver 로 찾는다(레지스트리 잠금 안에서도 부른다). */
         static bool computeHasValidator( const TypeInfo& type, const TypeResolver& resolver );
         /** @brief 읽기 검사(값으로 든 구조체 포함)가 하나라도 있는지를 지금 구합니다(캐시하지 않는다, `computeHasValidator` 와 같은 조건). 캐시한 판정은 `TypeInfo::hasReadValidator` 다. */

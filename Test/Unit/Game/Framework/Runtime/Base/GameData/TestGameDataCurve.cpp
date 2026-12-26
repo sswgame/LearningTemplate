@@ -37,4 +37,14 @@ SW_TEST_CASE( GameDataCurveTest, KeyAttributesComeFromFloatCurveKey )
     SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( brokenContext, "XMLFields.UnknownField" ), uint32{ 1 } );
 }
 
+/** @brief [GameDataCurveTest] 곡선 원소의 속성은 오류다 — 키를 `<Curve>` 에 바로 적은 표가 곡선 없이 읽히지 않는다 */
+SW_TEST_CASE( GameDataCurveTest, CurveElementTakesNoAttributes )
+{
+    XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"(<Curve time="0" scale="0.5"/>)" ) );
+    FloatCurve        curve;
+    ValidationContext context;
+    SW_EXPECT_FALSE( GameDataXML::readFloatCurveElement( document.getRoot( "Curve" ), 0.0f, curve, context ) );
+}
+
 SW_TEST_FILE_END()

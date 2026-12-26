@@ -82,8 +82,11 @@ namespace sw::editor
         virtual void drawValidationDetail() {}
 
         /** @brief 툴바 Revert. 마지막으로 저장한 글로 되돌린다. 되돌리기 기록은 남아 Undo 가 편집을 되살린다(디스크를 다시 읽는 문서 되돌리기와 다르다). */
-        void               revertToSavedText();
-        void               drawDocumentContent() final;
+        void revertToSavedText();
+        void drawDocumentContent() final;
+        /** @brief 문서 글은 카탈로그 원문이다. 편집 단계는 문서가 자기 기록으로 올리고, 이 글은 자동 저장 사본 · 옮긴 문서의 편집 · 되돌리기 왕복 점검이 쓴다. */
+        string             captureDocumentText() const final;
+        [[nodiscard]] bool applyDocumentText( string_view text ) final;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) final;
 
     private:

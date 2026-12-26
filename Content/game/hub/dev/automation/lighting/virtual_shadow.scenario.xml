@@ -4,7 +4,7 @@
   ① 켜면 페이지가 풀에 오르고(Render.VirtualShadowPages), 카메라 · 씬이 서 있으면 다시 그리지 않는다(Render.VirtualShadowPagesDrawn 0).
   ② 켠 그림과 끈 그림은 그림자 가장자리만 다르다 — 페이지가 비어 정적 그림자가 빠지면 크게 다르다.
   ③ 정적 기둥을 옮기면 페이지를 다시 그려 그림자가 따라간다(옮긴 뒤의 켬 · 끔이 가장자리만 다르고, 옮기기 전과는 다르다).
-  무대 maps/lighting/shadow_test_static(바닥 · 기둥 정적, 상자는 움직이는 메시). bindless 번호로 페이지를 읽지 않는 백엔드(DX11 · OpenGL · WebGPU)는 켜지 않아 건너뛴다.
+  무대 maps/lighting/shadow_test_static(바닥 · 기둥 정적, 상자는 움직이는 메시). 풀은 엔진 텍스처 칸 VirtualShadowPool 로 걸려 데스크톱 네 백엔드가 모두 돈다. 단계 텍스처 한도가 16 인 WebGPU 만 켜지 않아 건너뛴다.
   실행: ctest -R Scenario.game.testbed.virtual_shadow
 -->
 <Scenario name="game.lighting.virtual_shadow" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -16,7 +16,7 @@
 	<Launch variable="gv_shadowMapResolution" value="2048"/>
 	<Launch variable="gv_shadowFilter" value="0"/>
 	<Launch variable="gv_virtualShadowMap" value="true"/>
-	<SkipUnless watch="RHI.NativeBindless" reason="this backend samples textures by slot - the virtual shadow page pool is read by bindless index"/>
+	<SkipUnless watch="RHI.VirtualShadowPool" reason="this backend has too few textures per stage to read the virtual shadow page pool"/>
 	<WaitRenderStable/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Render.VirtualShadowPages" atLeast="1" timeoutFrames="120"/>

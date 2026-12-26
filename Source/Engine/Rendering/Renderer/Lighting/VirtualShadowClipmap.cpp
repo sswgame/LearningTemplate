@@ -484,7 +484,7 @@ namespace sw
         return true;
     }
 
-    void VirtualShadowClipmap::appendElements( uint32 poolTextureIndex, vector<GPULight>& inoutList ) const
+    void VirtualShadowClipmap::appendElements( vector<GPULight>& inoutList ) const
     {
         using Internal = VirtualShadowClipmapInternal;
         // 머리 원소 둘: 빛 축 · 상수, 레벨 창.
@@ -495,8 +495,7 @@ namespace sw
         header._params         = float4{ static_cast<float32>( kBorderTexels ) / static_cast<float32>( kPageTexels ),
                                          static_cast<float32>( kInnerTexels ) / static_cast<float32>( kPageTexels ), 1.0f / static_cast<float32>( kPoolPages ),
                                          1.0f / static_cast<float32>( kPoolResolution ) };
-        // 풀 번호는 머티리얼 데이터의 텍스처 번호처럼 데이터에 싣는다(2^24 미만이라 실수로도 정확하다). 네이티브 bindless 백엔드만 읽는다.
-        header._extra = float4{ Internal::kDepthBiasTexels, Internal::kNormalOffsetTexels, static_cast<float32>( kInnerTexels ), static_cast<float32>( poolTextureIndex ) };
+        header._extra          = float4{ Internal::kDepthBiasTexels, Internal::kNormalOffsetTexels, static_cast<float32>( kInnerTexels ), 0.0f };
         inoutList.push_back( header );
 
         array<float4, kLevelCount> arrWindow{};

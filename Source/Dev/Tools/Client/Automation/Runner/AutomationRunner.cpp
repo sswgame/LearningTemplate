@@ -384,8 +384,9 @@ namespace sw
     bool AutomationRunner::bringToForeground()
     {
 #if defined( SW_PLATFORM_WINDOWS )
-        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
-        const HWND           hwnd    = pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        const HWND                       hwnd        = pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
         if ( hwnd == nullptr )
             return false;
         // 최소화된 창도 전경(활성)일 수 있다 — 그때는 클라이언트가 없어 커서를 가둘 수 없으므로 먼저 복원한다.
@@ -487,7 +488,8 @@ namespace sw
             _virtualInput = input.attachVirtualInput( _inputScript, _scenario.getInputMode() );
             // 배타 시나리오는 무인 실행이다. 사람이 같은 PC 에서 마우스를 움직여도 에디터 UI 까지 결과가 바뀌지 않게 장치 이벤트를 창 메시지 단계에서 버린다.
             input.setOSDeviceInputBlocked( _scenario.getInputMode() == VirtualInputMode::Exclusive );
-            GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+            const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+            GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
             if ( pWindow != nullptr )
                 (void)pWindow->requestInputFocus(); // 청하지 않는 창 시스템(Windows · Wayland · 웹)은 OS 가 초점을 맡는다
             SW_LOG_INFO_ID( "Automation.StartedAfterFrame", "[Scenario] %# started after %# frame(s)", _scenario.getName().c_str(), _run._waitFrameCount );
@@ -936,7 +938,8 @@ namespace sw
     string AutomationRunner::findBackendName()
     {
         // 창이 없는 호스트는 디바이스를 만들지 않아 `gv_rhiBackend` 가 설정 기본값일 뿐이다 — 그때는 적지 않는다.
-        if ( MainWindowSubsystem::findMainWindow() == nullptr )
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        if ( pWindowHost == nullptr || pWindowHost->findWindow() == nullptr )
             return string{};
         return string{ RHI::getBackendTypeName( gv_rhiBackend ) };
     }

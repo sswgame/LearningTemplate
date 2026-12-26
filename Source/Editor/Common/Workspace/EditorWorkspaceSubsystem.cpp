@@ -315,6 +315,11 @@ namespace sw::editor
         _openPanelRequestQueue.push( EditorPanelOpenRequest{ string{}, kind } );
     }
 
+    void EditorWorkspaceSubsystem::requestOpenPanelForDocument( string_view assetPath )
+    {
+        _openPanelRequestQueue.push( EditorPanelOpenRequest{ string{}, EditorAssetType{}, SW_FALSE, string{ assetPath } } );
+    }
+
     bool EditorWorkspaceSubsystem::takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outListRequest )
     {
         return _openPanelRequestQueue.takeAll( outListRequest );

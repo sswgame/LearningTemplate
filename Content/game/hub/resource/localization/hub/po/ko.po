@@ -38,6 +38,12 @@ msgctxt "A cloth with a red mark lies under the stairs."
 msgid "A cloth with a red mark lies under the stairs."
 msgstr "계단 밑에 붉은 자국이 묻은 천이 놓여 있다."
 
+#. Context: tutorial.hint._text
+#: game/maps/wild_west/prairie.scene.xml
+msgctxt "A letter from the traveler you fed: the debt is paid."
+msgid "A letter from the traveler you fed: the debt is paid."
+msgstr "밥을 나눠 준 나그네의 편지: 빚을 갚았습니다."
+
 #. Context: Dialogue evidence description
 #: game/dialogue/court/bell.dialogue.xml
 msgctxt "A reel of the fair, shot from the square."
@@ -554,6 +560,18 @@ msgctxt "Dirt"
 msgid "Dirt"
 msgstr "흙"
 
+#. Context: PhoneContact._name
+#: game/maps/survival_horde/survival_horde.scene.xml
+msgctxt "Dispatch"
+msgid "Dispatch"
+msgstr "상황실"
+
+#. Context: tutorial.hint._text
+#: game/maps/survival_horde/survival_horde.scene.xml
+msgctxt "Dispatch: stay inside until the power is back."
+msgid "Dispatch: stay inside until the power is back."
+msgstr "상황실: 전기가 돌아올 때까지 안에 계십시오."
+
 #. Context: Dialogue line
 #: game/dialogue/shooter_3d/mirror_talk.dialogue.xml
 msgctxt "Do the horns suit me?"
@@ -1036,6 +1054,12 @@ msgstr "숫돌 바퀴"
 msgctxt "Guard"
 msgid "Guard"
 msgstr "가드"
+
+#. Context: JRPGChatLineDef._line
+#: game/maps/classic_jrpg/trail.scene.xml
+msgctxt "Guard: The stag is down. The moths will not wait."
+msgid "Guard: The stag is down. The moths will not wait."
+msgstr "경비: 수사슴이 쓰러졌다. 나방은 기다려 주지 않아."
 
 #. Context: TextWidget._text
 #: game/ui/classic_jrpg/hud.ui.xml
@@ -1615,6 +1639,12 @@ msgstr "예리한 칼날"
 msgctxt "Keep pressing"
 msgid "Keep pressing"
 msgstr "계속 추궁한다"
+
+#. Context: JRPGFieldNPCDef._line
+#: game/maps/classic_jrpg/trail.scene.xml
+msgctxt "Keeper: Take these coins, the lantern oil is paid for."
+msgid "Keeper: Take these coins, the lantern oil is paid for."
+msgstr "등지기: 이 돈을 가져가게. 등불 기름값은 치렀네."
 
 #. Context: TextWidget._text
 #: game/ui/ghost_hunt/hud.ui.xml
@@ -2378,6 +2408,12 @@ msgctxt "Score"
 msgid "Score"
 msgstr "점수"
 
+#. Context: tutorial.hint._text
+#: game/maps/wild_west/prairie.scene.xml
+msgctxt "Scout the place and hire help first."
+msgid "Scout the place and hire help first."
+msgstr "먼저 그곳을 정찰하고 도울 사람을 구하십시오."
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Scrap Metal"
@@ -2413,6 +2449,12 @@ msgstr "착석"
 msgctxt "Seconds to start"
 msgid "Seconds to start"
 msgstr "출발까지(초)"
+
+#. Context: JRPGFieldNPCDef._line
+#: game/maps/classic_jrpg/trail.scene.xml
+msgctxt "Sentry: Well fought. The road is yours."
+msgid "Sentry: Well fought. The road is yours."
+msgstr "보초: 잘 싸웠다. 이제 지나가도 좋다."
 
 #. Context: TextWidget._text
 #: game/ui/restaurant_sim/hud.ui.xml
@@ -2921,6 +2963,12 @@ msgctxt "The print on the rope is the clockmaker's right thumb."
 msgid "The print on the rope is the clockmaker's right thumb."
 msgstr "밧줄의 지문은 시계공의 오른손 엄지다."
 
+#. Context: tutorial.hint._text
+#: game/maps/wild_west/prairie.scene.xml
+msgctxt "The quiet way worked."
+msgid "The quiet way worked."
+msgstr "조용한 방법이 통했습니다."
+
 #. Context: Dialogue evidence description
 #: game/dialogue/court/bell.dialogue.xml
 msgctxt "The reagent stays dark: the mark is red clock oil, not blood."
@@ -3215,6 +3263,12 @@ msgstr "심지술사"
 msgctxt "Wick Robe"
 msgid "Wick Robe"
 msgstr "심지 옷"
+
+#. Context: JRPGChatLineDef._line
+#: game/maps/classic_jrpg/trail.scene.xml
+msgctxt "Wick: Keep the lantern lit, and I will keep the fire."
+msgid "Wick: Keep the lantern lit, and I will keep the fire."
+msgstr "심지: 등불을 꺼뜨리지 마. 불은 내가 지킬게."
 
 #. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml

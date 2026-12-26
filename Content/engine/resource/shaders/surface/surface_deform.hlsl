@@ -12,6 +12,7 @@
  * 날씨(전역 값 g_MaterialGlobalWeather · g_MaterialGlobalRain — 파라미터 묶음 engine/materials/nature/weather.matparams.xml 의 Weather · Rain): 땅은 날씨 젖음과 젖은 발자국(층의 젖음 채널) 중 큰 쪽만큼 젖고,
  * 노이즈 웅덩이와 꺼진 자리(발자국 · 바퀴 자국 — 깊이 × 날씨 젖음)에 물이 고이며, 웅덩이에 비 세기만큼 빗방울 링이 돈다(함수 묶음 material_functions.hlsli).
  */
+#define SW_EXTRA_ENGINE_TEXTURE_COUNT 1 // 표면 변형 층
 #include "lighting/lighting.hlsli"
 #include "surface/surface_deform_layer.hlsli"
 

@@ -1534,9 +1534,14 @@ namespace sw
 
     void FrameRenderer::prepareVirtualShadow( const RenderFramePacket& packet )
     {
-        // 페이지는 컬링 뷰의 간접 인자로 그리고 셰이더는 bindless 번호로 읽는다 — 둘이 없는 백엔드는 끈다(캐스케이드만 쓴다).
-        const bool bSupported = _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling() && _passExecutor.getFramePassRecorder().usesGPUGeneratedCommands();
-        const bool bEnabled   = bSupported && _state._settings._bVirtualShadowMap != SW_FALSE;
+        // 페이지는 컬링 뷰의 간접 인자로 그리고 조명 셰이더가 풀을 읽는다 — 하나라도 안 되면 끈다(캐스케이드만 쓴다).
+        const bool bPoolUnreadable = _pDevice != nullptr && FrameVirtualShadow::isSupported( _pDevice->getBackendType() ) == false;
+        const bool bSupported      = _pDevice != nullptr && bPoolUnreadable == false && _passExecutor.getFramePassRecorder().usesGPUGeneratedCommands();
+        const bool bRequested      = _state._settings._bVirtualShadowMap != SW_FALSE;
+        const bool bEnabled        = bSupported && bRequested;
+        // GPU 컬링은 PSO 가 준비될 때까지 잠깐 꺼져 있을 수 있어 백엔드가 못 하는 것만 알린다.
+        if ( bRequested && bPoolUnreadable )
+            SW_LOG_WARNING_ONCE_ID( "FrameRenderer.VirtualShadowUnsupported", "gv_virtualShadowMap 을 켰지만 이 백엔드는 단계 텍스처 한도가 모자라 페이지 풀을 읽지 못합니다. 방향광 그림자는 캐스케이드만 그립니다" );
 
         // 지난 프레임 깊이의 타일 — 고운 레벨의 페이지를 보이는 곳으로 거른다. 입력이 사는 동안 잡는다.
         const shared_ptr<const OcclusionTileSnapshot> pDepthTiles = _passExecutor.getOcclusionSnapshot();

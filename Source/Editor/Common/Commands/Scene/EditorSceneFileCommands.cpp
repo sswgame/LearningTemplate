@@ -92,7 +92,8 @@ namespace sw::editor
                 else if ( action == EditorPendingSceneAction::Quit )
                 {
                     // 선택(②): 창 호스트는 헤드리스 실행에 없다. 닫을 창이 없으면 종료 요청도 할 일이 없다.
-                    GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+                    const MainWindowSubsystem* const pWindowHost = editor::findSubsystem<MainWindowSubsystem>();
+                    GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
                     if ( pWindow != nullptr )
                         pWindow->forceClose();
                 }
@@ -240,7 +241,8 @@ namespace sw::editor
     void EditorSceneFileCommands::requestExit()
     {
         // 선택(②): 창 호스트는 헤드리스 실행에 없다. 닫을 창이 없으면 할 일이 없다.
-        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+        const MainWindowSubsystem* const pWindowHost = editor::findSubsystem<MainWindowSubsystem>();
+        GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pWindow != nullptr )
             (void)pWindow->tryBeginClose(); // 닫기를 거절해도(저장 확인 중) 여기서 할 일이 없다
     }

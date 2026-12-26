@@ -1,0 +1,21 @@
+<LocalizationProject name="sidescrollconquest" sourceCulture="en">
+	<!-- 키트 Genre/Strategy/SideScrollConquest 의 에디터 확장 글 — 확장 모듈이 실행 중에 붙인다(SW_LOCALIZATION_PROJECT). 엔진 키는 의존 프로젝트에서 빌려 쓴다. -->
+	<cultures>
+		<item>ko</item>
+		<item>ja</item>
+	</cultures>
+	<stagedCultures>
+		<item>ko</item>
+		<item>ja</item>
+	</stagedCultures>
+	<stringTables>
+		<item>side_scroll_conquest.strings.xml</item>
+	</stringTables>
+	<codeRoots>
+		<item>Source/Game/Framework/Kits/Genre/Strategy/SideScrollConquest/Editor</item>
+	</codeRoots>
+	<dependencies>
+		<item>guid:b29adbb3a89cf7dce07cdd2d4213515c</item> <!-- engine/localization/engine.locproject.xml -->
+		<item>guid:469ac742b52a41209da4721f60423066</item> <!-- editor/localization/plugins/common/common.locproject.xml -->
+	</dependencies>
+</LocalizationProject>
