@@ -149,7 +149,7 @@ class FrameBarrierTest(unittest.TestCase):
             second.done()
             if frame == 0:
                 self.assertTrue(first.released() and second.released())
-        self.assertEqual(2 * _FRAME / 1e9, barrier.clock())
+        self.assertTrue(wait_until(lambda: barrier.clock() == 2 * _FRAME / 1e9, 5))   # 마지막 보고는 `go` 가 없어 조정자가 읽었는지 시각으로 안다
         self.assertFalse(first.released(_HELD_SECONDS) or second.released(_HELD_SECONDS))
         barrier.clear_limit()
         self.assertTrue(first.released() and second.released())
