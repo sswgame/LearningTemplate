@@ -45,7 +45,7 @@ namespace sw::editor
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "EditorSourceControlSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorSourceControlSubsystem", MemoryTag::Editor );
         /** @brief @p repositoryRoot 를 작업 폴더로 씁니다. 비어 있으면 공급자를 확인하지 않습니다. */
         explicit EditorSourceControlSubsystem( string_view repositoryRoot );
         ~EditorSourceControlSubsystem() override;

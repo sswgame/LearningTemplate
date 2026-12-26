@@ -15,7 +15,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "HashedStringPool" );
+        SW_SUBSYSTEM_NAME( "HashedStringPool", MemoryTag::EngineMisc );
 
         HashedStringPoolSubsystem();
         /** @brief 세웠으면 풀을 내립니다. */

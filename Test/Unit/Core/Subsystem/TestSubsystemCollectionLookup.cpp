@@ -44,7 +44,7 @@ namespace
             if ( _pDestroyed != nullptr )
                 *_pDestroyed = true;
         }
-        SW_SUBSYSTEM_NAME( "ScopeProbe" );
+        SW_SUBSYSTEM_NAME( "ScopeProbe", MemoryTag::EngineMisc );
         int32               getValue() const override { return 7; }
 
     private:
@@ -59,7 +59,7 @@ namespace
 
         uint32 _queuedCount{ 0 };
 
-        SW_SUBSYSTEM_NAME( "ScopeInstance" );
+        SW_SUBSYSTEM_NAME( "ScopeInstance", MemoryTag::EngineMisc );
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override
         {
             if ( boundary == GameInstanceBoundary::Ended )
@@ -72,7 +72,7 @@ namespace
     class ScopeHalfInstanceSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ScopeHalfInstance" );
+        SW_SUBSYSTEM_NAME( "ScopeHalfInstance", MemoryTag::EngineMisc );
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override { (void)boundary; }
     };
 
@@ -80,7 +80,7 @@ namespace
     class ScopeUndeclaredInstanceSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ScopeUndeclaredInstance" );
+        SW_SUBSYSTEM_NAME( "ScopeUndeclaredInstance", MemoryTag::EngineMisc );
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override { (void)boundary; }
         const utf8*         findGameInstanceStateName() const override { return nullptr; }
     };
@@ -95,14 +95,14 @@ namespace
     class ScopeUndeclaredDerivedSubsystem final : public ScopeRequiredBaseSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ScopeUndeclaredDerived" );
+        SW_SUBSYSTEM_NAME( "ScopeUndeclaredDerived", MemoryTag::EngineMisc );
     };
     class ScopeDeclaredDerivedSubsystem final : public ScopeRequiredBaseSubsystem
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
 
-        SW_SUBSYSTEM_NAME( "ScopeDeclaredDerived" );
+        SW_SUBSYSTEM_NAME( "ScopeDeclaredDerived", MemoryTag::EngineMisc );
     };
 
     // 등록 줄의 수명 검사(`SW_ENGINE_SUBSYSTEM` · `SW_MODULE_SUBSYSTEM` 의 static_assert)가 보는 판정이다. 등록 줄은 수명을 적지 않고 형식의 키 선언에서 읽는다.
@@ -127,6 +127,16 @@ namespace
     static_assert( kSubsystemSimulationStateMissing<ScopeDeclaredDerivedSubsystem> == false );
     static_assert( kSubsystemSimulationStateDeclared<ScopeDeclaredDerivedSubsystem> );
 
+    /** @brief 형식 @p T 가 할당 용도 상수를 가졌는지입니다. */
+    template <typename T, typename = void>
+    constexpr bool kStatesMemoryTag = false;
+    template <typename T>
+    constexpr bool kStatesMemoryTag<T, std::void_t<decltype( T::kSubsystemMemoryTag )>> = true;
+    // 기반은 기본 용도를 주지 않는다. 주면 용도를 적지 않은 형식이 컴파일되어 EngineMisc 로 센다.
+    static_assert( kStatesMemoryTag<Subsystem> == false );
+    static_assert( kStatesMemoryTag<ScopeRequiredBaseSubsystem> == false );
+    static_assert( kStatesMemoryTag<ScopeDeclaredDerivedSubsystem> );
+
     /** @brief 인터페이스를 상속하지 않고 멤버로 든 서브시스템입니다(`publishPart`). */
     class ScopePartOwnerSubsystem final : public Subsystem
     {
@@ -138,7 +148,7 @@ namespace
             int32 getValue() const override { return 9; }
         };
 
-        SW_SUBSYSTEM_NAME( "ScopePartOwner" );
+        SW_SUBSYSTEM_NAME( "ScopePartOwner", MemoryTag::EngineMisc );
         Part&               getPart() { return _part; }
 
     private:
@@ -155,7 +165,7 @@ namespace
     class ScopeCatalogOwnerSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ScopeCatalogOwner" );
+        SW_SUBSYSTEM_NAME( "ScopeCatalogOwner", MemoryTag::EngineMisc );
         ScopeCatalog&       getCatalog() { return _catalog; }
 
     private:
@@ -170,6 +180,8 @@ namespace
     class ScopeLookupSubsystem final : public Subsystem
     {
     public:
+        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
+
         ScopeLookupSubsystem( const SubsystemCollection& scope, const utf8* pName, vector<const utf8*> listDependency, bool* pShutDown )
             : _scope{ scope }
             , _pName{ pName }
@@ -197,7 +209,7 @@ namespace
     class ScopeRelaySubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ScopeRelay" );
+        SW_SUBSYSTEM_NAME( "ScopeRelay", MemoryTag::EngineMisc );
         span<const utf8* const> getSubsystemDependencies() const override
         {
             static constexpr const utf8* kArrDependency[] = { "ScopeProbe" };
@@ -461,7 +473,7 @@ namespace
     public:
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;
 
-        SW_SUBSYSTEM_NAME( "HostModuleProbe" );
+        SW_SUBSYSTEM_NAME( "HostModuleProbe", MemoryTag::EngineMisc );
     };
 
     /** @brief 호스트 모듈에 보인다고 선언한, 서브시스템이 아닌 멤버 형식입니다. */

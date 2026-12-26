@@ -66,7 +66,7 @@ namespace sw
     public:
         REFLECT_BODY( DevOnly );
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "TickBatchRegistrySubsystem" );
+        SW_SUBSYSTEM_NAME( "TickBatchRegistrySubsystem", MemoryTag::Scene );
 
         /** @brief 타입의 `StaticType` 입니다. 주소가 모듈 재적재로 바뀔 수 있어 조회할 때마다 부릅니다. */
         using StaticTypeFunction = const TypeInfo* ( * )();

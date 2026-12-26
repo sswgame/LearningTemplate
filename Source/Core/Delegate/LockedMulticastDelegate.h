@@ -52,12 +52,14 @@ namespace sw
         {
             uint64         _id;        ///< 구독 번호. 목록에 넣기 전에 출처 잠금 안에서 정한다
             delegate_type  _delegate;  ///< 부를 델리게이트
+            MemoryTag      _memoryTag; ///< 구독한 때의 할당 태그. 부르는 동안 건다(`resolveSubscriberMemoryTag`)
             atomic<uint32> _callCount; ///< 지금 이 리스너를 부르는 중인 방송 수. 풀림 표시를 보기 전에 올린다
             atomic<bool>   _bReleased; ///< 풀렸다. 사본에 남아 있어도 방송이 부르지 않는다
 
             explicit Listener( delegate_type&& newDelegate )
                 : _id{ 0 }
                 , _delegate{ std::move( newDelegate ) }
+                , _memoryTag{ Memory::getCurrentMemoryTag() }
                 , _callCount{ 0 }
                 , _bReleased{ false }
             {
@@ -127,7 +129,10 @@ namespace sw
                 // 수를 올린 뒤에 풀림 표시를 본다. 해제는 표시를 세운 뒤에 수를 본다 — 둘 가운데 하나는 반드시 상대를 본다.
                 listener._callCount.fetch_add( 1, std::memory_order_seq_cst );
                 if ( listener._bReleased.load( std::memory_order_seq_cst ) == false )
+                {
+                    const ScopedMemoryTag memoryScope{ resolveSubscriberMemoryTag( listener._memoryTag ) };
                     listener._delegate( args... );
+                }
                 const bool bLastCall = listener._callCount.fetch_sub( 1, std::memory_order_seq_cst ) == 1;
                 if ( bLastCall && listener._bReleased.load( std::memory_order_seq_cst ) )
                     Futex::wakeAll( listener._callCount ); // 풀린 리스너만 깨운다 — 평소 방송에는 시스템 콜이 없다

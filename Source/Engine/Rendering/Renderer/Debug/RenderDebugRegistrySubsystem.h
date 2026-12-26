@@ -105,8 +105,7 @@ namespace sw
     class SW_API RenderDebugRegistrySubsystem : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "RenderDebugRegistrySubsystem" );
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
+        SW_SUBSYSTEM_NAME( "RenderDebugRegistrySubsystem", MemoryTag::RenderCPU );
         /** @brief HUD 가 통계를 한 번 원하면 렌더러가 이만큼의 프레임 동안 센다(HUD 는 4 Hz 로 다시 원한다). */
         static constexpr uint32 kStatsWantedFrames = 60;
 

@@ -607,11 +607,10 @@ namespace sw
 
         bool start() override
         {
-            const MemoryTag memoryTag = Memory::getCurrentMemoryTag();
             _listThread.reserve( _threadCount );
             for ( uint32 index = 0; index < _threadCount; ++index )
             {
-                _listThread.emplace_back( FoundationThreadAccess::getKey(), "IO", &ThreadPoolAsyncFileIOBackend::runWorker, this, memoryTag );
+                _listThread.emplace_back( FoundationThreadAccess::getKey(), "IO", &ThreadPoolAsyncFileIOBackend::runWorker, this );
             }
             return true;
         }
@@ -632,9 +631,8 @@ namespace sw
 
     private:
         /** @brief 큐가 멈출 때까지 꺼내 읽습니다. */
-        void runWorker( MemoryTag memoryTag )
+        void runWorker()
         {
-            const ScopedMemoryTag threadMemoryTag{ memoryTag };
             while ( true )
             {
                 const shared_ptr<AsyncReadRequest> pRequest = _pQueue->waitPop();

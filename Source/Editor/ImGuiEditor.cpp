@@ -471,20 +471,20 @@ namespace sw::editor
         using Start    = DelegateSubsystem::StartDelegate;
         using Stop     = DelegateSubsystem::StopDelegate;
         const span<const utf8* const> listNone{};
-        _startup.add( make_unique<DelegateSubsystem>( Internal::kEditorDataStage, listNone, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeEditorData, this ),
-                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownEditorData, this ), listNone, MemoryTag::Editor ) );
-        _startup.add( make_unique<DelegateSubsystem>( Internal::kImGuiContextStage, Internal::kArrImGuiContextDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeImGuiContext, this ),
-                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownImGuiContext, this ), listNone, MemoryTag::Editor ) );
-        _startup.add( make_unique<DelegateSubsystem>( Internal::kPlatformBackendStage, Internal::kArrPlatformBackendDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializePlatformBackend, this ),
-                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownPlatformBackend, this ), listNone, MemoryTag::Editor ) );
-        _startup.add( make_unique<DelegateSubsystem>( Internal::kRendererBackendStage, Internal::kArrRendererBackendDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeRendererBackend, this ),
-                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownRendererBackend, this ), listNone, MemoryTag::Editor ) );
-        _startup.add( make_unique<DelegateSubsystem>( Internal::kEditorScopeStage, Internal::kArrEditorScopeDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeEditorScope, this ),
-                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownEditorScope, this ), listNone, MemoryTag::Editor ) );
+        _startup.add( make_unique<DelegateSubsystem>( Internal::kEditorDataStage, MemoryTag::Editor, listNone, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeEditorData, this ),
+                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownEditorData, this ) ) );
+        _startup.add( make_unique<DelegateSubsystem>( Internal::kImGuiContextStage, MemoryTag::Editor, Internal::kArrImGuiContextDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeImGuiContext, this ),
+                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownImGuiContext, this ) ) );
+        _startup.add( make_unique<DelegateSubsystem>( Internal::kPlatformBackendStage, MemoryTag::Editor, Internal::kArrPlatformBackendDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializePlatformBackend, this ),
+                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownPlatformBackend, this ) ) );
+        _startup.add( make_unique<DelegateSubsystem>( Internal::kRendererBackendStage, MemoryTag::Editor, Internal::kArrRendererBackendDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeRendererBackend, this ),
+                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownRendererBackend, this ) ) );
+        _startup.add( make_unique<DelegateSubsystem>( Internal::kEditorScopeStage, MemoryTag::Editor, Internal::kArrEditorScopeDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeEditorScope, this ),
+                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownEditorScope, this ) ) );
         if ( _pWindow != nullptr )
         {
-            _startup.add( make_unique<DelegateSubsystem>( Internal::kWindowCloseQueryStage, Internal::kArrWindowCloseQueryDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeWindowCloseQuery, this ),
-                                                          SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownWindowCloseQuery, this ), listNone, MemoryTag::Editor ) );
+            _startup.add( make_unique<DelegateSubsystem>( Internal::kWindowCloseQueryStage, MemoryTag::Editor, Internal::kArrWindowCloseQueryDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeWindowCloseQuery, this ),
+                                                          SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownWindowCloseQuery, this ) ) );
         }
         SubsystemTimingReport::enableTiming( _startup ); // 종료 요약 줄(`ImGuiEditor.ShutdownMs`) — 백엔드 교체 · 리로드의 에디터 몫
         if ( _startup.initializeAll( EngineSubsystemHost::kClient ) == false )

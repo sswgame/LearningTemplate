@@ -396,8 +396,7 @@ namespace sw
     class SW_DEV_ENGINE_API DevCommandRegistrySubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        SW_SUBSYSTEM_NAME( "DevCommandRegistrySubsystem" );
+        SW_SUBSYSTEM_NAME( "DevCommandRegistrySubsystem", MemoryTag::EngineMisc );
 
         DevCommandRegistrySubsystem();
 

@@ -100,7 +100,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. 초기화 · 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)만 컬렉션이 정한다. */
-        SW_SUBSYSTEM_NAME( "FrameProfilerSubsystem" );
+        SW_SUBSYSTEM_NAME( "FrameProfilerSubsystem", MemoryTag::EngineMisc );
 
         /** @brief 구간 쪽(page) 하나의 구간 수를 정하는 비트 수입니다. 구간은 쪽 단위로 처음 쓸 때 힙에 올라와 쓰지 않은 구간의 히스토그램(구간당 2 KB)은 메모리를 먹지 않습니다. */
         static constexpr uint32 kScopePageBit = 7;

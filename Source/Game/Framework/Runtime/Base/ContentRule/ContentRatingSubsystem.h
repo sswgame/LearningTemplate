@@ -38,7 +38,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 기기 설정(리플레이 · 세이브 밖)
-        SW_SUBSYSTEM_NAME( "ContentRatingSubsystem" );
+        SW_SUBSYSTEM_NAME( "ContentRatingSubsystem", MemoryTag::Game );
 
         ContentRatingSubsystem( LocalStoreSubsystem& localStore, const GameSettings& settings );
         ~ContentRatingSubsystem() override;

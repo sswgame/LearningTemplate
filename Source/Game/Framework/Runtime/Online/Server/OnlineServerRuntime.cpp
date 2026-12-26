@@ -124,6 +124,8 @@ namespace sw
         class OnlineServerKitSubsystem final : public Subsystem
         {
         public:
+            static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Game;
+
             OnlineServerKitSubsystem( unique_ptr<IOnlineServerKit> kit, const utf8* pName, const OnlineServerKitEntry& entry, vector<const utf8*> listDependency,
                                       OnlineServerKitContext& context, optional<Error>& startupError )
                 : _kit{ std::move( kit ) }
@@ -308,7 +310,7 @@ namespace sw
                 parts._cache->shutdown();
         }
 
-        SW_SUBSYSTEM_NAME( OnlineServerKitName::kBase );
+        SW_SUBSYSTEM_NAME( OnlineServerKitName::kBase, MemoryTag::Game );
 
     private:
         OnlineServerRuntime&     _runtime;

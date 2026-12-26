@@ -92,7 +92,7 @@ namespace sw
         _depth       = depth;
         _bIsWatching = true;
 
-        _workerThread = sw::thread( DevToolsThreadAccess::getKey(), "FileWatcher", &WindowsFileWatcher::workerThreadMain, this, Memory::getCurrentMemoryTag() );
+        _workerThread = sw::thread( DevToolsThreadAccess::getKey(), "FileWatcher", &WindowsFileWatcher::workerThreadMain, this );
 
         SW_LOG_INFO_ID( "WindowsFileWatcher.StartedWatchingDirectory", "Started watching directory: %#", folderPath.str() );
         return true;
@@ -122,10 +122,8 @@ namespace sw
         _completionPort.reset();
     }
 
-    void WindowsFileWatcher::workerThreadMain( MemoryTag memoryTag )
+    void WindowsFileWatcher::workerThreadMain()
     {
-        // 이 스레드의 할당은 감시를 시작한 쪽의 용도로 센다.
-        const ScopedMemoryTag threadMemoryTag{ memoryTag };
         // 64 KB 를 넘기면 네트워크 폴더에서 ERROR_INVALID_PARAMETER 로 실패한다(ReadDirectoryChangesW 문서). 넘쳐도 감시 창구가 스냅숏과 디스크를 견줘 되찾으므로 키우지 않는다.
         constexpr DWORD bufferSize = 64 * 1024;
         vector<uint8>   buffer( bufferSize );

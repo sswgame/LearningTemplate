@@ -59,8 +59,7 @@ namespace sw::engine_registration_test
     class OrderedSubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
-        SW_SUBSYSTEM_NAME( findOrderedName( TID ) );
+        SW_SUBSYSTEM_NAME( findOrderedName( TID ), MemoryTag::EngineMisc );
     };
     using Alpha   = OrderedSubsystem<0>;
     using Bravo   = OrderedSubsystem<1>;
@@ -73,9 +72,8 @@ namespace sw::engine_registration_test
     class ClientOnlySubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag         kSubsystemMemoryTag = MemoryTag::EngineMisc;
         static constexpr SubsystemHostMask kSubsystemHost      = EngineSubsystemHost::kClient;
-        SW_SUBSYSTEM_NAME( "ClientOnly" );
+        SW_SUBSYSTEM_NAME( "ClientOnly", MemoryTag::EngineMisc );
 
         SubsystemHostMask getSubsystemHost() const override { return kSubsystemHost; }
     };

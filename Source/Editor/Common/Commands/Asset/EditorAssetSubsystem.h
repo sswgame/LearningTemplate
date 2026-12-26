@@ -51,7 +51,7 @@ namespace sw::editor
     class EditorAssetSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorAssetSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorAssetSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
 
         EditorExplorerRecord& getExplorerRecord() { return _explorerRecord; }

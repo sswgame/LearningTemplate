@@ -122,7 +122,7 @@ namespace sw
         const InputTriggerEvaluator& getTriggerRules() const;
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "Input" );
+        SW_SUBSYSTEM_NAME( "Input", MemoryTag::EngineMisc );
         /** @brief 초기화하고 엔진 설정의 정책(`EngineConfig::_bBackgroundGamepadInput`)을 겁니다. 서버는 이벤트가 오지 않는 장치 목록이다. */
         SubsystemInitResult initializeSubsystem() override;
         /** @brief 창이 배경일 때도 패드를 폴링할지 정합니다(`EngineConfig::_bBackgroundGamepadInput`). 끄면 포커스가 없는 동안 패드 장치를 폴링하지 않는다. */

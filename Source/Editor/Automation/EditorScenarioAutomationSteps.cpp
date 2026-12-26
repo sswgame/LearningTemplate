@@ -57,7 +57,7 @@ namespace sw::editor
         class EditorSelfTestStepSubsystem final : public EditorSubsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "EditorSelfTestStepSubsystem" );
+            SW_SUBSYSTEM_NAME( "EditorSelfTestStepSubsystem", MemoryTag::Editor );
             static constexpr int32 kSubsystemOrder = 9510; ///< 자체 테스트 세션(9500) 뒤
 
             const AutomationStep* _pRequestedStep{ nullptr };                                  ///< 실행을 청한 단계(빌림 — 시나리오가 단계를 든다)

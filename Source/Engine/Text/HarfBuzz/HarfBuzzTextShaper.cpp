@@ -8,7 +8,7 @@
     #include "Engine/Text/HarfBuzz/ComplexTextShaperUtil.h"
     #include "Engine/Text/IFontRasterizer.h"
 
-    #include <hb.h>
+    #include <hb.h> // 할당을 바꾸는 길이 빌드 매크로(`hb_malloc_impl`)뿐이라 vcpkg 바이너리는 CRT 힙을 쓴다(https://github.com/harfbuzz/harfbuzz/blob/15.1.0/src/hb.hh)
 
 namespace sw
 {

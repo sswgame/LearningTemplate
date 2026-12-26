@@ -45,7 +45,7 @@ namespace sw
             [[nodiscard]] expected<void> startService( const ServerServiceContext& context ) override;
             void                         stopService() override;
             bool                         isServiceRunning() const override { return _bRunning == SW_TRUE; }
-            void                         update( UnixMilliseconds now ) override;
+            void                         update( const ScopedMemoryTag& memoryScope, UnixMilliseconds now ) override;
             int32                        getConnectionCount() const override { return _runtime.getConnectionCount(); }
             int32                        getOpenJobCount() const override { return _runtime.getOpenJobCount(); }
             void                         beginShutdown( const ServerShutdownNotification& notification ) override { _runtime.beginShutdown( notification ); }
@@ -77,7 +77,7 @@ namespace sw
         class OnlineServerSubsystem final : public Subsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "OnlineServer" );
+            SW_SUBSYSTEM_NAME( "OnlineServer", MemoryTag::Game );
 
             /** @brief 서버가 멈추기 전에 이 모듈이 내려가는 길에서도 빌린 문맥을 놓는다. 이미 멈췄으면 아무것도 하지 않는다. */
             void              stopSubsystem() override { _service.stopService(); }
@@ -159,7 +159,7 @@ namespace sw
         _bRestartAfterReload = SW_TRUE;
     }
 
-    void OnlineServerService::update( UnixMilliseconds now )
+    void OnlineServerService::update( const ScopedMemoryTag& /*memoryScope*/, UnixMilliseconds now )
     {
         if ( _bRestartAfterReload == SW_TRUE )
         {

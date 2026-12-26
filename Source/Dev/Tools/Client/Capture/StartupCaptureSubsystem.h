@@ -32,9 +32,8 @@ namespace sw
     class SW_DEV_TOOLS_API StartupCaptureSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "StartupCapture" );
-        static constexpr MemoryTag                 kSubsystemMemoryTag = MemoryTag::RenderCPU;
-        static constexpr SubsystemModuleVisibility kModuleVisibility   = SubsystemModuleVisibility::HostModules; ///< 에디터 UI 사진이 시작 인자 사진 장부에 알린다(`EditorUICaptureSubsystem`)
+        SW_SUBSYSTEM_NAME( "StartupCapture", MemoryTag::RenderCPU );
+        static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터 UI 사진이 시작 인자 사진 장부에 알린다(`EditorUICaptureSubsystem`)
 
         StartupCaptureSubsystem();
         ~StartupCaptureSubsystem() override;

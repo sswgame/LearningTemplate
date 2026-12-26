@@ -49,7 +49,7 @@ namespace sw::editor
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "ComponentInspectorSubsystem" );
+        SW_SUBSYSTEM_NAME( "ComponentInspectorSubsystem", MemoryTag::Editor );
         ComponentInspectorSubsystem();
         ~ComponentInspectorSubsystem() override;
 

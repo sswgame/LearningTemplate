@@ -41,7 +41,7 @@ namespace sw
 
         // Subsystem — 화면 스택에 의존한다. 종료는 브리지를 놓는다(창이 먼저 사라지는 호스트는 그 전에 `setBridge( nullptr )` 를 부른다).
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "UIAccessibility" );
+        SW_SUBSYSTEM_NAME( "UIAccessibility", MemoryTag::UI );
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
         span<const utf8* const> getSubsystemDependencies() const override;

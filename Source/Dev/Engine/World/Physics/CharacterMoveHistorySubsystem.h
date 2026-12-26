@@ -37,7 +37,7 @@ namespace sw
 
         static constexpr uint32                   kCapacity        = 8;                                        ///< 캐릭터마다 남기는 스텝 수
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 기록
-        SW_SUBSYSTEM_NAME( "CharacterMoveHistorySubsystem" );
+        SW_SUBSYSTEM_NAME( "CharacterMoveHistorySubsystem", MemoryTag::Physics );
 
         CharacterMoveHistorySubsystem();
 

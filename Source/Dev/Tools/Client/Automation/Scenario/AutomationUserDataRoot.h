@@ -83,7 +83,7 @@ namespace sw
     class SW_DEV_TOOLS_API AutomationUserDataSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "AutomationUserDataSubsystem" );
+        SW_SUBSYSTEM_NAME( "AutomationUserDataSubsystem", MemoryTag::EngineMisc );
 
         SubsystemInitResult initializeSubsystem() override;
 

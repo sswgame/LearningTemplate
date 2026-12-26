@@ -113,8 +113,6 @@ namespace sw
         virtual void contributeParticles( ISceneParticleSink& /*sink*/ ) const {}
         // 씬에 하나뿐인 환경 상태(하늘 · 안개 · 표면 변형)는 여기 없다 — 환경 층의 칸 하나가 든다(`SceneEnvironmentSubsystem`, 먼저 맡은 서브시스템이 이기던 순회를 지웠다).
 
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Scene;
-
     protected:
         ISceneSubsystem()                                    = default;
         ISceneSubsystem( const ISceneSubsystem& )            = delete;

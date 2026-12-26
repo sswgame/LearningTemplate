@@ -170,7 +170,7 @@ namespace sw
         {
         public:
             static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 구운 메시 캐시는 외형 데이터에서 다시 짓는다
-            SW_SUBSYSTEM_NAME( "AppearanceBakedMeshSubsystem" );
+            SW_SUBSYSTEM_NAME( "AppearanceBakedMeshSubsystem", MemoryTag::Game );
 
             using EntryMap = LRUCache<uint64, AppearanceMeshPartInternal::BakedEntry>;
 

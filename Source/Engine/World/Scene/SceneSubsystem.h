@@ -121,8 +121,7 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 활성 씬은 스냅숏 복원이 다시 세운다
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "Scene" );
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Scene;
+        SW_SUBSYSTEM_NAME( "Scene", MemoryTag::Scene );
         /**
          * @brief 빈 매니저로 만듭니다. 엔진 서비스 묶음은 바인딩된 표에서 한 번 읽어 둡니다(`SceneEngineSubsystems::makeFromBoundEngine`).
          * @details 서비스 저장소는 표를 묶기 전에 이것을 만든다 — 그래서 `initializeSubsystem` 이 묶인 뒤의 표를 다시 읽습니다.

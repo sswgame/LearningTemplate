@@ -21,7 +21,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 2D 그림자 가림막은 그리기 전용이다.
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        SW_SUBSYSTEM_NAME( "Scene2DOccluderProviderSubsystem" );
+        SW_SUBSYSTEM_NAME( "Scene2DOccluderProviderSubsystem", MemoryTag::RenderCPU );
 
         explicit Scene2DOccluderProviderSubsystem( GameObjectManager& manager );
 

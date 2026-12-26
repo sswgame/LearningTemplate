@@ -31,7 +31,7 @@ namespace sw::editor
     {
     public:
         REFLECT_BODY( DevOnly );
-        SW_SUBSYSTEM_NAME( "AdminToolSubsystem" );
+        SW_SUBSYSTEM_NAME( "AdminToolSubsystem", MemoryTag::Editor );
 
         /** @brief 감사 열람이 한 번에 가져오는 줄 수입니다. */
         static constexpr int32 kAuditRequestCount = 20;

@@ -22,7 +22,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "CrashHandler" );
+        SW_SUBSYSTEM_NAME( "CrashHandler", MemoryTag::EngineMisc );
 
         /** @brief @p pCommandLine 은 같은 범위의 것이다(이것보다 먼저 선다). nullptr 이면 크래시 보고 프로세스를 판정하지 않는다(도구). */
         explicit CrashHandlerSubsystem( const CommandLineSubsystem* pCommandLine );

@@ -40,7 +40,7 @@ namespace sw::editor
     class SW_EDITOR_API ObjectClipboardSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ObjectClipboardSubsystem" );
+        SW_SUBSYSTEM_NAME( "ObjectClipboardSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override { clear(); }
         /** @brief 앞선 인스턴스가 맡긴 버퍼를 되찾습니다. */
         SubsystemInitResult initializeSubsystem() override;

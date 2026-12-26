@@ -38,8 +38,7 @@ namespace sw
     class SW_DEV_TOOLS_API OverdrawMeasureSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "OverdrawMeasure" );
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
+        SW_SUBSYSTEM_NAME( "OverdrawMeasure", MemoryTag::RenderCPU );
 
         OverdrawMeasureSubsystem();
         ~OverdrawMeasureSubsystem() override                                   = default;

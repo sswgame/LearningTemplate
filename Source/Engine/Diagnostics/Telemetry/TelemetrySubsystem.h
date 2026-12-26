@@ -100,7 +100,7 @@ namespace sw
 
         // Subsystem — 기동 단계 `Telemetry`. 스키마가 틀려도 기동은 멈추지 않는다(스키마에 없는 사건은 기록되지 않을 뿐이다).
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "Telemetry" );
+        SW_SUBSYSTEM_NAME( "Telemetry", MemoryTag::EngineMisc );
 
         TelemetrySubsystem();
         ~TelemetrySubsystem() override;

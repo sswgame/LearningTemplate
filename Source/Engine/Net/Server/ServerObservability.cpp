@@ -151,7 +151,7 @@ namespace sw
         _loadWindowBusyNanoseconds = 0;
     }
 
-    void ServerObservability::recordTick( Duration tickTime, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, MonotonicNanoseconds now )
+    void ServerObservability::recordTick( const ScopedMemoryTag& /*memoryScope*/, Duration tickTime, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, MonotonicNanoseconds now )
     {
         _pTickHistogram->observe( tickTime.toSeconds() );
         _healthRegistry->markTick( now );
@@ -179,7 +179,7 @@ namespace sw
         _pDroppedTickCounter->add( dropped );
     }
 
-    void ServerObservability::markAlive( MonotonicNanoseconds now )
+    void ServerObservability::markAlive( const ScopedMemoryTag& /*memoryScope*/, MonotonicNanoseconds now )
     {
         _healthRegistry->markTick( now );
     }
@@ -230,7 +230,7 @@ namespace sw
         }
     }
 
-    void ServerObservability::updateEverySecond( MonotonicNanoseconds now, int32 connectionCount )
+    void ServerObservability::updateEverySecond( const ScopedMemoryTag& /*memoryScope*/, MonotonicNanoseconds now, int32 connectionCount )
     {
         if ( now < _nextProcessSample )
             return;

@@ -77,7 +77,7 @@ namespace sw
         _policy._unixStart  = unixStart;
     }
 
-    bool DeterministicRunSubsystem::advanceFrameClock()
+    bool DeterministicRunSubsystem::advanceFrameClock( const ScopedMemoryTag& /*memoryScope*/ )
     {
         const Duration delta = _policy.getFixedFrameDelta();
         if ( delta <= Duration::zero() )

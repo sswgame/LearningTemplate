@@ -909,6 +909,7 @@ namespace sw
 
     void InputSubsystem::endFrame()
     {
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         for ( unique_ptr<IInputDevice>& pDev : _listDevice )
         {
             if ( pDev != nullptr )
