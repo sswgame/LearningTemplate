@@ -24,6 +24,7 @@
 	<WaitUntil watch="Metroidvania.PlayerX" atLeast="28.6" timeoutFrames="180"/>
 	<Release slot="Key.D"/>
 	<WaitUntil watch="Metroidvania.EnemyStartup" atLeast="0.1" timeoutFrames="300"/>
+	<Expect watch="Object.X" target="GalleryMoth" atMost="33"/> <!-- 모습(메시)도 배치 자리 34.5 에서 걸어왔다 -->
 	<Action name="Metroidvania.Attack"/>
 	<WaitUntil watch="Metroidvania.EnemyHealth" atMost="50" timeoutFrames="30"/>
 	<WaitUntil watch="Metroidvania.AttackReady" equals="1" timeoutFrames="60"/>
