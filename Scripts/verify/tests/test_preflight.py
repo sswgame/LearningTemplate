@@ -261,7 +261,7 @@ class StageTest(PreflightTest):
         for job, want in (
             (LintJob(), ["py -3 -m Scripts lint --all"]),
             (ServerUnitJob(), [f"build/Ninja-Release-Server/Bin/Server.exe --test -unattended --test-report={(self.root / ServerUnitJob.report).as_posix()}"]),
-            (ExtensionTestsJob(), ["py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold"]),
+            (ExtensionTestsJob(), ["py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold Tools/asset-guid"]),
             (ShaderWarmJob(), ["build/Ninja-Release/Bin/App.exe --cook-shaders -shader-request-dir=build/Ninja-Release/Testing/ShaderRequests -unattended "
                                 "-log-file=build/Ninja-Release/Testing/Logs/ShaderWarm.log"]),
             (ShippingBuildJob(), [line for preset in ("Ninja-Shipping", "Ninja-Release-Server", "Ninja-Shipping-Server") for line in (f"cmake --preset {preset}", f"cmake --build --preset {preset} -- -k 0")]
@@ -808,7 +808,7 @@ class RunTest(PreflightTest):
         shell = self.shell(skipped=passed, start="cpu", no_linux=True)
         self.assertEqual(self.run_all(shell), 0)
         cpu_calls = [line for line in self.commands(shell) if any(word in line for word in ("Server.exe", "vscode-extension", "--cook-shaders"))]
-        self.assertEqual(cpu_calls, ["py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold"])
+        self.assertEqual(cpu_calls, ["py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold Tools/asset-guid"])
         for record in passed:
             self.assertIn(f"{record}: 건너뜀(통과 기록이 이 커밋을 덮는다)", shell.list_line)
         self.assertIn(f"py -3 -m Scripts verify-history pass cpu {SHA}", shell.list_call)
