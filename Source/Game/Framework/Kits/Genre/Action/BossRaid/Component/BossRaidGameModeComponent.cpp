@@ -373,10 +373,9 @@ namespace sw
             getSoundQueue().queueEvent( _counterSound );
         if ( _encounter.getStaggerCount() > staggerCount )
             getSoundQueue().queueEvent( _staggerSound );
-        if ( stage == before )
-            return;
-        if ( stage == BossRaidPhase::Gimmick )
+        if ( stage != before && stage == BossRaidPhase::Gimmick )
             getSoundQueue().queueEvent( _gimmickSound );
+        // 걸음 밖에서(개발 명령) 끝난 관문도 여기서 끝낸다. 끝난 판은 `updateMatch` 가 다시 돌지 않는다
         if ( stage == BossRaidPhase::Cleared || stage == BossRaidPhase::Wiped )
         {
             SW_LOG_INFO_ID( "BossRaid.Result", "[BossRaid] %#", findResultLine().c_str() );

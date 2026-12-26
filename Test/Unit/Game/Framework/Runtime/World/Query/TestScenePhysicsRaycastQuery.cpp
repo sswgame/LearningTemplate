@@ -45,6 +45,7 @@ SW_TEST_CASE( ScenePhysicsRaycastQueryTest, DebrisDoesNotBlockLineOfSight )
     const float3                   walledEye{ 0.0f, 0.0f, 10.0f };
     SW_EXPECT_TRUE( query.hasLineOfSight( openEye, float3{ 6.0f, 0.0f, 0.0f }, 0, targetID ) );
     SW_EXPECT_FALSE( query.hasLineOfSight( walledEye, float3{ 6.0f, 0.0f, 10.0f }, 0, hiddenID ) );
+    SW_EXPECT_TRUE( query.hasLineOfSight( float3{ 0.0f, 3.0f, 10.0f }, float3{ 3.0f, 0.5f, 10.0f }, 0, 0 ) ); // 벽 윗면에 선 대상은 그 윗면이 가리지 않는다
 
     WorldRayHit hit;
     SW_REQUIRE_TRUE( query.raycast( openEye, float3{ 6.0f, 0.0f, 0.0f }, 0, hit ) );

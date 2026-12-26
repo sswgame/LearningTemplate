@@ -87,9 +87,8 @@ namespace sw
                 startTrial();
             return;
         }
-        const RuinTrialPhase before       = _encounter.getPhase();
-        const float32        bossHealth   = _encounter.getBossHealth().getHealth();
-        const float32        playerHealth = _encounter.getPlayerHealth().getHealth();
+        const float32 bossHealth   = _encounter.getBossHealth().getHealth();
+        const float32 playerHealth = _encounter.getPlayerHealth().getHealth();
         _encounter.update( frameTime, isAutoPlayOn() ? _encounter.makeBotCommand() : _command );
         // 누름은 한 걸음에만 쓴다(이동 · 가드 유지는 다음 입력까지 유지)
         const float2 move    = _command._move;
@@ -103,7 +102,7 @@ namespace sw
         if ( _encounter.getPlayerHealth().getHealth() < playerHealth )
             getSoundQueue().queueEvent( _hurtSound );
         const RuinTrialPhase phase = _encounter.getPhase();
-        if ( phase == before || phase == RuinTrialPhase::Explore )
+        if ( phase == RuinTrialPhase::Explore ) // 걸음 밖에서(개발 명령 · 바깥 피해) 끝난 판도 여기서 끝낸다. 끝난 판은 이 함수가 다시 돌지 않는다
             return;
         SW_LOG_INFO_ID( "RuinTrial.Result", "[RuinTrial] 단계 %# · 재 %# · 죽음 %#", static_cast<int32>( phase ), _encounter.getAsh(), _encounter.getStats()._deaths );
         finishMatch( phase == RuinTrialPhase::Cleared ? MatchResult::Win : MatchResult::Lose );

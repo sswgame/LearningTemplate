@@ -349,6 +349,14 @@ namespace sw
     bool AsymmetricHorrorGameModeComponent::freezeSurvivorBots( float32 on )
     {
         _bSurvivorBotsFrozen = on != 0.0f ? SW_TRUE : SW_FALSE;
+        if ( _bSurvivorBotsFrozen == SW_FALSE || _match.has_value() == false )
+            return true;
+        // 하던 수리 · 치료에서도 손을 떼야 멈춘 것이다. 걸음만 멈추면 붙잡은 발전기가 계속 돈다.
+        for ( int32 survivor = 0; survivor < _match->getSurvivorCount(); ++survivor )
+        {
+            if ( isHuman( survivor ) == false )
+                _match->stopActivity( survivor );
+        }
         return true;
     }
 
