@@ -754,7 +754,7 @@ namespace sw::editor
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "MoveAssetCount",
                                                      TextArgumentList()
-                                                         .addInteger( "assetCount", static_cast<int64>( plan._listMove.size() ) )
+                                                         .addInteger( "assetCount", static_cast<int64>( plan._assetCount ) )
                                                          .addText( "destination", EditorPaths::getAssetPaths().toAssetID( _model.getMoveRequestFolderPath() ).c_str() ) )
                                         .c_str() );
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "MoveFixesReferrers", TextArgumentList().addInteger( "referrerCount", static_cast<int64>( plan._listReferrerID.size() ) ) ).c_str() );

@@ -701,6 +701,8 @@ namespace sw::editor
             }
             normalized._oldID = oldID;
             normalized._newID = newID;
+            if ( AssetMeta::isSidecarPath( oldID ) == false )
+                ++outPlan._assetCount;
             outPlan._listMove.push_back( std::move( normalized ) );
         }
         // 고치는 규칙은 커밋 전 검사 · move-asset · 참조 검사와 같은 칸 목록이다 — 글을 찾아 바꾸지 않고 경로 칸의 값만 바꾼다. 목록이 없으면 옮기지 않는다(고치지 못한 참조를 남기지 않게).
@@ -889,13 +891,13 @@ namespace sw::editor
             }
             pWorkspace->notifyAssetsMoved( event );
         }
-        if ( outPlan._listMove.size() == 1 )
+        if ( outPlan._assetCount == 1 )
         {
             SW_LOG_INFO_ID( "Asset.Moved", "Moved '%#' to '%#' and fixed %# referencing file(s)", outPlan._listMove.front()._oldID, outPlan._listMove.front()._newID, outPlan._fixedFileCount );
         }
         else
         {
-            SW_LOG_INFO_ID( "Asset.MovedSet", "Moved %# asset(s) (first '%#' to '%#') and fixed %# referencing file(s)", outPlan._listMove.size(), outPlan._listMove.front()._oldID,
+            SW_LOG_INFO_ID( "Asset.MovedSet", "Moved %# asset(s) (first '%#' to '%#') and fixed %# referencing file(s)", outPlan._assetCount, outPlan._listMove.front()._oldID,
                             outPlan._listMove.front()._newID, outPlan._fixedFileCount );
         }
         return true;

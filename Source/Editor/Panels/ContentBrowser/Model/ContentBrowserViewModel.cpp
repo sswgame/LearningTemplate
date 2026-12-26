@@ -70,12 +70,8 @@ namespace sw::editor
             {
                 case ContentBrowserRequestKind::Reveal:
                 {
-                    // 임포트 산출물은 원본 아래 하위 에셋으로 보인다 — 원본 폴더를 연다(`revealAsset`)
-                    const string assetID = editor::getSubsystem<AssetPaths>().toAssetID( request._absolutePath );
-                    if ( findOwnerSourceFile( assetID ).empty() == false && revealAsset( assetID ) )
-                        break;
-                    openFolder( request._absolutePath.getParent() );
-                    selectAssetPath( request._absolutePath );
+                    // 폴더 목록은 다음 프레임에 온다. 목록에서 찾아 고르지 않고 경로로 고른다(`revealAsset`). 그 사이 파일이 지워졌으면 보일 것이 없다
+                    (void)revealAsset( editor::getSubsystem<AssetPaths>().toAssetID( request._absolutePath ) );
                     break;
                 }
                 case ContentBrowserRequestKind::OpenFolder:

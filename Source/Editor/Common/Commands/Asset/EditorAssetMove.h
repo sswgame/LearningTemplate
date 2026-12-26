@@ -35,6 +35,7 @@ namespace sw::editor
         vector<string>          _listUnfixedReferrer; ///< 경로 칸 밖에서 옮기는 에셋을 적은 파일 — 하나라도 있으면 옮기지 않는다
         vector<string>          _listOutsideDomain;   ///< 묶음 밖 참조 파일의 도메인, 설정 · CMake 파일이면 그 경로
         string                  _failure;             ///< 옮길 수 없거나 지면 그 이유. 비었으면 계획대로 된다
+        uint32                  _assetCount{ 0 };     ///< 옮기는 에셋 수. 함께 가는 곁 `.meta` 는 세지 않는다
         uint32                  _fixedFileCount{ 0 }; ///< 적용한 뒤 글을 고친 파일 수
     };
 } // namespace sw::editor
