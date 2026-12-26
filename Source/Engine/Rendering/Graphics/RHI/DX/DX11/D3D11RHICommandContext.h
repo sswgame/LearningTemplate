@@ -122,7 +122,7 @@ namespace sw
         void flushShaderSlots( RHIBindPoint point );
         /** @brief t 슬롯 하나를 그래픽스 스테이지에 겁니다(nullptr 이면 뗀다). 버퍼 칸은 VS · PS · HS · DS, 텍스처 칸은 PS 와 정점 쪽이 읽는 칸만 VS · HS · DS 다. */
         void setGraphicsShaderResource( uint32 slot, ID3D11ShaderResourceView* pSRV );
-        /** @brief u 슬롯 하나를 픽셀 단계에 겁니다(nullptr 이면 뗀다). */
+        /** @brief u 슬롯 하나를 그래픽스 단계(OM)에 겁니다(nullptr 이면 뗀다). 메시지 링은 기능 수준 11_1 이상이면 렌더 타깃 칸 뒤의 레지스터에 겁니다(`shaderslot::kGPUMessageUAVBehindTargets`). */
         void setGraphicsUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV );
         /**
          * @brief u 슬롯 하나를 컴퓨트 단계에 겁니다(nullptr 이면 뗀다). @p buffer 는 그 UAV 의 버퍼(텍스처 UAV 면 0)입니다.

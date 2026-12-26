@@ -70,6 +70,7 @@ namespace sw
          *          RT 0 개 + 뎁스 테스트면 뎁스 전용이라 픽셀 스테이지가 없고(경로가 있어도), RT 수는 뎁스 전용이면 0
          *          아니면 1 이상으로 정규화합니다.
          *          셰이더 메시지 define(`kGPUMessagesDefine`)만은 @p capabilities 의 `_bVertexPipelineShaderWrites` 가 거짓이면 픽셀 스테이지에만 남는다.
+         *          참인 D3D11 장치면 링의 레지스터를 렌더 타깃 뒤로 옮기는 define(`kGPUMessagesBehindTargetsDefine`)이 함께 붙는다.
          */
         static RHIGraphicsShaderRequest resolveGraphics( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities );
 

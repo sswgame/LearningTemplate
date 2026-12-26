@@ -117,7 +117,12 @@ static GPUMessageChecks GPUMessageChecks::start( GPUMessageContext context )
 
 #if defined( SW_GPU_MESSAGES_ENABLED )
 
+    // DX11 11_1 장치의 그래픽스 단계에만 붙는다(`RHIShaderRequest::resolveGraphics`). 까닭은 binding_slots.hlsli 3 절.
+    #if defined( SW_GPU_MESSAGES_BEHIND_TARGETS )
+SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_GPUMessageRW, SW_SLOT_GPU_MESSAGE_UAV_BEHIND_TARGETS );
+    #else
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_GPUMessageRW, SW_SLOT_GPU_MESSAGE_UAV );
+    #endif
 
 struct GPUMessage
 {

@@ -598,6 +598,10 @@ SW_TEST_CASE( ShaderBindingValidatorTest, MessageSlotOnDirectX )
         SW_EXPECT_EQUAL( 0u, Util::validateOne( format, "g_TestRw", "UAV", 0, shaderslot::kComputeTextureUAV0 - 1 ) );
         SW_EXPECT_EQUAL( 0u, Util::validateOne( format, "g_TestBuf", "StructuredBuffer", 0, messageSlot ) ); // t7 은 다른 이름공간이다
     }
+    // 렌더 타깃 뒤의 레지스터는 DX11 만 링의 자리다
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( RHIBackend::DirectX11, shaderslot::resname::kGPUMessageRing, "UAV", 0, shaderslot::kGPUMessageUAVBehindTargets ) );
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX11, "g_TestRw", "UAV", 0, shaderslot::kGPUMessageUAVBehindTargets ) );
+    SW_EXPECT_TRUE( Util::validateOne( RHIBackend::DirectX12, shaderslot::resname::kGPUMessageRing, "UAV", 0, shaderslot::kGPUMessageUAVBehindTargets ) > 0u );
 }
 
 /**

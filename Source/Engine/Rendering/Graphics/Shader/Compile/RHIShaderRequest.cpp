@@ -141,6 +141,11 @@ namespace sw
                 (void)VectorUtil::removeIf( pStage->_listDefine, []( const ShaderMacroDefine& define )
                 { return define._name == kGPUMessagesDefine; } );
             }
+            // 이 능력이 참인 D3D11 장치(11_1 이상)는 UAV 도 64 칸이다. 거는 쪽(`D3D11RHICommandContext::setGraphicsUnorderedAccess`)이 같은 장치 질의로 같은 레지스터를 고른다.
+            const bool bBehindTargets = targetFormat == RHIBackend::DirectX11 && capabilities._bVertexPipelineShaderWrites != SW_FALSE &&
+                                        VectorUtil::findBy<&ShaderMacroDefine::_name>( pStage->_listDefine, string_view( kGPUMessagesDefine ) ) != nullptr;
+            if ( bBehindTargets )
+                pStage->_listDefine.push_back( ShaderMacroDefine::parse( kGPUMessagesBehindTargetsDefine ) );
         }
         return request;
     }

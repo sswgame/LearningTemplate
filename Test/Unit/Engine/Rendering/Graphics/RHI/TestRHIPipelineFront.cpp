@@ -153,6 +153,43 @@ SW_TEST_CASE( RHIPipelineFrontTest, MessageDefineStaysOnlyWhereTheDeviceCanWrite
         const bool               bExpected = index >= webGPUCount || shader._stage == ShaderStage::Pixel;
         SW_EXPECT_EQUAL( bExpected, VectorUtil::findBy<&ShaderMacroDefine::_name>( shader._listDefine, string_view( kGPUMessagesDefine ) ) != nullptr );
         SW_EXPECT_TRUE( VectorUtil::findBy<&ShaderMacroDefine::_name>( shader._listDefine, string_view( "SW_FORWARD" ) ) != nullptr );
+        SW_EXPECT_TRUE( VectorUtil::findBy<&ShaderMacroDefine::_name>( shader._listDefine, string_view( kGPUMessagesBehindTargetsDefine ) ) == nullptr );
+    }
+}
+
+/**
+ * @brief [RHIPipelineFrontTest] D3D11 의 메시지 링은 기능 수준 11_1 이상이면 모든 그래픽스 단계에서 렌더 타깃 뒤의 레지스터로 가고, 11_0 이나 메시지 없는 변형이면 그대로다
+ * @details 변이: 옮기는 줄이 없으면 첫 표 줄이, 능력을 보지 않으면 11_0 줄이, 메시지 define 을 보지 않으면 마지막 줄이 진다.
+ */
+SW_TEST_CASE( RHIPipelineFrontTest, D3D11MessageRingMovesBehindRenderTargets )
+{
+    struct Row
+    {
+        uint8       _bFeatureLevel11_1;
+        const utf8* _pDefine;
+        bool        _bMoved;
+    };
+    const Row arrRow[] = {
+        { SW_TRUE, kGPUMessagesDefine,  true},
+        {SW_FALSE, kGPUMessagesDefine, false},
+        { SW_TRUE,       "SW_FORWARD", false},
+    };
+    RHIPipelineStateDesc desc;
+    desc._vertexShaderPath   = "engine/shaders/surface/forward_lit.hlsl";
+    desc._pixelShaderPath    = "engine/shaders/surface/forward_lit.hlsl";
+    desc._geometryEntryPoint = "GSMain";
+    for ( const Row& row : arrRow )
+    {
+        RHICapabilities capabilities              = RHIAvailability::getStaticCapabilities( RHIBackend::DirectX11 );
+        capabilities._bVertexPipelineShaderWrites = row._bFeatureLevel11_1;
+        desc._listShaderDefine                    = { row._pDefine };
+        vector<ShaderCompileDesc> listShader;
+        RHIShaderRequest::appendGraphicsStages( RHIBackend::DirectX11, capabilities, desc, listShader );
+        SW_REQUIRE_EQUAL( size_t( 3 ), listShader.size() );
+        for ( const ShaderCompileDesc& shader : listShader )
+        {
+            SW_EXPECT_EQUAL( row._bMoved, VectorUtil::findBy<&ShaderMacroDefine::_name>( shader._listDefine, string_view( kGPUMessagesBehindTargetsDefine ) ) != nullptr );
+        }
     }
 }
 

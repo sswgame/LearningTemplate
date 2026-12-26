@@ -641,7 +641,7 @@ namespace sw
             }
 
             /**
-             * @brief 쓰기 슬롯 u7 은 셰이더 메시지 링(g_GPUMessageRW) 전용이고, 그 링은 u7 에만 놓인다(컴퓨트 · 그래픽스 단계 모두). RW 텍스처 자리 u4..u6 에는 버퍼가 놓이지 않는다.
+             * @brief 쓰기 슬롯 u7 은 셰이더 메시지 링(g_GPUMessageRW) 전용이고, 그 링은 u7 에만 놓인다(컴퓨트 · 그래픽스 단계 모두. DX11 은 렌더 타깃 뒤의 u8 도 링의 자리다). RW 텍스처 자리 u4..u6 에는 버퍼가 놓이지 않는다.
              * @details SPIR-V 는 RW 구조버퍼도 StorageBuffer(읽기 구조버퍼와 같은 종류)로 보고하므로 종류로 거르면 Vulkan · GL 에서 이 검사가 돌지 않는다 — 스토리지 버퍼는 모두 본다.
              */
             void validateMessageSlot( const ShaderReflectedBinding& reflected )
@@ -654,10 +654,11 @@ namespace sw
                     return;
                 const uint32 bindOffset   = _targetFormat == RHIBackend::Vulkan ? shaderslot::vk::kUShift : ( _targetFormat == RHIBackend::OpenGL ? shaderslot::gl::kUAVBinding0 : 0u );
                 const bool   bMessageName = reflected._name == shaderslot::resname::kGPUMessageRing;
-                const bool   bMessageSlot = reflected._bindPoint == bindOffset + shaderslot::kGPUMessageUAV;
+                const bool   bMessageSlot = reflected._bindPoint == bindOffset + shaderslot::kGPUMessageUAV ||
+                                            ( _targetFormat == RHIBackend::DirectX11 && reflected._bindPoint == shaderslot::kGPUMessageUAVBehindTargets );
                 if ( bMessageName != bMessageSlot )
                 {
-                    report( reflected._name, "쓰기 슬롯 u7 은 셰이더 메시지 링(g_GPUMessageRW) 전용이고 그 링은 u7 에만 놓입니다" );
+                    report( reflected._name, "쓰기 슬롯 u7 은 셰이더 메시지 링(g_GPUMessageRW) 전용이고 그 링은 u7 에만 놓입니다(DX11 은 u8 도 링의 자리입니다)" );
                     return;
                 }
                 const bool bInUAVBand = bindOffset <= reflected._bindPoint && reflected._bindPoint < bindOffset + shaderslot::kComputeUAVSlotCount; // SPIR-V 의 읽기 버퍼는 띠 밖이다
