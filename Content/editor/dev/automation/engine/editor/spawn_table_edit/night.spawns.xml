@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시나리오 spawn_table_edit 의 표 — 가장 늦은 곡선 키가 80 초라 시간축은 100 초까지 보인다(칸 하나가 10 초). -->
+<SpawnTable budgetPerMinute="6" maxBudget="12">
+	<Entry id="grunt" cost="1"/>
+	<Entry id="brute" cost="3" minTime="40"/>
+	<Curve>
+		<Key time="0" value="1"/>
+		<Key time="80" value="2"/>
+	</Curve>
+</SpawnTable>

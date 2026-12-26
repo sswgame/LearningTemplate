@@ -194,6 +194,11 @@ namespace sw::editor
         void requestFloatPanelByID( string_view panelID );
         /** @brief 애셋 종류 @p kind 의 문서를 여는 도구 패널(`EditorPanel::getDocumentKind`)을 열기를 요청합니다. */
         void requestOpenDocumentPanel( const EditorAssetType& kind );
+        /**
+         * @brief 에셋 id @p assetPath 를 문서로 받는 패널을 열기를 요청합니다. 여러 패널이 한 종류(Data)를 나눠 받는 문서의 길이다 — 어느 패널인지는 셸이 고른다(`EditorPanelCollectionSubsystem::findPanelForDocument`).
+         * @details 받는 패널이 없으면 포커스만 남는다. 문서 자체는 작업 공간 포커스로 넘기므로 부르는 쪽이 `setFocusedAssetPath` 를 먼저 부른다.
+         */
+        void requestOpenPanelForDocument( string_view assetPath );
         /** @brief 쌓인 열기 요청을 요청한 순서대로 @p outListRequest 에 옮깁니다. 없으면 false 입니다(씬 파일 요청과 같은 꼴 — 한 프레임에 둘이 와도 앞 것이 사라지지 않는다). */
         [[nodiscard]] bool takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outListRequest );
 

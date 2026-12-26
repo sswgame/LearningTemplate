@@ -107,7 +107,7 @@ namespace sw
      * @code
      *     <SpawnTable budgetPerMinute="4" maxBudget="12" startBudget="0" refund="false">
      *         <Entry id="bracken" cost="3" weight="2" max="1" minTime="60" tags="Indoor"/>
-     *         <Curve time="0" scale="0.5"/><Curve time="600" scale="2"/></SpawnTable>
+     *         <Curve><Key time="0" value="0.5"/><Key time="600" value="2"/></Curve></SpawnTable>
      *     <SpawnTable pacing="Interval" minInterval="4" maxInterval="8" maxAlive="2"><Entry id="spring" weight="3"/></SpawnTable>
      * @endcode
      */

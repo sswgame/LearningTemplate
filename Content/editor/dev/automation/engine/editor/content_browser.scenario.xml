@@ -2,6 +2,7 @@
 <!--
   에디터 시나리오 — 콘텐츠 브라우저(A1): 게임 루트는 활성 게임이 싣는 팩(게임 팩 + 의존 팩, ContentPackList)이고 공용 팩은 세지 않는다.
   참조 역색인이 다 만들어지면 활성 팩의 crate_medium.mesh 를 오른쪽 클릭해 Find References 를 누르고, 그 메시를 쓰는 씬이 결과에 나오는지 본다.
+  데이터 파일(렌즈 플레어)을 두 번 누르면 그 종류의 전용 창이 열린다.
   CaptureEditorUI 의 PNG({out}/)는 결과 창까지 든 화면이다.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/content_browser.scenario.xml -unattended
 -->
@@ -12,6 +13,17 @@
 	<DevCommand line="panel.focus content_browser"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.ContentGameRootCount" atLeast="2"/>
+	<!-- 데이터 파일을 두 번 누르면 닫혀 있던 전용 창이 열리고 그 문서를 읽는다. 결함이면 고르기만 하고 창이 열리지 않아 요소 수가 나오지 않는다 -->
+	<DevCommand line="content.open dev/editor/automation/engine/editor/lens_flare_edit"/>
+	<EditorWaitStable/>
+	<EditorClick mark="contentBrowser.asset.pair.lensflare.xml" count="2"/>
+	<WaitUntil watch="Editor.LensFlareElementCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<CaptureEditorUI file="opened_lens_flare.png"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.close lens_flare"/>
+	<DevCommand line="panel.focus content_browser"/>
+	<EditorWaitStable/>
 	<!-- 역색인은 워커가 Resource/ 를 훑어 만든다 -->
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ReferenceIndexReady" equals="1" timeoutWall="60"/>
