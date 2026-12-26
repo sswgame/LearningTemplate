@@ -2340,9 +2340,6 @@ namespace sw
         // RenderPSOCache::findLayout() 의 뮤텍스 + 해시맵 조회를 매 드로우 반복하지 않게 한다.
         if ( context._lastLayoutPSO != pso )
             rememberLayout( context, pso, _psoManager.getCache().findLayout( pso ) );
-        const ShaderBindingLayout* pLayout = context._pLastLayout;
-        if ( pLayout == nullptr || pLayout->isEmpty() )
-            return true; // 걸 것이 없다(바인딩 없는 셰이더) — 그대로 그린다
 
         // 그리기마다 바뀌는 값은 루트/푸시 상수로 싣는다. 커맨드 리스트에 값이 그대로 들어가므로 드로우끼리 덮어쓸 수 없고 PassCB 는 패스당 하나면 된다.
         // 그림자 타일 원소 · 첫 슬롯은 비워 둔다. 타일을 묶어 그리는 묶음만 그 뒤에 덮는다(`drawBatchGroup`). 화면 회전 수는 미리 돌린 백버퍼에 쓰는 풀스크린 그리기만 0 이 아니다.
@@ -2354,6 +2351,10 @@ namespace sw
         root._surfaceQuarterTurns        = surfaceQuarterTurns;
         root._source                     = static_cast<uint32>( source._srv );
         context._pCmd->setGraphicsRootConstants( context._lastLayoutRootDwords, &root, 0 );
+
+        const ShaderBindingLayout* pLayout = context._pLastLayout;
+        if ( pLayout == nullptr || pLayout->isEmpty() )
+            return true; // 걸 것이 없다(버퍼 · 텍스처를 읽지 않는 셰이더. 풀스크린 정점은 그래도 루트의 화면 회전을 읽는다) — 그대로 그린다
 
         // 앞 드로우가 이미 올린 슬롯에 다른 값을 다시 쓰지 않는다 — GPU 가 나중에 읽는 DX12 · Vulkan 에서는 그 패스의 모든 드로우가 마지막 값을 본다
         // (데칼 여럿이 마지막 데칼의 상자로 그려졌다). 그리기마다 바뀌는 값은 모두 루트로 옮겼다. 여기서 새 슬롯을 받는 것은 한 패스 안에서 PassCB 배치가 다른
