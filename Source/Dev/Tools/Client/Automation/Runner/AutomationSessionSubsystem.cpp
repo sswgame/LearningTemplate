@@ -570,7 +570,7 @@ namespace sw
         // 시계를 붙잡지 않는다 — 붙잡으면 게임이 그동안 더 돌아 뒤 사진의 게임 시간이 렌더 지연에 따라 흔들린다.
         // 차례를 묻는 단계(렌더 정착 · 대기)도 비운 뒤에 본다 — 렌더 스레드가 올린 값이 늘 방금 제출한 패킷의 것이다(`AutomationRunner::needsRenderedFrame`).
         if ( _pEngineRenderer != nullptr && _pRunner->needsRenderedFrame() )
-            _pEngineRenderer->flushSubmittedPackets( ScopedMemoryTag{ MemoryTag::RenderCPU } );
+            _pEngineRenderer->flushSubmittedPackets();
         const AutomationResult result = _pRunner->onFrameEnd( *context._pInput );
         if ( result == AutomationResult::Running )
             return kEngineFrameRunning;

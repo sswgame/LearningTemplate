@@ -1292,7 +1292,7 @@ namespace sw
         state = State{};
     }
 
-    bool WaylandWindow::processMessages( const ScopedMemoryTag& /*memoryScope*/ )
+    bool WaylandWindow::processMessages()
     {
         State& state = *_pState;
         if ( state._pDisplay == nullptr )
@@ -1357,7 +1357,7 @@ namespace sw
         return _bShouldClose == SW_FALSE;
     }
 
-    void WaylandWindow::waitForMessages( const ScopedMemoryTag& /*memoryScope*/, uint32 timeoutMilliseconds )
+    void WaylandWindow::waitForMessages( uint32 timeoutMilliseconds )
     {
         State& state = *_pState;
         if ( state._pDisplay == nullptr )

@@ -37,10 +37,12 @@
 #include "Core/Process/Process.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Time/FrameClock.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
+#include "Engine/Base/EngineFrameHooks.h"
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
@@ -108,6 +110,8 @@ namespace sw
         [[nodiscard]] ProcessExitCode shutdown();
 
     private:
+        struct Loop; ///< 서버 루프의 단계 함수와 순서 표
+
         /** @brief 기동 단계 `ModuleLoadStage` 의 호스트 로더입니다. 서버 대상 모듈의 라이브러리를 로드하고 리로드 전 콜백을 겁니다(App::loadModuleLibraries 에 해당합니다). */
         [[nodiscard]] bool loadModuleLibraries();
         [[nodiscard]] bool loadServerConfig();
@@ -131,10 +135,9 @@ namespace sw
          */
         [[nodiscard]] bool collectPreviousCrashes();
         /** @brief 종료 요청이 처음 보였을 때 드레인(서버 운영 O3)을 시작합니다. `/readyz` 를 503 으로 바꾸고 접속이 빌 때까지의 기한을 정합니다. */
-        void beginDrain( const ScopedMemoryTag& memoryScope, ShutdownCause cause, MonotonicNanoseconds now );
+        void beginDrain( ShutdownCause cause, MonotonicNanoseconds now );
         /** @brief 드레인이 기다리는 것의 수입니다 — 서비스 연결 + 게임 UDP 접속(O3) + 키트의 진행 중인 일(`IServerService::getOpenJobCount`). 0 이면 조용히 내려갈 수 있다. */
         [[nodiscard]] int32 countDrainBlockers() const;
-        void                updateOnce( StepSeconds tickStep );
         /** @brief 콘솔 명령 한 줄(종료 낱말은 `StandardInputCommands` 가 먼저 거른다)을 이 스레드(게임 스레드)에서 처리합니다. */
         void executeCommand( string_view command );
         void logStatus() const;
@@ -195,6 +198,42 @@ namespace sw
         WriteMode                      _configMode;       ///< `--check-config` 면 `CheckOnly` — 설정을 읽고 검사한 뒤 서비스를 세우지 않고 끝낸다
         uint8                          _bReady   : 1;
         [[maybe_unused]] uint8         _reserved : 7;
+    };
+
+    /**
+     * @struct ServerApp::Loop
+     * @brief 서버 루프 한 바퀴가 도는 단계들과 바퀴를 넘겨 쥐는 값입니다. 순서와 할당의 용도는 `runPass` 의 단계 표가 말합니다(`FrameStep`).
+     */
+    struct ServerApp::Loop
+    {
+        using Step = FrameStep<Loop>;
+
+        ServerApp&           _server;
+        StepSeconds          _tickStep;                   ///< 틱 하나의 고정 델타
+        Duration             _maxBehind;                  ///< 이보다 밀리면 밀린 틱을 버린다
+        MonotonicNanoseconds _deadline;                   ///< 다음 틱의 마감
+        bool                 _bFrameBarrier;              ///< 프레임 장벽(여러 프로세스 실행)이 틱을 연다
+        bool                 _bQuit{ false };             ///< 드레인이 끝나 루프를 멈춘다
+        bool                 _bSceneOpened{ false };      ///< 이번 틱이 씬을 열었다
+        uint64               _sceneGenerationBefore{ 0 }; ///< 틱 앞의 씬 세대
+        MonotonicNanoseconds _tickStart{};
+        Duration             _tickTime{}; ///< 이번 틱의 본문 시간
+
+        void runPass();
+
+    private:
+        void         pollCommands();
+        GameStepFlow updateDrain();
+        void         updateServerService();
+        void         updateObservability();
+        GameStepFlow holdTick();
+        GameStepFlow waitFrameBarrier();
+        void         beginTick();
+        void         updateGame();
+        void         updateModuleReload();
+        void         updateEngine();
+        void         finishTick();
+        void         waitNextTick();
     };
 
     namespace
@@ -527,7 +566,7 @@ namespace sw
         return serviceConnections + gameConnections + openJob;
     }
 
-    void ServerApp::beginDrain( const ScopedMemoryTag& /*memoryScope*/, ShutdownCause cause, MonotonicNanoseconds now )
+    void ServerApp::beginDrain( ShutdownCause cause, MonotonicNanoseconds now )
     {
         _observability.getHealthRegistry()->setDraining( true ); // /readyz 는 503 을 반환한다. 부하 분산기가 새 접속을 끊는다(종료하는 동안에도 /healthz 는 살아 있다).
         _serviceManager.notifyStopping();
@@ -552,9 +591,8 @@ namespace sw
     {
         if ( _bReady == SW_FALSE )
             return;
-        const StepSeconds    tickStep{ 1.0f / static_cast<float32>( _pServerConfig->_tickRateHz ) };
-        const Duration       maxBehind = _tickInterval * static_cast<int64>( _pServerConfig->_maxCatchUpTicks );
-        MonotonicNanoseconds deadline  = MonotonicClock::now();
+        const StepSeconds tickStep{ 1.0f / static_cast<float32>( _pServerConfig->_tickRateHz ) };
+        const Duration    maxBehind = _tickInterval * static_cast<int64>( _pServerConfig->_maxCatchUpTicks );
         // 프레임 장벽(여러 프로세스 실행, 개발 도구가 건다)이 있으면 틱 하나가 고정 시간 하나이고, 벽시계 마감 대신 장벽이 틱을 연다.
         const bool bFrameBarrier = DeterministicRunUtil::getRunPolicy().getFrameBarrier() != nullptr;
         if ( bFrameBarrier )
@@ -564,111 +602,163 @@ namespace sw
             policy.setFixedFrameDelta( _tickInterval );
             deterministicRun.setPolicy( policy );
         }
-        while ( true )
+        Loop loop{ *this, tickStep, maxBehind, MonotonicClock::now(), bFrameBarrier };
+        while ( loop._bQuit == false )
         {
-            if ( _console.poll( ScopedMemoryTag{ MemoryTag::EngineMisc }, SW_DELEGATE_METHOD( StandardInputCommandDelegate, &ServerApp::executeCommand, this ) ) )
-                ShutdownSignal::request( ShutdownCause::ConsoleCommand );
-            if ( _pDebugControl != nullptr )
-                _pDebugControl->poll( ScopedMemoryTag{ MemoryTag::EngineMisc } ); // 일시정지 중에도 돈다 - 멈춘 상태의 값을 읽는 것이 쓰임이다
-            _adminChannel.poll( ScopedMemoryTag{ MemoryTag::EngineMisc } );
-            _serviceManager.updateWatchdog( MonotonicClock::now() ); // 일시정지 · 드레인 · 장벽 대기 중에도 루프가 도는 동안은 살아 있다
-
-            const ShutdownCause cause = ShutdownSignal::getRequestedCause();
-            if ( cause != ShutdownCause::None || _launch.getEngine().isQuitRequested() )
-            {
-                const MonotonicNanoseconds now = DeterministicRunUtil::getRunClock().now(); // 드레인 기한은 게임이 끝나기를 기다린다 — 틱과 같은 시계로 잰다
-                if ( _drain.isActive() == false )
-                    beginDrain( ScopedMemoryTag{ MemoryTag::EngineMisc }, cause, now ); // 처음 본 순간 /readyz 를 503 으로 바꾸고 기한을 정한다
-                if ( _drain.isFinished( now, countDrainBlockers() ) )
-                {
-                    SW_LOG_INFO_ID( "Server.DedicatedServerShutdownRequested", "Dedicated server shutdown requested (%#) after %# ticks", getEnumName( cause ), _tickCount );
-                    break;
-                }
-                // 접속이 남았고 기한 전이다 — 틱을 계속 돌려 진행 중인 매치 · 거래가 끝나게 한다(아래의 일반 틱 경로).
-            }
-
-            // 서버 서비스는 게임 틱과 따로 돈다. 일시정지(Dev `pause`) 중에도 로그인이나 채팅 요청은 처리한다. 모듈 리로드 뒤 다시 세우는 것도 이 갱신이 한다.
-            if ( _pServerService != nullptr )
-                _pServerService->update( ScopedMemoryTag{ MemoryTag::Game }, DeterministicRunUtil::nowUnixMilliseconds() );
-            _observability.updateEverySecond( ScopedMemoryTag{ MemoryTag::EngineMisc }, MonotonicClock::now(), getServiceConnectionCount() );
-
-            if ( _pDebugControl != nullptr && _pDebugControl->isHoldingTick() )
-            {
-                // 일시정지에서는 게임 틱만 멈춘다. 서버는 살아 있으므로 상태 확인 박동은 계속 보내(감시자가 재시작하지 않게 한다). 재개할 때 밀린 틱을 몰아서 돌지 않게 마감을 지금으로 바꾼다.
-                _observability.markAlive( ScopedMemoryTag{ MemoryTag::EngineMisc }, MonotonicClock::now() );
-                SystemMonotonicClock::sleep( _tickInterval );
-                deadline = MonotonicClock::now();
-                continue;
-            }
-
-            if ( bFrameBarrier )
-            {
-                engine::getSubsystem<NetSessionSubsystem>().pollTransport( ScopedMemoryTag{ MemoryTag::EngineMisc } );
-                if ( engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) == false )
-                {
-                    _observability.markAlive( ScopedMemoryTag{ MemoryTag::EngineMisc }, MonotonicClock::now() ); // 남을 기다리는 중이다 — 위의 콘솔 · 서비스 갱신은 계속 돈다
-                    continue;
-                }
-            }
-
-            // 씬을 연 틱은 세대(`applyScene` 이 활성화마다 올린다)로 안다. 활성 씬 포인터 비교는 옛 씬이 풀린 자리에 새 씬이 앉으면 놓치고, 틱마다 서브시스템을 두 번 찾았다.
-            const SceneSubsystem&      sceneSubsystem        = engine::getSubsystem<SceneSubsystem>();
-            const uint64               sceneGenerationBefore = sceneSubsystem.getSceneGeneration();
-            const MonotonicNanoseconds tickStart             = MonotonicClock::now();
-            updateOnce( tickStep );
-            const Duration tickTime     = MonotonicClock::now() - tickStart;
-            const bool     bSceneOpened = sceneSubsystem.getSceneGeneration() != sceneGenerationBefore;
-            _statusTickSum += tickTime;
-            _statusTickMax = tickTime > _statusTickMax ? tickTime : _statusTickMax;
-            ++_statusTickSampleCount;
-            ++_tickCount;
-            // 끝낸 틱 번호는 세션 하나로 들어간다. 로그의 틱 시계 · 상태 해시 이력(`-gv_stateHashHistory=N`, 배포에는 없다) · 클라이언트에 보내는 번호가 그 한 값을 읽는다.
-            engine::getSubsystem<NetSessionSubsystem>().finishServerTick( ScopedMemoryTag{ MemoryTag::EngineMisc }, _tickCount );
-            // 틱 지표 · 상태 박동 · 프레임 이력(O1) · 느린 틱 덤프 · 사용률 창(O5)은 관측이 든다.
-            _observability.recordTick( ScopedMemoryTag{ MemoryTag::EngineMisc }, tickTime, _tickCount, getServiceConnectionCount(), _droppedTickCount, MonotonicClock::now() );
-            if ( _pDebugControl != nullptr )
-                _pDebugControl->onTickFinished( ScopedMemoryTag{ MemoryTag::EngineMisc } ); // 틱 상한 종료(`-gv_serverExitAfterTicks`)도 개발 조종이 건다
-
-            if ( bFrameBarrier )
-                continue; // 따라잡기 · 잠들기가 없다 — 다음 틱은 장벽이 연다
-
-            deadline += _tickInterval;
-            const MonotonicNanoseconds now = MonotonicClock::now();
-            if ( bSceneOpened )
-            {
-                // 씬을 연 틱은 월드를 세운 시간(오브젝트 시작 · 내비메시)을 안는다 — 게임이 밀린 것이 아니라 그 월드의 시계가 지금 시작한 것이다(언리얼은 `LoadMap` 뒤 첫 델타를 버린다). 첫 씬과 씬 이동이 같은 길이다.
-                SW_LOG_INFO_ID( "Server.SceneOpened", "Scene opened in %# us - ticks count from here", tickTime.toMicroseconds() );
-                deadline = now;
-            }
-            else if ( now - deadline > maxBehind )
-            {
-                // 따라잡을 수 없을 만큼 밀렸다. 밀린 시간을 버리고 지금부터 다시 센다(몰아서 돌다가 다음 틱을 또 밀지 않게 한다).
-                const uint32 dropped = static_cast<uint32>( ( now - deadline ).toNanoseconds() / _tickInterval.toNanoseconds() );
-                if ( _droppedTickCount == 0 ||
-                     _droppedTickCount / kDroppedTickWarningInterval != ( _droppedTickCount + dropped ) / kDroppedTickWarningInterval )
-                    SW_LOG_WARNING_ID( "Server.ServerBehindDroppedTicks", "Server is behind: dropped %# ticks (total %#), last tick %# us", dropped, _droppedTickCount + dropped, tickTime.toMicroseconds() );
-                _droppedTickCount += dropped;
-                _observability.addDroppedTicks( dropped );
-                deadline = now;
-            }
-            else if ( deadline > now )
-            {
-                MonotonicClock::sleepUntil( deadline );
-            }
+            loop.runPass();
         }
     }
 
-    void ServerApp::updateOnce( StepSeconds tickStep )
+    void ServerApp::Loop::runPass()
     {
-        // App::run 의 한 프레임에서 창, 에디터, 사용자 설정, 백엔드 교체를 뺀 것이다. 한 틱은 고정 스텝 하나다.
-        const GameSeconds gameDeltaTime = tickStep;
-        _launch.getEngine().beginFrame( gameDeltaTime, RealSeconds{ tickStep.count() } ); // 서버에는 시간 배율이 없다 — 틱 하나가 실제 경과다.
-        _launch.getHostLoop()->beginFrame();
-        _launch.getHostLoop()->updateGameFrame( tickStep, 1, gameDeltaTime ); // 한 틱은 고정 스텝 하나다
-        _launch.updateModuleReload( ScopedMemoryTag{ MemoryTag::EngineMisc } );
-        const ModuleFrameState& frameState = _launch.getHostLoop()->getFrameState();
-        _launch.getEngine().update( gameDeltaTime, frameState._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause );
-        _launch.getEngine().endFrame();
+        // `updateGame` 앞뒤가 App 의 한 프레임에서 창, 에디터, 사용자 설정, 백엔드 교체를 뺀 것이다.
+        static constexpr Step kArrStep[] = {
+            Step::of<MemoryTag::EngineMisc>( &Loop::pollCommands ),
+            Step::of<MemoryTag::EngineMisc>( &Loop::updateDrain ),
+            Step::of<MemoryTag::Game>( &Loop::updateServerService ),
+            Step::of<MemoryTag::EngineMisc>( &Loop::updateObservability ),
+            Step::of<MemoryTag::EngineMisc>( &Loop::holdTick ),
+            Step::of<MemoryTag::EngineMisc>( &Loop::waitFrameBarrier ),
+            Step::of<MemoryTag::EngineMisc>( &Loop::beginTick ),
+            Step::of<MemoryTag::Game>( &Loop::updateGame ),
+            Step::of<MemoryTag::EngineMisc>( &Loop::updateModuleReload ),
+            Step::of<MemoryTag::EngineMisc>( &Loop::updateEngine ),
+            Step::of<MemoryTag::EngineMisc>( &Loop::finishTick ),
+            Step::of<MemoryTag::EngineMisc>( &Loop::waitNextTick ),
+        };
+        (void)Step::run( *this, kArrStep );
+    }
+
+    void ServerApp::Loop::pollCommands()
+    {
+        if ( _server._console.poll( SW_DELEGATE_METHOD( StandardInputCommandDelegate, &ServerApp::executeCommand, &_server ) ) )
+            ShutdownSignal::request( ShutdownCause::ConsoleCommand );
+        if ( _server._pDebugControl != nullptr )
+            _server._pDebugControl->poll(); // 일시정지 중에도 돈다 - 멈춘 상태의 값을 읽는 것이 쓰임이다
+        _server._adminChannel.poll();
+        _server._serviceManager.updateWatchdog( MonotonicClock::now() ); // 일시정지 · 드레인 · 장벽 대기 중에도 루프가 도는 동안은 살아 있다
+    }
+
+    GameStepFlow ServerApp::Loop::updateDrain()
+    {
+        const ShutdownCause cause = ShutdownSignal::getRequestedCause();
+        if ( cause == ShutdownCause::None && _server._launch.getEngine().isQuitRequested() == false )
+            return GameStepFlow::Continue;
+        const MonotonicNanoseconds now = DeterministicRunUtil::getRunClock().now(); // 드레인 기한은 게임이 끝나기를 기다린다 — 틱과 같은 시계로 잰다
+        if ( _server._drain.isActive() == false )
+            _server.beginDrain( cause, now ); // 처음 본 순간 /readyz 를 503 으로 바꾸고 기한을 정한다
+        // 접속이 남았고 기한 전이면 틱을 계속 돌려 진행 중인 매치 · 거래가 끝나게 한다(아래의 일반 틱 경로).
+        if ( _server._drain.isFinished( now, _server.countDrainBlockers() ) == false )
+            return GameStepFlow::Continue;
+        SW_LOG_INFO_ID( "Server.DedicatedServerShutdownRequested", "Dedicated server shutdown requested (%#) after %# ticks", getEnumName( cause ), _server._tickCount );
+        _bQuit = true;
+        return GameStepFlow::EndFrame;
+    }
+
+    void ServerApp::Loop::updateServerService()
+    {
+        // 서버 서비스는 게임 틱과 따로 돈다. 일시정지(Dev `pause`) 중에도 로그인이나 채팅 요청은 처리한다. 모듈 리로드 뒤 다시 세우는 것도 이 갱신이 한다.
+        if ( _server._pServerService != nullptr )
+            _server._pServerService->update( DeterministicRunUtil::nowUnixMilliseconds() );
+    }
+
+    void ServerApp::Loop::updateObservability()
+    {
+        _server._observability.updateEverySecond( MonotonicClock::now(), _server.getServiceConnectionCount() );
+    }
+
+    GameStepFlow ServerApp::Loop::holdTick()
+    {
+        if ( _server._pDebugControl == nullptr || _server._pDebugControl->isHoldingTick() == false )
+            return GameStepFlow::Continue;
+        // 일시정지에서는 게임 틱만 멈춘다. 서버는 살아 있으므로 상태 확인 박동은 계속 보내(감시자가 재시작하지 않게 한다). 재개할 때 밀린 틱을 몰아서 돌지 않게 마감을 지금으로 바꾼다.
+        _server._observability.markAlive( MonotonicClock::now() );
+        SystemMonotonicClock::sleep( _server._tickInterval );
+        _deadline = MonotonicClock::now();
+        return GameStepFlow::EndFrame;
+    }
+
+    GameStepFlow ServerApp::Loop::waitFrameBarrier()
+    {
+        if ( _bFrameBarrier == false )
+            return GameStepFlow::Continue;
+        engine::getSubsystem<NetSessionSubsystem>().pollTransport();
+        if ( engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock() )
+            return GameStepFlow::Continue;
+        _server._observability.markAlive( MonotonicClock::now() ); // 남을 기다리는 중이다 — 위의 콘솔 · 서비스 갱신은 계속 돈다
+        return GameStepFlow::EndFrame;
+    }
+
+    void ServerApp::Loop::beginTick()
+    {
+        // 씬을 연 틱은 세대(`applyScene` 이 활성화마다 올린다)로 안다. 활성 씬 포인터 비교는 옛 씬이 풀린 자리에 새 씬이 앉으면 놓친다.
+        _sceneGenerationBefore = engine::getSubsystem<SceneSubsystem>().getSceneGeneration();
+        _tickStart             = MonotonicClock::now();
+        _server._launch.getEngine().beginFrame( GameSeconds{ _tickStep }, RealSeconds{ _tickStep.count() } ); // 서버에는 시간 배율이 없다 — 틱 하나가 실제 경과다.
+        _server._launch.getHostLoop()->beginFrame();
+    }
+
+    void ServerApp::Loop::updateGame()
+    {
+        _server._launch.getHostLoop()->updateGameFrame( _tickStep, 1, GameSeconds{ _tickStep } ); // 한 틱은 고정 스텝 하나다
+    }
+
+    void ServerApp::Loop::updateModuleReload()
+    {
+        _server._launch.updateModuleReload();
+    }
+
+    void ServerApp::Loop::updateEngine()
+    {
+        const ModuleFrameState& frameState = _server._launch.getHostLoop()->getFrameState();
+        _server._launch.getEngine().update( GameSeconds{ _tickStep }, frameState._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause );
+        _server._launch.getEngine().endFrame();
+    }
+
+    void ServerApp::Loop::finishTick()
+    {
+        _tickTime     = MonotonicClock::now() - _tickStart;
+        _bSceneOpened = engine::getSubsystem<SceneSubsystem>().getSceneGeneration() != _sceneGenerationBefore;
+        _server._statusTickSum += _tickTime;
+        _server._statusTickMax = _tickTime > _server._statusTickMax ? _tickTime : _server._statusTickMax;
+        ++_server._statusTickSampleCount;
+        ++_server._tickCount;
+        // 끝낸 틱 번호는 세션 하나로 들어간다. 로그의 틱 시계 · 상태 해시 이력(`-gv_stateHashHistory=N`, 배포에는 없다) · 클라이언트에 보내는 번호가 그 한 값을 읽는다.
+        engine::getSubsystem<NetSessionSubsystem>().finishServerTick( _server._tickCount );
+        // 틱 지표 · 상태 박동 · 프레임 이력(O1) · 느린 틱 덤프 · 사용률 창(O5)은 관측이 든다.
+        _server._observability.recordTick( _tickTime, _server._tickCount, _server.getServiceConnectionCount(), _server._droppedTickCount, MonotonicClock::now() );
+        if ( _server._pDebugControl != nullptr )
+            _server._pDebugControl->onTickFinished(); // 틱 상한 종료(`-gv_serverExitAfterTicks`)도 개발 조종이 건다
+    }
+
+    void ServerApp::Loop::waitNextTick()
+    {
+        if ( _bFrameBarrier )
+            return; // 따라잡기 · 잠들기가 없다 — 다음 틱은 장벽이 연다
+
+        _deadline += _server._tickInterval;
+        const MonotonicNanoseconds now = MonotonicClock::now();
+        if ( _bSceneOpened )
+        {
+            // 씬을 연 틱은 월드를 세운 시간(오브젝트 시작 · 내비메시)을 안는다 — 게임이 밀린 것이 아니라 그 월드의 시계가 지금 시작한 것이다(언리얼은 `LoadMap` 뒤 첫 델타를 버린다). 첫 씬과 씬 이동이 같은 길이다.
+            SW_LOG_INFO_ID( "Server.SceneOpened", "Scene opened in %# us - ticks count from here", _tickTime.toMicroseconds() );
+            _deadline = now;
+        }
+        else if ( now - _deadline > _maxBehind )
+        {
+            // 따라잡을 수 없을 만큼 밀렸다. 밀린 시간을 버리고 지금부터 다시 센다(몰아서 돌다가 다음 틱을 또 밀지 않게 한다).
+            const uint32 dropped      = static_cast<uint32>( ( now - _deadline ).toNanoseconds() / _server._tickInterval.toNanoseconds() );
+            const uint32 droppedTotal = _server._droppedTickCount + dropped;
+            if ( _server._droppedTickCount == 0 || _server._droppedTickCount / kDroppedTickWarningInterval != droppedTotal / kDroppedTickWarningInterval )
+                SW_LOG_WARNING_ID( "Server.ServerBehindDroppedTicks", "Server is behind: dropped %# ticks (total %#), last tick %# us", dropped, droppedTotal, _tickTime.toMicroseconds() );
+            _server._droppedTickCount = droppedTotal;
+            _server._observability.addDroppedTicks( dropped );
+            _deadline = now;
+        }
+        else if ( _deadline > now )
+        {
+            MonotonicClock::sleepUntil( _deadline );
+        }
     }
 
     void ServerApp::executeCommand( string_view command )

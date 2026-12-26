@@ -60,7 +60,7 @@ SW_TEST_CASE( SteppedFrameEventsTest, EdgesAndElapsedTimeAreConsumedOncePerFrame
 
 /**
  * @brief [SteppedFrameEventsTest] 걸음 처리기가 닫은 프레임(`SceneTick::Done`)은 걸음 몫을 다시 돌지 않는다 — 그 걸음이 넣은 일은 다음 프레임까지 남는다
- * @details 기동하지 않은 `Engine` 이라 씬 · 이벤트 창구가 없다. 걸음 몫(`updateStepServices`) 가운데 공용 범위의 에셋 스트리밍 완료로 잰다.
+ * @details 기동하지 않은 `Engine` 이라 씬 · 이벤트 창구가 없다. 걸음 몫(`Engine::Frame::isGameStepDue` 를 보는 단계) 가운데 공용 범위의 에셋 스트리밍 완료로 잰다.
  *          변이: `Done` 프레임이 걸음 몫을 돌면 닫은 프레임에서 완료 콜백이 불린다.
  */
 SW_TEST_CASE( SteppedFrameEventsTest, ClosedFrameDoesNotRunStepServicesAgain )

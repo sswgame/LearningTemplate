@@ -18,6 +18,7 @@
 - preflight 의 바뀐 곳 단계는 끊기면 통과한 항목까지 다시 돈다(2026-12-27: 136/169 에서 끊긴 뒤 남은 몫이 파일 21,458 개로 잡혀 처음부터 돌았다). 통과를 항목 · 입력 해시 단위로 남겨, 다시 돌릴 때 입력이 같은 통과 항목을 건너뛴다.
 - 셰이더 IntelliSense(사용자 요청 2026-12-27): 언어 분석은 직접 만들지 않고 기존 HLSL 언어 서버를 쓴다(clangd + `compile_commands` 와 같은 구조). `shader-assist` 가 쿠커의 컴파일 계획에서 include 폴더 · define 을 뽑아 서버 설정을 만든다. 서버는 shader-validator(MIT, DXC 진단, 변형별 `defines` · `includes`)로 고른다 — Slang 확장은 define 이 전역(`slang.predefinedMacros`)뿐이라 퍼뮤테이션을 못 담는다. 도입 때 확인할 것: 변형 JSON 을 워크스페이스에서 자동으로 읽는지(README 에 없다), 우리 셰이더의 오진 수, FXC 전용 문법. `shader-assist` 의 이동 · 호버는 서버가 덮으면 지운다.
 - 태그 없는 메모리(`Unknown`): 태그를 빠뜨릴 수 없는 구조와 외부 라이브러리 연결은 main 에 있다. `Scenario.engine.editor.load.hierarchy.x20`(지난 값 56 MB · 17.5 % · 110,387 블록)을 다시 재서 남은 출처를 고치고, `Unknown` 비율 상한을 부하 예산에 더한다.
+- 메모리 태그: 여럿이 같이 쓰는 캐시 · 풀은 먼저 부른 쪽 태그로 잡히므로 자기 태그를 갖게 한다(2026-12-27, push 뒤).
 - Vulkan 의 `VULKAN_SDK` 레이어 폴백을 지운다(`VulkanRHIDevice.cpp` 1 곳. ThirdParty 것만, 없으면 오류).
 - `Testing.md` 의 private 접근 문단(한 줄에 몰려 있고 `CppStyle.md` "Reflection" 과 겹친다)을 항목으로 나누고 겹침을 지운다.
 - 시험 틀 · 시나리오 전면 개편(단위 테스트 2,145 파일 · 시나리오 1,124 개): 시간 · 흔들림 · 중복을 재고 층을 나눈다. 빠지는 단언 0. Net 두 프로세스 항목은 전용 서버가 있으면 프레임 장벽이 실제 속도로 묶는다(`paced=True`) — 시작 · 대기 비중을 재고, 서버 만료 · 저장소 · 해시를 장벽 시계에 태워 배속한다(사용자 질문 2026-12-27).

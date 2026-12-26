@@ -67,7 +67,7 @@ namespace sw
             _bResizePending = SW_TRUE;
     }
 
-    void GenericWindow::applyPendingResize( const ScopedMemoryTag& /*memoryScope*/ )
+    void GenericWindow::applyPendingResize()
     {
         if ( _bResizePending == SW_FALSE )
             return;
@@ -113,7 +113,7 @@ namespace sw
             _onLifecycle.get()( event );
     }
 
-    void GenericWindow::advanceLifecycleTick( const ScopedMemoryTag& /*memoryScope*/ )
+    void GenericWindow::advanceLifecycleTick()
     {
         if ( isRenderPaused() )
             _renderPausedTickCount.add();
@@ -376,7 +376,7 @@ namespace sw
     {
         if ( _arrTitle[0] == '\0' )
             return false;
-        // 모달 루프 틱 안에서 창을 부수면 그 창에서 도는 OS 모달 루프가 사라진 창을 붙든다 — 부르는 쪽(`App::runFrame`)이 건너뛴다.
+        // 모달 루프 틱 안에서 창을 부수면 그 창에서 도는 OS 모달 루프가 사라진 창을 붙든다 — 부르는 쪽(`App::Frame::applyDeviceChange`)이 건너뛴다.
         SW_ASSERT( isInModalLoopUpdate() == false );
 
         // 다시 만들어도 보이던 창은 보여야 한다. 빠뜨리면 백엔드 교체 뒤 창이 사라진다.

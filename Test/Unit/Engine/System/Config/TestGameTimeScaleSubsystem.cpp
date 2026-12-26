@@ -1,7 +1,6 @@
 // GameTimeScaleTest — 정지 요청의 소유 · 겹침 · 넘친 풀기와, 시간을 함께 쓰는 동안 플레이어 정지가 듣지 않는 것(nogpu).
 #include "pch.h"
 
-#include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 
@@ -57,14 +56,14 @@ struct CountingStepHandler
 SW_TEST_CASE( GameTimeScaleTest, StepHandlerAnswersWhileItsOwnerHoldsIt )
 {
     GameTimeScaleSubsystem timeScale;
-    SW_EXPECT_TRUE( timeScale.notifyStepEnded( ScopedMemoryTag{ MemoryTag::EngineMisc } ) == GameStepFlow::Continue );
+    SW_EXPECT_TRUE( timeScale.notifyStepEnded() == GameStepFlow::Continue );
     CountingStepHandler handler{};
     {
         const Subscription held = timeScale.registerStepHandler( SW_DELEGATE_METHOD( GameStepHandlerDelegate, &CountingStepHandler::endFrameAtSecondStep, &handler ) );
-        SW_EXPECT_TRUE( timeScale.notifyStepEnded( ScopedMemoryTag{ MemoryTag::EngineMisc } ) == GameStepFlow::Continue );
-        SW_EXPECT_TRUE( timeScale.notifyStepEnded( ScopedMemoryTag{ MemoryTag::EngineMisc } ) == GameStepFlow::EndFrame );
+        SW_EXPECT_TRUE( timeScale.notifyStepEnded() == GameStepFlow::Continue );
+        SW_EXPECT_TRUE( timeScale.notifyStepEnded() == GameStepFlow::EndFrame );
     }
-    SW_EXPECT_TRUE( timeScale.notifyStepEnded( ScopedMemoryTag{ MemoryTag::EngineMisc } ) == GameStepFlow::Continue );
+    SW_EXPECT_TRUE( timeScale.notifyStepEnded() == GameStepFlow::Continue );
     SW_EXPECT_EQUAL( 2u, handler._askedCount );
 }
 

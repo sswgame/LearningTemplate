@@ -154,7 +154,7 @@ SW_TEST_CASE( MessageBrokerBenchTest, EventChannelCost, ._tags = "bench", ._disa
             {
                 dispatcher.push( listChannel[index % channelCount], event );
             }
-            dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+            dispatcher.processEvents();
         }
         const int64 queueNanos = queueWatch.getElapsed().toNanoseconds() / static_cast<int64>( Internal::kPublishCount );
         SW_LOG_INFO_ID( "MessageBrokerBenchTest.EventChannelCost", "%# channels: publish %# / publish without subscribers %# / push + process %# ns per event", channelCount, publishNanos, silentNanos,

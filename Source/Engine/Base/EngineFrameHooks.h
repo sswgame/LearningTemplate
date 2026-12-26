@@ -1,7 +1,7 @@
 /**
  * @file EngineFrameHooks.h
  * @brief 엔진 바깥(자동화 시나리오 · 텔레메트리 · 개발 도구 같은 외부 구동기)이 엔진에 붙는 자리입니다 — 프레임 경계 훅 묶음 · 그 문맥 · 훅 목록(`EngineFrameHookList`)과
- *        기동 확장 델리게이트(`EngineStartupExtensionDelegate`).
+ *        기동 확장 델리게이트(`EngineStartupExtensionDelegate`), 그리고 프레임 루프가 도는 단계 표의 한 줄(`FrameStep`)입니다.
  * @details 루프는 훅 목록만 알고 무엇이 붙었는지는 모릅니다(언리얼 `FCoreDelegates::OnBeginFrame` · 유니티 PlayerLoop 훅과 같은 자리).
  *          붙는 쪽은 인터페이스를 상속하지 않고 쓰는 시점의 칸만 채운다. Core 와 생성된 종료 코드 표(의존 없는 헤더)만 include 하므로 어느 Engine 티어에서 써도 됩니다.
  */
@@ -11,6 +11,8 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Memory/Memory.h"
+#include "Core/Time/FrameClock.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "sw/config/ProcessExitCodes.gen.h"
@@ -22,7 +24,66 @@ namespace sw
     class InputSubsystem;
     class Subscription;
     class SubsystemCollection;
-    struct ScopedMemoryTag;
+
+    /**
+     * @class FrameStep
+     * @brief 프레임 루프의 단계 하나입니다 — 부를 함수와, 도는 동안의 할당을 세는 용도. 루프(`Engine` · App · 서버)는 단계 표(`static constexpr` 배열)를 `run` 으로 돌리기만 합니다.
+     * @details 만드는 길이 용도를 받는 `of` 하나라 용도 없는 단계는 컴파일되지 않는다. 구간은 루프가 열고 단계 함수는 용도를 인자로 받지 않는다(언리얼 `LLM_SCOPE`).
+     *          프레임 밖에서도 불리는 일(`AssetManager::collectUnusedAssets` · `EventDispatcherSubsystem::processEvents` …)은 제 몸통에서도 자기 용도를 연다.
+     * @tparam TFrame 단계 함수와 한 프레임 동안의 값을 든 형식
+     */
+    template <typename TFrame>
+    class FrameStep
+    {
+    public:
+        using Function     = void ( TFrame::* )();
+        using FlowFunction = GameStepFlow ( TFrame::* )();
+
+        /** @brief 용도 @p Tag 로 도는 단계입니다. */
+        template <MemoryTag Tag>
+        [[nodiscard]] static constexpr FrameStep of( Function pFunction )
+        {
+            static_assert( isUsableTag( Tag ), "A frame step needs a real memory tag" );
+            return FrameStep{ Tag, pFunction, nullptr };
+        }
+        /** @brief 용도 @p Tag 로 돌고, `GameStepFlow::EndFrame` 을 돌려주면 표의 남은 단계를 건너뛰는 단계입니다. */
+        template <MemoryTag Tag>
+        [[nodiscard]] static constexpr FrameStep of( FlowFunction pFunction )
+        {
+            static_assert( isUsableTag( Tag ), "A frame step needs a real memory tag" );
+            return FrameStep{ Tag, nullptr, pFunction };
+        }
+
+        /** @brief 표의 단계를 적힌 순서대로, 단계마다 제 용도 구간 안에서 부릅니다. 단계가 프레임을 닫았으면 `GameStepFlow::EndFrame` 입니다. */
+        template <size_t StepCount>
+        static GameStepFlow run( TFrame& frame, const FrameStep ( &arrStep )[StepCount] )
+        {
+            for ( const FrameStep& step : arrStep )
+            {
+                const ScopedMemoryTag memoryScope{ step._memoryTag };
+                if ( step._pFunction != nullptr )
+                    ( frame.*step._pFunction )();
+                else if ( ( frame.*step._pFlowFunction )() == GameStepFlow::EndFrame )
+                    return GameStepFlow::EndFrame;
+            }
+            return GameStepFlow::Continue;
+        }
+
+    private:
+        constexpr FrameStep( MemoryTag memoryTag, Function pFunction, FlowFunction pFlowFunction )
+            : _pFunction{ pFunction }
+            , _pFlowFunction{ pFlowFunction }
+            , _memoryTag{ memoryTag }
+        {
+        }
+
+        static constexpr bool isUsableTag( MemoryTag memoryTag ) { return memoryTag != MemoryTag::Unknown && memoryTag != MemoryTag::MaxTags; }
+
+    private:
+        Function     _pFunction;     ///< 늘 이어 도는 단계(둘 가운데 하나만 있다)
+        FlowFunction _pFlowFunction; ///< 프레임을 닫을 수 있는 단계
+        MemoryTag    _memoryTag;
+    };
 
     /** @brief 프레임 앞 · 씬 틱 뒤 · 프레임 뒤와 창 닫힘에서 관찰자에게 넘기는 문맥입니다. */
     struct EngineFrameContext
@@ -102,11 +163,11 @@ namespace sw
         bool isBound() const { return _listHook.isBound(); }
 
         /** @brief 프레임 앞 훅(`_onFrameBegin`)을 모두 부릅니다. */
-        void notifyFrameBegin( const ScopedMemoryTag& memoryScope, const EngineFrameContext& context );
+        void notifyFrameBegin( const EngineFrameContext& context );
         /** @brief 씬 틱 뒤 훅(`_onAfterSceneTick`)을 모두 부릅니다. */
-        void notifyAfterSceneTick( const ScopedMemoryTag& memoryScope, const EngineFrameContext& context );
+        void notifyAfterSceneTick( const EngineFrameContext& context );
         /** @brief 프레임 뒤 훅(`_onFrameEnd`)을 모두 부르고(멈추지 않는다) 처음으로 낸 종료 코드를 돌려줍니다. 아무도 내지 않았으면 `kEngineFrameRunning` 입니다. */
-        [[nodiscard]] EngineFrameExit notifyFrameEnd( const ScopedMemoryTag& memoryScope, const EngineFrameContext& context );
+        [[nodiscard]] EngineFrameExit notifyFrameEnd( const EngineFrameContext& context );
         /** @brief 창 닫힘 훅(`_onWindowClosed`)을 붙인 순서대로 부르다 처음으로 코드를 낸 훅에서 멈추고 그 코드를 돌려줍니다. 아무도 내지 않았으면 `kEngineFrameRunning` 입니다. */
         [[nodiscard]] EngineFrameExit notifyWindowClosed( const EngineFrameContext& context );
 

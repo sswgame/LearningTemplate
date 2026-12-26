@@ -24,8 +24,6 @@
 
 namespace sw
 {
-    struct ScopedMemoryTag;
-
     /**
      * @struct DeterministicRunPolicy
      * @brief 결정적 실행의 칸들입니다. 기본(생성자)은 모두 꺼짐 — 배포본과 평소 실행의 동작입니다.
@@ -140,7 +138,7 @@ namespace sw
          *          테스트가 다른 시계를 빌려줬으면 그대로 둔다. 채우는 쪽(자동화 실행기 · 재생기 · 개발 스위치)마다 시계를 두지 않고 고정 시간을 읽는 이 한 곳이 민다.
          *          프레임 장벽이 있으면 끝낸 프레임을 알리고, 다른 참가자가 그 시각을 끝낼 때까지 false 를 반환한다(잠깐 잠든 뒤). false 면 이번에는 프레임을 돌지 않고 다시 부른다.
          */
-        [[nodiscard]] bool advanceFrameClock( const ScopedMemoryTag& memoryScope );
+        [[nodiscard]] bool advanceFrameClock();
 
     private:
         DeterministicRunPolicy _policy;

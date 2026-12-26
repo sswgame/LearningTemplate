@@ -934,7 +934,7 @@ namespace sw
         // 그 모듈의 구독자는 인스턴스와 함께 이미 풀렸으므로 남은 구독자(엔진 · 다른 모듈)만 받는다.
         EventDispatcherSubsystem* const pEventDispatcher = engine::findSubsystem<EventDispatcherSubsystem>();
         if ( pEventDispatcher != nullptr )
-            pEventDispatcher->processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+            pEventDispatcher->processEvents();
     }
 
     expected<void> ModuleHotReloadManager::prepareCascade( const vector<string>& listOrder, vector<PreparedEntry>& outListPrepared )

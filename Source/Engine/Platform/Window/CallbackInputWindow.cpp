@@ -43,7 +43,7 @@ namespace sw
 
     CallbackInputWindow::~CallbackInputWindow() = default;
 
-    bool CallbackInputWindow::processMessages( const ScopedMemoryTag& /*memoryScope*/ )
+    bool CallbackInputWindow::processMessages()
     {
         _inputQueue.flush(
             [this]( const PlatformInputEvent& input )

@@ -98,12 +98,7 @@ namespace sw
         _pFontSubsystem = findSubsystemFrom<FontSubsystem>( &_startupScope );
         // 렌더 스레드가 앞 패킷을 그리며 엔진 설정(`_render`)을 읽는다 — 설정을 제자리에서 덮는 길(품질 옵션 · 파일 다시 읽기)은 받은 패킷을 끝낸 뒤에 덮는다.
         if ( ConfigSubsystem* const pConfigManager = engine::findSubsystem<ConfigSubsystem>() )
-        {
-            pConfigManager->setWriteFence( SW_DELEGATE_LAMBDA( ConfigWriteFenceDelegate, [this]()
-            {
-                flushSubmittedPackets( ScopedMemoryTag{ MemoryTag::RenderCPU } );
-            } ) );
-        }
+            pConfigManager->setWriteFence( SW_DELEGATE_METHOD( ConfigWriteFenceDelegate, &EngineRenderer::flushSubmittedPackets, this ) );
         // 장치 분실 정책은 짐작하지 않는다 — 값이 없으면 기동을 오류로 끝낸다(폴백 없음).
         _deviceLostPolicy = engine::getSubsystem<EngineConfig>()._deviceLostPolicy;
         if ( _deviceLostPolicy == RHIDeviceLostPolicy::None )
@@ -144,8 +139,9 @@ namespace sw
         return _rhiSubsystem.getInitResult();
     }
 
-    void EngineRenderer::flushSubmittedPackets( const ScopedMemoryTag& /*memoryScope*/ )
+    void EngineRenderer::flushSubmittedPackets()
     {
+        const ScopedMemoryTag memoryScope{ EngineRendererSubsystem::kSubsystemMemoryTag }; // 설정 덮기 · 자동화도 부른다
         if ( _pRenderThread != nullptr )
             _pRenderThread->pollPackets();
     }
@@ -183,7 +179,7 @@ namespace sw
         _failedBackendChangeCount.reset();
         if ( _pFrameRenderer == nullptr )
             return;
-        flushSubmittedPackets( ScopedMemoryTag{ MemoryTag::RenderCPU } ); // 받은 패킷(앞 인스턴스의 프레임)을 먼저 끝낸다 — 그 프레임이 비운 카운터에 더하지 않게
+        flushSubmittedPackets(); // 받은 패킷(앞 인스턴스의 프레임)을 먼저 끝낸다 — 그 프레임이 비운 카운터에 더하지 않게
         _pFrameRenderer->resetGameInstanceCounters();
         // 시나리오 단계의 실행 인자는 재시작 전에 이미 걸렸다(`AutomationSessionSubsystem::startStage`) — 지금 뜬 값이 새 인스턴스의 값이다.
         if ( _pRenderThread == nullptr )
@@ -280,7 +276,7 @@ namespace sw
     void EngineRenderer::onMainWindowLifecycle( const WindowLifecycleEvent event )
     {
         if ( event == WindowLifecycleEvent::SurfaceLost || event == WindowLifecycleEvent::AppSuspended )
-            flushSubmittedPackets( ScopedMemoryTag{ MemoryTag::RenderCPU } );
+            flushSubmittedPackets();
         // 표면은 이 통보가 돌아오면 사라진다(Android) — 스왑체인 · 표면을 지금 놓고, 돌아오면 새 창으로 다시 짓는다. 멈춘 동안은 프레임을 돌지 않는다(`GenericWindow::isRenderPaused`).
         const bool bHasDevice = _pRHI != nullptr && _pRHI->hasDevice();
         if ( bHasDevice && event == WindowLifecycleEvent::SurfaceLost )
@@ -348,7 +344,7 @@ namespace sw
         _pRHI->getDevice().resize( RHILogicalExtent{ width, height } ); // 창 크기는 사용자가 보는 방향이다
     }
 
-    void EngineRenderer::submitFrame( const ScopedMemoryTag& /*memoryScope*/, const RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, const FrameDrawMode drawMode )
+    void EngineRenderer::submitFrame( const RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, const FrameDrawMode drawMode )
     {
         // 장치를 잃었으면 검은 화면으로 계속 돌지 않는다 — 렌더 스레드가 잃은 프레임을 Present 한 다음 게임 스레드 프레임에서 정책대로 끝낸다.
         const bool bDeviceCreated = _pRHI != nullptr && _pRHI->hasDevice();

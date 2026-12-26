@@ -49,7 +49,7 @@ SW_TEST_CASE( AssetStreamingQueueTest, CancelLeavesOtherRequesters )
 
     SW_REQUIRE_TRUE( sw::test::waitUntil( [&]()
     {
-        queue.update( sw::ScopedMemoryTag{ sw::MemoryTag::Asset } );
+        queue.update();
         return cancelled._callCount > 0 && kept._callCount > 0;
     } ) );
     queue.shutdown();

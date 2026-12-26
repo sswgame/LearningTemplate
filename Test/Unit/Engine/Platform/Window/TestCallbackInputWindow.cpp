@@ -69,7 +69,7 @@ SW_TEST_CASE( CallbackInputWindowTest, FocusChangeIsDeliveredAsInput )
     window.simulateFocus( true );
     window.simulateFocus( false );
     SW_EXPECT_FALSE( window.hasFocus() );
-    SW_EXPECT_TRUE( window.processMessages( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
+    SW_EXPECT_TRUE( window.processMessages() );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listKind.size() );
     SW_EXPECT_TRUE( listKind[0] == PlatformInputKind::FocusGained );
     SW_EXPECT_TRUE( listKind[1] == PlatformInputKind::FocusLost );
@@ -106,7 +106,7 @@ SW_TEST_CASE( CallbackInputWindowTest, TextInputKeepsOrderWithKeys )
     window.simulateText( WindowTextInputKind::Composition, string_view{} ); // 마지막 키 뒤의 글
     SW_EXPECT_TRUE( listReceived.empty() );                                 // 모았다가 메시지 처리에서 넘긴다
 
-    SW_EXPECT_TRUE( window.processMessages( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
+    SW_EXPECT_TRUE( window.processMessages() );
     SW_REQUIRE_EQUAL( size_t{ 6 }, listReceived.size() );
     SW_EXPECT_TRUE( listReceived[0] == "commit:x" );
     SW_EXPECT_TRUE( listReceived[1] == "down" );
@@ -118,7 +118,7 @@ SW_TEST_CASE( CallbackInputWindowTest, TextInputKeepsOrderWithKeys )
     SW_EXPECT_TRUE( listReceived[5] == "composition:" );
 
     listReceived.clear();
-    SW_EXPECT_TRUE( window.processMessages( ScopedMemoryTag{ MemoryTag::EngineMisc } ) ); // 넘긴 것은 비웠다
+    SW_EXPECT_TRUE( window.processMessages() ); // 넘긴 것은 비웠다
     SW_EXPECT_TRUE( listReceived.empty() );
 }
 
@@ -169,7 +169,7 @@ SW_TEST_CASE( CallbackInputWindowTest, SendFocusEventTakesTheInputPath )
 
     SW_EXPECT_TRUE( window.sendFocusEvent( true ) );
     SW_EXPECT_TRUE( window.sendFocusEvent( false ) );
-    SW_EXPECT_TRUE( window.processMessages( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
+    SW_EXPECT_TRUE( window.processMessages() );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listKind.size() );
     SW_EXPECT_TRUE( listKind[0] == PlatformInputKind::FocusGained );
     SW_EXPECT_TRUE( listKind[1] == PlatformInputKind::FocusLost );

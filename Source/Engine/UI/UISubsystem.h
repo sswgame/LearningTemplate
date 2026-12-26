@@ -457,7 +457,7 @@ namespace sw
                     _owner.processInput( unscaledDeltaTime );
             }
             void updateFrame( const EngineUIFrame& frame ) override { _owner.updateFrame( frame ); }
-            void completeFrame( const ScopedMemoryTag& /*memoryScope*/ ) override { _owner.completePaint(); }
+            void completeFrame() override { _owner.completePaint(); }
             void setOnScreenSuppressed( bool bSuppressed ) override { _owner.setOnScreenSuppressed( bSuppressed ); }
 
         private:

@@ -23,7 +23,6 @@ namespace sw
     struct PlatformInputEvent;
     struct WindowMonitor;
     struct WindowMonitorRect;
-    struct ScopedMemoryTag;
 
     class CommandLine;
 
@@ -152,13 +151,13 @@ namespace sw
          * @brief 플랫폼 메시지 루프를 한 번 돕니다. 매 프레임 불러야 합니다.
          * @return 계속 실행해야 하면 true, 종료 요청(WM_CLOSE 등)이 있으면 false 입니다.
          */
-        virtual bool processMessages( const ScopedMemoryTag& memoryScope ) = 0;
+        virtual bool processMessages() = 0;
 
         /**
          * @brief 창 메시지가 오거나 @p timeoutMilliseconds 가 지날 때까지 이 스레드를 재웁니다. 메시지를 꺼내지는 않는다(다음 `processMessages` 가 처리한다).
          * @details 최소화된 동안 앱 루프가 헛돌지 않게 `FramePacer` 가 부른다(Win32 `MsgWaitForMultipleObjects`, X11 · Wayland 는 연결 소켓의 `poll`).
          */
-        virtual void waitForMessages( const ScopedMemoryTag& memoryScope, uint32 timeoutMilliseconds ) = 0;
+        virtual void waitForMessages( uint32 timeoutMilliseconds ) = 0;
 
         /**
          * @brief 다음 프레임을 @p deadline(`MonotonicClock` 시각)까지 미룹니다. `FramePacer::endFrame` 이 전속 · 배경 프레임마다 부른다 — 기다릴 것이 없으면 마감이 @p frameStart 와 같다.
@@ -182,7 +181,7 @@ namespace sw
          */
         void notifyLifecycleEvent( WindowLifecycleEvent event );
         /** @brief 메인 루프가 틱마다 한 번 부릅니다. 멈춘 틱을 세고, 흉내 낸 멈춤(`simulateAppInterruption`)의 끝을 냅니다. */
-        void advanceLifecycleTick( const ScopedMemoryTag& memoryScope );
+        void advanceLifecycleTick();
         /**
          * @brief 표면을 잃고 앱이 멈췄다가 @p tickCount 틱 뒤 돌아오는 순서를 흉내 냅니다. 플랫폼 이벤트가 없는 데스크톱에서 멈춤 경로를 시나리오로 태우는 입구입니다(`SimulateAppSuspend`).
          * @details 멈춘 동안에는 시나리오 단계도 돌지 않으므로 끝나는 틱을 미리 받는다.
@@ -451,7 +450,7 @@ namespace sw
          * @details 창 메시지마다 스왑체인을 바꾸면 끌기 한 번에 `waitIdle` + `resize` 가 메시지 수만큼 돌았다(감사 P-2). 언리얼 `FSlateApplication` 도
          *          크기 통보를 모아 프레임에서 뷰포트를 바꾼다. 창 스레드(메인 스레드)에서만 부릅니다.
          */
-        void applyPendingResize( const ScopedMemoryTag& memoryScope );
+        void applyPendingResize();
         /** @brief 적용을 기다리는 크기 변경이 있는지입니다(`applyPendingResize`). */
         [[nodiscard]] bool hasPendingResize() const { return _bResizePending == SW_TRUE; }
         /**

@@ -23,7 +23,7 @@ SW_TEST_CASE( SimulationOnlyFrameCounterTest, RefusesWallClockRuns )
     FrameSkipSubsystem frames;
     SW_EXPECT_FALSE( frames.request( 10, Duration::zero() ) );
     SW_EXPECT_EQUAL( 0u, frames.getRemainingCount() );
-    SW_EXPECT_TRUE( frames.beginFrame( ScopedMemoryTag{ MemoryTag::RenderCPU }, Duration::zero() ) == FrameDrawMode::Draw );
+    SW_EXPECT_TRUE( frames.beginFrame( Duration::zero() ) == FrameDrawMode::Draw );
 }
 
 /** @brief [SimulationOnlyFrameCounterTest] 요청한 N 프레임만 그리지 않고, 그 뒤는 그린다 — 시간 기록이 프레임 종류를 가른다 */
@@ -33,10 +33,10 @@ SW_TEST_CASE( SimulationOnlyFrameCounterTest, SkipsExactlyTheRequestedFrames )
     SW_REQUIRE_TRUE( frames.request( 3, kFixedDelta ) );
     for ( uint32 frame = 0; frame < 3u; ++frame )
     {
-        SW_EXPECT_TRUE( frames.beginFrame( ScopedMemoryTag{ MemoryTag::RenderCPU }, kFixedDelta ) == FrameDrawMode::SimulationOnly );
+        SW_EXPECT_TRUE( frames.beginFrame( kFixedDelta ) == FrameDrawMode::SimulationOnly );
         SW_EXPECT_TRUE( frames.wasLastFrameSimulationOnly() );
     }
-    SW_EXPECT_TRUE( frames.beginFrame( ScopedMemoryTag{ MemoryTag::RenderCPU }, kFixedDelta ) == FrameDrawMode::Draw );
+    SW_EXPECT_TRUE( frames.beginFrame( kFixedDelta ) == FrameDrawMode::Draw );
     SW_EXPECT_FALSE( frames.wasLastFrameSimulationOnly() );
     SW_EXPECT_EQUAL( uint64( 3 ), frames.getLastSkippedSerial() );
 }
@@ -47,8 +47,8 @@ SW_TEST_CASE( SimulationOnlyFrameCounterTest, DropsTheRestWhenTheFixedDeltaIsRel
     SW_EXPECT_LOG( "FrameSkipSubsystem.FixedDeltaReleased" );
     FrameSkipSubsystem frames;
     SW_REQUIRE_TRUE( frames.request( 5, kFixedDelta ) );
-    SW_EXPECT_TRUE( frames.beginFrame( ScopedMemoryTag{ MemoryTag::RenderCPU }, kFixedDelta ) == FrameDrawMode::SimulationOnly );
-    SW_EXPECT_TRUE( frames.beginFrame( ScopedMemoryTag{ MemoryTag::RenderCPU }, Duration::zero() ) == FrameDrawMode::Draw );
+    SW_EXPECT_TRUE( frames.beginFrame( kFixedDelta ) == FrameDrawMode::SimulationOnly );
+    SW_EXPECT_TRUE( frames.beginFrame( Duration::zero() ) == FrameDrawMode::Draw );
     SW_EXPECT_EQUAL( 0u, frames.getRemainingCount() );
 }
 
@@ -58,8 +58,8 @@ SW_TEST_CASE( SimulationOnlyFrameCounterTest, CatchUpGatesCaptureUntilADrawnFram
     FrameSkipSubsystem frames;
     SW_EXPECT_FALSE( frames.isCatchUpPending() );
     SW_REQUIRE_TRUE( frames.request( 2, kFixedDelta ) );
-    (void)frames.beginFrame( ScopedMemoryTag{ MemoryTag::RenderCPU }, kFixedDelta );
-    (void)frames.beginFrame( ScopedMemoryTag{ MemoryTag::RenderCPU }, kFixedDelta );
+    (void)frames.beginFrame( kFixedDelta );
+    (void)frames.beginFrame( kFixedDelta );
     SW_EXPECT_TRUE( frames.isCatchUpPending() );
 
     frames.reportDrawnFrame( 0, 0 ); // 건너뛰기 전에 지은 패킷 — 풀지 못한다

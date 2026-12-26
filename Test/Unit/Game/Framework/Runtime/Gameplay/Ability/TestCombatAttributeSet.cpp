@@ -487,7 +487,7 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
     SW_EXPECT_TRUE( rig.isDead() );
     SW_EXPECT_EQUAL( 1u, fatalCount );
     SW_EXPECT_TRUE( pFatalInstigator == pAttacker );
-    dispatcher.processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+    dispatcher.processEvents();
     SW_EXPECT_EQUAL( 1u, damageEventCount );
 }
 
