@@ -21,7 +21,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - `Core/Container` 는 `SW_ENABLE_STL_CONTAINER` 로 std 와 바꿔 끼울 수 있어야 한다(켜면 공개 이름이 std 형식 별칭). 자체 구현의 검사(레이스 · 범위 밖 자르기)는 std 구성에 없어도 되고, 같은 이름 감싸기 클래스로 계약을 지키려 하지 않는다. `Core/Memory/Memory.h` 의 `unique_ptr` · `shared_ptr` · `weak_ptr` · `enable_shared_from_this` 도 같은 스위치를 따르며, `std::` 판 대신 이 이름과 `sw::static_pointer_cast` · `const_pointer_cast` 를 쓴다. std 짝에 없는 연산은 컨테이너 멤버가 아니라 `ContainerUtil` · `VectorUtil` 에 둔다(`cpp-style` 규칙 31, 사용자 결정).
 - 편의 매크로(`BLOCK` · `SW_DELEGATE_*` · `SW_DECLARE_DELEGATE` · `SW_TRUE` · `SW_FALSE` · `SW_COUNT_OF` · `SW_OFFSET_OF` · `SW_GLOBAL_VARIABLE_*` · `sw_placement_new` 등)는 표준 기능을 감싼 것이어도 남긴다. `SW_MEMORY_SCOPE` 는 쓰지 않는다.
 - 운영 코드가 부르지 않고 제 테스트만 부르는 기능 · 접근자 · 래퍼는 지운다(필요해지면 git 이력에서 꺼낸다). 안 쓰는 실행 · ctest · 스크립트 인자도 지우고 옛 이름은 `_bannedNames` 에 올린다.
-  - 남기는 것: DLL · 층 경계의 이음새, `docs/NEXT.md` 에 쓸 곳이 적힌 것, 게임 · 에디터 · 콘텐츠가 쓸 API(HUD 값 · 상태 조회 · 규칙 설정. 게임이 아직 없어 호출처가 없는 것은 지울 근거가 아니다), 상용 엔진(언리얼 · 유니티 · Godot)이 갖춘 기능(예: 햅틱, 오디오 룸 그래프).
+  - 남기는 것: DLL · 층 경계의 이음새, `docs/NEXT.md` 에 쓸 곳이 적힌 것, 게임 · 에디터 · 콘텐츠가 쓸 API(HUD 값 · 상태 조회 · 규칙 설정. 게임이 아직 없어 호출처가 없는 것은 지울 근거가 아니다, 사용자 결정), 상용 엔진(언리얼 · 유니티 · Godot)이 갖춘 기능(예: 햅틱, 오디오 룸 그래프).
   - 남기는 것이라도 같은 일을 하는 구현이 둘이면 하나로 합친다(사용자 결정).
   - 키트의 규칙 코드(`WesternHorse` · `LawState` 류)는 지우지 않고 게임 모드 · 콘텐츠 · 허브 월드 미니게임에 이어 운영 호출처를 만든다(지우면 다시 짜야 하고, 키트는 허브 미니게임으로 시험한다. 사용자 결정). 이어 만든 접근자 · 래퍼에는 이 항목이 그대로 적용된다.
 - bool 모드 인자를 `enum class` 로 바꾸면 옛 bool 오버로드는 지운다(옛 호출이 컴파일 오류가 된다). `= delete` 는 정수 · 실수 오버로드가 `true` 를 삼킬 때만 이유 한 줄과 함께.
@@ -187,19 +187,19 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 새로 짜기 전에 이 장치를 쓰고, 없는 기능은 Core · Engine 에 하나 더한다. 목록 밖은 CodeGraph 로 찾는다.
 
-장치가 감싼 원시 함수를 직접 부르면 구조적 결함이다(사용자 결정). 장치를 만들거나 함수를 더할 때는 감싼 원시 함수를 모두(읽기 · 쓰기 · 지우기 짝, 플랫폼마다) 오른쪽 칸과 `cpp-style` 규칙 23 ~ 26 에 함께 올린다.
+장치가 감싼 원시 함수를 직접 부르면 구조적 결함이다(사용자 결정). 장치를 만들거나 함수를 더할 때는 감싼 원시 함수를 모두(읽기 · 쓰기 · 지우기 짝, 플랫폼마다) 오른쪽 칸과 `cpp-style` 규칙 23 ~ 26(`statement_shapes.py`)에 함께 올린다. 오른쪽 칸에는 대표와 린트가 못 보는 것만 적는다(이름 전부는 `cpp_style.py` 의 23 · 24).
 
 | 용도 | 쓸 것 | 쓰지 않는 것 |
 | --- | --- | --- |
 | 로그 · 출력 · 단언 | `SW_LOG_*_ID`(`"Area.Event"`, 한 번만 `*_ONCE_ID`) · `Process::writeStandardOutput` · 로거를 거칠 수 없는 자리는 `internal::LowLevelReportUtil::writeStandardError` · `SW_ASSERT` | `printf` · `stderr` / `stdout` 직접 쓰기 · `assert` |
-| 시간 · 난수 | `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`. 시뮬레이션은 `DeterministicRandom32`(씨앗 `WorldSeed`) · `MathUtil` 삼각함수(float32 판이 결정적 구현), 고유 id 는 `SecureRandom` | `std::chrono` 시계 · OS 시계(`QueryPerformanceCounter` · `QueryPerformanceFrequency` · `clock_gettime` · `gettimeofday` · `GetTickCount` · `timeGetTime`) · `rand` · 전역 난수 · `::sinf` · `std::sin` 같은 libm 삼각함수 |
+| 시간 · 난수 | `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`. 시뮬레이션은 `DeterministicRandom32`(씨앗 `WorldSeed`) · `MathUtil` 삼각함수(float32 판이 결정적 구현), 고유 id 는 `SecureRandom` | `std::chrono` · OS 시계 · `rand` · 전역 난수 · libm 삼각함수 |
 | 파일 | `FileUtil`(`[[nodiscard]]`, 쓰기 허가는 `FileWritePolicy::validateWriteAllowed`) · `AsyncFileIOSubsystem`. 디스크 I/O 는 `const AbsolutePath&`([AssetLoading](AssetLoading.md) "경로 · 에셋 신원") | 문자열 경로 오버로드(private) |
-| 환경 · 프로세스 · 라이브러리 | `Process::tryReadEnvironment` · `Process::trySetEnvironment` · `Process::tryUnsetEnvironment` · `Process::execute` · `DynamicLibrary::loadAt` · `DynamicLibraryView::findSymbol` · `DynamicLibrary::findLibraryBaseContaining`(Scripts 는 `common/run_process.py`) | `getenv` · `_dupenv_s` · `GetEnvironmentVariableW` · `setenv` · `unsetenv` · `putenv` · `SetEnvironmentVariableW` · `system` · `popen` · `CreateProcessW` · `posix_spawn` · `fork` · `exec*` · `dlopen` · `dlsym` · `dlclose` · `LoadLibraryW` · `GetProcAddress` · `FreeLibrary` · `GetModuleHandleExW` · Python `subprocess`(`code-patterns`) |
-| 글 | `string_view` · `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`(`split` · `forEachToken` · `forEachLine`) | `std::string_view` · `atoi` · `strtol` 류 · `sscanf` · 손으로 쪼개는 루프 |
-| 수학 · 정렬 · 찾기 | `MathUtil` · `VectorUtil`(`sort` · `sortRange` · `findIf` · `allOf` · `removeIf`) · `ContainerUtil`(`containsIf` · `countIf`). 일부 구간만 돌거나 반복자가 필요하면 표준 알고리즘 | `std::sqrt` · `std::min` · `std::isnan` 같은 `MathUtil` 에 있는 함수 · `std::sort` · 목록 전체를 도는 `std::any_of` · `all_of` · `count_if` · `reverse` · `erase`-`remove_if` |
+| 환경 · 프로세스 · 라이브러리 | `Process::tryReadEnvironment` · `Process::trySetEnvironment` · `Process::tryUnsetEnvironment` · `Process::execute` · `DynamicLibrary::loadAt` · `DynamicLibraryView::findSymbol` · `DynamicLibrary::findLibraryBaseContaining`(Scripts 는 `common/run_process.py`) | `getenv` · `system` · `dlopen` 류 · Python `subprocess`(`code-patterns`) |
+| 글 | `string_view` · `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`(`split` · `forEachToken` · `forEachLine`) | `std::string_view` · `atoi` · `sscanf` 류 · 손으로 쪼개는 루프 |
+| 수학 · 정렬 · 찾기 | `MathUtil` · `VectorUtil`(`sort` · `sortRange` · `findIf` · `allOf` · `removeIf`) · `ContainerUtil`(`containsIf` · `countIf`). 일부 구간만 돌거나 반복자가 필요하면 표준 알고리즘 | `MathUtil` 에 있는 `std::` 함수 · `std::sort` · 목록 전체를 도는 `std::` 알고리즘 |
 | 바이너리 | `ByteReader` · `Archive` · `BitReader`(값을 돌려주고, 함수 밖 대상은 실패 검사 뒤에만 옮긴다) | 출력 인자 · 손 커서 · `.resize( countFromFile )` |
-| 콜백 · 이벤트 · 일 · 스레드 | `Delegate` · `MulticastDelegate` · `EventDispatcherSubsystem` · `TaskSubsystem` · `sw::thread`(id 는 `thread::id`) · `ThreadUtil`(`getCurrentThreadID` · `yield` · `sleep`) · `sw::condition_variable`(`UniqueLock` · `Duration`) | `std::function` · `std::async` · `std::thread` · `std::this_thread` · `std::condition_variable` · `std::call_once` |
-| 컨테이너 · 핸들 · 메모리 | `Core/Container/`(`pair` 포함) · `unique_ptr` · `shared_ptr` · `weak_ptr` · 바이트는 `Memory::copy` · `move` · `set` · `compare` · `SlotHandleTable` · `GameObjectHandle` · `IdentityToken::make` · `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. 여러 스레드가 동시에 만지는 고정 버퍼는 C 배열(`Core/Container/array.h`) | `std::` 컨테이너 · `std::pair` · `std::` 스마트 포인터 · `memcpy` · `memmove` · `memset` · `memcmp` · `malloc` · `calloc` · `realloc` · `_aligned_malloc` · `aligned_alloc` · `posix_memalign` · 맨 `new` |
+| 콜백 · 이벤트 · 일 · 스레드 | `Delegate` · `MulticastDelegate` · `EventDispatcherSubsystem` · `TaskSubsystem` · `sw::thread`(id 는 `thread::id`) · `ThreadUtil`(`getCurrentThreadID` · `yield` · `sleep`) · `sw::condition_variable`(`UniqueLock` · `Duration`) | `std::function` · `std::thread` · `std::async` 류 |
+| 컨테이너 · 핸들 · 메모리 | `Core/Container/`(`pair` 포함) · `unique_ptr` · `shared_ptr` · `weak_ptr` · 바이트는 `Memory::copy` · `move` · `set` · `compare` · `SlotHandleTable` · `GameObjectHandle` · `IdentityToken::make` · `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. 여러 스레드가 동시에 만지는 고정 버퍼는 C 배열(`Core/Container/array.h`) | `std::` 컨테이너 · `std::pair` · `std::` 스마트 포인터 · `memcpy` · `malloc` 류 · 맨 `new` |
 | 진단 · 설정 · 입력 · GPU | 프레임별 `SW_PROFILE_*`, 누적 `DevCounter`(런타임 클래스에 카운터 필드 + getter 금지) · `ConfigSubsystem::getConfig<T>` · `SW_GLOBAL_VARIABLE` · `LocalizationSubsystem` · `InputSubsystem` 액션 · `SW_GPU_PRINT` · `SW_GPU_ASSERT` · `ScopedGPUPass` · `dispatchThreads` · `RHIMeshVertexStreams` · `VertexInput` | |
 
 린트 예외는 `rule_tables.py` 의 `ExceptionTable` · `Baseline`, 스크립트의 App 인자는 `app_run.py` 에 둔다.
@@ -225,12 +225,12 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 운영 코드도 부르는 비공개 · 보호 함수를 테스트가 직접 불러야 하면 `FUNCTION( DevOnly )` 하나만 단다(정적 · 가상 · 인자가 반사 안 된 형식이어도 된다. 테스트만 부르는 함수는 "설계" 대로 지운다). 개발 구성에서 `TypeInfo::requireDevMethod` 로 이름 · 서명으로 부른다(테스트는 `test::ReflectedMethod<R( P... )>`, 서명이 다르면 치명 오류). 콘솔 · 이벤트 · RPC 함수 표에 들지 않고 배포에는 표가 없다. 오버로드는 파서 오류.
 - 파생 형식의 칸은 기반 형식의 칸과 이름이 같으면 안 된다(등록 오류 `Reflection.PropertyHidesBase`). 상속 목록에서 파생이 기반을 가려 기반 값이 저장되지 않고 파일의 값이 파생 칸으로 읽힌다. 컴포넌트에서 `_bActive` · `_tickInterval` 같은 기반 이름을 다시 쓰지 않는다.
 - `PROPERTY( Transient )` 는 다음 틱이 다시 쓰기 전에 읽지 않는 값(캐시 · 이번 프레임 그릇 · 핸들)이거나 지운 뒤 상태에서 다시 세우는 곳(`onViewsDespawned` · 읽기 본문)이 있는 값에만. 규칙이 틱 뒤에 적고 다음 틱이 읽는 값(보기 · 걸음 · 번호표)은 되감기 복원 때 복원 전 값이 남아 재생이 갈리므로 싣는다. 값 코덱이 있는 형식(`Countdown` · `FixedStepTimer` · `DeterministicRandom32` · `IDAllocator` 등)과 반사 구조체 목록은 `PROPERTY( RuntimeState )` 로 `io.reflected` 가 싣는다. 반사로 실을 수 있으면 RuntimeState 가 먼저다.
-- `PROPERTY( CustomState )` 는 주인의 손 직렬화(`serializeState` · `serializeGameState`)가 싣겠다는 선언이다(사용자 결정). 칸이 없으니 그 값이 실리는지는 손 본문을 쓴 사람이 책임진다. 반사로 못 싣는 값에만 쓴다: 정의 포인터 ↔ id, 주인이 다시 초기화한 뒤 읽는 칸(`initialize…` · `valueInitialized` 가 지우는 지갑 · 깃발), 격자 크기 맞춤(`GridTopologyIO`), 월드 원점 변환, 사본에 받아 검사한 뒤 옮기는 컴포넌트, 열기 전에 받은 바이트(`DeferredStateRestore`), `resetRuntimeState` 가 되돌리면 안 되는 칸, 뒤 바이트의 유무를 가르는 깃발. 칸 하나를 RuntimeState 로 옮기면 손 본문에서 그 줄을 지운다(두 길이 같은 값을 실으면 읽는 순서에 따라 덮인다). 손 직렬화의 "코덱" 은 값 형식 코덱 `StateIO::findStateValue` 와 겹쳐 부르지 않는다.
+- `PROPERTY( CustomState )` 는 주인의 손 직렬화(`serializeState` · `serializeGameState`)가 싣겠다는 선언이다(사용자 결정). 칸이 없으니 그 값이 실리는지는 손 본문을 쓴 사람이 책임진다. 반사로 못 싣는 값에만 쓴다: 정의 포인터 ↔ id, 주인이 다시 초기화한 뒤 읽는 칸(`initialize…` · `valueInitialized` 가 지우는 지갑 · 깃발), 격자 크기 맞춤(`GridTopologyIO`), 월드 원점 변환, 사본에 받아 검사한 뒤 옮기는 컴포넌트, 열기 전에 받은 바이트(`DeferredStateRestore`), `resetRuntimeState` 가 되돌리면 안 되는 칸, 뒤 바이트의 유무를 가르는 깃발. 칸 하나를 RuntimeState 로 옮기면 손 본문에서 그 줄을 지운다(두 길이 같은 값을 실으면 읽는 순서에 따라 덮인다). 손 직렬화는 "코덱" 이라 이르지 않는다(그 말은 값 형식 코덱 `StateIO::findStateValue` 만 가리킨다).
 - FUNCTION: 주인 밖을 바꾸는 함수는 대상을 인자(핸들)로 드러내 편집 명령을 탄다. `callWithText` · `registerEventFunction` 배선은 허용 목록 · 수명 · 핫 리로드 검증과 함께만.
 - 복제: `Quantize` 키 · 양자화 형식을 두지 않고, 손 본문 넷 메시지를 고정 배치로 옮기지 않는다.
 - 열거값의 보일 글 · 툴팁 · 색 · 단위는 switch 로 고르지 않고 `ENUMERATOR( DisplayName · Tooltip · Color · Unit )` 에 적는다. 글은 `LocalizedText::findEnum` · `makeEnumKey`(키 `Enum.<열거형>.<열거자>`), 색은 `EditorThemeUtil::findEnumColor`, 단위는 `EnumNameCache::getEnumeratorEditorMetadata`. 한 열거자라도 DisplayName 을 적었으면 숨기지 않은 열거자 모두(`App --gather-text` 오류).
 - 반사 몸통은 Foundation 층에 두고, Foundation 과 그 위 모든 층(Engine · Game · Editor · Dev · Host)의 열거형은 `ENUM()` · `getEnumName` 을 쓴다. 클래스 안(private · protected 포함) 열거에도 붙인다: 등록 이름과 형식 글이 `바깥::Kind` 라 잎 이름이 겹쳐도 되고, 생성 코드가 friend 없이 받으므로 `ENUM` 때문에 public 으로 옮기거나 `REFLECT` 를 달지 않는다(클래스 템플릿 안은 파서 오류, 사용자 결정).
-  - 붙이지 않는 것: 파일 전체를 플랫폼 `#if` 로 가른 파일의 열거(파서가 `#if` 안 매크로를 거절한다), Foundation 과 Engine `World/Object` 층 아래 `.cpp` 안 열거(생성 inl 이 그 층 헤더를 include 한다), 이름 붙은 값 집합이 아닌 불투명 id(`NavPolyRef` · `DebrisOwnerID`), `Foundation/Reflection` 몸통 헤더의 열거.
+  - 붙이지 않는 것: 파일 전체를 플랫폼 `#if` 로 가른 파일의 열거(파서가 `#if` 안 매크로를 거절한다), 이름 붙은 값 집합이 아닌 불투명 id(`NavPolyRef` · `DebrisOwnerID`), `Foundation/Reflection` 몸통 헤더의 열거.
   - Core 는 생성기(ReflectionParser)가 링크하므로 반사를 쓰지 않는다. 생성기와 반사 몸통이 함께 지키는 스키마 값(열거 · 상수 · 이름 규칙)은 `Core/ReflectionSchema` 의 헤더 전용 값으로 두고, 생성기는 Foundation 헤더를 include 하지 않는다(가드 `reflectionparser`). Core 열거의 로그 · 진단 이름은 `default:` 없는 손 switch(`-Werror=switch`). magic_enum 은 들이지 않는다.
 - 손으로 두는 이름 표(허용 목록): `DialogBackend`, `ShaderBindingValidatorInternal::RegisterClass` · `GlNamespace`, `TextChoiceKind`, `RichTextParser::TagKind`, `WaterBodyComponent::MaterialNames` · `FoliageComponent::ViewMaterialNames`.
 
@@ -276,9 +276,9 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 꼴을 바꾸는 갈래는 옛 꼴을 형식으로 못 짓게 한다(삭제 · `= delete` · 금지 이름 표).
 - 헤더 구현을 `.cpp` 로 내리기만 하는 리팩토링은 하지 않는다. 과분할은 헤더 1 개에 `.cpp` 2 개 이상이면 합쳐 푼다(라이브러리 래퍼 · 플랫폼 종속 제외, 사용자 결정).
 - 프레임당 0.1 ms 이상인 구간(CPU · GPU)은 모두 코드를 검토해 줄이거나, 아니면 까닭을 남긴다(사용자 결정). 큰 것부터 보고, 남기거나 되돌리는 판정은 잡음보다 큰 차이로 한다.
-  - 0.1 ms 미만이라도 직렬로 이어져 합이 넘는 구간은 병렬화하거나 기존 병렬 구간에 합칠 수 있는지 본다. 구간이 각각 짧아도 모여 프레임 시간을 늘리는 구조면 고친다.
+  - 0.1 ms 미만이라도 직렬로 이어져 합이 넘는 구간은 병렬화하거나 기존 병렬 구간에 합칠 수 있는지 본다(사용자 결정). 구간이 각각 짧아도 모여 프레임 시간을 늘리는 구조면 고친다.
   - 병렬화 · GPU 이전보다 구조가 먼저다: 프레임 비용은 전체 개수가 아니라 바뀐 것 · 보이는 것의 수에 비례해야 하고, 판정은 목표 규모(캐릭터 8000)에서 한다.
-  - CPU 계산은 Compute 셰이더로 옮길 수 있는지도 본다. CPU 가 읽는 결과도 이전 값을 들고 몇 프레임 늦게 갈아 끼워도 되면 Readback 으로 옮긴다(지연 프레임 수는 고정).
+  - CPU 계산은 Compute 셰이더로 옮길 수 있는지도 본다. CPU 가 읽는 결과도 이전 값을 들고 몇 프레임 늦게 갈아 끼워도 되면 Readback 으로 옮긴다(지연 프레임 수는 고정, 사용자 결정).
   - 게임 코드 작성 모델(GameObject · 컴포넌트)은 그대로 두고 건너뛰기 · 갱신 주기 · 공유 · 묶음 처리 · 캐시 친화 배치(풀 순서 순회, 뜨거운 값의 종류별 배열 `ComponentDataPool`)를 엔진 안에서 한다. 데이터 지향 전용 작성 모델은 그것으로 목표를 못 맞춘 대량 배경 객체에만 검토한다.
 - 성능을 바꾸기 전에 재고 전 · 후를 견주되(조절 값은 합성 벤치), 게임 완성 전의 값은 예산 · 남겨 둘 기준선 · 고칠지의 기준으로 삼지 않는다. 고칠지는 상용 엔진과 견줘 정한다: 틀린 모양 · 규모에 따라 나빠지는 모양이면 고치고, 이미 정본이거나 상용 엔진도 하지 않으면 할 일을 지운다.
 
