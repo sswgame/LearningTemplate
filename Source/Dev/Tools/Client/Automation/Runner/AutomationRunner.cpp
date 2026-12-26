@@ -736,11 +736,6 @@ namespace sw
     {
         // 그리지 않고 고정 걸음만 진행한다 — 결과(게임 상태)는 그리며 진행한 것과 같아야 한다(`game.simulation.advance_simulation` 이 두 길의 변환 해시를 견준다).
         // 마지막 몇 프레임은 뒤 단계가 그린 결과를 읽을 때만 그린다 — 렌더 프레임에 묶인 기록(TAA · 노출 적응 · GPU 입자)이 그 전에 자리 잡게. 수는 정책 파일의 칸이고 없으면 멈춘다(기본값이 없다).
-        if ( DeterministicRunUtil::getRunPolicy().getFrameBarrier() != nullptr )
-        {
-            finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "<AdvanceSimulation> cannot run under a frame barrier: its frames do not wait for the other processes", {} ) );
-            return;
-        }
         const expected<AutomationGoldenPolicy>& policy = _evaluator.getGoldenPolicy();
         if ( policy.has_value() == false )
         {
@@ -767,10 +762,9 @@ namespace sw
 
     bool AutomationRunner::canPackGameSteps( const InputSubsystem& input ) const
     {
-        // 프레임 장벽은 걸음마다 남을 기다려 프로세스마다 걸음 수가 갈리고, 부하 시나리오는 그린 프레임의 시간을 재며, 에디터 UI 는 호스트 프레임마다 한 번 돈다.
-        const DeterministicRunPolicy& runPolicy   = DeterministicRunUtil::getRunPolicy();
-        const bool                    bFixedDelta = runPolicy.getFixedFrameDelta() > Duration::zero();
-        const bool                    bPlainRun   = runPolicy.getFrameBarrier() == nullptr && _scenario.getTestParams()._load.has_value() == false && _reproduceInput._bEditor == false;
+        // 부하 시나리오는 그린 프레임의 시간을 재고, 에디터 UI 는 호스트 프레임마다 한 번 돈다. 프레임 장벽은 묶은 걸음도 하나씩 지나고(`App::runExtraGameSteps`) 넷 세션도 걸음마다 받아 막지 않는다.
+        const bool bFixedDelta = DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() > Duration::zero();
+        const bool bPlainRun   = _scenario.getTestParams()._load.has_value() == false && _reproduceInput._bEditor == false;
         if ( bFixedDelta == false || bPlainRun == false )
             return false;
         // 시나리오 · 게임이 배율을 바꿨거나(1 이 아니다) 게임 시간이 서 있으면 건드리지 않는다 — 그 배율이 테스트 내용이다.
@@ -1349,9 +1343,7 @@ namespace sw
         const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source != AutomationReadSource::Render;
         // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 시나리오는 그린 프레임의 시간을 잰다.
         const bool bWallClockOrLoad = DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load.has_value();
-        // 프레임 장벽에서 그리지 않는 프레임은 장벽 밖에서 시각을 밀어 상대와 어긋난다.
-        const bool bMustDraw = bWallClockOrLoad || DeterministicRunUtil::getRunPolicy().getFrameBarrier() != nullptr;
-        if ( bReadsState == false || bMustDraw )
+        if ( bReadsState == false || bWallClockOrLoad )
             return false;
         return _scenario.needsDrawnFramesFrom( _run._nextStepIndex + 1 ) == false;
     }

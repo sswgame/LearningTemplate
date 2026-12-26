@@ -6,7 +6,8 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Time/WallClock.h"
+
+#include "Engine/Base/DeterministicRunSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -46,7 +47,6 @@ namespace sw
 
     OnlineSessionSubsystem::OnlineSessionSubsystem( const GameSettings& settings )
         : _settings{ settings }
-        , _clock{}
         , _localServer{}
         , _tlsContext{}
         , _transport{}
@@ -139,7 +139,7 @@ namespace sw
         unique_ptr<IStreamTransport> transport = StreamTransportFactory::createPlatformTransport();
         if ( transport == nullptr )
             return unexpected( Error{ ErrorKind::Unsupported, "this platform has no stream transport" } );
-        expected<unique_ptr<IOnlineLocalServer>> server = pFactory->createLocalServer( serverConfigPath, _clock, WallClock::nowUnixMilliseconds() );
+        expected<unique_ptr<IOnlineLocalServer>> server = pFactory->createLocalServer( serverConfigPath, DeterministicRunUtil::getRunClock(), DeterministicRunUtil::nowUnixMilliseconds() );
         if ( server.has_value() == false )
             return unexpected( server.error() );
         disconnect();
@@ -159,7 +159,7 @@ namespace sw
     void OnlineSessionSubsystem::update()
     {
         if ( _client.isInitialized() )
-            updateAt( _clock.nowMilliseconds() );
+            updateAt( DeterministicRunUtil::getRunClock().nowMilliseconds() ); // 다시 연결 · 재시도의 물러남은 프레임과 같은 시계다
     }
 
     void OnlineSessionSubsystem::updateAt( MonotonicMilliseconds now )
@@ -168,7 +168,7 @@ namespace sw
             return;
         _client.update( now );
         if ( _localServer != nullptr )
-            _localServer->update( WallClock::nowUnixMilliseconds() );
+            _localServer->update( DeterministicRunUtil::nowUnixMilliseconds() );
     }
 
     ServiceStore* OnlineSessionSubsystem::findLocalServerStore() const

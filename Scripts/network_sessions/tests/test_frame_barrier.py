@@ -1,5 +1,5 @@
 """
-프레임 장벽 조정자(network_sessions/frame_barrier.py) 회귀 검사 — 둘 · 셋 참가, 다른 프레임 길이, 늦은 참가, 중간 이탈, 죽음, 멈춤 시한, 혼자 남은 참가자의 속도 상한.
+프레임 장벽 조정자(network_sessions/frame_barrier.py) 회귀 검사 — 둘 · 셋 참가, 다른 프레임 길이, 늦은 참가와 시작 시각, 중간 이탈, 죽음, 멈춤 시한, 벽시계에 묶이지 않는 속도, 조금씩 나아가기.
 
 실행: python -X utf8 Scripts/network_sessions/tests/test_frame_barrier.py. 참가자는 이 프로세스의 소켓이다.
 """
@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.run_process import wait_until  # noqa: E402
 from network_sessions.frame_barrier import FrameBarrier  # noqa: E402
 
 _FRAME = 16_666_700   # 1/60 초(ns)
@@ -38,8 +39,8 @@ class _Peer:
 
 
 class FrameBarrierTest(unittest.TestCase):
-    def _barrier(self, *names: str, stall_seconds: float = 30.0, paced: bool = False) -> tuple[FrameBarrier, list[_Peer]]:
-        barrier = FrameBarrier(stall_seconds=stall_seconds, paced=paced)
+    def _barrier(self, *names: str, stall_seconds: float = 30.0) -> tuple[FrameBarrier, list[_Peer]]:
+        barrier = FrameBarrier(stall_seconds=stall_seconds)
         self.addCleanup(barrier.close)
         for name in names:
             barrier.expect(name)
@@ -79,17 +80,30 @@ class FrameBarrierTest(unittest.TestCase):
         for _ in range(3):
             first.done()
             self.assertTrue(first.released())
-        barrier.expect("late")
+        origin = barrier.expect("late")
         first.done()
         self.assertFalse(first.released(_HELD_SECONDS))
         late = _Peer(barrier, "late")
         self.addCleanup(late.socket.close)
         late.done(0)
-        self.assertTrue(first.released() and late.released())   # 늦은 참가자는 상대의 시각에서 시작한다(0 이면 상대가 섰을 것이다)
+        self.assertTrue(late.released())   # 적힌 때의 시각(세 프레임)에서 시작한다
+        self.assertFalse(first.released(_HELD_SECONDS))
         late.done()
-        self.assertFalse(late.released(_HELD_SECONDS))          # 상대가 아직 이 프레임을 끝내지 않았다
-        first.done()
         self.assertTrue(first.released() and late.released())
+        late.socket.close()
+        first.done()
+        self.assertTrue(first.released())
+        self.assertEqual(5 * _FRAME // 1_000_000 - 3 * _FRAME // 1_000_000, barrier.expect("later") - origin)   # 시작 유닉스 시각도 같은 시계다
+
+    def test_the_clock_goes_on_after_everyone_left(self) -> None:
+        barrier, (first,) = self._barrier("first")
+        first.done(1_000_000_000)
+        self.assertTrue(first.released())
+        first.socket.close()
+        self.assertTrue(wait_until(lambda: not barrier._map_participant, 5))
+        self.assertEqual(1.0, barrier.clock())
+        origin = barrier._unix_start
+        self.assertEqual(origin + 1000, barrier.expect("next"))   # 다음에 띄우는 프로세스의 시각이 되돌아가지 않는다
 
     def test_a_leaving_participant_releases_the_others(self) -> None:
         _, (first, second) = self._barrier("first", "second")
@@ -115,22 +129,30 @@ class FrameBarrierTest(unittest.TestCase):
         self.assertEqual(1, len(barrier.problems))
         self.assertIn("'stuck'", barrier.problems[0])
 
-    def test_a_lone_participant_does_not_run_faster_than_its_frame_length(self) -> None:
-        _, (server,) = self._barrier("server")
-        start = time.monotonic()
-        for _ in range(5):
-            server.done(50_000_000)
-            self.assertTrue(server.released())
-        self.assertGreaterEqual(time.monotonic() - start, 0.19)   # 첫 해제는 바로, 뒤 넷은 50 ms 간격
+    def test_nobody_waits_for_the_wall_clock(self) -> None:
+        for names in (("server",), ("server", "client")):
+            with self.subTest(names=names):
+                barrier, peers = self._barrier(*names)
+                start = time.monotonic()
+                for _ in range(20):
+                    for peer in peers:
+                        peer.done(10_000_000_000)
+                    self.assertTrue(all(peer.released() for peer in peers))
+                self.assertEqual(200.0, barrier.clock())
+                self.assertLess(time.monotonic() - start, 60)   # 시뮬레이션 200 초
 
-    def test_wall_limited_barrier_holds_back_a_pair(self) -> None:
-        _, (first, second) = self._barrier("first", "second", paced=True)
-        start = time.monotonic()
-        for _ in range(3):
-            first.done(50_000_000)
-            second.done(50_000_000)
-            self.assertTrue(first.released() and second.released())
-        self.assertGreaterEqual(time.monotonic() - start, 0.09)
+    def test_advance_stops_at_its_limit_until_clear_limit(self) -> None:
+        barrier, (first, second) = self._barrier("first", "second")
+        barrier.advance(2 * _FRAME / 1e9)   # 아직 아무도 끝내지 않아 벽시계 시한에 돌아온다. 한계는 남는다
+        for frame in range(2):
+            first.done()
+            second.done()
+            if frame == 0:
+                self.assertTrue(first.released() and second.released())
+        self.assertEqual(2 * _FRAME / 1e9, barrier.clock())
+        self.assertFalse(first.released(_HELD_SECONDS) or second.released(_HELD_SECONDS))
+        barrier.clear_limit()
+        self.assertTrue(first.released() and second.released())
 
 
 if __name__ == "__main__":

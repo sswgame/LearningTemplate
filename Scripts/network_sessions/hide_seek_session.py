@@ -5,7 +5,7 @@
   py -3 -m Scripts hide-seek-session run --preset Ninja-Release
 
 값(두 몸의 자리 · 붓칠 수)은 두 시나리오(`net_pair/hide_seek_host` · `hide_seek_client`)가 감시 값으로 판정하고, 여기는 두 프로세스의 종료 코드와 로그에 Error · Warning 이 없는지 본다.
-두 프로세스는 프레임 장벽으로 같은 시뮬레이션 시각을 돈다(App 둘이라 전속).
+두 프로세스는 프레임 장벽으로 같은 시뮬레이션 시각을 전속으로 돈다.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ CTEST_ITEMS = (_RUN_ITEM,)
 
 
 def _run(preset: str) -> int:
-    with MultiProcessSession("hide-seek-session", preset, "HideSeekPairRun", budget_seconds=_RUN_ITEM.session_seconds, frame_barrier_paced=False) as group:
+    with MultiProcessSession("hide-seek-session", preset, "HideSeekPairRun", budget_seconds=_RUN_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)

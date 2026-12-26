@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 
@@ -130,6 +131,31 @@ SW_TEST_CASE( PasswordHashQueueTest, ShutdownFinishesRunningAndCancelsQueued )
     SW_EXPECT_EQUAL( waitingJob, listCompletion[1]._jobID );
     SW_EXPECT_TRUE( listCompletion[1]._bCancelled == SW_TRUE && listCompletion[1]._bComputed == SW_FALSE );
     SW_EXPECT_EQUAL( 1, hasher._callCount.load() ); // 기다리던 해시는 돌지 않았다
+    SW_EXPECT_EQUAL( 0, queue.getOpenCount() );
+}
+
+/** @brief [PasswordHashQueueTest] 고정 걸음 실행에서는 맡긴 해시를 다음 거두기가 끝까지 기다린다 — 로그인에 드는 시뮬레이션 시간이 기계 속도에 달리지 않는다 */
+SW_TEST_CASE( PasswordHashQueueTest, FixedStepRunFinishesHashesInOnePoll )
+{
+    using Internal              = PasswordHashQueueTestInternal;
+    TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
+    SW_REQUIRE_NOT_NULL( pTaskManager );
+    test::ScopedDeterministicRunPolicy policyGuard;
+    DeterministicRunPolicy             policy = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
+    policy.setFixedFrameDelta( Duration::fromMilliseconds( 16 ) );
+    engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
+
+    Internal::CountingHasher hasher;
+    PasswordHashQueue        queue;
+    SW_REQUIRE_TRUE( queue.initialize( *pTaskManager, hasher, Internal::makeLimits( 2, 1 ) ).has_value() );
+    for ( int32 index = 0; index < 2; ++index )
+    {
+        optional<PasswordHashReservation> ticket = queue.tryReserve();
+        SW_REQUIRE_TRUE( ticket.has_value() );
+        (void)queue.submit( std::move( *ticket ), Internal::makeRequest( "abc" ) );
+    }
+    vector<PasswordHashCompletion> listCompletion;
+    SW_EXPECT_EQUAL( 2, queue.pollCompletions( listCompletion ) );
     SW_EXPECT_EQUAL( 0, queue.getOpenCount() );
 }
 
