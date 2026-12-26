@@ -141,9 +141,9 @@ SW_TEST_CASE( PasswordHashQueueTest, FixedStepRunFinishesHashesInOnePoll )
     TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
     SW_REQUIRE_NOT_NULL( pTaskManager );
     test::ScopedDeterministicRunPolicy policyGuard;
-    DeterministicRunPolicy             policy = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
+    DeterministicRunPolicy             policy = game::getSubsystem<DeterministicRunSubsystem>().getPolicy();
     policy.setFixedFrameDelta( Duration::fromMilliseconds( 16 ) );
-    engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
+    game::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
 
     Internal::CountingHasher hasher;
     PasswordHashQueue        queue;
