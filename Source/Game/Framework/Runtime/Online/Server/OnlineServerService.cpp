@@ -79,7 +79,7 @@ namespace sw
         class OnlineServerSubsystem final : public Subsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "OnlineServer" );
+            SW_SUBSYSTEM_NAME( "OnlineServer", MemoryTag::Game );
 
             /** @brief 서버가 멈추기 전에 이 모듈이 내려가는 길에서도 빌린 문맥을 놓는다. 이미 멈췄으면 아무것도 하지 않는다. */
             void              stopSubsystem() override { _service.stopService(); }

@@ -29,8 +29,7 @@ namespace
         class ProbeSubsystem final : public Subsystem
         {
         public:
-            static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::EngineMisc;
-            SW_SUBSYSTEM_NAME( "ModuleAutoRegisterHeadsTestProbe" );
+            SW_SUBSYSTEM_NAME( "ModuleAutoRegisterHeadsTestProbe", MemoryTag::EngineMisc );
 
         };
 
@@ -38,8 +37,7 @@ namespace
         class FailingSubsystem final : public Subsystem
         {
         public:
-            static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::EngineMisc;
-            SW_SUBSYSTEM_NAME( "ModuleAutoRegisterHeadsTestFailing" );
+            SW_SUBSYSTEM_NAME( "ModuleAutoRegisterHeadsTestFailing", MemoryTag::EngineMisc );
 
             SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Failed; }
         };

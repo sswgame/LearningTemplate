@@ -101,7 +101,7 @@ namespace sw
     class SW_API DeterministicRunSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "DeterministicRunSubsystem" );
+        SW_SUBSYSTEM_NAME( "DeterministicRunSubsystem", MemoryTag::EngineMisc );
 
         DeterministicRunSubsystem();
 

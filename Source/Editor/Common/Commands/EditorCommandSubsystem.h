@@ -141,7 +141,7 @@ namespace sw::editor
 
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "EditorCommandSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorCommandSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
 
         /** @brief 등록된 커맨드를 모두 지웁니다. */

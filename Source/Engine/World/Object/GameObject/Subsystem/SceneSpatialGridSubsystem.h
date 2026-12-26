@@ -70,7 +70,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 격자는 항목의 지금 자리에서 다시 짓는 색인이다.
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        SW_SUBSYSTEM_NAME( "SceneSpatialGridSubsystem" );
+        SW_SUBSYSTEM_NAME( "SceneSpatialGridSubsystem", MemoryTag::Scene );
 
         explicit SceneSpatialGridSubsystem( GameObjectManager& manager );
         ~SceneSpatialGridSubsystem() override;

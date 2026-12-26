@@ -42,7 +42,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 세이브 슬롯(플랫폼)
-        SW_SUBSYSTEM_NAME( "SaveGameSubsystem" );
+        SW_SUBSYSTEM_NAME( "SaveGameSubsystem", MemoryTag::Game );
 
         /** @brief 세이브 적용의 끝을 받습니다(성공이면 true) — 자동 저장 되돌리기의 완료(`AutosaveController::RestoreCompletedFunction`)가 여기 온다. */
         using AppliedFunction = Delegate<void( bool bRestored )>;

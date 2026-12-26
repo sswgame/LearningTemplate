@@ -249,8 +249,7 @@ namespace sw
         string _text                                        SW_GUARDED_BY( _spinLock ){};
         shared_ptr<const DataCatalogReferenceRules> _pRules SW_GUARDED_BY( _spinLock ){}; ///< `_text` 를 푼 결과(`_text` 가 비면 아직 없다)
 
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
-        SW_SUBSYSTEM_NAME( "DataCatalogReferenceCacheSubsystem" );
+        SW_SUBSYSTEM_NAME( "DataCatalogReferenceCacheSubsystem", MemoryTag::EngineMisc );
 
         SW_SUBSYSTEM_SLOT( DataCatalogReferenceCacheSubsystem, Optional, HostOnly );
     };

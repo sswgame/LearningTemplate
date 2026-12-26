@@ -341,7 +341,7 @@ namespace sw
         {
             const ScopedMemoryTag memoryScope{ DelegateSubsystem::kSubsystemMemoryTag };
             (void)_launch.getHostScope().add( make_unique<DelegateSubsystem>(
-                kShutdownSignal, span<const utf8* const>{}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, []()
+                kShutdownSignal, DelegateSubsystem::kSubsystemMemoryTag, span<const utf8* const>{}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, []()
             {
                 if ( ShutdownSignal::install() == false )
                     SW_LOW_LEVEL_WARNING( "Shutdown signal handlers are not installed - stop the server with the 'quit' console command" );

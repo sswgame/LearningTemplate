@@ -283,8 +283,7 @@ namespace sw
     class SW_API AnimationPoseNodeRegistrySubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        SW_SUBSYSTEM_NAME( "AnimationPoseNodeRegistrySubsystem" );
+        SW_SUBSYSTEM_NAME( "AnimationPoseNodeRegistrySubsystem", MemoryTag::Animation );
 
         /** @brief 엔진 노드가 든 표를 만듭니다. */
         AnimationPoseNodeRegistrySubsystem();

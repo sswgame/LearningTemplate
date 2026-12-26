@@ -55,8 +55,7 @@ namespace sw
     class SW_API RigNodeRegistrySubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        SW_SUBSYSTEM_NAME( "RigNodeRegistrySubsystem" );
+        SW_SUBSYSTEM_NAME( "RigNodeRegistrySubsystem", MemoryTag::Animation );
 
         /** @brief 엔진 노드가 든 표를 만듭니다. */
         RigNodeRegistrySubsystem();

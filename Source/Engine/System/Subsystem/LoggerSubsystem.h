@@ -22,7 +22,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "Logger" );
+        SW_SUBSYSTEM_NAME( "Logger", MemoryTag::EngineMisc );
 
         /** @param commandLine 로거보다 먼저 선다 — 해석된 `-log-file` 로 파일 장치를 연다. */
         explicit LoggerSubsystem( const CommandLineSubsystem& commandLine );

@@ -50,12 +50,11 @@ namespace sw
         [[nodiscard]] uint32 getOwnTaskPendingCount() const;
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "AssetStreaming" );
+        SW_SUBSYSTEM_NAME( "AssetStreaming", MemoryTag::Asset );
         /** @brief 기동 순서의 자리 — 종료가 걸린 읽기와 완료(태스크 워커)를 기다리므로 비동기 IO · 태스크가 이것보다 늦게 내려간다. */
-        SubsystemInitResult        initializeSubsystem() override;
-        void                       shutdownSubsystem() override { shutdown(); }
-        span<const utf8* const>    getSubsystemDependencies() const override;
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Asset;
+        SubsystemInitResult     initializeSubsystem() override;
+        void                    shutdownSubsystem() override { shutdown(); }
+        span<const utf8* const> getSubsystemDependencies() const override;
         /** @brief 엔진 프레임이 한 번에 부르는 완료 콜백 수의 상한입니다(`Engine` 이 `FrameCountLimit::fromCount` 로 넘긴다). */
         static constexpr uint32 kMaxCompletionsPerFrame = 32;
         /** @brief 끝난 요청의 완료 콜백을 @p maxCompletions 개까지 부릅니다. 기본값은 무제한입니다(테스트 · 도구의 펌프). */

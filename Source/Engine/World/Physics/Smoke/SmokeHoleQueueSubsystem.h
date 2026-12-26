@@ -24,7 +24,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        SW_SUBSYSTEM_NAME( "SmokeHoleQueueSubsystem" );
+        SW_SUBSYSTEM_NAME( "SmokeHoleQueueSubsystem", MemoryTag::Physics );
 
         explicit SmokeHoleQueueSubsystem( GameObjectManager& manager );
 

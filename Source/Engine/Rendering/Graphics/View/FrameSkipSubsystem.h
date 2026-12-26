@@ -34,14 +34,12 @@ namespace sw
     class SW_API FrameSkipSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "FrameSkipSubsystem" );
+        SW_SUBSYSTEM_NAME( "FrameSkipSubsystem", MemoryTag::RenderCPU );
 
         FrameSkipSubsystem()                                       = default;
         ~FrameSkipSubsystem() override                             = default;
         FrameSkipSubsystem( const FrameSkipSubsystem& )            = delete;
         FrameSkipSubsystem& operator=( const FrameSkipSubsystem& ) = delete;
-
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
 
         /**
          * @brief (게임 스레드) 다음 @p frameCount 프레임을 그리지 않고 진행합니다. 앞 요청이 남았으면 더한다.

@@ -100,7 +100,7 @@ namespace sw
         template <typename TStart, typename TStop>
         void addDelegateHostSubsystem( const utf8* pName, span<const utf8* const> listDependency, TStart&& onStart, TStop&& onStop )
         {
-            (void)addHostSubsystem<DelegateSubsystem>( pName, listDependency, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, std::forward<TStart>( onStart ) ),
+            (void)addHostSubsystem<DelegateSubsystem>( pName, DelegateSubsystem::kSubsystemMemoryTag, listDependency, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, std::forward<TStart>( onStart ) ),
                                                        SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, std::forward<TStop>( onStop ) ) );
         }
         /** @brief 게임 호스트 서브시스템의 이름입니다. 게임 뒤에 서야 하는 호스트 서비스(개발 콘솔)가 의존으로 적는다. */

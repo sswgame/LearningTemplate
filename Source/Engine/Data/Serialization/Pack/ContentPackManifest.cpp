@@ -614,7 +614,7 @@ namespace sw
     class ContentPackKindSourceSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ContentPackKindSource" );
+        SW_SUBSYSTEM_NAME( "ContentPackKindSource", MemoryTag::Asset );
 
         SubsystemInitResult initializeSubsystem() override
         {

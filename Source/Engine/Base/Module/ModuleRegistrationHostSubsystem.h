@@ -65,7 +65,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "ModuleRegistrationHostSubsystem" );
+        SW_SUBSYSTEM_NAME( "ModuleRegistrationHostSubsystem", MemoryTag::EngineMisc );
         /** @brief 단계 알림의 모양입니다. 인자는 그 단계를 지나는 모듈 이름(`TypeInfo::_moduleName` 과 같은 값)입니다. */
         using ModulePhaseDelegate = Delegate<void( string_view moduleName )>;
 

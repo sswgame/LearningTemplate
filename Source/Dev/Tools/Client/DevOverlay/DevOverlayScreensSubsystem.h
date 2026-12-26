@@ -69,7 +69,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "DevOverlayScreensSubsystem" );
+        SW_SUBSYSTEM_NAME( "DevOverlayScreensSubsystem", MemoryTag::UI );
 
         explicit DevOverlayScreensSubsystem( UISubsystem& ui );
         ~DevOverlayScreensSubsystem() override;

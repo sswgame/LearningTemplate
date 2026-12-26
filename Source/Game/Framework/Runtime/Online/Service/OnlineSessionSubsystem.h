@@ -47,7 +47,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 온라인 연결(플랫폼)
-        SW_SUBSYSTEM_NAME( "OnlineSessionSubsystem" );
+        SW_SUBSYSTEM_NAME( "OnlineSessionSubsystem", MemoryTag::Game );
 
         /** @param settings 팩 설정입니다. 게임 인스턴스의 칸이라 세션보다 오래 삽니다. */
         explicit OnlineSessionSubsystem( const GameSettings& settings );

@@ -45,7 +45,7 @@ namespace sw
     class SW_API DebugKeyActionsSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "DebugKeyActionsSubsystem" );
+        SW_SUBSYSTEM_NAME( "DebugKeyActionsSubsystem", MemoryTag::EngineMisc );
 
         DebugKeyActionsSubsystem();
         ~DebugKeyActionsSubsystem() override;

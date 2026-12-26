@@ -77,7 +77,7 @@ namespace sw
     class CacheStoreSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "RespCacheStoreDriver" );
+        SW_SUBSYSTEM_NAME( "RespCacheStoreDriver", MemoryTag::Game );
 
         CacheStoreSubsystem()
             : _memoryClock{}

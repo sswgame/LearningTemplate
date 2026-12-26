@@ -253,8 +253,7 @@ namespace sw
         class StartupFaultSwitchSubsystem final : public Subsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "StartupFaultSwitch" );
-            static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
+            SW_SUBSYSTEM_NAME( "StartupFaultSwitch", MemoryTag::EngineMisc );
 
             explicit StartupFaultSwitchSubsystem( IEngineRenderer& engineRenderer )
                 : _engineRenderer{ engineRenderer }

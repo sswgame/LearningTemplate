@@ -110,7 +110,7 @@ namespace sw
 
         // Subsystem — 기동 단계 `UI`. 배율 규칙 · UI 행동 맵을 못 읽으면 데이터 오류라 기동 실패다(테마 목록은 서브시스템 `UIThemes` 가 읽는다).
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "UI" );
+        SW_SUBSYSTEM_NAME( "UI", MemoryTag::UI );
 
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;

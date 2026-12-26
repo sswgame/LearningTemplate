@@ -42,7 +42,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 게임 기능이 붙이는 컴포넌트 규칙은 기능 범위에서 다시 건다
-        SW_SUBSYSTEM_NAME( "GameFeatureComponentSubsystem" );
+        SW_SUBSYSTEM_NAME( "GameFeatureComponentSubsystem", MemoryTag::Game );
 
         GameFeatureComponentSubsystem();
         /** @brief 남은 받는 쪽이 이 목록을 가리키지 않게 합니다. */

@@ -63,7 +63,7 @@ namespace sw
     class GameAutoplaySubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "GameAutoplaySubsystem" );
+        SW_SUBSYSTEM_NAME( "GameAutoplaySubsystem", MemoryTag::EngineMisc );
 
         IGameAutoplayQuery& getQuery() { return _query; }
 

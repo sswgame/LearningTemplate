@@ -39,16 +39,15 @@ namespace sw
 
         // Subsystem — 기동 단계 `Physics`. 엔진 기본 에셋 표의 설정(`EngineDefaultAssets::_physicsSettings`)으로 선다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "Physics" );
+        SW_SUBSYSTEM_NAME( "Physics", MemoryTag::Physics );
 
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override { shutdown(); }
         /** @brief 병렬 스텝이 태스크를 쓰고, 에셋(메시 셰이프 캐시)을 읽으므로 에셋 매니저 뒤에 선다. */
         span<const utf8* const> getSubsystemDependencies() const override;
         /** @brief 씬 매니저는 물리 뒤에 선다 — 낮은 층인 씬이 기능 이름을 적지 않게 기능 쪽이 적는다. */
-        span<const utf8* const>    getSubsystemDependents() const override;
-        SubsystemHostMask          getSubsystemHost() const override { return SubsystemHostMask::All; }
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Physics;
+        span<const utf8* const> getSubsystemDependents() const override;
+        SubsystemHostMask       getSubsystemHost() const override { return SubsystemHostMask::All; }
 
         /** @brief 올라와 있으면 true 입니다. */
         bool isInitialized() const { return _bInitialized; }

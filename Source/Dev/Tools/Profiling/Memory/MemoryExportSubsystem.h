@@ -24,7 +24,7 @@ namespace sw
     class SW_DEV_TOOLS_API MemoryExportSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "MemoryExportSubsystem" );
+        SW_SUBSYSTEM_NAME( "MemoryExportSubsystem", MemoryTag::EngineMisc );
 
         MemoryExportSubsystem();
 

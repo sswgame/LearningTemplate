@@ -41,7 +41,7 @@ namespace sw
     class FrameFogVolumeSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "FrameFogVolumeSubsystem" );
+        SW_SUBSYSTEM_NAME( "FrameFogVolumeSubsystem", MemoryTag::RenderCPU );
 
         FrameFogVolumeSubsystem()
             : _state{ FogVolumeState::NoFog }

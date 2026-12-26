@@ -1090,7 +1090,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "NetSecurity" );
+        SW_SUBSYSTEM_NAME( "NetSecurity", MemoryTag::Game );
 
         void shutdownSubsystem() override { _provider.retire(); }
 

@@ -69,7 +69,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 화면 전환
-        SW_SUBSYSTEM_NAME( "ScreenTransitionSubsystem" );
+        SW_SUBSYSTEM_NAME( "ScreenTransitionSubsystem", MemoryTag::Game );
         /** @brief 게임 인스턴스가 내려갈 때 전환 상태를 지웁니다. */
         void shutdownSubsystem() override { reset(); }
 

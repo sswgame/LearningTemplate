@@ -479,7 +479,7 @@ namespace sw
     {
         (void)scope.emplaceSubsystem<FrameProfilerSubsystem>();
         static constexpr const utf8* kArrDependency[] = { FrameProfilerSubsystem::kSubsystemName };
-        (void)scope.getScope().add( make_unique<DelegateSubsystem>( "ProfilerBackend", kArrDependency, nullptr, SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, []()
+        (void)scope.getScope().add( make_unique<DelegateSubsystem>( "ProfilerBackend", MemoryTag::EngineMisc, kArrDependency, nullptr, SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, []()
         { ProfilerBackend::shutdown(); } ) ) );
     } );
 } // namespace sw

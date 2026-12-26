@@ -60,7 +60,7 @@ namespace sw
 
         // Subsystem — 화면 스택(문서 생성 · 다시 맞추기 · 컨텍스트)에 의존한다. 종료는 화면을 모두 지운다.
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "UIOffscreenScreensSubsystem" );
+        SW_SUBSYSTEM_NAME( "UIOffscreenScreensSubsystem", MemoryTag::UI );
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
         span<const utf8* const> getSubsystemDependencies() const override;

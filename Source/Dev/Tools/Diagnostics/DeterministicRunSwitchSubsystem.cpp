@@ -39,7 +39,7 @@ namespace sw
     class DeterministicRunSwitchSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "DeterministicRunSwitchSubsystem" );
+        SW_SUBSYSTEM_NAME( "DeterministicRunSwitchSubsystem", MemoryTag::EngineMisc );
 
         SubsystemInitResult initializeSubsystem() override
         {

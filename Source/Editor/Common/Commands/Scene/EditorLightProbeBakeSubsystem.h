@@ -29,7 +29,7 @@ namespace sw::editor
     class EditorLightProbeBakeSubsystem final : public EditorBakeSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorLightProbeBakeSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorLightProbeBakeSubsystem", MemoryTag::Editor );
 
         EditorLightProbeBakeSubsystem();
 

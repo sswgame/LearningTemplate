@@ -190,7 +190,7 @@ namespace sw
             if ( static_cast<const void*>( static_cast<Subsystem*>( &added ) ) != static_cast<const void*>( &added ) )
                 ::sw::internal::LowLevelReportUtil::reportFatal( "SubsystemCollection::add: the Subsystem base is not at the start of the object (multiple inheritance) - keep one base chain" );
             // 용도는 형식이 안다(`Subsystem::getSubsystemMemoryTag`). 한 형식이 여러 용도를 맡는 인스턴스(`DelegateSubsystem`)는 만들 때 정한 값을 둔다.
-            if ( static_cast<Subsystem&>( added )._memoryTag == Subsystem::kSubsystemMemoryTag )
+            if ( static_cast<Subsystem&>( added )._memoryTag == MemoryTag::Unknown )
                 static_cast<Subsystem&>( added )._memoryTag = TSubsystem::kSubsystemMemoryTag;
             if constexpr ( kSubsystemSimulationStateDeclared<TSubsystem> )
             {

@@ -44,7 +44,7 @@ namespace sw
         // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UITooltipSubsystem>()`, 게임은 `game::getSubsystem<UITooltipSubsystem>()`). 화면 스택(`UISubsystem`)에 의존하고,
         // 기동이 UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`)에 걸고 종료가 줄을 비우고 푼다.
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "UITooltips" );
+        SW_SUBSYSTEM_NAME( "UITooltips", MemoryTag::UI );
 
         UITooltipSubsystem();
         SubsystemInitResult     initializeSubsystem() override;

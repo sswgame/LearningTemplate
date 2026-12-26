@@ -189,8 +189,7 @@ namespace sw
         /** @brief 끊김 기록(오래된 것부터)의 복사본입니다. */
         vector<FrameHitch> getHitches() const;
 
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        SW_SUBSYSTEM_NAME( "DebugHUDRegistrySubsystem" );
+        SW_SUBSYSTEM_NAME( "DebugHUDRegistrySubsystem", MemoryTag::EngineMisc );
 
         DebugHUDRegistrySubsystem();
 

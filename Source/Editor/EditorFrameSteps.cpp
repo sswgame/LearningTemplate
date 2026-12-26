@@ -43,7 +43,7 @@ namespace sw::editor
         class EditorWindowTitleSubsystem final : public EditorSubsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "EditorWindowTitleSubsystem" );
+            SW_SUBSYSTEM_NAME( "EditorWindowTitleSubsystem", MemoryTag::Editor );
 
             EditorWindowTitleSubsystem()
                 : _scenePath{}

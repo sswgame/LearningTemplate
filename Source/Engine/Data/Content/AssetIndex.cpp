@@ -56,7 +56,7 @@ namespace sw
     class AssetIndexSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "AssetIndexSubsystem" );
+        SW_SUBSYSTEM_NAME( "AssetIndexSubsystem", MemoryTag::Asset );
 
         AssetIndexSubsystem()
             : _registry{}

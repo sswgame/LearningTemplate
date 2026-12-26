@@ -56,7 +56,7 @@ namespace sw::editor
          */
         [[nodiscard]] static UndoBufferLimit makeConfiguredLimit( const EditorToolDefaults& defaults );
 
-        SW_SUBSYSTEM_NAME( "EditorUndoHistorySubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorUndoHistorySubsystem", MemoryTag::Editor );
         void                    resetToFreshEditor() override { _stack.clear(); }
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemInitResult     initializeSubsystem() override;

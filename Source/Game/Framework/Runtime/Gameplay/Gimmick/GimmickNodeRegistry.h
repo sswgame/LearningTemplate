@@ -184,7 +184,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "GimmickNodeKinds" );
+        SW_SUBSYSTEM_NAME( "GimmickNodeKinds", MemoryTag::Game );
 
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;

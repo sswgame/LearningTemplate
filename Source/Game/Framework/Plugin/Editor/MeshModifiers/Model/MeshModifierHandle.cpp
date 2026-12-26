@@ -417,7 +417,7 @@ namespace sw::editor
         class MeshModifiersVisualizerSubsystem final : public EditorSubsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "MeshModifiersVisualizerSubsystem" );
+            SW_SUBSYSTEM_NAME( "MeshModifiersVisualizerSubsystem", MemoryTag::Editor );
             static constexpr int32 kSubsystemOrder = 9500; ///< 에디터 서브시스템 등록 순서
 
             MeshModifiersVisualizerSubsystem()
