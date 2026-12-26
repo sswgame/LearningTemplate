@@ -18,6 +18,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - `.cpp` 의 `REFLECT` 도 된다. 안 되는 것: `.cpp` 안 `ENUM(Flags)` 연산자, 아래 층 `.cpp` 의 `REFLECT` 형식(생성 inl 이 `Engine/World/Object/GeneratedCodeIncludes.h` 를 include 해 층 가드에 걸린다, `layers` 강제). 열거만 있는 `.cpp` 는 된다.
 - 여러 층에 같은 일이 있으면 의존이 허락하는 한 Engine · Core 로 올려 하나로 만든다(개발 전용 · 위 층 개념은 제외).
 - 바깥 데이터(시나리오 XML · Config JSON · 명령줄 · 경로)는 읽는 경계에서 한 번 정규화하고 안쪽은 원문 문자열을 견주지 않는다. 열거 값은 경계에서 `tryParseEnum`. 대소문자: XML · JSON 태그 · 속성 · 키와 `hashed_string` 은 무시(`XMLNode::isSameName` 한 곳, 쓸 때는 정본 철자), 열거 값 글은 철자 그대로(모르면 오류 + 철자 제안), Content 경로 · 에셋 id 는 소문자(`AssetPaths::validateLowercaseAssetName` · `normalizeAssetID`). 경로 구분자 · `.` · `..` 는 형식을 만들 때 정규화한다.
+- `sw::source_location` 은 `SW_ENABLE_STL_SOURCE_LOCATION` 으로 `std::source_location` 별칭이 된다. std 에 없는 멤버 · 생성자를 더하지 않는다. 이 옵션을 켠 구성만 C++20 으로 짓는다.
 - `Core/Container` 는 `SW_ENABLE_STL_CONTAINER` 로 std 와 바꿔 끼울 수 있어야 한다(켜면 공개 이름이 std 형식 별칭). 자체 구현의 검사(레이스 · 범위 밖 자르기)는 std 구성에 없어도 되고, 같은 이름 감싸기 클래스로 계약을 지키려 하지 않는다. `Core/Memory/Memory.h` 의 `unique_ptr` · `shared_ptr` · `weak_ptr` · `enable_shared_from_this` 도 같은 스위치를 따르며, `std::` 판 대신 이 이름과 `sw::static_pointer_cast` · `const_pointer_cast` 를 쓴다. std 짝에 없는 연산은 컨테이너 멤버가 아니라 `ContainerUtil` · `VectorUtil` 에 둔다(`cpp-style` 규칙 31, 사용자 결정).
 - 편의 매크로(`BLOCK` · `SW_DELEGATE_*` · `SW_DECLARE_DELEGATE` · `SW_TRUE` · `SW_FALSE` · `SW_COUNT_OF` · `SW_OFFSET_OF` · `SW_GLOBAL_VARIABLE_*` · `sw_placement_new` 등)는 표준 기능을 감싼 것이어도 남긴다. `SW_MEMORY_SCOPE` 는 쓰지 않는다.
 - 운영 코드가 부르지 않고 제 테스트만 부르는 기능 · 접근자 · 래퍼는 지운다(필요해지면 git 이력에서 꺼낸다). 안 쓰는 실행 · ctest · 스크립트 인자도 지우고 옛 이름은 `_bannedNames` 에 올린다.
@@ -192,6 +193,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 용도 | 쓸 것 | 쓰지 않는 것 |
 | --- | --- | --- |
 | 로그 · 출력 · 단언 | `SW_LOG_*_ID`(`"Area.Event"`, 한 번만 `*_ONCE_ID`) · `Process::writeStandardOutput` · 로거를 거칠 수 없는 자리는 `internal::LowLevelReportUtil::writeStandardError` · `SW_ASSERT` | `printf` · `stderr` / `stdout` 직접 쓰기 · `assert` |
+| 부른 자리(파일 · 줄 · 함수) | `source_location location = source_location::current()` 기본 인자(`Core/Base/source_location.h`). 자리를 넘기는 함수는 이 값을 그대로 넘기고, 모르는 자리는 `line() == 0` 이다 | `std::source_location` · `__FILE__` · `__func__` · `__FUNCTION__` · `__builtin_FILE` 류. `__LINE__` 은 매크로가 이름을 이어 붙일 때만 |
 | 시간 · 난수 | `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`. 시뮬레이션은 `DeterministicRandom32`(씨앗 `WorldSeed`) · `MathUtil` 삼각함수(float32 판이 결정적 구현), 고유 id 는 `SecureRandom` | `std::chrono` · OS 시계 · `rand` · 전역 난수 · libm 삼각함수 |
 | 파일 | `FileUtil`(`[[nodiscard]]`, 쓰기 허가는 `FileWritePolicy::validateWriteAllowed`) · `AsyncFileIOSubsystem`. 디스크 I/O 는 `const AbsolutePath&`([AssetLoading](AssetLoading.md) "경로 · 에셋 신원") | 문자열 경로 오버로드(private) |
 | 환경 · 프로세스 · 라이브러리 | `Process::tryReadEnvironment` · `Process::trySetEnvironment` · `Process::tryUnsetEnvironment` · `Process::execute` · `DynamicLibrary::loadAt` · `DynamicLibraryView::findSymbol` · `DynamicLibrary::findLibraryBaseContaining`(Scripts 는 `common/run_process.py`) | `getenv` · `system` · `dlopen` 류 · Python `subprocess`(`code-patterns`) |

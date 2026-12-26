@@ -489,7 +489,7 @@ namespace sw
     class OnlineServerKitAutoRegister
     {
     public:
-        explicit OnlineServerKitAutoRegister( const utf8* pName, SourceLocation site = SourceLocation::current() )
+        explicit OnlineServerKitAutoRegister( const utf8* pName, source_location site = source_location::current() )
             : _factory{ pName, &OnlineServerKitAutoRegister::create }
             , _autoRegister{ &_factory, &NamedEntryRegistry<OnlineServerKitFactory>::subscribeEntry, site }
         {

@@ -867,7 +867,7 @@ namespace sw
 
 // 일반 정의는 `Dev/` 소스(`SourcePathUtil::isDevFolderSourcePath`)에 두지 않는다. 배포가 짓지 않는 개발 도구의 스위치는 테스트용이다(에디터 전역 변수 창 · 프리셋에서 빠진다).
 #define SW_GLOBAL_VARIABLE_PATH_CHECK( pMacroName ) \
-    static_assert( ::sw::SourcePathUtil::isDevFolderSourcePath( __FILE__ ) == false, pMacroName " 를 Dev/ 소스에 쓸 수 없다 - 개발 도구의 스위치는 SW_TEST_GLOBAL_VARIABLE 로 정의한다" )
+    static_assert( ::sw::SourcePathUtil::isDevFolderSourcePath( ::sw::source_location::current().file_name() ) == false, pMacroName " 를 Dev/ 소스에 쓸 수 없다 - 개발 도구의 스위치는 SW_TEST_GLOBAL_VARIABLE 로 정의한다" )
 
 /** @brief 전역 변수를 정의하고 등록 리스트에 매답니다: `( type, name, defaultValue, desc )`. `Dev/` 소스에서는 컴파일되지 않는다(`SW_TEST_GLOBAL_VARIABLE` 을 쓴다). */
 #define SW_GLOBAL_VARIABLE( type, name, defaultValue, desc ) \
@@ -897,7 +897,7 @@ namespace sw
 
 /**
  * @brief 테스트용 전역 변수입니다. 개발 구성(Debug · Release)에서 등록되고, Shipping 에서는 상수입니다(등록도 없고 바꿀 길도 없다): `( type, name, defaultValue, desc )`.
- * @details 정의 · 참조한 파일(`__FILE__`)은 개발 전용 자리여야 한다(`SW_DEV_REGISTRATION_PATH_CHECK`). 런타임 코드는 일반 창구
+ * @details 정의 · 참조한 파일은 개발 전용 자리여야 한다(`SW_DEV_REGISTRATION_PATH_CHECK`). 런타임 코드는 일반 창구
  *          (`RenderDiagnostics` · `DeterministicRunSubsystem` · 프레임 관찰자 · 렌더 리스너 · 개발 부분 등록)만 두고 개발 쪽이 스스로 붙는다.
  */
 #if defined( SW_SHIPPING )

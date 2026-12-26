@@ -129,7 +129,7 @@
 | --- | --- | --- | --- |
 | 이름으로 찾는 등록 표 | `NamedEntryRegistry` | Core/Registry/NamedEntryRegistry.h | 손 `map<string, …>` |
 | 본 목록 + 거절 목록(막은 쪽이 내려가면 다시 올림) | `LockedRegistrationListWithRejected`, 올리기는 `subscribe` 하나(정의 `SW_DEFINE_LOCKED_REGISTRATION_LIST_WITH_REJECTED`) | Core/Registry/RegistrationList.h | 두 함수 정적 목록(소멸 차례를 맞춰야 한다) |
-| 기능의 정적 등록 줄 | `SW_DEFINE_STATIC_AUTO_REGISTER` · `SW_STATIC_REGISTRATION` | Core/Registry/StaticAutoRegister.h | 손 항목 · 등록자 짝, `SourceLocation` 빠뜨리기, 올리기 · 내리기 함수 쌍을 넘기기(컴파일되지 않는다) |
+| 기능의 정적 등록 줄 | `SW_DEFINE_STATIC_AUTO_REGISTER` · `SW_STATIC_REGISTRATION` | Core/Registry/StaticAutoRegister.h | 손 항목 · 등록자 짝, `source_location` 빠뜨리기, 올리기 · 내리기 함수 쌍을 넘기기(컴파일되지 않는다) |
 | 등록 한 번의 결과(정적 · 실행 중 · 모듈 줄) | `[[nodiscard]] Subscription`(거절이면 빈 구독, 놓으면 내림). `subscribe` · `subscribeEntry` · `RegistrationSlot::bind` · `SubscriptionList<T*>`. 목록은 `RegistrationList` · `LockedRegistrationList`, 등록자는 `StaticAutoRegister` · `ModuleEntryAutoRegister`(구독 함수 하나만) | Core/Delegate/Subscription.h | 올리기 · 내리기 함수 쌍과 `_bRegistered`, `AlreadyPresent` 를 성공으로(둘째가 첫째의 줄을 뺀다), 잠금 목록 손 `remove`(`addOrLogError`) |
 | 까닭마다 구독을 쥐는 멈춤 · 막기 표(잠금 없이 읽음) | `SubscriptionCounter`(주인의 맨 끝 멤버). `issue` · `hasLiveSubscription` | Core/Delegate/SubscriptionList.h | 손 `atomic` 수 · `IDAllocator` · 해제 함수 사본 |
 | 몸통이 함수 하나를 부르는 서브시스템 | 프로세스 수명 `DelegateSubsystem`, 게임 인스턴스 `DelegateGameInstanceSubsystem`. 목록에만 더한다(`SubsystemCollection::add`) | Core/Subsystem/DelegateSubsystem.h | 짝마다 파생 클래스와 `SW_ENGINE_SUBSYSTEM` 줄 |

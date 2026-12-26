@@ -341,6 +341,14 @@ class FacilityBanTest(unittest.TestCase):
         code = strip_code("\n".join(list_line) + "\n")
         self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], list(range(1, len(list_line) + 1)))
 
+    def test_raw_source_sites_are_flagged(self) -> None:
+        # 부른 자리는 sw::source_location 하나로 받는다(사용자 지시 2026-12-26). `__LINE__` 은 매크로가 이름을 이어 붙이는 데 필요하고, 서명 매크로는 형식 이름을 읽는 데 쓴다.
+        list_line = ["f( __FILE__ );", "f( __func__ );", "f( __FUNCTION__ );", "f( __builtin_FILE() );", "f( __builtin_FUNCTION() );", "std::source_location l;"]
+        code = strip_code("\n".join(list_line) + "\n")
+        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], list(range(1, len(list_line) + 1)))
+        passing = strip_code("sw::source_location l = source_location::current();\nint SW_CONCAT( a, __LINE__ );\nf( __PRETTY_FUNCTION__ );\n// __FILE__\nlog( \"__func__\" );\n")
+        self.assertEqual(find_facility_ban_problems(passing, "Source/A.cpp"), [])
+
     def test_std_atomic_values_are_flagged(self) -> None:
         code = ("void f()\n{\n    std::atomic<bool> b{ false };\n    std::atomic<sw::pair<int, int>> pair;\n    std::atomic_flag flag;\n}\n"
                 "static_assert( std::atomic<uint32>::is_always_lock_free );\nvoid g() { std::atomic_thread_fence( std::memory_order_seq_cst ); sw::atomic<int32> n{ 0 }; }\n")
@@ -373,7 +381,7 @@ class FacilityBanTest(unittest.TestCase):
                            r"|(?P<async>async\b)|(?P<optional>optional\b)|(?P<trig>(?:(?:a?(?:sin|cos|tan)|atan2|sqrt|fabs|floor|ceil|round|pow|exp|log2?|fmod)f?|abs|min|max|clamp|is(?:nan|inf|finite))\s*[(<])"
                            r"|(?P<container>(?:vector|array|deque|list|forward_list|(?:unordered_)?(?:multi)?(?:map|set)|queue|priority_queue|stack|basic_string|w?string|u(?:8|16|32)string)\b)"
                            r"|(?P<thread>(?:thread|jthread|this_thread)\b)|(?P<condition>(?:condition_variable(?:_any)?|cv_status)\b)|(?P<once>(?:call_once|once_flag)\b)"
-                           r"|(?P<view>w?string_view\b)|(?P<pair>(?:make_)?pair\b)|(?P<sort>(?:stable_)?sort\s*\()"
+                           r"|(?P<view>w?string_view\b)|(?P<pair>(?:make_)?pair\b)|(?P<location>source_location\b)|(?P<sort>(?:stable_)?sort\s*\()"
                            r"|(?P<smartptr>(?:unique_ptr|shared_ptr|weak_ptr|make_unique|make_shared|enable_shared_from_this|(?:static|const)_pointer_cast)\b)"
                            r"|(?P<range>(?:any_of|all_of|none_of|count_if|reverse|remove(?:_if)?)\s*\(\s*(?P<list>[\w.:>()-]+?)(?:\.|->)begin\(\)\s*,\s*(?P=list)(?:\.|->)end\(\)))"
                            r"|(?<![\w.>])(?P<getenv>(?:(?:secure_|_w?)?getenv(?:_s)?|_w?dupenv_s|GetEnvironmentVariable\w*)\s*\()"
@@ -383,6 +391,7 @@ class FacilityBanTest(unittest.TestCase):
                            r"|(?P<osclock>(?:QueryPerformance(?:Counter|Frequency)|clock_gettime|gettimeofday|GetTickCount(?:64)?|timeGetTime)\s*\()"
                            r"|(?P<dlopen>(?:dlopen|dlsym|dlclose|dlerror|LoadLibrary\w*|FreeLibrary|GetProcAddress|GetModuleHandleEx\w*)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()"
                            r"|(?P<malloc>(?:malloc|calloc|realloc|_aligned_(?:malloc|realloc|free)|aligned_alloc|posix_memalign)\s*\()"
+                           r"|(?P<sourcefile>__(?:FILE__|func__|FUNCTION__|builtin_(?:FILE|LINE|COLUMN|FUNCTION|source_location))(?!\w))"
                            r"|(?P<new>new\s+(?!\()[A-Za-z_:]))"
                            r"|(?P<libm>(?<![\w>)\]])::(?:a?(?:sin|cos|tan)|atan2|sqrt|fabs|floor|ceil|round|pow|exp|log2?|fmod)f?\s*\(|(?<![\w.>:])(?:a?(?:sin|cos|tan)|atan2|sqrt|fabs|floor|ceil|round|pow|exp|log2?|fmod)f\s*\()")
         code = ("std::function<void()> f; xstd::vector<int> v; ::std::map<a,b> m; std::chrono::steady_clock::now(); std::abort(); std::system( \"x\" );"
@@ -395,7 +404,8 @@ class FacilityBanTest(unittest.TestCase):
                 " pool.free( p ); env.setenv( a ); v.sin( x ); a[0]::cos( x ); std::strtoul( s, e, 10 ); strtod( s, e ); wcstoll( s, e, 0 ); mystrtol( s );"
                 " std::thread::id i; std::this_thread::yield(); std::condition_variable_any c; std::call_once( o, f ); std::string_view v; std::make_pair( a, b );"
                 " std::shared_ptr<T> p; std::memcpy( d, s, 4 ); ::memset( d, 0, 4 ); memcmp( a, b, 4 ); x.memcpy( d ); std::min<size_t>( a, b ); std::isnan( x ); ::sqrtf( x );"
-                " expf( x ); logf( x ); log2f( x ); q.logf( x ); q.floorf( x ); std::stable_sort( a, b ); std::any_of( v.begin(), v.end(), f ); std::any_of( v.begin(), it, f ); std::remove( p->_a.begin(), p->_a.end(), 0 );")
+                " expf( x ); logf( x ); log2f( x ); q.logf( x ); q.floorf( x ); std::stable_sort( a, b ); std::any_of( v.begin(), v.end(), f ); std::any_of( v.begin(), it, f ); std::remove( p->_a.begin(), p->_a.end(), 0 );"
+                " std::source_location l; f( __FILE__, __func__ ); x__FILE__; __builtin_LINE(); __builtin_LINES();")
         list_expected = [(match.start(), match.lastgroup) for match in plain.finditer(code)]
         self.assertEqual([(match.start(), match.lastgroup) for match in BANNED_CALL.finditer(code)], list_expected)
         self.assertGreater(len(list_expected), 40)

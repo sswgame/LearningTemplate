@@ -240,7 +240,7 @@ BANNED_CALL = re.compile(r"(?=[:acdefgltuCFGLmnpQrsSvw_])(?:std::(?<!\wstd::)(?:
                          r"|(?P<async>async\b)|(?P<optional>optional\b)|(?P<trig>(?:(?:a?(?:sin|cos|tan)|atan2|sqrt|fabs|floor|ceil|round|pow|exp|log2?|fmod)f?|abs|min|max|clamp|is(?:nan|inf|finite))\s*[(<])"
                          r"|(?P<container>(?:vector|array|deque|list|forward_list|(?:unordered_)?(?:multi)?(?:map|set)|queue|priority_queue|stack|basic_string|w?string|u(?:8|16|32)string)\b)"
                          r"|(?P<thread>(?:thread|jthread|this_thread)\b)|(?P<condition>(?:condition_variable(?:_any)?|cv_status)\b)|(?P<once>(?:call_once|once_flag)\b)"
-                         r"|(?P<view>w?string_view\b)|(?P<pair>(?:make_)?pair\b)|(?P<sort>(?:stable_)?sort\s*\()"
+                         r"|(?P<view>w?string_view\b)|(?P<pair>(?:make_)?pair\b)|(?P<location>source_location\b)|(?P<sort>(?:stable_)?sort\s*\()"
                          r"|(?P<smartptr>(?:unique_ptr|shared_ptr|weak_ptr|make_unique|make_shared|enable_shared_from_this|(?:static|const)_pointer_cast)\b)"
                          r"|(?P<range>(?:any_of|all_of|none_of|count_if|reverse|remove(?:_if)?)\s*\(\s*(?P<list>[\w.:>()\[\]-]+?)(?:\.|->)begin\(\)\s*,\s*(?P=list)(?:\.|->)end\(\)))"
                          r"|(?<![\w.>])(?:(?P<getenv>(?:(?:secure_|_w?)?getenv(?:_s)?|_w?dupenv_s|GetEnvironmentVariable\w*)\s*\()"
@@ -250,6 +250,7 @@ BANNED_CALL = re.compile(r"(?=[:acdefgltuCFGLmnpQrsSvw_])(?:std::(?<!\wstd::)(?:
                          r"|(?P<osclock>(?:QueryPerformance(?:Counter|Frequency)|clock_gettime|gettimeofday|GetTickCount(?:64)?|timeGetTime)\s*\()"
                          r"|(?P<dlopen>(?:dlopen|dlsym|dlclose|dlerror|LoadLibrary\w*|FreeLibrary|GetProcAddress|GetModuleHandleEx\w*)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()"
                          r"|(?P<malloc>(?:malloc|calloc|realloc|_aligned_(?:malloc|realloc|free)|aligned_alloc|posix_memalign)\s*\()"
+                         r"|(?P<sourcefile>__(?:FILE__|func__|FUNCTION__|builtin_(?:FILE|LINE|COLUMN|FUNCTION|source_location))(?!\w))"
                          r"|(?P<new>new\s+(?!\()[A-Za-z_:]))"
                          r"|(?P<libm>(?<![\w>)\]])::(?:a?(?:sin|cos|tan)|atan2|sqrt|fabs|floor|ceil|round|pow|exp|log2?|fmod)f?\s*\(|(?<![\w.>:])(?:a?(?:sin|cos|tan)|atan2|sqrt|fabs|floor|ceil|round|pow|exp|log2?|fmod)f\s*\())")
 BANNED_FACILITY = {
@@ -286,6 +287,8 @@ BANNED_FACILITY = {
     "once": ("std::call_once", "함수 지역 static const"),
     "view": ("std::string_view", "sw::string_view · sw::wstring_view"),
     "pair": ("std::pair", "sw::pair · sw::make_pair"),
+    "location": ("std::source_location", "sw::source_location"),
+    "sourcefile": ("__FILE__ · __func__ 류", "sw::source_location::current() 의 file_name() · function_name() · line()"),
     "smartptr": ("std:: 스마트 포인터", "sw::unique_ptr · sw::shared_ptr · sw::weak_ptr · sw::make_unique · sw::make_shared(Core/Memory/Memory.h)"),
     "bytes": ("memcpy · memmove · memset · memcmp", "Memory::copy · Memory::move · Memory::set · Memory::compare"),
     "sort": ("std::sort · std::stable_sort", "VectorUtil::sort · VectorUtil::sortRange(안정 정렬은 SortStability::Stable)"),
