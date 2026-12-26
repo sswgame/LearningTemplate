@@ -130,7 +130,7 @@ SW_TEST_CASE( ModelMaterialExtractTest, ExtractWritesHandMaterialsAndRemap )
     // 다시 임포트 — 슬롯이 손 머티리얼을 가리킨다. 표에는 리맵이 보이고 다시 꺼낼 것은 없다.
     SW_REQUIRE_TRUE( model.writeSlot( "body", "0.5" ) );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( ModelImportMaterial::makeSlotPath( model._sideFolder, "body" ), text ).has_value() );
-    SW_EXPECT_EQUAL( meta._listMaterialRemap[0]._material, DataInheritance::findBasePath( text ) );
+    SW_EXPECT_EQUAL( string( "scratch/extractmat/materials/crate_body.material" ), DataInheritance::findBasePath( text ) ); // 꺼낸 머티리얼은 색인에 올라 있어 GUID 참조가 경로로 풀린다
     const expected<vector<ModelMaterialSlot>> after = ModelMaterialExtract::collectSlots( model._sourcePath );
     SW_REQUIRE_TRUE( after.has_value() && after->size() == 1 );
     SW_EXPECT_EQUAL( meta._listMaterialRemap[0]._material, ( *after )[0]._material );

@@ -94,7 +94,7 @@ namespace sw::editor
             uniqueListed.insert( path.str() );
         }
         vector<AbsolutePath> listMetaPath;
-        (void)EditorContentScan::collectSidecarFiles( folder, listMetaPath ); // 폴더를 훑지 못한 까닭은 FileUtil 이 남긴다
+        (void)EditorContentScan::collectSidecarFiles( folder, listMetaPath, ScanDepth::Recursive ); // 폴더를 훑지 못한 까닭은 FileUtil 이 남긴다
         for ( const AbsolutePath& metaPath : listMetaPath )
         {
             const AbsolutePath sourcePath = metaPath.removeExtension(); // `.meta` 를 뗀 원본

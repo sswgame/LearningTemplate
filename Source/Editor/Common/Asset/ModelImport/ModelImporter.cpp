@@ -1464,7 +1464,7 @@ namespace sw::editor
         if ( bSameFolder || FileUtil::isFolder( oldFolder ) == false )
             return true;
         vector<AbsolutePath> listFile;
-        if ( EditorContentScan::collectFiles( oldFolder, AssetMeta::kExtension, listFile, ScanDepth::TopOnly ) == false )
+        if ( EditorContentScan::collectSidecarFiles( oldFolder, listFile, ScanDepth::TopOnly ) == false )
             return false; // 훑기가 이유를 남겼다
         for ( const AbsolutePath& metaPath : listFile )
         {

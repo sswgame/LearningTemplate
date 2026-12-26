@@ -54,8 +54,8 @@ namespace sw::editor
         static constexpr string_view kArrDataJSONExtension[] = { ".json" };
         /** @brief @p path 가 XML 문서 확장자(`kArrDataXMLExtension`)로 끝나면 true 입니다. 전용 종류(`.scene.xml`)도 XML 이므로 참이다 — 종류는 `EditorAssetTypeRegistry::findKind` 가 가른다. */
         [[nodiscard]] static bool isDataXMLPath( string_view path );
-        /** @brief @p folder(디스크 경로, 하위까지) 아래 원본 곁 서술(`.meta`)입니다 — 파일 없이 서술만 있는 원본을 찾는 쪽(`AssetSourceLocator`)이 쓴다. */
-        [[nodiscard]] static bool collectSidecarFiles( const AbsolutePath& folder, vector<AbsolutePath>& outListFilePath );
+        /** @brief @p folder(디스크 경로) 아래 원본 곁 서술(`.meta`)입니다 — 파일 없이 서술만 있는 원본을 찾는 쪽(`AssetSourceLocator`)과 원본과 서술을 함께 옮기는 쪽(`ModelImporter`)이 쓴다. */
+        [[nodiscard]] static bool collectSidecarFiles( const AbsolutePath& folder, vector<AbsolutePath>& outListFilePath, ScanDepth depth );
         /**
          * @brief @p folder(디스크 경로) 아래 목록 파일을 나열이 준 도장 · 읽기 전용 비트와 함께 더합니다(`collectFiles` 와 같은 거르기, 곁 서술 도장은 `_sidecarStat`).
          * @return 폴더가 없거나 끝까지 읽지 못했으면 false 입니다(모은 데까지는 남는다).

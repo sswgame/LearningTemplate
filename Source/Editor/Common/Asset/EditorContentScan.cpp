@@ -102,9 +102,9 @@ namespace sw::editor
         return false;
     }
 
-    bool EditorContentScan::collectSidecarFiles( const AbsolutePath& folder, vector<AbsolutePath>& outListFilePath )
+    bool EditorContentScan::collectSidecarFiles( const AbsolutePath& folder, vector<AbsolutePath>& outListFilePath, ScanDepth depth )
     {
-        return FileUtil::collectFiles( folder, AssetMeta::kExtension, outListFilePath, ScanDepth::Recursive );
+        return FileUtil::collectFiles( folder, AssetMeta::kExtension, outListFilePath, depth );
     }
 
     bool EditorContentScan::collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outListFolder, const ScanDepth depth )

@@ -301,7 +301,7 @@ SW_TEST_CASE( ModelImportOutputsTest, ReimportClearsRenamedOutputs )
 SW_TEST_CASE( ModelImportOutputsTest, FirstImportRefersToOutputsByIdentity )
 {
     using Util = ModelImportOutputsTestUtil;
-    const test::ScopedAssetIndex scopedIndex( AssetIndex{} );
+    const test::ScopedAssetIndex scopedIndex; // 산출물은 작업 도메인이라 사본에 없다. 빈 색인을 걸면 임포트가 처음 읽는 기본 에셋 표의 참조가 풀리지 않는다
     const Util::ScratchModel     model{ "firstreference" };
     SW_REQUIRE_TRUE( Util::writeCrate( model._sourcePath, "Bark", "Wood", "Stone" ) );
     SW_REQUIRE_TRUE( AssetMeta::saveSidecar( model._sourcePath, AssetGUID::create() ) );
