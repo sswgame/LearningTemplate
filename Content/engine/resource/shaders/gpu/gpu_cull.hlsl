@@ -287,8 +287,6 @@ bool isOccluded( uint viewIndex, float3 center, float3 extent )
     return isBoxHiddenByHZB( g_Cull._views[viewIndex]._hzbViewProj, g_Cull._views[viewIndex]._hzbControl, g_Cull._views[viewIndex]._hzbParams.x, center, extent );
 }
 
-// 컬링 커널만 쓰는 도우미다. 간접 인자 되돌리기 · 압축 커널은 메시지 대상 패스가 아니라 메시지 문맥이 없다(gpu_message.hlsli).
-#if defined( SW_GPU_MESSAGE_TARGET )
 /**
  * @brief 배치 @p batchIndex 의 성긴 칸 @p cellInBatch(머리 배치 안 번호)에 @p entry(인스턴스 번호 + 크로스페이드 코드)를 적고 그 칸의 블록 개수를 하나 올립니다.
  * @details 그리는 자리는 압축 커널 둘이 칸 차례대로 정한다(머리말). 블록 개수의 원자 연산은 보이는 항목마다 한 번이고 같은 주소를 두고 다투는 스레드는 64 이하다.
@@ -296,17 +294,16 @@ bool isOccluded( uint viewIndex, float3 center, float3 extent )
 void appendVisible( GPUMessageContext message, uint viewIndex, uint batchIndex, uint cellInBatch, uint entry )
 {
     // 배치 번호가 표 밖이면 아래 g_BatchInfo 가 범위 밖을 읽는다 — 여기서 알린다(막지는 않는다, 백엔드가 범위 밖을 다르게 다룬다).
-    SW_GPU_ASSERT( message, batchIndex < g_Cull._batchCount, SW_GPU_ASSERT_ID_CULL_BATCH_RANGE, batchIndex );
+    SW_GPU_ASSERT( message, batchIndex < g_Cull._batchCount, "visible entry batch index %u is outside the batch table", batchIndex );
     const uint cell = g_BatchInfo[batchIndex]._visibleBase + cellInBatch; // 가시 구간 번호
     // 머리 배치 안 번호는 배치의 가시 구간 안이어야 한다 — 넘으면 항목을 버린 것이다(그 인스턴스가 이번 프레임에 안 그려진다). 다른 배치의 칸을 덮지 않게 막는다.
     const bool bInRange = cellInBatch < computeBatchCapacity( batchIndex );
-    SW_GPU_ASSERT( message, bInRange, SW_GPU_ASSERT_ID_CULL_VISIBLE_RANGE, cell );
+    SW_GPU_ASSERT( message, bInRange, "visible list write slot %u is outside the visible range (entry dropped)", cell );
     if ( bInRange == false )
         return;
     g_VisibleInstanceIDs[sparseIndex( viewIndex, cell )] = entry;
     InterlockedAdd( g_VisibleInstanceIDs[blockCountIndex( viewIndex, computeBlockStart( batchIndex ) + ( cellInBatch >> kCompactBlockShift ) )], 1u );
 }
-#endif // SW_GPU_MESSAGE_TARGET
 
 /**
  * @brief 앞 단계에서 가려진 차례 @p orderIndex 를 뒤 단계 목록 끝에 더합니다. 목록 길이가 그룹 크기의 배수를 넘는 자리마다 뒤 단계 그룹 수를 하나 올린다.
@@ -600,7 +597,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     const uint instanceId = g_InstanceOrder[orderIndex];
     if ( instanceId >= g_Cull._instanceSlotCount )
         return;
-    SW_GPU_ASSERT( message, instanceId <= kVisibleEntryIDMask, SW_GPU_ASSERT_ID_CULL_INSTANCE_ID, instanceId );
+    SW_GPU_ASSERT( message, instanceId <= kVisibleEntryIDMask, "instance id %u does not fit the 24 bit field of a visible entry", instanceId );
 
     const InstanceData instance  = g_Instances[instanceId];
     const uint         headBatch = instance._meshBatchIndex;
@@ -673,10 +670,10 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     advanceLODFade( viewIndex, instanceId, instance._slotSerial, headBatch, headInfo._lodLevelCount, computeLODAllowedError( viewIndex, instance._boundsCenter, lodRadius, maxScale ),
                     instance._appearance, level, previous, fadeLevel );
     // LOD 단계 번호 — 그룹의 단계 수 안이어야 하고(배치 표의 머리 + 단계 행), 가시 항목의 3 비트 칸 · 크로스페이드 4 비트 칸에 들어가야 한다.
-    SW_GPU_ASSERT( message, level < headInfo._lodLevelCount, SW_GPU_ASSERT_ID_CULL_LOD_LEVEL, level );
-    SW_GPU_ASSERT( message, previous < headInfo._lodLevelCount, SW_GPU_ASSERT_ID_CULL_LOD_PREVIOUS, previous );
-    SW_GPU_ASSERT( message, level <= kVisibleEntryLevelMask && previous <= kVisibleEntryLevelMask, SW_GPU_ASSERT_ID_CULL_LOD_LEVEL_BITS, max( level, previous ) );
-    SW_GPU_ASSERT( message, fadeLevel <= 16u, SW_GPU_ASSERT_ID_CULL_FADE_LEVEL, fadeLevel );
+    SW_GPU_ASSERT( message, level < headInfo._lodLevelCount, "LOD level %u is not below the group level count", level );
+    SW_GPU_ASSERT( message, previous < headInfo._lodLevelCount, "previous LOD level %u is not below the group level count", previous );
+    SW_GPU_ASSERT( message, level <= kVisibleEntryLevelMask && previous <= kVisibleEntryLevelMask, "LOD level %u does not fit the 3 bit field of a visible entry", max( level, previous ) );
+    SW_GPU_ASSERT( message, fadeLevel <= 16u, "crossfade progress %u does not fit the 4 bit field of an entry", fadeLevel );
     // 두 단계가 같으면 한 배치의 같은 성긴 칸에 둘을 적어 블록 개수만 둘이 된다 — 전환 없이 한 번만 적는다(전환 중에는 늘 다르다, advanceLODFade).
     if ( fadeLevel >= 16u || previous == level )
     {

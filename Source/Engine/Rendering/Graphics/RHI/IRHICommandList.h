@@ -153,13 +153,6 @@ namespace sw
          */
         virtual void setGraphicsRootConstants( uint32 num32BitValues, const void* pData, uint32 destinationOffsetIn32BitValues ) = 0;
         /**
-         * @brief 그래픽스(픽셀) 단계에 쓰기 버퍼 u# 를 겁니다(UAV 레지스트리의 인덱스). 렌더 패스를 연 뒤 드로우 앞에서 부릅니다 — 셰이더 메시지 채널(`GPUMessageChannel::bindGraphics`)이 쓴다.
-         * @details DX12 는 슬롯 테이블의 u 범위(모든 단계에 보인다), Vulkan 은 슬롯 세트의 u 바인딩, GL 은 SSBO `kUAVBinding0 + slot`, DX11 은 `OMSetRenderTargetsAndUnorderedAccessViews` 의
-         *          렌더 타깃 유지 형식이다. DX11 픽셀 셰이더의 u 번호는 렌더 타깃 칸과 같은 자리라 @p slot 이 지금 건 렌더 타깃 수보다 작으면 걸지 않는다(오류를 한 번 남긴다 — 셰이더의 쓰기는 버려진다).
-         *          `RHICapabilities::_bGraphicsShaderWrites` 가 거짓인 백엔드는 아무것도 하지 않는다.
-         */
-        virtual void bindGraphicsUAV( RHIUnorderedAccessIndex index, uint32 slot ) = 0;
-        /**
          * @brief 셰이더가 읽을 텍스처 @p srv 를 입력 자리 @p parameter 에 걸고, 셰이더에 넘길 번호(루트 상수 · 상수 버퍼의 텍스처 번호 칸)를 돌려줍니다. PSO 를 건 뒤 부릅니다.
          * @details 네이티브 bindless(DX12 · Vulkan · WebGPU)는 걸 것이 없고 @p srv 그대로다. 에뮬(DX11 · GL)은 자리의 칸(`RHITextureParameter::getEmulatedRegister`)에 걸고
          *          엔진 역할 · 이름 붙은 입력이면 0, 머티리얼 칸이면 서수를 돌려준다(셰이더는 `SW_PASS_FLAG_NATIVE_BINDLESS` 가 꺼져 있으면 번호 대신 칸을 읽는다).
@@ -281,7 +274,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         friend class ComputeShaderBindings;
 
-        /** @brief 컴퓨트 스테이지의 u# 에 쓰기 버퍼 · RW 텍스처를 겁니다(UAV 레지스트리의 인덱스). 네이티브 bindless 의 RW 텍스처 칸(u5..u7)은 배열 번호로 읽어 무시된다. 테스트는 개발 메서드로 부른다. */
+        /** @brief 컴퓨트 스테이지의 u# 에 쓰기 버퍼 · RW 텍스처를 겁니다(UAV 레지스트리의 인덱스). 네이티브 bindless 의 RW 텍스처 칸(u4..u6)은 배열 번호로 읽어 무시된다. 테스트는 개발 메서드로 부른다. */
         FUNCTION( DevOnly )
         virtual void bindComputeUAV( RHIUnorderedAccessIndex index, uint32 slot ) = 0;
         /**

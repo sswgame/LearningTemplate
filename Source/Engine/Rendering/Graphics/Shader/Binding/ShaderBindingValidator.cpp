@@ -347,7 +347,7 @@ namespace sw
                 // DX11 은 정적 세트의 머티리얼 샘플러로, GL 은 유닛에 건 머티리얼 샘플러 객체로 읽는다(`OpenGLRHIDevice::initializeInternal`).
                 addReserved( list, string( shaderslot::emulated::kMaterialTextureNames[slot] ), ShaderBindingKind::Texture, slotAt( 0, reg ), none(), none(), slotAt( 0, reg ) );
             }
-            // 컴퓨트 RW 텍스처 슬롯 u5..u7: 에뮬 백엔드만. GL 은 이미지 유닛(SSBO 와 다른 이름공간).
+            // 컴퓨트 RW 텍스처 슬롯 u4..u6: 에뮬 백엔드만. GL 은 이미지 유닛(SSBO 와 다른 이름공간).
             for ( const ComputeRWTextureSlot rwSlot : EnumRange<ComputeRWTextureSlot>{} )
             {
                 const uint32 slotIndex = static_cast<uint32>( rwSlot );
@@ -641,7 +641,7 @@ namespace sw
             }
 
             /**
-             * @brief 쓰기 슬롯 u4 는 셰이더 메시지 링(g_GPUMessageRW) 전용이고, 그 링은 u4 에만 놓인다(컴퓨트 · 그래픽스 단계 모두).
+             * @brief 쓰기 슬롯 u7 은 셰이더 메시지 링(g_GPUMessageRW) 전용이고, 그 링은 u7 에만 놓인다(컴퓨트 · 그래픽스 단계 모두). RW 텍스처 자리 u4..u6 에는 버퍼가 놓이지 않는다.
              * @details SPIR-V 는 RW 구조버퍼도 StorageBuffer(읽기 구조버퍼와 같은 종류)로 보고하므로 종류로 거르면 Vulkan · GL 에서 이 검사가 돌지 않는다 — 스토리지 버퍼는 모두 본다.
              */
             void validateMessageSlot( const ShaderReflectedBinding& reflected )
@@ -656,7 +656,14 @@ namespace sw
                 const bool   bMessageName = reflected._name == shaderslot::resname::kGPUMessageRing;
                 const bool   bMessageSlot = reflected._bindPoint == bindOffset + shaderslot::kGPUMessageUAV;
                 if ( bMessageName != bMessageSlot )
-                    report( reflected._name, "쓰기 슬롯 u4 는 셰이더 메시지 링(g_GPUMessageRW) 전용이고 그 링은 u4 에만 놓입니다" );
+                {
+                    report( reflected._name, "쓰기 슬롯 u7 은 셰이더 메시지 링(g_GPUMessageRW) 전용이고 그 링은 u7 에만 놓입니다" );
+                    return;
+                }
+                const bool bInUAVBand = bindOffset <= reflected._bindPoint && reflected._bindPoint < bindOffset + shaderslot::kComputeUAVSlotCount; // SPIR-V 의 읽기 버퍼는 띠 밖이다
+                const bool bBufferUAV = bInUAVBand && reflected._kind != ShaderBindingKind::RwTexture;
+                if ( bBufferUAV && shaderslot::UAVSlotUtil::isBufferSlot( reflected._bindPoint - bindOffset ) == false )
+                    report( reflected._name, "쓰기 슬롯 u4..u6 은 RW 텍스처 자리입니다 — 버퍼는 u0..u3 에 둡니다" );
             }
 
             /**

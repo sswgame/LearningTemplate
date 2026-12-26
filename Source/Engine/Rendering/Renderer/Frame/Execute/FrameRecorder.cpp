@@ -2432,9 +2432,6 @@ namespace sw
         if ( pUploadBytes != nullptr )
             context._bLastCbSkippedSource = bReadsRootSource ? SW_TRUE : SW_FALSE; // 재사용한 그리기는 슬롯의 내용을 바꾸지 않는다
 
-        // 셰이더 메시지 변형 패스(표의 kGPUMessageTarget — Present 의 fullscreen_blit)는 드로우마다 링을 u4 에 건다. 링이 없으면(-gv_gpuMessages 꺼짐) 아무것도 하지 않는다.
-        if ( RenderPassKindInfo::find( context._passType ).isGPUMessageTarget() )
-            _state._gpuMessages.bindGraphics( *context._pCmd );
         return true;
     }
 
@@ -3409,7 +3406,7 @@ namespace sw
         const bool bDrawsOverTonemap = hasPostProcessMaterialDraw( view, PostProcessBlendableLocation::ReplacingTonemap );
         const bool bUpscale          = view._bUpscaleThisFrame == SW_TRUE;
         const bool bCompute          = pTonemap->usesComputeImplementation( _pDevice->supportsNativeBindlessSampling() );
-        // 톤맵 셰이더에는 메시지 변형(`gpu.inspect`)이 없다 — Present 의 fullscreen_blit 만 갖는다.
+        // `gpu.inspect` 의 화면 색 출력은 Present 셰이더(present_output.hlsli)에만 있다 — 톤맵이 화면에 바로 그리면 그 줄이 사라진다.
         const bool bNeedsPresent = bDrawsOverTonemap || bUpscale || _state._gpuMessages.isActive();
         // 선택 스테이지가 있는 톤맵은 화면을 다 덮는다는 보장도 화면 회전(루트 상수)도 없다.
         const bool bCustomShape = bCompute || pTonemap->hasOptionalStage();

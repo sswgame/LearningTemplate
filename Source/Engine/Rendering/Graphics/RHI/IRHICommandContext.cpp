@@ -154,14 +154,17 @@ namespace sw
         const uint32 slotIndex = static_cast<uint32>( rwSlot );
         if ( isNativeBindless() )
             return RHIShaderTextureRef{ static_cast<uint32>( uav ) };
-        bindSlot( RHIBindPoint::Compute, RHIShaderSlotKind::UnorderedAccess, shaderslot::kComputeTextureUAV0, RHIShaderSlots::kUnorderedAccessCount, uav,
+        bindSlot( RHIBindPoint::Compute, RHIShaderSlotKind::UnorderedAccess, shaderslot::kComputeTextureUAV0, shaderslot::kComputeTextureUAV0 + shaderslot::kComputeTextureUAVSlotCount, uav,
                   shaderslot::kComputeTextureUAV0 + slotIndex, "bindComputeRWTexture" );
         return RHIShaderTextureRef{ slotIndex };
     }
 
-    void IRHICommandContext::bindGraphicsUAV( RHIUnorderedAccessIndex index, uint32 slot )
+    void IRHICommandContext::bindGPUMessageRing( RHIBindPoint point )
     {
-        bindSlot( RHIBindPoint::Graphics, RHIShaderSlotKind::UnorderedAccess, 0, shaderslot::kComputeUAVSlotCount, index, slot, "bindGraphicsUAV" );
+        // 링이 없으면(-gv_gpuMessages 꺼짐, 배포본은 늘) 칸을 건드리지 않는다 — 앞서 비운 칸 그대로다.
+        const RHIUnorderedAccessIndex ring = getContextDevice().getGPUMessageUAV();
+        if ( ring != kInvalidDescriptorIndex )
+            _bindings.getSlots( point ).bind( RHIShaderSlotKind::UnorderedAccess, shaderslot::kGPUMessageUAV, ring );
     }
 
     void IRHICommandContext::bindComputeConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot )
@@ -225,9 +228,12 @@ namespace sw
     void IRHICommandContext::setPipelineState( RHIPipelineStateHandle pso )
     {
         // 등록되지 않은 핸들도 적는다 — 앞 PSO 를 남겨 두면 다음 드로우가 그것으로 대신 그려진다. 그 드로우는 백엔드가 멈춘다.
-        if ( ( pso == _bindings._graphicsPSO ) == false )
+        const bool bNewPipeline = ( pso == _bindings._graphicsPSO ) == false;
+        if ( bNewPipeline )
             beginRootConstantPipeline( RHIBindPoint::Graphics, pso );
         _bindings.setGraphicsPipeline( pso );
+        if ( bNewPipeline )
+            bindGPUMessageRing( RHIBindPoint::Graphics );
     }
 
     void IRHICommandContext::setVertexBuffer( uint32 slot, RHIBufferHandle buffer, uint32 stride, uint32 offset )
@@ -650,6 +656,7 @@ namespace sw
         if ( pso == _bindings._computePSO )
             return;
         _bindings.setComputePipeline( pso );
+        bindGPUMessageRing( RHIBindPoint::Compute );
         // 장치가 만들지 않은 PSO(가짜 장치)에는 그룹 크기가 없다. `dispatchThreads` 가 PSO 없음과 같이 멈춘다.
         _computeGroupSize = pso != nullptr ? getContextDevice().getPipelineShaderInfo( pso )._groupSize : RHIThreadGroupSize{};
         beginRootConstantPipeline( RHIBindPoint::Compute, pso );

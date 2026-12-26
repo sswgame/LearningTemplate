@@ -322,8 +322,8 @@ namespace sw
         {
             slots.flush( RHIShaderSlotKind::UnorderedAccess, [&]( uint32 slot, RHIDescriptorIndex index )
             {
-                // RW 텍스처 칸(u5..)도 에뮬 백엔드의 것이다.
-                if ( slot >= shaderslot::kComputeUAVSlotCount )
+                // RW 텍스처 칸(u4..u6)도 에뮬 백엔드의 것이다.
+                if ( shaderslot::UAVSlotUtil::isBufferSlot( slot ) == false )
                     return;
                 const D3D12_CPU_DESCRIPTOR_HANDLE view = resolveView( "u", slot, index, true );
                 if ( state._arrUAV[slot].ptr == view.ptr )
@@ -344,7 +344,7 @@ namespace sw
                 commandListForRecord()->SetGraphicsRootDescriptorTable( D3D12RHIDevice::kSRVTableParam, table );
             state._bSRVDirty = SW_FALSE;
         }
-        // u 테이블 — 컴퓨트는 셰이더 소유 버퍼 · 메시지 링, 그래픽스는 셰이더 메시지 링(u4, bindGraphicsUAV)만 건다.
+        // u 테이블 — 컴퓨트는 셰이더 소유 버퍼 · 메시지 링, 그래픽스는 셰이더 메시지 링(u7, bindGPUMessageRing)만 건다.
         if ( state._bUAVDirty != SW_FALSE )
         {
             D3D12_GPU_DESCRIPTOR_HANDLE table{};

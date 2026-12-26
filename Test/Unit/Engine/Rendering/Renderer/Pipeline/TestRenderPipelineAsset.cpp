@@ -14,6 +14,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/World/Environment/Sky/SkyGradient.h"
+#include "Engine/Rendering/Graphics/Debug/GPUMessageChannel.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHIRenderPassInfo.h"
@@ -1795,17 +1796,20 @@ SW_TEST_CASE( RenderPipelineAssetTest, InputRoleOverridesAttachmentRolePerPass )
     }
 }
 
-/** @brief [RenderPipelineAssetTest] 셰이더 메시지 대상 패스만 대상 표지 define 을 받는다. 대상이 아닌 패스 셰이더는 메시지 문맥이 없어 SW_GPU_ASSERT 가 컴파일되지 않는다(gpu_message.hlsli) */
-SW_TEST_CASE( RenderPipelineAssetTest, OnlyGPUMessageTargetsGetTheTargetDefine )
+/** @brief [RenderPipelineAssetTest] 셰이더 메시지 변형은 요청했을 때 모든 패스에, 아니면 어느 패스에도 붙지 않는다. Present 표지는 Present 에만 붙는다(화면 색 메시지를 한 패스만 적는다) */
+SW_TEST_CASE( RenderPipelineAssetTest, GPUMessageDefineFollowsTheRequestForEveryPass )
 {
     const EngineDefaultAssets& assets = engine::getSubsystem<EngineDefaultAssets>();
-    const string               target{ kGPUMessageTargetDefine };
+    const string               messages{ kGPUMessagesDefine };
+    const string               present{ kPassPresentDefine };
     for ( uint32 typeIndex = 0; typeIndex < kRenderPassKindCount; ++typeIndex )
     {
         const RenderPassKind type = static_cast<RenderPassKind>( typeIndex );
         if ( RenderPassKindInfo::find( type ).getDefaultShader() == nullptr )
             continue;
-        SW_EXPECT_EQUAL( RenderPassKindInfo::find( type ).isGPUMessageTarget(), VectorUtil::contains( RenderPassKindInfo::selectShader( type, nullptr, nullptr, assets )._listDefine, target ) );
+        const vector<string> listDefine = RenderPassKindInfo::selectShader( type, nullptr, nullptr, assets )._listDefine;
+        SW_EXPECT_EQUAL( GPUMessageChannel::isRequested(), VectorUtil::contains( listDefine, messages ) );
+        SW_EXPECT_EQUAL( type == RenderPassKind::Present, VectorUtil::contains( listDefine, present ) );
     }
 }
 

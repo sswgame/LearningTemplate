@@ -633,7 +633,7 @@ static float4 Bindless::gatherEngineChannel( uint index, uint emulatedSlot, uint
 }
 
     #if defined( SW_STAGE_COMPUTE )
-        // 컴퓨트 RW 텍스처 고정 슬롯 u5..u7 — 엔진이 bindComputeUAV( index, SW_SLOT_COMPUTE_TEXUAV0 + 서수 ) 로 건다. index = 서수.
+        // 컴퓨트 RW 텍스처 고정 슬롯 u4..u6 — 엔진이 bindComputeUAV( index, SW_SLOT_COMPUTE_TEXUAV0 + 서수 ) 로 건다. index = 서수.
         // GL 은 슬롯마다 묶는 텍스처의 포맷을 셰이더가 정한다(common.hlsli 의 SW_DECLARE_RW_TEXTURE2D). 포함하기 전에 SW_RW_SLOT<n>_GL_FORMAT 을 정의하지 않으면 rgba32f 다.
         #if !defined( SW_RW_SLOT0_GL_FORMAT )
             #define SW_RW_SLOT0_GL_FORMAT "rgba32f"

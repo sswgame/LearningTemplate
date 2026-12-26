@@ -75,6 +75,9 @@ namespace sw
             // 표 밖이고 걸지 않은 칸은 빈 채로 둔다(에뮬 백엔드의 빈 UAV 는 0 을 읽고 쓰기를 버린다). 다른 자원은 표가 모르면 거절한다.
             if ( found == table._count && shaderslot::ShaderFieldNameUtil::isRWTextureName( slot._name.view() ) )
                 continue;
+            // 셰이더 메시지 링은 컨텍스트가 PSO 를 걸 때 건다(`IRHICommandContext::bindGPUMessageRing`). 메시지를 쓰는 셰이더마다 표에 적지 않는다.
+            if ( found == table._count && slot._name.view() == string_view( shaderslot::resname::kGPUMessageRing ) )
+                continue;
             if ( found == table._count )
             {
                 SW_LOG_ERROR_ID( "ComputeShaderBindings.UndeclaredParameter", "Compute shader '%#' declares '%#' (register %#) but its C++ parameter table does not - the PSO is not used",

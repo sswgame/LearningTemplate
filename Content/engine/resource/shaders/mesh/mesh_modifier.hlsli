@@ -178,7 +178,7 @@ float ModifierContext::curve( uint index, float x )
 /** 매개변수 영역의 float4 하나(index 는 float4 단위) — 외부 입력 블록을 읽는 길이다 */
 float4 ModifierContext::raw( uint index )
 {
-    SW_GPU_CHECK( _checks, _paramBase + index < MeshDeform::countProgramElements(), SW_GPU_ASSERT_ID_MODIFIER_RAW_RANGE, _paramBase + index );
+    SW_GPU_CHECK( _checks, _paramBase + index < MeshDeform::countProgramElements(), "raw program table read %u is outside the table", _paramBase + index );
     return g_DeformPrograms[_paramBase + index];
 }
 
@@ -1164,7 +1164,7 @@ static float3 MeshDeform::conform( float3 location, float3 surfaceNormal, inout 
         {
             stackSize -= 1u;
             const uint nodeIndex = stack[stackSize];
-            SW_GPU_CHECK( context._checks, nodeIndex < (uint)( header.z + 0.5f ), SW_GPU_ASSERT_ID_MODIFIER_NODE_RANGE, nodeIndex );
+            SW_GPU_CHECK( context._checks, nodeIndex < (uint)( header.z + 0.5f ), "conform BVH node index %u is not below the node count", nodeIndex );
             const float4 nodeA  = context.raw( nodeBase + nodeIndex * 2u );
             const float4 nodeB  = context.raw( nodeBase + nodeIndex * 2u + 1u );
             const bool   bVisit = mode == 0 ? MeshDeform::pointBoxDistanceSq( location, nodeA.xyz, nodeB.xyz ) <= bestDistance * bestDistance
@@ -1174,7 +1174,7 @@ static float3 MeshDeform::conform( float3 location, float3 surfaceNormal, inout 
             if ( bVisit && count == 0u )
             {
                 // 안쪽 노드 - 둘째 자식을 쌓고 첫째 자식을 먼저 본다(스택 깊이는 트리 깊이 정도다)
-                SW_GPU_CHECK( context._checks, stackSize + 2u <= 32u, SW_GPU_ASSERT_ID_MODIFIER_STACK_OVERFLOW, stackSize );
+                SW_GPU_CHECK( context._checks, stackSize + 2u <= 32u, "conform BVH traversal stack would overflow (depth %u)", stackSize );
                 stack[stackSize]      = first + 1u;
                 stack[stackSize + 1u] = first;
                 stackSize += 2u;
@@ -1185,7 +1185,7 @@ static float3 MeshDeform::conform( float3 location, float3 surfaceNormal, inout 
                 {
                     const uint at = triangleBase + ( first + leafIndex ) * 3u;
                     SW_GPU_CHECK( context._checks, first + leafIndex < (uint)( header.y + 0.5f ) && at + 2u < MeshDeform::countProgramElements() - context._paramBase,
-                                  SW_GPU_ASSERT_ID_MODIFIER_TRIANGLE_RANGE, at );
+                                  "conform BVH leaf triangle %u is outside the triangle table", at );
                     const float3 a         = context.raw( at ).xyz;
                     const float3 b         = context.raw( at + 1u ).xyz;
                     const float3 c         = context.raw( at + 2u ).xyz;
@@ -1238,7 +1238,7 @@ static float3 MeshDeform::transformVector( float3 direction, uint row )
  */
 static void MeshDeform::applyProgram( uint programBase, uint vertexIndex, inout float3 inoutPosition, inout float3 inoutNormal, inout GPUMessageChecks checks )
 {
-    SW_GPU_CHECK( checks, programBase < MeshDeform::countProgramElements(), SW_GPU_ASSERT_ID_MODIFIER_PROGRAM_RANGE, programBase );
+    SW_GPU_CHECK( checks, programBase < MeshDeform::countProgramElements(), "modifier program start %u is outside the program table", programBase );
     const float4 header = g_DeformPrograms[programBase];
     const uint   count  = (uint)header.x;
     uint         cursor = programBase + 1u;
@@ -1246,7 +1246,7 @@ static void MeshDeform::applyProgram( uint programBase, uint vertexIndex, inout 
     float2 vertexUV = float2( 0.0f, 0.0f );
     if ( header.z > 0.5f && vertexIndex < (uint)header.w )
     {
-        SW_GPU_CHECK( checks, programBase + (uint)header.z + vertexIndex / 2u < MeshDeform::countProgramElements(), SW_GPU_ASSERT_ID_MODIFIER_UV_TABLE_RANGE,
+        SW_GPU_CHECK( checks, programBase + (uint)header.z + vertexIndex / 2u < MeshDeform::countProgramElements(), "modifier vertex UV table read %u is outside the program table",
                       programBase + (uint)header.z + vertexIndex / 2u );
         const float4 uvPair = g_DeformPrograms[programBase + (uint)header.z + vertexIndex / 2u];
         vertexUV            = ( vertexIndex & 1u ) != 0u ? uvPair.zw : uvPair.xy;
@@ -1254,7 +1254,7 @@ static void MeshDeform::applyProgram( uint programBase, uint vertexIndex, inout 
     for ( uint modifierIndex = 0u; modifierIndex < count; ++modifierIndex )
     {
         // 기록 하나(머리 + 변환 행렬 · 상자)가 표 안에 통째로 있어야 한다 — 프로그램 머리의 수와 실제 기록이 어긋나면 여기서 알린다.
-        SW_GPU_CHECK( checks, cursor + SW_MODIFIER_RECORD_FLOAT4 <= MeshDeform::countProgramElements(), SW_GPU_ASSERT_ID_MODIFIER_RECORD_RANGE, cursor );
+        SW_GPU_CHECK( checks, cursor + SW_MODIFIER_RECORD_FLOAT4 <= MeshDeform::countProgramElements(), "modifier record %u is outside the program table", cursor );
         const float4    record    = g_DeformPrograms[cursor];
         const float4    boundsMin = g_DeformPrograms[cursor + 1u];
         ModifierContext context;

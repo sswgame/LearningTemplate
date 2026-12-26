@@ -301,6 +301,8 @@ namespace sw
         void validate( ValidationContext& context ) const;
     };
 
+    struct ShaderMessageText;
+
     class ShaderCompileClaims;
     class ShaderCompileSession;
 
@@ -386,6 +388,12 @@ namespace sw
         static uint64 getToolchainDigest();
         /** @brief 지문 계산의 본체입니다. 입력만으로 정해집니다(테스트가 상수만으로 같은 값이 나오는지 확인합니다). */
         static uint64 makeToolchainDigest( uint64 compilerCodeDigest, uint32 vulkanTargetVersion, string_view compilerVersion );
+
+        /**
+         * @brief 셰이더 메시지 번호 @p id 의 글입니다. 컴파일이 셰이더 DDC 에 적어 둔 것을 읽는다(부를 때마다 디스크를 본다 — 부르는 쪽이 든다). 없으면 빈 값입니다.
+         * @details 지난 실행이 컴파일해 둔 셰이더의 글도 찾는다. 이 실행이 컴파일한 글만 들고 있으면 DDC 적중인 셰이더의 메시지를 읽지 못한다.
+         */
+        [[nodiscard]] static optional<ShaderMessageText> findMessageText( uint32 id );
 
         /**
          * @brief DXC 의 `DxcCreateInstance` 주소입니다(`DxcCreateInstanceProc` 로 바꿔 쓴다). 라이브러리는 처음 부를 때 실행 파일 옆에서 한 번 로드한다. 없으면 nullptr 입니다.

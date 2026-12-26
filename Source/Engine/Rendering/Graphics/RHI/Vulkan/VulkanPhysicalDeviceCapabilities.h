@@ -32,7 +32,7 @@ namespace sw
         static constexpr uint32 kNoQueueFamily          = 0xFFFFFFFFu; ///< 찾는 패밀리가 없다(VK_QUEUE_FAMILY_IGNORED 와 같은 값)
 
         /// @brief 슬롯 세트(set 0)가 모든 단계에 보이게 선언한 저장 버퍼 수입니다(t 띠 + u 띠, `VulkanRHIDevice::createDescriptorResources`). 명세 최솟값은 4 다.
-        static constexpr uint32 kMinPerStageStorageBuffers = shaderslot::kSRVSlotCount + shaderslot::kComputeUAVSlotCount;
+        static constexpr uint32 kMinPerStageStorageBuffers = shaderslot::kSRVSlotCount + shaderslot::kComputeBufferUAVSlotCount;
         /// @brief 파이프라인 레이아웃이 선언하는 푸시 상수 바이트입니다. 명세 최솟값 이하임을 ShaderBindingSlots.h 가 static_assert 로 본다.
         static constexpr uint32 kPushConstantBytes = shaderslot::kRootConstantBytes;
         /// @brief 슬롯 세트(set 0)의 동적 UBO 수입니다(b 띠, `VulkanRHIDevice::createDescriptorResources`).

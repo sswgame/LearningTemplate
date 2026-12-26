@@ -55,7 +55,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
         return;
 
     const uint element = vertexIndex * SW_MORPH_FLOAT4_PER_VERTEX;
-    SW_GPU_ASSERT( message, element + 1u < getRestVertexElementCount(), SW_GPU_ASSERT_ID_MORPH_VERTEX_RANGE, element );
+    SW_GPU_ASSERT( message, element + 1u < getRestVertexElementCount(), "rest vertex element %u is outside the rest buffer", element );
     const float4 restPositionElement = g_RestVertices[element];
     const float4 restNormalElement   = g_RestVertices[element + 1u];
 
@@ -83,7 +83,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
 
     // 변형 프로그램이 있는 메시 — 물결 대신 프로그램 결과를 쓴다(한 출구, early return 없음)
     const uint slot = (uint)max( restNormalElement.w - 1.0f, 0.0f );
-    SW_GPU_ASSERT( message, restNormalElement.w <= 0.5f || slot < MeshDeform::countProgramElements(), SW_GPU_ASSERT_ID_MORPH_PROGRAM_SLOT, slot );
+    SW_GPU_ASSERT( message, restNormalElement.w <= 0.5f || slot < MeshDeform::countProgramElements(), "deform program slot %u is outside the program table", slot );
     const float programStart = restNormalElement.w > 0.5f ? g_DeformPrograms[slot].x : -1.0f;
     if ( programStart >= 0.0f )
     {

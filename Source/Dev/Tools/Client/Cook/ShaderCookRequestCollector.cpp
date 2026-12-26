@@ -491,7 +491,7 @@ namespace sw
                 {
                     outListRequest.appendDefaultGraphics( path, listNoMaterialDefine, {} );
                 }
-                // 빛 쿠키 아틀라스 칸 복사(`LightCookieAtlas::makeCellPSODesc`)는 define 없는 fullscreen_blit 이다. Present 는 같은 파일을 메시지 대상 define 으로 굽고,
+                // 빛 쿠키 아틀라스 칸 복사(`LightCookieAtlas::makeCellPSODesc`)는 define 없는 fullscreen_blit 이다. Present 는 같은 파일을 제 define(`kPassPresentDefine`)으로 굽고,
                 // 6) 은 이미 요청된 원본을 건너뛰므로 여기 적지 않으면 배포에 그 변형이 없다.
                 outListRequest.appendDefaultGraphics( engineDefaultAssets._shaderFullscreenBlit.get(), {}, {} );
 

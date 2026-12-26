@@ -581,7 +581,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, OpenGlRejectsNonZeroSet )
 }
 
 /**
- * @brief [ShaderBindingValidatorTest] 쓰기 슬롯 u4 는 메시지 링 전용이고 링은 u4 에만 놓인다 — DX 백엔드
+ * @brief [ShaderBindingValidatorTest] 쓰기 슬롯 u7 은 메시지 링 전용이고 링은 u7 에만 놓이며, RW 텍스처 자리(u4..u6)에는 버퍼가 놓이지 않는다 — DX 백엔드
  */
 SW_TEST_CASE( ShaderBindingValidatorTest, MessageSlotOnDirectX )
 {
@@ -593,8 +593,10 @@ SW_TEST_CASE( ShaderBindingValidatorTest, MessageSlotOnDirectX )
         SW_EXPECT_EQUAL( 0u, Util::validateOne( format, shaderslot::resname::kGPUMessageRing, "UAV", 0, messageSlot ) );
         SW_EXPECT_EQUAL( 1u, Util::validateOne( format, shaderslot::resname::kGPUMessageRing, "UAV", 0, 0 ) );
         SW_EXPECT_EQUAL( 1u, Util::validateOne( format, "g_TestRw", "UAV", 0, messageSlot ) );
-        SW_EXPECT_EQUAL( 0u, Util::validateOne( format, "g_TestRw", "UAV", 0, messageSlot - 1 ) );
-        SW_EXPECT_EQUAL( 0u, Util::validateOne( format, "g_TestBuf", "StructuredBuffer", 0, messageSlot ) ); // t4 는 다른 이름공간이다
+        SW_EXPECT_EQUAL( 1u, Util::validateOne( format, "g_TestRw", "UAV", 0, messageSlot - 1 ) );
+        SW_EXPECT_EQUAL( 1u, Util::validateOne( format, "g_TestRw", "UAV", 0, shaderslot::kComputeTextureUAV0 ) );
+        SW_EXPECT_EQUAL( 0u, Util::validateOne( format, "g_TestRw", "UAV", 0, shaderslot::kComputeTextureUAV0 - 1 ) );
+        SW_EXPECT_EQUAL( 0u, Util::validateOne( format, "g_TestBuf", "StructuredBuffer", 0, messageSlot ) ); // t7 은 다른 이름공간이다
     }
 }
 
@@ -610,6 +612,9 @@ SW_TEST_CASE( ShaderBindingValidatorTest, MessageSlotOnSPIRV )
     SW_EXPECT_EQUAL( 0u, Util::validateOne( RHIBackend::Vulkan, shaderslot::resname::kGPUMessageRing, "StorageBuffer", 0, vulkanSlot ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::Vulkan, shaderslot::resname::kGPUMessageRing, "StorageBuffer", 0, vulkanSlot - 1 ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::Vulkan, "g_TestBuf", "StorageBuffer", 0, vulkanSlot ) );
+
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::Vulkan, "g_TestBuf", "StorageBuffer", 0, vulkanSlot - 1 ) ); // RW 텍스처 자리
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( RHIBackend::Vulkan, "g_TestBuf", "StorageBuffer", 0, shaderslot::vk::kUShift + shaderslot::kComputeShaderUAVSlotCount - 1 ) );
 
     const uint32 openGlSlot = shaderslot::gl::kUAVBinding0 + shaderslot::kGPUMessageUAV;
     SW_EXPECT_EQUAL( 0u, Util::validateOne( RHIBackend::OpenGL, shaderslot::resname::kGPUMessageRing, "StorageBuffer", 0, openGlSlot ) );

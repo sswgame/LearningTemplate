@@ -9,6 +9,7 @@
 #include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderMessageText.h"
 
 namespace sw
 {
@@ -72,13 +73,9 @@ namespace sw
         // 화면 속도 — 출력 선언(데이터)이 정한다. 내부 슬롯은 대신 그리는 패스의 선언을 본다(컬러 포맷과 같은 근거).
         if ( RenderPassKindInfo::writesVelocityTo( type, pTargetDesc ) )
             selection._listDefine.push_back( kPassVelocityDefine );
-        // 셰이더 메시지 — 대상 표지는 늘 붙어 대상 밖의 메시지가 컴파일 오류가 된다. 메시지 변형은 요구될 때만이다(Shipping 은 늘 없다).
-        if ( info.isGPUMessageTarget() )
-        {
-            selection._listDefine.push_back( kGPUMessageTargetDefine );
-            if ( GPUMessageChannel::isRequested() )
-                selection._listDefine.push_back( kGPUMessagesDefine );
-        }
+        // 셰이더 메시지 — 요구되면 모든 패스가 메시지 변형이다(Shipping 은 늘 없다). 메시지를 쓰지 않는 셰이더는 전처리한 글이 같아 산출물도 같다.
+        if ( GPUMessageChannel::isRequested() )
+            selection._listDefine.push_back( kGPUMessagesDefine );
         return selection;
     }
 

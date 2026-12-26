@@ -329,13 +329,13 @@ namespace sw
                     .flags( Flag::kGenericFullscreen ),
                 // 화면에 낼 색(SourceColor)은 필수 입력이다 — 옛 코드는 선언이 없으면 "가장 나중 컬러" 를 이름 후보로 짐작했다(resolvePresentSource).
                 // 후처리 체인(post_chain.hlsl)을 겸하면 깊이를 읽는다. BloomBright(BloomDownsample 출력)를 선언하면 체인의 블룸이 그것을 업샘플한다(모바일 파이프라인의 1/4 블룸).
-                // 셰이더 메시지 대상이다(kGPUMessageTarget) — PresentOutput::write 의 SW_GPU_PRINT(고른 픽셀의 화면 색, 어느 Present 셰이더든).
                 Row( RenderPassKind::Present )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderFullscreenBlit )
+                    .passDefine( kPassPresentDefine )
                     // 깊이 · BloomBright · 가림 · 속도는 톤맵을 겸한 체인(개발 파이프라인)만 읽는다(Tonemap 과 같은 계약).
                     .contract( makeContract( { Role::SourceColor }, { Role::SceneDepth, Role::BloomBright, Role::AmbientOcclusion, Role::Velocity } ) )
-                    .flags(Flag::kOutputPass | Flag::kGPUMessageTarget )
+                    .flags( Flag::kOutputPass )
                     .engineResources( { RenderPassEngineResource::UpscaleIntermediate } ),
                 // 깊이는 테스트 · 쓰기 모두 한다(뒤에 오는 반투명이 외곽선에 가려진다). 뷰 모드는 받지 않는다(와이어프레임에서는 패스가 빠진다).
                 Row( RenderPassKind::MeshOutline )
@@ -592,7 +592,7 @@ namespace sw
                     .scope( Scope::Frame )
                     .shader( &EngineDefaultAssets::_shaderGPUCull )
                     .compute<GPUCullShader>()
-                    .flags( Flag::kRequiresGPUCulling | Flag::kGPUMessageTarget | Flag::kUsesWaveOperations ),
+                    .flags( Flag::kRequiresGPUCulling | Flag::kUsesWaveOperations ),
                 // 인스턴스 버퍼 UAV 하나만 쓰므로 컬링 능력(간접 인자 제약)과 무관하다.
                 Row( RenderPassKind::InstanceAnimation )
                     .scope( Scope::Frame )
@@ -613,8 +613,7 @@ namespace sw
                 Row( RenderPassKind::MeshMorph )
                     .scope( Scope::Frame )
                     .shader( &EngineDefaultAssets::_shaderMeshMorph )
-                    .compute<MeshMorphShader>()
-                    .flags( Flag::kGPUMessageTarget ),
+                    .compute<MeshMorphShader>(),
                 Row( RenderPassKind::MeshSkin )
                     .scope( Scope::Frame )
                     .shader( &EngineDefaultAssets::_shaderMeshSkin )
@@ -680,8 +679,7 @@ namespace sw
                 Row( RenderPassKind::CanvasMarker )
                     .scope( Scope::Frame )
                     .shader( &EngineDefaultAssets::_shaderCanvasMarker )
-                    .compute<CanvasMarkerShader>()
-                    .flags( Flag::kGPUMessageTarget ),
+                    .compute<CanvasMarkerShader>(),
                 // 그림자 아틀라스(깊이만)에 그리는 풀스크린 — 깊이 테스트(지운 1 위라 늘 통과) · 쓰기를 하고 컬러 RT 는 없다. 입력(캐시 층)은 C++ 가 ShadowMap 역할 이름으로 직접 건다.
                 Row( RenderPassKind::ShadowCacheRestore )
                     .scope( Scope::Internal )

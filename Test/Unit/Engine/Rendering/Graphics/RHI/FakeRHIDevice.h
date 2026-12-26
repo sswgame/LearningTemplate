@@ -137,7 +137,6 @@ namespace sw::test
         void                dispatchThreads( uint32, uint32, uint32 ) override {}
         void                setComputeRootConstants( uint32, const void*, uint32 ) override {}
         void                setGraphicsRootConstants( uint32, const void*, uint32 ) override {}
-        void                bindGraphicsUAV( RHIUnorderedAccessIndex, uint32 ) override {}
         RHIShaderTextureRef bindTextureParameter( RHITextureParameter, RHITextureSRVIndex srv ) override { return RHIShaderTextureRef{ srv.getValue() }; }
         RHIShaderTextureRef bindComputeTextureParameter( RHITextureParameter, RHITextureSRVIndex srv ) override { return RHIShaderTextureRef{ srv.getValue() }; }
         RHIShaderTextureRef bindComputeRWTexture( ComputeRWTextureSlot, RHIUnorderedAccessIndex uav ) override { return RHIShaderTextureRef{ static_cast<uint32>( uav ) }; }

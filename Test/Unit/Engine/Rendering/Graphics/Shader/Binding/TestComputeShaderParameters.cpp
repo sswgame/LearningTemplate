@@ -7,6 +7,7 @@
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIComputeBindingLog.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
@@ -120,8 +121,22 @@ SW_TEST_CASE( ComputeShaderParametersTest, EmulatedRwSlotsOutsideTheTableResolve
     Util::addResource( reflection, "g_Input", ShaderBindingKind::StructuredBuffer, 3 );
     Util::addResource( reflection, "g_Extra", ShaderBindingKind::StructuredBuffer, 1 );
     Util::addResource( reflection, "g_OutputRW", ShaderBindingKind::RwStructuredBuffer, 2 );
-    Util::addResource( reflection, "g_SwRWSlot1", ShaderBindingKind::RwTexture, 6 );
-    Util::addResource( reflection, "g_SwRWSlot2", ShaderBindingKind::RwTexture, 7 );
+    Util::addResource( reflection, "g_SwRWSlot1", ShaderBindingKind::RwTexture, 5 );
+    Util::addResource( reflection, "g_SwRWSlot2", ShaderBindingKind::RwTexture, 6 );
+    vector<pair<ShaderStage, const ShaderReflectionData*>> listStage;
+    listStage.push_back( { ShaderStage::Compute, &reflection } );
+    const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
+    ComputeShaderBindings     bindings;
+    SW_EXPECT_TRUE( ComputeShaderBindings::resolve( layout, TestComputeShader::kParameters, "test.hlsl", bindings ) );
+}
+
+/** @brief [ComputeShaderParametersTest] 셰이더 메시지 링은 표에 없어도 푼다. 링은 컨텍스트가 PSO 를 걸 때 건다. 변이: 링을 모르는 자원으로 보면 메시지를 쓰는 컴퓨트마다 표에 줄이 필요하다. */
+SW_TEST_CASE( ComputeShaderParametersTest, MessageRingOutsideTheTableResolves )
+{
+    using Util = ComputeShaderParametersTestUtil;
+    ShaderReflectionData reflection{};
+    Util::addResource( reflection, "g_OutputRW", ShaderBindingKind::RwStructuredBuffer, 2 );
+    Util::addResource( reflection, shaderslot::resname::kGPUMessageRing, ShaderBindingKind::RwStructuredBuffer, shaderslot::kGPUMessageUAV );
     vector<pair<ShaderStage, const ShaderReflectionData*>> listStage;
     listStage.push_back( { ShaderStage::Compute, &reflection } );
     const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
