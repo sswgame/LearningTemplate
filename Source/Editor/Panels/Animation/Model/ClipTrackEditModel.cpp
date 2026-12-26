@@ -114,7 +114,6 @@ namespace sw::editor
         , _state{ stack, ClipTrackEditModelInternal::makeEntryText( ClipTrackContent{} ) }
         , _sourcePath{}
         , _sourceID{}
-        , _animationSetID{}
         , _clipPath{}
         , _clipName{}
         , _status{}
@@ -126,7 +125,7 @@ namespace sw::editor
         , _selectedCurve{ kNoSelection }
         , _selectedKey{ kNoSelection }
         , _bResolvePending{ SW_FALSE }
-        , _bAwaitingImport{ SW_FALSE }
+        , _bSavedForImport{ SW_FALSE }
         , _bNoDataFile{ SW_FALSE }
     {
         _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
@@ -157,7 +156,6 @@ namespace sw::editor
         _state.reset( ClipTrackEditModelInternal::makeEntryText( _content ) );
         _sourcePath = AbsolutePath{};
         _sourceID.clear();
-        _animationSetID.clear();
         _clipPath.clear();
         _clipName.clear();
         _status.clear();
@@ -169,7 +167,7 @@ namespace sw::editor
         _selectedCurve       = kNoSelection;
         _selectedKey         = kNoSelection;
         _bResolvePending     = SW_FALSE;
-        _bAwaitingImport     = SW_FALSE;
+        _bSavedForImport     = SW_FALSE;
         _bNoDataFile         = SW_FALSE;
     }
 
@@ -235,9 +233,8 @@ namespace sw::editor
                 _status = SW_LOCFORMAT( "EdClipTrack", "ClipDataUnreadable", "The clip data of {source} could not be read - see the log", TextArgumentList().addText( "source", sourceID ) );
                 return false;
             }
-            _sourceID       = sourceID;
-            _animationSetID = reference._referrerPath;
-            _status         = SW_LOCFORMAT( "EdClipTrack", "EditingSource", "Editing clip {clip} of {source}", TextArgumentList().addText( "clip", _clipName ).addText( "source", sourceID ) );
+            _sourceID = sourceID;
+            _status   = SW_LOCFORMAT( "EdClipTrack", "EditingSource", "Editing clip {clip} of {source}", TextArgumentList().addText( "clip", _clipName ).addText( "source", sourceID ) );
             return true;
         }
         _status = SW_LOCTEXT( "EdClipTrack", "NoSourceModel", "No imported model lists this clip - its notifies and curves cannot be edited" );
@@ -352,7 +349,7 @@ namespace sw::editor
         if ( bImportRequested )
         {
             pHotReload->applySavedAsset( clipDataID );
-            _bAwaitingImport = SW_TRUE;
+            _bSavedForImport = SW_TRUE;
             _importSerial.reset();
         }
         _status = bImportRequested ? SW_LOCTEXT( "EdClipTrack", "SavedReimporting", "Saved - the source model is importing again" ) : SW_LOCTEXT( "EdClipTrack", "Saved", "Saved" );
@@ -360,31 +357,25 @@ namespace sw::editor
         return {};
     }
 
-    optional<string> ClipTrackEditModel::takeImportedClipPath()
+    void ClipTrackEditModel::refreshImportedClip()
     {
-        // 저장 뒤 더 고쳤으면 기다린다 — 새 클립을 열면 그 편집을 버릴지 묻게 된다. 저장하면 다시 임포트하고, 되돌리면 이어서 연다.
-        if ( _bAwaitingImport == SW_FALSE || isUnsaved() )
-            return nullopt;
-        const AssetHotReloadSubsystem* const pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+        const AssetHotReloadSubsystem* const pHotReload = _bSavedForImport == SW_TRUE ? editor::findSubsystem<AssetHotReloadSubsystem>() : nullptr;
         if ( pHotReload == nullptr || pHotReload->isImportBusy() )
-            return nullopt;
-        // 임포트가 쓴 파일은 감시가 알린다 — 콘텐츠가 그대로인 동안은 셋을 다시 읽지 않는다(편집 없이 저장하면 같은 파일이라 다음 문서를 열 때까지 기다린다).
+            return; // 도는 동안은 클립 파일을 다시 쓰는 중이다
+        // 임포트가 쓴 파일은 감시가 알린다 — 콘텐츠가 그대로인 동안은 클립을 다시 읽지 않는다.
         const uint64 serial = pHotReload->getContentChangeSerial();
         if ( _importSerial.has_value() && *_importSerial == serial )
-            return nullopt;
+            return;
         _importSerial = serial;
-        // 캐시가 쥔 셋은 임포트가 방금 다시 쓴 파일보다 낡을 수 있어 사본을 읽는다(`AnimationClip::loadCopyFromAsset` 과 같은 까닭).
-        AnimationSet        set;
-        const string* const pClipPath = set.loadCopyFromAsset( AssetID{ _animationSetID } ) ? set.findClipPath( hashed_string( _clipName ) ) : nullptr;
-        if ( pClipPath == nullptr )
+        // 캐시가 쥔 클립은 임포트가 방금 다시 쓴 파일보다 낡을 수 있어 사본을 읽는다.
+        AnimationClip clip;
+        if ( clip.loadCopyFromAsset( AssetID{ _clipPath } ) == false )
         {
             _status = SW_LOCTEXT( "EdClipTrack", "ReimportLostClip", "The source model was imported again but no longer lists this clip - see the log" );
-            return nullopt;
+            return;
         }
-        if ( AssetPaths::normalizeAssetID( *pClipPath ) == AssetPaths::normalizeAssetID( _clipPath ) )
-            return nullopt; // 아직 다시 임포트되지 않았거나 내용이 그대로라 같은 파일이다
-        _bAwaitingImport = SW_FALSE;
-        return *pClipPath;
+        _importedNotifyCount = static_cast<uint32>( clip.getNotifyTrack().getEvents().size() );
+        _status              = SW_LOCTEXT( "EdClipTrack", "Saved", "Saved" );
     }
 
     expected<void> ClipTrackEditModel::setLoopMode( optional<LoopMode> loopMode )

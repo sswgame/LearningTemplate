@@ -450,10 +450,7 @@ namespace sw::editor
     void AnimationClipPreviewPanel::drawTracks()
     {
         _tracks.update( getAssetWriter() );
-        // 저장 뒤 다시 임포트한 클립은 내용 키가 바뀐 새 파일이다 — 그 파일이 이 창의 문서가 된다.
-        const optional<string> importedClip = _tracks.takeImportedClipPath();
-        if ( importedClip.has_value() )
-            requestOpenDocument( *importedClip );
+        _tracks.refreshImportedClip();
 
         ImGui::Separator();
         ImGui::TextDisabled( "%s", _trackError.empty() ? _tracks.getStatus().c_str() : _trackError.c_str() );

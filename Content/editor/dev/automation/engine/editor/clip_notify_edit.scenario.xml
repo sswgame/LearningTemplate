@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   에디터 시나리오 — 클립 미리보기 창의 알림 · 커브 트랙 편집: 시험 원본(fixture/clipnotify/models/notify_probe.gltf — 뼈 둘 · 1 초 클립 NotifyProbe, 곁 데이터에 알림 Step 0.25 초)의
-  실행마다 새 사본을 원본 도메인 사본(scratch/raw/clipnotify/models)에 두면 에디터가 그것을 임포트한다. 임포트한 클립을 Quick Open 으로 열면 창이 그 클립을 적은 애니메이션 셋에서 원본을 찾아
+  실행마다 새 사본을 원본 도메인 사본(scratch/raw/clipnotify/models)에 두면 에디터가 그것을 임포트한다. 임포트한 클립을 열면 창이 그 클립을 적은 애니메이션 셋에서 원본을 찾아
   곁 데이터를 편집 대상으로 연다(Editor.ClipTrackEditable). 몸은 놓지 않는다 — 트랙 편집은 몸 없이 된다.
   ① 알림 추가(이름 Land, 재생 머리 0 초) → 알림 둘. 그 이름 칸에 Landing 을 치고 Enter 없이 Step 키를 누르면 Land 의 이름이 바뀐다(Step 의 이름이 되지 않는다) ② Step 키를 끌면 시각이 늘고 Ctrl+Z 하나로 돌아오며 Ctrl+Y 로 다시 는다 ③ 길이 칸에 0.2 를 치면 구간 알림이 되고, 구간 끝을 끌면 길이가 늘며
-  Ctrl+Z 하나로 0.2 로 돌아온다 ④ 곡선 FootLock 을 더하고 키 하나를 넣는다 ⑤ Ctrl+S 가 곁 데이터(notify_probe.clips.json)를 쓰고 원본을 다시 임포트하게 한다 — 내용 키가 바뀐 새 클립 파일이
-  창의 문서가 되고 그 클립에 알림 둘이 구워져 있다(Editor.ClipImportedNotifyCount).
+  Ctrl+Z 하나로 0.2 로 돌아온다 ④ 곡선 FootLock 을 더하고 키 하나를 넣는다 ⑤ Ctrl+S 가 곁 데이터(notify_probe.clips.json)를 쓰고 원본을 다시 임포트하게 한다 — 같은 클립 파일이 새 내용으로 다시 쓰이고
+  그 클립에 알림 둘이 구워져 있다(Editor.ClipImportedNotifyCount).
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/clip_notify_edit.scenario.xml -unattended
 -->
 <Scenario name="editor.clip_notify_edit" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="Immediately" input="exclusive">
@@ -17,11 +17,7 @@
 	<WaitUntil watch="Editor.AssetImportBusy" equals="0" timeoutWall="60"/>
 	<DevCommand line="panel.focus animation_clip_preview"/>
 	<EditorWaitStable/>
-	<EditorKey key="Ctrl+P"/>
-	<EditorWaitStable/>
-	<EditorText value="notifyprobe_ type:AnimationClip"/>
-	<EditorWaitStable/>
-	<EditorKey key="Enter"/>
+	<DevCommand line="asset.openScratch scratch/clipnotify/animation/notify_probe/notifyprobe.animclip"/>
 	<WaitUntil watch="Editor.ClipTrackEditable" equals="1" timeoutWall="30"/>
 	<WaitUntil watch="Editor.ClipImportedNotifyCount" equals="1" timeoutWall="30"/>
 	<Expect watch="Editor.ClipNotifyCount" equals="1"/>

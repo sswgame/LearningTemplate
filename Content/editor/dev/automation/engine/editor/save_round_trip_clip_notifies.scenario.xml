@@ -13,11 +13,7 @@
 	<WaitUntil watch="Editor.AssetImportBusy" equals="0" timeoutWall="60"/>
 	<DevCommand line="panel.focus animation_clip_preview"/>
 	<EditorWaitStable/>
-	<EditorKey key="Ctrl+P"/>
-	<EditorWaitStable/>
-	<EditorText value="notifyprobe_ type:AnimationClip"/>
-	<EditorWaitStable/>
-	<EditorKey key="Enter"/>
+	<DevCommand line="asset.openScratch scratch/saveroundtripclipnotifies/animation/notify_probe/notifyprobe.animclip"/>
 	<WaitUntil watch="Editor.ClipTrackEditable" equals="1" timeoutWall="30"/>
 	<Expect watch="Editor.ClipNotifyCount" equals="1"/>
 	<EditorWaitStable/>

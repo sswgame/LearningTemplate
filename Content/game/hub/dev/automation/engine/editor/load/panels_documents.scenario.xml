@@ -12,12 +12,12 @@
 	<Scratch from="dev/editor/automation/engine/editor/audio_graph" as="scratch/panelsloadaudiograph"/>
 	<Scratch from="dev/editor/automation/gameplay/shared_conditions" as="scratch/panelsloadconditions"/>
 	<Scratch from="game/audio/hub" as="scratch/panelsloadaudioevents"/>
-	<Scratch from="engine/input" as="scratch/panelsloadinputmap"/>
+	<Scratch from="engine/input/actions" as="scratch/panelsloadinputmap"/>
 	<Scratch from="engine/environment" as="scratch/panelsloaddatatable"/>
 	<Scratch from="engine/physics" as="scratch/panelsloadphysics"/>
 	<Scratch from="dev/editor/automation/engine/editor/tileset_edit" as="scratch/tilesetedit"/>
 	<Scratch from="dev/engine/materials/matgraph" as="scratch/materials/panelsloadmatgraph"/>
-	<Scratch from="common/rigs" as="scratch/panelsloadretarget"/>
+	<Scratch from="common/rigs/kaykit/knight" as="scratch/panelsloadretarget"/>
 	<Scratch from="dev/editor/automation/engine/editor/vfx_auto_reload" as="scratch/panelsloadvfx"/>
 	<Scratch from="dev/engine/physics/samples" as="scratch/panelsloadragdoll"/>
 	<Scratch from="dev/editor/automation/engine/editor/anim_graph_edit" as="scratch/panelsloadanimgraph"/>
@@ -238,7 +238,7 @@
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+P"/>
 	<EditorWaitStable/>
-	<EditorText value="cheer_ type:AnimationClip"/>
+	<EditorText value="knight/knight/cheer type:AnimationClip"/>
 	<EditorWaitStable/>
 	<EditorKey key="Enter"/>
 	<EditorWaitStable/>

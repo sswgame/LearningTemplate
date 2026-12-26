@@ -4,7 +4,7 @@
  *        고치고, 저장하면 원본을 다시 임포트하게 합니다. ImGui 와 씬을 모릅니다.
  * @details `.animclip` 은 임포트 산출물이라 알림 · 커브의 저작 데이터는 원본 곁 파일이다(유니티가 애니메이션 이벤트를 모델 임포터 설정에 두는 자리이고,
  *          화면은 언리얼 Animation Sequence 에디터의 Notifies · Curves 트랙이다). 클립 파일은 임포트가 새로 쓰고 원본의 클립 이름을 따라 경로가 정해진다.
- *          그래서 문서의 정체는 (원본 모델, 클립 이름)이고, 다시 임포트한 클립은 원본의 애니메이션 셋에서 같은 이름으로 다시 찾는다(`takeImportedClipPath`).
+ *          그래서 저장 뒤 다시 임포트해도 문서는 같은 클립 파일이고, 창은 그 파일의 새 내용만 다시 읽는다(`refreshImportedClip`).
  *          읽기는 임포터의 `ModelImportAnimation::readClipData` 하나다(에디터 쪽 사본 파서를 두지 않는다). 쓰기는 `makeClipDataText` 이고,
  *          같은 파일의 다른 클립 줄은 저장할 때 디스크에서 다시 읽어 그대로 싣는다(연 뒤 바깥에서 고친 다른 클립을 덮지 않는다).
  *          편집 하나가 값 하나의 범위(유한 · 클립 길이 안 · 곡선 시각 순증가)를 먼저 본다. 어긋난 편집은 내용도 되돌리기 기록도 바꾸지 않고 이유를 돌려준다.
@@ -86,11 +86,8 @@ namespace sw::editor
         [[nodiscard]] expected<void> save( AssetWriter& writer );
         /** @brief 저장이 쓸 곁 데이터 파일의 디스크 자리입니다. 고칠 수 없으면 빈 경로입니다. */
         [[nodiscard]] AbsolutePath getClipDataPath() const;
-        /**
-         * @brief 저장 뒤 다시 임포트가 끝나 이 클립 이름이 다른 파일을 가리키면 그 경로를 한 번 돌려줍니다(창이 그 문서를 연다). 아직이거나 그대로면 없음입니다.
-         * @details 임포트가 도는 동안은 셋을 읽지 않는다(옆 폴더를 다시 쓰는 중이다). 저장 뒤 더 고친 편집이 있는 동안도 없음이다.
-         */
-        [[nodiscard]] optional<string> takeImportedClipPath();
+        /** @brief 저장 뒤 다시 임포트한 클립의 알림 수(`getImportedNotifyCount`)와 상태 글을 맞춥니다. 창이 그리기마다 부르고, 임포트가 돌거나 콘텐츠가 그대로면 아무것도 읽지 않는다. */
+        void refreshImportedClip();
         /** @brief 클립 줄 @p listEntry 를 적힌 순서대로 곁 데이터 파일 글로 만듭니다. 임포터의 `readClipData` 가 그대로 읽는 형식입니다. 이름에 잘못된 UTF-8 이 있거나 두 클립의 이름이 대소문자를 빼고 같으면 오류입니다. */
         [[nodiscard]] static expected<string> makeClipDataText( const vector<ClipTrackEntry>& listEntry );
 
@@ -160,22 +157,21 @@ namespace sw::editor
 
     private:
         ClipTrackContent                      _content;
-        EditorDocumentState<ClipTrackContent> _state;          ///< 저장한 글(이 클립 줄) · 되돌리기
-        AbsolutePath                          _sourcePath;     ///< 원본 모델의 디스크 자리. 비면 고칠 수 없다
-        string                                _sourceID;       ///< 원본 모델의 에셋 id(표시 · 다시 임포트 요청)
-        string                                _animationSetID; ///< 이 클립을 적은 원본의 애니메이션 셋(다시 임포트한 클립을 같은 이름으로 찾는다)
-        string                                _clipPath;       ///< 연 클립의 에셋 id(`openClip`)
-        string                                _clipName;       ///< 원본 안의 클립 이름(곁 데이터의 키)
+        EditorDocumentState<ClipTrackContent> _state;      ///< 저장한 글(이 클립 줄) · 되돌리기
+        AbsolutePath                          _sourcePath; ///< 원본 모델의 디스크 자리. 비면 고칠 수 없다
+        string                                _sourceID;   ///< 원본 모델의 에셋 id(표시 · 다시 임포트 요청)
+        string                                _clipPath;   ///< 연 클립의 에셋 id(`openClip`)
+        string                                _clipName;   ///< 원본 안의 클립 이름(곁 데이터의 키)
         string                                _status;
         Duration                              _clipLength;
         optional<uint64>                      _resolveSerial;       ///< 원본 찾기가 진 때의 콘텐츠 변경 번호(같으면 다시 찾지 않는다). 찾아 본 적이 없으면 값이 없다
-        optional<uint64>                      _importSerial;        ///< 다시 임포트한 클립을 마지막으로 찾아 본 때의 콘텐츠 변경 번호(같으면 셋을 다시 읽지 않는다)
+        optional<uint64>                      _importSerial;        ///< 다시 임포트한 클립을 마지막으로 찾아 본 때의 콘텐츠 변경 번호(같으면 클립을 다시 읽지 않는다)
         uint32                                _importedNotifyCount; ///< `getImportedNotifyCount`
         int32                                 _selectedNotify;      ///< 고른 알림(`_listNotify` 번호, 없으면 -1)
         int32                                 _selectedCurve;       ///< 고른 곡선(`_listCurve` 번호, 없으면 -1)
         int32                                 _selectedKey;         ///< 고른 곡선의 고른 키(없으면 -1)
         uint8                                 _bResolvePending : 1; ///< 원본을 아직 찾지 못했다(색인이 바뀌면 다시 찾는다)
-        uint8                                 _bAwaitingImport : 1; ///< 저장한 뒤 다시 임포트가 끝나기를 기다린다
+        uint8                                 _bSavedForImport : 1; ///< 저장이 다시 임포트를 부탁했다 — 그 뒤 콘텐츠가 바뀔 때마다 클립을 다시 읽는다
         uint8                                 _bNoDataFile     : 1; ///< 열 때 곁 데이터 파일이 없었다(그 뒤 생겼으면 저장이 한 번 거절한다)
     };
 } // namespace sw::editor
