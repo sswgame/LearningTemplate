@@ -12,10 +12,12 @@
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/QuitRequestSubsystem.h"
+#include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
+#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Replay/ReplayFile.h"
 #include "Engine/World/Replay/ReplayLaunchSubsystem.h"
 #include "Engine/World/Scene/GameObjectHash.h"
@@ -180,7 +182,11 @@ namespace sw
     void ReplaySubsystem::startLaunchRequest()
     {
         // 리플레이 하나는 씬 하나다. 첫 씬이 서고 맡긴 이동이 없을 때 건다(곧 내려갈 씬에 걸지 않는다).
-        if ( ReplaySubsystemInternal::findActiveManager() == nullptr || _sceneFlow.hasPendingSceneLoad() )
+        const GameObjectManager* const pManager = ReplaySubsystemInternal::findActiveManager();
+        if ( pManager == nullptr || _sceneFlow.hasPendingSceneLoad() )
+            return;
+        // 메시 · 클립은 워커가 읽어 도착하는 틱이 실행마다 다르다. 덜 온 씬에서 시작하면 기록에 그 틱이 들고, 이미 다 읽은 재생의 첫 틱이 갈린다.
+        if ( pManager->getPrimitiveRegistry().countAssetWaiters() > 0 || pManager->getSubsystem<SceneNavigationSubsystem>().getWaitingMeshCount() > 0 )
             return;
         _bLaunchPending                = SW_FALSE;
         ReplayLaunchSubsystem* pLaunch = game::findSubsystem<ReplayLaunchSubsystem>();

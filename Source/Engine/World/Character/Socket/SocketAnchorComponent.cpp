@@ -12,12 +12,6 @@
 
 namespace sw
 {
-    void SocketAnchorComponent::onBeginPlay()
-    {
-        SceneComponent::onBeginPlay();
-        (void)snapToSocket(); // 스켈레톤을 받기 전이면 못 찾는다 — 틱이 맞추고, 끝내 없으면 틱이 알린다
-    }
-
     void SocketAnchorComponent::onTick( TickContext& context )
     {
         SceneComponent::onTick( context );
