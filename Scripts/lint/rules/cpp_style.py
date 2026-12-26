@@ -11,7 +11,7 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않으므로 `bool _bX{ false }` 가 맞다(같은 까닭을 줄마다 적던 예외 주석 550 여 곳을 규칙이 대신 안다).
 3. 익명 네임스페이스(`docs/agents/CppStyle.md Helpers`): `.cpp` 에 하나(전처리 갈래가 갈리는 경우는 갈래마다), 빈 블록 없음.
 4. 주인 우선(`docs/agents/CppStyle.md Helpers`): 헤더의 static 함수만 든 타입(이름은 보지 않는다 — Util · Scanner · Rules …)이 같은 헤더의 타입 하나(열거 · 템플릿 · I 인터페이스 제외)를
-   함수 서명 절반 이상에서 받으면, 그 함수는 그 타입의 (static) 멤버다. 주인이 정말 없는 것은 `Scripts/lint/rules/cpp_style/CppStyle.json` 의 `_staticOwner` 에 까닭을 적는다.
+   함수 서명 절반 이상에서 받으면, 그 함수는 그 타입의 (static) 멤버다. 주인이 정말 없는 것은 `Scripts/lint/tables/CppStyle.json` 의 `_staticOwner` 에 까닭을 적는다.
 5. 중괄호 안 헤더 include: X-매크로 표(`.xxx`) · 인라인 본문(`.inl`) 말고는 `#include` 가 이름공간 · 클래스 · 함수 몸통 안에 있으면 안 된다.
    2026-11-05 — 파일을 합치는 일회용 스크립트가 "마지막 include 뒤" 에 헤더를 붙여 클래스 몸통 · 배열 초기값 안에 들어갔고, 다른 헤더가 먼저 끌어와
    `#pragma once` 로 비어 있어 컴파일러가 알리지 않았다.
@@ -24,11 +24,11 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 
 9. 기반 클래스는 하나(사용자 2026-11-08 — 다중 상속은 최소로): 서브시스템이 창구 인터페이스를 함께 상속하지 않고 구현을 멤버로 들어 건다
    (`SubsystemCollection::exposeMember` · 모듈 창구 `SW_MODULE_PROVIDER` · `getPublishedProvider`). `enable_shared_from_this` 도 센다(자기 참조는 `weak_ptr` 멤버로 둔다).
-   예외는 `Scripts/lint/rules/cpp_style/CppStyle.json` 의 `_multipleBase` 에 `경로|클래스` → 까닭으로 적는다(플랫폼 COM · 빈 기반 최적화 · 역할 인터페이스 묶음).
+   예외는 `Scripts/lint/tables/CppStyle.json` 의 `_multipleBase` 에 `경로|클래스` → 까닭으로 적는다(플랫폼 COM · 빈 기반 최적화 · 역할 인터페이스 묶음).
    전체 실행(`--all`)은 더는 없는 예외 자리도 위반으로 센다.
 10. 상태와 그것을 바꾸는 논리는 한 타입(`docs/agents/CppStyle.md Helpers` — 규칙 4 의 `.cpp` 짝): `.cpp` 에 정의한 상태 타입(공개 칸, 이름이 `…Internal` 아님)의 공개 칸을
    같은 파일 `…Internal` 의 static 함수가 `const` 아닌 참조 · 포인터(`outX` 이름 말고 — 한 번 채우는 기록은 제외)로 받아 바꾸는 수가 문턱 이상이면 위반이다.
-   문턱 `_stateMutatorMinFunctions` 과 예외 `_stateMutator`(`경로|타입` → 까닭)는 `Scripts/lint/rules/cpp_style/CppStyle.json`, 전체 실행은 낡은 예외도 센다.
+   문턱 `_stateMutatorMinFunctions` 과 예외 `_stateMutator`(`경로|타입` → 까닭)는 `Scripts/lint/tables/CppStyle.json`, 전체 실행은 낡은 예외도 센다.
 11. 브라우저 JS 는 C++ 안에 쓰지 않는다(`EM_JS` · `EM_ASYNC_JS` · `EM_ASM…`): 매크로 본문을 C++ 포맷터가 C++ 로 다뤄 `=>` · `!==` 를 띄우고, 브라우저 JS 가 링크 뒤
    문법 오류로 멈췄다(2026-11-09 — IDBFS 마운트 · URL 열기). 기능 옆 `Web/*.js` Emscripten 라이브러리(addToLibrary)에 두고 C++ 는 `extern "C"` 로 선언한다
    (Platform/Web.cmake 가 모두 링크에 넘긴다). 예외는 없다.
@@ -37,7 +37,7 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    `Core/Delegate/` (맨 API 의 정의 · 구현 · 그 테스트)만 뺀다.
 13. 패스키는 `PassKey` 를 물려받는다(2026-11-29): 칸 · 함수 없이 인자 없는 생성자를 숨기고 friend 가 있거나 이름이 …Key · …Token · …Fence 인 형식이 바탕을 빠뜨리면
    값으로 복사돼 멤버에 들고 나갈 수 있다. 어느 빈 형식이 열쇠인지 C++ 이 모르므로 형식으로 못 막는다. 칸이 있는 증표(`RHIChecked*` — 복사가 계약)는 꼴에서 빠진다.
-   열쇠가 아닌 같은 꼴은 `Scripts/lint/rules/cpp_style/CppStyle.json` 의 `_passKey` 에 `경로|클래스` → 까닭으로 적는다.
+   열쇠가 아닌 같은 꼴은 `Scripts/lint/tables/CppStyle.json` 의 `_passKey` 에 `경로|클래스` → 까닭으로 적는다.
 14. 형식이 보이는 `auto`(`docs/agents/CppStyle.md` Types): 초기식이 `this` · 캐스트 · 리터럴 · `new` · `make_unique` · `make_shared` 인 `auto` 변수는 그 형식 이름으로 적는다.
    `auto` 는 반복자 · 구조적 바인딩 · 람다 · 긴 템플릿 형식에만 둔다. 2026-11-29 clang-tidy readability-qualified-auto 를 기계 적용해 반복자를 `auto*` 로 바꿨다 —
    SW_ENABLE_STL_CONTAINER 구성의 std 반복자는 포인터가 아니라 깨진다. 같은 문법이 두 쓰임을 다 받으니 형식으로 못 막고, 초기식 꼴로 가린다. 예외는 없다.
@@ -67,7 +67,7 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    마지막 갈래는 `X.begin(), X.end()` 꼴만 짚는다. 일부 구간만 도는 자리와 반복자를 돌려받는 `find_if` 는 표준 알고리즘이 맞는 도구라 두고, 창구가 없는 이름(`std::move` ·
    `lower_bound` · `fill` · `log10` · 형질)도 둔다.
    std 헤더 include 를 막을 수 없어 형식으로 못 막는다. 시설 자신의 구현(잠금 원시 · 시계 · 환경 읽기 · 치명 보고 · 일부러 죽는 개발 기능)은
-   `Scripts/lint/rules/cpp_style/CppStyle.json` 의 `_facilityOwner`(`경로|종류` → 까닭)에 둔다. 파일을 통째로 빼면 그 파일의 다른 금지까지 빠진다.
+   `Scripts/lint/tables/CppStyle.json` 의 `_facilityOwner`(`경로|종류` → 까닭)에 둔다. 파일을 통째로 빼면 그 파일의 다른 금지까지 빠진다.
 24. Existing facilities 표의 "쓰지 않는 것" 열(`docs/agents/CppStyle.md`): `printf` · `stderr` · `stdout` 직접 쓰기 · `assert` · `rand` · `system` 과 프로세스 띄우기(`popen` · `CreateProcess` · `fork` · `exec*`) ·
    `dlopen` 류(`dlsym` · `dlclose` · `LoadLibrary` · `FreeLibrary` · `GetProcAddress`) · `sscanf` · `std::async` · `malloc` 류(정렬 할당 포함) · raw `new`.
    규칙 23 과 같은 정규식 · 같은 `_facilityOwner` 를 쓴다(로거 · 공유 라이브러리 · CRT 메모리 백엔드가 시설 자신이다). 주석 · 문자열 · 멤버 호출(`x.rand()`)은 보지 않는다.
@@ -82,7 +82,7 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 28. 앞 선언으로 충분한 헤더 include(`docs/agents/CppStyle.md` "Includes and layers"): Source 헤더가 include 한 헤더의 클래스를 포인터 · 참조 · 함수 선언의
    인자 · 반환으로만 쓰면 `class X;` 로 바꾸고 include 는 .cpp 로 옮긴다. 규칙 문서에만 있어 2026-12-12 에 439 헤더 525 곳이 남아 있었다.
    판정(`lint/rules/forward_declarations.py`)은 거짓 후보가 커밋을 막지 않게 보수적이고, include 한 헤더의 글이 필요해 `evaluate` 가 색인으로 낸다.
-   완전한 형식이 필요한데 판정이 못 보는 자리는 `Scripts/lint/rules/cpp_style/CppStyle.json` 의 `_forwardDeclaration` 에 `헤더|include` → 까닭으로 적는다.
+   완전한 형식이 필요한데 판정이 못 보는 자리는 `Scripts/lint/tables/CppStyle.json` 의 `_forwardDeclaration` 에 `헤더|include` → 까닭으로 적는다.
 29. 세 부분 이상인 조건(`docs/agents/CppStyle.md` "C++ style"): `if` · `while` 조건에 `&&` · `||` 가 둘 이상이면 짚는다. 부분에 지역 변수로 이름을 붙여 둘 이하로 줄인다.
    람다 몸통(`{ … }`) 안의 연산자는 그 조건의 부분이 아니라 세지 않는다. 문서에만 있어 08b3585ef6 이 네 부분짜리 조건을 넣고도 통과했다. 예외는 없다.
 30. 순수 인터페이스에 내보내기 매크로를 붙이지 않는다(CppStyle.md "DLL 내보내기 매크로"): 함수가 모두 순수 가상 · `= default` · `= delete` 이고 순수 가상이 있는 클래스에

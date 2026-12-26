@@ -18,7 +18,7 @@ Scripts/lint/rules/naming_contracts.py
 이름은 처음 선언한 자리가 정하므로 `override` · `final` 선언은 세지 않는다. 형식 밖 정의(`형식::함수`)도 선언이 따로 있어 세지 않는다.
 `finish*` 의 `begin*` 짝은 보지 않는다. 짝이 있는 범위는 begin/end 이고 finish 는 start 의 정상 끝이라(NamingCpp 흐름 동사) 짝이 없는 것이 맞다.
 
-파일마다 꼴별 선언 수를 기준선(`Scripts/lint/rules/naming_contracts/NamingContractsBaseline.json`)에 두고 새 이름만 멈춘다.
+파일마다 꼴별 선언 수를 기준선(`Scripts/lint/tables/NamingContractsBaseline.json`)에 두고 새 이름만 멈춘다.
 
     py -3 -m Scripts lint naming-contracts
     py -3 -m Scripts lint naming-contracts --ratchet          # 개명으로 줄어든 파일의 기준선을 낮춘다

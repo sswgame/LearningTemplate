@@ -89,7 +89,7 @@ def get_editor_layer_name(relative: str) -> str:
     return EDITOR_COMMON_FOLDER if len(list_part) == 2 else f"{EDITOR_COMMON_FOLDER}/{list_part[1]}"
 
 
-GRID_FILE = "Config/Build/Layers/LayerGrid.toml"
+GRID_FILE = "Scripts/common/LayerGrid.toml"
 # DevFolders.json 칸 → 그 칸이 여는 폴더 이름(그 이름이 곧 종류다)
 FOLDER_SECTIONS = (("_devFolderAllowed", "Dev"), ("_editorFolderAllowed", "Editor"))
 

@@ -10,7 +10,7 @@
   소스   바뀐 .cpp · 헤더가 정의한 감시 값 · 단계 · 로그 id 를 시나리오가 `watch=` · `<단계` · `<ExpectLog id=` 로 쓰면 닿는다. 단계 · 감시 값 등록 매크로는 이름으로
          글자 리터럴만 받으므로(`"" pKind` · `"" pName`, 상수 변수면 컴파일 오류) 아래 정규식이 모든 등록 줄을 읽는다.
   상한   파일 하나가 닿는 시나리오가 `_changedReachPerFile` 을 넘으면(공통 셰이더 · `Assets.Pending`) 고르게 뽑은 그 수만, 모두 합쳐 `_changedReachTotal` 까지만 고른다
-         (`Config/Verify/Verify.json`). 빼 놓은 수는 줄로 남기고 gpu-release 가 돈다.
+         (`Scripts/verify/Verify.json`). 빼 놓은 수는 줄로 남기고 gpu-release 가 돈다.
   캐시   글에서 뽑은 낱말(`FileTokens`)은 파일마다 고친 시각 · 크기와 함께 본 트리 `build/Cache/IncludeIndexCache` 에 둔다(`read_file_tokens`). 묶음 검증 한 번에
          changed · gpu-release · load 가 저마다 이 표를 만드는데, 바뀌지 않은 파일은 열지 않는다.
 """

@@ -1,7 +1,7 @@
 """
 Scripts/lint/rules/thread_owners.py
 
-엔진 스레드 형식(`sw::thread` · `DedicatedWorker`)을 거치지 않고 표준 · OS 함수로 스레드를 바로 만드는 파일을 허용 목록(`Scripts/lint/rules/code_patterns/CodePatterns.json` 의 `_owners`)과 맞춘다.
+엔진 스레드 형식(`sw::thread` · `DedicatedWorker`)을 거치지 않고 표준 · OS 함수로 스레드를 바로 만드는 파일을 허용 목록(`Scripts/lint/tables/CodePatterns.json` 의 `_owners`)과 맞춘다.
 
 왜 린트인가. 엔진 스레드를 누가 만드는지는 형식이 막는다 — `sw::thread` 생성자와 `DedicatedWorker::start` 는 열쇠(`ThreadCreationKey`,
 `Core/Concurrency/thread.h`)를 받고 열쇠는 그 헤더의 친구(주인)만 만든다. 남은 틈은 표준 · OS 이름(`std::thread` · `std::async` · `CreateThread` ·

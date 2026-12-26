@@ -19,7 +19,7 @@ Scripts/lint/rules/feature_refs.py
   테스트(`is_test_path`) 안에서는 `SW_*_ID( "X"` 의 첫 인자. 로그 매크로만 보지 않는 까닭: id 는 `addErrorWithID` · `report` · `parseBoolToken` · `#define SW_LOG_ID_…` 같은 도우미를 거쳐
   매크로에 닿아(`"" id` 이어 붙이기) 매크로 자리에는 이름만 남는다. 실행 중에 이어 붙인 id 는 리터럴이 없으니 예외 표(`_logIDs`)에 까닭과 함께 둔다.
 
-예외는 데이터 한 곳(`Scripts/lint/rules/feature_refs/FeatureRefs.json`, 칸마다 이름 → 까닭)에 둔다. 까닭이 비었거나, 이제 참조가 생겼거나, 정의가 사라진 예외도 위반이다 — 표 형식(`rule_tables.ExceptionTable`)이 판정이 묻지 않은 줄을 낡은 예외로 낸다.
+예외는 데이터 한 곳(`Scripts/lint/tables/FeatureRefs.json`, 칸마다 이름 → 까닭)에 둔다. 까닭이 비었거나, 이제 참조가 생겼거나, 정의가 사라진 예외도 위반이다 — 표 형식(`rule_tables.ExceptionTable`)이 판정이 묻지 않은 줄을 낡은 예외로 낸다.
 
 `py -3 -m Scripts lint feature-refs [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
 """

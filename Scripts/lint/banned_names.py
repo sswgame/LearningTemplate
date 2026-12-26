@@ -1,7 +1,7 @@
 """
 Scripts/lint/banned_names.py
 
-이름 이력 표(`Config/Lint/NamingWordsBannedNames.json` 의 `_bannedNames`)의 줄 꼴 — 막는 규칙(`naming-words`)과 줄을 더하는 개명 도구(`rename-symbol`)가 함께 쓴다.
+이름 이력 표(`Scripts/lint/tables/NamingWordsBannedNames.json` 의 `_bannedNames`)의 줄 꼴 — 막는 규칙(`naming-words`)과 줄을 더하는 개명 도구(`rename-symbol`)가 함께 쓴다.
 """
 
 from __future__ import annotations

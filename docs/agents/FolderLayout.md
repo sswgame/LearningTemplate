@@ -46,7 +46,7 @@
 
 폴더별 층 번호와 하는 일의 정본은 `Config/Build/Layers/` 의 `CoreLayers.toml` · `EngineLayers.toml` · `GameFrameworkLayers.toml` · `EditorLayers.toml`(키마다 주석)이다. 숫자가 큰 쪽이 위이고, 표에 없는 폴더는 configure 가 멈춘다.
 
-- 층 격자(`Config/Build/Layers/LayerGrid.toml`, 높이 Core → Foundation → Engine → Game → Host × 종류 Runtime → Dev → Editor)는 타깃 사이의 상한이다. 높이나 종류가 더 높은 칸을 include 하면 린트 `layers`(grid 갈래)가 멈추고, 지금 어긋남은 기준선 `LayersBaseline.json` 에 있다(고치면 `--ratchet`).
+- 층 격자(`Scripts/common/LayerGrid.toml`, 높이 Core → Foundation → Engine → Game → Host × 종류 Runtime → Dev → Editor)는 타깃 사이의 상한이다. 높이나 종류가 더 높은 칸을 include 하면 린트 `layers`(grid 갈래)가 멈추고, 지금 어긋남은 기준선 `LayersBaseline.json` 에 있다(고치면 `--ratchet`).
 - 같은 층끼리 include 하면 린트 `layers` 가 멈춘다. 층 안 순환이 남은 층은 `EngineLayers.toml` `[sameLayerCycle]` 에 까닭과 끊을 곳이 있다.
 
 `Engine` 최상위 폴더는 성격별 분류만 두고 기능 폴더는 그 아래에 둔다(언리얼 `Engine/Source/Runtime` 의 영역 묶음 자리). `Dev/Engine` · `Test/Unit/Engine` 도 같은 모양이고, 그 최상위의 구성 폴더(`Client/`) 안도 분류 이름을 쓴다. 분류 밖 최상위 폴더와 `X/` 곁의 `XCore/` · `XNotify/` 는 린트 `folder-layout` 이 막는다(분류를 늘리면 `FolderLayout.json` `_engineCategories` 와 이 표를 함께 고친다).
@@ -70,7 +70,7 @@
 
 CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Environment·Config>/` 는 `include()` 만 하는 모듈, `Toolchain/` 플래그 · 툴체인, `ScriptMode/` 는 `cmake -P` 전용, `Templates/` 는 `configure_file` 입력, 빌드 정책 데이터는 `Config/Build/`(`Config/` 에는 손으로 적거나 커밋하는 기준선만 두고 생성물은 `build/`), 테스트 전용 `cmake -P` 드라이버는 `Test/Integration/<영역>/Run*.cmake`(함께 쓰는 함수는 그 옆 파일).
 
-`Scripts/` 는 하는 일로 폴더를 나누고 폴더 하나는 파일을 바로 담는다(하위 폴더는 `tests/` 와 `lint/rules/` 뿐이다): `common/`(모두가 쓰는 도우미) → `network_sessions/`(온라인 · 원격 세션) → `generators/`(CMake 가 부르는 생성기) → `environment_setup/`(설치 · git 훅 · 캐시 비우기) → `assets/`(에셋 굽기 · 정체성 · 팩) → `lint/`(커밋 훅 · 묶음 `--all`, 규칙은 `rules/<규칙>.py`) → `packaging/`(배포 패키지) → `source_edit/`(이름 바꾸기 · 옮기기 · 키트 만들기) → `verify/`(묶음 끝 검증 · 시나리오). 린트만 읽는 표(예외 · 기준선)는 그 규칙 폴더에 두고, 린트 밖에서도 읽는 표(`NamingWords` · `NamingWordsBannedNames` · `FolderLayout` — 개명 도구)만 `Config/Lint/` 에 둔다. 두 자리는 `Config/Verify/Verify.json` 의 `_nonInputPaths` 가 통째로 덮는다(검증 없이 push).
+`Scripts/` 는 하는 일로 폴더를 나누고 폴더 하나는 파일을 바로 담는다(하위 폴더는 `tests/` 와 `lint/rules/` 뿐이다): `common/`(모두가 쓰는 도우미) → `network_sessions/`(온라인 · 원격 세션) → `generators/`(CMake 가 부르는 생성기) → `environment_setup/`(설치 · git 훅 · 캐시 비우기) → `assets/`(에셋 굽기 · 정체성 · 팩) → `lint/`(커밋 훅 · 묶음 `--all`, 규칙은 `rules/<규칙>.py`) → `packaging/`(배포 패키지) → `source_edit/`(이름 바꾸기 · 옮기기 · 키트 만들기) → `verify/`(묶음 끝 검증 · 시나리오). 파이썬 도구만 읽는 표는 `Config/` 가 아니라 읽는 폴더에 둔다: 린트 표(낱말 · 예외 · 기준선)는 `lint/tables/`, 검증 정책 · 격리 · 부하 예산은 `verify/`, 층 격자는 `common/`, 저장 형식 스냅숏은 `packaging/`. 린트 표 폴더는 `Scripts/verify/Verify.json` 의 `_nonInputPaths` 가 통째로 덮는다(검증 없이 push).
 
 빌드 폴더(`build/<프리셋>/`) 맨 위에는 `Bin/`(실행 파일 · DLL · PDB · 팩, 실행 산출물 `Logs` · `Automation` 등), `Intermediate/`(빌드가 다시 만드는 것), CMake · Ninja · CTest 가 스스로 쓰는 것만 둔다(언리얼 `Binaries` · `Intermediate`). 경로 변수와 허용 이름의 정본은 `cmake/Modules/Config/BuildFolders.cmake` 이고 CTest `Build.Layout` · shipping-check 가 본다. `Intermediate/` 안의 자리를 옮기면 `SW_INTERMEDIATE_LAYOUT_VERSION` 을 올린다.
 
@@ -81,11 +81,10 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 | `Engine/` · `Platform/<OS>/` · `Game/` | 런타임 · 쿡(Shipping 은 구성 때 굽는다) |
 | `Editor/` | 에디터 · 베이크 |
 | `Server/` (`Online/`) | 전용 서버 · 온라인 서비스 |
-| `Build/` (`Layers/` · `Release/`) | 구성 · 빌드 입력(코드 생성 표 · 폴더 표 · 층 표 · 호환 기준선) |
+| `Build/` (`Layers/`) | 구성 · 빌드 입력(코드 생성 표 · 폴더 표 · 층 표) |
 | `Environment/` | 환경 설치 · 패키징 · 리플렉션 파서 |
 | `Dev/` | 개발 빌드의 도구 · 런타임 정책 |
-| `Verify/` | 묶음 검증 · 테스트 고르기 |
-| `Lint/` | 린트 밖에서도 읽는 린트 표 |
+| `Verify/` | 시나리오 테스트의 구성(체인 · 손으로 도는 시나리오) |
 
 테스트 경로의 정본은 이 절 하나다(다른 문서는 여기를 가리킨다).
 
@@ -95,13 +94,13 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 - `Source/` 안 `Tests/` 폴더는 테스트로 읽지 않는다. 생기면 `py -3 -m Scripts move-source --base . Source/<경로>/Tests=Test/Unit/<경로>` 로 옮긴다.
 - 시나리오 골든(`.ppm` · `.golden.json`)과 시나리오가 읽는 테스트 입력 파일은 `Test/Integration/Scenario/Fixtures/` 에 둔다(골든은 `golden/<시나리오의 에셋 id 폴더>/`). `Content/` 에는 게임이 읽는 에셋만 둔다. 실행은 소스 트리에서만 이 폴더를 도메인 역할 `fixture` 로 붙이고 팩에 굽지 않는다(언리얼도 스크린샷 비교의 기준 그림을 프로젝트 `Test/` 아래 둔다).
 - 시연 모드는 시나리오 · 테스트 자료라 `Test/Mods/` 에 두고 맨 위 `Mods/` 는 만들지 않는다. 패키지의 모드 설치 폴더는 실행 파일 옆 `Mods/`(`ModSession::getInstallFolder`, 테스트 `ModSessionTest.InstallFolder*`).
-- 돌리고 뺄 테스트 표는 `Config/Verify/`, VS Code 확장 JS 테스트는 확장 옆 `Tests/`, 파이썬은 `Scripts/<폴더>/tests/`. `Testing/` 은 CTest 출력 이름이라 폴더로 만들지 않는다.
+- 시나리오 체인 표는 `Config/Verify/`, 격리 표는 `Scripts/verify/Quarantine.json`, VS Code 확장 JS 테스트는 확장 옆 `Tests/`, 파이썬은 `Scripts/<폴더>/tests/`. `Testing/` 은 CTest 출력 이름이라 폴더로 만들지 않는다.
 
 ## 4 그 밖의 규칙
 
 | 규칙 | 까닭 |
 | --- | --- |
-| `Util` · `Utility` · `Helpers` · `Misc` 폴더 금지, `Common` 도 새로 만들지 않는다(`Editor/Common` 만). 린트 `folder-layout` 강제(예외 `Config/Lint/FolderLayout.json`) | 잡동사니 폴더는 하는 일로 찾을 수 없다 |
+| `Util` · `Utility` · `Helpers` · `Misc` 폴더 금지, `Common` 도 새로 만들지 않는다(`Editor/Common` 만). 린트 `folder-layout` 강제(예외 `Scripts/lint/tables/FolderLayout.json`) | 잡동사니 폴더는 하는 일로 찾을 수 없다 |
 | `<기능>/Component` 에는 `*Component` 만(린트 `folder-layout` 강제) | 씬 서브시스템 · 질의는 `<기능>/Scene` |
 | 파일 이름 = 주 형식: `X.h` 는 형식 · 이름공간 `X` 를 선언하고(인터페이스는 `IX.h`), 짝 헤더 없는 `X.cpp` 는 `X` 를 정의하거나 `X` 의 앞머리 · 꼬리 형식 멤버를 정의하거나 진입점이다. 같은 헤더의 작은 형식(값 · 열거 · 등록 줄)은 주 형식 곁에 두고 형식마다 나누지 않는다. 어긋나면 파일 이름을 주 형식(가장 큰 형식이나 다른 형식이 기대는 형식) 이름으로 바꾸고, 주 형식이 없는 모음(상수 · 열거 묶음)은 쓰는 주인 형식의 헤더로 합친다. `*Fwd.h` · `*Macros.h` · `*API.h` · `*Exports.h` · `pch.h` · 생성 파일 · 등록 파일(`_registrationFileSuffixes`)은 빼고, 일부러 모은 헤더는 `_multiTypeHeaders` 에 까닭과 함께 올린다. 끝 낱말 `Types` · `Support` · `Defines` · `Helpers` · `Misc` 파일 이름 금지(`_bannedFileStems`, 온라인 키트 `<Kit>Types.h` 만 예외). 린트 `folder-layout` 강제, 지금 위반은 기준선 `FolderLayoutBaseline.json` | 파일 이름으로 주 형식을 찾고, 작은 형식은 한 헤더에 모아 파일 수를 늘리지 않는다 |
 | 키트 폴더는 평평하게: 장르 키트는 카탈로그 · 규칙 파일(엔진 시계 · 렌더를 모른다)을 키트 바로 아래, 하위 폴더는 `Component/`(디렉터 · 컴포넌트) · `Client/`(뷰 · 입력 · HUD — 따로 짓는 `Game_Client_<X>`, 디렉터의 명령 · 읽기 API 만 쓴다) · `Editor/` 와 하위 게임만(테스트는 `Test/Unit/<키트 경로>/`). 뼈대는 `create-kit`. 온라인 키트는 `Runtime/` · `Server/` 바로 아래(뼈대 `create-kit --group Feature/Online`) | 키트는 파일 10 ~ 20 개 |

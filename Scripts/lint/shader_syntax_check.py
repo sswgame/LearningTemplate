@@ -14,7 +14,7 @@ Scripts/lint/shader_syntax_check.py
 
 헤더 단독 모드는 ezEngine 의 헤더 단독 컴파일 점검 자리다. 진입점 셰이더는 앞서 include 한 헤더가 뒤 헤더의 빠진 include 를 가려 준다. 계획의 첫 DXC 형식(--formats 로 바꾼다) ·
 픽셀 스테이지 · 엔진 define 만 쓰고 요청 define 은 넣지 않는다. 진입점이 먼저 정의할 매크로를 요구해 단독으로 못 쓰는 헤더는 첫 줄 주석에
-`Config/Verify/Verify.json` `_shaderHeaderStandaloneMarker` 표지와 까닭을 적어 뺀다.
+`Scripts/verify/Verify.json` `_shaderHeaderStandaloneMarker` 표지와 까닭을 적어 뺀다.
 
 무엇을 컴파일하는가는 손으로 적지 않는다. 본 트리가 지은 App 의 `--cook-shaders -shader-plan=<파일>`(ShaderBatchCooker::writeCompilePlan)이
 쿠킹 요청 · 엔진 define(엔진 텍스처 칸 · 빛 종류 마스크 · 렌더 정책) · 스테이지 매크로 · 형식마다의 명령줄 인자와 define(단계 바인딩 한도) · Tint 인자를 JSON 으로 쓰고, 이 명령은 그 계획을

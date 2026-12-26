@@ -41,8 +41,8 @@ class JsonDuplicateKeysTest(unittest.TestCase):
         self.assertTrue(rule.selects("Config/Editor/EditorToolDefaults.json"))
         self.assertTrue(rule.selects("Source/Dev/Features/Economy/Server/DevFeature_Server_Economy.module.json"))
         self.assertTrue(rule.selects("Content/common/resource/data/a.json"))
-        self.assertTrue(rule.selects("Scripts/lint/rules/docs_shape/DocsShape.json"))
-        self.assertFalse(rule.selects("Scripts/x.json"))
+        self.assertTrue(rule.selects("Scripts/lint/tables/DocsShape.json"))
+        self.assertTrue(rule.selects("Scripts/verify/Verify.json"))
         self.assertFalse(rule.selects("Config/a.toml"))
 
 

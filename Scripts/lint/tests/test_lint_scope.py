@@ -123,8 +123,8 @@ class TableReachTest(unittest.TestCase):
                     cached.cache_clear()
                 clear_read_cache()
 
-            baseline = "Scripts/lint/rules/probe_rule/ProbeRuleBaseline.json"
-            banned = "Config/Lint/NamingWordsBannedNames.json"
+            baseline = "Scripts/lint/tables/ProbeRuleBaseline.json"
+            banned = "Scripts/lint/tables/NamingWordsBannedNames.json"
             git("init", "-q", "-b", "main")
             write(baseline, {"_comment": "t", "_files": {"a.h": {"k": 1}, "b.h": {"k": 1}, "gone.h": {"k": 1}}})
             write(banned, {"_comment": "t", "_bannedNames": {"OldA": "NewA", "OldB": "NewB"}})
@@ -142,7 +142,7 @@ class TableReachTest(unittest.TestCase):
             names = NamingWordsRule(root)
             write("c.h", "int OldC;\n")   # 새 파일(스테이지 밖 작업 트리)도 찾는다
             write(banned, {"_comment": "t", "_bannedNames": {"OldA": "NewA", "OldC": "NewC", "OldD": "NewD", "OldB": "NewB"}})
-            self.assertEqual(names.find_table_reach(banned), [banned, "Old/OldD.h", "b.h", "c.h"], "더한 옛 이름이 글 · 경로에 든 파일(표 자신은 규칙이 고르지 않는다)")
+            self.assertEqual(names.find_table_reach(banned), ["Old/OldD.h", banned, "b.h", "c.h"], "더한 옛 이름이 글 · 경로에 든 파일(표 자신은 규칙이 고르지 않는다)")
             write(banned, {"_comment": "t", "_bannedNames": {"OldB": "NewB", "OldA": "NewA"}})
             self.assertIsNone(names.find_table_reach(banned), "남은 이름의 차례가 바뀌면 저장소 전체")
 

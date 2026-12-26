@@ -11,7 +11,7 @@ Scripts/lint/rules/result_types.py
   `return false` · `nullptr` · `nullopt` · `unexpected` · 실패 열거 값인 정의를 센다(판정은 `_count_failure_only_text`).
 
 왜 린트인가. 형식(`sw::expected`)은 새 함수가 옛 모양을 쓰지 못하게 막지 못한다 — `std::optional` 도 `string&` 도 언어가 준다. 그래서 모든 파일이
-0 이어야 하고, 예외는 `Scripts/lint/rules/code_patterns/CodePatterns.json` 의 `_exemptions`(`경로|종류` → 까닭)에만 둔다. 예전에는 Core 밖 파일마다 종류별 수를
+0 이어야 하고, 예외는 `Scripts/lint/tables/CodePatterns.json` 의 `_exemptions`(`경로|종류` → 까닭)에만 둔다. 예전에는 Core 밖 파일마다 종류별 수를
 기준선에 두는 래칫이었다 — 옮김이 끝나 기준선이 비었으므로(2026-11-21) 기준선 · `--ratchet` · `--accept` 를 지우고 Core 와 같은 규칙 하나로 둔다.
 
     py -3 -m Scripts lint code-patterns [--self-check]

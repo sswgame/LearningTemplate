@@ -1,7 +1,7 @@
 """
 Scripts/lint/rules/name_table.py
 
-naming-words 의 낱말 표(`Config/Lint/NamingWords.json`)를 읽어 이름 하나 · 파일 하나를 판정하는 `NameTable` 과 그 행(`Row`). 규칙 설명은 `naming_words.py` 머리에 있다.
+naming-words 의 낱말 표(`Scripts/lint/tables/NamingWords.json`)를 읽어 이름 하나 · 파일 하나를 판정하는 `NameTable` 과 그 행(`Row`). 규칙 설명은 `naming_words.py` 머리에 있다.
 """
 
 from __future__ import annotations

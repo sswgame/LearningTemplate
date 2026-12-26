@@ -25,7 +25,7 @@ DATA_ROOTS = ("Content/", "Config/", "Test/")
 #: 손 읽기 원소의 읽기를 판정할 때 보는 코드.
 READER_SUFFIXES = (".h", ".cpp", ".xxx", ".inl")
 #: 파이썬 도구도 읽는 설정. 키를 조립해 읽는 것이 있어 형식이 안 정해진 원소의 `_` 이름은 읽는 곳을 판정할 수 없다.
-RULE_CONFIG_ROOTS = ("Config/Build/", "Config/Lint/", "Config/Verify/")
+RULE_CONFIG_ROOTS = ("Config/Build/", "Config/Verify/")
 TOOL_CONFIG_ROOTS = ("Config/Dev/", *RULE_CONFIG_ROOTS)
 #: 값 속의 `형식._칸` (에디터 시나리오의 `inspector.property.<형식>._칸` · 참조 규칙의 태그.속성).
 QUALIFIED_MEMBER = re.compile(r"(?<![\w])([A-Za-z]\w*)\.(_[A-Za-z]\w*)")

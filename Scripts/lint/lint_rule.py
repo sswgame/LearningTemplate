@@ -34,7 +34,7 @@ from lint.lint_scope import LintScope, list_repo_files, make_file_scope, make_wh
 from lint.module_imports import get_module_file, list_imported_module_files
 from common.parallel import flat_map_in_processes
 from lint.index_cache import ResultStore, digest_file, get_working_tree_key, remember_result
-from lint.rule_tables import RULE_FOLDER, TABLE_FOLDER, Baseline, ExceptionTable, get_table_path, read_rule_table
+from lint.rule_tables import TABLE_FOLDER, Baseline, ExceptionTable, get_table_path, read_rule_table
 
 RULES_FOLDER = Path(__file__).resolve().parent / "rules"   # 규칙과 그 규칙만 쓰는 도우미. 함께 쓰는 도우미 · 명령은 lint/ 에 남는다
 GROUPS = ("경계", "모양", "이름", "셰이더", "참조", "래칫")   # `--list` 와 도는 차례
@@ -393,19 +393,19 @@ def inspect_files(root: Path, map_scope: Mapping[LintRule, LintScope]) -> tuple[
 
 
 def find_orphan_tables(root: Path) -> list[str]:
-    """`Config/Lint/` · 규칙 폴더의 표마다 그것을 읽는 규칙이 꼭 하나인지 — 주인 없는 표는 아무도 읽지 않는 낡은 데이터이고, 둘이 읽으면 규칙 id 하나에 표 하나가 깨진다."""
+    """표 폴더(`TABLE_FOLDER`)의 표마다 그것을 읽는 규칙이 꼭 하나인지 — 주인 없는 표는 아무도 읽지 않는 낡은 데이터이고, 둘이 읽으면 규칙 id 하나에 표 하나가 깨진다."""
     map_owner: dict[str, list[str]] = collections.defaultdict(list)
     for rule in find_rules(root).values():
         for table in rule.list_tables():
             map_owner[table].append(rule.id)
     list_problem: list[str] = []
-    for path in sorted([*(root / TABLE_FOLDER).glob("*.json"), *(root / RULE_FOLDER).glob("*/*.json")]):
+    for path in sorted((root / TABLE_FOLDER).glob("*.json")):
         relative = path.relative_to(root).as_posix()
         owners = map_owner.get(relative, [])
         if len(owners) != 1:
             list_problem.append(f"{relative}: 이 표를 읽는 규칙이 {len(owners)} 개다({', '.join(owners) or '없음'}) — 규칙의 tables 로 하나에 붙이거나 지운다")
     list_problem += [f"{table}: 규칙 {', '.join(owners)} 의 표가 없다"
-                     for table, owners in sorted(map_owner.items()) if table.startswith((TABLE_FOLDER, RULE_FOLDER)) and not (root / table).is_file()]
+                     for table, owners in sorted(map_owner.items()) if table.startswith(TABLE_FOLDER) and not (root / table).is_file()]
     return list_problem
 
 

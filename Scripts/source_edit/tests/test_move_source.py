@@ -126,7 +126,7 @@ class TableRuleTest(unittest.TestCase):
             f"{layers}EngineLayers.toml": ('[layer]\nReflection = 1\n"Reflection/ReflectionEnumMacros.h" = 1   # Reflection/ReflectionEnumMacros.h 는 주석이라 둔다\n'
                                            'Audio = 2\n[folderGuard]\nPhysics = ["Physics/X.h"]\n'),
             f"{layers}TargetLayers.toml": '[guard]\ncore = ["App", "Engine/Graphics/RHI"]\n[guardFolder]\nserverbuild = ["App"]\n',
-            f"{layers}LayerGrid.toml": 'heights = ["App"]\n[cell]\n"App" = ["Host", "Runtime"]\nAppX = ["Host", "Runtime"]\n'})
+            GRID_FILE: 'heights = ["App"]\n[cell]\n"App" = ["Host", "Runtime"]\nAppX = ["Host", "Runtime"]\n'})
         list_move = to_source_moves([("Engine/Reflection/ReflectionEnumMacros.h", "Engine/Base/ReflectionEnumMacros.h"), ("Engine/Physics", "Engine/Sim/Physics"),
                                      ("Engine/Audio", "Foundation/Audio"), ("App", "Host/App")], SOURCE_PREFIX)
         list_warning = rewrite_layer_tables(root, list_move)
@@ -136,7 +136,7 @@ class TableRuleTest(unittest.TestCase):
         assert len(list_warning) == 1 and "'Audio'" in list_warning[0], list_warning   # 기준 폴더(Source/Engine) 밖으로 나간 키
         target = (root / f"{layers}TargetLayers.toml").read_text(encoding="utf-8")
         assert target == '[guard]\ncore = ["Host/App", "Engine/Graphics/RHI"]\n[guardFolder]\nserverbuild = ["App"]\n', target   # [guardFolder] 는 폴더 이름이다
-        grid = (root / f"{layers}LayerGrid.toml").read_text(encoding="utf-8")
+        grid = (root / GRID_FILE).read_text(encoding="utf-8")
         assert grid == 'heights = ["App"]\n[cell]\n"Host/App" = ["Host", "Runtime"]\nAppX = ["Host", "Runtime"]\n', grid
 
     def test_moving_the_layer_table_folder(self) -> None:

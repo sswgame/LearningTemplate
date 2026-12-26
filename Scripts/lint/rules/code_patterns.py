@@ -1,7 +1,7 @@
 """
 Scripts/lint/rules/code_patterns.py
 
-「모양 패턴 + 까닭 있는 예외 표」 판정 — 갈래(이 파일이 import 하는 모듈)마다 C++ 글에서 막을 모양을 찾고, 예외는 표 하나(`Scripts/lint/rules/code_patterns/CodePatterns.json`)의
+「모양 패턴 + 까닭 있는 예외 표」 판정 — 갈래(이 파일이 import 하는 모듈)마다 C++ 글에서 막을 모양을 찾고, 예외는 표 하나(`Scripts/lint/tables/CodePatterns.json`)의
 갈래 칸에 줄마다 까닭과 함께 둔다. 까닭 빈 줄 · 낡은 예외는 표 형식(`rule_tables`)이 낸다. 갈래:
 - `handWritten`: 공통 기반을 두고 손으로 적은 모양(열거 이름 표 · id 를 버리는 입구 · 손으로 짝지은 writeState · readState( Archive& ) · 프레임 함수 안의 리터럴 hashed_string …)
 - `imguiCalls`: 에디터 코드가 ImGui 입력 · 위젯 · Push/Begin 함수를 감싼 파일 밖에서 직접 부르는 모양

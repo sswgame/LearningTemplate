@@ -57,14 +57,14 @@ class VerifyRecordTest(unittest.TestCase):
         assert not decide_skip("cpu", "b" * 40, {}, [], prefixes)[0], "기록이 없으면 돈다"
         assert not decide_skip("cpu", "b" * 40, {"cpu": "a" * 40}, None, prefixes)[0], "견주지 못하면 돈다"
         assert decide_skip("cpu", "a" * 40, {"cpu": "a" * 40}, None, prefixes)[0], "같은 커밋은 건너뛴다"
-        glob = ["Scripts/lint/rules/**/*.json"]
-        assert is_non_input("Scripts/lint/rules/layers/LayersBaseline.json", glob)
-        assert not is_non_input("Scripts/lint/rules/layers.py", glob) and not is_non_input("Scripts/lint/lint.json", glob), "글롭은 적은 모양만 덮는다"
+        glob = ["Scripts/lint/**/*.json"]
+        assert is_non_input("Scripts/lint/tables/LayersBaseline.json", glob)
+        assert not is_non_input("Scripts/lint/rules/layers.py", glob) and not is_non_input("Scripts/verify/Verify.json", glob), "글롭은 적은 모양만 덮는다"
         # build 의 하위 일(preflight_run `_is_step_covered`) — 저장소 목록으로. 린트 기준선만 바뀐 커밋은 통과한 빌드를 다시 돌지 않는다(2026-11-30 3f83874e94)
         list_real = read_verify_list("_nonInputPaths", get_project_root())
         record = {"build.Ninja-Release": "a" * 40}
-        assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Scripts/lint/rules/magic_literals/MagicLiteralsBaseline.json"], list_real)[0]
-        assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Scripts/lint/rules/magic_literals/MagicLiteralsBaseline.json", "Source/a.cpp"], list_real)[0]
+        assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Scripts/lint/tables/MagicLiteralsBaseline.json"], list_real)[0]
+        assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Scripts/lint/tables/MagicLiteralsBaseline.json", "Source/a.cpp"], list_real)[0]
         assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Build/Layers/EngineLayers.toml"], list_real)[0], "구성이 읽는 표는 입력이다"
         assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Build/ContentFolders.json"], list_real)[0], "구성이 생성 헤더를 짓는 표다"
         assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Content/common/resource/credits.md", "Test/Integration/README.md"], list_real)[0], "문서는 어느 폴더든 입력이 아니다"
@@ -115,7 +115,7 @@ class VerifyRecordTest(unittest.TestCase):
         self.assertEqual(failure.rerun, "App.exe \"-log-file=D:/nowhere/s.log\" -vk", "다시 돌릴 명령은 보고의 재현 명령")
         self.assertEqual(VerifyFailure.from_report("linux", {"name": "s", "result": "Failed"}, "py -3 -m Scripts linux-verify rerun editor").rerun, "py -3 -m Scripts linux-verify rerun editor")
         [quarantine] = VerifyFailure.from_quarantine_problems("quarantine", ["Net.x: 만료 2026-11-01 이 지났다"])
-        self.assertEqual((quarantine.item, quarantine.rerun), ("Config/Verify/Quarantine.json", "bash Scripts/verify/preflight.sh --dry-run"))
+        self.assertEqual((quarantine.item, quarantine.rerun), ("Scripts/verify/Quarantine.json", "bash Scripts/verify/preflight.sh --dry-run"))
         self.assertEqual([format_duration(seconds) for seconds in (5, 65, 3725)], ["5초", "1분 05초", "1시간 02분"])
         self.assertEqual((format_remaining(0, 4, 10), format_remaining(1, 4, 10), format_remaining(4, 4, 10)), ("", "30초", ""))
 

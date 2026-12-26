@@ -11,7 +11,7 @@ Scripts/lint/rules/platform_chains.py
 2. `!defined( SW_PLATFORM_* )` 를 쓰지 않는다. 부정은 새 플랫폼까지 삼킨다. Windows 가 아닌 곳은 `SW_PLATFORM_POSIX` 다.
 
 첫 조건에 다른 매크로가 섞인 사슬(`SW_PLATFORM_LINUX && SW_WITH_WAYLAND`, 내장 함수 고르기)은 기능 검사라 보지 않는다.
-예외는 `Scripts/lint/rules/code_patterns/CodePatterns.json` 에 이유와 함께 적는다(데스크톱 전용 폴더 · 플랫폼 폴더 · 매크로 검사 파일).
+예외는 `Scripts/lint/tables/CodePatterns.json` 에 이유와 함께 적는다(데스크톱 전용 폴더 · 플랫폼 폴더 · 매크로 검사 파일).
 
 CMake(`*.cmake` · `CMakeLists.txt`, ThirdParty 제외)도 같은 규칙이다 — `if(WIN32) … else()` 의 `else()` 가 몸을 가지면 Android · Emscripten 이 Linux 가지를
 조용히 탄다. 플랫폼 검사(`WIN32` · `UNIX` · `CMAKE_SYSTEM_NAME STREQUAL` · `SW_PLATFORM_NAME STREQUAL` · 호스트 `CMAKE_HOST_*`)만으로 된 첫 조건의
@@ -24,7 +24,7 @@ POSIX 계열은 `UNIX` · `CMAKE_HOST_UNIX` 로 이름을 적는다. 다른 변�
 다른 곳에서 물으면 `else` 가 "Windows 아니면 Linux" 가 된다. 표는 모르는 호스트에서 들여올 때 멈춘다.
 `Scripts/**.py` 는 자식 프로세스를 `common/run_process.py`(run_process · spawn_process)로만 띄운다(`docs/agents/CppStyle.md` Existing facilities 의 Python `subprocess`).
 곳마다 `subprocess.run` 을 부르면 출력을 시스템 코드 페이지로 읽고, 실행 파일이 없을 때 곳마다 다르게 죽는다. 입구 구현과 Scripts 를 들여올 수 없는 글은
-`Scripts/lint/rules/code_patterns/CodePatterns.json` 의 `_processEntrance`(경로 → 까닭)다. `.claude/hooks/` 는 Scripts 를 들여오지 않는 따로 된 프로그램이라 보지 않는다.
+`Scripts/lint/tables/CodePatterns.json` 의 `_processEntrance`(경로 → 까닭)다. `.claude/hooks/` 는 Scripts 를 들여오지 않는 따로 된 프로그램이라 보지 않는다.
 
 `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
 """
@@ -164,7 +164,7 @@ def _find_python_problems_in_text(path: str, text: str) -> list[str]:
                                " 환경을 물려받으면 다른 저장소를 가리킨 명령이 훅의 저장소를 건드린다")
         elif path.startswith("Scripts/") and PYTHON_DIRECT_PROCESS.search(code):
             list_problem.append(f"{path}:{line_number}: {PROCESS_PROBLEM} — `common/run_process.py` 의 run_process(기다림) · spawn_process(기다리지 않음)를 쓴다(UTF-8 출력,"
-                               " 못 띄움을 결과 칸으로). 입구 구현이면 Scripts/lint/rules/code_patterns/CodePatterns.json 의 _processEntrance 에 까닭과 함께 적는다")
+                               " 못 띄움을 결과 칸으로). 입구 구현이면 Scripts/lint/tables/CodePatterns.json 의 _processEntrance 에 까닭과 함께 적는다")
     return list_problem
 
 

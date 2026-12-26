@@ -107,8 +107,8 @@ class RenameRuleTest(unittest.TestCase):
         assert rewrite_unmarked_lines("`OldName`", rename) == "`NewName`"
         table = dump_naming_table({"_comment": "OldName", "_bannedNames": {"OldName": "OldName — x"}})
         assert json.loads(rewrite_rename_target(BANNED_NAMES_PATH, table, rename)) == {"_comment": "OldName", "_bannedNames": {"OldName": "NewName — x", "~": BANNED_NAMES_END_TEXT}}
-        assert rewrite_rename_target("Config/Lint/NamingWords.json", '{"_keep": {"OldName": "y"}}', rename) == '{"_keep": {"NewName": "y"}}'
-        assert rewrite_rename_target("Scripts/lint/rules/code_patterns/CodePatterns.json", "OldName", rename) == "NewName"
+        assert rewrite_rename_target("Scripts/lint/tables/NamingWords.json", '{"_keep": {"OldName": "y"}}', rename) == '{"_keep": {"NewName": "y"}}'
+        assert rewrite_rename_target("Scripts/lint/tables/CodePatterns.json", "OldName", rename) == "NewName"
 
     def test_schema_reads_declarations(self) -> None:
         """실제 사례(e15f47d876): 사진 단계의 `_b` 멤버로 옮긴 개명이 시나리오 13 개의 옛 속성 이름을 남겼다. 선언에서 읽은 칸이 이전 · 검사의 바탕이다."""

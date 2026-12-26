@@ -72,7 +72,7 @@ Scripts/lint/rules/hand_written_patterns.py
    경로는 `ProcessRoots` · `UserDataPath` · 설정에서 얻는다.
    형식으로 못 막는 까닭: 걸리는 것은 문자열의 내용이다.
 
-예외는 `Scripts/lint/rules/code_patterns/CodePatterns.json` 의 판정 칸(`_<판정>`)에 까닭과 함께 적는다. 까닭 빈 줄 · 낡은 예외(더는 없는 자리)는 표 형식(`rule_tables`)이 낸다.
+예외는 `Scripts/lint/tables/CodePatterns.json` 의 판정 칸(`_<판정>`)에 까닭과 함께 적는다. 까닭 빈 줄 · 낡은 예외(더는 없는 자리)는 표 형식(`rule_tables`)이 낸다.
 `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
 """
 

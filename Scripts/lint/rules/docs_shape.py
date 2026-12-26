@@ -1,7 +1,7 @@
 """
 Scripts/lint/rules/docs_shape.py
 
-문서(.md) 꼴 두 가지를 본다. 표는 `Scripts/lint/rules/docs_shape/DocsShape.json`.
+문서(.md) 꼴 두 가지를 본다. 표는 `Scripts/lint/tables/DocsShape.json`.
 - `_shapes`: 할 일 문서(`docs/NEXT.md`)에 규칙 · 결정 절, 진행 상태 표, 하지 않기로 한 목록의 꼴이 오면 옮길 곳을 알린다. docs 는 계획 · 할 일 · 규칙만이고 규칙은 `docs/agents/` 다(CLAUDE.md).
 - `_links`: git 이 아는 .md 전부(ThirdParty 빼고)의 가리킴이 살아 있는지 본다. 마크다운 링크 `[..](경로#절)` 의 파일 · 절 머리, 백틱 안의 저장소 상대 경로,
   NEXT 의 절을 가리키는 글(`NEXT "절"` · `NEXT 의 절 이름 절`), 규칙 문서의 절을 가리키는 글(`[CppStyle](CppStyle.md) "절"` · `FolderLayout.md "절"`)이다.

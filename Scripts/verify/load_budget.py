@@ -1,7 +1,7 @@
 """
 Scripts/verify/load_budget.py
 
-부하 측정(ctest 라벨 load)의 보고를 예산 표(`Config/Verify/LoadBudgets.json`)와 견준다. 묶음 검증의 load 단계가 부른다. 보고 읽기는 `load_report.py` 다.
+부하 측정(ctest 라벨 load)의 보고를 예산 표(`Scripts/verify/LoadBudgets.json`)와 견준다. 묶음 검증의 load 단계가 부른다. 보고 읽기는 `load_report.py` 다.
 
 문턱은 모두 예산 표의 머리 칸이고 여기에는 식만 있다. 예산은 `fill` 이 이 기계에서 여러 번 돌린 중앙값이다. 언리얼 CSV Profiler · PerfReportTool 의 스탯별 예산,
 유니티 Performance Testing 의 중앙값 · 기준선과 같은 자리다. 증가율은 그 둘이 주지 않지만, 제곱 비용이 작은 규모의 예산 안에 숨으므로 본다.
@@ -42,7 +42,7 @@ from verify.history_store import make_ctest_name_regex, read_marker_time
 from verify.load_report import (ONLINE_PREFIX, ONLINE_REPORT_NAME, ONLINE_TEST_PREFIX, REPORT_NAME, LoadSample, LoadScenario, OnlineSample,
                                           list_load_scenarios, list_new_reports, make_median_online_sample, make_median_sample, read_load_sample, read_online_sample)
 
-BUDGETS_PATH = Path("Config/Verify/LoadBudgets.json")
+BUDGETS_PATH = Path("Scripts/verify/LoadBudgets.json")
 ENGINE_CONFIG_PATH = Path("Config/Engine/EngineConfig.json")
 GPU_TAG = "GPU"                         # `RHIMemoryTracker` 의 줄(엔진 설정에 없는 이름, C++ `kGPUMemoryTagName`)
 LAST_FAILED_LOG = Path("Testing/Temporary/LastTestsFailed.log")   # ctest 가 진 항목을 `번호:이름` 으로 적는 파일

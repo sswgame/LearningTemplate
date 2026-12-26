@@ -744,7 +744,7 @@ class RunTest(PreflightTest):
     def test_load_budget_only_change_runs_only_gpu_release_and_load(self) -> None:
         """모든 기록이 옛 커밋이고 그 뒤 바뀐 것이 부하 예산 표뿐이면 build · changed · cpu 는 건너뛰고 gpu-release · load 는 돈다. 소스가 함께 바뀌면 다 돈다.
         건너뛰기 판정은 진짜 `read_skip_decision` 과 저장소의 Verify.json 이다(기록 파일 · git 만 가짜)."""
-        root, old, budgets = get_project_root(), "b" * 40, "Config/Verify/LoadBudgets.json"
+        root, old, budgets = get_project_root(), "b" * 40, "Scripts/verify/LoadBudgets.json"
         list_record = ["build", "changed", "cpu", "gpu-release", "load", "tidy", *self.BUILD_STEP_RECORDS, *self.CPU_STEP_RECORDS]
         only_budget = ["changed", "Server.exe", "vscode-extension", "--cook-shaders", "shipping-check", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Debug"]
         (self.root / ShaderWarmJob.folder).mkdir(parents=True)
@@ -1064,7 +1064,7 @@ class MemoryJobsTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        (self.root / "Config/Verify").mkdir(parents=True)
+        (self.root / "Scripts/verify").mkdir(parents=True)
         self.slots = self.make_slots(16)   # 이 기계에서 도는 작업자의 토큰과 섞지 않는다
 
     def make_slots(self, count: int) -> verify_config.CpuSlots:
@@ -1082,7 +1082,7 @@ class MemoryJobsTest(unittest.TestCase):
             self.assertIsNotNone(second._try_take(), "놓은 토큰은 다른 인스턴스가 쥔다")
 
     def count(self, config: dict, available_megabytes: int, cpu_limit: int = 16) -> int:
-        (self.root / "Config/Verify/Verify.json").write_text(json.dumps({"_comment": "테스트 표", **config}), encoding="utf-8")
+        (self.root / "Scripts/verify/Verify.json").write_text(json.dumps({"_comment": "테스트 표", **config}), encoding="utf-8")
         with mock.patch.object(verify_config, "read_available_commit_bytes", return_value=available_megabytes * verify_config.MEGABYTE):
             return verify_config.count_memory_jobs("tidy", cpu_limit, self.root)
 
@@ -1105,7 +1105,7 @@ class MemoryJobsTest(unittest.TestCase):
         self.assertFalse(decide([0.0] * 3, 30.0, 100000, 1000, 2000, 20, 3), "코어 상한")
 
     def test_admission_runs_every_job_within_cpu_limit(self) -> None:
-        (self.root / "Config/Verify/Verify.json").write_text(json.dumps({"_comment": "테스트 표", "_jobMegabytes": {"tidy": 1000}, "_memoryReserveMegabytes": 2000, "_jobWarmupSeconds": 0}), encoding="utf-8")
+        (self.root / "Scripts/verify/Verify.json").write_text(json.dumps({"_comment": "테스트 표", "_jobMegabytes": {"tidy": 1000}, "_memoryReserveMegabytes": 2000, "_jobWarmupSeconds": 0}), encoding="utf-8")
         admission = verify_config.MemoryAdmission("tidy", 3, self.root, cpu_slots=self.slots)
         running: list[int] = []
         lock = threading.Lock()
@@ -1123,7 +1123,7 @@ class MemoryJobsTest(unittest.TestCase):
             self.assertEqual(list(pool.map(lambda value: admission.run(job, value), range(20))), [value * 2 for value in range(20)])
         self.assertTrue(1 <= admission.peak <= 3, admission.peak)
         with self.assertRaises(SystemExit):
-            (self.root / "Config/Verify/Verify.json").write_text(json.dumps({"_comment": "테스트 표", "_jobMegabytes": {"tidy": 1000}, "_memoryReserveMegabytes": 2000}), encoding="utf-8")
+            (self.root / "Scripts/verify/Verify.json").write_text(json.dumps({"_comment": "테스트 표", "_jobMegabytes": {"tidy": 1000}, "_memoryReserveMegabytes": 2000}), encoding="utf-8")
             verify_config.MemoryAdmission("tidy", 3, self.root)
 
     def test_real_query_and_config(self) -> None:

@@ -77,7 +77,7 @@ def find_static_owner_problems(code: str, relative: str) -> list[Finding]:
     주인 우선(`docs/agents/CppStyle.md Helpers`): 헤더의 static 함수만 든 타입이 같은 헤더의 타입 하나를 함수 서명 절반 이상에서 받으면 그 함수들은 그 타입의 (static) 멤버다.
     이름(`XUtil` · `XScanner` · `XRules` …)은 보지 않는다 — 2026-11-08 `MarkupTagScanner`(데이터 `MarkupToken` 옆)처럼 Util 이 아닌 이름으로 같은 모양이 남았다.
     형식으로는 막을 수 없다(어느 함수가 어느 타입의 일인지는 C++ 이 모른다). 여러 타입에 걸친 알고리즘 · 등록 목록처럼 주인이 정말 없는 것은
-    `Scripts/lint/rules/cpp_style/CppStyle.json` 의 _staticOwner 에 까닭과 함께 적는다.
+    `Scripts/lint/tables/CppStyle.json` 의 _staticOwner 에 까닭과 함께 적는다.
     """
     if not relative.endswith(".h"):
         return []

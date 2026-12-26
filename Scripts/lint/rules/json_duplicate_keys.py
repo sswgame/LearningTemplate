@@ -1,7 +1,7 @@
 """
 Scripts/lint/rules/json_duplicate_keys.py
 
-추적 JSON(Config · Content · Source · 린트 규칙 폴더의 `*.json` · `*.module.json`)의 같은 객체 안 중복 키를 막는다.
+추적 JSON(Config · Content · Source · Scripts 의 `*.json` · `*.module.json`)의 같은 객체 안 중복 키를 막는다.
 
 왜 린트인가. 표준 `json` 은 뒤 값을 조용히 남기지만 엔진의 JSON 읽기(`JSONDocument`)는 중복 키를 `JSON.ParseError` 로 거절한다. 파이썬이 읽는 표는
 `common.config_file` 이 같은 판정으로 멈추지만, 엔진만 읽는 JSON(`Config/Editor/EditorToolDefaults.json`)은 아무도 검사하지 않아 런타임에서야 에디터가 시작하지 못했다.
@@ -18,7 +18,6 @@ from typing import Mapping
 from common.config_file import DuplicateKeyError, reject_duplicate_keys
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope
-from lint.rule_tables import RULE_FOLDER
 
 
 def find_duplicate_key(text: str) -> str | None:
@@ -37,7 +36,7 @@ class JsonDuplicateKeysRule(LintRule):
     group = "모양"
     blocks = "JSON 객체의 중복 키(엔진 JSON 읽기가 거절한다)"
     why_not_type = "JSON 파일 글이 곧 데이터다 — 엔진 읽기만 중복을 거절하고 표준 파이썬 읽기는 조용히 넘긴다"
-    roots = ("Config/", "Content/", "Source/", RULE_FOLDER)
+    roots = ("Config/", "Content/", "Source/", "Scripts/")
     suffixes = (".json",)
     caches_inspect = True
 
