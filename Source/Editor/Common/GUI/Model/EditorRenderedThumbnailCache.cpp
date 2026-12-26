@@ -52,6 +52,13 @@ namespace sw::editor
                 const ShaderRecompiler* const         pRecompiler      = pShaderHotReload != nullptr ? pShaderHotReload->findShaderRecompiler() : nullptr;
                 return pRecompiler != nullptr ? pRecompiler->getCompletedPassCount() : 0;
             }
+
+            /** @brief 씬 @p manager 에 아직 읽지 못한 메시가 있는지입니다. 텍스처 읽기 수는 엔진 전체의 값이라 뺀다 — 먼저 따로 세어 두면 그 사이 끝난 읽기가 이 씬의 일로 보이지 않는다. */
+            static bool hasUnloadedMesh( const GameObjectManager& manager )
+            {
+                const uint32 sharedJobCount = CaptureReadiness::countPendingSceneJobs( nullptr );
+                return CaptureReadiness::countPendingSceneJobs( &manager ) > sharedJobCount;
+            }
         };
     } // namespace
 
@@ -293,16 +300,17 @@ namespace sw::editor
         (void)_viewport.beginImage( float2{}, float2{ side, side } ); // 타깃 크기만 청한다 — 그리는 중인 그림은 보이지 않는다
         if ( _job->_bFramed == false )
         {
-            const GameObjectManager* pManager = _viewport.getScene()->getObjectManager();
-            if ( CaptureReadiness::countPendingSceneJobs( pManager ) != 0 )
+            const GameObjectManager& manager       = *_viewport.getScene()->getObjectManager();
+            const bool               bUnloadedMesh = EditorRenderedThumbnailCacheInternal::hasUnloadedMesh( manager );
+            AABB                     bounds;
+            if ( bUnloadedMesh == false && MeshComponent::tryComputeVisibleBounds( manager, bounds ) == false )
             {
-                _viewport.submitView(); // 미리보기 씬은 그린 프레임에만 틱한다 — 틱이 있어야 읽은 에셋을 받는다
+                finishJob( EntryState::Failed ); // 그릴 메시가 없다 — 다른 씬의 텍스처 읽기를 기다리지 않는다
                 return;
             }
-            AABB bounds;
-            if ( MeshComponent::tryComputeVisibleBounds( *pManager, bounds ) == false )
+            if ( bUnloadedMesh || CaptureReadiness::countPendingSceneJobs( nullptr ) != 0 )
             {
-                finishJob( EntryState::Failed );
+                _viewport.submitView(); // 미리보기 씬은 그린 프레임에만 틱한다 — 틱이 있어야 읽은 에셋을 받는다
                 return;
             }
             _viewport.frameSphere( bounds.getCenter(), bounds.getExtents().getLength() );
@@ -326,10 +334,7 @@ namespace sw::editor
             _job->_deadline = now + CaptureReadiness::kReadyWait;
         if ( now < _job->_deadline )
             return;
-        // 텍스처 읽기 수는 엔진 전체의 값이다. 먼저 따로 세어 두면 그 사이 끝난 읽기가 이 씬의 일로 보이지 않는다.
-        const uint32 sharedJobCount = CaptureReadiness::countPendingSceneJobs( nullptr );
-        const uint32 sceneJobCount  = CaptureReadiness::countPendingSceneJobs( _viewport.getScene()->getObjectManager() );
-        const bool   bAssetStuck    = _job->_bMaterialLoading || sceneJobCount > sharedJobCount;
+        const bool bAssetStuck = _job->_bMaterialLoading || EditorRenderedThumbnailCacheInternal::hasUnloadedMesh( *_viewport.getScene()->getObjectManager() );
         if ( bAssetStuck )
             SW_LOG_ERROR_ID( "EditorRenderedThumbnailCache.AssetNotLoaded", "'%#' 의 썸네일을 그리지 못했다 - 에셋 읽기가 %#초 안에 끝나지 않았다", _job->_key, CaptureReadiness::kReadyWait.toSeconds() );
         finishJob( bAssetStuck ? EntryState::Failed : EntryState::Pending );
