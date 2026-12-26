@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.script_command import CommandError, ScriptContext  # noqa: E402
 from environment_setup import clangd_db  # noqa: E402
-from environment_setup.clangd_db import ClangdDbCommand, find_missing_sources, write_worktree_database  # noqa: E402
+from environment_setup.clangd_db import ClangdDbCommand, find_missing_sources  # noqa: E402
 
 
 def _write(path: Path, text: str = "") -> Path:
@@ -42,9 +42,9 @@ def _make_main_tree(root: Path) -> Path:
 class ClangdDbTest(unittest.TestCase):
     def run_command(self, root: Path, preset: str) -> str:
         output = io.StringIO()
-        with mock.patch("common.script_command.get_main_working_tree", return_value=root), mock.patch.object(clangd_db, "list_worktree_roots", return_value=[root]), \
+        with mock.patch("common.script_command.get_main_working_tree", return_value=root), \
                 mock.patch.object(clangd_db, "read_other_platform_folders", return_value={"Android"}), contextlib.redirect_stdout(output):
-            ClangdDbCommand().run(ScriptContext(root), argparse.Namespace(preset=preset, worktree=None))
+            ClangdDbCommand().run(ScriptContext(root), argparse.Namespace(preset=preset))
         return output.getvalue()
 
     def test_expanded_database_replaces_the_old_copy_atomically(self) -> None:
@@ -63,22 +63,6 @@ class ClangdDbTest(unittest.TestCase):
             with mock.patch("generators.generator_output.replace_text_atomically") as replace:
                 self.run_command(root, "X")
             replace.assert_not_called()
-
-    def test_worktree_database_points_at_its_own_sources_and_the_main_build(self) -> None:
-        """워크트리 DB 는 소스 · include 는 그 트리, 생성 헤더(build)는 본 트리를 가리키고, 부모에 배경 색인을 끄는 설정을 둔다. 본 트리 자신은 건너뛴다."""
-        with tempfile.TemporaryDirectory() as temporary:
-            base = Path(temporary).resolve()
-            main_root, tree_root = base / "main", base / "trees" / "side"
-            tree_root.mkdir(parents=True)
-            source = f"{main_root.as_posix()}/Source/A.cpp"
-            command = f"cl -I{main_root.as_posix()}/Source -I{main_root.as_posix()}/build/X/Intermediate/Generated -c -- {source}"
-            count = write_worktree_database(main_root, [{"directory": "d", "file": source, "command": command}], [main_root, tree_root])
-            self.assertEqual(count, 1)
-            entry = json.loads((tree_root / "build/compile_commands.json").read_text(encoding="utf-8"))[0]
-            self.assertEqual(entry["file"], f"{tree_root.as_posix()}/Source/A.cpp")
-            self.assertEqual(entry["command"], f"cl -I{tree_root.as_posix()}/Source -I{main_root.as_posix()}/build/X/Intermediate/Generated -c -- {entry['file']}")
-            self.assertIn("Background: Skip", (tree_root.parent / ".clangd").read_text(encoding="utf-8"))
-            self.assertFalse((main_root / "build").exists())
 
     def test_empty_preset_stops(self) -> None:
         """빈 프리셋은 build/compile_commands.json(이 명령의 출력)을 다시 읽게 되므로 거절한다."""

@@ -119,12 +119,6 @@ def get_main_working_tree(project_root: Path) -> Path:
     return Path(run_git_or_raise(["rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=project_root).strip()).parent
 
 
-def list_worktree_roots(cwd: Path) -> list[Path]:
-    """저장소의 작업 폴더(본 트리와 워크트리) 모두."""
-    text = run_git_or_raise(["worktree", "list", "--porcelain"], cwd=cwd)
-    return [Path(line.removeprefix("worktree ")) for line in text.splitlines() if line.startswith("worktree ")]
-
-
 # Scripts 가 자주 묻는 git 질문 다섯. 인자를 자리마다 다시 적으면 `-z` 하나가 빠져 한글 경로가 따옴표에 싸여 나온다.
 def read_head_commit(cwd: Path, revision: str = "HEAD") -> str:
     """@p revision(기본 HEAD)의 커밋 sha."""
