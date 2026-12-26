@@ -1,5 +1,5 @@
 <!-- 허브에 접속한 계정마다의 폰 — 서버가 접속마다 세우고, 클라이언트는 남의 폰 모습으로 세운다(HubPawnReplicationComponent). 혼자 하는 허브의 기수와 같은 몸이고,
-     걸음 · 캡슐 튜닝은 세운 뒤 씬의 Player 에서 옮긴다. 버튼 차례는 Player 와 같아야 한다(의도 비트가 스키마 차례다 — 다르면 세우지 않는다). -->
+     걸음 · 캡슐 튜닝과 버튼 차례는 세운 뒤 씬의 Player 에서 옮긴다(여기 적지 않는다). -->
 <Prefab formatVersion="0" name="HubPawn">
 	<GameObject _schemaVersion="0" _name="HubPawn" _bActive="true">
 		<_listComponent>
@@ -53,15 +53,7 @@
 			               _maxPitch="80.21409"
 			               _autoPossess="None"
 			               _bLockMouse="false">
-				<_listButton>
-					<item>Interact</item>
-					<item>West.Whistle</item>
-					<item>West.Use</item>
-					<item>West.Carry</item>
-					<item>West.SlowAim</item>
-					<item>West.Care</item>
-					<item>West.Breed</item>
-				</_listButton>
+				<_listButton />
 				<_listAnalog />
 			</PawnComponent>
 			<CharacterMovementComponent _localID="14594004469458933705" _componentName="CharacterMovementComponent"

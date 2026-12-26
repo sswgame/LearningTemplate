@@ -173,11 +173,18 @@ namespace sw
             SW_LOG_ERROR_ID( "Hub.PawnReplicationNotStarted", "[Hub] the pawn replication did not start (reason above) - pawns stay local" );
             return;
         }
+        // 씬의 노드 번호가 바뀌어 다른 오브젝트를 가리키면 바닥 번호가 조용히 0 이 된다(바닥 위의 폰이 절대 자리로 복제된다).
+        const GameObjectManager* pManager = getOwner().getManager();
+        for ( const GameObjectHandle floorHandle : _listFloor )
+        {
+            const GameObject* const pFloor = pManager != nullptr ? pManager->resolveGameObject( floorHandle ) : nullptr;
+            if ( pFloor == nullptr || pFloor->getComponent<InterpToMovementComponent>() == nullptr )
+                SW_LOG_ERROR_ID( "Hub.PawnFloorInvalid", "[Hub] _listFloor 의 '%#' 는 움직이는 바닥(InterpToMovementComponent)이 아닙니다", pFloor != nullptr ? pFloor->getName().c_str() : "없는 오브젝트" );
+        }
         if ( bServer == false )
             return;
         _tick = link._pRouter->getWorldClock().getWholeTick( _stride );
         // 서버 씬의 플레이어 오브젝트는 아무도 조종하지 않는다 — 나는 자리에 선 캡슐이 접속한 폰을 막지 않게 물리 몸만 멈춘다(튜닝의 원본으로는 남는다).
-        const GameObjectManager*      pManager    = getOwner().getManager();
         const GameObject*             pLocal      = pManager != nullptr ? pManager->resolveGameObject( _localPawn ) : nullptr;
         CharacterControllerComponent* pController = pLocal != nullptr ? pLocal->getComponent<CharacterControllerComponent>() : nullptr;
         if ( pController != nullptr )
@@ -842,15 +849,17 @@ namespace sw
         const PawnComponent*                pSourcePawn       = pLocal != nullptr ? pLocal->getComponent<PawnComponent>() : nullptr;
         const bool                          bBody             = pRoot != nullptr && pPawn != nullptr && pMovement != nullptr && pController != nullptr;
         const bool                          bSource           = pSourceMovement != nullptr && pSourceController != nullptr && pSourcePawn != nullptr;
-        // 버튼 비트는 스키마의 차례다 — 다르면 클라이언트가 보낸 상호작용을 서버가 다른 버튼으로 읽는다.
-        const bool bBothPawnValid = bBody && bSource;
-        if ( bBothPawnValid == false || pPawn->getButtonNames() != pSourcePawn->getButtonNames() )
+        const bool                          bBothPawnValid    = bBody && bSource;
+        if ( bBothPawnValid == false )
         {
-            SW_LOG_ERROR_ID( "Hub.PawnPrefabInvalid", "[Hub] the pawn prefab '%#' needs a pawn with the buttons of Local Pawn, a character movement and a controller - the pawn is not spawned", _pawnPrefab.path().c_str() );
+            SW_LOG_ERROR_ID( "Hub.PawnPrefabInvalid", "[Hub] the pawn prefab '%#' and Local Pawn both need a pawn, a character movement and a controller - the pawn is not spawned", _pawnPrefab.path().c_str() );
             if ( pObject != nullptr )
                 manager.destroyGameObject( pObject );
             return nullptr;
         }
+        // 버튼 비트는 스키마의 차례다 — 프리팹에 한 벌 더 적으면 바탕 씬에 버튼을 더할 때마다 어긋난다. 컴포넌트는 다음 틱 단계에 시작하며 버튼을 찾는다.
+        pPawn->setButtonNames( pSourcePawn->getButtonNames() );
+        pPawn->setAnalogNames( pSourcePawn->getAnalogNames() );
         pMovement->copyTuning( *pSourceMovement );
         pController->copyTuning( *pSourceController );
         pMovement->setNetDriven( true );
