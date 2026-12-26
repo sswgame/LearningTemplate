@@ -28,11 +28,11 @@ XVFB_ROOT = f'{HOME}/lt-deps/xvfb/root'
 FONT_DIR = f'{HOME}/.local/share/fonts'
 FONT_FILE = 'LiberationSans-Regular.ttf'  # 카탈로그가 찾는 Linux 글꼴(Content/engine/resource/fonts/font_catalog.xml)
 DZN = f'{HOME}/lt-deps/dzn'  # GPU Vulkan(dzn) 을 지은 자리(`linux-verify setup-dzn`)
-# Windows PATH 가 끼면 Windows 도구를 잡는다. 끝의 폴더는 setup 이 sudo 없이 푼 도구(git-lfs — 클론의 reset 이 부르는 필터)다.
+# Windows PATH 가 끼면 Windows 도구를 잡는다. 끝의 폴더는 setup 이 sudo 없이 푼 도구(git-lfs — 클론의 git diff 가 부르는 필터)다.
 PATH_LINUX = f'/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:{XVFB_ROOT}/usr/bin'
 GIT_SOURCE_ENV = 'LT_LINUX_GIT_SOURCE'  # 클론이 받아 올 git 폴더(WSL 경로) — Windows 에서 띄울 때 _run_in_wsl 이 적는다
-HEAD_ENV = 'LT_LINUX_HEAD'  # 부른 작업 폴더의 HEAD — 워크트리의 .git 은 WSL 의 git 이 열지 못해 Windows 쪽이 적는다
-BUILT_COMMIT = f'{RELEASE}/built-commit.txt'  # Release 를 끝까지 지은 커밋(build 가 쓴다) — 모듈 빌드 스탬프(ModuleBuild.stamp)는 시각만 담아 커밋을 모른다
+TREE_ENV = 'LT_LINUX_TREE'  # 부른 작업 폴더의 판(`linux_clone.WorkingTree`)을 적은 JSON 파일 — 워크트리의 .git 은 WSL 의 git 이 열지 못해 Windows 쪽이 적는다
+BUILT_TREE = f'{RELEASE}/built-tree.txt'  # Release 를 끝까지 지은 판(`WorkingTree.label`, build 가 쓴다) — 모듈 빌드 스탬프(ModuleBuild.stamp)는 시각만 담아 커밋을 모른다
 # 실패 요약(verify_record)에 적는 단계 이름. 묶음 검증이 부르는 명령은 그 단계 이름(preflight_stages 의 LinuxStage)으로 적어야
 # 실행기가 단계 한 줄을 겹쳐 적지 않는다(test_linux_verify 가 이름이 같은지 본다).
 PREFLIGHT_STAGE_BY_ACTION = {'all': 'linux'}
