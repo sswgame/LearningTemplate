@@ -28,7 +28,7 @@ from common.project_constants import DEV_FOLDERS_FILE, ENGINE_CPP_SUFFIXES
 from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT
 from generators.dev_source_folders import is_dev_kind_path, load_tables
 from lint.lint_rule import LintRule, SourceFile
-from lint.lint_scope import LintScope, read_staged_renames
+from common.repo_index import LintScope, read_staged_renames
 from lint.rule_tables import Baseline
 
 GROWN_ADVICE = "개발 기능은 Dev 모듈(EngineDev · DevTools · GameFrameworkDev)이나 DevFolders.json 의 `Dev/` 폴더로 옮긴다. 핫 경로 검사는 SW_DO_CHECKS 로 둔다"

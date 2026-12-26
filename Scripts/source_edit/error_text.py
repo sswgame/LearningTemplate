@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.cpp_text import CPP_TOKEN, get_line_of, strip_code
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
 from lint.rules.hand_written_patterns import ERROR_TEXT_PATTERN
 

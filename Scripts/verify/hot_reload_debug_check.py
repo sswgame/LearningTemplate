@@ -14,13 +14,12 @@ import argparse
 import json
 
 from common.project_constants import DEBUG_PRESET, DIR_AUTOMATION, DIR_SOURCE_GAMES, GAME_NAME, TARGET_GAME_MODULE
-from common.script_command import Command, CommandError, ScriptContext
-from common import app_arguments
+from common.script_command import Command, CommandError, ScriptContext, run_cmake
+from common import app_run
 from common.project_paths import get_bin_dir, get_build_dir, get_project_root
 from common.run_process import run_process
-from common.time_limits import read_script_time_limit
+from common.key_tables import read_script_time_limit
 
-from common.cmake_build import run_cmake
 
 REPO = get_project_root()
 # 확인 컴포넌트는 헤더 없이 .cpp 하나다(8dcefee8c2 가 헤더를 접었다). 클래스 · 생성자 · 판 상수가 모두 이 파일에 있다.
@@ -103,7 +102,7 @@ class HotReloadDebugCheckCommand(Command):
             raise CommandError(f'{GAME_TARGET} 을 짓지 못했다')
         config = {
             'app': str(bin_dir / 'App.exe'), 'bin': str(bin_dir), 'repo': str(REPO), 'function': FUNCTION,
-            'args': [app_arguments.option('scenario', scenario), app_arguments.flag('unattended'), app_arguments.option('log-file', log_path)],
+            'args': [app_run.option('scenario', scenario), app_run.flag('unattended'), app_run.option('log-file', log_path)],
             'build': build, 'probe': str(PROBE), 'patched': patched,
         }
         script_path = bin_dir / DIR_AUTOMATION / 'HotReloadDebug' / 'HotReloadDebugScript.py'

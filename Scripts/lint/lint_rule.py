@@ -9,7 +9,7 @@ Scripts/lint/lint_rule.py
 도는 길은 둘로 나뉜다(맵 · 리듀스):
 - `inspect(file)` 은 파일 하나만 보고 찾은 것(피클할 수 있는 값)을 돌려준다. 파일마다 한 번 읽고 한 번 지운 글(`SourceFile.code`)을 고른 규칙 모두가 나눠 쓰고,
   저장소 전체면 프로세스 풀이 파일을 나눠 맡는다(`inspect_files`). 예전에는 규칙마다 저장소를 돌아, 글 캐시보다 파일이 많은 `--all` 은 같은 파일을 규칙 수만큼 다시 읽고 지웠다.
-- `evaluate(scope, found)` 는 모은 것으로 위반 줄을 낸다 — 예외 표 · 기준선 · 여러 파일의 관계. `inspect` 를 쓰지 않는 규칙(경로만 보는 것, 색인 `index_cache` 로 저장소 전체를
+- `evaluate(scope, found)` 는 모은 것으로 위반 줄을 낸다 — 예외 표 · 기준선 · 여러 파일의 관계. `inspect` 를 쓰지 않는 규칙(경로만 보는 것, 색인 `repo_index` 로 저장소 전체를
   보는 것)은 `evaluate` 만 쓴다.
 """
 
@@ -30,10 +30,9 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 from common.cpp_text import blank_preprocessor, strip_comments_and_strings
 from common.project_paths import is_test_path
 from common.script_command import CommandError
-from lint.lint_scope import LintScope, list_repo_files, make_file_scope, make_whole_scope, read_parent_texts, read_text
-from lint.module_imports import get_module_file, list_imported_module_files
-from common.parallel import flat_map_in_processes
-from lint.index_cache import ResultStore, digest_file, get_working_tree_key, remember_result
+from common.repo_index import (LintScope, ResultStore, digest_file, get_module_file, get_working_tree_key, list_imported_module_files, list_repo_files,
+                               make_file_scope, make_whole_scope, read_parent_texts, read_text, remember_result)
+from common.run_process import flat_map_in_processes
 from lint.rule_tables import TABLE_FOLDER, Baseline, ExceptionTable, get_table_path, read_rule_table
 
 RULES_FOLDER = Path(__file__).resolve().parent / "rules"   # 규칙과 그 규칙만 쓰는 도우미. 함께 쓰는 도우미 · 명령은 lint/ 에 남는다
@@ -188,7 +187,7 @@ class LintRule(abc.ABC):
 
     def remember(self, scope: LintScope, part: str, list_input: Sequence[object], evaluate: Callable[[], list[Any]]) -> list[Any]:
         """
-        저장소 전체의 사실로 내는 판정 @p evaluate 를 입력 지문으로 기억한다(`index_cache.remember_result`) — 커밋 훅이 include 그래프 · 호출 범위 판정을 커밋마다 되풀이하지 않는다.
+        저장소 전체의 사실로 내는 판정 @p evaluate 를 입력 지문으로 기억한다(`repo_index.remember_result`) — 커밋 훅이 include 그래프 · 호출 범위 판정을 커밋마다 되풀이하지 않는다.
         @p list_input 은 판정이 읽는 것의 지문이다(요약 지문 `Facts.digest` · 저장소 목록 `get_repo_digest` · 기준선 글). 규칙의 판(`result_version` — 규칙 코드와
         기준선 밖 표)은 늘 열쇠에 든다. git 의 무시 목록처럼 지문을 낼 수 없는 입력은 @p evaluate 밖에서 읽는다. 저장소 전체 실행은 기억을 쓰지 않는다 —
         @p list_input 이 빠뜨린 입력이 있어도 묶음 검증에서 드러난다. 결과는 JSON 으로 두므로 튜플은 기억에서 꺼내면 리스트다.

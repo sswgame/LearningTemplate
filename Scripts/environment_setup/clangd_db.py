@@ -26,10 +26,10 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from common.compile_database import (SOURCE_EXTENSIONS, expand_pch_headers, expand_unity_entries, iterate_files, read_database,
+from common.include_graph import (SOURCE_EXTENSIONS, expand_pch_headers, expand_unity_entries, iterate_files, read_database,
                                      read_other_platform_folders, rewrite_command)
 from common.config_file import read_json
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 from common.git import list_worktree_roots
 from common.project_constants import DEBUG_PRESET
 from common.script_command import Command, CommandError, ScriptContext

@@ -31,24 +31,19 @@ from typing import AbstractSet, Callable, Iterable, Mapping, Sequence
 
 from common.project_constants import DIR_AUTOMATION
 from common.config_file import require_table
-from common.golden_names import SCENARIO_SUFFIX, find_golden_scenario, is_golden_path
-from common.app_arguments import flag, make_stage_run_command, read_dash, read_value, replace_value, without
-from common.exit_code import ExitCode
-from common.time_limits import read_script_time_limit
-from common.log_lines import read_last_result_line, read_result_value
+from common.content_layout import SCENARIO_SUFFIX, find_golden_scenario, is_golden_path
+from common.app_run import (CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, flag, make_stage_report_path, make_stage_run_command, read_dash, read_json_object,
+                            read_last_result_line, read_result_value, read_stage_report, read_value, replace_value, to_stage_report, without)
+from common.run_process import ExitCode, ProcessResult, map_in_threads, run_process
+from common.key_tables import ReportKey, ReportKind, read_script_time_limit, read_test_report
 from common.git import list_tracked_files, read_head_commit, run_git, run_git_or_raise
 from common.project_paths import CODE_ROOTS, UNIT_TEST_ROOT, find_module_path, get_build_dir, to_source_form
-from common.run_process import ProcessResult, run_process
-from common.script_command import CommandError
-from common.cmake_build import require_preset_build
-from common.parallel import map_in_threads
+from common.script_command import CommandError, require_preset_build
 from common.verify_config import read_verify_number
-from common.automation_report_keys import ReportKey, ReportKind, read_test_report
-from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, make_stage_report_path, read_json_object, read_stage_report, to_stage_report
 from verify.history_store import BackendRun, QuarantineEntry, read_parent_report, read_quarantine
 from verify.affected_scenarios import read_reach, select_reached
 from verify.affected_unit_tests import DEPENDENT_TEST_LIMIT, DependentSelection, Reach, find_dependent_tests, find_include_index_cache, select_nearest
-from common.compile_database import make_include_index
+from common.include_graph import make_include_index
 from assets.asset_guid import CONTENT_FOLDER, LAYOUT, find_asset_id, make_source_disk_path
 from verify.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, find_resume_point, format_progress_line, format_remaining, make_one_line, write_failed_tests
 from common.cpp_text import is_reflection_input
@@ -74,7 +69,7 @@ SCENARIOS_DEFINE = "-DSCENARIOS="   # 두 번 기동 쌍(`cmake -P RunStateDirPa
 MERGE_SUBJECT = re.compile(r"^Merge (?:remote-tracking )?branch '(?:origin/)?([^']+)'")
 SOURCE_PATH = re.compile(r"(?:^|/)((?:Source|Test)/.+)$")   # 케이스 파일(`__FILE__`)의 저장소 기준 경로 — 단위 테스트는 `Test/` 아래다
 # 시한은 ctest 항목의 TIMEOUT 속성이다(없으면 ctest 의 기본 1500 초). 단계가 여럿인 체인에서 꺼낸 시나리오 하나만 체인 시한(단계 초 × 단계 수 × 물결)을 나눠 쓸 수 없어
-# 단계 몫에는 기동 · 종료가 없다. App 의 단일 시나리오 프로세스 시한(`time_limits.get_chain_kill_seconds( 1 )`) 위에 기동 · 셰이더 여유를 둔 값을 쓴다(그보다 긴지는 생성기 time_limits 가 본다).
+# 단계 몫에는 기동 · 종료가 없다. App 의 단일 시나리오 프로세스 시한(`key_tables.get_chain_kill_seconds( 1 )`) 위에 기동 · 셰이더 여유를 둔 값을 쓴다(그보다 긴지는 생성기 time_limits 가 본다).
 CTEST_DEFAULT_TIMEOUT_SECONDS = 1500
 # 새 시나리오의 결정성 검사를 도는 백엔드 — 앞 단계에 달린 값은 게임 쪽에서 생겨 하나면 드러난다.
 DETERMINISM_BACKEND = "dx12"
@@ -220,7 +215,7 @@ def select_unit_tests(list_changed: Sequence[ChangedFile], map_reach: Mapping[st
 def select_scenarios(list_changed: Sequence[ChangedFile], find_scenario: Callable[[str], str]) -> dict[str, list[ChangedFile]]:
     """
     시나리오(에셋 id) → 그 시나리오를 고른 바뀐 파일(시나리오 파일 · 그 골든 — 골든은 콘텐츠 뿌리 밖 `GOLDEN_ROOT` 아래다).
-    @p find_scenario 는 골든 저장소 경로 → 시나리오 저장소 경로다(`golden_names.find_golden_scenario`, 메타가 선언하지 않으면 GoldenMetaError).
+    @p find_scenario 는 골든 저장소 경로 → 시나리오 저장소 경로다(`content_layout.find_golden_scenario`, 메타가 선언하지 않으면 GoldenMetaError).
     """
     map_scenario: dict[str, list[ChangedFile]] = {}
     for changed in list_changed:

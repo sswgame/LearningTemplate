@@ -39,10 +39,9 @@ from typing import Any
 from common.script_command import CommandError
 from common.host_platform import executable_name, is_windows_host
 from common.run_process import run_process
-from common.tool_download import resolve_tools_subdir
+from common.tool_download import load_search_paths, resolve_tools_subdir
 from common.config_file import require_config, require_value
 from common.project_constants import CMAKE_PRESETS_FILE
-from common.toolchain_config import load_search_paths
 from assets.pack_files import PackageError, PACK_FOLDER_NAME, require_notice_file, select_staged_packs
 
 #: 패키징 값 파일과 매니페스트 틀(저장소 기준).

@@ -40,21 +40,18 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from assets.asset_guid import CONTENT_FOLDER, make_source_disk_path
-from common.app_arguments import flag, option
+from common.app_run import flag, option
 from common.project_constants import DEV_CONFIG_FILE, DIR_CACHE, PUSHED_BASE, RELEASE_PRESET, SHADER_SOURCE_EXTENSIONS
 from common.script_command import Command, CommandError, ScriptContext
-from common.script_read_keys import DevConfigSection, ScriptMember, ShaderPlanKey
-from common.compile_database import find_change_base, lower_priority
+from common.key_tables import DevConfigSection, ScriptMember, ShaderPlanKey
+from common.include_graph import IncludeClosure, find_change_base, lower_priority
 from common.config_file import read_json, require_table, require_value
-from common.exit_code import ExitCode
+from common.run_process import ExitCode, map_in_threads, run_process
 from common.git import list_changed_files, list_tracked_files
-from common.parallel import map_in_threads
 from common.verify_config import VERIFY_CONFIG_PATH, get_machine_slots
 from common.host_platform import executable_name, is_windows_host
 from common.project_paths import BIN_THIRD_PARTY_FOLDER, get_bin_dir, get_build_dir
-from common.include_closure import IncludeClosure
-from common.result_cache import ResultCache, to_cache_key
-from common.run_process import run_process
+from common.file_store import ResultCache, to_cache_key
 
 DEFAULT_PRESET = RELEASE_PRESET
 DEFAULT_JOBS = 8
@@ -64,7 +61,7 @@ MAX_ERRORS_PER_VARIANT = 6
 DXC_TOOL_PATH = Path("tools/directx-dxc") / executable_name("dxc")
 FXC_SDK_GLOB = "Windows Kits/10/bin/*/x64/fxc.exe"
 PLAN_TIMEOUT_SECONDS = 600
-#: 통과한 변형의 결과 캐시(`common.result_cache`, 본 트리 기준). 키는 도구 판(실행 파일과 옆 DLL 의 해시) · 명령 · Tint 인자, 항목은 읽은 셰이더 파일의 내용 해시다.
+#: 통과한 변형의 결과 캐시(`common.file_store`, 본 트리 기준). 키는 도구 판(실행 파일과 옆 DLL 의 해시) · 명령 · Tint 인자, 항목은 읽은 셰이더 파일의 내용 해시다.
 #: dxc 는 `-M`(의존 파일만 찍고 컴파일하지 않는다)을 한 번 더 돌려 읽은 파일을 얻는다. fxc 는 의존 파일을 내는 옵션이 없어 `_include_search_folders` 차례로 푼 `IncludeClosure`(조건부 include 까지 넘치게 잡는다)로 대신한다.
 CACHE_DIR = Path(DIR_CACHE) / "ShaderSyntaxCache"
 TEMPORARY_FOLDER_PLACEHOLDER = "<SW_TEMPORARY>"

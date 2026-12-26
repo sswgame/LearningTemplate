@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.script_command import CommandError  # noqa: E402
-from common.golden_names import GOLDEN_ROOT, make_meta_path, parse_mismatched_goldens, parse_mismatched_shots  # noqa: E402
+from common.content_layout import GOLDEN_ROOT, make_meta_path, parse_mismatched_goldens, parse_mismatched_shots  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from verify.golden_review import Region, find_expect_image, make_row, read_golden_source, read_ppm, reduce_box, to_golden_path, write_png  # noqa: E402
 

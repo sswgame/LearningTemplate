@@ -13,11 +13,10 @@ import argparse
 import socket
 
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
-from common.time_limits import read_script_time_limit
-from common.log_lines import problem_lines
+from common.run_process import ExitCode
+from common.key_tables import read_script_time_limit
+from common.app_run import free_port, problem_lines
 from network_sessions.process_session import DEFAULT_PRESET, PAIR_SCENARIO_FOLDER, MultiProcessSession, report
-from common.http_server import free_port
 from network_sessions.network_test_items import CtestItem
 
 _HOST_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/lockstep_host.scenario.xml"

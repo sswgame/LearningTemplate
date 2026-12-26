@@ -4,7 +4,7 @@ Scripts/lint/rules/domain_names.py
 id 도메인 이름(`scratch` · 원본 뿌리 · `automation` · `autosave`)을 코드가 글자로 적은 자리를 찾는다.
 
 왜 린트인가. 이름은 `Config/Build/ContentFolders.json` 의 `_kindFolders` · `_domainRoles` 표 하나가 정하고, C++ 은 `AssetPaths::getDomainName( AssetDomainRole::… )`,
-파이썬은 `common.content_roots.load_domain_roles` 로만 묻는다. 그래도 문자열 리터럴 `"scratch/…"` 는 형식이 막지 못한다(어느 글이 도메인 이름인지 컴파일러는 모른다).
+파이썬은 `common.content_layout.load_domain_roles` 로만 묻는다. 그래도 문자열 리터럴 `"scratch/…"` 는 형식이 막지 못한다(어느 글이 도메인 이름인지 컴파일러는 모른다).
 상수 이름은 금지 이름 표가 막고, 이 갈래는 리터럴 글을 막는다.
 
 - 보는 모양: 따옴표 바로 뒤가 도메인 이름 그대로이거나 `이름/` 으로 시작하는 리터럴. 주석은 보지 않는다.
@@ -23,12 +23,12 @@ import re
 import tokenize
 from typing import Mapping
 
-from common.content_roots import AUTOSAVE, AUTOMATION, load_domain_roles
+from common.content_layout import AUTOSAVE, AUTOMATION, load_domain_roles
 from common.cpp_text import CPP_TOKEN, get_line_of
 from common.project_constants import CPP_PAIR_SUFFIXES
 from common.project_paths import is_test_path
 from lint.lint_rule import RulePart, SourceFile
-from lint.lint_scope import LintScope
+from common.repo_index import LintScope
 from lint.rule_tables import ExceptionTable
 
 PATH_ONLY_ROLES = frozenset({AUTOMATION, AUTOSAVE})   # 다른 뜻으로 흔한 낱말 — 경로 꼴만 본다
@@ -84,7 +84,7 @@ def _find_python_literals(text: str, exact: frozenset[str], prefixes: tuple[str,
 
 def _find_problems(found: Mapping[str, list[tuple[int, str]]], table: ExceptionTable, whole_repo: bool = True) -> list[str]:
     list_problem = [f"{path}:{line}: 도메인 이름 '{hit}' 를 글자로 적었다 — C++ 은 `AssetPaths::getDomainName( AssetDomainRole::… )`, 파이썬은 "
-                    f"`common.content_roots.load_domain_roles` 로 묻는다(이름은 Config/Build/ContentFolders.json 의 _kindFolders · _domainRoles 하나다."
+                    f"`common.content_layout.load_domain_roles` 로 묻는다(이름은 Config/Build/ContentFolders.json 의 _kindFolders · _domainRoles 하나다."
                     f" 같은 낱말의 다른 뜻이면 {table.hint('_domainName')})"
                     for path, list_hit in found.items() for line, hit in list_hit if not table.allows("_domainName", f"{path}|{hit}")]
     return list_problem + table.list_problems(whole_repo)

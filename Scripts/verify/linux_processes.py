@@ -7,8 +7,8 @@ import pathlib
 import re
 import signal
 
-from common.condition_wait import wait_until
-from common.time_limits import read_script_time_limit
+from common.run_process import wait_until
+from common.key_tables import read_script_time_limit
 from verify.linux_run import RELEASE
 
 def is_run_command(command: str) -> bool:

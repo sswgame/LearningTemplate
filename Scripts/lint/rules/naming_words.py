@@ -62,7 +62,7 @@ from common.project_constants import ENGINE_CPP_SUFFIXES
 from common.cpp_text import strip_comments_and_strings
 from lint.banned_names import BANNED_NAMES_END_KEY, get_banned_new_name
 from lint.lint_rule import LintRule, SourceFile
-from lint.lint_scope import LintScope, list_files_with_text, read_parent_texts, read_staged_renames, read_text
+from common.repo_index import LintScope, list_files_with_text, read_parent_texts, read_staged_renames, read_text
 from lint.name_collection import (collect_declarations, collect_path_names, collect_script_declarations, declares_names, list_file_names,
                                   split_lower_words)
 from lint.rule_tables import Baseline, ExceptionTable, get_table_path

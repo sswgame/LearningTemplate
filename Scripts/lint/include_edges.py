@@ -8,11 +8,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from common.compile_database import QUOTED_INCLUDE
+from common.include_graph import QUOTED_INCLUDE
 from common.project_constants import CPP_TEXT_SUFFIXES
 from common.project_paths import SOURCE_ROOT, THIRD_PARTY_FOLDER
-from lint.index_cache import Facts, open_facts
-from lint.lint_scope import list_repo_files
+from common.repo_index import Facts, list_repo_files, open_facts
 
 
 def _find_includes(text: str) -> list[str]:
@@ -70,5 +69,5 @@ def resolve_edges(project_root: Path, facts: Facts) -> dict[str, list[str]]:
 
 
 def read_edges(project_root: Path) -> dict[str, list[str]]:
-    """Source 의 include 그래프 — 파일마다의 include 글은 색인(`index_cache`)에 두고, 판정은 저장소 전체 (파일, include) 요약으로 푼다."""
+    """Source 의 include 그래프 — 파일마다의 include 글은 색인(`repo_index`)에 두고, 판정은 저장소 전체 (파일, include) 요약으로 푼다."""
     return resolve_edges(project_root, open_include_facts(project_root))

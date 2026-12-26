@@ -18,7 +18,7 @@ from common.cpp_text import CPP_COMMENT, get_line_of
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT
 from lint.lint_rule import RulePart, SourceFile
-from lint.lint_scope import LintScope
+from common.repo_index import LintScope
 
 # 묶음 → 그 함수를 감싸는 파일(직접 불러도 되는 곳)
 IMGUI_CALL_OWNERS = {

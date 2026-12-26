@@ -5,7 +5,7 @@ CMake 의 `include()` · `add_subdirectory()` 경로가 저장소의 실제 이�
 
 왜 린트인가: C++ include 는 컴파일러가 본다(`-Werror=nonportable-include-path`, cmake/Toolchain/Compiler/Clang.cmake). CMake 경로는 컴파일러 · clang-tidy 가
 보지 않고, Windows 는 대소문자를 가리지 않아 Linux 구성에서야 "없는 파일" 로 선다(`RhiBackends.cmake` 를 `RHIBackends.cmake` 로 부르던 결함). 형식으로 막을 수 없는 틈이다.
-CMake 파일만이 아니라 이름 바꾸기도 참조를 깨므로 판정은 CMake 파일 전부의 색인(`index_cache`, 바뀐 파일만 다시 읽는다)으로 낸다.
+CMake 파일만이 아니라 이름 바꾸기도 참조를 깨므로 판정은 CMake 파일 전부의 색인(`repo_index`, 바뀐 파일만 다시 읽는다)으로 낸다.
 """
 
 from __future__ import annotations
@@ -14,9 +14,8 @@ import re
 from typing import AbstractSet, Mapping
 
 from common.project_paths import collect_folders
-from lint.index_cache import fold_facts, open_facts, expand_facts
+from common.repo_index import LintScope, expand_facts, fold_facts, get_repo_digest, list_repo_files, list_repo_folders, open_facts
 from lint.lint_rule import LintRule
-from lint.lint_scope import LintScope, get_repo_digest, list_repo_files, list_repo_folders
 
 _PATH_CALL_RE = re.compile(r'\b(?:include|add_subdirectory)\(\s*"?([^\s")]+)', re.IGNORECASE)
 _ROOT_PATH_RE = re.compile(r'\$\{CMAKE_SOURCE_DIR\}/([^\s"$)<]+)')
@@ -24,7 +23,7 @@ _COMMENT_LINE_RE = re.compile(r'^\s*#.*$', re.MULTILINE)   # 주석의 글("incl
 
 
 def _extract_paths(text: str) -> dict[str, list[str]]:
-    """CMake 글 하나가 적은 경로 — 저장소 루트 기준(`${CMAKE_SOURCE_DIR}/…`)과 `include()` · `add_subdirectory()` 인자. 색인(`index_cache`)에 둔다."""
+    """CMake 글 하나가 적은 경로 — 저장소 루트 기준(`${CMAKE_SOURCE_DIR}/…`)과 `include()` · `add_subdirectory()` 인자. 색인(`repo_index`)에 둔다."""
     text = _COMMENT_LINE_RE.sub("", text)
     return {"root": [match.group(1) for match in _ROOT_PATH_RE.finditer(text)],
             "call": [match.group(1) for match in _PATH_CALL_RE.finditer(text) if "$" not in match.group(1) and "<" not in match.group(1)]}   # 변수 · 생성기 식은 구성 때에만 풀린다

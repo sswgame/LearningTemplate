@@ -19,16 +19,14 @@ import sys
 from pathlib import Path
 from typing import Callable, Sequence
 
-from common.app_arguments import flag, option
+from common.app_run import flag, option, parse_log, read_log
 from assets.console_prompt import ask
-from common.content_roots import AUTHORED, DEVELOPMENT
+from common.content_layout import AUTHORED, DEVELOPMENT
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
+from common.run_process import ExitCode, run_process
 from common.host_platform import executable_name
-from common.log_lines import parse_log, read_log
 from common.project_paths import get_bin_dir
 from common.project_constants import RELEASE_PRESET
-from common.run_process import run_process
 from assets.asset_guid import LAYOUT
 
 OVERWRITE_TARGET_ID = "AssetImportEntry.OverwriteTarget"

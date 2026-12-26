@@ -11,9 +11,8 @@ from __future__ import annotations
 import re
 from typing import Mapping
 
-from lint.index_cache import fold_facts, open_facts, expand_facts
+from common.repo_index import LintScope, expand_facts, fold_facts, list_repo_files, open_facts
 from lint.lint_rule import LintRule
-from lint.lint_scope import LintScope, list_repo_files
 from lint.name_collection import is_cmake_path
 
 _COMMENT_LINE_RE = re.compile(r"^\s*#.*$", re.MULTILINE)
@@ -23,7 +22,7 @@ _SUFFIX = "_internal"
 
 
 def _extract_names(text: str) -> dict[str, list[str]]:
-    """CMake 글 하나가 정의한 `sw_` 함수와 적은 `sw_` 낱말(주석 줄 제외). 색인(`index_cache`)에 둔다."""
+    """CMake 글 하나가 정의한 `sw_` 함수와 적은 `sw_` 낱말(주석 줄 제외). 색인(`repo_index`)에 둔다."""
     code = _COMMENT_LINE_RE.sub("", text)
     return {"defined": _DEFINITION_RE.findall(code), "used": sorted(set(_NAME_RE.findall(code)))}
 

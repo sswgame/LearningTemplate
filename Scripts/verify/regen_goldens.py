@@ -17,10 +17,10 @@ import shutil
 from pathlib import Path
 from typing import Callable
 
-from common import app_arguments
+from common import app_run
 from common.project_constants import DIR_AUTOMATION, RELEASE_PRESET
 from common.script_command import Command, CommandError, ScriptContext
-from common.golden_names import GOLDEN_ROOT, IMAGE_SUFFIX, make_golden_path, parse_mismatched_goldens, parse_recorded_goldens
+from common.content_layout import GOLDEN_ROOT, IMAGE_SUFFIX, make_golden_path, parse_mismatched_goldens, parse_recorded_goldens
 from common.project_paths import get_build_dir
 from common.run_process import run_process
 
@@ -36,7 +36,7 @@ class RegenGoldensCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         build_dir = get_build_dir(args.preset)
-        chain_command = app_arguments.find_chain_command(build_dir, args.chain)
+        chain_command = app_run.find_chain_command(build_dir, args.chain)
         output_root = build_dir / 'Bin' / DIR_AUTOMATION / 'RegenGoldens' / args.chain
 
         def run_chain(round_number: int, record: bool) -> tuple[int, str]:
@@ -51,14 +51,14 @@ class RegenGoldensCommand(Command):
 
 def make_regen_command(chain_command: list[str], backend: str | None, folder: Path, record: bool) -> list[str]:
     """체인 명령에 보고 · 로그를 @p folder 로 돌리고 이어 가기(뒤 단계의 골든도 한 번에 모은다)를 붙인다. @p backend 를 주면 그 백엔드 하나에서 모든 단계를 돈다."""
-    stages = app_arguments.read_chain_stages(chain_command)
+    stages = app_run.read_chain_stages(chain_command)
     if backend is not None:
-        command = app_arguments.make_stage_run_command(chain_command, stages, backend, report=folder / 'report.json', log_file=folder / 'chain.log')
+        command = app_run.make_stage_run_command(chain_command, stages, backend, report=folder / 'report.json', log_file=folder / 'chain.log')
     else:
-        command = app_arguments.without(chain_command, 'scenario-keep-going', 'scenario-report', 'log-file')
-        command += [app_arguments.flag('scenario-keep-going'), app_arguments.option('scenario-report', folder / 'report.json'),
-                    app_arguments.option('log-file', folder / 'chain.log')]
-    return [*command, app_arguments.flag('scenario-record-missing-golden')] if record else command
+        command = app_run.without(chain_command, 'scenario-keep-going', 'scenario-report', 'log-file')
+        command += [app_run.flag('scenario-keep-going'), app_run.option('scenario-report', folder / 'report.json'),
+                    app_run.option('log-file', folder / 'chain.log')]
+    return [*command, app_run.flag('scenario-record-missing-golden')] if record else command
 
 
 def _read_folder_text(folder: Path) -> str:

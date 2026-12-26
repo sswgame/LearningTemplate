@@ -12,7 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from generators.generator_output import CodeGenerator, GeneratorError, make_generated_cmake_banner, make_generated_header, write_generated_file
-from common.app_exit_codes import read_exit_codes
+from common.key_tables import read_exit_codes
 from common.config_file import ConfigError, require_config
 from common.project_paths import get_project_root
 

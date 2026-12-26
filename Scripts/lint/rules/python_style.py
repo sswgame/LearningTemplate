@@ -1,7 +1,7 @@
 """
 Scripts/lint/rules/python_style.py
 
-`Scripts/` · `.claude/hooks/` 파이썬의 꼴(docs/agents/NamingCpp.md "Python"). 판정 둘이 파일마다 한 번 파싱한 사실(`_extract_module`, 색인 `index_cache`)을 나눠 쓴다.
+`Scripts/` · `.claude/hooks/` 파이썬의 꼴(docs/agents/NamingCpp.md "Python"). 판정 둘이 파일마다 한 번 파싱한 사실(`_extract_module`, 색인 `repo_index`)을 나눠 쓴다.
 - 꼴: 파일 하나만 본다 — 모듈 docstring 과 future import, 형식 주석, 옛 typing 이름, `os.path`, `raise SystemExit`, 텍스트 I/O 의 encoding, 환경 변수 기본값.
 - 참조: 파일 사이를 본다 — 정의한 파일만 쓰는 최상위 함수의 `_`, 명령 · 규칙 모듈끼리의 import.
 
@@ -14,9 +14,8 @@ import ast
 import re
 from typing import Any, Iterable, Iterator, Mapping
 
-from lint.index_cache import fold_facts, open_facts, expand_facts
+from common.repo_index import LintScope, expand_facts, fold_facts, list_repo_files, open_facts
 from lint.lint_rule import LintRule
-from lint.lint_scope import LintScope, list_repo_files
 
 _MODULE_ROOTS = ("Scripts/", ".claude/hooks/")   # 모듈 이름은 이 폴더부터 센다(`sys.path` 에 드는 폴더)
 _OLD_TYPING_NAMES = frozenset({"Optional", "Union", "List", "Dict", "Set", "FrozenSet", "Tuple", "Type"})

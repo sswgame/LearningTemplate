@@ -39,7 +39,7 @@ from common.project_paths import CODE_ROOTS
 from common.project_constants import ENGINE_CPP_SUFFIXES
 
 from lint.lint_rule import RulePart, SourceFile
-from lint.lint_scope import LintScope
+from common.repo_index import LintScope
 from lint.rule_tables import ExceptionTable
 
 DIRECTIVE = re.compile(r"^\s*#\s*(if|ifdef|ifndef|elif|else|endif)\b(.*)$")

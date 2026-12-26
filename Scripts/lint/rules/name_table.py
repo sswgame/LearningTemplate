@@ -13,7 +13,7 @@ from typing import Iterable, Mapping, NamedTuple, Sequence
 
 from common.project_paths import CODE_ROOTS, is_test_path, to_source_form
 from common.cpp_text import CPP_IDENTIFIER, match_brace
-from lint.lint_scope import is_under
+from common.repo_index import is_under
 from lint.name_collection import (CMAKE_FUNCTION_SHAPE, ENUM_CLASS_DECLARATION, is_cmake_path, is_external_name, list_path_names, PYTHON_SHAPES,
                                   split_lower_words, split_words)
 from lint.rule_tables import get_table_path

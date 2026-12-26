@@ -11,7 +11,7 @@ GUID 로 적은 참조(`guid:<32자>`)는 색인을 짓는 쪽(`App --check-asse
 - 있음 판정은 스테이지(인덱스) 기준이다. 커밋하지 않은 파일은 없는 것으로 본다(작업 트리에만 있는 파일을 가리킨 커밋은 다른 체크아웃에서 끊긴다).
   임포트 산출물은 원본과 같은 콘텐츠 경로에 커밋한다. 원본 `.meta` 산출물 표에 오른 이름도 있는 것으로 친다(`open_index_outputs`). 원본이 있다는 것만으로는 치지 않는다.
 - 검사 범위는 인덱스의 모든 참조 파일(Content 의 글 에셋 + `_listCMakeFile`)이다 — 지우거나 옮긴 에셋을 가리키던 다른 파일(역참조)도 같은 판정에서 잡힌다.
-  참조 파일마다 뽑은 경로는 블롭 id 키 색인(`index_cache`)에 두어 커밋마다 바뀐 파일만 다시 읽는다. 저장소가 깨끗해야 하므로(ctest 가 지킨다) 걸린 것은 모두 이 커밋이 고칠 몫이다.
+  참조 파일마다 뽑은 경로는 블롭 id 키 색인(`repo_index`)에 두어 커밋마다 바뀐 파일만 다시 읽는다. 저장소가 깨끗해야 하므로(ctest 가 지킨다) 걸린 것은 모두 이 커밋이 고칠 몫이다.
 """
 
 from __future__ import annotations
@@ -26,10 +26,10 @@ from pathlib import Path
 from typing import Callable, Iterable, Iterator, Mapping
 
 from common.config_file import require_config, require_value
-from common.content_roots import SCRATCH, load_domain_roles
+from common.content_layout import SCRATCH, load_domain_roles
 from common.git import get_main_working_tree, list_tracked_files, read_blobs
 from common.project_constants import DIR_CONFIG, FILE_ASSET_REFERENCE_FIELD_TABLE
-from common.script_read_keys import ScriptMember
+from common.key_tables import ScriptMember
 from assets.asset_guid import (GUID_REFERENCE_PREFIX, LAYOUT, META_EXTENSION, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, open_index_outputs,
                                parse_meta)
 
@@ -448,7 +448,7 @@ def _list_entries(relative_path: str, config: FieldConfig) -> list[ConfigPattern
 def extract_config_patterns(relative_path: str, text: str, config: FieldConfig) -> list[list]:
     """
     설정 파일 하나에서 검사할 패턴을 `[키 길, 패턴, 안이어야 하는 패턴 목록 또는 None, 도메인 기준인가]` 줄로 뽑습니다.
-    `_bMayMatchNothing` 칸과 파일 이름 패턴(`FileName`)은 빼고, 줄은 JSON 으로 쓸 수 있는 값이라 린트 색인(`index_cache`)에 그대로 둔다. 판정은 `_find_unmatched` 다.
+    `_bMayMatchNothing` 칸과 파일 이름 패턴(`FileName`)은 빼고, 줄은 JSON 으로 쓸 수 있는 값이라 린트 색인(`repo_index`)에 그대로 둔다. 판정은 `_find_unmatched` 다.
     """
     list_entry = [entry for entry in _list_entries(relative_path, config) if not entry.may_match_nothing and entry.kind != PATTERN_FILE_NAME]
     if not list_entry:
@@ -609,7 +609,7 @@ def rewrite_config_patterns(relative_path: str, text: str, list_rule: list[tuple
 def read_staged_texts(project_root: Path, list_relative_path: list[str]) -> dict[str, str]:
     """
     커밋하는 인덱스의 글(`:경로`). 범위의 파일은 인덱스에 있으므로 못 읽으면 멈춘다(건너뛰면 검사 없이 지나간다).
-    `index_cache.read_index_blobs` 와 다르다: 그쪽은 작업 트리 바이트를 대신하려고 체크아웃이 바꾸는 파일 · 못 읽은 파일을 빼고, 이쪽은 커밋할 글 전부다.
+    `repo_index.read_index_blobs` 와 다르다: 그쪽은 작업 트리 바이트를 대신하려고 체크아웃이 바꾸는 파일 · 못 읽은 파일을 빼고, 이쪽은 커밋할 글 전부다.
     """
     map_blob = read_blobs(project_root, [f":{path}" for path in list_relative_path])
     list_missing = [path for path in list_relative_path if map_blob[f":{path}"] is None]

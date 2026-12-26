@@ -19,7 +19,7 @@ import argparse
 from pathlib import Path
 
 from common.script_command import Command, CommandError, ScriptContext, run_command  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 from generators.generator_output import find_generators, record_read_files, require_build_output_dir, write_input_list  # noqa: E402
 
 INPUT_LIST_FILE_NAME = "RunGenerators.deps"   # GenerateConfigConstants.cmake 가 읽어 CMAKE_CONFIGURE_DEPENDS 에 넣는다

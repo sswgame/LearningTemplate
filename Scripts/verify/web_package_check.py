@@ -39,15 +39,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from common.script_command import Command, CommandError, ScriptContext
-from common import app_arguments
-from common.condition_wait import wait_until
-from common.exit_code import ExitCode
+from common import app_run
+from common.run_process import ExitCode, kill_process_tree, spawn_process, wait_until
 from common.project_constants import GAME_NAME, WEB_RELEASE_PRESET
-from common.time_limits import read_script_time_limit
-from common.run_process import kill_process_tree, spawn_process
+from common.key_tables import read_script_time_limit
 from common.project_paths import get_build_dir
 from assets.pack_files import PACK_FOLDER_NAME
-from common.http_server import make_server, read_request_body, serve_in_background
+from common.app_run import make_server, read_request_body, serve_in_background
 from packaging.web_package_builder import IsolatedRequestHandler, INDEX_HTML, PACK_LOADER_NAME, PRESET_NAME, make_web_package
 
 #: Chrome, 없으면 Edge(둘 다 Chromium 이라 같은 DevTools 프로토콜) — 임시 프로필로 띄운다.
@@ -135,7 +133,7 @@ SCENARIO_REPORTER_SCRIPT = """<script>
 
 def _make_scenario_arguments(scenario: str) -> list[str]:
     """시나리오 하나를 돌리는 앱 인자다. 웹의 사용자 폴더는 페이지의 가상 폴더(임시 프로필)라 자동화 폴더 밖이어도 사람의 상태를 건드리지 않는다."""
-    return [app_arguments.option("scenario", scenario), app_arguments.flag("unattended"), app_arguments.variable("gv_automationAllowOutsideUserData", "true")]
+    return [app_run.option("scenario", scenario), app_run.flag("unattended"), app_run.variable("gv_automationAllowOutsideUserData", "true")]
 
 
 def _find_browser() -> str | None:

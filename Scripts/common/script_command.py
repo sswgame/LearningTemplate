@@ -1,8 +1,7 @@
 """
-명령의 기반 — 명령 하나 = `Command` 하위 클래스 하나(언리얼 AutomationTool 의 BuildCommand, Django 의 management command 와 같은 모양)와 표 `COMMANDS` 의 한 줄.
+Scripts/common/script_command.py
 
-표가 이름 → (모듈, 도움말)의 정본이다. 부른 명령의 모듈 하나만 import 하므로 명령을 더해도 다른 명령(커밋 훅 린트)이 느려지지 않고, 망가진 명령 하나가 나머지를 막지 않는다.
-표가 없으면 명령마다 저장소의 스크립트 글을 모두 훑어야 하는데 빌드마다 도는 생성기에 105 ~ 160 ms 가 든다. 표에 없는 `Command` 클래스는 테스트(`Scripts.ScriptCommand`)가 잡는다.
+명령의 기반과 명령 표, cmake 를 부르는 입구, WSL 경로 바꾸기.
 """
 
 from __future__ import annotations
@@ -11,16 +10,25 @@ import abc
 import argparse
 import functools
 import importlib
+import json
+import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
+from typing import Mapping, Sequence
 
-from common.exit_code import ExitCode
+from common.run_process import ExitCode, ProcessResult, run_process
 from common.git import get_main_working_tree
+from common.project_constants import CMAKE_PRESETS_FILE
 from common.project_paths import get_project_root
 
 
+# ------------------------------------------------------------------------------
+# 명령의 기반 — 명령 하나 = `Command` 하위 클래스 하나(언리얼 AutomationTool 의 BuildCommand, Django 의 management command 와 같은 모양)와 표 `COMMANDS` 의 한 줄.
+#
+# 표가 이름 → (모듈, 도움말)의 정본이다. 부른 명령의 모듈 하나만 import 하므로 명령을 더해도 다른 명령(커밋 훅 린트)이 느려지지 않고, 망가진 명령 하나가 나머지를 막지 않는다.
+# 표가 없으면 명령마다 저장소의 스크립트 글을 모두 훑어야 하는데 빌드마다 도는 생성기에 105 ~ 160 ms 가 든다. 표에 없는 `Command` 클래스는 테스트(`Scripts.ScriptCommand`)가 잡는다.
+# ------------------------------------------------------------------------------
 class CommandError(Exception):
     """일이 실패했다 — 트레이스백 대신 `[명령] FAILED 까닭` 한 줄과 FAILURE 으로 끝난다."""
 
@@ -146,3 +154,82 @@ def run_command(name: str, argv: Sequence[str]) -> int:
         raise CommandError(f"명령 '{name}' 이 표에 없다")
     module = importlib.import_module(COMMANDS[name].module)
     return next(value for value in vars(module).values() if isinstance(value, type) and issubclass(value, Command) and getattr(value, "name", None) == name).main(argv)
+
+
+# ------------------------------------------------------------------------------
+# cmake 구성 · 빌드의 입구 — 워크트리에서는 멈추고(빌드는 메인 작업 폴더 하나), 지어 둔 App 을 돌리기 전 증분 빌드를 한다.
+# ------------------------------------------------------------------------------
+@functools.lru_cache(maxsize=None)
+def read_preset_names(project_root: Path, section: str) -> frozenset[str]:
+    """`CMakePresets.json` 의 @p section(`configurePresets` · `buildPresets`)에 있는 프리셋 이름(hidden 은 뺀다)."""
+    data = json.loads((project_root / CMAKE_PRESETS_FILE).read_text(encoding="utf-8"))
+    return frozenset(entry["name"] for entry in data[section] if not entry.get("hidden"))
+
+
+def require_preset(name: str, section: str, project_root: Path) -> None:
+    """@p name 이 @p section 에 없으면 이름과 있는 목록을 적고 멈춘다. cmake 의 "No such preset" 보다 먼저, 무엇이 빠졌는지 알린다."""
+    names = read_preset_names(project_root, section)
+    if name not in names:
+        raise CommandError(f"{CMAKE_PRESETS_FILE} 의 {section} 에 '{name}' 이 없다(있는 것: {', '.join(sorted(names))})")
+
+
+def find_preset_argument(list_argument: Sequence[str | Path]) -> tuple[str, str] | None:
+    """cmake 인자에서 (프리셋 이름, 그 이름을 찾을 절)입니다. `--build` 가 있으면 빌드 프리셋, 없으면 구성 프리셋이다. 프리셋을 쓰지 않으면 None."""
+    parts = [str(part) for part in list_argument]
+    section = "buildPresets" if "--build" in parts else "configurePresets"
+    for index, part in enumerate(parts):
+        if part == "--preset" and index + 1 < len(parts):
+            return parts[index + 1], section
+        if part.startswith("--preset="):
+            return part.removeprefix("--preset="), section
+    return None
+
+
+def run_cmake(list_argument: Sequence[str | Path], *, cwd: Path, capture: bool = True) -> ProcessResult:
+    """
+    cmake 구성 · 빌드의 입구(`cmake --preset` · `cmake --build --preset`). 연결된 워크트리(`.git` 이 파일)에서는 멈춘다 — 빌드는 메인 작업 폴더
+    하나에서만 한다(공용 vcpkg · 디스크가 겹친다, 사용자 지시 2026-11-12). 작업자는 코드 → 린트 → 커밋만 하고, 컴파일 · 실행은 통합이 본 트리에서 한다.
+    프리셋을 쓰면 그 이름이 `CMakePresets.json` 에 있는지 먼저 본다.
+    """
+    if (cwd / ".git").is_file():
+        raise CommandError(f"워크트리({cwd})에서 cmake {' '.join(str(part) for part in list_argument)} 를 시작하지 않는다 — 빌드 · 구성은 메인 작업 폴더에서만")
+    preset = find_preset_argument(list_argument)
+    if preset is not None:
+        require_preset(*preset, cwd)
+    return run_process([find_cmake(), *list_argument], cwd=cwd, capture=capture)
+
+
+@functools.lru_cache(maxsize=None)
+def find_cmake() -> str:
+    """PATH 의 cmake 실행 파일. 구성 · 빌드(`run_cmake`)와 `cmake -P` 로 함수를 부르는 스크립트 테스트가 같은 cmake 를 쓴다. 없으면 멈춘다."""
+    path = shutil.which("cmake")
+    if path is None:
+        raise CommandError("PATH 에 cmake 가 없다 — CMake 를 설치하고 bin 폴더를 PATH 에 넣는다")
+    return path
+
+
+def require_preset_build(preset: str, *, cwd: Path) -> None:
+    """
+    지어 둔 App 으로 무엇을 돌리기 전에 `preset` 을 증분 빌드한다(바뀐 것이 없으면 몇 초). 짓지 않으면 고친 코드 대신 옛 바이너리가 돌아 고친 단계가 다시 지거나,
+    모듈 리로드처럼 소스와 바이너리를 견주는 시나리오가 거짓으로 진다(preflight.sh --from 과 같은 틈). 지면 멈춘다 — 반쯤 지은 바이너리로 돌리지 않는다.
+    """
+    print(f"{preset} 증분 빌드", flush=True)
+    result = run_cmake(["--build", "--preset", preset], cwd=cwd)
+    if not result.succeeded:
+        raise CommandError("\n".join([line for line in result.stdout.splitlines() if "error" in line or "FAILED" in line][:30] + [f"{preset} 빌드 실패 — 고친 뒤 다시 돌린다"]))
+
+
+# ------------------------------------------------------------------------------
+# Windows 경로를 WSL 경로로 바꾼다 — 서버 배포 묶음의 설정 검사(`packaging/server_image.py`)와 Linux 검증(`verify/linux_verify.py`)이 함께 쓴다.
+# `/mnt/<드라이브>` 를 직접 짓지 않고 배포판의 `wslpath -a` 에 묻는다. 마운트 자리를 바꾼 배포판(`/etc/wsl.conf` 의 `root`)과 UNC 경로도 맞게 바뀐다.
+# ------------------------------------------------------------------------------
+def to_wsl_path(windows_path: Path, distro: str | None = None, env: Mapping[str, str] | None = None) -> str:
+    """@p distro 가 없으면 기본 배포판에 묻는다. 못 바꾸면 멈춘다(고정 경로로 대신하지 않는다)."""
+    command = ["wsl.exe", *(["-d", distro] if distro else []), "--", "wslpath", "-a", windows_path.resolve().as_posix()]
+    result = run_process(command, environment=env)
+    if not result.launched:
+        raise CommandError(f"wslpath 를 띄우지 못했다({windows_path}): {result.stderr}")
+    converted = result.stdout.strip()
+    if result.return_code != 0 or not converted.startswith("/"):
+        raise CommandError(f"wslpath 가 {windows_path} 를 바꾸지 못했다 ({result.stderr.strip()})")
+    return converted

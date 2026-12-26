@@ -16,9 +16,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Iterator
 
-from common.dds import DXGI_R8G8B8A8_UNORM, make_dds  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
-from common.png import read_png, write_rgb_png  # noqa: E402
+from common.image_files import DXGI_R8G8B8A8_UNORM, make_dds, read_png, write_rgb_png  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 from common.script_command import Command, ScriptContext  # noqa: E402
 
 if TYPE_CHECKING:

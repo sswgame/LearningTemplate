@@ -1,9 +1,7 @@
 """
-사실 저장소(`index_cache.open_facts`) 회귀 검사 — 고치기 · 지우기 · 더하기 뒤, 다른 트리가 남긴 manifest 에서 열어도 요약과 그 지문이 처음부터 접은 것과 같고,
-사실 파일 · manifest 를 망가뜨리거나 지우면 다시 지어 같은 답을 낸다. 여러 워크트리가 동시에 쓰거나 쓰기가 잠겨 있어도 답이 맞고 다음 실행이 이어 쓴다.
-작업 트리 키는 블롭 id 다. 판정 기억(`remember_result`)은 입력이 같을 때만 지난 답을 준다.
+저장소 파일 훑기(`common/repo_index.py`)의 회귀 검사.
 
-실행: python -X utf8 Scripts/lint/tests/test_index_cache.py (CTest `Scripts.IndexCache`). 임시 폴더에 짓는다.
+실행: python -X utf8 Scripts/common/tests/test_repo_index.py (CTest `Scripts.RepoIndex`). 임시 저장소에서 git 을 띄운다.
 """
 
 from __future__ import annotations
@@ -11,6 +9,7 @@ from __future__ import annotations
 import collections
 import concurrent.futures
 import contextlib
+import json
 import os
 import sqlite3
 import sys
@@ -21,12 +20,20 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.fixture_files import run_fixture_git  # noqa: E402
+from common import HOOK_GIT_ENVIRONMENT, repo_index  # noqa: E402
+from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.git import run_git  # noqa: E402
-from lint import index_cache  # noqa: E402
-from lint.index_cache import CACHE_FOLDER, FACTS_FILE, REMEMBERED_FOLDER, Facts, ResultStore, compute_blob_id, fold_facts, open_facts, remember_result, expand_facts  # noqa: E402
+from common.repo_index import (CACHE_FOLDER, FACTS_FILE, REMEMBERED_FOLDER, SCRIPTS_DIR, Facts, ResultStore, clear_read_cache, compute_blob_id,  # noqa: E402
+                               expand_facts, extract_imports, extract_imports_ast, fold_facts, get_repo_digest, list_repo_files,
+                               list_repo_folders, list_staged_with_unstaged_changes, make_staged_scope, open_facts, read_checkout_changes,
+                               remember_result)
+from lint.lint_rule import LintRule  # noqa: E402
+from lint.rules.naming_words import NamingWordsRule  # noqa: E402
 
 
+# 사실 저장소(`repo_index.open_facts`) 회귀 검사 — 고치기 · 지우기 · 더하기 뒤, 다른 트리가 남긴 manifest 에서 열어도 요약과 그 지문이 처음부터 접은 것과 같고,
+# 사실 파일 · manifest 를 망가뜨리거나 지우면 다시 지어 같은 답을 낸다. 여러 워크트리가 동시에 쓰거나 쓰기가 잠겨 있어도 답이 맞고 다음 실행이 이어 쓴다.
+# 작업 트리 키는 블롭 id 다. 판정 기억(`remember_result`)은 입력이 같을 때만 지난 답을 준다.
 def _open_words(root: Path, map_text: dict[str, str], list_read: list[str], want: list[str] | None = None) -> Facts:
     """@p map_text 를 트리로 삼아 낱말을 센다. 소스에서 뽑은 경로를 @p list_read 에 더한다."""
     def read_texts(list_path: list[str]) -> dict[str, str | None]:
@@ -109,7 +116,7 @@ class IndexCacheTest(unittest.TestCase):
                 with contextlib.closing(sqlite3.connect(facts_path, isolation_level=None)) as connection:
                     connection.execute(f"UPDATE fact SET fact = {damage} WHERE path = ?", (want[0],))
                 for extracted in (want, []):   # 첫 줄이 상해 읽은 줄 없이 모두 다시 뽑는다
-                    index_cache.get_facts_store.cache_clear()   # 다음 실행은 새 프로세스다
+                    repo_index.get_facts_store.cache_clear()   # 다음 실행은 새 프로세스다
                     list_read: list[str] = []
                     facts = _open_words(root, map_text, list_read, want)
                     self.assertEqual(facts.map_fact, {path: map_text[path].split() for path in want})
@@ -131,7 +138,7 @@ class IndexCacheTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             run_git(["init", "-q"], cwd=root)
-            with mock.patch.object(index_cache.sqlite3, "connect", wraps=sqlite3.connect) as connect:
+            with mock.patch.object(repo_index.sqlite3, "connect", wraps=sqlite3.connect) as connect:
                 _open_words(root, {"a.txt": "x"}, [])
                 _open_words(root, {"a.txt": "y"}, [])
             list_write = [call.kwargs for call in connect.call_args_list]
@@ -143,10 +150,10 @@ class IndexCacheTest(unittest.TestCase):
             list_table = [Path(folder) / f"table{index}.json" for index in range(3)]   # 내용이 같고 경로만 달라 앞서 낸 판을 기억에서 꺼내지 않는다
             for table in list_table:
                 table.write_bytes(b"{}")
-            before = index_cache.compute_version([list_table[0]])
-            self.assertEqual(index_cache.compute_version([list_table[1]]), before)
+            before = repo_index.compute_version([list_table[0]])
+            self.assertEqual(repo_index.compute_version([list_table[1]]), before)
             with mock.patch.object(sys, "version", "0.0"):
-                self.assertNotEqual(index_cache.compute_version([list_table[2]]), before)
+                self.assertNotEqual(repo_index.compute_version([list_table[2]]), before)
 
     def test_other_worktree_does_not_overwrite_manifest(self) -> None:
         """다른 워크트리가 제 트리로 커밋 훅을 돌려도 데운 이 트리는 다시 뽑지 않는다(공용 manifest 하나면 모두 다시 뽑아 `lint-shape` 가 졌다)."""
@@ -190,7 +197,7 @@ class IndexCacheTest(unittest.TestCase):
                     self.assertEqual(list_read, extracted, what)
                     self.assertEqual(manifest_path.read_bytes(), before, what)
                 writer.execute("ROLLBACK")
-            index_cache.get_facts_store.cache_clear()   # 다음 실행은 새 프로세스다
+            repo_index.get_facts_store.cache_clear()   # 다음 실행은 새 프로세스다
             for extracted in (["f1.txt"], []):
                 list_read = []
                 self.assertEqual(_open_words(root, map_text, list_read).summary, _count_words(map_text))
@@ -252,6 +259,156 @@ class IndexCacheTest(unittest.TestCase):
         """스테이지 전 파일의 키가 인덱스 블롭 id 와 같은 식이어야 커밋 훅과 손 린트가 서로의 사실을 낡았다고 보지 않는다."""
         self.assertEqual(compute_blob_id(b""), "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391")
         self.assertEqual(compute_blob_id(b"hello\n"), "ce013625030ba8dba906f756967f9e9ca394464a")
+
+
+# 커밋 훅 범위(`repo_index`) — 일부만 스테이지한 파일을 찾는다(`list_staged_with_unstaged_changes`). 병합 중이면 손으로 푼 충돌만 본다.
+# 표가 바뀌면 바뀐 줄이 닿는 파일만 더한다(`LintRule.find_table_reach`).
+class StagedWithUnstagedChangesTest(unittest.TestCase):
+    def test_finds_staged_file_with_more_working_tree_changes(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def git(*list_argument: str) -> None:
+                run_fixture_git(root, *list_argument)
+
+            git("init", "-q", "-b", "main")
+            for name in ("a.txt", "b.txt", "c.txt"):
+                (root / name).write_text("1\n", encoding="utf-8")
+            git("add", ".")
+            git("commit", "-qm", "base")
+            (root / "a.txt").write_text("2\n", encoding="utf-8")
+            (root / "b.txt").write_text("2\n", encoding="utf-8")
+            git("add", "a.txt", "b.txt")
+            (root / "b.txt").write_text("3\n", encoding="utf-8")   # 스테이지 뒤 또 고친 파일
+            (root / "c.txt").write_text("2\n", encoding="utf-8")   # 스테이지하지 않은 파일은 커밋에 들지 않아 상관없다
+            scope = make_staged_scope(root)
+            self.assertEqual(scope.list_file, ("a.txt", "b.txt"))
+            self.assertEqual(list_staged_with_unstaged_changes(root, scope), ["b.txt"])
+            git("add", "b.txt")
+            self.assertEqual(list_staged_with_unstaged_changes(root, make_staged_scope(root)), [])
+
+    def test_repo_folders_and_digest_follow_the_file_list(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(HOOK_GIT_ENVIRONMENT, clear=True):
+            root = Path(folder)
+            run_fixture_git(root, "init", "-q", "-b", "main")
+            for name in ("top.txt", "a/b/c/deep.txt", "a/b/near.txt", "a/side.txt"):
+                write_fixture_file(root / name, "1\n")
+            make_staged_scope(root)   # 목록 캐시를 지금 트리로
+            self.assertEqual(list_repo_folders(root), {"a", "a/b", "a/b/c"})
+            digest = get_repo_digest(root)
+            write_fixture_file(root / "d/new.txt", "1\n")
+            make_staged_scope(root)
+            self.assertEqual(list_repo_folders(root), {"a", "a/b", "a/b/c", "d"})
+            self.assertNotEqual(get_repo_digest(root), digest, "파일이 늘면 목록 지문이 바뀐다")
+
+
+class MergeScopeTest(unittest.TestCase):
+    def test_only_hand_resolved_files_remain(self) -> None:
+        """임시 저장소에서 양쪽이 고친 파일 · 한쪽만 고친 파일 · 한쪽이 지운 파일 · 새 파일을 섞어 병합하고, 손으로 푼 충돌만 남는지 본다."""
+        def git(root: Path, *list_argument: str) -> None:
+            run_fixture_git(root, *list_argument, check=list_argument[0] != "merge")   # 충돌 난 병합은 0 이 아니다
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            git(root, "init", "-q", "-b", "main")
+            for name in ("a", "b", "c"):
+                (root / f"{name}.txt").write_text(f"{name}\n", encoding="utf-8")
+            git(root, "add", ".")
+            git(root, "commit", "-qm", "base")
+            git(root, "checkout", "-qb", "side")
+            (root / "b.txt").write_text("b side\n", encoding="utf-8")
+            (root / "c.txt").write_text("c side\n", encoding="utf-8")
+            (root / "n.txt").write_text("n\n", encoding="utf-8")
+            git(root, "add", ".")
+            git(root, "commit", "-qm", "side")
+            git(root, "checkout", "-q", "main")
+            (root / "c.txt").write_text("c main\n", encoding="utf-8")
+            git(root, "rm", "-q", "a.txt")
+            git(root, "commit", "-qam", "main")
+            git(root, "merge", "-q", "side")
+            (root / "c.txt").write_text("c merged\n", encoding="utf-8")
+            git(root, "add", "c.txt")
+            with mock.patch.dict(HOOK_GIT_ENVIRONMENT, clear=True):   # 커밋 훅 안에서 돌아도 임시 저장소를 본다
+                scope = make_staged_scope(root)
+        self.assertEqual((scope.list_file, scope.list_removed), (("c.txt",), ()))
+
+
+class ProbeRule(LintRule):
+    id = "probe-rule"
+    group = "래칫"
+    blocks = why_not_type = "테스트"
+    tables = ("Baseline",)
+
+
+class ProbeExceptionRule(LintRule):
+    id = "probe-exception"
+    group = "모양"
+    blocks = why_not_type = "테스트"
+    tables = ("",)
+
+
+class TableReachTest(unittest.TestCase):
+    def test_changed_table_rows_reach_only_their_files(self) -> None:
+        """기준선 줄 · 이름 이력의 옛 이름이 바뀌면 그 줄이 닿는 파일만, 가를 수 없으면 None(저장소 전체)."""
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(HOOK_GIT_ENVIRONMENT, clear=True):
+            root = Path(folder)
+
+            def git(*list_argument: str) -> None:
+                run_fixture_git(root, *list_argument)
+
+            def write(relative: str, value: object) -> None:
+                write_fixture_file(root / relative, value if isinstance(value, str) else json.dumps(value))
+                for cached in (list_repo_files, read_checkout_changes):
+                    cached.cache_clear()
+                clear_read_cache()
+
+            baseline = "Scripts/lint/tables/ProbeRuleBaseline.json"
+            banned = "Scripts/lint/tables/NamingWordsBannedNames.json"
+            git("init", "-q", "-b", "main")
+            write(baseline, {"_comment": "t", "_files": {"a.h": {"k": 1}, "b.h": {"k": 1}, "gone.h": {"k": 1}}})
+            write(banned, {"_comment": "t", "_bannedNames": {"OldA": "NewA", "OldB": "NewB"}})
+            write("a.h", "int x;\n")
+            write("b.h", "int OldC;\n")
+            write("Old/OldD.h", "int y;\n")
+            git("add", ".")
+            git("commit", "-qm", "base")
+            rule = ProbeRule(root)
+            write(baseline, {"_comment": "t", "_files": {"a.h": {"k": 0}, "b.h": {"k": 1}}})
+            self.assertEqual(rule.find_table_reach(baseline), ["a.h"], "낮춘 줄의 파일만, 지운 없는 파일의 줄은 닿지 않는다")
+            write(baseline, {"_comment": "t", "_files": {"a.h": {"k": 1}, "b.h": {"k": 1}, "new.h": {"k": 1}}})
+            self.assertIsNone(rule.find_table_reach(baseline), "없는 파일의 줄이 생기면 저장소 전체")
+
+            names = NamingWordsRule(root)
+            write("c.h", "int OldC;\n")   # 새 파일(스테이지 밖 작업 트리)도 찾는다
+            write(banned, {"_comment": "t", "_bannedNames": {"OldA": "NewA", "OldC": "NewC", "OldD": "NewD", "OldB": "NewB"}})
+            self.assertEqual(names.find_table_reach(banned), ["Old/OldD.h", banned, "b.h", "c.h"], "더한 옛 이름이 글 · 경로에 든 파일(표 자신은 규칙이 고르지 않는다)")
+            write(banned, {"_comment": "t", "_bannedNames": {"OldB": "NewB", "OldA": "NewA"}})
+            self.assertIsNone(names.find_table_reach(banned), "남은 이름의 차례가 바뀌면 저장소 전체")
+
+            exceptions = ProbeExceptionRule(root)
+            table = exceptions.get_table()
+            write(table, {"_comment": "t", "_names": {"OldName": "까닭"}, "_paths": {"a.h": "까닭", "gone/x.h": "까닭"}})
+            git("add", ".")
+            git("commit", "-qm", "exceptions")
+            write(table, {"_comment": "t", "_names": {"OldName": "까닭"}, "_paths": {"a.h": "까닭"}})
+            self.assertEqual(exceptions.find_table_reach(table), [], "지운 파일의 경로 줄은 닿을 파일이 없다")
+            write(table, {"_comment": "t", "_names": {}, "_paths": {"a.h": "까닭", "gone/x.h": "까닭"}})
+            self.assertIsNone(exceptions.find_table_reach(table), "지운 이름 줄은 그 이름을 쓰던 파일을 모르니 저장소 전체")
+
+
+# import 줄 읽기(`common.repo_index.extract_imports`) — AST 가 찾는 import 를 모두 찾는가(빠뜨리면 도우미를 고쳐도 색인 · 규칙 범위가 낡는다).
+class ModuleImportsTest(unittest.TestCase):
+    def test_forms(self) -> None:
+        text = ("import os, json as j\nfrom common.git import (run_git,  # 주석\n    run_git_bytes)\nfrom .rel import x\n"
+                "def f():\n    from common.repo_index import read_text\n")
+        self.assertEqual(set(extract_imports(text)), set(extract_imports_ast(text)))
+
+    def test_every_script_is_covered(self) -> None:
+        # 글 안의 import 글(문서 문자열 · 박아 둔 스크립트)을 더 잡는 것은 된다 — Scripts 모듈이 아니면 버려지고, 맞아도 색인을 한 번 더 만들 뿐이다.
+        for path in sorted(SCRIPTS_DIR.rglob("*.py")):
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(path=path.relative_to(SCRIPTS_DIR).as_posix()):
+                self.assertLessEqual(set(extract_imports_ast(text)), set(extract_imports(text)))
 
 
 if __name__ == "__main__":

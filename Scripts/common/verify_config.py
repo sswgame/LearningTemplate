@@ -19,11 +19,11 @@ import time
 from pathlib import Path
 from typing import IO, Callable, Iterator, TypeVar
 
-from .condition_wait import wait_until
-from .config_file import ConfigError, require_table, require_value
-from .host_platform import read_available_commit_bytes
-from .project_paths import get_project_root
-from .shared_file_update import try_lock_file, unlock_file
+from common.run_process import wait_until
+from common.config_file import ConfigError, require_table, require_value
+from common.host_platform import read_available_commit_bytes
+from common.project_paths import get_project_root
+from common.file_store import try_lock_file, unlock_file
 
 VERIFY_CONFIG_PATH = Path("Scripts/verify/Verify.json")
 MEGABYTE = 1 << 20

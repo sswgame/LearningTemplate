@@ -14,10 +14,9 @@ import argparse
 import socket
 
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
-from common.log_lines import problem_lines
+from common.run_process import ExitCode
+from common.app_run import free_port, problem_lines
 from network_sessions.process_session import DEFAULT_PRESET, PAIR_SCENARIO_FOLDER, SESSION_SCENARIO_SECONDS, MultiProcessSession, report
-from common.http_server import free_port
 from network_sessions.network_test_items import CtestItem
 
 _HOST_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/hide_seek_host.scenario.xml"

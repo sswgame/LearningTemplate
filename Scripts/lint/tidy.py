@@ -40,17 +40,13 @@ from collections import Counter
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext
-from common.compile_database import (split_unity_entry, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, INCLUDE_INDEX_FOLDER_NAME, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files,
-                                     expand_pch_headers, validate_skipped, lower_priority, read_database, read_other_platform_folders, require_current_build,
-                                     rewrite_command, unquote_argument)
-from common.exit_code import ExitCode
+from common.include_graph import (FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, INCLUDE_INDEX_FOLDER_NAME, SOURCE_EXTENSIONS, IncludeClosure, IncludeIndex,
+                                  added_files, changed_files, expand_pch_headers, lower_priority, read_database, read_other_platform_folders,
+                                  require_current_build, rewrite_command, split_unity_entry, unquote_argument, validate_skipped)
+from common.run_process import ExitCode, map_in_threads, run_process
 from common.project_constants import DIR_CACHE, KEY_LLVM_TOOLS_SUBDIR, PUSHED_BASE, RELEASE_PRESET
-from common.include_closure import IncludeClosure
-from common.result_cache import ResultCache, to_cache_key
-from common.run_process import run_process
-from common.toolchain_config import load_search_paths
-from common.file_digest import file_sha256
-from common.parallel import map_in_threads
+from common.file_store import ResultCache, file_sha256, to_cache_key
+from common.tool_download import load_search_paths
 from common.verify_config import OUT_OF_MEMORY_PATTERN, MemoryAdmission
 from environment_setup.llvm import clang_tidy_file_name
 
@@ -60,7 +56,7 @@ DEFAULT_PRESET = RELEASE_PRESET
 DIAGNOSTIC_PATTERN = re.compile(r"^(?P<path>.+?):(?P<line>\d+):(?P<column>\d+): (?P<level>warning|error): (?P<message>.*?) \[(?P<check>[^\]]+)\]$")
 #: 명령의 포함 폴더(-I · /I) — 붙여 쓴 꼴(`-ID:\…`)이다. 강제 포함은 `FORCED_INCLUDE_PATTERN`. /imsvc 시스템 폴더는 vcpkg 설치 상태 해시로 대신한다.
 INCLUDE_DIR_PATTERN = re.compile(r'(?:^|\s)[-/](?:external:)?I("[^"]+"|\S+)')
-#: 결과 캐시 — 본 트리 기준(`common.result_cache`).
+#: 결과 캐시 — 본 트리 기준(`common.file_store`).
 CACHE_DIR = Path(DIR_CACHE) / "TidyCache"
 #: `-###` 이 찍는 cc1 인자에서 시스템 포함 폴더와 대상(MSVC 판이 든다).
 SYSTEM_INCLUDE_PATTERN = re.compile(r'"-(?:internal-isystem|internal-externc-isystem|triple)" "([^"]+)"')

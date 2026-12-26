@@ -56,19 +56,15 @@ import urllib.request
 from pathlib import Path
 from typing import Callable
 
-from common import app_arguments
-from common.app_exit_codes import AppExitCode
-from common.condition_wait import wait_until
+from common import app_run
+from common.key_tables import AppExitCode, ScriptMember, read_script_time_limit
+from common.run_process import ExitCode, run_process, spawn_process, wait_until
 from common.config_file import require_config_copy
-from common.http_server import free_port
-from common.exit_code import ExitCode
+from common.app_run import free_port
 from common.project_constants import ENV_SW_USER_DATA_ROOT, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, WINDOWS_SHIPPING_SERVER_PRESET
-from common.script_read_keys import ScriptMember
-from common.time_limits import read_script_time_limit
 from common.host_platform import executable_name, is_windows_host
 from common.project_paths import get_bin_dir, get_build_dir
-from common.run_process import run_process, spawn_process
-from common.cmake_build import run_cmake
+from common.script_command import run_cmake
 from assets.asset_guid import make_source_disk_path
 from network_sessions.replay_session import REPLAY_RECORD_TICKS, cut_replay_end
 from assets.pack_files import PACK_FOLDER_NAME, list_pack_name_of_game, list_sibling_packs
@@ -191,7 +187,7 @@ def _launch_and_close_app(project_root: Path, name: str, list_extra: list[str], 
     executable = get_bin_dir(preset, project_root) / executable_name("App")
     if executable.is_file() is False:
         return SmokeResult(f"{name} ({preset})", log_path, False, f"{executable} is missing")
-    process = spawn_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), *list_extra], cwd=project_root,
+    process = spawn_process([executable, app_run.flag("unattended"), app_run.option("log-file", log_path), *list_extra], cwd=project_root,
                             environment=_make_run_environment(project_root, preset))
     if _wait_until_app_ready(process, start_seconds) is False:
         if process.poll() is not None:
@@ -231,8 +227,8 @@ def run_replay_record(project_root: Path) -> SmokeResult:
         return SmokeResult(name, log_path, False, f"{executable} is missing")
     replay_path = _find_replay_path(project_root)
     replay_path.unlink(missing_ok=True)  # 지난 실행의 파일을 이번 기록으로 읽지 않게
-    result = run_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), app_arguments.option("replayRecord", replay_path),
-                          app_arguments.option("replayRecordTicks", REPLAY_RECORD_TICKS)], cwd=project_root, timeout_seconds=REPLAY_PLAY_TIMEOUT_SECONDS,
+    result = run_process([executable, app_run.flag("unattended"), app_run.option("log-file", log_path), app_run.option("replayRecord", replay_path),
+                          app_run.option("replayRecordTicks", REPLAY_RECORD_TICKS)], cwd=project_root, timeout_seconds=REPLAY_PLAY_TIMEOUT_SECONDS,
                          environment=_make_run_environment(project_root, preset))
     written = replay_path.is_file() and replay_path.stat().st_size > 0
     passed = result.launched and not result.timed_out and result.return_code == AppExitCode.Passed and written
@@ -251,8 +247,8 @@ def _run_replay_app(project_root: Path, name: str, replay_path: Path, expected_c
         return SmokeResult(name, log_path, False, f"{executable} is missing")
     if replay_path.is_file() is False:
         return SmokeResult(name, log_path, False, f"{replay_path} is missing (the ReplayRecord line writes it)")
-    result = run_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), app_arguments.option("replay", replay_path),
-                          app_arguments.flag("replayExit")], cwd=project_root, timeout_seconds=REPLAY_PLAY_TIMEOUT_SECONDS,
+    result = run_process([executable, app_run.flag("unattended"), app_run.option("log-file", log_path), app_run.option("replay", replay_path),
+                          app_run.flag("replayExit")], cwd=project_root, timeout_seconds=REPLAY_PLAY_TIMEOUT_SECONDS,
                          environment=_make_run_environment(project_root, preset))
     log_text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
     list_missing = [text for text in list_expected_error if text not in log_text]
@@ -334,7 +330,7 @@ def run_server(project_root: Path) -> SmokeResult:
         return SmokeResult("Server", log_path, False, f"{executable} is missing")
     config_path, ops_port = write_server_config_with_ops_port(project_root, log_path)
     creation_flags = subprocess.CREATE_NEW_PROCESS_GROUP if is_windows_host() else 0
-    process = spawn_process([executable, app_arguments.option("log-file", log_path), app_arguments.option("server-config", config_path)], cwd=project_root,
+    process = spawn_process([executable, app_run.option("log-file", log_path), app_run.option("server-config", config_path)], cwd=project_root,
                             environment=_make_run_environment(project_root, preset), creationflags=creation_flags)
     if wait_until(lambda: _is_server_ready(ops_port), START_TIMEOUT_SECONDS, stop=lambda: process.poll() is not None) is False:
         if process.poll() is not None:
@@ -412,8 +408,8 @@ def run_windows_service(project_root: Path) -> SmokeResult:
         return SmokeResult("WindowsService", log_path, False, f"{executable} is missing")
     config_path, _ = write_server_config_with_ops_port(project_root, log_path)
     name = f"SwServerShippingCheck-{os.getpid()}-{time.time_ns()}"
-    command_line = subprocess.list2cmdline([str(executable), app_arguments.flag("service"), app_arguments.option("log-file", log_path),
-                                            app_arguments.option("server-config", config_path)])
+    command_line = subprocess.list2cmdline([str(executable), app_run.flag("service"), app_run.option("log-file", log_path),
+                                            app_run.option("server-config", config_path)])
     created = run_process(["sc.exe", "create", name, "binPath=", command_line, "start=", "demand", "obj=", SERVICE_ACCOUNT])
     if created.return_code != 0:
         return SmokeResult("WindowsService", log_path, False, f"sc create failed ({created.return_code}): {created.stdout.strip()}")
@@ -436,8 +432,8 @@ def run_dev_arguments_rejected(project_root: Path) -> SmokeResult:
     executable = get_bin_dir(preset, project_root) / executable_name("App")
     if executable.is_file() is False:
         return SmokeResult("DevArguments", log_path, False, f"{executable} is missing")
-    list_rejected = app_arguments.read_shipping_rejected_arguments()
-    result = run_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), *list_rejected], cwd=project_root,
+    list_rejected = app_run.read_shipping_rejected_arguments()
+    result = run_process([executable, app_run.flag("unattended"), app_run.option("log-file", log_path), *list_rejected], cwd=project_root,
                          timeout_seconds=EXIT_TIMEOUT_SECONDS, environment=_make_run_environment(project_root, preset))
     # 명령줄 오류는 로거보다 먼저라 표준 오류로 간다 — 그 글을 이 실행의 로그로 남겨 아래 줄 모음이 읽게 한다.
     log_path.write_text(result.stderr + result.stdout, encoding="utf-8")

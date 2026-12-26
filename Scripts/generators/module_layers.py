@@ -8,7 +8,7 @@ Engine(`Source/Engine`)과 GameFramework 런타임(`Source/Game/Framework/Runtim
 
 파일마다 층을 표에서 정한다(키는 모듈 폴더 아래 경로 접두어, 가장 긴 것이 이긴다). 표에 없는 파일이 있으면 멈춘다(configure 가 서지 않는다).
 
-층 방향과 `[folderGuard]`(폴더 → 막는 헤더)는 린트 `layers`(`common/layer_boundary.py`)가 include 그래프를 끝까지 따라가 판정한다. 여기서는 표가 낡지 않았는지만 본다.
+층 방향과 `[folderGuard]`(폴더 → 막는 헤더)는 린트 `layers`(`common/layer_rules.py`)가 include 그래프를 끝까지 따라가 판정한다. 여기서는 표가 낡지 않았는지만 본다.
 
 """
 
@@ -19,9 +19,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
-from common.layer_boundary import COMPILED_SUFFIXES, FOLDER_GUARD_SECTION
+from common.layer_rules import (COMPILED_SUFFIXES, FOLDER_GUARD_SECTION, MODULE_ROOT_FOLDER, find_core_layer, find_layer, get_layer_table_path,
+                                read_core_layer_map, read_layer_table)
 from common.project_constants import CPP_LAYERED_SUFFIXES
-from common.layer_table import MODULE_ROOT_FOLDER, find_core_layer, find_layer, get_layer_table_path, read_core_layer_map, read_layer_table
 from common.project_paths import get_project_root, list_relative_files_under
 from generators.generator_output import CodeGenerator, GeneratorError, write_generated_file
 

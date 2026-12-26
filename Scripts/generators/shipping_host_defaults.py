@@ -18,7 +18,7 @@ from common.host_platform import list_platform_names
 from common.project_constants import DIR_RUNTIME_GAME_PRESET, DIR_RUNTIME_PLATFORM_CONFIG, GAME_NAME, FILE_RUNTIME_ENGINE_CONFIG, FILE_RUNTIME_RENDER_QUALITY
 from generators.generator_output import CodeGenerator, GeneratorError, write_generated_file
 from common.project_paths import get_project_root
-from common.script_read_keys import ScriptMember
+from common.key_tables import ScriptMember
 
 TAG = "ShippingHostDefaults"
 

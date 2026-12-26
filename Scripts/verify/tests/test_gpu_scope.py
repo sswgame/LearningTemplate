@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.golden_names import GOLDEN_ROOT, LAYOUT  # noqa: E402
+from common.content_layout import GOLDEN_ROOT, LAYOUT  # noqa: E402
 from verify.changed_tests import (PASSED_TESTS_FILE, ChangedFile, ChangedRow, ChangedRun, CtestItem, ScenarioBatch, accumulate_passed,  # noqa: E402
                                   list_passed_batch_scenarios, list_passed_whole_tests, list_session_scenarios, select_carried_passed)
 from verify.gpu_scope import GpuPlan, apply_changed_passed, decide_scope, merge_pending, read_changed_passed  # noqa: E402

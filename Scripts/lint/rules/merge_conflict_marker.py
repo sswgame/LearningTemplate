@@ -16,7 +16,7 @@ import re
 from typing import Mapping
 
 from lint.lint_rule import LintRule, SourceFile
-from lint.lint_scope import LintScope
+from common.repo_index import LintScope
 
 TEXT_SUFFIXES = (".md", ".h", ".hpp", ".inl", ".cpp", ".py", ".json", ".xml", ".toml", ".hlsl", ".hlsli", ".cmake", ".txt", ".sh", ".yml", ".yaml", ".js", ".ts",
                  ".c", ".xxx", ".sql", ".java", ".rc", ".meta")

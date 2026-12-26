@@ -19,7 +19,7 @@ from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E4
 from common.run_process import ProcessResult  # noqa: E402
 from verify.affected_unit_tests import DependentSelection  # noqa: E402
 from verify.merge_branch import evaluate_run, select_suite_list  # noqa: E402
-from common.compile_database import make_include_index  # noqa: E402
+from common.include_graph import make_include_index  # noqa: E402
 
 
 class EvaluateRunTest(unittest.TestCase):

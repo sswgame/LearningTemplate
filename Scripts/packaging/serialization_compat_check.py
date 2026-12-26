@@ -41,7 +41,7 @@ from pathlib import Path
 from assets.asset_guid import CONTENT_FOLDER, LAYOUT
 from common.config_file import read_json, require_config
 from common.script_command import Command, ScriptContext  # noqa: E402
-from common.script_read_keys import StateLayoutKey  # noqa: E402
+from common.key_tables import StateLayoutKey  # noqa: E402
 
 #: 출시 스냅숏 — `released`(출시 전이면 false) · `customization`(스키마마다 판과 매개변수 이름 → 종류) · `states`(상태 타입마다 판과 칸 배치). `accept` 가 쓴다.
 SNAPSHOT_PATH = Path("Scripts/packaging/FormatSnapshot.json")

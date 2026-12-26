@@ -14,8 +14,8 @@ import math
 import random
 from pathlib import Path
 
-from common.dds import DXGI_R8_UNORM, DXGI_R8G8B8A8_UNORM, make_dds  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
+from common.image_files import DXGI_R8_UNORM, DXGI_R8G8B8A8_UNORM, make_dds  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 from common.script_command import Command, ScriptContext  # noqa: E402
 
 SIZE = 256

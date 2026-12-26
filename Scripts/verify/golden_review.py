@@ -21,9 +21,9 @@ from pathlib import Path
 
 from common.project_constants import DIR_AUTOMATION, RELEASE_PRESET
 from common.script_command import Command, CommandError, ScriptContext
-from common.exit_code import ExitCode
-from common.png import write_rgb_png
-from common.golden_names import (
+from common.run_process import ExitCode
+from common.image_files import write_rgb_png
+from common.content_layout import (
     GOLDEN_ROOT, GoldenMetaError, find_golden_scenario, is_golden_path, make_golden_path, parse_golden_image, parse_mismatched_shots, read_scenario_name_text,
 )
 from common.project_paths import get_build_dir

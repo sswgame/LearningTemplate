@@ -1,5 +1,5 @@
 """
-C++ · HLSL 글 도우미(`common/cpp_text`) 회귀 검사. 주석 · 문자열 · 원시 문자열 · 문자 상수 · 전처리 줄을 같은 길이의 공백으로 바꾸고, 중괄호 짝을 찾고, 개발 등록 줄을 읽는다.
+C++ · HLSL 글 읽기(`common/cpp_text.py`)의 회귀 검사.
 
 실행: python -X utf8 Scripts/common/tests/test_cpp_text.py (CTest `Scripts.CppText`). 저장소를 읽지 않는다.
 """
@@ -12,10 +12,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.cpp_text import (DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATCH, find_dev_registrations, find_reflected_dev_entries, get_line_of, match_brace,  # noqa: E402
-                             strip_code)
+from common.cpp_text import (DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATCH, find_dev_registrations, find_function_spans, find_reflected_dev_entries,  # noqa: E402
+                             get_line_of, match_brace, strip_code)
 
 
+# C++ · HLSL 글 도우미(`common/cpp_text`) 회귀 검사. 주석 · 문자열 · 원시 문자열 · 문자 상수 · 전처리 줄을 같은 길이의 공백으로 바꾸고, 중괄호 짝을 찾고, 개발 등록 줄을 읽는다.
 class StripCodeTest(unittest.TestCase):
     def test_strip_code(self) -> None:
         stripped = {
@@ -59,6 +60,20 @@ class DevRegistrationTest(unittest.TestCase):
                 'FUNCTION( DevCommand = "a.run", Tooltip = "t" )\nvoid run();\n')
         self.assertEqual(find_reflected_dev_entries(text, "Watch"), ["A.Field"])
         self.assertEqual(find_reflected_dev_entries(text, "DevCommand"), ["a.run"])
+
+
+# 함수 · 람다 본문 범위 도우미(`cpp_text.py`) 회귀 검사.
+class FunctionSpansTest(unittest.TestCase):
+    def test_function_and_lambda_names(self) -> None:
+        code = (
+            "bool A::loadFromAsset( const AssetID& id )\n{\n    if ( x )\n    {\n        call();\n    }\n"
+            "    each( []( int v ) { use( v ); } );\n    each( [&] { other(); } );\n}\n\n"
+            "static EditorTagHit evaluate( const State& s, const float2& a = float2{ 0.5f, 0.5f } )\n{\n    run( [this]() mutable {\n        inner( [] { deep(); } );\n    } );\n}\n"
+            "int32 arr[2]{ 1, 2 };\n"
+        )
+        list_span = find_function_spans(code)
+        names = [span.name for span in list_span]
+        assert names == ["A::loadFromAsset", "A::loadFromAsset#lambda1", "A::loadFromAsset#lambda2", "evaluate", "evaluate#lambda1", "evaluate#lambda1#lambda1"], names   # 제어문 블록 · 배열 초기화는 함수 · 람다가 아니다
 
 
 if __name__ == "__main__":

@@ -32,10 +32,9 @@ from common.config_file import read_json
 from common.cpp_text import get_line_of, match_brace, match_paren, strip_code
 from common.project_constants import SHADER_SOURCE_EXTENSIONS
 from common.project_paths import SKIP_THIRD_PARTY, THIRD_PARTY_FOLDER
-from common.shared_file_update import lock_shared_file
-from lint.index_cache import Facts, compute_version, get_cache_root, open_facts, write_json
+from common.file_store import lock_shared_file
+from common.repo_index import Facts, LintScope, compute_version, get_cache_root, list_repo_files, open_facts, write_json
 from lint.lint_rule import LintRule, RulePart, SourceFile
-from lint.lint_scope import LintScope, list_repo_files
 
 EXTENSIONS = tuple(sorted(SHADER_SOURCE_EXTENSIONS))   # `str.endswith` 는 튜플을 받는다
 

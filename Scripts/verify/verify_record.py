@@ -41,12 +41,12 @@ from pathlib import Path
 from typing import Callable, Iterable, Mapping, Sequence
 
 from common.config_file import read_json
-from common.automation_report_keys import ReportKey  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
+from common.key_tables import ReportKey  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 from common.git import get_main_working_tree, list_changed_files, run_git  # noqa: E402
 from common.script_command import CommandError  # noqa: E402
-from common.shared_file_update import lock_shared_file, replace_text_atomically  # noqa: E402
-from common.stage_report import find_dump_path  # noqa: E402
+from common.file_store import lock_shared_file, replace_text_atomically  # noqa: E402
+from common.app_run import find_dump_path  # noqa: E402
 from common.verify_config import read_verify_list, read_verify_list_table  # noqa: E402
 from verify.history_store import QUARANTINE_PATH  # noqa: E402
 

@@ -7,10 +7,9 @@ import pathlib
 import socket
 import sys
 
-from common import app_arguments
-from common.condition_wait import wait_until
-from common.run_process import spawn_process
-from common.time_limits import read_script_time_limit
+from common import app_run
+from common.run_process import spawn_process, wait_until
+from common.key_tables import read_script_time_limit
 from verify.linux_run import DZN, FONT_DIR, FONT_FILE, HOME, PATH_LINUX, XVFB_ROOT, LinuxRun
 
 SCREEN = '2560x1440x24'  # 체인의 큰 창이 화면 안에 들어오고, 실제 포인터가 창 밖 가운데에 머문다
@@ -80,4 +79,4 @@ class Xvfb:
 
 def make_window_arguments() -> list[str]:
     """Xvfb 화면 왼쪽 위에 창을 두고, 소프트웨어 렌더링만큼 벽시계 시한을 늘린다."""
-    return [app_arguments.option('WinX', 0), app_arguments.option('WinY', 0), app_arguments.variable('gv_scenarioWallScale', WALL_SCALE)]
+    return [app_run.option('WinX', 0), app_run.option('WinY', 0), app_run.variable('gv_scenarioWallScale', WALL_SCALE)]

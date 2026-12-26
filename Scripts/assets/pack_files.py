@@ -10,9 +10,9 @@ from typing import TYPE_CHECKING
 
 from common.project_constants import DIR_RUNTIME_GAME_PRESET
 from common.config_file import ConfigError, require_config, require_value
-from common.content_roots import get_content_layout
+from common.content_layout import get_content_layout
 from common.project_paths import get_project_root
-from common.script_read_keys import ScriptMember
+from common.key_tables import ScriptMember
 
 if TYPE_CHECKING:
     import xml.etree.ElementTree as ElementTree

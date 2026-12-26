@@ -6,17 +6,17 @@ Scripts/lint/rules/layers.py
 1. 폴더 기준 include(`includes`): Source 의 파일이 같은 폴더 기준으로 풀리는 include(`"Foo.h"`)를 쓴다. 다른 갈래는 `Source` 기준 글로 헤더를 찾는다.
 2. 같은 층 순환(`cycles`): 엔진 층 표의 같은 층 두 폴더(표의 키)가 서로 include 한다. 같은 층은 한 부분이라 가드가 없다 — 폴더마다 부분을 나누면 층이 수십 개가
    되고 층 번호가 폴더 순서를 흉내 낼 뿐이다. 한 방향 include 는 두고 두 방향만 막는다. 아직 순환이 남은 층은 표의 `[sameLayerCycle]`("층 번호" = "까닭")에 적는다.
-   순환은 두 방향이 모두 있어야 보이므로 저장소 전체 색인(`index_cache` — 바뀐 파일만 다시 뽑는다)으로 판정한다.
+   순환은 두 방향이 모두 있어야 보이므로 저장소 전체 색인(`repo_index` — 바뀐 파일만 다시 뽑는다)으로 판정한다.
 3. 층 격자(`grid`, `Scripts/common/LayerGrid.toml`): Source 의 C++ 파일이 높이(Core → Foundation → Engine → Game → Host)나 종류(Runtime → Dev → Editor)가
-   더 높은 칸의 헤더를 include 한다. 층 표는 모듈 안 폴더 순서를, 타깃 가드는 타깃마다 막을 접두를 본다. 격자는 그 위의 상한이다(칸 판정은 `common/layer_table.py`).
+   더 높은 칸의 헤더를 include 한다. 층 표는 모듈 안 폴더 순서를, 타깃 가드는 타깃마다 막을 접두를 본다. 격자는 그 위의 상한이다(칸 판정은 `common/layer_rules.py`).
    include 는 Source 기준 경로로만 푼다(같은 폴더 기준 include 는 1 이 막는다). 지금 어긋남은 기준선(`LayersBaseline.json`, 파일 → include → 수)에 두고,
    기준선에 없는 어긋남은 지고, 고친 줄은 `--ratchet` 으로 뺀다. shortcut: 단위 테스트(`Test/`)는 보지 않는다. 테스트 짝을 모듈 칸으로 읽을지는 Foundation 폴더를 세울 때 정한다.
 
-4. 경계(`targets`, `common/target_rules.py` · `common/layer_boundary.py`): 파일이 볼 수 없는 헤더에 include 를 따라 닿는다 — 타깃 · 모듈 의존 · 개발 전용 ·
+4. 경계(`targets`, `common/layer_rules.py`): 파일이 볼 수 없는 헤더에 include 를 따라 닿는다 — 타깃 · 모듈 의존 · 개발 전용 ·
    서버 / 클라이언트 구성, 모듈 안 층(아래 층 → 위 층), `[folderGuard]`, 에디터 Model ↔ View. 빌드 가드가 없어 이 갈래가 유일한 검사다.
    전이 include 도 잡으므로 Source · Test 의 include 그래프 전체를 본다. `#if` 로 막힌 include 도 센다.
 
-파일의 층은 생성기와 같은 함수(`common/layer_table.py`)로 정한다(가장 긴 키가 이긴다).
+파일의 층은 생성기와 같은 함수(`common/layer_rules.py`)로 정한다(가장 긴 키가 이긴다).
 
   py -3 -m Scripts lint layers [--self-check | --ratchet | --accept <파일…>]
 """
@@ -30,20 +30,18 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
-from common.compile_database import QUOTED_INCLUDE
-from common.layer_boundary import read_layer_boundary_rules
+from common.include_graph import QUOTED_INCLUDE
+from common.layer_rules import (EDITOR_ROOT_LAYER, GRID_FILE, TARGET_FOLDER_FILE, TARGET_LAYERS_FILE, LayerGrid, extract_includes, extract_manifest,
+                                find_layer_key, find_runtime_dev_roots, find_target_problems, get_layer_table_path, make_grid, make_manifest,
+                                read_layer_boundary_rules, read_layer_table, read_target_rules)
 from common.config_file import require_config, require_value
-from common.layer_table import (EDITOR_ROOT_LAYER, GRID_FILE, LayerGrid, find_layer_key,
-                                find_runtime_dev_roots, get_layer_table_path, make_grid, read_layer_table)
 from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT, to_source_form
 from common.project_constants import CPP_LAYERED_SUFFIXES, DEV_FOLDERS_FILE
 from common.cpp_text import strip_code
-from common import target_rules
-from common.target_rules import TARGET_FOLDER_FILE, TARGET_LAYERS_FILE, extract_includes, extract_manifest, find_target_problems, make_manifest, read_target_rules
+from common import layer_rules
 from common.module_manifest import MANIFEST_SUFFIX
-from lint.index_cache import fold_facts, open_facts, expand_facts
+from common.repo_index import LintScope, expand_facts, fold_facts, get_repo_digest, list_repo_files, open_facts, read_staged_renames
 from lint.lint_rule import LintRule, RulePart, SourceFile
-from lint.lint_scope import LintScope, get_repo_digest, list_repo_files, read_staged_renames
 from lint.rule_tables import Baseline
 
 
@@ -98,7 +96,7 @@ def _count_pairs(map_layer: dict[str, int], module: str, list_source: Iterable[t
 
 
 def _read_pairs(project_root: Path, module: str, map_layer: dict[str, int]) -> Counter[tuple[str, str]]:
-    """같은 층 키 사이 include 수 — 파일마다의 include 는 색인(`index_cache`)에 두고(바뀐 파일만 다시 뽑는다), 판정은 파일마다 접은 쌍의 수(요약)만 읽는다."""
+    """같은 층 키 사이 include 수 — 파일마다의 include 는 색인(`repo_index`)에 두고(바뀐 파일만 다시 뽑는다), 판정은 파일마다 접은 쌍의 수(요약)만 읽는다."""
     head = f"Source/{module}/"
     list_path = [path for path in list_repo_files(project_root) if path.startswith(head) and path.endswith(CPP_LAYERED_SUFFIXES)]
     facts = open_facts(project_root, f"layers-{module}", [__file__, str(get_layer_table_path(module, project_root))], list_path,
@@ -156,8 +154,8 @@ class SameLayerCyclePart(RulePart):
 
 
 class TargetIncludePart(RulePart):
-    """타깃 · 모듈 · 층 · View 경계 — include 그래프를 끝까지 따라가 가드가 막는 헤더에 닿는 파일을 낸다(`common/target_rules.py` · `layer_boundary.py`).
-    한 파일만 바뀌어도 그 파일을 거치는 다른 파일이 걸리므로 저장소 전체 색인(`index_cache`)으로 판정한다."""
+    """타깃 · 모듈 · 층 · View 경계 — include 그래프를 끝까지 따라가 가드가 막는 헤더에 닿는 파일을 낸다(`common/layer_rules.py`).
+    한 파일만 바뀌어도 그 파일을 거치는 다른 파일이 걸리므로 저장소 전체 색인(`repo_index`)으로 판정한다."""
     key = "targets"
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
@@ -166,7 +164,7 @@ class TargetIncludePart(RulePart):
         # 판정은 요약(`contribute`)만 읽는다 — 커밋 훅은 스테이지 밖 파일도, 사실 줄도 읽지 않는다.
         list_file = list_repo_files(self.root)
         list_path = [path for path in list_file if path.startswith((SOURCE_ROOT, "Test/")) and path.endswith(CPP_LAYERED_SUFFIXES)]
-        includes = open_facts(self.root, "layers-targets", [__file__, target_rules.__file__], list_path, lambda _, text: extract_includes(text), errors="replace", contribute=fold_facts)
+        includes = open_facts(self.root, "layers-targets", [__file__, layer_rules.__file__], list_path, lambda _, text: extract_includes(text), errors="replace", contribute=fold_facts)
         list_manifest = [path for path in list_file if path.startswith(SOURCE_ROOT) and path.endswith(MANIFEST_SUFFIX)]
         manifests = open_facts(self.root, "layers-target-manifests", [__file__], list_manifest, extract_manifest, contribute=fold_facts)
 

@@ -25,14 +25,13 @@ from pathlib import Path
 from typing import AbstractSet, Callable, Collection, Iterable, Mapping
 
 from common import cpp_text
-from common.content_roots import SOURCE, get_content_layout
+from common.content_layout import SOURCE, get_content_layout
 from common.cpp_text import CPP_TOKEN
 from common.git import run_git_bytes
 from common.project_constants import CONTENT_FOLDERS_FILE
 from common.project_paths import get_project_root
-from lint.index_cache import Facts, open_facts
+from common.repo_index import Facts, LintScope, get_repo_digest, list_repo_files, open_facts
 from lint.lint_rule import LintRule
-from lint.lint_scope import LintScope, get_repo_digest, list_repo_files
 
 LAYOUT = get_content_layout(get_project_root())
 CLAIM_ROOTS = ("Source/", "Test/", "Scripts/", "cmake/", "CMakeLists.txt")   # 주석을 판정하는 곳

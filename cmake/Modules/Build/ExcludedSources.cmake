@@ -36,7 +36,7 @@ set(SW_DEV_ONLY_SOURCE_PATTERNS ${dev_folder_patterns})
 sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _clientOnlyFolders Client "/" SW_CLIENT_ONLY_SOURCE_PATTERNS)
 sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _serverOnlyFolders Server "/" SW_SERVER_ONLY_SOURCE_PATTERNS)
 
-# 전용 서버가 통째로 짓지 않는 엔진 폴더(`Source/Engine/` 기준) — 같은 표의 `_serverExcludedEngineFolders`. 타깃 경계(`Scripts/common/target_rules.py`)도 이 칸으로 헤더를 막는다.
+# 전용 서버가 통째로 짓지 않는 엔진 폴더(`Source/Engine/` 기준) — 같은 표의 `_serverExcludedEngineFolders`. 타깃 경계(`Scripts/common/layer_rules.py`)도 이 칸으로 헤더를 막는다.
 # 칸이 없거나 비었으면 멈춘다(빈 목록이면 서버가 렌더러를 조용히 짓는다). 줄이 가리키는 폴더가 있는지는 린트 `folder-layout` 이 본다.
 sw_require_json_value(engine_folder_count "${SW_TARGET_FOLDER_TABLE}" LENGTH _serverExcludedEngineFolders)
 if(engine_folder_count EQUAL 0)
@@ -65,7 +65,7 @@ endif()
 # 전용 서버 구성의 표(아래)와 클라이언트 전용 형식 표(Source/Host/Server/CMakeLists.txt — Game 구성의 Server 도 만든다)가 이 목록 하나를 읽는다.
 set(SW_SERVER_EXCLUDED_SOURCE_PATTERNS ${SW_CLIENT_ONLY_SOURCE_PATTERNS})
 # 그 폴더의 `Interface/`(서버가 보는 창구, FolderLayout 4 절)는 서버도 짓는다. CMake 정규식에는 부정 전방 탐색이 없어 "바로 아래 파일이거나 이름이
-# `Interface` 가 아닌 하위 폴더" 를 글자마다 갈라 적는다. 판정 짝은 `Scripts/common/target_rules.py` 의 `is_blocked_by` 다.
+# `Interface` 가 아닌 하위 폴더" 를 글자마다 갈라 적는다. 판정 짝은 `Scripts/common/layer_rules.py` 의 `is_blocked_by` 다.
 set(not_interface_path "([^/]+$|[^I/][^/]*/|I[^n/][^/]*/|In[^t/][^/]*/|Int[^e/][^/]*/|Inte[^r/][^/]*/|Inter[^f/][^/]*/|Interf[^a/][^/]*/|Interfa[^c/][^/]*/|Interfac[^e/][^/]*/|Interface[^/]+/)")
 foreach(engine_folder IN LISTS SW_SERVER_EXCLUDED_ENGINE_FOLDERS)
 	list(APPEND SW_SERVER_EXCLUDED_SOURCE_PATTERNS "/Source/Engine/${engine_folder}/${not_interface_path}")

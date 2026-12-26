@@ -19,9 +19,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Sequence
 
 from common.script_command import Command, CommandError, ScriptContext  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from common.script_read_keys import SchemaKey, ScriptMember  # noqa: E402
+from common.key_tables import SchemaKey, ScriptMember  # noqa: E402
 from assets.asset_guid import (GUID_REFERENCE_PREFIX, META_EXTENSION, create_guid, make_meta_text, make_output_guid,  # noqa: E402
                                parse_meta, write_with_identity)
 

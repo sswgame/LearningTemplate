@@ -10,7 +10,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from common.compile_database import HEADER_EXTENSIONS, INCLUDE_INDEX_CACHE_DIR, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex
+from common.include_graph import HEADER_EXTENSIONS, INCLUDE_INDEX_CACHE_DIR, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex
 from common.git import get_main_working_tree
 from common.project_paths import UNIT_TEST_ROOT
 

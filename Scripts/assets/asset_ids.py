@@ -14,7 +14,7 @@ from __future__ import annotations
 import argparse
 
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 from assets.asset_guid import collect_issues, fix_worktree, list_worktree_ids, load_rules, make_source_disk_path, read_worktree_texts, redirect_identity
 from assets.asset_reference_scan import rewrite_worktree_path_references
 

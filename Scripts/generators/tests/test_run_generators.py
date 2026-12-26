@@ -18,7 +18,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 from generators import run_generators  # noqa: E402
 from generators.run_generators import RunGeneratorsCommand  # noqa: E402
 

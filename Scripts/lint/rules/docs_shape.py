@@ -22,7 +22,7 @@ from common.cpp_text import get_line_of
 from common.project_constants import NEXT_DOCUMENT
 from common.project_paths import SKIP_THIRD_PARTY
 from lint.lint_rule import LintRule, SourceFile
-from lint.lint_scope import LintScope, list_repo_files, read_text
+from common.repo_index import LintScope, list_repo_files, read_text
 
 _FENCE = re.compile(r"^\s*(```|~~~)")
 _HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$")

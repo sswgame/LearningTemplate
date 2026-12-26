@@ -18,9 +18,8 @@ import sys
 from pathlib import Path
 from typing import Callable, Iterator
 
-from common.tool_download import ensure_cached_download, extract_archive_safe, resolve_tools_subdir, tools_cache_dir
-from common.clang_format import ensure_clang_format
-from common.toolchain_config import auto_bootstrap_enabled, load_search_paths, record_engine_path
+from common.tool_download import (auto_bootstrap_enabled, ensure_cached_download, ensure_clang_format, extract_archive_safe, load_search_paths,
+                                  record_engine_path, resolve_tools_subdir, tools_cache_dir)
 from common.project_constants import (
     DIR_BUILD,
     ENV_SW_LLVM_AUTO_BOOTSTRAP,
@@ -38,9 +37,8 @@ from common.project_constants import (
     KEY_LLVM_TOOLS_SUBDIR,
     KEY_LLVM_VERSION,
 )
-from common.host_platform import download_key, host_machine, shared_library_names
+from common.host_platform import download_key, host_machine, is_windows_host, shared_library_names
 from common.project_paths import get_project_root, normalize_path
-from common.host_platform import is_windows_host
 from environment_setup.tool_search import find_first_existing_file, find_first_existing_file_recursive
 from environment_setup.toolchain_detect import ToolDesc, find_tool_root
 from common.run_process import run_process  # noqa: E402

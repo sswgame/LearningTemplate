@@ -31,14 +31,12 @@ import re
 from dataclasses import dataclass, field
 from typing import Iterable, Mapping
 
-from common import project_constants
+from common import cpp_text, project_constants
 from common.project_paths import CODE_ROOTS, is_test_path
-from common import cpp_text
 from common.cpp_text import CPP_TOKEN, DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATCH, REFLECTED_ENTRY, DevRegistration, find_dev_registrations, find_reflected_dev_entries, is_reflection_input
-from common.golden_names import LAYOUT, SCENARIO_WATCH_USE
-from lint.index_cache import open_facts
+from common.content_layout import LAYOUT, SCENARIO_WATCH_USE
+from common.repo_index import LintScope, list_repo_files, open_facts
 from lint.lint_rule import LintRule
-from lint.lint_scope import LintScope, list_repo_files
 from lint.rule_tables import ExceptionTable
 
 RULE_ID = "feature-refs"
@@ -111,7 +109,7 @@ def _find_hud_words(list_command_line: list[str]) -> list[str]:
 
 
 def _extract_facts(bucket: str, path: str, text: str) -> dict[str, list[str]]:
-    """파일 하나의 사실 — 정의(컴포넌트 · 감시 값 · 명령 · 단계 · HUD 섹션), 참조(컴포넌트 이름 · 글자 첫 낱말 · 시나리오 낱말 · 태그), 등록 없는 명령 함수. 색인(`index_cache`)에 둔다."""
+    """파일 하나의 사실 — 정의(컴포넌트 · 감시 값 · 명령 · 단계 · HUD 섹션), 참조(컴포넌트 이름 · 글자 첫 낱말 · 시나리오 낱말 · 태그), 등록 없는 명령 함수. 색인(`repo_index`)에 둔다."""
     facts: dict[str, list[str]] = {}
     list_registration = find_dev_registrations(text) if bucket != "dict_content" else []
     if bucket == "dict_header":
@@ -255,7 +253,7 @@ class FeatureRefsRule(LintRule):
         """커밋 훅은 훑는 파일이 바뀌었을 때만 돈다(지운 파일 포함 — 참조를 지우면 참조 0 이 생긴다)."""
         if not scope.whole_repo and not any(_classify_path(path) for path in (*scope.list_file, *scope.list_removed)):
             return []
-        # 저장소에 있는 파일만 본다(git 이 아는 파일 — 빌드 산출물 · 임포트 산출물을 줍지 않는다). 내용이 바뀐 파일만 다시 읽고(`index_cache`), 판정은 접은 토큰만 읽는다.
+        # 저장소에 있는 파일만 본다(git 이 아는 파일 — 빌드 산출물 · 임포트 산출물을 줍지 않는다). 내용이 바뀐 파일만 다시 읽고(`repo_index`), 판정은 접은 토큰만 읽는다.
         list_path = [path for path in list_repo_files(self.root) if _classify_path(path) is not None]
         facts = open_facts(self.root, "feature-refs", [__file__, cpp_text.__file__, project_constants.__file__, str(LAYOUT.table_path)], list_path,
                            lambda path, text: _extract_facts(_classify_path(path), path, text), errors="ignore", contribute=_fold_tokens)

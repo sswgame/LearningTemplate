@@ -14,11 +14,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
-from common.layer_table import GRID_FILE, get_layer_table_path  # noqa: E402
+from common.layer_rules import GRID_FILE, TARGET_LAYERS_FILE, get_layer_table_path  # noqa: E402
 from common.script_command import ScriptContext  # noqa: E402
-from common.target_rules import TARGET_LAYERS_FILE  # noqa: E402
 from source_edit.move_source import (SOURCE_PREFIX,MoveSourceCommand, expand_moves, find_split_view_folders,make_bare_name_rule, make_file_tag_rules, make_path_rule,  # noqa: E402
                                   map_include_paths, rewrite_bare_includes, rewrite_clang_format, rewrite_cmake_relative, rewrite_layer_tables, rewrite_own_file_tag,
                                   rewrite_python_folder_tables, to_source_moves)
@@ -141,7 +140,7 @@ class TableRuleTest(unittest.TestCase):
 
     def test_moving_the_layer_table_folder(self) -> None:
         """층 표 파일을 옮기는 실행도 끝까지 간다(표를 옮긴 뒤 옛 자리에서 읽어 반쯤 옮긴 채 멈췄다)."""
-        root = self.make_root({"Scripts/common/layer_table.py": "MODULE_ROOT_FOLDER = {}\n", "Scripts/lint/rules/layers.py": "NAME_GUARDS = {}\n",
+        root = self.make_root({"Scripts/common/layer_rules.py": "MODULE_ROOT_FOLDER = {}\n", "Scripts/lint/rules/layers.py": "NAME_GUARDS = {}\n",
                                ".clang-format": "", "Source/Engine/A.txt": ""})
         list_table = [*(get_layer_table_path(module, root) for module in ("Core", "Engine", "GameFramework", "Editor")), root / TARGET_LAYERS_FILE, root / GRID_FILE]
         for path in list_table:
@@ -157,11 +156,11 @@ class TableRuleTest(unittest.TestCase):
     def test_python_folder_tables_follow_one_word_folders(self) -> None:
         """`MODULE_ROOT_FOLDER` 값 · `NAME_GUARDS` 키의 한 마디 이름은 표 규칙이, 여러 마디 값(`OldTop/Runtime`)은 경로 규칙이 바꾼다."""
         root = self.make_root({
-            "Scripts/common/layer_table.py": 'X = "OldTop"\nMODULE_ROOT_FOLDER = {"Core": "Core", "OldTop": "OldTop", "Kit": "OldTop/Runtime"}   # "OldTop" 주석\n',
+            "Scripts/common/layer_rules.py": 'X = "OldTop"\nMODULE_ROOT_FOLDER = {"Core": "Core", "OldTop": "OldTop", "Kit": "OldTop/Runtime"}   # "OldTop" 주석\n',
             "Scripts/lint/rules/layers.py": 'NAME_GUARDS = {"OldTop": "oldtop", "Core": "core"}\n'})
         list_move = to_source_moves([("Source/OldTop", "Source/New/Top")], "")
         assert rewrite_python_folder_tables(root, list_move) == []
-        table = (root / "Scripts/common/layer_table.py").read_text(encoding="utf-8")
+        table = (root / "Scripts/common/layer_rules.py").read_text(encoding="utf-8")
         assert table == 'X = "OldTop"\nMODULE_ROOT_FOLDER = {"Core": "Core", "OldTop": "New/Top", "Kit": "OldTop/Runtime"}   # "OldTop" 주석\n', table
         pattern, replacement = make_path_rule({}, [("Source/OldTop/", "Source/New/Top/")], root_base=True)
         assert '"Kit": "New/Top/Runtime"' in pattern.sub(replacement, table)

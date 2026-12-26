@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.script_read_keys import GeneratedFileKey  # noqa: E402
+from common.key_tables import GeneratedFileKey  # noqa: E402
 from generators.asset_reference_field_list import GENERATOR_PATH, drop_removed_games, merge_owners, read_built_owners, update_table  # noqa: E402
 
 OWNER_COUNT = 12

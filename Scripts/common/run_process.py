@@ -1,12 +1,7 @@
 """
-자식 프로세스 하나를 돌리는 자리 — git · clang-format · 빌드 도구를 띄우는 스크립트가 이것을 쓴다.
+Scripts/common/run_process.py
 
-모양을 하나로 두는 이유 둘:
-- 디코딩 — `text=True` 만 주면 출력을 시스템 코드 페이지(cp949 · cp1252)로 읽는다. UTF-8 진단 · 한글 경로가 섞이면 도구가
-  `UnicodeDecodeError` 로 죽거나(진단 대신 트레이스백) 글자가 깨진다. 여기서는 늘 UTF-8 · `errors="replace"` 다.
-- 실패의 모양 — 실행 파일이 없으면(`FileNotFoundError`) · 시간이 넘으면(`TimeoutExpired`) 곳마다 다르게 죽었다. 여기서는 예외 대신
-  `ProcessResult` 의 칸으로 돌려준다(부르는 쪽이 "못 띄웠다" 와 "띄웠는데 졌다" 를 가른다).
-
+프로세스를 띄우고 기다리는 자리 — 종료 코드, 조건 대기, 자식 프로세스 하나 돌리기, 여러 작업 나란히 돌리기.
 """
 
 from __future__ import annotations
@@ -16,13 +11,57 @@ import os
 import signal
 import subprocess
 import threading
+import time
 from dataclasses import dataclass
+from enum import IntEnum
 from pathlib import Path
-from typing import IO, Callable, Iterator, Mapping, Sequence
+from typing import IO, Callable, Iterable, Iterator, Mapping, Sequence, TypeVar
 
 from common.host_platform import is_windows_host
 
 
+# ------------------------------------------------------------------------------
+# 스크립트 종료 코드 — `main` 이 숫자 리터럴 대신 이 값을 돌려준다.
+# ------------------------------------------------------------------------------
+class ExitCode(IntEnum):
+    PASSED = 0
+    FAILURE = 1  # 일이 실패했거나 위반이 있다
+    USAGE_ERROR = 2  # 인자 · 전제가 틀려 일을 시작하지 못했다
+
+
+# ------------------------------------------------------------------------------
+# 조건 대기 하나 — 스크립트 · 도구 · 테스트가 프로세스 준비 줄 · 파일 · 소켓 · 잠금이 서기를 기다릴 때 쓴다(C++ 의 `Test/Framework/TestWait.h` 와 같은 자리).
+#
+# 고정 초를 자고 "이제 됐겠지" 로 넘어가지 않는다. 통과는 조건이 서는 것이고, 시한은 멈춘 실행을 잡는 안전판이다(넘으면 거짓 — 부르는 쪽이 오류로 멈춘다).
+# ------------------------------------------------------------------------------
+#: 조건을 다시 보는 간격(초). 조건을 내는 쪽이 사건(파이프 줄 · Event)을 주면 그것을 기다리고, 이 함수는 사건이 없는 상태(파일 · 소켓 · 로그 줄)에 쓴다.
+POLL_SECONDS = 0.05
+
+
+def wait_until(condition: Callable[[], bool], timeout_seconds: float, *, stop: Callable[[], bool] | None = None, poll_seconds: float = POLL_SECONDS) -> bool:
+    """
+    @p condition 이 참이 되면 참. @p stop 이 참이 되거나(기다리는 대상이 먼저 끝났다) @p timeout_seconds 를 넘기면 거짓.
+    @p stop 은 조건보다 먼저 본다 — 대상이 끝난 뒤 마지막으로 남긴 것(로그 끝 줄)까지 조건으로 읽고 정한다.
+    """
+    deadline = time.monotonic() + timeout_seconds
+    while True:
+        stopped = stop is not None and stop()
+        if condition():
+            return True
+        if stopped or time.monotonic() >= deadline:
+            return False
+        time.sleep(poll_seconds)
+
+
+# ------------------------------------------------------------------------------
+# 자식 프로세스 하나를 돌리는 자리 — git · clang-format · 빌드 도구를 띄우는 스크립트가 이것을 쓴다.
+#
+# 모양을 하나로 두는 이유 둘:
+# - 디코딩 — `text=True` 만 주면 출력을 시스템 코드 페이지(cp949 · cp1252)로 읽는다. UTF-8 진단 · 한글 경로가 섞이면 도구가
+#   `UnicodeDecodeError` 로 죽거나(진단 대신 트레이스백) 글자가 깨진다. 여기서는 늘 UTF-8 · `errors="replace"` 다.
+# - 실패의 모양 — 실행 파일이 없으면(`FileNotFoundError`) · 시간이 넘으면(`TimeoutExpired`) 곳마다 다르게 죽었다. 여기서는 예외 대신
+#   `ProcessResult` 의 칸으로 돌려준다(부르는 쪽이 "못 띄웠다" 와 "띄웠는데 졌다" 를 가른다).
+# ------------------------------------------------------------------------------
 def kill_process_tree(process: subprocess.Popen[bytes]) -> None:
     """자식과 그 자손을 강제로 끝낸다(기다리지 않는다). Windows 는 taskkill /T, POSIX 는 자식이 그룹 머리(`start_new_session`)면 그룹 전체다."""
     if process.poll() is not None:
@@ -236,3 +275,94 @@ def _run_captured_with_deadline(list_argument: list[str], cwd: Path | None, envi
         process.wait()
         return ProcessResult(return_code=-1, stdout=_decode_text(out), stderr=f"{timeout_seconds} 초를 넘겼다", timed_out=True)
     return ProcessResult(return_code=process.returncode, stdout=_decode_text(out), stderr=_decode_text(err))
+
+
+# ------------------------------------------------------------------------------
+# 스크립트가 여러 파일 · 작업을 동시에 처리할 때 쓰는 한 자리. 워커 수 정책과 결과 차례가 스크립트마다 갈리지 않게 한다.
+#
+# 스레드(`map_in_threads`)가 기본이다. 자식 프로세스를 기다리는 일(clang-tidy · 구문 검사 · 셰이더 컴파일 · 테스트 실행)은 GIL 을 놓고 기다리고,
+# 파일 읽기와 정규식이 대부분인 일은 프로세스 기동 · 피클 비용이 이득을 넘는다(린트 전체를 파일마다 `ProcessPoolExecutor` 로 넘기면 5.3 s 가 9.4 s).
+# 예외는 파일마다 파이썬 정규식을 오래 돌리는 일이다. GIL 때문에 스레드로는 겹치지 않아 `flat_map_in_processes` 가 코어 수만큼의 덩어리로 넘긴다
+# (7.5 s → 2.25 s, 6 코어). 프로세스로 바꾸자고 하기 전에 같은 작업으로 재 볼 것.
+# ------------------------------------------------------------------------------
+# concurrent.futures · multiprocessing 은 풀을 띄우는 함수 안에서만 import 한다. 이 모듈을 머리에서 부르는 린트는 커밋 훅마다 풀 없이 끝나는데
+# 두 모듈 import 가 그 훅의 import 시간에서 가장 컸다(-X importtime).
+TItem = TypeVar("TItem")
+TResult = TypeVar("TResult")
+
+# 자식 프로세스를 띄우는 작업의 워커 상한. 그쪽이 코어를 쓰므로 코어 수를 넘지 않는다.
+MAX_PROCESS_WORKERS = 16
+
+
+def _get_process_worker_count(item_count: int | None = None) -> int:
+    """자식 프로세스를 띄우는 작업용 워커 수. 항목이 워커보다 적으면 그만큼만 띄운다."""
+    workers = min(MAX_PROCESS_WORKERS, os.cpu_count() or 4)
+    if item_count is not None:
+        workers = max(1, min(workers, item_count))
+    return workers
+
+
+def map_in_threads(function: Callable[[TItem], TResult], list_item: Iterable[TItem], workers: int) -> Iterator[TResult]:
+    """@p list_item 마다 @p function 을 스레드 @p workers 개로 돌려 결과를 입력 차례대로 내준다. 예외는 그 항목 차례에 그대로 올라온다.
+
+    중간에 그만 받아도(생성기를 닫아도) 이미 넣은 항목은 끝까지 돈다. 자식 프로세스를 반만 죽이는 것보다 낫다."""
+    import concurrent.futures
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        yield from pool.map(function, list_item)
+
+
+#: 프로세스 하나가 맡을 최소 항목 수. 이보다 적으면 그만큼 적게 띄우고, 한 개면 띄우지 않는다. 윈도우에서 프로세스를 띄우고
+#: 스크립트를 다시 import 하는 데 0.3 s 가량 들어, 셀프테스트처럼 파일 몇 개짜리 훑기가 그 값을 치르지 않게 한다.
+MIN_ITEMS_PER_PROCESS = 64
+
+
+def _run_chunk(worker: Callable[[TItem], Iterable[TResult]],
+               list_indexed_item: list[tuple[int, TItem]]) -> list[tuple[int, list[TResult]]]:
+    """자식 프로세스에서 덩어리 하나를 돈다. 순서를 되돌리려고 항목의 자리를 같이 돌려준다."""
+    return [(index, list(worker(item) or ())) for index, item in list_indexed_item]
+
+
+def _exit_with_parent() -> None:
+    """부모가 강제로 끝나면 이 자식도 끝낸다. 풀의 자식은 부모의 죽음을 모르고 파이프를 쥔 채 남는다."""
+    import multiprocessing
+    parent = multiprocessing.parent_process()
+    if parent is not None:
+        threading.Thread(target=lambda: (parent.join(), os._exit(1)), daemon=True).start()
+
+
+def flat_map_in_processes(
+    worker: Callable[[TItem], Iterable[TResult]],
+    items: Sequence[TItem],
+    *,
+    worker_count: int | None = None,
+) -> list[TResult]:
+    """
+    `items` 를 프로세스로 나눠 처리하고 각 결과(목록)를 항목 순서대로 이어 붙여 돌려준다.
+
+    파일마다 파이썬 정규식을 오래 돌리는 일(CPU)에 쓴다. 항목을 코어 수만큼의 덩어리로 나눠 넘기므로 프로세스 기동 · 피클은 그만큼만 든다(모듈 머리말 참고).
+
+    - `worker` 와 항목 · 결과는 피클할 수 있어야 한다: 모듈 최상위 함수(인자를 묶으려면 `functools.partial`)와 그 모듈의 타입.
+      스크립트로 직접 돌리는 파일의 함수라면 그 스크립트가 `if __name__ == "__main__":` 으로 진입점을 막아 두어야 한다(자식이
+      같은 파일을 다시 import 한다).
+    - 항목이 `MIN_ITEMS_PER_PROCESS` 의 두 배보다 적으면 프로세스를 띄우지 않고 이 프로세스에서 돈다.
+    """
+    list_item = list(items)
+    if worker_count is None:
+        worker_count = _get_process_worker_count(max(1, len(list_item) // MIN_ITEMS_PER_PROCESS))
+    if worker_count <= 1 or len(list_item) < 2 * MIN_ITEMS_PER_PROCESS:
+        return [result for item in list_item for result in (worker(item) or ())]
+
+    import concurrent.futures
+    list_chunk = [[(index, list_item[index]) for index in range(start, len(list_item), worker_count)] for start in range(worker_count)]
+    with concurrent.futures.ProcessPoolExecutor(max_workers=worker_count, initializer=_exit_with_parent) as pool:
+        list_indexed = [pair for chunk_result in pool.map(_run_chunk, [worker] * worker_count, list_chunk) for pair in chunk_result]
+    list_indexed.sort(key=lambda pair: pair[0])
+    return [result for _, list_result in list_indexed for result in list_result]
+
+
+def run_until_non_zero(worker: Callable[[TItem], int], items: Sequence[TItem], *, worker_count: int | None = None) -> int:
+    """`items` 를 동시에 처리하다 입력 차례로 처음 나온 0 아닌 결과를 돌려준다(전부 0 이면 0). 자식 프로세스를 띄우는 배치용이라 워커 수 기본값이 `_get_process_worker_count` 다."""
+    for result_code in map_in_threads(worker, items, worker_count if worker_count is not None else _get_process_worker_count(len(items))):
+        if result_code != 0:
+            return result_code
+    return ExitCode.PASSED

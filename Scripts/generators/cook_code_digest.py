@@ -9,7 +9,7 @@
 그쪽이 쿠킹본에 닿는 길은 설정 해시인 직렬화 형식 스냅숏(`CookReflectionDigest`: 타입 표 · 기본값 · 형식 판)이 맡습니다. 언리얼의 쿠커별 DDC 판 GUID · 커스텀 버전 자리입니다.
 지문은 내용 전부(주석 포함)입니다 — 주석만 고쳐도 그 쿠커는 다시 굽는데, 쿠커가 어떤 변경이 출력에 닿는지 판단하지 않는 쪽이 안전합니다.
 테스트(`is_test_path`)는 쿠커 출력에 닿지 않으므로 뺍니다. 줄 끝은 LF 로 맞춰 어느 체크아웃 · OS 에서나 같은 값입니다.
-파일마다의 내용 지문은 빌드 트리의 캐시(`--cache`)에서 (mtime, 크기)가 같으면 다시 읽지 않습니다(`file_digest_cache.py` — 쿠커끼리 겹치는 파일도 한 번).
+파일마다의 내용 지문은 빌드 트리의 캐시(`--cache`)에서 (mtime, 크기)가 같으면 다시 읽지 않습니다(`file_store.py` — 쿠커끼리 겹치는 파일도 한 번).
 
 임포터(`TextureImport` · `ModelImport` · `HeightfieldImport`)의 지문은 DDC 키에만 들어갑니다 — 어긋남 판정(`import.stamp`)은 그대로 사람이 올리는
 `kImporterVersion` 입니다. 텍스처 BC7 은 장당 수 분이라 소스를 고칠 때마다 모두 다시 임포트할 수 없고, DDC 는 어긋난 원본을 임포트하기 전에만 찾으므로
@@ -27,11 +27,11 @@ from typing import Sequence
 from common.config_file import read_json
 from common.project_paths import is_test_path
 from common.script_command import Command, ScriptContext  # noqa: E402
-from generators.file_digest_cache import FileDigestCache  # noqa: E402
+from common.file_store import FileDigestCache  # noqa: E402
 from generators.generator_output import GeneratorError, make_generated_header, write_generated_file  # noqa: E402
 from generators.vcpkg_manifest import read_manifest_ports  # noqa: E402
 from generators.vcpkg_status import read_installed_status  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 
 SOURCE_EXTENSIONS = (".h", ".hpp", ".cpp", ".inl", ".xxx")
 # 셰이더 바이트를 내는 도구 꾸러미 — DXC(DXIL · SPIR-V · GL)와 Tint(SPIR-V → WGSL, dawn[tint-tools]). 판이 바뀌면 셰이더 DDC · 쿠킹본이 낡는다.

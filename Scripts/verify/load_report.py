@@ -7,7 +7,7 @@ Scripts/verify/load_report.py
   <이름>.json           그 실행의 구간 기록(`<EndFrameStats file="…"/>`). `p50Ms` 칸이 있는 것만 구간으로 본다
   loadbot.report.json   온라인 부하 봇의 실행 하나(C++ `LoadBotReport`). 폴더 이름은 `online.<시나리오>` 이고 규모는 봇 수(`_botCount`)다
 
-보고의 칸 이름은 `Config/Dev/ScriptReadKeys.json`(`common/script_read_keys.py`)이다.
+보고의 칸 이름은 `Config/Dev/ScriptReadKeys.json`(`common/key_tables.py`)이다.
 """
 
 from __future__ import annotations
@@ -20,10 +20,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
-from common.content_roots import AUTOMATION, DEVELOPMENT, get_content_layout, load_domain_roles
-from common.golden_names import SCENARIO_SUFFIX
+from common.content_layout import AUTOMATION, DEVELOPMENT, SCENARIO_SUFFIX, get_content_layout, load_domain_roles
 from common.script_command import CommandError
-from common.script_read_keys import ScriptMember
+from common.key_tables import ScriptMember
 
 REPORT_NAME = "profile.report.json"
 ONLINE_REPORT_NAME = "loadbot.report.json"

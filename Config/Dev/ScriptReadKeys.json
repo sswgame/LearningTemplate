@@ -1,5 +1,5 @@
 {
-    "_comment": "C++ 와 파이썬이 JSON · XML 로 주고받는 칸 이름의 정본(테스트 보고는 AutomationReportKeys.json). `_keys` 는 C++ 가 손으로 쓰는 키다(configure 가 sw/config/ScriptReadKeys.gen.h 의 상수로 옮긴다). `_members` 는 리플렉션 직렬화가 멤버 이름 그대로 쓰는 칸이다. 선언 헤더마다 sw/config/ScriptReadMembers/<헤더 줄기>.gen.h 를 내고 `source` 의 .cpp 가 그것을 include 해, C++ 에서 멤버 이름을 바꾸면 그 .cpp 의 컴파일이 멈춘다. 파이썬은 Scripts/common/script_read_keys.py 로 읽는다.",
+    "_comment": "C++ 와 파이썬이 JSON · XML 로 주고받는 칸 이름의 정본(테스트 보고는 AutomationReportKeys.json). `_keys` 는 C++ 가 손으로 쓰는 키다(configure 가 sw/config/ScriptReadKeys.gen.h 의 상수로 옮긴다). `_members` 는 리플렉션 직렬화가 멤버 이름 그대로 쓰는 칸이다. 선언 헤더마다 sw/config/ScriptReadMembers/<헤더 줄기>.gen.h 를 내고 `source` 의 .cpp 가 그것을 include 해, C++ 에서 멤버 이름을 바꾸면 그 .cpp 의 컴파일이 멈춘다. 파이썬은 Scripts/common/key_tables.py 로 읽는다.",
     "_keys": {
         "StateLayoutKey": [
             "states",

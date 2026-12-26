@@ -9,7 +9,7 @@ import re
 import subprocess
 from typing import Any, Callable, Sequence
 
-from common.automation_report_keys import ReportKey, ReportKind, read_test_report
+from common.key_tables import ReportKey, ReportKind, read_test_report
 from common.host_platform import is_windows_host
 from common.project_paths import get_project_root
 from verify.verify_record import VerifyFailure, append_failures

@@ -23,10 +23,8 @@ from typing import Any
 
 # Scripts/ → sys.path (common 패키지 부트스트랩)
 from common.script_command import Command, ScriptContext, run_command  # noqa: E402
-from common.clang_format import ensure_clang_format
-from common.python_packages import install_python_packages
-from common.shared_file_update import lock_shared_file
-from common.toolchain_config import load_toolchain_config
+from common.tool_download import ensure_clang_format, install_python_packages, load_toolchain_config
+from common.file_store import lock_shared_file
 from common.project_constants import (
     DIR_BUILD_ENV,
     FILE_TOOLCHAIN_CONFIG,
@@ -39,7 +37,7 @@ from common.project_constants import (
 from common.project_paths import get_project_root, normalize_path
 from common.host_platform import host_machine, is_windows_host, HOST
 from environment_setup.tool_search import get_or_find_cached, is_vcpkg_root
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 from generators.generator_output import write_generated_file
 from generators.toolchain_cmake_variables import generate_toolchain_cmake
 from environment_setup.toolchain_detect import (

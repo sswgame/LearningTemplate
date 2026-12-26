@@ -11,7 +11,7 @@ P 가 주는 이름을 포인터 · 참조 · 함수 선언의 인자 · 반환�
 - H 가 `.x` · `->x` 로 부르는 이름이 그 클래스 몸통에 있다(다른 헤더의 함수가 돌려준 참조로 멤버를 부르는 꼴).
 - P 가 거쳐서 끌어오는 헤더의 이름을 H 가 쓰는데 H 의 다른 include 로는 닿지 않는다(전이 include 에 기댄다). pch 는 세지 않는다.
 
-뽑기(`collect_provided_names` · `collect_header_uses`)는 파일 하나의 글만 보고 JSON 으로 쓸 수 있는 사실을 낸다. 주는 이름은 `index_cache` 요약에 둔다.
+뽑기(`collect_provided_names` · `collect_header_uses`)는 파일 하나의 글만 보고 JSON 으로 쓸 수 있는 사실을 낸다. 주는 이름은 `repo_index` 요약에 둔다.
 판정(`_find_forward_declared_names` · `find_candidates`)은 그 사실과 include 그래프로 낸다.
 """
 

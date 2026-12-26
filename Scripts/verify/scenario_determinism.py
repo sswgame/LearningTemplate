@@ -12,10 +12,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Callable, Iterable, NamedTuple, Sequence
 
-from common.file_digest import file_sha256
-from common.time_limits import read_script_time_limit  # noqa: E402
+from common.file_store import file_sha256
+from common.key_tables import read_script_time_limit  # noqa: E402
 
-#: 묶음 하나(단계 둘까지)의 시한 — 단일 시나리오 프로세스 시한(`time_limits.get_chain_kill_seconds( 1 )`)의 두 배에 기동 여유(그보다 긴지는 생성기 time_limits 가 본다).
+#: 묶음 하나(단계 둘까지)의 시한 — 단일 시나리오 프로세스 시한(`key_tables.get_chain_kill_seconds( 1 )`)의 두 배에 기동 여유(그보다 긴지는 생성기 time_limits 가 본다).
 SEQUENCE_TIMEOUT_SECONDS = int(read_script_time_limit("_sequenceCtestSeconds"))
 IMAGE_SUFFIXES = frozenset({".ppm", ".png"})
 
@@ -81,8 +81,8 @@ def _describe_differences(list_run: Iterable[tuple[str, dict[str, str]]]) -> lis
 
 
 def make_sequence_command(chain_command: Sequence[str], list_stage: Sequence[str], backend: str, report: Path, log_file: Path) -> list[str]:
-    """체인 명령을 단계 묶음 하나로(`app_arguments.make_stage_run_command`). `<Launch>` 값은 App 이 첫 시나리오에서 읽는다."""
-    from common.app_arguments import make_stage_run_command
+    """체인 명령을 단계 묶음 하나로(`app_run.make_stage_run_command`). `<Launch>` 값은 App 이 첫 시나리오에서 읽는다."""
+    from common.app_run import make_stage_run_command
     return make_stage_run_command(chain_command, list_stage, backend, report=report, log_file=log_file)
 
 

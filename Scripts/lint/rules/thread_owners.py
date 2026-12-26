@@ -23,7 +23,7 @@ from typing import Mapping
 from common.project_constants import CPP_PAIR_SUFFIXES
 from common.project_paths import SOURCE_ROOT
 from lint.lint_rule import RulePart, SourceFile
-from lint.lint_scope import LintScope
+from common.repo_index import LintScope
 from lint.rule_tables import ExceptionTable
 
 THREAD_SHAPE = re.compile(r"\bstd::thread\b(?!\s*::)|\bstd::jthread\b|\bstd::async\s*\(|\bCreateThread\s*\(|\b_beginthreadex\s*\(|\bpthread_create\s*\(")

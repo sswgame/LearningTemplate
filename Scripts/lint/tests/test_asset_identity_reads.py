@@ -24,7 +24,7 @@ from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E4
 from common.project_constants import DIR_CACHE, DIR_STATE  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from lint.lint import list_blob_reads  # noqa: E402
-from lint.lint_scope import LintScope, clear_read_cache  # noqa: E402
+from common.repo_index import LintScope, clear_read_cache  # noqa: E402
 from lint.rule_tables import TABLE_FOLDER  # noqa: E402
 
 MOVED_GUID = "0123456789abcdef0011223344556677"

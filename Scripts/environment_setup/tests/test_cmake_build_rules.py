@@ -38,9 +38,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import project_constants  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from common.cmake_build import find_cmake  # noqa: E402
+from common.script_command import find_cmake  # noqa: E402
 from common.run_process import run_process  # noqa: E402
-from common.cook_contract_config import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
+from common.key_tables import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
 from generators import source_scan  # noqa: E402
 from generators.project_constants_cmake import generate_cmake_constants  # noqa: E402
 from generators.cook_contract_header import generate_cook_contract  # noqa: E402

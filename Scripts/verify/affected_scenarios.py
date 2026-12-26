@@ -26,16 +26,16 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Mapping, Sequence
 from assets import asset_guid  # noqa: E402
-from common import compile_database, golden_names  # noqa: E402
-from common.compile_database import INCLUDE_CACHE_RACY_NS, INCLUDE_INDEX_CACHE_DIR, QUOTED_INCLUDE  # noqa: E402
+from common import content_layout, include_graph  # noqa: E402
+from common.include_graph import INCLUDE_CACHE_RACY_NS, INCLUDE_INDEX_CACHE_DIR, QUOTED_INCLUDE  # noqa: E402
 from common.config_file import read_json  # noqa: E402
 from common.cpp_text import DEV_STEP, DEV_WATCH, find_dev_registrations, find_reflected_dev_entries  # noqa: E402
 from common.git import get_main_working_tree  # noqa: E402
 
-from common.golden_names import SCENARIO_SUFFIX, SCENARIO_WATCH_USE  # noqa: E402
+from common.content_layout import SCENARIO_SUFFIX, SCENARIO_WATCH_USE  # noqa: E402
 from common.project_constants import CPP_TEXT_SUFFIXES  # noqa: E402
 from common.project_paths import is_test_path  # noqa: E402
-from common.shared_file_update import replace_text_atomically  # noqa: E402
+from common.file_store import replace_text_atomically  # noqa: E402
 from assets.asset_guid import (META_EXTENSION, ImportedFolder, find_asset_id, iterate_imported_sources, make_import_source_id,  # noqa: E402
                                make_source_disk_path, parse_meta)
 
@@ -55,7 +55,7 @@ USE_PATTERNS = ((DEV_WATCH, SCENARIO_WATCH_USE), (DEV_STEP, STEP_USE), ("log", L
 SHADER_SUFFIXES = (".hlsl", ".hlsli")
 #: 글에서 낱말을 뽑는 코드(`extract_tokens` 와 그것이 쓰는 메타 읽기 · 정규식)가 있는 파일. 내용이 낱말 캐시의 지문에 든다. 메타 칸 이름은 `ScriptMember.<형식>.<칸>` 의
 #: 철자가 곧 값이라 바뀌면 asset_guid.py 도 바뀐다.
-TOKEN_CODE_FILES = tuple(Path(file) for file in (__file__, asset_guid.__file__, compile_database.__file__, golden_names.__file__))
+TOKEN_CODE_FILES = tuple(Path(file) for file in (__file__, asset_guid.__file__, include_graph.__file__, content_layout.__file__))
 
 
 @dataclass(frozen=True)

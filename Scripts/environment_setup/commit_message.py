@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 
 LABELS = ("원인", "조치", "결과", "같은 결함")
 # 같은 결함 단락은 검색한 수를 적는다(`3 곳`, 없으면 `0 곳`) — 기능 · 문서처럼 결함이 아닌 일은 `해당 없음`. 맺음말로 얼버무리지 못하게 한다(Integration.md 19행, 사용자 2026-12-12).

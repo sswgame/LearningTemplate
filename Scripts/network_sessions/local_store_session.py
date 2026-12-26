@@ -15,7 +15,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 from common.project_constants import ENV_SW_USER_DATA_ROOT
 from common.script_command import Command, ScriptContext
 from network_sessions.network_test_items import CtestItem

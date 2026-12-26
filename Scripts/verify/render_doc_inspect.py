@@ -30,11 +30,10 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from common.exit_code import ExitCode
+from common.run_process import ExitCode, run_process
 from common.host_platform import is_windows_host
-from common.run_process import run_process
 from common.script_command import Command, CommandError, ScriptContext
-from common.toolchain_config import load_search_paths
+from common.tool_download import load_search_paths
 
 REQUEST_VARIABLE = "SW_RENDERDOC_REQUEST"   # 요청 JSON 경로. qrenderdoc 이 위치 인자를 캡처 파일로 먹어 스크립트 인자를 넘길 자리가 없다
 CAPTURE_GLOB = "capture_frame*.rdc"       # RenderDocCapture::makeCaptureFilePathTemplate 의 `capture` 뒤에 RenderDoc 이 `_frame<N>.rdc` 를 붙인다

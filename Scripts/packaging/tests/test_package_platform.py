@@ -20,12 +20,11 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode, ProcessResult  # noqa: E402
 from common.git import read_head_commit  # noqa: E402
 from common.host_platform import HOST  # noqa: E402
 from common.project_constants import GAME_NAME  # noqa: E402
 from common.project_paths import BIN_MODULE_FOLDER, BIN_THIRD_PARTY_FOLDER, get_project_root  # noqa: E402
-from common.run_process import ProcessResult  # noqa: E402
 from packaging import build_package  # noqa: E402
 from packaging.build_package import (  # noqa: E402
     ANDROID_PLATFORM, DESKTOP_PLATFORM, MAP_TARGET_EXECUTABLE, WEB_PLATFORM, PackageCommand, PackageError, PackageRequest,

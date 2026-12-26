@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from assets.asset_guid import make_meta_text, make_output_guid, parse_meta  # noqa: E402
-from common.script_read_keys import ScriptMember  # noqa: E402
+from common.key_tables import ScriptMember  # noqa: E402
 from assets import make_sky_hdri_prefabs as sky  # noqa: E402
 
 

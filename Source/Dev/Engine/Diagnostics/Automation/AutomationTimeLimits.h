@@ -66,7 +66,7 @@ namespace sw
         static constexpr uint32 kMaxFinishWaitFrames = TimeLimitConfig::kMaxFinishWaitFrames;
         /**
          * @brief 체인(`-scenario=a,b,c`)의 단계 하나가 프로세스 시한에 더하는 몫(초)입니다. 에디터 체인(125 단계, Debug)은 혼자 돌아도 2 분 남짓이다.
-         * @details 체인 시한 식(단계 수 × 이 몫 + `kProcessKillSeconds`)은 파이썬 `common/time_limits.get_chain_kill_seconds` 한 곳에 둔다(스크립트 시한 검사가 쓴다).
+         * @details 체인 시한 식(단계 수 × 이 몫 + `kProcessKillSeconds`)은 파이썬 `common/key_tables.get_chain_kill_seconds` 한 곳에 둔다(스크립트 시한 검사가 쓴다).
          *          C++ 에는 그 식을 부르는 곳이 static_assert 뿐이었고, 그 관계는 아래 assert 가 이미 지킨다(프로세스 시한 > 시계 보류 > 감시 + 유예).
          */
         static constexpr uint32 kChainStageSeconds = TimeLimitConfig::kChainStageSeconds;

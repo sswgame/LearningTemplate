@@ -1,4 +1,4 @@
-# 타깃 경계 표 — 읽는 곳은 린트 `layers` 의 `targets` 갈래(Scripts/common/target_rules.py). `Source/` 가 모든 타깃의 include 루트라, 폴더 층 표(EngineLayers · EditorLayers)가 보지 못하는 타깃 사이 include 는
+# 타깃 경계 표 — 읽는 곳은 린트 `layers` 의 `targets` 갈래(Scripts/common/layer_rules.py). `Source/` 가 모든 타깃의 include 루트라, 폴더 층 표(EngineLayers · EditorLayers)가 보지 못하는 타깃 사이 include 는
 # 헤더만 쓰면 컴파일 · 링크가 된다. 그래서 타깃마다 "보면 안 되는 경로" 를 적고, 린트가 include 그래프를 끝까지 따라가 거기 닿는 파일을 막는다.
 # 언리얼 Build.cs 가 선언한 모듈 폴더만 include 경로에 싣는 것과 같은 자리다(기억).
 #

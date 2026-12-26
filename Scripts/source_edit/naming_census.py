@@ -23,8 +23,8 @@ from pathlib import Path
 from typing import Iterable
 
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
-from lint.lint_scope import make_whole_scope
+from common.run_process import ExitCode
+from common.repo_index import make_whole_scope
 from lint.name_collection import DECLARATION_KINDS, is_external_name, iterate_names, split_lower_words, split_words
 from lint.rule_tables import read_rule_table
 

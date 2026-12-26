@@ -7,7 +7,7 @@ Scripts/lint/rules/module_dependency.py
 직접 의존 목록에 있는지 본다(`ModuleShadowCopy` 의 `ModuleImportsButDoes`). 직접 include 한 헤더의 모듈은 그 DLL 이 곧 import 하는 모듈이라, 직접 목록에 없으면 로드 때에야 진다.
 이 규칙은 타깃 경계와 같은 함수(`collect_header_owners`)로 직접 include 줄만 직접 의존 목록에 대조한다.
 직접 목록인 까닭: 의존 `A` 가 의존하는 `B` 의 헤더를 직접 include 해 쓰면 `A` 를 거치지 않고 `B` 를 import 하므로, 전이 폐쇄 안이어도 `_listDependency` 에 `B` 를 적어야 한다.
-매니페스트(`*.module.json`)가 바뀌면 다른 파일의 판정도 바뀌므로 저장소 전체를 다시 본다. 매니페스트는 색인(`index_cache`)에서 읽어 커밋 훅이 스테이지 밖 파일을 열지 않는다.
+매니페스트(`*.module.json`)가 바뀌면 다른 파일의 판정도 바뀌므로 저장소 전체를 다시 본다. 매니페스트는 색인(`repo_index`)에서 읽어 커밋 훅이 스테이지 밖 파일을 열지 않는다.
 
   py -3 -m Scripts lint module-dependency [--self-check]
 """
@@ -17,15 +17,14 @@ from __future__ import annotations
 import json
 from typing import Mapping, Sequence
 
-from common.compile_database import QUOTED_INCLUDE
+from common.include_graph import QUOTED_INCLUDE
 from common.cpp_text import get_line_of
 from common.module_manifest import MANIFEST_SUFFIX, ModuleManifest
 from common.project_constants import CPP_LAYERED_SUFFIXES
 from common.project_paths import SOURCE_ROOT
-from common.target_rules import MODULE_KINDS, collect_header_owners, extract_manifest, make_manifest
-from lint.index_cache import open_facts
+from common.layer_rules import MODULE_KINDS, collect_header_owners, extract_manifest, make_manifest
+from common.repo_index import LintScope, list_repo_files, make_whole_scope, open_facts
 from lint.lint_rule import LintRule, SourceFile
-from lint.lint_scope import LintScope, list_repo_files, make_whole_scope
 
 
 def find_includes(text: str) -> list[list]:

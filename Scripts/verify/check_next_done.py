@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Iterable
 
 from common.script_command import Command, CommandError, ScriptContext
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 from common.git import run_git, run_git_or_raise
 from common.project_constants import NEXT_DOCUMENT, PUSHED_BASE
 

@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Callable
 
 from common.script_command import Command, CommandError, ScriptContext  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 
 # numpy 는 common 뒤에 — common 이 `setup --install` 이 깐 패키지 폴더를 sys.path 에 올린다
 import numpy as np  # noqa: E402

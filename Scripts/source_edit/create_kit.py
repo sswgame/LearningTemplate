@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 from common.project_paths import UNIT_TEST_ROOT, find_module_path
 from common.project_constants import GAME_NAME
 from source_edit import create_online_kit as online_kit

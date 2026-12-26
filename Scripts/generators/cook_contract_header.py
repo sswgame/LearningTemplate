@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from common.cook_contract_config import CookContractConfig, COOK_CONTRACT_CONFIG_RELATIVE, LIST_BUILD_TARGET
+from common.key_tables import CookContractConfig, COOK_CONTRACT_CONFIG_RELATIVE, LIST_BUILD_TARGET
 from generators.generator_output import CodeGenerator, GeneratorError, make_generated_cmake_banner, make_generated_header, write_generated_file
 from common.project_paths import get_project_root
 

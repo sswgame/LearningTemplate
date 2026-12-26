@@ -10,7 +10,7 @@ Scripts/generators/asset_reference_field_list.py
   저장소에서 지운 게임(`Source/Game/Samples/<폴더>` 없음)의 줄은 아무 구성도 다시 짓지 않으므로 여기서 뺀다.
 - 낡음은 `App --check-asset-refs` 가 리플렉션과 표를 대조해 잡는다. 내용이 같으면 쓰지 않는다.
 - 칸을 일부만 짓는 구성(서버 · Client · 정적)은 `--add-only` 로 있던 줄에 더하기만 한다(서버만 지은 새 체크아웃도 표가 있고, 다른 구성이 쓴 칸은 지우지 않는다).
-- 여러 빌드 폴더가 동시에 갱신한다(구성 · 게임마다). 읽기 → 합치기 → 쓰기를 프로세스 사이 잠금 하나로 묶고 원자 교체로 쓴다(`common.shared_file_update`) —
+- 여러 빌드 폴더가 동시에 갱신한다(구성 · 게임마다). 읽기 → 합치기 → 쓰기를 프로세스 사이 잠금 하나로 묶고 원자 교체로 쓴다(`common.file_store`) —
   예전에는 둘이 같은 옛 표를 읽고 차례로 덮어 앞 빌드의 주인 줄을 잃었다. 회귀 검사: `Scripts/generators/tests/test_asset_reference_field_list.py`(CTest `Scripts.AssetReferenceFieldList`).
 """
 
@@ -22,10 +22,10 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 from common.project_constants import DIR_SOURCE_GAMES  # noqa: E402
-from common.script_read_keys import GeneratedFileKey  # noqa: E402
-from common.shared_file_update import update_shared_text_file  # noqa: E402
+from common.key_tables import GeneratedFileKey  # noqa: E402
+from common.file_store import update_shared_text_file  # noqa: E402
 
 
 GAME_OWNER_PREFIX = "game:"   # 게임 주인 `game:<폴더>`(CMake CONTENT_OWNER)

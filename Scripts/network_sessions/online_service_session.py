@@ -42,14 +42,13 @@ from pathlib import Path
 
 from common.config_file import require_config_copy
 from common.script_command import Command, ScriptContext
-from common import app_arguments
-from common.exit_code import ExitCode
-from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS
+from common import app_run
+from common.run_process import ExitCode
+from common.app_run import SERVER_ON_SHARED_HOST_LOG_IDS, free_port
 from common.project_paths import get_project_root
-from common.script_read_keys import ScriptMember
+from common.key_tables import ScriptMember
 from network_sessions.process_session import (DEFAULT_PRESET, HUB_SERVER_CONFIG, MATCH_MINIGAME, PAIR_SCENARIO_FOLDER, SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS, ChildProcess,
                                               MultiProcessSession, finish_session)
-from common.http_server import free_port
 from network_sessions.network_test_items import CtestItem
 from network_sessions.resp_cache_server import RESPCacheServer
 
@@ -152,7 +151,7 @@ def _start_server(group: MultiProcessSession, server_exe: Path, server_config: s
                   server_fields: Mapping[str, object] | None = None, environment: Mapping[str, str] | None = None, edit_kits: Callable[[dict], None] | None = None) -> tuple[ChildProcess, int] | None:
     copied, service_port = write_server_config(group.out_dir, (get_project_root() / server_config).resolve(), extra_accounts, request_burst, server_kind,
                                                store, cache, server_fields, edit_kits)
-    server = group.start("server", [server_exe, app_arguments.option("server-config", copied), *extra], environment=environment)
+    server = group.start("server", [server_exe, app_run.option("server-config", copied), *extra], environment=environment)
     if not server.wait_for_log("OnlineServerRuntime.OnlineServicesListeningPort", SESSION_EVENT_SECONDS):
         group.fail(f"the server never opened its service port (log: {server.log})")
         return None
@@ -195,7 +194,7 @@ def _run_login_to_leaderboard(argument: argparse.Namespace, item: CtestItem, out
             store_field = ScriptMember.ServerStoreEntry
             store = {store_field._driver: "sqlite", store_field._connection: database.as_posix()}
             cache = cache_server.make_config_entry("online")
-        started = _start_server(group, list_exe[0], argument.server_config, app_arguments.variable("gv_firstMinigame", MATCH_MINIGAME), store=store, cache=cache)
+        started = _start_server(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", MATCH_MINIGAME), store=store, cache=cache)
         if started is None:
             return int(ExitCode.FAILURE)
         server, service_port = started
@@ -302,7 +301,7 @@ def _run_room(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config, app_arguments.variable("gv_firstMinigame", MATCH_MINIGAME))
+        started = _start_server(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", MATCH_MINIGAME))
         if started is None:
             return int(ExitCode.FAILURE)
         server, service_port = started
@@ -387,7 +386,7 @@ def _run_raid(argument: argparse.Namespace) -> int:
 
 def _run_raid_coop(argument: argparse.Namespace) -> int:
     # 감독의 적을 끈다 — 보스와 실행기가 세운 졸개뿐이라 이름과 수가 정해진다.
-    return _run_raid_pair(argument, _RAID_COOP_ITEM, _RAID_COOP_SCENARIOS, (app_arguments.variable("gv_shooterNoEnemies", 1),), (False, False), _relay_raid_fight,
+    return _run_raid_pair(argument, _RAID_COOP_ITEM, _RAID_COOP_SCENARIOS, (app_run.variable("gv_shooterNoEnemies", 1),), (False, False), _relay_raid_fight,
                           "two players see the same boss health -> the enemies one of them kills are gone for both, no unexpected errors or warnings")
 
 
@@ -398,7 +397,7 @@ def _run_raid_pair(argument: argparse.Namespace, item: CtestItem, scenarios: tup
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config, app_arguments.variable("gv_firstMinigame", _RAID_MINIGAME), *server_arguments, server_kind=_RAID_SERVER_KIND)
+        started = _start_server(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", _RAID_MINIGAME), *server_arguments, server_kind=_RAID_SERVER_KIND)
         if started is None:
             return int(ExitCode.FAILURE)
         server, service_port = started
@@ -417,7 +416,7 @@ def _run_stranger_road(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config, app_arguments.variable("gv_firstMinigame", _STRANGER_MINIGAME), server_kind=_STRANGER_SERVER_KIND)
+        started = _start_server(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", _STRANGER_MINIGAME), server_kind=_STRANGER_SERVER_KIND)
         if started is None:
             return int(ExitCode.FAILURE)
         server, service_port = started
@@ -603,7 +602,7 @@ def _run_server_exit(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config, app_arguments.variable("gv_firstMinigame", MATCH_MINIGAME),
+        started = _start_server(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", MATCH_MINIGAME),
                                 server_fields={field._adminChannelPort: admin_port, field._drainWait: _SERVER_EXIT_WAIT_SECONDS}, environment={_ADMIN_TOKEN_ENVIRONMENT: token})
         if started is None:
             return int(ExitCode.FAILURE)
@@ -656,7 +655,7 @@ def _run_admin_live(argument: argparse.Namespace) -> int:
         for client in list_client:
             client.wait(SESSION_SCENARIO_SECONDS)
         server.send_if_running("liveops.openevent channel_bonus 30")
-        editor = group.start_scenario("editor", list_exe[1], _ADMIN_SCENARIO, stdin=True, arguments=(app_arguments.flag("EnableEditor"),))
+        editor = group.start_scenario("editor", list_exe[1], _ADMIN_SCENARIO, stdin=True, arguments=(app_run.flag("EnableEditor"),))
         list_client.append(editor)
         if editor.wait_for_log("Admin.PanelOpened", SESSION_SCENARIO_SECONDS):
             editor.send_if_running(f"admin.connect 127.0.0.1:{admin_port} {_ADMIN_ACCOUNT} {password}")

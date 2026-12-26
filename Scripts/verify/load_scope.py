@@ -23,9 +23,9 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
-from common.app_arguments import read_value
+from common.app_run import read_value
 from common.git import get_main_working_tree
-from common.golden_names import find_golden_scenario
+from common.content_layout import find_golden_scenario
 from common.project_paths import get_build_dir
 from common.verify_config import read_verify_number
 from verify.changed_tests import LOAD_LABEL, CtestItem

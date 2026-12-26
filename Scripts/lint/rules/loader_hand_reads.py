@@ -27,7 +27,7 @@ from common.cpp_text import get_line_of
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT
 from lint.lint_rule import RulePart, SourceFile
-from lint.lint_scope import LintScope
+from common.repo_index import LintScope
 
 PROCESSING_PARTS = frozenset({"Serialization", "Editor"})   # 문서를 가공하는 코드의 폴더 마디
 PROCESSING_ROOTS = ("Source/Dev/Tools/",)

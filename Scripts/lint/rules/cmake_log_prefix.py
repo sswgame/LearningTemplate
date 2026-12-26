@@ -13,7 +13,7 @@ from typing import Mapping
 
 from common.cpp_text import get_line_of
 from lint.lint_rule import LintRule, SourceFile
-from lint.lint_scope import LintScope
+from common.repo_index import LintScope
 from lint.name_collection import is_cmake_path
 
 # CHECK_PASS · CHECK_FAIL 은 CHECK_START 줄에 이어 붙어 접두어가 없다.

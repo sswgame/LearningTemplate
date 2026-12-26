@@ -1,24 +1,27 @@
 """
-App 명령줄 인자 만들기(`app_arguments.py`) 회귀 검사 — 인자 표에 없는 인자 · 값 없는 인자를 거절하고, 체인 명령에서 빼고 읽는다.
+App 을 띄우고 결과를 읽는 자리(`common/app_run.py`)의 회귀 검사.
 
-실행: python -X utf8 Scripts/common/tests/test_app_arguments.py (CTest `Scripts.AppArguments`). 저장소의 인자 표를 읽는다.
+실행: python -X utf8 Scripts/common/tests/test_app_run.py (CTest `Scripts.AppRun`). 저장소의 인자 표를 읽고 App · 소켓은 띄우지 않는다.
 """
 
 from __future__ import annotations
 
+import io
 import sys
+import tempfile
 import unittest
+from email.message import Message
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.app_arguments import (  # noqa: E402
-    AppArgumentError, flag, make_stage_run_command, option, parse_argument_lines, read_argument_table, read_chain_stages, read_dash, read_global_variable_names,
-    read_shipping_rejected_arguments, read_value, replace_value, variable, without,
-)
-from common.cook_contract_config import CookContractConfig  # noqa: E402
+from common.app_run import (MAX_REQUEST_BODY_BYTES, AppArgumentError, flag, make_stage_run_command, option, parse_argument_lines,  # noqa: E402
+                            read_argument_table, read_chain_stages, read_dash, read_global_variable_names, read_json_object, read_request_body,
+                            read_shipping_rejected_arguments, read_stage_report, read_value, replace_value, variable, without)
+from common.key_tables import CookContractConfig  # noqa: E402
 
 
+# App 명령줄 인자 만들기(`app_run.py`) 회귀 검사 — 인자 표에 없는 인자 · 값 없는 인자를 거절하고, 체인 명령에서 빼고 읽는다.
 class AppArgumentsTest(unittest.TestCase):
     def test_arguments(self) -> None:
         assert read_argument_table()['scenario'] is True and read_argument_table()['unattended'] is False
@@ -78,6 +81,57 @@ class AppArgumentsTest(unittest.TestCase):
         assert read_value(every_backend, 'scenario-backends') == 'all' and every_backend.count('-scenario-backends=all') == 1, '백엔드를 주지 않으면 체인의 백엔드 목록 그대로'
         assert read_value(every_backend, 'scenario-backend-split-offset') is None and read_value(every_backend, 'shader-request-log') is None, every_backend
         assert read_value(every_backend, 'log-file') is None and read_value(every_backend, 'scenario') == 'a,c', every_backend
+
+
+# stage_report 의 회귀 검사: 단계 보고 자리의 파일이 UTF-8 이 아니거나(크래시한 자식이 남긴 조각) 깨진 JSON 이면 보고 없음(None)으로 읽고 트레이스백으로 죽지 않는다.
+class StageReportTest(unittest.TestCase):
+    def test_unreadable_report_reads_as_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "report.json"
+            for data in (b"\xff\xfe{\x00", b'{"name": ', b"[1, 2]"):
+                with self.subTest(data=data):
+                    path.write_bytes(data)
+                    self.assertIsNone(read_json_object(path))
+                    self.assertIsNone(read_stage_report(path))
+            self.assertIsNone(read_json_object(Path(folder) / "none.json"))
+            path.write_text('{"kind": "Other"}', encoding="utf-8")
+            self.assertEqual(read_json_object(path), {"kind": "Other"})
+
+
+# http_server 의 회귀 검사: 본문 읽기가 `Content-Length` 를 10 진 숫자 · 상한 안으로만 받는다. 음수(`-1` 은 연결이 닫힐 때까지 읽기) · 숫자 아닌 값 · 상한 넘는 값은
+# 읽지 않고 400 · 413 을 보낸다.
+class FakeHandler:
+    """`read_request_body` 가 쓰는 칸만 가진 처리기."""
+
+    def __init__(self, length: str | None, body: bytes = b"") -> None:
+        self.headers = Message()
+        if length is not None:
+            self.headers["Content-Length"] = length
+        self.rfile = io.BytesIO(body)
+        self.close_connection = False
+        self.list_error: list[int] = []
+
+    def send_error(self, code: int) -> None:
+        self.list_error.append(code)
+
+
+class HttpServerTest(unittest.TestCase):
+    def test_body_length_is_checked_before_reading(self) -> None:
+        self.assertEqual(read_request_body(FakeHandler("3", b"abcdef")), b"abc")
+        self.assertEqual(read_request_body(FakeHandler(None, b"abc")), b"")
+        for length, code in (("-1", 400), ("1_0", 400), ("x", 400), ("", 400), (str(MAX_REQUEST_BODY_BYTES + 1), 413)):
+            with self.subTest(length=length):
+                handler = FakeHandler(length, b"abc")
+                self.assertIsNone(read_request_body(handler))
+                self.assertEqual(handler.list_error, [code])
+                self.assertTrue(handler.close_connection)
+                self.assertEqual(handler.rfile.tell(), 0)
+
+    def test_caller_sets_the_body_limit(self) -> None:
+        self.assertEqual(read_request_body(FakeHandler("3", b"abc"), max_bytes=3), b"abc")
+        handler = FakeHandler("4", b"abcd")
+        self.assertIsNone(read_request_body(handler, max_bytes=3))
+        self.assertEqual(handler.list_error, [413])
 
 
 if __name__ == "__main__":

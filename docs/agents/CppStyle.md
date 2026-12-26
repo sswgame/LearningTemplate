@@ -193,7 +193,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 컨테이너 · 핸들 · 메모리 | `Core/Container/`(`pair` 포함) · `unique_ptr` · `shared_ptr` · `weak_ptr` · 바이트는 `Memory::copy` · `move` · `set` · `compare` · `SlotHandleTable` · `GameObjectHandle` · `IdentityToken::make` · `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. 여러 스레드가 동시에 만지는 고정 버퍼는 C 배열(`Core/Container/array.h`) | `std::` 컨테이너 · `std::pair` · `std::` 스마트 포인터 · `memcpy` · `memmove` · `memset` · `memcmp` · `malloc` · `calloc` · `realloc` · `_aligned_malloc` · `aligned_alloc` · `posix_memalign` · 맨 `new` |
 | 진단 · 설정 · 입력 · GPU | 프레임별 `SW_PROFILE_*`, 누적 `DevCounter`(런타임 클래스에 카운터 필드 + getter 금지) · `ConfigSubsystem::getConfig<T>` · `SW_GLOBAL_VARIABLE` · `LocalizationSubsystem` · `InputSubsystem` 액션 · `SW_GPU_PRINT` · `SW_GPU_ASSERT` · `ScopedGPUPass` · `dispatchThreads` · `RHIMeshVertexStreams` · `VertexInput` | |
 
-린트 예외는 `rule_tables.py` 의 `ExceptionTable` · `Baseline`, 스크립트의 App 인자는 `app_arguments.py` 에 둔다.
+린트 예외는 `rule_tables.py` 의 `ExceptionTable` · `Baseline`, 스크립트의 App 인자는 `app_run.py` 에 둔다.
 
 ### 들이지 않는 것
 

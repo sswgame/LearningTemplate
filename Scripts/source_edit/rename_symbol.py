@@ -53,12 +53,11 @@ from typing import Sequence
 
 from common.config_file import read_json, require_table
 from common.script_command import Command, CommandError, ScriptContext
-from common.exit_code import ExitCode
+from common.run_process import ExitCode, map_in_threads
 from common.project_constants import SHADER_SOURCE_EXTENSIONS
 from common.project_paths import CODE_ROOTS
 from common.git import move_tracked_file
 from common.module_manifest import MANIFEST_SUFFIX
-from common.parallel import map_in_threads
 from source_edit.rename_scan import (
     BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, dump_naming_table, is_rename_table, list_tracked_text, read_text, rewrite_rename_target,
     write_naming_table, write_text,

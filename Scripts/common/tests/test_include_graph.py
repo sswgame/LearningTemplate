@@ -1,7 +1,7 @@
 """
-compile_database 의 회귀 검사 — 역 포함 표 캐시, 갈라진 커밋 기준의 바뀐 파일, 워크트리 명령 고쳐 쓰기, 다른 플랫폼 폴더.
+컴파일 DB 와 include 관계(`common/include_graph.py`)의 회귀 검사.
 
-실행: python -X utf8 Scripts/common/tests/test_compile_database.py. 임시 폴더만 쓴다.
+실행: python -X utf8 Scripts/common/tests/test_include_graph.py (CTest `Scripts.IncludeGraph`). 임시 폴더만 쓴다.
 """
 
 from __future__ import annotations
@@ -16,11 +16,14 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.compile_database import (BUILT_CXX_FOLDERS, added_files, changed_files, expand_unity_entries, find_missing_forced_headers, make_include_index,  # noqa: E402
-                                     read_other_platform_folders, rewrite_command)
+from common.file_store import file_sha256, to_cache_key  # noqa: E402
+from common.fixture_files import write_fixture_file as write  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
+from common.include_graph import (BUILT_CXX_FOLDERS, IncludeClosure, added_files, changed_files, expand_unity_entries,  # noqa: E402
+                                  find_missing_forced_headers, make_include_index, read_other_platform_folders, rewrite_command)
 
 
+# compile_database 의 회귀 검사 — 역 포함 표 캐시, 갈라진 커밋 기준의 바뀐 파일, 워크트리 명령 고쳐 쓰기, 다른 플랫폼 폴더.
 def _write(path: Path, text: str = "") -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
@@ -45,7 +48,7 @@ class IncludeIndexCacheTest(unittest.TestCase):
             source.write_text('#include "B.h"\n', encoding="utf-8")
             os.utime(source, ns=(old_ns, old_ns))
             self.assertEqual(make_include_index(root, cache_folder).get_including_files("A.h"), [source])
-            with mock.patch("common.compile_database.INCLUDE_CACHE_FORMAT", "test-next"):   # 꼴이 바뀌면 옛 목록을 믿지 않는다
+            with mock.patch("common.include_graph.INCLUDE_CACHE_FORMAT", "test-next"):   # 꼴이 바뀌면 옛 목록을 믿지 않는다
                 self.assertEqual(make_include_index(root, cache_folder).get_including_files("B.h"), [source])
             os.utime(source, ns=(old_ns + 1_000_000_000, old_ns + 1_000_000_000))
             index = make_include_index(root, cache_folder)
@@ -147,6 +150,43 @@ class ExpandUnityTest(unittest.TestCase):
             unity.unlink()
             with self.assertRaisesRegex(RuntimeError, "unity_0_cxx.cxx"):
                 expand_unity_entries(list_entry)
+
+
+# include_closure 의 회귀 검사: 찾는 차례(따옴표 · 꺾쇠), 전이 닫힘, 강제 포함, 매크로 포함, 내용 해시.
+def _key(path: Path) -> str:
+    return to_cache_key(str(path))
+
+
+class IncludeClosureTest(unittest.TestCase):
+    def test_follows_nested_includes_in_search_order(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            include = root / "include"
+            source = write(root / "src/a.cpp", '#include "local.h"\n#include <shared.h>\n#include <system_only>\n')
+            local = write(root / "src/local.h", '#  include "deep/x.h"\n')
+            shadowed = write(include / "local.h")   # 따옴표 include 는 포함한 파일의 폴더가 먼저다
+            deep = write(include / "deep/x.h", "#if 0\n#include \"cond.h\"\n#endif\n")
+            conditional = write(include / "cond.h")
+            shared = write(include / "shared.h")
+            write(root / "src/shared.h")   # 꺾쇠 include 는 포함한 파일의 폴더를 보지 않는다
+            closure = IncludeClosure()
+            self.assertEqual(closure.collect_paths(source, [include]), {_key(source), _key(local), _key(deep), _key(conditional), _key(shared)})
+            self.assertNotIn(_key(shadowed), closure.collect_paths(source, [include]))
+            list_file = closure.collect(str(source), [], (_key(include),))
+            self.assertEqual(list_file, sorted(list_file))
+            self.assertEqual(dict(list_file)[_key(deep)], file_sha256(deep))
+
+    def test_forced_include_adds_and_macro_include_returns_none(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            pch = write(root / "pch.h", '#include "base.h"\n')
+            base = write(root / "base.h")
+            source = write(root / "a.cpp")
+            closure = IncludeClosure()
+            self.assertEqual({path for path, _ in closure.collect(str(source), [str(pch)], ())}, {_key(source), _key(pch), _key(base)})
+            write(root / "b.cpp", "#include SOME_MACRO\n")
+            self.assertIsNone(closure.collect_paths(root / "b.cpp", []))
+            self.assertIsNone(closure.collect(str(source), [str(root / "b.cpp")], ()), "강제 포함의 닫힘이 열려 있으면 TU 도 열려 있다")
 
 
 if __name__ == "__main__":

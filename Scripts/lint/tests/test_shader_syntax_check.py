@@ -16,12 +16,12 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 from assets.asset_guid import make_source_disk_path  # noqa: E402
 from common.fixture_files import write_fixture_file as write  # noqa: E402
 from common.git import get_main_working_tree  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from common.script_read_keys import DevConfigSection, ScriptMember, ShaderPlanKey  # noqa: E402
+from common.key_tables import DevConfigSection, ScriptMember, ShaderPlanKey  # noqa: E402
 from lint.shader_syntax_check import (DXC_TOOL_PATH, ShaderSyntaxCommand, ShaderVariant, cover_variants, find_disallowed_warnings, is_standalone_header,  # noqa: E402
                                   make_compile_command, read_dependency_dump, read_problems, read_variants, select_variants, write_header_probes)
 

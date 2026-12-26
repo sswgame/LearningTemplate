@@ -36,22 +36,16 @@ import shutil
 import sys
 from typing import Sequence
 
-from common.project_constants import DIR_AUTOMATION  # noqa: E402
-from common.cmake_build import run_cmake  # noqa: E402
-from common.project_constants import LINUX_RELEASE_SERVER_PRESET  # noqa: E402
-from common.script_command import Command, ScriptContext  # noqa: E402
+from common.project_constants import DIR_AUTOMATION, LINUX_RELEASE_SERVER_PRESET  # noqa: E402
+from common.script_command import Command, ScriptContext, run_cmake, to_wsl_path  # noqa: E402
 from common.git import read_head_commit, run_git_or_raise  # noqa: E402
-from common.golden_names import GOLDEN_ROOT, find_editor_stage_id, parse_golden_image  # noqa: E402
+from common.content_layout import GOLDEN_ROOT, find_editor_stage_id, parse_golden_image  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
-from common.log_lines import read_last_result_line  # noqa: E402
-from common.parallel import map_in_threads  # noqa: E402
-from common.run_process import run_process  # noqa: E402
-from common.time_limits import read_script_time_limit  # noqa: E402
-from common.verify_lines import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION  # noqa: E402
-from common.wsl_path import to_wsl_path  # noqa: E402
-from common import app_arguments  # noqa: E402
-from verify import history_store  # noqa: E402
-from verify import scenario_reports  # noqa: E402
+from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, read_last_result_line  # noqa: E402
+from common.run_process import map_in_threads, run_process  # noqa: E402
+from common.key_tables import read_script_time_limit  # noqa: E402
+from common import app_run  # noqa: E402
+from verify import history_store, scenario_reports  # noqa: E402
 from verify.linux_chains import print_chain_failures, print_failure_report, run_chain_action, run_chains  # noqa: E402
 from verify.linux_clone import build_clone, make_build_command, make_configure_command, read_linux_chains, require_current_build  # noqa: E402
 from verify.linux_display import Xvfb, make_scenario_env, make_window_arguments  # noqa: E402
@@ -86,9 +80,9 @@ def run_stage_set(names: Sequence[str], env: dict[str, str], log_name: str, reco
     """단계 이름 묶음을 부분 체인으로 돌린다. 건너뜀 · 실패가 있어도 끝까지 간다 - 없으면 뒤 단계가 돌지 않아 통과로 착각한다."""
     # 이름은 에디터 단계, `/` 가 든 것은 에셋 경로 그대로(게임 단계 — 예: dev/game/automation/rendering/gpu_messages.scenario.xml). 에디터는 에디터 단계만 있을 때 켠다.
     stage_paths = [n if '/' in n else find_editor_stage_id(REPO, n) for n in names]
-    editor = [app_arguments.flag('EnableEditor')] if all('/' not in n for n in names) else []
-    command = app_arguments.make_stage_run_command(['./App', *editor, app_arguments.flag('unattended')], stage_paths, 'vk', report=report, log_file=f'{log_name}.log')
-    return _run_stage_command([*command, *([app_arguments.flag('scenario-update-golden')] if record else []), *extra], env, log_name)
+    editor = [app_run.flag('EnableEditor')] if all('/' not in n for n in names) else []
+    command = app_run.make_stage_run_command(['./App', *editor, app_run.flag('unattended')], stage_paths, 'vk', report=report, log_file=f'{log_name}.log')
+    return _run_stage_command([*command, *([app_run.flag('scenario-update-golden')] if record else []), *extra], env, log_name)
 
 
 def _run_stage_command(command: Sequence[str], env: dict[str, str], log_name: str) -> int:
@@ -123,8 +117,8 @@ def _bisect(run: LinuxRun, arguments: list[str]) -> int:
     require_current_build()
     with Xvfb():
         env = make_scenario_env(run, 99)
-        command = app_arguments.find_chain_command(pathlib.Path(RELEASE), pack, env)
-        paths = app_arguments.read_chain_stages(command)
+        command = app_run.find_chain_command(pathlib.Path(RELEASE), pack, env)
+        paths = app_run.read_chain_stages(command)
         # 단계 이름은 시나리오 파일의 name 속성, 판정은 실행마다 비운 보고 폴더의 JSON(scenario_bisect 과 같은 함수) — 로그 문구를 읽지 않는다.
         target_index, target_name = scenario_reports.resolve_target({index: scenario_reports.read_scenario_name(path) for index, path in enumerate(paths)}, target)
         run_counter = [0]
@@ -132,7 +126,7 @@ def _bisect(run: LinuxRun, arguments: list[str]) -> int:
         def fails(prefix: list[str]) -> bool:
             run_counter[0] += 1
             run_dir = scenario_reports.make_run_report_folder(pathlib.Path(RELEASE), run_counter[0])
-            _run_stage_command(app_arguments.make_stage_run_command(command, prefix + [paths[target_index]], 'vk', report=run_dir / 'report.json', log_file='x_bisect.log'), env, 'x_bisect')
+            _run_stage_command(app_run.make_stage_run_command(command, prefix + [paths[target_index]], 'vk', report=run_dir / 'report.json', log_file='x_bisect.log'), env, 'x_bisect')
             bad = scenario_reports.stage_failed_in_reports(history_store.read_reports([run_dir]), target_name)
             print(len(prefix), prefix[0] if prefix else '-', '짐' if bad else '통과', flush=True)
             return bad
@@ -144,8 +138,8 @@ def _retry_failed(run: LinuxRun, arguments: list[str]) -> int:
     """마지막 체인 실행에서 진 단계를 다시 돈다 — scenario_reports.retry_failed_stages(Windows 와 같은 함수)에 Xvfb · 드라이버 실행기를 댄다."""
     pack = arguments[0] if arguments else 'editor'
     require_current_build()
-    command = app_arguments.find_chain_command(pathlib.Path(RELEASE), pack)
-    paths = app_arguments.read_chain_stages(command)
+    command = app_run.find_chain_command(pathlib.Path(RELEASE), pack)
+    paths = app_run.read_chain_stages(command)
     names = [scenario_reports.read_scenario_name(path) for path in paths]
     log_dir = pathlib.Path(f'{RELEASE}/Testing/Logs')
     folder = scenario_reports.find_latest_per_backend_folder(pathlib.Path(f'{RELEASE}/Bin/{DIR_AUTOMATION}'), set(names), log_dir / f'Scenario.{pack}.log')
@@ -162,7 +156,7 @@ def _retry_failed(run: LinuxRun, arguments: list[str]) -> int:
         def run_stage(stage_paths: list[str], target_name: str, backend: str) -> bool:
             run_counter[0] += 1
             run_dir = scenario_reports.make_run_report_folder(pathlib.Path(RELEASE), run_counter[0])
-            _run_stage_command(app_arguments.make_stage_run_command(command, stage_paths, backend, report=run_dir / 'report.json', log_file='x_retry.log'), env, 'x_retry')
+            _run_stage_command(app_run.make_stage_run_command(command, stage_paths, backend, report=run_dir / 'report.json', log_file='x_retry.log'), env, 'x_retry')
             bad = scenario_reports.stage_failed_in_reports(history_store.read_reports([run_dir]), target_name)
             print(backend, len(stage_paths), target_name, '짐' if bad else '통과', flush=True)
             return bad
@@ -209,7 +203,7 @@ def _goldens() -> int:
 def run_job(run: LinuxRun, steps: Sequence[tuple[str, str, str, str]]) -> int:
     """
     (제목, 셸 명령, 로그, 단위 케이스 재실행 앞부분 — 단위 실행이 아니면 빈 글) 묶음을 차례로 돌리고 첫 실패 코드를 돌려준다(뒤 단계는 앞 단계를 기다린다 — 서버 기동은 서버 빌드 뒤다).
-    출력은 단계마다 한 덩어리로 찍는다. 끝 줄은 셸 grep 이 아니라 `common.log_lines` 가 고른다. 진 단계는 실패 요약에 적는다(단위는 케이스마다).
+    출력은 단계마다 한 덩어리로 찍는다. 끝 줄은 셸 grep 이 아니라 `common.app_run` 가 고른다. 진 단계는 실패 요약에 적는다(단위는 케이스마다).
     """
     for title, command, log, unit_rerun in steps:
         result = run_in_shell(command, capture_output=True, text=True)
@@ -316,7 +310,7 @@ def _verify_server(run: LinuxRun, arguments: list[str]) -> tuple[int, str]:
 
 
 def _report_chain(name: str) -> int:
-    return print_failure_report(name, app_arguments.find_chain_command(pathlib.Path(RELEASE), name))
+    return print_failure_report(name, app_run.find_chain_command(pathlib.Path(RELEASE), name))
 
 
 #: 명령 → 그 일(이 실행의 값 `LinuxRun` 과 나머지 인자를 받는다)

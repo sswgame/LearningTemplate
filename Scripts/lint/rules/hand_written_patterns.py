@@ -83,10 +83,9 @@ from typing import Mapping
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT
 
-from common.cpp_text import CPP_COMMENT, get_line_of, is_our_cpp, match_brace, strip_code
-from lint.function_spans import find_function_spans
+from common.cpp_text import CPP_COMMENT, find_function_spans, get_line_of, is_our_cpp, match_brace, strip_code
 from lint.lint_rule import RulePart, SourceFile
-from lint.lint_scope import LintScope
+from common.repo_index import LintScope
 from lint.rule_tables import ExceptionTable
 
 SECTIONS = ("_enumNameSwitch", "_firstComponent", "_oneLineValidator", "_savedText", "_makeDelta", "_assetEntrance", "_engineChildCommand", "_nameHashKey",

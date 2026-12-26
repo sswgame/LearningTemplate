@@ -22,8 +22,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.exit_code import ExitCode  # noqa: E402
-from common.run_process import ProcessResult  # noqa: E402
+from common.run_process import ExitCode, ProcessResult  # noqa: E402
 from common.script_command import CommandError  # noqa: E402
 from verify import render_doc_inspect as inspect_module  # noqa: E402
 from verify.render_doc_inspect import REPLAY_SCRIPT, REQUEST_VARIABLE, RenderDocInspectCommand, find_latest_capture, find_replay_program, format_report, run_replay  # noqa: E402

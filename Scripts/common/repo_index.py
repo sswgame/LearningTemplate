@@ -1,33 +1,14 @@
 """
-Scripts/lint/index_cache.py
+Scripts/common/repo_index.py
 
-여러 파일의 관계를 보는 규칙(층 순환 · 참조 0 · 호출 그래프 · 생성 표 · 에셋 역참조)의 저장소 전체 색인 — 파일마다 뽑은 사실을 내용 해시를 키로
-두고, 해시가 바뀐 파일만 다시 뽑는다. 판정은 늘 저장소 전체 사실로 내리므로 커밋 훅과 `--all` 의 결과가 같다. 언리얼 UBT 의 makefile 캐시(바뀐
-것만 다시 훑는다)와 같은 방식이다.
-
-저장은 메인 작업 폴더의 `build/Cache/Lint/<이름>/<판>/` 한 폴더이고 워크트리들이 함께 쓴다(`get_cache_root`). 워크트리마다 따로 두면 새 워크트리의 첫 커밋이
-저장소 전체를 다시 뽑아 층 규칙 하나가 수백 초를 썼다. 커밋 훅이 바뀐 파일 수에 비례해 읽게 나눈다:
-- `facts.sqlite`(`FactsStore`): (경로, 내용 키) → 사실. 바뀐 파일 · 지운 파일 · 물은 파일(`want`)의 줄만 읽고, 줄은 쓴 뒤 바뀌지 않는다. 다른 워크트리가 이미 뽑은
-  내용은 뽑지 않고 읽는다. 경로 해시로 나눈 JSON 조각 256 개이던 때는 파일 500 개가 바뀌면 조각 220 개를 통째로 읽고 썼다(comment-refs 에서 1.5 초).
-- `manifest-<작업 폴더 해시>.marshal`(`_get_manifest_name`): 이 트리의 경로 → 내용 키와 요약(`contribute` 토큰의 수). 늘 읽는다. 작업 폴더마다 하나라 다른 워크트리의
-  커밋 훅이 내 manifest 를 제 트리로 덮지 않는다(하나를 함께 쓰면 데운 뒤에도 트리가 다른 파일 수천 개를 다시 뽑아 커밋 훅의 모양 검사 `lint-shape` 가 졌다).
-  제 manifest 가 없는 새 워크트리는 가장 최근의 다른 manifest 에서 시작한다. 하루 동안 쓰지 않은 남의 manifest(지운 워크트리의 것)는 쓸 때 지운다.
-- `build/Cache/Lint/remembered/<규칙>-manifest-<작업 폴더 해시>.json`: 판정 기억(`remember_result`)의 열쇠와 결과. 하루 동안 다시 쓰지 않은 것은 다른 기억을 쓸 때 지운다.
-- 요약: 판정에 저장소 전체 합이 필요한 규칙은 사실 대신 파일마다의 토큰(`contribute`)을 접은 수를 읽는다. 사실이 바뀐 파일의 옛 토큰과 새 토큰의 차이만 더하고 뺀다.
-  호출 그래프처럼 접기 어려운 판정도 요약 + 증분 판정으로 한다(shaders 의 killOrder).
-
-- 키는 git 블롭 id 다: 작업 트리가 인덱스와 같은 파일은 인덱스 블롭 id(`git ls-files -s`), 다른 파일 · 새 파일만 읽어 같은 식(`blob <크기>\0` + 내용의 sha1)으로 낸다.
-  같은 내용이면 스테이지했든 안 했든 키가 같아, 커밋 훅(스테이지됨)과 손 린트(스테이지 전)가 번갈아 돌아도 서로의 사실을 낡았다고 보지 않는다.
-  다시 뽑을 글도 인덱스와 같은 파일은 블롭으로 읽는다(`_read_working_tree`).
-- 판은 기반 모듈(`FRAMEWORK_MODULES`)의 import 를 따라가지 않는다.
-- 규칙 모듈과 그것이 import 하는 모듈 · 뽑기가 읽는 표 · 이 파일 · 파이썬 판의 해시가 판이다(뽑는 법이 바뀌면 새 판 폴더) — 판 번호를 손으로 올리지 않는다.
-  워크트리마다 Scripts 가 달라도 판 폴더가 나뉘어 섞이지 않는다. 하루 동안 쓰지 않은 판 폴더는 새 판을 지을 때 지운다.
-- 캐시는 파생물이다. manifest 가 가리키는 옛 사실이 없으면 요약을 처음부터 다시 접고, 저장에 없는 사실은 소스에서 다시 뽑는다(정답은 늘 소스다).
+저장소 파일을 훑는 자리 — 볼 파일의 범위(스테이지 · 저장소 전체), Scripts 모듈의 import 닫힘, 파일마다 뽑은 사실의 캐시.
 """
 
 from __future__ import annotations
 
+import ast
 import collections
+import concurrent.futures
 import contextlib
 import functools
 import hashlib
@@ -35,25 +16,392 @@ import json
 import marshal
 import os
 import pickle
+import re
 import shutil
 import sqlite3
 import sys
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from common.config_file import read_json
-from common.git import get_main_working_tree, read_blobs, run_git_bytes
-from common.parallel import flat_map_in_processes
+from common.git import get_main_working_tree, list_hook_repository_paths, read_blobs, run_git_bytes, run_git_in_hook_repository
+from common.run_process import flat_map_in_processes
 from common.project_constants import DIR_CACHE
-from lint.lint_scope import read_bytes, read_index_keys, read_text, read_checkout_changes
-from lint.module_imports import SCRIPTS_DIR, list_imported_module_files
+from common.project_paths import collect_folders
 
+
+# ------------------------------------------------------------------------------
+# 규칙이 볼 파일 — 린트 규칙은 이 목록의 파일만 본다(`lint_rule.py`). 규칙은 저장소를 스스로 걷지 않고 이 목록에서 고른다.
+#
+# - 커밋 훅(`py -3 -m Scripts lint`): 스테이지된 파일(더하기 · 고치기)과 지운 파일(옮기기의 옛 자리 포함). 커밋 비용이 저장소 크기가 아니라
+#   바뀐 양에 비례한다 — clang-tidy 를 바뀐 파일에만 돌리는 것, 언리얼 UBT 가 바뀐 모듈만 다시 짓는 것과 같다.
+# - `--all`(묶음 검증): git 이 아는 저장소 전체(추적 + 무시되지 않은 새 파일). `whole_repo` 가 참이다.
+#
+# 저장소 전체를 봐야만 내릴 수 있는 판정(낡은 예외 · 기준선 줄)은 `whole_repo` 일 때만 낸다 — 바뀐 파일만 보고 "더는 안 쓰인다" 고 말할 수 없다.
+# 여러 파일의 관계를 보는 규칙은 `repo_index` 로 저장소 전체 색인을 바뀐 파일만 다시 계산해 쓴다.
+# ------------------------------------------------------------------------------
+@functools.cache
+def read_index_keys(project_root: Path) -> dict[str, str]:
+    """인덱스(스테이지)의 경로 → 블롭 id(`ls-files -s`, 작업 트리를 걷지 않는다)."""
+    map_key: dict[str, str] = {}
+    for entry in list_hook_repository_paths(["ls-files", "-s"], cwd=project_root):
+        head, _, path = entry.partition("\t")
+        map_key[path] = head.split()[1]
+    return map_key
+
+
+@dataclass(frozen=True)
+class CheckoutChanges:
+    """작업 트리가 인덱스와 어떻게 다른가 — 저장소 목록 · 색인 키(`repo_index`) · 부분 스테이지 검사가 함께 쓴다."""
+    set_changed: frozenset[str]     # 작업 트리가 인덱스와 다른 파일(지운 것 포함)
+    set_deleted: frozenset[str]     # 인덱스에 있고 작업 트리에서 지운 파일
+    set_untracked: frozenset[str]   # 무시되지 않은 새 파일
+
+
+@functools.cache
+def read_checkout_changes(project_root: Path) -> CheckoutChanges:
+    """
+    작업 트리를 `status` 한 번으로 걷는다. 따로 묻던 넷(ls-files --deleted · --others 두 번 · diff)은 작업 트리를 여러 번 걸어 커밋 훅 하나에 약 0.6 초였다.
+    `--no-optional-locks` 는 status 가 인덱스를 고쳐 쓰지 않게 한다(커밋 중인 인덱스).
+    """
+    set_changed: set[str] = set()
+    set_deleted: set[str] = set()
+    set_untracked: set[str] = set()
+    for entry in list_hook_repository_paths(["--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=all", "--no-renames"], cwd=project_root):
+        code, path = entry[:2], entry[3:]   # `XY 경로` — Y 는 작업 트리 쪽
+        if code == "??":
+            set_untracked.add(path)
+        elif code[1] != " ":
+            set_changed.add(path)
+            if code[1] == "D":
+                set_deleted.add(path)
+    return CheckoutChanges(frozenset(set_changed), frozenset(set_deleted), frozenset(set_untracked))
+
+
+@functools.cache
+def list_repo_files(project_root: Path) -> tuple[str, ...]:
+    """git 이 아는 저장소 파일(추적 + 무시되지 않은 새 파일, 작업 트리에서 지운 것은 뺀다) — 저장소 기준 posix 경로, 정렬."""
+    state = read_checkout_changes(project_root)
+    return tuple(sorted((read_index_keys(project_root).keys() - state.set_deleted) | state.set_untracked))
+
+
+@functools.cache
+def list_repo_folders(project_root: Path) -> frozenset[str]:
+    """저장소 파일(`list_repo_files`)이 든 폴더 모두(저장소 기준 posix 경로, 뿌리는 뺀다). 경로가 있는지 묻는 규칙이 파일마다 앞머리를 모두 잘라 붙이지 않게 한 번만 낸다."""
+    return collect_folders(list_repo_files(project_root))
+
+
+@functools.cache
+def get_repo_digest(project_root: Path) -> str:
+    """저장소 파일 목록(`list_repo_files`)의 지문 — 파일이 있는지에 달린 판정을 기억하는 열쇠(`repo_index.remember_result`)에 넣는다."""
+    return hashlib.sha1("\n".join(list_repo_files(project_root)).encode("utf-8")).hexdigest()
+
+
+def is_under(relative: str, roots: Sequence[str]) -> bool:
+    return any(root == "" or relative == root or relative.startswith(root.rstrip("/") + "/") for root in roots)
+
+
+@dataclass(frozen=True)
+class LintScope:
+    list_file: tuple[str, ...]      # 볼 파일(있는 것), 저장소 기준 posix 경로
+    list_removed: tuple[str, ...]   # 이 커밋이 지우는 파일 — 역참조 규칙이 본다
+    whole_repo: bool
+    remembers: bool = True          # 거짓이면 판정 기억(`LintRule.remember`)을 쓰지 않는다 — 판정이 실제로 읽는 파일을 세는 `lint-shape`
+
+    def select(self, roots: Sequence[str] = ("",), suffixes: Sequence[str] = (), skip_parts: Sequence[str] = ()) -> list[str]:
+        """`roots`(저장소 기준 폴더, `""` 은 전체) 아래, 접미사가 `suffixes`(비우면 모두)이고 `skip_parts` 마디가 없는 파일."""
+        tuple_suffix = tuple(suffixes)
+        return [path for path in self.list_file
+                if is_under(path, roots) and (not tuple_suffix or path.endswith(tuple_suffix))
+                and not (skip_parts and any(part in skip_parts for part in path.split("/")))]
+
+    def touches(self, roots: Sequence[str], suffixes: Sequence[str] = (), files: Iterable[str] = ()) -> bool:
+        """(`roots` 는 늘 적는다 — 기본이 저장소 전체이던 때 `files` 만 준 물음이 언제나 참이라, 커밋마다 저장소 전체에 clang-format 을 돌렸다.) 더하거나 고치거나 지운 파일 가운데 `roots` · `suffixes` 에 들거나 `files` 인 것이 있는가 — 색인 규칙이 돌지 정한다."""
+        tuple_suffix = tuple(suffixes)
+        set_file = set(files)
+        return any(path in set_file or (is_under(path, roots) and (not tuple_suffix or path.endswith(tuple_suffix)))
+                   for path in (*self.list_file, *self.list_removed))
+
+
+def make_whole_scope(project_root: Path) -> LintScope:
+    return LintScope(list_repo_files(project_root), (), True)
+
+
+def make_changed_scope(project_root: Path) -> LintScope:
+    """작업 트리가 HEAD 와 다른 파일과 새 파일 — `format` 의 기본 대상."""
+    set_changed = {*list_hook_repository_paths(["diff", "--name-only", "HEAD"], cwd=project_root), *list_hook_repository_paths(["ls-files", "--others", "--exclude-standard"], cwd=project_root)}
+    return LintScope(tuple(sorted(path for path in set_changed if (project_root / path).is_file())), (), False)
+
+
+def _list_merge_parents(project_root: Path) -> list[str]:
+    """병합 중이면 들여오는 커밋들(`MERGE_HEAD` 의 줄 — 문어발 병합은 여럿), 아니면 빈 목록."""
+    result = run_git_in_hook_repository(["rev-parse", "--path-format=absolute", "--git-path", "MERGE_HEAD"], cwd=project_root)
+    if result.return_code != 0:
+        raise RuntimeError(f"git rev-parse --git-path MERGE_HEAD 실패: {result.stderr.strip()}")
+    merge_head = Path(result.stdout.strip())
+    return merge_head.read_text(encoding="utf-8").split() if merge_head.is_file() else []
+
+
+def read_parent_texts(project_root: Path, relative: str) -> list[str | None]:
+    """HEAD 와 (병합 중이면) 들여오는 커밋마다 @p relative 의 글 — 그 판에 없으면 None. 표의 어느 줄이 바뀌었는지 볼 때 쓴다."""
+    list_spec = [f"{revision}:{relative}" for revision in ["HEAD", *_list_merge_parents(project_root)]]
+    map_blob = read_blobs(project_root, list_spec)
+    return [None if map_blob[spec] is None else map_blob[spec].decode("utf-8") for spec in list_spec]
+
+
+def list_files_with_text(project_root: Path, set_text: set[str]) -> list[str]:
+    """
+    저장소 파일(`list_repo_files`) 가운데 경로나 글에 @p set_text 의 하나가 든 것. 인덱스와 같은 파일은 `git grep --cached` 한 번으로 블롭을 훑고
+    (갓 만든 워크트리에서 파일마다 여는 값을 치르지 않는다), 작업 트리가 다른 파일 · 새 파일만 읽는다.
+    """
+    if not set_text:
+        return []
+    state = read_checkout_changes(project_root)
+    set_dirty = state.set_changed | state.set_untracked
+    set_found: set[str] = set()
+    with tempfile.TemporaryDirectory() as folder:
+        pattern_path = Path(folder) / "patterns.txt"
+        pattern_path.write_text("".join(f"{text}\n" for text in sorted(set_text)), encoding="utf-8")
+        result = run_git_in_hook_repository(["grep", "--cached", "-l", "-z", "-F", "-f", str(pattern_path)], cwd=project_root)
+    if result.return_code not in (0, 1):   # 1 은 맞는 파일이 없다
+        raise RuntimeError(f"git grep 실패: {result.stderr.strip()}")
+    set_found.update(path for path in result.stdout.split("\0") if path and path not in set_dirty)
+    for path in list_repo_files(project_root):
+        if path in set_dirty:
+            text = read_text(project_root / path, errors="replace")
+            if text is not None and any(item in text for item in set_text):
+                set_found.add(path)
+        if any(item in path for item in set_text):
+            set_found.add(path)
+    set_repo = set(list_repo_files(project_root))
+    return sorted(path for path in set_found if path in set_repo)
+
+
+def make_staged_scope(project_root: Path) -> LintScope:
+    """
+    스테이지된 변경. 옮기기는 지우기 + 더하기로 본다(`--no-renames`) — 옮기며 고친 파일도 검사에서 빠지지 않는다.
+
+    병합 중이면 스테이지 내용이 모든 부모와 다른 파일(손으로 푼 충돌 · 병합하며 고친 파일)만 본다 — 한쪽 부모와 같은 파일은 그 브랜치의 커밋에서
+    이미 린트를 지났다. 두 브랜치가 따로는 맞고 합치면 어긋나는 의미 충돌(한쪽이 지운 이름을 다른 쪽이 새로 쓴다)은 묶음 검증 첫 단계 `lint --all` 이 본다.
+
+    커밋 훅의 첫 물음이라 뒤의 규칙들이 함께 쓸 작업 트리 상태(`read_checkout_changes`)와 인덱스 키(`read_index_keys`)도 지금 것으로 같이 읽는다.
+    git 다섯 번이 서로 기다리지 않아 동시에 띄운다(차례로 띄우면 약 0.34 초였다).
+    """
+    for cached in (read_checkout_changes, read_index_keys, list_repo_files, list_repo_folders, get_repo_digest):
+        cached.cache_clear()
+    with concurrent.futures.ThreadPoolExecutor() as pool:
+        list_state = [pool.submit(read_checkout_changes, project_root), pool.submit(read_index_keys, project_root)]
+        future_changed = pool.submit(list_hook_repository_paths, ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACM"], cwd=project_root)
+        future_removed = pool.submit(list_hook_repository_paths, ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=D"], cwd=project_root)
+        list_parent = _list_merge_parents(project_root)
+        list_changed, list_removed = future_changed.result(), future_removed.result()
+        for future in list_state:
+            future.result()   # 실패는 여기서 올린다
+    for parent in list_parent:
+        set_differ = set(list_hook_repository_paths(["diff", "--cached", "--name-only", "--no-renames", parent], cwd=project_root))
+        list_changed = [path for path in list_changed if path in set_differ]
+        list_removed = [path for path in list_removed if path in set_differ]
+    return LintScope(tuple(sorted(path for path in list_changed if (project_root / path).is_file())), tuple(sorted(list_removed)), False)
+
+
+def read_staged_renames(project_root: Path, scope: LintScope) -> dict[str, str]:
+    """
+    staged 이름 바꾸기의 새 경로 → 옛 경로입니다(옮긴 파일은 옛 경로의 기준선을 이어받는다). 저장소 전체 범위는 빈 표다(옛 경로의 기준선은 `list_missing` 이 낸다).
+    범위는 옮기기를 지우기 + 더하기로 담으므로(`make_staged_scope` 의 `--no-renames`) 지운 파일이 없으면 git 을 부르지 않는다. 기준선 규칙 셋이 커밋마다
+    이름 바꾸기 찾기(`-M`)를 따로 띄워 규칙마다 0.3~0.5 초를 썼다.
+    """
+    return _read_staged_renames(project_root) if scope.list_removed and not scope.whole_repo else {}
+
+
+@functools.cache
+def _read_staged_renames(project_root: Path) -> dict[str, str]:
+    result = run_git_in_hook_repository(["diff", "--cached", "--name-status", "-M"], cwd=project_root)
+    if result.return_code != 0:
+        raise RuntimeError(f"git diff --cached --name-status 실패: {result.stderr.strip()}")
+    map_old: dict[str, str] = {}
+    for line in result.stdout.splitlines():
+        list_part = line.split("\t")
+        if len(list_part) == 3 and list_part[0].startswith("R"):
+            map_old[list_part[2]] = list_part[1]
+    return map_old
+
+
+def list_staged_with_unstaged_changes(project_root: Path, scope: LintScope) -> list[str]:
+    """
+    스테이지 파일 가운데 작업 폴더에 스테이지 안 된 변경이 더 있는 것. 규칙은 작업 폴더 글을 읽으므로(`_read_bytes`) 이런 파일은 커밋할 내용이 아닌 글로
+    판정된다 — 일부만 스테이지한 작업자의 커밋을 린트가 다른 상태로 본다. 인덱스 블롭을 읽게 바꾸는 대신 멈춘다(커밋 훅의 읽기 경로를 둘로 두지 않는다).
+    `git commit -a` 의 임시 인덱스(`GIT_INDEX_FILE`)는 작업 폴더와 같아 빈 목록이다. 작업 트리 상태는 @p scope 를 만들 때(`make_staged_scope`) 읽은 것이다.
+    """
+    set_unstaged = read_checkout_changes(project_root).set_changed
+    return [path for path in scope.list_file if path in set_unstaged]
+
+
+def make_file_scope(project_root: Path, list_file_argument: Iterable[str]) -> LintScope:
+    """규칙 모듈의 `--files` · `--accept` — 절대 · 상대 경로를 저장소 기준으로 푼다(폴더는 그 아래 파일, 저장소 밖 · 없는 파일은 뺀다)."""
+    resolved_root = project_root.resolve()
+    list_file: set[str] = set()
+    for item in list_file_argument:
+        path = Path(item)
+        path = (project_root / path if not path.is_absolute() and (project_root / path).exists() else path).resolve()
+        try:
+            relative = path.relative_to(resolved_root).as_posix()
+        except ValueError:
+            continue
+        if path.is_file():
+            list_file.add(relative)
+        elif path.is_dir():   # 기준선 `--accept <폴더>` — 그 아래 git 이 아는 파일
+            prefix = "" if relative == "." else relative + "/"
+            list_file.update(file for file in list_repo_files(project_root) if file.startswith(prefix))
+    return LintScope(tuple(sorted(list_file)), (), False)
+
+
+@functools.lru_cache(maxsize=4096)
+def _read_cached_bytes(key: str) -> bytes | None:
+    try:
+        return Path(key).read_bytes()
+    except FileNotFoundError:
+        return None
+
+
+def _read_bytes(path: Path | str) -> bytes | None:
+    """
+    파일 바이트(없으면 None, 그 밖의 OSError 는 올린다). 규칙은 파일 내용을 이것(`SourceFile` · `read_text` · `read_texts`)이나 `repo_index` 로만 얻는다 — 커밋 훅은
+    규칙 스물 몇 개가 같은 스테이지 파일을 보므로 한 번 읽어 함께 쓴다. `lint.find_read_bound_problems` 가 스테이지 파일 하나에 모든 규칙이 연 파일이 그 파일
+    한 번뿐인지 본다(직접 `read_text` 하면 두 번째 열기로 걸린다). 크기 한도는 `--all` 이 저장소 전체를 붙잡지 않게 둔다(커밋 훅의 스테이지는 다 담는다).
+    """
+    # 규칙마다 부르는 자리라 abspath 로 둔다(pathlib 은 4 배: 1.6 만 경로 23 → 93 ms).
+    return _read_cached_bytes(os.path.normcase(os.path.abspath(path)))
+
+
+def read_text(path: Path | str, errors: str = "strict", encoding: str = "utf-8") -> str | None:
+    """`Path.read_text` 와 같은 글(줄 끝은 LF 로). 못 읽거나(지웠거나 OSError) `errors="strict"` 에서 UTF-8 이 아니면 None."""
+    try:
+        data = _read_bytes(path)
+        return None if data is None else data.decode(encoding, errors).replace("\r\n", "\n").replace("\r", "\n")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def clear_read_cache() -> None:
+    """읽은 바이트를 잊는다 — `lint.find_read_bound_problems` 가 파일을 실제로 여는지 세기 전에 부른다."""
+    _read_cached_bytes.cache_clear()
+
+
+def read_texts(project_root: Path, list_relative: Iterable[str], errors: str = "strict") -> list[tuple[str, str]]:
+    """(경로, 글) 목록. 못 읽는 파일(지웠거나 UTF-8 이 아니면 — `errors="strict"` 일 때)은 건너뛴다(규칙들이 저장소를 걸을 때와 같다)."""
+    list_source: list[tuple[str, str]] = []
+    for relative in list_relative:
+        text = read_text(project_root / relative, errors)
+        if text is not None:
+            list_source.append((relative, text))
+    return list_source
+
+
+# ------------------------------------------------------------------------------
+# Scripts 안 모듈이 거쳐서라도 import 하는 모듈의 파일 — 규칙의 기반(`lint_rule.py`)은 규칙의 입력을, 사실 캐시(`repo_index.py`)는 뽑는 법의 판을 이것으로 정한다.
+# `lint_rule.py` 에 두면 사실 캐시가 규칙의 기반을 import 해, 기반을 고쳐도 모든 규칙의 캐시가 버려져 저장소 전체를 다시 읽었다.
+# ------------------------------------------------------------------------------
+SCRIPTS_DIR = Path(__file__).resolve().parents[1]
+
+
+# 절대 import 줄(들여 쓴 함수 안 import 포함). AST 로 컴파일하면 커밋 훅마다 모듈 200 개에 약 130 ms 가 들어 줄 글로 읽는다. `extract_imports_ast` 의 답을
+# 모두 담는지는 테스트가 본다. 글 안의 import 글을 더 잡는 것은 Scripts 모듈이 아니면 버려지고, 맞아도 색인을 한 번 더 만들 뿐이다.
+IMPORT_LINE = re.compile(r"^[ \t]*(?:from[ \t]+(\w[\w.]*)[ \t]+import[ \t]+(\([^)]*\)|[^\n#]*)|import[ \t]+([^\n#]*))", re.MULTILINE)
+
+
+def extract_imports(text: str) -> list[str]:
+    """글 하나가 바로 import 하는 이름들 — `from a import b` 는 `a` 와 `a.b`(하위 모듈일 수 있다), `import a as x` 는 `a`."""
+    list_name: list[str] = []
+    for match in IMPORT_LINE.finditer(text):
+        module, names, plain = match.groups()
+        # 괄호 안 줄 주석을 지우고 쉼표로 나눈 뒤 `a as x` 의 앞 낱말만 쓴다.
+        body = " ".join(line.split("#")[0] for line in (names or plain).strip("()").replace("\\", " ").splitlines())
+        list_alias = [part.split()[0] for part in body.split(",") if part.split()]
+        list_name.extend([module, *(f"{module}.{alias}" for alias in list_alias)] if module else list_alias)
+    return list_name
+
+
+def extract_imports_ast(text: str) -> list[str]:
+    """`extract_imports` 의 기준 답 — 테스트만 쓴다."""
+    list_name: list[str] = []
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            list_name.append(node.module)
+            list_name.extend(f"{node.module}.{alias.name}" for alias in node.names)
+        elif isinstance(node, ast.Import):
+            list_name.extend(alias.name for alias in node.names)
+    return list_name
+
+
+@functools.cache
+def _list_direct_imports(module_name: str) -> tuple[str, ...] | None:
+    """Scripts 안 모듈 하나가 바로 import 하는 이름들(Scripts 밖 모듈이면 None) — 파일마다 한 번만 읽는다(규칙 스물 몇 개가 같은 도우미를 거친다)."""
+    base = SCRIPTS_DIR / module_name.replace(".", "/")
+    path = base.with_suffix(".py") if base.with_suffix(".py").is_file() else base / "__init__.py"
+    if not path.is_file():
+        return None
+    return tuple(extract_imports(path.read_text(encoding="utf-8")))
+
+
+@functools.cache
+def list_imported_module_files(module_name: str, set_leaf: frozenset[str] = frozenset()) -> tuple[str, ...]:
+    """
+    `moduleName`(`lint.rules.cpp_style`)과 그것이 거쳐서라도 import 하는 Scripts 안 모듈의 파일(저장소 기준) — 손으로 적은 의존 목록은 낡는다.
+    @p set_leaf 의 모듈은 파일만 넣고 그 import 는 따라가지 않는다.
+    """
+    set_seen: set[str] = set()
+    list_pending = [module_name]
+    while list_pending:
+        name = list_pending.pop()
+        if name in set_seen:
+            continue
+        list_direct = _list_direct_imports(name)
+        if list_direct is None:
+            continue   # 표준 · 외부 모듈
+        set_seen.add(name)
+        if name not in set_leaf:
+            list_pending.extend(list_direct)
+    return tuple(sorted(path.relative_to(SCRIPTS_DIR.parent).as_posix()
+                        for name in set_seen
+                        for path in (SCRIPTS_DIR / (name.replace(".", "/") + ".py"), SCRIPTS_DIR / name.replace(".", "/") / "__init__.py") if path.is_file()))
+
+
+def get_module_file(module_name: str) -> str:
+    """`lint.rules.cpp_style` → `Scripts/lint/rules/cpp_style.py`(저장소 기준)."""
+    return (SCRIPTS_DIR / (module_name.replace(".", "/") + ".py")).relative_to(SCRIPTS_DIR.parent).as_posix()
+
+
+# ------------------------------------------------------------------------------
+# 여러 파일의 관계를 보는 규칙(층 순환 · 참조 0 · 호출 그래프 · 생성 표 · 에셋 역참조)의 저장소 전체 색인 — 파일마다 뽑은 사실을 내용 해시를 키로
+# 두고, 해시가 바뀐 파일만 다시 뽑는다. 판정은 늘 저장소 전체 사실로 내리므로 커밋 훅과 `--all` 의 결과가 같다. 언리얼 UBT 의 makefile 캐시(바뀐
+# 것만 다시 훑는다)와 같은 방식이다.
+#
+# 저장은 메인 작업 폴더의 `build/Cache/Lint/<이름>/<판>/` 한 폴더이고 워크트리들이 함께 쓴다(`get_cache_root`). 워크트리마다 따로 두면 새 워크트리의 첫 커밋이
+# 저장소 전체를 다시 뽑아 층 규칙 하나가 수백 초를 썼다. 커밋 훅이 바뀐 파일 수에 비례해 읽게 나눈다:
+# - `facts.sqlite`(`FactsStore`): (경로, 내용 키) → 사실. 바뀐 파일 · 지운 파일 · 물은 파일(`want`)의 줄만 읽고, 줄은 쓴 뒤 바뀌지 않는다. 다른 워크트리가 이미 뽑은
+#   내용은 뽑지 않고 읽는다. 경로 해시로 나눈 JSON 조각 256 개이던 때는 파일 500 개가 바뀌면 조각 220 개를 통째로 읽고 썼다(comment-refs 에서 1.5 초).
+# - `manifest-<작업 폴더 해시>.marshal`(`_get_manifest_name`): 이 트리의 경로 → 내용 키와 요약(`contribute` 토큰의 수). 늘 읽는다. 작업 폴더마다 하나라 다른 워크트리의
+#   커밋 훅이 내 manifest 를 제 트리로 덮지 않는다(하나를 함께 쓰면 데운 뒤에도 트리가 다른 파일 수천 개를 다시 뽑아 커밋 훅의 모양 검사 `lint-shape` 가 졌다).
+#   제 manifest 가 없는 새 워크트리는 가장 최근의 다른 manifest 에서 시작한다. 하루 동안 쓰지 않은 남의 manifest(지운 워크트리의 것)는 쓸 때 지운다.
+# - `build/Cache/Lint/remembered/<규칙>-manifest-<작업 폴더 해시>.json`: 판정 기억(`remember_result`)의 열쇠와 결과. 하루 동안 다시 쓰지 않은 것은 다른 기억을 쓸 때 지운다.
+# - 요약: 판정에 저장소 전체 합이 필요한 규칙은 사실 대신 파일마다의 토큰(`contribute`)을 접은 수를 읽는다. 사실이 바뀐 파일의 옛 토큰과 새 토큰의 차이만 더하고 뺀다.
+#   호출 그래프처럼 접기 어려운 판정도 요약 + 증분 판정으로 한다(shaders 의 killOrder).
+#
+# - 키는 git 블롭 id 다: 작업 트리가 인덱스와 같은 파일은 인덱스 블롭 id(`git ls-files -s`), 다른 파일 · 새 파일만 읽어 같은 식(`blob <크기>\0` + 내용의 sha1)으로 낸다.
+#   같은 내용이면 스테이지했든 안 했든 키가 같아, 커밋 훅(스테이지됨)과 손 린트(스테이지 전)가 번갈아 돌아도 서로의 사실을 낡았다고 보지 않는다.
+#   다시 뽑을 글도 인덱스와 같은 파일은 블롭으로 읽는다(`_read_working_tree`).
+# - 판은 기반 모듈(`FRAMEWORK_MODULES`)의 import 를 따라가지 않는다.
+# - 규칙 모듈과 그것이 import 하는 모듈 · 뽑기가 읽는 표 · 이 파일 · 파이썬 판의 해시가 판이다(뽑는 법이 바뀌면 새 판 폴더) — 판 번호를 손으로 올리지 않는다.
+#   워크트리마다 Scripts 가 달라도 판 폴더가 나뉘어 섞이지 않는다. 하루 동안 쓰지 않은 판 폴더는 새 판을 지을 때 지운다.
+# - 캐시는 파생물이다. manifest 가 가리키는 옛 사실이 없으면 요약을 처음부터 다시 접고, 저장에 없는 사실은 소스에서 다시 뽑는다(정답은 늘 소스다).
+# ------------------------------------------------------------------------------
 CACHE_FOLDER = f"{DIR_CACHE}/Lint"   # 메인 작업 폴더 기준
 # 판에 파일만 넣고 import 는 따라가지 않는 기반 모듈 — 범위 · 캐시 · git 을 다루고 뽑기(글 → 사실)는 부르지 않는다. 따라가면 기반이 쓰는 표 형식
-# (`rule_tables.py`) · 프로세스 풀(`parallel.py`) 한 줄에도 색인 규칙의 판이 모두 바뀌어 그 커밋이 저장소 전체를 다시 뽑는다.
-FRAMEWORK_MODULES = frozenset({"lint.index_cache", "lint.lint_rule", "lint.lint_scope", "common.git"})
+# (`rule_tables.py`) · 프로세스 풀(`run_process.py`) 한 줄에도 색인 규칙의 판이 모두 바뀌어 그 커밋이 저장소 전체를 다시 뽑는다.
+FRAMEWORK_MODULES = frozenset({"common.repo_index", "lint.lint_rule", "common.git"})
 STALE_VERSION_SECONDS = 24 * 3600  # 쓰지 않은 판 폴더 · 남의 manifest 를 지우기까지
 FACTS_FILE = "facts.sqlite"
 MANIFEST_PREFIX = "manifest-"
@@ -95,7 +443,7 @@ def get_working_tree_key(project_root: Path, relative: str) -> str | None:
     if relative not in get_dirty_files(project_root) and (key := get_index_keys(project_root).get(relative)) is not None:
         return key
     try:
-        data = read_bytes(project_root / relative)
+        data = _read_bytes(project_root / relative)
     except OSError:
         return None
     return None if data is None else compute_blob_id(data)
@@ -107,7 +455,7 @@ def compute_blob_id(data: bytes) -> str:
 
 
 def decode_text(data: bytes, errors: str) -> str | None:
-    """`lint_scope.read_text` 와 같은 글(UTF-8, 줄 끝은 LF). `errors="strict"` 에서 UTF-8 이 아니면 None."""
+    """`repo_index.read_text` 와 같은 글(UTF-8, 줄 끝은 LF). `errors="strict"` 에서 UTF-8 이 아니면 None."""
     try:
         return data.decode("utf-8", errors).replace("\r\n", "\n").replace("\r", "\n")
     except UnicodeDecodeError:
@@ -500,7 +848,7 @@ class ResultStore:
     언리얼 UBT 의 makefile 캐시와 같은 방식). 판(@p version)은 결과를 정하는 입력 모두의 해시라 입력이 바뀌면 새 파일에서 처음부터 짓는다.
     `build/Cache/Lint/<이름>/<판>.pickle` 하나를 통째로 읽고 쓰므로 파일 몇 개만 보는 커밋 훅은 쓰지 않는다. 저장은 이번 실행이 물은 파일만 남긴다.
     결과가 없는 파일(거짓 값)도 둔다. 다시 볼 일이 없다는 것도 결과다.
-    `common.result_cache.ResultCache`(키마다 파일)와 따로 둔 까닭: 결과 약 3 만 4 천 개를 하나씩 열면 한 번에 약 4 ms 라 얻은 시간을 되잃는다.
+    `common.file_store.ResultCache`(키마다 파일)와 따로 둔 까닭: 결과 약 3 만 4 천 개를 하나씩 열면 한 번에 약 4 ms 라 얻은 시간을 되잃는다.
     """
 
     def __init__(self, project_root: Path, name: str, version: str) -> None:

@@ -25,7 +25,7 @@ import time
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 from common.host_platform import is_windows_host
 
 MIN_AGE_SECONDS = 10.0

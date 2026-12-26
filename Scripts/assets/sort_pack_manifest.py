@@ -14,7 +14,7 @@ from pathlib import Path
 from assets.pack_manifest import MANIFEST_SUFFIX, sort_data_lines
 from common.git import list_tracked_files
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 
 
 class SortPackManifestCommand(Command):

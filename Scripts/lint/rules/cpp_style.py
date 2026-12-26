@@ -55,7 +55,7 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    `else if` 는 else 를 중괄호로 감싼다. 합법 C++17 이라 컴파일러가 막지 않는다.
 20. PROPERTY 칸의 상수 기본값은 선언 자리(`docs/agents/CppStyle.md` Constants "조절 값은 데이터다"): 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 짚는다.
    생성자는 비트필드와 인자로 계산한 값만 넣는다. 선언 기본값이 있는 칸은 초기화된 것으로 보고, 그와 다른 상수는 생성자마다 다른 값으로 둔다.
-   `.cpp` 는 같은 이름 헤더의 클래스까지 본다(헤더는 `evaluate` 가 `index_cache` 색인으로 읽는다). 어느 칸이 PROPERTY 인지는 리플렉션 매크로라 C++ 형식으로 못 막는다.
+   `.cpp` 는 같은 이름 헤더의 클래스까지 본다(헤더는 `evaluate` 가 `repo_index` 색인으로 읽는다). 어느 칸이 PROPERTY 인지는 리플렉션 매크로라 C++ 형식으로 못 막는다.
 21. if/else 중괄호(`docs/agents/CppStyle.md` Braces): 몸통이 한 줄 문장 하나면 중괄호 없이 쓰고, 사슬의 한 갈래라도 중괄호가 있어야 하면(문장 여럿 · 여러 줄 · 주석 ·
    전처리 줄 · 안쪽 제어문 · 빈 블록) 모든 갈래가 받는다. clang-format InsertBraces 는 한 줄 if 까지 감싸 규칙 17 과 같은 까닭으로 쓰지 않는다.
 22. case 중괄호(`docs/agents/CppStyle.md` Layout and branches): 문장 둘 이상인 case(끝 `break;` 는 세지 않는다)는 중괄호를 받고, 그러면 같은 switch 의 본문 있는 case 가 모두 받는다.
@@ -91,7 +91,7 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    선언을 모르는 매크로 줄(`REFLECT_BODY()` · `SW_SUBSYSTEM_SLOT`)이 있으면 매크로가 필요할 수 있어 보지 않는다. 예외는 없다.
 31. std 로 바꿔 끼우는 컨테이너에는 std 에 없는 공개 멤버 함수를 두지 않는다(`_find_std_member_problems`).
 32. 파일마다 `namespace sw` 블록 하나(`docs/agents/CppStyle.md` Helpers, 사용자 결정 2026-12-25): 같은 이름(전체 경로)의 블록이 둘이면 사이에 무엇이 있든 짚는다. `#if` 갈래는 블록
-   안에 두고, include · 전역 매크로 · std 특수화는 블록 앞이나 뒤로 옮긴다. `namespace sw { namespace internal { … } }` 안쪽 블록도 센다(판정은 `common/namespace_blocks.py`).
+   안에 두고, include · 전역 매크로 · std 특수화는 블록 앞이나 뒤로 옮긴다. `namespace sw { namespace internal { … } }` 안쪽 블록도 센다(판정은 `common/cpp_text.py`).
    블록 뒤에 둔 생성 코드(`.gen.inl`)의 특수화를 써야 해 합칠 수 없는 곳만 예외 `_splitNamespace` 에 까닭과 함께 둔다. 다시 여는 것은 합법 C++ 이라 형식으로 못 막는다.
 33. 헤더의 자유 함수(`docs/agents/CppStyle.md` Helpers): `.h` · `.inl` 의 이름공간 범위 함수를 짚는다. 규칙 4 는 정적 전용 형식만 보아 자유 함수 421 개가 남아 있었다(2026-12-26).
    연산자 · ADL 이름(`toString` · `swap` · `begin`/`end`) · 딸린 형식이 없는 열거만의 함수는 판정이 빼고, 나머지 예외(서비스 창구 · 고칠 수 없는 형식 · 언어 시설)는
@@ -111,14 +111,12 @@ from typing import Mapping
 from common.git import search_tracked_files
 from common.project_constants import ONLINE_KIT_ROOT
 from common.project_paths import is_test_path, SOURCE_ROOT, to_source_form
-from common.cpp_text import get_line_of, is_our_cpp, match_brace, strip_code
-from common.namespace_blocks import find_gap_list, NAMESPACE_OPEN
+from common.cpp_text import NAMESPACE_OPEN, find_gap_list, get_line_of, is_our_cpp, match_brace, strip_code
 from lint.rules import forward_declarations
 from lint.class_members import collect_classes
 from lint.include_edges import read_edges
-from lint.index_cache import expand_facts, fold_facts, open_facts
+from common.repo_index import LintScope, expand_facts, fold_facts, list_repo_files, open_facts
 from lint.lint_rule import LintRule, SourceFile
-from lint.lint_scope import LintScope, list_repo_files
 from lint.rule_tables import ExceptionTable
 from lint.rules.finding import Finding, HINT
 from lint.rules.member_shapes import (extract_header_property_defaults, find_bit_field_run_problems, find_bool_flag_problems,
@@ -187,7 +185,7 @@ def _contribute_provided_names(relative: str, provided: Mapping) -> list[str]:
 def _find_pending_forward_declaration_problems(root: Path, found: Mapping[str, list[Finding]], table: ExceptionTable) -> list[str]:
     """
     규칙 28: 헤더가 include 한 헤더의 클래스를 포인터 · 참조 · 선언에만 쓰면 앞 선언으로 바꾼다. 판정은 `lint/rules/forward_declarations.py` 다.
-    include 한 헤더와 그 닫힘이 주는 이름은 `index_cache` 요약으로 읽는다(스테이지 밖 파일을 열지 않는다).
+    include 한 헤더와 그 닫힘이 주는 이름은 `repo_index` 요약으로 읽는다(스테이지 밖 파일을 열지 않는다).
     """
     map_line: dict[tuple[str, str], int] = {}
     map_uses: dict[str, dict] = {}

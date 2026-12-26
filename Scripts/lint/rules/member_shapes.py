@@ -223,7 +223,7 @@ def inspect_property_ctor_constants(relative: str, code: str) -> tuple[list[tupl
 
 
 def extract_header_property_defaults(relative: str, text: str) -> dict[str, dict[str, str | None]]:
-    """헤더 색인(`index_cache`)의 사실 — 클래스 → PROPERTY 칸의 선언 기본값(칸이 있는 클래스만)."""
+    """헤더 색인(`repo_index`)의 사실 — 클래스 → PROPERTY 칸의 선언 기본값(칸이 있는 클래스만)."""
     return {name: fields for name, fields in _find_property_defaults_by_class(strip_code(text)).items() if fields}
 
 

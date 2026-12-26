@@ -20,9 +20,9 @@ from pathlib import Path
 from typing import AbstractSet, Callable, Mapping, Sequence
 
 from common.config_file import read_json
-from common.app_arguments import read_value
+from common.app_run import read_value
 from common.git import get_main_working_tree, list_changed_files, list_tracked_files
-from common.golden_names import find_golden_scenario
+from common.content_layout import find_golden_scenario
 from common.project_paths import get_build_dir
 from common.run_process import run_process
 from common.verify_config import read_verify_list
@@ -110,7 +110,7 @@ def _select_scope_tests(list_item: Sequence[CtestItem], set_scenario: AbstractSe
 def find_content_reach(list_changed: Sequence[str], find_scenario: Callable[[str], str], map_reference: Mapping[str, set[str]], list_item: Sequence[CtestItem]) -> ContentReach:
     """
     바뀐 파일(@p list_changed, 저장소 기준)이 닿는 시나리오 · 에셋. @p find_scenario 는 골든 저장소 경로 → 시나리오 저장소 경로
-    (`golden_names.find_golden_scenario`), @p map_reference 는 Content 기준 참조 표다.
+    (`content_layout.find_golden_scenario`), @p map_reference 는 Content 기준 참조 표다.
     """
     set_scenario = set(select_scenarios([ChangedFile("M", path) for path in list_changed], find_scenario))
     set_command_asset = {asset for item in list_item for asset in _list_command_assets(item)}

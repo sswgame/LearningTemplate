@@ -39,14 +39,13 @@ from pathlib import Path
 from typing import Callable
 
 from common.script_command import Command, ScriptContext
-from common.content_roots import DEVELOPMENT
+from common.content_layout import (DEVELOPMENT, GOLDEN_ROOT, IMAGE_SUFFIX, META_SUFFIX, SCENARIO_SUFFIX, is_golden_path, make_golden_folder,
+                                   read_golden_scenario_id, read_scenario_name_text)
 from common.cpp_text import CPP_TOKEN
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 from common.git import list_tracked_files, run_git, run_git_bytes_or_raise
 from common.project_constants import CPP_TEXT_SUFFIXES
-from common.golden_names import (GOLDEN_ROOT, IMAGE_SUFFIX, META_SUFFIX, SCENARIO_SUFFIX, is_golden_path, make_golden_folder, read_golden_scenario_id,
-                                 read_scenario_name_text)
-from common.script_read_keys import GoldenMetaKey
+from common.key_tables import GoldenMetaKey
 from assets.asset_guid import (CONTENT_FOLDER, LAYOUT, META_EXTENSION, ImportedFolder, find_asset_id, find_import_source_content_id, is_extracted_source, make_extracted_image_folder,
                                make_extracted_source_guid, make_import_source_id, make_meta_text, make_output_id, make_source_disk_path, parse_meta)
 from assets.gltf_links import GLTF_SUFFIXES, find_missing_targets, rewrite_links
@@ -113,7 +112,7 @@ def list_golden_folder_moves(list_index: list[str], old_id: str, new_id: str) ->
 def list_scenario_golden_renames(list_index: list[str], rename: ScenarioRename, read_scenario_id: Callable[[str], str]) -> list[tuple[str, str]]:
     """
     그 시나리오의 골든 파일(그림 · 기록 메타)마다 (옛 경로, 새 경로). 골든의 시나리오는 메타의 `scenario` 칸(@p read_scenario_id — 골든 경로 → 시나리오 에셋 id,
-    `golden_names.read_golden_scenario_id`)이 정한다. 메타가 없으면 GoldenMetaError, 그 골든의 이름이 시나리오 이름으로 시작하지 않으면 ValueError(엔진이 지은 이름이 아니다).
+    `content_layout.read_golden_scenario_id`)이 정한다. 메타가 없으면 GoldenMetaError, 그 골든의 이름이 시나리오 이름으로 시작하지 않으면 ValueError(엔진이 지은 이름이 아니다).
     """
     list_rename = []
     for path in list_index:

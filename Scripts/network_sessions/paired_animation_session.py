@@ -18,9 +18,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext
-from common.script_read_keys import PairedAnimationEventLineKey
-from common.exit_code import ExitCode
-from common.log_lines import payloads, read_log
+from common.key_tables import PairedAnimationEventLineKey
+from common.run_process import ExitCode
+from common.app_run import payloads, read_log
 from network_sessions.process_session import DEFAULT_PRESET, MultiProcessSession, pair_problems, report
 from network_sessions.network_test_items import CtestItem
 

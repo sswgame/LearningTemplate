@@ -22,8 +22,8 @@ from pathlib import Path
 from typing import Callable
 
 from common.script_command import Command, ScriptContext  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
-from common.png import write_rgb_png  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
+from common.image_files import write_rgb_png  # noqa: E402
 
 # e = 1 은 무한대 장면 값이다 — 마지막 텍셀은 이 값으로 풀어 곡선의 어깨 끝을 담는다(두 곡선 모두 이미 1 에 닿았다).
 _MAX_STIMULUS = 1.0e4

@@ -21,12 +21,11 @@ from __future__ import annotations
 import argparse
 import pathlib
 
-from common import app_arguments  # noqa: E402
+from common import app_run  # noqa: E402
 from common.project_constants import DEBUG_PRESET, DIR_AUTOMATION  # noqa: E402
 from common.run_process import run_process  # noqa: E402
-from common.script_command import Command, ScriptContext  # noqa: E402
+from common.script_command import Command, ScriptContext, require_preset_build  # noqa: E402
 from common.project_paths import get_build_dir  # noqa: E402
-from common.cmake_build import require_preset_build  # noqa: E402
 from verify.scenario_determinism import find_determinism_problems, make_runner  # noqa: E402
 from verify.history_store import DEFAULT_DATABASE, PARENT_REPORT_NAME, open_database, read_reports  # noqa: E402
 from verify.scenario_reports import REPO, bisect_stages, choose_split_chain_stages, describe_code_change, describe_stage_failures, find_latest_per_backend_folder, make_run_report_folder, print_advance_steps, print_golden_margins, read_backend_chain_order, read_chain_failures, read_scenario_name, record_rerun, resolve_target, retry_failed_stages, stage_failed_in_reports  # noqa: E402
@@ -59,12 +58,12 @@ class ScenarioBisectCommand(Command):
 
         build_dir = get_build_dir(args.preset)
         log_dir = build_dir / 'Testing' / 'Logs'
-        command = app_arguments.find_chain_command(build_dir, args.chain)
-        paths = app_arguments.read_chain_stages(command)
+        command = app_run.find_chain_command(build_dir, args.chain)
+        paths = app_run.read_chain_stages(command)
         if args.advances:
             return print_advance_steps(paths)
         require_preset_build(args.preset, cwd=REPO)
-        base = app_arguments.without(command, 'unattended') if args.show else command
+        base = app_run.without(command, 'unattended') if args.show else command
         run_log = log_dir / 'Culprit.log'
         run_counter = [0]
 
@@ -72,7 +71,7 @@ class ScenarioBisectCommand(Command):
             run_counter[0] += 1
             run_dir = make_run_report_folder(build_dir, run_counter[0])
             # 판정은 보고 폴더의 JSON 이라 콘솔 출력은 그 폴더에 남기기만 한다. 시한은 App 의 백엔드별 프로세스 시한(AutomationPerBackend)이 맡는다.
-            run_process(app_arguments.make_stage_run_command(base, stage_paths, backend, report=run_dir / 'report.json', log_file=run_log), cwd=build_dir / 'Bin', log=run_dir / 'console.out')
+            run_process(app_run.make_stage_run_command(base, stage_paths, backend, report=run_dir / 'report.json', log_file=run_log), cwd=build_dir / 'Bin', log=run_dir / 'console.out')
             return run_dir
 
         def run_stage(stage_paths: list[str], target_name: str, backend: str) -> bool:

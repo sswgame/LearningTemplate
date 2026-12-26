@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import IO
 
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 from common.git import list_tree_changes, read_head_commit
 from common.host_platform import is_windows_host
 from verify.history_store import make_ctest_exclude, read_quarantine

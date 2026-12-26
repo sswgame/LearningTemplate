@@ -23,12 +23,10 @@ from verify.load_scope import LoadPlan, mark_passed
 from verify.preflight_run import BackgroundStage, Job, Prerequisite, Stage
 from verify.stage_context import SCRIPTS, StageContext, StageFailedError, read_lines
 from verify.verify_record import VERIFY_FOLDER
-from common.app_arguments import flag, option
-from common.automation_report_keys import ReportKey, ReportKind, read_test_report
+from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LOAD_FAILED_LINE, OVER_BUDGET_LINE, flag, option
+from common.key_tables import ReportKey, ReportKind, read_script_time_limit, read_test_report
 from common.git import list_tree_changes, read_head_commit
-from common.time_limits import read_script_time_limit
 from common.verify_config import get_machine_slots
-from common.verify_lines import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LOAD_FAILED_LINE, OVER_BUDGET_LINE
 from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TABLE, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_SERVER_PRESET
 
 MAX_TREE_LINES = 20
@@ -118,7 +116,7 @@ ASSET_REFERENCES = AssetReferenceLint()
 # 갈래
 # ------------------------------------------------------------------------------
 class LintJob(Job):
-    """커밋 훅은 스테이지된 파일만 본다(Scripts/lint/lint_scope.py) — 낡은 예외 · 기준선 같은 저장소 전체 판정은 여기서 한 번 낸다."""
+    """커밋 훅은 스테이지된 파일만 본다(Scripts/common/repo_index.py) — 낡은 예외 · 기준선 같은 저장소 전체 판정은 여기서 한 번 낸다."""
 
     name = "lint --all"
 

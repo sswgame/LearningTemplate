@@ -24,7 +24,7 @@ from common.script_command import Command, ScriptContext  # noqa: E402
 from generators.generator_output import GeneratorError, write_generated_file  # noqa: E402
 from generators.vcpkg_manifest import read_manifest_ports  # noqa: E402
 from generators.vcpkg_status import read_installed_status  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 
 #: 포트를 짓는 데만 쓰는 vcpkg 도우미 포트의 이름 접두입니다 — 산출물에 들어가지 않는다.
 BUILD_HELPER_PREFIX = "vcpkg-"

@@ -22,7 +22,7 @@ from common.config_file import ConfigError, require_table  # noqa: E402
 from environment_setup.clean_dev_caches import BYTES_PER_GIGABYTE, DEV_CONFIG_PATH, EvictionPolicy, evict_caches, evict_folder  # noqa: E402
 from common.project_constants import DIR_CACHE  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from common.script_read_keys import DevConfigSection, ScriptMember  # noqa: E402
+from common.key_tables import DevConfigSection, ScriptMember  # noqa: E402
 
 REPOSITORY_ROOT = get_project_root()
 DAY = 86400
@@ -157,7 +157,7 @@ class RepositoryTableTest(unittest.TestCase):
     """저장소 DevConfig 의 표가 엔진 버킷 열거 · 결과 캐시 폴더 상수와 같은지."""
 
     def test_table_matches_engine_buckets_and_result_caches(self) -> None:
-        from common.compile_database import INCLUDE_INDEX_CACHE_DIR
+        from common.include_graph import INCLUDE_INDEX_CACHE_DIR
         from lint.tidy import CACHE_DIR as TIDY_CACHE_DIR
         from lint.shader_syntax_check import CACHE_DIR as SHADER_SYNTAX_CACHE_DIR
 

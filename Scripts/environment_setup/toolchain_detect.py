@@ -21,13 +21,11 @@ from pathlib import Path
 from typing import Any
 
 from environment_setup.tool_search import find_first_valid_root, natural_version_key, platform_search_roots, select_latest_version
-from common.host_platform import download_key, platform_key
+from common.host_platform import download_key, is_windows_host, platform_key
 from common.project_paths import normalize_path
-from common.host_platform import is_windows_host
 from common.project_constants import KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_PATH, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_SHA256, KEY_NINJA_TOOLS_SUBDIR, KEY_NINJA_VERSION
 from common.run_process import run_process
-from common.tool_download import ensure_cached_download, extract_archive_safe, resolve_tools_subdir, tools_cache_dir
-from common.toolchain_config import load_search_paths, record_engine_path
+from common.tool_download import ensure_cached_download, extract_archive_safe, load_search_paths, record_engine_path, resolve_tools_subdir, tools_cache_dir
 
 
 @dataclass(frozen=True)

@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.config_file import ConfigError  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.project_constants import DIR_RUNTIME_GAME_PRESET  # noqa: E402
-from common.script_read_keys import ScriptMember  # noqa: E402
+from common.key_tables import ScriptMember  # noqa: E402
 from assets.pack_files import (BUILD_RECORD_FILE_NAME, PackageError, list_pack_name_of_game, make_manifest_path, read_pack_list_manifests,  # noqa: E402
                                   select_staged_packs)
 

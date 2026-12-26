@@ -19,7 +19,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Sequence
 
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 from verify.history_store import DEFAULT_DATABASE, compute_stage_p50, open_database
 from verify.stage_context import StageContext, StageFailedError, TimeLimit, make_windows_failure, read_lines
 from verify.verify_record import FAILURES_TABLE, format_duration, read_failures, reset_failures

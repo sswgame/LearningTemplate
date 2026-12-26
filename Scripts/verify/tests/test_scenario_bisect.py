@@ -19,9 +19,9 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
+from common.key_tables import ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
-from common.stage_report import make_stage_report_path  # noqa: E402
+from common.app_run import make_stage_report_path  # noqa: E402
 from verify.history_store import PARENT_REPORT_NAME, ingest, open_database  # noqa: E402
 from verify.scenario_reports import (  # noqa: E402
     bisect_stages, choose_split_chain_stages, describe_code_change, describe_result, describe_stage_failures, find_first_bad_step, find_latest_per_backend_folder, list_advance_steps, minimize_stages, read_backend_chain_order, read_chain_failures, retry_failed_stages, select_failed_stages, stage_failed_in_reports, summarize_golden_margins,

@@ -55,12 +55,11 @@ import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from common.script_command import Command, ScriptContext  # noqa: E402
+from common.script_command import Command, ScriptContext, run_cmake  # noqa: E402
 from common.config_file import require_standalone_config  # noqa: E402
 from common.project_paths import BIN_THIRD_PARTY_FOLDER, get_bin_dir  # noqa: E402
-from common.cmake_build import run_cmake  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
-from common.file_digest import file_sha256  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
+from common.file_store import file_sha256  # noqa: E402
 from common.git import list_tree_changes, read_head_commit  # noqa: E402
 from common.host_platform import executable_name, is_windows_host, HOST  # noqa: E402
 from common.project_constants import (  # noqa: E402

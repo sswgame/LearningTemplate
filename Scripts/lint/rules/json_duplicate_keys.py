@@ -17,7 +17,7 @@ from typing import Mapping
 
 from common.config_file import DuplicateKeyError, reject_duplicate_keys
 from lint.lint_rule import LintRule, SourceFile
-from lint.lint_scope import LintScope
+from common.repo_index import LintScope
 
 
 def find_duplicate_key(text: str) -> str | None:

@@ -16,11 +16,10 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.app_arguments import read_dash, read_value, replace_value  # noqa: E402
-from common.app_exit_codes import AppExitCode  # noqa: E402
-from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
+from common.app_run import read_dash, read_value, replace_value  # noqa: E402
+from common.key_tables import AppExitCode, ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.fixture_files import write_fixture_json  # noqa: E402
-from common.golden_names import GoldenMetaError, find_golden_scenario, make_meta_path  # noqa: E402
+from common.content_layout import GoldenMetaError, find_golden_scenario, make_meta_path  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
 from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ScenarioBatch, collect_pending_paths, narrow_to_dirty, ChangedRun, CtestItem, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
 from verify.affected_unit_tests import Reach  # noqa: E402

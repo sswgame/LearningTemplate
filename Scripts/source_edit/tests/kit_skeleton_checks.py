@@ -15,9 +15,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.project_constants import CPP_PAIR_SUFFIXES  # noqa: E402
-from common.compile_database import QUOTED_INCLUDE  # noqa: E402
-from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN  # noqa: E402
-from common.namespace_blocks import merge_text  # noqa: E402
+from common.include_graph import QUOTED_INCLUDE  # noqa: E402
+from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, merge_text  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 
 PCH = "Engine/pch.h"   # GameFramework 모듈이 쓰는 pch

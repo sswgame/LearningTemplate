@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 
-from common.script_read_keys import ScriptMember
+from common.key_tables import ScriptMember
 
 KITS_ROOT = "Source/Game/Framework/Kits"
 GROUP = "Feature/Online"   # `create-kit --group` 값

@@ -1,7 +1,7 @@
 """
 Scripts/common/project_paths.py
 
-프로젝트 루트 디렉터리 탐색, 경로 정규화, 템플릿 치환, 폴더 아래 파일 목록. 호스트 플랫폼 판별은 `host_platform.py` 다.
+프로젝트 루트 디렉터리 탐색, 경로 정규화, 템플릿 치환, 폴더 아래 파일 목록, 깔아 둔 파이썬 패키지 폴더. 호스트 플랫폼 판별은 `host_platform.py` 다.
 """
 
 from __future__ import annotations
@@ -9,8 +9,12 @@ from __future__ import annotations
 import functools
 import os
 import re
+import sys
 from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
+
+from common.host_platform import HOST
+from common.project_constants import DIR_PYTHON_PACKAGES
 
 
 PathLike = str | Path
@@ -26,6 +30,18 @@ def get_project_root() -> Path:
         if (candidate / "CMakeLists.txt").is_file():
             return candidate
     return start_dir.parent
+
+
+def get_python_package_dir() -> Path:
+    """이 인터프리터의 서드파티 패키지(지금 numpy 하나) 폴더. `setup --install` 이 고정 휠을 여기에 푼다(`common/tool_download.py`)."""
+    return Path(__file__).resolve().parents[2] / DIR_PYTHON_PACKAGES / f"{sys.implementation.cache_tag}-{HOST.key}"
+
+
+def add_package_path() -> None:
+    """깔린 패키지 폴더를 `sys.path` 앞에 올린다(전역에 깔린 다른 판이 고정 판을 가리지 않게). `common/__init__.py` 가 부르므로 numpy 는 `common` 을 import 한 뒤에 import 한다."""
+    folder = get_python_package_dir()
+    if folder.is_dir():
+        sys.path.insert(0, str(folder))
 
 
 def get_build_dir(preset: str, project_root: Path | None = None) -> Path:

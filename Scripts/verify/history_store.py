@@ -13,13 +13,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
-from common.automation_report_keys import ReportKey, ReportKind, StaleReportError, require_test_report
+from common.key_tables import ReportKey, ReportKind, StaleReportError, require_test_report
 from common.config_file import require_table, require_value
 from common.git import run_git_or_raise
-from common.golden_names import SCENARIO_NAME
+from common.content_layout import SCENARIO_NAME
 from common.project_constants import DIR_STATE
 from common.script_command import CommandError
-from common.stage_report import PASSED_RESULTS, SKIP_EXIT_LABELS, StageRun, read_json_object, read_stage_runs, to_stage_report
+from common.app_run import PASSED_RESULTS, SKIP_EXIT_LABELS, StageRun, read_json_object, read_stage_runs, to_stage_report
 
 
 DEFAULT_DATABASE = Path(DIR_STATE) / "TestHistory" / "history.sqlite"   # 지우면 잃는 이력이라 파생물 폴더가 아니다

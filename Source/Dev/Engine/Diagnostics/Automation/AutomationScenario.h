@@ -41,7 +41,7 @@ namespace sw
     /**
      * @brief 시나리오 골든 · 테스트 입력을 두는 소스 트리 폴더(프로젝트 기준)입니다. `AssetDomainRole::ScenarioFixture` 도메인으로 붙인다(`AutomationGoldenUtil::mountFixtureDomain`).
      * @details 골든은 게임 콘텐츠가 아니라 테스트 기준이라 `Content/` 밖에 두고 팩에 굽지 않는다(언리얼 스크린샷 비교의 기준 그림도 프로젝트 `Test/` 아래다).
-     *          파이썬 `common/golden_names.py` 의 `FIXTURE_FOLDER` 가 같은 글이다.
+     *          파이썬 `common/content_layout.py` 의 `FIXTURE_FOLDER` 가 같은 글이다.
      */
     inline constexpr const utf8* kAutomationFixtureFolder = "Test/Integration/Scenario/Fixtures";
     /**

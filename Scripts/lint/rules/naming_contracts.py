@@ -36,9 +36,8 @@ from common.cpp_text import strip_code
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT
 from lint.class_members import FunctionDeclaration, collect_functions
-from lint.index_cache import open_facts
+from common.repo_index import LintScope, list_repo_files, open_facts, read_staged_renames
 from lint.lint_rule import LintRule, SourceFile
-from lint.lint_scope import LintScope, list_repo_files, read_staged_renames
 from lint.rule_tables import Baseline
 
 ADVICE = {

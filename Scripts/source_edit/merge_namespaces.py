@@ -1,7 +1,7 @@
 """
 Scripts/source_edit/merge_namespaces.py
 
-한 파일에 여러 번 연 `namespace sw` 블록을 하나로 합친다(판정 · 합치기는 `common/namespace_blocks.py`). 뜻이 바뀌지 않는 틈만 합치고,
+한 파일에 여러 번 연 `namespace sw` 블록을 하나로 합친다(판정 · 합치기는 `common/cpp_text.py`). 뜻이 바뀌지 않는 틈만 합치고,
 남는 틈은 까닭별로 센다. 옛 바닥에서 갈라진 갈래를 합친 뒤에도 다시 돌린다. 줄 끝(CRLF)은 지킨다.
 
   py -3 -m Scripts merge-namespaces [--dry-run] [--list] [경로 …]   # 경로가 없으면 Source · Test
@@ -12,9 +12,8 @@ from __future__ import annotations
 import argparse
 import collections
 
-from common.cpp_text import is_our_cpp
-from common.exit_code import ExitCode
-from common.namespace_blocks import find_gap_list, merge_text
+from common.cpp_text import find_gap_list, is_our_cpp, merge_text
+from common.run_process import ExitCode
 from common.script_command import Command, CommandError, ScriptContext
 
 BRACE_MISMATCH = "괄호 짝을 못 찾음(전처리 갈래)"

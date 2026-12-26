@@ -2,7 +2,7 @@
  * @file TestResultLine.h
  * @brief 실행기의 끝 줄(`TEST_RESULT=` · `SCENARIO_RESULT=` · `EDITOR_TEST_RESULT=`) 쓰기와 읽기입니다. 단위 실행기(`TestRunner`) · 시나리오 부모(`AutomationPerBackend`) ·
  *        에디터 자체 테스트(`EditorSelfTestRunner`)가 같은 꼴을 씁니다.
- * @details 꼴은 `<종류>_RESULT=<결과> <이름>=<수> …` 하나다(`WINDOWS_OK=` 와 같은 꼴 — 출력을 잘라 본 쪽도 결과를 읽는다). 파이썬 쪽 읽기는 `Scripts/common/log_lines.py` 하나다.
+ * @details 꼴은 `<종류>_RESULT=<결과> <이름>=<수> …` 하나다(`WINDOWS_OK=` 와 같은 꼴 — 출력을 잘라 본 쪽도 결과를 읽는다). 파이썬 쪽 읽기는 `Scripts/common/app_run.py` 하나다.
  *          GoogleTest 는 끝 요약을 사람이 읽는 글로만 내고, 언리얼 Automation 은 결과를 보고 JSON 으로만 낸다 — 여기서는 보고가 없는 끝(크래시 · 시한)도 읽히게 줄 하나를 더 낸다.
  */
 #pragma once

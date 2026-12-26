@@ -28,10 +28,10 @@ from pathlib import Path
 
 from common.config_file import ConfigError, require_config, require_value  # noqa: E402
 from common.script_command import Command, ScriptContext  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 from common.module_manifest import ModuleManifest, read_module_manifest, read_module_manifests, read_module_words, collect_dependency_closure  # noqa: E402
 from common.project_constants import DIR_RUNTIME_GAME_PRESET, DIR_SOURCE_GAMES  # noqa: E402
-from common.script_read_keys import ScriptMember  # noqa: E402
+from common.key_tables import ScriptMember  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
 from assets.pack_files import LIST_SHARED_PACK, read_pack_list  # noqa: E402
 from assets.asset_guid import make_source_disk_path  # noqa: E402

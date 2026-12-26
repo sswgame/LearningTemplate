@@ -32,9 +32,8 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from common.script_command import Command, CommandError, ScriptContext
-from common.exit_code import ExitCode
+from common.run_process import ExitCode, run_process
 from common.host_platform import is_windows_host
-from common.run_process import run_process
 
 HOST_TEST_TIMEOUT_SECONDS = 180
 MAP_CONTENT_TYPE = {

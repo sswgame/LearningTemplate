@@ -1,5 +1,5 @@
 """
-시한 정본(`Config/Dev/TimeLimits.json`) → C++ 상수 헤더 생성기(`time_limits.py`) 회귀 검사 — 칸 이름이 상수 이름으로 바뀌고, 스크립트 ctest 시한이
+시한 정본(`Config/Dev/TimeLimits.json`) → C++ 상수 헤더 생성기(`key_tables.py`) 회귀 검사 — 칸 이름이 상수 이름으로 바뀌고, 스크립트 ctest 시한이
 App 의 체인 프로세스 시한보다 짧으면 configure 가 멈춘다. 지금 저장소의 표로 헤더를 만든다.
 
 실행: python -X utf8 Scripts/generators/tests/test_time_limits_header.py (CTest `Scripts.TimeLimits`).
@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.project_paths import get_project_root  # noqa: E402
-from common.time_limits import get_chain_kill_seconds, read_time_limit_sections  # noqa: E402
+from common.key_tables import get_chain_kill_seconds, read_time_limit_sections  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
 from generators.time_limits_header import make_header_text, require_script_limits, to_constant_name  # noqa: E402
 

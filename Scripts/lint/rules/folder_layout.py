@@ -29,7 +29,7 @@ from common.project_paths import SOURCE_ROOT, UNIT_TEST_ROOT, find_module_path, 
 from common.project_constants import CPP_PAIR_SUFFIXES, DEV_FOLDERS_FILE, ENGINE_CPP_SUFFIXES, ONLINE_KIT_ROOT
 
 from lint.lint_rule import LintRule, SourceFile
-from lint.lint_scope import LintScope, list_repo_files, read_staged_renames
+from common.repo_index import LintScope, list_repo_files, read_staged_renames
 from lint.name_collection import split_words
 from lint.rule_tables import Baseline, ExceptionTable
 

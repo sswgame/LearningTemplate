@@ -24,7 +24,7 @@ from common.script_command import CommandError
 
 from lint.include_edges import compute_closure, open_include_facts, read_edges, resolve_edges
 from lint.lint_rule import LintRule
-from lint.lint_scope import LintScope, get_repo_digest, list_repo_files
+from common.repo_index import LintScope, get_repo_digest, list_repo_files
 from lint.rule_tables import Baseline
 
 _PCH_HEADERS = ("Engine/pch.h", "Core/pch.h")

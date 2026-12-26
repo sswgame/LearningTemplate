@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from assets.asset_guid import make_extracted_source_guid, make_meta_text  # noqa: E402
 from assets.asset_reference_scan import FieldConfig, load_config  # noqa: E402
 from common.git import run_git  # noqa: E402
-from common.golden_names import GOLDEN_ROOT  # noqa: E402
+from common.content_layout import GOLDEN_ROOT  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from assets.move_asset import (ScenarioRename, apply_file_moves, find_gltf_problems, find_leftover, find_files_leaving_lfs, make_plan, get_scenario_rename,  # noqa: E402
                                  is_rewrite_only_code_file, list_companion_pairs, list_golden_folder_moves, list_scenario_golden_renames, rewrite_gltf_sources, rewrite_tracked_files,

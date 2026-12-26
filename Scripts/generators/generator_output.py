@@ -23,7 +23,7 @@ from common.script_command import CommandError
 from common.config_file import describe_path
 from common.project_constants import DIR_BUILD
 from common.project_paths import get_project_root
-from common.shared_file_update import replace_text_atomically
+from common.file_store import replace_text_atomically
 
 
 def write_generated_file(path: Path, content: str, *, tag: str, summary: str = "", newline: str | None = None,

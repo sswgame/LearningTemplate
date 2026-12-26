@@ -28,7 +28,7 @@ import re
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 from common.git import move_tracked_file
 from source_edit.rename_scan import CPP_SUFFIX, C_LIKE_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, list_tracked_text, read_text, rewrite_unmarked_lines, write_text
 
@@ -235,8 +235,7 @@ def to_source_moves(list_pair: list[tuple[str, str]], base_prefix: str) -> list[
 def _list_layer_table_rules(root: Path) -> list[tuple[Path, dict[str, tuple[str, str]]]]:
     """층 표마다 (경로, 절 → (경로가 있는 자리 `key`·`value`, 기준 폴더)). 기준 폴더는 표를 읽는 코드의 값을 가져온다.
     기준이 `Source/` 인 경로 가운데 `/` 가 있는 것은 저장소 전체를 고치는 경로 규칙(`make_path_rule`)이 이미 바꾼다. 그 규칙이 일부러 건너뛰는 한 마디 폴더 이름(`App`)만 여기 적는다."""
-    from common.layer_table import GRID_FILE, MODULE_RELATIVE_SECTIONS, MODULE_ROOT_FOLDER, get_layer_table_path
-    from common.target_rules import TARGET_LAYERS_FILE
+    from common.layer_rules import GRID_FILE, MODULE_RELATIVE_SECTIONS, MODULE_ROOT_FOLDER, TARGET_LAYERS_FILE, get_layer_table_path
 
     list_spec = [(get_layer_table_path(module, root), {section: ("key", MODULE_ROOT_FOLDER[module]) for section in list_section})
                  for module, list_section in MODULE_RELATIVE_SECTIONS.items()]
@@ -303,7 +302,7 @@ def rewrite_layer_tables(root: Path, list_move: list[tuple[str, str | None]], ma
 
 
 #: 한 마디 폴더 이름(`"Engine"`)을 `Source/` 기준 폴더로 적는 파이썬 표: (파일, 변수, 경로가 있는 자리). 경로 규칙은 한 마디 이름을 건너뛰므로 여기서 바꾼다.
-PYTHON_FOLDER_TABLES = (("Scripts/common/layer_table.py", "MODULE_ROOT_FOLDER", "value"), ("Scripts/lint/rules/layers.py", "NAME_GUARDS", "key"))
+PYTHON_FOLDER_TABLES = (("Scripts/common/layer_rules.py", "MODULE_ROOT_FOLDER", "value"), ("Scripts/lint/rules/layers.py", "NAME_GUARDS", "key"))
 PYTHON_TABLE_STRING = {"key": re.compile(r'()"([^"]*)"(?=\s*:)'), "value": re.compile(r'(:\s*)"([^"]*)"')}
 
 
@@ -361,7 +360,7 @@ def find_split_view_folders(root: Path, list_file_move: list[tuple[str, str | No
     """에디터 View 허용 폴더(`EditorLayers.toml` `[panelViewAllowedFolders]`)의 일부 파일만 옮겼는데 새 자리가 허용 목록 밖이면 경고한다.
     새 폴더가 값 헤더 폴더인지는 사람이 판단하므로 목록에 더하지는 않는다. 옮기기 전에 잰다(옛 폴더에 남는 파일을 본다)."""
     from common.config_file import require_config
-    from common.layer_table import get_layer_table_path
+    from common.layer_rules import get_layer_table_path
 
     list_folder = list(require_config(get_layer_table_path("Editor", root)).get("panelViewAllowedFolders", {}))
     map_move = dict(list_file_move)

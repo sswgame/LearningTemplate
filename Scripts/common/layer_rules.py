@@ -1,16 +1,7 @@
 """
-Scripts/common/target_rules.py
+Scripts/common/layer_rules.py
 
-타깃 경계 — 타깃 · 모듈마다 include 하면 안 되는 헤더를 표(`Config/Build/Layers/TargetLayers.toml`)와 매니페스트에서 낸다. 린트 `layers` 의 `targets` 갈래가 읽는다.
-
-`Source/` 가 모든 타깃의 include 루트라 Core 가 `Engine/...` 을, 키트가 매니페스트에 적지 않은 키트를 include 해도 헤더만 쓰면 컴파일 · 링크가 된다.
-직접 include 만 봐서는 모자라 include 그래프를 끝까지 따라간다(`find_target_problems`). 타깃 경계는 귀납되지 않는다 — Engine 헤더는 RHI 를 include 해도 되지만
-게임 코드는 그 Engine 헤더를 거쳐서도 RHI 를 보면 안 된다.
-
-- `[guard]` 가드 → 막는 접두어, `[guardFolder]` 가드 → 막는 폴더 이름, `[allow]` 막은 접두어 안에서 여는 헤더, `[devAllow]` 게임 `Dev/` · 테스트 파일에만 여는 접두어.
-- `[target]` 가드 → 그 가드를 받는 `Source/` 폴더(가장 긴 접두어가 이긴다). 키트 · 에디터 확장 · 게임 · 개발 기능은 적지 않는다 — 매니페스트 종류의 가드와
-  모듈별 가드(`module/<이름>`, `_listDependency` 전이 폐쇄 밖 모듈의 헤더)를 받는다. `none` 은 막는 것이 없는 폴더다.
-- `serverbuild` · `clientbuild` 는 그 대상 구성이 짓는 파일(그 가드가 막는 자리와 `[notBuilt]` 밖이고, 모듈이면 `_listTarget` 에 그 대상이 있는 파일)에 더한다.
+include 가 넘지 못하는 경계 — 층 표와 격자, 층 · 폴더 · 에디터 View 경계, 타깃 경계.
 """
 
 from __future__ import annotations
@@ -23,12 +14,321 @@ from pathlib import Path
 
 from common.config_file import ConfigError, require_config, require_table, require_value
 from common.cpp_text import strip_code
-from common.include_closure import ANY_INCLUDE_PATTERN
-from common.layer_boundary import IMGUI_HEADER_NODE, IMGUI_INCLUDE, LayerBoundaryRules, find_owner
+from common.include_graph import ANY_INCLUDE_PATTERN
 from common.module_manifest import ModuleManifest, collect_dependency_closure, read_module_manifests
-from common.project_constants import CPP_HEADER_SUFFIXES
-from common.project_paths import CODE_ROOTS, SOURCE_ROOT, collect_folders, is_test_path, to_source_form
+from common.project_constants import CPP_HEADER_SUFFIXES, DEV_FOLDERS_FILE
+from common.project_paths import CODE_ROOTS, SOURCE_ROOT, collect_folders, get_project_root, is_test_path, to_source_form
 
+
+# ------------------------------------------------------------------------------
+# 층 표(`Config/Build/Layers/<모듈>Layers.toml`) 읽기와 "이 파일은 몇 층인가" 판정 — CMake 목록 생성기(`generators/module_layers.py` ·
+# `generators/editor_layers.py`)와 린트(`layers`)가 함께 쓴다. 규칙이 한 곳이라 CMake 부분 나누기와 린트 판정이 어긋나지 않는다
+# (언리얼 UBT 가 `ModuleRules` 한 모델로 검사와 생성을 함께 내는 자리).
+#
+# - Engine · GameFramework(`Runtime`) · Core: 키는 모듈 폴더 아래 경로 접두어(폴더 또는 파일)이고 가장 긴 키가 이긴다.
+# - Core 는 `[layer]` 와 `[sublayer]` 를 한 표로 읽고, `Source/Core` 바로 아래 .cpp 는 맨 위 층이다. 바로 아래 헤더는 층이 없다. 단위 테스트는 `Test/` 에 있어 표가 다루지 않는다(Core CMake 가 맨 위 부분으로 짓는다).
+#   Core 의 CMake 는 이 판정을 다시 짓지 않고 생성기가 낸 `CoreLayers.cmake` 를 읽는다.
+# - Editor: 층 이름은 `Common/<하위>`(Common 바로 아래 파일은 `Common`), 그 밖의 최상위 폴더, `Source/Editor` 바로 아래 파일은 `<root>` 이다.
+# - 층 격자(`LayerGrid.toml`): Source 의 C++ 파일마다 칸(높이 · 종류)을 가장 긴 `[cell]` 접두로 정한다. 런타임 모듈 안 `Dev/` · 키트 `Editor/` 는
+#   개발 폴더 표(`DevFolders.json`)를 읽어 종류를 올린다. 린트 `layers` 의 `grid` 갈래와 `move-source` 가 쓴다.
+# ------------------------------------------------------------------------------
+EDITOR_ROOT_LAYER = "<root>"
+EDITOR_COMMON_FOLDER = "Common"
+#: 표마다 있어야 하는 절. 빈 절도 표에 적는다(쓰는 쪽이 `.get(절, {})` 로 빠진 절을 삼키지 않게).
+REQUIRED_SECTIONS = {"Core": ("layer", "sublayer"), "Editor": ("layer", "prelude")}
+#: 표마다 층을 매기는 모듈 폴더(`Source/` 기준). 린트 `layers` · 가드 생성기 · `move-source` 가 함께 쓴다.
+MODULE_ROOT_FOLDER = {"Core": "Core", "Engine": "Engine", "GameFramework": "Game/Framework/Runtime", "Editor": "Editor"}
+#: 키가 모듈 폴더 기준 경로인 절. 다른 절의 경로는 `Source/` 기준이다(Engine `[folderGuard]` 의 값, Editor `[prelude]` · `[panelViewAllowed]` 의 키).
+MODULE_RELATIVE_SECTIONS = {"Core": ("layer", "sublayer"), "Engine": ("layer", "folderGuard"), "GameFramework": ("layer", "folderGuard"),
+                            "Editor": ("layer", "panelViewExempt", "modelLayer", "modelViewExempt")}
+
+
+def get_layer_table_path(module: str, project_root: Path | None = None) -> Path:
+    return (project_root or get_project_root()) / "Config" / "Build" / "Layers" / f"{module}Layers.toml"
+
+
+def read_layer_table(module: str, project_root: Path | None = None) -> dict:
+    """`<module>Layers.toml` 전체. 파일이 없거나 TOML 이 깨졌거나 `REQUIRED_SECTIONS` 의 절(기본 `[layer]`)이 없으면 멈춘다(빈 표로 대신하지 않는다)."""
+    path = get_layer_table_path(module, project_root)
+    data = require_config(path)
+    for section in REQUIRED_SECTIONS.get(module, ("layer",)):
+        require_value(data, section, dict, path)
+    return data
+
+
+def find_layer_key(map_layer: dict[str, int], relative: str) -> str | None:
+    """모듈 폴더 기준 경로 @p relative 를 덮는 가장 긴 키(폴더 또는 파일). 없으면 None."""
+    best: str | None = None
+    for key in map_layer:
+        if (relative == key or relative.startswith(key + "/")) and (best is None or len(key) > len(best)):
+            best = key
+    return best
+
+
+def find_layer(map_layer: dict[str, int], relative: str) -> int | None:
+    key = find_layer_key(map_layer, relative)
+    return map_layer[key] if key is not None else None
+
+
+def read_core_layer_map(data: dict) -> dict[str, int]:
+    """CoreLayers.toml 의 `[layer]` 와 `[sublayer]` 를 한 표로 — 키가 겹치면 멈춘다."""
+    map_layer: dict[str, int] = dict(data["layer"])
+    for key, layer in data["sublayer"].items():
+        if key in map_layer:
+            raise ConfigError(get_layer_table_path("Core"), f"'{key}' 가 [layer] 와 [sublayer] 에 함께 있다")
+        map_layer[key] = layer
+    return map_layer
+
+
+def find_core_layer(map_layer: dict[str, int], relative: str, is_source: bool) -> int | None:
+    """`Source/Core` 기준 경로의 층. @p is_source 는 컴파일되는 .cpp · .c(또는 include 하는 쪽)인지다. 표에 없으면 None."""
+    top_layer = max(map_layer.values())
+    if "/" not in relative:
+        return top_layer if is_source else None
+    return find_layer(map_layer, relative)
+
+
+def get_editor_layer_name(relative: str) -> str:
+    """`Source/Editor` 기준 경로의 층 이름."""
+    list_part = relative.split("/")
+    if len(list_part) == 1:
+        return EDITOR_ROOT_LAYER
+    if list_part[0] != EDITOR_COMMON_FOLDER:
+        return list_part[0]
+    return EDITOR_COMMON_FOLDER if len(list_part) == 2 else f"{EDITOR_COMMON_FOLDER}/{list_part[1]}"
+
+
+GRID_FILE = "Scripts/common/LayerGrid.toml"
+# DevFolders.json 칸 → 그 칸이 여는 폴더 이름(그 이름이 곧 종류다)
+FOLDER_SECTIONS = (("_devFolderAllowed", "Dev"), ("_editorFolderAllowed", "Editor"))
+
+
+@dataclass(frozen=True)
+class FolderKind:
+    """`_head` 아래 `_folder/` 안 파일은 종류 `_kind` 이상이다. `_b_exact` 면 `_head` 가 그 폴더 자체다(DevFolders 값이 `Dev/` 로 끝남)."""
+    _head: str
+    _folder: str
+    _kind: int
+    _b_exact: bool
+
+    def matches(self, relative: str) -> bool:
+        if not relative.startswith(self._head):
+            return False
+        return self._b_exact or self._folder in relative[len(self._head):].split("/")[:-1]
+
+
+@dataclass(frozen=True)
+class LayerGrid:
+    _list_height: tuple[str, ...]
+    _list_kind: tuple[str, ...]
+    _map_cell: dict[str, tuple[int, int]]   # `Source/` 기준 접두 → (높이, 종류)
+    _list_folder: tuple[FolderKind, ...]
+
+    def find_cell(self, relative: str) -> tuple[int, int] | None:
+        """`Source/` 기준 경로의 칸. 표에 없으면 None."""
+        key = find_layer_key(self._map_cell, relative)
+        if key is None:
+            return None
+        height, kind = self._map_cell[key]
+        return height, max([kind, *(folder._kind for folder in self._list_folder if folder.matches(relative))])
+
+    def describe(self, cell: tuple[int, int]) -> str:
+        return f"{self._list_height[cell[0]]}.{self._list_kind[cell[1]]}"
+
+
+def make_grid(table: Mapping, dev_folders: Mapping, path: Path) -> LayerGrid:
+    """격자 표와 개발 폴더 표로 격자를 짓는다. 높이 · 종류 이름이 차례 목록에 없으면 멈춘다."""
+    list_height = tuple(require_value(table, "heights", list, path))
+    list_kind = tuple(require_value(table, "kinds", list, path))
+
+    def find_index(names: tuple[str, ...], name: object, key: str) -> int:
+        if name not in names:
+            raise ConfigError(path, f"[cell] '{key}' 의 '{name}' 이 {names} 에 없다")
+        return names.index(name)
+
+    map_cell: dict[str, tuple[int, int]] = {}
+    for key, value in require_value(table, "cell", dict, path).items():
+        if not isinstance(value, list) or len(value) != 2:
+            raise ConfigError(path, f"[cell] '{key}' 는 [높이, 종류] 여야 한다")
+        map_cell[key] = (find_index(list_height, value[0], key), find_index(list_kind, value[1], key))
+    list_folder = tuple(FolderKind(value[len(SOURCE_ROOT):], folder, find_index(list_kind, folder, section), value.endswith(f"/{folder}/"))
+                        for section, folder in FOLDER_SECTIONS for value in dev_folders.get(section, {}))
+    return LayerGrid(list_height, list_kind, map_cell, list_folder)
+
+
+def find_runtime_dev_roots(grid: LayerGrid, dev_folders: Mapping) -> list[str]:
+    """개발 전용 모듈 뿌리(`_devModuleRoots`)인데 격자가 Runtime 칸으로 읽는 곳 — 두 표가 엇갈리면 배포 분류가 둘이 된다."""
+    return [f"{GRID_FILE}: `{root}` 는 {DEV_FOLDERS_FILE} 의 개발 전용 모듈인데 격자는 Runtime 칸이다 — [cell] 에 Dev · Editor 종류로 적는다"
+            for root in dev_folders.get("_devModuleRoots", {}) if (cell := grid.find_cell(root[len(SOURCE_ROOT):] + "x.h")) is not None and cell[1] == 0]
+
+
+# ------------------------------------------------------------------------------
+# 층 · 폴더 · 에디터 View 경계 — 파일마다 include 하면 안 되는 헤더를 층 표(`Config/Build/Layers/{Core,Engine,GameFramework,Editor}Layers.toml`)로 낸다.
+# 린트 `layers` 의 `targets` 갈래가 타깃 가드(`layer_rules`)와 합쳐 include 그래프를 끝까지 따라간다(헤더를 거친 include 도 닿으면 진다).
+#
+# - 층: 층 N 의 파일은 같은 모듈의 N 보다 위 층 헤더를 보지 못한다. 에디터 `[prelude]` 잎 헤더는 어느 층에서나 본다. 단위 테스트 짝(`Test/Unit/<모듈 경로>`)은 모듈의 층을 따른다.
+# - `[folderGuard]`: 폴더의 .cpp 가 적힌 헤더를 보지 못한다(같은 층 안에서 물리가 OS 시계를 읽는 것을 막는다).
+# - 에디터 Model(모델 층 · `Model` 폴더의 .cpp): View 헤더(`Model` 밖, `[modelViewExempt]` · `[modelLayer]` 아닌 층)를 보지 못한다. 확장 모듈의 Model 은 자기 모듈의 `Model` 밖 헤더도. 바깥 ImGui 계열 헤더(`IMGUI_HEADER_NODE`)도 보지 못한다.
+# - 에디터 View(뷰 층의 `Model` 밖 .cpp): `[panelViewGuard]` 에 맞는 모델 · 씬 헤더를 보지 못한다. `[panelViewExempt]` · `[extensionViewExempt]` 와 테스트는 빠진다.
+#
+# 파일 목록은 호출자가 준다(린트는 git 목록, 커밋 훅에서는 스테이지 기준).
+# ------------------------------------------------------------------------------
+COMPILED_SUFFIXES = (".cpp", ".c")
+FOLDER_GUARD_SECTION = "folderGuard"
+FOLDER_GUARD_MODULES = ("Engine", "GameFramework")
+EDITOR_MODEL_VIEW = "EditorLayers.modelView"
+EDITOR_PANEL_VIEW = "EditorLayers.panelView"
+MODEL_FOLDER = "Model"
+# ImGui 계열(imgui · implot · ImGuizmo · 노드 편집기)은 저장소 밖 헤더라 include 그래프에 잎 노드 하나로 세운다. vcpkg 는 모든 패키지 헤더를 한 include 자리에 두므로
+# 링크만으로는 Model 이 imgui.h 를 보는 것을 막지 못한다.
+IMGUI_HEADER_NODE = "<ImGui>"
+IMGUI_INCLUDE = re.compile(r"(?:^|/)(?:imgui|implot|imguizmo|imnodes|imconfig|imstb)[^/]*$", re.IGNORECASE)
+
+
+def _find_owner(path: str, list_folder: Sequence[str]) -> str | None:
+    """@p list_folder 가운데 @p path 를 안에 둔 첫 폴더. 중첩 폴더(`NetSimulation/Editor` 는 `NetSimulation` 안이지만 따로다)를 가리려면 긴 것부터 준다."""
+    return next((folder for folder in list_folder if path.startswith(folder + "/")), None)
+
+
+def is_view_header(header: str, set_view_layer: set[str], list_extension: Sequence[str]) -> bool:
+    """@p header(`Source/` 기준)가 Model · ViewModel 이 보면 안 되는 View 헤더인가 — 가드 층이나 확장 모듈의 `Model` 밖 헤더."""
+    if f"/{MODEL_FOLDER}/" in header:
+        return False
+    head = MODULE_ROOT_FOLDER["Editor"] + "/"
+    if header.startswith(head):
+        return get_editor_layer_name(header[len(head):]) in set_view_layer
+    return any(header.startswith(extension + "/") for extension in list_extension)
+
+
+def _is_panel_guarded(header: str, list_pattern: Sequence[str], list_default: Sequence[str], list_allowed_folder: Sequence[str]) -> bool:
+    """@p header(`Source/` 기준)가 View 가 보면 안 되는 모델 · 씬 헤더인가 — `patterns` 에 맞거나, 기본 금지 폴더 안이면서 허용 폴더 밖."""
+    if any(re.search(pattern, header) for pattern in list_pattern):
+        return True
+    return any(re.search(pattern, header) for pattern in list_default) and not header.startswith(tuple(list_allowed_folder))
+
+
+@dataclass(frozen=True)
+class LayerBoundaryRules:
+    """표를 읽은 값. `map_guard` 는 가드 이름 → 막는 헤더(저장소 기준 경로)이고, 파일이 받는 가드 이름은 `find_guards` 가 낸다."""
+    map_guard: dict[str, frozenset[str]]
+    map_layer_guard: dict[str, list[tuple[int, str]]]   # 모듈 → (층, 가드 이름)
+    map_table: dict[str, dict]                          # 모듈 이름 → 층 표
+    map_core_layer: dict[str, int]
+    list_extension: list[str]                           # 확장 모듈 폴더(`Source/` 기준)
+
+    def find_module_layer(self, path: str) -> tuple[str, str, int] | None:
+        """(모듈, 모듈 폴더 아래 경로, 층). 층이 없는 파일(표 밖 모듈 · Core 바로 아래 헤더 · Core 테스트)은 None."""
+        relative = to_source_form(path).removeprefix(SOURCE_ROOT)
+        for module, root in MODULE_ROOT_FOLDER.items():
+            if not relative.startswith(root + "/"):
+                continue
+            inside = relative[len(root) + 1:]
+            if module == "Core":   # Core 테스트는 맨 위 층 부분이 짓는다 — 위 층이 없다
+                layer = None if is_test_path(path) else find_core_layer(self.map_core_layer, inside, path.endswith(COMPILED_SUFFIXES))
+            elif module == "Editor":
+                layer = self.map_table[module]["layer"].get(get_editor_layer_name(inside))
+            else:
+                layer = find_layer(self.map_table[module]["layer"], inside)
+            return None if layer is None else (module, inside, layer)
+        return None
+
+    def has_layer_pch(self, path: str) -> bool:
+        """Core 층 부분의 `#include "pch.h"` 는 `CoreMinimal.h` 에서 그 층 이하만 담은 생성 헤더다(Source/Core/CMakeLists.txt) — `Source/Core/pch.h` 를 따라가지 않는다."""
+        place = self.find_module_layer(path)
+        return place is not None and place[0] == "Core"
+
+    def find_guards(self, path: str) -> tuple[str, ...]:
+        """저장소 기준 @p path 가 받는 가드 이름. 층 가드는 모든 C++ 파일이, 폴더 · View · Model 가드는 컴파일하는 파일만 받는다."""
+        place = self.find_module_layer(path)
+        list_name: list[str] = []
+        if place is not None:
+            module, inside, layer = place
+            list_name += [name for upper, name in self.map_layer_guard.get(module, []) if upper > layer]
+            if path.endswith(COMPILED_SUFFIXES):
+                list_name += [f"{module}Layers.{FOLDER_GUARD_SECTION}:{folder}" for folder in self.map_table[module].get(FOLDER_GUARD_SECTION, {})
+                              if inside.startswith(folder + "/")]
+        if path.endswith(COMPILED_SUFFIXES):
+            list_name += self._find_view_guards(path, place)
+        return tuple(sorted(list_name))
+
+    def _find_view_guards(self, path: str, place: tuple[str, str, int] | None) -> list[str]:
+        relative = to_source_form(path).removeprefix(SOURCE_ROOT)
+        table = self.map_table["Editor"]
+        extension = _find_owner(relative, self.list_extension)
+        b_model_folder = MODEL_FOLDER in relative.split("/")[:-1]
+        if extension is not None:
+            if b_model_folder:
+                return [EDITOR_MODEL_VIEW, f"{extension}.modelView"]
+            b_exempt = any(relative == entry or relative.startswith(entry + "/") for entry in table["extensionViewExempt"])
+            return [] if is_test_path(path) or b_exempt else [EDITOR_PANEL_VIEW]
+        if place is None or place[0] != "Editor":
+            return []
+        inside = place[1]
+        layer_name = get_editor_layer_name(inside)
+        if layer_name == EDITOR_ROOT_LAYER:   # 셸 파일은 EditorModule 이 짓는다 — View · Model 가드가 없다
+            return []
+        if layer_name in table["modelLayer"] or (b_model_folder and layer_name != EDITOR_COMMON_FOLDER):
+            return [EDITOR_MODEL_VIEW]
+        # 층 이름 줄은 그 층의 파일만, 나머지 줄은 경로 아래 파일이다(`Common` 줄이 `Common/GUI` 층까지 열지 않는다).
+        b_exempt = any(layer_name == entry if entry in table["layer"] else inside == entry or inside.startswith(entry + "/") for entry in table["panelViewExempt"])
+        return [] if is_test_path(path) or b_exempt else [EDITOR_PANEL_VIEW]
+
+
+def read_layer_boundary_rules(project_root: Path, list_path: Sequence[str], list_extension: Sequence[str]) -> LayerBoundaryRules:
+    """@p list_path 는 저장소의 C++ 파일, @p list_extension 은 확장 모듈 폴더(`Source/` 기준). 표와 폴더의 어긋남은 configure 생성기가 멈춘다."""
+    map_table = {module: read_layer_table(module, project_root) for module in MODULE_ROOT_FOLDER}
+    denial = LayerBoundaryRules({}, {}, map_table, read_core_layer_map(map_table["Core"]), list(list_extension))
+    editor = map_table["Editor"]
+    set_prelude = set(editor["prelude"])
+    set_view_layer = set(editor["layer"]) - set(editor["modelViewExempt"]) - set(editor["modelLayer"])
+    set_model_allowed = set(editor["modelViewAllowed"]) | set_prelude
+    set_panel_allowed = set(editor["panelViewAllowed"])
+    list_pattern = editor["panelViewGuard"]["patterns"]
+    list_default = editor["panelViewGuard"].get("defaultGuard", [])
+    list_allowed_folder = list(editor.get("panelViewAllowedFolders", {}))
+    map_guard: dict[str, set[str]] = {EDITOR_MODEL_VIEW: {IMGUI_HEADER_NODE}, EDITOR_PANEL_VIEW: set(),
+                                      **{f"{extension}.modelView": {IMGUI_HEADER_NODE} for extension in list_extension}}
+    map_layer_header: dict[tuple[str, int], set[str]] = {}
+    for path in list_path:
+        if not path.endswith(CPP_HEADER_SUFFIXES):
+            continue
+        b_source = path.startswith(SOURCE_ROOT)
+        relative = path.removeprefix(SOURCE_ROOT)
+        place = denial.find_module_layer(path)
+        if place is not None and relative not in set_prelude:
+            map_layer_header.setdefault((place[0], place[2]), set()).add(path)
+        if not b_source:
+            continue
+        if is_view_header(relative, set_view_layer, ()) and relative not in set_model_allowed:
+            map_guard[EDITOR_MODEL_VIEW].add(path)
+        if relative not in set_panel_allowed and _is_panel_guarded(relative, list_pattern, list_default, list_allowed_folder):
+            map_guard[EDITOR_PANEL_VIEW].add(path)
+        extension = _find_owner(relative, list_extension)
+        if extension is not None and f"/{MODEL_FOLDER}/" not in relative and relative not in editor["modelViewAllowed"]:
+            map_guard[f"{extension}.modelView"].add(path)
+    for (module, layer), set_header in sorted(map_layer_header.items()):
+        name = f"{module}Layers.layer{layer}"
+        map_guard[name] = set_header
+        denial.map_layer_guard.setdefault(module, []).append((layer, name))
+    for module in FOLDER_GUARD_MODULES:
+        for folder, list_header in map_table[module].get(FOLDER_GUARD_SECTION, {}).items():
+            map_guard[f"{module}Layers.{FOLDER_GUARD_SECTION}:{folder}"] = {SOURCE_ROOT + header for header in list_header}
+    denial.map_guard.update({name: frozenset(headers) for name, headers in map_guard.items()})
+    return denial
+
+
+# ------------------------------------------------------------------------------
+# 타깃 경계 — 타깃 · 모듈마다 include 하면 안 되는 헤더를 표(`Config/Build/Layers/TargetLayers.toml`)와 매니페스트에서 낸다. 린트 `layers` 의 `targets` 갈래가 읽는다.
+#
+# `Source/` 가 모든 타깃의 include 루트라 Core 가 `Engine/...` 을, 키트가 매니페스트에 적지 않은 키트를 include 해도 헤더만 쓰면 컴파일 · 링크가 된다.
+# 직접 include 만 봐서는 모자라 include 그래프를 끝까지 따라간다(`find_target_problems`). 타깃 경계는 귀납되지 않는다 — Engine 헤더는 RHI 를 include 해도 되지만
+# 게임 코드는 그 Engine 헤더를 거쳐서도 RHI 를 보면 안 된다.
+#
+# - `[guard]` 가드 → 막는 접두어, `[guardFolder]` 가드 → 막는 폴더 이름, `[allow]` 막은 접두어 안에서 여는 헤더, `[devAllow]` 게임 `Dev/` · 테스트 파일에만 여는 접두어.
+# - `[target]` 가드 → 그 가드를 받는 `Source/` 폴더(가장 긴 접두어가 이긴다). 키트 · 에디터 확장 · 게임 · 개발 기능은 적지 않는다 — 매니페스트 종류의 가드와
+#   모듈별 가드(`module/<이름>`, `_listDependency` 전이 폐쇄 밖 모듈의 헤더)를 받는다. `none` 은 막는 것이 없는 폴더다.
+# - `serverbuild` · `clientbuild` 는 그 대상 구성이 짓는 파일(그 가드가 막는 자리와 `[notBuilt]` 밖이고, 모듈이면 `_listTarget` 에 그 대상이 있는 파일)에 더한다.
+# ------------------------------------------------------------------------------
 TARGET_LAYERS_FILE = "Config/Build/Layers/TargetLayers.toml"
 TARGET_FOLDER_FILE = "Config/Build/TargetFolders.json"
 MODULE_KINDS = {"Kit", "EditorExtension", "Game", "DevFeature"}   # 모듈별 가드를 받는 종류
@@ -78,7 +378,7 @@ def _is_under_folder_name(header: str, set_folder_name: set[str]) -> bool:
 
 def extract_manifest(path: str, text: str) -> list | None:
     """린트 색인에 둘 매니페스트 사실 `[이름, 종류, 의존 이름들, 대상들]`. 깨진 매니페스트는 None — 읽기 오류는 configure 가 멈춘다.
-    커밋 훅은 스테이지 밖 파일을 열지 못해 `read_module_manifests` 대신 색인(`index_cache`)의 요약으로 읽는다."""
+    커밋 훅은 스테이지 밖 파일을 열지 못해 `read_module_manifests` 대신 색인(`repo_index`)의 요약으로 읽는다."""
     try:
         data = json.loads(text)
         return [data["_name"], data["_kind"], [entry["_name"] for entry in data.get("_listDependency", [])], data.get("_listTarget", [])]
@@ -106,7 +406,7 @@ def _compute_closure(module: ModuleManifest, map_by_name: dict[str, ModuleManife
 def collect_header_owners(list_header: Sequence[str], list_module: list[ModuleManifest]) -> dict[str, str]:
     """헤더 → 그것을 가진 모듈별 가드 대상 모듈의 폴더. 그런 모듈 밖 헤더는 없다."""
     list_folder = sorted((module.folder for module in list_module if module.kind in MODULE_KINDS), key=len, reverse=True)
-    return {header: owner for header in list_header if (owner := find_owner(header, list_folder)) is not None}
+    return {header: owner for header in list_header if (owner := _find_owner(header, list_folder)) is not None}
 
 
 def _collect_module_closures(list_module: list[ModuleManifest]) -> dict[str, set[str]]:
@@ -203,7 +503,7 @@ class TargetRules:
 
 
 def read_target_rules(project_root: Path, list_file: Sequence[str], list_module: list[ModuleManifest] | None = None) -> TargetRules:
-    """@p list_file 은 저장소 파일(저장소 기준)이다. 디스크를 걷지 않아 판정이 목록의 지문(`lint_scope.get_repo_digest`)으로 정해진다. @p list_module 이 없으면 매니페스트를 디스크에서 읽는다."""
+    """@p list_file 은 저장소 파일(저장소 기준)이다. 디스크를 걷지 않아 판정이 목록의 지문(`repo_index.get_repo_digest`)으로 정해진다. @p list_module 이 없으면 매니페스트를 디스크에서 읽는다."""
     rule_file = project_root / TARGET_LAYERS_FILE
     table = require_config(rule_file)
     map_rule = read_guard_rules(table, rule_file, project_root / TARGET_FOLDER_FILE)
@@ -314,7 +614,7 @@ def _find_route(start: str, map_edge: Mapping[str, Sequence[str]], set_denied_pa
 
 def find_target_problems(map_include: Mapping[str, Sequence[str]], rules: TargetRules, layers: LayerBoundaryRules | None = None) -> list[str]:
     """@p map_include(저장소 기준 C++ 파일 → include 글)에서 막힌 헤더에 닿는 파일. 같은 마지막 include 줄에 걸린 파일은 한 줄로 모은다(가장 짧은 사슬 하나와 파일 수).
-    @p layers 를 주면 층 · 폴더 · 에디터 View 가드(`layer_boundary`)도 같은 그래프로 본다."""
+    @p layers 를 주면 층 · 폴더 · 에디터 View 가드(`layer_rules`)도 같은 그래프로 본다."""
     set_file = set(map_include) | {SOURCE_ROOT + header for headers in rules.map_guard.values() for header in headers}
     if layers:
         set_file = set_file.union(*layers.map_guard.values())

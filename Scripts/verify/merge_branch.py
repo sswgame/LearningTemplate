@@ -17,13 +17,12 @@ import re
 from collections.abc import Sequence
 from pathlib import Path
 
-from common.app_arguments import flag, option
+from common.app_run import flag, option
 from common.script_command import Command, ScriptContext
-from common.compile_database import IncludeIndex, make_include_index
-from common.exit_code import ExitCode
+from common.include_graph import IncludeIndex, make_include_index
+from common.run_process import ExitCode, ProcessResult, run_process
 from common.git import list_changed_files, run_git, run_git_or_raise
-from common.run_process import ProcessResult, run_process
-from common.time_limits import read_script_time_limit
+from common.key_tables import read_script_time_limit
 from verify.affected_unit_tests import DEPENDENT_TEST_LIMIT, DependentSelection, find_dependent_tests, find_include_index_cache, select_nearest
 
 SUITE = re.compile(r"SW_TEST_CASE(?:_F)?\(\s*(\w+)\s*,")

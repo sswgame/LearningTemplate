@@ -1,9 +1,7 @@
 """
-경계(`lint layers` 의 `targets` 갈래) 음성 테스트 — 타깃 층 · 모듈 의존 · 개발 전용 · 서버 / 클라이언트 구성 · 모듈 안 층 · 에디터 View 위반 픽스처가 지고, 허용한 include 는 지난다.
+층 · 타깃 경계(`common/layer_rules.py`)의 회귀 검사.
 
-저장소의 실제 표 · 매니페스트 · 헤더 목록을 읽고, 위반하는 파일은 include 글로만 만든다(파일을 쓰지 않는다).
-
-실행: python -X utf8 Scripts/lint/tests/test_target_rules.py (CTest `Scripts.TargetRules`).
+실행: python -X utf8 Scripts/common/tests/test_layer_rules.py (CTest `Scripts.LayerRules`). 저장소의 실제 표 · 매니페스트 · 헤더 목록을 읽는다.
 """
 
 from __future__ import annotations
@@ -15,13 +13,63 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.config_file import ConfigError, require_config  # noqa: E402
-from common.layer_boundary import read_layer_boundary_rules  # noqa: E402
-from common.project_constants import CPP_LAYERED_SUFFIXES  # noqa: E402
+from common.layer_rules import (GRID_FILE, MODULE_GUARD_GROUP, TARGET_FOLDER_FILE, TARGET_LAYERS_FILE, collect_dev_allow_headers, collect_guards,  # noqa: E402
+                                extract_includes, find_runtime_dev_roots, find_target_problems, is_blocked_by, make_grid, read_guard_rules,
+                                read_layer_boundary_rules, read_target_rules)
+from common.project_constants import CPP_LAYERED_SUFFIXES, DEV_FOLDERS_FILE  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from common.target_rules import (MODULE_GUARD_GROUP, TARGET_FOLDER_FILE, TARGET_LAYERS_FILE, collect_dev_allow_headers, collect_guards,  # noqa: E402
-                                      extract_includes, find_target_problems, is_blocked_by, read_guard_rules, read_target_rules)
-from lint.lint_scope import list_repo_files  # noqa: E402
+from common.repo_index import list_repo_files  # noqa: E402
 
+
+# 층 격자 회귀 검사. 저장소의 격자 표 · 개발 폴더 표를 읽어 칸 판정이 설계(docs/agents/FolderLayout.md "0 층 격자")와 맞는지 본다.
+ROOT = get_project_root()
+
+
+class LayerGridTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.dev_folders = require_config(ROOT / DEV_FOLDERS_FILE)
+        self.grid = make_grid(require_config(ROOT / GRID_FILE), self.dev_folders, ROOT / GRID_FILE)
+
+    def describe(self, relative: str) -> str:
+        cell = self.grid.find_cell(relative)
+        return self.grid.describe(cell) if cell is not None else ""
+
+    def test_cells_follow_design(self) -> None:
+        cases = {
+            "Core/Math/Vec3.h": "Core.Runtime",
+            "Programs/ReflectionParser/Main.cpp": "Core.Runtime",
+            "Foundation/Network/Socket.h": "Foundation.Runtime",
+            "Foundation/File/AsyncFileIOSubsystem.h": "Foundation.Runtime",
+            "Core/File/FileUtil.h": "Core.Runtime",
+            "Foundation/Reflection/TypeInfo.h": "Foundation.Runtime",
+            "Engine/System/Module/ReflectionSubsystem.h": "Engine.Runtime",
+            "Foundation/Object/GameObjectHandle.h": "Foundation.Runtime",
+            "Dev/Engine/Diagnostics/Automation/X.h": "Engine.Dev",
+            "Dev/Tools/Console/X.h": "Engine.Dev",
+            "Editor/Panels/X.h": "Engine.Editor",
+            "Dev/Game/Character/AI/Director/X.cpp": "Game.Dev",
+            "Game/Framework/Runtime/Character/AI/Director/X.cpp": "Game.Runtime",
+            "Dev/Features/ClassicJRPG/X.cpp": "Game.Dev",
+            "Game/Framework/Kits/Feature/World/Housing/Editor/X.cpp": "Game.Editor",
+            "Game/Framework/Plugin/Editor/X.cpp": "Game.Editor",
+            "Game/Samples/Hub/Dev/X.cpp": "Game.Dev",
+            "Game/Samples/Hub/X.cpp": "Game.Runtime",
+            "Host/ModuleAPI/ABI/X.h": "Host.Runtime",
+            "Programs/OnlineLoadBot/Main.cpp": "Host.Dev",
+        }
+        self.assertEqual({path: self.describe(path) for path in cases}, cases)
+
+    def test_dev_module_roots_are_not_runtime(self) -> None:
+        self.assertEqual(find_runtime_dev_roots(self.grid, self.dev_folders), [])
+
+    def test_unknown_name_stops(self) -> None:
+        with self.assertRaises(ConfigError):
+            make_grid({"heights": ["Core"], "kinds": ["Runtime"], "cell": {"Core": ["Core", "Dev"]}}, {}, Path(GRID_FILE))
+
+
+# 경계(`lint layers` 의 `targets` 갈래) 음성 테스트 — 타깃 층 · 모듈 의존 · 개발 전용 · 서버 / 클라이언트 구성 · 모듈 안 층 · 에디터 View 위반 픽스처가 지고, 허용한 include 는 지난다.
+#
+# 저장소의 실제 표 · 매니페스트 · 헤더 목록을 읽고, 위반하는 파일은 include 글로만 만든다(파일을 쓰지 않는다).
 DEBUG_DRAW = "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
 MONOTONIC_CLOCK = "Core/Time/MonotonicClock.h"
 ENGINE_DEV = "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"

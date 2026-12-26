@@ -5,7 +5,7 @@
 어긋나 조용히 망가집니다. 그래서 Engine 과 모듈이 같은 헤더 지문을 바이너리에 박고, 핫 리로드는 올리기 전에 둘을 대조합니다.
 
 지문은 헤더의 코드(주석 · 빈 줄을 뺀 것)입니다 — 경로와 파일마다의 SHA-1 을 차례로 넣은 SHA-1 이고, 파일 지문은 빌드 트리의 캐시(`--cache`)에서
-(mtime, 크기)가 같으면 다시 읽지 않습니다(`file_digest_cache.py`). 주석은 배치 · vtable 을 바꾸지 않습니다 — 넣으면 헤더의 설명 한 줄에 모든 모듈이 다시 링크되고
+(mtime, 크기)가 같으면 다시 읽지 않습니다(`file_store.py`). 주석은 배치 · vtable 을 바꾸지 않습니다 — 넣으면 헤더의 설명 한 줄에 모든 모듈이 다시 링크되고
 핫 리로드가 거절됩니다(C++ 모듈 인터페이스 · Rust 크레이트의 ABI 지문도 토큰만 본다). 내용이 같으면 파일을 다시 쓰지 않아(재빌드를 부르지 않는다)
 Ninja 의 restat 이 그 뒤를 멈춥니다.
 
@@ -20,9 +20,9 @@ from pathlib import Path
 from common.cpp_text import strip_comments_and_strings  # noqa: E402
 from common.project_constants import CPP_HEADER_SUFFIXES  # noqa: E402
 from common.script_command import Command, ScriptContext  # noqa: E402
-from generators.file_digest_cache import FileDigestCache  # noqa: E402
+from common.file_store import FileDigestCache  # noqa: E402
 from generators.generator_output import make_generated_header, write_generated_file # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 
 # 핫 리로드가 갈아 끼우지 않는 쪽의 헤더다: Core · Foundation · Engine(한 이미지, 모듈과 호스트의 계약 `Engine/Base/Module` 포함), 공용 모듈(GameFramework — 섀도 복사 없이 한 번
 # 올리고 다시 올리지 않는다). 키트(Game/Framework/Kits)는 스스로 리로드되는 모듈이라 뺀다. X 매크로 표(.xxx)도 넣는다 — `PredefinedNameType.xxx` 가

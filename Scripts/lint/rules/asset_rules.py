@@ -24,16 +24,15 @@ from assets.asset_guid import (
     is_extracted_source, is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, make_source_disk_path, open_index_guid_rows, open_index_outputs, parse_meta,
     read_output_ids, read_worktree_texts,
 )
-from common.content_roots import AUTHORED, DEVELOPMENT, SOURCE, AssetIDParts
+from common.content_layout import AUTHORED, DEVELOPMENT, SOURCE, AssetIDParts
 from common.cpp_text import get_line_of
 from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG, DIR_RUNTIME_GAME_PRESET
 from assets.pack_manifest import MANIFEST_SUFFIX, read_data_rows, sort_data_lines
 from assets.asset_reference_scan import (CONFIG_PATH, MISSING_TABLE_MESSAGE, FieldConfig, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
                                          extract_config_patterns, extract_references, find_path_reference_problems, find_undeclared_path_values, is_checked_path, is_config_referrer, list_pattern_files,
                                          find_field_table, list_referrers, load_config, make_asset_set, read_staged_texts, needs_guid_reference, rewrite_path_references)
-from lint.index_cache import Facts, expand_facts, fold_facts, get_index_keys, open_facts
+from common.repo_index import Facts, LintScope, expand_facts, fold_facts, get_index_keys, open_facts, read_staged_renames, read_text
 from lint.lint_rule import LintRule, RulePart, SourceFile
-from lint.lint_scope import LintScope, read_staged_renames, read_text
 from lint.rule_tables import Baseline, read_table
 
 NAMING_WORDS_FILE = "Scripts/lint/tables/NamingWords.json"   # 주인은 naming-words 규칙이다(inputs 에 적지 않는다). 새 낱말이 이미 있던 이름을 나누게 되면 저장소 전체 린트가 잡는다
@@ -204,7 +203,7 @@ class ReferencePart(RulePart):
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         """
         인덱스 전체의 끊어진 참조 — 지우거나 옮긴 에셋을 가리키던 다른 파일(역참조)까지 잡으려고 판정은 늘 전체로 낸다.
-        참조 파일마다 뽑은 경로는 블롭 id 를 키로 한 색인(`index_cache`)에 두어 바뀐 파일만 다시 읽는다. 커밋 훅은 Content · Config · CMake 참조 파일이 바뀌었을 때만 돈다
+        참조 파일마다 뽑은 경로는 블롭 id 를 키로 한 색인(`repo_index`)에 두어 바뀐 파일만 다시 읽는다. 커밋 훅은 Content · Config · CMake 참조 파일이 바뀌었을 때만 돈다
         (규칙 파일이 바뀌면 `inputs` 가 저장소 전체로 돌린다. 빌드가 표를 바꾼 뒤의 전체 검사는 preflight 의 `lint assets --all` 이다).
         """
         table_path = find_field_table(self.root)

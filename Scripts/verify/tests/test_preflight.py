@@ -23,12 +23,10 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import verify_config  # noqa: E402
-from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
-from common.condition_wait import wait_until  # noqa: E402
+from common.key_tables import ReportKind, make_scenario_report, make_test_report, read_script_time_limit  # noqa: E402
+from common.run_process import CancellationToken, run_process, wait_until  # noqa: E402
 from common.host_platform import is_process_alive, read_available_commit_bytes  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from common.run_process import CancellationToken, run_process  # noqa: E402
-from common.time_limits import read_script_time_limit  # noqa: E402
 from common.verify_config import read_verify_list, read_verify_list_table  # noqa: E402
 from verify import preflight_stages, verify_record  # noqa: E402
 from verify.preflight_run import BackgroundStage, Job, PreflightRun, Stage, list_start_names  # noqa: E402

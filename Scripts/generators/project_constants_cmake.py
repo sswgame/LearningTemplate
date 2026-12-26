@@ -33,7 +33,7 @@ from typing import Any
 
 from common import project_constants as config_constants  # noqa: E402
 from common.script_command import Command, ScriptContext  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 from generators.generator_output import CodeGenerator, format_cmake_set, write_generated_file  # noqa: E402
 
 TAG = "CMakeConstants"

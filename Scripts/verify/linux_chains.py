@@ -9,27 +9,23 @@ import sys
 import time
 from typing import Sequence
 
-from common import app_arguments
-from common.automation_report_keys import ReportKey
-from common.log_lines import read_last_result_line
-from common.parallel import map_in_threads
+from common import app_run
+from common.key_tables import ReportKey, read_script_time_limit
+from common.app_run import PASSED_RESULTS, read_last_result_line
+from common.run_process import map_in_threads, run_process
 from common.project_constants import DIR_AUTOMATION
-from common.run_process import run_process
-from common.stage_report import PASSED_RESULTS
-from common.time_limits import read_script_time_limit
 from verify.linux_clone import require_current_build
 from verify.linux_display import Xvfb, make_scenario_env, make_window_arguments
 from verify.linux_run import LOGS, RELEASE, VERIFY_LOGS, LinuxRun, record_failures
-from verify import history_store
+from verify import history_store, scenario_reports
 from verify.verify_record import VerifyFailure
-from verify import scenario_reports
 
 PARALLEL_CHAINS = 4  # --gpu software(lavapipe)는 코어를 나눠 쓰므로 많이 띄우면 벽시계 시한을 넘긴다
 
 
 def _find_chain_parent_report(name: str, chain_command: Sequence[str]) -> pathlib.Path | None:
     """마지막 체인 실행의 부모 보고(`parent.json`) 경로. 못 찾으면 None. 고르는 함수는 rerun · Windows 와 같다(`find_latest_per_backend_folder`)."""
-    names = [scenario_reports.read_scenario_name(path) for path in app_arguments.read_chain_stages(chain_command)]
+    names = [scenario_reports.read_scenario_name(path) for path in app_run.read_chain_stages(chain_command)]
     folder = scenario_reports.find_latest_per_backend_folder(pathlib.Path(f'{RELEASE}/Bin/{DIR_AUTOMATION}'), set(names), pathlib.Path(f'{LOGS}/Scenario.{name}.log'))
     return None if folder is None else folder / history_store.PARENT_REPORT_NAME
 
@@ -64,14 +60,14 @@ def _run_chain(run: LinuxRun, name: str, record: bool, display: int) -> tuple[st
     with Xvfb(display):
         env = make_scenario_env(run, display)
         try:
-            chain_command = app_arguments.find_chain_command(pathlib.Path(RELEASE), name, env)
-        except app_arguments.AppArgumentError:
+            chain_command = app_run.find_chain_command(pathlib.Path(RELEASE), name, env)
+        except app_run.AppArgumentError:
             return name, 1, '체인 없음'
         # 백엔드마다 프로세스를 나누는 대신 Vulkan 하나만 돈다(GL 교체 단계는 체인 안에서 돈다). 체인 로그 자리는 그대로 둔다(보고 폴더를 고르는 기준).
-        command = [*app_arguments.make_stage_run_command(chain_command, app_arguments.read_chain_stages(chain_command), 'vk',
-                                                         log_file=app_arguments.read_value(chain_command, 'log-file')), *make_window_arguments()]
+        command = [*app_run.make_stage_run_command(chain_command, app_run.read_chain_stages(chain_command), 'vk',
+                                                         log_file=app_run.read_value(chain_command, 'log-file')), *make_window_arguments()]
         if record:
-            command.append(app_arguments.flag('scenario-update-golden'))
+            command.append(app_run.flag('scenario-update-golden'))
         started = time.time()
         # 출력은 파일로 남긴다 — 행 감시 · 종료 감시는 stderr 에만 까닭을 적는다. 버리면 "exit 12, 보고 없음" 만 남았다(Linux editor.self_tests).
         console_path = f'{VERIFY_LOGS}/lt.chain.{name}.out'

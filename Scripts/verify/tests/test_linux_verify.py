@@ -19,11 +19,9 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify import linux_chains, linux_clone, linux_display, linux_processes, linux_run, linux_sanitize, linux_setup, linux_verify  # noqa: E402
-from common.app_exit_codes import AppExitLabel  # noqa: E402
-from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
-from common.log_lines import is_passed_result, read_last_result_line  # noqa: E402
+from common.key_tables import AppExitLabel, ReportKind, make_scenario_report, make_test_report, read_time_limit_sections  # noqa: E402
+from common.app_run import is_passed_result, read_last_result_line  # noqa: E402
 from common.run_process import ProcessResult, run_process  # noqa: E402
-from common.time_limits import read_time_limit_sections  # noqa: E402
 from verify.linux_run import LinuxRun  # noqa: E402
 from verify.linux_sanitize import evaluate_fuzz_log  # noqa: E402
 from verify.linux_verify import ACTIONS  # noqa: E402
@@ -183,12 +181,12 @@ class LinuxVerifyTest(unittest.TestCase):
                  "stages": [{"path": "a.xml", "name": "a"}, {"path": "b.xml", "name": "b"}]}])), encoding="utf-8")
             (reports / "vk.1.json").write_text(json.dumps(make_scenario_report({"name": "a", "result": "Failed", "backend": "vk", "startedAtUnixMs": 2,
                                                                                 "failureKind": "GoldenMismatch", "reason": "differs"})), encoding="utf-8")
-            with mock.patch.object(linux_verify.app_arguments, "read_chain_stages", return_value=["a.xml", "b.xml"]), \
+            with mock.patch.object(linux_verify.app_run, "read_chain_stages", return_value=["a.xml", "b.xml"]), \
                     mock.patch.object(linux_verify.scenario_reports, "read_scenario_name", side_effect=lambda path: path[0]), \
                     mock.patch.object(linux_verify.scenario_reports, "find_latest_per_backend_folder", return_value=reports):
                 chain = linux_chains.collect_chain_failures(run, "editor", [], "rc=1", "c.out")
             with mock.patch.object(linux_verify.scenario_reports, "find_latest_per_backend_folder", return_value=None), \
-                    mock.patch.object(linux_verify.app_arguments, "read_chain_stages", return_value=[]):
+                    mock.patch.object(linux_verify.app_run, "read_chain_stages", return_value=[]):
                 crashed = linux_chains.collect_chain_failures(run, "editor", [], "rc=139 · Segmentation fault", "c.out")
             got = [(failure.item, failure.kind, failure.reason, failure.rerun) for failure in read_failures(root)]
         self.assertEqual(got, [("A.bad", "Timeout", "t.cpp(3): slow", f"wsl -d {linux_verify.DISTRO} -- bash -c 'cd R && ./Bin/App --test --test-filter=A.bad'"),

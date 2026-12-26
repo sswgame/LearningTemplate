@@ -18,7 +18,7 @@ from typing import Sequence
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # Scripts — import 루트는 하나다
 
 from common.script_command import COMMANDS, run_command  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 
 
 #: 명령이 든 폴더 → 목록 머리. 폴더 이름이 그대로 머리인 것은 적지 않는다. 빌드 내부 폴더는 `--help --all` 에서만 보인다(사람이 치지 않는다).

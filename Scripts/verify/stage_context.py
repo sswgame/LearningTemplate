@@ -16,15 +16,12 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Iterable, Iterator, Mapping, Sequence
 
-from common.automation_report_keys import ReportKey
+from common.key_tables import ReportKey, read_script_time_limit
 from common.script_command import COMMANDS, run_command
-from common.exit_code import ExitCode
+from common.run_process import CancellationToken, ExitCode, run_process, spawn_process
 from common.git import get_main_working_tree
-from common.log_lines import find_result_lines, is_passed_result, read_last_result_line
+from common.app_run import PASSED_RESULTS, find_result_lines, is_passed_result, read_last_result_line, read_stage_report
 from common.project_constants import DIR_AUTOMATION, PUSHED_BASE
-from common.run_process import CancellationToken, run_process, spawn_process
-from common.stage_report import PASSED_RESULTS, read_stage_report
-from common.time_limits import read_script_time_limit
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
 from verify.gpu_scope import GpuPlan, read_gpu_plan
 from verify.history_store import make_ctest_name_regex
@@ -284,7 +281,7 @@ class StageContext:
             self.write_line(line)
 
     def show_result_line(self, log: str) -> None:
-        """로그의 마지막 끝 줄(`common.log_lines`). 없으면 그렇다고 찍는다(끝 줄 없이 끝난 실행은 통과가 아니다)."""
+        """로그의 마지막 끝 줄(`common.app_run`). 없으면 그렇다고 찍는다(끝 줄 없이 끝난 실행은 통과가 아니다)."""
         if not self.options.dry_run:
             self.write_line(read_last_result_line("\n".join(read_lines(self.root / log))) or f"끝 줄 없음 — {log}")
 

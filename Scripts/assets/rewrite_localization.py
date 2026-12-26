@@ -24,10 +24,10 @@ import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from common.content_roots import AUTHORED, DEVELOPMENT
-from common.exit_code import ExitCode
+from common.content_layout import AUTHORED, DEVELOPMENT
+from common.run_process import ExitCode
 from common.script_command import Command, CommandError, ScriptContext
-from common.xml_text import escape_xml, wrap_long_line
+from common.config_file import escape_xml, wrap_long_line
 from assets.asset_guid import LAYOUT, fnv1a64
 
 COMMENT = re.compile(r"<!--.*?-->", re.S)

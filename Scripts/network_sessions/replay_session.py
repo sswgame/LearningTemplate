@@ -20,9 +20,9 @@ import argparse
 from pathlib import Path
 from typing import Sequence
 
-from common import app_arguments
-from common.app_exit_codes import AppExitCode
-from common.exit_code import ExitCode
+from common import app_run
+from common.key_tables import AppExitCode
+from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
 from network_sessions.network_test_items import CtestItem
 from network_sessions.process_session import DEFAULT_PRESET, SESSION_SCENARIO_SECONDS, MultiProcessSession, report
@@ -62,16 +62,16 @@ def find_replay_problems(group: MultiProcessSession, server_command: Sequence[st
         if expected_id and server.count_log(expected_id) == 0:
             problems.append(f"{name} logged no {expected_id} line (log: {server.log})")
 
-    run_server("record", [app_arguments.option("replayRecord", replay_path), app_arguments.option("replayRecordTicks", REPLAY_RECORD_TICKS)],
+    run_server("record", [app_run.option("replayRecord", replay_path), app_run.option("replayRecordTicks", REPLAY_RECORD_TICKS)],
                AppExitCode.Passed, _RECORD_WRITTEN_ID)
     if not replay_path.is_file():
         return [*problems, f"{replay_path} was not written"]
-    run_server("play", [app_arguments.option("replay", replay_path), app_arguments.flag("replayExit")], AppExitCode.Passed)
+    run_server("play", [app_run.option("replay", replay_path), app_run.flag("replayExit")], AppExitCode.Passed)
     cut_path.write_bytes(cut_replay_end(replay_path.read_bytes()))
-    run_server("cut", [app_arguments.option("replay", cut_path), app_arguments.flag("replayExit")], AppExitCode.LoadError, "ReplaySubsystem.LaunchPlayRefused")
-    run_server("quit", [app_arguments.option("replayRecord", group.out_dir / "server.quit.swreplay")], AppExitCode.Passed, _RECORD_WRITTEN_ID, _RECORD_STARTED_ID)
+    run_server("cut", [app_run.option("replay", cut_path), app_run.flag("replayExit")], AppExitCode.LoadError, "ReplaySubsystem.LaunchPlayRefused")
+    run_server("quit", [app_run.option("replayRecord", group.out_dir / "server.quit.swreplay")], AppExitCode.Passed, _RECORD_WRITTEN_ID, _RECORD_STARTED_ID)
     # 보통 파일의 자식은 어느 플랫폼 · 권한(root 포함)에서도 만들 수 없다.
-    run_server("unwritable", [app_arguments.option("replayRecord", replay_path / "child.swreplay")], AppExitCode.Failed, "ReplaySubsystem.LaunchRecordNotWritten", _RECORD_STARTED_ID)
+    run_server("unwritable", [app_run.option("replayRecord", replay_path / "child.swreplay")], AppExitCode.Failed, "ReplaySubsystem.LaunchRecordNotWritten", _RECORD_STARTED_ID)
     return problems
 
 

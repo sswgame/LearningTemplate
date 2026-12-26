@@ -1,5 +1,5 @@
 """
-`common/golden_names.py` 와 `regen-goldens` 회귀 검사. 골든 이름 나누기, 엔진 id ↔ 저장소 경로, 실패 줄 읽기(이름 안 `.ppm`), 확인 · 지우기 · 기록 차례.
+`common/content_layout.py` 와 `regen-goldens` 회귀 검사. 골든 이름 나누기, 엔진 id ↔ 저장소 경로, 실패 줄 읽기(이름 안 `.ppm`), 확인 · 지우기 · 기록 차례.
 
 실행: python -X utf8 Scripts/verify/tests/test_regen_goldens.py (CTest `Scripts.RegenGoldens`). 임시 폴더만 쓴다.
 """
@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.project_constants import CONTENT_FOLDERS_FILE  # noqa: E402
-from common.golden_names import (  # noqa: E402
+from common.content_layout import (  # noqa: E402
     GOLDEN_ROOT, GoldenImageName, GoldenMetaError, make_golden_folder, make_golden_id, make_golden_path, make_meta_path, parse_golden_image,
     parse_mismatched_goldens, parse_recorded_goldens, read_meta_scenario, read_scenario_name_text,
 )

@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 
 from assets.console_prompt import ask
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
+from common.run_process import ExitCode
 from assets.asset_guid import (META_EXTENSION, SIDECAR, SOURCE, Rules, classify, iterate_imported_sources, list_worktree_ids, load_rules,
                                make_meta_text, make_output_id, make_source_disk_path, parse_meta, read_worktree_texts)
 

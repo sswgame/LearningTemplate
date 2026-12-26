@@ -42,7 +42,7 @@ from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT
 
 from common.cpp_text import get_line_of, strip_code
 from lint.lint_rule import RulePart, SourceFile
-from lint.lint_scope import LintScope
+from common.repo_index import LintScope
 from lint.rule_tables import ExceptionTable
 
 # 함수 정적을 매크로 본문에 둘 수 있는 곳(세 틀의 정의 매크로)

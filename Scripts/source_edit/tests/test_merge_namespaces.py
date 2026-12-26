@@ -1,5 +1,5 @@
 """
-`namespace sw` 블록 합치기(`common/namespace_blocks.py`) 회귀 검사 — 주석 · 전처리 줄을 지키고, 뜻이 바뀌는 틈은 그대로 둔다.
+`namespace sw` 블록 합치기(`common/cpp_text.py`) 회귀 검사 — 주석 · 전처리 줄을 지키고, 뜻이 바뀌는 틈은 그대로 둔다.
 
 실행: python -X utf8 Scripts/source_edit/tests/test_merge_namespaces.py. 저장소를 읽지 않는다.
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.namespace_blocks import find_gap_list, merge_text  # noqa: E402
+from common.cpp_text import find_gap_list, merge_text  # noqa: E402
 
 FIRST = "namespace sw\n{\n    class A;\n} // namespace sw\n"
 SECOND = "namespace sw\n{\n    class B;\n} // namespace sw\n"

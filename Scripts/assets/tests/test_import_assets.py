@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 from assets.import_assets import import_with_question, read_overwrite_targets  # noqa: E402
 
 LOG = """[2026-12-11 17:41:21.700] [Editor] [Error] - [id:AssetImportEntry.ImportProblem] raw/game/x/models/rock.glb: 제 산출물이 아닌 파일 1 개를 덮게 되어 임포트하지 않았습니다
