@@ -14,6 +14,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
 
@@ -124,7 +125,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ThumbnailImageComesFromTheColorSlotOfTheAss
 {
     const AbsolutePath root  = sw::test::makeScratchPath( "thumbnail_image" );
     const auto         write = [&root]( string_view assetID, string_view text )
-    { SW_EXPECT_TRUE( FileUtil::writeFile( root.join( assetID ), text ).has_value() ); };
+    { SW_EXPECT_TRUE( FileUtil::writeFile( AssetPaths::joinContentPath( root, assetID ), text ).has_value() ); };
     write( "game/a/textures/rock_orm.dds", "dds" );
     write( "game/a/textures/rock_base_color.dds", "dds" );
     write( "game/a/textures/rock_normal.dds", "dds" );

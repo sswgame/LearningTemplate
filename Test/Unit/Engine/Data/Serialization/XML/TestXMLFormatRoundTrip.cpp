@@ -63,7 +63,7 @@ namespace
         { "sw::UIStyleNestedDef", R"(<Hover color="blue"/>)" },
         { "sw::TileMapHeaderParams", R"(<TileMap name="town" width="4" height="3"/>)" },
         { "sw::TileSpawnParams", R"(<spawn x="2" y="1"/>)" },
-        { "sw::TileWarpParams", R"(<warp x="1" y="2" map="cave" tx="3" ty="4" pair="p"/>)" },
+        { "sw::TileWarpParams", R"(<warp x="1" y="2" map="cave.tilemap.xml" tx="3" ty="4" pair="p"/>)" },
         { "sw::TileCellListParams", R"(<cells>1; 2; 3</cells>)" },
         { "sw::TileDataLayerParams", R"(<layer name="cost" default="1">1; 2; 3</layer>)" },
         { "sw::TileCellParams", R"(<t h="1" atlas="2" tr="3" tg="4" tb="5" block="1">7</t>)" },

@@ -1,4 +1,5 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -212,6 +213,12 @@ SW_TEST_CASE( EstateStateTest, StateRoundTrip )
     EstateGameModeComponent* const pFrom   = pSource->addComponent<EstateGameModeComponent>();
     EstateGameModeComponent* const pTo     = pTarget->addComponent<EstateGameModeComponent>();
     SW_REQUIRE_TRUE( pFrom != nullptr && pTo != nullptr );
+    // 열리지 않은 판은 상태를 싣지 않는다. 거점 데이터는 여는 데만 쓰고, 상태는 위 카탈로그로 채운다.
+    constexpr const utf8* pDirectorXML = R"(<EstateGameModeComponent _estateDataPath="game/definitions/harvest_valley/harvest_valley.estate.xml"/>)";
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pFrom, *EstateGameModeComponent::StaticType(), pDirectorXML ).isRead() );
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pTo, *EstateGameModeComponent::StaticType(), pDirectorXML ).isRead() );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pFrom->isStarted() && pTo->isStarted() );
 
     EstateState& state = test::ReflectedFieldRead::edit<EstateState>( *pFrom, "_state" );
     Wallet       wallet;
@@ -222,7 +229,6 @@ SW_TEST_CASE( EstateStateTest, StateRoundTrip )
     SW_REQUIRE_TRUE( state.ship( catalog, kVillage, kHarbor, kHerb, 1 ) == EstateResult::Ok );
     state._listBond.push_back( EstateBond{ hashed_string( "pierre" ), 7 } );
 
-    // 판을 열지 않은 디렉터는 코덱이 받은 바이트를 들고만 있어, 상태 바이트를 직접 읽힌다.
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( StateIO::writeBytes( *pFrom, bytes ) );
     Archive reading( bytes.data(), bytes.size() );

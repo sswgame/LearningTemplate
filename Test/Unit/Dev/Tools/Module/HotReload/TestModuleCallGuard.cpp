@@ -38,6 +38,7 @@ SW_TEST_CHILD_ROLE( ModuleCallGuardTest, ChildFaultsInsideTheGuard )
     ::SetErrorMode( SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX );
     #endif
 
+    SW_EXPECT_LOG( "CrashInjection.WritingThroughNullPointer" ); // 주입기가 결함마다 남긴다
     uint32 faultCode = 1;
     bool   bRan      = false;
     SW_EXPECT_TRUE( ModuleCallGuard::run( SW_DELEGATE_LAMBDA( Delegate<void()>, [&bRan]()

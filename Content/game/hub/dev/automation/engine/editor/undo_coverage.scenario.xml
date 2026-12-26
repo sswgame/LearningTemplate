@@ -31,6 +31,7 @@
 	<Scratch from="common/rigs/kaykit/knight" as="scratch/undocoverageretarget"/>
 	<Scratch from="dev/editor/automation/engine/editor/vfx_auto_reload" as="scratch/undocoveragevfx"/>
 	<Scratch from="dev/editor/automation/engine/editor/leaderboard_edit" as="scratch/undocoverageleaderboardeditor"/>
+	<Scratch from="engine/environment" as="scratch/undocoveragecatalog"/>
 	<Scratch from="dev/editor/automation/engine/editor/match_rule_edit" as="scratch/undocoveragematchruleeditor"/>
 	<Scratch from="dev/editor/automation/engine/editor/haptic_effect_edit" as="scratch/undocoveragehapticeffect"/>
 	<Scratch from="dev/editor/automation/engine/editor/lens_flare_edit" as="scratch/undocoveragelensflare"/>
@@ -260,9 +261,10 @@
 	<WaitUntil watch="Editor.ConquestMapSiteCount" equals="3" timeoutFrames="120"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.expectUndoRoundTrip conquest_map"/>
+	<!-- 카탈로그 창은 전용 창이 없는 종류로 본다 — 전용 창이 연 문서는 그 창으로 간다 -->
 	<DevCommand line="panel.focus catalog_editor"/>
 	<EditorWaitStable/>
-	<DevCommand line="asset.openScratch scratch/undocoverageleaderboardeditor/season.leaderboards.xml"/>
+	<DevCommand line="asset.openScratch scratch/undocoveragecatalog/default.surfacekinds.xml"/>
 	<WaitUntil watch="Editor.CatalogRowCount" atLeast="1" timeoutFrames="120"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.expectUndoRoundTrip catalog_editor"/>

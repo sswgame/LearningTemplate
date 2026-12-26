@@ -9,11 +9,11 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Net/Network/NetSessionSubsystem.h"
-#include "Engine/System/Config/ServerConfig.h"
 
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Net/Network/LoopbackServerConfig.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
 SW_TEST_FILE_BEGIN( TestNetEmulationSubsystem )
@@ -25,9 +25,7 @@ namespace
     /** @brief 평문 서버 세션을 루프백의 OS 가 고른 포트에 엽니다(이미 열려 있으면 다시 연다). */
     [[nodiscard]] bool openServerSession( NetSessionSubsystem& session )
     {
-        ServerConfig config;
-        config._listenAddress      = "127.0.0.1";
-        config._gamePort           = 0;
+        ServerConfig config        = test::LoopbackServerConfig::make();
         config._bGameConnectTicket = false;
         NetSessionParams params;
         return session.makeServerParams( config, params ) && session.initialize( params );
