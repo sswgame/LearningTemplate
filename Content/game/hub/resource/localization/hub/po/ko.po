@@ -529,6 +529,7 @@ msgid "Days left"
 msgstr "남은 날"
 
 #. Context: ContentRuleDef._name
+#: game/maps/lantern_deep/deep.scene.xml
 #: game/maps/metroidvania/caverns.scene.xml
 msgctxt "Death penalty"
 msgid "Death penalty"
@@ -541,6 +542,7 @@ msgid "Dex"
 msgstr "도감"
 
 #. Context: ContentRuleDef._name
+#: game/maps/lantern_deep/deep.scene.xml
 #: game/maps/metroidvania/caverns.scene.xml
 msgctxt "Difficulty"
 msgid "Difficulty"
@@ -672,6 +674,12 @@ msgctxt "Ember Tome"
 msgid "Ember Tome"
 msgstr "잉걸의 책"
 
+#. Context: TextWidget._text
+#: game/ui/lantern_deep/hud.ui.xml
+msgctxt "Embers"
+msgid "Embers"
+msgstr "불씨"
+
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
 msgctxt "Enchanting Table"
@@ -745,6 +753,7 @@ msgid "Every room is lit"
 msgstr "모든 방에 불을 켰습니다"
 
 #. Context: TextWidget._text
+#: game/ui/lantern_deep/hud.ui.xml
 #: game/ui/metroidvania/hud.ui.xml
 msgctxt "Explored %"
 msgid "Explored %"
@@ -1661,6 +1670,12 @@ msgctxt "Lamp oil, sold to the witness at eleven at night."
 msgid "Lamp oil, sold to the witness at eleven at night."
 msgstr "밤 열한 시에 증인에게 판 등유."
 
+#. Context: TextWidget._text
+#: game/ui/lantern_deep/hud.ui.xml
+msgctxt "Lamps left"
+msgid "Lamps left"
+msgstr "남은 등불"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Lantern Blade"
@@ -1978,6 +1993,12 @@ msgstr "이의 있음! 이 영수증은 다른 말을 합니다."
 msgctxt "Oil"
 msgid "Oil"
 msgstr "오일"
+
+#. Context: TextWidget._text
+#: game/ui/lantern_deep/hud.ui.xml
+msgctxt "Oil flasks"
+msgid "Oil flasks"
+msgstr "기름병"
 
 #. Context: Dialogue evidence name
 #: game/dialogue/court/trial.dialogue.xml
@@ -2804,6 +2825,12 @@ msgctxt "The day is done"
 msgid "The day is done"
 msgstr "하루가 끝났습니다"
 
+#. Context: TextWidget._text
+#: game/ui/lantern_deep/hud.ui.xml
+msgctxt "The deep lamp burns again"
+msgid "The deep lamp burns again"
+msgstr "심층의 등불이 다시 타오릅니다"
+
 #. Context: Dialogue line
 #: game/dialogue/court/trial.dialogue.xml
 msgctxt "The defendant took the shop lantern at midnight."
@@ -2845,6 +2872,12 @@ msgstr "사냥꾼이 쓰러졌습니다"
 msgctxt "The land is yours!"
 msgid "The land is yours!"
 msgstr "모든 거점을 얻었다!"
+
+#. Context: TextWidget._text
+#: game/ui/lantern_deep/hud.ui.xml
+msgctxt "The last lamp went out"
+msgid "The last lamp went out"
+msgstr "마지막 등불이 꺼졌습니다"
 
 #. Context: Dialogue line
 #: game/dialogue/court/bell.dialogue.xml
@@ -3321,6 +3354,12 @@ msgstr "내 체력"
 msgctxt "Your home is lost"
 msgid "Your home is lost"
 msgstr "본진을 잃었다"
+
+#. Context: TextWidget._text
+#: game/ui/lantern_deep/hud.ui.xml
+msgctxt "Your lamp went out - your embers lie where you fell"
+msgid "Your lamp went out - your embers lie where you fell"
+msgstr "등불이 꺼졌습니다 - 불씨는 쓰러진 자리에 남았습니다"
 
 #. Context: TextWidget._text
 #: game/ui/battle_royale/hud.ui.xml
