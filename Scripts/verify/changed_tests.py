@@ -6,8 +6,8 @@
   (a) 바뀐 테스트 파일 · 스냅숏과, 바뀐 소스를 (헤더 · 짝 .cpp 를 거쳐서라도) 포함하는 테스트 TU(`affected_unit_tests`, merge-branch 와 같은 닿음 · 상한)를 그것을 싣는 단위 항목
       (`UnitTests` · `UnitTests.OnlineKits` — ctest 의 명령을 `ctest --show-only=json-v1` 에서 읽는다)에 `--test-source=` 로 좁혀 돈다.
       에디터 쪽(`/Editor/` 소스 · 그 소스가 닿는 에디터 테스트 · 편집기 시나리오 · `Content/editor/resource` 데이터)이나 리플렉션 선언(`REFLECT` 이 있는 헤더: 메타 `Icon=` · 분류 · 표시 이름)이 바뀌었으면 에디터 단위 테스트(`UnitTests.Editor`, 창 · GPU 없는 `App --test-editor`)를 돈다. 단위라 시나리오보다 먼저다.
-  (b) 더해지거나 바뀐 `*.scenario.xml`(골든이 바뀌면 그 시나리오)을 그 시나리오가 든 ctest 항목의 백엔드마다 돈다. 같은 항목의 시나리오는 `_changedScenarioBatch`
-      (Scripts/verify/Verify.json) 개씩 한 프로세스(체인과 같은 `-scenario=a,b,c`)로 묶고, 표 · Crash 판정은 시나리오마다 낸다.
+  (b) 더해지거나 바뀐 `*.scenario.xml`(골든이 바뀌면 그 시나리오)을 그 시나리오가 든 ctest 항목과 같은 인자 · 같은 백엔드 나누기(`-scenario-backend-split`)로 돈다 — 그림 · 기록 · 렌더러 값을 판정하는
+      시나리오는 네 백엔드에서, 나머지는 하나에서다. 같은 항목의 시나리오는 `_changedScenarioBatch`(Scripts/verify/Verify.json) 개씩 한 프로세스(체인과 같은 `-scenario=a,b,c`)로 묶고, 표 · Crash 판정은 시나리오마다 낸다.
   돌 것이 있으면 먼저 프리셋을 증분 빌드한다 — HEAD 와 다른 옛 바이너리로 판정하지 않는다(지면 `CHANGED_FAILED`).
   둘 다 없는 기준 파일만 쓴다(`--record-missing-snapshots` · `-scenario-record-missing-golden`) — 쓴 케이스 · 시나리오는 `MissingBaseline` 으로 지고, 쓴 파일(추적 안 된
   `Test/Integration/Scenario/Fixtures/golden/` · `Snapshots/`)이 있으면 목록을 내고 멈춘다. 통합 담당이 보고 커밋한 뒤 `--from changed` 로 다시 돌려 기록 없이 통과해야 한다.
@@ -32,7 +32,7 @@ from typing import AbstractSet, Callable, Iterable, Mapping, Sequence
 from common.project_constants import DIR_AUTOMATION
 from common.config_file import require_table
 from common.content_layout import SCENARIO_SUFFIX, find_golden_scenario, is_golden_path
-from common.app_run import (CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, flag, make_stage_report_path, make_stage_run_command, read_dash, read_json_object,
+from common.app_run import (CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, StageRun, flag, make_stage_report_path, make_stage_run_command, option, read_dash, read_json_object,
                             read_last_result_line, read_result_value, read_stage_report, read_value, replace_value, to_stage_report, without)
 from common.run_process import ExitCode, ProcessResult, map_in_threads, run_process
 from common.key_tables import ReportKey, ReportKind, read_script_time_limit, read_test_report
@@ -115,7 +115,7 @@ class ScenarioBatch:
     """
     한 체인 항목에서 꺼낸 시나리오 여럿을 한 프로세스(`-scenario=a,b,c -scenario-keep-going`)로 도는 실행. 기동 · 셰이더 적재를 시나리오마다 치르지 않는다.
     보고는 폴더의 `report.json`(부모)과 단계 보고 `report.<백엔드>[.<단계>].json`(`AutomationScenarioChain::makeStageReportPath`)이고, 표 줄은 시나리오마다 낸다.
-    자식이 중간에 죽으면 남은 단계를 그 백엔드에서 다시 돈다(`list_retry`). 뒤 시나리오가 앞 시나리오의 크래시에 묻히지 않게 한다.
+    자식이 중간에 죽으면 그 자식이 맡은 남은 단계를 그 백엔드에서 다시 돈다(`list_retry`). 뒤 시나리오가 앞 시나리오의 크래시에 묻히지 않게 한다.
     """
     item: CtestItem
     list_stage: list[tuple[str, list[ChangedFile]]]   # (시나리오, 그 시나리오를 고른 바뀐 파일), 체인 순서
@@ -339,10 +339,14 @@ def make_unit_runs(list_item: Sequence[CtestItem], map_folder: dict[str, list[Ch
 
 def _make_batch_command(item: CtestItem, list_scenario: Sequence[str], folder: Path, backends: str | None = None) -> list[str]:
     """
-    체인 항목의 명령을 시나리오 묶음 하나로. 나누기를 빼 모든 백엔드(@p backends 를 주면 그 백엔드만)가 묶음 전부를 돈다. 앞 시나리오가 져도 뒤 것이 돈다(이어 가기).
+    체인 항목의 명령을 시나리오 묶음 하나로. 백엔드 나누기는 체인 것을 그대로 지킨다 — 빼면 백엔드와 무관한 시나리오까지 네 번 돈다(240 개가 330 번이 아니라 960 번 돌았다).
+    @p backends 를 주면(다시 돌기) 그 백엔드가 묶음 전부를 돈다. 앞 시나리오가 져도 뒤 것이 돈다(이어 가기).
     단계마다 세션이 빈 씬 · 전역 변수 되돌리기 · `<Launch>` · 새 게임 인스턴스로 시작한다(`AutomationSessionSubsystem::startStage`, ctest 체인과 같은 길).
     """
     command = make_stage_run_command(item.command, list_scenario, backends, report=folder / "report.json", log_file=folder / "parent.log")
+    split = read_value(item.command, "scenario-backend-split")
+    if backends is None and split is not None:
+        command.append(option("scenario-backend-split", split))
     return [*command, flag("scenario-record-missing-golden")]
 
 
@@ -365,7 +369,8 @@ def _make_scenario_batches(item: CtestItem, list_scenario: Sequence[tuple[str, l
 
 def _read_batch_parent(batch: ScenarioBatch) -> list[BackendRun]:
     """
-    묶음의 부모 보고(`read_parent_report`, 보고 없이 끝난 단계는 지은 `Crash`). 파일이 없으면 빈 목록이다(부모가 시한에 끊겼다).
+    묶음의 부모 보고(`read_parent_report`, 보고 없이 끝난 단계는 지은 `Crash`). 부모가 시한에 끊겨도 자식을 띄울 때 쓴 보고가 남는다(끝나지 않은 자식은 `is_unfinished`).
+    파일이 없으면 빈 목록이다(자식을 띄우기 전에 끝났다).
     백엔드를 고르지 않은 체인(`-scenario-backends` 없이 한 백엔드로 도는 창 닫기 같은 시나리오)은 부모 없이 단계 보고 하나를 남긴다 — 다시 돌 자식이 없어 빈 목록이다.
     """
     parent_path = batch.folder / "report.json"
@@ -377,43 +382,38 @@ def _read_batch_parent(batch: ScenarioBatch) -> list[BackendRun]:
     return read_parent_report(parent_path)
 
 
-def _list_batch_backends(batch: ScenarioBatch, list_parent: Sequence[BackendRun]) -> list[str]:
-    """
-    시나리오를 돌았어야 할 백엔드(명령줄 이름). 부모 보고가 있으면 건너뛰지 않은 자식이고, 없으면 단계 보고 파일 이름(`report.<백엔드>[.<단계>].json`)에서 읽는다.
-    """
-    if list_parent:
-        return [run.backend for run in list_parent if not run.is_skipped()]
-    names = {path.name.split(".")[1] for path in batch.folder.glob("report.*.json") if len(path.name.split(".")) >= 3}
-    return sorted(names)
-
-
-def _find_first_missing_stage(batch: ScenarioBatch, backend: str) -> int:
-    """그 백엔드의 단계 보고가 처음 빠진 단계 번호(0 부터). 모두 있으면 단계 수."""
-    count = len(batch.list_stage)
-    child = batch.folder / f"report.{backend}.json"
-    return next((index for index in range(count) if read_stage_report(make_stage_report_path(child, index, count)) is None), count)
+def _find_first_missing_stage(list_report_path: Sequence[Path]) -> int:
+    """단계 보고(@p list_report_path, 자식이 맡은 차례)가 처음 빠진 단계 번호(0 부터). 모두 있으면 단계 수."""
+    return next((index for index, path in enumerate(list_report_path) if read_stage_report(path) is None), len(list_report_path))
 
 
 def make_retry_batches(batch: ScenarioBatch) -> list[ScenarioBatch]:
     """
     자식이 묶음 중간에 끝났으면(크래시 · 시한) 그 백엔드에서 처음 빠진 단계 다음부터 끝까지를 다시 도는 묶음. 처음 빠진 단계는 그 자리의 판정(크래시)이라 다시 돌지 않는다.
-    초기화에서 끝난 백엔드(`BackendRun.is_startup_failed`)는 다시 돌지 않는다 — 시나리오마다 같은 기동 실패를 되풀이할 뿐이고, 단계마다의 줄은 `_read_stage_reports` 가 낸다.
-    보고를 낸 백엔드가 하나도 없으면(부모가 첫 단계에서 끊겼다) 둘째 단계부터 모든 백엔드로 다시 돈다. 묶음이 줄어들기만 하므로 끝난다.
+    초기화에서 끝난 백엔드(`BackendRun.is_startup_failed`)는 다시 돌지 않는다 — 시나리오마다 같은 기동 실패를 되풀이할 뿐이고, 단계마다의 줄은 `_find_stage_report` 가 낸다.
+    맡은 단계는 부모 보고가 정한다(나누면 백엔드마다 다르다). 부모 보고가 없으면(자식을 띄우기 전에 끝났다 · 백엔드를 고르지 않은 체인) 처음 빠진 단계 다음부터 같은 명령으로 다시 돈다.
+    묶음이 줄어들기만 하므로 끝난다.
     """
     count = len(batch.list_stage)
     list_parent = _read_batch_parent(batch)
-    if list_parent and not (list_parent := [run for run in list_parent if not run.is_startup_failed()]):
-        return []   # 모든 백엔드가 초기화에서 끝났다 — 빈 목록을 "부모 보고 없음" 으로 읽어 모든 백엔드를 다시 돌지 않는다
-    list_backend = _list_batch_backends(batch, list_parent)
-    plan: list[tuple[str | None, int]] = [(backend, _find_first_missing_stage(batch, backend) + 1) for backend in list_backend] if list_backend else [(None, 1)]
+    plan: list[tuple[str | None, list[tuple[str, list[ChangedFile]]]]] = []
+    if list_parent:
+        map_stage = dict(batch.list_stage)
+        for run in list_parent:
+            if run.is_skipped() or run.is_startup_failed():
+                continue
+            start = _find_first_missing_stage([stage.report_path for stage in run.stages]) + 1
+            plan.append((run.backend, [(stage.path, map_stage[stage.path]) for stage in run.stages[start:]]))
+    else:
+        start = _find_first_missing_stage([make_stage_report_path(batch.folder / "report.json", index, count) for index in range(count)]) + 1
+        plan.append((None, batch.list_stage[start:]))
     list_retry: list[ScenarioBatch] = []
-    for backend, start in plan:
-        if start >= count:
+    for backend, chunk in plan:
+        if not chunk:
             continue
-        chunk = batch.list_stage[start:]
         folder = batch.folder / f"retry.{backend or 'all'}"
         timeout = SINGLE_SCENARIO_TIMEOUT_SECONDS + (batch.timeout_seconds - SINGLE_SCENARIO_TIMEOUT_SECONDS) * (len(chunk) - 1) // max(1, count - 1)
-        list_retry.append(ScenarioBatch(batch.item, list(chunk), _make_batch_command(batch.item, [scenario for scenario, _ in chunk], folder, backend), folder, timeout))
+        list_retry.append(ScenarioBatch(batch.item, chunk, _make_batch_command(batch.item, [scenario for scenario, _ in chunk], folder, backend), folder, timeout))
     return list_retry
 
 
@@ -557,30 +557,20 @@ def _list_batch_attempts(batch: ScenarioBatch) -> list[ScenarioBatch]:
     return [batch, *(attempt for retry in batch.list_retry for attempt in _list_batch_attempts(retry))]
 
 
-def _read_stage_reports(batch: ScenarioBatch, stage_index: int, list_parent: Sequence[BackendRun]) -> dict[str, dict]:
-    """
-    그 단계의 백엔드(명령줄 이름) → 보고. 부모 보고가 있으면 그것이 정한 단계(보고 없이 끝난 단계는 지은 `Crash`),
-    없으면(시한에 끊긴 부모) 자식 보고 파일 이름(`report.<백엔드>[.<단계>].json`)으로 찾는다.
-    """
-    if list_parent:
-        # 초기화에서 끝난 백엔드는 모든 단계가 같은 까닭으로 진 것이다(첫 단계에 지은 `Crash` 보고) — 다른 백엔드만 보고 통과로 적지 않는다
-        by_run = ((run, run.stages[0 if run.is_startup_failed() else stage_index].report) for run in list_parent)
-        return {run.backend: report for run, report in by_run if report is not None}
-    count = len(batch.list_stage)
-    by_backend: dict[str, dict] = {}
-    for path in sorted(batch.folder.glob("report.*.json")):
-        parts = path.name.split(".")
-        if (count <= 1 and len(parts) == 3) or (count > 1 and len(parts) == 4 and parts[2] == str(stage_index + 1)):
-            report = read_stage_report(path)
-            if report is not None:
-                by_backend[parts[1]] = report
-    return by_backend
+def _find_assigned_stage(run: BackendRun, scenario: str) -> StageRun | None:
+    """백엔드 자식 하나가 맡은 단계 가운데 @p scenario. 나누기가 다른 백엔드에 맡겼으면 None."""
+    return next((stage for stage in run.stages if stage.path == scenario), None)
+
+
+def _find_stage_report(run: BackendRun, stage: StageRun) -> dict | None:
+    """그 단계의 보고. 초기화에서 끝난 백엔드는 모든 단계가 같은 까닭으로 진 것이다(첫 단계에 지은 `Crash` 보고) — 다른 백엔드만 보고 통과로 적지 않는다."""
+    return run.stages[0].report if run.is_startup_failed() else stage.report
 
 
 def _read_single_run_report(batch: ScenarioBatch, index: int) -> dict[str, dict]:
     """
     백엔드를 고르지 않은 체인(부모 없이 한 백엔드로 돈다)의 단계 보고 — `report.json`(단계가 여럿이면 `report.<n>.json`)이 단계 보고 자체다.
-    부모 보고 체인이면 빈 사전이다(그 자식 보고는 `_read_stage_reports` 가 읽는다).
+    부모 보고 체인이면 빈 사전이다(그 자식 보고는 부모 보고가 가리킨다).
     """
     report = read_stage_report(make_stage_report_path(batch.folder / "report.json", index, len(batch.list_stage)))
     return {str(report.get(ReportKey.backend, "")): report} if report is not None else {}
@@ -589,7 +579,7 @@ def _read_single_run_report(batch: ScenarioBatch, index: int) -> dict[str, dict]
 def read_batch_rows(batch: ScenarioBatch, find_branch: Callable[[str], str]) -> list[ChangedRow]:
     """
     묶음의 시나리오마다 줄. 다시 돈 묶음의 보고가 앞 것을 덮는다(같은 백엔드는 마지막 것). 크래시는 그 백엔드에서 처음 빠진 단계에만 적힌다(`read_parent_report`). 뒤 단계는 다시 돌기가 맡았다.
-    부모 보고 없이 끊긴 묶음(시한)은 처음 빠진 단계를 `Hang` 으로 적는다.
+    시한에 끊긴 묶음은 끝나지 않은 자식의 처음 빠진 단계를 `Hang` 으로 적는다.
     """
     list_attempt = _list_batch_attempts(batch)
     list_row: list[ChangedRow] = []
@@ -597,6 +587,7 @@ def read_batch_rows(batch: ScenarioBatch, find_branch: Callable[[str], str]) -> 
         change, branch = _describe_change(list_changed), find_branch(list_changed[0].path)
         by_backend: dict[str, dict] = {}
         list_hang: list[ChangedRow] = []
+        list_skipped_backend: list[str] = []
         last_result = ProcessResult(return_code=-1, launched=False)
         last_folder = batch.folder
         for attempt in list_attempt:
@@ -605,14 +596,21 @@ def read_batch_rows(batch: ScenarioBatch, find_branch: Callable[[str], str]) -> 
                 continue
             index = list_name.index(scenario)
             last_result, last_folder = attempt.result or last_result, attempt.folder
-            list_parent = _read_batch_parent(attempt)
-            by_backend.update(_read_stage_reports(attempt, index, list_parent))
             by_backend.update(_read_single_run_report(attempt, index))
-            if not list_parent and (attempt.result is None or attempt.result.timed_out):
-                list_hang += [ChangedRow(scenario, change, "Hang", f"[백엔드 {backend}] 보고 없이 끝났다(부모 보고 없음 — 시한 {attempt.timeout_seconds} 초) — {attempt.folder / 'parent.log'}", branch)
-                              for backend in _list_batch_backends(attempt, list_parent) if _find_first_missing_stage(attempt, backend) == index]
+            for run in _read_batch_parent(attempt):
+                stage = _find_assigned_stage(run, scenario)
+                report = _find_stage_report(run, stage) if stage is not None else None
+                if report is None:
+                    list_skipped_backend += [run.backend] if stage is not None and run.is_skipped() else []
+                elif run.is_unfinished() and report.get(ReportKey.result) == CRASH_RESULT:
+                    list_hang.append(ChangedRow(scenario, change, "Hang", f"[백엔드 {run.backend}] 끝나지 않은 채 끊겼다(시한 {attempt.timeout_seconds} 초) — {run.log or attempt.folder / 'parent.log'}", branch))
+                else:
+                    by_backend[run.backend] = report
         if not by_backend and list_hang:
             list_row += list_hang
+            continue
+        if not by_backend and list_skipped_backend:
+            list_row.append(ChangedRow(scenario, change, "NotRun", f"맡은 백엔드({','.join(list_skipped_backend)})를 이 기계에서 열 수 없다 — {last_folder / 'parent.log'}", branch))
             continue
         if not by_backend:
             end_line = read_last_result_line(last_result.stdout, "SCENARIO_RESULT") or ""
@@ -705,7 +703,7 @@ def list_passed_whole_tests(list_run: Sequence[ChangedRun], map_run_row: Mapping
 
 def list_passed_batch_scenarios(list_batch: Sequence[ScenarioBatch], map_run_row: Mapping[int, Sequence[ChangedRow]]) -> list[str]:
     """
-    묶음이 돌아 진 줄이 없는 시나리오(`-scenario=` 철자). 묶음은 나누기 없이 모든 백엔드를 돌아 gpu-release 의 체인 단계보다 넓다.
+    묶음이 돌아 진 줄이 없는 시나리오(`-scenario=` 철자). 묶음은 체인과 같은 나누기로 돌아 gpu-release 의 체인 단계와 같은 범위다.
     gpu-release 는 이 단계를 체인에서 뺀다(SW_SCENARIO_SKIP_FILE).
     """
     set_passed: set[str] = set()
