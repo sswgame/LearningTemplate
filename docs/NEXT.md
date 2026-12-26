@@ -15,6 +15,7 @@
 - 서버: 손으로 쓴 패킷 본문 35 개를 `REFLECT` 구조체로(XML 생성기는 만들지 않는다), 고정 · 가변 · 상한 초과 · 잘림 테스트. Linux 는 systemd `Type=notify` + `WatchdogSec`.
 - `sw::source_location`(std 호환, `SW_ENABLE_STL_SOURCE_LOCATION`)으로 `SourceLocation` 과 `__func__` 16 곳을 바꾼다.
 - 시나리오 시간이 늘었는지 확인한다(사용자 지적 2026-12-27): 2026-12-26 통과 실행은 과거 중앙값 대비 백엔드별 중앙 배율 0.95~1.04 · 합계 +20%, 2 배 이상 168 건. 큰 것 가운데 `screen_adapt` · `wild_west_arrival_cut` 은 체인 첫 단계라 앱 시작 시간이 붙은 값이고(보고 `timeline.startMilliseconds`), `hub_portals`(23 → 91 초)는 시나리오가 451 → 748 줄로 늘었으며 91 초 중 60 초가 시계를 세운 시간(그중 `Assets.Pending` 이 2,358 프레임 중 1,474)이다. 남은 결함 후보는 OpenGL 앱 시작이다(중앙 2.4 초 · p90 7.2 초 · 최대 83 초, DX11 은 1.6 · 2.9 · 8 초. `screen_adapt` OpenGL 로그에 9.6 초 · 4.6 초 빈 구간). 로그 집계: 시작 구간의 2 초 넘는 멈춤이 GL 92 번 · 376 초, DX12 · Vulkan 2 번씩, DX11 0 번. 멈춤 직전 줄은 `OpenGL.GLDebugPerformance` 이고, 프로그램 새 빌드(185 개 · 246 초)는 멈춤 수를 가르지 못했다. push 뒤 검증 층(GL 디버그 콘텍스트)을 끄고 켜며 잰다. `verify-history report` 의 `app_suspend` · `material_library` 추세는 12-22~23 기록이다. 시나리오 실행은 검증 층 · DRED · GPU 빵부스러기를 켜고 돈다(로그). `changed` 단계의 `load_check` 48 분도 본다.
+- 셰이더 값을 아무 패스에서나 바로 찍게 한다(사용자 제안 2026-12-27): `GPUMessageChannel` 에 등록 없이 쓰는 범용 id(float4 · uint4, 셰이더 `SW_GPU_DUMP`)를 두고, 메시지 변형일 때는 모든 패스가 대상이 되게 한다(`kGPUMessageTarget` 표시 제거). D3D11 은 픽셀 UAV 슬롯이 렌더 타깃 수 이상이어야 해 u4 고정이 G-buffer 와 겹치는지 먼저 본다.
 - Vulkan 의 `VULKAN_SDK` 레이어 폴백을 지운다(ThirdParty 것만, 없으면 오류).
 - `Testing.md` 의 private 접근 문단(한 줄에 몰려 있고 `CppStyle.md` "Reflection" 과 겹친다)을 항목으로 나누고 겹침을 지운다.
 - 시험 틀 · 시나리오 전면 개편(단위 테스트 2,145 파일 · 시나리오 1,124 개): 시간 · 흔들림 · 중복을 재고 층을 나눈다. 빠지는 단언 0.
