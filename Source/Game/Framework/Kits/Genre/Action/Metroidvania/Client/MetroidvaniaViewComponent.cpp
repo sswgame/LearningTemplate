@@ -9,7 +9,9 @@
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Rendering/VFX/VFXComponent.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
@@ -64,7 +66,9 @@ namespace sw
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 모습 · HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, MetroidvaniaGameModeComponent& director );
         void submitInput( const GameModeInput& input, MetroidvaniaGameModeComponent& director );
-        /** @brief 지금 지도에 그려진 방으로 지도 화면을 엽니다. 이미 떠 있으면 할 일이 없습니다. */
+        /** @brief 지도 액션이 지도 화면을 열고, 떠 있으면 닫습니다. */
+        void updateMap( const GameModeInput& input, const MetroidvaniaGameModeComponent& director );
+        /** @brief 지금 지도에 그려진 방으로 지도 화면을 엽니다. */
         void openMap( const MetroidvaniaGameModeComponent& director );
         void destroyViews( GameObjectManager& manager ) override;
         void updateScene( GameObjectManager& manager, const MetroidvaniaGameModeComponent& director ) const;
@@ -163,8 +167,7 @@ namespace sw
 
     void MetroidvaniaViewComponent::submitInput( const GameModeInput& input, MetroidvaniaGameModeComponent& director )
     {
-        if ( input.wasActionTriggered( _mapAction ) )
-            openMap( director );
+        updateMap( input, director );
         MetroidvaniaPlayerCommand command;
         command._move              = input.getVector2D( _moveAction );
         command._bJumpHeld         = input.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
@@ -186,10 +189,25 @@ namespace sw
         (void)director.submitPlayerInput( command );
     }
 
+    void MetroidvaniaViewComponent::updateMap( const GameModeInput& input, const MetroidvaniaGameModeComponent& director )
+    {
+        const bool bOpenPressed = input.wasActionTriggered( _mapAction ); // 떠 있어도 읽는다 — 읽는 차례가 의도의 칸이라 기록과 재생이 같아야 한다
+        if ( _mapScreen.find() == nullptr )
+        {
+            if ( bOpenPressed )
+                openMap( director );
+            return;
+        }
+        // 지도는 모달이라 게임 입력(`input`)이 막힌다. 닫는 누름은 화면 조작이므로 막지 않은 입력 맵에서 읽는다.
+        const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+        if ( pInput != nullptr && pInput->getInputMap().wasActionTriggered( _mapAction ) )
+            _mapScreen.reset();
+    }
+
     void MetroidvaniaViewComponent::openMap( const MetroidvaniaGameModeComponent& director )
     {
         UISubsystem* const pUI = game::findSubsystem<UISubsystem>();
-        if ( pUI == nullptr || _mapScreen.find() != nullptr )
+        if ( pUI == nullptr )
             return;
         AreaMapDesc desc;
         for ( const AreaDef& area : director.getAreaGraph().getAreas() )
@@ -200,10 +218,9 @@ namespace sw
         _mapScreen = UIOwnedScreen( *pUI, AreaMapScreen::open( *pUI, _mapDocument.path(), desc ) );
     }
 
-    void MetroidvaniaViewComponent::destroyViews( GameObjectManager& manager )
+    void MetroidvaniaViewComponent::destroyViews( GameObjectManager& /*manager*/ )
     {
         _mapScreen.reset();
-        GameModeViewComponent::destroyViews( manager );
     }
 
     void MetroidvaniaViewComponent::placeBody( GameObjectManager& manager, GameObjectHandle body, bool bShown, const float2& position, const float3& size )

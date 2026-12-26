@@ -73,7 +73,11 @@
 	<WaitUntil watch="Metroidvania.PlayerY" atMost="2.5" timeoutFrames="90"/>
 	<Action name="Metroidvania.Use"/>
 	<WaitUntil watch="Metroidvania.MapAreas" equals="3" timeoutFrames="30"/>
-	<!-- 지도 화면을 열고 닫는다 -->
+	<!-- 지도 화면을 연다. 지도 키를 다시 눌러도, UI.Back(Esc)으로도 닫힌다 -->
+	<Tap slot="Key.M" hold="6"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:471876b0c09aecd0f8bb4564f875d82d" timeoutFrames="60"/>
+	<Tap slot="Key.M" hold="6"/>
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="60"/>
 	<Tap slot="Key.M" hold="6"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:471876b0c09aecd0f8bb4564f875d82d" timeoutFrames="60"/>
 	<Tap slot="Key.Escape" hold="6"/>

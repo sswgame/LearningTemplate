@@ -31,6 +31,8 @@ namespace sw
                 const float32 clampedX = MathUtil::clamp( localX, 0.0f, 1.0f );
                 return tile == PlatformTile::SlopeUp ? clampedX : 1.0f - clampedX;
             }
+
+            static bool isFloor( PlatformTile tile ) { return tile == PlatformTile::Solid || tile == PlatformTile::OneWay; }
         };
     } // namespace
 
@@ -176,6 +178,19 @@ namespace sw
             return hit;
         }
         return nullopt;
+    }
+
+    float32 PlatformTileMap::computeWalkX( const float2& position, float32 delta, float32 halfWidth ) const
+    {
+        // shortcut: 칸 하나만 앞을 본다. 한 걸음에 한 칸 넘게 가거나 경사 · 계단을 오르는 적이 필요하면 `PlatformerMotor2D` 를 준다.
+        const float32      nextX    = position._x + delta;
+        const int32        frontX   = computeTileX( nextX + ( delta > 0.0f ? halfWidth : -halfWidth ) );
+        const int32        tileY    = computeTileY( position._y );
+        const PlatformTile front    = getTile( frontX, tileY );
+        const bool         bBlocked = front == PlatformTile::Solid || front == PlatformTile::Hazard;
+        const bool         bOnFloor = PlatformerMotor2DInternal::isFloor( getTile( computeTileX( position._x ), tileY - 1 ) );
+        const bool         bLedge   = bOnFloor && PlatformerMotor2DInternal::isFloor( getTile( frontX, tileY - 1 ) ) == false;
+        return bBlocked || bLedge ? position._x : nextX;
     }
 
     int32 PlatformTileMap::computeTileX( float32 worldX ) const

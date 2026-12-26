@@ -461,8 +461,6 @@ namespace sw
         void stepEnemies( StepSeconds step );
         /** @brief 패턴 적을 한 걸음 진행합니다(단계 · 걷기). 공격 상태에 들어선 걸음이면 true 입니다. */
         [[nodiscard]] bool stepPattern( MetroidvaniaEnemy& enemy, StepSeconds step );
-        /** @brief 적을 x 로 @p delta 만큼 걷게 합니다. 벽 · 위험 칸 앞과 발판 끝에서 멈춘다. */
-        void walkEnemy( MetroidvaniaEnemy& enemy, float32 delta ) const;
         /** @brief 피해가 들어간 적의 패턴에 맞았음을 알립니다. 패턴이 경직 상태로 가면 준비 동작이 끊긴다. */
         static void notifyPatternHit( MetroidvaniaEnemy& enemy );
         /** @brief 방어 결과의 연출(소리 · VFX · 카메라 흔들림 · 히트스톱)을 `<Defense>` 의 `<Cue>` 대로 냅니다. @p pSoundOverride 가 있으면 큐 소리 대신 냅니다. */

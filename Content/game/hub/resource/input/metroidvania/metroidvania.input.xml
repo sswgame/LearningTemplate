@@ -59,8 +59,8 @@
 		<bind source="Key" code="C"/>
 		<bind source="Gamepad" code="Back"/>
 	</action>
-	<!-- 지도는 키만 둔다 — 패드의 버튼은 위 동작이 모두 쓴다 -->
 	<action name="Metroidvania.Map" layer="Metroidvania" trigger="Pressed">
 		<bind source="Key" code="M"/>
+		<bind source="Gamepad" code="LeftTrigger"/>
 	</action>
 </InputMap>

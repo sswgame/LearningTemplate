@@ -35,6 +35,16 @@ namespace sw
             context.addError( "AIPatternDef.DuplicateState", "<Pattern id=\"%#\"> has two states named '%#'", pattern._id.c_str(), pDuplicateState->_id.c_str() );
             bValid = false;
         }
+        // 공격은 상태에 들어선 프레임에 한 번 친다. 자기 자신으로는 다시 들어서지 않으므로(`AIPatternBrain::advanceFrame`) 되풀이하려던 공격이 한 번에 그친다.
+        for ( const AIPatternStateDef& state : pattern._listState )
+        {
+            const bool bRepeatsSelf = state._next == state._id || state._onNear == state._id;
+            if ( state._bAttack == false || bRepeatsSelf == false )
+                continue;
+            context.addError( "AIPatternDef.AttackRepeatsSelf", "<Pattern id=\"%#\"> attack state '%#' leads to itself - it would strike only once, go through another state", pattern._id.c_str(),
+                              state._id.c_str() );
+            bValid = false;
+        }
         read._bValid = bValid;
         return read;
     }

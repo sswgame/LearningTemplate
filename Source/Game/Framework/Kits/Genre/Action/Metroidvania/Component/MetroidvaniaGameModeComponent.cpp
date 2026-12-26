@@ -714,23 +714,6 @@ namespace sw
         swing( strength );
     }
 
-    void MetroidvaniaGameModeComponent::walkEnemy( MetroidvaniaEnemy& enemy, float32 delta ) const
-    {
-        if ( delta == 0.0f )
-            return;
-        // shortcut: 적은 칸 하나만 앞을 본다. 한 걸음에 한 칸 넘게 가거나 경사 · 계단을 오르는 적이 필요하면 `PlatformerMotor2D` 를 준다.
-        const float32      nextX  = enemy._position._x + delta;
-        const float32      frontX = nextX + ( delta > 0.0f ? MetroidvaniaGameModeComponentInternal::kEnemyRadius : -MetroidvaniaGameModeComponentInternal::kEnemyRadius );
-        const int32        tileX  = _terrain.computeTileX( frontX );
-        const int32        tileY  = _terrain.computeTileY( enemy._position._y );
-        const PlatformTile front  = _terrain.getTile( tileX, tileY );
-        const PlatformTile floor  = _terrain.getTile( tileX, tileY - 1 );
-        const bool         bOpen  = front != PlatformTile::Solid && front != PlatformTile::Hazard;
-        const bool         bFloor = floor == PlatformTile::Solid || floor == PlatformTile::OneWay;
-        if ( bOpen && bFloor )
-            enemy._position._x = nextX;
-    }
-
     bool MetroidvaniaGameModeComponent::stepPattern( MetroidvaniaEnemy& enemy, StepSeconds step )
     {
         AIPatternBrain&           brain  = *enemy._brain;
@@ -741,11 +724,9 @@ namespace sw
         const AIPatternAction action = brain.advanceFrame( offset.getLength() );
         if ( action._moveX != 0.0f )
         {
-            enemy._facing = static_cast<float32>( brain.getFacing() );
-            float32 delta = action._moveX * _pCatalog->findEnemy( enemy._enemyID )->_moveSpeed * step.count();
-            if ( delta * offset._x > 0.0f ) // 다가갈 때는 플레이어를 지나치지 않는다(머리 위의 플레이어 밑에서 떨지 않게)
-                delta = MathUtil::clamp( delta, -MathUtil::abs( offset._x ), MathUtil::abs( offset._x ) );
-            walkEnemy( enemy, delta );
+            enemy._facing       = static_cast<float32>( brain.getFacing() );
+            const float32 delta = brain.computeWalkDelta( action, _pCatalog->findEnemy( enemy._enemyID )->_moveSpeed * step.count(), offset._x );
+            enemy._position._x  = _terrain.computeWalkX( enemy._position, delta, MetroidvaniaGameModeComponentInternal::kEnemyRadius );
         }
         return action._bAttack == SW_TRUE && action._bStateChanged == SW_TRUE;
     }

@@ -626,6 +626,33 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, PatternEnemyWalksInAttacksAndChangesPhas
     test._manager.endPlay();
 }
 
+/** @brief [MetroidvaniaGameModeTest] 다가가는 패턴 적은 플레이어와 x 가 같아지면(머리 위에 서도 같다) 그 자리에 선다. 결함: 한 걸음 지나쳤다가 돌아서기를 되풀이해 떨었다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, PatternEnemyStandsStillUnderThePlayer )
+{
+    MetroidvaniaDirectorTest test;
+    string                   directorXML( kMetroidvaniaDirectorXML );
+    directorXML.replace( directorXML.find( "_position=\"4,1.5\"" ), string( "_position=\"4,1.5\"" ).size(), "_position=\"7.5,1.5\"" );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "boss=\"true\"" ), "pattern=\"walker\" moveSpeed=\"3\" " );
+    catalogXML.insert( catalogXML.find( "</Metroidvania>" ), R"(<Pattern id="walker" start="walk"><State id="walk" moveX="1"/></Pattern>)" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 150 ); // 5 m 를 3 m/s 로 — 100 걸음이면 닿는다
+    const float32 reachedX      = test._pGameMode->getEnemies()[0]._position._x;
+    const float32 reachedFacing = test._pGameMode->getEnemies()[0]._facing;
+    SW_EXPECT_NEAR( test._pGameMode->getPlayerX(), reachedX, 0.001f );
+    for ( int32 frame = 0; frame < 2; ++frame )
+    {
+        test.run( 1 );
+        SW_EXPECT_NEAR( reachedX, test._pGameMode->getEnemies()[0]._position._x, 0.001f );
+        SW_EXPECT_EQUAL( reachedFacing, test._pGameMode->getEnemies()[0]._facing );
+    }
+    test._manager.endPlay();
+}
+
 /** @brief [MetroidvaniaGameModeTest] 죽으면 모으던 집중이 끊긴다. 결함: 집중을 누른 채 죽으면 모은 시간이 남아 되살아난 뒤 이어서 채웠다 */
 SW_TEST_CASE( MetroidvaniaGameModeTest, DeathCutsTheFocusInProgress )
 {
