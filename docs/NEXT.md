@@ -14,7 +14,7 @@
 - `Source/Host/ModuleManager` 폴더 · 타깃 · `SW_MODULEMANAGER_API` 를 `GameHost` 로 개명한다.
 - 서버: 손으로 쓴 패킷 본문 35 개를 `REFLECT` 구조체로(XML 생성기는 만들지 않는다), 고정 · 가변 · 상한 초과 · 잘림 테스트. Linux 는 systemd `Type=notify` + `WatchdogSec`.
 - `sw::source_location`(std 호환, `SW_ENABLE_STL_SOURCE_LOCATION`)으로 `SourceLocation` 과 `__func__` 16 곳을 바꾼다.
-- 시나리오 시간이 늘었는지 확인한다(사용자 지적 2026-12-27): 2026-12-26 통과 실행은 과거 중앙값 대비 백엔드별 중앙 배율 0.95~1.04 · 합계 +20%, 2 배 이상 168 건(`hub_portals` 23~37 초 → 79~115 초, `wild_west_arrival_cut` 1.2 → 19 초, `screen_adapt` 0.6 → 21 초 순). `verify-history report` 의 `app_suspend` · `material_library` 추세는 12-22~23 기록이다. 시나리오 실행은 검증 층 · DRED · GPU 빵부스러기를 켜고 돈다(로그). `changed` 단계의 `load_check` 48 분도 본다.
+- 시나리오 시간이 늘었는지 확인한다(사용자 지적 2026-12-27): 2026-12-26 통과 실행은 과거 중앙값 대비 백엔드별 중앙 배율 0.95~1.04 · 합계 +20%, 2 배 이상 168 건. 큰 것 가운데 `screen_adapt` · `wild_west_arrival_cut` 은 체인 첫 단계라 앱 시작 시간이 붙은 값이고(보고 `timeline.startMilliseconds`), `hub_portals`(23 → 91 초)는 시나리오가 451 → 748 줄로 늘었으며 91 초 중 60 초가 시계를 세운 시간(그중 `Assets.Pending` 이 2,358 프레임 중 1,474)이다. 남은 결함 후보는 OpenGL 앱 시작이다(중앙 2.4 초 · p90 7.2 초 · 최대 83 초, DX11 은 1.6 · 2.9 · 8 초. `screen_adapt` OpenGL 로그에 9.6 초 · 4.6 초 빈 구간). `verify-history report` 의 `app_suspend` · `material_library` 추세는 12-22~23 기록이다. 시나리오 실행은 검증 층 · DRED · GPU 빵부스러기를 켜고 돈다(로그). `changed` 단계의 `load_check` 48 분도 본다.
 - Vulkan 의 `VULKAN_SDK` 레이어 폴백을 지운다(ThirdParty 것만, 없으면 오류).
 - `Testing.md` 의 private 접근 문단(한 줄에 몰려 있고 `CppStyle.md` "Reflection" 과 겹친다)을 항목으로 나누고 겹침을 지운다.
 - 시험 틀 · 시나리오 전면 개편(단위 테스트 2,145 파일 · 시나리오 1,124 개): 시간 · 흔들림 · 중복을 재고 층을 나눈다. 빠지는 단언 0.
