@@ -75,6 +75,56 @@ SW_TEST_CASE( AutomationTimelineTest, KeepsTheLongestWaitsInOrder )
     }
 }
 
+/** @brief [AutomationTimelineTest] 가장 긴 프레임은 종류를 가리지 않고 긴 순으로 남고, 그 프레임에서 로그가 끊긴 구간의 앞뒤 줄이 요약에 적힌다 */
+SW_TEST_CASE( AutomationTimelineTest, KeepsTheSlowestFramesWithTheirLogGap )
+{
+    static constexpr int64 kArrFrameMilliseconds[] = { 10, 50, 30, 20, 40, 5 }; // 단계 순번은 1 부터
+    AutomationTimeline     timeline;
+    uint32                 stepNumber = 0;
+    for ( const int64 frameMilliseconds : kArrFrameMilliseconds )
+    {
+        ++stepNumber;
+        AutomationSlowFrame frame;
+        frame._kind       = AutomationFrameKind::ConditionHold;
+        frame._stepKind   = "WaitUntil";
+        frame._stepNumber = stepNumber;
+        frame._time       = makeMilliseconds( frameMilliseconds );
+        frame._logGap     = AutomationLogGap{ makeMilliseconds( frameMilliseconds - 1 ), "Test.Before", "Test.After" };
+        timeline.recordSlowFrame( std::move( frame ) );
+    }
+    SW_EXPECT_FALSE( timeline.isAmongSlowestFrames( makeMilliseconds( 10 ) ) ); // 다섯째(10)보다 길지 않다
+    SW_EXPECT_TRUE( timeline.isAmongSlowestFrames( makeMilliseconds( 11 ) ) );
+
+    const vector<AutomationSlowFrame>& listFrame = timeline.getSlowestFrames();
+    SW_REQUIRE_EQUAL( static_cast<size_t>( AutomationTimeline::kSlowestFrameKeep ), listFrame.size() );
+    static constexpr uint32 kArrExpectedStepNumber[] = { 2, 5, 3, 4, 1 }; // 50 · 40 · 30 · 20 · 10
+    for ( size_t index = 0; index < listFrame.size(); ++index )
+    {
+        SW_EXPECT_EQUAL( kArrExpectedStepNumber[index], listFrame[index]._stepNumber );
+    }
+    const string line = timeline.describe();
+    SW_EXPECT_TRUE_MSG( StringUtil::endsWith( line, "; slowest frame 50ms held WaitUntil #2 (no log for 49ms after 'Test.Before' before 'Test.After')" ), line );
+}
+
+/** @brief [AutomationTimelineTest] 로그가 끊긴 구간은 프레임마다 가장 긴 하나이고, 앞 프레임의 줄도 앞 줄로 친다. 꺼낸 뒤로 줄이 없으면 뒤 줄은 빈 글이다 */
+SW_TEST_CASE( AutomationTimelineTest, LogGapNamesTheLinesAroundTheSilence )
+{
+    AutomationLogGapTracker tracker;
+    tracker.start( MonotonicNanoseconds{ 100 } );
+    tracker.recordLine( "Test.First", MonotonicNanoseconds{ 110 } );
+    tracker.recordLine( "Test.Second", MonotonicNanoseconds{ 160 } );
+    tracker.recordLine( "Test.Third", MonotonicNanoseconds{ 170 } );
+    const AutomationLogGap firstFrame = tracker.finishFrame( MonotonicNanoseconds{ 180 } );
+    SW_EXPECT_EQUAL( int64{ 50 }, firstFrame._time.toNanoseconds() );
+    SW_EXPECT_EQUAL( string( "Test.First" ), firstFrame._afterLogID );
+    SW_EXPECT_EQUAL( string( "Test.Second" ), firstFrame._beforeLogID );
+
+    const AutomationLogGap secondFrame = tracker.finishFrame( MonotonicNanoseconds{ 200 } );
+    SW_EXPECT_EQUAL( int64{ 20 }, secondFrame._time.toNanoseconds() ); // 앞 프레임의 50 이 남지 않는다
+    SW_EXPECT_EQUAL( string( "Test.Third" ), secondFrame._afterLogID );
+    SW_EXPECT_TRUE( secondFrame._beforeLogID.empty() );
+}
+
 /** @brief [AutomationTimelineTest] 요약 한 줄은 종류마다 `이름 ms/프레임`, 무거운 단계 종류 넷, 가장 긴 대기 하나를 적는다(ms 는 반올림) */
 SW_TEST_CASE( AutomationTimelineTest, DescribeNamesKindsStepsAndTheLongestWait )
 {

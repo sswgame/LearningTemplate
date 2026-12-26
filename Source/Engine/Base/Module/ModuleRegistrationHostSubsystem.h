@@ -172,6 +172,11 @@ namespace sw
          *        엔진 범위부터 상위로 호스트 모듈에 보인다고 선언한 서브시스템. 없으면 nullptr 입니다.
          */
         void* findForModule( uint64 typeHash, ModuleLocatorKind kind ) const;
+        /**
+         * @brief 등록자를 올린 모듈 이미지마다의 빌드 열쇠(`ModuleBuildID::_id`)입니다. 새 주소만 OS 에 묻고, 떨어진 등록자의 주소는 캐시에서 버립니다.
+         * @details 모듈이 오르내릴 때마다 모든 이미지를 다시 물으면 비용이 모듈 수의 제곱이다. 내린 이미지의 주소는 다른 이미지가 다시 쓸 수 있어 남기지 않는다.
+         */
+        vector<string> collectImageKeys();
 
     private:
         SubsystemCollection*                                     _pProcessScope;                                                 ///< 프로세스 범위(엔진보다 오래 산다)
@@ -180,6 +185,7 @@ namespace sw
         MulticastDelegate<void( string_view )>                   _arrPhaseSubscriber[static_cast<uint32>( ModulePhase::Count )]; ///< 단계마다의 구독자(`subscribeModulePhase`)
         unordered_map<string, HeadRecord>                        _mapHead;                                                       ///< 모듈 이름 → 마지막으로 걷은 등록자 머리
         unordered_map<string, vector<ModuleObjectAutoRegister*>> _mapAttachedObject;                                             ///< 모듈 이름 → 붙인 모듈 객체 등록자
+        unordered_map<const void*, string>                       _mapImageKey;                                                   ///< 등록자 주소 → 그 이미지의 빌드 열쇠(`collectImageKeys`)
         MountedLocator                                           _mountedLocator;                                                ///< 게임 모듈 범위의 부모(매단 자식이 공개한 칸)
         MountedLocator                                           _hostModuleLocator;                                             ///< 에디터 모듈 범위의 부모(공개한 칸 + 호스트 모듈에 보이는 서브시스템)
 

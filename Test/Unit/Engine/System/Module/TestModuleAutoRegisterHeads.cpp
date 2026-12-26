@@ -140,10 +140,12 @@ SW_TEST_CASE( ModuleAutoRegisterHeadsTest, ReRegisterAfterUnregisterRemountsSubs
     heads._pObject    = &objectAutoRegister;
     heads._pSubsystem = &subsystemAutoRegister;
     SW_REQUIRE_TRUE( engine::ModuleRegistrationUtil::verifyModuleAutoRegisterNames( Util::kModuleName, heads ) );
+    const string buildIDBefore = ModuleRegistrationHostSubsystem::findThisBuildIDText();
 
     SW_REQUIRE_TRUE( engine::ModuleRegistrationUtil::registerModuleTypes( Util::kModuleName, heads ) );
     SW_EXPECT_EQUAL( 1, objectAutoRegister._attachCount );
     SW_EXPECT_TRUE( Util::isProbeMounted( *pHost ) );
+    SW_EXPECT_TRUE( ModuleRegistrationHostSubsystem::findThisBuildIDText().empty() ); // 등록 줄이 스택에 있어 어느 이미지에도 없다
 
     engine::ModuleRegistrationUtil::unregisterModuleTypes( Util::kModuleName );
     SW_EXPECT_EQUAL( 1, objectAutoRegister._detachCount );
@@ -154,6 +156,7 @@ SW_TEST_CASE( ModuleAutoRegisterHeadsTest, ReRegisterAfterUnregisterRemountsSubs
     SW_EXPECT_TRUE( Util::isProbeMounted( *pHost ) );
 
     engine::ModuleRegistrationUtil::unregisterModuleTypes( Util::kModuleName ); // 엔진 상태를 처음대로 둔다
+    SW_EXPECT_EQUAL( buildIDBefore, ModuleRegistrationHostSubsystem::findThisBuildIDText() ); // 내린 모듈의 이미지 열쇠를 캐시가 남기지 않는다
     SW_EXPECT_EQUAL( 2, objectAutoRegister._detachCount );
     SW_EXPECT_FALSE( Util::isProbeMounted( *pHost ) );
 }

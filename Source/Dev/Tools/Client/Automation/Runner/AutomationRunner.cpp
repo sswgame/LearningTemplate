@@ -729,6 +729,9 @@ namespace sw
         _wallProfile.recordFrame( kind, frameTime );
         if ( kind == AutomationFrameKind::StepRan )
             _wallProfile.recordStepFrame( _run._currentStepKind, frameTime );
+        AutomationLogGap logGap = _evaluator.takeLongestLogGap(); // 프레임마다 꺼내야 다음 프레임의 구간이 이 프레임을 물지 않는다
+        if ( _wallProfile.isAmongSlowestFrames( frameTime ) )
+            _wallProfile.recordSlowFrame( AutomationSlowFrame{ kind, _run._currentStepKind, _run._currentStepNumber, _run._frameIndex, frameTime, std::move( logGap ) } );
         _run._lastFrameEnd = now;
     }
 
