@@ -4,15 +4,15 @@
 			<SkeletalMeshComponent _componentName="SkeletalMeshComponent"
 			                       _localID="1"
 			                       _bActive="true"
-			                       _meshID="common/models/quaternius/outfits/male/male_ranger_arms.mesh"
-			                       _materialPath="common/materials/quaternius/outfits/male/male_ranger_arms/mi_ranger.material"
+			                       _meshID="guid:fbb2f2de46e0b49af9574769a00725de"
+			                       _materialPath="guid:4e5890b1da272c28a24d0ed4feabd167"
 			                       _sectionName="mi_ranger"
-			                       _skeletonPath="common/rigs/quaternius/outfits/male/male_ranger_arms/male_ranger_arms.skeleton.xml" />
+			                       _skeletonPath="guid:8e776b95361c3b973b155b5276251792" />
 			<MeshSectionComponent _componentName="MeshSectionComponent"
 			                      _localID="2"
 			                      _bActive="true"
 			                      _attachComponent="#0000000000000001"
-			                      _materialPath="common/materials/quaternius/outfits/male/male_ranger_arms/mi_regular_male.material"
+			                      _materialPath="guid:2fe0f5b46afd610229541ae732742bae"
 			                      _sectionName="mi_regular_male" />
 		</_listComponent>
 	</GameObject>

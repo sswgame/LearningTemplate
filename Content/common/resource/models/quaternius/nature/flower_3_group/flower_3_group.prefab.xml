@@ -4,14 +4,14 @@
 			<MeshComponent _componentName="MeshComponent"
 			               _localID="1"
 			               _bActive="true"
-			               _meshID="common/models/quaternius/nature/flower_3_group.mesh"
-			               _materialPath="common/materials/quaternius/nature/flower_3_group/leaves.material"
+			               _meshID="guid:47047aa75c27ff63c8fba34c99db5404"
+			               _materialPath="guid:c3411517713bd095fbfe7d567c34b149"
 			               _sectionName="leaves" />
 			<MeshSectionComponent _componentName="MeshSectionComponent"
 			                      _localID="2"
 			                      _bActive="true"
 			                      _attachComponent="#0000000000000001"
-			                      _materialPath="common/materials/quaternius/nature/flower_3_group/flowers.material"
+			                      _materialPath="guid:d6a0bbd2b515dc869c57993d6b3251b7"
 			                      _sectionName="flowers" />
 		</_listComponent>
 	</GameObject>

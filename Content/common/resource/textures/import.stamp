@@ -1,15 +1,16 @@
 SWTEXIMPORT 0
 < raw/common/textures
-5034ddb43a670a5f b1d526e8ac02a143 blaster_colormap.png
-c534d596c28c1cb0 0c4941e328fc7784 kaykit_city.png
-b42f399491a37afb d99ef6f397a72a12 kaykit_dungeon.png
-d422ec175ff6f32f 5827b70a04651412 kaykit_furniture.png
-3e35208752ac0750 52b1eec1cd8c41ef kaykit_halloween.png
-2a40cd621a2bb4f7 71f72de32f342d88 kaykit_knight.png
-51a96cf9c894c5aa 2c90cbd1d282775d kaykit_medieval.png
-0c0ac5ea4d0475db 23e3356758f53760 kaykit_restaurant.png
-daa0f37d4468f03c acae00b76f330520 kaykit_rogue.png
-aa857ea15987877e f2cf7b675dabf760 kaykit_skeleton.png
+5034ddb43a670a5f b1d526e8ac02a143 blaster/blaster_colormap.png
+8a6bb32b27b39395 20ce0c456d08ded5 h3r2tic/tony_mc_mapface/lut_tone_tonymcmapface.png
+c534d596c28c1cb0 0c4941e328fc7784 kaykit/kaykit_city.png
+b42f399491a37afb d99ef6f397a72a12 kaykit/kaykit_dungeon.png
+d422ec175ff6f32f 5827b70a04651412 kaykit/kaykit_furniture.png
+3e35208752ac0750 52b1eec1cd8c41ef kaykit/kaykit_halloween.png
+2a40cd621a2bb4f7 71f72de32f342d88 kaykit/kaykit_knight.png
+51a96cf9c894c5aa 2c90cbd1d282775d kaykit/kaykit_medieval.png
+0c0ac5ea4d0475db 23e3356758f53760 kaykit/kaykit_restaurant.png
+daa0f37d4468f03c acae00b76f330520 kaykit/kaykit_rogue.png
+aa857ea15987877e f2cf7b675dabf760 kaykit/kaykit_skeleton.png
 233fab1848e1bb78 4b6d41cc9a2056fe polyhaven/barrel_03/barrel_03_arm_2k.jpg
 @ raw/common/textures/polyhaven/barrel_03/barrel_03_nor_gl_2k.jpg
 df89fcea571f6819 39b2846eb0d48eb8 polyhaven/barrel_03/barrel_03_diff_2k.jpg
@@ -42,18 +43,18 @@ c38a8262d768c1fa 9f1b748e7624333a polyhaven/propane_tank/propane_tank_nor_gl_2k.
 @ raw/common/textures/polyhaven/wooden_crate_01/wooden_crate_01_nor_gl_2k.jpg
 3f6b4fb971fc45b9 dbdab72388241715 polyhaven/wooden_crate_01/wooden_crate_01_diff_2k.jpg
 2cb9440006c7290f 706362f246b29950 polyhaven/wooden_crate_01/wooden_crate_01_nor_gl_2k.jpg
-dd1456b2aa9ccbfc 9fbb14060c0823cb quaternius/characters/t_eye_brown.png
-1b8054bc38d73d8c 52e2f968ca93aab4 quaternius/characters/t_eye_normal.png
-dde4d43b8023339a 533d68d38e844793 quaternius/characters/t_hair_1_normal.png
-cf1e51ffb4802064 73aaa8a7bc43d7e8 quaternius/characters/t_hair_2_normal.png
-4910a9b9533edd2c 7491972b2572572e quaternius/characters/t_superhero_female_dark_base_color.png
-eaf60777fff75e5e 05b676aafb6f588a quaternius/characters/t_superhero_female_normal.png
-d152c5c565a9cb6a 203538dd1a192500 quaternius/characters/t_superhero_female_roughness.png
-@ raw/common/textures/quaternius/characters/t_superhero_female_normal.png
-b1e2ab7be26c6308 d07733cd9c6873e4 quaternius/characters/t_superhero_male_dark.png
-8c760c9f2c376127 49d237dbf1d54e1a quaternius/characters/t_superhero_male_normal.png
-0325f51a812e008e 60a009b1f69d38d5 quaternius/characters/t_superhero_male_roughness.png
-@ raw/common/textures/quaternius/characters/t_superhero_male_normal.png
+dd1456b2aa9ccbfc 9fbb14060c0823cb quaternius/bodies/t_eye_brown.png
+1b8054bc38d73d8c 52e2f968ca93aab4 quaternius/bodies/t_eye_normal.png
+dde4d43b8023339a 533d68d38e844793 quaternius/bodies/t_hair_1_normal.png
+cf1e51ffb4802064 73aaa8a7bc43d7e8 quaternius/bodies/t_hair_2_normal.png
+4910a9b9533edd2c 7491972b2572572e quaternius/bodies/t_superhero_female_dark_base_color.png
+eaf60777fff75e5e 05b676aafb6f588a quaternius/bodies/t_superhero_female_normal.png
+d152c5c565a9cb6a 203538dd1a192500 quaternius/bodies/t_superhero_female_roughness.png
+@ raw/common/textures/quaternius/bodies/t_superhero_female_normal.png
+b1e2ab7be26c6308 d07733cd9c6873e4 quaternius/bodies/t_superhero_male_dark.png
+8c760c9f2c376127 49d237dbf1d54e1a quaternius/bodies/t_superhero_male_normal.png
+0325f51a812e008e 60a009b1f69d38d5 quaternius/bodies/t_superhero_male_roughness.png
+@ raw/common/textures/quaternius/bodies/t_superhero_male_normal.png
 f801e4e3f85e5afe 718c8ad41909ff30 quaternius/hair/t_hair_1_base_color.png
 d5daab4be101f063 0783c20de6cf74fa quaternius/hair/t_hair_1_normal.png
 5ad2441134d8b0a5 33d307e75cd10ab6 quaternius/hair/t_hair_2_base_color.png
@@ -119,4 +120,3 @@ cf42d4f99dba510c 4e121f4131362ec4 quaternius/village/t_wood_trim_base_color.png
 b6b57f52267624fa ce98ec5af1b03521 quaternius/village/t_wood_trim_normal.png
 5c455a2c454b6447 18bb5ca386910992 quaternius/village/t_wood_trim_roughness.png
 @ raw/common/textures/quaternius/village/t_wood_trim_normal.png
-8a6bb32b27b39395 20ce0c456d08ded5 tonymcmapface/lut_tone_tonymcmapface.png

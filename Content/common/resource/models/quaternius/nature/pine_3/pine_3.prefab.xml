@@ -4,14 +4,14 @@
 			<MeshComponent _componentName="MeshComponent"
 			               _localID="1"
 			               _bActive="true"
-			               _meshID="common/models/quaternius/nature/pine_3.mesh"
-			               _materialPath="common/materials/quaternius/nature/pine_3/bark_normaltree.material"
+			               _meshID="guid:7a719406f104941f4337e6526550be73"
+			               _materialPath="guid:3018df889a66d7cb29e0c66b2ec093ad"
 			               _sectionName="bark_normaltree" />
 			<MeshSectionComponent _componentName="MeshSectionComponent"
 			                      _localID="2"
 			                      _bActive="true"
 			                      _attachComponent="#0000000000000001"
-			                      _materialPath="common/materials/quaternius/nature/pine_3/leaves_pine.material"
+			                      _materialPath="guid:791a05d77b15ac9dfa7d7fa0f7893a1b"
 			                      _sectionName="leaves_pine" />
 		</_listComponent>
 	</GameObject>
