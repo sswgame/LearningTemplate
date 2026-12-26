@@ -277,6 +277,28 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdLootTable.Always" source="Always">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Inventory/LootTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLootTable.ColumnHint"
+		       source="Weight or chance, then the chance to drop when the table is rolled once, then the share of one pick.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Inventory/LootTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLootTable.NoFileHint"
+		       source="Open a loot table file (*.loot.xml) with Open... to see and edit its drop chances.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Inventory/LootTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLootTable.PickTableHint" source="Pick a table on the left.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Inventory/LootTablePanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdMoveCatalog.Active" source="Active">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
@@ -844,6 +866,42 @@
 		<entry key="EdSkillTree.Requirements" source="Prerequisites">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpawnTable.BudgetRate" source="Budget / min">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/SpawnTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpawnTable.CurveKey" source="Curve key">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/SpawnTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpawnTable.IntervalHint" source="This table spawns at intervals - it does not use a budget.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/SpawnTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpawnTable.NoEntryHint" source="This table has no entry.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/SpawnTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpawnTable.NoFileHint"
+		       source="Open a spawn table (*.spawns.xml) with Open... to edit its budget curve and start times.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/SpawnTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpawnTable.RateAtHead" source="Budget per minute at the playhead:">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/SpawnTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpawnTable.Table" source="Table">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/SpawnTablePanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdUndo.ZoneOverrideParam" source="Override zone parameter">

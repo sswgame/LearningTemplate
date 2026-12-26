@@ -40,6 +40,9 @@
 	<Scratch from="dev/editor/automation/engine/editor/schedule_edit" as="scratch/undocoverageschedulecatalog"/>
 	<Scratch from="dev/editor/automation/engine/editor/skill_tree_edit" as="scratch/undocoverageskilltree"/>
 	<Scratch from="dev/editor/automation/engine/editor/quest_flow_edit" as="scratch/undocoveragequestflow"/>
+	<Scratch from="dev/editor/automation/engine/editor/loot_table_edit" as="scratch/undocoverageloottable"/>
+	<Scratch from="dev/editor/automation/engine/editor/spawn_table_edit" as="scratch/undocoveragespawntable"/>
+	<Scratch from="dev/game/automation/side_scroll_conquest/editor/conquest_map_edit" as="scratch/undocoverageconquestmap"/>
 	<Scratch from="dev/game/automation/rhythm/editor/rhythm_chart_edit" as="scratch/undocoveragerhythmchart"/>
 	<Scratch from="dev/game/automation/kart_racing/editor/kart_track_edit" as="scratch/undocoveragekarttrack"/>
 	<DevCommand line="scene.open guid:3fcd0f83c113a08accb7a73b7f3ca1bc"/>
@@ -239,6 +242,24 @@
 	<WaitUntil watch="Editor.KartTrackCount" equals="1" timeoutFrames="120"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.expectUndoRoundTrip kart_track"/>
+	<DevCommand line="panel.focus loot_table"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/undocoverageloottable/wolf.loot.xml"/>
+	<WaitUntil watch="Editor.LootTableCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.expectUndoRoundTrip loot_table"/>
+	<DevCommand line="panel.focus spawn_table"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/undocoveragespawntable/night.spawns.xml"/>
+	<WaitUntil watch="Editor.SpawnTableEntryCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.expectUndoRoundTrip spawn_table"/>
+	<DevCommand line="panel.focus conquest_map"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/undocoverageconquestmap/front.conquest.xml"/>
+	<WaitUntil watch="Editor.ConquestMapSiteCount" equals="3" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.expectUndoRoundTrip conquest_map"/>
 	<DevCommand line="panel.focus catalog_editor"/>
 	<EditorWaitStable/>
 	<DevCommand line="asset.openScratch scratch/undocoverageleaderboardeditor/season.leaderboards.xml"/>

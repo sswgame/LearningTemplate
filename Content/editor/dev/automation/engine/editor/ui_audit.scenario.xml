@@ -16,6 +16,8 @@
 	<Scratch from="dev/editor/automation/engine/editor/schedule_edit" as="scratch/uiauditschedulecatalog"/>
 	<Scratch from="dev/editor/automation/engine/editor/skill_tree_edit" as="scratch/uiauditskilltree"/>
 	<Scratch from="dev/editor/automation/engine/editor/quest_flow_edit" as="scratch/uiauditquestflow"/>
+	<Scratch from="dev/editor/automation/engine/editor/loot_table_edit" as="scratch/uiauditloottable"/>
+	<Scratch from="dev/editor/automation/engine/editor/spawn_table_edit" as="scratch/uiauditspawntable"/>
 	<ResizeWindow width="1600" height="900"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="audit/00_default.png"/>
@@ -331,6 +333,24 @@
 	<CaptureEditorUI file="audit/52_quest_flow.png"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.close quest_flow"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus loot_table"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/uiauditloottable/wolf.loot.xml"/>
+	<WaitUntil watch="Editor.LootTableCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<CaptureEditorUI file="audit/53_loot_table.png"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.close loot_table"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus spawn_table"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/uiauditspawntable/night.spawns.xml"/>
+	<WaitUntil watch="Editor.SpawnTableEntryCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<CaptureEditorUI file="audit/54_spawn_table.png"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.close spawn_table"/>
 	<EditorWaitStable/>
 	<Pass/>
 </Scenario>

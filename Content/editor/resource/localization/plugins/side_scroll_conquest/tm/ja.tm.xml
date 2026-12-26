@@ -1,0 +1,10 @@
+<TranslationMemory culture="ja">
+	<entries>
+		<entry source="Held by the enemy" text="敵の拠点" />
+		<entry source="Held by the player" text="プレイヤーの拠点" />
+		<entry source="Neutral" text="中立の拠点" />
+		<entry source="Open a conquest file (*.conquest.xml) with Open... to edit its sites."
+		       text="Open... で征服データファイル(*.conquest.xml)を開くと、拠点を編集できます。" />
+		<entry source="This file has no site." text="このファイルには拠点がありません。" />
+	</entries>
+</TranslationMemory>
