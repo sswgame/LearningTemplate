@@ -3,7 +3,7 @@ Scripts/lint/rules/python_style.py
 
 `Scripts/` · `.claude/hooks/` 파이썬의 꼴(docs/agents/NamingCpp.md "Python"). 판정 둘이 파일마다 한 번 파싱한 사실(`_extract_module`, 색인 `repo_index`)을 나눠 쓴다.
 - 꼴: 파일 하나만 본다 — 모듈 docstring 과 future import, 형식 주석, 옛 typing 이름, `os.path`, `raise SystemExit`, 텍스트 I/O 의 encoding, 환경 변수 기본값.
-- 참조: 파일 사이를 본다 — 정의한 파일만 쓰는 최상위 함수의 `_`, 명령 · 규칙 모듈끼리의 import.
+- 참조: 파일 사이를 본다 — 정의한 파일만 쓰는 최상위 함수의 `_`, 앞 폴더가 뒤 폴더를 쓰는 import(`_FOLDER_ORDER`).
 
 왜 린트인가: 파이썬에는 private 함수도 빌드도 없다. 형식 검사기를 의존으로 들이지 않아 빠진 형식 주석을 막을 자리가 여기뿐이다.
 """
@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import ast
 import re
-from typing import Any, Iterable, Iterator, Mapping
+from typing import Any, Iterable, Iterator, Mapping, Sequence
 
 from common.repo_index import LintScope, expand_facts, fold_facts, list_repo_files, open_facts
 from lint.lint_rule import LintRule
@@ -23,7 +23,8 @@ _OS_PATH_ONLY_NAMES = frozenset({"normpath", "relpath", "commonpath", "commonpre
 _MEASURED_REASON_RE = re.compile(r"(?=.*(?:os\.path|pathlib|Path\b)).*\d\s*(?:ms|µs|μs|초|배)")   # 재 본 수치가 있는 까닭 줄
 _TEXT_MODE_RE = re.compile(r"[rwaxt+]+\Z")
 _RUNNER_NAMES = frozenset({"main", "load_tests", "setUpModule", "tearDownModule"})   # 이름으로 부르는 쪽이 파이썬 관례 · unittest 다
-_UNIT_BASES = frozenset({"Command", "LintRule"})   # 파일 하나가 명령 · 규칙 하나인 기반 클래스
+# `Scripts/` 폴더의 차례 — 제 폴더와 앞 폴더만 import 한다(docs/agents/FolderLayout.md 3 절). 테스트는 제 코드를 부르는 쪽까지 보므로 빼 둔다. 새 폴더는 여기에 자리를 정하고 들어온다.
+_FOLDER_ORDER = ("common", "network_sessions", "generators", "environment_setup", "assets", "lint", "packaging", "source_edit", "verify")
 
 _Function = (ast.FunctionDef, ast.AsyncFunctionDef)
 
@@ -126,12 +127,12 @@ def _get_module_name(path: str) -> str:
 
 
 def _extract_module(path: str, text: str) -> dict[str, Any]:
-    """파일 하나의 사실 — 꼴의 (줄, 까닭), 정의한 최상위 함수, 밖의 모듈에서 가리킨 이름(모듈 → 이름), 명령 · 규칙 파일인가. 한 번 파싱하고 한 번 걷는다."""
+    """파일 하나의 사실 — 꼴의 (줄, 까닭), 정의한 최상위 함수, 밖의 모듈에서 가리킨 이름(모듈 → 이름). 한 번 파싱하고 한 번 걷는다."""
     text = text.removeprefix("\ufeff")
     try:
         tree = ast.parse(text)
     except SyntaxError as error:
-        return {"form": [(error.lineno or 1, f"파이썬으로 읽지 못한다: {error.msg}")], "defined": [], "used": [], "unit": False}
+        return {"form": [(error.lineno or 1, f"파이썬으로 읽지 못한다: {error.msg}")], "defined": [], "used": []}
     list_node = list(ast.walk(tree))
     return {"form": _find_form_problems(tree, list_node, text), **_extract_references(path, tree, list_node)}
 
@@ -171,12 +172,23 @@ def _extract_references(path: str, tree: ast.Module, list_node: list[ast.AST]) -
                 else:   # 이름을 표에서 돌며 바꾼다 — 그 파일의 식별자 꼴 문자열을 모두 가리킨 것으로 본다
                     set_name = {text.value for text in list_node if isinstance(text, ast.Constant) and isinstance(text.value, str) and text.value.isidentifier()}
                 set_used |= {(module, name) for name in set_name}
-    is_unit = "/tests/" not in path and any(isinstance(node, ast.ClassDef) and any(_read_last_name(base) in _UNIT_BASES for base in node.bases) for node in tree.body)
-    return {"defined": [node.name for node in tree.body if isinstance(node, _Function)], "used": sorted(set_used), "unit": is_unit}
+    return {"defined": [node.name for node in tree.body if isinstance(node, _Function)], "used": sorted(set_used)}
+
+
+def _find_order_problems(path: str, list_used: Iterable[Sequence[str]]) -> list[str]:
+    """`Scripts/<폴더>/` 파일이 뒤 폴더를 import 하는 줄과, 차례에 없는 폴더."""
+    list_part = path.split("/")
+    if list_part[0] != "Scripts" or len(list_part) < 3 or "tests" in list_part:
+        return []
+    if list_part[1] not in _FOLDER_ORDER:
+        return [f"{path}: 폴더 `{list_part[1]}` 의 자리가 `_FOLDER_ORDER` 에 없다 — 하는 일이 맞는 폴더에 두거나 차례에 넣는다"]
+    set_later = set(_FOLDER_ORDER[_FOLDER_ORDER.index(list_part[1]) + 1:])
+    list_module = sorted({module for module, _ in list_used if module.split(".")[0] in set_later})
+    return [f"{path}: 뒤 폴더의 '{module}' 을 import 한다 — 함께 쓰는 코드를 앞 폴더로 옮긴다(차례 {' → '.join(_FOLDER_ORDER)})" for module in list_module[:1]]
 
 
 def _evaluate_references(map_fact: Mapping[str, Mapping[str, Any]]) -> list[str]:
-    """파이썬 파일(경로 → `_extract_module`) 전부에서 `_` 가 쓰이는 범위와 어긋난 함수와, 명령 · 규칙끼리의 import 를 "파일: 까닭" 줄로 돌려준다."""
+    """파이썬 파일(경로 → `_extract_module`) 전부에서 `_` 가 쓰이는 범위와 어긋난 함수와, 폴더 차례를 거스르는 import 를 "파일: 까닭" 줄로 돌려준다."""
     map_user: dict[tuple[str, str], set[str]] = {}
     for path, fact in map_fact.items():
         for module, name in fact.get("used", ()):
@@ -190,16 +202,14 @@ def _evaluate_references(map_fact: Mapping[str, Mapping[str, Any]]) -> list[str]
                 list_problem.append(f"{path}: '{name}' 을 다른 파일({list_outside[0]})이 쓴다 — 앞 `_` 를 뗀다")
             elif not list_outside and not name.startswith("_") and name not in _RUNNER_NAMES:
                 list_problem.append(f"{path}: '{name}' 은 이 파일만 쓴다 — 앞에 `_` 를 붙인다")
-        if fact.get("unit"):
-            list_problem += [f"{user}: 명령 · 규칙 모듈 '{module}' 을 import 한다 — 함께 쓰는 코드를 라이브러리 모듈로 옮긴다"
-                             for user in sorted(map_user.get((module, ""), set()) - {path}) if map_fact[user].get("unit")]
+        list_problem += _find_order_problems(path, fact.get("used", ()))
     return list_problem
 
 
 class PythonStyleRule(LintRule):
     id = "python-style"
     group = "모양"
-    blocks = "형식 주석 없는 함수 · 한 파일만 쓰는데 `_` 없는 함수 · `os.path` · `raise SystemExit` · encoding 없는 텍스트 I/O · 명령끼리의 import"
+    blocks = "형식 주석 없는 함수 · 한 파일만 쓰는데 `_` 없는 함수 · `os.path` · `raise SystemExit` · encoding 없는 텍스트 I/O · 뒤 폴더를 쓰는 import"
     why_not_type = "파이썬에는 private 함수도 빌드도 없고, 형식 검사기를 의존으로 들이지 않는다"
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
@@ -243,7 +253,8 @@ class PythonStyleRule(LintRule):
                     "Scripts/lint/tests/test_a.py": 'from lint import a\na.shown()\nmock.patch.object(a, "read")\nmock.patch("lint.a.patched")\nfor name in ("listed",):\n    mock.patch.object(a, name)\n',
                     ".claude/hooks/hook.py": "def on_stop(): ...\n", ".claude/hooks/test_hook.py": "import hook\nmock.patch.multiple(hook, on_stop=1)\n"}
         assert evaluate(map_text) == [], evaluate(map_text)
-        list_problem = evaluate({"Scripts/a.py": "class A(Command): ...\ndef helper(): ...\n", "Scripts/b.py": "from a import _hidden\nclass B(LintRule): ...\n",
-                                 "Scripts/c.py": "import a\n", "Scripts/tests/test_a.py": "import a\nclass Fixture(LintRule): ...\n", "Scripts/d.py": "def _hidden(): ...\n", "Scripts/e.py": "import d\nd._hidden()\n"})
-        assert [line.split(":")[0] for line in list_problem] == ["Scripts/a.py", "Scripts/b.py", "Scripts/d.py"], list_problem
-        assert "붙인다" in list_problem[0] and "라이브러리" in list_problem[1] and "뗀다" in list_problem[2], list_problem
+        list_problem = evaluate({"Scripts/a.py": "def helper(): ...\n", "Scripts/d.py": "def _hidden(): ...\n", "Scripts/e.py": "import d\nd._hidden()\n"})
+        assert [line.split(":")[0] for line in list_problem] == ["Scripts/a.py", "Scripts/d.py"] and "붙인다" in list_problem[0] and "뗀다" in list_problem[1], list_problem
+        list_problem = evaluate({"Scripts/common/a.py": "def _run() -> None:\n    from lint.lint import x\n", "Scripts/lint/b.py": "import common.a\nfrom lint import c\n", "Scripts/lint/c.py": "from verify import d\n",
+                                 "Scripts/lint/tests/test_b.py": "from verify import d\n", "Scripts/verify/d.py": "import lint.b\n", "Scripts/other/e.py": "import re\n", "Scripts/__main__.py": "import verify.d\n"})
+        assert [line.split(":")[0] for line in list_problem] == ["Scripts/common/a.py", "Scripts/lint/c.py", "Scripts/other/e.py"], list_problem
