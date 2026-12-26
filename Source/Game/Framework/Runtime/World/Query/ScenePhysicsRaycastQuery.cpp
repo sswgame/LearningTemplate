@@ -66,8 +66,14 @@ namespace sw
         const optional<PhysicsQueryFilter> filter = physics.makeTraceFilter( s_visibilityChannel );
         if ( filter.has_value() == false )
             return false; // 오류는 `makeTraceFilter` 가 남겼다
+        // 땅에 선 대상의 자리는 바닥 면 위라 끝까지 쏘면 그 바닥에 막힌다 — 바로 앞에서 멈춘다.
+        static constexpr float32 kTargetSkin = 0.05f;
+        const float3             path        = to - from;
+        const float32            length      = path.getLength();
+        if ( length <= kTargetSkin )
+            return true;
         WorldRayHit hit;
-        if ( raycastLayers( from, to, viewerObjectID, filter->_layerMask, hit ) == false )
+        if ( raycastLayers( from, to - path * ( kTargetSkin / length ), viewerObjectID, filter->_layerMask, hit ) == false )
             return true;
         return targetObjectID != 0 && hit._objectID == targetObjectID;
     }

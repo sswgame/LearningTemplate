@@ -406,12 +406,12 @@ SW_TEST_CASE( SocketBindingTest, AnchorFollowsTheBoneWithoutItsScale )
     pMesh->setSkeleton( skeleton );
     pRoot->setLocalPosition( float3{ 3.0f, 0.0f, 0.0f } );
     pAttached->setLocalPosition( float3{ 0.0f, 0.5f, 0.0f } );
-    manager.beginPlay();
-
     SW_EXPECT_FALSE( pAnchor->snapToSocket() ); // 이름이 비었다
     pAnchor->setSocketName( hashed_string( "Body" ) );
-    SW_REQUIRE_TRUE( pAnchor->snapToSocket() );
-    SW_EXPECT_NEAR( 0.8f, pAnchor->getLocalPosition()._y, 1.0e-3f ); // 0.02 × 100 × 0.4
+    pAnchor->setLocalPosition( float3{ 0.0f, 0.7f, 0.0f } );
+    manager.beginPlay();
+    SW_EXPECT_NEAR( 0.7f, pAnchor->getLocalPosition()._y, 1.0e-3f ); // 시작은 되돌린 자리를 두고, 포즈가 나온 뒤의 틱이 맞춘다
+    SW_REQUIRE_TRUE( pAnchor->snapToSocket() );    SW_EXPECT_NEAR( 0.8f, pAnchor->getLocalPosition()._y, 1.0e-3f ); // 0.02 × 100 × 0.4
     SW_EXPECT_NEAR( 3.0f, pAttached->getWorldPosition()._x, 1.0e-3f );
     SW_EXPECT_NEAR( 1.3f, pAttached->getWorldPosition()._y, 1.0e-3f ); // 배율 40 을 물려받으면 20 m 위가 된다
 

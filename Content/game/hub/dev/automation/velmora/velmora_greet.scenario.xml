@@ -11,7 +11,7 @@
 	<AdvanceSimulation frames="5"/>
 	<ExpectLog id="Adventure.Greeted" count="0"/>
 	<!-- 낮의 장로 자리(-6,-4, villagers.schedules.xml 의 elder_square)로 걷는다 -->
-	<Expect watch="Adventure.NpcX" key="hearth_elder" near="-6" tolerance="0.1"/>
+	<WaitUntil watch="Adventure.NpcX" key="hearth_elder" near="-6" tolerance="0.1" timeoutFrames="60"/> <!-- 집(-8)에서 나온다 -->
 	<AdvanceSimulation frames="1"/>
 	<ActionAxis name="Move" x="-1" holdTime="1"/>
 	<WaitUntil watch="Adventure.PlayerX" near="-6" tolerance="0.15" timeout="2"/>

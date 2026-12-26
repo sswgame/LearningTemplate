@@ -52,15 +52,15 @@ namespace sw
     bool PairedAnimationSession::tryGetClipTime( const SkeletalAnimatorComponent& animator, const RoleState& role, float32& outTime )
     {
         const AnimationPlayer& player = animator.getGraphPlayer().getPlayer();
-        if ( player.getCurrentPlayable() == role._pClip )
-        {
-            outTime = player.getCurrentTime();
-            return true;
-        }
-        // 들어오는 크로스페이드 중에는 세션 클립이 다음 슬롯이다.
+        // 들어오는 크로스페이드 중에는 세션 클립이 다음 슬롯이다. 다음 슬롯을 먼저 본다 — 세션이 끝난 틱에 같은 클립으로 다시 시작하면 현재 슬롯에 앞 세션의 끝난 같은 클립이 남아 있다.
         if ( player.getNextPlayable() == role._pClip )
         {
             outTime = player.getNextTime();
+            return true;
+        }
+        if ( player.getCurrentPlayable() == role._pClip )
+        {
+            outTime = player.getCurrentTime();
             return true;
         }
         return false;

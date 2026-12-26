@@ -6,8 +6,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
-#include "Core/Time/WallClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
@@ -109,7 +109,7 @@ namespace sw
                 header._contentText                         = pContent != nullptr ? pContent->makeContentConfigText() : string{}; // 켠 모드 — 읽는 쪽이 같은 구성인지 풀기 전에 본다
                 header._minigameBytes                       = minigameBytes;                                                      // 읽는 쪽이 씬을 열기 전에 켠다(미니게임 밖이면 빈 섹션)
                 header._playTime                            = playTime;                                                           // 불러오기 목록이 머리만 읽고, 불러오면 그 시간부터 이어 센다
-                header._savedTime                           = purpose == SerializePurpose::SaveGame ? static_cast<uint64>( WallClock::nowUnixMilliseconds().count() ) : 0;
+                header._savedTime                           = purpose == SerializePurpose::SaveGame ? static_cast<uint64>( DeterministicRunUtil::nowUnixMilliseconds().count() ) : 0;
                 return header;
             }
 

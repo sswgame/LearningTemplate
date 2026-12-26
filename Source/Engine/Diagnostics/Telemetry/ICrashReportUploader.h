@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Diagnostics/Telemetry/IUploader.h"
 #include "Engine/Net/Network/SecureURL.h"
@@ -48,6 +49,8 @@ namespace sw
          * @details 덤프가 가장 크다. Windows 덤프는 `MiniDumpWithDataSegs | MiniDumpWithIndirectlyReferencedMemory` 라 모듈 데이터 구간을 다 담아 수십 MB 가 되므로 넉넉히 잡는다(전체 메모리 덤프는 쓰지 않는다).
          */
         static constexpr uint64 kMaxFileBytes = uint64{ 256 } * 1024u * 1024u;
+        /// 올리기 한 번의 시한. 덤프가 수십 MB 라 공용 기본값(10 초)으로는 회선이 느리면 늘 진다. Crashpad 업로드 스레드와 같은 60 초다.
+        static constexpr Duration kUploadTimeout = Duration::fromSeconds( 60 );
 
         /** @param endpoint 기동이 설정 글을 한 번 읽어 담은 주소입니다(`SecureURL::parseFromConfig` — 평문은 개발 빌드의 루프백만). */
         HTTPCrashReportUploader( IHTTPClient& client, const SecureURL& endpoint );

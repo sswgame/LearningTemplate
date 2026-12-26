@@ -21,14 +21,14 @@
 		<node id="3" name="PlainSpot">
 			<GameObject _schemaVersion="0" _name="PlainSpot" _bActive="true">
 				<_listComponent>
-					<SpotLightComponent _localID="5120387746120934417" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="10" _radius="25" _innerConeAngle="0.55" _outerConeAngle="0.65" />
+					<SpotLightComponent _localID="5120387746120934417" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="10" _radius="25" _innerConeAngle="31.5126782" _outerConeAngle="37.2422563" />
 				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="ProfileSpot">
 			<GameObject _schemaVersion="0" _name="ProfileSpot" _bActive="true">
 				<_listComponent>
-					<SpotLightComponent _localID="5120387746120934418" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="10" _radius="25" _innerConeAngle="0.55" _outerConeAngle="0.65" _iesProfile="guid:d5e091aeb4754717a0183423413f6439" />
+					<SpotLightComponent _localID="5120387746120934418" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="10" _radius="25" _innerConeAngle="31.5126782" _outerConeAngle="37.2422563" _iesProfile="guid:d5e091aeb4754717a0183423413f6439" />
 				</_listComponent>
 			</GameObject>
 		</node>

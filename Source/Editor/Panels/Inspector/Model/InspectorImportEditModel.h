@@ -54,7 +54,7 @@ namespace sw::editor
         const vector<InspectorImportRow>& getRows() const { return _listRow; }
 
         /**
-         * @brief 칸 @p key 의 예외를 JSON 값 글 @p valueText(`false` · `"raw"` · `0.5`)로 씁니다. 해석이 지면 쓰지 않고 `getError` 에 이유를 두고 false 입니다.
+         * @brief 칸 @p key 의 예외를 글 @p valueText(`false` · `raw` · `0.5`)로 씁니다. JSON 값이 아닌 글은 문자열로 봅니다. 해석이 지면 쓰지 않고 `getError` 에 이유를 두고 false 입니다.
          * @details 서술을 쓰고 되돌리기 한 단계를 남기고 그 원본을 다시 임포트한다. 값이 규칙과 같아도 예외로 남는다(지우기는 `clearOverride`).
          */
         [[nodiscard]] bool setOverride( string_view key, string_view valueText );

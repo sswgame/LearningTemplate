@@ -28,7 +28,7 @@
 	<DevCommand line="content.open scratch/importsources/voice"/>
 	<EditorWaitStable/>
 	<Store watch="Editor.AssetImportFinishedCount" as="beforeVoice"/>
-	<EditorDropFiles mark="contentBrowser.assetView" files="dev/game/voice/test_line.wav"/>
+	<EditorDropFiles mark="contentBrowser.assetView" files="dev/engine/voice/test_line.wav"/>
 	<WaitUntil watch="Editor.AssetImportFinishedCount" increaseFrom="beforeVoice" increaseBy="1" timeoutWall="60"/>
 	<DevCommand line="content.open scratch/raw/importsources/grooms"/>
 	<EditorWaitStable/>
@@ -57,15 +57,23 @@
 	<EditorWaitStable/>
 	<DevCommand line="component.add TerrainComponent"/>
 	<DevCommand line="component.add TerrainColliderComponent"/>
+	<ExpectLog id="ObjectValidation.Issue" contains="TerrainComponent::_materialPath" atLeast="1"/> <!-- 지형의 머티리얼은 필수 칸이다. 갓 붙인 컴포넌트는 비어 있고 아래에서 채운다 -->
 	<Variable name="gv_editorWatchProperty" value="TerrainComponent._heightfieldPath"/>
 	<DevCommand line="content.open scratch/importsources/heightfields"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.SelectedPropertyModified" equals="0"/>
 	<EditorDrag mark="contentBrowser.asset.valley.heightfield" toMark="inspector.property.TerrainComponent._heightfieldPath"/>
 	<WaitUntil watch="Editor.SelectedPropertyModified" equals="1" timeoutFrames="120"/>
+	<Variable name="gv_editorWatchProperty" value="TerrainComponent._materialPath"/>
+	<DevCommand line="content.open engine/materials/nature"/>
+	<EditorWaitStable/>
+	<EditorDrag mark="contentBrowser.asset.terrain.material" toMark="inspector.property.TerrainComponent._materialPath"/>
+	<WaitUntil watch="Editor.SelectedPropertyModified" equals="1" timeoutFrames="120"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="importsources/attached.png"/> <!-- 볼 그림: 지형이 골짜기 모양으로 서고 그 위에 머리카락이 있다 -->
-	<DevCommand line="editor play.start"/>
+	<EditorClick mark="toolbar.play"/> <!-- 저장하지 않은 씬이라 물음 창이 뜬다. 명령 play.start 는 알리기만 하고 시작하지 않는다 -->
+	<EditorWaitStable/>
+	<EditorClick mark="toolbar.playAnyway"/>
 	<WaitUntil watch="Editor.PlayState" is="Playing" timeoutFrames="120"/>
 	<WaitUntil watch="TerrainCollider.BodyCount" atLeast="1" timeoutFrames="120"/> <!-- 높이맵을 읽은 지형만 충돌 조각을 만든다 -->
 	<EditorClick mark="toolbar.stop"/>

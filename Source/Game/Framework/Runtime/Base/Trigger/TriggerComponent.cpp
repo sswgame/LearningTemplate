@@ -187,7 +187,9 @@ namespace sw
         actionContext._world.set<ActionTargetContextKey>( pTarget );
         actionContext._world.set<ActionSourceContextKey>( &source );
         actionContext._pOwner = pTarget;
-        bool bDone            = false;
+        if ( GameFlags* const pFlags = IGameFlagsOwner::findOpen( findManager() ) ) // `flag.set` 이 적는 판 상태(감시 값 `Session.Flag` 와 같은 것)
+            actionContext._world.set<GameFlagsWriteContextKey>( pFlags );
+        bool bDone = false;
         for ( const GameActionCall& call : _listEnterCall )
         {
             // 실패(받는 쪽 계약 없음 · 이 월드의 판정 자리 아님)는 동작 추적(`action.trace`)이 남긴다 — 다음 동작은 그대로 부른다(지역 모듈과 같다).

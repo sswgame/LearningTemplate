@@ -235,7 +235,7 @@ namespace sw
                         float32 best = MathUtil::kMaxFloat;
                         for ( const ShooterEnemyView& view : pGameMode->getEnemyViews() )
                         {
-                            const float3  chest    = view.computeAimPoint( ShooterAutoAimControllerComponent::kDefaultChestHeight ) + float3{ 0.0f, height, 0.0f };
+                            const float3  chest    = view.computeAimPoint() + float3{ 0.0f, height, 0.0f };
                             const float32 distance = float3::getDistance( eye, chest );
                             if ( distance < best )
                             {
@@ -318,7 +318,7 @@ namespace sw
                 float32      best = MathUtil::kMaxFloat;
                 for ( const ShooterEnemyView& view : pGameMode->getEnemyViews() )
                 {
-                    best = MathUtil::min( best, float3::getDistance( eye, view.computeAimPoint( ShooterAutoAimControllerComponent::kDefaultChestHeight ) ) );
+                    best = MathUtil::min( best, float3::getDistance( eye, view.computeAimPoint() ) );
                 }
                 outValue = static_cast<float64>( best );
                 return true;

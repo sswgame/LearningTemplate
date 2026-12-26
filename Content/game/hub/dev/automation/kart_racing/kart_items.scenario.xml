@@ -16,13 +16,17 @@
 	<DevCommand line="kart.giveitem Director 0 nothing" expect="Failed"/>
 	<DevCommand line="kart.place Director 9 0.1 0 1" expect="Failed"/>
 
+	<!-- AI 는 진행도가 바로 앞인 차가 사거리 안일 때 쏜다. 상대도 출발선을 넘겨 사람과 같은 바퀴에 둔다 -->
+	<DevCommand line="kart.place Director 1 0.97 0 1"/>
+	<AdvanceSimulation frames="120"/> <!-- 선 차가 결승선까지 달려 넘는 시간이 내용 -->
+
 	<!-- 초록 껍질: 앞에 선 차가 맞는다 -->
 	<DevCommand line="kart.place Director 0 0.10 0 1"/>
 	<DevCommand line="kart.giveitem Director 0 green"/>
 	<WaitUntil watch="KartRacing.PlayerItem" is="green" timeoutFrames="10"/>
 	<DevCommand line="kart.place Director 1 0.12 0 1"/>
 	<Action name="Kart.Item"/>
-	<WaitUntil watch="KartRacing.PlayerItem" is="none" timeoutFrames="10"/>
+	<WaitUntil watch="KartRacing.PlayerItem" is="" timeoutFrames="10"/>
 	<AdvanceSimulation frames="30"/> <!-- 껍질이 6 m 를 나는 시간이 내용 -->
 	<ExpectLog id="KartRacing.Hit" contains="by kart 0 with 'green'" atLeast="1"/>
 
@@ -30,7 +34,7 @@
 	<DevCommand line="kart.place Director 0 0.13 0 1"/>
 	<DevCommand line="kart.giveitem Director 0 shield"/>
 	<Action name="Kart.Item"/>
-	<WaitUntil watch="KartRacing.PlayerItem" is="none" timeoutFrames="10"/>
+	<WaitUntil watch="KartRacing.PlayerItem" is="" timeoutFrames="10"/>
 	<DevCommand line="kart.place Director 1 0.07 0 1"/>
 	<DevCommand line="kart.giveitem Director 1 red"/>
 	<WaitUntil watch="KartRacing.PlayerEventCount" key="ShieldBlocked" equals="1" timeoutFrames="300"/>
@@ -40,7 +44,7 @@
 	<DevCommand line="kart.place Director 0 0.10 0 1"/>
 	<DevCommand line="kart.giveitem Director 0 banana"/>
 	<Action name="Kart.Item"/>
-	<WaitUntil watch="KartRacing.PlayerItem" is="none" timeoutFrames="10"/>
+	<WaitUntil watch="KartRacing.PlayerItem" is="" timeoutFrames="10"/>
 	<DevCommand line="kart.place Director 2 0.075 0 1"/>
 	<AdvanceSimulation frames="90"/> <!-- 뒤차가 5 m 를 달려오는 시간이 내용 -->
 	<ExpectLog id="KartRacing.Hit" contains="by kart 0 with 'banana'" atLeast="1"/>

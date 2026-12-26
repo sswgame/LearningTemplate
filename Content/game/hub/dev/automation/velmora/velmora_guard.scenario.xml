@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  벨모라의 피해 줄이기 — 돌 가면(_stoneGuardQuarters 1)과 요리 효과 Sturdy(단계만큼). 피해는 4분의 1 하트 단위이고 adventure.hurt 는 쓰러지지 않으면 실패로 답한다.
+  벨모라의 피해 줄이기 — 돌 가면(_stoneGuardQuarters 1)과 요리 효과 Sturdy(단계만큼). 피해는 4분의 1 하트 단위다.
   실행: App -scenario=dev/game/automation/velmora/velmora_guard.scenario.xml -unattended
 -->
 <Scenario name="game.velmora.velmora_guard" fixedDelta="0.0166667" timeoutFrames="2600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -31,12 +31,12 @@
 	<WaitUntil watch="Adventure.Mask" is="Swift" timeoutFrames="10"/>
 	<Action name="Velmora.PowerUse"/>
 	<WaitUntil watch="Adventure.Mask" is="Stone" timeoutFrames="10"/>
-	<DevCommand line="adventure.hurt Valley 3" expect="Failed"/>
+	<DevCommand line="adventure.hurt Valley 3"/>
 	<Expect watch="Adventure.Health" equals="10"/>
 	<AdvanceSimulation frames="1"/>
 	<Action name="Velmora.PowerUse"/>
 	<WaitUntil watch="Adventure.Mask" is="None" timeoutFrames="10"/>
-	<DevCommand line="adventure.hurt Valley 3" expect="Failed"/>
+	<DevCommand line="adventure.hurt Valley 3"/>
 	<Expect watch="Adventure.Health" equals="7"/> <!-- 가면을 벗으면 3 이 다 든다 -->
 	<AdvanceSimulation frames="1"/>
 	<!-- 도깨비를 잡아 단단이풀 둘을 얻고, 쓰러져 난롯마을로 돌아온다 -->
@@ -45,6 +45,7 @@
 	<WaitUntil watch="Velmora.Phase" is="Hall" timeoutFrames="10"/>
 	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/>
 	<Action name="Velmora.Attack"/>
+	<WaitUntil watch="Velmora.AttackReady" equals="0" timeoutFrames="10"/>
 	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/>
 	<Action name="Velmora.Attack"/>
 	<WaitUntil watch="Velmora.Phase" is="BossWait" timeoutFrames="60"/>
@@ -60,9 +61,9 @@
 	<WaitUntil watch="Adventure.DishTier" equals="2" timeoutFrames="10"/>
 	<Action name="Velmora.Use"/>
 	<WaitUntil watch="Adventure.Health" equals="12" timeoutFrames="10"/>
-	<DevCommand line="adventure.hurt Valley 3" expect="Failed"/>
+	<DevCommand line="adventure.hurt Valley 3"/>
 	<Expect watch="Adventure.Health" equals="11"/> <!-- 3 - 2 -->
-	<DevCommand line="adventure.hurt Valley 1" expect="Failed"/>
+	<DevCommand line="adventure.hurt Valley 1"/>
 	<Expect watch="Adventure.Health" equals="10"/> <!-- 막아도 4분의 1 하트는 든다 -->
 	<Pass/>
 </Scenario>

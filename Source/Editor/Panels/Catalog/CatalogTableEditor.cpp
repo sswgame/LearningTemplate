@@ -101,7 +101,7 @@ namespace sw::editor
         if ( inoutDocument.getInheritanceError().empty() == false )
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", inoutDocument.getInheritanceError().c_str() );
         // 언리얼 Data Table 의 행 검색처럼 칸 값으로 거른다.
-        EditorWidgets::drawSearchField( "##catalogRowFilter", _rowFilter, SW_LOCKEY( "EdCommon", "SearchHint" ), EditorWidth::fill(), false );
+        EditorWidgets::drawSearchField( "##catalogRowFilter", _rowFilter, SW_LOCKEY( "EdCommon", "SearchHint" ), EditorWidth::fill(), false, "catalog.rowFilter" );
 
         bool bFirstCell        = true;
         bool bFirstCurveButton = true;

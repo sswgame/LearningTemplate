@@ -37,6 +37,12 @@ namespace
         } );
     };
 
+    /** @brief `TestComputeShader` 의 표를 다른 주소에 둔 사본 — 다른 DLL 이 같은 헤더에서 얻는 표와 같다. */
+    struct TestComputeShaderInAnotherModule : TestComputeShader
+    {
+        static constexpr auto kParameters = TestComputeShader::kParameters;
+    };
+
     struct ComputeShaderParametersTestUtil
     {
         static void addResource( ShaderReflectionData& reflection, const utf8* pName, ShaderBindingKind kind, uint32 bindPoint, uint32 space = 0 )
@@ -138,6 +144,20 @@ SW_TEST_CASE( ComputeShaderParametersTest, SameNameAtTwoRegistersFailsResolve )
     ComputeShaderBindings     bindings;
     SW_EXPECT_LOG( "ComputeShaderBindings.DuplicateParameter" );
     SW_EXPECT_FALSE( ComputeShaderBindings::resolve( layout, TestComputeShader::kParameters, "test.hlsl", bindings ) );
+}
+
+/** @brief [ComputeShaderParametersTest] 다른 모듈의 같은 표로 푼 PSO 에도 건다. 결함이면 엔진이 푼 PSO 를 DevTools(GPU NaN 검사)가 걸지 못해 검사가 조용히 멈춘다 */
+SW_TEST_CASE( ComputeShaderParametersTest, SameTableAtAnotherAddressIsApplied )
+{
+    using Util                       = ComputeShaderParametersTestUtil;
+    const ShaderBindingLayout layout = Util::makeLayout( false );
+    ComputePipeline           pipeline{};
+    pipeline._pso = RHIPipelineStateHandle{ 42 };
+    SW_REQUIRE_TRUE( TestComputeShader::kParameters.data() != TestComputeShaderInAnotherModule::kParameters.data() );
+    SW_REQUIRE_TRUE( ComputeShaderBindings::resolve( layout, TestComputeShader::kParameters, "test.hlsl", pipeline._bindings ) );
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    SW_EXPECT_TRUE( ComputeShaderParameters<TestComputeShaderInAnotherModule>{}.apply( context, pipeline ) );
 }
 
 /** @brief [ComputeShaderParametersTest] 다른 셰이더 형식의 표로 푼 PSO 에는 걸지 않는다. 변이: 표를 대조하지 않으면 남의 서수로 칸을 고른다. */

@@ -145,6 +145,8 @@ namespace sw
         PROPERTY( Transient )
         int32 _moveSlot; ///< 고른 기술 슬롯
         PROPERTY( Transient )
+        int32 _shownBranchCount; ///< 앞 프레임에 고르던 진화 분기 수(0 이면 고르지 않았다)
+        PROPERTY( Transient )
         AxisStepEdge _moveSlotEdge; ///< 놓아야 다음 기술을 고른다
         PROPERTY( Transient )
         int32 _targetSlot; ///< 2:2 에서 노리는 상대 자리
@@ -157,6 +159,7 @@ namespace sw
         , _markers{}
         , _hudViewModel{}
         , _moveSlot{ 0 }
+        , _shownBranchCount{ 0 }
         , _moveSlotEdge{}
         , _targetSlot{ 0 }
     {
@@ -167,8 +170,9 @@ namespace sw
     void MonsterCollectorViewComponent::onBeginPlay()
     {
         GameModeViewComponent::onBeginPlay();
-        _moveSlot   = 0;
-        _targetSlot = 0;
+        _moveSlot         = 0;
+        _shownBranchCount = 0;
+        _targetSlot       = 0;
         _moveSlotEdge.reset();
     }
 
@@ -197,9 +201,13 @@ namespace sw
     void MonsterCollectorViewComponent::submitExploreInput( MonsterCollectorGameModeComponent& director, const GameModeInput& input )
     {
         // 진화를 기다리면 좌우로 분기를 고르고 공격이 확인, 도망이 취소다.
-        if ( director.getPendingBranchCount() > 0 )
+        const int32 branchCount = director.getPendingBranchCount();
+        if ( _shownBranchCount == 0 && branchCount > 0 )
+            _moveSlot = 0; // 지난 전투에서 고른 기술 칸이 분기 고르기로 이어지지 않게 첫 분기부터 고른다
+        _shownBranchCount = branchCount;
+        if ( branchCount > 0 )
         {
-            updateBranch( director.getPendingBranchCount(), input.getVector2D( _moveAction )._x );
+            updateBranch( branchCount, input.getVector2D( _moveAction )._x );
             if ( input.wasActionTriggered( _attackAction ) )
                 (void)director.submitEvolve( _moveSlot );
             else if ( input.wasActionTriggered( _runAction ) )
@@ -241,7 +249,6 @@ namespace sw
     void MonsterCollectorViewComponent::updateBranch( int32 branchCount, float32 axis )
     {
         // 분기는 기술 슬롯 고르기와 같은 칸(`_moveSlot`)을 쓴다 — 진화를 기다리는 동안은 전투가 없다.
-        _moveSlotEdge.hold( axis, kMoveThreshold );
         _moveSlot = MathUtil::wrapIndex( _moveSlot + _moveSlotEdge.consume( axis, kMoveThreshold ), branchCount );
     }
 

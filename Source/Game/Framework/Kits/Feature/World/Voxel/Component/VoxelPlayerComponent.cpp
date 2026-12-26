@@ -659,7 +659,8 @@ namespace sw
         const VoxelGameModeComponent* pGameMode = findGameMode<VoxelGameModeComponent>();
         if ( pGameMode == nullptr || pGameMode->isStarted() == false )
             return 0;
-        const VoxelCoord eye = VoxelCoord::fromPosition( _body.getPosition() ) + VoxelCoord{ 0, 1, 0 };
+        // 발은 바닥 경계보다 살짝 아래(몸의 여유 안)에 설 수 있어 발 칸에서 한 칸 올려 구하지 않는다.
+        const VoxelCoord eye = VoxelCoord::fromPosition( _body.getEyePosition() );
         VoxelLight       light;
         light.compute( pGameMode->getWorld(), eye._x, eye._z, 1, 1, VoxelLight::computeSkyLevel( pGameMode->getHourOfDay() ) );
         return light.getLevel( eye._x, eye._y, eye._z );

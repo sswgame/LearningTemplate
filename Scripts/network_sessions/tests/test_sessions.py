@@ -76,13 +76,21 @@ class NetChecks(unittest.TestCase):
         self.assertIn("client stopped", compare_logs(server, _hash_line("client", 1, "aa")).problems[0])
         self.assertIn("nothing was compared", compare_logs(server, "").problems[0])
 
-    def test_a_mismatched_client_must_end_at_the_last_server_hash(self) -> None:
+    def test_a_mismatched_client_must_end_at_a_server_hash(self) -> None:
+        find = destruction_session.find_unreached_problems
         server = _hash_line("server", 1, "aa") + _hash_line("server", 2, "bb")
         mismatched = _hash_line("client", 1, "aa") + _hash_line("client", 2, "xx") + _hash_line("client", 3, "yy")
-        self.assertEqual(destruction_session.find_unreached_problems(server, mismatched + _hash_line("client", 2, "bb")), [])
-        self.assertIn("the client has xx", destruction_session.find_unreached_problems(server, mismatched)[0])
-        self.assertIn("the client has nothing", destruction_session.find_unreached_problems(server, "")[0])
-        self.assertIn("nothing broke", destruction_session.find_unreached_problems("", "")[0])
+        recovered = mismatched + _hash_line("client", 2, "bb")
+        later = server + _hash_line("server", 5, "ee")
+        self.assertEqual(find(server, recovered, server), [])
+        self.assertEqual(find(later, recovered, server), [])  # 클라이언트가 끝난 뒤 난 사건
+        self.assertEqual(find(later, recovered + _hash_line("client", 4, "dd"), server), [])  # 서버가 한 줄로 묶은 사건들 사이에서 끝남
+        self.assertIn("the server was already at 5", find(later, recovered, later)[0])  # 클라이언트가 적용을 멈춤
+        self.assertIn("the server only reached 2", find(server, mismatched, server)[0])
+        self.assertIn("hash xx at events=2 on the client but the server had bb", find(server, mismatched + _hash_line("client", 2, "xx"), server)[0])
+        self.assertIn("nothing was compared", find(later, _hash_line("client", 4, "dd"), server)[0])
+        self.assertIn("the client has nothing", find(server, "", server)[0])
+        self.assertIn("nothing broke", find("", "", "")[0])
 
     def test_paired_animation_sessions_are_compared_by_session(self) -> None:
         compare = paired_animation_session.compare_logs
@@ -146,10 +154,10 @@ class NetChecks(unittest.TestCase):
     def test_external_store_replaces_every_store_line_of_the_copy(self) -> None:
         field, cache_field = ScriptMember.ServerConfig, ScriptMember.ServerCacheEntry
         with tempfile.TemporaryDirectory() as folder, RESPCacheServer() as cache_server:
-            out = Path(folder)
+            out, now = Path(folder), [0.0]
             source = SCRIPTS_ROOT.parent / process_session.HUB_SERVER_CONFIG
             store = {ScriptMember.ServerStoreEntry._driver: "sqlite"}
-            copied, _ = write_server_config(out, source, store=store, cache=cache_server.make_config_entry("test"))
+            copied, _ = write_server_config(out, source, store=store, cache=cache_server.make_config_entry("test", lambda: now[0]))
             config, original = json.loads(copied.read_text(encoding="utf-8")), json.loads(source.read_text(encoding="utf-8"))
             self.assertEqual(config[field._mapStore], {name: store for name in original[field._mapStore]})
             self.assertEqual(set(config[field._mapCache]), set(original[field._mapCache]))
@@ -162,7 +170,20 @@ class NetChecks(unittest.TestCase):
                 for command in (b"*2\r\n$3\r\nGET\r\n$1\r\nk\r\n", b"*2\r\n$9\r\nSUBSCRIBE\r\n$1\r\nc\r\n"):
                     client.sendall(command)
                     reply.readline()
-            self.assertEqual(find_external_store_problems(database, cache_server.state.command_counts), [])
+                self.assertEqual(find_external_store_problems(database, cache_server.state.command_counts), [])
+
+                def ask(*parts: bytes) -> bytes:
+                    client.sendall(b"*%d\r\n" % len(parts) + b"".join(b"$%d\r\n%s\r\n" % (len(part), part) for part in parts))
+                    return reply.readline()
+
+                for _ in range(5):   # SUBSCRIBE 답의 나머지 줄
+                    reply.readline()
+                ask(b"SET", b"k", b"v", b"PX", b"5000")
+                now[0] = 4.9
+                self.assertEqual(ask(b"GET", b"k"), b"$1\r\n")
+                reply.readline()
+                now[0] = 5.0   # 만료는 준 시계로 잰다
+                self.assertEqual(ask(b"GET", b"k"), b"$-1\r\n")
 
     def test_only_one_saved_file_is_corrupted(self) -> None:
         """직전 세대 사본이 있으면 저장소가 되돌아가 거절을 볼 수 없으므로 고치지 않고 까닭을 낸다."""

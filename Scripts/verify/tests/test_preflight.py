@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import threading
@@ -26,7 +27,7 @@ from common import verify_config  # noqa: E402
 from common.key_tables import ReportKind, make_scenario_report, make_test_report, read_script_time_limit  # noqa: E402
 from common.run_process import CancellationToken, run_process, wait_until  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
-from common.host_platform import is_process_alive, is_windows_host, read_available_commit_bytes  # noqa: E402
+from common.host_platform import create_named_semaphore, is_process_alive, is_windows_host, read_available_commit_bytes  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.verify_config import read_verify_list, read_verify_list_table  # noqa: E402
 from verify import preflight_stages, verify_record  # noqa: E402
@@ -35,8 +36,8 @@ from verify.stage_context import (  # noqa: E402
     NINJA_DENIED_TEXT, SCRIPTS, PreflightParams, StageContext, StageFailedError, TimeLimit, collect_results, count_out_of_memory, list_failed_ctest,
 )
 from verify.preflight_stages import (  # noqa: E402
-    COOKED_PACKS, AppStartup, AssetReferenceLint, ChangedStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
-    DebugBuildJob, ShippingBuildJob, TidyStage, TreeStage, list_stages,
+    COOKED_PACKS, AppStartup, AssetReferenceLint, BuildStage, ChangedStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
+    DebugBuildJob, PackCookJob, ShippingBuildJob, TidyStage, TreeStage, list_stages,
 )
 from verify.gpu_scope import GpuPlan  # noqa: E402
 from verify.load_scope import LoadPlan  # noqa: E402
@@ -183,25 +184,54 @@ class StageTest(PreflightTest):
             with self.assertRaisesRegex(StageFailedError, f"^{reason}$"):
                 self.shell(failing).build("P")
 
-    def test_overlapping_builds_share_jobs(self) -> None:
-        """겹쳐 도는 빌드는 `-j` 로 논리 코어를 나눠 받고, 끝난(또는 진) 빌드는 세지 않아 뒤의 혼자 도는 빌드는 ninja 기본값이다."""
-        shell = self.shell(lambda line: "--preset C" in line and "--build" in line)
-        barrier = threading.Barrier(3, timeout=30)   # 셋이 모두 `build` 에 들어온 뒤 -j 를 읽고, 모두 읽은 뒤 끝난다
-        shell.on_spawn = barrier.wait
+    def test_overlapping_builds_share_tokens(self) -> None:
+        """겹쳐 도는 빌드는 코어 토큰 하나를 나눠 쓴다 — 모두 같은 세마포어 이름을 받고 `-j` 는 없다(있으면 ninja 가 토큰을 쓰지 않는다)."""
+        shell = self.shell()
+        set_flags: set[str] = set()
+        original = shell.spawn
 
-        def build(preset: str) -> None:
-            shell.use_time_limit(_make_limit(60))
-            shell.build(preset)
+        def spawn(command: Sequence[str], log: Path | None, cwd: Path, environment: dict[str, str] | None, *rest: object) -> int:
+            if "--build" in command:
+                set_flags.add((environment or {}).get("MAKEFLAGS", ""))
+            return original(command, log, cwd, environment, *rest)
 
-        with mock.patch("verify.stage_context.os.cpu_count", return_value=16), ThreadPoolExecutor(3) as pool:
-            list_future = [pool.submit(build, preset) for preset in "ABC"]
-            with self.assertRaisesRegex(StageFailedError, "^C build$"):
-                for future in list_future:
-                    future.result()
-        self.assertEqual(sorted(line for line in shell.list_call if "--build" in line), [f"cmake --build --preset {preset} -- -k 0 -j 6" for preset in "ABC"])
-        shell.on_spawn = lambda: None
-        shell.build("P")
-        self.assertEqual(shell.list_call[-1], "cmake --build --preset P -- -k 0")
+        with mock.patch.object(shell, "spawn", spawn), mock.patch("verify.stage_context.is_windows_host", return_value=True), \
+                mock.patch("verify.stage_context.create_named_semaphore") as create, mock.patch("verify.stage_context.os.cpu_count", return_value=16):
+            shell.build_chains(("A",), ("B", "C"))
+        [flags] = set_flags
+        create.assert_called_once_with(flags.removeprefix("--jobserver-auth="), 16)
+        self.assertFalse(any("-j" in line for line in shell.list_call))
+        with mock.patch("verify.stage_context.is_windows_host", return_value=False), mock.patch("verify.stage_context.create_named_semaphore") as create:
+            self.shell().build("P")
+        create.assert_not_called()
+
+    @unittest.skipUnless(is_windows_host(), "이름 있는 세마포어는 Windows 만")
+    def test_named_semaphore_can_be_opened_by_name(self) -> None:
+        """ninja 가 여는 그대로 연다(OpenSemaphoreA, SYNCHRONIZE | SEMAPHORE_MODIFY_STATE) — 토큰은 넘긴 수만큼이다."""
+        import ctypes
+        name = f"sw-test-{os.getpid()}"
+        create_named_semaphore(name, 2)
+        kernel32 = ctypes.WinDLL("kernel32")
+        kernel32.OpenSemaphoreA.restype = ctypes.c_void_p
+        kernel32.WaitForSingleObject.argtypes = (ctypes.c_void_p, ctypes.c_ulong)
+        handle = kernel32.OpenSemaphoreA(0x00100002, False, name.encode())
+        self.assertTrue(handle)
+        self.assertEqual([kernel32.WaitForSingleObject(handle, 0) for _ in range(3)], [0, 0, 0x102])
+
+    def test_build_chains_overlap_and_finish_every_chain(self) -> None:
+        """사슬끼리는 겹치고 사슬 안은 차례다. 하나가 져도 다른 사슬은 끝까지 돌고, 진 줄은 부른 갈래의 것으로 센다."""
+        shell = self.shell("--build --preset A")
+        shell.enter_stage("build", "build")
+        shell.on_spawn = threading.Barrier(2, timeout=30).wait   # 두 사슬의 자식이 짝을 지어야 넘어간다 — 겹치지 않으면 여기서 진다
+        with self.assertRaisesRegex(StageFailedError, "^A build$"):
+            shell.build_chains(("A",), ("B",))
+        self.assertEqual(shell.recorded_count, 1, "갈래가 같은 실패를 한 줄 더 적지 않게")
+        shell = self.shell("--build --preset A")
+        with self.assertRaisesRegex(StageFailedError, "^A build$"):
+            shell.build_chains(("A",), ("B", "C"))
+        list_build = [line.split()[3] for line in shell.list_call if "--build" in line]
+        self.assertEqual(sorted(list_build), ["A", "B", "C"])
+        self.assertLess(list_build.index("B"), list_build.index("C"))
 
     def test_configure_is_retried_only_for_denied_log_rewrite(self) -> None:
         shell = self.shell()
@@ -227,10 +257,11 @@ class StageTest(PreflightTest):
             ImportedAssets().prepare(self.shell("-L import"))
 
     def test_cooked_packs_are_baked_before_changed(self) -> None:
-        # changed 는 ctest 의 DEPENDS 를 거치지 않아 옛 Bin/Packs 로 패키징 시나리오가 졌다 — 팩을 굽는 일이 changed 의 차례 맨 앞이어야 한다
-        self.assertIn(COOKED_PACKS, ChangedStage.steps)
+        # changed 는 ctest 의 DEPENDS 를 거치지 않아 옛 Bin/Packs 로 패키징 시나리오가 졌다 — 굽는 일이 changed 의 입력이고, build 의 갈래가 만든다
+        self.assertIn(COOKED_PACKS, ChangedStage.inputs)
+        self.assertIn(COOKED_PACKS, BuildStage().list_products())
         shell = self.shell()
-        COOKED_PACKS.prepare(shell)
+        self.assertTrue(PackCookJob().run(shell))
         self.assertIn("ctest -j6 --output-on-failure -R ^Pack\\.CookedContent$", shell.list_call)
         self.assertEqual(shell.passed_tests, ["Pack.CookedContent"])
         GpuReleaseStage().run(shell)
@@ -271,7 +302,11 @@ class StageTest(PreflightTest):
             with self.subTest(job=job.name):
                 shell = self.shell()
                 self.assertTrue(job.run(shell))
-                self.assertEqual(self.commands(shell), want)
+                commands = self.commands(shell)
+                if isinstance(job, ShippingBuildJob):   # 두 사슬이 겹쳐 섞인다 — 기동 확인만 맨 뒤다(사슬 안의 차례는 build_chains 테스트)
+                    self.assertEqual(commands[-1], want[-1])
+                    commands, want = sorted(commands), sorted(want)
+                self.assertEqual(commands, want)
                 want_scope = [("cpu",)] if isinstance(job, ServerUnitJob) else []
                 self.assertEqual(shell.list_scope, want_scope, "이어 돌 진 이름을 읽는 갈래는 단계의 범위 기준을 본다")
                 self.assertFalse(job.run(self.shell(want[-1])), "마지막 명령이 지면 갈래가 진다")
@@ -349,7 +384,6 @@ class StageTest(PreflightTest):
         self.assertEqual(shell.list_call, ["py -3 -m Scripts verify-history changed --preset Ninja-Release --base origin/main"])
         self.assertEqual(shell.list_scope, [("changed", "gpu-release")], "gpu-release 통과 커밋도 changed 가 고르는 항목을 모두 돌았다")
         self.expect_failure(ChangedStage(), "changed", f"CHANGED_FAILED sha={SHA} - build/Verify/changed.log (cpu · gpu-release 를 시작하지 않는다)")
-        self.assertNotIn("changed.log", ChangedStage().make_failure("Ninja-Release Pack.CookedContent", SHA), "팩 굽기로 지면 changed 로그는 쓰이지 않았다")
 
     def test_gpu_release(self) -> None:
         shell = self.shell()
@@ -696,12 +730,12 @@ class StageTest(PreflightTest):
 class RunTest(PreflightTest):
     """실행기 — 차례 · 겹침 · 기록 · 멈춤."""
 
-    BUILD = ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "tidy", "lint assets --all", "startup-check", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
-             "--preset Ninja-Debug"]
+    BUILD = ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "lint assets --all", "startup-check", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
+             "-R ^Pack", "--preset Ninja-Debug"]
     COOK, CHANGED = "-R ^Pack", "verify-history changed"
-    REST = [COOK, CHANGED, "Server.exe", "vscode-extension", "--cook-shaders", "-LE ^(load|soak)$", "-L ^load$", "load-budget", "flaky"]
+    REST = [CHANGED, "Server.exe", "vscode-extension", "--cook-shaders", "-LE ^(load|soak)$", "-L ^load$", "load-budget", "flaky", "tidy"]   # tidy 는 push 를 막는 단계가 모두 끝난 뒤
     AFTER = ["linux-verify all"]
-    BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.startup", "build.import", "build.shipping", "build.debug"]
+    BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.startup", "build.import", "build.shipping", "build.packs", "build.debug"]
     CPU_STEP_RECORDS = ["cpu.server", "cpu.extensions", "cpu.shaderwarm"]
 
     def order(self, **options: object) -> list[str]:
@@ -718,12 +752,12 @@ class RunTest(PreflightTest):
     def test_order_per_arguments(self) -> None:
         self.assertEqual(self.order(), [*self.BUILD, *self.REST, *self.AFTER])
         self.assertEqual(self.order(no_linux=True), [*self.BUILD, *self.REST])
-        inputs = ["--preset Ninja-Release", "tidy", "-L import", "--preset Ninja-Release-Server"]   # 건너뛴 build 가 만드는 것 가운데 뒤 단계의 입력만, build 의 차례대로
-        shipping = [*self.REST[:3], "shipping-check", *self.REST[3:]]
-        self.assertEqual(self.order(start="changed", no_linux=True), [*inputs, *shipping])
-        self.assertEqual(self.order(start="cpu", no_linux=True), [*inputs, *shipping[2:]], "changed 를 건너뛰면 팩도 굽지 않는다")
+        inputs = ["--preset Ninja-Release", "-L import", "--preset Ninja-Release-Server"]   # 건너뛴 build 가 만드는 것 가운데 뒤 단계의 입력만, build 의 차례대로
+        shipping = [*self.REST[:2], "shipping-check", *self.REST[2:]]
+        self.assertEqual(self.order(start="changed", no_linux=True), [*inputs, self.COOK, *shipping])
+        self.assertEqual(self.order(start="cpu", no_linux=True), [*inputs, *shipping[1:]], "changed 를 건너뛰면 팩도 굽지 않는다")
         load = ["-L ^load$", "load-budget", "flaky"]
-        self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "tidy", "-LE ^(load|soak)$", *load])
+        self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "-LE ^(load|soak)$", *load, "tidy"])
         self.assertEqual(self.order(start="load", no_linux=True), ["--preset Ninja-Release", *load], "--from load 도 Release 를 증분 빌드한 뒤 돈다")
         self.assertEqual(self.order(start="linux"), ["flaky", *self.AFTER])
         self.assertEqual(self.order(start="linux", record=True), ["flaky", *self.AFTER])
@@ -877,17 +911,26 @@ class RunTest(PreflightTest):
         self.assertEqual([failure.rerun for failure in read_failures(self.root)], ["py -3 -m Scripts verify-history changed --preset Ninja-Release --base origin/main"], "좁은 명령이 없는 줄은 단계가 돌린 명령")
 
     def test_tidy_is_launched_and_never_joined(self) -> None:
-        """tidy 는 Release 빌드 뒤 떼어 띄우고 기다리지 않는다 — 끝 줄 · WINDOWS_OK 는 tidy 와 무관하고, 앞 단계가 져 멈춰도 끊지 않는다."""
-        for failing, code in (("", 0), ("verify-history changed", 1)):
+        """tidy 는 push 를 막는 단계가 모두 끝난 뒤 떼어 띄우고 기다리지 않는다 — 빌드 · 시나리오 · 부하 측정과 CPU 를 다투지 않고, 앞 단계가 져 멈춰도 띄우며, 끝 줄은 그 뒤다."""
+        for failing, code in (("", 0), ("verify-history changed", 1), ("--build --preset Ninja-Shipping ", 1)):
             with self.subTest(failing=failing):
                 shell = self.shell(failing, no_linux=True) if failing else self.shell(no_linux=True)
                 self.assertEqual(self.run_all(shell), code)
                 launched = shell.list_call.index(f"py -3 -m Scripts preflight tidy --sha {SHA}")
-                self.assertLess(next(i for i, line in enumerate(shell.list_call) if "--build --preset Ninja-Release " in f"{line} "), launched, "Release 컴파일 DB 뒤에 띄운다")
+                list_after = [line for line in shell.list_call[launched + 1:] if not any(word in line for word in ("verify-history ok", "verify-history stage", "verify-history failed"))]
+                self.assertEqual(list_after, [], "앞에서 도는 일이 모두 끝난 뒤다")
                 self.assertFalse(any("verify-history pass tidy" in line or "합류" in line for line in [*shell.list_call, *shell.list_line]))
-                if not failing:
+                if failing:
+                    self.assertRegex(shell.list_line[-1], "_FAILED")
+                else:
                     self.assertIn(OK_LINE, shell.list_line)
                     self.assertEqual(shell.list_line[-1], "Linux 를 돌리지 않았다(--no-linux)")
+
+    def test_tidy_needs_the_release_build(self) -> None:
+        shell = self.shell("--build --preset Ninja-Release ", no_linux=True)
+        shell.fails = lambda line: line == "cmake --build --preset Ninja-Release -- -k 0"
+        self.assertEqual(self.run_all(shell), 1)
+        self.assertFalse(any("preflight tidy" in line for line in shell.list_call), "컴파일 DB 가 이 커밋의 것이 아니다")
 
     def test_after_push_failure_keeps_windows_ok(self) -> None:
         shell = self.shell("linux-verify all")

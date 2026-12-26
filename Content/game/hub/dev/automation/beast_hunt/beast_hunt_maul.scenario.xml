@@ -30,6 +30,7 @@
 	<DevCommand line="minigame.enter beasthunt"/>
 	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutWall="60"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/> <!-- 전환이 끝나야 입력이 닿는다 -->
+	<AdvanceSimulation frames="1"/>
 	<!-- 망치 -->
 	<Action name="BeastHunt.Weapon"/>
 	<WaitUntil watch="BeastHunt.Weapon" equals="1" timeoutFrames="30"/>
@@ -64,6 +65,7 @@
 	<DevCommand line="minigame.enter beasthunt"/>
 	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutWall="60"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/> <!-- 전환이 끝나야 입력이 닿는다 -->
+	<AdvanceSimulation frames="1"/>
 	<!-- 쇠뇌의 서리 탄 -->
 	<Action name="BeastHunt.Weapon"/>
 	<WaitUntil watch="BeastHunt.Weapon" equals="1" timeoutFrames="30"/>

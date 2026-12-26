@@ -43,6 +43,7 @@
 
 namespace sw
 {
+    struct ServiceBackfillReport;
     struct ServiceTTLRule;
 
     enum class ServiceStoreResult : uint8;
@@ -215,10 +216,10 @@ namespace sw
          *          훅마다 판 있는 백필(`ServiceBackfillRecord`, 진행은 `account_after_delete_replay` 의 키트 이름 줄)이다. 훅이 한 계정이라도 Ok 가 아니면 그 쪽의 진행을 적지 않고
          *          그 결과로 멈춘다(다음 회차가 그 쪽을 처음부터 다시 부른다, 훅은 멱등). 다른 서버가 그사이 진행을 옮겼으면 Conflict 다. 저장소 스레드에서 부른다.
          * @param rollout 순차 배포 창. 판을 처음 본 뒤 이 안에 끝난 바퀴는 다시 돌아, 옛 빌드가 대기열로 옛 판 훅만 부른 탈퇴까지 덮는다
-         * @param outbDone 판이 오른 훅이 모두 끝 표지를 세웠으면 참이다. 다시 불러도 읽기만 하고 훅을 부르지 않는다.
+         * @param outReport 판이 오른 훅이 모두 끝 표지를 세웠으면 `_bDone` 이 참이다. 배포 창을 기다리는 훅에서 멈췄으면 `isWaitingForRollout` 이 참이다. 다시 불러도 읽기만 하고 훅을 부르지 않는다.
          */
         [[nodiscard]] static ServiceStoreResult replayAccountDeletionHook( IServiceStoreConnection& connection, const vector<AccountDeletionHookEntry>& listAccountDeletionHook, int32 maxCount,
-                                                                           Duration rollout, UnixMilliseconds now, bool& outbDone );
+                                                                           Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport );
 
         /** @brief 서비스가 고른 세션을 다시 읽어, 다른 프로세스가 밀어냈거나 끝난 세션을 `_listRevoked` 에 넣습니다. 저장소에 문제가 있으면 아무도 끊지 않습니다. */
         void refreshSessions( const vector<LoginSessionRef>& listOnline, UnixMilliseconds now );

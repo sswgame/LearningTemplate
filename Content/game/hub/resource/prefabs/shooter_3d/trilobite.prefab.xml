@@ -16,7 +16,7 @@
 			<WidgetComponent _worldOffset="0,2.97,0" />
 		</Override>
 		<Override key="#4fa02217aa755feb">
-			<ShooterEnemyComponent _radius="1.68" _height="2.38" />
+			<ShooterEnemyComponent _radius="1.68" _height="2.38" _chestFraction="0.9" /> <!-- 몸통이 다리 위(1.9 ~ 2.4 m)라 사람 가슴 높이를 겨누면 다리 사이로 빠진다 -->
 		</Override>
 		<Override key="#1070006192582864">
 			<NavMeshAgentComponent _radius="1.68" />

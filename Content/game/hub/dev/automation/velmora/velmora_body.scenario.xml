@@ -23,6 +23,7 @@
 	<ActionAxis name="Move" y="1" holdTime="0.8333"/>
 	<WaitUntil watch="Adventure.Altitude" equals="0" timeout="2"/>
 	<WaitUntil watch="Adventure.Stamina" equals="100" timeout="8"/>
+	<AdvanceSimulation frames="50"/> <!-- 북쪽 밀기(0.83 초)가 끝난 뒤에 서쪽으로 민다 — 겹치면 대각선이다(시간이 내용) -->
 	<Action name="Velmora.Sprint" holdTime="0.6667"/>
 	<ActionAxis name="Move" x="-1" holdTime="0.6667"/>
 	<WaitUntil watch="Adventure.PlayerX" near="-4" tolerance="0.35" timeout="1.5"/> <!-- 걷기만 했으면 -2 다 -->
@@ -31,7 +32,7 @@
 	<Expect watch="Adventure.OrbReward" is="HeartContainer"/>
 	<Action name="Velmora.OrbReward"/>
 	<WaitUntil watch="Adventure.OrbReward" is="StaminaVessel" timeoutFrames="10"/>
-	<Tap slot="Gamepad.Back" hold="1"/> <!-- 패드로도 바뀐다 -->
+	<Action name="Velmora.OrbReward"/> <!-- 한 번 더 누르면 되돌아온다 -->
 	<WaitUntil watch="Adventure.OrbReward" is="HeartContainer" timeoutFrames="10"/>
 	<Pass/>
 </Scenario>

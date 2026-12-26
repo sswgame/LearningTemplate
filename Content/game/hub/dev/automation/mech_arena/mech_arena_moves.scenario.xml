@@ -25,9 +25,14 @@
 	<Action name="MechArena.Lock"/>
 	<WaitUntil watch="MechArena.LockTarget" equals="3" timeoutFrames="10"/>
 	<AdvanceSimulation frames="3"/>
+	<!-- 적은 쏘지 않아도 다가온다. 잡은 적 쪽에서 60 도 안이어야 넘어가므로 자리를 되돌린다 -->
+	<DevCommand line="mecharena.place MechArenaGameMode 2 -4 18"/>
+	<DevCommand line="mecharena.place MechArenaGameMode 3 6 18"/>
 	<Action name="MechArena.Lock"/>
 	<WaitUntil watch="MechArena.LockTarget" equals="2" timeoutFrames="10"/>
 	<AdvanceSimulation frames="3"/>
+	<DevCommand line="mecharena.place MechArenaGameMode 2 -4 18"/>
+	<DevCommand line="mecharena.place MechArenaGameMode 3 6 18"/>
 	<Action name="MechArena.Lock"/>
 	<WaitUntil watch="MechArena.LockTarget" equals="3" timeoutFrames="10"/>
 	<!-- 사격과 특수기(미사일 피해 60)가 잡은 적만 맞힌다 -->

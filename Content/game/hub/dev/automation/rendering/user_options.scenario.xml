@@ -4,7 +4,7 @@
   변수는 옵션 메뉴가 쓰는 gv_* 와 같다(UserSettingsVariables.h). 결정적: 애니메이션 없는 무대, 고정 프레임 시간, 카메라는 움직이지 않는다.
   견주는 영역은 큐브가 놓인 가운데 아래쪽이고, 설정마다 백엔드별 골든(Test/Integration/Scenario/Fixtures/golden/)과 비교한다.
   UI 는 그대로인지 · 렌더 텍스처 모니터가 색각 보정을 두 번 받지 않는지 · 이펙트 품질은 이 무대로 볼 수 없다(이펙트 품질은 weather_garden 이 값으로 본다).
-  텍스처 품질(gv_textureMipDrop)은 이미 읽은 텍스처에 닿지 않으므로 다른 무대를 거쳐 텍스처를 내렸다 다시 읽게 하고 상주 바이트(Texture.ResidentMegabytes)를 견준다. 격자 텍스처 둘(512, 0.67 MB)이 품질 low 에서 128 로 준다.
+  텍스처 품질(gv_textureMipDrop)은 다시 시작해야 반영된다(스키마 NeedsRestart) — 여기서는 high 의 상주 바이트만 보고, low 는 그 값으로 시작하는 rendering/texture_quality 가 본다.
   실행: ctest -R Scenario.game.testbed.useroptions
         (ctest 가 <Launch> 를 명령줄로 옮긴다)
 -->
@@ -13,6 +13,7 @@
 	<Launch variable="gv_deferredShading" value="1"/>
 	<!-- 설정 파일이 비어 있으면 App 이 이 PC 에 맞춰 그래픽 프리셋을 고른다(약한 GPU 는 low) — 잰 값의 기준 상태(높음)로 못 박는다 -->
 	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_textureMipDrop" value="0"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
 	<Screenshot file="base.ppm"/>
@@ -48,20 +49,8 @@
 	<ExpectImage file="postlow.ppm" golden="postlow" region="0.05,0.15,0.95,0.75"/>
 	<ExpectImage file="colorvision.ppm" golden="colorvision" region="0.05,0.15,0.95,0.75"/>
 
-	<!-- 텍스처 품질 — 낮은 쪽을 먼저 읽어 두고, 높은 쪽이 그보다 큰지 본다 -->
-	<Variable name="gv_textureMipDrop" value="2"/>
-	<LoadScene path="guid:e6676694b96a248c12bf6f6fb68938de" timeoutFrames="600"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
-	<LoadScene path="guid:b3fdbd2e29297cae9d6c89508393807e" timeoutFrames="600"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<!-- 텍스처 품질 high — 격자 텍스처가 밉을 모두 든다(low 는 rendering/texture_quality) -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<Store watch="Texture.ResidentMegabytes" as="lowTextures"/>
-	<Variable name="gv_textureMipDrop" value="0"/>
-	<LoadScene path="guid:e6676694b96a248c12bf6f6fb68938de" timeoutFrames="600"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
-	<LoadScene path="guid:b3fdbd2e29297cae9d6c89508393807e" timeoutFrames="600"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<Expect watch="Texture.ResidentMegabytes" increaseFrom="lowTextures" increaseBy="0.5"/>
+	<Expect watch="Texture.ResidentMegabytes" atLeast="1"/>
 	<Pass/>
 </Scenario>

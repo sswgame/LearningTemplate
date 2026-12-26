@@ -16,7 +16,7 @@
 	<WaitUntil watch="Skirmish.EnemyUnitX" key="vulture" atLeast="32" timeoutFrames="480"/>
 	<Expect watch="Skirmish.OwnUnitX" key="vulture" atLeast="20"/>
 	<Expect watch="Skirmish.OwnUnitX" key="vulture" atMost="30.5"/>
-	<!-- 진영 색: 화면 한가운데(리그 초점 14, 14)에 같은 보급고를 내 것으로 한 번, 판을 다시 열어 적 것으로 한 번 세운다. 적힌 명령은 이동이라 다시 연 판의 건물에는 듣지 않는다. -->
+	<!-- 진영 색: 같은 자리에 보급고를 내 것으로 한 번, 판을 다시 열어 적 것으로 한 번 세운다. 리플레이는 관전 카메라(watch 프리셋)로 보므로 지도 왼쪽 아래의 그 자리를 견준다. 적힌 명령은 이동이라 다시 연 판의 건물에는 듣지 않는다. -->
 	<DevCommand line="skirmish.replay"/>
 	<DevCommand line="skirmish.spawn supply_depot 13 13"/>
 	<AdvanceSimulation frames="30" render="true"/>
@@ -26,6 +26,6 @@
 	<DevCommand line="skirmish.spawnEnemy supply_depot 13 13"/>
 	<AdvanceSimulation frames="30" render="true"/>
 	<Screenshot file="star_skirmish_faction_enemy.ppm"/>
-	<ExpectImagesDiffer first="star_skirmish_faction_own.ppm" second="star_skirmish_faction_enemy.ppm" region="0.47,0.45,0.53,0.55" minDiffering="0.1"/>
+	<ExpectImagesDiffer first="star_skirmish_faction_own.ppm" second="star_skirmish_faction_enemy.ppm" region="0.35,0.68,0.36,0.7" minDiffering="0.1"/>
 	<Pass/>
 </Scenario>

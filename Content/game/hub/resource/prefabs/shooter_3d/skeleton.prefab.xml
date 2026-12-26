@@ -28,7 +28,8 @@
 			<WidgetComponent _worldOffset="0,2.45,0" />
 		</Override>
 		<Override key="#4fa02217aa755feb">
-			<ShooterEnemyComponent _radius="0.45" _height="2" _reach="1.7" />
+			<!-- 일어나는 시간은 일어나는 클립(Spawn_Ground_Skeletons, 3.57 초)만큼이다. 짧으면 클립이 끝나기 전에 휘둘러 맞는 알림이 오지 않는다 -->
+			<ShooterEnemyComponent _radius="0.45" _height="2" _reach="1.7" _rise="3.6" />
 		</Override>
 		<Override key="#1070006192582864">
 			<NavMeshAgentComponent _radius="0.45" _stoppingDistance="1.45" />

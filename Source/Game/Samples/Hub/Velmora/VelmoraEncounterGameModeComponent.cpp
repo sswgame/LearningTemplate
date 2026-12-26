@@ -21,6 +21,9 @@ namespace sw
     {
         struct VelmoraEncounterGameModeComponentInternal
         {
+            /** @brief 맨손 피해입니다. 룸의 방어 공식은 0 이면 피해를 주지 않으므로(`DamageMath::applyArmor`) 최소 피해가 나게 1 을 싣는다. */
+            static constexpr float32 kBareHandDamage = 1.0f;
+
             /** @brief 지역 표의 배치 줄을 액션 룸의 배치 줄로 옮깁니다(두 키트는 서로의 형식을 모른다). */
             static vector<ActionCombatRoomSpawnDef> makeRoomSpawns( const vector<AdventureSpawnDef>& listSpawn )
             {
@@ -183,14 +186,14 @@ namespace sw
         const AdventureGameModeComponent* const pDirector = getOwner().getComponent<AdventureGameModeComponent>();
         if ( pDirector != nullptr && pDirector->getStowedValue() != 0 )
         {
-            input._attackDamage = 0.0f; // 장비를 넣었다 — 맨손
+            input._attackDamage = VelmoraEncounterGameModeComponentInternal::kBareHandDamage; // 장비를 넣었다 — 맨손
             return;
         }
         Inventory&            bag  = pBag->requireInventory();
         const optional<int32> slot = VelmoraEncounterGameModeComponentInternal::findWeaponSlot( bag, _weaponItem.key() );
         if ( slot.has_value() == false )
         {
-            input._attackDamage = 0.0f; // 부서져 가방에 없다 — 맨손
+            input._attackDamage = VelmoraEncounterGameModeComponentInternal::kBareHandDamage; // 부서져 가방에 없다 — 맨손
             return;
         }
         AdventureWeaponWear weaponWear;

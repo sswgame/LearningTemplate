@@ -626,6 +626,7 @@ namespace sw
         vector<uint32>        _listProgramBinaryFormat; ///< 드라이버가 받는 바이너리 형식. 비면 캐시를 쓰지 않는다
         uint64                _programDriverHash;       ///< `RHIProgramBinaryTable::computeDriverHash`
         Duration              _programBuildTime;        ///< SPIR-V 에서 만든(특수화 · 링크) 시간의 합(종료 로그)
+        Duration              _programCachedTime;       ///< 바이너리로 만든 시간의 합(종료 로그 — 드라이버가 바이너리를 다시 컴파일하면 여기서 커진다)
         uint32                _programCachedCount;      ///< 바이너리로 만든 프로그램 수
         uint32                _programBuiltCount;       ///< SPIR-V 에서 만든 프로그램 수
 

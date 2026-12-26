@@ -22,6 +22,11 @@
 	<WaitUntil watch="Editor.CatalogRowCount" atLeast="1" timeoutFrames="300"/>
 	<EditorWaitStable/>
 	<Store watch="Editor.CatalogTextBytes" as="openedBytes"/>
+	<!-- 표가 길어 찾는 행이 화면 밖이다 — 행 검색으로 좁힌다 -->
+	<EditorClick mark="catalog.rowFilter"/>
+	<EditorWaitStable/>
+	<EditorText value="helmet_knight_merged"/>
+	<EditorWaitStable/>
 	<!-- ① 변형 행이 적은 칸을 휠클릭하면 지워져 부모 값을 물려받는다 -->
 	<EditorClick mark="catalog.revert.helmet_knight_merged.name" button="2"/>
 	<EditorWaitStable/>

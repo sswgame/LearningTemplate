@@ -22,6 +22,11 @@
 	<WaitUntil watch="Editor.CatalogRowCount" atLeast="1" timeoutFrames="300"/>
 	<EditorWaitStable/>
 	<Store watch="Editor.CatalogTextBytes" as="openedBytes"/>
+	<!-- 표가 길어 찾는 행이 화면 밖이다 — 행 검색으로 좁힌다 -->
+	<EditorClick mark="catalog.rowFilter"/>
+	<EditorWaitStable/>
+	<EditorText value="helmet_knight_merged"/>
+	<EditorWaitStable/>
 	<EditorClick mark="catalog.children.open.variant"/>
 	<EditorWaitStable/>
 	<!-- 첫 칸은 물려받은 Stats 의 armor 다(helmet_knight_merged). 다른 값을 적으면 원문이 늘어난다 -->

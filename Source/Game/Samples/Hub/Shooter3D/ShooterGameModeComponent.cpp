@@ -269,6 +269,7 @@ namespace sw
                 io.value( view._position._value );
                 io.value( view._radius );
                 io.value( view._height );
+                io.value( view._chestHeight );
                 io.value( view._yaw );
                 io.enumValue( view._phase, ShooterEnemyPhase::Dying );
             }
@@ -1046,6 +1047,7 @@ namespace sw
         view._position         = position;
         view._radius           = enemy.getRadius();
         view._height           = enemy.getHeight();
+        view._chestHeight      = enemy.getChestHeight();
         view._netObjectID      = record._netObjectID;
         view._appearanceSeed   = record._appearanceSeed;
         view._yaw              = yaw;
@@ -1135,13 +1137,13 @@ namespace sw
         }
     }
 
-    void ShooterGameModeComponent::collectAimCandidates( const float3& eye, float32 heightFraction, vector<LockOnCandidate>& outListCandidate ) const
+    void ShooterGameModeComponent::collectAimCandidates( const float3& eye, vector<LockOnCandidate>& outListCandidate ) const
     {
         outListCandidate.clear();
         outListCandidate.reserve( _listEnemyView.size() );
         for ( const ShooterEnemyView& view : _listEnemyView )
         {
-            const float3 point    = view.computeAimPoint( heightFraction );
+            const float3 point    = view.computeAimPoint();
             const bool   bVisible = ShooterGameModeComponentInternal::isVisible( eye, point, _listBox );
             outListCandidate.push_back( LockOnCandidate{ point, view._object.value(), 0.0f, bVisible ? SW_TRUE : SW_FALSE } );
         }

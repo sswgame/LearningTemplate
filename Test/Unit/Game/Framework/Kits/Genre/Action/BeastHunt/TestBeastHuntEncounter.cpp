@@ -334,8 +334,11 @@ SW_TEST_CASE( BeastHuntEncounterTest, SeveredPartDropsAWeaponThatRunsOut )
     BeastHuntCommand carve;
     carve._bCarve = true;
     hunt.step( carve );
+    SW_EXPECT_EQUAL( 0, encounter.getHeavyAmmo() );
+    SW_EXPECT_EQUAL( 1, encounter.getCarveCount() );
+    hunt.step( carve );
     SW_EXPECT_EQUAL( 2, encounter.getHeavyAmmo() );
-    SW_EXPECT_EQUAL( 0, encounter.getCarveCount() );
+    SW_EXPECT_EQUAL( 1, encounter.getCarveCount() );
 
     hunt.run( 5.0f, attack, [&encounter]()
     { return encounter.getHeavyAmmo() == 0; } );

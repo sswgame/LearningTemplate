@@ -3,6 +3,7 @@
   게임 서버의 방장 추방의 대상. 방장의 로비에 들어가 준비하고, 매치 서버에서 내보내진 사유를 본 뒤 허브로 돌아온다. KickReason: Abuse = 1.
 -->
 <Scenario name="game.testbed.netpair.room_guest" fixedDelta="0.0166667" timeoutFrames="60000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<AllowLog id="NetSessionSubsystem.NetSessionLostServer" reason="서버가 내보내며 연결을 끊는 것이 이 시나리오의 조건이다"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login hub_kick2 hub_kick2_pw_1"/>
@@ -16,6 +17,8 @@
 	<Expect watch="Hub.RemovedReason" equals="1"/>
 	<WaitUntil watch="Hub.MatchState" is="None" timeoutWall="60"/>
 	<WaitUntil watch="Hub.NetRole" is="Client" timeoutWall="30"/>
+	<!-- 역할은 붙자마자 Client 다 — 서버가 들인 뒤에 끊는다(허브 로그의 입장 수를 실행기가 센다) -->
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWall="60"/>
 	<Expect watch="Minigame.Active" is="none"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>

@@ -103,6 +103,24 @@ namespace sw
         return true;
     }
 
+    bool VirtualInputScript::addRepeatedTap( uint32 frameIndex, const InputKey& slot, uint32 holdFrameCount, uint32 count, uint32 intervalFrameCount )
+    {
+        for ( uint32 pressIndex = 0; pressIndex < count; ++pressIndex )
+        {
+            const uint32  pressFrame = frameIndex + pressIndex * intervalFrameCount;
+            RawInputEvent pressEvent{};
+            RawInputEvent releaseEvent{};
+            if ( makeSlotEvent( pressFrame, slot, true, pressEvent ) == false || makeSlotEvent( pressFrame + holdFrameCount, slot, false, releaseEvent ) == false )
+                return false;
+            const size_t pressAt                 = insertEvent( pressFrame, pressEvent );
+            _listEntry[pressAt]._firstFrameIndex = frameIndex;
+            const size_t endAt                   = insertEvent( pressFrame + holdFrameCount, releaseEvent );
+            _listEntry[endAt]._pressFrameIndex   = pressFrame;
+            _listEntry[endAt]._firstFrameIndex   = frameIndex;
+        }
+        return true;
+    }
+
     void VirtualInputScript::addMouseDelta( uint32 frameIndex, float32 deltaX, float32 deltaY )
     {
         addEvent( frameIndex, RawInputEvent::makeMouseRawDelta( deltaX, deltaY ) );
@@ -144,36 +162,38 @@ namespace sw
     {
         const size_t endIndex                 = insertEvent( frameIndex, rawEvent );
         _listEntry[endIndex]._pressFrameIndex = startFrameIndex;
+        _listEntry[endIndex]._firstFrameIndex = startFrameIndex;
     }
 
     void VirtualInputScript::delayEventsFrom( uint32 firstFrameIndex, uint32 frameCount )
     {
-        // 커서 앞(이미 낸 이벤트)은 프레임이 @p firstFrameIndex 보다 앞이라 닿지 않는다. 누르기가 이미 나간 탭의 떼기만 제자리에 두므로,
+        // 커서 앞(이미 낸 이벤트)은 프레임이 @p firstFrameIndex 보다 앞이라 닿지 않는다. 이미 시작한 입력의 나머지(떼기 · 되풀이 누름)만 제자리에 두므로,
         // 그 앞에 있던 같은 프레임의 이벤트가 밀려 넘어갈 수 있다 — 민 뒤에 프레임 순서를 다시 맞춘다(같은 프레임은 더한 순서를 지킨다).
-        bool bKeptRelease = false;
+        bool bKeptAny = false;
         for ( VirtualInputScriptEntry& entry : _listEntry )
         {
             if ( entry._frameIndex < firstFrameIndex )
                 continue;
-            const bool bPressAlreadyOut = entry._pressFrameIndex != VirtualInputScriptEntry::kNoPress && entry._pressFrameIndex < firstFrameIndex;
-            if ( bPressAlreadyOut )
+            if ( entry._firstFrameIndex < firstFrameIndex ) // 시작이 없는 항목은 kNoPress(가장 큰 값)다
             {
-                bKeptRelease = true;
+                bKeptAny = true;
                 continue;
             }
             entry._frameIndex += frameCount;
             if ( entry._pressFrameIndex != VirtualInputScriptEntry::kNoPress )
                 entry._pressFrameIndex += frameCount;
+            if ( entry._firstFrameIndex != VirtualInputScriptEntry::kNoPress )
+                entry._firstFrameIndex += frameCount;
         }
-        if ( bKeptRelease )
+        if ( bKeptAny )
         {
             // 밀린 누르기가 제자리에 남은 떼기와 같은 프레임에 닿으면 떼기가 먼저다(뒤바뀌면 새로 누른 키를 곧바로 뗀다).
             VectorUtil::sort<SortStability::Stable>( _listEntry, [firstFrameIndex]( const VirtualInputScriptEntry& lhs, const VirtualInputScriptEntry& rhs )
             {
                 if ( lhs._frameIndex != rhs._frameIndex )
                     return lhs._frameIndex < rhs._frameIndex;
-                const bool bLeftKept  = firstFrameIndex <= lhs._frameIndex && lhs._pressFrameIndex < firstFrameIndex;
-                const bool bRightKept = firstFrameIndex <= rhs._frameIndex && rhs._pressFrameIndex < firstFrameIndex;
+                const bool bLeftKept  = firstFrameIndex <= lhs._frameIndex && lhs._firstFrameIndex < firstFrameIndex;
+                const bool bRightKept = firstFrameIndex <= rhs._frameIndex && rhs._firstFrameIndex < firstFrameIndex;
                 return bLeftKept && bRightKept == false;
             } );
         }

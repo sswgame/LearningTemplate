@@ -156,6 +156,8 @@ namespace sw
         AbsolutePosition getPosition() const { return AbsolutePosition{ _position }; }
         float32          getRadius() const { return _radius; }
         float32          getHeight() const { return _height; }
+        /** @brief 발에서 겨눌 몸통까지의 높이(m)입니다. 다리로 선 큰 적은 몸통이 사람 키 위에 있어 종류마다 다르다. */
+        float32 getChestHeight() const { return _height * _chestFraction; }
         /** @brief 휘두르기를 시작하고 맞히는 거리입니다(AI 조종자가 `Attack` 을 누르는 거리). */
         float32 getReach() const { return _reach; }
         /** @brief 손 닿는 거리의 이 비율 안이면 멈춰 섭니다(내비 에이전트 정지 거리와 AI 조종자가 같이 읽습니다). */
@@ -200,6 +202,8 @@ namespace sw
         float32 _radius{ 0.45f };
         PROPERTY( Category = "Enemy", DisplayName = "Height", Tooltip = "Top of the hit capsule above the feet", Min = 0.0, Units = m )
         float32 _height{ 2.0f };
+        PROPERTY( Category = "Enemy", DisplayName = "Chest Fraction", Tooltip = "Where the torso is, as a fraction of the height - auto play, aim assist and the aim cheat aim here", Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _chestFraction{ 0.55f };
         PROPERTY( Category = "Enemy", DisplayName = "Reach", Tooltip = "Starts a swing inside this distance", Min = 0.0, Units = m )
         float32 _reach{ 1.7f };
         PROPERTY( Category = "Enemy", DisplayName = "Stop Fraction", Tooltip = "Fraction of the reach at which the enemy stops walking (navmesh stopping distance and AI stop)", Min = 0.0, Max = 1.0, Units = ratio )

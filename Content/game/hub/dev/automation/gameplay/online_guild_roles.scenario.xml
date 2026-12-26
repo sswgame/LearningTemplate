@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  길드 역할 · 신청 거절 · 가입 닫기(친구 키트) — 프로세스 안 서버(Config/Server/Online/Hub.json), 무대 commerce_demo 의 OnlineGuild(Hub Wardens) · OnlineGuildHall(Harbor Crows).
+  길드 역할 · 신청 거절 · 가입 닫기(친구 키트) — 프로세스 안 서버(Config/Server/Online/Hub.dev.json — 한 주소에서 계정을 여섯 번 바꿔 로그인 시도 상한이 넉넉해야 한다), 무대 commerce_demo 의 OnlineGuild(Hub Wardens) · OnlineGuildHall(Harbor Crows).
   ① 계정 1 이 길드를 만들어 연다. ② 계정 2 의 첫 신청은 거절된다. ③ 다시 신청해 승인되고 임원으로 올랐다 내려온 뒤 추방된다.
   ④ 가입을 닫으면 계정 2 의 공개 목록에서 사라진다(자기 길드를 만든 답까지 받아 목록이 새 것임을 본다).
 -->
@@ -8,7 +8,7 @@
 	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
 	<Launch variable="gv_firstScene" value="guid:f40da2a37d4e4854a4b3d7a7f9b38f15"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>
+	<DevCommand line="online.local.start Config/Server/Online/Hub.dev.json"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>
 	<Expect watch="Online.SessionState" is="Ready"/>
 	<DevCommand line="hub.online.login 1"/>

@@ -10,7 +10,7 @@
 줄은 갱신마다 하나다 — 서버는 한 틱에 난 사건 여럿을 모두 적용한 뒤 한 줄을 남기고, 클라이언트는 그 사건들을 패킷 · 프레임이 가른 만큼 나눠 적용한다. 그래서 한쪽에만 있는 중간 사건 수는 틀린 것이 아니다.
 틀린 것: (1) 같은 (번호, 사건 수) 의 해시가 다름, (2) 클라이언트가 서버가 낸 적 없는 사건을 적용함(그 번호의 서버 마지막 사건 수를 넘거나 서버에 없는 번호), (3) 클라이언트가 아는 번호의 마지막 상태가 서버와 다름
 (서버의 마지막 사건 수에 닿지 않았다), (4) 맞댄 쌍이 하나도 없음.
-`late_join` 은 클라이언트를 일부러 어긋나게 하므로 중간 줄을 맞대지 않고 번호마다 서버의 마지막 (사건 수, 해시) 에 클라이언트도 닿았는지만 본다. 스냅숏 · 어긋남의 수는 시나리오가 감시 값으로 본다.
+`late_join` 은 클라이언트를 일부러 어긋나게 하므로 중간 줄을 맞대지 않고 번호마다 클라이언트가 끝난 상태만 본다(서버가 벽을 맞은 때의 사건 수에 닿았고, 둘 다 남긴 가장 큰 사건 수의 해시가 같다). 스냅숏 · 어긋남의 수는 시나리오가 감시 값으로 본다.
 """
 
 from __future__ import annotations
@@ -47,6 +47,7 @@ class HashRecords:
 
     by_key: dict[tuple[int, int], tuple[str, str]] = field(default_factory=dict)
     conflicting_keys: list[tuple[int, int]] = field(default_factory=list)
+    ended_at: dict[int, int] = field(default_factory=dict)  # 번호 → 끝 줄의 사건 수(복구하면 앞선 수보다 작을 수 있다)
 
 
 def _parse_hash_log(text: str, side: str) -> HashRecords:
@@ -60,6 +61,7 @@ def _parse_hash_log(text: str, side: str) -> HashRecords:
         if previous is not None and previous[0] != line[DestructionHashLineKey.hash]:
             records.conflicting_keys.append(key)
         records.by_key[key] = (line[DestructionHashLineKey.hash], line[DestructionHashLineKey.name])
+        records.ended_at[key[0]] = key[1]
     return records
 
 
@@ -104,15 +106,35 @@ def compare_logs(server_text: str, client_text: str) -> CompareResult:
     return result
 
 
-def find_unreached_problems(server_text: str, client_text: str) -> list[str]:
-    """번호마다 서버의 마지막 (사건 수, 해시)에 클라이언트도 닿았는지. 클라이언트의 같은 사건 수는 나중 줄(복구한 뒤)이 이긴다."""
+def find_unreached_problems(server_text: str, client_text: str, server_floor_text: str) -> list[str]:
+    """번호마다 클라이언트가 끝난 상태가 서버를 따라왔는지. 어긋났던 사이의 줄은 보지 않는다.
+
+    서버의 마지막 줄까지 따라오기를 요구하지 않는다 — 클라이언트가 시나리오를 마친 뒤에도 서버의 벽은 무너지는 중이라 사건이 더 난다.
+    그 대신 `server_floor_text`(클라이언트가 도는 동안 뜬 서버 로그)의 사건 수에는 닿아야 한다."""
     server, client = _parse_hash_log(server_text, "server"), _parse_hash_log(client_text, "client")
+    floor = _parse_hash_log(server_floor_text, "server").ended_at
     problems = [] if server.by_key else ["the server logged no structure hash - nothing broke"]
-    for key in sorted(_last_event_counts(server).items()):
-        server_hash, name = server.by_key[key]
-        client_hash = client.by_key.get(key, ("nothing", name))[0]
+    for net_id, server_events in sorted(server.ended_at.items()):
+        name = server.by_key[(net_id, server_events)][1]
+        label = f"id={net_id} ({name})"
+        if net_id not in client.ended_at:
+            problems.append(f"{label} broke on the server (events={server_events}) but the client has nothing")
+            continue
+        client_events = client.ended_at[net_id]
+        if client_events > server_events:
+            problems.append(f"{label} ended at events={client_events} on the client but the server only reached {server_events}")
+            continue
+        if client_events < floor.get(net_id, 0):
+            problems.append(f"{label} stopped at events={client_events} on the client but the server was already at {floor[net_id]} while it ran")
+            continue
+        # 서버는 한 갱신의 사건 여럿을 한 줄로 남긴다 — 클라이언트가 그 사이에서 끝났으면 둘 다 남긴 가장 큰 사건 수에서 견준다.
+        common = max((events for one, events in client.by_key if one == net_id and events <= client_events and (one, events) in server.by_key), default=None)
+        if common is None:
+            problems.append(f"{label} has no event count that both sides logged - nothing was compared")
+            continue
+        client_hash, server_hash = client.by_key[(net_id, common)][0], server.by_key[(net_id, common)][0]
         if client_hash != server_hash:
-            problems.append(f"id={key[0]} ({name}) ended at events={key[1]} hash {server_hash} on the server but the client has {client_hash}")
+            problems.append(f"{label} has hash {client_hash} at events={common} on the client but the server had {server_hash} there")
     return problems
 
 
@@ -136,7 +158,7 @@ def _run(preset: str) -> int:
 
 def _run_late_join(preset: str) -> int:
     problems: list[str] = []
-    with MultiProcessSession("destruction-session", preset, "DestructionLateJoin", budget_seconds=_LATE_JOIN_ITEM.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("destruction-session", preset, "DestructionLateJoin", budget_seconds=_LATE_JOIN_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -151,9 +173,10 @@ def _run_late_join(preset: str) -> int:
             server.send_if_running(_SERVER_DAMAGE_LINE)
         else:
             problems.append("the client never damaged its own wall")
+        server_floor_text = server.text()  # 어긋남을 풀려고 스냅숏을 다시 받기 전의 서버 — 클라이언트는 이 상태를 지나 끝나야 한다
         client.wait(SESSION_SCENARIO_SECONDS)
         server.stop()
-    problems += find_unreached_problems(server.text(), client.text())
+    problems += find_unreached_problems(server.text(), client.text(), server_floor_text)
     return finish_session("destruction-session", [server], [client], problems, "late join by snapshot -> client drifts -> hash mismatch -> snapshot -> same structure as the server")
 
 

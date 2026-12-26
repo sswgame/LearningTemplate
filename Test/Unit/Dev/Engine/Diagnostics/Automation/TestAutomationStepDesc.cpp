@@ -46,6 +46,7 @@ SW_TEST_CASE( AutomationStepParamsTest, ParamsReachTheirRegistrationProperties )
     SW_EXPECT_FALSE( plain._bPressDuration );
     SW_EXPECT_FALSE( plain._bEndsWithPass );
     SW_EXPECT_FALSE( plain._bReadsFrameHistory );
+    SW_EXPECT_FALSE( plain._bWaitsUntilStable );
     SW_EXPECT_FALSE( plain._bWritesImage );
     SW_EXPECT_FALSE( plain._bImageComparison );
     AutomationStep step;
@@ -78,6 +79,7 @@ SW_TEST_CASE( AutomationStepParamsTest, TraitsReachTheirRegistrationProperties )
                                         .withPressDuration()
                                         .withPassEnd()
                                         .withFrameHistory()
+                                        .withStableWait()
                                         .withImageOutput()
                                         .withImageComparison();
     const AutomationStepRegistration traits{ desc, "Traits", &Util::run, AutomationStepSchema{},AutomationReadSource::Simulation };
@@ -87,6 +89,7 @@ SW_TEST_CASE( AutomationStepParamsTest, TraitsReachTheirRegistrationProperties )
     SW_EXPECT_TRUE( traits._bPressDuration );
     SW_EXPECT_TRUE( traits._bEndsWithPass );
     SW_EXPECT_TRUE( traits._bReadsFrameHistory );
+    SW_EXPECT_TRUE( traits._bWaitsUntilStable );
     SW_EXPECT_TRUE( traits._bWritesImage );
     SW_EXPECT_TRUE( traits._bImageComparison );
     SW_EXPECT_TRUE( traits._pPrepare == nullptr );
