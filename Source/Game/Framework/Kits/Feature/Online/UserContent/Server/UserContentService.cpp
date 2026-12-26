@@ -79,7 +79,7 @@ namespace sw
 
     bool UserContentService::initialize( ServiceStore& store, const UserContentKitConfig& config, const IAccountDirectory* pDirectory, MetricRegistry& metricRegistry )
     {
-        if ( ConfigRangeUtil::validateRanges( config, "UserContentService (userContent kit)" ) == false )
+        if ( ConfigRangeUtil::validateRanges( config, "UserContentService (usercontent kit)" ) == false )
             return false;
         const bool bWindowsValid = config.getUploadLimit().isValid() && config.getReportLimit().isValid();
         if ( config._listKind.empty() || bWindowsValid == false )

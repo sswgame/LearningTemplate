@@ -27,6 +27,6 @@ namespace sw
         static constexpr const utf8* kMailbox     = "mailbox";
         static constexpr const utf8* kTrade       = "trade";
         static constexpr const utf8* kAdmin       = "admin";
-        static constexpr const utf8* kUserContent = "userContent";
+        static constexpr const utf8* kUserContent = "usercontent"; ///< 탈퇴 훅의 진행 레코드 키라 저장소 키 규칙(`ServiceTransaction::isValidKey`)을 지킨다
     };
 } // namespace sw

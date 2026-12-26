@@ -184,7 +184,7 @@
             "_inviteTimeout": 30000,
             "_idleTimeout": 120000
         },
-        "userContent": {
+        "usercontent": {
             "_listKind": [ "voxel_island" ],
             "_maxContentBytes": 49152,
             "_maxContentPerAccount": 20,
