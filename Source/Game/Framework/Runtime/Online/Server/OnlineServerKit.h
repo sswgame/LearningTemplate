@@ -159,7 +159,7 @@ namespace sw
         template <class, class, class, class>
         friend class OnlineServerKit;
 
-        const IClock&   _clock;          ///< 시한 · 백오프를 재는 단조 시계(외부 HTTP 클라이언트가 받는다). 요청 시각(`_now`)과 형식이 달라 섞이지 않는다
+        const IClock&   _clock;          ///< 외부 HTTP 클라이언트의 시한 · 백오프를 재는 단조 시계(벽시계). 요청 시각(`_now`)과 형식이 달라 섞이지 않는다
         MetricRegistry& _metricRegistry; ///< 서버 조립의 지표 레지스트리다. 키트는 늘 센다(없는 실행이 없다 — 테스트 · 봇도 자기 레지스트리를 든다)
 
         // 런타임이 채운다.

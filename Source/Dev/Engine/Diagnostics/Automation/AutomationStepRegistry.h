@@ -115,6 +115,8 @@ namespace sw
         bool _bLoadWindowBegin{ false };
         /// 앞 프레임들의 값(측정 구간 · 감시 값 이력)을 읽는다 — `watch` 가 있으면 실행기가 그 값을 프레임마다 모으고, 렌더를 읽으면 앞의 대기가 그리기를 건너뛰지 못한다
         bool _bReadsFrameHistory{ false };
+        /// 그린 화면을 읽지만 제 프레임을 그려 가며 스스로 자리 잡기를 기다린다(에디터 클릭 · 정지 대기) — 앞의 대기는 그리지 않아도 된다
+        bool _bWaitsUntilStable{ false };
         /// `file` 속성에 사진을 쓴다 — 두 단계가 같은 파일을 쓰면 시작 검사가 거절한다
         bool _bWritesImage{ false };
         /// `first` · `second` 속성의 두 사진을 견준다 — 두 사진이 렌더 정착 뒤 같은 차례로 찍히는지 시작 검사가 본다
@@ -152,6 +154,8 @@ namespace sw
         [[nodiscard]] constexpr AutomationStepDesc withLoadWindowBegin() const { return withField( &AutomationStepDesc::_bLoadWindowBegin, true ); }
         /** @brief 앞 프레임들의 값을 읽습니다(`AutomationStepRegistration::_bReadsFrameHistory`). */
         [[nodiscard]] constexpr AutomationStepDesc withFrameHistory() const { return withField( &AutomationStepDesc::_bReadsFrameHistory, true ); }
+        /** @brief 차례 함수가 제 프레임을 그려 가며 자리 잡기를 기다립니다(`AutomationStepRegistration::_bWaitsUntilStable`). */
+        [[nodiscard]] constexpr AutomationStepDesc withStableWait() const { return withField( &AutomationStepDesc::_bWaitsUntilStable, true ); }
         /** @brief `file` 속성에 사진을 씁니다(`AutomationStepRegistration::_bWritesImage`). */
         [[nodiscard]] constexpr AutomationStepDesc withImageOutput() const { return withField( &AutomationStepDesc::_bWritesImage, true ); }
         /** @brief `first` · `second` 속성의 두 사진을 견줍니다(`AutomationStepRegistration::_bImageComparison`). */

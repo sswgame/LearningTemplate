@@ -9,17 +9,18 @@
   실제 실행은 시작에서 git 훅을 다시 깐다(`setup` 이 까는 것과 같다) — 훅이 부르는 명령 이름이 바뀌어도 이 검증 뒤의 push 는 새 꼴의 훅으로 간다.
 - 하위 명령 `startup-check`: 지어 둔 Ninja-Release App 을 짧은 시한으로 띄워 모듈 형식 등록을 마치고 주 창을 여는지 본다. build 단계가 Release 빌드 바로 뒤에 부르고, 지면 뒤 빌드 · 테스트를 돌리지 않는다.
 - 하위 명령 `shipping-check [--skip-build]`: 배포 구성 기동 · 종료 확인(`shipping_check.py`) 하나만 돈다. build 단계가 자식으로 이것을 부른다.
-- 하위 명령 `tidy --sha <sha>`: 바뀐 파일 clang-tidy 하나만 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록(tidy)에만 남긴다. 묶음 검증이 Release 빌드 뒤 떼어 띄우고 기다리지 않는다.
+- 하위 명령 `tidy --sha <sha>`: 바뀐 파일 clang-tidy 하나만 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록(tidy)에만 남긴다. 묶음 검증이 push 를 막는 단계를 끝낸 뒤 떼어 띄우고 기다리지 않는다.
   다음 실행이 시작에서 그 끝 줄을 찍는다(판정 · 끝 줄에 넣지 않는다). 떼어 띄우는 단계(`BackgroundStage`)마다 이 꼴의 하위 명령이 단계 표에서 생긴다.
 - 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED(뒤 단계를 시작하지 않는다), WINDOWS_OK 뒤에는 LINUX_FAILED 다.
 - load 는 gpu-release 뒤 묶음마다 돌고 push 를 막는다. 부하 시나리오의 profile.report.json 을 `load-budget check` 가 Scripts/verify/LoadBudgets.json 과 견준다(규모마다의 예산 · 증가율 · 메모리 기울기).
-  첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 들지 않는 시나리오는 다음 묶음으로 미루고 끝 줄에 `load 미룬 항목 N` 을 찍는다(`load_scope.py`).
+  첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 들지 않는 시나리오는 다음 묶음으로 미루고 끝 줄에 `load 미룬 항목 N` 을 찍는다(`load_scope.py`). --full 이면 미루지 않는다.
+- changed 는 새 시나리오만 네 백엔드에서 돌고, 바뀐 · 옮긴 시나리오는 체인의 백엔드 나누기대로 돈다(`changed_tests.py`). --full 이면 모두 네 백엔드다.
 - gpu-release 는 바뀐 것만 돈다(`gpu_scope.py`). --full 이면 Release ctest 전부다.
 - --from 은 앞 단계를 건너뛴다. 앞 단계가 통과한 뒤 바뀐 것이 그 단계에 영향을 주지 않을 때만 쓴다(실패한 단계부터 다시 돌린다 — linux 는 Windows 가 이미 통과했고 그 뒤 고친 것이
   Linux 쪽 스크립트 · 환경뿐일 때). 끝 줄에 어디서 시작했는지 적는다. build 를 건너뛰어도 뒤 단계가 쓸 프리셋은 증분 빌드하고
   그 빌드 기록(`build.<프리셋>`)을 이 커밋으로 옮긴다.
 - 이어 돌기: 단계가 지면 진 이름(`changed` 는 못 끝낸 몫을 고른 파일)을 build/Verify/failed_tests.json 에 적고, 다음 실행은 같은 단계에서 진 이름과 진 커밋 뒤 바뀐 것만 돈다(`verify_record.find_resume_point`).
-  changed(못 끝낸 몫 + 그 뒤 바뀐 파일이 닿는 항목) · cpu.server(그 케이스만 --test-filter. cpu 의 다른 하위 일은 진 커밋에서 통과했으면 건너뛴다) ·
+  changed(못 끝낸 몫 + 그 뒤 바뀐 파일이 닿는 항목. 도중에 끊긴 실행도 같고, 입력이 같은 통과 항목은 `item_inputs.py` 가 더 뺀다) · cpu.server(그 케이스만 --test-filter. cpu 의 다른 하위 일은 진 커밋에서 통과했으면 건너뛴다) ·
   gpu-release(진 항목 + 그 뒤 바뀐 것이 닿는 시나리오 항목) · linux(`linux-verify all --only=` 로 빌드 뒤 진 일 · 체인만)가 같은 기록 하나를 쓴다. 소스가 바뀌어도 통과한 항목은 다시 돌지 않고,
   진 커밋이 그 단계의 범위 기준(마지막 통과 커밋)의 자손이 아니면 잇지 않는다. --full 은 기록을 보지 않는다.
 - 단계 기록: 단계가 통과하면 그 sha 를 build/Verify/stages.json 에 적고, 다음 실행에서 그 sha 뒤 바뀐 파일이 모두 입력이 아닌 경로(Scripts/verify/Verify.json 의 _nonInputPaths — 문서 ·
@@ -99,7 +100,7 @@ class PreflightCommand(Command):
         parser.epilog = f"{parser.epilog}\n단계(도는 차례):\n" + "\n".join(f"  {stage.name:<12} {inspect.cleandoc(type(stage).__doc__)}" for stage in list_stage)
         list_name = list_start_names(list_stage)
         parser.add_argument("--from", dest="start", choices=list_name, default=list_name[0], help="앞 단계를 건너뛰고 이 단계부터")
-        parser.add_argument("--full", action="store_true", help="앞 실행의 진 기록을 잇지 않고 changed · cpu · gpu-release · linux 가 기준 뒤 전부를 돈다(gpu-release 는 Release ctest 전부 — 참조 표에 없는 에셋 · 빌드 밖 입력을 바꿨을 때)")
+        parser.add_argument("--full", action="store_true", help="앞 실행의 진 기록을 잇지 않고 changed · cpu · gpu-release · load · linux 가 기준 뒤 전부를 돈다(gpu-release 는 Release ctest 전부, load 는 부하 항목 전부, changed 는 모두 네 백엔드 — 참조 표에 없는 에셋 · 빌드 밖 입력을 바꿨을 때)")
         parser.add_argument("--no-linux", action="store_true", help="Windows 까지만(Linux 골든이 곧 바뀌는 묶음 사이)")
         parser.add_argument("--record", action="store_true", help="Linux 골든을 기록한다(linux-verify all --record — 통과 기록을 남기지 않는다)")
         parser.add_argument("--show", action="store_true", help="게임 · 에디터 테스트 창을 화면에 띄우고 테스트를 하나씩 돌린다(사람이 지켜볼 때 — 판정 · 골든은 같다)")

@@ -30,6 +30,7 @@ namespace sw
         , _arrPhaseSubscriber{}
         , _mapHead{}
         , _mapAttachedObject{}
+        , _mapImageKey{}
         , _mountedLocator{ *this, ModuleLocatorKind::GameModules }
         , _hostModuleLocator{ *this, ModuleLocatorKind::HostModules }
     {
@@ -47,25 +48,36 @@ namespace sw
 
     optional<uint64> ModuleRegistrationHostSubsystem::findThisBuildID()
     {
-        vector<const void*>                          listImageAddress;
-        const ModuleRegistrationHostSubsystem* const pHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
-        if ( pHost != nullptr )
+        ModuleRegistrationHostSubsystem* const pHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
+        return ModuleBuildID::foldImageKeys( pHost != nullptr ? pHost->collectImageKeys() : vector<string>{} );
+    }
+
+    vector<string> ModuleRegistrationHostSubsystem::collectImageKeys()
+    {
+        unordered_map<const void*, string> mapImageKey;
+        vector<string>                     listImageKey;
+        const auto                         addImage = [this, &mapImageKey, &listImageKey]( const void* pAddress )
         {
-            // 등록자는 그 모듈 이미지의 정적 저장소에 있다. 타입 · 열거형이 없는 모듈은 붙인 등록 줄로 센다(겹친 이미지는 접을 때 한 번만 센다).
-            for ( const auto& entry : pHost->_mapHead )
-            {
-                if ( entry.second._pTypeHead != nullptr )
-                    listImageAddress.push_back( entry.second._pTypeHead );
-                if ( entry.second._pEnumHead != nullptr )
-                    listImageAddress.push_back( entry.second._pEnumHead );
-            }
-            for ( const auto& entry : pHost->_mapAttachedObject )
-            {
-                if ( entry.second.empty() == false )
-                    listImageAddress.push_back( entry.second.front() );
-            }
+            const auto   cachedIt = _mapImageKey.find( pAddress );
+            const string imageKey = cachedIt != _mapImageKey.end() ? cachedIt->second : ModuleBuildID::find( pAddress )._id;
+            mapImageKey[pAddress] = imageKey;
+            listImageKey.push_back( imageKey );
+        };
+        // 등록자는 그 모듈 이미지의 정적 저장소에 있다. 타입 · 열거형이 없는 모듈은 붙인 등록 줄로 센다(겹친 이미지는 접을 때 한 번만 센다).
+        for ( const auto& entry : _mapHead )
+        {
+            if ( entry.second._pTypeHead != nullptr )
+                addImage( entry.second._pTypeHead );
+            if ( entry.second._pEnumHead != nullptr )
+                addImage( entry.second._pEnumHead );
         }
-        return ModuleBuildID::foldBuildID( listImageAddress );
+        for ( const auto& entry : _mapAttachedObject )
+        {
+            if ( entry.second.empty() == false )
+                addImage( entry.second.front() );
+        }
+        _mapImageKey = std::move( mapImageKey );
+        return listImageKey;
     }
 
     string ModuleRegistrationHostSubsystem::findThisBuildIDText()
@@ -85,6 +97,8 @@ namespace sw
 
     void ModuleRegistrationHostSubsystem::publishModulePhase( const ModulePhasePublishKey& /*key*/, ModulePhase phase, string_view moduleName )
     {
+        if ( phase == ModulePhase::ImagesChanged )
+            (void)collectImageKeys(); // 빌드 id 를 적는 쪽이 없는 호스트도 내린 이미지의 주소를 캐시에 남기지 않는다
         _arrPhaseSubscriber[static_cast<uint32>( phase )].broadcast( moduleName );
     }
 

@@ -1,5 +1,5 @@
 """
-부하 예산 비교기(`load_budget.py` · `load_report.py`) — 규모마다의 예산 판정(시간은 다시 돌리고 수 · 메모리는 바로 진다), 증가율, 창 안의 메모리 기울기,
+부하 예산 비교기(`load_budget.py` · `load_report.py`) — 사양 층의 상한(평균 fps · 끊김 · 프로세스 메모리)과 층 실행의 인자, 규모마다의 예산 판정(시간은 다시 돌리고 수 · 메모리는 바로 진다), 증가율, 창 안의 메모리 기울기,
 온라인 보고, 표 · 보고 결함, 미룬 항목, fill 의 중앙값, 시나리오 선언과 보고 읽기, 저장소 표의 문턱 칸.
 
 실행: python -X utf8 Scripts/verify/tests/test_load_budget.py. 게임 · 빌드를 띄우지 않는다.
@@ -16,16 +16,21 @@ import re
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ElementTree
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.config_file import require_table  # noqa: E402
+from common.config_file import ConfigError, require_table  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
+from common.run_process import ProcessResult  # noqa: E402
 from common.script_command import CommandError  # noqa: E402
+from verify import load_budget  # noqa: E402
+from verify.changed_tests import CtestItem  # noqa: E402
 from verify.load_budget import (  # noqa: E402
-    BUDGETS_PATH, LoadBudgetCommand, Problem, collect_load_samples, collect_online_samples, find_budget_problems, find_online_problems, list_failed_groups, list_empty_budget_tests, make_budget_row, make_filled_table,
-    make_report_lines,
+    BUDGETS_PATH, SETTINGS_SCHEMA_PATH, LoadBudgetCommand, Problem, collect_load_samples, collect_online_samples, find_budget_problems, find_online_problems, find_profile_problems, list_failed_groups, list_empty_budget_tests, list_profile_items, make_budget_row, make_filled_table,
+    make_preset_user_settings, make_report_lines, read_device_profile,
 )
 from verify.history_store import read_marker_time  # noqa: E402
 from verify.load_report import (  # noqa: E402
@@ -49,13 +54,16 @@ HEADER = {
                 "_maxOnlineP95Ratio": 3.0, "_minOnlineP95Milliseconds": 50.0},
     "_memorySlope": {"_maxBytesPerRound": 28672, "_maxBlocksPerRound": 10},
     "_slowScopeMilliseconds": 1.0, "_fillRuns": 3,
+    "_systemReserveMegabytes": 1000, "_measuredDeviceProfile": "reference",
+    "_deviceProfiles": {"minimum": {"_qualityPreset": "low", "_minFramesPerSecond": 25, "_hitchMilliseconds": 80.0, "_hitchMedianRatio": 1.5, "_maxHitchCount": 1, "_deviceMegabytes": 3000},
+               "reference": {"_qualityPreset": "high", "_minFramesPerSecond": 20, "_hitchMilliseconds": 60.0, "_hitchMedianRatio": 1.5, "_maxHitchCount": 0, "_deviceMegabytes": 9000}},
 }
 
 
 def _make_sample(frame: float = 10.0, p95: float = 12.0, allocations: float = 100.0, scope: float = 1.0, calls: float = 50.0, mesh: float = 100.0, texture: float = 10.0,
                  texture_budget: float = 0.0, slope_bytes: float = 0.0, slope_blocks: float = 0.0, baseline: bool = True, condition: tuple[str, str, str] = CONDITION,
-                 segments: dict[str, float] | None = None) -> LoadSample:
-    return LoadSample(condition, frame, p95, allocations, baseline, {SCOPE: ScopeSample(scope, calls)},
+                 segments: dict[str, float] | None = None, mean: float = 10.0, worst: tuple[float, ...] = (14.0, 13.0, 12.0), resident: float = 500.0) -> LoadSample:
+    return LoadSample(condition, frame, p95, mean, worst, resident, allocations, baseline, {SCOPE: ScopeSample(scope, calls)},
                       {"Mesh": MemorySample(mesh, 0.0, slope_bytes, slope_blocks), "Texture": MemorySample(texture, texture_budget)}, segments or {})
 
 
@@ -136,6 +144,111 @@ class BudgetRowTest(unittest.TestCase):
                          "온라인 줄은 부하 시나리오 파일이 없어도 된다")
         self.assertEqual(find_budget_problems(_make_table(), [SCENARIO], {}, TAGS, frozenset({LARGE_TEST})), [], "한 규모라도 미뤘으면 시나리오째 보지 않는다")
         self.assertEqual(len(find_budget_problems(_make_table(), [SCENARIO], {}, TAGS)), 2, "미루지 않았는데 보고가 없으면 진다")
+
+
+class DeviceProfileTest(unittest.TestCase):
+    """사양 층의 절대 상한 — 평균 fps · 끊김 · 프로세스 메모리."""
+
+    def find(self, sample: LoadSample, profile: str = "minimum") -> list[tuple[str, str, tuple[str, ...]]]:
+        return _summarize(find_profile_problems(SCENARIO, sample, read_device_profile(HEADER, profile)))
+
+    def test_values_at_each_limit_pass(self) -> None:
+        self.assertEqual(self.find(_make_sample(mean=40.0, resident=2000.0, worst=(200.0, 80.0, 80.0))), [], "25 fps · 기기 3000 - 예약 1000 MB · 끊김 한 번까지")
+
+    def test_average_repeats_and_memory_fails_at_once(self) -> None:
+        self.assertEqual(self.find(_make_sample(mean=40.1)), [("x50", "평균", (SMALL_TEST,))])
+        self.assertEqual(self.find(_make_sample(resident=2001.0)), [("x50", "프로세스", ())])
+
+    def test_hitch_needs_both_absolute_time_and_median_ratio(self) -> None:
+        self.assertEqual(self.find(_make_sample(worst=(90.0, 81.0, 12.0))), [("x50", "끊김", (SMALL_TEST,))], "평균은 빨라도 중간에 튀면 진다")
+        self.assertEqual(self.find(_make_sample(frame=1.0, worst=(79.0, 60.0, 50.0))), [], "짧은 프레임의 비율만 넘는 흔들림")
+        self.assertEqual(self.find(_make_sample(frame=60.0, worst=(90.0, 90.0, 90.0))), [], "고르게 느린 장면은 평균이 잡는다")
+
+    def test_profiles_differ_by_data(self) -> None:
+        sample = _make_sample(worst=(70.0, 12.0, 12.0), resident=2500.0)
+        self.assertEqual(self.find(sample), [("x50", "프로세스", ())])
+        self.assertEqual(self.find(sample, "reference"), [("x50", "끊김", (SMALL_TEST,))])
+
+    def test_check_applies_measured_profile_to_smallest_scale_only(self) -> None:
+        slow = _make_sample(mean=51.0, worst=(200.0, 12.0, 12.0), resident=9000.0)
+        table = _make_table()
+        self.assertEqual(_summarize(find_budget_problems(table, [SCENARIO], _measure(large=slow), TAGS)), [])
+        self.assertEqual(_summarize(find_budget_problems(table, [SCENARIO], _measure(small=slow), TAGS)), [("x50", "평균", (SMALL_TEST,)), ("x50", "끊김", (SMALL_TEST,)), ("x50", "프로세스", ())])
+
+    def test_median_drops_a_single_hitch(self) -> None:
+        once = [_make_sample(worst=(200.0, 90.0, 12.0)), _make_sample(), _make_sample()]
+        always = [_make_sample(worst=(worst, 12.0, 12.0)) for worst in (200.0, 70.0, 65.0)]
+        for samples, want in ((once, []), (always, [("x50", "끊김", (SMALL_TEST,))])):
+            self.assertEqual(_summarize(find_budget_problems(_make_table(), [SCENARIO], {SCENARIO.name: {50: samples, 200: [_make_sample()]}}, TAGS)), want)
+
+    def test_bad_table_stops(self) -> None:
+        with self.assertRaisesRegex(ConfigError, "_maxHitchCount"):
+            self.find(_make_sample(worst=(12.0,)))
+        with self.assertRaisesRegex(ConfigError, "handheld"):
+            read_device_profile(HEADER, "handheld")
+        row = {key: value for key, value in HEADER["_deviceProfiles"]["minimum"].items() if key != "_deviceMegabytes"}
+        with self.assertRaisesRegex(ConfigError, "_deviceMegabytes"):
+            read_device_profile({**HEADER, "_deviceProfiles": {"minimum": row}}, "minimum")
+
+
+class DeviceProfileRunTest(unittest.TestCase):
+    """층으로 돌리기 — 프로세스는 띄우지 않고 명령 · 설정 파일 · 다시 돌리기만 본다."""
+
+    def run_profile(self, list_worst: list[float], return_code: int = 0) -> tuple[int, list[dict], str, mock.Mock]:
+        """실행마다 가장 긴 프레임이 @p list_worst 인 보고를 남기는 App 으로 minimum 층을 돈다. (종료 코드, 실행마다 받은 설정, 출력, 메모리 상한 호출)"""
+        list_settings: list[dict] = []
+        output = io.StringIO()
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(output):
+            root = Path(folder)
+            (root / "Testing").mkdir()
+
+            def run(command: list[str], **_: object) -> ProcessResult:
+                index = len(list_settings)
+                list_settings.append(json.loads(Path(command[-1].partition("=")[2]).read_text(encoding="utf-8")))
+                if return_code == 0:
+                    path = root / f"{SCENARIO.name}/{index}/profile.report.json"
+                    path.parent.mkdir(parents=True)
+                    path.write_text(json.dumps({**_make_report(50), ReportField._listWorstFrameMicro: [int(list_worst[index] * 1000)] * 2}), encoding="utf-8")
+                return ProcessResult(return_code)
+
+            items = [CtestItem(SMALL_TEST, ("App", "-unattended"), folder), CtestItem(LARGE_TEST, ("App",), folder)]
+            with mock.patch.object(load_budget, "run_process", side_effect=run), mock.patch.object(load_budget, "list_load_items", return_value=items), \
+                    mock.patch.object(load_budget, "limit_process_memory") as limit, mock.patch.object(load_budget, "get_machine_slots"), mock.patch.object(load_budget.time, "time", return_value=0.0):
+                code = LoadBudgetCommand._run_profile(HEADER, read_device_profile(HEADER, "minimum"), {"values": {"graphics.quality": "low"}}, [SCENARIO], root, root)
+        return code, list_settings, output.getvalue(), limit
+
+    def test_runs_smallest_scale_with_preset_and_memory_limit(self) -> None:
+        code, list_settings, _, limit = self.run_profile([12.0])
+        self.assertEqual((code, list_settings), (0, [{"values": {"graphics.quality": "low"}}]))
+        limit.assert_called_once_with(2000 * 1024 * 1024)
+
+    def test_hitch_is_repeated_and_uses_median(self) -> None:
+        self.assertEqual([self.run_profile(worst)[0] for worst in ([90.0, 12.0, 12.0], [90.0, 90.0, 12.0])], [0, 1])
+        self.assertEqual(len(self.run_profile([90.0, 12.0, 12.0])[1]), 3)
+
+    def test_failed_run_is_a_problem(self) -> None:
+        code, list_settings, output, _ = self.run_profile([], return_code=-1)
+        self.assertEqual((code, len(list_settings)), (1, 1))
+        self.assertIn("메모리 상한 2000 MB", output)
+
+    def test_missing_ctest_item_stops(self) -> None:
+        with self.assertRaisesRegex(CommandError, re.escape(SMALL_TEST)):
+            list_profile_items([SCENARIO], [CtestItem(LARGE_TEST, ("App",), ".")])
+
+    def test_repository_profiles_name_real_presets(self) -> None:
+        """저장소 표의 층마다 프리셋이 엔진 설정 스키마에 있고, 수 설정은 수로 적힌다(글로 적으면 엔진이 거절한다). 사용자 지시: 최소 층은 30 fps 이상 · 8 GB 기기."""
+        schema = ElementTree.parse(REPO_ROOT / SETTINGS_SCHEMA_PATH).getroot()
+        table = require_table(REPO_ROOT / BUDGETS_PATH)
+        for name in table["_deviceProfiles"]:
+            profile = read_device_profile(table, name)
+            values = make_preset_user_settings(schema, profile.quality_preset)["values"]
+            self.assertEqual((values["graphics.quality"], values["graphics.renderQuality"]), (profile.quality_preset, profile.quality_preset))
+            self.assertIsInstance(values["graphics.renderScale"], float)
+            self.assertGreater(profile.max_process_megabytes, 0)
+        self.assertGreaterEqual(table["_deviceProfiles"]["minimum"]["_minFramesPerSecond"], 30)
+        self.assertEqual(table["_deviceProfiles"]["minimum"]["_deviceMegabytes"], 8192)
+        with self.assertRaisesRegex(ConfigError, "프리셋 potato"):
+            make_preset_user_settings(schema, "potato")
 
 
 class SampleProblemTest(unittest.TestCase):
@@ -291,6 +404,7 @@ def _make_report(scale: int, pacing_micro: int = 9000, mesh_bytes: int = 0, trac
     scopes = [{ScopeField._name: SCOPE, ScopeField._p50Micro: 1500, ScopeField._callsPerFrameX10: 10}, {ScopeField._name: SCOPE, ScopeField._p50Micro: 700, ScopeField._callsPerFrameX10: 25}]
     return {ReportField._build: CONDITION[0], ReportField._platform: CONDITION[1], ReportField._rhiBackend: CONDITION[2], ReportField._scale: scale,
             ReportField._allocationTracked: tracked, ReportField._bMemoryBaseline: True, ReportField._pacingMedianMicro: pacing_micro, ReportField._p95FrameMicro: 16650,
+            ReportField._microPerFrame: 9500, ReportField._listWorstFrameMicro: [40000, 20000], ReportField._peakResidentBytes: 700 * 1024 * 1024,
             ReportField._allocationsPerFrameX10: 1234, ReportField._listMemoryTag: rows, ReportField._listScope: scopes}
 
 
@@ -319,10 +433,17 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(sorted(measured[SCENARIO.name]), [200], "표지 앞 보고는 손 실행이다")
         sample = measured[SCENARIO.name][200][0]
         self.assertEqual((sample.condition, sample.frame_p50_ms, sample.p95_frame_ms, sample.allocations_per_frame, sample.memory_baseline), (CONDITION, 9.0, 16.65, 123.4, True))
+        self.assertEqual((sample.frame_mean_ms, sample.worst_frame_ms, sample.peak_resident_megabytes), (9.5, (40.0, 20.0), 700.0))
         self.assertEqual(sample.scopes, {SCOPE: ScopeSample(1.5, 3.5)})
         self.assertEqual(sample.memory["Mesh"], MemorySample(300.0, 0.0, 512, 2))
         self.assertEqual(sample.segments, {"kit_shooter": 7.5}, "p50Ms 칸이 있는 기록만 구간이다")
         self.assertEqual([(problem.subject, problem.rerun_tests) for problem in list_problem], [(SCENARIO.name, ())], "할당을 세지 않은 실행은 읽기 결함이다")
+
+    def test_unknown_process_memory_is_a_read_error(self) -> None:
+        """운영체제가 답하지 못한 0 을 "상한 안" 으로 읽지 않는다."""
+        self.write(f"{SCENARIO.name}/1/profile.report.json", {**_make_report(50), ReportField._peakResidentBytes: 0}, 200.0)
+        measured, list_problem = collect_load_samples(self.root, [SCENARIO], 150.0)
+        self.assertEqual((measured, [problem.subject for problem in list_problem]), ({}, [SCENARIO.name]))
 
     def test_missing_marker_stops(self) -> None:
         self.assertEqual(read_marker_time(self.write("ctest.start", {}, 150.0)), 150.0)
