@@ -1,4 +1,4 @@
-// MetroidvaniaGameModeTest — 메트로배니아 디렉터: 명령은 판이 열린 동안만 받고, 카탈로그가 없거나 배치가 틀리면 열지 않으며, 쉬기 · 줍기 · 보스 격파로 이기고 통화를 결과 값으로 내며, 상태 바이트를 왕복하고, 죽으면 쉰 곳에서 되살아난다(nogpu).
+// MetroidvaniaGameModeTest — 메트로배니아 디렉터: 명령은 판이 열린 동안만 받고, 카탈로그가 없거나 배치가 틀리면 열지 않으며, 쉬기 · 줍기 · 보스 격파로 이기고 통화를 결과 값으로 내며, 상태 바이트를 왕복하고, 죽으면 쉰 곳에서 되살아나며 죽음 상한에 닿으면 지고, 패턴 적은 걸어와 친다(nogpu).
 #include "pch.h"
 
 #include "Core/Subsystem/SubsystemCollection.h"
@@ -530,6 +530,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
     }
     SW_REQUIRE_TRUE( test._pGameMode->getPhase() == MetroidvaniaPhase::Dead );
     SW_EXPECT_TRUE( test._pGameMode->isEnemyAlive( 0 ) );
+    SW_EXPECT_FALSE( test._pGameMode->findDeathsLeft().has_value() ); // 상한이 없는 규칙이다
     for ( int32 frame = 0; frame < 60 && test._pGameMode->getPhase() == MetroidvaniaPhase::Dead; ++frame )
     {
         test.run( 1 );
@@ -537,6 +538,91 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
     SW_EXPECT_TRUE( test._pGameMode->getPhase() == MetroidvaniaPhase::Explore );
     SW_EXPECT_NEAR( 2.5f, test._pGameMode->getPlayerX(), 0.05f );
     SW_EXPECT_EQUAL( 10.0f, test._pGameMode->getPlayer().getHealthStateMachine().getHealth() );
+    test._manager.endPlay();
+}
+
+/** @brief [MetroidvaniaGameModeTest] 규칙의 죽음 상한(`deathLimit`)에 닿기 전에는 되살아나고, 닿으면 기다린 뒤 판을 진다. 센 수는 상태를 되살려도 남는다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, DeathLimitLosesTheGame )
+{
+    MetroidvaniaDirectorTest test;
+    string                   directorXML( kMetroidvaniaDirectorXML );
+    directorXML.insert( directorXML.find( "_enemyStartup=" ), "_respawnDelayDuration=\"0.2\" " );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "</Metroidvania>" ), "<Rules deathLimit=\"2\"/>" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( 2, test._pGameMode->findDeathsLeft().value_or( -1 ) );
+
+    SW_REQUIRE_TRUE( test._pGameMode->killPlayer() );
+    test.run( 20 );
+    SW_REQUIRE_TRUE( test._pGameMode->getPhase() == MetroidvaniaPhase::Explore );
+    SW_EXPECT_TRUE( test._pGameMode->getMatchResult() == MatchResult::Ongoing );
+
+    Archive written;
+    test._pGameMode->writeState( written );
+    vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
+    sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->findDeathsLeft().value_or( -1 ) );
+
+    SW_REQUIRE_TRUE( test._pGameMode->killPlayer() );
+    SW_EXPECT_TRUE( test._pGameMode->getMatchResult() == MatchResult::Ongoing ); // 죽음 알림이 먼저다
+    test.run( 20 );
+    SW_EXPECT_TRUE( test._pGameMode->getMatchResult() == MatchResult::Lose );
+    SW_EXPECT_EQUAL( 0, test._pGameMode->findDeathsLeft().value_or( -1 ) );
+    SW_EXPECT_FALSE( test._pGameMode->isAcceptingInput() );
+    test._manager.endPlay();
+}
+
+/** @brief [MetroidvaniaGameModeTest] 패턴 적은 걸어와 닿는 거리에서 준비 동작을 시작하고, 걷던 자리와 단계는 상태를 되살려도 남으며, 체력이 반 아래면 다음 단계로 간다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, PatternEnemyWalksInAttacksAndChangesPhase )
+{
+    MetroidvaniaDirectorTest test;
+    string                   directorXML( kMetroidvaniaDirectorXML );
+    directorXML.replace( directorXML.find( "_position=\"4,1.5\"" ), string( "_position=\"4,1.5\"" ).size(), "_position=\"7.5,1.5\"" );
+    directorXML.replace( directorXML.find( "_playerDamage=\"10\"" ), string( "_playerDamage=\"10\"" ).size(), "_playerDamage=\"6\" _bossDamage=\"1\"" );
+    directorXML.replace( directorXML.find( "_enemyStartup=\"100\"" ), string( "_enemyStartup=\"100\"" ).size(), "_enemyStartup=\"0.2\"" );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "boss=\"true\"" ), "pattern=\"keeper\" moveSpeed=\"3\" " );
+    catalogXML.insert( catalogXML.find( "</Metroidvania>" ), R"(<Pattern id="keeper" start="stride"><State id="stride" moveX="1" near="1.5" onNear="cut"/><State id="cut" attack="true" frames="30" next="stride"/><State id="retreat" moveX="-1"/><Phase below="0.5" start="retreat"/></Pattern>)" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 30 );
+    const float32 walkedX = test._pGameMode->getEnemies()[0]._position._x;
+    SW_EXPECT_TRUE( walkedX < 6.5f ); // 0.5 초에 1.5 m
+    SW_EXPECT_FALSE( test._pGameMode->findEnemyStartup().has_value() );
+
+    Archive written;
+    test._pGameMode->writeState( written );
+    vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
+    sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
+    SW_EXPECT_NEAR( walkedX, test._pGameMode->getEnemies()[0]._position._x, 0.001f );
+
+    for ( int32 frame = 0; frame < 120 && test._pGameMode->findEnemyStartup().has_value() == false; ++frame )
+    {
+        test.run( 1 );
+    }
+    SW_REQUIRE_TRUE( test._pGameMode->findEnemyStartup().has_value() );
+    const float32 cutX = test._pGameMode->getEnemies()[0]._position._x;
+    SW_EXPECT_TRUE( cutX - test._pGameMode->getPlayerX() <= 1.5f );
+    test.run( 20 );
+    SW_EXPECT_NEAR( 9.0f, test._pGameMode->getPlayer().getHealthStateMachine().getHealth(), 0.01f );
+    SW_EXPECT_EQUAL( 0, test._pGameMode->findNearestEnemyPhase().value_or( -1 ) );
+
+    MetroidvaniaPlayerCommand attack;
+    attack._bAttackPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
+    test.run( 10 );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->findNearestEnemyPhase().value_or( -1 ) );
+    test.run( 200 ); // 벽(x 9)까지 물러나 멈춘다
+    const float32 backX = test._pGameMode->getEnemies()[0]._position._x;
+    SW_EXPECT_TRUE( backX > cutX + 2.0f );
+    SW_EXPECT_TRUE( backX < 9.0f );
     test._manager.endPlay();
 }
 

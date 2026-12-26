@@ -255,8 +255,11 @@ namespace sw
         {
             if ( deathRest.isSpawnAlive( fresh._spawnID ) )
                 continue;
-            if ( const MetroidvaniaEnemy* const pOld = VectorUtil::findBy<&MetroidvaniaEnemy::_spawnID>( _listEnemy, fresh._spawnID ) )
-                fresh._strike = pOld->_strike;
+            const MetroidvaniaEnemy* const pOld = VectorUtil::findBy<&MetroidvaniaEnemy::_spawnID>( _listEnemy, fresh._spawnID );
+            if ( pOld == nullptr )
+                continue;
+            fresh._strike   = pOld->_strike;
+            fresh._position = pOld->_position; // 걷다가 쓰러진 자리에 주검이 남는다
         }
         _listEnemy = std::move( listFresh );
     }
@@ -276,6 +279,16 @@ namespace sw
         enemy._strike.reset( def._strike );
         if ( enemy._bBoss == SW_TRUE )
             enemy._duelist.setDamageTakenScale( _bossDamageTakenScale );
+        if ( def._pattern.empty() == false )
+        {
+            const AIPatternDef* const pPattern = _pCatalog->findPattern( def._pattern );
+            enemy._brain.emplace( _pCatalog->getPatternCatalog() );
+            if ( pPattern == nullptr || enemy._brain->initialize( *pPattern, static_cast<int32>( enemy._facing ) ) == false )
+            {
+                SW_LOG_ERROR_ID( "Metroidvania.UnknownPattern", "메트로배니아 디렉터: 적 '%#' 의 패턴 '%#' 이 카탈로그에 없거나 시작 상태가 없습니다", enemyID.c_str(), def._pattern.c_str() );
+                return nullopt;
+            }
+        }
         return optional<MetroidvaniaEnemy>{ std::move( enemy ) };
     }
 
@@ -327,6 +340,7 @@ namespace sw
         _heavyCharge.clear();
         _bChargingHeavy    = SW_FALSE;
         _chargedSwingCount = 0;
+        _deathCount        = 0;
         _soul              = 0;
         _focusedDuration   = Duration::zero();
         _focusCount        = 0;
@@ -381,6 +395,23 @@ namespace sw
                 nearest.offer( float2::getDistanceSquared( _listEnemy[index]._position, _motor.getPosition() ), _listEnemy[index]._duelist.getHealthStateMachine().getHealth() );
         }
         return nearest.getBest();
+    }
+
+    optional<int32> MetroidvaniaGameModeComponent::findNearestEnemyPhase() const
+    {
+        NearestTracker<int32, NearestTie::First> nearest;
+        for ( size_t index = 0; _run.has_value() && index < _listEnemy.size(); ++index )
+        {
+            if ( _listEnemy[index]._brain.has_value() && isEnemyAlive( index ) )
+                nearest.offer( float2::getDistanceSquared( _listEnemy[index]._position, _motor.getPosition() ), _listEnemy[index]._brain->getPhaseCount() );
+        }
+        return nearest.getBest();
+    }
+
+    optional<int32> MetroidvaniaGameModeComponent::findDeathsLeft() const
+    {
+        const int32 limit = _run.has_value() ? _pCatalog->getRules()._deathLimit : 0;
+        return limit > 0 ? optional<int32>{ MathUtil::max( 0, limit - _deathCount ) } : nullopt;
     }
 
     bool MetroidvaniaGameModeComponent::devPlace( float32 x, float32 y )
@@ -494,9 +525,16 @@ namespace sw
         {
             _soul = MetroidvaniaSoulRule::gain( _soul, _pCatalog->getRules()._soulPerHit, _pCatalog->getRules()._soulMax );
             splashInk( enemy._position );
+            notifyPatternHit( enemy );
         }
         if ( health.isAlive() == false )
             settleKill( enemy );
+    }
+
+    void MetroidvaniaGameModeComponent::notifyPatternHit( MetroidvaniaEnemy& enemy )
+    {
+        if ( enemy._brain.has_value() && enemy._brain->notifyHit() )
+            enemy._startup.clear();
     }
 
     void MetroidvaniaGameModeComponent::settleKill( const MetroidvaniaEnemy& enemy )
@@ -676,6 +714,42 @@ namespace sw
         swing( strength );
     }
 
+    void MetroidvaniaGameModeComponent::walkEnemy( MetroidvaniaEnemy& enemy, float32 delta ) const
+    {
+        if ( delta == 0.0f )
+            return;
+        // shortcut: 적은 칸 하나만 앞을 본다. 한 걸음에 한 칸 넘게 가거나 경사 · 계단을 오르는 적이 필요하면 `PlatformerMotor2D` 를 준다.
+        const float32      nextX  = enemy._position._x + delta;
+        const float32      frontX = nextX + ( delta > 0.0f ? MetroidvaniaGameModeComponentInternal::kEnemyRadius : -MetroidvaniaGameModeComponentInternal::kEnemyRadius );
+        const int32        tileX  = _terrain.computeTileX( frontX );
+        const int32        tileY  = _terrain.computeTileY( enemy._position._y );
+        const PlatformTile front  = _terrain.getTile( tileX, tileY );
+        const PlatformTile floor  = _terrain.getTile( tileX, tileY - 1 );
+        const bool         bOpen  = front != PlatformTile::Solid && front != PlatformTile::Hazard;
+        const bool         bFloor = floor == PlatformTile::Solid || floor == PlatformTile::OneWay;
+        if ( bOpen && bFloor )
+            enemy._position._x = nextX;
+    }
+
+    bool MetroidvaniaGameModeComponent::stepPattern( MetroidvaniaEnemy& enemy, StepSeconds step )
+    {
+        AIPatternBrain&           brain  = *enemy._brain;
+        const HealthStateMachine& health = enemy._duelist.getHealthStateMachine();
+        const float2              offset = _motor.getPosition() - enemy._position;
+        (void)brain.enterPhase( health.getHealth() / health.getSettings()._maxHealth );
+        brain.setFacing( offset._x >= 0.0f ? 1 : -1 );
+        const AIPatternAction action = brain.advanceFrame( offset.getLength() );
+        if ( action._moveX != 0.0f )
+        {
+            enemy._facing = static_cast<float32>( brain.getFacing() );
+            float32 delta = action._moveX * _pCatalog->findEnemy( enemy._enemyID )->_moveSpeed * step.count();
+            if ( delta * offset._x > 0.0f ) // 다가갈 때는 플레이어를 지나치지 않는다(머리 위의 플레이어 밑에서 떨지 않게)
+                delta = MathUtil::clamp( delta, -MathUtil::abs( offset._x ), MathUtil::abs( offset._x ) );
+            walkEnemy( enemy, delta );
+        }
+        return action._bAttack == SW_TRUE && action._bStateChanged == SW_TRUE;
+    }
+
     void MetroidvaniaGameModeComponent::stepEnemies( StepSeconds step )
     {
         MetroidvaniaGameState& run = requireRun();
@@ -696,7 +770,10 @@ namespace sw
                 enemy._startup.clear(); // 무너지거나 패리당한 적의 준비 동작은 끊긴다
                 continue;
             }
-            const bool bReadyInReach = bInReach && enemy._cooldown.isActive() == false; // 쿨다운은 아래 갈래의 조건이 바꾸지 않는다
+            // 준비 동작 중에는 패턴도 멈춘다. 패턴 적의 간격은 패턴 상태의 프레임이 정하므로 쿨다운을 보지 않는다.
+            bool bStartsAttack = false;
+            if ( enemy._startup.isActive() == false )
+                bStartsAttack = enemy._brain.has_value() ? stepPattern( enemy, step ) : ( bInReach && enemy._cooldown.isActive() == false );
             if ( enemy._startup.update( step ) )
             {
                 enemy._cooldown.start( _enemyInterval );
@@ -724,7 +801,7 @@ namespace sw
                     ++_guardBreakCount;
                 }
             }
-            else if ( bReadyInReach && enemy._startup.isActive() == false )
+            else if ( bStartsAttack )
             {
                 enemy._facing = _motor.getPosition()._x >= enemy._position._x ? 1.0f : -1.0f;
                 enemy._startup.start( _enemyStartup );
@@ -814,6 +891,7 @@ namespace sw
         _rushRound     = 0;
         // 쉬면 보스가 아닌 적이 다시 나온다 — 전투원도 처음 상태로 세운다(보스의 처치 기록과 주검은 남는다).
         respawnEnemies();
+        run._mapState.recordVisitedAreas();
         const AreaDef* const pArea = _graph.findArea( site._area );
         if ( pArea == nullptr )
             return;
@@ -951,6 +1029,7 @@ namespace sw
             ++_toolHitCount;
             getSoundQueue().queueEvent( _enemyHitSound );
             splashInk( enemy._position );
+            notifyPatternHit( enemy );
             if ( enemy._duelist.getHealthStateMachine().isAlive() == false )
                 settleKill( enemy );
         }
@@ -1098,6 +1177,7 @@ namespace sw
         _bRushRoundWon = SW_FALSE;
         _rushRound     = 0;
         _phase         = MetroidvaniaPhase::Dead;
+        ++_deathCount;
         _respawnDelay.start( _respawnDelayDuration );
         _heavyCharge.clear();
         _bChargingHeavy  = SW_FALSE;         // 모으던 강공은 부활 뒤에 나가지 않는다
@@ -1110,6 +1190,19 @@ namespace sw
         _phase = MetroidvaniaPhase::Explore;
         _motor.setPosition( findSitePosition( requireRun()._deathRest.getRespawnSite() ) );
         _motor.setVelocity( float2{ 0.0f, 0.0f } );
+    }
+
+    void MetroidvaniaGameModeComponent::finishDeath()
+    {
+        // 콘솔 exec 로 죽여도 죽음 알림(소리 · 로그)이 먼저 나가도록 지는 판정은 죽은 자리가 아니라 기다린 뒤에 한다.
+        const optional<int32> deathsLeft = findDeathsLeft();
+        if ( deathsLeft.has_value() == false || *deathsLeft > 0 )
+        {
+            respawnPlayer();
+            return;
+        }
+        finishMatch( MatchResult::Lose );
+        SW_LOG_INFO_ID( "Metroidvania.Lost", "[Metroidvania] %# 번 죽어 판을 졌다", _deathCount );
     }
 
     void MetroidvaniaGameModeComponent::stepExplore( StepSeconds step )
@@ -1174,7 +1267,7 @@ namespace sw
             if ( _phase == MetroidvaniaPhase::Explore )
                 stepExplore( stepTime );
             else if ( _respawnDelay.update( stepTime ) )
-                respawnPlayer();
+                finishDeath();
             MetroidvaniaPlayerCommand held; // 누름은 걸음 하나가 쓴다
             held._move       = _command._move;
             held._bJumpHeld  = _command._bJumpHeld;
@@ -1226,6 +1319,10 @@ namespace sw
             io.value( enemy._cooldown );
             io.value( enemy._stagger );
             io.value( enemy._facing );
+            io.value( enemy._position );
+            io.validate( MathUtil::isFinite( enemy._position._x ) && MathUtil::isFinite( enemy._position._y ) );
+            if ( enemy._brain.has_value() ) // 있고 없음은 카탈로그가 정한다
+                io.value( *enemy._brain );
             io.reflected( enemy._strike );
             const StrikeRules& strikeRules = _pCatalog->findEnemy( enemy._enemyID )->_strike;
             io.validate( enemy._strike.getPartCount() == strikeRules._listPart.size() ); // 부위 수는 카탈로그가 정한다

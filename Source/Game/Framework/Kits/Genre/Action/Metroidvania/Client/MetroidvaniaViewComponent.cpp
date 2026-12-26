@@ -8,12 +8,17 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Rendering/VFX/VFXComponent.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/UI/Document/UIDocumentAsset.h"
+#include "Engine/UI/Screen/UIOwnedScreen.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Client/Map/AreaMapScreen.h"
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Client/MetroidvaniaHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Component/MetroidvaniaGameModeComponent.h"
@@ -58,7 +63,10 @@ namespace sw
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 모습 · HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, MetroidvaniaGameModeComponent& director );
-        void submitInput( const GameModeInput& input, MetroidvaniaGameModeComponent& director ) const;
+        void submitInput( const GameModeInput& input, MetroidvaniaGameModeComponent& director );
+        /** @brief 지금 지도에 그려진 방으로 지도 화면을 엽니다. 이미 떠 있으면 할 일이 없습니다. */
+        void openMap( const MetroidvaniaGameModeComponent& director );
+        void destroyViews( GameObjectManager& manager ) override;
         void updateScene( GameObjectManager& manager, const MetroidvaniaGameModeComponent& director ) const;
         /** @brief 새 먹물을 터뜨리고 지금 지역의 날씨만 돌립니다. */
         void updateEffects( GameObjectManager& manager, const MetroidvaniaGameModeComponent& director );
@@ -97,6 +105,10 @@ namespace sw
         hashed_string _listenAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Next Charm Action", Tooltip = "InputMap action that selects the next charm at a rest site (required)" )
         hashed_string _charmNextAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Map Action", Tooltip = "InputMap action that opens the map screen (required)" )
+        hashed_string _mapAction{};
+        PROPERTY( Required, Category = "UI", DisplayName = "Map Document", Tooltip = "UI document of the map screen (required)" )
+        AssetRef<UIDocumentAsset> _mapDocument{};
         PROPERTY( Category = "Scene", DisplayName = "Player Body", Tooltip = "Object shown as the player" )
         GameObjectHandle _playerBody{};
         PROPERTY( Category = "Scene", DisplayName = "Corpse Body", Tooltip = "Object shown where the dropped currency lies" )
@@ -127,11 +139,14 @@ namespace sw
         float3 _markerSize{ 0.5f, 0.5f, 0.5f };
 
         PROPERTY( Transient )
+        UIOwnedScreen _mapScreen; ///< 연 지도 화면. 판을 나가면 함께 닫힌다
+        PROPERTY( Transient )
         unique_ptr<MetroidvaniaHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
     };
 
     MetroidvaniaViewComponent::MetroidvaniaViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&MetroidvaniaViewComponent::updateView, &MetroidvaniaViewComponent::submitInput>() )
+        , _mapScreen{}
         , _hudViewModel{}
     {
     }
@@ -146,8 +161,10 @@ namespace sw
         updateHUD( director );
     }
 
-    void MetroidvaniaViewComponent::submitInput( const GameModeInput& input, MetroidvaniaGameModeComponent& director ) const
+    void MetroidvaniaViewComponent::submitInput( const GameModeInput& input, MetroidvaniaGameModeComponent& director )
     {
+        if ( input.wasActionTriggered( _mapAction ) )
+            openMap( director );
         MetroidvaniaPlayerCommand command;
         command._move              = input.getVector2D( _moveAction );
         command._bJumpHeld         = input.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
@@ -167,6 +184,26 @@ namespace sw
         command._bListenPressed    = input.wasActionTriggered( _listenAction ) ? SW_TRUE : SW_FALSE;
         // 이겼으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         (void)director.submitPlayerInput( command );
+    }
+
+    void MetroidvaniaViewComponent::openMap( const MetroidvaniaGameModeComponent& director )
+    {
+        UISubsystem* const pUI = game::findSubsystem<UISubsystem>();
+        if ( pUI == nullptr || _mapScreen.find() != nullptr )
+            return;
+        AreaMapDesc desc;
+        for ( const AreaDef& area : director.getAreaGraph().getAreas() )
+        {
+            if ( director.getMapState().isShownOnMap( area._id ) )
+                desc._listRoom.push_back( AreaMapScreen::makeRoom( director.getAreaGraph(), area, director.getArea() ) );
+        }
+        _mapScreen = UIOwnedScreen( *pUI, AreaMapScreen::open( *pUI, _mapDocument.path(), desc ) );
+    }
+
+    void MetroidvaniaViewComponent::destroyViews( GameObjectManager& manager )
+    {
+        _mapScreen.reset();
+        GameModeViewComponent::destroyViews( manager );
     }
 
     void MetroidvaniaViewComponent::placeBody( GameObjectManager& manager, GameObjectHandle body, bool bShown, const float2& position, const float3& size )
@@ -248,7 +285,8 @@ namespace sw
         const HealthStateMachine& health = director.getPlayer().getHealthStateMachine();
         _hudViewModel->setVitals( health.getHealth() / health.getSettings()._maxHealth, director.getPlayer().getStamina().getRatio(), director.getRespawnState().getFlaskCharges() );
         _hudViewModel->setProgress( director.getCurrency(), director.getMapState().computeCompletionPercent() );
-        _hudViewModel->setHints( director.getPhase() == MetroidvaniaPhase::Dead );
+        _hudViewModel->setHints( director.getPhase() == MetroidvaniaPhase::Dead && director.isMatchEnded() == false );
+        _hudViewModel->setDeathsLeft( director.findDeathsLeft() );
         const MetroidvaniaCrestDef* pCrest = director.findCurrentCrest();
         _hudViewModel->setKit( pCrest != nullptr ? pCrest->_id.c_str() : "", director.getToolAmmo(), director.findCursorCharm().c_str() );
         _hudViewModel->setNotes( director.findCompassRoom().c_str(), director.getThought() );

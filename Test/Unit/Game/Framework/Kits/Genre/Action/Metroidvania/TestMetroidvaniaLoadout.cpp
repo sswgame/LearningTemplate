@@ -171,6 +171,32 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, PickupNamingAnUnknownGrantFailsTheLoad )
 }
 
 /**
+ * @brief [MetroidvaniaCatalogTest] 없는 패턴을 가리키는 적과 쏘는 상태(`fire`)는 로드 실패다(이 키트의 적은 쏘지 않는다)
+ */
+SW_TEST_CASE( MetroidvaniaCatalogTest, EnemyPatternMustExistAndNotFire )
+{
+    SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
+    SW_EXPECT_LOG( "MetroidvaniaCatalog.PatternFires" );
+    const sw::string enemyXML( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
+  <Defense><Parry><Window grade="Perfect"/></Parry></Defense>
+  <Enemy id="moth" pattern="stalk"/>
+</Metroidvania>)" );
+    const auto       loadWithPattern = [&enemyXML]( sw::MetroidvaniaCatalog& catalog, const sw::utf8* pPatternXML )
+    {
+        sw::string xml( enemyXML );
+        xml.insert( xml.find( "</Metroidvania>" ), pPatternXML );
+        return catalog.loadFromDetachedText( xml, "pattern" );
+    };
+    sw::MetroidvaniaCatalog missing;
+    SW_EXPECT_FALSE( loadWithPattern( missing, "" ) );
+    sw::MetroidvaniaCatalog firing;
+    SW_EXPECT_FALSE( loadWithPattern( firing, R"(<Pattern id="stalk" start="walk"><State id="walk" fire="true"/></Pattern>)" ) );
+    sw::MetroidvaniaCatalog clean;
+    SW_REQUIRE_TRUE( loadWithPattern( clean, R"(<Pattern id="stalk" start="walk"><State id="walk" moveX="1"/></Pattern>)" ) );
+    SW_EXPECT_TRUE( clean.findPattern( sw::hashed_string( "stalk" ) ) != nullptr );
+}
+
+/**
  * @brief [MetroidvaniaAbilitySetTest] 몸은 벽 점프 · 공중 점프 · 공중 대시 · 대시가 잠긴 채 시작하고, 능력이 그 값을 열며 수치는 더한다
  */
 SW_TEST_CASE( MetroidvaniaAbilitySetTest, AbilitiesUnlockTheLockedBase )
