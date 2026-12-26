@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
 
@@ -44,6 +45,7 @@ namespace sw
         , _listenerSubscription{}
         , _listFrameStart{}
         , _droppedLineCount{ 0 }
+        , _gapTracker{}
         , _maxLogLine{ maxLogLine }
         , _warningErrorCount{ 0 }
     {
@@ -58,6 +60,10 @@ namespace sw
     {
         if ( _listenerSubscription.isActive() )
             return;
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            _gapTracker.start( MonotonicClock::now() );
+        }
         _listenerSubscription = Logger::registerGlobalListener( SW_DELEGATE_METHOD( LogWrittenDelegate, &AutomationLogCapture::onLogWritten, this ) );
     }
 
@@ -122,6 +128,14 @@ namespace sw
         return 0;
     }
 
+    AutomationLogGap AutomationLogCapture::takeLongestGap()
+    {
+        if ( _listenerSubscription.isActive() == false )
+            return {};
+        ScopedLock<mutex> lock{ _mutex };
+        return _gapTracker.finishFrame( MonotonicClock::now() );
+    }
+
     void AutomationLogCapture::onLogWritten( const LogEntry& entry )
     {
         // 시나리오 안에서 도는 단위 테스트(에디터 자체 테스트 `<EditorSelfTest>`)의 케이스가 기대한 줄은 그 케이스가 판정한다 — 두 번 세지 않는다.
@@ -140,6 +154,7 @@ namespace sw
         line._level       = entry._level;
         line._bRunnerLine = bRunnerLine ? SW_TRUE : SW_FALSE;
         ScopedLock<mutex> lock{ _mutex };
+        _gapTracker.recordLine( line._id, MonotonicClock::now() );
         if ( _listLogLine.size() >= _maxLogLine )
         {
             ++_droppedLineCount; // 버린 줄은 판정하지 못했다 — `evaluateLines` 가 게이트를 지운다

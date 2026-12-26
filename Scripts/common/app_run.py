@@ -318,6 +318,7 @@ OVER_BUDGET_LINE = "LOAD_OVER_BUDGET="       # `load-budget check` 가 퇴행이
 PASSED_RESULTS = frozenset({"Passed", "Skipped"})
 # 부모 보고(`AutomationPerBackend`)에서 제 보고 없이 끝나도 크래시로 세지 않는 백엔드 결과(종료 코드 표의 label). 건너뜀은 보고 없이 끝날 수 있다.
 SKIP_EXIT_LABELS = frozenset({AppExitLabel.Skipped, AppExitLabel.RHIUnusableHere})
+UNFINISHED_RESULT = "unfinished"      # 부모 보고가 아직 거두지 않은 자식에 적는 결과(`AutomationPerBackend` — 부모가 시한에 끊기면 이대로 남는다)
 CRASH_RESULT = "Crash"               # 보고 없이 끝난 단계의 결과(`read_stage_runs` 가 짓는다)
 DUMP_PATH = re.compile(r"\S+\.dmp\b")
 
