@@ -181,7 +181,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, EnemyPatternMustExistAndNotFire )
   <Defense><Parry><Window grade="Perfect"/></Parry></Defense>
   <Enemy id="moth" pattern="stalk"/>
 </Metroidvania>)" );
-    const auto       loadWithPattern = [&enemyXML]( sw::MetroidvaniaCatalog& catalog, const sw::utf8* pPatternXML )
+    const auto       loadWithPattern = [&enemyXML]( sw::MetroidvaniaCatalog& catalog, const utf8* pPatternXML )
     {
         sw::string xml( enemyXML );
         xml.insert( xml.find( "</Metroidvania>" ), pPatternXML );
