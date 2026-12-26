@@ -1,7 +1,7 @@
 """
 gpu-release 범위 판정(`gpu_scope.py`)과 changed 가 통과시킨 항목 · 시나리오의 기록(`changed_tests.accumulate_passed`).
 
-실행: python -X utf8 Scripts/verify/tests/test_gpu_scope.py (CTest `Scripts.GpuScope`). git · ctest 를 띄우지 않는다(Scripts/verify/Verify.json 만 읽는다).
+실행: python -X utf8 Scripts/verify/tests/test_gpu_scope.py (CTest `Scripts.GpuScope`). ctest 를 띄우지 않고, git 은 옮긴 골든 테스트의 임시 저장소에만 쓴다.
 """
 
 from __future__ import annotations
@@ -15,9 +15,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.content_layout import GOLDEN_ROOT, LAYOUT  # noqa: E402
+from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
+from common.git import move_tracked_file, read_head_commit  # noqa: E402
 from verify.changed_tests import (PASSED_TESTS_FILE, ChangedFile, ChangedRow, ChangedRun, CtestItem, ScenarioBatch, accumulate_passed,  # noqa: E402
                                   list_passed_batch_scenarios, list_passed_whole_tests, list_session_scenarios, select_carried_passed)
-from verify.gpu_scope import GpuPlan, apply_changed_passed, decide_scope, merge_pending, read_changed_passed  # noqa: E402
+from verify.gpu_scope import GpuPlan, apply_changed_passed, decide_scope, merge_pending, read_changed_passed, read_scope_inputs  # noqa: E402
 
 SHA = "a" * 40
 GAME = "game"
@@ -92,6 +94,21 @@ class GpuScopeTest(unittest.TestCase):
         self.assertEqual(list_run, ["Scenario.editor"], "단위 · 임포트는 늘 돌지 않는다")
         list_run, list_skip, list_gone = merge_pending(["Scenario.hub"], [B], ["Import.Assets", "Scenario.hub", "Gone.x"], ITEMS, NET_TESTS)
         self.assertEqual((list_run, list_skip, list_gone), (["Scenario.hub", "Import.Assets"], [], ["Gone.x"]), "진 체인의 단계 b 도 돈다")
+
+    def test_moved_golden_is_read_at_its_new_path_only(self) -> None:
+        """옮긴 골든의 옛 경로는 메타가 없다 - 범위 입력에 들면 시나리오를 묻다가 단계가 진다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            run_fixture_git(root, "init", "-q")
+            for config in ("Scripts/verify/Verify.json", "Config/Dev/AssetIdentity.json"):
+                write_fixture_file(root / config, (Path(__file__).resolve().parents[3] / config).read_text(encoding="utf-8"))
+            write_fixture_file(root / GOLDEN_ROOT / "old/a.dx12.golden.json", "{}\n")
+            run_fixture_git(root, "add", "-A")
+            run_fixture_git(root, "commit", "-q", "-m", "a")
+            base = read_head_commit(root)
+            move_tracked_file(root, f"{GOLDEN_ROOT}/old/a.dx12.golden.json", f"{GOLDEN_ROOT}/new/a.dx12.golden.json")
+            run_fixture_git(root, "commit", "-q", "-m", "b")
+            self.assertEqual(read_scope_inputs(root, "HEAD", base)[0], [f"{GOLDEN_ROOT}/new/a.dx12.golden.json"])
 
     def test_scenario_item_without_known_scenarios_runs(self) -> None:
         unknown = CtestItem("Scenario.mystery", ("App", "-mystery"), "", labels=("hostgpu",))

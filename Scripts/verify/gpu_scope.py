@@ -179,8 +179,8 @@ def read_ctest_items(build_dir: Path) -> list[CtestItem]:
 
 
 def read_scope_inputs(project_root: Path, sha: str, base: str) -> tuple[list[str], dict[str, set[str]]]:
-    """(@p base 뒤 바뀐 입력 파일, Content 참조 표) — 범위 판정의 입력."""
-    list_changed = find_input_changes(list_changed_files(project_root, f"{base}...{sha}"), read_verify_list("_nonInputPaths", project_root))
+    """(@p base 뒤 더하거나 바뀐 입력 파일, Content 참조 표) — 범위 판정의 입력. 지운 파일은 뺀다: 지운(옮긴) 골든은 메타가 없어 시나리오를 물을 수 없고, 지운 에셋을 여는 시나리오는 참조를 고친 파일이 바뀐 것으로 든다."""
+    list_changed = find_input_changes(list_changed_files(project_root, f"{base}...{sha}", diff_filter="d"), read_verify_list("_nonInputPaths", project_root))
     return list_changed, read_reference_map(project_root, list_tracked_files(project_root, CONTENT_FOLDER))[1]
 
 
