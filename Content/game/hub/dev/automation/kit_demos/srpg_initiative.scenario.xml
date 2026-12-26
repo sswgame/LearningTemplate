@@ -22,7 +22,7 @@
 	<DevCommand line="srpg.confirm 0 0"/>
 	<WaitUntil watch="SRPG.Turn" equals="2" timeoutFrames="60"/>
 	<Expect watch="SRPG.ActiveUnit" equals="1"/>
-	<ExpectVisited watch="SRPG.ActiveUnit" sequence="1, 3, 2, 0, 1"/>
+	<ExpectVisited watch="SRPG.ActiveUnit" sequence="1, 2, 0, 1"/> <!-- 약탈병은 차례를 받은 걸음에 움직이고 넘긴다. 한 일은 위의 체력이 본다 -->
 	<!-- 저장 → 한 차례 더 맞는다 → 불러오면 맞기 전이다. 두 번 불러온 상태의 해시가 같다 -->
 	<Store watch="Save.Written" as="writtenBefore"/>
 	<DevCommand line="game.save testbed/srpg_initiative"/>

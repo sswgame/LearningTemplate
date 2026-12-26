@@ -33,7 +33,7 @@
 	<WaitUntil watch="Object.Z" target="ForceCrate" atLeast="-3" timeoutFrames="120"/>
 	<!-- 가드 게이지: 비용이 게이지보다 크면 가드가 깨진다 -->
 	<AdvanceSimulation frames="60"/> <!-- 앞 휘두르기가 끝난다(일어나지 않음 — 시간이 내용) -->
-	<DevCommand line="exec SparringA guard"/>
+	<DevCommand line="exec SparringA startGuard"/>
 	<ActionPress name="BladeSwing"/>
 	<AdvanceSimulation frames="3"/>
 	<ActionRelease name="BladeSwing"/>

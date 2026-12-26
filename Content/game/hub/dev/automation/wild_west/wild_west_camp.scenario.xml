@@ -8,11 +8,11 @@
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
 	<DevCommand line="teleport Player -30 0.05 30"/>
-	<WaitUntil watch="Inventory.ItemCount" target="Player" key="jerky" equals="8" timeoutFrames="30"/>
+	<WaitUntil watch="Inventory.ItemCount" target="PlayerController" key="jerky" equals="8" timeoutFrames="30"/>
 	<DevCommand line="teleport Player -30 0.05 36"/>
 	<WaitUntil watch="Camp.Supply" target="CampStore" equals="8" timeoutFrames="30"/>
 	<Expect watch="Camp.Morale" target="CampStore" equals="2"/>
-	<Expect watch="Inventory.ItemCount" target="Player" key="jerky" equals="0"/>
+	<Expect watch="Inventory.ItemCount" target="PlayerController" key="jerky" equals="0"/>
 	<AdvanceGameTime hours="48"/>
 	<AdvanceSimulation frames="4"/>
 	<Expect watch="Camp.Supply" target="CampStore" equals="4"/>

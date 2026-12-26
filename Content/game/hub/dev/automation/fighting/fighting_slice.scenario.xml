@@ -18,13 +18,14 @@
 	<WaitUntil watch="Fighting.DraftBans" equals="2" timeoutFrames="180"/>
 	<Action name="Fighting.Hand"/>
 	<WaitUntil watch="Fighting.StageVoting" equals="0" timeoutFrames="240"/>
-	<Expect watch="Fighting.StageHalfSize" atLeast="5"/>
 	<!-- 밴픽: 내 금지(boxer) → 컴퓨터 금지(wrestler) → 내 선택(kickboxer) → 컴퓨터 선택(judoka, 체력 150) -->
 	<WaitUntil watch="Fighting.Drafting" equals="1" timeoutFrames="60"/>
 	<Action name="Fighting.Hand"/>
 	<WaitUntil watch="Fighting.DraftBans" equals="2" timeoutFrames="180"/>
 	<Action name="Fighting.Hand"/>
 	<WaitUntil watch="Fighting.Drafting" equals="0" timeoutFrames="240"/>
+	<!-- 고른 무대는 캐릭터까지 다 고른 뒤 대전이 열릴 때 쓰인다 -->
+	<Expect watch="Fighting.StageHalfSize" atLeast="5"/>
 	<Expect watch="Fighting.OpponentHealth" equals="150"/>
 	<!-- 장비 전환 캔슬: 상대가 다가오면 지르기를 내고, 그 캔슬 창(12~22 프레임, 맞거나 막혀야 열린다)에 뒤(A)+손 = 봉을 드는 진입 기술.
 	     지르기를 끝까지 내면(30 프레임) 선입력(8 프레임)이 버려져 아래 짧은 기다림을 넘지 못한다 -->

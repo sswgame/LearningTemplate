@@ -24,8 +24,10 @@
 	<!-- 맨손은 최소 피해 1 이라 남은 3 을 세 번에 깎는다 -->
 	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/>
 	<Action name="Velmora.Attack"/>
+	<WaitUntil watch="Velmora.AttackReady" equals="0" timeoutFrames="10"/>
 	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/>
 	<Action name="Velmora.Attack"/>
+	<WaitUntil watch="Velmora.AttackReady" equals="0" timeoutFrames="10"/>
 	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/>
 	<Expect watch="Velmora.Alive" equals="1"/>
 	<AdvanceSimulation frames="1"/>

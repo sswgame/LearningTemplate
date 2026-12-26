@@ -21,8 +21,7 @@
 	<Expect watch="Input.HapticHigh" atLeast="0.5"/> <!-- impact_light 의 몫 — 나중 것이 덮으면 0.2 다 -->
 
 	<!-- ② 끝: 긴 쪽이 0.22 초(14 프레임)다 -->
-	<AdvanceSimulation frames="20"/>
-	<Expect watch="Input.HapticActive" equals="0"/>
+	<WaitUntil watch="Input.HapticActive" equals="0" timeoutWall="5"/> <!-- 진동은 실제 시간으로 끝난다 -->
 	<Expect watch="Input.HapticLow" equals="0"/>
 	<Expect watch="Input.HapticHigh" equals="0"/>
 
@@ -40,8 +39,7 @@
 	<Expect watch="Input.HapticActive" equals="8"/>
 	<AdvanceSimulation frames="1"/> <!-- 빠진 것을 뺀 합성 값은 다음 진행이 낸다 -->
 	<Expect watch="Input.HapticLow" atMost="0.1"/>
-	<AdvanceSimulation frames="20"/>
-	<Expect watch="Input.HapticActive" equals="0"/>
+	<WaitUntil watch="Input.HapticActive" equals="0" timeoutWall="5"/> <!-- 진동은 실제 시간으로 끝난다 -->
 	<Expect watch="Input.HapticLow" equals="0"/>
 	<Pass/>
 </Scenario>

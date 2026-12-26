@@ -23,7 +23,7 @@
 	<DevCommand line="kart.place Director 0 0.97 0 1"/>
 	<WaitUntil watch="KartRacing.PlayerEventCount" key="CheckpointMissed" equals="1" timeoutFrames="300"/>
 	<Expect watch="KartRacing.PlayerLap" equals="1"/>
-	<Expect watch="KartRacing.PlayerBestLap" is="none"/>
+	<Expect watch="KartRacing.PlayerEventCount" key="LapCompleted" equals="0"/>
 	<!-- 부스트 판 -->
 	<DevCommand line="kart.place Director 0 0.53 0 1"/>
 	<WaitUntil watch="KartRacing.PlayerEventCount" key="BoostPad" atLeast="1" timeoutFrames="180"/>

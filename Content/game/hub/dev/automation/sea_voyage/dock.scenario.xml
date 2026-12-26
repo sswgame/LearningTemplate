@@ -42,7 +42,8 @@
 	<WaitUntil watch="SeaVoyage.Docks" atLeast="2" timeoutFrames="60"/>
 	<Action name="SeaVoyage.Anchor"/>
 	<Press slot="Key.K"/>
-	<WaitUntil watch="Boat.ForwardSpeed" target="PlayerShip" atMost="-2" timeoutFrames="600"/>
+	<!-- 후진은 엔진만 민다(추진 600 N ÷ (선체 150 + 폰툰 여섯의 저항) ≈ 1.7 m/s 에서 멎는다) -->
+	<WaitUntil watch="Boat.ForwardSpeed" target="PlayerShip" atMost="-1.5" timeoutFrames="600"/>
 	<WaitUntil watch="SeaVoyage.InPort" equals="0" timeoutFrames="600"/>
 	<Store watch="Save.Written" as="writtenBefore"/>
 	<DevCommand line="game.save sea_voyage/under_way"/>

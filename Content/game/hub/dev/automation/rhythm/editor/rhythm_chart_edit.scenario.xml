@@ -29,7 +29,7 @@
 	<EditorClick mark="rhythmChart.cell.3.8" anchor="0.3,0.5"/>
 	<WaitUntil watch="Editor.RhythmNoteCount" equals="4" timeoutFrames="60"/>
 	<Expect watch="Editor.RhythmSelectedBeat" near="8.25" tolerance="0.001"/>
-	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
+	<WaitUntil watch="Editor.DirtyDocumentCount" equals="1" timeoutFrames="60"/>
 	<EditorClick mark="rhythmChart.undo"/>
 	<WaitUntil watch="Editor.RhythmNoteCount" equals="3" timeoutFrames="60"/>
 	<EditorClick mark="rhythmChart.redo"/>

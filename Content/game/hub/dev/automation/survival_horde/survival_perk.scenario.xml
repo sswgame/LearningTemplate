@@ -21,6 +21,8 @@
 	<WaitUntil watch="SkillTree.Open" target="Player" equals="1" timeoutFrames="30"/>
 	<DevCommand line="exec Player pickSkillRow 1"/>
 	<WaitUntil watch="Growth.SkillRank" target="Player" key="brawler" equals="1" timeoutFrames="30"/>
+	<Tap slot="Key.Escape" hold="1"/> <!-- 화면을 닫아야 때리기가 닿는다 -->
+	<WaitUntil watch="SkillTree.Open" target="Player" equals="0" timeoutFrames="30"/>
 
 	<DevCommand line="object.place Player 0 0.05 -0.4"/>
 	<AdvanceSimulation frames="40"/>

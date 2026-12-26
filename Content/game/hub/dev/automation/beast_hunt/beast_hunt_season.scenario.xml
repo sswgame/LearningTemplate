@@ -14,7 +14,7 @@
 	<Action name="BeastHunt.Start"/>
 	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
 	<DevCommand line="beasthunt.stance Director 0"/>
-	<WaitUntil watch="BeastHunt.HunterHealth" atMost="0.95" timeoutFrames="150"/>
+	<WaitUntil watch="BeastHunt.HunterHealth" atMost="0.95" timeoutFrames="240"/> <!-- 첫 간격 2 초 + 예고 0.8 초 -->
 	<Expect watch="BeastHunt.HunterHealth" near="0.8" tolerance="0.001"/>
 	<DevCommand line="minigame.quit"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="900"/>
@@ -29,7 +29,7 @@
 	<Action name="BeastHunt.Start"/>
 	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
 	<DevCommand line="beasthunt.stance Director 0"/>
-	<WaitUntil watch="BeastHunt.HunterHealth" atMost="0.95" timeoutFrames="150"/>
+	<WaitUntil watch="BeastHunt.HunterHealth" atMost="0.95" timeoutFrames="240"/> <!-- 첫 간격 2 초 + 예고 0.8 초 -->
 	<Expect watch="BeastHunt.HunterHealth" near="0.74" tolerance="0.001"/>
 	<DevCommand line="minigame.quit"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="900"/>

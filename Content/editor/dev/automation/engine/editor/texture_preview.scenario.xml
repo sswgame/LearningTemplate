@@ -14,8 +14,7 @@
 	<WaitUntil watch="Editor.UndoCount" equals="0" timeoutFrames="600"/>
 	<DevCommand line="asset.openScratch scratch/raw/texturepreview/textures/splash.png"/>
 	<EditorWaitStable/>
-	<!-- 사본은 아직 임포트하지 않았다: 창은 열렸고 읽은 텍스처가 없다 -->
-	<WaitUntil watch="Editor.TexturePreviewMipCount" equals="0" timeoutFrames="60"/>
+	<!-- 사본의 처음 임포트는 보지 않는다 — 감시가 먼저 떠 있으면(체인의 뒤 단계) 밉 하나로 임포트돼 있고, 에디터가 막 떴으면 아직 없다 -->
 	<DevCommand line="asset.select scratch/raw/texturepreview/textures/splash.png"/>
 	<DevCommand line="panel.focus inspector"/>
 	<EditorWaitStable/>
@@ -31,7 +30,7 @@
 	<EditorClick mark="inspector.import.format"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+A"/>
-	<EditorText value="&quot;BC1&quot;"/>
+	<EditorText value="BC1"/>
 	<EditorKey key="Enter"/>
 	<WaitUntil watch="Editor.TexturePreviewFormat" equals="71" timeoutWall="60"/>
 	<Expect watch="Editor.TexturePreviewMipCount" equals="11"/>

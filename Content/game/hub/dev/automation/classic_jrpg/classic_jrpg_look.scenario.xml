@@ -32,7 +32,8 @@
 	<Variable name="gv_timeScale" value="1"/>
 
 	<ExpectImagesDiffer first="jrpglook_on.ppm" second="jrpglook_notilt.ppm" region="0,0,1,1" minDiffering="0.01"/>
-	<ExpectImagesDiffer first="jrpglook_on.ppm" second="jrpglook_nobrush.ppm" region="0,0,1,1" minDiffering="0.03"/>
+	<!-- 붓 반지름은 3 화소다 — 줄여 견주면 붓 자국이 평균에 묻히므로 원본 화소로 본다 -->
+	<ExpectImagesDiffer first="jrpglook_on.ppm" second="jrpglook_nobrush.ppm" region="0,0,1,1" minDiffering="0.03" fullResolution="true"/>
 	<ExpectImagesDiffer first="jrpglook_on.ppm" second="jrpglook_nograde.ppm" region="0,0,1,1" minDiffering="0.1"/>
 	<Pass/>
 </Scenario>
