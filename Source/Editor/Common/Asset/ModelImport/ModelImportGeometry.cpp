@@ -33,6 +33,14 @@ namespace sw::editor
 {
     namespace
     {
+        // meshoptimizer 를 정적으로 링크하면 이 모듈의 사본이 따로 있어 여기서도 건다. DLL 하나를 나눠 쓰면 엔진이 건 것과 같은 Core 함수를 다시 적는다(에디터를 내려도 남는 주소다).
+        // 출처: https://github.com/zeux/meshoptimizer/blob/v1.3/src/meshoptimizer.h
+        [[maybe_unused]] const bool s_bLibraryAllocatorRouted = []()
+        {
+            meshopt_setAllocator( &Memory::allocate, &Memory::free );
+            return true;
+        }();
+
         struct ModelImportGeometryInternal
         {
             /** @brief 파일 바이트 안에서 glTF JSON 이 놓인 자리입니다(GLB 면 JSON 청크, 아니면 파일 전체). */

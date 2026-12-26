@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
@@ -72,6 +73,14 @@ namespace sw
 
     namespace
     {
+        // meshoptimizer 의 임시 할당을 엔진 할당기로 돌린다. 다른 meshopt 호출과 겹치면 안 돼 모듈을 올릴 때 건다(판 1.3 `meshopt_setAllocator` — "not thread safe").
+        // 출처: https://github.com/zeux/meshoptimizer/blob/v1.3/src/meshoptimizer.h
+        [[maybe_unused]] const bool s_bLibraryAllocatorRouted = []()
+        {
+            meshopt_setAllocator( &Memory::allocate, &Memory::free );
+            return true;
+        }();
+
         struct CharacterLODSettingsInternal
         {
             /**

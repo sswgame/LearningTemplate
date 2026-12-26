@@ -129,6 +129,17 @@ namespace sw
          */
         static void free( void* pPointer );
         /**
+         * @brief `allocate` · `reallocate` 블록의 크기를 바꿉니다. 앞쪽 `min( 옛 크기, newSize )` 바이트가 남고 옛 블록의 용도 태그를 잇습니다. 외부 라이브러리의 재할당 콜백이 부릅니다.
+         * @details nullptr 이면 `allocate( newSize )`, @p newSize 가 0 이면 풀고 nullptr 입니다(`MemoryBackend::reallocate` 와 같은 계약). 실패하면 nullptr 이고 @p pBlock 은 그대로 살아 있습니다.
+         *          `allocateAligned` 블록에는 쓰지 않습니다 — 새 블록이 그 정렬을 지키지 않는다.
+         */
+        [[nodiscard]] static void* reallocate( void* pBlock, size_t newSize );
+        /**
+         * @brief 블록에 쓸 수 있는 바이트 수입니다(요청한 크기 이상). nullptr 이면 0 입니다.
+         * @details 배포본은 블록 헤더가 없어 백엔드에 묻습니다. 그때 `allocateAligned` 블록은 재지 못합니다(`MemoryBackend::getUsableSize`).
+         */
+        [[nodiscard]] static size_t getAllocationSize( const void* pBlock );
+        /**
          * @brief `T` 원소 @p count 개가 들어갈 블록을 `kUsesAlignedAllocation` 이 고른 할당 함수로 잡습니다. 원소는 만들지 않는다. 해제는 `free` 다.
          * @details `Allocator` · `Memory::createArray` · `make_unique` 가 부른다. 크기가 넘치면 요청보다 훨씬 작은 블록이 잡혀 부르는 쪽이 그 밖에 쓰므로,
          *          표준 할당자처럼 넘침과 할당 실패 모두 `std::bad_alloc` 을 던진다. 몸통은 `kUsesAlignedAllocation` 뒤에 있다.

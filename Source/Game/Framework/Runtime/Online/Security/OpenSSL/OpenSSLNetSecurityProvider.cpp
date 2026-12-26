@@ -26,6 +26,9 @@
 #include <openssl/x509.h>
 #include <openssl/x509v3.h>
 
+// 할당은 엔진 할당기로 돌리지 않는다(`CRYPTO_set_mem_functions`). OpenSSL 4 는 처음 쓸 때 만든 전역(제공자 · 알고리즘 캐시)을 프로세스가 끝날 때까지 놓지 않고,
+// `OPENSSL_cleanup` 뒤에는 다시 초기화할 수 없다 — 엔진 종료의 누수 창이 그 전역을 누수로 센다.
+// 출처: https://github.com/openssl/openssl/blob/openssl-4.1.1/doc/man3/OPENSSL_init_crypto.pod
 namespace sw
 {
     namespace
