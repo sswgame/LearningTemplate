@@ -18,6 +18,7 @@
     "integrationBranches": ["main", "w-integ"],
     "keepBranch": "^w-integ",
     "shownWorktrees": 12,
+    "refillPausedPattern": "(?m)^- .*새 작업자를 띄우지 않는다",
     "promptLetters": 1200,
     "promptContextLetters": 8000,
     "harnessTags": ["task-notification", "system-reminder", "command-name", "command-message", "command-args", "local-command-caveat", "local-command-stdout", "local-command-stderr", "ide_opened_file", "ide_selection"]
@@ -203,6 +204,7 @@
     {
       "name": "no-shell-code-exploration",
       "kind": "shellRead",
+      "isOncePerContext": true,
       "path": "/(?:Source|Test|Mods)(?:/|$)",
       "exceptPath": "\\.(?:json|xml|md|txt|toml|ya?ml|ini|cmake|csv|meta)$",
       "hint": "대신 `codegraph_explore {\"query\": \"<심볼 · 파일 이름>\"}`, 아는 줄은 Read(offset · limit), 글자 찾기는 Grep 도구, 고치기는 Edit · `py -3 -m Scripts rename-symbol`."

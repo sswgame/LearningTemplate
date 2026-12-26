@@ -78,7 +78,7 @@ class RefusalTest(PolicyTestCase):
     def assert_shell(self, rule: str, refused: Sequence[str | tuple[str, str]], allowed: Sequence[str | tuple[str, str]]) -> None:
         for command in refused:
             tool, command = command if isinstance(command, tuple) else ("Bash", command)
-            self.assertIn(f"[도구 정책 {rule}]", self.find_shell_refusal(command, tool), command)
+            self.assertIn(f"[도구 정책 {rule}]", self.find_shell_refusal(command, tool, session_id=f"t-{command}"), command)   # 한 번만 거절하는 규칙이 있어 명령마다 새 문맥
         for command in allowed:
             tool, command = command if isinstance(command, tuple) else ("Bash", command)
             self.assertEqual(self.find_shell_refusal(command, tool), "", command)
@@ -146,6 +146,18 @@ class RefusalTest(PolicyTestCase):
                           ["ctest -R foo | grep Passed", "cmake --build --preset Ninja-Release 2>&1 | tail -3 | sed -n 1p", "git log --grep Source", "grep -n x build/p.log", "cat C:/Users/u/scratchpad/a.txt",
                            "grep -rn foo Scripts docs", "grep -n name Source/Game/Hub.online.json", "cat > msg.txt <<'EOF'\ngrep foo Source\nEOF", "git diff -- Source | grep '^+'",
                            "codegraph query \"find grep callers\" | head -20", ("PowerShell", "git ls-files Source | Select-String -Pattern 'Foo'"), ("PowerShell", "Get-Content build/p.log -Tail 20")])
+
+    def test_shell_reading_code_is_refused_once_per_context(self) -> None:
+        self.assertIn("no-shell-code-exploration", self.find_shell_refusal("cat Source/A.h", session_id="once"))
+        self.assertEqual(self.find_shell_refusal("cat Source/B.h", session_id="once"), "")
+
+    def test_refill_is_paused_while_new_workers_are_banned(self) -> None:
+        import session_state
+        root = tempfile.mkdtemp()
+        (Path(root) / "docs").mkdir()
+        for text, expected in (("- 새 작업자를 띄우지 않는다.\n", True), ("- 다른 줄\n", False)):
+            (Path(root) / "docs" / "NEXT.md").write_text(text, encoding="utf-8")
+            self.assertEqual(session_state.is_refill_paused(root, TABLE["_turnEnd"]), expected)
 
     def test_reading_a_named_file_is_never_refused(self) -> None:
         for path in ("D:/P/Source/Engine/A.h", "D:/P/Test/Unit/Core/TestA.cpp"):
@@ -662,7 +674,7 @@ class RuleTableTest(PolicyTestCase):
 
     def test_every_rule_field_is_read(self) -> None:
         """코드가 모르는 칸은 조용히 무시돼 그 조건이 꺼진 채 돈다."""
-        common = {"_comment", "name", "kind", "hint"}
+        common = {"_comment", "name", "kind", "hint", "isOncePerContext"}
         fields = {"shell": {"shell", "directory"}, "shellRead": {"path", "exceptPath"}, "write": {"path", "exceptPath", "jsonKey", "isMainTreeOnly", "exceptAgentTypes"},
                   "debugger": {"debugger"}}
         for rule in TABLE["_refuse"]:
@@ -672,7 +684,7 @@ class RuleTableTest(PolicyTestCase):
         for section in ("_refuse", "_advise"):
             names = [rule["name"] for rule in TABLE[section]]
             self.assertEqual(len(names), len(set(names)), section)
-        self.assertEqual(set(TABLE["_turnEnd"]), {"_comment", "integrationBranches", "keepBranch", "shownWorktrees", "promptLetters", "promptContextLetters", "harnessTags"})
+        self.assertEqual(set(TABLE["_turnEnd"]), {"_comment", "integrationBranches", "keepBranch", "shownWorktrees", "promptLetters", "promptContextLetters", "harnessTags", "refillPausedPattern"})
 
     def test_skills_loaded_at_start_match_the_agent_definitions(self) -> None:
         """표가 "이미 실려 있다" 고 본 스킬은 에이전트 정의의 `skills` 칸이 실제로 싣는 것이어야 한다. 실린 스킬은 처음 닿은 경로에서 다시 알리지 않는다.

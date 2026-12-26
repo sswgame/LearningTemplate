@@ -311,7 +311,11 @@ class RefusalRules:
 
     def find(self) -> str | None:
         for rule in self._table.table["_refuse"]:
+            if rule.get("isOncePerContext") and rule["name"] in self._state.known:   # 되풀이 거절은 왕복만 늘린다
+                continue
             if self._matchers[rule["kind"]](rule):
+                if rule.get("isOncePerContext"):
+                    self._state.known.add(rule["name"])
                 return f"[도구 정책 {rule['name']}] {rule['hint']}"
         return None
 
@@ -528,14 +532,14 @@ def on_session_start(payload: dict) -> dict | None:
 
 def _find_turn_end_problems(payload: dict, table: dict) -> list:
     """메인 세션이 턴을 끝낼 때의 사실: 합쳐졌는데 남은 워크트리와 줄어든 작업자 수."""
-    from session_state import WorkerTracker, describe_fewer_workers, describe_leftover_worktree_roots, list_merged_worktree_roots, pick_leftover_worktree_roots, read_branch_stat
+    from session_state import WorkerTracker, describe_fewer_workers, describe_leftover_worktree_roots, is_refill_paused, list_merged_worktree_roots, pick_leftover_worktree_roots, read_branch_stat
     session_id, rules = _find_session_id(payload), table["_turnEnd"]
     state, workers, stat = ContextState(session_id), WorkerTracker(STATE_DIR, session_id).list_running(), read_branch_stat(PROJECT_ROOT, rules)
     # git 은 통합 갈래가 움직였거나 지난 결과에 이제 알릴 것(작업자가 끝나 풀린 곳)이 있을 때만 띄운다. 알림은 늘 지금의 git 상태로 낸다: 그 사이 작업자가 더 커밋했을 수 있다.
     if stat != state.turn_end_stat or pick_leftover_worktree_roots(state.merged_worktree_roots, STATE_DIR, state.known):
         state.merged_worktree_roots = list_merged_worktree_roots(PROJECT_ROOT, rules)
     problems = [describe_leftover_worktree_roots(pick_leftover_worktree_roots(state.merged_worktree_roots, STATE_DIR, state.known), rules, state.known),
-                describe_fewer_workers(workers, state.worker_count, table["_agentPrompt"]["workerLimit"])]
+                None if is_refill_paused(PROJECT_ROOT, rules) else describe_fewer_workers(workers, state.worker_count, table["_agentPrompt"]["workerLimit"])]
     state.worker_count, state.turn_end_stat = len(workers), stat
     state.save()
     return [problem for problem in problems if problem]
