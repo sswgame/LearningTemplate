@@ -108,18 +108,18 @@ namespace sw
          * @brief 로드 축 태그 · 덮어쓰기 층이 바뀌어 결과가 달라진 에셋(`AssetComposition::takePendingReload`)을 쥔 캐시마다 다시 읽습니다. 다시 읽은 수를 돌려줍니다.
          * @details 엔진 루프가 프레임마다 틱 밖(게임 스레드)에서 부른다 — 태그는 틱 중에도 바뀌고(데이터 레이어) 공유 캐시의 다시 읽기(표에서 떼어 냄)는 틱 밖에서만 한다. 배포 구성에도 있다.
          */
-        uint32 reloadComposedDependents() const;
+        uint32 reloadComposedDependents( const ScopedMemoryTag& memoryScope ) const;
         /**
          * @brief 공유 캐시의 다시 읽기 정리가 남긴 옛 판을 놓습니다(사슬 정리의 프레임 경계 — `AssetLoadTable::collectRetired`). 놓은 수를 돌려줍니다.
          * @details 엔진 루프가 프레임마다 틱 밖(게임 스레드)에서 부른다. 다시 읽은 뒤 두 번째 경계에서 놓여, 날 포인터를 빌린 쪽이 그 사이의 틱에서 다시 짓는다.
          */
-        size_t collectRetiredAssetVersions();
+        size_t collectRetiredAssetVersions( const ScopedMemoryTag& memoryScope );
         /**
          * @brief 마지막 사용자가 놓은 지 @p graceFrames 부름이 지난 항목을 캐시마다 지웁니다(`AssetCacheBase::collectUnused`). 0 이면 놓인 것을 지금 모두 비웁니다. 지운 수를 돌려줍니다.
          * @details 게임 스레드, 틱 밖. 엔진 루프가 프레임마다 `AssetCacheBase::kUnusedGraceFrames` 로 부르고(언리얼 GC · 유니티 `UnloadUnusedAssets` 자리), 씬 전환 ·
          *          게임 인스턴스 끝 · 다시 읽기(`reloadChangedPaths` · 핫 리로드) · 도메인 마운트 해제는 0 으로 부른다. 0 은 지운 항목이 놓은 것(머티리얼의 텍스처)까지 지웁니다.
          */
-        size_t collectUnusedAssets( uint32 graceFrames ) const;
+        size_t collectUnusedAssets( const ScopedMemoryTag& memoryScope, uint32 graceFrames ) const;
         /**
          * @brief 내용이 바뀐 에셋 @p listAssetID(팩을 붙이거나 뗐다 — 모드)를 쥔 캐시마다 다시 읽습니다. 다시 읽은 수를 돌려줍니다.
          * @details 쥔 캐시가 제자리 다시 읽기를 못 하면(`AssetCacheBase::reloadComposed` 가 false 인 GPU 수명 캐시) 그 id 를 @p outListStale 뒤에 덧붙인다.
@@ -225,7 +225,7 @@ namespace sw
          * @details 셋은 서로를 낳는다(로드가 다른 로드를, IO 완료가 해제 태스크를) — 그래서 셋이 함께 빌 때까지 되풀이한다. 기한은 없다(오래 걸리면
          *          `TaskSubsystem::waitTaskGroup` 가 남은 태스크를 주기적으로 오류로 남긴다). 엔진 전체 대기(`waitAll`)는 무관한 백그라운드 일까지 기다려 쓰지 않는다.
          */
-        void finishPendingAssetJobs();
+        void finishPendingAssetJobs( const ScopedMemoryTag& memoryScope );
 
         /** @brief 공유 캐시 다시 읽기 판입니다(`AssetReloadWatch` 가 캐시를 찾기 전에 본다). */
         uint32 getReloadEpoch() const { return _reloadEpoch.load( std::memory_order_acquire ); }

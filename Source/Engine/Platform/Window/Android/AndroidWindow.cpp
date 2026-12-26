@@ -297,7 +297,7 @@ namespace sw
             AndroidWindowInternal::s_pWindow = nullptr;
     }
 
-    bool AndroidWindow::processMessages()
+    bool AndroidWindow::processMessages( const ScopedMemoryTag& memoryScope )
     {
         // 명령 · 입력 콜백이 이 안에서 불린다(같은 스레드) — 모인 입력은 바탕이 처리기로 넘긴다.
         if ( AndroidWindowInternal::pollLooper( 0 ) == false )
@@ -312,7 +312,7 @@ namespace sw
         --_gamepadScanCountdown;
         queueDeviceGyro();
         queueGamepadGyro();
-        return CallbackInputWindow::processMessages();
+        return CallbackInputWindow::processMessages( memoryScope );
     }
 
     void AndroidWindow::waitForMessages( uint32 timeoutMilliseconds )

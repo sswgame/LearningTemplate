@@ -33,14 +33,14 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, FixedFrameDeltaAdvancesClockByFrame
     policy.setFixedFrameDelta( Duration::fromSeconds( 1.0 / 60.0 ) );
     deterministicRun.setPolicy( policy );
 
-    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
+    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
     const MonotonicNanoseconds start = deterministicRun.getClock().now();
     SW_EXPECT_TRUE( &deterministicRun.getClock() != pSystemClock );
 
     constexpr int64 kFrameCount = 120;
     for ( int64 frame = 0; frame < kFrameCount; ++frame )
     {
-        SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
+        SW_EXPECT_TRUE( deterministicRun.advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
     }
     const int64 frameNanoseconds = policy.getFixedFrameDelta().toNanoseconds();
     SW_EXPECT_EQUAL( kFrameCount * frameNanoseconds, ( deterministicRun.getClock().now() - start ).toNanoseconds() );
@@ -49,7 +49,7 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, FixedFrameDeltaAdvancesClockByFrame
     policy = deterministicRun.getPolicy();
     policy.setFixedFrameDelta( Duration::zero() );
     deterministicRun.setPolicy( policy );
-    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
+    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
     SW_EXPECT_TRUE( &deterministicRun.getClock() == pSystemClock );
 }
 
@@ -62,7 +62,7 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, TestClockIsKept )
     policy.setClock( testClock );
     deterministicRun.setPolicy( policy );
 
-    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
+    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
     SW_EXPECT_TRUE( &deterministicRun.getClock() == &testClock );
     SW_EXPECT_EQUAL( int64( 5 ), deterministicRun.getClock().nowMilliseconds().count() );
 }
@@ -78,15 +78,15 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, FrameBarrierHoldsTheClockUntilRelea
     const Duration step = deterministicRun.getPolicy().getFixedFrameDelta(); // 적지 않아도 벽시계가 아니다
     SW_EXPECT_TRUE( step > Duration::zero() );
 
-    SW_EXPECT_FALSE( deterministicRun.advanceFrameClock() );
-    SW_EXPECT_FALSE( deterministicRun.advanceFrameClock() );
+    SW_EXPECT_FALSE( deterministicRun.advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
+    SW_EXPECT_FALSE( deterministicRun.advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
     SW_EXPECT_EQUAL( 1, barrier._reportCount );
     SW_EXPECT_TRUE( barrier._lastReport == Duration::zero() );
 
     barrier._bRelease = true;
-    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
+    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
     const MonotonicNanoseconds first = deterministicRun.getClock().now();
-    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
+    SW_EXPECT_TRUE( deterministicRun.advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
     SW_EXPECT_EQUAL( 2, barrier._reportCount );
     SW_EXPECT_TRUE( barrier._lastReport == step );
     SW_EXPECT_TRUE( deterministicRun.getClock().now() - first == step );

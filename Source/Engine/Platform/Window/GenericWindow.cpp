@@ -67,7 +67,7 @@ namespace sw
             _bResizePending = SW_TRUE;
     }
 
-    void GenericWindow::applyPendingResize()
+    void GenericWindow::applyPendingResize( const ScopedMemoryTag& /*memoryScope*/ )
     {
         if ( _bResizePending == SW_FALSE )
             return;
@@ -113,7 +113,7 @@ namespace sw
             _onLifecycle.get()( event );
     }
 
-    void GenericWindow::advanceLifecycleTick()
+    void GenericWindow::advanceLifecycleTick( const ScopedMemoryTag& /*memoryScope*/ )
     {
         if ( isRenderPaused() )
             _renderPausedTickCount.add();

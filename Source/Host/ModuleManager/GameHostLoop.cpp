@@ -432,7 +432,7 @@ namespace sw
             pScenes->setSaveBlockReason( {} );
     }
 
-    bool GameHostLoop::applyPendingDeviceChange( QuitRequestSubsystem& quitRequest )
+    bool GameHostLoop::applyPendingDeviceChange( const ScopedMemoryTag& /*memoryScope*/, QuitRequestSubsystem& quitRequest )
     {
         if ( _pEngineRenderer == nullptr )
             return true; // 렌더러가 없는 호스트(전용 서버)는 장치가 없다

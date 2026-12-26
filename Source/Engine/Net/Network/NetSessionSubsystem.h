@@ -352,7 +352,7 @@ namespace sw
          * @brief 프레임 장벽이 있으면 네트워크 스레드 대신 게임 스레드가 엔드포인트를 엔진 시계로 돌립니다(재전송 · 타임아웃 · 유지가 시뮬레이션 시간을 읽는다). 장벽이 없으면 아무것도 하지 않습니다.
          * @details 호스트가 장벽 보고 앞에서 부르고(지난 프레임의 보낼 것을 소켓에 싣는다) `update` 가 받기 앞에서 부른다.
          */
-        void pollTransport();
+        void pollTransport( const ScopedMemoryTag& memoryScope );
 
         bool           isActive() const { return _state._role != NetSessionRole::None; }
         NetSessionRole getRole() const { return _state._role; }
@@ -416,7 +416,7 @@ namespace sw
          * @details 이력의 틱과 보내는 틱이 한 값에서 나와야 클라이언트가 같은 번호로 자기 해시를 남긴다(S7). 언리얼 `UNetDriver::TickFlush` 자리다.
          *          번호는 비신뢰 순서로 가고 옛 번호는 받는 쪽이 버린다. 세션을 열지 않은 서버도 이력은 남긴다.
          */
-        void finishServerTick( uint64 tick );
+        void finishServerTick( const ScopedMemoryTag& memoryScope, uint64 tick );
         /**
          * @brief 서버가 내려가기 시작함을 모든 클라이언트에 알립니다(신뢰 순서 — 서버 종료 드레인 O3). 서버가 아니면 아무 일도 없습니다.
          * @details 연결이 끊기기 전에 "왜" 를 전하는 길이다 — 끊김 패킷에는 사유가 실리지 않는다. 클라이언트는 `tryGetShutdownNotification` 로 읽고 사유에 맞게(재접속 · 점검 안내) 움직인다.

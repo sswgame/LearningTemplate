@@ -268,6 +268,7 @@ namespace sw
         // `endFrame` 이 exchange 로 읽으면서 0 으로 바꾼다. 창이 닫힌 뒤 더해진 샘플은
         // 버려지지 않고 다음 창으로 넘어간다. 그래서 이 함수는 창이 열렸다는 표시일 뿐이다.
         // 타임라인의 프레임 경계만 남긴다(기록 중일 때).
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         if ( isEnabled() )
             _timeline.recordFrameBegin( nowNanos() );
     }
@@ -276,6 +277,7 @@ namespace sw
     {
         if ( isEnabled() == false )
             return;
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
 
 #if SW_PROFILER_BACKEND_COMPILED
         // 카운터는 외부 출력에 프레임당 합의 그래프로 나간다(시간 구간은 스코프가 직접 남긴다).

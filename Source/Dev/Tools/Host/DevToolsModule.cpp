@@ -98,7 +98,7 @@ namespace sw
                 SW_ASSERT( bFileWatchBound );
             }
 
-            void pollShellActions( RealSeconds deltaTime ) override
+            void pollShellActions( const ScopedMemoryTag& /*memoryScope*/, RealSeconds deltaTime ) override
             {
                 // 디버그 키(개발 콘솔 키 · 리로드 단축키)는 구성과 상관없이 이번 프레임 것으로 갱신한다 — 리로드 단축키를 요청으로 바꾸는 것만 동적 모듈 구성의 일이다.
                 DebugKeyActionsSubsystem& debugKeys = engine::getSubsystem<DebugKeyActionsSubsystem>();
@@ -133,7 +133,7 @@ namespace sw
             }
             Subscription subscribeBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch ) override { return _moduleReload.subscribeBeforeReloadBatch( onBeforeBatch ); }
             void         requestReload( const utf8* pModuleName ) override { _moduleReload.requestReload( pModuleName ); }
-            void         updateModuleReload() override { _moduleReload.update(); }
+            void         updateModuleReload( const ScopedMemoryTag& /*memoryScope*/ ) override { _moduleReload.update(); }
 #else
             // 정적 모듈 구성은 모듈을 한 실행 파일에 링크해 리로드할 것이 없다(`Module/HotReload/` 를 짓지 않는다) — 루프는 정적 적재기로 링크된 표를 쓴다.
             bool initializeModuleReload( uint8, HostKind hostKind, const ProgramModule*, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override
@@ -158,7 +158,7 @@ namespace sw
             {
                 SW_LOG_WARNING_ID( "DevToolsModule.ReloadStaticModules", "Module reload of %# is not available - this build links its modules statically", pModuleName != nullptr ? pModuleName : "" );
             }
-            void updateModuleReload() override {}
+            void updateModuleReload( const ScopedMemoryTag& /*memoryScope*/ ) override {}
 #endif
 
             bool runEditorModuleCommandlets( const CommandLine& commandLine ) override { return EditorModuleCommandlet::runRequested( commandLine ); }
@@ -217,7 +217,7 @@ namespace sw
                 SW_LOG_INFO_ID( "App.EnteringAppMainLoop", "Entering App Main Loop (Thin Launcher)... startup %# ms, %# file opens",
                                 ( _mainLoopStart - _start ).toMilliseconds(), PlatformFileUtil::getFileOpenCount() );
             }
-            void onFrameEnded() override
+            void onFrameEnded( const ScopedMemoryTag& /*memoryScope*/ ) override
             {
                 // 메인 루프에 든 뒤 첫 프레임들이 끝난 시각 — 시작 씬을 받는 프레임이 길다(Debug 수 초).
                 if ( _startupFrameCount >= kStartupFramesLogged )
@@ -225,7 +225,7 @@ namespace sw
                 ++_startupFrameCount;
                 SW_LOG_INFO_ID( "App.StartupFrameEndMs", "Startup frame %# ended %# ms after entering the main loop", _startupFrameCount, getMainLoopElapsedMilliseconds() );
             }
-            void onMainWindowShown() override
+            void onMainWindowShown( const ScopedMemoryTag& /*memoryScope*/ ) override
             {
                 SW_LOG_INFO_ID( "App.MainWindowShownMs", "Main window shown %# ms after entering the main loop (first scene drawn)", getMainLoopElapsedMilliseconds() );
             }

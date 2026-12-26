@@ -65,13 +65,13 @@ namespace sw
          * @param droppedTickTotal 밀려 버린 틱 수(누적)
          * @param now 지금(단조)
          */
-        void recordTick( Duration tickTime, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, MonotonicNanoseconds now );
+        void recordTick( const ScopedMemoryTag& memoryScope, Duration tickTime, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, MonotonicNanoseconds now );
         /** @brief 밀려 버린 틱 @p dropped 개를 `server_dropped_ticks_total` 에 더합니다. */
         void addDroppedTicks( uint32 dropped );
         /** @brief 틱을 돌지 않아도(일시정지) 서버가 살아 있다고 상태 확인에 박동합니다. */
-        void markAlive( MonotonicNanoseconds now );
+        void markAlive( const ScopedMemoryTag& memoryScope, MonotonicNanoseconds now );
         /** @brief 프로세스 지표(메모리 · 서비스 연결 수)와 틱 사용률을 초에 한 번 갱신합니다. 간격 전이면 아무 일도 하지 않습니다. */
-        void updateEverySecond( MonotonicNanoseconds now, int32 connectionCount );
+        void updateEverySecond( const ScopedMemoryTag& memoryScope, MonotonicNanoseconds now, int32 connectionCount );
 
     private:
         /** @brief 크래시 핸들러가 부르는 글쓰기(`_crashExtraTextSource`, @p pUser 는 이 객체)입니다. 이력과 설정의 꼬리 틱 수를 함께 읽어야 해 멤버다. */

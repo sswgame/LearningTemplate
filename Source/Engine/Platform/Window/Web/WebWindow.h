@@ -26,7 +26,7 @@ namespace sw
         [[nodiscard]] bool initializeWindow( const utf8* pTitle, uint32 width, uint32 height ) override;
         void               destroy() override;
         /** @brief DOM 콜백이 적어 둔 캔버스 크기 · 보임을 먼저 적용한 뒤 모은 입력을 넘깁니다. */
-        bool              processMessages() override;
+        bool              processMessages( const ScopedMemoryTag& memoryScope ) override;
         NativeSurfaceKind getSurfaceKind() const override { return NativeSurfaceKind::WebCanvas; }
         /** @brief 캔버스는 Pointer Lock API 로 포인터를 잠근다(https://developer.mozilla.org/docs/Web/API/Pointer_Lock_API). 가두기(Confined)는 브라우저에 없다. */
         [[nodiscard]] bool supportsPointerLock() const override { return true; }

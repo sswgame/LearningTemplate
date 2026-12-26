@@ -46,7 +46,7 @@ namespace sw
             [[nodiscard]] expected<void> startService( const ServerServiceContext& context ) override;
             void                         stopService() override;
             bool                         isServiceRunning() const override { return _bRunning == SW_TRUE; }
-            void                         update( UnixMilliseconds now ) override;
+            void                         update( const ScopedMemoryTag& memoryScope, UnixMilliseconds now ) override;
             int32                        getConnectionCount() const override { return _runtime.getConnectionCount(); }
             int32                        getOpenJobCount() const override { return _runtime.getOpenJobCount(); }
             void                         beginShutdown( const ServerShutdownNotification& notification ) override { _runtime.beginShutdown( notification ); }
@@ -162,7 +162,7 @@ namespace sw
         _bRestartAfterReload = SW_TRUE;
     }
 
-    void OnlineServerService::update( UnixMilliseconds now )
+    void OnlineServerService::update( const ScopedMemoryTag& /*memoryScope*/, UnixMilliseconds now )
     {
         if ( _bRestartAfterReload == SW_TRUE )
         {

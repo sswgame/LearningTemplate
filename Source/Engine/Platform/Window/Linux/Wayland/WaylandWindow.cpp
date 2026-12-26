@@ -1292,7 +1292,7 @@ namespace sw
         state = State{};
     }
 
-    bool WaylandWindow::processMessages()
+    bool WaylandWindow::processMessages( const ScopedMemoryTag& /*memoryScope*/ )
     {
         State& state = *_pState;
         if ( state._pDisplay == nullptr )

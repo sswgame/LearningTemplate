@@ -167,7 +167,7 @@ namespace sw
             {
                 _owner.logArrow( objectID, category, from, to, color, note );
             }
-            void endFrame() override { _owner.endFrame(); }
+            void endFrame( const ScopedMemoryTag& /*memoryScope*/ ) override { _owner.endFrame(); }
 
         private:
             VisualLoggerSubsystem& _owner;

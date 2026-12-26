@@ -329,7 +329,7 @@ namespace sw
         return int2{ windowRect.left, windowRect.top };
     }
 
-    bool Win32Window::processMessages()
+    bool Win32Window::processMessages( const ScopedMemoryTag& /*memoryScope*/ )
     {
         MSG windowMessage{};
         while ( PeekMessageW( &windowMessage, nullptr, 0, 0, PM_REMOVE ) != 0 )

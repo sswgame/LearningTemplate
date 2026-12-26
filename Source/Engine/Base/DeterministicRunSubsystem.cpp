@@ -43,7 +43,7 @@ namespace sw
     {
     }
 
-    bool DeterministicRunSubsystem::advanceFrameClock()
+    bool DeterministicRunSubsystem::advanceFrameClock( const ScopedMemoryTag& /*memoryScope*/ )
     {
         const Duration delta = _policy.getFixedFrameDelta();
         if ( delta <= Duration::zero() )

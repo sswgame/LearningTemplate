@@ -83,14 +83,14 @@ SW_TEST_CASE( NetSessionFrameHooksTest, FinishedServerTickIsTheSessionTick )
     uint64 tick = 0;
     SW_EXPECT_FALSE( session.tryGetServerTick( tick ) );
 
-    session.finishServerTick( 7 ); // 세션을 열지 않은 서버
+    session.finishServerTick( ScopedMemoryTag{ MemoryTag::EngineMisc }, 7 ); // 세션을 열지 않은 서버
     SW_REQUIRE_TRUE( session.tryGetServerTick( tick ) );
     SW_EXPECT_EQUAL( static_cast<uint64>( 7 ), tick );
 
     NetSessionParams params;
     params._role = NetSessionRole::Server; // 포트 0: 운영체제가 고른다
     SW_REQUIRE_TRUE( session.initialize( params ) );
-    session.finishServerTick( 8 );
+    session.finishServerTick( ScopedMemoryTag{ MemoryTag::EngineMisc }, 8 );
     SW_REQUIRE_TRUE( session.tryGetServerTick( tick ) );
     SW_EXPECT_EQUAL( static_cast<uint64>( 8 ), tick );
 

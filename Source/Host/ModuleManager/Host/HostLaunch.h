@@ -124,7 +124,7 @@ namespace sw
         /** @brief 지금 서 있는 호스트 서브시스템을 선 순서대로 `A > B > C` 로 적습니다(기동 로그 · 테스트). */
         [[nodiscard]] string describeHostSubsystemOrder() const;
         /** @brief 바뀐 모듈 라이브러리를 보고 리로드를 돌립니다(동적 모듈 구성의 개발 계층만 — 그 밖에는 아무것도 하지 않는다). 호스트가 프레임마다 씬 틱 직전에 부릅니다. */
-        void updateModuleReload();
+        void updateModuleReload( const ScopedMemoryTag& memoryScope );
 
         /** @brief 호스트 서브시스템을 역순으로 내리고 게임 호스트 루프를 놓습니다 — 라이브러리를 쥔 루프는 엔진(모듈 라이브러리 종료 단계)보다 먼저 사라진다. 헤드리스 부팅 · 기동 실패면 선 것만 내립니다. */
         void stopHostSubsystems();

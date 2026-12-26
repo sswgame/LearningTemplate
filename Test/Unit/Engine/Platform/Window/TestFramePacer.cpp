@@ -99,9 +99,9 @@ SW_TEST_CASE( FramePacerTest, AutomationRunsWithoutLimit )
     PacingRecordWindow window;
     FramePacer         pacer;
     pacer.markFrameStart();
-    pacer.beginFrame( makeInputs( true, false, false, false ) );
+    pacer.beginFrame( ScopedMemoryTag{ MemoryTag::EngineMisc }, makeInputs( true, false, false, false ) );
     SW_EXPECT_TRUE( pacer.getState() == FramePacingState::Automation );
-    pacer.endFrame( window );
+    pacer.endFrame( ScopedMemoryTag{ MemoryTag::EngineMisc }, window );
     SW_EXPECT_TRUE( window._frameStart == window._deadline );
 }
 
@@ -123,20 +123,20 @@ SW_TEST_CASE( FramePacerTest, FrameWaitGoesThroughTheWindow )
     FramePacer         pacer;
 
     pacer.markFrameStart();
-    pacer.beginFrame( makeInputs( false, false, false, false ) );
+    pacer.beginFrame( ScopedMemoryTag{ MemoryTag::EngineMisc }, makeInputs( false, false, false, false ) );
     SW_REQUIRE_TRUE( pacer.getState() == FramePacingState::Background );
-    pacer.endFrame( window );
+    pacer.endFrame( ScopedMemoryTag{ MemoryTag::EngineMisc }, window );
     SW_EXPECT_EQUAL( 1u, window._frameWaitCount );
     SW_EXPECT_TRUE( window._deadline >= window._frameStart ); // 상한(gv_backgroundFrameRate)이 0 이면 같다
 
     pacer.markFrameStart();
-    pacer.beginFrame( makeInputs( false, false, false, true ) );
-    pacer.endFrame( window );
+    pacer.beginFrame( ScopedMemoryTag{ MemoryTag::EngineMisc }, makeInputs( false, false, false, true ) );
+    pacer.endFrame( ScopedMemoryTag{ MemoryTag::EngineMisc }, window );
     SW_EXPECT_EQUAL( 2u, window._frameWaitCount );
     SW_EXPECT_TRUE( window._frameStart == window._deadline );
 
-    pacer.beginFrame( makeInputs( false, false, true, false ) );
-    pacer.endFrame( window );
+    pacer.beginFrame( ScopedMemoryTag{ MemoryTag::EngineMisc }, makeInputs( false, false, true, false ) );
+    pacer.endFrame( ScopedMemoryTag{ MemoryTag::EngineMisc }, window );
     SW_EXPECT_EQUAL( 2u, window._frameWaitCount );
     SW_EXPECT_EQUAL( 1u, window._messageWaitCount );
 }

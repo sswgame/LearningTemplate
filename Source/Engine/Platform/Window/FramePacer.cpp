@@ -50,7 +50,7 @@ namespace sw
         _frameStart = MonotonicClock::now();
     }
 
-    void FramePacer::beginFrame( const FramePacingInputs& inputs )
+    void FramePacer::beginFrame( const ScopedMemoryTag& /*memoryScope*/, const FramePacingInputs& inputs )
     {
         _editorQuietFrames = inputs._bEditorQuiet ? MathUtil::min( _editorQuietFrames + 1, kEditorIdleStabilityFrames ) : 0;
         _state             = resolve( inputs, gv_framePacing, _editorQuietFrames );
@@ -59,7 +59,7 @@ namespace sw
             _frameRateLimit = gv_backgroundFrameRate;
     }
 
-    void FramePacer::endFrame( GenericWindow& window ) const
+    void FramePacer::endFrame( const ScopedMemoryTag& /*memoryScope*/, GenericWindow& window ) const
     {
         if ( _state == FramePacingState::Minimized )
             window.waitForMessages( kMinimizedWakeMilliseconds );
