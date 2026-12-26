@@ -568,7 +568,7 @@ class StageTest(PreflightTest):
         self.assertLess(read_script_time_limit("_preflightLoadFirstPassSeconds"), read_script_time_limit(LoadStage.time_limit), "다시 돌릴 몫이 남아야 한다")
         shell = self.shell(full=True)
         LoadStage().run(shell)
-        self.assertEqual(shell.list_load_plan_call, [(None, read_script_time_limit("_preflightLoadFirstPassSeconds"))], "--full 은 바뀐 것을 차례에 쓰지 않는다")
+        self.assertEqual(shell.list_load_plan_call, [(None, read_script_time_limit(LoadStage.time_limit))], "--full 은 첫 측정 몫으로 미루지 않고 바뀐 것을 차례에 쓰지 않는다")
         self.assertNotIn("load", shell.stage_notes)
 
     LOAD_PLAN = LoadPlan(("S.load.a.x1", "S.load.a.x4", "S.load.b.x1"), ("S.load.c.x1",), "가짜")
