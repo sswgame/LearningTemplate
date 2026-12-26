@@ -64,7 +64,7 @@ namespace sw::editor
         vector<int32> listTrack;
         collectChildren( getDocument().getParsed().getRootIndex(), Internal::kTrackElement, listTrack );
         // 로더는 `<Track>` 을 문서 순서로 모두 넣는다(하나라도 틀리면 카탈로그 전체가 실패한다) — 번호로 짝짓는다. 수가 다르면 짝을 믿을 수 없어 행을 비운다.
-        if ( listTrack.size() != _catalog.getCount() )
+        if ( matchRuntimeCount( listTrack.size(), _catalog.getCount() ) == false )
             return;
         _listTrack.resize( listTrack.size() );
         for ( size_t index = 0; index < listTrack.size(); ++index )
@@ -73,7 +73,7 @@ namespace sw::editor
             const KartTrackDef& def = _catalog.getAt( index );
             row._element            = listTrack[index];
             collectChildren( row._element, Internal::kPointElement, row._listPoint );
-            if ( row._listPoint.size() != def._listControlPoint.size() )
+            if ( matchRuntimeCount( row._listPoint.size(), def._listControlPoint.size() ) == false )
             {
                 _listTrack.clear();
                 return;

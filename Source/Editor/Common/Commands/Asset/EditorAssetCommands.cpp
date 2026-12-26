@@ -88,7 +88,7 @@ namespace sw::editor
                         SW_LOG_WARNING_ID( "EditorAssetCommands.DropNotInside", "%#: '%#' is not inside the content tree - nothing was placed", pAction, pPath );
                         return nullptr;
                     }
-                    const string name{ PathText::removeExtension( PathText::getFileNamePart( pPath ) ) };
+                    const string name{ PathUtil::removeExtension( PathUtil::getFileNamePart( pPath ) ) };
                     GameObject*  pSpawned = pManager->createGameObject( hashed_string( name.c_str() ) );
                     if ( pSpawned != nullptr )
                         build( *pSpawned, assetID );

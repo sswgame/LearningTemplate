@@ -5,6 +5,7 @@
 
 #include "Dev/Engine/Data/Reflection/PropertyNameSource.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
@@ -13,6 +14,7 @@
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestPhysicsNameSource )
@@ -45,21 +47,21 @@ SW_TEST_CASE( PropertyNameSourceTest, ValidationFlagsUnknownName )
 {
     const TypeInfo* pType = PhysicsShapeDesc3D::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    SW_REQUIRE_TRUE( ReflectionValidation::hasValidator( *pType ) );
+    SW_REQUIRE_TRUE( ReflectionValidation::hasValidator( *pType, engine::getSubsystem<TypeRegistry>() ) );
 
     PhysicsShapeDesc3D shape;
     shape._material = hashed_string( "NoSuchMaterial" );
     ValidationContext context;
-    SW_EXPECT_EQUAL( 1u, ReflectionValidation::validateObject( *pType, &shape, context ) );
+    SW_EXPECT_EQUAL( 1u, ReflectionValidation::validateObject( *pType, &shape, context, engine::getSubsystem<TypeRegistry>() ) );
     SW_REQUIRE_TRUE( context.getIssues().empty() == false );
     SW_EXPECT_TRUE( context.getIssues().front()._fix.isValid() );
     SW_EXPECT_TRUE( context.getIssues().front()._propertyName == hashed_string( "_material" ) );
 
     context.clear();
     shape._material = hashed_string( "Stone" );
-    SW_EXPECT_EQUAL( 0u, ReflectionValidation::validateObject( *pType, &shape, context ) );
+    SW_EXPECT_EQUAL( 0u, ReflectionValidation::validateObject( *pType, &shape, context, engine::getSubsystem<TypeRegistry>() ) );
     shape._material = hashed_string{};
-    SW_EXPECT_EQUAL( 0u, ReflectionValidation::validateObject( *pType, &shape, context ) );
+    SW_EXPECT_EQUAL( 0u, ReflectionValidation::validateObject( *pType, &shape, context, engine::getSubsystem<TypeRegistry>() ) );
 }
 
 /**

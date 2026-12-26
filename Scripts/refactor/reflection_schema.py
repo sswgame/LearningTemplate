@@ -27,7 +27,7 @@ CONTAINER_TYPE = re.compile(r"\b(?:vector|array|deque|list|set|map|unordered_set
 
 def make_serialized_name(member: str) -> str:
     """멤버 이름의 XML 속성 · JSON 키 이름 — `XMLFields::getAttributeName`(Source/Engine/Data/Serialization/XML/XMLFields.cpp) ·
-    `makePropertyAttributeName`(Core/ReflectionSchema/ReflectionConstants.h)과 같은 규칙이다. 규칙을 바꾸면 그 함수와 여기를 함께 고친다."""
+    `ReflectionNameUtil::makePropertyAttributeName`(Core/ReflectionSchema/ReflectionConstants.h)과 같은 규칙이다. 규칙을 바꾸면 그 함수와 여기를 함께 고친다."""
     if not member.startswith("_"):
         return member
     name = member[1:]

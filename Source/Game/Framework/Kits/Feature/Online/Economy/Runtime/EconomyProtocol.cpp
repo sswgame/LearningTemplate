@@ -11,7 +11,7 @@ namespace sw
         struct EconomyProtocolInternal
         {
             // 저장된 분개 키의 글 꼴이다. 더 긴 접두를 더하면 `kLongestScopePrefixSize`(스토어 이름 상한의 셈)를 함께 올린다.
-            static constexpr EnumArray<EconomyJournalScope, string_view> kArrScopePrefix = makeKeyedEnumTable<EconomyJournalScope, string_view>( {
+            static constexpr EnumArray<EconomyJournalScope, string_view> kArrScopePrefix = EnumArray<EconomyJournalScope, string_view>::makeKeyed( {
                 { EconomyJournalScope::Receipt,     "rcpt."},
                 {  EconomyJournalScope::Refund,   "refund."},
                 {EconomyJournalScope::Withdraw, "withdraw."},

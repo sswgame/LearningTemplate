@@ -66,7 +66,7 @@ namespace sw
             };
 
             /** @brief 시트 종류마다의 서술입니다. */
-            static constexpr EnumArray<MemorySheetKind, MemorySheetSchema> kArrSchema = makeKeyedEnumTable<MemorySheetKind, MemorySheetSchema>( {
+            static constexpr EnumArray<MemorySheetKind, MemorySheetSchema> kArrSchema = EnumArray<MemorySheetKind, MemorySheetSchema>::makeKeyed( {
                 {           MemorySheetKind::Tags,              { "Tags", kArrTagColumn, static_cast<uint32>( SW_COUNT_OF( kArrTagColumn ) ), 1, kMemoryNoColumn }},
                 {MemorySheetKind::AllocationSites, { "AllocationSites", kArrSiteColumn, static_cast<uint32>( SW_COUNT_OF( kArrSiteColumn ) ), 1, kMemoryNoColumn }},
                 {         MemorySheetKind::Assets,                      { "Assets", kArrAssetColumn, static_cast<uint32>( SW_COUNT_OF( kArrAssetColumn ) ), 2, 0 }},
@@ -165,7 +165,7 @@ namespace sw
 
     bool MemorySheetSchema::findKind( string_view name, MemorySheetKind& outKind )
     {
-        return tryGetEnumIf( [name]( MemorySheetKind kind )
+        return EnumTableUtil::tryGetEnumIf( [name]( MemorySheetKind kind )
         { return name == MemorySnapshotInternal::kArrSchema[kind]._pName; }, outKind );
     }
 

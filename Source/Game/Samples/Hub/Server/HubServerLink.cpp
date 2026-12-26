@@ -10,7 +10,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Base/Module/IServerKitLocator.h"
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"

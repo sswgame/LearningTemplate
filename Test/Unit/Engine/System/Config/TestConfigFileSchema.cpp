@@ -168,7 +168,8 @@ namespace
             {          "Config/Server/Online/ChatBannedWords.txt",                                               "chat word filter (word list, not keys)",                          nullptr},
             {    "Config/Server/Online/ChatIgnoredCharacters.txt",           "chat text normalizer (U+XXXX list, not keys - ChatModerationTest reads it)",                          nullptr},
             {         "Config/Server/Online/Hub.online.json",                 "online kit settings: GameFramework types are not in the Engine image",                          nullptr},
-            {"Config/Server/Online/Hub.external.online.json",                 "online kit settings: GameFramework types are not in the Engine image",                          nullptr},
+            {     "Config/Server/Online/Hub.dev.online.json",                 "online kit settings: GameFramework types are not in the Engine image",                          nullptr},
+            {"Config/Server/Online/Hub.external.online.json",                "online kit settings: GameFramework types are not in the Engine image",                          nullptr},
             {              "Config/Server/Online/Providers/", "provider lists: the kits read them (GameFramework types are not in the Engine image)",                          nullptr},
             {                               "Config/Server/",                                                                                     "",    &loadStrict<sw::ServerConfig>},
             {                          "Config/Environment/",                                   "setup · packaging scripts and ReflectionParser read them, not the engine",                          nullptr},
@@ -207,7 +208,7 @@ SW_TEST_CASE( ConfigFileSchemaTest, EveryConfigFileLoadsStrictly )
     uint32 loadedCount{ 0 };
     for ( const sw::AbsolutePath& filePath : listFilePath )
     {
-        const sw::string normalized = sw::PathText::normalizeSeparators( filePath.str() );
+        const sw::string normalized = sw::PathUtil::normalizeSeparators( filePath.str() );
         SW_REQUIRE_TRUE_MSG( sw::StringUtil::startsWith( normalized, projectRoot.str() ), normalized.c_str() );
         sw::string relative = normalized.substr( projectRoot.str().size() );
         while ( relative.empty() == false && relative.front() == '/' )

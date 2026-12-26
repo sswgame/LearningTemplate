@@ -24,7 +24,7 @@ namespace sw::editor
 {
     PoseModifierComponent* RigTargetGizmoViewModel::findModifier( uint64 objectID )
     {
-        GameObject* pObject = editor::findActiveObject( objectID );
+        GameObject* pObject = editor::EditorSceneUtil::findActiveObject( objectID );
         return pObject != nullptr ? pObject->getComponent<PoseModifierComponent>() : nullptr;
     }
 

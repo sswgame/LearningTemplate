@@ -18,15 +18,15 @@ namespace sw
             abandon();
             return;
         }
-        _slot.getValueToFill() = value;
-        _slot.publish( AsyncLoadState::Ready );
+        _result.getValueToFill() = value;
+        _result.publish( AsyncLoadState::Ready );
     }
 
     AsyncLoadState AutomationDeferredValue::findValue( float64& outValue ) const
     {
-        const AsyncLoadState state = _slot.getState();
+        const AsyncLoadState state = _result.getState();
         if ( state == AsyncLoadState::Ready )
-            outValue = _slot.getValue();
+            outValue = _result.getValue();
         return state;
     }
 } // namespace sw

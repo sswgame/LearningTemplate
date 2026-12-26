@@ -38,13 +38,13 @@ namespace sw
     {
         const IPhysicsScene3D* _pPhysics{ nullptr };  ///< 레이를 쏠 물리 씬(필수)
         SkyGradient            _sky{};                ///< 빈 방향의 하늘(`SkyComponent::findSky`). 스카이가 없으면 세기 0 이라 하늘은 0 이다
-        vector<GPULight>       _listLight;            ///< 씬 라이트(`collectSceneLights` 와 같은 원소)
+        vector<GPULight>       _listLight;            ///< 씬 라이트(`GPULightBuffer::collectSceneLights` 와 같은 원소)
         uint32                 _sampleCount{ 0 };     ///< 프로브마다 레이 수(0 이면 베이크하지 않는다)
         float32                _bounceAlbedo{ 0.0f }; ///< 레이가 닿은 면의 반사율
 
         // 라이트 프로브 볼륨의 CPU 베이크입니다(전부 static). */
         /**
-         * @brief 씬과 볼륨에서 베이크 입력을 모읍니다 — 라이트(`collectSceneLights`), 하늘(`SkyComponent::findSky`), 가림 씬, 볼륨의 레이 수 · 반사율.
+         * @brief 씬과 볼륨에서 베이크 입력을 모읍니다 — 라이트(`GPULightBuffer::collectSceneLights`), 하늘(`SkyComponent::findSky`), 가림 씬, 볼륨의 레이 수 · 반사율.
          * @details 가림 씬은 씬의 정적 콜라이더로 새로 세워 @p outOccluders 가 갖고, @p outInput 의 `_pPhysics` 는 그것을 빌린다 — 베이크하는 동안 @p outOccluders 를 살려 둔다.
          * @return 물리 서비스가 없어 가림 씬을 세우지 못하면 그 까닭입니다(가림 없이 베이크하지 않는다).
          */

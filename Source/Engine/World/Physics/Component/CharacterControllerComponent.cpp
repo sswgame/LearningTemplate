@@ -2,7 +2,7 @@
 
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"

@@ -1,9 +1,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/StopToken.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/span.h"
@@ -365,7 +365,7 @@ namespace sw
             unique_ptr<PreloadJob> _pJob;
             uint32                 _heldFrames{ 0 }; ///< 마지막으로 청한 뒤 지난 프레임 수
         };
-        struct AsyncLoadSlot
+        struct AsyncSceneLoadState
         {
             mutex                    _mutex;
             unique_ptr<Scene> _scene SW_GUARDED_BY( _mutex ); ///< 워커가 지은 씬 — 워커가 넣고 게임 스레드가 꺼낸다
@@ -413,7 +413,7 @@ namespace sw
          *          갈리지 않게.
          */
         bool dispatchLoad( string_view path, TaskPromise<SceneHandle> promise, SceneLoadKind kind );
-        /** @brief 워커에서 씬을 로드하는 잡 본문입니다. TaskArgs 는 AsyncLoadSlot shared_ptr 와 경로 문자열입니다. */
+        /** @brief 워커에서 씬을 로드하는 잡 본문입니다. TaskArgs 는 AsyncSceneLoadState shared_ptr 와 경로 문자열입니다. */
         static void loadSceneAsyncJob( const TaskArgs& args );
         /** @brief 대기열 요청이 있으면 비우고 그 약속을 빈 핸들로 채웁니다(요청자의 future 가 끝나지 않은 채 남지 않게). */
         void discardQueuedRequest();
@@ -427,7 +427,7 @@ namespace sw
         unique_ptr<PreloadJob> createScenePreload( string_view path ) const;
         /** @brief 경로 @p listAsset 로 세트를 만듭니다(붙들기 포함). 비었으면 nullptr 입니다. 쿠킹 목록과 워커가 모은 목록이 같은 설정으로 선다. */
         unique_ptr<PreloadJob> createScenePreload( vector<string> listAsset ) const;
-        /** @brief 워커가 모은 목록(`AsyncLoadSlot::_listPreloadAsset`)을 꺼내, 세운 미리 읽기가 없고 대기열이 비었으면 세트를 세우고 첫 요청을 냅니다. */
+        /** @brief 워커가 모은 목록(`AsyncSceneLoadState::_listPreloadAsset`)을 꺼내, 세운 미리 읽기가 없고 대기열이 비었으면 세트를 세우고 첫 요청을 냅니다. */
         void beginCollectedScenePreload();
         /** @brief 요청한 씬의 프리로드를 시작합니다 — 미리 읽던 씬(`preloadScene`)이면 그 세트를 이어받는다. 목록이 없으면 아무것도 하지 않습니다(`tryGetLoadProgress` 참고). */
         void beginScenePreload( string_view path );
@@ -449,12 +449,12 @@ namespace sw
         ISceneRenderBinding*      _pRenderBinding;
         SceneEngineSubsystems     _services; ///< 생성자가 읽고 `initializeSubsystem` 이 다시 읽은 엔진 서비스 묶음(빌림)
 
-        shared_ptr<AsyncLoadSlot> _asyncLoad;
-        string                    _queuedPath;
-        string                    _inFlightPath;  ///< 지금 도는 로드의 경로(`dispatchLoad`). 대기열 요청이 다른 경로면 그 로드를 멈춘다
-        SceneLoadKind             _inFlightKind;  ///< `_inFlightPath` 를 요청한 까닭
-        SceneLoadKind             _queuedKind;    ///< `_queuedPath` 를 요청한 까닭
-        string                    _chunkWaitPath; ///< 미룬 청크(`AssetManager::prepareSceneChunks`)가 준비되기를 기다리는 씬 — 비어 있지 않으면 로드를 아직 띄우지 않았다(약속은 `_asyncLoad`)
+        shared_ptr<AsyncSceneLoadState> _asyncLoad;
+        string                          _queuedPath;
+        string                          _inFlightPath;  ///< 지금 도는 로드의 경로(`dispatchLoad`). 대기열 요청이 다른 경로면 그 로드를 멈춘다
+        SceneLoadKind                   _inFlightKind;  ///< `_inFlightPath` 를 요청한 까닭
+        SceneLoadKind                   _queuedKind;    ///< `_queuedPath` 를 요청한 까닭
+        string                          _chunkWaitPath; ///< 미룬 청크(`AssetManager::prepareSceneChunks`)가 준비되기를 기다리는 씬 — 비어 있지 않으면 로드를 아직 띄우지 않았다(약속은 `_asyncLoad`)
         /** @brief 대기열에 든 요청의 약속. 대기열은 한 자리이므로 이것도 하나다. */
         TaskPromise<SceneHandle> _queuedPromise;
         atomic<bool>             _bLoadInFlight;
@@ -484,15 +484,22 @@ namespace sw
 
     namespace engine
     {
-        /**
-         * @brief 엔진 범위 씬 매니저의 활성 씬 오브젝트 매니저입니다. 엔진 서비스 바인딩 전이거나 활성 씬이 없으면 nullptr 입니다.
-         * @details 엔진 서비스 창구로 씬을 찾는 쪽(개발 명령 · 자동화 · 디버그 HUD)의 한 창구입니다. 게임 · 에디터 범위는 자기 창구로
-         *          `SceneSubsystem` 를 찾은 뒤 멤버 `findActiveObjectManager()` 를 부릅니다.
-         */
-        SW_API GameObjectManager* findActiveObjectManager();
-        /** @brief 엔진 범위 씬 매니저의 활성 씬입니다. 엔진 서비스 바인딩 전이거나 활성 씬이 없으면 nullptr 입니다. */
-        SW_API Scene* findActiveScene();
-        /** @brief 엔진 범위 활성 씬에서 이름이 @p name 인 오브젝트입니다. 바인딩 전 · 활성 씬 없음 · 그 이름 없음이면 nullptr 입니다. */
-        SW_API GameObject* findActiveObject( const hashed_string& name );
+        /** @brief 지금 활성 씬과 그 오브젝트를 찾습니다(씬 서브시스템이 없으면 nullptr). */
+        struct SW_API ActiveSceneUtil
+        {
+            /**
+             * @brief 엔진 범위 씬 매니저의 활성 씬 오브젝트 매니저입니다. 엔진 서비스 바인딩 전이거나 활성 씬이 없으면 nullptr 입니다.
+             * @details 엔진 서비스 창구로 씬을 찾는 쪽(개발 명령 · 자동화 · 디버그 HUD)의 한 창구입니다. 게임 · 에디터 범위는 자기 창구로
+             *          `SceneSubsystem` 을 찾은 뒤 멤버 `findActiveObjectManager()` 를 부릅니다.
+             */
+            static GameObjectManager* findActiveObjectManager();
+
+            /** @brief 엔진 범위 씬 매니저의 활성 씬입니다. 엔진 서비스 바인딩 전이거나 활성 씬이 없으면 nullptr 입니다. */
+            static Scene* findActiveScene();
+
+            /** @brief 엔진 범위 활성 씬에서 이름이 @p name 인 오브젝트입니다. 바인딩 전 · 활성 씬 없음 · 그 이름 없음이면 nullptr 입니다. */
+            static GameObject* findActiveObject( const hashed_string& name );
+        };
+
     } // namespace engine
 } // namespace sw

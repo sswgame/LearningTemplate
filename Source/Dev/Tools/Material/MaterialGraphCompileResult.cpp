@@ -622,7 +622,7 @@ namespace sw
                 {
                     const string localName       = readSettingText( kind, node, "Parameter" );
                     const bool   bUnderscoreName = StringUtil::isIdentifier( localName ) && localName.front() == '_';
-                    const bool   bReservedName   = bUnderscoreName && ( shaderslot::isMaterialPaddingField( localName ) || localName == MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ) );
+                    const bool   bReservedName   = bUnderscoreName && ( shaderslot::ShaderFieldNameUtil::isMaterialPaddingField( localName ) || localName == MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ) );
                     if ( bUnderscoreName == false || bReservedName )
                     {
                         reportFormat( scope, node._name, "BadParameter", "parameter name '%#' must be an identifier starting with '_' and not _alphaCutoff or %#<number>", localName, shaderslot::kMaterialPaddingFieldPrefix );

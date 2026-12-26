@@ -135,20 +135,22 @@ namespace sw
         return true;
     }
 
-    bool PropertyRoleUtil::applyInterpolated( const PropertyInfo& prop, const MutableObjectAddress instance, const ValueAddress from, const ValueAddress to, const float32 alpha )
+    bool PropertyRoleUtil::applyInterpolated( const PropertyInfo& prop, const MutableObjectAddress instance, const ValueAddress from, const ValueAddress to, const float32 alpha,
+                                              const TypeRegistry& registry )
     {
-        const PropertyRoleUtilInternal::BlendFunction pBlend            = PropertyRoleUtilInternal::findBlend( prop, TypeRegistry::getBound() );
+        const PropertyRoleUtilInternal::BlendFunction pBlend            = PropertyRoleUtilInternal::findBlend( prop, registry );
         const bool                                    bBlendUnavailable = pBlend == nullptr || instance.get() == nullptr || from.get() == nullptr || to.get() == nullptr;
         if ( bBlendUnavailable )
             return false;
         return pBlend( from.get(), to.get(), alpha, prop.getRawPointer( instance.get() ) );
     }
 
-    void PropertyRoleUtil::blendProperties( const TypeInfo& type, const ObjectAddress from, const ObjectAddress to, const float32 alpha, const MutableObjectAddress out )
+    void PropertyRoleUtil::blendProperties( const TypeInfo& type, const ObjectAddress from, const ObjectAddress to, const float32 alpha, const MutableObjectAddress out,
+                                            const TypeRegistry& registry )
     {
         for ( const PropertyInfo& prop : type.getProperties() )
         {
-            const PropertyRoleUtilInternal::BlendFunction pBlend = PropertyRoleUtilInternal::findBlend( prop, TypeRegistry::getBound() );
+            const PropertyRoleUtilInternal::BlendFunction pBlend = PropertyRoleUtilInternal::findBlend( prop, registry );
             if ( pBlend != nullptr )
                 (void)pBlend( prop.getRawPointer( from.get() ), prop.getRawPointer( to.get() ), alpha, prop.getRawPointer( out.get() ) );
         }

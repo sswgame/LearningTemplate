@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="SurvivalHorrorHouse">
-	<!-- 생존 공포 미니게임(minigames/survival_horror)의 무대 — 방은 definitions/survival_horror/house.areas.xml 의 사각형(미터)이고 쓸 수 있는 자리는 디렉터의 _stage 다. 뷰가 방 바닥과 자리를 그린다. -->
+	<!-- 생존 공포 미니게임(maps/survival_horror)의 무대 — 방은 definitions/survival_horror/house.areas.xml 의 사각형(미터)이고 쓸 수 있는 자리는 디렉터의 _stage 다. 뷰가 방 바닥과 자리를 그린다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

@@ -65,7 +65,7 @@ namespace sw::editor
         if ( isRuntimeLoaded() )
             collectChildren( getDocument().getParsed().getRootIndex(), Internal::kPresetElement, _listPresetElement );
         // 로더는 `<Preset>` 을 문서 순서로 모두 넣는다(하나라도 틀리면 카탈로그 전체가 실패한다) — 번호로 짝짓는다. 수가 다르면 짝을 믿을 수 없어 행을 비운다.
-        if ( _listPresetElement.size() != _catalog.getCount() )
+        if ( isRuntimeLoaded() && matchRuntimeCount( _listPresetElement.size(), _catalog.getCount() ) == false )
             _listPresetElement.clear();
         // 고른 프리셋이 남아 있으면 그대로 두고(편집 · 되돌리기), 사라졌으면 첫 프리셋을 고른다.
         if ( _selectedIndex.isActiveInRange( _listPresetElement.size() ) == false )
@@ -75,7 +75,7 @@ namespace sw::editor
 
     void CameraPresetViewModel::populateScene( Scene& scene )
     {
-        GameObject*    pSubject = editor::spawnPreviewSubject( scene );
+        GameObject*    pSubject = editor::EditorSceneUtil::spawnPreviewSubject( scene );
         MeshComponent* pMesh    = pSubject != nullptr ? pSubject->addComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr )
         {

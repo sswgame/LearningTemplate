@@ -70,7 +70,7 @@ SW_TEST_CASE( AutomationHotReloadStepsTest, ShippedVariantTableHasTheScenarioVar
     SW_EXPECT_EQUAL( next->_header, foreign->_header );
     SW_EXPECT_TRUE( broken->_text.find( "#error" ) != string::npos ); // 컴파일 오류 판
     // 리로드 준비가 거절하는 판: 빌드는 되고(오류 줄 없음) 확인용 컴포넌트가 남의 모듈 이름 등록자를 켠다(HotReloadTestComponent.cpp)
-    SW_EXPECT_TRUE( foreign->_text.find( "SW_HOTRELOAD_PROBE_FOREIGN_REGISTRAR" ) != string::npos );
+    SW_EXPECT_TRUE( foreign->_text.find( "SW_HOTRELOAD_PROBE_FOREIGN_AUTO_REGISTER" ) != string::npos );
     SW_EXPECT_TRUE( foreign->_text.find( "#error" ) == string::npos );
     // 시나리오 끝에 쓰는 기본 글은 판 100(STEP 0)이다 — play_reload 의 첫 `HotReload.TestVersion == 100` 과 맞는다
     SW_EXPECT_EQUAL( next->_header, table->_baseline._header );

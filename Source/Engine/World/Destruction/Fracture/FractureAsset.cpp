@@ -316,7 +316,7 @@ namespace sw
 
     string FractureAsset::makePathForMesh( string_view meshPath )
     {
-        string path{ PathText::removeExtension( meshPath ) };
+        string path{ PathUtil::removeExtension( meshPath ) };
         path += kExtension;
         return path;
     }

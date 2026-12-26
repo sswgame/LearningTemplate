@@ -5,9 +5,11 @@
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/ObserverSlot.h"
+#include "Core/Base/atomic.h"
 
 #include <array>
-#include <atomic>
+#include <cstdarg>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
@@ -22,23 +24,22 @@ namespace sw::internal
          * @brief 단언 대화상자의 사용자 설정입니다(에디터 환경설정 Editor/Diagnostics). 대화상자는 검사 구성(SW_DO_CHECKS)에만 있지만 설정은 모든 구성에 둔다 —
          *        에디터가 구성마다 다른 길 없이 입히고 읽게 한다. 설정을 읽기 전의 초기화 구간은 이 기본값(띄움 · 기억함)으로 돈다.
          */
-        std::atomic<bool> s_bShowAssertDialog{ true };
-        std::atomic<bool> s_bRememberIgnoredAssertSites{ true };
+        atomic<bool> s_bShowAssertDialog{ true };
+        atomic<bool> s_bRememberIgnoredAssertSites{ true };
 
         struct MacrosInternal
         {
             /** @brief 단언 보고 글의 버퍼 크기입니다 — 식 · 메시지(`kLowLevelMessageCapacity`) · 파일 · 줄을 담는다. */
             static constexpr size_t kAssertTextCapacity = 1024;
 
-            /** @brief stderr 에 한 줄을 쓰고 비웁니다. 낮은 층 보고가 stderr 로 가는 유일한 위치입니다. */
-            static void writeStderr( LowLevelReportLevel level, const utf8* pFile, int32 line, const utf8* pMessage, const utf8* pID ) noexcept
+            /** @brief 보고 한 줄을 로그 줄과 같은 꼴로 stderr 에 씁니다. id 가 있으면 `[id:…] ` 를 붙인다 — stderr 줄도 로그 판정이 id 로 가른다. */
+            static void writeReportLine( LowLevelReportLevel level, const utf8* pFile, int32 line, const utf8* pMessage, const utf8* pID ) noexcept
             {
                 const utf8* pLevel = level == LowLevelReportLevel::Error ? "Error" : "Warning";
-                if ( pID != nullptr ) // 로그 줄과 같은 꼴(`[id:…] `) — stderr 줄도 로그 판정이 id 로 가른다
-                    (void)std::fprintf( stderr, "[%s] [id:%s] %s:%d: %s\n", pLevel, pID, pFile, line, pMessage );
+                if ( pID != nullptr )
+                    LowLevelReportUtil::writeStandardError( "[%s] [id:%s] %s:%d: %s\n", pLevel, pID, pFile, line, pMessage );
                 else
-                    (void)std::fprintf( stderr, "[%s] %s:%d: %s\n", pLevel, pFile, line, pMessage );
-                (void)std::fflush( stderr );
+                    LowLevelReportUtil::writeStandardError( "[%s] %s:%d: %s\n", pLevel, pFile, line, pMessage );
             }
 
             /**
@@ -54,85 +55,12 @@ namespace sw::internal
                 std::memcpy( pBuffer + kept, constant::log::kTruncatedMarker, markerLength + 1 );
             }
         };
-    } // namespace
-
-    LowLevelReporterSubscription registerLowLevelReporter( LowLevelReporterFunction pfnReporter ) noexcept
-    {
-        return s_lowLevelReporterSlot.bind( pfnReporter );
-    }
-
-    LowLevelReporterSuspension suspendLowLevelReporter() noexcept
-    {
-        return LowLevelReporterSuspension{ s_lowLevelReporterSlot };
-    }
-
-    void formatLowLevelMessage( utf8* pBuffer, size_t capacity, const utf8* pFormat, ... ) noexcept
-    {
-        va_list arguments;
-        va_start( arguments, pFormat );
-        const int32 written = static_cast<int32>( std::vsnprintf( pBuffer, capacity, pFormat, arguments ) );
-        va_end( arguments );
-
-        if ( written < 0 )
-        {
-            // 서식 자체가 어긋났다(인코딩 오류 등) — 빈 글로 두면 보고가 의미 없어지므로 사실을 남긴다.
-            (void)std::snprintf( pBuffer, capacity, "(low-level message could not be formatted)" );
-            return;
-        }
-        if ( static_cast<size_t>( written ) >= capacity )
-            MacrosInternal::markTruncated( pBuffer, capacity );
-    }
-
-    void reportLowLevel( LowLevelReportLevel level, const SourceLocation location, const utf8* pMessage, const utf8* pID ) noexcept
-    {
-        const utf8* const pFile = location._pFile;
-        const int32       line  = location._line;
-        // Error 는 보고자가 있어도 먼저 동기로 쓴다 — 비동기 로거의 큐는 크래시 직전 메시지를 잃는다(SW_ASSERT 가 멈추기 전에 쓰는 것과 같다).
-        const bool bWarning = level == LowLevelReportLevel::Warning;
-        if ( bWarning == false )
-            MacrosInternal::writeStderr( LowLevelReportLevel::Error, pFile, line, pMessage, pID ); // Fatal 도 stderr 에는 Error 로 쓴다
-
-        const LowLevelReporterFunction pfnReporter = s_lowLevelReporterSlot.get();
-        const bool                     bReported   = pfnReporter != nullptr && pfnReporter( level, pFile, line, pMessage, pID );
-        // 로거가 서기 전이거나 로거가 없는 도구이거나 백엔드가 없다 — 경고를 잃지 않게 stderr 에 남긴다(Error · Fatal 은 위에서 이미 썼다).
-        if ( bReported == false && bWarning )
-            MacrosInternal::writeStderr( level, pFile, line, pMessage, pID );
-    }
-
-    void reportLowLevelAssert( const utf8* pExpression, const utf8* pMessage, const SourceLocation location ) noexcept
-    {
-        utf8 arrText[MacrosInternal::kAssertTextCapacity];
-        (void)std::snprintf( arrText, sizeof( arrText ), "ASSERT failed\nExpression : %s\nMessage    : %s\nFileName   : %s\nLine       : %d", pExpression, pMessage, location._pFile,
-                             location._line );
-        reportLowLevel( LowLevelReportLevel::Error, location, arrText, SW_ASSERT_LOG_ID );
-    }
-
-    void setAssertDialogParams( bool bShowDialog, bool bRememberIgnoredSites ) noexcept
-    {
-        s_bShowAssertDialog.store( bShowDialog, std::memory_order_release );
-        s_bRememberIgnoredAssertSites.store( bRememberIgnoredSites, std::memory_order_release );
-    }
-
-    bool isAssertDialogShown() noexcept
-    {
-        return s_bShowAssertDialog.load( std::memory_order_acquire );
-    }
-
-    bool isIgnoredAssertSiteRemembered() noexcept
-    {
-        return s_bRememberIgnoredAssertSites.load( std::memory_order_acquire );
-    }
-} // namespace sw::internal
 
 #if defined( SW_DO_CHECKS )
-namespace sw::internal
-{
-    namespace
-    {
         /** @brief 걸린 가로채기 수 — 0 이면 단언이 멈춘다. */
-        std::atomic<int32> s_assertCaptureDepth{ 0 };
+        atomic<int32> s_assertCaptureDepth{ 0 };
         /** @brief 지금까지 가로챈 단언 수. */
-        std::atomic<uint32> s_capturedAssertCount{ 0 };
+        atomic<uint32> s_capturedAssertCount{ 0 };
 
         /**
          * @brief "이 자리 늘 무시" 로 고른 자리(파일 · 줄)입니다. 넘치면 가장 오래된 자리를 덮는다.
@@ -170,9 +98,114 @@ namespace sw::internal
         {
             return site._line == line && pFile != nullptr && std::strcmp( site._arrFile, pFile ) == 0;
         }
+#endif
     } // namespace
 
-    bool tryCaptureAssert() noexcept
+    void LowLevelReportUtil::writeStandardError( const utf8* pFormat, ... ) noexcept
+    {
+        va_list arguments;
+        va_start( arguments, pFormat );
+        (void)std::vfprintf( stderr, pFormat, arguments );
+        va_end( arguments );
+        (void)std::fflush( stderr );
+    }
+
+    void LowLevelReportUtil::formatLowLevelMessage( utf8* pBuffer, size_t capacity, const utf8* pFormat, ... ) noexcept
+    {
+        va_list arguments;
+        va_start( arguments, pFormat );
+        const int32 written = static_cast<int32>( std::vsnprintf( pBuffer, capacity, pFormat, arguments ) );
+        va_end( arguments );
+
+        if ( written < 0 )
+        {
+            // 서식 자체가 어긋났다(인코딩 오류 등) — 빈 글로 두면 보고가 의미 없어지므로 사실을 남긴다.
+            (void)std::snprintf( pBuffer, capacity, "(low-level message could not be formatted)" );
+            return;
+        }
+        if ( static_cast<size_t>( written ) >= capacity )
+            MacrosInternal::markTruncated( pBuffer, capacity );
+    }
+
+    void LowLevelReportUtil::reportLowLevel( LowLevelReportLevel level, const SourceLocation location, const utf8* pMessage, const utf8* pID ) noexcept
+    {
+        const utf8* const pFile = location._pFile;
+        const int32       line  = location._line;
+        // Error 는 보고자가 있어도 먼저 동기로 쓴다 — 비동기 로거의 큐는 크래시 직전 메시지를 잃는다(SW_ASSERT 가 멈추기 전에 쓰는 것과 같다).
+        const bool bWarning = level == LowLevelReportLevel::Warning;
+        if ( bWarning == false )
+            MacrosInternal::writeReportLine( LowLevelReportLevel::Error, pFile, line, pMessage, pID ); // Fatal 도 stderr 에는 Error 로 쓴다
+
+        const LowLevelReporterFunction pfnReporter = s_lowLevelReporterSlot.get();
+        const bool                     bReported   = pfnReporter != nullptr && pfnReporter( level, pFile, line, pMessage, pID );
+        // 로거가 서기 전이거나 로거가 없는 도구이거나 백엔드가 없다 — 경고를 잃지 않게 stderr 에 남긴다(Error · Fatal 은 위에서 이미 썼다).
+        if ( bReported == false && bWarning )
+            MacrosInternal::writeReportLine( level, pFile, line, pMessage, pID );
+    }
+
+    void LowLevelReportUtil::reportLowLevelAssert( const utf8* pExpression, const utf8* pMessage, const SourceLocation location ) noexcept
+    {
+        utf8 arrText[MacrosInternal::kAssertTextCapacity];
+        (void)std::snprintf( arrText, sizeof( arrText ), "ASSERT failed\nExpression : %s\nMessage    : %s\nFileName   : %s\nLine       : %d", pExpression, pMessage, location._pFile,
+                             location._line );
+        reportLowLevel( LowLevelReportLevel::Error, location, arrText, SW_ASSERT_LOG_ID );
+    }
+
+    void LowLevelReportUtil::reportContractViolation( const utf8* pSubject, ContractViolation violation ) noexcept
+    {
+        const utf8* const pViolation = violation == ContractViolation::DuplicateEntry ? "Entry is already registered" : "Required value is missing";
+        utf8              arrText[kLowLevelMessageCapacity];
+        formatLowLevelMessage( arrText, kLowLevelMessageCapacity, "%s: %s", pViolation, pSubject );
+#if defined( SW_DO_CHECKS )
+        if ( AssertUtil::tryCaptureAssert() )
+        {
+            // 단언 가로채기를 건 테스트(`ScopedAssertCapture`)만 멈추지 않고 개수를 센다 — 가로채기는 검사 구성(SW_DO_CHECKS)에만 있다
+            reportLowLevel( LowLevelReportLevel::Error, SourceLocation::current(), arrText, SW_ASSERT_LOG_ID );
+            return;
+        }
+#endif
+        reportFatal( arrText );
+    }
+
+    void LowLevelReportUtil::reportFatal( const utf8* pMessage, const SourceLocation location ) noexcept
+    {
+        reportLowLevel( LowLevelReportLevel::Fatal, location, pMessage ); // stderr 동기 + 로그 줄 · 백엔드 비우기(`forwardLowLevelReport`)
+        std::abort();
+    }
+
+    LowLevelReporterSubscription LowLevelObserverUtil::registerLowLevelReporter( LowLevelReporterFunction pfnReporter ) noexcept
+    {
+        return s_lowLevelReporterSlot.bind( pfnReporter );
+    }
+
+    LowLevelReporterSuspension LowLevelObserverUtil::suspendLowLevelReporter() noexcept
+    {
+        return LowLevelReporterSuspension{ s_lowLevelReporterSlot };
+    }
+
+    void AssertUtil::setAssertDialogParams( bool bShowDialog, bool bRememberIgnoredSites ) noexcept
+    {
+        s_bShowAssertDialog.store( bShowDialog, std::memory_order_release );
+        s_bRememberIgnoredAssertSites.store( bRememberIgnoredSites, std::memory_order_release );
+    }
+
+    bool AssertUtil::isAssertDialogShown() noexcept
+    {
+        return s_bShowAssertDialog.load( std::memory_order_acquire );
+    }
+
+    bool AssertUtil::isIgnoredAssertSiteRemembered() noexcept
+    {
+        return s_bRememberIgnoredAssertSites.load( std::memory_order_acquire );
+    }
+
+#if defined( SW_DO_CHECKS )
+    void AssertUtil::printAssertFailure( const utf8* pExpression, const SourceLocation location, const utf8* pFunction ) noexcept
+    {
+        LowLevelReportUtil::writeStandardError( "\n[SW_ASSERT] %s\n  at %s:%d\n  in %s\n", pExpression, location._pFile, location._line, pFunction );
+    }
+
+    bool AssertUtil::tryCaptureAssert() noexcept
     {
         if ( s_assertCaptureDepth.load( std::memory_order_acquire ) <= 0 )
             return false;
@@ -180,22 +213,22 @@ namespace sw::internal
         return true;
     }
 
-    void beginAssertCapture() noexcept
+    void AssertUtil::beginAssertCapture() noexcept
     {
         s_assertCaptureDepth.fetch_add( 1, std::memory_order_acq_rel );
     }
 
-    void endAssertCapture() noexcept
+    void AssertUtil::endAssertCapture() noexcept
     {
         s_assertCaptureDepth.fetch_sub( 1, std::memory_order_acq_rel );
     }
 
-    uint32 getCapturedAssertCount() noexcept
+    uint32 AssertUtil::getCapturedAssertCount() noexcept
     {
         return s_capturedAssertCount.load( std::memory_order_acquire );
     }
 
-    AssertDialogSubscription registerAssertDialog( AssertDialogFunction pfnDialog ) noexcept
+    AssertDialogSubscription LowLevelObserverUtil::registerAssertDialog( AssertDialogFunction pfnDialog ) noexcept
     {
         // 잠금 밖에서 건다 — 이중 등록 단언이 `shouldBreakOnAssert` 를 지나며 같은 잠금을 잡는다.
         AssertDialogState&       state        = s_dialogState;
@@ -208,26 +241,26 @@ namespace sw::internal
         return registration;
     }
 
-    bool hasAssertDialog() noexcept
+    bool AssertUtil::hasAssertDialog() noexcept
     {
         return s_dialogState._dialogSlot.get() != nullptr;
     }
 
-    uint32 getIgnoredAssertSiteCount() noexcept
+    uint32 AssertUtil::getIgnoredAssertSiteCount() noexcept
     {
         AssertDialogState&                state = s_dialogState;
         const std::lock_guard<std::mutex> lock{ state._mutex };
         return state.getStoredSiteCount();
     }
 
-    void clearIgnoredAssertSites() noexcept
+    void AssertUtil::clearIgnoredAssertSites() noexcept
     {
         AssertDialogState&                state = s_dialogState;
         const std::lock_guard<std::mutex> lock{ state._mutex };
         state._ignoredSiteCount = 0;
     }
 
-    bool shouldBreakOnAssert( const utf8* pExpression, const utf8* pMessage, const SourceLocation location ) noexcept
+    bool AssertUtil::shouldBreakOnAssert( const utf8* pExpression, const utf8* pMessage, const SourceLocation location ) noexcept
     {
         const utf8* const pFile = location._pFile;
         const int32       line  = location._line;
@@ -281,39 +314,13 @@ namespace sw::internal
         return true;
     }
 
-    bool reportIndexOutOfRange( const utf8* pExpression, size_t index, size_t size, const SourceLocation location ) noexcept
+    bool AssertUtil::reportIndexOutOfRange( const utf8* pExpression, size_t index, size_t size, const SourceLocation location ) noexcept
     {
         utf8 arrMessage[kLowLevelMessageCapacity];
-        formatLowLevelMessage( arrMessage, kLowLevelMessageCapacity, "index %zu out of range (size %zu)", index, size );
+        LowLevelReportUtil::formatLowLevelMessage( arrMessage, kLowLevelMessageCapacity, "index %zu out of range (size %zu)", index, size );
         // `printAssertFailure` 와 같은 꼴로 stderr 에만 동기로 남긴다 — 멈추기 전에 글이 남아야 하고, 로그로 보내지 않는 것도 `SW_ASSERT` 와 같다.
-        (void)std::fprintf( stderr, "\n[SW_CHECK_INDEX] %s: %s\n  at %s:%d\n", pExpression, arrMessage, location._pFile, location._line );
-        (void)std::fflush( stderr );
+        LowLevelReportUtil::writeStandardError( "\n[SW_CHECK_INDEX] %s: %s\n  at %s:%d\n", pExpression, arrMessage, location._pFile, location._line );
         return tryCaptureAssert() == false && shouldBreakOnAssert( pExpression, arrMessage, location );
     }
-} // namespace sw::internal
 #endif
-
-namespace sw::internal
-{
-    void reportContractViolation( const utf8* pSubject, ContractViolation violation ) noexcept
-    {
-        const utf8* const pViolation = violation == ContractViolation::DuplicateEntry ? "Entry is already registered" : "Required value is missing";
-        utf8              arrText[kLowLevelMessageCapacity];
-        formatLowLevelMessage( arrText, kLowLevelMessageCapacity, "%s: %s", pViolation, pSubject );
-#if defined( SW_DO_CHECKS )
-        if ( tryCaptureAssert() )
-        {
-            // 단언 가로채기를 건 테스트(`ScopedAssertCapture`)만 멈추지 않고 개수를 센다 — 가로채기는 검사 구성(SW_DO_CHECKS)에만 있다
-            reportLowLevel( LowLevelReportLevel::Error, SourceLocation::current(), arrText, SW_ASSERT_LOG_ID );
-            return;
-        }
-#endif
-        reportFatal( arrText );
-    }
-
-    void reportFatal( const utf8* pMessage, const SourceLocation location ) noexcept
-    {
-        reportLowLevel( LowLevelReportLevel::Fatal, location, pMessage ); // stderr 동기 + 로그 줄 · 백엔드 비우기(`forwardLowLevelReport`)
-        std::abort();
-    }
 } // namespace sw::internal

@@ -199,7 +199,7 @@ namespace sw::editor
 
     optional<DiskPath> EditorWorkspaceSubsystem::findActiveSceneFile()
     {
-        const Scene* const pScene = editor::getActiveScene();
+        const Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
         if ( pScene == nullptr || pScene->getSourcePath().empty() )
             return nullopt;
         return editor::getSubsystem<AssetPaths>().toDiskPath( pScene->getSourcePath() );
@@ -264,7 +264,7 @@ namespace sw::editor
         const auto itFocused = mapOldToNew.find( _focusedAssetPath );
         if ( itFocused != mapOldToNew.end() )
             _focusedAssetPath = itFocused->second;
-        Scene* const pScene = editor::getActiveScene();
+        Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
         if ( pScene != nullptr )
         {
             const auto itScene = mapOldToNew.find( pScene->getSourcePath() );
@@ -286,7 +286,7 @@ namespace sw::editor
             }
         }
         _editorSelection.remapAssets( mapOldToNew ); // 고른 에셋 경로도 글이다 — 옛 id 로 남으면 인스펙터 · 명령이 없는 파일을 가리킨다
-        for ( EditorSelectionSubsystem* const pPreviewSelection : editor::getPreviewSelections() )
+        for ( EditorSelectionSubsystem* const pPreviewSelection : editor::EditorFocusUtil::getPreviewSelections() )
         {
             pPreviewSelection->remapAssets( mapOldToNew ); // 미리보기 창의 선택도 같은 글이다(창마다 선택이 따로다)
         }
@@ -354,7 +354,7 @@ namespace sw::editor
 
     void EditorWorkspaceSubsystem::setPlacedPrefabPath( const GameObject& object, string_view prefabPath, uint64 sourceHash )
     {
-        Scene* pScene = editor::findSceneOf( object.getMutableManager() );
+        Scene* pScene = editor::EditorSceneUtil::findSceneOf( object.getMutableManager() );
         if ( pScene == nullptr )
         {
             SW_LOG_ERROR_ID( "EditorWorkspaceSubsystem.PrefabPathNotRecorded", "Prefab path of '%#' is not recorded: its scene is neither the active scene nor an open preview scene", object.getName().c_str() );
@@ -365,7 +365,7 @@ namespace sw::editor
 
     string_view EditorWorkspaceSubsystem::getPlacedPrefabPath( const GameObject& object ) const
     {
-        const Scene* pScene = editor::findSceneOf( object.getMutableManager() );
+        const Scene* pScene = editor::EditorSceneUtil::findSceneOf( object.getMutableManager() );
         if ( pScene == nullptr )
             return {};
         return pScene->getGameObjectPrefabPath( object.getObjectID() );
@@ -394,7 +394,7 @@ namespace sw::editor
         const PrefabInstanceRegistrySubsystem& prefabs = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
         if ( prefabs.isAttachedNestedPart( &object ) )
             return prefabs.findNestedPart( object.getObjectID() )->_sourceHash; // 붙은 부품이면 기록이 있다
-        const Scene* const               pScene  = editor::findSceneOf( pManager );
+        const Scene* const               pScene  = editor::EditorSceneUtil::findSceneOf( pManager );
         const Scene::PlacedPrefab* const pPlaced = pScene != nullptr ? pScene->findGameObjectPrefab( object.getObjectID() ) : nullptr;
         return pPlaced != nullptr ? pPlaced->_sourceHash : 0;
     }
@@ -413,7 +413,7 @@ namespace sw::editor
             prefabs.restoreNestedPart( objectID, part ); // 기록 순서를 지킨다
             return;
         }
-        Scene* const                     pScene  = editor::findSceneOf( pManager );
+        Scene* const                     pScene  = editor::EditorSceneUtil::findSceneOf( pManager );
         const Scene::PlacedPrefab* const pPlaced = pScene != nullptr ? pScene->findGameObjectPrefab( objectID ) : nullptr;
         if ( pPlaced != nullptr )
             pScene->setGameObjectPrefabPath( objectID, string{ pPlaced->_path }, sourceHash );
@@ -533,7 +533,7 @@ namespace sw::editor
     string EditorWorkspaceSubsystem::makeWindowTitle( string_view gameName, string_view scenePath, bool bDirty, const utf8* pPlayState )
     {
         // 경로의 마지막 조각(`/` · `\` 뒤)에서 씬 접미사를 제거한다.
-        string_view       sceneName = PathText::getFileNamePart( scenePath );
+        string_view       sceneName = PathUtil::getFileNamePart( scenePath );
         const string_view stem      = SceneDocument::kAssetType.findStem( sceneName, { AssetSuffixRole::CookSource } );
         if ( stem.empty() == false )
             sceneName = stem;

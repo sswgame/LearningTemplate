@@ -13,9 +13,9 @@
 #include "Engine/Rendering/Graphics/View/FrameViewports.h"
 #include "Engine/Rendering/Renderer/RenderThread.h"
 #include "Engine/System/Launch/Engine.h"
+#include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 #include "Engine/System/Module/ModuleCatalog.h"
 #include "Engine/System/Module/ModuleInstanceUtil.h"
-#include "Engine/System/Module/ModuleRegistrarHeads.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 
 #include "sw/config/ConfigConstants.h"

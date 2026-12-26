@@ -137,7 +137,7 @@ namespace sw
         uint32 _bitOffset;
         uint8  _bIsContainer : 1;
         uint8  _bIsBitField  : 1;
-        /** @brief `PROPERTY( ExternalKey = … )` 로 적은 이름입니다. 직렬화 키는 `_name` 그대로이고 앞 밑줄 규칙(`constant::reflection::makePropertyAttributeName`)을 거치지 않는다. */
+        /** @brief `PROPERTY( ExternalKey = … )` 로 적은 이름입니다. 직렬화 키는 `_name` 그대로이고 앞 밑줄 규칙(`ReflectionNameUtil::makePropertyAttributeName`)을 거치지 않는다. */
         uint8                  _bExternalKey  : 1;
         [[maybe_unused]] uint8 _reservedFlags : 5;
 
@@ -399,9 +399,9 @@ namespace sw
         /**
          * @brief Min · Max 를 적은 칸이면 범위 검사가 그 값을 읽을 수 있는지입니다. 적지 않은 칸은 true 입니다.
          * @details 읽는 칸은 비트필드 · 접근자가 아닌 칸의 값이나 중첩이 아닌 시퀀스의 원소이고, 형식은 `getRangeComponentCount` 가 0 이 아닌 것이다(`PropertyConstraints` 와 같은 갈래).
-         *          형식 이름은 파서가 정규화해 싣으므로 레지스트리 없이 내장 표로 찾는다. 등록(`TypeRegistry::registerClass`)이 false 인 칸에서 멈춘다.
+         *          별칭 형식 이름은 @p registry 로 푼다. 등록(`TypeRegistry::registerClass`)이 자기 표로 물어 false 인 칸에서 멈춘다.
          */
-        [[nodiscard]] bool isDeclaredRangeReadable() const;
+        [[nodiscard]] bool isDeclaredRangeReadable( const TypeRegistry& registry ) const;
         /**
          * @brief `MaxCount` 가 세는 길이를 값 주소 @p pValue 에서 읽습니다. 컨테이너는 원소 수, string 은 바이트 수, DynamicBitset 은 비트 수입니다.
          * @details 레이아웃 스키마가 쓰고 읽는 길이(`LayoutFieldCodec::writeCount`)와 같은 수다. 비트필드 · 접근자 칸이나 그 밖의 형식이면 false 입니다.
@@ -409,7 +409,7 @@ namespace sw
          */
         [[nodiscard]] bool readMaxCountLength( ReflectBuiltinIndex builtinIndex, const void* pValue, size_t& outLength ) const;
         /** @brief `MaxCount` 를 적은 칸이면 그 길이를 셀 수 있는지입니다. 적지 않은 칸은 true 입니다. 등록(`TypeRegistry::registerClass`)이 false 인 칸에서 멈춘다. */
-        [[nodiscard]] bool isDeclaredMaxCountReadable() const;
+        [[nodiscard]] bool isDeclaredMaxCountReadable( const TypeRegistry& registry ) const;
 
         /**
          * @brief 객체 안 오프셋입니다. 비트필드는 그 비트가 든 바이트 번호입니다. 레이아웃 확인 · 덤프에만 씁니다.

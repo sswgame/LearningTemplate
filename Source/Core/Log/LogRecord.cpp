@@ -44,7 +44,7 @@ namespace sw
                 return length + static_cast<int32>( CharUtil::kMaxHexDigitCount );
             }
 
-            static constexpr auto kArrLevelLabel = makeKeyedEnumTable<LogLevel, const utf8*>( {
+            static constexpr auto kArrLevelLabel = EnumArray<LogLevel, const utf8*>::makeKeyed( {
                 {  LogLevel::Error,   "Error"},
                 {LogLevel::Warning, "Warning"},
                 {   LogLevel::Info,    "Info"},

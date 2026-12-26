@@ -13,7 +13,7 @@ namespace sw
     {
         struct JSONLinesLogOutputInternal
         {
-            static constexpr auto kArrLevelName = makeKeyedEnumTable<LogLevel, const utf8*>( {
+            static constexpr auto kArrLevelName = EnumArray<LogLevel, const utf8*>::makeKeyed( {
                 {  LogLevel::Error,   "error"},
                 {LogLevel::Warning, "warning"},
                 {   LogLevel::Info,    "info"},

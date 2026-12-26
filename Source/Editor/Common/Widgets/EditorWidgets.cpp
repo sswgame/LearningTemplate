@@ -1498,7 +1498,7 @@ namespace sw::editor
         if ( pName == nullptr )
             return EnumNameCache::kUnknownName;
         // 인스펙터 행(`PropertyGridViewModel::appendValueRow`)과 같은 규칙이다. 두 곳의 선택지 이름이 갈리면 같은 값이 패널마다 다른 글로 보인다.
-        return findEnumValueEditorMetadata( pInfo, value )._displayName.empty() ? pName : LocalizedText::findEnum( pInfo, value );
+        return EnumNameCache::findEnumValueEditorMetadata( pInfo, value )._displayName.empty() ? pName : LocalizedText::findEnum( pInfo, value );
     }
     bool EditorWidgets::colorEdit3( EditorWidgetID id, float32* arrColor, int32 flags )
     {

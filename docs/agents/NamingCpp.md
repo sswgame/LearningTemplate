@@ -19,7 +19,7 @@
 
 - 이름은 뜻을 말한다. 뜻이 안 보이는 약어를 쓰지 않고 반복 변수 `i` / `j` / `k` 도 쓰지 않는다(최소 `index`).
 - **전역 변수**(`Core/GlobalVariable/GlobalVariableManager.h`)는 형식을 앞에 둔다.
-  - `SW_GLOBAL_VARIABLE( type, name, default, desc )`: 에디터나 배포 게임에서 바꾸는 런타임 설정. `Dev/` 소스(배포가 짓지 않는 개발 도구)에서는 컴파일 오류다(`isDevFolderSourcePath`). 개발 도구의 스위치는 테스트용이다.
+  - `SW_GLOBAL_VARIABLE( type, name, default, desc )`: 에디터나 배포 게임에서 바꾸는 런타임 설정. `Dev/` 소스(배포가 짓지 않는 개발 도구)에서는 컴파일 오류다(`SourcePathUtil::isDevFolderSourcePath`). 개발 도구의 스위치는 테스트용이다.
   - `SW_TEST_GLOBAL_VARIABLE`: 벤치 · 자동화 · 진단 스위치. Shipping 에서 상수로 접히고 개발 전용 자리에서만 선언한다(매크로의 `static_assert` 가 `__FILE__` 을 본다).
   - `SW_GLOBAL_VARIABLE_RANGE( type, name, default, desc, min, max )`(`SW_TEST_GLOBAL_VARIABLE_RANGE`): 받는 값의 범위가 있는 int32 · float32 변수. 범위 밖 값은 입구가 거절하므로 읽는 쪽은 자르지 않는다. 형식은 `GlobalRangedValue<type>` 이라 대입 대신 `trySet` 으로 쓴다.
   - `SW_EXTERN_GLOBAL_VARIABLE( type, name )`(`SW_EXTERN_TEST_GLOBAL_VARIABLE`): `extern` 선언. 범위 변수는 `SW_EXTERN_GLOBAL_VARIABLE_RANGE`(`SW_EXTERN_TEST_GLOBAL_VARIABLE_RANGE`).
@@ -70,7 +70,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | `…Logic` | 전송을 모르는 온라인 키트 업무 규칙. 키트의 `…Service` 가 부른다(`ChatLogic`) |
 | `…Controller` | 흐름 · 상태 기계 하나(`ModuleHotReloadController`). `…Manager` 가 아니다 |
 | `…Registration` | 등록 목록에 이어 붙는 정적 레코드(이름 · 순서 · 생성 함수) |
-| `…Registrar` | 등록을 더하고(모듈 이미지 안이면 모듈 등록이 붙일 때, 밖이면 만들 때) 떼거나 파괴될 때 지우는 정적 객체(`StaticRegistrar` · `ModuleObjectRegistrar`) |
+| `…AutoRegister` | 등록을 더하고(모듈 이미지 안이면 모듈 등록이 붙일 때, 밖이면 만들 때) 떼거나 파괴될 때 지우는 정적 객체(`StaticAutoRegister` · `ModuleObjectAutoRegister`) |
 | `Subscription` | 파괴가 바인딩을 되돌리는 이동 전용 핸들(`DelegateSlot::bind` · `ObserverSlot::bind` · 이벤트 구독) |
 | `Scoped…` | 만들 때 걸고 파괴될 때 푸는 RAII 객체(`ScopedLock` — 언리얼 `FScopeLock`, std `scoped_lock`). 꼬리 `…Scope` 는 적용 범위 개념(`PackRuleScope`)만, `…Guard` 는 검증 보초만 |
 | `I…Listener` · `I…Sink` · `I…Hook` | 알림을 받는 인터페이스. 상태 변화 알림은 `…Listener`, 값을 흘려 넣는 출력은 `…Sink`, 확장점은 `…Hook`. 받는 능력의 계약은 `I…able` · `I…Collector`(`IHittable` · `IItemCollector`, 유니티 `IDamageable`). `Observer` · `Receiver` · `Callback` 은 인터페이스 꼬리로 쓰지 않는다(델리게이트 형식은 `…Delegate`) |

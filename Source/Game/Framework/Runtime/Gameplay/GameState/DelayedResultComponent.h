@@ -39,7 +39,7 @@ namespace sw
         FlagName _state{};
         PROPERTY( Min = 0, Tooltip = "Game days between the choice and the result" )
         int32 _delayDays{ 1 };
-        PROPERTY( Tooltip = "Game actions run when the result comes back, separated by ';'" )
+        PROPERTY( Tooltip = "Game actions run when the result comes back, separated by ';'", Meta = "GameActionList" )
         string _actions{};
     };
 

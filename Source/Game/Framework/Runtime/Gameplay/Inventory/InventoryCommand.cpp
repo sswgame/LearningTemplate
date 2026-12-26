@@ -26,7 +26,7 @@ namespace sw
             static InventoryCommandResult toResult( EquipResult result )
             {
                 // 줄 순서는 `EquipResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrResult = makeKeyedEnumTable<EquipResult, InventoryCommandResult>( {
+                static constexpr auto kArrResult = EnumArray<EquipResult, InventoryCommandResult>::makeKeyed( {
                     {                EquipResult::Ok,          InventoryCommandResult::Ok},
                     // Ok
                     {       EquipResult::UnknownSlot, InventoryCommandResult::InvalidSlot},

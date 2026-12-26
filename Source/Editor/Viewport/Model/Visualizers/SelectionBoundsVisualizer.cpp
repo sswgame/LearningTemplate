@@ -32,7 +32,7 @@ namespace sw::editor
             {
                 SelectionBoundsDrawState& drawState       = args._pTools->getSelectionBounds();
                 drawState._drawnBoxCount                  = 0;
-                const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+                const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
                 drawState._sweep.update( selection, EditorPlaySessionSubsystem::getUIState().isPlaying() );
                 // 주황(유니티 선택 외곽선 색) — 테마 강조색은 파랑 계열이라 격자 · 카메라 프러스텀과 섞인다.
                 EditorVisualizerLine selected{};
@@ -55,7 +55,7 @@ namespace sw::editor
                 const uint64 hoveredID = drawState._hoveredObjectID;
                 if ( hoveredID == 0 )
                     return;
-                const GameObjectManager* pManager = editor::getActiveObjectManager();
+                const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 const GameObject*        pHovered = pManager != nullptr ? pManager->findGameObjectByID( hoveredID ) : nullptr;
                 AABB                     box{};
                 const bool               bNoHoverBox = pHovered == nullptr || selection.hasObject( pHovered );

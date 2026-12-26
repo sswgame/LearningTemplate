@@ -7,7 +7,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/expected.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
@@ -175,7 +175,7 @@ namespace sw
                     { return earlier._pReader != nullptr && earlier._domainName == domain; } );
                     if ( bTried )
                         continue;
-                    const string fullKey = PathText::joinPath( domain, relativePath );
+                    const string fullKey = PathUtil::joinPath( domain, relativePath );
                     if ( visitPacksWithFullKey( listMountedPack, fullKey, visit ) )
                         return true;
                 }
@@ -391,7 +391,7 @@ namespace sw
             }
             if ( dlcValidator( dlcAppID ) == false )
             {
-                SW_LOG_WARNING_ID( "PackManager.AccessDeniedDLCPack", "Access denied for DLC pack %# (DLC AppID %# not owned)", packFilePath.str(), dlcAppID );
+                SW_LOG_INFO_ID( "PackManager.DLCPackNotOwned", "DLC 팩 %# 은 붙이지 않는다 - 이 플레이어는 DLC AppID %# 을 사지 않았다", packFilePath.str(), dlcAppID ); // 본편만 산 플레이어의 정상 상태다
                 return false;
             }
         }
@@ -532,7 +532,7 @@ namespace sw
             mounted._pReader->collectFolderEntries( subFolder, listPathInPack );
             for ( const string& pathInPack : listPathInPack )
             {
-                string fullPath = PathText::joinPath( mounted._domainName, pathInPack );
+                string fullPath = PathUtil::joinPath( mounted._domainName, pathInPack );
                 if ( PackManagerInternal::isPathVisibleInPack( _listMountedPack, PackReader::makePathHash( fullPath ), packIndex ) )
                     outListPath.push_back( std::move( fullPath ) );
             }
@@ -693,7 +693,7 @@ namespace sw
         vector<DiskPath>                 listMountedPath;
         for ( const DiskPath& candidatePath : scan._listDomainFile )
         {
-            if ( PathText::hasAnyExtension( candidatePath.str(), { ".pack", ".swpk" } ) == false )
+            if ( PathUtil::hasAnyExtension( candidatePath.str(), { ".pack", ".swpk" } ) == false )
                 continue;
 
             if ( mountPack( candidatePath ) ) // 우선순위는 팩의 마운트 도메인으로 정한다(`mountReader`)

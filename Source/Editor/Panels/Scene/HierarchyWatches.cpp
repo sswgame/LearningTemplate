@@ -45,7 +45,7 @@ namespace sw::editor
         /** @brief `-gv_editorWatchObject` 이름의 오브젝트가 Hierarchy 행에 그리는 아이콘의 코드 포인트입니다. 그 이름의 오브젝트가 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool tryGetHierarchyRowIcon( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const GameObject* pObject = findWatchedObject();
+            const GameObject* pObject = EditorWatchUtil::findWatchedObject();
             if ( pObject == nullptr )
                 return false;
             outValue = static_cast<float64>( EditorComponentIconRow::decodeGlyph( EditorComponentIconRow::findObjectRow( *pObject )._pGlyph ) );

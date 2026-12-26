@@ -25,17 +25,17 @@ namespace sw::test
 
         ScopedAssertCapture()
 #if defined( SW_DO_CHECKS )
-            : _startCount{ internal::getCapturedAssertCount() }
+            : _startCount{ internal::AssertUtil::getCapturedAssertCount() }
 #endif
         {
 #if defined( SW_DO_CHECKS )
-            internal::beginAssertCapture();
+            internal::AssertUtil::beginAssertCapture();
 #endif
         }
         ~ScopedAssertCapture() // 사용자 정의 소멸자 — 단언이 없는 구성에서도 이름만 둔 가드가 -Wunused-variable 에 걸리지 않는다
         {
 #if defined( SW_DO_CHECKS )
-            internal::endAssertCapture();
+            internal::AssertUtil::endAssertCapture();
 #endif
         }
         ScopedAssertCapture( const ScopedAssertCapture& )            = delete;
@@ -45,7 +45,7 @@ namespace sw::test
         [[nodiscard]] uint32 getCount() const
         {
 #if defined( SW_DO_CHECKS )
-            return internal::getCapturedAssertCount() - _startCount;
+            return internal::AssertUtil::getCapturedAssertCount() - _startCount;
 #else
             return 0;
 #endif

@@ -4,26 +4,21 @@
 
 ## 00. 진행 중인 물결
 
+- 마무리(사용자 지시 2026-12-26): 새 작업자를 띄우지 않는다. 도는 작업자(`w-plugins3` · `w-scripts` · `w-lantern` · `w-texslots`)가 끝나면 검토 → 병합 → preflight → push 를 먼저 하고, 남은 줄은 다음 세션에서 잇는다(폴더별 code-simplifier 와 Scripts 2 단계 포함). 넘길 때 `D:/Projects/Personal/LT-wt/notes/session-20261225b/handoff.md` 를 새로 적는다.
 - 이어받기(2026-12-25 둘째 세션이 끊겼으면): `D:/Projects/Personal/LT-wt/notes/session-20261225b/handoff.md` 를 읽고 갈래를 잇는다. 워크트리를 지우거나 되돌리지 않는다. 모두 병합했으면 이 줄을 지운다.
 - 작업자 상한 50 은 2026-12-25 둘째 세션에만 쓴다(사용자 지시). 모델 · effort 는 그 세션 도중에 작업자 표 기본값으로 되돌렸고 UltraCode 는 쓰지 않는다(사용자 지시). 그 세션이 끝났으면 이 줄을 지운다.
-- 규약위반 정리(사용자 지적 2026-12-26, 갈래 `w-cppconv`): 헤더의 주인 없는 자유 함수(`DevSourcePath.h`) → `XxxUtil`, `std::atomic` 혼용 → `sw::atomic` 을 Base 로 옮겨 통일, 파일 통째 `printf` 예외 좁히기, 다시 연 `namespace` 합치기. 각각 `Source` 전수와 린트까지.
 - 디컴파일 저장소 넷(`zeldaret/tp` · `VideogameSources/gta3-decomp-alt` · `creativewild/rdr2-scripts-decompiled` · `Dannode36/StardewValleyDecompiled`)에서 가져올 게임 시스템 · 기술을 확인한다(사용자 지시 2026-12-26). 설계 생각만 참고하고 코드 · 데이터 · 에셋은 옮기지 않는다(닌텐도 · Take-Two · Rockstar · ConcernedApe 저작물).
 - 던그리드 · 스컬의 게임 요소 조사(사용자 지시 2026-12-26): 공개 소개 · 위키에서 뽑아 우리 키트 · 미니게임과 대조한다. 규칙만 참고하고 그림 · 이름 · 수치 표는 옮기지 않는다.
-- 게임 추가(사용자 지시 2026-12-26): 이 세션에서 말한 게임을 모두 허브 월드 미니게임으로 넣는다 — 젤다 황혼의 공주 · GTA3 · RDR2 · 스타듀밸리 · 던그리드 · 스컬 · 멜티블러드 · 악튜러스 · Escape From Duckov · Hollow Knight 시리즈 · SD건담 G 제네레이션 이터널 스타일. 조사 → 키트 대조 → 게임별 설계 → 구현(w-contentin · w-minigames 병합 뒤 그 구조 위에). 이름 · 캐릭터 · 기체 · 그림 · 맵 · 음악은 새로 만든다.
-- 미니게임 설계(`LT-wt/notes/session-20261225b/reports/minigame_plan.md` · `minigame_plan2.md`): 공통 선행(데이터 게임 동작 · 카메라 상황 볼륨 · 전체 지도 · 적 패턴 상태 기계 은 main 에 있다 / 판 목표 디렉터 · 액션 로그라이크 바탕) → 지하 등불 → 종루(던그리드) → 철갑 전선 → 골짜기(스타듀밸리) → 가라앉은 사원 → 가면 릴레이(스컬) → 별길 순례 → 마지막 야영지(RDR2) → 고철 원정 → 달빛 결투 → 항구 심부름꾼. 허브 자리는 앞 일곱이 48 · 49 · 51 · 52 · 54 · 57 · 59, 뒤 넷이 64~67(바닥이 덮는지 확인).
-- 호스트 · 서버 상태를 받는 키트의 남은 것: 자기 몸이 보간 지연(0.13~0.2 초)만큼 늦게 보이는 것을 자기 몸 예측으로 없애고(레이드 장판이 몸보다 앞서 보인다).
-- 젤다 · GTA3 대조에서 들일 것(`LT-wt/notes/session-20261225b/reports/decomp_compare.md`): 데이터에서 시스템을 부르는 게임 동작 · 볼륨 카메라 상황 전환 · 플레이어 주변 인구(보행자 · 차량) · 출동 대응 · 시간대 x 날씨 색조 표.
-- RDR2 · 스타듀밸리 · 던그리드 · 스컬 대조에서 들일 것(`LT-wt/notes/session-20261225b/reports/decomp_compare2.md`): 로그라이크 방의 대시 · 2단 점프 · 방향 조준, 장신구 · 각인 누적과 런 포만 음식, 구출 NPC 가 여는 마을 시설, 가공 · 선물의 태그 · 품질 조건. 마을 시설 · 태그 · 품질 조건은 `w-village` 에서 작업 중이다.
-- 임포트 결과의 `imported` 공유 저장소와 해시 이름을 없앤다(사용자 결정 2026-12-26, 갈래 `w-flatimport`): 다른 것은 원본(모델)별 폴더로 나누고 읽을 수 있는 이름을 쓴다. 클립 · 리그 · 머티리얼 · 꺼낸 이미지가 대상이다. 내용 키 · 안 쓰는 파일 지우기 · 정체성 건너뛰기 예외를 지우고, 같은 원본 안에서 이름이 겹치면 임포트 오류다. 배치는 텍스처와 같이 `raw/` 경로를 비춘다(사용자 지적 2026-12-26). 커밋 dd405c99d48 은 해시 이름을 남겨 다시 고친다.
-- 픽셀 글꼴(Galmuri · Neo둥근모): 미니게임마다 자막 글꼴 · 테마를 고르는 칸을 만든 뒤 들인다.
+- 게임 추가(사용자 지시 2026-12-26): 이 세션에서 말한 게임을 모두 허브 월드 미니게임으로 넣는다 — 젤다 황혼의 공주 · GTA3 · RDR2 · 스타듀밸리 · 던그리드 · 스컬 · 멜티블러드 · 악튜러스 · Escape From Duckov · Hollow Knight 시리즈 · SD건담 G 제네레이션 이터널 스타일. 조사 → 키트 대조 → 게임별 설계 → 구현. 이름 · 캐릭터 · 기체 · 그림 · 맵 · 음악은 새로 만든다.
+- 미니게임 설계(`LT-wt/notes/session-20261225b/reports/minigame_plan.md` · `minigame_plan2.md`): 공통 선행(데이터 게임 동작 · 카메라 상황 볼륨 · 전체 지도 · 적 패턴 상태 기계 은 main 에 있다 / 판 목표 디렉터 · 액션 로그라이크 바탕도 main 에 있다) → 지하 등불(`w-lantern` 에서 작업 중) → 종루(던그리드) → 철갑 전선 → 골짜기(스타듀밸리) → 가라앉은 사원 → 가면 릴레이(스컬) → 별길 순례 → 마지막 야영지(RDR2) → 고철 원정 → 달빛 결투 → 항구 심부름꾼. 허브 자리는 앞 일곱이 48 · 49 · 51 · 52 · 54 · 57 · 59, 뒤 넷이 64~67(바닥이 덮는지 확인).
+- RDR2 · 스타듀밸리 · 던그리드 · 스컬 대조에서 들일 것(`LT-wt/notes/session-20261225b/reports/decomp_compare2.md`): 로그라이크 방의 대시 · 2단 점프 · 방향 조준, 장신구 · 각인 누적과 런 포만 음식. 가공 품질을 수확마다 다르게 하려면 품질을 아이템 정의에서 인벤토리 칸으로 올린다.
 - 게임 요소 줄을 모두 구현한다(사용자 지시 2026-12-24). 기능마다 단위 테스트 · 콘텐츠 연결 · `Expect` 시나리오를 만들고, 마지막에 preflight 를 돌린다. 갈래는 게임이 아니라 공용 시스템(욕구 · 관계 · 수배 · 체간 · 총기 · 로그라이트 · 렌더 …)으로 나눈다. 착수할 때 사용자가 말한 게임들에 그 시스템과 이어지는 특이 요소가 더 있는지 웹에서 검색해 빌릴 것을 함께 넣는다(사용자 지시 2026-12-24).
 - 남은 일의 차례(사용자 지시 2026-12-25): 갈래 병합 → namespace 합치기 · 서식 → 개명 일괄(`SceneObject` → `GameObject` 포함) → `Source` 폴더 이동 · 콘텐츠 뿌리 → 컴파일 통과 → 데이터 손 읽기 0 · 저장 형식 판 0 · 기능 갈래 → 기능 ↔ 시나리오 대조의 빈 곳 채우기 · 부하 테스트 개편 → 측정 → 성능 · 결함 수정 → 폴더별 code-simplifier → `new-api-names` 이름 검토 → preflight 한 번 → push. 병합 · 단순화가 남은 동안 preflight 를 띄우지 않는다. 컨벤션 위반 · 헤더 하나와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 줄도 이번 차례 안에서 끝낸다(사용자 지적 2026-12-25): 파이썬 · CMake · 데이터 몫은 개명과 나란히, C++ 몫은 컴파일 통과 뒤 code-simplifier 앞. 이 폴더별 code-simplifier 는 갈래가 닿은 폴더만이 아니라 `Source` 전체 폴더를 돌며 전체 리팩토링(과설계 · 과분할 · 중복 · 공통화)을 함께 한다(사용자 지시 2026-12-25). 문서의 나머지 줄도 "사용자에게 받을 것" · 보류 · 이 기계에 장비가 없는 확인을 빼고 모두 이번에 한다(사용자 지시 2026-12-25).
 - `Scripts` · CMake 를 개편하고 실행 · configure · 빌드 시간을 줄인다(사용자 지시 2026-12-25). 기준: 명령 · 린트 · 생성기 · 모듈 · 타깃 · 플랫폼을 더하고 빼고 바꿀 때 고칠 곳이 한 곳이다.
-- 무료 상용 이용 가능 리소스를 웹에서 더 찾아 넣는다(사용자 지시 2026-12-25 "지금 너무 적어"). 라이선스는 FolderLayout "5 콘텐츠". 받은 것은 `D:/Projects/Personal/LT-wt/asset-staging/` 에 두고 콘텐츠 뿌리 이동 뒤에 들인다.
+- 무료 상용 이용 가능 리소스를 웹에서 더 찾아 넣는다(사용자 지시 2026-12-25 "지금 너무 적어"). 라이선스는 FolderLayout "5 콘텐츠". 받은 것은 `D:/Projects/Personal/LT-wt/asset-staging/` 에 두고 새 콘텐츠 배치에 들인다.
 - 함수 · 형식 이름을 한 번에 바꾼다(사용자 지시 2026-12-25). 정한 이름 전부와 `SceneObject` → `GameObject`(파일 레코드는 `Node` 접미사, 씬 태그 `<entity>` 포함)를 code-simplifier 앞에 끝내, 같은 파일을 이름 때문에 다시 고치지 않는다.
 - `Source` · `Test` 폴더 이동(2026-12-25 조사, 개명 뒤 `move-source`): 파일만 모인 큰 폴더를 기능별로 나눈다(`Engine/Audio` · `RHI` · `System/Config` · `Editor/Panels` 를 `Asset`/`Diagnostics`/`Level`/`Session`/`Settings` 로, `Dev` 를 영역별로), `Editor/Common` 을 `Editor/Base` · `Shell` 로 풀고 규칙(FolderLayout · EditorLayers · editor_layers.py)을 함께 고친다, `Engine/Net/Network` 를 `Net/HTTP` · `Net/Session` 으로(include 방향을 먼저 잰다), `Foundation/File` 을 `Foundation/AsyncFile` 로. 키트의 `Component/` 하위 폴더는 그대로 둔다.
-- `Scripts` 개편(사용자 지적 2026-12-25): 폴더를 나누는 기준을 하나로 정하고, `.py` 파일 수를 줄이고, 같은 일의 함수를 공용으로 모은다. w-cmake · w-sclint · w-scverify 병합 뒤 설계대로 옮긴다.
-- 정적 접근자 예외(`_staticAccessors`)를 없애고 표를 비운다(사용자 지시 2026-12-25, 숨은 싱글턴 금지): 남은 예외 16 줄. `AssetIdentityProjectRules::get` 처럼 린트에 안 걸리는 정적 접근자도 함께 없앤다.
+- 정적 접근자 예외(`_staticAccessors`)를 없애고 표를 비운다(사용자 지시 2026-12-25, 숨은 싱글턴 금지): 남은 예외 16 줄. `AssetIdentityProjectRules::get` 처럼 린트에 안 걸리는 정적 접근자도 함께 없앤다. `w-staticaccess` 에서 작업 중.
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 평평한 옛 `generated` · `Lib` · `Bin/Packs`, `ActiveGame.txt` · `ResolvedModules.txt`, 옛 `LocalState` · `DerivedData`)을 지우고 다시 쿠킹해 새 배치를 확인한다(preflight 뒤).
 - 코딩 컨벤션 검사 결과를 고친다(사용자 지시 2026-12-25): C++ 확정 위반 2006 · 후보 3881(이름 접두사 · `ENUM()` 빠진 열거 · Internal 이름), `TargetMacroCheck.h` 오류 글의 옛 cmake 경로. 이름은 개명 일괄 뒤 남은 것을 다시 세고, 고친 규칙은 린트로 올린다. 셰이더의 낱말(고유 549) · 약어(58) · 꼴 3 곳은 콘텐츠를 옮긴 뒤 고친다. `Scripts/` 의 죽은 코드 · 중복 · 큰 파일 분해와 `Tools/DCC` 파이썬 4 파일도 함께 한다. 상세 목록은 `D:/Projects/Personal/LT-wt/notes/convention/`.
 
@@ -36,7 +31,7 @@
 - 장면의 GPU 한계: instance_churn 의 ForwardOpaque 1.11 · DepthPrepass 0.89 ms 를 8000 개의 LOD · 삼각형 수로, locomotion_2d · townsfolk 의 ForwardOpaque · Shadow · MeshSkin 을 패스별로 줄인다.
 - 게임 스레드 · 에디터: 애니메이션 평가(locomotion_2d 2.61 · townsfolk 1.33 ms), panels(규모 20 = 큐브 8000) `Editor.updateUI` 0.89 · GPUScene 갱신 0.37 ms.
 - 깊이 · 그림자 패스의 읽는 정점 바이트와 프레임 시간을 dx12 에서 전 · 후로 잰다(스트림과 텍스처 채널 · 밉 보기는 main 에 있다. 남은 틈은 그림자를 끈 풀 36 → 12 B).
-- bindless 가 없는 백엔드(DX11 · GL · WebGPU)의 텍스처 칸을 고친다(사용자 지적 2026-12-26 — 문제가 되풀이된다): 32 칸은 하드웨어 한도가 아니라 엔진이 정한 폭이라, 칸 번호는 논리 id 그대로 두고 폭을 넓히며 역할 선언을 한 곳(X 매크로)으로 모은다(DX11 은 역할 96, GL 은 48 이상. 넘으면 정적 단언 · 기동 검사가 멈춘다. 셰이더마다 다시 매기는 안은 역할이 48 을 넘을 때 본다). 조용히 꺼지는 기능은 0 이 되어야 한다. 웹은 단계당 16 장 제한이라 변형별 예산으로 켠다. 단계와 끝 조건: `LT-wt/notes/session-20261225b/reports/plan_texture_slots.md` 5 절. `w-texslots` 에서 작업 중.
+- bindless 가 없는 백엔드(DX11 · GL · WebGPU)의 텍스처 칸을 고친다(사용자 지적 2026-12-26 — 문제가 되풀이된다): 32 칸은 하드웨어 한도가 아니라 엔진이 정한 폭이라, 칸 번호는 논리 id 그대로 두고 폭을 넓히며 역할 선언을 한 곳(X 매크로)으로 모은다(DX11 은 역할 96, GL 은 48 이상. 넘으면 정적 단언 · 기동 검사가 멈춘다. 셰이더마다 다시 매기는 안은 역할이 48 을 넘을 때 본다). 조용히 꺼지는 기능은 0 이 되어야 한다. 웹은 단계당 16 장 제한이라 변형별 예산으로 켠다. 단계와 끝 조건: `LT-wt/notes/session-20261225b/reports/plan_texture_slots.md` 5 절. `w-texslots`(머리 25390f6f769) 검토 중. 컴파일 전. 남은 틈: 웹에서 머티리얼 텍스처가 많은 표면은 일부 기능을 읽지 않고 실행 중 로그도 없다(표는 Platform).
 - 컴퓨트 셰이더 후보(사용자 질문 2026-12-24, 옮기기 전 · 후를 잰다): 먼 · 군중 캐릭터의 애니메이션 평가를 `instance_animation` 길로(소켓 · 루트 모션 · 히트 판정이 없는 것만), 인스턴스 메시 LOD 고르기를 `gpu_cull` 에 합치기. 새 기능은 처음부터 컴퓨트로: 군집 이웃 탐색, 눈 · 모래 도장(도장 수를 잰 뒤), 바다 파도 · 항적 · 물거품, 가닥 머리카락 · meshlet 컬링 · 가상 그림자 맵, 그림용 대량 입자(경험치 보석 등). 게임 판정(내비 군중 · 캐릭터 이동 · 탄도 · 붙잡는 힘장 · 트래픽)은 리플레이 · 서버 결정성 때문에 CPU 에 둔다.
 
 
@@ -51,27 +46,17 @@
 - 먼 구름 굽기 기본값(`gv_cloudFarBake`)을 통합 측정으로 정한다. 
 - 게임 여러 개 구조(사용자 결정 2026-12-25): game 아래에 게임마다 폴더를 두고(지금 것은 hub) 그것을 인식한다. DLC 는 게임 폴더의 dlc 아래 이름별 폴더다. engine · common · editor · 게임 · DLC 뿌리는 모두 형식 · 묶음 · 파일의 같은 상대 경로를 쓴다(형식 · 묶음 이름이 서로 같다). 콘텐츠 뿌리 묶기와 함께 옮기고, 도메인 수집 · 게임 이름 상수 · 게임 프리셋의 팩 루트를 목록으로 바꾸고, 린트가 같은 모양을 지킨다.
 - DLC 남은 몫: 스토어 SDK 의 소유 조회(그전까지 배포본은 DLC 를 붙이지 않는다, 견본 AppID 는 자리표시), 본편에 없는 셰이더 변형을 쓰는 DLC, 씬을 싣는 DLC 의 항상 담기 규칙 · 청크 나누기, 전용 서버의 DLC 마운트, 출시한 본편 빌드 기록과의 비교.
-- Linux ARM64 서버를 지원한다(사용자 결정 2026-12-24, 사용자에게 장비가 있다. GPU 는 없으므로 전용 서버만 대상이고, 쿠킹처럼 GPU · x64 전용 도구가 드는 단계는 x64 에서 해 결과만 가져간다): 트리플릿 · LLVM 도구 · 서버 프리셋 · 컨테이너를 잇고, 실기에서 빌드 · 단위 테스트 · 서버 기동 · x64 기록 리플레이 대조를 돌린다.
+- Linux ARM64 서버 실기 확인(사용자 결정 2026-12-24, 전용 서버만. 트리플릿 · LLVM 도구 · 서버 프리셋은 main 에 있다): x64 에서 팩 · 리플레이를 만들고 → 장비에서 빌드 · 단위 테스트 → 리플레이 대조 → 패키지 서버 기동 → 클라이언트 접속.
 - automation 배속(실행기 배속은 main 에 있다): 1 배속과 8 배속의 판정을 대조한다.
 - 시나리오 실행 시간을 줄인다(사용자 지시 2026-12-24): 단계별 시간을 재서 느린 것부터 고치고, 긴 고정 진행은 조건 대기로 바꾸고 작은 시나리오는 모은다. 게임 걸음(프레임 시간)은 그대로 둔다.
 - 시나리오 전수 점검(사용자 지시 2026-12-25): 코드의 기능(키트 · 런타임 · 엔진 · 에디터 · 온라인)과 사용자가 요청한 기능 목록을 대조해, 누락됐다가 넣은 기능까지 결과를 `Expect` 로 단언하는 시나리오가 있게 한다. 파일만 있고 단언이 없으면 없는 것으로 친다. 구현이 없는 요청 기능은 구현한다. `Source/Core` · `Source/Foundation`(리플렉션) · `Source/Dev` · `Source/Host/App` · `Source/Programs` 도 대조한다(사용자 지적 2026-12-25). 화면이 없는 층은 시나리오 대신 결과를 단언하는 단위 테스트 · 벤치로 본다.
-- 기능에 맞는 에디터 플러그인(사용자 지적 2026-12-25): 키트 · 런타임 · 엔진 기능마다 데이터를 만들고 고치고 보는 에디터 도구가 있는지 대조해 빠진 것을 만든다(상용 엔진이 그 일에 전용 에디터를 두는 것을 기준으로 한다). 지금 키트의 에디터 플러그인은 `NetSequence` · `Admin` · `Housing` · `ThemePark` · `RealTimeStrategy` 5 개다. 만든 도구는 에디터 시나리오로 단언한다. 남은 몫: 순위표 · 매칭 규칙 검증, 스프라이트 라이브러리 창, 렌즈 플레어 · 진동 미리보기, 전리품 · 스폰 · 거점 그림 보기, 머티리얼 그래프 노드 · 문화권 표 로더.
-- 부하 테스트 개편(사용자 지시 2026-12-25, 성능 최적화와 결함 찾기 겸용): 공통 틀 하나로 규모 두 단계 이상(N · 4N)의 증가율, 도중 생성 · 삭제 반복, 여러 시스템을 겹친 장면, 로그 오류 · 메모리 증가 · 종료 누수 판정을 둔다. 검증 층 · 교착 탐지는 시간 측정과 다른 실행으로 돌린다. 대조에서 비용이 개체 수에 따라 느는 기능을 모두 담고, 잰 값으로 고친 뒤 다시 잰다.
+- 기능에 맞는 에디터 플러그인(사용자 지적 2026-12-25): 키트 · 런타임 · 엔진 기능마다 데이터를 만들고 고치고 보는 에디터 도구가 있는지 대조해 빠진 것을 만든다(상용 엔진이 그 일에 전용 에디터를 두는 것을 기준으로 한다). 지금 키트의 에디터 플러그인은 `NetSequence` · `Admin` · `Housing` · `ThemePark` · `RealTimeStrategy` 5 개다. 만든 도구는 에디터 시나리오로 단언한다. 남은 몫: 전리품 · 스폰 · 거점 그림 보기, 머티리얼 그래프 노드 · 문화권 표 로더, 콘텐츠 브라우저 두 번 누르기로 새 창 열기, `ui_audit` · `undo_coverage` 에 순위표 · 매칭 · 진동 · 렌즈 플레어 · 스프라이트 창 넣기, 스프라이트 변형의 물려받은 라벨 빼기. `w-plugins3` 에서 작업 중.
+- 부하 테스트 개편(사용자 지시 2026-12-25, 성능 최적화와 결함 찾기 겸용): 공통 틀 하나로 규모 두 단계 이상(N · 4N)의 증가율, 도중 생성 · 삭제 반복, 여러 시스템을 겹친 장면, 로그 오류 · 메모리 증가 · 종료 누수 판정을 둔다. 검증 층 · 교착 탐지는 시간 측정과 다른 실행으로 돌린다. 대조에서 비용이 개체 수에 따라 느는 기능을 모두 담고, 잰 값으로 고친 뒤 다시 잰다. 틀과 시나리오는 main 에 있다. 남은 몫: `load-budget fill`, 누수 한도 실측, `characters` · `locomotion_2d` · `townsfolk` · `appearance_churn` 의 애니메이션 LOD 를 끄고 다시 재기.
 - 보류(사용자 지시 2026-12-22): `REFLECT_CONTAINER` 삭제 여부.
 
 ## 00-1. 병합 대기 갈래(main 에 들어가면 그 줄을 지운다)
 
-- 자기 몸 예측(`w-selfpredict`, 머리 4c747d7c082): 검토 중. 컴파일 전. 와이어 판이 바뀐다. 병합 뒤 "호스트 · 서버 상태를 받는 키트의 남은 것" 줄을 지운다.
-- 구출 NPC 시설 · 태그 · 품질 조건(`w-village`, 머리 d1ae096d4ea): 검토 중. 컴파일 전. 품질은 아이템 정의에 하나라, 수확마다 다른 품질이 필요하면 인벤토리 칸으로 올린다.
-- 콘텐츠 안쪽 정리(`w-contentin`): 미니게임 폴더 이름 = 묶음 이름 등 콘텐츠 배치. 병합 도구를 고쳐 병합 담당에게 넘김(머리 eb0db29babf).
-- 입력 맵 합치기(`w-inputmaps`, `w-contentin` 위): 공통 맵 21 개 → `common.input.xml` 하나.
-- 오버월드 선택지 화면(`w-overworld`, `w-contentin` 위): 검토 필수 7 건을 고쳐 머리 d6a6bd80e7e. `w-contentin` 병합을 기다린다.
-- DLC 팩 쿠킹(`w-dlc`, `w-contentin` 위): 검토 필수 2 건을 고쳐 머리 1cc07ed58d0. `w-contentin` 병합을 기다린다.
-- 미니게임 정의를 팩마다 XML 하나로(`w-minigames`, `w-contentin` 위): 정의 69 개를 `hub.minigames.xml` · `dev.minigames.xml` 로 옮김. 검토 필수 2 건을 고쳐 머리 3ca6fd784bc, `w-contentin` 병합을 기다린다(`contentin_move/kinds.py` 를 먼저 돌린다). 합칠 때 옮김 스크립트를 다시 돌린다.
-- 형식 · 파일 이름 개편(`w-typenames`, 734 파일): `PassKeyAccess` · `…AutoRegister` · `MessageBroker` · `PathUtil` · `AsyncLoadResult` · `ConsumerOwnership` 등. 머리 769fd82f02a, 병합 대기. 코드 갈래 가운데 맨 뒤에 합치고 `rename-symbol --reapply` 를 돌린다.
-- 리눅스 빌드 고침(`w-linuxbuild`, 머리 ca909f013f0): 빌드 셋 오류 0, 병합 담당에게 넘김. 합친 뒤 리눅스에서 다시 지어 단위 테스트를 돌린다(`shader_authoring_graph` 골든이 없어 지는 1 건, 바쁜 기계에서 Debug 긴 테스트의 30 초 시한 초과가 남았다).
-- `imported` · 해시 이름 제거(`w-flatimport`, 머리 d0eb16c7361): 검토 지적 반영, 병합 담당에게 넘김. `w-contentin` 뒤에 합치고 재임포트로 스탬프 말고 바뀌는 파일 · 골든 · 팩 쿠킹을 본다. `.partfit.xml` 은 21 → 7 개(옷 종류마다 하나)로 모았다.
-- 규약위반 정리(`w-cppconv`, 머리 fb060c230a0, 785 파일): 검토 지적 반영, 병합 담당에게 넘김. 컴파일 전. main 과 36 파일이 충돌하고, 병합 뒤 그 NEXT 줄을 지운다. 합칠 때 `_facilityOwner` 를 `경로|종류` 꼴로 더한다. 자유 함수 예외 124 곳은 `CppStyle.json` 의 `_freeFunction` 에 까닭이 있다.
+- 정적 접근자 제거(`w-staticaccess`, 머리 f0030521700): 병합 대기. 컴파일 전(Linux X11 코드도 닿는다). 병합 뒤 "정적 접근자 예외" 줄을 지운다(표에 남는 3 줄은 까닭을 적어 둔 구조상 예외다).
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
@@ -92,7 +77,7 @@
 
 시나리오는 `App -scenario=<Content 기준 경로> -unattended -scenario-keep-going`(`engine/automation/editor/` 는 `-EnableEditor`)로 돌리고, 아래 짧은 이름은 `game/testbed/automation/<이름>.scenario.xml` 이다.
 
-- 2026-12-26 에 합친 갈래의 확인(병합 때는 컴파일만 했다): 배틀로얄 시나리오 전부와 상태 줄 BREATH 가 HUD 600 px 칸에 드는지, `testbed/water_wake` 를 모든 백엔드로(항적 모양은 옛 그림과 견준다), `harvest_valley_gather` · `sea_voyage/deck`, 대시 시나리오의 거리 문턱, `content_thumbnails` 시간과 썸네일 그림, 글꼴 교체 뒤 골든 재기록. 채우지 못한 시나리오 `s2` 6 개 · `s36` 11 개는 실행 값을 재서 채우고, `StatBlock` 을 변수에 담아 읽는 이름(JRPGParty · TrampolineArena)을 상수로 옮긴다. 렌더 기법 넷은 셰이더를 다시 굽고 새 골든을 뜨며, `forward_multisample` 시나리오를 Vulkan 검증 레이어 · D3D12 디버그 레이어로 돌린다.
+- 2026-12-26 에 합친 갈래의 확인(병합 때는 컴파일만 했다): 배틀로얄 시나리오 전부와 상태 줄 BREATH 가 HUD 600 px 칸에 드는지, `testbed/water_wake` 를 모든 백엔드로(항적 모양은 옛 그림과 견준다), `harvest_valley_gather` · `sea_voyage/deck`, 대시 시나리오의 거리 문턱, `content_thumbnails` 시간과 썸네일 그림, 글꼴 교체 뒤 골든 재기록. 채우지 못한 시나리오 `s2` 6 개 · `s36` 11 개는 실행 값을 재서 채우고, `StatBlock` 을 변수에 담아 읽는 이름(JRPGParty · TrampolineArena)을 상수로 옮긴다. 렌더 기법 넷은 셰이더를 다시 굽고 새 골든을 뜨며, `forward_multisample` 시나리오를 Vulkan 검증 레이어 · D3D12 디버그 레이어로 돌린다. 자기 몸 예측은 라우터 · `TestHubServerLink` 테스트와 세 게임의 클라이언트 시나리오, 마을 규칙은 `DataCatalogReferencesTest.FieldTableMatchesReflection` · `kit_demo_rogue` · `harvest_valley_family`, `imported` 제거는 재임포트로 스탬프 말고 바뀌는 파일 · 팩 쿠킹, 리눅스는 다시 지어 단위 테스트(`shader_authoring_graph` 골든 없음, Debug 긴 테스트의 30 초 시한이 남았다).
 - 생성물 · 골든을 다시 뜨는 큰 통합을 `preflight` 차례로 한다. sky · skyclouds · 톤 곡선 · 볼륨 안개 · LOD · 임포스터 골든은 `py -3 -m Scripts golden-review` 로 보고 `regen-goldens <체인>` 으로 함께 다시 뜬다. `engine/automation/editor/flowterrain` 의 카메라가 바뀌었는지 본다.
 - 처음 확인할 것: `linux-verify` 의 TestNetTransport(epoll) · 응답 형식 복사 불가(Linux 전용 TU) · 대소문자만 다른 include · dzn 체인 `RHI.PipelineFeatureMissing`. `cmake --build --preset Android-Release` 의 Android 전용 TU. `passvisibility` · `vfxgpumeshslots` 를 `-scenario-backends=dx11 -rhi-validation` 으로 돌려 RAW → BUFFER_STRUCTURED 되읽기 복사. `load/locomotion2d` 가 8 명을 그리는지.
 - 그림을 본다: `camerashake`, 메시 모디파이어 노이즈(`engine/automation/editor/meshmodifiers`), RigIK 방향 -q(`engine/automation/editor/rigdebugpanel` · `kaykitrig`), TAA(`taalinegrid`) · 구름 기록 칸(`skyclouds`), 픽셀 마을 `walk_Down`(`pixeltown_slice`). `-gv_transientAliasing=0` 을 붙여 비교해 TAA 출력의 앨리어싱 제외를 지울지 정한다.
@@ -140,5 +125,4 @@
 - 계정 · 비용: 영수증 · 푸시 · 외부 로그인 계정 · 키, 인코더 라이선스, 공유 DDC 머신, 원본 Git LFS(S1)와 이력 다시 쓰기, 원본 별도 저장소, 외부 CI 러너, 온라인 서버 호스팅.
 - 확률 상품의 연령 검사: 연령 기록이 기기에만 있어 클라이언트에서만 한다. 서버가 거절하려면 연령 정보를 서버에 모아야 한다(개인정보) — 모을지 정해 주면 구현한다.
 - 캐시 상점의 실제 결제 연동: 구현 전에 사용자에게 묻는다(지금은 개발 다리 "dev").
-- 한 줄짜리 파일을 없앤다(사용자 지시 2026-12-26): 공유 머티리얼만 가리키는 슬롯 파일 168 개는 슬롯 표를 모델 쪽 한 곳에 두어 없애고(손 데이터의 슬롯 주소가 지문 변경에 깨지지 않게), 내용이 겹치는 `.partfit.xml` 21 개는 캐릭터 묶음마다 하나로 모은다.
-- `Scripts` 는 파일 하나에 명령 · 규칙 하나를 두는 제약을 없애고 주제별 파일로 모은다(사용자 지시 2026-12-26, 설계 `LT-wt/notes/session-20261225b/reports/plan_scripts.md` 의 278 개를 다시 잡는다). 스크립트만 읽는 데이터(`Config/Lint/`, `Config/Verify/`, `LayerGrid.toml`, `FormatSnapshot.json` 가운데 C++ · CMake 가 읽지 않는 것)는 `Scripts/` 아래로 옮긴다. 함께 린트 · 훅 시간을 재고 줄인다(사용자 지시 2026-12-26): 병합 커밋에서 `comment-refs` 4.5 초 · `python-style` 4 초, 규칙 예산 50 ms. 훅 호출은 최솟값 139 ms · p95 701 ms(예산 50 ms).
+- `Scripts` 개편(사용자 지시 2026-12-25 · 26, 설계 `LT-wt/notes/session-20261225b/reports/plan_scripts2.md`: 파이썬 338 → 158 개, 파일 하나에 명령 · 규칙 하나 제약을 없애고 주제별 파일 · 공용 함수, 폴더 차례 하나, 스크립트만 읽는 데이터는 `Scripts/` 아래). 1 단계(옮김 · 데이터 · common)는 `w-scripts` 에서 작업 중 → 2 단계 generators/environment_setup/assets/packaging · lint/source_edit · verify · network_sessions 를 나란히 합친다. 2 단계에서는 테스트를 코드와 1:1 로 두지 않고 주제별 700 줄 안팎으로 모으고(66 → 25 안팎), 사본 · 죽은 코드를 지워 줄 수부터 줄인다. 함께 린트 · 훅 시간을 재고 줄인다(규칙 예산 50 ms).

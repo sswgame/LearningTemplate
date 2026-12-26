@@ -22,6 +22,8 @@
     "_formatFolders": {
         ".input.xml": "input",
         ".law.xml": "definitions",
+        ".dispatch.xml": "definitions",
+        ".population.xml": "definitions",
         ".raid.xml": "definitions",
         ".beasthunt.xml": "definitions",
         ".ruintrial.xml": "definitions",
@@ -44,6 +46,8 @@
         ".retarget.xml": "rigs",
         ".sockets.xml": "rigs",
         ".mirrornames.xml": "rigs",
+        ".mirrortable.xml": "rigs",
+        ".bonelod.xml": "rigs",
         ".animgraph.xml": "animation",
         ".animset.xml": "animation",
         ".pairedanim.xml": "animation",
@@ -98,7 +102,7 @@
         ".renderfeature.xml": "render",
         ".pipelinebase.xml": "render",
         ".blendpresets.xml": "render",
-        ".minigame.xml": "minigames",
+        ".minigames.xml": "definitions",
         ".areas.xml": "definitions",
         ".worldmap.xml": "definitions",
         ".dungeons.xml": "definitions",
@@ -198,7 +202,7 @@
         "panels": "편집기 패널 배치"
     },
     "_importFolders": {
-        "models": "모델 임포트 산출물(.mesh · 옆 폴더)과 손으로 쓰는 스켈레톤 곁 파일(.bonelod.xml · .mirrortable.xml)",
+        "models": "모델 임포트 산출물(.mesh · 옆 폴더). 클립 · 머티리얼 · 스켈레톤은 제 형식 폴더에 있다",
         "textures": "텍스처 임포트 산출물",
         "outfit_atlases": "의상 아틀라스 산출물",
         "voice": "음성 원본과 그 입모양 산출물(.visemes.xml)"
@@ -215,7 +219,7 @@
         "layers": "겹침 층 — 안의 경로가 덮는 도메인 경로를 흉내 낸다"
     },
     "_layout": {
-        "_comment": "형식 폴더 안의 모양(lint assets 의 structure). _mixedFolders: 파일과 하위 폴더를 섞어도 되는 형식 폴더와 까닭. _packFolders: common 도메인에서 `<배포처>/<팩>/` 두 단을 꼭 쓰는 폴더. _vendors: 원본 배포처 — `<배포처>_<팩>` 처럼 붙인 폴더를 막는다. _testFolders: 배포 도메인에 두지 않는 시험 자료 폴더 이름(dev/<도메인>/ 으로). _topics: 개발 전용 맵 · 시나리오의 주제 폴더. _gameFolders: 미니게임 묶음(minigames/ 의 폴더)이 아닌 game 폴더와 까닭. _scenarioGroups: 묶음 · 주제가 아닌 automation/ 폴더와 까닭.",
+        "_comment": "형식 폴더 안의 모양(lint assets 의 structure). _mixedFolders: 파일과 하위 폴더를 섞어도 되는 형식 폴더와 까닭. _packFolders: common 도메인에서 `<배포처>/<팩>/` 두 단을 꼭 쓰는 폴더. _vendors: 원본 배포처 — `<배포처>_<팩>` 처럼 붙인 폴더를 막는다. _testFolders: 배포 도메인에 두지 않는 시험 자료 폴더 이름(dev/<도메인>/ 으로). _retiredFolders: 없앤 폴더 이름과 까닭(산출물 경로도 본다). _topics: 개발 전용 맵 · 시나리오의 주제 폴더. _gameFolders: 미니게임 묶음(*.minigames.xml 의 맵이 든 maps/ 폴더)이 아닌 game 폴더와 까닭. _scenarioGroups: 묶음 · 주제가 아닌 automation/ 폴더와 까닭.",
         "_mixedFolders": {
             "automation": "시나리오 묶음 — 곁에 제 시험 자료 폴더와 이어 도는 sequence/ 를 둔다",
             "localization": "언어 파일과 plugins/ · po/ · tm/ — 현지화 도구가 정한 배치"
@@ -223,6 +227,10 @@
         "_packFolders": [ "sounds", "music" ],
         "_vendors": [ "artisticdude", "bart", "bretbernhoft", "h3r2tic", "hael_db", "independent_nu", "kaykit", "kenney", "poly_pizza", "polyhaven", "quaternius", "rubber_duck", "sprite_fusion", "star_ninjas", "usc_optical" ],
         "_testFolders": [ "sample", "samples", "test", "tests" ],
+        "_retiredFolders": {
+            "imported": "임포트 결과는 모델마다 `<형식 폴더>/<모델 경로>/` 에 둔다(AssetIdentity.json 의 _listFormatFolder)",
+            "extracted": "모델이 꺼낸 이미지는 그 모델의 텍스처 폴더 `textures/<모델 경로>/` 에 둔다"
+        },
         "_topics": [ "avatar", "cutscene", "effects", "gameplay", "interface", "lighting", "motion", "outdoor", "rendering", "simulation", "surface", "world" ],
         "_gameFolders": {
             "ground": "여러 미니게임이 쓰는 바닥 머티리얼",

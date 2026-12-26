@@ -49,7 +49,7 @@ namespace sw::editor
         vector<int32> listMove;
         collectChildren( getDocument().getParsed().getRootIndex(), Internal::kMoveElement, listMove );
         // 로더는 `<Move>` 를 문서 순서로 모두 넣는다(하나라도 틀리면 카탈로그 전체가 실패한다) — 번호로 짝짓는다. 수가 다르면 짝을 믿을 수 없어 행을 비운다.
-        if ( listMove.size() != _catalog.getCount() )
+        if ( matchRuntimeCount( listMove.size(), _catalog.getCount() ) == false )
             return;
         _listMove.reserve( listMove.size() );
         for ( size_t index = 0; index < listMove.size(); ++index )
@@ -59,7 +59,7 @@ namespace sw::editor
             collectChildren( elements._move, Internal::kHitboxElement, elements._listHitbox );
             collectChildren( elements._move, Internal::kCancelElement, elements._listCancel );
             const MoveFrameData& move     = _catalog.getAt( index );
-            const bool           bMatched = elements._listHitbox.size() == move._listHitbox.size() && elements._listCancel.size() == move._listCancel.size();
+            const bool           bMatched = matchRuntimeCount( elements._listHitbox.size(), move._listHitbox.size() ) && matchRuntimeCount( elements._listCancel.size(), move._listCancel.size() );
             if ( bMatched == false )
             {
                 _listMove.clear();

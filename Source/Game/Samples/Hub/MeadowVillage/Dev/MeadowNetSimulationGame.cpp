@@ -1,6 +1,6 @@
 /**
  * @file MeadowNetSimulationGame.cpp
- * @brief 초원 마을 미니게임(`minigames/meadow_village`)의 맵을 한 프로세스 가상 서버(`NetSimulationHarness`, 에디터 Multiplayer 창의 In process 탭)에서 돌리는 `INetSimulationGame` 입니다 — 하우징 서버 권위 배치를 둘 이상의 월드로 본다.
+ * @brief 초원 마을 미니게임(`maps/meadow_village`)의 맵을 한 프로세스 가상 서버(`NetSimulationHarness`, 에디터 Multiplayer 창의 In process 탭)에서 돌리는 `INetSimulationGame` 입니다 — 하우징 서버 권위 배치를 둘 이상의 월드로 본다.
  * @details 월드마다 마을 씬(미니게임 `meadowvillage` 의 맵)을 그 월드의 씬에 풀어 넣는다. 씬의 하우징 부지와 `HousingNetSessionComponent` 는 월드의 넷 링크로
  *          역할을 받으므로 서버 월드는 판정 · 방송하고 클라이언트 월드는 요청을 보낸다(자동 플레이의 집 디렉터가 짓는다). 늦게 붙은 클라이언트 월드도 같은 길로 서고
  *          다음 서버 틱에 부지 상태를 받는다. 이 게임의 세션은 가진 메시지가 없다 — 복제는 하우징 키트의 처리기가 넷 링크의 라우터에 직접 단다.
@@ -30,7 +30,7 @@ namespace sw
     {
     public:
         static constexpr const utf8* kName         = "MeadowVillage: housing"; ///< `NetSimulationGameRegistry` 에 등록하는 이름
-        static constexpr const utf8* kMinigame     = "meadowvillage";          ///< 맵을 가진 미니게임(`minigames/meadow_village/meadow_village.minigame.xml`)
+        static constexpr const utf8* kMinigame     = "meadowvillage";          ///< 맵을 가진 미니게임(`hub.minigames.xml`)
         static constexpr float32     kViewTargetX  = 4.0f;                     ///< 밭과 집 부지 사이(m)
         static constexpr float32     kViewTargetZ  = -2.0f;                    ///< 집 부지(z -7 ~ -1)와 밭(z 0 ~ 2) 사이(m)
         static constexpr float32     kViewDistance = 24.0f;
@@ -149,7 +149,7 @@ namespace sw
         };
 
         /** @brief 게임 모듈이 로드된 동안 이 게임을 한 프로세스 재생의 게임 목록에 올립니다(만드는 함수가 이 모듈의 코드라 모듈이 내려가기 전에 빠진다). */
-        const NetSimulationGameRegistrar s_meadowNetSimulationRegistrar{ MeadowNetSimulationGame::kName, &MeadowNetSimulationGame::create, kMeadowFraming };
+        const NetSimulationGameAutoRegister s_meadowNetSimulationAutoRegister{ MeadowNetSimulationGame::kName, &MeadowNetSimulationGame::create, kMeadowFraming };
     } // namespace
 
     unique_ptr<INetSimulationSession> MeadowNetSimulationGame::createSession( NetSimulationWorld& world )

@@ -40,7 +40,7 @@ namespace sw
         if ( mesh.isDynamic() )
             return RHISubmitResult::Accepted; // 동적 메시의 구간은 스냅샷의 벌로 채운다(`uploadDynamicVertices`)
         const uint32          count                = mesh.getDrawVertexCount();
-        const uint32          attributeStride      = constant::render::getMeshAttributeStride( _format );
+        const uint32          attributeStride      = constant::render::MeshVertexTable::getMeshAttributeStride( _format );
         const uint64          destinationPosition  = static_cast<uint64>( firstVertex ) * constant::render::kMeshPositionStride;
         const uint64          destinationAttribute = RHIMeshVertexStreams::computeAttributeOffset( vertexCapacity ) + static_cast<uint64>( firstVertex ) * attributeStride;
         const MeshRenderData& proxy                = mesh.getRenderData();
@@ -227,7 +227,7 @@ namespace sw
         // 새 버퍼는 아무 프레임도 읽지 않는다 — 구간 풀이 대기 중인 반납까지 버리고 살아 있는 메시를 앞에서부터 잇는다. 할당기 번호는 구간 번호와 같다.
         const uint32 arrMinimum[SpanPolicy::kAllocatorCount] = { kMinPoolVertices, kIndicesPerVertex * kMinPoolVertices };
         const uint32 arrMaximum[SpanPolicy::kAllocatorCount] = { maxVertexCount, kIndicesPerVertex * maxVertexCount };
-        const uint32 attributeStride                         = constant::render::getMeshAttributeStride( _format );
+        const uint32 attributeStride                         = constant::render::MeshVertexTable::getMeshAttributeStride( _format );
         uint32       capacity                                = 0;
         uint32       indexCapacity                           = 0;
         uint32       newAttribute                            = 0;
@@ -317,7 +317,7 @@ namespace sw
                 continue;
             const uint32 count           = static_cast<uint32>( dynamicMesh._pVertices->_listVertex.size() );
             const uint32 base            = entry._arrBase[kVertexSpan];
-            const uint32 attributeStride = constant::render::getMeshAttributeStride( _format );
+            const uint32 attributeStride = constant::render::MeshVertexTable::getMeshAttributeStride( _format );
             SW_ASSERT( count == entry._arrCount[kVertexSpan] ); // `Mesh::setDynamicVertices` 가 수를 지킨다
             _listScratchByte.resize( RHIMeshVertexStreams::computeBufferBytes( _format, count ) );
             RHIMeshVertexStreams::write( _format, dynamicMesh._pVertices->_listVertex.data(), count, 0, count, _listScratchByte.data() );

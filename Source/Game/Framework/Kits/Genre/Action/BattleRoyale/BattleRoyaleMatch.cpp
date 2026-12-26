@@ -29,7 +29,7 @@ namespace sw
             static void creditHostile( BattleRoyaleMatch& match, optional<int32> instigator, int32 victimTeam, int32 BattleRoyalePlayer::* pCounter )
             {
                 BattleRoyalePlayer* pInstigator = instigator.has_value() ? match.findPlayerMutable( *instigator ) : nullptr;
-                if ( pInstigator != nullptr && isHostileTeam( pInstigator->_team, victimTeam ) )
+                if ( pInstigator != nullptr && TeamAttitudeInfo::isHostileTeam( pInstigator->_team, victimTeam ) )
                     ++( pInstigator->*pCounter );
             }
         };
@@ -148,7 +148,7 @@ namespace sw
         BattleRoyalePlayer&   target     = _listPlayer[static_cast<size_t>( victim )];
         if ( target.isDead() )
             return 0.0f;
-        const bool bFriendlyFire = VectorUtil::isValidIndex( _listPlayer, attacker ) && attacker != victim && isFriendlyTeam( _listPlayer[static_cast<size_t>( attacker )]._team, target._team );
+        const bool bFriendlyFire = VectorUtil::isValidIndex( _listPlayer, attacker ) && attacker != victim && TeamAttitudeInfo::isFriendlyTeam( _listPlayer[static_cast<size_t>( attacker )]._team, target._team );
         if ( bFriendlyFire )
             return 0.0f;
 
@@ -179,7 +179,7 @@ namespace sw
             return false;
         BattleRoyalePlayer& helper = _listPlayer[static_cast<size_t>( reviver )];
         BattleRoyalePlayer& downed = _listPlayer[static_cast<size_t>( target )];
-        const bool          bValid = isFriendlyTeam( helper._team, downed._team ) && helper.isAlive() && downed.isDowned() && helper._revivingTarget < 0;
+        const bool          bValid = TeamAttitudeInfo::isFriendlyTeam( helper._team, downed._team ) && helper.isAlive() && downed.isDowned() && helper._revivingTarget < 0;
         if ( bValid == false || downed._revive.join( static_cast<uint32>( reviver ) ) == false )
             return false;
         helper._revivingTarget = target;

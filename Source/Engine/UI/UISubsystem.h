@@ -138,7 +138,7 @@ namespace sw
         void completePaint();
 
         // --- 화면 스택 ---------------------------------------------------------------
-        /** @brief 화면을 해당 레이어의 맨 위에 올립니다. 활성 화면이 바뀌면 포커스를 옮깁니다(탐색 방식이면 기본 포커스). */
+        /** @brief 화면을 해당 레이어의 맨 위에 올립니다. 활성 화면이 바뀌면 포커스를 옮깁니다(탐색 방식이면 기본 포커스 — 가상 목록의 줄처럼 배치에서 생기는 위젯은 첫 배치 뒤에). */
         UIScreenHandle pushScreen( unique_ptr<UIScreen> screen );
         /** @brief 화면을 찾습니다. 없거나 이미 지웠으면 nullptr 입니다(닫는 중인 화면은 찾을 수 있습니다). */
         UIScreen* findScreen( UIScreenHandle handle ) const;

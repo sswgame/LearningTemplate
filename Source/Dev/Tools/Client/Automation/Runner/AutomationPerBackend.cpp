@@ -219,7 +219,7 @@ namespace sw
                 return pLabel != nullptr ? pLabel : "crashed"; // 표(ProcessExitCodes.json)에 없는 코드는 프로세스가 죽은 것이다
             }
 
-            static bool isSkip( int32 exitCode ) { return exitCode == getAutomationExitStatus( AutomationResult::Skipped ) || exitCode == kRHIUnusableHereExitCode; }
+            static bool isSkip( int32 exitCode ) { return exitCode == AutomationExitCodeUtil::getExitStatus( AutomationResult::Skipped ) || exitCode == kRHIUnusableHereExitCode; }
 
             /** @brief 두 기록의 이름(프레임 · 감시 값)이 같은지입니다. */
             static bool isSameRecordName( const AutomationRecord& lhs, const AutomationRecord& rhs ) { return lhs._frame == rhs._frame && lhs._watch == rhs._watch; }
@@ -584,11 +584,11 @@ namespace sw
     string AutomationPerBackend::makeResultLine( int32 exitCode, uint32 stageCount, uint32 failedCount, uint32 notRunCount )
     {
         using Internal          = AutomationPerBackendInternal;
-        const utf8* const pName = exitCode == 0                                                      ? "PASSED"
-                                : Internal::isSkip( exitCode )                                       ? "SKIPPED"
-                                : exitCode == getAutomationExitStatus( AutomationResult::TimedOut )  ? "TIMEOUT"
-                                : exitCode == getAutomationExitStatus( AutomationResult::LoadError ) ? "LOAD_ERROR"
-                                                                                                     : "FAILED";
+        const utf8* const pName = exitCode == 0                                                                    ? "PASSED"
+                                : Internal::isSkip( exitCode )                                                     ? "SKIPPED"
+                                : exitCode == AutomationExitCodeUtil::getExitStatus( AutomationResult::TimedOut )  ? "TIMEOUT"
+                                : exitCode == AutomationExitCodeUtil::getExitStatus( AutomationResult::LoadError ) ? "LOAD_ERROR"
+                                                                                                                   : "FAILED";
 
         utf8 arrBuffer[constant::buffer::kMax256];
         test::TestResultLine::format( arrBuffer, constant::buffer::kMax256, test::TestResultKind::Scenario, pName, {
@@ -602,7 +602,7 @@ namespace sw
     AbsolutePath AutomationPerBackend::insertBackendSuffix( const AbsolutePath& path, string_view backend )
     {
         StringBuilder<constant::buffer::kMax128> suffixBuilder;
-        suffixBuilder.appendFormat( ".%#%#", backend, PathText::getExtension( path.str() ) );
+        suffixBuilder.appendFormat( ".%#%#", backend, PathUtil::getExtension( path.str() ) );
         return path.removeExtension().appendSuffix( suffixBuilder.view() );
     }
 
@@ -669,11 +669,11 @@ namespace sw
     int32 AutomationPerBackend::run( const AutomationPerBackendParams& params )
     {
         using Internal            = AutomationPerBackendInternal;
-        const string scenarioStem = getAutomationScenarioStem( params._scenarioPath ); // x.scenario.xml → x(스크립트와 같은 규칙)
+        const string scenarioStem = AutomationScenario::getScenarioStem( params._scenarioPath ); // x.scenario.xml → x(스크립트와 같은 규칙)
         // 실행마다 새 폴더다(`reserveUniquePath`) - 프로세스 id 는 Windows 가 다시 쓴다.
         StringBuilder<constant::buffer::kMax64> folderName;
         folderName.appendFormat( "per-backend-%#", Process::getCurrentProcessID() );
-        const AbsolutePath defaultFolder = FileUtil::reserveUniquePath( makeAutomationOutputFolderPath().join( scenarioStem ).join( folderName.view() ), {}, FileEntryKind::Folder );
+        const AbsolutePath defaultFolder = FileUtil::reserveUniquePath( AutomationScenario::makeOutputFolderPath().join( scenarioStem ).join( folderName.view() ), {}, FileEntryKind::Folder );
 
         // 넘겨받은 인자가 창 위치를 정했으면(손으로 돌린 실행) 그것을 따른다. 칸 간격(클라이언트 크기 + 틀 두께)은 자식 창이 스스로 정한다(`GenericWindow::createMainWindow`).
         const bool bPlacesWindow = ContainerUtil::containsIf( params._listPassThroughArgument, []( const string& argument )
@@ -698,7 +698,7 @@ namespace sw
             const string& scenarioList         = listScenario[listChild.size()];
             if ( scenarioList.empty() )
             {
-                pChild->_exitCode = getAutomationExitStatus( AutomationResult::Skipped ); // 나눈 목록이 백엔드 수보다 짧다 — 맡은 시나리오가 없다
+                pChild->_exitCode = AutomationExitCodeUtil::getExitStatus( AutomationResult::Skipped ); // 나눈 목록이 백엔드 수보다 짧다 — 맡은 시나리오가 없다
                 listChild.push_back( std::move( pChild ) );
                 continue;
             }
@@ -713,7 +713,7 @@ namespace sw
                 listStaleReport.push_back( AutomationScenarioChain::makeStageReportPath( pChild->_reportPath, stage, stageCountOfChild ) );
             }
             vector<uint8> listReportRemoved;
-            (void)engine::removePaths( listStaleReport, engine::PathRemovalKind::File, listReportRemoved );
+            (void)engine::PathRemovalUtil::removePaths( listStaleReport, engine::PathRemovalKind::File, listReportRemoved );
 
             vector<string> listArgument;
             StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", EngineDevArguments::kScenario._pSpelling, scenarioList );
@@ -764,7 +764,7 @@ namespace sw
             {
                 // 명령줄 전체는 적지 않는다 — 넘겨받은 인자에 비밀(`-gv_…` 비밀 변수 · 토큰)이 들 수 있다. 실행 파일과 백엔드면 무엇을 띄우지 못했는지 안다.
                 SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendCouldNot2", "[Scenario] per-backend: could not launch %# for %#", params._executablePath.str(), child._backend.c_str() );
-                child._exitCode = getAutomationExitStatus( AutomationResult::Failed ); // 띄우지 못한 자식은 결과가 실패다(숫자 -1 로 남겨 뒤에서 다시 바꾸지 않는다)
+                child._exitCode = AutomationExitCodeUtil::getExitStatus( AutomationResult::Failed ); // 띄우지 못한 자식은 결과가 실패다(숫자 -1 로 남겨 뒤에서 다시 바꾸지 않는다)
                 return;
             }
             SW_LOG_INFO_ID( "ScenarioPerBackend.PerBackendStartedLog", "[Scenario] per-backend: %# started (log %#)", child._backend.c_str(), child._logPath.c_str() );
@@ -797,7 +797,7 @@ namespace sw
                         where = toString( dump.error() );
                 }
                 // POSIX 는 덤프 요청(SIGABRT)으로 이미 끝났을 수 있다 — 그때는 죽일 것이 없다
-                const bool bTaken = child._process.isRunning() == false || child._process.terminate( getAutomationExitStatus( AutomationResult::TimedOut ) );
+                const bool bTaken = child._process.isRunning() == false || child._process.terminate( AutomationExitCodeUtil::getExitStatus( AutomationResult::TimedOut ) );
                 SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendDidNot", "[Scenario] per-backend: %# %# - %# (dump: %#)", child._backend.c_str(),
                                  child._killDeadline.isExpired() ? "did not finish within the process limit" : "logged nothing for the stall limit (stopped)",
                                  bTaken ? "killed" : "could not be killed", where.c_str() );
@@ -811,10 +811,10 @@ namespace sw
             {
                 // 기다리지 못한 자식은 결과를 모른다 — 통과로 세지 않고 실패로 적는다(까닭은 이 줄).
                 SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendWaitFailed", "[Scenario] per-backend: %# could not be waited for: %#", child._backend.c_str(), waited.error() );
-                child._exitCode = getAutomationExitStatus( AutomationResult::Failed );
+                child._exitCode = AutomationExitCodeUtil::getExitStatus( AutomationResult::Failed );
             }
             if ( bOverdue )
-                child._exitCode = getAutomationExitStatus( AutomationResult::TimedOut ); // POSIX 는 종료 코드를 줄 수 없다(128 + SIGKILL) — 결과는 시간 초과다
+                child._exitCode = AutomationExitCodeUtil::getExitStatus( AutomationResult::TimedOut ); // POSIX 는 종료 코드를 줄 수 없다(128 + SIGKILL) — 결과는 시간 초과다
             child._finishedAtUnixMs = WallClock::nowUnixMilliseconds().count();
             child._flushThread.join();
             child._bLaunched = false;
@@ -889,10 +889,10 @@ namespace sw
             SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendRecordMismatch", "[Scenario] per-backend: record mismatch - %#", mismatch.c_str() );
         }
         if ( listRecordMismatch.empty() == false && firstFailure == 0 )
-            firstFailure = getAutomationExitStatus( AutomationResult::Failed );
+            firstFailure = AutomationExitCodeUtil::getExitStatus( AutomationResult::Failed );
 
         const int32 exitCode = firstFailure != 0 ? firstFailure : bAnyPassed ? 0
-                                                                             : getAutomationExitStatus( AutomationResult::Skipped );
+                                                                             : AutomationExitCodeUtil::getExitStatus( AutomationResult::Skipped );
         // 부모 요약 — 진 단계를 (단계 · 종류 · 까닭)으로 접어 백엔드를 붙인다. 자식의 판정 값(보고의 `failure`)을 읽을 뿐 로그 문구를 읽지 않는다.
         const Internal::FailureSummary summary         = Internal::collectStageFailures( listChildReport, listChild );
         const vector<string>           listFailureLine = foldFailures( summary._listStageFailure );

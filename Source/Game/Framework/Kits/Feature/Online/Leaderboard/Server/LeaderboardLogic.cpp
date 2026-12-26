@@ -239,33 +239,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 시즌 보드의 시즌 목록 규칙을 검사합니다. id 는 1 이상이고 유일해야 하며, 시작이 끝보다 앞서야 합니다. 보상 구간은 1 ≤ from ≤ to 이고 자산, 수량, 우편 제목이 있어야 합니다. */
-            static bool isEverySeasonValid( const LeaderboardDef& definition )
-            {
-                if ( definition._reset != LeaderboardResetPeriod::Season )
-                    return definition._listSeason.empty();
-                for ( size_t seasonIndex = 0; seasonIndex < definition._listSeason.size(); ++seasonIndex )
-                {
-                    const LeaderboardSeason& season     = definition._listSeason[seasonIndex];
-                    const bool               bValidSpan = 0 <= season._start.count() && season._start < season._end;
-                    if ( season._seasonID == 0 || bValidSpan == false )
-                        return false;
-                    for ( size_t otherIndex = 0; otherIndex < seasonIndex; ++otherIndex )
-                    {
-                        if ( definition._listSeason[otherIndex]._seasonID == season._seasonID )
-                            return false;
-                    }
-                    for ( const LeaderboardRewardTier& tier : season._listRewardTier )
-                    {
-                        const bool bTierOk = 1 <= tier._rankFrom && tier._rankFrom <= tier._rankTo && tier._amount > 0 && tier._assetID.isEmpty() == false &&
-                                             tier._mailTitleKey.empty() == false;
-                        if ( bTierOk == false )
-                            return false;
-                    }
-                }
-                return true;
-            }
-
             /** @brief 보상 우편 하나를 트랜잭션에 붙입니다. 재원을 발행하며 30일 보관하고 만료되면 첨부가 사라집니다. */
             static LedgerResult stageRewardMail( IServiceStoreConnection& connection, ServiceTransaction& inoutTransaction, AccountID accountID, const LedgerAssetID& assetID,
                                                  int64 amount, string_view titleKey, string_view senderName, string idempotencyKey, UnixMilliseconds now )
@@ -929,27 +902,12 @@ namespace sw
 
     bool LeaderboardLogic::registerBoard( const LeaderboardDef& definition )
     {
+        const string ruleError = definition.describeRuleErrors();
         // 보드 id 규칙(`[0-9a-z_]`)은 키 칸 글자(`ServiceKeySegment`) 안이다. 여기서 한 번 만들어 두면 키를 만드는 곳마다 실패 분기가 없다.
-        const optional<ServiceKeySegment> keyID  = ServiceKeySegment::tryMake( definition._boardID );
-        const bool                        bValid = keyID.has_value() && LeaderboardNameRule::isValidID( definition._boardID ) &&
-                                                   ( definition._sourceStat.empty() || LeaderboardNameRule::isValidID( definition._sourceStat ) ) &&
-                                                   definition._order < LeaderboardSortOrder::Count && definition._update < LeaderboardScoreUpdateMode::Count && definition._reset < LeaderboardResetPeriod::Count;
-        // 통계에 연결된 보드는 통계의 누적값을 받는다 — Sum 이면 누적값을 또 더해 부풀린다.
-        const bool bSourceOk = definition._sourceStat.empty() || definition._update != LeaderboardScoreUpdateMode::Sum;
-        // 클라이언트 제출 보드는 위조를 감수하는 기록용이다 — 시즌 보상(발행)이 붙으면 위조한 순위가 화폐를 만든다.
-        bool bRewardOk = true;
-        for ( const LeaderboardSeason& season : definition._listSeason )
+        const optional<ServiceKeySegment> keyID = ServiceKeySegment::tryMake( definition._boardID );
+        if ( ruleError.empty() == false || keyID.has_value() == false )
         {
-            bRewardOk = bRewardOk && ( definition._bClientSubmit == false || season._listRewardTier.empty() );
-        }
-        const bool bDefinitionOk = bValid && bSourceOk && bRewardOk && LeaderboardLogicInternal::isEverySeasonValid( definition );
-        if ( bDefinitionOk == false )
-        {
-            if ( bRewardOk == false )
-            {
-                SW_LOG_ERROR_ID( "LeaderboardLogic.ClientSubmitBoardHasReward", "Leaderboard '%#' takes client-submitted scores and cannot pay season rewards - remove ClientSubmit or the Reward tiers",
-                                 definition._boardID.c_str() );
-            }
+            SW_LOG_ERROR_ID( "LeaderboardLogic.BoardRefused", "순위표 '%#' 를 등록하지 않습니다: %#", definition._boardID, ruleError );
             return false;
         }
         LeaderboardBoard board;
@@ -977,10 +935,12 @@ namespace sw
 
     bool LeaderboardLogic::registerAchievement( const OnlineAchievementDef& definition )
     {
-        const bool bRewardOk = definition._rewardAssetID.isEmpty() || ( definition._rewardAmount > 0 && definition._mailTitleKey.empty() == false );
-        const bool bValid    = LeaderboardNameRule::isValidID( definition._achievementID ) && LeaderboardNameRule::isValidID( definition._statName ) && bRewardOk;
-        if ( bValid == false )
+        const string ruleError = definition.describeRuleErrors();
+        if ( ruleError.empty() == false )
+        {
+            SW_LOG_ERROR_ID( "LeaderboardLogic.AchievementRefused", "업적 '%#' 를 등록하지 않습니다: %#", definition._achievementID, ruleError );
             return false;
+        }
         return _achievementCatalog.replace( definition ) || _achievementCatalog.tryAdd( definition ).has_value();
     }
 

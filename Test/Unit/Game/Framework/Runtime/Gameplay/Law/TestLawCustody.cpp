@@ -103,6 +103,20 @@ SW_TEST_CASE( LawCustodyTest, OnlySentLawmenWatch )
     listWitness[1]._bLawman = SW_FALSE;
     law.updateSeenByLaw( region, float3{}, listWitness, AlwaysSight{} );
     SW_EXPECT_FALSE( law.isSeenByLaw( region ) ); // 시민은 쫓지 않는다
+
+    // 번호가 앞선 순찰이 멀리 있어도, 가까이 온 보안관이 보면 법이 본 것이다
+    const LawPerceptionSight sight{ AIPerceptionSettings{}, nullptr };
+    listWitness[0]._id       = 1;
+    listWitness[0]._bLawman  = SW_TRUE;
+    listWitness[0]._position = float3{ 100.0f, 0.0f, 0.0f };
+    listWitness[1]._id       = 2;
+    listWitness[1]._bLawman  = SW_TRUE;
+    listWitness[1]._position = float3{ 0.0f, 0.0f, -5.0f };
+    law.updateSeenByLaw( region, float3{}, listWitness, sight );
+    SW_EXPECT_TRUE( law.isSeenByLaw( region ) );
+    listWitness[1]._forward = float3{ 0.0f, 0.0f, -1.0f };
+    law.updateSeenByLaw( region, float3{}, listWitness, sight );
+    SW_EXPECT_FALSE( law.isSeenByLaw( region ) );
 }
 
 SW_TEST_CASE( LawCustodyTest, IndefiniteCaptivity )

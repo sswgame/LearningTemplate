@@ -16,32 +16,6 @@ namespace sw::constant::reflection
     inline constexpr const utf8* kDefaultCategory = "General";
     /** @brief C++ 스코프 구분자입니다. */
     inline constexpr const utf8* kScopeDelimiter = "::";
-    /**
-     * @brief FQN(`sw::EState::Idle`)의 마지막 범위 이름(`Idle`)입니다. 구분자가 없거나 끝에 있으면 그대로 돌려줍니다.
-     * @details 레지스트리의 잎 이름 찾기와 ReflectionParser(`TypeSpelling::getScopeLeaf`)가 이 규칙 하나를 쓴다. 파서가 링크 없이 읽게 헤더의 constexpr 로 둔다.
-     */
-    [[nodiscard]] constexpr string_view getScopeLeaf( const string_view fqn ) noexcept
-    {
-        const size_t last = fqn.rfind( kScopeDelimiter );
-        return ( last != string_view::npos && last + 2 < fqn.size() ) ? fqn.substr( last + 2 ) : fqn;
-    }
-    /**
-     * @brief 칸 이름 @p name 의 직렬화 키(XML 속성 · JSON 키)입니다. 직접 적은 이름(`PROPERTY( Name = "bSrgb" )`)은 그대로 두고, C++ 칸 이름(`_` 로 시작)은 `_` 를 떼며 불리언 `_b<X>` 는 `x` 입니다.
-     * @details `_` 로 시작하는 바깥 키(유니티 `_Color`)는 `PROPERTY( ExternalKey = "_Color" )` 로 적고, 그 칸은 이 규칙을 거치지 않는다(`PropertyInfo::_bExternalKey`).
-     *          런타임 XML 읽기(`XMLFields`)와 생성기의 속성 이름 목록이 이 규칙 하나를 쓴다.
-     */
-    [[nodiscard]] inline string makePropertyAttributeName( string_view name )
-    {
-        if ( name.empty() || name.front() != '_' )
-            return string( name );
-        name.remove_prefix( 1 );
-        const bool bBooleanPrefix = name.size() > 1 && name[0] == 'b' && CharUtil::isUpper( name[1] );
-        if ( bBooleanPrefix == false )
-            return string( name );
-        string attribute( name.substr( 1 ) );
-        attribute[0] = CharUtil::toLower( attribute[0] );
-        return attribute;
-    }
     /** @brief 열거형 기본 폴백 이름입니다. */
     inline constexpr const utf8* kNone = "None";
     /** @brief 플래그 결합 구분자입니다. */
@@ -85,6 +59,38 @@ namespace sw::constant::reflection
 
 namespace sw
 {
+    /** @brief 반사 이름을 자르고 데이터 속성 이름으로 바꿉니다. */
+    struct ReflectionNameUtil
+    {
+        /**
+         * @brief FQN(`sw::EState::Idle`)의 마지막 범위 이름(`Idle`)입니다. 구분자가 없거나 끝에 있으면 그대로 돌려줍니다.
+         * @details 레지스트리의 잎 이름 찾기와 ReflectionParser(`TypeSpelling::getScopeLeaf`)가 이 규칙 하나를 쓴다. 파서가 링크 없이 읽게 헤더의 constexpr 로 둔다.
+         */
+        [[nodiscard]] static constexpr string_view getScopeLeaf( const string_view fqn ) noexcept
+        {
+            const size_t last = fqn.rfind( constant::reflection::kScopeDelimiter );
+            return ( last != string_view::npos && last + 2 < fqn.size() ) ? fqn.substr( last + 2 ) : fqn;
+        }
+
+        /**
+         * @brief 칸 이름 @p name 의 직렬화 키(XML 속성 · JSON 키)입니다. 직접 적은 이름(`PROPERTY( Name = "bSrgb" )`)은 그대로 두고, C++ 칸 이름(`_` 로 시작)은 `_` 를 떼며 불리언 `_b<X>` 는 `x` 입니다.
+         * @details `_` 로 시작하는 바깥 키(유니티 `_Color`)는 `PROPERTY( ExternalKey = "_Color" )` 로 적고, 그 칸은 이 규칙을 거치지 않는다(`PropertyInfo::_bExternalKey`).
+         *          런타임 XML 읽기(`XMLFields`)와 생성기의 속성 이름 목록이 이 규칙 하나를 쓴다.
+         */
+        [[nodiscard]] static string makePropertyAttributeName( string_view name )
+        {
+            if ( name.empty() || name.front() != '_' )
+                return string( name );
+            name.remove_prefix( 1 );
+            const bool bBooleanPrefix = name.size() > 1 && name[0] == 'b' && CharUtil::isUpper( name[1] );
+            if ( bBooleanPrefix == false )
+                return string( name );
+            string attribute( name.substr( 1 ) );
+            attribute[0] = CharUtil::toLower( attribute[0] );
+            return attribute;
+        }
+    };
+
     /// @brief 컨테이너 종류입니다. 목록은 PredefinedContainerKind.xxx 에 있습니다.
     enum class ContainerKind : uint8
     {

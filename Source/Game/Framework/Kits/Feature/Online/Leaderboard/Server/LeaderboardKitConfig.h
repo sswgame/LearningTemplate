@@ -10,7 +10,7 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 
-#include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardCatalog.h"
+#include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardCatalog.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

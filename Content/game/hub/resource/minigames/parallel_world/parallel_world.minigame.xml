@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-  평행세계 · 포털 미니게임 — Parallel 키트. 과거(x 0)와 현재(x 100) 두 벌을 E 로 오간다. 과거의 발전기를 끄면 현재의 문이 사라지고, 과거의 상자를 옮기면 현재의 상자가 따라온다.
-  포털 총(발사 · 조준)으로 벽에 한 쌍을 낸다. 시나리오 automation/parallel_world 는 gv_firstMinigame 로 들어간다.
--->
-<Minigame name="parallelworld" map="guid:7a1c4e9b2d5f4a86b3c0e1f2a4d6b8c1" entry="SceneSwitch" portalSlot="60" saveAllowed="false" inputContexts="Movement,Traversal,Interaction,Look,Shooter"/>

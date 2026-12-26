@@ -21,7 +21,7 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 
 namespace sw
 {
@@ -254,7 +254,7 @@ namespace sw
             return;
         }
         TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
-        TaskHandle     handle      = taskManager.emplaceTask( "AudioClipDecode", SW_DELEGATE_METHOD( TaskArgsDelegate, &AudioClipCache::decodeClipTask, this ), MakeTaskArgs( string( path.view() ) ) );
+        TaskHandle     handle      = taskManager.emplaceTask( "AudioClipDecode", SW_DELEGATE_METHOD( TaskArgsDelegate, &AudioClipCache::decodeClipTask, this ), TaskArgs::make( string( path.view() ) ) );
         // 에셋 로드 단계에 넣는다(제출 전) — 프레임 경계의 에셋 대기(`finishPendingAssetJobs`)가 오디오 디코드도 기다리고, 소멸자도 같은 단계를 기다린다.
         // 예전에는 자기 단계를 따로 써서 결정적 실행에서 소리 도착이 디스크 · 워커 속도에 달렸다.
         engine::getSubsystem<AssetManager>().addLoadTask( handle );
@@ -270,7 +270,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         for ( const auto& entry : _mapPathToEntry )
         {
-            const bool bSamePath = entry._value._status == AsyncLoadState::Ready && PathText::isSameAssetID( entry._key.view(), path );
+            const bool bSamePath = entry._value._status == AsyncLoadState::Ready && PathUtil::isSameAssetID( entry._key.view(), path );
             if ( bSamePath )
             {
                 outPath = entry._key;

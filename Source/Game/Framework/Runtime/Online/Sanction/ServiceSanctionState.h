@@ -37,13 +37,13 @@ namespace sw
         Count
     };
 
-    /** @brief 채널 범위이자 그 채널의 대화방 id(`channel.<번호 16진>`)의 모양입니다. 채널 채팅 금지와 대화방 제재가 같은 글이 되게 한 곳에 둡니다. */
-    struct ServiceChannelScopeShape
+    /** @brief 채널 범위이자 그 채널의 대화방 id(`channel.<번호 16진>`)의 글 형식입니다. 채널 채팅 금지와 대화방 제재가 같은 글이 되게 한 곳에 둡니다. */
+    struct ServiceChannelScopeFormat
     {
         static constexpr const utf8* kLayout = "channel.%x";
     };
-    /** @brief 서버 범위(`server.<서버 id 16진>`)의 모양입니다. */
-    struct ServiceServerScopeShape
+    /** @brief 서버 범위(`server.<서버 id 16진>`)의 글 형식입니다. */
+    struct ServiceServerScopeFormat
     {
         static constexpr const utf8* kLayout = "server.%x";
     };

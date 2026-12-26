@@ -31,6 +31,7 @@ namespace sw
     class ComponentHandle;
     class GameObjectHandle;
     class SlotHandle;
+    class TypeRegistry;
 
     /**
      * @brief 내장 타입의 표 안 자리입니다. 순서는 `ReflectBuiltins.xxx` 의 줄 순서입니다.
@@ -203,26 +204,28 @@ namespace sw
          */
         [[nodiscard]] SW_API static bool convertToBuiltin( const ReflectedValue& in, ReflectBuiltinIndex builtinIndex, TaskValue& outValue );
         /**
-         * @brief 정규 이름의 내장 타입 자리입니다. 내장 타입이 아니면 `ReflectBuiltinIndex::kNone` 입니다(별칭은 `TypeRegistry` 로 정규 이름으로 바꿔 찾습니다).
-         *        표를 훑으므로 이름밖에 없을 때(기록 타입 · 이름 붙은 값)만 쓴다 — 칸은 `PropertyInfo::resolveValueTypes`, 함수 인자는 `ReflectTypeOps::_builtinIndex` 가 이미 안다.
-         * @details `ReflectBuiltinOf<T>::kIndex` 와 같은 형식이라 `findBuiltinIndex( name ) == ReflectBuiltinOf<string>::kIndex` 로 바로 견준다.
+         * @brief 정규 이름이나 별칭(`int` · `sw::string`)의 내장 타입 자리입니다. 별칭은 @p registry 로 정규 이름으로 바꿔 찾습니다. 내장 타입이 아니면 `ReflectBuiltinIndex::kNone` 입니다.
+         *        표를 훑으므로 이름밖에 없을 때(기록 타입)만 쓴다 — 칸은 `PropertyInfo::resolveValueTypes`, 함수 인자는 `ReflectTypeOps::_builtinIndex` 가 이미 안다.
+         * @details `ReflectBuiltinOf<T>::kIndex` 와 같은 형식이라 `findBuiltinIndex( name, registry ) == ReflectBuiltinOf<string>::kIndex` 로 바로 견준다.
          */
-        [[nodiscard]] SW_API static ReflectBuiltinIndex findBuiltinIndex( const hashed_string& typeName );
-    };
+        [[nodiscard]] SW_API static ReflectBuiltinIndex findBuiltinIndex( const hashed_string& typeName, const TypeRegistry& registry );
+        /** @brief 정규 이름(`getReflectTypeName` 이 준 것 — `ReflectedValue::_typeName`)의 내장 타입 자리입니다. 별칭은 풀지 않아 `kNone` 입니다. */
+        [[nodiscard]] SW_API static ReflectBuiltinIndex findCanonicalBuiltinIndex( const hashed_string& typeName );
 
-    /**
-     * @brief 타입 T 의 정규 이름입니다. 같은 T 는 어디서 물어도 같은 이름입니다.
-     * @details 내장 타입은 표의 이름(`int32`), 나머지(열거형 · 구조체)는 컴파일러가 알려 주는 FQN(`sw::DamageEvent`)입니다.
-     *          `ReflectedValue::make<T>` 와 인자 변환이 이 이름 하나로 "같은 타입인가" 를 답합니다.
-     */
-    template <typename T>
-    hashed_string getReflectTypeName()
-    {
-        if constexpr ( ReflectBuiltinOf<T>::kIndex != ReflectBuiltinIndex::kNone )
-            return ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinOf<T>::kIndex );
-        else
-            return typeFqn<T>();
-    }
+        /**
+         * @brief 타입 T 의 정규 이름입니다. 같은 T 는 어디서 물어도 같은 이름입니다.
+         * @details 내장 타입은 표의 이름(`int32`), 나머지(열거형 · 구조체)는 컴파일러가 알려 주는 FQN(`sw::DamageEvent`)입니다.
+         *          `ReflectedValue::make<T>` 와 인자 변환이 이 이름 하나로 "같은 타입인가" 를 답합니다.
+         */
+        template <typename T>
+        static hashed_string getReflectTypeName()
+        {
+            if constexpr ( ReflectBuiltinOf<T>::kIndex != ReflectBuiltinIndex::kNone )
+                return ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinOf<T>::kIndex );
+            else
+                return typeFqn<T>();
+        }
+    };
 
     /**
      * @brief 타입 이름이 붙은 값 하나입니다. 리플렉션 호출의 인자 · 반환, 이벤트의 인자로 오갑니다.
@@ -231,7 +234,7 @@ namespace sw
      */
     struct SW_API ReflectedValue
     {
-        hashed_string _typeName; ///< 담긴 값의 정규 타입 이름(`getReflectTypeName<T>`). 비면 값이 없다
+        hashed_string _typeName; ///< 담긴 값의 정규 타입 이름(`ReflectBuiltinInfo::getReflectTypeName<T>`). 비면 값이 없다
         TaskValue     _value;
 
         ReflectedValue() = default;
@@ -245,7 +248,7 @@ namespace sw
             if constexpr ( std::is_same_v<Stored, string_view> )
                 return makeText( value ); // 뷰는 담지 않는다 — 받는 쪽이 부른 뒤에 읽어도 글이 남게 복사한다(`ReflectTypeOpsOf<string_view>`)
             else
-                return ReflectedValue( getReflectTypeName<Stored>(), TaskValue{ Stored( std::move( value ) ) } );
+                return ReflectedValue( ReflectBuiltinInfo::getReflectTypeName<Stored>(), TaskValue{ Stored( std::move( value ) ) } );
         }
 
         /** @brief 글을 담습니다(`string`). 인자 자리에서 그 타입으로 읽힙니다 — 콘솔 명령 · 기본 인자가 이 길입니다. */
@@ -258,7 +261,7 @@ namespace sw
         template <typename T>
         const T* findValue() const
         {
-            if ( _value.hasValue() == false || _typeName != getReflectTypeName<T>() )
+            if ( _value.hasValue() == false || _typeName != ReflectBuiltinInfo::getReflectTypeName<T>() )
                 return nullptr;
             return _value.getPointer<T>();
         }
@@ -279,7 +282,7 @@ namespace sw
     /** @brief 타입 하나의 이름 · 갈래와 값 변환입니다. 함수 인자 · 반환 · 이벤트 인자의 자리마다 하나를 가리킵니다. */
     struct ReflectTypeOps
     {
-        /** @brief 정규 이름(`getReflectTypeName<T>`)입니다. */
+        /** @brief 정규 이름(`ReflectBuiltinInfo::getReflectTypeName<T>`)입니다. */
         hashed_string ( *_pGetTypeName )();
         /**
          * @brief @p in 을 이 타입의 값으로 바꿔 @p outValue 에 씁니다. 같은 타입이면 그대로, 아니면 바꿀 수 있을 때만(내장 타입 · 열거형).
@@ -310,7 +313,7 @@ namespace sw
                     return false;
                 }
             }
-            if ( in._typeName == getReflectTypeName<T>() )
+            if ( in._typeName == ReflectBuiltinInfo::getReflectTypeName<T>() )
             {
                 outValue = in._value;
                 return true;
@@ -322,7 +325,7 @@ namespace sw
             else if constexpr ( std::is_enum_v<T> )
             {
                 int64 raw{ 0 };
-                if ( in.readEnumValue( getReflectTypeName<T>(), raw ) == false )
+                if ( in.readEnumValue( ReflectBuiltinInfo::getReflectTypeName<T>(), raw ) == false )
                     return false;
                 outValue = TaskValue{ static_cast<T>( raw ) };
                 return true;
@@ -336,7 +339,7 @@ namespace sw
         /** @brief `convert` 가 성공해 담은 값을 인자로 꺼냅니다(이벤트 broadcast). */
         static const T& read( const TaskValue& value ) { return *value.getPointer<T>(); }
 
-        static constexpr ReflectTypeOps kOps{ &getReflectTypeName<T>, &convert, ReflectBuiltinOf<T>::kIndex, std::is_enum_v<T> ? SW_TRUE : SW_FALSE };
+        static constexpr ReflectTypeOps kOps{ &ReflectBuiltinInfo::getReflectTypeName<T>, &convert, ReflectBuiltinOf<T>::kIndex, std::is_enum_v<T> ? SW_TRUE : SW_FALSE };
     };
 
     /**

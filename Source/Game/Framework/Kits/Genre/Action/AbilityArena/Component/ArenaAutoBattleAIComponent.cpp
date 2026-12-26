@@ -138,7 +138,7 @@ namespace sw
         for ( const ArenaUnitSnapshot& view : gameMode.getUnitViews() )
         {
             float3     position{};
-            const bool bHostile = pSelfView != nullptr && view._bAlive == SW_TRUE && isHostileTeam( pSelfView->_team, view._team );
+            const bool bHostile = pSelfView != nullptr && view._bAlive == SW_TRUE && TeamAttitudeInfo::isHostileTeam( pSelfView->_team, view._team );
             if ( bHostile == false || gameMode.tryGetUnitPosition( view._object, position ) == false )
                 continue;
             if ( pHunt == nullptr || pHunt->isInLeash( position ) )

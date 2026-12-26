@@ -592,7 +592,8 @@ namespace sw
         const bool   bDepthReady    = collisionFlags != 0u && depth._texture != nullptr && depth._uav != kInvalidDescriptorIndex;
         const uint32 flags          = ( state._bNeedsReset ? SW_VFX_FLAG_RESET : 0u ) | ( bRibbon ? SW_VFX_FLAG_RIBBON : 0u ) | collisionFlags |
                                       ( bDepthReady ? SW_VFX_FLAG_DEPTH_READY : 0u );
-        const uint32 historyIndex   = computeshader::getRWTextureIndex( VFXSimulationShader::kSceneDepthSlot, _frameInput._bNativeBindless, depth._uav );
+        // `bindComputeRWTexture` 가 돌려주는 값과 같은 규칙이다 — 번호를 매개변수 버퍼에 먼저 적어야 해 거는 호출보다 앞서 정한다. 네이티브 bindless 는 RW 배열 번호, 에뮬은 칸의 서수다.
+        const uint32 historyIndex = _frameInput._bNativeBindless ? static_cast<uint32>( depth._uav ) : static_cast<uint32>( VFXSimulationShader::kSceneDepthSlot );
 
         // 머리 행(0 ~ 첫 단계 앞)은 셰이더가 읽는 행 번호로 쓴다. 비워 둔 커브 행 셋은 키를 붙인 뒤 채운다.
         _listParamWord.resize( first + static_cast<size_t>( SW_VFX_PARAM_ROW_FIRST_STEP ) * Internal::kWordsPerRow, 0u );

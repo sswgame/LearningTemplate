@@ -15,7 +15,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/CheckpointRetryComponent.h"
@@ -26,7 +26,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<HordeSpawnerComponent> s_hordeStateRegistration{ "HordeSpawnerComponent" };
+        const StatefulComponentAutoRegister<HordeSpawnerComponent> s_hordeStateRegistration{ "HordeSpawnerComponent" };
 
         struct HordeSpawnerComponentInternal
         {

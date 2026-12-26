@@ -120,7 +120,7 @@ namespace sw
         {
             const float32 totalSeconds = toRemaining( total );
             if ( totalSeconds <= 0.0f )
-                internal::reportOutOfRange( "Countdown", "getProgress needs a positive total duration" );
+                internal::TimeCheckUtil::reportOutOfRange( "Countdown", "getProgress needs a positive total duration" );
             const float32 progress = 1.0f - getRemaining() / totalSeconds;
             return progress > 0.0f ? progress : 0.0f;
         }
@@ -197,10 +197,10 @@ namespace sw
         constexpr void add( float32 amount )
         {
             if ( MathUtil::isFinite( amount ) == false )
-                internal::reportOutOfRange( "Countdown", "RateAccumulator::add needs a finite amount" );
+                internal::TimeCheckUtil::reportOutOfRange( "Countdown", "RateAccumulator::add needs a finite amount" );
             const float32 sum = _fraction + amount;
             if ( ( -kMaxFraction <= sum && sum <= kMaxFraction ) == false )
-                internal::reportOutOfRange( "Countdown", "RateAccumulator::add went past 2^24 - takeOne could no longer subtract one" );
+                internal::TimeCheckUtil::reportOutOfRange( "Countdown", "RateAccumulator::add went past 2^24 - takeOne could no longer subtract one" );
             _fraction = sum;
         }
 

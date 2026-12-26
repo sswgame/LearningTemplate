@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( CoopScavenger, &activateCatalogFeature<ScavengerCatalog> );
+    SW_GAME_FEATURE( CoopScavenger, &GameFeatureScope::activateCatalogFeature<ScavengerCatalog> );
 } // namespace sw

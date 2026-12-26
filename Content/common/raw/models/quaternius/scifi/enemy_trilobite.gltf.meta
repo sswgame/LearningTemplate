@@ -1,8 +1,17 @@
 <AssetMeta _guid="6e92e899624c9442167d12557dacd022" _source="enemy_trilobite.gltf">
 	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="20238087668992581c760d907e22092f" />
+		<AssetImportOutput _name="/animation/attack.animclip" _guid="849608b88d82476e62dfa92fa6b9fdc4" />
+		<AssetImportOutput _name="/animation/attackauto.animclip" _guid="d4e542963c397dcc4e2273ce91374b4b" />
+		<AssetImportOutput _name="/animation/hanging.animclip" _guid="53fb74b4713a89c4b63421492af40fde" />
+		<AssetImportOutput _name="/animation/hit.animclip" _guid="9a7c7bcc658a49e35226c1d02840cb1b" />
+		<AssetImportOutput _name="/animation/idle.animclip" _guid="af61982a36b53acf7f76497929ec4e65" />
+		<AssetImportOutput _name="/animation/look.animclip" _guid="cb05bae03ba1f81b8871c35c101ce722" />
+		<AssetImportOutput _name="/animation/run.animclip" _guid="c3b6c5ac0152679db680b08cc8faa720" />
+		<AssetImportOutput _name="/animation/turnoff.animclip" _guid="afe753db2ac2409ddf95787c2a1db9bd" />
+		<AssetImportOutput _name="/animation/walk.animclip" _guid="f65386049fda30cefd492fb7008a5a28" />
 		<AssetImportOutput _name="/enemy_trilobite.animset.xml" _guid="d60286faccb88466c2706ca7f67ef038" />
-		<AssetImportOutput _name="/enemy_trilobite.skeleton.xml" _guid="60469180c7958015c8c043aa9e648a96" />
 		<AssetImportOutput _name="/materials/mi_enemies_large.material" _guid="2ee2cc5a8c5ef91df95775000145e476" />
+		<AssetImportOutput _name="/rigs/enemy_trilobite.skeleton.xml" _guid="60469180c7958015c8c043aa9e648a96" />
 	</_listOutput>
 </AssetMeta>

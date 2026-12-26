@@ -115,7 +115,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, CycleFailsSort )
 SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyNames )
 {
     SW_EXPECT_EQUAL( string( "SWGame_3" ), ModuleShadowCopy::makeCopyName( "SWGame", 3 ) );
-    SW_EXPECT_TRUE( PathText::isPathUnderRoot( ProcessRoots::get()._run.str(), ModuleShadowCopy::getCopyFolder().str(), RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_TRUE( PathUtil::isPathUnderRoot( ProcessRoots::get()._run.str(), ModuleShadowCopy::getCopyFolder().str(), RootInclusion::ExcludeRoot ) );
 
     const AbsolutePath folder = test::makeScratchPath( "ShadowCopies" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder.join( "SWGame_1" ) ).has_value() );

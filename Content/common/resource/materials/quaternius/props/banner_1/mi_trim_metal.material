@@ -1,1 +1,12 @@
-<MaterialDef formatVersion="0" name="mi_trim_metal" _base="common/materials/imported/e4d9fbc2e858c48e.material" />
+<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7"
+             formatVersion="0"
+             name="mi_trim_metal"
+             cullMode="None"
+             twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item assetPath="common/textures/quaternius/props/t_trim_metal_base_color.dds" name="_albedoMap" />
+		<item assetPath="common/textures/quaternius/props/t_trim_metal_normal.dds" name="_normalMap" />
+		<item assetPath="common/textures/quaternius/props/t_trim_metal_orm.dds" name="_ormMap" />
+	</_properties>
+</MaterialDef>

@@ -683,6 +683,9 @@ namespace sw::editor
                 ++_warpGeneration; // 뒤 워프의 번호가 당겨진다
             return bRemoved;
         }
+        AssetRef<TileMapData> targetMap;
+        if ( targetMap.assign( target._target ) == false )
+            return false;     // 타일맵이 아니다(오류는 `assign` 이 남긴다). 빈 대상으로 칠하면 같은 맵 워프가 된다
         (void)getWarpIndex(); // 아래 덧붙이기는 색인을 직접 맞춘다(세대를 올리지 않는다). 고쳐 쓰기는 셀 · 순서를 바꾸지 않는다
         vector<uint8>& listWalkable = _map.getFlagLayer( TileFlagLayer::Walkable );
         bool           bEdited      = false;
@@ -700,7 +703,7 @@ namespace sw::editor
                 TileMapData::Warp warpItem{};
                 warpItem._tileX       = cell._x;
                 warpItem._tileY       = cell._y;
-                warpItem._targetMap   = target._target.c_str();
+                warpItem._targetMap   = targetMap;
                 warpItem._targetTileX = target._tileX;
                 warpItem._targetTileY = target._tileY;
                 _mapCellWarp.emplace( cellKey, static_cast<uint32>( _map._listWarp.size() ) );
@@ -709,10 +712,10 @@ namespace sw::editor
                 continue;
             }
             TileMapData::Warp& warp        = _map._listWarp[found->second];
-            const bool         bSameTarget = string_view( warp._targetMap ) == string_view( target._target ) && warp._targetTileX == target._tileX && warp._targetTileY == target._tileY;
+            const bool         bSameTarget = warp._targetMap == targetMap && warp._targetTileX == target._tileX && warp._targetTileY == target._tileY;
             if ( bSameTarget )
                 continue;
-            warp._targetMap   = target._target.c_str();
+            warp._targetMap   = targetMap;
             warp._targetTileX = target._tileX;
             warp._targetTileY = target._tileY;
             bEdited           = true;
@@ -821,7 +824,7 @@ namespace sw::editor
                 if ( pWarp != nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> resultBuilder;
-                    resultBuilder.appendFormat( "%#, %#: %# (%#, %#)", x, y, pWarp->_targetMap, pWarp->_targetTileX, pWarp->_targetTileY );
+                    resultBuilder.appendFormat( "%#, %#: %# (%#, %#)", x, y, pWarp->_targetMap.path(), pWarp->_targetTileX, pWarp->_targetTileY );
                     return resultBuilder.toString();
                 }
                 break;

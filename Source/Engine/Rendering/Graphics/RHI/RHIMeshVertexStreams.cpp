@@ -12,20 +12,20 @@ namespace sw
 {
     uint32 RHIMeshVertexStreams::computeBufferBytes( MeshVertexFormat format, uint32 vertexCapacity )
     {
-        return vertexCapacity * ( constant::render::kMeshPositionStride + constant::render::getMeshAttributeStride( format ) );
+        return vertexCapacity * ( constant::render::kMeshPositionStride + constant::render::MeshVertexTable::getMeshAttributeStride( format ) );
     }
 
     void RHIMeshVertexStreams::bind( IRHIPassCommandList& cmd, RHIBufferHandle vertexBuffer, uint32 attributeOffset, MeshVertexFormat format )
     {
         cmd.setVertexBuffer( constant::render::kMeshPositionSlot, vertexBuffer, constant::render::kMeshPositionStride, 0 );
-        cmd.setVertexBuffer( constant::render::kMeshAttributeSlot, vertexBuffer, constant::render::getMeshAttributeStride( format ), attributeOffset );
+        cmd.setVertexBuffer( constant::render::kMeshAttributeSlot, vertexBuffer, constant::render::MeshVertexTable::getMeshAttributeStride( format ), attributeOffset );
     }
 
     void RHIMeshVertexStreams::write( MeshVertexFormat format, const MeshVertex* pSource, uint32 count, uint32 firstVertex, uint32 vertexCapacity, uint8* pBuffer )
     {
         SW_ASSERT( firstVertex + count <= vertexCapacity );
         uint8* const pOutPosition  = pBuffer + static_cast<size_t>( firstVertex ) * constant::render::kMeshPositionStride;
-        uint8* const pOutAttribute = pBuffer + computeAttributeOffset( vertexCapacity ) + static_cast<size_t>( firstVertex ) * constant::render::getMeshAttributeStride( format );
+        uint8* const pOutAttribute = pBuffer + computeAttributeOffset( vertexCapacity ) + static_cast<size_t>( firstVertex ) * constant::render::MeshVertexTable::getMeshAttributeStride( format );
         for ( uint32 vertexIndex = 0; vertexIndex < count; ++vertexIndex )
         {
             const MeshVertex& vertex = pSource[vertexIndex];

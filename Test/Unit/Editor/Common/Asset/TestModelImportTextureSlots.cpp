@@ -5,7 +5,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Encoding/Base64Util.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetImportPathFilter.h"
@@ -15,7 +15,6 @@
 #include "Editor/Common/Asset/ModelImport/ToonMaterialDef.h"
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Asset/Image/ImageFileWriter.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -118,15 +117,14 @@ namespace
             section._fileStem      = "body";
             result._listSection.push_back( section );
             return ModelImportMaterial::collectSectionTextures( *parsed._pData, scratch.getSourcePath(), result ) &&
-                   ModelImportMaterial::writeMaterialSections( editor::getSubsystem<AssetPaths>(), result, scratch.getSourcePath(), scratch.getSideFolder() );
+                   ModelImportMaterial::writeMaterialSections( result, scratch.getSourcePath(), scratch.getSideFolder() );
         }
 
-        /** @brief 슬롯 `body` 가 가리키는 공유 머티리얼의 글입니다. */
-        static string readSharedMaterial( const ScratchSource& scratch, string_view fileStem )
+        /** @brief 임포트가 쓴 슬롯 머티리얼 @p fileStem 의 글입니다. */
+        static string readSlotMaterial( const ScratchSource& scratch, string_view fileStem )
         {
-            const string sharedID = ModelImportMaterial::findSharedMaterial( scratch.getSideFolder(), fileStem );
-            string       text;
-            SW_EXPECT_TRUE( FileUtil::readTextFile( AssetPaths::joinContentPath( AssetPaths::getScratchFolderPath().getParent(), sharedID ), text ).has_value() );
+            string text;
+            SW_EXPECT_TRUE( FileUtil::readTextFile( ModelImportMaterial::makeSlotPath( scratch.getSideFolder(), fileStem ), text ).has_value() );
             return text;
         }
 
@@ -144,12 +142,12 @@ namespace
             return {};
         }
 
-        /** @brief 머티리얼이 가리키는 산출물 @p assetPath 의 원본 이미지 자리입니다. 묶음 폴더 @p group 도 함께 본다. */
-        static AbsolutePath findExtracted( const ScratchSource& scratch, string_view assetPath, string_view group )
+        /** @brief 머티리얼이 가리키는 산출물 @p assetPath 의 원본 이미지 자리(이 모델의 텍스처 원본 폴더)입니다. */
+        static AbsolutePath findExtracted( const ScratchSource& scratch, string_view assetPath )
         {
-            string fileName{ PathText::removeExtension( PathText::getFileNamePart( assetPath ) ) };
+            string fileName{ PathUtil::removeExtension( PathUtil::getFileNamePart( assetPath ) ) };
             fileName.append( ".png" );
-            return scratch._rawFolder.join( "textures/extracted" ).join( group ).join( fileName );
+            return scratch._rawFolder.join( "textures/body" ).join( fileName );
         }
 
         /** @brief 꺼낸 원본의 첫 텍셀이 기대한 색이고 `.meta` 가 쓰임 @p kind 를 선언하는지 봅니다. */
@@ -211,7 +209,7 @@ SW_TEST_CASE( ModelImportTextureSlotsTest, Mtoon1FillsEverySlotAndPacksTheMasks 
     SW_REQUIRE_TRUE( Util::parse( listImage, materialText, "", parsed ) );
     SW_REQUIRE_TRUE( Util::importToon( parsed, scratch ) );
 
-    const string           material = Util::readSharedMaterial( scratch, "body" );
+    const string           material = Util::readSlotMaterial( scratch, "body" );
     const Util::SolidImage packed{ 70, 81, 92, 4 };
     for ( const ToonTextureSlot slot : EnumRange<ToonTextureSlot>{} )
     {
@@ -220,17 +218,18 @@ SW_TEST_CASE( ModelImportTextureSlotsTest, Mtoon1FillsEverySlotAndPacksTheMasks 
         SW_REQUIRE_TRUE( path.empty() == false );
         if ( info.isMask() )
         {
-            Util::expectExtracted( Util::findExtracted( scratch, path, "data" ), packed, "Data" );
+            SW_EXPECT_TRUE( StringUtil::endsWith( path, "/textures/body/body_mask.dds" ) );
+            Util::expectExtracted( Util::findExtracted( scratch, path ), packed, "Data" );
             const float32 strength = slot == ToonTextureSlot::ShadingShift ? 0.5f : 1.0f;
             SW_EXPECT_EQUAL( ModelImportUtil::formatMaterialNumber( strength ), Util::findAttribute( material, info._maskStrengthName, "defaultValue" ) );
         }
         else if ( info._kind == TextureKind::Normal )
         {
-            Util::expectExtracted( Util::findExtracted( scratch, path, "normal" ), listImage[static_cast<size_t>( slot )], "Normal" );
+            Util::expectExtracted( Util::findExtracted( scratch, path ), listImage[static_cast<size_t>( slot )], "Normal" );
         }
         else
         {
-            Util::expectExtracted( Util::findExtracted( scratch, path, ModelImportMaterial::kToonImageGroup ), listImage[static_cast<size_t>( slot )], "Color" );
+            Util::expectExtracted( Util::findExtracted( scratch, path ), listImage[static_cast<size_t>( slot )], "Color" );
         }
     }
 }
@@ -248,10 +247,10 @@ SW_TEST_CASE( ModelImportTextureSlotsTest, MaskAlreadyInItsChannelKeepsTheSource
     SW_REQUIRE_TRUE( Util::parse( listImage, materialText, "", parsed ) );
     SW_REQUIRE_TRUE( Util::importToon( parsed, scratch ) );
 
-    const string  material = Util::readSharedMaterial( scratch, "body" );
+    const string  material = Util::readSlotMaterial( scratch, "body" );
     const string  path     = Util::findAttribute( material, "_maskMap", "assetPath" );
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( FileUtil::readFile( Util::findExtracted( scratch, path, "data" ), bytes ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readFile( Util::findExtracted( scratch, path ), bytes ).has_value() );
     SW_EXPECT_TRUE( bytes == Util::makePNG( listImage[0] ) );
     SW_EXPECT_EQUAL( ModelImportUtil::formatMaterialNumber( 1.0f ), Util::findAttribute( material, "_outlineWidthMaskStrength", "defaultValue" ) );
     SW_EXPECT_TRUE( Util::findAttribute( material, "_shadingShiftTextureScale", "defaultValue" ).empty() );
@@ -273,14 +272,14 @@ SW_TEST_CASE( ModelImportTextureSlotsTest, Vrm0MasksMoveFromRedToTheirChannels )
     SW_REQUIRE_TRUE( Util::parse( listImage, materialText, extensionText, parsed ) );
     SW_REQUIRE_TRUE( Util::importToon( parsed, scratch ) );
 
-    const string material = Util::readSharedMaterial( scratch, "body" );
+    const string material = Util::readSlotMaterial( scratch, "body" );
     RawImageData mask;
-    SW_REQUIRE_TRUE( RawImageData::loadImage( Util::findExtracted( scratch, Util::findAttribute( material, "_maskMap", "assetPath" ), "data" ), mask ) );
+    SW_REQUIRE_TRUE( RawImageData::loadImage( Util::findExtracted( scratch, Util::findAttribute( material, "_maskMap", "assetPath" ) ), mask ) );
     SW_EXPECT_EQUAL( uint8{ 200 }, mask._bytes[1] );
     SW_EXPECT_EQUAL( uint8{ 100 }, mask._bytes[2] );
     SW_EXPECT_TRUE( Util::findAttribute( material, "_shadingShiftTextureScale", "defaultValue" ).empty() ); // 0.x 에 없는 마스크는 세기 0
-    Util::expectExtracted( Util::findExtracted( scratch, Util::findAttribute( material, "_normalMap", "assetPath" ), "normal" ), listImage[2], "Normal" );
-    Util::expectExtracted( Util::findExtracted( scratch, Util::findAttribute( material, "_rimMultiplyMap", "assetPath" ), ModelImportMaterial::kToonImageGroup ), listImage[3], "Color" );
+    Util::expectExtracted( Util::findExtracted( scratch, Util::findAttribute( material, "_normalMap", "assetPath" ) ), listImage[2], "Normal" );
+    Util::expectExtracted( Util::findExtracted( scratch, Util::findAttribute( material, "_rimMultiplyMap", "assetPath" ) ), listImage[3], "Color" );
 }
 
 /**
@@ -312,13 +311,13 @@ SW_TEST_CASE( ModelImportTextureSlotsTest, PBREmissionReachesTheMaterial )
     ModelImportResult result;
     SW_REQUIRE_TRUE( ModelImportMaterial::readPBRMaterial( *parsed._pData, scratch.getSourcePath(), result ) );
     SW_REQUIRE_TRUE( result._pbrMaterial._bPresent == SW_TRUE );
-    SW_REQUIRE_TRUE( ModelImportMaterial::writePBRMaterial( editor::getSubsystem<AssetPaths>(), result, scratch.getSourcePath(), scratch.getSideFolder() ) );
+    SW_REQUIRE_TRUE( ModelImportMaterial::writePBRMaterial( result, scratch.getSourcePath(), scratch.getSideFolder() ) );
 
-    const string material = Util::readSharedMaterial( scratch, "glow" );
+    const string material = Util::readSlotMaterial( scratch, "glow" );
     SW_EXPECT_TRUE( StringUtil::contains( material, "surfaceModel=\"Emissive\"" ) );
     SW_EXPECT_EQUAL( ModelImportUtil::formatMaterialNumber( 4.0f ), Util::findAttribute( material, "_emissiveStrength", "defaultValue" ) );
     SW_EXPECT_EQUAL( ModelImportUtil::formatMaterialColor( float4{ 1.0f, 0.5f, 0.0f, 1.0f } ), Util::findAttribute( material, "_emissiveColor", "defaultValue" ) );
-    Util::expectExtracted( Util::findExtracted( scratch, Util::findAttribute( material, "_emissiveMap", "assetPath" ), "color" ), listImage[0], "Color" );
+    Util::expectExtracted( Util::findExtracted( scratch, Util::findAttribute( material, "_emissiveMap", "assetPath" ) ), listImage[0], "Color" );
 
     Util::ParsedGltf dark;
     const string_view darkText = R"({ "name": "Dark", "emissiveTexture": { "index": 0 }, "normalTexture": { "index": 0 } })";

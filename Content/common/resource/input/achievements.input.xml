@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 업적 화면 열기. 폰의 _listButton 이름이 같고 AchievementScreenComponent 가 읽는다. -->
-<InputMap>
-	<layers>
-		<layer name="Achievements" enabled="1" blockLower="0"/>
-	</layers>
-	<action name="Menu.Achievements" layer="Achievements" trigger="Pressed">
-		<bind source="Key" code="Y"/>	</action>
-</InputMap>

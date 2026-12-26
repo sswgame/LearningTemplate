@@ -218,7 +218,7 @@
 		       sourceHash="24c64e9684181abf" />
 		<entry key="EdQuestFlow.PickNextHint"
 		       text="목록이나 그래프에서 넘어갈 단계를 누르세요. 목록에서 이 단계를 다시 누르면 그만둡니다."
-		       sourceHash="f0dfc171e0a05a0b" />
+		       sourceHash="45f719b28d802e27" />
 		<entry key="EdQuestFlow.PickStageHint"
 		       text="목록이나 그래프에서 단계를 누르면 고칠 수 있습니다."
 		       sourceHash="3c04da1db5225302" />
@@ -263,7 +263,7 @@
 		<entry key="EdSkillTree.AddRequirement" text="선행 더하기..." sourceHash="e0525355e0d4de68" />
 		<entry key="EdSkillTree.AddRequirementHint"
 		       text="목록이나 그래프에서 선행 스킬을 누르세요. 목록에서 이 스킬을 다시 누르면 그만둡니다."
-		       sourceHash="7feb628957f4de31" />
+		       sourceHash="a1f9b1b5a54ed0ed" />
 		<entry key="EdSkillTree.AddSkill" text="스킬 더하기" sourceHash="df50aeeff4f85851" />
 		<entry key="EdSkillTree.NoFileHint"
 		       text="Open... 으로 스킬 트리 파일(*.skilltrees.xml)을 열면 스킬과 선행을 고칠 수 있습니다."

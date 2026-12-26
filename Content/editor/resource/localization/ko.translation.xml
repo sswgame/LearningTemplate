@@ -115,6 +115,7 @@
 		<entry key="Debug Stats" text="디버그 통계" sourceHash="14eae38f7466644b" />
 		<entry key="Delete" text="삭제" sourceHash="dc673e73b5c13aea" />
 		<entry key="Delete..." text="삭제..." sourceHash="95189de7377c7838" />
+		<entry key="Destruction Preview" text="파괴 미리 보기" sourceHash="0f55ab01812638f3" />
 		<entry key="Dialogue Graph" text="대화 그래프" sourceHash="977b31f2ed83a6ab" />
 		<entry key="Distribute X Evenly" text="X 고르게 배치" sourceHash="a216b94ee190668d" />
 		<entry key="Distribute Y Evenly" text="Y 고르게 배치" sourceHash="fb9d2c7433444958" />
@@ -161,6 +162,66 @@
 		<entry key="EdButton.Step" text="한 프레임" sourceHash="d9994f251f1280cf" />
 		<entry key="EdButton.StepN" text="N 프레임" sourceHash="4b3245a46428ef09" />
 		<entry key="EdButton.ThemeLookAndFeel" text="테마 · 모양" sourceHash="11c6e568ec0256f6" />
+		<entry key="EdClipTrack.AddCurve" text="커브 추가" sourceHash="c9aaedbe58132937" />
+		<entry key="EdClipTrack.AddCurveTip"
+		       text="이 이름의 빈 실수 커브를 더합니다(런타임이 이름으로 읽습니다)"
+		       sourceHash="e3bcf2751e9317fb" />
+		<entry key="EdClipTrack.AddKey" text="키 추가" sourceHash="7a0e4cc6bfd9c40b" />
+		<entry key="EdClipTrack.AddKeyTip"
+		       text="재생 위치에 고른 커브의 키를 더합니다. 값은 그 자리의 커브 값입니다"
+		       sourceHash="e9603829b64ce80a" />
+		<entry key="EdClipTrack.AddNotify" text="알림 추가" sourceHash="e900b6aabf7b35d5" />
+		<entry key="EdClipTrack.AddNotifyTip"
+		       text="재생 위치에 이 이름의 알림을 더합니다"
+		       sourceHash="993008e18dc22880" />
+		<entry key="EdClipTrack.ClipDataUnreadable"
+		       text="{source} 의 클립 데이터를 읽지 못했습니다 — 로그를 보세요"
+		       sourceHash="693db4004314d758" />
+		<entry key="EdClipTrack.ClipUnreadable"
+		       text="클립을 읽지 못해 알림과 커브를 고칠 수 없습니다"
+		       sourceHash="5714fbeb8fb12485" />
+		<entry key="EdClipTrack.DurationSeconds" text="길이(초)" sourceHash="094748f07458f069" />
+		<entry key="EdClipTrack.DurationTip"
+		       text="상태 알림의 길이 — 0 이면 한 번 울리는 알림입니다. 트랙에서 막대의 끝을 끌어 바꿉니다"
+		       sourceHash="621d27f4a79bd514" />
+		<entry key="EdClipTrack.EditingSource" text="{source} 의 클립 {clip} 편집 중" sourceHash="1d53e8fc0cd2629b" />
+		<entry key="EdClipTrack.IndexScanning"
+		       text="이 클립의 원본 모델을 찾는 중..."
+		       sourceHash="58e1e1b3dcdaa6ad" />
+		<entry key="EdClipTrack.KeyTimeSeconds" text="키 시각(초)" sourceHash="a6f49d009d27e4e1" />
+		<entry key="EdClipTrack.KeyValue" text="값" sourceHash="41f7dca46d3f1b4a" />
+		<entry key="EdClipTrack.LoopClipDefault" text="클립 기본값" sourceHash="4381fa9036a3a132" />
+		<entry key="EdClipTrack.LoopLoop" text="반복" sourceHash="4efee5b48a4593cb" />
+		<entry key="EdClipTrack.LoopOnce" text="한 번" sourceHash="319ccfc06c45f9a4" />
+		<entry key="EdClipTrack.LoopOverride" text="반복 덮어쓰기" sourceHash="11eea7d93b6e2e41" />
+		<entry key="EdClipTrack.LoopOverrideTip"
+		       text="임포트가 원본의 기본값 대신 클립에 적을 반복 방식입니다"
+		       sourceHash="da0ab109a23034db" />
+		<entry key="EdClipTrack.NoKeysHint"
+		       text="키가 없습니다 — 이 줄을 눌러 커브를 고른 뒤 키 추가를 누르세요"
+		       sourceHash="15b7d50679611bbf" />
+		<entry key="EdClipTrack.NoNotifiesHint"
+		       text="알림이 없습니다 — 위에 이름을 적고 알림 추가를 누르세요"
+		       sourceHash="b448b010f13c0574" />
+		<entry key="EdClipTrack.NoSourceModel"
+		       text="이 클립을 적은 임포트 모델이 없어 알림과 커브를 고칠 수 없습니다"
+		       sourceHash="2c1b24bc8e3bc5aa" />
+		<entry key="EdClipTrack.NotifiesRow" text="알림" sourceHash="8048fef5524796a8" />
+		<entry key="EdClipTrack.NotifyName" text="알림" sourceHash="9129035195f5d21c" />
+		<entry key="EdClipTrack.NotifyNameTip"
+		       text="알림 표(.notifies.xml)가 처리기에 잇는 이름입니다"
+		       sourceHash="4b57ec755bbf5b12" />
+		<entry key="EdClipTrack.ReimportLostClip"
+		       text="원본 모델을 다시 임포트했지만 이 클립이 더는 없습니다 — 로그를 보세요"
+		       sourceHash="c68964f1b28f528e" />
+		<entry key="EdClipTrack.RemoveCurve" text="커브 제거" sourceHash="6780c44b58432a66" />
+		<entry key="EdClipTrack.RemoveKey" text="키 제거" sourceHash="3dbb3894501d679e" />
+		<entry key="EdClipTrack.RemoveNotify" text="알림 제거" sourceHash="dc6a80bf563f2c62" />
+		<entry key="EdClipTrack.Saved" text="저장했습니다" sourceHash="44fa1773e1e78784" />
+		<entry key="EdClipTrack.SavedReimporting"
+		       text="저장했습니다 — 원본 모델을 다시 임포트하는 중입니다"
+		       sourceHash="815b894e2fec4737" />
+		<entry key="EdClipTrack.TimeSeconds" text="시각(초)" sourceHash="b30cb1f77e66860c" />
 		<entry key="EdCommon.Advanced" text="고급" sourceHash="21b06c38fc4164db" />
 		<entry key="EdCommon.AlignSelected"
 		       text="선택한 오브젝트를 정렬하고 분배합니다(둘 이상 선택)."
@@ -576,6 +637,74 @@
 		<entry key="EdCommon.ViewportOrientationCube"
 		       text="카메라가 어느 쪽을 보는지 나타내는 방향 큐브를 보이거나 숨깁니다."
 		       sourceHash="c994648fc818bbf2" />
+		<entry key="EdFacial.BodyHasNoSkeletalMesh"
+		       text="{path} 의 루트에 스켈레탈 메시가 없습니다 — 얼굴 리그는 그 모프 타깃을 움직입니다"
+		       sourceHash="b013575d4ca64c56" />
+		<entry key="EdFacial.DuplicatePoseTip"
+		       text="고른 포즈를 바로 뒤에 복사합니다 — 사본의 이름을 바꿔 새 포즈를 만드세요"
+		       sourceHash="035c39eb9f16182b" />
+		<entry key="EdFacial.FaceNotAdded"
+		       text="미리 보기 머리에 얼굴 애니메이션 컴포넌트를 더하지 못했습니다"
+		       sourceHash="55e2cc9104d1d7c4" />
+		<entry key="EdFacial.HeadPlaced"
+		       text="머리를 놓았습니다 — 포즈를 고르거나 비즘 트랙을 훑어 미리 보세요"
+		       sourceHash="4d4678cf1548306c" />
+		<entry key="EdFacial.HeadPrefab"
+		       text="머리 프리팹(루트에 모프 타깃이 있는 스켈레탈 메시)"
+		       sourceHash="74de77c479a9d79d" />
+		<entry key="EdFacial.KindExpression" text="표정" sourceHash="6ab73c998850c5ab" />
+		<entry key="EdFacial.KindViseme" text="비즘" sourceHash="90d091ce348a742a" />
+		<entry key="EdFacial.LoadTrack" text="트랙 불러오기" sourceHash="5573aeb9e47371aa" />
+		<entry key="EdFacial.LoadTrackTip"
+		       text="이 음성의 비즘 트랙을 읽습니다 — 재생 막대나 시각 칸으로 훑어보세요"
+		       sourceHash="d6850a8b7dbc8296" />
+		<entry key="EdFacial.NotEditable"
+		       text="이 얼굴 리그는 고칠 수 없습니다 — 파일을 편집 사본으로 열지 못했습니다"
+		       sourceHash="079a5f5b76e4437b" />
+		<entry key="EdFacial.OpenHint"
+		       text=".facial.xml 얼굴 리그를 열고 머리 프리팹을 고른 뒤 스폰을 누르세요"
+		       sourceHash="58e55508f2758ffc" />
+		<entry key="EdFacial.PreviewWeight" text="미리 보기 가중치" sourceHash="d00d1693c2ecefa9" />
+		<entry key="EdFacial.PreviewWeightTip"
+		       text="미리 보기 머리에 고른 포즈를 보이는 가중치입니다 — 저장하지 않습니다"
+		       sourceHash="3da8122b9de93390" />
+		<entry key="EdFacial.ReadFailed"
+		       text="얼굴 리그 파일을 읽지 못했습니다"
+		       sourceHash="3b91874a204032af" />
+		<entry key="EdFacial.RigInvalid"
+		       text="얼굴 리그가 규칙을 어깁니다 — 로그를 보세요"
+		       sourceHash="dffd9b8fd8b223b0" />
+		<entry key="EdFacial.RigNotPreviewed"
+		       text="고친 리그를 읽지 못했습니다(로그를 보세요) — 미리 보기는 마지막으로 읽힌 리그를 유지합니다"
+		       sourceHash="2e9f648209717f4f" />
+		<entry key="EdFacial.SaveFailed"
+		       text="얼굴 리그를 저장하지 못했습니다 — 로그를 보세요"
+		       sourceHash="307bce3d838f945d" />
+		<entry key="EdFacial.SelectPose"
+		       text="표에서 포즈를 골라 이름과 모프 타깃을 고치세요"
+		       sourceHash="b2af9d3bdd1d2c79" />
+		<entry key="EdFacial.SpawnTip"
+		       text="미리 보기 씬에 머리를 놓습니다 — 고친 리그가 모프 타깃을 움직입니다"
+		       sourceHash="a927e69f5706b1f3" />
+		<entry key="EdFacial.Speak" text="말하기" sourceHash="e23357f112296589" />
+		<entry key="EdFacial.SpeakTip"
+		       text="게임과 같은 방식으로 머리가 이 음성을 말하게 합니다"
+		       sourceHash="3d498a31d66e0ecb" />
+		<entry key="EdFacial.Speaking" text="음성을 말하는 중입니다" sourceHash="e29e4b92c6fa35fe" />
+		<entry key="EdFacial.TrackLoaded"
+		       text="비즘 트랙을 읽었습니다: {frameCount} 프레임"
+		       sourceHash="445675e00cb677a9" />
+		<entry key="EdFacial.TrackNotRead"
+		       text="{path} 의 비즘 트랙을 읽지 못했습니다 — 음성은 voice 폴더에서 임포트해야 합니다"
+		       sourceHash="c27630aedf386db7" />
+		<entry key="EdFacial.TrackTime" text="트랙 시각(초)" sourceHash="0e2f474366cd9311" />
+		<entry key="EdFacial.TrackViseme" text="가장 강한 비즘: {viseme}" sourceHash="a7b2c49a3dca6732" />
+		<entry key="EdFacial.Voice"
+		       text="음성(임포트한 비즘 트랙이 비즘을 움직입니다)"
+		       sourceHash="3bcd8cba9ed833f4" />
+		<entry key="EdFacial.VoiceNotSpoken"
+		       text="{path} 을(를) 말하지 못했습니다 — 로그를 보세요"
+		       sourceHash="75149e1444e89094" />
 		<entry key="EdField.AccentColor" text="강조색" sourceHash="c38d6006730a5fc8" />
 		<entry key="EdField.Atlas" text="아틀라스" sourceHash="4e206b9101d459ac" />
 		<entry key="EdField.AtlasID" text="아틀라스 ID" sourceHash="31f8c7afe6657729" />
@@ -862,6 +991,17 @@
 		<entry key="EdFormat.Wheel" text="휠: {mouseWheel}" sourceHash="90a895c29b3dcdfc" />
 		<entry key="EdFormat.WorkerThreads" text="작업 스레드: {workerCount}" sourceHash="cd9dfcb1bce965d9" />
 		<entry key="EdFormat.World" text="월드: {worldX}, {worldY}, {worldZ}" sourceHash="afd2bd56913e1a2a" />
+		<entry key="EdHaptic.AddKey" text="키 더하기" sourceHash="676b2cc62503e0ab" />
+		<entry key="EdHaptic.HighMotor" text="고주파 모터" sourceHash="a457156f5589f183" />
+		<entry key="EdHaptic.Key" text="고른 키" sourceHash="d532973ed09674ab" />
+		<entry key="EdHaptic.LowMotor" text="저주파 모터" sourceHash="8d3a75a25efe98b7" />
+		<entry key="EdHaptic.NoFileHint"
+		       text="Open... 으로 진동 효과(*.haptic.xml)를 열면 고치고 느껴 볼 수 있습니다."
+		       sourceHash="eb978a818bdf51f7" />
+		<entry key="EdHaptic.PickKeyHint" text="목록에서 키를 고르세요." sourceHash="fc2415ae67f5e2d1" />
+		<entry key="EdHaptic.Play" text="패드로 재생" sourceHash="20204cfad26cd527" />
+		<entry key="EdHaptic.RemoveKey" text="키 빼기" sourceHash="27b21893b2645b3e" />
+		<entry key="EdHaptic.Stop" text="멈추기" sourceHash="d9ad53251f2330a5" />
 		<entry key="EdLabel.Active" text="활성" sourceHash="a45a194b58837e4f" />
 		<entry key="EdLabel.AddKey" text="키 추가" sourceHash="7a0e4cc6bfd9c40b" />
 		<entry key="EdLabel.All" text="전부" sourceHash="f993bb199fefbe04" />
@@ -980,6 +1120,14 @@
 		       text="오디오 서비스가 돌지 않습니다"
 		       sourceHash="f0ad4f0ff56a00ed" />
 		<entry key="EdLabel.UnsetAttribute" text="속성 지우기" sourceHash="8c086c87fcbad6fa" />
+		<entry key="EdLensFlare.AddElement" text="원소 더하기" sourceHash="ef12e513a30c5a44" />
+		<entry key="EdLensFlare.Element" text="고른 원소" sourceHash="83da347d19c22e44" />
+		<entry key="EdLensFlare.Flare" text="플레어 전체" sourceHash="43bed29bde2eab90" />
+		<entry key="EdLensFlare.NoFileHint"
+		       text="Open... 으로 렌즈 플레어(*.lensflare.xml)를 열면 원소를 고치고 빛을 옮겨 볼 수 있습니다."
+		       sourceHash="b6b3838e639d8f81" />
+		<entry key="EdLensFlare.PickElementHint" text="목록에서 원소를 고르세요." sourceHash="4a4e9d4ddaccc374" />
+		<entry key="EdLensFlare.RemoveElement" text="원소 빼기" sourceHash="67bfa9fe881795e9" />
 		<entry key="EdPhysicsAsset.DuplicateBodyTip"
 		       text="이 바디를 아래에 복사합니다. 복사본은 스켈레톤의 본 이름을 적어야 섭니다."
 		       sourceHash="7cf451138bc634ae" />
@@ -1059,9 +1207,33 @@
 		<entry key="EdSection.Transitions" text="전이" sourceHash="5798e7f4322a6963" />
 		<entry key="EdSection.UnitTests" text="단위 테스트" sourceHash="02fb39ac5c0f71e2" />
 		<entry key="EdSection.ViewportHUD" text="뷰포트 HUD" sourceHash="f3d8a3defa991eb2" />
+		<entry key="EdSpriteLibrary.AddCategory" text="분류 더하기" sourceHash="668dfefd4b628794" />
+		<entry key="EdSpriteLibrary.AddLabel" text="라벨 더하기" sourceHash="dccddf8a7b4e8a4a" />
+		<entry key="EdSpriteLibrary.Category" text="분류" sourceHash="079a052719914d71" />
+		<entry key="EdSpriteLibrary.CellTip"
+		       text="칸을 누르면 고른 라벨의 프레임이 됩니다."
+		       sourceHash="93b4990d4e9dab64" />
+		<entry key="EdSpriteLibrary.Columns" text="아틀라스 열 수" sourceHash="1adfb81ef670d75f" />
+		<entry key="EdSpriteLibrary.Inherited" text="물려받음" sourceHash="45228ea14dc64581" />
+		<entry key="EdSpriteLibrary.InheritedHint"
+		       text="부모 라이브러리의 라벨입니다. 아틀라스 칸을 누르면 이 파일에서 프레임을 덮어씁니다."
+		       sourceHash="311351e6e3aa6d37" />
+		<entry key="EdSpriteLibrary.Label" text="고른 라벨" sourceHash="3d10442617043e4a" />
+		<entry key="EdSpriteLibrary.Library" text="라이브러리 전체" sourceHash="84d09074924dc0e7" />
+		<entry key="EdSpriteLibrary.NoFileHint"
+		       text="Open... 으로 스프라이트 라이브러리(*.spritelib.xml)를 열면 라벨을 고치고 프레임을 고를 수 있습니다."
+		       sourceHash="06e42dd68d2cf18a" />
+		<entry key="EdSpriteLibrary.PickLabelHint"
+		       text="목록에서 라벨을 고르세요."
+		       sourceHash="f47beb88f049abc6" />
+		<entry key="EdSpriteLibrary.RemoveLabel" text="라벨 빼기" sourceHash="c2efebae527565ff" />
+		<entry key="EdSpriteLibrary.Rows" text="아틀라스 행 수" sourceHash="0a6fc082bbd2b389" />
 		<entry key="EdStatus.BrushNameRejected"
 		       text="브러시 이름 ''{name}'' 이 비었거나 이미 쓰였습니다 — 이름은 ''{current}'' 그대로입니다"
 		       sourceHash="f44da366a4af708e" />
+		<entry key="EdStatus.CatalogConditionMismatch"
+		       text="조건(_when)으로 빠진 항목이 있어 원소 수가 게임이 읽은 값과 다릅니다. 이 창에서는 고칠 수 없으니 파일을 글로 고치세요."
+		       sourceHash="ee39d6ebde29deed" />
 		<entry key="EdStatus.CatalogDiskReadFailed"
 		       text="디스크의 파일을 읽지 못해 덮어쓰지 않았습니다"
 		       sourceHash="ec1faddf72a9c4ed" />
@@ -2302,10 +2474,94 @@
 		<entry key="EditorDataTable.TranslationCellTip"
 		       text="{context}&#10;상태: {state}&#10;길이: {length}{overflow}"
 		       sourceHash="6dc7c0404ef7a8b0" />
+		<entry key="EditorDebugStats.Export" text="CSV 내보내기" sourceHash="8b409dc1f261b173" />
+		<entry key="EditorDebugStats.ExportHistory" text="기록 내보내기" sourceHash="3ff92cf07081c19b" />
+		<entry key="EditorDebugStats.ExportHistoryTooltip"
+		       text="지난 1 분의 값을 표본마다 한 줄로 DebugStats/ 에 씁니다"
+		       sourceHash="c3fb779c78f087ce" />
+		<entry key="EditorDebugStats.ExportTooltip"
+		       text="여기 보이는 줄을 DebugStats/ 에 씁니다"
+		       sourceHash="f75c42902038eea1" />
 		<entry key="EditorDebugStats.FilterHint" text="줄 이름으로 거르기" sourceHash="d72b74f9e731962e" />
 		<entry key="EditorDebugStats.Line" text="줄" sourceHash="3cf8a6b47fddf8e7" />
 		<entry key="EditorDebugStats.NoRows" text="보일 줄이 없습니다" sourceHash="2a16259b8d99a5c3" />
 		<entry key="EditorDebugStats.Value" text="값" sourceHash="41f7dca46d3f1b4a" />
+		<entry key="EditorDestruction.AddDepth" text="깊이 추가" sourceHash="f5a0fee7789c5e31" />
+		<entry key="EditorDestruction.AddDepthTip"
+		       text="다음 깊이에 자기 문턱을 줍니다(마지막 값에서 시작하므로 고치기 전에는 달라지지 않습니다)"
+		       sourceHash="ad4e0c44bce0454b" />
+		<entry key="EditorDestruction.AnchorBottom" text="바닥 고정" sourceHash="c4c991606312e2f7" />
+		<entry key="EditorDestruction.AnchorBottomTip"
+		       text="가장 낮은 면에 닿은 조각이 나머지를 받칩니다(벽 · 기둥). 끄면 전체가 풀려 있습니다(상자)"
+		       sourceHash="669bdbef5fb29f60" />
+		<entry key="EditorDestruction.EditRefused"
+		       text="값이 파괴 프로필 규칙에 맞지 않습니다 — 로그를 보세요"
+		       sourceHash="492c816f2f96837c" />
+		<entry key="EditorDestruction.Impact" text="충격" sourceHash="c15d8f40cc6bf2d7" />
+		<entry key="EditorDestruction.ImpactImpulse" text="충격(N*s)" sourceHash="9b935150a68e3184" />
+		<entry key="EditorDestruction.ImpactRadius" text="반경(m)" sourceHash="ecf46a87adba3609" />
+		<entry key="EditorDestruction.ImpactStrain" text="변형" sourceHash="139482ecadd01090" />
+		<entry key="EditorDestruction.ImpactTip"
+		       text="아래의 변형 · 반경 · 충격량으로 대상 가운데에 방사형 피해를 줍니다"
+		       sourceHash="2ab8ba14bc5b1973" />
+		<entry key="EditorDestruction.NewProfile"
+		       text="새 파괴 프로필 — 저장하면 파일을 만듭니다"
+		       sourceHash="2b9e7eb5438bcd39" />
+		<entry key="EditorDestruction.NoFractureData"
+		       text="파괴 데이터가 없습니다 — 메시 옆에 .fracture 가 있어야 합니다(파괴를 켜고 모델을 임포트하세요)"
+		       sourceHash="db6c65b976475190" />
+		<entry key="EditorDestruction.NoSubject"
+		       text="파괴 대상이 없습니다 — 메시 경로를 넣고 스폰을 누르세요"
+		       sourceHash="bc7c601a76987c1d" />
+		<entry key="EditorDestruction.OpenProfileHint"
+		       text="파괴 프로필(*.destruction.xml)을 연 뒤 옆에 .fracture 가 있는 메시를 고르세요"
+		       sourceHash="26fcea9f33c19e92" />
+		<entry key="EditorDestruction.PieceCounts"
+		       text="조각 {pieceCount}  떨어진 것 {detachedCount}  움직이는 바디 {dynamicCount}  고정된 바디 {staticCount}"
+		       sourceHash="1053dd9208e59ce3" />
+		<entry key="EditorDestruction.ProfileReadFailed"
+		       text="파괴 프로필을 읽지 못했습니다"
+		       sourceHash="fc45e41f6bfd010a" />
+		<entry key="EditorDestruction.ProfileUnreadable"
+		       text="파괴 프로필이 읽히지 않습니다 — 로그를 보세요"
+		       sourceHash="9ccf6a38d5670ec0" />
+		<entry key="EditorDestruction.ReloadTip"
+		       text="프로필 파일을 다시 읽고 고친 것을 버립니다"
+		       sourceHash="04c341f1e75feeae" />
+		<entry key="EditorDestruction.RemoveDepth" text="깊이 제거" sourceHash="951454936a1adf80" />
+		<entry key="EditorDestruction.RemoveDepthNeedsTwo"
+		       text="프로필에는 문턱이 하나 이상 있어야 합니다"
+		       sourceHash="e220d5aed913231a" />
+		<entry key="EditorDestruction.RemoveDepthTip"
+		       text="마지막 문턱을 뺍니다. 그 깊이는 앞의 값을 씁니다"
+		       sourceHash="7c34b52e00d8d699" />
+		<entry key="EditorDestruction.ResetTip"
+		       text="대상을 온전한 상태로 다시 놓습니다"
+		       sourceHash="8f7018e911b2a968" />
+		<entry key="EditorDestruction.SaveTip"
+		       text="프로필을 씁니다. 대상을 다시 놓고 저장한 값으로 부서집니다"
+		       sourceHash="7ed999f5a6c52d5b" />
+		<entry key="EditorDestruction.SectionDebris" text="잔해" sourceHash="39cb30fccba5485a" />
+		<entry key="EditorDestruction.SectionImpact" text="충격" sourceHash="c15d8f40cc6bf2d7" />
+		<entry key="EditorDestruction.SectionLinks" text="연결" sourceHash="7859e0b546108aae" />
+		<entry key="EditorDestruction.SectionMaterial" text="머티리얼" sourceHash="b19c9290038389c0" />
+		<entry key="EditorDestruction.SectionNetwork" text="네트워크" sourceHash="9feb1a1345ccc3e5" />
+		<entry key="EditorDestruction.SectionStrain" text="변형 문턱" sourceHash="a2d8f20c735db690" />
+		<entry key="EditorDestruction.SpawnTip"
+		       text="연 프로필을 쓰는 파괴 대상으로 미리 보기 씬에 메시를 놓습니다"
+		       sourceHash="00be716d6ef83058" />
+		<entry key="EditorDestruction.StrainDepthTip"
+		       text="이 깊이의 묶음이 갈라지는 변형입니다(깊이 0 은 전체). 더 깊은 묶음은 마지막 값을 씁니다"
+		       sourceHash="f30d31cbc2c8e9f6" />
+		<entry key="EditorDestruction.SubjectMesh"
+		       text="부술 메시(옆에 .fracture 가 있는 .mesh)"
+		       sourceHash="bcb714414210192a" />
+		<entry key="EditorDestruction.SubjectNotPlaced"
+		       text="미리 보기 씬에 파괴 대상을 놓지 못했습니다"
+		       sourceHash="f97343009a77d344" />
+		<entry key="EditorDestruction.SubjectPlaced"
+		       text="파괴 대상을 놓았습니다 — 충격을 누르면 부서집니다"
+		       sourceHash="5cd6be17bb16dc9a" />
 		<entry key="EditorDialogueGraph.AddChoiceTip"
 		       text="플레이어가 고를 수 있는 선택지를 추가합니다. 선택지마다 출력 핀이 따로 생깁니다."
 		       sourceHash="4463a877fb287540" />
@@ -2805,6 +3061,16 @@
 		       text="콘텐츠 브라우저에서 보기"
 		       sourceHash="34310c5248569ca6" />
 		<entry key="EditorMemory.TotalsLine" text="CPU {cpu}   GPU {gpu}   ({source})" sourceHash="5ca18f4ce9bd64b7" />
+		<entry key="EditorMeshPreview.GroomReadFailed"
+		       text="그룸을 읽지 못했습니다 — 로그를 보세요"
+		       sourceHash="92b7a66613bf6e5c" />
+		<entry key="EditorMeshPreview.GroomStrands"
+		       text="가닥 {strandCount}  가닥마다 점 {pointCount}"
+		       sourceHash="73ffd3a0d2c00e56" />
+		<entry key="EditorMeshPreview.GroomWidth" text="가닥 굵기(mm)" sourceHash="33b458796741afda" />
+		<entry key="EditorMeshPreview.GroomWidthTip"
+		       text="미리 보는 가닥의 뿌리 굵기입니다. 미리 보기에만 쓰며 씬의 Strand Hair 컴포넌트는 자기 굵기를 유지합니다"
+		       sourceHash="11d48c4abf103834" />
 		<entry key="EditorMultiplayer.ArrangeWindows"
 		       text="클라이언트 창을 겹치지 않게 나란히 놓습니다(App 프로세스마다 창 크기와 위치를 줍니다)"
 		       sourceHash="a5d0ffde56d21ff0" />
@@ -3171,15 +3437,47 @@
 		<entry key="EditorRenderTarget.ZoomTip"
 		       text="미리보기 배율(0~2)입니다. 0이면 패널에 맞추고, 원본 해상도로 픽셀을 보려면 1로 둡니다."
 		       sourceHash="2bbccc07fd2af660" />
+		<entry key="EditorRigDebug.AddNode" text="노드 추가" sourceHash="e63c78875f5b2178" />
+		<entry key="EditorRigDebug.AddNodeNeedsPick"
+		       text="노드 종류와 본을 먼저 고르세요"
+		       sourceHash="6f0594a73350a55b" />
+		<entry key="EditorRigDebug.AddNodeTip"
+		       text="고른 종류의 노드를 리그 파일 끝에 더합니다(되돌리기 한 단계). 체인 · IK 종류는 본의 부모들을 나머지 체인으로 쓰고, 대상을 따라가는 종류는 대상을 골라야 합니다"
+		       sourceHash="8e49dd2e04748e49" />
 		<entry key="EditorRigDebug.BoneMarkersTip"
 		       text="고른 노드가 쓰는 본을 뷰포트에 표시합니다"
 		       sourceHash="7b034c0791d256c3" />
+		<entry key="EditorRigDebug.EditingRigFile"
+		       text="리그 파일을 고치는 중 — 재생하면 도는 리그의 가중치 · 켜기 · 대상 오프셋을 맞출 수 있습니다"
+		       sourceHash="5d2821eefa489779" />
+		<entry key="EditorRigDebug.NodeHasNoFields"
+		       text="이 노드는 이 리그 파일에 적은 칸이 없습니다(변형이 바탕 리그에서 물려받습니다)"
+		       sourceHash="d9dc6caa0f56f23f" />
+		<entry key="EditorRigDebug.OnlyWrittenFields"
+		       text="리그 파일에 적힌 칸만 보입니다 — 선택 칸은 파일에서 더하세요"
+		       sourceHash="9f0b5570dd434831" />
+		<entry key="EditorRigDebug.PickBone" text="본" sourceHash="f7b9e8a7c81cc00f" />
+		<entry key="EditorRigDebug.PickNodeType" text="노드 종류" sourceHash="8f83532ee1f773af" />
+		<entry key="EditorRigDebug.PickTarget" text="대상" sourceHash="ff5bb7742c2896c8" />
+		<entry key="EditorRigDebug.RemoveNode" text="노드 제거" sourceHash="ffd4b3e04453c6a7" />
+		<entry key="EditorRigDebug.RemoveNodeNeedsTwo"
+		       text="리그에는 노드가 하나 이상 있어야 합니다"
+		       sourceHash="c9aefa48681fd080" />
+		<entry key="EditorRigDebug.RemoveNodeTip"
+		       text="고른 노드를 리그 파일에서 뺍니다(되돌리기 한 단계)"
+		       sourceHash="49094b1909742dd3" />
 		<entry key="EditorRigDebug.RigNotReady"
 		       text="리그가 아직 바인딩되지 않았습니다(리그 에셋과 스켈레톤을 확인하세요)"
 		       sourceHash="7cd60c3b68098ed5" />
+		<entry key="EditorRigDebug.SelectNodeToEdit"
+		       text="노드 줄을 골라 본을 정하거나 칸을 고치거나 노드를 빼세요"
+		       sourceHash="70bea2f80e81be11" />
 		<entry key="EditorRigDebug.SelectRig"
 		       text="Pose Modifier 컴포넌트가 있는 오브젝트를 고르세요"
 		       sourceHash="9ba35bfa3cc48f03" />
+		<entry key="EditorRigDebug.StopToEditNodes"
+		       text="노드를 더하거나 빼거나 고치려면 재생을 멈추세요 — 재생 중에 리그를 다시 읽으면 저장하지 않은 가중치가 사라집니다"
+		       sourceHash="fef199c0a0f1c70c" />
 		<entry key="EditorScene.ApplyAllOverrides"
 		       text="이 인스턴스의 모든 오버라이드를 프리팹 템플릿에 반영합니다"
 		       sourceHash="87d75d9227d98f92" />
@@ -3561,7 +3859,6 @@
 		<entry key="EditorSettings.PressKeyCombo"
 		       text="키 조합을 누르세요 (Esc 취소, Backspace 지우기)"
 		       sourceHash="4b8174992656914e" />
-		<entry key="EditorSettings.ReadingModules" text="모듈을 읽는 중..." sourceHash="d2ea96fb1e8e4f1c" />
 		<entry key="EditorSettings.ReplaceShortcut"
 		       text="이 조합을 고른 명령에 주고 다른 명령에서는 지웁니다"
 		       sourceHash="85fe1831acae8734" />
@@ -4168,6 +4465,7 @@
 		       sourceHash="0cd9d7c0bec20990" />
 		<entry key="Exit" text="종료" sourceHash="122c4e6c8ff0ed45" />
 		<entry key="Exits the editor" text="에디터를 종료합니다" sourceHash="fa3d3d28d6d6acaa" />
+		<entry key="Facial Rig" text="얼굴 리그" sourceHash="2a455ad71443f2e7" />
 		<entry key="File" text="파일" sourceHash="d1f81284eeb7b503" />
 		<entry key="Find References" text="참조 찾기" sourceHash="ef60298b6eb17f18" />
 		<entry key="Fuzzy-search assets, scenes and scripts"
@@ -4177,6 +4475,7 @@
 		<entry key="Game" text="게임" sourceHash="b568a67e05a19907" />
 		<entry key="Gimmick Graph" text="기믹 그래프" sourceHash="8ade24f69ad468e4" />
 		<entry key="Global Variables" text="전역 변수" sourceHash="b27a2fd4b0389bc7" />
+		<entry key="Haptic Effect" text="진동 효과" sourceHash="8f3164e8857257a3" />
 		<entry key="Hides everything but the selection; run again to restore"
 		       text="선택한 것만 남기고 모두 숨깁니다. 다시 실행하면 되돌립니다"
 		       sourceHash="5d23b4a1e0540c0e" />
@@ -4197,11 +4496,14 @@
 		<entry key="Launches the saved active scene without the editor in a new window (a separate process)"
 		       text="저장된 활성 씬을 에디터 없이 새 창(별도 프로세스)으로 띄웁니다"
 		       sourceHash="0ccb77c002ede9e6" />
+		<entry key="Leaderboard Editor" text="순위표 편집기" sourceHash="8d6062a7f3864cfd" />
 		<entry key="Leave the player for the scene view while playing, or take it back"
 		       text="플레이 중 플레이어를 두고 씬 뷰로 나가거나 다시 조종합니다"
 		       sourceHash="149e4a20913a6086" />
+		<entry key="Lens Flare" text="렌즈 플레어" sourceHash="4e43ba388d15ff75" />
 		<entry key="Load Component Preset" text="컴포넌트 프리셋 불러오기" sourceHash="12d71a0eee04b169" />
 		<entry key="Map Check" text="맵 검사" sourceHash="56e1a696a129d005" />
+		<entry key="Match Rule Editor" text="매칭 규칙 편집기" sourceHash="727147f4c74e8ae5" />
 		<entry key="Material" text="머티리얼" sourceHash="b19c9290038389c0" />
 		<entry key="Material Graph" text="머티리얼 그래프" sourceHash="1bb691816e07ba24" />
 		<entry key="Memory" text="메모리" sourceHash="16e1bead7b9c95ce" />
@@ -4234,6 +4536,7 @@
 		<entry key="Open a .scene.xml from disk"
 		       text="디스크에서 .scene.xml 을 엽니다"
 		       sourceHash="e5adc4f5fcf2c5fa" />
+		<entry key="Open debug statistics" text="디버그 통계 열기" sourceHash="da373d70fa0673f1" />
 		<entry key="Open editor preferences" text="에디터 환경설정을 엽니다" sourceHash="b333399921ae6438" />
 		<entry key="Open project settings" text="프로젝트 설정을 엽니다" sourceHash="5f4e87f6b1384115" />
 		<entry key="Open the GM tool panel" text="GM 도구 패널을 엽니다" sourceHash="58f45579db055d4a" />
@@ -4274,6 +4577,9 @@
 		<entry key="Opens the character editor panel"
 		       text="캐릭터 편집 패널을 엽니다"
 		       sourceHash="23d9369fc76eeefd" />
+		<entry key="Opens the debug statistics window (per system counters, search, map)"
+		       text="디버그 통계 창을 엽니다(시스템별 카운터 · 검색 · 지도)"
+		       sourceHash="64eb168da5ffde29" />
 		<entry key="Opens the editor preferences window"
 		       text="에디터 환경설정 창을 엽니다"
 		       sourceHash="906dceecafb06954" />
@@ -4424,6 +4730,7 @@
 		       sourceHash="2381d6ed11c97f3e" />
 		<entry key="Snap to Ground (Y=0)" text="바닥에 붙이기(Y=0)" sourceHash="3062d3f77a7a99b4" />
 		<entry key="Sprite Clip" text="스프라이트 클립" sourceHash="147a1ff5240fde92" />
+		<entry key="Sprite Library" text="스프라이트 라이브러리" sourceHash="c5fe396fc03d96bf" />
 		<entry key="Start play-in-editor" text="에디터 안 플레이를 시작합니다" sourceHash="53d30c8e8bd48c09" />
 		<entry key="Streaming Cells" text="스트리밍 셀" sourceHash="cf45f7e5f679d89e" />
 		<entry key="Test Runner" text="테스트 실행기" sourceHash="b609ba8e16775cd5" />

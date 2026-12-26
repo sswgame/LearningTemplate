@@ -21,6 +21,7 @@ namespace sw
     SkyComponent::SkyComponent( GameObject& owner )
         : Component{ owner }
         , _intensityScale{ 1.0f }
+        , _colorTint{}
         , _pAtmosphereTables{}
     {
     }
@@ -41,6 +42,13 @@ namespace sw
         gradient._horizonExponent = _horizonExponent;
         gradient._mode            = _mode;
         gradient._hdriRotation    = _hdriRotation.radians();
+        if ( _mode == SkyMode::Gradient )
+        {
+            const float3 tint      = _colorTint.toLinearRGB();
+            gradient._zenithColor  = float3::multiply( gradient._zenithColor, tint );
+            gradient._horizonColor = float3::multiply( gradient._horizonColor, tint );
+            gradient._groundColor  = float3::multiply( gradient._groundColor, tint );
+        }
         if ( _mode == SkyMode::Hdri )
         {
             gradient._hdriTexture     = hashed_string( _hdriTexture.c_str() );
@@ -72,7 +80,11 @@ namespace sw
             outGradient._sourceID = pSky->getComponentID();
             // 대기 모드의 해는 씬의 주광(가장 밝은 활성 방향광)이다. 없으면 해 색 0 — 하늘이 어둡다. 구름도 같은 해로 빛을 받는다.
             if ( const DirectionalLightComponent* const pDirectional = DirectionalLightComponent::findActive( &manager ) )
-                outGradient.setSun( pDirectional->getLightDirection(), pDirectional->getLinearColor() );
+            {
+                const float3 sunColor = pDirectional->getLinearColor();
+                const bool   bTintSun = outGradient._mode == SkyMode::Atmosphere; // 산란 전체가 해 색에 비례한다 — 색조를 여기서 곱한다
+                outGradient.setSun( pDirectional->getLightDirection(), bTintSun ? float3::multiply( sunColor, pSky->_colorTint.toLinearRGB() ) : sunColor );
+            }
             return true;
         }
         return false;

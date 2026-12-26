@@ -55,7 +55,7 @@ namespace sw::editor
     bool EditorPlacementDrag::query( const string& assetPath, const Ray* pRay, ViewDimension dimension, float32 snapStep, EditorPlacementGhost& outGhost )
     {
         outGhost                    = EditorPlacementGhost{};
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return false;
         outGhost._bPlaceable = EditorAssetCommands::canPlaceInViewport( assetPath );
@@ -89,7 +89,7 @@ namespace sw::editor
                                assetPath.c_str(), getInEditorScope<EditorPreferencesFile>().get<EditorViewportPreferences>()._placementMaxDistance );
             return EditorPlacementDropResult::Refused;
         }
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return EditorPlacementDropResult::Blocked;
         const EditorPlacementHit& hit = ghost._hit;

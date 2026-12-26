@@ -22,7 +22,7 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingNetSessionComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
@@ -38,7 +38,7 @@ namespace sw
     namespace
     {
         /** @brief 배치 · 지갑을 모든 게임의 상태 스냅샷에 싣고, 저장 전에 부품 뷰 · 고스트를 걷는다(게임마다 올리지 않는다). */
-        const StatefulComponentRegistrar<HousingPlotComponent> s_housingPlotComponentStateRegistration{ "HousingPlotComponent" };
+        const StatefulComponentAutoRegister<HousingPlotComponent> s_housingPlotComponentStateRegistration{ "HousingPlotComponent" };
     } // namespace
 
     HousingPlotComponent::HousingPlotComponent( GameObject& owner )
@@ -292,13 +292,15 @@ namespace sw
         ReputationState& reputation = pReputation->requireReputation();
         if ( reputation.canPerform( residentID, activityID, *today ) != BondResult::Ok )
             return finishUse( HousingUseResult::Refused );
+        const ItemDef* pGift = nullptr;
         if ( giftItemID.empty() == false )
         {
             Inventory* const pBag = findMaterialBag();
             if ( pBag == nullptr || pBag->consumeItem( giftItemID, 1 ) == false )
                 return finishUse( HousingUseResult::Refused );
+            pGift = pBag->getCatalog().find( giftItemID );
         }
-        (void)reputation.perform( residentID, activityID, *today, giftItemID ); // 위에서 Ok 를 확인했다
+        (void)reputation.perform( residentID, activityID, *today, pGift ); // 위에서 Ok 를 확인했다
         const int32 restBonus = getRestedDays() > 0 ? _pCatalog->getRoot()._restAffinity : 0;
         if ( restBonus != 0 )
             (void)reputation.changeValue( residentID, restBonus ); // 범위에 잘린 양은 쓰지 않는다

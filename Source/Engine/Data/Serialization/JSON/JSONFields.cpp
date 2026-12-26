@@ -82,7 +82,7 @@ namespace sw
              * @details 글 처리기는 숫자 · 객체를 덤프한 글도, 수 처리기는 숫자 글도 받는다. 그대로 두면 서명한 클레임의 `iss` 자리에 숫자가 와도 읽힌다.
              *          `PROPERTY( LooseNumber )` 칸만 글 칸이 정수를, 수 칸이 글을 받는다(그 글은 수 처리기가 읽는다). 설정 파일 읽기는 이 검사를 거치지 않는다.
              */
-            [[nodiscard]] static bool matchesExternalShape( const JSONValue& field, const PropertyInfo& prop )
+            [[nodiscard]] static bool matchesExternalShape( const JSONValue& field, const PropertyInfo& prop, const SerializeContext& context )
             {
                 if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) )
                     return true; // 원문 칸은 어떤 값이든 받는다
@@ -93,7 +93,7 @@ namespace sw
                     return field.isBool();
                 if ( prop._bIsContainer == SW_TRUE && pOptional == nullptr )
                     return true;
-                const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( pOptional != nullptr ? prop._container._elementTypeName : prop._typeName );
+                const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( pOptional != nullptr ? prop._container._elementTypeName : prop._typeName, context.getTypeRegistry() );
                 const bool                bLoose       = prop._metadata->hasFlag( PropertyMetadataFlag::kLooseNumber );
                 switch ( ReflectBuiltinInfo::getBuiltinKind( builtinIndex ) )
                 {
@@ -286,7 +286,7 @@ namespace sw
                 continue;
             }
             // 위 둘 밖의 비밀(컨테이너 원소 · 키, `SecretBytes` · `Secret32` 칸)은 글 처리기가 늘 읽기에 실패한다. 아래 오류 글이 값을 싣지 않게 꼴째 거절한다.
-            if ( SecretShape::hasSecret( prop, context ) )
+            if ( SecretTypeUtil::hasSecret( prop, context ) )
             {
                 SW_LOG_ERROR_ID( "JSONFields.SecretShapeUnsupported", "%#: '%#' holds a secret inside %# - only a direct SecretText field is read from JSON", sourceName, key,
                                  prop._typeName.c_str() );
@@ -295,7 +295,7 @@ namespace sw
             }
             // 바깥 문서(스토어 응답 · 키 파일)의 값은 오류 글에 싣지 않는다. 칸이 틀린 꼴로 와도 그 안에 영수증 · 토큰이 들 수 있다. 키와 형식만으로 고칠 곳은 안다.
             const bool bExternal = pOutListIgnoredKey != nullptr;
-            if ( bExternal && JSONFieldsInternal::matchesExternalShape( field, prop ) == false )
+            if ( bExternal && JSONFieldsInternal::matchesExternalShape( field, prop, context ) == false )
             {
                 SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: '%#' cannot be read as %#", sourceName, key, prop._typeName.c_str() );
                 bOk = false;
@@ -373,7 +373,7 @@ namespace sw
         {
             const JSONValue field = object.get( listKeyName[propIndex].c_str() );
             // 비밀 칸의 글은 판정에 쓰이지 않는다(빈 비밀은 위에서 거절했다). 지우지 않는 `string` 사본을 만들지 않는다.
-            outbText = field.isValid() && field.isString() && SecretShape::isSecretType( listProperty[propIndex]._typeName ) == false &&
+            outbText = field.isValid() && field.isString() && SecretTypeUtil::isSecretType( listProperty[propIndex]._typeName ) == false &&
                        listProperty[propIndex]._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) == false;
             if ( outbText )
                 outText = field.asString();
@@ -385,7 +385,7 @@ namespace sw
         } );
 
         // 4) 읽기 검사(`REFLECT( ReadValidate )`)는 XML 속성 읽기와 같이 여기서도 돈다. 빠뜨리면 JSON 으로 읽는 형식에 검사를 달았을 때 조용히 건너뛴다.
-        const ValidationContext readCheck = ReflectionValidation::validateRead( typeInfo, pInstance );
+        const ValidationContext readCheck = ReflectionValidation::validateRead( typeInfo, pInstance, context.getTypeRegistry() );
         for ( const ValidationIssue& issue : readCheck.getIssues() )
         {
             SW_LOG_ERROR_ID( "JSONFields.ReadCheckFailed", "%#: %#", sourceName, issue._message.c_str() );
@@ -445,7 +445,7 @@ namespace sw
             map.defaultConstructValue( valueBytes.data() );
             StringBuilder<constant::buffer::kMax256> valueName;
             valueName.appendFormat( "%#.%#", fieldName, key );
-            const bool bKeyRead = parseTextValueCoerced( MutableValueAddress{ keyBytes.data() }, keyTypeName, prop._container.findBinding( keyTypeName ), key, context );
+            const bool bKeyRead = SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ keyBytes.data() }, keyTypeName, prop._container.findBinding( keyTypeName ), key, context );
             if ( bKeyRead == false )
                 SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: the key cannot be read as %#", valueName.view(), keyTypeName.c_str() );
             // 키가 틀려도 값의 오류를 함께 알린다.

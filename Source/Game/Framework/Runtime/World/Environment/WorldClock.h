@@ -113,7 +113,7 @@ namespace sw
         int32                  getWholeHour() const { return static_cast<int32>( getHour() ); }
         int32                  getMinute() const;
         int32                  getDay() const { return _day; }
-        int32                  getDayOfSeason() const;
+        int32                  getDayOfSeason() const; ///< 1 부터
         int32                  getSeasonIndex() const;
         hashed_string          getSeasonName() const;
         int32                  getYear() const;

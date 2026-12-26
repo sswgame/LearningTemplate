@@ -293,7 +293,7 @@ namespace sw::editor
         _shownScope          = EditorPropertyGridScope::None;
 
         // 미리보기 창의 선택을 겨누면 그 창 씬의 오브젝트를 보인다. 잠금은 메인 선택의 오브젝트에만 쓴다.
-        const EditorSelectionSubsystem* pFocusedSelection = editor::getFocusedSelection();
+        const EditorSelectionSubsystem* pFocusedSelection = editor::EditorFocusUtil::getFocusedSelection();
         const bool                      bPreviewFocused   = pFocusedSelection != nullptr && pFocusedSelection->isPreviewScope();
         if ( _lockedObjectID == 0 && bPreviewFocused )
         {
@@ -315,7 +315,7 @@ namespace sw::editor
         }
 
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
-        _pMultiEdit->refresh( editor::getMainSceneSelection() );
+        _pMultiEdit->refresh( editor::EditorFocusUtil::getMainSceneSelection() );
         if ( _pMultiEdit->_listObject.size() > 1 && _lockedObjectID == 0 )
         {
             _pMultiEdit->_bShown                  = SW_TRUE;
@@ -343,12 +343,12 @@ namespace sw::editor
             if ( shownObjectID == 0 )
             {
                 // 오브젝트가 없고 고른 에셋이 임포트 원본이면 그 임포트 설정을 보인다(유니티 · 언리얼의 에셋 인스펙터 자리).
-                const string_view primaryAsset = editor::getMainSceneSelection().getPrimaryAsset();
+                const string_view primaryAsset = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryAsset();
                 const bool        bImport      = primaryAsset.empty() == false && _importParams.refresh( primaryAsset );
                 outState._content              = bImport ? InspectorContent::ImportParams : InspectorContent::NothingSelected;
                 return;
             }
-            Scene* pScene = editor::getActiveScene();
+            Scene* pScene = editor::EditorSceneUtil::getActiveScene();
             if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             {
                 outState._content = InspectorContent::NoActiveScene;
@@ -584,7 +584,7 @@ namespace sw::editor
         const string name{ layerName };
         getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, name, bOn]( EditorTransaction& /*transaction*/ )
         {
-            Scene* pScene = editor::getActiveScene();
+            Scene* pScene = editor::EditorSceneUtil::getActiveScene();
             if ( pScene == nullptr )
                 return;
             vector<string>        listLayer;

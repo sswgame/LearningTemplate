@@ -122,7 +122,7 @@ namespace sw
     string AutomationGoldenUtil::makeGoldenFolderID( string_view scenarioSourceID )
     {
         StringBuilder<constant::buffer::kMax1024> id;
-        id.appendFormat( "%#/%#/%#", AssetPaths::getDomainName( AssetDomainRole::ScenarioFixture ), kAutomationGoldenFolder, PathText::getFolderPart( scenarioSourceID ) );
+        id.appendFormat( "%#/%#/%#", AssetPaths::getDomainName( AssetDomainRole::ScenarioFixture ), kAutomationGoldenFolder, PathUtil::getFolderPart( scenarioSourceID ) );
         return id.toString();
     }
 

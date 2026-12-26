@@ -36,13 +36,6 @@ namespace sw::editor
         unique_ptr<IComponentInspector> ( *_pCreate )();
     };
 
-    /** @brief 등록 항목이 가리키는 확장 생성 함수입니다. */
-    template <typename TInspector>
-    unique_ptr<IComponentInspector> createComponentInspector()
-    {
-        return make_unique<TInspector>();
-    }
-
     /** @brief 컴포넌트 타입 하나에 연결한 인스펙터 확장입니다. */
     struct ComponentInspectorEntry
     {
@@ -106,4 +99,4 @@ namespace sw::editor
  */
 #define SW_EDITOR_INSPECTOR( TComponent, pfnGetComponentType, TInspector )                                     \
     SW_EDITOR_REGISTER( ::sw::editor::EditorInspectorRegistration, Inspector_##TInspector, { #TComponent, 0 }, \
-                        pfnGetComponentType, &::sw::editor::createComponentInspector<TInspector> )
+                        pfnGetComponentType, []() -> ::sw::unique_ptr<::sw::editor::IComponentInspector> { return ::sw::make_unique<TInspector>(); } )

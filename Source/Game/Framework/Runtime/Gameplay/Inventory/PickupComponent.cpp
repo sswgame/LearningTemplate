@@ -12,7 +12,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
@@ -24,7 +24,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<PickupComponent> s_pickupComponentStateRegistration{ "PickupComponent" };
+        const StatefulComponentAutoRegister<PickupComponent> s_pickupComponentStateRegistration{ "PickupComponent" };
     } // namespace
 
     PickupComponent::PickupComponent( GameObject& owner )

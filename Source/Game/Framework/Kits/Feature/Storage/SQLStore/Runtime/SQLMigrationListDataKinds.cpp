@@ -4,7 +4,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQLDriverRegistry.h"
@@ -25,7 +25,7 @@ namespace sw
             [[nodiscard]] static bool load( const AssetID& id, vector<string>& outListDriverName )
             {
                 const string&     assetID = id.str();
-                const string_view folder  = PathText::getFolderPart( assetID );
+                const string_view folder  = PathUtil::getFolderPart( assetID );
                 if ( folder.empty() )
                     return false;
                 SQLDriverRegistry::collectNames( outListDriverName );

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -34,23 +35,32 @@ namespace sw
         _random.setSeed( seed );
         _health = def._health;
         _mana   = def._mana;
-        openPreparePhase( upgrades );
+        openPreparePhase( def, upgrades );
     }
 
     RunAccountProgress ActionRogueRun::captureProgress() const
     {
         RunAccountProgress progress;
-        progress._permanent = _permanent;
-        progress._gold      = _gold;
-        progress._runCount  = _runCount;
+        progress._permanent   = _permanent;
+        progress._gold        = _gold;
+        progress._runCount    = _runCount;
+        progress._listRescued = _listRescued;
         return progress;
     }
 
-    void ActionRogueRun::applyProgress( const RunAccountProgress& progress )
+    bool ActionRogueRun::applyProgress( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, const RunAccountProgress& progress )
     {
-        _permanent = progress._permanent;
-        _gold      = progress._gold;
-        _runCount  = progress._runCount;
+        for ( const hashed_string& npcID : progress._listRescued )
+        {
+            if ( VectorUtil::containsBy<&ActionRogueFacilityDef::_npcID>( def._listFacility, npcID ) == false )
+                return false;
+        }
+        _permanent   = progress._permanent;
+        _gold        = progress._gold;
+        _runCount    = progress._runCount;
+        _listRescued = progress._listRescued;
+        openPreparePhase( def, upgrades );
+        return true;
     }
 
     bool ActionRogueRun::choose( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, int32 slot )
@@ -85,7 +95,7 @@ namespace sw
                     return false;
                 _health = MathUtil::min( _health, getMaxHealth( def, upgrades ) );
                 _mana   = MathUtil::min( _mana, getMaxMana( def, upgrades ) );
-                openPath();
+                openPath( def, upgrades );
                 return true;
             }
             case ActionRoguePhase::Room:
@@ -99,9 +109,8 @@ namespace sw
 
     void ActionRogueRun::startRun( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
-        const uint32 mapSeed = _random.nextUint() | 1u; // 지도 시드는 0 이 아니어야 한다
-        const bool   bPools  = def._listCombo.empty() == false && def._listSpell.empty() == false;
-        if ( bPools == false || _map.generate( def.makeMapRules(), mapSeed ) == false )
+        const bool bPools = def._listCombo.empty() == false && def._listSpell.empty() == false;
+        if ( bPools == false || openChapter( def, 0 ) == false )
             return; // 준비 단계에 남는다. 까닭은 지도 · 카탈로그 읽기가 남긴다
         _build.clear();
         _comboID = def._listCombo[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( def._listCombo.size() ) - 1 ) )];
@@ -109,23 +118,44 @@ namespace sw
         _health  = getMaxHealth( def, upgrades );
         _mana    = getMaxMana( def, upgrades );
         ++_runCount;
-        openPath();
+        openPath( def, upgrades );
     }
 
-    void ActionRogueRun::openPreparePhase( const RunUpgradeCatalog& upgrades )
+    void ActionRogueRun::openPreparePhase( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
+        vector<CatalogKey<RunUpgradeDef>> listLocked;
+        for ( const ActionRogueFacilityDef& facility : def._listFacility )
+        {
+            if ( VectorUtil::contains( _listRescued, facility._npcID ) == false )
+                listLocked.insert( listLocked.end(), facility._listUpgrade.begin(), facility._listUpgrade.end() );
+        }
         _phase = ActionRoguePhase::Prepare;
         _listChoice.clear();
         _listChoice.push_back( hashed_string( ActionRogueRunInternal::kStartChoiceID ) );
         for ( const RunUpgradeDef& upgrade : upgrades.getAll() )
         {
-            if ( upgrade._kind == RunUpgradeKind::Permanent )
+            if ( upgrade._kind == RunUpgradeKind::Permanent && VectorUtil::contains( listLocked, CatalogKey<RunUpgradeDef>{ upgrade._id } ) == false )
                 _listChoice.push_back( upgrade._id );
         }
     }
 
-    void ActionRogueRun::openPath()
+    bool ActionRogueRun::openChapter( const ActionRogueDef& def, int32 chapterIndex )
     {
+        const ActionRogueChapterDef* const pChapter = VectorUtil::findAt( def._listChapter, chapterIndex );
+        const uint32                       mapSeed  = _random.nextUint() | 1u; // 지도 시드는 0 이 아니어야 한다
+        if ( pChapter == nullptr || _map.generate( pChapter->makeMapRules(), mapSeed ) == false )
+            return false;
+        _chapterIndex = chapterIndex;
+        return true;
+    }
+
+    void ActionRogueRun::openPath( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
+    {
+        if ( _map.isFinished() && openChapter( def, _chapterIndex + 1 ) == false )
+        {
+            fail( def, upgrades ); // 카탈로그 읽기가 모든 챕터의 지도를 그어 봤다 — 갈 곳 없는 갈림길에 세우지 않는다
+            return;
+        }
         _phase = ActionRoguePhase::Path;
         _listChoice.clear();
         vector<int32> listNode;
@@ -143,7 +173,17 @@ namespace sw
             return;
         _gold += def._gold + getBonus( upgrades, hashed_string( ActionRogueStat::kGold ) );
         _build.clearRoom();
-        if ( _map.isFinished() )
+        // 방 하나에서 한 명만 구한다 — 같은 종류의 방에 적은 시설은 문서 순서로 하나씩 열린다.
+        const hashed_string roomKind = getRoomKind();
+        for ( const ActionRogueFacilityDef& facility : def._listFacility )
+        {
+            if ( facility._roomKind != roomKind || VectorUtil::contains( _listRescued, facility._npcID ) )
+                continue;
+            _listRescued.push_back( facility._npcID );
+            break;
+        }
+        const bool bLastChapter = _chapterIndex + 1 >= static_cast<int32>( def._listChapter.size() );
+        if ( bLastChapter && _map.isFinished() )
         {
             _listChoice.clear();
             _phase = ActionRoguePhase::Won;
@@ -151,15 +191,15 @@ namespace sw
         }
         _build.roll( upgrades, RunBuild::makeMask( RunUpgradeKind::Boon ), ActionRogueRunInternal::kBoonCount, _random, _listChoice );
         if ( _listChoice.empty() )
-            openPath();
+            openPath( def, upgrades );
         else
             _phase = ActionRoguePhase::Boon;
     }
 
-    void ActionRogueRun::fail( const RunUpgradeCatalog& upgrades )
+    void ActionRogueRun::fail( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
         _build.clear();
-        openPreparePhase( upgrades );
+        openPreparePhase( def, upgrades );
     }
 
     void ActionRogueRun::hurt( const RunUpgradeCatalog& upgrades, int32 damage )

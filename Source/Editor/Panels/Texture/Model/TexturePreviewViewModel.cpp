@@ -4,7 +4,7 @@
 
 #include "Core/Concurrency/StopToken.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
@@ -41,7 +41,7 @@ namespace sw::editor
 
     bool TexturePreviewViewModel::isTextureDocument( string_view assetPath )
     {
-        return PathText::hasExtension( TextureImporter::resolveTextureAsset( assetPath ), TextureImporter::kImportedExtension );
+        return PathUtil::hasExtension( TextureImporter::resolveTextureAsset( assetPath ), TextureImporter::kImportedExtension );
     }
 
     void TexturePreviewViewModel::gather( TexturePreviewViewState& outState )

@@ -46,7 +46,7 @@ namespace sw
             /** @brief 지형이 선 디렉터를 찾습니다. */
             [[nodiscard]] static expected<VoxelGameModeComponent*, DevCommandFailure> findDirector()
             {
-                VoxelGameModeComponent* const pGameMode = findOnly<VoxelGameModeComponent>( engine::findActiveObjectManager() );
+                VoxelGameModeComponent* const pGameMode = findOnly<VoxelGameModeComponent>( engine::ActiveSceneUtil::findActiveObjectManager() );
                 if ( pGameMode == nullptr || pGameMode->isStarted() == false )
                     return DevCommandFailure::make( "voxel: no started voxel game mode in the active scene" );
                 return pGameMode;
@@ -143,7 +143,7 @@ namespace sw
                 VoxelCoord cell{};
                 if ( readCoord( listArgument, 0, cell ) == false )
                     return DevCommandFailure::invalidArguments();
-                VoxelPlayerComponent* const pPlayer = findOnly<VoxelPlayerComponent>( engine::findActiveObjectManager() );
+                VoxelPlayerComponent* const pPlayer = findOnly<VoxelPlayerComponent>( engine::ActiveSceneUtil::findActiveObjectManager() );
                 if ( pPlayer == nullptr || pPlayer->isBodyPlaced() == false )
                     return DevCommandFailure::make( "voxel: no placed player body in the active scene" );
                 pPlayer->teleportTo( AbsolutePosition{ computeFeet( cell ) } );
@@ -156,7 +156,7 @@ namespace sw
                 VoxelCoord cell{};
                 if ( readCoord( listArgument, 0, cell ) == false )
                     return DevCommandFailure::invalidArguments();
-                VoxelPlayerComponent* const pPlayer = findOnly<VoxelPlayerComponent>( engine::findActiveObjectManager() );
+                VoxelPlayerComponent* const pPlayer = findOnly<VoxelPlayerComponent>( engine::ActiveSceneUtil::findActiveObjectManager() );
                 PawnComponent* const        pPawn   = pPlayer != nullptr ? pPlayer->getOwner().getComponent<PawnComponent>() : nullptr;
                 if ( pPawn == nullptr )
                     return DevCommandFailure::make( "voxel: no player pawn in the active scene" );

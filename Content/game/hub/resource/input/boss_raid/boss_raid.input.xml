@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  레이드(minigames/boss_raid/ember_keep) 의 입력. 걷기와 준비 화면의 칸 이동은 공통 Move 축이다. 레이어 BossRaid 는 꺼져 있고 미니게임의 inputContexts 가 켠다.
+  레이드(hub.minigames.xml 의 emberkeep) 의 입력. 걷기와 준비 화면의 칸 이동은 공통 Move 축이다. 레이어 BossRaid 는 꺼져 있고 미니게임의 inputContexts 가 켠다.
 -->
 <InputMap>
 	<layers>

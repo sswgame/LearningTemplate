@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  좀비 물결 생존(minigames/survival_horde)의 E 조작(치료함 · 휴식 · 함정 · 벽 수리 · 수색 · 채집 · 동료 구출)과 HUD. 놓인 감염체 둘이 살아 있는 동안(물결 1)은 다가오는 적이 없어 이 구간에서 판정한다.
+  좀비 물결 생존(maps/survival_horde)의 E 조작(치료함 · 휴식 · 함정 · 벽 수리 · 수색 · 채집 · 동료 구출)과 HUD. 놓인 감염체 둘이 살아 있는 동안(물결 1)은 다가오는 적이 없어 이 구간에서 판정한다.
   자리 옮기기 · 벽 상하게 하기는 준비 단계이고, 판정하는 조작은 모두 E 입력이다(이동은 W, 상호작용 초점은 몸의 앞 70 도 · 2 m 안, 구출만 2.5 m).
   실행: App -scenario=dev/game/automation/survival_horde/survival_actions.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->

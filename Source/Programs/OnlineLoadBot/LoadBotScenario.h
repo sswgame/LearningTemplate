@@ -298,7 +298,7 @@ namespace sw
         static constexpr string_view kLoginModePassword = "password";
         static constexpr string_view kArrLoginMode[]    = { kLoginModeGuest, kLoginModePassword };
         /** @brief `social_presence` 의 상태 낱말입니다. 비우면 online 이다. */
-        static constexpr EnumArray<SocialPresenceStatus, string_view> kArrPresenceStatus = makeKeyedEnumTable<SocialPresenceStatus, string_view>( {
+        static constexpr EnumArray<SocialPresenceStatus, string_view> kArrPresenceStatus = EnumArray<SocialPresenceStatus, string_view>::makeKeyed( {
             {SocialPresenceStatus::Offline, "offline"},
             { SocialPresenceStatus::Online,  "online"},
             {   SocialPresenceStatus::Away,    "away"},

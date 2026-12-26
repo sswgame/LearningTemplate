@@ -204,6 +204,8 @@ namespace sw
             void shift( int32 shiftX, int32 shiftZ );
             /** @brief 칸 번호 @p index(행은 z)의 높이(m)입니다. */
             float32 getHeight( uint32 index ) const { return _listHeight.empty() ? 0.0f : _listHeight[index]; }
+            /** @brief 칸 번호 순서의 높이 배열입니다. 누른 적이 없으면 nullptr(모두 0)입니다. 칸 전부를 읽는 쪽(`writeTexels`)이 쓴다. */
+            const float32* findHeights() const { return _listHeight.empty() ? nullptr : _listHeight.data(); }
             /** @brief 아직 잦아들지 않은 칸 수입니다. */
             uint32 countActiveCells() const;
 

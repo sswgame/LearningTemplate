@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( SideScrollConquest, &activateCatalogFeature<ConquestCatalog> );
+    SW_GAME_FEATURE( SideScrollConquest, &GameFeatureScope::activateCatalogFeature<ConquestCatalog> );
 } // namespace sw

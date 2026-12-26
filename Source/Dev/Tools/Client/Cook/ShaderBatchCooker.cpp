@@ -276,14 +276,14 @@ namespace sw
                 vector<AbsolutePath> listStale;
                 for ( const AbsolutePath& filePath : listFile )
                 {
-                    const string fileName{ PathText::getFileNamePart( filePath.str() ) };
+                    const string fileName{ PathUtil::getFileNamePart( filePath.str() ) };
                     if ( fileName == ShaderReflectionLibrary::getManifestFileName() || manifest.find( fileName ) != manifest.end() )
                         continue;
                     listStale.push_back( filePath );
                 }
                 // 옛 바이너리는 수천 개일 수 있어 한꺼번에 병렬로 지운다
                 vector<uint8> listRemoved;
-                ioRemovedCount += engine::removePaths( listStale, engine::PathRemovalKind::File, listRemoved );
+                ioRemovedCount += engine::PathRemovalUtil::removePaths( listStale, engine::PathRemovalKind::File, listRemoved );
                 bool bAllRemoved = true;
                 for ( size_t index = 0; index < listStale.size(); ++index )
                 {
@@ -324,7 +324,7 @@ namespace sw
                 unordered_set<string> uniqueCookedSource;
                 for ( const AbsolutePath& filePath : listFile )
                 {
-                    const string fileName{ PathText::getFileNamePart( filePath.str() ) };
+                    const string fileName{ PathUtil::getFileNamePart( filePath.str() ) };
                     if ( fileName == ShaderReflectionLibrary::getManifestFileName() )
                         continue;
                     const auto requestIt = mapRequest.find( fileName );
@@ -781,8 +781,8 @@ namespace sw
                         continue;
                     // 바이너리 이름에 경로 · 진입점 · 스테이지 · 퍼뮤테이션이 다 들어 요청 하나가 바이너리 하나다. 그래도 출처는 합쳐 둔다(같은 이름이면 같은 바이너리).
                     // 묶음은 요청과 같이 든다. 글 목록을 복사하면 바이너리 × 묶음마다 할당이 쌓인다.
-                    PackShaderBinary& binary = outMapBinaryOrigin[PathText::normalizePath( PathText::joinPath( slot->_binFolder, slot->_fileName ) ).str()];
-                    binary._sourceID         = PathText::normalizePath( request._shaderPath ).str();
+                    PackShaderBinary& binary = outMapBinaryOrigin[PathUtil::normalizePath( PathUtil::joinPath( slot->_binFolder, slot->_fileName ) ).str()];
+                    binary._sourceID         = PathUtil::normalizePath( request._shaderPath ).str();
                     binary._listOrigin.insert( binary._listOrigin.end(), request._listOrigin.begin(), request._listOrigin.end() );
                 }
             }
@@ -958,12 +958,12 @@ namespace sw
         for ( const ShaderIncludeRootDomain& rootDomain : resolver->getIncludeResolver().getRootDomains() )
         {
             string relative;
-            if ( PathText::tryMakePathUnderRoot( contentRoot.str(), rootDomain._shadersFolder.str(), relative ) == false )
+            if ( PathUtil::tryMakePathUnderRoot( contentRoot.str(), rootDomain._shadersFolder.str(), relative ) == false )
             {
                 SW_LOG_ERROR_ID( "ShaderCooker.CompilePlanIncludeOutside", "The shader include root '%#' is not under the content root '%#'", rootDomain._shadersFolder.str(), contentRoot.str() );
                 return false;
             }
-            writer.valueString( PathText::normalizePath( relative ).str() );
+            writer.valueString( PathUtil::normalizePath( relative ).str() );
         }
         writer.endArray();
         vector<ShaderMacroDefine> listEngineDefine;

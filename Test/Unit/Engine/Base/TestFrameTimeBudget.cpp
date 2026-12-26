@@ -67,7 +67,7 @@ SW_TEST_CASE( DeterministicRunPolicyTest, FinishAssetJobsFollowsPolicyAndDefault
     SW_EXPECT_TRUE( policy.shouldFinishAssetJobsEachFrame() );
 
     const test::ScopedDeterministicRunPolicy deterministic{ true };
-    SW_EXPECT_TRUE( engine::getRunPolicy().shouldFinishAssetJobsEachFrame() );
+    SW_EXPECT_TRUE( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() );
 }
 
 SW_TEST_CASE( DeterministicRunPolicyTest, FrameTimeFollowsPolicyAndDefaultIsWallClock )

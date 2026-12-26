@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 진동 효과 창(haptic_effect): 테스트 효과(haptic_effect_edit/ramp.haptic.xml — 1 초 · 키 둘)의 실행마다 새 사본을 연다. 패드가 없어도 재생은 같은 길을 지난다(GamepadDevice::playHaptic).
+  ① 첫 키 뒤에 키를 더하면 두 키의 가운데(0.5 초 · 저주파 0.5)에 선다(Editor.HapticKeyLow) → Undo 단추로 둘, Redo 단추로 다시 셋.
+  ② 더한 키의 저주파를 1 로 친다. 뒤 키보다 늦은 시각(5)은 로더가 거절해 키가 그대로다. 거절은 로더 오류 하나다.
+  ③ 저장하지 않은 값을 재생하면 0 번 패드에 효과 하나가 걸리고(Input.HapticActive) 1 초 뒤 스스로 끝나 모터가 0 이다. 다시 재생해 멈추기 단추로 끊는다.
+  ④ 저장하면 런타임 로더로 검증한다(Editor.HapticValidation = Passed). 글 붙잡기 → 디스크에서 다시 읽기 → 고친 값 그대로 → 다시 저장 → 같은 바이트.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/haptic_effect_edit.scenario.xml -unattended
+-->
+<Scenario name="editor.haptic_effect_edit" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive">
+	<Scratch from="dev/editor/automation/engine/editor/haptic_effect_edit" as="scratch/hapticeffectedit"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus haptic_effect"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/hapticeffectedit/ramp.haptic.xml"/>
+	<WaitUntil watch="Editor.HapticKeyCount" equals="2" timeoutFrames="120"/>
+	<Expect watch="Editor.HapticKeyLow" near="0.8" tolerance="0.001"/>
+	<EditorWaitStable/>
+
+	<!-- ① 키 더하기 -->
+	<EditorClick mark="haptic.addKey"/>
+	<WaitUntil watch="Editor.HapticKeyCount" equals="3" timeoutFrames="60"/>
+	<Expect watch="Editor.HapticKeyLow" near="0.5" tolerance="0.001"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
+	<EditorClick mark="haptic.undo"/>
+	<WaitUntil watch="Editor.HapticKeyCount" equals="2" timeoutFrames="60"/>
+	<EditorClick mark="haptic.redo"/>
+	<WaitUntil watch="Editor.HapticKeyCount" equals="3" timeoutFrames="60"/>
+
+	<!-- ② 키 칸 -->
+	<EditorWaitStable/>
+	<EditorClick mark="haptic.item.1"/>
+	<EditorWaitStable/>
+	<EditorClick mark="haptic.key._low"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorWaitStable/>
+	<EditorText value="1"/>
+	<EditorWaitStable/>
+	<EditorKey key="Enter"/>
+	<WaitUntil watch="Editor.HapticKeyLow" near="1" tolerance="0.001" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="haptic.key._time"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorWaitStable/>
+	<EditorText value="5"/>
+	<EditorWaitStable/>
+	<EditorKey key="Enter"/>
+	<EditorWaitStable/>
+	<ExpectLog id="HapticEffect.BadKey" count="1"/>
+	<Expect watch="Editor.HapticKeyCount" equals="3"/>
+	<Expect watch="Editor.HapticKeyLow" near="1" tolerance="0.001"/>
+
+	<!-- ③ 재생 -->
+	<Expect watch="Input.HapticActive" equals="0"/>
+	<EditorClick mark="haptic.play"/>
+	<WaitUntil watch="Input.HapticActive" equals="1" timeoutFrames="60"/>
+	<Expect watch="Editor.HapticPlaying" equals="1"/>
+	<Expect watch="Input.HapticLow" atLeast="0.75"/>
+	<WaitUntil watch="Input.HapticActive" equals="0" timeoutFrames="180"/>
+	<Expect watch="Input.HapticLow" equals="0"/>
+	<WaitUntil watch="Editor.HapticPlaying" equals="0" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="haptic.play"/>
+	<WaitUntil watch="Input.HapticActive" equals="1" timeoutFrames="60"/>
+	<EditorClick mark="haptic.stop"/>
+	<WaitUntil watch="Input.HapticActive" equals="0" timeoutFrames="30"/>
+	<Expect watch="Input.HapticLow" equals="0"/>
+	<Expect watch="Editor.HapticPlaying" equals="0"/>
+
+	<!-- ④ 저장 왕복 -->
+	<DevCommand line="panel.saveDocument haptic_effect"/>
+	<WaitUntil watch="Editor.HapticValidation" is="Passed" timeoutFrames="60"/>
+	<DevCommand line="asset.snapshotScratch scratch/hapticeffectedit/ramp.haptic.xml"/>
+	<DevCommand line="panel.reloadDocument haptic_effect"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.HapticKeyCount" equals="3"/>
+	<EditorClick mark="haptic.item.1"/>
+	<WaitUntil watch="Editor.HapticKeyLow" near="1" tolerance="0.001" timeoutFrames="60"/>
+	<DevCommand line="panel.saveDocument haptic_effect"/>
+	<DevCommand line="asset.expectScratchUnchanged scratch/hapticeffectedit/ramp.haptic.xml"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

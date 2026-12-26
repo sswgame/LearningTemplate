@@ -9,7 +9,7 @@
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/AsyncLoadSlot.h"
+#include "Core/Concurrency/AsyncLoadResult.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -77,7 +77,7 @@ namespace sw
     struct NavStreamTile
     {
         /** @brief 워커가 채우는 읽기 결과(쿠킹본 타일 바이트)입니다. */
-        using Read = AsyncLoadSlot<vector<uint8>>;
+        using Read = AsyncLoadResult<vector<uint8>>;
         int32                _tileX{ 0 };
         int32                _tileZ{ 0 };
         NavTileRange         _range{};

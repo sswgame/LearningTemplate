@@ -1,11 +1,11 @@
 #include "pch.h"
 
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
@@ -22,7 +22,7 @@ namespace sw
         [[nodiscard]] bool loadAppearanceData( const AssetID& id, AppearanceDatabase& outDatabase )
         {
             const string& assetID = id.str();
-            const string  folder{ PathText::getFolderPart( assetID ) };
+            const string  folder{ PathUtil::getFolderPart( assetID ) };
             string        itemsPath;
 
             const expected<void> resolved = GamePackDataUtil::tryMakeSiblingKindPath( assetID, AppearanceDatabase::kDataKind, ItemCatalog::kDataKind, itemsPath );

@@ -13,7 +13,7 @@
  *          컬렉션은 그것을 든 객체(게임 인스턴스 · 에디터 범위)와 수명이 같아, 모듈 라이브러리가 내려갈 때 그 객체와 함께 사라진다.
  *          "건 칸을 풀지 않고 내려간 이미지" 를 훑어 회수할 일이 없다.
  *          매단 자식 범위(`mountChildScope`): 컬렉션이 이름 붙은 자식 컬렉션을 소유하고, 자식이 공개한(`publish`) 칸은 이 컬렉션의 조회에도 보인다.
- *          모듈 라이브러리 하나가 자기 서브시스템을 프로세스 · 엔진 범위에 더했다가 내려갈 때 통째로 걷는 자리다(`ModuleSubsystemRegistrar`).
+ *          모듈 라이브러리 하나가 자기 서브시스템을 프로세스 · 엔진 범위에 더했다가 내려갈 때 통째로 걷는 자리다(`ModuleSubsystemAutoRegister`).
  *          언리얼이 모듈을 올릴 때 그 모듈의 `UEngineSubsystem` 을 컬렉션에 더하고 내릴 때 빼는 것과 같다. 자식의 부모는 이 컬렉션이라 자식 서브시스템은 위로 찾는다.
  * @note 같은 범위에 같은 타입을 두 번 걸 수 없다(`registerBorrowed` · `exposeMember` 가 false). 조회는 선형 검색이라 핫 패스에서는 한 번 얻은 포인터를 들거나 엔진 칸(`SubsystemSlot`)을 쓴다.
  */
@@ -134,7 +134,7 @@ namespace sw
     template <typename T>
     T& getSubsystemFrom( const ISubsystemLocator* pScope )
     {
-        return ::sw::internal::requireNonNull( findSubsystemFrom<T>( pScope ), SW_FUNCTION_SIGNATURE );
+        return ::sw::internal::LowLevelReportUtil::requireNonNull( findSubsystemFrom<T>( pScope ), SW_FUNCTION_SIGNATURE );
     }
 
     /**
@@ -163,7 +163,7 @@ namespace sw
 
         /**
          * @brief 서브시스템을 넘겨받아 더하고 타입 @p TSubsystem 으로 찾게 합니다. 넘긴 객체를 돌려줍니다(소유는 컬렉션).
-         * @details 같은 타입이 이미 걸려 있으면 부른 쪽의 잘못이라 모든 구성에서 멈춘다(`internal::reportContractViolation`). 단언만 두면 배포 구성에서
+         * @details 같은 타입이 이미 걸려 있으면 부른 쪽의 잘못이라 모든 구성에서 멈춘다(`internal::LowLevelReportUtil::reportContractViolation`). 단언만 두면 배포 구성에서
          *          둘째가 목록에서는 초기화 · 종료되면서 조회에는 없어 조용히 갈라진다.
          */
         template <class TSubsystem>
@@ -171,7 +171,7 @@ namespace sw
         {
             TSubsystem& added = add( std::move( subsystem ) );
             if ( registerEntry( Hash::computeTypeKey<TSubsystem>(), &added, &added, TSubsystem::kModuleVisibility ) == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE, ::sw::internal::ContractViolation::DuplicateEntry );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE, ::sw::internal::ContractViolation::DuplicateEntry );
             return added;
         }
 
@@ -188,7 +188,7 @@ namespace sw
             TSubsystem& added = *subsystem;
             // 형식 없는 길(`Subsystem*` → `void*` → 반사 호출 · 칸 캐스트)은 기반이 객체 맨 앞에 있어야 맞다. 다중 상속으로 밀리면 여기서 멈춘다(RTTI 가 없어 다른 길로 못 고친다).
             if ( static_cast<const void*>( static_cast<Subsystem*>( &added ) ) != static_cast<const void*>( &added ) )
-                ::sw::internal::reportFatal( "SubsystemCollection::add: the Subsystem base is not at the start of the object (multiple inheritance) - keep one base chain" );
+                ::sw::internal::LowLevelReportUtil::reportFatal( "SubsystemCollection::add: the Subsystem base is not at the start of the object (multiple inheritance) - keep one base chain" );
             // 용도는 형식이 안다(`Subsystem::getSubsystemMemoryTag`). 한 형식이 여러 용도를 맡는 인스턴스(`DelegateSubsystem`)는 만들 때 정한 값을 둔다.
             if ( static_cast<Subsystem&>( added )._memoryTag == Subsystem::kSubsystemMemoryTag )
                 static_cast<Subsystem&>( added )._memoryTag = TSubsystem::kSubsystemMemoryTag;
@@ -231,7 +231,7 @@ namespace sw
             // 단언만 두면 배포 구성에서 주인 없는 칸(빌린 칸)으로 걸려 주인이 지워진 뒤 매달린다. 모든 구성에서 멈춘다.
             if ( pOwner != static_cast<const Subsystem*>( &owner ) )
             {
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
                 return false; // 단언 가로채기를 건 테스트만 여기 닿는다
             }
             if ( findOwnEntry( Hash::computeTypeKey<TPlain>() ) != nullptr || findOwnEntry( Hash::computeTypeKey<const TPlain>() ) != nullptr )
@@ -325,14 +325,14 @@ namespace sw
         }
 
         /**
-         * @brief 이 컬렉션에 있어야 하는 @p T 입니다. 없으면 부른 쪽의 잘못이라 모든 구성에서 오류를 남기고 멈춥니다(`internal::reportContractViolation`, 소유한 서브시스템을 초기화 뒤에 묻는 자리).
+         * @brief 이 컬렉션에 있어야 하는 @p T 입니다. 없으면 부른 쪽의 잘못이라 모든 구성에서 오류를 남기고 멈춥니다(`internal::LowLevelReportUtil::reportContractViolation`, 소유한 서브시스템을 초기화 뒤에 묻는 자리).
          * @details 같은 목록의 서브시스템을 초기화 중에 찾으면(`find` · `get` · `findSubsystemFrom` 모두) 찾는 쪽이 그것을 의존으로 선언했어야 한다. 아니면 그 초기화가 진다
          *          (`recordInitializeLookup`).
          */
         template <class T>
         T& get() const
         {
-            return ::sw::internal::requireNonNull( find<T>(), SW_FUNCTION_SIGNATURE );
+            return ::sw::internal::LowLevelReportUtil::requireNonNull( find<T>(), SW_FUNCTION_SIGNATURE );
         }
 
         /** @brief 이 컬렉션 자신의 칸(소유 · 빌림)에 걸린 타입 해시를 건 순서로 @p outListTypeHash 에 씁니다(자식 · 상위는 보지 않는다). 게임 기능 범위(`GameFeatureScope`)의 해제 검사가 켜기 전후를 견준다. */
@@ -428,6 +428,18 @@ namespace sw
          *          다른 목록(상위 범위 · 매단 자식)의 객체는 범위 수명이 지키므로 보지 않는다. 초기화 밖 · 다른 스레드의 조회는 아무 일도 하지 않는다.
          */
         static void recordInitializeLookup( const Subsystem& target );
+        /**
+         * @brief 주인이 @p pSlotOwner 인 서브시스템 칸(`SubsystemSlot`)을 읽었음을 초기화 중 의존 검사(`recordInitializeLookup`)에 알립니다 — 칸 길도 범위 조회와 같은 검사를 지난다.
+         * @details 칸은 `initializeAll` 앞에 묶여 아직 서지 않은 서브시스템을 줄 수 있다. 초기화 밖에서는 스레드 지역 값 하나를 읽고 끝나고(범위 길과 같다),
+         *          창구는 프레임마다 많이 불리므로 배포(Shipping)에서는 통째로 빠진다(`SW_DO_CHECKS` — 언리얼 `DO_CHECK` 자리). 빌려 건 객체(주인 nullptr)는 볼 것이 없다.
+         */
+        static SW_INLINE void recordSlotLookup( [[maybe_unused]] const Subsystem* pSlotOwner )
+        {
+#if defined( SW_DO_CHECKS )
+            if ( pSlotOwner != nullptr )
+                recordInitializeLookup( *pSlotOwner );
+#endif
+        }
 
         /**
          * @class ScopedHostedCommandlet

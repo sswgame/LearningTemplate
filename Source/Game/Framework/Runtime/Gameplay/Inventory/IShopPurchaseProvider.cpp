@@ -28,7 +28,7 @@ namespace sw
             static ShopPurchaseStatus toStatus( ShopResult result )
             {
                 // 줄 순서는 `ShopResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrStatus = makeKeyedEnumTable<ShopResult, ShopPurchaseStatus>( {
+                static constexpr auto kArrStatus = EnumArray<ShopResult, ShopPurchaseStatus>::makeKeyed( {
                     {             ShopResult::Ok,      ShopPurchaseStatus::Succeeded},
                     // Ok
                     {    ShopResult::UnknownShop,       ShopPurchaseStatus::Rejected},

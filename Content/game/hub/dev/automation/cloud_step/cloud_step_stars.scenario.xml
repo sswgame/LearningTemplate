@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  별 모으기와 허브(minigames/cloud_step) — 마당의 별 둘을 모으면 섬으로 가는 관이 열리고, 높은 섬의 별까지 셋을 모으면 왕관이 솟는다.
+  별 모으기와 허브(maps/cloud_step) — 마당의 별 둘을 모으면 섬으로 가는 관이 열리고, 높은 섬의 별까지 셋을 모으면 왕관이 솟는다.
   실행: App -scenario=dev/game/automation/cloud_step/cloud_step_stars.scenario.xml -unattended
 -->
 <Scenario name="game.cloud_step.stars" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

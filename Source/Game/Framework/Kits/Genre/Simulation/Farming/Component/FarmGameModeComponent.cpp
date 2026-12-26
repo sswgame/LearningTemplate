@@ -66,7 +66,7 @@ namespace sw
             }
 
             /** @brief 폰 버튼 이름입니다. `FarmButton` 순서이며 입력 맵 묶음의 액션 이름과 같습니다. */
-            static constexpr auto kArrButtonName = makeKeyedEnumTable<FarmButton, const utf8*>( {
+            static constexpr auto kArrButtonName = EnumArray<FarmButton, const utf8*>::makeKeyed( {
                 {       FarmButton::Tool1,                "Farm.Tool1"},
                 {       FarmButton::Tool2,                "Farm.Tool2"},
                 {       FarmButton::Tool3,                "Farm.Tool3"},
@@ -646,7 +646,7 @@ namespace sw
         _needs.setValue( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( bPassedOut ? _maxStamina / 2 : _maxStamina ) );
         _playerPosition = _playerStart;
         _facing         = float3{ 0.0f, 0.0f, 1.0f };
-        SW_LOG_INFO_ID( "FarmGameMode.GoodMorningYearShipped", "[Farm] good morning - %# %#, year %# · shipped for %#G · gold %#G · %#%#", clock.getSeasonName().c_str(), clock.getDayOfSeason() + 1,
+        SW_LOG_INFO_ID( "FarmGameMode.GoodMorningYearShipped", "[Farm] good morning - %# %#, year %# · shipped for %#G · gold %#G · %#%#", clock.getSeasonName().c_str(), clock.getDayOfSeason(),
                         clock.getYear(), earned, pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ), bRaining ? "rain" : "sunny",
                         bSeasonChange ? " · a new season - out-of-season crops withered" : "" );
         _lastLoggedHour = -1;
@@ -685,7 +685,7 @@ namespace sw
         _lastLoggedHour      = hour;
         const CropDef* pCrop = _pCropCatalog->findCropBySeed( getSelectedSeed() );
         SW_LOG_INFO_ID( "FarmGameMode.YGoldGStamina", "[Farm] %# %# Y%# %#:%# · gold %#G · stamina %#/%# · tool %# · seed %# x%# · crops %# (ready %#)", clock.getSeasonName().c_str(),
-                        clock.getDayOfSeason() + 1, clock.getYear(), hour, clock.getMinute(), pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ), getStamina(), _maxStamina,
+                        clock.getDayOfSeason(), clock.getYear(), hour, clock.getMinute(), pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ), getStamina(), _maxStamina,
                         getEnumName( _tool ), pCrop != nullptr ? pCrop->_name.c_str() : "-", pBag->requireInventory().getItemCount( getSelectedSeed() ),
                         requireField().getCropCount(), requireField().getReadyCount() );
     }

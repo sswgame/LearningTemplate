@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Base/ScopedRollback.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
@@ -12,7 +12,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
-#include "Unit/Core/Diagnostics/MemoryProfilerTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestTaskNodePool )
 
@@ -303,7 +302,7 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPo
     constexpr uint32 kThreadCount = 4;
     constexpr int32  kRounds      = 50;
     // 풀과 슬랩만 Task 태그로 잡아, 바퀴마다 그 태그의 살아 있는 할당 수가 제자리로 돌아오는지 본다. 남으면 누수, 모자라면 두 번 해제다.
-    MemoryProfiler* pMemory = MemoryProfilerTestAccess::findActive();
+    MemoryProfiler* pMemory = test::findRunMemoryProfiler();
     SW_REQUIRE_NOT_NULL( pMemory );
     const bool bWasTracking = pMemory->isTrackingEnabled();
     pMemory->setTrackingEnabled( true ); // 진단 구성이 아니면 꺼져 있다
@@ -355,7 +354,7 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPo
             worker.join();
         }
         if ( bNoneLeft )
-            sw_delete( pDetached ); // 뗄 때 이미 모두 돌아왔다
+            Memory::destroy( pDetached ); // 뗄 때 이미 모두 돌아왔다
         mismatchedRoundCount += pMemory->getStats( MemoryTag::Task )._currentAllocationCount != before ? 1 : 0;
     }
     SW_EXPECT_EQUAL( 0, missingNodeCount );

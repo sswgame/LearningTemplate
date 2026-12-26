@@ -58,7 +58,7 @@ SW_TEST_CASE( ACLAnimationCodecTest, KeyFrameStripThresholdTradesErrorForBytes )
 {
     const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodecByName( "acl" );
     SW_REQUIRE_TRUE( pCodec != nullptr );
-    const Skeleton         skeleton = test::makeChainSkeleton( kBoneCount );
+    const Skeleton         skeleton = test::PlayableTestUtil::makeChainSkeleton( kBoneCount );
     const AnimationRawClip rawClip  = makeJitterRawClip( skeleton );
 
     const AnimationCodecSettings exact{};

@@ -423,19 +423,28 @@ namespace sw
         return command;
     }
 
+    float2 BossRaidEncounter::computeMove( int32 memberIndex, const float2& position, const float2& move, float32 seconds ) const
+    {
+        const BossRaidMember&   member   = _listMember[static_cast<size_t>( memberIndex )];
+        const BossRaidClassDef& classDef = _pCatalog->getClasses()[static_cast<size_t>( member._classIndex )];
+        const float2            next     = BossRaidEncounterInternal::clampToRadius( position + move.clampedToLength( 1.0f ) * ( classDef._speed * seconds ), kArenaRadius );
+        const float2            fromBoss = next - _bossPosition;
+        if ( fromBoss.getLength() < kBossRadius )
+            return _bossPosition + fromBoss.normalizedOr( -_bossFacing, MathUtil::kLooseEpsilon ) * kBossRadius;
+        return next;
+    }
+
+    bool BossRaidEncounter::canMove( int32 memberIndex ) const
+    {
+        const bool bRunning = _pCatalog != nullptr && ( _stage == BossRaidPhase::Fight || _stage == BossRaidPhase::Gimmick );
+        return bRunning && _listMember[static_cast<size_t>( memberIndex )]._health.isAlive();
+    }
+
     void BossRaidEncounter::applyCommand( int32 index, const BossRaidCommand& command, float32 deltaTime )
     {
-        using Internal = BossRaidEncounterInternal;
-
         BossRaidMember&         member   = _listMember[static_cast<size_t>( index )];
         const BossRaidClassDef& classDef = _pCatalog->getClasses()[static_cast<size_t>( member._classIndex )];
-
-        const float2 move     = command._move.clampedToLength( 1.0f );
-        float2       position = Internal::clampToRadius( member._position + move * ( classDef._speed * deltaTime ), kArenaRadius );
-        const float2 fromBoss = position - _bossPosition;
-        if ( fromBoss.getLength() < kBossRadius )
-            position = _bossPosition + fromBoss.normalizedOr( -_bossFacing, MathUtil::kLooseEpsilon ) * kBossRadius;
-        member._position = position;
+        member._position                 = computeMove( index, member._position, command._move, deltaTime );
 
         if ( command._bIdentity )
             (void)member._identity.tryActivate( classDef._identity );

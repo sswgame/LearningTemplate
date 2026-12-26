@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( ActionPlatformer, &activateCatalogFeature<ActionPlatformerCatalog> );
+    SW_GAME_FEATURE( ActionPlatformer, &GameFeatureScope::activateCatalogFeature<ActionPlatformerCatalog> );
 } // namespace sw

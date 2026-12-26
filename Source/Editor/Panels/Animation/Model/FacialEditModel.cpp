@@ -326,13 +326,13 @@ namespace sw::editor
 
     SkeletalMeshComponent* FacialEditModel::findBodyMesh( Scene* pScene ) const
     {
-        GameObject* const pBody = findObjectInScene( pScene, _body.getObject() );
+        GameObject* const pBody = EditorSceneUtil::findObjectInScene( pScene, _body.getObject() );
         return pBody != nullptr ? pBody->getComponent<SkeletalMeshComponent>() : nullptr;
     }
 
     FacialAnimationComponent* FacialEditModel::findFace( Scene* pScene ) const
     {
-        GameObject* const pBody = findObjectInScene( pScene, _body.getObject() );
+        GameObject* const pBody = EditorSceneUtil::findObjectInScene( pScene, _body.getObject() );
         return pBody != nullptr ? pBody->getComponent<FacialAnimationComponent>() : nullptr;
     }
 

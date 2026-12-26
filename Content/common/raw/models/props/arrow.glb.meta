@@ -1,7 +1,9 @@
 <AssetMeta _guid="471a50aef0370988d86abacd437f344d" _source="arrow.glb">
 	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="08ddb9e7d9057c05276a03daedcc2340" />
+		<AssetImportOutput _name="/animation/arrow_hidden.animclip" _guid="494ae2c1ecd661150fcba510ea3d5397" />
+		<AssetImportOutput _name="/animation/arrow_nock.animclip" _guid="5d59213942c5700048e916331fafd56c" />
 		<AssetImportOutput _name="/arrow.animset.xml" _guid="b7578d41c1e7979c7454ca14437b0b2f" />
-		<AssetImportOutput _name="/arrow.skeleton.xml" _guid="d858550453588095bd58f353d5db529c" />
+		<AssetImportOutput _name="/rigs/arrow.skeleton.xml" _guid="d858550453588095bd58f353d5db529c" />
 	</_listOutput>
 </AssetMeta>

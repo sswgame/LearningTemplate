@@ -225,8 +225,14 @@ namespace sw
         int32 getRogueMana() const { return _rogue.getMana(); }
         FUNCTION( Watch = "ActionPlatformer.Curses", Tooltip = "Boons still in their cursed rooms" )
         int32 getCurseCount() const { return static_cast<int32>( _rogue.getBuild()._listCurse.size() ); }
+        FUNCTION( Watch = "ActionPlatformer.Chapter", Tooltip = "Chapter index of the rogue run (0 = the first map)" )
+        int32 getRogueChapter() const { return _rogue.getChapterIndex(); }
+        FUNCTION( Watch = "ActionPlatformer.TagBonuses", Tooltip = "Tag count bonuses the boons of this run reached" )
+        int32 countTagBonuses() const { return _pUpgrades != nullptr ? _rogue.getBuild().countTagBonuses( *_pUpgrades ) : 0; }
         FUNCTION( Watch = "ActionPlatformer.Upgrades", Tooltip = "Permanent upgrades owned" )
         int32 getUpgradeCount() const { return static_cast<int32>( _rogue.getPermanent()._listRank.size() ); }
+        FUNCTION( Watch = "ActionPlatformer.Facilities", Tooltip = "NPCs rescued in the rogue run (each opens its facility before a run)" )
+        int32 getFacilityCount() const { return static_cast<int32>( _rogue.getRescued().size() ); }
         /** @brief 눈앞에 걸 수 있는 적 탄이 있으면 1 입니다. */
         FUNCTION( Watch = "ActionPlatformer.ShotInReach", Tooltip = "1 while the chain could catch an enemy shot" )
         int32 getShotInReach() const { return findShotInReach().has_value() ? 1 : 0; }
@@ -287,6 +293,8 @@ namespace sw
         void castSpell();
         /** @brief 방의 적을 다 쓰러뜨렸습니다. 마지막 방이면 판을 이깁니다. */
         void clearRogueRoom();
+        /** @brief 챕터가 @p chapterBefore 에서 바뀌었으면 씬의 자리를 다시 엽니다(새 지도에서는 아직 어느 방에도 서지 않아, 저장한 판을 읽을 때 세우는 지형 · 적과 같아야 한다). */
+        void enterNewChapter( int32 chapterBefore );
         /** @brief 씬의 체크포인트 · 비밀 자리 수가 스테이지 정의의 id 수와 같은지 봅니다. 다르면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateMarkers( const ActionStageDef& stage ) const;
         /** @brief 몸을 @p position 에 멈춰 세웁니다(시작 · 되살아남). */

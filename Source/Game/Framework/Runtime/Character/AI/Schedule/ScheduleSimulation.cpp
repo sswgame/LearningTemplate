@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
@@ -933,18 +933,14 @@ namespace sw
     ScheduleConditionContext ScheduleSimulation::makeContext( int32 npcIndex, int32 day, uint32 chanceKey ) const
     {
         const ScheduleConditionSchema& conditionSchema = _pCatalog->getConditionSchema();
-        const WorldClockRules&         clock           = _settings._clock;
         ScheduleConditionContext       context;
-        context._pFlags       = _services._pFlags;
-        context._pNPCTags     = &_listNPC[static_cast<size_t>( npcIndex )]._tags;
-        context._pWorldTags   = _services._pWorldTags;
-        context._weather      = _weather;
-        context._day          = day;
-        context._dayOfSeason  = day % clock._daysPerSeason + 1;
-        context._affinity     = _listNPC[static_cast<size_t>( npcIndex )]._affinity;
-        context._pSeasonOrder = &clock._listSeason;
-        context._season       = clock._listSeason[static_cast<size_t>( ( day / clock._daysPerSeason ) % static_cast<int32>( clock._listSeason.size() ) )];
-        context._chanceKey    = mixKey( chanceKey, _settings._seed );
+        context.fillFromDay( _settings._clock, day );
+        context._pFlags     = _services._pFlags;
+        context._pNPCTags   = &_listNPC[static_cast<size_t>( npcIndex )]._tags;
+        context._pWorldTags = _services._pWorldTags;
+        context._weather    = _weather;
+        context._affinity   = _listNPC[static_cast<size_t>( npcIndex )]._affinity;
+        context._chanceKey  = mixKey( chanceKey, _settings._seed );
         if ( conditionSchema._listWeekday.empty() == false )
             context._weekday = conditionSchema._listWeekday[static_cast<size_t>( day % static_cast<int32>( conditionSchema._listWeekday.size() ) )];
         return context;

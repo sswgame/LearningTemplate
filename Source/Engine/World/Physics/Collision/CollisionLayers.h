@@ -59,17 +59,18 @@ namespace sw
         /** @brief 모든 쌍을 다시 막음으로 되돌립니다. */
         void resetDefaults();
 
+        /** @brief AABB 가 겹치고 CollisionLayers 가 그 쌍을 허용하면 true 입니다. */
+        static bool isOverlapping( const AABB& a, uint8 layerA, const AABB& b, uint8 layerB,
+                                   const CollisionLayers& layers )
+        {
+            if ( layers.shouldCollide( layerA, layerB ) == false )
+                return false;
+            return a.intersects( b );
+        }
+
     private:
         uint32 _arrMatrix[kLayerCount];  ///< 무시가 아닌 쌍(막음 + 겹침)
         uint32 _arrOverlap[kLayerCount]; ///< 겹침 쌍 — 늘 `_arrMatrix` 의 부분집합
     };
 
-    /** @brief AABB 가 겹치고 CollisionLayers 가 그 쌍을 허용하면 true 입니다. */
-    inline bool isOverlapping( const AABB& a, uint8 layerA, const AABB& b, uint8 layerB,
-                               const CollisionLayers& layers )
-    {
-        if ( layers.shouldCollide( layerA, layerB ) == false )
-            return false;
-        return a.intersects( b );
-    }
 } // namespace sw

@@ -25,7 +25,7 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
@@ -58,7 +58,7 @@ namespace sw
                 if ( pScene == nullptr )
                     return false;
                 const float4x4 world  = pScene->getWorldMatrix();
-                const float2   angles = computeLookAngles( float3::Zero, float3::transformVector( float3::Forward, world ) ); // 앞이 0 이면 (0, 0)
+                const float2   angles = CameraModeState::computeLookAngles( float3::Zero, float3::transformVector( float3::Forward, world ) ); // 앞이 0 이면 (0, 0)
                 outPosition           = world.getTranslation();
                 outYaw                = angles._x;
                 outPitch              = angles._y;
@@ -99,7 +99,7 @@ namespace sw
         };
 
         /** @brief 켠 프리셋과 블렌드 스택을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). */
-        const StatefulComponentRegistrar<CameraDirectorComponent> s_cameraDirectorComponentStateRegistration{ "CameraDirectorComponent" };
+        const StatefulComponentAutoRegister<CameraDirectorComponent> s_cameraDirectorComponentStateRegistration{ "CameraDirectorComponent" };
     } // namespace
 
     CameraDirectorComponent::CameraDirectorComponent( GameObject& owner )
@@ -175,7 +175,7 @@ namespace sw
 
     optional<bool> CameraDirectorComponent::findViewDirectorPhotoMode()
     {
-        const GameObjectManager* const       pManager  = engine::findActiveObjectManager();
+        const GameObjectManager* const       pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
         const CameraDirectorComponent* const pDirector = pManager != nullptr ? findViewDirector( *pManager ) : nullptr;
         if ( pDirector == nullptr )
             return nullopt;

@@ -16,21 +16,17 @@
 
 #include <cgltf.h>
 
-namespace sw::editor
-{
-    struct ModelImportPBRMaterial;
-    struct ModelImportResult;
-    struct ModelImportTexture;
-} // namespace sw::editor
-
 namespace sw
 {
-    class AssetPaths;
     struct AssetMeta;
 } // namespace sw
 
 namespace sw::editor
 {
+    struct ModelImportPBRMaterial;
+    struct ModelImportResult;
+    struct ModelImportTexture;
+
     /**
      * @struct ModelImportMaterial
      * @brief VRM 툰 머티리얼을 읽고, 합친 메시를 (머티리얼, 1인칭 가시성) 구간으로 나누고, 구간 텍스처 원본과 머티리얼 파일을 씁니다.
@@ -59,8 +55,9 @@ namespace sw::editor
          * @details 1인칭 가시성은 VRM firstPerson 의 glTF 메시마다 값이다. Auto(적지 않은 메시 포함)는 UniVRM 과 같이 1인칭 본(머리) 아래 본에 가중치가 있는
          *          꼭짓점을 하나라도 가진 삼각형을 3인칭 전용으로, 나머지를 둘 다로 나눈다(VRM 이 아니면 아바타가 비어 모두 둘 다다). 묶음 안의 순서는 정점 캐시 ·
          *          오버드로 최적화를 묶음마다 따로 한다. 삼각형이 없는 묶음은 빠진다. 구간 이름은 머티리얼 파일 이름이고, 가시성이 둘 다가 아니면 `_tp` · `_fp` 를 붙인다.
+         * @return 다른 두 머티리얼의 파일 이름이 겹치면 오류를 남기고 false 입니다(@p sourcePath 는 오류 글에만 쓴다).
          */
-        static void populateMaterialSections( ModelImportUtil::ImportMesh& inoutBody, const cgltf_data& data, const vector<string>& listMaterialName, ModelImportResult& inoutResult );
+        [[nodiscard]] static bool populateMaterialSections( ModelImportUtil::ImportMesh& inoutBody, const cgltf_data& data, const vector<string>& listMaterialName, string_view sourcePath, ModelImportResult& inoutResult );
 
         /** @brief glTF 메시의 VRM 1인칭 가시성을 찾습니다. 적지 않은 메시(와 nullptr)는 Auto 입니다. 이름은 `ModelImportUtil::makeMeshName` 입니다. */
         [[nodiscard]] static VrmFirstPersonMode findFirstPersonMode( const cgltf_data& data, const VrmAvatarDef& avatar, const cgltf_mesh* pMesh );
@@ -69,7 +66,7 @@ namespace sw::editor
         [[nodiscard]] static bool triangleTouchesHead( const ModelImportUtil::ImportMesh& body, const vector<uint8>& listHeadBone, size_t triangle );
 
         /**
-         * @brief 구간 머티리얼이 쓰는 텍스처의 원본 이미지 바이트를 모읍니다. glTF 텍스처 번호로 찾으며, 파일 이름은 이미지 이름입니다(겹치면 번호를 붙인다).
+         * @brief 구간 머티리얼이 쓰는 텍스처의 원본 이미지 바이트를 모읍니다. glTF 텍스처 번호로 찾으며, 파일 이름은 이미지 이름입니다(겹치면 `writeEmbeddedImage` 가 바이트를 견준다).
          * @details 내장 이미지(bufferView)는 바이트 그대로, data URI 이미지(`data:image/…;base64,`)는 풀어서 가져오고, 바깥 파일(uri)은 원본 트리 안에서 읽는다(`readImageBytes`).
          *          머티리얼의 텍스처 칸(`ToonMaterialDef::_arrTexture`)을 모두 돈다.
          * @return 원본이 가리키는 바깥 이미지 파일을 읽지 못하거나 텍스처 번호가 파일 밖이면 오류를 남기고 false 입니다(임포트 실패).
@@ -78,11 +75,11 @@ namespace sw::editor
 
         /**
          * @brief 머티리얼 구간의 머티리얼(VRM 은 툰, 일반 glTF 는 PBR)과 그 텍스처 원본을 씁니다. 구간 자체는 본 메시(`<y>.mesh`)의 `SECT` 덩어리다 — 구간 메시를 따로 쓰지 않는다.
-         * @details 머티리얼 값은 공유 저장소에 한 벌(`writeSharedMaterial`)이고 슬롯은 `<x>/materials/<모델>/<머티리얼>.material` 한 줄이다(엔진 툰 · PBR 머티리얼이 부모다). 같은 머티리얼의 구간 여럿(1인칭 가시성이 다른)은 파일 하나를 쓴다.
-         *          PBR 구간의 텍스처는 `writePBRMaterial` 과 같은 규칙이다. 내장 이미지는 공유 원본으로 꺼낸다(`writeEmbeddedImage`).
+         * @details 머티리얼은 `<x>/materials/<모델>/<머티리얼>.material` 이다(`writeSlotMaterial`, 엔진 툰 · PBR 머티리얼이 부모다). 같은 머티리얼의 구간 여럿(1인칭 가시성이 다른)은 파일 하나를 쓴다.
+         *          PBR 구간의 텍스처는 `writePBRMaterial` 과 같은 규칙이다. 내장 이미지는 이 모델의 텍스처 원본으로 꺼낸다(`writeEmbeddedImage`).
          *          머티리얼은 텍스처 임포트(`App --import-textures`)가 만들 DDS 를 가리킨다. 원본은 텍스처 임포트의 스탬프가 지킨다.
          */
-        [[nodiscard]] static bool writeMaterialSections( const AssetPaths& assetPaths, const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder );
+        [[nodiscard]] static bool writeMaterialSections( const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder );
 
         /**
          * @brief 일반 glTF 의 첫 머티리얼(`findPBRMaterial`)을 읽어 @p inoutResult 의 `_pbrMaterial` 에 담습니다. 없으면 아무것도 하지 않습니다.
@@ -95,60 +92,47 @@ namespace sw::editor
         /** @brief 임포터가 채널을 다시 묶어 새 이미지로 쓰는 원본이면 true 입니다(가림이 금속도 · 거칠기와 다른 이미지). 결과가 이미지 내용에 달려 원본 해시에 섞는다. */
         [[nodiscard]] static bool isPackedImage( const cgltf_data& data, const cgltf_image& image );
         /**
-         * @brief 읽은 PBR 머티리얼의 내장 텍스처 원본(`writeEmbeddedImage`)과 머티리얼(`writeSharedMaterial`)을 씁니다.
+         * @brief 읽은 PBR 머티리얼의 내장 텍스처 원본(`writeEmbeddedImage`)과 머티리얼(`writeSlotMaterial`)을 씁니다.
          * @details 텍스처의 쓰임은 glTF 머티리얼 칸이 정한다(기본색 · 발광 → Color, 노멀 → Normal, 금속도 거칠기 → ORM). 머티리얼은 엔진 PBR 견본(`EngineDefaultAssets::_pbrMaterialTemplate`)을 부모로 다른 칸만 적는다.
          */
-        [[nodiscard]] static bool writePBRMaterial( const AssetPaths& assetPaths, const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder );
-        /** @brief glTF 머티리얼 하나를 PBR 머티리얼 값으로 읽습니다(@p rawName 이 머티리얼 · 텍스처 파일 이름의 바탕이다). 바깥 이미지 파일을 못 읽으면 false 입니다. */
+        [[nodiscard]] static bool writePBRMaterial( const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder );
+        /** @brief glTF 머티리얼 하나를 PBR 머티리얼 값으로 읽습니다(@p rawName 이 머티리얼 파일 이름의 바탕이다. 텍스처는 glTF 이미지 이름이고, 이름이 없으면 머티리얼 이름에 칸 이름을 붙인다). 바깥 이미지 파일을 못 읽으면 false 입니다. */
         [[nodiscard]] static bool readPBRMaterialValues( const cgltf_material& material, const string& rawName, const AbsolutePath& sourcePath, ModelImportPBRMaterial& outPBR );
         /**
          * @brief PBR 머티리얼 견본(`EngineDefaultAssets::_pbrMaterialTemplate`)의 글과 경로를 읽습니다. 모델마다 한 번 읽어 머티리얼마다 넘긴다(머티리얼마다 기본 에셋 표 · 견본을 다시 읽지 않는다).
          * @return 읽지 못하면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool readPBRTemplate( const AbsolutePath& sourcePath, string& outTemplateText, string& outTemplatePath );
-        /** @brief PBR 머티리얼 하나의 텍스처 원본과 머티리얼(슬롯 `makeSlotPath` + 공유 값)을 씁니다(`writePBRMaterial` 의 몸). 견본은 `readPBRTemplate`, 원본 서술은 `AssetImportPathFilter::readSourceMeta` 가 읽은 것이다. */
-        [[nodiscard]] static bool writePBRMaterialFile( const AssetPaths& assetPaths, const ModelImportPBRMaterial& pbr, string_view fileStem, string_view templateText, string_view templatePath,
+        /** @brief PBR 머티리얼 하나의 텍스처 원본과 머티리얼(`writeSlotMaterial`)을 씁니다(`writePBRMaterial` 의 몸). 견본은 `readPBRTemplate`, 원본 서술은 `AssetImportPathFilter::readSourceMeta` 가 읽은 것이다. */
+        [[nodiscard]] static bool writePBRMaterialFile( const ModelImportPBRMaterial& pbr, string_view fileStem, string_view templateText, string_view templatePath,
                                                         const AssetMeta& sourceMeta, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder );
         /** @brief glTF 이미지 하나의 원본 바이트를 읽습니다(내장은 그대로, 바깥 파일은 원본 옆에서). 바깥 파일을 못 읽으면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool readImageBytes( const cgltf_image& image, const AbsolutePath& sourcePath, ModelImportTexture& outTexture );
 
-        /** @brief 공유 머티리얼 한 벌입니다. */
-        struct SharedMaterialText
-        {
-            string _key;  ///< 이름을 뺀 내용의 키이자 파일 이름 · 머티리얼 이름
-            string _text; ///< 부모(견본)와 다른 칸만 적은 XML
-        };
-
         /**
-         * @brief 견본 @p templateText(경로 @p templatePath)에 값을 채운 @p fullText 를 견본과 다른 칸만 남긴 공유 머티리얼로 줄입니다. 값까지 같으면 이름이 달라도 같은 키입니다.
+         * @brief 견본 @p templateText(경로 @p templatePath)에 값을 채운 @p fullText 를 견본과 다른 칸만 남긴 머티리얼 글로 줄입니다. 이름은 @p fileStem 입니다.
          * @details 두 글은 같은 견본을 읽어 고친 것이라 안 고친 속성의 글자가 같다. 칸 형식은 적지 않는다 — 셰이더 리플렉션이 정한다.
          * @return 글을 읽지 못하면 false 입니다.
          */
-        [[nodiscard]] static bool makeSharedMaterialText( string_view fullText, string_view templateText, string_view templatePath, SharedMaterialText& outShared );
-        /** @brief 공유 머티리얼을 가리키는 슬롯 파일 한 줄(`<MaterialDef formatVersion name parent/>`)입니다. */
-        [[nodiscard]] static string makeSlotMaterialText( string_view fileStem, string_view sharedAssetID );
+        [[nodiscard]] static bool makeMaterialDeltaText( string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, string& outText );
+        /** @brief 리맵한 슬롯의 글입니다 — 손 머티리얼 @p materialReference(GUID 참조)를 부모로 가리키고 차이가 없다. */
+        [[nodiscard]] static string makeRemapMaterialText( string_view fileStem, string_view materialReference );
         /**
-         * @brief 공유 머티리얼(`Content/<x>/resource/materials/imported/<키>.material`)과 슬롯 파일을 씁니다. 원본이 원본 트리의 `models/` 아래가 아니거나 쓰지 못하면 false 입니다.
-         * @details 원본 서술 @p sourceMeta 의 머티리얼 리맵(`_listMaterialRemap`)에 슬롯 @p fileStem 이 있으면 슬롯이 그 손 머티리얼(GUID 참조)을 가리키고 공유 머티리얼은 쓰지 않는다(유니티 externalObjects).
+         * @brief 모델의 슬롯 머티리얼 하나(`makeSlotPath`)를 씁니다. 값은 견본과 다른 칸만 적는다(`makeMaterialDeltaText`). 쓰지 못하면 false 입니다.
+         * @details 원본 서술 @p sourceMeta 의 머티리얼 리맵(`_listMaterialRemap`)에 슬롯 @p fileStem 이 있으면 슬롯이 그 손 머티리얼을 가리키고 만든 값은 쓰지 않는다(유니티 externalObjects).
          *          서술은 부른 쪽이 모델마다 한 번 읽고, 읽지 못하면 리맵을 버리지 않고 임포트를 멈춘다.
          */
-        [[nodiscard]] static bool writeSharedMaterial( const AssetPaths& assetPaths, string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, const AssetMeta& sourceMeta,
-                                                       const AbsolutePath& sourcePath, const AbsolutePath& sideFolder );
-        /** @brief 옆 폴더가 @p sideFolder 인 모델의 슬롯 파일 자리 `<x>/materials/<모델>/<@p fileStem>.material` 입니다(`ModelImporter::makeImportedMaterialFolder`). */
+        [[nodiscard]] static bool writeSlotMaterial( string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, const AssetMeta& sourceMeta, const AbsolutePath& sideFolder );
+        /** @brief 옆 폴더가 @p sideFolder 인 모델의 슬롯 파일 자리 `<x>/materials/<모델>/<@p fileStem>.material` 입니다(`ModelImporter::makeImportedFormatFolder`). */
         [[nodiscard]] static AbsolutePath makeSlotPath( const AbsolutePath& sideFolder, string_view fileStem );
-        /** @brief 슬롯 파일이 가리키는 공유 머티리얼의 에셋 경로입니다(임포트가 쓰는 프리팹은 공유 파일을 바로 가리킨다). 읽지 못하면 빈 글입니다. */
-        [[nodiscard]] static string findSharedMaterial( const AbsolutePath& sideFolder, string_view fileStem );
-        /** @brief 툰 머티리얼 색 이미지의 공유 원본 묶음 폴더입니다(노멀 · 마스크는 쓰임 이름의 묶음이다). 커밋한 VRM 이미지(`dev/editor/textures/extracted/vrm_character_textures/`)의 자리라 바꾸면 새 이름 · 새 GUID 로 다시 꺼낸다. */
-        static constexpr string_view kToonImageGroup = "vrm_character_textures";
 
         /**
-         * @brief 내장 이미지를 공유 원본(`Content/<x>/raw/textures/extracted/<묶음 @p group>/<키>.<확장자>`)으로 꺼내고 텍스처 임포트가 만들 DDS 의 에셋 경로를 @p outAssetPath 에 담습니다.
-         * @details 모델마다 꺼내면 같은 아틀라스를 쓰는 모델 수만큼 DDS 가 생긴다(KayKit Dungeon 19 벌). 바이트가 같으면 건드리지 않는다.
-         *          쓰임 @p kind 는 이미지를 쓰는 glTF 머티리얼 칸이 정하고(기본색 · 노멀 · 금속도 거칠기) 새 원본의 `.meta` 에 선언한다. 이미지 이름은 보지 않는다.
-         * @return 쓰지 못하면 오류를 남기고 false 입니다.
+         * @brief 내장 이미지를 이 모델의 텍스처 원본 폴더 @p rawTextureFolder(`makeRawTextureFolder`)에 이미지 이름으로 꺼내고 텍스처 임포트가 만들 DDS 의 에셋 경로를 @p outAssetPath 에 담습니다.
+         * @details 쓰임 @p kind 는 이미지를 쓰는 glTF 머티리얼 칸이 정하고(기본색 · 노멀 · 금속도 거칠기) 원본의 `.meta` 에 선언한다. 같은 이미지를 두 쓰임으로 쓰면 뒤의 것은 이름에 쓰임을 붙인다(`x_normal`).
+         *          같은 이름에 다른 이미지가 있으면(원본 안의 이름 겹침 · 손 텍스처) 덮지 않는다.
+         * @return 이름이 겹치거나 쓰지 못하면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool writeEmbeddedImage( const AssetPaths& assetPaths, const ModelImportTexture& texture, TextureKind kind, string_view group, const AbsolutePath& rawTextureFolder,
-                                                      string& outAssetPath );
+        [[nodiscard]] static bool writeEmbeddedImage( const ModelImportTexture& texture, TextureKind kind, const AbsolutePath& rawTextureFolder, string& outAssetPath );
 
         /**
          * @brief 원본 경로에서 원본 텍스처 폴더를 구합니다(`Content/<x>/raw/models/<y>.vrm` → `Content/<x>/raw/textures/<y>`, 작업 도메인 사본도 같다). 원본 트리의 `models/` 아래가 아니면 빈 경로입니다.

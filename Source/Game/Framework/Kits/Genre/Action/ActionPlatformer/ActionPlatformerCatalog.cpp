@@ -4,6 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Log/Logger.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -11,14 +13,41 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+#include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/RunUpgradeCatalog.h"
+#include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
 
 #include <algorithm>
 
 namespace sw
 {
-    RunMapRules ActionRogueDef::makeMapRules() const
+    RunMapRules ActionRogueChapterDef::makeMapRules() const
     {
         return RunMapRules::make( _floorCount, _columnCount, _pathCount, _listNodeRule, _listForcedFloor );
+    }
+
+    string ActionRogueDef::makeProgressFileName() const
+    {
+        StringBuilder<constant::buffer::kMax256> builder;
+        builder.appendFormat( "rogue.%#.progress", _id.c_str() );
+        return builder.toString();
+    }
+
+    bool ActionRogueDef::validateFacilityUpgrades( const RunUpgradeCatalog& upgrades ) const
+    {
+        bool bValid = true;
+        for ( const ActionRogueFacilityDef& facility : _listFacility )
+        {
+            for ( const CatalogKey<RunUpgradeDef>& upgradeKey : facility._listUpgrade )
+            {
+                const RunUpgradeDef* const pUpgrade = upgrades.find( upgradeKey );
+                if ( pUpgrade != nullptr && pUpgrade->_kind == RunUpgradeKind::Permanent )
+                    continue;
+                SW_LOG_ERROR_ID( "ActionPlatformer.FacilityUnknownUpgrade", "[ActionPlatformer] 판 '%#' 의 시설 '%#' 이 파는 '%#' 은 영구 강화가 아닙니다", _id.c_str(), facility._npcID.c_str(), upgradeKey.c_str() );
+                bValid = false;
+            }
+        }
+        return bValid;
     }
 
     optional<int32> ActionCutsceneDef::findPanelIndex( float32 elapsed ) const
@@ -171,24 +200,83 @@ namespace sw
         PropertyReadResult<ActionRogueDef> read   = XMLFields::readProperties<ActionRogueDef>( node, context );
         ActionRogueDef&                    rogue  = read._value;
         bool                               bValid = read._bValid;
-        bValid                                    = GameDataXML::readChildrenInto( node, "Node", context, rogue._listNodeRule ) && bValid;
-        bValid                                    = GameDataXML::readChildrenInto( node, "Floor", context, rogue._listForcedFloor ) && bValid;
-        const bool bPools                         = rogue._listCombo.empty() == false && rogue._listSpell.empty() == false;
-        if ( bPools == false || rogue._listNodeRule.empty() )
+        const bool                         bPools = rogue._listCombo.empty() == false && rogue._listSpell.empty() == false;
+        if ( bPools == false )
         {
-            context.addError( "ActionPlatformerCatalog.RogueIncomplete", "<Rogue id=\"%#\"> needs combos, spells and <Node>", rogue._id.c_str() );
+            context.addError( "ActionPlatformerCatalog.RogueIncomplete", "<Rogue id=\"%#\"> needs combos and spells", rogue._id.c_str() );
             bValid = false;
         }
-        RunMapRules mapRules;
-        mapRules._floorCount = rogue._floorCount;
-        for ( const RunForcedFloorDef& forced : rogue._listForcedFloor )
+        // 진행 파일 이름에 id 가 들어간다 — 대문자 · 긴 id 는 저장할 때가 아니라 읽을 때 알린다.
+        string slotName{ LocalPlatformServices::kCloudSlotPrefix };
+        slotName.append( rogue.makeProgressFileName() );
+        if ( ILocalStore::isValidSlotName( slotName ) == false )
         {
-            if ( mapRules.forceFloor( forced ) )
+            context.addError( "ActionPlatformerCatalog.RogueIDNotFileName", "<Rogue id=\"%#\"> 의 id 는 진행 파일 이름이 되므로 소문자 · 숫자 · '_' · '-' 로 짧게 적습니다", rogue._id.c_str() );
+            bValid = false;
+        }
+        bValid                                   = loadChapters( node, context, rogue ) && bValid;
+        bValid                                   = GameDataXML::readChildrenInto( node, "Facility", context, rogue._listFacility ) && bValid;
+        const ActionRogueFacilityDef* pDuplicate = VectorUtil::findDuplicateBy<&ActionRogueFacilityDef::_npcID>( rogue._listFacility );
+        if ( pDuplicate != nullptr )
+        {
+            context.addError( "ActionPlatformerCatalog.FacilityDuplicate", "<Rogue id=\"%#\"> 에 NPC '%#' 의 시설이 둘 있습니다", rogue._id.c_str(), pDuplicate->_npcID.c_str() );
+            bValid = false;
+        }
+        vector<CatalogKey<RunUpgradeDef>> listSold;
+        for ( const ActionRogueFacilityDef& facility : rogue._listFacility )
+        {
+            listSold.insert( listSold.end(), facility._listUpgrade.begin(), facility._listUpgrade.end() );
+            // 갈림길에 나올 수 없는 방을 적은 시설은 영영 열리지 않는다.
+            const bool bOnMap = ContainerUtil::containsIf( rogue._listChapter, [&facility]( const ActionRogueChapterDef& chapter )
+            { return chapter.makeMapRules().canAppear( facility._roomKind ); } );
+            if ( bOnMap && facility._listUpgrade.empty() == false )
                 continue;
-            context.addError( "ActionPlatformerCatalog.RogueFloorOutside", "<Rogue id=\"%#\"> fixes floor %# outside its %# floors", rogue._id.c_str(), forced._index, rogue._floorCount );
+            context.addError( "ActionPlatformerCatalog.FacilityUnreachable", "<Rogue id=\"%#\"> 의 시설 '%#' 은 갈림길에 있는 방 종류(room)와 강화(upgrades)가 있어야 합니다", rogue._id.c_str(), facility._npcID.c_str() );
+            bValid = false;
+        }
+        // 강화 하나를 여는 NPC 는 하나다 — 둘이 팔면 누구를 구해야 열리는지 정해지지 않는다.
+        const CatalogKey<RunUpgradeDef>* pSoldTwice = VectorUtil::findDuplicate( listSold );
+        if ( pSoldTwice != nullptr )
+        {
+            context.addError( "ActionPlatformerCatalog.FacilityUpgradeDuplicate", "<Rogue id=\"%#\"> 의 시설들이 강화 '%#' 을 두 번 팝니다", rogue._id.c_str(), pSoldTwice->c_str() );
             bValid = false;
         }
         return bValid && GameDataXML::addUnique( rogue, context, _rogueCatalog );
+    }
+
+    bool ActionPlatformerCatalog::loadChapters( const XMLNode& node, ValidationContext& context, ActionRogueDef& inoutRogue )
+    {
+        bool bValid = GameDataXML::readChildrenInto( node, "Chapter", inoutRogue._listChapter, [&]( const XMLNode& chapterNode )
+        {
+            PropertyReadResult<ActionRogueChapterDef> read    = XMLFields::readProperties<ActionRogueChapterDef>( chapterNode, context );
+            ActionRogueChapterDef&                    chapter = read._value;
+            read._bValid                                      = GameDataXML::readChildrenInto( chapterNode, "Node", context, chapter._listNodeRule ) && read._bValid;
+            read._bValid                                      = GameDataXML::readChildrenInto( chapterNode, "Floor", context, chapter._listForcedFloor ) && read._bValid;
+            if ( read._bValid == false )
+                return read; // 범위 밖 층 수로 지도를 긋지 않는다
+            RunMapRules mapRules;
+            mapRules._floorCount = chapter._floorCount;
+            for ( const RunForcedFloorDef& forced : chapter._listForcedFloor )
+            {
+                if ( mapRules.forceFloor( forced ) )
+                    continue;
+                context.addError( "ActionPlatformerCatalog.RogueFloorOutside", "<Rogue id=\"%#\"> fixes floor %# outside its %# floors", inoutRogue._id.c_str(), forced._index, chapter._floorCount );
+                read._bValid = false;
+            }
+            RunMap map;
+            if ( read._bValid && map.generate( chapter.makeMapRules(), 1 ) == false )
+            {
+                context.addError( "ActionPlatformerCatalog.RogueChapterMap", "<Rogue id=\"%#\"> 의 <Chapter> 로 갈림길 지도를 그을 수 없습니다", inoutRogue._id.c_str() );
+                read._bValid = false;
+            }
+            return read;
+        } );
+        if ( inoutRogue._listChapter.empty() )
+        {
+            context.addError( "ActionPlatformerCatalog.RogueNoChapter", "<Rogue id=\"%#\"> 에 <Chapter> 가 하나 이상 있어야 합니다", inoutRogue._id.c_str() );
+            bValid = false;
+        }
+        return bValid;
     }
 
     bool ActionPlatformerCatalog::validateRogues( ValidationContext& context ) const
@@ -210,15 +298,18 @@ namespace sw
                 if ( _spellCatalog.find( spellID ) == nullptr )
                     listMissing.push_back( spellID );
             }
-            for ( const RunNodeRule& rule : rogue._listNodeRule )
+            for ( const ActionRogueChapterDef& chapter : rogue._listChapter )
             {
-                if ( findRoom( rule._kind, 0 ) == nullptr )
-                    listMissing.push_back( rule._kind );
-            }
-            for ( const RunForcedFloorDef& forced : rogue._listForcedFloor )
-            {
-                if ( findRoom( forced._kind, 0 ) == nullptr )
-                    listMissing.push_back( forced._kind );
+                for ( const RunNodeRule& rule : chapter._listNodeRule )
+                {
+                    if ( findRoom( rule._kind, 0 ) == nullptr )
+                        VectorUtil::addUnique( listMissing, rule._kind );
+                }
+                for ( const RunForcedFloorDef& forced : chapter._listForcedFloor )
+                {
+                    if ( findRoom( forced._kind, 0 ) == nullptr )
+                        VectorUtil::addUnique( listMissing, forced._kind );
+                }
             }
             for ( const hashed_string& missing : listMissing )
             {

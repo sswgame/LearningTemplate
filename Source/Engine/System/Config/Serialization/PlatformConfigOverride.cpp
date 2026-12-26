@@ -5,7 +5,7 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
@@ -53,8 +53,8 @@ namespace sw
 
     string PlatformConfigOverride::makeEngineConfigPath( string_view platformName )
     {
-        const string folder = PathText::joinPath( config::kDirRuntimePlatformConfig, platformName );
-        return PathText::joinPath( folder, PathText::getFileNamePart( config::kFileRuntimeEngineConfig ) );
+        const string folder = PathUtil::joinPath( config::kDirRuntimePlatformConfig, platformName );
+        return PathUtil::joinPath( folder, PathUtil::getFileNamePart( config::kFileRuntimeEngineConfig ) );
     }
 
     string PlatformConfigOverride::makeEngineConfigPath()

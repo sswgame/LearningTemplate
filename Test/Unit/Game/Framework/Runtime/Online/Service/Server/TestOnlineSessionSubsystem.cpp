@@ -30,7 +30,7 @@ namespace
         OnlineServiceClient* _pBound{ nullptr };
 
         void                       initialize( OnlineServiceClient* pClient ) { _pBound = pClient; }
-        const OnlineProtocolEntry& getProtocol() const override { return test::getTestLoginProtocol(); }
+        const OnlineProtocolEntry& getProtocol() const override { return test::OnlineTestProtocolUtil::getLoginProtocol(); }
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {
@@ -42,7 +42,7 @@ namespace
     class UnregisteredTestClient final : public OnlineClientService
     {
     public:
-        const OnlineProtocolEntry& getProtocol() const override { return test::getTestLoginProtocol(); }
+        const OnlineProtocolEntry& getProtocol() const override { return test::OnlineTestProtocolUtil::getLoginProtocol(); }
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {
@@ -53,7 +53,7 @@ namespace
 
     struct OnlineSessionSubsystemTest
     {
-        const OnlineClientRegistrar<SessionTestClient> _registrar{ "SessionTestClient" };
+        const OnlineClientAutoRegister<SessionTestClient> _autoRegister{ "SessionTestClient" };
         GameSettings                                   _settings{};
         OnlineSessionSubsystem                         _session{ _settings };
 

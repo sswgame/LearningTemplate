@@ -64,7 +64,7 @@
 			<Policy kind="NearestSpawnPoint"/>
 		</Respawn>
 	</Stage>
-	<!-- 갈림길 판: 방 셋(전투 · 정예 · 보스), 판마다 콤보 · 주문 하나씩, 방마다 금화 -->
+	<!-- 갈림길 판: 챕터 둘(전투 · 정예 · 보스 셋, 그 아래 둘), 판마다 콤보 · 주문 하나씩, 방마다 금화 -->
 	<Stage id="rogue-1" name="Descent" parTime="120" lives="1" hitTolerance="10">
 		<Respawn>
 			<Policy kind="LastCheckpoint"/>
@@ -114,10 +114,19 @@
 			<Row tiles="kkkkkkkkkkkkkk"/>
 		</Panel>
 	</Cutscene>
-	<Rogue id="descent" combos="slash,spear" spells="bolt,nova" health="12" mana="10" manaPerKill="1" gold="10" floors="3" columns="3" paths="3">
-		<Node kind="Battle" weight="2"/>
-		<Node kind="Elite" weight="1" minFloor="1"/>
-		<Floor index="0" kind="Battle"/>
-		<Floor index="-1" kind="Boss"/>
+	<Rogue id="descent" combos="slash,spear" spells="bolt,nova" health="12" mana="10" manaPerKill="1" gold="10">
+		<Chapter floors="3" columns="3" paths="3">
+			<Node kind="Battle" weight="2"/>
+			<Node kind="Elite" weight="1" minFloor="1"/>
+			<Floor index="0" kind="Battle"/>
+			<Floor index="-1" kind="Boss"/>
+		</Chapter>
+		<!-- 보스를 지나면 이어지는 짧은 챕터 -->
+		<Chapter floors="2" columns="1" paths="1">
+			<Node kind="Battle"/>
+			<Floor index="-1" kind="Elite"/>
+		</Chapter>
+		<!-- 전투 방을 처음 지나면 대장장이를 구하고, 준비 단계에서 might 를 살 수 있게 된다 -->
+		<Facility npc="smith" room="Battle" upgrades="might"/>
 	</Rogue>
 </ActionPlatformer>

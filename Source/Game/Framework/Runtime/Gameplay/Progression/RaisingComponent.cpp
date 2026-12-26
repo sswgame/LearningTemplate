@@ -15,7 +15,7 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
@@ -29,7 +29,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<RaisingComponent> s_raisingStateRegistration{ "RaisingComponent" };
+        const StatefulComponentAutoRegister<RaisingComponent> s_raisingStateRegistration{ "RaisingComponent" };
 
         /** @brief 조건 `raisingStat` 이 읽는 육성 대상입니다. */
         struct RaisingSubjectContextKey

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  배틀로얄 미니게임(minigames/battle_royale)의 규칙 — 게임 기능 BattleRoyale 이 미니게임 범위에 건다. 전리품 표는 definitions/battle_royale/island.loot.xml(디렉터의 _lootDataPath).
+  배틀로얄 미니게임(maps/battle_royale)의 규칙 — 게임 기능 BattleRoyale 이 미니게임 범위에 건다. 전리품 표는 definitions/battle_royale/island.loot.xml(디렉터의 _lootDataPath).
   맵은 100 m 정사각형(x · z 0..100)이다. 비행은 길어야 6 초, 낙하는 3 초 남짓이고 구역은 1 분 안에 점이 된다 — 끝에 남은 사람도 구역 피해로 판이 끝난다.
   방어구 · 가방은 아이템(common/definitions/catalogs/common.items.xml)의 BattleRoyaleArmor · BattleRoyaleBackpack 조각이다(helmet_knight · helmet_skeleton · shield_round · cape_rogue).
 -->

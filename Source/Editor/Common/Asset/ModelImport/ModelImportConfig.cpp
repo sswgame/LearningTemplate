@@ -95,27 +95,11 @@ namespace sw::editor
             text += ";";
             StringUtil::appendNumber( text, BitUtil::floatToBits( value ) ); // 실수는 비트 그대로 쓴다 — 글자로 반올림하면 작은 변경이 같은 해시가 된다
         }
-        appendClipOptionText( text );
-        return text;
-    }
-
-    void ModelImportRule::appendClipOptionText( string& inoutText ) const
-    {
+        // 기본값이 끔인 클립 칸은 켰을 때만 섞는다 — 이 칸이 생기기 전의 스탬프가 그대로 맞는다
         if ( _animationKeyFrameStripThreshold > 0.0f )
-            StringBuilder<>::appendFormatTo( inoutText, ";strip=%#", BitUtil::floatToBits( _animationKeyFrameStripThreshold ) );
+            StringBuilder<>::appendFormatTo( text, ";strip=%#", BitUtil::floatToBits( _animationKeyFrameStripThreshold ) );
         if ( _animationCurveTolerance > 0.0f )
-            StringBuilder<>::appendFormatTo( inoutText, ";curve=%#", BitUtil::floatToBits( _animationCurveTolerance ) );
-    }
-
-    string ModelImportRule::makeClipParamsText() const
-    {
-        string text = "codec=";
-        appendHashField( text, _animationCodec );
-        text += ";root=";
-        appendHashField( text, _rootMotionBone );
-        StringBuilder<>::appendFormatTo( text, ";rate=%#;precision=%#;shell=%#", BitUtil::floatToBits( _animationSampleRate ), BitUtil::floatToBits( _animationPrecision ),
-                                         BitUtil::floatToBits( _animationShellDistance ) );
-        appendClipOptionText( text );
+            StringBuilder<>::appendFormatTo( text, ";curve=%#", BitUtil::floatToBits( _animationCurveTolerance ) );
         return text;
     }
 

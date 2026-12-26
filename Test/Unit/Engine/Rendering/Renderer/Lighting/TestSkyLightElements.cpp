@@ -143,13 +143,13 @@ SW_TEST_CASE( SkyLightElementsTest, CollectAppendsTheSkyLightWithoutALightElemen
     Scene                    scene( "SkyLightOnly" );
     vector<GPULight>         listLight;
     LightProbeElementBuilder builder;
-    collectSceneLights( &scene, listLight, nullptr, &builder, nullptr, nullptr, &skyLight );
+    GPULightBuffer::collectSceneLights( &scene, listLight, nullptr, &builder, nullptr, nullptr, &skyLight );
     SW_EXPECT_TRUE( listLight.empty() );
     SW_REQUIRE_NOT_NULL( builder.getElements() );
     SW_EXPECT_EQUAL( static_cast<size_t>( Util::kTexelCount ), builder.getElements()->size() );
     SW_EXPECT_NEAR( static_cast<float32>( Util::kLevelCount ), builder.getSkyLight()._location._y, 0.0f );
 
-    collectSceneLights( &scene, listLight, nullptr, &builder );
+    GPULightBuffer::collectSceneLights( &scene, listLight, nullptr, &builder );
     SW_EXPECT_NULL( builder.getElements() );
     SW_EXPECT_NEAR( 0.0f, builder.getSkyLight()._location._y, 0.0f );
 }

@@ -205,7 +205,7 @@ namespace sw
             /** @brief 활성 씬의 서버 장비를 비추는 가방(`HubServerBagComponent`)입니다. 없으면 nullptr 입니다. */
             static const Inventory* findServerBag()
             {
-                GameObjectManager* const           pManager = game::findActiveObjectManager();
+                GameObjectManager* const           pManager = game::ActiveSceneUtil::findActiveObjectManager();
                 const HubServerBagComponent* const pMirror  = pManager != nullptr ? pManager->getComponentRegistry().findUniqueActive<HubServerBagComponent>() : nullptr;
                 return pMirror != nullptr ? pMirror->findBag() : nullptr;
             }

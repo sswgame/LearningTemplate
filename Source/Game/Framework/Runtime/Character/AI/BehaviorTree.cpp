@@ -317,39 +317,39 @@ namespace sw
         return index;
     }
 
-    BehaviorNodeShape BehaviorTree::getShape( BehaviorNodeKind type )
+    BehaviorNodeCategory BehaviorTree::getCategory( BehaviorNodeKind type )
     {
         switch ( type )
         {
             case BehaviorNodeKind::Selector:
             case BehaviorNodeKind::Sequence:
-                return BehaviorNodeShape::Composite;
+                return BehaviorNodeCategory::Composite;
             case BehaviorNodeKind::Inverter:
             case BehaviorNodeKind::ForceSuccess:
             case BehaviorNodeKind::Repeat:
             case BehaviorNodeKind::Cooldown:
             case BehaviorNodeKind::TimeLimit:
             case BehaviorNodeKind::BlackboardCondition:
-                return BehaviorNodeShape::Decorator;
+                return BehaviorNodeCategory::Decorator;
             case BehaviorNodeKind::Action:
             case BehaviorNodeKind::Condition:
             case BehaviorNodeKind::Wait:
             case BehaviorNodeKind::MoveTo:
             case BehaviorNodeKind::SubTree:
-                return BehaviorNodeShape::Leaf;
+                return BehaviorNodeCategory::Leaf;
         }
-        return BehaviorNodeShape::Leaf;
+        return BehaviorNodeCategory::Leaf;
     }
 
     bool BehaviorTree::isChildCountValid( BehaviorNodeKind type, size_t childCount )
     {
-        switch ( getShape( type ) )
+        switch ( getCategory( type ) )
         {
-            case BehaviorNodeShape::Composite:
+            case BehaviorNodeCategory::Composite:
                 return childCount > 0;
-            case BehaviorNodeShape::Decorator:
+            case BehaviorNodeCategory::Decorator:
                 return childCount == 1;
-            case BehaviorNodeShape::Leaf:
+            case BehaviorNodeCategory::Leaf:
                 return childCount == 0;
         }
         return false;

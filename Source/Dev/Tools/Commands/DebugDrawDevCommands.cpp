@@ -127,7 +127,7 @@ namespace sw
                 DebugDrawQueueSubsystem* const pQueue  = engine::findSubsystem<DebugDrawQueueSubsystem>();
                 if ( pQueue == nullptr )
                     return DevCommandFailure::make( "vlog: no debug draw queue" );
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
                 const uint32 count = pLogger->replayFrame( *pQueue, pManager->getWorldOrigin(), static_cast<uint64>( frame ), 0, hashed_string{} );

@@ -147,7 +147,7 @@ namespace sw
         void setSeenByLaw( const hashed_string& regionID, bool bSeen );
         /**
          * @brief 지금 수배를 쫓는 보안관이 @p position 의 플레이어를 보는지 판정해 `setSeenByLaw` 에 넣습니다.
-         * @details 추적 단계의 `_lawmen` 수만큼만 봅니다(수배가 없으면 아무도 찾지 않는다). 후보를 개체 번호 순으로 주면 나서는 보안관이 늘 같습니다.
+         * @details @p position 에 가까운 보안관부터 추적 단계의 `_lawmen` 수만큼만 봅니다(수배가 없으면 아무도 찾지 않는다). 거리가 같으면 개체 번호가 작은 쪽이 먼저라 후보의 차례에 매이지 않습니다.
          */
         void updateSeenByLaw( const hashed_string& regionID, const float3& position, const vector<LawWitness>& listCandidate, const ILawWitnessSight& sight );
         /** @brief 옷을 갈아입었음을 알립니다(변장하면 수배가 빨리 식습니다). 새 범죄가 신고되면 변장이 풀립니다. */

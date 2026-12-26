@@ -8,7 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Registry/ModuleObjectRegistrar.h"
+#include "Core/Registry/ModuleObjectAutoRegister.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -28,9 +28,9 @@ namespace sw::editor
      */
     struct EditorExtensionRegistration
     {
-        /** @brief 모듈을 내릴 때 떼는 차례(`ModuleObjectRegistrar::getDetachPass`)입니다. 다른 등록의 인스턴스가 쓰는 종류만 키운다. */
+        /** @brief 모듈을 내릴 때 떼는 차례(`ModuleObjectAutoRegister::getDetachPass`)입니다. 다른 등록의 인스턴스가 쓰는 종류만 키운다. */
         static constexpr uint32 kDetachPass = 0;
-        /** @brief 떼기 직전에 불립니다(`EditorExtensionRegistrar::detach`). 기본은 할 일이 없다 — 종류가 같은 이름으로 가린다(환경설정은 저장한다). */
+        /** @brief 떼기 직전에 불립니다(`EditorExtensionAutoRegister::detach`). 기본은 할 일이 없다 — 종류가 같은 이름으로 가린다(환경설정은 저장한다). */
         static void onDetaching( const EditorExtensionRegistration& /*registration*/ ) {}
         /** @brief 목록에 붙은 직후(`attach`) 부릅니다. 종류가 같은 이름의 정적 함수로 덮는다(붙는 순간 할 일 — 예: 결속기는 이미 있는 UI 컨텍스트를 건다). */
         static void onAttached( const EditorExtensionRegistration& /*registration*/ ) {}
@@ -67,28 +67,28 @@ namespace sw::editor
 #define SW_DEFINE_EDITOR_EXTENSION_KIND( TRegistration ) SW_DEFINE_REGISTRATION_LIST( TRegistration::getEntries, const ::sw::editor::EditorExtensionRegistration, TRegistration::kKindName, ::sw::RegistrationOrder::ByOrderThenName )
 
     /**
-     * @class EditorExtensionRegistrar
+     * @class EditorExtensionAutoRegister
      * @brief 확장의 코드 파일에 정적 객체로 두면, 그 모듈을 올릴 때 항목을 등록하고(`attach`) 내리기 전에 뺍니다(`detach`).
-     * @details 만들 때는 링크 때 목록에만 달린다(`ModuleObjectRegistrar`) — 핫 리로드가 새 이미지를 먼저 올려도 옛 이미지의 같은 id 와 부딪히지 않는다.
+     * @details 만들 때는 링크 때 목록에만 달린다(`ModuleObjectAutoRegister`) — 핫 리로드가 새 이미지를 먼저 올려도 옛 이미지의 같은 id 와 부딪히지 않는다.
      *          빼면 목록의 세대가 오르고, 떼기 차례가 끝날 때(`ModulePhase::ObjectsDetached`) 에디터가 그 줄로 만든 인스턴스를 거둔다 — 코드 주소로 고르지 않는다.
      *          EditorModule 과 확장 모듈은 DLL 이므로 소스의 오브젝트 파일이 모두 링크된다. 아무도 참조하지 않는 등록자도 버려지지 않는다.
      *          직접 쓰지 말고 `SW_EDITOR_PANEL` 같은 종류별 매크로를 쓴다. 붙은 뒤 `TRegistration::onAttached`, 빼기 전에 `TRegistration::onDetaching` 을 부른다.
      */
     template <typename TRegistration>
-    class EditorExtensionRegistrar : public ModuleObjectRegistrar
+    class EditorExtensionAutoRegister : public ModuleObjectAutoRegister
     {
         static_assert( std::is_base_of_v<EditorExtensionRegistration, TRegistration>, "등록 줄은 EditorExtensionRegistration 을 상속해야 합니다" );
 
     public:
-        explicit EditorExtensionRegistrar( const TRegistration& registration ) noexcept // 정적 등록자 계약: 던질 길은 메모리 부족뿐이다(`StaticRegistrarSite`)
+        explicit EditorExtensionAutoRegister( const TRegistration& registration ) noexcept // 정적 등록자 계약: 던질 길은 메모리 부족뿐이다(`StaticAutoRegisterSite`)
             : _registration{ registration }
             , _subscription{}
         {
             (void)TRegistration::getEntries(); // 목록을 먼저 세운다 — 같은 이미지의 목록이 이 등록자보다 먼저 사라지지 않게(정적 소멸은 역순)
         }
 
-        EditorExtensionRegistrar( const EditorExtensionRegistrar& )            = delete;
-        EditorExtensionRegistrar& operator=( const EditorExtensionRegistrar& ) = delete;
+        EditorExtensionAutoRegister( const EditorExtensionAutoRegister& )            = delete;
+        EditorExtensionAutoRegister& operator=( const EditorExtensionAutoRegister& ) = delete;
 
         void attach( const ISubsystemLocator& /*scope*/ ) override
         {
@@ -120,11 +120,11 @@ namespace sw::editor
  * @brief 등록 항목 하나를 이 파일의 정적 등록자로 둡니다. `name` 은 파일 안에서 유일한 식별자 조각이며 보통 타입 이름입니다.
  * @details 유니티 빌드가 여러 .cpp 를 한 번역 단위로 합치므로 변수 이름에 `name` 을 붙여 겹치지 않게 합니다.
  */
-#define SW_EDITOR_REGISTER( TRegistration, name, ... )                                     \
-    static ::sw::editor::EditorExtensionRegistrar<TRegistration> sw_editorRegistrar_##name \
-    {                                                                                      \
-        TRegistration                                                                      \
-        {                                                                                  \
-            __VA_ARGS__                                                                    \
-        }                                                                                  \
+#define SW_EDITOR_REGISTER( TRegistration, name, ... )                                           \
+    static ::sw::editor::EditorExtensionAutoRegister<TRegistration> sw_editorAutoRegister_##name \
+    {                                                                                            \
+        TRegistration                                                                            \
+        {                                                                                        \
+            __VA_ARGS__                                                                          \
+        }                                                                                        \
     }

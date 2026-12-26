@@ -26,7 +26,7 @@ namespace sw
     /**
      * @struct DeterministicRunPolicy
      * @brief 결정적 실행의 칸들입니다. 기본(생성자)은 모두 꺼짐 — 배포본과 평소 실행의 동작입니다.
-     * @details 채우는 쪽은 setter 를 부르고, 읽는 쪽은 그때마다 `engine::getRunPolicy()` 의 getter 를 부른다(사본을 두면 프레임 사이에 바뀐 정책을 놓친다).
+     * @details 채우는 쪽은 setter 를 부르고, 읽는 쪽은 그때마다 `DeterministicRunUtil::getRunPolicy()` 의 getter 를 부른다(사본을 두면 프레임 사이에 바뀐 정책을 놓친다).
      *          게임 · 네트워크 시한의 시계는 `getClock` 이다.
      */
     struct SW_API DeterministicRunPolicy
@@ -87,11 +87,12 @@ namespace sw
         const IClock* _pClock;
     };
 
-    namespace engine
+    /** @brief 지금 걸린 결정적 실행 정책을 읽습니다. */
+    struct DeterministicRunUtil
     {
         /** @brief 지금 엔진의 결정적 실행 정책입니다. 엔진 서비스가 묶이지 않은 테스트 · 도구는 기본값(모두 꺼짐)을 읽습니다. */
-        [[nodiscard]] SW_API const DeterministicRunPolicy& getRunPolicy() noexcept;
-    } // namespace engine
+        [[nodiscard]] SW_API static const DeterministicRunPolicy& getRunPolicy() noexcept;
+    };
 
     /**
      * @class DeterministicRunSubsystem

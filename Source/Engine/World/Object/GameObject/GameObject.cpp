@@ -839,7 +839,7 @@ namespace sw
         }
         // 매니저 없이 만든 오브젝트다(레지스트리에 등록된 적이 없다). 해제 콜백만 부르고 힙으로 반환한다.
         pComp->onDestroy();
-        sw_delete( pComp );
+        Memory::destroy( pComp );
     }
 
     Component* GameObject::findComponentByID( uint64 componentID, bool bIncludePendingDestroy ) const

@@ -142,7 +142,7 @@ namespace sw
 
             static void writeLevels( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );
@@ -196,7 +196,7 @@ namespace sw
                     }
 #endif
                 }
-                Scene* const pScene = engine::findActiveScene();
+                Scene* const pScene = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr )
                     return;
                 vector<string> listLevelName;
@@ -210,7 +210,7 @@ namespace sw
             /** @brief 위에서 본 지도의 요약입니다 — 점 그림은 Debug Stats 창이 같은 자료(`DebugLevelMapData`)로 그립니다. */
             static void writeMap( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );
@@ -232,7 +232,7 @@ namespace sw
 
             static void writeComponents( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );
@@ -277,7 +277,7 @@ namespace sw
             static void writeTickCost( DebugHUDSectionWriter& writer )
             {
                 const FrameProfilerSubsystem&     profiler = engine::getSubsystem<FrameProfilerSubsystem>();
-                const GameObjectManager* const    pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const    pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 const vector<DebugSceneTypeCount> listNone;
                 const bool                        bCount = profiler.isEnabled() && pManager != nullptr;
                 DebugSceneStatLines::writeTickCost( writer, profiler, bCount ? countScene( writer.getSceneIterationKey(), *pManager )._listType : listNone, kMaxTickTypes );
@@ -324,7 +324,7 @@ namespace sw
 
             static const GameObject* findTarget()
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 return pManager != nullptr ? GameplayDebugTarget::findTargetObject( *pManager ) : nullptr;
             }
 

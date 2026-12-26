@@ -204,7 +204,7 @@ namespace sw::editor
         vector<GameDataFolder> listFolder;
         for ( string& packRoot : EditorPaths::collectGamePackRoots() )
         {
-            DiskPath found = EditorPaths::findContentFolder( PathText::joinPath( packRoot, constant::path::kDefinitionsFolder ) );
+            DiskPath found = EditorPaths::findContentFolder( PathUtil::joinPath( packRoot, constant::path::kDefinitionsFolder ) );
             if ( found.empty() == false )
                 listFolder.push_back( GameDataFolder{ std::move( packRoot ), std::move( found ) } );
         }
@@ -346,9 +346,9 @@ namespace sw::editor
         {
             GameDataFileEntry entry{};
             string            relativePath;
-            if ( PathText::tryMakePathUnderRoot( dataFolder._absolutePath.str(), file.str(), relativePath ) == false )
+            if ( PathUtil::tryMakePathUnderRoot( dataFolder._absolutePath.str(), file.str(), relativePath ) == false )
                 continue; // 훑은 파일은 늘 폴더 아래다
-            entry._label        = PathText::joinPath( dataFolder._packRoot, relativePath );
+            entry._label        = PathUtil::joinPath( dataFolder._packRoot, relativePath );
             entry._absolutePath = file;
             outList.push_back( std::move( entry ) );
         }
@@ -371,7 +371,7 @@ namespace sw::editor
         if ( stopToken.isStopRequested() )
             return nullopt;
         vector<GameDataFileEntry> listEntry;
-        for ( const DiskPath& dataFolder : listDataFolder )
+        for ( const GameDataFolder& dataFolder : listDataFolder )
         {
             // 표시용 목록이다 — data 폴더가 없으면 빈 목록이 맞고, 도중에 멈춘 목록은 경로와 함께 알린 뒤 모은 데까지 보인다.
             (void)collectGameDataFiles( dataFolder, listEntry );

@@ -70,7 +70,7 @@ namespace sw
         // 표본 수는 베이크만 읽는 칸이라 볼륨에 getter 를 두지 않고 PROPERTY 를 읽는다.
         outInput._sampleCount  = LightProbeVolumeComponent::StaticType()->requireCodeProperty( hashed_string( "_bakeSampleCount" ) ).getValue<uint32>( &volume );
         outInput._bounceAlbedo = volume.getBounceAlbedo();
-        collectSceneLights( &scene, outInput._listLight );
+        GPULightBuffer::collectSceneLights( &scene, outInput._listLight );
         return {};
     }
 

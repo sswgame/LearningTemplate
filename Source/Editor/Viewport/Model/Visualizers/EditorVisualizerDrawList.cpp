@@ -119,7 +119,7 @@ namespace sw::editor
             return false;
         if ( args._bSelectedOnly == false )
             return true;
-        const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+        const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
         return selection.hasObject( &object ) || selection.hasObject( pLogicOwner );
     }
 } // namespace sw::editor

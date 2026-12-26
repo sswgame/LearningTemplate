@@ -76,9 +76,9 @@ SW_TEST_CASE( GameServiceTest, FallsThroughToHostServices )
  */
 SW_TEST_CASE( GameServiceTest, HostOnlyServicesStayHiddenWithoutAHostBinding )
 {
-    SW_EXPECT_TRUE( engine::isHostOnlySubsystem( Hash::computeTypeKey<AsyncFileIOSubsystem>() ) );
-    SW_EXPECT_FALSE( engine::isHostOnlySubsystem( Hash::computeTypeKey<StateHashHistorySubsystem>() ) );
-    SW_EXPECT_FALSE( engine::isHostOnlySubsystem( Hash::computeTypeKey<ScopeTestService>() ) ); // 등록이 없는 타입은 거르지 않는다
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::isHostOnlySubsystem( Hash::computeTypeKey<AsyncFileIOSubsystem>() ) );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::isHostOnlySubsystem( Hash::computeTypeKey<StateHashHistorySubsystem>() ) );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::isHostOnlySubsystem( Hash::computeTypeKey<ScopeTestService>() ) ); // 등록이 없는 타입은 거르지 않는다
     SW_EXPECT_NULL( game::findSubsystem<AsyncFileIOSubsystem>() );
 }
 

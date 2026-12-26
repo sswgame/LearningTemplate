@@ -3,8 +3,8 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -561,8 +561,8 @@ namespace sw
             /** @brief 메시 경로의 옆 폴더 안 `<이름><접미사>` 경로입니다(`ModelImporter::makeImportedSideFolder` 와 같은 폴더). */
             static string makeSidePath( string_view meshPath, string_view suffix )
             {
-                const string                             folder{ PathText::removeExtension( meshPath ) };
-                const string                             stem{ PathText::removeExtension( PathText::getFileNamePart( meshPath ) ) };
+                const string                             folder{ PathUtil::removeExtension( meshPath ) };
+                const string                             stem{ PathUtil::removeExtension( PathUtil::getFileNamePart( meshPath ) ) };
                 StringBuilder<constant::buffer::kMax512> path;
                 path.appendFormat( "%#/%#%#", folder, stem, suffix );
                 return path.toString();

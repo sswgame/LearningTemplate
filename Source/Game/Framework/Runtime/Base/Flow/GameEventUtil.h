@@ -25,15 +25,6 @@
 
 namespace sw
 {
-    // ------------------------------------------------------------------------------
-    // 1) 채널: EventDispatcherSubsystem "game"
-    // ------------------------------------------------------------------------------
-    /** @brief 게임플레이 이벤트가 오가는 채널 이름("game")을 반환합니다. */
-    inline hashed_string getGameEventChannel()
-    {
-        static const hashed_string kChannel{ "game" };
-        return kChannel;
-    }
 
     // ------------------------------------------------------------------------------
     // 2) 세이브와 로드: GameInstance
@@ -69,7 +60,7 @@ namespace sw
 
     /**
      * @struct GameEventUtil
-     * @brief 게임플레이 이벤트를 "game" 채널(`getGameEventChannel`)에 냅니다.
+     * @brief 게임플레이 이벤트를 "game" 채널(`GameEventUtil::getChannel`)에 냅니다.
      * @details 언리얼의 델리게이트(`OnTakeAnyDamage`, GameMode 의 브로드캐스트)처럼 즉시 알리는 것이 기본입니다(`publish`). HP 바,
      *          피해 숫자가 같은 프레임에 받습니다. 버스(구독 · 발행)는 큐를 비우는 스레드 전용이라(`EventDispatcherSubsystem::isBusThread`), 다른 스레드에서
      *          불리면 큐에 싣습니다(`push`, 다음 `processEvents`). 틱 본문(이 스레드의 틱 표지가 선 동안)도 게임 스레드든 워커든 큐에 싣는다.
@@ -86,9 +77,19 @@ namespace sw
             if ( pDispatcher == nullptr )
                 return;
             if ( pDispatcher->isBusThread() && StructuralChangeBuffer::getTickingObject() == nullptr )
-                pDispatcher->publish( getGameEventChannel(), event );
+                pDispatcher->publish( GameEventUtil::getChannel(), event );
             else
-                pDispatcher->push( getGameEventChannel(), event );
+                pDispatcher->push( GameEventUtil::getChannel(), event );
+        }
+
+        // ------------------------------------------------------------------------------
+        // 1) 채널: EventDispatcherSubsystem "game"
+        // ------------------------------------------------------------------------------
+        /** @brief 게임플레이 이벤트가 오가는 채널 이름("game")을 반환합니다. */
+        static hashed_string getChannel()
+        {
+            static const hashed_string kChannel{ "game" };
+            return kChannel;
         }
     };
 } // namespace sw

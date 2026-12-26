@@ -100,7 +100,7 @@ namespace sw
                 if ( name.empty() )
                     return SocialPresenceStatus::Online;
                 SocialPresenceStatus status{};
-                if ( tryGetEnumIf<SocialPresenceStatus>( [name]( SocialPresenceStatus key )
+                if ( EnumTableUtil::tryGetEnumIf<SocialPresenceStatus>( [name]( SocialPresenceStatus key )
                 { return LoadBotStep::kArrPresenceStatus[key] == name; }, status ) == false )
                     return nullopt;
                 return status;

@@ -145,7 +145,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, LightKindMasksComeFromTheKindTable )
 }
 
 /**
- * @brief [ShaderEngineDefinesTest] bindless 번호 칸의 셰이더 필드 이름마다 바인더의 대조(tryParseBindlessIndexField)가 그 필드를 낸 표 줄(출처 · 열거자 서수)을 돌려준다
+ * @brief [ShaderEngineDefinesTest] bindless 번호 칸의 셰이더 필드 이름마다 바인더의 대조(BindlessIndexField::tryParse)가 그 필드를 낸 표 줄(출처 · 열거자 서수)을 돌려준다
  * @details 대상은 표 줄이 정하고 필드 이름은 그 줄에서 짓는다 — 셰이더가 표로 선언한 칸은 이름 꼴과 상관없이 바인더가 채운다. 변이: 필드 이름의 앞말 · 뒷말을 대조와 다르게 지으면 찾지 못해 진다.
  */
 SW_TEST_CASE( ShaderEngineDefinesTest, BindlessIndexMacrosMatchDeclaration )
@@ -156,7 +156,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, BindlessIndexMacrosMatchDeclaration )
     const auto expectDeclared = []( string_view fieldName, Source source, uint32 ordinal )
     {
         shaderslot::BindlessIndexField field{};
-        SW_REQUIRE_TRUE( shaderslot::tryParseBindlessIndexField( fieldName, field ) );
+        SW_REQUIRE_TRUE( shaderslot::BindlessIndexField::tryParse( fieldName, field ) );
         SW_EXPECT_TRUE( field._source == source );
         SW_EXPECT_EQUAL( ordinal, field._ordinal );
     };
@@ -189,12 +189,12 @@ SW_TEST_CASE( ShaderEngineDefinesTest, MaterialPaddingMacroMatchesDeclaration )
     ShaderCompiler::appendEngineDefines( listDefine, ShaderEnginePolicy::capture() );
     string prefix;
     SW_REQUIRE_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listDefine, shaderslot::kMaterialPaddingMacro, prefix ) );
-    SW_EXPECT_TRUE( shaderslot::isMaterialPaddingField( string( prefix ).append( "0" ) ) );
-    SW_EXPECT_TRUE( shaderslot::isMaterialPaddingField( string( prefix ).append( "12" ) ) );
-    SW_EXPECT_FALSE( shaderslot::isMaterialPaddingField( prefix ) );                        // 번호가 없다
-    SW_EXPECT_FALSE( shaderslot::isMaterialPaddingField( string( prefix ).append( "X" ) ) ); // 번호가 아닌 꼬리
-    SW_EXPECT_FALSE( shaderslot::isMaterialPaddingField( string( "x" ).append( prefix ).append( "0" ) ) );
-    SW_EXPECT_FALSE( shaderslot::isMaterialPaddingField( "_albedoMap" ) );
+    SW_EXPECT_TRUE( shaderslot::ShaderFieldNameUtil::isMaterialPaddingField( string( prefix ).append( "0" ) ) );
+    SW_EXPECT_TRUE( shaderslot::ShaderFieldNameUtil::isMaterialPaddingField( string( prefix ).append( "12" ) ) );
+    SW_EXPECT_FALSE( shaderslot::ShaderFieldNameUtil::isMaterialPaddingField( prefix ) );                        // 번호가 없다
+    SW_EXPECT_FALSE( shaderslot::ShaderFieldNameUtil::isMaterialPaddingField( string( prefix ).append( "X" ) ) ); // 번호가 아닌 꼬리
+    SW_EXPECT_FALSE( shaderslot::ShaderFieldNameUtil::isMaterialPaddingField( string( "x" ).append( prefix ).append( "0" ) ) );
+    SW_EXPECT_FALSE( shaderslot::ShaderFieldNameUtil::isMaterialPaddingField( "_albedoMap" ) );
 }
 
 /**

@@ -7,7 +7,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Hash/Hash.h"
@@ -324,7 +324,7 @@ namespace sw
                                               DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[3], ripple._radius );
                 if ( bPlaceRead == false || bShapeRead == false )
                     return DevCommandFailure::invalidArguments();
-                GameObjectManager* const pManager = engine::findActiveObjectManager();
+                GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
                 SurfaceDeformSubsystem& deform = pManager->getSubsystem<SurfaceDeformSubsystem>();
@@ -341,7 +341,7 @@ namespace sw
              */
             static AutomationReadiness getFoliageFollowingTerrainReadiness()
             {
-                const GameObjectManager* pManager = engine::findActiveObjectManager();
+                const GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 uint64                   behind   = 0;
                 if ( pManager != nullptr )
                 {
@@ -376,9 +376,9 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( surfaceFootprintPlaced, "Surface.FootprintPlaced", "Footprints stamped on the surface deform layer in this scene (cumulative)",
-                         &tryGetSceneSubsystemValue<&SurfaceFootprintSubsystem::getPlacedCount>, Simulation );
+                         &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceFootprintSubsystem::getPlacedCount>, Simulation );
     SW_AUTOMATION_WATCH( surfaceWetPrintPlaced, "Surface.WetPrintPlaced", "Wet prints left by wet feet on dry ground in this scene (cumulative)",
-                         &tryGetSceneSubsystemValue<&SurfaceFootprintSubsystem::getWetPrintCount>, Simulation );
+                         &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceFootprintSubsystem::getWetPrintCount>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceFootstepCount, "Surface.FootstepCount", "Footsteps on the surface kind named key (cumulative)", &EnvironmentWatchesInternal::tryGetCount<false>,
                                false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceLastFootstep, "Surface.LastFootstep", "Surface kind of the last footstep", &EnvironmentWatchesInternal::tryGetLastKind<false>, false, false, Simulation );
@@ -402,12 +402,12 @@ namespace sw
                                true, Render );
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformDeepestNear, "Surface.DeformDeepestNear", "Deepest sink (m) within the square of half side r around key 'x z r'",
                                &EnvironmentWatchesInternal::tryGetDeepestNear, false, true, Render );
-    SW_AUTOMATION_WATCH( surfaceDeformStamps, "Surface.DeformStamps", "Stamps put on the surface deform layer in this scene (cumulative)", &tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getStampCount>, Render );
-    SW_AUTOMATION_WATCH( surfaceDeformHeld, "Surface.DeformHeld", "Stamps held on the surface deform layer now", &tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getPersistentStampCount>, Render );
+    SW_AUTOMATION_WATCH( surfaceDeformStamps, "Surface.DeformStamps", "Stamps put on the surface deform layer in this scene (cumulative)", &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getStampCount>, Render );
+    SW_AUTOMATION_WATCH( surfaceDeformHeld, "Surface.DeformHeld", "Stamps held on the surface deform layer now", &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getPersistentStampCount>, Render );
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformWetTexels, "Surface.DeformWetTexels", "Texels of the surface deform layer still wet from wet footprints", &EnvironmentWatchesInternal::tryGetWetTexels,
                                false, false, Render );
     SW_AUTOMATION_WATCH( surfaceRipples, "Surface.Ripples", "Ripples raised on the water channel of the surface deform layer in this scene (cumulative)",
-                         &tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getRippleCount>, Render );
+                         &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getRippleCount>, Render );
     SW_AUTOMATION_QUERY_WATCH( surfaceRippleTexels, "Surface.RippleTexels", "Texels of the surface deform layer whose water ripples have not died down yet (0: calm water)",
                                &EnvironmentWatchesInternal::tryGetRippleTexels, false, false, Render );
 

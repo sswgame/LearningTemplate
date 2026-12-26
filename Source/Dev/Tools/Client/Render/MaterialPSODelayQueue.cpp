@@ -62,6 +62,6 @@ namespace sw
             vector<HeldMaterialPSORequest> _listHeld;
         };
 
-        const IMaterialPSODelayHook::Registrar s_materialPSODelayRegistrar{ &MaterialPSODelayQueue::create };
+        const IMaterialPSODelayHook::AutoRegister s_materialPSODelayAutoRegister{ &MaterialPSODelayQueue::create };
     } // namespace
 } // namespace sw

@@ -17,7 +17,7 @@ namespace sw::editor
         {
             static constexpr int64 kSeedPlayerGold = 100;
             /** @brief 메모리 제공자의 제재 등급 표입니다. 서버는 키트 설정에서 읽는다. */
-            static constexpr AdminSanctionRoleTable kSanctionRole = makeKeyedEnumTable<ServiceSanctionKind, AdminRole>( {
+            static constexpr AdminSanctionRoleTable kSanctionRole = EnumArray<ServiceSanctionKind, AdminRole>::makeKeyed( {
                 {ServiceSanctionKind::ChatMute,  AdminRole::Support},
                 { ServiceSanctionKind::Suspend, AdminRole::Operator},
                 {     ServiceSanctionKind::Ban,    AdminRole::Super},

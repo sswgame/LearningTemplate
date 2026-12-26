@@ -26,6 +26,7 @@
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
@@ -221,9 +222,12 @@ namespace sw
             return {};
         }
 
-        /** @brief 공백 없이 `/` 뒤 끝 칸에 확장자가 있는 글(`engine/ui/screens/pause.ui.xml`)이면 true 입니다. 이름 · 상태 글(`1/1:Rename X`, `A / B#0`)은 공백이 있어 아니다. */
+        /** @brief 공백 없이 `/` 뒤 끝 칸에 확장자가 있는 글(`engine/ui/screens/pause.ui.xml`)이면 true 입니다. 이름 · 상태 글(`1/1:Rename X`, `A / B#0`)은 공백이 있어 아니다.
+         *        시나리오가 만든 작업 도메인 사본(`scratch/…`)은 저장소에 정체성이 없어 GUID 로 적을 수 없으니 넣지 않는다. */
         static bool isAssetPathText( string_view text )
         {
+            if ( AssetPaths::isScratchAssetID( text ) )
+                return false;
             const size_t slash = text.rfind( '/' );
             return slash != string_view::npos && text.find( ' ' ) == string_view::npos && text.find( '.', slash ) != string_view::npos;
         }
@@ -448,8 +452,9 @@ namespace sw
          */
         [[nodiscard]] static expected<pair<int32, int32>> findClientPixel( float32 x, float32 y, const utf8* pNoWindowReason )
         {
-            const GenericWindow* pWindow   = MainWindowSubsystem::findMainWindow();
-            const bool           bNoWindow = pWindow == nullptr || pWindow->getWidth() == 0 || pWindow->getHeight() == 0;
+            const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+            const GenericWindow*             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+            const bool                       bNoWindow   = pWindow == nullptr || pWindow->getWidth() == 0 || pWindow->getHeight() == 0;
             if ( bNoWindow )
                 return unexpected( Error{ ErrorKind::Unsupported, pNoWindowReason } );
             return pair<int32, int32>{ MathUtil::roundToInt<int32>( x * static_cast<float32>( pWindow->getWidth() - 1 ) ),
@@ -573,7 +578,8 @@ namespace sw
                 runner._run._expectedExitCode = step.readValidatedProperties<AutomationExpectExitWithinParams>()._exitCode;
                 return true;
             }
-            GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+            const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+            GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
             if ( pWindow == nullptr )
                 runner.recordFailure( step, "there is no window to close" );
             else

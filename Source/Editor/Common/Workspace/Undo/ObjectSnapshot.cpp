@@ -108,13 +108,13 @@ namespace sw
 
             /**
              * @brief 기록한 씬에서 @p objectID 를 찾아 @p snapshot 을 다시 읽습니다. 없으면 아무것도 하지 않습니다(데이터 단계, 언리얼 트랜잭션과 같다).
-             * @details 대상은 id 로만 찾는다(`editor::findObjectInScene`). 지운 것을 되살리는 단계는 원래 id 로 만들므로 id 가 이어진다.
+             * @details 대상은 id 로만 찾는다(`editor::EditorSceneUtil::findObjectInScene`). 지운 것을 되살리는 단계는 원래 id 로 만들므로 id 가 이어진다.
              * @param bPrefabVersionChanged 이 편집이 인스턴스를 프리팹의 다른 판에 맞췄다(프리팹으로 되돌리기 · 적용 뒤 퍼뜨리기). 그때만 판도 돌려놓는다 — 보통 편집의 되돌리기가
              *                              그 뒤에 적용하며 오른 판을 옛 값으로 내리면 다음 적용이 까닭 없이 거절된다.
              */
             static void restore( editor::UndoStepContext& context, SceneKey sceneKey, uint64 objectID, const ObjectSnapshot& snapshot, bool bPrefabVersionChanged )
             {
-                GameObject* pTarget = editor::findObjectInScene( editor::findSceneByKey( sceneKey ), objectID );
+                GameObject* pTarget = editor::EditorSceneUtil::findObjectInScene( editor::EditorSceneUtil::findSceneByKey( sceneKey ), objectID );
                 if ( pTarget == nullptr )
                     return;
                 if ( loadSnapshot( pTarget, snapshot ) && bPrefabVersionChanged )
@@ -125,7 +125,7 @@ namespace sw
             /** @brief 기록한 씬에서 @p objectID 의 형제 순서 키를 @p key 로 정합니다. 없으면 아무것도 하지 않습니다(데이터 단계). */
             static void applySiblingOrder( editor::UndoStepContext& context, SceneKey sceneKey, uint64 objectID, uint32 key )
             {
-                GameObject* pTarget = editor::findObjectInScene( editor::findSceneByKey( sceneKey ), objectID );
+                GameObject* pTarget = editor::EditorSceneUtil::findObjectInScene( editor::EditorSceneUtil::findSceneByKey( sceneKey ), objectID );
                 if ( pTarget == nullptr )
                     return;
                 pTarget->setSiblingOrder( key );
@@ -135,8 +135,8 @@ namespace sw
             /** @brief 기록한 씬에서 @p objectID 를 없앱니다(자식까지). 알림은 없애기 전 — 받는 쪽이 아직 오브젝트를 찾을 수 있다(데이터 단계). */
             static void destroy( editor::UndoStepContext& context, SceneKey sceneKey, uint64 objectID )
             {
-                const Scene* pScene  = editor::findSceneByKey( sceneKey );
-                GameObject*  pTarget = editor::findObjectInScene( pScene, objectID );
+                const Scene* pScene  = editor::EditorSceneUtil::findSceneByKey( sceneKey );
+                GameObject*  pTarget = editor::EditorSceneUtil::findObjectInScene( pScene, objectID );
                 if ( pTarget == nullptr )
                     return;
                 notify( context, pTarget->getObjectID(), ObjectEditKind::Destroyed );
@@ -147,7 +147,7 @@ namespace sw
             static void recreate( editor::UndoStepContext& context, SceneKey sceneKey, const string& name, const ObjectSnapshot& snapshot, const editor::UndoAssetRef& prefab, bool bNestedPart,
                                   PrefabNestedPart nestedPart, const editor::UndoAssetRef& nestedPrefab )
             {
-                Scene*             pScene   = editor::findSceneByKey( sceneKey );
+                Scene*             pScene   = editor::EditorSceneUtil::findSceneByKey( sceneKey );
                 GameObjectManager* pManager = Scene::findObjectManager( pScene );
                 if ( pManager == nullptr )
                     return;
@@ -241,7 +241,7 @@ namespace sw
         if ( captured.has_value() == false )
             return cmd;
         const ObjectSnapshot&      snapshot = *captured;
-        const Scene*               pScene   = editor::findSceneByKey( sceneKey );
+        const Scene*               pScene   = editor::EditorSceneUtil::findSceneByKey( sceneKey );
         const editor::UndoAssetRef prefab   = editor::UndoAssetRef::capture( ( pScene != nullptr ) ? pScene->getGameObjectPrefabPath( objectID ) : string_view{} );
         // 중첩 프리팹 부품 표시는 값으로 든다 — 레지스트리는 놓인 오브젝트의 표시를 거둔다.
         const PrefabNestedPart*    pFoundPart   = ( pObject->getMutableManager() != nullptr ) ? pObject->getMutableManager()->getSubsystem<PrefabInstanceRegistrySubsystem>().findNestedPart( objectID ) : nullptr;

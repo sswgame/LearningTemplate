@@ -5,6 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+
 namespace sw
 {
     int64 BondValue::add( int64 delta, int32 minValue, int32 maxValue )
@@ -17,6 +19,15 @@ namespace sw
     const BondActivityDef* BondRules::findActivity( const hashed_string& activityID ) const
     {
         return VectorUtil::findBy<&BondActivityDef::_id>( _listActivity, activityID );
+    }
+
+    const BondTasteDef* BondRules::findTaste( const ItemDef& gift ) const
+    {
+        const BondTasteDef* pByItem = VectorUtil::findBy<&BondTasteDef::_itemID>( _listTaste, CatalogKey<ItemDef>{ gift._id } );
+        if ( pByItem != nullptr )
+            return pByItem;
+        return VectorUtil::findIf( _listTaste, [&gift]( const BondTasteDef& taste )
+        { return taste._tag.isValid() && gift.matchesTag( taste._tag, taste._minQuality ); } );
     }
 
     optional<int32> BondRules::computeTierIndex( int32 value ) const
@@ -54,7 +65,7 @@ namespace sw
         return bRaises && bFullToday ? BondResult::DailyCap : BondResult::Ok;
     }
 
-    BondResult BondRules::consume( BondValue& bond, const hashed_string& activityID, int32 day, const hashed_string& giftItemID, int32& outPoints ) const
+    BondResult BondRules::consume( BondValue& bond, const hashed_string& activityID, int32 day, const ItemDef* pGift, int32& outPoints ) const
     {
         outPoints               = 0;
         const BondResult result = canPerform( bond, activityID, day );
@@ -79,10 +90,9 @@ namespace sw
         ++pUse->_weekCount;
         bond._bActive = true;
 
-        const BondTasteDef* pTaste = VectorUtil::findBy<&BondTasteDef::_itemID>( _listTaste, CatalogKey<ItemDef>{ giftItemID } );
+        const BondTasteDef* pTaste = pGift != nullptr ? findTaste( *pGift ) : nullptr;
         outPoints                  = pTaste != nullptr ? pTaste->_points : findActivity( activityID )->_points;
-        const bool bGift           = giftItemID.empty() == false;
-        const bool bBirthdayGift   = bGift && day % _yearDays == _birthday;
+        const bool bBirthdayGift   = pGift != nullptr && day % _yearDays == _birthday;
         if ( bBirthdayGift )
             outPoints *= _birthdayScale; // 싫어하는 선물도 생일에는 크게 깎는다
         if ( bFirst )

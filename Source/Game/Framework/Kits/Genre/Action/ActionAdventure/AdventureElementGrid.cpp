@@ -14,7 +14,7 @@ namespace sw
         AdventureMaterial found{ AdventureMaterial::Empty };
         const auto        isSame = [this, material]( AdventureMaterial key )
         { return _arrMaterial[key] == material; };
-        return tryGetEnumIf( isSame, found ) ? optional<AdventureMaterial>{ found } : nullopt;
+        return EnumTableUtil::tryGetEnumIf( isSame, found ) ? optional<AdventureMaterial>{ found } : nullopt;
     }
 
     AdventureElementGrid::AdventureElementGrid( shared_ptr<const ElementRuleCatalog> pTable, const RuleIndices& indices, ElementGrid&& grid )

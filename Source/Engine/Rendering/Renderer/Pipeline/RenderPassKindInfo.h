@@ -361,8 +361,10 @@ namespace sw
      */
     struct RenderPassKindInfo
     {
-        /** @brief 패스 종류의 사실을 반환합니다. 표 밖의 값이면 오류로 멈춘다(`reportRenderPassKindOutOfRange`). 표가 헤더에 있어 컴파일 때도 답한다. */
+        /** @brief 패스 종류의 사실을 반환합니다. 표 밖의 값이면 오류로 멈춘다(`RenderPassKindInfo::reportOutOfRange`). 표가 헤더에 있어 컴파일 때도 답한다. */
         [[nodiscard]] static constexpr const RenderPassKindInfo& find( RenderPassKind type );
+        /** @brief 표 밖의 종류 값(잘못된 캐스트 · 낡은 열거 값)을 오류로 남기고 멈춥니다. 조용히 Invalid 줄로 물러나면 그 패스가 아무것도 안 하는 채로 지나간다. */
+        [[noreturn]] SW_API static void reportOutOfRange( uint32 value );
 
         /**
          * @brief 패스 PSO 의 셰이더 경로와 define 을 정합니다. 런타임 PSO 생성과 셰이더 쿠커가 함께 부릅니다.
@@ -675,29 +677,6 @@ namespace sw
         uint8 RenderDiagnosticsPolicy::* _pDiagnosticRequest{ nullptr }; ///< nullptr 이면 진단 패스가 아니다
         uint8                            _highlightStyleMask{ 0 };
     };
-} // namespace sw
-
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindTable.inl"
-
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
-
-namespace sw
-{
-    /** @brief 표 밖의 종류 값(잘못된 캐스트 · 낡은 열거 값)을 오류로 남기고 멈춥니다. 조용히 Invalid 줄로 물러나면 그 패스가 아무것도 안 하는 채로 지나간다. */
-    [[noreturn]] SW_API void reportRenderPassKindOutOfRange( uint32 value );
-
-    constexpr const RenderPassKindInfo& RenderPassKindInfo::find( RenderPassKind type )
-    {
-        const uint32 index = static_cast<uint32>( type );
-        if ( index >= kRenderPassKindCount )
-            reportRenderPassKindOutOfRange( index );
-        return kRenderPassKindTable._arrRow[index];
-    }
-
-    constexpr ComputeShaderParameterTable RenderPassKindInfo::getComputeParameterTable() const
-    {
-        return ComputeShaderParameterTable{ _pComputeParameters, _computeParameterCount };
-    }
 
     /**
      * @struct RenderPassShaderSelection
@@ -733,3 +712,7 @@ namespace sw
         }
     };
 } // namespace sw
+
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindTable.inl"
+
+#include "Foundation/Reflection/ReflectionEnumMacros.h"

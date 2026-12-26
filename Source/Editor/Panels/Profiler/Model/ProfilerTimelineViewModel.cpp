@@ -222,7 +222,7 @@ namespace sw::editor
         _bLoadedTrace    = SW_TRUE;
         _bTimelineZoomed = SW_FALSE;
         _bDrawStale      = SW_TRUE;
-        _traceStatus     = SW_LOCKEYFORMAT( "EdStatus", "TraceLoaded", TextArgumentList().addText( "file", PathText::getFileNamePart( path.str() ) ).addInteger( "threadCount", static_cast<int64>( _loadedTrace._listThread.size() ) ).addInteger( "scopeCount", static_cast<int64>( _loadedTrace._listSlotName.size() ) ) );
+        _traceStatus     = SW_LOCKEYFORMAT( "EdStatus", "TraceLoaded", TextArgumentList().addText( "file", PathUtil::getFileNamePart( path.str() ) ).addInteger( "threadCount", static_cast<int64>( _loadedTrace._listThread.size() ) ).addInteger( "scopeCount", static_cast<int64>( _loadedTrace._listSlotName.size() ) ) );
         SW_LOG_INFO_ID( "ProfilerTimelineViewModel.TraceLoaded", "Trace loaded: %#", _traceStatus );
         return true;
     }

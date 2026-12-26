@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( GhostHunt, &activateCatalogFeature<GhostCatalog> );
+    SW_GAME_FEATURE( GhostHunt, &GameFeatureScope::activateCatalogFeature<GhostCatalog> );
 } // namespace sw

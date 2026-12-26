@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   미니게임 진입 · 나가기(개발 명령 minigame.enter · minigame.leave) — 읽기 · 검사 · 켜기 · 맵 요청을 한 번 지나고, 나가면 들어갈 때의 씬(돌아올 자리)을 다시 열어 복원한다
-  (docs/agents/Gameplay.md "게임 기능 · 미니게임"). 무대: 첫 씬 maps/outdoor/fog_showcase 에서 minigames/smoke_test(맵 editortest, 게임 기능 없음)로 들어간다.
+  (docs/agents/Gameplay.md "게임 기능 · 미니게임"). 무대: 첫 씬 maps/outdoor/fog_showcase 에서 dev.minigames.xml 의 smoketest(맵 editortest, 게임 기능 없음)로 들어간다.
   실행: App -scenario=dev/game/automation/outdoor/minigame.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.outdoor.minigame" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

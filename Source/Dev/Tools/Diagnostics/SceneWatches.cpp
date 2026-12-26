@@ -103,7 +103,7 @@ namespace sw
         template <float64 double3::* kAxis>
         [[nodiscard]] bool tryGetSceneWorldOrigin( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const Scene* pScene = engine::findActiveScene();
+            const Scene* pScene = engine::ActiveSceneUtil::findActiveScene();
             if ( pScene == nullptr )
                 return false;
             outValue = pScene->getWorldOrigin().*kAxis;
@@ -140,7 +140,7 @@ namespace sw
          */
         [[nodiscard]] bool tryGetSceneCameraYaw( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const Scene*           pScene  = engine::findActiveScene();
+            const Scene*           pScene  = engine::ActiveSceneUtil::findActiveScene();
             const CameraComponent* pCamera = pScene != nullptr ? pScene->getActiveGameCamera() : nullptr;
             if ( pCamera == nullptr )
                 return false;

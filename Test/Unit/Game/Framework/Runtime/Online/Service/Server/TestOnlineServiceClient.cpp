@@ -50,7 +50,7 @@ namespace
     class LifetimeClientService final : public OnlineClientService
     {
     public:
-        const OnlineProtocolEntry& getProtocol() const override { return test::getTestLoginProtocol(); }
+        const OnlineProtocolEntry& getProtocol() const override { return test::OnlineTestProtocolUtil::getLoginProtocol(); }
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {
@@ -66,7 +66,7 @@ namespace
         unique_ptr<SelfDestroyingClientService>* _pOwner{ nullptr };
         int32*                                   _pResponseCount{ nullptr };
 
-        const OnlineProtocolEntry& getProtocol() const override { return test::getTestLoginProtocol(); }
+        const OnlineProtocolEntry& getProtocol() const override { return test::OnlineTestProtocolUtil::getLoginProtocol(); }
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {
@@ -226,7 +226,7 @@ SW_TEST_CASE( OnlineServiceClientTest, KitDestroyedDuringReadyNotificationIsSkip
     killer->_pReadyCount                                    = &readyCount;
     victim->_pReadyCount                                    = &readyCount;
     const int32 clientIndex                                 = rig._clients.connect( rig._server._port, { killer.get(), victim.get() } );
-    test::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
+    test::OnlineTestUtil::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
 
     SW_EXPECT_TRUE( rig._clients.getClient( clientIndex ).isReady() );
     SW_EXPECT_EQUAL( readyCount, 1 ); // 파괴한 쪽만 — 파괴된 키트는 부르지 않는다
@@ -248,7 +248,7 @@ SW_TEST_CASE( OnlineServiceClientTest, ResponsesFindTheirOwnDelegateOverLoopback
 {
     test::OnlineTestFixture rig;
     const int32             clientIndex = rig._clients.connect( rig._server._port, {} );
-    test::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
+    test::OnlineTestUtil::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
     OnlineServiceClient& client = rig._clients.getClient( clientIndex );
     SW_REQUIRE_TRUE( client.isReady() );
 
@@ -260,7 +260,7 @@ SW_TEST_CASE( OnlineServiceClientTest, ResponsesFindTheirOwnDelegateOverLoopback
     badBody.writeVarUint( 0u ); // 계정 0 — 테스트 로그인이 거절한다
     (void)client.sendRequest( test::TestLoginLogic::kLoginMethod, badBody, OnlineRequestParams{}, badRecorder.makeDelegate() );
     (void)client.sendRequest( test::TestLoginLogic::kLoginMethod, goodBody, OnlineRequestParams{}, goodRecorder.makeDelegate() );
-    test::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
+    test::OnlineTestUtil::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
 
     SW_REQUIRE_EQUAL( badRecorder._listErrorCode.size(), size_t( 1 ) );
     SW_EXPECT_EQUAL( badRecorder._listErrorCode[0], OnlineError::kInvalidRequest );
@@ -275,7 +275,7 @@ SW_TEST_CASE( OnlineServiceClientTest, CancelledRequestsDropTheirAnswersWithoutC
 {
     test::OnlineTestFixture rig;
     const int32             clientIndex = rig._clients.connect( rig._server._port, {} );
-    test::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
+    test::OnlineTestUtil::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
     SW_REQUIRE_TRUE( rig._clients.getClient( clientIndex ).isReady() );
 
     unique_ptr<DoneRecorder> recorder = make_unique<DoneRecorder>();
@@ -284,7 +284,7 @@ SW_TEST_CASE( OnlineServiceClientTest, CancelledRequestsDropTheirAnswersWithoutC
     (void)rig._clients.getClient( clientIndex ).sendRequest( test::TestLoginLogic::kLoginMethod, body, OnlineRequestParams{}, recorder->makeDelegate() );
     rig._clients.getClient( clientIndex ).cancelRequests( OnlineMethodRange::kGame );
     recorder.reset(); // 지운 주인을 부르면 ASan 이 잡는다
-    test::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
+    test::OnlineTestUtil::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
 
     StreamConnectionHandle connection;
     SW_EXPECT_TRUE( rig._server._host.tryGetConnection( 42, connection ) ); // 서버는 처리했고 응답만 버려졌다

@@ -325,7 +325,7 @@ namespace sw
     void Archive::writeSection( const void* pData, uint64 byteSize )
     {
         // 잘라 쓰면 길이와 본문이 어긋나 읽는 쪽이 다음 칸을 본문으로 읽는다.
-        const optional<uint32> length = narrowLength<uint32>( byteSize );
+        const optional<uint32> length = WriteLimits::narrowLength<uint32>( byteSize );
         if ( length.has_value() == false )
         {
             _bError = SW_TRUE;
@@ -668,7 +668,7 @@ namespace sw
         const uint64 value64     = readVarUint<uint64>();
         if ( _bError == SW_TRUE )
             return 0;
-        const optional<uint32> value = narrowLength<uint32>( value64 );
+        const optional<uint32> value = WriteLimits::narrowLength<uint32>( value64 );
         if ( value.has_value() == false )
         {
             _offset = startOffset;

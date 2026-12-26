@@ -392,7 +392,7 @@ namespace sw
             releasePassResources();
 
         // 그리는 프레임마다 렌더러 시계를 한 번 민다. 결정적 실행은 고정 프레임 시간으로 나아간다(LOD 전환 · 인스턴스 회전 · 모프가 같은 값을 본다).
-        _state._frameClock.advance( engine::getRunPolicy().getFixedFrameDelta().toSecondsFloat32() );
+        _state._frameClock.advance( DeterministicRunUtil::getRunPolicy().getFixedFrameDelta().toSecondsFloat32() );
         _state._temporalJitter.advanceFrame();
         _pDevice                               = pDevice;
         _state._outputRenderTarget             = packet._outputRenderTarget;
@@ -608,7 +608,7 @@ namespace sw
         const TextureStreamingSettings& streamingConfig = engine::getSubsystem<EngineConfig>()._render._textureStreaming;
         {
             SW_PROFILE_SCOPE( "RT.Texture.completeLoads" );
-            if ( engine::getRunPolicy().shouldFinishAssetJobsEachFrame() )
+            if ( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() )
                 (void)textures.flushPendingLoads( pDevice );
             else
                 (void)textures.completePendingLoads( pDevice, FrameCountLimit::fromCount( streamingConfig._uploadsPerFrame ) );
@@ -1062,50 +1062,50 @@ namespace sw
             reportRenderTargetMemory();
         _passExecutor.applyViewProjection( context, _state.getMainView(), mainViewProj );
 
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::KeyLightDirIntensity ), _state._frameLight._dirIntensity );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::KeyLightColor ), _state._frameLight._colorAmbient );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyZenith ), _state._frameSky._zenithExponent );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyHorizon ), _state._frameSky._horizon );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyGround ), _state._frameSky._groundIntensity );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyAtmosphereRayleigh ), _state._frameSky._atmosphereRayleigh );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyAtmosphereMie ), _state._frameSky._atmosphereMie );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyAtmosphereGeometry ), _state._frameSky._atmosphereGeometry );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyCloudShape ), _state._frameSky._cloudShape );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyCloudWind ), _state._frameSky._cloudWind );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyCloudColor ), _state._frameSky._cloudColor );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyCloudVolume ), _state._frameSky._cloudVolume );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyCloudSun ), _state._frameSky._cloudSun );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyCloudAmbient ), _state._frameSky._cloudAmbient );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyCloudGround ), _state._frameSky._cloudGround );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyLight ), _state._frameSky._skyLight._location );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::KeyLightDirIntensity ), _state._frameLight._dirIntensity );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::KeyLightColor ), _state._frameLight._colorAmbient );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyZenith ), _state._frameSky._zenithExponent );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyHorizon ), _state._frameSky._horizon );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyGround ), _state._frameSky._groundIntensity );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyAtmosphereRayleigh ), _state._frameSky._atmosphereRayleigh );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyAtmosphereMie ), _state._frameSky._atmosphereMie );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyAtmosphereGeometry ), _state._frameSky._atmosphereGeometry );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyCloudShape ), _state._frameSky._cloudShape );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyCloudWind ), _state._frameSky._cloudWind );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyCloudColor ), _state._frameSky._cloudColor );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyCloudVolume ), _state._frameSky._cloudVolume );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyCloudSun ), _state._frameSky._cloudSun );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyCloudAmbient ), _state._frameSky._cloudAmbient );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyCloudGround ), _state._frameSky._cloudGround );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyLight ), _state._frameSky._skyLight._location );
         for ( uint32 element = 0; element < shaderslot::kLightProbeFloat4Count; ++element )
         {
-            context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SkyLightAmbient0, element ), _state._frameSky._skyLight._arrAmbient[element] );
+            context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyLightAmbient0, element ), _state._frameSky._skyLight._arrAmbient[element] );
         }
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::FogColorDensity ), _fog.getFrameFog()._colorDensity );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::FogHeightParams ), _fog.getFrameFog()._heightParams );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::FogInscatter ), _fog.getFrameFog()._inscatter );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::FogVolumeParams ), _fog.getFrameFog()._volumeParams );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogColorDensity ), _fog.getFrameFog()._colorDensity );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogHeightParams ), _fog.getFrameFog()._heightParams );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogInscatter ), _fog.getFrameFog()._inscatter );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogVolumeParams ), _fog.getFrameFog()._volumeParams );
         // 표면 변형 층의 창 — 텍스처가 아직 올라가지 않았으면 0 이라 셰이더가 정점을 옮기지 않는다(칸과 창이 같이 켜지고 같이 꺼진다).
         const bool bSurfaceDeformReady = _state._surfaceDeform._texture.isReady();
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SurfaceDeformParams ), bSurfaceDeformReady ? _state._surfaceDeform._params : float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SurfaceDeformParams ), bSurfaceDeformReady ? _state._surfaceDeform._params : float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
         // 물 잔물결 층의 창과 상태 텍스처 번호 — 층이 없으면 창이 0 이라 물 셰이더가 읽지 않는다.
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::WaterRippleParams ), _state._waterRipple.makeShaderParams() );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::WaterRippleControl ), _state._waterRipple.makeShaderControl() );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalWeather ), _state._materialGlobals._weather );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalRain ), _state._materialGlobals._rain );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalEnvironment ), _state._materialGlobals._environment );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalWind ), _state._materialGlobals._wind );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::WaterRippleParams ), _state._waterRipple.makeShaderParams() );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::WaterRippleControl ), _state._waterRipple.makeShaderControl() );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::MaterialGlobalWeather ), _state._materialGlobals._weather );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::MaterialGlobalRain ), _state._materialGlobals._rain );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::MaterialGlobalEnvironment ), _state._materialGlobals._environment );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::MaterialGlobalWind ), _state._materialGlobals._wind );
         static_assert( EngineConstantInfo::getRunLength( EngineConstant::MaterialGlobalFoliageInfluencer0, EngineConstant::MaterialGlobalFoliageInfluencer3 ) == MaterialGlobals::kFoliageInfluencerCount,
                        "식생을 눕히는 구의 상수 열거자 수가 MaterialGlobals 의 수와 다르다" );
         for ( uint32 slot = 0; slot < MaterialGlobals::kFoliageInfluencerCount; ++slot )
         {
-            context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalFoliageInfluencer0, slot ), _state._materialGlobals._arrFoliageInfluencer[slot] );
+            context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::MaterialGlobalFoliageInfluencer0, slot ), _state._materialGlobals._arrFoliageInfluencer[slot] );
         }
-        context._passValues.setFloat( getEngineConstantNames().get( EngineConstant::PreviousEnvironmentTime ), _state._previousEnvironmentTime );
-        context._passValues.setMatrix( getEngineConstantNames().get( EngineConstant::RainOcclusionViewProj ), _state._rainOcclusion.getViewProjection() );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::RainOcclusionParams ), _state._rainOcclusion.getShaderParams() );
-        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::OutlineColor ), kDefaultOutlineColor );
+        context._passValues.setFloat( EngineConstantNames::getBuiltin().get( EngineConstant::PreviousEnvironmentTime ), _state._previousEnvironmentTime );
+        context._passValues.setMatrix( EngineConstantNames::getBuiltin().get( EngineConstant::RainOcclusionViewProj ), _state._rainOcclusion.getViewProjection() );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::RainOcclusionParams ), _state._rainOcclusion.getShaderParams() );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::OutlineColor ), kDefaultOutlineColor );
         // 지난 프레임 어느 뷰도 묻지 않은 후처리 머티리얼의 원소 버퍼를 놓는다.
         _postProcessMaterials.pruneUnused();
         _passExecutor.applyViewEngineConstants( context, _state.getMainView() );

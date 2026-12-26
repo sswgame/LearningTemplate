@@ -40,7 +40,7 @@ namespace sw
 
         /**
          * @brief JSON 글에서 객체를 읽습니다. 모드는 @p params 가 고릅니다.
-         * @details 엄격(기본): 모르는 키 · 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸(`PROPERTY( Required )`)을 모두 오류 로그로 알리고(`StrictRead::report`) 하나라도 있으면 `Rejected` 입니다.
+         * @details 엄격(기본): 모르는 키 · 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸(`PROPERTY( Required )`)을 모두 오류 로그로 알리고(`StrictReadResult::report`) 하나라도 있으면 `Rejected` 입니다.
          *          층을 겹쳐 읽는 쪽(설정)은 소프트로 읽고 다 겹친 뒤에 `collectMissingRequired` 로 본다.
          *          소프트(`SerializeReadParams::soft`): 본문이 JSON 객체가 아니면 `NotParsed`, 범위 밖 값이 있으면 `Rejected`(orphan 은 끝까지 모은다)입니다.
          *          읽지 못한 필드는 orphan 으로 넘어가고 읽기 전 값으로 남습니다(`ObjectReadSession`). 되돌릴 수 없으면(읽다 만 소유 포인터 목록) 그 자리에서 `Rejected` 입니다.

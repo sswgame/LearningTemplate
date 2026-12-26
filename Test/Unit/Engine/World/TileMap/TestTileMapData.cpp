@@ -10,6 +10,7 @@
 #include "Engine/World/TileMap/TileMapData.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
 SW_TEST_FILE_BEGIN( TestTileMapData )
 
@@ -116,6 +117,41 @@ SW_TEST_CASE( TileMapXMLTest, RoundTripKeepsEveryField )
     sw::TileMapData loaded;
     SW_REQUIRE_TRUE( loaded.loadFromDetachedText( xml ) );
     expectSameMap( source, loaded );
+}
+
+/**
+ * @brief [TileMapXMLTest] 워프 도착 맵은 GUID 참조로 적고 경로로 읽는다. 비거나 없으면 같은 맵이고, 색인에 없는 GUID 와 타일맵이 아닌 경로는 읽기 오류다
+ */
+SW_TEST_CASE( TileMapXMLTest, WarpMapIsWrittenAsAGUIDAndReadAsAPath )
+{
+    const sw::test::ScopedAssetIndex scope{ sw::AssetIndex{} };
+    sw::AssetIndex::record( *sw::AssetGUID::tryParse( "0000000000000000000000000000ca7e" ), "game/maps/test/cave.tilemap.xml" );
+
+    sw::TileMapData source         = makeSampleMap();
+    source._listWarp[0]._targetMap = "game/maps/test/cave.tilemap.xml";
+    source._listWarp.push_back( source._listWarp[0] );
+    source._listWarp[1]._tileX = 0;
+    source._listWarp[1]._targetMap.clear();
+    const sw::string xml = source.toXML();
+    SW_EXPECT_TRUE( xml.find( "guid:0000000000000000000000000000ca7e" ) != sw::string::npos );
+
+    sw::TileMapData loaded;
+    SW_REQUIRE_TRUE( loaded.loadFromDetachedText( xml ) );
+    expectSameMap( source, loaded );
+
+    // 손으로 적은 빈 글도 같은 맵이다.
+    SW_REQUIRE_TRUE( loaded.loadFromDetachedText( "<TileMap width=\"1\" height=\"1\"><warps><warp x=\"0\" y=\"0\" map=\"\" tx=\"0\" ty=\"0\"/></warps></TileMap>" ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), loaded._listWarp.size() );
+    SW_EXPECT_TRUE( loaded._listWarp[0]._targetMap.empty() );
+
+    SW_EXPECT_LOG( "AssetRef.UnknownGUID" );
+    SW_EXPECT_LOG( "AssetRef.WrongType" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
+    SW_EXPECT_LOG( "TileMap.InvalidAttributes" );
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( "<TileMap width=\"1\" height=\"1\"><warps>"
+                                                  "<warp x=\"0\" y=\"0\" map=\"guid:0000000000000000000000000000dead\" tx=\"0\" ty=\"0\"/></warps></TileMap>" ) );
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( "<TileMap width=\"1\" height=\"1\"><warps>"
+                                                  "<warp x=\"0\" y=\"0\" map=\"game/maps/test/cave.scene.xml\" tx=\"0\" ty=\"0\"/></warps></TileMap>" ) );
 }
 
 /**

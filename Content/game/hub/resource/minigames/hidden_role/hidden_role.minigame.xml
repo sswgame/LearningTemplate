@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-  숨은 역할 미니게임 — HiddenRole 키트. 판은 맵의 HiddenRoleGameModeComponent 가 돌리고 입력 · 모습은 같은 오브젝트의 HiddenRoleViewComponent(Game_Client_HiddenRole)다.
-  시나리오 automation/hidden_role/hidden_role 이 실행 전역 변수 gv_firstMinigame 로 들어간다.
--->
-<Minigame name="hiddenrole" map="guid:b7e41c0a5d2f4e9a8c13f6a27d905e44" entry="SceneSwitch" portalSlot="53" saveAllowed="true" inputContexts="Movement,HiddenRole"/>

@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
@@ -21,6 +21,7 @@
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/EnumInfo.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 #include <cstddef>
@@ -713,7 +714,7 @@ namespace sw
 
         bool ReflectSourceValue::read( const ReflectedValue& in )
         {
-            const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findRow( ReflectBuiltinInfo::findBuiltinIndex( in._typeName ) );
+            const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findRow( ReflectBuiltinInfo::findCanonicalBuiltinIndex( in._typeName ) );
             if ( pRow != nullptr )
             {
                 pRow->_pReadSource( in._value.getRawPointer(), *this );
@@ -796,18 +797,21 @@ namespace sw
         return pRow != nullptr ? pRow->_pFormat( pValue ) : string();
     }
 
-    ReflectBuiltinIndex ReflectBuiltinInfo::findBuiltinIndex( const hashed_string& typeName )
+    ReflectBuiltinIndex ReflectBuiltinInfo::findBuiltinIndex( const hashed_string& typeName, const TypeRegistry& registry )
+    {
+        const ReflectBuiltinIndex index = findCanonicalBuiltinIndex( typeName );
+        if ( index != ReflectBuiltinIndex::kNone || typeName.empty() )
+            return index;
+        // 별칭(`int` · `sw::string` …)은 레지스트리의 정규 이름으로 다시 찾는다.
+        const hashed_string canonical = registry.canonicalTypeName( typeName );
+        return canonical == typeName ? ReflectBuiltinIndex::kNone : findCanonicalBuiltinIndex( canonical );
+    }
+
+    ReflectBuiltinIndex ReflectBuiltinInfo::findCanonicalBuiltinIndex( const hashed_string& typeName )
     {
         if ( typeName.empty() )
             return ReflectBuiltinIndex::kNone;
-        const array<hashed_string, ReflectedValueInternal::kBuiltinTypeCount>& arrListName = ReflectedValueInternal::getNameTable();
-        if ( const optional<ReflectBuiltinIndex> index = VectorUtil::findIndex<ReflectBuiltinIndex>( arrListName, typeName ) )
-            return *index;
-        // 별칭(`int` · `sw::string` …)은 레지스트리의 정규 이름으로 다시 찾는다.
-        const hashed_string canonical = TypeRegistry::getBound().canonicalTypeName( typeName );
-        if ( canonical == typeName )
-            return ReflectBuiltinIndex::kNone;
-        return VectorUtil::findIndex<ReflectBuiltinIndex>( arrListName, canonical ).value_or( ReflectBuiltinIndex::kNone );
+        return VectorUtil::findIndex<ReflectBuiltinIndex>( ReflectedValueInternal::getNameTable(), typeName ).value_or( ReflectBuiltinIndex::kNone );
     }
 
     bool ReflectBuiltinInfo::convertToBuiltin( const ReflectedValue& in, const ReflectBuiltinIndex builtinIndex, TaskValue& outValue )
@@ -823,17 +827,17 @@ namespace sw
 
     const EnumInfo* ReflectedValue::findStoredEnum() const
     {
-        const EnumInfo* const pEnumInfo = TypeRegistry::getBound().findEnum( _typeName );
+        const EnumInfo* const pEnumInfo = EnumNameCache{}.find( _typeName );
         return pEnumInfo != nullptr && _value.getStoredSize() == pEnumInfo->_size ? pEnumInfo : nullptr;
     }
 
     bool ReflectedValue::readEnumValue( const hashed_string& enumTypeName, int64& outValue ) const
     {
-        const EnumInfo* pTarget = TypeRegistry::getBound().findEnum( enumTypeName );
+        const EnumInfo* pTarget = EnumNameCache{}.find( enumTypeName );
         if ( pTarget == nullptr )
             return false;
         // 다른 열거형의 값은 받지 않는다 — 숫자가 같아도 뜻이 다르다.
-        if ( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) == ReflectBuiltinIndex::kNone )
+        if ( ReflectBuiltinInfo::findCanonicalBuiltinIndex( _typeName ) == ReflectBuiltinIndex::kNone )
         {
             if ( findStoredEnum() != pTarget )
                 return false;
@@ -848,7 +852,7 @@ namespace sw
     {
         if ( isEmpty() )
             return string();
-        const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findRow( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) );
+        const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findRow( ReflectBuiltinInfo::findCanonicalBuiltinIndex( _typeName ) );
         if ( pRow != nullptr )
             return pRow->_pFormat( _value.getRawPointer() );
         const EnumInfo* const pEnumInfo = findStoredEnum();

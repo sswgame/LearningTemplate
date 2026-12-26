@@ -296,7 +296,7 @@ namespace sw
         subLevel._loadStart = MonotonicClock::now();
 #endif
         subLevel._pRead                   = sw::make_shared<DocumentRead>();
-        TaskArgs             args         = MakeTaskArgs( subLevel._pRead, subLevel._name, subLevel._scenePath, subLevel._anchorFileID );
+        TaskArgs             args         = TaskArgs::make( subLevel._pRead, subLevel._name, subLevel._scenePath, subLevel._anchorFileID );
         TaskSubsystem* const pTaskManager = engine::findSubsystem<TaskSubsystem>();
         if ( pTaskManager == nullptr )
         {
@@ -387,7 +387,7 @@ namespace sw
 
         // 2. 짓기 — 더한 순서대로, 셀과 같은 시간 예산. 결정적 실행은 읽기를 그 프레임에 기다리고 예산(`FrameTimeBudget`)도 무제한이라 다 짓는다.
         FrameTimeBudget budget = FrameTimeBudget::fromMicroseconds( _pScene->getSceneSettings()._addToWorldBudgetMicroseconds );
-        instantiateSubLevels( budget, engine::getRunPolicy().shouldFinishAssetJobsEachFrame() );
+        instantiateSubLevels( budget, DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() );
     }
 
     void SceneSubLevelSubsystem::instantiateRestoredSubLevels()

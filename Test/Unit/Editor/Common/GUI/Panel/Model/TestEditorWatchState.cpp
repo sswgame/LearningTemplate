@@ -32,19 +32,19 @@ SW_TEST_CASE( EditorWatchStateTest, UnresolvedWatchAssetHasNoValue )
         test::ScopedGlobalVariableValue value{ *pInfo, "guid:0000000000000000000000000000dead" };
         SW_REQUIRE_TRUE( value.isApplied() );
         SW_EXPECT_LOG( "EditorWatch.AssetUnresolved" );
-        SW_EXPECT_FALSE( findWatchedAssetPath().has_value() );
+        SW_EXPECT_FALSE( EditorWatchUtil::findWatchedAssetPath().has_value() );
     }
     {
         test::ScopedGlobalVariableValue value{ *pInfo, "guid:0000000000000000000000000000a5e7" };
         SW_REQUIRE_TRUE( value.isApplied() );
-        const optional<string> path = findWatchedAssetPath();
+        const optional<string> path = EditorWatchUtil::findWatchedAssetPath();
         SW_REQUIRE_TRUE( path.has_value() );
         SW_EXPECT_EQUAL( string( "dev/game/maps/a.scene.xml" ), *path );
     }
     {
         test::ScopedGlobalVariableValue value{ *pInfo, "" };
         SW_REQUIRE_TRUE( value.isApplied() );
-        const optional<string> path = findWatchedAssetPath();
+        const optional<string> path = EditorWatchUtil::findWatchedAssetPath();
         SW_REQUIRE_TRUE( path.has_value() );
         SW_EXPECT_TRUE( path->empty() );
     }

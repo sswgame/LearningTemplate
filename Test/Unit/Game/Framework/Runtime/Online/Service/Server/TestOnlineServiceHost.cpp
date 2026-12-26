@@ -1013,9 +1013,9 @@ SW_TEST_CASE( OnlineServiceHostTest, ServerBusMessagesFanOutToSubscribedServices
 {
     MetricRegistry        registry;
     ServerBusReadLog      readLog( registry );
-    LocalServerBusHub     hub;
-    LocalServerBus        busOfHost( &hub, 1 );
-    LocalServerBus        busOfOther( &hub, 2 );
+    LocalServerBusBroker     broker;
+    LocalServerBus        busOfHost( &broker, 1 );
+    LocalServerBus        busOfOther( &broker, 2 );
     OnlineServiceHostDesc settings = HostFixture::makeSettings();
     settings._pServerBusTransport  = &busOfHost;
     settings._pServerBusReadLog    = &readLog;
@@ -1058,8 +1058,8 @@ SW_TEST_CASE( OnlineServiceHostTest, ShutdownTellsEveryServiceOnceAfterPendingCa
     MemoryCacheStore      hostCache( &database );
     MetricRegistry        registry;
     ServerBusReadLog      readLog( registry );
-    LocalServerBusHub     hub;
-    LocalServerBus        busOfHost( &hub, 1 );
+    LocalServerBusBroker     broker;
+    LocalServerBus        busOfHost( &broker, 1 );
     OnlineServiceHostDesc settings = HostFixture::makeSettings();
     settings._pCacheStore          = &hostCache;
     settings._pServerBusTransport  = &busOfHost;

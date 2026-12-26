@@ -108,7 +108,7 @@ namespace sw
      * @brief 노드 종류 테이블입니다. 종류마다 항목이 하나이고, 순서는 `DialogueAssetNodeKind` 값 순서입니다.
      * @details 에셋 이름 해석, 런타임 진행(`DialogueCursor`), 에디터 그리기, 추가 메뉴, 인스펙터가 모두 이 테이블을 읽는다.
      */
-    inline constexpr auto kArrDialogueNodeInfo = makeKeyedEnumTable<DialogueAssetNodeKind, DialogueNodeInfo>( {
+    inline constexpr auto kArrDialogueNodeInfo = EnumArray<DialogueAssetNodeKind, DialogueNodeInfo>::makeKeyed( {
         {    DialogueAssetNodeKind::Start,                         { "Start", "", float4( 0.2f, 0.9f, 0.3f, 1.0f ), DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::None, false, false, false, 0 }},
         { DialogueAssetNodeKind::Dialogue,   { "Dialogue", "Enter dialogue text...", float4( 0.4f, 0.7f, 1.0f, 1.0f ), DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Next, DialogueNodeBody::Text, true, true, true, 0 }},
         {   DialogueAssetNodeKind::Choice,            { "Choice", "Player options", float4( 0.8f, 0.5f, 1.0f, 1.0f ), DialogueNodeFlow::WaitChoice, DialogueNodeOutput::Choice, DialogueNodeBody::Text, true, true, true, 2 }},
@@ -117,7 +117,7 @@ namespace sw
         {      DialogueAssetNodeKind::End,                                  { "End", "", float4( 0.9f, 0.3f, 0.3f, 1.0f ), DialogueNodeFlow::Finish, DialogueNodeOutput::None, DialogueNodeBody::None, true, false, true, 0 }},
         {DialogueAssetNodeKind::Statement, { "Statement", "Enter testimony...", float4( 1.0f, 0.6f, 0.4f, 1.0f ), DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Testimony, DialogueNodeBody::Text, true, true, true, 0 }},
         {    DialogueAssetNodeKind::Check,                           { "Check", "", float4( 0.9f, 0.9f, 0.9f, 1.0f ), DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::None, true, false, true, 0 }},
-    } ); // DialogueAssetNodeKind 을 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
+    } ); // DialogueAssetNodeKind 을 늘리고 줄을 잊거나 순서를 틀리면 EnumArray::makeKeyed 이 컴파일을 멈춘다
 
     /** @brief 노드의 화자 칸이 이 값이면 화자가 없습니다. */
     inline constexpr uint32 kDialogueNoSpeaker = 0;

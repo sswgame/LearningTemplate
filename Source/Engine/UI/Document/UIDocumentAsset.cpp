@@ -11,7 +11,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIndex.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
@@ -428,7 +428,7 @@ namespace sw
             }
 
             /** @brief 경로를 정규화해 적습니다(캐시 키와 조각 연쇄 비교용). */
-            static string normalizeDocumentPath( string_view path ) { return PathText::normalizePath( path ).str(); }
+            static string normalizeDocumentPath( string_view path ) { return PathUtil::normalizePath( path ).str(); }
 
             /** @brief orphan 하나를 `이름 = '텍스트'` 로 적습니다(안쪽 요소면 타입 이름이 앞에 붙습니다). */
             static string describeOrphan( const SchemaOrphanValue& orphan )

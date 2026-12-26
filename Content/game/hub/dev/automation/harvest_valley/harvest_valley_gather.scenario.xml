@@ -117,5 +117,20 @@
 	<WaitUntil watch="Farm.FarmerTool" is="WateringCan" timeoutFrames="30"/>
 	<Action name="Farm.Use"/>
 	<WaitUntil watch="Farm.WateredCount" equals="3" timeoutFrames="60"/>
+
+	<!-- 태그 재료: 큰 달걀(품질 1)이 있으면 품질 레시피가 그것만 쓰고 마요네즈 둘을 낸다. 남은 보통 달걀은 하나짜리 레시피로 간다 -->
+	<DevCommand line="farm.give FarmGameMode egg 1"/>
+	<DevCommand line="farm.give FarmGameMode large_egg 1"/>
+	<DevCommand line="farm.goto FarmGameMode mayonnaise_machine"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ItemCount" key="large_egg" equals="0" timeoutFrames="10"/>
+	<Expect watch="FarmLife.ItemCount" key="egg" equals="1"/>
+	<AdvanceGameTime hours="2"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ItemCount" key="mayonnaise" equals="2" timeoutFrames="10"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ItemCount" key="egg" equals="0" timeoutFrames="10"/>
 	<Pass/>
 </Scenario>

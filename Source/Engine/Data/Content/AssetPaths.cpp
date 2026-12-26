@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildTarget.h"
 #include "Core/Base/CharUtil.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
@@ -183,9 +183,9 @@ namespace sw
             { return kArrKindRow[static_cast<size_t>( kind )]; }
 
             static constexpr bool isOrderedByKind()
-            { return SW_COUNT_OF( kArrKindRow ) == kEnumCount<ContentRootKind> && isEnumKeyedTableOrdered( kArrKindRow, &KindRow::_kind ); }
+            { return SW_COUNT_OF( kArrKindRow ) == kEnumCount<ContentRootKind> && EnumTableUtil::isEnumKeyedTableOrdered( kArrKindRow, &KindRow::_kind ); }
             static constexpr bool isOrderedByRole()
-            { return SW_COUNT_OF( kArrRoleRow ) == kEnumCount<AssetDomainRole> && isEnumKeyedTableOrdered( kArrRoleRow, &RoleRow::_role ); }
+            { return SW_COUNT_OF( kArrRoleRow ) == kEnumCount<AssetDomainRole> && EnumTableUtil::isEnumKeyedTableOrdered( kArrRoleRow, &RoleRow::_role ); }
 
             /** @brief @p rest 의 첫 마디를 떼어 돌려줍니다. 마지막 마디였으면 @p rest 는 빈 글이 됩니다. */
             static string_view popComponent( string_view& rest )
@@ -263,10 +263,10 @@ namespace sw
             /** @brief 가른 id 의 종류 폴더입니다(콘텐츠 뿌리 기준 — `engine/resource` · `game/hub/dlc/<이름>/raw/dev`). */
             static string makeKindFolder( const IDParts& parts )
             {
-                const string domainFolder = parts._pDomainRow != nullptr ? string( parts._pDomainRow->_folder ) : PathText::joinPath( SW_CONTENT_DLC_FOLDER, StringUtil::toLower( parts._dlcName ) );
-                const string kindFolder   = PathText::joinPath( domainFolder, getKindRow( parts._kind )._folder );
+                const string domainFolder = parts._pDomainRow != nullptr ? string( parts._pDomainRow->_folder ) : PathUtil::joinPath( SW_CONTENT_DLC_FOLDER, StringUtil::toLower( parts._dlcName ) );
+                const string kindFolder   = PathUtil::joinPath( domainFolder, getKindRow( parts._kind )._folder );
                 const bool   bSourceOfDev = parts._kind == ContentRootKind::Source && parts._bDevelopment;
-                return bSourceOfDev ? PathText::joinPath( kindFolder, getKindRow( ContentRootKind::Development )._prefix ) : kindFolder;
+                return bSourceOfDev ? PathUtil::joinPath( kindFolder, getKindRow( ContentRootKind::Development )._prefix ) : kindFolder;
             }
 
             /** @brief 콘텐츠 뿌리 기준 경로 @p relative 의 에셋 id 입니다(`splitAssetID` · `makeKindFolder` 의 짝). 종류 폴더 밖이면 빈 글입니다. */
@@ -279,7 +279,7 @@ namespace sw
                     const string_view name = popComponent( rest );
                     if ( name.empty() )
                         return {};
-                    domain = PathText::joinPath( SW_CONTENT_DLC_DOMAIN, name );
+                    domain = PathUtil::joinPath( SW_CONTENT_DLC_DOMAIN, name );
                 }
                 else
                 {
@@ -296,9 +296,9 @@ namespace sw
                     return {};
                 const string_view developmentPrefix = getKindRow( ContentRootKind::Development )._prefix;
                 if ( pKind->_kind == ContentRootKind::Source && tryStripFolder( rest, developmentPrefix ) )
-                    domain = PathText::joinPath( developmentPrefix, domain );
-                const string id = pKind->_prefix.empty() ? domain : PathText::joinPath( pKind->_prefix, domain );
-                return rest.empty() ? id : PathText::normalizeSeparators( PathText::joinPath( id, rest ) );
+                    domain = PathUtil::joinPath( developmentPrefix, domain );
+                const string id = pKind->_prefix.empty() ? domain : PathUtil::joinPath( pKind->_prefix, domain );
+                return rest.empty() ? id : PathUtil::normalizeSeparators( PathUtil::joinPath( id, rest ) );
             }
 
             /** @brief 콘텐츠 뿌리 @p contentRoot 의 디스크에 있는 DLC 이름입니다(이름 차례 — `FileUtil::collectFolders` 의 차례). */
@@ -311,7 +311,7 @@ namespace sw
                 (void)FileUtil::collectFolders( contentRoot.join( SW_CONTENT_DLC_FOLDER ), listFolder, ScanDepth::TopOnly ); // DLC 폴더가 없으면 DLC 가 없는 게임이다
                 for ( const AbsolutePath& folder : listFolder )
                 {
-                    listName.emplace_back( PathText::getFileNamePart( folder.str() ) );
+                    listName.emplace_back( PathUtil::getFileNamePart( folder.str() ) );
                 }
                 return listName;
             }
@@ -415,7 +415,7 @@ namespace sw
                 };
                 for ( const string& tokenRaw : listPriority )
                 {
-                    const string token = PathText::normalizePath( tokenRaw ).str();
+                    const string token = PathUtil::normalizePath( tokenRaw ).str();
                     if ( Layout::isMark( Layout::stripDevelopmentPrefix( token ), SW_CONTENT_DLC_DOMAIN ) == false )
                     {
                         addDomain( token );
@@ -423,7 +423,7 @@ namespace sw
                     }
                     for ( const string& name : listDLC )
                     {
-                        addDomain( PathText::joinPath( token, name ) );
+                        addDomain( PathUtil::joinPath( token, name ) );
                     }
                 }
                 return listFolder;
@@ -533,7 +533,7 @@ namespace sw
                 for ( const MountedDiskDomain& mounted : state._listDiskDomain )
                 {
                     string relative;
-                    if ( PathText::tryMakePathUnderRoot( mounted._folder.str(), absolutePath.str(), relative ) == false ) // 대소문자는 OS 규칙
+                    if ( PathUtil::tryMakePathUnderRoot( mounted._folder.str(), absolutePath.str(), relative ) == false ) // 대소문자는 OS 규칙
                         continue;
                     outID = AssetPaths::makeAssetID( mounted._domain, relative );
                     return true;
@@ -566,7 +566,7 @@ namespace sw
             [[nodiscard]] static optional<DomainLocation> mapGlobalIDToRoot( State& state, string_view lowerRel )
             {
                 // 0. 붙인 디스크 도메인(`mountDiskDomain`)은 콘텐츠 루트와 무관하게 그 폴더로 푼다.
-                const bool bAssetID = lowerRel.empty() == false && PathText::isAbsolutePath( lowerRel ) == false;
+                const bool bAssetID = lowerRel.empty() == false && PathUtil::isAbsolutePath( lowerRel ) == false;
                 if ( bAssetID )
                 {
                     optional<DomainLocation> mounted = findMountedDiskDomain( state, lowerRel );
@@ -574,7 +574,7 @@ namespace sw
                         return mounted;
                 }
                 // 에셋 id 구간 판정은 접은 키 형식으로 한다(`PathKey` — 이미 접은 글이라 다시 접어도 같다).
-                const PathKey key = PathText::normalizePath( lowerRel );
+                const PathKey key = PathUtil::normalizePath( lowerRel );
                 // 작업 도메인은 실행 뿌리 아래다(`getScratchFolderPath`) — 처음 쓸 때 생기는 폴더라 아직 없어도 도메인이다(빈 트리의 첫 쓰기가 상대 키로 거절되지 않게).
                 const string_view scratchDomain = AssetPaths::getDomainName( AssetDomainRole::Scratch );
                 if ( bAssetID && key.isAtOrUnderComponent( scratchDomain ) )
@@ -638,7 +638,7 @@ namespace sw
 #if defined( SW_PLATFORM_POSIX )
                     // 대소문자를 가리는 파일시스템: 소문자 키로 못 찾았으면 원래 표기로 다시 찾는다. 키는 접은 글의 끝 조각이라 같은 길이로 원문에서 뗀다 —
                     // 붙인 디스크 도메인은 `scratch/raw` 처럼 `/` 를 담을 수 있어 첫 `/` 뒤를 키로 볼 수 없다. 접기가 글 길이를 바꿨으면(`./` 를 뗐다) 원문 표기를 맞출 수 없어 다시 찾지 않는다.
-                    const string raw       = PathText::normalizeSeparators( assetID );
+                    const string raw       = PathUtil::normalizeSeparators( assetID );
                     const bool   bRetryRaw = found.empty() && lowerFile != assetID && raw.size() == lowerFile.size();
                     if ( bRetryRaw )
                     {
@@ -712,7 +712,7 @@ namespace sw
             return false;
         }
         // 콘텐츠 루트 안의 쿠킹 폴더는 원본 트리를 둘로 보이게 한다(쿠킹본이 원본 훑기에 섞인다).
-        if ( root.empty() == false && PathText::isPathUnderRoot( root.str(), folder.str(), RootInclusion::IncludeRoot ) )
+        if ( root.empty() == false && PathUtil::isPathUnderRoot( root.str(), folder.str(), RootInclusion::IncludeRoot ) )
         {
             SW_LOG_ERROR_ID( "AssetPaths.CookedFolderInsideContentRoot", "Cannot open a cook session - the cooked folder '%#' is inside the content root", folder.str() );
             return false;
@@ -792,9 +792,9 @@ namespace sw
     {
         string              relative;
         const AbsolutePath& scratchFolder = getScratchFolderPath();
-        if ( scratchFolder.empty() == false && PathText::tryMakePathUnderRoot( scratchFolder.str(), diskPath, relative ) )
-            return PathText::joinPath( getDomainName( AssetDomainRole::Scratch ), relative );
-        if ( contentRoot.empty() || PathText::tryMakePathUnderRoot( contentRoot.str(), diskPath, relative ) == false )
+        if ( scratchFolder.empty() == false && PathUtil::tryMakePathUnderRoot( scratchFolder.str(), diskPath, relative ) )
+            return PathUtil::joinPath( getDomainName( AssetDomainRole::Scratch ), relative );
+        if ( contentRoot.empty() || PathUtil::tryMakePathUnderRoot( contentRoot.str(), diskPath, relative ) == false )
             return {};
         return AssetPathsLayoutInternal::makeAssetID( relative );
     }
@@ -804,11 +804,11 @@ namespace sw
         const AbsolutePath& scratchFolder = getScratchFolderPath();
         if ( diskPath.empty() )
             return nullopt;
-        if ( scratchFolder.empty() == false && PathText::isPathUnderRoot( scratchFolder.str(), diskPath.str(), RootInclusion::ExcludeRoot ) )
+        if ( scratchFolder.empty() == false && PathUtil::isPathUnderRoot( scratchFolder.str(), diskPath.str(), RootInclusion::ExcludeRoot ) )
             return scratchFolder.getParent();
         for ( AbsolutePath folder = diskPath.getParent(); folder.empty() == false; )
         {
-            if ( PathText::isSameDiskPath( PathText::getFileNamePart( folder.str() ), constant::path::kContentFolder ) )
+            if ( PathUtil::isSameDiskPath( PathUtil::getFileNamePart( folder.str() ), constant::path::kContentFolder ) )
                 return folder;
             AbsolutePath parent = folder.getParent();
             if ( parent.str().size() >= folder.str().size() )
@@ -854,6 +854,20 @@ namespace sw
         return AssetPathsLayoutInternal::findDomainRow( name ) != nullptr || AssetPathsLayoutInternal::isMark( name, SW_CONTENT_DLC_DOMAIN );
     }
 
+    string AssetPaths::findDLCDomain( string_view assetID )
+    {
+        const optional<AssetPathsLayoutInternal::IDParts> parts = AssetPathsLayoutInternal::splitAssetID( assetID );
+        if ( parts.has_value() == false || parts->_dlcName.empty() )
+            return {};
+        return PathUtil::joinPath( SW_CONTENT_DLC_DOMAIN, StringUtil::toLower( parts->_dlcName ) );
+    }
+
+    bool AssetPaths::isDLCPack( string_view packRoot )
+    {
+        const string dlcDomain = findDLCDomain( packRoot );
+        return dlcDomain.empty() == false && StringUtil::equals( dlcDomain, PathUtil::trimTrailingSlashes( packRoot ), TextCase::IgnoreCase );
+    }
+
     AbsolutePath AssetPaths::joinContentPath( const AbsolutePath& contentRoot, string_view assetID )
     {
         if ( isScratchAssetID( assetID ) )
@@ -876,7 +890,7 @@ namespace sw
             const optional<AssetPathsLayoutInternal::IDParts> parts = AssetPathsLayoutInternal::splitAssetID( assetID );
             if ( parts.has_value() == false )
                 return nullopt;
-            tail = PathText::joinPath( AssetPathsLayoutInternal::makeKindFolder( *parts ), parts->_relative );
+            tail = PathUtil::joinPath( AssetPathsLayoutInternal::makeKindFolder( *parts ), parts->_relative );
         }
         const string_view path = diskPath.str();
         if ( path.size() <= tail.size() + 1 )
@@ -888,7 +902,7 @@ namespace sw
     {
         // 에셋 id 는 소문자이고 디스크 이름이 곧 id 다 — 대문자 이름은 리눅스에서 id 로 다시 찾지 못하고 Windows 에서는 소문자 파일과 겹친다.
         string     relative;
-        const bool bUnder = PathText::tryMakePathUnderRoot( ProcessRoots::get()._content.str(), diskPath, relative );
+        const bool bUnder = PathUtil::tryMakePathUnderRoot( ProcessRoots::get()._content.str(), diskPath, relative );
         if ( bUnder == false )
             return {}; // 콘텐츠 뿌리 밖(산출물 · 다른 붙인 디스크 도메인 · 임시 폴더)은 이 규칙이 아니다
         const bool bUppercase = ContainerUtil::containsIf( relative, []( utf8 ch )
@@ -900,7 +914,7 @@ namespace sw
 
     bool AssetPaths::isUnderSourceControl( string_view diskPath )
     {
-        return PathText::isPathUnderRoot( ProcessRoots::get()._content.str(), diskPath, RootInclusion::IncludeRoot ); // 밖(산출물 · 빌드 · 임시 폴더)의 읽기 전용은 잠금이 아니다
+        return PathUtil::isPathUnderRoot( ProcessRoots::get()._content.str(), diskPath, RootInclusion::IncludeRoot ); // 밖(산출물 · 빌드 · 임시 폴더)의 읽기 전용은 잠금이 아니다
     }
 
     bool AssetPaths::initialize( const vector<string>& listBasePriority )
@@ -960,7 +974,7 @@ namespace sw
     {
         // 에셋 id 만 받는다 - 디스크 경로를 받아 있으면 그대로 돌려주던 길은 "id 인가 디스크 경로인가" 를 추측하게 했다(디스크 경로는 `AbsolutePath::tryMake`).
         // 루트 밖으로 나가는 id 는 풀지 않는다(`readAssetCommon` 과 같은 규칙).
-        const bool bUnderRoot = assetID.empty() == false && PathText::isAbsolutePath( assetID ) == false && PathText::hasParentComponent( assetID ) == false;
+        const bool bUnderRoot = assetID.empty() == false && PathUtil::isAbsolutePath( assetID ) == false && PathUtil::hasParentComponent( assetID ) == false;
         if ( bUnderRoot == false || AssetPathsInternal::hasForbiddenIDChar( assetID ) )
             return nullopt;
 
@@ -984,7 +998,7 @@ namespace sw
 
         // 쿠킹 폴더를 덮는 동안의 칸은 덮는 층을 켜고 끌 때(`openCookSession` · `closeCookSession` 의 `clearPathCache`) 버려진다. 쿠킹이 새로 쓴 산출물은
         // `FileUtil` 의 만든 횟수가 올라 "없음" 칸이 낡는다. 파일 감시(`FileChangeWatcher`)는 콘텐츠 트리만 보지만 쿠킹 폴더는 이 프로세스가 쓰므로 감시가 필요 없다.
-        const string lowerFile = PathText::normalizePath( assetID ).str();
+        const string lowerFile = PathUtil::normalizePath( assetID ).str();
         AbsolutePath found     = AssetPathsInternal::resolveLoose( state, assetID, lowerFile, true );
 
         if ( found.empty() )
@@ -997,11 +1011,11 @@ namespace sw
     void AssetPaths::collectLooseFolders( string_view folderID, vector<DiskPath>& outListFolder ) const
     {
         outListFolder.clear();
-        const bool bUnderRoot = folderID.empty() == false && PathText::isAbsolutePath( folderID ) == false && PathText::hasParentComponent( folderID ) == false;
+        const bool bUnderRoot = folderID.empty() == false && PathUtil::isAbsolutePath( folderID ) == false && PathUtil::hasParentComponent( folderID ) == false;
         if ( bUnderRoot == false || AssetPathsInternal::hasForbiddenIDChar( folderID ) )
             return;
         State&       state       = *_pState;
-        const string lowerFolder = PathText::normalizePath( folderID ).str();
+        const string lowerFolder = PathUtil::normalizePath( folderID ).str();
         if ( AssetPathsInternal::mapGlobalIDToRoot( state, lowerFolder ).has_value() )
         {
             // 도메인이 정해진 id 는 폴더가 하나다 — 대소문자 처리까지 하는 `findLooseFile` 로 푼다.
@@ -1010,7 +1024,7 @@ namespace sw
                 outListFolder.push_back( *found );
             return;
         }
-        const string rawFolder = PathText::normalizeSeparators( folderID );
+        const string rawFolder = PathUtil::normalizeSeparators( folderID );
         for ( const AbsolutePath& root : AssetPathsInternal::getTable( state )._listAssetFolder )
         {
             // 콘텐츠 트리는 소문자 규칙이다. 원래 표기는 대소문자를 가리는 파일시스템에서 소문자로 못 찾았을 때만 본다.
@@ -1030,7 +1044,7 @@ namespace sw
         const DiskPath& absolutePath = diskPath;
         // 작업 도메인이 먼저다 — 그 폴더는 실행 산출물 폴더 아래라 시나리오가 붙인 `automation` 도메인도 품는다.
         string underScratch;
-        if ( PathText::tryMakePathUnderRoot( getScratchFolderPath().str(), absolutePath.str(), underScratch ) )
+        if ( PathUtil::tryMakePathUnderRoot( getScratchFolderPath().str(), absolutePath.str(), underScratch ) )
             return makeAssetID( getDomainName( AssetDomainRole::Scratch ), underScratch );
         string domainID;
         // 붙인 디스크 도메인(시나리오의 `automation/` 등) 아래면 그 도메인의 id 다 — 에셋 입구는 OS 경로를 받지 않는다.
@@ -1041,11 +1055,11 @@ namespace sw
 
     string AssetPaths::normalizeAssetID( string_view text )
     {
-        if ( PathText::isAbsolutePath( text ) )
+        if ( PathUtil::isAbsolutePath( text ) )
             return {}; // 디스크 경로는 id 가 아니다 - 바꾸는 길은 `toAssetID` 하나다
         if ( AssetPathsInternal::hasForbiddenIDChar( text ) )
             return {};
-        string id = PathText::normalizePath( text ).str();
+        string id = PathUtil::normalizePath( text ).str();
         while ( StringUtil::startsWith( id, "./" ) )
         {
             id.erase( 0, 2 );
@@ -1059,7 +1073,7 @@ namespace sw
 
     string AssetPaths::makeAssetID( string_view domain, string_view domainRelativePath )
     {
-        return normalizeAssetID( PathText::joinPath( domain, domainRelativePath ) );
+        return normalizeAssetID( PathUtil::joinPath( domain, domainRelativePath ) );
     }
 
     optional<DiskPath> AssetPaths::toDiskPath( string_view assetID ) const
@@ -1107,7 +1121,7 @@ namespace sw
 
     bool AssetPaths::mountDiskDomain( string_view domainName, const AbsolutePath& diskFolder )
     {
-        const string domain       = PathText::normalizePath( domainName ).str();
+        const string domain       = PathUtil::normalizePath( domainName ).str();
         const bool   bInvalidName = domain.empty() || domain.find_first_of( "/\\:" ) != string::npos || domain == "." || domain == "..";
         if ( bInvalidName )
         {
@@ -1121,7 +1135,7 @@ namespace sw
             return false;
         }
         const AbsolutePath& root = AssetPathsInternal::getTable( *_pState )._contentRootFolderPath;
-        if ( root.empty() == false && PathText::isPathUnderRoot( root.str(), folder.str(), RootInclusion::IncludeRoot ) )
+        if ( root.empty() == false && PathUtil::isPathUnderRoot( root.str(), folder.str(), RootInclusion::IncludeRoot ) )
         {
             SW_LOG_ERROR_ID( "AssetPaths.MountInsideContentRoot", "Cannot mount disk domain '%#' - '%#' is inside the content root (packs-only builds would read loose assets)", domainName, diskFolder.str() );
             return false;
@@ -1161,7 +1175,7 @@ namespace sw
 
     bool AssetPaths::unmountDiskDomain( string_view domainName )
     {
-        const string domain = PathText::normalizePath( domainName ).str();
+        const string domain = PathUtil::normalizePath( domainName ).str();
         State&       state  = *_pState;
         bool         bFound{ false };
         {
@@ -1218,8 +1232,8 @@ namespace sw
     {
         if ( _pState->_diskDomainCount.load( std::memory_order_acquire ) == 0 )
             return false;
-        return assetID.empty() == false && PathText::isAbsolutePath( assetID ) == false &&
-               AssetPathsInternal::findMountedDiskDomain( *_pState, PathText::normalizePath( assetID ).str() ).has_value();
+        return assetID.empty() == false && PathUtil::isAbsolutePath( assetID ) == false &&
+               AssetPathsInternal::findMountedDiskDomain( *_pState, PathUtil::normalizePath( assetID ).str() ).has_value();
     }
 
     uint64 AssetPaths::getDiskDomainGeneration() const
@@ -1337,7 +1351,7 @@ namespace sw
         }
         for ( const string& name : Layout::collectDLCNames( contentRoot ) )
         {
-            listLayer.push_back( PathText::joinPath( SW_CONTENT_DLC_DOMAIN, name ) );
+            listLayer.push_back( PathUtil::joinPath( SW_CONTENT_DLC_DOMAIN, name ) );
         }
         vector<string> listDomain;
         for ( const string& layer : listLayer )
@@ -1345,7 +1359,7 @@ namespace sw
             for ( const ContentRootKind kind : listKind )
             {
                 const string_view prefix = Layout::getKindRow( kind )._prefix;
-                string            domain = prefix.empty() ? layer : PathText::joinPath( prefix, layer );
+                string            domain = prefix.empty() ? layer : PathUtil::joinPath( prefix, layer );
                 if ( FileUtil::isFolder( joinContentPath( contentRoot, domain ) ) ) // 개발 전용 · 원본 폴더는 배포 체크아웃에 없을 수 있다
                     listDomain.push_back( std::move( domain ) );
             }

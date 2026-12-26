@@ -7,6 +7,8 @@
  *          - 폴더 종류(외형 `appearance`)는 파일 묶음이라 GUID 가 없어 팩 루트 기준 폴더(`folder`)를 적는다.
  *          - 의존 `<Depends pack/>`: 게임이 싣는 팩은 게임 팩과 의존을 따라 닿는 팩이다(`ContentPackList`). 다른 팩의 데이터를 읽는 쪽(게임 설정 `<RequiredData kind pack>`)은 그 팩이 목록에 있어야 한다.
  *          - 머리 `<ContentPack automationOnly="true">`: 자동화 · 편집기만 읽는 팩이다. 자동화 실행기가 없는 쿠킹(배포 · 전용 서버)과 배포 패키징이 그 팩을 뺀다.
+ *          - 머리 `<ContentPack dlcAppID="…">`: 스토어가 파는 DLC 의 AppID 다. DLC 팩(`dlc/<이름>`)은 꼭 적고 다른 팩은 적지 못한다(`validateForPack`). 쿠커가 팩 헤더에 옮겨 적고 마운트가 소유를 묻는다(`PackManager`).
+ *            DLC 팩은 아무도 의존으로 적지 않는다 — 사지 않은 플레이어에게는 그 팩이 붙지 않아 의존한 쪽이 뜨지 못한다. 게임의 팩 목록에는 붙은 DLC 가 뒤에 더해진다(`ContentPackList::load`).
  *          - 팩끼리의 차례는 여기 적지 않는다. 낱개 파일과 팩이 함께 따르는 설정의 검색 차례(`AssetSearchOrder`) 하나다.
  */
 #pragma once
@@ -22,7 +24,7 @@
 
 namespace sw
 {
-    /** @brief 매니페스트 머리(`<ContentPack automationOnly/>`)입니다. */
+    /** @brief 매니페스트 머리(`<ContentPack automationOnly dlcAppID/>`)입니다. */
     REFLECT()
     struct SW_API ContentPackParams
     {
@@ -30,6 +32,8 @@ namespace sw
 
         PROPERTY()
         bool _bAutomationOnly{ SW_FALSE }; ///< 참이면 자동화 · 편집기 전용 팩이다(배포본에 싣지 않는다)
+        PROPERTY()
+        uint32 _dlcAppID{ 0 }; ///< 스토어의 DLC AppID. 0 이면 DLC 가 아니다
     };
 
     /** @brief 매니페스트의 데이터 한 줄(`<Data kind owner asset folder/>`)입니다. `asset` 과 `folder` 가운데 하나만 적는다. */
@@ -90,6 +94,11 @@ namespace sw
         /** @brief 팩 @p packRoot 의 매니페스트를 콘텐츠 입구(`AssetIO`)로 읽습니다. 없거나 틀리면 그 이유입니다. */
         [[nodiscard]] static expected<ContentPackManifest> load( string_view packRoot );
         /**
+         * @brief 이 매니페스트를 팩 @p packRoot 의 것으로 써도 되는지 봅니다 — DLC 팩(`dlc/<이름>`)만 `dlcAppID` 를 꼭 적고, 의존에 DLC 팩을 적은 팩은 없다.
+         * @details AppID 가 빠진 DLC 팩은 소유를 묻지 않고 누구에게나 붙는다. 팩 목록 · 쿠커가 모두 이 판정을 지난다.
+         */
+        [[nodiscard]] expected<void> validateForPack( string_view packRoot ) const;
+        /**
          * @brief 팩 @p packRoot 가 싣는 팩 목록(`ContentPackList::load`)에서 종류 @p kind 를 풀어 에셋 id(폴더 종류면 폴더 id)를 돌려줍니다.
          * @details 규칙은 `ContentPackList::findKind` 다. GUID 는 에셋 색인(`AssetIndex::resolve`)으로 푼다. 여러 종류를 풀 쪽은 목록을 한 번 읽어 `ContentPackList::resolveType` 를 부른다.
          * @return 목록의 매니페스트가 없거나, 그 종류의 줄이 없거나 모호하거나, GUID 가 색인에 없으면 그 이유입니다.
@@ -111,6 +120,8 @@ namespace sw
         [[nodiscard]] static bool isSamePackRoot( string_view left, string_view right );
         /** @brief 머리에 `automationOnly="true"` 를 적었으면 true 입니다. */
         [[nodiscard]] bool isAutomationOnly() const { return _bAutomationOnly; }
+        /** @brief 머리의 `dlcAppID` 입니다. DLC 가 아니면 0 입니다. */
+        [[nodiscard]] uint32 getDLCAppID() const { return _dlcAppID; }
 
         const vector<ContentPackEntry>&      getEntries() const { return _listEntry; }
         const vector<ContentPackDependency>& getDependencies() const { return _listDependency; }
@@ -118,6 +129,7 @@ namespace sw
     private:
         vector<ContentPackDependency> _listDependency;
         vector<ContentPackEntry>      _listEntry;
+        uint32                        _dlcAppID{ 0 };
         bool                          _bAutomationOnly{ SW_FALSE };
     };
 
@@ -137,7 +149,7 @@ namespace sw
 
     /**
      * @class ContentPackList
-     * @brief 게임 하나가 싣는 팩 목록입니다. 게임 팩을 맨 앞에 두고, 매니페스트의 `<Depends>` 를 적은 차례로 너비 우선으로 따라가 닿는 팩을 한 번씩 담는다.
+     * @brief 게임 하나가 싣는 팩 목록입니다. 게임 팩을 맨 앞에 두고, 매니페스트의 `<Depends>` 를 적은 차례로 너비 우선으로 따라가 닿는 팩을 한 번씩 담는다. 붙은 DLC 팩은 그 뒤다.
      * @details 런타임 · 편집기 · 쿠커가 "게임의 팩" 을 이 목록 하나로 본다. 같은 팩인지는 끝의 `/` 를 떼고 대소문자를 무시해 견준다(`ContentPackManifest::hasDependency` 와 같다).
      *          목록의 팩마다 매니페스트가 있어야 한다. 하나라도 없거나 틀리면 오류이고, 그 팩을 빼고 목록을 만들지 않는다.
      *          예외는 자동화 전용 의존(`<Depends automationOnly="true">`)뿐이다 — 그 팩을 굽지 않은 배포본에는 매니페스트가 없어 목록에서 빠진다(언리얼 `.uplugin` 의 `Optional` 의존 자리).
@@ -148,7 +160,10 @@ namespace sw
     class SW_API ContentPackList
     {
     public:
-        /** @brief 게임 팩 @p gamePackRoot 의 목록을 콘텐츠 입구(`ContentPackManifest::load`)로 읽습니다. */
+        /**
+         * @brief 게임 팩 @p gamePackRoot 의 목록을 콘텐츠 입구(`ContentPackManifest::load`)로 읽습니다.
+         * @details 게임 팩(`constant::path::kGamePack`)이면 지금 읽는 콘텐츠의 DLC(쿠킹본은 붙은 팩, 소스는 폴더가 있는 것 전부)도 담는다. 공용 팩 하나의 목록에는 DLC 가 없다.
+         */
         [[nodiscard]] static expected<ContentPackList> load( string_view gamePackRoot );
         /**
          * @brief `load` 와 같은 목록을 엔진 서비스(팩 매니페스트 종류 칸)가 들고 있는 것에서 줍니다. 처음 물을 때 읽고, 종류 표와 같은 때(팩을 붙이고 뗄 때 · 매니페스트를 고칠 때) 다시 읽는다.
@@ -159,9 +174,12 @@ namespace sw
         /**
          * @brief `load` 와 같은 규칙으로 읽되 매니페스트는 @p loadManifest( string_view 팩 루트 ) → `expected<ContentPackManifest>` 로 읽습니다.
          * @details 쿠커(쿠킹 입력에서 읽는다) · 테스트(글에서 읽는다)가 쓴다.
+         * @param listDLCPackRoot 게임에 붙는 DLC 팩(`selectDLCPackRoots`)입니다. 게임 팩의 의존을 다 담은 뒤에 더하고, DLC 가 적은 의존도 따라간다 — 본편 팩의 차례는 DLC 와 상관없이 같다.
          */
         template <typename TLoadManifest>
-        [[nodiscard]] static expected<ContentPackList> loadWith( string_view gamePackRoot, TLoadManifest&& loadManifest );
+        [[nodiscard]] static expected<ContentPackList> loadWith( string_view gamePackRoot, const vector<string>& listDLCPackRoot, TLoadManifest&& loadManifest );
+        /** @brief 팩 루트 @p listPackRoot 가운데 DLC 팩(`AssetPaths::isDLCPack`)을 이름 차례로 고릅니다. */
+        [[nodiscard]] static vector<string> selectDLCPackRoots( const vector<string>& listPackRoot );
 
         /**
          * @brief 목록 전체에서 종류 @p kind 의 줄을 고릅니다.
@@ -171,8 +189,12 @@ namespace sw
         [[nodiscard]] expected<ContentPackKindMatch> findKind( string_view kind, string_view owner ) const;
         /** @brief `findKind` 로 고른 줄의 에셋 id 입니다. GUID 는 에셋 색인(`AssetIndex::resolve`)으로 푼다. */
         [[nodiscard]] expected<string> resolveType( string_view kind, string_view owner ) const;
-        /** @brief 종류 @p kind 의 묶음 전용 줄의 소유 이름을 목록 차례 · 적은 차례로 @p outListOwner 에 채웁니다(미니게임 목록). */
-        void collectOwners( string_view kind, vector<string>& outListOwner ) const;
+        /**
+         * @brief 종류 @p kind 의 팩 공용 줄을 팩마다 풀어 에셋 id 를 목록 차례로 돌려줍니다. 줄이 없는 팩은 건너뜁니다.
+         * @details 팩마다 파일 하나를 두고 모두 합쳐 보는 종류(미니게임 정의)가 쓴다. `resolveType` 은 게임에 하나뿐인 종류라 두 팩이 적으면 오류다.
+         * @return 묶음 전용(`owner`) 줄이 있거나 풀지 못한 줄이 있으면 그 이유입니다.
+         */
+        [[nodiscard]] expected<vector<string>> resolveTypeInEveryPack( string_view kind ) const;
         /** @brief 팩 @p packRoot 가 목록에 있으면 true 입니다. */
         [[nodiscard]] bool contains( string_view packRoot ) const;
         /** @brief 목록의 팩 루트를 목록 차례(게임 팩이 먼저)로 돌려줍니다. */
@@ -200,8 +222,8 @@ namespace sw
         /** @brief @p packRoot 가 비지 않았고 목록에 없으면 빈 매니페스트로 뒤에 더하고 true 입니다. @p bAutomationOnly 는 처음 적은 의존 줄의 `automationOnly` 다. */
         bool appendUnlisted( string_view packRoot, bool bAutomationOnly, vector<PackLoadState>& inoutListState );
         /**
-         * @brief 읽기를 마칩니다 — 의존 줄마다 `automationOnly` 가 그 팩 머리와 같은지 보고, 매니페스트가 없어 건너뛴 자동화 전용 팩을 목록에서 뺍니다.
-         * @return 자동화 전용이 아닌 줄이 없는 팩에 기대거나 두 칸이 다르면 그 이유입니다.
+         * @brief 읽기를 마칩니다 — 팩마다 `ContentPackManifest::validateForPack` 을 보고, 의존 줄마다 `automationOnly` 가 그 팩 머리와 같은지 보고, 매니페스트가 없어 건너뛴 자동화 전용 팩을 목록에서 뺍니다.
+         * @return 자동화 전용이 아닌 줄이 없는 팩에 기대거나 두 칸이 다르거나, 두 DLC 가 같은 `dlcAppID` 를 적었으면 그 이유입니다.
          */
         [[nodiscard]] expected<void> finishLoad( const vector<PackLoadState>& listState );
 
@@ -210,25 +232,32 @@ namespace sw
     };
 
     template <typename TLoadManifest>
-    expected<ContentPackList> ContentPackList::loadWith( string_view gamePackRoot, TLoadManifest&& loadManifest )
+    expected<ContentPackList> ContentPackList::loadWith( string_view gamePackRoot, const vector<string>& listDLCPackRoot, TLoadManifest&& loadManifest )
     {
         ContentPackList       list;
         vector<PackLoadState> listState;
         if ( list.appendUnlisted( gamePackRoot, false, listState ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the game has no pack root - its pack list is unknown", gamePackRoot } );
-        for ( size_t packIndex = 0; packIndex < list._listPack.size(); ++packIndex )
+        size_t dlcIndex = 0;
+        for ( size_t packIndex = 0; packIndex < list._listPack.size() || dlcIndex < listDLCPackRoot.size(); )
         {
-            expected<ContentPackManifest> manifest = loadManifest( string_view( list._listPack[packIndex]._packRoot ) );
+            if ( packIndex == list._listPack.size() )
+            {
+                (void)list.appendUnlisted( listDLCPackRoot[dlcIndex++], false, listState ); // 앞 팩의 의존을 다 담았다 — 다음 DLC 를 잇는다
+                continue;
+            }
+            const size_t                  currentIndex = packIndex++;
+            expected<ContentPackManifest> manifest     = loadManifest( string_view( list._listPack[currentIndex]._packRoot ) );
             if ( manifest.has_value() == false )
             {
                 // 자동화 전용 의존은 그 팩을 굽지 않은 구성(배포)에 매니페스트가 없다. 다른 까닭(틀린 글)이거나 자동화 전용이 아니면 오류다.
-                if ( listState[packIndex]._bAutomationOnly == false || manifest.error().kind() != ErrorKind::NotFound )
+                if ( listState[currentIndex]._bAutomationOnly == false || manifest.error().kind() != ErrorKind::NotFound )
                     return unexpected( manifest.error() );
-                listState[packIndex]._bMissing = true;
+                listState[currentIndex]._bMissing = true;
                 continue;
             }
             const vector<ContentPackDependency> listDependency = manifest->getDependencies(); // 더하기가 목록을 옮길 수 있어 사본을 돈다
-            list._listPack[packIndex]._manifest                = std::move( *manifest );
+            list._listPack[currentIndex]._manifest             = std::move( *manifest );
             for ( const ContentPackDependency& dependency : listDependency )
             {
                 (void)list.appendUnlisted( dependency._pack, dependency._bAutomationOnly, listState ); // 이미 있는 팩이면 더하지 않는다

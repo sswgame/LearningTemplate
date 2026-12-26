@@ -6,7 +6,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/array.h"
 #include "Core/Container/string.h"
@@ -175,7 +176,7 @@ namespace sw
         vector<LeakSpanEntry> _listEntry;
 
         /**
-         * @brief 보고서를 stderr 로 한 줄씩 남깁니다(로거가 종료된 뒤에도 보이게 — CRT 누수 보고와 같은 경로). 엔진 종료 끝에 Debug 에서 부릅니다.
+         * @brief 보고서를 stderr 로 한 줄씩 남깁니다(로거가 종료된 뒤에도 보이게 — CRT 누수 보고와 같은 경로). 엔진 종료 끝에 Debug 와 `-memory-tracking` 실행이 부릅니다.
          * @param maxPrintedEntry 남길 줄 수의 상한입니다(넘으면 줄인 수만 한 줄로 적는다).
          * @return 보고서의 줄 수입니다(상한으로 줄인 줄도 센다). 보고서가 `_bValid` 가 아니면 오류 한 줄을 남기고 0 입니다.
          */
@@ -339,8 +340,6 @@ namespace sw
          *          Windows Debug CRT 에서만 측정할 수 있고, 그 밖에서는 0 입니다.
          */
         static uint64 getPlatformHeapBytes();
-        /** @brief 지금 힙 바이트입니다. 할당 훅이 기록하는 프로파일러가 있으면 그것이 센 살아 있는 바이트, 없으면 플랫폼 힙(`getPlatformHeapBytes`)입니다. 서비스 범위에서 프로파일러를 찾지 못하는 게임 층의 개발 측정 값이 쓴다. */
-        static uint64 getHeapBytes();
         /**
          * @brief 프로세스가 시작한 뒤 플랫폼 힙(CRT)이 받은 할당의 누계입니다(바이트 · 횟수). 해제해도 줄지 않습니다.
          * @details 힙 백엔드가 crt 면 이 값에서 sw 할당자의 누계(`getTotalAllocatedBytes` · `getTotalAllocationCount`)를 뺀 것이, 아니면 이 값이 그대로 sw 할당자 밖
@@ -356,11 +355,11 @@ namespace sw
         /** @brief 프로세스 시작 직후에 플랫폼 누수 추적을 켭니다. */
         static void enableMemoryLeakChecks();
         /**
-         * @brief 의도적인 수명 할당을 마친 뒤 힙 스냅샷을 저장하고, 활성 프로파일러의 누수 창을 엽니다(`MemoryLeakSpan::open`).
+         * @brief 의도적인 수명 할당을 마친 뒤 힙 스냅샷을 저장하고, @p pProfiler 의 누수 창을 엽니다(`MemoryLeakSpan::open`). 프로파일러가 없는 구성(배포본)은 nullptr 를 넘깁니다.
          * @details 기록 수준은 여기 한 곳이 정한다 — 걸린 질의(`registerLeakBaselineDetailQuery`, 개발 도구의 `-gv_leakWindowFullStacks`)가 답하고, 없으면 `TagTotals` 다
          *          (켜면 `FullStacks` — 종료 보고가 줄마다 첫 프레임을 적는다). 예전에는 수준을 부르는 쪽이 골라 헤드리스 작업(`--test` 등)이 그 옵션을 무시했다.
          */
-        static void captureMemoryLeakBaseline();
+        static void captureMemoryLeakBaseline( MemoryProfiler* pProfiler );
         /** @brief 누수 기준선 질의의 등록 토큰입니다. 토큰이 사라지면 질의를 걷고 기본 `TagTotals` 로 돌아갑니다. */
         using LeakBaselineDetailQuerySubscription = ObserverSlot<LeakBaselineDetailQuerySignature>::Subscription;
         /**
@@ -368,6 +367,13 @@ namespace sw
          * @details 스택 전수 캡처는 누수 출처를 찾는 개발 진단이라 그 스위치는 개발 도구가 든다 — 메모리 계층은 이 창구만 안다.
          */
         [[nodiscard]] static LeakBaselineDetailQuerySubscription registerLeakBaselineDetailQuery( LeakBaselineDetailQuery query );
+        /** @brief 종료 보고를 받을 칸의 등록 토큰입니다. */
+        using ShutdownLeakSubscription = ObserverSlot<optional<uint64>>::Subscription;
+        /**
+         * @brief 종료 보고(`reportShutdownLeaks`)가 남은 바이트를 적을 칸을 겁니다. 칸은 하나라 둘째 등록은 단언이고 빈 토큰입니다.
+         * @details 보고는 로거 · 서비스 범위가 다 내려간 뒤라 이벤트로 받을 수 없다 — 시나리오의 종료 감시가 제 값을 걸어 두고 엔진이 내려간 뒤 읽는다.
+         */
+        [[nodiscard]] static ShutdownLeakSubscription registerShutdownLeakReceiver( optional<uint64>* pOutLeakedBytes );
         /** @brief 종료 후 플랫폼 누수를 보고합니다. 힙이 늘었으면 0 이 아닌 값을 반환합니다. */
         static int32 reportMemoryLeaks( const utf8* pPhaseTag = "shutdown" );
         /** @brief 추적 플래그와 태그 통계를 0 으로 둡니다. */
@@ -380,7 +386,7 @@ namespace sw
         /** @brief 복사 대입을 금지합니다. */
         MemoryProfiler& operator=( const MemoryProfiler& ) = delete;
 
-        /** @brief 추적을 켜고 자신을 전역 활성 프로파일러로 등록합니다. */
+        /** @brief 콜 스택 심볼을 준비하고 할당기에 기록기로 겁니다. 이미 다른 기록기가 걸려 있으면(테스트의 지역 프로파일러) 걸리지 않습니다. */
         void initialize();
         /** @brief 추적을 끄고 콜스택 맵을 비웁니다. */
         void shutdown();
@@ -444,15 +450,13 @@ namespace sw
 
         /** @brief 누수 측정 창입니다(`MemoryLeakSpan` — 할당 · 해제 경로가 이 창에 스탬프를 찍는다). */
         MemoryLeakSpan& getLeakSpan() { return _leakSpan; }
+        /** @brief 기준선 뒤로 남은 블록을 태그마다 stderr 에 남기고, 걸린 칸(`registerShutdownLeakReceiver`)에 합계를 적습니다. 열린 창이 없으면 오류 줄을 남기고 칸은 비운다. */
+        void reportShutdownLeaks();
 
         /** @brief 콜 스택별 집계를 @p order 기준 내림차순으로 정렬해 반환합니다(세부 추적이 켜져 있을 때만 채워집니다). */
         vector<CallStackAllocationStats> getTopCallStacks( TopCallStackOrder order = TopCallStackOrder::LiveBytes ) const;
 
     private:
-        friend struct MemoryProfilerTestAccess; ///< Core 테스트가 할당기에 걸린 프로파일러로 실제 할당을 잰다(Core 는 엔진의 서비스 범위를 보지 못한다)
-
-        /** @brief `initialize` 로 먼저 걸린 프로파일러입니다. 없으면 nullptr 입니다. */
-        static MemoryProfiler* findActive();
         /**
          * @brief 태그 @p tagIndex 의 살아 있는 바이트 · 수를 칸에서 합쳐 읽고(0 아래는 0), 그 값으로 최고치를 올립니다.
          * @details 최고치는 할당 경로가 아니라 합을 읽는 곳이 올립니다(`MemoryProfileStats::_peakAllocatedBytes`).
@@ -479,6 +483,6 @@ namespace sw
         mutable mutex                                                      _stackMapMutex;
         unordered_map<uint64, CallStackAllocationStats> _mapCallStackStats SW_GUARDED_BY( _stackMapMutex );
 
-        SW_SUBSYSTEM_SLOT( MemoryProfiler, Optional, HostOnly );
+        SW_SUBSYSTEM_SLOT( MemoryProfiler, Optional, GameVisible ); // 게임 층의 개발 측정 값(`MinigameSubsystemWatches.cpp`)도 이 칸에서 찾는다
     };
 } // namespace sw

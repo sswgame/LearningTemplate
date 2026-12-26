@@ -77,7 +77,7 @@ namespace sw
             static MailboxServiceResult toResult( LedgerResult result )
             {
                 // 줄 순서는 `LedgerResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrResult = makeKeyedEnumTable<LedgerResult, MailboxServiceResult>( {
+                static constexpr auto kArrResult = EnumArray<LedgerResult, MailboxServiceResult>::makeKeyed( {
                     {               LedgerResult::Ok,                                          MailboxResult::Ok},
                     // Ok
                     {LedgerResult::InsufficientFunds,    MailboxServiceResult::fail( OnlineError::kUnavailable )},

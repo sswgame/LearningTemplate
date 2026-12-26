@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"

@@ -129,7 +129,7 @@ namespace sw
         if ( titleScene.isSet() == false )
             return false;
         resetRunningProgress();
-        engine::notifyGameInstanceBoundary( GameInstanceBoundary::Ended ); // 하던 게임이 끝났다 — 열린 화면 · 자막 · 소리 · 세션. 로딩 화면은 바로 아래 요청이 띄운다
+        engine::EngineScopeUtil::notifyGameInstanceBoundary( GameInstanceBoundary::Ended ); // 하던 게임이 끝났다 — 열린 화면 · 자막 · 소리 · 세션. 로딩 화면은 바로 아래 요청이 띄운다
         return requestLoadScene( titleScene.get(), "title", beginSessionTravel() );
     }
 
@@ -172,7 +172,7 @@ namespace sw
     bool GameSceneSubsystem::isTitleScene( const string& scenePath ) const
     {
         // 씬 경로는 에셋 id 다 — 요청한 쪽(시나리오 · 콘솔 · 게임 코드)마다 대소문자 · 구분자 철자가 다를 수 있다.
-        return _settings._titleScene.isSet() && PathText::isSameAssetID( _settings._titleScene.get(), scenePath );
+        return _settings._titleScene.isSet() && PathUtil::isSameAssetID( _settings._titleScene.get(), scenePath );
     }
 
     void GameSceneSubsystem::holdSessionCommand( Subscription registration )

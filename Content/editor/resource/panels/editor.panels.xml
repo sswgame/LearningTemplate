@@ -31,6 +31,7 @@
 		<EditorPanelTitles _title="Game" _label="Game" _icon="Controller" />
 		<EditorPanelTitles _title="Gimmick Graph" _label="Gimmick Graph" _icon="Trigger" />
 		<EditorPanelTitles _title="Global Variables" _label="Global Variables" _icon="Sliders" />
+		<EditorPanelTitles _title="Haptic Effect" _label="Haptic Effect" _icon="Controller" />
 		<EditorPanelTitles _title="Hierarchy" _label="Hierarchy" _icon="Hierarchy" />
 		<EditorPanelTitles _title="Hierarchy / Skeleton View" _label="Hierarchy / Skeleton View" _icon="Skeleton" />
 		<EditorPanelTitles _title="History" _label="History" _icon="History" />
@@ -38,9 +39,12 @@
 		<EditorPanelTitles _title="Inspector" _label="Inspector" _icon="Info" />
 		<EditorPanelTitles _title="Kart Track Editor" _label="Kart Track Editor" _icon="Vehicle" />
 		<EditorPanelTitles _title="Keyboard Shortcuts" _label="Keyboard Shortcuts" _icon="Keyboard" />
+		<EditorPanelTitles _title="Leaderboard Editor" _label="Leaderboard Editor" _icon="ListChecks" />
+		<EditorPanelTitles _title="Lens Flare" _label="Lens Flare" _icon="LightPoint" />
 		<EditorPanelTitles _title="Map Check" _label="Map Check" _icon="ListChecks" />
 		<EditorPanelTitles _title="Material" _label="Material" _icon="Material" />
 		<EditorPanelTitles _title="Material Graph" _label="Material Graph" _icon="Material" />
+		<EditorPanelTitles _title="Match Rule Editor" _label="Match Rule Editor" _icon="Users" />
 		<EditorPanelTitles _title="Memory" _label="Memory" _icon="Memory" />
 		<EditorPanelTitles _title="Mesh Modifiers" _label="Mesh Modifiers" _icon="Hammer" />
 		<EditorPanelTitles _title="Mesh Preview" _label="Mesh Preview" _icon="Cube" />
@@ -72,6 +76,7 @@
 		<EditorPanelTitles _title="Sequencer" _label="Sequencer" _icon="Sequence" />
 		<EditorPanelTitles _title="Skill Tree Editor" _label="Skill Tree Editor" _icon="Hierarchy" />
 		<EditorPanelTitles _title="Sprite Clip" _label="Sprite Clip" _icon="Sprite" />
+		<EditorPanelTitles _title="Sprite Library" _label="Sprite Library" _icon="Sprite" />
 		<EditorPanelTitles _title="Streaming Cells" _label="Streaming Cells" _icon="Grid" />
 		<EditorPanelTitles _title="Test Runner" _label="Test Runner" _icon="Flask" />
 		<EditorPanelTitles _title="Texture Preview" _label="Texture Preview" _icon="Texture" />

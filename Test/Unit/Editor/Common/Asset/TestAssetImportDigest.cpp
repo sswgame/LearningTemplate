@@ -3,7 +3,7 @@
 
 #define SW_TEST_INTERNAL // 기동 설정(`EngineDefaultAssetsSubsystem`)을 엔진 범위에서 직접 읽는다
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/String/StringBuilder.h"
@@ -42,7 +42,7 @@ namespace
 
     /** @brief 결과 id @p assetID 를 내는 원본 `raw/<assetID>` 의 자리입니다. */
     AbsolutePath makeSourcePath( const AbsolutePath& contentRoot, string_view assetID )
-    { return AssetPaths::joinContentPath( contentRoot, PathText::joinPath( AssetPaths::getDomainName( AssetDomainRole::ImportSource ), assetID ) ); }
+    { return AssetPaths::joinContentPath( contentRoot, PathUtil::joinPath( AssetPaths::getDomainName( AssetDomainRole::ImportSource ), assetID ) ); }
 
     /** @brief 결과 id @p assetID 의 자리입니다. */
     AbsolutePath makeOutputPath( const AbsolutePath& contentRoot, string_view assetID )
@@ -60,7 +60,7 @@ namespace
         string_view  getSourceFolderName() const override { return "things"; }
         string_view  getDigestHeader() const override { return "fake-things 1"; }
         string_view  getImportedLabel() const override { return "thing"; }
-        bool         isSourceFile( string_view path ) const override { return PathText::hasAnyExtension( path, { ".src", ".alt" } ); }
+        bool         isSourceFile( string_view path ) const override { return PathUtil::hasAnyExtension( path, { ".src", ".alt" } ); }
         AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override { return AssetImportPipeline::makeImportedPath( contentRoot, sourcePath, "things", ".out" ); }
         /** @brief 곁 파일 `<y>.extra`(선택)도 해시에 섞고 입력으로 적는다 — 높이장 구멍 마스크 · 채널 팩 입력의 자리다. */
         uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view /*assetPath*/, AssetImportInputList& outInput ) const override
@@ -129,10 +129,10 @@ namespace
     class OrderedThingImporter final : public FakeThingImporter
     {
     public:
-        bool hasOrderDependency( const AbsolutePath& sourcePath, string_view /*assetPath*/ ) const override { return StringUtil::startsWith( PathText::getFileNamePart( sourcePath.str() ), "needs_" ); }
+        bool hasOrderDependency( const AbsolutePath& sourcePath, string_view /*assetPath*/ ) const override { return StringUtil::startsWith( PathUtil::getFileNamePart( sourcePath.str() ), "needs_" ); }
         bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
         {
-            _listOrder.push_back( string( PathText::getFileNamePart( sourcePath.str() ) ) );
+            _listOrder.push_back( string( PathUtil::getFileNamePart( sourcePath.str() ) ) );
             return FakeThingImporter::importSource( sourcePath, importedPath, assetPath );
         }
         const vector<string>& getOrder() const { return _listOrder; }
@@ -167,8 +167,37 @@ namespace
     {
     public:
         string_view  getSourceFolderName() const override { return "textures"; }
-        bool         isSourceFile( string_view path ) const override { return PathText::hasExtension( path, ".png" ); }
+        bool         isSourceFile( string_view path ) const override { return PathUtil::hasExtension( path, ".png" ); }
         AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override { return AssetImportPipeline::makeImportedPath( contentRoot, sourcePath, "textures", ".dds" ); }
+    };
+
+    /** @brief 모델처럼 원본에서 이미지 `raw/game/pack/textures/a/bark.png` 를 꺼내고 그것을 제 결과로 세는 임포터입니다. 이름이 겹치면 진다. */
+    class ExtractedImageImporter final : public FakeThingImporter
+    {
+    public:
+        explicit ExtractedImageImporter( const AbsolutePath& root )
+            : _root{ root }
+            , _imagePath{ makeSourcePath( root, "game/pack/textures/a/bark.png" ) }
+        {
+        }
+        bool isImportedPathEmbedded() const override { return true; } // 꺼낸 이미지는 결과 폴더 밖이라 덩어리 이름이 에셋 id 다
+        void collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const override
+        {
+            FakeThingImporter::collectImportedFiles( importedPath, outListPath );
+            if ( FileUtil::isRegularFile( _imagePath ) && AssetImportPipeline::isExtractedSource( _imagePath ) )
+                outListPath.push_back( _imagePath );
+        }
+        bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
+        {
+            if ( AssetImportPipeline::isExtractedSourceTaken( _root, _imagePath, "image" ) || FakeThingImporter::importSource( sourcePath, importedPath, assetPath ) == false )
+                return false;
+            const string imageID = AssetPaths::toContentAssetID( AssetPaths::findContentRootOf( _imagePath ).value_or( _root ), _imagePath.str() ); // `isExtractedSource` 가 견주는 id
+            return writeText( _imagePath, "image" ) && AssetMeta::saveSidecar( _imagePath, AssetGUID::fromName( imageID ) );
+        }
+
+    private:
+        AbsolutePath _root;
+        AbsolutePath _imagePath;
     };
 
     /** @brief 같은 원본(`raw/game/pack/things/a.src`)을 둔 새 체크아웃의 콘텐츠 뿌리입니다(결과 · 스탬프 없음). */
@@ -324,6 +353,56 @@ SW_TEST_CASE( AssetImportDigestTest, StaleSourceIsServedFromCache )
     SW_EXPECT_TRUE( FileUtil::readTextFile( makeOutputPath( secondRoot, "game/pack/things/a/side.txt" ), text ).has_value() && text == "side" );
     // 받은 결과로 스탬프도 맞았다 — 다음 대조는 깨끗하다.
     SW_EXPECT_TRUE( AssetImportPipeline::importAll( secondRoot, second, WriteMode::CheckOnly, nullptr, cache ).isClean() );
+}
+
+/**
+ * @brief [AssetImportDigestTest] DDC 에서 되살리는 길도 꺼낸 이미지 자리의 손 텍스처를 덮지 않는다 — 임포트로 넘기고 임포터가 이름 충돌로 진다
+ * @details 음성 대조: 손 텍스처는 이 원본의 결과가 아니라 앞 판 목록에도 거절 목록에도 없어, 다른 체크아웃이 채운 DDC 를 받으면 조용히 덮였다. 임포터를 바로 부르는 테스트는 이 길을 지나지 않는다.
+ */
+SW_TEST_CASE( AssetImportDigestTest, CacheRestoreNeverOverwritesHandTextures )
+{
+    const DerivedDataCache cache     = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
+        DerivedDataLayer{ test::makeScratchPath( "ImportDDCHandTexture" ), DerivedDataAccess::ReadWrite }
+    } );
+    const AbsolutePath     firstRoot = makeCheckout( "ImportHandTextureFirst" );
+    SW_REQUIRE_TRUE( AssetImportPipeline::importAll( firstRoot, ExtractedImageImporter{ firstRoot }, WriteMode::Apply, nullptr, cache ).isClean() );
+
+    // 양성 대조 — 자리가 비어 있으면 임포터 없이 DDC 의 이미지를 받는다
+    const AbsolutePath            cleanRoot = makeCheckout( "ImportHandTextureClean" );
+    const ExtractedImageImporter clean{ cleanRoot };
+    SW_EXPECT_TRUE( AssetImportPipeline::importAll( cleanRoot, clean, WriteMode::Apply, nullptr, cache ).isClean() );
+    SW_EXPECT_EQUAL( 0u, clean.getImportCount() );
+    SW_EXPECT_TRUE( FileUtil::exists( makeSourcePath( cleanRoot, "game/pack/textures/a/bark.png" ) ) );
+
+    struct HandCase
+    {
+        const utf8* _pCheckout;
+        const utf8* _pHandID;
+        bool        _bMeta;
+    };
+    const HandCase arrCase[]{
+        { "ImportHandTextureMeta",    "game/pack/textures/a/bark.png", true},
+        {"ImportHandTextureNoMeta",   "game/pack/textures/a/bark.png", false},
+        {"ImportHandTextureSibling", "game/pack/textures/a/bark.tga", true}  // 확장자만 달라도 같은 `bark.dds` 가 된다
+    };
+    SW_EXPECT_LOG( "AssetImportDigest.CacheEntryNotRestored" );
+    for ( const HandCase& hand : arrCase )
+    {
+        const AbsolutePath root     = makeCheckout( hand._pCheckout );
+        const AbsolutePath handPath = makeSourcePath( root, hand._pHandID );
+        SW_REQUIRE_TRUE( writeText( handPath, "hand" ) );
+        SW_REQUIRE_TRUE( hand._bMeta == false || AssetMeta::saveSidecar( handPath, AssetGUID::create() ) );
+        const ExtractedImageImporter importer{ root };
+        SW_EXPECT_FALSE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
+        SW_EXPECT_EQUAL( 0u, importer.getImportCount() );
+        string text;
+        SW_REQUIRE_TRUE( FileUtil::readTextFile( handPath, text ).has_value() );
+        SW_EXPECT_EQUAL( string( "hand" ), text );
+        SW_EXPECT_FALSE( FileUtil::exists( makeOutputPath( root, "game/pack/things/a.out" ) ) ); // 반쪽 판을 남기지 않는다
+        SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
+    }
+    SW_EXPECT_TRUE( FileUtil::removeFolder( firstRoot.getParent() ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( cleanRoot.getParent() ).has_value() );
 }
 
 /**

@@ -16,8 +16,8 @@
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -228,7 +228,7 @@ namespace sw
         /** @brief 요청이 있어야 하는 접근의 로드 작업입니다. 없으면 계약 위반으로 멈춥니다. */
         TOperation& requireOperation() const
         {
-            return ::sw::internal::requireNonNull( _pOperation.get(), SW_FUNCTION_SIGNATURE );
+            return ::sw::internal::LowLevelReportUtil::requireNonNull( _pOperation.get(), SW_FUNCTION_SIGNATURE );
         }
         /** @brief 요청이 있고 상태가 @p state 이면 true 입니다. */
         bool isInState( AsyncLoadState state ) const { return _pOperation != nullptr && _pOperation->getState() == state; }

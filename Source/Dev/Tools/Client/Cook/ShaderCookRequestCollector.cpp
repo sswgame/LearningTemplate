@@ -16,7 +16,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h"
@@ -117,7 +117,7 @@ namespace sw
                     return;
                 }
                 const uint64 permutationHash = ShaderCooker::computePermutationHash( listPermutation );
-                const string normPath        = PathText::normalizeSeparators( shaderPath );
+                const string normPath        = PathUtil::normalizeSeparators( shaderPath );
                 const string requestKey      = makeRequestKey( normPath, entryPoint, stage, permutationHash );
                 const auto   indexIt         = _mapIndex.find( requestKey );
                 if ( indexIt != _mapIndex.end() )
@@ -306,9 +306,9 @@ namespace sw
                 {
                     // 훑기가 콘텐츠 뿌리 아래에서 낸 파일이라 오지 않는 자리다. 경로 그대로면 어떤 닿은 id 와도 맞지 않아 경고가 빠질 뿐이다.
                     SW_LOG_ERROR_ID( "ShaderCooker.OriginOutsideRoot", "Shader cook: '%#' is not under the content root '%#' - its requests have no asset origin", absPath, contentRoot.str() );
-                    return PathText::normalizePath( absPath ).str();
+                    return PathUtil::normalizePath( absPath ).str();
                 }
-                return PathText::normalizePath( assetID ).str();
+                return PathUtil::normalizePath( assetID ).str();
             }
 
             /** @brief 두 define 목록을 합칩니다 — 같은 이름은 오른쪽 값으로 바꾼다(런타임 PSO 변형과 같은 함수 `MaterialPermutation::mergeDefine`). */
@@ -355,7 +355,7 @@ namespace sw
                 bool bAllRead = true;
                 for ( const AbsolutePath& xmlPath : listXMLFile )
                 {
-                    if ( AssetRefBase::isPathOfTarget( PathText::normalizeSeparators( xmlPath.str() ), RenderPipelineAsset::kAssetType ) == false )
+                    if ( AssetRefBase::isPathOfTarget( PathUtil::normalizeSeparators( xmlPath.str() ), RenderPipelineAsset::kAssetType ) == false )
                         continue;
 
                     const vector<string> listPipelineOrigin{ makeOriginID( xmlPath.str() ) };

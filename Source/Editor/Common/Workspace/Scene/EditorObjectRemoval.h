@@ -11,8 +11,8 @@ namespace sw::editor
      * @struct EditorObjectRemoval
      * @brief 되감기의 파괴 취소에 묻지 않고 지웁니다. 되돌리기 · 플레이 정지는 같은 id 로 다시 만들므로 꺼 둔 채 남으면 겹칩니다.
      */
-    struct EditorObjectRemoval : private KeyIssuer<ObjectRemovalKey>
+    struct EditorObjectRemoval : private PassKeyAccess<ObjectRemovalKey>
     {
-        static void remove( GameObjectManager& manager, GameObject* pObject ) { manager.removeGameObject( pObject, issueKey() ); }
+        static void remove( GameObjectManager& manager, GameObject* pObject ) { manager.removeGameObject( pObject, makeKey() ); }
     };
 } // namespace sw::editor

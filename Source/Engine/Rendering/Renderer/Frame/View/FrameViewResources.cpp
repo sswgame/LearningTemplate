@@ -69,7 +69,7 @@ namespace sw
 
     const TransientAttachmentPool::Attachment& FrameViewTarget::findSceneDepth() const
     {
-        return _transientPool.find( getAttachmentNames()._sceneDepth );
+        return _transientPool.find( AttachmentNames::getBuiltin()._sceneDepth );
     }
 
     void FrameViewTarget::clearTransparentOrder()
@@ -601,7 +601,7 @@ namespace sw
                 const uint32 divisor    = bSkyClouds ? view._skyCloudResolutionDivisor : attachment._resolutionDivisor;
                 SW_ASSERT( divisor > 0 );
                 const bool bCompute   = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getDesc()._listPass, attachment._name, _pDevice->supportsNativeBindlessSampling() );
-                const bool bShareable = name != getAttachmentNames()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
+                const bool bShareable = name != AttachmentNames::getBuiltin()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
                 // 한 렌더 패스 묶음 안에서만 사는 첨부는 타일 GPU 에서 메모리 없는 텍스처다(별칭 계획은 이 첨부를 넣지 않았다, `FrameRecorder::rebuildTransientAliasPlan`).
                 const bool bCaptured   = view._captureSerial != 0; // 되읽을 그림이라 메모리에 남아야 한다
                 const bool bMemoryless = attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE ) && bShadowAtlas == false && bSkyClouds == false &&

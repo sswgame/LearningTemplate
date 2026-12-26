@@ -160,17 +160,25 @@ namespace sw
                                     const ILawWitnessSight& sight )
     {
         const LawPursuitDef* const pPursuit = findPursuit( regionID );
-        bool                       bSeen    = false;
-        int32                      sent     = 0;
+        vector<const LawWitness*>  listLawman;
         for ( const LawWitness& witness : listCandidate )
         {
-            if ( pPursuit == nullptr || sent >= pPursuit->_lawmen )
+            if ( pPursuit != nullptr && witness._bLawman != SW_FALSE )
+                listLawman.push_back( &witness );
+        }
+        // 번호 순으로 고르면 멀리 선 순찰이 자리를 차지해, 새로 보낸 보안관이 눈앞에 있어도 보지 못한 것이 된다
+        VectorUtil::sort( listLawman, [&position]( const LawWitness* pLhs, const LawWitness* pRhs )
+        {
+            const float32 lhsDistance = float3::getDistanceSquared( pLhs->_position, position );
+            const float32 rhsDistance = float3::getDistanceSquared( pRhs->_position, position );
+            return lhsDistance != rhsDistance ? lhsDistance < rhsDistance : pLhs->_id < pRhs->_id;
+        } );
+        bool bSeen = false;
+        for ( size_t index = 0; index < listLawman.size() && bSeen == false; ++index )
+        {
+            if ( static_cast<int32>( index ) >= pPursuit->_lawmen )
                 break;
-            if ( witness._bLawman == SW_FALSE )
-                continue;
-            ++sent;
-            if ( sight.canWitnessSee( witness, position ) )
-                bSeen = true;
+            bSeen = sight.canWitnessSee( *listLawman[index], position );
         }
         setSeenByLaw( regionID, bSeen );
     }

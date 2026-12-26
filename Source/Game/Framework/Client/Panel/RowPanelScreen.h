@@ -1,7 +1,7 @@
 /**
  * @file RowPanelScreen.h
  * @brief 줄 목록으로 고치는 화면입니다(스킬 트리 · 매크로 편집). 줄은 연 쪽이 만들고, 누른 줄의 번호를 연 쪽에 알립니다.
- * @details 문서가 갖출 위젯: 가상 목록 `Rows`(`ListViewWidget`)와 명령 `Close` 단추. 글을 받는 화면은 글 칸 `Input`(`TextInputWidget`)을 더한다.줄마다 게임 화면 클래스를 짓지 않으려는 공통 틀이다(언리얼의 `ListView` 행 위젯 재사용).
+ * @details 문서가 갖출 위젯: 가상 목록 `Rows`(`ListViewWidget`). 닫을 수 있는 화면은 명령 `Close` 단추를, 글을 받는 화면은 글 칸 `Input`(`TextInputWidget`)을 더한다. 줄마다 게임 화면 클래스를 짓지 않으려는 공통 틀이다(언리얼의 `ListView` 행 위젯 재사용).
  */
 #pragma once
 #include "Core/Base/Macros.h"

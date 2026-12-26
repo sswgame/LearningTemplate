@@ -15,18 +15,18 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 
-#if defined( SW_ENABLE_STL_CONTAINER )
-namespace sw
-{
-    /** @brief std::unordered_set 그 자체입니다(파일 머리말). */
-    template <typename Key, typename Hash = DefaultHash<Key>, typename KeyEqual = std::equal_to<>, typename Allocator = ContainerAllocator<Key>>
-    using unordered_set = std::unordered_set<Key, Hash, KeyEqual, Allocator>;
-} // namespace sw
-#else
+#if !defined( SW_ENABLE_STL_CONTAINER )
     #include "Core/Container/DenseHashTable.h"
+#endif
 
 namespace sw
 {
+#if defined( SW_ENABLE_STL_CONTAINER )
+    /** @brief std::unordered_set 그 자체입니다(파일 머리말). */
+    template <typename Key, typename Hash = DefaultHash<Key>, typename KeyEqual = std::equal_to<>, typename Allocator = ContainerAllocator<Key>>
+    using unordered_set = std::unordered_set<Key, Hash, KeyEqual, Allocator>;
+#else
+
     /** @brief 밀집 배열 기반 해시 집합입니다. erase 하면 이터레이터가 무효화될 수 있습니다(두 구성 같음). */
     template <typename Key, typename Hash = DefaultHash<Key>, typename KeyEqual = std::equal_to<>, typename Allocator = ContainerAllocator<Key>>
     class unordered_set : public internal::DenseHashTable<Key, internal::DenseHashSetNode<Key>, Hash, KeyEqual>
@@ -164,5 +164,5 @@ namespace sw
     struct is_bitwise_relocatable<unordered_set<Key, Hash, KeyEqual, Allocator>> : std::bool_constant<std::is_empty_v<Hash> && std::is_empty_v<KeyEqual>>
     {
     };
-} // namespace sw
 #endif
+} // namespace sw

@@ -13,7 +13,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Asset/ImportedAssetStore.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
@@ -24,6 +23,7 @@
 #include "Engine/Animation/Facial/FacialRig.h"
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
@@ -193,7 +193,7 @@ namespace sw::editor
             FacialRig    facialCheck;
             if ( facialCheck.loadFromDetachedText( facialText, facialPath.str() ) == false )
                 return false; // 읽기가 까닭을 남겼다
-            if ( ImportedAssetStore::writeResultText( facialPath, facialText ) == false )
+            if ( FileUtil::writeFile( facialPath, facialText ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "ModelImporter.FailedWriteFacialRig", "Failed to write facial rig %#", facialPath.c_str() );
                 return false;
@@ -207,7 +207,7 @@ namespace sw::editor
             RigAsset           springCheck;
             if ( springCheck.loadFromDetachedText( springText, rigPath.str() ) == false )
                 return false; // 읽기가 까닭을 남겼다
-            if ( ImportedAssetStore::writeResultText( rigPath, springText ) == false )
+            if ( FileUtil::writeFile( rigPath, springText ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "ModelImporter.FailedWriteSpringRig", "Failed to write spring rig %#", rigPath.c_str() );
                 return false;
@@ -236,19 +236,13 @@ namespace sw::editor
         using Internal = ModelImportVrmInternal;
         if ( result._listSection.empty() )
             return true;
-        const bool bSkinned       = result._bSkinned != SW_FALSE;
-        auto       getAssetPathOf = [&]( string_view extension )
-        { return assetPaths.toAssetID( ModelImportUtil::makeSidePath( sideFolder, stem, extension ) ); };
-        // 임포트가 쓰는 프리팹은 공유 머티리얼을 바로 가리킨다 — 같은 값의 구간이 머티리얼 객체 하나를 나눠 쓴다(인스턴스 값은 `MaterialInstance` 사본에 있어 섞이지 않는다).
-        bool bMissingMaterial = false;
-        auto getMaterialOf    = [&]( const ModelImportSection& section )
-        {
-            string shared    = ModelImportMaterial::findSharedMaterial( sideFolder, section._fileStem );
-            bMissingMaterial = bMissingMaterial || shared.empty();
-            return shared;
-        };
-        const string meshID       = assetPaths.toAssetID( meshPath );
-        const string skeletonPath = getAssetPathOf( Skeleton::kExtension );
+        const bool bSkinned    = result._bSkinned != SW_FALSE;
+        const auto toReference = [&assetPaths]( const AbsolutePath& outputPath )
+        { return AssetIndex::makeIndexedReferenceText( ModelImporter::recordOutputIdentity( assetPaths, outputPath ) ); };
+        const auto getSideReferenceOf = [&]( string_view extension )
+        { return toReference( ModelImportUtil::makeSidePath( sideFolder, stem, extension ) ); };
+        const auto getMaterialOf = [&]( const ModelImportSection& section )
+        { return toReference( ModelImportMaterial::makeSlotPath( sideFolder, section._fileStem ) ); }; // 구간 머티리얼은 앞에서 썼다(`writeMaterialSections`)
 
         // 문서 트리로 만들어 엔진 XML 서식으로 저장한다(이스케이프는 문서가 한다) — 저장소의 엔진 형식 파일은 바이트 그대로 왕복해야 한다(XMLAssetMerge).
         // 컴포넌트는 살아 있는 객체로 짓지 않는다: 세터(`setMeshID` · `setRigPath` · `setFacialRigPath`)가 방금 쓴 곁 에셋을 바로 읽어, 임포트가 끝나기 전에 읽기 오류를 남긴다.
@@ -269,11 +263,11 @@ namespace sw::editor
         const string              mainRef  = ComponentStableKey::formatKey( 1 ); // 주 컴포넌트는 목록의 첫 원소다(`appendComponent` 의 지역 id)
         const ModelImportSection& first    = result._listSection.front();
         const XMLNode             mainMesh = Internal::appendComponent( listComponent, mainType );
-        Internal::setProperty( mainMesh, mainType, "_meshID", string_view{ meshID } );
+        Internal::setProperty( mainMesh, mainType, "_meshID", string_view{ toReference( meshPath ) } );
         Internal::setProperty( mainMesh, mainType, "_materialPath", string_view{ getMaterialOf( first ) } );
         Internal::setProperty( mainMesh, mainType, "_sectionName", string_view{ first._sectionName } );
         if ( bSkinned )
-            Internal::setProperty( mainMesh, mainType, "_skeletonPath", string_view{ skeletonPath } );
+            Internal::setProperty( mainMesh, mainType, "_skeletonPath", string_view{ toReference( ModelImporter::makeImportedSkeletonPath( sideFolder, stem ) ) } );
         const TypeInfo& sectionType = *MeshSectionComponent::StaticType();
         for ( size_t index = 1; index < result._listSection.size(); ++index )
         {
@@ -286,21 +280,16 @@ namespace sw::editor
         if ( writesFacialRig( result ) )
         {
             const TypeInfo& facialType = *FacialAnimationComponent::StaticType();
-            Internal::setProperty( Internal::appendComponent( listComponent, facialType ), facialType, "_facialRigPath", string_view{ getAssetPathOf( FacialRig::kExtension ) } );
+            Internal::setProperty( Internal::appendComponent( listComponent, facialType ), facialType, "_facialRigPath", string_view{ getSideReferenceOf( FacialRig::kExtension ) } );
         }
         if ( writesSpringRig( result ) )
         {
             const TypeInfo& modifierType = *PoseModifierComponent::StaticType();
-            Internal::setProperty( Internal::appendComponent( listComponent, modifierType ), modifierType, "_rigPath", string_view{ getAssetPathOf( RigAsset::kExtension ) } );
+            Internal::setProperty( Internal::appendComponent( listComponent, modifierType ), modifierType, "_rigPath", string_view{ getSideReferenceOf( RigAsset::kExtension ) } );
         }
 
-        if ( bMissingMaterial )
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.SectionMaterialMissing", "Section prefab of '%#': a section material was not written", meshPath.str() );
-            return false;
-        }
         const AbsolutePath prefabPath = ModelImportUtil::makeSidePath( sideFolder, stem, ".prefab.xml" );
-        const bool         bWritten   = ImportedAssetStore::writeResultText( prefabPath, prefabDocument.saveToString() );
+        const bool         bWritten   = FileUtil::writeFile( prefabPath, prefabDocument.saveToString() ).has_value();
         if ( bWritten == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.FailedWriteCharacterPrefab", "Failed to write section prefab %#", prefabPath.c_str() );

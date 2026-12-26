@@ -249,6 +249,17 @@ SW_TEST_CASE( LayoutSerializerTest, DescriptorCodecRefusesOutOfBoundValuesOnWrit
     }
 }
 
+/** @brief [LayoutSerializerTest] 양자화 칸 수가 float32 로 2^32 가 되는 범위는 거절하고, 그 아래 가장 큰 칸 수는 쓴다 */
+SW_TEST_CASE( LayoutSerializerTest, QuantizedRangeRefusesIndexCountThatRoundsPastUint32 )
+{
+    // 실제 폭 4294967240 은 2^32 보다 작지만 float32 뺄셈은 2^32 가 된다
+    BitWriter refusedWriter;
+    SW_EXPECT_FALSE( LayoutFieldCodec::writeQuantizedFloat32( refusedWriter, 0.0f, -200.0f, 4294967040.0f, 1.0f ) );
+
+    BitWriter writer;
+    SW_EXPECT_TRUE( LayoutFieldCodec::writeQuantizedFloat32( writer, 4294967040.0f, 0.0f, 4294967040.0f, 1.0f ) );
+}
+
 /** @brief [LayoutSerializerTest] `EnumArray<E, int32>` 칸은 원소 수가 같은 `array<int32, N>` 과 같은 본문 바이트를 쓰고, 읽으면 열거자 칸마다 같은 값이다 */
 SW_TEST_CASE( LayoutSerializerTest, EnumArrayMatchesStaticArrayBytes )
 {

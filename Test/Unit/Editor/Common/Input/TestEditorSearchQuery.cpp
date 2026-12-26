@@ -73,7 +73,7 @@ SW_TEST_CASE( EditorSearchQueryTest, TypeFacetNarrowsAssets )
     listEntry[0]._category = "Data";
     listEntry[0]._title    = "cheer_pair.pairedanim.xml";
     listEntry[1]._category = "AnimationClip";
-    listEntry[1]._title    = "cheer_38d0c41c7cc28857.animclip";
+    listEntry[1]._title    = "cheer_loud.animclip";
     vector<EditorSearchItem> listItem;
     EditorSearchItem::appendAssets( listEntry, listItem );
 
@@ -82,7 +82,7 @@ SW_TEST_CASE( EditorSearchQueryTest, TypeFacetNarrowsAssets )
     SW_EXPECT_EQUAL( size_t{ 2 }, listFound.size() );
     EditorSearchItem::filter( { &listItem }, "cheer_ type:AnimationClip", listFound );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listFound.size() );
-    SW_EXPECT_EQUAL( string( "cheer_38d0c41c7cc28857.animclip" ), listFound[0]->_title );
+    SW_EXPECT_EQUAL( string( "cheer_loud.animclip" ), listFound[0]->_title );
 }
 
 SW_TEST_FILE_END()

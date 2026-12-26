@@ -135,7 +135,7 @@ namespace sw
         { return make_unique<AndroidWindow>(); },
             []() -> unique_ptr<ISplashBackend>
         { return nullptr; } }; // 스플래시는 액티비티 테마(windowSplashScreen)가 그린다
-        const WindowPlatform::Registrar s_androidWindowRegistrar{ &s_androidWindowFactory };
+        const WindowPlatform::AutoRegister s_androidWindowAutoRegister{ &s_androidWindowFactory };
     } // namespace
 
     AndroidWindow::AndroidWindow()

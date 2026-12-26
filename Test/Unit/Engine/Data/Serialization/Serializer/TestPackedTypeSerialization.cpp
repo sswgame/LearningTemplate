@@ -8,9 +8,11 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskArgs.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
 #include <limits>
@@ -281,7 +283,7 @@ SW_TEST_CASE( PackedValueSerializationTest, ArgumentConversionReadsAndWritesPack
     TaskValue converted;
 
     // 같은 이름 - 압축 타입의 이름은 표의 정규 이름이다.
-    SW_EXPECT_TRUE( getReflectTypeName<unorm8x4>() == hashed_string( "unorm8x4" ) );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getReflectTypeName<unorm8x4>() == hashed_string( "unorm8x4" ) );
     SW_EXPECT_TRUE( ReflectBuiltinOf<OctahedralNormal>::kIndex == ReflectBuiltinIndex::kOctahedralNormal );
 
     // 글 -> half (숫자 글)
@@ -375,7 +377,7 @@ SW_TEST_CASE( PackedValueSerializationTest, FloatArgumentConversionRejectsNonFin
 SW_TEST_CASE( PackedValueSerializationTest, BuiltinClassFollowsTheTable )
 {
     const auto getClassOf = []( const utf8* pName )
-    { return ReflectBuiltinInfo::getBuiltinKind( ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ) ) ); };
+    { return ReflectBuiltinInfo::getBuiltinKind( ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ), engine::getSubsystem<TypeRegistry>() ) ); };
     for ( const utf8* pName : { "int8", "uint64", "float32", "float64", "half", "unorm8", "unorm16", "snorm8", "snorm16" } )
     {
         SW_EXPECT_TRUE_MSG( getClassOf( pName ) == ReflectBuiltinKind::Number, pName );
@@ -399,7 +401,7 @@ SW_TEST_CASE( PackedValueSerializationTest, ReadNumberFollowsTheBuiltinTable )
 {
     const auto getIndexOf = []( const utf8* pName )
     {
-        const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ) );
+        const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ), engine::getSubsystem<TypeRegistry>() );
         SW_ASSERT( builtinIndex != ReflectBuiltinIndex::kNone );
         return builtinIndex;
     };
@@ -456,7 +458,7 @@ SW_TEST_CASE( PackedValueSerializationTest, WriteNumberRoundsAndRejectsWhatTheTy
 {
     const auto getIndexOf = []( const utf8* pName )
     {
-        const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ) );
+        const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ), engine::getSubsystem<TypeRegistry>() );
         SW_ASSERT( builtinIndex != ReflectBuiltinIndex::kNone );
         return builtinIndex;
     };
@@ -524,7 +526,7 @@ SW_TEST_CASE( PackedValueSerializationTest, RadiansIsDegreesOutsideAndRadiansIns
     SW_EXPECT_TRUE( ( *pEulerReader )( &euler, "0 -90 2.5" ) ); // 손으로 쓰는 파일은 공백으로도 가른다
     SW_EXPECT_TRUE( euler == EulerAngles::fromDegrees( float3{ 0.0f, -90.0f, 2.5f } ) );
 
-    const ReflectBuiltinIndex index = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( "Radians" ) );
+    const ReflectBuiltinIndex index = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( "Radians" ), engine::getSubsystem<TypeRegistry>() );
     SW_REQUIRE_TRUE( index != ReflectBuiltinIndex::kNone );
     SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinKind( index ) == ReflectBuiltinKind::Number );
     const Radians right = Radians::fromDegrees( 90.0f );

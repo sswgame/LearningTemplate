@@ -15,7 +15,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
@@ -125,7 +125,7 @@ namespace sw
             const ShaderCookRequest&                 request  = listRequest[index];
             const string                             fileName = computeBinaryFileName( ShaderSourceID{ request._shaderPath }.getStemLower(), request._stage, request._entryPoint, request._permutationHash, string_view{} );
             StringBuilder<constant::buffer::kMax256> keyBuilder;
-            keyBuilder.append( PathText::normalizePath( request._shaderPath ).view() ).append( '\n' ).append( fileName );
+            keyBuilder.append( PathUtil::normalizePath( request._shaderPath ).view() ).append( '\n' ).append( fileName );
             string         key           = keyBuilder.toString();
             vector<string> listCanonical = makeCanonicalDefines( request._listPermutation );
             const auto     foundIt       = mapClaim.find( key );

@@ -62,7 +62,7 @@ SW_TEST_CASE( ModuleBuildIDTest, ExecutableHasASymbolKey )
     SW_EXPECT_TRUE_MSG( StringUtil::endsWith( executable._debugFile, ".pdb", TextCase::IgnoreCase ), executable._debugFile );
         #if defined( SW_RELEASE )
     // Release 는 PDB 이름만 적는다(/PDBALTPATH:%_PDB%) — 빌드 기계의 경로가 배포물에 새지 않는다.
-    SW_EXPECT_TRUE_MSG( PathText::getFileNamePart( executable._debugFile ) == executable._debugFile, executable._debugFile );
+    SW_EXPECT_TRUE_MSG( PathUtil::getFileNamePart( executable._debugFile ) == executable._debugFile, executable._debugFile );
         #endif
     #endif
 }
@@ -77,14 +77,14 @@ SW_TEST_CASE( ModuleBuildIDTest, ExecutableIsTheHostCodeImage )
 {
     constexpr string_view kExecutableSuffix = ".exe";
     const string          executablePath    = FileUtil::getExecutablePath().str();
-    const string_view     executableName    = PathText::getFileNamePart( executablePath );
+    const string_view     executableName    = PathUtil::getFileNamePart( executablePath );
     SW_REQUIRE_TRUE_MSG( StringUtil::endsWith( executableName, kExecutableSuffix, TextCase::IgnoreCase ), executablePath );
     const DynamicLibraryView executable = DynamicLibraryView::findLoadedAndPin( executableName ); // 실행 파일은 프로세스 끝까지 있어 고정해도 바뀌는 것이 없다
     SW_REQUIRE_TRUE_MSG( executable.findSymbol( HostEntry::kCodeImageSymbolName ) != nullptr, "the host executable is a bootstrap that exports its code image handle" );
 
     const ModuleBuildID host = ModuleBuildID::find( nullptr );
     SW_REQUIRE_TRUE( host.isValid() );
-    SW_EXPECT_FALSE_MSG( PathText::isSameDiskPath( host._modulePath, executablePath ), host._modulePath );
+    SW_EXPECT_FALSE_MSG( PathUtil::isSameDiskPath( host._modulePath, executablePath ), host._modulePath );
     StringBuilder<constant::buffer::kMax256> expectedName;
     expectedName.appendFormat( "%#Main.dll", executableName.substr( 0, executableName.size() - kExecutableSuffix.size() ) );
     SW_EXPECT_TRUE_MSG( StringUtil::endsWith( host._modulePath, expectedName.view(), TextCase::IgnoreCase ), host._modulePath );
@@ -102,7 +102,7 @@ SW_TEST_CASE( ModuleBuildIDTest, AddressesInsideOneModuleShareItsKey )
     SW_REQUIRE_TRUE( self.isValid() );
     SW_EXPECT_TRUE_MSG( isModuleBuildIDHex( self._id ), self._id );
     SW_EXPECT_EQUAL( self._id, other._id );
-    SW_EXPECT_TRUE( PathText::isSameDiskPath( self._modulePath, other._modulePath ) );
+    SW_EXPECT_TRUE( PathUtil::isSameDiskPath( self._modulePath, other._modulePath ) );
 }
 
 /**
@@ -121,11 +121,11 @@ SW_TEST_CASE( ModuleBuildIDTest, AddressInsideAnotherModuleNamesThatModule )
     // 가로채므로, 그 주소는 libc 가 아니라 실행 파일 안이다.
     const ModuleBuildID system = ModuleBuildID::find( reinterpret_cast<const void*>( &gnu_get_libc_version ) );
     SW_EXPECT_FALSE( system._modulePath.empty() );
-    SW_EXPECT_FALSE( PathText::isSameDiskPath( system._modulePath, executable._modulePath ) );
+    SW_EXPECT_FALSE( PathUtil::isSameDiskPath( system._modulePath, executable._modulePath ) );
     #elif defined( SW_PLATFORM_ANDROID )
     const ModuleBuildID system = ModuleBuildID::find( reinterpret_cast<const void*>( &__android_log_print ) );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( system._modulePath, "liblog", TextCase::IgnoreCase ), system._modulePath );
-    SW_EXPECT_FALSE( PathText::isSameDiskPath( system._modulePath, executable._modulePath ) );
+    SW_EXPECT_FALSE( PathUtil::isSameDiskPath( system._modulePath, executable._modulePath ) );
     #else
         #error "Unsupported platform"
     #endif

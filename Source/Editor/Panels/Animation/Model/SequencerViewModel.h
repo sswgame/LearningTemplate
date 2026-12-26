@@ -20,6 +20,11 @@
 
 #include "Foundation/Object/GameObjectHandle.h"
 
+namespace sw
+{
+    class SequencePlayerComponent;
+} // namespace sw
+
 // 시퀀서 타임라인의 클립 배치(시작 · 끝 · 종류 · 개수)를 떠 두고 바뀌었는지 봅니다. ImGui 를 모릅니다(EditorTest 가 테스트합니다).
 namespace sw::editor
 {
@@ -36,15 +41,7 @@ namespace sw::editor
         /** @brief 떠 둔 배치와 지금 항목들의 개수 · 시작 · 끝 · 종류 가운데 하나라도 다르면 true 입니다. */
         static bool hasTimingChanged( const vector<SequenceClipTiming>& listTimingBefore, const vector<SequenceTrackItem>& listItem );
     };
-} // namespace sw::editor
 
-namespace sw
-{
-    class SequencePlayerComponent;
-} // namespace sw
-
-namespace sw::editor
-{
     class AssetWriter;
 
     /** @brief 시퀀서 창이 한 프레임 그릴 씬 쪽 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */

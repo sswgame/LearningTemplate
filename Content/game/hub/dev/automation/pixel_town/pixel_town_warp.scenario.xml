@@ -20,12 +20,14 @@
 	<Tap slot="Key.E" hold="1"/>
 	<WaitUntil watch="Dialogue.State" target="Guide" is="WaitingForChoice" timeoutFrames="30"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:d7e61971f0de455cb16e48d7216dd360" timeoutFrames="30"/>
+	<WaitUntil watch="UI.FocusedWidget" is="(unnamed)" timeoutFrames="10"/> <!-- 아무 키도 누르지 않아도 첫 줄에 포커스가 선다(줄 위젯은 이름이 없다) -->
 	<Expect watch="Overworld.Talking" equals="1"/>
 	<Tap slot="Key.D" hold="2"/>
 	<AdvanceSimulation frames="19"/> <!-- 한 칸 걸음 길이 동안 걷지 않는다(일어나지 않음 — 시간이 내용) -->
 	<Expect watch="Overworld.HeroTileX" equals="1"/>
 	<Expect watch="Dialogue.State" target="Guide" is="WaitingForChoice"/>
-	<DevCommand line="exec Guide pickChoice 1"/>
+	<Tap slot="Key.Down" hold="1"/> <!-- 둘째 줄 -->
+	<Tap slot="Key.Enter" hold="1"/>
 	<WaitUntil watch="Dialogue.Node" target="Guide" equals="4" timeoutFrames="10"/> <!-- 둘째 줄의 대사 -->
 	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
 	<Expect watch="Dialogue.Choices" target="Guide" equals="1"/>

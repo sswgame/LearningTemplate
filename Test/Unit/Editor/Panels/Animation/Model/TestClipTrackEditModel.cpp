@@ -276,7 +276,7 @@ SW_TEST_CASE( ClipTrackEditModelTest, NearbyKeyTimesSurviveTheSave )
 {
     const AbsolutePath sourcePath   = makeSourcePath( "ClipTrackEditModelNearby" );
     const AbsolutePath clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( clipDataPath, string_view{ R"({ "clips": { "run": { "curves": { "foot": [ [ 0.5000001, 0 ], [ 0.5000002, 1 ] ] } } } })" } ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( clipDataPath, string_view{ R"({ "clips": { "run": { "curves": { "foot": { "keys": [ { "time": 0.5000001, "value": 0 }, { "time": 0.5000002, "value": 1 } ] } } } } })" } ).has_value() );
 
     AssetWriter        writer{ AssetWriteBaseline::Captured };
     CommandStack       stack{ kTestLimit };

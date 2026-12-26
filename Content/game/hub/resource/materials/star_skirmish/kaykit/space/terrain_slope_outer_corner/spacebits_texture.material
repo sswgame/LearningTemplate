@@ -1,1 +1,8 @@
-<MaterialDef formatVersion="0" name="spacebits_texture" _base="game/materials/imported/d9c00382393acb32.material" />
+<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7" formatVersion="0" name="spacebits_texture">
+	<_properties>
+		<item defaultValue="0.6" name="_roughness" />
+		<item defaultValue="0" name="_metallic" />
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item assetPath="game/textures/star_skirmish/kaykit_space.dds" name="_albedoMap" />
+	</_properties>
+</MaterialDef>

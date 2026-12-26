@@ -55,14 +55,14 @@ namespace
             toDeep.appendFormat( "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,-1\" _worldName=\"Deep\" _worldScene=\"%#\" _worldPosition=\"400,0,0\" _exitName=\"Exit\" "
                                  "_preloadDistance=\"10\" _openDistance=\"5\" _releaseDistance=\"15\" />",
                                  test::ScopedScratchDomain::makeID( "deep.scene.xml" ).str() );
-            const string deep  = test::makeGameObjectsXML(
+            const string deep  = test::SceneXMLTestUtil::makeGameObjectsXML(
                 "Deep", { makeObject( "1", "Exit", "<SceneComponent _localID=\"1\" />" ),
                           makeObject( "2", "Back", "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,1\" _worldName=\"Annex\" _exitName=\"Exit\" />" ) } );
-            const string middle = test::makeGameObjectsXML(
+            const string middle = test::SceneXMLTestUtil::makeGameObjectsXML(
                 "Annex", { makeObject( "1", "Exit", "<SceneComponent _localID=\"1\" />" ),
                            makeObject( "2", "Back", "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,1\" _exitName=\"Home\" />" ),
                            makeObject( "3", "ToDeep", toDeep.view() ), makeObject( "4", "Sun", environment, "false" ) } );
-            const string host  = test::makeGameObjectsXML(
+            const string host  = test::SceneXMLTestUtil::makeGameObjectsXML(
                 "Host", { makeObject( "1", "Door", door.view() ),
                           makeObject( "2", "Viewer", "<SceneComponent _localID=\"1\" _localPosition=\"100,0,0\" /><SignificanceSourceComponent _localID=\"2\" />" ),
                           makeObject( "3", "Home", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,3\" />" ), makeObject( "4", "Sun", environment ),
@@ -80,11 +80,11 @@ namespace
             door.appendFormat( "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,0\" _transition=\"%#\" _worldName=\"Annex\" _worldScene=\"%#\" _worldPosition=\"200,0,0\" "
                                "_exitName=\"Exit\" _preloadDistance=\"10\" _openDistance=\"5\" _releaseDistance=\"15\" />",
                                pTransition, test::ScopedScratchDomain::makeID( pWorldScene ).str() );
-            const string otherScene = test::makeGameObjectsXML(
+            const string otherScene = test::SceneXMLTestUtil::makeGameObjectsXML(
                 "Annex", { makeObject( "1", "Exit", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,0\" />" ),
                            makeObject( "2", "Back", "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,1\" _exitName=\"Home\" />" ),
                            makeObject( "3", "Crate", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,2\" /><SignificanceComponent _localID=\"2\" _tag=\"Crate\" />" ) } );
-            const string host = test::makeGameObjectsXML(
+            const string host = test::SceneXMLTestUtil::makeGameObjectsXML(
                 "Host", { makeObject( "1", "Door", door.view() ),
                           makeObject( "2", "Viewer", "<SceneComponent _localID=\"1\" _localPosition=\"100,0,0\" /><SignificanceSourceComponent _localID=\"2\" />" ),
                           makeObject( "3", "Home", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,3\" />" ) } );
@@ -260,8 +260,8 @@ SW_TEST_CASE( SceneLinkSubsystemTest, EnvironmentFollowsViewerWithoutLinks )
     const test::ScopedScratchDomain          domain;
     const test::ScopedDeterministicRunPolicy finishJobs{ true };
     const string                             environment = "<SceneComponent _localID=\"1\" /><SubLevelEnvironmentComponent _localID=\"2\" />";
-    const string                             arena       = test::makeGameObjectsXML( "Arena", { Util::makeObject( "1", "Sun", environment, "false" ) } );
-    const string                             host        = test::makeGameObjectsXML(
+    const string                             arena       = test::SceneXMLTestUtil::makeGameObjectsXML( "Arena", { Util::makeObject( "1", "Sun", environment, "false" ) } );
+    const string                             host        = test::SceneXMLTestUtil::makeGameObjectsXML(
         "Host", { Util::makeObject( "1", "Viewer", "<SceneComponent _localID=\"1\" /><SignificanceSourceComponent _localID=\"2\" />" ), Util::makeObject( "2", "Sun", environment ) } );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "arena.scene.xml" ), arena ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "host.scene.xml" ), host ).has_value() );

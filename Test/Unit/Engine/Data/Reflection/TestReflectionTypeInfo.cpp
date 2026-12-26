@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Math/VectorMath.h"
@@ -882,8 +882,8 @@ SW_TEST_CASE( ReflectionMetadataTest, EnumeratorMetadataQuery )
     const sw::string* pIcon = first.findCustomMeta( sw::hashed_string( "Icon" ) );
     SW_REQUIRE_NOT_NULL( pIcon );
     SW_EXPECT_TRUE( *pIcon == "One" );
-    // 값으로 찾는 길(`getEnumeratorEditorMetadata`)이 이름으로 찾는 것과 같은 칸을 준다. 음성 대조: 생성기가 두 키를 줄로 내지 않으면 빈 칸이라 진다.
-    const sw::EnumeratorEditorMetadata& byValue = sw::getEnumeratorEditorMetadata( sw::TestMetaEnum::First );
+    // 값으로 찾는 길(`EnumNameCache::getEnumeratorEditorMetadata`)이 이름으로 찾는 것과 같은 칸을 준다. 음성 대조: 생성기가 두 키를 줄로 내지 않으면 빈 칸이라 진다.
+    const sw::EnumeratorEditorMetadata& byValue = sw::EnumNameCache::getEnumeratorEditorMetadata( sw::TestMetaEnum::First );
     SW_EXPECT_TRUE( &byValue == &first );
     SW_EXPECT_TRUE( first._color == sw::hashed_string( "Signal.Error" ) );
     SW_EXPECT_TRUE( first._unit == "B/s" );
@@ -1449,15 +1449,15 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeLookupCacheDropsAnswerWhenARegistr
     SW_REQUIRE_NOT_NULL( pFound );
 
     const sw::TypeInfo* pCached = nullptr;
-    SW_EXPECT_TRUE( cache._slot.tryGet( sw::getTypeTableGeneration(), pCached ) );
+    SW_EXPECT_TRUE( cache._slot.tryGet( sw::TypeTableGeneration::getCurrent(), pCached ) );
     SW_EXPECT_TRUE( pCached == pFound );
-    SW_EXPECT_EQUAL( sw::TypeRegistry::getGeneration(), sw::getTypeTableGeneration() );
+    SW_EXPECT_EQUAL( sw::TypeRegistry::getGeneration(), sw::TypeTableGeneration::getCurrent() );
 
     {
         const sw::TypeRegistry discardedRegistry;
     }
     pCached = nullptr;
-    SW_EXPECT_FALSE( cache._slot.tryGet( sw::getTypeTableGeneration(), pCached ) );
+    SW_EXPECT_FALSE( cache._slot.tryGet( sw::TypeTableGeneration::getCurrent(), pCached ) );
     // 엔진의 레지스트리는 그대로 살아 있으므로 다시 찾으면 같은 객체다.
     SW_EXPECT_TRUE( cache.find( fqn ) == pFound );
 }
@@ -1476,7 +1476,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeCacheSlotNeverPairsAGenerationWith
 
     sw::EnumInfo                    arrInfo[kGenerationCount];
     sw::TypeCacheSlot<sw::EnumInfo> slot;
-    std::atomic<uint32>             mismatchCount{ 0 };
+    sw::atomic<uint32>             mismatchCount{ 0 };
 
     // 처음 상태는 비어 있다(첫 조회가 찾는다).
     const sw::EnumInfo* pInitial = &arrInfo[1];
@@ -1643,20 +1643,21 @@ SW_TEST_CASE( ReflectionTypeInfoTest, EveryBitFieldLiesBetweenItsNeighbours )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredRangeNeedsARangeReadableType )
 {
+    const sw::TypeRegistry& registry   = sw::engine::getSubsystem<sw::TypeRegistry>();
     const auto makeRanged = []( const utf8* pTypeName, const bool bRanged )
     {
         sw::PropertyInfo prop( sw::hashed_string( "_value" ), sw::hashed_string( pTypeName ), 0 );
         prop._metadata.edit()._flags = bRanged ? sw::PropertyMetadataFlag::kHasMinRange : 0u;
         return prop;
     };
-    SW_EXPECT_TRUE( makeRanged( "UnixMilliseconds", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_TRUE( makeRanged( "MonotonicMilliseconds", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_TRUE( makeRanged( "float3", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_TRUE( makeRanged( "int32", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_FALSE( makeRanged( "hashed_string", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_FALSE( makeRanged( "EulerAngles", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_FALSE( makeRanged( "IDAllocator", true ).isDeclaredRangeReadable() );
-    SW_EXPECT_TRUE( makeRanged( "hashed_string", false ).isDeclaredRangeReadable() );
+    SW_EXPECT_TRUE( makeRanged( "UnixMilliseconds", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_TRUE( makeRanged( "MonotonicMilliseconds", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_TRUE( makeRanged( "float3", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_TRUE( makeRanged( "int32", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_FALSE( makeRanged( "hashed_string", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_FALSE( makeRanged( "EulerAngles", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_FALSE( makeRanged( "IDAllocator", true ).isDeclaredRangeReadable( registry ) );
+    SW_EXPECT_TRUE( makeRanged( "hashed_string", false ).isDeclaredRangeReadable( registry ) );
 
     const sw::PropertyInfo time = makeRanged( "UnixMilliseconds", true );
     SW_EXPECT_EQUAL( uint32( 1 ), uint32( time.getRangeComponentCount( sw::ReflectBuiltinOf<sw::UnixMilliseconds>::kIndex ) ) );
@@ -1690,7 +1691,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RangedAliasPropertyRegistersWithoutRel
 
     const sw::TypeInfo* pRegistered = registry.findType( sw::hashed_string( "swtest::RangedAlias" ) );
     SW_REQUIRE_NOT_NULL( pRegistered );
-    SW_EXPECT_TRUE( pRegistered->_listProperty.front().isDeclaredRangeReadable() );
+    SW_EXPECT_TRUE( pRegistered->_listProperty.front().isDeclaredRangeReadable( registry ) );
     registry.unregisterTypesByModule( "TestRangedAlias" );
 }
 
@@ -1700,17 +1701,18 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RangedAliasPropertyRegistersWithoutRel
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredMaxCountNeedsACountableType )
 {
+    const sw::TypeRegistry& registry    = sw::engine::getSubsystem<sw::TypeRegistry>();
     const auto makeCounted = []( const utf8* pTypeName, const uint32 maxCount )
     {
         sw::PropertyInfo prop( sw::hashed_string( "_value" ), sw::hashed_string( pTypeName ), 0 );
         prop._metadata.edit()._maxCount = maxCount;
         return prop;
     };
-    SW_EXPECT_TRUE( makeCounted( "string", 4 ).isDeclaredMaxCountReadable() );
-    SW_EXPECT_TRUE( makeCounted( "DynamicBitset", 4 ).isDeclaredMaxCountReadable() );
-    SW_EXPECT_FALSE( makeCounted( "int32", 4 ).isDeclaredMaxCountReadable() );
-    SW_EXPECT_FALSE( makeCounted( "hashed_string", 4 ).isDeclaredMaxCountReadable() );
-    SW_EXPECT_TRUE( makeCounted( "int32", 0 ).isDeclaredMaxCountReadable() );
+    SW_EXPECT_TRUE( makeCounted( "string", 4 ).isDeclaredMaxCountReadable( registry ) );
+    SW_EXPECT_TRUE( makeCounted( "DynamicBitset", 4 ).isDeclaredMaxCountReadable( registry ) );
+    SW_EXPECT_FALSE( makeCounted( "int32", 4 ).isDeclaredMaxCountReadable( registry ) );
+    SW_EXPECT_FALSE( makeCounted( "hashed_string", 4 ).isDeclaredMaxCountReadable( registry ) );
+    SW_EXPECT_TRUE( makeCounted( "int32", 0 ).isDeclaredMaxCountReadable( registry ) );
 
     const sw::string text( "abcde" );
     size_t           length = 0;

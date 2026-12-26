@@ -72,8 +72,7 @@ namespace sw
             {
                 utf8 arrBuffer[constant::buffer::kMax1024]{};
                 formatTruncated( arrBuffer, static_cast<uint32>( sizeof( arrBuffer ) ), pFormat, std::forward<Args>( args )... );
-                (void)std::fputs( arrBuffer, stderr );
-                (void)std::fputc( '\n', stderr );
+                internal::LowLevelReportUtil::writeStandardError( "%s\n", arrBuffer );
             }
 
             /** @brief @p counter 를 @p value 까지 올립니다(더 크면 그대로). 새 최고치가 아니면 읽기 한 번으로 끝난다. */
@@ -92,8 +91,7 @@ namespace sw
              * @brief 이 스레드가 프로파일러 안(해시 맵 · 창 표를 고치는 중)이라는 표시입니다. 그 사이의 할당은 세지 않는다(재귀 방지).
              * @details `ScopedRollback` 으로 세워 나갈 때 들어올 때의 값을 되돌린다. false 로 덮으면 겹친 범위의 안쪽이 끝날 때 바깥 범위의 표시가 지워진다.
              */
-            static inline thread_local bool       t_bIsInsideProfiler = false;
-            static inline atomic<MemoryProfiler*> s_activeProfiler{ nullptr };
+            static inline thread_local bool t_bIsInsideProfiler = false;
 
             /** @brief 다음 스레드에 줄 슬롯 차례입니다. 슬롯 수로 접어 쓰므로 넘쳐도 된다. */
             static inline atomic<uint32> s_nextThreadShard{ 0 };
@@ -105,7 +103,7 @@ namespace sw
              * @details 스레드가 처음 물을 때 프로세스 전체 차례로 하나 받고, 그 스레드가 사는 동안 바꾸지 않습니다. 먼저 물은 스레드부터 슬롯을 따로
              *          가지므로 워커 풀처럼 한꺼번에 만든 스레드는 서로 겹치지 않습니다.
              */
-            static uint32 getThreadShardIndex()
+            static uint32 getCurrentShardIndex()
             {
                 if ( t_threadShard == constant::invalid_index::kUint32 )
                     t_threadShard = s_nextThreadShard.fetch_add( 1, std::memory_order_relaxed ) & kMemoryProfilerShardMask;
@@ -121,6 +119,8 @@ namespace sw
 
             /** @brief 기준선 창의 기록 수준 질의입니다(`registerLeakBaselineDetailQuery`). 없으면 `TagTotals` 다. */
             static inline ObserverSlot<LeakBaselineDetailQuerySignature> s_leakBaselineDetailQuery{};
+            /** @brief 종료 보고의 합계를 받는 칸입니다(`registerShutdownLeakReceiver`). */
+            static inline ObserverSlot<optional<uint64>> s_shutdownLeakReceiver{};
 
             /** @brief 이 스레드에만 있는 변수입니다. 그 주소가 살아 있는 스레드 사이에서 겹치지 않아 스레드 식별 값으로 쓴다. */
             static inline thread_local uint8 t_threadMarker = 0;
@@ -215,12 +215,6 @@ namespace sw
 #endif
     }
 
-    uint64 MemoryProfiler::getHeapBytes()
-    {
-        const MemoryProfiler* const pActive = findActive();
-        return pActive != nullptr ? pActive->getLiveAllocatedBytes() : getPlatformHeapBytes();
-    }
-
     bool MemoryProfiler::getPlatformHeapTotals( uint64& outTotalBytes, uint64& outRequestCount )
     {
         outTotalBytes   = 0;
@@ -263,16 +257,15 @@ namespace sw
 #endif
     }
 
-    void MemoryProfiler::captureMemoryLeakBaseline()
+    void MemoryProfiler::captureMemoryLeakBaseline( MemoryProfiler* pProfiler )
     {
         // 긴 창이라 기본은 태그 합계다. 출처를 찾을 때만 개발 도구의 질의(`-gv_leakWindowFullStacks`)가 스택을 고른다 — 기준선을 여는 길(보통 기동 · 헤드리스 작업)이 모두 이 한 곳을 지난다.
         const LeakBaselineDetailQuery query  = MemoryProfilerInternal::s_leakBaselineDetailQuery.get();
         const LeakSpanDetail          detail = query != nullptr ? query() : LeakSpanDetail::TagTotals;
         // 태그별 기준선은 플랫폼 검사와 따로 잡는다 — 기동 뒤부터 종료까지 하나의 누수 창을 열어 두고,
         // 종료 끝에 어느 용도가 늘었는지(`MemoryLeakSpan::close` → `LeakSpanReport::print`) 본다.
-        MemoryProfiler* const pActive = findActive();
-        if ( pActive != nullptr )
-            pActive->_leakSpan.open( detail );
+        if ( pProfiler != nullptr )
+            pProfiler->_leakSpan.open( detail );
         // 이 뒤로 레지스트리가 저장소를 키우면 기준선 때 블록을 보관했다가, 그 뒤 오른 항목이 다 빠지면 그리로 돌아간다 — 키운 블록이 창에 남지 않는다.
         (void)RegistrationListBase::setStorageKeptOnGrowth( true );
 #if defined( SW_HAS_CRT_LEAK_CHECK )
@@ -287,6 +280,25 @@ namespace sw
     MemoryProfiler::LeakBaselineDetailQuerySubscription MemoryProfiler::registerLeakBaselineDetailQuery( LeakBaselineDetailQuery query )
     {
         return MemoryProfilerInternal::s_leakBaselineDetailQuery.bind( query );
+    }
+
+    MemoryProfiler::ShutdownLeakSubscription MemoryProfiler::registerShutdownLeakReceiver( optional<uint64>* pOutLeakedBytes )
+    {
+        return MemoryProfilerInternal::s_shutdownLeakReceiver.bind( pOutLeakedBytes );
+    }
+
+    void MemoryProfiler::reportShutdownLeaks()
+    {
+        // 기준선(열린 창)이 없으면 닫지 않고 빈 보고서를 찍어 "창이 없다" 는 오류 줄을 남긴다(CRT 보고와 같다).
+        const LeakSpanReport report = _leakSpan.isOpen() ? _leakSpan.close() : LeakSpanReport{};
+        (void)report.print( "shutdown" );
+        optional<uint64>* const pReceiver = MemoryProfilerInternal::s_shutdownLeakReceiver.get();
+        if ( pReceiver == nullptr )
+            return;
+        if ( report._bValid )
+            *pReceiver = report._totalBytes;
+        else
+            *pReceiver = nullopt;
     }
 
     int32 MemoryProfiler::reportMemoryLeaks( const utf8* pPhaseTag )
@@ -361,9 +373,6 @@ namespace sw
             return;
 
         CallStackCapture::initialize();
-
-        MemoryProfiler* pExpected{ nullptr };
-        MemoryProfilerInternal::s_activeProfiler.compare_exchange_strong( pExpected, this, std::memory_order_acq_rel, std::memory_order_relaxed );
         _trackerRegistration = Memory::registerAllocationTracker( this );
     }
 
@@ -374,16 +383,9 @@ namespace sw
 
         // 훅이 더 이상 이 인스턴스를 보지 않도록 먼저 등록을 해제한다.
         _trackerRegistration.reset();
-        MemoryProfiler* pExpected = this;
-        MemoryProfilerInternal::s_activeProfiler.compare_exchange_strong( pExpected, nullptr, std::memory_order_acq_rel, std::memory_order_relaxed );
 
         _bTrackingEnabled.store( false, std::memory_order_relaxed );
         CallStackCapture::shutdown();
-    }
-
-    MemoryProfiler* MemoryProfiler::findActive()
-    {
-        return MemoryProfilerInternal::s_activeProfiler.load( std::memory_order_acquire );
     }
 
     void MemoryProfiler::setTrackingEnabled( bool bEnabled )
@@ -407,7 +409,7 @@ namespace sw
         const uint32 tagSlot = MemoryProfilerInternal::toTagSlot( tag );
 
         // 지금 스레드 슬롯에만 더한다 — 다른 스레드와 캐시 라인을 다투지 않는다. 최고치는 합을 읽는 쪽이 올린다(`computeTagLive`).
-        MemoryTagShardCounter& counter = _shard.getShard( MemoryProfilerInternal::getThreadShardIndex() )._arrTag[tagSlot];
+        MemoryTagShardCounter& counter = _shard.getShard( MemoryProfilerInternal::getCurrentShardIndex() )._arrTag[tagSlot];
         counter._liveBytes.fetch_add( static_cast<int64>( size ), std::memory_order_relaxed );
         counter._liveCount.fetch_add( 1, std::memory_order_relaxed );
         counter._totalAllocatedBytes.fetch_add( size, std::memory_order_relaxed );
@@ -461,7 +463,7 @@ namespace sw
         const uint32 tagSlot = MemoryProfilerInternal::toTagSlot( tag );
 
         // 지금 스레드 칸에서 뺀다. 할당한 스레드의 칸과 달라 이 칸은 음수가 될 수 있지만 합은 맞다.
-        MemoryTagShardCounter& counter = _shard.getShard( MemoryProfilerInternal::getThreadShardIndex() )._arrTag[tagSlot];
+        MemoryTagShardCounter& counter = _shard.getShard( MemoryProfilerInternal::getCurrentShardIndex() )._arrTag[tagSlot];
         counter._totalFreedBytes.fetch_add( size, std::memory_order_relaxed );
         counter._liveBytes.fetch_sub( static_cast<int64>( size ), std::memory_order_relaxed );
         counter._liveCount.fetch_sub( 1, std::memory_order_relaxed );

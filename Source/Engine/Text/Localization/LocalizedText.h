@@ -70,17 +70,17 @@ namespace sw
         template <typename E>
         static string makeEnumKey( E value )
         {
-            return makeEnumKey( findEnumInfo<E>(), static_cast<int64>( value ) );
+            return makeEnumKey( EnumNameCache::findEnumInfo<E>(), static_cast<int64>( value ) );
         }
         template <typename E>
         static const utf8* findEnum( E value )
         {
-            return findEnum( findEnumInfo<E>(), static_cast<int64>( value ) );
+            return findEnum( EnumNameCache::findEnumInfo<E>(), static_cast<int64>( value ) );
         }
         template <typename E>
         static const utf8* findEnumTooltip( E value )
         {
-            return findEnumTooltip( findEnumInfo<E>(), static_cast<int64>( value ) );
+            return findEnumTooltip( EnumNameCache::findEnumInfo<E>(), static_cast<int64>( value ) );
         }
     };
 

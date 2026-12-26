@@ -33,7 +33,7 @@ namespace sw
         constexpr void advance()
         {
             if ( _ticks == std::numeric_limits<uint64>::max() )
-                internal::reportOutOfRange( "StepCount", "advance past the last uint64 step" );
+                internal::TimeCheckUtil::reportOutOfRange( "StepCount", "advance past the last uint64 step" );
             ++_ticks;
         }
 
@@ -49,7 +49,7 @@ namespace sw
         constexpr uint64 getStepsSince( StepCount earlier ) const
         {
             if ( earlier._ticks > _ticks )
-                internal::reportOutOfRange( "StepCount", "getStepsSince with a later step" );
+                internal::TimeCheckUtil::reportOutOfRange( "StepCount", "getStepsSince with a later step" );
             return _ticks - earlier._ticks;
         }
 

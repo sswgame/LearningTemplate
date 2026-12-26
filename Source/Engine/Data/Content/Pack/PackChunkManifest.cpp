@@ -3,7 +3,7 @@
 #include "Engine/Data/Content/Pack/PackChunkManifest.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
@@ -38,7 +38,7 @@ namespace sw
             {
                 for ( const PackChunkPackFile& pack : files._listPack )
                 {
-                    if ( PathText::isPlainFileName( pack._fileName ) == false ) // 팩은 목록과 같은 폴더의 파일이다
+                    if ( PathUtil::isPlainFileName( pack._fileName ) == false ) // 팩은 목록과 같은 폴더의 파일이다
                     {
                         SW_LOG_ERROR_ID( "PackChunkManifest.PackName", "Pack chunk manifest %#: chunk '%#' names pack '%#' - it must be a plain file name in the pack folder", sourceLabel, files._name, pack._fileName );
                         return false;
@@ -68,7 +68,7 @@ namespace sw
 
     string PackChunkManifest::makeDomainStem( string_view domain )
     {
-        string stem = PathText::trimTrailingSlashes( PathText::normalizePath( domain ).str() );
+        string stem = PathUtil::trimTrailingSlashes( PathUtil::normalizePath( domain ).str() );
         std::replace( stem.begin(), stem.end(), '/', '_' );
         return stem;
     }
@@ -156,7 +156,7 @@ namespace sw
 
     bool PackChunkManifest::addScene( PackSceneEntry entry, string_view sourceName )
     {
-        entry._sceneID      = PathText::normalizePath( entry._sceneID ).str();
+        entry._sceneID      = PathUtil::normalizePath( entry._sceneID ).str();
         const auto inserted = _uniqueScene.insert( std::move( entry ) );
         if ( inserted.second == false )
         {
@@ -218,7 +218,7 @@ namespace sw
 
     bool PackChunkManifest::appendScenePackFiles( string_view sceneID, vector<PackChunkPackFile>& outListPack ) const
     {
-        const string normalized = PathText::normalizePath( sceneID ).str();
+        const string normalized = PathUtil::normalizePath( sceneID ).str();
         const auto   sceneIter  = _uniqueScene.find( string_view{ normalized } );
         if ( sceneIter == _uniqueScene.end() )
             return true;

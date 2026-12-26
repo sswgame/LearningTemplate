@@ -14,8 +14,8 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/UniqueList.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -36,7 +36,7 @@
 #include "Dev/Tools/Module/ModuleLibrary.h"
 
 #include "Engine/Base/EngineSharedPCH.h"
-#include "Engine/System/Module/ModuleRegistrarHeads.h"
+#include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 
 namespace sw
 {
@@ -181,7 +181,7 @@ namespace sw
         DynamicLibraryView getModuleHandle( string_view moduleName ) const;
         /**
          * @brief 등록된 모듈 @p moduleName 의 타입을 그 라이브러리로 올립니다(`ModuleLibrary::registerTypes`). 이미 올랐으면 그대로다.
-         * @details 게임 호스트 루프가 인스턴스를 부수며 걷은(`unregisterModuleTypes`) 뒤 같은 이미지로 다시 세울 때 서브시스템 · 등록 줄까지 다시 붙는다.
+         * @details 게임 호스트 루프가 인스턴스를 부수며 걷은(`ModuleRegistrationUtil::unregisterModuleTypes`) 뒤 같은 이미지로 다시 세울 때 서브시스템 · 등록 줄까지 다시 붙는다.
          * @return 그 모듈의 라이브러리를 들고 있지 않으면 false 입니다.
          */
         [[nodiscard]] bool registerModuleTypes( string_view moduleName );
@@ -207,12 +207,12 @@ namespace sw
          */
         struct PreparedShadow
         {
-            ModuleLibrary                _library;       ///< 올려 대조만 한 이미지(`ModuleLibrary::open` — 타입은 커밋 때 올린다)
-            AbsolutePath                 _tempPath;      ///< 그 이미지의 섀도 복사본
-            string                       _libraryName;   ///< 그 이미지의 라이브러리 이름(`ShadowLibraryNameState::_loaded` 가 될 값)
-            FileStat                     _sourceStat{};  ///< 원본의 도장(크기 · 100 ns 쓰기 시각) — 커밋하면 "로드한 원본" 이 된다
-            engine::ModuleRegistrarHeads _previousHeads; ///< 로드 전 전역 머리(중단하면 되돌린다)
-            bool                         _bSwapped{ false };
+            ModuleLibrary                   _library;       ///< 올려 대조만 한 이미지(`ModuleLibrary::open` — 타입은 커밋 때 올린다)
+            AbsolutePath                    _tempPath;      ///< 그 이미지의 섀도 복사본
+            string                          _libraryName;   ///< 그 이미지의 라이브러리 이름(`ShadowLibraryNameState::_loaded` 가 될 값)
+            FileStat                        _sourceStat{};  ///< 원본의 도장(크기 · 100 ns 쓰기 시각) — 커밋하면 "로드한 원본" 이 된다
+            engine::ModuleAutoRegisterHeads _previousHeads; ///< 로드 전 전역 머리(중단하면 되돌린다)
+            bool                            _bSwapped{ false };
         };
 
         /** @brief 연쇄 리로드에서 준비를 마친 모듈 하나(기록과 로드해 둔 새 라이브러리)입니다. */

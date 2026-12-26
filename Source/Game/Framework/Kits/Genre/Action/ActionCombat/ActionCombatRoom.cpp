@@ -310,7 +310,7 @@ namespace sw
     {
         // 맞은 뒤 무적이 남은 적은 공격이 닿지 않는다(쿨다운이 무적보다 짧은 설정에서 연타가 같은 적을 연속으로 깎지 못한다).
         return combatant._bAlive == SW_TRUE && combatant._invulnerableTimer.getRemaining() <= elapsed.count() &&
-               isOverlapping( attackBox, kLayerPlayerAtk, computeCombatantBounds( combatant ), kLayerEnemy, _layers );
+               CollisionLayers::isOverlapping( attackBox, kLayerPlayerAtk, computeCombatantBounds( combatant ), kLayerEnemy, _layers );
     }
 
     bool ActionCombatRoom::hasPassedThrough( const ProjectileState& projectile, const AABB& hurtBox )
@@ -457,7 +457,7 @@ namespace sw
         {
             if ( combatant._bAlive == SW_FALSE )
                 continue;
-            if ( isOverlapping( hurt, kLayerPlayer, computeCombatantBounds( combatant ), kLayerEnemy, _layers ) == false )
+            if ( CollisionLayers::isOverlapping( hurt, kLayerPlayer, computeCombatantBounds( combatant ), kLayerEnemy, _layers ) == false )
                 continue;
             outResult._damageToPlayer += _listMonsterDef[combatant._defIndex]._stats._atk;
             _invulnerable.start( _settings._hitInvulnerable );

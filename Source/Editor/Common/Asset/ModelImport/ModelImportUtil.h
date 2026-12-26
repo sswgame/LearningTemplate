@@ -31,21 +31,13 @@ namespace sw::editor
         static constexpr string_view kImportDigestHeader = "SWMODELIMPORT 0";
 
         /** @brief 임포터 버전입니다. 같은 원본에서 다른 결과가 나오게 바꿨다면 올립니다. 원본 해시에 섞입니다. */
-        static constexpr uint32 kImporterVersion = 2;
+        static constexpr uint32 kImporterVersion = 3;
 
         /** @brief 원본 옆에 두는 부가 데이터(클립 반복, 알림, 커브) 파일의 접미사입니다. */
         static constexpr string_view kClipDataSuffix = ".clips.json";
 
-        /** @brief 스킨드 모델 옆 폴더에서 부착 메시와 클립을 담는 폴더 이름입니다. */
+        /** @brief 스킨드 모델 옆 폴더에서 부착 메시를 담는 폴더 이름입니다. */
         static constexpr string_view kPartFolder = "parts";
-
-        static constexpr string_view kClipFolder = "animation";
-
-        /** @brief 공유 저장소(`ImportedAssetStore`)에서 내용이 같은 스켈레톤을 한 벌로 두는 종류 폴더 이름입니다. */
-        static constexpr string_view kSkeletonFolder = "rigs";
-
-        /** @brief 슬롯 머티리얼 · 꺼낸 손 머티리얼을 담는 형식 폴더 이름입니다. */
-        static constexpr string_view kMaterialFolder = "materials";
 
         /** @brief 정점 하나가 받는 본 영향 수입니다(`JOINTS_0`, `WEIGHTS_0`). */
         static constexpr uint32 kInfluenceCount = 4;
@@ -107,7 +99,7 @@ namespace sw::editor
          * @brief 원본 @p sourcePath 옆 URI @p pURI 의 디스크 경로입니다 — 퍼센트 표기(`%20`)와 `../` 를 풉니다.
          * @details glTF 의 URI 는 RFC 3986 이라 공백 · 한글이 든 파일 이름이 퍼센트 표기로 온다. 버퍼 · 이미지를 여는 곳과 해시를 재는 곳이 모두 이것을 지난다.
          *          받아 온 원본은 믿지 않는다: 풀어 낸 자리(링크까지 푼 실제 자리)가 원본이 든 뿌리(`findSourceTreeRoot`) 밖이면 오류를 남기고 빈 경로다.
-         *          가두지 않으면 `../../.ssh/id_rsa` · 절대 경로를 가리킨 glTF 한 벌이 그 파일을 공유 원본으로 꺼내 커밋하게 한다.
+         *          가두지 않으면 `../../.ssh/id_rsa` · 절대 경로를 가리킨 glTF 한 벌이 그 파일을 텍스처 원본으로 꺼내 커밋하게 한다.
          */
         [[nodiscard]] static AbsolutePath resolveURI( const AbsolutePath& sourcePath, const utf8* pURI );
         /**

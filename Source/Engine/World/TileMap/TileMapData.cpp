@@ -14,7 +14,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementRow.h"
@@ -34,7 +34,7 @@ namespace sw
             /** @brief 테이블이 레이어 값 순서인지, 본문으로 저장하는 레이어가 하나뿐인지 확인합니다. */
             static constexpr bool isFlagLayerTableValid()
             {
-                if ( isEnumKeyedTableOrdered( kArrTileFlagLayerInfo, &TileFlagLayerInfo::_layer ) == false )
+                if ( EnumTableUtil::isEnumKeyedTableOrdered( kArrTileFlagLayerInfo, &TileFlagLayerInfo::_layer ) == false )
                     return false;
                 size_t textLayerCount{ 0 }; // 상수식이다. VectorUtil 함수는 constexpr 가 아니라 여기서 부르지 못한다
                 for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
@@ -670,6 +670,8 @@ namespace sw
             SW_LOG_INFO_ID( "TileMapXML.Saved", "Saved '%#' -> %#", _name, absPath.str() );
         return bOk;
     }
+
+    TileWarpParams::TileWarpParams() = default;
 
     TileMapHeaderParams::TileMapHeaderParams() = default;
 

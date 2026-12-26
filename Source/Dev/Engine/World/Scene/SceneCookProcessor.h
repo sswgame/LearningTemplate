@@ -120,24 +120,24 @@ namespace sw
     };
 
     /** @brief `SW_STATIC_REGISTRATION` 이 두는 렌더 기능 출처의 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( RenderFeatureSourceRegistrar, RenderFeatureSource );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( RenderFeatureSourceAutoRegister, RenderFeatureSource );
 
-    /** @class SceneCookProcessorRegistrar @brief 변환 하나를 모듈이 로드된 동안 목록에 올리는 정적 등록자입니다(그 변환의 .cpp 에 하나). 항목을 제가 든다. */
-    class SceneCookProcessorRegistrar
+    /** @class SceneCookProcessorAutoRegister @brief 변환 하나를 모듈이 로드된 동안 목록에 올리는 정적 등록자입니다(그 변환의 .cpp 에 하나). 항목을 제가 든다. */
+    class SceneCookProcessorAutoRegister
     {
     public:
-        SceneCookProcessorRegistrar( CookerID cooker, const utf8* pOutputSuffix, const utf8* pComponentTypeName, SceneCookProcessor::TransformFunction pTransform,
-                                     SceneCookProcessor::WriteFunction pWrite, SourceLocation site = SourceLocation::current() )
+        SceneCookProcessorAutoRegister( CookerID cooker, const utf8* pOutputSuffix, const utf8* pComponentTypeName, SceneCookProcessor::TransformFunction pTransform,
+                                        SceneCookProcessor::WriteFunction pWrite, SourceLocation site = SourceLocation::current() )
             : _transform{ cooker, string( CookCodeDigest::getName( cooker ) ), string( pOutputSuffix ), string( pComponentTypeName ), pTransform, pWrite }
-            , _registrar{ &_transform, &SceneCookProcessorRegistry::subscribeEntry, site }
+            , _autoRegister{ &_transform, &SceneCookProcessorRegistry::subscribeEntry, site }
         {
         }
 
-        SceneCookProcessorRegistrar( const SceneCookProcessorRegistrar& )            = delete;
-        SceneCookProcessorRegistrar& operator=( const SceneCookProcessorRegistrar& ) = delete;
+        SceneCookProcessorAutoRegister( const SceneCookProcessorAutoRegister& )            = delete;
+        SceneCookProcessorAutoRegister& operator=( const SceneCookProcessorAutoRegister& ) = delete;
 
     private:
-        SceneCookProcessor                         _transform; ///< 목록에 오르는 줄(이 등록자와 수명이 같다)
-        StaticRegistrar<const SceneCookProcessor*> _registrar; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
+        SceneCookProcessor                            _transform;    ///< 목록에 오르는 줄(이 등록자와 수명이 같다)
+        StaticAutoRegister<const SceneCookProcessor*> _autoRegister; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
     };
 } // namespace sw

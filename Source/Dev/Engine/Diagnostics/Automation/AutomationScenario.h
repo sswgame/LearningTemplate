@@ -27,8 +27,6 @@ namespace sw
     // 층마다의 인자 표(`Core/CommandLine/ArgumentList.xxx` · `EngineDevArgumentList.xxx` · `DevToolsArgumentList.xxx`)가 정본이다.
     /** @brief 자동화 산출물(시나리오 보고 · 로그 · 사진 · 녹화)을 쓰는 폴더이며 작업 폴더 기준입니다(손 실행과 CTest 모두 `Bin`). 시나리오의 산출물은 그 아래 `<시나리오 name>/<프로세스>/` 에 쌓인다 — 병렬 실행이 겹치지 않는다. */
     inline constexpr const utf8* kAutomationOutputFolder = config::kDirAutomation;
-    /** @brief `kAutomationOutputFolder` 의 절대 경로입니다(`ProcessRoots` 의 실행 산출물 루트 기준 - 작업 폴더를 보지 않는다). 디스크에 쓰는 경로는 이것에서 만든다 — 상대 경로는 에셋 id 입구에서 id 로 읽힌다. */
-    SW_DEV_ENGINE_API AbsolutePath makeAutomationOutputFolderPath();
     /**
      * @brief 단계 값 안에서 이 실행의 산출물 폴더(`Automation/<시나리오>/<프로세스>`)를 가리키는 자리 표시입니다(`{out}/temp.animgraph.xml`).
      * @details 실행기가 시작할 때 펼친다(`AutomationScenario::setOutputFolder`). 산출물 폴더를 글로 적으면 프로세스 꼬리가 빠져 나란히 도는 실행(백엔드 넷)이
@@ -51,12 +49,6 @@ namespace sw
      *        판정(`AutomationEvaluator`)이 읽고 쓰는 자리와 쓰기 문(`AutomationScratch`)이 여는 자리가 이 하나를 본다.
      */
     inline constexpr const utf8* kAutomationGoldenFolder = "golden";
-
-    /**
-     * @brief 시나리오 경로의 이름 줄기(`dev/game/automation/outdoor/fog.scenario.xml` → `fog`)입니다 — 보고 · 로그 · 에디터 상태 폴더 이름의 앞머리(`<줄기>_<백엔드>`)입니다.
-     * @details 마지막 `/` 뒤 파일 이름의 첫 `.` 앞입니다. 스크립트가 같은 규칙을 쓴다.
-     */
-    SW_DEV_ENGINE_API string getAutomationScenarioStem( string_view path );
 
     /** @brief 시나리오의 프레임 0 이 언제인가입니다. */
     ENUM()
@@ -148,7 +140,7 @@ namespace sw
         {
             return readInto<TPart>( AttributeScope::DeclaredOnly );
         }
-        /** @brief 검사를 지난 단계의 스키마 구조체입니다(실행 함수가 읽는다). 시작 때 검사한 값이라 실패하면 계약 위반이므로 멈춥니다(빈 값으로 이어 가지 않는다). 프레임마다 도는 대기 함수는 `readHeldProperties` 를 쓴다. */
+        /** @brief 검사를 지난 단계의 스키마 구조체입니다(실행 함수가 읽는다). 시작 때 검사한 값이라 실패하면 계약 위반이므로 멈춥니다(빈 값으로 이어 가지 않는다). 프레임마다 도는 대기 함수는 `AutomationHeldProperties::read` 를 쓴다. */
         template <typename TParams>
         [[nodiscard]] TParams readValidatedProperties() const
         {
@@ -182,29 +174,28 @@ namespace sw
         vector<NamedText> _listAttribute{};
     };
 
-    /** @brief `readHeldProperties` 가 붙잡은 단계의 상태로 맡기는 스키마 구조체입니다. */
+    /** @brief `read` 가 붙잡은 단계의 상태로 맡기는 스키마 구조체입니다. */
     template <typename TParams>
     struct AutomationHeldProperties final : IAutomationStepState
     {
+        /**
+         * @brief 프레임마다 도는 대기 함수(`AutomationStepReadinessFunction`)가 읽는 검사 지난 속성입니다. 붙잡는 동안 한 번만 풀고 단계 상태로 지닌다(`readValidatedProperties` 는 부를 때마다 푼다).
+         * @details 단계의 상태 칸을 쓰므로 같은 단계가 다른 상태(`setHeldStepState`)를 맡기는 대기 함수는 쓰지 않고 그 상태에 속성을 담는다. 참조는 그 대기 함수가 돌아올 때까지 산다(실행기가 걷은 상태를 함수가 돌아온 뒤에 지운다, `AutomationRunner::onFrameEnd`) — 함수 밖으로 넘기지 않는다.
+         */
+        [[nodiscard]] static const TParams& read( IAutomationStepContext& context, const AutomationStep& step )
+        {
+            IAutomationStepState* pState = context.findHeldStepState( step );
+            if ( pState == nullptr )
+            {
+                unique_ptr<AutomationHeldProperties> pHeld = make_unique<AutomationHeldProperties>();
+                pHeld->_params                             = step.readValidatedProperties<TParams>();
+                pState                                     = &context.setHeldStepState( step, std::move( pHeld ) );
+            }
+            return static_cast<AutomationHeldProperties*>( pState )->_params;
+        }
+
         TParams _params{};
     };
-
-    /**
-     * @brief 프레임마다 도는 대기 함수(`AutomationStepReadinessFunction`)가 읽는 검사 지난 속성입니다. 붙잡는 동안 한 번만 풀고 단계 상태로 지닌다(`readValidatedProperties` 는 부를 때마다 푼다).
-     * @details 단계의 상태 칸을 쓰므로 같은 단계가 다른 상태(`setHeldStepState`)를 맡기는 대기 함수는 쓰지 않고 그 상태에 속성을 담는다. 참조는 그 대기 함수가 돌아올 때까지 산다(실행기가 걷은 상태를 함수가 돌아온 뒤에 지운다, `AutomationRunner::onFrameEnd`) — 함수 밖으로 넘기지 않는다.
-     */
-    template <typename TParams>
-    [[nodiscard]] const TParams& readHeldProperties( IAutomationStepContext& context, const AutomationStep& step )
-    {
-        IAutomationStepState* pState = context.findHeldStepState( step );
-        if ( pState == nullptr )
-        {
-            unique_ptr<AutomationHeldProperties<TParams>> pHeld = make_unique<AutomationHeldProperties<TParams>>();
-            pHeld->_params                                      = step.readValidatedProperties<TParams>();
-            pState                                              = &context.setHeldStepState( step, std::move( pHeld ) );
-        }
-        return static_cast<AutomationHeldProperties<TParams>*>( pState )->_params;
-    }
 
     class XMLNode;
 
@@ -385,6 +376,15 @@ namespace sw
         const AutomationTestParams& getTestParams() const { return _testParams; }
         /** @brief 단계 속성 글 안의 `{out}`(`kAutomationOutputToken`)을 이 실행의 산출물 폴더 @p outputFolder 로 바꿉니다. 실행기가 시작할 때 한 번 부른다. */
         void setOutputFolder( string_view outputFolder );
+
+        /** @brief `kAutomationOutputFolder` 의 절대 경로입니다(`ProcessRoots` 의 실행 산출물 루트 기준 - 작업 폴더를 보지 않는다). 디스크에 쓰는 경로는 이것에서 만든다 — 상대 경로는 에셋 id 입구에서 id 로 읽힌다. */
+        static AbsolutePath makeOutputFolderPath();
+
+        /**
+         * @brief 시나리오 경로의 이름 줄기(`dev/game/automation/outdoor/fog.scenario.xml` → `fog`)입니다 — 보고 · 로그 · 에디터 상태 폴더 이름의 앞머리(`<줄기>_<백엔드>`)입니다.
+         * @details 마지막 `/` 뒤 파일 이름의 첫 `.` 앞입니다. 스크립트가 같은 규칙을 쓴다.
+         */
+        static string getScenarioStem( string_view path );
 
     private:
         /** @brief `parse` 의 본문입니다. 기본값 시나리오(`StagedRead` 의 새 값)에서 돈다. */

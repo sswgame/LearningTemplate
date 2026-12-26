@@ -305,7 +305,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, RemapAssetsByMap )
 
 /**
  * @brief [EditorSelectionSubsystemTest] 옮김 방송이 미리보기 창의 선택이 든 에셋 id 도 고친다 — 창마다 선택이 따로라 메인 선택만 고치면 창의 인스펙터가 없는 파일을 가리켰다(감사 P0-4)
- * @details 미리보기 선택은 묶을 때 에디터 범위의 목록에 오른다(`linkPreviewScope` → `registerPreviewSelection`) — 에디터 안에서 도는 단위 테스트라 그 목록이 있다.
+ * @details 미리보기 선택은 묶을 때 에디터 범위의 목록에 오른다(`linkPreviewScope` → `EditorFocusUtil::registerPreviewSelection`) — 에디터 안에서 도는 단위 테스트라 그 목록이 있다.
  */
 SW_TEST_CASE( EditorSelectionSubsystemTest, AssetMoveRemapsPreviewSelection )
 {
@@ -339,19 +339,19 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, PreviewRegistrationEndsWithTheSelect
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::editor::EditorSelectionSubsystem* const pMain = sw::editor::getFocusedSelection();
+    sw::editor::EditorSelectionSubsystem* const pMain = sw::editor::EditorFocusUtil::getFocusedSelection();
     {
         sw::editor::EditorSelectionSubsystem selection;
         selection.linkPreviewScope( scene, stack );
-        SW_EXPECT_TRUE( sw::VectorUtil::contains( sw::editor::getPreviewSelections(), &selection ) );
-        sw::editor::setFocusedSelection( &selection );
-        SW_EXPECT_TRUE( sw::editor::getFocusedSelection() == &selection );
+        SW_EXPECT_TRUE( sw::VectorUtil::contains( sw::editor::EditorFocusUtil::getPreviewSelections(), &selection ) );
+        sw::editor::EditorFocusUtil::setFocusedSelection( &selection );
+        SW_EXPECT_TRUE( sw::editor::EditorFocusUtil::getFocusedSelection() == &selection );
     } // 풀지 않고 사라진다 — 소멸자의 `unlinkPreviewScope` 가 구독을 놓는다
-    SW_EXPECT_TRUE( sw::editor::getFocusedSelection() == pMain );
+    SW_EXPECT_TRUE( sw::editor::EditorFocusUtil::getFocusedSelection() == pMain );
 
     sw::editor::EditorSelectionSubsystem unregistered; // 목록에 없는 선택은 대상이 되지 않는다
-    sw::editor::setFocusedSelection( &unregistered );
-    SW_EXPECT_TRUE( sw::editor::getFocusedSelection() == pMain );
+    sw::editor::EditorFocusUtil::setFocusedSelection( &unregistered );
+    SW_EXPECT_TRUE( sw::editor::EditorFocusUtil::getFocusedSelection() == pMain );
 }
 
 SW_TEST_FILE_END()

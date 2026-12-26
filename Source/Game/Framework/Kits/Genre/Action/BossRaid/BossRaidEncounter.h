@@ -206,6 +206,10 @@ namespace sw
         const vector<int32>&       getOrder() const { return _listOrder; }
         int32                      getOrderStep() const { return _orderStep; }
         static float2              computePillarPosition( int32 index );
+        /** @brief 공격대원 @p memberIndex 가 @p position 에서 @p move 로 @p seconds 동안 걸은 자리입니다(전장 끝과 보스 몸에서 막힌다). 규칙과 클라이언트의 자기 몸 예측이 함께 쓴다. */
+        float2 computeMove( int32 memberIndex, const float2& position, const float2& move, float32 seconds ) const;
+        /** @brief 관문이 도는 중(전투 · 기믹)이고 공격대원 @p memberIndex 가 서 있어 걸을 수 있으면 true 입니다. */
+        bool canMove( int32 memberIndex ) const;
 
         /** @brief 피해 순위(1 부터)입니다. */
         int32 computeDamageRank( int32 memberIndex ) const;

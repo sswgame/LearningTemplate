@@ -73,15 +73,15 @@ namespace sw
             return false;
         using Internal = ChatTypesInternal;
         // 종류마다 그 모양을 읽는 함수다. 줄 순서는 `ChatChannelKind` 열거자 순서이고, 종류를 더하면 줄 수가 어긋나 컴파일이 멈춘다.
-        static constexpr auto kArrMatch = makeKeyedEnumTable<ChatChannelKind, Internal::MatchFunction>( {
-            {  ChatChannelKind::World,      &Internal::isNamed<ChatWorldChannelLayout>},
-            {  ChatChannelKind::Guild,   &Internal::isNumbered<ChatGuildChannelLayout>},
-            {  ChatChannelKind::Party,   &Internal::isNumbered<ChatPartyChannelLayout>},
-            { ChatChannelKind::Custom,     &Internal::isNamed<ChatCustomChannelLayout>},
-            {ChatChannelKind::Whisper,                            &Internal::isWhisper},
-            {ChatChannelKind::Channel, &Internal::isNumbered<ServiceChannelScopeShape>},
+        static constexpr auto kArrMatch = EnumArray<ChatChannelKind, Internal::MatchFunction>::makeKeyed( {
+            {  ChatChannelKind::World,       &Internal::isNamed<ChatWorldChannelLayout>},
+            {  ChatChannelKind::Guild,    &Internal::isNumbered<ChatGuildChannelLayout>},
+            {  ChatChannelKind::Party,    &Internal::isNumbered<ChatPartyChannelLayout>},
+            { ChatChannelKind::Custom,      &Internal::isNamed<ChatCustomChannelLayout>},
+            {ChatChannelKind::Whisper,                             &Internal::isWhisper},
+            {ChatChannelKind::Channel, &Internal::isNumbered<ServiceChannelScopeFormat>},
         } );
-        return tryGetEnumIf( [channelID]( ChatChannelKind kind )
+        return EnumTableUtil::tryGetEnumIf( [channelID]( ChatChannelKind kind )
         { return kArrMatch[kind]( channelID ); }, outKind );
     }
 
@@ -109,7 +109,7 @@ namespace sw
 
     string ChatChannelID::makeChannel( uint64 channelNumber )
     {
-        return ServiceKey<ServiceChannelScopeShape>{ channelNumber }.str();
+        return ServiceKey<ServiceChannelScopeFormat>{ channelNumber }.str();
     }
 
     string ChatChannelID::makeWhisper( AccountID first, AccountID second )

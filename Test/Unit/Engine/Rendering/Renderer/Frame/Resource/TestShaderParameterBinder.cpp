@@ -41,10 +41,10 @@ namespace
                 return false;
             _ring.beginFrame();
             _ring.beginView();
-            _seed.setFloat4( getEngineConstantNames().get( EngineConstant::ViewPosition ), float4{ 1.0f, 2.0f, 3.0f, 0.0f } );
+            _seed.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::ViewPosition ), float4{ 1.0f, 2.0f, 3.0f, 0.0f } );
 
             ShaderEngineCbMember position{};
-            position._valueKey = getEngineConstantNames().get( EngineConstant::ViewPosition );
+            position._valueKey = EngineConstantNames::getBuiltin().get( EngineConstant::ViewPosition );
             position._offset   = 0;
             position._size     = static_cast<uint32>( sizeof( float4 ) );
             ShaderEngineCbMember passValue{};
@@ -106,7 +106,7 @@ SW_TEST_CASE( ShaderParameterBinderTest, PassThatRewroteAViewConstantIsReported 
     SW_EXPECT_TRUE( uploaded != kInvalidDescriptorIndex );
 
     EngineConstantValues rewritten = fixture._seed;
-    rewritten.setFloat4( getEngineConstantNames().get( EngineConstant::ViewPosition ), float4{ 9.0f, 2.0f, 3.0f, 0.0f } );
+    rewritten.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::ViewPosition ), float4{ 9.0f, 2.0f, 3.0f, 0.0f } );
     SW_EXPECT_TRUE( fixture.resolve( rewritten, "Rewriter" ) == uploaded );
     fixture._ring.release( &fixture._device );
 }

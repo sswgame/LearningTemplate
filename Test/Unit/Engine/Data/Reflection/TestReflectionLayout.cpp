@@ -502,7 +502,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldReadsAsObjectNumber )
     SW_REQUIRE_NOT_NULL( pPropScore );
 
     sw::BitfieldTestSubject       subject;
-    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName );
+    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() );
     float64                       number    = -1.0;
     SW_EXPECT_TRUE( pPropCanJump->readObjectNumber( flagIndex, &subject, number ) );
     SW_EXPECT_NEAR( 0.0, number, 1e-9 );
@@ -512,7 +512,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldReadsAsObjectNumber )
     SW_EXPECT_NEAR( 1.0, number, 1e-9 );
 
     // 비트필드가 아닌 수 칸은 그대로 수다.
-    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName ), &subject, number ) );
+    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() ), &subject, number ) );
     SW_EXPECT_NEAR( 100.0, number, 1e-9 );
 }
 
@@ -530,7 +530,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldWritesAsObjectNumber )
 
     sw::BitfieldTestSubject subject;
     subject._bActive                        = SW_TRUE;
-    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName );
+    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() );
     SW_EXPECT_TRUE( pPropCanJump->writeObjectNumber( flagIndex, &subject, 1.0 ) );
     SW_EXPECT_EQUAL( SW_TRUE, subject._bCanJump );
     SW_EXPECT_EQUAL( SW_TRUE, subject._bActive ); // 같은 바이트의 이웃 비트는 그대로다
@@ -540,8 +540,8 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldWritesAsObjectNumber )
     SW_EXPECT_TRUE( pPropCanJump->readObjectNumber( flagIndex, &subject, number ) );
     SW_EXPECT_NEAR( 0.0, number, 1e-9 );
 
-    SW_EXPECT_TRUE( pPropScore->writeObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName ), &subject, 42.0 ) );
-    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName ), &subject, number ) );
+    SW_EXPECT_TRUE( pPropScore->writeObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() ), &subject, 42.0 ) );
+    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() ), &subject, number ) );
     SW_EXPECT_NEAR( 42.0, number, 1e-9 );
 }
 

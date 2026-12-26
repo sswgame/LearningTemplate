@@ -20,18 +20,13 @@ namespace sw
 
     DiagnosticsSubsystem::~DiagnosticsSubsystem()
     {
-        // 위의 해제가 모두 태그 줄에서 빠진 뒤에 기동 뒤 기준선과 비교한다(어느 용도가 남았나, Debug). sw 블록의 누수는 이 보고가 말한다 —
+        // 위의 해제가 모두 태그 줄에서 빠진 뒤에 기동 뒤 기준선과 비교한다(어느 용도가 남았나). sw 블록의 누수는 이 보고가 말한다 —
         // 플랫폼 누수 검사(CRT)는 sw 할당자 밖(외부 라이브러리)의 바이트만 본다(힙 백엔드가 mimalloc 이면 sw 블록은 CRT 힙에 없다).
         if ( _memoryProfiler == nullptr )
             return;
-        // 진단 구성(Debug — `Engine::initialize` 의 kDiagnostics)만 창을 연다. 다른 구성에서 닫으면 "창이 없다" 오류만 남는다.
-        if ( _bDiagnostics )
-        {
-            // 기준선(열린 창)이 없으면 닫지 않고 빈 보고서를 찍어 "창이 없다" 는 오류 줄을 남긴다(CRT 보고와 같다). 보고만 한다 — 종료 경로는 늘린 태그 수로 멈추지 않는다.
-            MemoryLeakSpan&      leakSpan   = _memoryProfiler->getLeakSpan();
-            const LeakSpanReport leakReport = leakSpan.isOpen() ? leakSpan.close() : LeakSpanReport{};
-            (void)leakReport.print( "shutdown" );
-        }
+        // 기동부터 추적한 실행만 보고한다. 추적을 끄고 돈 창은 비어 있어 "누수 없음" 이라고 잘못 말한다. 판정은 보고를 받는 쪽(시나리오의 종료 감시)이 한다.
+        if ( _bDiagnostics || _bMemoryTracking )
+            _memoryProfiler->reportShutdownLeaks();
         _memoryProfiler->shutdown();
         _memoryProfiler.reset();
     }

@@ -298,7 +298,7 @@ namespace sw
 
     string_view PortraitRenderer::makeFileStem( string_view prefabPath )
     {
-        const string_view stem = PathText::getFileNamePart( prefabPath );
+        const string_view stem = PathUtil::getFileNamePart( prefabPath );
         return stem.substr( 0, stem.find( '.' ) );
     }
 } // namespace sw

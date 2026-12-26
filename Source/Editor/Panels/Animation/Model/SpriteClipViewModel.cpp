@@ -59,7 +59,7 @@ namespace sw::editor
     {
         if ( SpriteClipViewModelInternal::isImagePath( path ) == false )
             return string{ path };
-        return PathText::replaceExtension( path, SpriteClipAsset::kExtension );
+        return PathUtil::replaceExtension( path, SpriteClipAsset::kExtension );
     }
 
     SpriteClipAsset SpriteClipViewModel::makeNewClip( string_view atlasPath )

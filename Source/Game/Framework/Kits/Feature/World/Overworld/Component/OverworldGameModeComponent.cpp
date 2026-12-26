@@ -498,7 +498,8 @@ namespace sw
                 if ( pRunner->hasChoiceView() )
                 {
                     _talkTarget = target; // 고르기는 선택 화면이 러너에 넘기고, 끝난 대화는 규칙 걸음이 닫는다
-                    ++_shownLineCount;
+                    if ( bStepped )
+                        ++_shownLineCount; // 고르는 중의 상호작용 누름은 러너가 거절한다 — 새로 보인 줄이 아니다
                     break;
                 }
                 // 고를 수 없는 대화를 열어 두면 주인공이 멈춘다. 데이터 오류로 알리고 닫는다.

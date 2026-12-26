@@ -35,7 +35,7 @@ namespace sw
             template <typename T>
             static expected<T*, DevCommandFailure> findInActiveScene()
             {
-                const GameObjectManager* pManager = engine::findActiveObjectManager();
+                const GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
                 T* const pFound = PlayerComponentUtil::findOpen<T>( pManager );

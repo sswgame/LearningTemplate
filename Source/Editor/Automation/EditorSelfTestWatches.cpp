@@ -38,7 +38,7 @@ namespace sw::editor
             {
                 Component*          pComponent = nullptr;
                 const PropertyInfo* pProperty  = nullptr;
-                if ( tryGetWatchedProperty( findPrimarySelectedObject(), pComponent, pProperty ) == false )
+                if ( EditorWatchUtil::tryGetWatchedProperty( EditorWatchUtil::findPrimarySelectedObject(), pComponent, pProperty ) == false )
                     return false;
                 const EnumInfo* pEnum = editor::getSubsystem<TypeRegistry>().findEnum( pProperty->_typeName );
                 if ( pEnum == nullptr )
@@ -53,7 +53,7 @@ namespace sw::editor
             /** @brief `gv_editorWatchObject` 오브젝트가 부모 몇 겹 아래 있는지입니다(루트 0). 그 이름의 오브젝트가 없으면 값을 내지 않습니다 — Hierarchy 끌어 놓기가 다시 부모를 정했는지 본다. */
             [[nodiscard]] static bool tryGetObjectDepth( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const GameObject* pObject = findWatchedObject();
+                const GameObject* pObject = EditorWatchUtil::findWatchedObject();
                 if ( pObject == nullptr )
                     return false;
                 uint32 depth = 0;
@@ -68,7 +68,7 @@ namespace sw::editor
             /** @brief `gv_editorWatchPanel` 패널의 내용 영역 폭이 숫자 "0" 몇 칸인지입니다(`EditorPanel::getContentColumnCount`). 값을 내지 않는 조건은 줄 수 감시 값과 같습니다. */
             [[nodiscard]] static bool tryGetPanelContentColumns( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanel* pPanel = findWatchedPanel();
+                const EditorPanel* pPanel = EditorWatchUtil::findWatchedPanel();
                 if ( pPanel == nullptr || pPanel->hasDrawnContent() == false )
                     return false;
                 outValue = static_cast<float64>( pPanel->getContentColumnCount() );
@@ -81,7 +81,7 @@ namespace sw::editor
              */
             [[nodiscard]] static bool tryGetPanelContentLines( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanel* pPanel = findWatchedPanel();
+                const EditorPanel* pPanel = EditorWatchUtil::findWatchedPanel();
                 if ( pPanel == nullptr || pPanel->hasDrawnContent() == false )
                     return false;
                 outValue = static_cast<float64>( pPanel->getContentLineCount() );

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  출동 대응(DispatchComponent) — 무대 maps/simulation/city_life, 데이터 definitions/gameplay/city.dispatch.xml · city.law.xml. 값으로 판정한다(골든 없음).
+  ① 다친 사람 자리에 다가가면 볼륨의 동작이 구급을 신고한다: 접수 → 출발 → 도착 무전, 머문 뒤 거점으로 돌아가 사건이 끝난다. 도로는 막지 않는다
+  ② 수배 1 단계는 경찰 하나, 2 단계는 셋과 두 차로의 봉쇄다 ③ 항복해 수배가 풀리면 봉쇄를 풀고 모두 거둔다.
+  실행: App -scenario=dev/game/automation/simulation/city_dispatch.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.simulation.city_dispatch" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:6750d9ba7d0e4e6fbad24d7ed16b1324"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="cheat.hour 12"/>
+	<WaitUntil watch="Population.Crowd" target="City" atLeast="1" timeoutFrames="900"/> <!-- 내비메시가 섰다 -->
+	<Expect watch="Dispatch.Active" target="City" equals="0"/>
+	<!-- ① 구급 -->
+	<DevCommand line="object.place Player -14 0.05 0"/>
+	<WaitUntil watch="Dispatch.Radio" target="City" is="부상자 신고 접수." timeoutFrames="30"/>
+	<WaitUntil watch="Dispatch.Radio" target="City" is="구급대가 출발했다." timeoutFrames="150"/>
+	<WaitUntil watch="Dispatch.Radio" target="City" is="구급대가 현장에 도착했다." timeoutFrames="1200"/>
+	<Expect watch="Dispatch.OnScene" target="City" equals="1"/>
+	<Expect watch="Dispatch.Blocks" target="City" equals="0"/>
+	<WaitUntil watch="Dispatch.Radio" target="City" is="구급대가 복귀한다." timeoutFrames="300"/>
+	<WaitUntil watch="Dispatch.Active" target="City" equals="0" timeoutFrames="1200"/>
+	<!-- ② 수배 -->
+	<DevCommand line="object.place Player 0 0.05 0"/>
+	<AdvanceSimulation frames="5"/>
+	<DevCommand line="stealth.crime Law theft"/>
+	<Expect watch="Object.Property" target="Law" key="StealthDemoComponent._wantedLevel" equals="1"/>
+	<WaitUntil watch="Dispatch.Radio" target="City" is="수배자 신고 접수." timeoutFrames="30"/>
+	<WaitUntil watch="Dispatch.OnScene" target="City" equals="1" timeoutFrames="1200"/>
+	<Expect watch="Dispatch.Blocks" target="City" equals="0"/>
+	<DevCommand line="stealth.crime Law robbery"/>
+	<Expect watch="Object.Property" target="Law" key="StealthDemoComponent._wantedLevel" equals="2"/>
+	<WaitUntil watch="Dispatch.Blocks" target="City" equals="2" timeoutFrames="600"/>
+	<WaitUntil watch="Dispatch.OnScene" target="City" equals="3" timeoutFrames="1200"/>
+	<Expect watch="Dispatch.Active" target="City" equals="1"/> <!-- 단계가 올라도 같은 사건이다 -->
+	<!-- ③ 항복 -->
+	<DevCommand line="stealth.surrender Law"/>
+	<WaitUntil watch="Dispatch.Blocks" target="City" equals="0" timeoutFrames="10"/>
+	<WaitUntil watch="Dispatch.Radio" target="City" is="상황 종료. 모두 복귀한다." timeoutFrames="10"/>
+	<WaitUntil watch="Dispatch.Active" target="City" equals="0" timeoutFrames="1200"/>
+	<Pass/>
+</Scenario>

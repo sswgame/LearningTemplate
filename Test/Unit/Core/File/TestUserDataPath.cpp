@@ -17,9 +17,9 @@ SW_TEST_CASE( UserDataPathTest, GameFolderIsLowercaseAndRelativePathsResolveUnde
 {
     const string dataFolder   = UserDataPath::getDataFolder( "Hub" ).str();
     const string configFolder = UserDataPath::getConfigFolder( "Hub" ).str();
-    SW_EXPECT_TRUE( PathText::getFileNamePart( dataFolder ) == "hub" );
-    SW_EXPECT_TRUE( PathText::getFileNamePart( configFolder ) == "hub" );
-    SW_EXPECT_TRUE( PathText::getFileNamePart( UserDataPath::getDataFolder( "" ).str() ) == "default" );
+    SW_EXPECT_TRUE( PathUtil::getFileNamePart( dataFolder ) == "hub" );
+    SW_EXPECT_TRUE( PathUtil::getFileNamePart( configFolder ) == "hub" );
+    SW_EXPECT_TRUE( PathUtil::getFileNamePart( UserDataPath::getDataFolder( "" ).str() ) == "default" );
 }
 
 /**

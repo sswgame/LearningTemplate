@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  좀비 물결 생존(minigames/survival_horde)의 시야 원뿔 · 자물쇠 따기 · 우울 · 끊기는 전기와 수도 · 전투 건설 · 단서 감각.
+  좀비 물결 생존(maps/survival_horde)의 시야 원뿔 · 자물쇠 따기 · 우울 · 끊기는 전기와 수도 · 전투 건설 · 단서 감각.
   자리 옮기기 · 기분 낮추기 · 날 건너뛰기는 준비 단계이고, 줍기 · 따기 · 음악 상자는 E 입력으로 판정한다.
   자물쇠는 맞는 각도가 -20 이라 다섯 번째에 열리고, 네 번째에 따개 하나가 부러진다.
   실행: App -scenario=dev/game/automation/survival_horde/survival_outage.scenario.xml -unattended (체인: ctest -R Scenario.hub)

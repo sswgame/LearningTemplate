@@ -90,7 +90,7 @@ namespace sw
     };
 
     inline constexpr EnumArray<AudioChannelLayout, AudioChannelLayoutInfo> AudioChannelLayoutInfo::kArrChannelRow =
-        makeKeyedEnumTable<AudioChannelLayout, AudioChannelLayoutInfo>( {
+        EnumArray<AudioChannelLayout, AudioChannelLayoutInfo>::makeKeyed( {
             {    AudioChannelLayout::Stereo,                                         { kStereoChannelCount, kStereoMask }},
             {AudioChannelLayout::Surround51,                                                       { 6, kSurround51Mask }},
             {AudioChannelLayout::Surround71, { kMaxChannelCount, kSurround51Mask | kSpeakerSideLeft | kSpeakerSideRight }},

@@ -117,7 +117,7 @@ namespace sw
         _listRegistration.push_back( registry.registerOptionProvider( "localization.languages",
                                                                       SW_DELEGATE_METHOD( UserSettingOptionProviderDelegate, &UserSettingsEngineHandlers::collectLanguages, this ) ) );
         // 기능 폴더가 스스로 올린 묶음(오디오의 `audio.*`)도 스키마를 읽기 전에 올린다 — 그 폴더를 짓지 않는 구성에는 없다.
-        UserSettingsHandlerSetRegistrar::registerAll( registry, _listRegistration );
+        UserSettingsHandlerSetAutoRegister::registerAll( registry, _listRegistration );
     }
 
     void UserSettingsEngineHandlers::shutdown()
@@ -346,7 +346,8 @@ namespace sw
     {
         outListOption.clear();
         // 창이 없는 호스트(서버 · 테스트)는 물을 곳이 없다 - 빈 목록이면 스키마의 고정 선택지가 쓰인다(`UserSettingsSubsystem::collectChoicesOf`).
-        const GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        const GenericWindow* const       pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pWindow == nullptr )
             return;
         // 모니터 모드 열거는 수백 줄을 훑는다 — 메뉴가 그릴 때마다 부르므로 모니터가 바뀔 때만 다시 읽는다.

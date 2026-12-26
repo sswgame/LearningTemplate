@@ -4,7 +4,7 @@
 
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 
 #if defined( SW_PLATFORM_LINUX )
     #include <unistd.h>

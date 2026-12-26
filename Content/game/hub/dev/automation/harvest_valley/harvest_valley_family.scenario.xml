@@ -14,6 +14,14 @@
 	<AdvanceGameTime toHour="7.5"/>
 	<WaitUntil watch="Schedule.Activity" target="pierre" is="GoTo" timeoutFrames="10"/>
 	<Expect watch="Schedule.DistanceToPlace" target="pierre" key="farm_gate" atMost="1"/>
+	<!-- 태그 취향: 품질 1 이상의 산물(Produce)은 보통 선물 8 이 아니라 10 이다 -->
+	<Expect watch="Reputation.Value" target="pierre" equals="0"/>
+	<DevCommand line="farm.give FarmGameMode large_egg 1"/>
+	<DevCommand line="farm.hold FarmGameMode large_egg"/>
+	<WaitUntil watch="FarmLife.HeldItem" is="large_egg" timeoutFrames="10"/>
+	<Action name="Farm.Gift"/>
+	<WaitUntil watch="Reputation.Value" target="pierre" equals="10" timeoutFrames="10"/>
+	<Expect watch="FarmLife.ItemCount" key="large_egg" equals="0"/>
 	<DevCommand line="farm.bond FarmGameMode pierre 100"/>
 	<DevCommand line="farm.give FarmGameMode bouquet 1"/>
 	<Action name="Farm.ItemNext"/>

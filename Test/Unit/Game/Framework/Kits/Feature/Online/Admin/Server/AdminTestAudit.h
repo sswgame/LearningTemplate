@@ -40,13 +40,13 @@ namespace sw::test
             limit._superMaxGrant       = kSuperMaxGrant;
             limit._operatorMaxEquipmentGrant = kOperatorMaxEquipment;
             limit._superMaxEquipmentGrant    = kSuperMaxEquipment;
-            limit._sanctionRole        = makeKeyedEnumTable<ServiceSanctionKind, AdminRole>( {
+            limit._sanctionRole        = EnumArray<ServiceSanctionKind, AdminRole>::makeKeyed( {
                 {ServiceSanctionKind::ChatMute,  AdminRole::Support},
                 { ServiceSanctionKind::Suspend, AdminRole::Operator},
                 {     ServiceSanctionKind::Ban,    AdminRole::Super},
                 {ServiceSanctionKind::MatchBan, AdminRole::Operator},
             } );
-            limit._scopedRole          = makeKeyedEnumTable<ServiceScopedSanctionKind, AdminRole>( {
+            limit._scopedRole          = EnumArray<ServiceScopedSanctionKind, AdminRole>::makeKeyed( {
                 {ServiceScopedSanctionKind::EntryBan, AdminRole::Support},
                 {ServiceScopedSanctionKind::ChatMute, AdminRole::Support},
             } );

@@ -22,7 +22,7 @@ namespace sw::editor
 {
     /**
      * @class EditorFocusSubsystem
-     * @brief 에디터가 지금 겨누는 대상(초점 Undo 스택 · 초점 선택)과 미리보기 씬의 선택 목록입니다 — `getFocusedCommandStack` · `getFocusedSelection` · `registerPreviewSelection` 의 상태.
+     * @brief 에디터가 지금 겨누는 대상(초점 Undo 스택 · 초점 선택)과 미리보기 씬의 선택 목록입니다 — `EditorFocusUtil::getFocusedCommandStack` · `EditorFocusUtil::getFocusedSelection` · `EditorFocusUtil::registerPreviewSelection` 의 상태.
      * @details 에디터 서브시스템이라 컨텍스트와 함께 생기고 사라진다(정적 칸에 두지 않는다 — 범위마다 새로 선다). 이 파일의 함수만 찾으므로 헤더를 두지 않는다.
      *          미리보기 패널이 포커스를 얻으면 자기 스택 · 선택을 걸고 잃으면 푼다. 빌린 포인터만 든다. 에디터 UI 스레드에서만 쓴다.
      */
@@ -72,19 +72,19 @@ namespace sw::editor
         return s_pHostSubsystems;
     }
 
-    Scene* getActiveScene()
+    Scene* EditorSceneUtil::getActiveScene()
     {
         SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
         return pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
     }
 
-    Scene* getFocusedScene()
+    Scene* EditorFocusUtil::getFocusedScene()
     {
         SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
         return pSceneManager != nullptr ? pSceneManager->getFocusedScene() : nullptr;
     }
 
-    CommandStack* getFocusedCommandStack()
+    CommandStack* EditorFocusUtil::getFocusedCommandStack()
     {
         const EditorFocusSubsystem* const  pFocus  = findSubsystem<EditorFocusSubsystem>();
         CommandStack* const                pMain   = findSubsystem<CommandStack>();
@@ -97,31 +97,31 @@ namespace sw::editor
         return IEditorPanelSubsystem::chooseFocusedCommandStack( focusedWindowID, listPanel, pFocus != nullptr ? string_view( pFocus->_focusedPanelID ) : string_view{}, pMain );
     }
 
-    void setFocusedPanel( string_view panelID )
+    void EditorFocusUtil::setFocusedPanel( string_view panelID )
     {
         EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>(); // 에디터 범위가 내려간 뒤(종료 중 패널 소멸)에는 걸 곳이 없다
         if ( pFocus != nullptr && pFocus->_focusedPanelID != panelID )
             pFocus->_focusedPanelID = string{ panelID };
     }
 
-    EditorSelectionSubsystem* getFocusedSelection()
+    EditorSelectionSubsystem* EditorFocusUtil::getFocusedSelection()
     {
         const EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>();
         if ( pFocus != nullptr && pFocus->_pFocusedSelection != nullptr )
             return pFocus->_pFocusedSelection;
-        return findMainSceneSelection();
+        return EditorFocusUtil::findMainSceneSelection();
     }
 
-    vector<GameObject*> getFocusedSelectedObjects()
+    vector<GameObject*> EditorFocusUtil::getFocusedSelectedObjects()
     {
         vector<GameObject*>             listObject;
-        const EditorSelectionSubsystem* pSelection = getFocusedSelection();
+        const EditorSelectionSubsystem* pSelection = EditorFocusUtil::getFocusedSelection();
         if ( pSelection != nullptr )
             pSelection->getSelectedObjects( listObject );
         return listObject;
     }
 
-    void setFocusedSelection( EditorSelectionSubsystem* pSelection )
+    void EditorFocusUtil::setFocusedSelection( EditorSelectionSubsystem* pSelection )
     {
         EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>();
         if ( pFocus == nullptr )
@@ -130,36 +130,36 @@ namespace sw::editor
         pFocus->_pFocusedSelection = pSelection != nullptr && VectorUtil::contains( pFocus->_listPreviewSelection, pSelection ) ? pSelection : nullptr;
     }
 
-    EditorSelectionSubsystem* findMainSceneSelection()
+    EditorSelectionSubsystem* EditorFocusUtil::findMainSceneSelection()
     {
         // 타입 조회(`findSubsystem<EditorSelectionSubsystem>`)는 막혀 있다 — 범위를 직접 본다. 이 파일만 메인 선택이 어디 있는지 안다.
         return findInEditorScope<EditorSelectionSubsystem>();
     }
 
-    EditorSelectionSubsystem& getMainSceneSelection()
+    EditorSelectionSubsystem& EditorFocusUtil::getMainSceneSelection()
     {
-        return ::sw::internal::requireNonNull( findMainSceneSelection(), SW_FUNCTION_SIGNATURE );
+        return ::sw::internal::LowLevelReportUtil::requireNonNull( EditorFocusUtil::findMainSceneSelection(), SW_FUNCTION_SIGNATURE );
     }
 
-    EditorSelectionSubsystem* findSelectionOf( const GameObjectManager& manager )
+    EditorSelectionSubsystem* EditorFocusUtil::findSelectionOf( const GameObjectManager& manager )
     {
-        for ( EditorSelectionSubsystem* pSelection : getPreviewSelections() )
+        for ( EditorSelectionSubsystem* pSelection : EditorFocusUtil::getPreviewSelections() )
         {
             const Scene* pScene = pSelection->getScene();
             if ( pScene != nullptr && pScene->getObjectManager() == &manager )
                 return pSelection;
         }
-        return getActiveObjectManager() == &manager ? findMainSceneSelection() : nullptr;
+        return EditorSceneUtil::getActiveObjectManager() == &manager ? EditorFocusUtil::findMainSceneSelection() : nullptr;
     }
 
-    const vector<EditorSelectionSubsystem*>& getPreviewSelections()
+    const vector<EditorSelectionSubsystem*>& EditorFocusUtil::getPreviewSelections()
     {
         static const vector<EditorSelectionSubsystem*> s_empty; // 에디터 범위가 없을 때(테스트 · 종료)의 빈 목록
         const EditorFocusSubsystem* const              pFocus = findSubsystem<EditorFocusSubsystem>();
         return pFocus != nullptr ? pFocus->_listPreviewSelection : s_empty;
     }
 
-    Subscription registerPreviewSelection( EditorSelectionSubsystem& selection )
+    Subscription EditorFocusUtil::registerPreviewSelection( EditorSelectionSubsystem& selection )
     {
         EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>();
         if ( pFocus == nullptr )
@@ -168,13 +168,13 @@ namespace sw::editor
         return pFocus->_previewSubscriptions.issue( &selection );
     }
 
-    GameObjectManager* getActiveObjectManager()
+    GameObjectManager* EditorSceneUtil::getActiveObjectManager()
     {
         const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
         return pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
     }
 
-    Scene* findSceneOf( const GameObjectManager* pManager )
+    Scene* EditorSceneUtil::findSceneOf( const GameObjectManager* pManager )
     {
         const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr || pManager == nullptr )
@@ -190,36 +190,36 @@ namespace sw::editor
         return nullptr;
     }
 
-    Scene* findSceneByKey( const SceneKey sceneKey )
+    Scene* EditorSceneUtil::findSceneByKey( const SceneKey sceneKey )
     {
         const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
         return pSceneManager != nullptr ? pSceneManager->findScene( sceneKey ) : nullptr;
     }
 
-    GameObject* findObjectInScene( const Scene* pScene, uint64 objectID )
+    GameObject* EditorSceneUtil::findObjectInScene( const Scene* pScene, uint64 objectID )
     {
         GameObjectManager* pManager = Scene::findObjectManager( pScene );
         return ( pManager != nullptr && objectID != 0 ) ? pManager->findGameObjectByID( objectID ) : nullptr;
     }
 
-    GameObject* findObjectInScene( const Scene* pScene, GameObjectHandle handle )
+    GameObject* EditorSceneUtil::findObjectInScene( const Scene* pScene, GameObjectHandle handle )
     {
         GameObjectManager* pManager = Scene::findObjectManager( pScene );
         return ( pManager != nullptr && handle.isValid() ) ? pManager->resolveGameObject( handle ) : nullptr;
     }
 
-    GameObject* findActiveObject( uint64 objectID )
+    GameObject* EditorSceneUtil::findActiveObject( uint64 objectID )
     {
-        return findObjectInScene( getActiveScene(), objectID );
+        return EditorSceneUtil::findObjectInScene( EditorSceneUtil::getActiveScene(), objectID );
     }
 
-    GameObject* spawnPreviewSubject( Scene& scene )
+    GameObject* EditorSceneUtil::spawnPreviewSubject( Scene& scene )
     {
         GameObjectManager* pManager = scene.getObjectManager();
         return pManager != nullptr ? pManager->createGameObject( hashed_string( "PreviewSubject" ) ) : nullptr;
     }
 
-    void collectObjectsByID( GameObjectManager& manager, span<const uint64> listObjectID, vector<GameObject*>& outListObject )
+    void EditorSceneUtil::collectObjectsByID( GameObjectManager& manager, span<const uint64> listObjectID, vector<GameObject*>& outListObject )
     {
         outListObject.clear();
         outListObject.reserve( listObjectID.size() );
@@ -231,15 +231,15 @@ namespace sw::editor
         }
     }
 
-    GameObject* findGameObject( GameObjectHandle handle )
+    GameObject* EditorSceneUtil::findGameObject( GameObjectHandle handle )
     {
-        GameObjectManager* pManager = getActiveObjectManager();
+        GameObjectManager* pManager = EditorSceneUtil::getActiveObjectManager();
         return ( pManager != nullptr && handle.isValid() ) ? pManager->resolveGameObject( handle ) : nullptr;
     }
 
-    Component* findComponent( ComponentHandle handle )
+    Component* EditorSceneUtil::findComponent( ComponentHandle handle )
     {
-        GameObjectManager* pManager = getActiveObjectManager();
+        GameObjectManager* pManager = EditorSceneUtil::getActiveObjectManager();
         return ( pManager != nullptr && handle.isValid() ) ? pManager->resolveComponent( handle ) : nullptr;
     }
 

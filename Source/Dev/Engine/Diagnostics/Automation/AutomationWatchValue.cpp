@@ -11,7 +11,7 @@ namespace sw
 {
     void AutomationWatchValue::setEnumValue( const hashed_string& enumTypeFqn, int64 value )
     {
-        const utf8* pName = findEnumName( enumTypeFqn, value );
+        const utf8* pName = EnumNameCache::findEnumName( enumTypeFqn, value );
         if ( pName != nullptr )
         {
             setText( pName );

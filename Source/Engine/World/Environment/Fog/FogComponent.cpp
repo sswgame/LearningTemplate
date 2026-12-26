@@ -15,15 +15,17 @@ namespace sw
         : Component{ owner }
         , _densityScale{ 1.0f }
         , _sightScale{ 1.0f }
+        , _colorTint{}
     {
     }
 
     FogSettings FogComponent::makeSettings() const
     {
         // 적은 색은 sRGB 다. 렌더 설정(선형 RGB)으로 넘기는 이 자리에서 한 번 푼다(`Color` 의 적는 색 규칙).
-        FogSettings settings     = _settings;
-        settings._color          = _color.toLinearRGB();
-        settings._inscatterColor = _inscatterColor.toLinearRGB();
+        FogSettings  settings    = _settings;
+        const float3 tint        = _colorTint.toLinearRGB();
+        settings._color          = float3::multiply( _color.toLinearRGB(), tint );
+        settings._inscatterColor = float3::multiply( _inscatterColor.toLinearRGB(), tint );
         settings._density        = _settings._density * _densityScale;
         return settings;
     }

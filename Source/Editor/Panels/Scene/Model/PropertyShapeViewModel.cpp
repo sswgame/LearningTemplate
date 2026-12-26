@@ -352,7 +352,7 @@ namespace sw::editor
             static optional<PropertyShapeValue> findFirstShapeValue( bool ( *pAccept )( PropertyShapeKind ) )
             {
                 optional<PropertyShapeValue>          found;
-                const EditorSelectionSubsystem* const pSelection = editor::findMainSceneSelection();
+                const EditorSelectionSubsystem* const pSelection = editor::EditorFocusUtil::findMainSceneSelection();
                 const GameObject*                     pObject    = pSelection != nullptr ? pSelection->getPrimaryObject() : nullptr;
                 SceneViewSubsystem* const             pSceneView = editor::findSubsystem<SceneViewSubsystem>();
                 if ( pObject == nullptr || pSceneView == nullptr )
@@ -635,9 +635,9 @@ namespace sw::editor
         outState._listHandle.clear();
         GameObject* pObject = nullptr;
         if ( dragged.isValid() )
-            pObject = editor::findGameObject( dragged );
-        else if ( editor::getMainSceneSelection().getSelectedObjectCount() == 1 )
-            pObject = editor::getMainSceneSelection().getPrimaryObject();
+            pObject = editor::EditorSceneUtil::findGameObject( dragged );
+        else if ( editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectCount() == 1 )
+            pObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
         const bool bLive = pObject != nullptr && pObject->isPendingDestroy() == false;
         if ( bLive == false || EditorPlaySessionSubsystem::allowsSceneEdits() == false )
             return;
@@ -766,7 +766,7 @@ namespace sw::editor
 
     void PropertyShapeHandleViewModel::capture( const PropertyShapeHandleCommand& command )
     {
-        GameObject*         pObject    = editor::findGameObject( command._object );
+        GameObject*         pObject    = editor::EditorSceneUtil::findGameObject( command._object );
         const Component*    pComponent = pObject != nullptr ? pObject->findComponentByID( command._handle._componentID ) : nullptr;
         const TypeInfo*     pType      = pComponent != nullptr ? pComponent->getTypeInfo() : nullptr;
         const bool          bElement   = command._handle._listProperty.empty() == false;
@@ -783,7 +783,7 @@ namespace sw::editor
 
     void PropertyShapeHandleViewModel::drag( const PropertyShapeHandleCommand& command )
     {
-        GameObject* pObject    = editor::findGameObject( command._object );
+        GameObject* pObject    = editor::EditorSceneUtil::findGameObject( command._object );
         Component*  pComponent = pObject != nullptr ? pObject->findComponentByID( command._handle._componentID ) : nullptr;
         if ( pComponent != nullptr && applyDrag( *pComponent, command._handle, command._ray, editor::getSubsystem<TypeRegistry>() ) )
             _bChanged = 1;
@@ -798,7 +798,7 @@ namespace sw::editor
 
     void PropertyShapeHandleViewModel::end( bool bCommit )
     {
-        GameObject* const pObject  = editor::findGameObject( _object );
+        GameObject* const pObject  = editor::EditorSceneUtil::findGameObject( _object );
         const bool        bChanged = _bChanged != 0 && pObject != nullptr;
         // 바뀐 끌기만 길을 묻는다. 거절 이유 로그(`Editor.SceneEditRefused`)는 잃을 편집이 있을 때만 남긴다.
         const EditorSceneEditRoute    route  = bChanged ? EditorPlaySessionSubsystem::routeSceneEdit( _undoLabel.c_str() ) : EditorSceneEditRoute::Refused;
@@ -923,7 +923,7 @@ namespace sw::editor
         prototype._colorRole                      = EditorVisualizerColorRole::SelectionOutline; // 선택한 오브젝트의 값이다 — 강조색은 선택에만(에디터 화면 규칙)
         prototype._color._w                       = PropertyShapeViewModelInternal::kLineAlpha;
         PropertyShapeHandleSession&     session   = editor::getSubsystem<SceneViewSubsystem>().getPropertyShapeSession();
-        const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+        const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
         for ( const GameObjectHandle handle : session.collectShapeOwners( *args._pObjectManager, selection.getSelectedHandles(), selection.getRevision() ) )
         {
             const GameObject* pObject = args._pObjectManager->resolveGameObject( handle );

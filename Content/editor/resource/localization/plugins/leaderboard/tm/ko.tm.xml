@@ -1,0 +1,18 @@
+<TranslationMemory culture="ko">
+	<entries>
+		<entry source="Achievements" text="업적" />
+		<entry source="Add achievement" text="업적 더하기" />
+		<entry source="Add board" text="보드 더하기" />
+		<entry source="Add reward tier" text="보상 구간 더하기" />
+		<entry source="Add season" text="시즌 더하기" />
+		<entry source="Boards" text="보드" />
+		<entry source="Open a leaderboard catalog (*.leaderboards.xml) with Open... to edit its boards."
+		       text="Open... 으로 순위표 카탈로그(*.leaderboards.xml)를 열면 보드를 고칠 수 있습니다." />
+		<entry source="Pick a board or an achievement from the list." text="목록에서 보드나 업적을 고르세요." />
+		<entry source="Reward for rank" text="보상 순위" />
+		<entry source="Season" text="시즌" />
+		<entry source="Seasons" text="시즌" />
+		<entry source="Set reset to Season to schedule seasons and their rewards."
+		       text="reset 을 Season 으로 두면 시즌과 보상을 정할 수 있습니다." />
+	</entries>
+</TranslationMemory>

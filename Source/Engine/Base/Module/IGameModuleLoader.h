@@ -47,7 +47,7 @@ namespace sw
         [[nodiscard]] virtual bool exportGameAPITable( DynamicLibraryView library, GameAPI& outAPI ) = 0;
         /**
          * @brief 모듈 @p moduleName 의 타입 · 전역 변수 · 모듈 서브시스템 · 등록 줄을 올립니다. API 표를 받은 뒤 인스턴스를 만들기 전에 부른다.
-         * @details 정적 링크는 할 일이 없다(리플렉션 단계가 링크된 모든 등록자를 올렸다 — `engine::registerHostLibraryTypes`). 동적 구성은 리로드 매니저가 든 라이브러리로 올린다.
+         * @details 정적 링크는 할 일이 없다(리플렉션 단계가 링크된 모든 등록자를 올렸다 — `engine::ModuleRegistrationUtil::registerHostLibraryTypes`). 동적 구성은 리로드 매니저가 든 라이브러리로 올린다.
          * @return 올리지 못했으면 false 입니다.
          */
         [[nodiscard]] virtual bool registerModuleTypes( string_view moduleName ) = 0;

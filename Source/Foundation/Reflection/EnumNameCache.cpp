@@ -9,13 +9,13 @@
 
 namespace sw
 {
-    const utf8* findEnumName( const hashed_string& enumTypeFqn, int64 value )
+    const utf8* EnumNameCache::findEnumName( const hashed_string& enumTypeFqn, int64 value )
     {
         const EnumInfo* const pInfo = EnumNameCache{}.find( enumTypeFqn ); // 형식을 실행 중에만 알아 남겨 둘 칸이 없다
         return pInfo != nullptr ? pInfo->getCStringByValue( value ) : nullptr;
     }
 
-    const EnumeratorEditorMetadata& findEnumValueEditorMetadata( const EnumInfo* pInfo, int64 value )
+    const EnumeratorEditorMetadata& EnumNameCache::findEnumValueEditorMetadata( const EnumInfo* pInfo, int64 value )
     {
         if ( pInfo == nullptr || pInfo->isValidValue( value ) == false )
             return EnumeratorEditorMetadata::getDefault();

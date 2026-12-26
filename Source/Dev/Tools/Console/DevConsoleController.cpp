@@ -16,7 +16,7 @@ namespace sw
         struct DevConsoleControllerInternal
         {
             /** @brief 디버그 키 맵에 있어야 하는 콘솔 액션입니다(`DevConsoleController::ActionIndex` 자리). 이름은 `InputMapDefaults` 상수 하나만 씁니다. */
-            static constexpr EnumArray<DevConsoleController::ActionIndex, const utf8*> kArrActionName = makeKeyedEnumTable<DevConsoleController::ActionIndex, const utf8*>( {
+            static constexpr EnumArray<DevConsoleController::ActionIndex, const utf8*> kArrActionName = EnumArray<DevConsoleController::ActionIndex, const utf8*>::makeKeyed( {
                 {        DevConsoleController::ActionIndex::Toggle,         InputMapDefaults::kDevConsoleToggleAction},
                 {         DevConsoleController::ActionIndex::Close,          InputMapDefaults::kDevConsoleCloseAction},
                 {        DevConsoleController::ActionIndex::Submit,         InputMapDefaults::kDevConsoleSubmitAction},

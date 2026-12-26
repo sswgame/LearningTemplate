@@ -16,7 +16,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeAsset.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -49,7 +49,7 @@ namespace sw
             }
         };
 
-        const StatefulComponentRegistrar<AIControllerComponent> s_aIControllerComponentStateRegistration{ "AIControllerComponent" };
+        const StatefulComponentAutoRegister<AIControllerComponent> s_aIControllerComponentStateRegistration{ "AIControllerComponent" };
     } // namespace
 
     AIControllerComponent::AIControllerComponent( GameObject& owner )

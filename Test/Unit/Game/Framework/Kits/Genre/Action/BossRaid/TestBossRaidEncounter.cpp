@@ -9,6 +9,7 @@
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidEncounter.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidSnapshot.h"
+#include "Game/Framework/Runtime/Base/Network/NetSelfPose.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -333,6 +334,41 @@ SW_TEST_CASE( BossRaidEncounterTest, RemotePressSurvivesALaterCommandInTheSameSt
     raid._encounter.update( kStep, BossRaidCommand{}, false );
     SW_EXPECT_TRUE( raid._encounter.getMembers()[kRemote]._damage > 0.0f );
     SW_EXPECT_TRUE( raid._encounter.getMembers()[kRemote]._position._x > startX ); // 이동은 뒤의 값이다
+}
+
+/** @brief [BossRaidEncounterTest] 클라이언트의 자기 몸 예측은 호스트의 규칙과 같은 함수로 걸어, 전장 끝에 막힐 때까지 호스트의 자리와 같다. 쓰러지면 걷지 못한다 */
+SW_TEST_CASE( BossRaidEncounterTest, SelfPredictionWalksLikeTheHost )
+{
+    constexpr const utf8* kLongGate = R"(<Gate id="g" turnRate="2" enrageTime="300" patternInterval="1">
+        <Health maxHealth="100000"/>
+        <Strike/>
+        <Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.4" damage="0"/>
+    </Gate>)";
+    constexpr int32 kRemote = 1;
+    Raid            raid;
+    SW_REQUIRE_TRUE( raid.open( kLongGate ) );
+    BossRaidMemberInput input;
+    input._moveX = 0.32f; // 0.3 으로 실린다
+    input._moveY = -0.9f;
+    BossRaidCommand walk;
+    walk._move = input.computeMove();
+    SW_EXPECT_NEAR( 0.3f, walk._move._x, 1.0e-5f );
+    SW_REQUIRE_TRUE( raid._encounter.commandMember( kRemote, walk ) );
+
+    const float2 start    = raid._encounter.getMembers()[kRemote]._position;
+    const auto   simulate = [&raid]( const float2& position, const float2& move, float32 seconds )
+    { return raid._encounter.computeMove( 1, position, move, seconds ); };
+    NetSelfPose self;
+    for ( int32 step = 0; step < 240; ++step )
+    {
+        self.update( GameSeconds{ kStep }, true, start, start, input.computeMove(), simulate );
+        raid._encounter.update( kStep, BossRaidCommand{}, false );
+        SW_REQUIRE_TRUE( float2::getDistance( raid._encounter.getMembers()[kRemote]._position, self.computeShown( start ) ) < 1.0e-2f );
+    }
+    SW_EXPECT_NEAR( BossRaidEncounter::kArenaRadius, self.computeShown( start ).getLength(), 1.0e-2f );
+    SW_EXPECT_TRUE( raid._encounter.canMove( kRemote ) );
+    SW_REQUIRE_TRUE( raid._encounter.hurtMember( kRemote, 10000.0f ) );
+    SW_EXPECT_FALSE( raid._encounter.canMove( kRemote ) );
 }
 
 /** @brief [BossRaidEncounterTest] 올리는 조작은 양자화한 축으로 견준다 — 한 걸음보다 작게 기울였다 놓아도 호스트가 받는 값이 바뀌면 다른 조작이다 */

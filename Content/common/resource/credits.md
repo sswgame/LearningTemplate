@@ -2,7 +2,7 @@
 
 묶음(Kenney Interface Sounds · Impact Sounds · Blaster Kit · Quaternius · KayKit · Poly Haven …)마다 출처 · 라이선스 · 해시는 이 파일 한 곳이다. 같은 묶음을 쓰는 게임의 credits 는 파일과 묶음 이름만 적고 여기를 가리킨다.
 
-글꼴(Pretendard)과 화면 아이콘(IconPark)은 엔진 팩에 있다. 출처와 라이선스 전문(OFL-1.1 · Apache-2.0)은 `Content/engine/resource/credits.md` 다.
+기본 글꼴(Pretendard)과 화면 아이콘(IconPark)은 엔진 팩에 있다. 출처와 라이선스 전문(OFL-1.1 · Apache-2.0)은 `Content/engine/resource/credits.md` 다.
 
 **Quaternius 라이선스 확인(2026-11-08).** 아래 Quaternius 묶음 여덟(Universal Base Characters · Universal Animation Library 1 · 2 · Stylized Nature · Medieval Village · Fantasy Props MegaKit · Sci-Fi Essentials Kit · Modular Character Outfits - Fantasy)은 각 묶음 페이지(itch.io · quaternius.com/packs)가 "Free to use in personal, educational and commercial projects. (CC0 License)" 로 밝힌다. quaternius.com/license.html 의 QAL v1.0(8/28/2026, 원본 재배포 금지)은 7 절에서 이미 받은 에셋에 소급하지 않는다고 적는다. 새로 받는 Quaternius 묶음은 그 묶음 페이지가 CC0 일 때만 들인다 — QAL 묶음은 원본을 저장소에 둘 수 없으니 다른 CC0 출처를 쓴다.
 
@@ -46,7 +46,7 @@
 | `raw/common/models/kaykit/medieval/*` · `raw/common/textures/kaykit/kaykit_medieval.png` | KayKit "Medieval Hexagon Pack 1.0" (<https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0>) — 변환은 위 Furniture Bits 와 같다. 압축 SHA-256 `abe5b0c00456ab66a82883a6b16e860c419d822db5597596efccb09e57820c42`, 2026-12-24 받음, `LICENSE.txt` CC0 (<https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/blob/main/LICENSE.txt>) | CC0 1.0 |
 | `raw/common/models/kaykit/halloween/*` · `raw/common/textures/kaykit/kaykit_halloween.png` | KayKit "Halloween Bits 1.0" (<https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0>) — 변환은 위 Furniture Bits 와 같다. 압축 SHA-256 `dcef4652aa47155fa9506717645a9b236c5c7f44c0a57fc9634ff933fd931c88`, 2026-12-24 받음, `LICENSE.txt` CC0 (<https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0/blob/main/LICENSE.txt>) | CC0 1.0 |
 | `raw/common/models/kaykit/city/*` · `raw/common/textures/kaykit/kaykit_city.png` | KayKit "City Builder Bits 1.0" (<https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0>) — 변환은 위 Furniture Bits 와 같다. 압축 SHA-256 `0d1a41ef653751fcd718a57531c29d600be61eb71700cb7f062f75cdea0d7e0b`, 2026-12-24 받음, `LICENSE.txt` CC0 (<https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0/blob/main/LICENSE.txt>) | CC0 1.0 |
-| `raw/common/models/kaykit/knight/knight_cape_chain.glb` | 이 저장소에서 생성 — 위 `knight.glb` 의 `Knight_Cape` 메시(정점 · 법선 · UV · 인덱스)를 `rigs/kaykit/knight_cape.skeleton.xml` 사슬 뼈 `cape0`~`cape3` 에 묶은 스킨드 glb. 정점 높이를 위 · 아래 두 뼈에 선형으로 나눠 가중치를 주고(`StressTestScene.cpp` 의 `createCapeSkinnedCopy` 와 같은 규칙) 역바인드는 뼈 모델 자리의 이동이다. 일회성 파이썬 스크립트로 한 번 만들었고(스크립트는 저장소에 두지 않는다 — git 이력 `3edb95697^:Scripts/dev/MakeSkinnedCape.py`) 결과 glb 만 둔다 | 이 저장소 |
+| `raw/common/models/kaykit/knight/knight_cape_chain.glb` | 이 저장소에서 생성 — 위 `knight.glb` 의 `Knight_Cape` 메시(정점 · 법선 · UV · 인덱스)를 `rigs/kaykit/knight/knight_cape.skeleton.xml` 사슬 뼈 `cape0`~`cape3` 에 묶은 스킨드 glb. 정점 높이를 위 · 아래 두 뼈에 선형으로 나눠 가중치를 주고(`StressTestScene.cpp` 의 `createCapeSkinnedCopy` 와 같은 규칙) 역바인드는 뼈 모델 자리의 이동이다. 일회성 파이썬 스크립트로 한 번 만들었고(스크립트는 저장소에 두지 않는다 — git 이력 `3edb95697^:Scripts/dev/MakeSkinnedCape.py`) 결과 glb 만 둔다 | 이 저장소 |
 | `raw/common/models/kaykit/adventurers/ubc_cape_chain.glb` | 이 저장소에서 생성 — 위 `knight_cape_chain.glb` 를 축마다 0.5 · 0.85 · 0.55 배로 줄인 것(정점 · 마디 이동 · 역바인드 이동을 같은 배율로, 법선은 역배율 뒤 정규화). UBC 몸(Quaternius 기본 캐릭터)의 어깨 폭에 맞춘 망토다. 일회성 스크립트로 한 번 만들었고 결과 glb 만 둔다 | 이 저장소 |
 | `raw/common/models/quaternius/hair/hair_long_chain.glb` | 이 저장소에서 생성 — 위 Quaternius `hair_long.gltf`(CC0)의 메시(정점 · 법선 · UV · 인덱스)를 머리 사슬 뼈 `hair0`~`hair3`(정수리 뒤 → 뒷머리 끝, 모델 자리)에 다시 묶은 스킨드 glb. 뒷머리(-Z 쪽)일수록 사슬에, 높이로 이웃 두 뼈에 선형으로 나누고 앞머리 · 옆 얼굴 쪽은 뿌리 `hair0` 에 둔다. 역바인드는 뼈 모델 자리의 이동이다. 일회성 스크립트로 한 번 만들었고 결과 glb 만 둔다 | CC0 1.0 |
 | `raw/common/models/kaykit/knight/knight_merge_helmet.glb` · `knight_merge_shield_round.glb` · `knight_merge_sword.glb` | 이 저장소에서 생성 — 위 `knight.glb` 의 본에 붙은 강체 부품(`Knight_Helmet` · `Round_Shield` · `1H_Sword`)의 정점을 바인드 포즈 모델 공간으로 옮겨 부모 본(`head` · `handslot.l` · `handslot.r`) 하나에 가중치 1 로 묶은 스킨드 glb(관절 · 역바인드는 knight 와 같다 — 병합 부품이 몸과 같은 리그를 따른다). 일회성 파이썬 스크립트로 한 번 만들었고 스크립트는 저장소에 두지 않는다 | 이 저장소 |
@@ -137,3 +137,212 @@
 | `race_ear.gltf` | Fox — Quaternius, 왼 귀(귀 뼈가 걸린 삼각형을 y=2.33 · x=0.23 평면에서 자르고 세운 자세의 아래 32%를 다시 자름) | <https://poly.pizza/m/Bc97C66HKi> · `e18e86df-1692-48d8-ac6e-1e25ab4ad574` | `9917771e1414c46557b011cbaaee6de82a827605008227a364c3862f0be62ddc` |
 | `race_horn.gltf` | Bull — Quaternius, 따로 된 뿔 성분 하나 | <https://poly.pizza/m/a8PIIYwF7r> · `5704ef69-2c27-4de8-a942-70a29458af21` | `545642d15d4d062efb45915ac6e776c2b5921ff89de3544f65e450bbfd16ce16` |
 | `race_tail.gltf` | Fox — Quaternius, 꼬리 뼈 가중치 0.7 초과 삼각형 | 위 Fox | 위 Fox |
+
+## 픽셀 글꼴(2026-12-26 받음)
+
+픽셀 미니게임의 UI 테마(`ui/styles/galmuri.uistyle.xml` · `neodgm.uistyle.xml`)가 쓴다. 파일 이름만 바꿨다(바이트는 그대로 — 글자를 덜어내지 않았다). 라이선스는 배포처의 라이선스 파일과 글꼴 name 표의 라이선스 칸(OFL 1.1)으로 확인했다.
+
+| 파일 | 원본 | 라이선스 | SHA-256 |
+| --- | --- | --- | --- |
+| `fonts/galmuri11.ttf` | Lee Minseo "Galmuri" 2.40.4 (<https://github.com/quiple/galmuri/releases/tag/v2.40.4>) — `Galmuri-v2.40.4.zip`(SHA-256 `c8b3d9861a62ae73c8b1178091401cd79994812437ef386413f6dd54856e60e7`)의 `Galmuri11.ttf` | OFL-1.1(<https://github.com/quiple/galmuri/blob/71e1cacf1437a11220307120e63e30bc275312d4/ofl.md>, 예약 이름 선언 없음, "quiple" 은 만든 이의 상표) | `e24256f42e43713d2ea086a1e1669d78b968f5b3cc547e5c157f0606ffa5def1` |
+| `fonts/neodgm.ttf` | Eunbin Jeong (Dalgona.) "Neo둥근모" 1.601 (<https://github.com/neodgm/neodgm/releases/tag/v1.601>) — `neodgm.ttf`. 원본 둥근모꼴은 김중태가 1990년대에 퍼블릭 도메인으로 공개했다(글꼴 name 표) | OFL-1.1(<https://github.com/neodgm/neodgm/blob/cbe9a3c6b7067c62612570ee1261b39a31e5061b/LICENSE.txt>, 예약 이름 Neo둥근모 · Neo둥근모 Code · NeoDunggeunmo · NeoDunggeunmo Code) | `77305267996073aae07bad9313dad2e306a4128e55bfafbed4c41558fee57b4d` |
+
+### Galmuri 라이선스 고지 (OFL-1.1)
+
+```text
+Copyright (c) 2019–2025 Lee Minseo (quiple@quiple.dev)
+
+This font software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://openfontlicense.org
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+```
+
+### Neo둥근모 라이선스 고지 (OFL-1.1)
+
+```text
+Copyright (c) 2017-2021, Eunbin Jeong (Dalgona.) <project-neodgm@dalgona.dev>
+with Reserved Font Name "Neo둥근모",
+                        "Neo둥근모 Code",
+                        "NeoDunggeunmo",
+                        and "NeoDunggeunmo Code".
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+```

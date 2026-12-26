@@ -29,10 +29,10 @@ namespace sw
         return Hash::compute<HashAlgorithm::Local>( flags, Hash::compute<HashAlgorithm::Local>( _fixedFrameDelta.toNanoseconds() ), pointers );
     }
 
-    const DeterministicRunPolicy& engine::getRunPolicy() noexcept
+    const DeterministicRunPolicy& DeterministicRunUtil::getRunPolicy() noexcept
     {
         static const DeterministicRunPolicy s_defaultPolicy;
-        return isEveryEngineSubsystemBound() ? getSubsystem<DeterministicRunSubsystem>().getPolicy() : s_defaultPolicy;
+        return engine::isEveryEngineSubsystemBound() ? engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() : s_defaultPolicy;
     }
 
     DeterministicRunSubsystem::DeterministicRunSubsystem()

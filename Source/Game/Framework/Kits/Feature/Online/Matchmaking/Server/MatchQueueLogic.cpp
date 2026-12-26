@@ -191,14 +191,9 @@ namespace sw
         _listModeID.clear();
         for ( const MatchModeDef& mode : listMode )
         {
-            if ( isValidMatchModeID( mode._modeID ) == false )
-            {
-                SW_LOG_ERROR_ID( "MatchQueueLogic.MatchQueueModeIdBreaks", "MatchQueue: mode id '%#' breaks the id rule — skipped", mode._modeID );
-                continue;
-            }
             Matchmaker maker;
             if ( maker.initialize( mode ) == false )
-                continue; // 범위 밖 규칙은 `Matchmaker` 가 오류를 남겼다. 맞춰 돌리지 않고 이 모드를 등록하지 않는다
+                continue; // 어긴 규칙(id · 범위 · 시작 인원)은 `Matchmaker` 가 오류를 남겼다. 맞춰 돌리지 않고 이 모드를 등록하지 않는다
             if ( findModeState( mode._modeID ) != nullptr )
             {
                 SW_LOG_ERROR_ID( "MatchQueueLogic.MatchQueueModeIdTwice", "MatchQueue: mode id '%#' is defined twice - the later one is skipped", mode._modeID );
@@ -254,7 +249,7 @@ namespace sw
         const MatchModeDef* pMode = findMode( lobby._modeID );
         if ( pMode == nullptr )
             return MatchmakingResult::UnknownMode;
-        if ( lobby._maxMemberCount > pMode->_teamCount * pMode->_teamSize )
+        if ( lobby._maxMemberCount > pMode->computeMatchCapacity() )
             return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
         // 방 설정은 클라이언트가 보낸 값이다 — 모드가 선언한 규칙의 범위 안 정수만 받고 모르는 키 · 겹친 키는 거절한다.
         for ( size_t index = 0; index < lobby._listSetting.size(); ++index )
@@ -879,8 +874,8 @@ namespace sw
             ServerSelectionQuery query;
             query._kind              = mode._serverKind;
             query._buildVersion      = mode._buildVersion;
-            query._seatCount         = MathUtil::max( static_cast<int32>( lobby._listMember.size() ), mode._teamCount * mode._teamSize ); // 덜 찬 로비도 경기 하나 몫을 통째로 잡는다 — 남은 자리에 다른 경기가 들어오지 않는다
-            query._bAllowOtherRegion = SW_TRUE;                                                                                           // 로비는 지역을 고르지 않았으므로 다른 지역도 허용한다
+            query._seatCount         = MathUtil::max( static_cast<int32>( lobby._listMember.size() ), mode.computeMatchCapacity() ); // 덜 찬 로비도 경기 하나 몫을 통째로 잡는다 — 남은 자리에 다른 경기가 들어오지 않는다
+            query._bAllowOtherRegion = SW_TRUE;                                                                                      // 로비는 지역을 고르지 않았으므로 다른 지역도 허용한다
             bPlaced                  = pState->_reader->pickServer( query, now, picked );
         }
         PendingPlacement placement;

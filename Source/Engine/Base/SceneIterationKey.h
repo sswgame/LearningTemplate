@@ -8,7 +8,7 @@
  *          - 틀이 인자로 넘긴다: 감시 값(`SW_AUTOMATION_SCENE_WATCH`), 개발 명령(`SW_DEV_SCENE_COMMAND`), 디버그 HUD 섹션(`DebugHUDSectionWriter::getSceneIterationKey` — 글쓴이를 만드는 HUD 틀은 개발 도구 · 에디터 공급자나 `hud.print` 명령의 열쇠를 쓴다),
  *            저장(GameFramework 저장 틀의 캡처 · 복원 함수), 넷 세션 시작(GameFramework 넷 세션 컴포넌트의 시작 훅. 넷 번호표를 잡는다)이 받는다 — 그 틀만 열쇠를 만든다.
  *          - 엔진 주인: 씬 저장 · 로드 · 틱 등록 · 렌더 묶기 · 내비 기하 · 스트리밍 셀 경계 — 아래 친구 목록, 줄마다 까닭.
- *          - 위 층 주인과 테스트는 `KeyIssuer<SceneIterationKey>` 를 물려받은 접근 형식이 연다. 이 헤더는 그 형식 이름을 모른다.
+ *          - 위 층 주인과 테스트는 `PassKeyAccess<SceneIterationKey>` 를 물려받은 접근 형식이 연다. 이 헤더는 그 형식 이름을 모른다.
  *            GameFramework(`GameFrameworkSceneIterationAccess`: 저장 스냅숏 · 넷 세션 시작)는 private `getKey` 와 친구로 가린다.
  *            개발 명령 레지스트리 · HUD 글쓴이(개발 층)도 이 길로 연다. 개발 층 형식을 친구로 두면 엔진 헤더가 개발 층 이름을 알게 된다.
  *            개발 도구(`DevSceneIterationAccess`)는 누구나 열쇠를 꺼내 쓰는 공용 공급자이고(쿡 포함), 에디터는 이것을 include 해 쓴다.
@@ -48,7 +48,7 @@ namespace sw
         friend class SceneStreamingSubsystem;
         friend class NavTileRebaker;
         friend struct GameObjectReference;
-        friend class KeyIssuer<SceneIterationKey>; // 위 층 · 테스트의 접근 형식
+        friend class PassKeyAccess<SceneIterationKey>; // 위 층 · 테스트의 접근 형식
         explicit SceneIterationKey() = default;
     };
 } // namespace sw

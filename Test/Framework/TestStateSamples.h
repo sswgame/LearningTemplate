@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Registry/StaticRegistrar.h"
+#include "Core/Registry/StaticAutoRegister.h"
 
 namespace sw::test
 {
@@ -26,8 +26,8 @@ namespace sw::test
     /** @brief @p typeName 형식의 견본입니다. 없으면 nullptr 입니다. */
     [[nodiscard]] SW_API const StateSample* findStateSample( string_view typeName );
 
-    SW_DEFINE_STATIC_REGISTRAR( StateSampleRegistrar, const StateSample*, &subscribeStateSample );
+    SW_DEFINE_STATIC_AUTO_REGISTER( StateSampleAutoRegister, const StateSample*, &subscribeStateSample );
 } // namespace sw::test
 
 /** @brief 값 형식 @p typeName(정규 이름 글)의 견본 함수 @p pFill 을 올립니다(.cpp 파일 범위). @p id 는 TU 안에서 겹치지 않는 식별자입니다. */
-#define SW_TEST_STATE_SAMPLE( id, typeName, pFill ) SW_STATIC_REGISTRATION( TestStateSample, ::sw::test::StateSample, ::sw::test::StateSampleRegistrar, id, typeName, pFill )
+#define SW_TEST_STATE_SAMPLE( id, typeName, pFill ) SW_STATIC_REGISTRATION( TestStateSample, ::sw::test::StateSample, ::sw::test::StateSampleAutoRegister, id, typeName, pFill )

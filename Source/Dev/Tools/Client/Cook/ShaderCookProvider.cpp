@@ -122,7 +122,7 @@ namespace sw
             }
         };
 
-        ShaderCookProvider                   s_shaderCookProvider;
-        const IShaderCookProvider::Registrar s_shaderCookProviderRegistrar{ &s_shaderCookProvider };
+        ShaderCookProvider                      s_shaderCookProvider;
+        const IShaderCookProvider::AutoRegister s_shaderCookProviderAutoRegister{ &s_shaderCookProvider };
     } // namespace
 } // namespace sw

@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( BeastHunt, &activateCatalogFeature<BeastHuntCatalog> );
+    SW_GAME_FEATURE( BeastHunt, &GameFeatureScope::activateCatalogFeature<BeastHuntCatalog> );
 } // namespace sw

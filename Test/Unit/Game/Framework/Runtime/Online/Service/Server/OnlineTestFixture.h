@@ -2,8 +2,8 @@
  * @file OnlineTestFixture.h
  * @brief 온라인 서비스 틀 테스트 하니스 — 루프백 망 위의 서버(호스트 · 메모리 저장소 · 메모리 캐시 · 로컬 버스)와 엔드포인트 하나에 연결 여럿인 클라이언트 묶음입니다.
  * @details - 로그인은 테스트 서비스(영역 `OnlineMethodRange::kGame`)가 몸의 계정 id 로 `host.linkAccount` 한다 — 계정 키트 없이 "로그인한 연결" 을 만든다.
- *          - I/O 스레드 없이 `updateAll` 로 돈다(결정적). 서버 여럿은 같은 데이터(`MemoryServiceDatabase` · `MemoryCacheDatabase` · `LocalServerBusHub`)를 나눠 쓴다.
- *          - 클라이언트는 공유 엔드포인트 모드(`OnlineServiceClient::initializeOnSharedEndpoint`) — 연결이 열리면 붙는다. `connect` 뒤 `updateAll` 한 번이면 Hello 까지 끝난다.
+ *          - I/O 스레드 없이 `OnlineTestUtil::updateAll` 로 돈다(결정적). 서버 여럿은 같은 데이터(`MemoryServiceDatabase` · `MemoryCacheDatabase` · `LocalServerBusBroker`)를 나눠 쓴다.
+ *          - 클라이언트는 공유 엔드포인트 모드(`OnlineServiceClient::initializeOnSharedEndpoint`) — 연결이 열리면 붙는다. `connect` 뒤 `OnlineTestUtil::updateAll` 한 번이면 Hello 까지 끝난다.
  *          - 내리는 순서는 실제 서버와 같다: 저장소 → 호스트 → 남은 저장소 완료 → 캐시.
  *          스위트 파일이 아니다. 서비스 틀 테스트(`OnlineServiceClientTest`)와 키트 끝단 테스트(`ServerListTest`, 키트 DLL)가 include 한다.
  *          키트 서비스의 서버 쪽은 테스트가 가짜(`IOnlineServerService`)로 올려도 된다 — 키트의 프로토콜 항목만 같으면 클라이언트 창구를 그대로 지난다.
@@ -53,12 +53,16 @@ namespace sw::test
     template <uint16 RangeBase>
     using TestEmptyProtocolTable = OnlineProtocolTable<TestEmptyMethodTable<RangeBase>, OnlineMethodList<>, OnlinePushList<>>;
 
-    /**
-     * @brief 테스트 로그인 서비스의 프로토콜 항목입니다(서버와 클라이언트가 같은 해시를 얻는다).
-     * @details 항목은 GameFramework.dll 한 곳(`OnlineTestFixture.cpp`)에 있다 — 헤더의 inline 변수면 이 헤더를 include 하는 DLL(키트 끝단 테스트)마다 한 벌씩 생겨
-     *          같은 이름이 레지스트리에 두 번 올라 멈춘다(`OnlineProtocolEntry::EntryList` 의 `Fatal` 정책).
-     */
-    SW_GAME_API const OnlineProtocolEntry& getTestLoginProtocol();
+    /** @brief 온라인 테스트가 함께 쓰는 프로토콜 항목입니다. */
+    struct SW_GAME_API OnlineTestProtocolUtil
+    {
+        /**
+         * @brief 테스트 로그인 서비스의 프로토콜 항목입니다(서버와 클라이언트가 같은 해시를 얻는다).
+         * @details 항목은 GameFramework.dll 한 곳(`OnlineTestFixture.cpp`)에 있다 — 헤더의 inline 변수면 이 헤더를 include 하는 DLL(키트 끝단 테스트)마다 한 벌씩 생겨
+         *          같은 이름이 레지스트리에 두 번 올라 멈춘다(`OnlineProtocolEntry::EntryList` 의 `Fatal` 정책).
+         */
+        static const OnlineProtocolEntry& getLoginProtocol();
+    };
 
     /**
      * @brief 테스트의 시각 둘입니다. 서버 루프는 유닉스 시각, 클라이언트는 단조 시각을 받으므로 따로 들고, 감기는 같은 길이로 둘 다 민다.
@@ -87,7 +91,7 @@ namespace sw::test
     public:
         static constexpr uint16 kLoginMethod = OnlineMethodRange::kGame + 0x01;
 
-        const OnlineProtocolEntry& getProtocol() const override { return getTestLoginProtocol(); }
+        const OnlineProtocolEntry& getProtocol() const override { return OnlineTestProtocolUtil::getLoginProtocol(); }
         bool                       isAnonymousMethod( uint16 method ) const override { return method == kLoginMethod; }
 
         void onServiceRequest( OnlineServiceHost& host, const OnlineCallContext& context, BitReader& body ) override
@@ -111,8 +115,8 @@ namespace sw::test
     class TestLoginClientService final : public OnlineClientService
     {
     public:
-        const OnlineProtocolEntry& getProtocol() const override { return getTestLoginProtocol(); }
-        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
+        const OnlineProtocolEntry& getProtocol() const override { return OnlineTestProtocolUtil::getLoginProtocol(); }
+        void                       onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {
             (void)kind;
@@ -136,13 +140,13 @@ namespace sw::test
         OnlineServiceHost            _host;
         uint16                       _port;
 
-        OnlineTestServer( LoopbackStreamNetwork& network, MemoryServiceDatabase* pDatabase, MemoryCacheDatabase* pCacheDatabase, LocalServerBusHub* pBusHub,
+        OnlineTestServer( LoopbackStreamNetwork& network, MemoryServiceDatabase* pDatabase, MemoryCacheDatabase* pCacheDatabase, LocalServerBusBroker* pBusBroker,
                           uint64 serverID )
             : _metricRegistry{}
             , _busReadLog{ _metricRegistry }
             , _store{ pDatabase }
             , _cache{ pCacheDatabase }
-            , _bus{ pBusHub, serverID }
+            , _bus{ pBusBroker, serverID }
             , _loginLogic{}
             , _transport{ network.createTransport() }
             , _host{}
@@ -233,7 +237,7 @@ namespace sw::test
             return static_cast<int32>( _listClient.size() ) - 1;
         }
 
-        /** @brief 테스트 로그인을 보냅니다(응답은 기다리지 않는다 — 다음 `updateAll` 뒤면 붙어 있다). */
+        /** @brief 테스트 로그인을 보냅니다(응답은 기다리지 않는다 — 다음 `OnlineTestUtil::updateAll` 뒤면 붙어 있다). */
         void login( int32 clientIndex, AccountID accountID )
         {
             BitWriter body;
@@ -291,10 +295,10 @@ namespace sw::test
         }
 
     private:
-        unique_ptr<IStreamTransport>            _transport;
-        StreamMessageEndpoint                   _endpoint;
-        NetRequestClient                        _requestClient;
-        vector<unique_ptr<OnlineServiceClient>> _listClient;
+        unique_ptr<IStreamTransport>               _transport;
+        StreamMessageEndpoint                      _endpoint;
+        NetRequestClient                           _requestClient;
+        vector<unique_ptr<OnlineServiceClient>>    _listClient;
         vector<StreamConnectionHandle>             _listHandle;
         vector<unique_ptr<TestLoginClientService>> _listLoginClientService; ///< 클라이언트마다 하나. `_listClient` 뒤에 선언해 먼저 파괴된다(키트 소멸자가 제 클라이언트에서 내린다)
     };
@@ -309,8 +313,8 @@ namespace sw::test
         MemoryServiceDatabase _database{};
         SystemMonotonicClock  _cacheClock{};
         MemoryCacheDatabase   _cacheDatabase{ _cacheClock };
-        LocalServerBusHub     _hub{};
-        OnlineTestServer      _server{ _network, &_database, &_cacheDatabase, &_hub, 1 };
+        LocalServerBusBroker     _broker{};
+        OnlineTestServer      _server{ _network, &_database, &_cacheDatabase, &_broker, 1 };
         OnlineTestClients     _clients{ _network };
 
         explicit OnlineTestFixture( bool bStart = true )
@@ -320,27 +324,31 @@ namespace sw::test
         }
     };
 
-    /** @brief 클라이언트 묶음과 서버들을 번갈아 @p roundCount 번 돌립니다(요청 → 응답 · 알림 한 왕복에 넉넉한 수). 서버는 @p clock 의 유닉스 시각, 클라이언트는 단조 시각을 받는다. */
-    inline void updateAll( std::initializer_list<OnlineTestServer*> listServer, OnlineTestClients& clients, const OnlineTestClock& clock, int32 roundCount = 6 )
+    /** @brief 온라인 테스트의 왕복 돌리기와 틀린 요청 몸입니다. */
+    struct OnlineTestUtil
     {
-        for ( int32 round = 0; round < roundCount; ++round )
+        /** @brief 클라이언트 묶음과 서버들을 번갈아 @p roundCount 번 돌립니다(요청 → 응답 · 알림 한 왕복에 넉넉한 수). 서버는 @p clock 의 유닉스 시각, 클라이언트는 단조 시각을 받는다. */
+        static void updateAll( std::initializer_list<OnlineTestServer*> listServer, OnlineTestClients& clients, const OnlineTestClock& clock, int32 roundCount = 6 )
         {
-            clients.update( clock._clientTime );
-            for ( OnlineTestServer* pServer : listServer )
+            for ( int32 round = 0; round < roundCount; ++round )
             {
-                pServer->update( clock._serverTime );
+                clients.update( clock._clientTime );
+                for ( OnlineTestServer* pServer : listServer )
+                {
+                    pServer->update( clock._serverTime );
+                }
             }
         }
-    }
 
-    /** @brief 0xFF 바이트 @p byteCount 개로 된 요청 몸입니다. 키트 서비스가 읽지 못하는 몸을 거절하는지 볼 때 맨 요청으로 보낸다. */
-    inline BitWriter makeJunkBody( int32 byteCount )
-    {
-        const vector<uint8> listByte( static_cast<size_t>( byteCount ), uint8( 0xFF ) );
-        BitWriter           writer;
-        writer.writeBytes( listByte.data(), byteCount );
-        return writer;
-    }
+        /** @brief 0xFF 바이트 @p byteCount 개로 된 요청 몸입니다. 키트 서비스가 읽지 못하는 몸을 거절하는지 볼 때 맨 요청으로 보낸다. */
+        static BitWriter makeJunkBody( int32 byteCount )
+        {
+            const vector<uint8> listByte( static_cast<size_t>( byteCount ), uint8( 0xFF ) );
+            BitWriter           writer;
+            writer.writeBytes( listByte.data(), byteCount );
+            return writer;
+        }
+    };
 
     /** @brief 키트 @p TProtocol 의 가짜 서버 서비스입니다. 몸을 읽지 않고 `_reply` 로만 답하며(진짜 키트 서버와 같은 `respondReply`) 불린 수를 셉니다. */
     template <typename TProtocol, typename TReply>
@@ -375,7 +383,7 @@ namespace sw::test
     {
     public:
         const OnlineProtocolEntry& getProtocol() const override { return TProtocol::kOnlineEntry; }
-        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
+        void                       onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {
             (void)kind;
@@ -384,7 +392,7 @@ namespace sw::test
     };
 
     /**
-     * @brief 키트 응답의 TTL 규칙(`OnlineServiceHost::respondReply` 가 `isOnlineReplyRetryable` 로 정한다)을 재는 하니스입니다.
+     * @brief 키트 응답의 TTL 규칙(`OnlineServiceHost::respondReply` 가 `OnlineReplyUtil::isRetryable` 로 정한다)을 재는 하니스입니다.
      * @details 같은 멱등 키로 보낸 요청이 서비스에 닿았는지를 `send` 가 돌려준다 — 다시 시도할 결과 뒤면 닿고(1), 끝난 결과 뒤면 서버가 기억한 답을 준다(0).
      *          선언 순서가 수명이다(가짜 서비스가 망보다 오래 산다).
      */
@@ -403,20 +411,20 @@ namespace sw::test
             SW_EXPECT_TRUE( _rig._server._host.registerServerService( &_service ) );
             _rig._server.start();
             _clientIndex = _rig._clients.connect( _rig._server._port, { &_clientService } );
-            updateAll( { &_rig._server }, _rig._clients, OnlineTestClock{ kNow } );
+            OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, OnlineTestClock{ kNow } );
             SW_EXPECT_TRUE( _rig._clients.getClient( _clientIndex ).isReady() );
         }
 
         /** @brief 서비스가 @p reply 로 답하게 두고 @p method 를 @p key 로 보내 응답까지 돌립니다. 그사이 서비스가 불린 수입니다(0 이면 서버가 기억한 답을 줬다). */
         int32 send( uint16 method, const NetIdempotencyKey& key, const TReply& reply, uint16 errorCode = OnlineError::kOk )
         {
-            _service._reply              = reply;
-            _service._errorCode          = errorCode;
+            _service._reply                 = reply;
+            _service._errorCode             = errorCode;
             const int32         callsBefore = _service._callCount;
             OnlineRequestParams params;
             params._idempotencyKey = key;
             (void)_rig._clients.getClient( _clientIndex ).sendRequest( method, BitWriter{}, params, OnlineResponseDelegate{} );
-            updateAll( { &_rig._server }, _rig._clients, OnlineTestClock{ kNow } );
+            OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, OnlineTestClock{ kNow } );
             return _service._callCount - callsBefore;
         }
 

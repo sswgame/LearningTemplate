@@ -12,16 +12,16 @@ namespace sw
     BundledContentFileSource::BundledContentFileSource( const IBundledFileReader& reader, const DiskPath& mountRoot, string_view bundledFolder )
         : _reader{ reader }
         , _mountRoot{ mountRoot }
-        , _bundledFolder{ PathText::trimTrailingSlashes( PathText::normalizeSeparators( bundledFolder ) ) }
+        , _bundledFolder{ PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( bundledFolder ) ) }
     {
     }
 
     bool BundledContentFileSource::tryMapToBundledName( string_view path, string_view mountRoot, string_view bundledFolder, string& outBundledName )
     {
-        const string key  = PathText::trimTrailingSlashes( PathText::normalizeSeparators( path ) );
-        const string root = PathText::trimTrailingSlashes( PathText::normalizeSeparators( mountRoot ) );
+        const string key  = PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( path ) );
+        const string root = PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( mountRoot ) );
         string_view  rest;
-        if ( root.empty() || PathText::tryStripFolderPrefix( key, root, rest ) == false )
+        if ( root.empty() || PathUtil::tryStripFolderPrefix( key, root, rest ) == false )
             return false;
         outBundledName.assign( bundledFolder.data(), bundledFolder.size() );
         if ( rest.empty() == false )

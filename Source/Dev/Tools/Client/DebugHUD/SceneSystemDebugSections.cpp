@@ -38,7 +38,7 @@ namespace sw
 
             static void writeCharacters( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );
@@ -100,7 +100,7 @@ namespace sw
 
             static void writeWorld( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );

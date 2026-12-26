@@ -39,7 +39,7 @@ namespace sw
     {
     public:
         static constexpr const utf8* kName     = "Hub: shooter3d arena"; ///< `NetSimulationGameRegistry` 에 등록하는 이름
-        static constexpr const utf8* kMinigame = "shooter3d";            ///< 맵을 가진 미니게임(`minigames/shooter_3d/shooter_3d.minigame.xml`)
+        static constexpr const utf8* kMinigame = "shooter3d";            ///< 맵을 가진 미니게임(`hub.minigames.xml`)
 
         unique_ptr<INetSimulationSession> createSession( NetSimulationWorld& world ) override;
 
@@ -186,6 +186,6 @@ namespace sw
         };
 
         /** @brief 게임 모듈이 로드된 동안 이 게임을 한 프로세스 재생의 게임 목록에 올립니다(만드는 함수가 이 모듈의 코드라 모듈이 내려가기 전에 빠진다). */
-        const NetSimulationGameRegistrar s_shooterNetSimulationRegistrar{ ShooterNetSimulationGame::kName, &ShooterNetSimulationGame::create, kShooterFraming };
+        const NetSimulationGameAutoRegister s_shooterNetSimulationAutoRegister{ ShooterNetSimulationGame::kName, &ShooterNetSimulationGame::create, kShooterFraming };
     } // namespace
 } // namespace sw

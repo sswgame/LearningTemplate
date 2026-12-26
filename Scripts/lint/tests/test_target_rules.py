@@ -70,7 +70,7 @@ class TargetRuleTest(unittest.TestCase):
         self.assertEqual(1, len(list_problem), list_problem)
 
     def test_generated_inline_counts_as_its_engine_include(self) -> None:
-        self.require_one("Engine/World/Object/HasSerializeState.h", "Source/Foundation/Fake.cpp", "Fake.cpp.gen.inl")
+        self.require_one("Engine/World/Object/GeneratedCodeIncludes.h", "Source/Foundation/Fake.cpp", "Fake.cpp.gen.inl")
 
     def test_module_outside_dependencies_is_denied(self) -> None:
         kit, header = next((module, sorted(denied)[0]) for module in self.rules.list_module
@@ -227,7 +227,7 @@ class LayerBoundaryTest(unittest.TestCase):
 
     def test_enum_only_generated_file_does_not_include_the_engine(self) -> None:
         self.assertEqual(["Foundation/Reflection/TypeDesc.h"], extract_includes('ENUM()\nenum class A {};\n#include "Fake.cpp.gen.inl"\n'))
-        self.assertEqual(["Engine/World/Object/HasSerializeState.h"], extract_includes('struct REFLECT() A {};\n#include "Fake.cpp.gen.inl"\n'))
+        self.assertEqual(["Engine/World/Object/GeneratedCodeIncludes.h"], extract_includes('struct REFLECT() A {};\n#include "Fake.cpp.gen.inl"\n'))
 
 
 if __name__ == "__main__":

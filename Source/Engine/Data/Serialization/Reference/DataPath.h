@@ -49,7 +49,7 @@ namespace sw
         [[nodiscard]] const string& get() const
         {
             if ( isSet() == false )
-                internal::reportContractViolation( "DataPath::get - the field was not read from data" );
+                internal::LowLevelReportUtil::reportContractViolation( "DataPath::get - the field was not read from data" );
             return _path;
         }
         [[nodiscard]] const utf8* c_str() const { return get().c_str(); }

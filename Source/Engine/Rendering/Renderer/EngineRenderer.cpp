@@ -106,7 +106,8 @@ namespace sw
             engine::getSubsystem<QuitRequestSubsystem>().request( ProcessExitCode::InitializationFailed );
         }
         // 스왑체인은 주 창 크기를 따른다 — RHI 가 섰으면 주 창도 있다(RHI 가 만들어 넘긴 창이거나 호스트가 먼저 넘긴 창).
-        GenericWindow* const pMainWindow = _pRHI != nullptr ? MainWindowSubsystem::findMainWindow() : nullptr;
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow* const             pMainWindow = _pRHI != nullptr && pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pMainWindow != nullptr )
         {
             _mainWindowResizeSubscription    = pMainWindow->registerResizeCallback( SW_DELEGATE_METHOD( WindowResizeDelegate, &EngineRenderer::onMainWindowResize, this ) );
@@ -296,12 +297,13 @@ namespace sw
         DisplayOutputDesc requested = gameRequest;
         if ( _pFrameRenderer != nullptr && _pFrameRenderer->isReady() == false )
             requested._colorSpace = RHIColorSpace::SRGBNonLinear;
-        const GenericWindow* const pMainWindow       = MainWindowSubsystem::findMainWindow();
-        const uint32               monitorGeneration = pMainWindow != nullptr ? pMainWindow->getMonitorGeneration() : 0u;
-        const bool                 bSameMonitors     = monitorGeneration == _displayMonitorGeneration;
-        const bool                 bForcedHDROutput  = RenderDiagnostics::get()._bForcedHDROutput != SW_FALSE; // 스왑체인도 같은 값을 직접 읽는다(`DXGISwapChain::isForcedHDROutput`)
-        const bool                 bSameForce        = bForcedHDROutput == ( _bForcedHDROutput != SW_FALSE );
-        const bool                 bSameInputs       = _bDisplayOutputApplied != SW_FALSE && bSameMonitors && bSameForce;
+        const MainWindowSubsystem* const pWindowHost       = engine::findSubsystem<MainWindowSubsystem>();
+        const GenericWindow* const       pMainWindow       = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        const uint32                     monitorGeneration = pMainWindow != nullptr ? pMainWindow->getMonitorGeneration() : 0u;
+        const bool                       bSameMonitors     = monitorGeneration == _displayMonitorGeneration;
+        const bool                       bForcedHDROutput  = RenderDiagnostics::get()._bForcedHDROutput != SW_FALSE; // 스왑체인도 같은 값을 직접 읽는다(`DXGISwapChain::isForcedHDROutput`)
+        const bool                       bSameForce        = bForcedHDROutput == ( _bForcedHDROutput != SW_FALSE );
+        const bool                       bSameInputs       = _bDisplayOutputApplied != SW_FALSE && bSameMonitors && bSameForce;
         if ( bSameInputs && requested.isSameOutput( _displayRequest ) )
             return _appliedDisplayOutput;
         IRHIDevice& device = _pRHI->getDevice();
@@ -385,7 +387,7 @@ namespace sw
         if ( _pPacketBuilder == nullptr || _pPacketBuilder->isInitialized() == false )
             return;
         if ( _pRHI == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 패킷 빌더는 RHI 가 있어야 선다(`FrameRendererSubsystem::initializeSubsystem`)
+            ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 패킷 빌더는 RHI 가 있어야 선다(`FrameRendererSubsystem::initializeSubsystem`)
         // 다시 읽힌 파이프라인 XML(에디터 핫 리로드)은 이번 패킷 앞에 렌더 스레드에 바꾸기를 맡긴다 — 렌더 스레드는 파일을 읽지 않는다.
         _frameRendererSubsystem.refreshReloadedPipeline();
 

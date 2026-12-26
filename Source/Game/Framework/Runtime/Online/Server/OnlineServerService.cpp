@@ -8,7 +8,7 @@
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Net/Network/NetSessionSubsystem.h"
 #include "Engine/Net/Server/IServerService.h"
 #include "Engine/System/Config/ConfigSubsystem.h"

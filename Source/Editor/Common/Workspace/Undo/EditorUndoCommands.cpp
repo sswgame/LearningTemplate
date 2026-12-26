@@ -18,7 +18,7 @@ namespace sw::editor
             {
                 if ( EditorPlaySessionSubsystem::allowsSceneEdits() == false )
                     return nullptr;
-                return getFocusedCommandStack();
+                return EditorFocusUtil::getFocusedCommandStack();
             }
         };
     } // namespace

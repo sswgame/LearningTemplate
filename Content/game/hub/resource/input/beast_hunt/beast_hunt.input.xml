@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  대형 괴물 수렵(minigames/beast_hunt)의 입력. 걷기는 공통 Move 축이다. 레이어 BeastHunt 는 꺼져 있고 미니게임의 inputContexts 가 켠다.
+  대형 괴물 수렵(maps/beast_hunt)의 입력. 걷기는 공통 Move 축이다. 레이어 BeastHunt 는 꺼져 있고 미니게임의 inputContexts 가 켠다.
   준비 칸을 고르는 Weapon · Armor · Meal 은 사냥 중에 속성 탄 · 탐지 장치 · 인계선이다(패드에 남는 버튼이 없다).
   준비 중 Carve 는 고른 식사를 요리하고, Potion 은 캠프 말판을 펴고 덮는다. 말판에서는 Attack 이 고르기 · 두기, Dodge 가 차례 넘기기다.
 -->

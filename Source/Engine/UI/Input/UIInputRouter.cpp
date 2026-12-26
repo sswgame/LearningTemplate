@@ -501,7 +501,7 @@ namespace sw
     {
         WidgetTree& tree = screen.getTree();
         // 포커스가 없으면 첫 탐색 입력은 기본 포커스를 잡는 데 쓴다(어디로 갈지 모르는 채 옮기지 않는다).
-        if ( _focus.findFocusedTree() != &tree || _focus.getFocusedWidget() == kInvalidWidgetID )
+        if ( hasFocusIn( screen ) == false )
         {
             restoreFocus( screen );
             return _focus.findFocusedTree() == &tree;
@@ -625,6 +625,11 @@ namespace sw
         event._bComposition = bComposition ? SW_TRUE : SW_FALSE;
         const WidgetTree::ScopedEventDispatch dispatch{ *pTree };
         (void)pWidget->onTextEvent( event );
+    }
+
+    bool UIInputRouter::hasFocusIn( const UIScreen& screen ) const
+    {
+        return _focus.findFocusedTree() == &screen.getTree() && _focus.getFocusedWidget() != kInvalidWidgetID;
     }
 
     void UIInputRouter::restoreFocus( UIScreen& screen )

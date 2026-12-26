@@ -110,7 +110,9 @@ namespace sw::editor
         ImGuiPlatformIO& platformIO            = ImGui::GetPlatformIO();
         platformIO.Platform_GetClipboardTextFn = &getClipboardTextThunk;
         platformIO.Platform_SetClipboardTextFn = &setClipboardTextThunk;
+        platformIO.Platform_ClipboardUserData  = this;
         platformIO.Platform_SetImeDataFn       = &setIMEDataThunk;
+        platformIO.Platform_ImeUserData        = this;
     }
 
     void ImGuiLinuxPlatformBackendBase::unbindWindow()
@@ -123,21 +125,18 @@ namespace sw::editor
             ImGuiPlatformIO& platformIO            = ImGui::GetPlatformIO();
             platformIO.Platform_GetClipboardTextFn = nullptr;
             platformIO.Platform_SetClipboardTextFn = nullptr;
+            platformIO.Platform_ClipboardUserData  = nullptr;
             platformIO.Platform_SetImeDataFn       = nullptr;
+            platformIO.Platform_ImeUserData        = nullptr;
             io.BackendPlatformUserData             = nullptr;
         }
         _pWindow       = nullptr;
         _appliedCursor = ImGuiMouseCursor_COUNT;
     }
 
-    ImGuiLinuxPlatformBackendBase* ImGuiLinuxPlatformBackendBase::getActive()
-    {
-        return static_cast<ImGuiLinuxPlatformBackendBase*>( ImGui::GetIO().BackendPlatformUserData );
-    }
-
     const utf8* ImGuiLinuxPlatformBackendBase::getClipboardTextThunk( ImGuiContext* /*pContext*/ )
     {
-        ImGuiLinuxPlatformBackendBase* pBackend     = getActive();
+        ImGuiLinuxPlatformBackendBase* pBackend     = static_cast<ImGuiLinuxPlatformBackendBase*>( ImGui::GetPlatformIO().Platform_ClipboardUserData );
         const bool                     bNoClipboard = pBackend == nullptr || pBackend->_pWindow == nullptr || pBackend->_pWindow->supportsClipboard() == false;
         if ( bNoClipboard || pBackend->_pWindow->readClipboardText( pBackend->_clipboardText ) == false )
             return nullptr; // 글이 없음. ImGui 는 붙여 넣지 않는다
@@ -146,7 +145,7 @@ namespace sw::editor
 
     void ImGuiLinuxPlatformBackendBase::setClipboardTextThunk( ImGuiContext* /*pContext*/, const utf8* pText )
     {
-        ImGuiLinuxPlatformBackendBase* pBackend     = getActive();
+        ImGuiLinuxPlatformBackendBase* pBackend     = static_cast<ImGuiLinuxPlatformBackendBase*>( ImGui::GetPlatformIO().Platform_ClipboardUserData );
         const bool                     bCannotWrite = pBackend == nullptr || pBackend->_pWindow == nullptr || pText == nullptr || pBackend->_pWindow->supportsClipboard() == false;
         if ( bCannotWrite )
             return;
@@ -157,7 +156,7 @@ namespace sw::editor
 
     void ImGuiLinuxPlatformBackendBase::setIMEDataThunk( ImGuiContext* /*pContext*/, ImGuiViewport* pViewport, ImGuiPlatformImeData* pData )
     {
-        ImGuiLinuxPlatformBackendBase* pBackend = getActive();
+        ImGuiLinuxPlatformBackendBase* pBackend = static_cast<ImGuiLinuxPlatformBackendBase*>( ImGui::GetPlatformIO().Platform_ImeUserData );
         const bool                     bHasData = pBackend != nullptr && pBackend->_pWindow != nullptr && pViewport != nullptr && pData != nullptr;
         if ( bHasData )
             pBackend->applyIMEData( *pViewport, *pData );

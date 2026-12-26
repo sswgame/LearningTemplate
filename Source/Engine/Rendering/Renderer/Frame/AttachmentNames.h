@@ -28,18 +28,18 @@ namespace sw
         /// 백버퍼 출력 이름은 `kSwapchainOutputName`, G버퍼 첨부 이름은 `GBufferLayout` 이 갖는다.
         static constexpr const utf8* kSceneDepth = "SceneDepth";
 
+        /**
+         * @brief 프로세스 전역 AttachmentNames 를 반환합니다.
+         * @details 함수 지역 static 이라 문자열 레지스트리보다 먼저 초기화될 위험이 없다.
+         */
+        static const AttachmentNames& getBuiltin()
+        {
+            static const AttachmentNames s_names{};
+            return s_names;
+        }
+
         hashed_string _sceneDepth{ AttachmentNames::kSceneDepth };
     };
-
-    /**
-     * @brief 프로세스 전역 AttachmentNames 를 반환합니다.
-     * @details 함수 지역 static 이라 문자열 레지스트리보다 먼저 초기화될 위험이 없다.
-     */
-    inline const AttachmentNames& getAttachmentNames()
-    {
-        static const AttachmentNames s_names{};
-        return s_names;
-    }
 
     /**
      * @brief 엔진 상수 버퍼(FrameCB · ViewCB · PassCB) 필드 · 패스 자원 이름의 hashed_string 캐시입니다.
@@ -49,6 +49,17 @@ namespace sw
      */
     struct EngineConstantNames
     {
+        /**
+         * @brief 프로세스 전역 EngineConstantNames 를 반환합니다.
+         * @details 함수 지역 static 이라 첫 호출 때 한 번만, 스레드 안전하게 만들어진다. 전역 정적
+         *          객체로 두면 문자열 레지스트리보다 먼저 초기화될 수 있다.
+         */
+        static const EngineConstantNames& getBuiltin()
+        {
+            static const EngineConstantNames s_names{};
+            return s_names;
+        }
+
         EnumArray<EngineConstant, hashed_string> _arrConstant{ makeConstantNames() };
 
         /** @brief PassCB 필드의 셰이더 이름입니다. */
@@ -109,15 +120,4 @@ namespace sw
     private:
         array<uint16, kSlotCount> _arrSlot{ makeSlots( _arrConstant ) }; ///< `find` 의 표 — `_arrConstant` 뒤에 선언해 그 뒤에 짓는다
     };
-
-    /**
-     * @brief 프로세스 전역 EngineConstantNames 를 반환합니다.
-     * @details 함수 지역 static 이라 첫 호출 때 한 번만, 스레드 안전하게 만들어진다. 전역 정적
-     *          객체로 두면 문자열 레지스트리보다 먼저 초기화될 수 있다.
-     */
-    inline const EngineConstantNames& getEngineConstantNames()
-    {
-        static const EngineConstantNames s_names{};
-        return s_names;
-    }
 } // namespace sw

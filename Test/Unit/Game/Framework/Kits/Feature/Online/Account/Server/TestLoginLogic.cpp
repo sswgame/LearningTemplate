@@ -2,7 +2,7 @@
 // 외부 로그인과 연동, 디렉터리(접속한 계정만 · 이름 바뀜), 게임 티켓. 저장 규칙은 LoginStoreLogicTest 가 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Hash/Hash.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Task/TaskSubsystem.h"

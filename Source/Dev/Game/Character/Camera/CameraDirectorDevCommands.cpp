@@ -37,7 +37,7 @@ namespace sw
         {
             static DevCommandResult runPreset( const vector<string>& listArgument )
             {
-                GameObjectManager* const pManager = engine::findActiveObjectManager();
+                GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
                 const hashed_string id( listArgument[0] );

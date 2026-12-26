@@ -44,14 +44,14 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinedVariablesAreRegisteredAtStartup )
     SW_EXPECT_TRUE( pBoolInfo->_type == sw::GlobalVariableType::Boolean );
     SW_EXPECT_TRUE( pBoolInfo->getValue<bool>() );
     SW_EXPECT_EQUAL( sw::string( "Unit Test Bool Global Variable" ), pBoolInfo->_description );
-    SW_EXPECT_TRUE( pBoolInfo->_pData == sw::getGlobalVariableData( gv_testMacroBool ) );
+    SW_EXPECT_TRUE( pBoolInfo->_pData == sw::GlobalVariableUtil::getData( gv_testMacroBool ) );
     SW_EXPECT_TRUE( pBoolInfo->_bTestOnly );
 
     sw::GlobalVariableInfo* pIntInfo = manager.findVariable( "gv_testMacroInt" );
     SW_REQUIRE_NOT_NULL( pIntInfo );
     SW_EXPECT_TRUE( pIntInfo->_type == sw::GlobalVariableType::Int32 );
     SW_EXPECT_EQUAL( 60, pIntInfo->getValue<int32>() );
-    SW_EXPECT_TRUE( pIntInfo->_pData == sw::getGlobalVariableData( gv_testMacroInt ) );
+    SW_EXPECT_TRUE( pIntInfo->_pData == sw::GlobalVariableUtil::getData( gv_testMacroInt ) );
     SW_EXPECT_TRUE( pIntInfo->_bTestOnly ); // Shipping 에도 남는 테스트용도 표시는 같다
 
     sw::GlobalVariableInfo* pFloatInfo = manager.findVariable( "gv_testMacroFloat" );
@@ -99,7 +99,7 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinitionTakesStorageFromTypeAndDefaultF
     SW_EXPECT_TRUE( pEnumInfo->_type == sw::GlobalVariableType::Enum );
     SW_EXPECT_EQUAL( sw::string( "TestGlobalVariableMode" ), pEnumInfo->_enumType );
     SW_EXPECT_EQUAL( 1u, pEnumInfo->_typeSize );
-    SW_EXPECT_TRUE( pEnumInfo->_pData == sw::getGlobalVariableData( gv_testMacroEnum ) );
+    SW_EXPECT_TRUE( pEnumInfo->_pData == sw::GlobalVariableUtil::getData( gv_testMacroEnum ) );
     SW_EXPECT_TRUE( std::holds_alternative<int32>( pEnumInfo->_defaultValue ) );
     SW_EXPECT_EQUAL( static_cast<int32>( TestGlobalVariableMode::Second ), std::get<int32>( pEnumInfo->_defaultValue ) );
 
@@ -156,7 +156,7 @@ namespace
 
 /**
  * @brief [GlobalVariableMacroTest] 엔진의 enum 전역 변수는 리플렉션 열거자 이름을 받는다
- * @details 기동이 리플렉션 enum 표를 파서로 건다(`engine::registerGlobalVariableEnumNames`). 걸리지 않으면 `-gv_rhiBackend=Vulkan` ·
+ * @details 기동이 리플렉션 enum 표를 파서로 건다(`engine::ModuleRegistrationUtil::registerGlobalVariableEnumNames`). 걸리지 않으면 `-gv_rhiBackend=Vulkan` ·
  *          콘솔의 `gv_rhiBackend Vulkan` 이 숫자만 받아 거절된다. 같은 enum 형식(`RHIBackend`)의 케이스 전용 변수로 본다.
  */
 SW_TEST_CASE( GlobalVariableMacroTest, EngineEnumVariableTakesEnumeratorNames )

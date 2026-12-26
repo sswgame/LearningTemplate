@@ -42,7 +42,7 @@ namespace sw
                 const bool bLimitRead = listArgument.empty() || StringUtil::parseUint64( listArgument[0], limit );
                 if ( bLimitRead == false )
                     return DevCommandFailure::invalidArguments();
-                GameObjectManager* pManager = engine::findActiveObjectManager();
+                GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
                 vector<GameObject*> listObject;

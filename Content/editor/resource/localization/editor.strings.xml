@@ -390,6 +390,7 @@
 		</entry>
 		<entry key="Debug Stats" source="Debug Stats" context="EditorPanelTitles._label">
 			<origins>
+				<item>editor/commands/editor.commands.xml</item>
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
@@ -401,6 +402,11 @@
 		<entry key="Delete..." source="Delete..." context="Editor command name">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
+			</origins>
+		</entry>
+		<entry key="Destruction Preview" source="Destruction Preview" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
 		<entry key="Dialogue Graph" source="Dialogue Graph" context="EditorPanelTitles._label">
@@ -624,6 +630,172 @@
 		<entry key="EdButton.ThemeLookAndFeel" source="Theme &amp; Look and Feel">
 			<origins>
 				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.AddCurve" source="Add Curve">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.AddCurveTip" source="Add an empty float curve of this name (the runtime reads it by name)">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.AddKey" source="Add Key">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.AddKeyTip"
+		       source="Add a key to the selected curve at the playhead, with the value the curve has there">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.AddNotify" source="Add Notify">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.AddNotifyTip" source="Add a notify of this name at the playhead">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.ClipDataUnreadable" source="The clip data of {source} could not be read - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/ClipTrackEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.ClipUnreadable"
+		       source="The clip could not be read - its notifies and curves cannot be edited">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/ClipTrackEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.DurationSeconds" source="Duration (s)">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.DurationTip"
+		       source="Length of a state notify - 0 is a one-shot notify. Drag the end of its bar on the track to change it">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.EditingSource" source="Editing clip {clip} of {source}">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/ClipTrackEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.IndexScanning" source="Looking for the source model of this clip...">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/ClipTrackEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.KeyTimeSeconds" source="Key time (s)">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.KeyValue" source="Value">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.LoopClipDefault" source="Clip default">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.LoopLoop" source="Loop">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.LoopOnce" source="Once">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.LoopOverride" source="Loop override">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.LoopOverrideTip"
+		       source="Loop mode the import writes into the clip instead of the source default">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.NoKeysHint" source="No keys - click this row to select the curve, then Add Key">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.NoNotifiesHint" source="No notifies - name one above and press Add Notify">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.NoSourceModel"
+		       source="No imported model lists this clip - its notifies and curves cannot be edited">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/ClipTrackEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.NotifiesRow" source="Notifies">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.NotifyName" source="Notify">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.NotifyNameTip" source="Name the notify table (.notifies.xml) maps to a handler">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.ReimportLostClip"
+		       source="The source model was imported again but no longer lists this clip - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/ClipTrackEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.RemoveCurve" source="Remove Curve">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.RemoveKey" source="Remove Key">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.RemoveNotify" source="Remove Notify">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.Saved" source="Saved">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/ClipTrackEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.SavedReimporting" source="Saved - the source model is importing again">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/ClipTrackEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdClipTrack.TimeSeconds" source="Time (s)">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.Advanced" source="Advanced">
@@ -1082,8 +1254,8 @@
 		<entry key="EdCommon.NoneChoice" source="(none)">
 			<origins>
 				<item>Source/Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.cpp</item>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 				<item>Source/Editor/Common/Widgets/PropertyGrid/GameObjectReferencePropertyDrawer.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NothingSelected" source="Nothing selected. Pick in the Scene view or use Hierarchy.">
@@ -1640,6 +1812,152 @@
 		       source="Show or hide the orientation cube that shows which way the camera faces.">
 			<origins>
 				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.BodyHasNoSkeletalMesh"
+		       source="{path} has no skeletal mesh on its root - a facial rig moves the morph targets of one">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/FacialEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.DuplicatePoseTip"
+		       source="Copy the picked pose right after it - rename the copy to make a new pose">
+			<origins>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.FaceNotAdded" source="The facial animation component could not be added to the preview head">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/FacialEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.HeadPlaced" source="Head placed - pick a pose or scrub a viseme track to preview">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/FacialEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.HeadPrefab" source="Head prefab (skeletal mesh with morph targets on its root)">
+			<origins>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.KindExpression" source="Expression">
+			<origins>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.KindViseme" source="Viseme">
+			<origins>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.LoadTrack" source="Load Track">
+			<origins>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.LoadTrackTip"
+		       source="Read the viseme track of this voice - scrub it with the playback bar or the time field">
+			<origins>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.NotEditable"
+		       source="This facial rig cannot be edited - its file could not be opened as an edit copy">
+			<origins>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.OpenHint" source="Open a .facial.xml facial rig, pick a head prefab and press Spawn">
+			<origins>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.PreviewWeight" source="Preview weight">
+			<origins>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.PreviewWeightTip" source="Weight the picked pose is shown at on the preview head - not saved">
+			<origins>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.ReadFailed" source="The facial rig file could not be read">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/FacialEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.RigInvalid" source="The facial rig breaks a rule - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/FacialEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.RigNotPreviewed"
+		       source="The edited rig cannot be read (see the log) - the preview keeps the last rig that could">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/FacialEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.SaveFailed" source="The facial rig could not be saved - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/FacialEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.SelectPose" source="Pick a pose in the table to edit its name and morph targets">
+			<origins>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.SpawnTip" source="Place the head in the preview scene - the edited rig drives its morph targets">
+			<origins>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.Speak" source="Speak">
+			<origins>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.SpeakTip" source="Let the head speak this voice the way the game does">
+			<origins>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.Speaking" source="Speaking the voice">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/FacialEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.TrackLoaded" source="Viseme track read: {frameCount} frames">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/FacialEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.TrackNotRead"
+		       source="No viseme track could be read for {path} - the voice must be imported from a voice folder">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/FacialEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.TrackTime" source="Track time (s)">
+			<origins>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.TrackViseme" source="Strongest viseme: {viseme}">
+			<origins>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.Voice" source="Voice (its imported viseme track drives the visemes)">
+			<origins>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.VoiceNotSpoken" source="{path} could not be spoken - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/FacialEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdField.AccentColor" source="Accent Color">
@@ -2530,6 +2848,51 @@
 				<item>Source/Editor/Panels/Inspector/SceneComponentInspector.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdHaptic.AddKey" source="Add key">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.HighMotor" source="High-frequency motor">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.Key" source="Selected key">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.LowMotor" source="Low-frequency motor">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.NoFileHint" source="Open a haptic effect (*.haptic.xml) with Open... to shape and feel it.">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.PickKeyHint" source="Pick a key from the list.">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.Play" source="Play on gamepad">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.RemoveKey" source="Remove key">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.Stop" source="Stop">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdLabel.Active" source="Active">
 			<origins>
 				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
@@ -2953,6 +3316,37 @@
 				<item>Source/Editor/Panels/Catalog/CatalogTableEditor.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdLensFlare.AddElement" source="Add element">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLensFlare.Element" source="Selected element">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLensFlare.Flare" source="Whole flare">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLensFlare.NoFileHint"
+		       source="Open a lens flare (*.lensflare.xml) with Open... to edit its elements and move the light.">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLensFlare.PickElementHint" source="Pick an element from the list.">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdLensFlare.RemoveElement" source="Remove element">
+			<origins>
+				<item>Source/Editor/Panels/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPhysicsAsset.DuplicateBodyTip"
 		       source="Copy this body below it. The copy needs the name of a bone in the skeleton before it can stand.">
 			<origins>
@@ -3272,10 +3666,84 @@
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdSpriteLibrary.AddCategory" source="Add category">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.AddLabel" source="Add label">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Category" source="Category">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.CellTip" source="Click a cell to use it as the selected label's frame.">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Columns" source="Atlas columns">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Inherited" source="inherited">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.InheritedHint"
+		       source="This label comes from the parent library. Click an atlas cell to override its frame in this file.">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Label" source="Selected label">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Library" source="Whole library">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.NoFileHint"
+		       source="Open a sprite library (*.spritelib.xml) with Open... to edit its labels and pick their frames.">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.PickLabelHint" source="Pick a label from the list.">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.RemoveLabel" source="Remove label">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSpriteLibrary.Rows" source="Atlas rows">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SpriteLibraryPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdStatus.BrushNameRejected"
 		       source="Brush name ''{name}'' is empty or already used - the name stays ''{current}''">
 			<origins>
 				<item>Source/Editor/Panels/TileMap/Model/TileSetEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.CatalogConditionMismatch"
+		       source="Conditions (_when) remove entries of this file, so its rows do not match what the game reads. This window cannot edit it - edit the file as text.">
+			<origins>
+				<item>Source/Editor/Panels/Catalog/CatalogDomainPanel.cpp</item>
+				<item>Source/Editor/Panels/Catalog/Model/CatalogDomainEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.CatalogDiskReadFailed" source="Could not read the file on disk - not overwritten">
@@ -3369,6 +3837,7 @@
 		<entry key="EdStatus.FileNotWellFormedXML" source="The file is not well-formed XML">
 			<origins>
 				<item>Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp</item>
+				<item>Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.GameDataTableReadFailed" source="The game data table could not be read">
@@ -3379,8 +3848,11 @@
 		<entry key="EdStatus.Loaded" source="Loaded">
 			<origins>
 				<item>Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp</item>
+				<item>Source/Editor/Panels/Animation/Model/FacialEditModel.cpp</item>
 				<item>Source/Editor/Panels/Mesh/Model/MeshPreviewViewModel.cpp</item>
+				<item>Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp</item>
 				<item>Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp</item>
+				<item>Source/Editor/Panels/Texture/Model/TexturePreviewViewModel.cpp</item>
 				<item>Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
@@ -3402,11 +3874,13 @@
 		<entry key="EdStatus.NotSavedReadOnly" source="Not saved: the file is read-only or changed on disk">
 			<origins>
 				<item>Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp</item>
+				<item>Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.NotSavedWriteFailed" source="Not saved: the file could not be written (see the log)">
 			<origins>
 				<item>Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp</item>
+				<item>Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.PhysicsAssetReadFailed" source="The physics asset could not be read - see the log">
@@ -3467,6 +3941,7 @@
 		<entry key="EdStatus.PreviewPrefabSpawnFailed" source="Prefab ''{path}'' could not be spawned - see the log">
 			<origins>
 				<item>Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp</item>
+				<item>Source/Editor/Panels/Animation/Model/FacialEditModel.cpp</item>
 				<item>Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp</item>
 				<item>Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp</item>
 			</origins>
@@ -3505,7 +3980,9 @@
 		</entry>
 		<entry key="EdStatus.Saved" source="Saved">
 			<origins>
+				<item>Source/Editor/Panels/Animation/Model/FacialEditModel.cpp</item>
 				<item>Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp</item>
+				<item>Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp</item>
 				<item>Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp</item>
 				<item>Source/Editor/Panels/Prefab/Model/PrefabEditorViewModel.cpp</item>
 				<item>Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp</item>
@@ -3909,6 +4386,7 @@
 		<entry key="EdText.Easing" source="Easing">
 			<origins>
 				<item>Source/Editor/Common/Widgets/EditorCurveEditorState.cpp</item>
+				<item>Source/Editor/Panels/Animation/SequencerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.EdgeWarpPresets" source="Edge Warp Presets">
@@ -4531,6 +5009,8 @@
 		<entry key="EdText.Spawn" source="Spawn">
 			<origins>
 				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
+				<item>Source/Editor/Panels/Animation/FacialPanel.cpp</item>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
 				<item>Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp</item>
 				<item>Source/Editor/Panels/VFX/VFXPreviewPanel.cpp</item>
 			</origins>
@@ -5026,7 +5506,6 @@
 				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 				<item>Source/Editor/Panels/BugReport/BugReportPanel.cpp</item>
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
-				<item>Source/Editor/Panels/Modules/ModulesPanel.cpp</item>
 				<item>Source/Editor/Panels/Multiplayer/MultiplayerInspectorTab.cpp</item>
 				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
@@ -5056,6 +5535,7 @@
 			<origins>
 				<item>Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp</item>
 				<item>Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp</item>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
 				<item>Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp</item>
 				<item>Source/Editor/Panels/Preferences/ShortcutsPanel.cpp</item>
 			</origins>
@@ -6862,6 +7342,186 @@
 				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorDestruction.AddDepth" source="Add depth">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.AddDepthTip"
+		       source="Give the next depth its own threshold (starts at the last value, so nothing changes until it is edited)">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.AnchorBottom" source="Anchor bottom">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.AnchorBottomTip"
+		       source="Pieces touching the lowest face hold the rest up (walls, pillars). Off: the whole object is loose (crates)">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.EditRefused"
+		       source="The value does not fit the destruction profile rules - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.Impact" source="Impact">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.ImpactImpulse" source="Impulse (N*s)">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.ImpactRadius" source="Radius (m)">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.ImpactStrain" source="Strain">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.ImpactTip"
+		       source="Radial damage at the middle of the subject with the strain, radius and impulse below">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.NewProfile" source="New destruction profile - saving creates the file">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.NoFractureData"
+		       source="No fracture data yet - the mesh needs a .fracture beside it (import the model with fracturing on)">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.NoSubject" source="No destructible yet - enter a mesh path and press Spawn">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.OpenProfileHint"
+		       source="Open a destruction profile (*.destruction.xml), then pick a mesh that has a .fracture beside it">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.PieceCounts"
+		       source="{pieceCount} pieces  {detachedCount} detached  {dynamicCount} moving bodies  {staticCount} anchored bodies">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.ProfileReadFailed" source="The destruction profile could not be read">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.ProfileUnreadable" source="The destruction profile does not read - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.ReloadTip" source="Read the profile file again and discard the edits">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.RemoveDepth" source="Remove depth">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.RemoveDepthNeedsTwo" source="A profile keeps at least one threshold">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.RemoveDepthTip" source="Drop the last threshold; that depth uses the value before it">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.ResetTip" source="Place the subject again, intact">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.SaveTip"
+		       source="Write the profile. The subject is placed again and breaks with the saved values">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.SectionDebris" source="Debris">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.SectionImpact" source="Impact">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.SectionLinks" source="Links">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.SectionMaterial" source="Material">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.SectionNetwork" source="Network">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.SectionStrain" source="Strain thresholds">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.SpawnTip"
+		       source="Place the mesh in the preview scene as a destructible that uses the open profile">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.StrainDepthTip"
+		       source="Strain at which a cluster of this depth splits (depth 0 is the whole object). Deeper clusters use the last value">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.SubjectMesh" source="Mesh to break (.mesh with a .fracture beside it)">
+			<origins>
+				<item>Source/Editor/Panels/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.SubjectNotPlaced" source="The destructible could not be placed in the preview scene">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.SubjectPlaced" source="Destructible placed - Impact breaks it">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/DestructionPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorDialogueGraph.AddChoiceTip"
 		       source="Add an option the player can pick. Each option gets its own output pin.">
 			<origins>
@@ -7951,6 +8611,28 @@
 				<item>Source/Editor/Panels/Memory/MemoryPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorMeshPreview.GroomReadFailed" source="The groom could not be read - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Mesh/MeshPreviewPanel.cpp</item>
+				<item>Source/Editor/Panels/Mesh/Model/MeshPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorMeshPreview.GroomStrands" source="{strandCount} strands  {pointCount} points per strand">
+			<origins>
+				<item>Source/Editor/Panels/Mesh/MeshPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorMeshPreview.GroomWidth" source="Strand width (mm)">
+			<origins>
+				<item>Source/Editor/Panels/Mesh/MeshPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorMeshPreview.GroomWidthTip"
+		       source="Root width of the previewed strands. Preview only - a scene's Strand Hair component keeps its own width">
+			<origins>
+				<item>Source/Editor/Panels/Mesh/MeshPreviewPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorMultiplayer.ArrangeWindows"
 		       source="Place the client windows side by side (window size and position per App process) instead of letting them overlap">
 			<origins>
@@ -8746,7 +9428,71 @@
 				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorRigDebug.AddNode" source="Add node">
+			<origins>
+				<item>Source/Editor/Panels/Animation/RigDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRigDebug.AddNodeNeedsPick" source="Pick a node type and a bone first">
+			<origins>
+				<item>Source/Editor/Panels/Animation/RigDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRigDebug.AddNodeTip"
+		       source="Append a node of the picked type to the rig file (one undo step). Chain and IK types take the bone's parents as the rest of the chain; types that follow a target need one picked">
+			<origins>
+				<item>Source/Editor/Panels/Animation/RigDebugPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorRigDebug.BoneMarkersTip" source="Draw the bones written by the selected node in the viewport">
+			<origins>
+				<item>Source/Editor/Panels/Animation/RigDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRigDebug.EditingRigFile"
+		       source="Editing the rig file - play to tune weights, on/off and target offsets on the running rig">
+			<origins>
+				<item>Source/Editor/Panels/Animation/RigDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRigDebug.NodeHasNoFields"
+		       source="This node has no fields in this rig file (a variant inherits it from its base rig)">
+			<origins>
+				<item>Source/Editor/Panels/Animation/RigDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRigDebug.OnlyWrittenFields"
+		       source="Only fields written in the rig file are listed - add optional fields in the file">
+			<origins>
+				<item>Source/Editor/Panels/Animation/RigDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRigDebug.PickBone" source="Bone">
+			<origins>
+				<item>Source/Editor/Panels/Animation/RigDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRigDebug.PickNodeType" source="Node type">
+			<origins>
+				<item>Source/Editor/Panels/Animation/RigDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRigDebug.PickTarget" source="Target">
+			<origins>
+				<item>Source/Editor/Panels/Animation/RigDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRigDebug.RemoveNode" source="Remove node">
+			<origins>
+				<item>Source/Editor/Panels/Animation/RigDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRigDebug.RemoveNodeNeedsTwo" source="A rig keeps at least one node">
+			<origins>
+				<item>Source/Editor/Panels/Animation/RigDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRigDebug.RemoveNodeTip" source="Remove the selected node from the rig file (one undo step)">
 			<origins>
 				<item>Source/Editor/Panels/Animation/RigDebugPanel.cpp</item>
 			</origins>
@@ -8756,7 +9502,19 @@
 				<item>Source/Editor/Panels/Animation/RigDebugPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorRigDebug.SelectNodeToEdit"
+		       source="Select a node row to pick its bone, edit its fields or remove it">
+			<origins>
+				<item>Source/Editor/Panels/Animation/RigDebugPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorRigDebug.SelectRig" source="Select an object with a Pose Modifier component">
+			<origins>
+				<item>Source/Editor/Panels/Animation/RigDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRigDebug.StopToEditNodes"
+		       source="Stop play to add, remove or edit nodes - reloading the rig during play would drop unsaved weights">
 			<origins>
 				<item>Source/Editor/Panels/Animation/RigDebugPanel.cpp</item>
 			</origins>
@@ -9683,11 +10441,6 @@
 		<entry key="EditorSettings.PressKeyCombo" source="Press a key combo (Esc cancels, Backspace clears)">
 			<origins>
 				<item>Source/Editor/Panels/Preferences/ShortcutsPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorSettings.ReadingModules" source="Reading modules...">
-			<origins>
-				<item>Source/Editor/Panels/Modules/ModulesPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorSettings.ReplaceShortcut"
@@ -10964,7 +11717,7 @@
 			</origins>
 		</entry>
 		<entry key="Enum.EditorTracyLaunchResult.ViewerNotFound"
-		       source="Tracy viewer not found at gv_tracyViewerPath: put tracy-profiler (0.14.1) there or point the variable at it">
+		       source="Tracy viewer not found at gv_tracyViewerPath: put tracy-profiler (0.15.1) there or point the variable at it">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/Model/EditorTracyLauncher.h</item>
 			</origins>
@@ -11140,6 +11893,11 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
+		<entry key="Facial Rig" source="Facial Rig" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
 		<entry key="File" source="File" context="EditorMenuText._label">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
@@ -11175,6 +11933,11 @@
 			</origins>
 		</entry>
 		<entry key="Global Variables" source="Global Variables" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
+		<entry key="Haptic Effect" source="Haptic Effect" context="EditorPanelTitles._label">
 			<origins>
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>
@@ -11247,11 +12010,21 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
+		<entry key="Leaderboard Editor" source="Leaderboard Editor" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
 		<entry key="Leave the player for the scene view while playing, or take it back"
 		       source="Leave the player for the scene view while playing, or take it back"
 		       context="Editor command palette detail">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
+			</origins>
+		</entry>
+		<entry key="Lens Flare" source="Lens Flare" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
 		<entry key="Load Component Preset" source="Load Component Preset" context="Editor command name">
@@ -11260,6 +12033,11 @@
 			</origins>
 		</entry>
 		<entry key="Map Check" source="Map Check" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
+		<entry key="Match Rule Editor" source="Match Rule Editor" context="EditorPanelTitles._label">
 			<origins>
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>
@@ -11384,6 +12162,11 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
+		<entry key="Open debug statistics" source="Open debug statistics" context="EditorCommandInfo._detail">
+			<origins>
+				<item>editor/commands/editor.commands.xml</item>
+			</origins>
+		</entry>
 		<entry key="Open editor preferences" source="Open editor preferences" context="Editor command palette detail">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
@@ -11494,6 +12277,13 @@
 		       context="Editor command tooltip">
 			<origins>
 				<item>editor/commands/character_editor.commands.xml</item>
+			</origins>
+		</entry>
+		<entry key="Opens the debug statistics window (per system counters, search, map)"
+		       source="Opens the debug statistics window (per system counters, search, map)"
+		       context="EditorCommandInfo._tooltip">
+			<origins>
+				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
 		<entry key="Opens the editor preferences window"
@@ -11990,6 +12780,11 @@
 			</origins>
 		</entry>
 		<entry key="Sprite Clip" source="Sprite Clip" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
+		<entry key="Sprite Library" source="Sprite Library" context="EditorPanelTitles._label">
 			<origins>
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>

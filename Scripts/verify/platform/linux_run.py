@@ -48,11 +48,12 @@ class LinuxRun:
     gpu: str = DEFAULT_GPU
     failure_stage: str = 'linux-verify'
     rerun: str = 'py -3 -m Scripts linux-verify'
+    jobs: int = dataclasses.field(default_factory=lambda: os.cpu_count() or 1)  # 빌드가 쓸 코어 수(--jobs)
 
     @classmethod
-    def for_action(cls, gpu: str, action: str, arguments: Sequence[str]) -> LinuxRun:
+    def for_action(cls, gpu: str, action: str, arguments: Sequence[str], jobs: int | None = None) -> LinuxRun:
         words = _make_linux_words(gpu, action, *arguments)
-        return cls(gpu, PREFLIGHT_STAGE_BY_ACTION.get(action, f'linux-verify {action}'), words)
+        return cls(gpu, PREFLIGHT_STAGE_BY_ACTION.get(action, f'linux-verify {action}'), words, *([jobs] if jobs else []))
 
     def make_command(self, *words: str) -> str:
         """Windows 저장소 루트에서 그대로 돌리는 linux-verify 명령(실패 요약의 다시 돌릴 명령)."""

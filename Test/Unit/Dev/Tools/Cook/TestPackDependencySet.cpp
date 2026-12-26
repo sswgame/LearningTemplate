@@ -4,7 +4,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
@@ -454,6 +454,49 @@ SW_TEST_CASE( PackReachabilityTest, ListedPacksAddTheirLinesAndAutomationOnlyPac
     }
 }
 
+/**
+ * @brief [PackReachabilityTest] DLC 의 매니페스트 줄은 전체 고르기에만 들고 본편만의 고르기에는 없다. DLC 가 본편이 이미 싣는 에셋을 쓰는 것은 되고, 본편 도메인에 에셋을 더하거나 본편이 DLC 를 가리키면 오류다
+ * @details 이미 내보낸 본편 팩은 DLC 를 따로 구워도 바뀌지 않아야 한다.
+ */
+SW_TEST_CASE( PackReachabilityTest, DLCDoesNotChangeTheBaseGame )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
+    const auto validate = [&params]( const utf8* pSceneText, const utf8* pDLCText, PackDependencySet& outReach, PackDependencySet& outBase )
+    {
+        PackDependencyFiles files;
+        Util::MemorySource  source;
+        Util::addGame( files, source, "" );
+        files._listDomain = { "common", "game/x", "dlc/winter" };
+        Util::addText( files, source, "game/x/maps/a.scene.xml", pSceneText );
+        Util::addText( files, source, "dlc/winter/winter.pack.xml", R"(<ContentPack dlcAppID="10"><Data kind="crops" owner="winter" asset="000000000000000000000000000000c1"/></ContentPack>)" );
+        Util::addText( files, source, "dlc/winter/data/crops.xml", pDLCText );
+        source._mapGUID.try_emplace( "000000000000000000000000000000c1", "dlc/winter/data/crops.xml" );
+        Util::addBinary( files, "common/models/shared.mesh" );
+        Util::addBinary( files, "common/models/extra.mesh" );
+        const PackCookRules             rules = Util::makeRules();
+        const DataCatalogReferenceRules catalogKeys;
+        PackDependencyGraph             graph( params, catalogKeys, rules, files, source );
+        return graph.hasDLC() && PackDependencySet::collect( graph, {}, outReach ) && PackDependencySet::validateBaseGame( graph, outReach, outBase );
+    };
+    const utf8* const pBaseScene = R"(<Scene><Entity mesh="common/models/shared.mesh"/></Scene>)";
+    const utf8* const pDLCShared = R"(<Crops><Part mesh="common/models/shared.mesh"/></Crops>)";
+    PackDependencySet reach;
+    PackDependencySet base;
+    SW_EXPECT_TRUE( validate( pBaseScene, pDLCShared, reach, base ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( reach._uniqueIncluded, string( "dlc/winter/data/crops.xml" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( base._uniqueIncluded, string( "dlc/winter/data/crops.xml" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( base._uniqueIncluded, string( "dlc/winter/winter.pack.xml" ) ) );
+    {
+        SW_EXPECT_LOG( "PackReachability.DLCAddsToBaseGame" );
+        SW_EXPECT_FALSE( validate( pBaseScene, R"(<Crops><Part mesh="common/models/extra.mesh"/></Crops>)", reach, base ) );
+    }
+    {
+        SW_EXPECT_LOG( "PackReachability.BaseGameUsesDLC" );
+        SW_EXPECT_FALSE( validate( R"(<Scene><Entity mesh="common/models/shared.mesh" material="dlc/winter/data/crops.xml"/></Scene>)", pDLCShared, reach, base ) );
+    }
+}
+
 /** @brief [PackReachabilityTest] 의존 팩의 매니페스트가 적지 않은 필수 데이터 종류는 자리를 모르므로 쿠킹 오류다 */
 SW_TEST_CASE( PackReachabilityTest, UnknownRequiredDataKindIsAnError )
 {
@@ -733,11 +776,11 @@ SW_TEST_CASE( PackReachabilityTest, StagedOutputsFollowTheirSource )
     // 앞이 같은 두 바이너리: `post.hlsl` 의 `bloom_downsample` 진입점(`post_bloom_downsample`)과 `post_bloom.hlsl` 의 기본 진입점.
     const string        usedBinary   = ShaderCooker::computeBinaryFileName( "post", ShaderStage::Pixel, "bloom_downsample", 0, ".dxil" );
     const string        unusedBinary = ShaderCooker::computeBinaryFileName( "post_bloom", ShaderStage::Pixel, "", 0, ".dxil" );
-    const string        usedPath     = PathText::joinPath( "shaders/bin/dx12", usedBinary );
-    const string        unusedPath   = PathText::joinPath( "shaders/bin/dx12", unusedBinary );
+    const string        usedPath     = PathUtil::joinPath( "shaders/bin/dx12", usedBinary );
+    const string        unusedPath   = PathUtil::joinPath( "shaders/bin/dx12", unusedBinary );
     PackShaderBinaryMap mapBinary;
-    mapBinary[PathText::joinPath( "engine", usedPath )]._sourceID   = "engine/shaders/post.hlsl";
-    mapBinary[PathText::joinPath( "engine", unusedPath )]._sourceID = "engine/shaders/post/post_bloom.hlsl";
+    mapBinary[PathUtil::joinPath( "engine", usedPath )]._sourceID   = "engine/shaders/post.hlsl";
+    mapBinary[PathUtil::joinPath( "engine", unusedPath )]._sourceID = "engine/shaders/post/post_bloom.hlsl";
 
     PackStagedSelection staged;
     staged.build( listSource, reach, mapBinary );
@@ -889,11 +932,10 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesDoNotLeakIntoOtherGames )
 }
 
 /**
- * @brief [PackReachabilityTest] 임포트 공유 저장소(`<소유자>/imported/`)는 담기 패턴(`<소유자>/models/` 아래 전부) 밖이라 뺄 패턴 없이도 아무도 가리키지 않는 공유 머티리얼은
- *        없는 텍스처를 가리켜도 쿠킹을 깨지 않고, 슬롯 머티리얼이 가리키는 공유 머티리얼은 참조로 담긴다(2026-11-30 남은 공유 머티리얼이 쿠킹을 깼다).
+ * @brief [PackReachabilityTest] 담기 패턴 밖의 머티리얼은 아무도 가리키지 않으면 없는 텍스처를 가리켜도 쿠킹을 깨지 않고, 담은 머티리얼의 부모면 참조로 담긴다(2026-11-30 남은 머티리얼이 쿠킹을 깼다).
  *        게임 규칙의 뺄 패턴도 에셋 id 이고 담기 패턴 안에서 뺀다(참조 검사 `_withinKey` — 담기 밖만 가리키는 뺄 패턴은 걸린다).
  */
-SW_TEST_CASE( PackReachabilityTest, GameRulesKeepUnreachedSharedImportsOut )
+SW_TEST_CASE( PackReachabilityTest, GameRulesKeepUnreachedMaterialsOut )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
@@ -903,12 +945,12 @@ SW_TEST_CASE( PackReachabilityTest, GameRulesKeepUnreachedSharedImportsOut )
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
     Util::addBinary( files, "game/x/unit/models/unit.mesh" );
     Util::addBinary( files, "game/x/unit/models/wip/draft.mesh" );
-    Util::addText( files, source, "game/x/unit/materials/unit/body.material", R"(<MaterialDef name="body" _base="game/x/unit/materials/imported/aaaa.material"/>)" );
-    Util::addText( files, source, "game/x/unit/materials/imported/aaaa.material",
-                   R"(<MaterialDef><_properties><item assetPath="game/x/unit/textures/imported/rule/1111.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
-    Util::addBinary( files, "game/x/unit/textures/imported/rule/1111.dds" );
-    Util::addText( files, source, "game/x/unit/materials/imported/bbbb.material",
-                   R"(<MaterialDef><_properties><item assetPath="game/x/unit/textures/imported/rule/gone.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
+    Util::addText( files, source, "game/x/unit/materials/unit/body.material", R"(<MaterialDef name="body" _base="game/x/unit/materials/shared/skin.material"/>)" );
+    Util::addText( files, source, "game/x/unit/materials/shared/skin.material",
+                   R"(<MaterialDef><_properties><item assetPath="game/x/unit/textures/shared/1111.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
+    Util::addBinary( files, "game/x/unit/textures/shared/1111.dds" );
+    Util::addText( files, source, "game/x/unit/materials/shared/unused.material",
+                   R"(<MaterialDef><_properties><item assetPath="game/x/unit/textures/shared/gone.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
 
     PackCookRules       rules = Util::makeRules();
     GameCookRules       gameX;
@@ -923,9 +965,9 @@ SW_TEST_CASE( PackReachabilityTest, GameRulesKeepUnreachedSharedImportsOut )
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/models/unit.mesh" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/models/wip/draft.mesh" ) ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/materials/imported/aaaa.material" ) ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/textures/imported/rule/1111.dds" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/materials/imported/bbbb.material" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/materials/shared/skin.material" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/textures/shared/1111.dds" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/materials/shared/unused.material" ) ) );
 }
 
 /**

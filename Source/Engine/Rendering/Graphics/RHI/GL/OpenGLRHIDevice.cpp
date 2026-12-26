@@ -613,17 +613,17 @@ namespace sw
             _defaultTexture = defaultTexture;
 
             // 유닛에 거는 샘플러 셋도 정적 샘플러 서술 표(RHIStaticSamplerDesc)에서 필터 · 주소를 읽는다. GL 만 정하는 것은 축소 필터의 밉 모드다.
-            constexpr auto kArrMagFilter    = makeKeyedEnumTable<RHISamplerFilter, GLint>( {
+            constexpr auto kArrMagFilter    = EnumArray<RHISamplerFilter, GLint>::makeKeyed( {
                 {      RHISamplerFilter::Point, GL_NEAREST},
                 {     RHISamplerFilter::Linear,  GL_LINEAR},
                 {RHISamplerFilter::Anisotropic,  GL_LINEAR},
             } );
-            constexpr auto kArrMipMinFilter = makeKeyedEnumTable<RHISamplerFilter, GLint>( {
+            constexpr auto kArrMipMinFilter = EnumArray<RHISamplerFilter, GLint>::makeKeyed( {
                 {      RHISamplerFilter::Point, GL_NEAREST_MIPMAP_NEAREST},
                 {     RHISamplerFilter::Linear,   GL_LINEAR_MIPMAP_LINEAR},
                 {RHISamplerFilter::Anisotropic,   GL_LINEAR_MIPMAP_LINEAR},
             } );
-            constexpr auto kArrAddress      = makeKeyedEnumTable<RHISamplerAddress, GLint>( {
+            constexpr auto kArrAddress      = EnumArray<RHISamplerAddress, GLint>::makeKeyed( {
                 {  RHISamplerAddress::Wrap,          GL_REPEAT},
                 { RHISamplerAddress::Clamp,   GL_CLAMP_TO_EDGE},
                 {RHISamplerAddress::Mirror, GL_MIRRORED_REPEAT},

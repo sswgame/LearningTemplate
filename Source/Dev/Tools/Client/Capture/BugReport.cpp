@@ -98,7 +98,7 @@ namespace sw
                 if ( scenePath.empty() )
                     return string{};
                 vector<uint8> bytes;
-                const bool    bRead = PathText::isAbsolutePath( scenePath ) ? AssetIO::readBinaryFile( FileUtil::toDiskPath( scenePath ), bytes ) : AssetIO::readBinaryAsset( AssetID( scenePath ), ByteRange::whole(), bytes );
+                const bool    bRead = PathUtil::isAbsolutePath( scenePath ) ? AssetIO::readBinaryFile( FileUtil::toDiskPath( scenePath ), bytes ) : AssetIO::readBinaryAsset( AssetID( scenePath ), ByteRange::whole(), bytes );
                 if ( bRead == false )
                     return string{};
                 return HexUtil::encodeUint64( Hash::compute( bytes.data(), bytes.size() ) );
@@ -363,7 +363,7 @@ namespace sw
         inputs._report._platform           = build::kPlatformName;
         inputs._report._target             = build::kTargetName;
         inputs._report._configHash         = BugReportInternal::computeConfigHash();
-        inputs._executableName             = string( PathText::getFileNamePart( FileUtil::getExecutablePath().str() ) );
+        inputs._executableName             = string( PathUtil::getFileNamePart( FileUtil::getExecutablePath().str() ) );
         inputs._root                       = BugReport::getRoot();
         inputs._localTime                  = WallClock::getLocalCalendarNow();
         inputs._bRequestScreenshot         = true;

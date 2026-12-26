@@ -1,3 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 테마파크 시험판 — 배치 데이터(definitions/theme_park/lab)만 바꾼 공원이다. 시나리오 automation/theme_park/theme_park_accident · theme_park_zoo 가 개발 명령 minigame.enter 로 들어간다. 허브 입구는 없다. -->
-<Minigame name="themeparklab" map="guid:5470535d219f5b6d6290699275ccb8aa" entry="SubLevel" inputContexts="Camera,CameraPan,ThemePark"/>

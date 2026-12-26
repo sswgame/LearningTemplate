@@ -201,7 +201,7 @@ namespace sw::editor
         /** @brief 오브젝트의 지형입니다. 오브젝트가 사라졌거나 지형이 비었으면 nullptr 입니다. */
         static TerrainComponent* findTerrain( GameObjectHandle handle )
         {
-            GameObject*       pObject  = editor::findGameObject( handle );
+            GameObject*       pObject  = editor::EditorSceneUtil::findGameObject( handle );
             TerrainComponent* pTerrain = pObject != nullptr ? pObject->getComponent<TerrainComponent>() : nullptr;
             return pTerrain != nullptr && pTerrain->getHeightfield().isValid() ? pTerrain : nullptr;
         }
@@ -735,7 +735,7 @@ namespace sw::editor
     void TerrainBrushViewModel::collectFoliageLayers( vector<TerrainBrushFoliageLayer>& outListLayer )
     {
         outListLayer.clear();
-        const GameObjectManager* pManager = editor::getActiveObjectManager();
+        const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
         for ( const FoliageComponent* pFoliage : pManager->getComponentRegistry().getAll<FoliageComponent>() )
@@ -765,7 +765,7 @@ namespace sw::editor
         State& state = *_pState;
         outState._listCircle.clear();
         outState._listInnerCircle.clear();
-        const GameObjectManager* pManager = editor::getActiveObjectManager();
+        const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         float3                   hit{};
         state._bHit = ( pManager != nullptr && pRay != nullptr && state.traceCached( *pManager, *pRay, hit ) ) ? SW_TRUE : SW_FALSE;
         if ( state._bHit )
@@ -868,7 +868,7 @@ namespace sw::editor
             {
                 case TerrainBrushCommandKind::Begin:
                 {
-                    const GameObjectManager* pManager = editor::getActiveObjectManager();
+                    const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                     TerrainComponent*        pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, command._hit._x, command._hit._z ) : nullptr;
                     if ( pTerrain != nullptr )
                         (void)state.beginStroke( *pTerrain, command._hit ); // 사본을 못 만들면 붓질 중이 되지 않아 뒤의 적용이 쉰다

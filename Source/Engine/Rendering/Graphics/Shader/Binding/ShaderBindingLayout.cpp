@@ -130,7 +130,7 @@ namespace sw
 
                     shaderslot::BindlessIndexField indexField{};
                     uint64                         autoIndexKey = 0; // 번호 칸이 아니면 0, 맞으면 (출처, 서수) — 해시가 칸의 뜻을 가른다
-                    if ( shaderslot::tryParseBindlessIndexField( static_cast<string_view>( member._name ), indexField ) )
+                    if ( shaderslot::BindlessIndexField::tryParse( static_cast<string_view>( member._name ), indexField ) )
                     {
                         const bool bBuffer = indexField._source == shaderslot::BindlessIndexField::Source::EngineStructuredBuffer;
                         if ( bBuffer )

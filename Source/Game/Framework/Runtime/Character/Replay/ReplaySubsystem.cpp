@@ -51,7 +51,7 @@ namespace sw
 
             static GameObjectManager* findActiveManager()
             {
-                return game::findActiveObjectManager();
+                return game::ActiveSceneUtil::findActiveObjectManager();
             }
 
             /** @brief 명령줄 기록 · 재생의 결과로 프로세스를 끝냅니다. 실패는 앞서 걸린 정상 종료(`quit` · 창 닫기)를 덮고, 먼저 걸린 실패 코드는 그대로 둔다. */

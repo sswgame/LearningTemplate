@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_GAME_FEATURE( AsymmetricHorror, &activateCatalogFeature<AsymmetricHorrorRulesCatalog> );
+    SW_GAME_FEATURE( AsymmetricHorror, &GameFeatureScope::activateCatalogFeature<AsymmetricHorrorRulesCatalog> );
 } // namespace sw

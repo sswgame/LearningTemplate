@@ -40,8 +40,8 @@ namespace sw
 
             static EntryBans readBans( IServiceStoreConnection& connection, const vector<ChannelSeat>& listSeat, uint64 serverID, UnixMilliseconds now )
             {
-                const ServiceKey<ServiceServerScopeShape> serverScope{ serverID };
-                EntryBans                                 bans;
+                const ServiceKey<ServiceServerScopeFormat> serverScope{ serverID };
+                EntryBans                                  bans;
                 for ( const ChannelSeat& seat : listSeat )
                 {
                     ServiceSanctionState state;
@@ -50,8 +50,8 @@ namespace sw
                         bans._bFailed = SW_TRUE;
                         return bans;
                     }
-                    const ServiceKey<ServiceChannelScopeShape> scope{ static_cast<uint64>( seat._number ) };
-                    const UnixMilliseconds                     until = ServiceSanctionStore::getScopedUntil( state, ServiceScopedSanctionKind::EntryBan, scope.view(), serverScope.view(), now );
+                    const ServiceKey<ServiceChannelScopeFormat> scope{ static_cast<uint64>( seat._number ) };
+                    const UnixMilliseconds                      until = ServiceSanctionStore::getScopedUntil( state, ServiceScopedSanctionKind::EntryBan, scope.view(), serverScope.view(), now );
                     if ( until > now )
                         bans._listBanned.push_back( seat._accountID );
                 }

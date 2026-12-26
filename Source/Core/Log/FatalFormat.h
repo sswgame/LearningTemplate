@@ -1,7 +1,7 @@
 /**
  * @file FatalFormat.h
  * @brief 이어 갈 수 없는 결함을 한 줄로 남기고 멈추는 `reportFatalError` 와 그 서식 형식입니다. 로그 헤더(`Logger.h`)를 끌어오지 않고 아래 층(이름 테이블 · 등록 목록)이 쓰게 따로 둔다.
- * @details 몸통(stderr · 로그 · 백엔드 비우기 · `std::abort`)은 줄 밖 `sw::internal::reportFatal`(`Core/Base/Macros.h`)이다. 여기는 서식을 짓는 템플릿만 있다.
+ * @details 몸통(stderr · 로그 · 백엔드 비우기 · `std::abort`)은 줄 밖 `sw::internal::LowLevelReportUtil::reportFatal`(`Core/Base/Macros.h`)이다. 여기는 서식을 짓는 템플릿만 있다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -39,8 +39,8 @@ namespace sw
     /**
      * @brief 이어 갈 수 없는 결함을 한 줄로 남기고 모든 구성에서 멈춥니다(언리얼 `UE_LOG(Fatal)` · LLVM `report_fatal_error` 자리).
      * @details 서식은 `SW_LOG_*` 와 같은 `formatInto` 서식(`%#`)입니다. 줄은 stderr 에 먼저 동기로 쓰이고 로그로도 가며, 비동기 백엔드를 비운 뒤
-     *          `std::abort` 합니다(`sw::internal::reportFatal`). 로그 수준 필터 · 컴파일 제외를 타지 않습니다. 로그보다 아래 층은 `SW_LOW_LEVEL_FATAL`.
-     *          버퍼를 부르는 쪽 프레임에 두지 않게 줄 밖에 둔다(`writeFormattedLog` 와 같은 까닭).
+     *          `std::abort` 합니다(`sw::internal::LowLevelReportUtil::reportFatal`). 로그 수준 필터 · 컴파일 제외를 타지 않습니다. 로그보다 아래 층은 `SW_LOW_LEVEL_FATAL`.
+     *          버퍼를 부르는 쪽 프레임에 두지 않게 줄 밖에 둔다(`internal::LogFormatUtil::writeFormattedLog` 와 같은 까닭).
      */
     template <typename... Args>
     [[noreturn]] SW_NOINLINE void reportFatalError( const FatalFormat format, Args&&... args ) noexcept
@@ -52,6 +52,6 @@ namespace sw
     {
         utf8 arrMessage[constant::buffer::kMax8192];
         formatTruncated( arrMessage, constant::buffer::kMax8192, format._format, std::forward<Args>( args )... );
-        internal::reportFatal( arrMessage, format._location );
+        internal::LowLevelReportUtil::reportFatal( arrMessage, format._location );
     }
 } // namespace sw

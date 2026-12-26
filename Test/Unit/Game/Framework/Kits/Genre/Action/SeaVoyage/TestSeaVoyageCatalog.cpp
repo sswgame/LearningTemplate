@@ -11,6 +11,7 @@
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSimulation.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSnapshot.h"
+#include "Game/Framework/Runtime/Base/Network/NetSelfPose.h"
 
 SW_TEST_FILE_BEGIN( TestSeaVoyageCatalog )
 
@@ -432,6 +433,57 @@ SW_TEST_CASE( SeaVoyageSimulationTest, CrewInputClampsAndMerges )
     SW_EXPECT_TRUE( moving.hasDifferentStick( idle ) );
     idle._bFire = SW_TRUE;
     SW_EXPECT_TRUE( idle.hasCommand() );
+}
+
+/**
+ * @brief [SeaVoyageSimulationTest] 클라이언트의 예측은 호스트의 갑판 걷기와 같은 자리를 낸다 — 갑판 끝에서 함께 멈추고, 호스트의 자리가 다르면 그 자리로 맞춰진다
+ */
+SW_TEST_CASE( SeaVoyageSimulationTest, SelfPredictionWalksLikeTheHost )
+{
+    constexpr float32       kTick = sw::NetClock::kTickStep;
+    sw::SeaShipDef          ship;
+    sw::SeaVoyageSimulation host;
+    host.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), {} );
+    host.setPose( sw::SeaVoyageSimulation::kEnemyShip, SeaVoyageCatalogTestInternal::makePose( 500.0f, 0.0f ) );
+    sw::SeaVoyageSimulation client; // 규칙을 돌리지 않는다
+    client.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), {} );
+    const auto walk = [&client]( const sw::float2& position, const sw::float2& move, float32 seconds )
+    {
+        sw::SeaFighter fighter;
+        fighter._deck = position;
+        client.walk( fighter, move, seconds );
+        return fighter._deck;
+    };
+
+    sw::SeaCrewInput input;
+    input._walkX = 0.63f; // 호스트는 양자화한 값으로 걷는다
+    input._walkY = -0.2f;
+    sw::SeaVoyageCommand orders;
+    orders._move = input.computeWalk();
+    SW_EXPECT_NEAR( 0.65f, orders._move._x, 1.0e-4f );
+
+    const sw::float2 start = host.getPlayer()._deck;
+    sw::NetSelfPose  self;
+    SW_REQUIRE_TRUE( client.canWalk() );
+    self.update( sw::GameSeconds{ kTick }, true, start, start, input.computeWalk(), walk );
+    host.step( orders, kTick );
+    SW_EXPECT_TRUE( self.computeShown( start )._x > start._x ); // 호스트의 답이 오기 전이다
+    for ( int32 step = 0; step < 300; ++step )
+    {
+        self.update( sw::GameSeconds{ kTick }, true, start, start, input.computeWalk(), walk );
+        host.step( orders, kTick );
+    }
+    SW_EXPECT_NEAR( ship._deckHalfWidth, host.getPlayer()._deck._x, 1.0e-3f );
+    SW_EXPECT_NEAR( 0.0f, sw::float2::getDistance( host.getPlayer()._deck, self.computeShown( start ) ), 0.05f );
+
+    // 호스트가 다른 자리를 보냈다
+    const sw::float2 pushed{ 0.0f, 1.0f };
+    SW_EXPECT_TRUE( self.reconcile( self.getTick(), pushed, walk ) == sw::PredictionReconcileResult::Corrected );
+    for ( int32 step = 0; step < 120; ++step )
+    {
+        self.update( sw::GameSeconds{ kTick }, true, pushed, pushed, sw::float2{}, walk );
+    }
+    SW_EXPECT_NEAR( 0.0f, sw::float2::getDistance( pushed, self.computeShown( pushed ) ), 1.0e-2f );
 }
 
 /**

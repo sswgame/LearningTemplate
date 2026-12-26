@@ -10,7 +10,7 @@
  *                             쿠커 --target-rhi 와 같은 이름이다).
  *
  *          이 표에는 배포에서도 듣는 인자만 둔다. 개발 도구 · 테스트 · 서버의 인자는 읽는 층이 자기 표를 가진다(`EngineDevArgumentList.xxx` · `DevToolsArgumentList.xxx` · `ServerArgumentList.xxx`,
- *          등록은 `CommandLineOptionRegistrar`). 아래 층이 위 층의 인자를 모른다.
+ *          등록은 `CommandLineOptionAutoRegister`). 아래 층이 위 층의 인자를 모른다.
  *
  *          줄 순서 = CommandLineArgument 열거값 = _listArgument 인덱스이고, 이 일치 덕분에 findArgument 가 이름 조회 없이
  *          O(1) 인덱싱으로 끝납니다. initialize() 가 줄마다 이 일치를 확인합니다.

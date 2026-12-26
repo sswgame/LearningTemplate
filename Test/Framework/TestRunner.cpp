@@ -5,8 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Base/DevSourcePath.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/SourcePathUtil.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/EnumArray.h"
@@ -56,13 +56,13 @@ namespace sw::test
         {
             /**
              * @brief 거르개가 보는 케이스 파일 경로입니다. 소스 뿌리 아래면 `/` + 모듈 경로(`Test/Unit/Editor/Panels/<파일>` 이면 `/Editor/Panels/<파일>`), 밖(`Test/Framework/…`)이면 저장소 루트 기준 경로 그대로다. 구분자는 `/` 다.
-             * @details `Test/Unit/<경로>/` 의 테스트를 모듈 폴더 글(`/Editor/` · `Source/Game/Framework/Kits/<키트>/`)로 고른다(판정은 `findModuleRelativePath`).
+             * @details `Test/Unit/<경로>/` 의 테스트를 모듈 폴더 글(`/Editor/` · `Source/Game/Framework/Kits/<키트>/`)로 고른다(판정은 `SourcePathUtil::findModuleRelativePath`).
              */
             static string toFilterPath( const utf8* pFile )
             {
                 string path{ pFile };
                 std::replace( path.begin(), path.end(), '\\', '/' );
-                const char* pModule = findModuleRelativePath( path.c_str() );
+                const char* pModule = SourcePathUtil::findModuleRelativePath( path.c_str() );
                 if ( pModule == nullptr )
                     return path;
                 string modulePath{ "/" };
@@ -121,7 +121,7 @@ namespace sw::test
 
             static const utf8* getFailureKindName( TestFailureKind kind )
             {
-                static constexpr auto kArrName = makeKeyedEnumTable<TestFailureKind, const utf8*>( {
+                static constexpr auto kArrName = EnumArray<TestFailureKind, const utf8*>::makeKeyed( {
                     {         TestFailureKind::Assertion,          "Assertion"},
                     {       TestFailureKind::NoAssertion,        "NoAssertion"},
                     {     TestFailureKind::UndeclaredLog,      "UndeclaredLog"},
@@ -161,7 +161,8 @@ namespace sw::test
                 bool                        _bIsolatedRun{ false };       ///< 격리 케이스의 자식 프로세스로 띄워졌다(`--test-isolated-case`)
                 uint32                      _assertionCount{ 0 };
                 BaselineWriteMode           _snapshotWriteMode{ BaselineWriteMode::Off };
-                TestStepContext*            _pStepContext{ nullptr }; ///< 도는 단계형 케이스의 컨텍스트(`findRunningStepContext`). 단계형 케이스가 아니면 nullptr
+                MemoryProfiler*             _pMemoryProfiler{ nullptr }; ///< 실행을 건 쪽이 넘긴 프로파일러(`findRunMemoryProfiler`)
+                TestStepContext*           _pStepContext{ nullptr }; ///< 도는 단계형 케이스의 컨텍스트(`findRunningStepContext`). 단계형 케이스가 아니면 nullptr
                 bool                        _bActive{ SW_FALSE };
             };
 
@@ -518,12 +519,12 @@ namespace sw::test
         }
     } // namespace
 
-    TestCaseRegistrar::TestCaseRegistrar( const TestCaseRegistration* pRegistration ) noexcept
-        : StaticRegistrar<const TestCaseRegistration*>{ pRegistration, &subscribeTestCase, pRegistration->_location }
+    TestCaseAutoRegister::TestCaseAutoRegister( const TestCaseRegistration* pRegistration ) noexcept
+        : StaticAutoRegister<const TestCaseRegistration*>{ pRegistration, &subscribeTestCase, pRegistration->_location }
     {
     }
 
-    TestCaseEachRegistrar::TestCaseEachRegistrar( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, SourceLocation location,
+    TestCaseEachAutoRegister::TestCaseEachAutoRegister( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, SourceLocation location,
                                                   const TestCaseParams& params ) noexcept
     {
         _listName.reserve( count );
@@ -551,13 +552,13 @@ namespace sw::test
         }
         for ( const TestCaseRegistration& registration : _listRegistration )
         {
-            _listRegistrar.push_back( make_unique<TestCaseRegistrar>( &registration ) );
+            _listAutoRegister.push_back( make_unique<TestCaseAutoRegister>( &registration ) );
         }
     }
 
-    TestCaseEachRegistrar::~TestCaseEachRegistrar()
+    TestCaseEachAutoRegister::~TestCaseEachAutoRegister()
     {
-        _listRegistrar.clear(); // 등록표에서 먼저 뺀 뒤 이름 · 등록 줄을 놓는다
+        _listAutoRegister.clear(); // 등록표에서 먼저 뺀 뒤 이름 · 등록 줄을 놓는다
     }
 
     void reportFailure( string_view message, SourceLocation location )
@@ -866,6 +867,13 @@ namespace sw::test
         return state._bIsolatedRun;
     }
 
+    MemoryProfiler* findRunMemoryProfiler()
+    {
+        TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
+        ScopedLock<mutex>              lock{ state._mutex };
+        return state._pMemoryProfiler;
+    }
+
     string getChildRoleArgument()
     {
         TestRunnerInternal::CaseState& state      = TestRunnerInternal::getState();
@@ -1060,7 +1068,7 @@ namespace sw::test
         const bool bChildRun    = params._childRole.empty() == false;
         const bool bIsolatedRun = params._isolatedCase.empty() == false; // 부모가 격리 케이스 하나를 돌리라고 띄운 자식
         // 시작 때 겹친 정적 등록(케이스 · 감시 값 · 단계 …)이 있으면 돌지 않는다 — 뒤의 등록이 조용히 빠진 채 도는 실행은 통과해도 그 등록을 본 적이 없다.
-        const vector<string> listRejected = collectRejectedStaticRegistrations();
+        const vector<string> listRejected = RegistrationListBase::collectRejectedStaticRegistrations();
         if ( listRejected.empty() == false )
         {
             for ( const string& line : listRejected )
@@ -1231,6 +1239,7 @@ namespace sw::test
                     state._skipReason.clear();
                     state._assertionCount    = 0;
                     state._snapshotWriteMode = params._snapshotWriteMode;
+                    state._pMemoryProfiler   = params._pMemoryProfiler;
                     state._scratchFolder     = scratchRoot.join( Internal::toFileName( pCase->_pName ) ).join( roundFolder.view() );
                     state._childArgument     = params._childArgument;
                     state._bIsolatedRun      = bIsolatedRun;

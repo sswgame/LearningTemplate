@@ -46,16 +46,13 @@ namespace sw
         [[nodiscard]] virtual unique_ptr<IHostModule> createEditorHostModule( IHostLoop& loop, Engine& engine, ModuleHotReloadManager& reloadManager ) = 0;
 #endif
 
-        /** @brief 창구를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다(이미지에 하나다). */
+        /**
+         * @brief 창구를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다(이미지에 하나다).
+         * @details 칸은 DevToolsHostSubsystem.cpp 에 있고 `DevToolsHostSubsystem::findClientSubsystem` 만 읽는다.
+         */
         [[nodiscard]] static Subscription subscribe( IDevToolsClientSubsystem* pPart );
 
-        /** @struct Registrar @brief 클라이언트 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). 공통 틀 `StaticRegistrar` 라 건 이미지가 내려가면 뗀다. */
-        SW_DEFINE_STATIC_REGISTRAR( Registrar, IDevToolsClientSubsystem*, &IDevToolsClientSubsystem::subscribe );
-
-    private:
-        friend class DevToolsHostSubsystem; // `findClientSubsystem` 만 칸을 읽는다
-
-        /** @brief 등록된 창구입니다. 클라이언트 전용 소스가 없으면(전용 서버) nullptr 입니다. */
-        [[nodiscard]] static IDevToolsClientSubsystem* find();
+        /** @struct AutoRegister @brief 클라이언트 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). 공통 틀 `StaticAutoRegister` 라 건 이미지가 내려가면 뗀다. */
+        SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, IDevToolsClientSubsystem*, &IDevToolsClientSubsystem::subscribe );
     };
 } // namespace sw

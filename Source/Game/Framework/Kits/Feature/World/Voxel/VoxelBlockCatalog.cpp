@@ -20,7 +20,7 @@ namespace sw
         };
     } // namespace
 
-    VoxelCoord getVoxelFaceOffset( VoxelFace face )
+    VoxelCoord VoxelCoord::getFaceOffset( VoxelFace face )
     {
         switch ( face )
         {

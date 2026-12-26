@@ -15,7 +15,7 @@
 	<WaitUntil watch="Shooter.Reloading" equals="1" timeoutFrames="10"/>
 	<WaitUntil watch="Shooter.Reloading" equals="0" timeout="5"/>
 	<Store watch="Shooter.ReserveAmmo" as="reserve"/>
-	<WaitUntil watch="Shooter.ReserveAmmo" increaseFrom="reserve" timeout="65"/>
+	<WaitUntil watch="Shooter.ReserveAmmo" increaseFrom="reserve" increaseBy="1" timeout="65"/>
 	<ExpectLog id="ShooterGameMode.PacingWaveIntensity" contains="Relax" atLeast="1"/>
 	<Pass/>
 </Scenario>

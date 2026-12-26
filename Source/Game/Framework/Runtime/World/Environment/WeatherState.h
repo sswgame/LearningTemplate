@@ -9,7 +9,9 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -138,6 +140,30 @@ namespace sw
         hashed_string _opennessParameter{};
     };
 
+    /**
+     * @brief 시각 하나 · 날씨 하나의 색조입니다(`<ColorKey hour="18" weather="storm" fogTint="0.6,0.62,0.7,1" ambientTint="…" gain="0.9,0.95,1.1" saturation="0.7"/>`).
+     * @details 키 사이는 시각으로 섞고 자정을 넘어 이어지며, 날씨가 넘어가는 동안은 두 날씨의 색을 그 정도로 섞는다(`WeatherSceneWriter::computeColor`). 색은 씬에 적은 값에 곱한다 —
+     *          밝기 배율은 `<SceneBinding>` 몫이다. 언리얼은 시간대 곡선(`Curve Linear Color`)을 레벨마다 잇고, 여기서는 날씨 카탈로그가 시각 x 날씨 표 하나로 든다.
+     */
+    REFLECT()
+    struct SW_GAME_API WeatherColorKey
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 0.0, Max = 23.99, Tooltip = "Hour of day of this key (midnight is 0)" )
+        float32 _hour{ 0.0f };
+        PROPERTY( Tooltip = "Weather id this key belongs to; empty is used by every weather without keys of its own" )
+        hashed_string _weather{};
+        PROPERTY( Tooltip = "Tint multiplied onto the scene's fog colors" )
+        SRGBColor _fogTint{};
+        PROPERTY( Tooltip = "Tint multiplied onto the sky, which also lights the scene indirectly" )
+        SRGBColor _ambientTint{};
+        PROPERTY( Tooltip = "Color grading gain (rgb) multiplied onto post process volumes that override Color Gain" )
+        float3 _gain{ 1.0f, 1.0f, 1.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Saturation multiplied onto post process volumes that override Saturation" )
+        float32 _saturation{ 1.0f };
+    };
+
     /** @brief 날씨 표 루트(`<WeatherCatalog transition>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이고, 카탈로그가 이 값을 그대로 든다. */
     REFLECT()
     struct SW_GAME_API WeatherCatalogRootParams
@@ -157,6 +183,7 @@ namespace sw
      * @brief 날씨 카탈로그(`<WeatherCatalog>`)를 읽습니다.
      * @details `materialCollection` 과 `<MaterialBinding>` 은 날씨 값을 지면 머티리얼이 읽는 파라미터 묶음 칸에 잇는다 — 날씨를 연 판 상태가 늘 쓴다(`WeatherMaterialWriter`).
      *          바인딩이 있는데 묶음이 없으면 읽기 오류다. `<SceneBinding>` 은 해 · 하늘 · 안개 · 바람을, `<SoundBinding>` 은 빗소리 · 바람 소리를 날씨에 잇는다(`WeatherSceneWriter`).
+     *          `<ColorKey>` 는 시각 x 날씨의 안개 · 하늘 · 색 보정 색조다(`WeatherColorKey`).
      * @code
      *     <WeatherCatalog transition="60" materialCollection="guid:…">
      *         <MaterialBinding parameter="Weather" valueX="wetness"/>
@@ -186,6 +213,8 @@ namespace sw
         const vector<WeatherSceneBinding>& getSceneBindings() const { return _listSceneBinding; }
         /** @brief 날씨 값 → 반복 소리 바인딩입니다(`<SoundBinding>`). */
         const vector<WeatherSoundBinding>& getSoundBindings() const { return _listSoundBinding; }
+        /** @brief 시각 x 날씨 색조 키입니다(`<ColorKey>`). 하나라도 있으면 모든 날씨가 제 키나 공통 키를 갖는다(읽기가 본다). */
+        const vector<WeatherColorKey>& getColorKeys() const { return _listColorKey; }
 
     private:
         static constexpr const utf8* kXMLRootName = "WeatherCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -194,12 +223,16 @@ namespace sw
         [[nodiscard]] bool           loadMaterialBinding( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSceneBinding( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSoundBinding( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadColorKey( const XMLNode& node, ValidationContext& context );
+        /** @brief 색조 키가 있는데 제 키도 공통 키도 없는 날씨가 있으면 오류를 적고 false 입니다. 날씨를 모두 읽은 뒤에 봅니다. */
+        [[nodiscard]] bool validateColorKeys( ValidationContext& context ) const;
 
     private:
         WeatherCatalogRootParams       _params{};
         vector<WeatherMaterialBinding> _listMaterialBinding{};
         vector<WeatherSceneBinding>    _listSceneBinding{};
         vector<WeatherSoundBinding>    _listSoundBinding{};
+        vector<WeatherColorKey>        _listColorKey{};
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<WeatherCatalog>::acquire` 로 한 벌을 받습니다. */

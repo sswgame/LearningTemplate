@@ -3,7 +3,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Core/Base/ObserverSlot.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/LogRecord.h"
@@ -11,8 +11,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
-
-#include <cstdio>
 
 namespace sw
 {
@@ -74,7 +72,7 @@ namespace sw
         }
 
         /// @brief 기동 때 건 보고자의 등록이다. 칸이 상수 초기화돼 정적 초기화 순서를 타지 않고, 프로세스가 끝날 때 토큰이 떼어 낸다(그 뒤 보고는 stderr).
-        internal::LowLevelReporterSubscription s_lowLevelReporterRegistration = internal::registerLowLevelReporter( &forwardLowLevelReport );
+        internal::LowLevelReporterSubscription s_lowLevelReporterRegistration = internal::LowLevelObserverUtil::registerLowLevelReporter( &forwardLowLevelReport );
     } // namespace
 
     void Logger::flushGlobalForCrash()
@@ -128,8 +126,7 @@ namespace sw
 
     void Logger::printAssertFailureToStderr( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line, [[maybe_unused]] const utf8* pFunction ) noexcept
     {
-        (void)std::fprintf( stderr, "\n[SW_LOG_ASSERT] %s\n  %s\n  at %s:%d\n  in %s\n", pExpression, pMessage, pFile, line, pFunction );
-        (void)std::fflush( stderr );
+        internal::LowLevelReportUtil::writeStandardError( "\n[SW_LOG_ASSERT] %s\n  %s\n  at %s:%d\n  in %s\n", pExpression, pMessage, pFile, line, pFunction );
     }
 
     bool Logger::reportAssertFailure( const utf8* pTag, const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line, const utf8* pFunction ) noexcept
@@ -153,7 +150,7 @@ namespace sw
             writeLogGlobal( LogLevel::Error, pTag, arrLine, SourceLocation{ pFile, line }, SW_ASSERT_LOG_ID );
         }
 #if defined( SW_DO_CHECKS )
-        return internal::tryCaptureAssert() == false && internal::shouldBreakOnAssert( pExpression, pMessage, SourceLocation{ pFile, line } );
+        return internal::AssertUtil::tryCaptureAssert() == false && internal::AssertUtil::shouldBreakOnAssert( pExpression, pMessage, SourceLocation{ pFile, line } );
 #else
         return false;
 #endif
@@ -174,8 +171,7 @@ namespace sw
         if ( pBackend == nullptr )
         {
             // 백엔드가 없으면(기동 초기, 로거 없는 도구) 줄을 잃지 않게 stderr 에 남긴다. 상세도는 부르는 쪽이 이미 걸렀다.
-            (void)std::fprintf( stderr, "[%s][%s] %s:%d: %s\n", ParsedLogLine::getLevelLabel( event._level ), event._pTag != nullptr ? event._pTag : "", event._pFile != nullptr ? event._pFile : "", event._line, event._pMessage != nullptr ? event._pMessage : "" );
-            (void)std::fflush( stderr );
+            internal::LowLevelReportUtil::writeStandardError( "[%s][%s] %s:%d: %s\n", ParsedLogLine::getLevelLabel( event._level ), event._pTag != nullptr ? event._pTag : "", event._pFile != nullptr ? event._pFile : "", event._line, event._pMessage != nullptr ? event._pMessage : "" );
 
             ScopedLock<mutex> lock{ s_backlogMutex };
             pBackend = s_globalBackend.get();

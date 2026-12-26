@@ -3,7 +3,7 @@
 #include "Dev/Tools/AssetReload/ConfigHotReloadSubsystem.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
@@ -73,7 +73,7 @@ namespace sw
             return result;
         // 그 저장의 감시 사건이 같은 파일을 한 번 더 읽지 않게 기억한다. 실패도 기억한다(같은 깨진 파일을 두 번 알리지 않는다).
         // 읽지 못한 파일은 앞선 기억도 지운다. 감시가 알리는 다음 변경을 다시 읽는다.
-        const string pathKey = PathText::makeComparableDiskPath( filePath.str() ).str();
+        const string pathKey = PathUtil::makeComparableDiskPath( filePath.str() ).str();
         if ( savedFile.has_value() )
             _mapSavedFile[pathKey] = *savedFile;
         else
@@ -122,7 +122,7 @@ namespace sw
 
     bool ConfigHotReloadSubsystem::isSavedFile( const DiskPath& filePath ) const
     {
-        const auto itSaved = _mapSavedFile.find( PathText::makeComparableDiskPath( filePath.str() ).str() );
+        const auto itSaved = _mapSavedFile.find( PathUtil::makeComparableDiskPath( filePath.str() ).str() );
         if ( itSaved == _mapSavedFile.end() )
             return false;
         const optional<SavedFileState> currentFile = SavedFileState::read( filePath );
@@ -143,7 +143,7 @@ namespace sw
             if ( isSavedFile( filePath ) )
                 continue; // 저장한 쪽이 이미 반영한 파일이다 — 같은 저장의 늦은 사건
             // 저장 뒤 바깥에서 또 썼다. 기억은 이제 쓸 데가 없다(없으면 지울 것도 없다).
-            _mapSavedFile.erase( PathText::makeComparableDiskPath( filePath.str() ).str() );
+            _mapSavedFile.erase( PathUtil::makeComparableDiskPath( filePath.str() ).str() );
             (void)reloadAndRecord( filePath ); // 결과는 집계와 로그가 남겼다
         }
     }

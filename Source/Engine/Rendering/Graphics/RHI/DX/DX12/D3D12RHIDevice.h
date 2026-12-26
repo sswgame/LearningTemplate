@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/vector.h"
@@ -42,13 +42,6 @@
 
 #if defined( SW_PLATFORM_WINDOWS )
 
-namespace sw
-{
-    struct RHIBufferSlice;
-    struct RHIDeviceDesc;
-    struct RHIReleasedResource;
-} // namespace sw
-
 namespace D3D12MA
 {
     class Allocation;
@@ -57,6 +50,10 @@ namespace D3D12MA
 
 namespace sw
 {
+    struct RHIBufferSlice;
+    struct RHIDeviceDesc;
+    struct RHIReleasedResource;
+
     class D3D12RHICommandContext;
 
     /**

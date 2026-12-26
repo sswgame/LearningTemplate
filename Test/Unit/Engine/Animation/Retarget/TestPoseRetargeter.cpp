@@ -27,11 +27,11 @@ namespace
         static Skeleton makeArm( const vector<const utf8*>& listName, const vector<float32>& listLength )
         {
             Skeleton skeleton;
-            (void)skeleton.addBone( hashed_string( "root" ), -1, test::makeBoneTransform( float3{ 0.0f, 0.0f, 0.0f } ) );
-            (void)skeleton.addBone( hashed_string( "pelvis" ), 0, test::makeBoneTransform( float3{ 0.0f, 1.0f, 0.0f } ) );
+            (void)skeleton.addBone( hashed_string( "root" ), -1, test::PlayableTestUtil::makeBoneTransform( float3{ 0.0f, 0.0f, 0.0f } ) );
+            (void)skeleton.addBone( hashed_string( "pelvis" ), 0, test::PlayableTestUtil::makeBoneTransform( float3{ 0.0f, 1.0f, 0.0f } ) );
             for ( size_t index = 0; index < listName.size(); ++index )
             {
-                (void)skeleton.addBone( hashed_string( listName[index] ), static_cast<int32>( index + 1 ), test::makeBoneTransform( float3{ listLength[index], 0.0f, 0.0f } ) );
+                (void)skeleton.addBone( hashed_string( listName[index] ), static_cast<int32>( index + 1 ), test::PlayableTestUtil::makeBoneTransform( float3{ listLength[index], 0.0f, 0.0f } ) );
             }
             return skeleton;
         }

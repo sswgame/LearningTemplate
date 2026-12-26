@@ -13,8 +13,8 @@
 namespace sw
 {
     /** @struct ContentPreparationTestAccess @brief 테스트용 준비 단계 증표를 냅니다. */
-    struct ContentPreparationTestAccess : private KeyIssuer<ContentPreparationKey>
+    struct ContentPreparationTestAccess : private PassKeyAccess<ContentPreparationKey>
     {
-        static ContentPreparationKey getToken() { return issueKey(); }
+        static ContentPreparationKey getToken() { return makeKey(); }
     };
 } // namespace sw

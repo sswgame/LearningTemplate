@@ -28,7 +28,7 @@ namespace sw::editor
      * @struct EditorPreferencesRegistration
      * @brief 환경설정 섹션 하나(리플렉션 구조체 하나)의 등록 항목입니다. 그 구조체의 .cpp 가 `SW_EDITOR_PREFERENCES` 로 둡니다.
      * @details id 는 저장 파일의 키(`"viewport"`)이고, 라벨은 창 왼쪽 목록에 보이는 이름(`"Editor/Viewport"`)이다. '/' 앞이 그룹이다.
-     *          값(`_pInstance`)과 기본값(`_pDefault`)은 이 항목의 소유자인 `EditorPreferencesRegistrar<T>` 가 든다 — 등록하는 DLL 안에 있고 등록과 함께 생기고 사라진다.
+     *          값(`_pInstance`)과 기본값(`_pDefault`)은 이 항목의 소유자인 `EditorPreferencesAutoRegister<T>` 가 든다 — 등록하는 DLL 안에 있고 등록과 함께 생기고 사라진다.
      *          확장 모듈도 섹션을 등록할 수 있다.
      */
     struct EditorPreferencesRegistration : EditorExtensionRegistration
@@ -36,14 +36,14 @@ namespace sw::editor
         SW_EDITOR_EXTENSION_KIND( "settings" );
 
         /**
-         * @brief 섹션을 떼기 직전(`EditorExtensionRegistrar::detach`)에 파일에 씁니다. 값은 그 모듈의 소유자(`EditorPreferencesRegistrar`) 멤버라 모듈을 내리면 사라지고,
+         * @brief 섹션을 떼기 직전(`EditorExtensionAutoRegister::detach`)에 파일에 씁니다. 값은 그 모듈의 소유자(`EditorPreferencesAutoRegister`) 멤버라 모듈을 내리면 사라지고,
          *        환경설정 창은 고친 뒤 잠시 기다렸다 저장하므로 그 사이에 내리면 고친 값이 사라진다. 다시 올라오면 새 항목이 파일에서 다시 읽는다.
          */
         static void onDetaching( const EditorPreferencesRegistration& registration );
 
         const utf8* _pLabel;
         const TypeInfo* ( *_pfnGetType )();
-        void*       _pInstance;                                                       ///< 지금 값. 소유자(`EditorPreferencesRegistrar`)의 멤버다. 페이지 방식(`SW_EDITOR_PREFERENCES_PAGE`)은 nullptr 이다
+        void*       _pInstance;                                                       ///< 지금 값. 소유자(`EditorPreferencesAutoRegister`)의 멤버다. 페이지 방식(`SW_EDITOR_PREFERENCES_PAGE`)은 nullptr 이다
         const void* _pDefault;                                                        ///< 기본값. 위와 같이 소유자의 멤버이고 페이지 방식은 nullptr 이다
         void ( *_pfnOnChanged )( const EditorPreferencesRegistration& registration ); ///< 값이 바뀐 뒤에 바뀐 항목으로 호출한다(파일을 여는 때는 에디터 범위가 없다). 창에서 고쳤거나, 파일을 다시 읽었거나, 섹션을 되돌렸을 때다. nullptr 이면 호출하지 않는다
         /**
@@ -66,33 +66,33 @@ namespace sw::editor
     };
 
     /**
-     * @class EditorPreferencesRegistrar
+     * @class EditorPreferencesAutoRegister
      * @brief 환경설정 섹션 하나의 소유자입니다. 값과 기본값을 멤버로 들고, 그 값을 가리키는 등록 항목을 레지스트리에 올립니다(`SW_EDITOR_PREFERENCES` 가 파일 범위에 둡니다).
      * @details 값의 수명은 등록의 수명과 같다 — 등록자가 만들어질 때 값이 생기고(등록 전에), 소멸할 때 등록이 먼저 빠지고 값이 사라진다.
      *          그래서 확장 모듈을 내리면 그 섹션의 값도 같이 사라지고(떼기 직전에 저장한다 — `EditorPreferencesRegistration::onDetaching`), 다시 올라오면 항목이 새로 생겨 파일 값을 다시 읽는다.
      *          전에는 함수 정적 변수(`EditorSettingsInstance<T>`)라 등록과 별개의 숨은 전역이었고, 등록되지 않은 섹션을 읽으면 조용히 기본값을 돌려줬다.
      */
     template <typename TSettings>
-    class EditorPreferencesRegistrar
+    class EditorPreferencesAutoRegister
     {
     public:
-        EditorPreferencesRegistrar( const utf8* pID, const utf8* pLabel, int32 order, void ( *pfnOnChanged )( const EditorPreferencesRegistration& ) ) noexcept // 정적 등록자 계약(`StaticRegistrarSite`)
+        EditorPreferencesAutoRegister( const utf8* pID, const utf8* pLabel, int32 order, void ( *pfnOnChanged )( const EditorPreferencesRegistration& ) ) noexcept // 정적 등록자 계약(`StaticAutoRegisterSite`)
             : _instance{
         }
             , _default{}
-            , _registrar{ EditorPreferencesRegistration{ { pID, order }, pLabel, &TSettings::StaticType, &_instance, &_default, pfnOnChanged, nullptr, SW_FALSE } }
+            , _autoRegister{ EditorPreferencesRegistration{ { pID, order }, pLabel, &TSettings::StaticType, &_instance, &_default, pfnOnChanged, nullptr, SW_FALSE } }
         {
         }
 
-        EditorPreferencesRegistrar( const EditorPreferencesRegistrar& )            = delete;
-        EditorPreferencesRegistrar& operator=( const EditorPreferencesRegistrar& ) = delete;
+        EditorPreferencesAutoRegister( const EditorPreferencesAutoRegister& )            = delete;
+        EditorPreferencesAutoRegister& operator=( const EditorPreferencesAutoRegister& ) = delete;
 
-        const EditorPreferencesRegistration& getRegistration() const { return _registrar.getRegistration(); }
+        const EditorPreferencesRegistration& getRegistration() const { return _autoRegister.getRegistration(); }
 
     private:
-        TSettings                                               _instance;
-        const TSettings                                         _default;
-        EditorExtensionRegistrar<EditorPreferencesRegistration> _registrar; ///< 값 다음에 선언한다 — 소멸은 역순이라 등록이 먼저 빠진다
+        TSettings                                                  _instance;
+        const TSettings                                            _default;
+        EditorExtensionAutoRegister<EditorPreferencesRegistration> _autoRegister; ///< 값 다음에 선언한다 — 소멸은 역순이라 등록이 먼저 빠진다
     };
 
     /**
@@ -138,7 +138,7 @@ namespace sw::editor
     /**
      * @class EditorPreferencesFile
      * @brief 에디터가 연 환경설정입니다. 셸(`ImGuiEditor`)이 들고 에디터 범위에 빌려 겁니다 — 섹션 값은 `getInEditorScope<EditorPreferencesFile>().get<T>()` 로 읽습니다.
-     * @details 값은 섹션을 등록한 DLL 의 소유자(`EditorPreferencesRegistrar`)가 들지만, 파일 값을 입히기 전에는 기본값이다. 그래서 연 파일을 거쳐야만 읽는다.
+     * @details 값은 섹션을 등록한 DLL 의 소유자(`EditorPreferencesAutoRegister`)가 들지만, 파일 값을 입히기 전에는 기본값이다. 그래서 연 파일을 거쳐야만 읽는다.
      *          범위가 서기 전의 기동 단계(글꼴)는 셸이 값을 인자로 넘긴다.
      */
     class SW_EDITOR_API EditorPreferencesFile
@@ -180,10 +180,10 @@ namespace sw::editor
  * @brief 환경설정 섹션 하나를 등록합니다. 예: `SW_EDITOR_PREFERENCES( EditorViewportPreferences, "viewport", "Editor/Viewport", 300, nullptr );`
  * @param TSettings 리플렉션 구조체(`REFLECT()`, `PROPERTY()`)입니다. 기본 생성자가 만든 값이 기본값입니다.
  */
-#define SW_EDITOR_PREFERENCES( TSettings, pID, pLabel, order, pfnOnChanged )                    \
-    static ::sw::editor::EditorPreferencesRegistrar<TSettings> sw_editorPreferences_##TSettings \
-    {                                                                                           \
-        pID, pLabel, order, pfnOnChanged                                                        \
+#define SW_EDITOR_PREFERENCES( TSettings, pID, pLabel, order, pfnOnChanged )                       \
+    static ::sw::editor::EditorPreferencesAutoRegister<TSettings> sw_editorPreferences_##TSettings \
+    {                                                                                              \
+        pID, pLabel, order, pfnOnChanged                                                           \
     }
 
 /**

@@ -182,7 +182,7 @@ namespace sw
         { return registration._pName; };
         const auto hasSingleBody = []( const DevCommandRegistration& registration )
         { return ( registration._pFunc != nullptr ) + ( registration._pSceneFunc != nullptr ) + ( registration._pBoundFunc != nullptr ) == 1; };
-        if ( validateRegistration( pRegistration, "Dev command", getName, hasSingleBody ) == false )
+        if ( RegistrationUtil::validate( pRegistration, "Dev command", getName, hasSingleBody ) == false )
             return {};
         if ( pRegistration->_argumentCounts.isValid() == false )
         {

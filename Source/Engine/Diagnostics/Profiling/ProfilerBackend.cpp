@@ -7,7 +7,7 @@
 #include "Engine/Diagnostics/Profiling/ProfilerBackend.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
@@ -82,7 +82,7 @@ namespace sw
                 if ( kind != TaskProfileZoneKind::Execute )
                     zoneName.append( "Wait " );
                 zoneName.appendTruncated( pName ); // 지점은 위 키(전체 이름의 해시)로 찾고 이름은 표시에만 쓴다
-                static constexpr EnumArray<TaskProfileZoneKind, const utf8*> kArrFunction = makeKeyedEnumTable<TaskProfileZoneKind, const utf8*>( {
+                static constexpr EnumArray<TaskProfileZoneKind, const utf8*> kArrFunction = EnumArray<TaskProfileZoneKind, const utf8*>::makeKeyed( {
                     {  TaskProfileZoneKind::Execute,      "TaskSubsystem::executeTask"},
                     {TaskProfileZoneKind::WaitStage,        "TaskSubsystem::waitStage"},
                     { TaskProfileZoneKind::WaitJoin, "TaskSubsystem::runParallelRange"},

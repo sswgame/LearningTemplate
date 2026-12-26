@@ -40,7 +40,7 @@ namespace sw
              */
             static DevCommandResult runCameraCut( const vector<string>& /*listArgument*/ )
             {
-                Scene*           pScene  = engine::findActiveScene();
+                Scene*           pScene  = engine::ActiveSceneUtil::findActiveScene();
                 CameraComponent* pCamera = pScene != nullptr ? pScene->getActiveGameCamera() : nullptr;
                 if ( pCamera == nullptr )
                     return DevCommandFailure::make( "camera.cut: the active scene has no game camera" );
@@ -51,7 +51,7 @@ namespace sw
             /** @brief `scene.layer <name> <on|off>` — 활성 씬의 데이터 레이어를 켜고 끕니다. 인자가 없으면 켜진 레이어를 알립니다. */
             static DevCommandResult runDataLayer( const vector<string>& listArgument )
             {
-                Scene* pScene = engine::findActiveScene();
+                Scene* pScene = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                     return DevCommandFailure::noActiveScene();
                 SceneDataLayerSubsystem& layers = pScene->getObjectManager()->getSubsystem<SceneDataLayerSubsystem>();
@@ -74,7 +74,7 @@ namespace sw
              */
             static DevCommandResult runSubLevel( const vector<string>& listArgument )
             {
-                Scene* pScene = engine::findActiveScene();
+                Scene* pScene = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                     return DevCommandFailure::noActiveScene();
                 SceneSubLevelSubsystem& subLevels = pScene->getObjectManager()->getSubsystem<SceneSubLevelSubsystem>();
@@ -117,7 +117,7 @@ namespace sw
             /** @brief `world.origin <x> <z>` — 활성 씬의 월드 원점을 절대 자리 (x, z) 로 옮깁니다(자동 옮기기와 같은 길). 인자가 없으면 지금 원점을 알립니다. */
             static DevCommandResult runWorldOrigin( const vector<string>& listArgument )
             {
-                Scene* pScene = engine::findActiveScene();
+                Scene* pScene = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr )
                     return DevCommandFailure::noActiveScene();
                 float32 x{ 0.0f };
@@ -155,7 +155,7 @@ namespace sw
              */
             static DevCommandResult runStreamingCells( const vector<string>& /*listArgument*/ )
             {
-                Scene* pScene = engine::findActiveScene();
+                Scene* pScene = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                     return DevCommandFailure::noActiveScene();
                 const SceneStreamingSubsystem& streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
@@ -220,7 +220,7 @@ namespace sw
             static DevCommandResult runStreamingQueue( const vector<string>& /*listArgument*/ )
             {
                 constexpr uint32 kMaxListedEntries = 16;
-                Scene*           pScene            = engine::findActiveScene();
+                Scene*           pScene            = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                     return DevCommandFailure::noActiveScene();
                 const SceneStreamingSubsystem&                  streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();

@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="SurvivalHordeArena">
-	<!-- 좀비 물결 생존(minigames/survival_horde). 거점(원점) 둘레 18 m 고리에서 안 보이는 쪽에 감염체가 선다. 첫 물결은 맵에 놓인 두 마리(_count 0 — 다가오지 않아 불러오는 동안 물리지 않는다), 다음부터 3 · 6 · 9 마리. -->
+	<!-- 좀비 물결 생존(maps/survival_horde). 거점(원점) 둘레 18 m 고리에서 안 보이는 쪽에 감염체가 선다. 첫 물결은 맵에 놓인 두 마리(_count 0 — 다가오지 않아 불러오는 동안 물리지 않는다), 다음부터 3 · 6 · 9 마리. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>

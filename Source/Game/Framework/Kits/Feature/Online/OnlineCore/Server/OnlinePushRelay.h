@@ -80,7 +80,7 @@ namespace sw
         {
             static_assert( HasServerBusVersion<TBody>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
             const hashed_string pushEnum = typeFqn<TPushName>();
-            const utf8*         pName    = findEnumName( pushEnum, static_cast<int64>( pushName ) );
+            const utf8*         pName    = EnumNameCache::findEnumName( pushEnum, static_cast<int64>( pushName ) );
             if ( pName == nullptr )
             {
                 recordMissingPushName( pushEnum, static_cast<int64>( pushName ) );
@@ -105,7 +105,7 @@ namespace sw
 
     /**
      * @class OnlinePushRelayEntry
-     * @brief 중계할 수 있는 알림 하나의 등록 항목입니다. 제 정적 등록자(`StaticRegistrar`)로 오르고 내립니다. 키트 서버 `.cpp` 의 이름 공간 범위에 둡니다.
+     * @brief 중계할 수 있는 알림 하나의 등록 항목입니다. 제 정적 등록자(`StaticAutoRegister`)로 오르고 내립니다. 키트 서버 `.cpp` 의 이름 공간 범위에 둡니다.
      * @details 키트 이미지의 항목은 모듈 등록이 붙이고 떼므로 핫 리로드는 옛 항목을 뗀 뒤 새 항목을 붙인다(겹친 이름에 멈추는 표라 새 이미지가 먼저 오르면 안 된다).
      */
     class SW_ONLINE_CORE_SERVER_API OnlinePushRelayEntry final
@@ -172,12 +172,12 @@ namespace sw
         [[nodiscard]] static Subscription subscribeOrStop( const OnlinePushRelayEntry* pEntry );
 
     private:
-        const utf8*                                  _pName;
-        FqnFunction                                  _pGetPushEnumFqn;
-        FqnFunction                                  _pGetBodyFqn;
-        ConvertFunction                              _pConvert;
-        int64                                        _pushValue;
-        uint16                                       _kind;
-        StaticRegistrar<const OnlinePushRelayEntry*> _registrar; ///< 칸을 다 채운 뒤 만들어 먼저 사라진다
+        const utf8*                                     _pName;
+        FqnFunction                                     _pGetPushEnumFqn;
+        FqnFunction                                     _pGetBodyFqn;
+        ConvertFunction                                 _pConvert;
+        int64                                           _pushValue;
+        uint16                                          _kind;
+        StaticAutoRegister<const OnlinePushRelayEntry*> _autoRegister; ///< 칸을 다 채운 뒤 만들어 먼저 사라진다
     };
 } // namespace sw

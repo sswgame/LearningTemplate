@@ -20,6 +20,8 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/FormatDesc.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class GameObjectManager;

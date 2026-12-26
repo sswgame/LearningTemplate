@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from assets.asset_guid import make_meta_text  # noqa: E402
+from assets.asset_guid import make_extracted_source_guid, make_meta_text  # noqa: E402
 from assets.asset_reference_scan import FieldConfig, load_config  # noqa: E402
 from common.git import run_git  # noqa: E402
 from common.golden_names import GOLDEN_ROOT  # noqa: E402
@@ -165,7 +165,7 @@ class MoveAssetOutputTest(unittest.TestCase):
             _write_files(root, {"Content/game/hub/raw/x/models/rock.glb": "", "Content/game/hub/raw/x/models/rock.glb.meta": meta, "Content/game/hub/resource/x/models/rock/stone.mesh": "",
                                "Content/game/hub/resource/x/models/rock/hand.prefab.xml": ""})
             plan = make_plan(root, load_config(get_project_root()), [("raw/game/x/models/rock.glb", "raw/game/x/models/stone.glb")], False)
-            apply_file_moves(root, plan.list_moved())
+            apply_file_moves(root, plan.list_moved(), load_config(get_project_root()).list_imported)
             self.assertTrue((root / "Content/game/hub/resource/x/models/stone/stone.mesh").is_file())
             self.assertFalse((root / "Content/game/hub/resource/x/models/rock/stone.mesh").exists())
             self.assertTrue((root / "Content/game/hub/resource/x/models/rock/hand.prefab.xml").is_file())   # 표에 없는 손 파일은 그대로
@@ -174,13 +174,18 @@ class MoveAssetOutputTest(unittest.TestCase):
     def test_outputs_named_after_the_source_take_the_new_name(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            meta = make_meta_text("raw/game/models/bigrock.glb", "0123456789abcdef0123456789abcdef", outputs=(("/bigrock.prefab.xml", "11111111111111111111111111111111"), ("/bigrocks.prefab.xml", "22222222222222222222222222222222")))
+            meta = make_meta_text("raw/game/models/bigrock.glb", "0123456789abcdef0123456789abcdef", outputs=(
+                ("/animation/run.animclip", "33333333333333333333333333333333"), ("/bigrock.prefab.xml", "11111111111111111111111111111111"),
+                ("/bigrocks.prefab.xml", "22222222222222222222222222222222"), ("/rigs/bigrock.skeleton.xml", "44444444444444444444444444444444")))
             _write_files(root, {"Content/game/hub/raw/models/bigrock.glb": "", "Content/game/hub/raw/models/bigrock.glb.meta": meta, "Content/game/hub/resource/models/bigrock/bigrock.prefab.xml": "",
-                               "Content/game/hub/resource/models/bigrock/bigrocks.prefab.xml": ""})
+                               "Content/game/hub/resource/models/bigrock/bigrocks.prefab.xml": "",
+                               "Content/game/hub/resource/animation/bigrock/run.animclip": "", "Content/game/hub/resource/rigs/bigrock/bigrock.skeleton.xml": ""})
             plan = make_plan(root, load_config(get_project_root()), [("raw/game/models/bigrock.glb", "raw/game/models/big_rock.glb")], False)
-            apply_file_moves(root, plan.list_moved())
+            apply_file_moves(root, plan.list_moved(), load_config(get_project_root()).list_imported)
             self.assertTrue((root / "Content/game/hub/resource/models/big_rock/big_rock.prefab.xml").is_file())
             self.assertTrue((root / "Content/game/hub/resource/models/big_rock/bigrocks.prefab.xml").is_file())   # 줄기가 이어질 뿐인 이름은 그대로
+            self.assertTrue((root / "Content/game/hub/resource/animation/big_rock/run.animclip").is_file())
+            self.assertTrue((root / "Content/game/hub/resource/rigs/big_rock/big_rock.skeleton.xml").is_file())
             self.assertIn('_name="/big_rock.prefab.xml" _guid="11111111111111111111111111111111"', (root / "Content/game/hub/raw/models/big_rock.glb.meta").read_text(encoding="utf-8"))
             self.assertIn(("game/models/bigrock/bigrock.prefab.xml", "game/models/big_rock/big_rock.prefab.xml", False), plan.list_rule)
 
@@ -192,11 +197,50 @@ class MoveAssetOutputTest(unittest.TestCase):
                                "Content/game/hub/resource/materials/kit/rock/moss.material": "", "Content/game/hub/resource/materials/kit/hand.material": ""})
             config = load_config(get_project_root())
             plan = make_plan(root, config, list_companion_pairs(root, [("game/models/kit", "game/models/set")], False), False)
-            apply_file_moves(root, plan.list_moved())
+            apply_file_moves(root, plan.list_moved(), load_config(get_project_root()).list_imported)
             self.assertTrue((root / "Content/game/hub/resource/models/set/rock.mesh").is_file())
             self.assertTrue((root / "Content/game/hub/resource/materials/set/rock/moss.material").is_file())
             self.assertTrue((root / "Content/game/hub/resource/materials/kit/hand.material").is_file())   # 형식 폴더의 손 에셋은 그대로
             self.assertIn(("game/materials/kit/rock/moss.material", "game/materials/set/rock/moss.material", False), plan.list_rule)
+
+    def test_a_moved_model_takes_its_extracted_images(self) -> None:
+        """꺼낸 이미지의 GUID 는 새 경로에서 다시 나오고 DDS 의 GUID 는 표 그대로다 — 손 데이터의 참조가 이어진다. 손 텍스처와 이웃 모델의 이미지는 그대로다."""
+        dds_guid, hand_guid = "55555555555555555555555555555555", "66666666666666666666666666666666"
+        bark, neighbor = "raw/game/textures/kit/oak/bark.png", "raw/game/textures/kit/oak/leaf/bark.png"
+        map_text = {"Content/game/hub/raw/models/kit/oak.glb": "", "Content/game/hub/raw/models/kit/oak.glb.meta": make_meta_text("oak.glb", "0123456789abcdef0123456789abcdef"),
+                    "Content/game/hub/raw/textures/kit/oak/bark.png": "b", "Content/game/hub/raw/textures/kit/oak/hand.png": "h", "Content/game/hub/raw/textures/kit/oak/leaf/bark.png": "l",
+                    "Content/game/hub/raw/textures/kit/oak/bark.png.meta": make_meta_text(bark, make_extracted_source_guid(bark), outputs=((".dds", dds_guid),)),
+                    "Content/game/hub/raw/textures/kit/oak/hand.png.meta": make_meta_text("hand.png", hand_guid),
+                    "Content/game/hub/raw/textures/kit/oak/leaf/bark.png.meta": make_meta_text(neighbor, make_extracted_source_guid(neighbor)),
+                    "Content/game/hub/resource/textures/kit/oak/bark.dds": "d"}
+        config = load_config(get_project_root())
+        for pair, new_folder in ((("raw/game/models/kit/oak.glb", "raw/game/models/kit/pine.glb"), "kit/pine"), (("raw/game/models/kit", "raw/game/models/trees"), "trees/oak")):
+            with self.subTest(pair=pair), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                _write_files(root, map_text)
+                plan = make_plan(root, config, [pair], False)
+                apply_file_moves(root, plan.list_moved(), config.list_imported)
+                source, output = root / f"Content/game/hub/raw/textures/{new_folder}", root / f"Content/game/hub/resource/textures/{new_folder}"
+                self.assertEqual((source / "bark.png").read_text(encoding="utf-8"), "b")
+                self.assertTrue((output / "bark.dds").is_file())
+                self.assertEqual((source / "bark.png.meta").read_text(encoding="utf-8"),
+                                 make_meta_text("bark.png", make_extracted_source_guid(f"raw/game/textures/{new_folder}/bark.png"), outputs=((".dds", dds_guid),)))
+                for name in ("hand.png", "hand.png.meta", "leaf/bark.png", "leaf/bark.png.meta"):
+                    self.assertTrue((root / "Content/game/hub/raw/textures/kit/oak" / name).is_file(), name)
+                self.assertFalse((root / "Content/game/hub/raw/textures/kit/oak/bark.png.meta").exists())
+                self.assertIn(("game/textures/kit/oak/bark", f"game/textures/{new_folder}/bark", True), plan.list_rule)
+                resumed = make_plan(root, config, [pair], True)   # 다시 돌기는 옮긴 자리에서 같은 규칙을 짓는다
+                self.assertEqual(sorted(set(resumed.list_rule)), sorted(set(plan.list_rule)))
+
+    def test_images_moved_by_hand_keep_their_guid(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            config = load_config(get_project_root())
+            guid = make_extracted_source_guid("raw/game/textures/oak/bark.png")
+            _write_files(root, {"Content/game/hub/raw/textures/oak/bark.png": "b", "Content/game/hub/raw/textures/oak/bark.png.meta": make_meta_text("bark.png", guid)})
+            plan = make_plan(root, config, [("raw/game/textures/oak/bark.png", "raw/game/textures/shared/bark_old.png")], False)
+            apply_file_moves(root, plan.list_moved(), config.list_imported)
+            self.assertEqual((root / "Content/game/hub/raw/textures/shared/bark_old.png.meta").read_text(encoding="utf-8"), make_meta_text("bark_old.png", guid))
 
 
 def _write_files(root: Path, map_text: dict[str, str]) -> None:
@@ -223,7 +267,7 @@ class MoveAssetGltfTest(unittest.TestCase):
             (root / "Content/game/hub/raw/models/pack.glb").write_bytes(glb)
             pairs = [("raw/game/models/rock.gltf", "raw/game/models/kit/rock.gltf"), ("raw/game/textures/rock.png", "raw/game/textures/kit/big_rock.png")]
             plan = make_plan(root, load_config(get_project_root()), pairs, False)
-            apply_file_moves(root, plan.list_moved())
+            apply_file_moves(root, plan.list_moved(), load_config(get_project_root()).list_imported)
             rewrite_gltf_sources(root, plan.list_moved())
             moved = (root / "Content/game/hub/raw/models/kit/rock.gltf").read_text(encoding="utf-8")
             self.assertIn('"uri": "../rock.bin"', moved)
@@ -249,7 +293,7 @@ class MoveAssetTableTest(unittest.TestCase):
             config = load_config(get_project_root())
             pairs = [("game/x/a.png", "game/x/b.png"), ("game/x/b.png", "game/x/c.png"), ("game/x/d", "game/x/f")]
             plan = make_plan(root, config, pairs, False)
-            apply_file_moves(root, plan.list_moved())
+            apply_file_moves(root, plan.list_moved(), load_config(get_project_root()).list_imported)
             with mock.patch("refactor.move_asset.list_tracked_files", wraps=lambda cwd, *spec: run_git(["ls-files"], cwd=cwd).stdout.split()) as listing:
                 rewrite_tracked_files(root, config, plan, False)
             self.assertEqual(listing.call_count, 1)

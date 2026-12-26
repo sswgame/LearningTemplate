@@ -77,7 +77,7 @@
 #include "Engine/System/Config/GameSelection.h"
 #include "Engine/System/Config/PackEngineSettings.h"
 #include "Engine/System/Launch/HeadlessSubsystem.h"
-#include "Engine/System/Module/ModuleRegistrarHeads.h"
+#include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 #include "Engine/System/Subsystem/CommandLineSubsystem.h"
 #include "Engine/System/Subsystem/ContentRootSubsystem.h"
 #include "Engine/System/Subsystem/CrashHandlerSubsystem.h"
@@ -187,7 +187,7 @@ namespace sw
         // 이 모드에서는 크래시 핸들러(죽으면 보고 프로세스를 또 띄운다) · 콘텐츠 루트를 세우지 않았다.
         if ( crashHandler.isCrashReporterProcess() )
         {
-            _headlessState.enterHeadless();
+            _headlessState.enterHeadless( diagnostics.findMemoryProfiler() );
             return true;
         }
         // 파일 세션을 연다 — 끝난 프로세스가 남긴 임시를 시나리오 쓰기 게이트 · 첫 저장보다 먼저 거둔다. 앱 · 서버 · 도구 · Android 가 모두 여기를 지난다.
@@ -332,7 +332,7 @@ namespace sw
         if ( bDedicatedServer == false )
             _netFrameSubscription = _frameHooks.add( engine::getSubsystem<NetSessionSubsystem>().makeClientHostFrameHooks() );
 
-        MemoryProfiler::captureMemoryLeakBaseline();
+        MemoryProfiler::captureMemoryLeakBaseline( diagnostics.findMemoryProfiler() );
 
         return true;
     }
@@ -483,7 +483,7 @@ namespace sw
     {
         // 결정적 실행: 에셋 도착을 게임 걸음에 묶는다. 렌더 스레드가 받은 프레임을 다 끝낸 뒤(그 프레임의 업로드가 이 대기 중 도착한 로드를 집지 않게)
         // 걸린 에셋 일을 모두 끝낸다 — 그러면 지난 걸음에 요청한 에셋은 늘 이번 걸음의 씬과 렌더가 쓴다.
-        if ( engine::getRunPolicy().shouldFinishAssetJobsEachFrame() == false )
+        if ( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() == false )
             return;
         SW_PROFILE_SCOPE( "GT.Asset.finishPending" );
         if ( _pEngineRenderer != nullptr )
@@ -590,8 +590,9 @@ namespace sw
     {
         if ( _pEngineUI == nullptr )
             return; // UI 를 짓지 않는 구성(전용 서버)
-        const GenericWindow* const pMainWindow = MainWindowSubsystem::findMainWindow();
-        EngineUIFrame              frame{};
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        const GenericWindow* const       pMainWindow = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        EngineUIFrame                    frame{};
         frame._width         = vpWidth;
         frame._height        = vpHeight;
         frame._pointerOrigin = int2{ mainOutput._windowX, mainOutput._windowY };
@@ -610,12 +611,13 @@ namespace sw
         const ViewportTarget& mainOutput = views.getMainOutput();
         // 게임이 그려지는 픽셀 크기 — 주 출력이 있으면 그 크기(에디터 게임 뷰의 이미지), 없으면 백버퍼(게임 창)다. 창 크기가 아니다:
         // 에디터의 게임 뷰는 창의 일부라 창 크기로 종횡비를 세면 카메라가 늘어난다. 카메라(종횡비 · 픽셀 퍼펙트)와 런타임 UI 가 이 값 하나를 쓴다.
-        const GenericWindow* const pMainWindow = MainWindowSubsystem::findMainWindow();
-        const bool                 bHasDevice  = _pRHI != nullptr && _pRHI->hasDevice();
-        const bool                 bHasOutput  = mainOutput._width > 0 && mainOutput._height > 0;
-        const uint32               vpWidth     = bHasOutput ? mainOutput._width : ( bHasDevice ? _pRHI->getDevice().getBackBufferExtent()._width : ( pMainWindow != nullptr ? pMainWindow->getWidth() : 0 ) );
-        const uint32               vpHeight    = bHasOutput ? mainOutput._height : ( bHasDevice ? _pRHI->getDevice().getBackBufferExtent()._height : ( pMainWindow != nullptr ? pMainWindow->getHeight() : 0 ) );
-        _frameDeltaTime                        = _steppedDeltaTime + deltaTime;
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        const GenericWindow* const       pMainWindow = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        const bool                       bHasDevice  = _pRHI != nullptr && _pRHI->hasDevice();
+        const bool                       bHasOutput  = mainOutput._width > 0 && mainOutput._height > 0;
+        const uint32                     vpWidth     = bHasOutput ? mainOutput._width : ( bHasDevice ? _pRHI->getDevice().getBackBufferExtent()._width : ( pMainWindow != nullptr ? pMainWindow->getWidth() : 0 ) );
+        const uint32                     vpHeight    = bHasOutput ? mainOutput._height : ( bHasDevice ? _pRHI->getDevice().getBackBufferExtent()._height : ( pMainWindow != nullptr ? pMainWindow->getHeight() : 0 ) );
+        _frameDeltaTime                              = _steppedDeltaTime + deltaTime;
         // 게임 시간이 선 동안(정지 메뉴 · 포토 모드, `GameTimeScaleSubsystem`, 함께 쓰는 시간은 서지 않는다) 게임 소리와 자막도 선다. 에디터가 씬을 틱하지 않는 동안은 일시정지가 아니다. 패널의 소리 미리듣기가 난다.
         _bGamePaused = sceneTick != SceneTick::Pause && engine::getSubsystem<GameTimeScaleSubsystem>().get() <= 0.0f ? SW_TRUE : SW_FALSE;
 
@@ -648,7 +650,7 @@ namespace sw
         {
             // 그리지 않고 진행하는 고정 걸음(`FrameSkipSubsystem` — 시나리오 `<AdvanceSimulation>`)이면 패킷은 짓되 그리지 않는다. 고정 프레임 시간이 없으면 서비스가 거절한다.
             FrameSkipSubsystem* const pSimulationOnly = engine::findSubsystem<FrameSkipSubsystem>();
-            const FrameDrawMode       drawMode        = pSimulationOnly != nullptr ? pSimulationOnly->beginFrame( engine::getRunPolicy().getFixedFrameDelta() ) : FrameDrawMode::Draw;
+            const FrameDrawMode       drawMode        = pSimulationOnly != nullptr ? pSimulationOnly->beginFrame( DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ) : FrameDrawMode::Draw;
             // 렌더 쪽 시계(추가 뷰 갱신 주기)는 실제 경과로 돈다. 게임 시간이면 정지 · 사진 앞 렌더 정착 동안 버린 추가 뷰를 다시 그리지 못한다.
             _pEngineRenderer->submitFrame( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), views, sceneViewCameraProvider, drawMode );
         }

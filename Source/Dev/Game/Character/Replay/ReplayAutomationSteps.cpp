@@ -178,7 +178,7 @@ namespace sw
                 if ( pReplay == nullptr )
                     return AutomationStepReadiness::Run;
                 const bool                    bReady        = pReplay->isPlaying() == false;
-                const uint32                  timeoutFrames = readHeldProperties<ReplayFinishedStepParams>( context, step )._timeoutFrames.value_or( kDefaultPlaybackTimeoutFrames );
+                const uint32                  timeoutFrames = AutomationHeldProperties<ReplayFinishedStepParams>::read( context, step )._timeoutFrames.value_or( kDefaultPlaybackTimeoutFrames );
                 const AutomationStepReadiness hold          = context.waitUntilReady( step, input, bReady, timeoutFrames, "the replay to play to its end" );
                 if ( hold == AutomationStepReadiness::Skip )
                     pReplay->stopPlayback();
@@ -247,7 +247,7 @@ namespace sw
     SW_AUTOMATION_STEP( replayStartPlayback, "ReplayStartPlayback", &ReplayAutomationStepsInternal::runStartPlayback, AutomationStepSchema::of<ReplayStartPlaybackStepParams>(),
                         AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( replayExpectFinished, "ExpectReplayFinished", &ReplayAutomationStepsInternal::runNothing, AutomationStepSchema::of<ReplayFinishedStepParams>(),
-                        AutomationStepDesc{}.withStepReadiness( &ReplayAutomationStepsInternal::waitUntilPlaybackEnds ).withDeclaredWait( &readDeclaredFrameWait<ReplayFinishedStepParams> ), Simulation );
+                        AutomationStepDesc{}.withStepReadiness( &ReplayAutomationStepsInternal::waitUntilPlaybackEnds ).withDeclaredWait( &AutomationDeclaredWait::readFrameWait<ReplayFinishedStepParams> ), Simulation );
     SW_AUTOMATION_STEP( replayExpectHashes, "ExpectReplayHashes", &ReplayAutomationStepsInternal::runExpectHashes, AutomationStepSchema::of<ReplayHashesStepParams>(),
                         AutomationStepDesc{}, Simulation );
 } // namespace sw

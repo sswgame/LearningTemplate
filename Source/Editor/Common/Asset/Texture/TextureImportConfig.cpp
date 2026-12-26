@@ -14,7 +14,6 @@
 
 #include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/Texture/RawImageData.h"
-#include "Editor/Common/Asset/Texture/TextureImporter.h"
 
 #include "Engine/Data/Asset/Image/DDSFormat.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
@@ -86,7 +85,7 @@ namespace sw::editor
         [[nodiscard]] string makeKindListInternal()
         {
             string                text;
-            const EnumInfo* const pKindInfo = findEnumInfo<TextureKind>();
+            const EnumInfo* const pKindInfo = EnumNameCache::findEnumInfo<TextureKind>();
             if ( pKindInfo == nullptr )
                 return text;
             StringUtil::appendJoined( text, pKindInfo->_listEnumerator, ", ", []( const EnumeratorInfo& enumerator )
@@ -143,7 +142,7 @@ namespace sw::editor
         const auto [file, bRead] = JSONFields::readText<TextureImportConfigFile>( text, "TextureImportConfig" );
         if ( bRead == false )
             return false;
-        const EnumInfo* const pKindInfo = findEnumInfo<TextureKind>();
+        const EnumInfo* const pKindInfo = EnumNameCache::findEnumInfo<TextureKind>();
         SW_ASSERT( pKindInfo != nullptr ); // `kinds` 의 키를 이 열거로 읽었다
         // 빠진 쓰임을 기본값으로 구우면 결과가 말없이 바뀐다.
         const size_t kindCount = pKindInfo->_listEnumerator.size();
@@ -231,21 +230,6 @@ namespace sw::editor
             match._error = makeSRGBWithoutPairErrorInternal( label, match._rule );
         match._bMatched = match.hasError() == false;
         return match;
-    }
-
-    AbsolutePath TextureImportConfig::makeSharedSourcePath( const AbsolutePath& sourceDomainFolder, string_view group, string_view key, string_view extension )
-    {
-        // 공유 원본은 커밋하는 원본이라 원본 트리의 도메인 폴더(`Content/<x>/raw/textures/extracted/…`)에 둔다(`AssetImportPipeline::AssetSourcePath::makeSourceDomainFolder`).
-        return sourceDomainFolder.join( TextureImporter::kImportFolder ).join( kSharedFolderName ).join( StringUtil::toLower( group ) ).join( key ).appendSuffix( extension );
-    }
-
-    bool TextureImportConfig::isSharedSource( string_view relativePath )
-    {
-        StringBuilder<constant::buffer::kMax256> normalizedBuilder;
-        normalizedBuilder.appendFormat( "/%#", PathText::normalizeSeparators( relativePath ) );
-        StringBuilder<constant::buffer::kMax64> marker;
-        marker.appendFormat( "/%#/%#/", TextureImporter::kImportFolder, kSharedFolderName );
-        return normalizedBuilder.view().find( marker.view() ) != string_view::npos;
     }
 } // namespace sw::editor
 

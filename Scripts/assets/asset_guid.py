@@ -41,6 +41,7 @@ RULES_PATH = "Config/Dev/AssetIdentity.json"
 # 규칙 파일과 `.meta` 의 칸 이름 — C++ `AssetDatabase.h` 의 멤버
 RulesField = ScriptMember.AssetIdentityRules
 FolderField = ScriptMember.AssetImportedFolder
+FormatField = ScriptMember.AssetFormatFolder
 MetaField = ScriptMember.AssetMeta
 OverrideField = ScriptMember.AssetImportOverride
 OutputField = ScriptMember.AssetImportOutput
@@ -50,6 +51,7 @@ CONTENT_FOLDER = LAYOUT.root_folder           # 콘텐츠 뿌리. 배포 · 원�
 IMPORT_SOURCE_DOMAIN = LAYOUT.source_domain   # C++ `AssetPaths::getDomainName( AssetDomainRole::ImportSource )`
 META_EXTENSION = ".meta"
 REDIRECT_FILE_NAME = "redirects.xml"   # 런타임 `AssetRedirect::kFileName` 과 같은 이름 — 도메인 뿌리마다 하나
+MODEL_FOLDER, TEXTURE_FOLDER = "models", "textures"   # C++ `ModelImporter::kImportFolder` · `TextureImporter::kImportFolder`
 GUID_LENGTH = 32
 HEX_DIGITS = frozenset("0123456789abcdef")
 
@@ -68,8 +70,7 @@ class ImportedFolder:
     list_output_suffix: tuple[str, ...]   # 그 원본에서 나오는 산출물의 접미사 — 나오지 않는 종류(손으로 적은 표정 · 리그 표)는 산출물로 풀리지 않는다
     generated_referrers: bool   # 산출물 안의 글 에셋(임포터가 쓴 머티리얼 · 프리팹)은 참조자로 훑지 않는다 — 임포터의 몫이다
     packed_source: bool = False   # 원본이 원본 도메인이 아니라 콘텐츠 트리의 `folder` 에 있고 원본도 팩에 담는다(C++ `AssetImportedFolder::isExcludedFromPack`)
-    format_suffix: str = ""   # 이 접미사의 산출물은 원본 줄기 곁이 아니라 그 형식 폴더에 둔다(모델의 머티리얼) — C++ `_formatFolderSuffix`
-    format_folder: str = ""   # 그 형식 폴더 이름이자 산출물 이름의 첫 마디(`/materials/…`)
+    list_format: tuple[tuple[str, str], ...] = ()   # (접미사, 형식 폴더) — 이 접미사의 산출물은 원본 줄기 곁이 아니라 그 형식 폴더에 둔다. 폴더 이름이 산출물 이름의 첫 마디다(`/materials/…`) — C++ `_listFormatFolder`
 
     # 원본 폴더 자리는 아래 두 메서드에만 둔다. move-asset · 참조 검사 사례가 이 둘을 거친다.
     def make_source_path(self, head: str, tail: str) -> str:
@@ -87,30 +88,36 @@ class ImportedFolder:
         position = lowered.rfind(marker)
         return (lowered[:position], lowered[position + len(marker):]) if position > 0 else None
 
-    def make_format_folder(self, side_folder: str) -> str:
-        """원본 줄기 폴더(`common/models/a/b`)의 형식 폴더 쪽 자리(`common/materials/a/b`). 형식 폴더로 나누지 않는 줄이거나 원본 폴더 아래가 아니면 빈 글 — C++ `AssetImportedFolder::makeFormatFolderID`."""
+    def _find_format_folder(self, name: str) -> str:
+        """이름 @p name 의 산출물을 두는 형식 폴더. 원본 줄기 곁에 두는 종류면 빈 글 — C++ `AssetImportedFolder::findFormatFolder`."""
+        return next((folder for suffix, folder in self.list_format if name.endswith(suffix)), "")
+
+    def make_format_folder(self, side_folder: str, format_folder: str) -> str:
+        """원본 줄기 폴더(`common/models/a/b`)의 형식 폴더 쪽 자리(`common/materials/a/b`). 원본 폴더 아래가 아니면 빈 글 — C++ `AssetImportedFolder::makeFormatFolderID`."""
         head, marker, tail = f"{side_folder}/".partition(f"/{self.folder}/")
-        return f"{head}/{self.format_folder}/{tail}".rstrip("/") if self.format_folder and head and marker else ""
+        return f"{head}/{format_folder}/{tail}".rstrip("/") if head and marker else ""
 
     def place_output(self, side_id: str) -> str:
         """줄기 꼴 산출물 id(`common/models/a/materials/x.material`)를 놓는 자리(`common/materials/a/x.material`)로 — C++ `AssetImportedFolder::placeOutput`."""
-        side_folder, marker, name = side_id.rpartition(f"/{self.format_folder}/") if self.format_folder else ("", "", "")
-        folder = self.make_format_folder(side_folder) if marker and "/" not in name and name.endswith(self.format_suffix) else ""
+        format_folder = self._find_format_folder(side_id)
+        side_folder, marker, name = side_id.rpartition(f"/{format_folder}/") if format_folder else ("", "", "")
+        folder = self.make_format_folder(side_folder, format_folder) if marker and "/" not in name else ""
         return f"{folder}/{name}" if folder else side_id
 
     def find_side_output(self, output_id: str) -> str:
         """`place_output` 의 짝: 놓인 자리의 줄기 꼴. 형식 폴더와 무관한 자리는 그대로, 형식 폴더에 있어야 할 산출물이 줄기 곁에 있으면 빈 글(산출물이 아니다) — C++ `AssetImportedFolder::findSideOutput`."""
         name = output_id.rsplit("/", 1)[-1]
         is_file = "." in name
-        if not self.format_folder or (is_file and not name.endswith(self.format_suffix)):
-            return output_id
         if self.place_output(output_id) != output_id:
             return ""
-        head, marker, tail = output_id.partition(f"/{self.format_folder}/")
-        if not marker or not head or f"/{self.folder}/" in f"{head}/" or (is_file and "/" not in tail):
-            return output_id
-        middle = tail.rsplit("/", 1)[0] if is_file else tail
-        return f"{head}/{self.folder}/{middle}/{self.format_folder}" + (f"/{name}" if is_file else "")
+        format_folder = self._find_format_folder(name)
+        for folder in ((format_folder,) if format_folder else ()) if is_file else (folder for _, folder in self.list_format):
+            head, marker, tail = output_id.partition(f"/{folder}/")
+            if not marker or not head or f"/{self.folder}/" in f"{head}/" or (is_file and "/" not in tail):
+                continue
+            middle = tail.rsplit("/", 1)[0] if is_file else tail
+            return f"{head}/{self.folder}/{middle}/{folder}" + (f"/{name}" if is_file else "")
+        return output_id
 
 
 @dataclass(frozen=True)
@@ -153,13 +160,15 @@ def load_rules(project_root: Path) -> Rules:
     for entry in document.get(RulesField._listImportedFolder) or []:
         required = {FolderField._folder, FolderField._listSourceExtension, FolderField._listOutputSuffix, FolderField._bGeneratedReferrers}
         packed = entry.get(FolderField._bPackedSource, False) if isinstance(entry, dict) else False
-        format_suffix, format_folder = (entry.get(FolderField._formatFolderSuffix, ""), entry.get(FolderField._formatFolder, "")) if isinstance(entry, dict) else ("", "")
-        if not (isinstance(entry, dict) and required <= set(entry) <= required | {FolderField._bPackedSource, FolderField._formatFolderSuffix, FolderField._formatFolder}
-                and isinstance(format_suffix, str) and isinstance(format_folder, str) and bool(format_suffix) == bool(format_folder)
+        list_format = entry.get(FolderField._listFormatFolder, []) if isinstance(entry, dict) else []
+        if not (isinstance(entry, dict) and required <= set(entry) <= required | {FolderField._bPackedSource, FolderField._listFormatFolder}
+                and isinstance(list_format, list) and all(isinstance(row, dict) and set(row) == {FormatField._suffix, FormatField._folder} and all(isinstance(text, str) and text for text in row.values())
+                                                          for row in list_format)
                 and isinstance(entry[FolderField._bGeneratedReferrers], bool) and isinstance(packed, bool)
                 and all(isinstance(text, str) and text for text in (entry[FolderField._folder], *entry[FolderField._listSourceExtension], *entry[FolderField._listOutputSuffix]))):
             raise ValueError(f"{RULES_PATH}: {RulesField._listImportedFolder} 의 원소가 틀렸다: {entry}")
-        list_imported.append(ImportedFolder(entry[FolderField._folder], tuple(entry[FolderField._listSourceExtension]), tuple(entry[FolderField._listOutputSuffix]), entry[FolderField._bGeneratedReferrers], packed, format_suffix, format_folder))
+        list_imported.append(ImportedFolder(entry[FolderField._folder], tuple(entry[FolderField._listSourceExtension]), tuple(entry[FolderField._listOutputSuffix]), entry[FolderField._bGeneratedReferrers], packed,
+                                            tuple((row[FormatField._suffix], row[FormatField._folder]) for row in list_format)))
     if not list_imported:
         raise ValueError(f"{RULES_PATH}: {RulesField._listImportedFolder} 가 없다")
     return Rules(tuple(item.lower() for item in list_skip), tuple(list_imported))
@@ -195,7 +204,7 @@ def iterate_imported_sources(output_id: str, list_imported: tuple[ImportedFolder
     """산출물 자리의 (원본 후보 에셋 id, 산출물 이름)을 가까운 것부터 낸다(있는지는 보지 않는다) — C++ `AssetIdentityRules::collectImportedSources` 와 같은 규칙.
 
     산출물 자리는 사람이 적는 뿌리의 맨 id 이고 원본은 그 콘텐츠 경로의 어느 조상이다: `x/models/a/b/c.mesh` 는 `raw/x/models/a/b/c.glb` → `…/a/b.glb` → `…/a.glb` 순서다.
-    형식 폴더로 나누는 산출물(모델의 `.material`)은 줄기 꼴로 되돌려 푼다: `x/materials/a/b/c.material` 은 `raw/x/models/a/b.glb` 의 `/materials/c.material` 이다.
+    형식 폴더로 나누는 산출물(모델의 `.material` · `.animclip` · `.skeleton.xml`)은 줄기 꼴로 되돌려 푼다: `x/materials/a/b/c.material` 은 `raw/x/models/a/b.glb` 의 `/materials/c.material` 이다.
     그 원본에서 나오지 않는 종류의 파일(`_listOutputSuffix` 밖)은 내지 않는다. 폴더는 접미사를 보지 않는다."""
     content_id = output_id.lower()
     if not content_id or find_import_source_content_id(content_id) or content_id == IMPORT_SOURCE_DOMAIN:
@@ -253,6 +262,27 @@ def _make_name_guid(name: str) -> str:
 def make_output_guid(source_guid: str, output_name: str) -> str:
     """산출물 표에 처음 드는 이름의 GUID — C++ 임포터가 새 줄에 주는 `AssetGUID::fromName( 원본 GUID, 산출물 이름 )`. 있던 줄은 표의 GUID 가 그대로 정체성이다."""
     return _make_name_guid(source_guid + output_name)
+
+
+def make_extracted_source_guid(source_id: str) -> str:
+    """모델에서 꺼낸 이미지 원본의 GUID — 자기 id 에서 나온다(C++ `AssetGUID::fromName( 원본 id )`)."""
+    return _make_name_guid(source_id)
+
+
+def is_extracted_source(source_id: str, guid: str) -> bool:
+    """모델에서 꺼낸 이미지 원본인가 — GUID 가 자기 id 에서 나왔다(C++ `AssetImportPipeline::isExtractedSource`)."""
+    return guid == make_extracted_source_guid(source_id)
+
+
+def make_extracted_image_folder(source_id: str, list_imported: tuple[ImportedFolder, ...]) -> str:
+    """모델 원본(`raw/<x>/models/a/b.glb`)이 이미지를 꺼내 두는 폴더(`raw/<x>/textures/a/b`). 모델 원본이 아니면 빈 글 — C++ `ModelImportMaterial::makeRawTextureFolder`."""
+    textures = next((imported for imported in list_imported if imported.folder == TEXTURE_FOLDER), None)
+    for imported in list_imported if textures is not None else ():
+        site = imported.split_source_path(source_id) if imported.folder == MODEL_FOLDER else None
+        extension = next((extension for extension in imported.list_source_extension if site is not None and site[1].endswith(extension)), "")
+        if site is not None and extension and len(site[1]) > len(extension):
+            return textures.make_source_path(site[0], site[1][:-len(extension)])
+    return ""
 
 
 def make_output_id(source_id: str, output_name: str, list_imported: tuple[ImportedFolder, ...]) -> str | None:

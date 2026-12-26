@@ -9,6 +9,7 @@
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
+#include "Game/Framework/Runtime/Base/GameData/CountTierUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
@@ -26,6 +27,7 @@ namespace sw
 
     RunUpgradeCatalog::RunUpgradeCatalog()
         : _listDeathLine{}
+        , _listTagSet{}
     {
     }
 
@@ -47,6 +49,13 @@ namespace sw
                 (void)pStats->validateNames( listName, def._id.c_str(), context ); // 틀린 이름을 모두 적고 끝에서 판정한다
             }
         }
+        for ( const RunTagSetDef& tagSet : _listTagSet )
+        {
+            for ( const RunTagBonusDef& bonus : tagSet._listBonus )
+            {
+                (void)bonus._stats.validateNames( listName, tagSet._tag.c_str(), context );
+            }
+        }
         return context.report();
     }
 
@@ -56,8 +65,10 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&RunUpgradeCatalog::loadUpgrade>( "Upgrade" ),
             Element::of<&RunUpgradeCatalog::loadLine>( "Line" ).uncounted(),
+            Element::of<&RunUpgradeCatalog::loadTagSet>( "TagSet" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return validateTags( context ) ? result : XMLElementReadResult::makeFailed();
     }
 
     bool RunUpgradeCatalog::loadUpgrade( const XMLNode& node, ValidationContext& context )
@@ -80,6 +91,63 @@ namespace sw
     bool RunUpgradeCatalog::loadLine( const XMLNode& node, ValidationContext& context )
     {
         return GameDataXML::readInto( node, context, _listDeathLine );
+    }
+
+    bool RunUpgradeCatalog::loadTagSet( const XMLNode& node, ValidationContext& context )
+    {
+        auto [tagSet, bValid] = XMLFields::readProperties<RunTagSetDef>( node, context );
+        for ( const XMLNode child : node.children( "Bonus" ) )
+        {
+            auto [bonus, bBonusRead] = XMLFields::readProperties<RunTagBonusDef>( child, context );
+            const XMLNode statNode   = child.findChild( "Stats" );
+            bValid                   = bBonusRead && statNode && bonus._stats.readAttributes( statNode, context ) && bValid;
+            if ( statNode.isValid() == false )
+                context.addError( "RunUpgradeCatalog.TagBonusEmpty", "<TagSet tag=\"%#\"> 의 <Bonus count=\"%#\"> 에 <Stats> 가 없습니다", tagSet._tag.c_str(), bonus._count );
+            tagSet._listBonus.push_back( std::move( bonus ) );
+        }
+        const RunTagBonusDef* const pRepeated = VectorUtil::findDuplicateBy<&RunTagBonusDef::_count>( tagSet._listBonus );
+        const bool                  bUnique   = pRepeated == nullptr && VectorUtil::containsBy<&RunTagSetDef::_tag>( _listTagSet, tagSet._tag ) == false;
+        if ( bUnique == false || tagSet._listBonus.empty() )
+        {
+            context.addError( "RunUpgradeCatalog.TagSetShape", "<TagSet tag=\"%#\"> 은 태그마다 하나이고, 개수가 서로 다른 <Bonus> 가 하나 이상 있어야 합니다", tagSet._tag.c_str() );
+            bValid = false;
+        }
+        if ( bValid )
+            _listTagSet.push_back( std::move( tagSet ) );
+        return bValid;
+    }
+
+    bool RunUpgradeCatalog::validateTags( ValidationContext& context ) const
+    {
+        bool bValid = true;
+        for ( const RunUpgradeDef& def : getAll() )
+        {
+            // 판을 넘는 종류는 판의 선택(`RunBuild`)과 다른 벌에 쌓인다 — 함께 세지 않으므로 태그를 적지 못한다.
+            const bool bAcrossRuns = def._kind == RunUpgradeKind::Condition || def._kind == RunUpgradeKind::Permanent || def._kind == RunUpgradeKind::Keepsake;
+            if ( bAcrossRuns && def._listTag.empty() == false )
+            {
+                context.addError( "RunUpgradeCatalog.TagAcrossRuns", "<Upgrade id=\"%#\"> 은 판 안에서 고르는 종류가 아니라 tags 를 적을 수 없습니다", def._id.c_str() );
+                bValid = false;
+            }
+            for ( const hashed_string& tag : def._listTag )
+            {
+                if ( VectorUtil::containsBy<&RunTagSetDef::_tag>( _listTagSet, tag ) )
+                    continue;
+                context.addError( "RunUpgradeCatalog.TagUnknown", "<Upgrade id=\"%#\"> 의 태그 '%#' 에 <TagSet> 이 없습니다", def._id.c_str(), tag.c_str() );
+                bValid = false;
+            }
+        }
+        for ( const RunTagSetDef& tagSet : _listTagSet )
+        {
+            const int32 taggedCount = ContainerUtil::countIf( getAll(), [&tagSet]( const RunUpgradeDef& def )
+            { return VectorUtil::contains( def._listTag, tagSet._tag ); } );
+            CountTierUtil::forEachUnreachable<&RunTagBonusDef::_count>( tagSet._listBonus, taggedCount, [&]( const RunTagBonusDef& bonus )
+            {
+                context.addError( "RunUpgradeCatalog.TagBonusUnreachable", "<TagSet tag=\"%#\"> 의 <Bonus count=\"%#\"> 은 그 태그의 선택지 수(%#)보다 많습니다", tagSet._tag.c_str(), bonus._count, taggedCount );
+                bValid = false;
+            } );
+        }
+        return bValid;
     }
 
     // ------------------------------------------------------------------------------
@@ -230,6 +298,33 @@ namespace sw
             else
                 pDef->addStats( rank._rank, outStats );
         }
+        for ( const RunTagSetDef& tagSet : catalog.getTagSets() )
+        {
+            CountTierUtil::forEachReached<&RunTagBonusDef::_count>( tagSet._listBonus, countTag( catalog, tagSet._tag ), [&outStats]( const RunTagBonusDef& bonus )
+            { outStats.merge( bonus._stats ); } );
+        }
+    }
+
+    int32 RunBuild::countTag( const RunUpgradeCatalog& catalog, const hashed_string& tag ) const
+    {
+        int32 count = 0;
+        for ( const SkillRank& rank : _listRank )
+        {
+            const RunUpgradeDef* pDef = catalog.find( rank._id );
+            count += pDef != nullptr && VectorUtil::contains( pDef->_listTag, tag ) ? 1 : 0;
+        }
+        return count;
+    }
+
+    int32 RunBuild::countTagBonuses( const RunUpgradeCatalog& catalog ) const
+    {
+        int32 count = 0;
+        for ( const RunTagSetDef& tagSet : catalog.getTagSets() )
+        {
+            CountTierUtil::forEachReached<&RunTagBonusDef::_count>( tagSet._listBonus, countTag( catalog, tagSet._tag ), [&count]( const RunTagBonusDef& )
+            { ++count; } );
+        }
+        return count;
     }
 
     int32 RunBuild::computeHeat( const RunUpgradeCatalog& catalog ) const

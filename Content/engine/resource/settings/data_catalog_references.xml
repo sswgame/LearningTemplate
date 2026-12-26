@@ -36,6 +36,12 @@
 		<Reference owner="Quest" attribute="requires" target="Quest"/>
 		<Reference owner="Quest" attribute="requiresFailed" target="Quest"/>
 	</Catalog>
+	<Catalog root="DispatchCatalog">
+		<Reference owner="Unit" attribute="service" target="Service"/>
+	</Catalog>
+	<Catalog root="WeatherCatalog">
+		<Reference owner="ColorKey" attribute="weather" target="Weather"/>
+	</Catalog>
 	<Catalog root="SkillTreeCatalog">
 		<Reference owner="Tree/Skill" attribute="requires" target="Skill" inEntry="true" named="true"/>
 	</Catalog>
@@ -84,6 +90,11 @@
 		<Reference owner="Area/Group" attribute="enemies" target="Enemy"/>
 		<Reference owner="Class/Require" attribute="job" target="Class"/>
 		<Reference owner="Passive" attribute="class" target="Class"/>
+	</Catalog>
+	<!-- 미니게임 정의: name 과 허브 입구 자리(portalSlot)는 하나뿐이다. 읽기 오류를 쿠킹 때 먼저 낸다. -->
+	<Catalog root="Minigames">
+		<Unique owner="Minigame" attribute="name"/>
+		<Unique owner="Minigame" attribute="portalSlot"/>
 	</Catalog>
 	<Catalog root="MonsterCollectorCatalog">
 		<Reference owner="Move" attribute="weather" target="Weather"/>
@@ -169,6 +180,9 @@
 	<Field owner="EstateGoodDef" field="_item" tag="ItemDef"/>
 	<CatalogKey tag="ActionStageDef" catalog="ActionPlatformer" entry="Stage"/>
 	<Field owner="ActionPlatformerGameModeComponent" field="_stageID" tag="ActionStageDef"/>
+	<CatalogKey tag="RunUpgradeDef" catalog="RunUpgradeCatalog" entry="Upgrade"/>
+	<Element type="ActionRogueFacilityDef" catalog="ActionPlatformer" path="Rogue/Facility"/>
+	<Field owner="ActionRogueFacilityDef" field="upgrades" tag="RunUpgradeDef"/>
 	<CatalogKey tag="SRPGTerrainDef" catalog="SRPGCatalog" entry="Terrain"/>
 	<CatalogKey tag="SRPGUnitDef" catalog="SRPGCatalog" entry="Unit"/>
 	<CatalogKey tag="SRPGPilotDef" catalog="SRPGCatalog" entry="Pilot"/>
@@ -514,6 +528,7 @@
 	<Cooked root="CreatureLifeCatalog"/>
 	<Cooked root="CropCatalog"/>
 	<Cooked root="CurrencyCatalog"/>
+	<Cooked root="DispatchCatalog"/>
 	<Cooked root="DomainCatalog"/>
 	<Cooked root="ElementChart"/>
 	<Cooked root="ElementRules"/>
@@ -533,6 +548,7 @@
 	<Cooked root="MatchModeCatalog"/>
 	<Cooked root="MechCatalog"/>
 	<Cooked root="Metroidvania"/>
+	<Cooked root="Minigames"/>
 	<Cooked root="MonsterCatalog"/>
 	<Cooked root="MonsterCollectorCatalog"/>
 	<Cooked root="MonsterHuntCatalog"/>
@@ -541,6 +557,7 @@
 	<Cooked root="ParkLayout"/>
 	<Cooked root="PartyItems"/>
 	<Cooked root="PartySeries"/>
+	<Cooked root="PopulationCatalog"/>
 	<Cooked root="ProjectileCatalog"/>
 	<Cooked root="QuestCatalog"/>
 	<Cooked root="RTSCatalog"/>
