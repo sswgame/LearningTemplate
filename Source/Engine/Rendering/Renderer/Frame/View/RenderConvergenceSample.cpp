@@ -23,7 +23,7 @@ namespace sw
     class RenderConvergenceStatusSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "RenderConvergenceStatus" );
+        SW_SUBSYSTEM_NAME( "RenderConvergenceStatus", MemoryTag::RenderCPU );
 
         /// @brief 마지막 정착 값입니다. 렌더 스레드를 켜고 끄면 쓰는 스레드가 바뀌어 여러 쓰기 칸으로 둔다. 마지막 표본이 남아야 해서 겹치면 기다려 쓴다. 올리기 전에 읽어도 기본값이 온다.
         SeqlockCell<RenderConvergenceSample, SeqlockWriters::Multiple> _sample;

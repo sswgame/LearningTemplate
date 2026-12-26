@@ -106,7 +106,7 @@ namespace sw
     class ModuleProviderSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( TProvider::kModuleProviderName );
+        SW_SUBSYSTEM_NAME( TProvider::kModuleProviderName, MemoryTag::EngineMisc );
 
         /** @brief 공개할 구현입니다(`ModuleSubsystemRegistration::publishOne`). */
         TProvider& getPublishedProvider() { return _provider; }

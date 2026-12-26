@@ -123,7 +123,7 @@ namespace sw::editor
 
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "EditorNetPlaySessionSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorNetPlaySessionSubsystem", MemoryTag::Editor );
         /** @brief 오브젝트별 해시를 묻는 개발 명령입니다(`GameObjectHash` 의 `state.objectline`). */
         static constexpr const utf8* kObjectHashCommand = "state.objectline";
         /** @brief 이른 답 뒤 다시 묻는 상한입니다 — 멈춘 서버를 따라오는 데 드는 답 수보다 넉넉하고, 끊긴 클라이언트에 끝없이 묻지 않게 한다. */

@@ -35,7 +35,7 @@ namespace sw::editor
         EditorAutomationInputSubsystem( const EditorAutomationInputSubsystem& )            = delete;
         EditorAutomationInputSubsystem& operator=( const EditorAutomationInputSubsystem& ) = delete;
 
-        SW_SUBSYSTEM_NAME( "EditorAutomationInputSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorAutomationInputSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
 
         EditorAutomationInputState& getState() const { return *_pState; }

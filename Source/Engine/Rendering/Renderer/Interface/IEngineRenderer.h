@@ -26,6 +26,7 @@ namespace sw
     enum class RHIDeviceLostPolicy : uint8;
     enum class RHIInitResult : uint8;
     enum class RHIWaitIdleReason : uint8;
+    struct ScopedMemoryTag;
 
     /**
      * @brief 이번 프레임의 뷰 카메라를 반환합니다. 호스트의 뷰 요청(`FrameViewports`)과 렌더 창구(`IEngineRenderer`)가 함께 씁니다.
@@ -70,7 +71,7 @@ namespace sw
         [[nodiscard]] virtual RenderThread* findRenderThread() const = 0;
 
         /** @brief 렌더 스레드가 받은 패킷을 다 그릴 때까지 기다립니다(GPU 는 기다리지 않는다 — 언리얼 FlushRenderingCommands). */
-        virtual void flushSubmittedPackets() = 0;
+        virtual void flushSubmittedPackets( const ScopedMemoryTag& memoryScope ) = 0;
         /** @brief 렌더 스레드와 GPU 를 쉬게 합니다(핫 리로드 · 종료 앞). */
         virtual void waitRenderThreadIdle( RHIWaitIdleReason reason ) = 0;
 
@@ -78,7 +79,7 @@ namespace sw
          * @brief 머티리얼을 올리고 렌더 프레임 패킷을 채워 렌더 스레드에 냅니다.
          * @param renderDeltaTime 실제 경과입니다(게임 시간 정지 · 배율과 무관). 추가 뷰 갱신 주기(`RenderViewScheduler`)가 이 시계로 돈다. 갱신 주기는 GPU 예산이라 실제 시간으로 센다.
          */
-        virtual void submitFrame( RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, FrameDrawMode drawMode ) = 0;
+        virtual void submitFrame( const ScopedMemoryTag& memoryScope, RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, FrameDrawMode drawMode ) = 0;
 
         /** @brief 장치 교체 · 다시 만들기가 예약돼 있으면 true 입니다(`gv_rhiBackend` 변경 · 장치 분실의 `Recreate`). 프레임 경계에서 묻는다. */
         [[nodiscard]] virtual bool hasPendingBackendChange() const = 0;

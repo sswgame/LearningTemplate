@@ -66,7 +66,7 @@ namespace sw
     public:
         atomic<uint64> _prepareCount{ 0 };
 
-        SW_SUBSYSTEM_NAME( "AutomationScratchSubsystem" );
+        SW_SUBSYSTEM_NAME( "AutomationScratchSubsystem", MemoryTag::EngineMisc );
 
         /** @brief 쓰기 문이 쓸 지킬 폴더를 바꿔 겁니다(문을 세울 때 — `AutomationScratchWorkspace::acquireWriteFilter`). */
         void setWriteGuard( shared_ptr<const AutomationWriteGuard> pGuard );

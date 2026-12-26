@@ -117,7 +117,7 @@ namespace sw
         /**
          * @brief 전역 백엔드로 한 줄을 남깁니다. 백엔드가 없으면 줄을 버리지 않고 stderr 에 쓰고 비웁니다(기동이 이르거나 로거가 없는 도구에서도 줄이 남는다).
          */
-        static void writeLogGlobal( LogLevel level, const utf8* pTag, const utf8* pMessage, SourceLocation location, const utf8* pID = nullptr );
+        static void writeLogGlobal( LogLevel level, const utf8* pTag, const utf8* pMessage, source_location location, const utf8* pID = nullptr );
         /** @brief 이미 남긴 사건을 전역 백엔드로 넘깁니다(미룬 줄 — `ScopedDeferredLog`). 사건의 시각 · 순번은 그대로입니다. */
         static void writeEventGlobal( const LogEvent& event );
         /**
@@ -129,8 +129,7 @@ namespace sw
          * @brief `SW_LOG_ASSERT` · `SW_ENSURE` 실패 한 건의 줄 밖 몸통입니다. 검사 구성은 stderr 에 동기로 쓰고 Error 줄(`SW_ASSERT_LOG_ID`)을 남긴 뒤 멈출지 정합니다(가로채기 · 대화상자).
          * @return 부른 자리에서 멈춰야 하면 true. 배포(Shipping)에서는 Error 줄만 남기고 늘 false 입니다. @p pFunction 은 배포에서 nullptr 입니다.
          */
-        [[nodiscard]] static bool reportAssertFailure( const utf8* pTag, const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line,
-                                                       const utf8* pFunction ) noexcept;
+        [[nodiscard]] static bool reportAssertFailure( const utf8* pTag, const utf8* pExpression, const utf8* pMessage, source_location location, const utf8* pFunction ) noexcept;
         /**
          * @brief 전역 백엔드에 리스너를 붙이고 그 구독을 돌려줍니다. 백엔드가 없으면 순서 위반이라 `SW_LOW_LEVEL_ASSERT` 로 보고하고(Debug 는 멈춘다) 빈 구독을 돌려줍니다.
          * @details 구독은 붙인 백엔드를 가리킨다 — 그 뒤 전역 백엔드가 바뀌어도 붙인 곳에서 떼고, 백엔드가 먼저 사라지면 무효가 된다(종료 순서에서 정상).
@@ -179,7 +178,7 @@ namespace sw
          * @brief `SW_LOG_ASSERT`(Debug)가 멈추기 전에 식 · 메시지 · 위치를 stderr 에 동기로 쓰고 비웁니다(`reportAssertFailure` 가 부른다).
          * @details 로거는 비동기라 멈추면 큐의 메시지를 잃을 수 있습니다(`SW_ASSERT` 의 `printAssertFailure` 와 같은 이유).
          */
-        static void printAssertFailureToStderr( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line, const utf8* pFunction ) noexcept;
+        static void printAssertFailureToStderr( const utf8* pExpression, const utf8* pMessage, source_location location, const utf8* pFunction ) noexcept;
     };
 
     // ------------------------------------------------------------------------------
@@ -256,7 +255,7 @@ namespace sw::internal
          *          상세도 검사와 호출 하나가 남는다(언리얼 `UE_LOG` 가 `FMsg::Logf_Internal` 을 줄 밖으로 부르는 것과 같은 자리).
          */
         template <typename... Args>
-        static SW_NOINLINE void writeFormattedLog( LogLevel level, const utf8* pTag, const SourceLocation location, const utf8* pID, string_view format, Args&&... args ) noexcept
+        static SW_NOINLINE void writeFormattedLog( LogLevel level, const utf8* pTag, const source_location location, const utf8* pID, string_view format, Args&&... args ) noexcept
         {
             utf8 arrBuffer[constant::buffer::kMax8192];
             formatTruncated( arrBuffer, constant::buffer::kMax8192, format, std::forward<Args>( args )... );
@@ -269,12 +268,12 @@ namespace sw::internal
          *          배포(Shipping)에서는 로그만 남기고 false 다. @p pFunction 은 검사 구성에서만 넘긴다(배포본에 함수 서명 글이 남지 않게, 그러면 nullptr).
          */
         template <typename... Args>
-        static SW_NOINLINE bool reportFormattedAssert( const utf8* pTag, const utf8* pExpression, const SourceLocation location, const utf8* pFunction, string_view format,
+        static SW_NOINLINE bool reportFormattedAssert( const utf8* pTag, const utf8* pExpression, const source_location location, const utf8* pFunction, string_view format,
                                                        Args&&... args ) noexcept
         {
             utf8 arrMessage[constant::buffer::kMax8192];
             formatTruncated( arrMessage, constant::buffer::kMax8192, format, std::forward<Args>( args )... );
-            return Logger::reportAssertFailure( pTag, pExpression, arrMessage, location._pFile, location._line, pFunction );
+            return Logger::reportAssertFailure( pTag, pExpression, arrMessage, location, pFunction );
         }
     };
 
@@ -285,12 +284,12 @@ namespace sw::internal
  * @details 런타임 상세도를 먼저 확인합니다. 버려질 줄은 포맷 비용도 치르지 않습니다. 버퍼는 줄 밖 함수(`internal::LogFormatUtil::writeFormattedLog`)의 프레임에만 있습니다.
  * @note 메시지 문자열을 __VA_ARGS__ 의 첫 인자로 받으므로, 가변 인자 생략(C++20) 확장을 쓰지 않습니다.
  */
-#define SW_LOG_WRITE( level, pID, ... )                                                                                               \
-    do                                                                                                                                \
-    {                                                                                                                                 \
-        SW_LOG_REQUIRE_FORMAT( __VA_ARGS__ );                                                                                         \
-        if ( ::sw::Logger::shouldLog( level ) )                                                                                       \
-            ::sw::internal::LogFormatUtil::writeFormattedLog( level, SW_LOG_TAG, ::sw::SourceLocation::current(), pID, __VA_ARGS__ ); \
+#define SW_LOG_WRITE( level, pID, ... )                                                                                                \
+    do                                                                                                                                 \
+    {                                                                                                                                  \
+        SW_LOG_REQUIRE_FORMAT( __VA_ARGS__ );                                                                                          \
+        if ( ::sw::Logger::shouldLog( level ) )                                                                                        \
+            ::sw::internal::LogFormatUtil::writeFormattedLog( level, SW_LOG_TAG, ::sw::source_location::current(), pID, __VA_ARGS__ ); \
     } while ( false )
 
 // 로그 줄은 모두 종류 id 를 단다 — id 없는 매크로(`SW_LOG_ERROR` …)는 없다. 테스트 · 시나리오 · 로그 게이트 · 자식 프로세스 중계가 줄을 문장이 아니라 id 로 가리키므로,
@@ -339,17 +338,17 @@ namespace sw::internal
  * @note 테스트가 단언 가로채기(`test::ScopedAssertCapture`)를 걸어 두었으면 멈추지 않고 세기만 합니다.
  * @note 배포본에서도 식을 평가하고 로그를 남깁니다 — 단언이 통째로 사라지면 무엇이 어긋났는지 알 길이 없기 때문입니다. 실패한 뒤 빠져나가야 하면 `SW_ENSURE` 를 씁니다.
  */
-#define SW_LOG_ASSERT( expr, ... )                                                                                                                       \
-    do                                                                                                                                                   \
-    {                                                                                                                                                    \
-        SW_LOG_REQUIRE_FORMAT( __VA_ARGS__ );                                                                                                            \
-        if ( !( expr ) )                                                                                                                                 \
-        {                                                                                                                                                \
-            if ( ::sw::internal::LogFormatUtil::reportFormattedAssert( SW_LOG_TAG, #expr, ::sw::SourceLocation::current(), SW_ASSERT_FUNCTION_SIGNATURE, \
-                                                                       __VA_ARGS__ ) )                                                                   \
-                SW_DEBUG_BREAK();                                                                                                                        \
-            ::sw::internal::AssertUtil::markAssertFailed();                                                                                              \
-        }                                                                                                                                                \
+#define SW_LOG_ASSERT( expr, ... )                                                                                                                        \
+    do                                                                                                                                                    \
+    {                                                                                                                                                     \
+        SW_LOG_REQUIRE_FORMAT( __VA_ARGS__ );                                                                                                             \
+        if ( !( expr ) )                                                                                                                                  \
+        {                                                                                                                                                 \
+            if ( ::sw::internal::LogFormatUtil::reportFormattedAssert( SW_LOG_TAG, #expr, ::sw::source_location::current(), SW_ASSERT_FUNCTION_SIGNATURE, \
+                                                                       __VA_ARGS__ ) )                                                                    \
+                SW_DEBUG_BREAK();                                                                                                                         \
+            ::sw::internal::AssertUtil::markAssertFailed();                                                                                               \
+        }                                                                                                                                                 \
     } while ( false )
 
 /**
@@ -357,9 +356,9 @@ namespace sw::internal
  * @details 단언한 뒤 같은 조건을 다시 적어 빠져나가는 두 줄(`SW_LOG_ASSERT( x, … ); if ( !x ) return;`)은 두 조건이 어긋날 수 있다 — 한 식으로 묶는다.
  *          모든 구성에서 식을 평가하고 실패를 로그로 남긴다. 검사 구성에서는 부른 자리에서 멈춘다(가로채기 · 대화상자는 `SW_LOG_ASSERT` 와 같다).
  */
-#define SW_ENSURE( expr, ... )                                                                                                                                                                   \
-    ( SW_LOG_REQUIRE_FORMAT( __VA_ARGS__ ), ( expr ) ? true                                                                                                                                      \
-                                                     : ( ::sw::internal::LogFormatUtil::reportFormattedAssert( SW_LOG_TAG, #expr, ::sw::SourceLocation::current(), SW_ASSERT_FUNCTION_SIGNATURE, \
-                                                                                                               __VA_ARGS__ )                                                                     \
-                                                             ? ( SW_DEBUG_BREAK(), false )                                                                                                       \
+#define SW_ENSURE( expr, ... )                                                                                                                                                                    \
+    ( SW_LOG_REQUIRE_FORMAT( __VA_ARGS__ ), ( expr ) ? true                                                                                                                                       \
+                                                     : ( ::sw::internal::LogFormatUtil::reportFormattedAssert( SW_LOG_TAG, #expr, ::sw::source_location::current(), SW_ASSERT_FUNCTION_SIGNATURE, \
+                                                                                                               __VA_ARGS__ )                                                                      \
+                                                             ? ( SW_DEBUG_BREAK(), false )                                                                                                        \
                                                              : false ) )

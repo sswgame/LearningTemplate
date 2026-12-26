@@ -54,7 +54,7 @@ namespace sw
     class AssetRemapTableSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "AssetRemapTableSubsystem" );
+        SW_SUBSYSTEM_NAME( "AssetRemapTableSubsystem", MemoryTag::Asset );
 
         AssetRemapTableSubsystem()
             : _state{}

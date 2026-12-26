@@ -72,7 +72,7 @@ class VerifyHistoryCommand(Command):
         changed_parser = sub.add_parser("changed", help="origin/main 뒤에 들어온 테스트 · 시나리오를 먼저 돈다(preflight changed 단계)")
         changed_parser.add_argument("--preset", required=True, help="빌드 프리셋(build/<프리셋> 의 ctest 항목을 쓴다)")
         changed_parser.add_argument("--base", default=PUSHED_BASE, help="돈 적이 있는 쪽(기본 origin/main — push 는 검증한 커밋만 한다)")
-        changed_parser.add_argument("--full", action="store_true", help="앞 실행의 기록(build/<프리셋>/verify.changed_record.json)을 보지 않고 기준 뒤 전부를 본다(기본은 앞 실행 뒤 바뀐 것과 못 끝낸 몫만)")
+        changed_parser.add_argument("--full", action="store_true", help="앞 실행의 기록(build/<프리셋>/verify.changed_record.json)을 보지 않고 기준 뒤 전부를 네 백엔드에서 본다(기본은 앞 실행 뒤 바뀐 것과 못 끝낸 몫만, 바뀐 시나리오는 체인의 백엔드 나누기대로)")
         for name, text in (("skip", "단계 통과 기록으로 건너뛸 수 있으면 0, 아니면 1"), ("pass", "단계 통과를 적는다(build/Verify/stages.json)")):
             record_parser = sub.add_parser(name, help=text)
             record_parser.add_argument("stage")

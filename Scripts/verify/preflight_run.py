@@ -82,7 +82,8 @@ class Stage(abc.ABC):
 
 class BackgroundStage(Stage):
     """
-    입력이 마련되면 따로 된 프로세스로 떼어 띄우고 손을 떼는 단계. 합류하지 않으므로 끝 줄 · WINDOWS_OK · build/Verify/ok 어디에도 들지 않고, 이 실행이 끝나도 계속 돈다.
+    push 를 막는 단계가 모두 끝나면(지고 멈춰도) 따로 된 프로세스로 떼어 띄우고 손을 떼는 단계. 입력이 마련되지 못했으면 띄우지 않는다.
+    먼저 띄우면 빌드 · 시나리오 · 부하 측정과 CPU 를 다툰다(2026-12-27: tidy 1012 초가 build 단계 1135 초와 거의 다 겹쳤다). 합류하지 않으므로 끝 줄 · WINDOWS_OK · build/Verify/ok 어디에도 들지 않고, 이 실행이 끝나도 계속 돈다.
     결과는 그 프로세스가 제 로그 끝 줄과 단계 기록에만 남기고, 다음 실행이 시작에서 읽어 보고만 한다(사용자 결정 2026-11-30: tidy 를 기다리지 않는다).
     언리얼 Horde 의 정적 분석처럼 제출과 따로 도는 작업이다.
     """
@@ -157,6 +158,7 @@ class PreflightRun:
             for stage in self.stages:
                 if stage.blocks_push:
                     self._run_stage(stage)
+            self._start_background()
             self._write_ok()
             return self._run_after_push()
         except RunStop as stopped:
@@ -164,6 +166,8 @@ class PreflightRun:
                 self._record_time(self._current[0], "failed", self._current[1])
             if not self._dry and not read_failures(self.shell.root):   # 기록 쓰기처럼 단계 밖에서 멈췄다
                 self.shell.record_failure("preflight", "Stop", str(stopped))
+            self._executor.shutdown(wait=True)   # 남은 갈래의 빌드와 다투지 않게 그 뒤에 떼어 띄운다
+            self._start_background()
             self._write_final(str(stopped))
             return ExitCode.FAILURE
         finally:
@@ -229,7 +233,7 @@ class PreflightRun:
                 record = f"{stage.record}.{step.record}" if stage.record and step.record else None
                 if record is not None and self._is_step_covered(record):
                     for item in (step.provides if isinstance(step, Job) else (step,)):
-                        self._add_prepared(item)
+                        self._prepared.add(item)
                     continue
                 if isinstance(step, Job):
                     self._start_job(step, record)
@@ -362,14 +366,7 @@ class PreflightRun:
 
     def _prepare(self, item: Prerequisite) -> None:
         item.prepare(self.shell)
-        self._add_prepared(item)
-
-    def _add_prepared(self, item: Prerequisite) -> None:
-        """마련된 것으로 친다 — 입력이 모두 마련된 떼어 띄울 단계를 띄운다."""
         self._prepared.add(item)
-        for stage in self._selected:
-            if isinstance(stage, BackgroundStage) and stage.name not in self._background and self._prepared.issuperset(stage.inputs):
-                self._start_background(stage)
 
     def _start_job(self, job: Job, record: str | None = None) -> None:
         if self._dry:   # 차례로 찍는다(출력이 섞이지 않게)
@@ -410,16 +407,20 @@ class PreflightRun:
             raise StageFailedError(" ".join(list_failed))
 
     def _add_provided(self, job: Job) -> None:
-        for item in job.provides:
-            self._add_prepared(item)
+        self._prepared.update(job.provides)
 
-    def _start_background(self, stage: BackgroundStage) -> None:
-        """떼어 띄운다 — 시작 줄은 그 단계의 머리로 찍고 띄운 단계의 머리로 되돌린다. 통과 기록 · 단계 시간은 떼어 낸 프로세스가 적는다."""
+    def _start_background(self) -> None:
+        """
+        고른 떼어 띄울 단계 가운데 입력이 마련되고 아직 띄우지 않은 것을 띄운다. 시작 줄은 그 단계의 머리로 찍고 부른 자리의 머리로 되돌린다.
+        통과 기록 · 단계 시간은 떼어 낸 프로세스가 적는다.
+        """
         scope = self.shell.stage_scope
-        self._enter(stage)
-        self.shell.launch_detached(stage.make_command(self.shell.sha))
+        for stage in self._selected:
+            if isinstance(stage, BackgroundStage) and stage.name not in self._background and self._prepared.issuperset(stage.inputs):
+                self._enter(stage)
+                self.shell.launch_detached(stage.make_command(self.shell.sha))
+                self._background.add(stage.name)
         self.shell.enter_stage(*scope)
-        self._background.add(stage.name)
 
     # --- 기록
 

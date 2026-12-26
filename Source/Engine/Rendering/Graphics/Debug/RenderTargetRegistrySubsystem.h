@@ -44,9 +44,8 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. 초기화하거나 종료할 것이 없고, 수명만 컬렉션이 정합니다. 서비스 범위는 엔진 범위보다 먼저 생성되고 나중에 사라집니다. */
-        SW_SUBSYSTEM_NAME( "RenderTargetRegistrySubsystem" );
+        SW_SUBSYSTEM_NAME( "RenderTargetRegistrySubsystem", MemoryTag::RenderCPU );
 
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
         /** @brief 창이 마지막으로 알린 뒤 보는 첨부를 지키는 프레임 수입니다. */
         static constexpr uint32 kExtractedTargetFrames = 60;
 

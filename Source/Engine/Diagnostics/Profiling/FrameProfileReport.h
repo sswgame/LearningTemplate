@@ -110,6 +110,8 @@ namespace sw
         PROPERTY()
         int64 _p95FrameMicro{ 0 }; ///< 프레임 간격의 p95(히스토그램 칸의 가운데 값, 칸 너비 100 us)
         PROPERTY()
+        int64 _peakResidentBytes{ 0 }; ///< 프로세스가 뜬 뒤 물리 메모리 최고치(`ProcessMetrics`). 운영체제가 답하지 못하면 0
+        PROPERTY()
         int64 _allocationCount{ 0 }; ///< 측정 창의 sw 할당 수(메모리 프로파일러가 없으면 0 — `_allocationTracked` 로 가른다)
         PROPERTY()
         int64 _allocationsPerFrameX10{ 0 };

@@ -15,6 +15,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/IClock.h"
@@ -23,6 +24,8 @@
 
 namespace sw
 {
+    struct ScopedMemoryTag;
+
     /**
      * @struct DeterministicRunPolicy
      * @brief 결정적 실행의 칸들입니다. 기본(생성자)은 모두 꺼짐 — 배포본과 평소 실행의 동작입니다.
@@ -52,6 +55,8 @@ namespace sw
         [[nodiscard]] IFrameBarrier* getFrameBarrier() const noexcept { return _pFrameBarrier; }
         /** @brief 게임 · 네트워크 시한이 읽는 시계입니다. 빌려준 시계는 정책을 되돌릴 때까지 살아야 합니다. */
         [[nodiscard]] const IClock& getClock() const noexcept { return _pClock != nullptr ? *_pClock : static_cast<const IClock&>( _systemClock ); }
+        /** @brief 게임 · 서버 규칙이 읽는 유닉스 시각입니다. 고정 걸음 시계로 도는 동안은 그 시계와 같은 박자로 흐르고, 아니면 벽시계입니다. */
+        [[nodiscard]] UnixMilliseconds nowUnixMilliseconds() const noexcept;
 
         /** @brief 프레임 경계마다 걸린 에셋 로드 · IO · 업로드 · PSO · 컴포넌트 등록을 끝낼지 정합니다(도착이 벽시계 · 워커 순서에 달리지 않게). */
         void setFinishAssetJobsEachFrame( const bool bFinish ) { _bFinishAssetJobsEachFrame = bFinish ? SW_TRUE : SW_FALSE; }
@@ -65,14 +70,18 @@ namespace sw
         void setFixedFrameDelta( const Duration delta ) { _fixedFrameDelta = delta > Duration::zero() ? delta : Duration::zero(); }
         /** @brief 프레임 장벽을 겁니다(빌려 쓴다, nullptr 은 뗀다). 장벽은 정책에서 뗄 때까지 살아야 합니다. */
         void setFrameBarrier( IFrameBarrier* pBarrier ) { _pFrameBarrier = pBarrier; }
-        /** @brief 게임 시한이 읽을 시계를 빌려줍니다(테스트 · 자동화의 `ManualClock`). 시계는 정책을 되돌릴 때까지 살아야 합니다. */
-        void setClock( const IClock& clock ) { _pClock = &clock; }
+        /** @brief 게임 시한이 읽을 시계를 빌려줍니다(테스트 · 자동화의 `ManualClock`). 시계는 정책을 되돌릴 때까지 살아야 합니다. 유닉스 시각은 벽시계다. */
+        void setClock( const IClock& clock )
+        {
+            _pClock = &clock;
+            _unixStart.reset();
+        }
 
         /** @brief 칸 모두의 해시입니다. 테스트 사이에 정책이 새지 않았는지 보는 진단(`TestCaseStateSnapshot`)이 씁니다. */
         [[nodiscard]] uint64 makeHash() const;
 
     private:
-        friend class DeterministicRunSubsystem; ///< 엔진 시계(`advanceFrameClock`)
+        friend class DeterministicRunSubsystem; ///< 엔진 시계(`startFixedStepClock` · `advanceFrameClock`)
 
         uint8          _bFinishAssetJobsEachFrame : 1;
         uint8          _bWaitForAnimationClips    : 1;
@@ -84,7 +93,9 @@ namespace sw
         SystemMonotonicClock _systemClock;
         /// 게임 · 키트의 시한(준비 · 재연결 · 턴 릴레이)이 읽는 시계. nullptr 은 운영 시계(`_systemClock`)이고 기본값이다
         /// (게임 코드는 OS 시계 헤더를 볼 수 없다 — TargetLayers.toml 가드). 언리얼 `FApp::GetCurrentTime` 이 고정 스텝(`FApp::UseFixedTimeStep`)과 한 자리에 있는 것과 같다.
-        const IClock* _pClock;
+        const IClock*              _pClock;
+        MonotonicNanoseconds       _clockStart; ///< 고정 걸음 시계가 `_unixStart` 이던 시각
+        optional<UnixMilliseconds> _unixStart;  ///< 고정 걸음 시계로 바꾼 때의 유닉스 시각. 없으면 유닉스 시각은 벽시계다
     };
 
     /** @brief 지금 걸린 결정적 실행 정책을 읽습니다. */
@@ -92,6 +103,13 @@ namespace sw
     {
         /** @brief 지금 엔진의 결정적 실행 정책입니다. 엔진 서비스가 묶이지 않은 테스트 · 도구는 기본값(모두 꺼짐)을 읽습니다. */
         [[nodiscard]] SW_API static const DeterministicRunPolicy& getRunPolicy() noexcept;
+        /**
+         * @brief 만료 · 기간 · 하루 갱신을 재는 유닉스 시각입니다(`DeterministicRunPolicy::nowUnixMilliseconds`).
+         * @details 게임 · 서버 규칙은 벽시계(`WallClock`)를 직접 읽지 않는다 — 배속 실행에서 프레임은 앞서 가는데 만료만 실제 속도로 끝난다. 언리얼이 `FDateTime::UtcNow` 대신 서버 시각을 한 자리에서 주는 것과 같다.
+         */
+        [[nodiscard]] SW_API static UnixMilliseconds nowUnixMilliseconds() noexcept;
+        /** @brief 오래 빌려 둘 엔진 시계입니다. 읽을 때마다 지금 정책의 시계(`getClock`)를 따르고 프로세스 내내 산다. 정책의 시계를 직접 빌리면 정책이 시계를 바꾼 뒤에도 앞 시계를 읽는다. */
+        [[nodiscard]] SW_API static const IClock& getRunClock() noexcept;
     };
 
     /**
@@ -101,7 +119,7 @@ namespace sw
     class SW_API DeterministicRunSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "DeterministicRunSubsystem" );
+        SW_SUBSYSTEM_NAME( "DeterministicRunSubsystem", MemoryTag::EngineMisc );
 
         DeterministicRunSubsystem();
 
@@ -112,12 +130,17 @@ namespace sw
         /** @brief 게임 시한이 읽는 시계입니다(`DeterministicRunPolicy::getClock`). 빌려준 시계는 정책을 되돌릴 때까지 살아야 합니다. */
         [[nodiscard]] const IClock& getClock() const { return _policy.getClock(); }
         /**
+         * @brief 엔진 시계를 이 서브시스템의 수동 시계로 바꿉니다. 단조 시각은 지금 시계에서 잇고, 유닉스 시각은 @p unixStart 에서 시작해 같은 박자로 흐릅니다.
+         * @details 프레임 장벽에 붙은 프로세스는 조정자가 준 시각으로 부른다 — 모두 같은 시각에서 같은 걸음으로 흘러 토큰 만료 · 예약 기한이 프로세스마다 갈리지 않는다. 혼자 도는 실행은 `advanceFrameClock` 이 지금 벽시계로 부른다.
+         */
+        void startFixedStepClock( UnixMilliseconds unixStart );
+        /**
          * @brief 프레임 시작에 한 번 부릅니다(App · 장벽이 있는 서버). 고정 프레임 시간(`getFixedFrameDelta`)이 있으면 엔진 시계를 이 서브시스템의 수동 시계로 두고 그 시간만큼 밉니다.
          * @details 프레임 시계(`FrameClock::advance`)와 같은 박자라 게임 시한이 벽시계가 아니라 프레임 수로 끝난다. 고정 시간이 0 이 되면 운영 시계로 돌아간다.
          *          테스트가 다른 시계를 빌려줬으면 그대로 둔다. 채우는 쪽(자동화 실행기 · 재생기 · 개발 스위치)마다 시계를 두지 않고 고정 시간을 읽는 이 한 곳이 민다.
          *          프레임 장벽이 있으면 끝낸 프레임을 알리고, 다른 참가자가 그 시각을 끝낼 때까지 false 를 반환한다(잠깐 잠든 뒤). false 면 이번에는 프레임을 돌지 않고 다시 부른다.
          */
-        [[nodiscard]] bool advanceFrameClock();
+        [[nodiscard]] bool advanceFrameClock( const ScopedMemoryTag& memoryScope );
 
     private:
         DeterministicRunPolicy _policy;

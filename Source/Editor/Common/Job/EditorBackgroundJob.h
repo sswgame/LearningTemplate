@@ -34,7 +34,7 @@ namespace sw::editor
     class EditorBackgroundJobSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorBackgroundJobSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorBackgroundJobSubsystem", MemoryTag::Editor );
 
         void resetToFreshEditor() override {} // 도는 잡은 종료가 기다려야 한다 — 스테이지를 새로 만들면 기다릴 잡을 잃는다
 

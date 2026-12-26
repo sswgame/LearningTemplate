@@ -1,14 +1,13 @@
 /**
  * @file Editor/Common/EditorSubsystem.h
- * @brief 에디터 서브시스템의 공통 기반입니다. 대상(`Client`) · 메모리 태그(`Editor`)를 정해 둡니다.
+ * @brief 에디터 서브시스템의 공통 기반입니다. 대상(`Client`)을 정해 둡니다.
  * @details 언리얼 `UEditorSubsystem` 에 해당합니다. 에디터 범위가 하위 객체를 `SubsystemCollection` 으로 소유해, 선언된 의존으로 정렬한
  *          순서로 초기화하고 역순으로 종료 · 소멸합니다. 하위 객체는 이 기반을 첫 번째 기반으로 상속하고 이름과, 필요하면 의존 · 초기화 · 종료만 적습니다.
- *          초기화는 호스트의 `Editor` 메모리 범위를 벗어나 서브시스템의 태그 아래에서 돌므로 태그를 여기서 `Editor` 로 고정합니다.
+ *          용도(`SW_SUBSYSTEM_NAME` 의 둘째 인자)는 `MemoryTag::Editor` 입니다. 다른 용도를 적으면 `resetAllToFreshEditor` 의 단언이 멈춥니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Memory/MemoryTag.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
@@ -18,13 +17,12 @@ namespace sw::editor
 {
     /**
      * @class EditorSubsystem
-     * @brief 에디터 하위 객체(에디터 범위가 소유)의 서브시스템 기반입니다. 이름(`getSubsystemName`)만 반드시 적습니다.
+     * @brief 에디터 하위 객체(에디터 범위가 소유)의 서브시스템 기반입니다. 이름과 용도(`SW_SUBSYSTEM_NAME`)만 반드시 적습니다.
      */
     class EditorSubsystem : public Subsystem
     {
     public:
-        SubsystemHostMask          getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Editor;
+        SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
         /**
          * @brief 새로 띄운 에디터와 같은 자리로 되돌립니다 — 앞 시나리오 단계가 남긴 값(요청 줄 · 선택 · 보기 상태)을 비웁니다. 등록 · 장치 · 디스크와 맞춘 값은 둡니다.

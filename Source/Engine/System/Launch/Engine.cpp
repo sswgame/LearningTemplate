@@ -16,6 +16,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -442,7 +443,7 @@ namespace sw
         engine::getSubsystem<GameTimeScaleSubsystem>().setUnscaledDeltaTime( unscaledDeltaTime );
         // 관찰자의 프레임 앞 단계(시나리오의 시작 조건 · 가상 입력 붙이기 · 행동 층 단계)는 이 프레임의 입력 재생 전이다.
         if ( _frameHooks.isBound() )
-            _frameHooks.notifyFrameBegin( makeFrameContext() );
+            _frameHooks.notifyFrameBegin( ScopedMemoryTag{ MemoryTag::EngineMisc }, makeFrameContext() );
         if ( _pInputSubsystem != nullptr )
             _pInputSubsystem->beginFrame( unscaledDeltaTime ); // 장치는 게임 시간과 무관하다 — 배율을 곱하면 정지 동안 진동이 꺼지지 않고 가상 커서가 서며, 슬로 모션에서 길게 누르기 · 누른 순간이 늘어난다
         // UI 는 게임 틱보다 먼저 입력을 받는다 — UI 가 먹은 행동 · 마우스 버튼은 이번 프레임 폰의 의도에 들지 않는다(플레이어 조종자가 본다).
@@ -454,7 +455,7 @@ namespace sw
     {
         // 글리프 캐시의 프레임 시계 — 래스터화 예산이 프레임마다 되살아나는 유일한 길이다(프로파일러 프레임 수는 꺼지면 늘 0 이다).
         if ( _pFontSubsystem != nullptr && _pFontSubsystem->isInitialized() )
-            _pFontSubsystem->getGlyphCache().beginFrame();
+            _pFontSubsystem->getGlyphCache().beginFrame( ScopedMemoryTag{ MemoryTag::UI } );
         // `Done` 이면 방금 닫은 걸음이 `advanceGameStep` 에서 걸음 몫(에셋 도착 · 스트리밍 · 씬 전환 · 이벤트)을 이미 돌렸다. 씬 틱 없이 한 번 더 돌면 걸음 처리기가 본 상태가 프레임 끝 전에 바뀐다.
         const bool bStepServicesDue = sceneTick != SceneTick::Done;
         if ( bStepServicesDue )
@@ -462,12 +463,12 @@ namespace sw
         // 품질 · 언어 · 데이터 레이어 태그나 덮어쓰기 층이 바뀌었으면 그 값에 기댄 에셋을 쥔 캐시가 다시 읽는다(틱 밖 — 쥔 쪽은 다음 틱에 새 값을 본다).
         {
             SW_PROFILE_SCOPE( "GT.Asset.reloadDependents" );
-            (void)engine::getSubsystem<AssetManager>().reloadComposedDependents();
-            (void)engine::getSubsystem<AssetManager>().collectRetiredAssetVersions(); // 다시 읽기 정리가 남긴 옛 판을 프레임 경계에서 놓는다
+            (void)engine::getSubsystem<AssetManager>().reloadComposedDependents( ScopedMemoryTag{ MemoryTag::Asset } );
+            (void)engine::getSubsystem<AssetManager>().collectRetiredAssetVersions( ScopedMemoryTag{ MemoryTag::Asset } ); // 다시 읽기 정리가 남긴 옛 판을 프레임 경계에서 놓는다
         }
         {
             SW_PROFILE_SCOPE( "GT.Asset.collectUnused" );
-            (void)engine::getSubsystem<AssetManager>().collectUnusedAssets( AssetCacheBase::kUnusedGraceFrames ); // 놓인 지 유예 프레임이 지난 에셋을 거둔다
+            (void)engine::getSubsystem<AssetManager>().collectUnusedAssets( ScopedMemoryTag{ MemoryTag::Asset }, AssetCacheBase::kUnusedGraceFrames ); // 놓인 지 유예 프레임이 지난 에셋을 거둔다
         }
         if ( bStepServicesDue )
             updateStepServices();
@@ -487,8 +488,8 @@ namespace sw
             return;
         SW_PROFILE_SCOPE( "GT.Asset.finishPending" );
         if ( _pEngineRenderer != nullptr )
-            _pEngineRenderer->flushSubmittedPackets();
-        engine::getSubsystem<AssetManager>().finishPendingAssetJobs();
+            _pEngineRenderer->flushSubmittedPackets( ScopedMemoryTag{ MemoryTag::RenderCPU } );
+        engine::getSubsystem<AssetManager>().finishPendingAssetJobs( ScopedMemoryTag{ MemoryTag::Asset } );
     }
 
     void Engine::updateStepServices()
@@ -496,7 +497,7 @@ namespace sw
         // 결정적 실행이면 `FrameCountLimit` 이 상한을 풀어 끝난 스트리밍 완료를 이번 걸음에 모두 부른다.
         {
             SW_PROFILE_SCOPE( "GT.Asset.streamingQueue" );
-            engine::getSubsystem<AssetStreamingQueueSubsystem>().update( FrameCountLimit::fromCount( AssetStreamingQueueSubsystem::kMaxCompletionsPerFrame ) );
+            engine::getSubsystem<AssetStreamingQueueSubsystem>().update( ScopedMemoryTag{ MemoryTag::Asset }, FrameCountLimit::fromCount( AssetStreamingQueueSubsystem::kMaxCompletionsPerFrame ) );
         }
         if ( _pSceneManager != nullptr )
         {
@@ -506,7 +507,7 @@ namespace sw
         if ( _pEventDispatcher != nullptr )
         {
             SW_PROFILE_SCOPE( "GT.Event.process" );
-            _pEventDispatcher->processEvents();
+            _pEventDispatcher->processEvents( ScopedMemoryTag{ MemoryTag::EngineMisc } );
         }
     }
 
@@ -536,7 +537,7 @@ namespace sw
         GameTimeScaleSubsystem& timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
         _steppedFrameEvents.consume( _pInputSubsystem, timeScale );
         // 걸음 처리기가 프레임을 닫으면 이 걸음이 이 프레임의 마지막이다 — 다음 걸음으로 잇지 않는다(1 배속에서 프레임이 여기서 끝난 것과 같다).
-        if ( timeScale.notifyStepEnded() == GameStepFlow::EndFrame )
+        if ( timeScale.notifyStepEnded( ScopedMemoryTag{ MemoryTag::EngineMisc } ) == GameStepFlow::EndFrame )
             return GameStepFlow::EndFrame;
         Scene* const pScene = _pSceneManager != nullptr ? _pSceneManager->getActiveScene() : nullptr;
         if ( pScene != nullptr && pScene->getObjectManager() != nullptr )
@@ -641,7 +642,7 @@ namespace sw
         // 관찰자 훅 `onAfterSceneTick` — 이 프레임의 게임 상태가 정해진 뒤(씬 틱 뒤), 런타임 UI · 렌더 패킷 앞이라는 순서가 뜻이 있다(텔레메트리의 장면별 프레임 시간,
         // 디버그 HUD 범주의 그리기 — 이번 프레임에 넣은 선이 endFrame 에서 확정된다).
         if ( _frameHooks.isBound() )
-            _frameHooks.notifyAfterSceneTick( makeFrameContext() );
+            _frameHooks.notifyAfterSceneTick( ScopedMemoryTag{ MemoryTag::EngineMisc }, makeFrameContext() );
 
         // 런타임 UI — 이번 프레임의 게임 상태로 애니메이션 · 스타일 · 레이아웃을 돌린다(게임 틱 뒤 · 렌더 패킷 앞). UI 단위 크기 · 배율 · 안전 영역은
         // 해상도 규칙과 사용자 배율(gv_uiScale)로 정한다.
@@ -650,13 +651,13 @@ namespace sw
         {
             // 그리지 않고 진행하는 고정 걸음(`FrameSkipSubsystem` — 시나리오 `<AdvanceSimulation>`)이면 패킷은 짓되 그리지 않는다. 고정 프레임 시간이 없으면 서비스가 거절한다.
             FrameSkipSubsystem* const pSimulationOnly = engine::findSubsystem<FrameSkipSubsystem>();
-            const FrameDrawMode       drawMode        = pSimulationOnly != nullptr ? pSimulationOnly->beginFrame( DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ) : FrameDrawMode::Draw;
+            const FrameDrawMode       drawMode        = pSimulationOnly != nullptr ? pSimulationOnly->beginFrame( ScopedMemoryTag{ MemoryTag::RenderCPU }, DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ) : FrameDrawMode::Draw;
             // 렌더 쪽 시계(추가 뷰 갱신 주기)는 실제 경과로 돈다. 게임 시간이면 정지 · 사진 앞 렌더 정착 동안 버린 추가 뷰를 다시 그리지 못한다.
-            _pEngineRenderer->submitFrame( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), views, sceneViewCameraProvider, drawMode );
+            _pEngineRenderer->submitFrame( ScopedMemoryTag{ MemoryTag::RenderCPU }, engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), views, sceneViewCameraProvider, drawMode );
         }
         // 패킷 빌더가 캔버스 앞에서 이미 합류한다. 렌더러가 없거나 패킷을 내지 않은 프레임도 UI 그리기를 프레임 밖으로 넘기지 않는다.
         if ( _pEngineUI != nullptr )
-            _pEngineUI->completeFrame();
+            _pEngineUI->completeFrame( ScopedMemoryTag{ MemoryTag::UI } );
     }
 
     void Engine::update( GameSeconds deltaTime, SceneTick sceneTick )
@@ -687,7 +688,7 @@ namespace sw
         // 모든 관찰자를 부른다(멈추지 않는다). 여럿이 코드를 내면 처음 것의 코드다(`QuitRequestSubsystem::request` 는 처음 요청만 받는다).
         if ( _frameHooks.isBound() )
         {
-            const EngineFrameExit observerExitCode = _frameHooks.notifyFrameEnd( makeFrameContext() );
+            const EngineFrameExit observerExitCode = _frameHooks.notifyFrameEnd( ScopedMemoryTag{ MemoryTag::EngineMisc }, makeFrameContext() );
             if ( observerExitCode.has_value() )
                 _pQuitRequest->request( *observerExitCode );
         }
@@ -696,9 +697,9 @@ namespace sw
         // 이번 프레임에 넣은 디버그 도형을 보이는 목록으로 확정하고, 씬이 흘린 시간만큼 지속 시간을 줄인다(일시정지면 그대로 남는다).
         // 큐 · 기록은 개발 도구가 건다 — 배포 구성은 칸이 비어 아무것도 하지 않는다.
         if ( IDebugDrawQueue* const pDebugDraw = engine::findSubsystem<IDebugDrawQueue>() )
-            pDebugDraw->endFrame( _sceneDeltaSeconds );
+            pDebugDraw->endFrame( ScopedMemoryTag{ MemoryTag::RenderCPU }, _sceneDeltaSeconds );
         if ( IVisualLogger* const pVisualLogger = engine::findSubsystem<IVisualLogger>() )
-            pVisualLogger->endFrame();
+            pVisualLogger->endFrame( ScopedMemoryTag{ MemoryTag::RenderCPU } );
     }
 
     RenderThread* Engine::getRenderThread() const

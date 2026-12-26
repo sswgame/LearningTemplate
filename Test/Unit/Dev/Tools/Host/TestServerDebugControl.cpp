@@ -41,7 +41,7 @@ namespace
         void finishTick()
         {
             ++_tickCount;
-            _control->onTickFinished();
+            _control->onTickFinished( ScopedMemoryTag{ MemoryTag::EngineMisc } );
         }
     };
 } // namespace

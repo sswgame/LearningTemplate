@@ -17,6 +17,8 @@
 
 namespace sw
 {
+    struct ScopedMemoryTag;
+
     /** @brief 게임 시간을 멈추는 까닭입니다(`GameTimeScaleSubsystem::addPauseRequest`). */
     ENUM()
     enum class GamePauseReason : uint8
@@ -38,7 +40,7 @@ namespace sw
     class SW_API GameTimeScaleSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "GameTimeScaleSubsystem" );
+        SW_SUBSYSTEM_NAME( "GameTimeScaleSubsystem", MemoryTag::EngineMisc );
         static constexpr float32 kMinScale = 0.0f;
         static constexpr float32 kMaxScale = 16.0f;
 
@@ -82,7 +84,7 @@ namespace sw
          */
         [[nodiscard]] Subscription registerStepHandler( GameStepHandlerDelegate handler ) { return _stepHandler.bind( std::move( handler ) ); }
         /** @brief 배속 프레임의 앞 걸음 하나가 씬 진행까지 끝났습니다(호스트 루프가 걸음마다 부른다). 걸린 처리기의 답이고, 처리기가 없으면 이어 돕니다. */
-        [[nodiscard]] GameStepFlow notifyStepEnded() const { return _stepHandler.isBound() ? _stepHandler.get()() : GameStepFlow::Continue; }
+        [[nodiscard]] GameStepFlow notifyStepEnded( const ScopedMemoryTag& /*memoryScope*/ ) const { return _stepHandler.isBound() ? _stepHandler.get()() : GameStepFlow::Continue; }
         /** @brief 구독이 풀릴 때 @p count 를 하나 내립니다. 이미 0 이면(건 것보다 많이 풀었다) @p pWhat 과 함께 멈춥니다. */
         static void releaseCount( atomic<uint32>& count, const utf8* pWhat );
 

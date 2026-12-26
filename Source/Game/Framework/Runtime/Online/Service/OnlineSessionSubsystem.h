@@ -17,7 +17,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
@@ -47,7 +46,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 온라인 연결(플랫폼)
-        SW_SUBSYSTEM_NAME( "OnlineSessionSubsystem" );
+        SW_SUBSYSTEM_NAME( "OnlineSessionSubsystem", MemoryTag::Game );
 
         /** @param settings 팩 설정입니다. 게임 인스턴스의 칸이라 세션보다 오래 삽니다. */
         explicit OnlineSessionSubsystem( const GameSettings& settings );
@@ -122,7 +121,6 @@ namespace sw
 
     private:
         const GameSettings&            _settings;
-        SystemMonotonicClock           _clock; ///< 안에 세운 서버가 빌린다. 서버보다 먼저 선언한다
         unique_ptr<IOnlineLocalServer> _localServer;
         unique_ptr<ITLSContext>        _tlsContext; ///< 연결이 빌린다. `_client` 보다 먼저 선언해 나중에 지운다
         unique_ptr<IStreamTransport>   _transport;

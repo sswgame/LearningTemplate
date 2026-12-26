@@ -32,7 +32,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        SW_SUBSYSTEM_NAME( "OutputCleanup" );
+        SW_SUBSYSTEM_NAME( "OutputCleanup", MemoryTag::EngineMisc );
 
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;

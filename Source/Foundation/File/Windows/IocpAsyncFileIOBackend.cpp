@@ -66,7 +66,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.CreateIoCompletionPortFailedError", "CreateIoCompletionPort failed (error %#)", static_cast<uint32>( GetLastError() ) );
                 return false;
             }
-            _thread = sw::thread( FoundationThreadAccess::getKey(), "IO.Iocp", &IocpAsyncFileIOBackend::run, this, Memory::getCurrentMemoryTag() );
+            _thread = sw::thread( FoundationThreadAccess::getKey(), "IO.Iocp", &IocpAsyncFileIOBackend::run, this );
             return true;
         }
 
@@ -82,9 +82,8 @@ namespace sw
 
     private:
         /** @brief 꺼내 걸고 · 끝난 것을 받는 루프입니다. 큐가 멈추고 걸린 것이 없으면 끝납니다. */
-        void run( MemoryTag memoryTag )
+        void run()
         {
-            const ScopedMemoryTag threadMemoryTag{ memoryTag };
             while ( true )
             {
                 submitPending();

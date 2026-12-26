@@ -60,7 +60,7 @@ namespace sw::editor
     class EditorDragPayloadSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorDragPayloadSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorDragPayloadSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override { _arrMapName = NameTable{}; }
 
         unordered_map<uint64, string>& getNames( EditorPayloadKind kind ) { return _arrMapName[kind]; }

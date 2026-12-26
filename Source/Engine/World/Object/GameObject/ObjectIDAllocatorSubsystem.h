@@ -25,7 +25,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "ObjectIDAllocatorSubsystem" );
+        SW_SUBSYSTEM_NAME( "ObjectIDAllocatorSubsystem", MemoryTag::Scene );
 
         ObjectIDAllocatorSubsystem();
 

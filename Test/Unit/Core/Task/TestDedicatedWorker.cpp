@@ -1,6 +1,8 @@
 // DedicatedWorker — 받은 순서대로 한 스레드에서 처리하고, stop 은 받은 일을 버리지 않고 모두 넘긴 뒤 합류하며, 그 뒤의 submit 은 거절하는지.
 #include "pch.h"
 
+#include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Task/DedicatedWorker.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -47,6 +49,37 @@ SW_TEST_CASE( DedicatedWorkerTest, RejectedJobKeepsValue )
     string                  job{ "a job long enough to live outside the small buffer" };
     SW_EXPECT_FALSE( worker.submit( job ) );
     SW_EXPECT_EQUAL( string( "a job long enough to live outside the small buffer" ), job );
+}
+
+/**
+ * @brief 일은 워커를 띄운 태그가 아니라 넣은 스레드의 할당 태그로 처리된다
+ */
+SW_TEST_CASE( DedicatedWorkerTest, ProcessesEachJobUnderItsSubmittersMemoryTag )
+{
+    using Worker = DedicatedWorker<int32>;
+    vector<MemoryTag> listTag;
+    Worker            worker;
+    {
+        const ScopedMemoryTag startTag{ MemoryTag::Shader };
+        worker.start( ThreadTestAccess::getKey(), "TestWorker", SW_DELEGATE_LAMBDA( Worker::ProcessDelegate, [&listTag]( int32& job, bool bStopping )
+        {
+            (void)job;
+            (void)bStopping;
+            listTag.push_back( Memory::getCurrentMemoryTag() );
+        } ) );
+    }
+    constexpr MemoryTag kArrTag[] = { MemoryTag::Texture, MemoryTag::Audio };
+    for ( const MemoryTag tag : kArrTag )
+    {
+        const ScopedMemoryTag submitTag{ tag };
+        int32                 job = 0;
+        SW_EXPECT_TRUE( worker.submit( job ) );
+    }
+    worker.stop();
+
+    SW_REQUIRE_EQUAL( SW_COUNT_OF( kArrTag ), listTag.size() );
+    SW_EXPECT_TRUE( listTag[0] == kArrTag[0] );
+    SW_EXPECT_TRUE( listTag[1] == kArrTag[1] );
 }
 
 SW_TEST_FILE_END()

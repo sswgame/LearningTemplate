@@ -81,7 +81,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "PhysicsMeshShapeCacheSubsystem" );
+        SW_SUBSYSTEM_NAME( "PhysicsMeshShapeCacheSubsystem", MemoryTag::Physics );
 
         ~PhysicsMeshShapeCacheSubsystem() override;
 

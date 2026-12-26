@@ -17,23 +17,9 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief stb_image 의 재할당 훅(`STBI_REALLOC_SIZED`)과 색 팽창 표입니다. 할당 훅은 `Memory` 를 바로 가리켜 디코드 버퍼가 sw 할당자를 지나 메모리 태그에 세입니다. */
+        /** @brief 색 팽창 표입니다. */
         struct RawImageDataInternal
         {
-            /** @brief 새 블록을 잡아 앞쪽 `min( oldSize, newSize )` 바이트를 옮기고 옛 블록을 풉니다. 실패하면 옛 블록을 그대로 두고 nullptr 입니다. */
-            static void* reallocate( void* pOld, size_t oldSize, size_t newSize )
-            {
-                void* pNew = Memory::allocate( newSize );
-                if ( pNew == nullptr )
-                    return nullptr;
-                if ( pOld != nullptr )
-                {
-                    Memory::copy( pNew, pOld, oldSize < newSize ? oldSize : newSize );
-                    Memory::free( pOld );
-                }
-                return pNew;
-            }
-
             /** @brief 색 팽창이 보는 8 이웃의 (x, y) 차이입니다. */
             static constexpr int32 kArrNeighborOffset[8][2] = {
                 {-1, -1},
@@ -419,9 +405,9 @@ namespace sw::editor
     }
 } // namespace sw::editor
 
-// stb_image 의 구현이다(위 include 는 선언만). 할당 훅이 `RawImageDataInternal` 을 부르므로 파일 끝에서 펼친다.
-#define STBI_MALLOC( size )                          sw::Memory::allocate( size )
-#define STBI_REALLOC_SIZED( pOld, oldSize, newSize ) sw::editor::RawImageDataInternal::reallocate( pOld, oldSize, newSize )
-#define STBI_FREE( pAddress )                        sw::Memory::free( pAddress )
+// stb_image 의 구현이다(위 include 는 선언만). 할당 훅은 `Memory` 를 바로 가리켜 디코드 버퍼가 메모리 태그에 세인다.
+#define STBI_MALLOC( size )           sw::Memory::allocate( size )
+#define STBI_REALLOC( pOld, newSize ) sw::Memory::reallocate( pOld, newSize )
+#define STBI_FREE( pAddress )         sw::Memory::free( pAddress )
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>

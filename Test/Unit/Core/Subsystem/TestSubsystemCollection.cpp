@@ -464,6 +464,18 @@ SW_TEST_CASE( SubsystemCollectionTest, InitializeRunsUnderTheSubsystemMemoryTag 
     SW_EXPECT_TRUE( recorder._listInitializeMemoryTag[4] == MemoryTag::Asset );
     SW_EXPECT_TRUE( recorder._listInitializeMemoryTag[5] == MemoryTag::Scene );
     SW_EXPECT_TRUE( Memory::getCurrentMemoryTag() == callerTag ); // 구간이 끝나면 부른 쪽의 태그로 돌아온다(선 엔진의 주 스레드는 Unknown 이 아닐 수 있다)
+
+    // 한 형식이 여러 용도를 맡는 짝은 형식 상수가 아니라 만들 때 받은 용도로 시작한다.
+    MemoryTag           startTag = MemoryTag::Unknown;
+    SubsystemCollection stages;
+    stages.add( sw::make_unique<DelegateSubsystem>( "Stage", MemoryTag::Editor, span<const utf8* const>{}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, [&startTag]()
+    {
+        startTag = Memory::getCurrentMemoryTag();
+        return true;
+    } ),
+                                                    nullptr ) );
+    SW_EXPECT_TRUE( stages.initializeAll( kTestClient ) );
+    SW_EXPECT_TRUE( startTag == MemoryTag::Editor );
 }
 
 /**

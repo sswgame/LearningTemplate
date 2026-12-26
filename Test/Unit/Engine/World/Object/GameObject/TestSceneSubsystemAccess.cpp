@@ -23,7 +23,7 @@ namespace
     {
     public:
         explicit AccessProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        SW_SUBSYSTEM_NAME( "AccessProbeSubsystem" );
+        SW_SUBSYSTEM_NAME( "AccessProbeSubsystem", MemoryTag::Scene );
         void        onSceneCleared() override {}
     };
 
@@ -32,7 +32,7 @@ namespace
     {
     public:
         explicit AccessProbeJobSubsystem( GameObjectManager& manager ) { (void)manager; }
-        SW_SUBSYSTEM_NAME( "AccessProbeJobSubsystem" );
+        SW_SUBSYSTEM_NAME( "AccessProbeJobSubsystem", MemoryTag::Scene );
         void        onSceneCleared() override {}
         FrameJob*   findFrameJob() override { return &_job; }
 

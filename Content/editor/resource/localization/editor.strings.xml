@@ -9127,6 +9127,81 @@
 				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorRenderDebug.ClearMaterialChanges" source="Clear">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.ColumnBatches" source="Batches">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.ColumnCaller" source="Changed by">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.ColumnCount" source="Count">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.ColumnCurrent" source="New">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.ColumnDrawn" source="Drawn">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.ColumnFrustum" source="Outside frustum">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.ColumnKind" source="Kind">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.ColumnName" source="Name">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.ColumnOccluded" source="Occluded">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.ColumnPrevious" source="Previous">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.ColumnTarget" source="Target">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.ColumnTriangles" source="Triangles">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.ColumnView" source="View">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.CullViewsHeader" source="GPU culling by view">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorRenderDebug.DrawSummary"
 		       source="PSO {pso}  {indexCount} indices  {groupCount} batches  up to {triangleCount} triangles">
 			<origins>
@@ -9161,6 +9236,21 @@
 				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorRenderDebug.KindMaterial" source="material">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.KindMesh" source="mesh">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.MaterialChangesTab" source="Material changes">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorRenderDebug.Next" source="Next">
 			<origins>
 				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
@@ -9176,7 +9266,19 @@
 				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorRenderDebug.NoCullViews"
+		       source="No GPU culling counts yet. Backends without GPU culling never report them.">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorRenderDebug.NoGraph" source="No render graph captured yet. Press Capture.">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.NoMaterialChanges"
+		       source="No material change recorded. Turn recording on and run the game.">
 			<origins>
 				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
@@ -9188,6 +9290,11 @@
 			</origins>
 		</entry>
 		<entry key="EditorRenderDebug.NoRenderer" source="No renderer debug data in this process.">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.NoVisibleBatches" source="The main view has not drawn a scene batch yet.">
 			<origins>
 				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
@@ -9223,6 +9330,17 @@
 				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorRenderDebug.RecordMaterialChanges" source="Record">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.RecordMaterialChangesTip"
+		       source="Records every runtime change of a material parameter, texture, permutation switch or mesh material with the old value, the new value and the calling code. Slows down code that sets materials.">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorRenderDebug.RefreshList" source="Refresh list">
 			<origins>
 				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
@@ -9251,6 +9369,16 @@
 		</entry>
 		<entry key="EditorRenderDebug.TargetsHint"
 		       source="The Render Targets panel and the game view show the frame up to the stop draw.">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.VisibleBatchesHeader" source="Meshes and materials the main view drew">
+			<origins>
+				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.VisibleSceneTab" source="Visible">
 			<origins>
 				<item>Source/Editor/Panels/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>

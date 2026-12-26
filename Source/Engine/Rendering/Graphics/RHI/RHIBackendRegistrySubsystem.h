@@ -61,8 +61,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. 초기화하거나 종료할 것이 없고, 수명만 컬렉션이 정합니다. 서비스 범위는 엔진 범위보다 먼저 생성되고 나중에 사라집니다. */
-        SW_SUBSYSTEM_NAME( "RHIBackendRegistrySubsystem" );
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
+        SW_SUBSYSTEM_NAME( "RHIBackendRegistrySubsystem", MemoryTag::RenderCPU );
 
         /** @brief 빈 레지스트리로 만듭니다. */
         RHIBackendRegistrySubsystem();

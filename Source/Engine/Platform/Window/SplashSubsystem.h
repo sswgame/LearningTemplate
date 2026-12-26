@@ -22,7 +22,7 @@ namespace sw
     class SW_API SplashSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "Splash" );
+        SW_SUBSYSTEM_NAME( "Splash", MemoryTag::EngineMisc );
         static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 전용 서버는 창을 두지 않는다(등록 줄이 읽는다)
 
         SubsystemInitResult     initializeSubsystem() override;

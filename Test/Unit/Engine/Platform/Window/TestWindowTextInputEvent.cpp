@@ -329,7 +329,7 @@ SW_TEST_CASE( WindowTextInputTest, AndroidConnectionReachesTheFocusOwner )
     { connection.setComposingText( "\xE3\x85\x8E", outListAction ); } ); // ㅎ
     window.callConnection( []( Connection& connection, ActionList& outListAction )
     { connection.setComposingText( "\xED\x95\x9C", outListAction ); } ); // 한
-    SW_EXPECT_TRUE( window.processMessages() );
+    SW_EXPECT_TRUE( window.processMessages( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
     input.beginFrame( RealSeconds{ 0.016f } );
     input.endFrame();
     SW_REQUIRE_EQUAL( size_t{ 2 }, util._listComposition.size() );
@@ -340,7 +340,7 @@ SW_TEST_CASE( WindowTextInputTest, AndroidConnectionReachesTheFocusOwner )
     { connection.commitText( "\xED\x95\x9C", outListAction ); } );
     window.callConnection( []( Connection& connection, ActionList& outListAction )
     { connection.deleteSurroundingText( 1, 0, outListAction ); } );
-    SW_EXPECT_TRUE( window.processMessages() );
+    SW_EXPECT_TRUE( window.processMessages( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
     input.beginFrame( RealSeconds{ 0.016f } );
     input.endFrame();
     SW_EXPECT_TRUE( util._committed == "\xED\x95\x9C" );
@@ -353,7 +353,7 @@ SW_TEST_CASE( WindowTextInputTest, AndroidConnectionReachesTheFocusOwner )
     { connection.setComposingText( "\xEA\xB0\x80", outListAction ); } ); // 가
     window.callConnection( []( Connection& connection, ActionList& outListAction )
     { connection.cancelComposition( outListAction ); } );
-    SW_EXPECT_TRUE( window.processMessages() );
+    SW_EXPECT_TRUE( window.processMessages( ScopedMemoryTag{ MemoryTag::EngineMisc } ) );
     input.beginFrame( RealSeconds{ 0.016f } );
     input.endFrame();
     SW_REQUIRE_EQUAL( size_t{ 5 }, util._listComposition.size() );

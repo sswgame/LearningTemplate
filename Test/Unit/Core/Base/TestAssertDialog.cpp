@@ -19,19 +19,19 @@ namespace
     {
         inline static uint32 _s_callCount = 0;
 
-        static internal::AssertAction answerIgnoreOnce( const utf8*, const utf8*, const utf8*, int32 )
+        static internal::AssertAction answerIgnoreOnce( const utf8*, const utf8*, source_location )
         {
             ++_s_callCount;
             return internal::AssertAction::IgnoreOnce;
         }
 
-        static internal::AssertAction answerIgnoreAlways( const utf8*, const utf8*, const utf8*, int32 )
+        static internal::AssertAction answerIgnoreAlways( const utf8*, const utf8*, source_location )
         {
             ++_s_callCount;
             return internal::AssertAction::IgnoreAlways;
         }
 
-        static internal::AssertAction answerBreak( const utf8*, const utf8*, const utf8*, int32 )
+        static internal::AssertAction answerBreak( const utf8*, const utf8*, source_location )
         {
             ++_s_callCount;
             return internal::AssertAction::Break;
@@ -40,10 +40,10 @@ namespace
         inline static bool _s_bNestedAnswer = false;
 
         /** @brief 대화상자 안에서 단언이 또 난 경우를 흉내 낸다. 같은 스레드가 잠금을 다시 잡으면 여기서 멈춰 끝나지 않는다. */
-        static internal::AssertAction answerAfterNestedAssert( const utf8*, const utf8*, const utf8*, int32 )
+        static internal::AssertAction answerAfterNestedAssert( const utf8*, const utf8*, source_location )
         {
             ++_s_callCount;
-            _s_bNestedAnswer = internal::AssertUtil::shouldBreakOnAssert( "nested", nullptr, sw::SourceLocation::current() );
+            _s_bNestedAnswer = internal::AssertUtil::shouldBreakOnAssert( "nested", nullptr, sw::source_location::current() );
             return internal::AssertAction::IgnoreOnce;
         }
 
@@ -90,10 +90,10 @@ SW_TEST_CASE( AssertDialogTest, IgnoreOnceAsksEveryTime )
 SW_TEST_CASE( AssertDialogTest, BreakWithoutDialogOrWhenChosen )
 {
     SW_EXPECT_FALSE( internal::AssertUtil::hasAssertDialog() );
-    SW_EXPECT_TRUE( internal::AssertUtil::shouldBreakOnAssert( "false", nullptr, sw::SourceLocation::current() ) );
+    SW_EXPECT_TRUE( internal::AssertUtil::shouldBreakOnAssert( "false", nullptr, sw::source_location::current() ) );
 
     const ScopedAssertDialogForTest dialog( &AssertDialogTestInternal::answerBreak );
-    SW_EXPECT_TRUE( internal::AssertUtil::shouldBreakOnAssert( "false", "message", sw::SourceLocation::current() ) );
+    SW_EXPECT_TRUE( internal::AssertUtil::shouldBreakOnAssert( "false", "message", sw::source_location::current() ) );
     SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::_s_callCount );
 }
 
@@ -116,7 +116,7 @@ SW_TEST_CASE( AssertDialogTest, HiddenDialogBreaksWithoutAsking )
     internal::AssertUtil::setAssertDialogParams( false, true );
     const ScopeExit restoreParams{ []() { internal::AssertUtil::setAssertDialogParams( true, true ); } }; // 기본값(둘 다 켬) — 다른 케이스가 기본 설정을 본다
     SW_EXPECT_FALSE( internal::AssertUtil::isAssertDialogShown() );
-    SW_EXPECT_TRUE( internal::AssertUtil::shouldBreakOnAssert( "false", nullptr, sw::SourceLocation::current() ) );
+    SW_EXPECT_TRUE( internal::AssertUtil::shouldBreakOnAssert( "false", nullptr, sw::source_location::current() ) );
     SW_EXPECT_EQUAL( 0u, AssertDialogTestInternal::_s_callCount );
 }
 
@@ -154,7 +154,7 @@ SW_TEST_CASE( AssertDialogTest, SecondDialogBindAssertsAndKeepsTheFirst )
             SW_EXPECT_EQUAL( 1u, capture.getCount() );
         }
         SW_EXPECT_TRUE( internal::AssertUtil::hasAssertDialog() );
-        SW_EXPECT_FALSE( internal::AssertUtil::shouldBreakOnAssert( "false", nullptr, sw::SourceLocation::current() ) ); // 앞 대화상자(이번만 무시)가 답한다
+        SW_EXPECT_FALSE( internal::AssertUtil::shouldBreakOnAssert( "false", nullptr, sw::source_location::current() ) ); // 앞 대화상자(이번만 무시)가 답한다
         SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::_s_callCount );
     }
     SW_EXPECT_FALSE( internal::AssertUtil::hasAssertDialog() );
@@ -165,7 +165,7 @@ SW_TEST_CASE( AssertDialogTest, NestedAssertInsideTheDialogDoesNotDeadlock )
 {
     const ScopedAssertDialogForTest dialog( &AssertDialogTestInternal::answerAfterNestedAssert );
     AssertDialogTestInternal::_s_bNestedAnswer = false;
-    SW_EXPECT_FALSE( internal::AssertUtil::shouldBreakOnAssert( "false", nullptr, sw::SourceLocation::current() ) );
+    SW_EXPECT_FALSE( internal::AssertUtil::shouldBreakOnAssert( "false", nullptr, sw::source_location::current() ) );
     SW_EXPECT_TRUE( AssertDialogTestInternal::_s_bNestedAnswer );
     SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::_s_callCount );
 }

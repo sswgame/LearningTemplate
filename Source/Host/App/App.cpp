@@ -182,7 +182,7 @@ namespace sw
         void registerHostCallbacks();
 
         /** @brief 첫 그림이 나왔으면 스플래시를 닫고 주 창을 띄웁니다(개발 계층이 첫 프레임들의 시각을 남긴다). */
-        void onStartupFrameEnded();
+        void onStartupFrameEnded( const ScopedMemoryTag& memoryScope );
         /** @brief 이번 프레임의 페이싱 입력을 모읍니다. 에디터가 이번 프레임의 다시 그릴 까닭을 정한 뒤에 부릅니다. */
         [[nodiscard]] FramePacingInputs makeFramePacingInputs() const;
         /**
@@ -498,11 +498,11 @@ namespace sw
         return exitCode;
     }
 
-    void App::onStartupFrameEnded()
+    void App::onStartupFrameEnded( const ScopedMemoryTag& memoryScope )
     {
         IDevToolsModule* const pDevToolsModule = _launch.findDevToolsModule();
         if ( pDevToolsModule != nullptr )
-            pDevToolsModule->onFrameEnded();
+            pDevToolsModule->onFrameEnded( memoryScope );
         if ( _bShowWindowPending == SW_FALSE )
             return;
         // 활성 씬이 선 프레임 다음 프레임이 끝나면 그 씬의 첫 그림이 나와 있다(렌더 스레드가 한 프레임 늦게 낸다). 그때 스플래시를 닫고 주 창을 띄운다.
@@ -514,7 +514,7 @@ namespace sw
                 pSplashHost->getSplash().dismiss();
             _pWindow->showWindow( true );
             if ( pDevToolsModule != nullptr )
-                pDevToolsModule->onMainWindowShown();
+                pDevToolsModule->onMainWindowShown( memoryScope );
         }
         _bActiveSceneSeen = bSceneActive ? SW_TRUE : SW_FALSE;
     }
@@ -556,9 +556,9 @@ namespace sw
         }
 
         // 사용자 설정의 화면 변경(창 방식, 해상도, VSync)은 OS 리사이즈와 같은 시점인 프레임 시작 전에 처리한다.
-        _userSettingsHost.update( frameTime._unscaledDeltaTime ); // 확인 카운트다운은 정지 · 배율과 무관하게 흐른다
+        _userSettingsHost.update( ScopedMemoryTag{ MemoryTag::EngineMisc }, frameTime._unscaledDeltaTime ); // 확인 카운트다운은 정지 · 배율과 무관하게 흐른다
         // 메시지 처리와 화면 설정이 모은 크기 변경은 마지막 크기로 한 번 적용한다. 멈춘 틱은 이 함수에 오지 않아 표면이 없는 동안에는 미룬다.
-        _pWindow->applyPendingResize();
+        _pWindow->applyPendingResize( ScopedMemoryTag{ MemoryTag::EngineMisc } );
 
         _launch.getEngine().beginFrame( frameTime._deltaTime, frameTime._unscaledDeltaTime ); // 정지 메뉴와 페이드는 게임이 멈춰도 돈다.
         // 에디터 Play/Pause 상태를 여기서 한 번 고정한다. 아래 고정 스텝이 여러 번 돌아도 DLL 경계를 넘어 다시 묻지 않고,
@@ -567,7 +567,7 @@ namespace sw
 
         // 셸 액션(리로드 단축키 · 개발 콘솔 키)을 이번 프레임 것으로 갱신한 뒤 읽는다(콘솔은 씬 틱 뒤 개발 도구 관찰자). Shipping 에는 둘 다 없어 셸 InputMap 도 로드하지 않는다.
         if ( IDevToolsModule* const pDevToolsModule = _launch.findDevToolsModule() )
-            pDevToolsModule->pollShellActions( frameTime._unscaledDeltaTime ); // 셸 단축키도 게임 입력 맵처럼 실제 시간으로 돈다
+            pDevToolsModule->pollShellActions( ScopedMemoryTag{ MemoryTag::EngineMisc }, frameTime._unscaledDeltaTime ); // 셸 단축키도 게임 입력 맵처럼 실제 시간으로 돈다
 
         getHostLoop()->updateGameFrame( frameTime._fixedDeltaTime, frameTime._fixedStepCount, frameTime._deltaTime );
 
@@ -579,13 +579,13 @@ namespace sw
 
         // 이번 프레임의 페이싱 상태를 정한다 — 에디터가 이번 프레임의 다시 그릴 까닭을 정한 뒤다. 실행 인자(`-gv_framePacing` · 시나리오 · 프로파일 · 리슨 포트)가
         // 고른 상태가 창 · 에디터 상태(최소화 · 유휴 · 포커스)보다 앞선다.
-        framePacer.beginFrame( makeFramePacingInputs() );
+        framePacer.beginFrame( ScopedMemoryTag{ MemoryTag::EngineMisc }, makeFramePacingInputs() );
 
         // 카메라 포인터를 미리 잡아 두면 tick 안의 씬 전환이나 핫 리로드가 그 GameObject 를 파괴한 뒤 역참조하게 된다. 그래서
         // 조회 자체를 tick 안으로 넘긴다.
         //
         // 모듈 교체는 틱 직전(게임 업데이트 뒤, 씬 틱 앞)에 한다. 여기서 DLL 이 바뀌고 인스턴스가 새로 만들어지기 때문이다.
-        _launch.updateModuleReload();
+        _launch.updateModuleReload( ScopedMemoryTag{ MemoryTag::EngineMisc } );
 
         const ModuleFrameState& frameState = getHostLoop()->getFrameState();
         const SceneTick         sceneTick  = frameState._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause;
@@ -602,20 +602,20 @@ namespace sw
         // 창 모달 루프 안의 프레임은 건너뛴다 — 교체가 창을 다시 만들면 아직 그 창에서 도는 모달 루프의 HWND 가 사라진다. 예약은 남아 루프가 끝난 뒤 첫 프레임이 한다.
         // 실패는 반환값으로 따로 다루지 않는다 — 장치나 모듈 인스턴스가 없으면 게임 호스트 루프가 종료(DeviceLost)를 이미 요청했고, 되돌린 교체는 렌더러가 센다(`RHI.SwapFailedCount`).
         if ( _pWindow->isInModalLoopUpdate() == false )
-            (void)getHostLoop()->applyPendingDeviceChange( engine::getSubsystem<QuitRequestSubsystem>() );
+            (void)getHostLoop()->applyPendingDeviceChange( ScopedMemoryTag{ MemoryTag::RenderCPU }, engine::getSubsystem<QuitRequestSubsystem>() );
 
         _launch.getEngine().endFrame();
-        onStartupFrameEnded();
+        onStartupFrameEnded( ScopedMemoryTag{ MemoryTag::EngineMisc } );
         // 배경이면 상한 주기까지, 최소화면 창 메시지가 올 때까지 잔다. 다른 상태는 바로 다음 프레임이다.
-        framePacer.endFrame( *_pWindow );
+        framePacer.endFrame( ScopedMemoryTag{ MemoryTag::EngineMisc }, *_pWindow );
         return true;
     }
 
     bool App::tryAdvanceRunClock()
     {
         if ( NetSessionSubsystem* const pSession = engine::findSubsystem<NetSessionSubsystem>() )
-            pSession->pollTransport();
-        return engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock();
+            pSession->pollTransport( ScopedMemoryTag{ MemoryTag::EngineMisc } );
+        return engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock( ScopedMemoryTag{ MemoryTag::EngineMisc } );
     }
 
     optional<FrameTime> App::runExtraGameSteps( FrameTime step )
@@ -667,15 +667,15 @@ namespace sw
 
     bool App::updateMainLoop()
     {
-        if ( _pWindow->processMessages() == false )
+        if ( _pWindow->processMessages( ScopedMemoryTag{ MemoryTag::EngineMisc } ) == false )
             return false;
-        _pWindow->advanceLifecycleTick();
+        _pWindow->advanceLifecycleTick( ScopedMemoryTag{ MemoryTag::EngineMisc } );
         // 표면이 없거나 앱이 멈췄으면 프레임을 돌지 않는다 — 프로세스는 살아 있고 게임 시간은 멈춘다(Android onPause · 언리얼 `FAppEventManager` 가 넣는 자리). 메시지만 처리하며 기다린다.
         if ( _pWindow->isRenderPaused() )
         {
             _bRenderPaused = SW_TRUE;
             // 플랫폼 이벤트 루프가 메시지를 기다리므로 여기서 잠들지 않는다. 웹은 숨은 탭의 프레임 콜백이 멈추고, Android 는 ALooper 에서 명령을 기다린다.
-            _pWindow->waitForMessages( kPausedWaitMilliseconds );
+            _pWindow->waitForMessages( ScopedMemoryTag{ MemoryTag::EngineMisc }, kPausedWaitMilliseconds );
             return true;
         }
         // 멈춘 동안 흐른 실제 시간을 한 프레임의 델타로 받지 않는다.

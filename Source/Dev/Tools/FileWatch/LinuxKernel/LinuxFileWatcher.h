@@ -18,8 +18,6 @@
 
 namespace sw
 {
-    enum class MemoryTag : uint8;
-
     // ------------------------------------------------------------------------------
     // 1) LinuxFileWatcher — inotify 의 wd → 경로 맵, eventfd 로 워커를 깨운다
     // ------------------------------------------------------------------------------
@@ -42,7 +40,7 @@ namespace sw
 
     private:
         /** @brief inotify 이벤트를 읽어 큐에 넣습니다. */
-        void workerThreadMain( MemoryTag memoryTag );
+        void workerThreadMain();
         /** @brief inotify fd 에 쌓인 이벤트를 다 읽어 처리합니다. 읽기가 실패하거나 루트를 잃으면 감시를 잃은 것으로 알리고 false 를 반환합니다. */
         [[nodiscard]] bool readInotifyEvents( uint8* pBuffer, uint32 bufferSize );
         /** @brief inotify 이벤트 하나(감시 wd, 마스크, wd 기준 이름)를 변경으로 바꿔 큐에 넣습니다. 루트를 잃으면 알리고 false 를 반환합니다. */

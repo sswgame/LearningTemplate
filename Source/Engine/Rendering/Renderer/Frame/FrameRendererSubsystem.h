@@ -33,9 +33,8 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "FrameRenderer" );
-        static constexpr MemoryTag         kSubsystemMemoryTag = MemoryTag::RenderCPU;
-        static constexpr SubsystemHostMask kSubsystemHost      = EngineSubsystemHost::kClient; ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
+        SW_SUBSYSTEM_NAME( "FrameRenderer", MemoryTag::RenderCPU );
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
 
         /** @brief @p frameRenderer 를 넘겨받고(서비스 목록에는 호스트가 이미 등록했다) 패킷 빌더를 만듭니다. @p rhiSubsystem 은 이것보다 오래 산다. */
         FrameRendererSubsystem( unique_ptr<FrameRenderer> frameRenderer, const RHISubsystem& rhiSubsystem );

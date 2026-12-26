@@ -5,8 +5,10 @@
  *          (`test::ScopedGlobalVariableValue` 와 같은 까닭). 언리얼 자동화가 `FApp::UseFixedTimeStep` 을 바꿨다 되돌리는 자리다.
  */
 #pragma once
+#include "Core/Subsystem/SubsystemCollection.h"
+
 #include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystemHost.h"
 
 namespace sw::test
 {
@@ -19,7 +21,8 @@ namespace sw::test
     public:
         /** @brief 지금 정책만 기억합니다. 바꾸기는 부르는 쪽이 `DeterministicRunSubsystem::setPolicy` 로 한다. */
         ScopedDeterministicRunPolicy()
-            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
+            : _subsystem{ getSubsystemFrom<DeterministicRunSubsystem>( engine::getEngineSubsystems() ) }
+            , _previous{ _subsystem.getPolicy() }
         {
         }
         /** @brief 지금 정책을 기억하고 "프레임마다 에셋 일을 끝낸다" 만 @p bFinishAssetJobsEachFrame 로 바꿉니다. 끄면 예산 · 워커 도착 순서를 그대로 본다. */
@@ -28,13 +31,14 @@ namespace sw::test
         {
             DeterministicRunPolicy policy = _previous;
             policy.setFinishAssetJobsEachFrame( bFinishAssetJobsEachFrame );
-            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
+            _subsystem.setPolicy( policy );
         }
-        ~ScopedDeterministicRunPolicy() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
+        ~ScopedDeterministicRunPolicy() { _subsystem.setPolicy( _previous ); }
         ScopedDeterministicRunPolicy( const ScopedDeterministicRunPolicy& )            = delete;
         ScopedDeterministicRunPolicy& operator=( const ScopedDeterministicRunPolicy& ) = delete;
 
     private:
-        DeterministicRunPolicy _previous; ///< 만들 때의 정책 — 소멸자가 되돌린다
+        DeterministicRunSubsystem& _subsystem; ///< 게임 · 서버 모듈의 테스트도 쓰므로 어느 모듈이나 보는 엔진 범위에서 찾는다
+        DeterministicRunPolicy     _previous;  ///< 만들 때의 정책 — 소멸자가 되돌린다
     };
 } // namespace sw::test

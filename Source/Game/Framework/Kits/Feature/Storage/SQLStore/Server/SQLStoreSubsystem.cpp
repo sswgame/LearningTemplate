@@ -33,7 +33,7 @@ namespace sw
     class SQLStoreSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "SQLStoreSubsystem" );
+        SW_SUBSYSTEM_NAME( "SQLStoreSubsystem", MemoryTag::Game );
 
         SQLStoreSubsystem()
             : _memoryDatabase{}

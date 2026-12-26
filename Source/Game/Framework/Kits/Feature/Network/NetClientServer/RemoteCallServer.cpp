@@ -6,7 +6,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/IClock.h"
+
+#include "Engine/Base/DeterministicRunSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallCodec.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -178,7 +179,7 @@ namespace sw
         , _pPeers{ nullptr }
         , _pRouter{ nullptr }
         , _pClock{ []() -> MonotonicNanoseconds
-    { return SystemMonotonicClock{}.now(); } } // 호출률 제한은 실제 시간으로 잰다(넘치는 요청을 막는 자리)
+    { return DeterministicRunUtil::getRunClock().now(); } } // 클라이언트의 호출은 프레임마다 온다 — 배속 실행에서 벽시계로 재면 정상 호출이 상한에 걸린다
         , _sessionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallServer::releaseSessionTarget, this ) }
         , _targetSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallServer::releaseTarget, this ) }
     {

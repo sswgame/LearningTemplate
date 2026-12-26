@@ -66,6 +66,8 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    스마트 포인터 · `memcpy` 류 · `MathUtil` 에 있는 수학 함수(`sqrt` · `min` · `isnan` 류) · `std::sort` · 목록 전체를 도는 `any_of` · `all_of` · `none_of` · `count_if` · `reverse` · `remove_if`.
    마지막 갈래는 `X.begin(), X.end()` 꼴만 짚는다. 일부 구간만 도는 자리와 반복자를 돌려받는 `find_if` 는 표준 알고리즘이 맞는 도구라 두고, 창구가 없는 이름(`std::move` ·
    `lower_bound` · `fill` · `log10` · 형질)도 둔다.
+   부른 자리는 `sw::source_location` 하나로 받아 `std::source_location` 과 `__FILE__` · `__func__` · `__FUNCTION__` · `__builtin_FILE` 류도 짚는다. `__LINE__`(매크로의 이름 이어 붙이기)과
+   함수 서명 매크로(`__PRETTY_FUNCTION__` · `__FUNCSIG__`, 형식 이름을 읽는다)는 대신할 값이 없어 둔다.
    std 헤더 include 를 막을 수 없어 형식으로 못 막는다. 시설 자신의 구현(잠금 원시 · 시계 · 환경 읽기 · 치명 보고 · 일부러 죽는 개발 기능)은
    `Scripts/lint/tables/CppStyle.json` 의 `_facilityOwner`(`경로|종류` → 까닭)에 둔다. 파일을 통째로 빼면 그 파일의 다른 금지까지 빠진다.
 24. Existing facilities 표의 "쓰지 않는 것" 열(`docs/agents/CppStyle.md`): `printf` · `stderr` · `stdout` 직접 쓰기 · `assert` · `rand` · `system` 과 프로세스 띄우기(`popen` · `CreateProcess` · `fork` · `exec*`) ·

@@ -47,8 +47,7 @@ namespace sw
     class SW_DEV_TOOLS_API DevFeatureRegistrySubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
-        SW_SUBSYSTEM_NAME( "DevFeatureRegistrySubsystem" );
+        SW_SUBSYSTEM_NAME( "DevFeatureRegistrySubsystem", MemoryTag::EngineMisc );
 
         DevFeatureRegistrySubsystem();
         ~DevFeatureRegistrySubsystem() override;

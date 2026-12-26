@@ -21,7 +21,7 @@ namespace sw
     class SW_API AssetTypeAutoRegister
     {
     public:
-        explicit AssetTypeAutoRegister( const AssetTypeDesc& def, SourceLocation site = SourceLocation::current() ) noexcept; // 정적 등록자 계약(`StaticAutoRegisterSite`)
+        explicit AssetTypeAutoRegister( const AssetTypeDesc& def, source_location site = source_location::current() ) noexcept; // 정적 등록자 계약(`StaticAutoRegisterSite`)
         AssetTypeAutoRegister( const AssetTypeAutoRegister& )            = delete;
         AssetTypeAutoRegister& operator=( const AssetTypeAutoRegister& ) = delete;
 

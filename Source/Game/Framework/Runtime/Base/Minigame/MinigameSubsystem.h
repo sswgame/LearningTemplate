@@ -67,7 +67,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 미니게임 스택은 키를 찍은 판 안에서 바뀌지 않는다
-        SW_SUBSYSTEM_NAME( "MinigameSubsystem" );
+        SW_SUBSYSTEM_NAME( "MinigameSubsystem", MemoryTag::Game );
 
         /** @brief 플레이어가 그만두고 나온 결과의 이름입니다(`requestQuit`). */
         static constexpr const utf8* kQuitResult = "quit";

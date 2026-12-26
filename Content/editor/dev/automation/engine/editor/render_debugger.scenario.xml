@@ -56,6 +56,14 @@
 	<EditorWaitStable/>
 	<Store watch="Editor.RenderDebuggerGraphPasses" as="framePasses"/>
 	<WaitUntil watch="Editor.RenderDebuggerGraphNodes" sameAs="framePasses" timeoutWall="10"/>
+	<!-- 보이는 메시 · 머티리얼, 머티리얼 변경 -->
+	<EditorWaitStable/>
+	<EditorClick mark="renderDebugger.tab.visible"/>
+	<WaitUntil watch="Editor.RenderDebuggerTab" is="VisibleScene" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.RenderDebuggerVisibleBatches" atLeast="2" timeoutWall="10"/> <!-- 메시 하나와 머티리얼 하나부터 -->
+	<EditorWaitStable/>
+	<EditorClick mark="renderDebugger.tab.materialChanges"/>
+	<WaitUntil watch="Editor.RenderDebuggerTab" is="MaterialChanges" timeoutFrames="60"/>
 	<!-- 3) 가림 · 스트리밍, 보기 모드 전환 -->
 	<EditorWaitStable/>
 	<EditorClick mark="renderDebugger.tab.occlusion"/>

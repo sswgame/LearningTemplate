@@ -21,7 +21,7 @@ namespace sw::editor
     class SceneViewSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "SceneViewSubsystem" );
+        SW_SUBSYSTEM_NAME( "SceneViewSubsystem", MemoryTag::Editor );
 
         SceneViewSubsystem();
         ~SceneViewSubsystem() override;

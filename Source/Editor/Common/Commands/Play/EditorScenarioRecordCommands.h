@@ -29,7 +29,7 @@ namespace sw::editor
     class EditorScenarioRecordSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorScenarioRecordSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorScenarioRecordSubsystem", MemoryTag::Editor );
 
         EditorScenarioRecordSubsystem();
         ~EditorScenarioRecordSubsystem() override;

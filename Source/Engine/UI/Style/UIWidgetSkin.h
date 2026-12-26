@@ -152,7 +152,7 @@ namespace sw
 
         // Subsystem
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "UIWidgetSkin" );
+        SW_SUBSYSTEM_NAME( "UIWidgetSkin", MemoryTag::UI );
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
         span<const utf8* const> getSubsystemDependencies() const override;

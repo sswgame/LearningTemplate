@@ -25,7 +25,7 @@ namespace sw::editor
     class ParkLayoutPreviewSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ParkLayoutPreviewSubsystem" );
+        SW_SUBSYSTEM_NAME( "ParkLayoutPreviewSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override
         {
             _model   = ParkLayoutViewModel{}; // 다음 `refresh` 가 다시 읽는다
