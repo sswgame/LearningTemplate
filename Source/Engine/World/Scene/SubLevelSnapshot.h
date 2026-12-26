@@ -39,7 +39,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         float3 _position{};
-        PROPERTY()
+        PROPERTY( Units = rad )
         float3 _rotation{};
 
         /** @brief 자리 · 회전이 모두 유한하면 true 입니다. 하위 레벨을 받는 길(`SceneSubLevelSubsystem::addSubLevel` · 세이브 읽기)이 이것으로 거른다. */

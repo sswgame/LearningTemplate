@@ -403,8 +403,9 @@ SW_TEST_CASE( ActionRogueRunTest, RoomsAreAssembledFromPieces )
 
     int32 ledgeFirstCount = 0;
     int32 foodACount      = 0;
-    for ( uint32 seed = 1; seed <= 16; ++seed )
+    for ( uint32 index = 1; index <= 16; ++index )
     {
+        const uint32                          seed = sw::DeterministicRandom32::deriveSeed( index, 0u ); // 판이 방 씨앗을 내는 길과 같다. 섞지 않은 작은 씨앗은 첫 난수가 늘 0 가까이다
         const sw::optional<sw::ActionRoomDef> room = catalog.makeRoom( kind, 0, seed );
         const sw::optional<sw::ActionRoomDef> same = catalog.makeRoom( kind, 0, seed );
         SW_REQUIRE_TRUE( room.has_value() && same.has_value() );

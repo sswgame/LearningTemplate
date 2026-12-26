@@ -17,6 +17,7 @@
     { "_field": "key", "_reason": "현지화 열쇠" },
     { "_field": "kind", "_reason": "적의 종류(검 · 창 · 방패) - 낱말 shield 가 항목 id 와 겹칠 뿐이다" },
     { "_field": "name", "_reason": "표시 이름 · 소켓 이름" },
+    { "_field": "next", "_reason": "적 패턴의 다음 상태 이름(AIPatternDef) - 낱말 ring 이 항목 id 와 겹칠 뿐이다" },
     { "_field": "socket", "_reason": "소켓 이름" },
     { "_field": "source", "_reason": "번역 원문" },
     { "_field": "spawnTags", "_reason": "스폰 태그 이름" },

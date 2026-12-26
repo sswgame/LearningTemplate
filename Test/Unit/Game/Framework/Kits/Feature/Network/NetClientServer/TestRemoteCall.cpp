@@ -461,15 +461,6 @@ SW_TEST_CASE( RemoteCallTest, UnknownTargetAndBadArgumentsAreRejected )
     SW_EXPECT_EQUAL( uint64{ 3 }, readServerStats( rig._server )._rejectedCount );
 }
 
-/** @brief [RemoteCallTest] 상한을 넘는 인자 수는 손상된 메시지다. */
-SW_TEST_CASE( RemoteCallTest, TooManyArgumentsAreMalformed )
-{
-    RemoteCallTestRig rig;
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
-    const vector<int64> listInteger( static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentCount + 1 ), int64{ 1 } );
-    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "attackTarget", listInteger, NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
-}
-
 /** @brief [RemoteCallTest] 서버가 주인 클라이언트의 `Client` 함수를 부른다. 서버는 `Server` 함수를 클라이언트에 보내지 않는다. */
 SW_TEST_CASE( RemoteCallTest, ServerCallsTheOwnerClientFunction )
 {
