@@ -24,7 +24,6 @@
 
 namespace sw
 {
-    class IClock;
     class MetricRegistry;
     class ServiceHealthRegistry;
 
@@ -45,8 +44,8 @@ namespace sw
     class SW_API OpsHTTPEndpoint final
     {
     public:
-        /** @param clock 요청 마감을 재는 시계입니다(엔진 시계). 빌려 쓴다. */
-        explicit OpsHTTPEndpoint( const IClock& clock );
+        /** @param clock 요청 마감을 재는 시계입니다(`HTTPServer` 와 같다). */
+        explicit OpsHTTPEndpoint( ClockReference clock );
         ~OpsHTTPEndpoint();
 
         OpsHTTPEndpoint( const OpsHTTPEndpoint& )            = delete;

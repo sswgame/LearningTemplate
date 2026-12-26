@@ -7,8 +7,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/WallClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/Module/IServerKitLocator.h"
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 #include "Engine/World/Character/Hit/CharacterHitResult.h"
@@ -106,7 +106,7 @@ namespace sw
                 IMatchBackfillSink* const pBackfill = findOptionalKit<IMatchBackfillSink>( game::findSubsystem<IServerKitLocator>() );
                 if ( pBackfill == nullptr )
                     return;
-                const MatchmakingServiceResult result = pBackfill->submitPlayerLeft( static_cast<AccountID>( accountID ), WallClock::nowUnixMilliseconds() );
+                const MatchmakingServiceResult result = pBackfill->submitPlayerLeft( static_cast<AccountID>( accountID ), DeterministicRunUtil::nowUnixMilliseconds() );
                 if ( result.isFailed() )
                     SW_LOG_WARNING_ID( "Shooter.BackfillPlayerLeftFailed", "[Shooter] backfill for the player who left %# was refused (error %#)", accountID, result._errorCode );
             }
@@ -456,12 +456,12 @@ namespace sw
         state._listSeat.insert( state._listSeat.end(), listWaiting.begin(), listWaiting.end() );
         if ( state._listSeat.empty() )
         {
-            pStore->remove( WallClock::nowUnixMilliseconds() ); // 남은 사람도 돌아올 사람도 없다 — 경기가 끝났다
+            pStore->remove( DeterministicRunUtil::nowUnixMilliseconds() ); // 남은 사람도 돌아올 사람도 없다 — 경기가 끝났다
             return;
         }
         vector<uint8> bytes;
         state.encode( bytes );
-        pStore->save( bytes, WallClock::nowUnixMilliseconds() );
+        pStore->save( bytes, DeterministicRunUtil::nowUnixMilliseconds() );
     }
 
     void ShooterNetPawnComponent::saveMatchBeforeWithdraw()
@@ -1091,7 +1091,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Shooter.MatchScoreNoLeaderboard", "[Shooter] the match score %# for the board '%#' is lost - the server config lists no leaderboard kit", *score, pActive->_matchBoard.c_str() );
             return;
         }
-        const UnixMilliseconds now = WallClock::nowUnixMilliseconds();
+        const UnixMilliseconds now = DeterministicRunUtil::nowUnixMilliseconds();
         // 보드는 한 판의 가장 좋은 점수, 같은 이름의 통계는 모든 판의 합이다 — 업적과 채널 입장 조건(`_requiredStat`)이 통계를 읽는다.
         if ( *score > 0 && pSender->addStat( pActive->_matchBoard, static_cast<AccountID>( accountID ), *score, NetIdempotencyKey::create(), now ) != LeaderboardResult::Ok )
             SW_LOG_ERROR_ID( "Shooter.MatchStatRefused", "[Shooter] 계정 %# 의 누적 통계 '%#' 를 키트가 받지 않았다", accountID, pActive->_matchBoard.c_str() );

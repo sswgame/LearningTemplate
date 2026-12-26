@@ -4,8 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/WallClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -396,7 +396,7 @@ namespace sw
 
     void MonsterHuntGameModeComponent::advanceFatigueDay()
     {
-        const int64 unixSeconds = WallClock::nowUnixMilliseconds().count() / MonsterHuntGameModeComponentInternal::kMillisecondsPerSecond;
+        const int64 unixSeconds = DeterministicRunUtil::nowUnixMilliseconds().count() / MonsterHuntGameModeComponentInternal::kMillisecondsPerSecond;
         _progress._fatigue.advanceDay( _fatigueRules, PeriodicProgress::computeDay( unixSeconds, _fatigueRules._resetHour ) );
     }
 

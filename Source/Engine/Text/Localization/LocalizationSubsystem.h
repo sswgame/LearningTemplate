@@ -11,6 +11,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/map.h"
 #include "Core/Container/set.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -173,7 +174,8 @@ namespace sw
 
         /**
          * @brief 게임 프로젝트를 로드하고(앞의 게임 프로젝트는 언로드합니다) 활성 언어와 폴백 언어를 정합니다. 순서는 명령줄 `-lang`, @p defaultLanguage, 폴백, 아무 언어입니다.
-         * @return 프로젝트를 로드했으면 true 입니다.
+         *        그 프로젝트가 이미 올라 있고 파일이 그대로면 다시 읽지 않습니다(게임 다시 시작).
+         * @return 프로젝트가 올라 있으면 true 입니다.
          * @details 언어 기본값은 코드에 두지 않는다 — 게임은 `GameSettings` 의 기본 · 폴백 언어를 넘긴다.
          */
         [[nodiscard]] bool initialize( const AssetID& assetID, string_view defaultLanguage, string_view fallbackLanguage );
@@ -260,6 +262,7 @@ namespace sw
             vector<TranslationTable>             _listTranslation;
             LocalizationScope                    _scope{ LocalizationScope::Game };
             vector<string>                       _listCookedCulture; ///< 쿠킹본으로 올렸으면 쿠킹된 문화권(`collectCookedCultures`), 소스로 올렸으면 비었다
+            uint64                               _contentHash{ 0 };  ///< 읽은 파일들(`_listFilePath`)의 글 해시입니다. 다시 올릴 때 같으면 해석하지 않는다(`isGameProjectUnchanged`)
             map<string, LocalizationBinaryTable> _mapCookedTable;    ///< 쿠킹본으로 올린 프로젝트의 읽은 이진 표 — 조회 사슬에 든 문화권만
         };
 
@@ -276,6 +279,10 @@ namespace sw
         [[nodiscard]] static bool readCookedProject( const AssetID& assetID, MountedProject& outProject );
         /** @brief `mountProject` 의 본문입니다. @p source 가 무엇을 읽을지 정한다(테스트가 쿠킹본 길을 고른다). */
         [[nodiscard]] FUNCTION( DevOnly ) bool mountProjectFrom( const AssetID& assetID, LocalizationScope scope, ContentSource source );
+        /** @brief 읽은 프로젝트들을 한 번에 올립니다 — 키 충돌 검사 · 실행 표 다시 짓기 · 알림이 묶음에 한 번이다. 충돌이 있으면 오류를 남기고 하나도 올리지 않는다. */
+        [[nodiscard]] bool mountReadProjects( vector<MountedProject>&& listIncoming );
+        /** @brief 게임 범위에 @p assetID 의 프로젝트 하나만 올라 있고 그 파일들의 글이 올릴 때와 같은지입니다. */
+        [[nodiscard]] bool isGameProjectUnchanged( const AssetID& assetID ) const;
         /**
          * @brief 쿠킹본으로 올린 프로젝트의 이진 표를 지금 조회 사슬에 맞춥니다 — 사슬에 든 것은 읽고 빠진 것은 내린 뒤 실행 테이블을 다시 채운다.
          * @details 읽기는 잠금 밖에서 한다(잠금은 잎 잠금). 사슬을 바꾼 함수가 알림 전에 부른다. 읽지 못한 표는 오류를 남기고 사슬의 다음 문화권으로 넘어간다.
@@ -284,9 +291,9 @@ namespace sw
         /**
          * @brief 올린 프로젝트 · 낱개 표에 들어올 것을 더한 키 전체에서 "같은 64 비트 해시, 다른 키" 를 찾습니다(`_mutex` 를 잡은 상태에서 부릅니다).
          * @details 실행 표는 해시로만 열려 충돌하면 나중 것이 조용히 이긴다. 그래서 들이기 전에 검사하고 지면 들이지 않는다.
-         *          @p pIncomingProject 와 이름 · 경로가 같은 올린 프로젝트는 건너뛴다(그것을 바꿔 넣는 중이다). 쿠킹된 이진 표는 키 글이 없어 쿠킹 때 검사한다.
+         *          @p listIncoming 과 이름 · 경로가 같은 올린 프로젝트는 건너뛴다(그것을 바꿔 넣는 중이다). 쿠킹된 이진 표는 키 글이 없어 쿠킹 때 검사한다.
          */
-        [[nodiscard]] expected<void> validateKeyHashesLocked( const MountedProject* pIncomingProject, const TranslationTable* pIncomingLoose ) const SW_REQUIRES_LOCK( _mutex );
+        [[nodiscard]] expected<void> validateKeyHashesLocked( span<const MountedProject> listIncoming, const TranslationTable* pIncomingLoose ) const SW_REQUIRES_LOCK( _mutex );
         /** @brief @p incoming 의 항목을 그 언어의 낱개 테이블에 덮고 표를 다시 짓습니다. 키 해시가 다른 키와 겹치면 오류를 남기고 false 이며 아무것도 바꾸지 않습니다. */
         [[nodiscard]] bool mergeLooseTable( string_view languageCode, const TranslationTable& incoming );
         /** @brief 읽은 문화권 테이블을 들이고 실행 테이블 · 조회 순서를 다시 만듭니다(`_mutex` 밖에서 부릅니다). */

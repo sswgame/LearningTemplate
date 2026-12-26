@@ -8,6 +8,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/IClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/RESPCacheStore.h"
@@ -70,7 +71,7 @@ namespace sw
     /**
      * @class CacheStoreSubsystem
      * @brief 캐시 키트의 캐시 드라이버입니다 — 이 키트의 모듈 서브시스템(`SW_MODULE_SUBSYSTEM( Engine, … )`)이고 `ICacheStoreDriver` 로 공개된다.
-     * @details "memory" 캐시의 데이터(같은 프로세스의 저장소끼리 나눠 쓴다)와 그 시계를 값으로 든다. 저장소는 이 데이터를
+     * @details "memory" 캐시의 데이터(같은 프로세스의 저장소끼리 나눠 쓴다)를 값으로 든다. 만료는 엔진 시계로 잰다. 저장소는 이 데이터를
      *          주소로 들므로 키트가 내려가기(자식 범위가 걷히기) 전에 소멸해야 한다(서버 조립이 그렇게 한다 — 저장소 코드도 이 키트에 있다).
      *          `ICacheStoreDriver` 는 상속하지 않는다 — 서브시스템이 가진 어댑터 멤버가 구현하고, 등록이 그 멤버를 공개한다(`getPublishedProvider`).
      */
@@ -80,8 +81,7 @@ namespace sw
         SW_SUBSYSTEM_NAME( "RespCacheStoreDriver", MemoryTag::Game );
 
         CacheStoreSubsystem()
-            : _memoryClock{}
-            , _memoryDatabase{ _memoryClock }
+            : _memoryDatabase{ DeterministicRunUtil::getRunClock() }
             , _driver{ _memoryDatabase }
         {
         }
@@ -108,9 +108,8 @@ namespace sw
             MemoryCacheDatabase& _memoryDatabase;
         };
 
-        SystemMonotonicClock _memoryClock;    ///< "memory" 캐시의 시계 — 데이터보다 먼저 만들어지고 나중에 사라진다(선언 순서)
-        MemoryCacheDatabase  _memoryDatabase; ///< "memory" 캐시의 데이터 — 같은 프로세스의 저장소끼리 나눠 쓴다
-        Driver               _driver;         ///< `ICacheStoreDriver` 로 공개되는 부분
+        MemoryCacheDatabase _memoryDatabase; ///< "memory" 캐시의 데이터 — 같은 프로세스의 저장소끼리 나눠 쓴다
+        Driver              _driver;         ///< `ICacheStoreDriver` 로 공개되는 부분
     };
 
     SW_MODULE_SUBSYSTEM( Engine, CacheStoreSubsystem, ICacheStoreDriver );

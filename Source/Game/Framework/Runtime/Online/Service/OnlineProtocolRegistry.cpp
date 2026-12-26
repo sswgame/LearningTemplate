@@ -15,7 +15,7 @@ namespace sw
     SW_DEFINE_REGISTRATION_LIST( OnlineProtocolEntry::getEntries, OnlineProtocolEntry::EntryList, "Online protocol", RegistrationOrder::ByOrderThenName )
 
     OnlineProtocolEntry::OnlineProtocolEntry( const utf8* pName, uint16 methodRange, SchemaHashFunction pComputeMethodHash, SchemaHashFunction pComputeMessageHash,
-                                              SourceLocation site )
+                                              source_location site )
         : _pName{ pName }
         , _pComputeMethodHash{ pComputeMethodHash }
         , _pComputeMessageHash{ pComputeMessageHash }

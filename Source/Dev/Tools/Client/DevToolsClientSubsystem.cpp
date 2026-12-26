@@ -338,14 +338,14 @@ namespace sw
              * @brief 단언을 사용자에게 묻습니다(대화형 에디터 실행의 단언 대화상자, 언리얼의 ensure 대화상자에 해당한다). 디버거가 붙어 있으면 묻지 않고 멈춥니다. 개발자가 그 위치를 직접 보려는 것이기 때문입니다.
              * @details 단언 한 번에 저장하지 않은 편집을 잃지 않게 사람이 지켜보는 실행에서만 건다. 무인 실행(`CommandLine::isAutomatedRun`)과 테스트는 기존처럼 멈춘다.
              */
-            static internal::AssertAction showAssertDialog( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line )
+            static internal::AssertAction showAssertDialog( const utf8* pExpression, const utf8* pMessage, source_location location )
             {
                 if ( IsDebuggerPresent() != FALSE )
                     return internal::AssertAction::Break;
                 StringBuilder<constant::buffer::kMax8192> text;
                 text.appendFormat( "Assertion failed: %#\n%#\n\n%#(%#)\n\n"
                                    "Continue  - ignore this time\nTry Again - break into the debugger (or write a crash report)\nCancel    - ignore this assert for the rest of the run",
-                                   pExpression, pMessage != nullptr ? pMessage : "", pFile, line );
+                                   pExpression, pMessage != nullptr ? pMessage : "", location.file_name(), location.line() );
                 const wstring wideText = StringUtil::utf8ToUTF16( text.c_str() );
                 const int32   result   = MessageBoxW( nullptr, wideText.c_str(), L"SW Engine - Assertion", MB_CANCELTRYCONTINUE | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND );
                 switch ( result )

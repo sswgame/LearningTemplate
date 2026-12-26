@@ -6,8 +6,8 @@
 #include "Core/Math/AABB2D.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/WallClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -30,7 +30,7 @@ namespace sw
             static constexpr const utf8*     kFieldGoldClaim        = "jrpg_field_gold"; ///< 필드 커맨드 돈의 받기 이름
             static constexpr int64           kMillisecondsPerSecond = 1000;
 
-            static int64 computeUnixSeconds() { return WallClock::nowUnixMilliseconds().count() / kMillisecondsPerSecond; }
+            static int64 computeUnixSeconds() { return DeterministicRunUtil::nowUnixMilliseconds().count() / kMillisecondsPerSecond; }
         };
     } // namespace
 

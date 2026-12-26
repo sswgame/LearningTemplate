@@ -38,7 +38,6 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
-#include "Core/Time/WallClock.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystemHost.h"
@@ -566,7 +565,7 @@ namespace sw
             const ShutdownCause cause = ShutdownSignal::getRequestedCause();
             if ( cause != ShutdownCause::None || _launch.getEngine().isQuitRequested() )
             {
-                const MonotonicNanoseconds now = MonotonicClock::now();
+                const MonotonicNanoseconds now = DeterministicRunUtil::getRunClock().now(); // 드레인 기한은 게임이 끝나기를 기다린다 — 틱과 같은 시계로 잰다
                 if ( _drain.isActive() == false )
                     beginDrain( ScopedMemoryTag{ MemoryTag::EngineMisc }, cause, now ); // 처음 본 순간 /readyz 를 503 으로 바꾸고 기한을 정한다
                 if ( _drain.isFinished( now, countDrainBlockers() ) )
@@ -579,7 +578,7 @@ namespace sw
 
             // 서버 서비스는 게임 틱과 따로 돈다. 일시정지(Dev `pause`) 중에도 로그인이나 채팅 요청은 처리한다. 모듈 리로드 뒤 다시 세우는 것도 이 갱신이 한다.
             if ( _pServerService != nullptr )
-                _pServerService->update( ScopedMemoryTag{ MemoryTag::Game }, WallClock::nowUnixMilliseconds() );
+                _pServerService->update( ScopedMemoryTag{ MemoryTag::Game }, DeterministicRunUtil::nowUnixMilliseconds() );
             _observability.updateEverySecond( ScopedMemoryTag{ MemoryTag::EngineMisc }, MonotonicClock::now(), getServiceConnectionCount() );
 
             if ( _pDebugControl != nullptr && _pDebugControl->isHoldingTick() )

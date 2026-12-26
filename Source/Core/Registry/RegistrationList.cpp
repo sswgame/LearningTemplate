@@ -52,12 +52,12 @@ namespace sw
         thread_local const StaticAutoRegisterSite* t_pActiveAutoRegister{ nullptr };
 
         /** @brief `파일(줄)` 글입니다. 모르는 자리는 `(unknown site)` 입니다. */
-        string describeRegistrationSite( const optional<SourceLocation>& site )
+        string describeRegistrationSite( const optional<source_location>& site )
         {
-            if ( site.has_value() == false || site->_pFile == nullptr )
+            if ( site.has_value() == false || site->line() == 0 )
                 return "(unknown site)";
             StringBuilder<constant::buffer::kMax512> siteBuilder;
-            siteBuilder.appendFormat( "%#(%#)", site->_pFile, site->_line );
+            siteBuilder.appendFormat( "%#(%#)", site->file_name(), site->line() );
             return siteBuilder.toString();
         }
 
@@ -74,7 +74,7 @@ namespace sw
         }
 
         /** @brief 겹친 이름 하나를 두 자리와 함께 알립니다. @p bStatic 이면 정적 등록 거절로 센다(시작 단계가 로드 오류로 멈춘다). */
-        void reportDuplicateName( const utf8* pWhat, string_view name, const optional<SourceLocation>& existing, const optional<SourceLocation>& rejected, bool bStatic )
+        void reportDuplicateName( const utf8* pWhat, string_view name, const optional<source_location>& existing, const optional<source_location>& rejected, bool bStatic )
         {
             StringBuilder<constant::buffer::kMax1024> line;
             line.appendFormat( "%# '%#' is registered twice - first at %#, again at %# (keeping the first)", pWhat, name, describeRegistrationSite( existing ),
@@ -85,12 +85,12 @@ namespace sw
         }
     } // namespace
 
-    StaticAutoRegisterSite::StaticAutoRegisterSite( const void* pItem, SourceLocation site ) noexcept
+    StaticAutoRegisterSite::StaticAutoRegisterSite( const void* pItem, source_location site ) noexcept
         : StaticAutoRegisterSite{ pItem, site, ScopedModuleLibraryLoad::isActive() ? ModuleObjectAttachTiming::Deferred : ModuleObjectAttachTiming::Immediate }
     {
     }
 
-    StaticAutoRegisterSite::StaticAutoRegisterSite( const void* pItem, SourceLocation site, ModuleObjectAttachTiming attachTiming ) noexcept
+    StaticAutoRegisterSite::StaticAutoRegisterSite( const void* pItem, source_location site, ModuleObjectAttachTiming attachTiming ) noexcept
         : ModuleObjectAutoRegister{ attachTiming }
         , _pItem{ pItem }
         , _site{ site }
@@ -118,14 +118,14 @@ namespace sw
         t_pActiveAutoRegister = pPrevious;
     }
 
-    optional<SourceLocation> StaticAutoRegisterSite::findActiveRegistrationSite()
+    optional<source_location> StaticAutoRegisterSite::findActiveRegistrationSite()
     {
         if ( t_pActiveAutoRegister == nullptr )
             return nullopt;
         return t_pActiveAutoRegister->_site;
     }
 
-    optional<SourceLocation> StaticAutoRegisterSite::findSiteOf( const void* pItem )
+    optional<source_location> StaticAutoRegisterSite::findSiteOf( const void* pItem )
     {
         if ( pItem == nullptr )
             return nullopt;
@@ -176,7 +176,7 @@ namespace sw
             case RegistrationResult::DuplicateName:
             {
                 // 정적 등록자가 올리는 중이면 시작 때의 겹침이다 — 두 자리를 찍고 센다. 실행 중 손으로 부른 등록(테스트가 일부러 겹치는 것)은 세지 않는다.
-                const optional<SourceLocation> rejected = StaticAutoRegisterSite::findActiveRegistrationSite();
+                const optional<source_location> rejected = StaticAutoRegisterSite::findActiveRegistrationSite();
                 reportDuplicateName( pWhat, name, StaticAutoRegisterSite::findSiteOf( pExistingItem ), rejected, rejected.has_value() );
                 if ( policy == DuplicateNamePolicy::Fatal )
                     reportFatalError( "%# '%#' is registered twice (see the Registration.DuplicateName line) - this table does not run with one of them dropped", pWhat, name );

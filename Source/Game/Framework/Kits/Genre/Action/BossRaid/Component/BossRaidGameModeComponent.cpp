@@ -6,8 +6,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Time/WallClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -281,7 +281,7 @@ namespace sw
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats != nullptr && pStats->readProgress( Internal::kProgressFile, _progress ) == false )
             SW_LOG_ERROR_ID( "BossRaid.ProgressRefused", "[BossRaid] 저장한 진행 '%#' 을 읽지 못해 처음부터 시작한다", Internal::kProgressFile );
-        _progress.advanceTo( *_pCatalog, WallClock::nowUnixMilliseconds().count() / Internal::kMillisecondsPerSecond );
+        _progress.advanceTo( *_pCatalog, DeterministicRunUtil::nowUnixMilliseconds().count() / Internal::kMillisecondsPerSecond );
     }
 
     void BossRaidGameModeComponent::saveProgress() const
@@ -297,7 +297,7 @@ namespace sw
         if ( hasRun() == false )
             return;
         _progress.reset( *_pCatalog );
-        _progress.advanceTo( *_pCatalog, WallClock::nowUnixMilliseconds().count() / BossRaidGameModeComponentInternal::kMillisecondsPerSecond );
+        _progress.advanceTo( *_pCatalog, DeterministicRunUtil::nowUnixMilliseconds().count() / BossRaidGameModeComponentInternal::kMillisecondsPerSecond );
         saveProgress();
     }
 

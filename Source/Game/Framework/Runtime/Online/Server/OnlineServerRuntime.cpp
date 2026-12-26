@@ -9,8 +9,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
-#include "Core/Time/WallClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Net/Server/IServerService.h"
 #include "Engine/Net/Server/ServiceHealthRegistry.h"
 #include "Engine/System/Config/Server/ServerSecret.h"
@@ -220,13 +220,14 @@ namespace sw
     {
         MemoryServiceDatabase _memoryDatabase{};
 
-        const IClock&                     _clock;                         ///< 설정이 준 단조 시계(메모리 캐시 · 키트의 HTTP 시한)
+        const IClock&                     _clock;                         ///< 설정이 준 단조 시계(메모리 캐시의 만료)
+        SystemMonotonicClock              _networkClock{};                ///< 키트의 외부 HTTP 시한을 재는 시계. 바깥 서버의 답은 벽시계로 온다
         MetricRegistry&                   _metricRegistry;                ///< 설정이 준 지표 레지스트리(키트 문맥과 버스 읽기 기록이 나눠 쓴다)
         ServerBusReadLog                  _busReadLog{ _metricRegistry }; ///< 버스 읽기 거절 지표다. 키트에 가는 앞과 호스트의 앞이 함께 받는다
         unique_ptr<MemoryCacheDatabase>   _memoryCacheDatabase{};         ///< 캐시 드라이버가 메모리일 때만 있다
         OnlineServerConfig                _config{};
         SubsystemCollection               _kitScope{}; ///< 기반 노드와 키트 노드를 소유하고, 키트가 내놓은 인터페이스를 타입으로 찾게 한다
-        OnlineServerKitContext            _context{ _kitScope, _clock, _metricRegistry };
+        OnlineServerKitContext            _context{ _kitScope, _networkClock, _metricRegistry };
         unique_ptr<ServiceStore>          _store{};
         unique_ptr<ICacheStore>           _cache{};
         unique_ptr<IStreamTransport>      _ownedTransport{};
@@ -782,7 +783,7 @@ namespace sw
         {
             pKit->beginShutdown( notification );
         }
-        _parts->_nextDrainReportMs = WallClock::nowUnixMilliseconds() + OnlineServerRuntimeInternal::kDrainReport;
+        _parts->_nextDrainReportMs = DeterministicRunUtil::nowUnixMilliseconds() + OnlineServerRuntimeInternal::kDrainReport;
     }
 
     void OnlineServerRuntime::collectKitNames( vector<string>& outListName ) const

@@ -184,7 +184,7 @@ def find_external_store_problems(database: Path, command_counts: Mapping[str, in
 def _run_login_to_leaderboard(argument: argparse.Namespace, item: CtestItem, out_name: str, cache_server: RESPCacheServer | None) -> int:
     """로그인 → 우편 → 매칭 → 서버 점수 → 순위표. @p cache_server 를 주면 서버 설정의 저장소를 새 SQLite 파일로, 캐시를 그 서버로 바꾼다."""
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, out_name, clean=cache_server is not None, budget_seconds=item.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("online-service-session", argument.preset, out_name, clean=cache_server is not None, budget_seconds=item.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -193,7 +193,7 @@ def _run_login_to_leaderboard(argument: argparse.Namespace, item: CtestItem, out
         if cache_server is not None:
             store_field = ScriptMember.ServerStoreEntry
             store = {store_field._driver: "sqlite", store_field._connection: database.as_posix()}
-            cache = cache_server.make_config_entry("online")
+            cache = cache_server.make_config_entry("online", group.clock)
         started = _start_server(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", MATCH_MINIGAME), store=store, cache=cache)
         if started is None:
             return int(ExitCode.FAILURE)
@@ -216,7 +216,7 @@ def _run_login_to_leaderboard(argument: argparse.Namespace, item: CtestItem, out
 
 def _run_people(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/people", budget_seconds=_PEOPLE_ITEM.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/people", budget_seconds=_PEOPLE_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -245,7 +245,7 @@ def _run_people(argument: argparse.Namespace) -> int:
 
 def _run_lobby(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/lobby", budget_seconds=_LOBBY_ITEM.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/lobby", budget_seconds=_LOBBY_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -273,7 +273,7 @@ def _run_lobby(argument: argparse.Namespace) -> int:
 
 def _run_appeal(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/appeal", budget_seconds=_APPEAL_ITEM.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/appeal", budget_seconds=_APPEAL_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -297,7 +297,7 @@ def _run_appeal(argument: argparse.Namespace) -> int:
 
 def _run_room(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/room", budget_seconds=_ROOM_ITEM.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/room", budget_seconds=_ROOM_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -316,7 +316,7 @@ def _run_room(argument: argparse.Namespace) -> int:
 
 
 def _run_channels(argument: argparse.Namespace) -> int:
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/channels", budget_seconds=_CHANNEL_ITEM.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/channels", budget_seconds=_CHANNEL_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -332,7 +332,7 @@ def _run_channels(argument: argparse.Namespace) -> int:
 
 def _run_channel_kick(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/channelkick", budget_seconds=_CHANNEL_KICK_ITEM.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/channelkick", budget_seconds=_CHANNEL_KICK_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -397,7 +397,7 @@ def _run_raid_coop(argument: argparse.Namespace) -> int:
 def _run_raid_pair(argument: argparse.Namespace, item: CtestItem, scenarios: tuple[str, ...], server_arguments: tuple[str, ...],
                    relay: Callable[[ChildProcess, list[ChildProcess]], list[str]], ok_message: str) -> int:
     """전용 레이드 서버 하나와 두 클라이언트를 돌린다. @p relay 가 프로세스 사이의 사건을 잇고 문제를 돌려준다."""
-    with MultiProcessSession("online-service-session", argument.preset, f"OnlineLocalRun/{argument.mode}", budget_seconds=item.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("online-service-session", argument.preset, f"OnlineLocalRun/{argument.mode}", budget_seconds=item.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -416,7 +416,7 @@ def _run_raid_pair(argument: argparse.Namespace, item: CtestItem, scenarios: tup
 
 def _run_stranger_road(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/stranger_road", budget_seconds=_STRANGER_ITEM.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/stranger_road", budget_seconds=_STRANGER_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -434,7 +434,7 @@ def _run_stranger_road(argument: argparse.Namespace) -> int:
 
 def _run_world_boss(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/world_boss", budget_seconds=_WORLD_BOSS_ITEM.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/world_boss", budget_seconds=_WORLD_BOSS_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -459,7 +459,7 @@ def _run_two(argument: argparse.Namespace, item: CtestItem, drive: Callable[[Chi
     """시드 계정 둘의 클라이언트를 서버 하나에 붙여 @p item 의 시나리오 둘을 돌린다. @p drive(서버, 첫째, 둘째)는 서로 볼 수 없는 자리를 로그로 잇고 문제(없으면 빈 글)를 돌려준다. @p second_after_log 를 주면 첫째가 그 로그를 남긴 뒤에 둘째를 띄운다. @p server_config 를 주면 인자의 설정 대신 그것을 쓴다. @p edit_kits 는 키트 설정 사본을 고친다."""
     problems: list[str] = []
     mode = item.arguments[1]
-    with MultiProcessSession("online-service-session", argument.preset, f"OnlineLocalRun/{mode}", budget_seconds=item.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("online-service-session", argument.preset, f"OnlineLocalRun/{mode}", budget_seconds=item.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -539,7 +539,7 @@ def _run_duplicate_login(argument: argparse.Namespace) -> int:
 
 def _run_resume(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/resume", budget_seconds=_RESUME_ITEM.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/resume", budget_seconds=_RESUME_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -570,7 +570,7 @@ def _run_channel_queue(argument: argparse.Namespace) -> int:
 
 def _run_maintenance(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/maintenance", budget_seconds=_MAINTENANCE_ITEM.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/maintenance", budget_seconds=_MAINTENANCE_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -607,7 +607,7 @@ def _run_server_exit(argument: argparse.Namespace) -> int:
     problems: list[str] = []
     field = ScriptMember.ServerConfig
     admin_port, token = free_port(socket.SOCK_STREAM), secrets.token_hex(16)   # 토큰은 이 실행의 환경 변수에만 있다
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/drain", budget_seconds=_SERVER_EXIT_ITEM.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/drain", budget_seconds=_SERVER_EXIT_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -644,7 +644,7 @@ def _run_admin_live(argument: argparse.Namespace) -> int:
                                                                    for name, account_id in ((_ADMIN_ACCOUNT, _ADMIN_ACCOUNT_ID), (_ADMIN_TARGET_ACCOUNT, _ADMIN_TARGET_ID)))
         kits["admin"][admin_field._listSeedAdmin] = [{admin_seed_field._accountID: _ADMIN_ACCOUNT_ID, admin_seed_field._role: "Super"}]
 
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/admin_live", budget_seconds=_ADMIN_ITEM.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/admin_live", budget_seconds=_ADMIN_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
