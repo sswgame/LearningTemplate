@@ -2,7 +2,7 @@ if (VCPKG_TARGET_IS_EMSCRIPTEN)
     vcpkg_download_distfile(ARCHIVE
         URLS "https://github.com/google/dawn/releases/download/v${VERSION}/emdawnwebgpu_pkg-v${VERSION}.zip"
         FILENAME "emdawnwebgpu_pkg-v${VERSION}.zip"
-        SHA512 42c45eb00f41dab6a40cc97214e150c6bde6664d8a8c0a475f81a2ae82c4aa05d18db92363317e0be9e48d1a07e3d275ecfbc6c0e7779ddf68979dcfa0109955
+        SHA512 4c704b04bc6b9897709f797d0f39cc32ee767ed26ad7a78a4a9c986c706fac5cb402024d137f8a2dc0feea0f2b5f73bb073acfe001e22c2257384359071b6a77
     )
     vcpkg_extract_source_archive(
         SOURCE_PATH
@@ -36,7 +36,7 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO google/dawn
     REF "v${VERSION}"
-    SHA512 4010c8f08227006fd64682538cd345a6c2939373a6ea91ae48acedea3355e80ca64c18125ea5ce0a0972f8f64a63f1e2095c60dab17439b6e802432888f94d3f
+    SHA512 5c1f816ceefd627a87839d09b118a4df083026a07f4d1131554328d311ed637ad8356a5f6b65959f271c1a96370d482256ff238557f962034bc6a97cfe50613d
     HEAD_REF master
     PATCHES
         # DAWN_BUILD_MONOLITHIC_LIBRARY SHARED/STATIC requires BUILD_SHARED_LIBS=OFF
