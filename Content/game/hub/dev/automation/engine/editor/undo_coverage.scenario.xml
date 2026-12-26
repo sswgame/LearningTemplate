@@ -22,13 +22,13 @@
 	<Scratch from="dev/editor/automation/engine/editor/audio_graph" as="scratch/undocoverageaudiograph"/>
 	<Scratch from="dev/editor/automation/gameplay/shared_conditions" as="scratch/undocoveragebehaviortree"/>
 	<Scratch from="game/audio/hub" as="scratch/undocoverageaudioevents"/>
-	<Scratch from="engine/input" as="scratch/undocoverageinputmap"/>
+	<Scratch from="engine/input/actions" as="scratch/undocoverageinputmap"/>
 	<Scratch from="engine/environment" as="scratch/undocoveragedatatable"/>
 	<Scratch from="engine/physics" as="scratch/undocoveragephysics"/>
 	<Scratch from="dev/engine/physics/samples" as="scratch/undocoveragephysicsasset"/>
 	<Scratch from="dev/editor/automation/engine/editor/tileset_edit" as="scratch/tilesetedit"/>
 	<Scratch from="dev/engine/materials/matgraph" as="scratch/materials/undocoveragematgraph"/>
-	<Scratch from="common/rigs" as="scratch/undocoverageretarget"/>
+	<Scratch from="common/rigs/kaykit/knight" as="scratch/undocoverageretarget"/>
 	<Scratch from="dev/editor/automation/engine/editor/vfx_auto_reload" as="scratch/undocoveragevfx"/>
 	<Scratch from="dev/editor/automation/engine/editor/leaderboard_edit" as="scratch/undocoverageleaderboardeditor"/>
 	<Scratch from="dev/editor/automation/engine/editor/match_rule_edit" as="scratch/undocoveragematchruleeditor"/>

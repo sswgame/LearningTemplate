@@ -70,10 +70,12 @@ namespace sw
                     const AssetGUID copy = AssetGUID::fromName( *guid, folder._scratchID );
                     outMapGUID.insert_or_assign( *guid, copy );
                     // 원본이면 그 `.meta` 의 산출물 표 줄도 — 사본 `.meta` 를 다시 쓰는 표에 든다(산출물 사본은 디스크에서 이 줄을 읽는다).
-                    string     metaText;
-                    AssetMeta  meta;
-                    const bool bSourceMetaRead = rules.classify( sourceID ) == AssetIdentityKind::Source && FileUtil::readTextFile( AssetMeta::makePath( sourceFile ), metaText ).has_value() &&
-                                                 meta.parseXML( metaText, AssetMeta::makePath( sourceID ) ).has_value();
+                    // 임포트 산출물은 제 `.meta` 가 없다(정체성은 원본의 `.meta` 에 있다).
+                    string             metaText;
+                    AssetMeta          meta;
+                    const AbsolutePath metaPath        = AssetMeta::makePath( sourceFile );
+                    const bool         bSourceMetaRead = rules.classify( sourceID ) == AssetIdentityKind::Source && FileUtil::isRegularFile( metaPath ) &&
+                                                         FileUtil::readTextFile( metaPath, metaText ).has_value() && meta.parseXML( metaText, AssetMeta::makePath( sourceID ) ).has_value();
                     if ( bSourceMetaRead )
                     {
                         for ( const AssetImportOutput& output : meta._listOutput )

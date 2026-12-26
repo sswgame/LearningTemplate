@@ -49,7 +49,8 @@ namespace sw::editor
 
     span<const utf8* const> EditorWorkspaceSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { EditorSelectionSubsystem::kSubsystemName };
+        // 플레이 세션 — 초기화가 이어받는 씬 로드 요청은 정지 중일 때만 편집 씬의 기준이다(`onSceneLoadRequested`). 리로드 너머로 이어진 플레이면 그쪽이 먼저 서 있어야 안다.
+        static constexpr const utf8* kArrDependency[] = { EditorSelectionSubsystem::kSubsystemName, EditorPlaySessionSubsystem::kSubsystemName };
         return kArrDependency;
     }
 

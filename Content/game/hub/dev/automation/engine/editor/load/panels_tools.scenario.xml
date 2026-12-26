@@ -149,7 +149,7 @@
 	<!-- themepark.layout -->
 	<DevCommand line="panel.focus themepark.layout"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Editor.ParkLayoutRideCount" equals="6" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.ParkLayoutRideCount" equals="8" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<AdvanceSimulation frames="30" render="true"/>
 	<DevCommand line="panel.close themepark.layout"/>
