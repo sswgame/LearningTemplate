@@ -207,7 +207,7 @@
 				<_listComponent>
 					<!-- 허브 규칙(서버 권위) — 짐승 100000 · 100001 은 나는 자리 곁(사거리 3 m 안), 버섯 100002 는 채집 거리 2 m 안, 나머지는 걸어가야 닿는다.
 					     단계표: 레벨 2 는 경험 100(짐승 둘), 3 은 250, 4 는 450, 5 는 700.
-					     경계 · 속도: 평원 바닥은 ±80 이고 보안관이 X 70 에 있어 경계는 76, 걷는 몸은 3.5 m/s(한도 6), 말은 질주 10 m/s(한도 12)다. -->
+					     경계 · 속도: 평원 바닥은 ±80 이고 북쪽은 입구 바닥(PortalGround)이 Z 100 까지 잇는다. 아홉째 줄 입구(Z 88)에 닿아야 해 경계는 92, 걷는 몸은 3.5 m/s(한도 6), 말은 질주 10 m/s(한도 12)다. -->
 					<HubSimulationComponent _localID="18207458685461171959" _componentName="HubSimulationComponent"
 					                   _bActive="true">
 						<_rules _attackRange="3"
@@ -225,7 +225,7 @@
 						        _rideSpeed="12"
 						        _remoteCallBurstCount="20"
 						        _remoteCallRefill="50"
-						        _worldHalfExtent="76"
+						        _worldHalfExtent="92"
 						        _partyMaxSize="4"
 						        _partyShareRange="30"
 						        _autosave="30"
@@ -274,6 +274,22 @@
 					<!-- 접속한 두 사람의 카드 탁자(턴 중계) — 개발 명령 hub.cards. 손패는 서버가 나눈 것만 HUD 에 보인다. -->
 					<HubCardTableComponent _localID="11840276335901482617" _componentName="HubCardTableComponent" _bActive="true" />
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:1733b889dcd67cbe0006cf21af50e437" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 입구 자리 여덟째 줄(Z 81)부터는 평원 바닥(±80) 밖이다 — 그 북쪽을 이어 밟을 바닥을 깐다. 줄이 더 늘면 이 띠와 HubServer 의 _worldHalfExtent 를 함께 늘린다. -->
+		<node id="335" name="PortalGround">
+			<GameObject _schemaVersion="0" _name="PortalGround" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,90" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="None" _mass="0" _bTrigger="false">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="80,0.5,10" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="160,1,20" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Plane" _materialPath="guid:11a9dfd64741bceee39915916a8913d5" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
 		</node>

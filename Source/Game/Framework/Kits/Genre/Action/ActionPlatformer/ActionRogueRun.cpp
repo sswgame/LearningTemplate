@@ -86,7 +86,8 @@ namespace sw
                 if ( slot >= static_cast<int32>( listNode.size() ) || _map.moveTo( listNode[static_cast<size_t>( slot )] ) == false )
                     return false;
                 _listChoice.clear();
-                _phase = ActionRoguePhase::Room;
+                _roomSeed = DeterministicRandom32::deriveSeed( _random.getState(), static_cast<uint32>( _map.getCurrent() ) ); // 판의 수열을 쓰지 않는다 — 방의 모습이 바뀌어도 축복 · 지도가 그대로다
+                _phase    = ActionRoguePhase::Room;
                 return true;
             }
             case ActionRoguePhase::Boon:
@@ -113,6 +114,8 @@ namespace sw
         if ( bPools == false || openChapter( def, 0 ) == false )
             return; // 준비 단계에 남는다. 까닭은 지도 · 카탈로그 읽기가 남긴다
         _build.clear();
+        _listFood.clear();
+        _satiety = 0;
         _comboID = def._listCombo[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( def._listCombo.size() ) - 1 ) )];
         _spellID = def._listSpell[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( def._listSpell.size() ) - 1 ) )];
         _health  = getMaxHealth( def, upgrades );
@@ -173,6 +176,7 @@ namespace sw
             return;
         _gold += def._gold + getBonus( upgrades, hashed_string( ActionRogueStat::kGold ) );
         _build.clearRoom();
+        _satiety = MathUtil::max( 0, _satiety - def._satietyPerRoom );
         // 방 하나에서 한 명만 구한다 — 같은 종류의 방에 적은 시설은 문서 순서로 하나씩 열린다.
         const hashed_string roomKind = getRoomKind();
         for ( const ActionRogueFacilityDef& facility : def._listFacility )
@@ -199,6 +203,8 @@ namespace sw
     void ActionRogueRun::fail( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
         _build.clear();
+        _listFood.clear();
+        _satiety = 0;
         openPreparePhase( def, upgrades );
     }
 
@@ -218,6 +224,32 @@ namespace sw
     void ActionRogueRun::gainMana( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
         _mana = MathUtil::min( _mana + def._manaPerKill, getMaxMana( def, upgrades ) );
+    }
+
+    void ActionRogueRun::takeFood( const hashed_string& foodID )
+    {
+        _listFood.push_back( foodID );
+    }
+
+    const ActionFoodDef* ActionRogueRun::eatFood( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, const ActionPlatformerCatalog& catalog )
+    {
+        if ( _phase == ActionRoguePhase::Prepare || _phase == ActionRoguePhase::Won )
+            return nullptr;
+        for ( size_t index = 0; index < _listFood.size(); ++index )
+        {
+            const ActionFoodDef* pFood = catalog.findFood( _listFood[index] );
+            const bool           bFits = pFood != nullptr && _satiety + pFood->_satiety <= def._satietyMax;
+            if ( bFits == false )
+                continue;
+            _listFood.erase( _listFood.begin() + static_cast<ptrdiff_t>( index ) );
+            _satiety += pFood->_satiety;
+            if ( pFood->_upgrade.empty() == false )
+                (void)_build.take( upgrades, pFood->_upgrade.key() ); // 최대 랭크면 회복만 한다
+            _health = MathUtil::min( _health + pFood->_heal, getMaxHealth( def, upgrades ) );
+            _mana   = MathUtil::min( _mana, getMaxMana( def, upgrades ) );
+            return pFood;
+        }
+        return nullptr;
     }
 
     int32 ActionRogueRun::getBonus( const RunUpgradeCatalog& upgrades, const hashed_string& stat ) const
@@ -272,7 +304,7 @@ namespace sw
         return pNode != nullptr ? pNode->_floor + pNode->_column : 0;
     }
 
-    void ActionRogueRun::findSpellTargets( const ActionSpellDef& spell, const float2& origin, int32 facing, float32 height, const vector<float2>& listPosition, vector<int32>& outListIndex )
+    void ActionRogueRun::findSpellTargets( const ActionSpellDef& spell, const float2& origin, const float2& aim, float32 width, const vector<float2>& listPosition, vector<int32>& outListIndex )
     {
         outListIndex.clear();
         if ( spell._kind == ActionSpellKind::Nova )
@@ -284,7 +316,7 @@ namespace sw
             }
             return;
         }
-        const optional<int32> nearest = ActionGrapplingHook::findTarget( origin, facing, spell._range, height, true, listPosition );
+        const optional<int32> nearest = ActionGrapplingHook::findTarget( origin, aim, spell._range, width, true, listPosition );
         if ( nearest.has_value() )
             outListIndex.push_back( *nearest );
     }

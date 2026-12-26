@@ -195,6 +195,7 @@
 		<entry source="Frag Grenade" text="파편 수류탄" />
 		<entry source="Friendly fire" text="아군 피해" />
 		<entry source="Fuel Can" text="연료통" />
+		<entry source="Fullness" text="배부름" />
 		<entry source="Furnace" text="화로" />
 		<entry source="G" text="초록" />
 		<entry source="G: order - H: squad - J: target - F: support - R: rescue - V: spot - N: guard - B: swing - Z: push - X: pull"
@@ -333,6 +334,7 @@
 		<entry source="M9 Pistol" text="M9 권총" />
 		<entry source="MP" text="마력" />
 		<entry source="Magistrate" text="치안판사" />
+		<entry source="Mana" text="마나" />
 		<entry source="Marigold" text="금잔화" />
 		<entry source="Marigold Tonic" text="금잔화 토닉" />
 		<entry source="Masterwork Blade" text="명장의 검" />
@@ -526,6 +528,7 @@
 		<entry source="Test the stain with reagent" text="얼룩에 시약 반응" />
 		<entry source="That means nothing to me." text="그건 내겐 아무 뜻도 없소." />
 		<entry source="The beast fears the right oil" text="괴물은 맞는 오일을 두려워합니다" />
+		<entry source="The bell of the tower rings again" text="탑의 종이 다시 울립니다" />
 		<entry source="The books do not balance" text="장부가 맞지 않습니다" />
 		<entry source="The charge does not stand. Court is adjourned."
 		       text="혐의는 성립하지 않습니다. 폐정합니다." />
@@ -645,6 +648,8 @@
 		<entry source="You are welcome to look at my hands." text="내 손을 얼마든지 보시오." />
 		<entry source="You died" text="죽었습니다" />
 		<entry source="You died - watching crew member" text="사망 - 관전 중인 승무원" />
+		<entry source="You fell - those you freed still wait below"
+		       text="쓰러졌습니다 - 구한 이웃은 아래에서 기다립니다" />
 		<entry source="You fell - your geo lies where you died"
 		       text="쓰러졌습니다 - 지오는 죽은 자리에 남습니다" />
 		<entry source="You got out" text="빠져나왔습니다" />

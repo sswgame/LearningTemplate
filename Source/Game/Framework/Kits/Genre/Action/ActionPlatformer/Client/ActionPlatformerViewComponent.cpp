@@ -3,6 +3,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -15,6 +16,7 @@
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewPool.h"
+#include "Game/Framework/Client/View/PrefabViewPoolSet.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/Component/ActionPlatformerGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -23,6 +25,24 @@
 
 namespace sw
 {
+    /** @brief 플레이어나 한 적 패턴의 모습입니다(`ActionPlatformerViewComponent::_listBodyVisual` 의 한 줄). */
+    REFLECT()
+    struct ActionPlatformerBodyVisual
+    {
+        REFLECT_BODY();
+
+        PROPERTY( DisplayName = "Pattern", Tooltip = "Enemy pattern id this look belongs to; empty = the player" )
+        hashed_string _patternID{};
+        PROPERTY( DisplayName = "Prefab", Required, Tooltip = "Prefab whose mesh is drawn; it faces the walking side" )
+        AssetRef<PrefabAsset> _prefab{};
+        PROPERTY( DisplayName = "Scale", Tooltip = "Scale on top of the prefab's own size" )
+        float3 _scale{ 1.0f, 1.0f, 1.0f };
+        PROPERTY( DisplayName = "Offset Y", Tooltip = "Added to the middle of the body; minus the half height for a prefab whose origin is at its feet", Units = m )
+        float32 _offsetY{ 0.0f };
+        PROPERTY( DisplayName = "Color" )
+        SRGBColor _color{};
+    };
+
     /**
      * @class ActionPlatformerViewComponent
      * @brief `Move` 두 축과 점프 · 글라이드 · 갈고리 · 드릴 · 사격을 누른 채인지, 대시 · 공격 · 패리를 눌렀는지를 프레임마다 디렉터 입력 명령으로 넘기고 스테이지 · 적 · 탄을 그립니다.
@@ -57,6 +77,12 @@ namespace sw
         static uint8 getPress( const GameModeInput& input, const hashed_string& action, uint8 press );
         /** @brief 스테이지를 보입니다. 타일 · 플레이어 자리는 절대 자리다. */
         void showStage( const ActionPlatformerGameModeComponent& director, GameObjectManager& manager );
+        /** @brief 플레이어와 적을 보입니다. 모습(`_listBodyVisual`)을 적지 않은 몸은 상자다. */
+        void showBodies( const ActionPlatformerGameModeComponent& director, GameObjectManager& manager );
+        /** @brief 패턴 @p patternID(플레이어는 빈 이름)의 모습입니다. 적지 않았으면 nullptr 입니다. */
+        const ActionPlatformerBodyVisual* findBodyVisual( const hashed_string& patternID ) const;
+        /** @brief 모습 @p visual 하나를 몸 가운데 @p position 에 @p facing(−1 · 1) 쪽을 보게 보입니다. */
+        void showVisual( GameObjectManager& manager, const ActionPlatformerBodyVisual& visual, const float2& position, int32 facing, const SRGBColor& color );
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action: X runs the body, Y climbs, drops through platforms and aims the dash (required)" )
@@ -79,6 +105,10 @@ namespace sw
         hashed_string _switchAction{};
         PROPERTY( Category = "Input", DisplayName = "Aim Action", Tooltip = "InputMap action held to slow time while aiming; empty = no aim input" )
         hashed_string _aimAction{};
+        PROPERTY( Category = "Input", DisplayName = "Aim Direction Action", Tooltip = "InputMap 2D action that points melee, shots and bolt spells (its X also turns the player); empty = they go where the player looks" )
+        hashed_string _aimDirectionAction{};
+        PROPERTY( Category = "Input", DisplayName = "Eat Action", Tooltip = "InputMap action that eats a food of the rogue run (trigger Pressed); empty = no eat input" )
+        hashed_string _eatAction{};
         PROPERTY( Category = "Input", DisplayName = "Fire Action", Tooltip = "InputMap action held to fire the gun; empty = no gun input" )
         hashed_string _fireAction{};
         PROPERTY( Category = "Input", DisplayName = "Spell Action", Tooltip = "InputMap action that casts the run's spell; empty = no spell input" )
@@ -125,6 +155,10 @@ namespace sw
         SRGBColor _projectileColor{};
         PROPERTY( Category = "View", DisplayName = "Strike Color", Tooltip = "Player color while a move's active frames run" )
         SRGBColor _strikeColor{};
+        PROPERTY( Category = "View", DisplayName = "Body Visuals", Tooltip = "Looks of the player (empty pattern) and of enemy patterns; a body without a look is drawn as a box" )
+        vector<ActionPlatformerBodyVisual> _listBodyVisual{};
+        PROPERTY( Category = "View", DisplayName = "Aim Marker Distance", Tooltip = "Distance of the aim marker from the player (drawn only with an Aim Direction Action)", Min = 0.1, Units = m )
+        float32 _aimMarkerDistance{ 1.4f };
 
         PROPERTY( Transient )
         unique_ptr<ActionPlatformerHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(갈림길 판에서만 만든다)
@@ -132,6 +166,8 @@ namespace sw
         PrefabViewPool _cubeViews;
         PROPERTY( Transient )
         PrefabViewPool _secretViews;
+        PROPERTY( Transient )
+        PrefabViewPoolSet _bodyViews; ///< `_listBodyVisual` 의 프리팹마다
         PROPERTY( Transient )
         IdentityToken _tileRevision; ///< `_listTileRun` 를 만든 때의 `PlatformTileMap::getRevision` — 같으면 타일을 다시 훑지 않는다
         PROPERTY( Transient )
@@ -143,6 +179,7 @@ namespace sw
         , _hudViewModel{}
         , _cubeViews{}
         , _secretViews{}
+        , _bodyViews{}
         , _tileRevision{}
         , _listTileRun{}
     {
@@ -154,13 +191,14 @@ namespace sw
     {
         _cubeViews.destroyAll( manager );
         _secretViews.destroyAll( manager );
+        _bodyViews.destroyAll( manager );
         _hudViewModel.reset();
     }
 
     void ActionPlatformerViewComponent::updateAvatar( GameObjectManager& manager, ActionPlatformerGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        drawFrame( std::tie( _cubeViews, _secretViews ), manager, &ActionPlatformerViewComponent::showStage, director, manager );
+        drawFrame( std::tie( _cubeViews, _secretViews, _bodyViews ), manager, &ActionPlatformerViewComponent::showStage, director, manager );
         if ( director.isRogue() )
             ensureHUDViewModel( _hudViewModel ).show( director );
     }
@@ -168,16 +206,18 @@ namespace sw
     void ActionPlatformerViewComponent::submitInput( const GameModeInput& input, ActionPlatformerGameModeComponent& director )
     {
         ActionPlatformerPlayerCommand command;
-        command._move                                            = input.getVector2D( _moveAction );
-        command._bJumpHeld                                       = input.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
-        command._bGlideHeld                                      = getHeld( input, _glideAction );
-        command._bGrappleHeld                                    = getHeld( input, _grappleAction );
-        command._bDrillHeld                                      = getHeld( input, _drillAction );
-        command._bFireHeld                                       = getHeld( input, _fireAction );
-        command._bAimHeld                                        = getHeld( input, _aimAction );
-        command._presses                                         = static_cast<uint8>( getPress( input, _attackAction, ActionPlatformerPress::kAttack ) | getPress( input, _parryAction, ActionPlatformerPress::kParry ) |
-                                                                                       getPress( input, _switchAction, ActionPlatformerPress::kSwitch ) | getPress( input, _spellAction, ActionPlatformerPress::kCast ) |
-                                                                                       getPress( input, _dashAction, ActionPlatformerPress::kDash ) );
+        command._move         = input.getVector2D( _moveAction );
+        command._bJumpHeld    = input.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
+        command._bGlideHeld   = getHeld( input, _glideAction );
+        command._bGrappleHeld = getHeld( input, _grappleAction );
+        command._bDrillHeld   = getHeld( input, _drillAction );
+        command._bFireHeld    = getHeld( input, _fireAction );
+        command._bAimHeld     = getHeld( input, _aimAction );
+        command._presses      = static_cast<uint8>( getPress( input, _attackAction, ActionPlatformerPress::kAttack ) | getPress( input, _parryAction, ActionPlatformerPress::kParry ) |
+                                                    getPress( input, _switchAction, ActionPlatformerPress::kSwitch ) | getPress( input, _spellAction, ActionPlatformerPress::kCast ) |
+                                                    getPress( input, _dashAction, ActionPlatformerPress::kDash ) | getPress( input, _eatAction, ActionPlatformerPress::kEat ) );
+        if ( _aimDirectionAction.empty() == false )
+            command._aim = input.getVector2D( _aimDirectionAction );
         const hashed_string* const arrChoiceAction[kChoiceCount] = { &_choice1Action, &_choice2Action, &_choice3Action };
         for ( int32 slot = 0; slot < kChoiceCount; ++slot )
         {
@@ -201,6 +241,51 @@ namespace sw
     uint8 ActionPlatformerViewComponent::getPress( const GameModeInput& input, const hashed_string& action, uint8 press )
     {
         return getTriggered( input, action ) == SW_TRUE ? press : uint8{ 0 };
+    }
+
+    const ActionPlatformerBodyVisual* ActionPlatformerViewComponent::findBodyVisual( const hashed_string& patternID ) const
+    {
+        for ( const ActionPlatformerBodyVisual& visual : _listBodyVisual )
+        {
+            if ( visual._patternID == patternID )
+                return &visual;
+        }
+        return nullptr;
+    }
+
+    void ActionPlatformerViewComponent::showVisual( GameObjectManager& manager, const ActionPlatformerBodyVisual& visual, const float2& position, int32 facing, const SRGBColor& color )
+    {
+        const float32 yaw = OrientationUtil::computeYaw( float3{ static_cast<float32>( facing ), 0.0f, 0.0f } );
+        (void)_bodyViews.show( manager, visual._prefab, AbsolutePosition{ float3( position._x, position._y + visual._offsetY, 0.0f ) }, visual._scale, yaw, color );
+    }
+
+    void ActionPlatformerViewComponent::showBodies( const ActionPlatformerGameModeComponent& director, GameObjectManager& manager )
+    {
+        const float2                                  position    = director.getPlayerPosition();
+        const ActionPlatformerCombatSimulation* const pCombat     = director.findCombat();
+        bool                                          bMoveActive = false;
+        if ( pCombat != nullptr )
+            bMoveActive = pCombat->getTimeline().isPlaying() && pCombat->getTimeline().getPhase() == MovePhase::Active;
+        const ActionPlatformerBodyVisual* const pPlayerVisual = findBodyVisual( hashed_string{} );
+        if ( pPlayerVisual != nullptr )
+            showVisual( manager, *pPlayerVisual, position, director.getPlayerFacing(), bMoveActive ? _strikeColor : pPlayerVisual->_color );
+        else
+            (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3::fromPlanar( position ) }, _playerHalfExtent * 2.0f, 0.0f, bMoveActive ? _strikeColor : _playerColor );
+        for ( const ActionPlatformerEnemy& enemy : director.getEnemies() )
+        {
+            if ( enemy._bAlive == SW_FALSE )
+                continue;
+            const ActionPlatformerBodyVisual* const pVisual = findBodyVisual( enemy._patternID );
+            if ( pVisual != nullptr )
+                showVisual( manager, *pVisual, enemy._position, enemy._brain.getFacing(), pVisual->_color );
+            else
+                (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3::fromPlanar( enemy._position ) }, _enemyHalfExtent * 2.0f, 0.0f, _enemyColor );
+        }
+        if ( _aimDirectionAction.empty() == false )
+        {
+            const float2 marker = position + director.computeAim() * _aimMarkerDistance;
+            (void)_secretViews.show( manager, _spherePrefab, AbsolutePosition{ float3::fromPlanar( marker ) }, float3{ _projectileRadius }, 0.0f, _strikeColor );
+        }
     }
 
     void ActionPlatformerViewComponent::showStage( const ActionPlatformerGameModeComponent& director, GameObjectManager& manager )
@@ -237,21 +322,12 @@ namespace sw
         {
             (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( run._x, run._y, 0.0f ) }, float3( run._z, run._w, size ), 0.0f, _tileColor );
         }
-        const float2                                  position    = director.getPlayerPosition();
-        const float32                                 goalX       = director.getGoalX();
-        const ActionPlatformerCombatSimulation* const pCombat     = director.findCombat();
-        bool                                          bMoveActive = false;
-        if ( pCombat != nullptr )
-            bMoveActive = pCombat->getTimeline().isPlaying() && pCombat->getTimeline().getPhase() == MovePhase::Active;
-        (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3::fromPlanar( position ) }, _playerHalfExtent * 2.0f, 0.0f, bMoveActive ? _strikeColor : _playerColor );
+        const float2                                  position = director.getPlayerPosition();
+        const float32                                 goalX    = director.getGoalX();
+        const ActionPlatformerCombatSimulation* const pCombat  = director.findCombat();
+        showBodies( director, manager );
         if ( director.isRogue() == false ) // 갈림길의 방은 골 없이 적을 다 쓰러뜨려 지난다
             (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( goalX, _goalHeight * 0.5f, 0.0f ) }, float3( _goalWidth, _goalHeight, _goalWidth ), 0.0f, _goalColor );
-        for ( const ActionPlatformerEnemy& enemy : director.getEnemies() )
-        {
-            if ( enemy._bAlive == SW_FALSE )
-                continue;
-            (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3::fromPlanar( enemy._position ) }, _enemyHalfExtent * 2.0f, 0.0f, _enemyColor );
-        }
 
         const ActionCutsceneDef* pCutscene = director.findCutscene();
         const optional<int32>    panel     = director.findCutscenePanel();

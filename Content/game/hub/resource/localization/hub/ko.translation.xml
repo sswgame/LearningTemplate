@@ -209,6 +209,7 @@
 		<entry key="Frag Grenade" text="파편 수류탄" sourceHash="a4928e2a992cf6af" />
 		<entry key="Friendly fire" text="아군 피해" sourceHash="9e53bbfb8c56097e" />
 		<entry key="Fuel Can" text="연료통" sourceHash="b3c77d711c0b6b6b" />
+		<entry key="Fullness" text="배부름" sourceHash="72542776ace8bf67" />
 		<entry key="Furnace" text="화로" sourceHash="7832530771553d43" />
 		<entry key="G: order - H: squad - J: target - F: support - R: rescue - V: spot - N: guard - B: swing - Z: push - X: pull"
 		       text="G: 명령 - H: 분대 - J: 목표 - F: 지원 - R: 구조 - V: 적 발견 - N: 가드 - B: 베기 - Z: 밀기 - X: 당기기"
@@ -423,6 +424,7 @@
 		<entry key="Lv" text="레벨" sourceHash="09195207b5af4247" />
 		<entry key="MP" text="마력" sourceHash="09166a07b5ad3538" />
 		<entry key="Magistrate" text="치안판사" sourceHash="b62b1af6546bd71a" />
+		<entry key="Mana" text="마나" sourceHash="49f152aed010af4a" />
 		<entry key="Marigold" text="금잔화" sourceHash="a95d00945d772144" />
 		<entry key="Marigold Tonic" text="금잔화 토닉" sourceHash="e9111d4cac4ca391" />
 		<entry key="Masterwork Blade" text="명장의 검" sourceHash="e7221724dca28814" />
@@ -618,6 +620,9 @@
 		<entry key="The beast fears the right oil"
 		       text="괴물은 맞는 오일을 두려워합니다"
 		       sourceHash="e060f9bf57b89ed9" />
+		<entry key="The bell of the tower rings again"
+		       text="탑의 종이 다시 울립니다"
+		       sourceHash="4f7e42ba97efe337" />
 		<entry key="The books do not balance" text="장부가 맞지 않습니다" sourceHash="eaeaae6541e5363a" />
 		<entry key="The charge does not stand. Court is adjourned."
 		       text="혐의는 성립하지 않습니다. 폐정합니다."
@@ -765,6 +770,9 @@
 		       sourceHash="5d06184ba451e3d1" />
 		<entry key="You died" text="죽었습니다" sourceHash="52251b2b9e12b2da" />
 		<entry key="You died - watching crew member" text="사망 - 관전 중인 승무원" sourceHash="5b2f7ed62c88810b" />
+		<entry key="You fell - those you freed still wait below"
+		       text="쓰러졌습니다 - 구한 이웃은 아래에서 기다립니다"
+		       sourceHash="d62b5c80546d959c" />
 		<entry key="You fell - your geo lies where you died"
 		       text="쓰러졌습니다 - 지오는 죽은 자리에 남습니다"
 		       sourceHash="fe7253fea05f4d7f" />

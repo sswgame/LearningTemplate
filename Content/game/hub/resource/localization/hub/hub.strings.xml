@@ -824,6 +824,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Fullness" source="Fullness" context="TextWidget._text">
+			<origins>
+				<item>game/ui/belfry_run/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Furnace" source="Furnace" context="Item name">
 			<origins>
 				<item>game/definitions/voxel_craft/voxel_craft.items.xml</item>
@@ -883,6 +888,7 @@
 		</entry>
 		<entry key="Gold" source="Gold" context="TextWidget._text">
 			<origins>
+				<item>game/ui/belfry_run/hud.ui.xml</item>
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
@@ -959,6 +965,7 @@
 		</entry>
 		<entry key="Health" source="Health" context="TextWidget._text">
 			<origins>
+				<item>game/ui/belfry_run/hud.ui.xml</item>
 				<item>game/ui/survival_horde/hud.ui.xml</item>
 			</origins>
 		</entry>
@@ -1660,6 +1667,11 @@
 		<entry key="Magistrate" source="Magistrate" context="Dialogue speaker name">
 			<origins>
 				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Mana" source="Mana" context="TextWidget._text">
+			<origins>
+				<item>game/ui/belfry_run/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Marigold" source="Marigold" context="Item name">
@@ -2495,6 +2507,11 @@
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="The bell of the tower rings again" source="The bell of the tower rings again" context="TextWidget._text">
+			<origins>
+				<item>game/ui/belfry_run/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="The books do not balance" source="The books do not balance" context="TextWidget._text">
 			<origins>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
@@ -2972,6 +2989,13 @@
 		<entry key="You died - watching crew member" source="You died - watching crew member" context="TextWidget._text">
 			<origins>
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="You fell - those you freed still wait below"
+		       source="You fell - those you freed still wait below"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/belfry_run/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="You fell - your geo lies where you died"
