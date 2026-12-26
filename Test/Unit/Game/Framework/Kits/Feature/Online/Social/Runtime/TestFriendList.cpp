@@ -64,6 +64,27 @@ SW_TEST_CASE( FriendListTest, LinksThenPresenceSortsOnlineFirst )
     SW_EXPECT_EQUAL( AccountID( 10 ), model.getEntries()[1]._accountID );
 }
 
+/** @brief [FriendListTest] 목록을 다시 받아도 남은 친구의 접속 상태는 다음 접속 상태 답까지 이어지고, 그 답에 없는 친구는 접속 끊김이 된다 */
+SW_TEST_CASE( FriendListTest, RefreshKeepsThePresenceUntilItsReply )
+{
+    FriendList       model;
+    SocialLinksReply links;
+    links._listLink = { Util::makeLink( 10, SocialLinkState::Friend ) };
+    model.applyLinks( links );
+    OnlineResult<SocialPresenceReply> presence;
+    presence._reply._listPresence = { Util::makePresence( 10, SocialPresenceStatus::InGame ) };
+    model.onPresenceReply( presence );
+
+    links._listLink.push_back( Util::makeLink( 20, SocialLinkState::Friend ) );
+    model.applyLinks( links );
+    SW_REQUIRE_EQUAL( size_t( 2 ), model.getEntries().size() );
+    SW_EXPECT_TRUE( model.getEntries()[0]._status == SocialPresenceStatus::InGame );
+    SW_EXPECT_TRUE( model.getEntries()[1]._status == SocialPresenceStatus::Offline );
+
+    model.onPresenceReply( OnlineResult<SocialPresenceReply>{} );
+    SW_EXPECT_TRUE( model.getEntries()[0]._status == SocialPresenceStatus::Offline );
+}
+
 /** @brief [FriendListTest] 오류 응답은 낡은 목록과 받은 신청 수를 지우고 Failed 다(낡은 것을 새것처럼 보이지 않는다) */
 SW_TEST_CASE( FriendListTest, ErrorReplyClearsTheList )
 {
