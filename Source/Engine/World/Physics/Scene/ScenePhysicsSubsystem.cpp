@@ -1382,7 +1382,10 @@ namespace sw
                 const bool bTriggerB = event._bTriggerB == SW_TRUE;
                 if ( event.isOverlap() )
                 {
-                    recordOverlap( event._userDataA, event._userDataB, event._bodyA, event._bodyB, bTriggerA, bTriggerB, bIs2D, 1.0f, event._phase, firstStep + stepIndex );
+                    // 자기 몸과 자기 트리거의 겹침은 세지 않는다 — 받는 쪽이 하나라 "상대가 트리거인가" 가 바디 핸들 차례로 정해지고, 몸을 다시 지으면(껐다 켬) 같은 겹침의 뜻이 뒤집힌다
+                    // (2D 무너지는 발판이 돌아온 뒤 자기 몸을 올라선 것으로 셌다). 유니티가 한 강체의 콜라이더끼리 트리거 사건을 내지 않는 것과 같다.
+                    if ( event._userDataA != event._userDataB )
+                        recordOverlap( event._userDataA, event._userDataB, event._bodyA, event._bodyB, bTriggerA, bTriggerB, bIs2D, 1.0f, event._phase, firstStep + stepIndex );
                     continue;
                 }
                 deliverEvent( manager, event._userDataA, event._userDataB, event._bodyA, event._bodyB, point, normal, event._surfaceB, event._impulse, event._phase, bTriggerA,
@@ -1400,6 +1403,8 @@ namespace sw
             const uint64 sweptStep = swept._hitFraction <= 0.0f ? firstStep : 0u;
             for ( const PhysicsContactPhase phase : { PhysicsContactPhase::Begin, PhysicsContactPhase::End } )
             {
+                if ( swept._selfUserData == swept._otherUserData )
+                    continue; // 자기 쌍은 세지 않는다(위 `dispatchContacts` 와 같다)
                 recordOverlap( swept._selfUserData, swept._otherUserData, swept._selfBody, swept._otherBody, swept._bSelfTrigger, swept._bOtherTrigger, true, swept._hitFraction, phase, sweptStep );
             }
         }
@@ -1414,11 +1419,8 @@ namespace sw
             const bool bBegin = event._phase == PhysicsContactPhase::Begin;
             deliverEvent( manager, event._objectA, event._objectB, event._bodyA, event._bodyB, zero, zero, hashed_string{}, 0.0f, event._phase, event._bTriggerA,
                           event._bTriggerB, true, event._bIs2D, event._hitFraction, bBegin && isSpawnedInStep( event._objectB, event._step ) );
-            if ( event._objectA != event._objectB ) // 자기 몸과 자기 트리거의 겹침은 한 번만 받는다
-            {
-                deliverEvent( manager, event._objectB, event._objectA, event._bodyB, event._bodyA, zero, zero, hashed_string{}, 0.0f, event._phase, event._bTriggerB,
-                              event._bTriggerA, true, event._bIs2D, event._hitFraction, bBegin && isSpawnedInStep( event._objectA, event._step ) );
-            }
+            deliverEvent( manager, event._objectB, event._objectA, event._bodyB, event._bodyA, zero, zero, hashed_string{}, 0.0f, event._phase, event._bTriggerB,
+                          event._bTriggerA, true, event._bIs2D, event._hitFraction, bBegin && isSpawnedInStep( event._objectA, event._step ) );
         };
         for ( const PhysicsOverlapEvent& event : _listOverlapTransition )
         {
