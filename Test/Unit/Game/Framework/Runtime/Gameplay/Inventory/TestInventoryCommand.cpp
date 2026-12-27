@@ -7,6 +7,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
+#include "Game/Framework/Runtime/Character/Control/GameCommandCall.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/EquipmentSetCatalog.h"
@@ -21,7 +22,7 @@
 
 SW_TEST_FILE_BEGIN( TestInventoryCommand )
 
-// InventoryCommandTest — 가방 · 장비 조작 명령의 검사와 적용: 옮기기(겹치기 · 바꾸기), 나누기, 버리기, 장착 · 해제, 사용, 서버가 거절할 요청(범위 밖 · 복제 수량 · 음수), 인벤토리 화면이 드는 장비 컴포넌트 약한 참조(nogpu).
+// InventoryCommandTest — 가방 · 장비 조작 명령의 검사와 적용: 옮기기(겹치기 · 바꾸기), 나누기, 버리기, 장착 · 해제, 사용, 서버가 거절할 요청(범위 밖 · 복제 수량 · 음수), 명령 호출 바이트와 명령 함수만 부르기, 원격 검증 짝, 인벤토리 화면이 드는 장비 컴포넌트 약한 참조(nogpu).
 
 namespace
 {
@@ -43,17 +44,20 @@ namespace
                                                           "InventoryCommandTest" ) );
         }
 
-        sw::InventoryCommandResult run( sw::InventoryCommandKind kind, int32 from, int32 to = sw::InventoryCommand::kNoSlot, int32 count = 0, const utf8* pEquipSlot = "" )
-        {
-            sw::InventoryCommand command{};
-            command._kind      = kind;
-            command._fromSlot  = from;
-            command._toSlot    = to;
-            command._count     = count;
-            command._equipSlot = sw::hashed_string( pEquipSlot );
-            return command.apply( _bag, _equipment, _listDropped );
-        }
+        sw::InventoryCommandResult move( int32 from, int32 to ) { return sw::InventoryCommand::moveItem( _bag, from, to ); }
+        sw::InventoryCommandResult split( int32 from, int32 count ) { return sw::InventoryCommand::splitItem( _bag, from, count ); }
+        sw::InventoryCommandResult drop( int32 from, int32 count ) { return sw::InventoryCommand::dropItem( _bag, from, count, _listDropped ); }
+        sw::InventoryCommandResult equip( int32 from, const utf8* pEquipSlot = "" ) { return sw::InventoryCommand::equipItem( _bag, _equipment, from, sw::hashed_string( pEquipSlot ) ); }
+        sw::InventoryCommandResult unequip( const utf8* pEquipSlot ) { return sw::InventoryCommand::unequipItem( _bag, _equipment, sw::hashed_string( pEquipSlot ) ); }
+        sw::InventoryCommandResult use( int32 from ) { return sw::InventoryCommand::useItem( _bag, from ); }
     };
+
+    /** @brief 명령 호출 바이트 @p bytes 를 시작 전 장비 컴포넌트 @p character 의 명령 함수로 부릅니다. */
+    sw::optional<sw::InventoryCommandResult> invokeCommand( const sw::BitWriter& bytes, sw::CharacterEquipmentComponent& character )
+    {
+        sw::BitReader reader( bytes.getBytes().data(), bytes.getByteCount() );
+        return sw::GameCommandCall::invoke<sw::InventoryCommandResult>( reader, *sw::CharacterEquipmentComponent::StaticType(), &character );
+    }
 
     const sw::hashed_string kPotion{ "potion" };
     const sw::hashed_string kSword{ "sword" };
@@ -65,28 +69,22 @@ SW_TEST_CASE( InventoryCommandTest, MoveStacksOrSwapsAndSplitTakesPart )
     BagFixture fixture;
     SW_REQUIRE_EQUAL( 6, fixture._bag.addItem( kPotion, 6 ) );
     SW_REQUIRE_EQUAL( 1, fixture._bag.addItem( kSword, 1 ) );
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Split, 0, sw::InventoryCommand::kNoSlot, 2 ) == sw::InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( fixture.split( 0, 2 ) == sw::InventoryCommandResult::Ok );
     SW_EXPECT_EQUAL( 4, fixture._bag.getSlot( 0 )._count );
-    SW_EXPECT_EQUAL( 2, fixture._bag.getSlot( 2 )._count );                                                  // 첫 빈 칸
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Move, 2, 0 ) == sw::InventoryCommandResult::Ok ); // 같은 아이템 — 겹친다
+    SW_EXPECT_EQUAL( 2, fixture._bag.getSlot( 2 )._count );                    // 첫 빈 칸
+    SW_EXPECT_TRUE( fixture.move( 2, 0 ) == sw::InventoryCommandResult::Ok ); // 같은 아이템 — 겹친다
     SW_EXPECT_EQUAL( 6, fixture._bag.getSlot( 0 )._count );
     SW_EXPECT_TRUE( fixture._bag.getSlot( 2 ).isEmpty() );
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Move, 1, 0 ) == sw::InventoryCommandResult::Ok ); // 다른 아이템 — 바꾼다
+    SW_EXPECT_TRUE( fixture.move( 1, 0 ) == sw::InventoryCommandResult::Ok ); // 다른 아이템 — 바꾼다
     SW_EXPECT_TRUE( fixture._bag.getSlot( 0 )._itemID == kSword );
     SW_EXPECT_TRUE( fixture._bag.getSlot( 1 )._itemID == kPotion );
 }
 
-/** @brief [InventoryCommandTest] 리플레이 명령 트랙에 싣는 바이트는 같은 명령으로 읽히고, 명령 바이트를 실은 의도도 왕복한다. 범위 밖 종류는 거절한다 */
-SW_TEST_CASE( InventoryCommandTest, CommandBytesRoundTripThroughIntent )
+/** @brief [InventoryCommandTest] 리플레이 명령 트랙에 싣는 명령 호출 바이트(함수 이름 + 인자)는 의도에 실려 왕복하고, 그 이름의 명령 함수를 다시 부른다 */
+SW_TEST_CASE( InventoryCommandTest, CommandCallBytesRoundTripThroughIntent )
 {
-    sw::InventoryCommand command{};
-    command._kind      = sw::InventoryCommandKind::Equip;
-    command._fromSlot  = 3;
-    command._toSlot    = -1;
-    command._count     = 2;
-    command._equipSlot = sw::hashed_string( "MainHand" );
     sw::BitWriter commandWriter;
-    SW_REQUIRE_TRUE( command.write( commandWriter ) );
+    SW_REQUIRE_TRUE( sw::GameCommandCall::write( commandWriter, "equipItem", 3, sw::string_view( "MainHand" ) ) );
 
     sw::ControlIntent intent{};
     intent._listCommandByte.assign( commandWriter.getBytes().data(), commandWriter.getBytes().data() + commandWriter.getByteCount() );
@@ -97,73 +95,104 @@ SW_TEST_CASE( InventoryCommandTest, CommandBytesRoundTripThroughIntent )
     SW_REQUIRE_TRUE( read.read( intentReader ) );
     SW_EXPECT_TRUE( read == intent );
 
-    sw::InventoryCommand readCommand{};
-    sw::BitReader        commandReader( read._listCommandByte.data(), static_cast<int32>( read._listCommandByte.size() ) );
-    SW_REQUIRE_TRUE( readCommand.read( commandReader ) );
-    SW_EXPECT_TRUE( readCommand._kind == command._kind );
-    SW_EXPECT_EQUAL( 3, readCommand._fromSlot );
-    SW_EXPECT_EQUAL( -1, readCommand._toSlot );
-    SW_EXPECT_EQUAL( 2, readCommand._count );
-    SW_EXPECT_TRUE( readCommand._equipSlot == command._equipSlot );
+    // 되읽은 바이트는 그 이름의 명령 함수를 부른다 — 시작 전 컴포넌트라 함수 몸까지 가서 `InvalidSlot` 으로 답한다.
+    sw::GameObject                  characterOwner;
+    sw::CharacterEquipmentComponent character{ characterOwner };
+    sw::BitReader                   commandReader( read._listCommandByte.data(), static_cast<int32>( read._listCommandByte.size() ) );
+    const sw::optional<sw::InventoryCommandResult> called =
+        sw::GameCommandCall::invoke<sw::InventoryCommandResult>( commandReader, *sw::CharacterEquipmentComponent::StaticType(), &character );
+    SW_REQUIRE_TRUE( called.has_value() );
+    SW_EXPECT_TRUE( *called == sw::InventoryCommandResult::InvalidSlot );
 
-    sw::InventoryCommand dye{};
-    dye._kind             = sw::InventoryCommandKind::SetCustomization;
-    dye._equipSlot        = sw::hashed_string( "Head" );
-    dye._itemID           = sw::hashed_string( "potion" );
-    dye._pickupName       = sw::hashed_string( "PotionPile" );
-    dye._value._parameter = sw::hashed_string( "Tint" );
-    dye._value._option    = sw::hashed_string( "Red" );
-    dye._value._number._x = 0.25f;
-    dye._value._number._w = 1.0f;
+    // 글 셋 · 실수 넷을 싣는 명령(염색)과 인자 없는 명령(정렬)도 같은 길로 불린다
     sw::BitWriter dyeWriter;
-    SW_REQUIRE_TRUE( dye.write( dyeWriter ) );
-    sw::InventoryCommand readDye{};
-    sw::BitReader        dyeReader( dyeWriter.getBytes().data(), dyeWriter.getByteCount() );
-    SW_REQUIRE_TRUE( readDye.read( dyeReader ) );
-    SW_EXPECT_TRUE( readDye._kind == sw::InventoryCommandKind::SetCustomization );
-    SW_EXPECT_TRUE( readDye._itemID == dye._itemID );
-    SW_EXPECT_TRUE( readDye._pickupName == dye._pickupName );
-    SW_EXPECT_TRUE( readDye._value == dye._value );
-
-    // 마지막 종류도 읽힌다 — 읽기는 종류의 범위를 열거 정보에서 본다(끝 열거자 이름을 코드에 적지 않는다)
-    sw::InventoryCommand reroll{};
-    reroll._kind = sw::InventoryCommandKind::Reroll;
-    sw::BitWriter rerollWriter;
-    SW_REQUIRE_TRUE( reroll.write( rerollWriter ) );
-    sw::InventoryCommand readReroll{};
-    sw::BitReader        rerollReader( rerollWriter.getBytes().data(), rerollWriter.getByteCount() );
-    SW_REQUIRE_TRUE( readReroll.read( rerollReader ) );
-    SW_EXPECT_TRUE( readReroll._kind == sw::InventoryCommandKind::Reroll );
-
-    sw::BitWriter badWriter;
-    badWriter.writeVarUint( 200u ); // 없는 종류
-    badWriter.writeVarInt( 0 );
-    badWriter.writeVarInt( 0 );
-    badWriter.writeVarInt( 0 );
-    badWriter.writeBlob( nullptr, 0 );
-    sw::InventoryCommand bad{};
-    sw::BitReader        badReader( badWriter.getBytes().data(), badWriter.getByteCount() );
-    SW_EXPECT_FALSE( bad.read( badReader ) );
+    SW_REQUIRE_TRUE( sw::GameCommandCall::write( dyeWriter, "dyeItem", sw::string_view( "Head" ), sw::string_view( "Tint" ), sw::string_view( "Red" ), 0.25f, 0.0f, 0.0f, 1.0f ) );
+    SW_EXPECT_TRUE( invokeCommand( dyeWriter, character ) == sw::InventoryCommandResult::InvalidSlot );
+    sw::BitWriter sortWriter;
+    SW_REQUIRE_TRUE( sw::GameCommandCall::write( sortWriter, "sortItems" ) );
+    SW_EXPECT_TRUE( invokeCommand( sortWriter, character ) == sw::InventoryCommandResult::InvalidSlot );
 }
 
-/** @brief [InventoryCommandTest] 읽기 상한보다 긴 이름(월드 오브젝트 이름은 상한이 없다)은 쓰지 않고 거절한다. 상한 길이는 쓰고 다시 읽힌다 */
-SW_TEST_CASE( InventoryCommandTest, NameOverReadLimitIsNotWritten )
+/** @brief [InventoryCommandTest] 기록의 이름으로는 명령 함수만 불린다 — 없는 이름 · 검증 짝 · 결과 형식이 다른 반사 함수 · 잘린 인자는 부르지 않고 거절한다 */
+SW_TEST_CASE( InventoryCommandTest, RecordedCallReachesOnlyCommandFunctions )
 {
-    SW_EXPECT_LOG( "InventoryCommand.NameTooLong" );
-    sw::InventoryCommand pickUp{};
-    pickUp._kind       = sw::InventoryCommandKind::PickUp;
-    pickUp._pickupName = sw::hashed_string( sw::string( static_cast<size_t>( sw::InventoryCommand::kMaxNameBytes ) + 1, 'a' ) );
-    sw::BitWriter tooLong;
-    SW_EXPECT_FALSE( pickUp.write( tooLong ) );
-    SW_EXPECT_EQUAL( 0, tooLong.getByteCount() );
+    sw::GameObject                  characterOwner;
+    sw::CharacterEquipmentComponent character{ characterOwner };
 
-    pickUp._pickupName = sw::hashed_string( sw::string( static_cast<size_t>( sw::InventoryCommand::kMaxNameBytes ), 'a' ) );
-    sw::BitWriter atLimit;
-    SW_REQUIRE_TRUE( pickUp.write( atLimit ) );
-    sw::InventoryCommand read{};
-    sw::BitReader        reader( atLimit.getBytes().data(), atLimit.getByteCount() );
-    SW_REQUIRE_TRUE( read.read( reader ) );
-    SW_EXPECT_TRUE( read._pickupName == pickUp._pickupName );
+    SW_EXPECT_LOG( "GameCommand.CallUnknown" );
+    sw::BitWriter missing;
+    SW_REQUIRE_TRUE( sw::GameCommandCall::write( missing, "conjureItem", 0, 1 ) );
+    SW_EXPECT_FALSE( invokeCommand( missing, character ).has_value() );
+    // 검증 짝은 `bool` 을, 벗기 개발 함수도 `bool` 을 돌려준다 — 가방 명령의 결과 형식이 아니라 명령이 아니다
+    sw::BitWriter validator;
+    SW_REQUIRE_TRUE( sw::GameCommandCall::write( validator, "validateMoveItem", 0, 1 ) );
+    SW_EXPECT_FALSE( invokeCommand( validator, character ).has_value() );
+    sw::BitWriter exec;
+    SW_REQUIRE_TRUE( sw::GameCommandCall::write( exec, "unequipToBag", sw::string_view( "Head" ) ) );
+    SW_EXPECT_FALSE( invokeCommand( exec, character ).has_value() );
+
+    // 인자가 모자란 바이트(칸 둘을 받는 옮기기에 하나만)는 함수를 부르지 않는다
+    SW_EXPECT_LOG( "GameCommand.CallBroken" );
+    sw::BitWriter truncated;
+    SW_REQUIRE_TRUE( sw::GameCommandCall::write( truncated, "moveItem", 0 ) );
+    SW_EXPECT_FALSE( invokeCommand( truncated, character ).has_value() );
+}
+
+/** @brief [InventoryCommandTest] 읽기 상한보다 긴 글(월드 오브젝트 이름은 상한이 없다)은 쓰지 않고 거절한다. 상한 길이는 쓰고 다시 불린다 */
+SW_TEST_CASE( InventoryCommandTest, TextOverReadLimitIsNotWritten )
+{
+    SW_EXPECT_LOG( "GameCommand.TextTooLong" );
+    const sw::string longName( static_cast<size_t>( sw::GameCommandCall::kMaxNameBytes ) + 1, 'a' );
+    sw::BitWriter    tooLong;
+    SW_EXPECT_FALSE( sw::GameCommandCall::write( tooLong, "pickUpItem", sw::string_view( longName ) ) );
+
+    sw::GameObject                  characterOwner;
+    sw::CharacterEquipmentComponent character{ characterOwner };
+    const sw::string                limitName( static_cast<size_t>( sw::GameCommandCall::kMaxNameBytes ), 'a' );
+    sw::BitWriter                   atLimit;
+    SW_REQUIRE_TRUE( sw::GameCommandCall::write( atLimit, "pickUpItem", sw::string_view( limitName ) ) );
+    SW_EXPECT_TRUE( invokeCommand( atLimit, character ) == sw::InventoryCommandResult::InvalidSlot );
+    // 시작 전 컴포넌트에 직접 부른 명령도 입구를 지나 같은 답을 낸다
+    SW_EXPECT_TRUE( character.pickUpItem( limitName ) == sw::InventoryCommandResult::InvalidSlot );
+}
+
+/** @brief [InventoryCommandTest] 원격 호출의 검증 짝은 정상 클라이언트가 보낼 수 없는 꼴(음수 칸 · 0 이하 수량 · 상한을 넘는 이름 · 대상 없음)을 거짓으로 답한다 */
+SW_TEST_CASE( InventoryCommandTest, ValidatorsRefuseForgedShapes )
+{
+    sw::GameObject                  characterOwner;
+    sw::CharacterEquipmentComponent character{ characterOwner };
+    const sw::string                longName( static_cast<size_t>( sw::GameCommandCall::kMaxNameBytes ) + 1, 'a' );
+
+    SW_EXPECT_TRUE( character.validateMoveItem( 0, 1 ) );
+    SW_EXPECT_FALSE( character.validateMoveItem( -1, 1 ) );
+    SW_EXPECT_FALSE( character.validateMoveItem( 0, -1 ) );
+    SW_EXPECT_TRUE( character.validateSplitItem( 0, 1 ) );
+    SW_EXPECT_FALSE( character.validateSplitItem( 0, 0 ) );
+    SW_EXPECT_FALSE( character.validateDropItem( 0, -3 ) );
+    SW_EXPECT_FALSE( character.validateDropItem( -1, 1 ) );
+    SW_EXPECT_TRUE( character.validateEquipItem( 0, "" ) ); // 빈 칸 이름은 "받는 칸을 고른다" 다
+    SW_EXPECT_FALSE( character.validateEquipItem( 0, longName ) );
+    SW_EXPECT_FALSE( character.validateEquipItem( -1, "Head" ) );
+    SW_EXPECT_FALSE( character.validateUnequipItem( "" ) );
+    SW_EXPECT_FALSE( character.validateUnequipItem( longName ) );
+    SW_EXPECT_FALSE( character.validateUseItem( -1 ) );
+    SW_EXPECT_FALSE( character.validateDisassembleItem( -1 ) );
+    SW_EXPECT_TRUE( character.validateDyeItem( "Head", "Tint", "", 0.5f, 0.5f, 0.5f, 1.0f ) );
+    SW_EXPECT_FALSE( character.validateDyeItem( "Head", "", "", 0.5f, 0.5f, 0.5f, 1.0f ) );
+    SW_EXPECT_FALSE( character.validateDyeItem( "Head", "Tint", longName, 0.5f, 0.5f, 0.5f, 1.0f ) );
+
+    // 대상은 장비 칸 이름이거나, 비우고 가방 칸(0 이상)이다
+    SW_EXPECT_TRUE( character.validateEnhanceItem( "Head", sw::InventoryCommand::kNoSlot ) );
+    SW_EXPECT_TRUE( character.validateEnhanceItem( "", 2 ) );
+    SW_EXPECT_FALSE( character.validateEnhanceItem( "", sw::InventoryCommand::kNoSlot ) );
+    SW_EXPECT_FALSE( character.validateEnhanceItem( longName, 0 ) );
+    SW_EXPECT_FALSE( character.validateDevolveItem( "Head", -2 ) );
+    SW_EXPECT_FALSE( character.validateSocketItem( "Head", sw::InventoryCommand::kNoSlot, -1, 0 ) );
+    SW_EXPECT_FALSE( character.validateSocketItem( "Head", sw::InventoryCommand::kNoSlot, 0, -1 ) );
+    SW_EXPECT_FALSE( character.validateUnsocketItem( "", 0, -1 ) );
+    SW_EXPECT_FALSE( character.validateRerollItem( "", 0, -1 ) );
+    SW_EXPECT_TRUE( character.validateEvolveItem( "", 0, "sword" ) );
+    SW_EXPECT_FALSE( character.validateEvolveItem( "", 0, "" ) );
 }
 
 /** @brief [InventoryCommandTest] 서버가 거절할 요청 — 범위 밖 칸 · 같은 칸 · 빈 칸 · 0 이하 수량 · 가진 것보다 많은 수량(복제) · 전부 나누기는 아무것도 바꾸지 않는다 */
@@ -172,14 +201,20 @@ SW_TEST_CASE( InventoryCommandTest, RejectsForgedRequests )
     BagFixture fixture;
     SW_REQUIRE_EQUAL( 3, fixture._bag.addItem( kPotion, 3 ) );
     const uint32 revision = fixture._bag.getRevision();
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Move, 0, 9 ) == sw::InventoryCommandResult::InvalidSlot );
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Move, -1, 1 ) == sw::InventoryCommandResult::InvalidSlot );
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Move, 0, 0 ) == sw::InventoryCommandResult::InvalidSlot );
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Move, 2, 0 ) == sw::InventoryCommandResult::EmptySlot );
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Split, 0, sw::InventoryCommand::kNoSlot, -2 ) == sw::InventoryCommandResult::InvalidCount );
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Split, 0, sw::InventoryCommand::kNoSlot, 3 ) == sw::InventoryCommandResult::InvalidCount );
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Drop, 0, sw::InventoryCommand::kNoSlot, 4 ) == sw::InventoryCommandResult::InvalidCount );
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Drop, 0, sw::InventoryCommand::kNoSlot, 0 ) == sw::InventoryCommandResult::InvalidCount );
+    SW_EXPECT_TRUE( fixture.move( 0, 9 ) == sw::InventoryCommandResult::InvalidSlot );
+    SW_EXPECT_TRUE( fixture.move( -1, 1 ) == sw::InventoryCommandResult::InvalidSlot );
+    SW_EXPECT_TRUE( fixture.move( 0, 0 ) == sw::InventoryCommandResult::InvalidSlot );
+    SW_EXPECT_TRUE( fixture.move( 2, 0 ) == sw::InventoryCommandResult::EmptySlot );
+    SW_EXPECT_TRUE( fixture.split( 0, -2 ) == sw::InventoryCommandResult::InvalidCount );
+    SW_EXPECT_TRUE( fixture.split( 0, 3 ) == sw::InventoryCommandResult::InvalidCount );
+    SW_EXPECT_TRUE( fixture.split( 7, 1 ) == sw::InventoryCommandResult::InvalidSlot );
+    SW_EXPECT_TRUE( fixture.drop( 0, 4 ) == sw::InventoryCommandResult::InvalidCount );
+    SW_EXPECT_TRUE( fixture.drop( 0, 0 ) == sw::InventoryCommandResult::InvalidCount );
+    SW_EXPECT_TRUE( fixture.drop( -1, 1 ) == sw::InventoryCommandResult::InvalidSlot );
+    SW_EXPECT_TRUE( fixture.equip( 9 ) == sw::InventoryCommandResult::InvalidSlot );
+    SW_EXPECT_TRUE( fixture.equip( 2 ) == sw::InventoryCommandResult::EmptySlot );
+    SW_EXPECT_TRUE( fixture.use( -1 ) == sw::InventoryCommandResult::InvalidSlot );
+    SW_EXPECT_TRUE( fixture.use( 2 ) == sw::InventoryCommandResult::EmptySlot );
     SW_EXPECT_EQUAL( revision, fixture._bag.getRevision() );
     SW_EXPECT_EQUAL( 3, fixture._bag.getItemCount( kPotion ) );
     SW_EXPECT_TRUE( fixture._listDropped.empty() );
@@ -193,13 +228,14 @@ SW_TEST_CASE( InventoryCommandTest, DropEquipUnequipAndUse )
     SW_REQUIRE_EQUAL( 1, fixture._bag.addItem( kSword, 1 ) );
     SW_REQUIRE_EQUAL( 1, fixture._bag.addItem( sw::hashed_string( "stone" ), 1 ) );
 
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Drop, 0, sw::InventoryCommand::kNoSlot, 2 ) == sw::InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( fixture.drop( 0, 2 ) == sw::InventoryCommandResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listDropped.size() );
     SW_EXPECT_EQUAL( 2, fixture._listDropped[0]._count );
     SW_EXPECT_EQUAL( 3, fixture._bag.getItemCount( kPotion ) );
 
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Equip, 0, sw::InventoryCommand::kNoSlot, 0, "MainHand" ) == sw::InventoryCommandResult::Refused ); // 포션은 무기 칸에 못 낀다
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Equip, 1 ) == sw::InventoryCommandResult::Ok );                                                    // 받는 칸을 고른다
+    SW_EXPECT_TRUE( fixture.equip( 0, "MainHand" ) == sw::InventoryCommandResult::Refused ); // 포션은 무기 칸에 못 낀다
+    SW_EXPECT_TRUE( fixture.equip( 1, "Tail" ) == sw::InventoryCommandResult::InvalidSlot ); // 없는 장비 칸
+    SW_EXPECT_TRUE( fixture.equip( 1 ) == sw::InventoryCommandResult::Ok );                  // 받는 칸을 고른다
     const sw::InventorySlot* pWorn = fixture._equipment.findEquipped( sw::hashed_string( "MainHand" ) );
     SW_REQUIRE_TRUE( pWorn != nullptr );
     SW_EXPECT_TRUE( pWorn->_itemID == kSword );
@@ -208,44 +244,28 @@ SW_TEST_CASE( InventoryCommandTest, DropEquipUnequipAndUse )
     SW_EXPECT_EQUAL( 12.0f, stats.getValue( sw::hashed_string( "attack" ) ) );
     SW_EXPECT_EQUAL( 0, fixture._bag.getItemCount( kSword ) );
 
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Unequip, sw::InventoryCommand::kNoSlot, sw::InventoryCommand::kNoSlot, 0, "MainHand" ) == sw::InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( fixture.unequip( "MainHand" ) == sw::InventoryCommandResult::Ok );
     SW_EXPECT_EQUAL( 1, fixture._bag.getItemCount( kSword ) );
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Unequip, sw::InventoryCommand::kNoSlot, sw::InventoryCommand::kNoSlot, 0, "MainHand" ) == sw::InventoryCommandResult::EmptySlot );
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Unequip, sw::InventoryCommand::kNoSlot, sw::InventoryCommand::kNoSlot, 0, "Tail" ) == sw::InventoryCommandResult::InvalidSlot );
+    SW_EXPECT_TRUE( fixture.unequip( "MainHand" ) == sw::InventoryCommandResult::EmptySlot );
+    SW_EXPECT_TRUE( fixture.unequip( "Tail" ) == sw::InventoryCommandResult::InvalidSlot );
 
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Use, 0 ) == sw::InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( fixture.use( 0 ) == sw::InventoryCommandResult::Ok );
     SW_EXPECT_EQUAL( 2, fixture._bag.getItemCount( kPotion ) );
     const sw::optional<int32> stoneSlot = fixture._bag.findFirstSlot( sw::hashed_string( "stone" ) );
     SW_REQUIRE_TRUE( stoneSlot.has_value() );
-    SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Use, stoneSlot.value() ) == sw::InventoryCommandResult::NotUsable );
+    SW_EXPECT_TRUE( fixture.use( stoneSlot.value() ) == sw::InventoryCommandResult::NotUsable );
 }
 
-/** @brief [InventoryCommandTest] 주기는 모르는 아이템 · 0 이하 수량 · 자리 없음을 거절하고, 받으면 가방에 넣는다. 스키마 · 월드가 필요한 종류는 가방만으로 적용하지 않는다 */
-SW_TEST_CASE( InventoryCommandTest, GiveChecksTheBagAndWorldKindsNeedTheComponent )
+/** @brief [InventoryCommandTest] 주기는 모르는 아이템 · 0 이하 수량 · 자리 없음을 거절하고, 받으면 가방에 넣는다 */
+SW_TEST_CASE( InventoryCommandTest, GiveChecksTheBag )
 {
-    BagFixture           fixture;
-    sw::InventoryCommand give{};
-    give._kind   = sw::InventoryCommandKind::Give;
-    give._itemID = sw::hashed_string( "ghost" );
-    give._count  = 1;
-    SW_EXPECT_TRUE( give.apply( fixture._bag, fixture._equipment, fixture._listDropped ) == sw::InventoryCommandResult::Refused );
-    give._itemID = kPotion;
-    give._count  = 0;
-    SW_EXPECT_TRUE( give.apply( fixture._bag, fixture._equipment, fixture._listDropped ) == sw::InventoryCommandResult::InvalidCount );
-    give._count = 3;
-    SW_EXPECT_TRUE( give.apply( fixture._bag, fixture._equipment, fixture._listDropped ) == sw::InventoryCommandResult::Ok );
+    BagFixture fixture;
+    SW_EXPECT_TRUE( sw::InventoryCommand::giveItem( fixture._bag, sw::hashed_string( "ghost" ), 1 ) == sw::InventoryCommandResult::Refused );
+    SW_EXPECT_TRUE( sw::InventoryCommand::giveItem( fixture._bag, kPotion, 0 ) == sw::InventoryCommandResult::InvalidCount );
+    SW_EXPECT_TRUE( sw::InventoryCommand::giveItem( fixture._bag, kPotion, 3 ) == sw::InventoryCommandResult::Ok );
     SW_EXPECT_EQUAL( 3, fixture._bag.getItemCount( kPotion ) );
-    give._count = 41; // 네 칸 × 겹침 10 을 넘는다
-    SW_EXPECT_TRUE( give.apply( fixture._bag, fixture._equipment, fixture._listDropped ) == sw::InventoryCommandResult::NoRoom );
+    SW_EXPECT_TRUE( sw::InventoryCommand::giveItem( fixture._bag, kPotion, 41 ) == sw::InventoryCommandResult::NoRoom ); // 네 칸 × 겹침 10 을 넘는다
     SW_EXPECT_EQUAL( 3, fixture._bag.getItemCount( kPotion ) );
-
-    sw::InventoryCommand pickUp{};
-    pickUp._kind = sw::InventoryCommandKind::PickUp;
-    SW_EXPECT_TRUE( pickUp.apply( fixture._bag, fixture._equipment, fixture._listDropped ) == sw::InventoryCommandResult::InvalidSlot );
-    sw::InventoryCommand dye{};
-    dye._kind      = sw::InventoryCommandKind::SetCustomization;
-    dye._equipSlot = sw::hashed_string( "Head" );
-    SW_EXPECT_TRUE( dye.validate( fixture._bag, fixture._equipment ) == sw::InventoryCommandResult::EmptySlot );
 }
 
 /**

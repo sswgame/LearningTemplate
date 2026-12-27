@@ -1,6 +1,6 @@
 /**
  * @file QuickSlotComponent.h
- * @brief 캐릭터의 퀵슬롯입니다. 칸을 쓰면 아이템은 가방 명령(`InventoryCommandKind::Use`), 어빌리티는 어빌리티 시스템, 매크로는 매크로 실행기로 갑니다.
+ * @brief 캐릭터의 퀵슬롯입니다. 칸을 쓰면 아이템은 가방 명령(`CharacterEquipmentComponent::useItem` · `equipItem`), 어빌리티는 어빌리티 시스템, 매크로는 매크로 실행기로 갑니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

@@ -243,25 +243,18 @@ namespace sw
         _viewModel.setStatus( text );
     }
 
-    InventoryCommandResult InventoryScreen::run( const InventoryCommand& command )
+    InventoryCommandResult InventoryScreen::showResult( const utf8* pCommand, const optional<InventoryCommandResult>& result )
     {
-        CharacterEquipmentComponent* const pCharacter = _character.get();
-        if ( pCharacter == nullptr )
-            return InventoryCommandResult::InvalidSlot;
         // 재생 중 거절은 명령 입구(`ControlSystem::acceptCommand`)가 한다. 화면은 지난 결과를 그대로 둔다.
-        const optional<InventoryCommandResult> result = pCharacter->applyCommand( command );
         if ( result.has_value() == false )
         {
-            SW_LOG_INFO_ID( "InventoryScreen.ReadOnlyDuringReplay", "Inventory %# was not applied - the screen is read-only while a replay plays", getEnumName( command._kind ) );
+            SW_LOG_INFO_ID( "InventoryScreen.ReadOnlyDuringReplay", "Inventory %# was not applied - the screen is read-only while a replay plays", pCommand );
             return _lastResult;
         }
         _lastResult = *result;
         _commandCount.add();
-        SW_LOG_INFO_ID( "InventoryScreen.CommandApplied", "Inventory %# from %# to %# (count %#, slot '%#'): %#", getEnumName( command._kind ), command._fromSlot, command._toSlot, command._count,
-                        command._equipSlot.c_str(), getEnumName( _lastResult ) );
-        // 강화는 명령이 통과해도 실패(유지 · 하락 · 파괴)일 수 있어 굴림의 결과를 보인다.
-        const bool bRolled = command._kind == InventoryCommandKind::Enhance && _lastResult == InventoryCommandResult::Ok;
-        setStatus( bRolled ? LocalizedText::makeEnumKey( pCharacter->getLastEnhance() ) : LocalizedText::makeEnumKey( _lastResult ) );
+        SW_LOG_INFO_ID( "InventoryScreen.CommandApplied", "Inventory %#: %#", pCommand, getEnumName( _lastResult ) );
+        setStatus( LocalizedText::makeEnumKey( _lastResult ) );
         refresh();
         return _lastResult;
     }
@@ -288,12 +281,9 @@ namespace sw
             refresh();
             return;
         }
-        InventoryCommand command{};
-        command._kind     = InventoryCommandKind::Move;
-        command._fromSlot = _heldSlot;
-        command._toSlot   = bagSlot;
-        _heldSlot         = kNoSlot;
-        (void)run( command );
+        const int32 heldSlot = _heldSlot;
+        _heldSlot            = kNoSlot;
+        (void)showResult( "Move", pCharacter->moveItem( heldSlot, bagSlot ) );
     }
 
     void InventoryScreen::onSlotPressed( int32 bagSlot )
@@ -311,12 +301,10 @@ namespace sw
         if ( bInPlace || _bLongPressFired == SW_TRUE )
             return; // 제자리 뗌은 클릭(단추 명령)이 처리한다
         // 끌어 놓기 — 누른 칸에서 뗀 칸으로 옮긴다(집은 것이 있었으면 그것은 내려놓는다).
-        _heldSlot = kNoSlot;
-        InventoryCommand command{};
-        command._kind     = InventoryCommandKind::Move;
-        command._fromSlot = bagSlot;
-        command._toSlot   = under;
-        (void)run( command );
+        _heldSlot                                     = kNoSlot;
+        CharacterEquipmentComponent* const pCharacter = _character.get();
+        if ( pCharacter != nullptr )
+            (void)showResult( "Move", pCharacter->moveItem( bagSlot, under ) );
     }
 
     void InventoryScreen::onSlotSecondary( int32 bagSlot )
@@ -421,11 +409,12 @@ namespace sw
         return listForm.empty() ? hashed_string{} : listForm[static_cast<size_t>( _formChoice ) % listForm.size()];
     }
 
-    void InventoryScreen::onConfirmed( UISubsystem& ui, UIScreenHandle screen, InventoryCommand command, ConfirmDialogResult result )
+    void InventoryScreen::onConfirmed( UISubsystem& ui, UIScreenHandle screen, int32 slot, ConfirmDialogResult result )
     {
-        InventoryScreen* const pScreen = ui.findOpenScreen<InventoryScreen>( screen );
-        if ( result == ConfirmDialogResult::Accepted && pScreen != nullptr )
-            (void)pScreen->run( command );
+        InventoryScreen* const             pScreen    = ui.findOpenScreen<InventoryScreen>( screen );
+        CharacterEquipmentComponent* const pCharacter = pScreen != nullptr ? pScreen->_character.get() : nullptr;
+        if ( result == ConfirmDialogResult::Accepted && pCharacter != nullptr )
+            (void)pScreen->showResult( "Disassemble", pCharacter->disassembleItem( slot ) );
     }
 
     void InventoryScreen::closeActions()
@@ -473,17 +462,25 @@ namespace sw
 
     void InventoryScreen::onEquipSlotClicked( const InventoryEquipSlotWidget& equipSlot )
     {
-        const InventoryCommand equip = equipSlot.makeCommand( _heldSlot );
-        _heldSlot                    = kNoSlot;
-        (void)run( equip );
+        // 집은 칸을 이 칸에 끼고, 집은 것이 없으면 이 칸을 벗긴다.
+        const int32 heldSlot                          = _heldSlot;
+        _heldSlot                                     = kNoSlot;
+        CharacterEquipmentComponent* const pCharacter = _character.get();
+        if ( pCharacter == nullptr )
+            return;
+        const string_view slot = equipSlot.getEquipSlot().view();
+        if ( heldSlot != kNoSlot )
+            (void)showResult( "Equip", pCharacter->equipItem( heldSlot, slot ) );
+        else
+            (void)showResult( "Unequip", pCharacter->unequipItem( slot ) );
     }
 
     void InventoryScreen::sort()
     {
-        _heldSlot = kNoSlot;
-        InventoryCommand command{};
-        command._kind = InventoryCommandKind::Sort;
-        (void)run( command );
+        _heldSlot                                     = kNoSlot;
+        CharacterEquipmentComponent* const pCharacter = _character.get();
+        if ( pCharacter != nullptr )
+            (void)showResult( "Sort", pCharacter->sortItems() );
     }
 
     optional<InventoryScreen::MenuTarget> InventoryScreen::takeMenuTarget()
@@ -503,11 +500,8 @@ namespace sw
     {
         const optional<MenuTarget> target = takeMenuTarget();
         if ( target.has_value() == false )
-            return;
-        InventoryCommand action{};
-        action._kind     = InventoryCommandKind::Use;
-        action._fromSlot = target->_slot;
-        (void)run( action );
+            return; // 대상이 있으면 캐릭터도 있다
+        (void)showResult( "Use", _character.get()->useItem( target->_slot ) );
     }
 
     void InventoryScreen::actEquip()
@@ -515,89 +509,87 @@ namespace sw
         const optional<MenuTarget> target = takeMenuTarget();
         if ( target.has_value() == false )
             return;
-        InventoryCommand action{};
-        action._kind     = InventoryCommandKind::Equip;
-        action._fromSlot = target->_slot;
-        (void)run( action );
+        (void)showResult( "Equip", _character.get()->equipItem( target->_slot, string_view{} ) );
     }
 
     void InventoryScreen::actSplit()
     {
-        runCounted( InventoryCommandKind::Split );
+        runCounted( true );
     }
 
     void InventoryScreen::actDrop()
     {
-        runCounted( InventoryCommandKind::Drop );
+        runCounted( false );
     }
 
-    void InventoryScreen::runCounted( InventoryCommandKind kind )
+    void InventoryScreen::runCounted( bool bSplit )
     {
         const CharacterEquipmentComponent* const pCharacter = _character.get();
         const optional<MenuTarget>               target     = takeMenuTarget();
         if ( target.has_value() == false )
             return; // 대상이 있으면 캐릭터도 있다
-        InventoryCommand action{};
-        action._kind          = kind;
-        action._fromSlot      = target->_slot;
-        action._count         = 1;
-        const int32  count    = pCharacter->requireBag().getSlot( target->_slot )._count;
-        const int32  maxCount = kind == InventoryCommandKind::Split ? count - 1 : count;
+        const int32  slot     = target->_slot;
+        const int32  count    = pCharacter->requireBag().getSlot( slot )._count;
+        const int32  maxCount = bSplit ? count - 1 : count; // 나누기는 하나를 남긴다
         UISubsystem* pUI      = getUISubsystem();
         if ( maxCount > 1 && pUI != nullptr )
         {
             // 수량은 대화 상자로 고른다 — 답은 화면 핸들로 찾아, 그 사이 화면이 닫혔으면 버린다.
             const UIScreenHandle handle = getHandle();
-            const string         title  = kind == InventoryCommandKind::Split ? SW_LOCKEYREF( "Inventory", "SplitTitle" ) : SW_LOCKEYREF( "Inventory", "DropTitle" );
-            (void)QuantityDialogScreen::open( *pUI, title, maxCount, ( maxCount + 1 ) / 2, SW_DELEGATE_LAMBDA( QuantityDialogScreen::ResultDelegate, [pUI, handle, pAction = make_shared<const InventoryCommand>( action )]( ConfirmDialogResult result, int32 chosen )
-            { onQuantityChosen( *pUI, handle, *pAction, result, chosen ); } ) ); // 명령은 인라인 버퍼(40 B)를 넘어 공유 사본으로 넘긴다
+            const string         title  = bSplit ? SW_LOCKEYREF( "Inventory", "SplitTitle" ) : SW_LOCKEYREF( "Inventory", "DropTitle" );
+            (void)QuantityDialogScreen::open( *pUI, title, maxCount, ( maxCount + 1 ) / 2, SW_DELEGATE_LAMBDA( QuantityDialogScreen::ResultDelegate, [pUI, handle, slot, bSplit]( ConfirmDialogResult result, int32 chosen )
+            { onQuantityChosen( *pUI, handle, slot, bSplit, result, chosen ); } ) );
             return;
         }
-        (void)run( action );
+        applyCounted( slot, bSplit, 1 );
+    }
+
+    void InventoryScreen::applyCounted( int32 slot, bool bSplit, int32 count )
+    {
+        CharacterEquipmentComponent* const pCharacter = _character.get();
+        if ( pCharacter == nullptr )
+            return;
+        if ( bSplit )
+            (void)showResult( "Split", pCharacter->splitItem( slot, count ) );
+        else
+            (void)showResult( "Drop", pCharacter->dropItem( slot, count ) );
     }
 
     void InventoryScreen::actSocket()
     {
-        const CharacterEquipmentComponent* const pCharacter = _character.get();
-        const optional<MenuTarget>               target     = takeMenuTarget();
+        CharacterEquipmentComponent* const pCharacter = _character.get();
+        const optional<MenuTarget>         target     = takeMenuTarget();
         if ( target.has_value() == false )
             return;
         const optional<int32> socket = ItemWorkshop::findFreeSocket( pCharacter->requireBag(), pCharacter->requireEquipment(), hashed_string{}, target->_slot, target->_gemSlot );
         if ( socket.has_value() == false )
             return;
-        InventoryCommand action{};
-        action._kind     = InventoryCommandKind::Socket;
-        action._toSlot   = target->_slot;
-        action._fromSlot = target->_gemSlot;
-        action._count    = *socket;
-        (void)run( action );
+        (void)showResult( "Socket", pCharacter->socketItem( string_view{}, target->_slot, target->_gemSlot, *socket ) );
     }
 
     void InventoryScreen::actUnsocket()
     {
-        const CharacterEquipmentComponent* const pCharacter = _character.get();
-        const optional<MenuTarget>               target     = takeMenuTarget();
+        CharacterEquipmentComponent* const pCharacter = _character.get();
+        const optional<MenuTarget>         target     = takeMenuTarget();
         if ( target.has_value() == false )
             return;
         const optional<int32> socket = ItemWorkshop::findLastFilledSocket( pCharacter->requireBag(), pCharacter->requireEquipment(), hashed_string{}, target->_slot );
         if ( socket.has_value() == false )
             return;
-        InventoryCommand action{};
-        action._kind   = InventoryCommandKind::Unsocket;
-        action._toSlot = target->_slot;
-        action._count  = *socket;
-        (void)run( action );
+        (void)showResult( "Unsocket", pCharacter->unsocketItem( string_view{}, target->_slot, *socket ) );
     }
 
     void InventoryScreen::actEnhance()
     {
-        const optional<MenuTarget> target = takeMenuTarget();
+        CharacterEquipmentComponent* const pCharacter = _character.get();
+        const optional<MenuTarget>         target     = takeMenuTarget();
         if ( target.has_value() == false )
             return;
-        InventoryCommand action{};
-        action._kind   = InventoryCommandKind::Enhance;
-        action._toSlot = target->_slot;
-        (void)run( action );
+        const optional<InventoryCommandResult> result = pCharacter->enhanceItem( string_view{}, target->_slot );
+        (void)showResult( "Enhance", result );
+        // 강화는 명령이 통과해도 실패(유지 · 하락 · 파괴)일 수 있어 굴림의 결과를 보인다.
+        if ( result.has_value() && *result == InventoryCommandResult::Ok )
+            setStatus( LocalizedText::makeEnumKey( pCharacter->getLastEnhance() ) );
     }
 
     void InventoryScreen::actDisassemble()
@@ -605,21 +597,19 @@ namespace sw
         const optional<MenuTarget> target = takeMenuTarget();
         if ( target.has_value() == false )
             return;
-        InventoryCommand action{};
-        action._kind     = InventoryCommandKind::Disassemble;
-        action._fromSlot = target->_slot;
-        UISubsystem* pUI = getUISubsystem();
+        const int32  slot = target->_slot;
+        UISubsystem* pUI  = getUISubsystem();
         if ( pUI == nullptr )
         {
-            (void)run( action );
+            (void)showResult( "Disassemble", _character.get()->disassembleItem( slot ) );
             return;
         }
         // 되돌릴 수 없는 동작은 확인을 받는다(디아블로 · 와우의 분해 확인 창).
         const UIScreenHandle    handle = getHandle();
         const ConfirmDialogDesc desc{ SW_LOCKEYREF( "Inventory", "DisassembleTitle" ), SW_LOCKEYREF( "Inventory", "DisassembleMessage" ), SW_LOCKEYREF( "Inventory", "DisassembleAccept" ),
                                       SW_LOCKEYREF( "Inventory", "DisassembleCancel" ) };
-        (void)ConfirmDialogScreen::open( *pUI, desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pUI, handle, pAction = make_shared<const InventoryCommand>( action )]( ConfirmDialogResult result )
-        { onConfirmed( *pUI, handle, *pAction, result ); } ) );
+        (void)ConfirmDialogScreen::open( *pUI, desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pUI, handle, slot]( ConfirmDialogResult result )
+        { onConfirmed( *pUI, handle, slot, result ); } ) );
     }
 
     void InventoryScreen::actNextForm()
@@ -636,11 +626,7 @@ namespace sw
         const optional<MenuTarget> target = takeMenuTarget();
         if ( target.has_value() == false )
             return;
-        InventoryCommand action{};
-        action._kind   = InventoryCommandKind::Evolve;
-        action._itemID = target->_formID;
-        action._toSlot = target->_slot;
-        (void)run( action );
+        (void)showResult( "Evolve", _character.get()->evolveItem( string_view{}, target->_slot, target->_formID.view() ) );
     }
 
     void InventoryScreen::actDevolve()
@@ -648,10 +634,7 @@ namespace sw
         const optional<MenuTarget> target = takeMenuTarget();
         if ( target.has_value() == false )
             return;
-        InventoryCommand action{};
-        action._kind   = InventoryCommandKind::Devolve;
-        action._toSlot = target->_slot;
-        (void)run( action );
+        (void)showResult( "Devolve", _character.get()->devolveItem( string_view{}, target->_slot ) );
     }
 
     void InventoryScreen::actNextLock()
@@ -665,20 +648,15 @@ namespace sw
         const optional<MenuTarget> target = takeMenuTarget();
         if ( target.has_value() == false )
             return;
-        InventoryCommand action{};
-        action._kind   = InventoryCommandKind::Reroll;
-        action._toSlot = target->_slot;
-        action._count  = target->_lock;
-        (void)run( action );
+        (void)showResult( "Reroll", _character.get()->rerollItem( string_view{}, target->_slot, target->_lock ) );
     }
 
-    void InventoryScreen::onQuantityChosen( UISubsystem& ui, UIScreenHandle screen, InventoryCommand command, ConfirmDialogResult result, int32 count )
+    void InventoryScreen::onQuantityChosen( UISubsystem& ui, UIScreenHandle screen, int32 slot, bool bSplit, ConfirmDialogResult result, int32 count )
     {
         InventoryScreen* const pScreen = ui.findOpenScreen<InventoryScreen>( screen );
         if ( result != ConfirmDialogResult::Accepted || pScreen == nullptr )
             return;
-        command._count = count;
-        (void)pScreen->run( command );
+        pScreen->applyCounted( slot, bSplit, count );
     }
 
     bool InventoryScreen::onBack()

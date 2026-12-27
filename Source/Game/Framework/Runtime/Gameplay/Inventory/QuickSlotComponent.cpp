@@ -75,11 +75,9 @@ namespace sw
                 const optional<int32> bagSlot = pCharacter->requireBag().findFirstSlot( entry._entryID );
                 if ( bagSlot.has_value() == false )
                     return QuickSlotResult::Unavailable;
-                InventoryCommand command{};
-                command._equipSlot                            = pCharacter->requireEquipment().findSlotFor( entry._entryID );
-                command._kind                                 = command._equipSlot.empty() ? InventoryCommandKind::Use : InventoryCommandKind::Equip;
-                command._fromSlot                             = *bagSlot;
-                const optional<InventoryCommandResult> result = pCharacter->applyCommand( command );
+                // 낄 칸이 있는 아이템은 끼고, 없는 것은 쓴다.
+                const hashed_string                    equipSlot = pCharacter->requireEquipment().findSlotFor( entry._entryID );
+                const optional<InventoryCommandResult> result    = equipSlot.empty() ? pCharacter->useItem( *bagSlot ) : pCharacter->equipItem( *bagSlot, equipSlot.view() );
                 return result.has_value() && *result == InventoryCommandResult::Ok ? QuickSlotResult::Ok : QuickSlotResult::Refused;
             }
             case QuickSlotKind::Ability:

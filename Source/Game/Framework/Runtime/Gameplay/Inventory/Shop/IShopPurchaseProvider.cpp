@@ -8,11 +8,11 @@
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
+#include "Game/Framework/Runtime/Character/Control/GameCommandCall.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplaySubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShopCatalog.h"
 
@@ -147,30 +147,27 @@ namespace sw
         receipt._count                      = count;
         int64                        total  = 0;
         CharacterEquipmentComponent* pOwner = _character.get();
-        InventoryCommand             command{};
-        command._kind   = InventoryCommandKind::Buy;
-        command._itemID = hashed_string( offer._offerID );
-        command._count  = count;
-        BitWriter bytes;
+        const hashed_string          itemID = hashed_string( offer._offerID );
+        BitWriter                    bytes;
         // 기록은 명령 입구가 한다(언리얼 데모 녹화는 서버가 적용한 결과를 싣는다). 가방은 입구가 준 증표로만 빌린다.
         receipt._status                  = ShopPurchaseStatus::Rejected;
         const bool           bOwnerReady = pOwner != nullptr && pOwner->isStarted();
         const bool           bPriced     = offer.tryComputeTotal( count, total ) && bOwnerReady;
-        const ItemDef* const pDef        = bOwnerReady ? pOwner->requireBag().getCatalog().find( command._itemID ) : nullptr;
+        const ItemDef* const pDef        = bOwnerReady ? pOwner->requireBag().getCatalog().find( itemID ) : nullptr;
         const bool           bBlocked    = pDef != nullptr && ContentRatingSubsystem::isAllowed( pDef->_contentRule ) == false;
         if ( bBlocked )
         {
             receipt._status = ShopPurchaseStatus::AgeRestricted;
         }
-        else if ( bPriced && command.write( bytes ) )
+        else if ( bPriced && GameCommandCall::write( bytes, kBuyCommand, offer._offerID, count ) )
         {
-            (void)ControlSystem::acceptCommand( _commandTarget, bytes, [this, pOwner, &command, &receipt]( const AcceptedGameCommand& accepted )
+            (void)ControlSystem::acceptCommand( _commandTarget, bytes, [this, pOwner, &itemID, count, &receipt]( const AcceptedGameCommand& accepted )
             {
                 Inventory* const pBag = pOwner->getMutableBag( accepted );
                 if ( pBag == nullptr )
                     return;
                 int64            paid   = 0;
-                const ShopResult result = _shop.buy( _shopID, command._itemID, command._count, _wallet, *pBag, &paid );
+                const ShopResult result = _shop.buy( _shopID, itemID, count, _wallet, *pBag, &paid );
                 receipt._status         = IShopPurchaseProviderInternal::toStatus( result );
                 receipt._paid           = result == ShopResult::Ok ? paid : 0;
                 ++_purchaseCount;

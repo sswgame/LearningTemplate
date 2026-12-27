@@ -265,7 +265,7 @@ namespace sw
                 const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
-                if ( ( *demo )->cancel( index ) == false )
+                if ( ( *demo )->cancel( index ).has_value() == false )
                     return DevCommandFailure::make( "not cancelled (no such job or no room for its inputs)" );
                 return DevCommandReply::ok( "cancelled" );
             }

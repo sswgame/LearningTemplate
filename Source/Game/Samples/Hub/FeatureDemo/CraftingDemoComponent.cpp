@@ -13,9 +13,9 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
+#include "Game/Framework/Runtime/Character/Control/GameCommandCall.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/IItemCollector.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -54,62 +54,59 @@ namespace sw
         return pManager != nullptr ? CharacterEquipmentComponent::findStarted( *pManager, _characterName ) : nullptr;
     }
 
-    optional<CraftResult> CraftingDemoComponent::submitCommand( const InventoryCommand& command )
+    template <typename... TArgs>
+    optional<CraftResult> CraftingDemoComponent::submitCommand( string_view function, const TArgs&... args )
     {
-        GameObject& owner = getOwner();
-        BitWriter   bytes;
-        const bool  bNoTarget = findCharacter() == nullptr;
-        if ( bNoTarget || command.write( bytes ) == false )
+        BitWriter  bytes;
+        const bool bNoTarget = findCharacter() == nullptr;
+        if ( bNoTarget || GameCommandCall::write( bytes, function, args... ) == false )
             return nullopt;
         optional<CraftResult> result = nullopt;
-        (void)ControlSystem::acceptCommand( owner, bytes, [this, &command, &result]( const AcceptedGameCommand& accepted )
-        { result = runCommand( command, accepted ); } );
+        // 라이브도 적은 바이트를 되읽어 부른다 — 기록이 싣는 것과 재생이 부르는 것이 같은 길이다.
+        (void)ControlSystem::acceptCommand( getOwner(), bytes, [this, &bytes, &result]( const AcceptedGameCommand& accepted )
+        {
+            BitReader reader( bytes.getBytes().data(), bytes.getByteCount() );
+            result = runRecordedCommand( reader, accepted );
+        } );
         return result;
     }
 
-    optional<CraftResult> CraftingDemoComponent::runCommand( const InventoryCommand& command, const AcceptedGameCommand& accepted )
+    optional<CraftResult> CraftingDemoComponent::runRecordedCommand( BitReader& reader, const AcceptedGameCommand& accepted )
     {
-        CharacterEquipmentComponent* pCharacter = findCharacter();
-        Inventory*                   pBag       = pCharacter != nullptr ? pCharacter->getMutableBag( accepted ) : nullptr;
-        if ( pBag == nullptr )
+        CharacterEquipmentComponent* const pCharacter = findCharacter();
+        const TypeInfo* const              pType      = getCachedTypeInfo();
+        Inventory* const                   pBag       = pCharacter != nullptr ? pCharacter->getMutableBag( accepted ) : nullptr;
+        if ( pBag == nullptr || pType == nullptr )
             return nullopt;
-        optional<CraftResult> result         = nullopt;
-        const bool            bCancelCommand = command._kind == InventoryCommandKind::CancelCraft && command._fromSlot >= 0;
-        if ( command._kind == InventoryCommandKind::Craft )
-        {
-            const CraftResult enqueued = requireCrafter().enqueue( command._itemID, *pBag, _station, _level, command._count );
-            _lastResult                = hashed_string( getEnumName( enqueued ) );
-            result                     = enqueued;
-        }
-        else if ( bCancelCommand && requireCrafter().cancel( static_cast<size_t>( command._fromSlot ), *pBag ) )
-        {
-            result = CraftResult::Ok;
-        }
-        _queueCount = static_cast<int32>( requireCrafter().getQueue().size() );
+        _pCommandBag = pBag;
+        // 컴포넌트는 기반이 하나라 기반 주소가 객체 주소다(반사 호출기는 `void*` 를 그 형식으로 읽는다).
+        const optional<CraftResult> result = GameCommandCall::invoke<CraftResult>( reader, *pType, this );
+        _pCommandBag                       = nullptr;
+        _queueCount                        = static_cast<int32>( requireCrafter().getQueue().size() );
         return result;
     }
 
     optional<CraftResult> CraftingDemoComponent::enqueue( const hashed_string& recipeID, int32 count )
     {
-        InventoryCommand command{};
-        command._kind   = InventoryCommandKind::Craft;
-        command._itemID = recipeID;
-        command._count  = count;
-        return submitCommand( command );
+        if ( _pCommandBag == nullptr )
+            return submitCommand( "enqueue", recipeID.view(), count );
+        const CraftResult enqueued = requireCrafter().enqueue( recipeID, *_pCommandBag, _station, _level, count );
+        _lastResult                = hashed_string( getEnumName( enqueued ) );
+        return enqueued;
     }
 
-    bool CraftingDemoComponent::cancel( int32 index )
+    optional<CraftResult> CraftingDemoComponent::cancel( int32 index )
     {
-        InventoryCommand command{};
-        command._kind     = InventoryCommandKind::CancelCraft;
-        command._fromSlot = index;
-        return submitCommand( command ).has_value();
+        if ( _pCommandBag == nullptr )
+            return submitCommand( "cancel", index );
+        if ( index < 0 || requireCrafter().cancel( static_cast<size_t>( index ), *_pCommandBag ) == false )
+            return nullopt;
+        return CraftResult::Ok;
     }
 
     void CraftingDemoComponent::receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted )
     {
-        InventoryCommand command{};
-        if ( command.read( reader ) == false || runCommand( command, accepted ).has_value() == false )
+        if ( runRecordedCommand( reader, accepted ).has_value() == false )
             SW_LOG_ERROR_ID( "CraftingDemo.RecordedCommandSkipped", "A recorded crafting command could not be replayed (broken bytes, no started character '%#', or the cancel failed)", _characterName.c_str() );
     }
 

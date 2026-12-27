@@ -129,12 +129,19 @@ namespace sw
      * @brief 오프라인 상점의 공급자입니다. 가게(`ShopManager` — 재고 · 가격 배율 · 잠금)에서 지갑으로 사서 캐릭터 가방에 넣습니다.
      *        카탈로그 · 가게 · 지갑 · @p commandTarget 은 이 공급자를 가진 컴포넌트의 것이라 빌려 쓰고, 캐릭터는 따로 사라질 수 있어 약한 참조(`WeakRef`)로 쥡니다.
      * @details 사기는 `ShopManager::buy` 하나라 전부 되거나 아무것도 바뀌지 않는다. 목록은 가게 카탈로그의 진열 순서이고, 잠긴 항목은 빠진다. 보일 이름은 아이템 정의의 `_name` 이다.
-     *          사기 전에 명령 입구(`ControlSystem::acceptCommand`)를 @p commandTarget 으로 거쳐(`InventoryCommandKind::Buy`) 받은 증표로 가방을 빌린다(`CharacterEquipmentComponent::getMutableBag`).
-     *          기록 중이면 구매가 명령 트랙에 실리고, 재생은 @p commandTarget 이 내보내는 `ICommandable` 가 같은 명령을 다시 낸다. 캐릭터가 없거나 시작 전이면 `Rejected` 다.
+     *          사기 전에 명령 입구(`ControlSystem::acceptCommand`)를 @p commandTarget 으로 거쳐 받은 증표로 가방을 빌린다(`CharacterEquipmentComponent::getMutableBag`).
+     *          기록 중이면 구매가 명령 함수 호출(`kBuyCommand`, `GameCommandCall`)로 명령 트랙에 실리고, 재생은 @p commandTarget 이 내보내는 `ICommandable` 가 그 이름의 제 명령 함수를 부른다.
+     *          캐릭터가 없거나 시작 전이면 `Rejected` 다. 서버가 판정하는 온라인 구매는 이 공급자가 아니라 온라인 공급자(`EconomyShopPurchaseProvider`)의 길이다.
      */
     class SW_GAME_API LocalShopPurchaseProvider final : public IShopPurchaseProvider
     {
     public:
+        /**
+         * @brief 구매를 기록하는 명령 함수의 이름입니다. @p commandTarget 의 `ICommandable` 컴포넌트는 이 이름의 반사 함수
+         *        `optional<ShopResult> buy( string_view productID, int32 count )` 로 기록된 구매를 다시 냅니다(`GameCommandCall::invoke<ShopResult>`).
+         */
+        static constexpr const utf8* kBuyCommand = "buy";
+
         LocalShopPurchaseProvider( const ShopCatalog& shops, const ItemCatalog& items, ShopManager& shop, Wallet& wallet, CharacterEquipmentComponent& character, const hashed_string& shopID,
                                    GameObject& commandTarget );
 

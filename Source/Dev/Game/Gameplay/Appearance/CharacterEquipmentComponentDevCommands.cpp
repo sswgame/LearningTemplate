@@ -37,13 +37,18 @@ namespace sw
             /** @brief 장비 명령의 결과입니다. 오브젝트를 찾지 못했거나 명령 입구가 거절했으면(재생 중) 그 까닭이 실패다. */
             using EquipmentResult = expected<InventoryCommandResult, DevCommandFailure>;
 
-            /** @brief 이름이 @p objectName 인 오브젝트의 장비에 @p command 를 넣습니다(인벤토리 화면과 같은 명령 길, `applyCommand`). */
-            static EquipmentResult applyToEquipment( const string& objectName, const InventoryCommand& command )
+            /** @brief 이름이 @p objectName 인 오브젝트의 시작한 장비입니다. 개발 명령은 그 가방 명령 함수를 부른다(인벤토리 화면과 같은 명령 길). */
+            static expected<CharacterEquipmentComponent*, DevCommandFailure> findEquipment( const string& objectName )
             {
                 const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( objectName );
                 if ( equipment.has_value() == false )
                     return DevCommandFailure::make( equipment.error() );
-                const optional<InventoryCommandResult> result = ( *equipment )->applyCommand( command );
+                return *equipment;
+            }
+
+            /** @brief 가방 명령 함수의 답을 장비 명령의 결과로 옮깁니다. 명령 입구가 거절했으면(재생 중) 그 까닭이 실패다. */
+            static EquipmentResult toResult( const optional<InventoryCommandResult>& result )
+            {
                 if ( result.has_value() == false )
                     return DevCommandFailure::make( kReadOnlyReply );
                 return *result;
@@ -52,11 +57,10 @@ namespace sw
             /** @brief `equipment.give <object> <item>` — 가방에 새 아이템 인스턴스 하나를 넣는다. */
             static DevCommandResult runGive( const vector<string>& listArgument )
             {
-                InventoryCommand command{};
-                command._kind                = InventoryCommandKind::Give;
-                command._itemID              = hashed_string( listArgument[1] );
-                command._count               = 1;
-                const EquipmentResult result = applyToEquipment( listArgument[0], command );
+                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                if ( equipment.has_value() == false )
+                    return unexpected( equipment.error() );
+                const EquipmentResult result = toResult( ( *equipment )->giveItem( listArgument[1], 1 ) );
                 if ( result.has_value() == false )
                     return unexpected( result.error() );
                 if ( *result != InventoryCommandResult::Ok )
@@ -70,11 +74,11 @@ namespace sw
                 int32 bagSlot = 0;
                 if ( StringUtil::parseInt( listArgument[1], bagSlot ) == false )
                     return DevCommandFailure::invalidArguments();
-                InventoryCommand command{};
-                command._kind                = InventoryCommandKind::Equip;
-                command._fromSlot            = bagSlot;
-                command._equipSlot           = listArgument.size() == 3 ? hashed_string( listArgument[2] ) : hashed_string{};
-                const EquipmentResult result = applyToEquipment( listArgument[0], command );
+                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                if ( equipment.has_value() == false )
+                    return unexpected( equipment.error() );
+                const string_view     equipSlot = listArgument.size() == 3 ? string_view( listArgument[2] ) : string_view{};
+                const EquipmentResult result    = toResult( ( *equipment )->equipItem( bagSlot, equipSlot ) );
                 if ( result.has_value() == false )
                     return unexpected( result.error() );
                 if ( *result != InventoryCommandResult::Ok )
@@ -85,10 +89,10 @@ namespace sw
             /** @brief `item.pickup <character> <worldItem>` — 월드 아이템의 조각을 캐릭터 가방에 모두 넣고 그 오브젝트를 없앤다. 다 들어가지 않으면 그대로 둔다(가방 가득). */
             static DevCommandResult runPickUp( const vector<string>& listArgument )
             {
-                InventoryCommand command{};
-                command._kind                = InventoryCommandKind::PickUp;
-                command._pickupName          = hashed_string( listArgument[1] );
-                const EquipmentResult result = applyToEquipment( listArgument[0], command );
+                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                if ( equipment.has_value() == false )
+                    return unexpected( equipment.error() );
+                const EquipmentResult result = toResult( ( *equipment )->pickUpItem( listArgument[1] ) );
                 if ( result.has_value() == false )
                     return unexpected( result.error() );
                 if ( *result == InventoryCommandResult::InvalidSlot )
@@ -157,11 +161,9 @@ namespace sw
                     value._option = hashed_string( listArgument[3] );
                     bRead         = valueSize == 1 && pParam->findOption( value._option ) != nullptr;
                 }
-                InventoryCommand command{};
-                command._kind                = InventoryCommandKind::SetCustomization;
-                command._equipSlot           = slot;
-                command._value               = value;
-                const EquipmentResult result = bRead ? applyToEquipment( listArgument[0], command ) : EquipmentResult( InventoryCommandResult::Refused );
+                const EquipmentResult result = bRead ? toResult( pEquipment->dyeItem( slot.view(), value._parameter.view(), value._option.view(), value._number._x, value._number._y, value._number._z,
+                                                                                      value._number._w ) )
+                                                     : EquipmentResult( InventoryCommandResult::Refused );
                 if ( result.has_value() == false )
                     return unexpected( result.error() );
                 if ( *result != InventoryCommandResult::Ok )
@@ -169,106 +171,146 @@ namespace sw
                 return DevCommandReply::okFormat( "%# dyed", listArgument[2] );
             }
 
-            /** @brief @p command 를 넣고 `Ok` 가 아니면 명령 종류와 결과 이름으로 실패를 답합니다. */
-            static DevCommandResult runAndReply( const string& objectName, const InventoryCommand& command )
+            /** @brief 가방 명령 함수의 답 @p result 를 명령 이름 @p pCommand 로 답합니다. `Ok` 가 아니면 결과 이름으로 실패입니다. */
+            static DevCommandResult reply( const utf8* pCommand, const optional<InventoryCommandResult>& result )
             {
-                const EquipmentResult result = applyToEquipment( objectName, command );
-                if ( result.has_value() == false )
-                    return unexpected( result.error() );
-                if ( *result != InventoryCommandResult::Ok )
-                    return DevCommandFailure::makeFormat( "%# refused (%#)", getEnumName( command._kind ), getEnumName( *result ) );
-                return DevCommandReply::okFormat( "%# done", getEnumName( command._kind ) );
+                const EquipmentResult applied = toResult( result );
+                if ( applied.has_value() == false )
+                    return unexpected( applied.error() );
+                if ( *applied != InventoryCommandResult::Ok )
+                    return DevCommandFailure::makeFormat( "%# refused (%#)", pCommand, getEnumName( *applied ) );
+                return DevCommandReply::okFormat( "%# done", pCommand );
             }
 
-            /** @brief 대상 인자입니다 — 수면 가방 칸(`_toSlot`), 아니면 장비 칸 이름(`_equipSlot`). */
-            static void setTarget( InventoryCommand& command, const string& target )
+            /** @brief 대상 인자입니다 — 수면 가방 칸, 아니면 장비 칸 이름입니다(가방 칸은 `InventoryCommand::kNoSlot`). */
+            struct Target
             {
-                int32 bagSlot = 0;
+                string_view _equipSlot{};
+                int32       _bagSlot{ InventoryCommand::kNoSlot };
+            };
+
+            /** @brief 대상 인자 @p target 을 읽습니다. 돌려준 이름은 @p target 을 가리킨다. */
+            static Target readTarget( const string& target )
+            {
+                Target read{};
+                int32  bagSlot = 0;
                 if ( StringUtil::parseInt( target, bagSlot ) )
-                    command._toSlot = bagSlot;
+                    read._bagSlot = bagSlot;
                 else
-                    command._equipSlot = hashed_string( target );
+                    read._equipSlot = target;
+                return read;
             }
 
             /** @brief `equipment.unequip <object> <slot>` */
             static DevCommandResult runUnequip( const vector<string>& listArgument )
             {
-                InventoryCommand command{};
-                command._kind      = InventoryCommandKind::Unequip;
-                command._equipSlot = hashed_string( listArgument[1] );
-                return runAndReply( listArgument[0], command );
+                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                if ( equipment.has_value() == false )
+                    return unexpected( equipment.error() );
+                return reply( "Unequip", ( *equipment )->unequipItem( listArgument[1] ) );
             }
 
             /** @brief `equipment.socket <object> <slot|bagSlot> <gemBagSlot> <socket>` */
             static DevCommandResult runSocket( const vector<string>& listArgument )
             {
-                InventoryCommand command{};
-                command._kind = InventoryCommandKind::Socket;
-                setTarget( command, listArgument[1] );
-                if ( StringUtil::parseInt( listArgument[2], command._fromSlot ) == false || StringUtil::parseInt( listArgument[3], command._count ) == false )
+                int32 gemSlot = 0;
+                int32 socket  = 0;
+                if ( StringUtil::parseInt( listArgument[2], gemSlot ) == false || StringUtil::parseInt( listArgument[3], socket ) == false )
                     return DevCommandFailure::invalidArguments();
-                return runAndReply( listArgument[0], command );
+                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                if ( equipment.has_value() == false )
+                    return unexpected( equipment.error() );
+                const Target target = readTarget( listArgument[1] );
+                return reply( "Socket", ( *equipment )->socketItem( target._equipSlot, target._bagSlot, gemSlot, socket ) );
             }
 
-            /** @brief `equipment.enhance|devolve <object> <slot|bagSlot>` — 대상만 받는다. 강화 굴림의 결과는 감시 값 `Equipment.LastEnhance` 로 본다. */
-            template <InventoryCommandKind kKind>
-            static DevCommandResult runOnTarget( const vector<string>& listArgument )
+            /** @brief `equipment.unsocket <object> <slot|bagSlot> <socket>` */
+            static DevCommandResult runUnsocket( const vector<string>& listArgument )
             {
-                InventoryCommand command{};
-                command._kind = kKind;
-                setTarget( command, listArgument[1] );
-                return runAndReply( listArgument[0], command );
+                int32 socket = 0;
+                if ( StringUtil::parseInt( listArgument[2], socket ) == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                if ( equipment.has_value() == false )
+                    return unexpected( equipment.error() );
+                const Target target = readTarget( listArgument[1] );
+                return reply( "Unsocket", ( *equipment )->unsocketItem( target._equipSlot, target._bagSlot, socket ) );
             }
 
-            /** @brief `equipment.unsocket <object> <slot|bagSlot> <socket>` · `equipment.reroll <object> <slot|bagSlot> <lockedCount>` — 대상과 수 하나(`_count`)를 받는다. */
-            template <InventoryCommandKind kKind>
-            static DevCommandResult runOnTargetWithCount( const vector<string>& listArgument )
+            /** @brief `equipment.enhance <object> <slot|bagSlot>` — 강화 굴림의 결과는 감시 값 `Equipment.LastEnhance` 로 본다. */
+            static DevCommandResult runEnhance( const vector<string>& listArgument )
             {
-                InventoryCommand command{};
-                command._kind = kKind;
-                setTarget( command, listArgument[1] );
-                if ( StringUtil::parseInt( listArgument[2], command._count ) == false )
+                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                if ( equipment.has_value() == false )
+                    return unexpected( equipment.error() );
+                const Target target = readTarget( listArgument[1] );
+                return reply( "Enhance", ( *equipment )->enhanceItem( target._equipSlot, target._bagSlot ) );
+            }
+
+            /** @brief `equipment.reroll <object> <slot|bagSlot> <lockedCount>` */
+            static DevCommandResult runReroll( const vector<string>& listArgument )
+            {
+                int32 lockedCount = 0;
+                if ( StringUtil::parseInt( listArgument[2], lockedCount ) == false )
                     return DevCommandFailure::invalidArguments();
-                return runAndReply( listArgument[0], command );
+                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                if ( equipment.has_value() == false )
+                    return unexpected( equipment.error() );
+                const Target target = readTarget( listArgument[1] );
+                return reply( "Reroll", ( *equipment )->rerollItem( target._equipSlot, target._bagSlot, lockedCount ) );
             }
 
             /** @brief `equipment.evolve <object> <slot|bagSlot> <item>` */
             static DevCommandResult runEvolve( const vector<string>& listArgument )
             {
-                InventoryCommand command{};
-                command._kind   = InventoryCommandKind::Evolve;
-                command._itemID = hashed_string( listArgument[2] );
-                setTarget( command, listArgument[1] );
-                return runAndReply( listArgument[0], command );
+                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                if ( equipment.has_value() == false )
+                    return unexpected( equipment.error() );
+                const Target target = readTarget( listArgument[1] );
+                return reply( "Evolve", ( *equipment )->evolveItem( target._equipSlot, target._bagSlot, listArgument[2] ) );
+            }
+
+            /** @brief `equipment.devolve <object> <slot|bagSlot>` */
+            static DevCommandResult runDevolve( const vector<string>& listArgument )
+            {
+                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                if ( equipment.has_value() == false )
+                    return unexpected( equipment.error() );
+                const Target target = readTarget( listArgument[1] );
+                return reply( "Devolve", ( *equipment )->devolveItem( target._equipSlot, target._bagSlot ) );
             }
 
             /** @brief `equipment.disassemble <object> <bagSlot>` */
             static DevCommandResult runDisassemble( const vector<string>& listArgument )
             {
-                InventoryCommand command{};
-                command._kind = InventoryCommandKind::Disassemble;
-                if ( StringUtil::parseInt( listArgument[1], command._fromSlot ) == false )
+                int32 bagSlot = 0;
+                if ( StringUtil::parseInt( listArgument[1], bagSlot ) == false )
                     return DevCommandFailure::invalidArguments();
-                return runAndReply( listArgument[0], command );
+                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                if ( equipment.has_value() == false )
+                    return unexpected( equipment.error() );
+                return reply( "Disassemble", ( *equipment )->disassembleItem( bagSlot ) );
             }
 
             /** @brief `equipment.drop <object> <bagSlot>` — 가방 칸의 아이템 하나를 월드에 버린다(귀속 아이템은 거절). */
             static DevCommandResult runDrop( const vector<string>& listArgument )
             {
-                InventoryCommand command{};
-                command._kind  = InventoryCommandKind::Drop;
-                command._count = 1;
-                if ( StringUtil::parseInt( listArgument[1], command._fromSlot ) == false )
+                int32 bagSlot = 0;
+                if ( StringUtil::parseInt( listArgument[1], bagSlot ) == false )
                     return DevCommandFailure::invalidArguments();
-                return runAndReply( listArgument[0], command );
+                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                if ( equipment.has_value() == false )
+                    return unexpected( equipment.error() );
+                return reply( "Drop", ( *equipment )->dropItem( bagSlot, 1 ) );
             }
 
-            /** @brief `equipment.sort <object>`: 가방을 정렬한다(인벤토리 화면의 정렬과 같은 명령 길, `applyCommand`). */
+            /** @brief `equipment.sort <object>`: 가방을 정렬한다(인벤토리 화면의 정렬과 같은 명령 함수 `sortItems`). */
             static DevCommandResult runSort( const vector<string>& listArgument )
             {
-                InventoryCommand command{};
-                command._kind                = InventoryCommandKind::Sort;
-                const EquipmentResult result = applyToEquipment( listArgument[0], command );
+                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                if ( equipment.has_value() == false )
+                    return unexpected( equipment.error() );
+                const EquipmentResult result = toResult( ( *equipment )->sortItems() );
                 if ( result.has_value() == false )
                     return unexpected( result.error() );
                 return DevCommandReply::okFormat( "sorted the bag of %#", listArgument[0] );
@@ -290,16 +332,16 @@ namespace sw
     SW_DEV_COMMAND( EquipmentSocket, "equipment.socket", "equipment.socket <object> <slot|bagSlot> <gemBagSlot> <socket>", "Put an ability item from the bag into a socket of the target equipment",
                     &CharacterEquipmentComponentDevCommandsInternal::runSocket );
     SW_DEV_COMMAND( EquipmentUnsocket, "equipment.unsocket", "equipment.unsocket <object> <slot|bagSlot> <socket>", "Take the ability item out of a socket into the bag",
-                    &CharacterEquipmentComponentDevCommandsInternal::runOnTargetWithCount<InventoryCommandKind::Unsocket> );
+                    &CharacterEquipmentComponentDevCommandsInternal::runUnsocket );
     SW_DEV_COMMAND( EquipmentEnhance, "equipment.enhance", "equipment.enhance <object> <slot|bagSlot>", "Try one enhancement step on the target equipment (materials, gold, roll)",
-                    &CharacterEquipmentComponentDevCommandsInternal::runOnTarget<InventoryCommandKind::Enhance> );
+                    &CharacterEquipmentComponentDevCommandsInternal::runEnhance );
     SW_DEV_COMMAND( EquipmentReroll, "equipment.reroll", "equipment.reroll <object> <slot|bagSlot> <lockedCount>", "Reroll the gear options of the target equipment, keeping the first locked lines (gold)",
-                    &CharacterEquipmentComponentDevCommandsInternal::runOnTargetWithCount<InventoryCommandKind::Reroll> );
+                    &CharacterEquipmentComponentDevCommandsInternal::runReroll );
     SW_DEV_COMMAND( EquipmentDisassemble, "equipment.disassemble", "equipment.disassemble <object> <bagSlot>", "Turn the equipment of a bag slot into its salvage materials",
                     &CharacterEquipmentComponentDevCommandsInternal::runDisassemble );
     SW_DEV_COMMAND( EquipmentEvolve, "equipment.evolve", "equipment.evolve <object> <slot|bagSlot> <item>", "Evolve the target equipment into an item (condition item and materials from the bag)",
                     &CharacterEquipmentComponentDevCommandsInternal::runEvolve );
     SW_DEV_COMMAND( EquipmentDevolve, "equipment.devolve", "equipment.devolve <object> <slot|bagSlot>", "Revert the target equipment to the item it evolved from",
-                    &CharacterEquipmentComponentDevCommandsInternal::runOnTarget<InventoryCommandKind::Devolve> );
+                    &CharacterEquipmentComponentDevCommandsInternal::runDevolve );
     SW_DEV_COMMAND( EquipmentDrop, "equipment.drop", "equipment.drop <object> <bagSlot>", "Drop one item of a bag slot into the world (refused for bound items)", &CharacterEquipmentComponentDevCommandsInternal::runDrop );
 } // namespace sw

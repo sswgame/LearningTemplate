@@ -790,12 +790,10 @@ SW_TEST_CASE( CraftingTest, HugeCountIsRejectedWithoutOverflow )
     SW_EXPECT_TRUE( crafter.evaluate( kRecipe, inventory, sw::hashed_string{}, 1, sw::Crafter::kMaxBatch ) == sw::CraftResult::MissingInputs );
     SW_EXPECT_EQUAL( 2, inventory.getItemCount( kStone ) );
 
-    sw::InventoryCommand command{};
-    command._kind   = sw::InventoryCommandKind::Craft;
-    command._itemID = kRecipe;
-    command._count  = 1073741824;
-    sw::Equipment equipment{ catalog, "", nullptr, nullptr };
-    SW_EXPECT_TRUE( command.validate( inventory, equipment ) == sw::InventoryCommandResult::InvalidCount );
+    // 제작 명령(`enqueue`)의 횟수는 대기열이 묶는다 — 넘친 횟수는 재료를 꺼내기 전에 거절한다
+    SW_EXPECT_TRUE( crafter.enqueue( kRecipe, inventory, sw::hashed_string{}, 1, 1073741824 ) == sw::CraftResult::InvalidCount );
+    SW_EXPECT_TRUE( crafter.enqueue( kRecipe, inventory, sw::hashed_string{}, 1, 0 ) == sw::CraftResult::InvalidCount );
+    SW_EXPECT_EQUAL( 2, inventory.getItemCount( kStone ) );
 }
 
 /**

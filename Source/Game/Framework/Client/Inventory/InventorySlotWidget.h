@@ -16,7 +16,6 @@ namespace sw
 {
     class InventoryScreen;
     struct EquipmentSlot;
-    struct InventoryCommand;
 
     /**
      * @class InventorySlotWidget
@@ -75,8 +74,6 @@ namespace sw
          * @details 문서가 패널에 둔 다른 자식(머리글)과 @p listSlot 에 없는 칸의 단추는 건너뛴다. 패널 순서와 칸 순서가 달라도 단추가 든 칸으로 짝이 정해진다.
          */
         static vector<SlotMatch> matchPanelChildren( PanelWidget& panel, const vector<EquipmentSlot>& listSlot );
-        /** @brief 집은 가방 칸 @p heldSlot 을 이 칸에 끼는 명령입니다. 집은 것이 없으면(`InventoryCommand::kNoSlot`) 이 칸을 벗기는 명령입니다. */
-        InventoryCommand makeCommand( int32 heldSlot ) const;
 
     protected:
         /** @brief 클릭을 이 단추가 든 화면(`InventoryScreen`)에 바로 알립니다. 다른 화면의 트리에 있으면 알릴 곳이 없습니다. */

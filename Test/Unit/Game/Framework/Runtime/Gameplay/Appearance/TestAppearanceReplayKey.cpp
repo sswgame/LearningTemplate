@@ -393,22 +393,17 @@ SW_TEST_CASE( AppearanceReplayKeyTest, UsingAnItemAppliesItsEffectOrKeepsIt )
         manager.beginPlay();
     manager.update( GameSeconds{ 1.0f / 60.0f } );
 
-    InventoryCommand give{};
-    give._kind   = InventoryCommandKind::Give;
-    give._itemID = hashed_string( "potion" );
-    give._count  = 2;
-    SW_REQUIRE_TRUE( pBag->applyCommand( give ) == InventoryCommandResult::Ok );
-    InventoryCommand use{};
-    use._kind     = InventoryCommandKind::Use;
-    use._fromSlot = 0;
-    SW_EXPECT_TRUE( pBag->applyCommand( use ) == InventoryCommandResult::Refused ); // 어빌리티 시스템이 없다
+    SW_EXPECT_TRUE( pBag->giveItem( "ghost_item_nobody_defines", 1 ) == InventoryCommandResult::Refused ); // 이름 표에 없는 글은 어느 아이템도 아니다
+    SW_REQUIRE_TRUE( pBag->giveItem( "potion", 2 ) == InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( pBag->equipItem( 0, "SlotNobodyDefines" ) == InventoryCommandResult::InvalidSlot ); // 모르는 칸 이름은 "받는 칸을 고른다" 로 읽히지 않는다
+    SW_EXPECT_TRUE( pBag->useItem( 0 ) == InventoryCommandResult::Refused ); // 어빌리티 시스템이 없다
     SW_EXPECT_EQUAL( pBag->findBagSlotCount( 0 ).value_or( 0 ), 2 );
 
     AbilitySystemComponent* pAbility = pKnight->addComponent<AbilitySystemComponent>();
     SW_REQUIRE_NOT_NULL( pAbility );
     pAbility->setCatalog( &abilities );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_TRUE( pBag->applyCommand( use ) == InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( pBag->useItem( 0 ) == InventoryCommandResult::Ok );
     SW_EXPECT_EQUAL( pBag->findBagSlotCount( 0 ).value_or( 0 ), 1 );
     SW_EXPECT_EQUAL( pAbility->getActiveEffectCount(), 1u );
     manager.endPlay();
