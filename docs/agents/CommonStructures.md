@@ -9,6 +9,7 @@
 | 일 | 정본 | 자리 | 쓰지 않는 꼴 |
 | --- | --- | --- | --- |
 | 열거자 수 · 열거자 순회 | 끝 표식 `Count` + `kEnumCount<E>` · `EnumRange<E>`, 이름이 필요하면 `EnumNameCache::findEnumInfo<E>()` · `tryParseEnum<E>` | Core/Container/EnumArray.h · Foundation/Reflection/EnumNameCache.h | 마지막 열거자 + 1, `<= X::Last` 순회, 정수로 돌며 이름 견주기, `getEnumName` 견주기 |
+| 열거자마다 한 줄인 표(이름 · 성질 · 값을 든 칸)를 열거와 함께 선언 | 열거 옆의 목록 매크로 `SW_<이름>_LIST( X )` 하나에서 열거자와 표의 줄을 함께 낸다(`SW_MEMORY_TAG_LIST` · `SW_TILE_FLAG_LAYER_LIST` · `SW_USER_SETTING_KIND_LIST`). 다른 파일의 표도 같은 목록에서 줄을 낸다(`SW_REFLECT_BUILTIN_KIND_LIST` → `UIBindingValue.cpp`). 크기만 따라가는 배열은 표에서 센다(`SW_COUNT_OF( 표 )`) | Core/Memory/MemoryTag.h · Engine/World/TileMap/TileMapData.h | 열거와 손 표를 따로 적고 `static_assert( SW_COUNT_OF( 표 ) == Count )` 로 맞추기, 수를 글자로 적은 배열(`[3]`) |
 | 헤더가 이름만 쓰는 공용 값 형식의 앞 선언 | `Core/CoreFwd.h`(`AbsolutePath` · `Duration`), `Engine/Base/EngineFwd.h`(`AssetID` · `StateIO`), include 상한에 세지 않는다 | Core/CoreFwd.h · Engine/Base/EngineFwd.h | 헤더마다 손 `class X;` |
 | 형식에 `serializeState( StateIO& )` 가 있나(물려받은 것 포함) | `HasSerializeState<T>`(생성 코드의 `kOverridesSerializeState` 와 함께 본다) | Engine/Base/EngineFwd.h | `void_t` · `declval` 판정 사본 |
 | 유한한 실수인가 | `MathUtil::isFinite` | Core/Math/MathUtil.h | `x - x == 0` · 지수 비트 손 판정 |

@@ -21,6 +21,8 @@ namespace sw
             static Error makeBadAttribute( const utf8* pReason, string_view name, string_view value ) { return Error{ ErrorKind::InvalidArgument, pReason, name }.appendDetail( "=" ).appendDetail( value ); }
             /** @brief 적은 비교 값의 글입니다. 적지 않았으면 nullptr 입니다. */
             static const string* findOperand( const optional<string>& operand ) { return operand.has_value() ? &*operand : nullptr; }
+            /** @brief 적은 경로 칸(`isAsset`)의 글입니다. 적지 않았으면 nullptr 입니다. */
+            static const string* findOperand( const DataPath& operand ) { return operand.isSet() ? &operand.get() : nullptr; }
         };
     } // namespace
 
@@ -38,21 +40,12 @@ namespace sw
     expected<AutomationStepArgsUtil::WatchComparison> AutomationStepArgsUtil::findWatchComparison( const AutomationExpectParams& params )
     {
         using Internal = AutomationStepArgsUtilInternal;
-        // `WatchRule` 차례
+        // `WatchRule` 차례 — 열거자와 같은 목록에서 나온다
         const string* const arrOperand[] = {
-            Internal::findOperand( params._equals ),
-            Internal::findOperand( params._near ),
-            Internal::findOperand( params._atLeast ),
-            Internal::findOperand( params._atMost ),
-            Internal::findOperand( params._is ),
-            params._isAsset.isSet() ? &params._isAsset.get() : nullptr,
-            Internal::findOperand( params._isOneOf ),
-            Internal::findOperand( params._sameAs ),
-            Internal::findOperand( params._differsFrom ),
-            Internal::findOperand( params._oppositeOf ),
-            Internal::findOperand( params._increaseBy ),
+#define SW_AUTOMATION_WATCH_RULE_OPERAND( id, attribute, field ) Internal::findOperand( params.field ),
+            SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_OPERAND )
+#undef SW_AUTOMATION_WATCH_RULE_OPERAND
         };
-        static_assert( SW_COUNT_OF( arrOperand ) == SW_COUNT_OF( kArrWatchRuleAttribute ) );
         WatchComparison comparison;
         uint32          count = 0;
         for ( size_t index = 0; index < SW_COUNT_OF( arrOperand ); ++index )

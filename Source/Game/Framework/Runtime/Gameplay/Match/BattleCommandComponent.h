@@ -14,6 +14,19 @@
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
+// `BattleCommandComponent` 가 읽는 버튼과 그 입력 액션 이름(`battlefield.input.xml`)을 한 목록에서 낸다.
+#define SW_BATTLE_COMMAND_BUTTON_LIST( X ) \
+    X( Order, "BattleOrder" )              \
+    X( NextSquad, "BattleNextSquad" )      \
+    X( NextTarget, "BattleNextTarget" )    \
+    X( Support, "BattleSupport" )          \
+    X( Rescue, "BattleRescue" )            \
+    X( Spot, "BattleSpot" )                \
+    X( BladeSwing, "BladeSwing" )          \
+    X( ForcePush, "ForcePush" )            \
+    X( ForcePull, "ForcePull" )            \
+    X( BladeGuard, "BladeGuard" )
+
 namespace sw
 {
     class GameObjectManager;
@@ -52,19 +65,18 @@ namespace sw
     private:
         enum class Button : uint8
         {
-            Order = 0,
-            NextSquad,
-            NextTarget,
-            Support,
-            Rescue,
-            Spot,
-            BladeSwing,
-            ForcePush,
-            ForcePull,
-            BladeGuard,
+#define SW_BATTLE_COMMAND_BUTTON_ENUMERATOR( id, action ) id,
+            SW_BATTLE_COMMAND_BUTTON_LIST( SW_BATTLE_COMMAND_BUTTON_ENUMERATOR )
+#undef SW_BATTLE_COMMAND_BUTTON_ENUMERATOR
             Count
         };
         static constexpr int32 kButtonCount = static_cast<int32>( Button::Count );
+        /** @brief `Button` 차례의 입력 액션 이름입니다(`battlefield.input.xml`). */
+        static constexpr const utf8* kArrButtonAction[] = {
+#define SW_BATTLE_COMMAND_BUTTON_ACTION( id, action ) action,
+            SW_BATTLE_COMMAND_BUTTON_LIST( SW_BATTLE_COMMAND_BUTTON_ACTION )
+#undef SW_BATTLE_COMMAND_BUTTON_ACTION
+        };
 
         /** @brief 이번 프레임의 버튼을 적용합니다(틱 뒤). */
         void apply( GameObjectManager& manager );

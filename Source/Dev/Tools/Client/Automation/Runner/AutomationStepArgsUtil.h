@@ -16,6 +16,20 @@
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
+// 감시 값 비교의 종류(`WatchRule`) · 속성 이름 · 값을 든 `AutomationExpectParams` 의 칸을 한 목록에서 낸다. 앞 넷이 수 비교다(`NumberComparison`).
+#define SW_AUTOMATION_WATCH_RULE_LIST( X )        \
+    X( Equals, "equals", _equals )                \
+    X( Near, "near", _near )                      \
+    X( AtLeast, "atLeast", _atLeast )             \
+    X( AtMost, "atMost", _atMost )                \
+    X( Is, "is", _is )                            \
+    X( IsAsset, "isAsset", _isAsset )             \
+    X( IsOneOf, "isOneOf", _isOneOf )             \
+    X( SameAs, "sameAs", _sameAs )                \
+    X( DiffersFrom, "differsFrom", _differsFrom ) \
+    X( OppositeOf, "oppositeOf", _oppositeOf )    \
+    X( IncreaseBy, "increaseBy", _increaseBy )
+
 namespace sw
 {
     struct AutomationExpectParams;
@@ -32,25 +46,21 @@ namespace sw
         /**
          * @brief 감시 값 단계(`Expect` · `WaitUntil`)의 비교 종류입니다. 속성 이름은 `kArrWatchRuleAttribute` 의 같은 순번이다.
          * @details 앞 넷(`Equals` ~ `AtMost`)이 수 비교이고 `NumberComparison` 이 그대로 쓴다(`writeNumberRule` 의 접두 표가 이 차례). 검사(`validateWatchComparison`)와 실행(`AutomationEvaluator::compareWatch`)이 이 종류로 갈라
-         *          비교를 더하면 표 한 줄과 두 `switch` 의 갈래다(빠뜨리면 `-Werror=switch` 가 멈춘다).
+         *          비교를 더하면 `SW_AUTOMATION_WATCH_RULE_LIST` 한 줄(과 값을 든 `AutomationExpectParams` 의 칸), 두 `switch` 의 갈래다(빠뜨리면 `-Werror=switch` 가 멈춘다).
          */
         ENUM()
         enum class WatchRule : uint8
         {
-            Equals,
-            Near,
-            AtLeast,
-            AtMost,
-            Is,
-            IsAsset,
-            IsOneOf,
-            SameAs,
-            DiffersFrom,
-            OppositeOf,
-            IncreaseBy,
+#define SW_AUTOMATION_WATCH_RULE_ENUMERATOR( id, attribute, field ) id,
+            SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_ENUMERATOR )
+#undef SW_AUTOMATION_WATCH_RULE_ENUMERATOR
         };
         /** @brief 비교 속성 이름입니다(`WatchRule` 차례). 오류 글이 쓴다 — 값은 `AutomationExpectParams` 의 칸에서 읽는다. */
-        static constexpr const utf8* kArrWatchRuleAttribute[] = { "equals", "near", "atLeast", "atMost", "is", "isAsset", "isOneOf", "sameAs", "differsFrom", "oppositeOf", "increaseBy" };
+        static constexpr const utf8* kArrWatchRuleAttribute[] = {
+#define SW_AUTOMATION_WATCH_RULE_ATTRIBUTE( id, attribute, field ) attribute,
+            SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_ATTRIBUTE )
+#undef SW_AUTOMATION_WATCH_RULE_ATTRIBUTE
+        };
 
         /** @brief 단계에 적힌 비교 하나입니다. @p _pOperand 는 그 칸의 글이고 읽은 인자 구조체가 사는 동안 산다. */
         struct WatchComparison

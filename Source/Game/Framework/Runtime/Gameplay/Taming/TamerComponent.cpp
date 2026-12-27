@@ -25,8 +25,12 @@ namespace sw
     void TamerComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const hashed_string* const arrName[] = { &_tameButton, &_feedButton, &_orderButton, &_storeButton, &_summonButton };
-        static_assert( SW_COUNT_OF( arrName ) == static_cast<uint32>( Action::Count ) );
+        // `Action` 차례 — 열거자와 같은 목록에서 나온다
+        const hashed_string* const arrName[] = {
+#define SW_TAMER_ACTION_BUTTON( id, buttonField ) &buttonField,
+            SW_TAMER_ACTION_LIST( SW_TAMER_ACTION_BUTTON )
+#undef SW_TAMER_ACTION_BUTTON
+        };
         for ( uint32 index = 0; index < static_cast<uint32>( Action::Count ); ++index )
         {
             _arrButtonIndex[index] = PawnComponent::findOwnerButton( *this, *arrName[index] );

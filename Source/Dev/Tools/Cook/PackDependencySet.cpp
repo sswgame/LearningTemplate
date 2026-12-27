@@ -26,12 +26,15 @@
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/System/Config/PackConfig.h"
+#include "Engine/System/Config/PackEngineSettings.h"
 #include "Engine/World/Object/Component/DeclarationCatalogSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -39,11 +42,6 @@ namespace sw
     {
         struct PackDependencySetInternal
         {
-            /** @brief 게임 설정의 필수 데이터 요소와 그 속성입니다(`GameSettings::loadFromDetachedText` 가 읽는 이름 — Engine 이 GameFramework 를 볼 수 없어 이름을 여기에도 적는다). */
-            static constexpr const utf8* kRequiredDataElement = "RequiredData";
-            static constexpr const utf8* kRequiredDataKind    = "kind";
-            static constexpr const utf8* kRequiredDataPack    = "pack";
-
             /** @brief 항목 부모 칸입니다(`_base` — 같은 카탈로그의 id, 다른 파일이면 `파일#id` 로 참조 칸이 푼다). */
             static constexpr const utf8* kEntryBaseAttribute = "_base";
             /** @brief 두 낱말의 열쇠(`<앞>\t<뒤>` — 불린 항목의 이름 공간 · id)입니다. */
@@ -532,10 +530,17 @@ namespace sw
                             _bFailed = SW_TRUE;
                             continue;
                         }
-                        for ( const XMLNode line : document.getRoot().children( kRequiredDataElement ) )
+                        // 런타임(`GameSettings::readRequiredData`)과 같은 형식으로 읽는다 — 요소 · 속성 이름은 `RequiredDataParams` 한 곳에 있다.
+                        ValidationContext context( settingsID );
+                        for ( const XMLNode line : document.getRoot().children( RequiredDataParams::kElementName ) )
                         {
-                            rootCount += addRequiredData( *packs, settingsID, line.getAttributeText( kRequiredDataKind ), line.getAttributeText( kRequiredDataPack ) );
+                            const auto [requiredData, bRead] = XMLFields::readProperties<RequiredDataParams>( line, context );
+                            if ( bRead )
+                                rootCount += addRequiredData( *packs, settingsID, requiredData._kind, requiredData._pack );
+                            else
+                                _bFailed = SW_TRUE;
                         }
+                        (void)context.report();
                     }
                     return rootCount;
                 }

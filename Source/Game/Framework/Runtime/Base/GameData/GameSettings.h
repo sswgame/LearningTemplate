@@ -20,18 +20,6 @@
 namespace sw
 {
     class ValidationContext;
-    /** @brief 팩 밖에서 읽는 필수 데이터 한 줄(`<RequiredData kind pack/>`)입니다. 종류 하나에 팩 하나다. */
-    REFLECT()
-    struct SW_GAME_API RequiredDataParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _kind{};
-        PROPERTY( Required )
-        string _pack{};
-    };
-
     class XMLCatalogRoot;
     class XMLNode;
 

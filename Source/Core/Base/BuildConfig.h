@@ -30,6 +30,14 @@
     #error "A shipping build links its modules statically - SW_SHIPPING needs SW_STATIC_MODULES (cmake/Modules/Config/BuildOptions.cmake)"
 #endif
 
+// 플랫폼의 열거자(`build::Platform` · 사용자 설정의 `UserSettingPlatform`)와 데이터 이름(`build::kArrPlatformID`)을 한 목록에서 낸다.
+// 플랫폼을 더하면 여기 한 줄과 아래 `kPlatform` 의 `#elif` 갈래다(전처리 갈래는 목록에서 만들 수 없다).
+#define SW_BUILD_PLATFORM_LIST( X ) \
+    X( Windows, "windows" )         \
+    X( Linux, "linux" )             \
+    X( Android, "android" )         \
+    X( Web, "web" )
+
 namespace sw::build
 {
 #if defined( SW_SHIPPING )
@@ -70,18 +78,20 @@ namespace sw::build
 #else
     inline constexpr bool kStaticModules = false;
 #endif
-    /** @brief 빌드하는 플랫폼입니다. 값은 `kArrPlatformID` 의 줄 번호이고, 사용자 설정의 `UserSettingPlatform` 이 같은 순서다. */
+    /** @brief 빌드하는 플랫폼입니다. 값은 `kArrPlatformID` 의 줄 번호이고, 사용자 설정의 `UserSettingPlatform` 이 같은 목록에서 나온다. */
     enum class Platform : uint8
     {
-        Windows,
-        Linux,
-        Android,
-        Web,
+#define SW_BUILD_PLATFORM_ENUMERATOR( id, text ) id,
+        SW_BUILD_PLATFORM_LIST( SW_BUILD_PLATFORM_ENUMERATOR )
+#undef SW_BUILD_PLATFORM_ENUMERATOR
         Count
     };
     /** @brief 데이터에 적는 플랫폼 이름입니다(에셋 태그 `platform` 축 · 계정 서버). `kPlatformName` 의 소문자이고 `Platform` 순서다. */
-    inline constexpr const utf8* kArrPlatformID[] = { "windows", "linux", "android", "web" };
-    static_assert( SW_COUNT_OF( kArrPlatformID ) == static_cast<size_t>( Platform::Count ), "kArrPlatformID needs one row per Platform" );
+    inline constexpr const utf8* kArrPlatformID[] = {
+#define SW_BUILD_PLATFORM_ID( id, text ) text,
+        SW_BUILD_PLATFORM_LIST( SW_BUILD_PLATFORM_ID )
+#undef SW_BUILD_PLATFORM_ID
+    };
 #if defined( SW_PLATFORM_WINDOWS )
     /** @brief 이 빌드의 플랫폼입니다. 플랫폼 갈래는 이름 글(`kPlatformName`)을 견주지 않고 이 상수로 고른다. */
     inline constexpr Platform kPlatform = Platform::Windows;
