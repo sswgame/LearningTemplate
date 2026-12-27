@@ -36,7 +36,7 @@ namespace sw
      *        옆 성분은 조향(썰매 · 보드는 기울임)으로 바꿉니다(`toVehicleInput`). 말과 같은 규칙이므로 플레이어가 W 로 몰든 AI 가 목적지로 몰든 같은 궤적이 나옵니다.
      * @details 수치는 튜닝 데이터(`_tuning`, `*.vehicle.xml` — 프리셋 · 변형은 `_base` 상속, 배치는 변형 파일을 가리킨다)이고 이 컴포넌트에 속도 칸을 두지 않는다.
      *          튜닝 · 표면 종류 표 · (레일 모듈이면) 레일 곡선이 없으면 오류를 남기고 움직이지 않는다 — 다른 값으로 대신 달리지 않는다.
-     *          버튼은 폰 스키마의 이름이다(`_driftButton` 은 누름, `_boostButton` 과 `_jumpButton` 은 발동). 고정 스텝은 모터 안의 `FixedStepTimer` 가 센다.
+     *          버튼은 폰 스키마의 이름이다(`_driftButton` 은 누름, `_boostButton` 과 `_jumpButton` 은 발동). 튜닝이 켠 모듈의 버튼만 적고, 켠 모듈의 이름이 비면 오류를 남기고 움직이지 않는다. 고정 스텝은 모터 안의 `FixedStepTimer` 가 센다.
      *          땅은 씬 물리의 아래 방향 광선으로 구하고(`_bUsePhysicsGround`), 끄거나 맞지 않으면 시작 높이의 평면(표면 없음 — 구름 저항 0)이다. 벽이나 차끼리의 충돌은 처리하지 않는다(모터와 같음).
      *          모터가 낸 일(드리프트, 미니터보, 니트로, 레일 끝)은 틱마다 `getFrameEvents` 로 꺼내 볼 수 있으며, 다음 틱에 비운다.
      */
@@ -116,11 +116,11 @@ namespace sw
         AssetRef<KinematicVehicleSettings> _tuning;
         PROPERTY( Category = "Vehicle", DisplayName = "Rail", Tooltip = "Object with the spline the rail module rides (rail tuning only)" )
         GameObjectHandle _rail{};
-        PROPERTY( Required, Category = "Vehicle", DisplayName = "Drift Button", Tooltip = "Intent button held to drift" )
+        PROPERTY( Category = "Vehicle", DisplayName = "Drift Button", Tooltip = "Intent button held to drift (needed while the tuning's drift module is on)" )
         hashed_string _driftButton{};
-        PROPERTY( Required, Category = "Vehicle", DisplayName = "Boost Button", Tooltip = "Intent button that fires a nitro" )
+        PROPERTY( Category = "Vehicle", DisplayName = "Boost Button", Tooltip = "Intent button that fires a nitro (needed while the tuning's boost module is on)" )
         hashed_string _boostButton{};
-        PROPERTY( Required, Category = "Vehicle", DisplayName = "Jump Button", Tooltip = "Intent button that hops" )
+        PROPERTY( Category = "Vehicle", DisplayName = "Jump Button", Tooltip = "Intent button that hops (needed while the tuning's air control module is on)" )
         hashed_string _jumpButton{};
 
         PROPERTY( CustomState )

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 배달 삼륜차 퍼핀(maps/harbor_runner 의 Trike) — 카트(common/vehicles/kart.vehicle.xml)에서 바뀌는 칸만 적는다. 걷기(4.5 m/s)의 두 배 반쯤이고 급히 선다.
-     핸드브레이크(드리프트)는 6 m/s 부터 걸리고 니트로 부스트는 짧고 약하다. 뛰지 않는다(점프 모듈을 끈다 — 그 버튼은 폰 스키마에만 있다). -->
+     핸드브레이크(드리프트)는 6 m/s 부터 걸리고 니트로 부스트는 짧고 약하다. 뛰지 않는다(점프 모듈을 끈다 — 점프 버튼은 폰 스키마에도 없다). -->
 <KinematicVehicleSettings _base="guid:ac43c1f814fc7ab0ced13bbe596abca2" _maxSpeed="12" _maxDriveForce="1400" _brakeForce="5000" _reverseMaxSpeed="4" _coastDrag="4"
                           _steerRate="2.4" _steerRateAtMaxSpeed="1.6">
 	<_drift _minSpeed="6" />

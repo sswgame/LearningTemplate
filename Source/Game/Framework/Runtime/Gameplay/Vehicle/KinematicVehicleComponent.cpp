@@ -114,6 +114,17 @@ namespace sw
             SW_LOG_ERROR_ID( "KinematicVehicle.TuningMissing", "'%#': vehicle tuning '%#' did not load; the vehicle does not move", owner.getName().c_str(), _tuning.c_str() );
             return;
         }
+        // 버튼 이름은 튜닝이 켠 모듈의 것만 요구한다 — 끈 모듈의 버튼은 폰 스키마에 둘 까닭이 없다(공중 제어를 끈 삼륜차의 점프). 적은 이름의 오타는 `findOwnerButton` 이 알린다.
+        const bool bDriftUnbound = pTuning->_drift._bEnabled && _driftButton.empty();
+        const bool bBoostUnbound = pTuning->_boost._bEnabled && _boostButton.empty();
+        const bool bJumpUnbound  = pTuning->_airControl._bEnabled && _jumpButton.empty();
+        const bool bDriveUnbound = bDriftUnbound || bBoostUnbound;
+        if ( bDriveUnbound || bJumpUnbound )
+        {
+            SW_LOG_ERROR_ID( "KinematicVehicle.ModuleButtonMissing", "'%#': 튜닝 '%#' 이 켠 모듈의 버튼 이름이 비어 있다(드리프트 %# · 부스트 %# · 점프 %#) - 탈것이 움직이지 않는다", owner.getName().c_str(),
+                             _tuning.c_str(), bDriftUnbound ? "없음" : "있음", bBoostUnbound ? "없음" : "있음", bJumpUnbound ? "없음" : "있음" );
+            return;
+        }
         const float3 start      = pRoot->getWorldPosition();
         _ground._pManager       = _bUsePhysicsGround ? owner.getMutableManager() : nullptr;
         _ground._ownerID        = owner.getObjectID();
