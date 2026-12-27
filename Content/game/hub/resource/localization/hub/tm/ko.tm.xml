@@ -46,6 +46,7 @@
 		       text="공격 (J)   주문 (K)   방어 (L)   도망 (R)" />
 		<entry source="Attack power" text="공격력" />
 		<entry source="Auto battle" text="자동 전투" />
+		<entry source="Auto command" text="자동 지휘" />
 		<entry source="B" text="파랑" />
 		<entry source="Back again, friend - the pond missed you."
 		       text="또 왔구나, 친구. 연못이 널 그리워했어." />
@@ -116,6 +117,7 @@
 		<entry source="Days left" text="남은 날" />
 		<entry source="Death penalty" text="사망 페널티" />
 		<entry source="Defeated" text="쓰러짐" />
+		<entry source="Development tree" text="계통도" />
 		<entry source="Dex" text="도감" />
 		<entry source="Difficulty" text="난이도" />
 		<entry source="Dirt" text="흙" />
@@ -429,6 +431,7 @@
 		<entry source="Refresh" text="새로 고침" />
 		<entry source="Refund {item}" text="{item} 환불" />
 		<entry source="Reputation" text="평판" />
+		<entry source="Requisition draw" text="보급 뽑기" />
 		<entry source="Rest at the camp (E)" text="야영지에서 쉬기 (E)" />
 		<entry source="Rest at the inn (E)   Change class (F)" text="여관에서 쉬기 (E)   전직 (F)" />
 		<entry source="Revealing Heels" text="노출 구두" />
@@ -543,6 +546,8 @@
 		<entry source="The drawer holds a small brass key." text="서랍에 작은 놋쇠 열쇠가 들어 있다." />
 		<entry source="The ford is gone after the storm; take the long road past the mill and wait for the bell."
 		       text="폭풍 뒤로 여울이 사라졌습니다. 방앗간을 지나는 먼 길로 가서 종소리를 기다리세요." />
+		<entry source="The front holds - the colossus is down"
+		       text="전선을 지켰습니다 - 거상이 쓰러졌습니다" />
 		<entry source="The ghosts won" text="유령에게 졌습니다" />
 		<entry source="The harbor loves this place" text="항구가 이 식당을 사랑합니다" />
 		<entry source="The hunter has fallen" text="사냥꾼이 쓰러졌습니다" />
@@ -570,6 +575,8 @@
 		<entry source="The silver hand bell is gone. It was in the belfry at noon."
 		       text="은 손종이 사라졌소. 정오에는 종루에 있었는데." />
 		<entry source="The trail is safe again" text="길이 다시 안전해졌습니다" />
+		<entry source="The vanguard has fallen - the line breaks"
+		       text="선봉이 쓰러졌습니다 - 전선이 무너집니다" />
 		<entry source="The warden has fallen" text="파수꾼이 쓰러졌습니다" />
 		<entry source="The warrior wakes." text="전사가 깨어난다." />
 		<entry source="The witness gives nothing away." text="증인은 아무 빈틈도 보이지 않는다." />

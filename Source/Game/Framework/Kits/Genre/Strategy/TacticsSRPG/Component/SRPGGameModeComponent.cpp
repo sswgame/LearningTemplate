@@ -252,6 +252,7 @@ namespace sw
             return false;
         _bAutoBattle  = _bAutoBattle == SW_TRUE ? SW_FALSE : SW_TRUE;
         _selectedUnit = constant::invalid_index::kInt32; // 고르던 유닛은 놓는다. 자동이면 AI 가 고른다
+        _aiStepTimer.start( _aiStepInterval );           // 켠 뒤 첫 AI 걸음은 한 간격 뒤다(켜자마자 움직이지 않는다)
         SW_LOG_INFO_ID( "SRPG.AutoBattle", "[SRPG] 자동 전투 %#", _bAutoBattle == SW_TRUE ? "켬" : "끔" );
         return true;
     }
@@ -273,7 +274,14 @@ namespace sw
             runAIPhase();
             settle();
         }
+        _aiStepTimer.start( _aiStepInterval ); // 건너뛴 뒤의 AI 걸음은 한 간격 뒤다
         return true;
+    }
+
+    optional<int32> SRPGGameModeComponent::findSelectedMoraleTier() const
+    {
+        const SRPGUnit* const pUnit = _field.has_value() ? _field->findUnit( _selectedUnit ) : nullptr;
+        return pUnit != nullptr ? optional<int32>( _field->getSettings().countMoraleTier( pUnit->_morale ) ) : nullopt;
     }
 
     bool SRPGGameModeComponent::submitTimeInput( GameSpeedCommand command )

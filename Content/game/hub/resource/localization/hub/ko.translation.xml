@@ -60,6 +60,7 @@
 		       sourceHash="a5fc363affec7aa6" />
 		<entry key="Attack power" text="공격력" sourceHash="b759cb47dd7308d8" />
 		<entry key="Auto battle" text="자동 전투" sourceHash="4baa0df00b17aa88" />
+		<entry key="Auto command" text="자동 지휘" sourceHash="9c50a87b71f94363" />
 		<entry key="Back again, friend - the pond missed you."
 		       text="또 왔구나, 친구. 연못이 널 그리워했어."
 		       sourceHash="103ce580c5e3a9dd" />
@@ -124,6 +125,7 @@
 		<entry key="Day" text="날" sourceHash="e0955919920ee87d" />
 		<entry key="Days left" text="남은 날" sourceHash="7be26c4efaf887eb" />
 		<entry key="Death penalty" text="사망 페널티" sourceHash="631878d63c16fcf0" />
+		<entry key="Development tree" text="계통도" sourceHash="093487d6592461e2" />
 		<entry key="Dex" text="도감" sourceHash="e0a35019921b168e" />
 		<entry key="Difficulty" text="난이도" sourceHash="c43eabc5a66b8450" />
 		<entry key="Dirt" text="흙" sourceHash="f4cea57358fc1740" />
@@ -512,6 +514,7 @@
 		<entry key="Red Key" text="빨간 열쇠" sourceHash="96e92d7131e4ed93" />
 		<entry key="Red Shell" text="빨간 껍데기" sourceHash="2c091a712a9a2ee6" />
 		<entry key="Reputation" text="평판" sourceHash="a33d061d2ade20aa" />
+		<entry key="Requisition draw" text="보급 뽑기" sourceHash="32ea9a0796dd1c2b" />
 		<entry key="Rest at the camp (E)" text="야영지에서 쉬기 (E)" sourceHash="21be64b41ec275ea" />
 		<entry key="Rest at the inn (E)   Change class (F)"
 		       text="여관에서 쉬기 (E)   전직 (F)"
@@ -647,6 +650,9 @@
 		<entry key="The drawer holds a small brass key."
 		       text="서랍에 작은 놋쇠 열쇠가 들어 있다."
 		       sourceHash="bc61a544d1afa0b9" />
+		<entry key="The front holds - the colossus is down"
+		       text="전선을 지켰습니다 - 거상이 쓰러졌습니다"
+		       sourceHash="8c923f8da220eea6" />
 		<entry key="The ghosts won" text="유령에게 졌습니다" sourceHash="ea74586e5481b4f0" />
 		<entry key="The harbor loves this place"
 		       text="항구가 이 식당을 사랑합니다"
@@ -683,6 +689,9 @@
 		       text="은 손종이 사라졌소. 정오에는 종루에 있었는데."
 		       sourceHash="006aa133d9f0bd4d" />
 		<entry key="The trail is safe again" text="길이 다시 안전해졌습니다" sourceHash="ecbbdec92e6e0755" />
+		<entry key="The vanguard has fallen - the line breaks"
+		       text="선봉이 쓰러졌습니다 - 전선이 무너집니다"
+		       sourceHash="0d0bd8fbc8e1a3de" />
 		<entry key="The warden has fallen" text="파수꾼이 쓰러졌습니다" sourceHash="f907141e36178ebd" />
 		<entry key="The witness gives nothing away."
 		       text="증인은 아무 빈틈도 보이지 않는다."

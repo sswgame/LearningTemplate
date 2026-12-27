@@ -174,6 +174,11 @@
 				<item>game/maps/ability_arena/arena.scene.xml</item>
 			</origins>
 		</entry>
+		<entry key="Auto command" source="Auto command" context="TextWidget._text">
+			<origins>
+				<item>game/ui/iron_front/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Back again, friend - the pond missed you."
 		       source="Back again, friend - the pond missed you."
 		       context="Dialogue line">
@@ -473,6 +478,11 @@
 			<origins>
 				<item>game/maps/lantern_deep/deep.scene.xml</item>
 				<item>game/maps/metroidvania/caverns.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Development tree" source="Development tree" context="TextWidget._text">
+			<origins>
+				<item>game/ui/iron_front/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Dex" source="Dex" context="TextWidget._text">
@@ -2025,6 +2035,11 @@
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Requisition draw" source="Requisition draw" context="TextWidget._text">
+			<origins>
+				<item>game/ui/iron_front/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Rest at the camp (E)" source="Rest at the camp (E)" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_collector/hud.ui.xml</item>
@@ -2568,6 +2583,13 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="The front holds - the colossus is down"
+		       source="The front holds - the colossus is down"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/iron_front/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="The ghosts won" source="The ghosts won" context="TextWidget._text">
 			<origins>
 				<item>game/ui/ghost_hunt/hud.ui.xml</item>
@@ -2672,6 +2694,13 @@
 		<entry key="The trail is safe again" source="The trail is safe again" context="TextWidget._text">
 			<origins>
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="The vanguard has fallen - the line breaks"
+		       source="The vanguard has fallen - the line breaks"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/iron_front/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="The warden has fallen" source="The warden has fallen" context="TextWidget._text">

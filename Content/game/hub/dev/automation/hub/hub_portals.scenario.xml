@@ -639,6 +639,18 @@
 	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_lanterndeep" increaseBy="1" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
+	<!-- ironfront — 자리 49 -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Object.X" target="MinigamePortal_ironfront" near="-17" tolerance="0.01"/>
+	<Expect watch="Object.Z" target="MinigamePortal_ironfront" near="74" tolerance="0.01"/>
+	<Store watch="Minigame.RestoreCount" as="before_ironfront"/>
+	<DevCommand line="teleport Player -17 0.05 74"/>
+	<WaitUntil watch="Minigame.Active" is="ironfront" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:67a66bfdfaaa496087122fc61d76b852"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_ironfront" increaseBy="1" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<!-- beasthunt — 자리 50 -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Object.X" target="MinigamePortal_beasthunt" near="-10" tolerance="0.01"/>

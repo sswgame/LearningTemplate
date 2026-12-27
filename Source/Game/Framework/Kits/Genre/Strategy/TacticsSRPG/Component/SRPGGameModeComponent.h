@@ -148,9 +148,28 @@ namespace sw
         [[nodiscard]] bool skipAIPhase();
         /** @brief 배속 · 일시정지 입력 하나입니다(`GameModeInput::submitSpeedActions`). AI 걸음 간격(`_aiStepInterval`)이 없는 판은 배율을 곱할 시간이 없어 거절하고 false 입니다. */
         [[nodiscard]] bool submitTimeInput( GameSpeedCommand command );
-        /** @brief 아군 페이즈도 AI 가 도는가입니다(플레이어가 켠 자동 전투 · 씬의 자동 플레이 · 개발 스위치. 콘텐츠 규칙 `auto_play` 가 끄면 false). */
-        bool                    isAutoBattleOn() const { return isAutoPlayOn( _bAutoBattle == SW_TRUE ); }
+        /**
+         * @brief 아군 페이즈도 AI 가 도는가입니다. 플레이어가 켠 자동 전투이고 콘텐츠 규칙 `auto_play` 가 막지 않을 때다.
+         * @details 씬의 자동 플레이 · 개발 스위치(`-gv_hubAutoPlay`)만으로는 켜지지 않는다. 그 스위치로 도는 부하 시나리오(`kit_round_strategy`)가 전술 시연 판을 세워 둔 채 재는데,
+         *          AI 가 아군을 몰면 판이 그 전에 끝나 미니게임이 스스로 나간다.
+         */
+        FUNCTION( Watch = "SRPG.AutoBattle", Tooltip = "1 while the commander AI also plays the player phase" )
+        bool                    isAutoBattleOn() const { return _bAutoBattle == SW_TRUE && isAutoPlayOn( true ); }
         const GameSpeedControl& getSpeed() const { return _speed; }
+        FUNCTION( Watch = "SRPG.TimeScale", Tooltip = "Time scale of the AI step pacing (1 = normal speed)" )
+        float32 getTimeScale() const { return _speed.getTimeScale(); }
+        // ---- 캠페인의 감시 값(판을 열기 전에는 0) ----
+        FUNCTION( Watch = "SRPG.Funds", Tooltip = "Campaign funds: challenge rewards earned minus draws paid" )
+        int32 getFunds() const { return _campaign.getFunds(); }
+        FUNCTION( Watch = "SRPG.RosterSize", Tooltip = "Roster entries of the campaign (start roster, captured and drawn units; lost ones stay listed)" )
+        int32 getRosterSize() const { return static_cast<int32>( _campaign.getRoster().size() ); }
+        FUNCTION( Watch = "SRPG.Challenges", Tooltip = "Challenge conditions met in the missions won so far" )
+        int32 getChallengeCount() const { return _campaign.getChallengeCount(); }
+        FUNCTION( Watch = "SRPG.Captures", Tooltip = "Enemy units captured into the roster so far" )
+        int32 getCaptureCount() const { return _campaign.getCaptureCount(); }
+        /** @brief 고른 유닛의 사기 단계(0 = 단계 없음)입니다. 고른 유닛이 없으면 빈 값입니다. */
+        FUNCTION( Watch = "SRPG.SelectedMoraleTier", Tooltip = "Morale tier of the selected unit (0 = none); empty without a selection" )
+        optional<int32> findSelectedMoraleTier() const;
 
         /** @brief MAP 병기가 아군도 치는가입니다. 콘텐츠 규칙 `friendly_fire` 를 선언한 씬은 그 값, 아니면 카탈로그의 `mapFriendlyFire` 다. */
         static bool isMapFriendlyFire( const GameObjectManager* pManager, const SRPGRules& rules );
