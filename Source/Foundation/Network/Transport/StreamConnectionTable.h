@@ -143,7 +143,7 @@ namespace sw
         /** @brief 살아 있는 @p handle 의 시작 교환(TLS · 프록시 첫머리)이 끝났음을 그 연결의 잠금 안에서 적습니다. 없는 슬롯이면 아무것도 하지 않는다. */
         void markHandshakeComplete( StreamConnectionHandle handle )
         {
-            visitLocked( handle, [handle]( TConnection& connection ) SW_REQUIRES_LOCK( connection.getMutex() )
+            visitConnection( handle, [handle]( TConnection& connection ) SW_REQUIRES_LOCK( connection.getMutex() )
             { connection.markHandshakeCompleteLocked( handle ); } );
         }
 
@@ -151,7 +151,7 @@ namespace sw
         NetAddress findRemote( StreamConnectionHandle handle ) const
         {
             NetAddress remote{};
-            visitLocked( handle, [handle, &remote]( TConnection& connection ) SW_REQUIRES_LOCK( connection.getMutex() )
+            visitConnection( handle, [handle, &remote]( TConnection& connection ) SW_REQUIRES_LOCK( connection.getMutex() )
             { remote = connection.findRemoteLocked( handle ); } );
             return remote;
         }
@@ -223,7 +223,7 @@ namespace sw
     private:
         /** @brief @p handle 의 슬롯이 있으면 그 연결의 잠금 안에서 @p fn(TConnection&) 을 부릅니다. 세대는 @p fn 이 `…Locked( handle )` 로 본다. */
         template <typename Fn>
-        void visitLocked( StreamConnectionHandle handle, Fn&& fn ) const
+        void visitConnection( StreamConnectionHandle handle, Fn&& fn ) const
         {
             TConnection* const pConnection = find( handle );
             if ( pConnection == nullptr )

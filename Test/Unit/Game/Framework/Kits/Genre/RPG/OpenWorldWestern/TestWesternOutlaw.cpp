@@ -59,7 +59,7 @@ namespace
   <SlowAim level="1" timeScale="0.5" marks="2"/>
   <WeaponCare foulPerShot="25" dirtyAt="100" starPenalty="1" cleanCost="3"/>
   <Store bagItem="paper_bag" styleCategories="Hair"/>
-  <Business id="saloon" price="10" income="4" periodDays="2" owner="john"/>
+  <Business id="saloon" price="10" income="4" periodDays="2" owner="rancher"/>
 </WesternCatalog>)";
 
     // 음식 · 옷 · 사냥 무기는 아이템 조각이다. 전리품 meat 는 적지 않아 가방에서 겹치지 않는다(겹침 수 1).
@@ -800,11 +800,11 @@ SW_TEST_CASE( WesternOutlawTest, BusinessPaysPerPeriodAndOnlyItsOwnerBuysIt )
 {
     OutlawRig rig;
     rig._outlaw->update( GameSeconds{ 0.0f } ); // 시계를 잡는다
-    rig._outlaw->setStartingProtagonist( hashed_string( "arthur" ) );
+    rig._outlaw->setStartingProtagonist( hashed_string( "gunslinger" ) );
     (void)rig._wallet.add( rig._catalog.getCurrency(), 20 );
     SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::BuyProperty, "saloon" ) );
-    SW_EXPECT_FALSE( rig._outlaw->switchProtagonist( hashed_string( "arthur" ) ) );
-    SW_REQUIRE_TRUE( rig._outlaw->switchProtagonist( hashed_string( "john" ) ) );
+    SW_EXPECT_FALSE( rig._outlaw->switchProtagonist( hashed_string( "gunslinger" ) ) );
+    SW_REQUIRE_TRUE( rig._outlaw->switchProtagonist( hashed_string( "rancher" ) ) );
     SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::BuyProperty, "saloon" ) );
     SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::BuyProperty, "saloon" ) );
     SW_EXPECT_EQUAL( 10, rig._outlaw->getMoney() );
@@ -818,8 +818,8 @@ SW_TEST_CASE( WesternOutlawTest, BusinessPaysPerPeriodAndOnlyItsOwnerBuysIt )
     SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 71, false ) } ) );
     rig._outlaw->update( GameSeconds{ 1.1f } );
     SW_REQUIRE_TRUE( rig._outlaw->getWantedLevel() > 0 );
-    SW_EXPECT_FALSE( rig._outlaw->switchProtagonist( hashed_string( "arthur" ) ) );
-    SW_EXPECT_EQUAL( hashed_string( "john" ), rig._outlaw->getProtagonist() );
+    SW_EXPECT_FALSE( rig._outlaw->switchProtagonist( hashed_string( "gunslinger" ) ) );
+    SW_EXPECT_EQUAL( hashed_string( "rancher" ), rig._outlaw->getProtagonist() );
 }
 
 /** @brief [WesternOutlawTest] 판을 열 때의 수배는 명예 · 목격 자리 없이 현상금과 수배만 올리고, 현상금 사냥꾼 단계의 수배는 숨어도 식지 않다가 현상금을 내야 0 이 된다 */
