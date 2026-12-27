@@ -208,8 +208,13 @@ namespace sw::editor
         [[nodiscard]] static bool isLayoutStableAfter( uint32 waitSerial );
         /** @brief 창 배치 서명이 마지막으로 바뀐 까닭입니다(움직인 창 이름 등) — 자리 잡기 시한 초과를 알릴 때 붙인다. 표본이 없으면 빈 글입니다. */
         [[nodiscard]] static string describeLastLayoutChange();
-        /** @brief 큐를 ImGuiIO 에 넣고 비웁니다. `ImGuiEditor::beginFrame` 이 플랫폼 newFrame 뒤에 호출합니다. 넣기 전에 키보드 대상을 표본으로 남긴다. */
+        /** @brief 큐를 ImGuiIO 에 넣고 비웁니다. `ImGuiEditor::beginFrame` 이 플랫폼 newFrame 뒤에 호출합니다. 넣기 전에 키보드 대상을 표본으로 남기고, 여는 프레임에 기다림 번호를 찍는다. */
         static void flushIntoImGui();
+        /**
+         * @brief 방금 닫은 프레임의 창 배치를 표본으로 남깁니다(`isLayoutStableAfter` 의 재료). `ImGuiEditor::endFrame` 이 `ImGui::Render` 뒤에 호출합니다.
+         * @details 닫은 자리에서 뜬다 — 이 호스트 프레임 끝의 정지 판정(시나리오 실행기의 `onFrameEnd`)이 이 프레임까지 본다. 다음 프레임을 열 때 뜨면 판정이 한 프레임 늦는다.
+         */
+        static void sampleClosedFrame();
 
     private:
         /** @brief 마우스를 옮깁니다. @p viewportID 가 0 이 아니면 그 뷰포트를 커서 아래 뷰포트로 알립니다. 입구(`pressMark` · `releaseTag` · `moveMouseAway` · `moveByOffset`)만 부른다. */

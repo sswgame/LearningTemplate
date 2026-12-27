@@ -1185,6 +1185,7 @@ namespace sw::editor
         if ( _platformBackend != nullptr )
             _platformBackend->drawOverlay();
         ImGui::Render();
+        EditorAutomationInput::sampleClosedFrame(); // 창 자리가 이 프레임의 값으로 정해진 뒤다 — 이 호스트 프레임 끝의 정지 판정이 읽는다
     }
 
     void ImGuiEditor::renderBackend( IRHIDevice* pRHIDevice, ImDrawData* pDrawData )
