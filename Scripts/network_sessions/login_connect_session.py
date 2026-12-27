@@ -37,7 +37,7 @@ from common.project_constants import DIR_CACHE, ENV_SW_USER_DATA_ROOT
 from common.project_paths import get_project_root
 from common.key_tables import NetWireVersionLineKey, ScriptMember
 from network_sessions.process_session import (DEFAULT_PRESET, HUB_SERVER_CONFIG, MATCH_MINIGAME, NET_LISTENING_ID, PAIR_SCENARIO_FOLDER, SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS,
-                                              ChildProcess, MultiProcessSession, finish_session, report)
+                                              ChildProcess, Launch, MultiProcessSession, finish_session, report)
 from common.app_run import free_port, payloads
 from network_sessions.network_test_items import CtestItem
 from network_sessions.resp_cache_server import RESPCacheServer
@@ -137,8 +137,8 @@ _CARDS_CLIENTS = ((_scenario("hub_cards_finish_first"), "hub_north"), (_scenario
 _CARDS_CHIP_TOTAL = 200  # 포커 방의 시작 칩(자리마다 100 — `HubCardTableComponentInternal::kPokerStartingStack`)
 
 
-def _start_hub_server(group: MultiProcessSession, server_exe: Path, accounts: tuple[tuple[str, str], ...]) -> tuple[ChildProcess, dict[str, str]] | None:
-    """허브 서버 하나를 메모리 저장소로 띄운다. (서버, 클라이언트에 줄 주소 변수)이고, 게임 포트를 열지 못하면 까닭을 찍고 None."""
+def _make_hub_launch(group: MultiProcessSession, server_exe: Path, accounts: tuple[tuple[str, str], ...]) -> tuple[Launch, dict[str, str]]:
+    """메모리 저장소를 쓰는 허브 서버 하나의 (띄울 것, 클라이언트에 줄 주소 변수). 게임 포트를 연 줄이 준비 줄이다."""
     game_port, service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
     online_config = _make_online_config(("account", "gameConnect"), accounts, _MMO_SERVER_NAME)
     server_config = write_server(group.out_dir, "Hub", game_port, service_port, online_config, {_StoreField._driver: "memory"}, {_CacheField._driver: "memory"})
@@ -147,12 +147,9 @@ def _start_hub_server(group: MultiProcessSession, server_exe: Path, accounts: tu
     server_user_data = group.out_dir / "server_userdata"
     shutil.rmtree(server_user_data, ignore_errors=True)
     server_user_data.mkdir(parents=True)
-    server = group.start("server", [server_exe, app_run.option("server-config", server_config)],
-                         environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY, ENV_SW_USER_DATA_ROOT: str(server_user_data)})
-    if not server.wait_for_log(NET_LISTENING_ID, SESSION_EVENT_SECONDS):
-        group.fail(f"the server never opened its game port (log: {server.log})")
-        return None
-    return server, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}", "gv_gameServerAddress": f"127.0.0.1:{game_port}"}
+    launch = Launch("server", [server_exe, app_run.option("server-config", server_config)],
+                    environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY, ENV_SW_USER_DATA_ROOT: str(server_user_data)}, ready_log_id=NET_LISTENING_ID)
+    return launch, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}", "gv_gameServerAddress": f"127.0.0.1:{game_port}"}
 
 
 def _run_mmo(argument: argparse.Namespace) -> int:
@@ -161,13 +158,11 @@ def _run_mmo(argument: argparse.Namespace) -> int:
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
         server_exe, client_exe = list_exe
-        started = _start_hub_server(group, server_exe, (_MMO_ACCOUNT, *((account, f"{account}_pw_1") for _, account in _MMO_PAWN_CLIENTS)))
-        if started is None:
-            return int(ExitCode.FAILURE)
-        server, addresses = started
+        server_launch, addresses = _make_hub_launch(group, server_exe, (_MMO_ACCOUNT, *((account, f"{account}_pw_1") for _, account in _MMO_PAWN_CLIENTS)))
+        server, first = group.start_together(server_launch, group.make_scenario_launch("client1", client_exe, _MMO_SCENARIOS[0], addresses))
         list_client = []
         for index, scenario in enumerate(_MMO_SCENARIOS):
-            client = group.start_scenario(f"client{index + 1}", client_exe, scenario, addresses)
+            client = first if index == 0 else group.start_scenario(f"client{index + 1}", client_exe, scenario, addresses)
             list_client.append(client)
             if index == 0:
                 # 하위 레벨은 서버가 들어가고, 클라이언트가 같은 것을 세웠다고 답한 뒤 나온다. 줄이 나오지 않으면 시나리오가 져서 종료 코드가 알린다.
@@ -185,7 +180,7 @@ def _run_mmo(argument: argparse.Namespace) -> int:
                     server.stop()
                     return _finish([server], list_client, [f"the server log has no '{log_id}' (x{count}) after {client.name} left"], "")
         # 두 클라이언트를 함께 — 서로의 폰이 걷는 것을 보고, 회선 흉내 아래에서 어긋난 예측이 되돌아온다.
-        north, south = (group.start_scenario(account, client_exe, scenario, {**addresses, **_MMO_EMULATION}) for scenario, account in _MMO_PAWN_CLIENTS)
+        north, south = group.start_together(*(group.make_scenario_launch(account, client_exe, scenario, {**addresses, **_MMO_EMULATION}) for scenario, account in _MMO_PAWN_CLIENTS))
         for client in (north, south):
             client.wait(SESSION_SCENARIO_SECONDS)
         server.stop()
@@ -216,11 +211,8 @@ def _run_cards(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_hub_server(group, list_exe[0], tuple((account, f"{account}_pw_1") for _, account in _CARDS_CLIENTS))
-        if started is None:
-            return int(ExitCode.FAILURE)
-        server, addresses = started
-        list_client = [group.start_scenario(account, list_exe[1], scenario, addresses) for scenario, account in _CARDS_CLIENTS]
+        server_launch, addresses = _make_hub_launch(group, list_exe[0], tuple((account, f"{account}_pw_1") for _, account in _CARDS_CLIENTS))
+        server, *list_client = group.start_together(server_launch, *(group.make_scenario_launch(account, list_exe[1], scenario, addresses) for scenario, account in _CARDS_CLIENTS))
         for client in list_client:
             client.wait(SESSION_SCENARIO_SECONDS)
         server.stop()
@@ -281,26 +273,29 @@ def make_match_online_configs(accounts: tuple[tuple[str, str], ...], server_kind
     return hub, match
 
 
-def _start_match_servers(group: MultiProcessSession, server_exe: Path, cache_server: RESPCacheServer, accounts: tuple[tuple[str, str], ...], match_arguments: tuple[str, ...] = (),
-                         minigame: str = MATCH_MINIGAME, server_kind: str = "game") -> tuple[list[ChildProcess], dict[str, str]] | None:
-    """허브 서버와 매치 서버를 띄운다(저장소 SQLite 파일 하나 · 캐시 하나를 나눠 가진다). (서버들, 클라이언트에 줄 주소 변수)이고, 게임 포트를 열지 못하면 까닭을 찍고 None."""
+def _start_match_servers(group: MultiProcessSession, list_exe: list[Path], cache_server: RESPCacheServer, accounts: tuple[tuple[str, str], ...], first_client: tuple[str, str],
+                         match_arguments: tuple[str, ...] = (), minigame: str = MATCH_MINIGAME, server_kind: str = "game") -> tuple[list[ChildProcess], dict[str, str], ChildProcess]:
+    """
+    허브 서버가 선 뒤 매치 서버와 첫 클라이언트 @p first_client((이름, 시나리오))를 함께 띄운다(두 서버는 저장소 SQLite 파일 하나 · 캐시 하나를 나눠 가진다).
+    (서버들, 클라이언트에 줄 주소 변수, 첫 클라이언트)다. @p list_exe 는 (서버, 클라이언트) 실행 파일이다.
+    """
     store = {_StoreField._driver: "sqlite", _StoreField._connection: (group.out_dir / "match.sqlite").as_posix()}
     cache = cache_server.make_config_entry("netpair", group.clock)
     hub_port, hub_service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
     hub_online, match_online = make_match_online_configs(accounts, server_kind)
     hub_config = write_server(group.out_dir, "Hub", hub_port, hub_service_port, hub_online, store, cache)
     match_config = write_server(group.out_dir, "Match", free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM), match_online, store, cache)
-    list_server = []
+    list_launch = []
     for name, config, list_extra in (("hub", hub_config, []), ("match", match_config, [app_run.variable("gv_firstMinigame", minigame), *match_arguments])):
         user_data = group.out_dir / f"{name}_userdata"
         user_data.mkdir()
-        server = group.start(name, [server_exe, app_run.option("server-config", config), *list_extra],
-                             environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY, ENV_SW_USER_DATA_ROOT: str(user_data)})
-        if not server.wait_for_log(NET_LISTENING_ID, SESSION_EVENT_SECONDS):
-            group.fail(f"the {name} server never opened its game port (log: {server.log})")
-            return None
-        list_server.append(server)
-    return list_server, {"gv_onlineServerAddress": f"127.0.0.1:{hub_service_port}", "gv_gameServerAddress": f"127.0.0.1:{hub_port}"}
+        list_launch.append(Launch(name, [list_exe[0], app_run.option("server-config", config), *list_extra],
+                                  environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY, ENV_SW_USER_DATA_ROOT: str(user_data)}, ready_log_id=NET_LISTENING_ID))
+    addresses = {"gv_onlineServerAddress": f"127.0.0.1:{hub_service_port}", "gv_gameServerAddress": f"127.0.0.1:{hub_port}"}
+    # shortcut: 허브와 매치 서버는 기동을 겹치지 않는다(한 SQLite 파일에 두 프로세스가 함께 스키마를 만드는 기동은 돌려 본 적이 없다), 겹친 기동을 잰 뒤 셋을 함께 띄운다.
+    hub, = group.start_together(list_launch[0])
+    match, client = group.start_together(list_launch[1], group.make_scenario_launch(first_client[0], list_exe[1], first_client[1], addresses))
+    return [hub, match], addresses, client
 
 
 def _stop_servers(list_server: list[ChildProcess]) -> None:
@@ -317,11 +312,7 @@ def _run_one_player(argument: argparse.Namespace, mode: str, scenario: str, matc
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_match_servers(group, list_exe[0], cache_server, _MATCH_ACCOUNTS[:1])
-        if started is None:
-            return int(ExitCode.FAILURE)
-        list_server, addresses = started
-        client = group.start_scenario("client", list_exe[1], scenario, addresses)
+        list_server, _, client = _start_match_servers(group, list_exe, cache_server, _MATCH_ACCOUNTS[:1], ("client", scenario))
         client.wait(SESSION_SCENARIO_SECONDS)
         _stop_servers(list_server)
     hub, match = list_server
@@ -350,11 +341,7 @@ def _run_two_players(argument: argparse.Namespace, mode: str, scenarios: tuple[s
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_match_servers(group, list_exe[0], cache_server, _MATCH_ACCOUNTS, match_arguments, minigame, server_kind)
-        if started is None:
-            return int(ExitCode.FAILURE)
-        list_server, addresses = started
-        first = group.start_scenario("first", list_exe[1], scenarios[0], addresses)
+        list_server, addresses, first = _start_match_servers(group, list_exe, cache_server, _MATCH_ACCOUNTS, ("first", scenarios[0]), match_arguments, minigame, server_kind)
         list_client = [first]
         if first.wait_for_log("MinigameSubsystem.Entered", SESSION_SCENARIO_SECONDS):
             list_client.append(group.start_scenario("second", list_exe[1], scenarios[1], addresses))
@@ -389,16 +376,13 @@ def _run_kick(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_match_servers(group, list_exe[0], cache_server, _KICK_ACCOUNTS)
-        if started is None:
-            return int(ExitCode.FAILURE)
-        list_server, addresses = started
+        list_server, addresses, first = _start_match_servers(group, list_exe, cache_server, _KICK_ACCOUNTS, (_KICK_ACCOUNTS[0][0], _KICK_SCENARIOS[0]))
         hub = list_server[0]
-        list_client = []
-        # 클라이언트를 띄우기 전에 허브 로그에 있어야 하는 줄과 수(띄우는 차례대로)
-        gates = ((_HUB_ENTERED_ID, 0), (_HUB_ENTERED_ID, 1), (_HUB_ENTERED_ID, 2), (_KICK_REFUSED_ID, 1))
-        for scenario, (account, _), (log_id, count) in zip(_KICK_SCENARIOS, _KICK_ACCOUNTS, gates):
-            if count and not hub.wait_for_log(log_id, SESSION_SCENARIO_SECONDS, count):
+        list_client = [first]
+        # 다음 클라이언트를 띄우기 전에 허브 로그에 있어야 하는 줄과 수(띄우는 차례대로)
+        gates = ((_HUB_ENTERED_ID, 1), (_HUB_ENTERED_ID, 2), (_KICK_REFUSED_ID, 1))
+        for scenario, (account, _), (log_id, count) in zip(_KICK_SCENARIOS[1:], _KICK_ACCOUNTS[1:], gates):
+            if not hub.wait_for_log(log_id, SESSION_SCENARIO_SECONDS, count):
                 break
             list_client.append(group.start_scenario(account, list_exe[1], scenario, addresses))
         for client in list_client:
@@ -417,12 +401,9 @@ def _run_room(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_match_servers(group, list_exe[0], cache_server, _KICK_ACCOUNTS[:2], (app_run.variable("gv_shooterNoEnemies", 1),))
-        if started is None:
-            return int(ExitCode.FAILURE)
-        list_server, addresses = started
-        list_client = [group.start_scenario("owner", list_exe[1], _ROOM_SCENARIOS[0], addresses)]
-        if list_client[0].wait_for_log("Hub.LobbyEntered", SESSION_SCENARIO_SECONDS):
+        list_server, addresses, owner = _start_match_servers(group, list_exe, cache_server, _KICK_ACCOUNTS[:2], ("owner", _ROOM_SCENARIOS[0]), (app_run.variable("gv_shooterNoEnemies", 1),))
+        list_client = [owner]
+        if owner.wait_for_log("Hub.LobbyEntered", SESSION_SCENARIO_SECONDS):
             list_client.append(group.start_scenario("guest", list_exe[1], _ROOM_SCENARIOS[1], addresses))
         for client in list_client:
             client.wait(SESSION_SCENARIO_SECONDS)
@@ -472,12 +453,9 @@ def _run_cards_return(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_match_servers(group, list_exe[0], cache_server, _KICK_ACCOUNTS[:2])
-        if started is None:
-            return int(ExitCode.FAILURE)
-        list_server, addresses = started
+        list_server, addresses, returning = _start_match_servers(group, list_exe, cache_server, _KICK_ACCOUNTS[:2], ("returning", _CARDS_SCENARIOS[0]))
         hub = list_server[0]
-        list_client = [group.start_scenario("returning", list_exe[1], _CARDS_SCENARIOS[0], addresses)]
+        list_client = [returning]
         if hub.wait_for_log("Hub.CardSeatTaken", SESSION_SCENARIO_SECONDS):
             list_client.append(group.start_scenario("partner", list_exe[1], _CARDS_SCENARIOS[1], addresses))
         for client in list_client:

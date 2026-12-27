@@ -47,7 +47,7 @@ from common.run_process import ExitCode
 from common.app_run import SERVER_ON_SHARED_HOST_LOG_IDS, free_port
 from common.project_paths import get_project_root
 from common.key_tables import ScriptMember
-from network_sessions.process_session import (DEFAULT_PRESET, HUB_SERVER_CONFIG, MATCH_MINIGAME, PAIR_SCENARIO_FOLDER, SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS, ChildProcess,
+from network_sessions.process_session import (DEFAULT_PRESET, HUB_SERVER_CONFIG, MATCH_MINIGAME, PAIR_SCENARIO_FOLDER, SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS, ChildProcess, Launch,
                                               MultiProcessSession, finish_session)
 from network_sessions.network_test_items import CtestItem
 from network_sessions.resp_cache_server import RESPCacheServer
@@ -146,16 +146,14 @@ def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tupl
     return copied, config[field._servicePort]
 
 
-def _start_server(group: MultiProcessSession, server_exe: Path, server_config: str, *extra: str, extra_accounts: tuple[str, ...] = (),
-                  request_burst: int = 0, server_kind: str = "", store: dict | None = None, cache: dict | None = None,
-                  server_fields: Mapping[str, object] | None = None, environment: Mapping[str, str] | None = None, edit_kits: Callable[[dict], None] | None = None) -> tuple[ChildProcess, int] | None:
+def _make_server_launch(group: MultiProcessSession, server_exe: Path, server_config: str, *extra: str, extra_accounts: tuple[str, ...] = (),
+                        request_burst: int = 0, server_kind: str = "", store: dict | None = None, cache: dict | None = None,
+                        server_fields: Mapping[str, object] | None = None, environment: Mapping[str, str] | None = None, edit_kits: Callable[[dict], None] | None = None) -> tuple[Launch, dict[str, str]]:
+    """설정 사본을 쓰고 (띄울 서버, 클라이언트에 줄 주소 변수)를 돌려준다. 서비스 포트를 연 줄이 준비 줄이다 — 클라이언트와 함께 띄운다(`start_together`)."""
     copied, service_port = write_server_config(group.out_dir, (get_project_root() / server_config).resolve(), extra_accounts, request_burst, server_kind,
                                                store, cache, server_fields, edit_kits)
-    server = group.start("server", [server_exe, app_run.option("server-config", copied), *extra], environment=environment)
-    if not server.wait_for_log("OnlineServerRuntime.OnlineServicesListeningPort", SESSION_EVENT_SECONDS):
-        group.fail(f"the server never opened its service port (log: {server.log})")
-        return None
-    return server, service_port
+    launch = Launch("server", [server_exe, app_run.option("server-config", copied), *extra], environment, ready_log_id="OnlineServerRuntime.OnlineServicesListeningPort")
+    return launch, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
 
 
 def _finish(server: ChildProcess, list_client: list[ChildProcess], problems: list[str], ok_message: str) -> int:
@@ -194,11 +192,8 @@ def _run_login_to_leaderboard(argument: argparse.Namespace, item: CtestItem, out
             store_field = ScriptMember.ServerStoreEntry
             store = {store_field._driver: "sqlite", store_field._connection: database.as_posix()}
             cache = cache_server.make_config_entry("online", group.clock)
-        started = _start_server(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", MATCH_MINIGAME), store=store, cache=cache)
-        if started is None:
-            return int(ExitCode.FAILURE)
-        server, service_port = started
-        client = group.start_scenario("client", list_exe[1], _RUN_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"})
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", MATCH_MINIGAME), store=store, cache=cache)
+        server, client = group.start_together(server_launch, group.make_scenario_launch("client", list_exe[1], _RUN_SCENARIO, variables))
         # 서버가 점수를 저장한 뒤라야 순위표에 있다 — 그 사건을 보고 순위표를 읽게 한다(값은 시나리오가 본다). 클라이언트가 먼저 끝났으면 기다리지 않는다.
         if server.wait_for_log("Leaderboard.ServerScoreStored", SESSION_SCENARIO_SECONDS, while_running=client):
             client.send_if_running("hub.online.topkills")
@@ -220,13 +215,9 @@ def _run_people(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config)
-        if started is None:
-            return int(ExitCode.FAILURE)
-        server, service_port = started
-        variables = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
-        first = group.start_scenario("client1", list_exe[1], _PEOPLE_SCENARIOS[0], variables)
-        second = group.start_scenario("client2", list_exe[1], _PEOPLE_SCENARIOS[1], variables)
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config)
+        server, first, second = group.start_together(server_launch, *(group.make_scenario_launch(f"client{index + 1}", list_exe[1], scenario, variables)
+                                                                      for index, scenario in enumerate(_PEOPLE_SCENARIOS)))
         # 장비 개체와 금화 우편은 접속한 계정에게만 간다 — 로그인을 보고 서버 콘솔로 넣고, 저장된 뒤 받는 쪽이 목록을 다시 읽게 한다(값은 시나리오가 본다).
         if first.wait_for_log("Hub.OnlineLoggedIn", SESSION_SCENARIO_SECONDS):
             server.send_if_running("hub.online.sendequipment hub_dev blade_rune:2:gem_nova,gem_ward:free blade_master:0:-:bound")
@@ -249,19 +240,15 @@ def _run_lobby(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config, extra_accounts=_LOBBY_ACCOUNTS)
-        if started is None:
-            return int(ExitCode.FAILURE)
-        server, service_port = started
-        variables = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
-        # 멤버 번호(방장 0, 투표자 1, 대상 2)는 들어온 차례다 — 앞 사람이 로비에 든 것을 보고 다음을 띄운다.
-        list_client: list[ChildProcess] = []
-        for index, scenario in enumerate(_LOBBY_SCENARIOS):
-            client = group.start_scenario(f"client{index + 1}", list_exe[1], scenario, variables)
-            list_client.append(client)
-            if index + 1 < len(_LOBBY_SCENARIOS) and not client.wait_for_log(_LOBBY_ENTERED_ID, SESSION_SCENARIO_SECONDS):
-                problems.append(f"{client.name} never entered the lobby")
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, extra_accounts=_LOBBY_ACCOUNTS)
+        # 멤버 번호(방장 0, 투표자 1, 대상 2)는 들어온 차례다 — 서버와 함께 뜨는 것은 방장뿐이고, 앞 사람이 로비에 든 것을 보고 다음을 띄운다.
+        server, owner = group.start_together(server_launch, group.make_scenario_launch("client1", list_exe[1], _LOBBY_SCENARIOS[0], variables))
+        list_client: list[ChildProcess] = [owner]
+        for number, scenario in enumerate(_LOBBY_SCENARIOS[1:], start=2):
+            if not list_client[-1].wait_for_log(_LOBBY_ENTERED_ID, SESSION_SCENARIO_SECONDS):
+                problems.append(f"{list_client[-1].name} never entered the lobby")
                 break
+            list_client.append(group.start_scenario(f"client{number}", list_exe[1], scenario, variables))
         if not problems:
             for client in list_client[1:]:
                 client.wait(SESSION_SCENARIO_SECONDS)
@@ -278,11 +265,8 @@ def _run_appeal(argument: argparse.Namespace) -> int:
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
         # 한 주소에서 로그인 · 재접속 · 조회 · 신청 넷을 몇 초에 보낸다. 운영 창(버스트의 절반)을 넘으므로 이 실행의 사본만 올린다.
-        started = _start_server(group, list_exe[0], argument.server_config, extra_accounts=(_APPEAL_ACCOUNT,), request_burst=40)
-        if started is None:
-            return int(ExitCode.FAILURE)
-        server, service_port = started
-        client = group.start_scenario("client", list_exe[1], _APPEAL_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"})
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, extra_accounts=(_APPEAL_ACCOUNT,), request_burst=40)
+        server, client = group.start_together(server_launch, group.make_scenario_launch("client", list_exe[1], _APPEAL_SCENARIO, variables))
         # 정지는 로그인한 뒤에 건다(그때는 시드 계정이 확실히 있다). 저장된 것을 보고 다시 접속시키면 자동 재접속이 거절된다.
         if client.wait_for_log("Hub.OnlineLoggedIn", SESSION_SCENARIO_SECONDS):
             server.send_if_running(f"hub.online.suspend {_APPEAL_ACCOUNT}")
@@ -301,11 +285,8 @@ def _run_room(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", MATCH_MINIGAME))
-        if started is None:
-            return int(ExitCode.FAILURE)
-        server, service_port = started
-        client = group.start_scenario("client", list_exe[1], _ROOM_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"})
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", MATCH_MINIGAME))
+        server, client = group.start_together(server_launch, group.make_scenario_launch("client", list_exe[1], _ROOM_SCENARIO, variables))
         client.wait(SESSION_SCENARIO_SECONDS)
         server.stop()
     if server.count_log("Shooter.RoomRuleApplied") == 0:
@@ -320,11 +301,8 @@ def _run_channels(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config)
-        if started is None:
-            return int(ExitCode.FAILURE)
-        server, service_port = started
-        client = group.start_scenario("client", list_exe[1], _CHANNEL_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"})
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config)
+        server, client = group.start_together(server_launch, group.make_scenario_launch("client", list_exe[1], _CHANNEL_SCENARIO, variables))
         client.wait(SESSION_SCENARIO_SECONDS)
         server.stop()
     return _finish(server, [client], [], "channel list -> move -> condition refused -> unknown refused -> leave, no unexpected errors or warnings")
@@ -336,13 +314,9 @@ def _run_channel_kick(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config, extra_accounts=_CHANNEL_ACCOUNTS)
-        if started is None:
-            return int(ExitCode.FAILURE)
-        server, service_port = started
-        variables = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
-        list_client = [group.start_scenario(f"client{index + 1}", list_exe[1], scenario, variables)
-                       for index, scenario in enumerate(_CHANNEL_KICK_SCENARIOS)]
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, extra_accounts=_CHANNEL_ACCOUNTS)
+        server, *list_client = group.start_together(server_launch, *(group.make_scenario_launch(f"client{index + 1}", list_exe[1], scenario, variables)
+                                                                     for index, scenario in enumerate(_CHANNEL_KICK_SCENARIOS)))
         # 둘이 채널에 앉은 것을 서버 로그로 본 뒤에 운영자를 지정하고, 저장된 것을 본 뒤에 추방을 넣는다.
         if server.wait_for_log("ServerDirectory.ChannelMoved", SESSION_SCENARIO_SECONDS, count=2):
             server.send_if_running(f"hub.online.channeloperator {_CHANNEL_ACCOUNTS[0]} 1 {_CHANNEL_ACCOUNTS[1]}")
@@ -401,12 +375,9 @@ def _run_raid_pair(argument: argparse.Namespace, item: CtestItem, scenarios: tup
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", _RAID_MINIGAME), *server_arguments, server_kind=_RAID_SERVER_KIND)
-        if started is None:
-            return int(ExitCode.FAILURE)
-        server, service_port = started
-        variables = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
-        list_client = [group.start_scenario(f"client{index + 1}", list_exe[1], scenario, variables) for index, scenario in enumerate(scenarios)]
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", _RAID_MINIGAME), *server_arguments, server_kind=_RAID_SERVER_KIND)
+        server, *list_client = group.start_together(server_launch, *(group.make_scenario_launch(f"client{index + 1}", list_exe[1], scenario, variables)
+                                                                     for index, scenario in enumerate(scenarios)))
         problems = relay(server, list_client)
         for client in list_client:
             client.wait(SESSION_SCENARIO_SECONDS)
@@ -420,12 +391,9 @@ def _run_stranger_road(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", _STRANGER_MINIGAME), server_kind=_STRANGER_SERVER_KIND)
-        if started is None:
-            return int(ExitCode.FAILURE)
-        server, service_port = started
-        variables = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
-        list_client = [group.start_scenario(f"client{index + 1}", list_exe[1], scenario, variables) for index, scenario in enumerate(_STRANGER_SCENARIOS)]
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", _STRANGER_MINIGAME), server_kind=_STRANGER_SERVER_KIND)
+        server, *list_client = group.start_together(server_launch, *(group.make_scenario_launch(f"client{index + 1}", list_exe[1], scenario, variables)
+                                                                     for index, scenario in enumerate(_STRANGER_SCENARIOS)))
         for client in list_client:
             client.wait(SESSION_SCENARIO_SECONDS)
         server.stop()
@@ -438,11 +406,8 @@ def _run_world_boss(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config)
-        if started is None:
-            return int(ExitCode.FAILURE)
-        server, service_port = started
-        client = group.start_scenario("client", list_exe[1], _WORLD_BOSS_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"})
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config)
+        server, client = group.start_together(server_launch, group.make_scenario_launch("client", list_exe[1], _WORLD_BOSS_SCENARIO, variables))
         # 닫힌 동안의 거절을 본 뒤에 연다.
         if client.wait_for_log("Hub.OnlineQueueClosed", SESSION_SCENARIO_SECONDS):
             server.send_if_running("liveops.openevent channel_bonus 30")
@@ -463,16 +428,15 @@ def _run_two(argument: argparse.Namespace, item: CtestItem, drive: Callable[[Chi
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], server_config or argument.server_config, edit_kits=edit_kits)
-        if started is None:
-            return int(ExitCode.FAILURE)
-        server, service_port = started
-        variables = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
-        list_client = [group.start_scenario("client1", list_exe[1], item.scenarios[0], variables)]
+        server_launch, variables = _make_server_launch(group, list_exe[0], server_config or argument.server_config, edit_kits=edit_kits)
+        first, second = (group.make_scenario_launch(f"client{index + 1}", list_exe[1], scenario, variables) for index, scenario in enumerate(item.scenarios))
+        # 둘째가 첫째의 로그 뒤에 들어와야 하면 첫째만 서버와 함께 띄운다.
+        server, *list_client = group.start_together(server_launch, *([first] if second_after_log else [first, second]))
         if second_after_log and not list_client[0].wait_for_log(second_after_log, SESSION_SCENARIO_SECONDS):
             problems.append(f"the first client never logged {second_after_log}")
         else:
-            list_client.append(group.start_scenario("client2", list_exe[1], item.scenarios[1], variables))
+            if second_after_log:
+                list_client += group.start_together(second)
             problem = drive(server, *list_client)
             if problem:
                 problems.append(problem)
@@ -543,11 +507,8 @@ def _run_resume(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config)
-        if started is None:
-            return int(ExitCode.FAILURE)
-        server, service_port = started
-        client = group.start_scenario("client", list_exe[1], _RESUME_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"})
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config)
+        server, client = group.start_together(server_launch, group.make_scenario_launch("client", list_exe[1], _RESUME_SCENARIO, variables))
         # 금화 우편은 접속한 계정에게만 간다 — 로그인한 뒤, 그리고 토큰으로 돌아온 뒤에 하나씩 보낸다.
         for count, (client_log, amount) in enumerate((("Hub.OnlineLoggedIn", 50), ("Hub.OnlineServiceStatus", 25)), start=1):
             if not client.wait_for_log(client_log, SESSION_SCENARIO_SECONDS):
@@ -574,11 +535,8 @@ def _run_maintenance(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config)
-        if started is None:
-            return int(ExitCode.FAILURE)
-        server, service_port = started
-        client = group.start_scenario("client", list_exe[1], _MAINTENANCE_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"})
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config)
+        server, client = group.start_together(server_launch, group.make_scenario_launch("client", list_exe[1], _MAINTENANCE_SCENARIO, variables))
         # 클라이언트의 걸음(서비스 상태를 물은 수)마다 서버 콘솔에 넣는 명령
         steps = (("liveops.announce Maintenance", "liveops.maintenance on channel-1 10"), ("liveops.maintenance on all 10",),
                  ("liveops.maintenance off all", "liveops.maintenance off channel-1", "liveops.announce off"))
@@ -611,12 +569,9 @@ def _run_server_exit(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", MATCH_MINIGAME),
-                                server_fields={field._adminChannelPort: admin_port, field._drainWait: _SERVER_EXIT_WAIT_SECONDS}, environment={_ADMIN_TOKEN_ENVIRONMENT: token})
-        if started is None:
-            return int(ExitCode.FAILURE)
-        server, service_port = started
-        client = group.start_scenario("client", list_exe[1], _SERVER_EXIT_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"})
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, app_run.variable("gv_firstMinigame", MATCH_MINIGAME),
+                                                       server_fields={field._adminChannelPort: admin_port, field._drainWait: _SERVER_EXIT_WAIT_SECONDS}, environment={_ADMIN_TOKEN_ENVIRONMENT: token})
+        server, client = group.start_together(server_launch, group.make_scenario_launch("client", list_exe[1], _SERVER_EXIT_SCENARIO, variables))
         if client.wait_for_log("Hub.OnlineServiceStatus", SESSION_SCENARIO_SECONDS):
             server.stop_requested = True   # 이제부터 서버가 스스로 끝나는 것은 뜻밖이 아니다
             reply = _request_admin_channel(admin_port, token, "shutdown")
@@ -648,13 +603,9 @@ def _run_admin_live(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config, server_fields={ScriptMember.ServerConfig._adminServicePort: admin_port}, edit_kits=seed_admin)
-        if started is None:
-            return int(ExitCode.FAILURE)
-        server, service_port = started
-        variables = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
+        server_launch, variables = _make_server_launch(group, list_exe[0], argument.server_config, server_fields={ScriptMember.ServerConfig._adminServicePort: admin_port}, edit_kits=seed_admin)
         # 처리할 신고 하나는 채팅 짝이 남긴다. 고칠 이벤트 하나는 서버 콘솔이 연다.
-        list_client = [group.start_scenario("client1", list_exe[1], _CHAT_SCENARIOS[0], variables)]
+        server, *list_client = group.start_together(server_launch, group.make_scenario_launch("client1", list_exe[1], _CHAT_SCENARIOS[0], variables))
         if list_client[0].wait_for_log("Hub.ChatStepAnswered", SESSION_SCENARIO_SECONDS):
             list_client.append(group.start_scenario("client2", list_exe[1], _CHAT_SCENARIOS[1], variables))
             problem = _drive_chat(server, *list_client)

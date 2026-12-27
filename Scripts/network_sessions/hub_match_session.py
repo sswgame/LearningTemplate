@@ -17,7 +17,7 @@ from common.script_command import Command, ScriptContext
 from common.run_process import ExitCode
 from common.key_tables import read_script_time_limit
 from common.app_run import free_port, problem_lines
-from network_sessions.process_session import DEFAULT_PRESET, PAIR_SCENARIO_FOLDER, ChildProcess, MultiProcessSession, report
+from network_sessions.process_session import DEFAULT_PRESET, PAIR_SCENARIO_FOLDER, Launch, MultiProcessSession, report
 from network_sessions.network_test_items import CtestItem
 
 _TIMEOUT_SECONDS = read_script_time_limit("_sessionScenarioSeconds")  # 시나리오 하나가 끝나기를 기다리는 최대 초
@@ -66,11 +66,11 @@ def _run(game: str, preset: str) -> int:
         port = free_port(socket.SOCK_DGRAM)
         manual_roles = _MANUAL_ROLES_OF.get(game, ())
 
-        def start(role: str, scenario: str, link: dict[str, object]) -> ChildProcess:
-            return group.start_scenario(role, list_exe[0], scenario, {"gv_firstMinigame": game, "gv_hubAutoPlay": int(role not in manual_roles), **link})
+        def make_launch(role: str, scenario: str, link: dict[str, object]) -> Launch:
+            return group.make_scenario_launch(role, list_exe[0], scenario, {"gv_firstMinigame": game, "gv_hubAutoPlay": int(role not in manual_roles), **link})
 
-        host = start("host", host_scenario, {"gv_netListenPort": port})
-        client = start("client", client_scenario, {"gv_netConnectAddress": f"127.0.0.1:{port}"})
+        host, client = group.start_together(make_launch("host", host_scenario, {"gv_netListenPort": port}),
+                                            make_launch("client", client_scenario, {"gv_netConnectAddress": f"127.0.0.1:{port}"}))
         for process in (client, host):
             process.wait(_TIMEOUT_SECONDS)
     problems = []
