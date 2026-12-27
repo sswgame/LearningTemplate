@@ -79,6 +79,9 @@
 		<entry key="Bone Shield" text="뼈 방패" sourceHash="0201be6b95ece038" />
 		<entry key="Boost overheated" text="부스트 과열" sourceHash="e0efd5a0e587bb71" />
 		<entry key="Booster" text="부스터" sourceHash="1bd53a282d9c749b" />
+		<entry key="Both fall under the moon - the duel is a draw"
+		       text="달 아래 둘 다 쓰러졌습니다 - 결투는 무승부입니다"
+		       sourceHash="aa79eb8aae26d060" />
 		<entry key="Bouquet" text="꽃다발" sourceHash="0678a7037077513e" />
 		<entry key="Bramble Sprite" text="가시덤불 정령" sourceHash="820f516764689b41" />
 		<entry key="Brewing Stand" text="양조대" sourceHash="e9a97c79f3e0c5af" />
@@ -365,6 +368,9 @@
 		<entry key="It is too dark to see" text="너무 어두워 보이지 않습니다" sourceHash="b738d1982b5607a4" />
 		<entry key="Item ready" text="아이템 있음" sourceHash="c21723a998b01759" />
 		<entry key="Items" text="물건" sourceHash="fe386c25c1567ecf" />
+		<entry key="J: light - K: low - L: heavy - U: shield - back + L: shot - forward twice in the air: dash - T: training"
+		       text="J: 약 - K: 하단 - L: 강 - U: 실드 - 뒤 + L: 투사체 - 공중에서 앞 두 번: 대시 - T: 훈련"
+		       sourceHash="97ae277269066ea4" />
 		<entry key="Jam" text="잼" sourceHash="5b8d9f19d831583b" />
 		<entry key="Jerky" text="육포" sourceHash="ca0fd81684cd8df2" />
 		<entry key="Judge" text="재판장" sourceHash="a51fa993501faba4" />
@@ -661,6 +667,12 @@
 		       text="밧줄을 당긴 사람의 손에는 시계 기름이 묻어 있었다."
 		       sourceHash="ca033a7bb357a663" />
 		<entry key="The marsh is quiet again" text="늪지가 다시 조용해졌습니다" sourceHash="36acea8545555fc5" />
+		<entry key="The moon is yours - you win the duel"
+		       text="달은 당신의 것 - 결투에서 이겼습니다"
+		       sourceHash="1c533e4827f8dd90" />
+		<entry key="The moon turns away - you lose the duel"
+		       text="달이 등을 돌렸습니다 - 결투에서 졌습니다"
+		       sourceHash="6c2333fd5e58c289" />
 		<entry key="The oil on the cloth and the print on the rope belong to the same hand."
 		       text="천의 기름과 밧줄의 지문은 같은 손의 것이다."
 		       sourceHash="10e23986edc54765" />
@@ -696,6 +708,9 @@
 		<entry key="Torch" text="횃불" sourceHash="2333d7e3e52b61c1" />
 		<entry key="Toxicity" text="독성" sourceHash="d8e6f54fe8f1ee58" />
 		<entry key="Trade with the collector (Y)" text="수집가와 교환 (Y)" sourceHash="554130a69d588b89" />
+		<entry key="Training - no clock, no knockout"
+		       text="훈련 - 시간 제한과 K.O. 없음"
+		       sourceHash="e5a35085caac8dd2" />
 		<entry key="Traps set" text="설치한 함정" sourceHash="711bfbf66735f6af" />
 		<entry key="Travel Backpack" text="여행 배낭" sourceHash="be8d6d0084195375" />
 		<entry key="Travel Cape" text="여행 망토" sourceHash="9b537522d0556b6c" />

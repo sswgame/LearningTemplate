@@ -65,6 +65,8 @@
 		<entry source="Bone Shield" text="뼈 방패" />
 		<entry source="Boost overheated" text="부스트 과열" />
 		<entry source="Booster" text="부스터" />
+		<entry source="Both fall under the moon - the duel is a draw"
+		       text="달 아래 둘 다 쓰러졌습니다 - 결투는 무승부입니다" />
 		<entry source="Bouquet" text="꽃다발" />
 		<entry source="Bramble Sprite" text="가시덤불 정령" />
 		<entry source="Brewing Stand" text="양조대" />
@@ -281,6 +283,8 @@
 		<entry source="It is too dark to see" text="너무 어두워 보이지 않습니다" />
 		<entry source="Item ready" text="아이템 있음" />
 		<entry source="Items" text="물건" />
+		<entry source="J: light - K: low - L: heavy - U: shield - back + L: shot - forward twice in the air: dash - T: training"
+		       text="J: 약 - K: 하단 - L: 강 - U: 실드 - 뒤 + L: 투사체 - 공중에서 앞 두 번: 대시 - T: 훈련" />
 		<entry source="Jam" text="잼" />
 		<entry source="Jerky" text="육포" />
 		<entry source="Judge" text="재판장" />
@@ -553,6 +557,9 @@
 		<entry source="The man who pulled the rope had clock oil on his hands."
 		       text="밧줄을 당긴 사람의 손에는 시계 기름이 묻어 있었다." />
 		<entry source="The marsh is quiet again" text="늪지가 다시 조용해졌습니다" />
+		<entry source="The moon is yours - you win the duel" text="달은 당신의 것 - 결투에서 이겼습니다" />
+		<entry source="The moon turns away - you lose the duel"
+		       text="달이 등을 돌렸습니다 - 결투에서 졌습니다" />
 		<entry source="The oil on the cloth and the print on the rope belong to the same hand."
 		       text="천의 기름과 밧줄의 지문은 같은 손의 것이다." />
 		<entry source="The party has fainted" text="파티가 모두 쓰러졌습니다" />
@@ -583,6 +590,7 @@
 		<entry source="Town square" text="광장" />
 		<entry source="Toxicity" text="독성" />
 		<entry source="Trade with the collector (Y)" text="수집가와 교환 (Y)" />
+		<entry source="Training - no clock, no knockout" text="훈련 - 시간 제한과 K.O. 없음" />
 		<entry source="Traps set" text="설치한 함정" />
 		<entry source="Travel Backpack" text="여행 배낭" />
 		<entry source="Travel Cape" text="여행 망토" />

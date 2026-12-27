@@ -290,6 +290,12 @@ msgctxt "Booster"
 msgid "Booster"
 msgstr "부스터"
 
+#. Context: TextWidget._text
+#: game/ui/moon_duel/hud.ui.xml
+msgctxt "Both fall under the moon - the duel is a draw"
+msgid "Both fall under the moon - the duel is a draw"
+msgstr "달 아래 둘 다 쓰러졌습니다 - 결투는 무승부입니다"
+
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
 msgctxt "Bouquet"
@@ -1587,6 +1593,12 @@ msgstr "아이템 있음"
 msgctxt "Items"
 msgid "Items"
 msgstr "물건"
+
+#. Context: TextWidget._text
+#: game/ui/moon_duel/hud.ui.xml
+msgctxt "J: light - K: low - L: heavy - U: shield - back + L: shot - forward twice in the air: dash - T: training"
+msgid "J: light - K: low - L: heavy - U: shield - back + L: shot - forward twice in the air: dash - T: training"
+msgstr "J: 약 - K: 하단 - L: 강 - U: 실드 - 뒤 + L: 투사체 - 공중에서 앞 두 번: 대시 - T: 훈련"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
@@ -2959,6 +2971,18 @@ msgctxt "The marsh is quiet again"
 msgid "The marsh is quiet again"
 msgstr "늪지가 다시 조용해졌습니다"
 
+#. Context: TextWidget._text
+#: game/ui/moon_duel/hud.ui.xml
+msgctxt "The moon is yours - you win the duel"
+msgid "The moon is yours - you win the duel"
+msgstr "달은 당신의 것 - 결투에서 이겼습니다"
+
+#. Context: TextWidget._text
+#: game/ui/moon_duel/hud.ui.xml
+msgctxt "The moon turns away - you lose the duel"
+msgid "The moon turns away - you lose the duel"
+msgstr "달이 등을 돌렸습니다 - 결투에서 졌습니다"
+
 #. Context: Dialogue line
 #: game/dialogue/court/bell.dialogue.xml
 msgctxt "The oil on the cloth and the print on the rope belong to the same hand."
@@ -3084,6 +3108,12 @@ msgstr "독성"
 msgctxt "Trade with the collector (Y)"
 msgid "Trade with the collector (Y)"
 msgstr "수집가와 교환 (Y)"
+
+#. Context: TextWidget._text
+#: game/ui/moon_duel/hud.ui.xml
+msgctxt "Training - no clock, no knockout"
+msgid "Training - no clock, no knockout"
+msgstr "훈련 - 시간 제한과 K.O. 없음"
 
 #. Context: TextWidget._text
 #: game/ui/survival_horde/hud.ui.xml
