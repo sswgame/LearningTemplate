@@ -179,6 +179,22 @@ class DeviceProfileTest(unittest.TestCase):
         with self.assertRaisesRegex(ConfigError, f"가장 긴 프레임 1 개\\(구간 {SEGMENT}\\)"):
             self.find(_make_sample(segment=SegmentSample(5.5, 21.1)))
 
+    def test_segment_hitch_names_scopes_of_its_worst_frame(self) -> None:
+        """구간 안의 끊김은 그 프레임에서 창 중앙값보다 오래 걸린 스코프를 더 걸린 차례로 적는다. 늘 무거운 스코프(RT.Frame)는 그 프레임에서도 길지만 원인이 아니다."""
+        def describe(worst_frame_scopes: dict[str, ScopeSample] | None, worst: tuple[float, ...] = (14.0, 13.0, 12.0)) -> str:
+            """끊김 줄에서 스코프 설명만. @p worst_frame_scopes 가 None 이면 구간 기록이 없는 표본이다."""
+            sample = _make_sample(worst=worst, segment=SegmentSample(5.5, 60.1, worst_frame_scopes)) if worst_frame_scopes is not None else _make_sample(worst=worst)
+            sample = dataclasses.replace(sample, scopes={**sample.scopes, "GT.Frame": ScopeSample(5.0, 1.0), "RT.Frame": ScopeSample(30.0, 1.0)})
+            (problem,) = find_profile_problems(SCENARIO_WITH_SEGMENT, sample, read_device_profile(HEADER, "reference"))
+            return problem.text.partition(" ms) · ")[2]
+
+        frame = {SCOPE: ScopeSample(3.0, 50.0), "GT.Load.sync": ScopeSample(52.0, 1.0), "GT.Frame": ScopeSample(58.0, 1.0), "RT.Frame": ScopeSample(30.0, 1.0), "GT.Load.count": ScopeSample(0.0, 3.0)}
+        self.assertEqual(describe(frame), f"그 프레임에서 창 중앙값(괄호)보다 긴 스코프: GT.Frame 58.0(5.0) · GT.Load.sync 52.0(0.0) · {SCOPE} 3.0(1.0) ms", "창에 없는 스코프의 중앙값은 0 이다")
+        self.assertEqual(len(describe({f"GT.Step{index:02}": ScopeSample(10.0 + index, 1.0) for index in range(12)}).split(" · ")), 10, "더 걸린 시간이 큰 열 줄까지")
+        self.assertEqual(describe({"RT.Frame": ScopeSample(30.0, 1.0)}), "그 프레임에 창 중앙값보다 긴 스코프가 없다(스코프 밖에서 걸린 시간이다)")
+        self.assertIn("스코프 표가 비었다", describe({}))
+        self.assertEqual(describe(None, worst=(90.0, 12.0, 12.0)), "", "창 전체의 긴 프레임에는 스코프 표가 없다")
+
     def test_profiles_differ_by_data(self) -> None:
         sample = _make_sample(worst=(70.0, 12.0, 12.0), resident=2500.0)
         self.assertEqual(self.find(sample), [("x50", "프로세스", ())])
@@ -197,8 +213,11 @@ class DeviceProfileTest(unittest.TestCase):
             self.assertEqual(_summarize(find_budget_problems(_make_table(), [SCENARIO], {SCENARIO.name: {50: samples, 200: [_make_sample()]}}, TAGS)), want)
         rows = {SCENARIO.name: {str(scale): make_budget_row(SCENARIO_WITH_SEGMENT, _make_sample(segment=SegmentSample(8.0, 12.0)), TAGS) for scale in SCENARIO.scales}}
         for list_max, want in (((200.0, 12.0, 12.0), []), ((200.0, 70.0, 65.0), [("x50", "끊김", (SCENARIO.test,))])):
-            measured = {SCENARIO.name: {50: [_make_sample(segment=SegmentSample(8.0, longest)) for longest in list_max], 200: [_make_sample(segment=SegmentSample(8.0, 12.0))]}}
-            self.assertEqual(_summarize(find_budget_problems(_make_table(rows), [SCENARIO_WITH_SEGMENT], measured, TAGS)), want, "구간의 가장 긴 프레임도 세 실행의 중앙값이다")
+            measured = {SCENARIO.name: {50: [_make_sample(segment=SegmentSample(8.0, longest, {f"GT.Load{longest:.0f}": ScopeSample(longest, 1.0)})) for longest in list_max],
+                                        200: [_make_sample(segment=SegmentSample(8.0, 12.0))]}}
+            list_problem = find_budget_problems(_make_table(rows), [SCENARIO_WITH_SEGMENT], measured, TAGS)
+            self.assertEqual(_summarize(list_problem), want, "구간의 가장 긴 프레임도 세 실행의 중앙값이다")
+            self.assertEqual(["GT.Load70 70.0(0.0) ms" in problem.text for problem in list_problem], [True] * len(want), "스코프 표는 가장 긴 프레임이 중앙인 실행의 것이다")
 
     def test_bad_table_stops(self) -> None:
         with self.assertRaisesRegex(ConfigError, "_maxHitchCount"):
@@ -452,7 +471,8 @@ class ReadTest(unittest.TestCase):
     def test_reads_reports_after_marker_by_scale(self) -> None:
         self.write(f"{SCENARIO.name}/1/profile.report.json", _make_report(50), 100.0)
         self.write(f"{SCENARIO.name}/2/profile.report.json", _make_report(200, mesh_bytes=300 * 1024 * 1024), 200.0)
-        self.write(f"{SCENARIO.name}/2/kit_shooter.json", {"p50Ms": 7.5, "maxMs": 21.0}, 200.0)
+        worst_frame = [{ScopeField._name: "GT.Load.sync", ScopeField._p50Micro: 19500, ScopeField._callsPerFrameX10: 20}]
+        self.write(f"{SCENARIO.name}/2/kit_shooter.json", {"p50Ms": 7.5, "maxMs": 21.0, "worstFrameScopes": worst_frame}, 200.0)
         self.write(f"{SCENARIO.name}/2/report.json", {"result": "Passed"}, 200.0)
         self.write(f"{SCENARIO.name}/3/profile.report.json", _make_report(50, tracked=0), 300.0)
         self.write("game.other.profile/4/profile.report.json", _make_report(1), 300.0)
@@ -464,7 +484,7 @@ class ReadTest(unittest.TestCase):
         self.assertEqual((sample.frame_mean_ms, sample.worst_frame_ms, sample.peak_resident_megabytes), (9.5, (40.0, 20.0), 700.0))
         self.assertEqual(sample.scopes, {SCOPE: ScopeSample(1.5, 3.5)})
         self.assertEqual(sample.memory["Mesh"], MemorySample(300.0, 0.0, 512, 2))
-        self.assertEqual(sample.segments, {"kit_shooter": SegmentSample(7.5, 21.0)}, "p50Ms 칸이 있는 기록만 구간이다")
+        self.assertEqual(sample.segments, {"kit_shooter": SegmentSample(7.5, 21.0, {"GT.Load.sync": ScopeSample(19.5, 2.0)})}, "p50Ms 칸이 있는 기록만 구간이다")
         self.assertEqual([(problem.subject, problem.rerun_tests) for problem in list_problem], [(SCENARIO.name, ())], "할당을 세지 않은 실행은 읽기 결함이다")
 
     def test_unknown_process_memory_is_a_read_error(self) -> None:
@@ -474,11 +494,13 @@ class ReadTest(unittest.TestCase):
         self.assertEqual((measured, [problem.subject for problem in list_problem]), ({}, [SCENARIO.name]))
 
     def test_segment_without_longest_frame_is_a_read_error(self) -> None:
-        """가장 긴 프레임이 없는 구간 기록을 "끊김 없음" 으로 읽지 않는다."""
+        """가장 긴 프레임이 없는 구간 기록을 "끊김 없음" 으로, 스코프 표가 없는 기록(옛 빌드)을 "프로파일러가 꺼진 프레임" 으로 읽지 않는다."""
         self.write(f"{SCENARIO.name}/1/profile.report.json", _make_report(50), 200.0)
-        self.write(f"{SCENARIO.name}/1/kit_shooter.json", {"p50Ms": 7.5}, 200.0)
-        measured, list_problem = collect_load_samples(self.root, [SCENARIO], 150.0)
-        self.assertEqual((measured, [problem.subject for problem in list_problem]), ({}, [SCENARIO.name]))
+        for document in ({"p50Ms": 7.5, "worstFrameScopes": []}, {"p50Ms": 7.5, "maxMs": 21.0}):
+            with self.subTest(document=document):
+                self.write(f"{SCENARIO.name}/1/kit_shooter.json", document, 200.0)
+                measured, list_problem = collect_load_samples(self.root, [SCENARIO], 150.0)
+                self.assertEqual((measured, [problem.subject for problem in list_problem]), ({}, [SCENARIO.name]))
 
     def test_missing_marker_stops(self) -> None:
         self.assertEqual(read_marker_time(self.write("ctest.start", {}, 150.0)), 150.0)
