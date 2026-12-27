@@ -149,6 +149,10 @@ class RenameRuleTest(unittest.TestCase):
             "};\n")})
         assert schema.enums["UnitKind"].values == ["Player", "Grunt", "Count"], schema.enums["UnitKind"]
         assert schema.enums["Slot"].values == ["SW_SLOT_LIST"], schema.enums["Slot"]
+        # 실제 사례(패스 종류 표의 XML 이전): 표가 적는 `EngineConstant` · `EngineTextureRole` 의 목록은 셰이더와 함께 읽는 .hlsli 에 있다
+        shared = {"Content/shared/slots.hlsli": "// 칸 목록\n#define SW_SLOT_LIST( X ) \\\n    X( float4, BloomParams ) \\\n    X( float4x4, ViewProjection )\n"}
+        source = {"Source/Slot.h": "#define SW_SLOT_ENUMERATOR( type, name ) name,\nENUM()\nenum class Slot : uint8\n{\n    SW_SLOT_LIST( SW_SLOT_ENUMERATOR )\n    Count\n};\n"}
+        assert read_schema(source, shared).enums["Slot"].values == ["BloomParams", "ViewProjection", "Count"]
 
     def test_serialized_names_in_code_text(self) -> None:
         """코드 · 문서 글은 직렬화 이름이 적히는 꼴만 바꾼다."""

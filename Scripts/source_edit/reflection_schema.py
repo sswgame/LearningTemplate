@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from functools import cached_property
-from typing import Iterator, Mapping
+from typing import Callable, Iterator, Mapping
 
 from common.cpp_text import STATE_ONLY_PROPERTY, match_brace, match_paren, strip_comments_and_strings
 
@@ -121,9 +121,20 @@ class Schema:
         return self._field_cache[key]
 
 
-def read_schema(map_source: Mapping[str, str]) -> Schema:
-    """소스 글(저장소 기준 경로 → 글)에서 스키마를 읽는다. 같은 형식 이름이 둘이면 먼저 읽은 것이다(데이터의 원소 이름이 그 둘을 못 가른다)."""
+def read_schema(map_source: Mapping[str, str], map_shared_list: Mapping[str, str] | None = None) -> Schema:
+    """소스 글(저장소 기준 경로 → 글)에서 스키마를 읽는다. 같은 형식 이름이 둘이면 먼저 읽은 것이다(데이터의 원소 이름이 그 둘을 못 가른다).
+
+    `map_shared_list` 는 C++ 와 셰이더가 함께 읽는 목록 파일(.hlsli)의 글이다. 열거자를 그 목록으로 내는 열거형(엔진 상수 · 텍스처 역할)을 편다.
+    """
     schema = Schema()
+    list_shared_code: list[str] | None = None
+
+    def find_shared_list(name: str) -> tuple[list[str], str] | None:
+        nonlocal list_shared_code
+        if list_shared_code is None:   # 목록이 같은 파일에 없는 열거형을 처음 만났을 때만 지운다
+            list_shared_code = [strip_comments_and_strings(text) for text in (map_shared_list or {}).values()]
+        return next((found for code in list_shared_code if name in code and (found := _find_macro(code, name))), None)
+
     for path in sorted(map_source):
         raw = map_source[path]
         if "REFLECT" not in raw and "ENUM" not in raw:
@@ -136,7 +147,7 @@ def read_schema(map_source: Mapping[str, str]) -> Schema:
             kind, name, bases = head.group(1), head.group(2), head.group(3) or ""
             body = (head.end() - 1, match_brace(code, head.end() - 1))
             if kind.startswith("enum"):
-                schema.enums.setdefault(name, ReflectedEnum(name, path, _read_values(_expand_list_macros(code[body[0] + 1:body[1]], code)), body))
+                schema.enums.setdefault(name, ReflectedEnum(name, path, _read_values(_expand_list_macros(code[body[0] + 1:body[1]], code, find_shared_list)), body))
                 continue
             list_base = [re.sub(r"<.*", "", part.split()[-1]).split("::")[-1] for part in bases.split(",") if part.strip()]
             schema.types.setdefault(name, ReflectedType(name, path, list_base, _read_members(raw, code, body), body))
@@ -149,14 +160,15 @@ def _find_macro(code: str, name: str) -> tuple[list[str], str] | None:
     return None if match is None else ([parameter.strip() for parameter in match.group(1).split(",")], match.group(2))
 
 
-def _expand_list_macros(body: str, code: str) -> str:
+def _expand_list_macros(body: str, code: str, find_shared_list: Callable[[str], tuple[list[str], str] | None]) -> str:
     """열거 몸통의 목록 매크로 호출 `<목록>( <줄 매크로> )` 를 열거자 이름으로 편다.
 
     열거 옆 목록 매크로 하나에서 열거자와 표를 함께 내는 꼴(목록 `#define <목록>( X ) X( 이름, … ) …` 과 줄 매크로 `#define <줄 매크로>( id, … ) id,`)은
-    몸통에 열거자 글자가 없다. 펴지 않으면 데이터가 적은 값이 모두 "그 열거형의 값이 아니다" 로 걸린다. 두 매크로가 같은 파일에 있을 때만 편다.
+    몸통에 열거자 글자가 없다. 펴지 않으면 데이터가 적은 값이 모두 "그 열거형의 값이 아니다" 로 걸린다. 줄 매크로는 같은 파일에서,
+    목록은 같은 파일이나 셰이더와 함께 읽는 목록 파일(`find_shared_list`)에서 찾는다. 못 찾으면 펴지 않는다.
     """
     def expand(use: re.Match[str]) -> str:
-        rows, entry = _find_macro(code, use.group(1)), _find_macro(code, use.group(2))
+        rows, entry = _find_macro(code, use.group(1)) or find_shared_list(use.group(1)), _find_macro(code, use.group(2))
         emitted = re.match(r"\s*([A-Za-z_]\w*)", entry[1]) if entry else None
         if rows is None or entry is None or emitted is None or emitted.group(1) not in entry[0] or len(rows[0]) != 1:
             return use.group()
