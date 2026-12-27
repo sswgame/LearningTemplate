@@ -85,7 +85,7 @@ sw_add_reflection_step(OnlineLoadBotCore
 	MODULE OnlineLoadBotCore
 )
 set_target_properties(OnlineLoadBotCore PROPERTIES FOLDER "Source/Programs")
-sw_set_module_bin_output(OnlineLoadBotCore) # `Bin/Modules` — 매니페스트가 없는 프로그램 모듈(`SW_PROGRAM_MODULE_NAMES`)
+sw_set_module_bin_output(OnlineLoadBotCore) # `Bin/Modules` — 매니페스트가 없는 프로그램 모듈. 이 줄이 이름을 `SW_PROGRAM_MODULE_NAMES` 에 올린다(ModuleOutputs.cmake)
 
 # 봇 모듈의 의존. 올리는 순서는 매니페스트의 의존이 정한다.
 set_property(GLOBAL PROPERTY SW_LOADBOT_KITS ${load_bot_kit}) # 온라인 키트 단위 테스트(`UnitTests.OnlineKits`, Test/Integration/CMakeLists.txt)가 테스트가 있는 이 키트들의 폴더를 넘긴다

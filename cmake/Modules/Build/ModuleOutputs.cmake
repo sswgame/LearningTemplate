@@ -2,7 +2,7 @@
 # @file cmake/Modules/Build/ModuleOutputs.cmake
 # @brief `Bin` 의 배치(실행 파일 · `Bin/Modules/<성격>` · `Bin/ThirdParty`)와, 이 트리가 짓는 이미지의 낡은 산출물을 configure 때 지우기
 # ==============================================================================
-# 함수만 정의한다. 스크립트 모드(`cmake -P`) 테스트도 include 한다(Test/Integration/Build/RunStaleModuleOutputs.cmake).
+# 스크립트 모드(`cmake -P`) 테스트도 include 한다(Test/Integration/Build/RunStaleModuleOutputs.cmake). include 할 때 하는 일은 명단 읽기(아래) 하나다.
 include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
@@ -17,13 +17,45 @@ set(SW_THIRD_PARTY_FOLDER_NAME ThirdParty)
 # Windows 부트스트랩 · 쿠킹 지문 · 낡은 산출물 지우기는 이 목록을 받는다.
 set(SW_MODULE_GROUPS Engine RHI Editor Dev Game)
 
-# 매니페스트가 없는 프로그램 모듈(`ProgramModule` — 도구 실행 파일이 이름으로 올리는 DLL). 이 목록에 없고 매니페스트도 없는 타깃은 `sw_get_module_output_dir` 이 멈춘다.
-# `Bin/Modules` 에 두므로 낡은 산출물 지우기(`sw_find_stale_module_outputs`)도 이 이름을 안다(모르는 파일 경고 · 옛 `Bin` 자리 지우기).
-set(SW_PROGRAM_MODULE_NAMES OnlineLoadBotCore FuzzSaveHeaderCore)
-# 모듈 팩토리를 거치지 않는 공유 라이브러리(`sw_add_bin_library`) — Engine 계열과 Windows 호스트 실행 파일의 코드 이미지(`<실행 파일>Main`, `sw_add_host_executable`).
-# 이름은 두는 폴더의 목록 하나에만 적는다: `Dev` 폴더에 두는 것은 첫 줄, `Engine` 폴더에 두는 것은 둘째 줄(전체 명단이 첫 줄을 품는다).
-set(SW_DEV_ENGINE_LIBRARY_NAMES DevTools EngineDev)
-set(SW_ENGINE_LIBRARY_NAMES Engine GameHost AppMain ServerMain OnlineLoadBotMain ${SW_DEV_ENGINE_LIBRARY_NAMES})
+# 매니페스트가 없는 공유 라이브러리의 이름은 여기 적지 않는다. 그 라이브러리를 선언한 줄을 트리의 CMakeLists.txt 에서 글로 읽는다 — 라이브러리를 더할 때 고치는 곳은 그 선언 하나다.
+#   sw_add_engine_library(<이름> …     Engine 계열(모듈 팩토리를 거치지 않는다). `Source/Dev/` 아래에서 선언한 것은 `Dev` 폴더, 나머지는 `Engine` 폴더에 둔다
+#   sw_add_host_executable(<이름> …    Windows 호스트 실행 파일의 코드 이미지 `<이름>Main`(`Engine` 폴더)
+#   sw_set_module_bin_output(<이름>)   프로그램 모듈(`ProgramModule` — 도구 실행 파일이 이름으로 올리는 DLL, `Dev` 폴더)
+# 타깃 목록 대신 글을 읽는 까닭: 낡은 산출물 지우기(`sw_find_stale_module_outputs`)는 타깃을 만들기 전에 돌고, 이 구성이 선언하지 않는 이미지(테스트를 끈 구성의
+# FuzzSaveHeaderCore, 배포 구성의 DevTools · EngineDev)도 알아야 구성을 바꾼 빌드 폴더에서 그 이미지를 "모르는 파일" 로 알리지 않고 옛 자리 사본을 지운다.
+# 선언 줄은 이름을 글자로 적는다. 변수로 적은 줄은 읽히지 않고, 그 타깃의 출력 폴더를 정할 때 `sw_get_module_group` 이 멈춘다.
+# TREE_ROOT 는 `Source/` · `Test/` 를 담은 폴더다(테스트는 가짜 트리를 준다 — Test/Integration/Build/RunStaleModuleOutputs.cmake).
+function(sw_read_declared_libraries TREE_ROOT OUT_PROGRAM_MODULES OUT_DEV_ENGINE_LIBRARIES OUT_ENGINE_LIBRARIES)
+	file(GLOB_RECURSE list_declaring_file LIST_DIRECTORIES false "${TREE_ROOT}/Source/CMakeLists.txt" "${TREE_ROOT}/Test/CMakeLists.txt")
+	list(SORT list_declaring_file)
+	set(list_program_module "")
+	set(list_dev_engine_library "")
+	set(list_engine_library "")
+	foreach(path IN LISTS list_declaring_file)
+		file(STRINGS "${path}" list_line REGEX "^[ \t]*(sw_add_engine_library|sw_add_host_executable|sw_set_module_bin_output)\\([ \t]*[A-Za-z0-9_]+([ \t)]|$)")
+		foreach(line IN LISTS list_line)
+			string(REGEX MATCH "^[ \t]*([a-z_]+)\\([ \t]*([A-Za-z0-9_]+)" matched "${line}")
+			set(declaration "${CMAKE_MATCH_1}") # 아래 `MATCHES` 가 CMAKE_MATCH_<n> 을 덮는다
+			set(library "${CMAKE_MATCH_2}")
+			if(declaration STREQUAL "sw_set_module_bin_output")
+				list(APPEND list_program_module ${library})
+			elseif(declaration STREQUAL "sw_add_host_executable")
+				list(APPEND list_engine_library ${library}Main)
+			elseif(path MATCHES "/Source/Dev/")
+				list(APPEND list_dev_engine_library ${library})
+			else()
+				list(APPEND list_engine_library ${library})
+			endif()
+		endforeach()
+	endforeach()
+	set(${OUT_PROGRAM_MODULES} "${list_program_module}" PARENT_SCOPE)
+	set(${OUT_DEV_ENGINE_LIBRARIES} "${list_dev_engine_library}" PARENT_SCOPE)
+	set(${OUT_ENGINE_LIBRARIES} "${list_engine_library}" PARENT_SCOPE)
+endfunction()
+# `Bin/Modules/Dev` 에 두는 프로그램 모듈 · Dev 쪽 Engine 계열과, Engine 계열 전체(뒤 명단이 Dev 쪽을 품는다).
+get_filename_component(sw_tree_root "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+sw_read_declared_libraries("${sw_tree_root}" SW_PROGRAM_MODULE_NAMES SW_DEV_ENGINE_LIBRARY_NAMES sw_list_engine_folder_library)
+set(SW_ENGINE_LIBRARY_NAMES ${sw_list_engine_folder_library} ${SW_DEV_ENGINE_LIBRARY_NAMES})
 
 # 빌드가 더는 만들지 않는 `Bin` 최상위 파일(옛 자리) — configure 때 지운다. 팩 밖 JSON 이 산출 폴더에 남지 않게 한다.
 #   ClientOnlyTypes.json : 표를 Engine 이미지에 굽는 방식(`ClientOnlyTypeNames.gen.h`)으로 바뀐 뒤 아무도 쓰지 않는다.
@@ -36,7 +68,7 @@ set(SW_RETIRED_BIN_FILES ClientOnlyTypes.json NodeEditor.json VkLayer_khronos_va
 # `Bin` 최상위에 남는 DLL — 실행 파일의 import 라 OS 가 실행 파일 폴더에서만 찾는다. ASan 구성의 런타임(계측한 실행 파일이 import 한다, Sanitizer.cmake)뿐이다.
 set(SW_BIN_TOP_LEVEL_DLL_REGEX "^clang_rt\\.asan_dynamic-[a-z0-9_]+\\.dll$")
 
-# 모듈 MODULE_NAME 의 성격(`SW_MODULE_GROUPS` 하나)을 OUT_VAR 에. 모듈은 매니페스트 `_kind` 로, 매니페스트 없는 것은 위 두 목록으로 정한다.
+# 모듈 MODULE_NAME 의 성격(`SW_MODULE_GROUPS` 하나)을 OUT_VAR 에. 모듈은 매니페스트 `_kind` 로, 매니페스트 없는 것은 위에서 읽은 선언으로 정한다.
 function(sw_get_module_group MODULE_NAME OUT_VAR)
 	get_property(kind GLOBAL PROPERTY SW_MODULE_${MODULE_NAME}_KIND)
 	if(MODULE_NAME IN_LIST SW_PROGRAM_MODULE_NAMES OR MODULE_NAME IN_LIST SW_DEV_ENGINE_LIBRARY_NAMES)
@@ -52,7 +84,7 @@ function(sw_get_module_group MODULE_NAME OUT_VAR)
 	elseif(kind MATCHES "^(GameFramework|Kit|Game)$")
 		set(group Game)
 	else()
-		sw_log(Build FATAL_ERROR "sw_get_module_group: module '${MODULE_NAME}' has no output group for manifest kind '${kind}' - add ${MODULE_NAME}.module.json with a known \"_kind\" (or list a manifest-less library in SW_PROGRAM_MODULE_NAMES or SW_ENGINE_LIBRARY_NAMES)")
+		sw_log(Build FATAL_ERROR "sw_get_module_group: module '${MODULE_NAME}' has no output group for manifest kind '${kind}' - add ${MODULE_NAME}.module.json with a known \"_kind\" (a manifest-less library is read from its declaration line: write its name literally in sw_add_engine_library( · sw_add_host_executable( · sw_set_module_bin_output( of a CMakeLists.txt under Source/ or Test/)")
 	endif()
 	set(${OUT_VAR} ${group} PARENT_SCOPE)
 endfunction()
@@ -67,7 +99,7 @@ endfunction()
 # ------------------------------------------------------------------------------
 # sw_find_stale_module_outputs — `Bin` · `Bin/Modules` · `Bin/Modules/<성격>` 에서 지울 파일(OUT_STALE)과 모르는 이미지 파일(OUT_UNKNOWN)을 고른다.
 #   지우는 것은 빌드가 만든 것으로 기록된 것뿐이다(ninja `-t cleandead`, UBT `.target` 영수증과 같은 기준). 기록은 이 트리의 매니페스트 명단 `SW_MODULE_NAMES`
-#   · 프로그램 모듈 · Engine 계열 명단과 배치 규칙(`Bin` 최상위에 DLL 이 없다)이다.
+#   · 선언에서 읽은 프로그램 모듈 · Engine 계열 명단과 배치 규칙(`Bin` 최상위에 DLL 이 없다)이다.
 #     - 명단의 이미지 가운데 꺼졌거나(ACTIVE_MODULES 밖) 제 폴더(`sw_get_module_output_dir`) 밖에 있는 것
 #     - 위 폴더들의 명단 모듈 매니페스트 사본(`<모듈>.module.json` — 실행은 모듈 표를 읽는다)
 #     - `Bin` 의 옛 자리 파일(`SW_RETIRED_BIN_FILES`)과 `Bin` 최상위 DLL(`SW_BIN_TOP_LEVEL_DLL_REGEX` 밖 — 옛 배치에서 vcpkg applocal 이 실행 파일 옆에 둔 사본)
