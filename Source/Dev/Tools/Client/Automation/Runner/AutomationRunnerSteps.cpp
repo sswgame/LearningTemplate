@@ -40,7 +40,6 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -724,10 +723,8 @@ namespace sw
             if ( pPolicy == nullptr )
                 return AutomationStepReadiness::Skip;
             runner.holdGameTimeUntilRenderStable(); // 기다리는 동안 장면은 단계를 적은 순간에 서고 렌더만 돈다 — 놓는 쪽은 `holdWaitRenderStable` · 사진 전달
-            GameObjectManager* const pManager = runner.findActiveObjectManager();
-            // 멈춘 게임 시간(경과 0 인 도착 단계)으로는 등장 디더가 끝나지 않아 에셋 일이 0 이 되지 않는다. 정착 사진은 다 나타난 그림이라 여기서 끝낸다(로드 대기는 남는다).
-            if ( pManager != nullptr )
-                pManager->getPrimitiveRegistry().finishTimedAssetWaits();
+            runner.finishAppearDither();            // 멈춘 게임 시간(경과 0 인 도착 단계)으로는 등장 디더가 끝나지 않아 에셋 일이 0 이 되지 않는다
+            GameObjectManager* const         pManager        = runner.findActiveObjectManager();
             AutomationStepTimeline&          run             = runner._run;
             const uint32                     pendingJobCount = AutomationBlocker::countPendingCaptureJobs( pManager );
             const AutomationWaitingCondition cover           = AutomationBlocker::findWaiting( AutomationBlockScope::Capture );

@@ -438,6 +438,10 @@ SW_TEST_CASE( ScenarioFilesTest, EngineStepsDeclareTheirTraits )
     const AutomationWatchRegistration* pAssets = AutomationWatchRegistry::find( AutomationBlocker::kPendingCaptureWatch );
     SW_REQUIRE_TRUE( pAssets != nullptr );
     SW_EXPECT_TRUE( pAssets->_bRenderStableOrder );
+    // 실행기는 정착 감시 값의 대기에서만 등장 디더를 끝낸다(`AutomationRunner::finishAppearDither`) - 같은 벽시계 렌더 감시 값이어도 정착 값이 아니면 디더가 흐르는 그대로 본다.
+    const AutomationWatchRegistration* pPresented = AutomationWatchRegistry::find( "Render.PresentedFrames" );
+    SW_REQUIRE_TRUE( pPresented != nullptr );
+    SW_EXPECT_FALSE( pPresented->_bRenderStableOrder );
     const DevCommandRegistration* pCut = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "camera.cut" );
     SW_REQUIRE_TRUE( pCut != nullptr );
     SW_EXPECT_TRUE( pCut->_bRenderStableOrder == SW_TRUE );

@@ -48,6 +48,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -219,6 +220,13 @@ namespace sw
     {
         if ( _renderStablePause.isActive() == false )
             _renderStablePause = engine::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Host );
+    }
+
+    void AutomationRunner::finishAppearDither()
+    {
+        GameObjectManager* const pManager = findActiveObjectManager();
+        if ( pManager != nullptr )
+            pManager->getPrimitiveRegistry().finishTimedAssetWaits();
     }
 
     void AutomationRunner::forwardPendingScreenshot()
@@ -1244,7 +1252,12 @@ namespace sw
     {
         // 맞았는지만 본다(`Skip`) — 대기 프레임마다 주어 · 값 · 규칙 글을 짓지 않는다. 글이 필요한 길은 `describeWait` 가 `Build` 로 다시 읽어 짓는다.
         // 붙잡는 프레임마다 다시 풀지 않는다(단계 상태). 참조는 이 함수가 돌아올 때까지 산다.
-        const AutomationWaitUntilParams&                params   = AutomationHeldProperties<AutomationWaitUntilParams>::read( *this, step );
+        const AutomationWaitUntilParams& params = AutomationHeldProperties<AutomationWaitUntilParams>::read( *this, step );
+        // 정착 감시 값(`Assets.Pending`)을 기다리는 대기는 값을 읽기 전에 등장 디더를 끝낸다(`finishAppearDither`). 부하 측정은 실제 게임의 프레임을 재므로 디더도 그대로 흘린다.
+        const AutomationWatchRegistration* const pWatch          = AutomationWatchRegistry::find( params._watch );
+        const bool                               bWaitsForAssets = pWatch != nullptr && pWatch->_bRenderStableOrder;
+        if ( bWaitsForAssets && isLoadMeasured() == false )
+            finishAppearDither();
         bool                                            bMatched = false;
         string                                          message;
         const bool                                      bHasValue      = _evaluator.compareWatch( *this, params, AutomationWatchText::Skip, bMatched, message );
