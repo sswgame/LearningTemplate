@@ -1,11 +1,13 @@
 #include "pch.h"
 
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
@@ -73,39 +75,48 @@ namespace sw
 
     void AreaSurvivalViewComponent::updateHUD( const AreaSurvivalMatch& match, int32 localPlayer )
     {
-        const AreaSurvivalCatalog&               catalog  = *match.getCatalog();
-        const Survivor&                          self     = match.getSurvivors()[static_cast<size_t>( localPlayer )];
-        const vector<SurvivalAreaDef>&           listArea = catalog.getAreas().getAll();
-        StringBuilder<constant::buffer::kMax512> status;
-        StringBuilder<constant::buffer::kMax512> bag;
-        StringBuilder<constant::buffer::kMax512> map;
-        status.appendFormat( "HP %#/%#  Alive %#  Closed %#/%#", static_cast<int32>( self._health ), static_cast<int32>( self._maxHealth ), match.countLiving(),
-                             match.countRestricted(), static_cast<int32>( listArea.size() ) );
+        const AreaSurvivalCatalog&     catalog  = *match.getCatalog();
+        const Survivor&                self     = match.getSurvivors()[static_cast<size_t>( localPlayer )];
+        const vector<SurvivalAreaDef>& listArea = catalog.getAreas().getAll();
+        // 글은 현지화 메시지로 넣고 글 위젯이 그릴 때 푼다. 아이템 · 장비 · 지역은 데이터의 id 그대로다.
+        vector<string> listStatus;
+        listStatus.push_back( SW_LOCALIZED_MESSAGE( "AreaSurvival", "Status" )
+                                  .addInteger( "health", static_cast<int32>( self._health ) )
+                                  .addInteger( "maxHealth", static_cast<int32>( self._maxHealth ) )
+                                  .addInteger( "alive", match.countLiving() )
+                                  .addInteger( "closed", match.countRestricted() )
+                                  .addInteger( "areas", static_cast<int32>( listArea.size() ) )
+                                  .str() );
         const int32 rank = match.getTeamRank( self._team );
         if ( rank > 0 )
-            status.appendFormat( "  Rank %#", rank );
-        status.appendFormat( "  Weapon %#  Armor %#", self._weapon.empty() ? "-" : self._weapon.c_str(), self._armor.empty() ? "-" : self._armor.c_str() );
+            listStatus.push_back( SW_LOCALIZED_MESSAGE( "AreaSurvival", "Rank" ).addInteger( "rank", rank ).str() );
+        listStatus.push_back( SW_LOCALIZED_MESSAGE( "AreaSurvival", "Gear" )
+                                  .addText( "weapon", self._weapon.empty() ? "-" : self._weapon.c_str() )
+                                  .addText( "armor", self._armor.empty() ? "-" : self._armor.c_str() )
+                                  .str() );
 
-        bag.append( "Bag:" );
+        StringBuilder<constant::buffer::kMax512> items;
         for ( const ItemStack& item : self._bag.getItems() )
         {
-            bag.appendFormat( " %#x%#", item._itemID.c_str(), item._count );
+            items.appendFormat( " %#x%#", item._itemID.c_str(), item._count );
         }
-        bag.append( "  Craft:" );
+        StringBuilder<constant::buffer::kMax512> craft;
         for ( const SurvivalGearDef& gear : catalog.getGear().getAll() )
         {
             ItemStackList crafted = self._bag;
             if ( match.tryCraft( crafted, gear._id ) )
-                bag.appendFormat( " %#", gear._id.c_str() );
+                craft.appendFormat( " %#", gear._id.c_str() );
         }
 
-        const int32 here = match.findArea( self._position );
-        map.append( "Map:" );
+        const int32                              here = match.findArea( self._position );
+        StringBuilder<constant::buffer::kMax512> areas;
         for ( int32 area = 0; area < static_cast<int32>( listArea.size() ); ++area )
         {
-            map.appendFormat( " %#%#%#", area == here ? ">" : "", listArea[static_cast<size_t>( area )]._id.c_str(), match.isAreaRestricted( area ) ? "!" : "" );
+            areas.appendFormat( " %#%#%#", area == here ? ">" : "", listArea[static_cast<size_t>( area )]._id.c_str(), match.isAreaRestricted( area ) ? "!" : "" );
         }
-        ensureHUDViewModel<RunHUDViewModel>().setLines( status.toString(), bag.toString(), map.toString() );
+        ensureHUDViewModel<RunHUDViewModel>().setLines( LocalizedMessage::join( "  ", listStatus ),
+                                                        SW_LOCALIZED_MESSAGE( "AreaSurvival", "Bag" ).addText( "items", items.view() ).addText( "craft", craft.view() ).str(),
+                                                        SW_LOCALIZED_MESSAGE( "AreaSurvival", "Map" ).addText( "areas", areas.view() ).str() );
     }
 
     void AreaSurvivalViewComponent::updateView( GameObjectManager& manager, AreaSurvivalGameModeComponent& director )

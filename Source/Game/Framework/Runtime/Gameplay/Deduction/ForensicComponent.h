@@ -24,10 +24,10 @@ namespace sw
     ENUM()
     enum class ForensicKind : uint8
     {
-        Prints = 0, ///< 지문 채취
-        Bloodstain,
-        Voice,
-        Video,
+        Prints     ENUMERATOR( DisplayName = "Prints" ) = 0, ///< 지문 채취
+        Bloodstain ENUMERATOR( DisplayName = "Bloodstain" ),
+        Voice      ENUMERATOR( DisplayName = "Voice" ),
+        Video      ENUMERATOR( DisplayName = "Video" ),
     };
 
     /** @brief 감식 하나입니다. */

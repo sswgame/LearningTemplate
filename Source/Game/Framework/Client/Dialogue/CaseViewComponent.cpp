@@ -75,6 +75,9 @@ namespace sw
                 return string( builder.view() );
             }
 
+            /** @brief 증거 줄 아래에 들여 쓴 줄의 글입니다(@p pLabelKey 는 현지화 키). 들여쓰기는 표의 글이 정한다. */
+            static string makeSubRow( const utf8* pLabelKey ) { return SW_LOCALIZED_MESSAGE( "Case", "SubRow" ).addKey( "label", pLabelKey ).str(); }
+
             /** @brief 증거의 지금 개정 이름 · 설명입니다. */
             static string getEvidenceName( const DialogueRunnerComponent& runner, const hashed_string& id )
             {
@@ -423,7 +426,7 @@ namespace sw
             populateRecordRows( *pRunner, outListRow );
             return;
         }
-        Internal::addRow( outListRow, "< Back", Internal::kPageShow, hashed_string( "Actions" ) );
+        Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "Back" ), Internal::kPageShow, hashed_string( "Actions" ) );
         for ( const DialogueRunnerLine& line : pRunner->getRecord().getBacklog() )
         {
             Internal::addRow( outListRow, Internal::join( Internal::resolve( line._speaker ), Internal::resolve( line._text ) ), Internal::kLabel );
@@ -435,8 +438,8 @@ namespace sw
         using Internal                     = CaseViewComponentInternal;
         const DialogueRunnerState state    = runner.getState();
         const vector<ClueEntry>&  listClue = runner.getRecord().getEvidence().getClues();
-        Internal::addRow( outListRow, "Court record", Internal::kPageShow, hashed_string( "Record" ) );
-        Internal::addRow( outListRow, "Log", Internal::kPageShow, hashed_string( "Log" ) );
+        Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "CourtRecord" ), Internal::kPageShow, hashed_string( "Record" ) );
+        Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "Log" ), Internal::kPageShow, hashed_string( "Log" ) );
 
         if ( state == DialogueRunnerState::WaitingForChoice )
         {
@@ -449,24 +452,24 @@ namespace sw
         }
         if ( state == DialogueRunnerState::ShowingDialogue )
         {
-            Internal::addRow( outListRow, "Next", Internal::kConfirm );
-            Internal::addRow( outListRow, "Auto", Internal::kMode, hashed_string( "Auto" ) );
-            Internal::addRow( outListRow, "Skip read lines", Internal::kMode, hashed_string( "Skip" ) );
+            Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "Next" ), Internal::kConfirm );
+            Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "Auto" ), Internal::kMode, hashed_string( "Auto" ) );
+            Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "SkipRead" ), Internal::kMode, hashed_string( "Skip" ) );
             const DialogueAssetNode* pNode = runner.getGraph().findNode( runner.getCurrentNodeID() );
             if ( pNode == nullptr || pNode->_type != DialogueAssetNodeKind::Statement )
                 return;
-            Internal::addRow( outListRow, "Press", Internal::kPress );
-            Internal::addRow( outListRow, "Previous statement", Internal::kRewind );
-            Internal::addRow( outListRow, "Hold for comparison", Internal::kMark );
-            Internal::addRow( outListRow, "Compare", Internal::kContrast );
+            Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "Press" ), Internal::kPress );
+            Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "PreviousStatement" ), Internal::kRewind );
+            Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "HoldForComparison" ), Internal::kMark );
+            Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "Compare" ), Internal::kContrast );
             if ( pNode->_tellTo > pNode->_tellFrom )
             {
-                Internal::addRow( outListRow, "Watch for a tic", Internal::kPerceive );
-                Internal::addRow( outListRow, "There!", Internal::kCatch );
+                Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "WatchForTic" ), Internal::kPerceive );
+                Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "CatchTic" ), Internal::kCatch );
             }
             for ( const ClueEntry& clue : listClue )
             {
-                Internal::addRow( outListRow, Internal::join( "Present", Internal::getEvidenceName( runner, clue._id ) ), Internal::kPresent, clue._id );
+                Internal::addRow( outListRow, SW_LOCALIZED_MESSAGE( "Case", "Present" ).addText( "name", Internal::getEvidenceName( runner, clue._id ) ).str(), Internal::kPresent, clue._id );
             }
             return;
         }
@@ -477,14 +480,14 @@ namespace sw
             Internal::addRow( outListRow, Internal::resolve( pTest->_name ), Internal::kLabel );
             for ( int32 cell = 0; cell < pTest->_width * pTest->_height; ++cell )
             {
-                StringBuilder<constant::buffer::kMax64> builder;
-                const bool                              bShown = VectorUtil::contains( pForensic->getRevealed(), cell );
-                builder.appendFormat( "%# %#,%#%#", getEnumName( pTest->_kind ), cell % pTest->_width, cell / pTest->_width, bShown ? "  *" : "" );
-                Internal::addRow( outListRow, string( builder.view() ), Internal::kApply, hashed_string{}, cell );
+                // 칸 줄: 도구 이름(열거자의 보일 글)과 칸 자리. 드러난 칸은 표가 붙은 글이다.
+                LocalizedMessage label = VectorUtil::contains( pForensic->getRevealed(), cell ) ? SW_LOCALIZED_MESSAGE( "Case", "ForensicCellShown" ) : SW_LOCALIZED_MESSAGE( "Case", "ForensicCell" );
+                label.addKey( "kind", LocalizedText::makeEnumKey( pTest->_kind ) ).addInteger( "x", cell % pTest->_width ).addInteger( "y", cell / pTest->_width );
+                Internal::addRow( outListRow, label.str(), Internal::kApply, hashed_string{}, cell );
             }
             for ( const hashed_string& candidate : pTest->_listCandidate )
             {
-                Internal::addRow( outListRow, Internal::join( "Match", string( candidate.c_str() ) ), Internal::kMatch, candidate );
+                Internal::addRow( outListRow, SW_LOCALIZED_MESSAGE( "Case", "Match" ).addText( "name", candidate.c_str() ).str(), Internal::kMatch, candidate );
             }
         }
         const InvestigationComponent* pInvestigation = getOwner().getComponent<InvestigationComponent>();
@@ -493,19 +496,20 @@ namespace sw
             for ( const InvestigationLocation& location : pInvestigation->_listLocation )
             {
                 if ( location._id != pInvestigation->getLocation() )
-                    Internal::addRow( outListRow, Internal::join( "Go to", Internal::resolve( location._name ) ), Internal::kMove, location._id );
+                    Internal::addRow( outListRow, SW_LOCALIZED_MESSAGE( "Case", "GoTo" ).addText( "name", Internal::resolve( location._name ) ).str(), Internal::kMove, location._id );
             }
             vector<const InvestigationSpot*> listSpot;
             pInvestigation->collectOpenSpots( listSpot );
             for ( const InvestigationSpot* pSpot : listSpot )
             {
-                const string name = Internal::resolve( pSpot->_name );
-                Internal::addRow( outListRow, Internal::join( pInvestigation->isExamined( pSpot->_id ) ? "Examine (done)" : "Examine", name ), Internal::kExamine, pSpot->_id );
+                const string     name    = Internal::resolve( pSpot->_name );
+                LocalizedMessage examine = pInvestigation->isExamined( pSpot->_id ) ? SW_LOCALIZED_MESSAGE( "Case", "ExamineDone" ) : SW_LOCALIZED_MESSAGE( "Case", "Examine" );
+                Internal::addRow( outListRow, examine.addText( "name", name ).str(), Internal::kExamine, pSpot->_id );
                 const bool bPerson = VectorUtil::findBy<&InvestigationReaction::_spot>( pInvestigation->_listReaction, pSpot->_id ) != nullptr;
                 for ( size_t index = 0; bPerson && index < listClue.size(); ++index )
                 {
-                    const string label = Internal::join( name, Internal::getEvidenceName( runner, listClue[index]._id ) );
-                    Internal::addRow( outListRow, Internal::join( "Show", label ), Internal::kShow, pSpot->_id, static_cast<int32>( index ) );
+                    const string label = SW_LOCALIZED_MESSAGE( "Case", "Show" ).addText( "spot", name ).addText( "evidence", Internal::getEvidenceName( runner, listClue[index]._id ) ).str();
+                    Internal::addRow( outListRow, label, Internal::kShow, pSpot->_id, static_cast<int32>( index ) );
                 }
             }
             for ( const InvestigationDeduction& logic : pInvestigation->_listLogic )
@@ -513,8 +517,8 @@ namespace sw
                 const optional<size_t> second = VectorUtil::findIndexBy<&ClueEntry::_id>( listClue, logic._second );
                 if ( second.has_value() && runner.getRecord().getEvidence().hasClue( logic._first ) )
                 {
-                    const string label = Internal::join( Internal::getEvidenceName( runner, logic._first ), Internal::getEvidenceName( runner, logic._second ) );
-                    Internal::addRow( outListRow, Internal::join( "Connect", label ), Internal::kConnect, logic._first, static_cast<int32>( *second ) );
+                    const string label = SW_LOCALIZED_MESSAGE( "Case", "Connect" ).addText( "first", Internal::getEvidenceName( runner, logic._first ) ).addText( "second", Internal::getEvidenceName( runner, logic._second ) ).str();
+                    Internal::addRow( outListRow, label, Internal::kConnect, logic._first, static_cast<int32>( *second ) );
                 }
             }
         }
@@ -523,7 +527,7 @@ namespace sw
             for ( const ForensicTest& test : pForensic->_listTest )
             {
                 if ( pForensic->isSolved( test._id ) == false )
-                    Internal::addRow( outListRow, Internal::join( "Analyze", Internal::resolve( test._name ) ), Internal::kBeginTest, test._id );
+                    Internal::addRow( outListRow, SW_LOCALIZED_MESSAGE( "Case", "Analyze" ).addText( "name", Internal::resolve( test._name ) ).str(), Internal::kBeginTest, test._id );
             }
         }
     }
@@ -531,7 +535,7 @@ namespace sw
     void CaseViewComponent::populateRecordRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const
     {
         using Internal = CaseViewComponentInternal;
-        Internal::addRow( outListRow, "< Back", Internal::kPageShow, hashed_string( "Actions" ) );
+        Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "Back" ), Internal::kPageShow, hashed_string( "Actions" ) );
         for ( const ClueEntry& clue : runner.getRecord().getEvidence().getClues() )
         {
             const DialogueRecordItem* pEvidence = runner.getGraph().findRecordItem( clue._id );
@@ -543,12 +547,12 @@ namespace sw
             const bool bModel = VectorUtil::findBy<&CaseInspectModel::_evidence>( _listModel, clue._id ) != nullptr;
             if ( bModel == false )
                 continue;
-            Internal::addRow( outListRow, "    Examine in 3D", Internal::kInspect, clue._id );
+            Internal::addRow( outListRow, Internal::makeSubRow( SW_LOCKEYREF( "Case", "ExamineIn3D" ) ), Internal::kInspect, clue._id );
             if ( clue._id != runner.getInspected() )
                 continue;
-            Internal::addRow( outListRow, "    Turn sideways", Internal::kRotate, clue._id, 0 );
-            Internal::addRow( outListRow, "    Tilt", Internal::kRotate, clue._id, 1 );
-            Internal::addRow( outListRow, "    Look closer", Internal::kLook, clue._id );
+            Internal::addRow( outListRow, Internal::makeSubRow( SW_LOCKEYREF( "Case", "TurnSideways" ) ), Internal::kRotate, clue._id, 0 );
+            Internal::addRow( outListRow, Internal::makeSubRow( SW_LOCKEYREF( "Case", "Tilt" ) ), Internal::kRotate, clue._id, 1 );
+            Internal::addRow( outListRow, Internal::makeSubRow( SW_LOCKEYREF( "Case", "LookCloser" ) ), Internal::kLook, clue._id );
         }
     }
 

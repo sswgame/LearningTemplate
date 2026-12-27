@@ -1,11 +1,11 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
@@ -13,6 +13,7 @@
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 #include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
 #include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
@@ -162,11 +163,16 @@ namespace sw
     {
         RunHUDViewModel&    hud = ensureHUDViewModel<RunHUDViewModel>();
         const SurvivorsRun& run = director.getRun();
-        StringBuilder       status;
-        status.append( "HP " ).append( static_cast<int32>( run.getPlayerHP() ) ).append( '/' ).append( static_cast<int32>( run.getPlayerMaxHP() ) );
-        status.append( "  LV " ).append( run.getLevel() ).append( "  KILL " ).append( run.getKillCount() ).append( "  G " ).append( run.getGold() );
-        const bool bPicking = run.getPhase() != SurvivorsPhase::Playing;
-        hud.setLines( status.toString(), bPicking ? director.findSlotLabel( _selectedSlot ) : string{}, director.findDialogueLine() );
+        // 글은 현지화 메시지로 넣고 글 위젯이 그릴 때 푼다.
+        const string status   = SW_LOCALIZED_MESSAGE( "Survivors", "Status" )
+                                    .addInteger( "health", static_cast<int32>( run.getPlayerHP() ) )
+                                    .addInteger( "maxHealth", static_cast<int32>( run.getPlayerMaxHP() ) )
+                                    .addInteger( "level", run.getLevel() )
+                                    .addInteger( "kills", run.getKillCount() )
+                                    .addInteger( "gold", run.getGold() )
+                                    .str();
+        const bool   bPicking = run.getPhase() != SurvivorsPhase::Playing;
+        hud.setLines( status, bPicking ? director.findSlotLabel( _selectedSlot ) : string{}, director.findDialogueLine() );
     }
 
     void SurvivorsViewComponent::submitInput( const GameModeInput& input, SurvivorsGameModeComponent& director )

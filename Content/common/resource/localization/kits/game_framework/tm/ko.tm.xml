@@ -1,10 +1,15 @@
 <TranslationMemory culture="ko">
 	<entries>
+		<entry source="    {label}" text="    {label}" />
+		<entry source="&lt; Back" text="&lt; 뒤로" />
 		<entry source="A purchase is still in progress." text="구매가 아직 진행 중입니다." />
 		<entry source="Already hired." text="이미 고용했습니다." />
+		<entry source="Analyze  {name}" text="감식  {name}" />
 		<entry source="Apply" text="적용" />
 		<entry source="Arm length" text="팔 길이" />
+		<entry source="Auto" text="자동" />
 		<entry source="Bearded" text="수염" />
+		<entry source="Bloodstain" text="혈흔" />
 		<entry source="Boot dye" text="신발 염색" />
 		<entry source="Bought." text="구매했습니다." />
 		<entry source="Bright" text="밝은 목소리" />
@@ -17,9 +22,12 @@
 		<entry source="Choose where to put it." text="놓을 곳을 고르세요." />
 		<entry source="Cloth dye" text="천 염색" />
 		<entry source="Color {index} of {count}" text="색 {index} / {count}" />
+		<entry source="Compare" text="비교" />
 		<entry source="Confirm Purchase" text="구매 확인" />
+		<entry source="Connect  {first}  {second}" text="연결  {first}  {second}" />
 		<entry source="Could not reach the store. The wallet shows what the server holds."
 		       text="상점에 연결하지 못했습니다. 지갑에는 서버가 가진 값이 보입니다." />
+		<entry source="Court record" text="법정 기록" />
 		<entry source="Deep" text="낮은 목소리" />
 		<entry source="Default" text="기본" />
 		<entry source="Disassemble" text="분해" />
@@ -33,15 +41,20 @@
 		<entry source="Enhancement failed. The level is unchanged."
 		       text="강화에 실패했습니다. 단계는 그대로입니다." />
 		<entry source="Enhancement succeeded." text="강화에 성공했습니다." />
+		<entry source="Examine  {name}" text="조사  {name}" />
+		<entry source="Examine (done)  {name}" text="조사 (완료)  {name}" />
+		<entry source="Examine in 3D" text="3D 로 살피기" />
 		<entry source="Eye color" text="눈 색 방식" />
 		<entry source="Gallop" text="질주" />
 		<entry source="Game saved" text="게임을 저장했습니다" />
+		<entry source="Go to  {name}" text="이동  {name}" />
 		<entry source="Hair length" text="머리 길이" />
 		<entry source="Hairstyle" text="머리 모양" />
 		<entry source="Heterochromia" text="오드아이" />
 		<entry source="Highlight amount" text="하이라이트 세기" />
 		<entry source="Highlight color" text="하이라이트 색" />
 		<entry source="Hired." text="고용했습니다." />
+		<entry source="Hold for comparison" text="비교할 증언으로 잡기" />
 		<entry source="Hood" text="두건" />
 		<entry source="Hood up" text="두건 착용" />
 		<entry source="Horns" text="뿔" />
@@ -53,14 +66,18 @@
 		<entry source="Legwear dye" text="하의 염색" />
 		<entry source="Load Failed" text="불러오기 실패" />
 		<entry source="Loading Failed" text="불러오기 실패" />
+		<entry source="Log" text="기록" />
 		<entry source="Long" text="긴 머리" />
+		<entry source="Look closer" text="자세히 보기" />
 		<entry source="Mark angle" text="각도" />
 		<entry source="Mark position across" text="가로 위치" />
 		<entry source="Mark position down" text="세로 위치" />
 		<entry source="Mark size" text="크기" />
+		<entry source="Match  {name}" text="대조  {name}" />
 		<entry source="Metal dye" text="금속 염색" />
 		<entry source="Name" text="이름" />
 		<entry source="Natural" text="원래 색" />
+		<entry source="Next" text="다음" />
 		<entry source="No enhancement yet." text="강화한 적이 없습니다." />
 		<entry source="No hood" text="두건 없음" />
 		<entry source="None" text="없음" />
@@ -74,6 +91,10 @@
 		<entry source="Peasant clothes" text="평민 옷" />
 		<entry source="Play" text="재생" />
 		<entry source="Pointed" text="뾰족한 귀" />
+		<entry source="Present  {name}" text="제시  {name}" />
+		<entry source="Press" text="추궁" />
+		<entry source="Previous statement" text="앞 증언" />
+		<entry source="Prints" text="지문" />
 		<entry source="Purchasing..." text="구매 중..." />
 		<entry source="Ranger gear" text="레인저 장비" />
 		<entry source="Reload" text="다시 불러오기" />
@@ -86,7 +107,9 @@
 		<entry source="Save Failed" text="저장 실패" />
 		<entry source="Scar" text="흉터" />
 		<entry source="Shoulder width" text="어깨 너비" />
+		<entry source="Show  {spot}  {evidence}" text="보여 주기  {spot}  {evidence}" />
 		<entry source="Side part" text="가르마" />
+		<entry source="Skip read lines" text="읽은 대사 건너뛰기" />
 		<entry source="Sold out." text="품절입니다." />
 		<entry source="Split how many?" text="몇 개를 나눌까요?" />
 		<entry source="Standing" text="서 있음" />
@@ -112,20 +135,25 @@
 		<entry source="The scene could not be opened. Try again, or stay here."
 		       text="장면을 열지 못했습니다. 다시 시도하거나 지금 자리에 머무르세요." />
 		<entry source="The slot is empty." text="빈 칸입니다." />
+		<entry source="There!" text="거기!" />
 		<entry source="Thick" text="굵은 꼬리" />
 		<entry source="Thin" text="가는 꼬리" />
 		<entry source="This cannot be bought now." text="지금은 구매할 수 없습니다." />
 		<entry source="This cannot be used." text="사용할 수 없습니다." />
+		<entry source="Tilt" text="기울이기" />
 		<entry source="Tinted" text="색 바꿈" />
 		<entry source="Tip color" text="끝 색" />
 		<entry source="Top dye" text="상의 염색" />
 		<entry source="Trim dye" text="장식 염색" />
 		<entry source="Trot" text="속보" />
 		<entry source="Try Again" text="다시 시도" />
+		<entry source="Turn sideways" text="옆으로 돌리기" />
+		<entry source="Video" text="영상" />
 		<entry source="Voice" text="목소리" />
 		<entry source="Walk" text="평보" />
 		<entry source="War paint" text="전투 도색" />
 		<entry source="Wardrobe" text="옷장" />
+		<entry source="Watch for a tic" text="버릇 살피기" />
 		<entry source="You cannot buy this any more." text="더 이상 구매할 수 없습니다." />
 		<entry source="You cannot equip this there." text="그 자리에는 장착할 수 없습니다." />
 		<entry source="Your bag is full." text="가방이 가득 찼습니다." />
@@ -136,9 +164,14 @@
 		<entry source="{amount} {currency}" text="{amount} {currency}" />
 		<entry source="{item}  {price} {currency}" text="{item}  {price} {currency}" />
 		<entry source="{item} x{count}" text="{item} x{count}" />
+		<entry source="{kind} {x},{y}" text="{kind} {x},{y}" />
+		<entry source="{kind} {x},{y}  *" text="{kind} {x},{y}  *" />
 		<entry source="{name} ({channel})" text="{name} ({channel})" />
 		<entry source="{offer}  ({stock})" text="{offer}  ({stock})" />
 		<entry source="{slot}: {item}" text="{slot}: {item}" />
+		<entry source="{stage} G{generation}  NO JOB" text="{stage} {generation}세대  무직" />
+		<entry source="{stage} G{generation}  {career} Lv{level} {performance}/{full}"
+		       text="{stage} {generation}세대  {career} Lv{level} {performance}/{full}" />
 		<entry source="{stat} {value}" text="{stat} {value}" />
 	</entries>
 </TranslationMemory>

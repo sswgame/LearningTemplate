@@ -4,6 +4,8 @@
 
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Text/Localization/LocalizedText.h"
+
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Component/KlondikeGameModeComponent.h"
 
 namespace sw
@@ -52,15 +54,15 @@ namespace sw
                 return text.toString();
             }
 
-            /** @brief 옮긴 수 뒤에 판이 끝났으면 결과 표시를 붙입니다. shortcut: 결과는 문자열 표 글이 아니라 기호 글이다. 말로 보일 때 표 키로 올린다. */
+            /** @brief 옮긴 수이고, 판이 끝났으면 결과를 붙인 현지화 메시지입니다(글 위젯이 그릴 때 푼다). */
             static string makeStatusText( int32 moveCount, MatchResult result )
             {
+                if ( result == MatchResult::Win )
+                    return SW_LOCALIZED_MESSAGE( "Klondike", "Won" ).addInteger( "moves", moveCount ).str();
+                if ( result != MatchResult::Ongoing )
+                    return SW_LOCALIZED_MESSAGE( "Klondike", "Lost" ).addInteger( "moves", moveCount ).str();
                 StringBuilder text;
                 text.append( moveCount );
-                if ( result == MatchResult::Win )
-                    text.append( " WIN" );
-                else if ( result != MatchResult::Ongoing )
-                    text.append( " LOSE" );
                 return text.toString();
             }
         };

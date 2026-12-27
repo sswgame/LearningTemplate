@@ -4,11 +4,11 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -83,13 +83,17 @@ namespace sw
 
     string LifeCareerComponent::makeSummary() const
     {
-        StringBuilder line;
-        line.append( getStageName().c_str() ).append( " G" ).append( _generation );
+        // 현지화 메시지다(글 위젯이 그릴 때 푼다). 단계 · 직업은 데이터의 id 그대로다.
         if ( _career.empty() )
-            line.append( "  NO JOB" );
-        else
-            line.append( "  " ).append( _career.c_str() ).append( " Lv" ).append( getCareerLevel() ).append( " " ).append( _performance ).append( "/" ).append( kFullPerformance );
-        return line.toString();
+            return SW_LOCALIZED_MESSAGE( "LifeCareer", "SummaryNoJob" ).addText( "stage", getStageName().c_str() ).addInteger( "generation", _generation ).str();
+        return SW_LOCALIZED_MESSAGE( "LifeCareer", "Summary" )
+            .addText( "stage", getStageName().c_str() )
+            .addInteger( "generation", _generation )
+            .addText( "career", _career.c_str() )
+            .addInteger( "level", getCareerLevel() )
+            .addInteger( "performance", _performance )
+            .addInteger( "full", kFullPerformance )
+            .str();
     }
 
     int32 LifeCareerComponent::advanceDay( int32 day )

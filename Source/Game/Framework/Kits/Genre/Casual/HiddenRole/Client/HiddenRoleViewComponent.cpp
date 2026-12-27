@@ -1,10 +1,12 @@
 #include "pch.h"
 
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
@@ -281,35 +283,39 @@ namespace sw
 
     void HiddenRoleViewComponent::updateHUD( const HiddenRoleGameModeComponent& director )
     {
-        static constexpr const utf8* kArrRoleName[] = { "Random", "Crew", "Sheriff", "Impostor", "Vulture" };
-        RunHUDViewModel&             hud            = ensureHUDViewModel<RunHUDViewModel>();
-        const HiddenRoleRound&       round          = director.getRound();
-        StringBuilder                status;
-        StringBuilder                choice;
+        RunHUDViewModel&       hud   = ensureHUDViewModel<RunHUDViewModel>();
+        const HiddenRoleRound& round = director.getRound();
+        // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 역할 이름은 열거자의 보일 글이다.
+        vector<string> listStatus;
+        string         choice;
         if ( round.getPhase() == HiddenRolePhase::Lobby )
         {
-            status.append( "Pick a role" );
-            choice.append( kArrRoleName[MathUtil::clamp( _selectedSlot, 0, static_cast<int32>( HiddenRoleRole::Vulture ) )] );
+            listStatus.push_back( SW_LOCKEYREF( "HiddenRole", "PickRole" ) );
+            choice = LocalizedText::makeEnumKey( static_cast<HiddenRoleRole>( MathUtil::clamp( _selectedSlot, 0, static_cast<int32>( HiddenRoleRole::Vulture ) ) ) );
         }
         else
         {
             const HiddenRolePlayer& local = round.getPlayers()[static_cast<size_t>( director.getLocalSeat() )];
-            status.append( kArrRoleName[static_cast<int32>( local._role )] ).append( "  TASKS " ).append( round.getTaskDoneCount() ).append( '/' ).append( round.getTaskTotalCount() );
-            status.append( "  ALIVE " ).append( round.getAliveCount() );
+            listStatus.push_back( SW_LOCALIZED_MESSAGE( "HiddenRole", "Status" )
+                                      .addKey( "role", LocalizedText::makeEnumKey( local._role ) )
+                                      .addInteger( "done", round.getTaskDoneCount() )
+                                      .addInteger( "total", round.getTaskTotalCount() )
+                                      .addInteger( "alive", round.getAliveCount() )
+                                      .str() );
             if ( local._bAlive == false )
-                status.append( "  GHOST" );
+                listStatus.push_back( SW_LOCKEYREF( "HiddenRole", "Ghost" ) );
             if ( round.isLightsOut() )
-                status.append( "  LIGHTS OUT" );
+                listStatus.push_back( SW_LOCKEYREF( "HiddenRole", "LightsOut" ) );
             if ( round.getPhase() == HiddenRolePhase::Meeting )
             {
-                choice.append( round.isVotingOpen() ? "Vote: " : "Discuss: " );
+                const bool bVoting = round.isVotingOpen();
                 if ( _selectedSlot == 0 )
-                    choice.append( "skip" );
+                    choice = bVoting ? SW_LOCKEYREF( "HiddenRole", "VoteSkip" ) : SW_LOCKEYREF( "HiddenRole", "DiscussSkip" );
                 else
-                    choice.append( "P" ).append( findPickedSeat( director ) );
+                    choice = ( bVoting ? SW_LOCALIZED_MESSAGE( "HiddenRole", "VoteSeat" ) : SW_LOCALIZED_MESSAGE( "HiddenRole", "DiscussSeat" ) ).addInteger( "seat", findPickedSeat( director ) ).str();
             }
         }
-        hud.setLines( status.toString(), choice.toString(), director.describeEvent() );
+        hud.setLines( LocalizedMessage::join( "  ", listStatus ), choice, director.describeEvent() );
     }
 } // namespace sw
 

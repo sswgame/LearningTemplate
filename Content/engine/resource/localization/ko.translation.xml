@@ -8,16 +8,50 @@
 		<entry key="ActionPlatformer.ChoicePrice" text="{name} (금화 {price})" sourceHash="551efc16ae3dc92c" />
 		<entry key="ActionPlatformer.ChoiceSlot" text="{slot}. {choice}" sourceHash="01eb634e627aef1e" />
 		<entry key="ActionPlatformer.FoodCount" text="{name} x{count}" sourceHash="cd429dd45196e3bb" />
+		<entry key="ActionPlatformer.Status"
+		       text="{phase}  HP {health}  마나 {mana}  골드 {gold}  {combo} {spell}"
+		       sourceHash="d0647fbbc651362a" />
 		<entry key="Already used by" text="이미 사용 중:" sourceHash="cbdae832bc5ce48d" />
 		<entry key="Amount" text="양" sourceHash="ba98a7152d80b949" />
 		<entry key="Apply" text="적용" sourceHash="b8f855b49234b81b" />
+		<entry key="AreaSurvival.Bag" text="가방:{items}  제작:{craft}" sourceHash="68dbc8d63c3d4d9f" />
+		<entry key="AreaSurvival.Gear" text="무기 {weapon}  방어구 {armor}" sourceHash="1f1b490807047ef1" />
+		<entry key="AreaSurvival.Map" text="지도:{areas}" sourceHash="b9406e39634a063f" />
+		<entry key="AreaSurvival.Rank" text="순위 {rank}" sourceHash="2fa41fc09b53a023" />
+		<entry key="AreaSurvival.Status"
+		       text="HP {health}/{maxHealth}  생존 {alive}  폐쇄 {closed}/{areas}"
+		       sourceHash="e57d72b62b8f663f" />
 		<entry key="Cancel" text="취소" sourceHash="2ceb11be2290bb1b" />
+		<entry key="CardRun.Enemy" text="적 {health}" sourceHash="b4e37e04f9115233" />
+		<entry key="CardRun.Heal" text="회복" sourceHash="351c1bd86108da7b" />
+		<entry key="CardRun.RoomCartridge" text="카트리지" sourceHash="75f4d8d5007875d6" />
+		<entry key="CardRun.RoomClock" text="시계 {hour}시" sourceHash="a71c1265723c94f5" />
+		<entry key="CardRun.RoomDrawer" text="서랍" sourceHash="cd0ddab5a7a0f930" />
+		<entry key="CardRun.RoomDrawerEmpty" text="빈 서랍" sourceHash="72cdb8c0816c76e3" />
+		<entry key="CardRun.RoomPainting"
+		       text="그림: 시곗바늘이 {hour}시에 멈춰 있다"
+		       sourceHash="38f3839b58eae1df" />
+		<entry key="CardRun.RoomSafe" text="금고" sourceHash="342e3f24c1234918" />
+		<entry key="CardRun.RoomSafeOpen" text="열린 금고" sourceHash="80f870a01f7edef6" />
+		<entry key="CardRun.Run" text="여정 {run}" sourceHash="2b89271ce47303ff" />
+		<entry key="CardRun.Status" text="HP {health}  덱 {deck}" sourceHash="ef62d2983060637b" />
 		<entry key="Close" text="닫기" sourceHash="5e8250fb85d64c23" />
 		<entry key="Defaults" text="기본값" sourceHash="48022f6d5501d677" />
 		<entry key="Discard" text="버리기" sourceHash="c00a88b90cd60661" />
+		<entry key="Enum.ActionRoguePhase.Boon" text="축복" sourceHash="f7bdd3a7c8208537" />
+		<entry key="Enum.ActionRoguePhase.Discard" text="버리기" sourceHash="c00a88b90cd60661" />
+		<entry key="Enum.ActionRoguePhase.Mask" text="가면" sourceHash="49c560aecfeb8c29" />
+		<entry key="Enum.ActionRoguePhase.Path" text="갈림길" sourceHash="2e532e19ed477a56" />
+		<entry key="Enum.ActionRoguePhase.Prepare" text="준비" sourceHash="116dcac590909d9c" />
+		<entry key="Enum.ActionRoguePhase.Room" text="방" sourceHash="ca7d152bef51d9ba" />
+		<entry key="Enum.ActionRoguePhase.Won" text="클리어" sourceHash="74be1d19e63c03ef" />
 		<entry key="Enum.CollisionResponse.Block" text="막기" sourceHash="2b2ae20d26f78ac2" />
 		<entry key="Enum.CollisionResponse.Ignore" text="무시" sourceHash="917734d83f35efa3" />
 		<entry key="Enum.CollisionResponse.Overlap" text="겹침" sourceHash="7ed143cddb1bffa8" />
+		<entry key="Enum.FarmTool.Hand" text="손" sourceHash="58ba95d8757c67c0" />
+		<entry key="Enum.FarmTool.Hoe" text="괭이" sourceHash="49683519cdaec3b7" />
+		<entry key="Enum.FarmTool.Seeds" text="씨앗" sourceHash="1ab193968d6033cd" />
+		<entry key="Enum.FarmTool.WateringCan" text="물뿌리개" sourceHash="a8bd162bc2c5625a" />
 		<entry key="Enum.FogVolumeState.Active"
 		       text="볼륨 안개가 켜졌습니다. 주 화면에 빛 산란 볼륨을 그립니다."
 		       sourceHash="ce64e124f44ddda8" />
@@ -43,6 +77,11 @@
 		<entry key="Enum.GamepadBatteryLevel.Full" text="가득(100%)" sourceHash="26f4fbf61672bfcd" />
 		<entry key="Enum.GamepadBatteryLevel.Low" text="낮음" sourceHash="24f3a319b88552c1" />
 		<entry key="Enum.GamepadBatteryLevel.Medium" text="중간" sourceHash="ac6bdc71f750ac96" />
+		<entry key="Enum.HiddenRoleRole.Crew" text="시민" sourceHash="397b659c8b1bad98" />
+		<entry key="Enum.HiddenRoleRole.Impostor" text="임포스터" sourceHash="f0d3ce06eace54cc" />
+		<entry key="Enum.HiddenRoleRole.Random" text="무작위" sourceHash="8fb7a126449e0462" />
+		<entry key="Enum.HiddenRoleRole.Sheriff" text="보안관" sourceHash="d0bd1aad2c8c22dc" />
+		<entry key="Enum.HiddenRoleRole.Vulture" text="독수리" sourceHash="4da6bb08e7a28182" />
 		<entry key="Enum.InputGlyphStyle.GamepadPlayStation" text="PlayStation 게임패드" sourceHash="ca581e548d6ef12e" />
 		<entry key="Enum.InputGlyphStyle.GamepadSwitch" text="Nintendo Switch 게임패드" sourceHash="3283503dabc4228f" />
 		<entry key="Enum.InputGlyphStyle.GamepadXbox" text="Xbox 게임패드" sourceHash="33f8c6dd16d1b80b" />
@@ -54,6 +93,19 @@
 		<entry key="Enum.ModuleKind.GameFramework" text="GameFramework" sourceHash="d13d3042ead7b919" />
 		<entry key="Enum.ModuleKind.Kit" text="키트" sourceHash="708d8cde3abc020c" />
 		<entry key="Enum.ModuleKind.RHI" text="RHI 백엔드" sourceHash="46dd3ed1d542d6e3" />
+		<entry key="Enum.ParkGuestThought.Accident" text="사고를 당했다" sourceHash="19bd9264f809c91c" />
+		<entry key="Enum.ParkGuestThought.AnimalLoose" text="동물이 탈출했다" sourceHash="7da793d0a8e8d7fa" />
+		<entry key="Enum.ParkGuestThought.DirtyPaths" text="길이 더럽다" sourceHash="f0967e0223497046" />
+		<entry key="Enum.ParkGuestThought.GreatRide" text="정말 신나게 탔다" sourceHash="d140390f654a8d72" />
+		<entry key="Enum.ParkGuestThought.None" text="없음" sourceHash="41d0639ac24cbb6a" />
+		<entry key="Enum.ParkGuestThought.NothingToRide" text="탈 것이 없다" sourceHash="60659bd0d9d1623f" />
+		<entry key="Enum.ParkGuestThought.OutOfCash" text="돈이 다 떨어졌다" sourceHash="a2f186f6946298ec" />
+		<entry key="Enum.ParkGuestThought.QueueTooLong" text="줄이 너무 길다" sourceHash="463c998383ab9867" />
+		<entry key="Enum.ParkGuestThought.Sick" text="멀미가 난다" sourceHash="409e65279911b956" />
+		<entry key="Enum.ParkGuestThought.Tired" text="지쳤다" sourceHash="f37bd0c9116f4418" />
+		<entry key="Enum.ParkGuestThought.TooExpensive" text="너무 비싸다" sourceHash="ed3da2487059ee85" />
+		<entry key="Enum.ParkGuestThought.TooIntense" text="저건 너무 무섭다" sourceHash="72e009c930e019ac" />
+		<entry key="Enum.ParkGuestThought.TooTame" text="저건 너무 시시하다" sourceHash="e876327c0b695471" />
 		<entry key="Enum.RenderViewMode.AmbientOcclusion" text="앰비언트 오클루전" sourceHash="6175d4e854c7001e" />
 		<entry key="Enum.RenderViewMode.BaseColor" text="베이스 컬러" sourceHash="c04feb18d4414f3f" />
 		<entry key="Enum.RenderViewMode.Depth" text="깊이" sourceHash="3231d0dc6fe30d4a" />
@@ -134,12 +186,72 @@
 		<entry key="ExtractionRaid.Status"
 		       text="HP {health}  출혈 {bleed}  방어 {armor}  가방 {bag}"
 		       sourceHash="ab92ba26f4d16e43" />
+		<entry key="Farming.Bite" text="입질!  (G)" sourceHash="55cf0240d0b73cde" />
+		<entry key="Farming.Clock" text="{day}일차  {hour}:00" sourceHash="b80ecc76d885ab63" />
+		<entry key="Farming.Fishing" text="낚시 중..." sourceHash="0de08cdb3ddc9689" />
+		<entry key="Farming.Held" text="든 것 {item} x{count}" sourceHash="c4f93923a94310a6" />
+		<entry key="Farming.MineFloor" text="광산 지하 {floor}층" sourceHash="0c4c2228955c7486" />
+		<entry key="Farming.Stamina" text="기력 {stamina}  {tool}" sourceHash="b4b2a53f5a111929" />
+		<entry key="Fighting.ActionBan" text="밴" sourceHash="0039181913391686" />
+		<entry key="Fighting.ActionPick" text="투표 · 픽" sourceHash="d48ed4a4a82a3633" />
+		<entry key="Fighting.ActionStageBan" text="스테이지 밴" sourceHash="ec80cbfcf1848f6c" />
+		<entry key="Fighting.ActionStagePick" text="스테이지 투표 · 픽" sourceHash="598432926db9018d" />
+		<entry key="Fighting.Draft"
+		       text="{side} {action} {seconds}초: &lt; {choice} >  밴:{bans}"
+		       sourceHash="3082016ff4be3fc1" />
+		<entry key="Fighting.SideOpponent" text="상대" sourceHash="af06d34af2358ee4" />
+		<entry key="Fighting.SideYour" text="내" sourceHash="fdd50e55a9fc550a" />
 		<entry key="Free camera" text="자유 카메라" sourceHash="260c1e98eef465ca" />
 		<entry key="Game Rules" text="게임 규칙" sourceHash="4bb06bc21bd22200" />
+		<entry key="HiddenRole.DiscussSeat" text="토론: P{seat}" sourceHash="9aed9c12177f8f62" />
+		<entry key="HiddenRole.DiscussSkip" text="토론: 건너뛰기" sourceHash="ffa388a4dec70378" />
+		<entry key="HiddenRole.EventBodyEaten" text="시신이 사라졌다" sourceHash="f00a42cc4a091f2c" />
+		<entry key="HiddenRole.EventBodyReported"
+		       text="P{seat} 이(가) 시신을 신고했다"
+		       sourceHash="2f499d316066eacc" />
+		<entry key="HiddenRole.EventDowned" text="P{seat} 이(가) 쓰러졌다" sourceHash="1bbd8e90ec87ba36" />
+		<entry key="HiddenRole.EventEjected" text="P{seat} 이(가) 추방됐다" sourceHash="a6dfa4d05735ab65" />
+		<entry key="HiddenRole.EventEmergencyCalled"
+		       text="P{seat} 이(가) 회의를 소집했다"
+		       sourceHash="26ea3ecb40ec1c57" />
+		<entry key="HiddenRole.EventLightsFixed" text="불이 다시 켜졌다" sourceHash="7629a824545b3f2e" />
+		<entry key="HiddenRole.EventLightsSabotaged" text="불이 꺼졌다" sourceHash="066f0d0f0379cf5b" />
+		<entry key="HiddenRole.EventNobodyEjected" text="아무도 추방되지 않았다" sourceHash="5bfc07f4e59d95df" />
+		<entry key="HiddenRole.EventSpoke" text="P{seat} 이(가) 말한다" sourceHash="c3f42857a0352247" />
+		<entry key="HiddenRole.Ghost" text="유령" sourceHash="e8916652622f6c70" />
+		<entry key="HiddenRole.LightsOut" text="정전" sourceHash="c8f4d7b81644b2e0" />
+		<entry key="HiddenRole.PickRole" text="역할을 고르세요" sourceHash="1736d0f27e090a3d" />
+		<entry key="HiddenRole.Status" text="{role}  임무 {done}/{total}  생존 {alive}" sourceHash="eb7d307128384b74" />
+		<entry key="HiddenRole.VoteSeat" text="투표: P{seat}" sourceHash="9f47e2732a637fb6" />
+		<entry key="HiddenRole.VoteSkip" text="투표: 건너뛰기" sourceHash="e6a714fd628b618c" />
 		<entry key="Keep" text="유지" sourceHash="d60a7dde73859828" />
 		<entry key="Keep these display settings?"
 		       text="이 디스플레이 설정을 유지할까요?"
 		       sourceHash="0048bd736e33dcdf" />
+		<entry key="Klondike.Lost" text="{moves} 패배" sourceHash="685a08ce4b53fbc4" />
+		<entry key="Klondike.Won" text="{moves} 승리" sourceHash="dcf2a660d98875d5" />
+		<entry key="LaneBattle.Bans" text="밴:{bans}" sourceHash="5acc918f0523b1b5" />
+		<entry key="LaneBattle.Buy" text="V 구매 {item} {price}g" sourceHash="fe4e91f63b3f9a74" />
+		<entry key="LaneBattle.DraftBan" text="{team}팀 밴 {seconds}초 (Q)" sourceHash="13f9b68b3a0e4f75" />
+		<entry key="LaneBattle.DraftBlind" text="블라인드 픽 {seconds}초 (Q)" sourceHash="b0fea2f58c7993ff" />
+		<entry key="LaneBattle.DraftPick" text="{team}팀 픽 {seconds}초 (Q)" sourceHash="70783fbf369f98df" />
+		<entry key="LaneBattle.DraftSwap" text="자리 바꾸기 (W) {seconds}초" sourceHash="abc36e40a2747566" />
+		<entry key="LaneBattle.No" text="아니오" sourceHash="08b35907b5589afa" />
+		<entry key="LaneBattle.Shop"
+		       text="상점 (Q 다음, W 구매, E 판매, 추천 {recommended}):{items}"
+		       sourceHash="e2c3a7305d1da1f4" />
+		<entry key="LaneBattle.ShopDetail"
+		       text="{item}: 공격 {attack} 체력 {health} 보유 {owned}"
+		       sourceHash="908be7a1e1956776" />
+		<entry key="LaneBattle.ShopPart" text="재료 {item}" sourceHash="e61150e9e0e3126a" />
+		<entry key="LaneBattle.Status"
+		       text="Lv {level}  HP {health}/{maxHealth}  골드 {gold}  K/D/A {kills}/{deaths}/{assists}  가방:{items}"
+		       sourceHash="049f915022d8f324" />
+		<entry key="LaneBattle.TeamPicks" text="{team}팀:{picks}" sourceHash="835b6a4870bc69a1" />
+		<entry key="LaneBattle.TeamStatus"
+		       text="{team}팀: 포탑 {turrets} 넥서스 {nexus}"
+		       sourceHash="8f7cbe0a092f9e2b" />
+		<entry key="LaneBattle.Yes" text="예" sourceHash="b53f7a197981b790" />
 		<entry key="Leave Minigame" text="미니게임 나가기" sourceHash="c1b0982e831bcd25" />
 		<entry key="Load" text="불러오기" sourceHash="4f20edb48a6287c9" />
 		<entry key="Loading" text="로딩 중" sourceHash="b59d68ed12d46377" />
@@ -165,11 +277,39 @@
 		<entry key="Return to Title" text="타이틀로 돌아가기" sourceHash="6769de3e1eac7922" />
 		<entry key="Revert" text="되돌리기" sourceHash="d89a2e529b31ef43" />
 		<entry key="Reverting in" text="되돌리기까지" sourceHash="9cef80c4c43e7e14" />
+		<entry key="SRPG.DevelopLocked" text="-> {name}  (기체 Lv {level}, 잠김)" sourceHash="f0f51b22be71cf30" />
+		<entry key="SRPG.DevelopReady" text="-> {name}  (기체 Lv {level}, 가능)" sourceHash="4236db893e20fbc5" />
+		<entry key="SRPG.DevelopUnit" text="{name}  기체 Lv {level}" sourceHash="1675055b3591e0cc" />
+		<entry key="SRPG.Draw"
+		       text="뽑기 비용 {cost}  자금 {funds}  명단 {roster}  뽑은 횟수 {draws}"
+		       sourceHash="fdb8ee5780343637" />
+		<entry key="SRPG.Status"
+		       text="작전 {mission}  턴 {turn}  자금 {funds}  속도 x{speed}"
+		       sourceHash="96746d19d856b46d" />
+		<entry key="SRPG.Unit"
+		       text="{name}  HP {hp}/{maxHp}  EN {en}  기력 {morale} ({tier}단계)"
+		       sourceHash="b3d77b69ad9e40b0" />
+		<entry key="SeaVoyage.Aground" text="좌초" sourceHash="2af8674d8517c37f" />
+		<entry key="SeaVoyage.Bite" text="입질!" sourceHash="19e0781ed0c1ab4a" />
+		<entry key="SeaVoyage.Boarding" text="백병전  적 {foes}" sourceHash="a6f022bfe6b60f67" />
+		<entry key="SeaVoyage.Chart" text="{site}  {bearing}도  {distance} m" sourceHash="d9cef3f11a10fabe" />
+		<entry key="SeaVoyage.Crew" text="선원 {crew}  물고기 {fish}" sourceHash="162a075700c97af5" />
+		<entry key="SeaVoyage.Dive" text="숨 {breath}%  수심 {depth}" sourceHash="94a2a5789b0380ce" />
+		<entry key="SeaVoyage.Status"
+		       text="HP {health}  선체 {hull}%  침수 {water}%  적함 {enemy}%  G {gold}"
+		       sourceHash="dafeeb34f9052d5d" />
+		<entry key="SeaVoyage.Upgrade" text="개조 {name} {cost}G" sourceHash="6a22431e192d2078" />
 		<entry key="Some changes take effect after a restart."
 		       text="일부 변경은 다시 시작한 뒤 적용됩니다."
 		       sourceHash="14441b823018dda4" />
 		<entry key="Start Game" text="게임 시작" sourceHash="0fbde37bb5f3fb3f" />
+		<entry key="Survivors.Status"
+		       text="HP {health}/{maxHealth}  LV {level}  처치 {kills}  G {gold}"
+		       sourceHash="d7fc4dee3206df02" />
 		<entry key="Swap" text="맞바꾸기" sourceHash="cf28302518a72dee" />
+		<entry key="ThemePark.Guest" text="손님 #{id}  행복 {happiness}%  현금 ${cash}" sourceHash="1c9dc503c5fdd8dc" />
+		<entry key="ThemePark.GuestRides" text="탄 놀이기구 {count}  가는 곳 {ride}" sourceHash="193066fccee47087" />
+		<entry key="ThemePark.GuestThought" text="생각: {thought}" sourceHash="f1a2b06f5d5c2af3" />
 		<entry key="UIMenu.Cancel" text="취소" sourceHash="2ceb11be2290bb1b" />
 		<entry key="UIMenu.QuitAccept" text="끝내기" sourceHash="45156213b0fb2396" />
 		<entry key="UIMenu.QuitMessage" text="게임을 끝낼까요?" sourceHash="d9be4613bcb7a27a" />

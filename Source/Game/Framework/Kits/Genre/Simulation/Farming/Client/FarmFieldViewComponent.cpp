@@ -11,7 +11,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
@@ -21,6 +20,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
@@ -283,32 +283,33 @@ namespace sw
     {
         RunHUDViewModel&                hud    = ensureHUDViewModel<RunHUDViewModel>();
         const GameStateComponent* const pState = GameStateComponent::findOnOwner( director );
-        StringBuilder                   status;
+        // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 도구 이름은 열거자의 보일 글이다.
+        vector<string> listStatus;
         if ( pState != nullptr )
-            status.append( "DAY " ).append( pState->getClock().getDay() + 1 ).append( "  " ).append( pState->getClock().getWholeHour() ).append( ":00  " );
-        status.append( "STAMINA " ).append( director.getStamina() ).append( "  " ).append( getEnumName( director.getTool() ) );
+            listStatus.push_back( SW_LOCALIZED_MESSAGE( "Farming", "Clock" ).addInteger( "day", pState->getClock().getDay() + 1 ).addInteger( "hour", pState->getClock().getWholeHour() ).str() );
+        listStatus.push_back( SW_LOCALIZED_MESSAGE( "Farming", "Stamina" ).addInteger( "stamina", director.getStamina() ).addKey( "tool", LocalizedText::makeEnumKey( director.getTool() ) ).str() );
 
-        StringBuilder                          choice;
-        StringBuilder                          dialogue;
+        vector<string>                         listChoice;
+        string                                 dialogue;
         const GameObject* const                pPlayer = director.findPlayerState();
         const LifeCareerComponent* const       pCareer = pPlayer != nullptr ? pPlayer->getComponent<LifeCareerComponent>() : nullptr;
         const FarmLifeGameModeComponent* const pLife   = director.getOwner().getComponent<FarmLifeGameModeComponent>();
         if ( pCareer != nullptr )
-            choice.append( pCareer->makeSummary().c_str() ).append( "  " );
+            listChoice.push_back( pCareer->makeSummary() );
         if ( pLife != nullptr )
         {
             const hashed_string held = pLife->getHeldItem();
             if ( held.empty() == false )
-                choice.append( "HELD " ).append( held.c_str() ).append( " x" ).append( pLife->findItemCount( held ) );
+                listChoice.push_back( SW_LOCALIZED_MESSAGE( "Farming", "Held" ).addText( "item", held.c_str() ).addInteger( "count", pLife->findItemCount( held ) ).str() );
             // 입질은 1.5 초라 화면에 뜨지 않으면 챌 수 없다
             if ( pLife->getFishPhase() == TimedReactionPhase::Open )
-                dialogue.append( "BITE!  (G)" );
+                dialogue = SW_LOCKEYREF( "Farming", "Bite" );
             else if ( pLife->getFishPhase() == TimedReactionPhase::Waiting )
-                dialogue.append( "FISHING..." );
+                dialogue = SW_LOCKEYREF( "Farming", "Fishing" );
             else if ( pLife->getMineFloor() > 0 )
-                dialogue.append( "MINE B" ).append( pLife->getMineFloor() ).append( "F" );
+                dialogue = SW_LOCALIZED_MESSAGE( "Farming", "MineFloor" ).addInteger( "floor", pLife->getMineFloor() ).str();
         }
-        hud.setLines( status.toString(), choice.toString(), dialogue.toString() );
+        hud.setLines( LocalizedMessage::join( "  ", listStatus ), LocalizedMessage::join( "  ", listChoice ), dialogue );
     }
 
     bool FarmFieldViewComponent::syncTiles( GameObjectManager& manager, const FarmGameModeComponent& director )

@@ -2,9 +2,6 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.h"
 
-#include "Core/Base/Constants.h"
-#include "Core/String/StringBuilder.h"
-
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/Component/ActionPlatformerGameModeComponent.h"
@@ -15,11 +12,16 @@ namespace sw
 {
     void ActionPlatformerHUDViewModel::show( const ActionPlatformerGameModeComponent& director )
     {
-        const ActionRogueRun&                    rogue = director.getRogue();
-        StringBuilder<constant::buffer::kMax256> status;
-        status.appendFormat( "%#  HP %#  Mana %#  Gold %#  %# %#", getEnumName( rogue.getPhase() ), rogue.getHealth(), rogue.getMana(), rogue.getGold(), rogue.getComboID().c_str(),
-                             rogue.getSpellID().c_str() );
-        (void)setField( _status, status.view(), "_status" );
+        const ActionRogueRun& rogue  = director.getRogue();
+        const string          status = SW_LOCALIZED_MESSAGE( "ActionPlatformer", "Status" )
+                                           .addKey( "phase", LocalizedText::makeEnumKey( rogue.getPhase() ) )
+                                           .addInteger( "health", rogue.getHealth() )
+                                           .addInteger( "mana", rogue.getMana() )
+                                           .addInteger( "gold", rogue.getGold() )
+                                           .addText( "combo", rogue.getComboID().c_str() )
+                                           .addText( "spell", rogue.getSpellID().c_str() )
+                                           .str();
+        (void)setField( _status, string_view{ status }, "_status" );
 
         const float3 ratio = director.computeRogueRatio();
         (void)SW_SET_VIEW_MODEL_RATIO( _healthRatio, ratio._x );

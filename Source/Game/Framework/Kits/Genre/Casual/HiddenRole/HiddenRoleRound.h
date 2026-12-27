@@ -25,11 +25,11 @@ namespace sw
     ENUM()
     enum class HiddenRoleRole : uint8
     {
-        Random = 0, ///< 대기 화면의 희망 역할 — 배정하지 않는다
-        Crew,
-        Sheriff, ///< 처치할 수 있다. 시민 편을 쏘면 함께 쓰러진다
-        Impostor,
-        Vulture, ///< 시신을 정한 수만큼 먹으면 혼자 이긴다
+        Random   ENUMERATOR( DisplayName = "Random" ) = 0, ///< 대기 화면의 희망 역할 — 배정하지 않는다
+        Crew     ENUMERATOR( DisplayName = "Crew" ),
+        Sheriff  ENUMERATOR( DisplayName = "Sheriff" ), ///< 처치할 수 있다. 시민 편을 쏘면 함께 쓰러진다
+        Impostor ENUMERATOR( DisplayName = "Impostor" ),
+        Vulture  ENUMERATOR( DisplayName = "Vulture" ), ///< 시신을 정한 수만큼 먹으면 혼자 이긴다
     };
 
     ENUM()
