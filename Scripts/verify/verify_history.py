@@ -17,7 +17,7 @@ Scripts/verify/verify_history.py
   py -3 -m Scripts verify-history pass <단계> <sha>                         # 단계 통과를 적는다(build/Verify/stages.json)
   py -3 -m Scripts verify-history clear <단계>                             # 단계 통과 기록을 지운다(다시 도는 하위 일이 지면 옛 기록이 남지 않게)
   py -3 -m Scripts verify-history ok <sha>                                 # Windows 통과를 적는다(build/Verify/ok)
-  py -3 -m Scripts verify-history failed <기록 칸> <sha> [테스트 이름 …]     # 진 테스트 이름을 적는다(build/Verify/failed_tests.json, 이름이 없으면 지운다)
+  py -3 -m Scripts verify-history failed <기록 칸> <sha> [테스트 이름 …] [--passed-stages 시나리오 …]   # 진 테스트 이름과 통과가 유효한 체인 단계를 적는다(build/Verify/failed_tests.json, 이름이 없으면 지운다)
   py -3 -m Scripts verify-history pre-push                                 # git pre-push 훅 — 표준 입력은 `<로컬 ref> <로컬 sha> <원격 ref> <원격 sha>` 줄
   py -3 -m Scripts verify-history failures [--new]                         # 이번 검증의 실패 요약(build/Verify/failures.jsonl). --new 는 지난 --new 뒤에 덧붙은 줄만
 
@@ -84,6 +84,7 @@ class VerifyHistoryCommand(Command):
         failed_parser.add_argument("stage")
         failed_parser.add_argument("sha")
         failed_parser.add_argument("tests", nargs="*")
+        failed_parser.add_argument("--passed-stages", nargs="*", default=[], metavar="시나리오", help="이 커밋까지 통과가 유효한 체인 단계 — 다음 실행이 진 체인의 나머지 단계만 돈다")
         sub.add_parser("pre-push", help="git pre-push 훅 — 보호 ref 로 가는 sha 가 build/Verify/ok 인지 본다")
         sub.add_parser("failures", help="이번 검증의 실패만(단계 · 항목 · 백엔드 · 종류 · 까닭 · 로그 · 덤프) — 검증이 도는 동안에도 읽는다").add_argument(
             "--new", action="store_true", help="지난 --new 뒤에 덧붙은 줄만 찍고 본 데까지 적는다")
@@ -99,7 +100,7 @@ class VerifyHistoryCommand(Command):
         if args.command == "ok":
             return write_ok(project_root, args.sha)
         if args.command == "failed":
-            return write_failed_tests(project_root, args.stage, args.sha, args.tests)
+            return write_failed_tests(project_root, args.stage, args.sha, args.tests, args.passed_stages)
         if args.command == "pre-push":
             return run_pre_push(project_root, sys.stdin.read().splitlines())
         if args.command == "failures":

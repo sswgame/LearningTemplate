@@ -23,7 +23,7 @@ from common.host_platform import create_named_semaphore, is_windows_host
 from common.app_run import PASSED_RESULTS, find_result_lines, is_passed_result, read_last_result_line, read_stage_report
 from common.project_constants import DIR_AUTOMATION, PUSHED_BASE
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
-from verify.gpu_scope import GpuPlan, read_gpu_plan
+from verify.gpu_scope import GpuPlan, read_failed_chain_stages, read_gpu_plan
 from verify.history_store import make_ctest_name_regex
 from verify.load_scope import LoadPlan, add_seconds, mark_failed, read_load_plan
 from verify.verify_record import (LoadGroupRecord, VerifyFailure, append_failures, find_resume_point, find_scope_base, format_progress_line, format_remaining, list_resume_records, make_one_line,
@@ -102,6 +102,17 @@ def list_failed_ctest(list_line: Iterable[str]) -> list[str]:
         else:
             inside = False
     return list_name
+
+
+def list_pending_ctest(list_line: Sequence[str], list_planned: Sequence[str] | None) -> list[str]:
+    """
+    진 ctest 실행의 로그에서 다음 실행이 다시 돌 항목. 끝 요약이 있으면 그 진 이름이다(`list_failed_ctest`). 요약 없이 끊겼으면(단계 시한) 돈 범위 @p list_planned 가운데
+    통과한 줄이 없는 것 — 진 것 · 돌던 것 · 시작하지 못한 것이다. 범위를 모르는 전체 실행(None)이 끊기면 빈 것이라, 부른 쪽이 칸을 지워 다음 실행이 범위 전체를 돈다.
+    """
+    if list_planned is None or any(line.strip() == CTEST_FAILED_HEADER for line in list_line):
+        return list_failed_ctest(list_line)
+    map_passed = read_ctest_seconds(list_line)
+    return [name for name in list_planned if name not in map_passed]
 
 
 @dataclass(frozen=True)
@@ -386,12 +397,12 @@ class StageContext:
             self.write_line(f"build warnings: {sum('warning:' in line for line in read_lines(self.root / logs / 'verify.build.log'))}")
 
     def run_tests(self, preset: str, name: str, *filters: str, exclude: Sequence[str] = (), skip_scenarios: Sequence[str] = (),
-                  on_failed: Callable[[str], None] | None = None, hides_windows: bool = False) -> bool:
+                  on_failed: Callable[[str], None] | None = None, on_passed: Callable[[str], None] | None = None, hides_windows: bool = False) -> bool:
         """
         ctest 를 돌리고 이력에 쌓는다(진 실행도 — 흔들림 · p95 추세는 여러 묶음을 모아야 보인다, verify-history report). 갈래도 부르므로 여기서 끝내지 않는다.
         @p exclude 는 격리 표와 함께 `-E` 로 뺄 ctest 이름이다(ctest 는 `-E` 를 하나만 받는다).
         @p skip_scenarios 는 체인 안에서 뺄 단계다. 파일(`SKIP_SCENARIOS_FILE`)에 적어 환경 변수 SW_SCENARIO_SKIP_FILE 로 App 에 건다.
-        @p on_failed 는 진 항목의 이름을 그 줄이 온 때 받는다(남은 항목이 도는 동안 실행이 끊겨도 진 것이 남게).
+        @p on_failed 는 진 항목의 이름을 그 줄이 온 때 받는다(남은 항목이 도는 동안 실행이 끊겨도 진 것이 남게). @p on_passed 는 통과한 항목의 이름을 같은 때 받는다.
         @p hides_windows 면 창을 보이는 검증에서도 이 실행의 창은 숨긴다.
         """
         log = f"Testing/Logs/verify.ctest.{name}.log"
@@ -416,7 +427,11 @@ class StageContext:
         def read_line(line: str) -> None:
             """진 ctest 항목 줄이 오면 곧바로 — 그 항목과 그 사이 진 시나리오 보고를 실패 요약에 적는다(gpu-release 는 한 시간 넘게 돈다)."""
             match = CTEST_DONE_LINE.match(line)
-            if match is None or match.group(4) is None:
+            if match is None:
+                return
+            if match.group(4) is None:
+                if on_passed is not None:
+                    on_passed(match.group(3))
                 return
             done, total, test, kind = int(match.group(1)), int(match.group(2)), match.group(3), match.group(4).strip()
             if on_failed is not None:
@@ -475,20 +490,31 @@ class StageContext:
         resume = self.find_resume(record, self.find_scope_base(record.partition(".")[0]))
         return () if resume is None else resume[1]
 
-    def record_failed_tests(self, record: str, list_failed: Sequence[str]) -> None:
+    def record_failed_tests(self, record: str, list_failed: Sequence[str], list_passed_stage: Sequence[str] = ()) -> None:
         """
         진 테스트 이름을 @p record 칸에 이 커밋으로 적는다(비면 칸을 지운다). 다음 실행이 이 칸을 이어 돈다(`find_resume`). 진 이름을 적는 일
-        (changed · server unit · gpu-release · linux)이 모두 이 기록 하나를 쓴다.
+        (changed · server unit · gpu-release · linux)이 모두 이 기록 하나를 쓴다. @p list_passed_stage 는 통과가 유효한 체인 단계다(`verify_record.write_failed_tests`).
         """
         if self.options.dry_run:
             return
-        if not self.run_record_command("verify-history", "failed", record, self.sha, *list_failed):
+        if not self.run_record_command("verify-history", "failed", record, self.sha, *list_failed, *(["--passed-stages", *list_passed_stage] if list_passed_stage else [])):
             raise StageFailedError("진 테스트 기록")
 
-    def record_failed_ctest(self, record: str, preset: str, name: str, passed: bool) -> None:
-        """`run_tests(preset, name)` 의 끝 요약에서 진 ctest 이름을 읽어 `record_failed_tests` 로 적는다."""
-        if not self.options.dry_run:
-            self.record_failed_tests(record, [] if passed else list_failed_ctest(read_lines(self.root / f"build/{preset}/Testing/Logs/verify.ctest.{name}.log")))
+    def record_failed_ctest(self, record: str, preset: str, name: str, passed: bool, list_planned: Sequence[str] | None = None, list_skipped_stage: Sequence[str] = ()) -> None:
+        """
+        `run_tests(preset, name)` 이 못 끝낸 ctest 이름(`list_pending_ctest`, @p list_planned 는 돈 범위)과 통과가 유효한 체인 단계를 `record_failed_tests` 로 적는다.
+        통과가 유효한 단계는 이번 실행의 진 체인 보고(`gpu_scope.read_failed_chain_stages`)가 참이라 한 것과, 앞선 통과가 덮어 이번에 체인에서 뺀 것(@p list_skipped_stage)이다.
+        뺀 단계를 적지 않으면 진 체인을 잇는 실행이 범위 밖이던 단계까지 돈다. 뺐어도 돌아서(체인의 첫 단계) 진 단계는 적지 않는다.
+        """
+        if self.options.dry_run:
+            return
+        if passed:
+            self.record_failed_tests(record, [])
+            return
+        log = self.root / f"build/{preset}/Testing/Logs/verify.ctest.{name}.log"
+        map_stage = read_failed_chain_stages(self.root / f"build/{preset}/Bin" / DIR_AUTOMATION, log.with_name(f"{log.name}.start").stat().st_mtime)
+        list_passed_stage = sorted({*(stage for stage in list_skipped_stage if stage not in map_stage), *(stage for stage, is_passed in map_stage.items() if is_passed)})
+        self.record_failed_tests(record, list_pending_ctest(read_lines(log), list_planned), list_passed_stage)
 
     def read_stage_record(self, record: str) -> str:
         """통과 기록(build/Verify/stages.json)의 sha, 없으면 빈 글. 테스트는 이것만 갈아 끼운다."""
