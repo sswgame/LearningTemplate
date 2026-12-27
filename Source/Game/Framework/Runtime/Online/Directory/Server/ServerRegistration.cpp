@@ -27,12 +27,14 @@ namespace sw
     ServerRegistration::ServerRegistration()
         : _status{}
         , _pRouter{ nullptr }
+        , _ttlClock{ ClockReference::realTime() }
+        , _lastWrittenAt{}
         , _lastWrittenMs{ 0 }
         , _bDirty{ SW_TRUE }
     {
     }
 
-    bool ServerRegistration::initialize( CacheStoreRouter* pRouter, const ServerDescriptor& descriptor )
+    bool ServerRegistration::initialize( CacheStoreRouter* pRouter, const ServerDescriptor& descriptor, ClockReference ttlClock )
     {
         const bool bNamesOk   = ServerRecord::isValidName( descriptor._kind ) && ServerRecord::isValidName( descriptor._region );
         const bool bAddressOk = descriptor._address.size() <= static_cast<size_t>( ServerRecord::kMaxAddressSize );
@@ -46,6 +48,7 @@ namespace sw
             return false;
         }
         _pRouter            = pRouter;
+        _ttlClock           = ttlClock;
         _status._descriptor = descriptor;
         _status._state      = ServerState::Starting;
         _status._load       = 0;
@@ -67,7 +70,8 @@ namespace sw
     {
         if ( _pRouter == nullptr )
             return;
-        if ( _bDirty == SW_FALSE && now < _lastWrittenMs + kHeartbeatPeriod )
+        const bool bPeriodDue = now >= _lastWrittenMs + kHeartbeatPeriod || _ttlClock.now() - _lastWrittenAt >= kHeartbeatPeriod;
+        if ( _bDirty == SW_FALSE && bPeriodDue == false )
             return;
         writeRecord( now );
     }
@@ -113,6 +117,7 @@ namespace sw
         _pRouter->submit( CacheRequest::makeScoreSet( ServerRecord::IndexKey{ descriptor._kind }.view(), ServerRecord::makeMember( descriptor._serverID ),
                                                       now.toSeconds() ) );
         _lastWrittenMs = now;
+        _lastWrittenAt = _ttlClock.now();
         _bDirty        = SW_FALSE;
     }
 } // namespace sw
