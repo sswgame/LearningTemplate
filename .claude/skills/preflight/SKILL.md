@@ -13,14 +13,15 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
    - **새 이름 검토:** 갈래마다 병합 전에 `integrator` "병합 담당" 2 의 판정을 끝냈는지 본다(기준은 거기 한 곳). 빠진 갈래는 `py -3 -m Scripts new-api-names --base <묶음 시작 커밋>` 으로 검증 전에 마저 한다.
    - **생성물 · 골든을 다시 뜨는 큰 통합:** 메인 폴더에서 Release · Server 빌드 → 생성물 다시 만들기(.gen.inl 전체, `--gather-text` 번역 sourceHash, 셰이더 쿠킹 전체, 임포트 스탬프, magic-literals 기준선) → 전체 쿠킹 → 대표 장면 전후 사진 확인 → 골든 일괄 새로 뜨기(사용자가 승인한 묶음만. 옛 골든을 지우고 `-scenario-record-missing-golden`, 뜬 그림은 보고 커밋) → 2 단계 preflight → new-api-names 이름 검토 · folder-layout 데이터 넓히기.
    - **미룬 지름길:** `git diff origin/main..HEAD` 에 새로 든 `shortcut:` 주석을 본다. 올릴 조건이 없으면 적고, 이미 조건이 맞으면 작업자에게 맡긴다.
-   - 갈래를 합치는 차례와 합친 뒤의 증분 빌드는 [Integration](../../../docs/agents/Integration.md) · 에이전트 `integrator` 가 정한다(병합 담당은 컴파일 오류 · 경고까지 맞추고 테스트는 하지 않는다).
-2. **`bash Scripts/verify/preflight.sh --no-linux > <로그> 2>&1` 을 도구의 백그라운드로 한 번.** 단계 · 끝 줄 · 로그 자리 · 단계 기록과 하위 일 건너뛰기 · 바뀐 것만 도는 범위 · 이어 돌기 · tidy · 단계 시한의 정본은 `bash Scripts/verify/preflight.sh --help`(단계마다의 까닭은 `preflight_stages.py` 의 클래스)와 `--dry-run`(돌릴 명령 차례)이다. 여기에 다시 적지 않는다. 스크립트를 고치면 `--dry-run` 으로 순서를 본다. 판단할 것:
+   - 갈래를 합치는 차례와 합친 뒤의 증분 빌드는 [Integration](../../../docs/agents/Integration.md) · 에이전트 `integrator` 가 정한다(병합 담당은 컴파일 오류 · 경고와 합친 갈래의 새 · 바뀐 시나리오까지 맞춘다).
+2. **`bash Scripts/verify/preflight.sh --no-linux > <로그> 2>&1` 을 도구의 백그라운드로 한 번.** 단계 · 끝 줄 · 로그 자리 · 단계 기록과 하위 일 건너뛰기 · 바뀐 것만 도는 범위 · 이어 돌기 · tidy · 주기 검증 · 단계 시한의 정본은 `bash Scripts/verify/preflight.sh --help`(단계마다의 까닭은 `preflight_stages.py` 의 클래스)와 `--dry-run`(돌릴 명령 차례)이다. 여기에 다시 적지 않는다. 스크립트를 고치면 `--dry-run` 으로 순서를 본다. 판단할 것:
    - 작업 트리가 깨끗해야 시작하고, 끝에 HEAD 와 추적 파일이 그대로여야 통과다. 그동안 메인 작업 폴더의 추적 파일을 고치지 않는다(NEXT · 규칙 문서는 Integration "병합 · 검증 · push" 의 문서 갈래에서 고쳐 미루지 않는다).
    - 늘 `--no-linux` 로 Windows 까지만 돌린다. Linux 는 사용자가 요청할 때만 스킬 `linux-verify` 로 돈다. Server 배포 구성은 묶음마다 돈다.
    - Debug 는 build 단계 끝에서 짓기만 하고 테스트는 돌리지 않는다(사용자 결정 2026-12-18). 컴파일 · 링크 오류와 경고가 나면 고친다.
    - git 밖 입력(드라이버 · 도구)을 바꿨으면 `build/Verify/stages.json` 을 지우고 돌린다. `_nonInputPaths` 에는 확실한 것만 더한다. 참조 표에 없이 이름으로 고르는 에셋 · 빌드 밖 입력을 바꿨으면 `--full`.
    - `lint --all` 이 지면(낡은 예외 · 기준선 줄은 여기서 처음 걸린다) 표를 고쳐 커밋하고 다시 돌린다.
    - tidy 는 기다리지 않는다. 시작 줄 `[tidy] 지난 결과:` 에 진단이 있으면 그 줄의 명령으로 보고 이번 묶음에서 고친다.
+   - 주기 검증(`periodic`: 시나리오 전부 × 모든 백엔드 · 결정성 · 부하 전부)도 기다리지 않는다. 시작 줄 `[periodic] 지난 결과:` 가 `PERIODIC_RESULT=FAILED` 면 그 아래 `[periodic] [Changed] 졌다: …` 줄(20 줄까지, 나머지는 `build/Verify/periodic.log`)과 결과 줄 꼬리의 `부하(…)` 를 이번 묶음에서 고친다. `INTERRUPTED` 는 다음 묶음 검증 · `merge-branch` 에 물러난 것이라 결함이 아니다(통과한 항목은 남아 다음에 잇는다). `--from cpu` 뒤로 시작한 실행은 주기 검증을 띄우지 않는다.
    - `changed` 표의 줄마다 실패 종류 · 까닭 · 갈래가 있으니 그 갈래 몫으로 고친다(`전제` 는 시나리오의 가정, `백엔드 <이름>` 은 그 백엔드). 골든 · 스냅숏(`MissingBaseline` · 골든 불일치 · `golden-review` · `regen-goldens`)은 `scenario-debug` 5 절이 정본이다. 맞으면 커밋하고 `--from changed` 로 잇는다.
    - 격리 표(`Scripts/verify/Quarantine.json`)의 만료가 지났으면 처음에 진다 — 고쳐서 빼거나 사유 · 새 만료를 적는다. 끝 줄 `FLAKY=` 로 지면 다시 돌려 넘기지 않는다: `py -3 -m Scripts verify-history report` 를 근거로 고치거나 격리 표에 적는다. 느려짐 경고는 판정을 바꾸지 않지만 원인을 본다.
    - 한 단계가 지면 처음부터 돌리지 않는다. 고친 것이 앞 단계에 영향을 주지 않으면 `--from changed|cpu|gpu-release|load|linux` 로 그 단계부터.
@@ -42,7 +43,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
 | `verify-history report` · `flaky` | 흔들림 · p95 추세(격리 근거), 흔들림 판정(끝 줄 `FLAKY=`) |
 | `scenario-bisect <체인> --rerun-failed --preset <프리셋>` | 진 체인 단계만 다시 |
 | `verify-history skip <단계> <sha>` | 단계 기록으로 건너뛸지 미리 본다 |
-| `preflight startup-check` · `shipping-check [--skip-build]` · `tidy --sha <sha>` | 개발 Release App 기동(모듈 형식 등록까지, build 단계 · merge-branch 가 빌드 직후 부른다) · 배포 기동 · 바뀐 파일 clang-tidy 를 따로 볼 때 |
+| `preflight startup-check` · `shipping-check [--skip-build]` · `tidy --sha <sha>` · `periodic --sha <sha>` | 개발 Release App 기동(모듈 형식 등록까지, build 단계 · merge-branch 가 빌드 직후 부른다) · 배포 기동 · 바뀐 파일 clang-tidy · 주기 검증을 따로 볼 때 |
 
 ## 보고
 
@@ -59,5 +60,6 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
 - 검증하는 앱의 창은 화면에 보인다(Verify.json `_showWindows`, 사용자 지시 2026-12-27. 부하 측정은 숨긴다). 테스트를 하나씩 보려면 `--show` 를 준다. 판정 · 골든은 같다.
 - 키트는 Release 에서만 지어진다. 온라인 키트 테스트는 `UnitTests.OnlineKits` 가 돌린다.
 - 검증 빌드 중에 그 트리를 다시 빌드하거나, 테스트 단계 중에 다시 짓지 않는다.
+- 주기 검증은 `Bin/` 의 App 을 쥔다. 묶음 검증 · `merge-branch` 는 시작에서 스스로 물러나게 하지만, 메인 폴더에서 손으로 짓거나 App 을 띄울 때는 `build/Verify/periodic.lock.stop` 을 만들고 `build/Verify/periodic.log` 끝에 `PERIODIC_RESULT=INTERRUPTED` 가 찍힌 뒤에 한다(돌고 있지 않았으면 줄이 생기지 않는다. 표지는 지우지 않는다 — 다음 묶음 검증이 주기 검증을 다시 띄울 때 지운다).
 - 이름으로 프로세스를 죽이지 않는다(`App.exe` · `ninja` · `ctest`).
 - 테스트 실행 명령 뒤에 `git commit` 을 잇지 않는다. 결과를 보고 커밋한다.
