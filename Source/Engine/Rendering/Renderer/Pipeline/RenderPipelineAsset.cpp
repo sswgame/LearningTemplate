@@ -192,11 +192,10 @@ namespace sw
 
     const utf8* RenderPipelineAsset::findMissingMaterialPass( const vector<string>& listMaterialDefine ) const
     {
-        const bool bTranslucent = VectorUtil::contains( listMaterialDefine, kMaterialTranslucentDefine );
-        const bool bSceneColor  = ContainerUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
+        const bool bSceneColor = ContainerUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
         {
             const RenderPassKindInfo& info = RenderPassKindInfo::find( pass._type );
-            return info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() && info.usesTransparentBatch() == bTranslucent &&
+            return info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() && info.shouldDrawBatchListOf( &listMaterialDefine ) &&
                    pass._resolvedMaterialFilter.shouldDraw( &listMaterialDefine );
         } );
         if ( bSceneColor == false )

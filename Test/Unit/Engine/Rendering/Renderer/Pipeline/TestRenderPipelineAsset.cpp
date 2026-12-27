@@ -735,7 +735,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, PassDescriptionOverridesTheMaterialFilter
 }
 
 /**
- * @brief [RenderPipelineAssetTest] 종류 하나의 패스 조회는 여러 번 두는 종류를 거절한다 — 그림자는 깊이 역할로, 나머지는 종류로 하나를 찾는다(컴파일 때는 `findUniquePass<종류>` 의 static_assert)
+ * @brief [RenderPipelineAssetTest] 종류 하나의 패스 조회는 여러 번 두는 종류를 거절한다 — 그림자는 깊이 역할로, 나머지는 종류로 하나를 찾는다
  * @details 변이: 실행 중 조회가 여러 번 두는 종류를 받으면 첫 그림자 패스가 나와 첫 단언이 진다. 역할 조회가 종류만 보면 점광 그림자와 겹쳐 nullptr 이 되어 둘째 묶음이 진다.
  */
 SW_TEST_CASE( RenderPipelineAssetTest, UniquePassLookupRejectsRepeatableTypes )
