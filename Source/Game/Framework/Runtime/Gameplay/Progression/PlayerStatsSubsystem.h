@@ -6,7 +6,7 @@
  *            구현해 같은 자리에 넣는다(라이선스 · 외부 계정이라 저장소가 링크하지 않는다).
  *          - 통계와 푼 업적은 플랫폼의 클라우드 파일(`stats.bin` · `achievements.bin`)로 저장한다 — 스팀 게임이 진행을 Steam Cloud 에 두는 것과 같은 길이고,
  *            로컬 구현은 그 파일을 폴더에 둔다. 기동에서 읽고, 업적이 풀릴 때와 종료 때 쓴다.
- *          - 사용자 설정이 있는 호스트(클라이언트)에서만 선다. 전용 서버는 플레이어 통계를 갖지 않는다(서버 권위 통계는 순위표 키트의 몫이다).
+ *          - 플랫폼을 받은 호스트에서만 선다(`setPlatform` — 게임 인스턴스가 사용자 설정 파일이 있는 클라이언트에만 넣는다). 전용 서버는 플레이어 통계를 갖지 않는다(서버 권위 통계는 순위표 키트의 몫이다).
  *          언리얼 `IOnlineStats` · `IOnlineAchievements` 를 잇는 게임 인스턴스 서브시스템, 유니티 `Social` 의 자리다(기억에 의존).
  */
 #pragma once
@@ -45,14 +45,18 @@ namespace sw
         static constexpr const utf8* kStatsCloudFile        = "stats.bin";
         static constexpr const utf8* kAchievementsCloudFile = "achievements.bin";
 
-        /** @param settings 팩 설정입니다. 게임 인스턴스의 칸이라 이 객체보다 오래 삽니다. 플랫폼은 `initializeSubsystem` 이 사용자 설정 파일 옆 폴더에 엽니다. */
+        /** @param settings 팩 설정입니다. 게임 인스턴스의 칸이라 이 객체보다 오래 삽니다. */
         explicit PlayerStatsSubsystem( const GameSettings& settings );
-        /** @param platform 쓸 플랫폼입니다(소유한다). 저장 자리를 만드는 쪽이 정하는 입구라 사용자 설정 없이도 선다 — 테스트가 임시 폴더의 플랫폼을 넣어 진행 파일을 파일까지 왕복시킨다. */
-        PlayerStatsSubsystem( const GameSettings& settings, unique_ptr<LocalPlatformServices> platform );
         ~PlayerStatsSubsystem() override;
 
         PlayerStatsSubsystem( const PlayerStatsSubsystem& )            = delete;
         PlayerStatsSubsystem& operator=( const PlayerStatsSubsystem& ) = delete;
+
+        /**
+         * @brief 쓸 플랫폼 @p platform 을 받습니다(소유한다). 저장 자리는 호스트가 정한다 — 게임 인스턴스가 기동(`initializeSubsystem`) 앞에 사용자 설정 파일 옆 폴더의 플랫폼을 넣고,
+         *        테스트는 같은 입구로 임시 폴더의 플랫폼을 넣는다. 받지 못한 호스트(전용 서버)에서는 통계도 진행 파일도 서지 않는다.
+         */
+        void setPlatform( unique_ptr<LocalPlatformServices> platform );
 
         // Subsystem - 카탈로그를 적었는데 읽지 못하거나 업적이 없는 통계를 보면 실패다(통계 없이 조용히 돌지 않는다).
         SubsystemInitResult initializeSubsystem() override;

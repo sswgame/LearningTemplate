@@ -5,6 +5,7 @@
 #include "Core/Diagnostics/PhaseTimings.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -35,6 +36,7 @@
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 #include "Game/Framework/Runtime/Base/Save/IGameStateHost.h"
+#include "Game/Framework/Runtime/Base/Save/Local/LocalStoreBackendDesc.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Save/SaveEnvelope.h"
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
@@ -45,6 +47,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Framework/Runtime/Online/HTTP/TelemetryUploadSubsystem.h"
+#include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
@@ -56,6 +59,34 @@ namespace sw
         {
             /** @brief 세션 전 자리를 되살릴 때의 슬롯 이름입니다(`SaveGameLoadedEvent` · 로그). 파일 슬롯이 아니다. */
             static constexpr const utf8* kPreSessionName = "session/before";
+            /** @brief 플레이어 플랫폼 상태를 두는 폴더의 이름입니다(사용자 설정 파일 옆 `platform/<게임>/`). */
+            static constexpr const utf8* kPlatformFolderName = "platform";
+
+            /**
+             * @brief 플레이어 플랫폼(통계 · 업적 · 진행 파일)의 저장 자리를 열어 @p inoutStats 에 넣습니다. 열지 못하면 오류를 남기고 false 입니다.
+             * @details 통계 카탈로그를 적지 않은 게임과 사용자 설정 파일이 없는 호스트는 열지 않고 true 다(플랫폼 없이 선다).
+             *          저장 자리를 호스트가 정하므로 서브시스템은 받은 플랫폼만 쓴다 — 테스트가 임시 폴더의 플랫폼을 넣는 입구(`setPlatform`)와 같은 길이다.
+             */
+            [[nodiscard]] static bool openPlayerPlatform( const GameSettings& settings, const GameConfig& gameConfig, PlayerStatsSubsystem& inoutStats )
+            {
+                const UserSettingsSubsystem* const pUserSettings = game::findSubsystem<UserSettingsSubsystem>();
+                // 전용 서버에는 설정 객체가 있어도 기동 단계(`kClient`)가 돌지 않아 저장 자리가 비어 있다 — 객체의 유무가 아니라 자리로 가른다.
+                const bool bUserFile = pUserSettings != nullptr && pUserSettings->getUserFilePath().empty() == false;
+                if ( settings._statCatalog.isSet() == false || bUserFile == false )
+                    return true;
+                const string       gameName = gameConfig._gameName;
+                const AbsolutePath folder   = pUserSettings->getUserFilePath().getParent().join( kPlatformFolderName ).join( gameName );
+                // 플랫폼 상태는 세이브와 다른 자리에 둔다(스토어 계정의 몫, 스팀 클라우드 자리). 봉인 없는 슬롯만 써서 암호 인터페이스를 받지 않는다.
+                const LocalStoreDesc              config{ LocalStoreBackendDesc::kFileBackendName, LocalStoreLocation::absolute( folder ) };
+                expected<unique_ptr<ILocalStore>> store = LocalStoreBackendDesc::createLocalStore( gameName, config, LocalSealContext{} );
+                if ( store.has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "PlayerStatsSubsystem.PlatformStoreNotOpened", "Player stats: the local platform store in '%#' could not be opened: %#", folder.c_str(), store.error() );
+                    return false;
+                }
+                inoutStats.setPlatform( make_unique<LocalPlatformServices>( std::move( *store ) ) );
+                return true;
+            }
         };
     } // namespace
 
@@ -256,6 +287,9 @@ namespace sw
         if ( bScopeRegistered == false || applyPackConfig() == false )
             return false;
         timings.mark( "localizationAndInputMap" );
+        // 플레이어 플랫폼의 저장 자리는 서브시스템 기동 앞에 연다 — `PlayerStatsSubsystem::initializeSubsystem` 이 받은 플랫폼으로 통계를 읽는다.
+        if ( GameInstanceInternal::openPlayerPlatform( _gamePack._data, *pGameConfig, getSubsystem<PlayerStatsSubsystem>() ) == false )
+            return false;
         // 인스턴스 서브시스템을 onInitialize 앞에 세운다(의존 순서: 화면 전환 · 로딩 화면 → 씬 흐름) — 씬 흐름이 씬 로드 받아들임 알림을 걸어 첫 씬 요청(`startFirstScene`)이
         // 로딩 화면을 띄우고, 파생이 네트워크 역할을 보고 키트 처리기를 단다. 하나라도 서지 않으면(로딩 팁 파일을 못 읽었다) 게임을 띄우지 않는다 — 파생 초기화도 부르지 않는다.
         if ( _gameScope.initializeAll( SubsystemHostMask::All ) == false )

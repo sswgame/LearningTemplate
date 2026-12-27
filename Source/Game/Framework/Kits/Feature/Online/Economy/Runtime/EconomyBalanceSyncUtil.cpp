@@ -24,22 +24,14 @@ namespace sw
                 return hashed_string( assetID.getName() );
             }
 
-            /** @brief 쌓이는 아이템이면 아이템 id, 아니면 비어 있습니다. */
-            [[nodiscard]] static optional<hashed_string> findItemName( const LedgerAssetID& assetID )
-            {
-                if ( assetID.getKind() != LedgerAssetKind::Item )
-                    return nullopt;
-                return hashed_string( assetID.getName() );
-            }
-
-            /** @brief 원장 잔액 가운데 @p findName 이 이름을 내는 것의 이름들입니다. 이름을 한 번만 만들어(hashed_string 은 만들 때마다 이름 표를 찾는다) 보유 항목마다 견준다. */
-            static vector<hashed_string> collectNames( const vector<LedgerBalance>& listBalance, optional<hashed_string> ( *findName )( const LedgerAssetID& ) )
+            /** @brief 원장 잔액 가운데 화폐의 통화 이름들입니다. 이름을 한 번만 만들어(hashed_string 은 만들 때마다 이름 표를 찾는다) 지갑 항목마다 견준다. */
+            static vector<hashed_string> collectCurrencyNames( const vector<LedgerBalance>& listBalance )
             {
                 vector<hashed_string> listName;
                 listName.reserve( listBalance.size() );
                 for ( const LedgerBalance& balance : listBalance )
                 {
-                    const optional<hashed_string> listedName = findName( balance._assetID );
+                    const optional<hashed_string> listedName = findCurrencyName( balance._assetID );
                     if ( listedName.has_value() )
                         listName.push_back( *listedName );
                 }
@@ -107,55 +99,13 @@ namespace sw
         if ( bSnapshot == false )
             return;
         const vector<WalletBalance> listWallet = inoutWallet.getBalances(); // 아래에서 바꾸므로 복사한다
-        const vector<hashed_string> listListed = EconomyBalanceSyncUtilInternal::collectNames( listBalance, &EconomyBalanceSyncUtilInternal::findCurrencyName );
+        const vector<hashed_string> listListed = EconomyBalanceSyncUtilInternal::collectCurrencyNames( listBalance );
         for ( const WalletBalance& walletBalance : listWallet )
         {
             const bool bListed = VectorUtil::contains( listListed, walletBalance._currency );
             if ( bListed == false && walletBalance._amount != 0 )
                 EconomyBalanceSyncUtilInternal::setWalletBalance( inoutWallet, walletBalance._currency, 0 );
         }
-    }
-
-    int32 EconomyBalanceSyncUtil::applyToInventory( const vector<LedgerBalance>& listBalance, bool bSnapshot, Inventory& inoutInventory )
-    {
-        // 스냅샷이면 원장에 없는 아이템을 먼저 뺀다. 빈 슬롯이 생긴 뒤에 넣어야 슬롯이 모자라지 않는다.
-        if ( bSnapshot )
-        {
-            vector<hashed_string> listHeld;
-            for ( int32 slot = 0; slot < inoutInventory.getSlotCount(); ++slot )
-            {
-                const InventorySlot& held = inoutInventory.getSlot( slot );
-                if ( held.isEmpty() == false && held.isServerItem() == false )
-                    VectorUtil::addUnique( listHeld, held._itemID );
-            }
-            const vector<hashed_string> listListed = EconomyBalanceSyncUtilInternal::collectNames( listBalance, &EconomyBalanceSyncUtilInternal::findItemName );
-            for ( const hashed_string& itemID : listHeld )
-            {
-                if ( VectorUtil::contains( listListed, itemID ) )
-                    continue;
-                (void)inoutInventory.consumeItem( itemID, inoutInventory.getItemCount( itemID ) ); // 가진 만큼이라 실패하지 않는다
-            }
-        }
-        int32 overflowCount = 0;
-        for ( const LedgerBalance& balance : listBalance )
-        {
-            const optional<hashed_string> foundItemID = EconomyBalanceSyncUtilInternal::findItemName( balance._assetID );
-            if ( foundItemID.has_value() == false )
-                continue;
-            const hashed_string& itemID  = *foundItemID;
-            const int64          target  = balance._amount > 0 ? balance._amount : 0; // 아이템의 빚은 0으로 반영한다
-            const int64          current = inoutInventory.getItemCount( itemID );
-            if ( target > current )
-            {
-                const int32 wanted = static_cast<int32>( target - current );
-                overflowCount += wanted - inoutInventory.addItem( itemID, wanted );
-            }
-            else if ( target < current )
-            {
-                (void)inoutInventory.consumeItem( itemID, static_cast<int32>( current - target ) );
-            }
-        }
-        return overflowCount;
     }
 
     int32 EconomyBalanceSyncUtil::applyItemsToInventory( const vector<LedgerBalance>& listBalance, const vector<LedgerItem>& listItem, bool bSnapshot, Inventory& inoutBag, Equipment* pEquipment )
