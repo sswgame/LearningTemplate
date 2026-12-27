@@ -1,8 +1,8 @@
 /**
  * @file GeometryPassExecutor.cpp
- * @brief 씬 메시를 그리는 실행 원형입니다 — 깊이 프리패스 · 포워드 불투명 · G버퍼 · 메시 외곽선(색 · 깊이) · 인스턴스 강조 · 화면 왜곡 누적.
- * @details 모두 렌더 패스를 열고 `FrameRecorder::drawSceneMeshes` 로 배치를 그린다. 원형마다 다른 것은 여는 타깃 · 그리기 전 판정 · 가닥 머리카락이다.
- *          선언한 컬러 출력을 모두 여는 가장 단순한 꼴은 WeightedTransparentPassExecutor.cpp 다.
+ * @brief 씬 메시를 그리는 실행 원형입니다 — 일반 지오메트리(깊이 프리패스 · 메시 외곽선 색 · 깊이 · 화면 왜곡 누적 · 순서 무관 반투명 누적) · 포워드 불투명 · G버퍼 · 인스턴스 강조.
+ * @details 모두 렌더 패스를 열고 `FrameRecorder::drawSceneMeshes` 로 배치를 그린다. 타깃 · 배치 목록 · 가닥 머리카락 깊이 · 도는 뷰가 종류의 줄(칸)만으로 정해지는 종류는
+ *          일반 원형 `Geometry` 하나로 돈다 — 그런 종류는 패스 종류 표에 줄만 더한다. 줄의 칸으로 못 적는 일(깊이 프리패스 뒤의 슬롯 고르기 · 역할로 고르는 MRT · 강조 방식)이 있는 종류만 제 원형을 둔다.
  */
 #include "pch.h"
 
@@ -45,17 +45,26 @@ namespace sw
             return &listDeclaredColor[orderIndex]._attachment;
         }
 
-        /** @brief 깊이 프리패스입니다. 그린 프레임은 뒤 불투명 패스가 깊이 쓰기 없는 슬롯으로 그린다(`_bHasExecutedDepthPrepass`). */
-        static void executeDepthPrepass( const ViewPassExecuteContext& input )
+        /**
+         * @brief 일반 지오메트리 원형입니다 — 종류의 줄이 정한 타깃을 열고 씬 메시를 그립니다. 깊이 프리패스 · 메시 외곽선(색 · 깊이) · 화면 왜곡 누적 · 순서 무관 반투명 누적이 이 하나로 돈다.
+         * @details 종류마다 다른 것은 모두 줄의 칸이다: 타깃(`DepthOnly` 면 깊이만, 아니면 선언한 컬러 출력 모두와 깊이), 배치 목록(`DrawsTransparentBatch`), 그릴 머티리얼(패스 거르기),
+         *          가닥 머리카락 깊이(`DrawsStrandHair`), 도는 뷰(`_viewCondition` — 뷰 패스 고르기가 뺀 패스는 여기 오지 않는다).
+         *          PSO 가 없어도 타깃은 연다 — 첫 쓰기의 지우기가 빠지면 출력을 읽는 패스(왜곡 적용 · 가중 합성)가 지난 프레임의 내용을 읽는다.
+         */
+        static void executeGeometryPass( const ViewPassExecuteContext& input )
         {
-            FrameRecorder& recorder = input._recorder;
-            recorder.beginDepthOnlyPass( input._context, input._passDepth, recorder.getColorLoadFor( input._passDepth ) );
-            recorder.drawSceneMeshes( input._context, recorder._psoManager.getPassPSO( input._passDesc ), input._bTransparentBatch );
+            FrameRecorder&            recorder = input._recorder;
+            FramePassContext&         context  = input._context;
+            const RenderPassKindInfo& passKind = RenderPassKindInfo::find( input._passType );
+            if ( passKind.isDepthOnly() )
+                recorder.beginDepthOnlyPass( context, input._passDepth, recorder.getColorLoadFor( input._passDepth ) );
+            else if ( recorder.beginDeclaredColorPass( input ) == false )
+                return;
+            recorder.drawSceneMeshes( context, recorder._psoManager.getPassPSO( input._passDesc ), input._bTransparentBatch );
             // 색 패스가 가닥을 그리는 주 시점만 깊이를 미리 적는다.
-            if ( recorder._pActiveView == recorder._pMainView && input._bTransparentBatch == false )
-                (void)recorder.drawStrandHairDepth( input._context, 0.0f );
-            input._context.endRenderPass();
-            recorder._bHasExecutedDepthPrepass.store( 1 );
+            if ( passKind.shouldDrawStrandHairDepth() && recorder._pActiveView == recorder._pMainView )
+                (void)recorder.drawStrandHairDepth( context, 0.0f );
+            context.endRenderPass();
         }
 
         /** @brief ForwardOpaque · ForwardOnlyOpaque 입니다. 그림자 맵 입력을 바인딩하고 선언한 첫 컬러 출력에 그립니다. */
@@ -73,10 +82,11 @@ namespace sw
                 return;
             // 2 단계 가림의 뒤 단계가 더한 인스턴스는 프리패스에 없었다 — 깊이를 쓰지 않으면 뒤에 그리는 하늘 · 겹친 면이 덮는다.
             // 멀티샘플 깊이에 그리는 파이프라인의 프리패스는 단일 샘플 깊이(가림 · AO · 데칼이 읽는다)만 썼다 — 이 패스가 자기 깊이를 쓴다.
+            // 프리패스가 돌았는지는 뷰 패스 고르기의 답이다 — 이 뷰에서 켜진 프리패스는 이 패스보다 앞서 깊이를 썼다(일반 원형은 켜진 패스의 타깃을 늘 연다).
             const RenderGraphPassDesc* const pPrepass          = recorder._pipelineResource.findUniquePass( "DepthPrepass" );
             const bool                       bSameDepth        = pPrepass != nullptr && pPrepass->_depthAttachment == input._passDepth;
             const bool                       bNoLateInstances  = recorder._pActiveView != recorder._pMainView || recorder._framePassRecorder.hasLatePhaseRun() == false;
-            const bool                       bPrepassRan       = recorder._bHasExecutedDepthPrepass.load() != 0 && bSameDepth;
+            const bool                       bPrepassRan       = recorder.isPassEnabledInView( pPrepass ) && bSameDepth;
             const bool                       bPrepassCoversAll = bPrepassRan && bNoLateInstances;
             // 깊이를 쓰지 않는 슬롯은 종류 표가 고른다(이 종류를 대신 그리는 내부 슬롯 — `RenderPassKindInfo::getDepthPrimedSlot`). 슬롯이 없는 종류는 늘 자기 PSO 로 그린다.
             const RenderPassKindInfo&    passKind        = RenderPassKindInfo::find( input._passType );
@@ -136,35 +146,6 @@ namespace sw
             context.endRenderPass();
         }
 
-        /** @brief 인버티드 헐 외곽선입니다. 와이어프레임 · 표면 값 보기에서는 빠집니다. */
-        static void executeMeshOutlinePass( const ViewPassExecuteContext& input )
-        {
-            FrameRecorder& recorder = input._recorder;
-            // 인버티드 헐(inverted hull) 외곽선이다. 불투명 패스가 그린 색과 깊이 위에, 외곽선을 켠 머티리얼의 배치만 앞면을 컬링해 그린다(shouldDrawBatchInPass).
-            // 장면 효과를 빼는 보기 모드에서는 그리지 않는다(`RenderViewModeInfo::usesSceneEffects`). 타깃은 선언한 컬러 출력이다(불투명 패스와 같은 규칙).
-            if ( recorder.usesSceneEffects() == false )
-                return;
-            FramePassContext&    context     = input._context;
-            const hashed_string& passDepth   = input._passDepth;
-            const hashed_string& colorTarget = input._listDeclaredColor[0]._attachment;
-            if ( recorder.beginColorPass( context, colorTarget, passDepth, recorder.getColorLoadFor( colorTarget ), recorder.getColorLoadFor( passDepth ) ) == false )
-                return;
-            recorder.drawSceneMeshes( context, recorder._psoManager.getPassPSO( input._passDesc ), input._bTransparentBatch );
-            context.endRenderPass();
-        }
-
-        /** @brief 외곽선 껍질의 깊이만 단일 샘플 장면 깊이에 씁니다(외곽선을 멀티샘플에 그리는 파이프라인). 빠지는 보기 모드는 외곽선과 같습니다. */
-        static void executeMeshOutlineDepthPass( const ViewPassExecuteContext& input )
-        {
-            FrameRecorder& recorder = input._recorder;
-            // 외곽선 패스가 그리지 않는 보기 모드에서는 깊이도 남기지 않는다.
-            if ( recorder.usesSceneEffects() == false )
-                return;
-            recorder.beginDepthOnlyPass( input._context, input._passDepth, recorder.getColorLoadFor( input._passDepth ) );
-            recorder.drawSceneMeshes( input._context, recorder._psoManager.getPassPSO( input._passDesc ), input._bTransparentBatch );
-            input._context.endRenderPass();
-        }
-
         /** @brief 인스턴스 강조 패스(HighlightOutline · HighlightSense · 실루엣 HighlightOccludedMask · HighlightOccluded)를 실행합니다. 패스의 강조 방식이 있는 배치만 그리고, 그 안에서 그 방식의 인스턴스만 정점이 남습니다. */
         static void executeHighlightPass( const ViewPassExecuteContext& input )
         {
@@ -188,33 +169,13 @@ namespace sw
             recorder.drawSceneMeshes( context, pso, false );
             context.endRenderPass();
         }
-
-        /** @brief 화면 왜곡 누적 — 왜곡 머티리얼의 반투명 배치가 오프셋을 선언한 출력에 더한다. 왜곡이 없는 뷰는 기록하지 않는다. */
-        static void executeDistortionPass( const ViewPassExecuteContext& input )
-        {
-            FrameRecorder& recorder = input._recorder;
-            // 화면 왜곡 누적 — 왜곡 머티리얼(MATERIAL_DISTORTION)의 반투명 배치가 화면 UV 오프셋을 선언한 출력에 더한다(가산 블렌드, 깊이는 테스트만).
-            // 왜곡 배치가 없으면 기록하지 않는다 — 출력은 지워지지도 않지만 읽는 적용 패스도 같은 판정으로 돌지 않는다(쓰지 않을 때 비용이 없다).
-            const RHIPipelineStateHandle pso = recorder._psoManager.getPassPSO( input._passDesc );
-            if ( pso == nullptr )
-                return;
-            FramePassContext&    context = input._context;
-            const hashed_string& target  = input._listDeclaredColor[0]._attachment;
-            if ( recorder.beginColorPass( context, target, input._passDepth, recorder.getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
-                return;
-            recorder.drawSceneMeshes( context, pso, input._bTransparentBatch );
-            context.endRenderPass();
-        }
     };
 
     namespace
     {
-        const ViewPassExecutorRegistration s_depthPrepassExecutor{ "DepthPrepass", &PassExecutorBody<GeometryPassExecutor>::executeDepthPrepass };
+        const ViewPassExecutorRegistration s_geometryExecutor{ "Geometry", &PassExecutorBody<GeometryPassExecutor>::executeGeometryPass };
         const ViewPassExecutorRegistration s_forwardOpaqueExecutor{ "ForwardOpaque", &PassExecutorBody<GeometryPassExecutor>::executeForwardOpaquePass };
         const ViewPassExecutorRegistration s_gbufferExecutor{ "GBuffer", &PassExecutorBody<GeometryPassExecutor>::executeGBufferPass };
-        const ViewPassExecutorRegistration s_meshOutlineExecutor{ "MeshOutline", &PassExecutorBody<GeometryPassExecutor>::executeMeshOutlinePass };
-        const ViewPassExecutorRegistration s_meshOutlineDepthExecutor{ "MeshOutlineDepth", &PassExecutorBody<GeometryPassExecutor>::executeMeshOutlineDepthPass };
         const ViewPassExecutorRegistration s_highlightExecutor{ "Highlight", &PassExecutorBody<GeometryPassExecutor>::executeHighlightPass };
-        const ViewPassExecutorRegistration s_distortionExecutor{ "Distortion", &PassExecutorBody<GeometryPassExecutor>::executeDistortionPass };
     } // namespace
 } // namespace sw

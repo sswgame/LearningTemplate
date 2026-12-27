@@ -262,7 +262,6 @@ namespace sw
         , _meshletDrawCount{ 0 }
         , _meshletShadowDrawCount{ 0 }
         , _disabledInputRoleMask{ 0 }
-        , _bHasExecutedDepthPrepass{ 0 }
     {
         _pDebugChecks = IRenderDebugHook::create(); // 개발 도구가 등록한 만들기 함수가 없으면(배포 · 전용 서버) 비어 있다
     }
@@ -303,7 +302,6 @@ namespace sw
     void FrameRecorder::resetViewRecordState()
     {
         resetClearedAttachments();
-        _bHasExecutedDepthPrepass.store( 0 );
     }
 
     bool FrameRecorder::prepareCommandList( IRHIDevice* pDevice, [[maybe_unused]] const utf8* pCallerName )
@@ -420,7 +418,6 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.Submit.renderTextureViews" );
             renderExtraViewsOfKind( pDevice, RenderViewOutputKind::RenderTexture );
         }
-        _bHasExecutedDepthPrepass.store( 0 );
 
         // 주 출력의 캔버스는 주 출력에 마지막으로 그리는 뷰가 그린다. 화면 사각형 뷰는 주 시점 뒤에 겹치므로, 주 시점이 그리면 그 뷰가 UI 를 덮는다.
         _pMainOutputCanvasView = &_state.getMainView();
@@ -566,7 +563,6 @@ namespace sw
         applyViewShadowConstants( _state._frameContext, view._shadow );
         _state._frameContext._cullViewIndex = view._cullSlot;
         resetClearedAttachments();
-        _bHasExecutedDepthPrepass.store( 0 );
         prepareShadowCacheLayerResource(); // 주 시점보다 먼저 그리는 뷰도 있다 — 층은 기록 전에
         registerViewResources( view );
         _state._engineCbRing.beginView(); // 이 뷰의 첫 패스가 제 ViewCB(뷰-투영 · 카메라 후처리)를 올린다

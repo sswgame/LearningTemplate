@@ -266,7 +266,7 @@ SW_ENGINE_TEXTURE_ROLES( SW_DECLARE_ENGINE_TEXTURE )
     // 머티리얼 텍스처 고정 슬롯 t16..t31(16 칸) — 번호는 binding_slots.hlsli 가 정한다 (C++ shaderslot::kMaterialTexture0 와 같은 파일).
     // DX11 은 샘플러 슬롯이 16 개뿐이라 머티리얼 슬롯에 짝 샘플러를 두지 않는다 — 정적 세트의 머티리얼 샘플러(SW_MATERIAL_TEXTURE_SAMPLER)로 읽는다.
     // GL 은 결합 샘플러뿐이라 슬롯마다 짝을 두고, 엔진이 그 유닛에 머티리얼 샘플러를 건다(OpenGLRHIDevice 초기화).
-    // 이름 바인딩 패스(풀스크린 · 컴퓨트)의 입력 · 기록도 이 띠를 차례로 빌린다(FrameRecorder::executeFullscreenPass · executeNamedComputePass).
+    // 이름 바인딩 패스(풀스크린 · 컴퓨트)의 입력 · 기록도 이 띠를 차례로 빌린다(`executeFullscreenPass`(NamedFullscreenPassExecutor.cpp) · `executeNamedComputePass`(ComputePassExecutor.cpp)).
     #if defined( SW_SEPARATE_SAMPLER_EMULATION )
 SW_DECLARE_TEXTURE2D( g_SwMaterialTex0, SW_SLOT_MATERIAL_TEX0 );
 SW_DECLARE_TEXTURE2D( g_SwMaterialTex1, SW_SLOT_MATERIAL_TEX1 );
