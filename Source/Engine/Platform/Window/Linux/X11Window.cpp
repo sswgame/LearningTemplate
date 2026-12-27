@@ -751,7 +751,7 @@ namespace sw
                 const X11Property read( pDisplay, static_cast<Window>( _x11Window ), event.xselection.property, kXdndMaxListWords, true, AnyPropertyType );
                 bRead = read.hasFormat( kTextPropertyFormat );
                 if ( bRead )
-                    (void)WindowFileDropEvent::parseURIList( read.getBytes(), drop._listPath );
+                    (void)WindowFileDropEvent::parseURIList( read.getBytes(), drop._listPath ); // 버린 줄(다른 호스트 · 스킴)은 경로로 가지 않을 뿐이다 — 수는 쓰지 않는다
             }
             const int64 arrFinished[kXdndDataWordCount]{ bRead ? kXdndFinishedAccepted : kXdndFinishedRefused, bRead ? static_cast<int64>( copy ) : 0, 0, 0 };
             sendDragAndDropMessage( "XdndFinished", arrFinished );

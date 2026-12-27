@@ -21,7 +21,7 @@ namespace sw
             /// @brief 카메라 바로 앞 · 뒤를 가르는 w 의 바닥입니다(0 으로 나누지 않게).
             static constexpr float32 kMinClipW = 1.0e-5f;
             /// @brief 화면비의 바닥입니다(높이가 너비보다 훨씬 큰 창에서 0 으로 나누지 않게).
-            static constexpr float32 kMinAspect = 1.0e-3f;
+            static constexpr float32 kMinAspect = MathUtil::kCoarseEpsilon;
         };
     } // namespace
 

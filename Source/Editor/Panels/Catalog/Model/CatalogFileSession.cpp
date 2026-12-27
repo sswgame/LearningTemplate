@@ -32,7 +32,7 @@ namespace sw::editor
     {
         _kindLabel = string( kindLabel );
         _document.setInheritanceSource( _pInheritanceSource );
-        (void)_document.load( text );
+        (void)_document.load( text ); // 깨진 원문도 글 상자로 고치게 연다 — 이유는 문서의 `getError` 에 있다
         _previousText = string( text );
         _status.clear();
         clearValidation();

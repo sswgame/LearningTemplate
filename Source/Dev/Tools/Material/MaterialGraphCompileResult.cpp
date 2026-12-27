@@ -651,7 +651,7 @@ namespace sw
                     if ( kind.findSetting( "Min" ) != nullptr )
                         (void)StringUtil::parseFloat( readSettingText( kind, node, "Min" ), field._min ); // 수치가 아니면 앞의 `validateNumericSettings` 가 문제로 남겨 컴파일이 진다
                     if ( kind.findSetting( "Max" ) != nullptr )
-                        (void)StringUtil::parseFloat( readSettingText( kind, node, "Max" ), field._max );
+                        (void)StringUtil::parseFloat( readSettingText( kind, node, "Max" ), field._max ); // 위와 같다
                     if ( kind.findSetting( "SRGB" ) != nullptr )
                         field._bSRGB = readSettingText( kind, node, "SRGB" ) != "0";
                     _listField.push_back( std::move( field ) );

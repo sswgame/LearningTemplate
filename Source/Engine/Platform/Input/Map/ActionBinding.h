@@ -357,7 +357,7 @@ namespace sw
     struct StickDeadzone final
     {
         /** @brief 이보다 좁은 데드존 구간은 0 으로 나누지 않으려고 구간 없음(가득 참)으로 본다. */
-        static constexpr float32 kMinDeadRange = 0.0001f;
+        static constexpr float32 kMinDeadRange = MathUtil::kLooseEpsilon;
 
         /** @brief 크기 @p magnitude(0 이상)를 [@p inner, @p outer] 구간에서 0 ~ 1 로 펴고 응답 지수 @p exponent 를 겁니다. 안쪽 데드존 이하면 0 입니다. */
         static float32 shapeMagnitude( float32 magnitude, float32 inner, float32 outer, float32 exponent ) noexcept

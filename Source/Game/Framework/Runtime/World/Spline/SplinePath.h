@@ -29,7 +29,7 @@ namespace sw
     /** @brief 곡선 위 한 위치입니다. */
     struct SplineSample
     {
-        static constexpr float32 kMinFlatLength = 1.0e-4f; ///< 이보다 짧은 수평 접선은 수직으로 본다
+        static constexpr float32 kMinFlatLength = MathUtil::kLooseEpsilon; ///< 이보다 짧은 수평 접선은 수직으로 본다
 
         float3  _position{};
         float3  _tangent{ 0.0f, 0.0f, 1.0f }; ///< 단위 접선(진행 방향)

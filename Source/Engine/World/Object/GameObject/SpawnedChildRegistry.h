@@ -70,7 +70,7 @@ namespace sw
         /** @brief 기록이 가리키는 파생이 살아 있고(삭제 대기 아님) 켜졌으면 그 오브젝트를, 아니면 nullptr 를 돌려줍니다. 꺼 둔 것은 풀에서 쉬는 인스턴스다. */
         const GameObject* findLiveSpawnedChild( const SpawnedChildRecord& record ) const;
         /** @brief @p spawner 의 목록에서 @p objectID 를 뺍니다. 잠금을 쥐고 부릅니다. */
-        void removeFromSpawnerLocked( ComponentHandle spawner, uint64 objectID );
+        void removeFromSpawnerLocked( ComponentHandle spawner, uint64 objectID ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         const GameObjectRegistry&                 _registry;

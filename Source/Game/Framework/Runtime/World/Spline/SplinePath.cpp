@@ -14,7 +14,7 @@ namespace sw
         {
             static constexpr float32 kMinTangentLengthSq = 1.0e-12f;
             /** @brief 수평 접선을 낼 수 있는 구간의 수평 길이 하한(m)입니다. 이보다 짧으면(수직 구간) 접선은 +Z 다. */
-            static constexpr float32 kMinFlatLength = 1.0e-4f;
+            static constexpr float32 kMinFlatLength = MathUtil::kLooseEpsilon;
 
             static float3 evaluateCatmullRomDerivative( const float3& p0, const float3& p1, const float3& p2, const float3& p3, float32 t )
             {

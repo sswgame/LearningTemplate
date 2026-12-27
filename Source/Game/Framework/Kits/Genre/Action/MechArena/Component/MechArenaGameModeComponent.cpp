@@ -32,7 +32,7 @@ namespace sw
 
             static constexpr uint32      kBotSalt      = 1; ///< 판 씨앗에서 컴퓨터 손놀림의 수열을 뽑는 소금
             static constexpr float32     kEvenChance   = 0.5f;
-            static constexpr float32     kMinDirection = 1.0e-3f;
+            static constexpr float32     kMinDirection = MathUtil::kCoarseEpsilon;
             static constexpr const utf8* kHangarFile   = "mecharena.hangar"; ///< 플랫폼 클라우드 저장의 파일 이름
         };
     } // namespace

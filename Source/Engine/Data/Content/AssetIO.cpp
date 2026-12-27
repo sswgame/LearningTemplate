@@ -265,6 +265,7 @@ namespace sw
     optional<uint64> AssetIO::findAssetSize( const AssetID& id )
     {
         optional<uint64> size;
+        // 찾았는지는 `size` 가 말한다.
         (void)readAssetCommon(
             id.view(), nullptr,
             [&size]( const DiskPath& absPath )

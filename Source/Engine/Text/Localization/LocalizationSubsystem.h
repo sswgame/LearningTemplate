@@ -303,7 +303,7 @@ namespace sw
         /** @brief 조회 순서를 다시 계산합니다(`_mutex` 를 잡은 상태에서 부릅니다). */
         void rebuildLookupChainLocked() SW_REQUIRES_LOCK( _mutex );
         /** @brief 그 코드의 실행 테이블입니다. 없으면 만듭니다(`_mutex` 를 잡은 상태에서 부릅니다). */
-        StringTable& getOrCreateTableLocked( const string& code );
+        StringTable& getOrCreateTableLocked( const string& code ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 미리 구한 해시로 조회 사슬을 한 번 훑습니다. */
         const utf8* findByHash( uint64 keyHash ) const;
         /** @brief 텍스트 버전을 올리고 콜백을 부릅니다. */

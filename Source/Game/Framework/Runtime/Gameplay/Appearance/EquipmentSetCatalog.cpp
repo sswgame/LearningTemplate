@@ -86,7 +86,7 @@ namespace sw
                         Element::of<&VariantReader::readPiece>( "Piece" ),
                     };
                     VariantReader reader{ variant, _set._id, _source };
-                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source );
+                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source ); // 오류는 모두 context 에 있다
                     _set._listVariant.push_back( variant );
                     return true;
                 }
@@ -143,7 +143,7 @@ namespace sw
                     Element::of<&SetReader::readBonus>( "Bonus" ),
                 };
                 SetReader setReader{ def, source };
-                (void)XMLElementReadResult::readChildren( setReader, node, context, kArrElement, source );
+                (void)XMLElementReadResult::readChildren( setReader, node, context, kArrElement, source ); // 오류는 모두 context 에 있다
                 if ( def._listPiece.empty() )
                     context.addError( "Appearance.SetNoPiece", "%#: set '%#' has no <Piece>", source._path, def._id.c_str() );
                 for ( const EquipmentSetVariantDef& variant : def._listVariant )
@@ -182,7 +182,7 @@ namespace sw
             XMLCatalogEntryReader<EquipmentSetDef>{ _setCatalog, source },
             _listExclusive
         };
-        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
+        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source ); // 오류는 모두 context 에 있다
         return context.getIssues().size() == errorCountBefore;
     }
 
