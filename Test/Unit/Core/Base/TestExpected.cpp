@@ -227,4 +227,36 @@ SW_TEST_CASE( ExpectedTest, CopyMoveKeepsNonTrivialValue )
     SW_EXPECT_EQUAL( moved->size(), static_cast<size_t>( 5 ) );
 }
 
+// 값과 오류가 모두 자명 복사면 결과도 자명 복사다(`std::optional` · `std::expected` 와 같다). 손으로 쓴 복사 생성자가 돌아오면 여기서 컴파일이 멈춘다.
+static_assert( std::is_trivially_copyable_v<sw::optional<int32>> && std::is_trivially_destructible_v<sw::optional<int32>> );
+static_assert( std::is_trivially_copyable_v<sw::expected<int32>> );
+static_assert( std::is_trivially_copyable_v<sw::expected<int32, sw::ErrorKind>> );
+static_assert( std::is_trivially_copyable_v<sw::optional<sw::string>> == false && std::is_copy_constructible_v<sw::optional<sw::string>> );
+static_assert( std::is_trivially_copyable_v<sw::expected<sw::string>> == false && std::is_move_assignable_v<sw::expected<sw::string>> );
+static_assert( sizeof( sw::optional<int32> ) == 2 * sizeof( int32 ) );
+
+SW_TEST_CASE( ExpectedTest, CopyMoveKeepsTrivialValueAndState )
+{
+    sw::optional<int32> value = 7;
+    sw::optional<int32> copy  = value;
+    SW_EXPECT_TRUE( copy == 7 );
+
+    copy = sw::nullopt; // 값 → 없음
+    SW_EXPECT_FALSE( copy.has_value() );
+    value = copy; // 없음을 대입하면 없음이다(바이트 복사가 상태 깃발까지 옮긴다)
+    SW_EXPECT_FALSE( value.has_value() );
+    value = 9; // 없음 → 값
+    SW_EXPECT_EQUAL( *value, 9 );
+    copy = std::move( value );
+    SW_EXPECT_EQUAL( copy.value_or( -1 ), 9 );
+
+    sw::expected<int32> failed = parseDigit( 'x' );
+    sw::expected<int32> digit  = parseDigit( '4' );
+    failed                     = digit; // 오류 → 값
+    SW_EXPECT_TRUE( failed == 4 );
+    digit = parseDigit( 'y' ); // 값 → 오류
+    SW_REQUIRE_FALSE( digit.has_value() );
+    SW_EXPECT_TRUE( digit.error().detail() == "y" );
+}
+
 SW_TEST_FILE_END()
