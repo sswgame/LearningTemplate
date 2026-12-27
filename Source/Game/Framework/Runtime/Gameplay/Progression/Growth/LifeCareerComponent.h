@@ -112,9 +112,11 @@ namespace sw
         /** @brief 근무 기분(0..1)입니다. 같은 오브젝트의 `NeedsComponent` 에서 가장 낮은 욕구 비율이고 욕구가 없으면 1 입니다. */
         FUNCTION( Watch = "Career.Mood", Tooltip = "Lowest need ratio of the worker (1 without needs); scales the performance of a shift" )
         float32 getMood() const;
-        /** @brief HUD 한 줄입니다(단계 · 세대 · 직업 · 직급 · 성과). 직업이 없으면 `NO JOB` 입니다. */
-        FUNCTION( Watch = "Career.Summary", Tooltip = "Stage, generation and job as one HUD line" )
+        /** @brief HUD 한 줄의 현지화 메시지입니다(단계 · 세대 · 직업 · 직급 · 성과, 글 위젯이 그릴 때 푼다). 직업이 없으면 `NO JOB` 입니다. */
         string makeSummary() const;
+        /** @brief 위 줄을 지금 문화권으로 푼 글입니다 — 감시 값은 화면에 보이는 글을 낸다(메시지 본문에는 구분 문자가 들어 있다). */
+        FUNCTION( Watch = "Career.Summary", Tooltip = "Stage, generation and job as one HUD line" )
+        string describeSummary() const;
 
     private:
         const LifeCareerDef* findCareer() const;

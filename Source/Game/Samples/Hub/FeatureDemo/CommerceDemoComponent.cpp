@@ -173,7 +173,8 @@ namespace sw
     string CommerceDemoComponent::describePanelRow( int32 row ) const
     {
         const bool bInRange = 0 <= row && row < static_cast<int32>( _listCounterRow.size() );
-        return bInRange ? _listCounterRow[static_cast<size_t>( row )]._label : string{};
+        // 줄 글은 현지화 메시지일 수 있다 — 감시 값은 화면의 글 위젯처럼 풀어서 낸다(풀지 않으면 구분 문자가 든 메시지 본문이 나간다)
+        return bInRange ? LocalizedText::resolveNow( _listCounterRow[static_cast<size_t>( row )]._label ) : string{};
     }
 
     void CommerceDemoComponent::addHeaderRow( string label )
