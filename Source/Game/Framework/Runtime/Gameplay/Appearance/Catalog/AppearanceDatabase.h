@@ -201,7 +201,7 @@ namespace sw
      */
     struct SW_GAME_API AppearanceFolderRead
     {
-        /** @brief 이 에셋 종류입니다(파일 규칙 없이 공유 캐시로만 찾는다 — 등록은 `AppearanceDataKinds.cpp`). */
+        /** @brief 이 에셋 종류입니다(파일 규칙 없이 공유 캐시로만 찾는다 — 등록은 `AppearanceDataRegistration.cpp`). */
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeCacheOnly( "AppearanceFolderRead", {} );
 
         AppearanceDatabase _database{};     ///< `readFolder` 만 한 데이터

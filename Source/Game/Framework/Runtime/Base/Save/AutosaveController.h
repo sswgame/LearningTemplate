@@ -59,7 +59,7 @@ namespace sw
 
         /** @brief 데이터 종류 이름입니다(팩 매니페스트의 `<Data type>` 줄). */
         static constexpr const utf8* kDataType = "autosave";
-        /** @brief 이 에셋 종류입니다(등록은 `AutosaveDataTypes.cpp` 의 줄이 로더를 더한다). 게임 인스턴스가 공유 캐시의 쥐어 둔 한 벌을 받는다 — 다시 설 때 파일이 그대로면 다시 읽지 않는다. */
+        /** @brief 이 에셋 종류입니다(등록은 `AutosaveDataRegistration.cpp` 의 줄이 로더를 더한다). 게임 인스턴스가 공유 캐시의 쥐어 둔 한 벌을 받는다 — 다시 설 때 파일이 그대로면 다시 읽지 않는다. */
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {} );
 
         /** @brief 로컬 저장 슬롯 그룹입니다(`ILocalStore` 슬롯 이름 규칙의 그룹 - `[0-9a-z_.-]`). 자리(사용자 데이터 폴더)는 `LocalStoreSubsystem` 가 정한다 */
