@@ -38,7 +38,7 @@ namespace sw
         Vitality,
         Intellect,
         Luck,
-        Count
+        Count,
     };
 
     /** @brief 능력치 수입니다. */
@@ -75,7 +75,7 @@ namespace sw
     {
         Damage = 0,
         Heal,
-        Revive
+        Revive,
     };
 
     /** @brief 대상 범위입니다. */
@@ -83,7 +83,7 @@ namespace sw
     enum class JRPGTargetKind : uint8
     {
         One = 0,
-        All
+        All,
     };
 
     /** @brief 주인공이 NPC 에게 쓰는 필드 커맨드입니다(옥토패스의 패스 액션). */
@@ -92,7 +92,7 @@ namespace sw
     {
         None = 0,
         Challenge, ///< 겨루기: NPC 의 상대와 전투
-        Ask        ///< 캐묻기: NPC 가 돈 · 물건을 내준다
+        Ask,       ///< 캐묻기: NPC 가 돈 · 물건을 내준다
     };
 
     /** @brief 직업 레벨에 배우는 주문 하나입니다. */
@@ -200,7 +200,7 @@ namespace sw
     enum class JRPGPassiveEffect : uint8
     {
         FollowUp = 0, ///< 제 차례에 적의 실드를 깨면 `_value` 비율의 추가 공격을 한 번 더 한다(붕괴 스타레일의 추가 공격)
-        BoostStart    ///< 전투를 부스트 점수 `_value` 만큼 더 가지고 시작한다(옥토패스 서포트 어빌리티)
+        BoostStart,   ///< 전투를 부스트 점수 `_value` 만큼 더 가지고 시작한다(옥토패스 서포트 어빌리티)
     };
 
     /**
@@ -260,7 +260,7 @@ namespace sw
     enum class JRPGHitKind : uint8
     {
         Strike = 0, ///< 패리(피해 없음 · 반격 조건)나 회피(넉넉한 창)로 받는다
-        Sweep       ///< 바닥을 쓰는 공격이라 점프로만 받는다
+        Sweep,      ///< 바닥을 쓰는 공격이라 점프로만 받는다
     };
 
     /** @brief 적 연속 공격의 한 타입니다. 피해는 같은 적의 보통 공격 × `_scale` 입니다. */
@@ -336,6 +336,10 @@ namespace sw
         float32 _rate{ 0.0625f }; ///< 걸음 하나당 조우 확률
         PROPERTY( Name = "grace", Min = 0 )
         int32 _graceSteps{ 0 }; ///< 조우한 뒤 이 걸음 수 동안은 조우하지 않는다
+        PROPERTY( Name = "stepsMin", Min = 0 )
+        int32 _minSteps{ 0 }; ///< 걸은 거리로 정하는 조우의 하한 걸음 수(`stepsMax` 가 0 이면 보지 않는다)
+        PROPERTY( Name = "stepsMax", Min = 0 )
+        int32 _maxSteps{ 0 }; ///< 0 보다 크면 조우 사이 걸음 수를 [`stepsMin`, `stepsMax`] 에서 뽑고 `rate` 는 보지 않는다(`StepEncounterMode::Range`). 거리는 걸음 × 판의 걸음 길이다
     };
 
     /** @brief `<JRPGCatalog>` 루트의 속성입니다. */
@@ -359,13 +363,14 @@ namespace sw
      *          `<Manual id="pine_sword"><Stage proficiency="0" technique="pine_cut"/><Stage proficiency="30" technique="pine_storm"/></Manual>`
      *          `<Enemy id="wyrd" hp="120" str="14" agi="6" vit="8" exp="30" gold="20" attackType="Blunt" element="Moon" cast="flame" castTurns="2" castEvery="2" locks="Sword,Moon" boss="false"/>`
      *          `<Area id="field" rate="0.0625" grace="4"><Group enemies="slime,slime" weight="3"/></Area>`
+     *          `<Area id="cave" stepsMin="5" stepsMax="8"><Group enemies="bat" weight="1"/></Area>`(걸은 거리로 정하는 조우)
      */
     class SW_KIT_API JRPGCatalog : public XMLCatalog<JRPGCatalog>
     {
         friend class XMLCatalog<JRPGCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.jrpg.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.jrpg.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "jrpg";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<JRPGCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {

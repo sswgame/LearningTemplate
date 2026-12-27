@@ -1,0 +1,119 @@
+<Scene formatVersion="0" name="MoonDuelTerrace">
+	<!-- 달빛 결투 미니게임 판(maps/moon_duel) — 달 뜬 테라스. 무대 중심이 원점, 반 너비 4 m(_rules _stageHalfSize). 평면 2D 대전이라 두 몸은 x 축 위에만 선다.
+	     두 몸과 투사체 둘(쏜 동안만 보인다)은 FightingViewComponent 가 대전의 자리로 옮긴다. 규칙: 두 라운드 선취, 라운드 45 초, 연쇄 제한(_bChainMoveOnce). -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="Camera">
+			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.9,-9" _localRotation="0.07,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="40.107045" _nearZ="0.1" _farZ="200" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Moonlight">
+			<GameObject _schemaVersion="0" _name="Moonlight" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.75,-2.4,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="0.72,0.8,1,1" _intensity="1.15" _ambient="0.3" _shadowExtent="24" _shadowDistance="60" _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="Floor">
+			<GameObject _schemaVersion="0" _name="Floor" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.1,0" _localRotation="0,0,0" _localScale="8,0.2,6" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:e618ad949d32564428feece04355c6b6" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="Wall">
+			<GameObject _schemaVersion="0" _name="Wall" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.6,3.4" _localRotation="0,0,0" _localScale="16,1.2,0.4" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:b40d20fc956f018cc08d16769c506176" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="9" name="Moon">
+			<GameObject _schemaVersion="0" _name="Moon" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="2.6,4.6,9" _localRotation="1.5707963,0,0" _localScale="3,0.05,3" _attachOwner="None" _attachComponent="None" _meshID="Cylinder" _materialPath="guid:46374bdd8e0b4cde5daa31d0d1e8bde2" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="5" name="PlayerBody">
+			<GameObject _schemaVersion="0" _name="PlayerBody" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-1.2,0.9,0" _localRotation="0,0,0" _localScale="0.7,1.8,0.7" _attachOwner="None" _attachComponent="None" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.429,0.556,1.429" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SeaSailor" _seed="3" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="6" name="OpponentBody">
+			<GameObject _schemaVersion="0" _name="OpponentBody" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="1.2,0.9,0" _localRotation="0,0,0" _localScale="0.7,1.8,0.7" _attachOwner="None" _attachComponent="None" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.429,0.556,1.429" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SeaCaptain" _seed="8" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 투사체의 몸 — 날아가는 동안만 뷰가 켜고 판정 상자 크기로 놓는다 -->
+		<node id="7" name="PlayerProjectile">
+			<GameObject _schemaVersion="0" _name="PlayerProjectile" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-5,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:dc40080d12a85a1e9676fa87169b0b50" _boundsRadius="0.866" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="8" name="OpponentProjectile">
+			<GameObject _schemaVersion="0" _name="OpponentProjectile" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-5,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:dc40080d12a85a1e9676fa87169b0b50" _boundsRadius="0.866" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="10" name="MoonDuelGameMode">
+			<GameObject _schemaVersion="0" _name="MoonDuelGameMode" _bActive="true">
+				<_listComponent>
+					<RollbackFightingGameModeComponent _localID="12499357490752823501" _playerFighter="selka" _opponentFighter="bram" _cpuThinkFrames="16" _cpuAttackRange="1.2" _cpuAttackChance="0.6" _seed="11" _resultHold="3" _winReward="40" _wonSound="FightingWon" _lostSound="FightingLost">
+						<_arrEventSound>
+							<entry key="MoveStarted"></entry>
+							<entry key="Hit"></entry>
+							<entry key="Blocked"></entry>
+							<entry key="Screw">FightingLaunch</entry>
+							<entry key="Bound">FightingLaunch</entry>
+							<entry key="WallSplat">FightingWallSplat</entry>
+							<entry key="ThrowGrab">FightingThrowGrab</entry>
+							<entry key="ThrowBroken">FightingThrowBroken</entry>
+							<entry key="ThrowLanded"></entry>
+							<entry key="Sidestep">FightingSidestep</entry>
+							<entry key="RageEntered">FightingSpecial</entry>
+							<entry key="RageArt">FightingSpecial</entry>
+							<entry key="HeatActivated">FightingSpecial</entry>
+							<entry key="Knockout">FightingRoundEnd</entry>
+							<entry key="TimeOut">FightingRoundEnd</entry>
+							<entry key="RoundEnd"></entry>
+							<entry key="MatchEnd"></entry>
+							<entry key="WeaponSwitched">FightingSpecial</entry>
+						</_arrEventSound>
+						<_rules _roundFrames="2700" _roundsToWin="2" _roundOverFrames="90" _stageHalfSize="4" _startDistance="2.4" _bChainMoveOnce="1" />
+					</RollbackFightingGameModeComponent>
+					<FightingViewComponent _localID="11913009844893123159" _moveAction="Move" _deadZone="0.4" _trainingAction="MoonDuel.Training" _playerBody="5" _opponentBody="6" _playerProjectile="7" _opponentProjectile="8">
+						<_listButtonAction>
+							<item>MoonDuel.Light</item>
+							<item>MoonDuel.Medium</item>
+							<item>MoonDuel.Heavy</item>
+							<item>MoonDuel.Shield</item>
+						</_listButtonAction>
+					</FightingViewComponent>
+					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:235f9b80a2ae45d1928b246200d50758" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

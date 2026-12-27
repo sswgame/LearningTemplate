@@ -57,7 +57,7 @@ namespace sw
         Night = 0,
         Dawn,
         Day,
-        Dusk
+        Dusk,
     };
 
     /** @brief 시계가 넘은 경계입니다. */
@@ -70,7 +70,7 @@ namespace sw
             PhaseChanged,    ///< _value = DayPhase
             DayChanged,      ///< _value = 새 날(0 부터 센 전체 날)
             SeasonChanged,   ///< _value = 계절 번호
-            YearChanged      ///< _value = 해(1 부터)
+            YearChanged,     ///< _value = 해(1 부터)
         };
         int32 _value{ 0 };
         Kind  _kind{ Kind::HourChanged };

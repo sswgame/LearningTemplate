@@ -41,8 +41,8 @@ namespace sw::editor
     /** @brief `EditorPropertyGrid::drawMethodsAndEvents` 가 그릴 멤버입니다. */
     enum class PropertyGridMemberList : uint8
     {
-        Methods = 0,     ///< 메서드만(인스펙터의 오브젝트 절)
-        MethodsAndEvents ///< 메서드 뒤에 이벤트까지(인스펙터의 컴포넌트 절)
+        Methods = 0,      ///< 메서드만(인스펙터의 오브젝트 절)
+        MethodsAndEvents, ///< 메서드 뒤에 이벤트까지(인스펙터의 컴포넌트 절)
     };
 
     /** @brief `EditorPropertyGrid::drawItemEditor` 에서 이번 프레임에 누른 목록 원소 연산입니다. */
@@ -50,7 +50,7 @@ namespace sw::editor
     {
         None,
         Duplicate,
-        Remove
+        Remove,
     };
 
     /**

@@ -5,43 +5,16 @@
 #pragma once
 #include "Editor/Common/Config/EditorCheckedName.h"
 
+#include "sw/config/EditorThemeKeys.gen.h"
+
 namespace sw::editor
 {
-    /** @brief 코드가 쓸 수 있는 색 키(`_color`)입니다. 토큰을 더하면 여기에도 더한다(대조: `EditorThemeTokens::loadTheme`). 데이터가 이름으로 드는 색(`Component.<이름>`)은 없다. */
-    struct EditorThemeColorKeyList
-    {
-        static constexpr const utf8* kArrName[] = {
-            "Base.Text", "Base.TextMuted", "Base.Accent", "Base.WindowBg", "Base.PanelBg", "Base.HeaderBg", "Base.FrameBg", "Base.Border",
-            "Base.ScrollbarBg", "Base.DockingEmptyBg", "Base.TableRowBgAlt", "Base.OverlayBg", "Base.Highlight", "Base.ToggleInactive",
-            "Base.ToggleActive", "Base.TextOnFill", "Base.Shadow", "Base.SelectionBg", "Signal.Success", "Signal.Warning", "Signal.Error", "Signal.Info", "Asset.AnimationClip", "Asset.AnimationGraph",
-            "Asset.Audio", "Asset.Data", "Asset.DialogueGraph", "Asset.Fracture", "Asset.Heightfield", "Asset.LayerWeights", "Asset.Material",
-            "Asset.Mesh", "Asset.Prefab", "Asset.Rig", "Asset.Sequence", "Asset.Shader", "Asset.Skeleton", "Asset.SpriteClip", "Asset.Texture",
-            "Asset.TileMap", "Asset.UIDocument", "Viewport.SelectionOutline", "Viewport.AxisX", "Viewport.AxisY", "Viewport.AxisZ",
-            "Viewport.ColliderWire", "Viewport.CameraWire", "Viewport.Label", "Graph.Trigger", "Graph.Operator", "Graph.Actuator",
-            "Graph.TransitionPin", "Graph.FlowPin", "Viewport.Marker", "Viewport.Bone", "Viewport.Joint", "Viewport.BoneSelected",
-            "Viewport.BoneSource", "Viewport.BoneReference", "Viewport.BonePose", "Viewport.HandleOutline", "Viewport.ModifierPreview",
-            "Viewport.ModifierStage", "Viewport.ModifierAxis", "Viewport.ModifierHover", "Viewport.ModifierRange", "Viewport.LatticeLine",
-            "Viewport.LatticePoint", "Viewport.LatticeSelected", "Viewport.ParkGate", "Viewport.ParkTrack", "Viewport.HousingPlot",
-            "Viewport.HousingCell", "Viewport.GridMinor", "Viewport.GridMajor", "Viewport.OverlayBg", "Viewport.OverlayBorder", "Viewport.Measure", "InputOverlay.Background", "InputOverlay.Border", "InputOverlay.Title", "InputOverlay.StickBase",
-            "InputOverlay.StickRing", "InputOverlay.StickDot", "InputOverlay.TriggerTrack", "InputOverlay.TriggerFill", "InputOverlay.ButtonADown",
-            "InputOverlay.ButtonAUp", "InputOverlay.ButtonBDown", "InputOverlay.ButtonBUp", "InputOverlay.ButtonXDown", "InputOverlay.ButtonXUp",
-            "InputOverlay.ButtonYDown", "InputOverlay.ButtonYUp", "InputOverlay.ButtonLabel", "InputOverlay.ActiveAction",
-            "AccentSwatch.ElectricBlue", "AccentSwatch.EmeraldCyan", "AccentSwatch.NeonViolet", "AccentSwatch.AmberGold", "AccentSwatch.Crimson" };
-    };
-
-    /** @brief 코드가 쓸 수 있는 수치 키(`_metric`)입니다. 규칙은 색 키와 같다. */
-    struct EditorThemeMetricKeyList
-    {
-        static constexpr const utf8* kArrName[] = {
-            "Radius.Window", "Radius.Frame", "Radius.Popup", "Radius.Tab", "Radius.Scrollbar", "Radius.Grab", "Spacing.WindowPaddingX",
-            "Spacing.WindowPaddingY", "Spacing.FramePaddingX", "Spacing.FramePaddingY", "Spacing.ItemSpacingX", "Spacing.ItemSpacingY",
-            "Spacing.ItemInnerSpacingX", "Spacing.ItemInnerSpacingY", "Spacing.Indent", "Spacing.ScrollbarSize", "Spacing.GrabMinSize",
-            "Stroke.Window", "Stroke.Child", "Stroke.Popup", "Stroke.Frame", "Stroke.Tab", "Typography.FontSize", "Typography.IconScale",
-            "Layout.Density", "Layout.PropertyLabelWidth", "Layout.FieldTinyEm", "Layout.FieldNumberEm", "Layout.FieldShortEm", "Layout.FieldStepEm",
-            "Layout.FieldComboEm", "Layout.FieldModeEm", "Layout.FieldMediumEm", "Layout.FieldWideEm", "Layout.FieldPathEm", "Layout.TooltipWrapEm",
-            "Layout.MenuTrailingIconEm", "Layout.InputMapLayerColumnEm", "Layout.InputMapActionColumnEm" };
-    };
-
+    /**
+     * @brief 테마 색 키(`_color`)와 수치 키(`_metric`)입니다.
+     * @details 목록 `EditorThemeColorKeyList` · `EditorThemeMetricKeyList` 는 configure 때 바탕 벌(`_base` 가 없는 토큰 파일 — `dark.tokens.json`)에서 만든다
+     *          (`Scripts/generators/editor_checked_names_header.py`). 토큰을 더하는 곳은 바탕 벌 한 줄이고 다른 벌은 물려받는다.
+     *          실행 때 읽은 벌이 목록과 다르면 `EditorThemeTokens::loadTheme` 이 멈춘다.
+     */
     using EditorThemeColorKey  = EditorCheckedName<EditorThemeColorKeyList>;
     using EditorThemeMetricKey = EditorCheckedName<EditorThemeMetricKeyList>;
 } // namespace sw::editor

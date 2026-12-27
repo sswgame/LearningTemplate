@@ -14,6 +14,6 @@ namespace sw
     enum class AssetFieldWrite : uint8
     {
         OmitDefaults = 0, ///< 손으로 쓴 문서처럼 기본값과 같은 칸을 뺀다(파일 모양)
-        WriteAll          ///< 모든 칸을 쓴다(저장 입구가 빠진 칸의 값을 읽는 짝)
+        WriteAll,         ///< 모든 칸을 쓴다(저장 입구가 빠진 칸의 값을 읽는 짝)
     };
 } // namespace sw

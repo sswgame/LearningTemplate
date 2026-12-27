@@ -2,6 +2,7 @@
 // 나누기가 씬 청크를 따르는지, 청크 목록(도메인 기본 팩의 항목) 읽고 쓰기.
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Serialization/ByteReader.h"
@@ -101,6 +102,45 @@ SW_TEST_CASE( PackSceneChunkPlanTest, PlanIsDeterministicAndSeparatesSharedAsset
     listClash[0]._sceneID = "game/maps/hub/a-b.scene.xml";
     listClash[1]._sceneID = "game/maps/hub/a_b.scene.xml";
     SW_EXPECT_FALSE( PackSceneChunkPlan::plan( Util::makeStartup(), listClash ).has_value() );
+}
+
+/**
+ * @brief [PackSceneChunkPlanTest] 계획 뒤에 더한 씬(DLC)은 이미 놓인 에셋의 자리를 바꾸지 않고 남은 에셋만 제 청크 · 공유 청크에 놓는다 — DLC 를 더해도 내보낸 본편 청크의 경계가 그대로다
+ * @details 더한 씬이 본편 청크의 에셋을 쓰면 그 씬의 목록이 그 청크를 함께 적는다. 음성 대조: 더하기가 이미 놓인 에셋을 다시 세면 본편 씬 하나만 쓰던 `alpha.dds` 가 DLC 씬 청크로 옮겨져 본편 자리 단언이 진다.
+ */
+SW_TEST_CASE( PackSceneChunkPlanTest, AppendedScenesDoNotMovePlacedAssets )
+{
+    using Util = PackSceneChunkPlanTestUtil;
+    const expected<PackSceneChunkPlan> basePlan = PackSceneChunkPlan::plan( Util::makeStartup(), Util::makeScenes() );
+    SW_REQUIRE_TRUE( basePlan.has_value() );
+
+    const string                caveScene = "dlc/winter/maps/ice/cave.scene.xml";
+    const string                lakeScene = "dlc/winter/maps/ice/lake.scene.xml";
+    vector<PackSceneDependency> listDLCScene( 2 );
+    listDLCScene[0]._sceneID       = caveScene;
+    listDLCScene[0]._uniqueReached = { caveScene, "dlc/winter/textures/ice.dds", "dlc/winter/meshes/snow.mesh", "dev/engine/textures/alpha.dds", "engine/shaders/pbr.hlsl" };
+    listDLCScene[1]._sceneID       = lakeScene;
+    listDLCScene[1]._uniqueReached = { lakeScene, "dlc/winter/textures/water.dds", "dlc/winter/meshes/snow.mesh" };
+    PackSceneChunkPlan plan = *basePlan;
+    SW_REQUIRE_TRUE( plan.append( Util::makeStartup(), listDLCScene ).has_value() );
+
+    for ( const auto& [assetID, chunk] : basePlan->_mapAssetChunk )
+    {
+        SW_EXPECT_EQUAL( chunk, Util::findChunk( plan, assetID ) );
+    }
+    SW_EXPECT_EQUAL( PackSceneChunkPlan::makeSceneChunkName( caveScene ), Util::findChunk( plan, "dlc/winter/textures/ice.dds" ) );
+    SW_EXPECT_EQUAL( PackSceneChunkPlan::makeSceneChunkName( lakeScene ), Util::findChunk( plan, "dlc/winter/textures/water.dds" ) );
+    SW_EXPECT_EQUAL( string( PackSceneChunkPlan::kSharedChunk ), Util::findChunk( plan, "dlc/winter/meshes/snow.mesh" ) );
+    SW_EXPECT_EQUAL( string( "-" ), Util::findChunk( plan, "engine/shaders/pbr.hlsl" ) ); // 기동 필수는 계획 밖이다
+    SW_EXPECT_TRUE( PackSceneChunkPlan::makeSceneChunkName( caveScene ) != PackSceneChunkPlan::makeSceneChunkName( Util::kSceneA ) );
+
+    // 동굴 씬은 제 청크 · DLC 공유 청크와, 본편 씬 청크(`alpha.dds` 가 놓인 곳)를 함께 마운트한다.
+    const vector<PackSceneEntry> listEntry = PackSceneChunkPlan::makeSceneChunks( listDLCScene, plan._mapAssetChunk );
+    SW_REQUIRE_TRUE( listEntry.size() == 2 );
+    SW_EXPECT_EQUAL( caveScene, listEntry[0]._sceneID );
+    SW_EXPECT_TRUE( VectorUtil::contains( listEntry[0]._listChunk, PackSceneChunkPlan::makeSceneChunkName( Util::kSceneA ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listEntry[0]._listChunk, PackSceneChunkPlan::makeSceneChunkName( caveScene ) ) );
+    SW_EXPECT_FALSE( VectorUtil::contains( listEntry[1]._listChunk, PackSceneChunkPlan::makeSceneChunkName( Util::kSceneA ) ) );
 }
 
 /**

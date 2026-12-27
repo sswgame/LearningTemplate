@@ -26,7 +26,7 @@ namespace sw
     {
         None = 0,
         UnitedStates, ///< 3 월 둘째 일요일 현지 02:00 ~ 11 월 첫째 일요일 현지 02:00
-        Europe        ///< 3 월 마지막 일요일 01:00 UTC ~ 10 월 마지막 일요일 01:00 UTC
+        Europe,       ///< 3 월 마지막 일요일 01:00 UTC ~ 10 월 마지막 일요일 01:00 UTC
     };
 
     struct TimeZoneTable;

@@ -1,5 +1,5 @@
 """
-콘텐츠 배치 표 검사 — 저장소 표가 종류 순서로 읽히고, 에셋 id 와 디스크 자리가 서로 되돌아오며(도메인이 아닌 id · 종류 폴더 밖 경로는 자리가 없다), 종류가 빠지거나 겹친 표 · 이름이 겹치는 표는 오류이고, 생성 글이 줄마다 매크로 줄을 낸다. 도메인 역할 표는 역할 순서로 읽히고 _parent 를 따라 이름을 잇는다. 역할이 빠지거나 겹치거나 이름 모양이 틀리거나 이름이 겹치면 오류다.
+콘텐츠 배치 표 검사 — 저장소 표가 종류 순서로 읽히고, 에셋 id 와 디스크 자리가 서로 되돌아오며(도메인이 아닌 id · 종류 폴더 밖 경로는 자리가 없다), 게임마다 배치가 하나이고 게임 목록은 프리셋 폴더에서 나오며, 종류가 빠지거나 겹친 표 · 이름이 겹치는 표는 오류이고, 생성 글이 줄마다 매크로 줄을 낸다. 도메인 역할 표는 역할 순서로 읽히고 _parent 를 따라 이름을 잇는다. 역할이 빠지거나 겹치거나 이름 모양이 틀리거나 이름이 겹치면 오류다.
 
 실행: python -X utf8 Scripts/generators/tests/test_content_roots.py. 잘못된 표는 임시 폴더에 만든다.
 """
@@ -14,9 +14,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.config_file import ConfigError  # noqa: E402
-from common.content_layout import AUTHORED, DEVELOPMENT, KINDS, ROLES, SOURCE, ContentLayout, load_content_layout, load_domain_roles  # noqa: E402
+from common.content_layout import (AUTHORED, DEVELOPMENT, KINDS, ROLES, SOURCE, ContentLayout, find_layout_of, list_content_layouts, list_game_names,  # noqa: E402
+                                   load_content_layout, load_domain_roles)
 from common.fixture_files import write_fixture_json  # noqa: E402
-from common.project_constants import CONTENT_FOLDERS_FILE, GAME_NAME  # noqa: E402
+from common.project_constants import CONTENT_FOLDERS_FILE, DIR_RUNTIME_GAME_PRESET, GAME_NAME  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from generators.content_roots import make_header_text  # noqa: E402
 
@@ -67,6 +68,22 @@ class ContentRootsTest(unittest.TestCase):
         for path in ("Content/engine/maps/a.xml", "Content/engine", "Content/other/resource/a.xml", "Content/game/othergame/resource/a.xml", "Config/a.json", "Content"):
             with self.subTest(path):
                 self.assertIsNone(layout.find_asset_id(path))
+
+    def test_each_game_has_its_own_layout(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = self._write(folder, GOOD_KINDS, GOOD_DOMAINS, GOOD_ROLES)
+            for name in ("Beta", "Alpha"):
+                write_fixture_json(root / DIR_RUNTIME_GAME_PRESET / f"{name}.json", {})
+            self.assertEqual(("Alpha", "Beta"), list_game_names(root))
+            alpha, beta = list_content_layouts(root)
+        self.assertEqual("Content/game/alpha/resource/maps/a.xml", alpha.make_content_path("game/maps/a.xml"))
+        self.assertEqual("Content/game/beta/dlc/snow/raw/a.png", beta.make_content_path("raw/dlc/snow/a.png"))
+        self.assertEqual("Content/engine/resource/a.xml", beta.make_content_path("engine/a.xml"))
+        self.assertIsNone(alpha.find_asset_id("Content/game/beta/resource/maps/a.xml"))   # 다른 게임의 폴더는 이 게임의 id 가 아니다
+        self.assertEqual((beta, "dlc/snow/maps/a.xml"), find_layout_of("Content/game/beta/dlc/snow/resource/maps/a.xml", (alpha, beta)))
+        self.assertEqual((alpha, "engine/a.xml"), find_layout_of("Content/engine/resource/a.xml", (alpha, beta)))
+        self.assertIsNone(find_layout_of("Content/game/gamma/resource/a.xml", (alpha, beta)))   # 프리셋 없는 폴더는 게임이 아니다
+        self.assertIn(GAME_NAME, list_game_names(get_project_root()))
 
     def test_header_has_every_table(self) -> None:
         text = make_header_text(self._load(), self._load_roles(GOOD_ROLES))

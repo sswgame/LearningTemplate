@@ -104,7 +104,7 @@ namespace sw
         return std::find( _arrRequired, pRequiredEnd, role ) != pRequiredEnd;
     }
 
-    const RenderPassInputSignature* RenderPassInputSignature::find( RenderPassKind type )
+    const RenderPassInputSignature* RenderPassInputSignature::find( hashed_string type )
     {
         const RenderPassKindInfo& info = RenderPassKindInfo::find( type );
         return info.hasInputContract() ? &info.getInputContract() : nullptr;

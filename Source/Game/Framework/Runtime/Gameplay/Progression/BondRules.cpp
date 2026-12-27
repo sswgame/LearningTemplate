@@ -21,13 +21,13 @@ namespace sw
         return VectorUtil::findBy<&BondActivityDef::_id>( _listActivity, activityID );
     }
 
-    const BondTasteDef* BondRules::findTaste( const ItemDef& gift ) const
+    const BondTasteDef* BondRules::findTaste( const ItemDef& gift, int32 giftQuality ) const
     {
         const BondTasteDef* pByItem = VectorUtil::findBy<&BondTasteDef::_itemID>( _listTaste, CatalogKey<ItemDef>{ gift._id } );
         if ( pByItem != nullptr )
             return pByItem;
-        return VectorUtil::findIf( _listTaste, [&gift]( const BondTasteDef& taste )
-        { return taste._tag.isValid() && gift.matchesTag( taste._tag, taste._minQuality ); } );
+        return VectorUtil::findIf( _listTaste, [&gift, giftQuality]( const BondTasteDef& taste )
+        { return taste._tag.isValid() && gift.matchesTag( taste._tag, taste._minQuality, giftQuality ); } );
     }
 
     optional<int32> BondRules::computeTierIndex( int32 value ) const
@@ -65,11 +65,12 @@ namespace sw
         return bRaises && bFullToday ? BondResult::DailyCap : BondResult::Ok;
     }
 
-    BondResult BondRules::consume( BondValue& bond, const hashed_string& activityID, int32 day, const ItemDef* pGift, int32& outPoints ) const
+    BondResult BondRules::consume( BondValue& bond, const hashed_string& activityID, int32 day, const ItemDef* pGift, int32 giftQuality, int32& outPoints ) const
     {
-        outPoints               = 0;
-        const BondResult result = canPerform( bond, activityID, day );
-        if ( result != BondResult::Ok )
+        outPoints                              = 0;
+        const BondResult             result    = canPerform( bond, activityID, day );
+        const BondActivityDef* const pActivity = findActivity( activityID );
+        if ( result != BondResult::Ok || pActivity == nullptr ) // 모르는 활동은 `canPerform` 이 거절했다
             return result;
 
         BondActivityRecord* pUse   = VectorUtil::findBy<&BondActivityRecord::_activityID>( bond._listUse, activityID );
@@ -90,13 +91,13 @@ namespace sw
         ++pUse->_weekCount;
         bond._bActive = true;
 
-        const BondTasteDef* pTaste = pGift != nullptr ? findTaste( *pGift ) : nullptr;
-        outPoints                  = pTaste != nullptr ? pTaste->_points : findActivity( activityID )->_points;
+        const BondTasteDef* pTaste = pGift != nullptr ? findTaste( *pGift, giftQuality ) : nullptr;
+        outPoints                  = pTaste != nullptr ? pTaste->_points : pActivity->_points;
         const bool bBirthdayGift   = pGift != nullptr && day % _yearDays == _birthday;
         if ( bBirthdayGift )
             outPoints *= _birthdayScale; // 싫어하는 선물도 생일에는 크게 깎는다
         if ( bFirst )
-            outPoints += findActivity( activityID )->_firstBonus;
+            outPoints += pActivity->_firstBonus;
         if ( _dailyCap > 0 && outPoints > 0 )
         {
             if ( bond._capDay != day )

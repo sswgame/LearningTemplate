@@ -27,7 +27,7 @@ from typing import Callable, Iterable, Mapping
 from assets.asset_guid import CONTENT_FOLDER, find_asset_id
 from common.content_layout import SCENARIO_SUFFIX, GoldenMetaError, find_golden_scenario, is_golden_path
 from common.git import list_tracked_files, run_git_bytes_or_raise, run_git_or_raise
-from verify.affected_scenarios import find_asset_of, find_referrer_closure, read_reference_map
+from verify.affected_tests import find_asset_of, find_referrer_closure, read_reference_map
 from verify.verify_record import find_input_changes, read_non_input_paths, read_passed_items, update_passed_items
 
 BINARY_FOLDERS = ("Modules", "ThirdParty")   # `Bin/` 바로 아래 실행 파일과 함께 앱이 적재하는 것. 나머지 폴더는 실행 산출물 · 팩(에셋과 앱에서 굽는다)이다

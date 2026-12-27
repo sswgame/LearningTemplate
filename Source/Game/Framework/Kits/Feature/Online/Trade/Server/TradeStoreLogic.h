@@ -114,7 +114,7 @@ namespace sw
         };
 
         /** @brief 정산을 붙인 트랜잭션이 커밋에서 충돌했을 때 분개로 확인하려고 남기는 값입니다. */
-        struct SettlementStage
+        struct StagedSettlement
         {
             LedgerTransferRequest _request;
             bool                  _bStaged{ false }; ///< 이 시도가 분개를 새로 붙였으면 true 이다(이미 있던 분개를 되풀이한 것이면 false)
@@ -130,7 +130,7 @@ namespace sw
          * @brief 둘 다 확정한 거래의 정산 분개를 @p inoutTransaction 에 붙이고 @p inoutNext 를 닫습니다(Settled 또는 Failed).
          * @details 정산할 항목이 없으면 원장을 건드리지 않고 Settled 로 닫습니다. 잔액이나 상한이 모자라면 원장 부분을 붙이지 않고 Failed 로 닫습니다. Ok 가 아니면 호출부가 그 결과로 끝냅니다.
          */
-        TradeServiceResult stageSettlement( ServiceCommitAttempt& attempt, uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, TradeSnapshot& inoutNext, ServiceTransaction& inoutTransaction, SettlementStage& outStage,
+        TradeServiceResult stageSettlement( ServiceCommitAttempt& attempt, uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, TradeSnapshot& inoutNext, ServiceTransaction& inoutTransaction, StagedSettlement& outStage,
                                             LedgerTransferResult& outLedger );
         /** @brief 닫힌 거래를 트랜잭션에 붙이고 정산 감사 기록을 남깁니다(취소는 남기지 않습니다). 레코드를 못 쓰면 false 입니다. */
         [[nodiscard]] bool stageClosedTrade( const SessionRead& session, const TradeSnapshot& closed, uint64 tradeID, UnixMilliseconds now, ServiceTransaction& inoutTransaction );

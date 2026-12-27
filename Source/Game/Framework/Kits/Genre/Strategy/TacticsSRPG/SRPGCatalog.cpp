@@ -41,6 +41,17 @@ namespace sw
         return _stats.get( stat ) + _growth.get( stat ) * MathUtil::max( 0, level - 1 );
     }
 
+    int32 SRPGRules::countMoraleTier( int32 morale ) const
+    {
+        // 단계는 기력 오름차순이다(카탈로그 읽기가 본다) — 닿지 못한 첫 단계에서 멈춘다.
+        int32 count = 0;
+        while ( count < static_cast<int32>( _listMoraleTier.size() ) && _listMoraleTier[static_cast<size_t>( count )]._morale <= morale )
+        {
+            ++count;
+        }
+        return count;
+    }
+
     SRPGCatalog::SRPGCatalog()
         : _terrainCatalog{}
         , _weaponCatalog{}
@@ -73,6 +84,14 @@ namespace sw
         if ( _rules._moraleMin > _rules._moraleStart || _rules._moraleStart > _rules._moraleMax )
         {
             context.addError( "SRPGCatalog.RulesMoraleOutOfOrder", "<Rules> needs moraleMin <= moraleStart <= moraleMax (got %# / %# / %#)", _rules._moraleMin, _rules._moraleStart, _rules._moraleMax );
+            return XMLElementReadResult::makeFailed();
+        }
+        // 사기 단계도 칸 사이 관계다: 기력이 오름차순이어야 닿은 단계 수가 곧 단계 번호다.
+        for ( size_t index = 1; index < _rules._listMoraleTier.size(); ++index )
+        {
+            if ( _rules._listMoraleTier[index - 1]._morale < _rules._listMoraleTier[index]._morale )
+                continue;
+            context.addError( "SRPGCatalog.MoraleTiersOutOfOrder", "<Rules> moraleTiers 는 기력 오름차순이어야 한다(%# 다음에 %#)", _rules._listMoraleTier[index - 1]._morale, _rules._listMoraleTier[index]._morale );
             return XMLElementReadResult::makeFailed();
         }
         if ( bindElementRules( context ) == false )

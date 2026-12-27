@@ -25,7 +25,7 @@ namespace sw
         Taunt,     ///< 놀리기
         Calm,      ///< 달래기. 언짢음만 0 까지 푼다
         Provoke,   ///< 도발
-        Count
+        Count,
     };
 
     /** @brief 기분 값에서 나오는 반응 단계입니다. */
@@ -35,7 +35,7 @@ namespace sw
         Friendly = 0,
         Neutral,
         Annoyed,
-        Angry
+        Angry,
     };
 
     /**

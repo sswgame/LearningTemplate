@@ -38,7 +38,7 @@ namespace
     float32 readNumber( const string& text )
     {
         float32 value = -1.0f;
-        (void)StringUtil::parseFloat( text, value );
+        (void)StringUtil::parseFloat( text, value ); // 수가 아니면 -1 이라 부르는 쪽의 비교가 진다
         return value;
     }
 

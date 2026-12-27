@@ -18,21 +18,21 @@
         "Test/Unit/Engine/",
         "Test/Unit/Dev/Engine/"
     ],
-    "_engineCategories": [
-        "Base",
-        "System",
-        "Data",
-        "Platform",
-        "Rendering",
-        "Animation",
-        "Audio",
-        "UI",
-        "Text",
-        "World",
-        "Gameplay",
-        "Diagnostics",
-        "Net"
-    ],
+    "_engineCategories": {
+        "Base": "층 바닥(공용 형식)",
+        "System": "Subsystem · Config · Console · Module · Launch",
+        "Data": "Serialization · Reflection · Content · Asset · Compression · Curve",
+        "Platform": "Window · Input(Input/Core)",
+        "Rendering": "Graphics(Graphics/Core) · Renderer · Visual · VFX",
+        "Animation": "Animation/Core · Animation/Notify 와 재생 · 스켈레탈",
+        "Audio": "그 기능",
+        "UI": "그 기능",
+        "Text": "글자 · Text/Localization",
+        "World": "Object · Scene · TileMap · Environment · Destruction · Navigation · Replay · Physics(Physics/Cloth) · Character · Significance · Link(링크 너머 세계의 읽기 · 놓기)",
+        "Gameplay": "Behavior · Dialogue · Sequencer · Time · UserSettings",
+        "Diagnostics": "Profiling · Observability · Telemetry · Automation",
+        "Net": "Network · Server"
+    },
     "_parallelFolderSuffixes": [
         "Core",
         "Notify"
@@ -83,6 +83,7 @@
         "ZoneBehaviors",
         "Autoplay",
         "ScreenSwitch",
-        "RenderFeatureSource"
+        "RenderFeatureSource",
+        "PassExecutor"
     ]
 }

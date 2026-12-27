@@ -42,9 +42,6 @@ namespace sw::editor
      */
     class SW_EDITOR_API CatalogDomainPanel : public CatalogPanelBase
     {
-    public:
-        CatalogValidationState getValidationState() const final;
-
     protected:
         /** @param desc 틀 설정입니다(처음 크기 · 표식 앞말 · 목록 폭). 이 창이 여는 에셋 종류는 편집 모델의 것이다(`CatalogDomainEditModel::getKind`). */
         explicit CatalogDomainPanel( const CatalogPanelDesc& desc );
@@ -75,15 +72,10 @@ namespace sw::editor
          */
         void drawItemList( const CatalogItemListDesc& desc, uint32& inoutSelected );
 
-        bool                   canAcceptDocumentPath( string_view assetPath ) const final;
-        const CatalogDocument& getCatalogDocument() const final;
-        CatalogDocument&       editCatalogDocument() final;
-        const string&          getCatalogStatus() const final;
-        void                   setCatalogStatus( string_view status ) final;
-        const vector<string>&  getValidationWarnings() const final;
-        void                   validateSavedFile() final;
-        void                   onCatalogSaved( string replacedText ) final;
-        void                   onCatalogTextReplaced() final;
+        bool                      canAcceptDocumentPath( string_view assetPath ) const final;
+        const CatalogFileSession& getCatalogSession() const final;
+        CatalogFileSession&       editCatalogSession() final;
+        void                      onCatalogTextReplaced() final;
         /** @brief 지난 프레임에 끄던 칸을 놓았으면 그 구간의 편집을 되돌리기 한 단계로 올리고, 반사 칸(`drawFieldRows`)에 확정한 값을 넣습니다. */
         void updateCatalog() final;
         /** @brief 이 종류의 파일을 고르는 "Open..." 단추와 최근 문서 콤보입니다(`drawDocumentOpenBar`). */

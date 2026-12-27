@@ -1,8 +1,15 @@
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
+
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -143,6 +150,68 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, MemoryCurveSeparatesLeaksFromChu
     FrameProfileMemoryTag untouched;
     FrameProfileSessionSubsystem::MemoryCurve{}.writeTo( untouched );
     SW_EXPECT_EQUAL( int64( 0 ), untouched._slopeBytesPerRound );
+}
+
+namespace FrameProfileSessionTestUtil
+{
+    /** @brief 측정 창 하나(@p frameCount 프레임)를 @p path 의 보고까지 돌려 읽습니다. 프레임마다 시계가 2 us 넘게 가기를 기다려 간격이 0 이 아니다. */
+    void runWindow( sw::FrameProfileSessionSubsystem& session, int32 frameCount, const sw::AbsolutePath& path, sw::FrameProfileReport& outReport )
+    {
+        using namespace sw;
+        session.resetMeasureWindow();
+        SW_REQUIRE_TRUE( gv_profileFrames.trySet( frameCount ) );
+        gv_profileReportPath.set( path.str() );
+        const uint64 frameLimit = FrameProfileSessionSubsystem::kWarmupFrames + static_cast<uint64>( frameCount ) + 2; // 여는 프레임 · 워밍업을 버리는 프레임
+        for ( uint64 frame = 0; frame < frameLimit && session.isCompleted() == false; ++frame )
+        {
+            const MonotonicNanoseconds start = MonotonicClock::now();
+            while ( ( MonotonicClock::now() - start ).toMicroseconds() < 2 )
+            {
+            }
+            engine::getSubsystem<FrameProfilerSubsystem>().endFrame();
+            SW_EXPECT_FALSE( session.onFrameEnd( "" ).has_value() );
+        }
+        SW_EXPECT_TRUE( gv_profileFrames.trySet( 0 ) );
+        gv_profileReportPath.set( "" );
+        SW_REQUIRE_TRUE( session.isCompleted() );
+        string text;
+        SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
+        SW_REQUIRE_TRUE( JSONSerializer::deserialize( &outReport, *FrameProfileReport::StaticType(), text ).isRead() );
+    }
+} // namespace FrameProfileSessionTestUtil
+
+/**
+ * @brief [FrameProfileSessionSubsystemTest] 한 프로세스가 부하 규모를 차례로 재면 뒤 창의 보고에 앞 창의 프레임이 섞이지 않는다
+ * @details 변이: `begin` 이 모은 값을 새로 만들지 않으면 한 프레임만 잰 둘째 창의 최악 프레임 목록에 앞 창의 간격이 남는다.
+ */
+SW_TEST_CASE( FrameProfileSessionSubsystemTest, SecondWindowStartsEmpty )
+{
+    using namespace sw;
+    FrameProfileSessionSubsystem session{ nullptr };
+    session.setExitOnCompletion( false );
+
+    session.setLoadScale( 50 );
+    FrameProfileReport first;
+    FrameProfileSessionTestUtil::runWindow( session, 8, test::makeScratchPath( "first.profile.json" ), first );
+    SW_EXPECT_EQUAL( 50u, first._scale );
+    SW_EXPECT_EQUAL( int64( 8 ), first._frames );
+    SW_REQUIRE_EQUAL( size_t( FrameProfileSessionSubsystem::kWorstFrameCount ), first._listWorstFrameMicro.size() );
+    SW_EXPECT_TRUE( first._listWorstFrameMicro.back() > 0 );
+    // 히치 줄은 임계값마다 하나이고 그 임계값을 함께 싣는다(임계값을 더해도 보고 칸을 따로 고치지 않는다).
+    SW_REQUIRE_EQUAL( SW_COUNT_OF( FrameProfileSessionSubsystem::kArrHitchThresholdMicro ), first._listHitchCount.size() );
+    for ( size_t index = 0; index < first._listHitchCount.size(); ++index )
+    {
+        SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::kArrHitchThresholdMicro[index], first._listHitchCount[index]._thresholdMicro );
+    }
+
+    session.setLoadScale( 200 );
+    FrameProfileReport second;
+    FrameProfileSessionTestUtil::runWindow( session, 1, test::makeScratchPath( "second.profile.json" ), second );
+    SW_EXPECT_EQUAL( 200u, second._scale );
+    SW_EXPECT_EQUAL( int64( 1 ), second._frames );
+    SW_REQUIRE_EQUAL( size_t( FrameProfileSessionSubsystem::kWorstFrameCount ), second._listWorstFrameMicro.size() );
+    SW_EXPECT_TRUE( second._listWorstFrameMicro[0] > 0 );
+    SW_EXPECT_EQUAL( int64( 0 ), second._listWorstFrameMicro[1] );
 }
 
 SW_TEST_FILE_END()

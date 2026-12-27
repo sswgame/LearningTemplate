@@ -31,7 +31,7 @@ namespace
                 const uint8* const pPacket    = pData + ( size - reader.getRemainingByteCount() );
                 sw::BitReader      packet( pPacket, static_cast<int32>( packetSize ) );
                 time += kStep;
-                (void)connection.readPacket( time, packet );
+                (void)connection.readPacket( time, packet ); // 퍼저는 죽지 않는지만 본다 — 거절도 정상 결과다
                 if ( reader.skipBytes( packetSize ) == false )
                     return;
                 sw::SecretBuffer message;

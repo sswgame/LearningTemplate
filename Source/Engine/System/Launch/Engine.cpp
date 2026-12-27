@@ -722,7 +722,7 @@ namespace sw
         // 품질 · 언어 · 데이터 레이어 태그나 덮어쓰기 층이 바뀌었으면 그 값에 기댄 에셋을 쥔 캐시가 다시 읽는다(틱 밖 — 쥔 쪽은 다음 틱에 새 값을 본다).
         SW_PROFILE_SCOPE( "GT.Asset.reloadDependents" );
         AssetManager& assetManager = engine::getSubsystem<AssetManager>();
-        (void)assetManager.reloadComposedDependents();
+        (void)assetManager.reloadComposedDependents();    // 다시 읽은 수는 쓰지 않는다
         (void)assetManager.collectRetiredAssetVersions(); // 다시 읽기 정리가 남긴 옛 판을 프레임 경계에서 놓는다
     }
 
@@ -829,13 +829,22 @@ namespace sw
 
     void Engine::Frame::endProfiler()
     {
+        FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
+        // 결정적 실행은 계측 창을 렌더 프레임 경계에서 닫는다 — 이 프레임의 패킷을 렌더 스레드가 다 그린 뒤에 접는다. 그러지 않으면 창이 렌더 프레임 가운데를 잘라
+        // 한 렌더 프레임의 두 값이 다른 창에 들고(`RT.Bindless.stormRegistered` 500 인 창의 `liveTextures` 0), 렌더 프레임이 없거나 둘인 창이 생긴다.
+        // 창을 읽어 판정하는 실행(시나리오의 `Profile.*` 감시 값)의 결과가 두 스레드의 박자를 따르면 안 된다. 겹쳐 도는 실행(게임 · 부하 측정 창)은 정책이 꺼져 있어 그대로다.
+        // 이 정책은 다음 프레임 앞에서 어차피 렌더를 기다리므로(`finishDeterministicAssetJobs`) 기다리는 자리만 앞당긴다. 언리얼은 통계 프레임 넘김을 렌더 명령으로 보내
+        // 렌더 스레드가 제 프레임 경계에서 닫는다(기억에 의존한 비교).
+        const bool bCloseOnRenderFrame = profiler.isEnabled() && _engine._pEngineRenderer != nullptr && DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
+        if ( bCloseOnRenderFrame )
+            _engine._pEngineRenderer->flushSubmittedPackets();
         // 작업 시스템 대기 계기 — 이 프레임의 합류 대기 · 잠들기 몫(측정 먼저: 묶음 제출 · 우선순위 레인을 정하기 전의 근거). 카운터 창을 닫기 전에 더한다.
         const TaskSubsystem::WaitStats taskWait = engine::getSubsystem<TaskSubsystem>().takeWaitStats();
         SW_PROFILE_COUNT( "Task.Join.waits", taskWait._joinWaitCount );
         SW_PROFILE_COUNT( "Task.Join.waitMicros", taskWait._joinWaitNanos / static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond ) );
         SW_PROFILE_COUNT( "Task.Join.parks", taskWait._joinParkCount );
         SW_PROFILE_COUNT( "Task.Idle.parks", taskWait._idleParkCount );
-        engine::getSubsystem<FrameProfilerSubsystem>().endFrame();
+        profiler.endFrame();
         // 외부 프로파일러(Tracy)의 주 프레임 경계 — 게임 스레드 프레임이다.
         IProfilerBackend* pProfilerBackend = ProfilerBackend::getActiveBackend();
         if ( pProfilerBackend != nullptr )

@@ -17,6 +17,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Commands/EditorCommandTarget.h"
+#include "Editor/Common/EditorRefreshBudget.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Scene/Model/HierarchyRowTree.h"
@@ -27,6 +28,7 @@ namespace sw
 {
     class CameraComponent;
     class GameObject;
+    class GameObjectManager;
     class Scene;
 } // namespace sw
 
@@ -40,7 +42,7 @@ namespace sw::editor
     {
         Before = 0, ///< 행의 위쪽 가장자리. 그 오브젝트 앞의 형제로 옮긴다
         Onto,       ///< 행의 가운데. 그 오브젝트의 자식으로 옮긴다
-        After       ///< 행의 아래쪽 가장자리. 그 오브젝트 뒤의 형제로 옮긴다
+        After,      ///< 행의 아래쪽 가장자리. 그 오브젝트 뒤의 형제로 옮긴다
     };
 
     /**
@@ -165,6 +167,8 @@ namespace sw::editor
          * @brief 창이 그릴 값을 모읍니다(@p outState 를 비우고 채운다). 한 프레임에 한 번, 트리 영역을 연 뒤 부른다 — 이번 프레임의 스크롤(휠 · 스크롤 막대)로 세부를 채울 행을 고른다.
          * @param filterText 검색 칸의 글(이번 프레임에 친 글이 이번 트리에 닿는다).
          * @details 주 선택이 밖(뷰포트 · 다른 창)에서 바뀌었으면 그 조상을 펼치고 그 행으로 스크롤하게 한다. 세부는 보이는 범위 · 이름 바꾸는 행 · 스크롤할 행과 그 조상에만 채운다.
+         *          구조만 바뀐 행 다시 짓기는 창 예산(`EditorRefreshBudget`)이 찬 동안 미뤄 행이 한 박자 늦을 수 있다 — 그 사이 지워진 행은 높이만 둔 빈 줄로 넘기고, 새 오브젝트는
+         *          다음 다시 짓기에 든다. 이름 바꾸기 요청 · 선택 따라가기는 그 행이 이번 프레임에 있어야 하므로 예산 없이 바로 짓는다.
          */
         void gather( string_view filterText, const HierarchyRowVisibleRange& window, HierarchyViewState& outState );
 
@@ -242,13 +246,18 @@ namespace sw::editor
         void revealExternalSelection();
         /** @brief 세부를 채울 행 번호를 모읍니다(보이는 범위 · 이름 바꾸는 행 · 스크롤할 행과 그 조상, 정렬 · 겹침 없이). */
         void collectDetailRows( const HierarchyRowVisibleRange& window, vector<uint32>& outListRow ) const;
-        /** @brief @p row 행의 세부를 @p outEntry 에 채웁니다. 서비스 · 선택 · 씬은 행마다 찾지 않고 `gather` 가 한 번 찾은 것을 받습니다. */
-        void fillRowDetail( uint32 row, EditorWorkspaceSubsystem& workspace, const EditorSelectionSubsystem& selection, const Scene* pScene, HierarchyRowEntry& outEntry ) const;
+        /**
+         * @brief @p row 행의 세부를 @p outEntry 에 채웁니다. 매니저 · 서비스 · 선택 · 씬은 행마다 찾지 않고 `gather` 가 한 번 찾은 것을 받습니다.
+         * @return 행의 오브젝트 · 컴포넌트가 사라졌으면 false 입니다(다시 짓기를 미룬 사이에 지워졌다 — @p outEntry 는 그대로다).
+         */
+        [[nodiscard]] bool fillRowDetail( uint32 row, GameObjectManager& manager, EditorWorkspaceSubsystem& workspace, const EditorSelectionSubsystem& selection, const Scene* pScene,
+                                          HierarchyRowEntry& outEntry ) const;
         /** @brief 행 [@p firstRow, @p endRow) 를 묶음 하나로 더합니다. 비면 더하지 않는다. */
         void appendSkippedRun( uint32 firstRow, uint32 endRow, vector<HierarchyRowEntry>& inoutListEntry, size_t& inoutEntryCount ) const;
 
     private:
         HierarchyRowTree                       _rowModel;
+        EditorRefreshBudget                    _rebuildBudget;         ///< 구조가 바뀐 행 트리를 다시 짓는 창 예산(`HierarchyRowTree::refresh`)
         vector<uint32>                         _listDetailRow;         ///< 세부를 채울 행 번호(gather 마다 다시 쓴다 — 저장소를 재사용한다)
         vector<uint64>                         _listRowIDScratch;      ///< 범위 선택 · 위아래 이동에 쓰는 오브젝트 행 id(저장소를 재사용한다)
         uint64                                 _anchorObjectID;        ///< 범위 선택의 시작 행. 마지막으로 그냥 클릭하거나 Ctrl 을 누르고 클릭한 행이다

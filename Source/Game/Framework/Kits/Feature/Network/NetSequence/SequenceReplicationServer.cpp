@@ -73,7 +73,7 @@ namespace sw
             // 그 플레이어만의 재생은 그 폰을 가진 연결 하나의 것이다. 새 연결은 그 폰을 갖지 않는다.
             [this]( const Play& play )
         { return play._audience == SequenceTriggerAudience::Everyone && writeStart( play ); },
-            [this]()
+            [this]
         { sendNewPlays(); } );
         _stats._startSentCount += joined._sentCount;
         _stats._sendRejectedCount += joined._rejectedCount;

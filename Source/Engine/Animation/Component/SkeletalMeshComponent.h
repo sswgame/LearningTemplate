@@ -459,6 +459,8 @@ namespace sw
         PROPERTY( Transient )
         Pose _interpolationTarget; ///< 마지막으로 평가한 포즈
         PROPERTY( Transient )
+        vector<float4x4> _listInterpolationTargetModel; ///< `_interpolationTarget` 의 모델 공간 — 보간이 목표에 닿는 프레임이 다시 짓지 않고 옮긴다
+        PROPERTY( Transient )
         uint32 _updatePhase;
         PROPERTY( Transient )
         uint32 _framesSinceEvaluation; ///< 마지막 평가 뒤 지난 프레임 수

@@ -154,7 +154,7 @@ namespace sw::editor
 
     bool GlobalVariablesViewModel::pollPresetFilesIn( const DiskPath& presetFolder )
     {
-        return _presetFiles.poll( [&presetFolder]()
+        return _presetFiles.poll( [&presetFolder]
         { return EditorFileCollectInput{ vector<DiskPath>{ presetFolder }, string{ GlobalVariablesViewModelInternal::kPresetSuffix }, ScanDepth::TopOnly }; } );
     }
 

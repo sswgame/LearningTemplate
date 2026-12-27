@@ -1,9 +1,11 @@
 # ==============================================================================
 # @file Test/Integration/Fuzz/CMakeLists.txt
 # @brief 퍼저 타깃 — 신뢰 경계의 파서만(`security-and-hardening`). 프리셋 Linux-Fuzz(SW_ENABLE_FUZZING)에서만 짓는다.
-#        타깃마다 `Fuzz_<이름>` 과 `Fuzz.<이름>.Smoke`(cmake/Modules/Build/FuzzTargets.cmake). 씨앗은 `Seeds/<이름>/`.
+#        타깃마다 `Fuzz_<이름>` 과 `Fuzz.<이름>.Smoke`(Test/Integration/Fuzz/FuzzTargets.cmake). 씨앗은 `Seeds/<이름>/`.
 #        찾은 크래시는 바이트를 그 테스트 옆 `Snapshots/` 에 넣고 단위 테스트 케이스로 남긴다 — 퍼저 없는 구성(Windows 포함)에서 회귀를 본다.
 # ==============================================================================
+
+include("${CMAKE_CURRENT_LIST_DIR}/FuzzTargets.cmake")
 
 # 엔진 범위(`LLVMFuzzerInitialize`)는 타깃마다 같은 파일 하나를 함께 짓는다 — 타깃 파일은 `LLVMFuzzerTestOneInput` 하나뿐이다.
 set(fuzz_engine_scope "${CMAKE_CURRENT_SOURCE_DIR}/FuzzEngineScope.cpp")

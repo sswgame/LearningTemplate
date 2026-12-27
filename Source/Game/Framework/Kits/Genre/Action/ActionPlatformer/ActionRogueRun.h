@@ -42,7 +42,7 @@ namespace sw
         Boon,        ///< 축복 하나를 고른다
         Won,         ///< 마지막 방을 지났다
         Mask,        ///< 가면 하나를 고른다
-        Discard      ///< 두 칸이 찬 채 셋째 가면을 골랐다 — 쓴 가면 · 남는 가면 · 새 가면 가운데 버릴 하나를 고른다
+        Discard,     ///< 두 칸이 찬 채 셋째 가면을 골랐다 — 쓴 가면 · 남는 가면 · 새 가면 가운데 버릴 하나를 고른다
     };
 
     /** @brief 판이 읽는 축복 · 영구 강화 능력치의 이름입니다. 그 밖의 이름을 적은 카탈로그로는 판을 열지 않는다. */
@@ -114,7 +114,7 @@ namespace sw
         int32 getMaxHealth( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const;
         int32 getMaxMana( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const;
 
-        /** @brief 지금 단계의 선택지를 화면 글로 적습니다(칸 순서). */
+        /** @brief 지금 단계의 선택지를 화면 글로 적습니다(칸 순서). 글은 현지화 키 · 메시지라 그리는 쪽이 `LocalizedText::resolve` 로 풉니다. */
         void describeChoices( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, vector<string>& outListText ) const;
         /** @brief 지금 방의 종류입니다. 갈림길에서 아직 고르지 않았으면 빈 이름입니다. */
         hashed_string getRoomKind() const;

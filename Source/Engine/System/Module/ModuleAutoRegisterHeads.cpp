@@ -161,8 +161,8 @@ namespace sw
         ENUM()
         enum class SceneSync : uint8
         {
-            None,      ///< 엔진 기동의 호스트 라이브러리 등록 — 리플렉션이 씬 관리자보다 먼저 서므로(씬이 리플렉션에 기댄다) 아직 선 씬도 로드도 없다
-            WithScenes ///< 진행 중인 씬 로드를 기다리고 로드된 씬의 틱 표를 다시 짓게 한다
+            None,       ///< 엔진 기동의 호스트 라이브러리 등록 — 리플렉션이 씬 관리자보다 먼저 서므로(씬이 리플렉션에 기댄다) 아직 선 씬도 로드도 없다
+            WithScenes, ///< 진행 중인 씬 로드를 기다리고 로드된 씬의 틱 표를 다시 짓게 한다
         };
         /** @brief 등록자를 차례로 올립니다. 기본 설정이나 모듈 서브시스템이 서지 못하면 그 뒤 단계를 하지 않고 false 다(실패는 각 단계가 로그로 남겼다). */
         [[nodiscard]] static bool registerTypesFromHeads( string_view moduleName, const ModuleAutoRegisterHeads& heads, SceneSync sceneSync );

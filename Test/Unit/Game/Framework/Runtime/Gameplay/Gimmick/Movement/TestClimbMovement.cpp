@@ -243,8 +243,11 @@ SW_TEST_CASE( ClimbMovementTest, ResetTeleportClearsThe2DWalkSpeed )
 /** @brief [ClimbMovementTest] 시작 전에 든 겹친 것도 구역이 찾고(겹침 색인을 시작이 채운다), 빼면 찾지 못한다 */
 SW_TEST_CASE( ClimbMovementTest, FindClimbZoneFollowsOccupantListFromBeginPlay )
 {
-    GameObjectManager        manager;
-    GameObject*              pLadder  = manager.createGameObject( hashed_string( "LadderIndex" ) );
+    GameObjectManager   manager;
+    RigidBodyComponent* pSensor = test::PhysicsTestBodies::addBox( manager, "LadderIndex", float3{}, float3{ 0.5f, 1.6f, 0.25f }, PhysicsBodyType::Static );
+    SW_REQUIRE_NOT_NULL( pSensor );
+    pSensor->setTrigger( true ); // 구역은 시작할 때 감지 트리거를 요구한다(`OccupantIndex::requireOverlapSensor`)
+    GameObject*              pLadder  = &pSensor->getOwner();
     GimmickTriggerComponent* pTrigger = pLadder->addComponent<GimmickTriggerComponent>();
     ClimbZoneComponent*      pZone    = pLadder->addComponent<ClimbZoneComponent>();
     GameObject*              pOccupant = manager.createGameObject( hashed_string( "OccupantIndexTest" ) );

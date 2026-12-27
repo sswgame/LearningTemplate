@@ -33,7 +33,7 @@ namespace sw::editor
         RttMilliseconds ENUMERATOR( DisplayName = "Round-trip time (highest connection, ms)", Unit = "ms" ),
         /// 연결들이 측정한 손실 중 가장 큰 값
         LossPercent ENUMERATOR( DisplayName = "Packet loss (highest connection, %)", Unit = "%" ),
-        Count
+        Count,
     };
 
     struct EditorNetKindShare;

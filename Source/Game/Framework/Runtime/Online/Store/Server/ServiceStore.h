@@ -53,7 +53,7 @@ namespace sw
         Conflict,    ///< 커밋에서 기대 버전이 어긋났다(아무것도 쓰지 않았다). SQL 의 직렬화 실패도 이것이다(다시 읽고 다시 하면 된다 — `ServiceCommitRunner::run`)
         Unavailable, ///< 저장소에 닿지 못했다. 커밋이라면 적용됐는지 모른다
         Invalid,     ///< 빈 테이블이나 키, 키 규칙이나 상한 위반, 한 트랜잭션에 같은 키 둘, 표 형식으로 쓰지 못한 값
-        Corrupt      ///< 읽은 값이 표 형식으로 읽히지 않는다(`ServiceRecordTable::read` 가 오류 로그를 남겼다). 없는 것과 다르다 — 부르는 쪽은 요청을 실패로 돌려준다
+        Corrupt,     ///< 읽은 값이 표 형식으로 읽히지 않는다(`ServiceRecordTable::read` 가 오류 로그를 남겼다). 없는 것과 다르다 — 부르는 쪽은 요청을 실패로 돌려준다
     };
 
     /** @brief `ServiceStoreResult` 의 판정입니다. */
@@ -116,8 +116,8 @@ namespace sw
         {
             Put = 0,
             Erase,
-            Require,     ///< 쓰지 않고 판만 본다
-            RequireRange ///< 쓰지 않고 목록 읽기 하나(`_key` 가 접두어, `_range`)가 지금도 같은 결과인지 본다 — 범위의 판이다
+            Require,      ///< 쓰지 않고 판만 본다
+            RequireRange, ///< 쓰지 않고 목록 읽기 하나(`_key` 가 접두어, `_range`)가 지금도 같은 결과인지 본다 — 범위의 판이다
         };
 
         /** @brief 범위 조건(`Kind::RequireRange`)의 목록 읽기 인자와 그때 본 결과의 지문입니다. */
@@ -441,7 +441,7 @@ namespace sw
     enum class ServiceStoreJobKind : uint8
     {
         ReadWrite = 0, ///< 읽고 커밋한다 — 읽기는 호출마다 그때의 상태다(조건은 커밋이 본다)
-        SnapshotRead   ///< 읽기만 한다 — 모든 읽기가 일이 시작한 시점의 상태다
+        SnapshotRead,  ///< 읽기만 한다 — 모든 읽기가 일이 시작한 시점의 상태다
     };
 
     /**
@@ -573,7 +573,7 @@ namespace sw
         template <typename TIsIdle>
         void flushUntilIdle( TIsIdle&& isIdle )
         {
-            flushUntilIdle( isIdle, []()
+            flushUntilIdle( isIdle, []
             { return 0; } );
         }
 

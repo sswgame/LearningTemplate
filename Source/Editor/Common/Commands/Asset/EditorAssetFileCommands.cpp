@@ -835,7 +835,7 @@ namespace sw::editor
         {
             const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite = listRewrite[writtenCount];
             writer.captureLoaded( rewrite._referrerAbs, rewrite._originalHash );
-            if ( transaction.writeFile( writer, rewrite._referrerAbs, [&]()
+            if ( transaction.writeFile( writer, rewrite._referrerAbs, [&]
             { return writer.writeText( rewrite._referrerAbs, rewrite._rewrittenText ); } ) )
                 continue;
             bFailed = true;

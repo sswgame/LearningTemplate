@@ -27,7 +27,7 @@ namespace sw
     {
         Discovered, ///< 있는 줄만 안다
         Visited,    ///< 들어가 봤다
-        Current     ///< 지금 있다
+        Current,    ///< 지금 있다
     };
 
     /** @brief 지도의 방 사각형입니다. 좌표는 `AreaDef` 와 같다(위가 +y). */

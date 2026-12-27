@@ -27,7 +27,7 @@ namespace sw
     enum class SequenceNetSimulationSchedule : uint8
     {
         Scheduled = 0, ///< 클라이언트 둘이 붙은 뒤 정해진 차례로 연다(에디터 게임 목록)
-        Manual         ///< 열지 않는다 — 부르는 쪽이 `activateTrigger` 로 연다(테스트)
+        Manual,        ///< 열지 않는다 — 부르는 쪽이 `activateTrigger` 로 연다(테스트)
     };
 
     /**

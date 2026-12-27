@@ -23,7 +23,7 @@ namespace sw
         Modal,    ///< 확인 창("유지할까요? N 초")입니다. 아래를 모두 막습니다.
         Overlay,  ///< 알림과 토스트입니다. 입력을 받지 않습니다.
         Loading,  ///< 로딩 화면입니다. 입력을 막습니다.
-        Count     ///< 끝 표식(레이어의 수)이라 레이어가 아닙니다.
+        Count,    ///< 끝 표식(레이어의 수)이라 레이어가 아닙니다.
     };
 
     /**
@@ -40,7 +40,7 @@ namespace sw
         Menu     = EnumUtil::bit<uint8>( UILayer::Menu ),
         Modal    = EnumUtil::bit<uint8>( UILayer::Modal ),
         Overlay  = EnumUtil::bit<uint8>( UILayer::Overlay ),
-        Loading  = EnumUtil::bit<uint8>( UILayer::Loading )
+        Loading  = EnumUtil::bit<uint8>( UILayer::Loading ),
     };
 
     /** @brief 레이어 개수입니다(끝 표식 `UILayer::Count`). */

@@ -1975,6 +1975,1270 @@
           "gain": 0.858
         }
       ]
+    },
+    {
+      "folder": "sounds/usc_optical/animals",
+      "page": "https://archive.org/details/SSE_Library_ANIMALS",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://archive.org/download/SSE_Library_ANIMALS/",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "edit": "10 ms RMS 포락선(문턱은 최댓값의 5%)으로 자른다 — whole 은 앞뒤 침묵, event 는 가장 큰 순간이 든 소리 덩어리(상한 초), window 는 에너지가 가장 큰 구간. 모노로 합치고 피크를 맞춘 뒤 앞뒤를 페이드"
+      },
+      "files": [
+        {
+          "name": "sheep_call.ogg",
+          "member": "FARM/ANMLFarm_Sheep calling_CS_USC.wav",
+          "source_sha256": "7a2fe7cd9a184b3ecdd73c89e48318817bea4460bdb042bfb47d88e08879972c",
+          "sha256": "8bb245318d60e7a93fcfd2c752c7ebfe63fc0e263f460b53e4a79cdce43e5c51",
+          "cut": "event",
+          "clip_start_seconds": 0.0,
+          "seconds": 3.04,
+          "gain": 3.15
+        },
+        {
+          "name": "goat_call.ogg",
+          "member": "FARM/ANMLFarm_Goat calls_CS_USC.wav",
+          "source_sha256": "935dbb071eba6ce9a83469311393856f9cc952cdf67be3a8a90ab583e83d5e8d",
+          "sha256": "57848a56bae3dfd451e3229b2c11c0c45ca8d0e38291e1b000e95aea687b67f3",
+          "cut": "event",
+          "clip_start_seconds": 13.22,
+          "seconds": 0.96,
+          "gain": 5.549
+        },
+        {
+          "name": "donkey_bray.ogg",
+          "member": "FARM/ANMLFarm_Donkey braying_CS_USC.wav",
+          "source_sha256": "0fbdaf853e057703c1071269e197e88d30145ca0558823462523e3d3907ee6f2",
+          "sha256": "307b1cf764557a08708b66c7624fcd45c726b8f04381cea042c34cd917794417",
+          "cut": "event",
+          "clip_start_seconds": 2.2,
+          "seconds": 4.67,
+          "gain": 1.429
+        },
+        {
+          "name": "horse_whinny.ogg",
+          "member": "HORSE/ANMLHors_Classic horse whinny_CS_USC.wav",
+          "source_sha256": "a9030cc767e067f9ffbcf4527e64a37599a258eb764c0dd0291b66a9769f4f8d",
+          "sha256": "73ea326b94a950a3cfdba873bef8611c0761bac0895bdb79befa9870667de740",
+          "cut": "event",
+          "clip_start_seconds": 3.47,
+          "seconds": 2.23,
+          "gain": 6.961
+        },
+        {
+          "name": "horse_gallop_by.ogg",
+          "member": "HORSE/ANMLHors_Foley horse gallops by; dirt_CS_USC.wav",
+          "source_sha256": "b3a7d606e2098c24953ef5689147d33586143758d0195cdbe7ed99640314b7aa",
+          "sha256": "6d49247442c487a634291501a2a5235543394352e3030ad12f05cbe064dc97cb",
+          "cut": "window",
+          "clip_start_seconds": 4.33,
+          "seconds": 6.0,
+          "gain": 1.426
+        },
+        {
+          "name": "wolf_howl.ogg",
+          "member": "DOG WILD/ANMLWdog_Wolf howls with reverb_CS_USC.wav",
+          "source_sha256": "13bd1fcfc005b893ef281e1a7cfbca9311548ea6726766856bd35b1cb38cf57e",
+          "sha256": "048a15858160e753f94d444868cfde6f59326e88cf7bd5fe48798bff50b3dc86",
+          "cut": "event",
+          "clip_start_seconds": 1.27,
+          "seconds": 4.73,
+          "gain": 1.214
+        },
+        {
+          "name": "bees_swarm.ogg",
+          "member": "INSECT/ANMLInsc_Bees swarming_CS_USC.wav",
+          "source_sha256": "32f1cad6e6c5052c1a02b29fa7f64dde16dfa54f4e4ce455cb38b5c127e1496d",
+          "sha256": "e2ab285d7b4e685e4368e3b0604b9e4738440578fae16239b780bd10a49cc8a4",
+          "cut": "window",
+          "clip_start_seconds": 25.37,
+          "seconds": 6.0,
+          "gain": 0.646
+        }
+      ]
+    },
+    {
+      "folder": "sounds/usc_optical/dirt_sand",
+      "page": "https://archive.org/details/SSE_Library_DIRT_SAND",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://archive.org/download/SSE_Library_DIRT_SAND/",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "edit": "10 ms RMS 포락선(문턱은 최댓값의 5%)으로 자른다 — whole 은 앞뒤 침묵, event 는 가장 큰 순간이 든 소리 덩어리(상한 초), window 는 에너지가 가장 큰 구간. 모노로 합치고 피크를 맞춘 뒤 앞뒤를 페이드"
+      },
+      "files": [
+        {
+          "name": "shovel_dig.ogg",
+          "member": "MISC/DIRTMisc_Digging with shovel; poking ground_CS_USC.wav",
+          "source_sha256": "f43737b4a99ebfc1a8fbf86d405dff806b05ddf424eb7c7af8a5319f81124e66",
+          "sha256": "351c585fa35f51f32a559bd63cb723cd3f524badca4dd6e019be9c7f8b12e95b",
+          "cut": "event",
+          "clip_start_seconds": 2.88,
+          "seconds": 1.13,
+          "gain": 1.909
+        },
+        {
+          "name": "rock_debris_fall.ogg",
+          "member": "MOVEMENT/DIRTMvmt_Falling rock & dirt debris_CS_USC.wav",
+          "source_sha256": "38b04201f98d5a68a12d709e1d88f51b1acd6f156c8add24a15884ec0669de0f",
+          "sha256": "591401a98541516d435f254a40852ba04c33bfdd36c42a6fd7b9cdca1dfc647a",
+          "cut": "event",
+          "clip_start_seconds": 3.69,
+          "seconds": 3.84,
+          "gain": 6.494
+        }
+      ]
+    },
+    {
+      "folder": "sounds/usc_optical/water",
+      "page": "https://archive.org/details/SSE_Library_WATER",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://archive.org/download/SSE_Library_WATER/",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "edit": "10 ms RMS 포락선(문턱은 최댓값의 5%)으로 자른다 — whole 은 앞뒤 침묵, event 는 가장 큰 순간이 든 소리 덩어리(상한 초), window 는 에너지가 가장 큰 구간. 모노로 합치고 피크를 맞춘 뒤 앞뒤를 페이드"
+      },
+      "files": [
+        {
+          "name": "sprinkler.ogg",
+          "member": "SPRAY/WATRSpray_Garden lawn sprinkler_CS_USC.wav",
+          "source_sha256": "f7acb9b8da8b09fba8fb0c1b135bf097ad2863190f7eac2a4375f83045556c75",
+          "sha256": "6256413b315f1d1bd3b9424f7afe6d12ab38eb51f66a1169cbf5689ecd3924e1",
+          "cut": "window",
+          "clip_start_seconds": 32.67,
+          "seconds": 6.0,
+          "gain": 2.197
+        },
+        {
+          "name": "stream.ogg",
+          "member": "FLOW/WATRFlow_Mountain stream gurgling and splashing_CS_USC.wav",
+          "source_sha256": "4dd430de558f1f6b25553ba07c3845cbc3ff318e2ae16cf16a10fbafcee85785",
+          "sha256": "0d8ea6482d7cf3167c481fc7a3a36d73ac47b2e1642279d66ef1c52b8928ad9a",
+          "cut": "window",
+          "clip_start_seconds": 2.65,
+          "seconds": 8.0,
+          "gain": 0.712
+        }
+      ]
+    },
+    {
+      "folder": "sounds/usc_optical/wood",
+      "page": "https://archive.org/details/SSE_Library_WOOD",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://archive.org/download/SSE_Library_WOOD/",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "edit": "10 ms RMS 포락선(문턱은 최댓값의 5%)으로 자른다 — whole 은 앞뒤 침묵, event 는 가장 큰 순간이 든 소리 덩어리(상한 초), window 는 에너지가 가장 큰 구간. 모노로 합치고 피크를 맞춘 뒤 앞뒤를 페이드"
+      },
+      "files": [
+        {
+          "name": "axe_chop.ogg",
+          "member": "IMPACT/WOODImpt_Two people chopping a tree with axes_CS_USC.wav",
+          "source_sha256": "161a5132b7285dbb7178055731b00d7e9b52448f6c441cf56f6a0f242b45de57",
+          "sha256": "27bc088fdf5bf00a6dc2104ceaf2f08f637fa28b9f105b0183e3292be74e9bf6",
+          "cut": "event",
+          "clip_start_seconds": 13.95,
+          "seconds": 0.37,
+          "gain": 1.363
+        },
+        {
+          "name": "door_ram_bang.ogg",
+          "member": "IMPACT/WOODImpt_Battering ram bangs against heavy door_CS_USC.wav",
+          "source_sha256": "f346210e2c6c1eaa9f3b6191162e12683f849090b62527c2f8ccc4576745f46e",
+          "sha256": "733a0e89ef3264e68f5c5cb76036c696f5f01536ca2694c5cce9273a64037785",
+          "cut": "event",
+          "clip_start_seconds": 5.35,
+          "seconds": 0.75,
+          "gain": 1.765
+        },
+        {
+          "name": "wood_drop.ogg",
+          "member": "IMPACT/WOODImpt_Wooden object falls but does not break_CS_USC.wav",
+          "source_sha256": "537965008746500e4334bf18a071baa6b2b5a27fc6d330238f9b1477542ae637",
+          "sha256": "1636a313b9eccae322dab1ebda5ba25092a52c3b1bbefb489476a090a6566e43",
+          "cut": "whole",
+          "clip_start_seconds": 0.01,
+          "seconds": 0.45,
+          "gain": 1.795
+        }
+      ]
+    },
+    {
+      "folder": "sounds/usc_optical/weapons",
+      "page": "https://archive.org/details/SSE_Library_WEAPONS",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://archive.org/download/SSE_Library_WEAPONS/",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "edit": "10 ms RMS 포락선(문턱은 최댓값의 5%)으로 자른다 — whole 은 앞뒤 침묵, event 는 가장 큰 순간이 든 소리 덩어리(상한 초), window 는 에너지가 가장 큰 구간. 모노로 합치고 피크를 맞춘 뒤 앞뒤를 페이드"
+      },
+      "files": [
+        {
+          "name": "whip_crack.ogg",
+          "member": "WHIP/WEAPWhip_Whip crack_CS_USC.wav",
+          "source_sha256": "d573978392bc42dc807b38b3a262061c4e5d551e5b5732fd2c649cf79b76d4ee",
+          "sha256": "78f78fe15be76a9c11afd557def56f6674770057e895e20b88f12478626c01f9",
+          "cut": "whole",
+          "clip_start_seconds": 0.03,
+          "seconds": 0.64,
+          "gain": 1.951
+        },
+        {
+          "name": "arrow_whoosh.ogg",
+          "member": "ARROW/WEAPArro_Five arrows whoosh by_CS_USC.wav",
+          "source_sha256": "e294b4c35e1b64bed88bda5fa846dfe548635e05a7bb472f4e87cc5819675a26",
+          "sha256": "c8958e693a6d1b874bef97a1dbb997712d5591cac8e9815abb6b415ba96b25a7",
+          "cut": "event",
+          "clip_start_seconds": 3.57,
+          "seconds": 0.62,
+          "gain": 1.328
+        },
+        {
+          "name": "arrow_thud.ogg",
+          "member": "ARROW/WEAPArro_Hard arrow thud into wooden po_CS_USC.wav",
+          "source_sha256": "b3b32bf8e996a85f3709ea8017236ff456fad1497c7781605174ddc655904bf0",
+          "sha256": "bd7865a125bbdc501d6c6c34c48a73508f1216f7b3e0b46bf7d7de3bafcd14f3",
+          "cut": "whole",
+          "clip_start_seconds": 0.39,
+          "seconds": 0.43,
+          "gain": 1.328
+        },
+        {
+          "name": "crossbow_shot.ogg",
+          "member": "BOW/WEAPBow_Cross bow load and shot_CS_USC.wav",
+          "source_sha256": "7be31f987a721511c050db750b78876cf83daaab761125196d8d2b04620406e5",
+          "sha256": "e20766c8702cca6d39d2593f700eac961da82011fe1628171242fdec0e5784bb",
+          "cut": "window",
+          "clip_start_seconds": 10.74,
+          "seconds": 2.0,
+          "gain": 1.716
+        }
+      ]
+    },
+    {
+      "folder": "sounds/usc_optical/bullets",
+      "page": "https://archive.org/details/SSE_Library_BULLETS",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://archive.org/download/SSE_Library_BULLETS/",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "edit": "10 ms RMS 포락선(문턱은 최댓값의 5%)으로 자른다 — whole 은 앞뒤 침묵, event 는 가장 큰 순간이 든 소리 덩어리(상한 초), window 는 에너지가 가장 큰 구간. 모노로 합치고 피크를 맞춘 뒤 앞뒤를 페이드"
+      },
+      "files": [
+        {
+          "name": "rifle_ricochet.ogg",
+          "member": "RICOCHET/BLLTRico_Rifle ricochets_CS_USC.wav",
+          "source_sha256": "28b89667fa6e00a4eea83d33a2cc9bc971465178271d4661b9657e04969e6a5c",
+          "sha256": "c6e555bd71d6c63b1002277507d7ba8cd7e7584d6f6455c349bcdf29668ca353",
+          "cut": "event",
+          "clip_start_seconds": 0.18,
+          "seconds": 1.32,
+          "gain": 3.324
+        }
+      ]
+    },
+    {
+      "folder": "sounds/usc_optical/wind",
+      "page": "https://archive.org/details/SSE_Library_WIND",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://archive.org/download/SSE_Library_WIND/",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "edit": "10 ms RMS 포락선(문턱은 최댓값의 5%)으로 자른다 — whole 은 앞뒤 침묵, event 는 가장 큰 순간이 든 소리 덩어리(상한 초), window 는 에너지가 가장 큰 구간. 모노로 합치고 피크를 맞춘 뒤 앞뒤를 페이드"
+      },
+      "files": [
+        {
+          "name": "desert_wind.ogg",
+          "member": "GUST/WIND_Gusty desert wind_CS_USC.wav",
+          "source_sha256": "48f2dcdf19a693621f45a060909f735b0d2aa3ab68a704a690b44a6e83185e31",
+          "sha256": "e61c669b0c20a8b0a41ad264578cd7af111579fe14795ad5ef520c8a226b1ccd",
+          "cut": "window",
+          "clip_start_seconds": 7.57,
+          "seconds": 10.0,
+          "gain": 0.713
+        }
+      ]
+    },
+    {
+      "folder": "sounds/usc_optical/chains",
+      "page": "https://archive.org/details/SSE_Library_CHAINS",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://archive.org/download/SSE_Library_CHAINS/",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "edit": "10 ms RMS 포락선(문턱은 최댓값의 5%)으로 자른다 — whole 은 앞뒤 침묵, event 는 가장 큰 순간이 든 소리 덩어리(상한 초), window 는 에너지가 가장 큰 구간. 모노로 합치고 피크를 맞춘 뒤 앞뒤를 페이드"
+      },
+      "files": [
+        {
+          "name": "spurs_rattle.ogg",
+          "member": "MOVEMENT/CHAINMvmt_Rattling chains or spurs; high metal clinks_CS_USC.wav",
+          "source_sha256": "8ba1ea2c5712de92558817be2b373cbb1f84aca126350722cff83826714b7bbc",
+          "sha256": "78a168d283336191967dab9c84ac0fc034dd8e276607636dcf85564ec4b430a1",
+          "cut": "window",
+          "clip_start_seconds": 28.13,
+          "seconds": 3.0,
+          "gain": 1.476
+        }
+      ]
+    },
+    {
+      "folder": "sounds/usc_optical/rocks",
+      "page": "https://archive.org/details/SSE_Library_ROCKS",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://archive.org/download/SSE_Library_ROCKS/",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "edit": "10 ms RMS 포락선(문턱은 최댓값의 5%)으로 자른다 — whole 은 앞뒤 침묵, event 는 가장 큰 순간이 든 소리 덩어리(상한 초), window 는 에너지가 가장 큰 구간. 모노로 합치고 피크를 맞춘 뒤 앞뒤를 페이드"
+      },
+      "files": [
+        {
+          "name": "stone_fall.ogg",
+          "member": "CRASH & DEBRIS/ROCKCrsh_Heavy stone falling onto stone_CS_USC.wav",
+          "source_sha256": "2a8d67200d955e6b837b1c2689168d70cbfd7fcc34aef94e18db7d83837edcb3",
+          "sha256": "17fc3e3803e2f6bf6a5a2b1e7d7c20335bf0d6650e27b4138f599ca0191f15b1",
+          "cut": "event",
+          "clip_start_seconds": 0.2,
+          "seconds": 1.04,
+          "gain": 1.893
+        }
+      ]
+    },
+    {
+      "folder": "sounds/usc_optical/bells",
+      "page": "https://archive.org/details/SSE_Library_BELLS",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://archive.org/download/SSE_Library_BELLS/",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "edit": "10 ms RMS 포락선(문턱은 최댓값의 5%)으로 자른다 — whole 은 앞뒤 침묵, event 는 가장 큰 순간이 든 소리 덩어리(상한 초), window 는 에너지가 가장 큰 구간. 모노로 합치고 피크를 맞춘 뒤 앞뒤를 페이드"
+      },
+      "files": [
+        {
+          "name": "glass_bell.ogg",
+          "member": "HANDBELL/BELLHand_Glass bell; medium size_CS_USC.wav",
+          "source_sha256": "ac8c696b6dce2015e755a03b9d075b38c3b196e9e36c8e81039619d98dd128ec",
+          "sha256": "064cbc147d43a5a0d5cf4f82e392a6e1c0253ff41807ca48e6c1b5e4e028713b",
+          "cut": "event",
+          "clip_start_seconds": 8.75,
+          "seconds": 4.04,
+          "gain": 5.09
+        },
+        {
+          "name": "electric_bell.ogg",
+          "member": "DOORBELL/BELLDoor_Electric bell; long & short rings; could_CS_USC.wav",
+          "source_sha256": "719b3c87d5889e6070031b3577f8df9829fa7afdf0d85c920178e09b4b719a38",
+          "sha256": "6f15725825a412613871441128f1e96aebaf25b0a388189df3a96ae8bf3f3245",
+          "cut": "event",
+          "clip_start_seconds": 5.26,
+          "seconds": 3.04,
+          "gain": 4.491
+        }
+      ]
+    },
+    {
+      "folder": "sounds/usc_optical/tools",
+      "page": "https://archive.org/details/SSE_Library_TOOLS",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://archive.org/download/SSE_Library_TOOLS/",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "edit": "10 ms RMS 포락선(문턱은 최댓값의 5%)으로 자른다 — whole 은 앞뒤 침묵, event 는 가장 큰 순간이 든 소리 덩어리(상한 초), window 는 에너지가 가장 큰 구간. 모노로 합치고 피크를 맞춘 뒤 앞뒤를 페이드"
+      },
+      "files": [
+        {
+          "name": "chisel_strike.ogg",
+          "member": "HAND/TOOLHand_Chiseling; Striking chisel with wooden hammer_CS_USC.wav",
+          "source_sha256": "0c26270a4b7b26bdf4add080f01748554d6db1fd48adbdf3ece4594a4ad0e643",
+          "sha256": "da9d9802b551c533c7f4b7b17d56bc4dcdd8a11a914402e0e615251db595f47f",
+          "cut": "event",
+          "clip_start_seconds": 22.72,
+          "seconds": 0.35,
+          "gain": 2.652
+        }
+      ]
+    },
+    {
+      "folder": "sounds/usc_optical/fire",
+      "page": "https://archive.org/details/SSE_Library_FIRE",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://archive.org/download/SSE_Library_FIRE/",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "edit": "10 ms RMS 포락선(문턱은 최댓값의 5%)으로 자른다 — whole 은 앞뒤 침묵, event 는 가장 큰 순간이 든 소리 덩어리(상한 초), window 는 에너지가 가장 큰 구간. 모노로 합치고 피크를 맞춘 뒤 앞뒤를 페이드"
+      },
+      "files": [
+        {
+          "name": "fire_crackle.ogg",
+          "member": "BURNING/FIREBurn_Heavy fire crackle_CS_USC.wav",
+          "source_sha256": "8e70f0595688576fa7945d84439bc2e5b07b1dc38ea24e9649a9b4e49e516f2f",
+          "sha256": "36feda1793833f8ccf82f4f76db90132139974df1ae6429fbf1f9ee340a5884e",
+          "cut": "window",
+          "clip_start_seconds": 5.4,
+          "seconds": 6.0,
+          "gain": 1.385
+        }
+      ]
+    },
+    {
+      "folder": "sounds/usc_optical/fight",
+      "page": "https://archive.org/details/SSE_Library_FIGHT",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://archive.org/download/SSE_Library_FIGHT/",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "edit": "10 ms RMS 포락선(문턱은 최댓값의 5%)으로 자른다 — whole 은 앞뒤 침묵, event 는 가장 큰 순간이 든 소리 덩어리(상한 초), window 는 에너지가 가장 큰 구간. 모노로 합치고 피크를 맞춘 뒤 앞뒤를 페이드"
+      },
+      "files": [
+        {
+          "name": "face_punch.ogg",
+          "member": "IMPACT/FGHTImpt_Fist crack; face punch_CS_USC.wav",
+          "source_sha256": "d2c37f03851ac305af716969214fb4678a1d775052635ac8a00c80004c4a615d",
+          "sha256": "7601813de52f581b098f56155f71b11ec319a9f5e95cb460861177f90e9c8522",
+          "cut": "whole",
+          "clip_start_seconds": 0.02,
+          "seconds": 0.33,
+          "gain": 2.728
+        },
+        {
+          "name": "punch_body_fall.ogg",
+          "member": "IMPACT/FGHTImpt_Punch & body fall; short_CS_USC.wav",
+          "source_sha256": "3c4c131ba0df975f643e92fa780b62a575a21e34cb0d688d04855aa7607cf31e",
+          "sha256": "6af6eb83271d04d1041d626f96d959a37ea411ad302caf60079267e218e771f8",
+          "cut": "whole",
+          "clip_start_seconds": 0.01,
+          "seconds": 1.68,
+          "gain": 1.962
+        },
+        {
+          "name": "body_crash.ogg",
+          "member": "BODYFALL/FGHTBf_Body hit and crash_CS_USC.wav",
+          "source_sha256": "711ff685c210b1251eea755fbe8cd8aadf02c89a17b06c9fc91c989b4f83f366",
+          "sha256": "06ea102e6e8ddb6cfd0b4807d21961d0e90321affad6469e2af04b54fb0e3462",
+          "cut": "whole",
+          "clip_start_seconds": 0.02,
+          "seconds": 1.6,
+          "gain": 2.751
+        },
+        {
+          "name": "body_fall_wood.ogg",
+          "member": "BODYFALL/FGHTBf_Two body falls on wood_CS_USC.wav",
+          "source_sha256": "d9167ee5d8078e746fc49dea493e43fc97587c8ea221273a3816ed132f56b92a",
+          "sha256": "d1263319aa9d9342f79e740bbdbbeb3436b5319be8eb8c223c7788e49b9164e8",
+          "cut": "event",
+          "clip_start_seconds": 0.87,
+          "seconds": 1.21,
+          "gain": 1.665
+        }
+      ]
+    },
+    {
+      "folder": "sounds/usc_optical/crowds",
+      "page": "https://archive.org/details/SSE_Library_CROWDS",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://archive.org/download/SSE_Library_CROWDS/",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "edit": "10 ms RMS 포락선(문턱은 최댓값의 5%)으로 자른다 — whole 은 앞뒤 침묵, event 는 가장 큰 순간이 든 소리 덩어리(상한 초), window 는 에너지가 가장 큰 구간. 모노로 합치고 피크를 맞춘 뒤 앞뒤를 페이드"
+      },
+      "files": [
+        {
+          "name": "men_cheer.ogg",
+          "member": "CHEERING/CRWDCheer_Small group men cheering; encouraging_CS_USC.wav",
+          "source_sha256": "033a70bf813b2dfbefefde7d7edccea0e19d75e7e3e8efd0d4008794ac78c169",
+          "sha256": "5e3062e44f4897a0e54be74a12f2f55b862643390288aaf4584f0c9e7abaf7ec",
+          "cut": "window",
+          "clip_start_seconds": 0.12,
+          "seconds": 6.0,
+          "gain": 2.398
+        },
+        {
+          "name": "crowd_cheer.ogg",
+          "member": "CHEERING/CRWDCheer_Outdoor crowd reactions; cheering; very happy_CS_USC.wav",
+          "source_sha256": "041ed9e4f1b68b1280fb289edefa0e835da2e659cc25b7b5cd1578a00c59b463",
+          "sha256": "bad6211bdccf1cb64d33278c770ecd46da011c311fd460fe0311772647124eaf",
+          "cut": "window",
+          "clip_start_seconds": 40.82,
+          "seconds": 8.0,
+          "gain": 1.705
+        }
+      ]
+    },
+    {
+      "folder": "sounds/usc_optical/alarms",
+      "page": "https://archive.org/details/SSE_Library_ALARMS",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://archive.org/download/SSE_Library_ALARMS/",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "edit": "10 ms RMS 포락선(문턱은 최댓값의 5%)으로 자른다 — whole 은 앞뒤 침묵, event 는 가장 큰 순간이 든 소리 덩어리(상한 초), window 는 에너지가 가장 큰 구간. 모노로 합치고 피크를 맞춘 뒤 앞뒤를 페이드"
+      },
+      "files": [
+        {
+          "name": "air_raid_siren.ogg",
+          "member": "SIREN/ALRMSirn_Single air raid siren_CS_USC.wav",
+          "source_sha256": "a1d3d8fa1ee839994a72371e35d2e3b5784c9e68bcd1111e2f7216e9f1458826",
+          "sha256": "d3ec043e955278509e0a8c98cec0b0080d7743d591984d7f264ca03ad18c9e72",
+          "cut": "window",
+          "clip_start_seconds": 0.42,
+          "seconds": 10.0,
+          "gain": 5.932
+        },
+        {
+          "name": "bell_buzzer_alarm.ogg",
+          "member": "BUZZER/ALRMBuzr_Bell and buzzer alarm_CS_USC.wav",
+          "source_sha256": "44ff97b83ee782413cc4b0f7d8307d83c5d2888df352b63076f22f501b1579fe",
+          "sha256": "37bdcda07b16644d314d5da5cd62a34f786641318b532798055d76b618bb008c",
+          "cut": "window",
+          "clip_start_seconds": 5.56,
+          "seconds": 4.0,
+          "gain": 2.939
+        }
+      ]
+    },
+    {
+      "folder": "sounds/usc_optical/doors",
+      "page": "https://archive.org/details/SSE_Library_DOORS",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://archive.org/download/SSE_Library_DOORS/",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6,
+        "channels": 1,
+        "edit": "10 ms RMS 포락선(문턱은 최댓값의 5%)으로 자른다 — whole 은 앞뒤 침묵, event 는 가장 큰 순간이 든 소리 덩어리(상한 초), window 는 에너지가 가장 큰 구간. 모노로 합치고 피크를 맞춘 뒤 앞뒤를 페이드"
+      },
+      "files": [
+        {
+          "name": "door_latch.ogg",
+          "member": "HARDWARE/DOORHdwr_Short door latch_CS_USC.wav",
+          "source_sha256": "7aaa87fa5ea93d19bae411a38060cdc6c349485de9fe97497bf4e8d0a82a3f6b",
+          "sha256": "2bde3e9849a7cd08bd559ecc5d89ba49029d1787cdbb9acfb622d33d318ab632",
+          "cut": "whole",
+          "clip_start_seconds": 0.0,
+          "seconds": 0.59,
+          "gain": 8.404
+        },
+        {
+          "name": "jail_door_squeak.ogg",
+          "member": "PRISON/DOORPrisn_Jail door squeak; could be other large door_CS_USC.wav",
+          "source_sha256": "f3471bf055e8516661245a22ad4712b7d0444b574dc554dc931995f16bd40fcb",
+          "sha256": "2fdefa73bff787733b74a77df2007678e27571e67d32c2a2e0ff4c2dcfbd45f6",
+          "cut": "event",
+          "clip_start_seconds": 11.37,
+          "seconds": 0.57,
+          "gain": 1.136
+        },
+        {
+          "name": "cell_door_shake.ogg",
+          "member": "PRISON/DOORPrisn_Shaking prison cell door; or other metal_CS_USC.wav",
+          "source_sha256": "9a46bb4f781fb0e9ef8d4ac1ca165fba9f978c6d7452ce1fcbdc960ed161c32f",
+          "sha256": "31e8fcc35d47670ec7fa77599ce0fec88d7d8f88e748594556aeb5bf8a9a4f52",
+          "cut": "event",
+          "clip_start_seconds": 1.09,
+          "seconds": 3.04,
+          "gain": 3.161
+        },
+        {
+          "name": "wooden_door.ogg",
+          "member": "WOOD/DOORWood_Wooden door opens and closes_CS_USC.wav",
+          "source_sha256": "f425d7df4dedd7d28945693dd52a964e64915456dda721b35ba2da4b866d449a",
+          "sha256": "50ef86ba47360e4016e1e1c3dc45a0919a203beb44397c19b7806982dcd9c180",
+          "cut": "whole",
+          "clip_start_seconds": 0.55,
+          "seconds": 3.53,
+          "gain": 1.167
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/poupis_incredible_adventures",
+      "page": "https://loyaltyfreakmusic.com/music/poupis-incredible-adventures/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2020/09/komiku-poupi-adventures.zip",
+      "download_sha256": "2e0b38eeccc6ff788e37b9f9e3f639c163eb69133329c778344a86a5724dfc62",
+      "license": "CC0 1.0",
+      "license_source": "Licence CC0.txt",
+      "license_quote": "This album is under Creative Commons 0 licence. You can use it in a commercial way, remix it how you want, without attribution.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "win.ogg",
+          "member": "Komiku - Poupi's incredible adventures ! - 11 WIN.mp3",
+          "source_sha256": "5276516898974cf405646e7372db6c151d9e827e76a6f2aab9e0c34a6156d494",
+          "sha256": "85ecf0fd242d62c75075ed8b89bc724728afde1edd97c65ef3da328a140499af"
+        },
+        {
+          "name": "the_adventure.ogg",
+          "member": "Komiku - Poupi's incredible adventures ! - 22 The adventure.mp3",
+          "source_sha256": "07ad55ca44b13595c4a3fce602e060f37781cf61e20c2c7e33b1a7c5b54a1610",
+          "sha256": "3ae822add0ac5d9fb81cd7eee48aee26bcd8dcb2ebce84b44b544f18726f591c"
+        },
+        {
+          "name": "escaping_the_collapsing_universe.ogg",
+          "member": "Komiku - Poupi's incredible adventures ! - 30 Escaping the Collapsing Universe.mp3",
+          "source_sha256": "5934a359b7489e9444fb2bd267425a3013d94aab41cb792a92fc6ab1e8ba2780",
+          "sha256": "83e52ee921a13603d1d1b73aa9e52f9a79366b3ee3dad30e7757b7b937452a0f"
+        },
+        {
+          "name": "serenity_temple.ogg",
+          "member": "Komiku - Poupi's incredible adventures ! - 34 Serenity Temple.mp3",
+          "source_sha256": "4ce05ed6989fb38f97d5d1f8015dfd605cc4c9c39d3d388bb27fa9826bb5d057",
+          "sha256": "fd5ab673e89333053c6eebc0d438f735c212823a6f6663f8afa2b5a1bdc9c1d2"
+        },
+        {
+          "name": "intensive_puzzle_resolution.ogg",
+          "member": "Komiku - Poupi's incredible adventures ! - 36 Intensive puzzle resolution.mp3",
+          "source_sha256": "4c4774a52751de7a2ee12e77c120ff874a4a69191150c86fdfc09cf0a83024c8",
+          "sha256": "3cc1251b63a1dbe1741bdfaf976de11ee496f3c463155c88e97e3de11a8d06df"
+        },
+        {
+          "name": "travel_to_the_horizon.ogg",
+          "member": "Komiku - Poupi's incredible adventures ! - 43 Travel to the Horizon.mp3",
+          "source_sha256": "25772c53b0f0acb918193e6a3ef9f1d29604bc5faa9cce365a8f16d28a9bc71c",
+          "sha256": "157c9efdfd9e014dd5a434b56f6fcd7b4ebbffa320e140e8ea8830c5bb9c6b07"
+        },
+        {
+          "name": "time_flutes_place.ogg",
+          "member": "Komiku - Poupi's incredible adventures ! - 53 Time Flute's place.mp3",
+          "source_sha256": "851b7cae34175aea5e9460a4b595567947d84321d3488808cfc29f5f0b19b774",
+          "sha256": "83d70d3b31f25604952b519a01b77be7aac2d63c1e2ef57226ec46188f863da1"
+        },
+        {
+          "name": "quiet_saturday.ogg",
+          "member": "Komiku - Poupi's incredible adventures ! - 57 Quiet Saturday.mp3",
+          "source_sha256": "a96d193eeeda710d98d471145e30e6ae96cf06aab2a245450e4329117aa4cc57",
+          "sha256": "2a3d651c74c519fed4c3c40026c306b6861b5cbd246af7288c153ebed5e69d7c"
+        },
+        {
+          "name": "universe_big_takedown.ogg",
+          "member": "Komiku - Poupi's incredible adventures ! - 58 Universe big takedown.mp3",
+          "source_sha256": "cfeb91f193d7bc0b2a1cf386a4979de6011cf757dc7a2330a2665cd49696d966",
+          "sha256": "53c6e1ebf500c748b71cb504e5735f64544c43df0c89f7485b79cdeefe9ce828"
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/its_time_for_adventure_vol1",
+      "page": "https://loyaltyfreakmusic.com/music/time-for-adventure-vol-1/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2020/09/Time-for-adventure-vol-1.zip",
+      "download_sha256": "e55b3b873dd876a3a5f39a0493c22928d024ee795d14aab5bba099c60ae3ac2c",
+      "license": "CC0 1.0",
+      "license_source": "Licence CC0.txt",
+      "license_quote": "This album is under Creative Commons 0 licence. You can use it in a commercial way, remix it how you want, without attribution.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "fouler_l_horizon.ogg",
+          "member": "Komiku_-_01_-_Fouler_lhorizon.mp3",
+          "source_sha256": "986c1111be44233ddddd5a61ca3ffaaacb203311f18afd9d5ec89e239e3d572b",
+          "sha256": "57f91d2819585e475e06fa142e141cfc1c026ec475f74c50e5cca7a1ea14fa34"
+        },
+        {
+          "name": "le_grand_village.ogg",
+          "member": "Komiku_-_02_-_Le_Grand_Village.mp3",
+          "source_sha256": "f8a64cc1209f9efbbe1a1f437c18d1eed0758ea8a3cf0e0dbc650c87f43b6ab9",
+          "sha256": "158f3061991df1aa40c0ba52601913d2e6bc82b6e534e1005d6bf30984f7df58"
+        },
+        {
+          "name": "champ_de_tournesol.ogg",
+          "member": "Komiku_-_03_-_Champ_de_tournesol.mp3",
+          "source_sha256": "1cd0a1029eadfa6d1bb0b200019e8c4ad761582b78176a2c7750afa5ed5c694e",
+          "sha256": "1c1ec8f1827ae914b5326aaa1701bfaa3bccaf6f717ce168442e20503e35621f"
+        },
+        {
+          "name": "la_ville_aux_ponts_suspendus.ogg",
+          "member": "Komiku_-_06_-_La_ville_aux_ponts_suspendus.mp3",
+          "source_sha256": "96225590ca58ea67cbbd2c9f79b0aae636a877646cc2dd8966b78731ab35839a",
+          "sha256": "aaf17a9b69c7c92cc0dbe24e7e26551e78d5ed074df5e3ec7513d7c2f6461fc8"
+        },
+        {
+          "name": "la_montagne.ogg",
+          "member": "Komiku_-_07_-_La_montagne.mp3",
+          "source_sha256": "a03d4aab6fe6db18db46fa8803bec5fd7751c55d08b470ebbaa344d5c42e84fd",
+          "sha256": "953dc74c5915e4cafa8264a807ab9ca94be18e98a45e8487cd037b26147c85ad"
+        },
+        {
+          "name": "un_desert.ogg",
+          "member": "Komiku_-_08_-_Un_dsert.mp3",
+          "source_sha256": "8ecc35896193990e1a2376bf94b106967994c068c6a0c61f2ab2c335920b1e20",
+          "sha256": "4c54ecc6890d45b723c8bd23c55c051395a8c21dbd71ea162df63d9f92c14a49"
+        },
+        {
+          "name": "de_l_herbe_sous_les_pieds.ogg",
+          "member": "Komiku_-_09_-_De_lherbe_sous_les_pieds.mp3",
+          "source_sha256": "135a989bf82566212546ea20739b0c9c2e7ae4065dc733bdf75ddbadb8c88b94",
+          "sha256": "33d85fbc7727ed26e5e5357a845daa9a8ad723f49215da58a5635066ff8ea491"
+        },
+        {
+          "name": "trop_la_win.ogg",
+          "member": "Komiku_-_11_-_Trop_la_win.mp3",
+          "source_sha256": "191d7db2146e6126562d4cea6fa1334a719c5a7f5bd02a3105eae6575aed34ac",
+          "sha256": "2023e7b53832ebc4e12d2f2bd7f9b123fbf3c713cea313abfc9bbdf6e9d2fb49"
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/its_time_for_adventure_vol2",
+      "page": "https://loyaltyfreakmusic.com/music/its-time-for-adventure-vol-2/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2020/09/Komiku-Its-time-for-adventure-vol-2.zip",
+      "download_sha256": "905006874849b7a74b1f5add7a8827a61b25bca15f128d933bee15422c028c03",
+      "license": "CC0 1.0",
+      "license_source": "Licence CC0.txt",
+      "license_quote": "This album is under Creative Commons 0 licence. You can use it in a commercial way, remix it how you want, without attribution.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "chill_out_theme.ogg",
+          "member": "Komiku - It's time for adventure vol 2 - 02 Chill Out Theme.mp3",
+          "source_sha256": "415063cd6804211aefbb6697460ea91e2d53b595f9c12fe72bd01c5820208971",
+          "sha256": "57dac82cb607df5a99fd0a894ef3578953c0bffcd176bcab1e47e3b2e1984dab"
+        },
+        {
+          "name": "battle_theme.ogg",
+          "member": "Komiku - It's time for adventure vol 2 - 03 Battle Theme.mp3",
+          "source_sha256": "f6b7ca969ba34c5557fe7512e8dab76b50564391f5829ff1f6fa0ca65b5e8c84",
+          "sha256": "5564f34a5fb1f52758e34b1757724e0f67fc94449b3d3248d55a0eb2adb86eac"
+        },
+        {
+          "name": "tension.ogg",
+          "member": "Komiku - It's time for adventure vol 2 - 12 Tension.mp3",
+          "source_sha256": "8b35ad4804bf5d1f2f52323e6dfd48633e6b7f38625fffd058a41e87bd6dbfa6",
+          "sha256": "d2b2dad9c929f9080e466d4a309ab5381d45b65c17343bd676a998fabb6f3d65"
+        },
+        {
+          "name": "fight_run_breath_deeply.ogg",
+          "member": "Komiku - It's time for adventure vol 2 - 13 Fight, run, breath deeply.mp3",
+          "source_sha256": "44039fa230e7200a9cfe93f1228f40bf238867840e654ff62e5792c668ae1f10",
+          "sha256": "8f2f7c470cbae807e2570929f65c54cbadd36cab8eb2edbb372ccd376a709f17"
+        },
+        {
+          "name": "victory.ogg",
+          "member": "Komiku - It's time for adventure vol 2 - 15 Victory.mp3",
+          "source_sha256": "87c44f7f8cdf8a18dd0809d58c655606535a5fb25efdeaf176fd58cfd5399214",
+          "sha256": "4f59047d4d69db26cf4afec78dc114ea2c321aba88634b58f8bf01e291ab4eec"
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/its_time_for_adventure_vol3",
+      "page": "https://loyaltyfreakmusic.com/music/its-time-for-adventure-vol-3/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2020/09/Komiku-Time-for-adventure-vol-3.zip",
+      "download_sha256": "2c96bbf972311f98579003879ed987574574f3ce6aafaea557a332a3b4af1bc7",
+      "license": "CC0 1.0",
+      "license_source": "Licence CC0.txt",
+      "license_quote": "This album is under Creative Commons 0 licence. You can use it in a commercial way, remix it how you want, without attribution.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "big_person_tiny_cities.ogg",
+          "member": "Komiku - It's time for adventure vol 3 - 03 Big person, tiny cities (world map's theme).mp3",
+          "source_sha256": "6e4aca01b8e8e9f484a321f7ec6d83e2d9ed79cd08a12d4f0ff824382d30cf32",
+          "sha256": "b96a78eb21f3b7dcf1b3eaffbeb00fe8a62d66590848090664f2cc66856e0e8a"
+        },
+        {
+          "name": "how_to_evade_a_place_with_no_wall.ogg",
+          "member": "Komiku - It's time for adventure vol 3 - 05 How to evade a place with no wall.mp3",
+          "source_sha256": "9e6e75e8bb8c942c1dbd73e33c0bc8626513851b7415579f9ff3e3af966c98ac",
+          "sha256": "217174826628283774e6431c1aeec42dcdd638e42f63ca9307c3ecc14f061d42"
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/its_time_for_adventure_vol4",
+      "page": "https://loyaltyfreakmusic.com/music/its-time-for-adventure-vol-4/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2020/09/Komiku-Its-time-for-adventure-vol-4.zip",
+      "download_sha256": "f3986b3f8c30a466f7f095604d7c9b027b0805c820defa41c8a168b636442702",
+      "license": "CC0 1.0",
+      "license_source": "Licence CC0.txt",
+      "license_quote": "This album is under Creative Commons 0 licence. You can use it in a commercial way, remix it how you want, without attribution.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "store_theme.ogg",
+          "member": "Komiku - It's time for adventure vol 4 - 04 I got 99 broadswords but this one isn't one (store's theme).mp3",
+          "source_sha256": "4848f93b1754c94e716e178e5084d2122ea94b35edd492b13470ca273fbc1800",
+          "sha256": "50c712edf34d06a8c6646876d2ff4f5fc1a2f5acc0b1be1e3795d7c031b0d0f3"
+        },
+        {
+          "name": "run_that_boss_was_a_bearing_wall.ogg",
+          "member": "Komiku - It's time for adventure vol 4 - 09 Run ! That boss was a bearing wall !.mp3",
+          "source_sha256": "27f55b74d1fbaebc6e47091272bf4e9ae87ecc068a98ec726585fd36601e6cea",
+          "sha256": "9f07951f4f0b4253dc1fbb99fe03629d46609cf96a0cc31188796ab1eca0def3"
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/its_time_for_adventure_vol5",
+      "page": "https://loyaltyfreakmusic.com/music/its-time-for-adventure-vol-5/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2020/09/Komiku-Its-time-for-adventure-vol-5.zip",
+      "download_sha256": "d6c86531b0da008f4ba90a645140fb8fafd2dae2d6431f8fb15a1c63b35cc6fc",
+      "license": "CC0 1.0",
+      "license_source": "Licence CC0.txt",
+      "license_quote": "This album is under Creative Commons 0 licence. You can use it in a commercial way, remix it how you want, without attribution.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "ancient_heavy_tech_donjon.ogg",
+          "member": "Komiku - It's time for adventure vol 5 - 01 Ancient Heavy Tech Donjon.mp3",
+          "source_sha256": "29683b4f10969d825768d1908ab5f0a7caa06a867ee1806197a2fab66eef56a0",
+          "sha256": "891b4784949b77431ff94cfcb9f9bf5d2561a45b414abdaeda2c1fe83384779a"
+        },
+        {
+          "name": "you_have_200_seconds_to_escape.ogg",
+          "member": "Komiku - It's time for adventure vol 5 - 03 You have 200 seconds to escape.mp3",
+          "source_sha256": "a7fca9040bbe092fcb7051358eb720761ccd14f04afa284290093516d6707b19",
+          "sha256": "a90488c5c47e24bbe29c8cac736a9f4246146878ec0312be37cd8e774d50ab72"
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/tale_on_the_late",
+      "page": "https://loyaltyfreakmusic.com/music/tale-on-the-late/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2020/09/Komiku-Tale-on-the-Late.zip",
+      "download_sha256": "091f010d8d2da8f00fcc4bea97cbc517d2e6036e8836be570aaae7e175a428cd",
+      "license": "CC0 1.0",
+      "license_source": "Licence CC0.txt",
+      "license_quote": "This album is under Creative Commons 0 licence. You can use it in a commercial way, remix it how you want, without attribution.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "village_2018.ogg",
+          "member": "Komiku - Tale on the Late - 05 Village, 2018.mp3",
+          "source_sha256": "f0250f304d6ab11fcc3658a6606d38d1425c586d124524b814597abf8d1954c9",
+          "sha256": "795a99a574d2ce32007787527fedd3ad2f5945324b47b5029342e6435ef1a2dc"
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/the_adventure_goes_on_vol1",
+      "page": "https://loyaltyfreakmusic.com/music/the-adventure-goes-on-vol-1/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2020/09/Komiku-The-adventure-goes-on-vol.1.zip",
+      "download_sha256": "530bcc7d70d4e0b6507743cc0493d5fb06837ce7004cc8dbeeef4776cd60cf46",
+      "license": "CC0 1.0",
+      "license_source": "Licence CC0.txt",
+      "license_quote": "This album is under Creative Commons 0 licence. You can use it in a commercial way, remix it how you want, without attribution.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "on_the_tracks_of_the_elders.ogg",
+          "member": "Komiku - The adventure goes on, vol.1 - 02 On the tracks of the elders.mp3",
+          "source_sha256": "942c0b18be4112f8e94c4d6c892aa970058872991bbc594b5de3f3a5e87b2adb",
+          "sha256": "cb11d09bd0d2e355806a87a11bb430753c1f764595af915646683f354fbaa520"
+        },
+        {
+          "name": "tonight_we_feast.ogg",
+          "member": "Komiku - The adventure goes on, vol.1 - 04 Tonight, we feast !.mp3",
+          "source_sha256": "280bf29363b3a015f2a4942a8710c2e6f4ba72b8ded4e5c84a53eabc90237e87",
+          "sha256": "b1f54893cc7e5e18dd699566420a83e72c884cf1c49614e06c62ec38bb3ad0d5"
+        },
+        {
+          "name": "fight_for_your_life.ogg",
+          "member": "Komiku - The adventure goes on, vol.1 - 09 Fight for your life.mp3",
+          "source_sha256": "44a89b9cdfe961451e90b160e29f61a3f4f5f9d53145b8c57398a4c539cafc88",
+          "sha256": "8887138643bfb881e3e55abae9e78cfcc52acc53f2703c1088bef58ed64c8e21"
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/incredible_kart_game",
+      "page": "https://loyaltyfreakmusic.com/music/incredible-kart-game/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2021/08/Komiku-Incredible-Kart-Game.zip",
+      "download_sha256": "0d87b99af90382125c492c6661d13b04103b54e6e0c445e710afe20de9207e17",
+      "license": "CC0 1.0",
+      "license_source": "page",
+      "license_quote": "CC0 1.0 Universal",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "visiting_the_city.ogg",
+          "member": "Komiku - Incredible Kart Game - 02 Visiting the city with your kart.mp3",
+          "source_sha256": "ce7f456a113012c3fda7fa244c2365c5f0860fb081f5ade6ac4ae57869cf28da",
+          "sha256": "32b6bd046b300bc267e172f12349ab6b888bba7c285660adef2aa981b167c40a"
+        },
+        {
+          "name": "metal_circuit.ogg",
+          "member": "Komiku - Incredible Kart Game - 08 Metal Circuit.mp3",
+          "source_sha256": "b47798ee5cd2a983a7e6a62ffc156dad0f818d5d43423fbe73644a3be883d238",
+          "sha256": "cfb6aecf9851e32f0b342d24d34c72f9ff4c340ccdf85f2528ac4337b639dc4d"
+        },
+        {
+          "name": "country_circuit.ogg",
+          "member": "Komiku - Incredible Kart Game - 09 Country Circuit.mp3",
+          "source_sha256": "991ba8232d7fbd9d07579c5b6ac55bc5de4d1e3621156e919656a73d64b1518b",
+          "sha256": "dbc8c85e1b5b45f704423c8f0e104ed3d64f7a9f293a661bc07b8614cf326e7d"
+        },
+        {
+          "name": "boss_fight_circuit.ogg",
+          "member": "Komiku - Incredible Kart Game - 12 Boss Fight Circuit.mp3",
+          "source_sha256": "9870791b8d067f2d6d1aed525e8c7f8e9ec38e1abf2aaa8308702f49f2c9bb83",
+          "sha256": "a717e286d7cdb46470ca23a8e7fbbf5aeb09a9d65b4889c8f8d02acbe10ccb01"
+        },
+        {
+          "name": "you_win.ogg",
+          "member": "Komiku - Incredible Kart Game - 13 You Win !! Impressive !!.mp3",
+          "source_sha256": "6ea138ad1a089cac60f4f4970052f5ca0da4c1732807a38c4ad386a6c13db527",
+          "sha256": "ddaf2918979d6ca0e2f1a99e5bbf20426ab7c91edd805c035d64bf9436180a01"
+        },
+        {
+          "name": "you_lose.ogg",
+          "member": "Komiku - Incredible Kart Game - 14 You lose... Thanks for participating !!.mp3",
+          "source_sha256": "9c8b54d871c64564c89804bcce292519c7be0cc714b83c90eeb7bd6b8a228f75",
+          "sha256": "fb32641c80e1fdc73094f220ec67be964edf6be2ba6d1c37c06c761035cc8a0f"
+        }
+      ]
+    },
+    {
+      "folder": "music/komiku/ultra_person_vol1",
+      "page": "https://loyaltyfreakmusic.com/music/ultra-person-vol1/",
+      "page_license_marker": "creativecommons.org/publicdomain/zero/1.0",
+      "download": "https://loyaltyfreakmusic.com/wp-content/uploads/2020/09/Komiku-ULTRA-PERSON-VOL1.zip",
+      "download_sha256": "259689fa80fe35f574e82c0d794c07db0f5c05cc2d89615288099c9db54f85a3",
+      "license": "CC0 1.0",
+      "license_source": "Licence CC0.txt",
+      "license_quote": "This album is under Creative Commons 0 licence. You can use it in a commercial way, remix it how you want, without attribution.",
+      "convert": {
+        "encoder": "python-soundfile",
+        "soundfile_version": "0.14.0",
+        "libsndfile_version": "1.2.2",
+        "format": "OGG",
+        "subtype": "VORBIS",
+        "compression_level": 0.6
+      },
+      "files": [
+        {
+          "name": "suburb.ogg",
+          "member": "Komiku - ULTRA PERSON VOL1 - 04 Suburb.mp3",
+          "source_sha256": "cd312249c057557c41bb15ece0f3671a2ab4cb60ace784de01797453a8426592",
+          "sha256": "9e6c6d82424d8c961055203b778f2739e893add67094cf4692d69dcb05676432"
+        },
+        {
+          "name": "coming_to_the_city.ogg",
+          "member": "Komiku - ULTRA PERSON VOL1 - 05 Level 2 - Coming to the city.mp3",
+          "source_sha256": "167c17ea24bca04447ee5aad46110855fcaeed77dde3d84992a75056990539e0",
+          "sha256": "8e5b8cd17e89f032fcf5c305d71d508a0546b84ae5f77040a030c18454eae383"
+        },
+        {
+          "name": "the_first_challenge.ogg",
+          "member": "Komiku - ULTRA PERSON VOL1 - 07 Boss 1 - The first challenge.mp3",
+          "source_sha256": "7dab5ed557de5a4a39a731282d1b77b31da5dc12a30302c6d9c61fb77e21c611",
+          "sha256": "5c35152472f0caf0bf6c9d484a0a2ee659448371c5e2f67b133d8bc53e647dcb"
+        }
+      ]
+    },
+    {
+      "folder": "sounds/beatscribe/fanfares",
+      "page": "https://github.com/Beatscribe/homebrew_vgm/tree/5a82f88b87bb442499685c494b7a96278121b4c7",
+      "page_license_marker": "Creative Commons Zero",
+      "download": "https://codeload.github.com/Beatscribe/homebrew_vgm/zip/5a82f88b87bb442499685c494b7a96278121b4c7",
+      "download_sha256": "17899ed5d3f18f4478cb01985e26206e7e2bd7f45bd5a79dd8bf8b671b237332",
+      "license": "CC0 1.0",
+      "license_source": "README.md",
+      "license_quote": "They are available under Creative Commons Zero for your use in any project you'd like.",
+      "files": [
+        {
+          "name": "boss_appears.ogg",
+          "member": "SNES/ogg/boss_appears.ogg",
+          "sha256": "ff19f3a9c55d7de2043dc27f7623c1e6efd133ae8497f21c8bc0df07389c488f"
+        },
+        {
+          "name": "charge.ogg",
+          "member": "SNES/ogg/charge.ogg",
+          "sha256": "b864f58e95bfa2ae12f6b99811f648f35a73bd7e74970dcb182a8e36c2bee926"
+        },
+        {
+          "name": "distant_flute.ogg",
+          "member": "SNES/ogg/distant_flute.ogg",
+          "sha256": "a7d624ac6062b3c011d10b2edfbe4955858087a3d8ecc29417780b6a296c4d54"
+        },
+        {
+          "name": "echoes.ogg",
+          "member": "SNES/ogg/echoes.ogg",
+          "sha256": "6be4d60a238bbcc08891200779a5ed74e1f62bc96805588e8c5cfd1fa4d996e8"
+        },
+        {
+          "name": "failure.ogg",
+          "member": "SNES/ogg/failure.ogg",
+          "sha256": "e1952654f088421e0dabef0699c9b71a900ee9cde01a3918134613c57263adf7"
+        },
+        {
+          "name": "game_over.ogg",
+          "member": "SNES/ogg/game_over.ogg",
+          "sha256": "3fcd812595ea8bc119b7504328ee57689c15a3c8041c9c04cc177be4bc53e827"
+        },
+        {
+          "name": "happy_ending.ogg",
+          "member": "SNES/ogg/happy_ending.ogg",
+          "sha256": "bca222fec0f5247cb89d950c08b0bba29e0b3906f30a546f7465a0ab1a2da1c9"
+        },
+        {
+          "name": "jump_scare.ogg",
+          "member": "SNES/ogg/jump_scare.ogg",
+          "sha256": "ad67f1cccbfed97102128342ecf2cd33d0cb5c43908ee2614eb3da7f4063225b"
+        },
+        {
+          "name": "level_start.ogg",
+          "member": "SNES/ogg/level_start.ogg",
+          "sha256": "c903c106a332bbc4029f2f913ffb4012c0d5d09b0254569c26e1d7e21481f375"
+        },
+        {
+          "name": "marching_fanfare.ogg",
+          "member": "SNES/ogg/marching_fanfare.ogg",
+          "sha256": "48d64fff2c30fb441803f9b090274014df84f7bdda721efd4238417005f4d7de"
+        },
+        {
+          "name": "military.ogg",
+          "member": "SNES/ogg/military.ogg",
+          "sha256": "97d02cf79214143857dad2caf9bd0ad91d8878dc6ba2176318d31b4437840821"
+        },
+        {
+          "name": "organ.ogg",
+          "member": "SNES/ogg/organ.ogg",
+          "sha256": "7bfaf1bdfb0b59d990b281872c0674ed0a9331fe386dff951d673bb07db391f8"
+        },
+        {
+          "name": "reveal.ogg",
+          "member": "SNES/ogg/reveal.ogg",
+          "sha256": "81926ce1ca17284bfb7c42398329c9ed23c6e9657c1af29bf73cb7ff5bbce735"
+        },
+        {
+          "name": "scary.ogg",
+          "member": "SNES/ogg/scary.ogg",
+          "sha256": "5286fb70afde471137c0f094fd1033e533ebb4fcd583a9cc858e18a032f62fcc"
+        },
+        {
+          "name": "startling_news.ogg",
+          "member": "SNES/ogg/startling_news.ogg",
+          "sha256": "82dfb0a7894321578bdb7079071e6db496b39a5677114e6adc9656b58e05fcfc"
+        },
+        {
+          "name": "time_running_out.ogg",
+          "member": "SNES/ogg/time_running_out.ogg",
+          "sha256": "d1db7e4e454028168d3b1a6b60a17006e2e6673898294eba35228c9ca9f84632"
+        },
+        {
+          "name": "treasure.ogg",
+          "member": "SNES/ogg/treasure.ogg",
+          "sha256": "f3d40ce6f2b03809719dbfee73c797368852108d6fdded83d2cb0ee9474801a0"
+        },
+        {
+          "name": "victory.ogg",
+          "member": "SNES/ogg/victory.ogg",
+          "sha256": "22b07c077d5077f0b7b1e08f52fb88f3c9dcac745e268403bc02b26cd98453d6"
+        }
+      ]
     }
   ]
 }

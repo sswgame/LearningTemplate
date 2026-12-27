@@ -20,9 +20,10 @@ struct PoolTestPage
 {
     using Owner = PoolTestOwner;
 
-    static constexpr uint32 kSlotShift = 2;
-    static constexpr uint32 kSlotCount = 1u << kSlotShift;
-    static constexpr uint32 kSlotMask  = kSlotCount - 1u;
+    static constexpr MemoryTag kMemoryTag = MemoryTag::Scene;
+    static constexpr uint32    kSlotShift = 2;
+    static constexpr uint32    kSlotCount = 1u << kSlotShift;
+    static constexpr uint32    kSlotMask  = kSlotCount - 1u;
 
     PoolTestOwner* _arrOwner[kSlotCount]{};
 
@@ -81,6 +82,28 @@ SW_TEST_CASE( ComponentDataPoolTest, HandsOutTheLowestFreeSlot )
     SW_EXPECT_EQUAL( 6u, pool.allocateSlot( &owner, pPage ) );
     SW_EXPECT_EQUAL( 9u, pool.allocateSlot( &owner, pPage ) );
     SW_EXPECT_EQUAL( 10u, pool.allocateSlot( &owner, pPage ) );
+}
+
+/**
+ * @brief [ComponentDataPoolTest] 새 페이지는 칸을 받은 쪽의 태그가 아니라 페이지의 `kMemoryTag` 로 잡힌다(페이지는 여러 컴포넌트가 함께 쓴다)
+ * @details 변이: 저장소가 태그 구간을 열지 않으면 페이지가 부른 쪽(Game) 줄에 잡혀 두 단언이 모두 진다.
+ */
+SW_TEST_CASE( ComponentDataPoolTest, PagesUseThePageTagNotTheCallerTag )
+{
+    PoolTestPool  pool;
+    PoolTestOwner owner{ 1 };
+    PoolTestPage* pPage = nullptr;
+
+    const ScopedMemoryTag callerScope{ MemoryTag::Game };
+    const int64           pageBytes = Memory::getThreadLiveBytes( PoolTestPage::kMemoryTag );
+    const int64           gameBytes = Memory::getThreadLiveBytes( MemoryTag::Game );
+    const uint32          slot      = pool.allocateSlot( &owner, pPage ); // 첫 칸이 첫 페이지를 잡는다
+    if constexpr ( kMemoryTagScopesEnabled )
+    {
+        SW_EXPECT_TRUE( Memory::getThreadLiveBytes( PoolTestPage::kMemoryTag ) - pageBytes >= static_cast<int64>( sizeof( PoolTestPage ) ) );
+        SW_EXPECT_EQUAL( gameBytes, Memory::getThreadLiveBytes( MemoryTag::Game ) );
+    }
+    pool.freeSlot( slot );
 }
 
 SW_TEST_FILE_END()

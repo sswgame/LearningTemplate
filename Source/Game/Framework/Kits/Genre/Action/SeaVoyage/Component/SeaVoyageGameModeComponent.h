@@ -83,7 +83,7 @@ namespace sw
         // ---- 읽기 ----
         bool                       isAcceptingInput() const override { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
         bool                       hasVoyage() const { return _bReady == SW_TRUE; }
-        const SeaVoyageSimulation& getSimulation() const { return _sim; }
+        const SeaVoyageSimulation& getSimulation() const { return _simulation; }
         /** @brief 배 @p ship 의 지금 기준 틀입니다. 배 오브젝트가 없으면 비어 있습니다. */
         optional<SeaShipFrame> findShipFrame( const GameObjectManager& manager, int32 ship ) const;
 
@@ -158,7 +158,7 @@ namespace sw
         void writeFlood( GameObjectManager& manager ) const;
         /** @brief 승패가 났으면 판을 끝냅니다. */
         void finishIfDecided();
-        /** @brief 받은 상태(`_sim`)의 배 · 사람 자세를 표본으로 넣습니다. */
+        /** @brief 받은 상태(`_simulation`)의 배 · 사람 자세를 표본으로 넣습니다. */
         void observeHostPoses();
         /** @brief 칸 @p slot 의 이은 갑판 자리 · 방향을 @p fighter 에 얹습니다. 표본이 없으면 그대로입니다. */
         SeaFighter makeShownFighter( size_t slot, const SeaFighter& fighter ) const;
@@ -177,7 +177,7 @@ namespace sw
 
         BoundAssetRef<SeaVoyageCatalog> _pCatalog;
         PROPERTY( RuntimeState )
-        SeaVoyageSimulation _sim{}; ///< 판 상태. 카탈로그에서 묶은 것은 싣지 않아 읽은 뒤 `acceptReadState` 로 맞춘다(`serializeGameState`)
+        SeaVoyageSimulation _simulation{}; ///< 판 상태. 카탈로그에서 묶은 것은 싣지 않아 읽은 뒤 `acceptReadState` 로 맞춘다(`serializeGameState`)
         PROPERTY( Transient )
         NetPoseTrack _hostTrack{}; ///< 클라이언트: 호스트가 보낸 배 · 사람 자세
         PROPERTY( Transient )

@@ -159,9 +159,9 @@ namespace sw
 
     bool RESPConnection::pollParsedValues()
     {
-        RESPValue value;
         for ( ;; )
         {
+            RESPValue               value; // 걸음마다 새 값이다 — 앞 걸음이 옮겨 간 값을 다시 읽지 않는다
             const StreamParseResult result = _parser.next( value );
             if ( result == StreamParseResult::NeedMore )
                 return true;

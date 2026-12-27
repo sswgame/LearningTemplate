@@ -3,9 +3,9 @@
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
+
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionGrapplingHook.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
@@ -384,15 +384,14 @@ namespace sw
         const bool bUpgrades = bMasks == false && _phase != ActionRoguePhase::Path;
         for ( const hashed_string& choice : _listChoice )
         {
-            StringBuilder<constant::buffer::kMax128> builder;
-            const ActionMaskDef* const               pMask = bMasks ? def.findMask( choice ) : nullptr;
+            // 이름은 원문이 키다(`*.actionplatformer.xml` · `*.runupgrades.xml` 수집 규칙). 버리기 · 값 · 저주 문구는 메시지라 그릴 때 지금 언어로 풀린다.
+            const ActionMaskDef* const pMask = bMasks ? def.findMask( choice ) : nullptr;
             if ( pMask != nullptr )
             {
                 if ( _phase == ActionRoguePhase::Discard )
-                    builder.appendFormat( "Drop %#", pMask->_name.c_str() );
+                    outListText.push_back( SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceDrop" ).addKey( "name", pMask->_name ).str() );
                 else
-                    builder.appendFormat( "%#", pMask->_name.c_str() );
-                outListText.push_back( string( builder.view() ) );
+                    outListText.push_back( pMask->_name );
                 continue;
             }
             const RunUpgradeDef* pDef = bUpgrades ? upgrades.find( choice ) : nullptr;
@@ -402,12 +401,11 @@ namespace sw
                 continue;
             }
             if ( pDef->_kind == RunUpgradeKind::Permanent )
-                builder.appendFormat( "%# (%# gold)", pDef->_name.c_str(), pDef->_price );
+                outListText.push_back( SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoicePrice" ).addKey( "name", pDef->_name ).addInteger( "price", pDef->_price ).str() );
             else if ( pDef->_curseRooms > 0 )
-                builder.appendFormat( "%# (cursed for %# rooms)", pDef->_name.c_str(), pDef->_curseRooms );
+                outListText.push_back( SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceCursed" ).addKey( "name", pDef->_name ).addInteger( "rooms", pDef->_curseRooms ).str() );
             else
-                builder.appendFormat( "%#", pDef->_name.c_str() );
-            outListText.push_back( string( builder.view() ) );
+                outListText.push_back( pDef->_name );
         }
     }
 

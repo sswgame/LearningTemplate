@@ -71,7 +71,7 @@ namespace
 SW_TEST_CASE( AssetLoadTableTest, SharesWhileHeld )
 {
     resetFakeLoader();
-    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeAsset>> table;
+    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeAsset>> table{ sw::MemoryTag::Asset };
     sw::shared_ptr<const FakeAsset>                          first;
     SW_REQUIRE_TRUE( table.loadAndIntern( "game/x/a.skeleton.xml", &loadFake, first ) );
     SW_EXPECT_TRUE( table.findLive( "game/x/a.skeleton.xml" ).get() == first.get() );
@@ -92,7 +92,7 @@ SW_TEST_CASE( AssetLoadTableTest, SharesWhileHeld )
  */
 SW_TEST_CASE( AssetLoadTableTest, LoadedBytesCountOwnContainersOnce )
 {
-    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeListAsset>> table;
+    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeListAsset>> table{ sw::MemoryTag::Asset };
     s_pListTable = &table;
     sw::shared_ptr<const FakeListAsset> parent;
     SW_REQUIRE_TRUE( table.loadAndIntern( "game/x/parent.skeleton.xml", &loadFakeParent, parent ) );
@@ -114,7 +114,7 @@ SW_TEST_CASE( AssetLoadTableTest, LoadedBytesCountOwnContainersOnce )
 SW_TEST_CASE( AssetLoadTableTest, ReloadLeavesSnapshotAndRefFollows )
 {
     resetFakeLoader();
-    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeAsset>> table;
+    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeAsset>> table{ sw::MemoryTag::Asset };
     sw::shared_ptr<const FakeAsset>                          held;
     SW_REQUIRE_TRUE( table.loadAndIntern( "game/x/b.clip", &loadFake, held ) );
     const sw::SharedAssetRef<FakeAsset> ref{ held, table.findVersion( held.get() ) };
@@ -148,7 +148,7 @@ SW_TEST_CASE( AssetLoadTableTest, ReloadLeavesSnapshotAndRefFollows )
 SW_TEST_CASE( AssetLoadTableTest, ReloadsCollapseToOneVersion )
 {
     resetFakeLoader();
-    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeAsset>> table;
+    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeAsset>> table{ sw::MemoryTag::Asset };
     sw::shared_ptr<const FakeAsset>                          first;
     SW_REQUIRE_TRUE( table.loadAndIntern( "game/x/d.clip", &loadFake, first ) );
     const sw::SharedAssetRef<FakeAsset> ref{ first, table.findVersion( first.get() ) };
@@ -178,7 +178,7 @@ SW_TEST_CASE( AssetLoadTableTest, ReloadsCollapseToOneVersion )
 SW_TEST_CASE( AssetLoadTableTest, RefReleaseAndBorrow )
 {
     resetFakeLoader();
-    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeAsset>> table;
+    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeAsset>> table{ sw::MemoryTag::Asset };
     sw::shared_ptr<const FakeAsset>                          first;
     SW_REQUIRE_TRUE( table.loadAndIntern( "game/x/e.clip", &loadFake, first ) );
     sw::SharedAssetRef<FakeAsset> ref{ first, table.findVersion( first.get() ) };
@@ -203,7 +203,7 @@ SW_TEST_CASE( AssetLoadTableTest, RefReleaseAndBorrow )
 SW_TEST_CASE( AssetLoadTableTest, ReloadWhileWorkerReads )
 {
     resetFakeLoader();
-    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeAsset>> table;
+    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeAsset>> table{ sw::MemoryTag::Asset };
     sw::shared_ptr<const FakeAsset>                          held;
     SW_REQUIRE_TRUE( table.loadAndIntern( "game/x/c.clip", &loadFake, held ) );
     const sw::SharedAssetRef<FakeAsset> ref{ held, table.findVersion( held.get() ) };
@@ -291,7 +291,7 @@ namespace
  */
 SW_TEST_CASE( AssetLoadTableTest, LingeringTableReleasesIdleValuesAfterGrace )
 {
-    sw::AssetLoadTable<LingeringFakePolicy> table;
+    sw::AssetLoadTable<LingeringFakePolicy> table{ sw::MemoryTag::Asset };
     sw::shared_ptr<FakeAsset>               held = table.finishLoad( "game/x/m.mesh", sw::make_shared<FakeAsset>(), 0, table.getGeneration() );
     const FakeAsset* const                  pFirst = held.get();
     held.reset();
@@ -318,7 +318,7 @@ SW_TEST_CASE( AssetLoadTableTest, LingeringTableReleasesIdleValuesAfterGrace )
  */
 SW_TEST_CASE( AssetLoadTableTest, LingeringTableDoesNotHoldDroppedValues )
 {
-    sw::AssetLoadTable<LingeringFakePolicy> table;
+    sw::AssetLoadTable<LingeringFakePolicy> table{ sw::MemoryTag::Asset };
     const sw::CacheStatsHandle              stats{};
 
     // 읽는 중인 로드: 요청 → 무효화 → 결과 넣기
@@ -344,7 +344,7 @@ SW_TEST_CASE( AssetLoadTableTest, LingeringTableDoesNotHoldDroppedValues )
 SW_TEST_CASE( AssetLoadTableTest, StrongTableHoldsUntilErasedAndDropsStaleLoads )
 {
     resetFakeLoader();
-    sw::AssetLoadTable<StrongFakePolicy> table;
+    sw::AssetLoadTable<StrongFakePolicy> table{ sw::MemoryTag::Asset };
     sw::shared_ptr<const FakeAsset>      held;
     SW_REQUIRE_TRUE( table.loadAndIntern( "game/x/p.prefab", &loadFake, held ) );
     const FakeAsset* const pFirst = held.get();
@@ -442,7 +442,7 @@ namespace
  */
 SW_TEST_CASE( AssetLoadTableTest, RequestJoinsLoadingAndAsksPolicyForLive )
 {
-    FakeLoadTable table;
+    FakeLoadTable table{ sw::MemoryTag::Asset };
     s_pFakeLoadTable       = &table;
     s_fakeLoadCount        = 0;
     s_bRequestWhileLoading = true;

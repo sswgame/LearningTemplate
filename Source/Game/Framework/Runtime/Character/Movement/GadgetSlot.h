@@ -18,7 +18,7 @@ namespace sw
     {
         None = 0,
         Jet,
-        ExtendArm
+        ExtendArm,
     };
 
     /** @brief 장치 조절 값입니다. */

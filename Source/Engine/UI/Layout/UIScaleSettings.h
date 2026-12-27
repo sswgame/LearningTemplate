@@ -22,11 +22,11 @@ namespace sw
     ENUM()
     enum class UIScaleRule : uint8
     {
-        ShortestSide,      ///< 짧은 변 / 기준 짧은 변입니다(가로와 세로 화면 모두 같은 크기이며 기본값입니다).
-        Width,             ///< 너비 / 기준 너비입니다.
-        Height,            ///< 높이 / 기준 높이입니다.
-        Fixed,             ///< 항상 1 입니다(픽셀 그대로).
-        MatchWidthOrHeight ///< 너비 배율과 높이 배율을 `_matchWidthOrHeight` 로 섞습니다(0 이면 너비, 1 이면 높이, 그 사이는 로그 공간 보간).
+        ShortestSide,       ///< 짧은 변 / 기준 짧은 변입니다(가로와 세로 화면 모두 같은 크기이며 기본값입니다).
+        Width,              ///< 너비 / 기준 너비입니다.
+        Height,             ///< 높이 / 기준 높이입니다.
+        Fixed,              ///< 항상 1 입니다(픽셀 그대로).
+        MatchWidthOrHeight, ///< 너비 배율과 높이 배율을 `_matchWidthOrHeight` 로 섞습니다(0 이면 너비, 1 이면 높이, 그 사이는 로그 공간 보간).
     };
 
     /**

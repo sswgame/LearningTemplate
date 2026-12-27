@@ -49,6 +49,19 @@ SW_TEST_CASE( RHIFormatInfoTest, ColorSpacePairsRoundTrip )
     }
 }
 
+/**
+ * @brief [RHIFormatInfoTest] 형식의 번호는 그대로입니다(`RHIFormat` 은 기존 번호를 바꾸지 않는다).
+ * @details 변이: 형식 목록(`SW_RHI_FORMAT_LIST`)의 가운데에 줄을 끼우면 그 뒤 형식의 번호가 하나씩 밀린다.
+ */
+SW_TEST_CASE( RHIFormatInfoTest, ListKeepsTheFormatNumbers )
+{
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( RHIFormat::R8G8B8A8_UNORM ) );
+    SW_EXPECT_EQUAL( 7u, static_cast<uint32>( RHIFormat::Unknown ) );
+    SW_EXPECT_EQUAL( 16u, static_cast<uint32>( RHIFormat::R16G16_SNORM ) );
+    SW_EXPECT_EQUAL( 23u, static_cast<uint32>( RHIFormat::R10G10B10A2_UNORM ) );
+    SW_EXPECT_EQUAL( 31u, static_cast<uint32>( RHIFormat::ETC2_RGBA8_UNORM_SRGB ) );
+}
+
 namespace
 {
     /** @brief sRGB 검사를 보는 작은 백엔드 표의 줄입니다. */

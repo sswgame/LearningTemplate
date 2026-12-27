@@ -90,7 +90,7 @@ namespace sw
         ItemNotOwned,      ///< 이 계정이 가진 장비 개체가 아니다. 없는 id 와 남의 것을 가르지 않는다
         ActionNotAllowed,  ///< 그 장비에 할 수 없는 일이다(마지막 강화 단계 · 조건이 안 맞는 진화 · 되돌릴 형태 없음 · 닳지 않는 장비 · 이미 온전함)
         ItemUsed,          ///< 환불할 장비를 이미 썼거나(강화 · 마모 · 진화 · 양도) 지금 가방에 없다
-        Count
+        Count,
     };
 
     /**
@@ -261,7 +261,7 @@ namespace sw
         Devolve,     ///< 앞 형태로 되돌리기. 재료는 돌려주지 않는다
         Wear,        ///< `_wear` 만큼 닳았다는 보고. 내구도를 줄이기만 한다
         Repair,      ///< 값을 치르고 내구도를 끝까지 채운다
-        Count
+        Count,
     };
 
     /** @brief 작업장 요청입니다. 클라이언트는 개체와 할 일만 고르고 결과 상태 · 값 · 확률은 서버가 정합니다. */
@@ -467,7 +467,7 @@ namespace sw
         Receipt = 0, ///< `rcpt.`. 영수증 지급
         Refund,      ///< `refund.`. 스토어 환불 회수
         Withdraw,    ///< `withdraw.`. 청약철회
-        Count
+        Count,
     };
 
     /**

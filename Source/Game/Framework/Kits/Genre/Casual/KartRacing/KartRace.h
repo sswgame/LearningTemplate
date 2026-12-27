@@ -306,7 +306,7 @@ namespace sw
         MiniTurbo,    ///< 드리프트를 풀어 부스트했다. `_value` 는 단계이다
         Landed,       ///< 뛰었다가 땅에 닿았다
         RaceEnded,
-        Count
+        Count,
     };
 
     /** @brief 경기에서 일어난 일을 알리는 이벤트입니다. */

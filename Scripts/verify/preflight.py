@@ -11,11 +11,13 @@
 - 하위 명령 `shipping-check [--skip-build]`: 배포 구성 기동 · 종료 확인(`shipping_check.py`) 하나만 돈다. build 단계가 자식으로 이것을 부른다.
 - 하위 명령 `tidy --sha <sha>`: 바뀐 파일 clang-tidy 하나만 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록(tidy)에만 남긴다. 묶음 검증이 push 를 막는 단계를 끝낸 뒤 떼어 띄우고 기다리지 않는다.
   다음 실행이 시작에서 그 끝 줄을 찍는다(판정 · 끝 줄에 넣지 않는다). 떼어 띄우는 단계(`BackgroundStage`)마다 이 꼴의 하위 명령이 단계 표에서 생긴다.
+- 하위 명령 `periodic --sha <sha>`: 주기 검증(시나리오 전부 × 모든 백엔드 · 결정성 전부 · 부하 전부). 묶음 검증이 Linux 까지 끝낸 뒤 떼어 띄우고 기다리지 않는다. 결과 줄은 PERIODIC_RESULT= 이고
+  다음 실행이 시작에서 그 줄과 진 줄을 찍는다. App 을 띄우는 단계라 다음 묶음 검증 · merge-branch 가 시작하면 물러난다(build/Verify/periodic.lock.stop, 결과 INTERRUPTED). 통과한 항목은 남아 다시 띄운 실행이 잇는다.
 - 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED(뒤 단계를 시작하지 않는다), WINDOWS_OK 뒤에는 LINUX_FAILED 다.
 - load 는 gpu-release 뒤 묶음마다 돌고 push 를 막는다. 부하 시나리오의 profile.report.json 을 `load-budget check` 가 Scripts/verify/LoadBudgets.json 과 견준다(규모마다의 예산 · 증가율 · 메모리 기울기).
-  첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 들지 않는 시나리오는 다음 묶음으로 미루고 끝 줄에 `load 미룬 항목 N` 을 찍는다(`load_scope.py`). --full 이면 미루지 않는다.
-- changed 는 새 시나리오만 네 백엔드에서 돌고, 바뀐 · 옮긴 시나리오는 체인의 백엔드 나누기대로 돈다(`changed_tests.py`). --full 이면 모두 네 백엔드다.
-- gpu-release 는 바뀐 것만 돈다(`gpu_scope.py`). --full 이면 Release ctest 전부다.
+  첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 들지 않는 시나리오는 다음 묶음으로 미루고 끝 줄에 `load 미룬 항목 N` 을 찍는다(`stage_scope.py`). --full 이면 미루지 않는다.
+- changed 는 새 · 바뀐 · 옮긴 시나리오를 체인의 백엔드 나누기대로 돈다(`changed_tests.py` — 판정이 백엔드에 달린 시나리오는 나누기에서도 모든 백엔드다). 나머지 백엔드는 주기 검증이 돈다. --full 이면 모두 네 백엔드다.
+- gpu-release 는 바뀐 것만 돈다(`stage_scope.py`). --full 이면 Release ctest 전부다.
 - --from 은 앞 단계를 건너뛴다. 앞 단계가 통과한 뒤 바뀐 것이 그 단계에 영향을 주지 않을 때만 쓴다(실패한 단계부터 다시 돌린다 — linux 는 Windows 가 이미 통과했고 그 뒤 고친 것이
   Linux 쪽 스크립트 · 환경뿐일 때). 끝 줄에 어디서 시작했는지 적는다. build 를 건너뛰어도 뒤 단계가 쓸 프리셋은 증분 빌드하고
   그 빌드 기록(`build.<프리셋>`)을 이 커밋으로 옮긴다.
@@ -45,11 +47,12 @@ from pathlib import Path
 from typing import IO
 
 from common.script_command import Command, ScriptContext
-from common.run_process import ExitCode
+from common.run_process import ExitCode, wait_until
 from common.git import list_tree_changes, read_head_commit
 from common.host_platform import is_windows_host
-from verify.history_store import make_ctest_exclude, read_quarantine
-from verify.preflight_run import BackgroundStage, PreflightRun, list_start_names
+from common.key_tables import read_script_time_limit
+from verify.verify_record import make_ctest_exclude, read_quarantine
+from verify.preflight_run import STOP_POLL_SECONDS, BackgroundStage, PreflightRun, list_start_names
 from verify.stage_context import SHOW_WINDOWS_VARIABLE, PreflightParams, StageContext, make_windows_failure
 from verify.preflight_stages import MAX_TREE_LINES, RELEASE, SERVER, list_stages
 from verify.verify_record import VERIFY_FOLDER, VerifyFailure, reset_failures
@@ -79,15 +82,42 @@ def _list_background_stages() -> list[BackgroundStage]:
     return [stage for stage in list_stages() if isinstance(stage, BackgroundStage)]
 
 
-def _report_last_background(shell: StageContext) -> None:
-    """앞 실행이 떼어 띄운 단계의 결과를 찍기만 한다 — 판정 · 끝 줄 · build/Verify/ok 에 넣지 않는다."""
+def _is_unlocked(path: Path) -> bool:
+    """잠금 파일을 쥔 프로세스가 없나(잡아 보고 곧바로 놓는다)."""
+    lock = hold_verify_lock(path)
+    if lock is False:
+        return False
+    lock.close()
+    return True
+
+
+def stop_interruptible_stages(root: Path) -> list[str]:
+    """
+    App 을 띄우는 떼어 낸 단계(`BackgroundStage.stop_time_limit` — 주기 검증)가 돌고 있으면 물러나게 하고 그 잠금이 풀릴 때까지 기다린다. 시한 안에 못 물러난 단계 이름을 돌려준다.
+    Release 를 짓거나 그 App 을 띄우기 전에 부른다(묶음 검증 · merge-branch). 그 단계가 `Bin/` 의 실행 파일을 쥐고 있으면 링크가 막히고, GPU 를 다투면 시간 판정이 흔들린다.
+    표지는 돌고 있지 않아도 만들고 지우지 않는다. 방금 떠서 아직 잠금을 못 잡은 프로세스도 보고 물러나며, 다음에 그 단계를 띄우는 실행이 지운다(`BackgroundStage.stop_request`).
+    """
+    list_stuck: list[str] = []
     for stage in _list_background_stages():
-        lock = hold_verify_lock(shell.root / stage.lock)
-        if lock is False:
+        if stage.stop_time_limit is None:
+            continue
+        request = root / stage.stop_request
+        request.parent.mkdir(parents=True, exist_ok=True)
+        request.touch()
+        if not wait_until(lambda: _is_unlocked(root / stage.lock), read_script_time_limit(stage.stop_time_limit), poll_seconds=STOP_POLL_SECONDS):
+            list_stuck.append(stage.name)
+    return list_stuck
+
+
+def _report_last_background(shell: StageContext) -> None:
+    """앞 실행이 떼어 띄운 단계의 결과와 진 줄을 찍기만 한다 — 판정 · 끝 줄 · build/Verify/ok 에 넣지 않는다."""
+    for stage in _list_background_stages():
+        if not _is_unlocked(shell.root / stage.lock):
             shell.write_line(f"[{stage.name}] 앞 실행의 것이 아직 돈다({stage.lock}) - 기다리지 않는다. 이번 것은 잠금을 못 잡고 물러난다")
             continue
-        lock.close()
         shell.write_line(f"[{stage.name}] 지난 결과: {stage.read_last_result(shell.root) or f'없음({stage.log})'}")
+        for line in stage.list_failed_lines(shell.root):
+            shell.write_line(f"[{stage.name}] {line}")
 
 
 class PreflightCommand(Command):
@@ -133,7 +163,9 @@ class PreflightCommand(Command):
             if lock is False:
                 print(f"앞 {stage.name} 이 아직 돈다({stage.lock}) - 물러난다")
                 return ExitCode.USAGE_ERROR
-            return stage.run_detached(StageContext(root, args.sha, PreflightParams(stage.last_start, 1), ""))
+            # 떼어 낸 단계가 ctest 를 돌면(주기 검증의 부하) 묶음 검증과 같은 슬롯 수 · 격리 표를 쓴다. 표의 문제(지난 만료)는 다음 묶음 검증이 시작에서 알린다.
+            options = PreflightParams(stage.last_start, int(read_verify_number("_ctestJobs", root)))
+            return stage.run_detached(StageContext(root, args.sha, options, make_ctest_exclude(read_quarantine(root, datetime.date.today())[0])))
         try:
             ctest_jobs = int(read_verify_number("_ctestJobs", root))
             for preset in (RELEASE, SERVER):   # 메모리 추정치가 빠졌으면 갈래 안이 아니라 시작에서 멈춘다
@@ -163,6 +195,10 @@ class PreflightCommand(Command):
             print("[dry] 작업 트리가 깨끗하지 않다 — 실제 실행은 여기서 멈춘다", flush=True)
         if not args.dry_run:
             install_pre_commit_hook(root)
+            list_stuck = stop_interruptible_stages(root)
+            if list_stuck:
+                print(f"앞 실행이 떼어 띄운 {' · '.join(list_stuck)} 이 물러나지 않는다 — 그 프로세스를 확인한 뒤 돌린다(build/Verify/*.lock)")
+                return ExitCode.USAGE_ERROR
 
         shell = StageContext(root, sha, PreflightParams(args.start, ctest_jobs, args.dry_run, args.no_linux, args.record, args.full), "")
         _report_last_background(shell)

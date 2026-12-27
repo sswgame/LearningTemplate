@@ -4,7 +4,9 @@
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogCapture.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
@@ -21,6 +23,38 @@ SW_TEST_CASE( AutomationLogCaptureTest, LogCountWatchFollowsRenderedFrames )
     const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( "Log.Count" );
     SW_REQUIRE_NOT_NULL( pRegistration );
     SW_EXPECT_TRUE( pRegistration->_source == AutomationReadSource::Render );
+}
+
+// `Log.SimulationCount` 는 `Log.Count` 와 같은 줄을 세되 Simulation 으로 등록돼, 게임 스레드가 남기는 줄의 대기가 그리지 않고 배속을 받는다.
+SW_TEST_CASE( AutomationLogCaptureTest, SimulationLogCountReadsTheSameLinesWithoutDrawing )
+{
+    const AutomationWatchRegistration* pDrawn   = AutomationWatchRegistry::find( "Log.Count" );
+    const AutomationWatchRegistration* pStepped = AutomationWatchRegistry::find( "Log.SimulationCount" );
+    SW_REQUIRE_NOT_NULL( pDrawn );
+    SW_REQUIRE_NOT_NULL( pStepped );
+    SW_EXPECT_TRUE( pStepped->_source == AutomationReadSource::Simulation );
+    SW_EXPECT_FALSE( pStepped->_bWallClock ); // 게임 초 시한을 받는다
+    SW_EXPECT_TRUE( pStepped->_bNeedsKey );
+
+    AutomationLogCapture capture;
+    capture.start();
+    SW_LOG_INFO_ID( "Test.AutomationSimulationCount", "first" );
+    SW_LOG_INFO_ID( "Test.AutomationSimulationCount", "second" );
+    SW_LOG_INFO_ID( "Test.AutomationSimulationOther", "other id" );
+    capture.stop();
+
+    AutomationWatchQuery query = AutomationWatchQuery::make( nullptr, string_view{}, "Test.AutomationSimulationCount" );
+    query._pLogCounter         = &capture;
+    AutomationWatchValue drawn{};
+    AutomationWatchValue stepped{};
+    SW_EXPECT_TRUE( pDrawn->_pQueryFunction( query, drawn ) );
+    SW_EXPECT_TRUE( pStepped->_pQueryFunction( query, stepped ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( stepped._number ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( drawn._number ), static_cast<uint32>( stepped._number ) );
+
+    // 수집기가 없는 문맥(녹화기)에서는 `Log.Count` 처럼 값이 없다.
+    query._pLogCounter = nullptr;
+    SW_EXPECT_FALSE( pStepped->_pQueryFunction( query, stepped ) );
 }
 
 // 그리지 않는 프레임만으로 시한에 닿은 `<WaitUntil>` 은 한 프레임을 그려 다시 읽는다. 그린 뒤에야 바뀐 값은 등록 오류, 그대로인 값은 시한 실패다.

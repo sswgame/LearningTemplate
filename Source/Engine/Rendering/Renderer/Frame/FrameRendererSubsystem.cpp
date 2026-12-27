@@ -223,6 +223,7 @@ namespace sw
 
     void FrameRendererSubsystem::applyPipelineChange( const string& change, const RenderPipelineRequest& pipeline )
     {
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 렌더 스레드가 없으면 바꾸기를 청한 쪽이 바로 부른다
         // 화면 밖 렌더러는 옛 파이프라인으로 지었고 PSO 캐시를 함께 쓴다 — 내리고 다음 그리기가 새 파이프라인으로 다시 짓는다.
         _offscreenRenderers->shutdown();
         if ( _frameRenderer->selectPipeline( pipeline ) == false )

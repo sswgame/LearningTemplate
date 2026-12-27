@@ -97,7 +97,7 @@ namespace sw
     enum class OnlineServerTopology : uint8
     {
         SingleServer = 0,
-        MultiServer
+        MultiServer,
     };
 
     /** @brief 온라인 서비스 설정 전체입니다(파일 하나). */

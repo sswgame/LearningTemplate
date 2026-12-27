@@ -27,10 +27,10 @@ namespace sw
              */
             static constexpr float32 kMinHalfExtent = 0.0005f;
             /** @brief 이보다 덜 움직였으면 연속 판정의 쓸기를 하지 않습니다(제자리 겹침은 센서가 측정한다). */
-            static constexpr float32 kMinSweepDistance = 1.0e-4f;
+            static constexpr float32 kMinSweepDistance = MathUtil::kLooseEpsilon;
 
             /** @brief 축 방향이 이보다 짧으면(배율 0) 그 축은 월드 축으로 둔다. */
-            static constexpr float32 kMinAxisLength = 1.0e-6f;
+            static constexpr float32 kMinAxisLength = MathUtil::kEpsilon;
 
             static PhysicsShapeDesc2D makeBox( const float2& halfExtents )
             {

@@ -82,6 +82,22 @@ namespace sw
                 AdjustWindowRectExForDpi( &frameRect, WS_OVERLAPPEDWINDOW, FALSE, 0, dpi );
                 return frameRect;
             }
+
+            /**
+             * @brief 전경 창(사용자가 지금 쓰는 창)이 이 프로세스의 것이면 true 입니다. 창 하나가 아니라 프로세스로 견준다 — 에디터의 떠 있는 ImGui 창 · 파일 대화 상자가 전경이어도 앱은 전경이다
+             *        (언리얼 `FWindowsPlatformApplicationMisc::IsThisApplicationForeground` 와 같은 질의).
+             * @details 활성 창은 스레드 메시지 큐마다 하나씩 있고(`GetActiveWindow`) 전경 창은 시스템에 하나다. `ShowWindow( SW_SHOWNORMAL )` 은 창을 활성화하지만 `SetForegroundWindow` 는 전경 권한이 없으면
+             *          작업 표시줄만 깜박이고 거절된다 — 그 창은 제 큐에서만 활성이고 `WM_ACTIVATEAPP( FALSE )` 도 받지 않는다. 전경이 넘어가는 사이에는 전경 창이 없을 수 있다(nullptr — 우리 것이 아니다).
+             *          출처: https://learn.microsoft.com/en-us/windows/win32/winmsg/window-features#foreground-and-background-windows ("To check if your application window is the foreground window, compare the handle
+             *          returned by GetForegroundWindow"), https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getforegroundwindow ("can be NULL ... when a window is losing activation"),
+             *          https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow (거절 조건), https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getwindowthreadprocessid
+             */
+            static bool isForegroundProcess()
+            {
+                const HWND hForeground = GetForegroundWindow();
+                DWORD      processID   = 0;
+                return hForeground != nullptr && GetWindowThreadProcessId( hForeground, &processID ) != 0 && processID == GetCurrentProcessId();
+            }
         };
     } // namespace
 
@@ -251,6 +267,9 @@ namespace sw
     {
         if ( _hWnd == nullptr )
             return false;
+        // `hasFocus` 는 전경 창을 물어 정하고(`processMessages`) 메시지로는 바뀌지 않는다 — 통보를 받은 것처럼 여기서 적는다. 전경이 실제로 바뀌기 전에는 이 값이 남는다(`syncPlatformFocus`).
+        // 창 포커스 메시지는 입력 관리자 · ImGui 가 받는다(눌린 키 놓기).
+        setFocusState( bFocused );
         SendMessageW( _hWnd, bFocused ? WM_SETFOCUS : WM_KILLFOCUS, 0, 0 );
         return true;
     }
@@ -340,6 +359,8 @@ namespace sw
             TranslateMessage( &windowMessage );
             DispatchMessageW( &windowMessage );
         }
+        // 포커스는 메시지가 아니라 전경 창으로 정한다(`isForegroundProcess`). 프레임마다 묻는 값이 바뀐 때만 상태가 바뀐다.
+        syncPlatformFocus( Win32WindowInternal::isForegroundProcess() );
         return _bShouldClose == SW_FALSE;
     }
 
@@ -360,10 +381,6 @@ namespace sw
                 setMinimizedState( true );
             else if ( wParam == SIZE_RESTORED || wParam == SIZE_MAXIMIZED )
                 setMinimizedState( false );
-        }
-        else if ( windowMessage == WM_ACTIVATEAPP )
-        {
-            setFocusState( wParam != FALSE );
         }
         else if ( bMonitorsChanged )
         {

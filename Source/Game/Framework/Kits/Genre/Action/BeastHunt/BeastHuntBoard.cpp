@@ -68,7 +68,7 @@ namespace sw
 
     int32 BeastHuntBoardDef::findTerrain( int32 x, int32 y ) const
     {
-        const utf8 cell = _terrain[static_cast<size_t>( y * ( _size + 1 ) + x )];
+        const utf8 cell = _terrain[MathUtil::multiplySize( y, _size + 1 ) + static_cast<size_t>( x )];
         if ( cell == '^' )
             return 1;
         return cell == '~' ? -1 : 0;

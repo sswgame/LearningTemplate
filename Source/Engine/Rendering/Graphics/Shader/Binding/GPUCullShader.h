@@ -34,7 +34,7 @@ namespace sw
             VisibleInstanceIDs,
             LODState,
             OccludedOrders,
-            Count
+            Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {        CullParams, { shaderslot::cbname::kCull, computeshader::Kind::ConstantBuffer }},
@@ -61,7 +61,7 @@ namespace sw
             HZB,
             IndirectArgs,
             VisibleInstanceIDs,
-            Count
+            Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             { MeshletCullParams, { shaderslot::cbname::kMeshletCull, computeshader::Kind::ConstantBuffer }},
@@ -86,7 +86,7 @@ namespace sw
             InstanceOrder,
             IndirectArgs,
             VisibleInstanceIDs,
-            Count
+            Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {        SortParams, { shaderslot::cbname::kSort, computeshader::Kind::ConstantBuffer }},
@@ -107,7 +107,7 @@ namespace sw
         {
             AnimationParams,
             Instances,
-            Count
+            Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {AnimationParams, { shaderslot::cbname::kAnimation, computeshader::Kind::ConstantBuffer }},
@@ -125,7 +125,7 @@ namespace sw
             RestVertices,
             DeformPrograms,
             MorphVertices,
-            Count
+            Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {   MorphParams, { shaderslot::cbname::kMorph, computeshader::Kind::ConstantBuffer }},
@@ -147,7 +147,7 @@ namespace sw
             SkinPalette,
             SkinInstances,
             MorphVertices,
-            Count
+            Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {   SkinParams, { shaderslot::cbname::kSkin, computeshader::Kind::ConstantBuffer }},
@@ -169,7 +169,7 @@ namespace sw
             RestPoints,
             State,
             Density,
-            Count
+            Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {StrandHairParams, { shaderslot::cbname::kStrandHair, computeshader::Kind::ConstantBuffer }},
@@ -188,7 +188,7 @@ namespace sw
             Sources,
             Previous,
             State,
-            Count
+            Count,
         };
         static constexpr ComputeRWTextureSlot kOutputSlot = ComputeRWTextureSlot::Slot0;
         static constexpr auto                 kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
@@ -207,7 +207,7 @@ namespace sw
             Lights,
             Views,
             Grid,
-            Count
+            Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {Lights, { "g_LightGridLights", computeshader::Kind::Buffer }},
@@ -224,7 +224,7 @@ namespace sw
         {
             HZB,
             TileDepths,
-            Count
+            Count,
         };
         static constexpr ComputeRWTextureSlot kDepthHistorySlot = ComputeRWTextureSlot::Slot0;
         static constexpr auto                 kParameters       = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
@@ -244,7 +244,7 @@ namespace sw
             Particles,
             Args,
             Lights,
-            Count
+            Count,
         };
         static constexpr ComputeRWTextureSlot kSceneDepthSlot = ComputeRWTextureSlot::Slot0;
         static constexpr auto                 kParameters     = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
@@ -266,7 +266,7 @@ namespace sw
             Particles,
             Args,
             Order,
-            Count
+            Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {   Params,    { "g_VFXParams", computeshader::Kind::Buffer }},
@@ -286,7 +286,7 @@ namespace sw
             Particles,
             Args,
             Instances,
-            Count
+            Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {   Params,    { "g_VFXParams", computeshader::Kind::Buffer }},
@@ -306,7 +306,7 @@ namespace sw
             Positions,
             Indices,
             VoxelGrid,
-            Count
+            Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {     Jobs,      { "g_VoxelJobs", computeshader::Kind::Buffer }},
@@ -327,7 +327,7 @@ namespace sw
             VoxelGrid,
             History,
             Output,
-            Count
+            Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {   Lights, { "g_ProbeLights", computeshader::Kind::Buffer }},
@@ -347,7 +347,7 @@ namespace sw
             MarkerRows,
             MarkerInstances,
             Quads,
-            Count
+            Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {     MarkerRows,      { "g_MarkerRows", computeshader::Kind::Buffer }},
@@ -364,7 +364,7 @@ namespace sw
         {
             TileArgs,
             TileList,
-            Count
+            Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {TileArgs, { "g_DeferredTileArgsRW", computeshader::Kind::UAV }},
@@ -379,7 +379,7 @@ namespace sw
         enum Parameter : uint8
         {
             Counts,
-            Count
+            Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             { Counts, { "g_NanCountRW", computeshader::Kind::UAV } },

@@ -3,7 +3,7 @@
 #include "shared/common/hash.hlsli"
 
 /**
- * volumetric_clouds.hlsl — 볼륨 구름 패스(RenderPassKind::VolumetricClouds).
+ * volumetric_clouds.hlsl — 볼륨 구름 패스(VolumetricClouds).
  *
  * 하늘 위 두께 있는 층(g_SkyCloudShape.y 부터 g_SkyCloudVolume.x km)을 저해상도 첨부(SkyCloudColor)에 레이마치하고, 지난 기록과 섞어 (산란 rgb — 불투명도를 이미 곱했다, 불투명도 a)를 낸다.
  * 스카이 패스(sky.hlsl)가 깊이 1 인 픽셀에서 그 결과를 하늘 위에 얹는다 — 합성이 곧 하늘 그리기라 전 화면 합성 패스를 더하지 않고, 물체 가장자리는 전체 해상도 깊이 테스트가 자른다.
@@ -252,7 +252,7 @@ static float4 VolumetricClouds::marchLayer( float3 direction, float3 toSun, floa
 /** @brief 이 시선이 지난 프레임에 있던 자리의 기록입니다. 걷지 않은 텍셀 · 화면 밖 이웃은 빼고 쌍선형으로 섞습니다. @p outWeight 는 쓴 이웃의 가중 합입니다. */
 static float4 VolumetricClouds::loadHistory( float3 direction, out float outWeight )
 {
-    const float4 previousClip = mul( float4( direction, 0.0f ), g_PrevViewProj );
+    const float4 previousClip = mul( float4( direction, 0.0f ), g_PreviousViewProj );
     const float2 previousUv   = previousClip.xy / max( previousClip.w, 1.0e-4f ) * float2( 0.5f, -0.5f ) + 0.5f;
     const float2 rectTexels   = float2( Bindless::getEngineTextureSize( SW_ENGINE_ROLE( GBufferAlbedo ) ) ) * g_ViewRectScale.zw;
     const float2 texelUv      = clamp( previousUv, -1.0f, 2.0f ) * rectTexels - 0.5f;
@@ -329,7 +329,7 @@ static float4 VolumetricClouds::loadFarMap( float3 direction )
 
 #if defined( SW_PASS_CLOUD_SHADOW )
 /**
- * 구름 그림자 맵 굽기(RenderPassKind::CloudShadow — 언리얼 Volumetric Cloud 의 Cloud Shadow 자리). 텍셀 하나가 눈을 가운데 둔 층 가운데 평면의 자리(반폭 kCloudShadowHalfExtentKm)이고,
+ * 구름 그림자 맵 굽기(CloudShadow — 언리얼 Volumetric Cloud 의 Cloud Shadow 자리). 텍셀 하나가 눈을 가운데 둔 층 가운데 평면의 자리(반폭 kCloudShadowHalfExtentKm)이고,
  * 그 자리를 지나는 해 쪽 직선이 층 바닥에서 꼭대기까지 지나는 광학 두께로 전달률을 낸다(밀도는 레이마치와 같은 computeDensity — 가장자리 깎기 없이). 최대 불투명도만큼만 가린다.
  * 읽는 쪽은 PassTexture::sampleCloudShadow(같은 평면 · 같은 UV 식)다. 해가 너무 낮으면 1 이다(읽는 쪽도 읽지 않는다).
  */
@@ -356,7 +356,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     return float4( transmittance, 0.0f, 0.0f, 1.0f );
 }
 #elif defined( SW_PASS_CLOUD_FAR_BAKE )
-/** 먼 구름 맵 굽기(RenderPassKind::CloudFarBake). 텍셀 하나가 방향 하나이고, 걸음 시작을 고정해 다시 구워도 무늬가 같다. */
+/** 먼 구름 맵 굽기(CloudFarBake). 텍셀 하나가 방향 하나이고, 걸음 시작을 고정해 다시 구워도 무늬가 같다. */
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const float3 direction = VolumetricClouds::computeFarDirection( input._uv );

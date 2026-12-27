@@ -48,6 +48,24 @@ namespace sw
     };
 
     /**
+     * @struct RequiredDataParams
+     * @brief 팩 `*.gamesettings.xml` 의 필수 데이터 한 줄(`<RequiredData kind pack/>`)입니다 — 종류 하나를 게임 팩 밖의 팩에서 읽는다. 종류 하나에 팩 하나다.
+     * @details 런타임(`GameSettings::readRequiredData`)과 팩 쿠커(`PackDependencySet`)가 이 형식 하나로 읽는다(GameFramework 를 볼 수 없는 쿠커가 요소 · 속성 이름을 따로 적지 않게 여기 둔다).
+     */
+    REFLECT()
+    struct SW_API RequiredDataParams
+    {
+        REFLECT_BODY();
+
+        static constexpr const utf8* kElementName = "RequiredData"; ///< 이 구조체가 읽는 요소
+
+        PROPERTY( Required )
+        string _kind{};
+        PROPERTY( Required )
+        string _pack{};
+    };
+
+    /**
      * @struct PackEngineSettings
      * @brief 팩 `*.gamesettings.xml` 의 `<Engine>` 요소입니다. 경로 칸은 도메인을 포함한 에셋 id(`game/definitions/<팩>/…`)입니다.
      * @details 창 제목과 UI 규칙 파일은 필수다. 나머지 경로 칸은 적지 않으면 `DataPath` 가 "읽지 않음" 으로 남고 그 기능을 쓰지 않는다(엔진 파일로 대신하지 않는다).

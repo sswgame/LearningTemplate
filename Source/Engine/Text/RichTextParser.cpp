@@ -27,7 +27,7 @@ namespace sw
                 Bold,
                 Italic,
                 Color,
-                Size
+                Size,
             };
 
             /** @brief 열린(짝이 맞은) 태그 하나의 스타일 기여입니다. */

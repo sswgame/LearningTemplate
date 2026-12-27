@@ -134,7 +134,7 @@ namespace sw::editor
 
     bool SpriteClipViewModel::removeSelectedFrame()
     {
-        return getEditRecorder().edit( "Remove Sprite Frame", [&]()
+        return getEditRecorder().edit( "Remove Sprite Frame", [&]
         {
             const int32 removedFrame = _frameSelection.get();
             if ( _frameSelection.removeActiveFrom( _clip._listFrame ) == false )
@@ -164,7 +164,7 @@ namespace sw::editor
 
     bool SpriteClipViewModel::duplicateSelectedFrame()
     {
-        return getEditRecorder().edit( "Duplicate Sprite Frame", [&]()
+        return getEditRecorder().edit( "Duplicate Sprite Frame", [&]
         {
             const SpriteClipFrame* pFrame = editSelectedFrame();
             if ( pFrame == nullptr )
@@ -186,7 +186,7 @@ namespace sw::editor
 
     bool SpriteClipViewModel::moveSelectedFrame( int32 delta )
     {
-        return getEditRecorder().edit( "Move Sprite Frame", [&]()
+        return getEditRecorder().edit( "Move Sprite Frame", [&]
         {
             const int32 target   = _frameSelection.get() + delta;
             const bool  bCanMove = editSelectedFrame() != nullptr && 0 <= target && target < _clip.getFrameCount() && delta != 0;
@@ -214,7 +214,7 @@ namespace sw::editor
 
     bool SpriteClipViewModel::commitSelectedFrameBorder()
     {
-        return getEditRecorder().edit( "Edit Sprite Frame", [&]()
+        return getEditRecorder().edit( "Edit Sprite Frame", [&]
         {
             SpriteClipFrame* pFrame = editSelectedFrame();
             if ( pFrame == nullptr )
@@ -246,7 +246,7 @@ namespace sw::editor
 
     bool SpriteClipViewModel::removeSelectedKey()
     {
-        return getEditRecorder().edit( "Remove Sprite Key", [&]()
+        return getEditRecorder().edit( "Remove Sprite Key", [&]
         { return _keySelection.removeActiveFrom( _clip._listKey ); } );
     }
 
@@ -266,7 +266,7 @@ namespace sw::editor
 
     bool SpriteClipViewModel::addAnimation()
     {
-        return getEditRecorder().edit( "Add Sprite Animation", [&]()
+        return getEditRecorder().edit( "Add Sprite Animation", [&]
         {
             if ( _clip._listFrame.empty() )
             {
@@ -287,7 +287,7 @@ namespace sw::editor
 
     bool SpriteClipViewModel::removeSelectedAnimation()
     {
-        return getEditRecorder().edit( "Remove Sprite Animation", [&]()
+        return getEditRecorder().edit( "Remove Sprite Animation", [&]
         {
             if ( _animationSelection.removeActiveFrom( _clip._listAnimation ) == false )
                 return false;
@@ -298,7 +298,7 @@ namespace sw::editor
 
     bool SpriteClipViewModel::commitAnimationName()
     {
-        return getEditRecorder().edit( "Edit Sprite Animation", [&]()
+        return getEditRecorder().edit( "Edit Sprite Animation", [&]
         {
             SpriteClipAnimation* pAnimation = editSelectedAnimation();
             if ( pAnimation == nullptr )
@@ -319,7 +319,7 @@ namespace sw::editor
 
     bool SpriteClipViewModel::commitAnimationRange()
     {
-        return getEditRecorder().edit( "Edit Sprite Animation", [&]()
+        return getEditRecorder().edit( "Edit Sprite Animation", [&]
         {
             SpriteClipAnimation* pAnimation = editSelectedAnimation();
             if ( pAnimation == nullptr || _clip._listFrame.empty() )
@@ -334,7 +334,7 @@ namespace sw::editor
 
     bool SpriteClipViewModel::setSelectedAnimationLoopMode( LoopMode loopMode )
     {
-        return getEditRecorder().edit( "Edit Sprite Animation", [&]()
+        return getEditRecorder().edit( "Edit Sprite Animation", [&]
         {
             SpriteClipAnimation* const pAnimation = editSelectedAnimation();
             if ( pAnimation == nullptr )
@@ -346,7 +346,7 @@ namespace sw::editor
 
     bool SpriteClipViewModel::commitAtlasPixelSize()
     {
-        return getEditRecorder().edit( "Edit Sprite Atlas Size", [&]()
+        return getEditRecorder().edit( "Edit Sprite Atlas Size", [&]
         {
             const float2 oldSize = _clip._atlasPixelSize;
             const float2 newSize{ MathUtil::max( _atlasPixelSizeInput._x, 0.0f ), MathUtil::max( _atlasPixelSizeInput._y, 0.0f ) };

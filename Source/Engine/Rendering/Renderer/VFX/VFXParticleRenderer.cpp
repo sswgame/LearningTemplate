@@ -269,7 +269,7 @@ namespace sw
 
     void VFXParticleRenderer::ensurePSO( FramePSOManager& psoManager, bool bHasParticles )
     {
-        const RHIPipelineStateHandle transparentPSO = psoManager.getEnginePSO( RenderPassKind::Transparent );
+        const RHIPipelineStateHandle transparentPSO = psoManager.getEnginePSO( "Transparent" );
         if ( bHasParticles == false || transparentPSO == nullptr )
         {
             _psoSource   = nullptr;

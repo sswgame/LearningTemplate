@@ -35,7 +35,7 @@ namespace sw
         /** @brief 청크 안 블록 (@p localX, @p y, @p localZ) 의 인덱스 `(y × size + z) × size + x` 입니다. 생성 · 메싱 · 월드가 같은 식을 쓴다. */
         static constexpr size_t computeLocalIndex( int32 localX, int32 y, int32 localZ )
         {
-            return static_cast<size_t>( ( y * kVoxelChunkSize + localZ ) * kVoxelChunkSize + localX );
+            return ( static_cast<size_t>( y ) * kVoxelChunkSize + static_cast<size_t>( localZ ) ) * kVoxelChunkSize + static_cast<size_t>( localX );
         }
 
         vector<VoxelBlockIndex> _listBlock{};
@@ -221,7 +221,7 @@ namespace sw
          * @brief 올라온 청크 사전(`_mapChunk`)을 바꾸는 길은 이 셋뿐이다 — 모두 `_lastFullTarget` 을 비워 거주 계산이 다음 호출에서 다시 돈다. 사전을 직접 바꾸지 않는다.
          */
         void insertChunk( uint64 key, VoxelChunk chunk );
-        void eraseChunk( uint64 key );
+        void removeChunk( uint64 key );
         void clearChunks();
         /** @brief 생성 훅으로 @p outListBlock 를 채웁니다. 훅이 없으면 오류를 남기고 공기로 둔 채 false 입니다. */
         [[nodiscard]] bool fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock ) const;

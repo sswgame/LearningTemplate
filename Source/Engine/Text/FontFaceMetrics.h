@@ -24,7 +24,7 @@ namespace sw
         Medium   = 500,
         SemiBold = 600,
         Bold     = 700,
-        Black    = 900
+        Black    = 900,
     };
 
     /** @brief 폰트 기울기입니다. 패밀리에 기운 면이 없으면 배치가 기울여 그립니다(가짜 이탤릭). */
@@ -32,7 +32,7 @@ namespace sw
     enum class FontSlant : uint8
     {
         Upright,
-        Italic
+        Italic,
     };
 
     /** @brief 로드한 폰트 면(파일 하나 + 면 번호) 하나를 가리키는 번호입니다. 래스터라이저가 1 부터 부여합니다. */
@@ -67,7 +67,7 @@ namespace sw
     enum class GlyphFieldKind : uint8
     {
         Sdf,
-        MSDF
+        MSDF,
     };
 
     /** @brief 거리장 한 종류의 텍셀당 바이트 수입니다(`Sdf` 1, `MSDF` 4). */

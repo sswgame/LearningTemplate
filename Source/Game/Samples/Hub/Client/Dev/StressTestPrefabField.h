@@ -36,15 +36,18 @@ namespace sw
             return layout;
         }
 
+        /** @brief @p index 번째가 서는 행입니다(첫 행이 0). */
+        uint32 computeRow( uint32 index ) const { return index / _columns; }
+
         /** @brief @p index 번째의 바닥 위치입니다. */
         float3 computePosition( uint32 index ) const
         {
             const float32 origin = -0.5f * static_cast<float32>( _columns - 1 ) * _spacing;
-            return float3{ origin + static_cast<float32>( index % _columns ) * _spacing, 0.0f, static_cast<float32>( index / _columns ) * _spacing };
+            return float3{ origin + static_cast<float32>( index % _columns ) * _spacing, 0.0f, static_cast<float32>( computeRow( index ) ) * _spacing };
         }
 
         /** @brief 첫 행에서 마지막 행까지의 거리입니다(한 줄이면 0). */
-        float32 computeDepth() const { return static_cast<float32>( ( _count - 1 ) / _columns ) * _spacing; }
+        float32 computeDepth() const { return static_cast<float32>( computeRow( _count - 1 ) ) * _spacing; }
 
         /** @brief 한 행의 반폭입니다. @p minimum 보다 작아지지 않습니다(하나만 세워도 화면에 여유가 남게). */
         float32 computeHalfExtent( float32 minimum ) const { return MathUtil::max( minimum, 0.5f * static_cast<float32>( _columns ) * _spacing ); }

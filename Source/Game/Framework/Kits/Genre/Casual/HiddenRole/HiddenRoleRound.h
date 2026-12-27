@@ -29,7 +29,7 @@ namespace sw
         Crew,
         Sheriff, ///< 처치할 수 있다. 시민 편을 쏘면 함께 쓰러진다
         Impostor,
-        Vulture ///< 시신을 정한 수만큼 먹으면 혼자 이긴다
+        Vulture, ///< 시신을 정한 수만큼 먹으면 혼자 이긴다
     };
 
     ENUM()
@@ -38,7 +38,7 @@ namespace sw
         Lobby = 0, ///< 희망 역할을 고른다
         Playing,
         Meeting, ///< 토론 뒤 투표
-        Finished
+        Finished,
     };
 
     /** @brief 화면에 보일 마지막 사건입니다. */
@@ -54,7 +54,7 @@ namespace sw
         LightsSabotaged,
         LightsFixed,
         BodyEaten,
-        Spoke
+        Spoke,
     };
 
     ENUM()
@@ -63,7 +63,7 @@ namespace sw
         None = 0,
         Crew,
         Impostor,
-        Vulture
+        Vulture,
     };
 
     /** @brief 벽 하나(축 정렬 상자)입니다. 시야와 살아 있는 사람의 걸음 · 목소리를 막습니다. */

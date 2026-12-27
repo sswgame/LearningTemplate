@@ -1,7 +1,7 @@
 // taa.hlsl — 시간 누적(TAA)과 시간 업스케일(TAAU) 해석. 이번 원본(SourceColor — 렌더 해상도)과 지난 출력(기록 — C++ 가 g_GBufferAlbedo 슬롯에 바인딩한다, 출력 해상도)을 섞는다.
 // 기록은 이 픽셀이 지난 프레임에 있던 화면 자리에서 읽는다(재투영). 그 자리는 불투명 지오메트리 패스가 쓴 화면 속도(SceneVelocity — 물체마다 지난 월드 행렬 · 스킨 위치,
 // binding_output.hlsli)로 찾는다 — 카메라에 붙어 함께 움직이는 물체(1인칭 총 · 캐릭터)는 속도가 0 에 가까워 기록이 제자리에 있다. 속도는 3x3 에서 가장 가까운 깊이의 것을 쓴다
-// (가장자리 늘이기 — 언리얼 TAA 의 velocity dilation · 유니티 URP TAA 와 같은 갈래). 그리지 않은 픽셀(하늘, 깊이 1)은 속도가 없어 깊이를 지난 뷰-투영(g_PrevViewProj)으로 다시
+// (가장자리 늘이기 — 언리얼 TAA 의 velocity dilation · 유니티 URP TAA 와 같은 갈래). 그리지 않은 픽셀(하늘, 깊이 1)은 속도가 없어 깊이를 지난 뷰-투영(g_PreviousViewProj)으로 다시
 // 투영한다(motion_blur.hlsl 과 같은 식). 재투영한 자리가 화면 밖이면 이번 원본만 쓴다. 컷 · 후처리를 끈 뷰는 C++ 가 기록 슬롯에 이번 원본을 바인딩한다(섞어도 이번 그림만 남는다).
 // 모양은 Adria(MIT) · Salvi 2016 · Playdead INSIDE TAA · 언리얼 TAAU 를 옮겼다:
 //   - 기록은 5 탭 Catmull-Rom 으로 읽는다(Jimenez — 바이리니어 재투영이 프레임마다 쌓여 흐려지는 것을 막는다).

@@ -27,6 +27,8 @@
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
+#include "sw/config/XMLCatalogRoots.gen.h"
+
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -46,7 +48,7 @@ namespace sw
             static constexpr const utf8* kKeyStructElement  = "Struct";     ///< 표: 구조체 칸 한 줄(칸 이름으로 적힌 자식 원소의 형식)
             static constexpr const utf8* kKeyTypeElement    = "Element";    ///< 표: 정의 형식 ↔ 카탈로그 원소 한 줄
             static constexpr const utf8* kKeyDerivedElement = "Derived";    ///< 표: 물려받은 형식 한 줄(바탕의 칸 줄을 따라간다)
-            static constexpr const utf8* kCookedElement     = "Cooked";     ///< 표: 팩에 이진 쿠킹본으로 담는 카탈로그 루트 한 줄
+            static constexpr const utf8* kCookedElement     = "Cooked";     ///< 표: 팩에 이진 쿠킹본으로 담는 루트 한 줄(`XMLCatalog` 프레임 밖의 것만 — 프레임 루트는 생성 표가 든다)
             static constexpr const utf8* kAnyRoot           = "*";          ///< 표: 루트를 가리지 않는 `<Catalog root>` 값
 
             /** @brief 표 줄 하나를 `TRow` 로 읽습니다. 칸 · 필수는 `TRow` 의 PROPERTY 이고 오류 id 는 모두 `DataCatalogReferences.RuleInvalid` 입니다. 필수 칸은 빈 글도 거절합니다. */
@@ -235,6 +237,11 @@ namespace sw
         , _listKeyDerived{}
         , _listCookedRoot{}
     {
+        // `XMLCatalog` 프레임의 루트는 선언(`kXMLRootName`)을 configure 가 구운 표에서 온다 — 표 글의 `<Cooked>` 는 프레임 밖 루트만 적고, 프레임 루트를 다시 적으면 겹친 줄이다.
+        for ( const utf8* const* ppRoot = config::kArrXMLCatalogRoot; *ppRoot != nullptr; ++ppRoot )
+        {
+            _listCookedRoot.push_back( string( *ppRoot ) );
+        }
     }
 
     /**

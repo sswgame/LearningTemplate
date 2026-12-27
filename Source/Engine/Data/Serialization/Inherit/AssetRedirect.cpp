@@ -93,9 +93,10 @@ namespace sw
             XMLSourceText{ sourceName, text },
             {}
         };
-        ValidationContext issues;
-        (void)XMLElementReadResult::readChildren( reader, root, issues, kArrElement, reader._source );
-        if ( issues.report() == false )
+        ValidationContext          issues;
+        const XMLElementReadResult rows = XMLElementReadResult::readChildren( reader, root, issues, kArrElement, reader._source );
+        // 줄이 오류를 적지 않고 져도 표를 받지 않는다.
+        if ( issues.report() == false || rows.isClean() == false )
             return unexpected( malformed );
         return std::move( reader._listRow );
     }

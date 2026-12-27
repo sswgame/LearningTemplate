@@ -25,7 +25,6 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
-#include "Engine/Diagnostics/Profiling/ProfileKey.h"
 #include "Engine/Diagnostics/Profiling/ProfilerBackend.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -572,14 +571,11 @@ namespace sw::editor
     }
     void ProfilerPanel::drawFrameGraph()
     {
-        // 게임 스레드, 렌더 스레드, GPU 세 줄을 그린다. 같은 축(ms)으로 그려야 어느 쪽이 프레임 시간을 정하는지 보인다.
-        static constexpr const utf8* kArrSeriesName[] = { ProfileKey::kGameFrame.c_str(), ProfileKey::kRenderFrame.c_str(), ProfileKey::kGPUFrame.c_str() };
-        static_assert( SW_COUNT_OF( kArrSeriesName ) == kFrameSeriesCount );
-        // 축 상한은 세 줄의 최댓값이라 먼저 모두 담고(계열마다 한 번) 그린다. 없는 계열은 빈 채다.
+        // 축 상한은 모든 줄의 최댓값이라 먼저 모두 담고(계열마다 한 번) 그린다. 없는 계열은 빈 채다.
         float32 maxMicro{ 1000.0f };
         for ( uint32 series = 0; series < kFrameSeriesCount; ++series )
         {
-            if ( _capture.getHistory().copySeries( kArrSeriesName[series], _arrScratchSeries[series] ) == false )
+            if ( _capture.getHistory().copySeries( kArrFrameSeriesName[series], _arrScratchSeries[series] ) == false )
                 continue;
             for ( const float32 value : _arrScratchSeries[series] )
             {
@@ -589,7 +585,7 @@ namespace sw::editor
         const float32 maxMs = maxMicro / constant::time::kMicrosecondsPerMillisecond;
         for ( uint32 series = 0; series < kFrameSeriesCount; ++series )
         {
-            const utf8*      pSeriesName = kArrSeriesName[series];
+            const utf8*      pSeriesName = kArrFrameSeriesName[series];
             vector<float32>& listSeries  = _arrScratchSeries[series];
             if ( listSeries.empty() )
             {

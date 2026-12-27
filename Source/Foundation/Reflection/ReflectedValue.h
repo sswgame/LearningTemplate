@@ -44,7 +44,7 @@ namespace sw
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
         kCount,
-        kNone ///< 내장 타입이 아니다(열거형 · 구조체)
+        kNone, ///< 내장 타입이 아니다(열거형 · 구조체)
     };
 
     /** @brief 내장 타입 줄마다의 모양 · 역할 표입니다. 순서는 `ReflectBuiltinIndex` 입니다. */
@@ -56,7 +56,7 @@ namespace sw
         static constexpr ReflectBuiltinRole State  = ReflectBuiltinRole::State;
 
         static constexpr ReflectBuiltinTraits kArrTraits[] = {
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Roles, ... ) { SW_BUILTIN_LAYOUT_KIND_##Layout, Roles },
+#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Members, Roles, ... ) { ReflectBuiltinLayoutSpelling::Layout, Roles },
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
         };
@@ -72,25 +72,19 @@ namespace sw
                    builtinIndex == ReflectBuiltinIndex::kGameObjectHandle || builtinIndex == ReflectBuiltinIndex::kDuration || builtinIndex == ReflectBuiltinIndex::kTagID;
         }
 
-        /** @brief State 줄이 실릴 길이 있는지입니다 — num · f32 · i32 · angle 은 Layout 으로, none 은 손 처리기로. State 가 아닌 줄은 참이다. `ReflectedValue.cpp` 가 줄마다 `static_assert` 로 본다. */
+        /**
+         * @brief State 줄이 실릴 길이 있는지입니다 — num · f32 · i32 · angle 은 Layout 으로, none 은 손 처리기로(모양마다의 길은 `ReflectBuiltinTraits::getStateForm`). State 가 아닌 줄은 참이다.
+         *        `ReflectedValue.cpp` 가 줄마다 `static_assert` 로 본다.
+         */
         static constexpr bool isStateCarried( const ReflectBuiltinIndex builtinIndex )
         {
             const ReflectBuiltinTraits traits = get( builtinIndex );
             if ( traits.hasRole( State ) == false )
                 return true;
-            switch ( traits._layout )
-            {
-                case ReflectBuiltinLayout::Number:
-                case ReflectBuiltinLayout::Float32:
-                case ReflectBuiltinLayout::Int32:
-                case ReflectBuiltinLayout::Angle:
-                    return true;
-                case ReflectBuiltinLayout::None:
-                    return hasStateHandHandler( builtinIndex );
-                case ReflectBuiltinLayout::Ticks: // 시각은 State 가 아니다 — 달려면 상태 직렬화 · 해시에 시각 칸을 더한다
-                    break;
-            }
-            return false;
+            const ReflectBuiltinStateForm stateForm = traits.getStateForm();
+            if ( stateForm == ReflectBuiltinStateForm::Hand )
+                return hasStateHandHandler( builtinIndex );
+            return stateForm != ReflectBuiltinStateForm::NotCarried;
         }
 
         /** @brief @p builtinIndex 의 모양 · 역할입니다. 표 밖(`kNone`)이면 모양 None · 역할 없음입니다. */
@@ -99,13 +93,6 @@ namespace sw
             return builtinIndex < ReflectBuiltinIndex::kCount ? kArrTraits[static_cast<size_t>( builtinIndex )] : ReflectBuiltinTraits{ ReflectBuiltinLayout::None, None };
         }
     };
-
-#undef SW_BUILTIN_LAYOUT_KIND_none
-#undef SW_BUILTIN_LAYOUT_KIND_num
-#undef SW_BUILTIN_LAYOUT_KIND_f32
-#undef SW_BUILTIN_LAYOUT_KIND_i32
-#undef SW_BUILTIN_LAYOUT_KIND_angle
-#undef SW_BUILTIN_LAYOUT_KIND_ticks
 
     /** @brief C++ 타입 T 의 내장 타입 자리입니다. 내장 타입이 아니면 `ReflectBuiltinIndex::kNone` 입니다. */
     template <typename T>
@@ -125,6 +112,16 @@ namespace sw
 
     struct ReflectedValue;
 
+    // `ReflectBuiltinKind` 의 갈래 목록이다. 갈래를 더하면 여기 한 줄이다 — 갈래마다 한 줄인 표(UI 바인딩의 읽기 · 쓰기 `UIBindingValue.cpp`)가 이 목록에서 줄을 낸다.
+    // clang-format off
+#define SW_REFLECT_BUILTIN_KIND_LIST( X )                                                                          \
+    X( None )   /* 값이 없다(UI 바인딩의 빈 값). 내장 타입 표는 이 갈래를 내지 않는다(표 밖 자리는 Other) */        \
+    X( Bool )   /* bool */                                                                                         \
+    X( Number ) /* 정수 · 실수 · 성분이 하나인 압축 타입(half · unorm · snorm) */                                   \
+    X( Text )   /* string · hashed_string */                                                                       \
+    X( Other )  /* 그 밖(벡터 · 쿼터니언 · 행렬 · 핸들 · 성분이 여럿인 압축 타입 · atomic) */
+    // clang-format on
+
     /**
      * @brief 내장 타입이 값 하나로 어떻게 읽히는지의 갈래입니다. 숫자 · 글 · 불리언을 가르는 곳(스키마 이주 · UI 바인딩)이 타입 이름 목록 대신 이것만 봅니다.
      * @details 갈래는 타입에서 한 곳(아래 `getReflectBuiltinKind`)이 정한다 — 표에 줄을 더하면 갈래가 따라오고, 압축 타입은 성분이 하나일 때만 Number 다.
@@ -133,12 +130,10 @@ namespace sw
     ENUM()
     enum class ReflectBuiltinKind : uint8
     {
-        None,   ///< 값이 없다(UI 바인딩의 빈 값). 내장 타입 표는 이 갈래를 내지 않는다(표 밖 자리는 Other)
-        Bool,   ///< bool
-        Number, ///< 정수 · 실수 · 성분이 하나인 압축 타입(half · unorm · snorm)
-        Text,   ///< string · hashed_string
-        Other,  ///< 그 밖(벡터 · 쿼터니언 · 행렬 · 핸들 · 성분이 여럿인 압축 타입 · atomic)
-        Count   ///< 끝 표식(갈래 수, `kEnumCount`). 값으로 쓰지 않는다
+#define SW_REFLECT_BUILTIN_KIND_ENUMERATOR( id ) id,
+        SW_REFLECT_BUILTIN_KIND_LIST( SW_REFLECT_BUILTIN_KIND_ENUMERATOR )
+#undef SW_REFLECT_BUILTIN_KIND_ENUMERATOR
+        Count, ///< 끝 표식(갈래 수, `kEnumCount`). 값으로 쓰지 않는다
     };
 
     /**

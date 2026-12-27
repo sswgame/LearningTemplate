@@ -19,7 +19,7 @@ namespace sw::editor
         Info    ENUMERATOR( Color = "Signal.Info" ) = 0,
         Success ENUMERATOR( Color = "Signal.Success" ),
         Warning ENUMERATOR( Color = "Signal.Warning" ),
-        Error   ENUMERATOR( Color = "Signal.Error" )
+        Error   ENUMERATOR( Color = "Signal.Error" ),
     };
 
     /**

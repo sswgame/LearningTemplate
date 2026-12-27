@@ -1,0 +1,85 @@
+<Scene formatVersion="0" name="ScrapRunYard">
+	<!-- 고철 원정 무대(탑다운 익스트랙션) — 기지 · 탈출구 · 상자 · 봇과 규칙은 definitions/scrap_run/yard.extractionraid.xml, 아이템은 scrap_run.items.xml.
+	     땅 · 기지 · 탈출구 · 상자 · 봇은 Raid 오브젝트의 뷰가 규칙 상태에서 그린다(씬에 따로 놓지 않는다). -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="4410283375019266841" _componentName="CameraComponent"
+					                 _bActive="true"
+					                 _localPosition="0,36,-20"
+					                 _localRotation="0.95,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachOwnerID="0"
+					                 _attachComponent="None"
+					                 _fovY="50"
+					                 _nearZ="0.1"
+					                 _farZ="160"
+					                 _orthoHeight="10"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="7302915584620193357" _componentName="DirectionalLightComponent"
+					                           _bActive="true"
+					                           _localPosition="0,0,0"
+					                           _localRotation="0.62,-0.9,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachOwnerID="0"
+					                           _attachComponent="None"
+					                           _color="0.92,0.88,0.8,1"
+					                           _intensity="1.2"
+					                           _ambient="0.45"
+					                           _shadowExtent="40"
+					                           _shadowDistance="80"
+					                           _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="Raid">
+			<GameObject _schemaVersion="0" _name="Raid" _bActive="true">
+				<_listComponent>
+					<ExtractionRaidGameModeComponent _localID="5918840226731450972" _componentName="ExtractionRaidGameModeComponent" _bActive="true"
+					                                 _progressFile="raid.scrap_yard.stash"
+					                                 _itemDataPath="guid:b6756543983812567e312c0a654bcb52"
+					                                 _seed="7"
+					                                 _resultHold="3"
+					                                 _fireSound="MonsterHuntStep" _hurtSound="MonsterHuntHurt" _lootSound="MonsterHuntHit"
+					                                 _wonSound="MonsterHuntWon" _lostSound="MonsterHuntLost"/>
+					<ExtractionRaidViewComponent _localID="2674019935218846603" _componentName="ExtractionRaidViewComponent" _bActive="true"
+					                             _moveAction="Move"
+					                             _fireAction="ScrapRun.Fire"
+					                             _interactAction="ScrapRun.Interact"
+					                             _healAction="ScrapRun.Heal"
+					                             _storeAction="ScrapRun.Store"
+					                             _cursorAction="ScrapRun.Cursor"
+					                             _fighterPrefab="guid:d2d9056c68a15eabd00a04317606c0de"
+					                             _blockPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
+					                             _groundCenter="0,8"
+					                             _groundSize="44,40"
+					                             _groundColor="0.33,0.3,0.27,1"
+					                             _baseColor="0.25,0.5,0.6,1"
+					                             _exitColor="0.35,0.75,0.4,1"
+					                             _crateColor="0.75,0.6,0.25,1"
+					                             _playerColor="0.95,0.85,0.45,1"
+					                             _botColor="0.6,0.35,0.3,1"
+					                             _alertedColor="0.9,0.25,0.2,1"
+					                             _fallenColor="0.4,0.2,0.2,1"
+					                             _coneColor="0.95,0.95,0.8,1" />
+					<HUDControllerComponent _localID="8830145772906312284" _componentName="HUDControllerComponent" _bActive="true"
+					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

@@ -402,7 +402,7 @@ namespace sw
             Left,
             Updated,
             Bound,
-            Unbound
+            Unbound,
         };
         uint32 _netObjectID{ 0 };
         Kind   _kind{ Kind::Entered };
@@ -505,8 +505,8 @@ namespace sw
         ENUM()
         enum class ClientNetObjectState : uint8
         {
-            Held,   ///< 셀 · 셀 오브젝트를 기다린다. 사건을 내지 않았다
-            Visible ///< `Entered` · `Bound` 를 냈다
+            Held,    ///< 셀 · 셀 오브젝트를 기다린다. 사건을 내지 않았다
+            Visible, ///< `Entered` · `Bound` 를 냈다
         };
 
         struct ClientNetObject

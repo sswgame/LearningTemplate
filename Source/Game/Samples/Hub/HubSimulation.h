@@ -38,7 +38,7 @@ namespace sw
     enum class HubPlacementKind : uint8
     {
         Creature = 0, ///< 그림자 짐승 — 쳐서 쓰러뜨린다
-        Herb          ///< 빛버섯 — 곁에서 캔다
+        Herb,         ///< 빛버섯 — 곁에서 캔다
     };
 
     /** @brief 행동 하나를 서버가 판정한 결과입니다. 클라이언트에 그대로 알린다(`HubPlayerController::receiveActionResult`). */
@@ -54,7 +54,7 @@ namespace sw
         PartyFull,      ///< 파티 인원이 찼다
         AlreadyInParty, ///< 초대받은 쪽이 이미 다른 파티에 있다
         NotInvited,     ///< 그 사람에게 받은 초대가 없다
-        NotInParty      ///< 파티에 있지 않다
+        NotInParty,     ///< 파티에 있지 않다
     };
 
     /** @brief 허브에 놓이는 것 하나입니다(씬 데이터). */

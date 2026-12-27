@@ -176,8 +176,8 @@ namespace sw
             const ServiceStoreResult readResult = attempt.readRecord( change._table, change._key, current );
             if ( readResult == ServiceStoreResult::Unavailable || readResult == ServiceStoreResult::Invalid )
                 return ServiceAuditedWriteResult::Unavailable;
-            const bool bErase = change._kind == ServiceWrite::Kind::Erase;
-            if ( bErase && readResult == ServiceStoreResult::NotFound )
+            const bool bRemove = change._kind == ServiceWrite::Kind::Erase;
+            if ( bRemove && readResult == ServiceStoreResult::NotFound )
                 return ServiceAuditedWriteResult::NotFound;
             ServiceWrite guarded     = change;
             guarded._expectedVersion = current._version; // 읽은 판을 조건으로 — 그사이 바뀌었으면 다시 한다

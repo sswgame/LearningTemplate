@@ -267,7 +267,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TextParseRejectsUnknownNamesInsteadOfZero 
     SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &exactSpelling, *pHostType, R"({"_mode":"Two"})" ).isRead() );
     SW_EXPECT_TRUE( exactSpelling._mode == sw::NarrowEnum::Two );
 
-    // 쓰는 쪽이 적는 글은 모두 다시 읽힌다 — 등록된 모든 enum 의 모든 값과, 비트플래그의 0(`None`) · 모든 비트 합.
+    // 쓰는 쪽이 적는 글은 모두 다시 읽힌다 — 등록된 모든 enum 의 모든 값과, 비트플래그의 0(`None`) · 모든 비트 합. 끝 표식(`Count`)은 값이 아니라 뺀다.
     sw::string report;
     registry.forEachEnum( [&report]( const sw::EnumInfo& info )
     {
@@ -285,6 +285,8 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TextParseRejectsUnknownNamesInsteadOfZero 
         int64 allBits = 0;
         for ( const auto& [enumValue, name] : info._mapValueToName )
         {
+            if ( info.isEndMarker( enumValue ) )
+                continue;
             expectRoundTrip( enumValue );
             allBits |= enumValue;
         }
@@ -579,7 +581,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumNameCacheFollowsRegistryGeneration )
 
 /**
  * @brief [ReflectionEnumInfoTest] 항목 표에서 이름 표 · 값 표 · 리다이렉트 · 표식 · 열거자 목록 · 인덱스 목록을 짓는다
- * @details 생성기는 열거형마다 항목 표(`EnumInfoDesc`) 하나만 낸다. 같은 값의 별명은 값 → 이름에서 먼저 적은 열거자가 이기고, `Count` 표식은 열거자 목록에서 빠지지만 이름 표에는 남는다.
+ * @details 생성기는 열거형마다 항목 표(`EnumInfoDesc`) 하나만 낸다. 같은 값의 별명은 값 → 이름에서 먼저 적은 열거자가 이기고, `Count` 표식은 열거자 목록에서 빠지고 이름 표에는 남지만 글 읽기는 받지 않는다.
  */
 SW_TEST_CASE( ReflectionEnumInfoTest, CreateFromEntryTable )
 {
@@ -605,7 +607,11 @@ SW_TEST_CASE( ReflectionEnumInfoTest, CreateFromEntryTable )
     int64 value{ -1 };
     SW_EXPECT_TRUE( info.tryParseText( "Primary", value ) && value == 1 );
     SW_EXPECT_TRUE( info.tryParseText( "OldFirst", value ) && value == 1 );
-    SW_EXPECT_TRUE( info.tryParseText( "Count", value ) && value == 3 ); // 표식 이름도 왕복한다
+    // 끝 표식은 이름으로도 숫자로도 읽히지 않고 받는 값을 건드리지 않는다. 변이: 거절을 빼면 데이터의 `Count` 가 열거 크기 표를 한 줄 넘겨 읽는 색인이 된다.
+    SW_EXPECT_TRUE( info.tryParseText( "Count", value ) == false && value == 1 );
+    SW_EXPECT_TRUE( info.tryParseText( "3", value ) == false && value == 1 );
+    SW_EXPECT_TRUE( info.tryParseText( "Unknown", value ) && value == 0 ); // `Invalid` 표식은 왕복한다(`Key::Unknown`)
+    SW_EXPECT_TRUE( info.findCaseVariantName( "count" ).empty() );         // 읽히지 않는 이름은 제안하지 않는다
 
     SW_EXPECT_EQUAL( size_t( 4 ), info._listEnumerator.size() ); // Count 만 빠진다
     SW_EXPECT_TRUE( info._listEnumerator.front()._name == sw::hashed_string( "Unknown" ) );

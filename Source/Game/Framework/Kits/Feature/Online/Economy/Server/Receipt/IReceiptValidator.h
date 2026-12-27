@@ -25,7 +25,7 @@ namespace sw
         Invalid,  ///< 서명, 형식, 앱 id, 상품이 맞지 않는다
         Refunded, ///< 환불되었거나 취소된 거래이다
         Retry,    ///< 스토어에 닿지 못했다. 같은 영수증으로 나중에 다시 시도한다
-        Count
+        Count,
     };
 
     /**
@@ -38,7 +38,7 @@ namespace sw
         None = 0,     ///< 스토어 답에서 계정으로 이을 신원이 없다 — 먼저 낸 계정이 받는다. 가짜 스토어와, 구매 때 토큰을 찍지 않는 클라이언트를 받는 설정의 명시적 선택이다
         LinkedLogin,  ///< 스토어 답의 신원이 그 계정에 연동된 외부 로그인 주체와 같아야 한다(스팀의 `steamid`). 계정 키트의 `IAccountExternalLinks` 가 필요하다
         AccountToken, ///< 스토어 답이 구매 때 찍은 계정 토큰(`ReceiptBuyerToken`)을 되풀이해야 한다(구글의 난독화 계정 id, 애플의 `appAccountToken`). 없으면 거절한다
-        Count
+        Count,
     };
 
     /** @brief 제공자 하나의 구매자 규칙입니다. */
@@ -90,7 +90,7 @@ namespace sw
     {
         WholeOrder = 0, ///< 아직 거두지 않은 모든 수(애플 환불, 구글 전체 취소, 스팀 주문 환불)
         Units,          ///< 상품 하나의 일부 수(구글 수량 부분 환불, 스팀 품목 환불)
-        Count
+        Count,
     };
 
     /**
@@ -130,7 +130,7 @@ namespace sw
     {
         Confirmed = 0, ///< 스토어가 받았다
         Refused,       ///< 스토어가 거절했다(이미 처리했거나 없어진 구매) — 다시 보내도 같다
-        Retry          ///< 스토어에 닿지 못했다 — 저장소의 레코드가 남아 다시 보낸다
+        Retry,         ///< 스토어에 닿지 못했다 — 저장소의 레코드가 남아 다시 보낸다
     };
 
     /** @brief 지급 알림 하나의 결과입니다. */
@@ -197,7 +197,7 @@ namespace sw
     {
         Submitted = 0, ///< 맡겼다. 결과는 번호와 함께 `pollCompletions` 로 나온다
         UnknownStore,  ///< 모르는 스토어다
-        Busy           ///< 그 계정이나 서버 전체의 기다리는 검증이 상한이다. 맡기지 않았고 나중에 다시 한다
+        Busy,          ///< 그 계정이나 서버 전체의 기다리는 검증이 상한이다. 맡기지 않았고 나중에 다시 한다
     };
 
     /** @class ReceiptValidatorRegistry @brief 스토어 이름으로 제공자를 찾는 레지스트리입니다. 제공자는 빌려 쓰며 서비스 하나가 레지스트리 하나를 가집니다. */

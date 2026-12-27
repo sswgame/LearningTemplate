@@ -32,7 +32,7 @@ using namespace sw;
 namespace
 {
     constexpr float32 kPartyStep      = 0.02f;
-    constexpr float32 kPartyTolerance = 1.0e-3f;
+    constexpr float32 kPartyTolerance = MathUtil::kCoarseEpsilon;
 
     // PartyItemSpawnState 의 PROPERTY( Transient ) 칸 이름
     constexpr const char* kFieldDirector = "_director";

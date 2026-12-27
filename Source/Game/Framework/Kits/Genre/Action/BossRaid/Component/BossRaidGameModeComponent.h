@@ -43,7 +43,7 @@ namespace sw
         Tripod,
         Engraving,
         Gem,
-        Start
+        Start,
     };
 
     /** @brief 준비 화면의 칸 하나입니다. */

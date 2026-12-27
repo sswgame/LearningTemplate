@@ -34,7 +34,7 @@ namespace sw
         SavePoint,    ///< 세이브한다
         ItemBox,      ///< 가방의 물건을 모두 넣고, 넣을 것이 없으면 모두 꺼낸다
         Monster,      ///< 괴물 `_id` — 방에 들면 목격하고 쓰면 싸운다
-        Count
+        Count,
     };
 
     /** @brief 쓸 수 있는 자리 하나입니다. */

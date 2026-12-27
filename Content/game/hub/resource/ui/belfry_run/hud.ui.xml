@@ -21,7 +21,7 @@
 			<ProgressBarWidget _name="Satiety" _percent="{bind:_satietyRatio}" _visibility="HitTestInvisible" _fillColor="0.9,0.65,0.25,1" _backgroundColor="0,0,0,0.55">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="148,104" _offsetMax="368,122" />
 			</ProgressBarWidget>
-			<TextWidget _name="Food" _text="{bind:_food}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="Food" _text="{bind:_food}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="148,128" _offsetMax="548,164" />
 			</TextWidget>
 			<TextWidget _name="GoldLabel" _text="Gold" _styleClass="hud" _visibility="HitTestInvisible">
@@ -32,19 +32,19 @@
 				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-160,40" _offsetMax="-48,76" />
 				<_style _alignment="End" />
 			</TextWidget>
-			<TextWidget _name="Choice1" _text="{bind:_choice1}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="Choice1" _text="{bind:_choice1}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-360,-280" _offsetMax="360,-244" />
 			</TextWidget>
-			<TextWidget _name="Choice2" _text="{bind:_choice2}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="Choice2" _text="{bind:_choice2}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-360,-240" _offsetMax="360,-204" />
 			</TextWidget>
-			<TextWidget _name="Choice3" _text="{bind:_choice3}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="Choice3" _text="{bind:_choice3}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-360,-200" _offsetMax="360,-164" />
 			</TextWidget>
 			<TextWidget _name="Status" _text="{bind:_status}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
 				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-360,-72" _offsetMax="360,-36" />
 			</TextWidget>
-			<TextWidget _name="CutsceneText" _text="{bind:_cutsceneText}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="CutsceneText" _text="{bind:_cutsceneText}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-400,-140" _offsetMax="400,-104" />
 				<_style _alignment="Center" />
 			</TextWidget>

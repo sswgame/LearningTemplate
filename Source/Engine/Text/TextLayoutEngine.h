@@ -29,15 +29,15 @@ namespace sw
         Center,
         End,
         Left,
-        Right
+        Right,
     };
 
     /** @brief 낱말 안에서 끊어도 되는가입니다(CSS word-break). */
     ENUM()
     enum class TextWordBreak : uint8
     {
-        Normal, ///< 한자, 가나, 한글 음절 사이는 끊어도 됩니다(UAX #14).
-        KeepAll ///< 한글과 한자도 공백에서만 끊습니다(한국어 조판의 일반적인 값).
+        Normal,  ///< 한자, 가나, 한글 음절 사이는 끊어도 됩니다(UAX #14).
+        KeepAll, ///< 한글과 한자도 공백에서만 끊습니다(한국어 조판의 일반적인 값).
     };
 
     /** @brief 넘침 처리입니다. */
@@ -45,7 +45,7 @@ namespace sw
     enum class TextOverflow : uint8
     {
         Clip,
-        Ellipsis
+        Ellipsis,
     };
 
     /** @brief 배치 인자입니다(크기와 너비는 UI 단위이며 배율을 곱하기 전입니다). */
@@ -123,6 +123,9 @@ namespace sw
     class SW_API TextLayoutEngine
     {
     public:
+        /** @brief 다시 쓰는 스크래치 배열과 측정 결과를 세는 용도입니다(측정 캐시와 같은 줄). 배열은 여러 호출자가 돌려 쓴다 — 처음 긴 글을 배치한 쪽의 용도로 세지 않는다. */
+        static constexpr MemoryTag kMemoryTag = TextMeasureCache::kMemoryTag;
+
         explicit TextLayoutEngine( FontSubsystem& fontService );
 
         TextLayoutEngine( const TextLayoutEngine& )            = delete;

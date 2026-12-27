@@ -305,7 +305,7 @@ namespace sw
 
         /**
          * @brief const 로 빌려 건 칸 @p T 를 @p pLatest 로 바꿔 겁니다. 바꿨으면 true, @p pLatest 가 비었거나 이미 그 객체면 false 입니다.
-         * @details 다시 읽힌 공유 카탈로그를 칸에 따라 거는 두 자리(`GameFeatureScope::registerCatalog` · `GameInstance::followScopedSubsystem`)가 함께 쓴다.
+         * @details 다시 읽힌 공유 카탈로그를 칸에 따라 거는 두 자리(`ScopedGameFeature::registerCatalog` · `GameInstance::followScopedSubsystem`)가 함께 쓴다.
          */
         template <class T>
         bool rebindBorrowed( const T* pLatest )
@@ -335,7 +335,7 @@ namespace sw
             return ::sw::internal::LowLevelReportUtil::requireNonNull( find<T>(), SW_FUNCTION_SIGNATURE );
         }
 
-        /** @brief 이 컬렉션 자신의 칸(소유 · 빌림)에 걸린 타입 해시를 건 순서로 @p outListTypeHash 에 씁니다(자식 · 상위는 보지 않는다). 게임 기능 범위(`GameFeatureScope`)의 해제 검사가 켜기 전후를 견준다. */
+        /** @brief 이 컬렉션 자신의 칸(소유 · 빌림)에 걸린 타입 해시를 건 순서로 @p outListTypeHash 에 씁니다(자식 · 상위는 보지 않는다). 게임 기능 범위(`ScopedGameFeature`)의 해제 검사가 켜기 전후를 견준다. */
         void collectBoundTypes( vector<uint64>& outListTypeHash ) const;
 
         /**

@@ -31,9 +31,7 @@
 	<!-- 목록은 검색 글이 바뀔 때만 짓는다 -->
 	<Expect watch="Editor.GlobalVariablesRebuildCount" differsFrom="opened"/>
 	<Store watch="Editor.GlobalVariablesRebuildCount" as="filtered"/>
-	<EditorWaitStable/>
 	<Expect watch="Editor.GlobalVariablesRebuildCount" sameAs="filtered"/>
-	<EditorWaitStable/>
 	<!-- 값 칸(체크 상자)을 누르면 변수가 바로 바뀐다 -->
 	<EditorClick mark="globalVariables.value.gv_uiReduceMotion"/>
 	<EditorWaitStable/>
@@ -50,7 +48,6 @@
 	<EditorClick mark="globalVariables.reset.gv_uiReduceMotion"/>
 	<EditorWaitStable/>
 	<Expect watch="GlobalVariable.Value" key="gv_uiReduceMotion" is="false"/>
-	<EditorWaitStable/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

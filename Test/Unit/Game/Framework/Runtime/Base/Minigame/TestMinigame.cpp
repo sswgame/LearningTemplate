@@ -38,7 +38,7 @@ using namespace sw;
 
 namespace
 {
-    bool activateTestFeature( GameFeatureScope& scope )
+    bool activateTestFeature( ScopedGameFeature& scope )
     {
         (void)scope;
         return true;
@@ -579,7 +579,7 @@ SW_TEST_CASE( MinigameTest, FinishWithoutActiveMinigameIsRefused )
 }
 
 /** @brief [MinigameTest] 하위 레벨 미니게임이 위에 있으면 바탕 씬의 디렉터는 그 미니게임의 것이 아니고, 씬 전환이면 활성 씬의 디렉터가 모두 그 미니게임의 것이다 */
-SW_TEST_CASE( MinigameTest, BaseSceneObjectIsOutsideTheSubLevelMinigame )
+SW_TEST_CASE( MinigameTest, BaseGameObjectIsOutsideTheSubLevelMinigame )
 {
     Scene             scene{ "Hub" };
     const GameObject* pDirector = scene.getObjectManager()->createGameObject( hashed_string( "Director" ) );

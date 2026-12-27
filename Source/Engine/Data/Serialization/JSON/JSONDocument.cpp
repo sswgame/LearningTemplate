@@ -117,7 +117,7 @@ namespace sw
                 sw::vector<string_view> listKeyName;  // 끝난 객체의 키(대소문자만 다른 짝 찾기, 객체마다 다시 쓴다)
                 uint64                  valueCount         = 0;
                 const bool              bRejectCaseVariant = keyCase == TextCase::IgnoreCase;
-                const auto              countValue         = [&valueCount, &outProblem, kLimits]()
+                const auto              countValue         = [&valueCount, &outProblem, kLimits]
                 {
                     ++valueCount;
                     if ( kLimits.allowsCounted( valueCount ) || outProblem.empty() == false )

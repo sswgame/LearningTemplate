@@ -398,7 +398,7 @@ namespace sw
                     diagnostics.reportDescriptorNotRegistered( "t", slot, index );
                 // 읽기 버퍼 자리는 버퍼 전체를 storage 로 건다. 구간 등록(상수 페이지)이나 Storage 용도가 없는 버퍼를 그대로 걸면 묶음 생성이 검증 오류다
                 // (https://gpuweb.github.io/gpuweb/#bind-group-creation — storage 는 STORAGE 용도). 알리고 빈 버퍼를 건다.
-                const bool bStorage = pBuffer != nullptr && entry._sliceSize == 0 && ( WebGPUBufferRecord::findUsage( pBuffer->_kind ) & WGPUBufferUsage_Storage ) != 0;
+                const bool bStorage = pBuffer != nullptr && entry._sliceSize == 0 && ( pBuffer->_usage & WGPUBufferUsage_Storage ) != 0;
                 if ( pBuffer != nullptr && bStorage == false )
                 {
                     SW_LOG_ERROR_ONCE_ID( "WebGPU.ShaderResourceNotStorage", "WebGPU: t%# holds a constant buffer slice or a buffer without storage usage (index %#) - bound an empty buffer", slot, static_cast<uint32>( index ) );

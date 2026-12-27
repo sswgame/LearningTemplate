@@ -10,5 +10,8 @@
 	<Expect watch="KartRacing.PlayerCount" equals="2"/>
 	<WaitUntil watch="KartRacing.Phase" is="Ended" timeoutFrames="7200"/>
 	<Expect watch="KartRacing.FinishedCount" equals="4"/>
+	<!-- 끝난 경주는 첫 사용자의 순위와 결과를 낸다(자동 운전의 순위는 씨앗 몫 — 1 등이면 Win, 아니면 Lose) -->
+	<Expect watch="KartRacing.PlayerFinishPlace" atLeast="1"/>
+	<Expect watch="Match.Result" isOneOf="Win,Lose"/>
 	<Pass/>
 </Scenario>

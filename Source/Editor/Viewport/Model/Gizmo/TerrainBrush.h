@@ -28,7 +28,7 @@ namespace sw::editor
         CutHole,    ///< 셀에 구멍을 낸다(언리얼 Visibility 의 칠하기)
         FillHole,   ///< 셀의 구멍을 메운다
         EraseLayer, ///< 레이어 하나의 가중치를 내리고 합을 1 로 맞춘다(폴리지 밀도 지우기)
-        Count
+        Count,
     };
 
     /** @brief 모드가 고치는 배열입니다. 드래그 사본 · 되돌리기 자료 · 쓰기 API 가 이 값 하나로 갈린다. */

@@ -488,4 +488,30 @@ SW_TEST_CASE( CharacterTraversalTest, RideStanceFollowsTheSlopeAndSpreadsSideway
     SW_EXPECT_NEAR( 0.2f, contacts._rightFoot._x - contacts._leftFoot._x, 0.001f );
 }
 
+// 고정한 점에 기대는 방식(로프 · 벽 · 난간 · 레일)만 "기댄다" 로 답하고, 그렇지 않은 방식은 손 · 발 접점도 없다(목록 `SW_TRAVERSAL_MODE_LIST`).
+SW_TEST_CASE( CharacterTraversalTest, HoldingFollowsTheModeList )
+{
+    TraversalTestRig rig;
+    for ( const sw::TraversalMode holding : { sw::TraversalMode::ZoneClimb, sw::TraversalMode::Swing, sw::TraversalMode::Zip, sw::TraversalMode::WallRun, sw::TraversalMode::WallClimb,
+                                              sw::TraversalMode::LedgeHang, sw::TraversalMode::Mantle, sw::TraversalMode::Vault, sw::TraversalMode::Skyline } )
+    {
+        rig._state.enter( holding );
+        SW_EXPECT_TRUE( rig._state.isHolding() );
+    }
+    for ( const sw::TraversalMode loose : { sw::TraversalMode::None, sw::TraversalMode::FreeFall, sw::TraversalMode::Parachute, sw::TraversalMode::Glide, sw::TraversalMode::Slide,
+                                           sw::TraversalMode::Ride, sw::TraversalMode::Grind, sw::TraversalMode::Fallen } )
+    {
+        rig._state.enter( loose );
+        SW_EXPECT_FALSE( rig._state.isHolding() );
+    }
+    for ( const sw::TraversalMode bare : { sw::TraversalMode::None, sw::TraversalMode::ZoneClimb, sw::TraversalMode::FreeFall, sw::TraversalMode::Vault, sw::TraversalMode::Slide,
+                                           sw::TraversalMode::Fallen } )
+    {
+        rig._state.enter( bare );
+        const sw::TraversalContacts contacts = rig._tuning.computeContacts( rig._state, sw::float3{}, 0.0f );
+        SW_EXPECT_FALSE( contacts._bHands );
+        SW_EXPECT_FALSE( contacts._bFeet );
+    }
+}
+
 SW_TEST_FILE_END()

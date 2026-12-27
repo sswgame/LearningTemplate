@@ -11,6 +11,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
 namespace sw
@@ -20,7 +21,6 @@ namespace sw
         struct SurvivorsGameModeComponentInternal
         {
             static constexpr StateFormatDesc kStateFormat{ "SVRN" };
-            static constexpr const utf8*     kProgressFile = "survivors.progress";
             static constexpr Duration        kAutoPlayTurn = Duration::fromSeconds( 4 ); ///< 자동 플레이가 한 바퀴 도는 시간
         };
     } // namespace
@@ -44,6 +44,8 @@ namespace sw
         _move   = float2{};
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
+        if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
+            return false; // 계정 진행을 남기는 판이라 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
         if ( _run.initialize( *_pCatalog, _rules, _seed ) == false )
             return false;
         openProgress();
@@ -192,14 +194,14 @@ namespace sw
     void SurvivorsGameModeComponent::openProgress()
     {
         RunAccountProgress progress;
-        _bKeepProgress = progress.load( *_pCatalog, SurvivorsGameModeComponentInternal::kProgressFile ) ? SW_TRUE : SW_FALSE;
+        _bKeepProgress = progress.load( *_pCatalog, *this ) ? SW_TRUE : SW_FALSE;
         _run.applyProgress( *_pCatalog, progress );
     }
 
     void SurvivorsGameModeComponent::saveProgress() const
     {
         if ( _bKeepProgress == SW_TRUE )
-            _run.captureProgress().save( SurvivorsGameModeComponentInternal::kProgressFile );
+            _run.captureProgress().save( *this );
     }
 
     void SurvivorsGameModeComponent::resetProgress()

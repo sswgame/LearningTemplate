@@ -44,17 +44,18 @@ DIR_EDITOR_STATE = "Editor"
 DIR_STATE_EDITOR = DIR_STATE + "/" + DIR_EDITOR_STATE
 # 게임 프리셋 폴더: 게임마다 `<게임>.json` 하나(팩 루트, 시작 씬은 팩의 gamesettings). 실행은 구운 게임 이름(`config::kGameName`)의 것을 쓴다.
 DIR_RUNTIME_GAME_PRESET = "Config/Game"
-# 하나뿐인 게임의 이름(Source/Game/Samples · Config/Game · Config/Server 의 파일 이름). CMake 는 `SW_GAME_NAME` 으로 읽고, 두 번째 게임은 configure 가 막는다(GenerateConfigConstants.cmake).
-# 게임을 인자 · 캐시 옵션으로 받는 명령은 없다. 모두 이 값을 쓴다.
+# 빌드가 고른 게임의 이름(Source/Game/Samples · Config/Game · Config/Server 의 파일 이름). CMake 는 `SW_GAME_NAME` 으로 읽고, 두 번째 게임은 configure 가 막는다(GenerateConfigConstants.cmake).
+# 게임을 인자 · 캐시 옵션으로 받는 명령은 없다. 모두 이 값을 쓴다. 게임 목록은 따로 적지 않고 프리셋 폴더에서 읽는다(`common.content_layout.list_game_names`).
 GAME_NAME = "Hub"
 # 스크립트가 부르는 CMakePresets.json 프리셋 이름은 모두 여기 둔다. `ALL_PRESETS` 의 이름마다 구성 · 빌드 프리셋이 둘 다 있는지 단위 테스트가 본다(test_script_command).
 DEBUG_PRESET = "Ninja-Debug"
 RELEASE_PRESET = "Ninja-Release"
 SANITIZER_PRESET = "Ninja-Release-ASan"
-# 배포 프리셋. 플레이어 Client 는 대상 종류를 비운 `Ninja-Shipping` 이 정적 구성에서 Client 로 풀린다(shipping_check.py 머리말).
-SHIPPING_CLIENT_PRESET = "Ninja-Shipping"
-# 전용 서버 프리셋은 호스트 OS 마다 쌍이 다르다. Windows 쌍은 clang-cl · 유니티 빌드를 물려받아(`base-windows`) CMakePresets.json 이 Windows 호스트로 한정하고,
-# Linux 쌍은 장비(x64 · ARM64)의 것이다(ARM64 Linux 는 이 타깃만 짓는다). 이 호스트의 것은 `HOST_*` 를 읽고 OS 를 다시 가르지 않는다.
+# 배포 Client 와 전용 서버 프리셋은 호스트 OS 마다 다르다. Windows 것은 clang-cl · 유니티 빌드를 물려받아(`base-windows`) CMakePresets.json 이 Windows 호스트로 한정하고,
+# Linux 것은 장비의 것이다(서버 쌍은 x64 · ARM64 공용, ARM64 Linux 는 서버 타깃만 짓는다). 이 호스트의 것은 `HOST_*` 를 읽고 OS 를 다시 가르지 않는다.
+WINDOWS_SHIPPING_CLIENT_PRESET = "Ninja-Shipping"
+LINUX_SHIPPING_CLIENT_PRESET = "Linux-Shipping"
+HOST_SHIPPING_CLIENT_PRESET = WINDOWS_SHIPPING_CLIENT_PRESET if is_windows_host() else LINUX_SHIPPING_CLIENT_PRESET
 WINDOWS_RELEASE_SERVER_PRESET = "Ninja-Release-Server"
 WINDOWS_SHIPPING_SERVER_PRESET = "Ninja-Shipping-Server"
 LINUX_RELEASE_SERVER_PRESET = "Linux-Release-Server"
@@ -62,13 +63,13 @@ LINUX_SHIPPING_SERVER_PRESET = "Linux-Shipping-Server"
 HOST_RELEASE_SERVER_PRESET = WINDOWS_RELEASE_SERVER_PRESET if is_windows_host() else LINUX_RELEASE_SERVER_PRESET
 HOST_SHIPPING_SERVER_PRESET = WINDOWS_SHIPPING_SERVER_PRESET if is_windows_host() else LINUX_SHIPPING_SERVER_PRESET
 #: 이 호스트의 배포 프리셋 둘(Client, 전용 서버).
-SHIPPING_PRESETS: tuple[str, ...] = (SHIPPING_CLIENT_PRESET, HOST_SHIPPING_SERVER_PRESET)
+SHIPPING_PRESETS: tuple[str, ...] = (HOST_SHIPPING_CLIENT_PRESET, HOST_SHIPPING_SERVER_PRESET)
 WEB_SHIPPING_PRESET = "Web-Shipping"
 WEB_RELEASE_PRESET = "Web-Release"   # 웹 개발 구성(실행기 · 시나리오 팩이 든다)
 ANDROID_SHIPPING_PRESET = "Android-Shipping"
 ANDROID_RELEASE_PRESET = "Android-Release"
-ALL_PRESETS: tuple[str, ...] = (DEBUG_PRESET, RELEASE_PRESET, SANITIZER_PRESET, SHIPPING_CLIENT_PRESET, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_SERVER_PRESET,
-                                LINUX_RELEASE_SERVER_PRESET, LINUX_SHIPPING_SERVER_PRESET, WEB_SHIPPING_PRESET, WEB_RELEASE_PRESET, ANDROID_SHIPPING_PRESET, ANDROID_RELEASE_PRESET)
+ALL_PRESETS: tuple[str, ...] = (DEBUG_PRESET, RELEASE_PRESET, SANITIZER_PRESET, WINDOWS_SHIPPING_CLIENT_PRESET, LINUX_SHIPPING_CLIENT_PRESET, WINDOWS_RELEASE_SERVER_PRESET,
+                                WINDOWS_SHIPPING_SERVER_PRESET, LINUX_RELEASE_SERVER_PRESET, LINUX_SHIPPING_SERVER_PRESET, WEB_SHIPPING_PRESET, WEB_RELEASE_PRESET, ANDROID_SHIPPING_PRESET, ANDROID_RELEASE_PRESET)
 # 호스트 설정의 플랫폼 덮어쓰기 폴더 — `<플랫폼>/EngineConfig.json`(플랫폼 이름은 SW_PLATFORM_NAME: Windows · Linux · Android · Web). 없으면 덮어쓰기가 없다.
 # 언리얼의 플랫폼 ini 층(`Config/<Platform>/<Platform>Engine.ini` 가 DefaultEngine.ini 를 덮는다)과 같은 자리. 정적 구성은 configure 가 굽는다.
 DIR_RUNTIME_PLATFORM_CONFIG = "Config/Platform"
@@ -127,6 +128,9 @@ REFLECTION_MACRO_LINE_PATTERN = "^[ \t]*(REFLECT\\(|ENUM\\(|REFLECT_CONTAINER\\(
 FLAG_ENUM_LINE_PATTERN = "ENUM[ \t]*\\([^)\n]*Flags"
 # X11 헤더를 끌어오는 소스 — Linux 유니티 묶음에서 뺀다(X11 매크로가 묶인 다른 파일을 깨뜨린다).
 X11_INCLUDE_LINE_PATTERN = "^[ \t]*#[ \t]*include[ \t]*[<\"](X11/|GL/glx|vulkan/vulkan_xlib|Core/Base/X11Headers\\.h)"
+# `XMLCatalog` 프레임의 루트 선언(`static constexpr const utf8* kXMLRootName = "…";`) — configure 가 이 줄의 루트 이름을 팩 쿠커의 이진 쿠킹 루트 표
+# (sw/config/XMLCatalogRoots.gen.h, `generators/source_scan.py`)로 굽는다. 카탈로그를 더할 때 표에 줄을 적지 않는다. 이름은 `common.cpp_text.read_xml_catalog_roots` 가 읽는다.
+XML_CATALOG_ROOT_LINE_PATTERN = "^[ \t]*static constexpr const utf8[*][ \t]+kXMLRootName[ \t]*="
 
 TARGET_GAME_MODULE = "SWGame"
 TARGET_EDITOR_MODULE = "EditorModule"

@@ -162,6 +162,7 @@
 		       context="TextWidget._text">
 			<origins>
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
+				<item>game/ui/star_road/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Attack power" source="Attack power" context="TextWidget._text">
@@ -172,6 +173,11 @@
 		<entry key="Auto battle" source="Auto battle" context="ContentRuleDef._name">
 			<origins>
 				<item>game/maps/ability_arena/arena.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Auto command" source="Auto command" context="TextWidget._text">
+			<origins>
+				<item>game/ui/iron_front/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Back again, friend - the pond missed you."
@@ -261,6 +267,13 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Both fall under the moon - the duel is a draw"
+		       source="Both fall under the moon - the duel is a draw"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/moon_duel/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Bouquet" source="Bouquet" context="Item name">
 			<origins>
 				<item>game/definitions/harvest_valley/harvest_valley.items.xml</item>
@@ -319,6 +332,13 @@
 				<item>game/ui/card_game/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Carry the star lamp to the Hollow Observatory"
+		       source="Carry the star lamp to the Hollow Observatory"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/star_road/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Catfish" source="Catfish" context="Item name">
 			<origins>
 				<item>game/definitions/harvest_valley/harvest_valley.items.xml</item>
@@ -333,6 +353,13 @@
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
 				<item>game/definitions/restaurant_sim/restaurant_sim.restaurant.xml</item>
+			</origins>
+		</entry>
+		<entry key="Choose (A / D)   Travel (J)   Close (Z)"
+		       source="Choose (A / D)   Travel (J)   Close (Z)"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/star_road/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Choose who steps in (L)" source="Choose who steps in (L)" context="TextWidget._text">
@@ -429,6 +456,11 @@
 				<item>game/definitions/harvest_valley/harvest_valley.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Copper Coil" source="Copper Coil" context="Item name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Copper Ore" source="Copper Ore" context="Item name">
 			<origins>
 				<item>game/definitions/harvest_valley/harvest_valley.items.xml</item>
@@ -459,6 +491,16 @@
 				<item>game/ui/ghost_hunt/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Dawn Hymn" source="Dawn Hymn" context="JRPG name">
+			<origins>
+				<item>game/definitions/star_road/star_road.jrpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Dawnrest" source="Dawnrest" context="JRPGPlaceDef._name">
+			<origins>
+				<item>game/maps/star_road/pilgrimage.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Day" source="Day" context="TextWidget._text">
 			<origins>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
@@ -473,6 +515,11 @@
 			<origins>
 				<item>game/maps/lantern_deep/deep.scene.xml</item>
 				<item>game/maps/metroidvania/caverns.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Development tree" source="Development tree" context="TextWidget._text">
+			<origins>
+				<item>game/ui/iron_front/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Dex" source="Dex" context="TextWidget._text">
@@ -543,6 +590,11 @@
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
+		<entry key="Dust Wisp" source="Dust Wisp" context="JRPG name">
+			<origins>
+				<item>game/definitions/star_road/star_road.jrpg.xml</item>
+			</origins>
+		</entry>
 		<entry key="Dust the rope for prints" source="Dust the rope for prints" context="ForensicTest._name">
 			<origins>
 				<item>game/maps/court/case.scene.xml</item>
@@ -563,6 +615,11 @@
 		<entry key="Eagle Tattoo" source="Eagle Tattoo" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Eclipse Warden" source="Eclipse Warden" context="JRPG name">
+			<origins>
+				<item>game/definitions/star_road/star_road.jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Egg" source="Egg" context="Item name">
@@ -690,6 +747,11 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Fallen Star Knight" source="Fallen Star Knight" context="JRPG name">
+			<origins>
+				<item>game/definitions/star_road/star_road.jrpg.xml</item>
+			</origins>
+		</entry>
 		<entry key="Fast (J)   Strong (K)   Dodge (Shift)   Sign (Q)   Twin sign (R)   Oil (1)   Potion (2)   Brew (B)"
 		       source="Fast (J)   Strong (K)   Dodge (Shift)   Sign (Q)   Twin sign (R)   Oil (1)   Potion (2)   Brew (B)"
 		       context="TextWidget._text">
@@ -809,6 +871,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Forged Slug" source="Forged Slug" context="Item name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Frag Grenade" source="Frag Grenade" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -851,6 +918,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Gear Cluster" source="Gear Cluster" context="Item name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Gem" source="Gem" context="Item name">
 			<origins>
 				<item>game/definitions/harvest_valley/harvest_valley.items.xml</item>
@@ -876,6 +948,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Glass Beetle" source="Glass Beetle" context="JRPG name">
+			<origins>
+				<item>game/definitions/star_road/star_road.jrpg.xml</item>
+			</origins>
+		</entry>
 		<entry key="Glintbug" source="Glintbug" context="Monster name">
 			<origins>
 				<item>game/definitions/monster_collector/glade.monstercollector.xml</item>
@@ -893,6 +970,7 @@
 				<item>game/ui/mask_relay/hud.ui.xml</item>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
+				<item>game/ui/star_road/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Gotcha!" source="Gotcha!" context="Dialogue shout">
@@ -937,6 +1015,7 @@
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
 				<item>game/ui/monster_collector/hud.ui.xml</item>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
+				<item>game/ui/star_road/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Handgun Bullets" source="Handgun Bullets" context="Item name">
@@ -1021,6 +1100,11 @@
 		<entry key="Hold it!" source="Hold it!" context="Dialogue shout">
 			<origins>
 				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Hollow Observatory" source="Hollow Observatory" context="JRPGPlaceDef._name">
+			<origins>
+				<item>game/maps/star_road/pilgrimage.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Hollow Stag" source="Hollow Stag" context="JRPG name">
@@ -1428,6 +1512,13 @@
 				<item>game/ui/survival_horror/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="J: light - K: low - L: heavy - U: shield - back + L: shot - forward twice in the air: dash - T: training"
+		       source="J: light - K: low - L: heavy - U: shield - back + L: shot - forward twice in the air: dash - T: training"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/moon_duel/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Jam" source="Jam" context="Item name">
 			<origins>
 				<item>game/definitions/harvest_valley/harvest_valley.items.xml</item>
@@ -1523,6 +1614,13 @@
 		<entry key="Knight Sword (Merged)" source="Knight Sword (Merged)" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Knight: The road is yours, lamp bearer."
+		       source="Knight: The road is yours, lamp bearer."
+		       context="JRPGFieldNPCDef._line">
+			<origins>
+				<item>game/maps/star_road/pilgrimage.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Lamp oil, sold to the witness at eleven at night."
@@ -1664,6 +1762,7 @@
 		<entry key="MP" source="MP" context="TextWidget._text">
 			<origins>
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
+				<item>game/ui/star_road/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Magistrate" source="Magistrate" context="Dialogue speaker name">
@@ -1849,9 +1948,19 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Open the world map (Z)" source="Open the world map (Z)" context="TextWidget._text">
+			<origins>
+				<item>game/ui/star_road/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Padded Vest" source="Padded Vest" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Patch Vest" source="Patch Vest" context="Item name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Pelt" source="Pelt" context="Item name">
@@ -2023,14 +2132,29 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Relay Core" source="Relay Core" context="Item name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Reputation" source="Reputation" context="TextWidget._text">
 			<origins>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Requisition draw" source="Requisition draw" context="TextWidget._text">
+			<origins>
+				<item>game/ui/iron_front/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Rest at the camp (E)" source="Rest at the camp (E)" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_collector/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Rest at the inn (E)" source="Rest at the inn (E)" context="TextWidget._text">
+			<origins>
+				<item>game/ui/star_road/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Rest at the inn (E)   Change class (F)"
@@ -2068,6 +2192,11 @@
 		<entry key="Riveted Hauberk" source="Riveted Hauberk" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Road Warden" source="Road Warden" context="JRPG name">
+			<origins>
+				<item>game/definitions/star_road/star_road.jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Root Grip" source="Root Grip" context="Monster name">
@@ -2162,6 +2291,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Scrap Slug" source="Scrap Slug" context="Item name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Scrap on the ship" source="Scrap on the ship" context="TextWidget._text">
 			<origins>
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
@@ -2170,6 +2304,11 @@
 		<entry key="Scrap value in this weather (%)" source="Scrap value in this weather (%)" context="TextWidget._text">
 			<origins>
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Seal Wrap" source="Seal Wrap" context="Item name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Search the marsh for clues" source="Search the marsh for clues" context="TextWidget._text">
@@ -2367,6 +2506,16 @@
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Star Reader" source="Star Reader" context="JRPG name">
+			<origins>
+				<item>game/definitions/star_road/star_road.jrpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Starfall" source="Starfall" context="JRPG name">
+			<origins>
+				<item>game/definitions/star_road/star_road.jrpg.xml</item>
+			</origins>
+		</entry>
 		<entry key="Step through the film" source="Step through the film" context="ForensicTest._name">
 			<origins>
 				<item>game/maps/court/case.scene.xml</item>
@@ -2488,6 +2637,7 @@
 			<origins>
 				<item>game/ui/battlefield/hud.ui.xml</item>
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
+				<item>game/ui/star_road/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Targeting Core" source="Targeting Core" context="Item name">
@@ -2581,6 +2731,13 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="The front holds - the colossus is down"
+		       source="The front holds - the colossus is down"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/iron_front/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="The ghosts won" source="The ghosts won" context="TextWidget._text">
 			<origins>
 				<item>game/ui/ghost_hunt/hud.ui.xml</item>
@@ -2599,6 +2756,11 @@
 		<entry key="The hunter has fallen" source="The hunter has fallen" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="The lamp went dark on the road" source="The lamp went dark on the road" context="TextWidget._text">
+			<origins>
+				<item>game/ui/star_road/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="The land is yours!" source="The land is yours!" context="TextWidget._text">
@@ -2628,6 +2790,20 @@
 		<entry key="The marsh is quiet again" source="The marsh is quiet again" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="The moon is yours - you win the duel"
+		       source="The moon is yours - you win the duel"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/moon_duel/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="The moon turns away - you lose the duel"
+		       source="The moon turns away - you lose the duel"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/moon_duel/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="The oil on the cloth and the print on the rope belong to the same hand."
@@ -2687,9 +2863,23 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="The star lamp burns over the observatory"
+		       source="The star lamp burns over the observatory"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/star_road/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="The trail is safe again" source="The trail is safe again" context="TextWidget._text">
 			<origins>
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="The vanguard has fallen - the line breaks"
+		       source="The vanguard has fallen - the line breaks"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/iron_front/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="The warden has fallen" source="The warden has fallen" context="TextWidget._text">
@@ -2727,6 +2917,13 @@
 				<item>game/dialogue/court/porter.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Three days: pay off the warrant and keep 50 dollars for the road."
+		       source="Three days: pay off the warrant and keep 50 dollars for the road."
+		       context="tutorial.hint._text">
+			<origins>
+				<item>game/maps/last_camp/camp.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Time left" source="Time left" context="TextWidget._text">
 			<origins>
 				<item>game/ui/party_arena/hud.ui.xml</item>
@@ -2745,6 +2942,11 @@
 		<entry key="Trade with the collector (Y)" source="Trade with the collector (Y)" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_collector/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Training - no clock, no knockout" source="Training - no clock, no knockout" context="TextWidget._text">
+			<origins>
+				<item>game/ui/moon_duel/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Traps set" source="Traps set" context="TextWidget._text">
@@ -2973,6 +3175,11 @@
 		<entry key="Wooden Pickaxe" source="Wooden Pickaxe" context="Item name">
 			<origins>
 				<item>game/definitions/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="World map" source="World map" context="TextWidget._text">
+			<origins>
+				<item>game/ui/star_road/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Worn" source="Worn" context="TextWidget._text">

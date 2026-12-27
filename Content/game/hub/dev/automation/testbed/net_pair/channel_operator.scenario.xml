@@ -6,10 +6,10 @@
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login hub_chan1 hub_chan1_pw_1"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
 	<DevCommand line="hub.online.channel enter 1"/>
-	<WaitUntil watch="Hub.Channel" equals="1" timeoutWall="30"/>
-	<WaitUntil watch="Hub.ChannelModerationResult" is="Ok" timeoutWall="90"/>
+	<WaitUntil watch="Hub.Channel" equals="1" timeout="30"/>
+	<WaitUntil watch="Hub.ChannelModerationResult" is="Ok" timeout="90"/>
 	<Expect watch="Hub.Channel" equals="1"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>

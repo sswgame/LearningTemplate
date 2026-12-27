@@ -276,7 +276,7 @@ namespace sw
         vector<CapturedEntry> listBefore;
         vector<CapturedEntry> listAfter;
         (void)ComponentStateCodecInternal::readCapturedEntries( before, listBefore ); // 진단 글이다 — 깨진 뒤는 읽은 데까지만 견준다
-        (void)ComponentStateCodecInternal::readCapturedEntries( after, listAfter );
+        (void)ComponentStateCodecInternal::readCapturedEntries( after, listAfter );   // 위와 같다
         string     text;
         const auto appendEntry = [&text]( const CapturedEntry& entry )
         {
@@ -307,7 +307,7 @@ namespace sw
         vector<Internal::CapturedEntry> listCurrent;
         vector<Internal::CapturedEntry> listSaved;
         (void)Internal::readCapturedEntries( current, listCurrent ); // 둘 다 방금 `captureObject` 가 쓰거나 `restoreObject` 가 읽은 바이트다
-        (void)Internal::readCapturedEntries( bytes, listSaved );
+        (void)Internal::readCapturedEntries( bytes, listSaved );     // 위와 같다
         vector<const Internal::CapturedEntry*> listChanged;
         for ( const Internal::CapturedEntry& entry : listSaved )
         {

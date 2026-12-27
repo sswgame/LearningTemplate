@@ -54,12 +54,12 @@ namespace sw
             /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
             struct Names
             {
-                hashed_string _superBounce{ "SuperBounce" };
-                hashed_string _heavy{ "Heavy" };
-                hashed_string _duration{ "duration" };
-                hashed_string _knockbackTaken{ "knockbackTaken" };
-                hashed_string _knockbackDealt{ "knockbackDealt" };
-                hashed_string _shield{ "Shield" };
+                hashed_string _superBounce{ TrampolineItemName::kSuperBounce };
+                hashed_string _heavy{ TrampolineItemName::kHeavy };
+                hashed_string _duration{ TrampolineItemName::kDuration };
+                hashed_string _knockbackTaken{ TrampolineItemName::kKnockbackTaken };
+                hashed_string _knockbackDealt{ TrampolineItemName::kKnockbackDealt };
+                hashed_string _shield{ TrampolineItemName::kShield };
                 hashed_string _arrTeam[kMaxPlayers]{ hashed_string{ "Player1" }, hashed_string{ "Player2" }, hashed_string{ "Player3" }, hashed_string{ "Player4" } };
 
                 static const Names& get()

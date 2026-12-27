@@ -7,6 +7,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
@@ -936,7 +937,7 @@ SW_TEST_CASE( NavSimulationStateTest, ActiveAgentCountFollowsAddAndRemove )
  */
 SW_TEST_CASE( NavSimulationStateTest, PushedPositionIsAppliedByTheNextUpdate )
 {
-    constexpr float32 kNear = 1.0e-3f;
+    constexpr float32 kNear = MathUtil::kCoarseEpsilon;
     NavRestoreWorld   world;
     SW_REQUIRE_TRUE( world.prepare() );
     INavCrowd* pCrowd = world.getNavigation().findCrowd( hashed_string{ "Walker" } );

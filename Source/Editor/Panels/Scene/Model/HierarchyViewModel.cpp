@@ -128,6 +128,7 @@ namespace sw::editor
 
     HierarchyViewModel::HierarchyViewModel()
         : _rowModel{}
+        , _rebuildBudget{}
         , _listDetailRow{}
         , _listRowIDScratch{}
         , _anchorObjectID{ 0 }
@@ -183,11 +184,14 @@ namespace sw::editor
         outState._bHasScene = SW_TRUE;
 
         revealExternalSelection(); // 조상을 펼친다 — 아래 refresh 가 따라갈 행까지 편다
-        const GameObject* pEditorCamera = EditorGameObjectCommands::findEditorCameraObject();
-        _rowModel.refresh( *pManager, filterText, pEditorCamera != nullptr ? pEditorCamera->getObjectID() : 0 );
+        const GameObject* pEditorCamera   = EditorGameObjectCommands::findEditorCameraObject();
+        uint64&           pendingRenameID = editor::getSubsystem<HierarchyRequestSubsystem>()._pendingRenameID;
+        // 이름 칸을 열 행과 따라갈 행은 이번 프레임에 있어야 한다(방금 만든 오브젝트일 수 있다) — 그때는 예산 없이 짓는다.
+        FrameTimeBudget unlimitedBudget;
+        const bool      bNeedsCurrentRows = pendingRenameID != 0 || _revealObjectID != 0;
+        _rowModel.refresh( *pManager, filterText, pEditorCamera != nullptr ? pEditorCamera->getObjectID() : 0, bNeedsCurrentRows ? unlimitedBudget : _rebuildBudget.refill() );
 
         // 이름 바꾸기 명령(맥락 메뉴 · F2)이 남긴 요청을 그 행의 입력 칸으로 연다.
-        uint64& pendingRenameID = editor::getSubsystem<HierarchyRequestSubsystem>()._pendingRenameID;
         if ( pendingRenameID != 0 )
         {
             const GameObject* pRenamed = pManager->findGameObjectByID( pendingRenameID );
@@ -217,7 +221,10 @@ namespace sw::editor
         outState._visibleRootCount          = _rowModel.getVisibleRootCount();
         outState._bFilterActive             = _rowModel.isFilterActive();
         if ( outState._bFilterActive == false && outState._visibleRootCount <= 1 )
-            outState._bEmptyScene = _rowModel.getRows().empty() || ( pScene != nullptr && isBareGameCamera( *_rowModel.getRows()[0]._pObject, pScene->getActiveGameCamera() ) );
+        {
+            const GameObject* const pOnlyRoot = _rowModel.getRows().empty() ? nullptr : pManager->findGameObjectByID( _rowModel.getRows()[0]._objectID );
+            outState._bEmptyScene             = _rowModel.getRows().empty() || ( pScene != nullptr && pOnlyRoot != nullptr && isBareGameCamera( *pOnlyRoot, pScene->getActiveGameCamera() ) );
+        }
 
         collectDetailRows( window, _listDetailRow );
         uint32 nextRow    = 0;
@@ -225,7 +232,13 @@ namespace sw::editor
         for ( const uint32 row : _listDetailRow )
         {
             appendSkippedRun( nextRow, row, outState._listEntry, entryCount );
-            fillRowDetail( row, workspace, selection, pScene, HierarchyViewModelInternal::takeEntry( outState._listEntry, entryCount ) );
+            HierarchyRowEntry& entry = HierarchyViewModelInternal::takeEntry( outState._listEntry, entryCount );
+            // 다시 짓기를 미룬 사이에 지워진 행 — 같은 높이의 빈 줄로 둬 아래 행이 밀리지 않는다(다음 다시 짓기에 빠진다).
+            if ( fillRowDetail( row, *pManager, workspace, selection, pScene, entry ) == false )
+            {
+                uint32& skippedRows = _rowModel.getRows()[row]._kind == HierarchyRowKind::Object ? entry._skippedObjectRows : entry._skippedComponentRows;
+                skippedRows         = 1;
+            }
             nextRow = row + 1;
         }
         appendSkippedRun( nextRow, static_cast<uint32>( _rowModel.getRows().size() ), outState._listEntry, entryCount );
@@ -305,22 +318,29 @@ namespace sw::editor
         entry._skippedComponentRows   = ( endRow - firstRow ) - objectRows;
     }
 
-    void HierarchyViewModel::fillRowDetail( uint32 row, EditorWorkspaceSubsystem& workspace, const EditorSelectionSubsystem& selection, const Scene* pScene, HierarchyRowEntry& outEntry ) const
+    bool HierarchyViewModel::fillRowDetail( uint32 row, GameObjectManager& manager, EditorWorkspaceSubsystem& workspace, const EditorSelectionSubsystem& selection, const Scene* pScene,
+                                            HierarchyRowEntry& outEntry ) const
     {
-        const HierarchyTreeRow& treeRow = _rowModel.getRows()[row];
-        GameObject&             object  = *treeRow._pObject; // refresh 직후라 유효하다(HierarchyTreeRow 설명)
-        outEntry._id                    = treeRow._id;
-        outEntry._objectID              = treeRow._objectID;
-        outEntry._depth                 = treeRow._depth;
-        outEntry._kind                  = treeRow._kind;
-        outEntry._bExpanded             = treeRow._bExpanded;
-        outEntry._bLeaf                 = treeRow._bLeaf;
+        const HierarchyTreeRow& treeRow    = _rowModel.getRows()[row];
+        const bool              bObjectRow = treeRow._kind == HierarchyRowKind::Object;
+        // 행은 id 만 든다. 세부를 채우는 행(화면에 보이는 수십 개)마다 찾고, 찾기는 잠금 · 해시 없는 칸 읽기다(`GameObjectRegistry::findGameObjectByID` 의 빠른 길).
+        GameObject* const pObject    = manager.findGameObjectByID( treeRow._objectID );
+        Component* const  pComponent = pObject != nullptr && bObjectRow == false ? pObject->findComponentByID( treeRow._id ) : nullptr;
+        const bool        bRowGone   = pObject == nullptr || ( bObjectRow == false && pComponent == nullptr );
+        if ( bRowGone )
+            return false;
+        GameObject& object  = *pObject;
+        outEntry._id        = treeRow._id;
+        outEntry._objectID  = treeRow._objectID;
+        outEntry._depth     = treeRow._depth;
+        outEntry._kind      = treeRow._kind;
+        outEntry._bExpanded = treeRow._bExpanded;
+        outEntry._bLeaf     = treeRow._bLeaf;
         outEntry._name.assignTruncated( object.getName().view() );
         // 글(아이콘 · 라벨 · 배지)은 입력이 바뀐 행만 짓는다. 선택 · 잠금 · 숨김 같은 상태는 아래에서 매 프레임 읽어 누른 프레임에 보인다(언리얼 아웃라이너도 바뀐 항목만 다시 만든다).
         // 컴포넌트 · 태그 붙이기는 행 트리 재구성 횟수가, 모듈 다시 읽기(아이콘 · 범주 메타)는 형식 테이블 세대가 잡는다.
         // shortcut: 아이콘 표 데이터만 다시 읽으면 행 트리가 다시 지어질 때까지 옛 글리프다. 표를 실행 중에 고쳐 쓰게 되면 표 세대를 키에 더한다.
-        const bool        bObjectRow = treeRow._kind == HierarchyRowKind::Object;
-        const string_view compName   = bObjectRow ? string_view{} : treeRow._pComponent->getComponentName().view();
+        const string_view compName   = bObjectRow ? string_view{} : pComponent->getComponentName().view();
         const uint64      textKey    = Hasher{}
                                            .add( treeRow._id )
                                            .add( treeRow._kind )
@@ -347,13 +367,13 @@ namespace sw::editor
             outEntry._bLocked         = workspace.isObjectLocked( treeRow._id );
             outEntry._bRenaming       = treeRow._id == _renamingObjectID;
             outEntry._bScrollTo       = treeRow._id == _revealObjectID;
-            return;
+            return true;
         }
 
-        Component& component = *treeRow._pComponent;
+        Component& component = *pComponent;
         outEntry._bSelected  = workspace.getSelectedObjectID() == treeRow._objectID && workspace.getSelectedComponentID() == treeRow._id;
         if ( bBuildText == false )
-            return;
+            return true;
         outEntry._badge.clear(); // 앞 프레임에 오브젝트 행이던 칸일 수 있다
         if ( treeRow._kind == HierarchyRowKind::SceneComponent )
         {
@@ -361,10 +381,11 @@ namespace sw::editor
             const utf8* pName = component.getComponentName().empty() == false ? component.getComponentName().c_str() : "SceneComponent";
             const utf8* pIcon = EditorComponentIconRow::findRow( component.getTypeInfo() )._pGlyph;
             HierarchyViewModelInternal::formatRowLabel( outEntry._label, "%# %###sc%#", pIcon, pName, treeRow._id );
-            return;
+            return true;
         }
         const utf8* pName = component.getComponentName().empty() == false ? component.getComponentName().c_str() : "Component";
         HierarchyViewModelInternal::formatRowLabel( outEntry._label, "%###c%#", pName, treeRow._id );
+        return true;
     }
 
     void HierarchyViewModel::requestRename( uint64 objectID )

@@ -156,7 +156,7 @@ namespace sw::editor
                 {
                     const DiskPath&          path  = sheet._listTablePath[tableIndex];
                     const SourceStringTable& table = listTable[tableIndex];
-                    bAllWritten                    = transaction.writeFile( writer, path, [&]()
+                    bAllWritten                    = transaction.writeFile( writer, path, [&]
                     { return writer.saveAsset( path, table ); } );
                 }
                 for ( size_t cultureIndex = 0; bAllWritten && cultureIndex < listTranslation.size(); ++cultureIndex )
@@ -165,7 +165,7 @@ namespace sw::editor
                     const TranslationTable& translation = listTranslation[cultureIndex];
                     if ( translation.getEntries().empty() && FileUtil::exists( path ) == false )
                         continue; // 번역이 하나도 없는 문화권의 빈 파일은 만들지 않는다
-                    bAllWritten = transaction.writeFile( writer, path, [&]()
+                    bAllWritten = transaction.writeFile( writer, path, [&]
                     { return writer.saveAsset( path, translation ); } );
                 }
                 // 되돌리지 못한 파일은 `finish` 가 오류로 남기고 다음 기동이 다시 되돌린다.

@@ -24,23 +24,23 @@ namespace sw
         Waiting = 0, ///< `start` 전
         RoundActive,
         Intermission, ///< 라운드가 끝나고 다음 라운드를 기다린다
-        Finished
+        Finished,
     };
 
     /** @brief 목표에 닿은 참가자 둘 이상이 총점까지 같을 때의 처리 방식입니다. */
     ENUM()
     enum class RoundSeriesTieRule : uint8
     {
-        Draw = 0,   ///< 무승부로 끝난다(격투에서 마지막 라운드가 무승부인 경우)
-        SuddenDeath ///< 아무도 이기지 않고 다음 라운드로 넘어간다(파티 게임)
+        Draw = 0,    ///< 무승부로 끝난다(격투에서 마지막 라운드가 무승부인 경우)
+        SuddenDeath, ///< 아무도 이기지 않고 다음 라운드로 넘어간다(파티 게임)
     };
 
     /** @brief `step` 이 알려 주는 결과입니다. */
     enum class RoundSeriesStepResult : uint8
     {
         None = 0,
-        TimeUp,      ///< 라운드 시간이 다 됐다. 키트가 결과를 정해 `reportRound*` 로 넘긴다. 넘길 때까지 스텝마다 다시 알린다
-        RoundStarted ///< 대기가 끝나 다음 라운드가 열렸다
+        TimeUp,       ///< 라운드 시간이 다 됐다. 키트가 결과를 정해 `reportRound*` 로 넘긴다. 넘길 때까지 스텝마다 다시 알린다
+        RoundStarted, ///< 대기가 끝나 다음 라운드가 열렸다
     };
 
     /** @brief 라운드 결과를 넣은 뒤의 상태입니다. */
@@ -49,7 +49,7 @@ namespace sw
         Rejected = 0, ///< 라운드 중이 아니거나 참가자가 맞지 않아 받지 않았다
         NextRound,    ///< 대기 없이 다음 라운드가 열렸다
         Intermission, ///< 다음 라운드를 기다린다
-        Finished
+        Finished,
     };
 
     /**

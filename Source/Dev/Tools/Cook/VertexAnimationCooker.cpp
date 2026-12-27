@@ -119,7 +119,7 @@ namespace sw
                 if ( inoutPass.claimOutput( outputID, relativePath ) == false )
                     continue; // 같은 (메시, 클립)을 다른 목록 · 같은 목록의 다른 줄이 이미 굽는다
                 const AbsolutePath outputPath = cookedDir.join( outputID );
-                inoutPass.addOutput( cookCache.cookFile( desc, outputID, outputPath, [&]()
+                inoutPass.addOutput( cookCache.cookFile( desc, outputID, outputPath, [&]
                 {
                     return mount.bakeClip( desc, clipName, outputPath, framesPerSecond ) ? CookOutputResult::Written : CookOutputResult::Failed;
                 } ) );

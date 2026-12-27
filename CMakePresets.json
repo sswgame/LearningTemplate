@@ -91,7 +91,7 @@
     {
       "name": "Linux-Fuzz",
       "displayName": "Linux Ninja Debug + ASan + libFuzzer (Clang)",
-      "description": "퍼저 실행 파일(`Fuzz_<이름>`, cmake/Modules/Build/FuzzTargets.cmake)과 `Fuzz.<이름>.Smoke` — 엔진에 커버리지 계측(fuzzer-no-link)을 건다",
+      "description": "퍼저 실행 파일(`Fuzz_<이름>`, Test/Integration/Fuzz/FuzzTargets.cmake)과 `Fuzz.<이름>.Smoke` — 엔진에 커버리지 계측(fuzzer-no-link)을 건다",
       "inherits": "Linux-Debug-ASan",
       "cacheVariables": {
         "SW_ENABLE_FUZZING": "ON"
@@ -186,6 +186,11 @@
         "base-windows",
         "base-shipping"
       ],
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
       "cacheVariables": {
         "SW_TARGET_TYPE": "Client"
       }
@@ -219,6 +224,18 @@
       },
       "cacheVariables": {
         "SW_TARGET_TYPE": "Server"
+      }
+    },
+    {
+      "name": "Linux-Shipping",
+      "displayName": "Linux Ninja Shipping - Client (Clang)",
+      "description": "Linux 플레이어 배포본(SW_TARGET_TYPE=Client, 정적 링크 한 실행 파일) — Ninja-Shipping 의 Linux 짝(x64. ARM64 Linux 는 서버 타깃만 짓는다 — cmake/Toolchain/Platform/Linux.cmake). 팩은 호스트 개발 빌드 build/Linux-Release 의 App 이 굽는다(먼저 구성해 둔다 — HostTools.cmake). 유니티 빌드는 켜지 않는다(Linux 는 TU 하나씩 짓는 구성만 검증했다). `python3 Scripts build-package` 가 짓는다",
+      "inherits": [
+        "base-linux",
+        "base-shipping"
+      ],
+      "cacheVariables": {
+        "SW_TARGET_TYPE": "Client"
       }
     },
     {
@@ -334,6 +351,10 @@
     {
       "name": "Linux-Release-Server",
       "configurePreset": "Linux-Release-Server"
+    },
+    {
+      "name": "Linux-Shipping",
+      "configurePreset": "Linux-Shipping"
     },
     {
       "name": "Linux-Shipping-Server",

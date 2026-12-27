@@ -21,7 +21,6 @@
 	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
 	<Expect watch="Editor.TempAssetExists" equals="0"/>
 	<Expect watch="Editor.GraphNodeCount" equals="1"/>
-	<EditorWaitStable/>
 	<EditorClick mark="animationGraph.addMenu"/>
 	<EditorWaitStable/>
 	<EditorClick mark="animationGraph.add.State"/>

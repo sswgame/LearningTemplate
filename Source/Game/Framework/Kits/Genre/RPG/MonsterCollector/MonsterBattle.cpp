@@ -139,6 +139,7 @@ namespace sw
 
     bool MonsterBattle::isStanding( int32 position ) const
     {
+        // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound): `_slotCount` 는 `kMaxSlotCount` 이하다(`start` 가 자르고 상태 읽기는 PROPERTY 범위로 거절한다). `isPositionUsed` 가 참이면 배열 안이다
         const bool bOccupied = isPositionUsed( position ) && _arrPosition[position]._activeIndex >= 0;
         return bOccupied && getActive( position ).isFainted() == false;
     }

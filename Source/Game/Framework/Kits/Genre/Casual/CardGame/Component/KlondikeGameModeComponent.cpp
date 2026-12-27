@@ -209,7 +209,7 @@ namespace sw
         if ( io.validateFilled( _game ) == false )
             return;
         // 판은 같은 설정으로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(키트 계약). 설정은 판 상태에 싣지 않는다.
-        if ( io.optionalValue( _game, [this]()
+        if ( io.optionalValue( _game, [this]
         { return makeGame(); } ) )
             io.end();
     }

@@ -116,7 +116,7 @@ namespace sw
         Add,
         Subtract,
         Multiply,
-        Divide
+        Divide,
     };
 
     /** @brief 명령 하나입니다. 호출이면 함수와 호출 자리 번호, 수이면 값을 씁니다. 호출의 인자 · 등록 줄은 `ConditionExpr::_listArgs[_callIndex]` 가 쥔다. */

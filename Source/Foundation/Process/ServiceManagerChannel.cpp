@@ -30,7 +30,7 @@ namespace sw
             enum class FullQueue : uint8
             {
                 Wait,
-                Drop
+                Drop,
             };
 
             /** @brief 감시 시한 하나에 알림을 몇 번 보내는지입니다. 문서의 권고는 절반이지만, 한 번 버려져도 시한 안에 다시 닿도록 4 번 보낸다. */

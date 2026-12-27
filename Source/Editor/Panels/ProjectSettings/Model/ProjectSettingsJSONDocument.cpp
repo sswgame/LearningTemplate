@@ -365,7 +365,7 @@ namespace sw::editor
         if ( _listNode[node]._text == text )
             return true; // 같은 값 — 되돌리기 단계를 만들지 않는다
         // 글 칸을 치는 동안은 위젯이 활성이라 칸 하나가 한 단계다. 수 · 불은 칸을 떠날 때 · 누를 때 한 번 오므로 늘 새 단계다
-        return _state.getEditRecorder().edit( "Edit Setting", [&]()
+        return _state.getEditRecorder().edit( "Edit Setting", [&]
         {
             _listNode[node]._text = string( text );
             return true;
@@ -416,7 +416,7 @@ namespace sw::editor
             if ( _listNode[child]._key == key )
                 return false;
         }
-        return _state.getEditRecorder().edit( "Add Member", [&]()
+        return _state.getEditRecorder().edit( "Add Member", [&]
         {
             const uint32 member = static_cast<uint32>( _listNode.size() );
             _listNode.push_back( ProjectSettingsJSONNode::makeAdded( JSONType::String, string( key ) ) );
@@ -430,7 +430,7 @@ namespace sw::editor
         const bool bChildInRange = parentNode < _listNode.size() && childIndex < _listNode[parentNode]._listChild.size();
         if ( isReadOnly() || bChildInRange == false )
             return false;
-        return _state.getEditRecorder().edit( "Remove Item", [&]()
+        return _state.getEditRecorder().edit( "Remove Item", [&]
         {
             vector<uint32>& listChild = _listNode[parentNode]._listChild;
             VectorUtil::removeAt( listChild, childIndex );

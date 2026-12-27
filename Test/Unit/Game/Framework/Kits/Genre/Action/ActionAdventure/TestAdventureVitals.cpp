@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -18,7 +20,7 @@ SW_TEST_FILE_BEGIN( TestAdventureVitals )
 
 namespace
 {
-    constexpr float32 kVitalsTolerance = 1.0e-3f;
+    constexpr float32 kVitalsTolerance = sw::MathUtil::kCoarseEpsilon;
 
     struct AdventureVitalsTestUtil
     {

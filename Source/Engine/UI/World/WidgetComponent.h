@@ -46,7 +46,7 @@ namespace sw
     enum class WidgetSpace : uint8
     {
         Screen, ///< 월드 점을 화면에 투영해 HUD 처럼 보입니다. 크기가 일정하고 가려지지 않습니다.
-        World   ///< 렌더 텍스처에 그려 3D 사각형에 붙입니다. 깊이에 가려지고 원근이 있습니다.
+        World,  ///< 렌더 텍스처에 그려 3D 사각형에 붙입니다. 깊이에 가려지고 원근이 있습니다.
     };
 
     /** @brief 화면 마커 하나의 이번 프레임 위치입니다(`WidgetComponent::computeMarkerPlacement` 의 결과). */

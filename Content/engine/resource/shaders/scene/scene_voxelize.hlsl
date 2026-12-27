@@ -1,7 +1,7 @@
 #include "common/common.hlsli"
 
 /**
- * scene_voxelize.hlsl — 실시간 프로브가 광선을 쏠 점유 복셀을 메시의 GPU 원본 정점에서 칠하는 컴퓨트(RenderPassKind::SceneVoxelize).
+ * scene_voxelize.hlsl — 실시간 프로브가 광선을 쏠 점유 복셀을 메시의 GPU 원본 정점에서 칠하는 컴퓨트(SceneVoxelize).
  *
  * 한 패스가 네 번까지 디스패치한다(같은 PSO, 입력 행만 다르다 — 사이에 UAV 배리어). 움직이는 층이 없는 장면은 앞의 둘뿐이다.
  *   (1) 지우기: 스레드 하나가 칸 하나다. 다시 칠할 구간의 점유 비트 · 발광 순위를 0 으로 되돌린다.

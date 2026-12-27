@@ -33,15 +33,15 @@ namespace sw::editor
     /** @brief 문서 패널 파일 막대의 단추입니다(`EditorDocumentPanel::drawDocumentFileButton`). */
     enum class EditorDocumentFileAction : uint8
     {
-        Save,  ///< `saveDocumentAndClearDirty` — 저장 길은 하나다. 실패하면 dirty 가 남고 까닭은 상태 줄 · 로그에 있다
-        Reload ///< `reloadDocument` — 편집을 버리고 디스크에서 다시 읽는다
+        Save,   ///< `saveDocumentAndClearDirty` — 저장 길은 하나다. 실패하면 dirty 가 남고 까닭은 상태 줄 · 로그에 있다
+        Reload, ///< `reloadDocument` — 편집을 버리고 디스크에서 다시 읽는다
     };
 
     /** @brief 문서를 언제 읽는지입니다(`EditorDocumentPanel` 생성자). */
     enum class EditorDocumentLoadPolicy : uint8
     {
         OnFocus, ///< 워크스페이스 포커스가 이 종류의 문서를 가리킬 때 읽는다
-        OnOpen   ///< 포커스가 없어도 첫 draw 에서 읽는다 - 기본 문서를 여는 용도
+        OnOpen,  ///< 포커스가 없어도 첫 draw 에서 읽는다 - 기본 문서를 여는 용도
     };
 
     /**

@@ -1,5 +1,5 @@
 /**
- * screen_space_reflection.hlsl — 화면 공간 반사 패스(RenderPassKind::ScreenSpaceReflection).
+ * screen_space_reflection.hlsl — 화면 공간 반사 패스(ScreenSpaceReflection).
  *
  * 디퍼드에서 불투명 · 하늘을 그린 뒤 · 반투명 앞에 돈다. G버퍼 노멀로 시선을 반사한 광선을 화면 공간(UV, NDC 깊이 — 원근에서도 화면에서 직선이다)으로 옮겨
  * HZB 피라미드(hzb.hlsli — 이번 장면 깊이로 패스 바로 앞에 지은 것, 최소 깊이)를 계층 탐색(hi-z trace)한다: 광선이 칸의 가장 가까운 면보다 앞이면 칸 경계까지 건너뛰고
@@ -9,7 +9,7 @@
  * 무게 = 세기 × 프레넬(Schlick, 금속도로 F0) × 거칠기 감쇠(최대 거칠기에서 0) × 화면 가장자리 · 광선 길이 감쇠. 못 맞힌 픽셀 · 하늘 · G버퍼를 그리지 않은 픽셀은 (0, 0)이라 장면 그대로다.
  * 깊이 · 노멀은 Load 로 읽는다 — 반복 안의 기울기 샘플은 DX11(FXC)이 거절한다.
  *
- * 바인딩 계약: 엔진 상수 g_SSRParams(세기, 최대 거리 m, 두께 m, 최대 거칠기) · g_SSRHZBParams(xy HZB 를 지은 깊이 사각형 px, z 밉 수), HZB 피라미드 t11(SW_SLOT_PASS_SRV),
+ * 바인딩 계약: 엔진 상수 g_SSRParams(세기, 최대 거리 m, 두께 m, 최대 거칠기) · g_ReflectionHZBParams(xy HZB 를 지은 깊이 사각형 px, z 밉 수), HZB 피라미드 t11(SW_SLOT_PASS_SRV),
  * 입력 역할 SceneColorCopy · SceneDepth · GBufferNormal · GBufferAlbedo(필수 — 알파가 셰이딩 모델) · GBufferMaterial(선택). HZB 가 없는 프레임은 C++ 가 패스를 그리지 않는다.
  */
 #include "binding/binding.hlsli"
@@ -67,8 +67,8 @@ int classifyRayPoint( float3 position, float2 uv, float2 depthSize )
  */
 bool traceHierarchicalZ( float3 origin, float3 direction, float maxT, float2 depthSize, out float outT )
 {
-    const uint2  hzbSize     = uint2( g_SSRHZBParams.xy );
-    const uint   mipCount    = uint( g_SSRHZBParams.z );
+    const uint2  hzbSize     = uint2( g_ReflectionHZBParams.xy );
+    const uint   mipCount    = uint( g_ReflectionHZBParams.z );
     const int    topMip      = int( mipCount ) - 1;
     const float2 crossStep   = float2( direction.x >= 0.0f ? 1.0f : 0.0f, direction.y >= 0.0f ? 1.0f : 0.0f );
     const float2 inverseStep = float2( abs( direction.x ) > 1e-6f ? 1.0f / direction.x : 1e30f, abs( direction.y ) > 1e-6f ? 1.0f / direction.y : 1e30f );

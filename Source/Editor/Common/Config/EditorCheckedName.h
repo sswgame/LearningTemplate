@@ -12,7 +12,7 @@ namespace sw::editor
     /**
      * @class EditorCheckedName
      * @brief 목록 @p TList(`kArrName`)에 있는 이름 하나입니다. 이름마다의 매크로(`SW_EDITOR_ICON_NAME` · `SW_THEME_COLOR_KEY` …)만 만든다.
-     * @details 목록에 없는 리터럴은 컴파일되지 않는다. 데이터 표의 이름은 글로 읽어 기동할 때 목록과 대조한다.
+     * @details 목록에 없는 리터럴은 컴파일되지 않는다. 목록은 configure 때 데이터 표에서 만든 생성 헤더다(`sw/config/Editor*.gen.h`). 실행 때 읽은 표는 기동할 때 목록과 대조한다.
      */
     template <typename TList>
     class EditorCheckedName
@@ -44,7 +44,7 @@ namespace sw::editor
         template <uint32 kIndex>
         static constexpr EditorCheckedName makeAt()
         {
-            static_assert( kIndex < kCount, "the name is not in the list of names code may use (TList::kArrName) - add it to the data table and to the list" );
+            static_assert( kIndex < kCount, "the name is not in the list of names code may use (TList::kArrName) - add it to the data table the list is generated from" );
             return EditorCheckedName{ kIndex };
         }
 
@@ -52,7 +52,7 @@ namespace sw::editor
         template <uint32 kIndex>
         static const hashed_string& internAt()
         {
-            static_assert( kIndex < kCount, "the name is not in the list of names code may use (TList::kArrName) - add it to the data table and to the list" );
+            static_assert( kIndex < kCount, "the name is not in the list of names code may use (TList::kArrName) - add it to the data table the list is generated from" );
             static const hashed_string s_key{ TList::kArrName[kIndex] };
             return s_key;
         }

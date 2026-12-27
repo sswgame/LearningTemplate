@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/Farming/CropCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -22,7 +23,25 @@ namespace sw
         , _mapProduceIndex{}
         , _listKnownSeason{}
         , _currency{}
+        , _listQualityTier{}
     {
+    }
+
+    int32 CropCatalog::findHarvestQuality( int32 dryDays ) const
+    {
+        int32 quality = 0;
+        for ( const CropQualityTier& tier : _listQualityTier )
+        {
+            if ( dryDays <= tier._maxDryDays )
+                quality = MathUtil::max( quality, tier._quality );
+        }
+        return quality;
+    }
+
+    int32 CropCatalog::findSellPercent( int32 quality ) const
+    {
+        const CropQualityTier* const pTier = VectorUtil::findBy<&CropQualityTier::_quality>( _listQualityTier, quality );
+        return pTier != nullptr ? pTier->_sellPercent : CropQualityTier{}._sellPercent;
     }
 
     expected<int32> CropCatalog::addCrop( const CropDef& crop )
@@ -79,6 +98,7 @@ namespace sw
         using Element                          = XMLCatalogElement<CropCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&CropCatalog::loadCrop>( "Crop" ),
+            Element::of<&CropCatalog::_listQualityTier>( "HarvestQuality" ),
         };
         rebuildItemIndex(); // 작물이 없는 파일도 앞 읽기의 인덱스를 비운다. 읽는 작물은 `addCrop` 이 하나씩 더하며 인덱스를 맞춘다
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );

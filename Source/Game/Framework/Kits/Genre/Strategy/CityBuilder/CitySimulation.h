@@ -42,7 +42,7 @@ namespace sw
         Occupied,
         BadTerrain, ///< 물이나 바위이거나, 그 건물이 요구하는 땅이 아니다
         NotEnoughMoney,
-        UnknownBuilding
+        UnknownBuilding,
     };
 
     /** @brief 일꾼의 종류입니다. */
@@ -52,7 +52,7 @@ namespace sw
         Service = 0, ///< 서비스 일꾼과 세리이다. 도로를 돌아다니다 돌아간다
         Trader,      ///< 시장 상인이다. 지나는 집에 물자를 판다
         Cart,        ///< 생산한 물자를 창고로 나른다
-        Count
+        Count,
     };
 
     /** @brief 타일 하나입니다. */
@@ -127,7 +127,7 @@ namespace sw
             Flood,
             GoodsDelivered,
             ZoneDeveloped,
-            Disaster
+            Disaster,
         };
         int32           _value{ 0 }; ///< 달 끝은 번 돈, 진화는 새 단계, 범람은 비옥함(%), 재난은 잃은 사람이다
         optional<int32> _building{};

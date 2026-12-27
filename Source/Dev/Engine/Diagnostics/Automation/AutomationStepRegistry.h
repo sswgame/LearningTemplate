@@ -224,7 +224,7 @@ namespace sw
         AutomationStepSchema   _schema{}; ///< 인자 형식과 의미 검사
         /**
          * @brief 단계 구현이 렌더 결과(GPU 판독 · 그린 화면 · 창 캡처 · 뷰포트 고르기)를 읽으면 `Render` 입니다. 등록 매크로가 꼭 받는 인자라 기본값이 없다(`AutomationReadSource`).
-         * @details 앞의 `<WaitUntil>` · `<AdvanceSimulation>` 은 그리는 프레임을 남긴다(`AutomationScenario::needsDrawnFramesFrom` · `hasDrawnResultReaderFrom`). 그리지 않은 뒤 첫 그린 프레임은 뷰 기록을 버리기 때문이다.
+         * @details 앞의 `<WaitUntil>` · `<AdvanceSimulation>` 은 그리는 프레임을 남긴다(`AutomationScenario::needsDrawnFramesFrom` · `needsDrawnAdvanceTail`). 그리지 않은 뒤 첫 그린 프레임은 뷰 기록을 버리기 때문이다.
          */
         AutomationReadSource _source;
 
@@ -381,7 +381,7 @@ namespace sw
  *     SW_AUTOMATION_STEP( controlMount, "Mount", &runMount, AutomationStepSchema::of<MountStepParams>(), AutomationStepDesc{}, Simulation );
  *     SW_AUTOMATION_STEP( runnerPress, "Press", nullptr, AutomationStepSchema::of<AutomationSlotParams>( &validateSlot ), AutomationStepDesc{}.withPrepare( &preparePress ), Simulation );
  * @endcode
- *          @p pKind 는 글자 리터럴만 받는다(`"" pKind` — 상수 변수면 컴파일 오류). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_scenarios.py` 가 등록 줄의 글자를 읽는다.
+ *          @p pKind 는 글자 리터럴만 받는다(`"" pKind` — 상수 변수면 컴파일 오류). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_tests.py` 가 등록 줄의 글자를 읽는다.
  *          @p source 는 `Simulation` 이나 `Render` 낱말이다(`AutomationStepRegistration::_source`). 단계 구현이 렌더 결과를 읽으면 `Render`, 애매해도 `Render` 다.
  */
 #define SW_AUTOMATION_STEP( id, pKind, pRun, schema, desc, source ) \

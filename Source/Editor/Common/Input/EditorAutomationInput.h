@@ -189,12 +189,14 @@ namespace sw::editor
         /**
          * @brief 키 · 글 입력을 받을 곳(초점 창과 그 사각형, 활성 · 내비 위젯, 열린 팝업 수)이 두 프레임 연속 같으면 true 입니다.
          * @details 키 · 글 단계에는 누를 레이블이 없다 — 그 대상은 키보드 초점이다. 클릭이 연 팝업 · 입력 칸이 초점을 잡는 데 한두 프레임이 걸린다.
+         *          표본은 프레임을 닫은 자리에서 뜬다(`sampleClosedFrame`) — 프레임 끝에 물으면 방금 닫은 프레임과 그 앞 프레임을 견준다.
          */
         [[nodiscard]] static bool isKeyboardTargetStable();
         /**
          * @brief 화면이 자리 잡기를 기다리기 시작합니다. 돌려준 번호를 `isLayoutStableAfter` 에 넘깁니다.
          * @details 번호는 에디터가 다음에 여는 프레임에 찍힌다(`flushIntoImGui`). 앞 단계(개발 명령 · 입력 · 변수)는 이 호출 전에 다 돌았고, 그 요청은 다음 프레임이 열릴 때
          *          받아들여지므로, 이 번호 이상이 찍힌 프레임은 앞 단계를 모두 반영해 그린 화면이다 — 효과가 몇 프레임 뒤에 나오는지 세지 않는다.
+         *          여러 프레임에 나눠 들어가는 입력(끌기 · 더블클릭)은 마지막 이벤트가 들어간 프레임부터 찍힌다 — 그 앞 프레임은 앞 단계를 다 받지 않았다.
          */
         [[nodiscard]] static uint32 beginStabilityWait();
         /** @brief 마지막 `beginStabilityWait` 의 번호입니다. 상태가 새로 만들어졌으면(에디터 범위를 다시 세움) 0 부터 다시 센다. */
@@ -208,8 +210,13 @@ namespace sw::editor
         [[nodiscard]] static bool isLayoutStableAfter( uint32 waitSerial );
         /** @brief 창 배치 서명이 마지막으로 바뀐 까닭입니다(움직인 창 이름 등) — 자리 잡기 시한 초과를 알릴 때 붙인다. 표본이 없으면 빈 글입니다. */
         [[nodiscard]] static string describeLastLayoutChange();
-        /** @brief 큐를 ImGuiIO 에 넣고 비웁니다. `ImGuiEditor::beginFrame` 이 플랫폼 newFrame 뒤에 호출합니다. 넣기 전에 키보드 대상을 표본으로 남긴다. */
+        /** @brief 큐에서 다음 프레임 경계까지를 ImGuiIO 에 넣습니다. `ImGuiEditor::beginFrame` 이 플랫폼 newFrame 뒤에 호출합니다. 넣기 전에 포인터 표본을 남기고, 큐가 비었으면 여는 프레임에 기다림 번호를 찍는다. */
         static void flushIntoImGui();
+        /**
+         * @brief 방금 닫은 프레임의 창 배치(`isLayoutStableAfter` 의 재료)와 키보드 대상(`isKeyboardTargetStable` 의 재료)을 표본으로 남깁니다. `ImGuiEditor::endFrame` 이 `ImGui::Render` 뒤에 호출합니다.
+         * @details 닫은 자리에서 뜬다 — 이 호스트 프레임 끝의 판정(시나리오 실행기의 `onFrameEnd`)이 이 프레임까지 본다. 다음 프레임을 열 때 뜨면 판정이 한 프레임 늦는다.
+         */
+        static void sampleClosedFrame();
 
     private:
         /** @brief 마우스를 옮깁니다. @p viewportID 가 0 이 아니면 그 뷰포트를 커서 아래 뷰포트로 알립니다. 입구(`pressMark` · `releaseTag` · `moveMouseAway` · `moveByOffset`)만 부른다. */

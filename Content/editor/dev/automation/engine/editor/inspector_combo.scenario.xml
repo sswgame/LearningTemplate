@@ -15,7 +15,6 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.SelectedEnumValue" equals="0"/>
 	<Expect watch="Editor.UndoCount" equals="0"/>
-	<EditorWaitStable/>
 	<EditorClick mark="inspector.property.CameraComponent._role"/>
 	<EditorWaitStable/>
 	<EditorClick mark="inspector.enum._role.Custom"/>

@@ -30,7 +30,6 @@
 	<EditorWaitStable/>
 	<Store watch="Editor.ScenePreviewRenderers" as="baseline"/>
 	<!-- ① 머티리얼 창: 문서를 열어 구 미리보기가 그려지게 한다 -->
-	<EditorWaitStable/>
 	<Variable name="gv_editorWatchAsset" value="guid:af0cbfba76f03862000d8527b8490cf0"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+P"/>
@@ -48,7 +47,6 @@
 	<!-- 포커스를 쥔 채 닫는다 — 창이 쥔 초점 씬 · Undo 스택이 닫힌 뒤에도 남지 않아야 한다(닫힌 창은 그려지지 않아 스스로 풀지 못한다: EditorPanel::onPanelClosed) -->
 	<EditorWaitStable/>
 	<Expect watch="Editor.ToolFocusIsMain" equals="0"/>
-	<EditorWaitStable/>
 	<Store watch="Editor.MaterialPreviewSceneFrames" as="frames"/>
 	<Store watch="Editor.ScenePreviewRenderers" as="renderers"/>
 	<Expect watch="Editor.ScenePreviewRenderers" differsFrom="baseline"/>
@@ -56,7 +54,6 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
 	<Expect watch="Editor.ToolFocusIsMain" equals="1"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ScenePreviewRenderers" sameAs="baseline" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus material"/>
@@ -71,7 +68,6 @@
 	<DevCommand line="panel.close material"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ScenePreviewRenderers" sameAs="baseline" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus material"/>
@@ -86,7 +82,6 @@
 	<DevCommand line="panel.close material"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ScenePreviewRenderers" sameAs="baseline" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus material"/>
@@ -101,7 +96,6 @@
 	<DevCommand line="panel.close material"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ScenePreviewRenderers" sameAs="baseline" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus material"/>
@@ -116,7 +110,6 @@
 	<DevCommand line="panel.close material"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ScenePreviewRenderers" sameAs="baseline" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus material"/>
@@ -131,7 +124,6 @@
 	<DevCommand line="panel.close material"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ScenePreviewRenderers" sameAs="baseline" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus material"/>
@@ -146,7 +138,6 @@
 	<DevCommand line="panel.close material"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ScenePreviewRenderers" sameAs="baseline" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus material"/>
@@ -161,7 +152,6 @@
 	<DevCommand line="panel.close material"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ScenePreviewRenderers" sameAs="baseline" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus material"/>
@@ -187,13 +177,11 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelDirty" equals="0"/>
 	<!-- 프리팹 창 1/8: 깨끗한 창이라 확인 없이 닫힌다 -->
-	<EditorWaitStable/>
 	<Store watch="Editor.ScenePreviewRenderers" as="renderers"/>
 	<Expect watch="Editor.ScenePreviewRenderers" differsFrom="baseline"/>
 	<DevCommand line="panel.close prefab_window"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ScenePreviewRenderers" sameAs="baseline" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus prefab_window"/>
@@ -207,7 +195,6 @@
 	<DevCommand line="panel.close prefab_window"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ScenePreviewRenderers" sameAs="baseline" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus prefab_window"/>
@@ -221,7 +208,6 @@
 	<DevCommand line="panel.close prefab_window"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ScenePreviewRenderers" sameAs="baseline" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus prefab_window"/>
@@ -235,7 +221,6 @@
 	<DevCommand line="panel.close prefab_window"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ScenePreviewRenderers" sameAs="baseline" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus prefab_window"/>
@@ -249,7 +234,6 @@
 	<DevCommand line="panel.close prefab_window"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ScenePreviewRenderers" sameAs="baseline" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus prefab_window"/>
@@ -263,7 +247,6 @@
 	<DevCommand line="panel.close prefab_window"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ScenePreviewRenderers" sameAs="baseline" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus prefab_window"/>
@@ -277,7 +260,6 @@
 	<DevCommand line="panel.close prefab_window"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ScenePreviewRenderers" sameAs="baseline" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus prefab_window"/>
@@ -291,7 +273,6 @@
 	<DevCommand line="panel.close prefab_window"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ScenePreviewRenderers" sameAs="baseline" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus prefab_window"/>

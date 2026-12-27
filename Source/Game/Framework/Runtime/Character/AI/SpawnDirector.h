@@ -71,7 +71,7 @@ namespace sw
     enum class SpawnPacing : uint8
     {
         Budget = 0, ///< 예산을 쌓다가 골라 둔 것의 비용에 닿으면 낸다
-        Interval    ///< [`minInterval`, `maxInterval`] 초마다 하나를 비용 없이 낸다
+        Interval,   ///< [`minInterval`, `maxInterval`] 초마다 하나를 비용 없이 낸다
     };
 
     /**
@@ -173,7 +173,7 @@ namespace sw
         enum class Kind : uint8
         {
             Spawned = 0, ///< 게임이 `_entryID` 를 실제로 만든다. 죽으면 `_spawnID` 로 `notifyDespawned` 를 부른다
-            Despawned
+            Despawned,
         };
         hashed_string _entryID{};
         float32       _time{ 0.0f };

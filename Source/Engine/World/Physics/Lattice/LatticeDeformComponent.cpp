@@ -24,9 +24,9 @@ namespace sw
     {
         struct LatticeDeformComponentInternal
         {
-            static constexpr float32 kMaxStepSeconds  = 1.0f / 120.0f; ///< 용수철 적분 한 걸음의 상한
-            static constexpr float32 kMaxFrameSeconds = 0.1f;          ///< 긴 프레임은 잘라 낸다(걸음 수 상한)
-            static constexpr float32 kRestThreshold   = 1e-3f;         ///< 변위 · 속도가 이 아래면 멎은 것
+            static constexpr float32 kMaxStepSeconds  = 1.0f / 120.0f;            ///< 용수철 적분 한 걸음의 상한
+            static constexpr float32 kMaxFrameSeconds = 0.1f;                     ///< 긴 프레임은 잘라 낸다(걸음 수 상한)
+            static constexpr float32 kRestThreshold   = MathUtil::kCoarseEpsilon; ///< 변위 · 속도가 이 아래면 멎은 것
 
             static float3 divideBySize( const float3& value, const float3& size )
             {

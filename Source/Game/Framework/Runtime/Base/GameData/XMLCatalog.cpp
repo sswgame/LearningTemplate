@@ -63,7 +63,7 @@ namespace sw
             bReferenced                                              = pRules != nullptr && pRules->validateDocument( root, context );
             const bool bCookedRequired                               = cookedRowCheck == CookedRowCheck::Require && bReferenced;
             if ( bCookedRequired && pRules->isCookedRoot( pRootName ) == false )
-                context.addError( "XMLCatalog.RootNotCooked", "catalog root <%#> has no <Cooked> row in '%#' - packs would ship it as text", pRootName, DataCatalogReferenceRules::kTableAssetID );
+                context.addError( "XMLCatalog.RootNotCooked", "카탈로그 루트 <%#> 가 쿠킹 루트 표(XMLCatalogRoots.gen.h)에 없다 - kXMLRootName 을 XMLCatalog.h 의 예처럼 한 줄로 선언하고 다시 configure 한다(그대로면 팩에 글로 담긴다)", pRootName );
         }
         // 카탈로그 읽기는 전부 아니면 없음이다. 루트 읽기가 성공을 돌려줘도 문맥에 오류가 하나라도 적혔으면 실패다(틀린 줄만 뺀 부분 표를 내놓지 않는다).
         const bool bClean = context.report();

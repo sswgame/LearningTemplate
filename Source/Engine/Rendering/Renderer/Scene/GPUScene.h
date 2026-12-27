@@ -448,7 +448,7 @@ namespace sw
         void setIndirectCountsFilledByGPU( bool bByGPU );
         /**
          * @brief GPU 가 개수를 맡지 못하게 된 업로드(컬링 뷰 버퍼를 다 갖추지 못함)에서 인자를 CPU 개수로 다시 올립니다.
-         * @details GPU 가 개수를 맡는 동안의 프레임마다 되돌리기는 CPU 가 하지 않는다 — 컬링 앞의 GPU 커널(`RenderPassKind::IndirectArgsReset`)이 한다.
+         * @details GPU 가 개수를 맡는 동안의 프레임마다 되돌리기는 CPU 가 하지 않는다 — 컬링 앞의 GPU 커널(`IndirectArgsReset`)이 한다.
          * @return 올릴 것이 없으면 `Accepted`, 인자 버퍼가 없으면 `Rejected`, 그 밖에는 갱신 결과입니다. `Accepted` 가 아니면 `upload` 가 표를 더티로 남긴다.
          */
         [[nodiscard]] RHISubmitResult uploadCPUIndirectCounts( IRHIDevice* pDevice );
@@ -476,7 +476,7 @@ namespace sw
         /** @brief 인스턴스 버퍼가 GPU 에 올라갔는지 반환합니다. */
         bool isUploaded() const { return _instances._buffer != nullptr; }
         /**
-         * @brief 인스턴스마다의 지난 월드 행렬 버퍼(g_SwPrevInstanceWorlds, t15 — 인스턴스 번호 순서, 원소 `float4x4`)입니다. 화면 속도의 지난 위치를 만든다.
+         * @brief 인스턴스마다의 지난 월드 행렬 버퍼(g_SwPreviousInstanceWorlds, t15 — 인스턴스 번호 순서, 원소 `float4x4`)입니다. 화면 속도의 지난 위치를 만든다.
          * @details 기록이 없는 칸은 모두 0(`GPUInstanceMotionHistory::isNoHistory`)이고 셰이더가 이번 행렬로 읽는다. 버퍼가 없으면 0 입니다.
          */
         const RHIStructuredBuffer& getPreviousInstanceWorldBuffer() const { return _previousInstanceWorlds; }

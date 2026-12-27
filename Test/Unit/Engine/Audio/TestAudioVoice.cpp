@@ -29,7 +29,7 @@ namespace
 
     struct AudioVoiceTestUtil
     {
-        static constexpr float32 kTolerance = 0.0001f;
+        static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
         static shared_ptr<const AudioClipData> makeClip( const vector<float32>& listSample, uint16 channelCount )
         {

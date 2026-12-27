@@ -258,7 +258,7 @@ namespace sw
     enum class ActionSpellKind : uint8
     {
         Bolt = 0, ///< 눈앞의 가장 가까운 적 하나
-        Nova      ///< 범위 안의 적 모두
+        Nova,     ///< 범위 안의 적 모두
     };
 
     /** @brief 주문 하나(`<Spell>`)입니다. 마나를 내고 그 자리에서 맞힙니다. */
@@ -394,8 +394,6 @@ namespace sw
 
         /** @brief 이 판의 가면 @p id 입니다. 없으면 nullptr 입니다. */
         const ActionMaskDef* findMask( const hashed_string& id ) const;
-        /** @brief 판을 넘는 진행의 파일 이름(`rogue.<id>.progress`)입니다. 판마다 하나라 다른 `<Rogue>` 의 강화 · 금화와 섞이지 않는다. */
-        string makeProgressFileName() const;
         /** @brief 시설이 적은 강화가 모두 @p upgrades 의 영구 강화인지 봅니다. 아니면 오류를 남기고 false 입니다. 강화는 다른 파일이라 판을 여는 쪽이 부른다. */
         [[nodiscard]] bool validateFacilityUpgrades( const RunUpgradeCatalog& upgrades ) const;
     };
@@ -416,7 +414,7 @@ namespace sw
         friend class XMLCatalog<ActionPlatformerCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.actionplatformer.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.actionplatformer.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "actionplatformer";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<ActionPlatformerCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {

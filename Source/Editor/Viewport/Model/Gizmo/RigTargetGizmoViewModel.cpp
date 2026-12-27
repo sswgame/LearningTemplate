@@ -33,7 +33,7 @@ namespace sw::editor
         struct RigTargetGizmoViewModelInternal
         {
             /** @brief 놓은 값이 파일에서 다시 읽힌 값과 같다고 보는 위치 차이(월드 단위)입니다. */
-            static constexpr float32 kReloadDistance = 1.0e-4f;
+            static constexpr float32 kReloadDistance = MathUtil::kLooseEpsilon;
             /** @brief 놓은 값이 파일에서 다시 읽힌 값과 같다고 보는 회전 내적의 여유입니다. */
             static constexpr float32 kReloadDotSlack = 1.0e-5f;
 

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 가라앉은 사원 앞뜰의 사원지기의 하루. 시계는 어드벤처 디렉터가 유물 시각(AdventureRelicState)에서 준다: 날은 6:00 에 시작하고 18:00 부터가 밤이다.
+     speed 가 커서 자리를 바꾸는 시각에 바로 옮겨 선다. 낮에는 서쪽 계단, 밤에는 벽감에 있다. -->
+<Schedules>
+  <Calendar days="Mon,Tue,Wed,Thu,Fri,Sat,Sun" seasons="Spring,Summer,Fall,Winter" weathers="sunny"/>
+
+  <Place id="keeper_steps" area="forecourt" position="-6 0 -1"/>
+  <Place id="keeper_alcove" area="forecourt" position="-7 0 4"/>
+
+  <NPC id="shrine_keeper" home="keeper_alcove" speed="1000" idle="StayHome">
+    <Routine id="daily">
+      <Block start="6:00" end="18:00" activity="GoTo" place="keeper_steps"/>
+      <Block start="18:00" end="24:00" activity="StayHome"/>
+    </Routine>
+  </NPC>
+</Schedules>

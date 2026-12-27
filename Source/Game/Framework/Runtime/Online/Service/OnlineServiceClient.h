@@ -60,7 +60,7 @@ namespace sw
     enum class OnlineRequestKind : uint8
     {
         Session = 0, ///< 로그인한 주체가 필요하다(기본값)
-        Anonymous    ///< 로그인 없이 부른다(로그인 · 재접속). 보류 중에도 바로 간다
+        Anonymous,   ///< 로그인 없이 부른다(로그인 · 재접속). 보류 중에도 바로 간다
     };
 
     /** @brief 서비스 요청의 옵션입니다. 전송 옵션에 요청 종류를 더합니다. 키트 클라이언트(`OnlineProtocolClient::call`)가 메서드 서술자의 `kAnonymous` 로 채웁니다. */
@@ -121,7 +121,7 @@ namespace sw
         Negotiating, ///< 열렸고 Hello 를 기다린다
         Ready,
         VersionMismatch, ///< 온라인 스키마 해시가 다르다. 다시 연결하지 않는다
-        HandshakeFailed  ///< Hello 응답이 예상 밖이다(다른 오류 코드). 같은 빌드에서는 결함이므로 다시 연결하지 않는다
+        HandshakeFailed, ///< Hello 응답이 예상 밖이다(다른 오류 코드). 같은 빌드에서는 결함이므로 다시 연결하지 않는다
     };
 
     /**
@@ -137,7 +137,7 @@ namespace sw
         {
             Tls,
             SharedEndpoint,
-            PlaintextLoopback
+            PlaintextLoopback,
         };
 
         /** @brief 이 컨텍스트로 모든 연결을 TLS 로 맺는다. 컨텍스트는 클라이언트보다 오래 산다. */

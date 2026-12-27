@@ -18,6 +18,7 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/2D/Render2DSettings.h"
 #include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
@@ -447,7 +448,7 @@ namespace sw
         }
         // 물 잔물결 층의 이번 걸음(창 · 원천)은 엔진 상수 시드(`updateEngineConstants`)보다 먼저 정한다 — 물 셰이더가 이번 프레임의 창을 읽는다.
         {
-            const float4& environment      = _state._materialGlobals._environment;
+            const float4& environment      = _state._materialGlobals._arrValue[MaterialGlobal::Environment];
             const bool    bRippleSupported = _state._settings._bWaterRipple != SW_FALSE && pDevice->getCapabilities()._bCompute != SW_FALSE;
             _state._waterRipple.beginFrame( _state._listFrameWaterWake, packet._environmentIdentity, float3{ environment._x, environment._y, environment._z }, environment._w, bRippleSupported );
         }
@@ -627,7 +628,7 @@ namespace sw
         _state._listFrameDecalDraw.clear();
         if ( _state._listFrameDecal.empty() )
             return;
-        if ( _pipelineResource.hasPass( RenderPassKind::Decal ) == false )
+        if ( _pipelineResource.hasPass( "Decal" ) == false )
         {
             SW_LOG_WARNING_ONCE_ID( "FrameRenderer.DecalsWithoutDecalPass", "The scene has %# decals but pipeline '%#' has no Decal pass - DBuffer decals need a depth prepass (deferred or forward prepass pipeline) and are not drawn",
                                     static_cast<uint32>( _state._listFrameDecal.size() ), _pipeline._path );
@@ -801,7 +802,7 @@ namespace sw
         if ( requested == LightGridProducer::CPU )
             return LightGridProducer::CPU;
         // GPU 생산자는 컴퓨트 PSO 가 있어야 한다. 없으면 그리드 버퍼를 채울 쪽이 없다 — 채우지 않은 버퍼를 읽게 두지 않고 그리드 없이 그린다(그림은 같고 비용만 다르다).
-        if ( _psoManager.getEnginePSO( RenderPassKind::LightGrid ) != nullptr )
+        if ( _psoManager.getEnginePSO( "LightGrid" ) != nullptr )
             return LightGridProducer::GPU;
         SW_LOG_ERROR_ONCE_ID( "FrameRenderer.LightGridComputePSO", "The light grid compute PSO (%#) is missing - every pixel walks every light", engine::getSubsystem<EngineDefaultAssets>()._shaderLightGrid.c_str() );
         return LightGridProducer::None;
@@ -898,7 +899,7 @@ namespace sw
 
     void FrameRenderer::prepareRealtimeProbes( const RHIUploadPhase& phase )
     {
-        const bool bPipelineReady = _psoManager.getEnginePSO( RenderPassKind::ProbeUpdate ) != nullptr && _psoManager.getEnginePSO( RenderPassKind::SceneVoxelize ) != nullptr;
+        const bool bPipelineReady = _psoManager.getEnginePSO( "ProbeUpdate" ) != nullptr && _psoManager.getEnginePSO( "SceneVoxelize" ) != nullptr;
         _state._probeUpdater.prepare( phase, _state._listFrameRealtimeProbe, _state._lightBuffer, _state._frameSkySource, _state._bHasFrameSky == SW_TRUE, bPipelineReady,
                                       _state._gpuScene.isEveryMeshCreatedBeforeHandoff() == false, RenderConvergenceSample::readMaxGIError() );
     }
@@ -906,6 +907,17 @@ namespace sw
     namespace
     {
         constexpr float4 kDefaultOutlineColor{ 0.08f, 0.05f, 0.12f, 0.85f };
+
+        // 전역 머티리얼 값마다의 엔진 상수 — 두 열거가 같은 목록 줄(engine_constants.hlsli 의 전역 머티리얼 값 목록)에서 나온다.
+        // 서식기는 겹친 중괄호로 끝나는 매크로의 끝 `},` 를 줄 이음 없이 다음 줄로 떼어 매크로를 깨뜨린다.
+        // clang-format off
+#define SW_MATERIAL_GLOBAL_CONSTANT( name ) { MaterialGlobal::name, EngineConstant::MaterialGlobal##name },
+        constexpr EnumArray<MaterialGlobal, EngineConstant> kMaterialGlobalConstants = EnumArray<MaterialGlobal, EngineConstant>::makeKeyed( {
+            SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_CONSTANT )
+            SW_MATERIAL_SCENE_GLOBALS( SW_MATERIAL_GLOBAL_CONSTANT )
+        } );
+#undef SW_MATERIAL_GLOBAL_CONSTANT
+        // clang-format on
     } // namespace
 
     vector<unique_ptr<FrameViewTarget>> FrameRenderState::makeMainViewList()
@@ -1005,12 +1017,12 @@ namespace sw
         sceneState._skyLUTInputs._toLight          = float4{ lightDir._x, lightDir._y, lightDir._z, 0.0f };
         const Duration materialClock               = Duration::fromSeconds( _state._gpuScene.getVertexAnimationTime() ); // 셰이더의 g_SwMaterialTime 과 같은 값
         // 먼 구름 맵의 폭은 파이프라인 XML 의 첨부가 정본이다. 패스가 없는 파이프라인은 0(맵을 굽지 않는다).
-        const RenderGraphPassDesc*  pCloudFarPass = _pipelineResource.findUniquePass<RenderPassKind::CloudFarBake>();
+        const RenderGraphPassDesc*  pCloudFarPass = _pipelineResource.findUniquePass( "CloudFarBake" );
         const RenderPassAttachment* pCloudFarMap  = pCloudFarPass != nullptr ? _pipelineResource.getDesc().findAttachment( pCloudFarPass->_listOutput[0] ) : nullptr;
         const uint32                cloudFarWidth = pCloudFarMap != nullptr ? pCloudFarMap->_width : 0u;
         sceneState._cloudFarInputs                = CloudFarInputs::make( _state._frameSky, _state._frameLight._colorAmbient, lightDir, materialClock, cloudFarWidth );
         // 볼륨 안개 — 파이프라인의 froxel 패스와 그 PSO 가 있어야 켠다(없으면 상태가 이유를 낸다). 추가 뷰는 고르기에서 뺀다(`prepareExtraView`).
-        const RenderGraphPassDesc* pFogVolumePass = _pipelineResource.findUniquePass<RenderPassKind::VolumetricFog>();
+        const RenderGraphPassDesc* pFogVolumePass = _pipelineResource.findUniquePass( "VolumetricFog" );
         const bool                 bFogPassReady  = pFogVolumePass != nullptr && _psoManager.getPassPSO( *pFogVolumePass ) != nullptr;
         _fog.prepareVolumetricFog( _pDevice != nullptr, bFogPassReady, engine::getSubsystem<EngineConfig>()._render._volumetricFog );
         sceneState._bVolumetricFog = _fog.getVolumeState() == FogVolumeState::Active ? SW_TRUE : SW_FALSE;
@@ -1093,15 +1105,9 @@ namespace sw
         // 물 잔물결 층의 창과 상태 텍스처 번호 — 층이 없으면 창이 0 이라 물 셰이더가 읽지 않는다.
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::WaterRippleParams ), _state._waterRipple.makeShaderParams() );
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::WaterRippleControl ), _state._waterRipple.makeShaderControl() );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::MaterialGlobalWeather ), _state._materialGlobals._weather );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::MaterialGlobalRain ), _state._materialGlobals._rain );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::MaterialGlobalEnvironment ), _state._materialGlobals._environment );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::MaterialGlobalWind ), _state._materialGlobals._wind );
-        static_assert( EngineConstantInfo::getRunLength( EngineConstant::MaterialGlobalFoliageInfluencer0, EngineConstant::MaterialGlobalFoliageInfluencer3 ) == MaterialGlobals::kFoliageInfluencerCount,
-                       "식생을 눕히는 구의 상수 열거자 수가 MaterialGlobals 의 수와 다르다" );
-        for ( uint32 slot = 0; slot < MaterialGlobals::kFoliageInfluencerCount; ++slot )
+        for ( const MaterialGlobal global : EnumRange<MaterialGlobal>{} )
         {
-            context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::MaterialGlobalFoliageInfluencer0, slot ), _state._materialGlobals._arrFoliageInfluencer[slot] );
+            context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( kMaterialGlobalConstants[global] ), _state._materialGlobals._arrValue[global] );
         }
         context._passValues.setFloat( EngineConstantNames::getBuiltin().get( EngineConstant::PreviousEnvironmentTime ), _state._previousEnvironmentTime );
         context._passValues.setMatrix( EngineConstantNames::getBuiltin().get( EngineConstant::RainOcclusionViewProj ), _state._rainOcclusion.getViewProjection() );
@@ -1116,7 +1122,7 @@ namespace sw
     {
         if ( _pDevice == nullptr )
             return;
-        const uint8 bNanCheck        = RenderPassKindInfo::isDiagnosticRequested( RenderPassKind::NanCheck ) ? SW_TRUE : SW_FALSE;
+        const uint8 bNanCheck        = RenderPassKindInfo::isDiagnosticRequested( "NanCheck" ) ? SW_TRUE : SW_FALSE;
         const bool  bNanCheckChanged = bNanCheck != _bPassResourcesNanCheck;
         _bPassResourcesNanCheck      = bNanCheck;
         if ( _bPassResourcesReady != SW_FALSE )
@@ -1157,9 +1163,9 @@ namespace sw
         _passResourcesBackBufferFormat = _pDevice->getBackBufferFormat();
         _bPassResourcesReady           = SW_TRUE;
         SW_LOG_INFO_ID( "FrameRenderer.PassPSOsCBReady", "Pass PSOs/CB ready (shadow=%# forward=%# transparent=%# deferred=%# bloom=%# outline=%#)",
-                        _psoManager.getEnginePSO( RenderPassKind::Shadow ).getPacked(), _psoManager.getEnginePSO( RenderPassKind::ForwardOpaque ).getPacked(),
-                        _psoManager.getEnginePSO( RenderPassKind::Transparent ).getPacked(), _psoManager.getEnginePSO( RenderPassKind::Lighting ).getPacked(),
-                        _psoManager.getEnginePSO( RenderPassKind::Bloom ).getPacked(), _psoManager.getEnginePSO( RenderPassKind::Outline ).getPacked() );
+                        _psoManager.getEnginePSO( "Shadow" ).getPacked(), _psoManager.getEnginePSO( "ForwardOpaque" ).getPacked(),
+                        _psoManager.getEnginePSO( "Transparent" ).getPacked(), _psoManager.getEnginePSO( "Lighting" ).getPacked(),
+                        _psoManager.getEnginePSO( "Bloom" ).getPacked(), _psoManager.getEnginePSO( "Outline" ).getPacked() );
     }
 
     void FrameRenderer::createFeaturePSOs()
@@ -1230,7 +1236,7 @@ namespace sw
         _state._frameContext._passCbIndex = kInvalidDescriptorIndex;
     }
 
-    RHIPipelineStateHandle FrameRenderer::getEnginePSO( RenderPassKind passType ) const
+    RHIPipelineStateHandle FrameRenderer::getEnginePSO( hashed_string passType ) const
     {
         return _psoManager.getEnginePSO( passType );
     }
@@ -1421,7 +1427,7 @@ namespace sw
 
     string_view FrameRenderer::getPresentedAttachmentName() const
     {
-        const RenderGraphPassDesc* const pPresent = _pipelineResource.findUniquePass<RenderPassKind::Present>();
+        const RenderGraphPassDesc* const pPresent = _pipelineResource.findUniquePass( "Present" );
         return pPresent != nullptr && pPresent->_listInput.empty() == false ? pPresent->_listInput.front().view() : string_view{};
     }
 
@@ -1529,8 +1535,8 @@ namespace sw
     void FrameRenderer::prepareRainOcclusion( const RenderFramePacket& packet )
     {
         // 읽는 것이 있는 프레임만 그린다 — 날씨 값이 모두 0 이고 맵을 읽는 강수도 없으면 비용이 없다.
-        const float4& weather    = packet._materialGlobals._weather;
-        const bool    bWet       = weather._x > 0.0f || weather._y > 0.0f || weather._z > 0.0f || packet._materialGlobals._rain._x > 0.0f;
+        const float4& weather    = packet._materialGlobals._arrValue[MaterialGlobal::Weather];
+        const bool    bWet       = weather._x > 0.0f || weather._y > 0.0f || weather._z > 0.0f || packet._materialGlobals._arrValue[MaterialGlobal::Rain]._x > 0.0f;
         const bool    bParticles = VFXGPUSimulation::usesRainOcclusion( _state._gpuScene.getParticleBatches(), _state._gpuScene.getVFXMeshEmitters() );
         // 그림자 PSO 로 그린다(깊이만 쓰는 같은 셰이더 · 머티리얼 변형) — 깊이 형식도 그 PSO 의 것이다. 그림자 패스가 없는 파이프라인(2D)은 맵이 없다.
         const RenderGraphPassDesc*   pShadowPass = nullptr;
@@ -1562,7 +1568,7 @@ namespace sw
         {
             const RenderGraphPassDesc*   pShadowPass = nullptr;
             const RHIPipelineStateHandle shadowPSO   = FrameRainOcclusion::findShadowPSO( _psoManager, _pipelineResource, pShadowPass );
-            if ( shadowPSO != nullptr && _psoManager.getEnginePSO( RenderPassKind::VirtualShadowPageClear ) != nullptr )
+            if ( shadowPSO != nullptr && _psoManager.getEnginePSO( "VirtualShadowPageClear" ) != nullptr )
             {
                 const float4 column = shadow._lightViewProj.getColumn( 0 );
                 const float3 scale{ column._x, column._y, column._z };
@@ -1950,7 +1956,9 @@ namespace sw
         const bool bDeviceDraws    = bNeedsWireframe == false || _pDevice == nullptr || _pDevice->getCapabilities()._bWireframeFill != SW_FALSE;
         // 파이프라인 쪽 답은 파이프라인을 고칠 때 모아 둔다(`rebuildPipeline`). 에디터 콤보가 메인 스레드에서 프레임마다 묻는다.
         const bool bPipelineDraws = ( _supportedViewModeMask.load( std::memory_order_relaxed ) & EnumUtil::bit<uint32>( viewMode ) ) != 0u;
-        return bDeviceDraws && bPipelineDraws;
+        // 쿠킹본(배포 · `-cooked-content`)의 팩에는 보기 모드 셰이더 변형이 없다(`ShaderRequestUse::Shipping`) — 셰이더를 바꾸는 모드를 받으면 그 PSO 가 없어 조용히 Lit 으로 그려진다.
+        const bool bShadersBaked = RenderViewModeInfo::find( viewMode )._pShaderDefine == nullptr || AssetIO::getContentSource() != ContentSource::Cooked;
+        return bDeviceDraws && bPipelineDraws && bShadersBaked;
     }
 
     bool FrameRenderer::acceptViewMode( RenderViewMode viewMode, const utf8* pCaller ) const
@@ -1963,8 +1971,9 @@ namespace sw
         }
         if ( supportsViewMode( viewMode ) )
             return true;
-        SW_LOG_ERROR_ID( "FrameRenderer.ViewModeNotSupported", "%#: view mode %# needs a device capability (wireframe fill) or a pass and input this pipeline '%#' does not have - the mode is not applied", pCaller,
-                         getEnumName( viewMode ), _pipeline._path );
+        SW_LOG_ERROR_ID( "FrameRenderer.ViewModeNotSupported",
+                         "%#: view mode %# needs a device capability (wireframe fill), a pass and input this pipeline '%#' does not have, or shader variants that cooked content does not carry - the mode is not applied",
+                         pCaller, getEnumName( viewMode ), _pipeline._path );
         return false;
     }
 
@@ -2105,7 +2114,7 @@ namespace sw
         {
             // 입자 PSO 는 투명 패스 PSO 의 서술 위에 짓는다 — 투명 패스가 없는 파이프라인은 데울 것이 없다.
             RHIPipelineStateDesc transparentDesc{};
-            if ( renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( RenderPassKind::Transparent ), transparentDesc ) )
+            if ( renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( "Transparent" ), transparentDesc ) )
                 inoutListDesc.push_back( VFXParticleRenderer::makePSODesc( transparentDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderParticle.get() ) );
         }
         static void preRenderParticles( FrameRenderer& renderer, const RHIUploadPhase& phase )
@@ -2122,13 +2131,13 @@ namespace sw
         {
             // 가닥 머리카락 PSO 는 불투명 패스 PSO 의 서술 위에 짓는다(디퍼드는 ForwardOnlyOpaque).
             RHIPipelineStateDesc opaqueDesc{};
-            const bool           bHasOpaqueDesc = renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( RenderPassKind::ForwardOpaque ), opaqueDesc ) ||
-                                                  renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( RenderPassKind::ForwardOnlyOpaque ), opaqueDesc );
+            const bool           bHasOpaqueDesc = renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( "ForwardOpaque" ), opaqueDesc ) ||
+                                                  renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( "ForwardOnlyOpaque" ), opaqueDesc );
             if ( bHasOpaqueDesc )
                 inoutListDesc.push_back( StrandHairRenderer::makePSODesc( opaqueDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHair.get() ) );
             for ( const RenderGraphPassDesc& pass : renderer._pipelineResource.getDesc()._listPass )
             {
-                const bool           bDepthPass = pass._type == RenderPassKind::Shadow || pass._type == RenderPassKind::DepthPrepass;
+                const bool           bDepthPass = RenderPassKindInfo::find( pass._type ).shouldDrawStrandHairDepth();
                 RHIPipelineStateDesc passDesc{};
                 if ( bDepthPass && renderer._psoManager.getCache().findDesc( renderer._psoManager.getPassPSO( pass ), passDesc ) )
                     inoutListDesc.push_back( StrandHairRenderer::makeDepthPSODesc( passDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHairDepth.get() ) );
@@ -2141,7 +2150,7 @@ namespace sw
             if ( state._settings._bStrandHair == SW_FALSE )
                 state._listFrameStrandHair.clear();
             state._strandHairRenderer.ensurePSO( renderer._psoManager, renderer._pipelineResource.getDesc()._listPass, state._listFrameStrandHair.empty() == false );
-            state._strandHairRenderer.prepareFrame( phase, state._listFrameStrandHair, state._materialGlobals._environment._w, state._materialGlobals._wind );
+            state._strandHairRenderer.prepareFrame( phase, state._listFrameStrandHair, state._materialGlobals._arrValue[MaterialGlobal::Environment]._w, state._materialGlobals._arrValue[MaterialGlobal::Wind] );
         }
         static void releaseStrandHair( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._strandHairRenderer.release( pDevice ); }
         // 물 잔물결 층 — 걸음은 패킷을 받을 때 정했다(`WaterRippleRenderer::beginFrame`). 여기서는 버퍼 · 텍스처를 갖추고 원천을 올린다.

@@ -35,6 +35,5 @@
 	<Expect watch="Editor.SceneViewCameraY" atLeast="100"/>
 	<Expect watch="Editor.GridStep" near="10" tolerance="0.001"/>
 	<Expect watch="Editor.GridMisplacedMajorLines" equals="0"/>
-	<EditorWaitStable/>
 	<Pass/>
 </Scenario>

@@ -227,6 +227,7 @@ namespace sw
             using ValueType                                  = Mesh;
             static constexpr const utf8*      kAssetKindName = "PrimitiveMesh";
             static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
+            static constexpr MemoryTag        kMemoryTag     = PrimitiveMeshBuilder::kMemoryTag;
         };
     } // namespace
 
@@ -635,7 +636,6 @@ namespace sw
 
     shared_ptr<Mesh> PrimitiveMeshBuilder::acquirePrimitive( string_view meshID )
     {
-        const ScopedMemoryTag memoryScope{ kMemoryTag };
         const PrimitiveShape* pShape = findShape( meshID );
         if ( pShape == nullptr )
             return {};

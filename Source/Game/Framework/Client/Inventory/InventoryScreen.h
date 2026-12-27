@@ -73,7 +73,7 @@ namespace sw
         ActEvolve,      ///< 고른 분기로 진화한다. 메뉴를 닫으면 취소다
         ActDevolve,     ///< 진화 앞 아이템으로 되돌린다
         ActNextLock,    ///< 재설정에서 남길 앞줄 수를 하나 늘린다(끝이면 0, 상태 줄에 보인다)
-        ActReroll       ///< 남긴 줄 밖의 부옵션을 다시 굴린다
+        ActReroll,      ///< 남긴 줄 밖의 부옵션을 다시 굴린다
     };
 
     /**

@@ -16,7 +16,7 @@ namespace sw
         const bool bPixelReady  = desc._pixelShaderPath.empty() || _stages._pixel.isPresent();
         const bool bStagesReady = _stages._vertex.isPresent() && bPixelReady;
         const bool bNeedsLayout = _bCompiled || bStagesReady;
-        _pLayout                = bNeedsLayout ? &layoutCache.getOrCreate( desc, device.getBackendType() ) : nullptr;
+        _pLayout                = bNeedsLayout ? &layoutCache.getOrCreate( desc, device.getBackendType(), device.getCapabilities() ) : nullptr;
     }
 
     RHIPipelineState PreparedGraphicsPSO::create( IRHIDevice& device ) const

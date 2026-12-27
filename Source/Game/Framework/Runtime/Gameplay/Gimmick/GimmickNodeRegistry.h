@@ -32,7 +32,7 @@ namespace sw
     {
         Trigger  ENUMERATOR( Color = "Graph.Trigger" ) = 0,
         Operator ENUMERATOR( Color = "Graph.Operator" ),
-        Actuator ENUMERATOR( Color = "Graph.Actuator" )
+        Actuator ENUMERATOR( Color = "Graph.Actuator" ),
     };
 
     /** @brief 매개변수 값의 형식입니다. */
@@ -42,7 +42,7 @@ namespace sw
         Vector,     ///< 실수 1..4 개("0 3 0")
         Text,       ///< 문자열 그대로(이름, 목록). 종류의 초기화가 해석한다. 에셋은 `Asset` 이다
         Flag,       ///< 플래그 표에 선언된 게임 플래그 이름(`FlagName`). 회로를 읽을 때 표와 대조한다(비면 빈 플래그)
-        Asset       ///< 에셋 참조(`guid:<32자>` 나 경로). 회로를 읽을 때 지금 경로로 풀고 대상 종류를 본다(비면 가리키지 않음)
+        Asset,      ///< 에셋 참조(`guid:<32자>` 나 경로). 회로를 읽을 때 지금 경로로 풀고 대상 종류를 본다(비면 가리키지 않음)
     };
 
     /** @brief 매개변수 하나의 이름, 형식, 기본값입니다. */

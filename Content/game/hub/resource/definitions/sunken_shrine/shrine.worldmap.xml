@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  가라앉은 사원의 사당 — 디렉터의 _worldMapPath 가 가리킨다. 사당은 전투가 있는 지역(id 가 같다)이다: 들어서면 찾고, 전투를 깨면 마쳐 증표를 받는다.
+  유물고를 깨고 받은 증표 하나(orbsPerExchange)는 앞뜰 야영지에서 쉴 때 하트 그릇 하나로 바뀐다 — 우상 앞에 돌아가 쉴 까닭이다. 탑(봉화)은 없다.
+-->
+<AdventureWorld orbsPerExchange="1">
+	<Shrine id="reliquary" region="shrine_inner"/>
+</AdventureWorld>

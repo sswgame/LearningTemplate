@@ -32,7 +32,7 @@ namespace sw
     enum class AdventureLandmarkKind : uint8
     {
         Tower = 0,
-        Shrine
+        Shrine,
     };
 
     /** @brief 탑이나 사당 하나입니다. 종류는 원소 이름(`<Tower>` · `<Shrine>`)입니다. */
@@ -63,7 +63,7 @@ namespace sw
     enum class AdventureOrbReward : uint8
     {
         HeartContainer = 0,
-        StaminaVessel
+        StaminaVessel,
     };
 
     /** @brief 증표 교환 결과입니다. */
@@ -72,7 +72,7 @@ namespace sw
     {
         Ok = 0,
         NotEnoughOrbs,
-        AtLimit ///< 하트나 스태미나가 이미 최대라서 교환하지 않았고, 증표는 그대로다
+        AtLimit, ///< 하트나 스태미나가 이미 최대라서 교환하지 않았고, 증표는 그대로다
     };
 
     /**

@@ -25,7 +25,7 @@ namespace sw
         None = 0,
         RejectCommit,    ///< 적용하지 않고 Unavailable
         LoseCommitReply, ///< 적용하고 Unavailable 을 돌려준다. 응답을 잃은 것과 같다
-        RejectRead       ///< 읽기 · 목록이 Unavailable
+        RejectRead,      ///< 읽기 · 목록이 Unavailable
     };
 
     /**
@@ -71,11 +71,12 @@ namespace sw
         enum class ListContent : uint8
         {
             Full = 0,
-            KeyVersion
+            KeyVersion,
         };
         /** @brief 잠금 안에서 부르는 목록 읽기입니다(`listRecords` 와 커밋의 범위 조건 재검증이 함께 쓴다). */
-        void               listLocked( const hashed_string& table, const ServiceListQuery& query, ListContent content, vector<ServiceRecord>& outListRecord ) const;
-        ServiceStoreResult validate( const ServiceTransaction& transaction, ServiceCommitResult& outInfo ) const;
+        void listLocked( const hashed_string& table, const ServiceListQuery& query, ListContent content, vector<ServiceRecord>& outListRecord ) const SW_REQUIRES_LOCK( _mutex );
+        /** @brief 잠금 안에서 부릅니다(범위 조건을 `listLocked` 로 다시 읽는다). */
+        ServiceStoreResult validate( const ServiceTransaction& transaction, ServiceCommitResult& outInfo ) const SW_REQUIRES_LOCK( _mutex );
 
     private:
         mutable mutex                       _mutex;

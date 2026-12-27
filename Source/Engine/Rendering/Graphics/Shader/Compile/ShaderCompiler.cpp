@@ -1041,21 +1041,6 @@ namespace sw
 
     void ShaderCompiler::appendEngineDefines( vector<ShaderMacroDefine>& inoutList, const ShaderEnginePolicy& enginePolicy )
     {
-        // 엔진 구조 버퍼의 번호 칸 — binding.hlsli PassCB 가 SW_ENGINE_BUFFER_INDEX_<선언 이름> 으로 선언한다. 매크로 이름도 필드 이름도 선언 이름을 다듬지 않고 붙인다.
-        for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
-        {
-            const string_view                       declaredName( shaderslot::kEngineStructuredBufferNames[buffer] );
-            ShaderMacroDefine                       bufferIndexDefine;
-            StringBuilder<constant::buffer::kMax64> bufferIndexNameBuilder;
-            bufferIndexNameBuilder.append( shaderslot::kBufferIndexMacroPrefix );
-            bufferIndexNameBuilder.append( declaredName );
-            StringBuilder<constant::buffer::kMax64> bufferIndexFieldBuilder;
-            bufferIndexFieldBuilder.append( declaredName );
-            bufferIndexFieldBuilder.append( shaderslot::kBindlessIndexFieldSuffix );
-            bufferIndexDefine._name  = bufferIndexNameBuilder.toString();
-            bufferIndexDefine._value = bufferIndexFieldBuilder.toString();
-            inoutList.push_back( std::move( bufferIndexDefine ) );
-        }
         // 머티리얼 원소의 채움 칸 앞말 — binding.hlsli 의 SW_MATERIAL_PADDING 이 여기에 번호를 붙이고, 머티리얼은 같은 값으로 채움 칸을 가린다(shaderslot::isMaterialPaddingField).
         ShaderMacroDefine paddingDefine;
         paddingDefine._name  = shaderslot::kMaterialPaddingMacro;

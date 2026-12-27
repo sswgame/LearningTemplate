@@ -1,6 +1,11 @@
 <TranslationTable culture="ja">
 	<entries>
 		<entry key="-1s" text="-1秒" sourceHash="de541617ddf8b888" />
+		<entry key="ActionPlatformer.ChoiceCursed" text="{name}({rooms}部屋のあいだ呪い)" />
+		<entry key="ActionPlatformer.ChoiceDrop" text="{name}を捨てる" />
+		<entry key="ActionPlatformer.ChoicePrice" text="{name}(金貨 {price})" />
+		<entry key="ActionPlatformer.ChoiceSlot" text="{slot}. {choice}" />
+		<entry key="ActionPlatformer.FoodCount" text="{name} x{count}" />
 		<entry key="Already used by" text="使用中:" sourceHash="cbdae832bc5ce48d" />
 		<entry key="Amount" text="量" sourceHash="ba98a7152d80b949" />
 		<entry key="Apply" text="適用" sourceHash="b8f855b49234b81b" />

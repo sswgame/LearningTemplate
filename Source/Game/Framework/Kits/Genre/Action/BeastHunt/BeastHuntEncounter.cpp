@@ -194,15 +194,10 @@ namespace sw
         {
             points.merge( _pCatalog->findArmor( armorID )->_points );
         }
-        for ( const BeastHuntSetBonusDef& bonus : _pCatalog->getSetBonuses() )
+        for ( const BeastHuntSetDef& set : _pCatalog->getSets() )
         {
-            int32 pieces = 0;
-            for ( const hashed_string& armorID : loadout._listArmor )
-            {
-                pieces += _pCatalog->findArmor( armorID )->_set == bonus._set ? 1 : 0;
-            }
-            if ( pieces >= bonus._pieces )
-                points.merge( bonus._points );
+            CountTierUtil::forEachReached( set._listBonus, _pCatalog->countSetPieces( loadout, set._id ), [&points]( const BeastHuntSetBonusDef& bonus )
+            { points.merge( bonus._points ); } );
         }
         if ( _bMealActive )
             points.merge( _pCatalog->getMeals()[static_cast<size_t>( _meal )]._points );
@@ -971,15 +966,17 @@ namespace sw
     {
         using Internal = BeastHuntEncounterInternal;
 
-        BeastHuntCommand command;
-        if ( _pCatalog == nullptr )
+        BeastHuntCommand                 command;
+        const BeastHuntMonsterDef* const pMonster = findMonster();
+        const BeastHuntWeaponDef* const  pWeapon  = findWeapon();
+        if ( pMonster == nullptr || pWeapon == nullptr ) // 카탈로그가 없거나 판이 열리지 않았다
             return command;
-        const BeastHuntWeaponDef& weapon = *findWeapon();
-        const float32             reach  = _heavyAmmo > 0 ? findMonster()->_heavy._reach : weapon._reach;
+        const BeastHuntWeaponDef& weapon = *pWeapon;
+        const float32             reach  = _heavyAmmo > 0 ? pMonster->_heavy._reach : weapon._reach;
         const float2              goal   = _quarryPosition - _quarryFacing * ( Internal::kQuarryRadius + Internal::kStandMargin );
         if ( _stage == BeastHuntPhase::Carve )
         {
-            const bool bTail = _strike.findCarvePart( findMonster()->_strike, false ).has_value();
+            const bool bTail = _strike.findCarvePart( pMonster->_strike, false ).has_value();
             command._move    = ( ( bTail ? _tailPosition : goal ) - _hunterPosition ).normalizedOr( float2::Zero, Internal::kArriveDistance );
             command._bCarve  = true;
             return command;

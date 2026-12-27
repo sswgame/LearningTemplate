@@ -323,9 +323,9 @@ namespace sw
                 ParameterReader reader{ inoutSchema, param, source };
                 const bool      bOptionKind = CustomizationParamDef::isOptionKind( kind );
                 if ( bOptionKind )
-                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrOptionElement, source );
+                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrOptionElement, source ); // 오류는 모두 context 에 있다
                 else
-                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrDriveElement, source );
+                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrDriveElement, source ); // 오류는 모두 context 에 있다
                 if ( bOptionKind )
                 {
                     if ( param._listOption.empty() )
@@ -373,7 +373,7 @@ namespace sw
                     Element::of<&PaletteReader::readSwatch>( "Swatch" ),
                 };
                 PaletteReader reader{ palette, source };
-                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source );
+                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ); // 오류는 모두 context 에 있다
                 if ( palette._id.empty() )
                     return;
                 if ( palette._listSwatch.empty() )
@@ -457,7 +457,7 @@ namespace sw
                     Element::of<&MigrationReader::readRemove>( "Remove" ),
                 };
                 MigrationReader reader{ inoutSchema, migration, source };
-                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source );
+                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ); // 오류는 모두 context 에 있다
                 inoutSchema._listMigration.push_back( migration );
             }
 
@@ -633,7 +633,7 @@ namespace sw
         };
         vector<CustomizationSchemaDef> listSchema;
         CatalogReader                  reader{ *this, listSchema, source };
-        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
+        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source ); // 오류는 모두 context 에 있다
         // 견본 묶음은 파일 어디에 적어도 된다 — 스키마를 다 읽은 뒤 이름으로 잇는다. 모르는 묶음은 오류다(자유 색으로 조용히 풀지 않는다).
         const auto linkPalette = [this]( const hashed_string& id, vector<float4>& outListSwatch )
         {

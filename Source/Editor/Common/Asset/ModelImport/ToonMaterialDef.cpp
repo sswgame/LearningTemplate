@@ -179,13 +179,13 @@ namespace sw::editor
                 const expected<void> read =
                     ModelImportJSON::overlayExternal( gltfMaterial, "material", "glTF material", materialParams, pOutListIgnored,
                                                       { "name", "pbrMetallicRoughness", "normalTexture", "occlusionTexture", "emissiveTexture" } )
-                        .and_then( [&]()
+                        .and_then( [&]
                 {
                     return ModelImportJSON::overlayExternal( pbr, "material.pbrMetallicRoughness", "glTF material", pbrParams, pOutListIgnored,
                                                              { "baseColorTexture", "metallicFactor", "roughnessFactor", "metallicRoughnessTexture" } );
-                } ).and_then( [&]()
+                } ).and_then( [&]
                 { return ModelImportJSON::overlayExternal( normalTexture, "material.normalTexture", "glTF material", normalParams, pOutListIgnored, { "index", "texCoord" } ); } )
-                        .and_then( [&]()
+                        .and_then( [&]
                 { return ModelImportJSON::overlayExternal( strength, "KHR_materials_emissive_strength", "glTF material", strengthParams, pOutListIgnored ); } );
                 if ( read.has_value() == false )
                     return read;
@@ -205,9 +205,9 @@ namespace sw::editor
                 else
                     return unexpected( Error{ ErrorKind::InvalidArgument, "unknown alphaMode", alphaMode } );
                 return readTextureIndex( pbr.get( "baseColorTexture" ), "baseColorTexture", inoutDesc._arrTexture[ToonTextureSlot::BaseColor], pOutListIgnored )
-                    .and_then( [&]()
+                    .and_then( [&]
                 { return readTextureIndex( gltfMaterial.get( "emissiveTexture" ), "emissiveTexture", inoutDesc._arrTexture[ToonTextureSlot::Emissive], pOutListIgnored ); } )
-                    .and_then( [&]()
+                    .and_then( [&]
                 { return readTextureIndex( normalTexture, "normalTexture", inoutDesc._arrTexture[ToonTextureSlot::Normal], pOutListIgnored ); } );
             }
 
@@ -233,9 +233,9 @@ namespace sw::editor
                     ModelImportJSON::overlayExternal( materialProperty.get( "floatProperties" ), kFloatSource, context, outProperties._float, pOutListIgnored,
                                                       // 늘 조용히 넘기는 키: 블렌드 상태는 `_BlendMode` 가 정하고 디버그 · 판 번호는 렌더링과 무관하다. 셰이딩 그레이드는 텍스처가 없으면, 간접광 세기는 환경광이 균일해 효과가 없다
                                                       { "_SrcBlend", "_DstBlend", "_ZWrite", "_AlphaToMask", "_DebugMode", "_MToonVersion", "_ShadingGradeRate", "_IndirectLightIntensity" } )
-                        .and_then( [&]()
+                        .and_then( [&]
                 { return ModelImportJSON::overlayExternal( materialProperty.get( "vectorProperties" ), kVectorSource, context, outProperties._vector, pOutListIgnored ); } )
-                        .and_then( [&]()
+                        .and_then( [&]
                 { return ModelImportJSON::overlayExternal( materialProperty.get( "textureProperties" ), kTextureSource, context, outProperties._texture, pOutListIgnored ); } );
                 if ( read.has_value() == false )
                     return read;

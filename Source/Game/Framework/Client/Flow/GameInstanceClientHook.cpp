@@ -17,7 +17,7 @@
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientHook.h"
 #include "Game/Framework/Runtime/Base/Flow/ILoadingScreen.h"
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
+#include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameDef.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -52,7 +52,7 @@ namespace sw
                 GameSessionCommands::registerCommands( flow, game::getSubsystem<UIGlobalCommandRegistrySubsystem>() );
             }
 
-            bool openMinigameUI( GameFeatureScope& scope, const MinigameDef& definition ) override
+            bool openMinigameUI( ScopedGameFeature& scope, const MinigameDef& definition ) override
             {
                 UISubsystem* const pUI = game::findSubsystem<UISubsystem>();
                 if ( pUI == nullptr ) // 창이 없는 클라이언트 호스트(헤드리스)에는 열 화면이 없다

@@ -74,31 +74,42 @@ namespace sw
     class WesternStore;
     class WorldClock;
 
-    /** @brief 플레이어가 세상에 하는 일 하나의 종류입니다(씬의 `WesternInteractionComponent` 가 데이터로 고른다). */
+    // 플레이어가 세상에 하는 일의 목록이다. 칸은 이름, 씬 컴포넌트가 행동의 `_id` 로 싣는 값, 갇힌 동안에도 되는지다.
+    // 열거자(`WesternInteractionKind`) · 갇힘 표(`WesternOutlaw::performInteraction`) · id 고르기(`WesternInteractionComponent::findKindID`)가 여기서 나온다 —
+    // 종류를 더하면 여기 한 줄이고, 그 종류가 하는 일은 `WesternOutlaw::performInteraction` 의 갈래에 적는다.
+    // id 식은 `WesternInteractionComponent.cpp` 에서만 펼치므로 그 컴포넌트의 칸 이름을 쓴다.
+    // clang-format off
+#define SW_WESTERN_INTERACTION_KIND_LIST( X )                                                                                                                                  \
+    X( Crime,          _crime.key(),       false ) /* 범죄를 저지른다(`_id` 는 `<Crime>`). 근처 사람이 보면 신고된다 */                                                           \
+    X( HonorAction,    _honorAction.key(), false ) /* 이름 붙은 행동(`_id` 는 `<Honor><Action>`) */                                                                             \
+    X( Hunt,           _animal.key(),      false ) /* 사냥감을 잡는다(`_id` 는 `<Animal>`, 무기 · 부위 · 맞힌 수) */                                                              \
+    X( Skin,           hashed_string{},    false ) /* 가진 사체의 가죽을 모두 벗긴다 */                                                                                          \
+    X( SellPelts,      hashed_string{},    false ) /* 가죽을 모두 판다 */                                                                                                        \
+    X( PayBounty,      hashed_string{},    false ) /* 이 지역 현상금을 낸다 */                                                                                                   \
+    X( Eat,            _food.key(),        true )  /* 먹는다(`_id` 는 `<Food>`) */                                                                                               \
+    X( ChangeClothes,  _clothing.key(),    false ) /* 갈아입는다(`_id` 는 `<Clothing>`). 변장이라 수배가 빨리 식는다 */                                                            \
+    X( SellCarcasses,  hashed_string{},    false ) /* 가진 사체를 통째로 정육점에 판다(썩은 사체는 값이 없다). 가죽을 벗긴 사체는 가죽 가방으로 옮겨져 여기서는 벗기지 않은 사체만 판다 */ \
+    X( SilenceWitness, _honorAction.key(), false ) /* 이 자리의 목격자를 위협해 입을 막는다(`_id` 는 그 값을 치르는 `<Honor><Action>`). 아직 신고 전인 그 목격자의 신고가 지워진다 */     \
+    X( Surrender,      hashed_string{},    false ) /* 이 지역 법에 항복한다(현상금이 형기로 바뀌고 갇힌다). 갇힌 동안에는 셋째 칸이 true 인 행동만 된다 */                             \
+    X( ServeSentence,  hashed_string{},    true )  /* 남은 형기를 채운다(시계를 그만큼 건너뛴다) */                                                                              \
+    X( PayBail,        hashed_string{},    true )  /* 보석금을 내고 나온다 */                                                                                                    \
+    X( Escape,         hashed_string{},    true )  /* 탈옥한다(지역의 `escapeCrime` 이 신고된다) */                                                                              \
+    X( PickGoods,      _goods.key(),       false ) /* 진열대에서 하나를 집는다(`_id` 는 가게가 파는 `<Item>`). 여기부터의 가게 행동은 `WesternStore` 가 한다 */                      \
+    X( ReturnGoods,    hashed_string{},    false ) /* 집은 것을 모두 제자리에 둔다 */                                                                                            \
+    X( Checkout,       hashed_string{},    false ) /* 계산대에서 바구니를 치른다 */                                                                                              \
+    X( Cargo,          hashed_string{},    false ) /* 든 짐을 말에 싣거나, 든 것이 없으면 내린다 */                                                                               \
+    X( CleanWeapon,    hashed_string{},    false ) /* 총포상에서 더러워진 총을 모두 닦는다(`<WeaponCare cleanCost>`) */                                                           \
+    X( BuyProperty,    _business.key(),    false ) /* 부동산 · 사업을 산다(`_id` 는 `<Business>`) */
+    // clang-format on
+
+#define SW_WESTERN_INTERACTION_KIND_ENUMERATOR( id, componentID, bAllowedInCell ) id,
+    /** @brief 플레이어가 세상에 하는 일 하나의 종류입니다(씬의 `WesternInteractionComponent` 가 데이터로 고른다). 종류마다의 뜻은 목록 `SW_WESTERN_INTERACTION_KIND_LIST` 에 있다. */
     ENUM()
     enum class WesternInteractionKind : uint8
     {
-        Crime = 0,      ///< 범죄를 저지른다(`_id` 는 `<Crime>`). 근처 사람이 보면 신고된다
-        HonorAction,    ///< 이름 붙은 행동(`_id` 는 `<Honor><Action>`)
-        Hunt,           ///< 사냥감을 잡는다(`_id` 는 `<Animal>`, 무기 · 부위 · 맞힌 수)
-        Skin,           ///< 가진 사체의 가죽을 모두 벗긴다
-        SellPelts,      ///< 가죽을 모두 판다
-        PayBounty,      ///< 이 지역 현상금을 낸다
-        Eat,            ///< 먹는다(`_id` 는 `<Food>`)
-        ChangeClothes,  ///< 갈아입는다(`_id` 는 `<Clothing>`). 변장이라 수배가 빨리 식는다
-        SellCarcasses,  ///< 가진 사체를 통째로 정육점에 판다(썩은 사체는 값이 없다). 가죽을 벗긴 사체는 가죽 가방으로 옮겨져 사체에서 빠지므로 여기서는 벗기지 않은 사체만 판다
-        SilenceWitness, ///< 이 자리의 목격자를 위협해 입을 막는다(`_id` 는 그 값을 치르는 `<Honor><Action>`). 아직 신고 전인 그 목격자의 신고가 지워진다
-        Surrender,      ///< 이 지역 법에 항복한다(현상금이 형기로 바뀌고 갇힌다). 갇힌 동안에는 아래 셋과 `Eat` 만 된다
-        ServeSentence,  ///< 남은 형기를 채운다(시계를 그만큼 건너뛴다)
-        PayBail,        ///< 보석금을 내고 나온다
-        Escape,         ///< 탈옥한다(지역의 `escapeCrime` 이 신고된다)
-        PickGoods,      ///< 진열대에서 하나를 집는다(`_id` 는 가게가 파는 `<Item>`). 여기부터의 가게 행동은 `WesternStore` 가 한다
-        ReturnGoods,    ///< 집은 것을 모두 제자리에 둔다
-        Checkout,       ///< 계산대에서 바구니를 치른다
-        Cargo,          ///< 든 짐을 말에 싣거나, 든 것이 없으면 내린다
-        CleanWeapon,    ///< 총포상에서 더러워진 총을 모두 닦는다(`<WeaponCare cleanCost>`)
-        BuyProperty,    ///< 부동산 · 사업을 산다(`_id` 는 `<Business>`)
+        SW_WESTERN_INTERACTION_KIND_LIST( SW_WESTERN_INTERACTION_KIND_ENUMERATOR )
     };
+#undef SW_WESTERN_INTERACTION_KIND_ENUMERATOR
 
     /** @brief 행동 하나입니다. */
     struct WesternInteraction
@@ -160,6 +171,17 @@ namespace sw
             _sighting.reset();
             return sighting;
         }
+        /** @brief 법이 이미 아는 범죄(판을 열 때의 수배)를 신고된 것으로 적습니다. 명예와 목격 자리는 바꾸지 않습니다. 모르는 범죄이거나 이 지역에서 죄가 아니면 false 입니다. */
+        [[nodiscard]] bool reportKnownCrime( const hashed_string& crimeID ) { return _law.reportCrime( crimeID, _regionID ) != 0; }
+        /** @brief 사체를 들어 옮기는 규칙(`<Haul>`)에서 방금 한 사냥이 땅에 남긴 사체를 꺼냅니다(행동 자리가 사체 몸에 넘긴다). 규칙이 꺼졌으면 늘 비어 있습니다. */
+        optional<WesternCarcass> takeDroppedCarcass()
+        {
+            const optional<WesternCarcass> dropped = _droppedCarcass;
+            _droppedCarcass.reset();
+            return dropped;
+        }
+        /** @brief 든 사체를 말에 실어 가진 것으로 만듭니다. 규칙(`<Haul>`)이 꺼졌거나, 모르는 동물이거나, 말이 가득 찼으면 false 입니다. */
+        [[nodiscard]] bool loadCarcass( const WesternCarcass& carcass );
 
         int32         getHonorValue() const { return _honor.getValue(); }
         hashed_string getHonorTierName() const { return _honor.getTierName(); }
@@ -170,6 +192,7 @@ namespace sw
         /** @brief 남은 형기(일)입니다. 갇히지 않았으면 0 입니다. */
         int32 getSentenceDays() const { return _custody.getRemainingDays( kPlayerPrisoner ); }
         int32 getDay() const;
+        /** @brief 가진 사체 수입니다(사체를 들어 옮기는 규칙이면 말에 실은 것만 센다). */
         int32 getCarcassCount() const { return static_cast<int32>( _listCarcass.size() ); }
         int32 getPeltCount() const { return static_cast<int32>( _listPelt.size() ); }
         /** @brief 총마다의 때 가운데 가장 큰 값(0..100)입니다. */
@@ -274,6 +297,8 @@ namespace sw
         int32 _frameDayCount{ 0 }; ///< 지난 `update` 에서 넘어간 날 수
         PROPERTY( Transient )
         optional<float3> _sighting{}; ///< 법이 방금 확인한 로컬 자리. 디렉터가 같은 일감 안에서 가져가 절대 자리로 싣는다(`WesternGameModeComponent::recordSighting`)
+        PROPERTY( Transient )
+        optional<WesternCarcass> _droppedCarcass{}; ///< 방금 한 사냥이 땅에 남긴 사체. 행동 자리가 같은 일감 안에서 가져간다(`takeDroppedCarcass`)
         PROPERTY( Transient )
         float32 _frameMountDamage{ 0.0f }; ///< 지난 `update` 에서 탄 말이 맞을 총상
         PROPERTY( RuntimeState )

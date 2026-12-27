@@ -1,0 +1,106 @@
+<UIDocument _schemaVersion="0">
+	<!-- 별길 순례 미니게임(maps/star_road)의 HUD — 값은 JRPGBattleHUDViewModel, 글은 이 문서(현지화 키)와 카탈로그 · 장소의 이름이다. 타이밍 단계가 없는 판이라 그 묶음은 두지 않는다. -->
+	<UIScreenDef _layer="HUD" _bTakesFocus="false" _bShowCursor="false" />
+	<SafeZonePanel _visibility="SelfHitTestInvisible">
+		<CanvasPanel _visibility="SelfHitTestInvisible">
+			<TextWidget _name="MemberName" _text="{bind:_memberName}" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,40" _offsetMax="328,76" />
+			</TextWidget>
+			<TextWidget _text="HP" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="328,40" _offsetMax="384,76" />
+			</TextWidget>
+			<TextWidget _name="MemberHP" _text="{bind:_memberHP}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="384,40" _offsetMax="464,76" />
+			</TextWidget>
+			<TextWidget _text="/" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="464,40" _offsetMax="484,76" />
+			</TextWidget>
+			<TextWidget _name="MemberMaxHP" _text="{bind:_memberMaxHP}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="484,40" _offsetMax="564,76" />
+			</TextWidget>
+			<TextWidget _text="MP" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="572,40" _offsetMax="628,76" />
+			</TextWidget>
+			<TextWidget _name="MemberMP" _text="{bind:_memberMP}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="628,40" _offsetMax="708,76" />
+			</TextWidget>
+			<TextWidget _text="Gold" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,80" _offsetMax="188,116" />
+			</TextWidget>
+			<TextWidget _name="Gold" _text="{bind:_gold}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="188,80" _offsetMax="328,116" />
+			</TextWidget>
+			<!-- 지금 있는 장소 -->
+			<TextWidget _name="PlaceName" _text="{bind:_placeName}" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-448,40" _offsetMax="-48,76" />
+				<_style _alignment="End" />
+			</TextWidget>
+			<!-- 필드 커맨드의 글 -->
+			<TextWidget _name="Message" _text="{bind:_message}" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,160" _offsetMax="1048,196" />
+			</TextWidget>
+			<CanvasPanel _visibility="{bind:_exploreVisibility}">
+				<_slot _anchorMin="0,0" _anchorMax="1,1" _offsetMin="0,0" _offsetMax="0,0" />
+				<TextWidget _text="Carry the star lamp to the Hollow Observatory" _styleClass="hud" _visibility="HitTestInvisible">
+					<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="48,-84" _offsetMax="1048,-48" />
+				</TextWidget>
+			</CanvasPanel>
+			<CanvasPanel _visibility="{bind:_restVisibility}">
+				<_slot _anchorMin="0,0" _anchorMax="1,1" _offsetMin="0,0" _offsetMax="0,0" />
+				<TextWidget _text="Rest at the inn (E)" _styleClass="hud" _visibility="HitTestInvisible">
+					<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,120" _offsetMax="528,156" />
+				</TextWidget>
+			</CanvasPanel>
+			<CanvasPanel _visibility="{bind:_gateVisibility}">
+				<_slot _anchorMin="0,0" _anchorMax="1,1" _offsetMin="0,0" _offsetMax="0,0" />
+				<TextWidget _text="Open the world map (Z)" _styleClass="hud" _visibility="HitTestInvisible">
+					<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,120" _offsetMax="528,156" />
+				</TextWidget>
+			</CanvasPanel>
+			<!-- 세계 지도: 고른 장소의 이름과 조작 -->
+			<CanvasPanel _visibility="{bind:_worldMapVisibility}">
+				<_slot _anchorMin="0,0" _anchorMax="1,1" _offsetMin="0,0" _offsetMax="0,0" />
+				<TextWidget _text="World map" _styleClass="hud" _visibility="HitTestInvisible">
+					<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-400,120" _offsetMax="400,156" />
+					<_style _alignment="Center" />
+				</TextWidget>
+				<TextWidget _name="DestinationName" _text="{bind:_destinationName}" _styleClass="hud" _visibility="HitTestInvisible">
+					<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-400,164" _offsetMax="400,200" />
+					<_style _alignment="Center" />
+				</TextWidget>
+				<TextWidget _text="Choose (A / D)   Travel (J)   Close (Z)" _styleClass="hud" _visibility="HitTestInvisible">
+					<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="48,-84" _offsetMax="1048,-48" />
+				</TextWidget>
+			</CanvasPanel>
+			<CanvasPanel _visibility="{bind:_battleVisibility}">
+				<_slot _anchorMin="0,0" _anchorMax="1,1" _offsetMin="0,0" _offsetMax="0,0" />
+				<TextWidget _text="Target" _styleClass="hud" _visibility="HitTestInvisible">
+					<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,120" _offsetMax="188,156" />
+				</TextWidget>
+				<TextWidget _name="TargetName" _text="{bind:_targetName}" _styleClass="hud" _visibility="HitTestInvisible">
+					<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="188,120" _offsetMax="468,156" />
+				</TextWidget>
+				<TextWidget _name="TargetHP" _text="{bind:_targetHP}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+					<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="484,120" _offsetMax="564,156" />
+				</TextWidget>
+				<TextWidget _text="Attack (J)   Spell (K)   Defend (L)   Flee (R)" _styleClass="hud" _visibility="HitTestInvisible">
+					<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="48,-84" _offsetMax="1048,-48" />
+				</TextWidget>
+			</CanvasPanel>
+			<CanvasPanel _visibility="{bind:_victoryVisibility}">
+				<_slot _anchorMin="0,0" _anchorMax="1,1" _offsetMin="0,0" _offsetMax="0,0" />
+				<TextWidget _text="The star lamp burns over the observatory" _styleClass="hud" _visibility="HitTestInvisible">
+					<_slot _anchorMin="0.5,0.3" _anchorMax="0.5,0.3" _offsetMin="-400,-24" _offsetMax="400,24" />
+					<_style _alignment="Center" />
+				</TextWidget>
+			</CanvasPanel>
+			<CanvasPanel _visibility="{bind:_defeatVisibility}">
+				<_slot _anchorMin="0,0" _anchorMax="1,1" _offsetMin="0,0" _offsetMax="0,0" />
+				<TextWidget _text="The lamp went dark on the road" _styleClass="hud" _visibility="HitTestInvisible">
+					<_slot _anchorMin="0.5,0.3" _anchorMax="0.5,0.3" _offsetMin="-400,-24" _offsetMax="400,24" />
+					<_style _alignment="Center" />
+				</TextWidget>
+			</CanvasPanel>
+		</CanvasPanel>
+	</SafeZonePanel>
+</UIDocument>

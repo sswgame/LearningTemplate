@@ -15,5 +15,8 @@
 	<WaitUntil watch="KartRacing.UnderwaterCount" atLeast="1" timeoutFrames="2400"/>
 	<WaitUntil watch="KartRacing.Phase" is="Ended" timeoutFrames="9000"/>
 	<Expect watch="KartRacing.FinishedCount" equals="4"/>
+	<!-- 끝난 경주는 플레이어 순위와 결과를 낸다(자동 운전의 순위는 씨앗 몫 — 1 등이면 Win, 아니면 Lose. 정해진 1 등은 kart_win) -->
+	<Expect watch="KartRacing.PlayerFinishPlace" atLeast="1"/>
+	<Expect watch="Match.Result" isOneOf="Win,Lose"/>
 	<Pass/>
 </Scenario>

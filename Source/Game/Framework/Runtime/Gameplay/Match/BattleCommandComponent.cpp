@@ -19,13 +19,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief `Button` 차례의 입력 액션 이름입니다(`battlefield.input.xml`). */
-        constexpr const utf8* kArrButtonAction[] = { "BattleOrder", "BattleNextSquad", "BattleNextTarget", "BattleSupport", "BattleRescue", "BattleSpot",
-                                                     "BladeSwing", "ForcePush", "ForcePull", "BladeGuard" };
-    } // namespace
-
     BattleCommandComponent::BattleCommandComponent( GameObject& owner )
         : Component{ owner }
         , _bGuardHeld{ SW_FALSE }
@@ -35,7 +28,6 @@ namespace sw
     void BattleCommandComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        static_assert( SW_COUNT_OF( kArrButtonAction ) == kButtonCount );
         for ( int32 index = 0; index < kButtonCount; ++index )
         {
             _arrButtonIndex[index] = PawnComponent::findOwnerButton( *this, hashed_string( kArrButtonAction[index] ) );

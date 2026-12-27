@@ -54,7 +54,7 @@ namespace sw
     {
         Haggle = 0,  ///< 의뢰인과 보상을 흥정한다
         Investigate, ///< 단서를 찾는다
-        Hunt         ///< 괴물과 싸운다
+        Hunt,        ///< 괴물과 싸운다
     };
 
     /**

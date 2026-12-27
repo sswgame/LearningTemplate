@@ -34,7 +34,7 @@ namespace sw
         NoRoom,
         NoEnergy,
         NoKnowledge,
-        NotTalking
+        NotTalking,
     };
 
     /** @brief 고용한 일꾼 하나입니다. */
@@ -160,6 +160,7 @@ namespace sw
 
         [[nodiscard]] EstateResult ship( const EstateCatalog& catalog, const hashed_string& from, const hashed_string& to, const hashed_string& item, int32 count );
         [[nodiscard]] EstateResult withdraw( const hashed_string& town, const hashed_string& item, int32 count, Inventory& bag );
+        /** @brief 가방의 @p item 을 마을 창고에 맡깁니다. 창고는 id 와 수만 적으므로 보통 묶음(품질 0 · 개체 상태 없음 · 닳지 않음)만 받고, 그런 것이 @p count 개 없으면 `NoItems` 입니다. */
         [[nodiscard]] EstateResult deposit( const EstateCatalog& catalog, const hashed_string& town, const hashed_string& item, int32 count, Inventory& bag );
         /** @brief 창고의 무역품을 팝니다. 하나 팔 때마다 그 마을 시세가 떨어집니다. */
         [[nodiscard]] EstateResult sell( const EstateCatalog& catalog, const hashed_string& town, const hashed_string& item, int32 count, Wallet& wallet, LifeSkillComponent* pLifeSkill );

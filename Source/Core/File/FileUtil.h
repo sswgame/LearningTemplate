@@ -70,8 +70,8 @@ namespace sw
     /** @brief 원자적 쓰기가 만드는 파일의 권한입니다(`FileWriteParams` 의 칸, 기본은 `Default`). */
     enum class FileCreateAccess : uint8
     {
-        Default,  ///< 플랫폼 기본(POSIX 0666 & ~umask)
-        OwnerOnly ///< 만들 때부터 소유자만(POSIX 0600). 비밀 파일
+        Default,   ///< 플랫폼 기본(POSIX 0666 & ~umask)
+        OwnerOnly, ///< 만들 때부터 소유자만(POSIX 0600). 비밀 파일
     };
 
     /** @brief 쓰기가 대상을 통째로 바꿔 끼울지 끝에 덧붙일지입니다(`FileWriteParams` 의 칸, 기본은 `Replace`). */

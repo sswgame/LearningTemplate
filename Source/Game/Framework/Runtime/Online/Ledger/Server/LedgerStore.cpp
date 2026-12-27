@@ -367,7 +367,7 @@ namespace sw
             enum class TombstoneRule : uint8
             {
                 Refuse = 0, ///< 묘비가 선 계정의 다리는 `AccountDeleted`
-                Skip        ///< 지운 계정의 소각(`burnDeletedAccounts`)
+                Skip,       ///< 지운 계정의 소각(`burnDeletedAccounts`)
             };
 
             /** @brief 계정 보유자마다 묘비가 없는지 읽고, 없어야 함을 @p inoutTransaction 의 조건으로 겁니다. 묘비가 있으면 `AccountDeleted` 입니다. */

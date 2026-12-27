@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.script_command import CommandError, ScriptContext  # noqa: E402
-from verify.check_next_done import NextDoneCommand, find_remaining, keep_written_lines, remove_lines  # noqa: E402
+from verify.merge_branch import NextDoneCommand, find_remaining, keep_written_lines, remove_lines  # noqa: E402
 from environment_setup.commit_message import find_problems  # noqa: E402
 
 BASE = """# 할 일

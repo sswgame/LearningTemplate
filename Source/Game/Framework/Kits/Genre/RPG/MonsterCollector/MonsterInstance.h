@@ -162,7 +162,7 @@ namespace sw
             LevelUp = 0,
             LearnedMove,
             MoveLearnBlocked, ///< 슬롯 네 개가 다 찼다. 게임이 "무엇을 잊을까"를 묻고 `learnMove( …, slot )` 을 호출한다
-            CanEvolve         ///< 레벨이나 친밀도 진화 조건이 맞았다(`_id` 는 진화할 종). 게임이 B 취소를 받고 `evolve` 를 호출한다
+            CanEvolve,        ///< 레벨이나 친밀도 진화 조건이 맞았다(`_id` 는 진화할 종). 게임이 B 취소를 받고 `evolve` 를 호출한다
         };
         hashed_string _id{}; ///< 기술이나 종의 id
         int32         _level{ 0 };
@@ -174,8 +174,8 @@ namespace sw
     {
         Party = 0,
         Box,
-        Full,   ///< 파티도 박스도 가득 찼다
-        Refused ///< 카탈로그에 없는 개체다(`createMonster` 가 거절한 빈 개체 등). 넣으면 세이브가 읽히지 않는다
+        Full,    ///< 파티도 박스도 가득 찼다
+        Refused, ///< 카탈로그에 없는 개체다(`createMonster` 가 거절한 빈 개체 등). 넣으면 세이브가 읽히지 않는다
     };
 
     /**

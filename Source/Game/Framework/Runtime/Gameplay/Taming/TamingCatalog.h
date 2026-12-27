@@ -42,19 +42,19 @@ namespace sw
     ENUM()
     enum class TamingResult : uint8
     {
-        None = 0,     ///< 아직 시도한 적이 없다
-        Tamed,        ///< 길들였다
-        Fed,          ///< 길든 상대에게 먹이를 주어 충성도가 올랐다
-        RollFailed,   ///< 조건은 맞았지만 확률에 졌다(먹이는 썼고 호감이 오른다)
-        NotTameable,  ///< 종 정의 · 체력 · 시도하는 쪽의 가방이 없어 길들일 수 없다
-        AlreadyTamed, ///< 이미 길들였다
-        NotTamed,     ///< 길들이지 않은 상대에게 길든 쪽 명령을 했다
-        Dead,         ///< 쓰러졌다
-        TooHealthy,   ///< 아직 충분히 약해지지 않았다
-        NoTool,       ///< 도구가 없다
-        NoFood,       ///< 먹이가 없다
-        TooFar,       ///< 종의 `reach` 밖이다
-        NotAuthorized ///< 상태를 정하는 월드가 아니다(접속한 클라이언트는 의도만 보낸다)
+        None = 0,      ///< 아직 시도한 적이 없다
+        Tamed,         ///< 길들였다
+        Fed,           ///< 길든 상대에게 먹이를 주어 충성도가 올랐다
+        RollFailed,    ///< 조건은 맞았지만 확률에 졌다(먹이는 썼고 호감이 오른다)
+        NotTameable,   ///< 종 정의 · 체력 · 시도하는 쪽의 가방이 없어 길들일 수 없다
+        AlreadyTamed,  ///< 이미 길들였다
+        NotTamed,      ///< 길들이지 않은 상대에게 길든 쪽 명령을 했다
+        Dead,          ///< 쓰러졌다
+        TooHealthy,    ///< 아직 충분히 약해지지 않았다
+        NoTool,        ///< 도구가 없다
+        NoFood,        ///< 먹이가 없다
+        TooFar,        ///< 종의 `reach` 밖이다
+        NotAuthorized, ///< 상태를 정하는 월드가 아니다(접속한 클라이언트는 의도만 보낸다)
     };
 
     /** @brief 종 하나의 테이밍 규칙입니다. */

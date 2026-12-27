@@ -50,7 +50,7 @@ namespace sw
         Spawned,          ///< `_id` 는 스폰 항목이다. 게임이 오브젝트를 만들고, 죽으면 `_spawnID` 로 `notifyDespawned` 를 부른다
         Despawned,        ///< `_id` 는 스폰 항목, `_cost` 는 돌려받은 예산
         Encounter,        ///< `_id` 는 조우나 사건, `_source` 는 풀, `_count` 와 `_scale` 은 데이터의 값
-        Reward            ///< `_id` 는 보상, `_source` 는 풀, `_count` 와 `_scale` 은 데이터의 값
+        Reward,           ///< `_id` 는 보상, `_source` 는 풀, `_count` 와 `_scale` 은 데이터의 값
     };
 
     /** @brief 감독이 낸 이벤트 하나입니다. */

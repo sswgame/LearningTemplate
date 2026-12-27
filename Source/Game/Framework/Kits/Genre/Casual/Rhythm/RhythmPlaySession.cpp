@@ -27,7 +27,7 @@ namespace sw
                 None = 0,
                 Miss,
                 AutoPress,
-                TailComplete
+                TailComplete,
             };
         };
     } // namespace

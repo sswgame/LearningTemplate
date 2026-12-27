@@ -90,6 +90,7 @@ namespace sw
             caps._bWireframeFill              = SW_TRUE;
             caps._bMaterialTessellation       = SW_TRUE; // 헐 · 도메인이 정점 · 픽셀과 같은 상수 · 텍스처 · 구조 버퍼를 받는다(D3D11RHICommandContext 가 HS · DS 에도 건다)
             caps._bGraphicsShaderWrites       = SW_TRUE; // 픽셀 셰이더 UAV 는 렌더 타깃 칸 뒤(UAVStartSlot >= 렌더 타깃 수)
+            caps._bVertexPipelineShaderWrites = SW_TRUE; // 후보. 런타임은 D3D11RHIDevice::getCapabilities 가 기능 수준으로 덮는다
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
             caps._deviceFeatures              = ~RHIDeviceFeatureMask{ 0 }; // 셰이더 기능 대조는 SPIR-V 만 받는다(`RHICapabilities::_deviceFeatures`)
@@ -115,6 +116,7 @@ namespace sw
             caps._bWireframeFill              = SW_TRUE;
             caps._bMaterialTessellation       = SW_TRUE; // 루트 시그니처가 모든 스테이지에 보인다(D3D12_SHADER_VISIBILITY_ALL)
             caps._bGraphicsShaderWrites       = SW_TRUE;
+            caps._bVertexPipelineShaderWrites = SW_TRUE; // 후보. 런타임은 D3D12RHIDevice::getCapabilities 가 기능 수준으로 덮는다
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
             caps._bWaveOperations             = SW_TRUE; // 후보. 런타임은 D3D12RHIDevice::getCapabilities 가 OPTIONS1::WaveOps 로 덮는다
@@ -147,6 +149,7 @@ namespace sw
             caps._bWireframeFill              = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 fillModeNonSolid 로 덮는다
             caps._bMaterialTessellation       = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 tessellationShader 로 덮는다
             caps._bGraphicsShaderWrites       = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 fragmentStoresAndAtomics 로 덮는다
+            caps._bVertexPipelineShaderWrites = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 vertexPipelineStoresAndAtomics 로 덮는다
             caps._bGeometryStage              = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능으로 덮는다
             caps._bTessellationStages         = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능으로 덮는다
             caps._bWaveOperations             = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 서브그룹 속성으로 덮는다
@@ -174,7 +177,7 @@ namespace sw
             caps._bDedicatedRenderThread      = SW_FALSE; // 엔진 설정 웹 층이 `_render._bRenderThread` 를 끈다. 명령줄로 켜면 기동 오류다
             caps._bThreadSafeResourceCreation = SW_FALSE;
             caps._bWireframeFill              = SW_FALSE;
-            caps._bGraphicsShaderWrites       = SW_FALSE; // 그래픽스 단계 u 바인딩을 구현하지 않았다 — 셰이더 메시지 채널은 이 백엔드에서 켜지 않는다
+            caps._bGraphicsShaderWrites       = SW_TRUE; // 픽셀 단계의 storage 버퍼. 정점 단계는 명세가 막아 `_bVertexPipelineShaderWrites` 는 거짓이다
             caps._deviceFeatures              = ~RHIDeviceFeatureMask{ 0 };
             return caps;
         }
@@ -202,6 +205,7 @@ namespace sw
             caps._bThreadSafeBufferCreation   = SW_TRUE; // 핸들을 먼저 내주고 생성은 컨텍스트를 쥔 스레드가 한다(`OpenGLRHIDevice::createGlBuffer`)
             caps._bWireframeFill              = SW_TRUE;
             caps._bGraphicsShaderWrites       = SW_TRUE; // GL 4.3 SSBO 는 단계를 가리지 않는다
+            caps._bVertexPipelineShaderWrites = SW_TRUE; // 후보. 런타임은 OpenGLRHIDevice::getCapabilities 가 단계별 SSBO 한도로 덮는다
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
             caps._bWaveOperations             = SW_TRUE; // 후보. 런타임은 OpenGLRHIDevice::getCapabilities 가 GL_KHR_shader_subgroup 질의로 덮는다

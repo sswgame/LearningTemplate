@@ -31,7 +31,7 @@ namespace sw
     {
         Companion = 0, ///< 함께 싸우는 동료
         Pet,           ///< 따라다니며 줍고 주인에게 효과를 거는 펫(싸우지 않는다)
-        Count
+        Count,
     };
 
     /** @brief 일원에게 내린 명령입니다. 바꾸는 차례(`PartyComponent::cycleOrder`)는 값의 차례다. */
@@ -41,7 +41,7 @@ namespace sw
         Follow = 0, ///< 곁을 따르며 가까운 적만 친다
         Attack,     ///< 거리와 상관없이 적을 친다
         Wait,       ///< 그 자리에서 기다린다
-        Count
+        Count,
     };
 
     /** @brief 명령 바꾸기의 다음 명령입니다(값의 차례, 끝이면 처음). */
@@ -60,7 +60,7 @@ namespace sw
         ConditionFailed, ///< 영입 조건(`_recruitWhen`)이 거짓이거나 이탈 조건(`_leaveWhen`)이 참
         QuestRequired,   ///< 선행 퀘스트(`_recruitQuest`)를 아직 끝내지 않았다. 실패했어도 재도전할 수 있다
         QuestLost,       ///< 선행 퀘스트에 실패했고 재도전할 수 없어 영영 영입할 수 없다
-        Count
+        Count,
     };
 
     /** @brief 영입할 수 있는 동료 · 펫 하나의 씬 데이터입니다. */
@@ -125,7 +125,7 @@ namespace sw
         SetActive,   ///< `_memberID` 를 편성에 넣거나(`_bValue`) 뺀다
         CycleOrder,  ///< `_memberID`(비면 모두)의 명령을 다음 것으로
         SendTo,      ///< `_memberID`(비면 모두)를 `_point` 로
-        Count
+        Count,
     };
 
     /** @brief 편성 요청 하나입니다. 입력 · 넷 메시지가 같은 값을 만들어 `PartyComponent::submit` · `execute` 로 넘긴다. 누구의 편성인지는 싣지 않는다(받는 쪽이 요청자에서 정한다). */

@@ -67,18 +67,18 @@ namespace sw
     void VehicleDamageComponent::damage( VehiclePartComponent& part, float32 amount )
     {
         // 떼어지기 전에 읽는다 — 좌우는 차 기준 자리다
-        const SceneComponent*  pScene   = part.getOwner().getPrimarySceneComponent();
-        const bool             bLeft    = pScene != nullptr && pScene->getLocalPosition()._x < 0.0f;
-        const VehiclePartStage previous = part.getStage();
+        const SceneComponent*      pScene   = part.getOwner().getPrimarySceneComponent();
+        const bool                 bLeft    = pScene != nullptr && pScene->getLocalPosition()._x < 0.0f;
+        const VehiclePartCondition previous = part.getStage();
         if ( part.addDamage( amount ) == false )
             return;
-        const VehiclePartStage stage = part.getStage();
+        const VehiclePartCondition stage = part.getStage();
         if ( part.getKind() == VehiclePartKind::Engine && stage > _engineStage )
             _engineStage = stage;
         if ( part.getKind() == VehiclePartKind::Steering && stage > _steeringStage )
             _steeringStage = stage;
-        const bool bWheelBroke = part.getKind() == VehiclePartKind::Wheel && previous != VehiclePartStage::Broken;
-        if ( bWheelBroke && stage == VehiclePartStage::Broken )
+        const bool bWheelBroke = part.getKind() == VehiclePartKind::Wheel && previous != VehiclePartCondition::Broken;
+        if ( bWheelBroke && stage == VehiclePartCondition::Broken )
             ++( bLeft ? _brokenLeftWheels : _brokenRightWheels );
         applyToVehicle();
     }
@@ -93,7 +93,7 @@ namespace sw
             pKinematic->setDriveModifier( modifier );
         // 엔진이 멎으면 비상등
         VehicleLampControlComponent* pLampControl = getOwner().getComponent<VehicleLampControlComponent>();
-        if ( pLampControl != nullptr && _engineStage == VehiclePartStage::Broken )
+        if ( pLampControl != nullptr && _engineStage == VehiclePartCondition::Broken )
             pLampControl->setHazard( true );
     }
 } // namespace sw

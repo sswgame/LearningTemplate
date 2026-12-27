@@ -163,7 +163,7 @@ namespace sw
             if ( StateIO::readInPlace( *this, state ) == false )
                 SW_LOG_ERROR_ID( "GameMode.ReloadedAssetNotReverted", "GameMode '%#': the running game cannot go back to the previous asset either", getTypeName().c_str() );
         }
-        GameModeComponentInternal::notifyAndCheckStateUnchanged( *this, bRebound, [this, bRebound]()
+        GameModeComponentInternal::notifyAndCheckStateUnchanged( *this, bRebound, [this, bRebound]
         { onStateRestored( bRebound ); } );
         despawnViews(); // 새 판의 모습으로 다시 세운다(이번 규칙 틱이 플러시를 잡는다)
     }
@@ -352,7 +352,7 @@ namespace sw
             SW_LOG_INFO_ID( "GameMode.StateRestored", "GameMode '%#': the saved state is restored", getTypeName().c_str() );
         // 새 판을 열며 쌓은 소리(첫 짓기 · 웨이브)는 복원한 판의 것이 아니다.
         _soundQueue.clear();
-        GameModeComponentInternal::notifyAndCheckStateUnchanged( *this, bRestored, [this, bRestored]()
+        GameModeComponentInternal::notifyAndCheckStateUnchanged( *this, bRestored, [this, bRestored]
         { onStateRestored( bRestored ); } );
         // 지금 상태대로 다시 세운다. 틱 밖(상태 복원 · 시작)이면 그 자리에서 세워, 리플레이 키 복원이 세운 바디를 (디렉터, 상태의 열쇠)로 짝짓는다(`Component::recordSpawnedChild`).
         despawnViews();

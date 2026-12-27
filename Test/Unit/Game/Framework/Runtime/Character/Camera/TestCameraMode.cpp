@@ -43,7 +43,7 @@ namespace
 
     struct CameraModeTestUtil
     {
-        static constexpr float32 kNear = 1e-3f;
+        static constexpr float32 kNear = MathUtil::kCoarseEpsilon;
 
         [[nodiscard]] static CameraPresetDef makePreset( CameraPresetMode mode )
         {

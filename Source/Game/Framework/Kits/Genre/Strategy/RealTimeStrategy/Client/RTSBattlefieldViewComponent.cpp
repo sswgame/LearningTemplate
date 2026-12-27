@@ -293,7 +293,7 @@ namespace sw
         {
             for ( int32 selected = 0; selected < 2; ++selected )
             {
-                _listUnitLook[static_cast<size_t>( category * 2 + selected )] = _tintCache.acquire( pMaterial, computeCategoryTint( category, selected == 1 ) );
+                _listUnitLook[static_cast<size_t>( category ) * 2 + static_cast<size_t>( selected )] = _tintCache.acquire( pMaterial, computeCategoryTint( category, selected == 1 ) );
             }
         }
     }

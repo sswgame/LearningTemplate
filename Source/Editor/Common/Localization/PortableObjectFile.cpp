@@ -16,7 +16,7 @@ namespace sw
             Context,
             Source,
             Translation,
-            PreviousSource
+            PreviousSource,
         };
 
         struct PortableObjectFileInternal

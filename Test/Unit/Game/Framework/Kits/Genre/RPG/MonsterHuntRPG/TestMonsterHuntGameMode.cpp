@@ -18,6 +18,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestMonsterHuntGameMode )
@@ -114,7 +115,7 @@ namespace
             if ( _catalog.loadFromDetachedText( catalogText.view(), "MonsterHuntGameModeTest" ) == false || _scope.registerBorrowed<const MonsterHuntCatalog>( &_catalog ) == false )
                 return false;
             StringBuilder<constant::buffer::kMax2048> attributes;
-            attributes.appendFormat( "_contract=\"ferry\" _monster=\"howler\" _askStep=\"30\" _elementChart=\"%#\" _oil=\"beast_oil\" _potion=\"tonic\" _sign=\"gust\" "
+            attributes.appendFormat( "_progressFile=\"monster_hunt_test.progress\" _contract=\"ferry\" _monster=\"howler\" _askStep=\"30\" _elementChart=\"%#\" _oil=\"beast_oil\" _potion=\"tonic\" _sign=\"gust\" "
                                      "_startPosition=\"0,0\" _spawnPosition=\"1,0\" _playerMaxHP=\"40\" _fastDamage=\"20\" _attackReach=\"2\" _signReach=\"5\" _attackCooldownDuration=\"0.25\" "
                                      "_dodgeDuration=\"0.5\" _monsterMaxHP=\"90\" _monsterDamage=\"15\" _monsterReach=\"1.5\" _monsterSpeed=\"0\" _monsterAttackInterval=\"2\" "
                                      "_skillTreeCatalog=\"%#\" _skillTree=\"hunter\" _skillPoints=\"2\" _attackStat=\"attackPower\" _brewRecipe=\"beast_oil\"",
@@ -200,6 +201,20 @@ SW_TEST_CASE( MonsterHuntGameModeTest, ContractQuestWithoutQuestCatalogDoesNotOp
     SW_REQUIRE_TRUE( fixture.initialize( domain ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     SW_REQUIRE_TRUE( readDirector( fixture._pGameMode, R"(_contract="sworn")" ) );
+    fixture._manager.beginPlay();
+    SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
+    fixture._manager.endPlay();
+}
+
+/** @brief [MonsterHuntGameModeTest] 결함: 진행 파일 이름(`_progressFile`)을 빠뜨린 판이 오류 로그만 남기고 열려 피로도 · 직업 레벨을 저장 없이 돌렸다. 판을 열지 않는다 */
+SW_TEST_CASE( MonsterHuntGameModeTest, ContractWithoutAProgressFileDoesNotOpen )
+{
+    SW_EXPECT_LOG( "PlayerStatsSubsystem.ProgressFileInvalid" );
+    const test::ScopedScratchDomain domain;
+    MonsterHuntGameModeFixture      fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    test::ReflectedFieldRead::write( *fixture._pGameMode, "_progressFile", string{} ); // 기반 `GameModeComponent` 의 씬 칸
+    game::ScopedGameScope scopedScope( fixture._scope );
     fixture._manager.beginPlay();
     SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
     fixture._manager.endPlay();

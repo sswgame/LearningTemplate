@@ -160,7 +160,7 @@ namespace sw
             Entered = 0,
             Left,
             Command,
-            Mark
+            Mark,
         };
 
         struct Event

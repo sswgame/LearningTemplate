@@ -27,7 +27,7 @@ namespace sw
         HostWrite,    ///< CPU 가 매핑해 순서대로 쓴다(상수 링 · 업로드 스테이징). 쓴 뒤 `VulkanMemoryAllocator::flush`
         HostRead,     ///< GPU 가 쓰고 CPU 가 매핑해 읽는다(되읽기). 읽기 전 `VulkanMemoryAllocator::invalidate`
         HostCoherent, ///< `HostRead` 이되 일관 메모리여야 한다 — 장치를 잃은 뒤에도 매핑만으로 읽는 브레드크럼
-        DeviceLocal   ///< GPU 가 그리며 읽는다(정점 · 인덱스 · 구조 버퍼). 내용은 스테이징 복사로 들어온다
+        DeviceLocal,  ///< GPU 가 그리며 읽는다(정점 · 인덱스 · 구조 버퍼). 내용은 스테이징 복사로 들어온다
     };
 
     /**

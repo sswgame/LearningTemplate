@@ -40,7 +40,7 @@ namespace sw
     {
         Prepare = 0, ///< 장을 보고 가격을 정한다
         Open,        ///< 영업 중이다
-        Closed       ///< 하루 결산을 보인다
+        Closed,      ///< 하루 결산을 보인다
     };
 
     /**

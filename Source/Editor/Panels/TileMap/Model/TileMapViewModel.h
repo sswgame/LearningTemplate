@@ -51,7 +51,7 @@ namespace sw::editor
         Rect,      ///< 드래그한 사각형을 놓을 때 칠한다
         Fill,      ///< 누른 셀과 같은 값으로 연결된 셀을 모두 칠한다
         Picker,    ///< 누른 셀의 값을 칠할 값으로 가져오고 Brush 로 돌아간다
-        Line       ///< 끌어 그은 선분을 놓을 때 칠한다(Godot 타일맵의 Line)
+        Line,      ///< 끌어 그은 선분을 놓을 때 칠한다(Godot 타일맵의 Line)
     };
 
     /**
@@ -111,7 +111,7 @@ namespace sw::editor
             Warp,
             Tile,
             Flag,
-            Data ///< 맵 데이터가 정한 정수 데이터 레이어(`TileMapData::DataLayer`). `getDataLayerIndex` 가 고른다
+            Data, ///< 맵 데이터가 정한 정수 데이터 레이어(`TileMapData::DataLayer`). `getDataLayerIndex` 가 고른다
         };
         /** @brief 레이어 목록에서 플래그 레이어보다 앞에 오는 항목 수입니다. Visual, Warp, Tile 이 해당합니다. */
         static constexpr int32 kFixedPaintLayerCount = 3;

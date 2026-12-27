@@ -1,5 +1,5 @@
 """
-프로세스 묶음 실행기(network_sessions/process_session.py) 회귀 검사 — 로그 줄 기다리기 · 표준 입력 명령 · quit 정상 종료 · 블록을 나갈 때 남은 프로세스 멈추기 ·
+프로세스 묶음 실행기(network_sessions/process_session.py) 회귀 검사 — 로그 줄 기다리기 · 함께 띄우기 · 표준 입력 명령 · quit 정상 종료 · 블록을 나갈 때 남은 프로세스 멈추기 ·
 없는 실행 파일 거절 · 허용 밖 경고 줄 모으기 · 판정 종료 코드.
 
 실행: python -X utf8 Scripts/network_sessions/tests/test_process_session.py. 자식은 이 파이썬이고 파일은 임시 폴더에 만든다.
@@ -23,10 +23,12 @@ from common.project_constants import DIR_AUTOMATION  # noqa: E402
 from common.key_tables import make_scenario_report  # noqa: E402
 from common.run_process import ExitCode, run_process  # noqa: E402
 from common.app_run import count_id, free_port, payloads, problem_lines  # noqa: E402
-from network_sessions.process_session import ChildProcess, MultiProcessSession, report  # noqa: E402
+from common.script_command import CommandError  # noqa: E402
+from network_sessions.process_session import ChildProcess, Launch, MultiProcessSession, report  # noqa: E402
 
 # 준비 줄을 찍고 표준 입력 줄을 되울리다 quit 에 0 으로 끝나는 자식.
 _ECHO_CHILD = "import sys\nprint('[t] [x] [Info] - [id:Child.Ready] ready', flush=True)\nfor line in sys.stdin:\n    print('[t] [x] [Info] - [id:Child.Got] ' + line.strip(), flush=True)\n    if line.strip() == 'quit':\n        sys.exit(0)\n"
+_SLEEPING_CHILD = [sys.executable, "-c", "import time\ntime.sleep(600)"]
 
 
 class MultiProcessSessionTest(unittest.TestCase):
@@ -76,6 +78,45 @@ class MultiProcessSessionTest(unittest.TestCase):
         self.assertEqual(child.return_code, 0)
         self.assertIn("[id:Child.Got] quit", child.text())
         self.assertEqual(child.log, Path(self._folder.name) / "Bin" / DIR_AUTOMATION / "Run" / "child.log")
+
+    def test_start_together_has_everyone_expected_before_anyone_is_spawned(self) -> None:
+        """함께 띄우는 참가자는 모두 프레임 장벽에 적힌 뒤에 뜬다 — 먼저 뜬 쪽이 붙어 혼자 앞서 가지 않고, 모두 같은 시각에서 시작한다. 준비 줄은 남이 붙기 전에도 기다려진다."""
+        events: list[str] = []
+        list_command: list[list[str]] = []
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600, frame_barrier=True) as group:
+            expect, spawn = group.barrier.expect, process_session.spawn_process
+
+            def record_expect(name: str) -> int:
+                events.append(f"expect {name}")
+                return expect(name)
+
+            def record_spawn(list_argument: list[str], **options: object) -> object:
+                events.append("spawn")
+                list_command.append(list_argument)
+                return spawn(list_argument, **options)
+
+            with mock.patch.object(group.barrier, "expect", record_expect), mock.patch.object(process_session, "spawn_process", record_spawn):
+                list_child = group.start_together(Launch("server", [sys.executable, "-c", _ECHO_CHILD], ready_log_id="Child.Ready"),
+                                                  *(Launch(name, _SLEEPING_CHILD, stdin=False) for name in ("first", "second")))
+        self.assertEqual(events, ["expect server", "expect first", "expect second", "spawn", "spawn", "spawn"])
+        self.assertEqual([child.name for child in list_child], ["server", "first", "second"])
+        self.assertEqual(len({argument for command in list_command for argument in command if argument.startswith("-gv_frameBarrierUnixTime=")}), 1)
+
+    def test_start_together_stops_without_the_ready_line(self) -> None:
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
+            server, = group.start_together(Launch("server", [sys.executable, "-c", _ECHO_CHILD], ready_log_id="Child.Ready"))
+            self.assertEqual(server.count_log("Child.Ready"), 1)
+            server.stop(timeout_seconds=30)
+            with self.assertRaises(CommandError) as raised:
+                group.start_together(Launch("broken", [sys.executable, "-c", "print('bye')"], stdin=False, ready_log_id="Child.Ready"))
+        self.assertIn("broken never logged Child.Ready", str(raised.exception))
+
+    def test_start_together_needs_the_frame_barrier(self) -> None:
+        """장벽이 없으면 먼저 뜬 쪽이 상대가 서기를 기다리지 않는다 — 여럿을 받지 않고 아무것도 띄우지 않는다."""
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
+            with self.assertRaises(ValueError):
+                group.start_together(Launch("server", _SLEEPING_CHILD), Launch("client", _SLEEPING_CHILD))
+            self.assertEqual(list(group.out_dir.iterdir()), [])
 
     def test_wait_for_stops_when_the_process_exits(self) -> None:
         with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:

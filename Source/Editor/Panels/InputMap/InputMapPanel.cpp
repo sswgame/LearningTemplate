@@ -78,10 +78,10 @@ namespace sw::editor
         , _testComboPattern{ "236P" }
         , _testVibrationLeft{ 0.5f }
         , _testVibrationRight{ 0.5f }
-        , _simStick{}
+        , _virtualStick{}
         , _newActionValueType{ InputActionValueType::Boolean }
         , _newLayerPriority{ 0 }
-        , _simKeyToInject{ 1 }
+        , _keyToInject{ 1 }
         , _bSelectFirstTab{ SW_TRUE }
         , _reserved{ 0 }
     {
@@ -797,32 +797,32 @@ namespace sw::editor
 
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "Key" ) );
         EditorChrome::setNextItemWidthColumns( 20.0f );
-        EditorWidgets::combo( SW_WIDGET_ID( "##Key" ), &_simKeyToInject, arrKeyName, static_cast<int32>( SW_COUNT_OF( kArrKey ) ) );
+        EditorWidgets::combo( SW_WIDGET_ID( "##Key" ), &_keyToInject, arrKeyName, static_cast<int32>( SW_COUNT_OF( kArrKey ) ) );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "InjectKeyDown" ), SW_LOCKEY( "EditorInputMap", "InjectKeyDownTip" ) ) ) )
-            InputMapViewModel::postKey( kArrKey[_simKeyToInject], true );
+            InputMapViewModel::postKey( kArrKey[_keyToInject], true );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "InjectKeyUp" ), SW_LOCKEY( "EditorInputMap", "InjectKeyUpTip" ) ) ) )
-            InputMapViewModel::postKey( kArrKey[_simKeyToInject], false );
+            InputMapViewModel::postKey( kArrKey[_keyToInject], false );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "TapKeyDownUp" ), SW_LOCKEY( "EditorInputMap", "TapKeyTip" ) ) ) )
         {
-            InputMapViewModel::postKey( kArrKey[_simKeyToInject], true );
-            InputMapViewModel::postKey( kArrKey[_simKeyToInject], false );
+            InputMapViewModel::postKey( kArrKey[_keyToInject], true );
+            InputMapViewModel::postKey( kArrKey[_keyToInject], false );
         }
 
         ImGui::Separator();
         ImGui::Text( "2) Virtual Stick 2D Slider:" );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "SimStickX" ) );
-        EditorWidgets::sliderFloat( SW_WIDGET_ID( "##SimStickX" ), &_simStick._x, -1.0f, 1.0f );
+        EditorWidgets::sliderFloat( SW_WIDGET_ID( "##SimStickX" ), &_virtualStick._x, -1.0f, 1.0f );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "SimStickXTip" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "SimStickY" ) );
-        EditorWidgets::sliderFloat( SW_WIDGET_ID( "##SimStickY" ), &_simStick._y, -1.0f, 1.0f );
+        EditorWidgets::sliderFloat( SW_WIDGET_ID( "##SimStickY" ), &_virtualStick._y, -1.0f, 1.0f );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "SimStickYTip" ) );
         if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "InjectStickTilt" ) } ) )
-            InputMapViewModel::setVirtualStick( _simStick );
+            InputMapViewModel::setVirtualStick( _virtualStick );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "InjectStickTip" ) );
         if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ResetStickToCenter" ) } ) )
         {
-            _simStick = float2{ 0.0f, 0.0f };
-            InputMapViewModel::setVirtualStick( _simStick );
+            _virtualStick = float2{ 0.0f, 0.0f };
+            InputMapViewModel::setVirtualStick( _virtualStick );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "ResetStickTip" ) );
     }

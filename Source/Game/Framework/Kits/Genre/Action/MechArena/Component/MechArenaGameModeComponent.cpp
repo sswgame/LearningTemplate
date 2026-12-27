@@ -30,10 +30,9 @@ namespace sw
         {
             static constexpr StateFormatDesc kStateFormat{ "MAGM" };
 
-            static constexpr uint32      kBotSalt      = 1; ///< 판 씨앗에서 컴퓨터 손놀림의 수열을 뽑는 소금
-            static constexpr float32     kEvenChance   = 0.5f;
-            static constexpr float32     kMinDirection = 1.0e-3f;
-            static constexpr const utf8* kHangarFile   = "mecharena.hangar"; ///< 플랫폼 클라우드 저장의 파일 이름
+            static constexpr uint32  kBotSalt      = 1; ///< 판 씨앗에서 컴퓨터 손놀림의 수열을 뽑는 소금
+            static constexpr float32 kEvenChance   = 0.5f;
+            static constexpr float32 kMinDirection = MathUtil::kCoarseEpsilon;
         };
     } // namespace
 
@@ -140,12 +139,14 @@ namespace sw
                                  _hangarTreeID.c_str() );
                 return false;
             }
+            if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
+                return false; // 격납고를 남기는 판이라 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
             _hangar.initialize( pTree );
             PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-            if ( pStats != nullptr && pStats->readProgress( MechArenaGameModeComponentInternal::kHangarFile, _hangar ) == false )
+            if ( pStats != nullptr && pStats->readProgress( *this, _hangar ) == false )
             {
                 SW_LOG_ERROR_ID( "MechArena.HangarSaveRefused", "Mech arena game mode: the saved hangar '%#' does not fit the development tree - it starts empty",
-                                 MechArenaGameModeComponentInternal::kHangarFile );
+                                 string( getProgressFile() ).c_str() );
             }
         }
         _listSortie.clear();
@@ -160,7 +161,7 @@ namespace sw
     void MechArenaGameModeComponent::saveHangar() const
     {
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr || pStats->writeProgress( MechArenaGameModeComponentInternal::kHangarFile, _hangar ) == false )
+        if ( pStats == nullptr || pStats->writeProgress( *this, _hangar ) == false )
             SW_LOG_WARNING_ID( "MechArena.HangarNotSaved", "Mech arena game mode: the hangar could not be saved - it is lost when this game ends" );
     }
 
@@ -457,7 +458,7 @@ namespace sw
         if ( io.validateFilled( _simulation ) == false )
             return;
         // 판은 같은 설정 · 카탈로그로 새로 열어 읽는다(키트 계약). 타이머 · 난수 · 컴퓨터 손놀림은 상태 칸이고, 손놀림 수는 판의 조종사 수와 견준다. 입력 명령은 싣지 않는다.
-        if ( io.optionalValue( _simulation, [this]()
+        if ( io.optionalValue( _simulation, [this]
         { return makeWorld(); } ) == false )
             return;
         io.validate( io.isWriting() || static_cast<int32>( _listAIState.size() ) == requireSimulation().getPilotCount() );

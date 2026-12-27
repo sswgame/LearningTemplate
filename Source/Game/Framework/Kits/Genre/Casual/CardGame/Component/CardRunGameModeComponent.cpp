@@ -522,7 +522,7 @@ namespace sw
             return;
         if ( bBattle )
         {
-            const bool bRead = io.optionalValue( _battle, [this, &staged]()
+            const bool bRead = io.optionalValue( _battle, [this, &staged]
             { return staged.makeBattle( *_pCatalog, _battleSettings ); } );
             if ( bRead == false )
                 return;

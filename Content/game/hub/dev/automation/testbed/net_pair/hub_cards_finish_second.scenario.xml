@@ -6,32 +6,32 @@
 -->
 <Scenario name="game.testbed.netpair.hub_cards_finish_second" fixedDelta="0.0166667" timeoutFrames="60000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<DevCommand line="net.ticketconnect {gv_onlineServerAddress} hub_south hub_south_pw_1 hub_server {gv_gameServerAddress}"/>
-	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="30"/>
 	<Expect watch="Hub.CardsFinished" equals="0"/>
 	<!-- 셰딩 카드 게임 -->
 	<DevCommand line="hub.cards join"/>
-	<WaitUntil watch="Hub.CardsStarted" equals="1" timeoutWall="90"/>
-	<WaitUntil watch="Hub.CardsHand" atLeast="1" timeoutWall="20"/>
+	<WaitUntil watch="Hub.CardsStarted" equals="1" timeout="90"/>
+	<WaitUntil watch="Hub.CardsHand" atLeast="1" timeout="20"/>
 	<DevCommand line="hub.cards auto"/>
-	<WaitUntil watch="Hub.CardsFinished" equals="1" timeoutWall="120"/>
+	<WaitUntil watch="Hub.CardsFinished" equals="1" timeout="120"/>
 	<Expect watch="Hub.CardsWinnerSeat" atLeast="0"/>
 	<Expect watch="Hub.CardsWinnerSeat" atMost="1"/> <!-- 비기는 판이 없다 -->
 	<Expect watch="Hub.CardsRejected" equals="0"/>
 	<!-- 맞고 -->
 	<DevCommand line="hub.cards join Matgo"/>
-	<WaitUntil watch="Hub.CardsStarted" equals="1" timeoutWall="60"/>
-	<WaitUntil watch="Hub.CardsHand" atLeast="9" timeoutWall="20"/>
+	<WaitUntil watch="Hub.CardsStarted" equals="1" timeout="60"/>
+	<WaitUntil watch="Hub.CardsHand" atLeast="9" timeout="20"/>
 	<DevCommand line="hub.cards auto"/>
-	<WaitUntil watch="Hub.CardsFinished" equals="1" timeoutWall="120"/>
+	<WaitUntil watch="Hub.CardsFinished" equals="1" timeout="120"/>
 	<Expect watch="Hub.CardsRejected" equals="0"/>
 	<!-- 포커 -->
 	<DevCommand line="hub.cards join Poker"/>
-	<WaitUntil watch="Hub.CardsStarted" equals="1" timeoutWall="60"/>
-	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.CardsStarted" equals="1" timeout="60"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeout="30"/>
 	<DevCommand line="hub.cards choose Go" expect="Failed"/> <!-- 이 판에 없는 행동은 보내지 않는다 -->
 	<DevCommand line="hub.cards choose Raise"/>
 	<DevCommand line="hub.cards auto"/>
-	<WaitUntil watch="Hub.CardsFinished" equals="1" timeoutWall="90"/>
+	<WaitUntil watch="Hub.CardsFinished" equals="1" timeout="90"/>
 	<Expect watch="Hub.CardsRejected" equals="0"/>
 	<Record watch="Hub.CardsWinnerSeat"/>
 	<Record watch="Hub.CardsChips"/>

@@ -101,7 +101,9 @@ test('the define rules written here are the ones in the C++ source', () => {
     assert.deepEqual(Array.from(readBody(permutationText, 'bool MaterialPermutation::isForwardOnlySurfaceModel(').matchAll(/MaterialSurfaceModel::(\w+)/g), (match) => match[1]), define.kArrForwardOnlySurfaceModel);
 
     // 종류 이름과 별칭
-    const listTextureKind = Array.from(readBody(packingText, 'bool MaterialPacking::isTextureType(').matchAll(/MaterialPropertyKind::(\w+)/g), (match) => match[1]);
+    // 텍스처 종류는 종류 목록(`SW_MATERIAL_PROPERTY_KIND_LIST`)에서 쓰기 칸이 `Texture` 인 줄이다(`MaterialPacking::isTextureType` 이 그 칸을 본다)
+    const listTextureKind = Array.from(definitionText.matchAll(/^\s*X\(\s*(\w+),[^)]*,\s*Texture\s*\)/gm), (match) => match[1]);
+    assert.ok(readBody(packingText, 'bool MaterialPacking::isTextureType(').includes('packTexture'));
     const listAlias = Array.from(/kArrPropertyTypeAlias\[\] = \{([\s\S]*?)\};/.exec(packingText)[1].matchAll(/"(\w+)",\s*MaterialPropertyKind::(\w+)/g));
     const listAliasOf = (listKind) => listAlias.filter((match) => listKind.includes(match[2])).map((match) => match[1]);
     assert.deepEqual([...listTextureKind, ...listAliasOf(listTextureKind)].sort(), [...define.kArrTextureType].sort());
@@ -151,8 +153,8 @@ test('every material and every shader condition of this repository gets an answe
         assert.ok(!readRepositoryFile(filePath).includes('MATERIAL_VERTEX_DEFORM</item>') && readRepositoryFile(parentPath).split('\n')[line - 1].includes('MATERIAL_VERTEX_DEFORM'), `${filePath}: ${detail}`);
     }
 
-    // 머티리얼이 정하지 않는 이름 — 패스의 C++ 상수와 파이프라인 XML 의 줄
-    for (const [name, kind] of [['SW_PASS_GBUFFER', SourceKind.Code], ['SW_POST_TONEMAP', SourceKind.Pipeline]]) {
+    // 머티리얼이 정하지 않는 이름 — 패스 종류 표 XML 의 줄과 파이프라인 XML 의 줄
+    for (const [name, kind] of [['SW_PASS_GBUFFER', SourceKind.PassKind], ['SW_POST_TONEMAP', SourceKind.Pipeline]]) {
         const { summary, listSection: [outside, ...listOther] } = describe(name);
         assert.deepEqual([summary, outside.title, listOther], ['Not set by a material', kOutsideTitle, []]);
         assert.equal(outside.listRow[0].description, kind);

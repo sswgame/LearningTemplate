@@ -29,7 +29,7 @@ namespace sw
         PushRelayRejected,  ///< 릴레이한 푸시를 이 빌드가 변환하지 못해 버림(열거형 × 열거자 × 이유)
         NameCaseMismatch,   ///< 데이터의 이름이 코드의 철자와 대소문자만 다름(적힌 철자 × 정본 철자, `hashed_string::matchesWrittenName`)
         CallSite,           ///< `SW_LOG_ERROR_ONCE_ID` · `SW_LOG_WARNING_ONCE_ID` — 호출 지점(파일 × 줄)마다 한 번
-        Count
+        Count,
     };
 
     /**

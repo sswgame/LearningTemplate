@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  철갑 전선 미니게임(maps/iron_front)의 입력 차이 — Hub 공통 묶음(*.gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 커서는 공통 Move 축, 배속은 공통 Pause · Faster · Slower 다.
+  레이어 Ironfront 는 꺼져 있고 미니게임의 inputContexts 가 들어가 있는 동안만 켠다.
+-->
+<InputMap>
+	<layers>
+		<layer name="Ironfront" enabled="0" blockLower="0"/>
+	</layers>
+	<!-- 커서 칸 확정: 고르기 · 이동 · 공격 · 대기 -->
+	<action name="Ironfront.Confirm" layer="Ironfront" trigger="Pressed">
+		<bind source="Key" code="Enter"/>
+		<bind source="Gamepad" code="A"/>
+	</action>
+	<action name="Ironfront.EndTurn" layer="Ironfront" trigger="Pressed">
+		<bind source="Key" code="E"/>
+		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
+	<!-- 고른 유닛 개발 · 커서의 이웃 유닛 밀치기 -->
+	<action name="Ironfront.Develop" layer="Ironfront" trigger="Pressed">
+		<bind source="Key" code="I"/>
+		<bind source="Gamepad" code="Y"/>
+	</action>
+	<action name="Ironfront.Shove" layer="Ironfront" trigger="Pressed">
+		<bind source="Key" code="V"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
+	<!-- 자동 전투 켜고 끄기 · AI 페이즈 건너뛰기 -->
+	<action name="Ironfront.Auto" layer="Ironfront" trigger="Pressed">
+		<bind source="Key" code="T"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
+	<action name="Ironfront.Skip" layer="Ironfront" trigger="Pressed">
+		<bind source="Key" code="Tab"/>
+		<bind source="Gamepad" code="B"/>
+	</action>
+	<!-- 화면 넘기기(없음 → 계통도 → 뽑기) · 뽑기 화면에서 한 번 뽑기 -->
+	<action name="Ironfront.Screen" layer="Ironfront" trigger="Pressed">
+		<bind source="Key" code="L"/>
+		<bind source="Gamepad" code="Back"/>
+	</action>
+	<action name="Ironfront.Draw" layer="Ironfront" trigger="Pressed">
+		<bind source="Key" code="G"/>
+		<bind source="Gamepad" code="DPadRight"/>
+	</action>
+</InputMap>

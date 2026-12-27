@@ -39,7 +39,7 @@ namespace sw
         Expired,        ///< 기한이 지났다
         Destroyed,      ///< 화물이 다 상했다
         Bound,          ///< 귀속 아이템은 부치지 못한다
-        Count
+        Count,
     };
 
     /** @brief 택배 요금 · 시간 규칙입니다. */
@@ -109,7 +109,7 @@ namespace sw
         Stop = 0,
         Walk,
         Run,
-        Count
+        Count,
     };
 
     /** @brief 배달 의뢰 하나의 조건입니다. */

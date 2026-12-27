@@ -139,6 +139,9 @@ namespace sw
         /** @brief 장비 칸 @p slot 에 낀 것의 어빌리티 칸 내용을 칸 번호 순서로 쉼표로 이어 씁니다(빈 칸은 `-`). 어빌리티 칸이 없으면 `(none)` 입니다. */
         FUNCTION( Watch = "Equipment.Sockets", Tooltip = "Socketed items of the slot named by key, comma separated ('-' for an empty socket, '(none)' without sockets)" )
         string describeWornSockets( const hashed_string& slot ) const;
+        /** @brief 낀 장비 가운데 태그 @p tag 나 그 하위 태그를 단 것의 수입니다(`Equipment::countWornTag` — 태그 수 효과 `<TagSet>` 의 단계가 보는 값). 태그 표에 없는 이름이거나 장비가 없으면 값이 없습니다. */
+        FUNCTION( Watch = "Equipment.WornTagCount", Tooltip = "Worn items carrying the tag named key or a child tag (suppressed slots excluded) - the count <TagSet> tiers read" )
+        optional<int32> findWornTagCount( string_view tag ) const;
         /** @brief 마지막 강화의 결과 이름입니다(`EnhanceResult` —한 적이 없으면 `None`). */
         FUNCTION( Watch = "Equipment.LastEnhance", Tooltip = "Outcome of the last enhancement: None, Success, Kept, Downgraded or Destroyed" )
         string describeLastEnhance() const;

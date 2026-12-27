@@ -139,7 +139,7 @@ namespace sw::editor
         {
             None = 0,    ///< 셀 밖이라 아무것도 하지 않았다
             EditedFrame, ///< 고른 프레임의 uv 를 바꿨다
-            AddedFrame   ///< 새 프레임을 더해 그 uv 로 두었다
+            AddedFrame,  ///< 새 프레임을 더해 그 uv 로 두었다
         };
         /** @brief 아틀라스의 uv(@p u, @p v) 셀을 고른 프레임의 uv 사각형으로 넣습니다. @p bAddFrame 이거나 고른 프레임이 없으면 새 프레임을 더해 넣습니다. */
         AtlasPickResult pickAtlasCell( float32 u, float32 v, bool bAddFrame );

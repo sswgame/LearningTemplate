@@ -14,7 +14,7 @@ namespace sw::editor
         struct PropertyShapeValueInternal
         {
             /** @brief 화살표 방향이 틀 Y 와 나란하다고 보는 문턱(1 - |cos|)입니다. */
-            static constexpr float32 kParallelLimit = 1.0e-6f;
+            static constexpr float32 kParallelLimit = MathUtil::kEpsilon;
             /** @brief 화살촉 폭 ÷ 화살촉 길이입니다. */
             static constexpr float32 kArrowHeadWidthRatio = 0.4f;
             /** @brief 캡슐 끝 반원 하나를 긋는 선분 수입니다. */

@@ -62,7 +62,7 @@ namespace sw
         NotEnoughFunds,   ///< 첨부나 요금이 모자란다(착불은 받는 쪽 요금)
         SendLimitReached, ///< 하루 보내기 상한을 채웠다
         ReturnRefused,    ///< 돌려보낼 수 없는 우편이다(운영 · 보상 우편, 이미 받은 우편)
-        Count
+        Count,
     };
 
     /** @brief 우편의 종류입니다. 와이어 값이므로 새 값은 `Count` 앞에만 더합니다. */
@@ -71,7 +71,7 @@ namespace sw
     {
         Account = 0, ///< 계정 앞으로 온 우편(`mail_item`)
         Campaign,    ///< 운영 캠페인. 계정마다 한 번 받는다(`mail_campaign_claim`)
-        Count
+        Count,
     };
 
     /** @brief 화면에 보이는 우편 하나입니다. */

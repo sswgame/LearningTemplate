@@ -49,7 +49,7 @@ namespace sw
 #define SW_MEMORY_TAG_ENUMERATOR( name ) name,
         SW_MEMORY_TAG_LIST( SW_MEMORY_TAG_ENUMERATOR )
 #undef SW_MEMORY_TAG_ENUMERATOR
-        MaxTags
+        MaxTags,
     };
 
     /** @brief 태그마다 이름입니다(열거자 이름 그대로 — 메모리 보고 · 예산 파일의 키). */

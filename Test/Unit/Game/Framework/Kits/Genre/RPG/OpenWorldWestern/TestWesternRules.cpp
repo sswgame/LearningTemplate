@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -98,7 +99,7 @@ namespace
   <Item id="rock"/>
 </ItemCatalog>)";
 
-    constexpr float32 kWesternTolerance = 1.0e-3f;
+    constexpr float32 kWesternTolerance = sw::MathUtil::kCoarseEpsilon;
 
     /** @brief 카탈로그만 읽어 둔 판입니다. 스위트마다 이것을 물려받습니다. */
     struct WesternCatalogBase

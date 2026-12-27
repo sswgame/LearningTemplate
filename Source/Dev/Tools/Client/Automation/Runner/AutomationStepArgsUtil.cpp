@@ -21,6 +21,22 @@ namespace sw
             static Error makeBadAttribute( const utf8* pReason, string_view name, string_view value ) { return Error{ ErrorKind::InvalidArgument, pReason, name }.appendDetail( "=" ).appendDetail( value ); }
             /** @brief 적은 비교 값의 글입니다. 적지 않았으면 nullptr 입니다. */
             static const string* findOperand( const optional<string>& operand ) { return operand.has_value() ? &*operand : nullptr; }
+            /** @brief 적은 경로 칸(`isAsset`)의 글입니다. 적지 않았으면 nullptr 입니다. */
+            static const string* findOperand( const DataPath& operand ) { return operand.isSet() ? &operand.get() : nullptr; }
+
+            // 아래 두 표는 `WatchRule` 차례다 — 열거자와 같은 목록에서 나온다.
+            /** @brief 값을 글 그대로 견주는 비교인지입니다. */
+            static constexpr bool kArrTextComparison[] = {
+#define SW_AUTOMATION_WATCH_RULE_TEXT( id, attribute, field, bText, numberRule ) bText,
+                SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_TEXT )
+#undef SW_AUTOMATION_WATCH_RULE_TEXT
+            };
+            /** @brief 수 비교(`NumberComparison`)의 실패 글 머리입니다. 수 비교가 아닌 종류는 nullptr 이다. */
+            static constexpr const utf8* kArrNumberRulePrefix[] = {
+#define SW_AUTOMATION_WATCH_RULE_NUMBER( id, attribute, field, bText, numberRule ) numberRule,
+                SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_NUMBER )
+#undef SW_AUTOMATION_WATCH_RULE_NUMBER
+            };
         };
     } // namespace
 
@@ -38,21 +54,12 @@ namespace sw
     expected<AutomationStepArgsUtil::WatchComparison> AutomationStepArgsUtil::findWatchComparison( const AutomationExpectParams& params )
     {
         using Internal = AutomationStepArgsUtilInternal;
-        // `WatchRule` 차례
+        // `WatchRule` 차례 — 열거자와 같은 목록에서 나온다
         const string* const arrOperand[] = {
-            Internal::findOperand( params._equals ),
-            Internal::findOperand( params._near ),
-            Internal::findOperand( params._atLeast ),
-            Internal::findOperand( params._atMost ),
-            Internal::findOperand( params._is ),
-            params._isAsset.isSet() ? &params._isAsset.get() : nullptr,
-            Internal::findOperand( params._isOneOf ),
-            Internal::findOperand( params._sameAs ),
-            Internal::findOperand( params._differsFrom ),
-            Internal::findOperand( params._oppositeOf ),
-            Internal::findOperand( params._increaseBy ),
+#define SW_AUTOMATION_WATCH_RULE_OPERAND( id, attribute, field, bText, numberRule ) Internal::findOperand( params.field ),
+            SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_OPERAND )
+#undef SW_AUTOMATION_WATCH_RULE_OPERAND
         };
-        static_assert( SW_COUNT_OF( arrOperand ) == SW_COUNT_OF( kArrWatchRuleAttribute ) );
         WatchComparison comparison;
         uint32          count = 0;
         for ( size_t index = 0; index < SW_COUNT_OF( arrOperand ); ++index )
@@ -70,23 +77,7 @@ namespace sw
 
     bool AutomationStepArgsUtil::isTextComparison( const WatchRule rule )
     {
-        switch ( rule )
-        {
-            case WatchRule::Is:
-            case WatchRule::IsAsset:
-            case WatchRule::IsOneOf:
-            case WatchRule::SameAs:
-            case WatchRule::DiffersFrom:
-                return true;
-            case WatchRule::Equals:
-            case WatchRule::Near:
-            case WatchRule::AtLeast:
-            case WatchRule::AtMost:
-            case WatchRule::OppositeOf:
-            case WatchRule::IncreaseBy:
-                return false;
-        }
-        return false;
+        return AutomationStepArgsUtilInternal::kArrTextComparison[static_cast<size_t>( rule )];
     }
 
     expected<AutomationStepArgsUtil::NumberComparison> AutomationStepArgsUtil::parseNumberComparison( const AutomationExpectParams& params, float32 nearTolerance )
@@ -94,8 +85,8 @@ namespace sw
         const expected<WatchComparison> found = findWatchComparison( params );
         if ( found.has_value() == false )
             return unexpected( found.error() );
-        if ( found->_rule > WatchRule::AtMost )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "needs one of equals · near · atLeast · atMost" } );
+        if ( AutomationStepArgsUtilInternal::kArrNumberRulePrefix[static_cast<size_t>( found->_rule )] == nullptr )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "is not a number comparison", kArrWatchRuleAttribute[static_cast<size_t>( found->_rule )] } );
         NumberComparison comparison;
         comparison._tolerance = params._tolerance.value_or( nearTolerance );
         comparison._rule      = found->_rule;
@@ -107,9 +98,8 @@ namespace sw
 
     void AutomationStepArgsUtil::writeNumberRule( const NumberComparison& comparison, string& outRule )
     {
-        static constexpr const utf8*             kArrRulePrefix[] = { "==", "near", ">=", "<=" }; // WatchRule 앞 넷의 차례
         StringBuilder<constant::buffer::kMax256> rule;
-        rule.appendFormat( "%# %#", kArrRulePrefix[static_cast<uint32>( comparison._rule )], comparison._text );
+        rule.appendFormat( "%# %#", AutomationStepArgsUtilInternal::kArrNumberRulePrefix[static_cast<size_t>( comparison._rule )], comparison._text );
         outRule = rule.toString();
     }
 
@@ -128,16 +118,9 @@ namespace sw
                 return value >= expected || bSameAsFloat32;
             case WatchRule::AtMost:
                 return value <= expected || bSameAsFloat32;
-            case WatchRule::Is:
-            case WatchRule::IsAsset:
-            case WatchRule::IsOneOf:
-            case WatchRule::SameAs:
-            case WatchRule::DiffersFrom:
-            case WatchRule::OppositeOf:
-            case WatchRule::IncreaseBy:
+            default:
                 return false; // 수 비교가 아니다(parseNumberComparison 이 걸러 여기 오지 않는다)
         }
-        return false;
     }
 
     AutomationStepArgsUtil::WaitTimeoutParams AutomationStepArgsUtil::resolveWaitTimeout( const AutomationWaitUntilParams& params )

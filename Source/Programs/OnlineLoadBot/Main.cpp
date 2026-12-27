@@ -3,7 +3,7 @@
  * @brief 온라인 부하 테스트 봇의 실행 파일 — 엔진(`DedicatedServer`)을 세우고, GameFramework · 키트 · 봇 모듈(`OnlineLoadBotCore`)을 이름으로 올려 봇 진입점을 부릅니다.
  * @details - 인자는 대시 수로 가른다: `-이름`(대시 하나 — `-log-file=<path>` · `-gv_…`)은 엔진 인자로 엔진이 읽고(모르면 기동 오류), `--이름`(대시 둘)은 봇 인자로
  *            봇 모듈이 읽는다(`LoadBotModuleEntry.cpp`). 종료 코드는 `ProcessExitCode` 이고(`PFN_RunOnlineLoadBot`), 엔진 · 모듈이 서지 못하면 InitializationFailed 다.
- *          - 이 코드(Windows 는 `Bin/Modules/OnlineLoadBotMain.dll`, `sw_add_host_executable`)는 Engine · ModuleManager · DevTools(개발 계층 — 단위 테스트 같은 헤드리스 작업의 등록자)만 링크한다.
+ *          - 이 코드(Windows 는 `Bin/Modules/OnlineLoadBotMain.dll`, `sw_add_host_executable`)는 Engine · GameHost · DevTools(개발 계층 — 단위 테스트 같은 헤드리스 작업의 등록자)만 링크한다.
  *            GameFramework · 키트 DLL 은 정적 초기화에서 이름 풀(`hashed_string`)을 쓰므로, 직접 링크해 엔진 기동 전에 올라오면 DLL 초기화가 실패하고(0xC0000142) 로그 한 줄 없이 죽는다.
  *          - 프로세스 바닥은 전용 서버(`ServerApp`)와 같은 부팅 열(`HostLaunch`)이다. 호스트 범위(개발 계층 · 모듈 라이브러리 창구) 위에 `Engine`(`DedicatedServer`)을 세우고,
  *            엔진 기동 단계 `ModuleTypes` 에서 `HostLaunch::loadModuleLibraries` 가 Server 대상 가운데 봇 모듈과 그 의존만 올린다. 내리기도 App · Server 와 같은 씬 뒤 훅이 한다.
@@ -20,8 +20,8 @@
 #include "Engine/System/Launch/Engine.h"
 #include "Engine/System/Module/ModuleCatalog.h"
 
-#include "Host/ModuleManager/GameHostLoop.h"
-#include "Host/ModuleManager/Host/HostLaunch.h"
+#include "Host/GameHost/GameHostLoop.h"
+#include "Host/GameHost/HostLaunch.h"
 
 #include "Programs/OnlineLoadBot/LoadBotModuleEntry.h"
 

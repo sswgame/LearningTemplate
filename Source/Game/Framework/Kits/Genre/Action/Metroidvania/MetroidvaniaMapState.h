@@ -31,7 +31,7 @@ namespace sw
         Bought = 0,
         AlreadyOwned,
         NotEnoughCurrency,
-        UnknownRegion
+        UnknownRegion,
     };
 
     /**

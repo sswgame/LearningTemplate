@@ -20,13 +20,14 @@
 namespace sw
 {
     class SourceStringTable;
+    class XMLNode;
 
     /** @brief 모은 텍스트가 어디서 왔는지 나타냅니다. 합치는 규칙이 다릅니다. */
     enum class GatheredTextKind : uint8
     {
-        Keyed = 0,   ///< 코드이며 키와 원문이 함께 있습니다.
-        TextOrKey,   ///< 데이터이며 키이거나 텍스트 그대로입니다.
-        KeyReference ///< 데이터이며 키만 가리킵니다.
+        Keyed = 0,    ///< 코드이며 키와 원문이 함께 있습니다.
+        TextOrKey,    ///< 데이터이며 키이거나 텍스트 그대로입니다.
+        KeyReference, ///< 데이터이며 키만 가리킵니다.
     };
 
     /** @brief 모은 텍스트 하나입니다(같은 키는 하나로 합치고 위치만 늘어납니다). */
@@ -95,6 +96,10 @@ namespace sw
          * @details `Localizable` 도 `NotLocalizable` 도 아닌 문자열 프로퍼티에 사람이 읽는 텍스트로 보이는 값(단어 둘 이상이고 경로가 아님)이 있으면 하드코딩 의심으로 경고한다.
          */
         void gatherReflectedXML( string_view xmlText, string_view originName );
+        /** @brief 이미 푼 문서의 판입니다(@p root 아래를 훑는다). 같은 파일에 에셋 규칙도 적용하는 쪽이 한 번만 풀게 한다. */
+        void gatherReflectedXML( const XMLNode& root, string_view originName );
+        /** @brief 사람이 읽는 텍스트로 보이는지 판정합니다. 글자 둘 이상인 단어가 둘 이상이고, 경로, 식별자, 숫자 목록이 아니어야 합니다. 싼 추정이라 경고만 합니다. */
+        [[nodiscard]] static bool isLikelyUserFacingText( string_view value );
 
         void addKeyedText( string_view key, string_view source, string_view context, string_view origin, uint32 maxLength = 0 );
         void addTextOrKey( string_view textOrKey, string_view context, string_view origin, uint32 maxLength = 0 );

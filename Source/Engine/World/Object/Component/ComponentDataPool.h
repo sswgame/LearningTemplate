@@ -27,6 +27,8 @@ namespace sw
      *          - `void initializeSlot( uint32 pageIndex, Owner* pOwner )` — 받은 칸을 기본값으로(칸을 받은 호출자 스레드에서, 잠금 밖).
      *          - `void releaseSlot( uint32 pageIndex )` — 놓은 칸이 누구의 것으로도 읽히지 않게(놓는 호출자 스레드에서, 잠금 밖).
      *          - `Owner* _arrOwner[kSlotCount]` — 칸 주인. `initializeSlot` 이 채우고 `releaseSlot` 이 nullptr 로 비운다(`freeSlot` 이 두 번 놓기를 이것으로 거른다).
+     *          - `static constexpr MemoryTag kMemoryTag` — 페이지 · 빈 칸 목록을 세는 용도(`Unknown` 은 컴파일 오류). 페이지는 칸을 받는 여러 쪽이 함께 쓰므로
+     *            새 페이지를 부른 컴포넌트의 스레드 태그가 아니라 이 태그로 센다.
      *
      *          페이지는 한 번 만들면 옮기지도 해제하지도 않는다(저장소가 소멸할 때까지) — 컴포넌트는 자기 페이지 포인터를 들고 표 없이 찾는다.
      *          칸 받기 · 놓기는 뮤텍스 안이고(씬 로드 워커와 게임 스레드가 함께 만든다), 페이지 표는 고정 크기 + release 발행이라 `findPage` 는 잠금이 없다.
@@ -42,6 +44,7 @@ namespace sw
     public:
         using Page  = TPage;
         using Owner = typename TPage::Owner;
+        static_assert( TPage::kMemoryTag != MemoryTag::Unknown, "a component data page names the memory tag of its storage (kMemoryTag)" );
 
         /** @brief 칸이 없음을 나타냅니다. */
         static constexpr uint32 kInvalidSlot = constant::invalid_index::kUint32;
@@ -72,7 +75,8 @@ namespace sw
             uint32 slot  = kInvalidSlot;
             TPage* pPage = nullptr;
             {
-                ScopedLock<mutex> lock{ _mutex };
+                const ScopedMemoryTag memoryScope{ TPage::kMemoryTag }; // 새 페이지는 저장소의 것이다(칸 채우기는 구간 밖 — 받은 쪽의 일)
+                ScopedLock<mutex>     lock{ _mutex };
                 if ( _listFreeSlot.empty() == false )
                 {
                     std::pop_heap( _listFreeSlot.begin(), _listFreeSlot.end(), std::greater<>{} );
@@ -116,7 +120,8 @@ namespace sw
                 return;
             pPage->releaseSlot( pageIndex );
 
-            ScopedLock<mutex> lock{ _mutex };
+            const ScopedMemoryTag memoryScope{ TPage::kMemoryTag }; // 빈 칸 목록이 자란다
+            ScopedLock<mutex>     lock{ _mutex };
             _listFreeSlot.push_back( slot );
             std::push_heap( _listFreeSlot.begin(), _listFreeSlot.end(), std::greater<>{} );
             --_liveSlotCount;

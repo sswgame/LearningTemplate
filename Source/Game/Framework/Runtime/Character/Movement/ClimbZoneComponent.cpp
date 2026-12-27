@@ -15,6 +15,7 @@ namespace sw
         Component::onBeginPlay();
         if ( _axis.getLengthSquared() <= 0.0f )
             SW_LOG_ERROR_ID( "ClimbZone.ZeroAxis", "Climb zone '%#' has a zero axis - nothing can climb it", getOwnerName().c_str() );
+        OccupantIndex::requireOverlapSensor( getOwner(), "ClimbZoneComponent" );
     }
 
     float3 ClimbZoneComponent::computeAxis() const

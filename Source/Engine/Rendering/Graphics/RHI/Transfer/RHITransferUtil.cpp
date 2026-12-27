@@ -74,7 +74,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RHITransferUtil.WaitForTransferTicketInvalidSubmit", "waitForTransfer: the ticket is invalid (the submit was not accepted)." );
             return false;
         }
-        const RHITransferWaitResult result = waitWhilePending( [&device, ticket]()
+        const RHITransferWaitResult result = waitWhilePending( [&device, ticket]
         { return device.pollTransfer( ticket ); } );
         return result == RHITransferWaitResult::Complete;
     }
@@ -90,13 +90,13 @@ namespace sw
 
     bool RHITransferUtil::uploadTexture2DAndWait( IRHIDevice& device, RHITextureHandle texture, const RHITextureUploadDesc& desc )
     {
-        return submitUploadAndWait( device, [&]()
+        return submitUploadAndWait( device, [&]
         { return device.submitTextureUpload( texture, desc ); } );
     }
 
     bool RHITransferUtil::uploadTexture2DRegionAndWait( IRHIDevice& device, RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
     {
-        return submitUploadAndWait( device, [&]()
+        return submitUploadAndWait( device, [&]
         { return device.submitTextureRegionUpload( texture, desc ); } );
     }
 
@@ -105,7 +105,7 @@ namespace sw
     {
         assertNoHeldReadbackBeforeSubmit();
         RHITransferSubmit submit{};
-        const bool        bCompleted = submitWhileBusy( [&]()
+        const bool        bCompleted = submitWhileBusy( [&]
         { return device.submitTextureReadback( texture, mip, arraySlice, outLayout ); }, submit );
         if ( bCompleted == false || submit.isAccepted() == false )
             return false;

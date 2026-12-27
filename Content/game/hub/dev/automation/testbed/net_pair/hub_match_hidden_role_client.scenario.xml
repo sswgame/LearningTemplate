@@ -4,21 +4,21 @@
   버튼 곁에서 긴급 회의를 열면 회의 · 투표가 두 쪽에서 같이 열리고, 둘이 건너뛰면 아무도 나가지 않는다.
 -->
 <Scenario name="game.testbed.netpair.hub_match_hidden_role_client" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<WaitUntil watch="Seat.Local" equals="1" timeoutWall="180"/>
-	<WaitUntil watch="HiddenRole.Phase" is="Lobby" timeoutWall="60"/>
+	<WaitUntil watch="Seat.Local" equals="1" timeout="180"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Lobby" timeout="60"/>
 	<ActionAxis name="Move" x="1" holdTime="0.1"/>
-	<WaitUntil watch="HiddenRole.SelectedSlot" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="1" timeout="60"/>
 	<Action name="Role.Use"/>
-	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeoutWall="60"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeout="60"/>
 	<Expect watch="HiddenRole.KnownSpecialRoles" equals="0"/>
 	<Expect watch="HiddenRole.Meetings" equals="0"/>
 	<Action name="Role.Use"/>
-	<WaitUntil watch="HiddenRole.Phase" is="Meeting" timeoutWall="60"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Meeting" timeout="60"/>
 	<Expect watch="HiddenRole.Meetings" equals="1"/>
 	<Expect watch="HiddenRole.KnownSpecialRoles" equals="0"/>
-	<WaitUntil watch="HiddenRole.Voting" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="HiddenRole.Voting" equals="1" timeout="60"/>
 	<Action name="Role.Use"/>
-	<WaitUntil watch="HiddenRole.LastEvent" is="NobodyEjected" timeoutWall="60"/>
+	<WaitUntil watch="HiddenRole.LastEvent" is="NobodyEjected" timeout="60"/>
 	<Expect watch="HiddenRole.Alive" equals="6"/>
 	<Pass/>
 </Scenario>

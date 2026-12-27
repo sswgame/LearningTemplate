@@ -62,17 +62,18 @@ namespace sw::editor
 
     void CatalogPanelBase::drawResult()
     {
-        const string& status = getCatalogStatus();
+        const CatalogFileSession& session = getCatalogSession();
+        const string&             status  = session.getStatus();
         if ( status.empty() == false )
             ImGui::TextDisabled( "%s", status.c_str() );
-        const CatalogValidationState state = getValidationState();
+        const CatalogValidationState state = session.getValidationState();
         if ( state == CatalogValidationState::Passed )
         {
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "%s", SW_LOCKEY( "EdStatus", "CatalogValidationPassed" ) );
         }
         else if ( state == CatalogValidationState::Failed )
         {
-            const vector<string>& listWarning = getValidationWarnings();
+            const vector<string>& listWarning = session.getWarnings();
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s",
                                 SW_LOCKEYFORMAT( "EdFormat", "ValidationFailedWarnings", TextArgumentList().addInteger( "warningCount", static_cast<int64>( listWarning.size() ) ) ).c_str() );
             drawValidationDetail();
@@ -87,17 +88,16 @@ namespace sw::editor
     {
         if ( hasFile() == false )
             return false;
-        // 쓰기 차례(깨진 원문 · 디스크의 앞 글 · 쓰기 문)는 세션의 것 하나다 — 세션을 들지 않은 파생(어빌리티 창)도 문서만 넘겨 같은 차례를 탄다.
-        CatalogWriteResult written = CatalogFileSession::writeDocument( getCatalogDocument(), writer, getDocumentDiskPath(), getLoadedAssetPath() );
-        if ( written._bWritten == false )
-        {
-            if ( written._pStatus != nullptr )
-                setCatalogStatus( written._pStatus );
+        // 쓰기 차례(깨진 원문 · 디스크의 앞 글 · 쓰기 문 · 저장 지점)는 세션의 것 하나다. 검증만 파생이 고른다.
+        if ( editCatalogSession().writeDocument( writer, getDocumentDiskPath(), getLoadedAssetPath() ) == false )
             return false;
-        }
-        onCatalogSaved( std::move( written._replacedText ) );
         validateSavedFile();
         return true;
+    }
+
+    void CatalogPanelBase::validateSavedFile()
+    {
+        editCatalogSession().validateSavedFile( getLoadedAssetPath() );
     }
 
     string CatalogPanelBase::captureDocumentText() const
@@ -115,7 +115,7 @@ namespace sw::editor
     {
         editCatalogDocument().revert();
         onCatalogTextReplaced();
-        setCatalogStatus( SW_LOCKEY( "EdStatus", "CatalogReverted" ) );
+        editCatalogSession().setStatus( SW_LOCKEY( "EdStatus", "CatalogReverted" ) );
         SW_LOG_INFO_ID( "Catalog.Reverted", "Catalog reverted %#", getLoadedAssetPath().c_str() );
     }
 

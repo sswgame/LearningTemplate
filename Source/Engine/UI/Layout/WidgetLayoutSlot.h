@@ -18,7 +18,7 @@ namespace sw
         Fill,
         Start,
         Center,
-        End
+        End,
     };
 
     /** @brief 상자 패널의 주축 크기 규칙입니다(UMG Size Rule · Godot Expand). */
@@ -26,7 +26,7 @@ namespace sw
     enum class UISizeRule : uint8
     {
         Auto, ///< 원하는 크기만큼 차지합니다.
-        Fill  ///< 남은 주축을 채우기 비율(_fillWeight)로 나눠 받습니다.
+        Fill, ///< 남은 주축을 채우기 비율(_fillWeight)로 나눠 받습니다.
     };
 
     /** @brief 앵커 크기가 원하는 크기를 따를 때 커지는 쪽입니다(Godot 의 grow_direction). */
@@ -35,7 +35,7 @@ namespace sw
     {
         End,   ///< 왼쪽(위) 변을 고정하고 오른쪽(아래)으로 커집니다.
         Begin, ///< 오른쪽(아래) 변을 고정하고 왼쪽(위)으로 커집니다.
-        Both   ///< 가운데를 고정하고 양쪽으로 커집니다.
+        Both,  ///< 가운데를 고정하고 양쪽으로 커집니다.
     };
 
     /** @brief 상자와 흐름 패널의 주축 방향입니다. */
@@ -43,7 +43,7 @@ namespace sw
     enum class UIOrientation : uint8
     {
         Horizontal,
-        Vertical
+        Vertical,
     };
 
     /**
@@ -57,7 +57,7 @@ namespace sw
         TopRight,
         BottomLeft,
         BottomRight,
-        Count
+        Count,
     };
 
     /**

@@ -30,5 +30,13 @@
 	<Release slot="Key.E"/>
 	<Expect watch="BattleRoyale.Remaining" equals="6"/>
 	<ExpectLog id="BattleRoyale.Downed" count="1"/>
+	<!-- 지는 판: 플레이어 분대(0 · 1)가 모두 쓰러지면 남은 분대가 있어도 그 분대의 판은 Lose 로 끝난다. 플레이어는 동료가 살아 있어 두 번 맞아야 죽고,
+	     마지막 남은 동료는 한 번만 때린다 — 곧바로 죽든 기절해 피를 흘리다 죽든 판이 끝나기를 기다린다 -->
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<DevCommand line="br.hurt BattleRoyaleGameMode 0 4 1000"/>
+	<DevCommand line="br.hurt BattleRoyaleGameMode 0 4 1000"/>
+	<DevCommand line="br.hurt BattleRoyaleGameMode 1 4 1000"/>
+	<WaitUntil watch="BattleRoyale.Phase" is="Ended" timeoutFrames="3600"/>
+	<Expect watch="Match.Result" is="Lose"/>
 	<Pass/>
 </Scenario>

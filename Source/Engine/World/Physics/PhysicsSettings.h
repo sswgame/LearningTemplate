@@ -57,7 +57,7 @@ namespace sw
     enum class CollisionChannelKind : uint8
     {
         Object = 0, ///< 바디의 종류 — 프로필이 하나를 고른다
-        Trace       ///< 질의의 종류 — 광선 · 쓸기 · 겹침 질의가 고른다
+        Trace,      ///< 질의의 종류 — 광선 · 쓸기 · 겹침 질의가 고른다
     };
 
     /**

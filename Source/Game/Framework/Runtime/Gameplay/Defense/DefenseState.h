@@ -34,9 +34,9 @@ namespace sw
     ENUM()
     enum class DefenseStance : uint8
     {
-        None = 0, ///< 가드하지 않는다(공격 중, 후딜 중, 앞으로 걷는 중)
-        Standing, ///< 서서 가드(상단 · 중단을 막는다)
-        Crouching ///< 앉아 가드(하단을 막고 상단 · 잡기를 피한다)
+        None = 0,  ///< 가드하지 않는다(공격 중, 후딜 중, 앞으로 걷는 중)
+        Standing,  ///< 서서 가드(상단 · 중단을 막는다)
+        Crouching, ///< 앉아 가드(하단을 막고 상단 · 잡기를 피한다)
     };
 
     /** @brief 공격을 받은 결과입니다. */
@@ -50,7 +50,7 @@ namespace sw
         Parried,     ///< 패리(피해가 없고 반격 창이 열린다)
         GuardBroken, ///< 게이지가 모자라 가드가 깨졌다(그대로 맞는다)
         Ignored,     ///< 죽었거나 무적이라 아무 일도 없다
-        Count
+        Count,
     };
 
     /** @brief 맞는 쪽에서 본 공격 방향입니다. 방향 방어(`DefenseRules::_bDirectionalGuard`)는 가드 방향이 같아야 받아냅니다. */
@@ -60,7 +60,7 @@ namespace sw
         None = 0, ///< 방향이 없는 공격(어느 가드 방향으로도 받아낸다)
         Up,
         Left,
-        Right
+        Right,
     };
 
     /** @brief 들어오는 공격 하나입니다. */

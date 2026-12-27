@@ -780,7 +780,7 @@ namespace sw
             if ( session.beginField( *pMatched ) == false )
                 return FieldReadResult::ObjectRejected;
             // 읽다 만 값(원소를 채우다 만 컨테이너, 필드를 채우다 만 구조체)은 세션이 읽기 전 값으로 되돌린다. 안쪽의 금지된 필드 · 되돌리지 못한 필드는 객체째 실패다.
-            session.finishField( JSONSerializerInternal::readProperty( field, *pMatched, MutableObjectAddress{ pInstance }, context, pOutListOrphan ), [&]()
+            session.finishField( JSONSerializerInternal::readProperty( field, *pMatched, MutableObjectAddress{ pInstance }, context, pOutListOrphan ), [&]
             {
                 optional<string> text = JSONSerializerInternal::dumpOrphanText( field, pMatched->_name.c_str() );
                 return text.has_value() == false || session.keepOrphan( SchemaOrphanValue::makeUnreadableText( *pMatched, context, std::move( *text ) ) );

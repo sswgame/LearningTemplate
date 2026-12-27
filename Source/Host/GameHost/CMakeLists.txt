@@ -1,0 +1,24 @@
+# ==============================================================================
+# @file Source/Host/GameHost/CMakeLists.txt
+# @brief App · Server 가 같이 쓰는 게임 호스트(GameHost) 라이브러리 — 게임 호스트 루프, 모듈 적재 창구, 호스트 부팅 열(HostLaunch)
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# GameHost — 게임 호스트 루프(GameHostLoop) · 정적 적재기 · HostLaunch. 아래 층이 보는 창구(`IGameModuleLoader` · `IDevToolsModule` · `IHostModule` 등)는 Engine
+# (`Engine/Base/Module` · `Engine/System/Module`)에 있다. 플레이어 실행 파일(App)과 전용 서버(Server)가 같이 링크한다. include 경로는 `Host/GameHost/...` 다.
+#
+# 개발 구성은 공유 라이브러리다. 핫 리로드 · 호스트 개발 계층(DevTools.dll 의 `Dev/Tools/Module/HotReload` · `Dev/Tools/Host`)은 Engine 의 창구를 구현할 뿐 이 라이브러리를
+# 링크하지 않는다(`DynamicGameModuleLoader` · `EditorHostModule`). 부팅 열이 `IDevToolsModule` 로 받아 루프에 끼운다(언리얼 Core 의 `FModuleManager` 와 Developer 모듈 HotReload 자리).
+# 배포는 정적이다 — 모듈이 정적 링크라 갈아 끼울 것이 없고 DevTools 도 짓지 않는다. 개발 전용 폴더(`Dev/`)는 없다(테스트는 `Test/Unit/Host/GameHost` 라 배포가 훑지 않는다).
+# ------------------------------------------------------------------------------
+sw_glob_source_tree(list_game_host_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
+sw_filter_configuration_sources(list_game_host_source)
+# 정적 모듈 구성(배포 · 웹 · Android 개발)은 정적이다 — 호스트와 DevTools 가 한 실행 파일이라 등록 · 상태가 한 벌이다.
+sw_add_engine_library(GameHost
+	EXPORTS GAMEHOST
+	FOLDER "Source/Host/GameHost"
+	LOG_TAG Engine
+	SOURCES ${list_game_host_source}
+	LINK_PUBLIC Engine
+	DEFINITIONS SW_APP_INTERNAL
+)

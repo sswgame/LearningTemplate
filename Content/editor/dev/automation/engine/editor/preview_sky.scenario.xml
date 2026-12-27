@@ -41,7 +41,6 @@
 	<ExpectLog id="Renderer.OffscreenStarted" atLeast="1"/>
 	<ExpectLog id="PreviewViewport.Screenshot" atLeast="1"/>
 	<!-- ② 닫고 다시 연다 — 닫으면 창이 씬을 놓아 렌더러가 내려가고(감사 E-14), 다시 열면 새 씬 위에 렌더러가 다시 서서 하늘을 칠한다 -->
-	<EditorWaitStable/>
 	<DevCommand line="panel.close material"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+P"/>
@@ -55,7 +54,6 @@
 	<DevCommand line="panel.focus material"/>
 	<EditorWaitStable/>
 	<Store watch="Editor.MaterialPreviewSceneFrames" as="frames"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.MaterialPreviewSceneFrames" differsFrom="frames" timeoutFrames="300"/>
 	<EditorWaitStable/>
 	<Variable name="gv_editorPreviewScreenshot" value="{out}/previewsky_reopen.ppm"/>
@@ -63,7 +61,6 @@
 	<Expect watch="Editor.PanelOpen" equals="1"/>
 	<ExpectLog id="Renderer.OffscreenStarted" count="2"/>
 	<ExpectLog id="PreviewViewport.Screenshot" atLeast="2"/>
-	<EditorWaitStable/>
 	<DevCommand line="panel.close material"/>
 	<EditorWaitStable/>
 	<Variable name="gv_editorUiScale" value="0"/>

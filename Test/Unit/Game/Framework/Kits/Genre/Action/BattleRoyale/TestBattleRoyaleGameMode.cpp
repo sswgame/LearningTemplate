@@ -736,4 +736,46 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, BetterWeaponAndAmmoArePickedUp )
     test._manager.endPlay();
 }
 
+/**
+ * @brief [BattleRoyaleGameModeTest] 결함: 죽은 사람의 상자가 가방 묶음을 id · 수로만 놓아 품질이 사라졌다. 상자 무더기가 품질을 싣고, 주운 사람의 가방에서도 그 품질의 칸이다
+ * @details 변이: `dropCrate` 가 품질 없이 놓으면 상자 무더기의 품질이 0 이고, `tryTakeItem` 이 품질 없이 넣으면 주운 칸의 품질이 0 이다.
+ */
+SW_TEST_CASE( BattleRoyaleGameModeTest, CrateKeepsTheStackQuality )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
+    test::ReflectedFieldRead::edit<int32>( *test._pGameMode, "_squadCount" ) = 3; // 1 번이 죽어도 판이 이어진다
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( runToSkirmish( test ) );
+    const hashed_string          frag( "br_frag" );
+    optional<BattleRoyaleMatch>& match = test::ReflectedFieldRead::edit<optional<BattleRoyaleMatch>>( *test._pGameMode, "_match" );
+    SW_REQUIRE_TRUE( match.has_value() );
+    SW_REQUIRE_EQUAL( 1, match->findPlayerMutable( 1 )->_inventory.addItem( frag, 1, 2 ) ); // 품질 2 묶음을 든 채 죽는다
+
+    SW_REQUIRE_TRUE( test._pGameMode->hurtPerson( 1, BattleRoyaleGameModeComponent::kPlayer, 1000.0f ) );
+    test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 8.0f } );
+    const BattleRoyaleGroundItem* pDropped = nullptr;
+    for ( const BattleRoyaleGroundItem& item : test._pGameMode->getGroundItems() )
+    {
+        if ( item._crate == 1 && item._itemID == frag )
+            pDropped = &item;
+    }
+    SW_REQUIRE_NOT_NULL( pDropped );
+    SW_EXPECT_EQUAL( 2, pDropped->_quality );
+
+    // 상자 자리에 서면 줍는다 — 주운 칸도 품질 2 다
+    SW_REQUIRE_TRUE( test._pGameMode->placePerson( BattleRoyaleGameModeComponent::kPlayer, pDropped->_position._x, pDropped->_position._y ) );
+    test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 8.0f } );
+    const Inventory& bag     = match->findPlayer( BattleRoyaleGameModeComponent::kPlayer )->_inventory;
+    int32            quality = -1;
+    for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
+    {
+        if ( bag.getSlot( slot ).isEmpty() == false && bag.getSlot( slot )._itemID == frag )
+            quality = MathUtil::max( quality, bag.getSlot( slot )._quality );
+    }
+    SW_EXPECT_EQUAL( 2, quality );
+    test._manager.endPlay();
+}
+
 SW_TEST_FILE_END()

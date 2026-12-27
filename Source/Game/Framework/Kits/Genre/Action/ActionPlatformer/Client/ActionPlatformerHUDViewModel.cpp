@@ -5,6 +5,8 @@
 #include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Text/Localization/LocalizedText.h"
+
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/Component/ActionPlatformerGameModeComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -24,10 +26,11 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_RATIO( _manaRatio, ratio._y );
         (void)SW_SET_VIEW_MODEL_RATIO( _satietyRatio, ratio._z );
         (void)SW_SET_VIEW_MODEL_FIELD( _gold, rogue.getGold() );
-        StringBuilder<constant::buffer::kMax128> food;
+        // 음식 · 가면 · 선택지 · 컷신 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다(이름의 원문이 키다).
+        string food;
         if ( director.getFoodCount() > 0 )
-            food.appendFormat( "%# x%#", string( director.findNextFoodName() ).c_str(), director.getFoodCount() );
-        (void)SW_SET_VIEW_MODEL_FIELD( _food, food.view() );
+            food = SW_LOCALIZED_MESSAGE( "ActionPlatformer", "FoodCount" ).addKey( "name", director.findNextFoodName() ).addInteger( "count", director.getFoodCount() ).str();
+        (void)SW_SET_VIEW_MODEL_FIELD( _food, string_view{ food } );
         (void)SW_SET_VIEW_MODEL_FIELD( _maskWorn, director.findMaskName( 0 ) );
         (void)SW_SET_VIEW_MODEL_FIELD( _maskSpare, director.findMaskName( 1 ) );
         (void)SW_SET_VIEW_MODEL_RATIO( _swapReadyRatio, director.computeSwapReadyRatio() );
@@ -47,10 +50,10 @@ namespace sw
         const utf8* const arrFieldName[] = { "_choice1", "_choice2", "_choice3" };
         for ( size_t index = 0; index < SW_COUNT_OF( arrField ); ++index )
         {
-            StringBuilder<constant::buffer::kMax128> line;
+            string line;
             if ( index < listChoice.size() )
-                line.appendFormat( "%#. %#", index + 1, listChoice[index].c_str() );
-            (void)setField( *arrField[index], line.view(), hashed_string( arrFieldName[index] ) );
+                line = SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceSlot" ).addInteger( "slot", static_cast<int64>( index + 1 ) ).addKey( "choice", listChoice[index] ).str();
+            (void)setField( *arrField[index], string_view{ line }, hashed_string( arrFieldName[index] ) );
         }
     }
 } // namespace sw

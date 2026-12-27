@@ -71,37 +71,49 @@ namespace sw
     static_assert( SW_SHADING_MODEL_ID_COUNT <= ( 1u << SW_SHADING_MODEL_ID_BITS ), "shading model IDs must fit the low bits of the albedo alpha (the high bits carry the lighting channels)" );
     static_assert( SW_SHADING_MODEL_ID_BITS + SW_LIGHTING_CHANNEL_COUNT == 8u, "shading model ID bits plus lighting channel bits fill the 8-bit albedo alpha" );
 
-    /// @brief 머티리얼 프로퍼티 타입 종류입니다.
+    // 머티리얼 프로퍼티 종류의 목록이다. 열거자(`MaterialPropertyKind`)와 종류 표(`MaterialPacking.cpp` 의 `kArrKindRow`)가 여기서 나온다 — 종류를 더하면 여기 한 줄이다.
+    // 칸은 이름(`.material` 의 type 글도 이 이름이다), 셰이더 · CB 칸으로 쓸 때의 패킹 크기(0 = CB 에 안 들어감), 기본 셰이더 타입(리플렉션 전 `MaterialPacking::getDefaultShaderTypeFor`),
+    // 셰이더 타입으로 쓸 때 성분의 수 종류(`ShaderScalarKind`), 값 글을 CB 칸에 쓰는 함수(`MaterialPacking.cpp` 의 `pack<칸>` — `Numeric` 은 글을 그대로 수로 읽고,
+    // 불리언 · 열거 · 채널 · 텍스처 · Range 는 글을 저마다 읽으며, `None` 은 쓰지 않는다)다. 새 쓰기 방식이 필요한 종류만 `pack<칸>` 을 새로 적는다.
+    // 차례는 숫자 종류가 앞이다(`MaterialXML.cpp` 가 `<= Int4` 로 본다).
+    // clang-format off
+#define SW_MATERIAL_PROPERTY_KIND_LIST( X )           \
+    X( Float,          4,  Float,    Float,   Numeric )     \
+    X( Float2,         8,  Float2,   Float,   Numeric )     \
+    X( Float3,         12, Float3,   Float,   Numeric )     \
+    X( Float4,         16, Float4,   Float,   Numeric )     \
+    X( Float4x4,       64, Float4x4, Float,   Numeric )     \
+    X( Uint,           4,  Uint,     Uint,    Numeric )     \
+    X( Uint2,          8,  Uint2,    Uint,    Numeric )     \
+    X( Uint3,          12, Uint3,    Uint,    Numeric )     \
+    X( Uint4,          16, Uint4,    Uint,    Numeric )     \
+    X( Int,            4,  Int,      Int,     Numeric )     \
+    X( Int2,           8,  Int2,     Int,     Numeric )     \
+    X( Int3,           12, Int3,     Int,     Numeric )     \
+    X( Int4,           16, Int4,     Int,     Numeric )     \
+    X( Bool,           4,  Uint,     Uint,    Bool )        \
+    X( Range,          4,  Float,    Float,   Range )       \
+    X( Color,          16, Float4,   Float,   Numeric )     \
+    X( Enum,           4,  Uint,     Uint,    Enum )        \
+    X( BitFlag,        4,  Uint,     Uint,    BitFlag )     \
+    X( ChannelMask,    4,  Uint,     Uint,    ChannelMask ) \
+    X( Texture2D,      4,  Uint,     Uint,    Texture )     \
+    X( TextureCube,    4,  Uint,     Uint,    Texture )     \
+    X( Texture3D,      4,  Uint,     Uint,    Texture )     \
+    X( Texture2DArray, 4,  Uint,     Uint,    Texture )     \
+    X( Keyword,        0,  Unknown,  Unknown, None )        \
+    X( Unknown,        0,  Unknown,  Unknown, None )
+    // clang-format on
+
+#define SW_MATERIAL_PROPERTY_KIND_ENUMERATOR( id, size, defaultShaderType, scalar, packKind ) id,
+    /// @brief 머티리얼 프로퍼티 타입 종류입니다(`SW_MATERIAL_PROPERTY_KIND_LIST`).
     ENUM()
     enum class MaterialPropertyKind : uint8
     {
-        Float,
-        Float2,
-        Float3,
-        Float4,
-        Float4x4,
-        Uint,
-        Uint2,
-        Uint3,
-        Uint4,
-        Int,
-        Int2,
-        Int3,
-        Int4,
-        Bool,
-        Range,
-        Color,
-        Enum,
-        BitFlag,
-        ChannelMask,
-        Texture2D,
-        TextureCube,
-        Texture3D,
-        Texture2DArray,
-        Keyword,
-        Unknown,
-        Count ///< 종류 수(종류 표 크기). 파일에 적지 않는다
+        SW_MATERIAL_PROPERTY_KIND_LIST( SW_MATERIAL_PROPERTY_KIND_ENUMERATOR )
+        Count, ///< 종류 수(종류 표 크기). 파일에 적지 않는다
     };
+#undef SW_MATERIAL_PROPERTY_KIND_ENUMERATOR
 
     /** @brief 머티리얼 enum 항목 하나(`<_enumEntries><item name value/>`)입니다. */
     REFLECT()

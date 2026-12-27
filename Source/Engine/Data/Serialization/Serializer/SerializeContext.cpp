@@ -749,7 +749,7 @@ namespace sw
 
     const SerializeContext& SerializeContext::getBuiltinContext()
     {
-        static const SerializeContext s_builtinHandlers = []()
+        static const SerializeContext s_builtinHandlers = []
         {
             // 처리기는 목적을 보지 않는다. 목적은 읽기 · 쓰기가 칸마다 본다(`PropertySerializer`).
             SerializeContext context{ SerializePurpose::Authoring };

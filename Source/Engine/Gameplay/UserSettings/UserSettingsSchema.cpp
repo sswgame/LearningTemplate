@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/EnumUtil.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -41,14 +40,11 @@ namespace sw
             static constexpr uint32 kStringVariable  = EnumUtil::bit<uint32>( GlobalVariableType::String );
             static constexpr uint32 kEnumVariable    = EnumUtil::bit<uint32>( GlobalVariableType::Enum );
 
-            /** @brief 설정 종류의 성질 표입니다. 열거자 순서대로 한 줄씩 둡니다 — 아래 static_assert 가 순서와 줄 수를 지킵니다. */
+            /** @brief 설정 종류의 성질 표입니다. 열거자와 같은 목록에서 나와 줄 순서가 열거자 순서다(`getTypeTraits` 가 열거자 값으로 줄을 고른다). */
             static constexpr UserSettingKindTraits kArrTypeTraits[] = {
-                {                                                 kBooleanVariable,       UserSettingKind::Bool,   UserSettingStorageKind::Bool, false},
-                {                                   kInt32Variable | kEnumVariable,        UserSettingKind::Int, UserSettingStorageKind::Number,  true},
-                {                                                   kFloatVariable,      UserSettingKind::Float, UserSettingStorageKind::Number,  true},
-                {kInt32Variable | kEnumVariable | kStringVariable | kFloatVariable,       UserSettingKind::Enum,   UserSettingStorageKind::Text, false},
-                {                                                                0, UserSettingKind::KeyBinding,   UserSettingStorageKind::Text, false},
-                {                                                  kStringVariable,     UserSettingKind::String,   UserSettingStorageKind::Text, false},
+#define SW_USER_SETTING_KIND_TRAITS( id, variableMask, storageKind, bNumeric ) { variableMask, UserSettingKind::id, UserSettingStorageKind::storageKind, bNumeric },
+                SW_USER_SETTING_KIND_LIST( SW_USER_SETTING_KIND_TRAITS )
+#undef SW_USER_SETTING_KIND_TRAITS
             };
 
             /** @brief 숫자를 범위와 눈금에 맞춥니다. 바뀌었으면 true 입니다. */
@@ -376,16 +372,6 @@ namespace sw
             }
         };
 
-        // `getTypeTraits` 가 열거자 값으로 줄을 고른다
-        static_assert( EnumTableUtil::isEnumKeyedTableOrdered( UserSettingsSchemaInternal::kArrTypeTraits, &UserSettingKindTraits::_type ), "kArrTypeTraits rows must follow UserSettingKind order" );
-        static_assert( SW_COUNT_OF( UserSettingsSchemaInternal::kArrTypeTraits ) == kEnumCount<UserSettingKind>,
-                       "kArrTypeTraits needs one row per UserSettingKind" );
-        // `getCurrentPlatform` 이 빌드 플랫폼의 값을 그대로 옮긴다
-        static_assert( static_cast<build::Platform>( UserSettingPlatform::Windows ) == build::Platform::Windows, "UserSettingPlatform must follow build::Platform order" );
-        static_assert( static_cast<build::Platform>( UserSettingPlatform::Linux ) == build::Platform::Linux, "UserSettingPlatform must follow build::Platform order" );
-        static_assert( static_cast<build::Platform>( UserSettingPlatform::Android ) == build::Platform::Android, "UserSettingPlatform must follow build::Platform order" );
-        static_assert( static_cast<build::Platform>( UserSettingPlatform::Web ) == build::Platform::Web, "UserSettingPlatform must follow build::Platform order" );
-        static_assert( static_cast<size_t>( UserSettingPlatform::Web ) + 1 == static_cast<size_t>( build::Platform::Count ), "UserSettingPlatform needs every build::Platform" );
     } // namespace
 
     UserSettingPlatform UserSettingsSchema::getCurrentPlatform()
@@ -621,6 +607,7 @@ namespace sw
 
     const UserSettingKindTraits& UserSettingsSchema::getTypeTraits( UserSettingKind type )
     {
+        // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound): 끝 표식 `Count` 는 여기까지 오지 않는다. 데이터에 적힌 `Count` 는 칸 읽기(`EnumInfo::tryParseText`)가 거절한다
         return UserSettingsSchemaInternal::kArrTypeTraits[static_cast<size_t>( type )];
     }
 

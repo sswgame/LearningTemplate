@@ -399,7 +399,7 @@ namespace sw
             inoutClash = string( assigned.error().detail() );
     }
 
-    bool TypeRegistry::eraseWireTypeNameLocked( const hashed_string& name, const WireTypeKind kind )
+    bool TypeRegistry::removeWireTypeNameLocked( const hashed_string& name, const WireTypeKind kind )
     {
         const WireTypeEntry* const pExisting = _wireTypeNameIndex.find( name.getHash() );
         const bool                 bSameKind = pExisting != nullptr && pExisting->_kind == kind;
@@ -413,7 +413,7 @@ namespace sw
         const hashed_string      retiredName{ pRetiredName };
         string                   wireNameClash;
         UniqueLock<shared_mutex> lock{ _mutex };
-        // 지운 이름은 모듈을 내려도 빼지 않는다(`eraseWireTypeNameLocked` 는 종류가 다른 항목을 두므로 늘 남는다).
+        // 지운 이름은 모듈을 내려도 빼지 않는다(`removeWireTypeNameLocked` 는 종류가 다른 항목을 두므로 늘 남는다).
         assignWireTypeNameLocked( retiredName, hashed_string{}, WireTypeKind::Retired, wireNameClash );
         lock.unlock();
         TypeRegistryInternal::reportWireTypeNameClash( wireNameClash );
@@ -870,7 +870,7 @@ namespace sw
             // 상속 목록의 발행을 거뒀다가 다시 내는 사이, 묘비 포인터를 든 읽기가 "짓지 않았다" 를 본다.
             if ( ContainerUtil::contains( uniqueUnloading, pInfo.get() ) == false )
                 continue;
-            (void)eraseWireTypeNameLocked( fqn, WireTypeKind::Class );
+            (void)removeWireTypeNameLocked( fqn, WireTypeKind::Class );
             // 내용은 지금 비운다. 모듈 코드를 가리키는 델리게이트를 모듈이 언로드된 뒤에 파괴하면 안 된다.
             pInfo->clearContent();
             pInfo->_castHeader._bAlive.store( SW_FALSE, std::memory_order_release );
@@ -890,7 +890,7 @@ namespace sw
             const auto typeIt = _mapFqnToClassType.find( it->second );
             if ( typeIt == _mapFqnToClassType.end() || typeIt->second->isAlive() == false )
             {
-                (void)eraseWireTypeNameLocked( it->first, WireTypeKind::Class );
+                (void)removeWireTypeNameLocked( it->first, WireTypeKind::Class );
                 it = _mapAliasToFqn.erase( it );
             }
             else
@@ -905,7 +905,7 @@ namespace sw
         {
             if ( it->second->_moduleName == hashModule )
             {
-                (void)eraseWireTypeNameLocked( it->first, WireTypeKind::Enum );
+                (void)removeWireTypeNameLocked( it->first, WireTypeKind::Enum );
                 it = _mapNameToEnum.erase( it );
             }
             else

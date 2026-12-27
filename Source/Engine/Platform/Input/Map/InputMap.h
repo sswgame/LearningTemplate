@@ -49,14 +49,14 @@ namespace sw
     enum class DeadzoneShape : uint8
     {
         Radial = 0, ///< 360도 원형 거리 기반 데드존(자유 이동).
-        Axial       ///< X/Y 독립 십자형 데드존(4방향 그리드, 플랫포머).
+        Axial,      ///< X/Y 독립 십자형 데드존(4방향 그리드, 플랫포머).
     };
 
     ENUM()
     enum class DigitalNormalization : uint8
     {
-        Circular = 0,   ///< 대각선 입력의 반경을 1.0 으로 정규화한다(표준 3D/FPS 액션).
-        IndependentAxes ///< X/Y 를 각각 독립적으로 1.0 까지 유지한다(2D 그리드, 탑다운).
+        Circular = 0,    ///< 대각선 입력의 반경을 1.0 으로 정규화한다(표준 3D/FPS 액션).
+        IndependentAxes, ///< X/Y 를 각각 독립적으로 1.0 까지 유지한다(2D 그리드, 탑다운).
     };
 
     /** @brief 자이로 조준을 언제 쓰는지입니다(`controls.gyroAim`). */
@@ -581,8 +581,8 @@ namespace sw
         ENUM()
         enum class SlotRead : uint8
         {
-            Game,  ///< 게임이 보는 값. 콘솔이 쥔 키는 "안 눌림" 이다(`isSlotHiddenByConsole`).
-            Device ///< 가림과 상관없는 장치 값. 바인딩이 "보이게 되는 순간" 이미 눌려 있었는지 추적하는 데만 쓴다.
+            Game,   ///< 게임이 보는 값. 콘솔이 쥔 키는 "안 눌림" 이다(`isSlotHiddenByConsole`).
+            Device, ///< 가림과 상관없는 장치 값. 바인딩이 "보이게 되는 순간" 이미 눌려 있었는지 추적하는 데만 쓴다.
         };
 
         /** @brief 액션 하나의 정의입니다 — 맵 파일 · 리바인드 · 패널 편집이 정하고 프레임은 바꾸지 않는다(언리얼 `UInputAction` + 매핑 컨텍스트의 몫). 바인딩은 `ActionEntry::_listBinding` 이다. */

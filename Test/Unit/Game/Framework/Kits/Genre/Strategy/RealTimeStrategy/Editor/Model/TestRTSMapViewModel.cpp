@@ -48,7 +48,7 @@ SW_TEST_CASE( RTSMapViewModelTest, PlacesErasesAndMovesStarts )
     SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 6, 1 } ) == sw::editor::RTSMapEditResult::UnknownOwner );
     SW_EXPECT_EQUAL( static_cast<int32>( map._listPlacement.size() ), 1 );
 
-    model.setTool( sw::editor::RTSMapTool::Erase );
+    model.setTool( sw::editor::RTSMapTool::Remove);
     SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 2, 2 } ) == sw::editor::RTSMapEditResult::Ok ); // 건물의 어느 칸이든 지운다
     SW_EXPECT_TRUE( map._listPlacement.empty() );
 

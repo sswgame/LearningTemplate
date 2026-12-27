@@ -36,8 +36,8 @@ namespace sw
     /** @brief 봉투 읽기(`GameStateSnapshot::readEnvelope`)가 진 까닭입니다 — 부르는 쪽은 씬이 그대로인지에 따라 세이브를 막을지 정한다. */
     enum class SnapshotRestoreFailure : uint8
     {
-        Rejected,   ///< 검증에서 졌다 — 씬 · 상태 인스턴스는 건드리지 않았다
-        SceneBroken ///< 검증을 지난 뒤 교체에서 졌다 — 씬은 비워졌고 일부만 섰다(세이브를 막는다)
+        Rejected,    ///< 검증에서 졌다 — 씬 · 상태 인스턴스는 건드리지 않았다
+        SceneBroken, ///< 검증을 지난 뒤 교체에서 졌다 — 씬은 비워졌고 일부만 섰다(세이브를 막는다)
     };
 
     /**
@@ -147,17 +147,17 @@ namespace sw
         ENUM()
         enum class GameObjectFormat : uint8
         {
-            WithIdentity,   ///< 오브젝트마다 id + 상태. 다른 실행에서 찍은 것이라 id 는 읽고 버립니다(새 id).
-            RestoreIdentity ///< 오브젝트마다 id + 상태. 같은 프로세스에서 찍었으므로 원래 id 를 복원합니다(핫 리로드).
+            WithIdentity,    ///< 오브젝트마다 id + 상태. 다른 실행에서 찍은 것이라 id 는 읽고 버립니다(새 id).
+            RestoreIdentity, ///< 오브젝트마다 id + 상태. 같은 프로세스에서 찍었으므로 원래 id 를 복원합니다(핫 리로드).
         };
 
         /** @brief `serializeGameObjects` 의 결과입니다. 씬이 없는 것과 오브젝트를 못 쓴 것을 가른다(앞의 것은 지원하는 사용법, 뒤의 것은 세이브 실패). */
         ENUM()
         enum class GameObjectWrite : uint8
         {
-            Written,     ///< 씬 섹션을 썼다
-            NoScene,     ///< 활성 씬이나 게임 창구가 없다. 섹션은 비었다
-            ObjectFailed ///< 오브젝트 하나를 못 썼다(이유는 로그에 있다). 섹션은 비었다
+            Written,      ///< 씬 섹션을 썼다
+            NoScene,      ///< 활성 씬이나 게임 창구가 없다. 섹션은 비었다
+            ObjectFailed, ///< 오브젝트 하나를 못 썼다(이유는 로그에 있다). 섹션은 비었다
         };
 
         /**

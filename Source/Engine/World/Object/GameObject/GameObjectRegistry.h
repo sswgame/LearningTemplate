@@ -55,13 +55,15 @@ namespace sw
      */
     struct ComponentPoolEntry
     {
+        /** @brief 오브젝트 · 컴포넌트 풀의 청크를 세는 용도입니다(`GameObjectRegistry` 의 오브젝트 풀도 이 값). 청크는 스폰한 쪽(게임 · 에디터 · 씬 로드)이 함께 쓴다. */
+        static constexpr MemoryTag kMemoryTag = MemoryTag::Scene;
 
         PoolAllocator      _pool;          ///< 그 타입의 블록 풀이다. 자체 잠금이 있어 반납은 저장소 잠금 밖에서 한다
         vector<Component*> _listComponent; ///< 버킷이다. 저장소 `_mutex` 아래에서만 바뀐다. 순서는 약속하지 않는다(제거가 마지막 원소를 빈 자리로 옮긴다)
         const TypeInfo*    _pType;         ///< 버킷의 타입이다. 버킷이 비면 nullptr 이다
         /** @brief 블록 크기 @p typeSize · 정렬 @p alignment 의 풀로 만듭니다(`alignas( 32 )` 컴포넌트가 어긋난 주소에 지어지지 않게). 버킷은 비어 있습니다. */
         ComponentPoolEntry( size_t typeSize, size_t alignment )
-            : _pool{ typeSize, 64u, alignment }
+            : _pool{ typeSize, kMemoryTag, 64u, alignment }
             , _listComponent{}
             , _pType{ nullptr }
         {

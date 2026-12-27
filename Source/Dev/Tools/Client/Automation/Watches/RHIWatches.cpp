@@ -52,7 +52,7 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `RHI.GeometryStage` · `RHI.TessellationStages` · `RHI.MaterialTessellation` · `RHI.CopyQueue` 입니다. 패스 XML 의 선택 스테이지를 붙일 수 있는 장치면 1 입니다(`RHICapabilities` 의 같은 이름 칸). */
+            /** @brief 감시 값 `RHI.GeometryStage` · `RHI.TessellationStages` · `RHI.MaterialTessellation` · `RHI.CopyQueue` · `RHI.VertexPipelineShaderWrites` 입니다. 그 능력이 있는 장치면 1 입니다(`RHICapabilities` 의 같은 이름 칸). */
             template <uint8 RHICapabilities::* kField>
             [[nodiscard]] static bool tryGetCapability( const GameObjectManager* /*pManager*/, float64& outValue )
             {
@@ -146,6 +146,8 @@ namespace sw
                          &RHIWatchesInternal::tryGetCopyQueueSubmitCount, Render );
     SW_AUTOMATION_WATCH( rhiTessellationStages, "RHI.TessellationStages", "1 when pipeline passes can add hull and domain stages - 0 on WebGPU and on Vulkan devices without tessellationShader (dzn)",
                          &RHIWatchesInternal::tryGetCapability<&RHICapabilities::_bTessellationStages>, Render );
+    SW_AUTOMATION_WATCH( rhiVertexPipelineShaderWrites, "RHI.VertexPipelineShaderWrites", "1 when vertex, hull, domain and geometry shaders can write buffers (shader messages from those stages) - 0 on WebGPU",
+                         &RHIWatchesInternal::tryGetCapability<&RHICapabilities::_bVertexPipelineShaderWrites>, Render );
     SW_AUTOMATION_WATCH( rhiDrawIndirectCount, "RHI.DrawIndirectCount", "1 when indirect multi-draw reads its draw count from a GPU buffer (meshlet culling needs it) - 0 on DX11, WebGPU and devices without drawIndirectCount",
                          &RHIWatchesInternal::tryGetCapability<&RHICapabilities::_bDrawIndirectCount>, Render );
     SW_AUTOMATION_WATCH( rhiVirtualShadowPool, "RHI.VirtualShadowPool", "1 when the lighting shaders of this backend can read the virtual shadow page pool - 0 on WebGPU (16 textures per stage)",

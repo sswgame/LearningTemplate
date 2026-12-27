@@ -32,7 +32,7 @@ namespace sw
         Gwang = 0, ///< 광
         Yeol,      ///< 열끗(동물)
         Tti,       ///< 띠
-        Pi         ///< 피(쌍피 포함)
+        Pi,        ///< 피(쌍피 포함)
     };
 
     /** @brief 띠 색(단)입니다. */
@@ -41,7 +41,7 @@ namespace sw
         None = 0, ///< 비띠이다. 단에 들지 않는다
         Hong,     ///< 홍단(1, 2, 3월)
         Cheong,   ///< 청단(6, 9, 10월)
-        Cho       ///< 초단(4, 5, 7월)
+        Cho,      ///< 초단(4, 5, 7월)
     };
 
     /** @brief 화투 한 장의 속성입니다. */
@@ -154,7 +154,7 @@ namespace sw
     {
         Play = 0,     ///< 차례인 사람이 패를 낸다
         GoStopChoice, ///< 차례인 사람이 고와 스톱 중 하나를 고른다
-        Finished      ///< 누가 스톱했거나 나가리가 되었다
+        Finished,     ///< 누가 스톱했거나 나가리가 되었다
     };
 
     /** @brief 행동의 종류입니다(`CardAction::_kind`). */
@@ -163,7 +163,7 @@ namespace sw
     {
         Play = 0, ///< `_cardID` 는 낼 패이고, `_targetID` 는 같은 월 바닥 두 장 중 먹을 패이다(없으면 센 것을 먹는다)
         Go,
-        Stop
+        Stop,
     };
 
     /** @brief 판에서 일어난 일을 알리는 이벤트입니다. */
@@ -184,7 +184,7 @@ namespace sw
             GoStopChoice, ///< `_value` 는 점수이다
             Go,           ///< `_value` 는 고 횟수이다
             Stop,         ///< `_value` 는 받을 점수이다(진 사람 한 명당이고, 고스톱이면 첫 패자 기준이다)
-            Nagari
+            Nagari,
         };
         optional<int32> _player{};
         int32           _value{ 0 };

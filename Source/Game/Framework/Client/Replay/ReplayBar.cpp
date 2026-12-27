@@ -32,12 +32,10 @@ namespace sw
             static constexpr const utf8* kPlayPauseLabel = "PlayPauseLabel";
             static constexpr const utf8* kSpeedLabel     = "SpeedLabel";
             static constexpr const utf8* kFilePath       = "FilePath";
-            static constexpr const utf8* kStepBack       = "Replay.StepBack";
-            static constexpr const utf8* kTogglePause    = "Replay.TogglePause";
-            static constexpr const utf8* kSpeed          = "Replay.Speed";
-            static constexpr const utf8* kFreeCamera     = "Replay.FreeCamera";
-            static constexpr const utf8* kLoad           = "Replay.Load";
-            static constexpr const utf8* kClose          = "Replay.Close";
+            // 화면 명령 글(`kStepBack` · `kTogglePause` · `kSpeed` · `kFreeCamera` · `kLoad` · `kClose`) — 등록하는 목록과 같은 줄에서 나온다
+#define SW_REPLAY_BAR_COMMAND_NAME( id, text ) static constexpr const utf8* k##id = text;
+            SW_REPLAY_BAR_COMMAND_LIST( SW_REPLAY_BAR_COMMAND_NAME )
+#undef SW_REPLAY_BAR_COMMAND_NAME
 
             /** @brief 매 프레임 찾는 위젯 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
             struct Names
@@ -117,12 +115,9 @@ namespace sw
         _ticksPerFrame                         = pPlayer != nullptr && pPlayer->getTicksPerFrame() > 0 ? pPlayer->getTicksPerFrame() : 1;
         _scrubSubscription                     = pScrub->getOnValueChanged().add( SW_DELEGATE_METHOD( Delegate<void( float32 )>, &ReplayBar::onScrub, this ) );
         const UICommandDelegate commandHandler = SW_DELEGATE_METHOD( UICommandDelegate, &ReplayBar::onCommand, this );
-        const utf8* const       arrCommand[]   = { ReplayBarInternal::kStepBack, ReplayBarInternal::kTogglePause, ReplayBarInternal::kSpeed,
-                                                   ReplayBarInternal::kFreeCamera, ReplayBarInternal::kLoad, ReplayBarInternal::kClose };
-        static_assert( SW_COUNT_OF( arrCommand ) == SW_COUNT_OF( _arrCommandRegistration ), "one registration per bar command" );
-        for ( size_t index = 0; index < SW_COUNT_OF( arrCommand ); ++index )
+        for ( size_t index = 0; index < SW_COUNT_OF( kArrCommand ); ++index )
         {
-            _arrCommandRegistration[index] = pScreen->registerCommand( hashed_string( arrCommand[index] ), commandHandler );
+            _arrCommandRegistration[index] = pScreen->registerCommand( hashed_string( kArrCommand[index] ), commandHandler );
         }
         updateLabels();
         return true;

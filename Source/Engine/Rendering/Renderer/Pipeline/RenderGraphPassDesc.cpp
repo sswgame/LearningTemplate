@@ -160,14 +160,18 @@ namespace sw
 
     bool RenderGraphPassDesc::usesTonemap() const
     {
-        if ( _type == RenderPassKind::Tonemap )
-            return hasPermutationDefine( kPostDisplayEncodeDefine ) == false;
-        return _type == RenderPassKind::Present && hasPermutationDefine( kPostTonemapDefine );
+        // 표에 없는 종류 이름은 검증이 로드 오류로 알린다 — 조회 표를 짓는 쪽(`RenderPipelineAsset::rebuildPassSlots`)이 그 앞에서 부르므로 여기서 멈추지 않는다.
+        const RenderPassKindInfo* const pKind = RenderPassKindInfo::tryGet( _type );
+        if ( pKind == nullptr || pKind->isPostChain() == false )
+            return false;
+        // 톤맵 자리는 부호화만 하라고 적지 않으면 톤맵하고, 주 출력에 그리는 체인(Present)은 톤맵을 적었을 때만 한다.
+        return pKind->isTonemapStage() ? hasPermutationDefine( kPostDisplayEncodeDefine ) == false : hasPermutationDefine( kPostTonemapDefine );
     }
 
     bool RenderGraphPassDesc::supportsScreenBufferView() const
     {
-        const bool bPostChainKind = _type == RenderPassKind::Tonemap || _type == RenderPassKind::Present;
+        const RenderPassKindInfo* const pKind          = RenderPassKindInfo::tryGet( _type );
+        const bool                      bPostChainKind = pKind != nullptr && pKind->isPostChain();
         return usesTonemap() || ( bPostChainKind && hasPermutationDefine( kPostDisplayEncodeDefine ) );
     }
 

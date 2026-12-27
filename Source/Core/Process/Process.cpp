@@ -235,8 +235,7 @@ namespace sw
             }
             if ( bEndOfStream == false || inoutBuffer.empty() )
                 return false;
-            outLine = std::move( inoutBuffer );
-            inoutBuffer.clear();
+            outLine = std::exchange( inoutBuffer, {} );
             return true;
         }
         const bool bCarriageReturnAtEnd = inoutBuffer[newlinePosition] == '\r' && newlinePosition + 1 == inoutBuffer.length();

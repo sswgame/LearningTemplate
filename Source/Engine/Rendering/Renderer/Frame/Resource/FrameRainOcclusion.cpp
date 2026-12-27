@@ -18,7 +18,7 @@ namespace sw
     RHIPipelineStateHandle FrameRainOcclusion::findShadowPSO( const FramePSOManager& psoManager, const RenderPipelineAsset& pipeline, const RenderGraphPassDesc*& outPass )
     {
         outPass = pipeline.findShadowPassByDepthRole( EngineTextureRole::ShadowMap );
-        return outPass != nullptr ? psoManager.getPassPSO( *outPass ) : psoManager.getEnginePSO( RenderPassKind::Shadow );
+        return outPass != nullptr ? psoManager.getPassPSO( *outPass ) : psoManager.getEnginePSO( "Shadow" );
     }
 
     FrameRainOcclusion::FrameRainOcclusion()
@@ -72,7 +72,7 @@ namespace sw
         if ( bParticles )
         {
             // 복사 PSO 와 같은 포맷 한 곳
-            RHITextureDesc particleDesc      = RHITextureDesc::makeColorTarget( settings._resolution, settings._resolution, RenderPassKindInfo::find( RenderPassKind::DepthHistory ).getColorFormats()[0] );
+            RHITextureDesc particleDesc      = RHITextureDesc::makeColorTarget( settings._resolution, settings._resolution, RenderPassKindInfo::find( "DepthHistory" ).getColorFormats()[0] );
             particleDesc._bIsUnorderedAccess = SW_TRUE;
             if ( _particleDepth.ensure( *pDevice, particleDesc, "RainOcclusionParticles" ) == RHITextureEnsureResult::Failed )
                 SW_LOG_ERROR_ONCE_ID( "FrameRainOcclusion.FailedCreateParticleDepth", "Failed to create the rain occlusion copy (R32 float RT + UAV) - GPU rain is not occluded" );

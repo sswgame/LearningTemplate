@@ -94,7 +94,7 @@ namespace sw
 
     void ReputationComponent::serializeState( StateIO& io )
     {
-        _restore.serializeSlot( io, *this, _reputation, [this]()
+        _restore.serializeSlot( io, *this, _reputation, [this]
         { return makeReputation(); } );
     }
 } // namespace sw

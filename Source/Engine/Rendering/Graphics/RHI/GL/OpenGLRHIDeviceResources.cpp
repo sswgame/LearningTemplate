@@ -40,7 +40,7 @@ namespace sw
 
         /**
          * @brief RHIFormat 하나의 GL 세 값(internalFormat · (pixel) format · type)입니다.
-         * @details 세 값을 한 줄에 두어 포맷을 더할 때 한 자리만 고치게 합니다. 압축 포맷은 internal 만 있습니다(glCompressedTexImage
+         * @details 세 값은 형식 목록(`SW_RHI_FORMAT_LIST`)의 GL 칸입니다. 압축 포맷은 internal 만 있습니다(glCompressedTexImage
          *          경로라 format · type 은 쓰지 않습니다). `Unknown`(첨부 없음)은 셋 다 0 입니다.
          */
         struct OpenGLFormatRow
@@ -50,44 +50,15 @@ namespace sw
             GLenum _pixelType;
         };
 
-        constexpr auto kArrFormatRow = EnumArray<RHIFormat, OpenGLFormatRow>::makeKeyed( {
-            {       RHIFormat::R8G8B8A8_UNORM,                         { GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE }},
-            {       RHIFormat::B8G8R8A8_UNORM,                         { GL_RGBA8, GL_BGRA, GL_UNSIGNED_BYTE }},
-            // half 는 GL_HALF_FLOAT 다. GL_FLOAT 로 두면 GL 이 픽셀당 16 바이트를 읽고 쓰는데 엔진이 잡아 둔 버퍼는
-            // 8 바이트/픽셀이다(`RHIFormatInfo::getBlockInfo` 가 기준). HDR 첨부를 CPU 로 되읽는 경로(스크린샷 · 렌더 타깃 패널)가
-            // 버퍼를 두 배로 넘겨 써서 그냥 죽는다.
-            {   RHIFormat::R16G16B16A16_FLOAT,                          { GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT }},
-            {    RHIFormat::D24_UNORM_S8_UINT, { GL_DEPTH24_STENCIL8, GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8 }},
-            {      RHIFormat::R32G32B32_FLOAT,                                 { GL_RGB32F, GL_RGB, GL_FLOAT }},
-            {         RHIFormat::R32G32_FLOAT,                                   { GL_RG32F, GL_RG, GL_FLOAT }},
-            {            RHIFormat::R32_FLOAT,                                   { GL_R32F, GL_RED, GL_FLOAT }},
-            {              RHIFormat::Unknown,                                                     { 0, 0, 0 }},
-            {            RHIFormat::BC1_UNORM,                             { kGlCompressedRGBAS3tcDxt1, 0, 0 }},
-            {            RHIFormat::BC2_UNORM,                             { kGlCompressedRGBAS3tcDxt3, 0, 0 }},
-            {            RHIFormat::BC3_UNORM,                             { kGlCompressedRGBAS3tcDxt5, 0, 0 }},
-            {            RHIFormat::BC4_UNORM,                               { GL_COMPRESSED_RED_RGTC1, 0, 0 }},
-            {            RHIFormat::BC5_UNORM,                                  { kGlCompressedRgRgtc2, 0, 0 }},
-            {            RHIFormat::BC7_UNORM,                         { GL_COMPRESSED_RGBA_BPTC_UNORM, 0, 0 }},
-            {            RHIFormat::BC6H_UF16,                 { GL_COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT, 0, 0 }},
-            {             RHIFormat::R8_UNORM,                             { GL_R8, GL_RED, GL_UNSIGNED_BYTE }},
-            {         RHIFormat::R16G16_SNORM,                              { GL_RG16_SNORM, GL_RG, GL_SHORT }},
-            {       RHIFormat::ASTC_4x4_UNORM,         { OpenGLRHIDeviceFormat::kCompressedRGBAASTC4x4, 0, 0 }},
-            {     RHIFormat::ETC2_RGBA8_UNORM,        { OpenGLRHIDeviceFormat::kCompressedRGBA8ETC2EAC, 0, 0 }},
-            {        RHIFormat::EAC_R11_UNORM,              { OpenGLRHIDeviceFormat::kCompressedR11EAC, 0, 0 }},
-            {       RHIFormat::EAC_RG11_UNORM,             { OpenGLRHIDeviceFormat::kCompressedRG11EAC, 0, 0 }},
-            {   RHIFormat::R32G32B32A32_FLOAT,                               { GL_RGBA32F, GL_RGBA, GL_FLOAT }},
-            {         RHIFormat::R16G16_FLOAT,                              { GL_RG16F, GL_RG, GL_HALF_FLOAT }},
-            {    RHIFormat::R10G10B10A2_UNORM,        { GL_RGB10_A2, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV }},
-            // sRGB 짝: GL_SRGB8_ALPHA8 은 GL 2.1 · ES 3.0 코어, BPTC sRGB 는 GL 4.2 코어, ASTC · ETC2 sRGB 는 선형 짝과 같은 확장 · 판에 든다.
-            {  RHIFormat::R8G8B8A8_UNORM_SRGB,                  { GL_SRGB8_ALPHA8, GL_RGBA, GL_UNSIGNED_BYTE }},
-            {  RHIFormat::B8G8R8A8_UNORM_SRGB,                  { GL_SRGB8_ALPHA8, GL_BGRA, GL_UNSIGNED_BYTE }},
-            {       RHIFormat::BC1_UNORM_SRGB,                        { kGlCompressedSRGBAlphaS3tcDxt1, 0, 0 }},
-            {       RHIFormat::BC2_UNORM_SRGB,                        { kGlCompressedSRGBAlphaS3tcDxt3, 0, 0 }},
-            {       RHIFormat::BC3_UNORM_SRGB,                        { kGlCompressedSRGBAlphaS3tcDxt5, 0, 0 }},
-            {       RHIFormat::BC7_UNORM_SRGB,                   { GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, 0, 0 }},
-            {  RHIFormat::ASTC_4x4_UNORM_SRGB,  { OpenGLRHIDeviceFormat::kCompressedSRGB8Alpha8ASTC4x4, 0, 0 }},
-            {RHIFormat::ETC2_RGBA8_UNORM_SRGB,  { OpenGLRHIDeviceFormat::kCompressedSRGB8Alpha8ETC2EAC, 0, 0 }},
-        } );
+        // 줄은 `SW_RHI_FORMAT_LIST` 의 GL 칸이다.
+        // half 형식(R16G16B16A16_FLOAT · R16G16_FLOAT)의 type 은 GL_HALF_FLOAT 다. GL_FLOAT 로 두면 GL 이 픽셀당 16 바이트를 읽고 쓰는데 엔진이 잡아 둔 버퍼는
+        // 8 바이트/픽셀이다(`RHIFormatInfo::getBlockInfo` 가 기준). HDR 첨부를 CPU 로 되읽는 경로(스크린샷 · 렌더 타깃 패널)가 버퍼를 두 배로 넘겨 써서 그냥 죽는다.
+        // sRGB 짝: GL_SRGB8_ALPHA8 은 GL 2.1 · ES 3.0 코어, BPTC sRGB 는 GL 4.2 코어, ASTC · ETC2 sRGB 는 선형 짝과 같은 확장 · 판에 든다.
+#define SW_RHI_FORMAT_GL_CELLS( internalFormat, pixelFormat, pixelType ) { internalFormat, pixelFormat, pixelType }
+#define SW_RHI_FORMAT_GL_ROW( id, info, dxgi, gl, vulkan, wgpu )         { RHIFormat::id, SW_RHI_FORMAT_GL_CELLS gl },
+        constexpr auto kArrFormatRow = EnumArray<RHIFormat, OpenGLFormatRow>::makeKeyed( { SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_GL_ROW ) } );
+#undef SW_RHI_FORMAT_GL_ROW
+#undef SW_RHI_FORMAT_GL_CELLS
         static_assert( RHIFormatInfo::isEverySRGBRowDistinct( kArrFormatRow, &OpenGLFormatRow::_internalFormat, GLenum{ 0 } ), "kArrFormatRow: an sRGB row reuses its linear GL internal format" );
 
         /** @brief 표에 없는 포맷(범위 밖)은 셋 다 0 인 `Unknown` 행입니다. */
@@ -301,7 +272,7 @@ namespace sw
         _bindless.releaseOwnedBy( buffer );
 
         OpenGLRHIDevice* pDevice   = this;
-        auto             releaseCb = [glBuffer = glName, pDevice]()
+        auto             releaseCb = [glBuffer = glName, pDevice]
         {
             GLuint name = glBuffer;
             glDeleteBuffers( 1, &name );
@@ -470,7 +441,7 @@ namespace sw
     AsyncLoadState OpenGLRHIDevice::pollTransfer( RHITransferTicket ticket )
     {
         // 컨텍스트를 기다리며 빌리지 않는다(계약 4) — 이미 쥐었거나 비어 있을 때만 펜스를 본다. 다른 스레드가 쥐었으면 그쪽이 올린 워터마크를 다음 폴링이 본다.
-        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]()
+        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]
         { return tryRetireFinishedTransfers(); } );
     }
 
@@ -699,7 +670,7 @@ namespace sw
 
         _bindless.releaseOwnedBy( texture );
 
-        auto releaseCb = [fboName, textureName]()
+        auto releaseCb = [fboName, textureName]
         { deleteTextureNames( fboName, textureName ); };
         outReleased._release = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, releaseCb );
         return true;
@@ -961,7 +932,7 @@ namespace sw
         if ( program == 0 && vao == 0 )
             return true;
 
-        auto releaseCb = [program, vao]()
+        auto releaseCb = [program, vao]
         {
             if ( program != 0 )
             {

@@ -36,6 +36,9 @@ namespace sw
         [[nodiscard]] bool initializeMatch( FightingMatch& outMatch ) const;
         /** @brief 무대 투표 · 밴픽을 그만두고 고른 것을 버립니다. */
         void cancel();
+        /** @brief 훈련 규칙(`FightingRules::_bTraining`)을 켜거나 끕니다. 다음 `initializeMatch` 가 여는 대전부터 쓰입니다. `start` 는 씬의 규칙으로 되돌립니다. */
+        void setTraining( bool bTraining ) { _rules._bTraining = bTraining ? SW_TRUE : SW_FALSE; }
+        bool isTraining() const { return _rules._bTraining == SW_TRUE; }
 
         bool isActive() const { return _stageDraft.has_value() || _fighterDraft.has_value(); }
         bool isStagePhase() const { return _stageDraft.has_value(); }

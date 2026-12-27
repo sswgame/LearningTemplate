@@ -1,6 +1,7 @@
 // ScreenTransitionTest — 화면 페이드와 전환 차례: 어둡기 곡선, 액션은 까만 화면에서 한 번, 액션 안의 새 전환, 초기화, 고정 프레임 시간에서 페이드가 걷히는 프레임 수(nogpu).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Time/FrameClock.h"
 #include "Core/Time/IClock.h"
 
@@ -14,7 +15,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr float32 kTolerance = 1.0e-4f;
+    constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
     struct TransitionProbe
     {

@@ -61,7 +61,7 @@ namespace sw
         {
             NoBuffer, ///< 버퍼가 없거나 동적 벌을 한 번도 올리지 못했다(`Busy`)
             Kept,     ///< 올라가 있던 벌 그대로다
-            Uploaded  ///< 새 벌을 올렸다
+            Uploaded, ///< 새 벌을 올렸다
         };
 
         /** @brief 메시가 만들 때 부릅니다. @p owner 는 이 객체보다 오래 산다(메시가 소유한다). */

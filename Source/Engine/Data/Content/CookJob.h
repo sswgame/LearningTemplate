@@ -59,7 +59,7 @@ namespace sw
         Asset,    ///< 에셋 하나의 내용(`_source` 는 에셋 id - 다시 풀 때 검색 순서로 이긴 파일). 없으면 해시 없음
         DiskFile, ///< 콘텐츠 루트 밖 디스크 파일 하나의 내용(`_source` 는 절대 경로). 없으면 해시 없음
         Listing,  ///< 폴더(`_source`, 절대 경로) 아래(하위 폴더 포함) 확장자(`_extension`)가 같은 파일의 상대 경로 목록. 폴더가 없으면 해시 없음
-        Count     // 이진 기록 읽기(`CookInput::read`)의 범위 검사 끝
+        Count,    // 이진 기록 읽기(`CookInput::read`)의 범위 검사 끝
     };
 
     /** @struct CookInput @brief 작업이 읽은 입력 하나(종류 · 출처와 그때의 내용 해시)입니다. */

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -15,6 +16,7 @@
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LifeSkillComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
@@ -80,7 +82,7 @@ namespace sw
         const FarmGameModeComponent* const pFarm  = getOwner().getComponent<FarmGameModeComponent>();
         if ( pState == nullptr || pFarm == nullptr )
             return;
-        advanceDay( pState->getClock().getDay() );
+        advanceDay( pState->getClock().getDay(), pState->getClock().getSeasonName() );
         _state.updateFishing( frameTime.count() );
 
         // 낚시터 · 광산에서 걸어 나가면 끝난다
@@ -94,15 +96,17 @@ namespace sw
             _state.leaveMine();
     }
 
-    void FarmLifeGameModeComponent::advanceDay( int32 day )
+    void FarmLifeGameModeComponent::advanceDay( int32 day, const hashed_string& season )
     {
         if ( day <= _state._lastDay )
             return;
-        const bool bNewGame = _state._lastDay < 0;
-        _state._lastDay     = day;
+        const bool  bNewGame = _state._lastDay < 0;
+        const int32 days     = day - _state._lastDay;
+        _state._lastDay      = day;
         if ( bNewGame )
             return;
         _state.advanceAnimals( *_pLife );
+        _state.advanceTrees( *_pLife, season, days ); // 나무는 날짜로 자라 시계를 건너뛴 날도 센다
         LifeSkillComponent* const pLifeSkill = findOnPlayerState<LifeSkillComponent>();
         if ( pLifeSkill != nullptr )
             pLifeSkill->recoverEnergy( FarmLifeState::kMinutesPerDay / FarmLifeGameModeComponentInternal::kMinutesPerHour );
@@ -217,6 +221,38 @@ namespace sw
             case FarmInteractionPointKind::Stall:
             {
                 return buyFromStall( spotID, *pBag );
+            }
+            case FarmInteractionPointKind::Orchard:
+            {
+                if ( _state.findTree( spotID ) == nullptr )
+                    return _state.plantTree( *_pLife, spotID, *pBag );
+                const int32 picked = _state.harvestTree( *_pLife, spotID, *pBag );
+                if ( picked <= 0 )
+                    return false;
+                gainLifeXP( LifeSkillKind::Gathering );
+                SW_LOG_INFO_ID( "FarmLife.TreeHarvested", "[Farm] %# 에서 열매 %#개를 땄다", spotID.c_str(), picked );
+                return true;
+            }
+            case FarmInteractionPointKind::Mailbox:
+            {
+                const optional<hashed_string> letter = _state.readLetter( *_pLife, pRead->getFlags(), *pBag );
+                if ( letter.has_value() == false )
+                    return false;
+                SW_LOG_INFO_ID( "FarmLife.LetterRead", "[Farm] 편지 %# 을(를) 읽었다", letter->c_str() );
+                return true;
+            }
+            case FarmInteractionPointKind::Fair:
+            {
+                const FarmFairDef* const  pFair  = _pLife->findFair( spotID );
+                GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
+                if ( pFair == nullptr || pState->getFlags().hasFlag( pFair->_flag ) )
+                    return false;
+                const FarmFairResult result = FarmLifeState::enterFair( *pFair, _state._heldItem, *pBag, season, clock.getDayOfSeason(), clock.getWholeHour() );
+                SW_LOG_INFO_ID( "FarmLife.FairEntry", "[Farm] 품평회 %#: %#", spotID.c_str(), getEnumName( result ) );
+                if ( result != FarmFairResult::Won )
+                    return false;
+                pState->getFlags().setFlag( pFair->_flag );
+                return true;
             }
         }
         return false;
@@ -351,9 +387,34 @@ namespace sw
 
     int32 FarmLifeGameModeComponent::findItemCount( const hashed_string& itemID ) const
     {
-        const GameObject* const         pPlayerState = findPlayerState();
-        const InventoryComponent* const pBag         = pPlayerState != nullptr ? pPlayerState->getComponent<InventoryComponent>() : nullptr;
-        return pBag != nullptr && pBag->isOpen() ? pBag->requireInventory().getItemCount( itemID ) : 0;
+        const Inventory* const pBag = findBag();
+        return pBag != nullptr ? pBag->getItemCount( itemID ) : 0;
+    }
+
+    int32 FarmLifeGameModeComponent::findItemQuality( const hashed_string& itemID ) const
+    {
+        const Inventory* const pBag    = findBag();
+        const ItemDef* const   pItem   = pBag != nullptr ? pBag->getCatalog().find( itemID ) : nullptr;
+        int32                  quality = kNoItemQuality;
+        for ( int32 slot = 0; pItem != nullptr && slot < pBag->getSlotCount(); ++slot )
+        {
+            const InventorySlot& stack = pBag->getSlot( slot );
+            if ( stack.isEmpty() == false && stack._itemID == itemID )
+                quality = MathUtil::max( quality, pItem->computeQuality( stack._quality ) );
+        }
+        return quality;
+    }
+
+    int32 FarmLifeGameModeComponent::findTreeProduceCount( const hashed_string& spotID ) const
+    {
+        const FarmOrchardTreeState* const pTree = _state.findTree( spotID );
+        return pTree != nullptr ? pTree->_produceCount : 0;
+    }
+
+    int32 FarmLifeGameModeComponent::getUnreadLetterCount() const
+    {
+        const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
+        return pState != nullptr && _pLife != nullptr ? _state.countUnreadLetters( *_pLife, pState->getFlags() ) : 0;
     }
 
     int32 FarmLifeGameModeComponent::getProjectsDone() const
@@ -433,6 +494,13 @@ namespace sw
     Inventory* FarmLifeGameModeComponent::findBag()
     {
         InventoryComponent* const pBag = findOnPlayerState<InventoryComponent>();
+        return pBag != nullptr && pBag->isOpen() ? &pBag->requireInventory() : nullptr;
+    }
+
+    const Inventory* FarmLifeGameModeComponent::findBag() const
+    {
+        const GameObject* const         pPlayerState = findPlayerState();
+        const InventoryComponent* const pBag         = pPlayerState != nullptr ? pPlayerState->getComponent<InventoryComponent>() : nullptr;
         return pBag != nullptr && pBag->isOpen() ? &pBag->requireInventory() : nullptr;
     }
 } // namespace sw

@@ -8,9 +8,10 @@
      클라이언트의 예측 맞음이 주장으로 가서 서버가 인정한다(ClaimsSent · ClaimsConfirmed). 쏘면서 근접을 기다리면 적이 닿는 거리까지 살아 오는지가 교전 결과에 달려 판마다 갈렸다.
      쏘지 않으면 적은 공격 자리(멈춤 거리 1.45 m)까지 오고 그 자리는 근접 거리(2.2 m) 안이다.
   자동화 입력(키)은 쓰지 않는다 — AI 조종자가 낸 의도도 사람의 것과 같은 길을 지난다. 월드마다의 값은 감시 값 Editor.NetSimulationValue(target = 월드, key = 값 이름 — ShooterNetSimulationGame)다.
-  실행: App -EnableEditor -scenario=dev/game/automation/shooter_3d/editor/shooter_3d_net_authority.scenario.xml -unattended (체인: Scenario.hub.editor)
+  실행: App -EnableEditor -scenario=dev/game/automation/shooter_3d/editor/shooter_3d_net_authority.scenario.xml -unattended (체인: Scenario.editor)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_net_authority" needsModule="Game_EditorPlugin_NetSimulation" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="Immediately" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<ResizeWindow width="1920" height="1080"/>
 	<Variable name="gv_editorUiScale" value="1"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>

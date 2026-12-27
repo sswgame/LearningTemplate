@@ -56,7 +56,7 @@ namespace sw
         None = 0,
         Self,
         Other,
-        Count
+        Count,
     };
 
     /** @brief 편집 판정(서버 → 요청한 클라이언트) 본문입니다. 필드 순서가 와이어 형식이다. */
@@ -132,7 +132,7 @@ namespace sw
         OpenVisit,  ///< 방문을 받는다
         CloseVisit, ///< 방문을 그만 받는다
         Visit,      ///< 주인이 아닌 연결의 방문
-        Count
+        Count,
     };
 
     /** @brief 편집 요청(클라이언트 → 서버) 본문입니다. 종류가 쓰지 않는 칸은 0 이고 서버가 읽지 않는다. */
@@ -453,7 +453,7 @@ namespace sw
         enum class OpKind : uint8
         {
             Snapshot = 0,
-            Delta
+            Delta,
         };
 
         /** @brief 받은 순서대로 적용할 일 하나 — 다 모은 상태 또는 델타입니다. */

@@ -78,7 +78,7 @@ namespace sw
         hashed_string _startStimulus{};
 
         PROPERTY( CustomState )
-        optional<ElementGrid> _grid; ///< 테이블을 받은 뒤에만 있다(`rebuild`). 상태는 `serializeState` 가 `valueMade` 로 싣는다
+        optional<ElementGrid> _grid; ///< 테이블을 받은 뒤에만 있다(`rebuild`). 상태는 `serializeState` 가 `DeferredStateRestore::serializeSlot` 으로 싣는다
         PROPERTY( CustomState )
         DeferredStateRestore                 _restore; ///< 테이블을 읽기 전에 받은 복원 바이트
         shared_ptr<const ElementRuleCatalog> _pTable;  ///< `_grid` 가 가리키는 공유 테이블(쥔 동안 산다)

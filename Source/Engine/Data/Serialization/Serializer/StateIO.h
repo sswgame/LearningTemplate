@@ -148,7 +148,7 @@ namespace sw
         StateIO( const StateIO& )            = delete;
         StateIO& operator=( const StateIO& ) = delete;
 
-        bool isReading() const { return _bReading == SW_TRUE; }
+        bool isReading() const { return _bReading != SW_FALSE; }
         bool isWriting() const { return _bReading == SW_FALSE; }
         bool isOk() const { return _pArchive->isOk(); }
         /** @brief 코덱이 따로 있는 칸(넷 코덱 바이트, 리플렉션 직렬화)이 아카이브를 직접 볼 때 씁니다. `header` 가 판을 올리면 올린 바이트로 바뀌므로 `header` 뒤에 받습니다. */

@@ -20,11 +20,11 @@ namespace sw
             static constexpr uint32 kRowFloats = 4;
 
             /** @brief 빛 축이 이만큼(내적) 안에서 바뀌면 같은 축으로 본다. 캐스케이드 행렬의 배율 잡음이 캐시를 버리지 않는다. */
-            static constexpr float32 kBasisTolerance = 1.0e-6f;
+            static constexpr float32 kBasisTolerance = MathUtil::kEpsilon;
             /** @brief 그림자 거리가 이 비율 안에서 바뀌면 페이지를 지킨다. */
             static constexpr float32 kDistanceTolerance = 0.01f;
             /** @brief 뷰 깊이 차이가 이보다 작으면 직교 카메라다(모서리를 깊이로 자르지 않는다). */
-            static constexpr float32 kMinDepthRange      = 1.0e-3f;
+            static constexpr float32 kMinDepthRange      = MathUtil::kCoarseEpsilon;
             static constexpr float32 kDepthBiasTexels    = 1.5f;
             static constexpr float32 kNormalOffsetTexels = 1.5f;
             /** @brief 깊이 구간 — 중심에서 빛 쪽으로 · 반대쪽으로의 길이(그림자 거리의 배수). 중심은 그림자 거리 단위로만 옮긴다(옮기면 모두 다시 그린다). */
@@ -512,8 +512,8 @@ namespace sw
         inoutList.push_back( levels );
 
         // 페이지 표: (레벨, 창 안 y, x) → 풀 칸 + 1. 0 은 없음이다.
-        array<float32, ( kElementCount - kHeaderElements ) * kFloatsPerElement> arrEntry{};
-        const int32                                                             windowPages = static_cast<int32>( kWindowPages );
+        array<float32, size_t{ kElementCount - kHeaderElements } * kFloatsPerElement> arrEntry{};
+        const int32                                                                   windowPages = static_cast<int32>( kWindowPages );
         for ( uint32 slotIndex = 0; slotIndex < kPoolSlotCount; ++slotIndex )
         {
             const PoolSlot& slot = _arrSlot[slotIndex];

@@ -49,8 +49,8 @@ namespace sw::editor
                     MaterialRemapTestState& probe = context.getTestState<MaterialRemapTestState>();
                     if ( context.getStepIndex() == 0 )
                         return probe.start( context );
-                    string woodText; // 다시 임포트가 바꿔 쓰는 사이라 못 읽으면 다음에 다시 본다
-                    (void)FileUtil::readOptionalTextFile( ModelImportMaterial::makeSlotPath( probe._sideFolder, "wood" ), woodText );
+                    string woodText;
+                    (void)FileUtil::readOptionalTextFile( ModelImportMaterial::makeSlotPath( probe._sideFolder, "wood" ), woodText ); // 다시 임포트가 바꿔 쓰는 사이라 못 읽으면 다음에 다시 본다
                     const string wood      = DataInheritance::findBasePath( woodText );
                     const string woodRemap = DataInheritance::findBasePath( ModelImportMaterial::makeRemapMaterialText( "wood", probe._woodRemap ) ); // 부모 참조는 에셋 id 로 풀려 나온다
                     if ( probe._phase == Phase::WaitExtracted )
