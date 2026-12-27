@@ -18,7 +18,8 @@
 ## 2. 개명 · 구조 정리
 
 - 파일 · 형식 · 함수 · 변수 이름과 폴더 배치의 일관성을 전체에서 맞추고 린트로 올린다(조사는 세션 보고 `reports/consistency-*.md`, GameFramework 층 재정리와 같은 차에 옮긴다). 기준은 게임 업계(상용 게임 엔진 · 스튜디오 코딩 표준)이고, 거기서 쓰지 않는 이름 규칙은 규칙부터 바꾼다.
-- `InventoryCommand` 를 종류마다 `FUNCTION( Server )` 원격 호출로 옮긴다.
+- 함수 이름 + 인자 바이트를 제 손으로 적는 받는 쪽 2 곳(`CommerceDemoComponent` 의 `CommerceCommand` · `CaseViewComponent::receiveCommand`)을 `GameCommandCall` 로 합친다.
+- 가방 명령을 원격으로 열 때: 장비 컴포넌트를 원격 대상으로 등록하고, 함수별 호출률 상한(데이터)과 줍기의 거리 판정을 넣는다.
 - `Engine/Data/Compression` 을 `Foundation/Compression` 으로 옮긴다. 먼저 `Foundation_objects` 가 zlib · LZ4 · Zstd · Opus 의 include · 정의를 받게 CMake 를 고치고 Windows · Linux 링크로 확인한다.
 - code-simplifier 의 범위: 폴더별로 `Source` 전체. 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 · 단일화 / 공통화를 보고 `new-api-names` 이름 검토 · 컨벤션 위반 · 헤더와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 잔여 · 어긋난 주석을 함께 끝낸다. 새 헤더 · 파일 분리는 하지 않는다.
 - 코딩 컨벤션 위반을 고치고 린트로 올린다: 해시된 이름을 값으로 받기 · `ENUM()` 빠진 열거 · 목록 접두사 · 복수형 이름 · 생성자 괄호 초기화 · Internal 이름 · 포인터 접두사 · 지역 epsilon · 소유자 도우미 풀어 쓰기 · bool 접두사 · 셰이더 낱말과 약어 · `Tools/DCC` 파이썬.
@@ -102,6 +103,7 @@
 
 - 전체 로그에서 `Serialization.*` · `XMLFields.DefaultUnrestored` · `Xml.ElementReadFailed` 를 보고, `-scenario-backends=all -rhi-validation` 에서 장치 소실 · `RHI.AllocationLeak` 0 을 본다.
 - 골든을 `golden-review` 로 보고 `regen-goldens` 로 다시 뜬다.
+- 가방 명령이 반사 함수로 바뀐 것을 본다: `InventoryCommandTest` · `RemoteCallTest` · `AppearanceReplayKeyTest` · `EquipmentEffectsTest` · `ItemWorkshopTest` · `ShopPurchaseTest` · `InventoryEquipSlotWidgetTest` · `CraftingTest`, 시나리오 `inventory*`(특히 `inventory_replay_read_only`) · `shop_offline` · `crafting` 의 기록 → 재생 구간, 명령 함수의 반사 호출기(`optional<열거>` 반환 · `string_view` 인자), 염색 · 줍기 뒤의 외형 · 넘친 아이템 처리.
 - 로그라이트 · 플래그 선언을 본다: `RunUpgradeCatalogTest` · `ActionRogueRunTest` · `FlagTableTest` · `GameFlagsTest`, `Scenario.game.mask_relay`, `FlagName.h` 의 `ENUM()` 반사 생성.
 - 지오메트리 원형을 본다: `PassKindExecutorTest` · `FrameViewResourcesTest.MeshOutlineRunsOnlyInSceneEffectViews`, 4 백엔드 골든(외곽선 · 깊이 프리패스 · 왜곡 · 가중 누적이 닿는 장면).
 - 화면 · 상거래 명령이 함수 이름으로 바뀐 것을 본다: 상거래 리플레이 골든(바이트 꼴이 바뀌었다), `CustomizationScreenTest` · `InventoryCommandTest`, 재생 막대.
