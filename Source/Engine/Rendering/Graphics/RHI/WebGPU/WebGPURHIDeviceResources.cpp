@@ -507,13 +507,13 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 버퍼
     // ------------------------------------------------------------------------------
-    RHIBufferHandle WebGPURHIDevice::createBufferOfKind( uint64 sizeBytes, uint32 elementSize, RHIBufferKind kind, const void* pData, const utf8* pLabel )
+    RHIBufferHandle WebGPURHIDevice::createBufferOfKind( uint64 sizeBytes, uint32 elementSize, RHIBufferKind kind, WGPUBufferUsage usage, const void* pData, const utf8* pLabel )
     {
         using Internal                   = WebGPURHIDeviceResourcesInternal;
         const uint64         alignedSize = MathUtil::align( MathUtil::max<uint64>( sizeBytes, Internal::kCopyAlignment ), Internal::kCopyAlignment );
         WGPUBufferDescriptor desc{};
         desc.label = WebGPURHIUtil::toStringView( pLabel );
-        desc.usage = WebGPUBufferRecord::findUsage( kind );
+        desc.usage = usage;
         desc.size  = alignedSize;
         WebGPUOwned<WGPUBuffer> buffer{ wgpuDeviceCreateBuffer( _device.get(), &desc ) };
         if ( buffer == nullptr )
@@ -526,6 +526,7 @@ namespace sw
         WebGPUBufferRecord record{};
         record._buffer      = std::move( buffer );
         record._sizeBytes   = alignedSize;
+        record._usage       = usage;
         record._elementSize = elementSize;
         record._kind        = kind;
         return _buffers.insert( std::move( record ) );
@@ -533,35 +534,39 @@ namespace sw
 
     RHIBufferHandle WebGPURHIDevice::createBufferNative( const RHIBufferDesc& desc )
     {
+        // 종류마다의 용도 비트도 여기서 정한다(레코드 `_usage` 에 남는다). 컬링 컴퓨트가 간접 인자를 구조 버퍼로 쓰고 간접 그리기로 읽는다(Storage | Indirect).
+        // 정점 버퍼는 프록시 → 정점 풀 복사의 원본이다(CopySrc, R-15). GPU 정점 버퍼는 복사의 도착 · 원본이고, 동적 메시는 구조 버퍼 갱신(큐 쓰기)으로 채운다(GPUMeshVertexPool).
+        constexpr WGPUBufferUsage kVertexUsage = WGPUBufferUsage_Vertex | WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc;
         switch ( desc._kind )
         {
             case RHIBufferKind::Constant:
             case RHIBufferKind::ConstantPage: // 균일 버퍼 하나를 구간이 나눠 쓴다(감사 R-4). 구간은 새로 받았을 때 한 번만 쓴다(`writeConstantBufferSlice`).
             {
                 const uint64 aligned = MathUtil::align( static_cast<uint64>( desc._sizeBytes ), WebGPURHIDeviceResourcesInternal::kUniformSizeAlignment );
-                return createBufferOfKind( aligned, 0, RHIBufferKind::Constant, nullptr, "SW Constant Buffer" );
+                return createBufferOfKind( aligned, 0, RHIBufferKind::Constant, WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst, nullptr, "SW Constant Buffer" );
             }
             case RHIBufferKind::Structured:
             {
+                constexpr WGPUBufferUsage kStructuredUsage = WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc | WGPUBufferUsage_Indirect;
                 return uploadInitialContent(
-                    createBufferOfKind( desc._sizeBytes, desc._elementSize, RHIBufferKind::Structured, nullptr, "SW Structured Buffer" ), desc );
+                    createBufferOfKind( desc._sizeBytes, desc._elementSize, RHIBufferKind::Structured, kStructuredUsage, nullptr, "SW Structured Buffer" ), desc );
             }
             case RHIBufferKind::Vertex:
             {
-                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Vertex, desc._pInitialData, "SW Vertex Buffer" );
+                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Vertex, kVertexUsage, desc._pInitialData, "SW Vertex Buffer" );
             }
             case RHIBufferKind::GPUVertex:
             {
                 // 내용 없이 만든 버퍼는 0 으로 시작한다(명세). 복사의 도착 · 원본(다시 꾸릴 때 옛 풀이 원본이다).
-                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::GPUVertex, nullptr, "SW GPU Vertex Buffer" );
+                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::GPUVertex, kVertexUsage, nullptr, "SW GPU Vertex Buffer" );
             }
             case RHIBufferKind::Index:
             {
-                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Index, desc._pInitialData, "SW Index Buffer" );
+                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Index, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst, desc._pInitialData, "SW Index Buffer" );
             }
             case RHIBufferKind::Readback:
             {
-                return createBufferOfKind( desc._sizeBytes, desc._elementSize, RHIBufferKind::Readback, nullptr, "SW Readback Buffer" );
+                return createBufferOfKind( desc._sizeBytes, desc._elementSize, RHIBufferKind::Readback, WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst, nullptr, "SW Readback Buffer" );
             }
         }
         return nullptr;
@@ -610,7 +615,7 @@ namespace sw
         WebGPUBufferRecord record{};
         if ( _buffers.take( buffer, record ) == false )
             return false;
-        _bindless.releaseOwnedBy( buffer, [this]()
+        _bindless.releaseOwnedBy( buffer, [this]
         { ++_resourceDestroySerial; } ); // 빌린 번호가 이 버퍼를 가리켰을 수 있다(`findBindlessChangeSerial`)
         // 소유자는 날 핸들로 꺼내 람다 안에서 다시 감싼다(델리게이트는 복사되는 함수 객체만 받는다). Destroy 는 명시한다 — 놓기만으로는 GPU 메모리가 바로 돌아오지 않는다.
         const WGPUBuffer native = record._buffer.release();
@@ -719,7 +724,7 @@ namespace sw
         WebGPUTextureRecord record{};
         if ( _textures.take( texture, record ) == false )
             return false;
-        _bindless.releaseOwnedBy( texture, [this]()
+        _bindless.releaseOwnedBy( texture, [this]
         { ++_resourceDestroySerial; } ); // 빌린 번호가 이 텍스처를 가리켰을 수 있다(`findBindlessChangeSerial`)
         // 레코드 하나를 공유 상태로 감싸 델리게이트(복사되는 함수 객체만 받는다 · 인라인 40 B)에 싣는다. 놓는 차례는 `destroyObjects` 가 정한다(뷰 → 텍스처 · 사본).
         const shared_ptr<WebGPUTextureRecord> pRecord = make_shared<WebGPUTextureRecord>( std::move( record ) );
@@ -913,7 +918,7 @@ namespace sw
 
     AsyncLoadState WebGPURHIDevice::pollTransfer( RHITransferTicket ticket )
     {
-        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]()
+        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]
         {
             processCompletions();
             return true;

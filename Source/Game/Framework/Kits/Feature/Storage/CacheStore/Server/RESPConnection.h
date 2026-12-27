@@ -49,7 +49,7 @@ namespace sw
     {
         Closed = 0,
         Connecting,
-        Open
+        Open,
     };
 
     /**

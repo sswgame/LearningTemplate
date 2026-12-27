@@ -65,9 +65,21 @@ namespace sw
                 return true;
             }
 
+            // 종류가 싣는 실수 · 글 칸(목록 `SW_RAW_INPUT_EVENT_KIND_LIST` 의 둘째 칸)마다의 검사다. 이름은 `isPlayable<둘째 칸>` 이고 목록이 새 칸 이름을 적으면 여기서 컴파일이 멈춘다.
+            /** @brief 실수 · 글 칸이 없는 종류입니다. 정수 칸(키 · 버튼 · 패드 · 손가락 번호)은 장치가 범위를 본다. */
+            static bool isPlayableIntegerOnly( const RawInputEvent& ) { return true; }
+            static bool isPlayableWheel( const RawInputEvent& event ) { return MathUtil::isFinite( event._payload._mouseData._wheelDelta ); }
+            static bool isPlayableRawDelta( const RawInputEvent& event )
+            {
+                return MathUtil::isFinite( event._payload._mouseData._rawDelta._x ) && MathUtil::isFinite( event._payload._mouseData._rawDelta._y );
+            }
+            static bool isPlayableAxis( const RawInputEvent& event ) { return MathUtil::isFinite( event._payload._gamepadData._axisValue ); }
+            /** @brief 글 칸에 NUL 이 없으면 녹화기(`makeTextInput`)가 쓴 것이 아니다. */
+            static bool isPlayableText( const RawInputEvent& event ) { return event.getText().size() <= RawInputEvent::kMaxTextBytes; }
+
             /**
              * @brief 파일에서 바이트 그대로 읽은 이벤트를 장치에 넣어도 되는지 봅니다.
-             * @details 실수 칸의 NaN · 무한대는 장치 상태(패드 축 · 휠 · 원시 이동)를 거쳐 게임플레이로 번진다. 글 칸에 NUL 이 없으면 녹화기(`makeTextInput`)가 쓴 것이 아니다.
+             * @details 실수 칸의 NaN · 무한대는 장치 상태(패드 축 · 휠 · 원시 이동)를 거쳐 게임플레이로 번진다. 종류가 싣는 칸은 목록의 둘째 칸이 정한다.
              */
             static bool isPlayableEvent( const RawInputEvent& event )
             {
@@ -75,35 +87,11 @@ namespace sw
                     return false;
                 switch ( event._type )
                 {
-                    case RawInputEventKind::MouseWheel:
-                    case RawInputEventKind::MouseWheelHorizontal:
-                        return MathUtil::isFinite( event._payload._mouseData._wheelDelta );
-                    case RawInputEventKind::MouseRawDelta:
-                        return MathUtil::isFinite( event._payload._mouseData._rawDelta._x ) && MathUtil::isFinite( event._payload._mouseData._rawDelta._y );
-                    case RawInputEventKind::GamepadAxis:
-                        return MathUtil::isFinite( event._payload._gamepadData._axisValue );
-                    case RawInputEventKind::TextInput:
-                    case RawInputEventKind::TextComposition:
-                        return event.getText().size() <= RawInputEvent::kMaxTextBytes;
-                    // 실수 · 글 칸이 없는 종류다. 정수 칸(키 · 버튼 · 패드 · 손가락 번호)은 장치가 범위를 본다. 새 종류는 여기서 컴파일이 멈춘다(`default` 없음).
-                    case RawInputEventKind::None:
-                    case RawInputEventKind::KeyDown:
-                    case RawInputEventKind::KeyUp:
-                    case RawInputEventKind::MouseMove:
-                    case RawInputEventKind::MouseButtonDown:
-                    case RawInputEventKind::MouseButtonUp:
-                    case RawInputEventKind::MouseDoubleClick:
-                    case RawInputEventKind::GamepadButtonDown:
-                    case RawInputEventKind::GamepadButtonUp:
-                    case RawInputEventKind::GamepadConnectionChanged:
-                    case RawInputEventKind::FocusGained:
-                    case RawInputEventKind::FocusLost:
-                    case RawInputEventKind::PointerEntered:
-                    case RawInputEventKind::PointerLeft:
-                    case RawInputEventKind::TouchDown:
-                    case RawInputEventKind::TouchMove:
-                    case RawInputEventKind::TouchUp:
-                        return true;
+#define SW_RAW_INPUT_EVENT_PLAYABLE( id, checkedPayload ) \
+    case RawInputEventKind::id:                           \
+        return isPlayable##checkedPayload( event );
+                    SW_RAW_INPUT_EVENT_KIND_LIST( SW_RAW_INPUT_EVENT_PLAYABLE )
+#undef SW_RAW_INPUT_EVENT_PLAYABLE
                 }
                 return false; // 파일의 종류 바이트가 열거 밖이다
             }

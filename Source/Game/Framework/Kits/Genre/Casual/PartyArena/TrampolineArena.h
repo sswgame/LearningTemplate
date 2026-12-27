@@ -126,6 +126,17 @@ namespace sw
         Duration _botJumpLead{ Duration::fromSeconds( 0.03 ) }; ///< 면에 닿기 이만큼 전부터 점프를 누른다
     };
 
+    /** @brief 아레나가 읽는 파티 아이템의 이름입니다 — 효과(`<PartyItem effect>`) 셋과 `Heavy` 가 반드시 적는 능력치(`<Stats>`) 셋. */
+    struct TrampolineItemName
+    {
+        static constexpr utf8 kSuperBounce[]    = "SuperBounce";
+        static constexpr utf8 kHeavy[]          = "Heavy";
+        static constexpr utf8 kShield[]         = "Shield";
+        static constexpr utf8 kDuration[]       = "duration"; ///< 여기부터 셋은 `Heavy` 의 능력치
+        static constexpr utf8 kKnockbackTaken[] = "knockbackTaken";
+        static constexpr utf8 kKnockbackDealt[] = "knockbackDealt";
+    };
+
     /** @brief 한 걸음의 입력입니다. 눌림은 다음 걸음 하나에만 반영합니다. */
     struct TrampolineInput
     {
@@ -140,9 +151,9 @@ namespace sw
     enum class TrampolinePlayerState : uint8
     {
         Air = 0,
-        Contact,   ///< 면에 눌려 있다
-        Falling,   ///< 트램펄린 밖으로 떨어지는 중이다
-        Respawning ///< 탈락해서 부활을 기다린다
+        Contact,    ///< 면에 눌려 있다
+        Falling,    ///< 트램펄린 밖으로 떨어지는 중이다
+        Respawning, ///< 탈락해서 부활을 기다린다
     };
 
     /** @brief 사람 한 명입니다. */
@@ -188,7 +199,7 @@ namespace sw
         RingOut,       ///< `_player` 는 떨어진 쪽, `_other` 는 점수를 받은 쪽이다(없으면 스스로 떨어졌다)
         Respawned,
         ItemPicked, ///< `_itemID` 를 쓴다
-        Count
+        Count,
     };
 
     /** @brief 아레나에서 일어난 일을 알리는 이벤트입니다. */

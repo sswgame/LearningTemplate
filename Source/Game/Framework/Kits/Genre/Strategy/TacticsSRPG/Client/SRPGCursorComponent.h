@@ -10,6 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -18,6 +19,7 @@
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewPool.h"
+#include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGBattleHUDViewModel.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -31,6 +33,7 @@ namespace sw
      * @class SRPGCursorComponent
      * @brief `Move` 축을 한 번 기울일 때 커서를 한 칸 옮기고, 확정 액션은 커서 칸 확정(`confirmCell`), 차례 끝 액션은 아군 페이즈 끝(`endPlayerPhase`), 개발 액션은 고른 유닛 개발(`upgradeSelected`)로 디렉터에 넘깁니다.
      *        커서 밑 유닛의 위협 범위(`SRPGBattlefield::collectThreatCells`)를 위협 색으로 칠합니다.
+     *        자동 전투 · 건너뛰기 · 배속 액션은 AI 가 도는 페이즈에도 받고, 화면 액션은 HUD 의 계통도 · 뽑기 화면을 차례로 열며 뽑기 액션은 뽑기 화면에서만 굴립니다(적지 않은 액션은 읽지 않는다).
      */
     REFLECT( Category = "TacticsSRPG", DisplayName = "SRPG Cursor", Tooltip = "Client side of a TacticsSRPG battle: moves the cell cursor from input, sends commands to the SRPG Game Mode on the same object and draws the field" )
     class SW_KIT_CLIENT_API SRPGCursorComponent : public GameModeViewComponent
@@ -52,6 +55,8 @@ namespace sw
         int32 getCursorY() const { return _cursor._y; }
         FUNCTION( Watch = "SRPG.ThreatCells", Tooltip = "Cells the unit under the cursor can strike (0 when the cursor is on no living unit)" )
         int32 getThreatCells() const { return static_cast<int32>( _listThreat.size() ); }
+        FUNCTION( Watch = "SRPG.Screen", Tooltip = "HUD screen open over the field (0 none, 1 develop tree, 2 draw)" )
+        int32 getScreen() const { return static_cast<int32>( _screen ); }
 
     protected:
         /** @brief 세운 모습을 지웁니다. */
@@ -77,6 +82,20 @@ namespace sw
         hashed_string _developAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Shove Action", Tooltip = "InputMap action that makes the selected unit shove the unit under the cursor (required)" )
         hashed_string _shoveAction{};
+        PROPERTY( Category = "Input", DisplayName = "Auto Action", Tooltip = "InputMap action that toggles the auto battle (empty = the scene has no auto battle input)" )
+        hashed_string _autoAction{};
+        PROPERTY( Category = "Input", DisplayName = "Skip Action", Tooltip = "InputMap action that runs the rest of the AI phase at once (empty = none)" )
+        hashed_string _skipAction{};
+        PROPERTY( Category = "Input", DisplayName = "Pause Action", Tooltip = "InputMap action that pauses the AI step pacing; the three speed actions are read only when all are written" )
+        hashed_string _pauseAction{};
+        PROPERTY( Category = "Input", DisplayName = "Faster Action", Tooltip = "InputMap action that speeds the AI step pacing up one step" )
+        hashed_string _fasterAction{};
+        PROPERTY( Category = "Input", DisplayName = "Slower Action", Tooltip = "InputMap action that slows the AI step pacing down one step" )
+        hashed_string _slowerAction{};
+        PROPERTY( Category = "Input", DisplayName = "Screen Action", Tooltip = "InputMap action that steps the HUD screen: none, develop tree, draw (empty = the scene has no HUD screens)" )
+        hashed_string _screenAction{};
+        PROPERTY( Category = "Input", DisplayName = "Draw Action", Tooltip = "InputMap action that rolls one draw with campaign funds while the draw screen is open (empty = none)" )
+        hashed_string _drawAction{};
         PROPERTY( Category = "View", DisplayName = "Cube Prefab", Required, Tooltip = "1 m cube stretched into the cells and the cursor" )
         AssetRef<PrefabAsset> _cubePrefab;
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to a unit" )
@@ -122,6 +141,10 @@ namespace sw
         optional<int32> _threatUnit; ///<`_listThreat` 를 모은 유닛
         PROPERTY( Transient )
         uint32 _threatRevision{ 0 }; ///< `_listThreat` 를 모은 때의 `SRPGBattlefield::getRevision`
+        PROPERTY( Transient, ReadOnly, Watch = "SRPG.DevelopBranches", Tooltip = "Develop branches the develop tree screen lists for the shown unit" )
+        int32                              _developBranchCount{ 0 };
+        unique_ptr<SRPGBattleHUDViewModel> _hudViewModel;                        ///< HUD 가 보는 값. HUD 가 없는 씬은 보일 곳 없이 값만 든다
+        SRPGBattleHUDScreen                _screen{ SRPGBattleHUDScreen::None }; ///< 열린 HUD 화면(화면 액션이 넘긴다)
         PROPERTY( Transient )
         AxisStepEdge _cursorEdgeX; ///< 놓아야 다음 칸을 옮긴다
         PROPERTY( Transient )

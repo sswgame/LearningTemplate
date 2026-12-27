@@ -44,6 +44,29 @@ namespace sw
 
         /** @brief 매니페스트 파일 이름입니다(RHI 폴더 안에 놓입니다). */
         static const utf8* getManifestFileName();
+        /**
+         * @brief DLC @p dlcStem(`PackChunkManifest::makeDomainStem` 의 납작한 이름)이 본편 도메인의 RHI 폴더에 더하는 매니페스트의 파일 이름입니다(`reflection.<줄기>.manifest`).
+         * @details 본편 셰이더의 변형을 DLC 만 쓰면 그 바이너리와 리플렉션은 DLC 팩이 싣는다(`PackCooker::findShaderVariantDLCs`). 본편 팩의 매니페스트는 그 항목 없이 DLC 가 없을 때와 같고,
+         *          DLC 팩이 같은 폴더의 전체 경로로 이 파일을 싣는다. 런타임은 폴더의 매니페스트를 처음 읽을 때 붙은 팩의 이 파일들을 함께 합친다(`ShaderReflectionManifestCache::tryGet`).
+         *          언리얼이 플러그인 · DLC 마다 셰이더 라이브러리를 따로 열어 함께 조회하는 자리다(기억에 의존).
+         */
+        static string makeDLCManifestFileName( string_view dlcStem );
+        /** @brief @p fileName 이 `makeDLCManifestFileName` 이 지은 이름이면 true 입니다. 바탕 매니페스트 이름은 아니다. */
+        static bool isDLCManifestFileName( string_view fileName );
+
+        /** @brief `filterManifest` 가 키 목록을 쓰는 방식입니다. */
+        enum class KeyFilter : uint8
+        {
+            Keep, ///< 목록의 항목만 남긴다(DLC 팩이 싣는 몫)
+            Drop, ///< 목록의 항목만 뺀다(본편 팩이 싣는 몫)
+        };
+        /**
+         * @brief 매니페스트 바이트 @p bytes 에서 키가 @p listKey 에 든 항목만 남기거나 뺀 매니페스트 바이트를 @p outBytes 에 씁니다(팩 쿠커 전용).
+         * @details 쓰는 규칙은 `save` 와 같다 — 고른 항목 집합이 같으면 원본이 무엇을 더 들었든 같은 바이트다. 남은 항목이 없어도 빈 매니페스트를 쓴다.
+         * @param label 경고에 적을 이름(파일 경로)
+         * @return @p bytes 의 형식이나 내용이 맞지 않으면 false 입니다.
+         */
+        [[nodiscard]] static bool filterManifest( const vector<uint8>& bytes, const vector<string>& listKey, KeyFilter filter, string_view label, vector<uint8>& outBytes );
 
         /**
          * @brief 매니페스트를 파일로 쿠킹합니다(쿠커 전용).

@@ -52,6 +52,7 @@ namespace
         using ValueType                                  = FakeValue;
         static constexpr const utf8*      kAssetKindName = "TestAssetCacheBuilt";
         static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
+        static constexpr MemoryTag        kMemoryTag     = MemoryTag::Mesh;
     };
 
     /** @brief 파일 대신 경로 길이로 값을 짓는 파일 표의 정책입니다. */
@@ -61,6 +62,7 @@ namespace
         using ValueType                                  = FakeValue;
         static constexpr const utf8*      kAssetKindName = "TestAssetCacheFile";
         static constexpr AssetCacheSource kSource        = AssetCacheSource::File;
+        static constexpr MemoryTag        kMemoryTag     = MemoryTag::Material;
     };
 
     static_assert( AssetCache<FakeBuiltPolicy>::kReloadable == false, "a built cache has no file to reload" );
@@ -140,6 +142,35 @@ SW_TEST_CASE( AssetCacheTest, FileCacheReloadsHeldValueInPlace )
 }
 
 /**
+ * @brief [AssetCacheTest] 짓거나 읽은 값과 표의 칸은 처음 놓친 호출자의 태그가 아니라 정책의 `kMemoryTag` 로 잡힌다(코드로 짓는 표 · 파일 표 모두)
+ * @details 변이: 캐시가 태그 구간을 열지 않으면 값이 부른 쪽(Game) 줄에 잡혀 두 단언이 모두 진다.
+ */
+SW_TEST_CASE( AssetCacheTest, ValuesUseThePolicyTagNotTheCallerTag )
+{
+    AssetCache<FakeBuiltPolicy> builtCache;
+    AssetCache<FakeFilePolicy>  fileCache;
+
+    const ScopedMemoryTag callerScope{ MemoryTag::Game };
+    const int64           gameBytes  = Memory::getThreadLiveBytes( MemoryTag::Game );
+    const int64           builtBytes = Memory::getThreadLiveBytes( FakeBuiltPolicy::kMemoryTag );
+    const int64           fileBytes  = Memory::getThreadLiveBytes( FakeFilePolicy::kMemoryTag );
+
+    const shared_ptr<FakeValue> pBuilt = builtCache.acquire( 3, []( int32 key )
+    { return sw::make_shared<FakeValue>( FakeValue{ key } ); } );
+    const shared_ptr<FakeValue> pRead  = fileCache.acquire( AssetID{ string_view( "tagged.fake" ) } );
+    SW_REQUIRE_NOT_NULL( pBuilt );
+    SW_REQUIRE_NOT_NULL( pRead );
+
+    if constexpr ( kMemoryTagScopesEnabled )
+    {
+        SW_EXPECT_TRUE( Memory::getThreadLiveBytes( FakeBuiltPolicy::kMemoryTag ) - builtBytes >= static_cast<int64>( sizeof( FakeValue ) ) );
+        SW_EXPECT_TRUE( Memory::getThreadLiveBytes( FakeFilePolicy::kMemoryTag ) - fileBytes >= static_cast<int64>( sizeof( FakeValue ) ) );
+        // 부른 쪽 줄에는 남은 것이 없다(키 문자열 같은 임시 버퍼는 구간 안에서 놓였다).
+        SW_EXPECT_EQUAL( gameBytes, Memory::getThreadLiveBytes( MemoryTag::Game ) );
+    }
+}
+
+/**
  * @brief [AssetCacheTest] 적중 한 번의 비용(ns)입니다. `AssetCache::acquire` 적중과, 같은 표의 `WeakInternTable::findLive` 를 바로 부른 기준을 함께 로그로 남긴다.
  * @details 재는 법: Release `App --test --test-run-disabled --test-filter=AssetCacheTest.*` 5 번, 줄마다 중앙값. 판정: 캐시 적중이 기준보다 5 % 넘게 느리면
  *          그 차이를 내는 정책 칸(계측 · 분기)을 템플릿 밖으로 뺀다(NEXT 0.3 Engine 줄의 캐시 기준). 시간 문턱은 두지 않는다(부하와 무관한 판정은 로그 비교로 한다).
@@ -150,7 +181,7 @@ SW_TEST_CASE( AssetCacheTest, HitCost, ._tags = "bench", ._disabledReason = "ben
     static constexpr uint32 kIterations = 2'000'000;
 
     AssetCache<FakeBuiltPolicy>       cache;
-    WeakInternTable<int32, FakeValue> baseline;
+    WeakInternTable<int32, FakeValue> baseline{ FakeBuiltPolicy::kMemoryTag };
     vector<shared_ptr<FakeValue>>     listHeld;
     listHeld.reserve( static_cast<size_t>( kKeyCount ) * 2 );
     for ( int32 key = 0; key < kKeyCount; ++key )

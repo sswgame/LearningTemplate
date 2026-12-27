@@ -210,5 +210,75 @@
 				</Override>
 			</PrefabOverrides>
 		</node>
+		<!-- 아래 세 무대는 서로와 위 장치에서 10 m 넘게 떨어져 있다(x 40 · 50 · 60). 프리팹 인스턴스라 그 프리팹이 실제로 도는지도 함께 본다. -->
+		<!-- 무너지는 발판 — Stepper 가 올라서면 0.5 초 뒤 몸이 꺼지고 3 초 뒤 돌아온다. 윗면은 y 0.6 이다. -->
+		<node id="15" name="Crumble" prefab="guid:9ac2874f1266e5b1dea454f088237fd5">
+			<PrefabOverrides>
+				<Override key="#63e709ac676dd304">
+					<RigidBodyComponent _localPosition="40,0.3,0" />
+				</Override>
+			</PrefabOverrides>
+		</node>
+		<!-- 미는 블록 — Pusher(플레이어 0, 눈높이가 블록 중심)가 뒤(-Z)에서 Push 를 끝까지 누르면 +Z 로 한 칸 간다. 한 칸 더 앞은 PushWall 이 막는다. -->
+		<node id="16" name="PushBlock" prefab="guid:82c43d3474d23113b861339712e06a16">
+			<PrefabOverrides>
+				<Override key="#63e709ac676dd304">
+					<RigidBodyComponent _localPosition="50,0.5,0" />
+				</Override>
+			</PrefabOverrides>
+		</node>
+		<node id="17" name="PushWall">
+			<GameObject _schemaVersion="0" _name="PushWall" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="50,0.5,2.2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="1" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="18" name="Pusher">
+			<GameObject _schemaVersion="0" _name="Pusher" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="50,0,-1" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="Player0" _bLockMouse="false">
+						<_listButton>
+							<item>Interact</item>
+						</_listButton>
+						<_listAnalog />
+					</PawnComponent>
+					<InteractorComponent _localID="16055325405208558630" _space="Space3D" _eyeOffset="0,0.5,0" _facing2D="1,0,0" _interactButton="Interact" _bUseLineOfSight="false" _keepDistanceScale="1.25" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 부서지는 엄폐물(단계 문턱 20 · 50) — 꺼 둔 시한 폭탄 둘(2 m 거리, 피해 60 × (1 - 2/4) = 30)을 시나리오가 하나씩 켠다: 30 → 1 단계, 60 → 부서짐. 폭탄은 스스로 터져 다른 피해원이 필요 없다. -->
+		<node id="19" name="Cover" prefab="guid:96dff9c03d7b6ce03cad36c74e73192c">
+			<PrefabOverrides>
+				<Override key="#63e709ac676dd304">
+					<RigidBodyComponent _localPosition="60,0.5,0" />
+				</Override>
+			</PrefabOverrides>
+		</node>
+		<node id="20" name="FuseA">
+			<GameObject _schemaVersion="0" _name="FuseA" _bActive="false">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="60,0.5,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<ExplosiveBarrelComponent _localID="2817874053379422564" _health="30" _radius="4" _damage="60" _fuseTime="0.1" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="21" name="FuseB">
+			<GameObject _schemaVersion="0" _name="FuseB" _bActive="false">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="60,0.5,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<ExplosiveBarrelComponent _localID="2817874053379422564" _health="30" _radius="4" _damage="60" _fuseTime="0.1" />
+				</_listComponent>
+			</GameObject>
+		</node>
 	</gameObjects>
 </Scene>

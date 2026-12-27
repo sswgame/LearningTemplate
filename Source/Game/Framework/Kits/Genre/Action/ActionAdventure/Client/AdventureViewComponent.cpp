@@ -337,6 +337,17 @@ namespace sw
                     (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( plate._end, kPlateHeight ), size, 0.0f, _plateColor );
             }
         }
+        // 던전의 장치는 쓸 자리를 상자로 보인다(풀린 뒤에도 그 자리에 있다).
+        if ( const AdventureDungeonCatalog* const pDungeonCatalog = director.findDungeonCatalog() )
+        {
+            for ( const AdventureDungeonDef& dungeon : pDungeonCatalog->getAll() )
+            {
+                for ( const AdventureDevicePlacement& device : dungeon._listDevice )
+                {
+                    (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( device._position, kPropHeight ), float3{ kPropSize }, 0.0f, _plateColor );
+                }
+            }
+        }
         for ( int32 villagerIndex = 0; villagerIndex < director.getVillagerCount(); ++villagerIndex )
         {
             (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( director.computeVillagerPosition( villagerIndex ), kNPCHeight ), float3{ kNPCSize }, 0.0f, _npcColor );

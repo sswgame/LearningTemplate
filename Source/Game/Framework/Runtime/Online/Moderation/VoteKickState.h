@@ -22,7 +22,7 @@ namespace sw
         Cheating,
         Idle,
         Other,
-        Count
+        Count,
     };
 
     /** @brief 투표 추방의 한 표입니다. 한 사람은 표 하나를 가지며 다시 던지면 옮깁니다. */

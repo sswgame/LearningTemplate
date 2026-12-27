@@ -25,6 +25,7 @@
 #include "Engine/System/Config/PackConfig.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/Pack/AssetCookRoot.h"
+#include "Engine/Data/Content/Pack/PackPatchManifest.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
@@ -494,6 +495,78 @@ SW_TEST_CASE( PackReachabilityTest, DLCDoesNotChangeTheBaseGame )
     {
         SW_EXPECT_LOG( "PackReachability.BaseGameUsesDLC" );
         SW_EXPECT_FALSE( validate( R"(<Scene><Entity mesh="common/models/shared.mesh" material="dlc/winter/data/crops.xml"/></Scene>)", pDLCShared, reach, base ) );
+    }
+}
+
+/**
+ * @brief [PackReachabilityTest] DLC 의 파일은 같은 상대 경로의 게임 규칙을 따른다 — 아무도 가리키지 않는 DLC 의 맵이 게임 맵 규칙으로 담기고 그 참조도 따라가며, 본편만의 고르기에는 들지 않는다
+ * @details 음성 대조: 규칙 패턴을 DLC 의 원래 id(`dlc/winter/maps/…`)에 맞추면 맵이 뿌리가 되지 않아 첫 포함 단언이 진다.
+ */
+SW_TEST_CASE( PackReachabilityTest, DLCFilesFollowTheGameRulesOfTheSameRelativePath )
+{
+    SW_EXPECT_EQUAL( string( "game/maps/ice/cave.scene.xml" ), PackDependencyGraph::makeRuleMatchID( "dlc/winter/maps/ice/cave.scene.xml" ) );
+    SW_EXPECT_EQUAL( string( "game/maps/hub/a.scene.xml" ), PackDependencyGraph::makeRuleMatchID( "game/maps/hub/a.scene.xml" ) );
+    SW_EXPECT_EQUAL( string( "dev/dlc/winter/maps/a.scene.xml" ), PackDependencyGraph::makeRuleMatchID( "dev/dlc/winter/maps/a.scene.xml" ) ); // 개발 전용 팩은 파는 팩이 아니다
+
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
+    PackDependencyFiles files;
+    Util::MemorySource  source;
+    Util::addGame( files, source, "" );
+    files._listDomain = { "common", "game/x", "dlc/winter" };
+    Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
+    Util::addText( files, source, "dlc/winter/winter.pack.xml", R"(<ContentPack dlcAppID="10"><Data kind="crops" owner="winter" asset="000000000000000000000000000000c1"/></ContentPack>)" );
+    Util::addText( files, source, "dlc/winter/data/crops.xml", "<Crops/>" );
+    source._mapGUID.try_emplace( "000000000000000000000000000000c1", "dlc/winter/data/crops.xml" );
+    Util::addText( files, source, "dlc/winter/maps/ice/cave.scene.xml", R"(<Scene><Entity mesh="dlc/winter/models/icicle.mesh"/></Scene>)" );
+    Util::addBinary( files, "dlc/winter/models/icicle.mesh" );
+    Util::addBinary( files, "dlc/winter/models/unused.mesh" );
+    PackCookRules       rules    = Util::makeRules();
+    PackAlwaysCookRule& gameMaps = rules._listAlwaysCook.emplace_back();
+    gameMaps._name               = "GameMaps";
+    gameMaps._listPattern.push_back( "game/maps/**" );
+    const DataCatalogReferenceRules catalogKeys;
+    PackDependencyGraph             graph( params, catalogKeys, rules, files, source );
+    PackDependencySet               reach;
+    PackDependencySet               base;
+    SW_REQUIRE_TRUE( PackDependencySet::collect( graph, {}, reach ) );
+    SW_REQUIRE_TRUE( PackDependencySet::validateBaseGame( graph, reach, base ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( reach._uniqueIncluded, string( "dlc/winter/maps/ice/cave.scene.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( reach._uniqueIncluded, string( "dlc/winter/models/icicle.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( reach._uniqueIncluded, string( "dlc/winter/models/unused.mesh" ) ) ); // 규칙에 맞지 않고 아무도 가리키지 않는다
+    SW_EXPECT_FALSE( ContainerUtil::contains( base._uniqueIncluded, string( "dlc/winter/maps/ice/cave.scene.xml" ) ) );
+}
+
+/**
+ * @brief [PackReachabilityTest] DLC 가 쓰는 본편 에셋이 출시한 본편 빌드의 내용 목록에 없으면 오류다 — 지금 소스의 본편이 싣더라도 그 본편을 받지 않은 플레이어에게는 없다. DLC 가 쓰지 않는 새 본편 에셋은 상관없다
+ * @details 목록의 경로는 대소문자를 접어 견준다. 음성 대조: 목록과 견주지 않으면 둘째 단언이, DLC 가 쓰는 것만 가리지 않고 본편 전부를 견주면 첫 단언이 진다(`extra.mesh` 는 목록에 없다).
+ */
+SW_TEST_CASE( PackReachabilityTest, DLCUsesOnlyReleasedBaseAssets )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
+    PackDependencyFiles files;
+    Util::MemorySource  source;
+    Util::addGame( files, source, "" );
+    files._listDomain = { "common", "game/x", "dlc/winter" };
+    Util::addText( files, source, "game/x/maps/a.scene.xml", R"(<Scene><Entity mesh="common/models/shared.mesh"/><Entity mesh="common/models/extra.mesh"/></Scene>)" );
+    Util::addText( files, source, "dlc/winter/winter.pack.xml", R"(<ContentPack dlcAppID="10"><Data kind="crops" owner="winter" asset="000000000000000000000000000000c1"/></ContentPack>)" );
+    Util::addText( files, source, "dlc/winter/data/crops.xml", R"(<Crops><Part mesh="common/models/shared.mesh"/></Crops>)" );
+    source._mapGUID.try_emplace( "000000000000000000000000000000c1", "dlc/winter/data/crops.xml" );
+    Util::addBinary( files, "common/models/shared.mesh" );
+    Util::addBinary( files, "common/models/extra.mesh" ); // 출시 뒤에 본편이 더했고 DLC 는 쓰지 않는다
+    const PackCookRules             rules = Util::makeRules();
+    const DataCatalogReferenceRules catalogKeys;
+    PackDependencyGraph             graph( params, catalogKeys, rules, files, source );
+    PackDependencySet               reach;
+    SW_REQUIRE_TRUE( PackDependencySet::collect( graph, {}, reach ) );
+
+    const vector<PackContentEntry> listReleased = { PackContentEntry{ "Common/Models/Shared.mesh", 1 } };
+    SW_EXPECT_TRUE( PackDependencySet::validateReleasedBaseGame( graph, reach, "dlc/winter", listReleased ) );
+    {
+        SW_EXPECT_LOG( "PackReachability.DLCUsesUnreleasedBaseAsset" );
+        const vector<PackContentEntry> listOlderRelease = { PackContentEntry{ "common/models/extra.mesh", 1 } };
+        SW_EXPECT_FALSE( PackDependencySet::validateReleasedBaseGame( graph, reach, "dlc/winter", listOlderRelease ) );
     }
 }
 

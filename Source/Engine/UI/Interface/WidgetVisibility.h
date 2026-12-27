@@ -14,11 +14,11 @@ namespace sw
     ENUM()
     enum class WidgetVisibility : uint8
     {
-        Visible,             ///< 보이고 클릭을 받습니다.
-        Collapsed,           ///< 보이지 않고 공간도 차지하지 않습니다(레이아웃 크기 0).
-        Hidden,              ///< 보이지 않지만 공간은 차지합니다.
-        HitTestInvisible,    ///< 보이지만 자기와 자식 모두 클릭을 받지 않습니다(HUD 장식).
-        SelfHitTestInvisible ///< 보이고 자기만 클릭을 받지 않으며 자식은 받습니다(겹친 패널).
+        Visible,              ///< 보이고 클릭을 받습니다.
+        Collapsed,            ///< 보이지 않고 공간도 차지하지 않습니다(레이아웃 크기 0).
+        Hidden,               ///< 보이지 않지만 공간은 차지합니다.
+        HitTestInvisible,     ///< 보이지만 자기와 자식 모두 클릭을 받지 않습니다(HUD 장식).
+        SelfHitTestInvisible, ///< 보이고 자기만 클릭을 받지 않으며 자식은 받습니다(겹친 패널).
     };
 
     /**

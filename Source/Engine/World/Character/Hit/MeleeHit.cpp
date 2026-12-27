@@ -74,9 +74,9 @@ namespace sw
         // 서버의 장부가 켜져 있으면 스윕을 적어 둔다 — 클라이언트의 맞음 주장을 나중에 이 기록으로 확인한다(`MeleeSweepHistory`). 맞지 않은 스윕도 적는다.
         if ( authority == MeleeHitAuthority::Authority )
         {
-            MeleeSweepHistory* pLedger = MeleeSweepHistory::find( *pManager );
-            if ( pLedger != nullptr )
-                pLedger->record( attacker.getObjectID(), params, listPrevious, listCurrent );
+            MeleeSweepHistory* pHistory = MeleeSweepHistory::find( *pManager );
+            if ( pHistory != nullptr )
+                pHistory->record( attacker.getObjectID(), params, listPrevious, listCurrent );
         }
         forEachBladeSegment( listPrevious, listCurrent, [&]( const float3& from, const float3& to )
         { sweepMeleeSegment( attacker, from, to, params, inoutListHitTarget, inoutScratch ); } );

@@ -213,7 +213,7 @@ namespace
         sw::ConquestCatalog           _catalog{};
         sw::ConquestCatalog           _otherCatalog{};
         sw::optional<sw::ConquestSimulation> _world{};
-        sw::ConsumerToken             _lease{};
+        sw::ConsumerToken             _consumerToken{};
         sw::vector<sw::ConquestEvent> _listEvent{};
 
         ConquestRulesTest()
@@ -221,7 +221,7 @@ namespace
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kConquestXML, "ConquestTest" ) );
             _world = sw::ConquestSimulation::make( _catalog );
             SW_REQUIRE_TRUE( _world.has_value() );
-            SW_REQUIRE_TRUE( _world->makeEventPoller().claim( _lease ) );
+            SW_REQUIRE_TRUE( _world->makeEventPoller().claim( _consumerToken ) );
         }
 
         /** @brief 다른 데이터로 새 판을 엽니다(케이스마다 한 번). */
@@ -230,7 +230,7 @@ namespace
             SW_REQUIRE_TRUE( _otherCatalog.loadFromDetachedText( pXML, "ConquestTest" ) );
             _world = sw::ConquestSimulation::make( _otherCatalog );
             SW_REQUIRE_TRUE( _world.has_value() );
-            SW_REQUIRE_TRUE( _world->makeEventPoller().claim( _lease ) );
+            SW_REQUIRE_TRUE( _world->makeEventPoller().claim( _consumerToken ) );
         }
 
         void run( int32 stepCount )
@@ -243,14 +243,14 @@ namespace
 
         int32 countEvents( sw::ConquestEvent::Kind kind )
         {
-            _world->makeEventPoller().takeAll( _lease, _listEvent );
+            _world->makeEventPoller().takeAll( _consumerToken, _listEvent );
             return sw::VectorUtil::countBy<&sw::ConquestEvent::_kind>( _listEvent, kind );
         }
 
         /** @brief 지금까지의 이벤트에서 @p kind 가 처음 나온 값입니다. 없으면 비어 있습니다. */
         sw::optional<int32> findFirstValue( sw::ConquestEvent::Kind kind )
         {
-            _world->makeEventPoller().takeAll( _lease, _listEvent );
+            _world->makeEventPoller().takeAll( _consumerToken, _listEvent );
             const sw::ConquestEvent* pEvent = sw::VectorUtil::findBy<&sw::ConquestEvent::_kind>( _listEvent, kind );
             return pEvent != nullptr ? sw::optional<int32>{ pEvent->_value } : sw::nullopt;
         }
@@ -258,7 +258,7 @@ namespace
         /** @brief 지금까지의 이벤트에서 @p kind 가 처음 나온 병사 번호입니다. 없으면 비어 있습니다. */
         sw::optional<uint32> findFirstUnitID( sw::ConquestEvent::Kind kind )
         {
-            _world->makeEventPoller().takeAll( _lease, _listEvent );
+            _world->makeEventPoller().takeAll( _consumerToken, _listEvent );
             const sw::ConquestEvent* pEvent = sw::VectorUtil::findBy<&sw::ConquestEvent::_kind>( _listEvent, kind );
             return pEvent != nullptr ? pEvent->_unitID : sw::nullopt;
         }

@@ -60,25 +60,18 @@
     static_assert( sw::ReflectBuiltinLayoutCheck::matchesPackedTraits<T, std::is_same_v<Elem, int32>, SW_BUILTIN_PP_COUNT( __VA_ARGS__ )>(),                 \
                    "ReflectBuiltins.xxx Layout: PackedValueTraits component count or kIntegerComponents disagrees with the layout" );
 
-// Layout 칸마다 — 구조체 `BuiltinLayoutCheck_<정규 이름>` 안에서 펼친다(`T` 가 그 타입이다).
-#define SW_BUILTIN_LAYOUT_CHECK_none
-#define SW_BUILTIN_LAYOUT_CHECK_num                                                                                                               \
+// Layout 칸 철자마다 — 구조체 `BuiltinLayoutCheck_<정규 이름>` 안에서 그 줄의 Members 칸(`()` · `(_x,_y)`)을 인자로 펼친다(`T` 가 그 타입이다).
+// 모양을 더하면(`SW_REFLECT_BUILTIN_LAYOUT_LIST`) 그 철자의 검사를 여기에 적는다 — 없으면 표가 컴파일되지 않는다.
+#define SW_BUILTIN_LAYOUT_CHECK_none( ... )
+#define SW_BUILTIN_LAYOUT_CHECK_num( ... )                                                                                                        \
     static_assert( std::is_arithmetic_v<T> && std::is_same_v<T, bool> == false, "ReflectBuiltins.xxx Layout: num must be an arithmetic scalar" ); \
     static_assert( getReflectBuiltinKind<T>() == ReflectBuiltinKind::Number, "ReflectBuiltins.xxx Layout: num must be the Number class (UI binding · readNumber)" );
-#define SW_BUILTIN_LAYOUT_CHECK_f32( ... ) SW_BUILTIN_MEMBERS_CHECK( float32, __VA_ARGS__ )
-#define SW_BUILTIN_LAYOUT_CHECK_i32( ... ) SW_BUILTIN_MEMBERS_CHECK( int32, __VA_ARGS__ )
-#define SW_BUILTIN_LAYOUT_CHECK_angle      static_assert( std::is_same_v<T, Radians> && sizeof( T ) == sizeof( float32 ), "ReflectBuiltins.xxx Layout: angle is Radians (one float32)" );
-#define SW_BUILTIN_LAYOUT_CHECK_ticks                                                                                                                    \
+#define SW_BUILTIN_LAYOUT_CHECK_f32( ... )   SW_BUILTIN_MEMBERS_CHECK( float32, __VA_ARGS__ )
+#define SW_BUILTIN_LAYOUT_CHECK_i32( ... )   SW_BUILTIN_MEMBERS_CHECK( int32, __VA_ARGS__ )
+#define SW_BUILTIN_LAYOUT_CHECK_angle( ... ) static_assert( std::is_same_v<T, Radians> && sizeof( T ) == sizeof( float32 ), "ReflectBuiltins.xxx Layout: angle is Radians (one float32)" );
+#define SW_BUILTIN_LAYOUT_CHECK_ticks( ... )                                                                                                             \
     static_assert( kIsTimePoint<T> && std::is_same_v<typename T::TickCount, int64> && sizeof( T ) == sizeof( int64 ) && std::is_trivially_copyable_v<T>, \
                    "ReflectBuiltins.xxx Layout: ticks is a TimePoint (one int64 tick count)" );
-
-// Layout 칸마다 성분 수 — `ReflectBuiltinInfo::getBuiltinComponentCount`.
-#define SW_BUILTIN_LAYOUT_COUNT_none       0
-#define SW_BUILTIN_LAYOUT_COUNT_num        1
-#define SW_BUILTIN_LAYOUT_COUNT_f32( ... ) SW_BUILTIN_PP_COUNT( __VA_ARGS__ )
-#define SW_BUILTIN_LAYOUT_COUNT_i32( ... ) SW_BUILTIN_PP_COUNT( __VA_ARGS__ )
-#define SW_BUILTIN_LAYOUT_COUNT_angle      1
-#define SW_BUILTIN_LAYOUT_COUNT_ticks      0
 
 namespace sw
 {
@@ -103,15 +96,15 @@ namespace sw
             return layout == ReflectBuiltinLayout::Number || layout == ReflectBuiltinLayout::Float32 || layout == ReflectBuiltinLayout::Angle;
         }
 
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, ... )                                                                                     \
-    struct BuiltinLayoutCheck_##Canon                                                                                                                                    \
-    {                                                                                                                                                                    \
-        using T = CppType;                                                                                                                                               \
-        SW_BUILTIN_LAYOUT_CHECK_##Layout static_assert( ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::Interp ) == false || \
-                                                            isInterpLayout( ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon )._layout ),                    \
-                                                        "ReflectBuiltins.xxx: Interp needs a num, f32 or angle layout" );                                                \
-        static_assert( ReflectBuiltinTraitTable::isStateCarried( ReflectBuiltinIndex::k##Canon ),                                                                        \
-                       "ReflectBuiltins.xxx: a State row needs a num, f32, i32 or angle layout or a hand handler (ReflectBuiltinTraitTable::hasStateHandHandler)" );     \
+#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Members, ... )                                                                                    \
+    struct BuiltinLayoutCheck_##Canon                                                                                                                                            \
+    {                                                                                                                                                                            \
+        using T = CppType;                                                                                                                                                       \
+        SW_BUILTIN_LAYOUT_CHECK_##Layout Members static_assert( ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::Interp ) == false || \
+                                                                    isInterpLayout( ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon )._layout ),                    \
+                                                                "ReflectBuiltins.xxx: Interp needs a num, f32 or angle layout" );                                                \
+        static_assert( ReflectBuiltinTraitTable::isStateCarried( ReflectBuiltinIndex::k##Canon ),                                                                                \
+                       "ReflectBuiltins.xxx: a State row needs a num, f32, i32 or angle layout or a hand handler (ReflectBuiltinTraitTable::hasStateHandHandler)" );             \
     };
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
@@ -687,11 +680,11 @@ namespace sw
             };
 
             static constexpr BuiltinRow kArrBuiltinRow[] = {
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, ... )             \
+#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... )                                           \
     { &ReflectSourceValue::readBuiltin<CppType>, &ReflectSourceValue::convertToBuiltin<CppType>, \
       &formatBuiltin<CppType>, &readNumberAs<CppType>,                                           \
       &readIntegerAs<CppType>, &writeNumberAs<CppType>, &writeNumberClampedAs<CppType>,          \
-      getReflectBuiltinKind<CppType>(), static_cast<uint8>( SW_BUILTIN_LAYOUT_COUNT_##Layout ), static_cast<uint8>( std::is_integral_v<CppType> ? SW_TRUE : SW_FALSE ) },
+      getReflectBuiltinKind<CppType>(), ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).getComponentCount( sizeof( CppType ) ), static_cast<uint8>( std::is_integral_v<CppType> ? SW_TRUE : SW_FALSE ) },
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
             };
@@ -870,12 +863,6 @@ namespace sw
 } // namespace sw
 
 // 통합 빌드(unity)에서 다음 TU 로 새지 않게 Layout 칸 도우미를 거둔다.
-#undef SW_BUILTIN_LAYOUT_COUNT_none
-#undef SW_BUILTIN_LAYOUT_COUNT_num
-#undef SW_BUILTIN_LAYOUT_COUNT_f32
-#undef SW_BUILTIN_LAYOUT_COUNT_i32
-#undef SW_BUILTIN_LAYOUT_COUNT_angle
-#undef SW_BUILTIN_LAYOUT_COUNT_ticks
 #undef SW_BUILTIN_LAYOUT_CHECK_none
 #undef SW_BUILTIN_LAYOUT_CHECK_num
 #undef SW_BUILTIN_LAYOUT_CHECK_f32

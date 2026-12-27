@@ -24,7 +24,7 @@ NOISE = re.compile(rf'{CPP_COMMENT_PATTERN}|{CPP_LITERAL_PATTERN}|^\s*#\s*includ
 USED_NAME = re.compile(r"(?<![\w$])([A-Z]\w+)|(?<![\w$])([a-z]\w*)\s*\(")
 KEYWORDS = frozenset({"if", "for", "while", "switch", "return", "sizeof", "catch", "static_assert", "decltype", "alignof"})
 DLL_API_RULES = "cmake/Modules/Build/TargetCompileRules.cmake"
-DLL_API_MACRO_LIST = re.compile(r"set\(list_macro ([^)]*)\)")
+DLL_API_MACRO_LIST = re.compile(r"set\(macros_\w+ ([^)]*)\)")
 
 
 def _read_dll_api_macros() -> frozenset[str]:

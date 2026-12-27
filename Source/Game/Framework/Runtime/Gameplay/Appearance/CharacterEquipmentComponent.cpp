@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -192,12 +193,20 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> text;
         for ( int32 socket = 0; socket < static_cast<int32>( pDef->_listSocket.size() ); ++socket )
         {
-            const hashed_string item = pWorn->getSocketed( socket );
+            const hashed_string item = pWorn->getSocketed( socket )._itemID;
             if ( socket > 0 )
                 text.append( ',' );
             text.append( item.empty() ? "-" : item.c_str() );
         }
         return string( text.c_str() );
+    }
+
+    optional<int32> CharacterEquipmentComponent::findWornTagCount( string_view tag ) const
+    {
+        const optional<TagID> tagID = TagRegistry::find( tag );
+        if ( tagID.has_value() == false || _equipment.has_value() == false )
+            return nullopt; // 태그 표에 없는 이름을 0 으로 답하면 철자 실수가 통과한다(`AbilitySystemComponent::findOwnsTag`)
+        return Equipment::countWornTag( _equipment->getSlots(), _equipment->getCatalog(), *tagID );
     }
 
     string CharacterEquipmentComponent::describeLastEnhance() const

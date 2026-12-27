@@ -11,7 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-#include "Unit/Engine/Rendering/Graphics/Shader/Compile/FakeShaderBytecodeScope.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Compile/ScopedFakeShaderBytecode.h"
 #include "Unit/Engine/Rendering/Renderer/Frame/FrameRendererTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Pipeline/RenderPipelineTestUtil.h"
 
@@ -49,7 +49,7 @@ SW_TEST_CASE( FrameDisplayEncodeTest, StaleTargetsAreInactiveAfterBackBufferTurn
 
 namespace
 {
-    /** @brief HDR10 을 받는 모니터의 가짜 장치를 PSO 앞단까지 묶습니다(셰이더는 `test::FakeShaderBytecodeScope` 의 SPIR-V 머리). */
+    /** @brief HDR10 을 받는 모니터의 가짜 장치를 PSO 앞단까지 묶습니다(셰이더는 `test::ScopedFakeShaderBytecode` 의 SPIR-V 머리). */
     void bindHDRCapableDevice( test::FakeRHIDevice& device )
     {
         device._displayOutputSupport = static_cast<uint8>( makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) | makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) );
@@ -82,7 +82,7 @@ SW_TEST_CASE( FrameDisplayEncodeTest, EncodePSOTargetsTheHDR10BackBufferFromStar
     RenderFrameSettings settings{};
     FramePSOManager     psoManager{ pDevice, pipeline, gpuScene, settings };
     {
-        const test::FakeShaderBytecodeScope shaders;
+        const test::ScopedFakeShaderBytecode shaders;
         psoManager.createPassPSOs();
     }
 
@@ -110,7 +110,7 @@ SW_TEST_CASE( FrameDisplayEncodeTest, UndrawnSDRFramePicksPSOOfTheCurrentBackBuf
     FramePSOManager     psoManager{ pDevice, pipeline, gpuScene, settings };
     FrameDisplayEncode  encode{ pDevice, psoManager };
     {
-        const test::FakeShaderBytecodeScope shaders;
+        const test::ScopedFakeShaderBytecode shaders;
         psoManager.createPassPSOs();
     }
     encode.prepare( 64, 64, DisplayOutputDesc{} );
@@ -142,7 +142,7 @@ SW_TEST_CASE( FrameDisplayEncodeTest, ScreenOutputOfUndrawnSDRFrameHasPSOOfTheCu
     request._path  = "test/minimalpipeline.xml";
     request._asset = pPipeline;
 
-    const test::FakeShaderBytecodeScope shaders; // 렌더러보다 먼저 선다 — 렌더러가 먼저 내려가며 PSO 를 놓는다
+    const test::ScopedFakeShaderBytecode shaders; // 렌더러보다 먼저 선다 — 렌더러가 먼저 내려가며 PSO 를 놓는다
     FrameRenderer                       renderer;
     SW_REQUIRE_TRUE( renderer.initialize( &device, nullptr, RenderFrameSettings{}, request, OcclusionCullingSettings{} ) );
     SW_REQUIRE_TRUE( FrameRendererTestAccess::getDisplayEncode( renderer ).isActive() );

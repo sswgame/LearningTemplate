@@ -48,7 +48,7 @@ namespace sw
         Pierce,
         Bounce,
         BlastRadius,
-        HeadshotMultiplier
+        HeadshotMultiplier,
     };
 
     /** @brief 수정자가 값을 바꾸는 방법입니다. */
@@ -56,7 +56,7 @@ namespace sw
     enum class ShotModifierOp : uint8
     {
         Add = 0,
-        Multiply
+        Multiply,
     };
 
     /**

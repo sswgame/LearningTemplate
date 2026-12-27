@@ -118,9 +118,9 @@ namespace sw
         using SlotTable = SlotHandleTable<Slot, SlotTableSync::External, void, StreamConnectionHandle>;
 
         /** @brief 소켓 번호의 연결 핸들입니다. 없으면 무효 핸들입니다. */
-        [[nodiscard]] StreamConnectionHandle findHandleLocked( int32 socket ) const;
+        [[nodiscard]] StreamConnectionHandle findHandleLocked( int32 socket ) const SW_REQUIRES_LOCK( _mutex );
         /** @brief 칸을 비웁니다. 닫힘을 알릴 까닭을 돌려줍니다. 소켓 지우기는 부르는 쪽이 잠금을 놓은 뒤 한다. */
-        StreamCloseReason releaseSlotLocked( StreamConnectionHandle handle, bool bWasClean );
+        StreamCloseReason releaseSlotLocked( StreamConnectionHandle handle, bool bWasClean ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         IStreamHandler*      _pHandler;

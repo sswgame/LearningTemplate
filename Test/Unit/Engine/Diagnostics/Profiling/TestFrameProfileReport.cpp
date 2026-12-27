@@ -37,7 +37,10 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     report._elapsedMicro           = 10000000;
     report._microPerFrame          = 16666;
     report._listWorstFrameMicro    = { 40000, 30000, 20000, 17000, 16900 };
-    report._over16ms               = 4;
+    FrameProfileHitchCount hitch;
+    hitch._thresholdMicro = 16667;
+    hitch._frameCount     = 4;
+    report._listHitchCount.push_back( hitch );
     report._allocationTracked      = 1;
     report._allocationsPerFrameX10 = 125;
     FrameProfileScopeSummary scope;
@@ -85,6 +88,9 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     SW_EXPECT_EQUAL( int64( 600 ), read._frames );
     SW_REQUIRE_EQUAL( size_t( 5 ), read._listWorstFrameMicro.size() );
     SW_EXPECT_EQUAL( int64( 40000 ), read._listWorstFrameMicro[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), read._listHitchCount.size() );
+    SW_EXPECT_EQUAL( int64( 16667 ), read._listHitchCount[0]._thresholdMicro );
+    SW_EXPECT_EQUAL( int64( 4 ), read._listHitchCount[0]._frameCount );
     SW_EXPECT_EQUAL( int64( 125 ), read._allocationsPerFrameX10 );
     SW_REQUIRE_EQUAL( size_t( 1 ), read._listScope.size() );
     SW_EXPECT_EQUAL( string( "GT.Frame" ), read._listScope[0]._name );

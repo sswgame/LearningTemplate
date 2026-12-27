@@ -8,7 +8,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
@@ -30,7 +29,6 @@ namespace sw::test
         static constexpr uint16 kPort = 7600;
 
         LoopbackStreamNetwork        _network{ 5u };
-        SystemMonotonicClock         _clock{};
         MetricRegistry               _metricRegistry{}; ///< 조립의 지표(키트가 센다). 조립보다 오래 산다
         unique_ptr<IStreamTransport> _serverTransport{ _network.createTransport() };
         OnlineServerRuntime          _runtime{};

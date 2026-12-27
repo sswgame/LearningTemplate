@@ -30,7 +30,7 @@ namespace sw
         FastAttack = 0,
         StrongAttack,
         Dodge,
-        Roll
+        Roll,
     };
 
     /** @brief 동작과 표식의 결과입니다. */
@@ -40,7 +40,7 @@ namespace sw
         Ok = 0,
         UnknownSign,
         NotEnoughStamina,
-        AlternateLocked ///< 대체 시전 스킬을 배우지 않았다
+        AlternateLocked, ///< 대체 시전 스킬을 배우지 않았다
     };
 
     /** @brief 표식 한 번의 결과입니다. */

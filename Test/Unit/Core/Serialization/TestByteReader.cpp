@@ -334,8 +334,8 @@ SW_TEST_CASE( ByteStreamTest, FinishReportsStickyFailureAndTrailingBytes )
     }
     {
         ByteReader reader{ bytes.data(), bytes.size() };
-        (void)reader.readUint32();
-        (void)reader.readUint8();
+        (void)reader.readUint32(); // 읽는 자리만 옮긴다 — 볼 것은 아래 markFailed 다
+        (void)reader.readUint8(); // 위와 같다
         reader.markFailed(); // 값이 형식에 맞지 않을 때 부르는 쪽이 세운다 — 같은 깃발이다
         SW_EXPECT_FALSE( reader.finish().has_value() );
         SW_EXPECT_TRUE( reader.hasFailed() );

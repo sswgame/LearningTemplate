@@ -386,7 +386,7 @@ namespace sw
         if ( _autoPlay.isStale( manager, pPawn, isAutoPlayOn() ) == false )
             return;
         // 조종자와 그 행동 트리는 프리팹 데이터다. 오브젝트 이름(`VoxelAutoPlay`)은 시나리오가 본다. 한 번에 하나라 열쇠 하나다.
-        (void)_autoPlay.sync( manager, *pPawn, isAutoPlayOn(), [this, &manager]()
+        (void)_autoPlay.sync( manager, *pPawn, isAutoPlayOn(), [this, &manager]
         { return spawnPrefab( manager, _autoPlayPrefab.path(), SpawnedChildKey::make( 0, 0 ), "VoxelAutoPlay" ); } );
     }
 

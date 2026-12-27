@@ -105,7 +105,7 @@ namespace sw
     bool PlatformSocketUtil::initialize()
     {
 #if defined( SW_PLATFORM_WINDOWS )
-        static const bool kbInitialized = []()
+        static const bool kbInitialized = []
         {
             WSADATA data{};
             return WSAStartup( MAKEWORD( 2, 2 ), &data ) == 0;
@@ -379,7 +379,7 @@ namespace sw
 #if defined( SW_PLATFORM_WINDOWS )
         u_long     nonBlocking = 1;
         const bool bOk         = ioctlsocket( native, static_cast<int32>( FIONBIO ), &nonBlocking ) == 0; // 물려주지 않기는 만들 때 정했다(`openNonInherited`)
-        const auto isPending   = []()
+        const auto isPending   = []
         { return WSAGetLastError() == WSAEWOULDBLOCK; };
 #elif defined( SW_PLATFORM_POSIX )
         const int32 flags     = fcntl( native, F_GETFL, 0 );

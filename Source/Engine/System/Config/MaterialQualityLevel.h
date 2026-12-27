@@ -19,6 +19,6 @@ namespace sw
         Medium = 1,
         High   = 2,
         Epic   = 3,
-        Count
+        Count,
     };
 } // namespace sw

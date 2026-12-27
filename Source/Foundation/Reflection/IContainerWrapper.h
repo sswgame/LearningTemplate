@@ -89,7 +89,7 @@ namespace sw
         virtual bool isOptional() const = 0;
 
         /** @brief @p index 번째 원소를 지웁니다. 범위 밖이거나 지울 수 없는 컨테이너(고정 배열)이면 false 입니다. */
-        virtual bool eraseAt( void* pContainer, size_t index ) const = 0;
+        virtual bool removeAt( void* pContainer, size_t index ) const = 0;
 
         /**
          * @brief @p index 번째 원소를 @p fill 로 고칩니다. 범위 밖이거나 @p fill 이 false 를 반환하면 false 를 반환하고 컨테이너는 그대로입니다.
@@ -138,7 +138,7 @@ namespace sw
         /** @brief 항목마다 callback 을 부르며 값을 고쳐 쓸 수 있게 넘깁니다(인스펙터의 맵 값 편집). 콜백 안에서 항목을 추가하거나 지우면 안 됩니다. */
         virtual void forEachMutable( void* pContainer, const MapForEachMutableDelegate& callback ) const = 0;
         /** @brief 순회 순서로 @p ordinal 번째 항목을 지웁니다. 범위 밖이면 false 입니다. */
-        virtual bool eraseAt( void* pContainer, size_t ordinal ) const = 0;
+        virtual bool removeAt( void* pContainer, size_t ordinal ) const = 0;
         /** @brief 키-값을 삽입합니다. */
         virtual void insertKeyValue( void* pContainer, const void* pKey, const void* pValue ) const = 0;
         /** @brief 키 집합이 타입으로 정해진 맵(`EnumArray` — 열거자마다 한 칸)이면 true 입니다. 인스펙터가 항목 추가 · 지우기를 그리지 않습니다. */
@@ -250,7 +250,7 @@ namespace sw
         void addDefaultElement( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->emplace_back( typename TContainer::value_type{} ); }
 
         /** @brief @p index 번째 원소를 지웁니다. */
-        bool eraseAt( void* pContainer, size_t index ) const override
+        bool removeAt( void* pContainer, size_t index ) const override
         {
             TContainer* pContainerTyped = static_cast<TContainer*>( pContainer );
             if ( pContainerTyped->size() <= index )
@@ -300,7 +300,7 @@ namespace sw
         }
 
         /** @brief 가장 오래된 원소(0 번)만 뺄 수 있습니다. */
-        bool eraseAt( void* pContainer, size_t index ) const override
+        bool removeAt( void* pContainer, size_t index ) const override
         {
             TContainer& ring = *static_cast<TContainer*>( pContainer );
             if ( index != 0 || ring.empty() )
@@ -341,7 +341,7 @@ namespace sw
         static constexpr bool kInPlaceElementWrite = false;
 
         /** @brief @p index 번째 원소를 지웁니다(순회 순서의 번호). */
-        bool eraseAt( void* pContainer, size_t index ) const override
+        bool removeAt( void* pContainer, size_t index ) const override
         {
             TContainer* pContainerTyped = static_cast<TContainer*>( pContainer );
             if ( pContainerTyped->size() <= index )
@@ -467,7 +467,7 @@ namespace sw
         }
 
         /** @brief 고정 배열은 원소를 지울 수 없습니다. */
-        bool eraseAt( void*, size_t ) const override { return false; }
+        bool removeAt( void*, size_t ) const override { return false; }
     };
 
     /**
@@ -493,7 +493,7 @@ namespace sw
                 value.emplace();
         }
 
-        bool eraseAt( void* pContainer, size_t index ) const override
+        bool removeAt( void* pContainer, size_t index ) const override
         {
             TOptional& value = *static_cast<TOptional*>( pContainer );
             if ( index != 0 || value.has_value() == false )
@@ -543,7 +543,7 @@ namespace sw
         }
 
         /** @brief 순회 순서로 @p ordinal 번째 항목을 지웁니다. */
-        bool eraseAt( void* pContainer, size_t ordinal ) const override
+        bool removeAt( void* pContainer, size_t ordinal ) const override
         {
             TContainer* pContainerTyped = static_cast<TContainer*>( pContainer );
             if ( pContainerTyped->size() <= ordinal )
@@ -599,7 +599,7 @@ namespace sw
         }
 
         /** @brief 칸은 지울 수 없습니다(열거자마다 하나로 고정). */
-        bool eraseAt( void*, size_t ) const override { return false; }
+        bool removeAt( void*, size_t ) const override { return false; }
 
         /** @brief 열거자 칸에 값을 씁니다. 표식(`Count`) 이상 · 음수 같은 범위 밖 키는 버립니다(파일의 모르는 값이 남의 메모리를 쓰지 않게). */
         void insertKeyValue( void* pContainer, const void* pKey, const void* pValue ) const override

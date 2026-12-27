@@ -137,7 +137,7 @@ namespace sw::editor
     {
         NotSource, ///< 제 원본이 아니다 — 부른 쪽이 캐시를 다시 읽는다
         Refused,   ///< 제 원본이지만 임포트하지 않는다(고른 쪽이 이유를 남겼다)
-        Source     ///< 임포트한다
+        Source,    ///< 임포트한다
     };
 
     /**

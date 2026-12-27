@@ -56,7 +56,7 @@ namespace sw
 
     const SerializeContext& MixedBuildCodec::getReadContext()
     {
-        static const SerializeContext s_context = []()
+        static const SerializeContext s_context = []
         {
             SerializeContext context = SerializeContext::deriveFromDefault( SerializePurpose::Snapshot );
             context.setSkipUnknownProperties( true );

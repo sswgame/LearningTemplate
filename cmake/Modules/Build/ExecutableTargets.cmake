@@ -76,18 +76,16 @@ function(sw_configure_app_dependencies TARGET_NAME)
 			target_link_libraries(${code_target} PRIVATE ${active_game_target})
 		endif()
 
-		# 3) 리플렉션을 담은 정적 라이브러리(Engine · GameFramework · 킷 · 게임)는 통째로 링크한다. 생성된 *.gen.cpp 의 등록기는 파일 범위
-		#    static 객체라(생성자가 전역 연결 리스트에 자신을 매단다) 밖에서 참조하는 심볼이 없고, 정적 링크에서 링커는 아무도 참조하지 않는
-		#    오브젝트 파일을 버린다 — 그 타입 · 열거형은 등록되지 않고 씬의 컴포넌트는 MissingComponent 가 된다. 목록은 모듈 레지스트리이므로
-		#    모든 모듈이 등록된 뒤인 여기서 읽는다. 플랫폼별 링커 플래그는 `sw_link_whole_archive_internal` 가 고른다.
+		# 3) 리플렉션을 담은 정적 라이브러리(Engine · GameFramework · 킷 · 게임)는 통째로 링크한다(까닭과 링커 플래그는 `sw_link_whole_archive_internal`).
+		#    목록은 모듈 레지스트리이므로 모든 모듈이 등록된 뒤인 여기서 읽는다.
 		if(TARGET GameFramework AND NOT GameFramework IN_LIST list_dynamic_module)
 			sw_log(Build FATAL_ERROR "App: sw_configure_app_dependencies ran before GameFramework registered itself — its reflection registrations would not be linked into ${TARGET_NAME}.")
 		endif()
 		set(list_reflection_static_lib Engine ${list_dynamic_module})
 		# 정적 개발 구성(웹 · Android — 배포가 아닌 SW_STATIC_MODULES)은 DevTools(자동화 실행기 — 모듈 서브시스템으로 스스로 선다 · 개발 명령 · 시나리오 단계)와
-		# ModuleManager(단위 테스트 등록) · EngineDev(수면 미리보기 · 쿠킹 변환 등록)도 정적 라이브러리라, 아무도 참조하지 않는 등록자 오브젝트를 링커가 버리지 않게 통째로 링크한다.
+		# GameHost(단위 테스트 등록) · EngineDev(수면 미리보기 · 쿠킹 변환 등록)도 정적 라이브러리라, 아무도 참조하지 않는 등록자 오브젝트를 링커가 버리지 않게 통째로 링크한다.
 		if(NOT SW_SHIPPING_BUILD)
-			list(APPEND list_reflection_static_lib DevTools ModuleManager EngineDev)
+			list(APPEND list_reflection_static_lib DevTools GameHost EngineDev)
 		endif()
 		list(REMOVE_DUPLICATES list_reflection_static_lib)
 		sw_link_whole_archive_internal(${code_target} ${list_reflection_static_lib})

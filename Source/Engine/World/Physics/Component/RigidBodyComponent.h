@@ -130,6 +130,8 @@ namespace sw
         void onPrePhysicsStep( const FixedStepContext& context );
         /** @brief 키네마틱 바디의 이동 출발 자세를 키에서 되돌린 바디 자세로 맞춥니다(트랜스폼에서 다시 지은 바디는 이미 옮긴 목표에서 출발해 첫 스텝이 기록과 갈렸다). */
         void onSimulationStateRestored( ScenePhysicsSubsystem& physics ) override;
+        /** @brief 보간하는 두 스텝 자세를 리플레이 키에 싣고 되읽습니다(`RigidBodyMotion::serializeStepState`). */
+        void serializeStepState( StateIO& io ) override { _motion.serializeStepState( io ); }
         void onPhysicsFrameEnd( const FixedStepContext& context ) { _motion.endFrame( context ); }
         void releasePhysics( ScenePhysicsSubsystem& physics ) override { _motion.releaseBody( physics ); }
         /** @brief 정적이고 트리거가 아니면 지금 자리의 바디 서술자 하나를 냅니다(바디를 만들 때와 같은 서술자). */

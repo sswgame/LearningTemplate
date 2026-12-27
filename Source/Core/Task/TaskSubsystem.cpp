@@ -1090,8 +1090,8 @@ namespace sw
         // 대기자 칸(스테이지마다 하나)에 적지 않고 브로드캐스트로 잔다. 진단 간격마다 깨어야 하고, 같은 스테이지를 둘이 기다릴 수 있다. 스테이지 완료는 늘 브로드캐스트를 보낸다.
         const JoinCounter& join   = stage._pNode->_join;
         TaskGroup* const   pStage = stage._pNode;
-        (void)waitWithProgressReport( owner, nullptr, bHelpLowQueue, [&join]()
-        { return join.getPending(); }, [this, pStage]()
+        (void)waitWithProgressReport( owner, nullptr, bHelpLowQueue, [&join]
+        { return join.getPending(); }, [this, pStage]
         { return _nodePool->describeFirstUnfinished( pStage ); } ); // 기한이 없으면 남은 수가 0 이 될 때만 돌아온다
     }
 
@@ -1171,8 +1171,8 @@ namespace sw
     bool TaskSubsystem::waitAllInternal( const string_view owner, const Deadline* pDeadline )
     {
         // 대상이 전체라 대기자 하나를 적어 둘 곳이 없다. 브로드캐스트를 기다리며 잠든다(활성 수 0 · 메인 작업 · clear 가 알린다).
-        return waitWithProgressReport( owner, pDeadline, true, [this]()
-        { return _activeTaskCount.load( std::memory_order_seq_cst ); }, [this]()
+        return waitWithProgressReport( owner, pDeadline, true, [this]
+        { return _activeTaskCount.load( std::memory_order_seq_cst ); }, [this]
         { return describeUnfinishedTask(); } );
     }
 
@@ -1203,7 +1203,7 @@ namespace sw
                 parkTime = pDeadline->getRemaining();
             // 1 ms 아래로 내리지 않는다 — `commitWait` 은 0 을 무제한으로 읽어 진단 · 기한을 지나쳐 잠든다.
             const uint32 parkMilli = static_cast<uint32>( MathUtil::max( parkTime.toWaitMilliseconds(), 1 ) );
-            parkOnBroadcast( [&pendingCount]()
+            parkOnBroadcast( [&pendingCount]
             { return pendingCount() > 0; }, parkMilli, bHelpLowQueue );
         }
         return true;
@@ -1258,7 +1258,7 @@ namespace sw
             case JoinCounter::RegistrationResult::Busy:
             {
                 // 같은 것을 두 번째로 기다린다. 드문 경우다. 브로드캐스트를 기다리며 잠들되 짧게 끊어 폴링한다(완료되면 브로드캐스트도 보낸다).
-                parkOnBroadcast( [&join]()
+                parkOnBroadcast( [&join]
                 { return join.getPending() > 0; }, kSecondWaiterPollMilli, bHelpLowQueue );
                 return;
             }

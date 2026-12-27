@@ -31,7 +31,7 @@ namespace sw
         Turret,
         Nexus,
         Monster,
-        Ward
+        Ward,
     };
 
     /** @brief 명령의 종류입니다. */
@@ -48,7 +48,7 @@ namespace sw
         Sell,
         Recall,
         SetBot, ///< `_value` 1 이면 이 챔피언을 봇이 몬다
-        Guard   ///< 가드 · 패리(`<Defense>`). 판정은 판(서버)이 한다
+        Guard,  ///< 가드 · 패리(`<Defense>`). 판정은 판(서버)이 한다
     };
 
     /** @brief 챔피언 하나가 내는 명령입니다. */
@@ -128,7 +128,7 @@ namespace sw
     {
         Draft = 0,
         Battle,
-        Ended
+        Ended,
     };
 
     /** @brief 어빌리티가 바닥에 닿는 자리입니다. 판정과 범위 표시가 같은 값을 씁니다. */

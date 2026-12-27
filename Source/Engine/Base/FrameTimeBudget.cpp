@@ -62,4 +62,26 @@ namespace sw
         _usedNanoseconds += elapsed > 0 ? elapsed : 1;
         _bRunning = SW_FALSE;
     }
+
+    WindowedTimeBudget::WindowedTimeBudget( const ClockReference clock ) noexcept
+        : _clock{ clock }
+        , _budget{}
+        , _windowStart{}
+        , _bOpened{ SW_FALSE }
+    {
+    }
+
+    FrameTimeBudget& WindowedTimeBudget::refill( const Duration window, const Duration budget ) noexcept
+    {
+        const MonotonicNanoseconds now        = _clock.now();
+        const FrameTimeBudget      fresh      = FrameTimeBudget::fromDuration( budget );
+        const bool                 bNewWindow = _bOpened == SW_FALSE || now - _windowStart >= window;
+        if ( bNewWindow || fresh.isUnlimited() != _budget.isUnlimited() )
+        {
+            _windowStart = now;
+            _budget      = fresh;
+            _bOpened     = SW_TRUE;
+        }
+        return _budget;
+    }
 } // namespace sw

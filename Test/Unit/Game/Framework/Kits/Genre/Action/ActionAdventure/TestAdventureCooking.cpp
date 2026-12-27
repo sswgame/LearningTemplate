@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureCooking.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -52,7 +54,7 @@ namespace
     const sw::hashed_string kPie{ "pie" };
     const sw::hashed_string kFusion{ "fusion" };
 
-    constexpr float32 kCookTolerance = 1.0e-3f;
+    constexpr float32 kCookTolerance = sw::MathUtil::kCoarseEpsilon;
 
     /** @brief 카탈로그 셋과 인벤토리를 묶어 둔 냄비입니다. */
     struct CookingBench

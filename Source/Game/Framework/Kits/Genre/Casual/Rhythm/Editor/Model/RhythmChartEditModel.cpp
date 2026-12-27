@@ -17,7 +17,7 @@ namespace sw::editor
             static constexpr const utf8* kEndBeatAttribute = "endBeat";
 
             /** @brief 두 박을 같은 자리로 보는 차이입니다 — 셋잇단(1/3 박)처럼 float 로 딱 떨어지지 않는 맞춤 걸음의 오차보다 크고 가장 잔 걸음(1/8 박)보다 훨씬 작다. */
-            static constexpr float32 kBeatTolerance = 1.0e-3f;
+            static constexpr float32 kBeatTolerance = MathUtil::kCoarseEpsilon;
 
             /** @brief 노트 @p note 가 박 @p beat 를 차지하면 true 입니다(롱노트는 끝 박까지 — 로더가 끝 박에서 시작하는 노트를 겹친다고 본다). */
             static bool isCovering( const RhythmNoteRow& note, float32 beat ) { return note._beat - kBeatTolerance <= beat && beat <= note._endBeat + kBeatTolerance; }

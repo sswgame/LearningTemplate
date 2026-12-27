@@ -25,7 +25,7 @@ namespace sw
         enum class SkirmishSpawnSide : uint8
         {
             Own,
-            Enemy
+            Enemy,
         };
 
         struct SkirmishGameModeComponentDevCommandsInternal

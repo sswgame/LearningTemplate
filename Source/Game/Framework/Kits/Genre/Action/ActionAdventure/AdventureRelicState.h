@@ -40,7 +40,7 @@ namespace sw
         Mask,       ///< 가면을 바꿔 쓴다
         Ascend,     ///< 천장을 뚫고 오른다(다시 쓰면 내려온다)
         ShieldSurf, ///< 방패를 타고 미끄러진다
-        Mirror      ///< 세계의 겹을 넘는다 — 빛 세계에서는 틈 곁에서 어둠으로, 어둠에서는 그 자리의 빛 세계로(`AdventureShadowWorld`)
+        Mirror,     ///< 세계의 겹을 넘는다 — 빛 세계에서는 틈 곁에서 어둠으로, 어둠에서는 그 자리의 빛 세계로(`AdventureShadowWorld`)
     };
 
     /** @brief 놓인 물체의 재질입니다. */
@@ -51,7 +51,7 @@ namespace sw
         Rock,      ///< 길을 막고 폭탄에 부서진다
         Wood,      ///< 붙이고 합치는 재료
         Ice,       ///< 얼음 기둥 — 길을 막고 폭탄에 부서진다
-        Ceiling    ///< 아래에서 뚫고 오르는 천장. 움직이지 않는다
+        Ceiling,   ///< 아래에서 뚫고 오르는 천장. 움직이지 않는다
     };
 
     /** @brief 악기 곡입니다. 연주할 때마다 다음 곡으로 넘어간다. */
@@ -61,7 +61,7 @@ namespace sw
         Dusk = 0,
         Sunrise,
         Storm, ///< 폭풍을 부르거나 걷는다
-        Homeward
+        Homeward,
     };
 
     /** @brief 가면입니다. */
@@ -70,7 +70,7 @@ namespace sw
     {
         None = 0,
         Swift, ///< 빨라진다
-        Stone  ///< 발판을 누를 만큼 무겁고 피해가 준다
+        Stone, ///< 발판을 누를 만큼 무겁고 피해가 준다
     };
 
     /** @brief 능력 한 번의 결과입니다. */
@@ -99,7 +99,7 @@ namespace sw
         Descended,
         Surfing,
         ShieldWorn,
-        MirrorRequested ///< 겹을 넘을지는 디렉터가 `AdventureShadowWorld::shift` 로 정한다
+        MirrorRequested, ///< 겹을 넘을지는 디렉터가 `AdventureShadowWorld::shift` 로 정한다
     };
 
     /** @brief `<Prop id at kind/>` 한 줄입니다. */
@@ -123,7 +123,7 @@ namespace sw
         Weight = 0, ///< 물체 · 돌 가면으로 누른다
         Burn,       ///< 그 자리의 풀밭 칸을 태운다
         Charge,     ///< 그 자리의 풀밭 칸에 전기가 닿는다(벼락이 친 금속에서 금속 · 물을 따라 온다)
-        Race        ///< 여기서 떠나 `time` 안에 `end` 에 닿는다
+        Race,       ///< 여기서 떠나 `time` 안에 `end` 에 닿는다
     };
 
     /** @brief `<Plate id at radius flag gold high kind end time/>` 한 줄 — 작은 퍼즐과 보상입니다. */

@@ -38,7 +38,7 @@ namespace sw
     {
         TogglePause = 0,
         Faster,
-        Slower
+        Slower,
     };
 
     /**

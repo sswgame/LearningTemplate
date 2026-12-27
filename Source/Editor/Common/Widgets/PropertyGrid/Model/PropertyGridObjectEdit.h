@@ -44,7 +44,7 @@ namespace sw::editor
                 }
                 case EditorSceneEditRoute::Record:
                 {
-                    transaction.modify( pObject, undoLabel, [&edit]()
+                    transaction.modify( pObject, undoLabel, [&edit]
                     {
                         edit();
                         return true;

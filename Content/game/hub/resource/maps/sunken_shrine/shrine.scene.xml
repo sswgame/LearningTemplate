@@ -1,0 +1,244 @@
+<Scene formatVersion="0" name="SunkenShrine">
+	<!-- 가라앉은 사원 — 앞뜰 → 유물고(개흙게 · 상자의 물결 소리굽쇠) → 수문실(수문 바퀴 · 물막이) → 지성소(수렁 우상). 지역 · 몬스터와 패턴 · 던전은 definitions/sunken_shrine 의 표다.
+	     우상을 쓰러뜨리면 이기고 두 번 쓰러지면 진다(Shrine 의 MatchGoalGameModeComponent). 시나리오 automation/sunken_shrine/sunken_shrine_slice 가 두 판을 본다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<!-- 화면 카메라 — 디렉터가 답하는 초점(플레이어)을 비스듬히 위에서 따라간다. -->
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
+					                 _bActive="true"
+					                 _localPosition="0,14,-10"
+					                 _localRotation="0.9505468,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachOwnerID="0"
+					                 _attachComponent="None"
+					                 _fovY="40.107045"
+					                 _nearZ="0.1"
+					                 _farZ="120"
+					                 _orthoHeight="10"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="false" />
+					<FollowCameraComponent _localID="15357652970512560881" _componentName="FollowCameraComponent"
+					                      _bActive="true"
+					                      _gameMode="10"
+					                      _offset="0,14,-10"
+					                      _minFarPlane="120" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 물 밑으로 비쳐 드는 빛 — 차고 낮다. -->
+		<node id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
+					                           _bActive="true"
+					                           _localPosition="0,0,0"
+					                           _localRotation="0.62,-1.9,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachOwnerID="0"
+					                           _attachComponent="None"
+					                           _color="0.75,0.9,1,1"
+					                           _intensity="1.2"
+					                           _ambient="0.4"
+					                           _shadowExtent="30"
+					                           _shadowDistance="60"
+					                           _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 지역마다 땅 한 장 — 경계는 shrine.regions.xml 과 같다(앞뜰 x -8..8, 유물고 8..22, 수문실 22..34, 지성소 34..48, z -6..6). -->
+		<node id="3" name="Ground_Forecourt">
+			<GameObject _schemaVersion="0" _name="Ground_Forecourt" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0,0"
+					               _localRotation="0,0,0"
+					               _localScale="16,1,12"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="Plane"
+					               _materialPath="guid:a5ed140aefe24f4ca184fe1ab95392fe"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="Ground_Reliquary">
+			<GameObject _schemaVersion="0" _name="Ground_Reliquary" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="15,0,0"
+					               _localRotation="0,0,0"
+					               _localScale="14,1,12"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="Plane"
+					               _materialPath="guid:a5ed140aefe24f4ca184fe1ab95392fe"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="5" name="Ground_Sluice">
+			<GameObject _schemaVersion="0" _name="Ground_Sluice" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="28,0,0"
+					               _localRotation="0,0,0"
+					               _localScale="12,1,12"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="Plane"
+					               _materialPath="guid:a2fd0abd1a6a41b2b8eeeb5257a5da08"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="6" name="Ground_Sanctum">
+			<GameObject _schemaVersion="0" _name="Ground_Sanctum" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="41,0,0"
+					               _localRotation="0,0,0"
+					               _localScale="14,1,12"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="Plane"
+					               _materialPath="guid:a2fd0abd1a6a41b2b8eeeb5257a5da08"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 플레이어 상태 — 조종자 오브젝트가 지갑 · 퀘스트 일지 · 가방을 쥔다(디렉터의 _playerState). -->
+		<node id="11" name="PlayerController">
+			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
+				<_listComponent>
+					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" />
+					<WalletComponent _localID="5369660221649138481" _componentName="WalletComponent" _bActive="true" _currency="Gold" />
+					<QuestLogComponent _localID="8809746743272749268" _componentName="QuestLogComponent" _bActive="true" />
+					<InventoryComponent _localID="3917264580126347715" _componentName="InventoryComponent" _bActive="true" _openSlotCount="8" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 디렉터 — 월드 상태(깃발)를 맨 앞에 두고 지역 디렉터 → 지역 전투 → 목표(승 · 패) → 입력 · 그리기(클라이언트) 순서로 붙인다. 새 판은 앞뜰의 일어설 자리(0, 0)에서 시작한다.
+		     지역 전투는 두 키트를 섞는 허브의 컴포넌트(VelmoraEncounter…)를 그대로 쓰고, 입력도 그 레이어(Velmora.*)다. -->
+		<node id="10" name="Shrine">
+			<GameObject _schemaVersion="0" _name="Shrine" _bActive="true">
+				<_listComponent>
+					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" />
+					<!-- 풀밭(화학 격자)은 앞뜰 남서쪽의 갈대밭 4 x 2 칸이다. 쓰러질 때마다 _fallFlag 가 하나 오른다. -->
+					<AdventureGameModeComponent _localID="1556202676166432652" _componentName="AdventureGameModeComponent"
+					                            _bActive="true"
+					                            _playerState="11"
+					                            _startRegion="forecourt"
+					                            _moveSpeed="6"
+					                            _useRadius="1.5"
+					                            _guardEffect="Sturdy"
+					                            _fallFlag="sunkenshrine.falls"
+					                            _areaDataPath="guid:3594a259f3874108801daea95b623f25"
+					                            _worldMapPath="guid:1dd6d4ac7e7740e68d6252b0c9aa6a36"
+					                            _dungeonPath="guid:ae6e9ab3ca194ff2a0f450c79bbfb6f9"
+					                            _grassMin="-6,-5"
+					                            _grassMax="-2,-3"
+					                            _villagerSchedulePath="guid:a72367175b084fbcb589a4e9dee3d4c2"
+					                            _elementTablePath="guid:ac01140596a95e56bae3086435957f8a"
+					                            _coinSound="AdventureCoin"
+					                            _questSound="AdventureQuest">
+						<_arrEventSound>
+							<entry key="Damaged">AdventureHurt</entry>
+							<entry key="ShieldBroken"></entry>
+							<entry key="Healed">AdventureHeal</entry>
+							<entry key="Downed"></entry>
+							<entry key="ReviveStarted"></entry>
+							<entry key="ReviveInterrupted"></entry>
+							<entry key="Revived">AdventureHeal</entry>
+							<entry key="Died">AdventureDied</entry>
+							<entry key="PoiseBroken"></entry>
+							<entry key="PoiseRecovered"></entry>
+						</_arrEventSound>
+						<_vitalsSettings _maxHeartCount="10" _startHeartCount="3" />
+					</AdventureGameModeComponent>
+					<VelmoraEncounterGameModeComponent _localID="4127093356280147511" _componentName="VelmoraEncounterGameModeComponent"
+					                                   _bActive="true"
+					                                   _playerState="11"
+					                                   _weaponItem="sword_iron"
+					                                   _bossDelayDuration="1">
+						<_roomSettings _dashCooldown="0.85" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.28" _playerAttackDamage="34" _playerRadius="0.28" _attackReach="0.85" _attackRadius="0.45" />
+						<_weaponWearRules _wearPerHit="1" _wearPerThrow="2" _breakMultiplier="1.5" _brokenDamageRatio="0.5" _warningRatio="0.25" />
+						<_targetingRules _deadZone="0.3" _backflipDuration="0.5" _sideHopDuration="0.4" _evadeInvulnerable="0.45" />
+					</VelmoraEncounterGameModeComponent>
+					<!-- 우상을 쓰러뜨려 지성소가 깨지면 이기고(허브 지갑에 30), 두 번 쓰러지면 진다. 판 상태와 그것을 여는 디렉터 뒤에 붙인다. -->
+					<MatchGoalGameModeComponent _localID="4169608954724604251" _componentName="MatchGoalGameModeComponent"
+					                            _bActive="true"
+					                            _playerState="11"
+					                            _resultHold="1.5"
+					                            _winReward="30"
+					                            _winWhen="flag(sunkenshrine.cleared.sanctum)"
+					                            _loseWhen="flag(sunkenshrine.falls) &gt;= 2" />
+					<AdventureViewComponent _localID="2290617745103849062" _componentName="AdventureViewComponent"
+					                        _bActive="true"
+					                        _moveAction="Move"
+					                        _useAction="Velmora.Use"
+					                        _cookAction="Velmora.Cook"
+					                        _torchAction="Velmora.Torch"
+					                        _powerNextAction="Velmora.PowerNext"
+					                        _powerUseAction="Velmora.PowerUse"
+					                        _stowAction="Velmora.Stow"
+					                        _sprintAction="Velmora.Sprint"
+					                        _orbRewardAction="Velmora.OrbReward"
+					                        _propColor="0.5,0.6,0.65,1"
+					                        _plateColor="0.85,0.75,0.3,1"
+					                        _npcColor="0.6,0.85,0.8,1"
+					                        _cubePrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
+					                        _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7"
+					                        _borderColor="0.55,0.75,0.8,1"
+					                        _litBeaconColor="1,0.62,0.18,1"
+					                        _unlitBeaconColor="0.35,0.35,0.4,1"
+					                        _campColor="0.95,0.5,0.15,1"
+					                        _playerColor="0.95,0.85,0.4,1"
+					                        _grassColor="0.2,0.5,0.45,1"
+					                        _burnColor="1,0.35,0.05,1"
+					                        _shadowColor="0.17,0.1,0.3,1"
+					                        _layerWallColor="0.75,0.8,1,1"
+					                        _portalColor="0.45,0.75,1,1" />
+					<VelmoraEncounterViewComponent _localID="5883340216079361947" _componentName="VelmoraEncounterViewComponent"
+					                               _bActive="true"
+					                               _attackAction="Velmora.Attack"
+					                               _dashAction="Velmora.Dash"
+					                               _targetAction="Velmora.Target"
+					                               _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 룸 이벤트(문 잠김 · 방 비움 · 쓰러짐)를 HUD 에 잇는다. -->
+		<node id="12" name="RoomHUD">
+			<GameObject _schemaVersion="0" _name="RoomHUD" _bActive="true">
+				<_listComponent>
+					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:40d0aa0b4253d754d4447f50f6980bba" />
+					<ActionCombatRoomHUDComponent _localID="5120394671823349907" _componentName="ActionCombatRoomHUDComponent" _bActive="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

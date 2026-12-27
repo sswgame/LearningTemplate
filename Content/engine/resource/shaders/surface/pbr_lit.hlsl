@@ -51,6 +51,11 @@ SW_MATERIAL_BEGIN
 }
 SW_MATERIAL_END
 
+// 시차 걸음 수 상한(kParallaxStepCap)을 머티리얼 품질로 고른다. 품질 define 은 MATERIAL_QUALITY_SWITCH 를 적은 머티리얼에만 온다 — 빠뜨리면 모든 단계가 조용히 High 갈래라 쿠킹에서 멈춘다.
+#if defined( MATERIAL_DOMAIN_SURFACE ) && !defined( MATERIAL_QUALITY_SWITCH )
+    #error "pbr_lit.hlsl reads MATERIAL_QUALITY: list MATERIAL_QUALITY_SWITCH in the material's _alwaysDefines"
+#endif
+
 #define SW_MATERIAL_DEFAULT_LIGHTING
 #define SW_MATERIAL_OCCLUSION
 #if defined( MATERIAL_SURFACE_MODEL_EMISSIVE )

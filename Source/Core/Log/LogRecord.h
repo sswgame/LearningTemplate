@@ -77,14 +77,14 @@ namespace sw
         Warning = SW_LOG_VERBOSITY_WARNING, /**< 경고. 잠재적인 문제가 있다 */
         Info    = SW_LOG_VERBOSITY_INFO,    /**< 일반 정보(초기화, 종료 등) */
         Trace   = SW_LOG_VERBOSITY_TRACE,   /**< 자세한 디버그 추적 정보 */
-        Count                               /**< 로그 수준의 개수 */
+        Count,                              /**< 로그 수준의 개수 */
     };
 
     /** @brief 로그 줄에 붙는 호스트 시계의 종류입니다(`Logger::setClockNumber`). */
     enum class LogClock : uint8
     {
         Tick = 0, ///< 고정 틱(전용 서버) — `[tick=N]`
-        Frame     ///< 가변 프레임(리슨 호스트 App) — `[frame=N]`
+        Frame,    ///< 가변 프레임(리슨 호스트 App) — `[frame=N]`
     };
 
     /**

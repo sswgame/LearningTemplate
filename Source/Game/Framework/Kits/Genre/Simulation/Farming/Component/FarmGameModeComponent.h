@@ -53,7 +53,7 @@ namespace sw
         Hoe = 0,     ///< 갈기.
         WateringCan, ///< 물 주기.
         Seeds,       ///< 고른 씨앗 심기.
-        Hand         ///< 거두기.
+        Hand,        ///< 거두기.
     };
 
     /** @brief 농부 폰의 버튼입니다. 폰 스키마(씬의 `PawnComponent`)의 이름은 `FarmGameModeComponent.cpp` 의 `kArrButtonName` 이고, 입력 맵 묶음(팩 `*.gamesettings.xml` 의 `<inputMap path>`)의 액션 이름과 같습니다. */
@@ -74,7 +74,7 @@ namespace sw
         Interact, ///< 가까운 지점(채집 · 낚시 · 광산 · 장치 · 가축 · 복구 · 가판대)을 쓴다(`FarmLifeGameModeComponent`)
         Gift,     ///< 가까운 마을 사람에게 든 것을 준다.
         ItemNext, ///< 손에 든 것을 가방의 다음 것으로 바꾼다.
-        Count
+        Count,
     };
 
     /**

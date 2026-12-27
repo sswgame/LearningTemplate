@@ -32,6 +32,19 @@ namespace sw
             static constexpr int32   kMaxFouling     = 100;
 
             static float64 readClockHours( const WorldClock& clock ) { return static_cast<float64>( clock.getDay() ) * kHoursPerDay + static_cast<float64>( clock.getHour() ); }
+
+            /** @brief 종류마다 갇힌 동안에도 되는지입니다(목록 `SW_WESTERN_INTERACTION_KIND_LIST` 의 셋째 칸, 종류 번호 차례). */
+            static constexpr bool kArrAllowedInCell[] = {
+#define SW_WESTERN_INTERACTION_ALLOWED_IN_CELL( id, componentID, bAllowedInCell ) bAllowedInCell,
+                SW_WESTERN_INTERACTION_KIND_LIST( SW_WESTERN_INTERACTION_ALLOWED_IN_CELL )
+#undef SW_WESTERN_INTERACTION_ALLOWED_IN_CELL
+            };
+
+            /** @brief 갇힌 동안에도 되는 행동이면 true 입니다. 열거 밖 값은 false 입니다. */
+            static constexpr bool isAllowedInCell( WesternInteractionKind kind )
+            {
+                return static_cast<size_t>( kind ) < SW_COUNT_OF( kArrAllowedInCell ) && kArrAllowedInCell[static_cast<size_t>( kind )];
+            }
         };
     } // namespace
 
@@ -155,9 +168,8 @@ namespace sw
 
     bool WesternOutlaw::serveSentence()
     {
-        using Internal                   = WesternOutlawInternal;
-        constexpr float32 kMinutesPerDay = static_cast<float32>( constant::time::kSecondsPerDay / constant::time::kSecondsPerMinute );
-        const int32       days           = _custody.getRemainingDays( kPlayerPrisoner );
+        using Internal   = WesternOutlawInternal;
+        const int32 days = _custody.getRemainingDays( kPlayerPrisoner );
         if ( days <= 0 )
             return false;
         if ( _bClockSeen == SW_FALSE ) // 첫 `update` 전이면 여기서 시계를 잡아야 다음 `update` 가 형기를 흐른 시간으로 센다
@@ -166,7 +178,7 @@ namespace sw
             _bClockSeen     = SW_TRUE;
         }
         // 시계만 넘긴다. 사체 · 현상금 · 가게 재입고 · 흔적 · 말은 다음 `update` 가 잠과 같은 길로 흘리고, 감옥은 먹여 주므로 그 몫만 코어에서 뺀다.
-        _pClock->advanceMinutes( static_cast<float32>( days ) * kMinutesPerDay );
+        _pClock->advanceMinutes( static_cast<float32>( days ) * static_cast<float32>( constant::time::kMinutesPerDay ) );
         (void)_custody.serveDays( kPlayerPrisoner, days );
         _fedHours += static_cast<float32>( days ) * static_cast<float32>( Internal::kHoursPerDay );
         return true;
@@ -174,11 +186,8 @@ namespace sw
 
     bool WesternOutlaw::performInteraction( const WesternInteraction& deed, const vector<LawWitness>& listCandidate, WesternStore* pStore )
     {
-        const bool bJailed        = _custody.findStage( kPlayerPrisoner ) != CustodyPhase::Free;
-        const bool bLeaving       = deed._kind == WesternInteractionKind::ServeSentence || deed._kind == WesternInteractionKind::PayBail;
-        const bool bCellAction    = deed._kind == WesternInteractionKind::Escape || deed._kind == WesternInteractionKind::Eat;
-        const bool bAllowedInCell = bLeaving || bCellAction;
-        if ( bJailed && bAllowedInCell == false )
+        const bool bJailed = _custody.findStage( kPlayerPrisoner ) != CustodyPhase::Free;
+        if ( bJailed && WesternOutlawInternal::isAllowedInCell( deed._kind ) == false )
             return false;
         switch ( deed._kind )
         {
@@ -314,6 +323,21 @@ namespace sw
             const int32 shotCount = MathUtil::clamp( deed._hitCount, 1, WesternOutlawInternal::kMaxFouling );
             fouling               = MathUtil::min( WesternOutlawInternal::kMaxFouling, fouling + care._foulPerShot * shotCount );
         }
+        // 사체를 옮기는 규칙이면 잡은 자리에 남는다 — 행동 자리가 꺼내 사체 몸에 넘기고, 말에 실어야 가진 것이 된다(`loadCarcass`).
+        if ( _pCatalog->findHaul() != nullptr )
+            _droppedCarcass = carcass;
+        else
+            _listCarcass.push_back( carcass );
+        return true;
+    }
+
+    bool WesternOutlaw::loadCarcass( const WesternCarcass& carcass )
+    {
+        const WesternHaulDef* const pHaul  = _pCatalog->findHaul();
+        const bool                  bKnown = _pCatalog->findAnimal( carcass._animalID ) != nullptr;
+        const bool                  bRoom  = pHaul != nullptr && getCarcassCount() < pHaul->_capacity;
+        if ( bKnown == false || bRoom == false )
+            return false;
         _listCarcass.push_back( carcass );
         return true;
     }
@@ -499,6 +523,7 @@ namespace sw
             _custody  = CustodyState{ _pCatalog->getLawCatalog() };
             _survival = std::move( *survival );
             _sighting.reset(); // 복원 전에 본 자리는 버린다
+            _droppedCarcass.reset();
         }
         // 법 · 구금 · 생존(위에서 카탈로그로 새로 연 것에 제자리로 읽는다, 카탈로그 검사는 각 형식의 `validateRead`) · 사체 · 가죽 · 센트와 전리품 난수 · 지난 `update` 의 시계와 그 뒤의 형기 시간. 난수 · 시계를 빼면 읽은 판이 다음 손질에서 다른 전리품을 굴리고, 마지막 `update` 뒤 흐른 시계 시간을 잃는다(결정성 테스트가 잡았다)
         io.reflected( *this );

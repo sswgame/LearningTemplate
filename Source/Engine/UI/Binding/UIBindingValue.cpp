@@ -26,7 +26,6 @@ namespace sw
             /** @brief 종류 하나의 경로 필드 읽기 · 쓰기입니다(종류 이름은 `getEnumName`). @p owner 는 잎 프로퍼티를 가진 객체, @p value 는 잎 필드 주소, @p builtinIndex 는 잎의 내장 타입 자리입니다. */
             struct KindOps
             {
-                ReflectBuiltinKind kind; ///< 이 줄의 종류입니다. 줄 위치가 이 값과 같은지 static_assert 로 본다
                 UIBindingValue ( *pRead )( const PropertyInfo& leaf, ObjectAddress owner, ValueAddress value, ReflectBuiltinIndex builtinIndex );
                 bool ( *pWrite )( const PropertyInfo& leaf, MutableObjectAddress owner, MutableValueAddress value, ReflectBuiltinIndex builtinIndex, const UIBindingValue& newValue ); ///< 바뀌었으면 true 입니다.
             };
@@ -50,13 +49,13 @@ namespace sw
                 return true;
             }
 
-            static UIBindingValue readNumberKind( const PropertyInfo& leaf, ObjectAddress, const ValueAddress value, ReflectBuiltinIndex builtinIndex )
+            static UIBindingValue readNumber( const PropertyInfo& leaf, ObjectAddress, const ValueAddress value, ReflectBuiltinIndex builtinIndex )
             {
                 // Number 로 분류한 필드다 — 내장 숫자는 그 값, 시간 길이는 칸 단위로 센 수(`PropertyInfo::readNumber`)
                 float64 number = 0.0;
                 return UIBindingValue::makeNumber( leaf.readNumber( builtinIndex, value.get(), number ) ? number : 0.0, ReflectBuiltinInfo::isBuiltinInteger( builtinIndex ) );
             }
-            [[nodiscard]] static bool writeNumberKind( const PropertyInfo& leaf, MutableObjectAddress, const MutableValueAddress target, ReflectBuiltinIndex builtinIndex, const UIBindingValue& value )
+            [[nodiscard]] static bool writeNumber( const PropertyInfo& leaf, MutableObjectAddress, const MutableValueAddress target, ReflectBuiltinIndex builtinIndex, const UIBindingValue& value )
             {
                 if ( value._kind != ReflectBuiltinKind::Bool && value._kind != ReflectBuiltinKind::Number )
                     return false;
@@ -113,10 +112,10 @@ namespace sw
                 return PropertySerializer::applyPropertyText( leaf, owner, value._text, context );
             }
 
-            /** @brief 종류(`ReflectBuiltinKind`)의 수입니다. 종류는 맨 끝에 더하고 여기의 마지막 종류를 바꾼다. 값 변환(`toBool` · `toNumber` · `toText`)은 switch 라 새 종류가 빠지면 -Werror=switch 가 알린다. */
+            /** @brief 종류(`ReflectBuiltinKind`)의 수입니다. 값 변환(`toBool` · `toNumber` · `toText`)은 switch 라 새 종류가 빠지면 -Werror=switch 가 알린다. */
             static constexpr uint32 kKindCount = static_cast<uint32>( kEnumCount<ReflectBuiltinKind> );
 
-            /** @brief 종류 표입니다. 줄 순서는 `ReflectBuiltinKind` 의 값 순서와 같다. 종류를 더하면 여기에 한 줄을 더한다. */
+            /** @brief 종류 표입니다. 줄은 열거자와 같은 목록(`SW_REFLECT_BUILTIN_KIND_LIST`)에서 나온다 — 종류 `X` 의 줄은 위의 `readX` · `writeX` 이고, 없으면 컴파일이 멈춘다. */
             static const KindOps kArrKindOps[];
 
             /** @brief 종류의 줄입니다. 범위 밖 값(깨진 메모리 · 캐스트)은 'none' 줄로 떨어진다(이름 "none", 읽기 {}, 쓰기 false). */
@@ -128,15 +127,10 @@ namespace sw
         };
 
         constexpr UIBindingValueInternal::KindOps UIBindingValueInternal::kArrKindOps[] = {
-            {  ReflectBuiltinKind::None,       &UIBindingValueInternal::readNone,       &UIBindingValueInternal::writeNone},
-            {  ReflectBuiltinKind::Bool,       &UIBindingValueInternal::readBool,       &UIBindingValueInternal::writeBool},
-            {ReflectBuiltinKind::Number, &UIBindingValueInternal::readNumberKind, &UIBindingValueInternal::writeNumberKind},
-            {  ReflectBuiltinKind::Text,       &UIBindingValueInternal::readText,       &UIBindingValueInternal::writeText},
-            { ReflectBuiltinKind::Other,      &UIBindingValueInternal::readOther,      &UIBindingValueInternal::writeOther},
+#define SW_UI_BINDING_KIND_OPS( id ) { &UIBindingValueInternal::read##id, &UIBindingValueInternal::write##id },
+            SW_REFLECT_BUILTIN_KIND_LIST( SW_UI_BINDING_KIND_OPS )
+#undef SW_UI_BINDING_KIND_OPS
         };
-        static_assert( SW_COUNT_OF( UIBindingValueInternal::kArrKindOps ) == UIBindingValueInternal::kKindCount, "kind table must have one row per ReflectBuiltinKind" );
-        // 열거 순서가 바뀌어도 개수가 같으면 크기 검사만으로는 못 잡는다
-        static_assert( EnumTableUtil::isEnumKeyedTableOrdered( UIBindingValueInternal::kArrKindOps, &UIBindingValueInternal::KindOps::kind ), "kind table rows must follow the ReflectBuiltinKind value order" );
     } // namespace
 
     UIBindingValue UIBindingValue::makeBool( bool bValue )

@@ -22,7 +22,7 @@ namespace sw
                 Number,
                 String,
                 Directive, ///< `#line` 이 아닌 전처리 지시 한 줄(`#pragma`)
-                Punctuation
+                Punctuation,
             };
 
             struct Token
@@ -112,7 +112,7 @@ namespace sw
                         const size_t begin = cursor.getPosition();
                         if ( bLineStart && character == '#' )
                         {
-                            (void)cursor.readWhile( []( utf8 ch )
+                            cursor.skipWhile( []( utf8 ch )
                             { return ch != '\n'; } );
                             addDirective( cursor.sliceFrom( begin ) );
                             bAttached = SW_FALSE;
@@ -131,7 +131,7 @@ namespace sw
                     const utf8 character = cursor.peek();
                     if ( CharUtil::isIdentifierStart( character ) )
                     {
-                        (void)cursor.readWhile( []( utf8 ch )
+                        cursor.skipWhile( []( utf8 ch )
                         { return CharUtil::isIdentifierChar( ch ); } );
                         return TokenKind::Identifier;
                     }
@@ -140,7 +140,7 @@ namespace sw
                     {
                         // 지수의 부호(`1e-5`)는 바로 앞 글자가 e 일 때만 수에 든다.
                         utf8 previous = '\0';
-                        (void)cursor.readWhile( [&previous]( utf8 ch )
+                        cursor.skipWhile( [&previous]( utf8 ch )
                         {
                             const bool bExponentSign = ( ch == '+' || ch == '-' ) && ( previous == 'e' || previous == 'E' );
                             previous                 = ch;
@@ -151,7 +151,7 @@ namespace sw
                     cursor.advance();
                     if ( character != '"' )
                         return TokenKind::Punctuation;
-                    (void)cursor.readWhile( []( utf8 ch )
+                    cursor.skipWhile( []( utf8 ch )
                     { return ch != '"' && ch != '\n'; } );
                     (void)cursor.consume( '"' );
                     return TokenKind::String;

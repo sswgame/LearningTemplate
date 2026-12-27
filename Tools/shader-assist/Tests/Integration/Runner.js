@@ -4,7 +4,7 @@
  * @file Runner.js
  * @brief 실제 VS Code 확장 호스트 안에서 도는 통합 테스트입니다(`--extensionTestsPath`).
  * @details `py -3 -m Scripts vscode-extension test --integration Tools/shader-assist` 가 빈 작업 폴더로 격리된 VS Code 를 띄워 이 파일의 `run()` 을 부릅니다.
- *          작업 폴더에 저장소의 진짜 설정 표 · 메시지 헤더와 작은 셰이더를 써 놓고 정의로 이동 · 호버 · 머티리얼 목록 · 자동 완성 · 저장할 때 진단을 봅니다.
+ *          작업 폴더에 저장소의 진짜 설정 표 · 메시지 헤더와 작은 셰이더를 써 놓고 정의로 이동 · 호버 · 머티리얼 목록 · 자동 완성 · 저장할 때 진단 · 언어 서버 설정 쓰기를 봅니다.
  *          검사 명령은 보고를 쓰는 가짜 `Scripts` 입니다. 진짜 명령은 단위 테스트(ShaderCheckerTest.js)가 돌립니다.
  */
 
@@ -17,11 +17,21 @@ const kExtensionId = 'sw-engine.shader-assist';
 const kRepositoryRoot = path.resolve(__dirname, '../../../..');
 const kShaderFolder = 'Content/engine/resource/shaders';
 
-/** @brief 저장한 파일에 `BROKEN` 이 있으면 그 줄의 오류를, `NO_PLAN` 이 있으면 보고 없이 까닭을 냅니다. */
+/** @brief 가짜 `Scripts` 가 `--write-plan` 에 쓰는 컴파일 계획입니다(칸은 C++ `ShaderBatchCooker::writeCompilePlan` 과 같다). */
+const kFakePlan = {
+    includeRoots: ['engine/resource/shaders'], engineDefines: ['SW_FAKE_ENGINE=3'], pixelStage: 'ps', stages: { ps: { macro: 'SW_SHADER_STAGE_PIXEL', entry: 'PSMain' } },
+    formats: { dx12: { ps: ['dxc', '-T', 'ps_6_6', '-D', 'DX12=1'] } }, formatDefines: { dx12: [] },
+    requests: [{ source: 'game/shaders/use.hlsl', entry: '', stage: 'ps', defines: ['SW_PASS_FAKE=1'], formats: ['dx12'] }],
+};
+
+/** @brief 저장한 파일에 `BROKEN` 이 있으면 그 줄의 오류를, `NO_PLAN` 이 있으면 보고 없이 까닭을 냅니다. `--write-plan` 이면 `kFakePlan` 을 씁니다. */
 const kFakeScripts = `import json, sys
 from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")
 arguments = sys.argv[2:]
+if "--write-plan" in arguments:
+    Path(arguments[arguments.index("--write-plan") + 1]).write_text(${JSON.stringify(JSON.stringify(kFakePlan))}, encoding="utf-8")
+    sys.exit(0)
 files = arguments[arguments.index("--files") + 1:arguments.index("--report")]
 rows = []
 for file in files:
@@ -58,6 +68,7 @@ async function runChecks() {
     for (const copiedPath of ['Config/Build/ContentFolders.json', 'Config/Dev/AssetIdentity.json', 'Source/Engine/Base/EngineConstants.h', `${kShaderFolder}/gpu/gpu_message.hlsli`, `${kShaderFolder}/shared/gpu/gpu_message_ids.hlsli`])
         writeFile(copiedPath, fs.readFileSync(path.join(kRepositoryRoot, copiedPath), 'utf8'));
     writeFile('Scripts/__main__.py', kFakeScripts);
+    writeFile('.vscode/settings.json', JSON.stringify({ 'shader-validator.configOverride': '${workspaceFolder}/made/config.json' }));
     writeFile(`${kShaderFolder}/common/math.hlsli`, '/** @brief Halves it. */\n#define SW_HALF( x ) ( ( x ) * 0.5f )\nstruct MathUtil\n{\n    static float twice( float x );\n};\nstatic float MathUtil::twice( float x )\n{\n    return x * 2.0f;\n}\n');
     writeFile('Content/game/hub/resource/shaders/use.hlsl', '#include "common/math.hlsli"\n#include "gone.hlsli"\nfloat4 PSMain() : SV_Target\n{\n    return SW_HALF( MathUtil::twice( 1.0f ) );\n}\n\n');
 
@@ -133,6 +144,14 @@ async function runChecks() {
     assert.equal(vscode.window.activeTextEditor.selection.active.line, 3);
     writeFile('Content/game/hub/resource/materials/second.material', `<MaterialDef _base="guid:${'a'.repeat(32)}" />\n`);
     await waitUntil(async () => (await readUsageHover(0)).includes('2 inherited'), '머티리얼을 더하면 수가 는다');
+
+    // 7) 언어 서버 설정 — 작업 폴더 설정이 가리키는 자리에 계획에서 만든 두 파일을 쓴다. 서버 확장은 격리된 VS Code 에 없어 올리는 명령은 부르지 않는다
+    await waitUntil(() => vscode.workspace.getConfiguration('shader-validator').get('configOverride', '') !== '', '작업 폴더 설정을 읽는다');
+    await vscode.commands.executeCommand('shaderAssist.updateServerConfig');
+    const readMade = (name) => JSON.parse(fs.readFileSync(path.join(getRoot(), 'made', name), 'utf8'));
+    const override = readMade('config.json');
+    assert.deepEqual([override.includes, override.defines, override.stageDefine], [[path.join(getRoot(), kShaderFolder)], { SW_FAKE_ENGINE: '3', DX12: '1' }, { fragment: { SW_SHADER_STAGE_PIXEL: '1' } }]);
+    assert.deepEqual(readMade('variants.json'), [{ uri: document.uri.fsPath, variants: [{ name: 'PSMain', stage: 'fragment', defines: { SW_PASS_FAKE: '1' }, includes: [path.dirname(document.uri.fsPath)] }] }]);
 }
 
 /** @brief 결과(PASS, 또는 FAIL 과 오류)를 작업 폴더의 integration-result.txt 에 남깁니다 — 확장 호스트의 오류는 부른 쪽 콘솔에 나오지 않아 도구가 이 파일을 출력한다. */

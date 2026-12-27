@@ -27,7 +27,7 @@ namespace sw
     {
         Front = 0,
         Back, ///< 등 뒤
-        High  ///< 위(내려찍기, 머리)
+        High, ///< 위(내려찍기, 머리)
     };
 
     /** @brief 타격의 종류입니다. 절단은 베기만 합니다. */
@@ -36,7 +36,7 @@ namespace sw
     {
         Blunt = 0,
         Slash,
-        Pierce
+        Pierce,
     };
 
     /** @brief 부위 하나의 규칙입니다(`<Part name="tail" zone="Back" severHealth="30" carveTable="husk_tail" carveCount="1"/>`). */

@@ -46,6 +46,9 @@
 /** @brief 이 함수가 @p result 를 돌려주면 잠금을 공유로 얻은 것입니다. */
 #define SW_TRY_ACQUIRE_SHARED_LOCK( ... ) SW_THREAD_ANNOTATION_INTERNAL( try_acquire_shared_capability( __VA_ARGS__ ) )
 
+/** @brief 이 접근자가 돌려주는 잠금이 @p lock 입니다. 접근자로 잡은 잠금(`ScopedLock lock{ x.getMutex() }`)을 분석이 `SW_REQUIRES_LOCK( _mutex )` 의 그 잠금으로 봅니다. */
+#define SW_RETURNS_LOCK( lock ) SW_THREAD_ANNOTATION_INTERNAL( lock_returned( lock ) )
+
 /** @brief 이 함수가 돌아오면 부른 쪽이 그 능력을 쥔 것으로 봅니다(검사가 아니라 선언 — 스레드 역할의 진입점에 쓴다). */
 #define SW_ASSERT_CAPABILITY_LOCK( ... ) SW_THREAD_ANNOTATION_INTERNAL( assert_capability( __VA_ARGS__ ) )
 

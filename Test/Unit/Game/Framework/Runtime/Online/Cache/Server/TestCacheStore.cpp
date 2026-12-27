@@ -89,6 +89,14 @@ SW_TEST_CASE( CacheStoreTest, MalformedRequestsAreInvalidAndNotExecuted )
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "m", sw::ICacheStore::kMaxAbsScore + 1 ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRange( "board", -1, 5 ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRange( "board", 0, -1 ) ) == sw::ServiceStoreResult::Invalid );
+    // 검사는 연산 목록(`SW_CACHE_OPERATION_LIST`)의 둘째 칸이다 — 같은 칸을 적은 연산은 같은 것을 거절한다
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeCompareAndSet( "neg", makeValue( "a" ), makeValue( "b" ), sw::Duration::fromMilliseconds( -1 ) ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreAdd( "board", "", 1 ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreAdd( "board", "m", sw::ICacheStore::kMaxAbsScore + 1 ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRemove( "board", "" ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRank( "board", "" ) ) == sw::ServiceStoreResult::Invalid );
+    // 만료 다시 걸기는 음수 만료를 받는다(바로 지운다) — 없는 키라 NotFound 다
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeExpire( "neg", sw::Duration::fromMilliseconds( -1 ) ) ) == sw::ServiceStoreResult::NotFound );
 
     // 실행하지 않았다 — 아무 키도 생기지 않았다
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "big" ) ) == sw::ServiceStoreResult::NotFound );

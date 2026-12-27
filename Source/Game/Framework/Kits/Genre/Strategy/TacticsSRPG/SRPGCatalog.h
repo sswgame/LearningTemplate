@@ -36,7 +36,7 @@ namespace sw
         S = 0,
         M,
         L,
-        LL
+        LL,
     };
 
     /** @brief 이동 타입입니다. 지형의 이동 비용과 적성은 이 순서("지상 공중 우주 수중")로 적습니다. */
@@ -46,7 +46,7 @@ namespace sw
         Ground = 0,
         Air,
         Space,
-        Water
+        Water,
     };
 
     /** @brief 지형 적성입니다. 값이 곧 명중 · 회피에 곱하는 %이고, `None` 은 그 영역에 들어갈 수 없습니다. */
@@ -58,7 +58,7 @@ namespace sw
         C    = 80,
         B    = 90,
         A    = 100,
-        S    = 120
+        S    = 120,
     };
 
     /** @brief 무기가 사용하는 파일럿 능력치입니다. */
@@ -67,7 +67,7 @@ namespace sw
     {
         Shooting = 0, ///< 사격
         Melee,        ///< 격투
-        Awaken        ///< 각성(뉴타입, 핀 판넬 류)이다. 기력 조건을 함께 둔다
+        Awaken,       ///< 각성(뉴타입, 핀 판넬 류)이다. 기력 조건을 함께 둔다
     };
 
     /** @brief MAP 병기의 범위를 어디에 놓는지 나타냅니다. */
@@ -76,7 +76,7 @@ namespace sw
     {
         None = 0, ///< MAP 병기가 아니다
         Self,     ///< 쏘는 쪽이 기준이다. 패턴은 동쪽(+x)을 보는 모양으로 적고 겨눈 방향으로 돌린다(빔 일직선, 부채꼴)
-        Target    ///< 겨눈 셀이 기준이다. 사거리 안의 셀을 골라 그 둘레를 친다(폭격, 미사일 일제사)
+        Target,   ///< 겨눈 셀이 기준이다. 사거리 안의 셀을 골라 그 둘레를 친다(폭격, 미사일 일제사)
     };
 
     /** @brief 파일럿 능력치의 종류입니다. */
@@ -87,7 +87,7 @@ namespace sw
         Reaction, ///< 반응이다. 명중과 회피에 쓴다
         Awaken,   ///< 각성이다. 각성 무기의 위력과 크리티컬에 쓴다
         Defense,  ///< 수비이다. 받는 피해를 줄인다
-        Count
+        Count,
     };
 
     /** @brief 이동 타입의 개수입니다. */
@@ -222,6 +222,12 @@ namespace sw
         int32 _armor{ 500 }; ///< 장갑이다. 받는 피해에서 빠진다
         PROPERTY()
         int32 _mobility{ 0 }; ///< 운동성이다. 회피에 쓴다(명중률에서 빼는 %p)
+        PROPERTY( Min = 0 )
+        int32 _supportRepair{ 0 }; ///< 지원 유닛: 제 차례가 시작될 때 이웃한 아군의 HP 를 이만큼 고친다(0 이면 고치지 않는다)
+        PROPERTY( Min = 0 )
+        int32 _supportSupply{ 0 }; ///< 지원 유닛: 제 차례가 시작될 때 이웃한 아군의 EN 을 이만큼 채운다(0 이면 채우지 않는다)
+        PROPERTY( Min = 0 )
+        int32 _drawWeight{ 0 }; ///< 뽑기에서 이 기체가 나오는 몫의 무게이다(0 이면 뽑기에 나오지 않는다)
         PROPERTY()
         SRPGUnitSize _size{ SRPGUnitSize::M };
         PROPERTY( Name = "aptitude" )
@@ -251,7 +257,21 @@ namespace sw
     enum class SRPGTurnMode : uint8
     {
         Phases = 0, ///< 아군, 적, 제3세력 페이즈 순서로 진행하고, 팀의 모든 유닛이 행동하면 다음 페이즈로 넘긴다(G 제네레이션, 파이어 엠블렘)
-        Individual  ///< 유닛마다 반응과 운동성 순서로 진행한다(`TurnOrder` 라운드제)
+        Individual, ///< 유닛마다 반응과 운동성 순서로 진행한다(`TurnOrder` 라운드제)
+    };
+
+    /** @brief 사기 단계 하나입니다. 기력이 `_morale` 이상인 유닛은 이 단계의 명중 · 크리티컬 보정을 받습니다. `<Rules moraleTiers="130:5:10 150:10:25">` 의 한 낱말(`기력:명중:크리티컬`)이다. */
+    REFLECT()
+    struct SRPGMoraleTier
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 0 )
+        int32 _morale{ 0 };
+        PROPERTY()
+        int32 _hitBonus{ 0 }; ///< 명중 보정(%p)
+        PROPERTY()
+        int32 _critBonus{ 0 }; ///< 크리티컬 보정(%p)
     };
 
     /**
@@ -323,8 +343,17 @@ namespace sw
         int32 _fallDamage{}; ///< 밀려 떨어진 높이 한 단마다 받는 피해
         PROPERTY( Required, Min = 0 )
         int32 _surfaceDamage{}; ///< 불타는 칸에 선 유닛이 턴마다 받는 피해
+        PROPERTY( Required, Min = 0 )
+        int32 _extraActionLimit{}; ///< 제 차례의 공격으로 격파한 유닛이 한 차례에 다시 행동(이동 · 공격)하는 횟수의 상한이다(G 제네레이션의 찬스 스텝). 0 이면 끈다
+        PROPERTY( Required, Min = 0 )
+        int32 _drawCost{}; ///< 뽑기 한 번에 드는 자금(게임 안 재화)이다. 0 이면 뽑기가 없다
+        PROPERTY( Required, Name = "moraleTiers" )
+        vector<SRPGMoraleTier> _listMoraleTier{}; ///< 사기 단계(기력 오름차순). 비면 단계가 없다
         PROPERTY()
         AssetRef<ElementRuleCatalog> _elementTable; ///< 표면 원소 표. 지형 `surface` · 무기 `element` 를 적으면 있어야 한다
+
+        /** @brief 기력 @p morale 이 닿은 사기 단계 수입니다(0 이면 어느 단계도 아니다). n 번째 단계의 보정은 `_listMoraleTier[n - 1]` 이다. */
+        int32 countMoraleTier( int32 morale ) const;
     };
 
     /**
@@ -339,7 +368,7 @@ namespace sw
         friend class XMLCatalog<SRPGCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.srpg.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.srpg.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "srpg";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<SRPGCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
@@ -351,12 +380,14 @@ namespace sw
 
         SRPGCatalog();
 
-        const SRPGTerrainDef*  findTerrain( const hashed_string& id ) const { return _terrainCatalog.find( id ); }
-        const SRPGWeaponDef*   findWeapon( const hashed_string& id ) const { return _weaponCatalog.find( id ); }
-        const SRPGUnitDef*     findUnit( const hashed_string& id ) const { return _unitCatalog.find( id ); }
-        const SRPGPilotDef*    findPilot( const hashed_string& id ) const { return _pilotCatalog.find( id ); }
-        const ExperienceCurve& getPilotCurve() const { return _pilotCurve; }
-        const ExperienceCurve& getUnitCurve() const { return _unitCurve; }
+        const SRPGTerrainDef* findTerrain( const hashed_string& id ) const { return _terrainCatalog.find( id ); }
+        const SRPGWeaponDef*  findWeapon( const hashed_string& id ) const { return _weaponCatalog.find( id ); }
+        const SRPGUnitDef*    findUnit( const hashed_string& id ) const { return _unitCatalog.find( id ); }
+        const SRPGPilotDef*   findPilot( const hashed_string& id ) const { return _pilotCatalog.find( id ); }
+        /** @brief 기체를 적힌 차례로 모두 줍니다(뽑기 묶음 · 계통도가 훑는다). */
+        const vector<SRPGUnitDef>& getUnits() const { return _unitCatalog.getAll(); }
+        const ExperienceCurve&     getPilotCurve() const { return _pilotCurve; }
+        const ExperienceCurve&     getUnitCurve() const { return _unitCurve; }
         /** @brief 규칙(`<Rules>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
         const SRPGRules& getRules() const { return _rules; }
         /** @brief 표면 원소 표입니다. `<Rules elementTable>` 을 적지 않은 카탈로그는 nullptr 입니다(표면 없음). */

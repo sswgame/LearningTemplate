@@ -23,6 +23,7 @@
 	<!-- 자동 플레이로 판을 끝까지 -->
 	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="MechArena.Ended" equals="1" timeoutFrames="6000"/>
+	<Expect watch="Match.Result" isOneOf="Win,Lose,Draw"/> <!-- 끝난 판은 결과를 낸다(어느 쪽인지는 씨앗 몫) -->
 	<ExpectLog id="MechArena.Destroyed" atLeast="1"/>
 	<ExpectLog id="MechArena.MatchEnd" count="1"/>
 	<!-- 결과를 3 초 보인 뒤 스스로 끝나 허브(입구 씬)로 간다 -->

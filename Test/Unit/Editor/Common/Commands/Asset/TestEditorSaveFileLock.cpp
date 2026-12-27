@@ -78,9 +78,9 @@ SW_TEST_CASE( EditorSaveFileLockTest, LedgerOfAnEndedSessionIsRestored )
     FileSession        owner;
     SW_REQUIRE_TRUE( owner.open( FileSession::getDefaultRoot() ).has_value() );
     const AbsolutePath sessionFolder = owner.getFolder();
-    string             ledger{ path.str() };
-    ledger.append( 1, '\n' );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( sessionFolder.join( EditorSaveFileLock::kLockRecordFileName ), ledger ).has_value() );
+    string             lockRecord{ path.str() };
+    lockRecord.append( 1, '\n' );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sessionFolder.join( EditorSaveFileLock::kLockRecordFileName ), lockRecord ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, false ).has_value() );
 
     EditorSaveFileLock::releaseStaleLocks();

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  별길 순례 미니게임(maps/star_road/pilgrimage)의 직업 · 주문 · 적 · 조우 지역. 물리 피해는 (공격 / 2 - 방어 / 4) × 0.875..1.125 다.
+  수치가 시나리오(automation/star_road/star_road_slice)의 바탕이다: 두 사람은 늘 먼저 움직이고(민첩) 천문대의 적은 한 번에, 식의 문지기(HP 90)는 두 라운드째에 쓰러진다
+  (길지기 35..45, 별 읽는 이 26..33 — 첫 라운드 61..78). 떨어진 별의 기사는 먼저 움직여 한 번에 한 사람을 쓰러뜨린다((400 / 2 - 2) × 0.875 = 173 이 두 사람의 HP 보다 크다) — 마을에서 덤비면 진다.
+  천문대의 조우는 걸은 거리로 정한다: 조우 사이 걸음 수를 5..7 에서 뽑는다(stepsMin · stepsMax, 걸음 길이는 판의 _stepLength 1 m). 도착 자리에서 보스까지 9 m 라 보스 앞에서 한 번만 만난다.
+-->
+<JRPGCatalog currency="Gold">
+	<ExperienceCurve base="60" exponent="1.5" maxLevel="20"/>
+	<Class id="road_warden" name="Road Warden" hp="110" mp="0" str="80" agi="50" vit="20" intellect="5" luck="5" attackSound="JRPGBlade" attackType="Sword" fieldCommand="Challenge">
+		<Growth hp="12" mp="0" str="4" agi="2" vit="3" intellect="1" luck="1"/>
+	</Class>
+	<Class id="star_reader" name="Star Reader" hp="80" mp="24" str="60" agi="40" vit="12" intellect="40" luck="5" attackSound="JRPGStaff" attackType="Blunt">
+		<Growth hp="7" mp="4" str="2" agi="2" vit="2" intellect="5" luck="1"/>
+		<Learn level="1" spell="starfall"/>
+		<Learn level="2" spell="dawn_hymn"/>
+	</Class>
+	<Spell id="starfall" name="Starfall" mp="4" power="30" type="Fire" castSound="JRPGSpark"/>
+	<Spell id="dawn_hymn" name="Dawn Hymn" kind="Heal" mp="3" power="30" castSound="JRPGBalm"/>
+	<Enemy id="dust_wisp" name="Dust Wisp" hp="10" str="10" agi="4" vit="0" exp="10" gold="3"/>
+	<Enemy id="glass_beetle" name="Glass Beetle" hp="10" str="8" agi="6" vit="0" exp="14" gold="4"/>
+	<Enemy id="eclipse_warden" name="Eclipse Warden" hp="90" str="24" agi="2" vit="0" intellect="10" exp="60" gold="30" boss="true"/>
+	<Enemy id="fallen_star_knight" name="Fallen Star Knight" hp="2000" str="400" agi="99" vit="0" exp="0" gold="0"/>
+	<Area id="observatory_halls" stepsMin="5" stepsMax="7">
+		<Group enemies="dust_wisp,glass_beetle" weight="1"/>
+	</Area>
+</JRPGCatalog>

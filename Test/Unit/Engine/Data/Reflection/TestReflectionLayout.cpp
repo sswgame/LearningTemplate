@@ -81,8 +81,8 @@ SW_TEST_CASE( ReflectionContainersTest, RingBufferWrapper )
     SW_EXPECT_EQUAL( 5, *static_cast<int32*>( wrapper.getElement( &ring, 3 ) ) );
 
     // 읽어 넣은 값은 새것 쪽에 붙고, 가득 차면 거절한다(읽은 원소를 조용히 밀어내지 않는다).
-    SW_EXPECT_TRUE( wrapper.eraseAt( &ring, 0 ) );
-    SW_EXPECT_FALSE( wrapper.eraseAt( &ring, 1 ) );
+    SW_EXPECT_TRUE( wrapper.removeAt( &ring, 0 ) );
+    SW_EXPECT_FALSE( wrapper.removeAt( &ring, 1 ) );
     SW_EXPECT_TRUE( wrapper.appendElement( &ring, 0, [&]( void* pElement ) -> bool
     {
         *static_cast<int32*>( pElement ) = 9;
@@ -94,7 +94,7 @@ SW_TEST_CASE( ReflectionContainersTest, RingBufferWrapper )
 
     wrapper.clear( &ring );
     SW_EXPECT_EQUAL( 0u, wrapper.getSize( &ring ) );
-    SW_EXPECT_FALSE( wrapper.eraseAt( &ring, 0 ) );
+    SW_EXPECT_FALSE( wrapper.removeAt( &ring, 0 ) );
 }
 
 /**
@@ -158,10 +158,10 @@ SW_TEST_CASE( ReflectionContainersTest, MapValuesAreEditableAndEntriesErasable )
     sortedWrapper.forEachMutable( &mapSortedMap, [&]( const void*, void* pValue )
     { *static_cast<int32*>( pValue ) += 10; } );
     SW_EXPECT_TRUE( mapSortedMap["a"] == 11 && mapSortedMap["b"] == 12 && mapSortedMap["c"] == 13 );
-    SW_EXPECT_TRUE( sortedWrapper.eraseAt( &mapSortedMap, 1 ) ); // 순회 순서 두 번째 = "b"
+    SW_EXPECT_TRUE( sortedWrapper.removeAt( &mapSortedMap, 1 ) ); // 순회 순서 두 번째 = "b"
     SW_EXPECT_EQUAL( size_t( 2 ), mapSortedMap.size() );
     SW_EXPECT_TRUE( mapSortedMap.find( sw::string( "b" ) ) == mapSortedMap.end() );
-    SW_EXPECT_FALSE( sortedWrapper.eraseAt( &mapSortedMap, 2 ) );
+    SW_EXPECT_FALSE( sortedWrapper.removeAt( &mapSortedMap, 2 ) );
 
     sw::unordered_map<int32, sw::string> mapHashMap = {
         {7, "seven"},
@@ -174,7 +174,7 @@ SW_TEST_CASE( ReflectionContainersTest, MapValuesAreEditableAndEntriesErasable )
             *static_cast<sw::string*>( pValue ) = "EIGHT";
     } );
     SW_EXPECT_TRUE( mapHashMap[8] == "EIGHT" && mapHashMap[7] == "seven" );
-    SW_EXPECT_TRUE( hashWrapper.eraseAt( &mapHashMap, 0 ) );
+    SW_EXPECT_TRUE( hashWrapper.removeAt( &mapHashMap, 0 ) );
     SW_EXPECT_EQUAL( size_t( 1 ), mapHashMap.size() );
 }
 
@@ -206,7 +206,7 @@ SW_TEST_CASE( ReflectionContainersTest, SetElementIsReplacedByEraseAndReinsert )
     SW_EXPECT_FALSE( wrapper.replaceElement( &uniqueSortedSet, 0, [&]( void* ) -> bool
     { return false; } ) );
     SW_EXPECT_EQUAL( size_t( 2 ), uniqueSortedSet.size() );
-    SW_EXPECT_TRUE( wrapper.eraseAt( &uniqueSortedSet, 0 ) );
+    SW_EXPECT_TRUE( wrapper.removeAt( &uniqueSortedSet, 0 ) );
     SW_EXPECT_TRUE( uniqueSortedSet.size() == 1 && *uniqueSortedSet.begin() == 9 );
 
     // 순서 컨테이너는 제자리 쓰기 · 순번 지우기, 고정 배열은 지우지 못한다.
@@ -217,11 +217,11 @@ SW_TEST_CASE( ReflectionContainersTest, SetElementIsReplacedByEraseAndReinsert )
         *static_cast<int32*>( pElement ) = 40;
         return true;
     } ) );
-    SW_EXPECT_TRUE( vectorWrapper.eraseAt( &listValue, 0 ) );
+    SW_EXPECT_TRUE( vectorWrapper.removeAt( &listValue, 0 ) );
     SW_EXPECT_TRUE( listValue.size() == 2 && listValue[0] == 40 && listValue[1] == 5 );
     sw::array<int32, 2>                   arrValue = { 1, 2 };
     sw::ArrayWrapper<sw::array<int32, 2>> arrayWrapper;
-    SW_EXPECT_FALSE( arrayWrapper.eraseAt( &arrValue, 0 ) );
+    SW_EXPECT_FALSE( arrayWrapper.removeAt( &arrValue, 0 ) );
 }
 
 /**
@@ -764,7 +764,7 @@ SW_TEST_CASE( ReflectionContainersTest, EnumArrayRoundTripsAsEnumeratorMap )
     source._arrScore[sw::TestTrailingCountEnum::Gamma] = 900;
     source._after                                      = 42;
     SW_EXPECT_EQUAL( size_t( 3 ), pMap->getSize( &source._arrScore ) );
-    SW_EXPECT_FALSE( pMap->eraseAt( &source._arrScore, 0 ) );
+    SW_EXPECT_FALSE( pMap->removeAt( &source._arrScore, 0 ) );
 
     const auto isSame = []( const sw::EnumArraySubject& subject )
     {
@@ -889,7 +889,7 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldIsRegisteredAsOptionalSeque
     SW_EXPECT_FALSE( pSequence->appendElement( &subject._delay, 1, [&]( void* ) -> bool
     { return true; } ) );
     SW_EXPECT_TRUE( subject._delay == sw::Duration::fromSeconds( 2 ) );
-    SW_EXPECT_TRUE( pSequence->eraseAt( &subject._delay, 0 ) );
+    SW_EXPECT_TRUE( pSequence->removeAt( &subject._delay, 0 ) );
     SW_EXPECT_FALSE( subject._delay.has_value() );
 }
 

@@ -398,20 +398,25 @@ namespace sw
 
     void D3D11RHICommandContext::setGraphicsUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV, RHIBufferHandle buffer )
     {
-        // 픽셀 셰이더의 u 번호는 렌더 타깃 칸과 같은 자리다 — UAVStartSlot 은 건 렌더 타깃 수 이상이어야 한다. 모자라면 걸지 않는다(셰이더의 쓰기는 버려진다).
+        // OM 에 건 UAV 는 정점 ~ 픽셀 단계가 같은 번호로 본다(https://learn.microsoft.com/en-us/windows/win32/direct3d11/direct3d-11-1-features). 그 번호는 렌더 타깃 칸과 같은 자리다 — UAVStartSlot 은 건 렌더 타깃 수 이상이어야 한다. 모자라면 걸지 않는다(셰이더의 쓰기는 버려진다).
         // https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-omsetrendertargetsandunorderedaccessviews
-        if ( slot < _pState->_boundRenderTargetCount || slot >= D3D11_PS_CS_UAV_REGISTER_COUNT )
+        // 기능 수준 11_1 이상은 UAV 가 64 칸이라 메시지 링이 렌더 타깃 여덟 칸 뒤에 있다. 셰이더도 같은 장치 질의로 그 레지스터를 선언한다(`RHIShaderRequest::resolveGraphics`).
+        static_assert( shaderslot::kGPUMessageUAVBehindTargets >= D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT && shaderslot::kGPUMessageUAVBehindTargets < D3D11_1_UAV_SLOT_COUNT,
+                       "메시지 링의 레지스터는 렌더 타깃 칸 뒤이고 11_1 의 UAV 칸 안이어야 한다" );
+        const bool   bBehindTargets = slot == shaderslot::kGPUMessageUAV && _pDevice->supportsFeatureLevel11_1();
+        const uint32 registerIndex  = bBehindTargets ? shaderslot::kGPUMessageUAVBehindTargets : slot;
+        if ( registerIndex < _pState->_boundRenderTargetCount || slot >= D3D11_PS_CS_UAV_REGISTER_COUNT )
         {
             if ( pUAV != nullptr )
             {
                 SW_LOG_ERROR_ONCE_ID( "D3D11RHICommandContext.GraphicsUAVBehindTargets", "graphics UAV: u%# is not behind the %# bound render targets - D3D11 pixel shader UAVs share the render target slots, the writes are dropped",
-                                      slot, _pState->_boundRenderTargetCount );
+                                      registerIndex, _pState->_boundRenderTargetCount );
             }
             return;
         }
         releaseComputeUAV( buffer ); // CS 에 걸린 채면 런타임이 오류(RHI.ValidationHazard)와 함께 뗀다
         // 렌더 타깃 · 깊이는 그대로 두고(KEEP) UAV 하나만 건다.
-        _pContext->OMSetRenderTargetsAndUnorderedAccessViews( D3D11_KEEP_RENDER_TARGETS_AND_DEPTH_STENCIL, nullptr, nullptr, slot, 1, &pUAV, nullptr );
+        _pContext->OMSetRenderTargetsAndUnorderedAccessViews( D3D11_KEEP_RENDER_TARGETS_AND_DEPTH_STENCIL, nullptr, nullptr, registerIndex, 1, &pUAV, nullptr );
         _bindings.getSlots( RHIBindPoint::Compute ).markDirty( RHIShaderSlotKind::UnorderedAccess, slot ); // 텍스처 UAV 는 CS 기록이 없다. 런타임이 뗐을 수 있어 다음 디스패치가 다시 건다
     }
 
@@ -511,6 +516,7 @@ namespace sw
                 return;
             }
             setGraphicsShaderResource( slot, pSRV );
+            // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound): `slot` 은 바뀐 칸 비트의 번호라 `kShaderResourceCount` 보다 작다(`RHISlotMask::set` 이 범위 밖 비트를 세우지 않는다)
             _pState->_arrPixelSRVTexture[slot] = pSRV != nullptr ? texture : RHITextureHandle{ 0 };
         } );
     }

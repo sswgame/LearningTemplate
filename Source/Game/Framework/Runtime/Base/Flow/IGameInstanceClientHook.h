@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    class GameFeatureScope;
+    class ScopedGameFeature;
     class GameSceneSubsystem;
     class ILoadingScreen;
     class ReplaySubsystem;
@@ -37,7 +37,7 @@ namespace sw
          * @brief 미니게임 @p definition 의 UI 테마(`MinigameDef::_uiTheme`)를 걸고 UI 문서(`MinigameDef::_listUI`)를 열고 "미니게임 나가기" 명령(`UIGlobalCommandRegistrySubsystem::kLeaveMinigame`)을 걸며, 닫기 · 풀기를 @p scope 의 되돌릴 일로 겁니다(`MinigameSubsystem` 가 켤 때). UI 가 없는 호스트(헤드리스)는 열 화면이 없어 true 다.
          * @return 테마가 목록에 없거나 문서를 열지 못하면 알리고 false 입니다(미니게임 켜기가 진다).
          */
-        [[nodiscard]] virtual bool openMinigameUI( GameFeatureScope& scope, const MinigameDef& definition ) = 0;
+        [[nodiscard]] virtual bool openMinigameUI( ScopedGameFeature& scope, const MinigameDef& definition ) = 0;
 
         /** @brief 등록된 창구입니다. 클라이언트 전용 소스가 없으면(전용 서버) nullptr 입니다. */
         [[nodiscard]] static IGameInstanceClientHook* find();

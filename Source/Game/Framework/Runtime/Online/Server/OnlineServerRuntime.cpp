@@ -54,6 +54,9 @@ namespace sw
 
             static bool isMemoryDriver( string_view driver ) { return driver == OnlineServerStoreDesc::kMemoryDriverName; }
 
+            /** @brief 서비스 시각 @p now 를 메모리 캐시 시계의 시각으로 옮깁니다. 캐시는 같은 시계 안의 차이만 재므로 기준점(1970)을 그대로 둔다. */
+            static MonotonicMilliseconds toCacheTime( UnixMilliseconds now ) { return MonotonicMilliseconds{ now.count() }; }
+
             /** @brief memory 캐시에 건 링크 지연을 거절합니다(늦출 링크가 없어 말없이 버려진다). 설정 읽기와 캐시 만들기가 함께 부른다. @p target 은 오류의 대상 이름이다. */
             [[nodiscard]] static expected<void> validateCacheLinkDelay( string_view driver, Duration linkDelay, string_view target )
             {
@@ -220,7 +223,9 @@ namespace sw
     {
         MemoryServiceDatabase _memoryDatabase{};
 
-        const IClock&                     _clock;                         ///< 설정이 준 단조 시계(메모리 캐시의 만료)
+        /// 메모리 캐시의 만료를 재는 시계. 서비스 시각(`initialize` · `update` 의 `now`)만 따른다 — 기록의 시한과 그 기록을 다시 쓰는 주기(하트비트 · 접속 상태 · 임대)가 한 시계다.
+        /// 바깥 캐시(Valkey)도 만료를 제 벽시계로 잰다(시계를 앞으로 옮기면 키가 바로 만료한다 — https://valkey.io/commands/expire/). 서비스 시각이 벽시계인 운영에서는 둘이 같은 박자다.
+        ManualClock                       _serviceClock;
         SystemMonotonicClock              _networkClock{};                ///< 키트의 외부 HTTP 시한을 재는 시계. 바깥 서버의 답은 벽시계로 온다
         MetricRegistry&                   _metricRegistry;                ///< 설정이 준 지표 레지스트리(키트 문맥과 버스 읽기 기록이 나눠 쓴다)
         ServerBusReadLog                  _busReadLog{ _metricRegistry }; ///< 버스 읽기 거절 지표다. 키트에 가는 앞과 호스트의 앞이 함께 받는다
@@ -248,8 +253,8 @@ namespace sw
         optional<UnixMilliseconds>        _nextDrainReportMs;             ///< 종료를 알린 뒤에만 값이 있다
         optional<int32>                   _healthCheckIndex;              ///< 헬스 표에 올린 검사(표가 없으면 비어 있다)
         int32                             _reportedLoad{ 0 };             ///< 마지막으로 등록에 알린 부하 — 늘어난 만큼 서버 사이의 좌석 예약을 확정한다
-        Parts( const IClock& clock, MetricRegistry& metricRegistry )
-            : _clock{ clock }
+        Parts( UnixMilliseconds now, MetricRegistry& metricRegistry )
+            : _serviceClock{ OnlineServerRuntimeInternal::toCacheTime( now ) }
             , _metricRegistry{ metricRegistry }
         {
         }
@@ -353,11 +358,9 @@ namespace sw
     expected<void> OnlineServerRuntime::initialize( OnlineServerRuntimeDesc settings, UnixMilliseconds now )
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
-        if ( settings._pClock == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the online runtime needs a monotonic clock (_pClock)" } );
         if ( settings._pMetricRegistry == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the online runtime needs a metric registry (_pMetricRegistry)" } );
-        _parts        = make_unique<Parts>( *settings._pClock, *settings._pMetricRegistry );
+        _parts        = make_unique<Parts>( now, *settings._pMetricRegistry );
         _bInitialized = SW_TRUE; // 실패해도 `shutdown` 이 만든 것까지 정리한다
         Parts& parts  = *_parts;
 
@@ -457,7 +460,7 @@ namespace sw
             const expected<void> linkDelayCheck = Internal::validateCacheLinkDelay( settings._cache._driver, settings._cacheLinkDelay, settings._cache._driver );
             if ( linkDelayCheck.has_value() == false )
                 return unexpected( linkDelayCheck.error() );
-            parts._memoryCacheDatabase = make_unique<MemoryCacheDatabase>( parts._clock );
+            parts._memoryCacheDatabase = make_unique<MemoryCacheDatabase>( parts._serviceClock );
             parts._cache               = make_unique<MemoryCacheStore>( parts._memoryCacheDatabase.get() );
         }
         else
@@ -713,6 +716,7 @@ namespace sw
         if ( _bInitialized == SW_FALSE )
             return;
         Parts& parts = *_parts;
+        parts._serviceClock.setMilliseconds( OnlineServerRuntimeInternal::toCacheTime( now ) ); // 이 틱의 서비스가 보는 시각과 캐시의 만료가 같은 값이다
         parts._host.update( now );
         parts._scheduler.update( now );
         for ( OnlineServerKitSubsystem* pKit : parts._listKit )

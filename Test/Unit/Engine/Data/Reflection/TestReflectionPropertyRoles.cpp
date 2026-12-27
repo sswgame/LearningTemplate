@@ -378,7 +378,8 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, EveryRegisteredRolePropertyIsUsable )
 }
 
 /**
- * @brief [ReflectionPropertyRoleTest] 내장 표의 Layout 이 성분 수와 크기를 정한다 — f32 · i32 는 멤버 수 × 4 바이트가 등록된 크기이고, num · angle 은 성분 하나, none 은 0 이다
+ * @brief [ReflectionPropertyRoleTest] 내장 표의 Layout 이 성분 수와 크기를 정한다 — f32 · i32 는 멤버 수 × 4 바이트가 등록된 크기이고, num · angle 은 성분 하나, none · ticks 는 0 이다
+ * @details 모양마다의 성분 수는 목록(`SW_REFLECT_BUILTIN_LAYOUT_LIST`)의 칸이다. 여기서는 크기 규칙이 있는 모양(f32 · i32 · ticks)과 모양마다 한 줄씩의 수를 본다.
  */
 SW_TEST_CASE( ReflectionPropertyRoleTest, BuiltinLayoutGivesComponentCountAndSize )
 {
@@ -399,17 +400,6 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, BuiltinLayoutGivesComponentCountAndSiz
                 SW_EXPECT_TRUE_MSG( count > 0 && pType->_size == static_cast<size_t>( count ) * sizeof( float32 ), typeName.c_str() );
                 break;
             }
-            case sw::ReflectBuiltinLayout::Number:
-            case sw::ReflectBuiltinLayout::Angle:
-            {
-                SW_EXPECT_TRUE_MSG( count == 1, typeName.c_str() );
-                break;
-            }
-            case sw::ReflectBuiltinLayout::None:
-            {
-                SW_EXPECT_TRUE_MSG( count == 0, typeName.c_str() );
-                break;
-            }
             case sw::ReflectBuiltinLayout::Ticks: // 성분으로 섞지 않는 int64 틱 하나다
             {
                 const sw::TypeInfo* pType = registry.findType( typeName );
@@ -417,8 +407,18 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, BuiltinLayoutGivesComponentCountAndSiz
                 SW_EXPECT_TRUE_MSG( count == 0 && pType->_size == sizeof( int64 ), typeName.c_str() );
                 break;
             }
+            default: // 크기 규칙이 없는 모양(none · num · angle)
+            {
+                SW_EXPECT_TRUE_MSG( count <= 1, typeName.c_str() );
+                break;
+            }
         }
     }
+    SW_EXPECT_EQUAL( static_cast<uint8>( 1 ), sw::ReflectBuiltinInfo::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kfloat32 ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 1 ), sw::ReflectBuiltinInfo::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kRadians ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0 ), sw::ReflectBuiltinInfo::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kbool ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0 ), sw::ReflectBuiltinInfo::getBuiltinComponentCount( sw::ReflectBuiltinIndex::khalf2 ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 3 ), sw::ReflectBuiltinInfo::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kEulerAngles ) );
     SW_EXPECT_EQUAL( static_cast<uint8>( 2 ), sw::ReflectBuiltinInfo::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kint2 ) );
     SW_EXPECT_TRUE( sw::ReflectBuiltinTraitTable::get( sw::ReflectBuiltinIndex::kint2 )._layout == sw::ReflectBuiltinLayout::Int32 );
     SW_EXPECT_EQUAL( static_cast<uint8>( 16 ), sw::ReflectBuiltinInfo::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kfloat4x4 ) );

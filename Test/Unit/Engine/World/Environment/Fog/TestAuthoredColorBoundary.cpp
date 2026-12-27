@@ -3,6 +3,8 @@
 // Environment 층이라 아래 층(Visual) 경계도 함께 본다.
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/World/Environment/Fog/LocalFogVolumeComponent.h"
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -23,7 +25,7 @@ namespace
     struct AuthoredColorBoundaryTestUtil
     {
         static constexpr float32 kHalfDecoded = 0.21404f; ///< sRGB 0.5 의 선형 값
-        static constexpr float32 kTolerance   = 1.0e-4f;
+        static constexpr float32 kTolerance   = MathUtil::kLooseEpsilon;
     };
 } // namespace
 

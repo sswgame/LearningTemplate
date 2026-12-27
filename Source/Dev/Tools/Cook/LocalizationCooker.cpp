@@ -75,7 +75,8 @@ namespace sw
             {
                 const string       outputID   = project.makeCookedTablePath( projectID, culture );
                 const AbsolutePath outputPath = cookedDir.join( outputID );
-                inoutPass.addOutput( cookCache.cookFile( desc, outputID, outputPath, [&]()
+                // 표는 프로젝트 · 원문 · 번역 글만 읽어 만든다(오브젝트를 짓지 않고 코드가 태그를 묻지 않는다) — 그 글이 조건을 쓰지 않으면 클라이언트 · 서버 · 플랫폼이 한 출력을 나눠 쓴다.
+                inoutPass.addOutput( cookCache.cookFile( desc, outputID, outputPath, [&]
                 {
                     vector<uint8> bytes;
                     if ( mount.cookCulture( desc, AssetID{ projectID }, culture, bytes ) == false )
@@ -87,7 +88,7 @@ namespace sw
                         return CookOutputResult::Failed;
                     }
                     return CookOutputResult::Written;
-                } ) );
+                }, CookTagUse::InputCondition ) );
             }
         } );
         return pass.report( "Localization cook", sourceRoot, outFailedCount );

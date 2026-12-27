@@ -204,5 +204,41 @@
 				</_listComponent>
 			</GameObject>
 		</node>
+		<!-- 무너지는 발판(2D 프리팹 인스턴스)과 올릴 추 — 화면 왼쪽 밖(x -16 · -19)이라 사진에 들지 않는다. 윗면은 y 2.3 이고 추는 시나리오가 올린다. -->
+		<node id="10" name="Crumble2D" prefab="guid:4bff2692797cc9838ade7e7f91e5ef26">
+			<PrefabOverrides>
+				<Override key="#edcbb43a3dfead50">
+					<RigidBody2DComponent _localPosition="-16,2,0" />
+				</Override>
+			</PrefabOverrides>
+		</node>
+		<node id="11" name="CrumbleWeight">
+			<GameObject _schemaVersion="0" _name="CrumbleWeight" _bActive="true">
+				<_listComponent>
+					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="-19,0.25,0"
+					                      _localRotation="0,0,0"
+					                      _localScale="1,1,1"
+					                      _attachOwner="None"
+					                      _attachComponent="None"
+					                      _bodyType="Dynamic"
+					                      _layer="Default"
+					                      _material="None"
+					                      _mass="5"
+					                      _linearDamping="0.05"
+					                      _angularDamping="0.05"
+					                      _gravityFactor="1"
+					                      _bTrigger="false"
+					                      _bContinuous="false"
+					                      _bLockRotation="true"
+					                      _bInterpolate="false">
+						<_listShape>
+							<PhysicsShapeDesc2D _type="Box" _halfExtents="0.25,0.25" _localPosition="0,0" _localAngle="0" _material="None" _bLoop="false">
+								<_listPoint />
+							</PhysicsShapeDesc2D>
+						</_listShape>
+					</RigidBody2DComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
 	</gameObjects>
 </Scene>

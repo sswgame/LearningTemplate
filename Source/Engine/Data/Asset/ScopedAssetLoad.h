@@ -24,7 +24,7 @@ namespace sw
         IO = 0, ///< 파일 · 팩에서 바이트를 읽는다
         Decode, ///< 바이트를 객체로 푼다(XML · 메시 · 텍스처 머리)
         Upload, ///< GPU 자원을 만들고 올린다
-        Count
+        Count,
     };
 
     /** @brief 로드 한 번의 기록입니다. */

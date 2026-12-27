@@ -55,7 +55,7 @@ namespace sw
         CannotAffordCost,   ///< 비용을 치를 수 없다
         MissingRequiredTag, ///< 주인에게 필요한 태그가 없다
         BlockedByTag,       ///< 주인의 태그나 다른 어빌리티가 막았다
-        RejectedByAbility   ///< 어빌리티의 `canActivateAbility` 가 거절했다
+        RejectedByAbility,  ///< 어빌리티의 `canActivateAbility` 가 거절했다
     };
 
     /**

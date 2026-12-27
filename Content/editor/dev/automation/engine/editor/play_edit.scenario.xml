@@ -22,11 +22,9 @@
 	<Expect watch="Editor.SelectedProperty" equals="0"/>
 	<Expect watch="Editor.UndoCount" equals="0"/>
 	<!-- 1) 플레이 중 편집은 Stop 이 되돌린다 -->
-	<EditorWaitStable/>
 	<DevCommand line="editor play.start"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PlayState" is="Playing"/>
-	<EditorWaitStable/>
 	<EditorClick mark="inspector.property.CameraComponent._priority" mods="ctrl"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+A"/>
@@ -65,11 +63,9 @@
 	<EditorClick mark="hierarchy.row.GameCamera"/>
 	<EditorWaitStable/>
 	<!-- 3) F8 Eject / Possess -->
-	<EditorWaitStable/>
 	<DevCommand line="editor play.start"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PlaySimulating" equals="0"/>
-	<EditorWaitStable/>
 	<EditorKey key="F8"/>
 	<WaitUntil watch="Editor.PlaySimulating" equals="1" timeoutFrames="60"/>
 	<EditorWaitStable/>
@@ -108,7 +104,6 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.PlayState" is="Playing"/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<EditorClick mark="toolbar.stop"/>
 	<WaitUntil watch="Editor.PlayState" is="Stopped" timeoutFrames="135"/>
 	<Expect watch="Editor.PanelOpen" equals="1"/>

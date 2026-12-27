@@ -17,12 +17,12 @@ namespace sw::editor
     {
         struct EditorPlaneCanvasInternal
         {
-            static constexpr EditorPx kHandleRadius{ 5.0f };        ///< 손잡이 반지름(픽셀, DPI 전). 누름 판정은 이 반지름의 정사각형이다
-            static constexpr float32  kSelectedHandleScale = 1.25f; ///< 고른 손잡이는 조금 크게(시간축 위젯의 고른 키와 같다)
-            static constexpr float32  kMaxGridLineCount    = 16.0f; ///< 한 축의 격자선 수 상한 — 걸음은 이 수를 넘지 않는 가장 작은 1 · 2 · 5 × 10^n
-            static constexpr float32  kGridAlpha           = 0.25f; ///< 격자선의 불투명도(흐린 글자색 기준)
-            static constexpr float32  kMinSpan             = 1e-4f; ///< 0 으로 나누지 않게 하는 가장 좁은 보이는 범위
-            static constexpr float32  kStepBase            = 10.0f; ///< 격자 걸음의 자릿수 밑
+            static constexpr EditorPx kHandleRadius{ 5.0f };                          ///< 손잡이 반지름(픽셀, DPI 전). 누름 판정은 이 반지름의 정사각형이다
+            static constexpr float32  kSelectedHandleScale = 1.25f;                   ///< 고른 손잡이는 조금 크게(시간축 위젯의 고른 키와 같다)
+            static constexpr float32  kMaxGridLineCount    = 16.0f;                   ///< 한 축의 격자선 수 상한 — 걸음은 이 수를 넘지 않는 가장 작은 1 · 2 · 5 × 10^n
+            static constexpr float32  kGridAlpha           = 0.25f;                   ///< 격자선의 불투명도(흐린 글자색 기준)
+            static constexpr float32  kMinSpan             = MathUtil::kLooseEpsilon; ///< 0 으로 나누지 않게 하는 가장 좁은 보이는 범위
+            static constexpr float32  kStepBase            = 10.0f;                   ///< 격자 걸음의 자릿수 밑
             static constexpr float32  kArrStepMultiple[]   = { 1.0f, 2.0f, 5.0f, kStepBase };
             static constexpr int32    kCircleSegmentCount  = 48; ///< 원 테두리를 그리는 선분 수
 

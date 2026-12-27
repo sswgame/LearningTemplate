@@ -32,15 +32,15 @@ namespace sw
         PreStep,    ///< 고정 스텝 직전 — 키네마틱 목표 · 힘 · 캐릭터 이동(`onPrePhysicsStep`)
         PostStep,   ///< 고정 스텝 직후 — 자세 기록(`onPostPhysicsStep`)
         FrameEnd,   ///< 물리 프레임 끝 — 보간 비로 자세를 트랜스폼에 쓴다(`onPhysicsFrameEnd`)
-        Count
+        Count,
     };
 
     /** @brief 고정 스텝 훅을 어느 객체의 차례에 부르는지입니다(`FixedStepTickList::add`). */
     ENUM()
     enum class FixedStepScope : uint8
     {
-        OwnerClock,     ///< 주인 오브젝트의 시계가 흐르는 걸음에만
-        EveryClockGroup ///< 시계 묶음마다 — 다른 오브젝트의 바디를 미는 훅(물)은 그 묶음의 바디만 민다
+        OwnerClock,      ///< 주인 오브젝트의 시계가 흐르는 걸음에만
+        EveryClockGroup, ///< 시계 묶음마다 — 다른 오브젝트의 바디를 미는 훅(물)은 그 묶음의 바디만 민다
     };
 
     /**

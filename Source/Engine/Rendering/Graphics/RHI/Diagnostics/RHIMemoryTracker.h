@@ -36,7 +36,7 @@ namespace sw
         Buffer,        ///< 상수, 구조화, 정점, 인덱스 버퍼
         Staging,       ///< 업로드 스테이징: 디바이스가 가진 업로드 힙 · 링(DX12 · Vulkan · GL), DX11 은 업로드마다 만들어 전송이 끝나면 놓는 STAGING 텍스처
         Descriptor,    ///< 셰이더 가시 디스크립터 힙과 디스크립터 풀
-        Count
+        Count,
     };
 
     /** @brief `recordAllocation` 에 넘기는 "크기를 모름" 값입니다. 그 자원은 바이트가 아니라 "크기 모름" 항목으로 셉니다. */
@@ -51,7 +51,7 @@ namespace sw
     enum class RHIMemorySizeBasis : uint8
     {
         Allocation, ///< 드라이버가 답한 할당 크기
-        Logical     ///< 서술로 계산한 크기(실제 할당보다 작을 수 있다)
+        Logical,    ///< 서술로 계산한 크기(실제 할당보다 작을 수 있다)
     };
 
     /** @brief 추적기 키의 공간입니다. 버퍼 핸들과 텍스처 핸들은 서로 다른 테이블이라 같은 정수가 둘 다에 있을 수 있습니다. */
@@ -61,7 +61,7 @@ namespace sw
         Buffer,       ///< `RHIBufferHandle`
         Texture,      ///< `RHITextureHandle`
         DeviceObject, ///< 핸들이 없는 디바이스 내부 객체(스테이징 링, 디스크립터 힙, 풀). 네이티브 객체 주소로 구분한다.
-        Count
+        Count,
     };
 
     /** @brief 추적기의 키입니다. 만들 때 준 키를 해제할 때 그대로 줍니다. */
@@ -108,7 +108,7 @@ namespace sw
     enum class RHIMemoryScope : uint8
     {
         Process, ///< 이 프로세스의 사용량(DXGI `QueryVideoMemoryInfo`, `VK_EXT_memory_budget`)
-        Device   ///< 디바이스 전체의 사용량이며 다른 프로세스 몫을 포함한다(`GL_NVX_gpu_memory_info`).
+        Device,  ///< 디바이스 전체의 사용량이며 다른 프로세스 몫을 포함한다(`GL_NVX_gpu_memory_info`).
     };
 
     /**

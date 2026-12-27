@@ -44,7 +44,7 @@ namespace sw
         SampledOut,     ///< 표본에서 빠졌다(세션 · 사건)
         NotInitialized, ///< 서비스가 서지 않았다
         UnknownEvent,   ///< 스키마에 없는 사건
-        InvalidField    ///< 모르는 필드 · 타입이 다름 · 필수 필드 빠짐
+        InvalidField,   ///< 모르는 필드 · 타입이 다름 · 필수 필드 빠짐
     };
 
     /**

@@ -14,6 +14,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
 
+#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -26,6 +27,7 @@ namespace sw
     struct WesternHonorActionDef;
     class GameObject;
     class GameObjectManager;
+    class WesternCarcassComponent;
     class WesternStore;
 
     /**
@@ -70,6 +72,8 @@ namespace sw
         bool canUse() const { return _bOnce == false || _useCount == _restoredCount; }
         /** @brief @p animal 을 잡는 사냥 자리면 true 입니다. */
         bool isHuntOf( const hashed_string& animal ) const { return _kind == WesternInteractionKind::Hunt && _animal.key() == animal; }
+        /** @brief 이 사냥 자리의 사체가 눕는 몸(`_carcassBody` 의 `WesternCarcassComponent`)입니다. 가리키는 것이 없거나 그 컴포넌트가 없으면 nullptr 입니다(사체를 들어 옮기는 판을 열 때 디렉터가 본다). */
+        const WesternCarcassComponent* findCarcassBody( const GameObjectManager& manager ) const;
         /** @brief 쓴 자리를 다시 쓸 수 있게 하고 오브젝트를 켭니다(돌아온 사냥감). 쓴 횟수(사냥 수)는 그대로입니다. 게임 스레드, 틱 밖에서 부릅니다. */
         void restore();
         /** @brief 포식자에게 잡힌 것으로 칩니다. 사냥 자리를 닫고 숨기되 사냥 수 · 전리품 · 명예에는 닿지 않습니다. `restore` 가 되돌립니다. 게임 스레드, 틱 밖에서 부릅니다. */
@@ -114,6 +118,8 @@ namespace sw
         CatalogKey<WesternHitZoneDef> _zone{};
         PROPERTY( Category = "Hunt", DisplayName = "Hit Count", Min = 1, Tooltip = "Hunt: shots that hit; more than one lowers the pelt" )
         int32 _hitCount{ 1 };
+        PROPERTY( Category = "Hunt", DisplayName = "Carcass Body", Tooltip = "Hunt: object with a Western Carcass component that turns on where this animal stands when it is hunted; needed only when the western catalog hauls carcasses (<Haul>)" )
+        GameObjectHandle _carcassBody{};
         PROPERTY( Category = "Deed", DisplayName = "Reach", Min = 0.1, Units = m )
         float32 _reach{ 2.5f };
         PROPERTY( Category = "Fright", DisplayName = "Fright", Min = 0, Max = 1, Tooltip = "How hard doing this deed frightens horses within the fright range (gunshots, crimes); 0 frightens none" )

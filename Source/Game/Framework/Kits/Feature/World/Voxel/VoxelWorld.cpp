@@ -73,7 +73,7 @@ namespace sw
         _lastFullTarget.reset();
     }
 
-    void VoxelWorld::eraseChunk( uint64 key )
+    void VoxelWorld::removeChunk( uint64 key )
     {
         _mapChunk.erase( key );
         _lastFullTarget.reset();
@@ -151,7 +151,7 @@ namespace sw
             return;
         if ( chunkIt->second._bModified != SW_FALSE )
             VoxelWorldInternal::compressRuns( chunkIt->second._listBlock, _mapStoredChunk[key] );
-        eraseChunk( key );
+        removeChunk( key );
         advanceNeighborRevision( chunkX, chunkZ );
     }
 
@@ -315,24 +315,29 @@ namespace sw
             return;
         // 팔레트: 이 세이브의 번호 i(1 부터) → 블록 id. 마인크래프트 1.13+ 의 이름 팔레트와 같은 까닭으로, 카탈로그 순서가 바뀌어도 블록은 id 로 다시 짝지어진다.
         // 마인크래프트는 청크마다 쓰인 블록만 싣지만 여기는 세이브 하나에 카탈로그 전체를 한 번 싣는다 — 블록이 255 종 이하라 몇 KB 를 넘지 않는다.
-        vector<hashed_string> listPaletteID;
-        if ( io.isWriting() && _pCatalog != nullptr )
+        vector<hashed_string>          listPaletteID;
+        const VoxelBlockCatalog* const pCatalog = _pCatalog;
+        const bool                     bWriting = io.isWriting();
+        if ( bWriting && pCatalog != nullptr )
         {
-            listPaletteID.reserve( _pCatalog->getBlocks().size() );
-            for ( const VoxelBlockDef& block : _pCatalog->getBlocks() )
+            listPaletteID.reserve( pCatalog->getBlocks().size() );
+            for ( const VoxelBlockDef& block : pCatalog->getBlocks() )
             {
                 listPaletteID.push_back( block._id ); // 카탈로그 번호 = 목록 자리 + 1 이므로 쓸 때는 번호를 그대로 쓴다
             }
         }
-        if ( io.isReading() && io.validate( _pCatalog != nullptr ) == false )
+        if ( bWriting == false && pCatalog == nullptr )
+        {
+            io.fail();
             return;
-        io.nameList( listPaletteID, [this]( const hashed_string& blockID )
-        { return _pCatalog->findBlockIndex( blockID ).has_value(); } ); // 지금 카탈로그에 없는 블록은 공기로 바꾸지 않고 거절한다
+        }
+        io.nameList( listPaletteID, [pCatalog]( const hashed_string& blockID )
+        { return pCatalog != nullptr && pCatalog->findBlockIndex( blockID ).has_value(); } ); // 지금 카탈로그에 없는 블록은 공기로 바꾸지 않고 거절한다
         if ( io.isOk() == false )
             return;
         // 청크 하나는 적어도 좌표(4 + 4)와 닫는 구간(번호 2 + 길이 4)이다.
         constexpr uint32 kMinChunkBytes = sizeof( int32 ) * 2 + sizeof( uint16 ) + sizeof( uint32 );
-        if ( io.isWriting() )
+        if ( bWriting )
         {
             // 실을 청크: 저장본 + 올라와서 바뀐 청크. 좌표 순서로 써서 올라온 범위와 상관없이 같은 월드면 같은 바이트다.
             vector<uint64> listKey;
@@ -381,7 +386,7 @@ namespace sw
         listRemap.push_back( kVoxelAirBlock );
         for ( const hashed_string& blockID : listPaletteID )
         {
-            listRemap.push_back( _pCatalog->findBlockIndex( blockID ).value() ); // 위 nameList 가 모르는 id 를 거절했다 — 없으면 멈춘다
+            listRemap.push_back( pCatalog->findBlockIndex( blockID ).value() ); // 위 nameList 가 모르는 id 를 거절했다 — 없으면 멈춘다
         }
         uint32 chunkCount = 0;
         io.count( kMinChunkBytes, chunkCount ); // 남은 바이트로 담을 수 없는 청크 수를 거절한다

@@ -44,8 +44,8 @@
 	<Armor id="scale_helm" name="비늘 투구" set="scale"><Stats guard="1" sharpness="1"/></Armor>
 	<Armor id="scale_mail" name="비늘 갑옷" set="scale"><Stats guard="1" sharpness="1"/></Armor>
 	<Armor id="scale_boots" name="비늘 장화" set="scale"><Stats guard="1" sharpness="1"/></Armor>
-	<SetBonus set="mire" pieces="3"><Stats attack="1"/></SetBonus>
-	<SetBonus set="scale" pieces="3"><Stats guard="1" trapper="2"/></SetBonus>
+	<Set id="mire"><Bonus count="3"><Stats attack="1"/></Bonus></Set>
+	<Set id="scale"><Bonus count="3"><Stats guard="1" trapper="2"/></Bonus></Set>
 	<Loadout id="plain" name="평복"/>
 	<Loadout id="mire" name="늪가죽 한 벌"><Piece armor="mire_helm"/><Piece armor="mire_mail"/><Piece armor="mire_boots"/></Loadout>
 	<Loadout id="scale" name="비늘 한 벌"><Piece armor="scale_helm"/><Piece armor="scale_mail"/><Piece armor="scale_boots"/></Loadout>

@@ -436,7 +436,7 @@ namespace sw
     }
 
     void GPUDeformPool::update( const RHIUploadPhase& phase, const vector<Mesh*>& listMorphMesh, const vector<Mesh*>& listSkinMesh, const vector<AnimationSkinAllocationKey>& listSkinSlot,
-                                const vector<uint32>& listSkinLOD, uint32 maxVertexCount )
+                                const vector<uint32>& listSkinLOD, const vector<uint8>& listSkinOptional, uint32 maxVertexCount )
     {
         IRHIDevice* const pDevice = &phase.getDevice();
         _maxVertexCount           = maxVertexCount;
@@ -457,21 +457,24 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.Deform.updateMorphMeshes" );
             bMorphChanged = updateMorphMeshes( phase, listMorphMesh, bRepack );
         }
-        const bool bSameSkin = Mesh::isSameContentList( listSkinMesh, _listBuiltSkinContentID ) && listSkinSlot == _listBuiltSkinSlot && listSkinLOD == _listBuiltSkinLOD;
+        const bool bSameSkinList = Mesh::isSameContentList( listSkinMesh, _listBuiltSkinContentID ) && listSkinSlot == _listBuiltSkinSlot && listSkinLOD == _listBuiltSkinLOD;
+        // 없어도 되는 칸 표시는 지난 배치가 모자랐을 때만 배치를 정한다 — 다 들던 배치는 표시가 바뀌어도(유닛이 뷰 경계를 넘나들어도) 그대로다.
+        const bool bSameSkin = bSameSkinList && ( _bSkinOverflowed == SW_FALSE || listSkinOptional == _listBuiltSkinOptional );
         if ( bMorphChanged == false && bSameSkin )
             return;
         // 여기부터는 배치가 바뀐 프레임뿐이다. 안쪽 `RT.Deform.rebuildSkinSources` 와의 차이가 인스턴스 표 · 결과 버퍼 몫이다(캐릭터 하나의 LOD 만 바뀌어도 온다).
         SW_PROFILE_SCOPE( "RT.Deform.rebuildSkinLayout" );
 
-        _listBuiltSkinSlot  = listSkinSlot;
-        _listBuiltSkinLOD   = listSkinLOD;
-        _bSkinLayoutChanged = SW_TRUE; // 결과 자리나 칸의 주인(세대)이 바뀐다 — 지난 벌은 이 배치의 지난 프레임이 아니다
+        _listBuiltSkinSlot     = listSkinSlot;
+        _listBuiltSkinLOD      = listSkinLOD;
+        _listBuiltSkinOptional = listSkinOptional;
+        _bSkinLayoutChanged    = SW_TRUE; // 결과 자리나 칸의 주인(세대)이 바뀐다 — 지난 벌은 이 배치의 지난 프레임이 아니다
         Mesh::collectContentIDs( listSkinMesh, _listBuiltSkinContentID );
 
         // 스킨 구간은 모프 용량 뒤에서 시작한다 — 모프 메시가 들고 나도 용량이 그대로면 스킨 인스턴스의 시작이 그대로다.
         _skinVertexBase = _morphSpans.getAllocator( 0 ).getCapacity();
 
-        rebuildSkinInstanceRows( pDevice, listSkinMesh, listSkinSlot, listSkinLOD );
+        rebuildSkinInstanceRows( pDevice, listSkinMesh, listSkinSlot, listSkinLOD, listSkinOptional );
 
         if ( _vertexCount == 0 )
         {
@@ -485,66 +488,97 @@ namespace sw
         ensureDeformBuffers( phase );
     }
 
-    void GPUDeformPool::rebuildSkinInstanceRows( IRHIDevice* pDevice, const vector<Mesh*>& listSkinMesh, const vector<AnimationSkinAllocationKey>& listSkinSlot,
-                                                 const vector<uint32>& listSkinLOD )
+    void GPUDeformPool::clearSkinInstanceRows()
     {
-        // 스킨 원본(바뀐 때만 올린다)과 인스턴스 — 인스턴스는 칸마다 하나이고 결과 구간 · 원본 구간 · 팔레트 시작을 표에 한 줄씩 갖는다.
-        rebuildSkinSources( pDevice, listSkinMesh );
         _listSkinResultOffset.clear();
         _listSkinMesh.clear();
         _listSkinSlot.clear();
         _listSkinRow.clear();
-        _skinBoneCount            = 0;
-        _skinFrameValueCount      = 0;
+        _skinBoneCount       = 0;
+        _skinFrameValueCount = 0;
+    }
+
+    uint32 GPUDeformPool::placeSkinInstance( Mesh* pMesh, uint32 skinSlot, uint32 lodIndex, uint32& inoutResultOffset )
+    {
+        const MorphEntry* const pMorph    = ( pMesh != nullptr ) ? _morphSpans.find( pMesh->getContentID() ) : nullptr;
+        const bool              bInMorph  = pMorph != nullptr && pMorph->isPlaced();
+        const bool              bSeenSlot = skinSlot < _listSkinResultOffset.size() && _listSkinResultOffset[skinSlot]._resultStart != kInvalidPoolBase;
+        const bool              bSkipMesh = pMesh == nullptr || pMesh->hasSkin() == false || pMesh->getVertexCount() == 0 || bInMorph || bSeenSlot || skinSlot == kInvalidPoolBase;
+        if ( bSkipMesh )
+            return 0;
+        const SkinSourceEntry* const pSource = _skinSources.find( pMesh->getContentID() );
+        if ( pSource == nullptr || pSource->isPlaced() == false )
+            return 0; // 원본이 상한을 넘어 풀에 못 들어갔다(오류는 갱신에서 남겼다)
+        // 칸이 그리는 단계 하나만 변형한다 — LOD 0 은 [0, 정점 수), 낮은 단계 k 는 그 단계의 정점 흐름 범위, 무효(군중 묶음)는 모든 단계다.
+        const vector<MeshLOD>& listLOD    = pMesh->getLODs();
+        const bool             bAllLevels = lodIndex == kInvalidPoolBase;
+        const MeshLOD*         pLower     = ( bAllLevels == false && lodIndex > 0 && listLOD.empty() == false ) ? &listLOD[MathUtil::min( static_cast<size_t>( lodIndex ), listLOD.size() ) - 1] : nullptr;
+        const uint32           first      = pLower != nullptr ? pLower->_firstVertex : 0u;
+        const uint32           count      = pLower != nullptr ? pLower->_vertexCount : ( bAllLevels ? pMesh->getDrawVertexCount() : pMesh->getVertexCount() );
+        // 자리가 없으면 이 메시는 풀에 없고(getBaseOf = kInvalidPoolBase) 그 배치는 그리지 않는다(바인드 포즈로 대신 그리지 않는다). 오류로 볼지는 부른 쪽이 정한다.
+        if ( _skinVertexBase + inoutResultOffset + count > _maxVertexCount )
+            return count;
+        GPUSkinInstanceRow row{};
+        row._resultOffset     = inoutResultOffset;
+        row._sourceBase       = pSource->_arrBase[kSkinWeightSpan] + first;
+        row._restBase         = pSource->_arrBase[kSkinRestSpan] + first;
+        row._deltaBase        = pSource->_arrBase[kSkinDeltaSpan];
+        row._vertexCount      = count;
+        row._paletteBase      = _skinBoneCount;
+        row._morphTargetCount = pLower != nullptr ? 0u : pMesh->getMorphTargetCount(); // 낮은 단계 정점은 모프 차이가 없다(`Mesh::setLODs`)
+        row._frameValueBase   = _skinFrameValueCount;                                  // 팔레트 뒤 구간 기준 — 팔레트 본 수가 정해진 뒤 `rebuildSkinInstanceRows` 가 절대 위치로 옮긴다
+        if ( skinSlot >= _listSkinResultOffset.size() )
+            _listSkinResultOffset.resize( static_cast<size_t>( skinSlot ) + 1u, GPUSkinResultOffset{} );
+        // 정점 셰이더는 정점 흐름 번호(낮은 단계면 그 단계 첫 정점부터)에서 첫 정점을 빼고 결과 시작에 더한다.
+        _listSkinResultOffset[skinSlot] = GPUSkinResultOffset{ _skinVertexBase + inoutResultOffset, first };
+        _listSkinMesh.push_back( pMesh );
+        _listSkinSlot.push_back( skinSlot );
+        _listSkinRow.push_back( row );
+        _skinBoneCount += pMesh->getSkinBoneCount();
+        _skinFrameValueCount += shaderslot::kSkinFrameHeaderFloats + row._morphTargetCount;
+        inoutResultOffset += count;
+        return 0;
+    }
+
+    void GPUDeformPool::rebuildSkinInstanceRows( IRHIDevice* pDevice, const vector<Mesh*>& listSkinMesh, const vector<AnimationSkinAllocationKey>& listSkinSlot,
+                                                 const vector<uint32>& listSkinLOD, const vector<uint8>& listSkinOptional )
+    {
+        // 스킨 원본(바뀐 때만 올린다)과 인스턴스 — 인스턴스는 칸마다 하나이고 결과 구간 · 원본 구간 · 팔레트 시작을 표에 한 줄씩 갖는다.
+        rebuildSkinSources( pDevice, listSkinMesh );
+        const size_t skinCount = listSkinMesh.size();
+        SW_ASSERT( listSkinOptional.size() == skinCount );
+        // 받은 차례로 놓아 본다. 모두 들면 없어도 되는 칸 표시를 보지 않는다 — 유닛이 뷰 경계를 넘나들어도 배치(와 지난 벌)가 흔들리지 않는다.
+        clearSkinInstanceRows();
         uint32 resultOffset       = 0;
         uint32 droppedCount       = 0;
         uint64 droppedVertexCount = 0;
-        for ( size_t skinIndex = 0; skinIndex < listSkinMesh.size(); ++skinIndex )
+        for ( size_t skinIndex = 0; skinIndex < skinCount; ++skinIndex )
         {
-            Mesh* const             pMesh     = listSkinMesh[skinIndex];
-            const uint32            skinSlot  = listSkinSlot[skinIndex]._slot;
-            const MorphEntry* const pMorph    = ( pMesh != nullptr ) ? _morphSpans.find( pMesh->getContentID() ) : nullptr;
-            const bool              bInMorph  = pMorph != nullptr && pMorph->isPlaced();
-            const bool              bSeenSlot = skinSlot < _listSkinResultOffset.size() && _listSkinResultOffset[skinSlot]._resultStart != kInvalidPoolBase;
-            const bool              bSkipMesh = pMesh == nullptr || pMesh->hasSkin() == false || pMesh->getVertexCount() == 0 || bInMorph || bSeenSlot || skinSlot == kInvalidPoolBase;
-            if ( bSkipMesh )
-                continue;
-            const SkinSourceEntry* const pSource = _skinSources.find( pMesh->getContentID() );
-            if ( pSource == nullptr || pSource->isPlaced() == false )
-                continue; // 원본이 상한을 넘어 풀에 못 들어갔다(오류는 갱신에서 남겼다)
-            // 칸이 그리는 단계 하나만 변형한다 — LOD 0 은 [0, 정점 수), 낮은 단계 k 는 그 단계의 정점 흐름 범위, 무효(군중 묶음)는 모든 단계다.
-            const uint32           lodIndex   = listSkinLOD[skinIndex];
-            const vector<MeshLOD>& listLOD    = pMesh->getLODs();
-            const bool             bAllLevels = lodIndex == kInvalidPoolBase;
-            const MeshLOD*         pLower     = ( bAllLevels == false && lodIndex > 0 && listLOD.empty() == false ) ? &listLOD[MathUtil::min( static_cast<size_t>( lodIndex ), listLOD.size() ) - 1] : nullptr;
-            const uint32           first      = pLower != nullptr ? pLower->_firstVertex : 0u;
-            const uint32           count      = pLower != nullptr ? pLower->_vertexCount : ( bAllLevels ? pMesh->getDrawVertexCount() : pMesh->getVertexCount() );
-            if ( _skinVertexBase + resultOffset + count > _maxVertexCount )
+            const uint32 missingCount = placeSkinInstance( listSkinMesh[skinIndex], listSkinSlot[skinIndex]._slot, listSkinLOD[skinIndex], resultOffset );
+            droppedCount += missingCount > 0 ? 1u : 0u;
+            droppedVertexCount += missingCount;
+        }
+        _bSkinOverflowed = droppedCount > 0 ? SW_TRUE : SW_FALSE;
+        if ( _bSkinOverflowed == SW_TRUE )
+        {
+            // 모자란다 — 처음부터 다시 놓는다. 꼭 그리는 칸을 먼저, 없어도 되는 칸(어느 뷰의 절두체에도 없는 유닛)은 남는 자리에만. 못 든 없어도 되는 칸은 오류가 아니다.
+            clearSkinInstanceRows();
+            resultOffset       = 0;
+            droppedCount       = 0;
+            droppedVertexCount = 0;
+            for ( size_t skinIndex = 0; skinIndex < skinCount; ++skinIndex )
             {
-                // 상한 초과는 오류다. 이 메시는 풀에 없고(getBaseOf = kInvalidPoolBase) 그 배치는 그리지 않는다(바인드 포즈로 대신 그리지 않는다). 오류는 아래에서 모아 한 줄로 남긴다.
-                ++droppedCount;
-                droppedVertexCount += count;
-                continue;
+                if ( listSkinOptional[skinIndex] == SW_TRUE )
+                    continue;
+                const uint32 missingCount = placeSkinInstance( listSkinMesh[skinIndex], listSkinSlot[skinIndex]._slot, listSkinLOD[skinIndex], resultOffset );
+                droppedCount += missingCount > 0 ? 1u : 0u;
+                droppedVertexCount += missingCount;
             }
-            GPUSkinInstanceRow row{};
-            row._resultOffset     = resultOffset;
-            row._sourceBase       = pSource->_arrBase[kSkinWeightSpan] + first;
-            row._restBase         = pSource->_arrBase[kSkinRestSpan] + first;
-            row._deltaBase        = pSource->_arrBase[kSkinDeltaSpan];
-            row._vertexCount      = count;
-            row._paletteBase      = _skinBoneCount;
-            row._morphTargetCount = pLower != nullptr ? 0u : pMesh->getMorphTargetCount(); // 낮은 단계 정점은 모프 차이가 없다(`Mesh::setLODs`)
-            row._frameValueBase   = _skinFrameValueCount;                                  // 팔레트 뒤 구간 기준 — 팔레트 본 수가 정해진 뒤 아래에서 절대 위치로 옮긴다
-            if ( skinSlot >= _listSkinResultOffset.size() )
-                _listSkinResultOffset.resize( static_cast<size_t>( skinSlot ) + 1u, GPUSkinResultOffset{} );
-            // 정점 셰이더는 정점 흐름 번호(낮은 단계면 그 단계 첫 정점부터)에서 첫 정점을 빼고 결과 시작에 더한다.
-            _listSkinResultOffset[skinSlot] = GPUSkinResultOffset{ _skinVertexBase + resultOffset, first };
-            _listSkinMesh.push_back( pMesh );
-            _listSkinSlot.push_back( skinSlot );
-            _listSkinRow.push_back( row );
-            _skinBoneCount += pMesh->getSkinBoneCount();
-            _skinFrameValueCount += shaderslot::kSkinFrameHeaderFloats + row._morphTargetCount;
-            resultOffset += count;
+            for ( size_t skinIndex = 0; skinIndex < skinCount; ++skinIndex )
+            {
+                if ( listSkinOptional[skinIndex] == SW_TRUE )
+                    (void)placeSkinInstance( listSkinMesh[skinIndex], listSkinSlot[skinIndex]._slot, listSkinLOD[skinIndex], resultOffset );
+            }
         }
         // 배치가 바뀐 재구성마다 한 줄이다. 몇 명이 빠졌고 얼마나 모자란지가 있어야 LOD 표 · 인원을 맞출 수 있다(메시마다 찍으면 같은 줄이 수백 번 나온다).
         if ( droppedCount > 0 )
@@ -903,6 +937,7 @@ namespace sw
         _listSkinResultOffset.clear();
         _listBuiltSkinSlot.clear();
         _listBuiltSkinLOD.clear();
+        _listBuiltSkinOptional.clear();
         _listBuiltSkinContentID.clear();
         _listSkinMesh.clear();
         _listSkinRow.clear();
@@ -914,6 +949,7 @@ namespace sw
         _skinFrameValueCount   = 0;
         _bSkinLayoutChanged    = SW_TRUE;
         _bSkinHistoryValid     = SW_FALSE;
+        _bSkinOverflowed       = SW_FALSE;
         _uploadRetry.reset();
     }
 } // namespace sw

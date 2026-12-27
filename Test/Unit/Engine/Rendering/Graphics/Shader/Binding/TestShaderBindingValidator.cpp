@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
@@ -108,20 +107,6 @@ namespace
             }
             reflection._listConstantBuffer.push_back( info );
             return reflection._listConstantBuffer.back();
-        }
-
-        /** @brief 셰이더 글 @p block 의 어느 줄이 주석(//) 앞에 ` <이름>;` 선언을 가지면 true 입니다. 주석이 이름을 말하는 줄은 세지 않는다. */
-        static bool hasFieldDeclaration( string_view block, string_view name )
-        {
-            for ( string_view line : StringUtil::split( block, "\n" ) )
-            {
-                line                     = line.substr( 0, line.find( "//" ) );
-                const size_t at          = line.find( name );
-                const bool   bAfterSpace = at != string_view::npos && at > 0 && line[at - 1] == ' ';
-                if ( bAfterSpace && line.substr( at + name.size(), 1 ) == ";" )
-                    return true;
-            }
-            return false;
         }
 
         static const utf8* getLabelOf( ShaderBindingKind kind )
@@ -351,38 +336,34 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EngineFieldInWrongBufferIsReported )
 }
 
 /**
- * @brief [ShaderBindingValidatorTest] 엔진 상수 표(kEngineConstants)의 이름마다 binding.hlsli 의 그 버퍼(`EngineConstantInfo::getBuffer`) 선언 안에 그 필드가 있다.
- *        루트 상수 블록 · 다른 cbuffer · 주석에 있는 이름은 세지 않는다
- * @details 굽기의 계약 검사(validateEngineConstants)도 같은 어긋남을 잡지만 셰이더를 모두 구운 뒤 바이너리마다 낸다. 셰이더 글과 표를 여기서 대조해 굽기 전에 멈춘다.
+ * @brief [ShaderBindingValidatorTest] binding.hlsli 의 엔진 상수 버퍼 몸통은 그 버퍼의 목록(engine_constants.hlsli)을 편 것으로 시작한다. 표(kEngineConstants)가 같은 목록에서 나오므로
+ *        이 줄이 있으면 필드 이름 · 드는 버퍼가 표와 어긋나지 않는다
+ * @details 몸통을 손으로 적은 필드로 되돌리면 굽기의 계약 검사(validateEngineConstants)가 잡지만 셰이더를 모두 구운 뒤 바이너리마다 낸다. 셰이더 글을 여기서 보아 굽기 전에 멈춘다.
  */
-SW_TEST_CASE( ShaderBindingValidatorTest, EngineConstantNamesAreDeclaredInTheirBuffer )
+SW_TEST_CASE( ShaderBindingValidatorTest, EngineConstantBuffersExpandTheirList )
 {
-    using Util               = ShaderBindingValidatorTestUtil;
     const string bindingText = test::EngineShaderText::read( "binding/binding.hlsli" );
     SW_REQUIRE_FALSE( bindingText.empty() );
 
-    const string_view text( bindingText );
-    const utf8* const arrDeclaration[] = { "SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )", "SW_DECLARE_CBUFFER( ViewCB, SW_SLOT_VIEW_CB )",
-                                           "SW_DECLARE_CBUFFER( FrameCB, SW_SLOT_FRAME_CB )" };
-    static_assert( SW_COUNT_OF( arrDeclaration ) == kEnumCount<EngineConstantBuffer>, "선언 글은 EngineConstantBuffer 차례다" );
-    string_view arrBlock[SW_COUNT_OF( arrDeclaration )];
-    for ( size_t index = 0; index < SW_COUNT_OF( arrDeclaration ); ++index )
+    for ( const utf8* const pExpansion : { "SW_DECLARE_CBUFFER( FrameCB, SW_SLOT_FRAME_CB )\n{\n    SW_ENGINE_FRAME_CONSTANTS( SW_ENGINE_CONSTANT_FIELD )\n",
+                                           "SW_DECLARE_CBUFFER( ViewCB, SW_SLOT_VIEW_CB )\n{\n    SW_ENGINE_VIEW_CONSTANTS( SW_ENGINE_CONSTANT_FIELD )\n",
+                                           "SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )\n{\n    SW_ENGINE_PASS_CONSTANTS( SW_ENGINE_CONSTANT_FIELD )\n" } )
     {
-        const size_t begin = text.find( arrDeclaration[index] );
-        SW_REQUIRE_TRUE( begin != string_view::npos );
-        const size_t end = text.find( "\n};", begin );
-        SW_REQUIRE_TRUE( end != string_view::npos );
-        arrBlock[index] = text.substr( begin, end - begin );
+        SW_EXPECT_TRUE_MSG( bindingText.find( pExpansion ) != string::npos, pExpansion );
     }
-
-    for ( const EngineConstant field : EnumRange<EngineConstant>{} )
-    {
-        const utf8* const                       pName  = shaderslot::kEngineConstants[field]._pName;
-        const EngineConstantBuffer              buffer = EngineConstantInfo::getBuffer( field );
-        fixed_string<constant::buffer::kMax128> message;
-        formatTruncated( message, "binding.hlsli %# 에 %# 필드가 없다", shaderslot::kEngineConstantBuffers[buffer]._pName, pName );
-        SW_EXPECT_TRUE_MSG( Util::hasFieldDeclaration( arrBlock[static_cast<size_t>( buffer )], pName ), message );
-    }
+    // 전역 머티리얼 값은 FrameCB 뒤쪽에 그 목록 둘을 편 것이고 필드 이름은 `g_MaterialGlobal<열거자>` 다.
+    SW_EXPECT_TRUE( bindingText.find( "    SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_FIELD )\n    SW_MATERIAL_SCENE_GLOBALS( SW_MATERIAL_GLOBAL_FIELD )\n" ) != string::npos );
+    SW_EXPECT_EQUAL( string( "g_MaterialGlobalWind" ), string( shaderslot::kEngineConstants[EngineConstant::MaterialGlobalWind]._pName ) );
+    static_assert( EngineConstantInfo::getBuffer( EngineConstant::MaterialGlobalWeather ) == EngineConstantBuffer::Frame, "전역 머티리얼 값은 프레임마다 한 번 올린다" );
+    // 구조 버퍼의 번호 칸도 버퍼 목록(engine_structured_buffers.hlsli)을 편 것이고, 필드 이름은 선언 이름(`g_Sw<열거자>`)에 뒷말을 붙인 것이다.
+    SW_EXPECT_TRUE( bindingText.find( "#define SW_ENGINE_BUFFER_INDEX_FIELD( name, slot, elementBytes ) uint g_Sw##name##Index;\n    SW_ENGINE_INDEXED_BUFFERS( SW_ENGINE_BUFFER_INDEX_FIELD )\n" ) != string::npos );
+    SW_EXPECT_EQUAL( string( "g_SwPreviousInstanceWorlds" ), string( shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::PreviousInstanceWorlds] ) );
+    SW_EXPECT_EQUAL( shaderslot::kPassBuffer, shaderslot::kEngineStructuredBufferSlots[EngineStructuredBuffer::Decals] );
+    // 목록의 줄이 열거자 하나이고 필드 이름은 `g_<열거자>` 다(이름을 따로 적는 칸이 없다).
+    SW_EXPECT_EQUAL( string( "g_PreviousViewProj" ), string( shaderslot::kEngineConstants[EngineConstant::PreviousViewProj]._pName ) );
+    static_assert( EngineConstantInfo::getBuffer( EngineConstant::KeyLightColor ) == EngineConstantBuffer::Frame && EngineConstantInfo::getBuffer( EngineConstant::ViewProj ) == EngineConstantBuffer::View &&
+                       EngineConstantInfo::getBuffer( EngineConstant::Flags ) == EngineConstantBuffer::Pass,
+                   "칸이 드는 버퍼는 그 칸이 적힌 목록이다" );
 }
 
 /**
@@ -598,6 +579,10 @@ SW_TEST_CASE( ShaderBindingValidatorTest, MessageSlotOnDirectX )
         SW_EXPECT_EQUAL( 0u, Util::validateOne( format, "g_TestRw", "UAV", 0, shaderslot::kComputeTextureUAV0 - 1 ) );
         SW_EXPECT_EQUAL( 0u, Util::validateOne( format, "g_TestBuf", "StructuredBuffer", 0, messageSlot ) ); // t7 은 다른 이름공간이다
     }
+    // 렌더 타깃 뒤의 레지스터는 DX11 만 링의 자리다
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( RHIBackend::DirectX11, shaderslot::resname::kGPUMessageRing, "UAV", 0, shaderslot::kGPUMessageUAVBehindTargets ) );
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX11, "g_TestRw", "UAV", 0, shaderslot::kGPUMessageUAVBehindTargets ) );
+    SW_EXPECT_TRUE( Util::validateOne( RHIBackend::DirectX12, shaderslot::resname::kGPUMessageRing, "UAV", 0, shaderslot::kGPUMessageUAVBehindTargets ) > 0u );
 }
 
 /**

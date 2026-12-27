@@ -135,7 +135,7 @@ namespace sw
              * @brief 저장소에서 읽은 신청 키 `<길드>/<계정>` 의 역색인 줄 `<계정>/<길드>` 를 지우는 쓰기를 붙입니다.
              * @details 모양이 다른 키(깨진 레코드)는 건너뛴다. 역색인 줄은 id 로만 만들어 그런 키의 짝이 없다.
              */
-            static void eraseAccountApplication( ServiceTransaction& inoutTransaction, string_view applicationKey )
+            static void removeAccountApplication( ServiceTransaction& inoutTransaction, string_view applicationKey )
             {
                 uint64 guildID   = 0;
                 uint64 accountID = 0;
@@ -270,7 +270,7 @@ namespace sw
             {
                 for ( const ServiceRecord* pRecord : listErased )
                 {
-                    eraseAccountApplication( inoutTransaction, pRecord->_key );
+                    removeAccountApplication( inoutTransaction, pRecord->_key );
                 }
                 return ServiceStoreResult::Ok;
             }
@@ -457,7 +457,7 @@ namespace sw
                 , _policy{ policy }
                 , _ledgerPolicy{ ledgerPolicy }
                 , _pNameIndex{ pNameIndex }
-                , _bGrantErasePending{ SW_FALSE }
+                , _bGrantRemovalPending{ SW_FALSE }
             {
             }
 
@@ -476,13 +476,13 @@ namespace sw
                 ServiceStoreResult result = ServiceStoreResult::Ok;
                 do
                 {
-                    _bGrantErasePending = SW_FALSE;
-                    result              = ServiceCommitRunner::runStatus<ServiceStoreResult>( connection, "Guild.Request", [this]( ServiceCommitAttempt& attempt )
+                    _bGrantRemovalPending = SW_FALSE;
+                    result                = ServiceCommitRunner::runStatus<ServiceStoreResult>( connection, "Guild.Request", [this]( ServiceCommitAttempt& attempt )
                     {
                         _serviceResult = GuildResult{};
                         return runOnce( attempt );
                     } );
-                } while ( result == ServiceStoreResult::Ok && _bGrantErasePending == SW_TRUE );
+                } while ( result == ServiceStoreResult::Ok && _bGrantRemovalPending == SW_TRUE );
                 if ( result == ServiceStoreResult::Ok )
                 {
                     collectMembers( connection );
@@ -638,7 +638,7 @@ namespace sw
                     {
                         ++deadCount;
                         transaction.erase( GuildLogic::getApplicationTable(), record._key, record._version ); // 죽었거나 읽을 수 없는 신청이다
-                        Internal::eraseAccountApplication( transaction, record._key );
+                        Internal::removeAccountApplication( transaction, record._key );
                     }
                     return liveCount < _policy._maxApplication; // 상한에 닿으면 더 볼 것이 없다
                 } );
@@ -860,9 +860,9 @@ namespace sw
                 if ( selfMember._role == GuildRole::Master && inoutInfo._memberCount > 1 )
                     return fail( SocialResult::NotAllowed ); // 길드장을 넘기고 떠난다
                 ServiceTransaction       transaction;
-                ServiceTransaction       grantErase;
+                ServiceTransaction       grantRemoval;
                 const ServiceStoreResult staged = selfMember._role == GuildRole::Master ? stageDissolution( connection, guildID, transaction )
-                                                                                        : stageMemberExit( connection, guildID, _request._accountID, transaction, grantErase );
+                                                                                        : stageMemberExit( connection, guildID, _request._accountID, transaction, grantRemoval );
                 if ( staged != ServiceStoreResult::Ok )
                     return staged;
                 transaction.erase( GuildLogic::getMemberTable(), GuildMemberKey{ guildID, _request._accountID }.view(), selfMemberRecord._version );
@@ -878,33 +878,33 @@ namespace sw
                     transaction.put( GuildLogic::getGuildTable(), GuildKey{ guildID }.view(), Internal::encodeGuild( inoutInfo ), guildRecord._version );
                 }
                 _serviceResult._leftID = _request._accountID;
-                return commitMemberExit( connection, transaction, grantErase ); // 몫을 돌려주는 이동이 그사이 바뀐 잔액과 부딪히면 Conflict 로 다시 읽는다
+                return commitMemberExit( connection, transaction, grantRemoval ); // 몫을 돌려주는 이동이 그사이 바뀐 잔액과 부딪히면 Conflict 로 다시 읽는다
             }
 
             /**
-             * @brief 멤버가 나가는 @p transaction 에 그가 받은 허용 지우기 @p grantErase 를 붙여 커밋합니다.
+             * @brief 멤버가 나가는 @p transaction 에 그가 받은 허용 지우기 @p grantRemoval 를 붙여 커밋합니다.
              * @details 받은 허용은 멤버 수만큼의 맡긴 사람이 줄 수 있어 쓰기 상한(`ServiceTransaction::kMaxWriteCount`)을 넘을 수 있다. 넘으면 허용 한 쪽만 지우고
-             *          요청을 처음부터 다시 돌린다(`_bGrantErasePending`). 그 쪽 커밋도 판단에 쓴 읽기를 조건으로 걸므로 나갈 수 없는 요청은 허용을 지우지 못한다.
+             *          요청을 처음부터 다시 돌린다(`_bGrantRemovalPending`). 그 쪽 커밋도 판단에 쓴 읽기를 조건으로 걸므로 나갈 수 없는 요청은 허용을 지우지 못한다.
              *          권한이 줄기만 하는 쓰기라 나가기와 한 트랜잭션이 아니어도 된다(계정 삭제의 `removeGrants` 와 같다).
              */
-            ServiceStoreResult commitMemberExit( ServiceCommitAttempt& connection, ServiceTransaction& transaction, const ServiceTransaction& grantErase )
+            ServiceStoreResult commitMemberExit( ServiceCommitAttempt& connection, ServiceTransaction& transaction, const ServiceTransaction& grantRemoval )
             {
-                const vector<ServiceWrite>& listErase  = grantErase.getWrites();
-                const size_t                writeCount = transaction.getWrites().size() + listErase.size();
+                const vector<ServiceWrite>& listRemoval = grantRemoval.getWrites();
+                const size_t                writeCount  = transaction.getWrites().size() + listRemoval.size();
                 if ( writeCount <= static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
                 {
-                    transaction.append( grantErase );
+                    transaction.append( grantRemoval );
                     return connection.commit( transaction );
                 }
                 ServiceTransaction page;
-                const size_t       pageCount = MathUtil::min( listErase.size(), static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) );
+                const size_t       pageCount = MathUtil::min( listRemoval.size(), static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) );
                 for ( size_t index = 0; index < pageCount; ++index )
                 {
-                    page.addWrite( listErase[index] );
+                    page.addWrite( listRemoval[index] );
                 }
                 const ServiceStoreResult committed = connection.commit( page );
                 if ( committed == ServiceStoreResult::Ok )
-                    _bGrantErasePending = SW_TRUE;
+                    _bGrantRemovalPending = SW_TRUE;
                 return committed;
             }
 
@@ -947,17 +947,17 @@ namespace sw
             }
 
             /**
-             * @brief 떠나거나 내보내지는 @p accountID 의 창고 정리를 붙입니다. 맡긴 몫을 돌려주는 쓰기는 @p inoutTransaction 에, 그가 받거나 준 꺼내기 허용 지우기는 @p outGrantErase 에 둡니다.
+             * @brief 떠나거나 내보내지는 @p accountID 의 창고 정리를 붙입니다. 맡긴 몫을 돌려주는 쓰기는 @p inoutTransaction 에, 그가 받거나 준 꺼내기 허용 지우기는 @p outGrantRemoval 에 둡니다.
              * @details 허용을 남기면 다시 들어올 때 상대가 모르는 사이 권한이 살아난다 — 멤버 자격과 함께 끝낸다. 허용은 맡긴 적이 없어도 줄 수 있으므로 준 허용도 몫과 따로 지운다.
              *          받은 허용은 쓰기 상한을 넘을 수 있어 따로 모으고 `commitMemberExit` 가 커밋한다.
              */
             ServiceStoreResult stageMemberExit( IServiceStoreConnection& connection, uint64 guildID, AccountID accountID, ServiceTransaction& inoutTransaction,
-                                                ServiceTransaction& outGrantErase )
+                                                ServiceTransaction& outGrantRemoval )
             {
-                const ServiceStoreResult received = stageReceivedGrantRemoval( connection, guildID, accountID, outGrantErase );
+                const ServiceStoreResult received = stageReceivedGrantRemoval( connection, guildID, accountID, outGrantRemoval );
                 if ( received != ServiceStoreResult::Ok )
                     return received;
-                const ServiceStoreResult given = stageGrantRemoval( connection, GuildGrantKey::makePrefix( guildID, accountID ), outGrantErase );
+                const ServiceStoreResult given = stageGrantRemoval( connection, GuildGrantKey::makePrefix( guildID, accountID ), outGrantRemoval );
                 return given == ServiceStoreResult::Ok ? stageShareRefund( connection, guildID, accountID, inoutTransaction ) : given;
             }
 
@@ -1200,7 +1200,7 @@ namespace sw
                 ServiceTransaction transaction;
                 if ( _request._operation == GuildOperation::Kick )
                 {
-                    ServiceTransaction grantErase;
+                    ServiceTransaction grantRemoval;
                     if ( selfMember._role <= targetMember._role )
                         return fail( SocialResult::NotAllowed );
                     ServiceRecord            targetGuildRecord;
@@ -1208,7 +1208,7 @@ namespace sw
                     const ServiceStoreResult targetRead    = readAccountGuild( connection, _request._targetID, targetGuildID, targetGuildRecord );
                     if ( targetRead == ServiceStoreResult::Unavailable )
                         return ServiceStoreResult::Unavailable;
-                    const ServiceStoreResult refunded = stageMemberExit( connection, guildID, _request._targetID, transaction, grantErase );
+                    const ServiceStoreResult refunded = stageMemberExit( connection, guildID, _request._targetID, transaction, grantRemoval );
                     if ( refunded != ServiceStoreResult::Ok )
                         return refunded;
                     --inoutInfo._memberCount;
@@ -1216,7 +1216,7 @@ namespace sw
                     transaction.erase( GuildLogic::getAccountGuildTable(), GuildAccountKey{ _request._targetID }.view(), targetGuildRecord._version );
                     transaction.put( GuildLogic::getGuildTable(), guildKey, Internal::encodeGuild( inoutInfo ), guildRecord._version );
                     _serviceResult._leftID = _request._targetID;
-                    return commitMemberExit( connection, transaction, grantErase );
+                    return commitMemberExit( connection, transaction, grantRemoval );
                 }
                 if ( selfMember._role != GuildRole::Master )
                     return fail( SocialResult::NotAllowed );
@@ -1727,11 +1727,11 @@ namespace sw
         private:
             GuildRequest             _request;
             GuildResult              _serviceResult;
-            ExperienceCurve          _levelCurve;             ///< 길드 레벨 곡선의 사본이다
-            GuildSettings            _policy;                 ///< 서비스 스레드에서 복사해 둔다. 저장소 스레드는 서비스를 읽지 않는다
-            const ILedgerPolicy&     _ledgerPolicy;           ///< 화폐 카탈로그의 것이다. 읽기만 하므로 저장소 스레드에서 불러도 된다
-            const IAccountNameIndex* _pNameIndex;             ///< 초대 대상 확인에 쓴다. 상태가 없어 저장소 스레드에서 불러도 된다
-            uint8                    _bGrantErasePending : 1; ///< 떠나는 멤버가 받은 허용 한 쪽만 지웠다 — 요청을 처음부터 다시 돈다(`commitMemberExit`)
+            ExperienceCurve          _levelCurve;               ///< 길드 레벨 곡선의 사본이다
+            GuildSettings            _policy;                   ///< 서비스 스레드에서 복사해 둔다. 저장소 스레드는 서비스를 읽지 않는다
+            const ILedgerPolicy&     _ledgerPolicy;             ///< 화폐 카탈로그의 것이다. 읽기만 하므로 저장소 스레드에서 불러도 된다
+            const IAccountNameIndex* _pNameIndex;               ///< 초대 대상 확인에 쓴다. 상태가 없어 저장소 스레드에서 불러도 된다
+            uint8                    _bGrantRemovalPending : 1; ///< 떠나는 멤버가 받은 허용 한 쪽만 지웠다 — 요청을 처음부터 다시 돈다(`commitMemberExit`)
         };
     } // namespace
 

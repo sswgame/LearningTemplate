@@ -5,6 +5,26 @@
 				<item>engine/ui/screens/replay_bar.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="ActionPlatformer.ChoiceCursed" source="{name} (cursed for {rooms} rooms)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ActionPlatformer.ChoicePrice" source="{name} ({price} gold)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ActionPlatformer.ChoiceSlot" source="{slot}. {choice}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ActionPlatformer.FoodCount" source="{name} x{count}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Already used by" source="Already used by" context="TextWidget._text">
 			<origins>
 				<item>engine/ui/screens/key_rebind.ui.xml</item>

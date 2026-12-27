@@ -26,7 +26,8 @@ from pathlib import Path
 from common.script_command import Command, ScriptContext  # noqa: E402
 from common.key_tables import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
-from common.module_manifest import FOLLOWER_KINDS, ModuleManifest, collect_dependency_closure, read_module_manifests  # noqa: E402
+from common.config_file import describe_path  # noqa: E402
+from common.module_manifest import FOLLOWER_KINDS, GAME_DEPENDENCY_KEY, ModuleManifest, collect_dependency_closure, is_game_kit, read_module_manifests  # noqa: E402
 from common.project_constants import GAME_NAME  # noqa: E402
 from generators.generator_output import GeneratorError, record_read_files, require_build_output_dir, to_cmake_value, write_generated_file, write_input_list  # noqa: E402
 
@@ -169,7 +170,10 @@ def _require_active_dependencies(map_by_name: dict[str, ModuleManifest], resolut
             if dependency not in map_by_name:
                 raise GeneratorError(manifest.path, f"Module '{name}' depends on '{dependency}', which has no manifest (missing module)")
             if dependency in resolution.map_reason:
-                raise GeneratorError(manifest.path, f"Module '{name}' depends on '{dependency}', which is {resolution.map_reason[dependency]}")
+                # 게임 매니페스트에 적지 않은 키트도 게임 의존이다 — 고칠 곳은 게임이 아니라 그 키트의 매니페스트다.
+                hint = (f" — 키트는 적지 않아도 게임 의존이다. 게임이 늘 싣지 못하는 키트는 {describe_path(map_by_name[dependency].path)} 에 `{GAME_DEPENDENCY_KEY}: false` 를 적는다"
+                        if manifest.kind == "Game" and is_game_kit(dependency, map_by_name[dependency].kind) else "")
+                raise GeneratorError(manifest.path, f"Module '{name}' depends on '{dependency}', which is {resolution.map_reason[dependency]}{hint}")
             if _parse_version(map_by_name[dependency].version) < _parse_version(min_version):
                 raise GeneratorError(manifest.path, f"Module '{name}' needs '{dependency}' {min_version} or later, but {map_by_name[dependency].version} is present")
 

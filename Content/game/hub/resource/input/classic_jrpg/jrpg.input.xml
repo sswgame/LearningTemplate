@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  등불 길 미니게임(maps/classic_jrpg)의 입력 차이 — Hub 공통 묶음(*.gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 게임 코드는 키를 묻지 않고 액션 이름만 묻는다. 걷기 · 적 고르기는 공통 `Move` 축이다.
+  ClassicJRPG 키트 미니게임(등불 길 maps/classic_jrpg · 별길 순례 maps/star_road)의 입력 차이 — Hub 공통 묶음(*.gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 게임 코드는 키를 묻지 않고 액션 이름만 묻는다. 걷기 · 적 고르기는 공통 `Move` 축이다.
   레이어 JRPG 는 꺼져 있고 미니게임의 inputContexts 가 들어가 있는 동안만 켠다 — 허브 · 다른 미니게임의 같은 키와 겹치지 않는다.
 -->
 <InputMap>
@@ -79,5 +79,9 @@
 	</action>
 	<action name="JRPG.PartyChat" layer="JRPG" trigger="Pressed">
 		<bind source="Key" code="I"/>
+	</action>
+	<!-- 세계 지도(장소를 적은 판 — 별길 순례): 문 앞에서 열고, 열린 동안 Move 축으로 고르고 JRPG.Attack 으로 간다 -->
+	<action name="JRPG.WorldMap" layer="JRPG" trigger="Pressed">
+		<bind source="Key" code="Z"/>
 	</action>
 </InputMap>

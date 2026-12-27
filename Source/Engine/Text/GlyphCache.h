@@ -15,6 +15,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/MemoryTag.h"
 
 #include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Text/FontFaceMetrics.h"
@@ -43,7 +44,7 @@ namespace sw
     {
         Ready,    ///< 글리프가 표에 있다(`_pGlyph` 가 있다)
         Deferred, ///< 이번 프레임의 래스터화 예산이 다 찼거나 아틀라스가 차 다음 프레임 첫머리에 압축한다. 글리프는 아직 없다 — 부른 쪽이 다음 프레임에 다시 그려야 한다
-        Failed    ///< 래스터화 실패나 글리프가 아틀라스 페이지보다 크다(다시 불러도 같은 결과다)
+        Failed,   ///< 래스터화 실패나 글리프가 아틀라스 페이지보다 크다(다시 불러도 같은 결과다)
     };
 
     /** @brief `GlyphCache::getOrCreateGlyph` 의 결과입니다. */
@@ -60,6 +61,9 @@ namespace sw
     class SW_API GlyphCache
     {
     public:
+        /** @brief 글리프 표 · 아틀라스 페이지를 세는 용도입니다(`FontSubsystem` 과 같은 줄). 래스터화가 이 태그 구간에서 돈다 — 글자를 처음 그린 쪽(게임 · 에디터 · 디버그 글)의 용도로 잡히지 않는다. */
+        static constexpr MemoryTag kMemoryTag = MemoryTag::UI;
+
         /** @brief @p kind 의 거리장으로 글리프를 만들어 @p atlasLayout 모양의 아틀라스에 올립니다(종류 · 모양은 만들 때 정해 바뀌지 않는다). */
         GlyphCache( IFontRasterizer& rasterizer, GlyphFieldKind kind, const GlyphAtlasLayout& atlasLayout );
 

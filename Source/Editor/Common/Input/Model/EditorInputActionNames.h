@@ -71,7 +71,7 @@ namespace sw::editor
 #define SW_EDITOR_INPUT_ACTION_ENUMERATOR( id, text ) id,
         SW_EDITOR_INPUT_ACTION_LIST( SW_EDITOR_INPUT_ACTION_ENUMERATOR )
 #undef SW_EDITOR_INPUT_ACTION_ENUMERATOR
-        Count
+        Count,
     };
 } // namespace sw::editor
 

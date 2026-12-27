@@ -443,6 +443,19 @@ namespace sw
                     _content._loadIssues.addError( "Appearance.ItemUnknown", "<Exclusive> names unknown item '%#'", itemID.c_str() );
             }
         }
+        // 태그 수 효과의 상한: 칸 하나에 하나만 끼니, 그 태그를 단 아이템을 받는 칸의 수가 낄 수 있는 최대다.
+        for ( const EquipmentTagSetDef& tagSet : _content._sets.getTagSets() )
+        {
+            const int32 maxWorn = ContainerUtil::countIf( _content._slotCatalog.getSlots(), [&]( const AppearanceSlotDef& slot )
+            {
+                return ContainerUtil::containsIf( requireItemCatalog().getAll(), [&]( const ItemDef& item )
+                { return item._equipSlot == slot._accept && item.hasTagUnder( tagSet._tag ); } );
+            } );
+            CountTierUtil::forEachProblem( tagSet._listBonus, maxWorn, [&]( const EquipmentSetBonusDef& bonus, const utf8* pReason )
+            {
+                _content._loadIssues.addError( "Appearance.TagSetBonusTier", "<TagSet tag=\"%#\"> 의 <Bonus count=\"%#\">(그 태그를 낄 수 있는 칸 %# 개): %#", tagSet._tag.c_str(), bonus._count, maxWorn, pReason );
+            } );
+        }
         // 몸마다 다른 외형(`<ForBody>`)은 있는 외형을 가리키고 한 단계다 — 대응 외형이 다시 대응을 두면 어느 몸에서 멈출지 모른다.
         for ( const ItemVisualDef& visual : _content._visuals.getVisuals() )
         {

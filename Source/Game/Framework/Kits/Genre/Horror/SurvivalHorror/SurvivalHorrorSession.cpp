@@ -230,11 +230,12 @@ namespace sw
         const bool      bInvalidMoveRequest = pItem == nullptr || count <= 0 || pItem->_count < count;
         if ( bInvalidMoveRequest )
             return false;
-        const hashed_string itemID = pItem->_itemID;
-        if ( _pItemBox->hasRoomFor( itemID, count ) == false )
+        const hashed_string itemID  = pItem->_itemID;
+        const int32         quality = pItem->_quality; // 다 빼면 `pItem` 이 사라지므로 먼저 읽는다
+        if ( _pItemBox->hasRoomFor( itemID, count, quality ) == false )
             return false;
         const int32 taken = _pInventory->takeFromInstance( instanceID, count );
-        const int32 added = _pItemBox->addItem( itemID, taken );
+        const int32 added = _pItemBox->addItem( itemID, taken, quality );
         return taken == count && added == taken;
     }
 
@@ -256,10 +257,18 @@ namespace sw
         const int32 wanted = MathUtil::min( count, _pItemBox->getItemCount( itemID ) );
         if ( wanted <= 0 )
             return 0;
-        const int32 added = _pInventory->addItem( itemID, wanted );
-        if ( added > 0 )
-            (void)_pItemBox->consumeItem( itemID, added ); // added 는 상자에 있던 수 이하이므로 항상 빠진다. 격자 가방은 개체 상태가 없고(id · 개수 — 바이오하자드 상자 · 가방과 같다), 상자에는 가방에서 온 것만 든다
-        return added;
+        // 상자의 칸을 뒤쪽부터 품질째 옮기고, 가방에 들어간 만큼만 상자에서 뺀다. 격자 가방은 개체 상태가 없고(id · 개수 · 품질 — 바이오하자드 상자 · 가방과 같다), 상자에는 가방에서 온 것만 든다
+        int32 left = wanted;
+        for ( int32 slot = _pItemBox->getSlotCount(); slot > 0 && left > 0; --slot )
+        {
+            const InventorySlot* const pStack = _pItemBox->findFilledSlot( slot - 1 );
+            if ( pStack == nullptr || pStack->isLocalItem( itemID ) == false )
+                continue;
+            const int32 moved = _pInventory->addItem( itemID, MathUtil::min( left, pStack->_count ), pStack->_quality );
+            (void)_pItemBox->takeFromSlot( slot - 1, moved ); // 0 이면 빼지 않는다
+            left -= moved;
+        }
+        return wanted - left;
     }
 
     bool SurvivalHorrorSession::combineItems( uint32 firstInstanceID, uint32 secondInstanceID )

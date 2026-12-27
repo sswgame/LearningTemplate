@@ -25,7 +25,7 @@ namespace sw
     enum class AdventureWorldLayer : uint8
     {
         Light = 0,
-        Shadow
+        Shadow,
     };
 
     /** @brief 겹을 넘으려 한 결과입니다. */
@@ -35,7 +35,7 @@ namespace sw
         Entered = 0, ///< 빛 → 어둠
         Returned,    ///< 어둠 → 빛(그 자리에 돌아갈 틈이 남는다)
         NoPortal,    ///< 빛 세계인데 곁에 틈이 없다
-        Blocked      ///< 넘어갈 겹의 그 자리가 벽 안이다
+        Blocked,     ///< 넘어갈 겹의 그 자리가 벽 안이다
     };
 
     /** @brief 한쪽 겹에만 선 벽 하나입니다(평면 사각). 다른 겹에서는 지나갑니다. */

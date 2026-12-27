@@ -27,7 +27,7 @@ namespace sw
         Move,
         Help,
         Item,
-        Count
+        Count,
     };
 
     /** @struct MarkRules @brief 표식 규칙(데이터)입니다. */
@@ -64,7 +64,7 @@ namespace sw
     {
         Placed,
         Removed, ///< 같은 자리의 같은 종류를 거뒀다
-        TooSoon  ///< 도배 제한
+        TooSoon, ///< 도배 제한
     };
 
     /** @class PingBoard @brief 한 주인의 표식 목록입니다(세운 차례). */

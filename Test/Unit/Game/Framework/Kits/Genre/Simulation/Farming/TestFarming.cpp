@@ -42,6 +42,7 @@ namespace
         sw::hashed_string _cropID{};
         int32             _growth{ 0 };
         uint8             _flags{ 1 };
+        uint8             _dryDays{ 0 };
 
         bool readInto( sw::FarmField& inoutField ) const
         {
@@ -51,6 +52,7 @@ namespace
             sw::StateIO::writeName( written, _cropID );
             written << _growth;
             written << _flags;
+            written << _dryDays;
             return sw::StateBytesTestUtil::readFrom( written, inoutField );
         }
     };
@@ -203,6 +205,84 @@ SW_TEST_CASE( FarmingTest, FullBagLeavesTheCropOnTheField )
 }
 
 /**
+ * @brief [FarmingTest] 수확 품질은 자라는 동안 물을 거른 날 수가 정한다: 하루도 거르지 않으면 2, 하루 거르면 1, 더 거르면 보통. 단계 줄이 없는 카탈로그는 늘 보통이다.
+ *        다시 자라는 작물은 거둔 뒤의 날만 다시 센다. 거른 날은 저장을 넘긴다
+ */
+SW_TEST_CASE( FarmingTest, DryDaysDecideTheHarvestQuality )
+{
+    constexpr const utf8* kQualityXML = R"(<CropCatalog currency="Copper">
+  <Crop id="turnip" name="Turnip" seed="turnip_seed" produce="turnip" days="2" seasons="Spring" seedPrice="20" sellPrice="60"/>
+  <Crop id="tomato" name="Tomato" seed="tomato_seed" produce="tomato" days="3" regrow="2" seasons="Spring,Summer" seedPrice="30" sellPrice="40" harvest="2"/>
+  <HarvestQuality quality="1" maxDryDays="1"/>
+  <HarvestQuality quality="2" maxDryDays="0"/>
+</CropCatalog>)";
+    sw::CropCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kQualityXML, "FarmingTest" ) );
+    SW_EXPECT_EQUAL( 2, catalog.findHarvestQuality( 0 ) );
+    SW_EXPECT_EQUAL( 1, catalog.findHarvestQuality( 1 ) );
+    SW_EXPECT_EQUAL( 0, catalog.findHarvestQuality( 2 ) );
+    sw::CropCatalog plain;
+    SW_REQUIRE_TRUE( plain.loadFromDetachedText( kCropXML, "FarmingTest" ) );
+    SW_EXPECT_EQUAL( 0, plain.findHarvestQuality( 0 ) );
+
+    // 칸 0 은 날마다 물을 주고, 칸 1 은 하루, 칸 2 는 이틀 거른다(순무는 물 받은 이틀이면 다 자란다)
+    sw::FarmField field{ 3, 1, catalog };
+    for ( int32 x = 0; x < 3; ++x )
+    {
+        SW_REQUIRE_TRUE( field.till( x, 0 ) == sw::FarmActionResult::Done );
+        SW_REQUIRE_TRUE( field.plant( x, 0, kTurnipSeed, kSpring ) == sw::FarmActionResult::Done );
+    }
+    for ( int32 day = 0; day < 4; ++day )
+    {
+        for ( int32 x = 0; x < 3; ++x )
+        {
+            if ( day >= x && field.findTile( x, 0 )->_bReady == SW_FALSE )
+                SW_REQUIRE_TRUE( field.water( x, 0 ) == sw::FarmActionResult::Done );
+        }
+        field.advanceDay( kSpring, false );
+    }
+    SW_REQUIRE_EQUAL( 3u, field.getReadyCount() );
+    SW_EXPECT_EQUAL( 0, field.computeHarvestQuality( 2, 0 ) );
+    SW_EXPECT_EQUAL( 1, field.computeHarvestQuality( 1, 0 ) );
+    SW_EXPECT_EQUAL( 2, field.computeHarvestQuality( 0, 0 ) );
+
+    // 저장을 넘긴 밭도 같은 품질을 낸다
+    sw::Archive written;
+    field.writeState( written );
+    sw::FarmField restored{ 3, 1, catalog };
+    SW_REQUIRE_TRUE( sw::StateBytesTestUtil::readFrom( written, restored ) );
+    SW_EXPECT_EQUAL( 1, restored.computeHarvestQuality( 1, 0 ) );
+
+    // 품질 2 는 보통 순무와 다른 칸에 쌓인다. 자리가 없으면 `BagFull` 이다
+    sw::ItemCatalog items;
+    catalog.fillItemCatalog( items, 99 );
+    sw::Inventory bag{ items, 1 };
+    SW_REQUIRE_EQUAL( 1, bag.addItem( kTurnip, 1 ) );
+    sw::hashed_string produce;
+    int32             count = 0;
+    SW_EXPECT_TRUE( field.harvest( 0, 0, produce, count, &bag ) == sw::FarmActionResult::BagFull );
+    SW_EXPECT_TRUE( field.harvest( 2, 0, produce, count, &bag ) == sw::FarmActionResult::Done ); // 보통 순무는 같은 칸에 겹친다
+    SW_EXPECT_EQUAL( 0, field.computeHarvestQuality( 2, 0 ) );                                    // 거둔 칸은 비었다
+
+    // 다시 자라는 토마토: 첫 수확까지 하루 거르고(품질 1), 거둔 뒤 이틀은 거르지 않는다(품질 2)
+    sw::FarmField regrow{ 1, 1, catalog };
+    SW_REQUIRE_TRUE( regrow.till( 0, 0 ) == sw::FarmActionResult::Done );
+    SW_REQUIRE_TRUE( regrow.plant( 0, 0, kTomatoSeed, kSpring ) == sw::FarmActionResult::Done );
+    regrow.advanceDay( kSpring, true ); // 심은 날은 물을 받지 못했다
+    for ( int32 day = 0; day < 3; ++day )
+    {
+        regrow.advanceDay( kSpring, true );
+    }
+    SW_REQUIRE_EQUAL( 1u, regrow.getReadyCount() );
+    SW_EXPECT_EQUAL( 1, regrow.computeHarvestQuality( 0, 0 ) );
+    SW_REQUIRE_TRUE( regrow.harvest( 0, 0, produce, count ) == sw::FarmActionResult::Done );
+    regrow.advanceDay( kSpring, true );
+    regrow.advanceDay( kSpring, true );
+    SW_REQUIRE_EQUAL( 1u, regrow.getReadyCount() );
+    SW_EXPECT_EQUAL( 2, regrow.computeHarvestQuality( 0, 0 ) );
+}
+
+/**
  * @brief [FarmingTest] 새 계절에 자라지 않는 작물은 다 자랐어도 시들고, 거두면 아무것도 없이 치워진다
  */
 SW_TEST_CASE( FarmingTest, CropsWitherOutOfSeason )
@@ -326,34 +406,94 @@ SW_TEST_CASE( FarmingTest, FieldStateRefusesImpossibleTiles )
 }
 
 /**
- * @brief [FarmingTest] 결함: 출하함이 같은 아이템의 줄 둘을 합쳐 int32 를 넘겼고, 정산이 값 x 개수를 32 비트로 곱해 넘쳤다. 겹친 줄은 거절하고 큰 개수는 64 비트로 정산한다
+ * @brief [FarmingTest] 결함: 출하함이 같은 아이템의 줄 둘을 합쳐 int32 를 넘겼고, 정산이 값 x 개수를 32 비트로 곱해 넘쳤다. 조각은 합치지 않고, 상태를 지난 큰 개수도 64 비트로 정산한다
  */
-SW_TEST_CASE( FarmingTest, ShippingBinStateRefusesRepeatedItemsAndSettlesLargeCounts )
+SW_TEST_CASE( FarmingTest, ShippingBinKeepsLargeStacksApartAndSettlesIn64Bits )
 {
     sw::CropCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
     sw::FarmShippingBin bin;
+    bin.addItem( kTurnip, 0x7FFFFFFF );
+    bin.addItem( kTurnip, 0x7FFFFFFF );
+    bin.addItem( kTurnip, 0 );     // 넣지 않는다
+    bin.addItem( kTurnip, 1, -1 ); // 음수 품질도 넣지 않는다
+    SW_EXPECT_EQUAL( 0x7FFFFFFF, bin.getShippedItemCount() ); // 합은 int32 상한에서 멈춘다
 
-    sw::Archive repeated;
-    repeated << static_cast<uint32>( 2 );
-    sw::StateIO::writeName( repeated, kTurnip );
-    repeated << static_cast<int32>( 0x7FFFFFFF );
-    sw::StateIO::writeName( repeated, kTurnip );
-    repeated << static_cast<int32>( 1 );
-    sw::Archive readingRepeated( repeated.getData(), repeated.getSize() );
-    SW_EXPECT_FALSE( bin.readState( readingRepeated ) );
-    SW_EXPECT_EQUAL( 0, bin.getShippedItemCount() );
-
-    sw::Archive large;
-    large << static_cast<uint32>( 1 );
-    sw::StateIO::writeName( large, kTurnip );
-    large << static_cast<int32>( 0x7FFFFFFF );
-    sw::Archive readingLarge( large.getData(), large.getSize() );
-    SW_REQUIRE_TRUE( bin.readState( readingLarge ) );
+    sw::Archive written;
+    bin.writeState( written );
+    sw::FarmShippingBin restored;
+    sw::Archive         reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
     sw::Wallet  wallet;
-    const int64 expected = int64( 0x7FFFFFFF ) * 60;
-    SW_EXPECT_EQUAL( expected, bin.settleShipping( catalog, wallet ) );
+    const int64 expected = int64( 0x7FFFFFFF ) * 60 * 2;
+    SW_EXPECT_EQUAL( expected, restored.settleShipping( catalog, wallet ) );
     SW_EXPECT_EQUAL( expected, wallet.getBalance( sw::hashed_string( "Copper" ) ) );
+}
+
+/**
+ * @brief [FarmingTest] 출하함은 가방에서 꺼낸 묶음의 품질을 싣고, 상태를 지난 뒤에도 품질별 값(`<HarvestQuality sellPercent>`)으로 판다. 배율을 적지 않은 품질은 판매가 그대로다
+ * @details 변이: `FarmShippingBin::shipItem` 이 `consumeItem` 으로 빼고 id · 수만 적으면 품질 2 순무도 60 에 팔려 정산이 360 이다.
+ */
+SW_TEST_CASE( FarmingTest, ShippingBinPaysByTheStackQuality )
+{
+    sw::CropCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CropCatalog currency="Copper">
+  <Crop id="turnip" name="Turnip" seed="turnip_seed" produce="turnip" days="2" seasons="Spring" seedPrice="20" sellPrice="60"/>
+  <HarvestQuality quality="2" maxDryDays="0" sellPercent="150"/>
+  <HarvestQuality quality="1" maxDryDays="1"/>
+</CropCatalog>)",
+                                                   "FarmingTest" ) );
+    SW_EXPECT_EQUAL( 150, catalog.findSellPercent( 2 ) );
+    SW_EXPECT_EQUAL( 100, catalog.findSellPercent( 1 ) );
+    SW_EXPECT_EQUAL( 100, catalog.findSellPercent( 0 ) ); // 줄이 없는 품질
+    sw::ItemCatalog items;
+    catalog.fillItemCatalog( items, 99 );
+    sw::Inventory bag{ items, 4 };
+    SW_REQUIRE_EQUAL( 2, bag.addItem( kTurnip, 2 ) );
+    SW_REQUIRE_EQUAL( 3, bag.addItem( kTurnip, 3, 2 ) );
+    SW_REQUIRE_EQUAL( 1, bag.addItem( kTurnip, 1, 1 ) );
+
+    sw::FarmShippingBin bin;
+    SW_REQUIRE_TRUE( bin.shipItem( bag, kTurnip, 6 ) );
+    SW_EXPECT_EQUAL( 6, bin.getShippedItemCount() );
+    sw::Archive written;
+    bin.writeState( written );
+    sw::FarmShippingBin restored;
+    sw::Archive         reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+
+    sw::Wallet wallet;
+    SW_EXPECT_EQUAL( int64( 2 * 60 + 3 * 90 + 1 * 60 ), restored.settleShipping( catalog, wallet ) );
+    SW_EXPECT_EQUAL( 0, restored.getShippedItemCount() );
+}
+
+/**
+ * @brief [FarmingTest] 출하함 상태에 빈 조각이 실려 있으면 거절하고 든 것을 그대로 둔다. 같은 꼴에 찬 조각을 실으면 읽힌다
+ * @details 변이: `FarmShippingBin::serializeState` 의 빈 조각 검사 줄을 지우면 빈 조각 바이트가 읽혀 든 것이 0 개가 된다.
+ */
+SW_TEST_CASE( FarmingTest, ShippingBinStateRefusesAnEmptyPiece )
+{
+    const auto makeState = []( const sw::InventorySlot& piece, sw::Archive& outWritten )
+    {
+        outWritten << static_cast<int32>( 1 ); // 조각 하나
+        sw::StateIO       io( outWritten );
+        sw::InventorySlot written = piece;
+        sw::Inventory::serializeSlot( io, written );
+    };
+    sw::InventorySlot filled;
+    filled._itemID = kTurnip;
+    filled._count  = 3;
+    sw::Archive filledBytes;
+    makeState( filled, filledBytes );
+    sw::Archive emptyBytes;
+    makeState( sw::InventorySlot{}, emptyBytes );
+
+    sw::FarmShippingBin bin;
+    bin.addItem( kTurnip, 2 );
+    SW_EXPECT_FALSE( sw::StateBytesTestUtil::readFrom( emptyBytes, bin ) );
+    SW_EXPECT_EQUAL( 2, bin.getShippedItemCount() );
+    SW_REQUIRE_TRUE( sw::StateBytesTestUtil::readFrom( filledBytes, bin ) ); // 손으로 꾸민 꼴 자체는 맞다
+    SW_EXPECT_EQUAL( 3, bin.getShippedItemCount() );
 }
 
 /**

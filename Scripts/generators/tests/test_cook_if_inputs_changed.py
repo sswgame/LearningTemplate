@@ -77,6 +77,15 @@ class CookIfInputsChangedTest(unittest.TestCase):
         (self.root / "Bin" / "log.txt").write_text("run", encoding="utf-8")
         self.assertEqual(before, compute_inputs_digest([], [self.root / "Bin"]))
 
+    def test_missing_binary_folder_equals_empty_folder(self) -> None:
+        """없는 실행 파일 폴더는 빈 폴더와 같은 지문이다 — 배포 구성이 만들지 않는 `Bin/ThirdParty` 가 생기거나 지워져도 다시 굽지 않고, 쿠커 파일이 놓이면 바뀐다."""
+        third_party = self.root / "Bin" / "ThirdParty"
+        missing = compute_inputs_digest([], [self.root / "Bin", third_party])
+        third_party.mkdir()
+        self.assertEqual(missing, compute_inputs_digest([], [self.root / "Bin", third_party]))
+        (third_party / "dxcompiler.dll").write_text("dxc", encoding="utf-8")
+        self.assertNotEqual(missing, compute_inputs_digest([], [self.root / "Bin", third_party]))
+
     def test_failure_runs_again_next_time(self) -> None:
         self.assertNotEqual(self.cook(exit_code=3), 0)
         self.assertFalse((self.root / "Cook.inputs").exists())

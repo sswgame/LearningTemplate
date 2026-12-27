@@ -23,7 +23,7 @@ namespace sw
     enum class LandTraversal : uint8
     {
         Walkable = 0, ///< 밭 · 집 바닥처럼 남도 걸어 지나간다
-        Blocking      ///< 건물 · 놀이기구처럼 남의 길찾기가 피한다
+        Blocking,     ///< 건물 · 놀이기구처럼 남의 길찾기가 피한다
     };
 
     /**

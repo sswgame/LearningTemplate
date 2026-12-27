@@ -618,7 +618,7 @@ namespace sw
                 {
                     _store.submit( [key]( IServiceStoreConnection& connection )
                     { (void)LoginStoreLogic::removeRevocation( connection, key ); },
-                                   []() {} );
+                                   [] {} );
                 }
             } );
         }

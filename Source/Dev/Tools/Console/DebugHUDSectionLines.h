@@ -36,7 +36,7 @@ namespace sw
     {
         None,
         Label,
-        Value
+        Value,
     };
 
     /** @struct DebugHUDSectionLines @brief 파일 머리말 참고. */

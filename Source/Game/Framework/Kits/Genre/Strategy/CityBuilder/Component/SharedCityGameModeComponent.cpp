@@ -25,11 +25,15 @@ namespace sw
 
     void SharedCityGameModeComponent::serializeGameState( StateIO& io )
     {
-        GameStateComponent* pState       = io.isReading() ? GameStateComponent::findOnOwner( *this ) : nullptr;
-        WalletComponent*    pWallet      = io.isReading() ? findOnPlayerState<WalletComponent>() : nullptr;
+        const bool          bReading     = io.isReading();
+        GameStateComponent* pState       = bReading ? GameStateComponent::findOnOwner( *this ) : nullptr;
+        WalletComponent*    pWallet      = bReading ? findOnPlayerState<WalletComponent>() : nullptr;
         const bool          bStatesFound = pState != nullptr && pWallet != nullptr;
-        if ( io.isReading() && io.validate( bStatesFound ) == false )
+        if ( bReading && bStatesFound == false )
+        {
+            io.fail();
             return;
+        }
         io.header( kStateFormat ); // 배치를 마쳤는지는 상태 칸이다(`GameModeComponent::serializeState`)
         if ( io.isOk() == false )
             return;
@@ -38,7 +42,7 @@ namespace sw
             return;
         io.section( CitySimulation::kStateFormat, [&]( StateIO& bodyIO )
         {
-            if ( bodyIO.isWriting() )
+            if ( bReading == false ) // 본문 입구는 바깥과 같은 방향이다 — 위에서 찾은 상태는 읽을 때만 있다
             {
                 bodyIO.value( getMutableCity() );
                 return;

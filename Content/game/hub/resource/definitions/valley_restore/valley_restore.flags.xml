@@ -1,0 +1,14 @@
+<!--
+	골짜기 복구(미니게임 valleyrestore)의 플래그 표 — 복구 셋(이기는 조건), 품평회 입상, 편지의 도착과 일정.
+	DeclarationCatalogSubsystem 이 기동 때 이 팩 매니페스트의 flags 줄로 읽는다. 여기 없는 플래그는 조건식이 읽어도, flag.set · flag.add · 플래그 칸이 써도 로드 오류다.
+-->
+<Flags>
+	<Flag name="valleyBridgeMended" />
+	<Flag name="valleyCanMended" />
+	<Flag name="valleyPickaxeMended" />
+	<Flag name="valleyFairWon" />
+	<Flag name="valleyLetterTimber" />
+	<Flag name="valleyLetterTimberDue" />
+	<Flag name="valleyLetterSapling" />
+	<Flag name="valleyLetterSaplingDue" />
+</Flags>

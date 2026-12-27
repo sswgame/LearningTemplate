@@ -21,7 +21,7 @@ namespace sw
     enum class ConfirmDialogResult : uint8
     {
         Accepted = 0, ///< [확인]
-        Cancelled     ///< [취소] · 뒤로 가기(`UI.Back`, Esc, 패드 B)
+        Cancelled,    ///< [취소] · 뒤로 가기(`UI.Back`, Esc, 패드 B)
     };
 
     /**

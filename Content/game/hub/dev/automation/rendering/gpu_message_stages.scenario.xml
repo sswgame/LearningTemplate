@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  셰이더 메시지의 정점 · 헐 · 도메인 · 지오메트리 단계 — optional_stages.hlsl 이 네 단계에서 SW_GPU_PRINT_TEXT 를 적는다(-gv_gpuMessages=1 의 메시지 변형 PSO).
+  지오메트리 스테이지 파이프라인에서 GSMain 의 줄을, 테셀레이션 스테이지 파이프라인에서 VSPatchMain · HSMain · DSMain 의 줄을 본다. 다른 셰이더는 정점 · 프리미티브 기록을 내지 않는다.
+  픽셀 · 컴퓨트 단계는 gpu_messages.scenario.xml 이 본다.
+  실행: ctest -R Scenario.hub
+-->
+<Scenario name="game.rendering.gpu_message_stages" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
+	<Launch variable="gv_gpuMessages" value="1"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<SkipUnless watch="RHI.VertexPipelineShaderWrites" reason="vertex, hull, domain and geometry shaders of this device cannot write buffers (WebGPU; Direct3D feature level 11_0; Vulkan without vertexPipelineStoresAndAtomics) - GPUMessage.VertexStagesUnsupported says so"/>
+	<SkipUnless watch="RHI.GeometryStage" reason="this device has no geometry stage (Vulkan without geometryShader; WebGPU)"/>
+	<SkipUnless watch="RHI.TessellationStages" reason="this device has no hull and domain stages (Vulkan without tessellationShader, e.g. dzn; WebGPU)"/>
+	<DevCommand line="gpu.inspect off"/> <!-- 같은 체인의 앞 시나리오가 남긴 선택을 지운다 -->
+	<DevCommand line="gpu.vertex 0"/>
+	<DevCommand line="gpu.primitive 0"/>
+	<!-- 능력을 본 뒤에 고른다 — 기동 인자로 주면 능력 없는 백엔드에서 렌더러가 기동부터 거절한다 -->
+	<Variable name="gv_renderPipeline" value="guid:3901a089664fd8eaf69ca4d9e5c81ce9"/>
+	<WaitRenderStable/>
+	<Store watch="Log.Count" key="GPUMessage.Print" as="printsGeometry"/>
+	<WaitUntil watch="Log.Count" key="GPUMessage.Print" differsFrom="printsGeometry" timeoutFrames="60"/> <!-- 되읽기는 몇 프레임 늦다 -->
+	<ExpectLog id="GPUMessage.Print" contains="first at primitive 0): geometry stage: first corner" atLeast="1"/>
+	<Variable name="gv_renderPipeline" value="guid:c755b53333008817343dd6bd2fea1ed9"/>
+	<WaitRenderStable/>
+	<AdvanceSimulation frames="8"/> <!-- 앞 파이프라인의 기록이 되읽기에서 빠진다 -->
+	<Store watch="Log.Count" key="GPUMessage.Print" as="printsTessellation"/>
+	<WaitUntil watch="Log.Count" key="GPUMessage.Print" differsFrom="printsTessellation" timeoutFrames="60"/>
+	<ExpectLog id="GPUMessage.Print" contains="first at vertex 0): vertex stage: clip position" atLeast="1"/>
+	<ExpectLog id="GPUMessage.Print" contains="first at primitive 0): hull stage: control point" atLeast="1"/>
+	<ExpectLog id="GPUMessage.Print" contains="first at primitive 0): domain stage: barycentric" atLeast="1"/>
+	<ExpectLog id="GPUMessage.UnknownID" count="0"/>
+	<ExpectLog id="GPUMessage.Error" count="0"/>
+	<DevCommand line="gpu.inspect off"/>
+	<Pass/>
+</Scenario>

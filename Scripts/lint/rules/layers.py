@@ -39,7 +39,7 @@ from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT, to_source_form
 from common.project_constants import CPP_LAYERED_SUFFIXES, DEV_FOLDERS_FILE
 from common.cpp_text import strip_code
 from common import layer_rules
-from common.module_manifest import MANIFEST_SUFFIX
+from common.module_manifest import MANIFEST_SUFFIX, add_game_kit_dependencies
 from common.repo_index import LintScope, expand_facts, fold_facts, get_repo_digest, list_repo_files, open_facts, read_staged_renames
 from lint.lint_rule import LintRule, RulePart, SourceFile
 from lint.rule_tables import Baseline
@@ -169,7 +169,7 @@ class TargetIncludePart(RulePart):
         manifests = open_facts(self.root, "layers-target-manifests", [__file__], list_manifest, extract_manifest, contribute=fold_facts)
 
         def find_problems() -> list[str]:
-            list_module = [make_manifest(path, *fact) for path, fact in expand_facts(manifests.summary).items()]
+            list_module = add_game_kit_dependencies([make_manifest(path, *fact) for path, fact in expand_facts(manifests.summary).items()])
             layers = read_layer_boundary_rules(self.root, list_path, [module.folder for module in list_module if module.kind == "EditorExtension"])
             return find_target_problems(expand_facts(includes.summary), read_target_rules(self.root, list_file, list_module), layers)
 

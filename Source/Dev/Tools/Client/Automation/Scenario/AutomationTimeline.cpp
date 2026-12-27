@@ -77,18 +77,28 @@ namespace sw
         _lastLogID = logID;
     }
 
-    AutomationLogGap AutomationLogGapTracker::finishFrame( MonotonicNanoseconds now )
+    AutomationLogGap AutomationLogGapTracker::finishFrame( MonotonicNanoseconds now, bool bKeep )
     {
-        closeGap( string{}, now );
-        return std::exchange( _longestGap, AutomationLogGap{} );
+        closeGap( string_view{}, now );
+        // 꺼내 옮기지 않고 비우기만 한다 — 글 버퍼가 남아 다음 프레임의 `closeGap` 이 할당하지 않는다(프레임마다 도는 길이다).
+        AutomationLogGap result{};
+        if ( bKeep )
+            result = _longestGap;
+        _longestGap._time = Duration::zero();
+        _longestGap._afterLogID.clear();
+        _longestGap._beforeLogID.clear();
+        return result;
     }
 
-    void AutomationLogGapTracker::closeGap( const string& beforeLogID, MonotonicNanoseconds now )
+    void AutomationLogGapTracker::closeGap( string_view beforeLogID, MonotonicNanoseconds now )
     {
         const Duration gap = now - _gapStart;
         _gapStart          = now;
-        if ( gap > _longestGap._time )
-            _longestGap = AutomationLogGap{ gap, _lastLogID, beforeLogID };
+        if ( gap <= _longestGap._time )
+            return;
+        _longestGap._time        = gap;
+        _longestGap._afterLogID  = _lastLogID; // 대입은 있는 버퍼에 덮어쓴다
+        _longestGap._beforeLogID = beforeLogID;
     }
 
     bool AutomationTimeline::isAmongSlowestFrames( Duration frameTime ) const

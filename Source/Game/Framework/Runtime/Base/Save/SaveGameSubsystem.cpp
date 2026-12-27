@@ -66,6 +66,8 @@ namespace sw
         , _brokenRestoreBlock{}
         , _playTime{ 0.0 }
         , _awayTime{}
+        , _writtenSlotCount{ 0 }
+        , _loadedSlotCount{ 0 }
     {
     }
 

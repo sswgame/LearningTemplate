@@ -12,6 +12,7 @@ Scripts/lint/shader_syntax_check.py
   … --plan <파일>             # 앞서 쓴 계획을 다시 쓴다(없으면 본 트리 App 으로 새로 쓴다)
   … --report <파일>           # 결과를 JSON 으로도 쓴다(편집기 확장 Tools/shader-assist 가 읽는다). 꼴은 `CheckReport`
   py -3 -m Scripts shader-syntax-check --headers [--changed [기준] | --files …]   # 헤더 단독: .hlsli 마다 그 헤더 하나만 include 하는 빈 진입점(없으면 Content 의 .hlsli 모두)
+  py -3 -m Scripts shader-syntax-check --write-plan <파일>          # 컴파일하지 않고 계획만 쓴다(Tools/shader-assist 가 HLSL 언어 서버 설정을 만든다)
 
 헤더 단독 모드는 ezEngine 의 헤더 단독 컴파일 점검 자리다. 진입점 셰이더는 앞서 include 한 헤더가 뒤 헤더의 빠진 include 를 가려 준다. 계획의 첫 DXC 형식(--formats 로 바꾼다) ·
 픽셀 스테이지 · 엔진 define 만 쓰고 요청 define 은 넣지 않는다. 진입점이 먼저 정의할 매크로를 요구해 단독으로 못 쓰는 헤더는 첫 줄 주석에
@@ -286,9 +287,13 @@ class ShaderSyntaxCommand(Command):
         parser.add_argument("--jobs", type=int, default=DEFAULT_JOBS, help=f"동시 컴파일 수(기본 {DEFAULT_JOBS})")
         parser.add_argument("--preset", default=DEFAULT_PRESET, help=f"계획을 쓸 App 과 tint 의 프리셋(기본 {DEFAULT_PRESET})")
         parser.add_argument("--report", type=Path, help="결과를 이 파일에 JSON 으로도 쓴다. 중간 산출물도 이 파일의 폴더에 두어, 부르는 쪽이 실행을 끊어도 폴더째 지울 수 있다")
+        parser.add_argument("--write-plan", type=Path, help="컴파일하지 않고 본 트리 App 의 컴파일 계획만 이 파일에 쓴다")
         parser.add_argument("--headers", action="store_true", help="헤더 단독 모드: .hlsli 마다 그 헤더 하나만 include 하는 빈 진입점(--changed · --files 가 없으면 Content 의 .hlsli 모두)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
+        if args.write_plan is not None:
+            with tempfile.TemporaryDirectory(prefix="sw-shader-syntax-") as work:
+                return ExitCode.PASSED if self._read_plan(args, context.main_root, Path(work)) is not None else ExitCode.USAGE_ERROR
         report = CheckReport()
         code = self._compile_changed(context, args, report)
         if args.report is not None and code != ExitCode.USAGE_ERROR:
@@ -347,7 +352,7 @@ class ShaderSyntaxCommand(Command):
             if not app.is_file():
                 print(f"[shader-syntax-check] {app} 가 없다 — 본 트리를 지은 뒤 돌린다(이 명령은 빌드하지 않는다)")
                 return None
-            plan_file = work_folder / "plan.json"
+            plan_file = args.write_plan or work_folder / "plan.json"
             result = run_process([app, flag("cook-shaders", "--"), option("shader-plan", plan_file), flag("unattended"), option("log-file", work_folder / "plan.log")], cwd=main_root,
                                  timeout_seconds=PLAN_TIMEOUT_SECONDS)
             if not result.succeeded or not plan_file.is_file():

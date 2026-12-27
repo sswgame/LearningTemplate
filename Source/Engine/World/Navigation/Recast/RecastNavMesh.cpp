@@ -85,7 +85,7 @@ namespace sw
             /** @brief Recast 와 Detour 의 할당을 엔진 할당기(태그 Navigation)로 돌립니다. 처음 만들 때 한 번 호출합니다. */
             static void installAllocators()
             {
-                [[maybe_unused]] static const bool s_bRouted = []()
+                [[maybe_unused]] static const bool s_bRouted = []
                 {
                     rcAllocSetCustom( &RecastNavMeshInternal::allocate, &RecastNavMeshInternal::free );
                     dtAllocSetCustom( &RecastNavMeshInternal::allocateDetour, &RecastNavMeshInternal::free );
@@ -131,7 +131,7 @@ namespace sw
             /** @brief 시작 · 끝 · 레이캐스트가 모두 이 함수로 붙으므로 상자 밖 점에 붙는 길이 없다(규칙은 `RecastUtil::findPolyInBox`). */
             static dtPolyRef findPolyInBox( const dtNavMeshQuery* pQuery, const float3& position, const float3& searchExtent, const dtQueryFilter& filter, float32* pOutNearest )
             {
-                return RecastUtil::findPolyInBox( pQuery, &position._x, &searchExtent._x, &filter, pOutNearest );
+                return RecastUtil::findPolyInBox( pQuery, position.data(), searchExtent.data(), &filter, pOutNearest );
             }
 
             // ------------------------------------------------------------------------------

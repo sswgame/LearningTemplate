@@ -29,8 +29,8 @@ namespace sw
     enum class ServiceReportStatus : uint8
     {
         Open = 0,
-        Resolved, ///< 조치했다(제재 등은 GM 이 따로 건다)
-        Dismissed ///< 조치할 것이 없다
+        Resolved,  ///< 조치했다(제재 등은 GM 이 따로 건다)
+        Dismissed, ///< 조치할 것이 없다
     };
 
     /** @brief 신고 문맥 한 줄입니다. 채팅이면 메시지 하나이며 상한은 채팅 메시지(`ChatMessage`)와 같습니다. */

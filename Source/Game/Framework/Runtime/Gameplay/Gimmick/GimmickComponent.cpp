@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
@@ -111,7 +112,7 @@ namespace sw
                     return;
                 const TComponentHandle<LightComponent> light{ pLight };
                 GameObjectManager*                     pManager = &manager;
-                manager.executeOrDeferPostTick( [pManager, light, intensity]()
+                manager.executeOrDeferPostTick( [pManager, light, intensity]
                 {
                     LightComponent* pResolved = pManager->resolveComponent( light );
                     if ( pResolved != nullptr )
@@ -127,7 +128,7 @@ namespace sw
                     return;
                 const GameObjectHandle object   = target.getHandle();
                 GameObjectManager*     pManager = &manager;
-                manager.executeOrDeferPostTick( [pManager, object, bEnabled]()
+                manager.executeOrDeferPostTick( [pManager, object, bEnabled]
                 {
                     GameObject* pResolved = pManager->resolveGameObject( object );
                     if ( pResolved != nullptr )
@@ -145,7 +146,7 @@ namespace sw
                 const float3       position = pScene->getWorldPosition() + circuit.getParamVector( offsetParam );
                 GameObjectManager* pManager = &manager;
                 // id 를 값으로 캡처하면 인라인 버퍼(40 B)를 넘는다 — 공유 사본 하나로 넘긴다.
-                manager.executeOrDeferPostTick( [pManager, pPrefab = sw::make_shared<const AssetID>( prefab ), position]()
+                manager.executeOrDeferPostTick( [pManager, pPrefab = sw::make_shared<const AssetID>( prefab ), position]
                 {
                     GameObject*     pSpawned      = PrefabCache::spawnInScene( *pManager, pPrefab->view(), SpawnLifetime::Persistent );
                     SceneComponent* pSpawnedScene = pSpawned != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
@@ -160,7 +161,7 @@ namespace sw
                 const AssetID& sound = circuit.getParamAsset( soundParam );
                 if ( sound.isEmpty() )
                     return;
-                manager.executeOrDeferPostTick( [pSound = sw::make_shared<const AssetID>( sound )]()
+                manager.executeOrDeferPostTick( [pSound = sw::make_shared<const AssetID>( sound )]
                 { (void)GameSound::play( *pSound ); } );
             }
         };
@@ -478,6 +479,10 @@ namespace sw
                 SW_LOG_ERROR_ID( "GimmickComponent.TriggerMissing", "%#", error.view() );
                 GimmickComponentInternal::addNodeError( _issues, _circuit.getNodeID( node ), "GimmickComponent.TriggerMissing", error.view() );
             }
+            // 겹친 것을 읽는 노드는 대상에 감지 트리거도 있어야 한다(트리거 컴포넌트가 없는 것은 위에서 알렸다).
+            const bool bReadsOccupants = binding == Binding::Volume || binding == Binding::PressurePlate || binding == Binding::Hazard;
+            if ( bReadsOccupants && pTarget->getComponent<GimmickTriggerComponent>() != nullptr )
+                OccupantIndex::requireOverlapSensor( *pTarget, _circuit.getKind( node )._name.c_str() );
             if ( binding == Binding::Mover )
             {
                 const SplineComponent* pSpline = GimmickComponentInternal::findMoverSpline( *pTarget, *this );

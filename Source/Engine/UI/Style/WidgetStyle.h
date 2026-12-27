@@ -102,7 +102,7 @@ namespace sw
         Opacity,
         Transition,
         Size,
-        Count
+        Count,
     };
 
     /**

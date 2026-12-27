@@ -150,7 +150,7 @@ namespace sw::editor
         if ( desc._undo == EditorSpawnUndo::Skip )
             return EditorAssetCommandsInternal::spawnPrefabObject( pManager, pPath, desc );
 
-        return EditorAssetCommandsInternal::spawnRecorded( "Spawn prefab", desc._pPose != nullptr ? "Spawn Prefab in Viewport" : "Spawn Prefab", [&]()
+        return EditorAssetCommandsInternal::spawnRecorded( "Spawn prefab", desc._pPose != nullptr ? "Spawn Prefab in Viewport" : "Spawn Prefab", [&]
         { return EditorAssetCommandsInternal::spawnPrefabObject( pManager, pPath, desc ); } );
     }
 

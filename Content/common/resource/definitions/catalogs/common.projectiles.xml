@@ -9,6 +9,8 @@
 <ProjectileCatalog>
   <Projectile id="arena_fireball" tags="Ammo.Fireball" damage="18" speed="14" range="16" radius="0.25" gravityScale="0"/>
   <Projectile id="arena_bolt" _base="arena_fireball" tags="Ammo.Bolt" damage="8" speed="8" range="14"/>
+  <!-- 가라앉은 사원(maps/sunken_shrine)의 수렁 우상이 뱉는 개흙 덩이 — 액션 룸 평면에서 날고 사거리로 끝난다. damage 는 4분의 1 하트 단위다(definitions/sunken_shrine/shrine.monsters.xml). -->
+  <Projectile id="shrine_silt" _base="arena_bolt" damage="2" speed="5" range="9"/>
 
   <Projectile id="rifle_round" tags="Ammo.Rifle" damage="14" range="90" speed="0" tracerColor="3,2.2,0.6,1" tracerWidth="0.025"/>
   <Projectile id="buckshot" _base="rifle_round" tags="Ammo.Shell" damage="9" range="28"/>

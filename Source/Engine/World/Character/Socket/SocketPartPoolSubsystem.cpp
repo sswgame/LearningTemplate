@@ -2,6 +2,7 @@
 
 #include "Engine/World/Character/Socket/SocketPartPoolSubsystem.h"
 
+#include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
@@ -61,6 +62,7 @@ namespace sw
         if ( object.invalidateHandles() == false )
             return false;
         object.setActive( false );
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 쉬는 목록은 풀의 것이다(돌려준 쪽의 용도로 세지 않는다)
         _mapResting[assetPath].push_back( object.getHandle() );
         _storedCount.add();
         return true;

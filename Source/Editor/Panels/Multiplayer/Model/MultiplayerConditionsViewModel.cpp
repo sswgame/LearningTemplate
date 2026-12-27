@@ -95,7 +95,7 @@ namespace sw::editor
                 }
                 const int32 askedCount    = outAskedCount;
                 int32       answeredCount = 0;
-                session.updateUntil( timeout, [&]()
+                session.updateUntil( timeout, [&]
                 {
                     answeredCount = 0;
                     for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
@@ -160,7 +160,7 @@ namespace sw::editor
                     bReached      = static_cast<int32>( sumReports( *pSession )._resentMessageCount ) >= wantedCount;
                     if ( bReached || deadline.isExpired() )
                         break;
-                    pSession->updateUntil( kResentPoll, []()
+                    pSession->updateUntil( kResentPoll, []
                     { return false; } );
                 }
                 const DevCommandReply stats = makeStatsReply( *pSession, answeredCount, askedCount );

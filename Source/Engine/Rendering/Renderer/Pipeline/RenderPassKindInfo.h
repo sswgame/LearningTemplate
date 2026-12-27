@@ -268,7 +268,7 @@ namespace sw
         None = 0,   ///< 보이는지와 상관없다
         Refraction, ///< 굴절 머티리얼(`MATERIAL_REFRACTION`: 물 · 유리) 배치. 반투명 패스의 장면 사본 입력이 이것에 달렸다
         Distortion, ///< 왜곡 머티리얼(`MATERIAL_DISTORTION`) 배치
-        Count
+        Count,
     };
 
     /**
@@ -628,6 +628,18 @@ namespace sw
         uint64 getReadableRoleMask() const { return getReadableRoleMask( _defaultHistoryRole ); }
         /** @brief 파이프라인 패스 @p pass 의 셰이더가 읽어도 되는 역할입니다. 기록 칸은 서술이 덮은 값(`_resolvedHistoryRole`)이다. */
         uint64 getReadableRoleMask( const RenderGraphPassDesc& pass ) const { return getReadableRoleMask( pass._resolvedHistoryRole ); }
+
+        /**
+         * @brief 이 패스가 그리는 배치 목록(반투명 · 불투명)이 이 머티리얼의 배치가 가는 목록인지 반환합니다. 머티리얼이 없는 배치(nullptr)는 불투명 목록이다.
+         * @details 반투명 목록에는 `alphaMode="Blend"` 머티리얼만 가고, 그 머티리얼만 `MATERIAL_BLEND_TRANSLUCENT` 를 낸다(읽기 검사 `Material.DrawListMismatch`).
+         *          다른 목록의 패스는 그 배치를 만나지 않으므로 변형 PSO 도 셰이더 바이너리도 필요 없다 — 유리 머티리얼의 G버퍼 · 그림자 변형, 불투명 머티리얼의 반투명 패스 변형.
+         *          PSO 미리 만들기(`MaterialPSOVariantManager::warmPinnedMaterialPSOs`), 파이프라인의 머티리얼 패스 판정(`RenderPipelineAsset::findMissingMaterialPass`), 셰이더 쿠커가 같은 함수를 부른다.
+         *          언리얼 `FMeshPassProcessor` 가 블렌드 모드로 메시 배치를 패스마다 거르는 자리다(베이스 패스는 반투명을, 반투명 패스는 불투명을 받지 않아 그 셰이더도 만들지 않는다).
+         */
+        bool shouldDrawBatchListOf( const vector<string>* pListMaterialDefine ) const
+        {
+            return usesTransparentBatch() == hasMaterialDefine( pListMaterialDefine, kMaterialTranslucentDefine );
+        }
 
         /**
          * @brief 깊이만 쓰는 패스(그림자 · 깊이 프리패스)가 이 머티리얼의 배치를 패스 셰이더 대신 머티리얼의 셰이더로 그리는지 반환합니다.

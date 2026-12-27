@@ -178,15 +178,15 @@ namespace sw
         {
             Same = 0,
             Earlier, ///< 앞 월드의 늦은 것
-            Later    ///< 아직 이쪽에 서지 않은 월드의 것
+            Later,   ///< 아직 이쪽에 서지 않은 월드의 것
         };
 
         /** @brief 메시지를 보류한 까닭입니다. */
         ENUM()
         enum class HoldReason : uint8
         {
-            HoldKey = 0,   ///< 처리기가 보류를 선언했다(같은 열쇠의 앞 메시지만 앞지르지 않는다)
-            MissingHandler ///< 처리기가 없어 기다린다(열쇠를 모르므로 같은 영역의 뒤 메시지가 모두 뒤에 선다)
+            HoldKey = 0,    ///< 처리기가 보류를 선언했다(같은 열쇠의 앞 메시지만 앞지르지 않는다)
+            MissingHandler, ///< 처리기가 없어 기다린다(열쇠를 모르므로 같은 영역의 뒤 메시지가 모두 뒤에 선다)
         };
 
         /** @brief 처리기가 없는 신뢰 메시지를 어떻게 할지입니다. */
@@ -194,7 +194,7 @@ namespace sw
         enum class MissingHandlerAction : uint8
         {
             Hold = 0, ///< 보류 줄에 세운다
-            Return    ///< NotMine 으로 돌려준다(부르는 쪽이 처리하지 못한 목록을 받는다)
+            Return,   ///< NotMine 으로 돌려준다(부르는 쪽이 처리하지 못한 목록을 받는다)
         };
 
     public:

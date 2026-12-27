@@ -163,6 +163,24 @@ namespace sw
         return true;
     }
 
+    bool FightingGameModeComponent::setTraining( bool bTraining )
+    {
+        const bool bLocalMatch = isAcceptingInput() && _setup.isActive() == false && isSetupExternal() == false;
+        if ( bLocalMatch == false )
+            return false;
+        const bool bWasTraining = _setup.isTraining();
+        _setup.setTraining( bTraining );
+        FightingMatch opened;
+        if ( _setup.initializeMatch( opened ) == false )
+        {
+            _setup.setTraining( bWasTraining ); // 열지 못했으면 지금 대전의 규칙 그대로다
+            return false;
+        }
+        _match.emplace( std::move( opened ) );
+        SW_LOG_INFO_ID( "Fighting.TrainingSwitched", "[Fighting] 훈련 %# - 대전을 새로 연다", _setup.isTraining() ? "켬" : "끔" );
+        return true;
+    }
+
     const utf8* FightingGameModeComponent::findChoiceName( const hashed_string& id ) const
     {
         if ( _setup.isStagePhase() )
@@ -228,9 +246,11 @@ namespace sw
         FightingAIState&       hand    = _arrAIState[player];
         const FighterInstance& fighter = requireMatch().getFighter( player );
         InputFrame             frame;
-        if ( player == kOpponent && _heldOpponentDirection != 0 )
+        // 쥔 손: 개발 명령 `fighting.dummy` 가 쥐었거나, 훈련 상대라 컴퓨터 대신 가만히 선다.
+        const bool bHeld = player == kOpponent && ( _heldOpponentDirection != 0 || _setup.isTraining() );
+        if ( bHeld )
         {
-            frame._direction     = _heldOpponentDirection;
+            frame._direction     = _heldOpponentDirection != 0 ? _heldOpponentDirection : Internal::kNeutral;
             frame._buttons       = _heldOpponentButtons;
             _heldOpponentButtons = 0;
             return frame;
@@ -342,6 +362,11 @@ namespace sw
         io.value( _setup._pickedStage );
         io.value( _setup._arrPickedID[kPlayer] );
         io.value( _setup._arrPickedID[kOpponent] );
+        // 훈련 규칙은 판 도중에 켜고 끄므로 싣는다 — 아래 대전을 같은 규칙으로 열어야 라운드 시간이 맞는다.
+        uint8 bTraining = _setup.isTraining() ? SW_TRUE : SW_FALSE;
+        io.flag( bTraining );
+        if ( io.isReading() && io.isOk() )
+            _setup.setTraining( bTraining == SW_TRUE );
         // 대전은 같은 캐릭터로 연 뒤에 읽는다(키트 계약). 타이머 · 난수 · 컴퓨터의 손놀림은 상태 칸이다(범위는 `FightingAIState` 의 `PROPERTY( Min · Max )`). 입력 명령은 싣지 않는다.
         if ( io.optionalValue( _match, [this]() -> optional<FightingMatch>
         {

@@ -49,6 +49,7 @@
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
 					<SurvivorsGameModeComponent _localID="5081236749918265403" _componentName="SurvivorsGameModeComponent" _bActive="true"
+					                            _progressFile="survivors.progress"
 					                            _seed="11"
 					                            _autoPlayInterval="0.5"
 					                            _resultHold="3"

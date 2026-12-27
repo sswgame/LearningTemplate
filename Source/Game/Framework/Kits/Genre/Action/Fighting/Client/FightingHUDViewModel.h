@@ -35,6 +35,8 @@ namespace sw
         void setMatchWinner( int32 winner );
         /** @brief 밴픽 안내 줄입니다. 밴픽이 아니면 빈 글입니다. */
         void setDraftText( const string& text );
+        /** @brief 훈련 대전이면 훈련 표지를 보입니다. */
+        void setTraining( bool bTraining );
 
     private:
         PROPERTY( DisplayName = "Player Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )
@@ -53,6 +55,8 @@ namespace sw
         WidgetVisibility _loseVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Draw Visibility" )
         WidgetVisibility _drawVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Training Visibility" )
+        WidgetVisibility _trainingVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Draft Text" )
         string _draftText{};
     };

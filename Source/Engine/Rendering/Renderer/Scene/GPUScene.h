@@ -476,7 +476,7 @@ namespace sw
         /** @brief 인스턴스 버퍼가 GPU 에 올라갔는지 반환합니다. */
         bool isUploaded() const { return _instances._buffer != nullptr; }
         /**
-         * @brief 인스턴스마다의 지난 월드 행렬 버퍼(g_SwPrevInstanceWorlds, t15 — 인스턴스 번호 순서, 원소 `float4x4`)입니다. 화면 속도의 지난 위치를 만든다.
+         * @brief 인스턴스마다의 지난 월드 행렬 버퍼(g_SwPreviousInstanceWorlds, t15 — 인스턴스 번호 순서, 원소 `float4x4`)입니다. 화면 속도의 지난 위치를 만든다.
          * @details 기록이 없는 칸은 모두 0(`GPUInstanceMotionHistory::isNoHistory`)이고 셰이더가 이번 행렬로 읽는다. 버퍼가 없으면 0 입니다.
          */
         const RHIStructuredBuffer& getPreviousInstanceWorldBuffer() const { return _previousInstanceWorlds; }

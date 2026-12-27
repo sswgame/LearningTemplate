@@ -62,7 +62,7 @@ namespace sw
         UnknownTarget = 0, ///< 그 id 의 대상이 없다(이미 사라졌다)
         UnknownFunction,   ///< 대상 타입에 그 이름의 함수가 없다
         ArgumentMismatch,  ///< 인자를 그 타입으로 읽지 못했거나 수가 맞지 않는다
-        RateLimited        ///< 이 연결의 호출률 상한(`RemoteCallServerDesc`)을 넘었다 — 몸을 부르지 않았다
+        RateLimited,       ///< 이 연결의 호출률 상한(`RemoteCallServerDesc`)을 넘었다 — 몸을 부르지 않았다
     };
 
     /** @brief 받지 못한 호출(서버 → 클라이언트) 본문입니다. */

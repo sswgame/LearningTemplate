@@ -210,6 +210,8 @@ namespace sw
             return chain;
         }
 
+        // 연쇄 · 연 면 · 글꼴 바이트는 글자를 처음 그린 쪽(게임 · 에디터)이 아니라 이 서비스의 용도로 센다.
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         using Internal          = FontSubsystemInternal;
         const auto appendFamily = [&]( string_view familyName, uint32 capacity )
         {
@@ -282,6 +284,7 @@ namespace sw
             return iter->second._face;
         }
 
+        const ScopedMemoryTag      memoryScope{ kSubsystemMemoryTag };
         OpenedFamilyFace           opened{};
         const FontFamilyDef*       pFamily       = _catalog.findFamily( family );
         const SystemFontFamilyDef* pSystemFamily = pFamily == nullptr ? _catalog.findSystemFamily( family ) : nullptr;
@@ -363,7 +366,8 @@ namespace sw
         if ( iter != _mapOpenedFile.end() )
             return iter->second;
 
-        FontFaceBytes source;
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
+        FontFaceBytes         source;
         source._faceIndex     = faceIndex;
         const auto memoryIter = _mapMemoryFile.find( lowerPath );
         bool       bRead      = false;

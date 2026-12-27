@@ -433,11 +433,12 @@ namespace sw
             return MountResult::TooFar;
 
         // 운전석은 빙의를 넘긴다. 넘길 조종자와 받을 폰이 있어야 한다.
-        PawnComponent*       pVehiclePawn = seat.isDriverSeat() ? ownerObject.getComponent<PawnComponent>() : nullptr;
+        const bool           bDriverSeat  = seat.isDriverSeat();
+        PawnComponent*       pVehiclePawn = bDriverSeat ? ownerObject.getComponent<PawnComponent>() : nullptr;
         ControllerComponent* pController  = pManager->resolveComponent( riderPawn.getController() );
-        if ( seat.isDriverSeat() && pVehiclePawn == nullptr )
+        if ( bDriverSeat && pVehiclePawn == nullptr )
             return MountResult::NoVehiclePawn;
-        if ( seat.isDriverSeat() && pController == nullptr )
+        if ( bDriverSeat && pController == nullptr )
             return MountResult::NotPossessed;
 
         // 소켓 변환은 탈것 외형의 소켓을 쓴다. 이름이 비어 있으면 좌석 오프셋(탈것 루트 기준)을 쓴다.
@@ -488,7 +489,7 @@ namespace sw
         seat._seatInVehicle   = socketInVehicle; // 탑승 가속감의 기울임이 이 위에 얹힌다
         seat._bPoseSeat       = bPoseSeat ? SW_TRUE : SW_FALSE;
         seat._rideSampleCount = 0;
-        if ( seat.isDriverSeat() )
+        if ( bDriverSeat )
         {
             seat._occupantController        = TComponentHandle<ControllerComponent>{ pController };
             seat._previousVehicleController = pVehiclePawn->getController();

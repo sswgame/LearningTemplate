@@ -41,7 +41,7 @@ namespace sw
             Resumed,      ///< 토큰으로 돌아왔다. 같은 세션이고 비밀은 새로 받았다
             Revoked,      ///< 세션이 밀려났다. 이유는 `_reason` 에 있으며, 이 서버에 접속해 있던 세션이면 바인딩이 그 연결을 닫는다
             LoggedOut,
-            Disconnected ///< 연결이 끊겨 재접속 유예에 들어갔다
+            Disconnected, ///< 연결이 끊겨 재접속 유예에 들어갔다
         };
         uint64            _accountID{ 0 };
         uint64            _sessionID{ 0 };

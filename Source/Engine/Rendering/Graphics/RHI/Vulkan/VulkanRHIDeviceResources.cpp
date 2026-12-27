@@ -400,7 +400,7 @@ namespace sw
         nameInfo.objectType = VK_OBJECT_TYPE_IMAGE;
         // VkImage 는 64 비트에서는 포인터, 32 비트에서는 uint64 다 — 바이트를 그대로 옮겨 두 경우를 함께 받는다.
         uint64 imageHandle = 0;
-        Memory::copy( &imageHandle, static_cast<const void*>( &pRecord->_image ), sizeof( pRecord->_image ) );
+        Memory::copy( &imageHandle, static_cast<const void*>( &pRecord->_image ), sizeof( VkImage ) );
         nameInfo.objectHandle = imageHandle;
         nameInfo.pObjectName  = pName;
         (void)pfnSetName( _device.get(), &nameInfo ); // 진단 이름이다 — 실패해도 그리기는 그대로다
@@ -770,7 +770,7 @@ namespace sw
 
     AsyncLoadState VulkanRHIDevice::pollTransfer( RHITransferTicket ticket )
     {
-        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]()
+        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]
         {
             retireFinishedTransfers();
             return true;
@@ -871,7 +871,7 @@ namespace sw
             region.imageSubresource.layerCount     = 1;
             region.imageExtent                     = { outLayout._width, outLayout._height, 1 };
             const VkBuffer readbackBuffer          = ring.getSpanBuffer( span )._buffer;
-            VulkanRHIDevice::recordReadbackCopy( job._commandBuffer, readbackBuffer, ringOffset, outLayout._sizeBytes, [&]()
+            VulkanRHIDevice::recordReadbackCopy( job._commandBuffer, readbackBuffer, ringOffset, outLayout._sizeBytes, [&]
             { vkCmdCopyImageToBuffer( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readbackBuffer, 1, &region ); } );
 
             // 읽기 뒤에는 샘플링 레이아웃으로 둔다. 한 번도 안 올린 텍스처(UNDEFINED)도 이제부터는 정의된 레이아웃을 갖는다.

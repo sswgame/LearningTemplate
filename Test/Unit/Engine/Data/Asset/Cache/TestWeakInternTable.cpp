@@ -35,7 +35,7 @@ namespace
 SW_TEST_CASE( WeakInternTableTest, InsertIsNotQuadratic )
 {
     constexpr int32                       kKeyCount = 50'000;
-    FakeTable                             table;
+    FakeTable                             table{ sw::MemoryTag::Asset };
     sw::vector<sw::shared_ptr<FakeValue>> listHeld;
     listHeld.reserve( kKeyCount );
 
@@ -57,7 +57,7 @@ SW_TEST_CASE( WeakInternTableTest, InsertIsNotQuadratic )
  */
 SW_TEST_CASE( WeakInternTableTest, ChurningKeysLeaveNoSlots )
 {
-    FakeTable table;
+    FakeTable table{ sw::MemoryTag::Asset };
     for ( int32 key = 0; key < 1'000; ++key )
     {
         const sw::shared_ptr<FakeValue> pValue = table.acquire( key, []( int32 k )
@@ -74,7 +74,7 @@ SW_TEST_CASE( WeakInternTableTest, ChurningKeysLeaveNoSlots )
  */
 SW_TEST_CASE( WeakInternTableTest, SharesWhileHeld )
 {
-    FakeTable                       table;
+    FakeTable                       table{ sw::MemoryTag::Asset };
     const sw::shared_ptr<FakeValue> first  = table.insertOrGetLive( 7, sw::make_shared<FakeValue>( FakeValue{ 1 } ) );
     const sw::shared_ptr<FakeValue> second = table.insertOrGetLive( 7, sw::make_shared<FakeValue>( FakeValue{ 2 } ) );
     SW_EXPECT_TRUE( first.get() == second.get() );
@@ -87,7 +87,7 @@ SW_TEST_CASE( WeakInternTableTest, SharesWhileHeld )
  */
 SW_TEST_CASE( WeakInternTableTest, DetachedOldValueKeepsNewSlot )
 {
-    FakeTable                 table;
+    FakeTable                 table{ sw::MemoryTag::Asset };
     sw::shared_ptr<FakeValue> pOld = table.insertOrGetLive( 3, sw::make_shared<FakeValue>( FakeValue{ 1 } ) );
     table.erase( 3 );
     const sw::shared_ptr<FakeValue> pNew = table.insertOrGetLive( 3, sw::make_shared<FakeValue>( FakeValue{ 2 } ) );
@@ -104,13 +104,13 @@ SW_TEST_CASE( WeakInternTableTest, ReleaseOutlivesTableAndNests )
 {
     sw::shared_ptr<FakeValue> pSurvivor;
     {
-        FakeTable table;
+        FakeTable table{ sw::MemoryTag::Asset };
         pSurvivor = table.insertOrGetLive( 1, sw::make_shared<FakeValue>( FakeValue{ 9 } ) );
     }
     SW_EXPECT_EQUAL( 9, pSurvivor->_id );
     pSurvivor.reset();
 
-    sw::WeakInternTable<int32, ChainValue> chainTable;
+    sw::WeakInternTable<int32, ChainValue> chainTable{ sw::MemoryTag::Asset };
     sw::shared_ptr<ChainValue>             pHead = chainTable.insertOrGetLive( 1, sw::make_shared<ChainValue>() );
     pHead->_pNext                                = chainTable.insertOrGetLive( 2, sw::make_shared<ChainValue>() );
     SW_EXPECT_EQUAL( size_t( 2 ), chainTable.countSlots() );
@@ -124,7 +124,7 @@ SW_TEST_CASE( WeakInternTableTest, ReleaseOutlivesTableAndNests )
  */
 SW_TEST_CASE( WeakInternTableTest, ForEachLiveVisitsHeldValuesOnce )
 {
-    FakeTable                 table;
+    FakeTable                 table{ sw::MemoryTag::Asset };
     sw::shared_ptr<FakeValue> pFirst       = table.insertOrGetLive( 1, sw::make_shared<FakeValue>( FakeValue{ 1 } ) );
     sw::shared_ptr<FakeValue> pFirstShared = pFirst;
     sw::shared_ptr<FakeValue> pSecond      = table.insertOrGetLive( 2, sw::make_shared<FakeValue>( FakeValue{ 2 } ) );

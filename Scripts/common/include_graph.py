@@ -197,7 +197,7 @@ def added_files(tree_root: Path, base: str, folders: Sequence[str] = TIDY_FOLDER
 
 
 def read_other_platform_folders(tree_root: Path) -> set[str]:
-    """호스트(Windows, 두 명령은 Windows 의 컴파일 DB 만 읽는다)가 아닌 플랫폼 폴더 이름. 목록은 빌드 규칙(`PlatformFolders.cmake`)에서 읽는다."""
+    """호스트(Windows, 두 명령은 Windows 의 컴파일 DB 만 읽는다)가 아닌 플랫폼 폴더 이름. 목록은 대상 플랫폼 표(`TargetPlatform.cmake`)에서 읽는다."""
     return {name for name in list_platform_folders(tree_root) if name != HOST_PLATFORM_FOLDER}
 
 

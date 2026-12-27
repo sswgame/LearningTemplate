@@ -246,21 +246,17 @@ namespace sw
 #if defined( SW_PLATFORM_WINDOWS )
             if ( _bEnableValidationLayers == SW_TRUE )
             {
-                // 레이어 매니페스트와 DLL 은 `Bin/ThirdParty` 에 있다(CMake `sw_copy_vulkan_validation_runtime_internal`).
+                // 레이어 매니페스트와 DLL 은 `Bin/ThirdParty` 에 있다(CMake `sw_copy_vulkan_validation_runtime_internal`). 레이어를 싣는 구성은 빌드가 늘 놓으므로 없으면 깨진 배치다 —
+                // 설치된 Vulkan SDK(`VULKAN_SDK`)의 레이어로 대신하지 않고 멈춘다. SDK 는 기계마다 판이 달라 같은 실행이 다른 레이어로 검증된다.
                 // 로더는 VK_LAYER_PATH 폴더의 매니페스트를 읽고 `library_path` 를 매니페스트 위치 기준 상대 경로로 푼다.
                 // 출처: https://github.com/KhronosGroup/Vulkan-Loader/blob/main/docs/LoaderLayerInterface.md
-                const AbsolutePath layerDir      = DynamicLibrary::getThirdPartyFolder();
-                bool               bLayerPathSet = true;
-                if ( FileUtil::exists( layerDir.join( "VkLayer_khronos_validation.json" ) ) )
+                const AbsolutePath layerDir = DynamicLibrary::getThirdPartyFolder();
+                if ( FileUtil::exists( layerDir.join( "VkLayer_khronos_validation.json" ) ) == false )
                 {
-                    bLayerPathSet = Process::trySetEnvironment( "VK_ADD_LAYER_PATH", layerDir.str() ) && Process::trySetEnvironment( "VK_LAYER_PATH", layerDir.str() );
+                    SW_LOG_ERROR_ID( "Vulkan.ValidationLayerNotDeployed", "Vulkan 검증 레이어를 켰는데 '%#' 에 VkLayer_khronos_validation.json 이 없습니다 - 빌드가 놓는 파일입니다(다시 빌드합니다)", layerDir.str() );
+                    return false;
                 }
-                else
-                {
-                    string vulkanSdkEnv;
-                    if ( Process::tryReadEnvironmentNonEmpty( "VULKAN_SDK", vulkanSdkEnv ) )
-                        bLayerPathSet = Process::trySetEnvironment( "VK_ADD_LAYER_PATH", FileUtil::toDiskPath( vulkanSdkEnv ).join( "Bin" ).str() );
-                }
+                const bool bLayerPathSet = Process::trySetEnvironment( "VK_ADD_LAYER_PATH", layerDir.str() ) && Process::trySetEnvironment( "VK_LAYER_PATH", layerDir.str() );
                 if ( bLayerPathSet == false )
                     SW_LOG_WARNING_ID( "Vulkan.CouldNotPointVulkan", "Could not point the Vulkan loader at the validation layer - the layer check below decides" );
             }
@@ -736,65 +732,24 @@ namespace sw
             }
 
             /**
-             * @brief 표 기능의 Vulkan 짝입니다. 셰이더 기능은 명세 부록 "SPIR-V Capabilities" 표의 짝이다(https://docs.vulkan.org/spec/latest/appendices/spirvenv.html).
-             * @details 셰이더 기능은 PSO 공용 입구가 셰이더와 대조한다. Float32Filterable 은 Vulkan 에선 형식 기능이라 짝이 없다.
-             *          열거자마다 줄이 있어야 컴파일된다(`EnumArray::makeKeyed`). 기본값으로 끝나는 switch 는 빠뜨린 기능을 "늘 있음" 으로 답해 장치에서 켜지 않는다.
+             * @brief 표 기능의 Vulkan 짝입니다. 짝은 기능 목록(`SW_RHI_DEVICE_FEATURE_LIST`)의 둘째 칸이고 여기서만 펼친다(칸의 `Core` · `V11` · `V12` · `make*` 는 이 함수의 이름이다).
+             * @details 셰이더 기능은 PSO 공용 입구가 셰이더와 대조한다. 목록의 줄마다 칸이 있어 기능을 더하면서 짝을 빠뜨릴 수 없다 — 기본값으로 끝나는 switch 는
+             *          빠뜨린 기능을 "늘 있음" 으로 답해 장치에서 켜지 않는다.
+             *          vulkanMemoryModel 을 켜면 vulkanMemoryModelDeviceScope 없이는 Device 범위를 쓸 수 없다(VUID-RuntimeSPIRV-vulkanMemoryModel-06265).
+             *          DXC 는 GLSL450 메모리 모델에서도 InterlockedAdd 를 Device 범위 OpAtomicIAdd 로 내므로, 짝이 없는 장치(dzn)에서는 둘 다 켜지 않는다.
              */
             static FeatureSlot findFeatureSlot( RHIDeviceFeature feature )
             {
-                using Core                            = VkPhysicalDeviceFeatures;
-                using V11                             = VkPhysicalDeviceVulkan11Features;
-                using V12                             = VkPhysicalDeviceVulkan12Features;
+                using Core = VkPhysicalDeviceFeatures;
+                using V11  = VkPhysicalDeviceVulkan11Features;
+                using V12  = VkPhysicalDeviceVulkan12Features;
+                // clang-format off
                 static constexpr auto kArrFeatureSlot = EnumArray<RHIDeviceFeature, FeatureSlot>::makeKeyed( {
-                    { RHIDeviceFeature::IndirectFirstInstance, makeCore( &Core::drawIndirectFirstInstance ) },
-                    { RHIDeviceFeature::Float32Filterable, makeUnpaired() },
-                    { RHIDeviceFeature::IndependentBlend, makeCore( &Core::independentBlend ) },
-                    { RHIDeviceFeature::ShaderGeometry, makeCore( &Core::geometryShader ) },
-                    { RHIDeviceFeature::ShaderTessellation, makeCore( &Core::tessellationShader ) },
-                    { RHIDeviceFeature::ShaderPointSize, makeCore( &Core::shaderTessellationAndGeometryPointSize ) },
-                    { RHIDeviceFeature::ShaderFloat64, makeCore( &Core::shaderFloat64 ) },
-                    { RHIDeviceFeature::ShaderInt64, makeCore( &Core::shaderInt64 ) },
-                    { RHIDeviceFeature::ShaderInt16, makeCore( &Core::shaderInt16 ) },
-                    { RHIDeviceFeature::ShaderClipDistance, makeCore( &Core::shaderClipDistance ) },
-                    { RHIDeviceFeature::ShaderCullDistance, makeCore( &Core::shaderCullDistance ) },
-                    { RHIDeviceFeature::ShaderSampleRate, makeCore( &Core::sampleRateShading ) },
-                    { RHIDeviceFeature::ShaderImageCubeArray, makeCore( &Core::imageCubeArray ) },
-                    { RHIDeviceFeature::ShaderImageGatherExtended, makeCore( &Core::shaderImageGatherExtended ) },
-                    { RHIDeviceFeature::ShaderResourceMinLOD, makeCore( &Core::shaderResourceMinLod ) },
-                    { RHIDeviceFeature::ShaderStorageImageMultisample, makeCore( &Core::shaderStorageImageMultisample ) },
-                    { RHIDeviceFeature::ShaderStorageImageReadNoFormat, makeCore( &Core::shaderStorageImageReadWithoutFormat ) },
-                    { RHIDeviceFeature::ShaderStorageImageWriteNoFormat, makeCore( &Core::shaderStorageImageWriteWithoutFormat ) },
-                    { RHIDeviceFeature::ShaderMultiViewport, makeCore( &Core::multiViewport ) },
-                    { RHIDeviceFeature::VertexPipelineStores, makeCore( &Core::vertexPipelineStoresAndAtomics ) },
-                    { RHIDeviceFeature::FragmentStores, makeCore( &Core::fragmentStoresAndAtomics ) },
-                    { RHIDeviceFeature::ShaderDrawParameters, make11( &V11::shaderDrawParameters ) },
-                    { RHIDeviceFeature::StorageBuffer16BitAccess, make11( &V11::storageBuffer16BitAccess ) },
-                    { RHIDeviceFeature::UniformAndStorageBuffer16BitAccess, make11( &V11::uniformAndStorageBuffer16BitAccess ) },
-                    { RHIDeviceFeature::StoragePushConstant16, make11( &V11::storagePushConstant16 ) },
-                    { RHIDeviceFeature::StorageInputOutput16, make11( &V11::storageInputOutput16 ) },
-                    { RHIDeviceFeature::ShaderMultiview, make11( &V11::multiview ) },
-                    { RHIDeviceFeature::VariablePointersStorageBuffer, make11( &V11::variablePointersStorageBuffer ) },
-                    { RHIDeviceFeature::VariablePointers, make11( &V11::variablePointers ) },
-                    { RHIDeviceFeature::ShaderFloat16, make12( &V12::shaderFloat16 ) },
-                    { RHIDeviceFeature::ShaderInt8, make12( &V12::shaderInt8 ) },
-                    { RHIDeviceFeature::StorageBuffer8BitAccess, make12( &V12::storageBuffer8BitAccess ) },
-                    { RHIDeviceFeature::UniformAndStorageBuffer8BitAccess, make12( &V12::uniformAndStorageBuffer8BitAccess ) },
-                    { RHIDeviceFeature::StoragePushConstant8, make12( &V12::storagePushConstant8 ) },
-                    { RHIDeviceFeature::ShaderInt64Atomics, make12( &V12::shaderBufferInt64Atomics, &V12::shaderSharedInt64Atomics ) },
-                    { RHIDeviceFeature::ShaderOutputLayer, make12( &V12::shaderOutputLayer ) },
-                    { RHIDeviceFeature::ShaderOutputViewportIndex, make12( &V12::shaderOutputViewportIndex ) },
-                    { RHIDeviceFeature::RuntimeDescriptorArray, make12( &V12::runtimeDescriptorArray ) },
-                    { RHIDeviceFeature::UniformBufferArrayNonUniformIndexing, make12( &V12::shaderUniformBufferArrayNonUniformIndexing ) },
-                    { RHIDeviceFeature::SampledImageArrayNonUniformIndexing, make12( &V12::shaderSampledImageArrayNonUniformIndexing ) },
-                    { RHIDeviceFeature::StorageBufferArrayNonUniformIndexing, make12( &V12::shaderStorageBufferArrayNonUniformIndexing ) },
-                    { RHIDeviceFeature::StorageImageArrayNonUniformIndexing, make12( &V12::shaderStorageImageArrayNonUniformIndexing ) },
-                    { RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing, make12( &V12::shaderUniformTexelBufferArrayNonUniformIndexing ) },
-                    { RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing, make12( &V12::shaderStorageTexelBufferArrayNonUniformIndexing ) },
-                    // vulkanMemoryModel 을 켜면 vulkanMemoryModelDeviceScope 없이는 Device 범위를 쓸 수 없다(VUID-RuntimeSPIRV-vulkanMemoryModel-06265).
-                    // DXC 는 GLSL450 메모리 모델에서도 InterlockedAdd 를 Device 범위 OpAtomicIAdd 로 내므로, 짝이 없는 장치(dzn)에서는 둘 다 켜지 않는다.
-                    { RHIDeviceFeature::VulkanMemoryModel, make12WithCompanion( &V12::vulkanMemoryModel, &V12::vulkanMemoryModelDeviceScope ) },
-                    { RHIDeviceFeature::BufferDeviceAddress, make12( &V12::bufferDeviceAddress ) },
+#define SW_RHI_DEVICE_FEATURE_SLOT( id, vulkanSlot, spirvCapabilities ) { RHIDeviceFeature::id, vulkanSlot },
+                    SW_RHI_DEVICE_FEATURE_LIST( SW_RHI_DEVICE_FEATURE_SLOT )
+#undef SW_RHI_DEVICE_FEATURE_SLOT
                 } );
+                // clang-format on
                 return kArrFeatureSlot[feature];
             }
 
@@ -2823,7 +2778,7 @@ namespace sw
         // 제출 직후 리스트 객체가 사라져도 GPU 는 아직 이 버퍼를 읽고 있다. 이번 프레임 세대가
         // 끝났다고 확인된 뒤에야 재사용 풀로 돌려보낸다(대기 없음). 대리자는 복사되므로 이동 전용 쌍은 `shared_ptr` 로 든다(`releaseAfterFence` 와 같다).
         const shared_ptr<VulkanCommandListEntry> pEntry    = make_shared<VulkanCommandListEntry>( std::move( entry ) );
-        auto                                     recycleCb = [this, pEntry]()
+        auto                                     recycleCb = [this, pEntry]
         {
             ScopedLock<mutex> lock{ _commandListPoolMutex };
             _listFreeCmdListEntry.push_back( std::move( *pEntry ) );
@@ -3132,7 +3087,7 @@ namespace sw
         if ( batch._buffer == VK_NULL_HANDLE && batch._listBlock.empty() )
             return;
         // 블록 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-        auto retireCb = [this, pRetired = make_shared<const UploadBatch>( std::move( batch ) )]()
+        auto retireCb = [this, pRetired = make_shared<const UploadBatch>( std::move( batch ) )]
         { retireUploadBatch( *pRetired ); };
         enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, retireCb ) );
     }
@@ -3469,7 +3424,7 @@ namespace sw
     RHISubmitResult VulkanRHIDevice::allocateStagingSpan( VulkanStagingRing& ring, uint64 sizeBytes, uint32 usageFlags, const utf8* pCaller, RHIStagingSpan& outSpan )
     {
         return ring.allocate(
-            sizeBytes, _transferSerials, "Vulkan", pCaller, [this]()
+            sizeBytes, _transferSerials, "Vulkan", pCaller, [this]
         { retireFinishedTransfers(); },
             [this, usageFlags]( uint64 soloBytes, VulkanStagingBuffer& outBuffer )
         { return createMappedStagingBuffer( soloBytes, usageFlags, "single transfer", outBuffer ); },
@@ -3537,7 +3492,6 @@ namespace sw
         VkResult result = vkEndCommandBuffer( job._commandBuffer );
         if ( result == VK_SUCCESS && job.isCopyQueue() )
             result = vkEndCommandBuffer( job._acquireCommandBuffer );
-        uint64 serial{ 0 };
         if ( result == VK_SUCCESS )
         {
             VkSubmitInfo submitInfo{};
@@ -3579,10 +3533,8 @@ namespace sw
             }
             // 시리얼은 큐에 낸 직후 같은 락 안에서 매긴다 — 락 밖에서 매기면 시리얼 순서가 큐 순서와 어긋나 워터마크가 끝나지 않은 제출을 덮는다(계약 5).
             if ( result == VK_SUCCESS )
-                serial = _transferFenceQueue.enqueue( std::move( job ) ); // 이제 펜스 줄이 작업(펜스)을 든다
+                return _transferFenceQueue.enqueue( std::move( job ) ); // 이제 펜스 줄이 작업(펜스)을 든다
         }
-        if ( serial != 0 )
-            return serial;
         reportQueueResult( static_cast<int32>( result ), pWhere );
         recycleTransferJob( std::move( job ) );
         return 0;

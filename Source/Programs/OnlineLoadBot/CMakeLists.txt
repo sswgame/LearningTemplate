@@ -55,7 +55,7 @@ endforeach()
 
 # ------------------------------------------------------------------------------
 # 2) 봇 모듈(`OnlineLoadBotCore` — 봇 · 시나리오 · 지표 · 실행기 · 서버 조립 · 진입점 `LoadBotModuleEntry.cpp`)과 그것을 올리는 실행 파일.
-#    실행 파일(Windows 는 그 코드 이미지 `OnlineLoadBotMain`)은 Engine · ModuleManager · DevTools 만 링크한다. GameFramework · 키트 DLL 은 정적 초기화에서 이름 풀(`hashed_string`)을 써서 엔진 기동 뒤에만 올라올 수 있다 —
+#    실행 파일(Windows 는 그 코드 이미지 `OnlineLoadBotMain`)은 Engine · GameHost · DevTools 만 링크한다. GameFramework · 키트 DLL 은 정적 초기화에서 이름 풀(`hashed_string`)을 써서 엔진 기동 뒤에만 올라올 수 있다 —
 #    실행 파일이 직접 링크하면 main 전에 DLL 초기화가 실패한다(0xC0000142, 로그 없음, Windows 오류 대화상자로 CTest 가 시간 초과). App · Server 가 모듈을
 #    기동 뒤에 올리는 것과 같은 길(`HostLaunch::loadModuleLibraries`)로, 실행 파일이 엔진의 `ModuleTypes` 단계에서 봇 모듈과 그 의존(`SW_LOADBOT_DEPENDENCIES`)을 올리고 진입점(`LoadBotModuleEntry.h`)을 부른다.
 #    봇 모듈은 매니페스트가 없다(`ProgramModule` — 있으면 빌드 쪽 해석이 키트로 보고 App · Server 에 싣는다). App 이 올리는 동적 모듈 레지스트리에는 넣지 않고 산출물만 다른 모듈처럼 `Bin/Modules` 에 둔다(`findModuleLibraryPath`).
@@ -94,8 +94,8 @@ list(JOIN load_bot_dependency_list "\",\"" load_bot_dependency_text)
 
 # Windows 는 실행 파일 OnlineLoadBot.exe(부트스트랩)와 코드 이미지 `Bin/Modules/OnlineLoadBotMain.dll`(load_bot_code)로 나뉜다(`sw_add_host_executable`).
 sw_add_host_executable(OnlineLoadBot load_bot_code Main.cpp)
-# ModuleManager · DevTools: 전용 서버(`ServerApp`)와 같은 부팅 열(`HostLaunch`)과 개발 계층(헤드리스 단위 테스트의 등록자)으로 엔진(DedicatedServer)을 세운다.
-target_link_libraries(${load_bot_code} PRIVATE ModuleManager DevTools Engine sw_public_source_includes sw_global_options)
+# GameHost · DevTools: 전용 서버(`ServerApp`)와 같은 부팅 열(`HostLaunch`)과 개발 계층(헤드리스 단위 테스트의 등록자)으로 엔진(DedicatedServer)을 세운다.
+target_link_libraries(${load_bot_code} PRIVATE GameHost DevTools Engine sw_public_source_includes sw_global_options)
 sw_set_target_identity(${load_bot_code} MODULE OnlineLoadBot)
 target_compile_definitions(${load_bot_code} PRIVATE "SW_LOADBOT_DEPENDENCIES=\"${load_bot_dependency_text}\"")
 add_dependencies(OnlineLoadBot OnlineLoadBotCore ${load_bot_dev_feature}) # 실행 파일을 지으면 올릴 모듈(과 그것이 링크하는 키트)과 개발 기능 DLL 도 선다

@@ -9,6 +9,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
@@ -19,6 +20,8 @@
 #include "Editor/Panels/Profiler/Model/ProfilerPerformanceViewModel.h"
 #include "Editor/Panels/Profiler/Model/ProfilerTimelineViewModel.h"
 #include "Editor/Panels/Profiler/Model/ProfilerViewModel.h"
+
+#include "Engine/Diagnostics/Profiling/ProfileKey.h"
 
 namespace sw::editor
 {
@@ -112,13 +115,15 @@ namespace sw::editor
         void drawSceneDistributionSection();
 
     private:
-        ProfilerCaptureViewModel     _capture;                             ///< 구간 탭의 수집 · 정지 · 캡처 파일 · 고른 프레임
-        ProfilerTimelineViewModel    _timeline;                            ///< Timeline · Call Tree 탭의 녹화 사건 · 보이는 범위 · 불러온 트레이스
-        EditorTimelineState          _timelineState;                       ///< Timeline 탭 시간축 위젯의 프레임 사이 값
-        ProfilerPerformanceViewModel _performance;                         ///< Performance 탭의 프레임 시간 · 에셋 종류별 개수
-        ProfilerViewModel            _viewModel;                           ///< 서비스 · 활성 씬 · Tracy 열기
-        ProfilerSceneViewState       _sceneState;                          ///< 활성 씬 분포(섹션을 펼쳤을 때 `gatherScene` 이 채운다)
-        static constexpr uint32      kFrameSeriesCount = 3;                ///< 프레임 그래프 줄 수(GT · RT · GPU)
+        ProfilerCaptureViewModel     _capture;       ///< 구간 탭의 수집 · 정지 · 캡처 파일 · 고른 프레임
+        ProfilerTimelineViewModel    _timeline;      ///< Timeline · Call Tree 탭의 녹화 사건 · 보이는 범위 · 불러온 트레이스
+        EditorTimelineState          _timelineState; ///< Timeline 탭 시간축 위젯의 프레임 사이 값
+        ProfilerPerformanceViewModel _performance;   ///< Performance 탭의 프레임 시간 · 에셋 종류별 개수
+        ProfilerViewModel            _viewModel;     ///< 서비스 · 활성 씬 · Tracy 열기
+        ProfilerSceneViewState       _sceneState;    ///< 활성 씬 분포(섹션을 펼쳤을 때 `gatherScene` 이 채운다)
+        /** @brief 프레임 그래프의 줄(게임 스레드 · 렌더 스레드 · GPU)입니다. 같은 축(ms)으로 그려야 어느 쪽이 프레임 시간을 정하는지 보인다. */
+        static constexpr const utf8* kArrFrameSeriesName[] = { ProfileKey::kGameFrame.c_str(), ProfileKey::kRenderFrame.c_str(), ProfileKey::kGPUFrame.c_str() };
+        static constexpr uint32      kFrameSeriesCount     = static_cast<uint32>( SW_COUNT_OF( kArrFrameSeriesName ) );
         vector<float32>              _arrScratchSeries[kFrameSeriesCount]; ///< 그래프 값(프레임마다 다시 채운다)
         utf8                         _arrFilter[constant::buffer::kMax128];
         ProfilerMemoryViewState      _memoryState;    ///< Memory 탭의 값(벡터 재사용 — `ProfilerViewModel::gatherMemory`)

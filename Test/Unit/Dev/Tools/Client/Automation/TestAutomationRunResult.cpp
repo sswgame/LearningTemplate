@@ -101,6 +101,30 @@ SW_TEST_CASE( AutomationRunResultTest, RepeatedWaitFailureStopsTheChain )
 }
 
 /**
+ * @brief [AutomationRunResultTest] 되풀이한 단계는 지금 단계 바로 뒤에 끼어 다음 시나리오보다 먼저 돌고, 끝난 체인에는 끼지 않는다
+ * @details 부하 시나리오가 규모마다 한 단계를 쓴다. 변이: 목록 끝에 붙이면 둘째 단계의 경로가 `b` 라 진다.
+ */
+SW_TEST_CASE( AutomationRunResultTest, RepeatedStageRunsBeforeTheNextScenario )
+{
+    AutomationScenarioChain chain;
+    chain.begin( { "a", "b" }, ScenarioFailurePolicy::KeepGoing, 2 );
+    chain.repeatCurrentStage( 0 );
+    SW_EXPECT_EQUAL( size_t{ 2 }, chain.getStageCount() );
+    chain.repeatCurrentStage( 2 );
+    SW_EXPECT_EQUAL( size_t{ 4 }, chain.getStageCount() );
+    for ( const utf8* pExpected : { "a", "a", "a" } )
+    {
+        SW_EXPECT_EQUAL( string( pExpected ), chain.getCurrentPath() );
+        SW_EXPECT_TRUE( chain.onStageEnded( AutomationRunResult::passed(), pExpected ) );
+    }
+    SW_EXPECT_EQUAL( string( "b" ), chain.getCurrentPath() );
+    SW_EXPECT_FALSE( chain.onStageEnded( AutomationRunResult::passed(), "b" ) );
+    chain.repeatCurrentStage( 1 );
+    SW_EXPECT_EQUAL( size_t{ 4 }, chain.getStageCount() );
+    SW_EXPECT_TRUE( chain.getFinalResult() == AutomationResult::Passed );
+}
+
+/**
  * @brief [AutomationRunResultTest] 창을 닫아 통과한 마지막 단계는 `keepGoing` 체인의 앞 실패를 덮지 않고, 단계가 남은 채 닫히면 진 단계가 없어도 실패다
  */
 SW_TEST_CASE( AutomationRunResultTest, WindowCloseKeepsTheChainResult )

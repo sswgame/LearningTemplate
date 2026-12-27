@@ -12,7 +12,6 @@
 	<Variable name="gv_editorWatchPanel" value="admin.tool"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<EditorKey key="Ctrl+Shift+P"/>
 	<EditorWaitStable/>
 	<EditorText value="Open the GM"/>
@@ -31,7 +30,6 @@
 	<EditorWaitStable/>
 	<ExpectLog id="Admin.CommandResult" contains="AdjustAsset: InvalidRequest" count="1"/>
 	<!-- 메모를 적으면 들어가고, 성공한 뒤 같은 계정을 다시 조회한다 -->
-	<EditorWaitStable/>
 	<EditorClick mark="admin.memo"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+A"/>
@@ -43,7 +41,6 @@
 	<ExpectLog id="Admin.CommandResult" contains="AdjustAsset: Ok" count="1"/>
 	<ExpectLog id="Admin.CommandResult" contains="LookupAccount: Ok" count="2"/>
 	<!-- 잔액(200)보다 큰 회수는 거절된다 -->
-	<EditorWaitStable/>
 	<EditorClick mark="admin.amount"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+A"/>
@@ -67,7 +64,6 @@
 	<EditorClick mark="admin.audit.list"/>
 	<EditorWaitStable/>
 	<ExpectLog id="Admin.CommandResult" contains="ListAudit: Ok" count="1"/>
-	<EditorWaitStable/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

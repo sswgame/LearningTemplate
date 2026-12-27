@@ -47,7 +47,7 @@ namespace sw
             Handshake, ///< `GET ` 을 봤다 — 머리 끝(빈 줄)을 기다린다
             WebSocket, ///< 업그레이드했다 — 받기는 프레임을 풀고 보내기는 이진 프레임으로 싼다
             Raw,       ///< 원시 스트림 — 그대로 통과
-            Rejected   ///< 업그레이드를 거절했거나 Close 를 받아 닫는 중이다 — 받은 바이트는 버리고(더 오면 끊는다) 보내기는 Closed
+            Rejected,  ///< 업그레이드를 거절했거나 Close 를 받아 닫는 중이다 — 받은 바이트는 버리고(더 오면 끊는다) 보내기는 Closed
         };
 
         /// 받은 Ping 의 빈도 상한 — 몰아서 4 번, 그 뒤로 250 ms 에 하나(초당 4 번, `StreamEndpointDesc::_maxPingsPerSecond` 의 기본과 같다). 넘으면 끊는다.
@@ -79,7 +79,7 @@ namespace sw
         /** @brief 받기를 멈춘 갈래(`Rejected`)로 바꾸고 받은 머리 바이트를 지웁니다(받기 길에서 부른다 — 보내기 잠금을 잡는다). */
         static void markRejected( Connection& connection );
         /** @brief 프레임 하나를 연결의 재사용 버퍼에 싸서 보냅니다 — @p connection 의 `_sendMutex` 를 쥔 채 부른다. */
-        StreamSendResult sendFrameLocked( StreamConnectionHandle handle, Connection& connection, WebSocketFrameKind kind, const uint8* pData, int32 size );
+        StreamSendResult sendFrameLocked( StreamConnectionHandle handle, Connection& connection, WebSocketFrameKind kind, const uint8* pData, int32 size ) SW_REQUIRES_LOCK( connection._sendMutex );
         /** @brief Close 프레임(@p pPayload 는 닫는 까닭 코드 + 글)을 보내고 받기를 멈춘 뒤 안쪽 연결을 우아하게 닫습니다(받기 길에서 부른다 — 보내기 잠금을 잡는다). */
         void replyCloseAndClose( StreamConnectionHandle handle, Connection& connection, const uint8* pPayload, int32 payloadSize );
 

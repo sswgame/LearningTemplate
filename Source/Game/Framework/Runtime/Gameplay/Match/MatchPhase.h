@@ -19,6 +19,6 @@ namespace sw
         Waiting = 0, ///< `start` 전이다. 참가자(카트는 차)를 이때 더한다
         Warmup,      ///< 시작 전 대기이다(카운트다운). 카트는 차가 서 있다
         InProgress,
-        Ended
+        Ended,
     };
 } // namespace sw

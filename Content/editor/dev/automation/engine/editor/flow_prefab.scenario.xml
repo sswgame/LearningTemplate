@@ -35,7 +35,6 @@
 	<EditorExpectObject name="Lantern" component="PointLightComponent" selected="1"/>
 	<Store watch="Object.Property" target="Lantern" key="PointLightComponent._radius" as="templateRadius"/>
 	<!-- ② 둘째 인스턴스 — 이름을 바꾸고 세기를 덮어쓴다 -->
-	<EditorWaitStable/>
 	<DevCommand line="prefab.spawn {out}/lantern.prefab.xml"/>
 	<EditorWaitStable/>
 	<EditorClick mark="inspector.name"/>
@@ -93,7 +92,6 @@
 	<DevCommand line="editor scene.new"/>
 	<EditorWaitStable/>
 	<EditorExpectObject name="LanternB" count="0"/>
-	<EditorWaitStable/>
 	<DevCommand line="scene.open {out}/flowprefab.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>

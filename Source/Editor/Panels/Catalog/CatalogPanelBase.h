@@ -1,9 +1,9 @@
 /**
  * @file CatalogPanelBase.h
  * @brief 카탈로그 XML 창의 틀입니다. 툴바(저장 · 되돌리기 · 실행 취소) · 상태 줄 · 검증 결과 · 왼쪽 목록과 오른쪽 편집의 차례와 저장 · 저장한 글로 되돌리기 · 미저장 판정을 이 틀이 쥡니다.
- * @details 파생은 정책만 채운다: 문서가 어디 있는지, 왼쪽 목록 · 오른쪽 편집에 무엇을 그리는지, 무엇으로 검증하는지.
- *          카탈로그 편집기(`CatalogPanel`, 모든 카탈로그 종류의 표)와 어빌리티 카탈로그 창(`AbilityCatalogPanel`, 항목 · 참조)이 같은 `CatalogDocument` 원문을 고치므로
- *          저장 · 되돌리기 차례가 둘로 갈라지지 않게 여기 하나만 둔다. 언리얼 `FAssetEditorToolkit` 이 툴바 · 저장 · 되돌리기를 쥐고 탭 내용만 파생이 채우는 자리다.
+ * @details 파생은 정책만 채운다: 열린 파일의 세션이 어디 있는지, 왼쪽 목록 · 오른쪽 편집에 무엇을 그리는지, 무엇으로 검증하는지.
+ *          카탈로그 편집기(`CatalogPanel`, 모든 카탈로그 종류의 표) · 도메인 창(`CatalogDomainPanel`) · 어빌리티 카탈로그 창(`AbilityCatalogPanel`, 항목 · 참조)이 같은 세션
+ *          (`CatalogFileSession` — 원문 · 상태 줄 · 검증 결과)을 고치므로 저장 · 되돌리기 차례가 갈라지지 않게 여기 하나만 둔다. 언리얼 `FAssetEditorToolkit` 이 툴바 · 저장 · 되돌리기를 쥐고 탭 내용만 파생이 채우는 자리다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -40,7 +40,7 @@ namespace sw::editor
         EditorDockSlot getDefaultDockSlot() const final { return EditorDockSlot::Floating; }
 
         /** @brief 마지막 검증의 결과입니다(감시 값). */
-        virtual CatalogValidationState getValidationState() const = 0;
+        CatalogValidationState getValidationState() const { return getCatalogSession().getValidationState(); }
 
     protected:
         explicit CatalogPanelBase( const CatalogPanelDesc& desc );
@@ -54,16 +54,14 @@ namespace sw::editor
         DataInheritanceAssetSource& getInheritanceSource() { return _inheritanceSource; }
 
         // 정책 — 파생이 채운다.
-        virtual const CatalogDocument& getCatalogDocument() const             = 0;
-        virtual CatalogDocument&       editCatalogDocument()                  = 0;
-        virtual const string&          getCatalogStatus() const               = 0;
-        virtual void                   setCatalogStatus( string_view status ) = 0;
-        /** @brief 검증 실패의 까닭 줄입니다. 없으면 빈 목록입니다. */
-        virtual const vector<string>& getValidationWarnings() const = 0;
-        /** @brief 저장한 파일을 실제 로더로 읽어 검증합니다. 저장 뒤 틀이 부른다. */
-        virtual void validateSavedFile() = 0;
-        /** @brief 쓰기에 성공한 뒤 부릅니다. @p replacedText 는 덮기 전 디스크의 글입니다(이전 파일 되쓰기를 하는 파생만 쓴다). */
-        virtual void onCatalogSaved( string replacedText ) = 0;
+        /** @brief 열린 파일의 상태(원문 · 상태 줄 · 검증 결과 · 저장 직전 글)입니다. 파생이나 그 편집 모델이 하나를 든다. */
+        virtual const CatalogFileSession& getCatalogSession() const = 0;
+        virtual CatalogFileSession&       editCatalogSession()      = 0;
+        const CatalogDocument&            getCatalogDocument() const { return getCatalogSession().getDocument(); }
+        CatalogDocument&                  editCatalogDocument() { return editCatalogSession().editDocument(); }
+        const string&                     getCatalogStatus() const { return getCatalogSession().getStatus(); }
+        /** @brief 저장한 파일을 실제 로더로 읽어 결과를 세션에 남깁니다. 저장 뒤 틀이 부른다. 기본은 세션이 아는 종류의 로더입니다(`CatalogFileSession::validateSavedFile`). */
+        virtual void validateSavedFile();
         /** @brief 원문이 통째로 바뀐 뒤(저장한 글로 되돌리기) 부릅니다. 원문에서 지은 표 · 항목을 다시 맞춘다. */
         virtual void onCatalogTextReplaced() = 0;
         /** @brief 왼쪽 목록입니다(파일 · 항목). 파일이 없어도 그린다. */

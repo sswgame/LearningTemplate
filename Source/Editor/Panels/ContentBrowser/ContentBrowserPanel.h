@@ -158,7 +158,7 @@ namespace sw::editor
         enum class ViewMode : int32
         {
             Tiles = 0,
-            List
+            List,
         };
 
         using AssetEntry = ContentBrowserViewModel::AssetEntry;

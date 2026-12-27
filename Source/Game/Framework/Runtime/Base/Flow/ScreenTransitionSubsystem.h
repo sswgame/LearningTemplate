@@ -24,7 +24,7 @@ namespace sw
         Idle = 0,
         FadingOut,
         HoldBlack,
-        FadingIn
+        FadingIn,
     };
 
     /** @brief 페이드 길이의 기본값입니다. */
@@ -80,7 +80,7 @@ namespace sw
             None = 0,
             FadeOut,
             Loading,
-            FadeIn
+            FadeIn,
         };
 
         /** @brief 초기 상태로 만듭니다. */

@@ -44,7 +44,7 @@ namespace sw
              * @brief 이번 · 다음 높이가 모두 이보다 작은 칸(m)은 0 으로 붙인다 — 고리 앞머리의 부동소수 꼬리가 걷는 사각형을 한 걸음에 한 칸씩 넓히지 않게 한다.
              * @details 보이는 문턱보다 훨씬 작아야 한다. 고리 앞의 칸은 여러 걸음에 걸쳐 조금씩 오르므로, 문턱이 크면 오르기 전에 0 으로 붙어 고리가 제자리에 선다.
              */
-            static constexpr float32 kRippleNoiseHeight = 1.0e-6f;
+            static constexpr float32 kRippleNoiseHeight = MathUtil::kEpsilon;
             /** @brief 가장 높은 칸이 이보다 낮으면(m) 보이지 않는 물결이다 — 파장 0.6 m 고리의 기울기가 0.3° 아래다. */
             static constexpr float32 kRippleVisibleHeight = 5.0e-4f;
             /** @brief 보이지 않는 걸음이 이만큼 이어지면 잔잔한 수면으로 돌린다 — 제자리에서 오르내리는 물결이 0 을 지나는 한순간에 지우지 않는다. */

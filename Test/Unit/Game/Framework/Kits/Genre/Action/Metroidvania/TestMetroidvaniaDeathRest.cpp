@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -73,7 +74,7 @@ namespace
     const sw::hashed_string kSpawnA{ "spawnA" };
     const sw::hashed_string kSpawnB{ "spawnB" };
 
-    constexpr float32 kDuelTolerance = 1.0e-3f;
+    constexpr float32 kDuelTolerance = sw::MathUtil::kCoarseEpsilon;
 
     /** @brief 카탈로그, 지갑, 체력, 상태를 묶은 한 판입니다. */
     struct DeathRestBench

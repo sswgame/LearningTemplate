@@ -1,7 +1,7 @@
 /**
  * @file ServerApp.cpp
  * @brief 전용 서버 실행 파일의 본체와 그 진입(`ServerEntry::run`)입니다. 루프 클래스는 이 TU 안에만 있다 — 밖에 보이는 것은 `ServerEntry` 하나다. 창과 GPU 없이 엔진을 서버 역할로 시작하고, 게임 모듈을 고정 틱으로 돌리고, 종료 요청이 오면 정상 종료합니다.
- * @details App(플레이어 실행 파일)과 따로 둡니다(언리얼의 `<Game>Server` 와 유니티 Dedicated Server 빌드와 같은 구조입니다). 같이 쓰는 것은 `Source/Host/ModuleManager` 의 것 —
+ * @details App(플레이어 실행 파일)과 따로 둡니다(언리얼의 `<Game>Server` 와 유니티 Dedicated Server 빌드와 같은 구조입니다). 같이 쓰는 것은 `Source/Host/GameHost` 의 것 —
  *          모듈 호스트와 매니페스트 해석, 부팅 열(`HostLaunch`: 호스트 범위 · 엔진 · 게임 호스트 루프 · 호스트 서비스의 순서), 개발 계층(`IDevToolsModule`: 핫 리로드 · 개발 명령 `module.reload` 와
  *          감시 값 `Module.*` 도 따라온다), 표준 입력 명령 채널(`StandardInputCommands` — 종료 낱말 `quit` · `stop`)입니다.
  *
@@ -72,8 +72,8 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Host/ModuleManager/GameHostLoop.h"
-#include "Host/ModuleManager/Host/HostLaunch.h"
+#include "Host/GameHost/GameHostLoop.h"
+#include "Host/GameHost/HostLaunch.h"
 #include "Host/Server/ServerEntry.h"
 
 #include "sw/config/ConfigConstants.h"
@@ -275,20 +275,20 @@ namespace sw
 
         // 지표 · 상태 레지스트리 · 운영 HTTP · 프로세스 지표.
         _launch.addDelegateHostSubsystem(
-            kObservability, {}, [this]()
+            kObservability, {}, [this]
         { return _observability.initialize( *_pServerConfig, _startTime ); },
             // 운영 엔드포인트는 게임을 내리는 동안에도 비우는 중(/readyz 503)을 알리다가 마지막에 닫는다. 로그를 남기므로 엔진(로거)보다 먼저 닫는다.
-            [this]()
+            [this]
         { _observability.shutdown(); } );
         // 지난 실행의 크래시를 묶어 지표로 낸다(남은 묶음 수를 지표로 내므로 관측 뒤).
         _launch.addDelegateHostSubsystem(
-            kCrashReports, kArrAfterObservability, [this]()
+            kCrashReports, kArrAfterObservability, [this]
         { return collectPreviousCrashes(); },
-            []()
+            []
         { engine::getSubsystem<CrashReportSubsystem>().shutdown(); } ); // 묶을 폴더가 없어 초기화하지 않았어도 된다
         // 서버 문맥을 호스트 범위에 빌려 건다. 문맥이 지표 · 상태 레지스트리를 빌려주므로 관측 뒤, 게임 · 키트가 기동하며 찾으므로 게임 앞.
         _launch.addDelegateHostSubsystem(
-            kServiceContext, kArrAfterObservability, [this]()
+            kServiceContext, kArrAfterObservability, [this]
         {
             MetricRegistry&       metricRegistry = *_observability.getMetricRegistry(); // 관측 뒤에 선다(의존 선언)
             ServerServiceContext& context        = _serverServiceContext.emplace( metricRegistry );
@@ -301,7 +301,7 @@ namespace sw
             // 키트 창구는 게임 모듈 범위에도 걸린다(`GameHostLoop::fillModuleSubsystemScope`). 게임 서버 코드가 백필 같은 키트 인터페이스를 찾는다.
             // 설정은 `engine::findSubsystem<const ServerConfig>()` 로 찾는다.
             return _launch.getHostScope().registerBorrowed( _pServerConfig ) && _launch.getHostScope().registerBorrowed<IServerKitLocator>( &_kitFolder );
-        }, [this]()
+        }, [this]
         {
             _launch.getHostScope().unregisterBorrowed<const ServerConfig>(); // 게임과 모듈이 내려간 뒤, 레지스트리를 지우기 전
             _launch.getHostScope().unregisterBorrowed<IServerKitLocator>();
@@ -311,35 +311,35 @@ namespace sw
         _launch.addGameHostSubsystem( nullptr, kArrAfterServiceContext );
         // 표준 입력 명령 채널.
         _launch.addDelegateHostSubsystem(
-            kStandardInput, {}, [this]()
+            kStandardInput, {}, [this]
         {
             if ( _pServerConfig->_bConsoleInput )
                 _console.start();
             return true;
-        }, [this]()
+        }, [this]
         { _console.stop(); } ); // 읽기 스레드를 멈추고, 줄 버퍼도 엔진 종료의 누수 보고 전에 해제한다
         // 개발 콘솔(명령 처리기). 명령이 게임이 올린 개발 명령 · 변수를 부르므로 게임 뒤에 서고 게임보다 먼저 내려간다.
         _launch.addDelegateHostSubsystem(
-            kDevConsole, kArrAfterGame, [this]()
+            kDevConsole, kArrAfterGame, [this]
         {
             if ( _pDebugControl != nullptr )
                 _pDebugControl->startConsole();
             return true;
-        }, [this]()
+        }, [this]
         {
             if ( _pDebugControl != nullptr )
                 _pDebugControl->stopConsole();
         } );
         // 원격 개발 명령 채널(개발 구성)과 관리 채널. 원격 줄을 개발 콘솔로 돌리므로 콘솔 뒤.
         _launch.addDelegateHostSubsystem(
-            kDebugChannel, kArrAfterDevConsole, [this]()
+            kDebugChannel, kArrAfterDevConsole, [this]
         {
             if ( _pDebugControl != nullptr && _pDebugControl->startChannel() == false )
                 return false;
             // 관리 채널은 Shipping 도 여는 길이다(기본 꺼짐, 켜면 토큰 필수). 상태는 서버 루프가 답한다.
             return _adminChannel.start( *_pServerConfig, *_observability.getHealthRegistry(), SW_DELEGATE_LAMBDA( ServerAdminStatusDelegate, [this]()
             { return ServerAdminStatus{ _tickCount, getServiceConnectionCount(), _drain.isActive() }; } ) );
-        }, [this]()
+        }, [this]
         {
             if ( _pDebugControl != nullptr )
                 _pDebugControl->stopChannel();
@@ -392,7 +392,7 @@ namespace sw
                 SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, []()
             { ShutdownSignal::uninstall(); } ) ) );
         }
-        // 개발 계층(핫 리로드 · 개발 도구 · 개발 조종)은 DevTools.dll 이 구현한다 — ModuleManager 는 DevTools 를 보지 않아 호스트가 만들어 넘긴다. 배포는 짓지 않는다.
+        // 개발 계층(핫 리로드 · 개발 도구 · 개발 조종)은 DevTools.dll 이 구현한다 — GameHost 는 DevTools 를 보지 않아 호스트가 만들어 넘긴다. 배포는 짓지 않는다.
         unique_ptr<IDevToolsModule> pDevToolsModule;
         if constexpr ( build::kShipping == false )
         {
@@ -747,6 +747,7 @@ namespace sw
         else if ( now - _deadline > _maxBehind )
         {
             // 따라잡을 수 없을 만큼 밀렸다. 밀린 시간을 버리고 지금부터 다시 센다(몰아서 돌다가 다음 틱을 또 밀지 않게 한다).
+            // NOLINTNEXTLINE(clang-analyzer-core.DivideZero): 틱 주기는 `initialize` 가 `_tickRateHz`(PROPERTY Min = 1, Max = 240)로 정해 0 이 아니다
             const uint32 dropped      = static_cast<uint32>( ( now - _deadline ).toNanoseconds() / _server._tickInterval.toNanoseconds() );
             const uint32 droppedTotal = _server._droppedTickCount + dropped;
             if ( _server._droppedTickCount == 0 || _server._droppedTickCount / kDroppedTickWarningInterval != droppedTotal / kDroppedTickWarningInterval )

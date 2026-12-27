@@ -469,6 +469,11 @@ namespace sw
         }
     }
 
+    bool MeshLODSubsystem::LODSelection::isOutOfView() const
+    {
+        return _allowedError == MathUtil::kMaxFloat;
+    }
+
     optional<uint8> MeshLODSubsystem::applySelection( uint32 slot, const MeshSlotCopy& copy, const LODSelection& pick )
     {
         if ( pick._lodIndex == kKeepLOD )
@@ -481,6 +486,8 @@ namespace sw
         const bool        bSameMesh = pMesh != nullptr && pMesh->getContentID() == copy._meshID;
         if ( bSameMesh == false || pComponent->getTeleportSerial() != copy._teleportSerial )
             return nullopt;
+        // 예산 후보에서 뺀 칸(`fitSelectedSkinLODs`)과 같은 판정을 변형 풀까지 건넨다 — 풀이 모자라면 이 칸이 화면 안 칸에 자리를 내준다.
+        pComponent->setSkinResultOptional( pick.isOutOfView() );
         pComponent->setLODIndex( pick._lodIndex );
         return static_cast<uint8>( pComponent->getLODIndex() );
     }
@@ -505,6 +512,9 @@ namespace sw
             const MeshSlotCopy& copy          = input._listSlot[slot];
             const bool          bNothingToFit = pick._lodIndex == kKeepLOD || copy._levels._listError.empty();
             if ( bNothingToFit || MeshLODSubsystemInternal::usesSkinBudget( copy ) == false )
+                continue;
+            // 어느 뷰에도 없는 칸은 이미 가장 거친 단계이고 풀이 모자라면 자리를 받지 않는다(`MeshComponent::setSkinResultOptional`) — 화면 밖 인원이 화면 안 캐릭터의 단계를 깎지 않는다.
+            if ( pick.isOutOfView() )
                 continue;
             listCandidate.push_back( SkinBudgetCandidate{ &copy._levels, pick._allowedError, input.getHistoryLOD( copy ), pick._lodIndex, slot } );
             listPickSlot.push_back( slot );

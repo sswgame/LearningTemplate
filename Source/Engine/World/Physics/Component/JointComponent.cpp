@@ -14,7 +14,7 @@ namespace sw
         struct JointComponentInternal
         {
             /** @brief Cone 기준 축의 수직 성분이 이보다 짧으면 비틀림 축과 평행하다고 본다(단위 축 기준). */
-            static constexpr float32 kMinNormalAxisLength = 1.0e-3f;
+            static constexpr float32 kMinNormalAxisLength = MathUtil::kCoarseEpsilon;
         };
     } // namespace
 

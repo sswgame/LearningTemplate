@@ -69,7 +69,7 @@ namespace sw::editor
         Add,
         Rename,
         Move,
-        Delete
+        Delete,
     };
 
     /** @brief 캔버스 단축키가 낸 편집 명령입니다(`EditorNodeGraph::processEditCommands`). 조각 넣기(`insertFragment`)는 Paste · Duplicate 로 자리를 가른다. */

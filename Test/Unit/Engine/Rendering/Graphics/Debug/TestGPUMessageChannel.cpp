@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/BitUtil.h"
@@ -8,6 +9,7 @@
 #include "Engine/Rendering/Graphics/Debug/GPUMessageChannel.h"
 #include "Engine/Rendering/Graphics/Debug/GPUPixelInspectorSubsystem.h"
 #include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
+#include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
@@ -66,6 +68,36 @@ SW_TEST_CASE( GPUMessageTest, RingReadsNewRecordsInOrder )
 }
 
 /**
+ * @brief [GPUMessageTest] 기록의 y 칸 표지가 스레드 · 정점 · 프리미티브 기록을 픽셀 기록과 가른다
+ * @details 변이: `isPixel` 이 NO_COORD 만 거르면 정점 기록이 "pixel 7,4294967294" 로 나온다.
+ */
+SW_TEST_CASE( GPUMessageTest, RecordNamesTheStageItCameFrom )
+{
+    struct Row
+    {
+        uint32      _x;
+        uint32      _y;
+        const utf8* _pWhere;
+    };
+    const Row arrRow[] = {
+        {                      3u,                         4u,     "pixel 3,4"},
+        {                      7u,    SW_GPU_MESSAGE_Y_VERTEX,      "vertex 7"},
+        {                      0u, SW_GPU_MESSAGE_Y_PRIMITIVE,   "primitive 0"},
+        {                     37u,    SW_GPU_MESSAGE_NO_COORD,     "thread 37"},
+        {SW_GPU_MESSAGE_NO_COORD,    SW_GPU_MESSAGE_NO_COORD,     "no thread"},
+    };
+    for ( const Row& row : arrRow )
+    {
+        GPUMessageRecord record;
+        record._x = row._x;
+        record._y = row._y;
+        utf8 arrWhere[constant::buffer::kMax64];
+        record.formatLocation( arrWhere, sizeof( arrWhere ) );
+        SW_EXPECT_EQUAL( string( row._pWhere ), string( arrWhere ) );
+    }
+}
+
+/**
  * @brief [GPUMessageTest] 한 바퀴 넘게 적었으면 넘은 수가 버려지고, 32 비트 카운터가 돌아도 차가 맞는다
  */
 SW_TEST_CASE( GPUMessageTest, RingCountsOverflowAndWraps )
@@ -111,6 +143,20 @@ SW_TEST_CASE( GPUMessageTest, ReadbackPixelDecodes )
 }
 
 /**
+ * @brief [GPUMessageTest] 첨부가 되는 색 형식은 모두 풀 수 있다
+ * @details 변이: 형식 목록(`SW_RHI_FORMAT_LIST`)에 첨부 형식을 더하고 `findTexelDecoder` 에 갈래를 빠뜨리면 렌더 타깃 창 · `gpu.inspect` 가 그 첨부를 읽지 못한다.
+ */
+SW_TEST_CASE( GPUMessageTest, RenderableColorFormatsDecode )
+{
+    for ( const RHIFormat format : EnumRange<RHIFormat>{} )
+    {
+        const bool bColorAttachment = RHIFormatInfo::isRenderable( format ) && RHIFormatInfo::isDepth( format ) == false;
+        if ( bColorAttachment )
+            SW_EXPECT_TRUE( RenderTargetReadback::isDecodableFormat( format, false ) );
+    }
+}
+
+/**
  * @brief [GPUMessageTest] 픽셀 검사기의 선택은 한 벌로 읽힌다. 게임 스레드가 (n, n) 을 바꿔 쓰는 동안 렌더 스레드가 읽어도 x · y 가 어긋나지 않는다
  */
 SW_TEST_CASE( GPUMessageTest, PixelSelectionReadsAsOneValue )
@@ -118,10 +164,14 @@ SW_TEST_CASE( GPUMessageTest, PixelSelectionReadsAsOneValue )
     GPUPixelInspectorSubsystem inspector;
     inspector.requestPixelInspection( 3u, 4u, "" );
     inspector.selectThread( 5u );
+    inspector.selectVertex( 6u );
+    inspector.selectPrimitive( 7u );
     const GPUMessageSelection picked = inspector.getSelection();
     SW_EXPECT_EQUAL( 3u, picked._pixelX );
     SW_EXPECT_EQUAL( 4u, picked._pixelY );
     SW_EXPECT_EQUAL( 5u, picked._thread );
+    SW_EXPECT_EQUAL( 6u, picked._vertex );
+    SW_EXPECT_EQUAL( 7u, picked._primitive );
 
     // 위의 (3, 4) 를 그대로 두면 쓰는 스레드가 뜨기 전의 읽기가 모두 어긋남으로 세어진다. 같은 값으로 두고 첫 쓰기 뒤에 읽기 시작한다.
     inspector.requestPixelInspection( 0u, 0u, "" );

@@ -19,12 +19,12 @@ namespace sw
     ENUM()
     enum class CompressionCodecKind : uint8
     {
-        None   = 0,  ///< 무압축(그대로 복사)
-        RLE    = 1,  ///< 빠른 바이트 단위 RLE
-        LZ4    = 2,  ///< LZ4. 해제가 가장 빠르다(로딩 시간이 곧 해제 시간인 곳)
-        Zstd   = 3,  ///< Zstandard. 결과가 가장 작다(배포물)
-        Zlib   = 4,  ///< Deflate. 팩의 기본 코덱이다(`PackConfig`)
-        Custom = 255 ///< 사용자 정의 코덱
+        None   = 0,   ///< 무압축(그대로 복사)
+        RLE    = 1,   ///< 빠른 바이트 단위 RLE
+        LZ4    = 2,   ///< LZ4. 해제가 가장 빠르다(로딩 시간이 곧 해제 시간인 곳)
+        Zstd   = 3,   ///< Zstandard. 결과가 가장 작다(배포물)
+        Zlib   = 4,   ///< Deflate. 팩의 기본 코덱이다(`PackConfig`)
+        Custom = 255, ///< 사용자 정의 코덱
     };
 
     /**

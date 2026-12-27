@@ -42,19 +42,19 @@
 	<!-- ⑤ 순위표 상세: 매치 서버가 판의 처치를 통계 arena_kills 에도 더한다. 통계가 시즌 보드(arena_season)와 업적(한 처치)을 움직이고, 도는 시즌은 정산 전이라 결과가 없다 -->
 	<Expect watch="Hub.OnlineStat" key="arena_kills" equals="0"/>
 	<DevCommand line="hub.online.board stats"/>
-	<WaitUntil watch="Hub.OnlineBoardResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineBoardResult" is="Ok" timeout="30"/>
 	<Expect watch="Hub.OnlineStat" key="arena_kills" atLeast="1"/>
 	<DevCommand line="hub.online.board season arena_season 1"/>
-	<WaitUntil watch="Hub.OnlineBoardResult" is="NotRanked" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineBoardResult" is="NotRanked" timeout="30"/>
 	<DevCommand line="hub.online.board around arena_kills 5"/>
-	<WaitUntil watch="Hub.OnlineBoardResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineBoardResult" is="Ok" timeout="30"/>
 	<Expect watch="Hub.OnlineAroundCount" equals="1"/>
 	<Expect watch="Hub.OnlineOwnRank" equals="1"/>
 	<DevCommand line="hub.online.board around arena_season 5"/>
-	<WaitUntil watch="Hub.OnlineBoardResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineBoardResult" is="Ok" timeout="30"/>
 	<Expect watch="Hub.OnlineOwnRank" equals="1"/>
 	<DevCommand line="hub.online.board achievements"/>
-	<WaitUntil watch="Hub.OnlineBoardResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineBoardResult" is="Ok" timeout="30"/>
 	<Expect watch="Hub.OnlineAchievementCount" equals="1"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>

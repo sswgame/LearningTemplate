@@ -1,5 +1,5 @@
 """
-gpu-release 범위 판정(`gpu_scope.py`)과 changed 가 통과시킨 항목 · 시나리오의 기록(`changed_tests.accumulate_passed`).
+gpu-release 범위 판정(`stage_scope.py`)과 changed 가 통과시킨 항목 · 시나리오의 기록(`changed_tests.accumulate_passed`).
 
 실행: python -X utf8 Scripts/verify/tests/test_gpu_scope.py (CTest `Scripts.GpuScope`). ctest 를 띄우지 않고, git 은 옮긴 골든 테스트의 임시 저장소에만 쓴다.
 """
@@ -19,7 +19,7 @@ from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E4
 from common.git import move_tracked_file, read_head_commit  # noqa: E402
 from verify.changed_tests import (PASSED_TESTS_FILE, ChangedFile, ChangedRow, ChangedRun, CtestItem, ScenarioBatch, accumulate_passed,  # noqa: E402
                                   list_passed_batch_scenarios, list_passed_whole_tests, list_session_scenarios, select_carried_passed)
-from verify.gpu_scope import GpuPlan, apply_changed_passed, decide_scope, merge_pending, read_changed_passed, read_scope_inputs  # noqa: E402
+from verify.stage_scope import GpuPlan, apply_changed_passed, decide_scope, merge_pending, read_changed_passed, read_scope_inputs  # noqa: E402
 
 SHA = "a" * 40
 GAME = "game"
@@ -73,7 +73,7 @@ class GpuScopeTest(unittest.TestCase):
                                        f"{CONTENT}/automation/net_pair/n.scenario.xml")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.hub", "Scenario.hub.sequence.s", "Net.login.mmo"], "골든 · 쌍 · 여러 프로세스 시나리오")
         self.assertEqual(list_skip, [A], "쌍 · 여러 프로세스 항목은 단계를 나누지 않는다")
-        list_run, _, _ = _scope("Scripts/verify/gpu_scope.py", "Source/Engine/Render/Tests/TestRenderer.cpp")
+        list_run, _, _ = _scope("Scripts/verify/stage_scope.py", "Source/Engine/Render/Tests/TestRenderer.cpp")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets"], "스크립트 · 테스트 코드만 바뀌면 시나리오 항목은 돌지 않는다")
 
     def test_changed_passed_scenarios_are_not_run_twice(self) -> None:
@@ -113,7 +113,7 @@ class GpuScopeTest(unittest.TestCase):
 
     def test_scenario_item_without_known_scenarios_runs(self) -> None:
         unknown = CtestItem("Scenario.mystery", ("App", "-mystery"), "", labels=("hostgpu",))
-        list_run = decide_scope(["Scripts/verify/gpu_scope.py"], FIND_SCENARIO, REFERENCES, [unknown], {})[0]
+        list_run = decide_scope(["Scripts/verify/stage_scope.py"], FIND_SCENARIO, REFERENCES, [unknown], {})[0]
         self.assertEqual(list_run, ["Scenario.mystery"])
 
     def test_changed_passed_items_are_excluded(self) -> None:

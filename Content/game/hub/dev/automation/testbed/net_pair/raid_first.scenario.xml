@@ -8,23 +8,23 @@
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
 	<DevCommand line="hub.online.channel enter 1"/>
-	<WaitUntil watch="Hub.Channel" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.Channel" equals="1" timeout="30"/>
 	<DevCommand line="minigame.enter shooter3d_raid"/>
-	<WaitUntil watch="Hub.OnlineMatchFound" equals="1" timeoutWall="120"/>
-	<WaitUntil watch="Minigame.Active" is="shooter3d_raid" timeoutWall="60"/>
-	<WaitUntil watch="Shooter.ServerHealth" atLeast="1" timeoutWall="60"/>
+	<WaitUntil watch="Hub.OnlineMatchFound" equals="1" timeout="120"/>
+	<WaitUntil watch="Minigame.Active" is="shooter3d_raid" timeout="60"/>
+	<WaitUntil watch="Shooter.ServerHealth" atLeast="1" timeout="60"/>
 	<!-- 다른 채널의 사람이 같은 인스턴스에 있다 -->
-	<WaitUntil watch="Shooter.RemotePawnCount" equals="1" timeoutWall="120"/>
+	<WaitUntil watch="Shooter.RemotePawnCount" equals="1" timeout="120"/>
 	<Record watch="Shooter.RemotePawnCount"/>
-	<WaitUntil watch="Shooter.RemotePawnCount" equals="0" timeoutWall="120"/>
+	<WaitUntil watch="Shooter.RemotePawnCount" equals="0" timeout="120"/>
 	<DevCommand line="minigame.quit"/>
-	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWall="60"/>
-	<WaitUntil watch="Hub.OnlineTopKillsCount" equals="2" timeoutWall="90"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeout="60"/>
+	<WaitUntil watch="Hub.OnlineTopKillsCount" equals="2" timeout="90"/>
 	<!-- 인스턴스를 다녀와도 들어가기 전 채널에 그대로 있다(모르는 채널 입장은 옮기지 않고 서버의 지금 채널을 답한다) -->
 	<DevCommand line="hub.online.channel enter 9"/>
-	<WaitUntil watch="Hub.ChannelResult" is="UnknownChannel" timeoutWall="30"/>
+	<WaitUntil watch="Hub.ChannelResult" is="UnknownChannel" timeout="30"/>
 	<Expect watch="Hub.Channel" equals="1"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>

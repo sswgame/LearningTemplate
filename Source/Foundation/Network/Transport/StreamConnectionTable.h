@@ -143,7 +143,7 @@ namespace sw
         /** @brief 살아 있는 @p handle 의 시작 교환(TLS · 프록시 첫머리)이 끝났음을 그 연결의 잠금 안에서 적습니다. 없는 슬롯이면 아무것도 하지 않는다. */
         void markHandshakeComplete( StreamConnectionHandle handle )
         {
-            visitLocked( handle, [handle]( TConnection& connection )
+            visitConnection( handle, [handle]( TConnection& connection ) SW_REQUIRES_LOCK( connection.getMutex() )
             { connection.markHandshakeCompleteLocked( handle ); } );
         }
 
@@ -151,7 +151,7 @@ namespace sw
         NetAddress findRemote( StreamConnectionHandle handle ) const
         {
             NetAddress remote{};
-            visitLocked( handle, [handle, &remote]( TConnection& connection )
+            visitConnection( handle, [handle, &remote]( TConnection& connection ) SW_REQUIRES_LOCK( connection.getMutex() )
             { remote = connection.findRemoteLocked( handle ); } );
             return remote;
         }
@@ -223,7 +223,7 @@ namespace sw
     private:
         /** @brief @p handle 의 슬롯이 있으면 그 연결의 잠금 안에서 @p fn(TConnection&) 을 부릅니다. 세대는 @p fn 이 `…Locked( handle )` 로 본다. */
         template <typename Fn>
-        void visitLocked( StreamConnectionHandle handle, Fn&& fn ) const
+        void visitConnection( StreamConnectionHandle handle, Fn&& fn ) const
         {
             TConnection* const pConnection = find( handle );
             if ( pConnection == nullptr )
@@ -233,7 +233,7 @@ namespace sw
         }
 
         template <typename FnOpenLocked>
-        TConnection* allocateLocked( FnOpenLocked& fnOpenLocked, StreamConnectionHandle& outHandle )
+        TConnection* allocateLocked( FnOpenLocked& fnOpenLocked, StreamConnectionHandle& outHandle ) SW_REQUIRES_LOCK( _mutex )
         {
             uint32 index = 0;
             if ( _freeSlot.tryPop( index ) == false )
@@ -251,14 +251,14 @@ namespace sw
             return &connection;
         }
 
-        bool isRemoteFullLocked( uint64 limitKey, int32 maxConnectionsPerRemote ) const
+        bool isRemoteFullLocked( uint64 limitKey, int32 maxConnectionsPerRemote ) const SW_REQUIRES_LOCK( _mutex )
         {
             const auto found = _mapRemoteCount.find( limitKey );
             return found != _mapRemoteCount.end() && found->second >= maxConnectionsPerRemote;
         }
 
         /** @brief 연결이 센 주소 수를 되돌립니다(표 잠금 · 연결 잠금 안). */
-        void decrementRemoteLocked( TConnection& connection )
+        void decrementRemoteLocked( TConnection& connection ) SW_REQUIRES_LOCK( _mutex, connection.getMutex() )
         {
             const uint64 limitKey = connection.getLimitKeyLocked();
             if ( limitKey == 0 )

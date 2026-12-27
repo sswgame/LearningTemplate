@@ -3,6 +3,7 @@
 #include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Rendering/VFX/VFXComponent.h"
@@ -47,8 +48,9 @@ namespace sw
 
     void VFXEffectPoolSubsystem::playNow( const hashed_string& effectPath, const float3& position, uint32 poolLimit, uint16 timeClock )
     {
-        EffectPool&   pool    = _mapPool[effectPath];
-        VFXComponent* pEffect = acquireEffect( pool, effectPath, poolLimit );
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 풀의 효과는 여러 호출자가 돌려 쓴다 — 처음 튼 쪽의 용도로 세지 않는다
+        EffectPool&           pool    = _mapPool[effectPath];
+        VFXComponent*         pEffect = acquireEffect( pool, effectPath, poolLimit );
         if ( pEffect == nullptr )
             return;
         pEffect->getOwner().setTimeClock( timeClock ); // 돌려 쓰는 칸이라 매번 다시 정한다

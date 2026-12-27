@@ -176,7 +176,7 @@ namespace sw
         for ( const RaisingStatValue& mine : listParent )
         {
             const int64 sum   = static_cast<int64>( mine._value ) + partner.findStat( mine._statID );
-            const int32 value = static_cast<int32>( sum * _inheritPercent / ( kPercent * kParentCount ) ) + rollNext( _inheritSpread + 1 );
+            const int32 value = static_cast<int32>( sum * _inheritPercent / ( int64{ kPercent } * kParentCount ) ) + rollNext( _inheritSpread + 1 );
             listChild.push_back( RaisingStatValue{ mine._statID, value } );
         }
         const int32 generation = MathUtil::max( _generation, partner._generation ) + 1;

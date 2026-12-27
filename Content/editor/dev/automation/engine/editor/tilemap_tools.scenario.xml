@@ -13,7 +13,6 @@
 	<DevCommand line="panel.focus tile_map"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.TileMapFlagCells" equals="64"/>
-	<EditorWaitStable/>
 	<EditorClick mark="tileMap.tool.fill"/>
 	<EditorWaitStable/>
 	<EditorClick mark="tileMap.erase"/>

@@ -263,7 +263,7 @@ namespace sw::editor
                         SW_LOG_WARNING_ID( "EditorPlaySessionSubsystem.KeepSimulationChangesDoes", "Keep Simulation Changes: '%#' does not exist after Stop (created during play?)", kept._name.c_str() );
                         continue;
                     }
-                    const bool bApplied = transaction.modify( pGameObject, "Keep Simulation Changes", [pGameObject, &kept]()
+                    const bool bApplied = transaction.modify( pGameObject, "Keep Simulation Changes", [pGameObject, &kept]
                     {
                         ObjectStateBatch  batch( ObjectIDSpace::Live );
                         ObjectLoadContext context{ SerializePurpose::Authoring };

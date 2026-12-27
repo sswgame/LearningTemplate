@@ -22,7 +22,7 @@ namespace sw
     {
         Open = 0,
         ItemLevelTooLow,
-        PreviousGateNotCleared
+        PreviousGateNotCleared,
     };
 
     /** @brief 공격대의 누적 진행입니다. */

@@ -3,10 +3,8 @@
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/DeterministicRandom32.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -14,9 +12,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunUpgradeCatalog.h"
-#include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
 
 #include <algorithm>
 
@@ -46,13 +42,6 @@ namespace sw
     RunMapRules ActionRogueChapterDef::makeMapRules() const
     {
         return RunMapRules::make( _floorCount, _columnCount, _pathCount, _listNodeRule, _listForcedFloor );
-    }
-
-    string ActionRogueDef::makeProgressFileName() const
-    {
-        StringBuilder<constant::buffer::kMax256> builder;
-        builder.appendFormat( "rogue.%#.progress", _id.c_str() );
-        return builder.toString();
     }
 
     bool ActionRogueDef::validateFacilityUpgrades( const RunUpgradeCatalog& upgrades ) const
@@ -313,14 +302,6 @@ namespace sw
         if ( bPools == false )
         {
             context.addError( "ActionPlatformerCatalog.RogueIncomplete", "<Rogue id=\"%#\"> needs combos and spells", rogue._id.c_str() );
-            bValid = false;
-        }
-        // 진행 파일 이름에 id 가 들어간다 — 대문자 · 긴 id 는 저장할 때가 아니라 읽을 때 알린다.
-        string slotName{ LocalPlatformServices::kCloudSlotPrefix };
-        slotName.append( rogue.makeProgressFileName() );
-        if ( ILocalStore::isValidSlotName( slotName ) == false )
-        {
-            context.addError( "ActionPlatformerCatalog.RogueIDNotFileName", "<Rogue id=\"%#\"> 의 id 는 진행 파일 이름이 되므로 소문자 · 숫자 · '_' · '-' 로 짧게 적습니다", rogue._id.c_str() );
             bValid = false;
         }
         bValid                                   = loadChapters( node, context, rogue ) && bValid;

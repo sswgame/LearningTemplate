@@ -40,7 +40,7 @@ namespace
         sw::ScheduleCondition condition;
         sw::ValidationContext issues( "test" );
         if ( document.parse( text.view() ) )
-            (void)condition.load( document.getRoot(), sw::ScheduleConditionSchema{}, issues, "test" );
+            (void)condition.load( document.getRoot(), sw::ScheduleConditionSchema{}, issues, "test" ); // 오류는 issues 에 있다 — 아래 report 가 낸다
         (void)issues.report(); // 틀린 읽기는 오류 로그가 테스트를 깬다
         return condition;
     }

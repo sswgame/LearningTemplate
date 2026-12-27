@@ -73,7 +73,7 @@ namespace sw
         , _pIDSpace{ &idSpace }
         , _pTickRegistry{ &tickScheduler.getTickRegistry() }
         , _pStructuralChangeBuffer{ &structuralChangeBuffer }
-        , _poolGameObject{ 256 }
+        , _poolGameObject{ ComponentPoolEntry::kMemoryTag, 256 }
         , _componentPoolTable{}
         , _listGameObject{}
         , _mapNameToObject{}

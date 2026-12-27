@@ -195,7 +195,7 @@ namespace sw
         Duration                         _ttl{};
         int32                            _attempt{ 0 };
         uint8                            _bExists{ SW_FALSE };
-        uint8                            _bErase{ SW_FALSE };
+        uint8                            _bRemove{ SW_FALSE };
     };
 
     /** @brief 파티 기록 하나를 바꾸는 규칙입니다. 연산마다 순수한 규칙이며 끝나면 서비스에 넘깁니다. 계정 인덱스는 서비스가 성공이나 실패 뒤에 따로 맞춥니다. */
@@ -785,24 +785,24 @@ namespace sw
             update->_mutation->onFinished( MatchmakingServiceResult::fail( OnlineError::kUnavailable ), CacheValue{} );
             return;
         }
-        update->_bExists                      = reply._result == ServiceStoreResult::Ok ? SW_TRUE : SW_FALSE;
-        update->_oldValue                     = CacheValue::of( reply );
-        update->_newValue                     = CacheValue{};
-        bool                           bErase = false;
-        const MatchmakingServiceResult result = update->_mutation->mutate( update->_bExists != SW_FALSE, update->_oldValue, update->_newValue, bErase );
+        update->_bExists                       = reply._result == ServiceStoreResult::Ok ? SW_TRUE : SW_FALSE;
+        update->_oldValue                      = CacheValue::of( reply );
+        update->_newValue                      = CacheValue{};
+        bool                           bRemove = false;
+        const MatchmakingServiceResult result  = update->_mutation->mutate( update->_bExists != SW_FALSE, update->_oldValue, update->_newValue, bRemove );
         if ( result != MatchmakingResult::Ok )
         {
             update->_mutation->onFinished( result, update->_oldValue );
             return;
         }
-        if ( bErase && update->_bExists == SW_FALSE )
+        if ( bRemove && update->_bExists == SW_FALSE )
         {
             update->_mutation->onFinished( MatchmakingResult::Ok, CacheValue{} ); // 이미 없는 기록이다
             return;
         }
-        update->_bErase = bErase ? SW_TRUE : SW_FALSE;
+        update->_bRemove = bRemove ? SW_TRUE : SW_FALSE;
         CacheRequest write;
-        if ( bErase )
+        if ( bRemove )
             write = CacheRequest::makeCompareAndErase( update->_key, update->_oldValue );
         else if ( update->_bExists != SW_FALSE )
             write = CacheRequest::makeCompareAndSet( update->_key, update->_oldValue, update->_newValue, update->_ttl );
@@ -816,7 +816,7 @@ namespace sw
     {
         if ( reply._result == ServiceStoreResult::Ok )
         {
-            update->_mutation->onFinished( MatchmakingResult::Ok, update->_bErase != SW_FALSE ? CacheValue{} : update->_newValue );
+            update->_mutation->onFinished( MatchmakingResult::Ok, update->_bRemove != SW_FALSE ? CacheValue{} : update->_newValue );
             return;
         }
         // 다른 곳이 먼저 바꿨다. CAS 가 Conflict 이거나 비교 대상이 사라져 NotFound 이면 다시 읽고 다시 시도한다

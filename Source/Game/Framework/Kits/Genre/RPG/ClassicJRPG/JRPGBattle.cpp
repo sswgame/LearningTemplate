@@ -1003,6 +1003,7 @@ namespace sw
     JRPGRandomEncounter::JRPGRandomEncounter( const JRPGCatalog& catalog, uint32 seed )
         : _random{}
         , _pCatalog{ &catalog }
+        , _seed{ seed }
         , _counter{}
     {
         _random.setSeed( seed );
@@ -1014,11 +1015,14 @@ namespace sw
         const JRPGAreaDef* pArea = _pCatalog->findArea( areaID );
         if ( pArea == nullptr || pArea->_listGroup.empty() )
             return nullptr;
-        // 판정은 기반 걸음 조우 규칙(확률 + 유예)이다. 걸음마다 난수를 하나 쓰고, 유예 중에는 쓰지 않는다.
+        // 판정은 기반 걸음 조우 규칙이다. 확률 방식은 걸음마다 난수를 하나 쓰고(유예 중에는 쓰지 않는다), 걸은 거리 방식은 난수를 쓰지 않는다.
         StepEncounterRule rule;
-        rule._mode       = StepEncounterMode::Chance;
+        rule._mode       = pArea->_maxSteps > 0 ? StepEncounterMode::Range : StepEncounterMode::Chance;
         rule._rate       = pArea->_rate;
         rule._graceSteps = pArea->_graceSteps;
+        rule._minSteps   = pArea->_minSteps;
+        rule._maxSteps   = pArea->_maxSteps;
+        rule._seed       = _seed;
         if ( _counter.roll( rule, &_random ) == false )
             return nullptr;
 

@@ -43,7 +43,7 @@ namespace sw
         RefusedByDependent, ///< 이 변화가 다른 장비의 조건을 깨는데 그 장비가 벗기를 거부한다(`EquipBreakPolicy::RefuseUnequip`)
         EmptySlot,          ///< 벗을 것이 없다
         Excluded,           ///< 다른 칸의 장비와 함께 낄 수 없는 조합이다(`<Exclusive>`)
-        Count
+        Count,
     };
 
     /**
@@ -89,8 +89,13 @@ namespace sw
         [[nodiscard]] bool setEquippedInstance( const hashed_string& slot, const InventorySlot& item );
         /** @brief 칸의 장비를 없앱니다(강화 파괴). 조건이 깨진 다른 장비는 @p inventory 로 가고 자리가 없으면 넘침 목록으로 간다. 비었으면 false 입니다. */
         [[nodiscard]] bool destroyEquipped( const hashed_string& slot, Inventory& inventory );
-        /** @brief 낀 장비가 주는 지속 이펙트를 모읍니다. 숨김이 아닌 장비의 `wornEffects`, 끼운 아이템의 `wornEffects`, 채운 세트 효과입니다. */
+        /** @brief 낀 장비가 주는 지속 이펙트를 모읍니다. 숨김이 아닌 장비의 `wornEffects`, 끼운 아이템의 `wornEffects`, 채운 세트 효과 · 태그 수 효과입니다. */
         void collectWornEffects( vector<EquipmentWornEffect>& outListEffect ) const;
+        /**
+         * @brief @p listSlot 의 낀 장비(빈 칸 · 숨김 칸 제외) 가운데 @p tag 나 그 하위 태그를 단 것의 수입니다. 끼운 아이템(보석)의 태그는 세지 않습니다.
+         * @details 태그 수 효과(`EquipmentTagSetDef`)가 단계를 고르는 값이고 화면 · 감시 값(`Equipment.WornTagCount`)이 같은 값을 보인다.
+         */
+        static int32 countWornTag( const vector<EquipmentSlot>& listSlot, const ItemCatalog& catalog, TagID tag );
 
         /** @brief 끼기의 결과를 상태를 바꾸지 않고 미리 확인합니다. 슬롯 종류, 장착 조건, 다른 장비의 거부까지 검사합니다. */
         EquipResult evaluateEquip( const hashed_string& slot, const hashed_string& itemID ) const;

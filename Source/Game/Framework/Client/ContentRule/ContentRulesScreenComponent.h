@@ -63,7 +63,7 @@ namespace sw
             BirthYear,
             BirthMonth,
             OldPin,
-            Pin
+            Pin,
         };
 
         /** @brief 보호자 줄이 하는 일입니다(`PanelRow::_command`, 0 은 머리 줄 · 1 은 규칙 줄). */
@@ -75,9 +75,9 @@ namespace sw
             ResetAge,
             ExtendPlayTime,
             Digit,
-            Erase,
+            Clear,
             Confirm,
-            Cancel
+            Cancel,
         };
 
         void populateKeypadRows( vector<PanelRow>& outListRow ) const;

@@ -162,13 +162,14 @@ SW_TEST_CASE( RunUpgradeCatalogTest, TagCountBonusesStack )
 SW_TEST_CASE( RunUpgradeCatalogTest, BrokenTagSetsAreRejected )
 {
     SW_EXPECT_LOG( "RunUpgradeCatalog.TagUnknown" );
-    SW_EXPECT_LOG( "RunUpgradeCatalog.TagBonusUnreachable" );
-    SW_EXPECT_LOG( "RunUpgradeCatalog.TagSetShape" );
+    SW_EXPECT_LOG( "RunUpgradeCatalog.TagBonusTier" ); // 선택지보다 많은 개수 · 같은 개수 둘
+    SW_EXPECT_LOG( "RunUpgradeCatalog.TagSetShape" );  // 같은 태그의 <TagSet> 둘
     SW_EXPECT_LOG( "RunUpgradeCatalog.TagBonusEmpty" );
     SW_EXPECT_LOG( "RunUpgradeCatalog.TagAcrossRuns" );
     for ( const utf8* pText : { R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/><TagSet tag="iron"><Bonus count="2"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus><Bonus count="1"><Stats armor="2"/></Bonus></TagSet></RunUpgradeCatalog>)",
+                                R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet><TagSet tag="iron"><Bonus count="1"><Stats armor="2"/></Bonus></TagSet></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/><TagSet tag="iron"><Bonus count="1"/></TagSet></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a" kind="Permanent" tags="iron"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>)" } )
     {

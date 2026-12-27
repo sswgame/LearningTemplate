@@ -4,6 +4,8 @@
 
 `Engine/World/Object/GameObject/Tick/SceneFrameStep.h` 의 `SceneFrameStep` 열거형 하나(열거자 순서가 실행 순서, 전체 순서의 정본). 틱을 쓸 때 보는 차례는 `FrameSystems` → `TickPrePhysics`(PrePhysics · DuringPhysics 그룹, 워커 하나가 오브젝트 하나) → `ApplyPrePhysics`(미룬 구조 변경 → 트랜스폼 쓰기 → 틱 뒤 큐 → 병합 → 시작) → `Navigation` → `Animation` → `Physics`(고정 걸음 그룹: `onRegister` 에서 `registerFixedStep<&T::method>( manager, group )`) → `TickPostPhysics`(PostPhysics · PostUpdate 그룹) → `ApplyPostPhysics`. **한 그룹 안의 오브젝트는 순서가 정해져 있지 않다.**
 
+리그(`PoseModifierComponent`)는 `Animation` 단계의 몸 자리로 월드 대상(다른 오브젝트의 소켓 · 발 밑의 땅)을 푼다. 그런 몸은 대상과 같은 쪽에서 옮긴다: 대상이 틱에서 움직이면(카메라에 붙은 시점 총) 몸도 `Animation` 앞 그룹에서(`ShooterViewComponent`), 대상이 물리 단계에서 움직이면(탄 배의 갑판) 몸도 그 뒤에서(`SeaVoyageViewComponent`). 엇갈리면 그려진 손 · 발이 몸이나 대상이 한 프레임에 간 만큼 벗어나고, 리그 안의 값(`reach_error`)은 0 이라 드러나지 않는다 — 시나리오는 그려질 때의 자리를 잰 감시 값(`Shooter.BodyPoseDrift` · `SeaVoyage.DeckBodyDrift`)으로 본다.
+
 ## 일을 어디에 두나
 
 위에서부터 처음 맞는 것에서 멈춘다.
@@ -74,5 +76,5 @@
 - DLC 는 세이브를 깨지 않는 선택 확장이다. 모드는 쿠킹된 데이터만 받는다(외부 모드는 서명 · 권한 먼저). 하우징 구조 시뮬 · 동시 건축 · 비행 · 코드 에디터 · 마켓 · 클라우드 협업 · 멀티 유저 편집은 범위 밖이다.
 - 키트는 모두 링크하고 게임 기능(`GameFeatureSubsystem`)이 등록 · 서비스 바인딩 · 컴포넌트(받는 이름 `GameFeatureReceiverComponent`)만 켜고 끈다(런타임 모듈 로드 · 언로드 금지).
 - 미니게임의 글꼴 · 색은 정의의 `uiTheme`(UI 테마 목록의 이름)으로 고르고, 화면 · 자막마다 따로 적지 않는다. 사용자가 고른 고대비 테마가 이긴다. 게임이 더하는 테마 · 글꼴 가족은 덮어쓰기 층(본보기 `game/layers/hub/pixel_fonts`)으로 엔진 목록에 얹고, 테마 시트에 글 크기를 적지 않는다(자막 크기 설정이 듣지 않는다).
-- 미니게임 카탈로그는 `GameFeatureScope::registerCatalog<T>()` 로 받는다(키트 등록 · `catalogs` 검사 안에 들게). 카탈로그만 거는 키트는 켜기 함수를 쓰지 않고 `SW_GAME_FEATURE( Name, &GameFeatureScope::activateCatalogFeature<A, B> )` 로 등록한다.
+- 미니게임 카탈로그는 `ScopedGameFeature::registerCatalog<T>()` 로 받는다(키트 등록 · `catalogs` 검사 안에 들게). 카탈로그만 거는 키트는 켜기 함수를 쓰지 않고 `SW_GAME_FEATURE( Name, &ScopedGameFeature::activateCatalogFeature<A, B> )` 로 등록한다.
 - 범용 스크립트 VM 대신 `BehaviorTreeAsset` · `ConditionExpr` · `DialogueGraphAsset` · `AnimationGraphPlayer` 에 노드 · 식을 더한다.

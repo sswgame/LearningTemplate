@@ -1,0 +1,10 @@
+<!--
+	골짜기 복구(미니게임 valleyrestore)의 태그 표 — 가공 레시피 · 선물 취향이 고르는 산물 태그(valley_restore.items.xml 의 tags)다. Produce 와 그 아래 Egg · Milk 는 농장 팩 표(harvest_valley.tags.xml)와 같은 철자다.
+	DeclarationCatalogSubsystem 이 기동 때 이 팩 매니페스트의 tags 줄로 읽는다. 계층은 <Tag> 를 겹쳐 적는다. name 에는 점을 쓰지 않는다.
+-->
+<Tags>
+	<Tag name="Produce">
+		<Tag name="Crop" />
+		<Tag name="Fruit" />
+	</Tag>
+</Tags>

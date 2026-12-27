@@ -26,9 +26,9 @@ namespace sw::editor
     enum class RTSMapTool : uint8
     {
         Place = 0, ///< 고른 유닛을 놓는다
-        Erase,     ///< 그 칸의 배치를 지운다
+        Remove,    ///< 그 칸의 배치를 지운다
         Start,     ///< 고른 주인의 시작 지점을 옮긴다
-        Count
+        Count,
     };
 
     /** @brief 편집 한 번의 결과입니다. `Ok` 만 지도를 바꿉니다. */
@@ -42,7 +42,7 @@ namespace sw::editor
         Occupied,     ///< 다른 배치와 겹친다
         NoResource,   ///< 추출기를 놓을 간헐천이 없다
         NoCoast,      ///< 해상 유닛을 뽑는 건물이 물가가 아니다
-        Nothing       ///< 바꿀 것이 없다
+        Nothing,      ///< 바꿀 것이 없다
     };
 
     /** @brief 지도 칸 하나에 그릴 것입니다. `Player` 는 주인 번호를 더한 값이다. */
@@ -52,7 +52,7 @@ namespace sw::editor
         Cliff,
         Water,
         Resource,
-        Player
+        Player,
     };
 
     /** @brief View 가 그리는 값입니다. 교전 지도를 읽지 못하면 `_width` 가 0 입니다. */

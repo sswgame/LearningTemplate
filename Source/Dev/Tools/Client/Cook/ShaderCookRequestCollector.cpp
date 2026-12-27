@@ -361,9 +361,9 @@ namespace sw
                         continue;
 
                     const vector<string> listPipelineOrigin{ makeOriginID( xmlPath.str() ) };
-                    RenderPipelineAsset  pipelineResource;
+                    RenderPipelineAsset  pipelineAsset;
                     // 디스크로 훑은 소스 파일이다 — 디스크 입구로 읽는다(에셋 입구는 OS 경로를 받지 않는다).
-                    if ( pipelineResource.loadFromFile( xmlPath ) == false )
+                    if ( pipelineAsset.loadFromFile( xmlPath ) == false )
                     {
                         // 못 읽은 파이프라인(밝히지 않은 장치 능력 포함)을 건너뛰면 쿠킹이 성공하고 배포에서만 고르지 못한다. 남은 파일도 읽어 오류를 한 번에 모은다(머티리얼과 같다).
                         SW_LOG_ERROR_ID( "ShaderCooker.PipelineUnreadable", "Shader cook: pipeline '%#' could not be read - the cook fails instead of dropping its passes", xmlPath.str() );
@@ -371,7 +371,7 @@ namespace sw
                         continue;
                     }
                     // 기능마다 패스가 있거나 일부러 뺐다고 적어야 한다. 새 효과를 한 파이프라인에만 넣으면 다른 파일에서 그 효과가 말없이 빠진다.
-                    const RenderPipelineFeature undeclared = pipelineResource.findUndeclaredFeature();
+                    const RenderPipelineFeature undeclared = pipelineAsset.findUndeclaredFeature();
                     if ( undeclared != RenderPipelineFeature::Count )
                     {
                         SW_LOG_ERROR_ID( "ShaderCooker.PipelineFeatureUndeclared", "Shader cook: pipeline '%#' has no pass for %# - add the pass or list it in _listUnsupportedFeature", xmlPath.str(),
@@ -379,7 +379,7 @@ namespace sw
                         bAllRead = false;
                     }
 
-                    for ( const RenderGraphPassDesc& pass : pipelineResource.getDesc()._listPass )
+                    for ( const RenderGraphPassDesc& pass : pipelineAsset.getDesc()._listPass )
                     {
                         // 셰이더 경로와 define 은 런타임 PSO 생성(FramePSOManager::makePassPSODesc)과 같은 함수로 정한다. 경로는 XML 의
                         // `_shaderPath`, 비어 있으면 패스 종류 표의 기본 셰이더다. define 은 XML 퍼뮤테이션 + 패스 define(G버퍼의
@@ -388,7 +388,7 @@ namespace sw
                         if ( passShader._shaderPath.empty() )
                             continue;
                         const RenderPassShaderStages passStages =
-                            RenderPassKindInfo::enumerateShaderStages( pass._type, &pass, &pass, pipelineResource.getDesc()._listAttachment, engineDefaultAssets );
+                            RenderPassKindInfo::enumerateShaderStages( pass._type, &pass, &pass, pipelineAsset.getDesc()._listAttachment, engineDefaultAssets );
 
                         const RenderPassKindInfo& passKindInfo     = RenderPassKindInfo::find( pass._type );
                         const uint64              readableRoleMask = passKindInfo.getReadableRoleMask( pass );
@@ -399,7 +399,7 @@ namespace sw
                                 makeMeshPassInfo( pass._type, passShader, passStages, pass._resolvedMaterialFilter, listPipelineOrigin, pass._vertexEntryPoint, pass._pixelEntryPoint ) );
                         }
                         appendPassStages( outListRequest, passStages, listPipelineOrigin, readableRoleMask );
-                        appendInternalSlotMeshPasses( pass, pipelineResource, engineDefaultAssets, listPipelineOrigin, outListMeshPass, outListRequest );
+                        appendInternalSlotMeshPasses( pass, pipelineAsset, engineDefaultAssets, listPipelineOrigin, outListMeshPass, outListRequest );
                         // 디퍼드 조명의 타일 종류 변형 — 런타임(DeferredTileLightingPSOTable::create)과 같은 함수로 define 을 정하고 정점 진입점은 타일 사각형(VSTile)이다.
                         // 타일로 그리는 종류는 줄의 엔진 자원 칸이 정한다(런타임 `RenderPipelineAsset::findDeferredTilePass` 와 같은 칸).
                         for ( uint32 tileClass = 0; passKindInfo.usesDeferredTiles() && tileClass < kDeferredTileClassCount; ++tileClass )
@@ -412,7 +412,7 @@ namespace sw
                         }
                     }
                     // 모듈 확장 패스의 프로그램(ExtensionRenderPass) — 모듈이 런타임에 고르는 셰이더라 파이프라인 XML 이 `_listExtensionShader` 로 선언한다. 진입점 · define 은 기본 한 벌이다.
-                    for ( const AssetRef<ShaderSourceAsset>& moduleShader : pipelineResource.getDesc()._listExtensionShader )
+                    for ( const AssetRef<ShaderSourceAsset>& moduleShader : pipelineAsset.getDesc()._listExtensionShader )
                     {
                         outListRequest.appendDefaultGraphics( moduleShader.path(), {}, listPipelineOrigin );
                     }
@@ -540,10 +540,11 @@ namespace sw
                     // 에셋 상태 + 런타임에 바꿀 수 있는 정적 스위치(`bShaderFeature="0"`)의 켬/끔 조합을 품질 상한마다 모은다. 유니티의 shader_feature · multi_compile 구분과 같고,
                     // 조합은 런타임 PSO 미리 만들기와 같은 함수(`Material::collectRuntimeSwitchVariants`)가 만든다. 상한을 넘으면 그 함수가 오류를 남기고 에셋 상태만 낸다.
                     // 쿠킹 한 번이 모든 플랫폼 · 품질 단계를 덮으므로 에셋 품질 이하의 단계를 모두 굽는다(언리얼도 플랫폼마다 모든 품질 단계를 굽는다 — r.DiscardUnusedQuality 기본 0).
-                    // 단계 define 을 읽지 않는 셰이더는 진입점이 닿는 글이 같아 바이트코드를 한 번만 컴파일한다(`ShaderDeadCodeStripper`).
+                    // 품질을 읽는다고 적지 않은 머티리얼(`kMaterialQualitySwitchDefine` 없음)은 품질 define 이 없어 단계가 하나다(`Material::computeShaderDefines`).
                     // 셰이더 LOD 는 배포 설정 층의 상한마다 에셋 값과 낮은 쪽을 굽는다(같은 값은 한 번).
                     const string   originID     = makeOriginID( matPath.str() );
-                    const uint32   assetQuality = static_cast<uint32>( material->getPermutations()._quality );
+                    const bool     bReadQuality = material->getPermutations().hasAlwaysDefine( kMaterialQualitySwitchDefine );
+                    const uint32   assetQuality = bReadQuality ? static_cast<uint32>( material->getPermutations()._quality ) : 0u;
                     const uint32   assetLOD     = material->getPermutations()._shaderLOD;
                     vector<uint32> listShaderLOD;
                     for ( const uint32 cap : listShaderLODCap )
@@ -617,9 +618,9 @@ namespace sw
              * @brief 5) 패스 x (머티리얼 없음 + 머티리얼) x 뷰 모드: 런타임이 실제로 요구하는 조합입니다.
              * @details FrameRenderer::createMaterialPSOVariant 는 패스 PSO 의 define 위에 머티리얼 define 을, 그 위에 뷰 모드 define 을 얹어 변형 PSO 를
              *          만든다. 런타임이 찾는 것은 셋의 합집합이고, 머티리얼이 없는 배치(ensureMaterialPSOs 의 퍼뮤테이션 없는 요청)도 패스 define 위에
-             *          뷰 모드를 얹는다. 쿠킹하지 않은 조합은 Shipping 에서 PSO 생성이 실패하고 패스 PSO 로 물러나 조용히 Lit 으로 그려지거나(뷰 모드)
-             *          드로우가 사라진다(머티리얼). 뷰 모드 define 은 런타임과 같은 표(`RenderViewModeInfo::find` 의 `_pShaderDefine`)에서 얻는다. Wireframe 처럼
-             *          래스터라이저 상태만 바꾸는 모드는 define 이 없어 새 바이트코드가 필요 없다.
+             *          뷰 모드를 얹는다. 쿠킹하지 않은 머티리얼 조합은 Shipping 에서 드로우가 사라진다. 뷰 모드는 보기 모드를 받는 패스 목록에만 곱한다
+             *          (배포 요청은 받지 않는 목록을 넘긴다 — `makePassesWithoutViewMode`). 뷰 모드 define 은 런타임과 같은 표(`RenderViewModeInfo::find` 의 `_pShaderDefine`)에서 얻는다.
+             *          Wireframe 처럼 래스터라이저 상태만 바꾸는 모드는 define 이 없어 새 바이트코드가 필요 없다.
              */
             static void collectMeshPassVariantRequests( const vector<MeshPassInfo>& listMeshPass, const vector<MaterialVariantInfo>& listMaterialVariant,
                                                         RequestList& outListRequest )
@@ -697,8 +698,9 @@ namespace sw
                     for ( size_t variantIndex = 0; variantIndex < listUniqueVariant.size(); ++variantIndex )
                     {
                         const MaterialVariantInfo& variant = *listUniqueVariant[variantIndex];
-                        // 패스가 그리지 않는 머티리얼(외곽선 패스 · 외곽선을 켜지 않은 머티리얼, 풀스크린 변형만 쓰는 후처리 머티리얼)은 런타임도 변형을 만들지 않는다.
-                        if ( passInfo._materialFilter.shouldDraw( &variant._listDefine ) == false )
+                        // 패스가 그리지 않는 머티리얼은 런타임도 변형을 만들지 않는다 — 다른 배치 목록의 머티리얼(반투명 패스 · 불투명 머티리얼, 불투명 · 깊이 패스 · 반투명 머티리얼)과
+                        // 패스가 거르는 머티리얼(외곽선 패스 · 외곽선을 켜지 않은 머티리얼, 풀스크린 변형만 쓰는 후처리 머티리얼).
+                        if ( passKind.shouldDrawBatchListOf( &variant._listDefine ) == false || passInfo._materialFilter.shouldDraw( &variant._listDefine ) == false )
                             continue;
                         // 머티리얼 셰이더를 쓰는 패스만 .hlsl 을 갈아탄다. 그림자 · 뎁스는 자기 셰이더에 define 만 얹고, 모양을 머티리얼이 정하는
                         // 배치(알파 컷오프 · 정점 변형)만 머티리얼 셰이더로 그린다(createMaterialPSOVariant 와 같은 판정).
@@ -834,8 +836,23 @@ namespace sw
             }
 
             /**
+             * @brief 보기 모드를 얹지 않는 메시 패스 목록입니다. 배포 요청과, 개발 요청의 기본 머티리얼 밖 곱이 쓴다.
+             * @details 보기 모드는 개발 장치다(언리얼도 배포 빌드에서 디버그 뷰 모드 셰이더를 뺀다). 15 개를 모든 머티리얼에 곱하면 형식마다 요청이 7 배(51,700 가운데 44,250)이고
+             *          조명을 그대로 도는 모드는 FXC 가 픽셀 셰이더 하나에 30 초다.
+             */
+            static vector<MeshPassInfo> makePassesWithoutViewMode( const vector<MeshPassInfo>& listMeshPass )
+            {
+                vector<MeshPassInfo> listPlainPass = listMeshPass;
+                for ( MeshPassInfo& passInfo : listPlainPass )
+                {
+                    passInfo._bAppliesViewMode = false;
+                }
+                return listPlainPass;
+            }
+
+            /**
              * @brief 5') 개발 실행의 조합입니다. 메시 패스 x 머티리얼은 5) 와 같고, 곱하는 축만 다르다 — 보기 모드는 엔진 기본 머티리얼 둘에만, 메시지 변형(`-gv_gpuMessages`)은 엔진 패스와 기본 셰이더의 머티리얼에 얹는다.
-             * @details 보기 모드 15 개를 모든 머티리얼에 곱하면 백엔드마다 9 만 7 천이고 FXC 는 무거운 픽셀 셰이더 하나에 30 초라 시나리오 앞에서 구울 수 없다. 보기 모드로 도는 무대는 기본 머티리얼로 그린다.
+             * @details 보기 모드로 도는 무대는 기본 머티리얼로 그린다(모든 머티리얼에 곱하지 않는 까닭은 `makePassesWithoutViewMode`).
              *          메시지 변형은 표가 패스마다 같은 define 하나를 더한 것이다(`RenderPassKindInfo::selectShader`). 켜는 값은 시나리오가 정하므로 둘 다 모은다. 메시지 무대의 바닥은 기본 셰이더의 격자 머티리얼이다.
              * @param engineRequestCount 머티리얼과 무관한 앞 단계 1) ~ 3) 이 낸 요청 수(목록의 앞부분)
              */
@@ -865,15 +882,11 @@ namespace sw
                 }
                 collectMeshPassVariantRequests( listMeshPass, listDefaultMaterialVariant, outListRequest );
 
-                vector<MeshPassInfo> listPlainPass; // 보기 모드를 얹지 않는 패스
-                vector<MeshPassInfo> listMessagePass;
-                for ( const MeshPassInfo& passInfo : listMeshPass )
+                const vector<MeshPassInfo> listPlainPass   = makePassesWithoutViewMode( listMeshPass );
+                vector<MeshPassInfo>       listMessagePass = listPlainPass;
+                for ( MeshPassInfo& passInfo : listMessagePass )
                 {
-                    MeshPassInfo plainPass      = passInfo;
-                    plainPass._bAppliesViewMode = false;
-                    listPlainPass.push_back( plainPass );
-                    plainPass._listPermutation.push_back( messagesDefine );
-                    listMessagePass.push_back( std::move( plainPass ) );
+                    passInfo._listPermutation.push_back( messagesDefine );
                 }
                 collectMeshPassVariantRequests( listPlainPass, listMaterialVariant, outListRequest );
                 collectMeshPassVariantRequests( listMessagePass, listDefaultShaderVariant, outListRequest );
@@ -922,7 +935,7 @@ namespace sw
         if ( use == ShaderRequestUse::Development )
             Internal::collectDevelopmentVariantRequests( *loadedAssets, listMeshPass, listMaterialVariant, engineRequestCount, requests );
         else
-            Internal::collectMeshPassVariantRequests( listMeshPass, listMaterialVariant, requests );
+            Internal::collectMeshPassVariantRequests( Internal::makePassesWithoutViewMode( listMeshPass ), listMaterialVariant, requests );
         if ( Internal::collectReferencedShaderRequests( rootDir, requests ) == false ) // 앞 단계가 모두 요청한 뒤라야 남은 원본만 고른다
             return false;
         if ( use == ShaderRequestUse::Development )

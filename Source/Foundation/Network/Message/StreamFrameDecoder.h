@@ -26,7 +26,7 @@ namespace sw
         Cancel,      ///< 요청 취소
         Ping,        ///< 엔드포인트가 스스로 답한다(키트는 보지 않는다)
         Pong,
-        Count
+        Count,
     };
 
     /** @brief 해독한 프레임 하나 — 몸은 해독기 버퍼를 가리키며 다음 `append` 전까지 유효합니다. 프레임 와이어 형식의 상수(머리 크기 · 몸 상한 · 깃발 비트)와 쓰기(`appendFrame`)도 여기 둔다. */
@@ -77,7 +77,7 @@ namespace sw
     {
         Frame = 0, ///< `outFrame` 에 하나
         NeedMore,  ///< 더 받아야 한다
-        Malformed  ///< 형식을 어겼다(상한 초과 · 모르는 종류 · 깃발 · opcode, WebSocket 은 가리지 않은 프레임 · RSV 비트 · 조각난 제어 프레임). 연결을 닫는다
+        Malformed, ///< 형식을 어겼다(상한 초과 · 모르는 종류 · 깃발 · opcode, WebSocket 은 가리지 않은 프레임 · RSV 비트 · 조각난 제어 프레임). 연결을 닫는다
     };
 
     /**

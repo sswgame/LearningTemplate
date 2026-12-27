@@ -332,6 +332,7 @@ namespace sw
     void TypeInfo::assignDeclared( TSource&& source )
     {
         // 목록 · 메타데이터만 값 범주를 따른다(이동 대입이면 옮긴다). 나머지는 복사해도 값이 같다.
+        // NOLINTBEGIN(bugprone-use-after-move): `forward( source )._칸` 은 그 칸 하나만 옮긴다. 칸마다 한 번씩이라 옮긴 칸을 다시 읽지 않는다
         const TypeInfo& other = source;
         _size                 = other._size;
         _alignment            = other._alignment;
@@ -353,6 +354,7 @@ namespace sw
         _metadata             = std::forward<TSource>( source )._metadata;
         _typeID               = other._typeID;
         _flags                = other._flags;
+        // NOLINTEND(bugprone-use-after-move)
         invalidateDerivedCaches();
     }
 
@@ -370,6 +372,7 @@ namespace sw
 
         assignDeclared( std::move( other ) );
 
+        // NOLINTNEXTLINE(bugprone-use-after-move): `assignDeclared` 는 목록 · 메타데이터만 옮긴다. 복사해 간 값 칸은 여기서 비운다
         other._typeID          = 0;
         other._size            = 0;
         other._destroyInstance = nullptr;

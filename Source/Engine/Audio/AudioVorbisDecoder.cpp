@@ -90,7 +90,7 @@ namespace sw
                     return false;
                 for ( uint32 commentIndex = 0; commentIndex < commentCount; ++commentIndex )
                 {
-                    (void)reader.readStringView();
+                    (void)reader.readStringView(); // 위와 같다 — 길이만 본다
                     if ( reader.hasFailed() )
                         return false;
                 }

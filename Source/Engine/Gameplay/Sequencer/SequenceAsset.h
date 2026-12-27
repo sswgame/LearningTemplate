@@ -61,7 +61,7 @@ namespace sw
         Animation   = 6, /**< 구간 동안 대상 애니메이터의 시퀀서 슬롯에 클립 `_clip` 을 구간 시작부터의 시간으로 섞습니다(언리얼 Skeletal Animation 트랙). 세기는 `_amplitude`(0..1)입니다. */
         Audio       = 7, /**< 시작 프레임을 지날 때 대상(또는 바인딩이 없으면 화면 소리) 에미터에서 이벤트 `_sound` 를 내고, 구간이 끝나면 그 소리를 멈춥니다(언리얼 Audio 트랙). */
         Subtitle    = 8, /**< 시작 프레임을 지날 때 자막 `_text`(현지화 키 `Namespace.Key`)를 구간 길이만큼 올립니다. 화자는 바인딩의 표시 이름(`SequenceBinding::_name`, 현지화 키 또는 글)입니다 — 씬 오브젝트 이름이 아니다(`ISubtitleSink`). */
-        Count            /**< 표식입니다. 종류가 아닙니다. */
+        Count,           /**< 표식입니다. 종류가 아닙니다. */
     };
 
     /** @brief 항목의 칸 하나입니다(`SequenceItemKindInfo` 의 필수 · 허용 칸 표가 이 순번의 비트입니다). */
@@ -74,7 +74,7 @@ namespace sw
         Clip    ENUMERATOR( DisplayName = "Clip", Tooltip = "Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser." ), ///< `_clip`
         Sound   ENUMERATOR( DisplayName = "Sound", Tooltip = "Audio event posted when the start frame is crossed and stopped when the span ends." ),                                              ///< `_sound`
         Text    ENUMERATOR( DisplayName = "Text", Tooltip = "Localization key (Namespace.Key) of the subtitle line shown for the span." ),                                                        ///< `_text`
-        Count
+        Count,
     };
 
     /** @brief 칸 하나의 비트입니다. */
@@ -115,7 +115,7 @@ namespace sw
         Property   = 1, /**< 대상 컴포넌트의 숫자 프로퍼티 하나입니다(내장 타입 표의 Number 갈래 — 정수 · 실수 · 성분이 하나인 압축 타입). */
         RigSlot    = 2, /**< 대상 `PoseModifierComponent` 의 리그 슬롯 가중치 하나입니다(`_propertyPath` 가 슬롯 이름, 값은 0..1 로 자른다). */
         CameraLens = 3, /**< 대상 `CameraComponent` 의 렌즈 다섯 채널입니다 — 세로 화각(라디안), 초점 거리(m), 조리개 f 값, 렌즈 시프트 x · y(언리얼 CineCamera 의 Current Focal Length · Focus · Aperture 키). */
-        Count           /**< 개수를 세는 용도입니다. 종류가 아닙니다. */
+        Count,          /**< 개수를 세는 용도입니다. 종류가 아닙니다. */
     };
 
     /**
@@ -133,20 +133,55 @@ namespace sw
         const utf8* const* _pArrChannelName;   /**< 채널 표시 이름(채널 수만큼, 에디터)입니다. nullptr 이면 `_propertyPath` 가 이름입니다. */
     };
 
-    /** @brief 트랜스폼 트랙의 채널 수입니다(이동 xyz, 회전 xyz, 크기 xyz). */
-    constexpr uint32 kSequenceTransformChannelCount = 9;
+    /** @brief 트랜스폼 트랙 채널의 표시 이름입니다(이동 xyz, 회전 xyz, 크기 xyz). 순서는 채널 순서이고 줄 수가 채널 수다. */
+    inline constexpr const utf8* kArrSequenceTransformChannelName[] = {
+        "Location X",
+        "Location Y",
+        "Location Z",
+        "Rotation X",
+        "Rotation Y",
+        "Rotation Z",
+        "Scale X",
+        "Scale Y",
+        "Scale Z",
+    };
+    /** @brief 트랜스폼 트랙의 채널 수입니다. */
+    constexpr uint32 kSequenceTransformChannelCount = static_cast<uint32>( SW_COUNT_OF( kArrSequenceTransformChannelName ) );
+
+    // 렌즈 트랙 채널의 번호(`kSequenceLens*`)와 표시 이름을 한 목록에서 낸다. 채널을 더하면 여기 한 줄과 그 값을 읽고 쓰는 코드(`SequenceTimelineUtil`)다.
+#define SW_SEQUENCE_LENS_CHANNEL_LIST( X )                       \
+    X( FieldOfView, "Field Of View" )    /* 세로 화각(라디안) */ \
+    X( FocusDistance, "Focus Distance" ) /* 초점 거리(m) */      \
+    X( Aperture, "Aperture" )            /* 조리개 f 값 */       \
+    X( ShiftX, "Lens Shift X" )                                  \
+    X( ShiftY, "Lens Shift Y" )
+
+    /** @brief 렌즈 트랙 채널에 번호를 매기는 열거입니다. 쓰는 쪽은 아래 `kSequenceLens*` 상수로 읽는다. */
+    enum class SequenceLensChannel : uint32
+    {
+#define SW_SEQUENCE_LENS_CHANNEL_ENUMERATOR( id, text ) id,
+        SW_SEQUENCE_LENS_CHANNEL_LIST( SW_SEQUENCE_LENS_CHANNEL_ENUMERATOR )
+#undef SW_SEQUENCE_LENS_CHANNEL_ENUMERATOR
+        Count,
+    };
     /** @brief 렌즈 트랙의 채널 번호입니다. 재생 · 값 읽기 · 파일 검사 · 에디터가 같은 번호를 쓴다. */
-    constexpr uint32 kSequenceLensFieldOfView   = 0; ///< 세로 화각(라디안)
-    constexpr uint32 kSequenceLensFocusDistance = 1; ///< 초점 거리(m)
-    constexpr uint32 kSequenceLensAperture      = 2; ///< 조리개 f 값
-    constexpr uint32 kSequenceLensShiftX        = 3;
-    constexpr uint32 kSequenceLensShiftY        = 4;
+#define SW_SEQUENCE_LENS_CHANNEL_INDEX( id, text ) constexpr uint32 kSequenceLens##id = static_cast<uint32>( SequenceLensChannel::id );
+    SW_SEQUENCE_LENS_CHANNEL_LIST( SW_SEQUENCE_LENS_CHANNEL_INDEX )
+#undef SW_SEQUENCE_LENS_CHANNEL_INDEX
     /** @brief 렌즈 트랙의 채널 수입니다. */
-    constexpr uint32 kSequenceLensChannelCount = kSequenceLensShiftY + 1;
+    constexpr uint32 kSequenceLensChannelCount = static_cast<uint32>( SequenceLensChannel::Count );
+    /** @brief 렌즈 트랙 채널의 표시 이름입니다(채널 번호 순서). */
+    inline constexpr const utf8* kArrSequenceLensChannelName[] = {
+#define SW_SEQUENCE_LENS_CHANNEL_NAME( id, text ) text,
+        SW_SEQUENCE_LENS_CHANNEL_LIST( SW_SEQUENCE_LENS_CHANNEL_NAME )
+#undef SW_SEQUENCE_LENS_CHANNEL_NAME
+    };
     /** @brief 키 트랙 한 줄이 가질 수 있는 가장 많은 채널 수입니다(값 버퍼의 크기). */
     constexpr uint32 kSequenceMaxChannelCount = kSequenceTransformChannelCount;
+    /** @brief 성분이 여럿인 프로퍼티 트랙의 채널 이름입니다(벡터 xyzw, 색 rgba 도 같은 자리다). 줄 수가 프로퍼티 트랙의 채널 수 상한이다. */
+    inline constexpr const utf8* kArrSequencePropertyComponentName[] = { "x", "y", "z", "w" };
     /** @brief 프로퍼티 트랙의 채널 수 상한입니다(`AnimatedValue::kMaxChannelCount` 와 같다). */
-    constexpr uint32 kSequencePropertyChannelLimit = 4;
+    constexpr uint32 kSequencePropertyChannelLimit = static_cast<uint32>( SW_COUNT_OF( kArrSequencePropertyComponentName ) );
     /** @brief 키를 "그 프레임에 있다" 고 보는 시각 차입니다. 키는 정수 프레임에 찍히므로 반 프레임이면 이웃 키와 겹치지 않습니다. */
     constexpr float32 kSequenceKeyFrameTolerance = 0.5f;
 

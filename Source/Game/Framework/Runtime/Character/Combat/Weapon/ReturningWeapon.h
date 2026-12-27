@@ -23,7 +23,7 @@ namespace sw
         Held = 0,
         Flying,
         Stuck,
-        Returning
+        Returning,
     };
 
     /** @brief 회수 무기의 조절 값입니다. */

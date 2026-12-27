@@ -44,7 +44,7 @@ namespace sw::editor
     {
         Always = 0, ///< 매 프레임
         Appearing,  ///< 창이 나타날 때마다(`ImGuiCond_Appearing`)
-        FirstUse    ///< 저장된 크기가 없을 때 한 번(`ImGuiCond_FirstUseEver`)
+        FirstUse,   ///< 저장된 크기가 없을 때 한 번(`ImGuiCond_FirstUseEver`)
     };
 
     /**
@@ -194,7 +194,7 @@ namespace sw::editor
         MenuBar         = BitUtil::bit( 1 ),
         NoScrollbar     = BitUtil::bit( 2 ),
         NoPadding       = BitUtil::bit( 3 ),
-        UnsavedDocument = BitUtil::bit( 4 )
+        UnsavedDocument = BitUtil::bit( 4 ),
     };
 
     // ------------------------------------------------------------------------------
@@ -209,7 +209,7 @@ namespace sw::editor
         HorizontalScrollbar = BitUtil::bit( 2 ),
         NoScrollbar         = BitUtil::bit( 3 ),
         NoScrollWithMouse   = BitUtil::bit( 4 ),
-        FillRemaining       = BitUtil::bit( 5 ) ///< Child 높이를 아래쪽 한 줄만 남기고 채운다
+        FillRemaining       = BitUtil::bit( 5 ), ///< Child 높이를 아래쪽 한 줄만 남기고 채운다
     };
 
     /** @brief 섹션(스크롤 가능한 자식 영역)을 여는 설정입니다. */
@@ -235,7 +235,7 @@ namespace sw::editor
         AutoResize         = BitUtil::bit( 5 ),
         NoFocusOnAppearing = BitUtil::bit( 6 ),
         NoSavedSettings    = BitUtil::bit( 7 ),
-        NoDecoration       = BitUtil::bit( 8 )
+        NoDecoration       = BitUtil::bit( 8 ),
     };
 
     /** @brief 오버레이를 여는 설정입니다. */
@@ -312,7 +312,7 @@ namespace sw::editor
             None = 0, ///< 아무것도 열지 않았다(제목 없는 패널 · 뷰포트 없는 검색 오버레이)
             Window,   ///< `End`
             Group,    ///< `EndGroup`
-            Indent    ///< `Unindent( _indent )`
+            Indent,   ///< `Unindent( _indent )`
         };
 
         ScopedEditorChrome( Kind kind, bool bVisible )

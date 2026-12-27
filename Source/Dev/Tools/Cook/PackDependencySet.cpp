@@ -21,17 +21,21 @@
 #include "Engine/Data/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/Pack/PackPatchManifest.h"
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/System/Config/PackConfig.h"
+#include "Engine/System/Config/PackEngineSettings.h"
 #include "Engine/World/Object/Component/DeclarationCatalogSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -39,11 +43,6 @@ namespace sw
     {
         struct PackDependencySetInternal
         {
-            /** @brief 게임 설정의 필수 데이터 요소와 그 속성입니다(`GameSettings::loadFromDetachedText` 가 읽는 이름 — Engine 이 GameFramework 를 볼 수 없어 이름을 여기에도 적는다). */
-            static constexpr const utf8* kRequiredDataElement = "RequiredData";
-            static constexpr const utf8* kRequiredDataKind    = "kind";
-            static constexpr const utf8* kRequiredDataPack    = "pack";
-
             /** @brief 항목 부모 칸입니다(`_base` — 같은 카탈로그의 id, 다른 파일이면 `파일#id` 로 참조 칸이 푼다). */
             static constexpr const utf8* kEntryBaseAttribute = "_base";
             /** @brief 두 낱말의 열쇠(`<앞>\t<뒤>` — 불린 항목의 이름 공간 · id)입니다. */
@@ -223,16 +222,17 @@ namespace sw
                     _bFailed = SW_TRUE;
                 }
 
-                /** @brief @p matched(에셋 id)가 이 구성에서 쓰는 항상 담기 묶음 하나에 맞으면 true 입니다. */
+                /** @brief @p matched(에셋 id)가 이 구성에서 쓰는 항상 담기 묶음 하나에 맞으면 true 입니다. DLC 의 파일은 같은 상대 경로의 게임 규칙을 따른다(`PackDependencyGraph::makeRuleMatchID`). */
                 bool matchesAlwaysCook( const string& matched ) const
                 {
+                    const string patternID = PackDependencyGraph::makeRuleMatchID( matched );
                     for ( const PackAlwaysCookRule& rule : _graph.getRules()._listAlwaysCook )
                     {
                         if ( rule._bAutomationOnly && _graph.getFiles()._bIncludeAutomation == false )
                             continue; // 자동화 없는 배포 - 시나리오는 읽히지 않는다
                         if ( rule._scope.isApplicableTo( matched ) == false )
                             continue; // 이 팩에는 닿지 않는 규칙이다(다른 게임의 규칙 · 이 게임이 덮은 엔진 규칙)
-                        if ( StringUtil::matchesAnyPathPattern( rule._listPattern, matched ) && StringUtil::matchesAnyPathPattern( rule._listExcludePattern, matched ) == false )
+                        if ( StringUtil::matchesAnyPathPattern( rule._listPattern, patternID ) && StringUtil::matchesAnyPathPattern( rule._listExcludePattern, patternID ) == false )
                             return true;
                     }
                     return false;
@@ -532,10 +532,17 @@ namespace sw
                             _bFailed = SW_TRUE;
                             continue;
                         }
-                        for ( const XMLNode line : document.getRoot().children( kRequiredDataElement ) )
+                        // 런타임(`GameSettings::readRequiredData`)과 같은 형식으로 읽는다 — 요소 · 속성 이름은 `RequiredDataParams` 한 곳에 있다.
+                        ValidationContext context( settingsID );
+                        for ( const XMLNode line : document.getRoot().children( RequiredDataParams::kElementName ) )
                         {
-                            rootCount += addRequiredData( *packs, settingsID, line.getAttributeText( kRequiredDataKind ), line.getAttributeText( kRequiredDataPack ) );
+                            const auto [requiredData, bRead] = XMLFields::readProperties<RequiredDataParams>( line, context );
+                            if ( bRead )
+                                rootCount += addRequiredData( *packs, settingsID, requiredData._kind, requiredData._pack );
+                            else
+                                _bFailed = SW_TRUE;
                         }
+                        (void)context.report();
                     }
                     return rootCount;
                 }
@@ -898,6 +905,14 @@ namespace sw
         { return AssetPaths::findDLCDomain( domain ).empty() == false; } );
     }
 
+    string PackDependencyGraph::makeRuleMatchID( string_view assetID )
+    {
+        const AssetDomainParts parts = AssetPaths::parseDomain( assetID );
+        if ( AssetPaths::isDLCPack( parts._domain ) == false )
+            return string( assetID );
+        return AssetPaths::makeAssetID( constant::path::kGamePack, parts._relative );
+    }
+
     // ------------------------------------------------------------------------------
     // PackDependencySet
     // ------------------------------------------------------------------------------
@@ -952,6 +967,39 @@ namespace sw
             SW_LOG_ERROR_ID( "PackReachability.DLCAddsToBaseGame", "팩 쿠킹: 본편 도메인의 '%#' 을 DLC 만 쓴다 - 지금 소스로 구운 본편 팩에 없는 에셋이다. DLC 로 옮기거나 게임 쿠킹 규칙(_listAlwaysCook)에 넣어 본편이 늘 싣게 한다", assetID );
         }
         return listDLCInBase.empty() && listBaseInDLCOnly.empty();
+    }
+
+    bool PackDependencySet::validateReleasedBaseGame( PackDependencyGraph& graph, const PackDependencySet& reach, string_view dlcDomain, const vector<PackContentEntry>& listReleasedEntry )
+    {
+        // DLC 의 파일은 DLC 의 뿌리로만 닿는다(본편이 가리키면 `validateBaseGame` 이 막는다) — 그 파일들에서 다시 걸은 닿음이 DLC 가 쓰는 것이다.
+        vector<string> listDLCFile;
+        for ( const string& assetID : reach._uniqueIncluded )
+        {
+            if ( StringUtil::equals( AssetPaths::findDLCDomain( assetID ), dlcDomain, TextCase::IgnoreCase ) )
+                listDLCFile.push_back( assetID );
+        }
+        VectorUtil::sort( listDLCFile );
+        PackDependencySet use;
+        if ( collectFromRoots( graph, listDLCFile, use ) == false )
+            return false;
+        unordered_set<string> uniqueReleased;
+        for ( const PackContentEntry& entry : listReleasedEntry )
+        {
+            uniqueReleased.insert( PackContentEntry::makePathKey( entry._path ) );
+        }
+        vector<string> listMissing;
+        for ( const string& assetID : use._uniqueIncluded )
+        {
+            const bool bPackedBaseAsset = AssetPaths::findDLCDomain( assetID ).empty() && ContainerUtil::contains( reach._uniqueIncluded, assetID );
+            if ( bPackedBaseAsset && ContainerUtil::contains( uniqueReleased, PackContentEntry::makePathKey( assetID ) ) == false )
+                listMissing.push_back( assetID );
+        }
+        VectorUtil::sort( listMissing );
+        for ( const string& assetID : listMissing )
+        {
+            SW_LOG_ERROR_ID( "PackReachability.DLCUsesUnreleasedBaseAsset", "팩 쿠킹: DLC %# 가 쓰는 본편 에셋 '%#' 이 출시한 본편 빌드의 내용 목록에 없다 - 그 에셋을 실은 본편 패치를 먼저 내보내거나 DLC 로 옮긴다", dlcDomain, assetID );
+        }
+        return listMissing.empty();
     }
 
     bool PackDependencySet::collectFromRoots( PackDependencyGraph& graph, const vector<string>& listRoot, PackDependencySet& outResult )

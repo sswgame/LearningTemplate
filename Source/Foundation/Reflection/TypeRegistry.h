@@ -250,7 +250,7 @@ namespace sw
          */
         void assignWireTypeNameLocked( const hashed_string& name, const hashed_string& wireName, WireTypeKind kind, string& inoutClash ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 내려가는 이름 @p name 을 해시 표에서 뺍니다(잠금 안). 같은 해시에 든 것이 다른 이름이거나 종류가 @p kind 가 아니면 남의 항목이라 두고 false 입니다. */
-        bool eraseWireTypeNameLocked( const hashed_string& name, WireTypeKind kind ) SW_REQUIRES_LOCK( _mutex );
+        bool removeWireTypeNameLocked( const hashed_string& name, WireTypeKind kind ) SW_REQUIRES_LOCK( _mutex );
         /** @brief @p listType 의 칸이 기반 형식의 칸(이름 · 옛 이름)과 같은 이름이면 오류를 남깁니다(잠금 밖, 상속 목록을 지은 뒤). */
         static void reportHiddenBaseProperties( const vector<TypeInfo*>& listType );
         /** @brief @p listType 마다 상속 포함 필드 이름 · 옛 이름의 32 비트 해시가 겹치는지 보고 겹치면 오류를 남깁니다(잠금 밖, 상속 목록을 지은 뒤). */

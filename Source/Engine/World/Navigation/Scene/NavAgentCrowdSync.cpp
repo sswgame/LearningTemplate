@@ -288,7 +288,7 @@ namespace sw
             else
                 pScene->setLocalRotation( rotation );
         }
-        if ( write.getValueMask() != 0 )
+        if ( pScene != nullptr && write.getValueMask() != 0 ) // 모은 쓰기는 씬 컴포넌트가 있을 때만 생긴다
             write._handle = pScene->getHandle();
         return result;
     }

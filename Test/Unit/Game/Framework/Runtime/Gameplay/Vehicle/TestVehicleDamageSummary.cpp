@@ -12,15 +12,15 @@ SW_TEST_FILE_BEGIN( TestVehicleDamageSummary )
 
 SW_TEST_CASE( VehiclePartTest, DamageThresholdsGiveStages )
 {
-    SW_EXPECT_TRUE( computeVehiclePartStage( 0.0f, 30.0f, 80.0f ) == VehiclePartStage::Intact );
-    SW_EXPECT_TRUE( computeVehiclePartStage( 30.0f, 30.0f, 80.0f ) == VehiclePartStage::Dented );
-    SW_EXPECT_TRUE( computeVehiclePartStage( 80.0f, 30.0f, 80.0f ) == VehiclePartStage::Broken );
+    SW_EXPECT_TRUE( computeVehiclePartStage( 0.0f, 30.0f, 80.0f ) == VehiclePartCondition::Intact );
+    SW_EXPECT_TRUE( computeVehiclePartStage( 30.0f, 30.0f, 80.0f ) == VehiclePartCondition::Dented );
+    SW_EXPECT_TRUE( computeVehiclePartStage( 80.0f, 30.0f, 80.0f ) == VehiclePartCondition::Broken );
 }
 
 SW_TEST_CASE( VehiclePartTest, DamageLowersDrivingButNotBraking )
 {
     VehicleDamageSummary summary{};
-    summary._engineStage       = VehiclePartStage::Broken;
+    summary._engineStage       = VehiclePartCondition::Broken;
     summary._brokenRightWheels = 1;
     const VehicleDriveModifier modifier = summary.computeDriveModifier();
 

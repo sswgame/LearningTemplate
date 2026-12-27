@@ -26,10 +26,10 @@ namespace sw
     /** @brief `ClientPrediction::reconcile` 의 결과입니다. */
     enum class PredictionReconcileResult : uint8
     {
-        Matched,        ///< 예측이 서버 상태와 맞았다. 아무것도 바꾸지 않았다
-        Corrected,      ///< 서버 상태에서 남은 입력을 다시 시뮬레이션해 지금 상태와 기록을 고쳤다
-        TickAhead,      ///< 서버 틱이 마지막으로 기록한 틱보다 앞이거나 아직 기록이 없다. 틱 번호를 서버와 다르게 세고 있다는 뜻이다. 아무것도 바꾸지 않았다
-        TickOverwritten ///< 그 틱의 기록이 고리에서 밀려났다. 예측이 기록 크기보다 앞서 있다. 아무것도 바꾸지 않았으며 게임은 서버 상태로 바로 맞추거나 기록 크기를 키운다
+        Matched,         ///< 예측이 서버 상태와 맞았다. 아무것도 바꾸지 않았다
+        Corrected,       ///< 서버 상태에서 남은 입력을 다시 시뮬레이션해 지금 상태와 기록을 고쳤다
+        TickAhead,       ///< 서버 틱이 마지막으로 기록한 틱보다 앞이거나 아직 기록이 없다. 틱 번호를 서버와 다르게 세고 있다는 뜻이다. 아무것도 바꾸지 않았다
+        TickOverwritten, ///< 그 틱의 기록이 고리에서 밀려났다. 예측이 기록 크기보다 앞서 있다. 아무것도 바꾸지 않았으며 게임은 서버 상태로 바로 맞추거나 기록 크기를 키운다
     };
 
     template <typename TState, typename TInput>

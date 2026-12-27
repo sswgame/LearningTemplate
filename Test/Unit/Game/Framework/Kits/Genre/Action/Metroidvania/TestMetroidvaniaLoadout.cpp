@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -58,7 +60,7 @@ namespace
     const sw::hashed_string kHeavy{ "heavy" };
     const sw::hashed_string kFree{ "free" };
 
-    constexpr float32 kLoadoutTolerance = 1.0e-3f;
+    constexpr float32 kLoadoutTolerance = sw::MathUtil::kCoarseEpsilon;
 
     struct MetroidvaniaLoadoutTestUtil
     {

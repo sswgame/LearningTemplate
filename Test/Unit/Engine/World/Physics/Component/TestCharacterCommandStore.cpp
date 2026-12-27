@@ -407,4 +407,34 @@ SW_TEST_CASE( CharacterCommandStoreTest, RadialGravityWalksAroundAPlanet )
     SW_EXPECT_NEAR( kPlanetRadius, pSide->getSimulatedPosition()._x, 0.2f );
 }
 
+/**
+ * @brief [CharacterCommandStoreTest] 결함: 면 속도 대기를 스텝이 도는 프레임에만 비워, 스텝이 없는 프레임마다 그 프레임의 호출이 더해졌다 — 면이 나르는 거리는 프레임률과 무관하다
+ * @details 프레임마다 같은 면 속도를 주며(컨베이어가 틱마다 준다) 1 초를 60 Hz 와 240 Hz 로 돈다. 고치기 전 240 Hz 는 스텝마다 네 프레임 치가 쌓여 네 배를 갔다.
+ */
+SW_TEST_CASE( CharacterCommandStoreTest, SurfaceVelocityDoesNotScaleWithTheFrameRate )
+{
+    using Internal = TestCharacterCommandStoreInternal;
+    constexpr uint32  kStepCount          = 60;
+    constexpr float32 kSurfaceSpeed       = 2.0f;
+    constexpr uint32  kArrFramesPerStep[] = { 1, 4 };
+    float32           arrCarried[]        = { 0.0f, 0.0f };
+    for ( uint32 index = 0; index < 2; ++index )
+    {
+        GameObjectManager             manager;
+        CharacterControllerComponent* pRider = Internal::addCharacter( manager, "Rider", float3{ 0.0f, 50.0f, 0.0f } );
+        SW_REQUIRE_NOT_NULL( pRider );
+        manager.beginPlay();
+        const uint32  framesPerStep = kArrFramesPerStep[index];
+        const float32 frame         = Internal::kFrame / static_cast<float32>( framesPerStep );
+        for ( uint32 frameIndex = 0; frameIndex < kStepCount * framesPerStep; ++frameIndex )
+        {
+            pRider->addSurfaceVelocity( float3{ kSurfaceSpeed, 0.0f, 0.0f } );
+            manager.update( GameSeconds{ frame } );
+        }
+        arrCarried[index] = pRider->getSimulatedPosition()._x;
+    }
+    SW_EXPECT_NEAR( kSurfaceSpeed, arrCarried[0], 0.1f );
+    SW_EXPECT_NEAR( arrCarried[0], arrCarried[1], 0.1f );
+}
+
 SW_TEST_FILE_END()

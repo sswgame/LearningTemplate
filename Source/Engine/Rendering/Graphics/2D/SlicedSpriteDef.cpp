@@ -118,6 +118,7 @@ namespace sw
                 using ValueType                                  = Mesh;
                 static constexpr const utf8*      kAssetKindName = "SlicedSpriteMesh";
                 static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
+                static constexpr MemoryTag        kMemoryTag     = PrimitiveMeshBuilder::kMemoryTag;
             };
 
             /** @brief 값에 맞는 정점을 만들어 메시 하나로 만듭니다. 정점이 없으면(크기 0) nullptr 입니다. */
@@ -201,7 +202,6 @@ namespace sw
 
     shared_ptr<Mesh> SlicedSpriteDef::acquireSlicedMesh( const SlicedSpriteDef& desc )
     {
-        const ScopedMemoryTag memoryScope{ PrimitiveMeshBuilder::kMemoryTag };
         return SlicedSpriteDefInternal::getSlicedMeshCache().acquire( desc, &SlicedSpriteDefInternal::createSlicedMesh );
     }
 

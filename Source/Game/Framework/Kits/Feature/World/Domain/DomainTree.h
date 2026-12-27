@@ -104,7 +104,7 @@ namespace sw
         /** @brief @p serial 과 자손을 닫는 차례(깊은 것부터)로 모읍니다. */
         void collectCloseOrder( uint32 serial, vector<uint32>& outListSerial ) const;
         /** @brief 영역 하나를 지웁니다(자손은 먼저 지운다). */
-        void erase( uint32 serial );
+        void remove( uint32 serial );
 
         DomainState*       find( uint32 serial );
         const DomainState* find( uint32 serial ) const;

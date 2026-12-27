@@ -27,7 +27,7 @@ namespace sw
         Prints = 0, ///< 지문 채취
         Bloodstain,
         Voice,
-        Video
+        Video,
     };
 
     /** @brief 감식 하나입니다. */

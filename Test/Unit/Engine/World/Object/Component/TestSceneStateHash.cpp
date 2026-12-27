@@ -305,29 +305,28 @@ namespace
             const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
             if ( traits.hasRole( ReflectBuiltinRole::State ) == false )
                 return false;
-            switch ( traits._layout )
+            switch ( traits.getStateForm() )
             {
-                case ReflectBuiltinLayout::Number:
+                case ReflectBuiltinStateForm::Number:
                 {
                     float64 number = 0.0;
                     return ReflectBuiltinInfo::readNumber( builtinIndex, pValue, number ) && ReflectBuiltinInfo::writeNumber( builtinIndex, pValue, number + 1.0 );
                 }
-                case ReflectBuiltinLayout::Float32:
-                case ReflectBuiltinLayout::Angle:
+                case ReflectBuiltinStateForm::Float32s:
                 {
                     *static_cast<float32*>( pValue ) += 1.0f; // 첫 성분
                     return true;
                 }
-                case ReflectBuiltinLayout::Int32:
+                case ReflectBuiltinStateForm::Int32s:
                 {
                     *static_cast<int32*>( pValue ) += 1; // 첫 성분
                     return true;
                 }
-                case ReflectBuiltinLayout::Ticks: // State 가 아니다
+                case ReflectBuiltinStateForm::NotCarried: // State 가 될 수 없는 모양이다
                 {
                     return false;
                 }
-                case ReflectBuiltinLayout::None:
+                case ReflectBuiltinStateForm::Hand:
                 {
                     break;
                 }

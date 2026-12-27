@@ -600,7 +600,7 @@ namespace sw
 
     AsyncLoadState D3D12RHIDevice::pollTransfer( RHITransferTicket ticket )
     {
-        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]()
+        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]
         {
             const bool bDeviceGone = _commandQueue == nullptr || _transferFence == nullptr || pollDeviceRemoved();
             if ( bDeviceGone )
@@ -762,7 +762,7 @@ namespace sw
             // 레코드 거두기도 bindless 배타 락 안이다 — 읽기 칸 공개(`publishBindlessReadSlot`)가 그 락 안에서 버퍼 레코드를 읽는다.
             UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
             _mapStructuredStride.erase( buffer );
-            _constantBufferMirror.remove( buffer, [&]()
+            _constantBufferMirror.remove( buffer, [&]
             { bTaken = _gpuBuffers.take( buffer, taken ); } );
         }
         if ( bTaken == false )

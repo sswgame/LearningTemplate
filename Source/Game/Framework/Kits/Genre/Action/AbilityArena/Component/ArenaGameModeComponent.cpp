@@ -451,7 +451,7 @@ namespace sw
     void ArenaGameModeComponent::onFlush( GameObjectManager& manager, bool /*bRespawnViews*/ )
     {
         // 플레이어와 웨이브는 틱이 요청한다(`_bUnitsRequested`). 여기서는 읽은 유닛과 쌓인 것만 스폰한다.
-        const auto spawnAutoBattle = [this, &manager]()
+        const auto spawnAutoBattle = [this, &manager]
         {
             return spawnPrefab( manager, _autoBattleAIPrefab, SpawnedChildKey::make( ArenaGameModeComponentInternal::kAutoBattleSpawnKind, 0 ), "ArenaAutoBattleAI" );
         };
@@ -535,12 +535,10 @@ namespace sw
 
     bool ArenaGameModeComponent::spawnUnit( GameObjectManager& manager, const SpawnRequest& request )
     {
-        static constexpr const utf8* kArrUnitName[] = { "ArenaPlayer", "ArenaGrunt", "ArenaCaster", "ArenaCompanion", "ArenaPet" };
-        static_assert( SW_COUNT_OF( kArrUnitName ) == static_cast<size_t>( ArenaUnitKind::Count ) );
         const bool    bPlayer    = request._kind == ArenaUnitKind::Player;
         const bool    bEnemy     = isArenaEnemyKind( request._kind );
         const string& prefabPath = findUnitPrefabPath( request._kind, request._memberID );
-        const utf8*   pName      = kArrUnitName[static_cast<size_t>( request._kind )];
+        const utf8*   pName      = kArrArenaUnitObjectName[static_cast<size_t>( request._kind )];
         // 늘기만 해서 리플레이 키의 짝 열쇠로 쓴다. 세우지 못하면 번호 하나를 버린다. 복원한 유닛은 읽은 번호 그대로다
         const uint32            unitID              = request._unitID != IDAllocator<uint32>::kInvalid ? request._unitID : _unitIDs.allocate();
         const SpawnedChildKey   orderKey            = SpawnedChildKey::make( ArenaGameModeComponentInternal::kUnitSpawnKind, unitID );

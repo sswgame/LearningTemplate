@@ -41,7 +41,7 @@ namespace sw
         ParryStarted,
         ProjectileReflected, ///< `_value` 는 탄 id
         HitstopStarted,      ///< `_value` 는 프레임 수
-        ComboSwitched        ///< `_id` 는 바꾼 콤보이고 `_value` 는 그때까지 이어 낸 기술 수
+        ComboSwitched,       ///< `_id` 는 바꾼 콤보이고 `_value` 는 그때까지 이어 낸 기술 수
     };
 
     /** @brief 싸움 알림 하나입니다. */

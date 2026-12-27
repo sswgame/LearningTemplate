@@ -110,9 +110,7 @@ namespace sw
                         const bool bNumber = ReflectBuiltinInfo::isBuiltinInteger( builtinIndex ) ? field.isInteger() : field.isNumber();
                         return bNumber || ( bLoose && field.isString() );
                     }
-                    case ReflectBuiltinKind::None:
-                    case ReflectBuiltinKind::Other:
-                    case ReflectBuiltinKind::Count:
+                    default: // 그 밖의 갈래는 모양을 묻지 않는다(읽기가 판정한다)
                     {
                         return true;
                     }

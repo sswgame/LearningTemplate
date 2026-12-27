@@ -18,7 +18,7 @@ namespace sw
     {
         Empty,
         ShaderResource,
-        UnorderedAccess
+        UnorderedAccess,
     };
 
     /**

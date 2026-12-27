@@ -33,7 +33,7 @@ namespace sw
 
     /**
      * @brief `-gv_gpuMessages=1`: 모든 패스의 셰이더를 `SW_GPU_MESSAGES_ENABLED` 변형으로 컴파일하고 링 버퍼를 건다 — assert · 출력 · 로그를 CPU 가 몇 프레임 뒤 로그로 낸다.
-     * @details 출력(`SW_GPU_PRINT_TEXT`)은 `gpu.inspect x y` · `gpu.thread n` 이 고른 픽셀 · 스레드만 적는다.
+     * @details 출력(`SW_GPU_PRINT_TEXT`)은 `gpu.inspect x y` · `gpu.thread n` · `gpu.vertex n` · `gpu.primitive n` 이 고른 픽셀 · 스레드 · 정점 · 프리미티브만 적는다.
      */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_gpuMessages, false, "셰이더 메시지(SW_GPU_PRINT_TEXT · SW_GPU_LOG · SW_GPU_ASSERT) 를 켠다 - 셰이더가 UAV 링에 기록하고 CPU 가 몇 프레임 뒤 로그로 낸다" );
     /** @brief `-gv_gpuMessageLogBudget=N`: `SW_GPU_LOG` 가 메시지 id 하나당 한 프레임에 적는 기록 수(언리얼 ShaderPrint 의 최대 글자 수와 같은 상한). */

@@ -27,7 +27,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr float32 kProjectileTolerance = 1.0e-3f;
+    constexpr float32 kProjectileTolerance = MathUtil::kCoarseEpsilon;
 
     // 동작 글(`flag.add(x, 1)`)에 `)"` 가 들어 있어 원시 문자열의 구분자를 둔다.
     constexpr const utf8* kProjectileXML = R"xml(<ProjectileCatalog>

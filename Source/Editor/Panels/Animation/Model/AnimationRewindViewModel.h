@@ -25,7 +25,7 @@ namespace sw::editor
         NothingRecorded,   ///< 기록된 트랙이 없다
         NoSelection,       ///< 고른 캐릭터(스켈레탈)의 트랙이 없다
         NoFrame,           ///< 고른 트랙에 보는 시각의 프레임이 없다
-        Frame              ///< 고른 트랙의 프레임 값이 있다
+        Frame,             ///< 고른 트랙의 프레임 값이 있다
     };
 
     /** @brief 애니메이션 되감기 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */

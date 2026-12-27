@@ -85,6 +85,8 @@ namespace
   <Area id="quiet" rate="0"><Group enemies="slime"/></Area>
   <Area id="weightless" rate="1"><Group enemies="slime" weight="0"/></Area>
   <Area id="empty" rate="1"/>
+  <Area id="cave" stepsMin="3" stepsMax="3"><Group enemies="slime" weight="1"/></Area>
+  <Area id="wilds" stepsMin="2" stepsMax="5"><Group enemies="slime" weight="1"/></Area>
 </JRPGCatalog>)";
 
     constexpr const utf8* kChartXML = R"(<ElementChart><Element id="Sword"/><Element id="Steel"/><Rule attack="Sword" defend="Steel" multiplier="1.5"/></ElementChart>)";
@@ -1330,6 +1332,44 @@ SW_TEST_CASE_F( JRPGRulesTest, StepEncounter )
 }
 
 /**
+ * @brief [JRPGRulesTest] 걸은 거리로 정하는 조우: 지역이 stepsMax 를 적으면 조우 사이 걸음 수가 늘 [stepsMin, stepsMax] 안이고, 같은 시드면 같은 걸음에서 나며, 유예를 다시 세면(지도 이동 · 쉼터) 그 자리부터 센다
+ */
+SW_TEST_CASE_F( JRPGRulesTest, DistanceEncounter )
+{
+    sw::JRPGRandomEncounter walker{ _catalog, 5 };
+    walker.restartGrace(); // 판을 열 때처럼 0 걸음에서 센다
+    SW_EXPECT_TRUE( walker.step( "cave" ) == nullptr );
+    SW_EXPECT_TRUE( walker.step( "cave" ) == nullptr );
+    SW_EXPECT_TRUE( walker.step( "cave" ) != nullptr ); // 하한과 상한이 같은 세 걸음
+    SW_EXPECT_TRUE( walker.step( "cave" ) == nullptr );
+    walker.restartGrace();
+    SW_EXPECT_TRUE( walker.step( "cave" ) == nullptr );
+    SW_EXPECT_TRUE( walker.step( "cave" ) == nullptr );
+    SW_EXPECT_TRUE( walker.step( "cave" ) != nullptr );
+
+    sw::JRPGRandomEncounter first{ _catalog, 9 };
+    sw::JRPGRandomEncounter second{ _catalog, 9 };
+    first.restartGrace();
+    second.restartGrace();
+    int32 sinceEncounter = 0;
+    int32 encounterCount = 0;
+    bool  bEveryInside   = true;
+    for ( int32 step = 0; step < 200; ++step )
+    {
+        const bool bMet = first.step( "wilds" ) != nullptr;
+        SW_EXPECT_EQUAL( bMet, second.step( "wilds" ) != nullptr );
+        ++sinceEncounter;
+        if ( bMet == false )
+            continue;
+        bEveryInside   = bEveryInside && 2 <= sinceEncounter && sinceEncounter <= 5;
+        sinceEncounter = 0;
+        ++encounterCount;
+    }
+    SW_EXPECT_TRUE( bEveryInside );
+    SW_EXPECT_TRUE( encounterCount >= 40 ); // 200 걸음을 다섯 걸음 안쪽으로 나눈다
+}
+
+/**
  * @brief [JRPGRulesTest] 걸음 조우 상태: 왕복하면 같은 걸음에 같은 무리가 나오고, 음수 걸음은 거절한다
  */
 SW_TEST_CASE_F( JRPGRulesTest, StepEncounterState )
@@ -1427,6 +1467,7 @@ SW_TEST_CASE( JRPGTest, CatalogRefusesBrokenElements )
     SW_EXPECT_LOG( "JRPGCatalog.IdNeedsHpMore" );
     SW_EXPECT_LOG( "JRPGCatalog.ComboNeedsTwoMore" );
     SW_EXPECT_LOG( "JRPGCatalog.AreaGroupWithoutEnemies" );
+    SW_EXPECT_LOG( "JRPGCatalog.AreaStepRangeInverted" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
@@ -1439,6 +1480,7 @@ SW_TEST_CASE( JRPGTest, CatalogRefusesBrokenElements )
   <Class id="deadclass" name="DeadClass" hp="0"/>
   <Combo id="solo" name="Solo" members="a"/>
   <Area id="hollow"><Group weight="1"/></Area>
+  <Area id="inverted" stepsMin="5" stepsMax="2"/>
   <Dragon id="x"/>
   <Spell id="unnamed"/>
   <Spell id="typo" name="Typo" mpp="1"/>
@@ -1451,6 +1493,7 @@ SW_TEST_CASE( JRPGTest, CatalogRefusesBrokenElements )
     SW_EXPECT_TRUE( catalog.findClass( "deadclass" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findCombo( "solo" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findArea( "hollow" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findArea( "inverted" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findSpell( "unnamed" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findSpell( "typo" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findSpell( "cheap" ) == nullptr );

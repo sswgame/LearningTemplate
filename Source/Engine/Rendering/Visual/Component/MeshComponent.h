@@ -269,6 +269,13 @@ namespace sw
         FUNCTION( Watch = "Mesh.LODIndex", Tooltip = "Current LOD level of the target's first mesh component" )
         uint32 getLODIndex() const { return _lodIndex; }
         /**
+         * @brief 이 컴포넌트의 스킨 결과가 없어도 되는지(어느 뷰의 절두체에도 없다)를 정합니다. 메시 LOD 고르기(`MeshLODSubsystem`)가 단계와 함께 적는다(저장하지 않는 런타임 값).
+         * @details 변형 풀(`GPUDeformPool`)이 모자라면 없어도 되는 칸은 남는 자리에만 놓인다 — 화면 밖 유닛이 화면 안 유닛의 결과 자리를 차지하지 않는다.
+         *          자리가 남으면 지금처럼 모두 놓인다. 메시가 바뀌면 거짓으로 돌아간다(`onMeshAssigned`).
+         */
+        void setSkinResultOptional( bool bOptional ) { _bSkinResultOptional = bOptional ? SW_TRUE : SW_FALSE; }
+        bool isSkinResultOptional() const { return _bSkinResultOptional == SW_TRUE; }
+        /**
          * @brief 1인칭 시점인지를 정합니다(저장하지 않는 런타임 값). 구간의 시점 가시성(`MeshViewVisibility`)이 이 값으로 보이고 숨습니다.
          * @details VRM firstPerson 의 자리다(1인칭 카메라에 머리 · 머리카락이 걸리지 않게). 1인칭에서 `ThirdPersonOnly` 구간은 주 화면에서만 빠지고 그림자 · 캡처에는
          *          남는다(`isHiddenFromMainView`).
@@ -473,6 +480,8 @@ namespace sw
         uint8 _bCastHiddenShadow : 1; ///< 감춘 동안 그림자를 남긴다(`setHiddenFromMainView`, 저장하지 않음)
         PROPERTY( Transient )
         uint8 _bAwaitingAppearance : 1; ///< 등장을 미루는 중이다(`holdFadeUntilReady`, 저장하지 않음)
+        PROPERTY( Transient )
+        uint8 _bSkinResultOptional : 1; ///< `setSkinResultOptional`(저장하지 않음) — 게임 스레드만 쓴다
         PROPERTY( Category = "Rendering", DisplayName = "Appear On Teleport", Tooltip = "Dither in again after teleportTo (respawn); off for network corrections and camera cuts" )
         uint8 _bAppearOnTeleport : 1;
         PROPERTY( Category = "Rendering", DisplayName = "Static", Tooltip = "Never moves at runtime; drawn once into the shadow cache of stationary point and spot lights (gv_shadowCache)" )

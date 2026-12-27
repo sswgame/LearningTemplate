@@ -220,7 +220,7 @@ namespace sw
 
     void FramePassRecorder::prepareGPUMessageControl( const RHIUploadPhase& phase )
     {
-        // 이번 프레임의 출력 선택(`gpu.inspect` · `gpu.thread`)과 로그 예산을 그래프 기록 전에 올린다.
+        // 이번 프레임의 출력 선택(`GPUMessageSelection`)과 로그 예산을 그래프 기록 전에 올린다.
         const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
         _state._gpuMessages.updateControl( phase, pInspector != nullptr ? pInspector->getSelection() : GPUMessageSelection{}, _state._settings._diagnostics._gpuMessageLogBudget );
     }
@@ -373,6 +373,7 @@ namespace sw
         _state._deform._listScratchSkinMesh.clear();
         _state._deform._listScratchSkinSlot.clear();
         _state._deform._listScratchSkinLOD.clear();
+        _state._deform._listScratchSkinOptional.clear();
         _state._deform._listScratchVertexAnimationMesh.clear();
         _state._deform._uniqueScratchSeenMesh.clear();
         const vector<GPUMeshBatch>& listBatch = _state._gpuScene.getAllBatches();
@@ -404,7 +405,8 @@ namespace sw
         {
             SW_PROFILE_SCOPE( "RT.Deform.rebuildMorphPool" );
             _state._deform._meshMorphPool.update( phase, _state._deform._listScratchMorphMesh, _state._deform._listScratchSkinMesh, _state._deform._listScratchSkinSlot,
-                                                  _state._deform._listScratchSkinLOD, engine::getSubsystem<EngineConfig>()._render._meshDeformPoolMaxVertices );
+                                                  _state._deform._listScratchSkinLOD, _state._deform._listScratchSkinOptional,
+                                                  engine::getSubsystem<EngineConfig>()._render._meshDeformPoolMaxVertices );
             // 변형 프로그램(에디터 모디파이어 미리보기)은 레스트와 따로 바뀐다 - 번호가 바뀐 프레임에만 올린다
             _state._deform._meshMorphPool.updateDeformPrograms( phase );
         }
@@ -483,6 +485,7 @@ namespace sw
             deform._listScratchSkinMesh.push_back( palette._mesh.get() );
             deform._listScratchSkinSlot.push_back( palette._skinSlot );
             deform._listScratchSkinLOD.push_back( palette._lodIndex );
+            deform._listScratchSkinOptional.push_back( palette._bOptional );
         }
         SW_PROFILE_COUNT( "RT.Deform.skinSlots", deform._listScratchSkinSlot.size() );
     }

@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -20,7 +22,7 @@ SW_TEST_FILE_BEGIN( TestNeedSet )
 
 using namespace sw;
 
-constexpr float32 kNeedTolerance = 1.0e-3f;
+constexpr float32 kNeedTolerance = MathUtil::kCoarseEpsilon;
 
 constexpr const utf8* kNeedsXML = R"(<NeedCatalog>
   <Need id="hunger" max="100" startRatio="0.5" rate="-4" bufferMax="20">

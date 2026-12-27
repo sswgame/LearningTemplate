@@ -89,7 +89,7 @@ namespace sw
         {
             Vorbis = 0,
             WAVPCM16,
-            WAVFloat32
+            WAVFloat32,
         };
 
         shared_ptr<const vector<uint8>> _pBytes{};

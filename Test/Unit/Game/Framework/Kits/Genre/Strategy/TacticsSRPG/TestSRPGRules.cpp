@@ -42,7 +42,29 @@ namespace
 
     bool isInMission( const sw::SRPGCampaign& campaign ) { return sw::test::ReflectedFieldRead::read<uint8>( campaign, kInMissionField ) == SW_TRUE; }
 
-    constexpr const utf8* kSRPGRulesXML =R"(<Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="200"/>)";
+    /** @brief 규칙(`<Rules>`)의 속성 글입니다. 규칙 칸은 모두 필수라, 칸을 더하면 이 한 곳에 적는다(`makeRulesXML` 이 원소로 감싼다). 새 규칙은 꺼진 값이다. */
+    constexpr const utf8* kSRPGRuleAttributes = R"(baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="200" extraActionLimit="0" drawCost="0" moraleTiers="")";
+
+    /** @brief 규칙 줄입니다. @p extraAttributes 는 테스트마다 다른 칸(원소 표 경로)을 덧붙인다. */
+    sw::string makeRulesXML( sw::string_view extraAttributes = {} )
+    {
+        sw::string xml = "<Rules ";
+        xml.append( sw::string_view{ kSRPGRuleAttributes } );
+        xml.append( sw::string_view{ " " } );
+        xml.append( extraAttributes );
+        xml.append( sw::string_view{ "/>" } );
+        return xml;
+    }
+
+    /** @brief 규칙 칸을 바꾼 규칙 줄입니다. 규칙은 카탈로그를 읽을 때만 들어오므로 바꾼 값은 `<Rules>` 로 다시 쓴다. */
+    sw::string makeRulesXML( const sw::SRPGRules& rules )
+    {
+        sw::XMLDocument   document;
+        const sw::XMLNode rulesNode = document.appendRoot( "Rules" );
+        sw::XMLFields::writeEveryField( rulesNode, rules );
+        sw::string xml = rulesNode.toString();
+        return xml;
+    }
 
     /** @brief 규칙 줄을 뺀 카탈로그의 나머지입니다(`makeCatalogXML` 이 규칙 줄을 앞에 붙인다). */
     constexpr const utf8* kSRPGBodyXML = R"(
@@ -66,7 +88,8 @@ namespace
   <Unit id="gm" name="GM" hp="3000" en="100" move="3" armor="500" mobility="10" aptitude="A A None B" weapons="rifle,saber,cannon,beam,bomb" developsTo="gundam:2"/>
   <Unit id="gundam" name="Gundam" hp="5000" en="200" move="4" armor="800" weapons="sure"/>
   <Unit id="striker" name="Striker" hp="3000" en="50" move="3" armor="500" weapons="sure,surecrit,long"/>
-  <Unit id="runner" name="Runner" hp="3000" en="50" move="3" armor="500" weapons="sure"/>
+  <Unit id="runner" name="Runner" hp="3000" en="50" move="3" armor="500" weapons="sure" drawWeight="3"/>
+  <Unit id="tender" name="Tender" hp="3000" en="0" move="3" armor="500" supportRepair="400" supportSupply="30" drawWeight="1"/>
   <Unit id="weak" name="Weak" hp="3000" en="50" move="3" armor="500" weapons="pea,sure"/>
   <Unit id="fixer" name="Fixer" hp="3000" en="50" move="3" armor="500" weapons="fixed"/>
   <Unit id="dummy" name="Dummy" hp="3000" en="0" move="3" armor="500"/>
@@ -80,12 +103,12 @@ namespace
   </Pilot>
 </SRPGCatalog>)";
 
-    /** @brief 규칙 줄 @p rulesXML 과 나머지(`kSRPGBodyXML`)로 카탈로그 글을 만듭니다. 규칙은 카탈로그를 읽을 때만 들어오므로 바꾼 규칙은 `<Rules>` 로 써서 새 카탈로그로 읽는다. */
-    sw::string makeCatalogXML( const sw::string& rulesXML )
+    /** @brief 규칙 줄 @p rulesXML 과 나머지 @p bodyXML(닫는 태그까지, 기본은 `kSRPGBodyXML`)로 카탈로그 글을 만듭니다. */
+    sw::string makeCatalogXML( const sw::string& rulesXML, sw::string_view bodyXML = kSRPGBodyXML )
     {
         sw::string xml = "<SRPGCatalog>\n";
         xml.append( sw::string_view{ rulesXML } );
-        xml.append( sw::string_view{ kSRPGBodyXML } );
+        xml.append( bodyXML );
         return xml;
     }
 
@@ -96,12 +119,12 @@ namespace
         sw::vector<sw::unique_ptr<sw::SRPGCatalog>>     _listRuleCatalog{}; ///< `makeField` 가 규칙마다 읽는 카탈로그다(전장이 주소를 빌리므로 힙에 둔다)
         sw::optional<sw::SRPGBattlefield>               _field{};           ///< `open` 이 연다(카탈로그 없는 전장은 형식으로 없다)
         sw::SRPGRules                                   _settings{};
-        sw::ConsumerToken                               _lease{};
+        sw::ConsumerToken                               _consumerToken{};
         sw::vector<sw::SRPGEvent>                       _listEvent{};
 
         SRPGRulesTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( makeCatalogXML( kSRPGRulesXML ).c_str(), "SRPGTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( makeCatalogXML( makeRulesXML() ).c_str(), "SRPGTest" ) );
             _settings                  = _catalog.getRules(); // 칸 하나씩 바꿔 보는 테스트는 열기 전에 카탈로그 규칙으로 되돌려 쓴다
             _settings._bSupportAttack  = false;
             _settings._bSupportDefense = false;
@@ -111,17 +134,14 @@ namespace
         void open( int32 width = 8, int32 height = 8 )
         {
             _field = makeField( width, height, "plain", _settings, 7 );
-            SW_REQUIRE_TRUE( _field->makeEventPoller().claim( _lease ) );
+            SW_REQUIRE_TRUE( _field->makeEventPoller().claim( _consumerToken ) );
         }
 
         /** @brief 바꾼 규칙을 `<Rules>` 로 써서 읽은 카탈로그로 전장을 엽니다. 카탈로그는 전장마다 따로라 앞서 연 전장은 그대로다. */
         sw::SRPGBattlefield makeField( int32 width, int32 height, const sw::hashed_string& defaultTerrain, const sw::SRPGRules& settings, uint32 seed )
         {
-            sw::XMLDocument document;
-            const sw::XMLNode rulesNode = document.appendRoot( "Rules" );
-            sw::XMLFields::writeEveryField( rulesNode, settings );
             sw::unique_ptr<sw::SRPGCatalog> pCatalog = sw::make_unique<sw::SRPGCatalog>();
-            SW_EXPECT_TRUE( pCatalog->loadFromDetachedText( makeCatalogXML( rulesNode.toString() ).c_str(), "SRPGTest" ) );
+            SW_EXPECT_TRUE( pCatalog->loadFromDetachedText( makeCatalogXML( makeRulesXML( settings ) ).c_str(), "SRPGTest" ) );
             _listRuleCatalog.push_back( std::move( pCatalog ) );
             return sw::SRPGBattlefield( *_listRuleCatalog.back(), width, height, defaultTerrain, seed );
         }
@@ -130,7 +150,7 @@ namespace
 
         int32 countEvents( sw::SRPGEvent::Kind kind )
         {
-            _field->makeEventPoller().takeAll( _lease, _listEvent );
+            _field->makeEventPoller().takeAll( _consumerToken, _listEvent );
             int32 count = 0;
             for ( const sw::SRPGEvent& event : _listEvent )
             {
@@ -1425,15 +1445,15 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRun )
     _field->addXP( 0, 10 );
     unit( 1 )._bAlive = SW_FALSE;
 
-    campaign.finishMission( *_field, sw::MatchResult::Ongoing ); // 끝나지 않았다
+    campaign.finishMission( *_field, sw::MatchResult::Ongoing, sw::SRPGMissionRule{} ); // 끝나지 않았다
     SW_EXPECT_TRUE( isInMission( campaign ) );
-    campaign.finishMission( *_field, sw::MatchResult::Win );
+    campaign.finishMission( *_field, sw::MatchResult::Win, sw::SRPGMissionRule{} );
     SW_EXPECT_FALSE( isInMission( campaign ) );
     SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, campaign.getResult() );                 // 보스 전이다
     SW_EXPECT_EQUAL( sw::hashed_string( "gundam" ), campaign.getRoster()[0]._unitID ); // 개발이 이어진다
     SW_EXPECT_EQUAL( 2, campaign.getRoster()[0]._unitLevel.getLevel() );
     SW_EXPECT_TRUE( campaign.getRoster()[1]._bLost == SW_TRUE );
-    campaign.finishMission( *_field, sw::MatchResult::Lose ); // 작전 밖에서는 아무 일도 없다
+    campaign.finishMission( *_field, sw::MatchResult::Lose, sw::SRPGMissionRule{} ); // 작전 밖에서는 아무 일도 없다
     SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, campaign.getResult() );
 
     campaign.collectChoices( listChoice );
@@ -1445,7 +1465,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRun )
                                                            sw::int2{1, 0}
     } ) ); // 잃은 유닛은 나가지 않는다
     SW_EXPECT_EQUAL( 1, static_cast<int32>( _field->getUnits().size() ) );
-    campaign.finishMission( *_field, sw::MatchResult::Win );
+    campaign.finishMission( *_field, sw::MatchResult::Win, sw::SRPGMissionRule{} );
     SW_EXPECT_EQUAL( sw::MatchResult::Win, campaign.getResult() );
 }
 
@@ -1466,7 +1486,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignFailure )
                                                            sw::int2{ 0, 0 }
     } ) ); // 칸이 하나다
     SW_EXPECT_EQUAL( 0, defeated.deployRoster( *_field, {} ) );
-    defeated.finishMission( *_field, sw::MatchResult::Lose );
+    defeated.finishMission( *_field, sw::MatchResult::Lose, sw::SRPGMissionRule{} );
     SW_EXPECT_EQUAL( sw::MatchResult::Lose, defeated.getResult() );
     defeated.collectChoices( listChoice );
     SW_EXPECT_FALSE( defeated.startMission( listChoice[0] ) );
@@ -1481,7 +1501,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignFailure )
                                                         sw::int2{ 0, 0 }
     } ) );
     unit( 0 )._bAlive = SW_FALSE;
-    wiped.finishMission( *_field, sw::MatchResult::Win ); // 이겼지만 남은 이가 없다
+    wiped.finishMission( *_field, sw::MatchResult::Win, sw::SRPGMissionRule{} ); // 이겼지만 남은 이가 없다
     SW_EXPECT_EQUAL( sw::MatchResult::Lose, wiped.getResult() );
 
     SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
@@ -1679,6 +1699,288 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderRunsPhase )
 }
 
 /**
+ * @brief [SRPGRulesTest] 추가 행동: 제 차례의 공격으로 격파하면 이동 · 공격이 다시 열리고, 그 공격을 맺는 행동 끝내기는 차례를 넘기지 않는다. 차례당 상한까지이고 상태 바이트에 실린다.
+ *        규칙이 꺼져 있으면(0) 없고, 반격의 격파는 받지 않으며, MAP 병기 한 번은 여럿을 격파해도 한 번만 받는다
+ */
+SW_TEST_CASE_F( SRPGRulesTest, ExtraActionOnKill )
+{
+    _settings._extraActionLimit = 1;
+    open();
+    const int32 attacker = place( "striker", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
+    const int32 first    = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 1, 0 } ).value();
+    const int32 second   = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 2, 0 } ).value();
+    (void)place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 7, 7 } ); // 승부가 나지 않게 남는 적
+    _field->startBattle();
+    unit( first )._hp  = 1;
+    unit( second )._hp = 1;
+
+    sw::SRPGCombatResult result;
+    SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, _field->executeAttack( attacker, 0, first, result ) );
+    SW_EXPECT_TRUE( unit( attacker )._bAttacked == SW_FALSE ); // 이동 · 공격이 다시 열렸다
+    SW_EXPECT_TRUE( unit( attacker )._bMoved == SW_FALSE );
+    SW_EXPECT_EQUAL( 1, unit( attacker )._extraActions );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Kind::ExtraAction ) );
+
+    sw::Archive written;
+    _field->writeState( written );
+    sw::SRPGBattlefield restored = makeField( 8, 8, "plain", _settings, 99 );
+    SW_REQUIRE_TRUE( sw::StateBytesTestUtil::readFrom( written, restored ) );
+    SW_EXPECT_EQUAL( 1, restored.findUnit( attacker )->_extraActions );
+    SW_EXPECT_TRUE( restored.findUnit( attacker )->_bExtraActionReady == SW_TRUE );
+
+    _field->endUnitAction( attacker ); // 공격을 맺는 호출이다 — 차례가 남는다
+    SW_EXPECT_TRUE( _field->canAct( attacker ) );
+    SW_EXPECT_EQUAL( sw::kSRPGPlayerTeam, _field->getPhaseTeam() );
+
+    SW_REQUIRE_TRUE( _field->moveUnit( attacker, sw::int2{ 0, 1 } ) );
+    SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, _field->executeAttack( attacker, 0, second, result ) );
+    SW_EXPECT_TRUE( unit( second )._bAlive == SW_FALSE );
+    SW_EXPECT_TRUE( unit( attacker )._bAttacked == SW_TRUE ); // 상한 1 을 이미 썼다
+    SW_EXPECT_EQUAL( 1, unit( attacker )._extraActions );
+    _field->endUnitAction( attacker );
+    SW_EXPECT_FALSE( _field->canAct( attacker ) );
+    SW_EXPECT_EQUAL( sw::kSRPGEnemyTeam, _field->getPhaseTeam() );
+    _field->endPhase(); // 다음 턴에 상한이 다시 찬다
+    SW_EXPECT_EQUAL( 0, unit( attacker )._extraActions );
+
+    sw::SRPGRules off     = _settings;
+    off._extraActionLimit = 0;
+    sw::SRPGBattlefield plain = makeField( 8, 8, "plain", off, 7 );
+    const int32 killer = plain.addUnit( "striker", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
+    const int32 victim = plain.addUnit( "dummy", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 1, 0 } ).value();
+    (void)plain.addUnit( "dummy", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 7, 7 } );
+    plain.startBattle();
+    plain.getMutableUnit( victim )->_hp = 1;
+    SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, plain.executeAttack( killer, 0, victim, result ) );
+    SW_EXPECT_TRUE( plain.findUnit( killer )->_bAttacked == SW_TRUE );
+    SW_EXPECT_EQUAL( 0, plain.findUnit( killer )->_extraActions );
+
+    sw::SRPGBattlefield counter = makeField( 8, 8, "plain", _settings, 7 );
+    const int32 frail = counter.addUnit( "striker", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
+    (void)counter.addUnit( "dummy", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 7, 7 } );
+    const int32 guard = counter.addUnit( "weak", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 1, 0 } ).value();
+    counter.startBattle();
+    counter.getMutableUnit( frail )->_hp = 1;
+    SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, counter.executeAttack( frail, 0, guard, result ) );
+    SW_EXPECT_TRUE( counter.findUnit( frail )->_bAlive == SW_FALSE ); // 반격에 쓰러졌다
+    SW_EXPECT_EQUAL( 0, counter.findUnit( guard )->_extraActions );
+
+    sw::SRPGRules twice     = _settings;
+    twice._extraActionLimit = 2;
+    sw::SRPGBattlefield sweep = makeField( 8, 8, "plain", twice, 7 );
+    const int32 gunner   = sweep.addUnit( "gm", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 2, 2 } ).value();
+    const int32 closeFoe = sweep.addUnit( "dummy", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 3, 2 } ).value();
+    const int32 nextFoe  = sweep.addUnit( "dummy", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 4, 2 } ).value();
+    (void)sweep.addUnit( "dummy", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 7, 7 } );
+    sweep.startBattle();
+    sweep.getMutableUnit( closeFoe )->_hp = 1;
+    sweep.getMutableUnit( nextFoe )->_hp  = 1;
+    SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, sweep.executeMapAttack( gunner, 3, sw::int2{ 7, 2 }, false, result ) );
+    SW_EXPECT_EQUAL( 1, sweep.countAlive( sw::kSRPGEnemyTeam ) ); // 둘 다 격파되고 먼 적만 남았다
+    SW_EXPECT_EQUAL( 1, sweep.findUnit( gunner )->_extraActions );
+}
+
+/**
+ * @brief [SRPGCommanderAITest] 자동 진행: 아군 페이즈도 지휘관 AI 가 걸음마다 한 유닛씩 돌리면(자동 전투) 사람 명령 없이 승부가 난다. 격파로 얻은 추가 행동은 같은 유닛이 이어 쓴다
+ */
+SW_TEST_CASE_F( SRPGRulesTest, CommanderAutoBattleUsesExtraActions )
+{
+    _settings._extraActionLimit = 2;
+    open( 8, 1 );
+    const int32 hero = place( "striker", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
+    for ( int32 column = 2; column <= 6; column += 2 )
+    {
+        const int32 foe = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ column, 0 } ).value();
+        unit( foe )._hp = 1;
+    }
+    _field->startBattle();
+    sw::SRPGCommanderAI ai;
+    ai.setSettings( SRPGCommanderTestUtil::makeSettings() );
+
+    // 디렉터의 걸음과 같다: 지금 페이즈 팀의 유닛 하나를 움직이고, 움직일 유닛이 없으면 페이즈를 넘긴다
+    int32 stepCount = 0;
+    while ( _field->isBattleDecided() == false && stepCount < 16 )
+    {
+        if ( ai.runNext( *_field, _field->getPhaseTeam() ) == false )
+            _field->endPhase();
+        ++stepCount;
+    }
+    SW_EXPECT_TRUE( _field->isBattleDecided() );
+    SW_EXPECT_EQUAL( 0, _field->countAlive( sw::kSRPGEnemyTeam ) );
+    SW_EXPECT_EQUAL( 3, stepCount ); // 격파마다 다시 행동해 첫 아군 페이즈에 셋을 잇달아 격파했다
+    SW_EXPECT_EQUAL( 1, _field->getTurn() );
+    SW_EXPECT_EQUAL( 2, unit( hero )._extraActions );
+}
+
+/**
+ * @brief [SRPGRulesTest] 사기 단계: 기력이 단계의 문턱에 닿으면 그 단계의 명중 · 크리티컬 보정을 받고 단계가 바뀔 때마다 알린다. 단계가 없는 규칙(빈 목록)은 보정이 없다. 문턱이 오름차순이 아닌 규칙은 읽기가 거절한다
+ */
+SW_TEST_CASE_F( SRPGRulesTest, MoraleTiers )
+{
+    SW_EXPECT_LOG( "SRPGCatalog.MoraleTiersOutOfOrder" );
+    sw::SRPGMoraleTier high;
+    high._morale    = 110;
+    high._hitBonus  = 5;
+    high._critBonus = 10;
+    sw::SRPGMoraleTier peak;
+    peak._morale              = 130;
+    peak._hitBonus            = 10;
+    peak._critBonus           = 25;
+    _settings._listMoraleTier = { high, peak };
+    open();
+    const int32 attacker = place( "gm", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
+    const int32 target   = place( "gm", sw::kSRPGEnemyTeam, sw::int2{ 1, 0 } ).value();
+    const auto  strike   = [this, attacker, target]()
+    { return _field->computeStrike( attacker, unit( attacker )._cell, 0, target, unit( target )._cell ); };
+    SW_EXPECT_EQUAL( 70, strike()._hit ); // 기력 100: 단계 없음(소총 70 + 10 - 운동성 10)
+    SW_EXPECT_EQUAL( 10, strike()._crit );
+
+    _field->addMorale( attacker, 9 );
+    SW_EXPECT_EQUAL( 0, _field->getSettings().countMoraleTier( unit( attacker )._morale ) ); // 109 는 아직이다
+    _field->addMorale( attacker, 1 );
+    SW_EXPECT_EQUAL( 1, _field->getSettings().countMoraleTier( unit( attacker )._morale ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Kind::MoraleTier ) );
+    SW_EXPECT_EQUAL( 75, strike()._hit );
+    SW_EXPECT_EQUAL( 20, strike()._crit );
+    SW_EXPECT_EQUAL( 1700, strike()._damage ); // 기력 110 %: 2200 - 500
+
+    _field->addMorale( attacker, 20 ); // 130: 둘째 단계
+    SW_EXPECT_EQUAL( 80, strike()._hit );
+    SW_EXPECT_EQUAL( 35, strike()._crit );
+    _field->addMorale( attacker, -1000 ); // 하한 50: 단계 없음
+    SW_EXPECT_EQUAL( 70, strike()._hit );
+    SW_EXPECT_EQUAL( 3, countEvents( sw::SRPGEvent::Kind::MoraleTier ) ); // 첫 단계 · 둘째 단계 · 단계 없음
+
+    sw::SRPGRules outOfOrder   = _settings;
+    outOfOrder._listMoraleTier = { peak, high };
+    sw::SRPGCatalog refused;
+    SW_EXPECT_FALSE( refused.loadFromDetachedText( makeCatalogXML( makeRulesXML( outOfOrder ) ).c_str(), "SRPGTest" ) );
+}
+
+/**
+ * @brief [SRPGRulesTest] 지원 유닛: 제 팀의 페이즈가 시작될 때 이웃한 아군의 HP · EN 을 정의의 상한까지 채운다. 먼 아군 · 적 · 가득 찬 아군은 건드리지 않고, 쓰러진 지원 유닛은 고치지 않는다
+ */
+SW_TEST_CASE_F( SRPGRulesTest, SupportUnitRepairsNeighbors )
+{
+    open();
+    const int32 helper  = place( "tender", sw::kSRPGPlayerTeam, sw::int2{ 1, 1 } ).value();
+    const int32 hurt    = place( "gm", sw::kSRPGPlayerTeam, sw::int2{ 1, 0 } ).value();
+    const int32 distant = place( "gm", sw::kSRPGPlayerTeam, sw::int2{ 5, 5 } ).value();
+    const int32 foe     = place( "gm", sw::kSRPGEnemyTeam, sw::int2{ 2, 1 } ).value();
+    unit( hurt )._hp    = 1000;
+    unit( hurt )._en    = 50;
+    unit( distant )._hp = 1000;
+    unit( foe )._hp     = 1000;
+    _field->startBattle(); // 아군 페이즈가 시작되며 지원이 돈다
+    SW_EXPECT_EQUAL( 1400, unit( hurt )._hp );
+    SW_EXPECT_EQUAL( 80, unit( hurt )._en );
+    SW_EXPECT_EQUAL( 1000, unit( distant )._hp );
+    SW_EXPECT_EQUAL( 1000, unit( foe )._hp ); // 이웃이어도 적은 고치지 않는다
+    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Kind::Supported ) );
+
+    unit( hurt )._hp = 2900;
+    unit( hurt )._en = 100;
+    _field->endPhase(); // 적 페이즈에는 아군 지원이 돌지 않는다
+    SW_EXPECT_EQUAL( 2900, unit( hurt )._hp );
+    _field->endPhase(); // 다음 아군 페이즈: 상한까지만 채운다
+    SW_EXPECT_EQUAL( 3000, unit( hurt )._hp );
+    SW_EXPECT_EQUAL( 100, unit( hurt )._en );
+    SW_EXPECT_EQUAL( 2, countEvents( sw::SRPGEvent::Kind::Supported ) );
+    _field->endPhase();
+    _field->endPhase();
+    SW_EXPECT_EQUAL( 2, countEvents( sw::SRPGEvent::Kind::Supported ) ); // 가득 찬 아군은 알리지 않는다
+
+    unit( hurt )._hp      = 1000;
+    unit( helper )._bAlive = SW_FALSE;
+    _field->endPhase();
+    _field->endPhase();
+    SW_EXPECT_EQUAL( 1000, unit( hurt )._hp );
+}
+
+/**
+ * @brief [SRPGCampaignTest] 이긴 작전의 도전 조건은 맞은 것만 자금을 주고, 노획 규칙이 켜져 있으면 살아남은 적이 명단에 든다. 뽑기는 자금을 내고 무게가 있는 기체를 명단에 더하며 같은 판은 같은 순서로 나온다.
+ *        자금이 모자라거나 파일럿을 모르거나 뽑기 값이 없는 카탈로그면 아무것도 바꾸지 않는다. 진 작전은 보상이 없다
+ */
+SW_TEST_CASE_F( SRPGRulesTest, CampaignRewardsCaptureAndDraw )
+{
+    _settings._drawCost = 100;
+    open(); // 뽑기 값을 적은 카탈로그(`_listRuleCatalog` 의 마지막)로 전장을 연다
+    const sw::SRPGCatalog& catalog = *_listRuleCatalog.back();
+    sw::SRPGCampaign       campaign;
+    SW_REQUIRE_TRUE( campaign.initialize( SRPGTestUtil::makeMapSettings( 3, 1, 1 ), 5 ) );
+    (void)campaign.addRosterEntry( catalog, "gm", "rookie" );
+    sw::vector<int32> listChoice;
+    campaign.collectChoices( listChoice );
+    SW_REQUIRE_TRUE( campaign.startMission( listChoice[0] ) );
+    SW_REQUIRE_EQUAL( 1, campaign.deployRoster( *_field, { sw::int2{ 0, 0 } } ) );
+    const int32 boss  = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 7, 7 } ).value();
+    const int32 grunt = place( "runner", sw::kSRPGEnemyTeam, sw::int2{ 6, 7 } ).value();
+    (void)grunt;
+    _field->setCommander( boss, true );
+    _field->startBattle();
+    unit( boss )._bAlive = SW_FALSE; // 지휘관만 격파했다
+
+    sw::SRPGChallenge fast;
+    fast._kind   = sw::SRPGChallengeKind::WithinTurns;
+    fast._value  = 3;
+    fast._reward = 150;
+    sw::SRPGChallenge clean;
+    clean._kind   = sw::SRPGChallengeKind::NoUnitLost;
+    clean._reward = 100;
+    sw::SRPGChallenge sweep;
+    sweep._kind   = sw::SRPGChallengeKind::DefeatAll;
+    sweep._reward = 500;
+    sw::SRPGMissionRule rule;
+    rule._objective     = sw::SRPGObjective::DefeatCommander;
+    rule._bCaptureOnWin = SW_TRUE;
+    rule._listChallenge = { fast, clean, sweep };
+
+    SW_EXPECT_FALSE( campaign.drawUnit( catalog, "rookie" ).has_value() ); // 자금이 없다
+    campaign.finishMission( *_field, sw::MatchResult::Win, rule );
+    SW_EXPECT_EQUAL( 250, campaign.getFunds() ); // 턴 안 · 무손실은 맞고, 졸개가 남아 전멸은 아니다
+    SW_EXPECT_EQUAL( 2, campaign.getChallengeCount() );
+    SW_EXPECT_EQUAL( 1, campaign.getCaptureCount() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), campaign.getRoster().size() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "runner" ), campaign.getRoster()[1]._unitID ); // 남은 졸개가 명단에 들었다
+    SW_EXPECT_TRUE( campaign.getRoster()[1]._bCommander == SW_FALSE );
+
+    sw::SRPGCampaign                           twin  = campaign;
+    const sw::expected<sw::hashed_string> first = campaign.drawUnit( catalog, "rookie" );
+    SW_REQUIRE_TRUE( first.has_value() );
+    SW_EXPECT_EQUAL( 150, campaign.getFunds() );
+    SW_EXPECT_EQUAL( 1, campaign.getDrawCount() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), campaign.getRoster().size() );
+    SW_EXPECT_EQUAL( *first, campaign.getRoster()[2]._unitID );
+    SW_EXPECT_TRUE( catalog.findUnit( *first )->_drawWeight > 0 ); // 무게가 있는 기체만 나온다
+    const sw::expected<sw::hashed_string> twinFirst = twin.drawUnit( catalog, "rookie" );
+    SW_REQUIRE_TRUE( twinFirst.has_value() );
+    SW_EXPECT_EQUAL( *first, *twinFirst ); // 같은 판 · 같은 횟수면 같은 기체다
+    SW_EXPECT_FALSE( twin.drawUnit( _catalog, "rookie" ).has_value() ); // 뽑기 값이 0 인 카탈로그
+
+    SW_EXPECT_FALSE( campaign.drawUnit( catalog, "nobody" ).has_value() ); // 모르는 파일럿: 자금 그대로
+    SW_EXPECT_EQUAL( 150, campaign.getFunds() );
+    SW_REQUIRE_TRUE( campaign.drawUnit( catalog, "rookie" ).has_value() );
+    SW_EXPECT_EQUAL( 50, campaign.getFunds() );
+    SW_EXPECT_FALSE( campaign.drawUnit( catalog, "rookie" ).has_value() ); // 50 < 100
+    SW_EXPECT_EQUAL( 2, campaign.getDrawCount() );
+
+    sw::Archive written;
+    campaign.writeState( written );
+    sw::SRPGCampaign restored;
+    sw::Archive      reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_EQUAL( 50, restored.getFunds() );
+    SW_EXPECT_EQUAL( 2, restored.getDrawCount() );
+    SW_EXPECT_EQUAL( 1, restored.getCaptureCount() );
+
+    campaign.collectChoices( listChoice );
+    SW_REQUIRE_TRUE( campaign.startMission( listChoice[0] ) );
+    campaign.finishMission( *_field, sw::MatchResult::Lose, rule ); // 진 작전은 보상도 노획도 없다
+    SW_EXPECT_EQUAL( 50, campaign.getFunds() );
+    SW_EXPECT_EQUAL( 1, campaign.getCaptureCount() );
+}
+
+/**
  * @brief [SRPGCatalogTest] 파일럿 능력치: 레벨 성장, 범위 밖 능력치
  */
 SW_TEST_CASE( SRPGCatalogTest, PilotStats )
@@ -1705,8 +2007,7 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
-    constexpr const utf8* kBrokenXML = R"(<SRPGCatalog>
-  <Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="200"/>
+    const sw::string brokenXML = makeCatalogXML( makeRulesXML(), R"(
   <Terrain id="short" name="Short" cost="1 1 1"/>
   <Terrain id="long" name="Long" cost="1 1 1 1 1"/>
   <Terrain id="fine" name="Fine" cost="1 -1 2 0"/>
@@ -1717,14 +2018,13 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
   <Unit id="badaptitude" name="E" aptitude="A B"/>
   <Unit id="baddevelop" name="F" developsTo="badaptitude:0"/>
   <Mystery/>
-</SRPGCatalog>)";
-    constexpr const utf8* kCleanXML  = R"(<SRPGCatalog>
-  <Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="200"/>
+</SRPGCatalog>)" );
+    const sw::string cleanXML = makeCatalogXML( makeRulesXML(), R"(
   <Terrain id="fine" name="Fine" cost="1 -1 2 0"/>
   <Weapon id="good" name="D" map="Self" pattern="1,0" counter="true"/>
-</SRPGCatalog>)";
-    sw::SRPGCatalog       catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCleanXML, "SRPGTest" ) );
+</SRPGCatalog>)" );
+    sw::SRPGCatalog  catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( cleanXML.c_str(), "SRPGTest" ) );
     SW_REQUIRE_TRUE( catalog.findTerrain( "fine" ) != nullptr );
     SW_EXPECT_EQUAL( -1, catalog.findTerrain( "fine" )->_arrMoveCost[1] );
     SW_EXPECT_EQUAL( 0, catalog.findTerrain( "fine" )->_arrMoveCost[3] );
@@ -1732,7 +2032,7 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
     SW_EXPECT_FALSE( catalog.findWeapon( "good" )->_bCounter ); // 적어도 MAP 병기는 반격하지 않는다
 
     // 틀린 원소가 하나라도 있으면 파일째 로드 실패다. 카탈로그는 앞 내용 그대로이고 깨진 파일의 원소는 하나도 들어오지 않는다
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenXML, "SRPGTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( brokenXML.c_str(), "SRPGTest" ) );
     SW_EXPECT_TRUE( catalog.findTerrain( "fine" ) != nullptr );
     SW_EXPECT_TRUE( catalog.findTerrain( "short" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findWeapon( "nopattern" ) == nullptr );
@@ -1740,11 +2040,10 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
     SW_EXPECT_TRUE( catalog.findUnit( "baddevelop" ) == nullptr );
 
     // 깨진 참조(ghost · phantom)는 로드 실패다. 카탈로그는 부르기 전 값 그대로다(새 카탈로그에 읽어 옮긴다).
-    constexpr const utf8* kBrokenReferenceXML = R"(<SRPGCatalog>
-  <Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="200"/>
+    const sw::string brokenReferenceXML = makeCatalogXML( makeRulesXML(), R"(
   <Unit id="dangling" name="G" weapons="ghost" developsTo="phantom:2"/>
-</SRPGCatalog>)";
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenReferenceXML, "SRPGTest" ) );
+</SRPGCatalog>)" );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( brokenReferenceXML.c_str(), "SRPGTest" ) );
     SW_EXPECT_TRUE( catalog.findUnit( "dangling" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findWeapon( "good" ) != nullptr );
 }
@@ -1759,8 +2058,13 @@ SW_TEST_CASE( SRPGCatalogTest, CatalogWithoutRulesIsRefused )
     SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<SRPGCatalog><Terrain id="plain" name="Plain"/></SRPGCatalog>)", "SRPGTest" ) );
     sw::SRPGCatalog partial;
     SW_EXPECT_FALSE( partial.loadFromDetachedText( R"(<SRPGCatalog><Rules baseHit="70"/><Terrain id="plain" name="Plain"/></SRPGCatalog>)", "SRPGTest" ) );
+    // 기력 하한(120)이 시작 값(100)보다 크다. 나머지 칸은 맞는 규칙 그대로다.
+    sw::SRPGCatalog valid;
+    SW_REQUIRE_TRUE( valid.loadFromDetachedText( makeCatalogXML( makeRulesXML() ).c_str(), "SRPGTest" ) );
+    sw::SRPGRules outOfOrder = valid.getRules();
+    outOfOrder._moraleMin    = 120;
     sw::SRPGCatalog invalidOrder;
-    SW_EXPECT_FALSE( invalidOrder.loadFromDetachedText( R"(<SRPGCatalog><Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="120" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="200"/><Terrain id="plain" name="Plain"/></SRPGCatalog>)", "SRPGTest" ) );
+    SW_EXPECT_FALSE( invalidOrder.loadFromDetachedText( makeCatalogXML( makeRulesXML( outOfOrder ) ).c_str(), "SRPGTest" ) );
 }
 
 /** @brief [SRPGSurfaceTest] 밀치기는 차례당 한 번이고 갈 칸이 막히면 아무것도 쓰지 않는다. 높은 칸에서 밀면 낙하 피해를 받고, 불은 턴이 넘어갈 때 피해를 주며 상태 바이트에 실린다 */
@@ -1775,9 +2079,11 @@ SW_TEST_CASE( SRPGSurfaceTest, ShoveFallAndBurning )
   <Stimulus id="Fire"><On flag="Flammable" without="Burning" addStatus="Burning"/></Stimulus>
 </ElementRules>)" )
                          .has_value() );
-    sw::string xml = R"(<SRPGCatalog><Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="false" supportDefense="false" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="200" elementTable=")";
-    xml.append( sw::string_view{ sw::test::ScopedScratchDomain::makeID( "rules.elements.xml" ).str() } );
-    xml.append( R"("/>
+    // 유닛이 편마다 하나라 지원 규칙(켜진 채다)은 끼어들지 않는다.
+    sw::string elementTable = "elementTable=\"";
+    elementTable.append( sw::string_view{ sw::test::ScopedScratchDomain::makeID( "rules.elements.xml" ).str() } );
+    elementTable.append( sw::string_view{ "\"" } );
+    const sw::string xml = makeCatalogXML( makeRulesXML( sw::string_view{ elementTable } ), R"(
   <PilotCurve base="100" exponent="0" maxLevel="30"/><UnitCurve base="10" exponent="0" maxLevel="10"/>
   <Terrain id="plain" name="Plain"/><Terrain id="ledge" name="Ledge" height="1"/><Terrain id="tower" name="Tower" height="3"/><Terrain id="grass" name="Grass" surface="Grass"/>
   <Weapon id="torch" name="Torch" maxRange="1" power="100" hit="999" crit="-999" element="Fire"/>

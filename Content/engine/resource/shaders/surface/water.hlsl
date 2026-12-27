@@ -44,6 +44,10 @@ static const float kFlowReferenceSpeed  = 0.8f;
 static const float kFlowCycleSeconds    = 1.0f;
 static const float kFlowPhaseNoiseScale = 0.1f;
 // 머티리얼 품질 Low · Medium(모바일 판)은 화면 공간 반사를 건너뛰고 반사 프로브 · 하늘만 읽는다. 거품 노이즈 옥타브도 줄인다.
+// 품질 define 은 MATERIAL_QUALITY_SWITCH 를 적은 머티리얼에만 온다 — 빠뜨리면 모든 단계가 조용히 High 갈래라 쿠킹에서 멈춘다.
+#if defined( MATERIAL_DOMAIN_SURFACE ) && !defined( MATERIAL_QUALITY_SWITCH )
+    #error "water.hlsl reads MATERIAL_QUALITY: list MATERIAL_QUALITY_SWITCH in the material's _alwaysDefines"
+#endif
 #if defined( MATERIAL_QUALITY ) && MATERIAL_QUALITY <= 1
     #define SW_WATER_SCREEN_REFLECTION 0
 static const uint kFoamNoiseOctaves = 2u; // 1 이면 FXC 가 computeFbm 의 [loop] 를 한 번 도는 고리로 경고한다(X3557)

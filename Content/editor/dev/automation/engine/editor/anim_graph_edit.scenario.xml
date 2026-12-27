@@ -101,7 +101,6 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.AnimationGraphConditionCount" equals="1"/>
 	<Expect watch="Editor.AnimationGraphUndeclaredParameterUses" equals="0"/>
-	<EditorWaitStable/>
 	<EditorClick mark="animationGraph.node.State"/>
 	<EditorWaitStable/>
 	<EditorKey key="Delete"/>

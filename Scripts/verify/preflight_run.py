@@ -13,16 +13,19 @@ from __future__ import annotations
 
 import abc
 import contextlib
+import threading
 import time
 import traceback
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Sequence
 
-from common.run_process import ExitCode
-from verify.history_store import DEFAULT_DATABASE, compute_stage_p50, open_database
+from common.run_process import ExitCode, wait_until
+from verify.verify_record import DEFAULT_DATABASE, compute_stage_p50, open_database
 from verify.stage_context import StageContext, StageFailedError, TimeLimit, make_windows_failure, read_lines
 from verify.verify_record import FAILURES_TABLE, format_duration, read_failures, reset_failures
+
+STOP_POLL_SECONDS = 1.0   # 물러나라는 표지와 그 뒤 잠금이 풀렸는지를 다시 보는 간격
 
 
 class RunStop(Exception):
@@ -93,6 +96,17 @@ class BackgroundStage(Stage):
     log: str
     lock: str            # 떼어 낸 프로세스가 끝날 때까지 쥔다 — 둘이 같은 로그 · 캐시 · 빌드 폴더에 쓰지 않게
     result_prefix: str   # 로그 끝에 덧붙이는 결과 줄의 머리
+    # 물러나기를 기다리는 시한 칸(TimeLimits.json `_scripts`). 있으면 App 을 띄우는 단계다. `Bin/` 의 실행 파일을 쥐어 다음 빌드의 링크를 막고 GPU 시간 판정을 흔들므로,
+    # WINDOWS_OK 뒤 단계(linux)까지 끝난 뒤에 띄우고, 다음 묶음 검증 · merge-branch 가 시작에서 물러나게 한다(GitLab CI 의 interruptible, Horde 의 낮은 우선순위 작업과 같은 자리).
+    stop_time_limit: str | None = None
+
+    @property
+    def stop_request(self) -> str:
+        """
+        물러나라는 표지 파일. 다음 묶음 검증 · merge-branch 가 만들고(`preflight.stop_interruptible_stages`), 떼어 낸 프로세스는 이것이 있으면 자식을 끊고 끝난다.
+        지우는 것은 이 단계를 다시 띄우는 실행뿐이다(`PreflightRun._start_background`). 요청한 쪽이 지우면 방금 떠서 아직 잠금을 못 잡은 프로세스가 표지를 놓친다.
+        """
+        return f"{self.lock}.stop"
 
     def make_command(self, sha: str) -> list[str]:
         """떼어 띄울 명령 — `preflight <단계 이름> --sha <sha>`."""
@@ -102,20 +116,35 @@ class BackgroundStage(Stage):
     def run_body(self, shell: StageContext) -> tuple[int, str]:
         """떼어 낸 프로세스가 하는 일. (종료 코드, 결과 줄의 꼬리)를 돌려준다."""
 
+    def list_failed_lines(self, root: Path) -> list[str]:
+        """앞 실행의 로그에서 다음 실행이 시작에 결과 줄과 함께 찍을 진 줄."""
+        return []
+
     def run_detached(self, shell: StageContext) -> int:
-        """떼어 낸 프로세스의 몸통 — 로그 끝에 결과 줄을 덧붙이고, 통과하면 기록을 이 커밋으로 옮기고, 단계 시간을 쌓는다."""
+        """
+        떼어 낸 프로세스의 몸통 — 로그 끝에 결과 줄을 덧붙이고, 통과하면 기록을 이 커밋으로 옮기고, 단계 시간을 쌓는다.
+        물러난 실행(`stop_request`)은 결과 줄만 INTERRUPTED 로 남긴다. 통과도 실패도 아니라 기록 · 단계 시간에 넣지 않는다.
+        """
         started = time.monotonic()
-        shell.use_time_limit(TimeLimit.start(self.time_limit))   # 실행기 밖에서 돌므로 여기서 잰다
+        limit = TimeLimit.start(self.time_limit)
+        shell.use_time_limit(limit)   # 실행기 밖에서 돌므로 여기서 잰다
         shell.writes_failure_summary = False   # 결과는 아래 끝 줄 · 기록에만 — 본 실행의 실패 요약에 섞지 않는다
+        def watch_stop_request() -> None:
+            if wait_until((shell.root / self.stop_request).exists, limit.seconds, poll_seconds=STOP_POLL_SECONDS):
+                shell.interrupt()
+
+        if self.stop_time_limit is not None:
+            threading.Thread(target=watch_stop_request, daemon=True).start()
         code, detail = self.run_body(shell)
-        result = "passed" if code == 0 else "failed"
+        result = "interrupted" if code != 0 and shell.is_interrupted else "passed" if code == 0 else "failed"
         path = shell.root / self.log
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "a", encoding="utf-8", newline="\n") as stream:
             stream.write(f"{self.result_prefix}{result.upper()} sha={shell.sha} {detail}\n")
         if code == 0:
             shell.run_record_command("verify-history", "pass", self.record, shell.sha)
-        shell.run_record_command("verify-history", "stage", self.record, "--commit", shell.sha, "--result", result, "--seconds", str(int(time.monotonic() - started)))
+        if result != "interrupted":
+            shell.run_record_command("verify-history", "stage", self.record, "--commit", shell.sha, "--result", result, "--seconds", str(int(time.monotonic() - started)))
         return code
 
     def read_last_result(self, root: Path) -> str:
@@ -158,7 +187,7 @@ class PreflightRun:
             for stage in self.stages:
                 if stage.blocks_push:
                     self._run_stage(stage)
-            self._start_background()
+            self._start_background(interruptible=False)
             self._write_ok()
             return self._run_after_push()
         except RunStop as stopped:
@@ -200,7 +229,7 @@ class PreflightRun:
                 map_record[record] = not self.shell.run_record_command("verify-history", "skip", record, self.shell.sha)
                 if not map_record[record]:
                     self._pass(record, "skipped", time.monotonic())
-                elif not in_range:
+                elif not in_range and not isinstance(stage, BackgroundStage):   # 떼어 띄우는 단계는 뒤 단계가 쓸 것을 만들지 않는다 — 띄우지 않을 뿐 면제가 아니다
                     self.shell.skipped_records.append(record)
                     self.shell.write_line(f"{stage.name}: --from 으로 건너뛴다 - 기록이 이 커밋을 덮지 않아 옮기지 않는다(진 기록에 면제로 적는다)")
             if in_range and (record is None or map_record[record]):
@@ -304,6 +333,7 @@ class PreflightRun:
                 self.shell.write_line(f"== {stage.name} {result} - 걸린 {format_duration(time.monotonic() - started)}")
         if list_stage:
             self.shell.announce("done")
+        self._start_background(interruptible=True)   # Linux 체인까지 끝난 뒤 — GPU 를 다투지 않는다. Linux 가 져도 Windows 는 통과했으니 띄운다
         if list_failure:
             self._write_final("\n".join(list_failure))
             return ExitCode.FAILURE
@@ -407,15 +437,19 @@ class PreflightRun:
     def _add_provided(self, job: Job) -> None:
         self._prepared.update(job.provides)
 
-    def _start_background(self) -> None:
+    def _start_background(self, *, interruptible: bool) -> None:
         """
         고른 떼어 띄울 단계 가운데 입력이 마련되고 아직 띄우지 않은 것을 띄운다. 시작 줄은 그 단계의 머리로 찍고 부른 자리의 머리로 되돌린다.
-        통과 기록 · 단계 시간은 떼어 낸 프로세스가 적는다.
+        통과 기록 · 단계 시간은 떼어 낸 프로세스가 적는다. @p interruptible 은 이번에 띄울 갈래다(`BackgroundStage.stop_time_limit` 이 있는 단계인가).
+        물러나는 단계는 이 실행이 시작에서 만든 물러나라는 표지를 지우고 띄운다.
         """
         scope = self.shell.stage_scope
         for stage in self._selected:
-            if isinstance(stage, BackgroundStage) and stage.name not in self._background and self._prepared.issuperset(stage.inputs):
+            if (isinstance(stage, BackgroundStage) and (stage.stop_time_limit is not None) == interruptible and stage.name not in self._background
+                    and self._prepared.issuperset(stage.inputs)):
                 self._enter(stage)
+                if interruptible and not self._dry:
+                    (self.shell.root / stage.stop_request).unlink(missing_ok=True)
                 self.shell.launch_detached(stage.make_command(self.shell.sha))
                 self._background.add(stage.name)
         self.shell.enter_stage(*scope)

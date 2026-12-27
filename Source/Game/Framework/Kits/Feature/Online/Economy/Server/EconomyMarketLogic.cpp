@@ -448,11 +448,11 @@ namespace sw
             const ServiceStoreResult burned = LedgerStore::burnEscrow( connection, makeEscrowHolder( listingID ), journalPrefix.toString(), now );
             if ( burned != ServiceStoreResult::Ok )
                 return burned;
-            ServiceTransaction erase;
-            erase.erase( getListingTable(), key );
+            ServiceTransaction removal;
+            removal.erase( getListingTable(), key );
             if ( read == ServiceStoreResult::Ok ) // 만료를 읽지 못한 등록의 색인 줄은 만료 정리가 지운다
-                erase.erase( getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( listing._expires, key ) );
-            const ServiceStoreResult erased = ServiceCommitRunner::commitRemaining( connection, erase );
+                removal.erase( getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( listing._expires, key ) );
+            const ServiceStoreResult erased = ServiceCommitRunner::commitRemaining( connection, removal );
             if ( erased != ServiceStoreResult::Ok )
                 return erased;
         }

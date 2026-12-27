@@ -51,7 +51,7 @@ namespace sw
         Authored,    ///< 배포 콘텐츠 — 사람이 적는 에셋과 임포트 산출물(`<도메인>/resource/`, 앞 마디 없는 맨 id)
         Source,      ///< 임포트 원본(`<도메인>/raw/`, id 는 `raw/<도메인>/…` — `AssetDomainRole::ImportSource`)
         Development, ///< 배포에 담지 않는 개발 전용 콘텐츠(`<도메인>/dev/`, id 는 `dev/<도메인>/…` — 자동화 시나리오 · 시험 자료). 도메인마다 팩 하나로 굽는다(언리얼 `Developers` 폴더 자리)
-        Count
+        Count,
     };
 
     /**
@@ -69,7 +69,7 @@ namespace sw
         Automation,      ///< 시나리오 기록이 자동화 산출물 폴더를 붙이는 디스크 도메인
         Autosave,        ///< 에디터 자동 저장 사본 폴더를 붙이는 디스크 도메인
         ScenarioFixture, ///< 시나리오 골든 · 테스트 입력(소스 트리 `Test/Integration/Scenario/Fixtures`)을 붙이는 디스크 도메인. 팩에 굽지 않는다
-        Count
+        Count,
     };
 
     /** @brief `AssetPaths::parseDomain` 이 가른 에셋 id 입니다. 글은 모두 받은 id 의 조각이다. */

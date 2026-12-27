@@ -24,6 +24,9 @@ namespace sw
 
         static bool isTextureType( MaterialPropertyKind type );
 
+        /** @brief 실수 벡터 한 줄로 쓰는 종류(`Float` ~ `Float4` · `Range` · `Color`)의 성분 수(1 ~ 4)입니다. 그 밖(정수 · 행렬 · 텍스처 …)은 0 입니다. 종류 목록의 크기 · 성분 칸에서 나온다. */
+        static uint32 getFloatComponentCount( MaterialPropertyKind type );
+
         static bool isNonBufferType( MaterialPropertyKind type );
 
         static MaterialPropertyKind getDefaultShaderTypeFor( MaterialPropertyKind cpuType );

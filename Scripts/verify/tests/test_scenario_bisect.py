@@ -1,5 +1,5 @@
 """
-`scenario_reports.py` 회귀 검사 — 이분 탐색 · 보고 판정 · 골든 여유, 진 단계 다시 돌기(--rerun-failed)가 고르는 백엔드 보고 폴더.
+`scenario_bisect.py` 회귀 검사 — 이분 탐색 · 보고 판정 · 골든 여유, 진 단계 다시 돌기(--rerun-failed)가 고르는 백엔드 보고 폴더.
 
 실행: python -X utf8 Scripts/verify/tests/test_scenario_bisect.py (CTest `Scripts.ScenarioBisect`). 임시 폴더만 쓴다.
 """
@@ -22,8 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.key_tables import ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.app_run import make_stage_report_path  # noqa: E402
-from verify.history_store import PARENT_REPORT_NAME, ingest, open_database  # noqa: E402
-from verify.scenario_reports import (  # noqa: E402
+from verify.verify_record import PARENT_REPORT_NAME, ingest, open_database  # noqa: E402
+from verify.scenario_bisect import (  # noqa: E402
     bisect_stages, choose_split_chain_stages, describe_code_change, describe_result, describe_stage_failures, find_first_bad_step, find_latest_per_backend_folder, list_advance_steps, minimize_stages, read_backend_chain_order, read_chain_failures, retry_failed_stages, select_failed_stages, stage_failed_in_reports, summarize_golden_margins,
 )
 
@@ -99,7 +99,7 @@ class RetryFailedStagesTest(unittest.TestCase):
                 list_run.append(len(stage_paths))
                 return False   # 늘 통과
 
-            with mock.patch('verify.scenario_reports.read_scenario_name', side_effect=lambda path: path):
+            with mock.patch('verify.scenario_bisect.read_scenario_name', side_effect=lambda path: path):
                 self.assertEqual(retry_failed_stages(['x', 'y'], [('vk', 'y')], run, change), want_code)
             self.assertEqual(len(list_run), want_runs, (change, list_run))
 
@@ -111,7 +111,7 @@ class RetryFailedStagesTest(unittest.TestCase):
             list_run.append(len(stage_paths))
             return 'c' in stage_paths[:-1]   # 혼자는 통과, 앞에 c 가 있으면 진다
 
-        with mock.patch('verify.scenario_reports.read_scenario_name', side_effect=lambda path: path):
+        with mock.patch('verify.scenario_bisect.read_scenario_name', side_effect=lambda path: path):
             self.assertEqual(retry_failed_stages(['a', 'b', 'c', 'y'], [('vk', 'y')], run, None), 1)
         self.assertEqual(list_run.count(4), 1, list_run)
 
@@ -120,7 +120,7 @@ class SelectDeterminismStagesTest(unittest.TestCase):
     def test_split_chain_uses_backend_log_order_or_target_alone(self) -> None:
         """나눠 주는 체인은 ctest 목록의 이웃을 앞 단계로 쓰지 않는다. 백엔드 로그에 있으면 그 순서, 없으면 대상 하나만."""
         from verify.changed_tests import DETERMINISM_BACKEND, CtestItem, select_determinism_stages
-        with tempfile.TemporaryDirectory() as temp, mock.patch('verify.scenario_reports.read_scenario_name', side_effect=lambda path: 'g.' + path.split('.')[0]):
+        with tempfile.TemporaryDirectory() as temp, mock.patch('verify.scenario_bisect.read_scenario_name', side_effect=lambda path: 'g.' + path.split('.')[0]):
             build_dir = Path(temp)
             plain = CtestItem('Scenario.c', ('App.exe', '-scenario=a.scenario.xml,new.scenario.xml,b.scenario.xml'), '')
             assert select_determinism_stages(plain, 'new.scenario.xml', 'g.new', build_dir) == (['a.scenario.xml', 'new.scenario.xml', 'b.scenario.xml'], 1, '')

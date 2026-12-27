@@ -41,8 +41,8 @@ namespace sw
         Opened = 0,
         AlreadyOpen,
         NeedKey,
-        UnknownDoor,    ///< 그런 문이 없거나 다이얼 자물쇠다(저택에는 다이얼을 맞추는 자리가 없다)
-        ConditionNotMet ///< 문의 조건식(`requires`)이 거짓이다
+        UnknownDoor,     ///< 그런 문이 없거나 다이얼 자물쇠다(저택에는 다이얼을 맞추는 자리가 없다)
+        ConditionNotMet, ///< 문의 조건식(`requires`)이 거짓이다
     };
 
     /** @brief 가구 뒤지기의 결과입니다. */
@@ -54,7 +54,7 @@ namespace sw
         WrongMode, ///< 그 방법으로는 뒤질 수 없는 가구이다
         WrongRoom, ///< 지금 있는 방의 가구가 아니다
         BooFound,  ///< 부가 튀어나왔다(전리품은 다음에 나온다)
-        UnknownFurniture
+        UnknownFurniture,
     };
 
     /** @brief 부의 상태입니다. */
@@ -63,7 +63,7 @@ namespace sw
     {
         Hiding = 0, ///< 가구 속에 있다(가구가 없는 방이면 방 어딘가에 있고, 그 방에 들어가면 나온다)
         Revealed,   ///< 들켰다. `_escapeTime` 안에 잡아야 한다
-        Caught
+        Caught,
     };
 
     /** @brief 부 하나의 지금 상태입니다. 저택의 상태 칸(`GhostMansion::_listHidingGhost`) 원소로 실린다. */
@@ -105,7 +105,7 @@ namespace sw
         BooEscaped,  ///< `_id` 는 부이고 `_room` 은 달아난 방이다
         BooCaught,
         CoinsCollected, ///< `_count` 는 잡은 유령이 떨어뜨린 동전이다
-        Count
+        Count,
     };
 
     /** @brief 저택 이벤트 하나입니다. */

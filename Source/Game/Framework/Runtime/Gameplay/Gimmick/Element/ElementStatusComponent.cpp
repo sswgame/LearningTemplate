@@ -83,7 +83,7 @@ namespace sw
 
     void ElementStatusComponent::serializeState( StateIO& io )
     {
-        _restore.serializeSlot( io, *this, _grid, [this]()
+        _restore.serializeSlot( io, *this, _grid, [this]
         { return makeGrid(); } );
     }
 

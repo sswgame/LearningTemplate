@@ -88,7 +88,7 @@ namespace sw
          */
         ExposureFalseColor ENUMERATOR( DisplayName = "Exposure False Color" ),
 
-        Count
+        Count,
     };
 
     /**

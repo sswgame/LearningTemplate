@@ -71,7 +71,7 @@ namespace sw
     RenderTargetReadback::TexelDecoder RenderTargetReadback::findTexelDecoder( RHIFormat format )
     {
         using Internal = RenderTargetRegistrySubsystemInternal;
-        // default 를 두지 않는다 — RHIFormat 에 열거자가 늘면 -Werror=switch 로 컴파일이 멈춘다.
+        // 푸는 형식만 적는다. 깊이 배치가 아닌 D24 · Unknown · 블록 압축은 풀지 않는다. 첨부가 되는 색 형식에 디코더가 빠지면 단위 테스트가 진다(`RenderableColorFormatsDecode`).
         switch ( format )
         {
             case RHIFormat::R8G8B8A8_UNORM:
@@ -98,29 +98,9 @@ namespace sw
                 return &Internal::decodeRGB10A2;
             case RHIFormat::R16G16_SNORM:
                 return &Internal::decodeOctahedral;
-            case RHIFormat::D24_UNORM_S8_UINT:
-            case RHIFormat::Unknown:
-            case RHIFormat::BC1_UNORM:
-            case RHIFormat::BC2_UNORM:
-            case RHIFormat::BC3_UNORM:
-            case RHIFormat::BC4_UNORM:
-            case RHIFormat::BC5_UNORM:
-            case RHIFormat::BC7_UNORM:
-            case RHIFormat::BC6H_UF16:
-            case RHIFormat::ASTC_4x4_UNORM:
-            case RHIFormat::ETC2_RGBA8_UNORM:
-            case RHIFormat::EAC_R11_UNORM:
-            case RHIFormat::EAC_RG11_UNORM:
-            case RHIFormat::BC1_UNORM_SRGB:
-            case RHIFormat::BC2_UNORM_SRGB:
-            case RHIFormat::BC3_UNORM_SRGB:
-            case RHIFormat::BC7_UNORM_SRGB:
-            case RHIFormat::ASTC_4x4_UNORM_SRGB:
-            case RHIFormat::ETC2_RGBA8_UNORM_SRGB:
-            case RHIFormat::Count:
+            default:
                 return nullptr;
         }
-        return nullptr;
     }
 
     bool RenderTargetReadback::isDecodableFormat( RHIFormat format, bool bDepth )

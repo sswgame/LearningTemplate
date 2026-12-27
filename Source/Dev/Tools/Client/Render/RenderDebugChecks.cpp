@@ -233,7 +233,7 @@ namespace sw
                 SW_PROFILE_SCOPE( "RT.ReadRenderTarget" );
                 PendingRenderTargetRead& pending = *_pPendingTargetRead;
                 // 실패는 조용히 돌려 UI 가 새 핸들로 다시 요청하게 한다.
-                const auto publishFailure = [&]()
+                const auto publishFailure = [&]
                 {
                     RenderTargetReadback readback = std::move( pending._readback );
                     readback._byte.clear();

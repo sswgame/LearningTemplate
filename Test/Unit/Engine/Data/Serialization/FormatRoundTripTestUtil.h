@@ -28,6 +28,13 @@
 
 namespace sw
 {
+    /** @brief XML 형식 하나의 견본입니다. 필수가 아닌 칸은 모두 기본값과 다른 값으로 적습니다(기본값은 쓰기가 생략해 꼴이 달라진다). */
+    struct FormatSample
+    {
+        const utf8* _pTypeName;
+        const utf8* _pXML;
+    };
+
     /**
      * @struct FormatRoundTripTestUtil
      * @brief 견본에는 필수가 아닌 칸도 모두, 기본값과 다른 값으로 적습니다. 그래야 읽지 않은 칸 · 잃은 값이 견본과의 차이로 드러난다.

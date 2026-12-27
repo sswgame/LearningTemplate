@@ -1,6 +1,19 @@
 """
 Scripts/verify/merge_branch.py
 
+커밋이 끝냈다고 적은 할 일 줄이 `docs/NEXT.md` 에 그대로 남아 있는지 본다.
+
+작업자는 NEXT 를 고치지 않고 통합이 지운다. 병합이 많으면 지우는 일만 빠져 끝난 줄이 며칠치 쌓였고, 다음 작업자가 이미 끝난 줄을 다시 맡았다.
+끝낸 커밋이 꼬리말을 적는다(줄마다 하나, commit-msg 훅은 꼬리말을 보지 않는다):
+
+  NEXT: <줄 앞말> 끝
+
+앞말은 목록 머리 · `[코드]` · 굵은 글씨를 뺀 줄의 처음 낱말들이다(`NEXT: 렌더러 규격 끝`). 기준(`origin/main`)의 줄과 HEAD 의 줄이 글자까지 같을 때만 남은 것이다 —
+통합이 지웠거나 남은 몫으로 고쳐 쓴 줄은 지나가고, 꼬리말을 적은 커밋 뒤에 생긴 줄도 지나간다. 앞말이 기준 문서의 두 줄 이상에 맞거나 어디에도 맞지 않으면 알리기만 한다(이미 적힌 커밋은 고칠 수 없다).
+묶음 검증이 시작할 때 본다 — 끝에서 보면 줄을 지운 커밋이 검증한 sha 가 아니게 된다.
+
+  py -3 -m Scripts check-next-done [--base origin/main]     # 남은 줄이 있으면 1
+
 통합 담당이 작업자 갈래를 하나씩 합친다: 병합 → Release 증분 빌드 → App 기동 확인(`preflight startup-check` 와 같은 함수, 지면 테스트를 돌지 않는다) → 그 갈래가 바꾼 테스트 묶음, 바뀐 소스를 (헤더를 거쳐서라도) 포함하는 테스트 묶음,
 에디터 자체 테스트를 돈다. 묶음 끝 전체 검증은 preflight 몫이고, 여기는 갈래마다 "합친 뒤 빌드 · 바뀐 것에 닿는 테스트가 산다" 까지만 본다.
 통과한 갈래의 워크트리와 브랜치를 지운다(Integration.md 병합 절).
@@ -13,25 +26,132 @@ Scripts/verify/merge_branch.py
 from __future__ import annotations
 
 import argparse
-import re
-from collections.abc import Sequence
 from pathlib import Path
+import re
+from typing import Callable, Iterable, Sequence
 
-from common.app_run import flag, option
-from common.script_command import Command, ScriptContext
-from common.include_graph import IncludeIndex, make_include_index
+from common.script_command import Command, CommandError, ScriptContext
 from common.run_process import ExitCode, ProcessResult, run_process
-from common.git import list_changed_files, run_git, run_git_or_raise
+from common.git import run_git, run_git_or_raise, list_changed_files
+from common.project_constants import NEXT_DOCUMENT, PUSHED_BASE
+from common.app_run import flag, option
+from common.include_graph import IncludeIndex, make_include_index
 from common.key_tables import read_script_time_limit
-from verify.affected_unit_tests import DEPENDENT_TEST_LIMIT, DependentSelection, find_dependent_tests, find_include_index_cache, select_nearest
+from verify.affected_tests import DEPENDENT_TEST_LIMIT, DependentSelection, find_dependent_tests, find_include_index_cache, select_nearest
 
+
+# ------------------------------------------------------------------------------
+# check-next-done — 끝났다고 적힌 NEXT 줄
+# ------------------------------------------------------------------------------
+DONE_LINE = re.compile(r"^NEXT:\s*(\S.*?)\s*끝\.?\s*$", re.M)
+LIST_HEAD = re.compile(r"^\s*(?:[-*]|\d+\.)\s+")
+
+
+def _normalize(text: str) -> str:
+    """견줄 글 — 목록 머리 · `[코드]` 표 · 굵은 글씨 · 코드 표시를 뺀다."""
+    return LIST_HEAD.sub("", text).replace("`[코드]`", "").replace("[코드]", "").replace("**", "").replace("`", "").strip()
+
+
+def _list_items(next_text: str) -> list[str]:
+    """할 일 줄(목록 줄)만."""
+    return [line.rstrip() for line in next_text.splitlines() if LIST_HEAD.match(line)]
+
+
+def _is_line_head(line: str, words: str) -> bool:
+    """정규화한 줄이 정규화한 앞말 @p words 로 시작하고 그 뒤가 낱말 경계인가(`물리` 가 `물리학:` 줄에 맞지 않게). 한글도 낱말 글자다."""
+    text, head = _normalize(line), _normalize(words)
+    if not text.startswith(head):
+        return False
+    rest = text[len(head):]
+    return rest == "" or not (rest[0].isalnum() or rest[0] == "_")
+
+
+def find_remaining(messages: Iterable[str], base_text: str, head_text: str) -> tuple[list[str], list[str]]:
+    """(남은 줄, 알림). `base_text` · `head_text` 는 기준과 HEAD 의 NEXT 글이다."""
+    list_base = _list_items(base_text)
+    set_head = set(_list_items(head_text))
+    list_remaining: list[str] = []
+    list_warning: list[str] = []
+    for words in dict.fromkeys(match for message in messages for match in DONE_LINE.findall(message)):
+        list_match = [line for line in list_base if _is_line_head(line, words)]
+        if not list_match:
+            # 기준 뒤에 더한 줄을 같은 묶음에서 끝낸 경우 — 기준 문서에는 없고 HEAD 에만 있다(2026-11-28 0.2 여섯 줄이 이렇게 남았다).
+            list_match = [line for line in set_head if _is_line_head(line, words)]
+        if len(list_match) != 1:
+            list_warning.append(f"'NEXT: {words} 끝' 이 기준 문서의 줄 {len(list_match)} 개에 맞는다 — 손으로 본다")
+        elif list_match[0] in set_head:
+            list_remaining.append(list_match[0])
+    return list_remaining, list_warning
+
+
+def keep_written_lines(list_remaining: list[str], commits: list[tuple[str, str]], read_next: Callable[[str], str]) -> list[str]:
+    """꼬리말을 적은 커밋의 NEXT 에 이미 있던 줄만 남긴다. `commits` 는 (sha, 메시지), `read_next` 는 sha → 그 커밋의 NEXT 글이다.
+
+    커밋 뒤에 적은 줄은 그 커밋이 끝낸 줄이 아니다. 첫 낱말만 같은 새 줄이 옛 꼬리말에 걸렸다(2026-12-27 `NEXT: 서버 끝`).
+    """
+    return [line for line in list_remaining
+            if any(line in _list_items(read_next(sha)) for sha, message in commits
+                   if any(_is_line_head(line, words) for words in DONE_LINE.findall(message)))]
+
+
+def remove_lines(head_text: str, list_remove: list[str]) -> str:
+    """HEAD 의 NEXT 글에서 `list_remove` 줄(글자까지 같은 것)을 한 번씩 뺀다."""
+    list_left = list(list_remove)
+    list_kept: list[str] = []
+    for line in head_text.splitlines(keepends=True):
+        if line.rstrip() in list_left:
+            list_left.remove(line.rstrip())
+            continue
+        list_kept.append(line)
+    return "".join(list_kept)
+
+
+def _read_next_text(root: Path, revision: str) -> str:
+    """@p revision 의 NEXT 글. 읽지 못하면(모르는 기준 · 문서가 없는 커밋) 멈춘다 — 빈 글로 보면 남은 줄이 없다고 통과했다."""
+    result = run_git(["show", f"{revision}:{NEXT_DOCUMENT}"], cwd=root)
+    if not result.succeeded:
+        raise CommandError(f"git show {revision}:{NEXT_DOCUMENT} 실패: {(result.stderr or result.stdout).strip()}")
+    return result.stdout
+
+
+class NextDoneCommand(Command):
+    name = "check-next-done"
+
+    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
+        parser.add_argument("--base", default=PUSHED_BASE, help="기준 커밋(검증해 push 한 것)")
+        parser.add_argument("--fix", action="store_true", help="남은 줄을 작업 폴더의 docs/NEXT.md 에서 지운다(커밋은 직접). 검증 앞에서는 쓰지 않는다")
+
+    def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
+        root = context.root
+        fields = run_git_or_raise(["log", "--format=%H%x00%B%x00", f"{args.base}..HEAD"], cwd=root).split("\x00")
+        commits = [(sha.strip(), message) for sha, message in zip(fields[0::2], fields[1::2])]
+        base_text, head_text = _read_next_text(root, args.base), _read_next_text(root, "HEAD")
+        list_remaining, list_warning = find_remaining([message for _, message in commits], base_text, head_text)
+        list_remaining = keep_written_lines(list_remaining, commits, lambda sha: _read_next_text(root, sha))
+        for warning in list_warning:
+            print(f"[check-next-done] 알림: {warning}")
+        if args.fix and list_remaining:
+            path = root / NEXT_DOCUMENT
+            path.write_text(remove_lines(head_text, list_remaining), encoding="utf-8", newline="")
+            for line in list_remaining:
+                print(f"[check-next-done] 지움: {line}")
+            print(f"[check-next-done] {NEXT_DOCUMENT} 에서 {len(list_remaining)} 줄을 지웠다 — 커밋한다")
+            return ExitCode.PASSED
+        for line in list_remaining:
+            print(f"[check-next-done] 끝났다고 적힌 줄이 {NEXT_DOCUMENT} 에 그대로다 — 지우거나 남은 몫으로 고친다: {line}")
+        return ExitCode.FAILURE if list_remaining else ExitCode.PASSED
+
+
+# ------------------------------------------------------------------------------
+# merge-branch — 갈래를 하나씩 합치고 닿는 테스트를 돈다
+# ------------------------------------------------------------------------------
 SUITE = re.compile(r"SW_TEST_CASE(?:_F)?\(\s*(\w+)\s*,")
 BUILD_INPUT_PREFIXES = ("Source/", "Test/", "cmake/", "CMakeLists")
 EDITOR_PREFIXES = ("Test/Unit/Editor/", "Source/Editor/")   # 에디터 케이스는 `--test` 에 없어 `--test-editor` 가 통째로 돈다
 
 
 def select_suite_list(list_changed: Sequence[str], tree_root: Path, index: IncludeIndex, limit: int = DEPENDENT_TEST_LIMIT) -> tuple[DependentSelection, bool]:
-    """돌 테스트 묶음(묶음의 자리는 그 묶음을 정의한 TU 가운데 가장 가까운 것의 `Reach.rank`)과, 에디터 자체 테스트를 돌지. 에디터 케이스(`Test/Unit/Editor/`)는 묶음으로 세지 않고 에디터 실행 하나로 돈다."""
+    """돌 테스트 묶음(묶음의 자리는 그 묶음을 정의한 TU 가운데 가장 가까운 것의 `UnitReach.rank`)과, 에디터 자체 테스트를 돌지. 에디터 케이스(`Test/Unit/Editor/`)는 묶음으로 세지 않고 에디터 실행 하나로 돈다."""
     def read_suite_list(name: str) -> list[str]:
         path = tree_root / name
         if name.startswith(EDITOR_PREFIXES) or not path.is_file():
@@ -94,6 +214,11 @@ class MergeBranchCommand(Command):
         app = root / "build/Ninja-Release/Bin/App.exe"
         log_path = root / "build/Ninja-Release/Testing/Logs/merge-branch.log"
         log_path.parent.mkdir(parents=True, exist_ok=True)
+        from verify.preflight import stop_interruptible_stages   # 묶음 검증의 단계 표를 읽는다 — 이 명령을 고르기만 하는 실행(`--help`)이 import 하지 않게
+        list_stuck = stop_interruptible_stages(root)   # 주기 검증이 Bin 의 실행 파일을 쥐고 있으면 아래 빌드의 링크가 막힌다
+        if list_stuck:
+            print(f"떼어 띄운 {' · '.join(list_stuck)} 이 물러나지 않는다 — 그 프로세스를 확인한 뒤 돌린다(build/Verify/*.lock)")
+            return ExitCode.FAILURE
         for ref in args.refs:
             if ref == "@last" or ref.startswith("@since:"):
                 before = run_git_or_raise(["rev-parse", "HEAD^1" if ref == "@last" else ref[len("@since:"):]], cwd=root).strip()

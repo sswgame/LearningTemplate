@@ -2,6 +2,7 @@
 #include "pch.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -14,6 +15,7 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Renderer/Pipeline/RenderPipelineTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestRenderPassKindInfo )
 
@@ -412,6 +414,85 @@ SW_TEST_CASE( RenderPassKindInfoTest, PassAndViewModeDefinesAreReadByTheirShader
         Internal::expectDefineUsed( "engine/shaders/binding/binding_output.hlsli", info._pShaderDefine, getEnumName( renderViewMode ) );
     }
     SW_EXPECT_TRUE( viewModeDefineCount > 10u );
+}
+
+/**
+ * @brief [RenderPassKindInfoTest] 파이프라인 패스가 적은 define(`_listPermutation`)은 모두 어느 셰이더 원본에 낱말로 있는 이름이다
+ * @details 아무 셰이더도 읽지 않는 define 은 그림을 바꾸지 않으면서 그 패스가 그리는 머티리얼 변형(요청 · 바이너리 · PSO)을 한 벌 더 만든다. 포워드 계열의 불투명 · 반투명 패스가
+ *          그런 표지 define 을 하나씩 적어 배포 열거 97,465 개 가운데 42,432 개가 같은 글의 다른 해시였다. 유니티가 셰이더에 선언(`#pragma multi_compile`)이 없는 키워드로는 변형을 만들지 않는 자리다.
+ *          값 define(가중 누적의 무게 상한)은 `#if` 가 아닌 식에서 읽으므로 위 케이스와 달리 글 전체에서 찾고, 머티리얼 셰이더가 읽는 이름도 있어 패스 셰이더만 보지 않는다.
+ *          변이: 파이프라인 패스의 `_listPermutation` 에 `<item>SW_FORWARD=1</item>` 을 더하면 진다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, PipelinePassDefinesAreReadBySomeShader )
+{
+    using Internal                  = RenderPassKindInfoTestInternal;
+    const AbsolutePath& contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+    vector<string>      listShaderText;
+    for ( const utf8* pExtension : { ".hlsl", ".hlsli" } )
+    {
+        vector<AbsolutePath> listShaderFile;
+        SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, pExtension, listShaderFile ) );
+        for ( const AbsolutePath& shaderFile : listShaderFile )
+        {
+            string text;
+            SW_REQUIRE_TRUE_MSG( FileUtil::readTextFile( shaderFile, text ).has_value(), shaderFile.str().c_str() );
+            listShaderText.push_back( std::move( text ) );
+        }
+    }
+    SW_REQUIRE_TRUE( listShaderText.size() > 50u ); // 원본을 못 모은 채 모든 define 이 "읽지 않는다" 로 지지 않게
+
+    unordered_set<string> uniqueCheckedName; // 물려받은 패스가 파이프라인마다 같은 이름을 되풀이한다 — 이름마다 한 번만 찾는다
+    for ( const string& id : test::RenderPipelineTestUtil::collectPipelineIDs( true ) )
+    {
+        RenderPipelineAsset asset;
+        SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( id ) }, SerializeFormat::XML ), id.c_str() );
+        for ( const vector<RenderGraphPassDesc>* pListPass : { &asset.getDesc()._listPass, &asset.getDesc()._listFramePass } )
+        {
+            for ( const RenderGraphPassDesc& pass : *pListPass )
+            {
+                for ( const string& define : pass._listPermutation )
+                {
+                    const string_view name = Internal::getDefineName( define );
+                    if ( uniqueCheckedName.insert( string( name ) ).second == false )
+                        continue;
+                    bool bRead = false;
+                    for ( const string& text : listShaderText )
+                    {
+                        bRead = bRead || Internal::containsToken( text, name );
+                    }
+                    fixed_string<constant::buffer::kMax512> message;
+                    formatTruncated( message, "%# pass '%#': no shader source reads the define '%#' - it only duplicates the variants this pass draws", id, pass._name.c_str(), name );
+                    SW_EXPECT_TRUE_MSG( bRead, message );
+                }
+            }
+        }
+    }
+    SW_EXPECT_TRUE( uniqueCheckedName.size() > 10u ); // 파이프라인을 못 읽어 하나도 안 본 채 지나가지 않게
+}
+
+/**
+ * @brief [RenderPassKindInfoTest] 반투명 목록을 그리는 패스는 반투명 머티리얼(`MATERIAL_BLEND_TRANSLUCENT`)만, 나머지 메시 패스는 그 밖의 머티리얼만 만난다
+ * @details 쿠커가 이 판정 없이 모든 메시 패스에 모든 머티리얼을 곱해 런타임이 만들지 않는 변형(유리의 G버퍼 · 그림자, 불투명 머티리얼의 가중 누적)을 구웠다.
+ *          런타임은 배치 목록이 달라 그 곱을 만나지 않는다(`MaterialPSOVariantManager::ensureMaterialPSOs`). 변이: `shouldDrawBatchListOf` 가 늘 참이면 거짓 단언이 모두 진다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, MeshPassDrawsOnlyItsBatchList )
+{
+    const vector<string> listTranslucent{ string( kMaterialTranslucentDefine ) };
+    const vector<string> listCutoff{ string( kMaterialAlphaCutoffDefine ) };
+    for ( const hashed_string transparentKind : std::initializer_list<hashed_string>{ "Transparent", "WeightedTransparent", "Distortion" } )
+    {
+        const RenderPassKindInfo& info = RenderPassKindInfo::find( transparentKind );
+        SW_EXPECT_TRUE( info.shouldDrawBatchListOf( &listTranslucent ) );
+        SW_EXPECT_FALSE( info.shouldDrawBatchListOf( &listCutoff ) );
+        SW_EXPECT_FALSE( info.shouldDrawBatchListOf( nullptr ) ); // 머티리얼 없는 배치는 불투명 목록이다
+    }
+    for ( const hashed_string opaqueKind : std::initializer_list<hashed_string>{ "Shadow", "DepthPrepass", "ForwardOpaque", "GBuffer", "MeshOutline" } )
+    {
+        const RenderPassKindInfo& info = RenderPassKindInfo::find( opaqueKind );
+        SW_EXPECT_FALSE( info.shouldDrawBatchListOf( &listTranslucent ) );
+        SW_EXPECT_TRUE( info.shouldDrawBatchListOf( &listCutoff ) );
+        SW_EXPECT_TRUE( info.shouldDrawBatchListOf( nullptr ) );
+    }
 }
 
 SW_TEST_FILE_END()

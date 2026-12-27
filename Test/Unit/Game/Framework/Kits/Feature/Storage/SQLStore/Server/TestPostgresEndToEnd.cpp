@@ -580,7 +580,7 @@ namespace
         static int64 parseInt( const string& text )
         {
             int64 value = 0;
-            (void)StringUtil::parseInt64( text, value );
+            (void)StringUtil::parseInt64( text, value ); // 수가 아니면 0 이다(가짜 서버가 받는 값은 테스트가 넣은 것뿐이다)
             return value;
         }
 
@@ -825,7 +825,7 @@ SW_TEST_CASE( PostgresEndToEndTest, ConfigSelectsPostgresAndReachesTheEndpoint )
         readResult = connection.readRecord( table, "a/1", record );
         ServiceRecord missing;
         missResult = connection.readRecord( table, "a/none", missing );
-        (void)ServiceRecordReader::readPage( connection, table, "a/", "", 10, SortOrder::Ascending, listRecord )._result;
+        (void)ServiceRecordReader::readPage( connection, table, "a/", "", 10, SortOrder::Ascending, listRecord )._result; // 결과는 아래 listRecord 의 수로 본다
         ServiceTransaction erase;
         erase.erase( table, "a/1", firstVersion );
         eraseResult = ServiceCommitRunner::commitOnce( connection, erase );

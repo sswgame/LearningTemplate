@@ -16,8 +16,8 @@ namespace sw
     /** @enum ShaderRequestUse @brief 모은 셰이더 요청을 쓰는 곳입니다. */
     enum class ShaderRequestUse : uint8
     {
-        Shipping,    ///< 배포본 — 모든 머티리얼에 보기 모드를 곱한다. 배포가 켜지 않는 메시지 변형과 편집기 셰이더는 없다
-        Development, ///< 개발 실행(시나리오 · 테스트 · 게임) — 보기 모드는 엔진 기본 머티리얼에만 곱하고, 기본 셰이더의 메시지 변형과 코드만 아는 셰이더를 더한다
+        Shipping,    ///< 배포본 — 보기 모드를 곱하지 않는다(쿠킹본 실행은 셰이더를 바꾸는 보기 모드를 받지 않는다, `FrameRenderer::supportsViewMode`). 메시지 변형과 편집기 셰이더도 없다
+        Development, ///< 개발 실행(시나리오 · 테스트 · 게임) — 배포 요청에 더해 보기 모드를 엔진 기본 머티리얼에만 곱하고, 기본 셰이더의 메시지 변형과 코드만 아는 셰이더를 더한다
     };
 
     /**

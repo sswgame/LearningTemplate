@@ -93,6 +93,27 @@ SW_TEST_CASE( TextMeasureCacheTest, FullCacheEvictsOnlyTheOldestEntry )
 }
 
 /**
+ * @brief [TextMeasureCacheTest] 넣은 칸(글 사본)은 그 글을 처음 잰 쪽의 태그가 아니라 캐시의 `kMemoryTag` 로 잡힌다
+ * @details 변이: `insert` 가 태그 구간을 열지 않으면 글 사본이 부른 쪽(Game) 줄에 잡혀 두 단언이 모두 진다.
+ */
+SW_TEST_CASE( TextMeasureCacheTest, EntriesUseTheCacheTagNotTheCallerTag )
+{
+    sw::TextMeasureCache     cache( 4, "TestTextMeasureCache.Tag" );
+    const sw::string         text( 256, 'x' ); // 작은 문자열 최적화를 넘겨 글 사본이 힙에 놓이게 한다
+    const sw::TextMeasureKey key{ text, 0 };
+
+    const sw::ScopedMemoryTag callerScope{ sw::MemoryTag::Game };
+    const int64               cacheBytes = sw::Memory::getThreadLiveBytes( sw::TextMeasureCache::kMemoryTag );
+    const int64               gameBytes  = sw::Memory::getThreadLiveBytes( sw::MemoryTag::Game );
+    cache.insert( key, sw::float2{ 1.0f, 2.0f } );
+    if constexpr ( sw::kMemoryTagScopesEnabled )
+    {
+        SW_EXPECT_TRUE( sw::Memory::getThreadLiveBytes( sw::TextMeasureCache::kMemoryTag ) - cacheBytes >= static_cast<int64>( text.size() ) );
+        SW_EXPECT_EQUAL( gameBytes, sw::Memory::getThreadLiveBytes( sw::MemoryTag::Game ) );
+    }
+}
+
+/**
  * @brief [TextMeasureCacheTest] 찾은 항목은 가장 최근에 쓴 것이 되어 다음 버리기에서 남고, 그다음으로 오래된 항목이 빠진다
  */
 SW_TEST_CASE( TextMeasureCacheTest, FindKeepsAnEntryFromEviction )

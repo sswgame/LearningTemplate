@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 
@@ -49,6 +50,15 @@ namespace sw
         const ReadbackMeta* const pMeta  = _readback.takeLatest( bytes, serial );
         if ( pMeta != nullptr )
             applyReadback( bytes, *pMeta );
+        // 마지막으로 되읽은 주 시점의 수를 프레임마다 낸다 — 도착한 프레임에만 더하면 되읽기가 건너뛴 프레임만큼 프레임 평균이 준다.
+        // 프리패스 · 포워드가 이 수를 한 번씩 그린다. 그림자 시점은 들지 않는다(`copyViewCullStats`).
+        if ( _bHasResult != SW_FALSE && FrameProfilerSubsystem::isEngineEnabled() )
+        {
+            const RenderCullStats stats = getCullStats();
+            SW_PROFILE_COUNT( "RT.Cull.candidateInstances", stats._candidateInstances );
+            SW_PROFILE_COUNT( "RT.Cull.visibleInstances", stats._visibleInstances );
+            SW_PROFILE_COUNT( "RT.Cull.visibleTriangles", stats._visibleTriangles );
+        }
     }
 
     void PassVisibilityReadback::applyReadback( const vector<uint8>& bytes, const ReadbackMeta& meta )
@@ -57,9 +67,13 @@ namespace sw
         if ( bytes.size() < static_cast<size_t>( meta._batchCount ) * Internal::kArgsSize )
             return; // 고리를 다시 만든 사이의 늦은 값이다
         uint32 visibleInstances = 0;
+        uint64 visibleTriangles = 0;
         for ( uint32 batchIndex = 0; batchIndex < meta._batchCount; ++batchIndex )
         {
-            visibleInstances += Internal::readArguments( bytes, batchIndex )._instanceCount;
+            // 인덱스 수는 CPU 가 채운 배치의 값이 그대로 남는다(컬링은 인스턴스 수만 쓴다 — `GPUScene` 의 인자 채우기).
+            const RHIDrawIndexedIndirectCommand command = Internal::readArguments( bytes, batchIndex );
+            visibleInstances += command._instanceCount;
+            visibleTriangles += static_cast<uint64>( command._indexCountPerInstance / 3u ) * command._instanceCount;
         }
         uint8 drawnMask = 0;
         for ( const GPUScene::ScreenEffectBatch& batch : meta._listBatch )
@@ -79,6 +93,7 @@ namespace sw
             _hiddenDrawnFrames.add();
         _bHasResult = SW_TRUE;
         RenderCullStats stats{};
+        stats._visibleTriangles   = visibleTriangles;
         stats._visibleInstances   = visibleInstances;
         stats._candidateInstances = meta._candidateInstances;
         stats._batchCount         = meta._batchCount;

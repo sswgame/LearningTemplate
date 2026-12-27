@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Data/Curve/FloatCurve.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 
@@ -13,7 +15,7 @@ namespace
 {
     struct TestFloatCurveInternal
     {
-        static constexpr float32 kTolerance = 1e-4f;
+        static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
         /** @brief 키 둘((0, 0) · (2, 4))에 보간 하나를 단 커브입니다. */
         static FloatCurve makeTwoKeys( CurveInterpolation interpolation )

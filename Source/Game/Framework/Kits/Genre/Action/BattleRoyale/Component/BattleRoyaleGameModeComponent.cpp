@@ -39,7 +39,7 @@ namespace sw
             static constexpr uint32 kMinPersonBytes = 30; ///< 사람 하나(무기 상태 · 남은 시간을 뺀 최소): 시각(4) + 깃발(1) + 자리(12) + 땅 높이(4) + 단계(1) + 총(4) + 길 점 수(4)
 
             static constexpr float32 kAttackRangeRatio = 0.8f; ///< 컴퓨터는 사거리의 이 비율까지 다가간다(사거리 끝에서 멈칫거리지 않게)
-            static constexpr float32 kMinDirection     = 1.0e-3f;
+            static constexpr float32 kMinDirection     = MathUtil::kCoarseEpsilon;
             static constexpr float32 kRouteReach       = 0.3f; ///< 길의 점에 닿았다고 보는 거리(m)
 
             static constexpr uint32  kFieldSalt        = 4;     ///< 디렉터 씨앗의 갈래 소금(비행 1 · 사람 2 · 전리품 3 다음)
@@ -555,7 +555,7 @@ namespace sw
                 continue;
             const optional<int32> weaponIndex = findWeaponIndex( item._itemID );
             const bool            bBetter     = weaponIndex.has_value() && *weaponIndex > entry._weaponIndex;
-            const bool            bAmmo       = bNeedsAmmo && item._itemID == weapon._ammoID.key() && player._inventory.hasRoomFor( item._itemID, item._count );
+            const bool            bAmmo       = bNeedsAmmo && item._itemID == weapon._ammoID.key() && player._inventory.hasRoomFor( item._itemID, item._count, item._quality );
             if ( bBetter == false && bAmmo == false )
                 continue;
             bestSquared = distanceSquared;
@@ -586,18 +586,18 @@ namespace sw
         }
         if ( isAmmoItem( item._itemID ) )
         {
-            const bool bRoom = player._inventory.hasRoomFor( item._itemID, item._count );
+            const bool bRoom = player._inventory.hasRoomFor( item._itemID, item._count, item._quality );
             if ( bRoom )
-                (void)player._inventory.addItem( item._itemID, item._count ); // 자리를 봤다
+                (void)player._inventory.addItem( item._itemID, item._count, item._quality ); // 자리를 봤다
             return bRoom;
         }
         if ( _pWeaponCatalog->findAttachment( item._itemID ) != nullptr )
             return attachItem( entry, item._itemID );
         if ( _pCatalog->findThrowable( item._itemID ) != nullptr || _pCatalog->findConsumable( item._itemID ) != nullptr )
         {
-            const bool bRoom = player._inventory.hasRoomFor( item._itemID, item._count );
+            const bool bRoom = player._inventory.hasRoomFor( item._itemID, item._count, item._quality );
             if ( bRoom )
-                (void)player._inventory.addItem( item._itemID, item._count );
+                (void)player._inventory.addItem( item._itemID, item._count, item._quality );
             return bRoom;
         }
         // 같은 슬롯을 이미 채웠으면 남겨 둔다 — 뒤에 오는 사람이 줍는다.
@@ -864,7 +864,7 @@ namespace sw
             return;
         if ( io.isReading() && io.validate( makeFlightPath() ) == false )
             return;
-        if ( io.optionalValue( _match, [this]()
+        if ( io.optionalValue( _match, [this]
         { return makeMatch(); } ) == false )
             return;
         io.list( _listPerson, BattleRoyaleGameModeComponentInternal::kMinPersonBytes, [&]( Person& person )
@@ -1370,7 +1370,7 @@ namespace sw
         BattleRoyalePlayer& player = *requireMatch().findPlayerMutable( person );
         Person&             entry  = _listPerson[static_cast<size_t>( person )];
         const float2        spot   = player._position;
-        const auto          drop   = [this, spot, person]( const hashed_string& itemID, int32 count, float32 durability )
+        const auto          drop   = [this, spot, person]( const hashed_string& itemID, int32 count, float32 durability, int32 quality = 0 )
         {
             if ( itemID.empty() || count <= 0 )
                 return;
@@ -1378,6 +1378,7 @@ namespace sw
             item._position   = spot;
             item._itemID     = itemID;
             item._count      = count;
+            item._quality    = quality;
             item._durability = durability;
             item._crate      = person;
             _listGroundItem.push_back( item );
@@ -1393,7 +1394,7 @@ namespace sw
         {
             const InventorySlot& stack = player._inventory.getSlot( slot );
             if ( stack.isEmpty() == false )
-                drop( stack._itemID, stack._count, -1.0f );
+                drop( stack._itemID, stack._count, -1.0f, stack._quality ); // 품질이 다른 묶음은 따로 놓여 주운 사람의 가방에서도 다른 칸이다
         }
         player._inventory.clear();
         for ( const BattleRoyaleArmorSlot* pSlot : { &player._loadout.getHelmet(), &player._loadout.getVest() } )

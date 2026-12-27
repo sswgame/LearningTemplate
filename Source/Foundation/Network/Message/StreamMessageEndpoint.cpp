@@ -27,7 +27,7 @@ namespace sw
         {
             Opened = 0,
             Frame,
-            Closed
+            Closed,
         };
 
         struct StreamMessageEndpointInternal
@@ -198,7 +198,7 @@ namespace sw
         _pTransport->close( connection._handle, StreamCloseMode::Abort );
     }
 
-    bool StreamMessageEndpoint::pauseReceiveIfOverBudgetLocked( Connection& connection )
+    bool StreamMessageEndpoint::pauseReceiveIfOverBudgetLocked( Connection& connection ) SW_REQUIRES_LOCK( connection._mutex )
     {
         if ( connection._bReceivePaused == SW_TRUE )
             return true;
@@ -246,7 +246,7 @@ namespace sw
         (void)flushCiphertextLocked( *connection );
     }
 
-    void StreamMessageEndpoint::announceOpenLocked( Connection& connection )
+    void StreamMessageEndpoint::announceOpenLocked( Connection& connection ) SW_REQUIRES_LOCK( connection._mutex )
     {
         connection._bOpenAnnounced.store( true, std::memory_order_release );
         (void)pushEvent( &connection, Event{ connection._remote, connection._handle, 0, 0, StreamCloseReason::None, StreamFrameKind::Message, EndpointEventKind::Opened, connection._origin },
@@ -271,7 +271,7 @@ namespace sw
         acceptIncomingLocked( *connection, pData, size );
     }
 
-    void StreamMessageEndpoint::acceptIncomingLocked( Connection& connection, const uint8* pData, int32 size )
+    void StreamMessageEndpoint::acceptIncomingLocked( Connection& connection, const uint8* pData, int32 size ) SW_REQUIRES_LOCK( connection._mutex )
     {
         if ( connection._tlsSession == nullptr )
         {
@@ -307,7 +307,7 @@ namespace sw
         (void)decodeFramesLocked( connection );                  // 멈췄으면 `poll` 이 잇는다
     }
 
-    bool StreamMessageEndpoint::decodeFramesLocked( Connection& connection )
+    bool StreamMessageEndpoint::decodeFramesLocked( Connection& connection ) SW_REQUIRES_LOCK( connection._mutex )
     {
         StreamFrameView frame;
         for ( ;; )
@@ -333,7 +333,7 @@ namespace sw
         }
     }
 
-    bool StreamMessageEndpoint::acceptFrameLocked( Connection& connection, const StreamFrameView& frame )
+    bool StreamMessageEndpoint::acceptFrameLocked( Connection& connection, const StreamFrameView& frame ) SW_REQUIRES_LOCK( connection._mutex )
     {
         switch ( frame._kind )
         {
@@ -374,7 +374,7 @@ namespace sw
         return true;
     }
 
-    bool StreamMessageEndpoint::queueFrameLocked( Connection& connection, const StreamFrameView& frame )
+    bool StreamMessageEndpoint::queueFrameLocked( Connection& connection, const StreamFrameView& frame ) SW_REQUIRES_LOCK( connection._mutex )
     {
         const bool bCompressed = ( frame._flags & StreamFrameView::kCompressedFlag ) != 0;
         int32      bodySize    = frame._bodySize;
@@ -442,7 +442,7 @@ namespace sw
 
     // ---- 아무 스레드 ----
 
-    StreamSendResult StreamMessageEndpoint::writeOutgoingLocked( Connection& connection, const SecretBuffer& frameBytes )
+    StreamSendResult StreamMessageEndpoint::writeOutgoingLocked( Connection& connection, const SecretBuffer& frameBytes ) SW_REQUIRES_LOCK( connection._mutex )
     {
         if ( connection._tlsSession != nullptr )
         {
@@ -456,7 +456,7 @@ namespace sw
         return result;
     }
 
-    StreamSendResult StreamMessageEndpoint::flushCiphertextLocked( Connection& connection )
+    StreamSendResult StreamMessageEndpoint::flushCiphertextLocked( Connection& connection ) SW_REQUIRES_LOCK( connection._mutex )
     {
         connection._cipherScratch.clear();
         connection._tlsSession->takeCiphertext( connection._cipherScratch );

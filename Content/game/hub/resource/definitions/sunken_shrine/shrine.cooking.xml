@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  가라앉은 사원의 요리 규칙(AdventureCooking — 게임 기능 ActionAdventure 가 미니게임 sunkenshrine 범위에 건다). 앞뜰 야영지에서 요리 입력(Velmora.Cook)을 누르면 가방의 재료로 냄비를 채우고 바로 먹는다.
+  Sturdy 효과는 받는 피해를 단계만큼 줄인다(씬의 AdventureGameModeComponent._guardEffect). 개흙게가 떨어뜨린 단단이풀 둘이면 2 단계다 — 우상의 내리찍기(4)가 2 로 준다.
+-->
+<AdventureCooking maxIngredients="5" heartScale="2" durationPerIngredient="30">
+	<Effect id="Sturdy" tier2="4" tier3="7" maxDuration="600"/>
+</AdventureCooking>

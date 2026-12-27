@@ -70,7 +70,7 @@ namespace sw
         const GameObject* pLane    = &lane;
         const SplinePath* pPath    = TrafficLaneComponent::findPath( pLane );
         float32           distance = pPath != nullptr ? pPath->findClosest( point )._distance + aheadDistance : 0.0f;
-        for ( int32 hop = 0; hop < TrafficLaneSpotInternal::kMaxLaneHop && pPath != nullptr; ++hop )
+        for ( int32 hop = 0; hop < TrafficLaneSpotInternal::kMaxLaneHop && pLane != nullptr && pPath != nullptr; ++hop )
         {
             if ( distance <= pPath->getLength() )
                 return TrafficLaneSpot{ pLane->getHandle(), distance, pPath->sampleAtDistance( distance )._position };

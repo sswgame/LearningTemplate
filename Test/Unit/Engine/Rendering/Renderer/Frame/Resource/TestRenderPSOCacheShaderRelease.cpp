@@ -3,7 +3,7 @@
  * @brief 셰이더 핫 리로드가 그 셰이더를 쓰는 PSO 만 칸에서 빼는가 — 패스 자원 · 다른 셰이더의 PSO 는 그대로다(`RenderPSOCache::invalidatePSOsUsingShader`).
  *        뺀 PSO 는 새 PSO 가 그 칸에 들어올 때 놓고, 새 PSO 를 만들지 못하면 되돌린다(`restore*PSO` · `setMaterialPSO`). 머티리얼 데이터의 구조가 바뀌었으면 되돌리지 않는다.
  * @details 디바이스는 가짜(`test::FakeRHIDevice`)이고 팩토리(`test::FakeRHIDevice`)가 파괴한 PSO 를 적는다. desc 는 레이아웃 없이 적는다(`registerDesc` — 리플렉션이 필요 없다).
- *          마지막 케이스는 만드는 쪽(`FramePSOManager::createPassPSOs`)이 되돌리기를 부르는지 가짜 셰이더(`test::FakeShaderBytecodeScope`)로 패스 표를 돌려 본다.
+ *          마지막 케이스는 만드는 쪽(`FramePSOManager::createPassPSOs`)이 되돌리기를 부르는지 가짜 셰이더(`test::ScopedFakeShaderBytecode`)로 패스 표를 돌려 본다.
  */
 #include "pch.h"
 
@@ -27,7 +27,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Binding/ShaderTestReflection.h"
-#include "Unit/Engine/Rendering/Graphics/Shader/Compile/FakeShaderBytecodeScope.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Compile/ScopedFakeShaderBytecode.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/MaterialPSOBuilder.h"
 
 SW_TEST_FILE_BEGIN( TestRenderPSOCacheShaderRelease )
@@ -630,7 +630,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildComparesTheNewM
     test::FakeRHIDevice device;
     device.bindResourceFront( RHIBackend::Vulkan, device.getCapabilities() );
     device._bFailPipelineState = SW_TRUE;
-    const test::FakeShaderBytecodeScope shaders{ make_unique<MaterialShaderProvider>( kNewElementBytes ) };
+    const test::ScopedFakeShaderBytecode shaders{ make_unique<MaterialShaderProvider>( kNewElementBytes ) };
 
     const RHIPipelineStateHandle kSamePSO{ 91 };
     const RHIPipelineStateHandle kChangedPSO{ 92 };
@@ -682,7 +682,7 @@ SW_TEST_CASE( FramePSOManagerShaderReloadTest, FailedRebuildKeepsThePreviousOutp
     GPUScene                            gpuScene;
     RenderFrameSettings                 settings{};
     FramePSOManager                     psoManager{ pDevice, pipeline, gpuScene, settings };
-    const test::FakeShaderBytecodeScope shaders;
+    const test::ScopedFakeShaderBytecode shaders;
     psoManager.createPassPSOs();
 
     const RHIFormat              targetFormat = device.getUITargetFormat();

@@ -121,7 +121,7 @@ namespace
                     }
                 }
             }
-            (void)protocol.parseInput( span<const uint8>( arrReply, kSwitchReportSize ), ignored );
+            (void)protocol.parseInput( span<const uint8>( arrReply, kSwitchReportSize ), ignored ); // 명령 답에는 늘 false 다 — 초기화 상태만 나아간다
         }
 
         /** @brief 초기화가 끝날(또는 실패할) 때까지 명령을 받아 답합니다. */

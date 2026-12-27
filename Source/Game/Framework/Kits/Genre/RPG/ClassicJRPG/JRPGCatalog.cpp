@@ -167,6 +167,11 @@ namespace sw
             return read;
         };
         bValid = GameDataXML::readChildrenInto( node, "Group", def._listGroup, readGroup ) && bValid;
+        if ( def._minSteps > def._maxSteps && def._maxSteps > 0 )
+        {
+            context.addError( "JRPGCatalog.AreaStepRangeInverted", "지역 '%#' 의 stepsMin 이 stepsMax 보다 크다", def._id.c_str() );
+            bValid = false;
+        }
         return bValid && GameDataXML::addUnique( def, context, _areaCatalog );
     }
 

@@ -22,9 +22,9 @@ namespace
     class StateOnlyConnection final : public StreamConnectionState
     {
     public:
-        void             open( StreamConnectionPhase phase ) { openStateLocked( NetAddress{}, phase, StreamTransportDesc{} ); }
-        void             open( StreamConnectionPhase phase, const StreamTransportDesc& settings ) { openStateLocked( NetAddress{}, phase, settings ); }
-        void             closeSocket( StreamCloseReason reason ) { markClosedLocked( reason ); }
+        void             open( StreamConnectionPhase phase ) SW_REQUIRES_LOCK( _mutex ) { openStateLocked( NetAddress{}, phase, StreamTransportDesc{} ); }
+        void             open( StreamConnectionPhase phase, const StreamTransportDesc& settings ) SW_REQUIRES_LOCK( _mutex ) { openStateLocked( NetAddress{}, phase, settings ); }
+        void             closeSocket( StreamCloseReason reason ) SW_REQUIRES_LOCK( _mutex ) { markClosedLocked( reason ); }
         StreamSendQueue& getSendQueue() { return _sendQueue; }
     };
 
@@ -44,7 +44,7 @@ namespace
     StateOnlyConnection* acceptInto( StreamConnectionTable<StateOnlyConnection>& table, const NetAddress& remote, const StreamTransportDesc& settings )
     {
         StreamConnectionHandle handle{};
-        return table.allocateAccepted( remote, settings, []( StateOnlyConnection& connection, uint32 )
+        return table.allocateAccepted( remote, settings, []( StateOnlyConnection& connection, uint32 ) SW_REQUIRES_LOCK( connection.getMutex() )
         { connection.open( StreamConnectionPhase::Open ); }, handle );
     }
 } // namespace
@@ -53,6 +53,7 @@ namespace
 SW_TEST_CASE( StreamConnectionStateTest, RemoteFinishDrainsToGracefulClose )
 {
     StateOnlyConnection connection;
+    ScopedLock<mutex>   lock{ connection.getMutex() }; // `…Locked` 를 부르는 동안 쥔다
     connection.open( StreamConnectionPhase::Open );
     SW_EXPECT_TRUE( connection.takeSendFlushedStepLocked() == StreamConnectionState::SendFlushedStep::None ); // 열린 연결은 종료 단계가 없다
 
@@ -67,6 +68,7 @@ SW_TEST_CASE( StreamConnectionStateTest, RemoteFinishDrainsToGracefulClose )
 SW_TEST_CASE( StreamConnectionStateTest, LocalCloseWaitsForRemoteFinish )
 {
     StateOnlyConnection connection;
+    ScopedLock<mutex>   lock{ connection.getMutex() }; // `…Locked` 를 부르는 동안 쥔다
     connection.open( StreamConnectionPhase::Open );
     const StreamConnectionHandle handle = connection.makeHandle( 0 );
     const uint8                  arrByte[4]{ 1, 2, 3, 4 };
@@ -85,6 +87,7 @@ SW_TEST_CASE( StreamConnectionStateTest, LocalCloseWaitsForRemoteFinish )
 SW_TEST_CASE( StreamConnectionStateTest, ConnectingClosesAbortivelyAndExpires )
 {
     StateOnlyConnection connection;
+    ScopedLock<mutex>   lock{ connection.getMutex() }; // `…Locked` 를 부르는 동안 쥔다
     connection.open( StreamConnectionPhase::Connecting );
     const StreamConnectionHandle handle = connection.makeHandle( 0 );
     SW_EXPECT_TRUE( connection.canQueueSendLocked( handle ) );
@@ -101,6 +104,7 @@ SW_TEST_CASE( StreamConnectionStateTest, ConnectingClosesAbortivelyAndExpires )
 SW_TEST_CASE( StreamConnectionStateTest, RetireOnceAndFreeAdvancesGeneration )
 {
     StateOnlyConnection connection;
+    ScopedLock<mutex>   lock{ connection.getMutex() }; // `…Locked` 를 부르는 동안 쥔다
     connection.open( StreamConnectionPhase::Open );
     const StreamConnectionHandle handle = connection.makeHandle( 3 );
     connection.closeSocket( StreamCloseReason::Reset );
@@ -123,11 +127,11 @@ SW_TEST_CASE( StreamConnectionStateTest, TableReusesSlotWithNewGeneration )
 {
     StreamConnectionTable<StateOnlyConnection> table;
     StreamConnectionHandle                     first{};
-    StateOnlyConnection*                       pFirst = table.allocate( []( StateOnlyConnection& connection, uint32 )
+    StateOnlyConnection*                       pFirst = table.allocate( []( StateOnlyConnection& connection, uint32 ) SW_REQUIRES_LOCK( connection.getMutex() )
     { connection.open( StreamConnectionPhase::Open ); }, first );
     SW_REQUIRE_TRUE( pFirst != nullptr );
     StreamConnectionHandle second{};
-    SW_REQUIRE_TRUE( table.allocate( []( StateOnlyConnection& connection, uint32 )
+    SW_REQUIRE_TRUE( table.allocate( []( StateOnlyConnection& connection, uint32 ) SW_REQUIRES_LOCK( connection.getMutex() )
     { connection.open( StreamConnectionPhase::Connecting ); }, second ) != nullptr );
     SW_EXPECT_EQUAL( 2, table.getOpenCount() );
     SW_EXPECT_TRUE( table.find( first ) == pFirst );
@@ -137,14 +141,17 @@ SW_TEST_CASE( StreamConnectionStateTest, TableReusesSlotWithNewGeneration )
         ScopedLock<mutex> lock{ pFirst->getMutex() };
         pFirst->closeSocket( StreamCloseReason::Reset );
     }
-    table.release( *pFirst, first.index(), []( StateOnlyConnection& freed )
+    table.release( *pFirst, first.index(), []( StateOnlyConnection& freed ) SW_REQUIRES_LOCK( freed.getMutex() )
     { freed.freeLocked(); } );
     SW_EXPECT_EQUAL( 1, table.getOpenCount() );
     SW_EXPECT_EQUAL( uint64{ 1 }, table.getStats()._arrTotal[StreamTransportStat::ClosedCount] );
-    SW_EXPECT_FALSE( pFirst->isLiveLocked( first ) );
+    {
+        ScopedLock<mutex> lock{ pFirst->getMutex() };
+        SW_EXPECT_FALSE( pFirst->isLiveLocked( first ) );
+    }
 
     StreamConnectionHandle reused{};
-    SW_REQUIRE_TRUE( table.allocate( []( StateOnlyConnection& connection, uint32 )
+    SW_REQUIRE_TRUE( table.allocate( []( StateOnlyConnection& connection, uint32 ) SW_REQUIRES_LOCK( connection.getMutex() )
     { connection.open( StreamConnectionPhase::Open ); }, reused ) == pFirst );
     SW_EXPECT_EQUAL( first.index(), reused.index() );
     SW_EXPECT_TRUE( reused.generation() != first.generation() );
@@ -203,6 +210,7 @@ SW_TEST_CASE( StreamConnectionStateTest, SendStallExpiresWhileQueuedBytesMakeNoP
     settings._idleTimeout      = Duration::zero(); // 받기 쉼은 끈다 — 보내기 멈춤만 본다
     settings._sendStallTimeout = Duration::fromSeconds( 30 );
     StateOnlyConnection connection;
+    ScopedLock<mutex>   lock{ connection.getMutex() }; // `…Locked` 를 부르는 동안 쥔다
     connection.open( StreamConnectionPhase::Open, settings );
     StreamSendQueue& queue = connection.getSendQueue();
     const uint8      arrByte[8]{};
@@ -224,6 +232,7 @@ SW_TEST_CASE( StreamConnectionStateTest, SendStallExpiresWhileQueuedBytesMakeNoP
     // 시한 0 은 끈다 — 같은 멈춘 줄이어도 닫지 않는다
     settings._sendStallTimeout = Duration::zero();
     StateOnlyConnection untimed;
+    ScopedLock<mutex>   untimedLock{ untimed.getMutex() };
     untimed.open( StreamConnectionPhase::Open, settings );
     SW_REQUIRE_TRUE( untimed.getSendQueue().append( arrByte, 8 ) == StreamSendResult::Queued );
     untimed.getSendQueue().restartStallClock( MonotonicClock::now() - kLongAgo );
@@ -237,6 +246,7 @@ SW_TEST_CASE( StreamConnectionStateTest, SendStallClockRestartsWhenAConnectingSt
     settings._idleTimeout      = Duration::zero();
     settings._sendStallTimeout = Duration::fromSeconds( 30 );
     StateOnlyConnection connection;
+    ScopedLock<mutex>   lock{ connection.getMutex() }; // `…Locked` 를 부르는 동안 쥔다
     connection.open( StreamConnectionPhase::Connecting, settings );
     const uint8 arrByte[4]{ 1, 2, 3, 4 };
     SW_REQUIRE_TRUE( connection.getSendQueue().append( arrByte, 4 ) == StreamSendResult::Queued );
@@ -252,30 +262,31 @@ SW_TEST_CASE( StreamConnectionStateTest, SendStallClockRestartsWhenAConnectingSt
 SW_TEST_CASE( StreamConnectionStateTest, IdleSendQueueReleasesSpareChunksOnTheSecondSweep )
 {
     StateOnlyConnection connection;
+    ScopedLock<mutex>   lock{ connection.getMutex() }; // `…Locked` 를 부르는 동안 쥔다
     connection.open( StreamConnectionPhase::Open );
     StreamSendQueue& queue = connection.getSendQueue();
     const uint8      arrByte[16]{};
     int32            closeCount = 0;
-    const auto       sweep      = [&connection, &closeCount]()
+    const auto       sweepConnection = [&closeCount]( StateOnlyConnection& target ) SW_REQUIRES_LOCK( target.getMutex() )
     {
-        connection.sweepLocked( MonotonicClock::now(), Duration::zero(), [&closeCount]( StreamCloseReason )
-        { ++closeCount; } );
+        if ( target.sweepLocked( MonotonicClock::now(), Duration::zero() ).has_value() )
+            ++closeCount;
     };
 
     SW_REQUIRE_TRUE( queue.append( arrByte, 16 ) == StreamSendResult::Queued );
-    sweep(); // 줄이 돈다 — 놓지 않는다
+    sweepConnection( connection ); // 줄이 돈다 — 놓지 않는다
     (void)queue.consume( 16 );
     SW_EXPECT_EQUAL( 1, StreamSendQueueTestAccess::getSpareChunkCount( queue ) ); // 다 보낸 덩이를 돌려놓았다
 
-    sweep(); // 빈 줄을 처음 본 점검 — 곧 다시 보낼 수 있어 아직 든다
+    sweepConnection( connection ); // 빈 줄을 처음 본 점검 — 곧 다시 보낼 수 있어 아직 든다
     SW_EXPECT_EQUAL( 1, StreamSendQueueTestAccess::getSpareChunkCount( queue ) );
     SW_REQUIRE_TRUE( queue.append( arrByte, 16 ) == StreamSendResult::Queued ); // 그 사이 다시 보냈다 — 든 덩이를 쓴다
     SW_EXPECT_EQUAL( 0, StreamSendQueueTestAccess::getSpareChunkCount( queue ) );
     (void)queue.consume( 16 );
 
-    sweep(); // 다시 보낸 뒤 처음 본 빈 줄
+    sweepConnection( connection ); // 다시 보낸 뒤 처음 본 빈 줄
     SW_EXPECT_EQUAL( 1, StreamSendQueueTestAccess::getSpareChunkCount( queue ) );
-    sweep(); // 두 번째 — 내내 비어 있었다
+    sweepConnection( connection ); // 두 번째 — 내내 비어 있었다
     SW_EXPECT_EQUAL( 0, StreamSendQueueTestAccess::getSpareChunkCount( queue ) );
     SW_EXPECT_EQUAL( 0, closeCount ); // 시한을 넘지 않았다
 

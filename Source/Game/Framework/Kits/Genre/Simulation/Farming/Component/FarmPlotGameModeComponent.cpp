@@ -149,10 +149,11 @@ namespace sw
                 }
                 hashed_string produce;
                 int32         count           = 0;
+                const int32   quality         = field.computeHarvestQuality( x, y ); // 거두면 칸이 비므로 먼저 읽는다
                 const bool    bHarvestedCrops = field.harvest( x, y, produce, count ) == FarmActionResult::Done && 0 < count;
                 if ( bHarvestedCrops )
                 {
-                    harvest.addItem( produce, count );
+                    harvest.addItem( produce, count, quality );
                     (void)state.getFlags().addFlag( _harvestedFlag, count );
                 }
                 replant( x, y, season );

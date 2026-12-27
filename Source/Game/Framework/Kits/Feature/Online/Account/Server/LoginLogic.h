@@ -82,7 +82,7 @@ namespace sw
         CancelDeletion,
         IssueLoginNonce, ///< 저장 일이 아니다 — 휘발 저장소에 nonce 를 쓴다
         SubmitAppeal,
-        ReadSanctions
+        ReadSanctions,
     };
 
     /** @brief 끝난 요청 하나입니다. 바인딩이 요청 태그로 응답 대상을 찾습니다. */

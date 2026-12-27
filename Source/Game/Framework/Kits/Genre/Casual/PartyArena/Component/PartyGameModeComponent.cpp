@@ -314,7 +314,7 @@ namespace sw
         if ( io.validateFilled( _series ) == false )
             return;
         // 시리즈는 같은 카탈로그 · 같은 사람 수로, 무대는 읽은 시리즈의 라운드로 연 뒤에 읽는다(키트 계약).
-        if ( io.optionalValue( _series, [this]()
+        if ( io.optionalValue( _series, [this]
         { return makeSeries(); } ) == false )
             return;
         if ( io.valueInitialized( _arena, [this]( TrampolineArena& arena )

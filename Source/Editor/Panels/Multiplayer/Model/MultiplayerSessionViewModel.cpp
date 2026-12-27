@@ -90,7 +90,7 @@ namespace sw::editor
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "no multiplayer session is running" );
-                pSession->updateUntil( Duration::fromSeconds( seconds ), [&]()
+                pSession->updateUntil( Duration::fromSeconds( seconds ), [&]
                 { return pSession->getConnectedClientCount() >= clientCount; } );
                 return DevCommandReply::okOrFailureFormat( pSession->getConnectedClientCount() >= clientCount, "netplay connected clients %# of %#", pSession->getConnectedClientCount(), clientCount ); // 시한 초과
             }

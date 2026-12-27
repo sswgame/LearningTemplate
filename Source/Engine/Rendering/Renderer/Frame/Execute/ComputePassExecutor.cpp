@@ -60,7 +60,8 @@ namespace sw
             constants._height = recorder._pActiveView->scaleToRect( output, false );
             static_assert( SW_COUNT_OF( ComputePassShader::kArrInputSlot ) == SW_COUNT_OF( constants._arrInputIndex ), "compute pass inputs and RW slots differ" );
             const TransientAttachmentPool::Attachment* arrSource[SW_COUNT_OF( constants._arrInputIndex )]{};
-            for ( uint32 inputIndex = 0; inputIndex < passDesc._listResolvedInput.size(); ++inputIndex )
+            const size_t                               inputCount = passDesc._listResolvedInput.size();
+            for ( uint32 inputIndex = 0; inputIndex < inputCount; ++inputIndex )
             {
                 arrSource[inputIndex] = &recorder.getActivePool().find( passDesc._listResolvedInput[inputIndex]._attachment );
                 if ( arrSource[inputIndex]->_uav == kInvalidDescriptorIndex )
@@ -71,7 +72,7 @@ namespace sw
             }
             context._pCmd->setComputePipelineState( pipeline._pso );
             constants._outputIndex = context._pCmd->bindComputeRWTexture( ComputePassShader::kOutputSlot, output._uav );
-            for ( uint32 inputIndex = 0; inputIndex < passDesc._listResolvedInput.size(); ++inputIndex )
+            for ( uint32 inputIndex = 0; inputIndex < inputCount; ++inputIndex )
             {
                 constants._arrInputIndex[inputIndex] = context._pCmd->bindComputeRWTexture( ComputePassShader::kArrInputSlot[inputIndex], arrSource[inputIndex]->_uav );
             }

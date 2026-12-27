@@ -37,7 +37,7 @@ namespace sw
     {
         Running = 0,
         Succeeded,
-        Failed
+        Failed,
     };
 
     /** @brief 회차 하나의 차지 레코드(`service_schedule`, 키 `<작업 id>/<회차 시각 16 진>`)입니다. */
@@ -65,7 +65,7 @@ namespace sw
         Daily = 0,
         Weekly,
         Window,
-        Interval ///< `_interval` 마다(UTC 0 기준의 배수 시각). 만료 정리처럼 하루보다 잦은 일이다
+        Interval, ///< `_interval` 마다(UTC 0 기준의 배수 시각). 만료 정리처럼 하루보다 잦은 일이다
     };
 
     /** @brief 작업 하나의 일정입니다. */
@@ -138,7 +138,7 @@ namespace sw
             Claimed = 0, ///< 이 서버가 돈다
             Finished,    ///< 이미 누군가 끝냈다
             Busy,        ///< 다른 서버가 실행하는 중. 임대가 지나면 다시 본다
-            Retry        ///< 저장소에 닿지 못했다
+            Retry,       ///< 저장소에 닿지 못했다
         };
 
         static constexpr Duration kFirstRetryDelay = Duration::fromSeconds( 5 );

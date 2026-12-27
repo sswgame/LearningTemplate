@@ -10,6 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
@@ -91,7 +92,7 @@ namespace sw
         float32 _magnitude{ 0.0f }; ///< 스택 하나의 크기
 
         /** @brief 나누기 분모가 이보다 0 에 가까우면 나누지 않습니다(0 나누기 · 폭주 방지 — 즉시 실행과 지속 집계가 같은 문턱을 쓴다). */
-        static constexpr float32 kMinDenominator = 1.0e-4f;
+        static constexpr float32 kMinDenominator = MathUtil::kLooseEpsilon;
 
         /** @brief 즉시 실행 한 번이 base @p baseValue 에 쓰는 값입니다(스택 @p stackScale 만큼). */
         float32 applyToBase( float32 baseValue, float32 stackScale ) const;
@@ -171,7 +172,7 @@ namespace sw
         RemovedExpired,     ///< 지속 시간이 끝났다(스택 하나씩 줄어드는 정책의 마지막 스택 포함)
         RemovedByTag,       ///< 태그로 지웠다(다른 이펙트의 `_removeEffectsWithTags` · 코드)
         RemovedExplicitly,  ///< 핸들로 지웠다(영역 이탈 · 상호작용 끝 · 코드)
-        RemovedUnloaded     ///< 실행 계산을 담은 모듈을 내렸다
+        RemovedUnloaded,    ///< 실행 계산을 담은 모듈을 내렸다
     };
 
     /** @brief 이펙트 기록 한 줄입니다. 컴포넌트가 고정 용량 고리로 든다(`AbilitySystemComponent::collectEffectLog`). */

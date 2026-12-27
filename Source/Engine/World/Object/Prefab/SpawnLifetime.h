@@ -18,6 +18,6 @@ namespace sw
     enum class SpawnLifetime : uint8
     {
         Persistent, ///< 상태다 — 세이브 · 셀 · 전환 · 모듈 리로드 · 상태 해시에 든다
-        Derived     ///< 세운 쪽이 상태에서 다시 세우는 모습이다 — 계층째 거기서 빠진다(`GameObject::setTransient`)
+        Derived,    ///< 세운 쪽이 상태에서 다시 세우는 모습이다 — 계층째 거기서 빠진다(`GameObject::setTransient`)
     };
 } // namespace sw

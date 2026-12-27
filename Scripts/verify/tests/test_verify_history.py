@@ -1,5 +1,5 @@
 """
-테스트 이력(`history_store.py` · `changed_tests.py`) — 실행 종류 · 표지(--since) · 흔들림 판정 · 단계 시간 · changed 단계.
+테스트 이력(`verify_record.py` · `changed_tests.py`) — 실행 종류 · 표지(--since) · 흔들림 판정 · 단계 시간 · changed 단계.
 
 실행: python -X utf8 Scripts/verify/tests/test_verify_history.py (CTest `Scripts.VerifyHistory`). 빌드 · git 을 띄우지 않는다.
 """
@@ -25,8 +25,8 @@ from common.content_layout import GoldenMetaError, find_golden_scenario, make_me
 from common.run_process import ProcessResult  # noqa: E402
 from assets.asset_guid import make_source_disk_path  # noqa: E402
 from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ScenarioBatch, collect_pending_paths, narrow_to_dirty, ChangedRun, CtestItem, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, list_passed_batch_scenarios, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, run_in_slots, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
-from verify.affected_unit_tests import Reach  # noqa: E402
-from verify.history_store import QuarantineEntry, SCHEMA, compute_percentile, compute_stats, decide_flaky, find_flaky, ingest, make_ctest_exclude, parse_scenario_renames, read_parent_report, read_reports, record_stage, resolve_name  # noqa: E402
+from verify.affected_tests import UnitReach  # noqa: E402
+from verify.verify_record import QuarantineEntry, SCHEMA, compute_percentile, compute_stats, decide_flaky, find_flaky, ingest, make_ctest_exclude, parse_scenario_renames, read_parent_report, read_reports, record_stage, resolve_name  # noqa: E402
 
 
 def _make_parent(scenario: str, exit_code: int, list_entry: list[dict]) -> dict:
@@ -49,10 +49,10 @@ class VerifyHistoryTest(unittest.TestCase):
                                        "C100\tContent/game/hub/dev/automation/old/c.scenario.xml\tContent/game/hub/dev/automation/new/c.scenario.xml\n")
         assert [(changed.status, changed.path) for changed in list_moved] == [("M", "Content/game/hub/dev/automation/new/a.scenario.xml"), ("M", "Content/game/hub/dev/automation/new/b.scenario.xml"),
                                                                              ("M", "Content/game/hub/dev/automation/new/c.scenario.xml")], list_moved
-        # 닿음(`affected_unit_tests.find_dependent_tests`)은 포함 관계로 센다 — 여기서는 그 결과를 손으로 준다
-        map_reach = {"Test/Unit/Engine/Bar/TestBar.cpp": Reach(2, "Source/Engine/Bar/Deep/Bar.cpp", False), "Test/Unit/Engine/Baz/TestBaz.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False),
-                     "Test/Unit/Editor/Panel/TestPanel2.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False),
-                     "Test/Unit/Engine/Foo/TestFooBench.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False)}
+        # 닿음(`affected_tests.find_dependent_tests`)은 포함 관계로 센다 — 여기서는 그 결과를 손으로 준다
+        map_reach = {"Test/Unit/Engine/Bar/TestBar.cpp": UnitReach(2, "Source/Engine/Bar/Deep/Bar.cpp", False), "Test/Unit/Engine/Baz/TestBaz.cpp": UnitReach(1, "Source/Engine/Foo/Foo.cpp", False),
+                     "Test/Unit/Editor/Panel/TestPanel2.cpp": UnitReach(1, "Source/Engine/Foo/Foo.cpp", False),
+                     "Test/Unit/Engine/Foo/TestFooBench.cpp": UnitReach(1, "Source/Engine/Foo/Foo.cpp", False)}
         # 케이스가 모두 꺼진 벤치 TU 는 `--test-run-disabled` 없이 아무것도 돌지 않아(NO_TESTS) 바뀌어도 · 닿아도 고르지 않는다. 하나라도 켜진 TU 는 고른다.
         bench_case = 'SW_TEST_CASE( FooBench, Cost, ._tags = "bench", ._disabledReason = "bench" )\n{\n}\n'
         map_text = {"Test/Unit/Engine/Foo/TestFooBench.cpp": bench_case, "Test/Unit/Engine/Foo/TestFooMixed.cpp": bench_case + "SW_TEST_CASE( FooMixed, Runs )\n{\n}\n"}
@@ -174,7 +174,7 @@ class VerifyHistoryTest(unittest.TestCase):
         [new_batch] = list_batch
         command = new_batch.command
         assert read_value(command, "scenario") == "dev/game/automation/g/new.scenario.xml" and read_value(command, "scenario-backends") == "all"
-        assert read_value(command, "scenario-backend-split") is None and command.count("-scenario-keep-going") == 1, "새 시나리오는 모든 백엔드가 묶음 전부를, 앞 것이 져도 뒤 것까지 돈다"
+        assert read_value(command, "scenario-backend-split") == "independent" and command.count("-scenario-keep-going") == 1, "새 시나리오도 항목의 나누기대로(나머지 백엔드는 주기 검증), 앞 것이 져도 뒤 것까지 돈다"
         assert "-scenario-record-missing-golden" in command and read_value(command, "scenario-report") == str(new_batch.folder / "report.json"), command
         assert any(run.command[0] == "ctest" and "^Scenario\\.g\\.sequence\\.pair$" in run.command and run.timeout_seconds == 600 for run in list_scenario_run), "쌍은 ctest 항목 그대로"
         pair_path = "dev/game/automation/g/sequence/pair.{}.scenario.xml"
@@ -381,7 +381,7 @@ class VerifyHistoryTest(unittest.TestCase):
             assert [(row.item, row.kind) for row in single_rows] == [("p/a.scenario.xml", "")], "통과한 한 백엔드 체인을 '보고가 없다' 로 세지 않는다"
 
     def test_changed_scenarios_keep_declared_split(self) -> None:
-        """바뀐 시나리오는 체인의 백엔드 나누기대로, 새것과 --full 은 모든 백엔드에서 돈다. 나눈 자식의 단계는 부모 보고가 적은 그 자식의 목록으로 읽는다."""
+        """새 · 바뀐 시나리오는 체인의 백엔드 나누기대로(판정이 백엔드에 달린 것은 App 이 나누기에서도 모두에게 준다), --full 과 주기 검증은 모든 백엔드에서 돈다. 나눈 자식의 단계는 부모 보고가 적은 그 자식의 목록으로 읽는다."""
         list_path = [f"dev/game/automation/p/{name}.scenario.xml" for name in "abcd"]
         item = CtestItem("Scenario.s", ("App.exe", f"-scenario={','.join(list_path)}", "-scenario-backends=all", "-scenario-backend-split=independent", "-unattended"), "B/Bin", 900)
         map_changed = {path: [ChangedFile("M", make_source_disk_path(path))] for path in list_path}
@@ -395,9 +395,10 @@ class VerifyHistoryTest(unittest.TestCase):
             return [(read_value(batch.command, "scenario"), read_value(batch.command, "scenario-backend-split")) for batch in list_batch]
 
         list_batch = make_batches(Path("O"), map_changed)
-        assert list_split(list_batch) == [(list_path[1], None), (",".join([list_path[0], *list_path[2:]]), "independent")], list_split(list_batch)
-        assert len({batch.folder for batch in list_batch}) == 2, "묶음마다 제 폴더"
-        assert list_split(make_batches(Path("O"), map_changed, every_backend=True)) == [(",".join(list_path), None)], "--full 은 나누지 않는다"
+        assert list_split(list_batch) == [(",".join(list_path), "independent")], "새 시나리오(b)도 나누기가 남는다 — 따로 묶어 모든 백엔드로 돌지 않는다"
+        list_small = make_scenario_runs([item], map_changed, Path("B"), Path("O"), lambda path: "w", batch_size=3)[1]
+        assert list_split(list_small) == [(",".join(list_path[:3]), "independent"), (list_path[3], "independent")] and len({batch.folder for batch in list_small}) == 2, "묶음마다 제 폴더"
+        assert list_split(make_batches(Path("O"), map_changed, every_backend=True)) == [(",".join(list_path), None)], "--full · 주기 검증은 나누지 않는다"
 
         def write_stage(path: Path, name: str, backend: str, result: str = "Passed") -> None:
             write_fixture_json(path, make_scenario_report({"name": name, "backend": backend, "result": result, "startedAtUnixMs": 1, "failureKind": "", "step": "", "reason": ""}))

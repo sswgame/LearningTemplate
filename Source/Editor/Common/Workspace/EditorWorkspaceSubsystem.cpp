@@ -514,7 +514,7 @@ namespace sw::editor
             const uint64                  objectID = pObject->getObjectID();
             const PrefabNestedPart* const pPart    = prefabs.findNestedPart( objectID );
             const auto                    itPart   = pPart != nullptr ? mapOldToNew.find( pPart->_prefabPath ) : mapOldToNew.end();
-            if ( itPart != mapOldToNew.end() )
+            if ( pPart != nullptr && itPart != mapOldToNew.end() )
             {
                 PrefabNestedPart part = *pPart;
                 part._prefabPath      = itPart->second;

@@ -32,7 +32,7 @@ namespace sw
                 writer.addLineFormat( progress._questID.c_str(), "%# x%#", getEnumName( progress._status ), progress._completedCount );
                 continue;
             }
-            const QuestStage* const                  pStage = quest.findStage( progress._stageID );
+            const QuestStep* const                   pStage = quest.findStage( progress._stageID );
             StringBuilder<constant::buffer::kMax256> state;
             state.appendFormat( "Active stage %# t=%#s", progress._stageID.c_str(), static_cast<int32>( progress._stageTime ) );
             if ( pStage != nullptr && pStage->_timeLimit > Duration::zero() )

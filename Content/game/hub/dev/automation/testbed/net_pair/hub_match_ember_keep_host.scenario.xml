@@ -5,13 +5,13 @@
   토벌한 걸음의 보스 체력 · 단계 · 이번 주 보상은 클라이언트 시나리오가 같은 값으로 본다. 클라이언트가 나갈 때(로그 id `NetSessionSubsystem.NetSessionClientDisconnected`)까지 기다린다.
 -->
 <Scenario name="game.testbed.netpair.hub_match_ember_keep_host" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<WaitUntil watch="BossRaid.Preparing" equals="0" timeoutWall="60"/>
-	<WaitUntil watch="BossRaidNet.RemoteInputs" atLeast="1" timeoutWall="240"/>
-	<WaitUntil watch="BossRaid.RemoteMembers" equals="0" timeoutWall="120"/>
-	<WaitUntil watch="BossRaid.Stage" is="Cleared" timeoutWall="600"/>
+	<WaitUntil watch="BossRaid.Preparing" equals="0" timeout="60"/>
+	<WaitUntil watch="BossRaidNet.RemoteInputs" atLeast="1" timeout="240"/>
+	<WaitUntil watch="BossRaid.RemoteMembers" equals="0" timeout="120"/>
+	<WaitUntil watch="BossRaid.Stage" is="Cleared" timeout="600"/>
 	<Expect watch="Match.Result" is="Win"/>
 	<Expect watch="BossRaid.BossHealth" equals="0"/>
 	<Expect watch="BossRaid.Gold" equals="1000"/>
-	<WaitUntil watch="Log.Count" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeoutWall="240"/>
+	<WaitUntil watch="Log.SimulationCount" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeout="240"/>
 	<Pass/>
 </Scenario>

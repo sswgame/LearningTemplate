@@ -44,7 +44,8 @@ sw_write_vcpkg_manifest_stamp()
 # ------------------------------------------------------------------------------
 # 3) 컴파일 플래그 · 모듈 빌드 규칙 · 런타임 DLL 복사 · 리플렉션 코드젠 · 에셋/도구 타겟
 # ------------------------------------------------------------------------------
-# OutputLayout 은 include 되는 순간 출력 경로와 sw_global_options 를 정하므로 타깃 규칙(ExcludedSources · ModuleLibrary)보다 먼저다. 나머지는 함수만 정의한다.
+# `cmake/Modules/Build` 는 하위 폴더 없이 평평하다(docs/agents/FolderLayout.md 3 절) — 하는 일의 묶음은 아래 include 차례가 보여 준다.
+# 먼저 도는 것: include 되는 순간 값 · 타깃을 정하므로 차례가 의존이다(OutputLayout 이 출력 경로와 sw_global_options 를 정한다).
 include(cmake/Modules/Build/NinjaBuildLogs.cmake) # 구성 끝의 ninja 재압축보다 앞 — 지다 만 것을 먼저 끝낸다
 include(cmake/Modules/Config/DerivedOptions.cmake) # 대상 OS 에서 유도하는 옵션 — 아래 모든 파일이 푼 값을 본다
 include(cmake/Modules/Build/SourceTree.cmake) # `Source/` 를 한 번 훑은 목록 — 소스 목록은 모두 여기서 거른다(Web.cmake 가 먼저 쓴다)
@@ -52,22 +53,24 @@ include(cmake/Toolchain/LoadCompileFlags.cmake)
 include(cmake/Modules/Build/ContentLayout.cmake) # 콘텐츠 배치 표 — OutputLayout(설치) · 시나리오 등록이 쓴다
 include(cmake/Modules/Build/OutputLayout.cmake)
 include(cmake/Modules/Build/Lto.cmake) # 배포 LTO — 전역 IPO 변수라 타깃을 만들기 전이어야 한다
-include(cmake/Modules/Build/ExcludedSources.cmake)
-include(cmake/Modules/Build/ShippingLinkCheck.cmake)
+include(cmake/Modules/Build/ExcludedSources.cmake) # 이 구성이 짓지 않는 소스의 표
+# 아래는 함수만 정의한다. 타깃 하나의 규칙(내보내기 매크로 · PCH · 실행 파일 · 배포 링크 검사)
 include(cmake/Modules/Build/TargetCompileRules.cmake)
-include(cmake/Modules/Build/EngineABIDigest.cmake)
+include(cmake/Modules/Build/ExecutableTargets.cmake)
+include(cmake/Modules/Build/ShippingLinkCheck.cmake)
+# 모듈(매니페스트 조회 · 등록 · 라이브러리 뼈대 · 종류마다 만들기 · RHI 백엔드)
+include(cmake/Modules/Build/ModuleManifest.cmake)
 include(cmake/Modules/Build/ModuleRegistry.cmake)
+include(cmake/Modules/Build/EngineABIDigest.cmake)
 include(cmake/Modules/Build/ModuleLibrary.cmake)
 include(cmake/Modules/Build/ModuleKinds.cmake)
-include(cmake/Modules/Build/ExecutableTargets.cmake)
-include(cmake/Modules/Build/TestRegistration.cmake)
-include(cmake/Modules/Build/FuzzTargets.cmake)
-include(cmake/Modules/Build/ModuleManifest.cmake)
+include(cmake/Modules/Build/RHIBackends.cmake)
+# 리플렉션 코드젠
+include(cmake/Modules/Build/ReflectionCodeGen.cmake)
+# 서드파티 붙이기 · 실행 파일 옆 런타임 파일
 include(cmake/Modules/Build/ThirdPartyLibs.cmake)
 include(cmake/Modules/Build/RuntimeDependencies.cmake)
-include(cmake/Modules/Build/ReflectionCodeGen.cmake)
-include(cmake/Modules/Build/RHIBackends.cmake)
-include(cmake/Modules/Build/ClangdDatabase.cmake)
+include(cmake/Modules/Build/ClangdDatabase.cmake) # 편집기(clangd)의 컴파일 DB
 
 # 모든 엔진 타겟이 공유하는 include 루트 (Source/, Intermediate/Generated/)
 add_library(sw_third_party_includes INTERFACE)
@@ -101,7 +104,7 @@ get_property(list_active_module GLOBAL PROPERTY SW_MODULE_LOAD_ORDER)
 sw_remove_stale_binary_outputs("${list_active_module}")
 unset(list_active_module)
 
-# 순서: Core → ReflectionParser(Core 를 링크한다) → Foundation → Engine(파서가 있어야 리플렉션 단계가 선다) → Dev → Editor → ModuleManager → App · Server → Game(Framework · Samples · 에디터 확장).
+# 순서: Core → ReflectionParser(Core 를 링크한다) → Foundation → Engine(파서가 있어야 리플렉션 단계가 선다) → Dev → Editor → GameHost → App · Server → Game(Framework · Samples · 에디터 확장).
 add_subdirectory(Source/Core)
 if(NOT CMAKE_CROSSCOMPILING)
 	add_subdirectory(Source/Programs/ReflectionParser) # 교차 빌드는 위에서 호스트 빌드의 파서를 가져왔다(HostTools.cmake)
@@ -110,7 +113,7 @@ add_subdirectory(Source/Foundation) # Engine.dll 에 드는 OBJECT 묶음(파서
 add_subdirectory(Source/Engine)
 add_subdirectory(Source/Dev) # 개발 전용 모듈(EngineDev · DevTools · GameFrameworkDev). 키트 · 게임 모듈이 EngineDev 를 링크하므로 Game 보다 앞이다
 add_subdirectory(Source/Editor)
-add_subdirectory(Source/Host/ModuleManager)
+add_subdirectory(Source/Host/GameHost)
 add_subdirectory(Source/Host/App)
 add_subdirectory(Source/Host/Server)
 

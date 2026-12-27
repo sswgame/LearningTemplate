@@ -268,7 +268,7 @@ namespace sw::editor
 
     CharacterPreviewViewModel::~CharacterPreviewViewModel() = default;
 
-    void CharacterPreviewViewModel::resetSceneObjects()
+    void CharacterPreviewViewModel::resetGameObjects()
     {
         _previewBody         = GameObjectHandle{};
         _bPreviewBodyDressed = SW_FALSE;

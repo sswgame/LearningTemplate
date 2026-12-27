@@ -166,9 +166,14 @@ namespace sw
                        "WeakInternTable values must not derive from enable_shared_from_this: the shared pointer it hands out is owned through a slot owner" );
 
     public:
-        WeakInternTable()
+        /**
+         * @param memoryTag 칸 · 판 · 칸 주인과 `acquire` 가 짓는 값을 세는 용도입니다. 표는 여러 호출자가 함께 쓰므로, 넣는 호출의 스레드 태그로 세면 처음 부른 쪽 용도에 잡힌다.
+         *                  기본값이 없어 용도 없는 표는 지을 수 없다(넣는 함수가 이 태그 구간을 연다).
+         */
+        explicit WeakInternTable( MemoryTag memoryTag )
             : _pState{ sw::make_shared<State>() }
             , _pFollowers{ sw::make_shared<WeakInternFollowerList<ValueType>>() }
+            , _memoryTag{ memoryTag }
         {
         }
 
@@ -191,6 +196,7 @@ namespace sw
          */
         shared_ptr<ValueType> insertOrGetLive( const KeyType& key, shared_ptr<ValueType> value )
         {
+            const ScopedMemoryTag memoryScope{ _memoryTag };
             ScopedLock<mutex>     lock{ _pState->_mutex };
             weak_ptr<ValueType>&  slot   = _pState->_mapValue[key];
             shared_ptr<ValueType> winner = slot.lock();
@@ -209,6 +215,7 @@ namespace sw
          */
         [[nodiscard]] bool replaceLive( const KeyType& key, shared_ptr<ValueType> value )
         {
+            const ScopedMemoryTag memoryScope{ _memoryTag };
             shared_ptr<ValueType> old; // 잠금보다 오래 산다 — 마지막 사용자가 그 사이 놓았으면 칸 주인의 소멸자가 같은 잠금을 잡는다
             ScopedLock<mutex>     lock{ _pState->_mutex };
             const auto            it = _pState->_mapValue.find( key );
@@ -243,7 +250,11 @@ namespace sw
          * @brief 따라가는 참조를 모두 최신 판으로 옮깁니다(사슬 정리 — 다시 읽은 직후 · 게임 스레드, 틱 밖). 옮긴 수를 돌려줍니다.
          * @details 옮기며 놓은 옛 판은 다음 정리까지 남는다(다른 스레드의 읽기를 위한 한 번의 유예).
          */
-        uint32 followRefs() { return _pFollowers->followAll(); }
+        uint32 followRefs()
+        {
+            const ScopedMemoryTag memoryScope{ _memoryTag }; // 놓을 옛 판 목록이 자란다
+            return _pFollowers->followAll();
+        }
         /** @brief 프레임 경계에서 정리가 남긴 옛 판을 놓습니다(`WeakInternFollowerList::collectRetired`). */
         size_t collectRetired() { return _pFollowers->collectRetired(); }
 
@@ -264,6 +275,7 @@ namespace sw
             shared_ptr<ValueType> live = findLive( key );
             if ( live != nullptr )
                 return live;
+            const ScopedMemoryTag memoryScope{ _memoryTag }; // 값은 처음 놓친 쪽이 아니라 표의 용도로 짓는다
             shared_ptr<ValueType> created = create( key );
             if ( created != nullptr )
                 live = insertOrGetLive( key, std::move( created ) );
@@ -392,5 +404,6 @@ namespace sw
 
         shared_ptr<State>                             _pState;
         shared_ptr<WeakInternFollowerList<ValueType>> _pFollowers; ///< 따라가는 참조 목록(판이 함께 쥐어 표보다 오래 살 수 있다)
+        MemoryTag                                     _memoryTag;  ///< 넣는 함수가 여는 용도(생성자 인자)
     };
 } // namespace sw

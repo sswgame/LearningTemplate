@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Event/EventDispatcherSubsystem.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -64,8 +65,24 @@ namespace
   <Projectile id="endless" speed="1" lifetime="0" range="0" radius="0.1" damage="9"/>
 </ProjectileCatalog>)";
 
+    // 패턴으로 도는 종. 속도 6 m/s 는 패턴 프레임(60 Hz)마다 0.1 m 다. wait 4 프레임 → rush(다가가며 닿으면 피해) 4 프레임 → spit(들어설 때 한 차례 쏜다) 4 프레임을 돈다.
+    // 맞으면 wait 에서 reel(물러난다)로, 체력이 절반 아래면 rage(2 프레임) 를 거쳐 바로 rush 로 간다. 패턴 종은 사격 간격(<AI coolTime>)이 0 이어도 된다.
+    constexpr const utf8* kPatternMonsterXML = R"(<MonsterCatalog>
+  <Monster id="charger" name="Charger" pattern="lunge"><Stats hp="100" maxHP="100" atk="5" def="0" speed="6" radius="0.5" invincibility="0"/><AI coolTime="0"/><Shot projectile="bolt"/></Monster>
+  <Pattern id="lunge" start="wait">
+    <State id="wait" frames="4" next="rush" onHit="reel"/>
+    <State id="rush" frames="4" next="spit" moveX="1" attack="true"/>
+    <State id="spit" frames="4" next="wait" fire="true"/>
+    <State id="reel" frames="4" next="wait" moveX="-1"/>
+    <State id="rage" frames="2" next="rush"/>
+    <Phase below="0.5" start="rage"/>
+  </Pattern>
+</MonsterCatalog>)";
+
     constexpr float32 kRoomStep      = 0.25f;
-    constexpr float32 kRoomTolerance = 1.0e-3f;
+    constexpr float32 kRoomTolerance = sw::MathUtil::kCoarseEpsilon;
+    /** @brief 패턴 프레임 하나의 걸음입니다. 룸이 쓰는 길이와 같은 식이라 걸음마다 정확히 한 프레임이 돈다. */
+    const float32 kPatternStep = sw::Duration::fromSeconds( sw::constant::time::kDefaultFixedStepSeconds ).toSecondsFloat32();
 
     const sw::hashed_string kGrunt{ "grunt" };
     const sw::hashed_string kWalker{ "walker" };
@@ -74,6 +91,7 @@ namespace
     const sw::hashed_string kGunner{ "gunner" };
     const sw::hashed_string kSideGunner{ "sideGunner" };
     const sw::hashed_string kSlowGunner{ "slowGunner" };
+    const sw::hashed_string kCharger{ "charger" };
 
     /** @brief 카탈로그를 건 게임 범위입니다. 테스트 본문이 `ScopedGameScope` 로 겁니다. */
     struct RoomBench
@@ -82,9 +100,9 @@ namespace
         sw::ProjectileCatalog   _projectiles;
         sw::SubsystemCollection _scope;
 
-        [[nodiscard]] bool setUp()
+        [[nodiscard]] bool setUp( const utf8* pMonsterXML = kRoomMonsterXML )
         {
-            return _catalog.loadFromDetachedText( kRoomMonsterXML, "ActionCombatRoomTest" ) && _projectiles.loadFromDetachedText( kRoomProjectileXML, "ActionCombatRoomTest" ) &&
+            return _catalog.loadFromDetachedText( pMonsterXML, "ActionCombatRoomTest" ) && _projectiles.loadFromDetachedText( kRoomProjectileXML, "ActionCombatRoomTest" ) &&
                    _scope.registerBorrowed<sw::MonsterCatalog>( &_catalog ) && _scope.registerBorrowed<sw::ProjectileCatalog>( &_projectiles );
         }
     };
@@ -139,6 +157,14 @@ namespace
             layout._listHallSpawn.push_back( spawn );
             room.setLayout( layout );
             room.startHall();
+        }
+
+        /** @brief 룸의 첫 적의 x 자리입니다. */
+        static float32 readFirstEnemyX( const sw::ActionCombatRoom& room )
+        {
+            sw::vector<sw::ActionCombatRoomEnemy> listEnemy;
+            room.collectEnemies( listEnemy );
+            return listEnemy.empty() ? std::numeric_limits<float32>::quiet_NaN() : listEnemy[0]._position._x;
         }
     };
 } // namespace
@@ -1144,6 +1170,132 @@ SW_TEST_CASE( ActionCombatRoomTest, HeldAndDormantEnemiesStandAndStrikesKill )
     SW_EXPECT_TRUE( room.strikeEnemy( 0, 1000.0f, result ) == false );
     SW_EXPECT_TRUE( result._listDefeatedMonster.size() == 1 );
     SW_EXPECT_TRUE( room.getAliveEnemyCount() == 1 );
+}
+
+/** @brief [MonsterCatalogTest] 표의 `<Pattern>` 을 읽고 `<Monster pattern>` 이 가리킨다. 패턴 종은 사격 간격 0 이어도 되고, 쏘는 패턴(fire)인데 `<Shot>` 이 없으면 파일째 거절한다 */
+SW_TEST_CASE( MonsterCatalogTest, PatternsBelongToTheTable )
+{
+    SW_EXPECT_LOG( "MonsterCatalog.PatternFiresWithoutShot" );
+
+    sw::MonsterCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kPatternMonsterXML, "pattern" ) );
+    const sw::MonsterDef* const pCharger = catalog.find( kCharger );
+    SW_REQUIRE_NOT_NULL( pCharger );
+    const sw::AIPatternDef* const pPattern = catalog.getPatternCatalog().find( pCharger->_patternID );
+    SW_REQUIRE_NOT_NULL( pPattern );
+    SW_EXPECT_EQUAL( size_t( 5 ), pPattern->_listState.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), pPattern->_listPhase.size() );
+
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText(
+        R"(<MonsterCatalog><Monster id="mute" name="m" pattern="p"/><Pattern id="p" start="a"><State id="a" frames="2" next="b"/><State id="b" frames="2" next="a" fire="true"/></Pattern></MonsterCatalog>)", "mute" ) );
+    SW_EXPECT_TRUE( catalog.find( kCharger ) != nullptr ); // 거절한 읽기는 앞 표를 그대로 둔다
+}
+
+/**
+ * @brief [ActionCombatRoomTest] 패턴 종은 패턴이 걷기 · 닿은 피해 · 사격을 정한다: wait 동안은 겹쳐 서 있어도 피해가 없고, rush 에 들어선 걸음에 다가가며 피해가 들고, spit 에 들어선 걸음에 한 차례 쏜다.
+ *        다가가는 걸음은 플레이어를 지나치지 않는다
+ */
+SW_TEST_CASE( ActionCombatRoomTest, PatternDrivesWalkTouchAndVolley )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp( kPatternMonsterXML ) );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+    sw::ActionCombatRoom      room;
+    room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    ActionCombatRoomTestUtil::startBossWith( room, kCharger, sw::float2{ 0.5f, 0.0f } ); // 몸(반지름 0.5)이 플레이어(0.28)와 겹친다
+    const sw::ActionCombatRoomFrameInput input = ActionCombatRoomTestUtil::makeInput();
+
+    for ( int32 frame = 0; frame < 4; ++frame )
+    {
+        const sw::ActionCombatRoomFrameResult waiting = room.update( sw::GameSeconds{ kPatternStep }, input );
+        SW_EXPECT_EQUAL( 0, waiting._damageToPlayer );
+        SW_EXPECT_EQUAL( 0, waiting._enemyVolleyCount );
+    }
+    SW_EXPECT_NEAR( 0.5f, ActionCombatRoomTestUtil::readFirstEnemyX( room ), kRoomTolerance );
+
+    const sw::ActionCombatRoomFrameResult rushResult = room.update( sw::GameSeconds{ kPatternStep }, input ); // rush 에 들어섰다
+    SW_EXPECT_EQUAL( 5, rushResult._damageToPlayer );
+    SW_EXPECT_NEAR( 0.4f, ActionCombatRoomTestUtil::readFirstEnemyX( room ), kRoomTolerance );
+    for ( int32 frame = 0; frame < 3; ++frame )
+    {
+        (void)room.update( sw::GameSeconds{ kPatternStep }, input );
+    }
+    SW_EXPECT_NEAR( 0.1f, ActionCombatRoomTestUtil::readFirstEnemyX( room ), kRoomTolerance );
+
+    const sw::ActionCombatRoomFrameResult fireResult = room.update( sw::GameSeconds{ kPatternStep }, input ); // spit 에 들어섰다
+    SW_EXPECT_EQUAL( 1, fireResult._enemyVolleyCount );
+    SW_EXPECT_NEAR( 0.1f, ActionCombatRoomTestUtil::readFirstEnemyX( room ), kRoomTolerance );
+
+    // spit 3 · wait 4 프레임 뒤 다시 rush 다: 남은 0.1 m 를 한 프레임에 걷고, 플레이어 자리에서 멈춘다.
+    for ( int32 frame = 0; frame < 11; ++frame )
+    {
+        (void)room.update( sw::GameSeconds{ kPatternStep }, input );
+    }
+    SW_EXPECT_NEAR( 0.0f, ActionCombatRoomTestUtil::readFirstEnemyX( room ), kRoomTolerance );
+}
+
+/** @brief [ActionCombatRoomTest] 맞은 패턴 종은 `onHit` 상태로 가고(reel — 물러난다), 체력이 절반 아래로 내려가면 `<Phase>` 의 상태로 건너뛴다(rage 2 프레임 뒤 바로 rush) */
+SW_TEST_CASE( ActionCombatRoomTest, PatternReactsToHitsAndPhases )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp( kPatternMonsterXML ) );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+    sw::ActionCombatRoom      room;
+    room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    ActionCombatRoomTestUtil::startBossWith( room, kCharger, sw::float2{ 1.2f, 0.0f } ); // 공격 상자(0.4 ~ 1.3)에 닿고 몸은 닿지 않는다
+
+    (void)room.update( sw::GameSeconds{ kPatternStep }, ActionCombatRoomTestUtil::makeAttack() ); // 34 를 맞아 reel 로 간다
+    SW_EXPECT_NEAR( 0.66f, room.getBossHPFill(), kRoomTolerance );
+    const sw::ActionCombatRoomFrameInput input = ActionCombatRoomTestUtil::makeInput();
+    for ( int32 frame = 0; frame < 3; ++frame )
+    {
+        (void)room.update( sw::GameSeconds{ kPatternStep }, input );
+    }
+    SW_EXPECT_NEAR( 1.6f, ActionCombatRoomTestUtil::readFirstEnemyX( room ), kRoomTolerance ); // 네 프레임을 0.1 m 씩 물러났다
+
+    sw::ActionCombatRoomFrameResult struck;
+    SW_REQUIRE_TRUE( room.strikeEnemy( 0, 40.0f, struck ) ); // 체력 26 — 절반 아래
+    (void)room.update( sw::GameSeconds{ kPatternStep }, input );
+    (void)room.update( sw::GameSeconds{ kPatternStep }, input );
+    SW_EXPECT_NEAR( 1.6f, ActionCombatRoomTestUtil::readFirstEnemyX( room ), kRoomTolerance ); // rage 두 프레임은 서 있다
+    (void)room.update( sw::GameSeconds{ kPatternStep }, input );
+    SW_EXPECT_NEAR( 1.5f, ActionCombatRoomTestUtil::readFirstEnemyX( room ), kRoomTolerance ); // wait(4 프레임)를 건너뛰고 rush 다
+}
+
+/** @brief [ActionCombatRoomTest] 쓰고 읽은 룸은 패턴의 상태 · 프레임까지 이어져 원본과 같은 걸음에 걷고 쏜다 */
+SW_TEST_CASE( ActionCombatRoomTest, PatternStateRoundTripResumes )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp( kPatternMonsterXML ) );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+
+    sw::ActionCombatRoom original;
+    original.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    ActionCombatRoomTestUtil::startBossWith( original, kCharger, sw::float2{ 2.0f, 0.0f } );
+    const sw::ActionCombatRoomFrameInput input = ActionCombatRoomTestUtil::makeInput();
+    for ( int32 frame = 0; frame < 6; ++frame )
+    {
+        (void)original.update( sw::GameSeconds{ kPatternStep }, input ); // rush 의 둘째 프레임까지
+    }
+
+    sw::Archive written;
+    original.writeState( written );
+    sw::ActionCombatRoom restored;
+    restored.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    sw::Archive reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_NEAR( 1.8f, ActionCombatRoomTestUtil::readFirstEnemyX( restored ), kRoomTolerance );
+
+    int32 volleyCount = 0;
+    for ( int32 frame = 0; frame < 12; ++frame )
+    {
+        const sw::ActionCombatRoomFrameResult expected = original.update( sw::GameSeconds{ kPatternStep }, input );
+        const sw::ActionCombatRoomFrameResult actual   = restored.update( sw::GameSeconds{ kPatternStep }, input );
+        SW_EXPECT_EQUAL( expected._enemyVolleyCount, actual._enemyVolleyCount );
+        SW_EXPECT_NEAR( ActionCombatRoomTestUtil::readFirstEnemyX( original ), ActionCombatRoomTestUtil::readFirstEnemyX( restored ), kRoomTolerance );
+        volleyCount += actual._enemyVolleyCount;
+    }
+    SW_EXPECT_EQUAL( 1, volleyCount ); // 되살린 룸도 spit 에 들어선 걸음에 한 번 쏜다
 }
 
 SW_TEST_FILE_END()

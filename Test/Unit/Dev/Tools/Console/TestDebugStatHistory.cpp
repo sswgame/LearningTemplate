@@ -14,8 +14,8 @@
 
 SW_TEST_FILE_BEGIN( TestDebugStatHistory )
 
-/** @brief [DebugStats] 수인 줄만 담고, 늦게 나온 줄은 앞 표본이 비며, 상한을 넘으면 오래된 것을 버립니다. */
-SW_TEST_CASE( DebugStats, HistoryKeepsNumericLines )
+/** @brief [DebugStatHistoryTest] 수인 줄만 담고, 늦게 나온 줄은 앞 표본이 비며, 상한을 넘으면 오래된 것을 버립니다. */
+SW_TEST_CASE( DebugStatHistoryTest, HistoryKeepsNumericLines )
 {
     sw::DebugHUDSectionWriter writer{ sw::SceneIterationTestAccess::getKey() };
     sw::DebugStatHistory      history;
@@ -52,8 +52,8 @@ SW_TEST_CASE( DebugStats, HistoryKeepsNumericLines )
     SW_EXPECT_EQUAL( 18.0f, listValue[0] );
 }
 
-/** @brief [DebugStats] `showAllLines` 면 줄 상한과 항목 상한을 두지 않습니다. */
-SW_TEST_CASE( DebugStats, WriterShowsAllLines )
+/** @brief [DebugStatHistoryTest] `showAllLines` 면 줄 상한과 항목 상한을 두지 않습니다. */
+SW_TEST_CASE( DebugStatHistoryTest, WriterShowsAllLines )
 {
     sw::DebugHUDSectionWriter writer{ sw::SceneIterationTestAccess::getKey() };
     SW_EXPECT_EQUAL( size_t{ 2 }, writer.getShownCount( 5, 2 ) );

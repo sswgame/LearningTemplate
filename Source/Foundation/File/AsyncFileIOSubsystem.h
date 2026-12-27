@@ -55,7 +55,7 @@ namespace sw
         FileNotFound, ///< 파일을 열지 못했다(없음 · 권한)
         OutOfRange,   ///< 구간이 파일 끝을 넘는다
         ReadFailed,   ///< OS 읽기가 실패했다
-        ShutDown      ///< 매니저가 시작되지 않았거나 내려가는 중이다
+        ShutDown,     ///< 매니저가 시작되지 않았거나 내려가는 중이다
     };
 
     /** @brief 백엔드 종류입니다. */
@@ -65,7 +65,7 @@ namespace sw
         Auto,       ///< 플랫폼 것(Windows IOCP · 리눅스 io_uring), 쓸 수 없으면 스레드 풀
         ThreadPool, ///< 스레드 몇 개가 위치 지정 읽기를 막고 기다린다. 어디서나 돈다
         Iocp,       ///< Windows 오버랩드 IO + 완료 포트
-        IOUring     ///< 리눅스 io_uring(5.1+)
+        IOUring,    ///< 리눅스 io_uring(5.1+)
     };
 
     /**

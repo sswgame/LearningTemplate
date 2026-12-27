@@ -42,7 +42,7 @@ namespace sw
         Key,      ///< 자물쇠를 연다
         SaveItem, ///< 잉크 리본이다. 세이브 한 번에 하나를 쓴다
         Battery,  ///< 손전등 배터리
-        Document
+        Document,
     };
 
     /** @brief 세이브 제한 방식입니다. */
@@ -50,8 +50,8 @@ namespace sw
     enum class SurvivalHorrorSaveMode : uint8
     {
         Unlimited = 0,
-        Limited,  ///< 정해진 횟수만 세이브할 수 있다
-        InkRibbon ///< 세이브마다 `SaveItem` 하나를 쓴다
+        Limited,   ///< 정해진 횟수만 세이브할 수 있다
+        InkRibbon, ///< 세이브마다 `SaveItem` 하나를 쓴다
     };
 
     /**
@@ -218,7 +218,7 @@ namespace sw
         friend class XMLCatalog<SurvivalHorrorCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.horror.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.horror.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "horror";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<SurvivalHorrorCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {

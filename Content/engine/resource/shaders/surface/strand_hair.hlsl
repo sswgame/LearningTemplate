@@ -41,7 +41,7 @@ VSOutput VSMain( uint vertexId : SV_VertexID, uint strandIndex : SV_InstanceID )
     output._tangent        = strandPoint._tangent;
     output._colorRoughness = strandPoint._colorRoughness;
     output._currentClip    = output._position;
-    output._previousClip   = mul( float4( strandPoint._previous + offset, 1.0f ), g_PrevViewProj );
+    output._previousClip   = mul( float4( strandPoint._previous + offset, 1.0f ), g_PreviousViewProj );
     return output;
 }
 

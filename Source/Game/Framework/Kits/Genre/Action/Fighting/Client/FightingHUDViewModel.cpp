@@ -30,6 +30,11 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_FIELD( _draftText, text );
     }
 
+    void FightingHUDViewModel::setTraining( bool bTraining )
+    {
+        (void)SW_SET_VIEW_MODEL_SHOWN( _trainingVisibility, bTraining );
+    }
+
     void FightingHUDViewModel::setMatchWinner( int32 winner )
     {
         (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, winner == FightingGameModeComponent::kPlayer );

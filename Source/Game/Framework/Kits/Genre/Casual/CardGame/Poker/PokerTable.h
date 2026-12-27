@@ -34,7 +34,7 @@ namespace sw
         FullHouse,
         FourOfAKind,
         StraightFlush,
-        RoyalFlush
+        RoyalFlush,
     };
 
     /**
@@ -71,7 +71,7 @@ namespace sw
         Flop,
         Turn,
         River,
-        HandOver ///< 판이 끝났다(쇼다운이거나 한 명만 남음). 다음 `startHand` 를 기다린다
+        HandOver, ///< 판이 끝났다(쇼다운이거나 한 명만 남음). 다음 `startHand` 를 기다린다
     };
 
     /** @brief 행동의 종류입니다(`CardAction::_kind`). */
@@ -82,7 +82,7 @@ namespace sw
         Check,
         Call,
         Raise, ///< `_amount` 는 이번 스트리트에 낼 총액이다(레이즈 투)
-        AllIn
+        AllIn,
     };
 
     /**
@@ -161,7 +161,7 @@ namespace sw
             Raise,  ///< `_amount` 는 레이즈 투이다
             AllIn,  ///< `_amount` 는 레이즈 투이다(콜에 못 미칠 수도 있다)
             Street, ///< `_amount` 는 새 스트리트(PokerStreet)이다
-            Win     ///< `_seat` 와 `_amount` 를 쓰며, `_amount` 는 받은 칩이다
+            Win,    ///< `_seat` 와 `_amount` 를 쓰며, `_amount` 는 받은 칩이다
         };
         optional<int32> _seat{};
         int32           _amount{ 0 };
@@ -172,7 +172,7 @@ namespace sw
     enum class PokerSeatFilter : uint8
     {
         InHand = 0, ///< 핸드에 남은(폴드하지 않은) 자리
-        CanAct      ///< 그중 지금 행동할 수 있는 자리
+        CanAct,     ///< 그중 지금 행동할 수 있는 자리
     };
 
     /**
