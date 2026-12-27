@@ -98,6 +98,7 @@ namespace
             ScopedModuleCacheOf()
                 : _subsystem{}
             {
+                const ScopedMemoryTag memoryScope{ SubsystemType::kSubsystemMemoryTag }; // 범위(`SubsystemCollection`)가 초기화 동안 거는 용도와 같다
                 SW_REQUIRE_TRUE( _subsystem.initializeSubsystem() == SubsystemInitResult::Succeeded );
             }
             ~ScopedModuleCacheOf() { _subsystem.shutdownSubsystem(); }

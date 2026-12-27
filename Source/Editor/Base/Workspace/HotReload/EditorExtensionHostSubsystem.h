@@ -37,6 +37,7 @@ namespace sw::editor
         template <typename TSubsystem>
         static unique_ptr<EditorSubsystem> create()
         {
+            const ScopedMemoryTag memoryScope{ TSubsystem::kSubsystemMemoryTag }; // 범위의 `emplaceSubsystem` 을 지나지 않는 길이라 만드는 동안의 용도를 여기서 건다
             return make_unique<TSubsystem>();
         }
         template <typename TSubsystem>
