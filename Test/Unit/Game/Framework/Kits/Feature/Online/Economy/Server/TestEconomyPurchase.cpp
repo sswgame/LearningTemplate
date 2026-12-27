@@ -409,6 +409,45 @@ SW_TEST_CASE( EconomyPurchaseTest, EquipmentTransferLimit )
     SW_EXPECT_TRUE( handOver( kOtherAccount, kBuyer, "test/hand/2" ) == LedgerResult::Invalid );
 }
 
+/**
+ * @brief [EconomyPurchaseTest] 맡김으로 발행한 장비는 첫 주인에게 갈 때 이전 횟수를 쓰지 않는다 — 횟수 0 인 장비도 첫 주인은 받고, 그 주인은 넘기지 못한다
+ * @details 변이: 첫 주인도 세면(예전) 횟수 1 인 장비가 0 으로 도착해 한 번도 넘기지 못하고, 횟수 0 인 장비는 맡김에서 꺼내지 못해 묶인다.
+ */
+SW_TEST_CASE( EconomyPurchaseTest, EscrowIssuedEquipmentReachesItsFirstOwnerUncounted )
+{
+    Fixture            fixture;
+    const LedgerHolder escrow = LedgerHolder::makeEscrow( "mail", "first-owner" );
+    const auto         move   = [&fixture]( const LedgerHolder& from, const LedgerHolder& to, const LedgerAssetID& assetID, const utf8* pKey, const LedgerItemState* pMintState )
+    {
+        LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
+        request._journalKey           = pKey;
+        request._reason               = "test.move";
+        request.addPosting( from, to, assetID, 1 );
+        if ( pMintState != nullptr )
+            request._listMintItem.push_back( LedgerItem{ assetID, *pMintState } );
+        LedgerTransferResult moved;
+        return LedgerStore::executeTransfer( fixture.database, request, moved );
+    };
+
+    const LedgerAssetID once = LedgerAssetID::parseOrEmpty( "item.blade_rune-0000000000000005" );
+    LedgerItemState     state;
+    state._transferLeft = 1;
+    SW_REQUIRE_TRUE( move( LedgerHolder::makeMint(), escrow, once, "test/escrow/mint/once", &state ) == LedgerResult::Ok );
+    SW_REQUIRE_TRUE( move( escrow, LedgerHolder::makeAccount( kBuyer ), once, "test/escrow/claim/once", nullptr ) == LedgerResult::Ok );
+    LedgerItemState stored;
+    SW_REQUIRE_TRUE( LedgerStore::readItem( fixture.database, once, stored ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( int32( 1 ), stored._transferLeft );
+    SW_EXPECT_TRUE( move( LedgerHolder::makeAccount( kBuyer ), LedgerHolder::makeAccount( kOtherAccount ), once, "test/escrow/hand/once", nullptr ) == LedgerResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::readItem( fixture.database, once, stored ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( int32( 0 ), stored._transferLeft );
+
+    const LedgerAssetID never = LedgerAssetID::parseOrEmpty( "item.blade_rune-0000000000000006" );
+    state._transferLeft       = 0;
+    SW_REQUIRE_TRUE( move( LedgerHolder::makeMint(), escrow, never, "test/escrow/mint/never", &state ) == LedgerResult::Ok );
+    SW_EXPECT_TRUE( move( escrow, LedgerHolder::makeAccount( kBuyer ), never, "test/escrow/claim/never", nullptr ) == LedgerResult::Ok );
+    SW_EXPECT_TRUE( move( LedgerHolder::makeAccount( kBuyer ), LedgerHolder::makeAccount( kOtherAccount ), never, "test/escrow/hand/never", nullptr ) == LedgerResult::Invalid );
+}
+
 /** @brief [EconomyPurchaseTest] 다른 키트에 내놓는 정책으로는 장비를 수량으로 발행하지 못한다(우편 · GM 지급). 상태 없는 아이템은 그대로 받는다 */
 SW_TEST_CASE( EconomyPurchaseTest, EquipmentIsNeverIssuedAsStack )
 {
