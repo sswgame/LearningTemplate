@@ -46,5 +46,12 @@ namespace sw
         uint8 _bSuppressed{ SW_FALSE }; ///< 장착 조건이 깨져 숨겨진 상태
         PROPERTY()
         uint8 _bHiddenByPlayer{ SW_FALSE }; ///< 플레이어가 숨긴 슬롯(투구 숨기기). 장비 효과는 그대로이고 외형 · 몸 채널만 빠진다. 선택 · 공유 코드에 실린다
+
+        bool operator==( const AppearanceSlotRequest& other ) const
+        {
+            return _customization == other._customization && _listDetachedPart == other._listDetachedPart && _slot == other._slot && _itemID == other._itemID &&
+                   _visibleVisual == other._visibleVisual && _state == other._state && _damage == other._damage && _bSuppressed == other._bSuppressed &&
+                   _bHiddenByPlayer == other._bHiddenByPlayer;
+        }
     };
 } // namespace sw

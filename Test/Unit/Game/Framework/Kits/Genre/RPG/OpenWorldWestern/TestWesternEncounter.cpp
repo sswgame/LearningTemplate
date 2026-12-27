@@ -77,6 +77,28 @@ SW_TEST_CASE( WesternEncounterTest, CompositionTableSetsWhoStandsAndWhatTheyCost
     SW_EXPECT_EQUAL( 0, encounter->getAliveCount() );
 }
 
+/** @brief [WesternEncounterTest] 감독은 살아 있는 스폰 id 의 표 항목을 답하고, 사라졌다고 알린 id 는 모른다(쓰러뜨린 종류를 알림에서 읽지 않는 길) */
+SW_TEST_CASE( WesternEncounterTest, DirectorAnswersTheEntryOfALiveSpawn )
+{
+    EncounterFixture rig;
+    SpawnDirector    director;
+    director.initialize( &rig._table, 7 );
+    (void)director.update( 0.5f );
+    vector<uint32> listAlive;
+    director.collectAliveSpawnIDs( listAlive );
+    SW_REQUIRE_TRUE( listAlive.size() == 3 );
+    int32 cheapEntryCount = 0;
+    for ( const uint32 spawnID : listAlive )
+    {
+        const SpawnEntryDef* const pEntry = director.findAliveEntry( spawnID );
+        SW_REQUIRE_TRUE( pEntry != nullptr );
+        cheapEntryCount += pEntry->_id == hashed_string( "rustler" ) ? 1 : 0;
+    }
+    SW_EXPECT_EQUAL( 2, cheapEntryCount );
+    SW_REQUIRE_TRUE( director.notifyDespawned( listAlive.front() ) );
+    SW_EXPECT_TRUE( director.findAliveEntry( listAlive.front() ) == nullptr );
+}
+
 /** @brief [WesternEncounterTest] 선 습격자는 상태 왕복 뒤에도 서 있고, 씨앗이 같으면 쓰러지는 차례의 값도 같다 */
 SW_TEST_CASE( WesternEncounterTest, StandingRaidersSurviveAStateRoundTrip )
 {
@@ -107,6 +129,20 @@ SW_TEST_CASE( WesternEncounterTest, EntryThatIsNoRaiderRefusesToOpen )
     SW_EXPECT_LOG( "WesternEncounter.EntryNotRaider" );
     EncounterFixture rig{ kStrangerTableXML };
     SW_EXPECT_FALSE( WesternEncounter::make( rig._catalog, rig._table, 7 ).has_value() );
+}
+
+/**
+ * @brief [WesternEncounterTest] 결함: 카탈로그 표의 칸으로 읽는 스키마 정의 줄(구성 표의 `<Entry>`)에 적힌 자식 원소가 말없이 버려졌다 — 칸이 아닌 자식은 오류이고 표를 읽지 않는다
+ * @details 표의 칸 읽기(`GameDataValueReader`)가 보는 판정이라 스키마로 읽는 모든 표 칸 줄에 같다. 자식이 없는 같은 줄은 위 테스트들이 읽는다.
+ */
+SW_TEST_CASE( WesternEncounterTest, UnknownChildOfATableRowFailsTheRead )
+{
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    SW_EXPECT_LOG( "SpawnDirector.SpawnTableInvalidParams" );
+    SpawnTable table;
+    SW_EXPECT_FALSE( table.loadFromDetachedText( R"(<SpawnTable budgetPerMinute="0" maxBudget="1" startBudget="1"><Entry id="stranger" cost="1"><Reward gold="3"/></Entry></SpawnTable>)",
+                                                 "WesternEncounterTestTable" ) );
+    SW_EXPECT_TRUE( table.getEntries().empty() );
 }
 
 SW_TEST_FILE_END()

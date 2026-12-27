@@ -35,6 +35,7 @@
         "startedAtUnixMs",
         "wallLimitMilliseconds",
         "lastStep",
+        "outputFolder",
         "reproduce",
         "hang",
         "timeline",

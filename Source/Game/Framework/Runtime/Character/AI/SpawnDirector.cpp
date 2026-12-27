@@ -255,6 +255,16 @@ namespace sw
         }
     }
 
+    const SpawnEntryDef* SpawnDirector::findAliveEntry( uint32 spawnID ) const
+    {
+        for ( const ActiveSpawn& alive : _listAlive )
+        {
+            if ( alive._spawnID == spawnID )
+                return &_pTable->getEntries()[static_cast<size_t>( alive._entryIndex )];
+        }
+        return nullptr;
+    }
+
     void SpawnDirector::serializeState( StateIO& io )
     {
         io.reflected( *this );

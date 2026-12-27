@@ -42,17 +42,34 @@ namespace sw
         template <typename TDef>
         [[nodiscard]] static bool read( GameCatalog<TDef>& outCatalog, const XMLNode& node, ValidationContext& context )
         {
-            return GameDataXML::readInto( node, context, outCatalog );
+            const bool bKnownChildren = hasOnlyDefChildren<TDef>( node, context );
+            return GameDataXML::readInto( node, context, outCatalog ) && bKnownChildren;
         }
         template <typename TDef>
         [[nodiscard]] static bool read( vector<TDef>& outList, const XMLNode& node, ValidationContext& context )
         {
-            return GameDataXML::readInto( node, context, outList );
+            const bool bKnownChildren = hasOnlyDefChildren<TDef>( node, context );
+            return GameDataXML::readInto( node, context, outList ) && bKnownChildren;
         }
         template <typename TDef>
         [[nodiscard]] static bool read( TDef& outSetting, const XMLNode& node, ValidationContext& context )
         {
             return XMLElementValueRead::read( outSetting, node, context );
+        }
+
+    private:
+        /**
+         * @brief 표의 칸이 읽는 정의 줄 @p node 에 칸이 아닌 자식 원소가 없으면 true 입니다. 있으면 하나마다 오류(`Xml.UnknownElement`)를 적습니다.
+         * @details 표의 칸(`GameCatalog` · `vector`)으로 읽는 줄은 읽은 뒤 자식을 받는 곳이 없다. 스키마 읽기(`XMLFields::readProperties`)는 속성만 보아, 오타 난 자식 원소가
+         *          말없이 버려졌다. 스스로 읽는 정의(`load` 멤버)는 제 읽기가 자식을 본다. 줄을 손으로 읽는 카탈로그(`loadX` 줄)는 제 자식 표로 알린다.
+         */
+        template <typename TDef>
+        [[nodiscard]] static bool hasOnlyDefChildren( const XMLNode& node, ValidationContext& context )
+        {
+            if constexpr ( XMLElementValueRead::HasOwnRead<TDef>::value )
+                return true;
+            else
+                return XMLFields::hasOnlyFieldChildren<TDef>( node, context );
         }
     };
 

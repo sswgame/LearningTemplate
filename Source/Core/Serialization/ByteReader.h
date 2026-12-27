@@ -98,6 +98,7 @@ namespace sw
         void writePod( const T& value )
         {
             static_assert( std::is_trivially_copyable_v<T>, "writePod copies bytes - T must be trivially copyable" );
+            static_assert( internal::ExpectedTraits<T>::value == false, "writePod: an optional / expected holds unset bytes - write the flag and the value" );
             writeBytes( reinterpret_cast<const uint8*>( &value ), sizeof( T ) );
         }
         /**

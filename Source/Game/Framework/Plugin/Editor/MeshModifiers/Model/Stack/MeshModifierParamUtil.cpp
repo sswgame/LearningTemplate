@@ -82,7 +82,7 @@ namespace sw::editor
         return bFound;
     }
 
-    void MeshModifierParamUtil::makeGroupOrder( const vector<MeshModifierParamDef>& listDef, vector<string_view>& outListGroup )
+    void MeshModifierParamUtil::makeGroupOrder( const vector<MeshModifierParamDef>& listDef, vector<const utf8*>& outListGroup )
     {
         outListGroup.clear();
         bool bHasUngrouped = false;
@@ -93,10 +93,15 @@ namespace sw::editor
                 bHasUngrouped = true;
                 continue;
             }
-            VectorUtil::addUnique( outListGroup, string_view( def._pGroup ) ); // 구역 이름은 정의 표의 정적 글이라 복사하지 않는다
+            // 구역 이름은 정의 표의 정적 글이라 복사하지 않는다. 같은 이름의 글이 주소만 다를 수 있어(다른 번역 단위의 리터럴) 주소가 아니라 글로 견준다.
+            const string_view group{ def._pGroup };
+            const bool        bKnown = VectorUtil::findIf( outListGroup, [group]( const utf8* pKnown )
+            { return string_view( pKnown ) == group; } ) != nullptr;
+            if ( bKnown == false )
+                outListGroup.push_back( def._pGroup );
         }
         if ( bHasUngrouped )
-            outListGroup.insert( outListGroup.begin(), string_view() );
+            outListGroup.insert( outListGroup.begin(), "" );
     }
 
     bool MeshModifierParamUtil::isInGroup( const MeshModifierParamDef& def, string_view group )

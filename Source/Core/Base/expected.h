@@ -231,6 +231,146 @@ namespace sw
             }
         };
 
+        /**
+         * @class ExpectedStorage
+         * @brief `expected<T, E>` 의 저장소와 복사 · 이동 · 대입 · 소멸입니다. `T` · `E` 가 모두 자명 복사면 아래 특수화가 골라져 특수 멤버가 자명하다.
+         * @details C++17 은 특수 멤버를 조건에 따라 자명하게 둘 수 없어(C++20 `requires`) 기반 형식을 갈라 고른다 — `std::optional` 구현(libstdc++ `_Optional_payload` ·
+         *          MSVC `_Optional_destruct_base`)과 같은 꼴이고 `std::expected` 도 같은 조건에서 자명 복사다. 손으로 쓴 복사 생성자가 있으면 `optional<uint32>` 도
+         *          자명 복사가 아니라 레지스터로 넘기지 못하고 `vector` 가 원소를 하나씩 옮긴다.
+         */
+        template <typename T, typename E, bool kBitwiseCopyable = std::is_trivially_copyable_v<T> && std::is_trivially_copyable_v<E>>
+        class ExpectedStorage
+        {
+        protected:
+            explicit ExpectedStorage( uint8 bHasValue ) noexcept
+                : _bHasValue{ bHasValue }
+            {
+            }
+
+            ExpectedStorage( const ExpectedStorage& other )
+                : _bHasValue{ other._bHasValue }
+            {
+                if ( _bHasValue )
+                    ::new ( static_cast<void*>( &_storage._value ) ) T( other._storage._value );
+                else
+                    ::new ( static_cast<void*>( &_storage._error ) ) E( other._storage._error );
+            }
+
+            ExpectedStorage( ExpectedStorage&& other ) noexcept( std::is_nothrow_move_constructible_v<T> && std::is_nothrow_move_constructible_v<E> )
+                : _bHasValue{ other._bHasValue }
+            {
+                if ( _bHasValue )
+                    ::new ( static_cast<void*>( &_storage._value ) ) T( std::move( other._storage._value ) );
+                else
+                    ::new ( static_cast<void*>( &_storage._error ) ) E( std::move( other._storage._error ) );
+            }
+
+            ~ExpectedStorage() { destroy(); }
+
+            ExpectedStorage& operator=( const ExpectedStorage& other )
+            {
+                if ( this == &other )
+                    return *this;
+                if ( _bHasValue && other._bHasValue )
+                {
+                    _storage._value = other._storage._value;
+                }
+                else if ( _bHasValue == false && other._bHasValue == false )
+                {
+                    _storage._error = other._storage._error;
+                }
+                else
+                {
+                    destroy();
+                    constructFrom( other );
+                }
+                return *this;
+            }
+
+            ExpectedStorage& operator=( ExpectedStorage&& other ) noexcept( std::is_nothrow_move_constructible_v<T> && std::is_nothrow_move_constructible_v<E> &&
+                                                                            std::is_nothrow_move_assignable_v<T> && std::is_nothrow_move_assignable_v<E> )
+            {
+                if ( this == &other )
+                    return *this;
+                if ( _bHasValue && other._bHasValue )
+                {
+                    _storage._value = std::move( other._storage._value );
+                }
+                else if ( _bHasValue == false && other._bHasValue == false )
+                {
+                    _storage._error = std::move( other._storage._error );
+                }
+                else
+                {
+                    destroy();
+                    constructFrom( std::move( other ) );
+                }
+                return *this;
+            }
+
+            void destroy() noexcept
+            {
+                if ( _bHasValue )
+                    _storage._value.~T();
+                else
+                    _storage._error.~E();
+            }
+
+        private:
+            template <typename Other>
+            void constructFrom( Other&& other )
+            {
+                _bHasValue = other._bHasValue;
+                if ( _bHasValue )
+                    ::new ( static_cast<void*>( &_storage._value ) ) T( std::forward<Other>( other )._storage._value );
+                else
+                    ::new ( static_cast<void*>( &_storage._error ) ) E( std::forward<Other>( other )._storage._error );
+            }
+
+        protected:
+            union Storage
+            {
+            public:
+                T _value;
+                E _error;
+
+            public:
+                Storage() noexcept {}
+                ~Storage() {}
+            };
+
+            Storage _storage;       ///< 값 또는 오류(`_bHasValue` 가 고른다)
+            uint8   _bHasValue : 1; ///< `_storage` 가 값이면 true
+        };
+
+        /** @brief `T` · `E` 가 모두 자명 복사인 저장소입니다. 복사 · 이동 · 대입 · 소멸을 선언하지 않아 모두 자명하다(바이트 복사). */
+        template <typename T, typename E>
+        class ExpectedStorage<T, E, true>
+        {
+        protected:
+            explicit ExpectedStorage( uint8 bHasValue ) noexcept
+                : _bHasValue{ bHasValue }
+            {
+            }
+
+            /** @brief 자명 복사 형식은 소멸자도 자명하다(할 일이 없다). */
+            void destroy() noexcept {}
+
+        protected:
+            union Storage
+            {
+            public:
+                T _value;
+                E _error;
+
+            public:
+                Storage() noexcept {}
+            };
+
+            Storage _storage;       ///< 값 또는 오류(`_bHasValue` 가 고른다)
+            uint8   _bHasValue : 1; ///< `_storage` 가 값이면 true
+        };
+
     } // namespace internal
 
     /**
@@ -240,12 +380,18 @@ namespace sw
      * @tparam E 실패 형식. 기본은 `Error`, "없음" 하나뿐이면 `Absent`(`optional<T>`)
      */
     template <typename T, typename E>
-    class [[nodiscard]] expected
+    class [[nodiscard]] expected : private internal::ExpectedStorage<T, E>
     {
         static_assert( std::is_object_v<T> && std::is_array_v<T> == false && internal::UnexpectedTraits<std::remove_cv_t<T>>::value == false &&
                            std::is_same_v<std::remove_cv_t<T>, nullopt_t> == false,
                        "expected<T, E>: T must be a plain object type" );
         static_assert( std::is_object_v<E> && std::is_array_v<E> == false && std::is_const_v<E> == false, "expected<T, E>: E must be a plain object type" );
+
+        // 저장소 · 복사 · 이동 · 대입 · 소멸은 기반이 맡는다(`T` · `E` 가 자명 복사면 자명). 여기서 특수 멤버를 정의하면 자명 복사가 깨진다.
+        using Base = internal::ExpectedStorage<T, E>;
+        using Base::_bHasValue;
+        using Base::_storage;
+        using Base::destroy;
 
         template <typename U>
         static constexpr bool kIsValueArgument = std::is_constructible_v<T, U&&> && std::is_same_v<std::decay_t<U>, expected> == false &&
@@ -262,7 +408,7 @@ namespace sw
         /** @brief `optional<T>` 만: "없음" 으로 만듭니다. `expected<T, E>` 는 기본 생성자가 없다(파일 머리 참고). */
         template <typename G = E, std::enable_if_t<std::is_same_v<G, Absent>, int32> = 0>
         expected() noexcept
-            : _bHasValue{ SW_FALSE }
+            : Base{ SW_FALSE }
         {
             ::new ( static_cast<void*>( &_storage._error ) ) E{};
         }
@@ -277,7 +423,7 @@ namespace sw
         /** @brief 값으로 만듭니다. `return value;` 가 되도록 암시 변환이다. */
         template <typename U = T, std::enable_if_t<kIsValueArgument<U> && std::is_convertible_v<U&&, T>, int32> = 0>
         expected( U&& value ) // NOLINT(misc-explicit-constructor): `return value;` 자리(위 주석)
-            : _bHasValue{ SW_TRUE }
+            : Base{ SW_TRUE }
         {
             ::new ( static_cast<void*>( &_storage._value ) ) T( std::forward<U>( value ) );
         }
@@ -285,7 +431,7 @@ namespace sw
         /** @brief 암시 변환이 안 되는 값은 명시적으로 만듭니다. */
         template <typename U = T, std::enable_if_t<kIsValueArgument<U> && std::is_convertible_v<U&&, T> == false, int32> = 0>
         explicit expected( U&& value )
-            : _bHasValue{ SW_TRUE }
+            : Base{ SW_TRUE }
         {
             ::new ( static_cast<void*>( &_storage._value ) ) T( std::forward<U>( value ) );
         }
@@ -296,78 +442,23 @@ namespace sw
 
         template <typename G, std::enable_if_t<std::is_constructible_v<E, const G&>, int32> = 0>
         expected( const unexpected<G>& failure ) // NOLINT(misc-explicit-constructor): `return unexpected( … );` 자리(std::expected)
-            : _bHasValue{ SW_FALSE }
+            : Base{ SW_FALSE }
         {
             ::new ( static_cast<void*>( &_storage._error ) ) E( failure.error() );
         }
 
         template <typename G, std::enable_if_t<std::is_constructible_v<E, G&&>, int32> = 0>
         expected( unexpected<G>&& failure ) // NOLINT(misc-explicit-constructor): `return unexpected( … );` 자리(std::expected)
-            : _bHasValue{ SW_FALSE }
+            : Base{ SW_FALSE }
         {
             ::new ( static_cast<void*>( &_storage._error ) ) E( std::move( failure ).error() );
         }
 
-        expected( const expected& other )
-            : _bHasValue{ other._bHasValue }
-        {
-            if ( _bHasValue )
-                ::new ( static_cast<void*>( &_storage._value ) ) T( other._storage._value );
-            else
-                ::new ( static_cast<void*>( &_storage._error ) ) E( other._storage._error );
-        }
-
-        expected( expected&& other ) noexcept( std::is_nothrow_move_constructible_v<T> && std::is_nothrow_move_constructible_v<E> )
-            : _bHasValue{ other._bHasValue }
-        {
-            if ( _bHasValue )
-                ::new ( static_cast<void*>( &_storage._value ) ) T( std::move( other._storage._value ) );
-            else
-                ::new ( static_cast<void*>( &_storage._error ) ) E( std::move( other._storage._error ) );
-        }
-
-        ~expected() { destroy(); }
-
-        expected& operator=( const expected& other )
-        {
-            if ( this == &other )
-                return *this;
-            if ( _bHasValue && other._bHasValue )
-            {
-                _storage._value = other._storage._value;
-            }
-            else if ( _bHasValue == false && other._bHasValue == false )
-            {
-                _storage._error = other._storage._error;
-            }
-            else
-            {
-                destroy();
-                constructFrom( other );
-            }
-            return *this;
-        }
-
-        expected& operator=( expected&& other ) noexcept( std::is_nothrow_move_constructible_v<T> && std::is_nothrow_move_constructible_v<E> &&
-                                                          std::is_nothrow_move_assignable_v<T> && std::is_nothrow_move_assignable_v<E> )
-        {
-            if ( this == &other )
-                return *this;
-            if ( _bHasValue && other._bHasValue )
-            {
-                _storage._value = std::move( other._storage._value );
-            }
-            else if ( _bHasValue == false && other._bHasValue == false )
-            {
-                _storage._error = std::move( other._storage._error );
-            }
-            else
-            {
-                destroy();
-                constructFrom( std::move( other ) );
-            }
-            return *this;
-        }
+        expected( const expected& )            = default;
+        expected( expected&& )                 = default;
+        ~expected()                            = default;
+        expected& operator=( const expected& ) = default;
+        expected& operator=( expected&& )      = default;
 
         template <typename U = T, std::enable_if_t<kIsValueArgument<U> && std::is_assignable_v<T&, U&&>, int32> = 0>
         expected& operator=( U&& value )
@@ -669,40 +760,9 @@ namespace sw
             if ( _bHasValue )
                 internal::ExpectedUtil::failAccess( "error() on a result that holds a value" );
         }
-
-        void destroy() noexcept
-        {
-            if ( _bHasValue )
-                _storage._value.~T();
-            else
-                _storage._error.~E();
-        }
-
-        template <typename Other>
-        void constructFrom( Other&& other )
-        {
-            _bHasValue = other._bHasValue;
-            if ( _bHasValue )
-                ::new ( static_cast<void*>( &_storage._value ) ) T( std::forward<Other>( other )._storage._value );
-            else
-                ::new ( static_cast<void*>( &_storage._error ) ) E( std::forward<Other>( other )._storage._error );
-        }
-
-    private:
-        union Storage
-        {
-        public:
-            T _value;
-            E _error;
-
-        public:
-            Storage() noexcept {}
-            ~Storage() {}
-        };
-
-        Storage _storage;       ///< 값 또는 오류(`_bHasValue` 가 고른다)
-        uint8   _bHasValue : 1; ///< `_storage` 가 값이면 true
     };
+
+    static_assert( std::is_trivially_copyable_v<optional<uint32>>, "a result of plain values copies as bytes (passes in a register, moves in a vector with one copy)" );
 
     /**
      * @class expected<void, E>

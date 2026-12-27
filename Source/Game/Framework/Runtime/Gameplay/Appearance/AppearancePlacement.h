@@ -54,6 +54,8 @@ namespace sw
     {
         AppearancePlacement _placement{}; ///< `_listSocket` 은 부모 후보(본 이름이나 소켓 이름)
         hashed_string       _name{};
+
+        bool operator==( const AppearanceSocketOverride& other ) const { return _placement == other._placement && _name == other._name; }
     };
 
     /** @brief 소켓 덮어쓰기 원소(프리셋의 `<SocketOverride>` · 규칙의 `<OverrideSocket>`)의 칸입니다. */
