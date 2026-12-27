@@ -121,7 +121,7 @@ namespace sw
     {
         _state = State::Failed;
         _listPending.clear();
-        return unexpected( std::move( error ) );
+        return unexpected( error );
     }
 
     expected<void> PackStreamWriter::open( const AbsolutePath& packPath, const PackWriterDesc& desc )
@@ -146,14 +146,13 @@ namespace sw
                 return unexpected( Error{ ErrorKind::NotFound, "pack compression type has no registered codec", packPath.str() } );
         }
 
-        _desc                           = desc;
-        _packPath                       = packPath;
-        _pCodec                         = std::move( pCodec );
-        _openTime                       = MonotonicClock::now();
-        _state                          = State::Open;
-        const AbsolutePath packDiskPath = packPath;
+        _desc     = desc;
+        _packPath = packPath;
+        _pCodec   = std::move( pCodec );
+        _openTime = MonotonicClock::now();
+        _state    = State::Open;
         // 앞 빌드 팩은 바꿔 끼우기 전까지 그대로라(임시 파일에 쓴다) 열기 뒤에 읽어도 된다.
-        const expected<void> opened = _file.open( packDiskPath );
+        const expected<void> opened = _file.open( packPath );
         if ( opened.has_value() == false )
             return fail( opened.error() );
         // 풀의 맨 앞은 마운트 도메인이다- 항목이 없어도 담아 풀은 늘 있다.
@@ -217,7 +216,7 @@ namespace sw
         // 앞 자리를 덮어쓸 구역을 0 으로 늘린다(성긴 파일의 구멍 — 디스크를 쓰지 않는다). 이 뒤의 쓰기는 앞 자리면 덮고 아니면 끝에 붙는다.
         // shortcut: 앞 자리를 덮어쓰므로 내용 해시는 닫은 뒤 파일을 조각으로 다시 읽어 센다 — 내용 해시(FNV-1a)는 바이트를 자리 순으로 섞어 덮어쓴 블록의 해시를 이을 수 없다.
         //           슬롯 배치를 배포 쿠킹에 켜면 쿠킹 기록의 팩 출력 해시를 블록 해시 목록(언리얼 IoStore 청크 해시 자리)으로 바꾼다.
-        const expected<void> extended = _file.appendZeros( payloadEnd );
+        expected<void> extended = _file.appendZeros( payloadEnd );
         if ( extended.has_value() == false )
             return extended;
         _payloadEnd = payloadEnd;
@@ -339,10 +338,10 @@ namespace sw
             uint32 compressedEnd        = 0;
             for ( size_t blockIndex = 0; blockIndex < blockCount; ++blockIndex, ++slotIndex )
             {
-                const BlockSlot&     slot    = listSlot[slotIndex];
-                const uint8*         pStored = slot.getStoredData();
-                const size_t         size    = slot.getStoredSize();
-                const expected<void> written = pShared == nullptr ? writeBytes( dataOffset + compressedEnd, pStored, size ) : expected<void>{}; // 같은 바이트를 이미 썼다
+                const BlockSlot& slot    = listSlot[slotIndex];
+                const uint8*     pStored = slot.getStoredData();
+                const size_t     size    = slot.getStoredSize();
+                expected<void>   written = pShared == nullptr ? writeBytes( dataOffset + compressedEnd, pStored, size ) : expected<void>{}; // 같은 바이트를 이미 썼다
                 if ( written.has_value() == false )
                     return written;
                 compressedEnd += static_cast<uint32>( size );

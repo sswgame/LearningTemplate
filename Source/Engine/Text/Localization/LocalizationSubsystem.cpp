@@ -310,7 +310,7 @@ namespace sw
         return bRead && mountReadProjects( std::move( listIncoming ) );
     }
 
-    bool LocalizationSubsystem::mountReadProjects( vector<MountedProject>&& listIncoming )
+    bool LocalizationSubsystem::mountReadProjects( vector<MountedProject> listIncoming )
     {
         if ( listIncoming.empty() )
             return true;

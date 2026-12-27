@@ -260,7 +260,7 @@ namespace sw
      *          읽기 옵션(`_base` · 펼치기)이 필요한 종류는 물려받지 않고 자기 함수를 둔다.
      */
     template <typename TAsset>
-    class ReflectedXMLAsset
+    class ReflectedXMLAsset // NOLINT(bugprone-crtp-constructor-accessibility): 파생이 공개 칸만 둔 집합체다 — 생성자를 private 으로 두면 C++20 구성(`SW_ENABLE_STL_SOURCE_LOCATION`)에서 `T{}` 가 바탕 생성자에 닿지 못한다
     {
     public:
         /** @brief 에셋 id 로 읽습니다. 실패하면 오류를 남기고 에셋은 부르기 전 값 그대로입니다. */

@@ -34,8 +34,10 @@ namespace sw
     {
     }
 
-    UIPointerState& UIPointerState::operator=( const UIPointerState& )
+    UIPointerState& UIPointerState::operator=( const UIPointerState& other )
     {
+        if ( this == &other )
+            return *this;
         if ( _pHoverTree != nullptr )
             removeTree( *_pHoverTree );
         if ( _pCaptureTree != nullptr )

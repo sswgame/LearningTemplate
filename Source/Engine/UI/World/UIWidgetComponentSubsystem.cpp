@@ -142,10 +142,10 @@ namespace sw
         return pRoot->addChild( std::move( widget ) )->getID();
     }
 
-    void UIWidgetComponentSubsystem::removeScreenMarker( WidgetID widget )
+    void UIWidgetComponentSubsystem::removeScreenMarker( const WidgetID& widget )
     {
         UIScreen*    pMarkers = _markers.findScreen();
-        Widget*      pWidget  = pMarkers != nullptr ? pMarkers->getTree().findWidgetByID( std::move( widget ) ) : nullptr;
+        Widget*      pWidget  = pMarkers != nullptr ? pMarkers->getTree().findWidgetByID( widget ) : nullptr;
         PanelWidget* pRoot    = pWidget != nullptr ? pWidget->getParent() : nullptr;
         if ( pRoot == nullptr )
             return;
@@ -155,10 +155,10 @@ namespace sw
             _markers.removeScreen();
     }
 
-    Widget* UIWidgetComponentSubsystem::findScreenMarker( WidgetID widget ) const
+    Widget* UIWidgetComponentSubsystem::findScreenMarker( const WidgetID& widget ) const
     {
         const UIScreen* pMarkers = _markers.findScreen();
-        return pMarkers != nullptr ? pMarkers->getTree().findWidgetByID( std::move( widget ) ) : nullptr;
+        return pMarkers != nullptr ? pMarkers->getTree().findWidgetByID( widget ) : nullptr;
     }
 
     bool UIWidgetComponentSubsystem::routeWorldPointer( const Ray& ray, const UIPointerEvent& event )

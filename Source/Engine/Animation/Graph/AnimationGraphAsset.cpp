@@ -353,11 +353,11 @@ namespace sw
     bool AnimationGraphAsset::validateGraphIDs( ValidationContext& context ) const
     {
         bool bValid = true;
-        for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
+        for ( const AnimationGraphNode& node : _listNode )
         {
-            if ( findNode( _listNode[nodeIndex]._id ) == &_listNode[nodeIndex] )
+            if ( findNode( node._id ) == &node )
                 continue;
-            context.addError( "AnimationGraphAsset.NodeIDRepeats", "node '%#' repeats id %#", _listNode[nodeIndex]._name.c_str(), _listNode[nodeIndex]._id );
+            context.addError( "AnimationGraphAsset.NodeIDRepeats", "node '%#' repeats id %#", node._name.c_str(), node._id );
             bValid = false;
         }
         for ( const AnimationStateTransition& link : _listLink )
@@ -447,7 +447,7 @@ namespace sw
         bool bValid = true;
         for ( const AnimationGraphLinkParams& linkParams : params._listLink )
         {
-            AnimationStateTransition link = linkParams;
+            AnimationStateTransition link = static_cast<const AnimationStateTransition&>( linkParams ); // 바탕 칸만 옮긴다 — 조건 칸은 아래에서 푼다
             if ( link._blendMode == AnimationBlendMode::Inertialization && link._halfLife <= Duration::zero() )
             {
                 context.addError( "AnimationGraphAsset.AnimationGraphLinkUses", "link %# uses Inertialization without a positive 'halfLife'", link._id );

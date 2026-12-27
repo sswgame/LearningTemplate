@@ -81,7 +81,7 @@ namespace sw
         ByteReader     checksumReader{ pData + checksumPosition, Internal::kChecksumBytes };
         expected<void> head = kFormat.check( reader );
         if ( head.has_value() == false )
-            return unexpected( std::move( head.error() ) );
+            return unexpected( head.error() );
 
         if ( checksumReader.readUint64() != Internal::computeChecksum( pData, checksumPosition ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "locres checksum mismatch" } );

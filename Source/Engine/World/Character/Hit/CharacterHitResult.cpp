@@ -86,7 +86,7 @@ namespace sw
                 outHit._normal   = float3::fromPlanar( hit._normal );
                 outHit._material = hit._material;
                 outHit._distance = hit._distance;
-                outHit._bIs2D    = std::is_same<TDim, Planar>::value;
+                outHit._bIs2D    = std::is_same_v<TDim, Planar>;
             }
 
             /** @brief 씬 공간의 단위 방향입니다. 길이가 거의 0 이면 없음입니다. */

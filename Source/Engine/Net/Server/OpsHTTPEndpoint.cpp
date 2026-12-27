@@ -131,26 +131,37 @@ namespace sw
     {
         using Internal = OpsHTTPEndpointInternal;
         if ( Internal::isMisdirected( request, bindAddress ) )
-            return Internal::writeText( HTTPConstant::kStatusMisdirectedRequest, Internal::kTextContentType, "misdirected request\n", outResponse );
+        {
+            Internal::writeText( HTTPConstant::kStatusMisdirectedRequest, Internal::kTextContentType, "misdirected request\n", outResponse );
+            return;
+        }
         // 탐침(쿠버네티스 kubelet 은 비밀 머리를 실을 수 없다)은 상태 코드만 받는다. 지표와 준비 보고 본문은 토큰이 있어야 한다.
         const bool        bAuthorized = bearerToken.empty() || Internal::hasBearerToken( request, bearerToken.reveal() );
         const string_view target      = request._path;
         if ( request._method != HTTPMethod::Get )
-            return Internal::writeText( HTTPConstant::kStatusMethodNotAllowed, Internal::kTextContentType, "only GET\n", outResponse );
+        {
+            Internal::writeText( HTTPConstant::kStatusMethodNotAllowed, Internal::kTextContentType, "only GET\n", outResponse );
+            return;
+        }
 
         const bool bHealthProbe = target == "/healthz" || target == "/readyz";
         if ( bAuthorized == false && bHealthProbe == false )
-            return Internal::writeText( HTTPConstant::kStatusUnauthorized, Internal::kTextContentType, "unauthorized\n", outResponse );
+        {
+            Internal::writeText( HTTPConstant::kStatusUnauthorized, Internal::kTextContentType, "unauthorized\n", outResponse );
+            return;
+        }
         if ( target == "/metrics" )
         {
             string body;
             metricRegistry.writePrometheusText( body );
-            return Internal::writeText( HTTPConstant::kStatusOk, Internal::kMetricContentType, body, outResponse );
+            Internal::writeText( HTTPConstant::kStatusOk, Internal::kMetricContentType, body, outResponse );
+            return;
         }
         if ( target == "/healthz" && pHealthRegistry != nullptr )
         {
             const bool bLive = pHealthRegistry->isLive( now );
-            return Internal::writeText( bLive ? HTTPConstant::kStatusOk : HTTPConstant::kStatusServiceUnavailable, Internal::kTextContentType, bLive ? "ok\n" : "stalled\n", outResponse );
+            Internal::writeText( bLive ? HTTPConstant::kStatusOk : HTTPConstant::kStatusServiceUnavailable, Internal::kTextContentType, bLive ? "ok\n" : "stalled\n", outResponse );
+            return;
         }
         if ( target == "/readyz" && pHealthRegistry != nullptr )
         {
@@ -161,7 +172,8 @@ namespace sw
                 body.clear();
                 pHealthRegistry->writeReport( body, now ); // 서비스별 상태는 토큰이 있을 때만 보인다
             }
-            return Internal::writeText( bReady ? HTTPConstant::kStatusOk : HTTPConstant::kStatusServiceUnavailable, Internal::kTextContentType, body, outResponse );
+            Internal::writeText( bReady ? HTTPConstant::kStatusOk : HTTPConstant::kStatusServiceUnavailable, Internal::kTextContentType, body, outResponse );
+            return;
         }
         Internal::writeText( HTTPConstant::kStatusNotFound, Internal::kTextContentType, "not found\n", outResponse );
     }

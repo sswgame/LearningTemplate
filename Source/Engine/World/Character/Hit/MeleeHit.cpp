@@ -87,11 +87,11 @@ namespace sw
         const vector<MeleeHit>& listHit = inoutScratch._listHit;
         if ( authority == MeleeHitAuthority::Authority )
         {
-            for ( size_t hitIndex = 0; hitIndex < listHit.size(); ++hitIndex )
+            for ( const MeleeHit& hit : listHit )
             {
-                GameObject* pTarget = pManager->resolveGameObject( listHit[hitIndex]._target );
+                GameObject* pTarget = pManager->resolveGameObject( hit._target );
                 if ( pTarget != nullptr )
-                    CharacterHitResult::deliverHit( *pTarget, listHit[hitIndex]._hit );
+                    CharacterHitResult::deliverHit( *pTarget, hit._hit );
             }
         }
         return static_cast<uint32>( listHit.size() );

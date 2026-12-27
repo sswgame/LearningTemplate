@@ -33,7 +33,7 @@ namespace sw
 
     protected:
         explicit AppliedSettingListener( const utf8* pSettingID );
-        virtual ~AppliedSettingListener() = default;
+        ~AppliedSettingListener() = default; ///< 바탕 포인터로는 지우지 못한다(protected) — 가상일 까닭이 없다
 
         virtual void onAppliedValue( string_view text ) = 0;
 
@@ -60,10 +60,10 @@ namespace sw
         using Parser   = bool ( * )( string_view text, TConsent& outConsent );
         using Listener = Delegate<void( TConsent consent )>;
 
-        ConsentSettingListener( const utf8* pSettingID, Parser parser, TConsent defaultConsent, const Listener& listener )
+        ConsentSettingListener( const utf8* pSettingID, Parser parser, TConsent defaultConsent, Listener listener )
             : AppliedSettingListener{ pSettingID }
             , _parser{ parser }
-            , _listener{ listener }
+            , _listener{ std::move( listener ) }
             , _defaultConsent{ defaultConsent }
         {
         }

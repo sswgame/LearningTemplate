@@ -47,8 +47,6 @@ namespace sw
     {
         struct ScenePhysicsSubsystemInternal
         {
-            static constexpr uint32 kPhaseCount = static_cast<uint32>( PhysicsComponentPhase::Count );
-
             /**
              * @brief 바닥 스윕의 몸을 줄이는 두께(m)입니다(언리얼 바닥 스윕의 캡슐 반지름 줄임).
              * @details 옆 벽에 닿거나 바닥에 살짝 파고든(접촉 여유) 몸이 시작부터 겹쳐, 받쳐 주지 않는 벽을 바닥으로 보거나 바닥을 놓치지 않게 한다.
@@ -388,9 +386,9 @@ namespace sw
     void ScenePhysicsSubsystem::onSceneCleared()
     {
         // 남은 컴포넌트가 들고 있는 핸들은 씬과 함께 무효가 된다 — 먼저 놓게 한다.
-        for ( uint32 phase = 0; phase < ScenePhysicsSubsystemInternal::kPhaseCount; ++phase )
+        for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
         {
-            for ( PhysicsComponent* pComponent : _arrListComponent[phase] )
+            for ( PhysicsComponent* pComponent : listComponent )
             {
                 pComponent->releasePhysics( *this );
             }
@@ -1011,9 +1009,9 @@ namespace sw
     uint32 ScenePhysicsSubsystem::getComponentCount() const
     {
         uint32 count = 0;
-        for ( uint32 phase = 0; phase < ScenePhysicsSubsystemInternal::kPhaseCount; ++phase )
+        for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
         {
-            count += static_cast<uint32>( _arrListComponent[phase].size() );
+            count += static_cast<uint32>( listComponent.size() );
         }
         return count;
     }
@@ -1046,7 +1044,7 @@ namespace sw
         return ScopedPhysicsRead{ *this, _pScene3D.get(), _pScene2D.get() };
     }
 
-    WorkerIdleKey<ScenePhysicsSubsystem> ScenePhysicsSubsystem::closeReadScope( ScopedPhysicsRead&& scope )
+    WorkerIdleKey<ScenePhysicsSubsystem> ScenePhysicsSubsystem::closeReadScope( ScopedPhysicsRead scope )
     {
         const bool bOwned = scope._pOwner == this && _openReadScopeCount > 0;
         SW_ASSERT( bOwned ); // 다른 씬의 표이거나 이미 닫았다

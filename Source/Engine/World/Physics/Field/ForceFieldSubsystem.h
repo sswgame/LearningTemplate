@@ -59,7 +59,7 @@ namespace sw
         [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context );
 
         /** @brief 게시자 @p ownerID 의 지역 필드를 다음 `update` 부터 @p listField 로 바꿉니다. 비우면 지웁니다. 프레임마다 부르므로 목록을 베끼지 않게 옮겨 받습니다(부른 뒤 @p listField 의 내용은 정해지지 않습니다). */
-        void publishFieldList( uint64 ownerID, vector<shadermath::VFXForceField>&& listField );
+        void publishFieldList( uint64 ownerID, vector<shadermath::VFXForceField> listField );
         /** @brief 게시자 @p ownerID 의 지역 필드를 지웁니다. */
         void removeFieldList( uint64 ownerID ) { publishFieldList( ownerID, {} ); }
         /**
@@ -96,9 +96,9 @@ namespace sw
         struct Impulse
         {
             shadermath::VFXForceField _field;
-            float32                   _remaining;   ///< 남은 게임 초
-            float32                   _share;       ///< 이번 프레임에 주는 가속의 몫(0..1) — 가속 × 프레임 길이의 합이 게시한 속도가 된다
-            bool                      _bPushBodies; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 초기화) — 비트필드는 기본값을 둘 수 없다
+            float32                   _remaining{ 0.0f };    ///< 남은 게임 초
+            float32                   _share{ 0.0f };        ///< 이번 프레임에 주는 가속의 몫(0..1) — 가속 × 프레임 길이의 합이 게시한 속도가 된다
+            bool                      _bPushBodies{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 초기화) — 비트필드는 기본값을 둘 수 없다
         };
 
         /** @brief 이번 프레임 목록의 원천 하나를 가리킵니다. */

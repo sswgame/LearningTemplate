@@ -171,7 +171,7 @@ namespace sw
          * @brief 등록된 GameObject 의 이름이 바뀐 것을 이름 맵에 반영합니다.
          * @details GameObject::setName 이 부릅니다.
          */
-        void notifyNameChanged( GameObject* pObject, hashed_string oldName, hashed_string newName );
+        void notifyNameChanged( GameObject* pTarget, hashed_string oldName, hashed_string newName );
 
         /**
          * @brief 이름으로 GameObject 를 찾습니다.
@@ -704,15 +704,15 @@ namespace sw
         /**
          * @brief 게임플레이의 파괴입니다. GameObject 를 자식과 함께 지연 삭제 큐에 넣습니다(언리얼 `DestroyActor` 가 붙은 액터를 함께 없애는 것과 같다).
          * @details 대상의 `IDestroyHandler` 컴포넌트(되감기의 파괴 취소)가 맡으면 지우지 않습니다. `GameObject::destroy` · 핸들 · 목록 판이 모두 여기를 지납니다. 부모가 사라져도 남길 자식은 그 자식이 표시한다(`GameObject::setKeptWhenParentDestroyed`) — 부르는 쪽 깃발로 자식 전부를 남기는 길은 두지 않는다.
-         * @param pObject 삭제할 게임 오브젝트
+         * @param pTarget 삭제할 게임 오브젝트
          */
-        void destroyGameObject( GameObject* pObject );
+        void destroyGameObject( GameObject* pTarget );
         /**
          * @brief 오브젝트의 내용(아이템 · 생물 기록 · 새 몸)을 다른 곳에 넘긴 뒤의 파괴입니다. 넘긴 쪽은 `destroyGameObject` 대신 이것을 부릅니다.
          * @details 파괴를 맡는 컴포넌트가 있으면 @p undo 를 쥐었다가 되살리기 직전에 부른다. 없으면 그대로 지우고 @p undo 는 버린다.
          *          `destroyGameObject` 로 지우면 되감기가 넘긴 것은 둔 채 오브젝트만 되살려 내용이 둘이 된다.
          */
-        void destroyGameObjectAfterTransfer( GameObject* pObject, DestroyUndo undo );
+        void destroyGameObjectAfterTransfer( GameObject* pTarget, DestroyUndo undo );
         /**
          * @brief 새 몸으로 바꾼 파괴(진화 · `object.replace`)의 되돌림입니다. @p replacement 를 없애고 옛 오브젝트를 되살립니다.
          * @details 새 몸이 이미 사라졌으면(보관했다 · 죽었다) 거절해 옛 오브젝트를 되살리지 않는다.
@@ -723,7 +723,7 @@ namespace sw
         /** @brief @p inoutListHandle 이 가리키는 오브젝트를 모두 지우고 목록을 비웁니다. 지운 핸들을 쥔 채 남지 않게 한다. */
         void destroyGameObjects( vector<GameObjectHandle>& inoutListHandle );
         /** @brief 파괴를 맡는 컴포넌트에 묻지 않고 지연 삭제 큐에 넣습니다. 자식 규칙은 `destroyGameObject` 와 같습니다. */
-        void removeGameObject( GameObject* pObject, const ObjectRemovalKey& key );
+        void removeGameObject( GameObject* pTarget, const ObjectRemovalKey& key );
 
         /** @brief Component 를 지연 삭제 큐에 넣습니다. 처리 때 핸들로 다시 찾으므로, 그 사이 다른 경로가 먼저 해제해도 안전합니다. */
         void destroyComponent( Component* pComp );

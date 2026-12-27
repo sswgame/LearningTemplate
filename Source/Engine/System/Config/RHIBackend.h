@@ -26,10 +26,10 @@ namespace sw
     enum class RHIBackend : uint32
     {
         DirectX11 = 0, ///< Direct3D 11
-        DirectX12 = 1, ///< Direct3D 12 (Bindless)
-        Vulkan    = 2, ///< Vulkan 1.2 (Bindless)
-        OpenGL    = 3, ///< OpenGL 4.5+
-        WebGPU    = 4, ///< WebGPU(브라우저 · Dawn) — bindless 없이 고정 슬롯(docs/agents/Platform.md)
+        DirectX12,     ///< Direct3D 12 (Bindless)
+        Vulkan,        ///< Vulkan 1.2 (Bindless)
+        OpenGL,        ///< OpenGL 4.5+
+        WebGPU,        ///< WebGPU(브라우저 · Dawn) — bindless 없이 고정 슬롯(docs/agents/Platform.md)
         Count,         ///< 백엔드 수 — 백엔드마다 한 줄인 표(`RHIBackendInfoTable` · `ShaderTargetFormatTable`)의 크기
     };
 } // namespace sw

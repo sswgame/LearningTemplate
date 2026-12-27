@@ -256,8 +256,7 @@ namespace sw
                     for ( uint32 edge = graph._listOffset[current]; edge < graph._listOffset[current + 1]; ++edge )
                     {
                         uint8& nextGroup = listCandidate[graph._listTarget[edge]]._stageItem._item._group;
-                        if ( nextGroup < group )
-                            nextGroup = group;
+                        nextGroup        = MathUtil::max( group, nextGroup );
                     }
                 }
             }

@@ -108,15 +108,15 @@ namespace sw
     }
 
     template <typename T, typename TFunc>
-    void GameObjectManager::forEachRegisteredByActivity( vector<ComponentHandle>& inoutScratch, const bool bActive, TFunc&& func )
+    void GameObjectManager::forEachRegisteredByActivity( vector<ComponentHandle>& inoutListScratch, const bool bActive, TFunc&& func )
     {
-        inoutScratch.clear();
+        inoutListScratch.clear();
         const ComponentRegistry::View<T> view = getComponentRegistry().getAll<T>();
         for ( size_t index = 0; index < view.size(); ++index )
         {
-            inoutScratch.push_back( view.getHandle( index ) );
+            inoutListScratch.push_back( view.getHandle( index ) );
         }
-        for ( const ComponentHandle handle : inoutScratch )
+        for ( const ComponentHandle handle : inoutListScratch )
         {
             Component* pComponent = resolveComponent( handle );
             if ( pComponent == nullptr || pComponent->isPendingDestroy() || pComponent->isActiveInHierarchy() != bActive )

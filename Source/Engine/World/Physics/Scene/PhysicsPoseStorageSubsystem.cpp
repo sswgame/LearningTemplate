@@ -34,9 +34,8 @@ namespace sw
     template <typename TCommand>
     PhysicsCommandSlot<TCommand>::PhysicsCommandSlot( PhysicsComponent* pOwner )
         : _pPage{ nullptr }
-        , _slot{ PhysicsPoseStorageSubsystem::kInvalidSlot }
+        , _slot{ engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<TCommand>().allocateSlot( pOwner, _pPage ) } // 할당이 앞에 선언한 `_pPage` 도 채운다
     {
-        _slot = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<TCommand>().allocateSlot( pOwner, _pPage );
     }
 
     template <typename TCommand>

@@ -123,11 +123,11 @@ namespace sw
 
     void MotionWarpingComponent::endWindow( const hashed_string& target, const IAnimationPlayable* pClip )
     {
-        for ( size_t windowIndex = 0; windowIndex < _listWindow.size(); ++windowIndex )
+        for ( MotionWarpWindow& window : _listWindow )
         {
-            if ( _listWindow[windowIndex]._target == target && _listWindow[windowIndex]._pClip == pClip )
+            if ( window._target == target && window._pClip == pClip )
             {
-                _listWindow[windowIndex]._bEnding = true;
+                window._bEnding = true;
                 return;
             }
         }

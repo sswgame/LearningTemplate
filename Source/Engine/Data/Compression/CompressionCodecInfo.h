@@ -39,23 +39,23 @@ namespace sw
     class SW_API LZ4CompressionCodec final : public ICompressionCodec
     {
     public:
-        virtual CompressionCodecKind getCodecType() const override;
-        virtual const utf8*          getCodecName() const override;
-        virtual size_t               compressBound( size_t uncompressedSize ) const override;
-        virtual size_t               decompressBound( size_t compressedSize ) const override;
+        CompressionCodecKind getCodecType() const override;
+        const utf8*          getCodecName() const override;
+        size_t               compressBound( size_t uncompressedSize ) const override;
+        size_t               decompressBound( size_t compressedSize ) const override;
 
-        virtual bool compress( const void* pSource,
-                               size_t      sourceSize,
-                               void*       pDestination,
-                               size_t      destinationCapacity,
-                               size_t&     outCompressedSize,
-                               int32       compressionLevel ) override;
+        bool compress( const void* pSource,
+                       size_t      sourceSize,
+                       void*       pDestination,
+                       size_t      destinationCapacity,
+                       size_t&     outCompressedSize,
+                       int32       compressionLevel ) override;
 
-        virtual bool decompress( const void* pSource,
-                                 size_t      sourceSize,
-                                 void*       pDestination,
-                                 size_t      destinationCapacity,
-                                 size_t&     outUncompressedSize ) override;
+        bool decompress( const void* pSource,
+                         size_t      sourceSize,
+                         void*       pDestination,
+                         size_t      destinationCapacity,
+                         size_t&     outUncompressedSize ) override;
     };
 
     /**
@@ -74,23 +74,23 @@ namespace sw
         ZstdCompressionCodec( const ZstdCompressionCodec& )            = delete;
         ZstdCompressionCodec& operator=( const ZstdCompressionCodec& ) = delete;
 
-        virtual CompressionCodecKind getCodecType() const override;
-        virtual const utf8*          getCodecName() const override;
-        virtual size_t               compressBound( size_t uncompressedSize ) const override;
-        virtual size_t               decompressBound( size_t compressedSize ) const override;
+        CompressionCodecKind getCodecType() const override;
+        const utf8*          getCodecName() const override;
+        size_t               compressBound( size_t uncompressedSize ) const override;
+        size_t               decompressBound( size_t compressedSize ) const override;
 
-        virtual bool compress( const void* pSource,
-                               size_t      sourceSize,
-                               void*       pDestination,
-                               size_t      destinationCapacity,
-                               size_t&     outCompressedSize,
-                               int32       compressionLevel ) override;
+        bool compress( const void* pSource,
+                       size_t      sourceSize,
+                       void*       pDestination,
+                       size_t      destinationCapacity,
+                       size_t&     outCompressedSize,
+                       int32       compressionLevel ) override;
 
-        virtual bool decompress( const void* pSource,
-                                 size_t      sourceSize,
-                                 void*       pDestination,
-                                 size_t      destinationCapacity,
-                                 size_t&     outUncompressedSize ) override;
+        bool decompress( const void* pSource,
+                         size_t      sourceSize,
+                         void*       pDestination,
+                         size_t      destinationCapacity,
+                         size_t&     outUncompressedSize ) override;
 
     private:
         struct State;
@@ -111,23 +111,23 @@ namespace sw
         ZlibCompressionCodec( const ZlibCompressionCodec& )            = delete;
         ZlibCompressionCodec& operator=( const ZlibCompressionCodec& ) = delete;
 
-        virtual CompressionCodecKind getCodecType() const override;
-        virtual const utf8*          getCodecName() const override;
-        virtual size_t               compressBound( size_t uncompressedSize ) const override;
-        virtual size_t               decompressBound( size_t compressedSize ) const override;
+        CompressionCodecKind getCodecType() const override;
+        const utf8*          getCodecName() const override;
+        size_t               compressBound( size_t uncompressedSize ) const override;
+        size_t               decompressBound( size_t compressedSize ) const override;
 
-        virtual bool compress( const void* pSource,
-                               size_t      sourceSize,
-                               void*       pDestination,
-                               size_t      destinationCapacity,
-                               size_t&     outCompressedSize,
-                               int32       compressionLevel ) override;
+        bool compress( const void* pSource,
+                       size_t      sourceSize,
+                       void*       pDestination,
+                       size_t      destinationCapacity,
+                       size_t&     outCompressedSize,
+                       int32       compressionLevel ) override;
 
-        virtual bool decompress( const void* pSource,
-                                 size_t      sourceSize,
-                                 void*       pDestination,
-                                 size_t      destinationCapacity,
-                                 size_t&     outUncompressedSize ) override;
+        bool decompress( const void* pSource,
+                         size_t      sourceSize,
+                         void*       pDestination,
+                         size_t      destinationCapacity,
+                         size_t&     outUncompressedSize ) override;
 
     private:
         struct State;

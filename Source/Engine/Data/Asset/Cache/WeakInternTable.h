@@ -377,9 +377,9 @@ namespace sw
             KeyType               _key;
             shared_ptr<ValueType> _value;
 
-            LiveOwner( const shared_ptr<State>& pState, const KeyType& key, shared_ptr<ValueType> value )
+            LiveOwner( const shared_ptr<State>& pState, KeyType key, shared_ptr<ValueType> value )
                 : _pState{ pState }
-                , _key{ key }
+                , _key{ std::move( key ) }
                 , _value{ std::move( value ) }
             {
                 this->_pValue = _value.get();

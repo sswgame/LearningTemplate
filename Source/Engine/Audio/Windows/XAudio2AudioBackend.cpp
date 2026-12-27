@@ -406,10 +406,8 @@ namespace sw
         _service.getEngine().getClipStore().setFallbackDecoder( &XAudio2AudioBackendInternal::decodeWithMediaFoundation );
     }
 
-    XAudio2AudioBackend::~XAudio2AudioBackend()
-    {
-        // 서비스가 소멸자에서 출력 · 장치를 먼저 내린다(`AudioSubsystem::~AudioSubsystem`) — 여기서는 남은 것을 놓기만 한다.
-    }
+    // 서비스가 소멸자에서 출력 · 장치를 먼저 내린다(`AudioSubsystem::~AudioSubsystem`) — 여기서는 남은 것을 놓기만 한다.
+    XAudio2AudioBackend::~XAudio2AudioBackend() = default;
 
     bool XAudio2AudioBackend::openDevice( AudioOutputDeviceInfo& outDevice )
     {

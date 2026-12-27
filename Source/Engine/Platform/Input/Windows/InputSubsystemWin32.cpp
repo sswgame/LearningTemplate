@@ -71,7 +71,10 @@ namespace sw
             outClientTopLeft = POINT{ 0, 0 };
             if ( mouse.hasClipSubRect() )
             {
-                int32 subL{ 0 }, subT{ 0 }, subR{ 0 }, subB{ 0 };
+                int32 subL{ 0 };
+                int32 subT{ 0 };
+                int32 subR{ 0 };
+                int32 subB{ 0 };
                 mouse.getClipSubRect( subL, subT, subR, subB );
                 outScreenRect    = RECT{ ptTopLeft.x + subL, ptTopLeft.y + subT, ptTopLeft.x + subR, ptTopLeft.y + subB };
                 outClientTopLeft = POINT{ subL, subT };

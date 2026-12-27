@@ -26,7 +26,7 @@ namespace sw
     enum class AnimationCodecID : uint8
     {
         Raw = 0, ///< 압축하지 않은 균일 샘플이다(기준과 디버그용).
-        ACL = 1, ///< Animation Compression Library 2.2 이다(가변 비트율, 상수 트랙 제거, 오차 기준 키 줄이기).
+        ACL,     ///< Animation Compression Library 2.2 이다(가변 비트율, 상수 트랙 제거, 오차 기준 키 줄이기).
         Count,
     };
 

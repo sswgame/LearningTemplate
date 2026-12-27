@@ -71,7 +71,7 @@ namespace sw
     };
 
     /** @brief 거리장 한 종류의 텍셀당 바이트 수입니다(`Sdf` 1, `MSDF` 4). */
-    inline constexpr uint32 getFieldBytesPerTexel( GlyphFieldKind kind )
+    constexpr uint32 getFieldBytesPerTexel( GlyphFieldKind kind )
     {
         return kind == GlyphFieldKind::MSDF ? 4u : 1u;
     }

@@ -277,7 +277,7 @@ namespace sw
     {
         // 처리기가 컴포넌트를 바꿀 수 있으므로 꺼내 놓고 부른다.
         ActiveState state = std::move( _listActiveState[stateIndex] );
-        VectorUtil::removeAt( _listActiveState, static_cast<size_t>( stateIndex ) );
+        VectorUtil::removeAt( _listActiveState, stateIndex );
         AnimationFiredNotify fired = pEndFired != nullptr ? *pEndFired : state._fired;
         fired._phase               = AnimationNotifyPhase::End;
         callHandler( state._entry, fired, &state._data, AnimationNotifyPhase::End, false, deltaSeconds );
@@ -330,6 +330,7 @@ namespace sw
         }
 
         // 2) 지난 프레임부터 열린 구간의 틱이다. 이번 프레임의 움직임(칼 궤적)을 끝보다 먼저 측정한다.
+        // NOLINTNEXTLINE(modernize-loop-convert): 처리기가 컴포넌트를 바꿀 수 있다(`endState`) — 구간 목록이 자라도 색인과 다시 읽는 크기는 유효하다
         for ( size_t stateIndex = 0; stateIndex < _listActiveState.size(); ++stateIndex )
         {
             ActiveState& state = _listActiveState[stateIndex];

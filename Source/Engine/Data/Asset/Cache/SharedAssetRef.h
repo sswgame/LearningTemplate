@@ -34,7 +34,7 @@ namespace sw
     {
     public:
         SharedAssetRef() = default;
-        SharedAssetRef( std::nullptr_t ) {}
+        SharedAssetRef( std::nullptr_t ) {} // NOLINT(misc-explicit-constructor): `nullptr` 은 빈 참조다(`shared_ptr` 와 같은 꼴 — 돌려주기 · 견주기 자리)
         /**
          * @brief 공유 캐시가 나눠 준 포인터를 쥡니다. 다른 곳에서 지은 객체면 따라갈 판이 없다. 암묵 변환이 아니다 — 스냅숏을 참조로 바꾸는 자리는 이름을 댄다.
          * @details 판은 그 캐시의 표에서 한 번 찾는다(`SharedAssetCache<T>::findVersion`, 잠근다) — 받을 때만이고 읽기(`get`)는 잠그지 않는다.

@@ -127,7 +127,7 @@ namespace sw
                 const size_t      hashIndex = rawName.rfind( '#' );
                 if ( hashIndex == string_view::npos || hashIndex == 0 )
                     return nullptr;
-                return registry.findType( hashed_string( rawName.data(), static_cast<uint32>( hashIndex ) ) );
+                return registry.findType( hashed_string( rawName.substr( 0, hashIndex ) ) );
             }
 
             /**
@@ -1053,6 +1053,7 @@ namespace sw
         return SubsystemSimulationChunks::write( listSubsystem, outBytes );
     }
 
+    // NOLINTNEXTLINE(readability-make-member-function-const): 씬 서브시스템의 상태를 덮어쓰는 복원이다 — const 매니저로 부를 수 있으면 안 된다
     bool GameObjectManager::restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
     {
         vector<Subsystem*> listSubsystem;

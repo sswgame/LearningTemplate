@@ -200,6 +200,7 @@ namespace sw
          */
         [[nodiscard]] constexpr const utf8* getNameText() const
         {
+            // NOLINTNEXTLINE(readability-simplify-subscript-expr): 뷰 끝 바로 뒤의 널을 본다 — `operator[]` 에는 범위 밖 색인이다
             SW_ASSERT( _name.data() != nullptr && _name.data()[_name.size()] == '\0' );
             return _name.data();
         }

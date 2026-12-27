@@ -159,7 +159,7 @@ namespace sw
 
     void CameraComponent::hashCombineState( Hasher& inoutBuilder ) const
     {
-        Component::hashCombineState( inoutBuilder ); // 트랜스폼(`SceneComponent::hashCombineState`)은 건너뛴다 — 헤더 주석
+        Component::hashCombineState( inoutBuilder ); // NOLINT(bugprone-parent-virtual-call): 트랜스폼(`SceneComponent::hashCombineState`)은 일부러 건너뛴다 — 헤더 주석
     }
 
     void CameraComponent::lookAt( const float3& target )

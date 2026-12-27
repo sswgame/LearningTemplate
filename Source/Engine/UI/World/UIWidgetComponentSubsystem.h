@@ -116,9 +116,9 @@ namespace sw
          */
         WidgetID addScreenMarker( unique_ptr<Widget> widget );
         /** @brief 마커 위젯을 떼어 지웁니다(그 앵커 번호는 다음 마커가 다시 쓴다). */
-        void removeScreenMarker( WidgetID widget );
+        void removeScreenMarker( const WidgetID& widget );
         /** @brief 마커 위젯을 반환합니다(없으면 nullptr). */
-        Widget* findScreenMarker( WidgetID widget ) const;
+        Widget* findScreenMarker( const WidgetID& widget ) const;
         /**
          * @brief 마커의 앵커 표와 GPU 투영 기록입니다. 붙인 쪽이 앵커 값(`setAnchor`) · GPU 기록(`setGPUMarker` · `clearGPUMarker`)을 쓰고,
          *        렌더 패킷이 낸 앵커(`getCanvasAnchors`)와 GPU 입력(`getGPUMarkers` · `getGPUMarkerView`)을 싣습니다.

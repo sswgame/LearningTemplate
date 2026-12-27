@@ -214,7 +214,7 @@ namespace sw
 #if defined( SW_DO_CHECKS )
         const CompressionCodecKind compression = headerCompression;
         const PackEncryptionKind   encryption  = headerEncryption;
-        const uint32               fileCount   = static_cast<uint32>( _header._fileCount );
+        const uint32               fileCount   = _header._fileCount;
 #endif
         lock.unlock(); // 잠금은 잎이다 — 안내 로그는 놓은 뒤에 쓴다
 #if defined( SW_DO_CHECKS )
@@ -421,13 +421,15 @@ namespace sw
         outPlan._sliceOffset      = static_cast<uint32>( offset - static_cast<uint64>( firstBlock ) * blockSize );
         outPlan._sliceSize        = static_cast<uint32>( length );
         // `Stored` 항목은 팩 코덱과 상관없이 블록의 저장 바이트가 원본이다 — 풀기 없이 복사만 한다.
-        const bool bStored   = static_cast<PackEntryStorage>( entry.getStorageValue() ) == PackEntryStorage::Stored;
-        outPlan._compression = bStored ? CompressionCodecKind::None : _compression;
-        outPlan._bVerifyCRC  = ( _header._flags & static_cast<uint16>( PackFlag::HasCRC32 ) ) != 0;
-        outPlan._listBlock.assign( _listBlock.begin() + tableBegin, _listBlock.begin() + tableBegin + ( endBlock - firstBlock ) );
+        const bool bStored         = static_cast<PackEntryStorage>( entry.getStorageValue() ) == PackEntryStorage::Stored;
+        outPlan._compression       = bStored ? CompressionCodecKind::None : _compression;
+        outPlan._bVerifyCRC        = ( _header._flags & static_cast<uint16>( PackFlag::HasCRC32 ) ) != 0;
+        const ptrdiff_t tableFirst = static_cast<ptrdiff_t>( tableBegin );
+        const ptrdiff_t tableEnd   = tableFirst + ( endBlock - firstBlock );
+        outPlan._listBlock.assign( _listBlock.begin() + tableFirst, _listBlock.begin() + tableEnd );
         outPlan._pDigestSlot = _pDigestSlot;
         if ( _pDigestSlot != nullptr ) // 신뢰를 받아 열었으면 블록 해시 표가 있다(`loadIndexTable`)
-            outPlan._listBlockDigest.assign( _listBlockDigest.begin() + tableBegin, _listBlockDigest.begin() + tableBegin + ( endBlock - firstBlock ) );
+            outPlan._listBlockDigest.assign( _listBlockDigest.begin() + tableFirst, _listBlockDigest.begin() + tableEnd );
         outFile = _file;
         return ReadResult::Read;
     }
@@ -742,9 +744,8 @@ namespace sw
             }
         }
         uint32 expectedFirstBlock = 0;
-        for ( size_t entryIndex = 0; entryIndex < listDiskEntry.size(); ++entryIndex )
+        for ( const PackFileEntryOnDisk& diskEntry : listDiskEntry )
         {
-            const PackFileEntryOnDisk& diskEntry = listDiskEntry[entryIndex];
             // 항목도 페이로드 구역 안을 가리켜야 하고 블록 줄이 맞아야 한다. `readFile` 은 항목 · 블록이 적어 둔 크기를 그대로 `resize` 에 넣는다 —
             // 손상된 32바이트 항목 하나가 4GB 할당 요청이 된다. 여기서 한 번 걸러 두면 `readFile` 은 그 값을 믿어도 된다.
             if ( validateFileEntry( diskEntry, _header._totalDataSize, expectedFirstBlock ) == false )

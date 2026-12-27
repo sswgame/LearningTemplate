@@ -111,7 +111,7 @@ namespace sw
         uint32                   _firstTileRow{ 0 };
 
         /** @brief 타일 행 [@p startRow, @p endRow)(`_firstTileRow` 기준)의 자국이 남은 타일을 메웁니다(워커). 읽는 것: 격자 모양. 쓰는 것: 제 타일 행의 칸 · 두 타일 깃발뿐이다. */
-        void fillTileRows( uint32 startRow, uint32 endRow );
+        void fillTileRows( uint32 startRow, uint32 endRow ) const;
     };
 
     void SurfaceDeformGrid::TexelRect::merge( const TexelRect& other )
@@ -764,7 +764,7 @@ namespace sw
         engine::parallelFor( endRow - firstRow, ParallelSchedule::serialBelow( SurfaceDeformGridInternal::kParallelTileRowCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &FillJob::fillTileRows, &job ) );
     }
 
-    void SurfaceDeformGrid::FillJob::fillTileRows( uint32 startRow, uint32 endRow )
+    void SurfaceDeformGrid::FillJob::fillTileRows( uint32 startRow, uint32 endRow ) const
     {
         for ( uint32 tileZ = _firstTileRow + startRow; tileZ < _firstTileRow + endRow; ++tileZ )
         {

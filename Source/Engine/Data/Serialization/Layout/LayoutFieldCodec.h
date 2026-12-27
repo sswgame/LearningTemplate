@@ -35,7 +35,7 @@ namespace sw
         {
             if constexpr ( std::is_signed_v<T> )
             {
-                const int64 signedValue = static_cast<int64>( value );
+                const int64 signedValue = static_cast<int64>( value ); // NOLINT(bugprone-signed-char-misuse): `int8` 은 글자가 아니라 8 비트 정수다 — 부호 확장이 맞는 변환이다
                 return minValue <= signedValue && signedValue <= maxValue;
             }
             else

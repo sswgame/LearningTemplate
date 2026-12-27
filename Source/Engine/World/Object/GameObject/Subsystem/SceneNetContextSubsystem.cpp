@@ -60,7 +60,7 @@ namespace sw
             _value._pRouter->advanceWorldClock( *_value._pPeers, deltaTime );
     }
 
-    NetClock& SceneNetContextSubsystem::getServerClock()
+    NetClock& SceneNetContextSubsystem::getServerClock() // NOLINT(readability-make-member-function-const): const 판이 바로 아래에 따로 있다 — 이쪽은 쓸 수 있는 시계를 준다
     {
         SW_ASSERT( isBound() );
         return _value._pRouter->getWorldClock();

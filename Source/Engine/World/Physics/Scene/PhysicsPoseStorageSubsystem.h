@@ -65,7 +65,7 @@ namespace sw
 
         Command           _arrCommand[kSlotCount];     ///< 다음 물리 프레임 입력(`_arrCommandLock` 아래)
         SpinLock          _arrCommandLock[kSlotCount]; ///< 아무 스레드의 입력(`addForce` · `jump` …) → 물리 프레임의 꺼내기를 지킨다
-        PhysicsComponent* _arrOwner[kSlotCount];       ///< 칸을 쓰는 컴포넌트. 빈 칸이면 nullptr
+        PhysicsComponent* _arrOwner[kSlotCount]{};     ///< 칸을 쓰는 컴포넌트. 빈 칸이면 nullptr
 
         /** @brief 받은 칸을 기본값으로 채웁니다(`ComponentDataPool` 페이지 계약). */
         void initializeSlot( uint32 pageIndex, PhysicsComponent* pOwner )
@@ -96,6 +96,7 @@ namespace sw
      *          언리얼 Chaos 의 물리 스레드 결과 버퍼 · 유니티 `PhysicsWorld` 바디 배열 자리다.
      */
     template <typename TDimension>
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): 2D 의 회전 배열(맨 실수)만 남는다 — 3D 의 `quaternion` 은 명시 기본 생성자라 배열에 `{}` 를 적을 수 없고, 칸은 받을 때 `initializeSlot` 이 채운다
     struct PhysicsBodyPage : public PhysicsCommandPage<PhysicsBodyCommand<TDimension>>
     {
         using CommandBase = PhysicsCommandPage<PhysicsBodyCommand<TDimension>>;
@@ -111,9 +112,9 @@ namespace sw
         Vector            _arrCurrentPosition[kSlotCount];  ///< 마지막 스텝 자리
         Rotation          _arrPreviousRotation[kSlotCount];
         Rotation          _arrCurrentRotation[kSlotCount];
-        Vector            _arrLinearVelocity[kSlotCount];  ///< 마지막 스텝 뒤 선속도
-        Angular           _arrAngularVelocity[kSlotCount]; ///< 마지막 스텝 뒤 각속도
-        uint64            _arrMovedStep[kSlotCount];       ///< 바디가 마지막으로 깨어 있던 스텝의 일련번호(`FixedStepClockGroup::_lastStepSerial` 과 견준다)
+        Vector            _arrLinearVelocity[kSlotCount];    ///< 마지막 스텝 뒤 선속도
+        Angular           _arrAngularVelocity[kSlotCount]{}; ///< 마지막 스텝 뒤 각속도
+        uint64            _arrMovedStep[kSlotCount]{};       ///< 바디가 마지막으로 깨어 있던 스텝의 일련번호(`FixedStepClockGroup::_lastStepSerial` 과 견준다)
 
         /** @brief 받은 칸을 기본값으로 채웁니다(`ComponentDataPool` 페이지 계약). */
         void initializeSlot( uint32 pageIndex, PhysicsComponent* pOwner )

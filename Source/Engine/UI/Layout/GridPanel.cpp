@@ -57,6 +57,7 @@ namespace sw
                 listScratch.assign( count, UIGridTrack{} );
                 return listScratch;
             }
+            static const vector<UIGridTrack>& selectTracks( vector<UIGridTrack>&& listDefined, uint32 count, vector<UIGridTrack>& listScratch ) = delete; ///< 임시 값을 받으면 돌려준 참조가 끊긴다
 
             /** @brief 한 축의 칸 시작과 넓이를 트랙 수 안으로 제한합니다. 범위 밖이면 true 를 반환합니다(마지막 트랙으로 옮겼습니다). */
             static bool clampSpan( uint32 trackCount, uint32& inoutStart, uint32& inoutSpan )

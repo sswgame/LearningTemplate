@@ -89,7 +89,7 @@ namespace sw
         {
             ++expiredCount;
         }
-        _listSample.erase( _listSample.begin(), _listSample.begin() + expiredCount );
+        _listSample.erase( _listSample.begin(), _listSample.begin() + static_cast<ptrdiff_t>( expiredCount ) );
     }
 
     bool WeaponTrailComponent::rebuildVertices( const vector<WeaponTrailSample>& listSample, uint32 maxSampleCount, float32 lifetime, vector<MeshVertex>& outListVertex )

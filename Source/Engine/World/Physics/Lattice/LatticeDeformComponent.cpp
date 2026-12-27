@@ -144,9 +144,12 @@ namespace sw
         const float32 frameSeconds = MathUtil::min( MathUtil::max( deltaSeconds, 0.0f ), LatticeDeformComponentInternal::kMaxFrameSeconds );
         const size_t  countX       = static_cast<size_t>( getCountX() );
         const size_t  countY       = static_cast<size_t>( getCountY() );
-        for ( float32 remaining = frameSeconds; remaining > 0.0f; remaining -= LatticeDeformComponentInternal::kMaxStepSeconds )
+        float32       remaining    = frameSeconds;
+        while ( remaining > 0.0f )
         {
+            // 마지막 걸음은 남은 만큼만 가고 그만큼 뺀다 — 남은 시간이 정확히 0 이 되어 걸음 수가 반올림에 매이지 않는다
             const float32 stepSeconds = MathUtil::min( remaining, LatticeDeformComponentInternal::kMaxStepSeconds );
+            remaining -= stepSeconds;
             for ( size_t index = 0; index < pointCount; ++index )
             {
                 const bool bAnchored = _bAnchorBase != SW_FALSE && ( index / countX ) % countY == 0;

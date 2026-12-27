@@ -37,7 +37,7 @@ namespace sw
          */
         static float32 computeSpatialScore( const UIRect& from, const UIRect& candidate, UINavigationDirection direction );
         /** @brief @p from 에서 @p direction 으로 옮길 위젯을 반환합니다. 없으면 무효 번호이며 그 자리에 남습니다. */
-        static WidgetID findNextWidget( const WidgetTree& tree, WidgetID from, UINavigationDirection direction );
+        static WidgetID findNextWidget( const WidgetTree& tree, const WidgetID& from, UINavigationDirection direction );
         /** @brief @p scope 아래(자기 포함)에서 문서 순서로 처음 받을 수 있는 위젯을 반환합니다. 없으면 무효 번호입니다. */
         static WidgetID findFirstFocusable( const Widget& scope );
         /**
@@ -47,6 +47,6 @@ namespace sw
          *          (`findFirstFocusable` — 자기가 받으면 자기, 목록 같은 컨테이너면 그 안의 첫 줄) → 문서 순서의 첫 위젯. (3) 모두 없으면 무효 번호 — 포커스는 화면 자체(위젯 없음)다.
          *          덮인 동안 위젯을 끄는 화면(구매 중인 상점 줄, 확인 대기 중인 옵션 행)이 따로 피할 일이 없게 대체를 이 한 곳에 둔다.
          */
-        static WidgetID findRestoreFocus( const WidgetTree& tree, WidgetID stored, WidgetID preferred );
+        static WidgetID findRestoreFocus( const WidgetTree& tree, WidgetID stored, const WidgetID& preferred );
     };
 } // namespace sw

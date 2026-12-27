@@ -114,12 +114,11 @@ namespace sw
         , _heldLinearVelocity{}
         , _heldAngularVelocity{}
         , _timeScale{ 1.0f }
-        , _poseSlot{ PhysicsPoseStorageSubsystem::kInvalidSlot }
+        , _poseSlot{ engine::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<TDimension>().allocateSlot( &owner, _pPosePage ) } // 할당이 앞에 선언한 `_pPosePage` 도 채운다
         , _appliedBodyType{ PhysicsBodyType::Dynamic }
         , _bRestPoseWritten{ SW_FALSE }
         , _bSurfaceMoving{ SW_FALSE }
     {
-        _poseSlot = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<TDimension>().allocateSlot( &owner, _pPosePage );
     }
 
     template <typename TDimension>

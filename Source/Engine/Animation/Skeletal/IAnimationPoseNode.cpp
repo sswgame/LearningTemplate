@@ -440,7 +440,7 @@ namespace sw
         using Internal = IAnimationPoseNodeInternal;
         struct EngineType
         {
-            const utf8*           _pName;
+            const utf8*           _pName{ nullptr };
             AnimationPoseNodeType _type;
         };
         // 하나가 거절돼도 나머지를 등록하고, 거절이 있으면 초기화가 실패한다(`initializeSubsystem`).

@@ -87,7 +87,7 @@ namespace sw
          * @param endpoint 기동이 설정 글을 한 번 읽어 담은 주소입니다(`SecureURL::parseFromConfig` — 평문은 개발 빌드의 루프백만).
          * @param apiKey   비면 키 머리를 싣지 않습니다. 업로더가 사는 동안 들고 있으므로 사라질 때 지우는 형식으로 받는다.
          */
-        HTTPTelemetryUploader( IHTTPClient& client, const SecureURL& endpoint, const SecretText& apiKey );
+        HTTPTelemetryUploader( IHTTPClient& client, SecureURL endpoint, const SecretText& apiKey );
 
         TelemetryUploadResult upload( const TelemetryUploadBatch& batch ) override;
 

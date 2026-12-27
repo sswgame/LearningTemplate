@@ -448,11 +448,9 @@ namespace sw
             return false;
         if ( ValueSerializer::parseTextValue( value, typeName, valueString, context, pBinding ) )
             return true;
-        if ( stripped.data() != valueString.data() || stripped.size() != valueString.size() )
-        {
-            if ( ValueSerializer::parseTextValue( value, typeName, stripped, context, pBinding ) )
-                return true;
-        }
+        const bool bQuoted = stripped.data() != valueString.data() || stripped.size() != valueString.size();
+        if ( bQuoted && ValueSerializer::parseTextValue( value, typeName, stripped, context, pBinding ) )
+            return true;
 
         // 숫자로 기록된 값 → 문자열. 대상이 문자열 타입이면 텍스트를 그대로 담는다.
         if ( SchemaOrphanValueInternal::isStringType( typeName ) )

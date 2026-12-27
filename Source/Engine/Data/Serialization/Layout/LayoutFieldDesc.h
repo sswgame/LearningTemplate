@@ -252,7 +252,7 @@ namespace sw
             else if constexpr ( IsEnumArray<C>::value )
                 return C::kSize; // 열거자 수(`EnumArray`)
             else
-                return std::tuple_size<C>::value;
+                return std::tuple_size_v<C>;
         }
         static size_t      size( const void* ) { return computeCount(); }
         static const void* data( const void* pSequence ) { return std::data( *static_cast<const C*>( pSequence ) ); }

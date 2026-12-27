@@ -104,9 +104,9 @@ namespace sw
 
     private:
         /** @brief 링크가 정한 방식(크로스페이드 길이 또는 inertialization 반감기)으로 노드로 넘어갑니다. @p loopWhenUnspecified 는 노드에 "loopMode" 가 없을 때의 반복 방식이고, 비면 재생할 것의 기본값입니다. */
-        bool enterNodeThroughTransition( const AnimationGraphNode& node, const AnimationStateTransition& link, optional<LoopMode> loopWhenUnspecified );
+        bool enterNodeThroughTransition( const AnimationGraphNode& node, const AnimationStateTransition& link, const optional<LoopMode>& loopWhenUnspecified );
         /** @brief 노드로 넘어갑니다. 크로스페이드에서 @p blendSeconds 가 비면 기본값입니다. inertialization 이면 @p blendSeconds 는 반감기입니다. */
-        bool enterNode( const AnimationGraphNode& node, optional<LoopMode> loopWhenUnspecified, AnimationBlendMode blendMode, optional<Duration> blendSeconds );
+        bool enterNode( const AnimationGraphNode& node, const optional<LoopMode>& loopWhenUnspecified, AnimationBlendMode blendMode, const optional<Duration>& blendSeconds );
         /** @brief 이름으로 재생할 것을 찾아 재생(크로스페이드 또는 inertialization)합니다. */
         bool startPlayable( const hashed_string& name, LoopMode loopMode, AnimationBlendMode blendMode, Duration blendSeconds );
 

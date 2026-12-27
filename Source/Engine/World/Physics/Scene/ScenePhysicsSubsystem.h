@@ -279,7 +279,7 @@ namespace sw
          */
         [[nodiscard]] ScopedPhysicsRead openReadScope();
         /** @brief (게임 스레드) 워커를 기다린 뒤 구간을 닫고 "읽는 워커 없음" 증표를 돌려줍니다 — 씬을 고치는 길이 이 증표를 받는다. */
-        [[nodiscard]] WorkerIdleKey<ScenePhysicsSubsystem> closeReadScope( ScopedPhysicsRead&& scope );
+        [[nodiscard]] WorkerIdleKey<ScenePhysicsSubsystem> closeReadScope( ScopedPhysicsRead scope );
         /** @brief 마지막 프레임이 낸 3D 접촉 이벤트입니다(스텝 순서). 다음 `step` 까지 그대로입니다. */
         const vector<PhysicsContactEvent3D>& getFrameEvents3D() const { return _listFrameEvent3D; }
         /** @brief 마지막 프레임이 낸 2D 접촉 이벤트입니다. */

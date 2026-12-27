@@ -133,7 +133,7 @@ namespace sw
         size_t computeHash() const
         {
             size_t hash = reinterpret_cast<size_t>( _pSkeleton ) * 1315423911u;
-            hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, static_cast<uint64>( _skinDataID.getKey() ) ) );
+            hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, _skinDataID.getKey() ) );
             hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, reinterpret_cast<uint64>( _pClip ) ) );
             hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, ( static_cast<uint64>( _variation ) * 2u + _bAnchorRootMotion ) * 2u + static_cast<uint32>( _skinningMethod ) ) );
             hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, reinterpret_cast<uint64>( _pNextClip ) + static_cast<uint64>( _blendStartFrame ) ) );
@@ -149,7 +149,7 @@ namespace sw
     {
     public:
         /** @brief @p nextClip 이 있으면 섞기 묶음입니다(@p clip 에서 @p nextClip 으로). */
-        AnimationCrowdBucket( const AnimationCrowdBucketKey& key, shared_ptr<const Skeleton> skeleton, shared_ptr<const AnimationClip> clip,
+        AnimationCrowdBucket( AnimationCrowdBucketKey key, shared_ptr<const Skeleton> skeleton, shared_ptr<const AnimationClip> clip,
                               shared_ptr<const AnimationClip> nextClip, shared_ptr<Mesh> mesh );
         AnimationCrowdBucket( const AnimationCrowdBucket& )            = delete;
         AnimationCrowdBucket& operator=( const AnimationCrowdBucket& ) = delete;

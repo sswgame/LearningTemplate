@@ -279,7 +279,7 @@ namespace sw
         {
             if ( socket._parent.empty() )
                 return float4x4::Identity;
-            const optional<float4x4> bone = findBoneModel( socket._parent );
+            optional<float4x4> bone = findBoneModel( socket._parent );
             if ( bone.has_value() )
                 return bone;
             const VirtualBoneDef* pVirtualBone = findVirtualBone( socket._parent );

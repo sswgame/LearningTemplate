@@ -91,14 +91,14 @@ namespace sw
         float3          _arrPendingPosition[kSlotCount];  ///< 틱 중에 쓴 로컬 위치(적용 전)
         float3          _arrPendingRotation[kSlotCount];  ///< 틱 중에 쓴 로컬 회전(적용 전)
         float3          _arrPendingScale[kSlotCount];     ///< 틱 중에 쓴 로컬 스케일(적용 전)
-        SceneComponent* _arrOwner[kSlotCount];            ///< 슬롯을 쓰는 컴포넌트다. 빈 슬롯이면 nullptr 이다
-        uint32          _arrPrimitiveIndex[kSlotCount];   ///< 렌더 프리미티브 번호(`PrimitiveRegistry`). 없으면 `kNoPrimitive`
-        uint32          _arrWorldVersion[kSlotCount];     ///< 월드 변경 번호. 월드를 쓰는 `composeWorld` · `initializeSlot` 만 올리고 0 으로 되돌리지 않는다(아래 설명)
-        uint8           _arrPendingMask[kSlotCount];      ///< 적용을 기다리는 틱 대기 값(`LocalValueBit` 조합). 슬롯의 주인 오브젝트를 틱하는 스레드만 쓴다
-        uint8           _arrFlag[kSlotCount];             ///< `SlotFlag` 조합
-        uint8           _arrMoveInterest[kSlotCount];     ///< 움직임을 듣는 구독자 비트(`SceneMoveListener`). 게임 스레드가 플러시 밖에서만 쓴다
-        uint8           _arrMoveQueued[kSlotCount];       ///< 줄에 선 구독자 비트. 그 칸을 합성하는 스레드와, 플러시 밖의 게임 스레드만 쓴다
-        uint32          _arrGeneration[kSlotCount];       ///< 칸을 놓을 때마다 오른다. 칸 번호를 오래 든 쪽(`SceneTransformSlotRef`)이 파괴된 대상을 가려낸다
+        SceneComponent* _arrOwner[kSlotCount]{};          ///< 슬롯을 쓰는 컴포넌트다. 빈 슬롯이면 nullptr 이다
+        uint32          _arrPrimitiveIndex[kSlotCount]{}; ///< 렌더 프리미티브 번호(`PrimitiveRegistry`). 없으면 `kNoPrimitive`
+        uint32          _arrWorldVersion[kSlotCount]{};   ///< 월드 변경 번호. 월드를 쓰는 `composeWorld` · `initializeSlot` 만 올리고 0 으로 되돌리지 않는다(아래 설명)
+        uint8           _arrPendingMask[kSlotCount]{};    ///< 적용을 기다리는 틱 대기 값(`LocalValueBit` 조합). 슬롯의 주인 오브젝트를 틱하는 스레드만 쓴다
+        uint8           _arrFlag[kSlotCount]{};           ///< `SlotFlag` 조합
+        uint8           _arrMoveInterest[kSlotCount]{};   ///< 움직임을 듣는 구독자 비트(`SceneMoveListener`). 게임 스레드가 플러시 밖에서만 쓴다
+        uint8           _arrMoveQueued[kSlotCount]{};     ///< 줄에 선 구독자 비트. 그 칸을 합성하는 스레드와, 플러시 밖의 게임 스레드만 쓴다
+        uint32          _arrGeneration[kSlotCount]{};     ///< 칸을 놓을 때마다 오른다. 칸 번호를 오래 든 쪽(`SceneTransformSlotRef`)이 파괴된 대상을 가려낸다
 
         /** @brief 받은 칸을 기본값(항등 로컬, 항등 월드, 소유자 알림 켬)으로 채웁니다(`ComponentDataPool` 페이지 계약). */
         void initializeSlot( uint32 pageIndex, SceneComponent* pOwner );

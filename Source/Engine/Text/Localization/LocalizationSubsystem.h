@@ -280,7 +280,7 @@ namespace sw
         /** @brief `mountProject` 의 본문입니다. @p source 가 무엇을 읽을지 정한다(테스트가 쿠킹본 길을 고른다). */
         [[nodiscard]] FUNCTION( DevOnly ) bool mountProjectFrom( const AssetID& assetID, LocalizationScope scope, ContentSource source );
         /** @brief 읽은 프로젝트들을 한 번에 올립니다 — 키 충돌 검사 · 실행 표 다시 짓기 · 알림이 묶음에 한 번이다. 충돌이 있으면 오류를 남기고 하나도 올리지 않는다. */
-        [[nodiscard]] bool mountReadProjects( vector<MountedProject>&& listIncoming );
+        [[nodiscard]] bool mountReadProjects( vector<MountedProject> listIncoming );
         /** @brief 게임 범위에 @p assetID 의 프로젝트 하나만 올라 있고 그 파일들의 글이 올릴 때와 같은지입니다. */
         [[nodiscard]] bool isGameProjectUnchanged( const AssetID& assetID ) const;
         /**

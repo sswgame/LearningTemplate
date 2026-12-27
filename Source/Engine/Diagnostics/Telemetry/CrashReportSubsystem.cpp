@@ -592,6 +592,7 @@ namespace sw
         uint32 sentCount = 0;
         for ( const AbsolutePath& folder : listFolder )
         {
+            // NOLINTNEXTLINE(readability-suspicious-call-argument): 차례가 맞다 — (바탕 폴더, 그 아래여야 하는 경로)다. 지역 이름 `folder` 가 첫 인자 이름과 같을 뿐이다
             if ( FileUtil::isPathUnderFolder( reportsFolder, folder ) == false )
             {
                 SW_LOG_WARNING_ID( "CrashReport.ReportOutsideReportsFolder", "Crash report: '%#' resolves outside '%#' - not sent", folder.str(), reportsFolder.str() );

@@ -64,9 +64,8 @@ namespace sw
 
     RigNodeRegistrySubsystem::RigNodeRegistrySubsystem()
         : _registry{ kSubsystemName, RegistrationOrder::Insertion, TextCase::IgnoreCase }
-        , _bEngineNodesRegistered{ SW_FALSE }
+        , _bEngineNodesRegistered{ RigAssetInternal::registerEngineNodes( *this ) ? SW_TRUE : SW_FALSE } // 앞에 선언한 `_registry` 가 선 뒤에 등록한다
     {
-        _bEngineNodesRegistered = RigAssetInternal::registerEngineNodes( *this ) ? SW_TRUE : SW_FALSE;
     }
 
     SW_ENGINE_SUBSYSTEM_SLOT( RigNodeRegistrySubsystem );
@@ -214,7 +213,7 @@ namespace sw
 
     bool RigAsset::addTarget( const RigTargetParams& params, ValidationContext& issues )
     {
-        RigTargetDef target         = params;
+        RigTargetDef target         = static_cast<const RigTargetDef&>( params ); // 바탕 칸만 옮긴다 — 읽기 전용 칸은 아래에서 푼다
         target._offset._translation = params._translation;
         target._offset._rotation    = quaternion::makeFromYawPitchRoll( params._rotation.radians() );
 

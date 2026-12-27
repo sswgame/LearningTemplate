@@ -663,9 +663,9 @@ namespace sw
         return XMLReadUtil::readText( AssetID{ assetID }, outText );
     }
 
-    DataInheritanceDiskSource::DataInheritanceDiskSource( const AbsolutePath& contentRoot, optional<uint32> maxDepth )
+    DataInheritanceDiskSource::DataInheritanceDiskSource( AbsolutePath contentRoot, optional<uint32> maxDepth )
         : DataInheritanceSource{ std::move( maxDepth ) }
-        , _contentRoot{ contentRoot }
+        , _contentRoot{ std::move( contentRoot ) }
     {
     }
 

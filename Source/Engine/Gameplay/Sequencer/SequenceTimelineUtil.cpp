@@ -846,27 +846,22 @@ namespace sw
             // 대기 뷰 — 정방향 구간에서 컷 시작 프리롤 프레임 전을 지났고 컷은 아직 시작하지 않았다.
             const int32 prerollFrames = pInfo->_bCutsCamera ? asset.getPrerollFrames( item ) : 0;
             const bool  bBeforeCut    = segment.isForward() && segment._to < item._start;
-            if ( prerollFrames > 0 && bBeforeCut )
+            const bool  bPrewarm      = prerollFrames > 0 && bBeforeCut && segment.hasCrossed( item._start - prerollFrames );
+            if ( bPrewarm )
             {
-                if ( segment.hasCrossed( item._start - prerollFrames ) )
-                {
-                    SequenceCameraSignal signal;
-                    signal._item        = item;
-                    signal._framesUntil = item._start - segment._to;
-                    signal._kind        = SequenceCameraSignalKind::CutPrewarm;
-                    outListSignal.push_back( signal );
-                }
+                SequenceCameraSignal signal;
+                signal._item        = item;
+                signal._framesUntil = item._start - segment._to;
+                signal._kind        = SequenceCameraSignalKind::CutPrewarm;
+                outListSignal.push_back( signal );
             }
             // 흔들림 — 시작 문턱을 이번 구간에 지났다(어느 방향이든).
-            if ( pInfo->_bShakesCamera )
+            if ( pInfo->_bShakesCamera && segment.hasCrossed( item._start ) )
             {
-                if ( segment.hasCrossed( item._start ) )
-                {
-                    SequenceCameraSignal signal;
-                    signal._item = item;
-                    signal._kind = SequenceCameraSignalKind::Shake;
-                    outListSignal.push_back( signal );
-                }
+                SequenceCameraSignal signal;
+                signal._item = item;
+                signal._kind = SequenceCameraSignalKind::Shake;
+                outListSignal.push_back( signal );
             }
         }
     }

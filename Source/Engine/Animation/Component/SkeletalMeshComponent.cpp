@@ -311,7 +311,9 @@ namespace sw
 
     void SkeletalMeshComponent::assignSkeleton( shared_ptr<const Skeleton> skeleton )
     {
-        _skeleton = SharedAssetRef<Skeleton>{ ( skeleton != nullptr ) ? std::move( skeleton ) : SkeletalMeshComponentInternal::getImplicitSkeleton() };
+        if ( skeleton == nullptr )
+            skeleton = SkeletalMeshComponentInternal::getImplicitSkeleton();
+        _skeleton = SharedAssetRef<Skeleton>{ std::move( skeleton ) };
         resetPoseBuffers();
         refreshSkinnedBounds();
     }

@@ -103,18 +103,18 @@ namespace sw
 
     string FormatUpgradeStep::getEntryName() const
     {
-        const utf8* pDomain = "";
+        // 이름은 등록할 때 짓는다. 등록 줄은 정적 초기화에서 오르고(`SW_STATIC_REGISTRATION`) 그때는 타입 표가 묶이기 전이라 `getEnumName` 이 답하지 못한다 — 자리 글을 여기서 붙인다.
+        StringBuilder<constant::buffer::kMax128> name;
         switch ( _domain ) // default 를 두지 않는다 - 자리를 더하면 컴파일러가 여기를 알린다(이름이 겹치면 중복 검사가 다른 자리의 단계를 거절한다)
         {
             case FormatUpgradeDomain::AssetXML:
-                pDomain = "AssetXML";
+                name.append( "AssetXML" );
                 break;
             case FormatUpgradeDomain::ReflectedType:
-                pDomain = "ReflectedType";
+                name.append( "ReflectedType" );
                 break;
         }
-        StringBuilder<constant::buffer::kMax128> name;
-        name.appendFormat( "%#:%#:%#", pDomain, _pKind != nullptr ? _pKind : "", _fromVersion );
+        name.appendFormat( ":%#:%#", _pKind != nullptr ? _pKind : "", _fromVersion );
         return name.toString();
     }
 

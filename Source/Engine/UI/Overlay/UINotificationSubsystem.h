@@ -128,7 +128,7 @@ namespace sw
         /** @brief 항목 위젯을 사라지게 합니다(페이드를 걸어 `_listFading` 으로 옮기고, 움직임 줄이기이면 바로 지웁니다). */
         void startFadeOut( const Entry& entry );
         /** @brief 항목 위젯을 트리에서 떼어 지웁니다. */
-        void removeEntryWidget( WidgetID widget );
+        void removeEntryWidget( const WidgetID& widget );
 
     private:
         /** @class NotificationSink @brief `postNotification` 로 넘기는 `IPlayerNotificationSink` 입니다. 서비스가 그 인터페이스를 상속하지 않고 이 멤버를 건다(수명은 서비스와 같다). */

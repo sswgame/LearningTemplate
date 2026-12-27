@@ -152,8 +152,8 @@ namespace sw
         if ( _listTexel.empty() )
             return 0.0f;
         const int32 maxTexel = static_cast<int32>( _resolution ) - 1;
-        const int32 texelX   = MathUtil::floorToIntClamped<int32>( MathUtil::saturate( uv._x ) * _resolution, 0, maxTexel );
-        const int32 texelY   = MathUtil::floorToIntClamped<int32>( MathUtil::saturate( uv._y ) * _resolution, 0, maxTexel );
+        const int32 texelX   = MathUtil::floorToIntClamped<int32>( MathUtil::saturate( uv._x ) * static_cast<float32>( _resolution ), 0, maxTexel );
+        const int32 texelY   = MathUtil::floorToIntClamped<int32>( MathUtil::saturate( uv._y ) * static_cast<float32>( _resolution ), 0, maxTexel );
         return _listTexel[GridTopology( maxTexel + 1, maxTexel + 1 ).toOffset( texelX, texelY )];
     }
 

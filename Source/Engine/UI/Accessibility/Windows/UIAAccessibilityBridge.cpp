@@ -102,11 +102,6 @@ namespace sw
             const UIAccessibilitySnapshot* findSnapshot() const { return _pUI != nullptr ? &engine::getSubsystem<UIAccessibilitySubsystem>().acquireSnapshot() : nullptr; }
         };
 
-        class Element;
-
-        /** @brief 요소를 만들어 AddRef 된 채 돌려줍니다. */
-        static Element* createElement( Core& core, uint32 screen, WidgetID widget, bool bRoot );
-
         /**
          * @class Element
          * @brief UIA 제공자 하나입니다(루트 하나와 위젯마다). 필요한 인터페이스를 한 객체가 다 구현하고 `GetPatternProvider` 가 역할에 맞는 것만 내준다.
@@ -173,7 +168,7 @@ namespace sw
             HRESULT STDMETHODCALLTYPE get_ProviderOptions( ProviderOptions* pRetValue ) override
             {
                 // 메인 스레드로 옮겨 불린다(UI 상태는 게임 스레드만 만진다).
-                *pRetValue = static_cast<ProviderOptions>( ProviderOptions_ServerSideProvider | ProviderOptions_UseComThreading );
+                *pRetValue = ProviderOptions_ServerSideProvider | ProviderOptions_UseComThreading;
                 return S_OK;
             }
 
@@ -538,6 +533,9 @@ namespace sw
             LONG     _refCount;
             uint8    _bRoot : 1;
         };
+
+        /** @brief 요소를 만들어 AddRef 된 채 돌려줍니다. `Element` 의 멤버 몸통도 부른다(클래스 안이라 뒤에 선언해도 보인다). */
+        static Element* createElement( Core& core, uint32 screen, WidgetID widget, bool bRoot );
 
         /** @brief `IUIAccessibilityBridge` 구현입니다. 창의 `WM_GETOBJECT` 훅과 알림 보내기를 맡는다. */
         class Bridge final : public IUIAccessibilityBridge

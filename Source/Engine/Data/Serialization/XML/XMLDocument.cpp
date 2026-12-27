@@ -1247,7 +1247,8 @@ namespace sw
             }
             return XMLNode{ node.internal_object() };
         }
-        return XMLNode{ XMLDocumentInternal::findChild( _impl->doc, pName ).internal_object() };
+        // 문서도 노드 손잡이다 — 문서 노드의 손잡이만 넘긴다는 것을 캐스트로 적는다(pugixml 의 `xml_document : xml_node`)
+        return XMLNode{ XMLDocumentInternal::findChild( static_cast<const pugi::xml_node&>( _impl->doc ), pName ).internal_object() };
     }
 
     XMLNode XMLDocument::appendRoot( const utf8* pName )

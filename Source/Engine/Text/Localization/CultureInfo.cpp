@@ -156,7 +156,7 @@ namespace sw
                 info._listDigit = systemIt->second;
                 for ( const ListFieldRow& row : kArrListField )
                 {
-                    const vector<string>& list = info.*( row._pMember );
+                    const vector<string>& list = info.*row._pMember;
                     if ( list.empty() == false && list.size() != row._expectedCount )
                         return unexpected( Error{ ErrorKind::InvalidArgument, row._pError, code } );
                 }

@@ -83,12 +83,11 @@ namespace sw
                     if ( bOperand == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "expected an operand n, i, v, f, t, e or c" } );
                     _cursor.advance();
-                    outClause._operand = operand;
-                    if ( accept( "%" ) || accept( "mod" ) )
-                    {
-                        if ( readNumber( outClause._modulus ) == false || outClause._modulus <= 0.0 )
-                            return unexpected( Error{ ErrorKind::InvalidArgument, "expected a positive modulus" } );
-                    }
+                    outClause._operand     = operand;
+                    const bool bHasModulus = accept( "%" ) || accept( "mod" );
+                    const bool bBadModulus = bHasModulus && ( readNumber( outClause._modulus ) == false || outClause._modulus <= 0.0 );
+                    if ( bBadModulus )
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "expected a positive modulus" } );
                     if ( accept( "!=" ) )
                         outClause._bNegated = true;
                     else if ( accept( "=" ) == false )

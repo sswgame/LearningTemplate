@@ -964,7 +964,7 @@ namespace sw
             {
                 if ( JoltPhysicsSceneInternal::isIdentityLocal( shape ) )
                 {
-                    pResult = pShape;
+                    pResult = std::move( pShape );
                     return pResult;
                 }
                 JPH::RotatedTranslatedShapeSettings offset{ JoltUtil::toJolt( shape._localPosition ),

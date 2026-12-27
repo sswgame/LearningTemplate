@@ -502,11 +502,10 @@ namespace sw
             bool bMatch = true;
             for ( uint32 neighbor = 0; neighbor < 8 && bMatch; ++neighbor )
             {
-                const TileNeighborRule condition = rule._arrNeighbor[neighbor];
-                if ( condition == TileNeighborRule::Same && arrSame[neighbor] == false )
-                    bMatch = false;
-                else if ( condition == TileNeighborRule::Other && arrSame[neighbor] )
-                    bMatch = false;
+                const TileNeighborRule condition    = rule._arrNeighbor[neighbor];
+                const bool             bSameBroken  = condition == TileNeighborRule::Same && arrSame[neighbor] == false;
+                const bool             bOtherBroken = condition == TileNeighborRule::Other && arrSame[neighbor];
+                bMatch                              = bSameBroken == false && bOtherBroken == false;
             }
             if ( bMatch )
                 return &rule._visual;

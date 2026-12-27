@@ -513,16 +513,14 @@ namespace sw
     {
         // 에셋 매니저가 없으면 기본 머티리얼을 잡을 곳도 없다 — 카메라와 메시 기본값만 채운다.
         const string materialPath = _services._pAssetManager != nullptr ? SceneInternal::resolveDefaultMaterialPath( _services._pDefaultAssets ) : string{};
-        if ( materialPath.empty() == false )
+        const bool   bNewMaterial = materialPath.empty() == false && ( _pMaterial == nullptr || _defaultMaterialPath != materialPath );
+        if ( bNewMaterial )
         {
-            if ( _pMaterial == nullptr || _defaultMaterialPath != materialPath )
-            {
-                releaseDefaultMaterial();
-                _defaultMaterialPath         = materialPath;
-                MaterialCache& materialCache = _services._pAssetManager->getAssetCache<MaterialCache>();
-                _pMaterial                   = materialCache.acquire( materialPath ); // 빈 경로가 아니면 실패하지 않는다 — 초기화 실패는 `initializePending` 이 알린다
-                materialCache.requestInitialize( materialPath );                      // 렌더 쪽의 `applySceneDefaults` 가 초기화한다
-            }
+            releaseDefaultMaterial();
+            _defaultMaterialPath         = materialPath;
+            MaterialCache& materialCache = _services._pAssetManager->getAssetCache<MaterialCache>();
+            _pMaterial                   = materialCache.acquire( materialPath ); // 빈 경로가 아니면 실패하지 않는다 — 초기화 실패는 `initializePending` 이 알린다
+            materialCache.requestInitialize( materialPath );                      // 렌더 쪽의 `applySceneDefaults` 가 초기화한다
         }
         // 카메라는 프레임마다 다시 고른다 — 여기서 못 고르면(오브젝트 관리자 없음) 렌더 경로가 "카메라 없음" 으로 알린다.
         resolveActiveGameCamera();

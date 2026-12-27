@@ -71,7 +71,7 @@ namespace sw
                     weakest  = index;
                 }
             }
-            VectorUtil::removeAt( outListPolygon, static_cast<size_t>( weakest ) );
+            VectorUtil::removeAt( outListPolygon, weakest );
         }
     }
 

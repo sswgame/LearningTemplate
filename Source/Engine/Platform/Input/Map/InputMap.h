@@ -164,15 +164,14 @@ namespace sw
      */
     struct DebugActionState
     {
-        hashed_string          _action;
-        hashed_string          _layer;
-        InputActionValueType   _valueType;
-        ActionPhase            _phase;
-        float2                 _value;
-        float32                _heldSeconds{};
-        uint8                  _bTriggered : 1;
-        uint8                  _bDown      : 1;
-        [[maybe_unused]] uint8 _reserved   : 6;
+        hashed_string        _action;
+        hashed_string        _layer;
+        InputActionValueType _valueType{};
+        ActionPhase          _phase{};
+        float2               _value;
+        float32              _heldSeconds{};
+        bool                 _bTriggered{ false };
+        bool                 _bDown{ false };
     };
 
     /** @brief 묶음 파일 하나의 에셋 id 와 글입니다(`InputMap::writeSourceText` 의 글 — `loadSourceTexts` 가 읽는다). */

@@ -152,6 +152,7 @@ namespace sw
     {
     }
 
+    // NOLINTNEXTLINE(modernize-pass-by-value): 값으로 받아 옮기면 인자의 작은 글 버퍼에 비밀이 남는다(헤더의 "옮기기는 두지 않는다" 와 같은 까닭)
     SecretText::SecretText( const string& text )
         : _text{ text }
     {

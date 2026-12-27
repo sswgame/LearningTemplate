@@ -196,7 +196,7 @@ namespace sw
         }
     }
 
-    void ForceFieldSubsystem::publishFieldList( uint64 ownerID, vector<shadermath::VFXForceField>&& listField )
+    void ForceFieldSubsystem::publishFieldList( uint64 ownerID, vector<shadermath::VFXForceField> listField )
     {
         ScopedLock<SpinLock> lock{ _lock };
         if ( listField.empty() )
@@ -204,7 +204,7 @@ namespace sw
             _bPublishedDirty = _mapPublished.erase( ownerID ) > 0 || _bPublishedDirty;
             return;
         }
-        _mapPublished[ownerID].swap( listField ); // 옛 목록은 인자가 받아 잠금을 놓은 뒤 부른 쪽에서 내려간다
+        _mapPublished[ownerID].swap( listField ); // 옛 목록은 인자가 받아 잠금을 놓은 뒤에 내려간다(인자는 지역 변수보다 늦게 사라진다)
         _bPublishedDirty = true;
     }
 

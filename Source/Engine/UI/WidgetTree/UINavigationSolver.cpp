@@ -260,9 +260,9 @@ namespace sw
         return primary + 2.0f * perpendicularGap;
     }
 
-    WidgetID UINavigationSolver::findNextWidget( const WidgetTree& tree, WidgetID from, UINavigationDirection direction )
+    WidgetID UINavigationSolver::findNextWidget( const WidgetTree& tree, const WidgetID& from, UINavigationDirection direction )
     {
-        const Widget* pFrom = tree.findWidgetByID( std::move( from ) );
+        const Widget* pFrom = tree.findWidgetByID( from );
         if ( pFrom == nullptr || tree.getRoot() == nullptr )
             return kInvalidWidgetID;
 
@@ -306,7 +306,7 @@ namespace sw
         }
 
         // (2) 공간 탐색 → (3) 없고 Wrap 이면 반대쪽 끝.
-        const WidgetID spatial = UINavigationSolverInternal::findSpatialNeighbor( listCandidate, *pFrom, direction );
+        WidgetID spatial = UINavigationSolverInternal::findSpatialNeighbor( listCandidate, *pFrom, direction );
         if ( spatial != kInvalidWidgetID || rule != UINavigationRule::Wrap )
             return spatial;
         return UINavigationSolverInternal::findWrapNeighbor( listCandidate, *pFrom, direction );
@@ -320,7 +320,7 @@ namespace sw
         return pFirst != nullptr ? pFirst->getID() : kInvalidWidgetID;
     }
 
-    WidgetID UINavigationSolver::findRestoreFocus( const WidgetTree& tree, WidgetID stored, WidgetID preferred )
+    WidgetID UINavigationSolver::findRestoreFocus( const WidgetTree& tree, WidgetID stored, const WidgetID& preferred )
     {
         const Widget* pStored = stored != kInvalidWidgetID ? tree.findWidgetByID( stored ) : nullptr;
         if ( pStored != nullptr && canReceiveFocus( *pStored ) )
@@ -350,8 +350,8 @@ namespace sw
             }
         }
         // (2) 화면의 처음 포커스 위젯 — 문서의 기본 포커스(목록처럼 자기는 받지 못하는 컨테이너면 그 안의 첫 위젯), 없거나 꺼졌으면 문서 순서의 첫 위젯.
-        const Widget*  pPreferred = preferred != kInvalidWidgetID ? tree.findWidgetByID( preferred ) : nullptr;
-        const WidgetID first      = pPreferred != nullptr ? findFirstFocusable( *pPreferred ) : kInvalidWidgetID;
+        const Widget* pPreferred = preferred != kInvalidWidgetID ? tree.findWidgetByID( preferred ) : nullptr;
+        WidgetID      first      = pPreferred != nullptr ? findFirstFocusable( *pPreferred ) : kInvalidWidgetID;
         if ( first != kInvalidWidgetID )
             return first;
         // (3) 없으면 무효 번호 — 화면 자체.
