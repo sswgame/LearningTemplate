@@ -31,11 +31,16 @@ namespace sw
     };
 
     /** @brief 지도의 방 사각형입니다. 좌표는 `AreaDef` 와 같다(위가 +y). */
-    struct AreaMapRoom
+    struct SW_GAME_API AreaMapRoom
     {
         float2           _min{};
         float2           _max{};
         AreaMapRoomState _state{ AreaMapRoomState::Discovered };
+
+        /** @brief 방 @p area 를 @p graph 의 방문 상태로 옮깁니다. 보일 방을 스스로 고르는 게임(지도 아이템)이 방마다 부릅니다. */
+        static AreaMapRoom make( const AreaGraph& graph, const AreaDef& area, const hashed_string& currentAreaID );
+        /** @brief @p graph 에서 발견한 방을 모두 옮깁니다. */
+        static vector<AreaMapRoom> collect( const AreaGraph& graph, const hashed_string& currentAreaID );
     };
 
     /** @brief 지도 위의 글 표시입니다(상점 · 저장 자리 · 목표). 글은 부른 쪽이 현지화해 넘긴다. */
@@ -46,10 +51,15 @@ namespace sw
     };
 
     /** @brief 지도 한 장입니다. */
-    struct AreaMapDesc
+    struct SW_GAME_API AreaMapDesc
     {
         vector<AreaMapRoom>   _listRoom{};
         vector<AreaMapMarker> _listMarker{};
+
+        /** @brief 문서 @p documentPath 로 이 지도의 화면(`AreaMapScreen`)을 엽니다. 열지 못하면 무효 핸들입니다. */
+        UIScreenHandle open( UISubsystem& ui, string_view documentPath ) const;
+        /** @brief 패널 @p map 의 자식을 이 지도로 다시 짓습니다. 발견한 방이 없으면 비웁니다. 패널 크기가 고정되지 않았으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool populateMap( PanelWidget& map ) const;
     };
 
     /** @brief 지도 좌표를 패널 가운데 기준의 UI 단위(아래가 +y)로 옮깁니다. 가로세로 비율을 지킨다. */
@@ -66,7 +76,7 @@ namespace sw
 
     /**
      * @class AreaMapScreen
-     * @brief 문서의 `Map` 패널에 방과 표시를 짓는 화면입니다. `Map` 의 슬롯은 크기를 고정해야 합니다(`_widthOverride` · `_heightOverride`).
+     * @brief 문서의 `Map` 패널에 방과 표시를 짓는 화면입니다(`AreaMapDesc::open` 이 연다). `Map` 의 슬롯은 크기를 고정해야 합니다(`_widthOverride` · `_heightOverride`). 문서의 `Close` 는 기반이 닫는다.
      */
     class SW_GAME_API AreaMapScreen : public UIScreen
     {
@@ -75,17 +85,5 @@ namespace sw
 
         AreaMapScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~AreaMapScreen() override;
-
-        /** @brief 문서 @p documentPath 로 지도 @p desc 를 엽니다. 열지 못하면 무효 핸들입니다. */
-        static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const AreaMapDesc& desc );
-
-        /** @brief 방 @p area 를 @p graph 의 방문 상태로 옮깁니다. 보일 방을 스스로 고르는 게임(지도 아이템)이 방마다 부릅니다. */
-        static AreaMapRoom makeRoom( const AreaGraph& graph, const AreaDef& area, const hashed_string& currentAreaID );
-        /** @brief @p graph 에서 발견한 방을 모두 옮깁니다. */
-        static vector<AreaMapRoom> collectRooms( const AreaGraph& graph, const hashed_string& currentAreaID );
-        /** @brief 패널 @p map 의 자식을 @p desc 로 다시 짓습니다. 발견한 방이 없으면 비웁니다. 패널 크기가 고정되지 않았으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool populateMap( PanelWidget& map, const AreaMapDesc& desc );
-
-        bool onCommand( const hashed_string& command, Widget& source ) override;
     };
 } // namespace sw

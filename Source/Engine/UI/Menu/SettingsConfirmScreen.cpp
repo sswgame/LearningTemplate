@@ -35,26 +35,16 @@ namespace sw
         } );
     }
 
-    bool SettingsConfirmScreen::onCommand( const hashed_string& command, Widget& source )
+    void SettingsConfirmScreen::keep()
     {
-        if ( command == hashed_string( "Keep" ) )
-        {
-            if ( _pSettings != nullptr )
-                _pSettings->confirmChanges();
-            close();
-            return true;
-        }
-        if ( command == hashed_string( "Revert" ) )
-        {
-            revertNow();
-            return true;
-        }
-        return UIScreen::onCommand( command, source );
+        if ( _pSettings != nullptr )
+            _pSettings->confirmChanges();
+        close();
     }
 
     bool SettingsConfirmScreen::onBack()
     {
-        revertNow();
+        revert();
         return true;
     }
 
@@ -69,7 +59,7 @@ namespace sw
         _viewModel.setSecondsLeft( _pSettings->getConfirmSecondsLeft() );
     }
 
-    void SettingsConfirmScreen::revertNow()
+    void SettingsConfirmScreen::revert()
     {
         if ( _pSettings != nullptr )
             _pSettings->revertChangesNow();

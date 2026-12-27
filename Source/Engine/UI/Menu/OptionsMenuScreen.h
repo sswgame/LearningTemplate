@@ -12,6 +12,8 @@
 
 #include "Engine/UI/Screen/UIScreen.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     enum class UIInputMode : uint8;
@@ -26,18 +28,18 @@ namespace sw
     /**
      * @class OptionsMenuScreen
      * @brief 엔진 기본 옵션 메뉴입니다(언리얼 Lyra 의 `UGameSettingRegistry` 와 행 템플릿, 유니티 UI Toolkit 설정 화면에 해당). 게임은 문서와 스타일만 바꿉니다
-     *        (팩 설정 `_uiOptionsMenu` 의 문서에서 이름 있는 위젯 `Tabs`, `Rows`, `RestartNotification` 와 버튼 명령 `Apply`, `Revert`, `Defaults`, `Close` 를 지키면 됩니다).
+     *        (팩 설정 `_uiOptionsMenu` 의 문서에서 이름 있는 위젯 `Tabs`, `Rows`, `RestartNotification` 와 버튼 명령 `Apply`, `Revert`, `Defaults`, `RequestClose` 를 지키면 됩니다).
      * @details 구성: 탭은 `getCategories()`(빈 카테고리는 뺀다)이고, 지금 탭의 행은 `collectSettings` 순서다. 행은 형식별 템플릿 조각(`engine/ui/parts/setting_*.ui.xml`)으로 만들어
      *          이름을 `<설정 id>.<안쪽 이름>` 으로 감싸고, 값 위젯(`Value`)에 `{setting:id}` 바인딩을 코드로 연결한다. 스키마가 원본이라 문서에는 행을 적지 않는다.
      *          값, 범위, 선택지, 사용 가능 여부(`enabledWhen`)는 설정 바인딩(6-3)이 채운다. 탭은 `UI.TabNext`, `UI.TabPrevious`(패드 LB, RB)와 탭 버튼으로 옮긴다.
      *          적용: `applyPending` 을 부른다. 확인 대기가 시작되면 카운트다운 창(`SettingsConfirmScreen`)을 띄우고, 다음 실행에 반영되는 값이면 다시 시작 알림을 띄운다.
      *          닫을 때(닫기, 뒤로)는 보류 값이 있으면 "적용, 버리기, 취소" 를 묻는다. 키 바인딩 행의 버튼은 `KeyRebindScreen` 을 연다.
      */
+    REFLECT( Abstract )
     class SW_API OptionsMenuScreen : public UIScreen
     {
     public:
-        /** @brief 메뉴를 여는 단추 명령입니다(메인 메뉴 · 일시정지 메뉴가 받아 `open` 을 부른다). */
-        static constexpr utf8 kOpenCommand[] = "OpenOptions";
+        REFLECT_BODY( Override );
 
         // 확인 창 · 키 바인딩 창 · 행 견본 문서는 엔진 기본 에셋 표가 기준이다(`UISubsystem::getEngineDefaultAssets`).
         OptionsMenuScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
@@ -55,7 +57,6 @@ namespace sw
          */
         static const string& findRowDocument( const EngineDefaultAssets& documents, const UserSettingDef& setting, UIInputMode mode );
 
-        bool onCommand( const hashed_string& command, Widget& source ) override;
         bool onBack() override;
         bool onUnhandledAction( const hashed_string& action ) override;
         void onTick( float32 deltaSeconds ) override;
@@ -65,10 +66,24 @@ namespace sw
         /** @brief 탭 @p index 를 선택합니다. 행을 다시 만들고(탐색 방식이면 첫 행에 포커스) 탭 버튼의 `selected` 클래스를 옮깁니다. */
         void   selectTab( uint32 index );
         uint32 getRowCount() const { return static_cast<uint32>( _listRow.size() ); }
+
+        // 문서와 코드가 다는 단추가 내는 화면 명령이다(`UIScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더한다.
         /** @brief 보류 값을 적용합니다(확인 대기면 카운트다운 창). */
+        FUNCTION( Category = "Options Command", Tooltip = "Apply the pending values" )
         void apply();
-        /** @brief 닫기를 요청합니다. 보류 값이 있으면 "적용, 버리기, 취소" 창을 열고, 없으면 닫습니다. */
+        FUNCTION( Category = "Options Command", Tooltip = "Drop the pending values" )
+        void revert();
+        FUNCTION( Category = "Options Command", Tooltip = "Reset the selected tab to its default values" )
+        void defaults();
+        /** @brief 닫기를 요청합니다. 보류 값이 있으면 "적용, 버리기, 취소" 창을 열고, 없으면 닫습니다. 문서의 닫기 단추는 `Close`(바로 닫는 `UIScreen::close`)가 아니라 이 명령을 낸다. */
+        FUNCTION( Category = "Options Command", Tooltip = "Close, asking first when values are pending" )
         void requestClose();
+        /** @brief 누른 탭 단추(`getCommandSource`)의 탭을 고릅니다. 탭 단추는 `rebuild` 가 단다. */
+        FUNCTION( Category = "Options Command", Tooltip = "Select the tab of the pressed tab button" )
+        void selectSourceTab();
+        /** @brief 누른 키 바인딩 행(`getCommandSource`)의 키 받기 창을 엽니다(행 견본 `setting_key_binding.ui.xml` 의 단추). */
+        FUNCTION( Category = "Options Command", Tooltip = "Open the key capture prompt for the pressed key binding row" )
+        void rebind();
 
     private:
         /** @struct RowEntry @brief 지금 탭의 행 하나입니다. */

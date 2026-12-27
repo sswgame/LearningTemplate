@@ -32,7 +32,7 @@
 						<ButtonWidget _name="Defaults" _command="Defaults">
 							<TextWidget _text="Defaults" />
 						</ButtonWidget>
-						<ButtonWidget _name="Close" _command="Close">
+						<ButtonWidget _name="Close" _command="RequestClose">
 							<TextWidget _text="Close" />
 						</ButtonWidget>
 					</BoxPanel>

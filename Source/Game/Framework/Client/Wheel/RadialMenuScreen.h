@@ -15,17 +15,22 @@
 
 #include "Engine/UI/Screen/UIScreen.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class UISubsystem;
 
     /**
      * @class RadialMenuScreen
-     * @brief 문서의 `Ring` 패널에 이름표 단추를 원으로 짓는 화면입니다. 단추 이름은 `Wheel<번호>`, 명령은 `Wheel` 입니다.
+     * @brief 문서의 `Ring` 패널에 이름표 단추를 원으로 짓는 화면입니다. 단추 이름은 `Wheel<번호>`, 명령은 `PickSlot` 입니다.
      */
+    REFLECT( Abstract )
     class SW_GAME_API RadialMenuScreen : public UIScreen
     {
     public:
+        REFLECT_BODY( Override );
+
         static constexpr const utf8* kRingName = "Ring";
 
         /** @brief 고른 칸 번호를 받습니다. 연 쪽이 먼저 사라질 수 있으면 약한 참조를 담아 넘깁니다. */
@@ -41,7 +46,9 @@ namespace sw
         /** @brief 스틱 @p stick(위가 +)이 가리키는 칸입니다. 기울기가 @p deadZone 이하이거나 칸이 없으면 빈 값입니다. */
         static optional<int32> findStickSlot( const float2& stick, int32 count, float32 deadZone );
 
-        bool onCommand( const hashed_string& command, Widget& source ) override;
+        /** @brief 화면 명령(`UIScreen::runCommand`)입니다. 누른 칸 단추(`getCommandSource`)의 번호를 연 쪽에 알리고 닫습니다. */
+        FUNCTION( Category = "Radial Menu Command", Tooltip = "Pick the pressed slot and close" )
+        void pickSlot();
         void onTick( float32 deltaSeconds ) override;
 
     private:

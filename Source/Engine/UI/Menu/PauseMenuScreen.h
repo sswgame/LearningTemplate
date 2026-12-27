@@ -8,6 +8,8 @@
 
 #include "Engine/UI/Screen/UIScreen.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -18,12 +20,21 @@ namespace sw
      *          미니게임 나가기 · 타이틀로 · 끝내기. 게임 흐름의 일이라 이 화면은 처리하지 않고 전역 명령 표(`UIGlobalCommandRegistrySubsystem`)로 넘긴다. 문서의 `LeaveMinigame` · `ReturnToTitle` · `QuitGame` 버튼은
      *          기본이 접힘이고, 표에 같은 이름의 명령이 등록돼 있는 동안만 보인다(`onTick` 이 맞춘다). 에디터 안에서는 호스트가 `QuitGame` 을 등록하지 않아 끝내기가 없다.
      */
+    REFLECT( Abstract )
     class SW_API PauseMenuScreen : public UIScreen
     {
     public:
+        REFLECT_BODY( Override );
+
         PauseMenuScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~PauseMenuScreen() override;
 
+        // 문서의 단추가 내는 화면 명령이다(`UIScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더한다.
+        FUNCTION( Category = "Pause Menu Command", Tooltip = "Close the pause menu" )
+        void resume();
+        FUNCTION( Category = "Pause Menu Command", Tooltip = "Open the options menu on top" )
+        void openOptions();
+        /** @brief 세션을 떠나는 전역 명령(`PauseMenuScreenInternal::getSessionCommands` 한 목록)은 메뉴를 닫고 전역 명령 표에 넘깁니다. 그 밖은 기반(명령 함수)으로 넘깁니다. */
         bool onCommand( const hashed_string& command, Widget& source ) override;
         /** @brief 전역 명령 표에 등록된 명령에 맞춰 `LeaveMinigame` · `ReturnToTitle` · `QuitGame` 버튼을 보이거나 접습니다. */
         void onTick( float32 deltaSeconds ) override;

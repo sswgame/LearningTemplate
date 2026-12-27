@@ -32,20 +32,20 @@ namespace sw
 
     PauseMenuScreen::~PauseMenuScreen() = default;
 
+    void PauseMenuScreen::resume()
+    {
+        close();
+    }
+
+    void PauseMenuScreen::openOptions()
+    {
+        UISubsystem* const pUI = getUISubsystem();
+        if ( pUI != nullptr )
+            (void)OptionsMenuScreen::open( *pUI ); // 핸들은 쓰지 않는다. 열지 못하면 open 이 오류를 남긴다
+    }
+
     bool PauseMenuScreen::onCommand( const hashed_string& command, Widget& source )
     {
-        if ( command == hashed_string( "Resume" ) )
-        {
-            close();
-            return true;
-        }
-        if ( command == hashed_string( OptionsMenuScreen::kOpenCommand ) )
-        {
-            UISubsystem* pUI = getUISubsystem();
-            if ( pUI != nullptr )
-                (void)OptionsMenuScreen::open( *pUI ); // 핸들은 쓰지 않는다. 열지 못하면 open 이 오류를 남긴다
-            return true;
-        }
         // 세션을 떠나는 명령은 메뉴를 닫고 전역 명령 표에 넘긴다 — 타이틀 씬이나 종료 뒤에 정지 메뉴(와 그 게임 시간 정지)가 남지 않게 한다.
         for ( const hashed_string& sessionCommand : PauseMenuScreenInternal::getSessionCommands() )
         {

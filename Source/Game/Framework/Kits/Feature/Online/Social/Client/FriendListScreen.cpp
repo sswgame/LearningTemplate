@@ -72,11 +72,10 @@ namespace sw
             pModel->update();
     }
 
-    bool FriendListScreen::refreshModel()
+    void FriendListScreen::refresh()
     {
         if ( FriendList* const pModel = _model.get() )
             (void)pModel->refresh(); // 묻는 중이면 보내지 않는다 — 상태 글이 이미 받는 중이다
-        return true;
     }
 
     void FriendListScreen::rebuild()

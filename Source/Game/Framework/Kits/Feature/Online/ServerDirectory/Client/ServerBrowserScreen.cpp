@@ -25,7 +25,6 @@ namespace sw
         struct ServerBrowserScreenInternal
         {
             static constexpr const utf8* kServersName = "Servers";
-            static constexpr const utf8* kPickCommand = "Pick";
 
             static string makeRowText( const ServerListEntry& server )
             {
@@ -59,7 +58,7 @@ namespace sw
     unique_ptr<Widget> ServerBrowserScreen::makeRow()
     {
         unique_ptr<ButtonWidget> button = make_unique<ButtonWidget>();
-        button->setCommand( hashed_string( ServerBrowserScreenInternal::kPickCommand ) );
+        button->setCommand( hashed_string( "Pick" ) ); // 명령 함수 `pick`
         (void)button->addChild( make_unique<TextWidget>() );
         return button;
     }
@@ -71,25 +70,22 @@ namespace sw
         static_cast<TextWidget*>( button.getChild( 0 ) )->setText( ServerBrowserScreenInternal::makeRowText( server ) );
     }
 
-    bool ServerBrowserScreen::onCommand( const hashed_string& command, Widget& source )
+    void ServerBrowserScreen::pick()
     {
-        using Internal                 = ServerBrowserScreenInternal;
-        const ServerList* const pModel = _model.get();
-        if ( command == hashed_string( Internal::kPickCommand ) && pModel != nullptr )
-        {
-            const ListViewWidget*  pServers = getTree().findWidget<ListViewWidget>( hashed_string( Internal::kServersName ) );
-            const optional<uint32> index    = pServers != nullptr ? pServers->findItemIndex( source ) : nullopt;
-            if ( index.has_value() == false || *index >= pModel->getEntries().size() )
-                return false;
-            const ServerListEntry server = pModel->getEntries()[*index]; // 델리게이트가 모델을 바꿔도 안전하게 복사해 둔다
-            if ( server._state != ServerState::Open )
-                return false; // 받지 않는 서버는 고를 수 없다(단추도 꺼져 있다)
-            if ( _onPicked.isBound() )
-                _onPicked( server );
-            close();
-            return true;
-        }
-        return UIModelScreen::onCommand( command, source );
+        const Widget* const     pSource = getCommandSource();
+        const ServerList* const pModel  = _model.get();
+        if ( pSource == nullptr || pModel == nullptr )
+            return;
+        const ListViewWidget*  pServers = getTree().findWidget<ListViewWidget>( hashed_string( ServerBrowserScreenInternal::kServersName ) );
+        const optional<uint32> index    = pServers != nullptr ? pServers->findItemIndex( *pSource ) : nullopt;
+        if ( index.has_value() == false || *index >= pModel->getEntries().size() )
+            return;
+        const ServerListEntry server = pModel->getEntries()[*index]; // 델리게이트가 모델을 바꿔도 안전하게 복사해 둔다
+        if ( server._state != ServerState::Open )
+            return; // 받지 않는 서버는 고를 수 없다(단추도 꺼져 있다)
+        if ( _onPicked.isBound() )
+            _onPicked( server );
+        close();
     }
 
     optional<uint64> ServerBrowserScreen::findModelRevision() const
@@ -98,11 +94,10 @@ namespace sw
         return pModel != nullptr ? optional<uint64>{ pModel->getRevision() } : nullopt;
     }
 
-    bool ServerBrowserScreen::refreshModel()
+    void ServerBrowserScreen::refresh()
     {
         if ( ServerList* const pModel = _model.get() )
             (void)pModel->refresh( _kind ); // 묻는 중이면 보내지 않는다 — 상태 글이 이미 받는 중이다
-        return true;
     }
 
     void ServerBrowserScreen::rebuild()

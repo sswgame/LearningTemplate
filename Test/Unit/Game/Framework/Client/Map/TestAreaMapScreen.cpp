@@ -75,7 +75,7 @@ SW_TEST_CASE( AreaMapScreenTest, CollectsDiscoveredRoomsWithTheirState )
     (void)graph.enterArea( hashed_string( "kitchen" ) );
     (void)graph.discoverArea( hashed_string( "cellar" ) );
 
-    const vector<AreaMapRoom> listRoom = AreaMapScreen::collectRooms( graph, hashed_string( "kitchen" ) );
+    const vector<AreaMapRoom> listRoom = AreaMapRoom::collect(graph, hashed_string( "kitchen" ) );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listRoom.size() );
     SW_EXPECT_TRUE( listRoom[0]._state == AreaMapRoomState::Visited );
     SW_EXPECT_TRUE( listRoom[1]._state == AreaMapRoomState::Current );
@@ -98,8 +98,8 @@ SW_TEST_CASE( AreaMapScreenTest, PopulatePlacesRoomsThenMarkers )
     marker._label    = "Shop";
     desc._listMarker.push_back( marker );
 
-    SW_REQUIRE_TRUE( AreaMapScreen::populateMap( map, desc ) );
-    SW_REQUIRE_TRUE( AreaMapScreen::populateMap( map, desc ) );
+    SW_REQUIRE_TRUE( desc.populateMap( map ) );
+    SW_REQUIRE_TRUE( desc.populateMap( map ) );
     SW_REQUIRE_EQUAL( 2u, map.getChildCount() );
     const Widget& cell = *map.getChild( 0 );
     SW_EXPECT_TRUE( cell.getStyleClass() == "area current" );
@@ -118,7 +118,7 @@ SW_TEST_CASE( AreaMapScreenTest, PopulateRejectsAPanelWithoutFixedSize )
 {
     SW_EXPECT_LOG( "AreaMap.NeedsFixedSize" );
     CanvasPanel map;
-    SW_EXPECT_FALSE( AreaMapScreen::populateMap( map, AreaMapDesc{} ) );
+    SW_EXPECT_FALSE( AreaMapDesc{}.populateMap( map ) );
 }
 
 SW_TEST_FILE_END()

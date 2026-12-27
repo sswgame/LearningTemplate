@@ -18,6 +18,7 @@ namespace
     {
         int32               _count{ 0 };
         ConfirmDialogResult _last{ ConfirmDialogResult::Cancelled };
+        const Widget*       _pSource{ nullptr }; ///< 답을 받는 동안의 `UIScreen::getCommandSource`
     };
 
     /** @brief 시스템에 붙이지 않은 대화 상자 하나와 단추 자리 잎 하나입니다. */
@@ -33,16 +34,18 @@ namespace
             , _pButton{ nullptr }
         {
             _pButton                   = &UITestUtil::addLeaf( *castTo<PanelWidget>( _screen.getTree().getRoot() ), float2{ 10.0f, 10.0f } );
-            ConfirmDialogProbe* pProbe = &_probe;
-            ConfirmDialogDesc   desc{};
+            ConfirmDialogProbe*  pProbe  = &_probe;
+            ConfirmDialogScreen* pScreen = &_screen;
+            ConfirmDialogDesc    desc{};
             desc._title      = "Title";
             desc._message    = "Message";
             desc._acceptText = "Yes";
             desc._cancelText = "No";
-            _screen.present( desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pProbe]( ConfirmDialogResult result )
+            _screen.present( desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pProbe, pScreen]( ConfirmDialogResult result )
             {
                 ++pProbe->_count;
-                pProbe->_last = result;
+                pProbe->_last    = result;
+                pProbe->_pSource = pScreen->getCommandSource();
             } ) );
         }
     };
@@ -57,6 +60,10 @@ SW_TEST_CASE( ConfirmDialogTest, ButtonsAnswerAndClose )
     SW_EXPECT_TRUE( accept._probe._last == ConfirmDialogResult::Accepted );
     SW_EXPECT_TRUE( accept._screen.isClosing() );
     SW_EXPECT_TRUE( accept._screen.hasFinished() );
+    // 명령 함수(`accept`)가 도는 동안만 누른 단추가 보인다.
+    SW_EXPECT_TRUE( accept._probe._pSource == accept._pButton );
+    SW_EXPECT_NULL( accept._screen.getCommandSource() );
+    SW_EXPECT_FALSE( accept._screen.onCommand( hashed_string( "NoSuchCommand" ), *accept._pButton ) );
 
     ConfirmDialogFixture cancel;
     SW_EXPECT_TRUE( cancel._screen.onCommand( hashed_string( ConfirmDialogScreen::kCancelCommand ), *cancel._pButton ) );
@@ -71,6 +78,7 @@ SW_TEST_CASE( ConfirmDialogTest, BackCancels )
     SW_EXPECT_TRUE( fixture._screen.onBack() );
     SW_EXPECT_EQUAL( 1, fixture._probe._count );
     SW_EXPECT_TRUE( fixture._probe._last == ConfirmDialogResult::Cancelled );
+    SW_EXPECT_NULL( fixture._probe._pSource ); // 뒤로 가기는 명령이 아니라 낸 위젯이 없다
 }
 
 /** @brief [ConfirmDialogTest] 답은 한 번뿐이다 — 닫기 애니메이션 중 다시 누른 확인 · 뒤로 가기는 버린다(구매 확인의 중복 누름) */

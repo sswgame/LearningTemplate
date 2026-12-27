@@ -36,8 +36,9 @@ namespace sw
         /** @brief 문서 @p documentPath 로 @p channelID 의 채팅 화면을 열고 모델을 연결합니다. 문서를 열지 못하면 무효 핸들입니다. */
         [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, string_view documentPath, ChatLog& model, string_view channelID );
 
-        /** @brief `Send` 는 입력 줄의 글을 모델로 보냅니다. 그 밖은 기반(`Close`)으로 넘깁니다. */
-        bool onCommand( const hashed_string& command, Widget& source ) override;
+        /** @brief 화면 명령(`UIScreen::runCommand`)입니다. 입력 줄의 글을 모델로 보냅니다. */
+        FUNCTION( Category = "Chat Command", Tooltip = "Send the input line to the channel" )
+        void send();
 
         /** @brief 보내기 결과를 상태 글로 바꿉니다. */
         [[nodiscard]] static string makeStatusText( const ChatServiceResult& result, Duration retryAfter );

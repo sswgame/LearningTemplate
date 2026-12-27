@@ -25,24 +25,19 @@ namespace sw
 
     ModalDialogScreen::~ModalDialogScreen() = default;
 
-    bool ModalDialogScreen::onCommand( const hashed_string& command, Widget& source )
+    void ModalDialogScreen::accept()
     {
-        if ( command == hashed_string( kAcceptCommand ) )
-        {
-            finish( ConfirmDialogResult::Accepted );
-            return true;
-        }
-        if ( command == hashed_string( kCancelCommand ) )
-        {
-            finish( ConfirmDialogResult::Cancelled );
-            return true;
-        }
-        return UIScreen::onCommand( command, source );
+        finish( ConfirmDialogResult::Accepted );
+    }
+
+    void ModalDialogScreen::cancel()
+    {
+        finish( ConfirmDialogResult::Cancelled );
     }
 
     bool ModalDialogScreen::onBack()
     {
-        finish( ConfirmDialogResult::Cancelled );
+        cancel();
         return true;
     }
 

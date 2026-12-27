@@ -71,37 +71,32 @@ namespace sw
         return SW_LOCALIZED_MESSAGE( "Shop", "OfferRowStock" ).addKey( "offer", row ).addInteger( "stock", offer._stock ).str();
     }
 
-    bool ShopScreen::onCommand( const hashed_string& command, Widget& source )
+    void ShopScreen::pick()
     {
-        if ( command == hashed_string( kCloseCommand ) )
-        {
-            close();
-            return true;
-        }
-        if ( command != hashed_string( kPickCommand ) )
-            return UIScreen::onCommand( command, source );
-        UISubsystem* pUI = getUISubsystem();
-        if ( pUI == nullptr || _pProvider == nullptr )
-            return false;
+        const Widget* const pSource  = getCommandSource();
+        UISubsystem* const  pUI      = getUISubsystem();
+        const bool          bUnbound = pSource == nullptr || pUI == nullptr || _pProvider == nullptr;
+        if ( bUnbound )
+            return;
         if ( _bBusy == SW_TRUE || _pProvider->isPurchasePending() )
-            return true; // 확인 · 답을 기다리는 중의 누름은 버린다(중복 누름)
+            return; // 확인 · 답을 기다리는 중의 누름은 버린다(중복 누름)
         const ListViewWidget*  pOffers = getTree().findWidget<ListViewWidget>( hashed_string( kOffersName ) );
-        const optional<uint32> index   = pOffers != nullptr ? pOffers->findItemIndex( source ) : nullopt;
+        const optional<uint32> index   = pOffers != nullptr ? pOffers->findItemIndex( *pSource ) : nullopt;
         if ( index.has_value() == false || *index >= _listOffer.size() )
-            return false;
+            return;
         const ShopOffer& offer = _listOffer[*index];
         int64            total = 0;
         if ( offer.tryComputeTotal( 1, total ) == false )
         {
             setStatus( LocalizedText::makeEnumKey( ShopPurchaseStatus::Rejected ) );
-            return true;
+            return;
         }
         // 잔액은 공급자의 것(온라인이면 서버 원장의 사본)이다 — 모자라면 확인 창 없이 알린다. 정본 판정은 그래도 공급자가 한다.
         if ( Wallet::isCovered( _pProvider->getBalance( offer._currency ), total ) == false )
         {
             setStatus( LocalizedText::makeEnumKey( ShopPurchaseStatus::NotEnoughMoney ) );
             SW_LOG_INFO_ID( "ShopScreen.NotEnoughMoney", "Shop: not enough %# for '%#' (price %#)", offer._currency.c_str(), offer._offerID.c_str(), total );
-            return true;
+            return;
         }
         ConfirmDialogDesc desc{};
         desc._title   = SW_LOCKEYREF( "Shop", "ConfirmTitle" );
@@ -120,7 +115,6 @@ namespace sw
         { onConfirmed( *pUI, shop, *pConfirmed, result ); } ) );
         if ( dialog != kInvalidUIScreenHandle )
             _bBusy = SW_TRUE;
-        return true;
     }
 
     const ShopOffer* ShopScreen::findConfirmedOffer( const vector<ShopOffer>& listOffer, const ShopOffer& confirmed )
@@ -207,7 +201,7 @@ namespace sw
         pOffers->setRowFactory( SW_DELEGATE_LAMBDA( ListViewWidget::RowFactoryDelegate, []()
         {
             unique_ptr<ButtonWidget> button = make_unique<ButtonWidget>();
-            button->setCommand( hashed_string( kPickCommand ) );
+            button->setCommand( hashed_string( "Pick" ) ); // 명령 함수 `pick`
             (void)button->addChild( make_unique<TextWidget>() );
             return unique_ptr<Widget>( std::move( button ) );
         } ) );

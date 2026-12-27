@@ -13,6 +13,8 @@
 
 #include "Engine/UI/Screen/UIScreen.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct InputKey;
@@ -30,9 +32,12 @@ namespace sw
      *          겹침: `findBindingConflict` 가 같은 범위의 다른 설정을 찾으면 "이미 쓰입니다. 바꾸기 또는 취소" 로 바뀌고(이때는 UI 액션을 받는다), 바꾸기는
      *          `setPendingBinding( Swap )` 을 부른다. 스키마 밖 액션과 겹치면 바꿀 상대가 없어 취소만 남는다. 겹치지 않으면 바로 보류 값으로 넣고 닫는다.
      */
+    REFLECT( Abstract )
     class SW_API KeyRebindScreen : public UIScreen
     {
     public:
+        REFLECT_BODY( Override );
+
         /** @brief Esc 를 이만큼 누르고 있으면 Esc 를 바인딩합니다(그 전에 떼면 취소). */
         static constexpr Duration kEscapeHoldSeconds = Duration::fromSeconds( 1 );
         /** @brief 키를 기다리다 이 시간이 지나면 취소하고 닫습니다(패드 사용자도 빠져나올 길이 있어야 하고, 패드 B 는 바인딩할 수 있는 입력이라 취소 단추로 쓸 수 없습니다). */
@@ -43,7 +48,7 @@ namespace sw
         static constexpr utf8 kConflictRowName[]     = "ConflictRow";     ///< 겹칠 때 보이는 안내 줄입니다.
         static constexpr utf8 kConflictTargetName[]  = "ConflictTarget";  ///< 겹친 상대의 이름을 쓰는 텍스트입니다.
         static constexpr utf8 kConflictButtonsName[] = "ConflictButtons"; ///< 바꾸기와 취소 단추를 담는 칸입니다.
-        static constexpr utf8 kSwapCommand[]         = "Swap";            ///< 바꾸기 단추의 이름이자 명령입니다.
+        static constexpr utf8 kSwapCommand[]         = "Swap";            ///< 바꾸기 단추의 이름입니다(그 명령 글은 명령 함수 `swap` 의 이름).
 
         KeyRebindScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~KeyRebindScreen() override;
@@ -51,7 +56,11 @@ namespace sw
         /** @brief 문서 @p documentPath 로 창을 열어 설정 @p settingID 의 키를 받습니다. 열지 못하면 무효 핸들을 반환합니다. */
         static UIScreenHandle open( UISubsystem& ui, UserSettingsSubsystem& settings, const hashed_string& settingID, string_view documentPath );
 
-        bool onCommand( const hashed_string& command, Widget& source ) override;
+        // 문서의 단추가 내는 화면 명령이다(`UIScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더한다.
+        FUNCTION( Category = "Key Rebind Command", Tooltip = "Take the captured key and give the other setting this one's key" )
+        void swap();
+        FUNCTION( Category = "Key Rebind Command", Tooltip = "Close without binding" )
+        void cancel();
         bool onBack() override;
         void onTick( float32 deltaSeconds ) override;
         /** @brief 키를 받는 동안은 UI 액션을 끕니다(겹침을 묻는 동안은 받습니다). */

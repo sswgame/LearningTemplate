@@ -104,51 +104,40 @@ namespace sw
         return ( documents.*( mode == UIInputMode::Navigation ? rowWidget._pNavigationRowDocument : rowWidget._pRowDocument ) ).get();
     }
 
-    bool OptionsMenuScreen::onCommand( const hashed_string& command, Widget& source )
+    void OptionsMenuScreen::revert()
     {
-        if ( command == hashed_string( "Apply" ) )
+        if ( _pSettings != nullptr )
+            _pSettings->revertPending();
+    }
+
+    void OptionsMenuScreen::defaults()
+    {
+        if ( _pSettings != nullptr && _selectedTab < _listCategory.size() )
+            _pSettings->resetCategoryToDefaults( _listCategory[_selectedTab] );
+    }
+
+    void OptionsMenuScreen::selectSourceTab()
+    {
+        const Widget* const pSource = getCommandSource();
+        for ( uint32 index = 0; pSource != nullptr && index < static_cast<uint32>( _listTabButton.size() ); ++index )
         {
-            apply();
-            return true;
+            if ( _listTabButton[index] == pSource->getID() )
+                selectTab( index );
         }
-        if ( command == hashed_string( "Revert" ) )
+    }
+
+    void OptionsMenuScreen::rebind()
+    {
+        const Widget* const pSource  = getCommandSource();
+        UISubsystem* const  pUI      = getUISubsystem();
+        const bool          bUnbound = pUI == nullptr || _pSettings == nullptr;
+        if ( pSource == nullptr || bUnbound )
+            return;
+        for ( const RowEntry& row : _listRow )
         {
-            if ( _pSettings != nullptr )
-                _pSettings->revertPending();
-            return true;
+            if ( row._value == pSource->getID() && isPromptOpen() == false )
+                _promptScreen = KeyRebindScreen::open( *pUI, *_pSettings, row._settingID, pUI->getEngineDefaultAssets()._uiKeyRebind.get() );
         }
-        if ( command == hashed_string( "Defaults" ) )
-        {
-            if ( _pSettings != nullptr && _selectedTab < _listCategory.size() )
-                _pSettings->resetCategoryToDefaults( _listCategory[_selectedTab] );
-            return true;
-        }
-        if ( command == hashed_string( "Close" ) )
-        {
-            requestClose();
-            return true;
-        }
-        if ( command == hashed_string( "SelectTab" ) )
-        {
-            for ( uint32 index = 0; index < static_cast<uint32>( _listTabButton.size() ); ++index )
-            {
-                if ( _listTabButton[index] == source.getID() )
-                    selectTab( index );
-            }
-            return true;
-        }
-        if ( command == hashed_string( "Rebind" ) )
-        {
-            UISubsystem* pUI = getUISubsystem();
-            for ( const RowEntry& row : _listRow )
-            {
-                const bool bOpenRebindPrompt = row._value == source.getID() && pUI != nullptr && _pSettings != nullptr && isPromptOpen() == false;
-                if ( bOpenRebindPrompt )
-                    _promptScreen = KeyRebindScreen::open( *pUI, *_pSettings, row._settingID, pUI->getEngineDefaultAssets()._uiKeyRebind.get() );
-            }
-            return true;
-        }
-        return UIScreen::onCommand( command, source );
     }
 
     bool OptionsMenuScreen::onBack()
@@ -266,7 +255,7 @@ namespace sw
             tabName.appendFormat( "Tab.%#", category._id.c_str() );
             button->setName( hashed_string( tabName.c_str() ) );
             button->setStyleClass( OptionsMenuScreenInternal::kTabClass );
-            button->setCommand( "SelectTab" );
+            button->setCommand( "SelectSourceTab" ); // 명령 함수 `selectSourceTab`
             unique_ptr<TextWidget> label = make_unique<TextWidget>();
             label->setText( category._textKey.empty() ? string_view( category._id.c_str() ) : string_view( category._textKey ) );
             (void)button->addChild( std::move( label ) );

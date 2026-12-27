@@ -15,6 +15,8 @@
 
 #include "Engine/UI/Screen/UIScreen.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class Component;
@@ -41,11 +43,14 @@ namespace sw
 
     /**
      * @class RowPanelScreen
-     * @brief 연 쪽의 줄을 보이는 화면입니다. 줄 단추의 명령은 `Row` 입니다.
+     * @brief 연 쪽의 줄을 보이는 화면입니다. 줄 단추의 명령은 `ClickRow` 입니다.
      */
+    REFLECT( Abstract )
     class SW_GAME_API RowPanelScreen : public UIScreen
     {
     public:
+        REFLECT_BODY( Override );
+
         static constexpr const utf8* kRowsName  = "Rows";
         static constexpr const utf8* kInputName = "Input";
 
@@ -64,7 +69,9 @@ namespace sw
         /** @brief 줄이 누름 밖에서도 바뀌는 화면(비동기 답)입니다. @p revision 이 달라지면 다시 그립니다. */
         static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const FillRowsDelegate& source, const RowClickedDelegate& action, const RowRevisionDelegate& revision );
 
-        bool onCommand( const hashed_string& command, Widget& source ) override;
+        /** @brief 화면 명령(`UIScreen::runCommand`)입니다. 누른 줄 단추(`getCommandSource`)의 번호를 연 쪽에 알리고 줄을 다시 채웁니다. 줄의 일 자체는 연 쪽 컴포넌트의 줄 명령이다(아래 `runCommand`). */
+        FUNCTION( Category = "Row Panel Command", Tooltip = "Tell the opener which row was pressed" )
+        void clickRow();
         void onTick( float32 deltaSeconds ) override;
 
         /** @brief @p listRow 에서 명령이 @p command 인 줄 가운데 @p nth 번째(0 부터)의 자리입니다. 없으면 nullopt 입니다(자동화가 줄을 고를 때 씁니다). */

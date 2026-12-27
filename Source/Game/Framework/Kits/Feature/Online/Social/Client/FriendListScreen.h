@@ -40,11 +40,14 @@ namespace sw
         /** @brief 줄 위젯 @p row 가 친구 @p entry 를 보이게 합니다(계정, 접속 상태, 활동). */
         static void bindRow( Widget& row, const SocialPresence& entry );
 
+        /** @brief 화면 명령(`UIScreen::runCommand`)입니다. 모델에 목록을 다시 묻습니다. */
+        FUNCTION( Category = "Friend List Command", Tooltip = "Ask the friend list again" )
+        void refresh();
+
     protected:
         optional<uint64> findModelRevision() const override;
         /** @brief 받은 알림을 모델에 반영합니다. */
         void updateModel() override;
-        bool refreshModel() override;
         void rebuild() override;
 
     private:
