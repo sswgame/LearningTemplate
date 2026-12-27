@@ -1288,6 +1288,17 @@ namespace sw
             string               reason;
             return _evaluator.readWatchValue( *this, params._watch, params._target, params._key, AutomationWatchText::Skip, value, reason ) ? AutomationStepArgsUtil::makeValueText( value ) : string{};
         };
+        // 끝 상태(`failIs`)에 닿았으면 시한을 기다리지 않고 바로 진다 — 다시 바뀌지 않는 값(패키징 `Failed`)을 정지 시한까지 기다리면 실패 까닭이 한참 뒤에, 대기 시한의 꼴로 나온다.
+        // 이 칸을 적은 대기만 값을 글로 읽는다(붙잡는 프레임마다 한 번).
+        const bool bReachedFailValue = bReady == false && _run._bDrawnProbe == false && params._failIs.has_value() && readValueText() == *params._failIs;
+        if ( bReachedFailValue )
+        {
+            StringBuilder<constant::buffer::kMax512> textBuilder;
+            textBuilder.appendFormat( "watch '%#' reached the failing value '%#' while waiting for %#", watchName, *params._failIs, describeWait() );
+            _run._bSimulationOnlyWait = SW_FALSE;
+            giveUpWait( step, AutomationFailureKind::Assertion, watchName, textBuilder.view() );
+            return false;
+        }
         if ( _run._bDrawnProbe )
         {
             const uint32                heldFrames = _run._drawnProbeHeldFrames;

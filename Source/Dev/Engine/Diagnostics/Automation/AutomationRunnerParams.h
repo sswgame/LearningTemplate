@@ -185,6 +185,8 @@ namespace sw
         optional<Duration> _timeout{};
         PROPERTY( Min = 0, Units = s )
         optional<Duration> _timeoutWall{};
+        PROPERTY( Tooltip = "Value text that ends the wait as a failure at once - a final state the watch never leaves (Failed), so the wait does not sit until its time limit" )
+        optional<string> _failIs{};
     };
 
     /** @brief `ExpectVisited` 의 인자입니다. `is` · `sequence` 중 하나를 적습니다. */

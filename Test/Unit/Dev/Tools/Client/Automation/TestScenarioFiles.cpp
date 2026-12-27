@@ -123,6 +123,8 @@ SW_TEST_CASE( ScenarioFilesTest, ComparedScreenshotsNeedTheSameStabilityOrder )
     SW_EXPECT_TRUE( check( "<WaitRenderStable/>", kAssets, "<DevCommand line=\"camera.cut\"/>" ).has_value() );
     // 정착하지 않는 사진(정착 대기 없는 `Assets` 는 쓴 사람이 고른 모양)은 보지 않는다.
     SW_EXPECT_TRUE( check( "<WaitUntil watch=\"Assets.Pending\" equals=\"0\"/>", kAssets, "" ).has_value() );
+    // 끝 상태에서 바로 지는 칸(`failIs`)은 대기 단계의 칸이다 — 모르는 속성으로 거절되지 않는다
+    SW_EXPECT_TRUE( check( "<WaitUntil watch=\"Assets.Pending\" equals=\"0\" failIs=\"-1\"/>", kAssets, "" ).has_value() );
 }
 
 // 사진 앞 렌더 정착의 벽시계 몫은 `stability` 를 열거로 읽어 정한다 - 적지 않은 사진 · `Render` 는 같은 몫을 받고 `None` 은 받지 않는다(글로 `render` 와 견주면 `Render` 가 몫을 잃었다).
