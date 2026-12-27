@@ -46,6 +46,7 @@ namespace sw
             using ValueType                                  = Mesh;
             static constexpr const utf8*      kAssetKindName = "RigidSkinMesh";
             static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
+            static constexpr MemoryTag        kMemoryTag     = MemoryTag::Mesh;
         };
     } // namespace
 

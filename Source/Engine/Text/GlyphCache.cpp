@@ -7,6 +7,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -87,7 +88,8 @@ namespace sw
 
     GlyphLookup GlyphCache::rasterizeAndAdd( FontFaceID face, uint32 glyphIndex, uint64 frameIndex )
     {
-        const uint64 key = makeKey( face, glyphIndex );
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        const uint64          key = makeKey( face, glyphIndex );
         // 같은 면 · 글리프 · 래스터 인자로 다시 해도 같은 실패다. 사각형 없는 항목으로 남겨 프레임마다 다시 굽고 경고하지 않게 한다
         // (사각형이 없어 페이지 비우기 · 압축은 건드리지 않고, 면을 닫는 `removeFace` 만 지운다).
         const auto rememberFailure = [this, key]()

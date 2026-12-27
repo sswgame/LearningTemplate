@@ -68,6 +68,9 @@ namespace sw
     class TextMeasureCache
     {
     public:
+        /** @brief 칸(글 사본 · 크기)을 세는 용도입니다. 넣기가 이 태그 구간에서 돈다 — 같은 글을 처음 잰 쪽(게임 HUD · 에디터 미리보기)의 용도로 잡히지 않는다. */
+        static constexpr MemoryTag kMemoryTag = MemoryTag::UI;
+
         /**
          * @param capacity  담는 항목 수의 상한입니다(0 은 1 로 올립니다 — 0 이면 넣자마자 버린다).
          * @param statsName 계측 칸의 이름입니다. 같은 이름의 캐시 객체가 여럿(UI 시스템마다 하나)이어도 한 칸에 합쳐집니다.
@@ -106,7 +109,8 @@ namespace sw
          */
         void insert( const TextMeasureKey& key, const float2& size )
         {
-            const uint64 hash = key.getHash();
+            const ScopedMemoryTag memoryScope{ kMemoryTag };
+            const uint64          hash = key.getHash();
             if ( _map.find( hash ) == nullptr )
             {
                 if ( _capacity <= _map.size() )

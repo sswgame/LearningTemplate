@@ -167,5 +167,5 @@ namespace sw
     }
 
     SW_BUILT_IN_ASSET_CACHE( MaterialParameterCollection, AssetCache<MaterialParameterCollectionCachePolicy> );
-    SW_ASSET_TYPE( MaterialParameterCollection, MaterialParameterCollectionDef::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::with<MaterialParameterCollectionDef, &MaterialParameterCollectionInternal::loadDef>( MemoryTag::RenderCPU ) ) );
+    SW_ASSET_TYPE( MaterialParameterCollection, MaterialParameterCollectionDef::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::with<MaterialParameterCollectionDef, &MaterialParameterCollectionInternal::loadDef>( MaterialParameterCollectionCachePolicy::kMemoryTag ) ) );
 } // namespace sw

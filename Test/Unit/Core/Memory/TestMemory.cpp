@@ -126,7 +126,7 @@ SW_TEST_CASE( MemoryTest, Int32CallbacksRejectSizesThatDoNotFit )
 SW_TEST_CASE( MemoryTest, PoolAllocatorAndTypedPool )
 {
     // 1) PoolAllocator 기본 할당 & 해제 & 프리리스트 재활용
-    sw::PoolAllocator pool( 64, 4 );
+    sw::PoolAllocator pool( 64, sw::MemoryTag::EngineMisc, 4 );
 
     void* pBlock1 = pool.allocate();
     void* pBlock2 = pool.allocate();
@@ -163,7 +163,7 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorAndTypedPool )
     };
 
     bool                                   bDestroyed = false;
-    sw::TypedPoolAllocator<TestPoolObject> typedPool( 8 );
+    sw::TypedPoolAllocator<TestPoolObject> typedPool( sw::MemoryTag::EngineMisc, 8 );
 
     TestPoolObject* pObject = typedPool.create( 999, &bDestroyed );
     SW_REQUIRE_NOT_NULL( pObject );
@@ -177,6 +177,29 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorAndTypedPool )
 }
 
 /**
+ * @brief [MemoryTest] 풀의 청크 · 청크 표는 블록을 받은 쪽의 태그 스코프가 아니라 풀을 지을 때 준 용도로 잡힌다(청크는 여러 호출자가 함께 쓴다)
+ */
+SW_TEST_CASE( MemoryTest, PoolAllocatorChunksUseThePoolTag )
+{
+    using namespace sw;
+    constexpr size_t kBlockSize      = 64;
+    constexpr uint32 kBlocksPerChunk = 4;
+    PoolAllocator    pool{ kBlockSize, MemoryTag::Scene, kBlocksPerChunk };
+
+    const ScopedMemoryTag callerScope{ MemoryTag::Game };
+    const int64           sceneBytes = Memory::getThreadLiveBytes( MemoryTag::Scene );
+    const int64           gameBytes  = Memory::getThreadLiveBytes( MemoryTag::Game );
+    void* const           pBlock     = pool.allocate(); // 첫 블록이 청크 표와 청크를 잡는다
+    SW_REQUIRE_NOT_NULL( pBlock );
+    if constexpr ( kMemoryTagScopesEnabled )
+    {
+        SW_EXPECT_TRUE( Memory::getThreadLiveBytes( MemoryTag::Scene ) - sceneBytes >= static_cast<int64>( kBlockSize * kBlocksPerChunk ) );
+        SW_EXPECT_EQUAL( gameBytes, Memory::getThreadLiveBytes( MemoryTag::Game ) );
+    }
+    pool.free( pBlock );
+}
+
+/**
  * @brief [MemoryTest] PoolAllocator 다중 청크 확장, 징검다리 해제, 재할당 및 클리어 스트레스 검증
  */
 SW_TEST_CASE( MemoryTest, PoolAllocatorMultiChunkStress )
@@ -185,7 +208,7 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorMultiChunkStress )
     constexpr uint32 kBlocksPerChunk = 8;
     constexpr size_t kAllocCount     = 64; // 8개 청크 생성
 
-    sw::PoolAllocator pool( kBlockSize, kBlocksPerChunk );
+    sw::PoolAllocator pool( kBlockSize, sw::MemoryTag::EngineMisc, kBlocksPerChunk );
     sw::vector<void*> listBlock;
     listBlock.reserve( kAllocCount );
 
@@ -233,7 +256,7 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorMultiChunkStress )
  */
 SW_TEST_CASE( MemoryTest, PoolAllocatorHandsOutTheLowestFreeBlock )
 {
-    sw::PoolAllocator pool{ 32, 4 };
+    sw::PoolAllocator pool{ 32, sw::MemoryTag::EngineMisc, 4 };
     sw::vector<void*> listBlock;
     for ( uint32 index = 0; index < 10; ++index )
     {
@@ -258,7 +281,7 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorHandsOutTheLowestFreeBlock )
 SW_TEST_CASE( MemoryTest, PoolAllocatorHandsOutSixteenByteAlignedBlocks )
 {
     // 일부러 16 의 배수가 아닌 크기를 준다 — 올림이 도는지 같이 본다.
-    sw::PoolAllocator pool{ 20, 8 };
+    sw::PoolAllocator pool{ 20, sw::MemoryTag::EngineMisc, 8 };
 
     sw::vector<void*> listBlock;
     for ( uint32 index = 0; index < 32; ++index )
@@ -288,7 +311,7 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorHandsOutSixteenByteAlignedBlocks )
 /** @brief [MemoryTest] 풀 사용량은 내준 블록 수 · 잡은 청크의 블록 수를 센다(디버그 통계) */
 SW_TEST_CASE( MemoryTest, PoolAllocatorReportsUsage )
 {
-    sw::PoolAllocator pool{ 32, 8 };
+    sw::PoolAllocator pool{ 32, sw::MemoryTag::EngineMisc, 8 };
     SW_EXPECT_EQUAL( 0u, pool.getUsage()._capacityBlockCount );
     void* pFirst = pool.allocate();
     void* pOther = pool.allocate();
@@ -309,8 +332,8 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorHonoursLargerAlignment )
     {
         float32 _arrValue[16];
     };
-    sw::TypedPoolAllocator<WideBlock> typedPool( 4 );
-    sw::PoolAllocator                 pool{ 40, 4, 32 }; // 블록 크기도 정렬의 배수로 올린다
+    sw::TypedPoolAllocator<WideBlock> typedPool( sw::MemoryTag::EngineMisc, 4 );
+    sw::PoolAllocator                 pool{ 40, sw::MemoryTag::EngineMisc, 4, 32 }; // 블록 크기도 정렬의 배수로 올린다
     for ( uint32 index = 0; index < 12; ++index )
     {
         WideBlock* pWide = typedPool.create();
@@ -331,7 +354,7 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorRejectsPointerOffABlockBoundary )
 {
     if constexpr ( sw::test::ScopedAssertCapture::kAssertsAreActive == false )
         return; // 가로채기가 없는 구성은 단언이 멈춘다
-    sw::PoolAllocator pool{ 32, 4 };
+    sw::PoolAllocator pool{ 32, sw::MemoryTag::EngineMisc, 4 };
     sw::vector<void*> listBlock;
     for ( uint32 index = 0; index < 9; ++index ) // 청크 셋 - 표가 정렬돼 있어야 가운데 청크도 찾는다
     {
@@ -358,7 +381,7 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorRejectsPointerOffABlockBoundary )
  */
 SW_TEST_CASE( MemoryTest, ThreadSafePoolNeverHandsOutTheSameBlockTwice )
 {
-    sw::PoolAllocator pool{ 32, 64 };
+    sw::PoolAllocator pool{ 32, sw::MemoryTag::EngineMisc, 64 };
 
     constexpr uint32        kThreadCount     = 4;
     constexpr uint32        kBlocksPerThread = 200;
@@ -408,7 +431,7 @@ SW_TEST_CASE( MemoryTest, ThreadSafePoolNeverHandsOutTheSameBlockTwice )
  */
 SW_TEST_CASE( MemoryTest, ThreadSafePoolSurvivesInterleavedAllocateAndFree )
 {
-    sw::PoolAllocator pool{ 32, 16 };
+    sw::PoolAllocator pool{ 32, sw::MemoryTag::EngineMisc, 16 };
 
     constexpr uint32        kThreadCount = 4;
     constexpr uint32        kRoundCount  = 2000;
@@ -564,7 +587,7 @@ SW_TEST_CASE( MemoryTest, AllocatorRejectsElementCountThatOverflows )
 SW_TEST_CASE( MemoryTest, PoolFreeListDoesNotLoopAfterChurn )
 {
     constexpr uint32  kBlockCount = 16;
-    sw::PoolAllocator pool{ 64, kBlockCount };
+    sw::PoolAllocator pool{ 64, sw::MemoryTag::EngineMisc, kBlockCount };
 
     sw::vector<void*> listBlock;
     listBlock.reserve( kBlockCount );

@@ -123,6 +123,9 @@ namespace sw
     class SW_API TextLayoutEngine
     {
     public:
+        /** @brief 다시 쓰는 스크래치 배열과 측정 결과를 세는 용도입니다(측정 캐시와 같은 줄). 배열은 여러 호출자가 돌려 쓴다 — 처음 긴 글을 배치한 쪽의 용도로 세지 않는다. */
+        static constexpr MemoryTag kMemoryTag = TextMeasureCache::kMemoryTag;
+
         explicit TextLayoutEngine( FontSubsystem& fontService );
 
         TextLayoutEngine( const TextLayoutEngine& )            = delete;

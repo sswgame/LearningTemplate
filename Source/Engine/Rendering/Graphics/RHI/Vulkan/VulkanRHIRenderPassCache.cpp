@@ -4,6 +4,7 @@
 
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanResultCheck.h"
@@ -176,8 +177,9 @@ namespace sw
 
     VkRenderPass VulkanRHIRenderPassCache::ensurePipelineRenderPass( VkDevice device, const PipelineKey& key, const VulkanRenderPassKey& passKey )
     {
-        ScopedLock<mutex> lock{ _pipelineMutex };
-        const auto        existing = _mapPipelineRenderPass.find( key );
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        ScopedLock<mutex>     lock{ _pipelineMutex };
+        const auto            existing = _mapPipelineRenderPass.find( key );
         if ( existing != _mapPipelineRenderPass.end() )
             return existing->second.get();
 
@@ -202,8 +204,9 @@ namespace sw
                                                     const VkImageView* pAttachmentView, uint32 attachmentCount, uint32 width, uint32 height,
                                                     CompositeRecord& outRecord )
     {
-        ScopedLock<mutex> lock{ _compositeMutex };
-        const auto        existing = _mapComposite.find( key );
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        ScopedLock<mutex>     lock{ _compositeMutex };
+        const auto            existing = _mapComposite.find( key );
         if ( existing != _mapComposite.end() )
         {
             // `tryGetComposite` 가 놓친 뒤 다른 스레드가 먼저 만든 경우다. 항목은 렌더패스와 프레임버퍼가 모두 있을 때만 들어간다.

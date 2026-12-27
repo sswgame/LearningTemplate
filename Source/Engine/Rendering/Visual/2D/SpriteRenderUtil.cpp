@@ -45,6 +45,7 @@ namespace sw
                 using ValueType                                  = MaterialInstance;
                 static constexpr const utf8*      kAssetKindName = "SpriteTextureInstance";
                 static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
+                static constexpr MemoryTag        kMemoryTag     = MemoryTag::Material;
             };
 
             /** @brief 부모 머티리얼에 텍스처(와 노멀 맵)만 덮어쓴 인스턴스를 만듭니다. */

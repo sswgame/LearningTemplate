@@ -132,7 +132,8 @@ namespace sw
 
     void ShaderBindingLayoutCache::invalidateByShaderPath( string_view shaderRelativePath )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        const ScopedMemoryTag memoryScope{ kMemoryTag }; // 물린 항목 목록이 자란다
+        ScopedLock<mutex>     lock{ _mutex };
         ++_invalidateSerial;
         for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); )
         {
@@ -150,7 +151,8 @@ namespace sw
 
     void ShaderBindingLayoutCache::clear()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        const ScopedMemoryTag memoryScope{ kMemoryTag }; // 물린 항목 목록이 자란다
+        ScopedLock<mutex>     lock{ _mutex };
         ++_invalidateSerial;
         for ( auto& [key, entry] : _mapEntry )
         {
