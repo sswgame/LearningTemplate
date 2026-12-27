@@ -13,6 +13,8 @@
  *            빌드 타깃)과 그 도메인에서 고른 파일 목록은 작업 키의 설정 해시다 — 다른 팩의 참조가 바뀌어 고른 것이 달라지면 다시 굽고, 같으면 다시 쓰지 않는다.
  *            고르기는 팩 작업들 앞의 범위 하나(`PackDependency`)에서 읽는다(쿠킹 세션은 작업 밖 읽기를 막는다). 무변경 재쿠킹은 팩을 다시 쓰지 않는다.
  *          - DLC: 매니페스트의 `dlcAppID` 를 그 도메인의 모든 팩 헤더에 적는다(마운트가 소유를 묻는다). 본편 팩은 DLC 가 있든 없든 같아야 하고 아니면 쿠킹 오류다(`PackDependencySet::validateBaseGame`).
+ *            DLC 의 파일은 같은 상대 경로의 게임 규칙(항상 담기 · 씬 청크)을 따르고(`PackDependencyGraph::makeRuleMatchID`), DLC 의 씬 청크는 본편 계획 뒤에 더한다(`PackSceneChunkPlan::append`).
+ *            본편 셰이더의 변형을 DLC 만 쓰면 그 DLC 팩이 싣는다(`findShaderVariantDLCs`). `-dlc-base` 는 출시한 본편의 내용 목록과 견준다(`PackCookParams::_releasedBaseRecordPath`).
  *          - 요약: 고르기가 도메인마다 담은 수 · 크기와 후보 수 · 크기를 한 줄씩 남긴다(`PackCooker.PackDependencyDomain`).
  */
 #pragma once
@@ -81,6 +83,11 @@ namespace sw
          * @details 고르기 · 검사 · 청크 계획은 전체 쿠킹과 같다 — 쓰는 도메인만 줄어 본편 팩과 어긋나지 않는다. 굽지 않은 도메인의 팩은 지우지 않는다.
          */
         string _onlyDLC;
+        /**
+         * @brief 선택(`-dlc-base`). `_onlyDLC` 와 함께만 준다 — 출시한 본편 빌드의 내용 목록(`-pack-build` 로 구운 `base.packbuild`)이고, 그 DLC 가 쓰는 본편 에셋 · 본편 팩의 셰이더 변형이 모두 거기 있어야 한다.
+         * @details 비면 지금 소스로 구운 본편하고만 견준다(개발 쿠킹에는 출시본이 없다). 판정은 `PackDependencySet::validateReleasedBaseGame` · `PackCooker::findMissingReleasedShaderVariants` 다.
+         */
+        AbsolutePath _releasedBaseRecordPath;
     };
 
     /** @struct PackSplitEntry @brief 나누기(`PackCooker::splitIntoParts`)의 입력 한 줄 — 도메인 기준 경로와 디스크의 원본 크기입니다(팩 안 크기는 나누기가 어림한다). */
@@ -163,6 +170,20 @@ namespace sw
          *          출처(파이프라인 XML · 머티리얼)가 팩에 없으면 런타임이 그 조합을 만들 수 없으므로 버려도 그림이 빠지지 않는다. 요청 밖 바이너리는 여기서 가르지 않는다(원본 규칙 그대로).
          */
         [[nodiscard]] static bool isStrippedShaderVariant( const PackShaderBinaryMap& mapRequested, const unordered_set<string>& uniqueIncluded, const string& assetID );
+        /**
+         * @brief 본편 도메인의 셰이더 바이너리 @p binaryID 를 본편 팩 대신 싣는 DLC 도메인(`dlc/<이름>`, 정렬)입니다. 본편만의 닿음(@p uniqueBaseIncluded)이 요청하거나 닿은 출처가 없으면 빈 목록이다(본편 팩의 몫이거나 싣지 않는다).
+         * @details 본편 셰이더의 변형을 DLC 의 머티리얼 · 파이프라인만 쓰면 본편 팩은 DLC 가 없을 때와 같아야 하고, 그 DLC 를 산 플레이어는 변형을 받아야 한다. 닿은 출처 묶음에 에셋을 둔 DLC 의 팩이
+         *          그 변형을 전체 경로(`engine/shaders/bin/dx12/<파일>`)로 싣는다 — 런타임은 전체 경로를 붙은 모든 팩에서 먼저 찾는다(`PackManager`). 리플렉션은 DLC 팩의 덧붙임 매니페스트가 나른다
+         *          (`ShaderReflectionLibrary::makeExtensionFileName`). 언리얼이 DLC 머티리얼의 셰이더 맵을 DLC 의 셰이더 라이브러리에 싣고, 유니티가 번들마다 그 번들이 쓰는 변형을 싣는 자리다(기억에 의존).
+         * @param uniqueIncluded 뿌리 전부의 닿음
+         */
+        [[nodiscard]] static vector<string> findShaderVariantDLCs( const PackShaderBinaryMap& mapRequested, const unordered_set<string>& uniqueIncluded, const unordered_set<string>& uniqueBaseIncluded, const string& binaryID );
+        /**
+         * @brief DLC @p dlcDomain 이 쓰는 본편 팩의 셰이더 변형(닿은 출처 묶음에 그 DLC 의 에셋이 있고 본편도 요청하는 것) 가운데 출시한 본편 빌드의 내용 목록 @p listReleasedEntry 에 없는 바이너리 id(정렬)입니다.
+         * @details DLC 만 요청한 변형은 그 DLC 팩이 싣는다(`findShaderVariantDLCs`). 여기는 출시 뒤에 본편이 새로 싣게 된 변형을 DLC 가 함께 쓰는 경우다 — 그 본편을 받지 않은 플레이어에게는 없다.
+         */
+        [[nodiscard]] static vector<string> findMissingReleasedShaderVariants( const PackShaderBinaryMap& mapRequested, const unordered_set<string>& uniqueIncluded, const unordered_set<string>& uniqueBaseIncluded,
+                                                                               string_view dlcDomain, const vector<PackContentEntry>& listReleasedEntry );
 
         /**
          * @brief 도메인 기준 경로 @p relativePath 를 팩에 담을지 판정합니다. 빌드 타깃이 빼는 종류와 다른 백엔드의 셰이더 바이너리는 어느 출처든 뺀다.
