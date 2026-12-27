@@ -60,7 +60,7 @@ namespace
 } // namespace
 
 /** @brief 준비됨 · 생존 · 내려감이 차례로 닿고, 생존은 간격 안에서 한 번만 나간다. */
-SW_TEST_CASE( ServiceManagerChannelTest, MessagesReachTheServiceManager )
+SW_TEST_CASE( ServiceManagerChannelSocketTest, MessagesReachTheServiceManager )
 {
     const string                          socketAddress = TestServiceManagerChannelSocketInternal::makeAddress( "@sw-notify-test-" );
     NotifySocket                          serviceManager{ socketAddress };
@@ -86,7 +86,7 @@ SW_TEST_CASE( ServiceManagerChannelTest, MessagesReachTheServiceManager )
 }
 
 /** @brief 받는 쪽이 없으면 준비됨은 실패로 알린다(systemd 가 기동 시한까지 기다리다 끝내기 전에 서버가 스스로 멈춘다). */
-SW_TEST_CASE( ServiceManagerChannelTest, ReadyFailsWithoutAReceiver )
+SW_TEST_CASE( ServiceManagerChannelSocketTest, ReadyFailsWithoutAReceiver )
 {
     SW_EXPECT_LOG( "ServiceManager.ReadyNotSent" );
     const string                          socketAddress = TestServiceManagerChannelSocketInternal::makeAddress( "@sw-notify-nobody-" );

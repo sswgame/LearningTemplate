@@ -12,9 +12,9 @@
 SW_TEST_FILE_BEGIN( TestServerSecret )
 
 /**
- * @brief [ServerConfigTest] 비밀은 환경 변수에서만 — 이름이 비면 비밀 없음, 이름이 있는데 변수가 없으면 실패(로그에는 이름만)
+ * @brief [ServerSecretTest] 비밀은 환경 변수에서만 — 이름이 비면 비밀 없음, 이름이 있는데 변수가 없으면 실패(로그에는 이름만)
  */
-SW_TEST_CASE( ServerConfigTest, SecretComesFromTheEnvironmentOnly )
+SW_TEST_CASE( ServerSecretTest, SecretComesFromTheEnvironmentOnly )
 {
     sw::SecretText secret;
     SW_EXPECT_TRUE( sw::ServerSecret::read( "", sw::Requirement::Optional, secret ) );
@@ -26,9 +26,9 @@ SW_TEST_CASE( ServerConfigTest, SecretComesFromTheEnvironmentOnly )
 }
 
 /**
- * @brief [ServerConfigTest] 있는 변수는 값 그대로 `SecretText` 에 담기고, 다시 읽어 없으면 앞 값이 남지 않는다
+ * @brief [ServerSecretTest] 있는 변수는 값 그대로 `SecretText` 에 담기고, 다시 읽어 없으면 앞 값이 남지 않는다
  */
-SW_TEST_CASE( ServerConfigTest, SecretIsReadIntoASecretText )
+SW_TEST_CASE( ServerSecretTest, SecretIsReadIntoASecretText )
 {
     constexpr const utf8* kName = "SW_TEST_SERVER_SECRET_VALUE_7F3B";
     SW_REQUIRE_TRUE( sw::Process::trySetEnvironment( kName, "hunter2-abc" ) );
@@ -43,9 +43,9 @@ SW_TEST_CASE( ServerConfigTest, SecretIsReadIntoASecretText )
 }
 
 /**
- * @brief [ServerConfigTest] 꼭 있어야 하는 비밀(`Required`)은 이름이 비어도 실패다(`Optional` 은 비밀 없음으로 받는다)
+ * @brief [ServerSecretTest] 꼭 있어야 하는 비밀(`Required`)은 이름이 비어도 실패다(`Optional` 은 비밀 없음으로 받는다)
  */
-SW_TEST_CASE( ServerConfigTest, RequiredSecretRejectsAnEmptyName )
+SW_TEST_CASE( ServerSecretTest, RequiredSecretRejectsAnEmptyName )
 {
     constexpr const utf8* kName = "SW_TEST_SERVER_SECRET_REQUIRED_7F3C";
     sw::SecretText        secret;

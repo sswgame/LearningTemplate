@@ -101,8 +101,8 @@ namespace
     };
 } // namespace
 
-/** @brief [FileTest] 정션은 링크다 — 지우면 정션만 사라지고 대상 폴더 안은 남는다. 대상이 없어진 정션도 지워진다. */
-SW_TEST_CASE( FileTest, RemovingAJunctionKeepsTheTarget )
+/** @brief [FileWindowsTest] 정션은 링크다 — 지우면 정션만 사라지고 대상 폴더 안은 남는다. 대상이 없어진 정션도 지워진다. */
+SW_TEST_CASE( FileWindowsTest, RemovingAJunctionKeepsTheTarget )
 {
     const sw::AbsolutePath root   = sw::test::makeScratchPath( "junction" );
     const sw::AbsolutePath target = root.join( "target" );
@@ -122,11 +122,11 @@ SW_TEST_CASE( FileTest, RemovingAJunctionKeepsTheTarget )
 }
 
 /**
- * @brief [FileTest] 폴더 안 정션이 밖을 가리키면 그 아래 아직 없는 경로도 폴더 밖이다. 끊어진 정션 아래 경로는 풀 수 없어 어느 폴더 안으로도 보지 않는다.
+ * @brief [FileWindowsTest] 폴더 안 정션이 밖을 가리키면 그 아래 아직 없는 경로도 폴더 밖이다. 끊어진 정션 아래 경로는 풀 수 없어 어느 폴더 안으로도 보지 않는다.
  * @details 변이: `resolveRealPath` 가 있는 조상을 풀지 않고 없는 꼬리를 글로만 판정하면 정션 아래 새 파일이 폴더 안으로 판정돼 진다.
  *          `FileWriteTarget` 이 실제 자리를 연 폴더 핸들에서 읽지 않고 글로 이으면 `canReach( outside )` 가 거짓이 돼 진다.
  */
-SW_TEST_CASE( FileTest, MissingPathUnderAJunctionToOutsideIsNotInside )
+SW_TEST_CASE( FileWindowsTest, MissingPathUnderAJunctionToOutsideIsNotInside )
 {
     const sw::AbsolutePath root    = sw::test::makeScratchPath( "junctionoutside" );
     const sw::AbsolutePath folder  = root.join( "allowed" );
@@ -153,11 +153,11 @@ SW_TEST_CASE( FileTest, MissingPathUnderAJunctionToOutsideIsNotInside )
 }
 
 /**
- * @brief [FileTest] 판정 뒤 정션을 밖으로 바꿔도 지우기 · 만들기는 판정 때 연 폴더에서 일어난다. 쓰기 입구가 경로 글을 다시 열지 않고 쥔 폴더의 실제 자리를 기준으로 한다.
+ * @brief [FileWindowsTest] 판정 뒤 정션을 밖으로 바꿔도 지우기 · 만들기는 판정 때 연 폴더에서 일어난다. 쓰기 입구가 경로 글을 다시 열지 않고 쥔 폴더의 실제 자리를 기준으로 한다.
  * @details 변이: `FileUtil::removeFile( target )` 이나 자식 만들기가 `target.getPath()` 를 다시 열면 바뀐 정션을 따라가 `outside/victim.txt` 가 지워지고
  *          `outside/new.txt` 가 생겨 진다.
  */
-SW_TEST_CASE( FileTest, SwappingAJunctionAfterTheCheckKeepsChangesInside )
+SW_TEST_CASE( FileWindowsTest, SwappingAJunctionAfterTheCheckKeepsChangesInside )
 {
     const sw::AbsolutePath root    = sw::test::makeScratchPath( "junctionswap" );
     const sw::AbsolutePath inside  = root.join( "inside" );
@@ -193,10 +193,10 @@ SW_TEST_CASE( FileTest, SwappingAJunctionAfterTheCheckKeepsChangesInside )
 }
 
 /**
- * @brief [FileTest] 지킬 폴더 자체가 정션이어도 미리 푼 폴더(`ResolvedFolder`)가 그 대상 아래 쓰기를 잡는다. 푼 자리는 만든 때의 것이라 판정이 폴더를 다시 풀지 않는다.
+ * @brief [FileWindowsTest] 지킬 폴더 자체가 정션이어도 미리 푼 폴더(`ResolvedFolder`)가 그 대상 아래 쓰기를 잡는다. 푼 자리는 만든 때의 것이라 판정이 폴더를 다시 풀지 않는다.
  * @details 쓰기 게이트는 지킬 폴더를 세울 때 한 번 푼다. 변이: 미리 푼 판이 폴더를 다시 풀면 정션을 다른 곳으로 바꾼 뒤의 판정이 거짓이 돼 진다(쓰기마다 폴더를 열어 읽던 모양이다).
  */
-SW_TEST_CASE( FileTest, ResolvedJunctionFolderKeepsItsRealPath )
+SW_TEST_CASE( FileWindowsTest, ResolvedJunctionFolderKeepsItsRealPath )
 {
     const sw::AbsolutePath root    = sw::test::makeScratchPath( "junctionguard" );
     const sw::AbsolutePath content = root.join( "content" );
@@ -221,11 +221,11 @@ SW_TEST_CASE( FileTest, ResolvedJunctionFolderKeepsItsRealPath )
 }
 
 /**
- * @brief [FileTest] 판정 뒤 쥔 폴더를 옮기고 그 이름에 밖을 가리키는 정션를 놓아도 자식 만들기 · 복사 · 폴더 만들기는 옮겨 간 쥔 폴더 안에서 일어난다.
+ * @brief [FileWindowsTest] 판정 뒤 쥔 폴더를 옮기고 그 이름에 밖을 가리키는 정션를 놓아도 자식 만들기 · 복사 · 폴더 만들기는 옮겨 간 쥔 폴더 안에서 일어난다.
  * @details 쥔 폴더 핸들은 지우기 공유를 열어 두어 이름 바꾸기를 막지 않는다. 자식 연산이 쥔 폴더 핸들 기준으로 열어야 막힌다.
  *          변이: 자식 연산이 `parent._realPath` 에 이름을 붙인 경로로 다시 열면 바꿔 놓은 정션를 따라 `outside` 아래에 만들어(또는 만든 뒤 자리 검사로 실패해) 진다.
  */
-SW_TEST_CASE( FileTest, MovingTheHeldFolderAfterTheCheckKeepsChildOpsInside )
+SW_TEST_CASE( FileWindowsTest, MovingTheHeldFolderAfterTheCheckKeepsChildOpsInside )
 {
     const sw::AbsolutePath root    = sw::test::makeScratchPath( "heldmove" );
     const sw::AbsolutePath inside  = root.join( "inside" );
@@ -258,10 +258,10 @@ SW_TEST_CASE( FileTest, MovingTheHeldFolderAfterTheCheckKeepsChildOpsInside )
 }
 
 /**
- * @brief [FileTest] 폴더 심볼릭 링크도 링크만 지운다. 파일 심볼릭 링크의 이름 바꾸기는 링크 자체를 옮기고 대상 파일은 제자리다.
+ * @brief [FileWindowsTest] 폴더 심볼릭 링크도 링크만 지운다. 파일 심볼릭 링크의 이름 바꾸기는 링크 자체를 옮기고 대상 파일은 제자리다.
  * @details 심볼릭 링크는 개발자 모드나 권한이 있어야 만들어진다 — 없으면 건너뛴다(정션 케이스는 권한 없이 돈다).
  */
-SW_TEST_CASE( FileTest, RemovingADirectorySymlinkKeepsTheTarget )
+SW_TEST_CASE( FileWindowsTest, RemovingADirectorySymlinkKeepsTheTarget )
 {
     const sw::AbsolutePath root   = sw::test::makeScratchPath( "symlink" );
     const sw::AbsolutePath target = root.join( "target" );
@@ -284,20 +284,20 @@ SW_TEST_CASE( FileTest, RemovingADirectorySymlinkKeepsTheTarget )
 }
 
 /**
- * @brief [FileTest] 이 프로세스의 ANSI 코드 페이지는 UTF-8 이다(실행 파일 매니페스트 activeCodePage).
+ * @brief [FileWindowsTest] 이 프로세스의 ANSI 코드 페이지는 UTF-8 이다(실행 파일 매니페스트 activeCodePage).
  * @details 엔진의 좁은 문자 문자열은 UTF-8 이다. 매니페스트가 빠지면 fopen · std::filesystem · CreateFileA · argv 가 다시 CP949 로
  *          해석되고, 한글 경로가 조용히 깨진다. 매니페스트를 붙이는 CMake 함수(sw_add_executable)가 빠진 실행 파일을 여기서 잡는다.
  */
-SW_TEST_CASE( FileTest, ProcessUsesUTF8AnsiCodePage )
+SW_TEST_CASE( FileWindowsTest, ProcessUsesUTF8AnsiCodePage )
 {
     SW_EXPECT_EQUAL( static_cast<uint32>( CP_UTF8 ), static_cast<uint32>( GetACP() ) );
 }
 
 /**
- * @brief [FileTest] 260 자(MAX_PATH)를 넘는 경로도 폴더를 만들고 쓰고 읽는다 — 파일 API 길목(`PlatformFileUtil::toWindowsFilePath`)이 확장 경로 접두를 붙인다.
+ * @brief [FileWindowsTest] 260 자(MAX_PATH)를 넘는 경로도 폴더를 만들고 쓰고 읽는다 — 파일 API 길목(`PlatformFileUtil::toWindowsFilePath`)이 확장 경로 접두를 붙인다.
  * @details 접두가 없던 때는 깊은 작업 트리의 테스트 임시 경로(266 자)에서 열기가 실패했다. 짧은 경로는 접두 없이 그대로다(접두를 받지 않는 API 와 로그가 같은 글을 본다).
  */
-SW_TEST_CASE( FileTest, LongPathBeyondMaxPathIsWrittenAndRead )
+SW_TEST_CASE( FileWindowsTest, LongPathBeyondMaxPathIsWrittenAndRead )
 {
     sw::string dir = sw::test::makeScratchPath( "SwLongPathRoot" ).str();
     while ( dir.size() < 300 )
@@ -324,10 +324,10 @@ SW_TEST_CASE( FileTest, LongPathBeyondMaxPathIsWrittenAndRead )
 }
 
 /**
- * @brief [FileTest] 4096 자를 넘는 경로도 절대 · 정규 경로로 풀린다 — 경로를 돌려주는 Win32 호출은 OS 가 알린 크기만큼 버퍼를 키워 받는다.
+ * @brief [FileWindowsTest] 4096 자를 넘는 경로도 절대 · 정규 경로로 풀린다 — 경로를 돌려주는 Win32 호출은 OS 가 알린 크기만큼 버퍼를 키워 받는다.
  * @details 고정 4096 자 버퍼일 때는 긴 경로 접두로 만들고 쓴 폴더를 `makeAbsolute` · `makeCanonical` 이 실패로 돌렸다.
  */
-SW_TEST_CASE( FileTest, PathQueriesBeyond4096CharactersSucceed )
+SW_TEST_CASE( FileWindowsTest, PathQueriesBeyond4096CharactersSucceed )
 {
     sw::string dir = sw::test::makeScratchPath( "SwVeryLongPathRoot" ).str();
     while ( dir.size() < 4300 )

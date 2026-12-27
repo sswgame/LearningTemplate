@@ -1,4 +1,4 @@
-// RichTextTest(입력 몫) — 리치 텍스트의 행동 태그 [action=이름] 이 입력 맵의 글리프 글로 바뀐다. 글 층(2)은 입력(3)을 모르므로 이 케이스는 입력 쪽에 둔다(nogpu).
+// RichTextActionTagTest — 리치 텍스트의 행동 태그 [action=이름] 이 입력 맵의 글리프 글로 바뀐다. 글 층(2)은 입력(3)을 모르므로 이 케이스는 입력 쪽에 둔다(nogpu).
 #include "pch.h"
 
 #include "Engine/Platform/Input/InputSubsystem.h"
@@ -11,10 +11,10 @@
 SW_TEST_FILE_BEGIN( TestRichTextActionTag )
 
 /**
- * @brief [RichTextTest] 행동 태그 [action=이름] 은 지금 장치의 글리프 글로 바뀐다 — 키보드면 "[ E ]", 패드면 패드 버튼. 다른 태그 · [[ 는 그대로
+ * @brief [RichTextActionTagTest] 행동 태그 [action=이름] 은 지금 장치의 글리프 글로 바뀐다 — 키보드면 "[ E ]", 패드면 패드 버튼. 다른 태그 · [[ 는 그대로
  * @details 변이: `expandActionTags` 가 태그를 그대로 두면 키보드 글이 "[action=Interact] open" 으로 남아 진다.
  */
-SW_TEST_CASE( RichTextTest, ActionTagUsesCurrentInputGlyph )
+SW_TEST_CASE( RichTextActionTagTest, ActionTagUsesCurrentInputGlyph )
 {
     sw::InputMap inputMap;
     inputMap.bind( "Interact", sw::Key::E, sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );

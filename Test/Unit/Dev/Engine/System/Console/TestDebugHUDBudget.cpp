@@ -12,7 +12,7 @@ SW_TEST_FILE_BEGIN( TestDebugHUDBudget )
 
 using namespace sw;
 
-SW_TEST_CASE( DebugStats, BudgetComparesFirstNumber )
+SW_TEST_CASE( DebugHUDBudgetTest, BudgetComparesFirstNumber )
 {
     DebugHUDRegistrySubsystem registry;
     registry.setBudget( "fps", "frame", 16.0f );
@@ -25,7 +25,7 @@ SW_TEST_CASE( DebugStats, BudgetComparesFirstNumber )
     SW_EXPECT_FALSE( registry.isOverBudget( "fps", "frame", "20" ) );
 }
 
-SW_TEST_CASE( DebugStats, SlowFramesAreKeptAsHitches )
+SW_TEST_CASE( DebugHUDBudgetTest, SlowFramesAreKeptAsHitches )
 {
     DebugHUDRegistrySubsystem registry;
     for ( uint32 index = 0; index < DebugHUDRegistrySubsystem::kFrameHistoryCount + 3; ++index )
