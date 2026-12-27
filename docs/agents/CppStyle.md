@@ -174,7 +174,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | `SW_KIT_SERVER_API` / `SW_KIT_CLIENT_API` | `Game_Server_<X>` / `Game_Client_<X>` | 같음 |
 | `SW_ONLINE_CORE_SERVER_API` | `Game_Server_OnlineCore`(다른 서버 키트가 링크) | 같음 |
 | `SW_EDITOR_API` | `EditorModule.dll` | CMake `sw_configure_dll_exports` EDITOR |
-| `SW_MODULEMANAGER_API` | `ModuleManager.dll`(배포는 정적) | CMake `sw_configure_dll_exports` MODULEMANAGER |
+| `SW_GAMEHOST_API` | `GameHost.dll`(배포는 정적) | CMake `sw_configure_dll_exports` GAMEHOST |
 | `SW_DEV_TOOLS_API` | `DevTools.dll`(Shipping 에는 짓지 않는다) | CMake `sw_configure_dll_exports` DEV_TOOLS |
 | `SW_DEV_ENGINE_API` | `EngineDev.dll`(Shipping 에는 짓지 않는다) | CMake `sw_configure_dll_exports` DEV_ENGINE |
 | `SW_DEV_GAME_API` | `GameFrameworkDev.dll`(Shipping 에는 짓지 않는다) | CMake `sw_configure_dll_exports` DEV_GAME |

@@ -17,10 +17,10 @@
 #include "Engine/System/Module/IHostModule.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Host/ModuleManager/GameHostLoop.h"
+#include "Host/GameHost/GameHostLoop.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Host/ModuleManager/ScopedHostLoopState.h"
+#include "Unit/Host/GameHost/ScopedHostLoopState.h"
 
 SW_TEST_FILE_BEGIN( TestGameHostLoop )
 

@@ -101,7 +101,7 @@ get_property(list_active_module GLOBAL PROPERTY SW_MODULE_LOAD_ORDER)
 sw_remove_stale_binary_outputs("${list_active_module}")
 unset(list_active_module)
 
-# 순서: Core → ReflectionParser(Core 를 링크한다) → Foundation → Engine(파서가 있어야 리플렉션 단계가 선다) → Dev → Editor → ModuleManager → App · Server → Game(Framework · Samples · 에디터 확장).
+# 순서: Core → ReflectionParser(Core 를 링크한다) → Foundation → Engine(파서가 있어야 리플렉션 단계가 선다) → Dev → Editor → GameHost → App · Server → Game(Framework · Samples · 에디터 확장).
 add_subdirectory(Source/Core)
 if(NOT CMAKE_CROSSCOMPILING)
 	add_subdirectory(Source/Programs/ReflectionParser) # 교차 빌드는 위에서 호스트 빌드의 파서를 가져왔다(HostTools.cmake)
@@ -110,7 +110,7 @@ add_subdirectory(Source/Foundation) # Engine.dll 에 드는 OBJECT 묶음(파서
 add_subdirectory(Source/Engine)
 add_subdirectory(Source/Dev) # 개발 전용 모듈(EngineDev · DevTools · GameFrameworkDev). 키트 · 게임 모듈이 EngineDev 를 링크하므로 Game 보다 앞이다
 add_subdirectory(Source/Editor)
-add_subdirectory(Source/Host/ModuleManager)
+add_subdirectory(Source/Host/GameHost)
 add_subdirectory(Source/Host/App)
 add_subdirectory(Source/Host/Server)
 

@@ -9,7 +9,7 @@
 #include "Engine/Base/Module/IModuleStateTable.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Host/ModuleManager/GameHostLoop.h"
+#include "Host/GameHost/GameHostLoop.h"
 
 namespace sw::test
 {

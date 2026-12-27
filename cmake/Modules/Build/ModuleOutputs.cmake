@@ -21,7 +21,7 @@ set(SW_MODULE_GROUPS Engine RHI Editor Dev Game)
 # `Bin/Modules` 에 두므로 낡은 산출물 지우기(`sw_find_stale_module_outputs`)도 이 이름을 안다(모르는 파일 경고 · 옛 `Bin` 자리 지우기).
 set(SW_PROGRAM_MODULE_NAMES OnlineLoadBotCore FuzzSaveHeaderCore)
 # 모듈 팩토리를 거치지 않는 공유 라이브러리(`sw_add_bin_library`) — Engine 계열과 Windows 호스트 실행 파일의 코드 이미지(`<실행 파일>Main`, `sw_add_host_executable`).
-set(SW_ENGINE_LIBRARY_NAMES Engine ModuleManager DevTools EngineDev AppMain ServerMain OnlineLoadBotMain)
+set(SW_ENGINE_LIBRARY_NAMES Engine GameHost DevTools EngineDev AppMain ServerMain OnlineLoadBotMain)
 set(SW_DEV_ENGINE_LIBRARY_NAMES DevTools EngineDev) # 위 목록 가운데 `Dev` 폴더에 두는 것. 나머지는 `Engine`
 
 # 빌드가 더는 만들지 않는 `Bin` 최상위 파일(옛 자리) — configure 때 지운다. 팩 밖 JSON 이 산출 폴더에 남지 않게 한다.

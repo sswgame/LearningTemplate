@@ -68,11 +68,11 @@ function(sw_add_bin_library TARGET_NAME LIB_TYPE)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_add_engine_library — 매니페스트가 없는 엔진 계열 라이브러리 하나(Engine · EngineDev · DevTools · ModuleManager — `SW_ENGINE_LIBRARY_NAMES`).
+# sw_add_engine_library — 매니페스트가 없는 엔진 계열 라이브러리 하나(Engine · EngineDev · DevTools · GameHost — `SW_ENGINE_LIBRARY_NAMES`).
 #   동적 모듈 구성은 SHARED(정적 등록 · 상태가 이미지 하나에 한 벌), 정적 모듈 구성(SW_STATIC_MODULES)은 STATIC 이다.
 #   유니티 묶음 · 리플렉션은 소스가 다 붙은 뒤 부르는 쪽이 건다(`sw_set_unity_build` · `sw_add_reflection_step`).
 #
-#   EXPORTS     ENGINE | DEV_ENGINE | DEV_TOOLS | MODULEMANAGER   내보내기 매크로(`sw_configure_dll_exports`)
+#   EXPORTS     ENGINE | DEV_ENGINE | DEV_TOOLS | GAMEHOST   내보내기 매크로(`sw_configure_dll_exports`)
 #   FOLDER      IDE 폴더
 #   LOG_TAG     로그 태그(기본 타깃 이름)
 #   SOURCES · LINK_PUBLIC · LINK_PRIVATE · DEFINITIONS   LINK_PRIVATE 끝에 sw_global_options 가 붙고 DEFINITIONS 는 PRIVATE 다

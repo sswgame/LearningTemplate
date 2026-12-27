@@ -100,7 +100,7 @@ endif()
 if(SW_STATIC_MODULES)
 	target_compile_definitions(sw_global_options INTERFACE SW_STATIC_MODULES)
 	if(NOT SW_SHIPPING_BUILD)
-		sw_log(Build STATUS "BuildConfig: Dev with static modules: Engine/ModuleManager/GameFramework/kits/active game/DevTools STATIC, one RHI backend linked into Engine, no editor and no live reload (SW_STATIC_MODULES=ON)")
+		sw_log(Build STATUS "BuildConfig: Dev with static modules: Engine/GameHost/GameFramework/kits/active game/DevTools STATIC, one RHI backend linked into Engine, no editor and no live reload (SW_STATIC_MODULES=ON)")
 	endif()
 endif()
 

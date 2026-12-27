@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Host/ModuleManager/Host/HostLaunch.h"
+#include "Host/GameHost/HostLaunch.h"
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/CommandLine/CommandLine.h"
@@ -11,7 +11,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/System/Module/IHostModule.h"
 
-#include "Host/ModuleManager/GameHostLoop.h"
+#include "Host/GameHost/GameHostLoop.h"
 
 namespace sw
 {
