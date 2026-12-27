@@ -140,6 +140,23 @@ SW_TEST_CASE( SmartObjectTest, DestroyedClaimantFreesItsSlot )
     SW_EXPECT_FALSE( pSmart->releaseSlot( *pSecond ) );
 }
 
+/**
+ * @brief [SmartObjectTest] 예약 어댑터는 꺼진 스마트 오브젝트의 자리를 주지 않는다 — 되감기가 파괴를 맡은 오브젝트는 삭제 예정이 아닌 채 꺼져 있다. 다시 켜지면 준다
+ * @details 결함: 삭제 예정만 걸러, 부서져 감춰진 벤치로 NPC 일과가 자리를 예약했다(`d5d299d12b1` 이 남긴 활성 검사 없는 곳).
+ */
+SW_TEST_CASE( SmartObjectTest, LocatorSkipsADeactivatedObject )
+{
+    Scene                           scene( "SmartObjectHidden" );
+    SmartObjectComponent* const     pSmart = Util::makeObject( *scene.getObjectManager(), "Bench", float3{} );
+    SmartObjectScheduleSlotProvider locator{ scene };
+    ScheduleLocation                spot;
+    uint32                          reservationID = 0;
+    pSmart->getOwner().setActive( false );
+    SW_EXPECT_FALSE( locator.reserve( Util::makeRequest( "anna", 600, 720, float3{} ), spot, reservationID ) );
+    pSmart->getOwner().setActive( true );
+    SW_EXPECT_TRUE( locator.reserve( Util::makeRequest( "anna", 600, 720, float3{} ), spot, reservationID ) );
+}
+
 /** @brief [SmartObjectTest] 예약 어댑터: 겹치는 시간 창은 다른 슬롯을, 겹치지 않으면 같은 슬롯을 주고, 같은 요청은 같은 예약이다(멱등). 슬롯이 모자라면 거절한다 */
 SW_TEST_CASE( SmartObjectTest, LocatorReservesTimeWindows )
 {
