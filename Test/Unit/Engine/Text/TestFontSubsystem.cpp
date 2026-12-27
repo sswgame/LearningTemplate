@@ -133,8 +133,8 @@ SW_TEST_CASE( FontSubsystemTest, ChainFallsBackForMissingCodepoints )
 }
 
 /**
- * @brief [FontSubsystemTest] 전역 대체 가족이 사슬 칸보다 많아도 마지막 칸은 기본 가족이다 — 대체의 뒤쪽만 버린다
- * @details 변이: 기본 가족 몫의 칸을 남기지 않으면 고른 가족 + 대체 9 개가 8 칸을 다 채워 기본 가족이 빠진다.
+ * @brief [FontSubsystemTest] 전역 대체 가족이 사슬 칸보다 많아도 마지막 칸은 기본 가족이다 — 대체의 뒤쪽만 버리고, 버렸다고 한 번 알린다
+ * @details 변이: 기본 가족 몫의 칸을 남기지 않으면 고른 가족 + 대체가 칸을 다 채워 기본 가족이 빠진다. 버린 것을 알리지 않으면 그 글자가 상자로 그려질 때까지 드러나지 않는다.
  */
 SW_TEST_CASE( FontSubsystemTest, DefaultFamilyKeepsLastSlotWhenFallbacksOverflow )
 {
@@ -150,6 +150,7 @@ SW_TEST_CASE( FontSubsystemTest, DefaultFamilyKeepsLastSlotWhenFallbacksOverflow
         sw::test::FakeFontSubsystemFixture::addFamily( catalog, name, path );
         catalog._listGlobalFallbackFamily.push_back( name );
     }
+    SW_EXPECT_LOG( "Text.FontFallbackOverflow" );
     SW_REQUIRE_TRUE( fixture.initialize( catalog ) );
 
     sw::FontDesc latin{};
