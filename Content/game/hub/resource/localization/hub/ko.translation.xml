@@ -692,6 +692,9 @@
 		<entry key="Threat in this weather (%)" text="이 날씨의 위협(%)" sourceHash="8bff0544ec0aa97a" />
 		<entry key="Threat warning - areas away" text="위협 경고 - 남은 칸" sourceHash="f0d9a3500ec0fa86" />
 		<entry key="Threaten him." text="을러댄다." sourceHash="1c874ca7c260c1c2" />
+		<entry key="Three days: pay off the warrant and keep 50 dollars for the road."
+		       text="사흘 안에 영장의 현상금을 치르고, 길 떠날 돈 50 달러를 남기세요."
+		       sourceHash="edf2139218d5f8e1" />
 		<entry key="Time left" text="남은 시간" sourceHash="ab77d17fb8dfa0bd" />
 		<entry key="Torch" text="횃불" sourceHash="2333d7e3e52b61c1" />
 		<entry key="Toxicity" text="독성" sourceHash="d8e6f54fe8f1ee58" />

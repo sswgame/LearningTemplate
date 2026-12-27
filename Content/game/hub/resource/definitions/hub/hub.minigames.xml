@@ -134,6 +134,11 @@
        규칙은 definitions/lantern_deep/deep.metroidvania.xml 이고 방 그래프는 같은 폴더의 deep.areas.xml(맵 디렉터의 _areaDataPath)이다. 안에서 저장하고 이어 한다.
        시나리오 automation/lantern_deep/lantern_deep_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="lanterndeep" map="guid:37b80242a5ca46dd90bd16af64f874b8" entry="SceneSwitch" portalSlot="48" saveAllowed="true" features="Metroidvania" inputContexts="Movement,Metroidvania" catalogs="metroidvania"/>
+  <!-- 마지막 야영지 미니게임(쫓기는 무법자의 사흘) — OpenWorldWestern 키트. 서부 평원(maps/wild_west/prairie)을 물려받은 맵(maps/last_camp/camp)에서 묵은 영장으로 수배된 채 열리고,
+       나흘째가 오기 전에 현상금을 내 수배를 0 으로 만들고 50 달러를 쥐면 이긴다(맵 Ranch 오브젝트의 MatchGoalGameModeComponent). 사체를 들어 말에 싣기 · 길목의 매복 · 야영지 카드 탁자(klondike 로 들어간다)가 돈줄이다.
+       키트는 게임 기능으로 걸 것이 없다 — 규칙(definitions/last_camp/last_camp.western.xml)과 매복 구성(raiders.spawns.xml)은 맵의 디렉터가 씬 참조로 받는다. 입력은 평원과 같은 묶음(input/wild_west)이라 따로 켜는 레이어가 없다.
+       사흘을 이어 하는 판이라 안에서 저장한다. 허브 입구는 자리 64 다(automation/hub/hub_portals). 시나리오 automation/last_camp/last_camp_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
+  <Minigame name="lastcamp" map="guid:34dd16698751445889f2ba13cf5e1612" entry="SceneSwitch" portalSlot="64" saveAllowed="true"/>
   <!-- 초원 마을 미니게임(하우징 · 생물) — Housing · CreatureLife · Farming 키트를 한 씬 · 한 공유 상태(시계 · 지갑 · 땅)에 섞는다. 옛 게임 MeadowVillage 를 미니게임으로 흡수했다.
        키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 카탈로그(작물 · 생물 · 부탁 · 호감도 · 하우징 부품)는 맵의 디렉터가 씬 참조로 받는다. 한 프로세스 재생(NetSimulation,
        Source/Game/Samples/Hub/MeadowVillage/Dev/MeadowNetSimulationGame.cpp)의 월드는 미니게임에 들어가지 않고 같은 맵만 풀어 넣으므로 미니게임 범위의 카탈로그를 보지 못한다.

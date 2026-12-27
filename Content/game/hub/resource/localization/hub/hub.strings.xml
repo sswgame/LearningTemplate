@@ -2709,6 +2709,13 @@
 				<item>game/dialogue/court/porter.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Three days: pay off the warrant and keep 50 dollars for the road."
+		       source="Three days: pay off the warrant and keep 50 dollars for the road."
+		       context="tutorial.hint._text">
+			<origins>
+				<item>game/maps/last_camp/camp.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Time left" source="Time left" context="TextWidget._text">
 			<origins>
 				<item>game/ui/party_arena/hud.ui.xml</item>

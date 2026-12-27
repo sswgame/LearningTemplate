@@ -3061,6 +3061,12 @@ msgctxt "Threaten him."
 msgid "Threaten him."
 msgstr "을러댄다."
 
+#. Context: tutorial.hint._text
+#: game/maps/last_camp/camp.scene.xml
+msgctxt "Three days: pay off the warrant and keep 50 dollars for the road."
+msgid "Three days: pay off the warrant and keep 50 dollars for the road."
+msgstr "사흘 안에 영장의 현상금을 치르고, 길 떠날 돈 50 달러를 남기세요."
+
 #. Context: TextWidget._text
 #: game/ui/party_arena/hud.ui.xml
 msgctxt "Time left"
