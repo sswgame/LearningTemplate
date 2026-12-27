@@ -13,6 +13,7 @@
 
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Base/EngineSubsystems.h"
@@ -26,7 +27,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
-#include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorTable.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/ViewGraphResource.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
@@ -294,52 +295,48 @@ namespace sw
         if ( graphContext.getCommandList() == nullptr )
             return;
         const PassExecutor executor = findPassExecutor( type );
-        // 로드 검증(`RenderPipelineAsset::validate`)이 프레임 패스 목록에 다른 종류를 받지 않는다. 그 종류의 줄이 적은 원형 이름이 원형 표에 없으면 기록할 함수가 없다 — 건너뛰지 않고 멈춘다.
+        // 로드 검증(`RenderPipelineAsset::validate`)이 프레임 패스 목록에 다른 종류를 받지 않는다. 그 종류의 줄이 적은 원형 이름이 등록부에 없으면 기록할 함수가 없다 — 건너뛰지 않고 멈춘다.
         if ( executor == nullptr )
-            reportFatalError( "프레임 패스 종류 '%#' 이 적은 실행 원형이 프레임 패스 원형 표에 없다(FramePassRecorder::findPassExecutor) - 패스 종류 표의 _executor 철자를 본다", type );
-        ( this->*executor )( graphContext );
+            reportFatalError( "프레임 패스 종류 '%#' 이 적은 실행 원형이 프레임 패스 원형 등록부에 없다(FramePassExecutorRegistration) - 패스 종류 표의 _executor 철자를 본다", type );
+        executor( FramePassExecuteContext{ *this, _state, _psoManager, graphContext } );
     }
+
+    /** @brief 헤더의 선언 참고. 새 원형은 여기에 줄을 더하지 않고 제 파일(`<원형>PassExecutor.cpp`)에서 등록한다. */
+    struct FramePassRecorder::MemberExecutor
+    {
+        /** @brief 멤버 원형 @p kMember 를 등록부의 함수 꼴로 부릅니다. */
+        template <void ( FramePassRecorder::*kMember )( const RenderGraphPassContext& )>
+        static void run( const FramePassExecuteContext& pass )
+        {
+            ( pass._recorder.*kMember )( pass._graph );
+        }
+
+        static const FramePassExecutorRegistration kArrExecutor[];
+    };
+
+    // clang-format off
+    const FramePassExecutorRegistration FramePassRecorder::MemberExecutor::kArrExecutor[] = {
+        { "DepthHistory",      &run<&FramePassRecorder::recordDepthHistories> },
+        { "HZBBuild",          &run<&FramePassRecorder::recordFrameHZBs> },
+        { "InstanceAnimation", &run<&FramePassRecorder::dispatchInstanceAnimation> },
+        { "MeshMorph",         &run<&FramePassRecorder::dispatchMeshMorph> },
+        { "MeshSkin",          &run<&FramePassRecorder::dispatchMeshSkin> },
+        { "GPUCull",           &run<&FramePassRecorder::dispatchGPUCull> },
+        { "LightGrid",         &run<&FramePassRecorder::dispatchLightGrid> },
+        { "SceneVoxelize",     &run<&FramePassRecorder::dispatchSceneVoxelize> },
+        { "ProbeUpdate",       &run<&FramePassRecorder::dispatchRealtimeProbes> },
+        { "CanvasMarker",      &run<&FramePassRecorder::dispatchCanvasMarkers> },
+    };
+    // clang-format on
+
+    SW_DEFINE_REGISTRATION_LIST( FramePassExecuteContext::getPassExecutorEntries, FramePassExecutorRegistration::EntryList, "Frame pass executor", RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
     FramePassRecorder::PassExecutor FramePassRecorder::findPassExecutor( hashed_string type )
     {
-        // 줄은 실행 원형이고, 프레임 패스 종류의 줄이 이름으로 고른다(`RenderPassKindInfo::getExecutorName`).
-        using Table = PassExecutorTable<PassExecutor>;
-        // clang-format off
-        static constexpr Table::Row kArrRow[] = {
-            { "DepthHistory",      &FramePassRecorder::recordDepthHistories },
-            { "HZBBuild",          &FramePassRecorder::recordFrameHZBs },
-            { "VFXSimulation",     &FramePassRecorder::recordVFXSimulation },
-            { "VFXParticleSort",   &FramePassRecorder::recordVFXParticleSort },
-            { "VFXMeshInstance",   &FramePassRecorder::recordVFXMeshInstances },
-            { "InstanceAnimation", &FramePassRecorder::dispatchInstanceAnimation },
-            { "MeshMorph",         &FramePassRecorder::dispatchMeshMorph },
-            { "MeshSkin",          &FramePassRecorder::dispatchMeshSkin },
-            { "GPUCull",           &FramePassRecorder::dispatchGPUCull },
-            { "LightGrid",         &FramePassRecorder::dispatchLightGrid },
-            { "SceneVoxelize",     &FramePassRecorder::dispatchSceneVoxelize },
-            { "ProbeUpdate",       &FramePassRecorder::dispatchRealtimeProbes },
-            { "CanvasMarker",      &FramePassRecorder::dispatchCanvasMarkers },
-        };
-        // clang-format on
-        static_assert( Table::hasUniqueRows( kArrRow ), "프레임 패스 실행 원형의 이름이 겹치거나 함수가 빈 줄이 있다(FramePassRecorder::findPassExecutor)" );
-        return Table::find( kArrRow, RenderPassKindInfo::find( type ), &RenderPassKindInfo::isFramePass );
-    }
-
-    void FramePassRecorder::recordVFXSimulation( const RenderGraphPassContext& graphContext )
-    {
-        // 빌보드 · 띠는 투명 패스가 렌더 입력과 간접 인자를 읽는다(그 상태는 그래프 끝에 그래프가 되돌린다 — `RenderGraph::importResources`).
-        _state._particleRenderer.getGPUSimulation().recordSimulation( graphContext, _psoManager.getComputePSO( "VFXSimulation" ) );
-    }
-
-    void FramePassRecorder::recordVFXParticleSort( const RenderGraphPassContext& graphContext )
-    {
-        _state._particleRenderer.getGPUSimulation().recordSort( graphContext, _psoManager.getComputePSO( "VFXParticleSort" ) );
-    }
-
-    void FramePassRecorder::recordVFXMeshInstances( const RenderGraphPassContext& graphContext )
-    {
-        // 메시 입자가 인스턴스 칸에 행렬 · 바운드를 쓴다 — 인스턴스 애니메이션 · 컬링 앞(XML 의 `InstanceBuffer` 쓰기 순서).
-        _state._particleRenderer.getGPUSimulation().recordMeshInstances( graphContext, _psoManager.getComputePSO( "VFXMeshInstance" ) );
+        // 프레임 패스 종류의 줄이 원형을 이름으로 고른다(`RenderPassKindInfo::getExecutorName`). 이름을 적지 않은 프레임 패스는 표 검사가 거절한다.
+        const RenderPassKindInfo& info           = RenderPassKindInfo::find( type );
+        const bool                bNamesExecutor = info.isFramePass() && info.getExecutorName().empty() == false;
+        return bNamesExecutor ? FramePassExecutorRegistration::find( info.getExecutorName() ) : nullptr;
     }
 
     void FramePassRecorder::dispatchGPUCull( const RenderGraphPassContext& graphContext )

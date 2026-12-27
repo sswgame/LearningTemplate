@@ -152,7 +152,7 @@ namespace sw
         /** @brief 파이프라인 디스크립터를 반환합니다. */
         const RenderPipelineDesc& getDesc() const { return _desc; }
         /**
-         * @brief 서술을 @p desc 로 바꾸고 종류 조회 표(`findUniquePass` · `hasPass` · `hasFramePass` · `findTonemapPass` · `findTemporalJitterPass`)를 다시 짓습니다.
+         * @brief 서술을 @p desc 로 바꾸고 종류 조회 표(`findUniquePass` · `hasPass` · `hasFramePass` · `findTonemapPass` · `findTemporalJitterPass` · `findDeferredTilePass`)를 다시 짓습니다.
          * @details 서술을 밖에서 고치는 길은 이것 하나다 — 고칠 수 있는 참조를 내주면 패스 목록이 바뀌어도 조회 표가 옛 번호를 가리킨다.
          */
         void replaceDesc( RenderPipelineDesc desc );
@@ -232,6 +232,11 @@ namespace sw
          */
         const RenderGraphPassDesc* findTemporalJitterPass() const;
         /**
+         * @brief 디퍼드 조명을 타일 분류로 그리는 뷰 패스(`RenderPassKindInfo::usesDeferredTiles` — 종류의 줄이 타일 목록 자원을 쓴다) 하나입니다. 없으면 nullptr 이고, 둘이면 오류를 남기고 nullptr 이다.
+         * @details 타일 PSO 표 · 타일 버퍼 등록 · 타일 수 산정이 이 답 하나를 본다(종류 이름을 견주지 않는다). 쿠커는 같은 칸으로 타일 변형을 굽는다.
+         */
+        const RenderGraphPassDesc* findDeferredTilePass() const;
+        /**
          * @brief 후처리가 시작하는 뷰 패스의 번호입니다 — 씬 메시를 그리는 마지막 패스 뒤에서 처음 나오는 끌 수 있는 효과 또는 출력 패스다. 없으면 패스 수입니다.
          * @details 모듈 확장 패스의 `ExtensionInjectionPoint::PrePostProcess` 자리다. 끌 수 있는 효과만 보면 조명 앞의 SSAO · 접촉 그림자(깊이 프리패스 포워드 · 디퍼드)가 먼저 걸려,
          *          모듈이 장면 색에 그린 것을 뒤의 조명 · 불투명 패스가 덮는다.
@@ -279,6 +284,7 @@ namespace sw
             bool             _bHasOutputSpaceAttachment{ false };                                        ///< 출력 해상도 공간(`RenderResolutionSpace::Output`) 첨부가 하나라도 있다
             PassSlot         _tonemapSlot;                                                               ///< `RenderGraphPassDesc::usesTonemap` 인 뷰 패스
             PassSlot         _temporalJitterSlot;                                                        ///< `RenderGraphPassDesc::_bTemporalJitter` 인 뷰 패스
+            PassSlot         _deferredTileSlot;                                                          ///< 종류가 `RenderPassKindInfo::usesDeferredTiles` 인 뷰 패스
 
             /** @brief 종류 @p kind 의 칸입니다. 표를 아직 짓지 않은 에셋(읽기 전)은 빈 칸입니다. */
             static PassSlot getKindSlot( const vector<PassSlot>& listSlot, const RenderPassKindInfo& kind )

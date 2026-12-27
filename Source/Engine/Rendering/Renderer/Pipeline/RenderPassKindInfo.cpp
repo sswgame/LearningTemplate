@@ -311,6 +311,9 @@ namespace sw
             const bool bFullscreenByShader = row.hasFlag( Flag::GenericFullscreen ) && row.hasDefaultShader();
             if ( bGraphicsOrCompute && bFullscreenByShader == false )
                 addBroken( row, "GraphicsOrCompute 줄은 GenericFullscreen 이고 _defaultShader 가 있어야 한다" );
+            // 컴퓨트 구현은 효과 값을 루트 상수로 받는다(PassCB 가 없다) — 어느 엔진 상수를 옮길지는 줄이 적는다. 적지 않으면 셰이더가 0 을 읽고, 다른 실행에 적으면 아무도 읽지 않는다.
+            if ( bGraphicsOrCompute != ( row._computeImplementationConstant != EngineConstant::Count ) )
+                addBroken( row, "_computeImplementationConstant 는 GraphicsOrCompute 줄만, 꼭 적는다" );
             // 남은 출력을 다시 읽는 판정과 뷰에서 켜지는 조건은 뷰 패스 고르기 하나가 본다 — 다른 범위의 패스에 적으면 아무도 보지 않는다.
             if ( row._cacheInputs != RenderPassCacheInputs::None && row.isViewPass() == false )
                 addBroken( row, "_cacheInputs 는 뷰 패스만 적는다" );

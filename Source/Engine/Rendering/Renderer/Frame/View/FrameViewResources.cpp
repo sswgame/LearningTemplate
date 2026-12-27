@@ -453,8 +453,8 @@ namespace sw
 
     void FrameViewResources::updateDeferredTileCapacity( FrameViewTarget& view )
     {
-        // 분류 컴퓨트가 G버퍼를 읽고 간접 인자를 쓴다(간접 인자 능력 — 컬링과 같다). 조명 패스가 없는 파이프라인(포워드)은 쓸 곳이 없다.
-        const bool bUsable = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE && _pipeline.hasPass( "Lighting" );
+        // 분류 컴퓨트가 G버퍼를 읽고 간접 인자를 쓴다(간접 인자 능력 — 컬링과 같다). 타일로 그리는 조명 패스가 없는 파이프라인(포워드)은 쓸 곳이 없다.
+        const bool bUsable = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE && _pipeline.findDeferredTilePass() != nullptr;
         if ( bUsable == false || view._deferredTileCapacity > 0 )
             return;
         static const hashed_string                 s_albedoName{ GBufferLayout::kAlbedoName };

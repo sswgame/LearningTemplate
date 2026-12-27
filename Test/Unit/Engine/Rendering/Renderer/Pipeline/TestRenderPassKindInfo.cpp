@@ -279,6 +279,9 @@ namespace
         { "표가 MRT 수를 정한 뷰 패스", []( const RenderPassKindInfo& info ) { return info.isViewPass() && info.getColorTargetCount() > 1; }, "GBuffer WeightedTransparent" },
         { "깊이 프리패스 뒤의 슬롯", []( const RenderPassKindInfo& info ) { return info.getDepthPrimedSlot().empty() == false; }, "ForwardOpaque" },
         { "XML 이 셰이더를 고르는 컴퓨트", []( const RenderPassKindInfo& info ) { return info.isPipelineComputePass(); }, "Compute" },
+        { "타일 분류로 그리는 조명", []( const RenderPassKindInfo& info ) { return info.usesDeferredTiles(); }, "Lighting" },
+        { "렌즈 값을 받는 컴퓨트 구현", []( const RenderPassKindInfo& info ) { return info.getComputeImplementationConstant() == EngineConstant::CameraLens; }, "DepthOfField" },
+        { "블룸 값을 받는 컴퓨트 구현", []( const RenderPassKindInfo& info ) { return info.getComputeImplementationConstant() == EngineConstant::BloomParams; }, "BloomDownsample" },
         { "ShadowDepthRole", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::ShadowDepthRole ); }, "Shadow" },
         { "BlendableLocation", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::BlendableLocation ); }, "PostProcessMaterial" },
         { "TemporalJitter", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::TemporalJitter ); }, "TAA" },
@@ -341,6 +344,10 @@ namespace
         { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _flags="BindsInputsByName | HasInputContract"/>)", "RenderPassKindTable.RuleBroken" },
         { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="A" _scope="Internal" _targetSourceKind="Invalid"/><RenderPassKindInfo _name="B" _scope="Internal" _targetSourceKind="Invalid"/>)",
           "RenderPassKindTable.RuleBroken" },
+        // 컴퓨트 구현이 받는 엔진 상수는 그 실행의 줄만, 꼭 적는다(빠지면 셰이더가 0 을 읽는다)
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="View" _execution="GraphicsOrCompute" _defaultShader="_shaderPostBloom" _flags="HasInputContract | GenericFullscreen"/>)",
+          "RenderPassKindTable.RuleBroken" },
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _computeImplementationConstant="BloomParams"/>)", "RenderPassKindTable.RuleBroken" },
         // 깃발 · 칸 이름의 오타는 읽기가 거절한다
         { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _flags="DepthTset"/>)", "Serialization.UnknownEnumerator" },
         { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _shader="_shaderTonemap"/>)", "Serialization.OrphanValue" },

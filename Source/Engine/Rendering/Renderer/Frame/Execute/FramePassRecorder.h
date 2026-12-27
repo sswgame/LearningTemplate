@@ -36,6 +36,7 @@ namespace sw
     class IRHIPassCommandList;
     class IRHIDevice;
     class RHIUploadPhase;
+    struct FramePassExecuteContext;
     struct FrameRenderState;
     struct RenderFrameSettings;
     struct FrameViewTarget;
@@ -52,8 +53,8 @@ namespace sw
     {
     public:
         REFLECT_BODY( DevOnly );
-        /** @brief 프레임 패스 종류 하나의 실행 함수입니다(종류 → 실행 함수 표의 칸). */
-        using PassExecutor = void ( FramePassRecorder::* )( const RenderGraphPassContext& );
+        /** @brief 실행 원형의 기록 함수입니다(`FramePassExecutorRegistration::Function` 과 같은 형식 — PassExecutorRegistration.h). */
+        using PassExecutor = void ( * )( const FramePassExecuteContext& );
 
         FramePassRecorder( IRHIDevice* const& pDevice, FrameRenderState& state, FramePSOManager& psoManager );
         FramePassRecorder( const FramePassRecorder& )            = delete;
@@ -166,15 +167,11 @@ namespace sw
         VFXSimulationFrameInput makeVFXSimulationInput() const;
 
     private:
-        /** @brief 종류 @p type 의 실행 함수입니다(배열 칸 하나). 프레임 패스 종류가 아니면 nullptr 입니다. */
+        /** @brief 종류 @p type 의 실행 원형입니다 — 줄이 적은 이름(`_executor`)을 등록부(`FramePassExecutorRegistration`)에서 찾는다. 프레임 패스 종류가 아니거나 등록되지 않은 이름이면 nullptr 입니다. */
         FUNCTION( DevOnly )
         static PassExecutor findPassExecutor( hashed_string type );
-        /** @brief GPU 입자 시뮬레이션을 기록합니다(`VFXGPUSimulation::recordSimulation`). */
-        void recordVFXSimulation( const RenderGraphPassContext& graphContext );
-        /** @brief GPU 입자 정렬을 기록합니다(`VFXGPUSimulation::recordSort`). */
-        void recordVFXParticleSort( const RenderGraphPassContext& graphContext );
-        /** @brief 메시 입자의 인스턴스 쓰기를 기록합니다(`VFXGPUSimulation::recordMeshInstances`). */
-        void recordVFXMeshInstances( const RenderGraphPassContext& graphContext );
+        /** @brief 이 파일(FramePassRecorder.cpp)에 남은 실행 원형(멤버 함수)의 등록 줄입니다. 안쪽 형식이라 private 멤버 이름을 적는다. 원형을 제 파일로 떼면 줄도 함께 나간다(VFXPassExecutor.cpp). */
+        struct MemberExecutor;
         /** @brief 프레임 패스 `GPUCull` 입니다. 이번 프레임 차례 수로 `dispatchCullAndSort` 를 부른다. */
         void dispatchGPUCull( const RenderGraphPassContext& graphContext );
         /** @brief 장면 복셀 칠하기를 기록합니다. 칠하는 프레임에만 버퍼를 등록했다(`beginFrame`). */

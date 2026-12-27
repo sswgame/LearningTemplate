@@ -843,6 +843,8 @@
     "StandardOutput": "Process::writeStandardOutput",
     "NamedValueUtil": "NamedValue<T>::find — 표 찾기는 줄 형식의 정적 멤버다",
     "ContentFileSource": "AssetPaths::getFileSource · setFileSource — 콘텐츠 소스는 경로 서비스가 든다(2026-12-26)",
+    "PassExecutorTable": "PassExecutorRegistration — 실행 원형은 제 .cpp 가 등록 줄 하나로 올린다(실행기 안의 원형 표를 두지 않는다 — 새 원형은 새 파일 하나, 2026-12-27)",
+    "PassExecuteInput": "ViewPassExecuteContext — 실행 원형이 받는 공개 문맥이다(실행기의 private 입력 형식이 아니다, 2026-12-27)",
     "findPassDescByType": "RenderPipelineAsset::findUniquePass( 종류 이름 ) — 종류 하나의 패스는 여러 번 두는 종류를 거절하는 조회로만 찾는다(RenderPassKindInfo::isRepeatableViewPass)",
     "kRepeatable": "RenderPassKindInfo::isRepeatableViewPass — 여러 번 두는 종류는 표의 범위 칸(RepeatableView)이 답한다",
     "shouldDrawMaterial": "MaterialPassFilter::shouldDraw — 머티리얼 거르기는 패스 서술이 덮는 값이다(RenderGraphPassDesc::_resolvedMaterialFilter, 표 기본값은 RenderPassKindInfo::getDefaultMaterialFilter)",
