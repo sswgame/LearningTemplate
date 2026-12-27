@@ -65,11 +65,8 @@ namespace sw
      */
     inline constexpr const utf8* kAppearanceDitherDefine = "SW_APPEARANCE_DITHER";
 
-    // 머티리얼이 내는 기능 define(`kMaterialForwardOnlyDefine` · `kMaterialDistortionDefine` · `kMaterialOutlineDefine` · `kMaterialVertexDeformDefine` · `kMaterialDisplacementDefine` ·
-    // `kMaterialDomainPostProcessDefine`)은 MaterialPermutation.h 에 있다 — 머티리얼 읽기가 조합을 검사한다(`MaterialPermutation::validateFeatures`).
-
-    /** @brief 그림자를 드리우지 않는 머티리얼의 define 입니다. 그림자 패스의 머티리얼 거르기(`getDefaultMaterialFilter`)가 그 배치를 뺍니다. */
-    inline constexpr const utf8* kMaterialShadowCastOffDefine = "MATERIAL_SHADOW_CAST_OFF";
+    // 머티리얼이 내는 기능 define · 표지(`kMaterialForwardOnlyDefine` · `kMaterialDistortionDefine` · `kMaterialOutlineDefine` · `kMaterialShadowCastOffDefine` · `kMaterialVertexDeformDefine` ·
+    // `kMaterialDisplacementDefine` · `kMaterialDomainPostProcessDefine`)은 MaterialPermutation.h 에 있다 — 머티리얼 읽기가 조합을 검사한다(`MaterialPermutation::validateFeatures`).
 
     /**
      * @brief 후처리 체인(post_chain.hlsl)이 톤맵까지 하게 하는 퍼뮤테이션 이름입니다(값을 붙인 `SW_POST_TONEMAP=1` 도 켠 것이다). 파이프라인 XML 의 톤맵 자리(Tonemap — 포워드 계열)나 Present 패스(개발 파이프라인)가 적습니다.
@@ -617,7 +614,7 @@ namespace sw
          * @brief 이 종류의 기본 머티리얼 거르기(`_requiredMaterialDefine` · `_excludedMaterialDefine`)입니다. 서술이 없는 내부 슬롯과, 서술이 칸을 비운 파이프라인 패스가 쓴다.
          * @details 드로우 루프, 머티리얼 PSO 변형, 셰이더 쿠커가 같은 판정(`MaterialPassFilter::shouldDraw`)을 쓴다. 셋이 갈리면 쿠킹하지 않은 변형을 런타임이 찾거나,
          *          외곽선을 모르는 셰이더가 외곽선 패스의 앞면 컬링으로 그려져 뒷면이 화면을 덮는다. 값은 로드가 한 번 지은 것이다(프레임마다 글을 만들지 않는다).
-         *          G버퍼는 `MATERIAL_FORWARD_ONLY` 를, 그림자는 `MATERIAL_SHADOW_CAST_OFF` 를 빼고, 메시 외곽선은 `MATERIAL_OUTLINE` 을 요구한다. 서술의 같은 이름 칸이 덮는다(`RenderGraphPassDesc::_resolvedMaterialFilter`).
+         *          G버퍼는 `MATERIAL_FORWARD_ONLY` 를, 그림자는 `MATERIAL_TAG_SHADOW_CAST_OFF` 를 빼고, 메시 외곽선은 `MATERIAL_TAG_OUTLINE` 을 요구한다. 서술의 같은 이름 칸이 덮는다(`RenderGraphPassDesc::_resolvedMaterialFilter`).
          */
         const MaterialPassFilter& getDefaultMaterialFilter() const { return _defaultMaterialFilter; }
 
@@ -702,7 +699,8 @@ namespace sw
 
         /**
          * @brief 이 패스가 머티리얼 define 목록 @p listMaterialDefine 의 배치를 그릴 때 셰이더가 받는 머티리얼 define 을 패스의 define 목록 @p inoutListDefine 에 합칩니다. 합친 것이 있으면 true 입니다.
-         * @details 머티리얼의 셰이더로 그리는 배치(`usesMaterialShader` · `usesMaterialShaderForDepth`)는 모두 받는다 — 같은 이름은 머티리얼 값으로 바꾼다(`MaterialPermutation::mergeDefine`).
+         * @details 머티리얼의 셰이더로 그리는 배치(`usesMaterialShader` · `usesMaterialShaderForDepth`)는 표지(`MaterialPermutation::isMaterialTag`)만 빼고 모두 받는다 — 같은 이름은 머티리얼 값으로 바꾼다(`MaterialPermutation::mergeDefine`).
+         *          표지는 패스 거르기와 렌더러만 읽어 셰이더 글을 바꾸지 않는다. 얹으면 표지만 다른 머티리얼(외곽선 스위치를 켠 · 끈 툰, 그림자를 끈 식생)이 같은 바이트코드를 다른 해시로 요청한다.
          *          패스 자신의 셰이더로 그리는 배치(그림자 · 깊이 프리패스의 shadow_depth.hlsl, 인스턴스 강조의 highlight_outline.hlsl)는 깊이 패스의 등장 디더(`needsFadeDitherPixelStage`)만 받는다.
          *          그 셰이더는 머티리얼 코드를 품지 않아 나머지 define 은 글을 바꾸지 않는다 — 모두 얹으면 같은 바이트코드를 머티리얼 변형마다 다른 해시로 요청해 요청 · 바이너리 · PSO 만 늘었다
          *          (형식마다 2,916 요청 가운데 1,168. 강조 외곽선은 define 집합 1,564 개의 바이트코드가 패스 수인 4 개였다).

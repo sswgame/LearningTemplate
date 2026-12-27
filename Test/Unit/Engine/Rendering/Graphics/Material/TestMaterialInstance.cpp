@@ -269,7 +269,7 @@ namespace
 
 /**
  * @brief [MaterialInstanceTest] 키워드는 부모가 선언한 런타임 스위치만 받는다 — 모르는 이름 · 에셋 전용 스위치는 오류이고 퍼뮤테이션이 그대로다
- * @details 변이: 이름 검사를 지우면 `MATERIAL_BENCH_CHURN` 같은 쿠킹하지 않은 define 이 퍼뮤테이션에 섞여(배포에서 대체 해시) 해시 줄이 진다.
+ * @details 변이: 이름 검사를 지우면 `MATERIAL_TAG_BENCH_CHURN` 같은 쿠킹하지 않은 define 이 퍼뮤테이션에 섞여(배포에서 대체 해시) 해시 줄이 진다.
  */
 SW_TEST_CASE( MaterialInstanceTest, KeywordsMustBeDeclaredByParent )
 {
@@ -281,7 +281,7 @@ SW_TEST_CASE( MaterialInstanceTest, KeywordsMustBeDeclaredByParent )
     const uint64                 baseHash = instance->getPermutationHash();
     SW_EXPECT_EQUAL( material->getPermutationHash(), baseHash );
 
-    SW_EXPECT_FALSE( instance->enableKeyword( hashed_string( "MATERIAL_BENCH_CHURN" ) ) );
+    SW_EXPECT_FALSE( instance->enableKeyword( hashed_string( "MATERIAL_TAG_BENCH_CHURN" ) ) );
     SW_EXPECT_FALSE( instance->enableKeyword( hashed_string( "Wet" ) ) );
     SW_EXPECT_EQUAL( baseHash, instance->getPermutationHash() );
 

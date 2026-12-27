@@ -1975,7 +1975,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, WeightedTransparentNeedsExclusionAndTwoOu
 {
     using Util                             = OrderIndependentTestUtil;
     static constexpr const utf8* kOutputs  = "<item>Accumulation</item><item>Weight</item>";
-    static constexpr const utf8* kExcludes = "_excludedMaterialDefine=\"MATERIAL_ORDER_INDEPENDENT\"";
+    static constexpr const utf8* kExcludes = "_excludedMaterialDefine=\"MATERIAL_TAG_ORDER_INDEPENDENT\"";
     RenderPipelineAsset          accepted;
     SW_EXPECT_TRUE( RenderPipelineTestUtil::load( accepted, Util::makeXML( kOutputs, kExcludes ) ) );
 

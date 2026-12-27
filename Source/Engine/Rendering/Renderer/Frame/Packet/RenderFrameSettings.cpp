@@ -50,8 +50,8 @@ namespace sw
          *          그림은 같고 비용만 다른 성능 설정이라 배포본에도 둔다(언리얼 `r.Shadow.*` cvar 와 같은 자리).
          */
         SW_GLOBAL_VARIABLE( bool, gv_shadowCascadeCulling, kDefaultSettings._bShadowCascadeCulling != SW_FALSE, "방향광 그림자를 캐스케이드마다 따로 컬링한다(0 이면 모든 타일을 덮는 상자 하나 — 전/후 비교용)" );
-        /** @brief `-gv_meshletCulling=0`: `MATERIAL_MESHLET_CULLING` 배치도 배치 단위 간접 인자로 그립니다(그림은 같다). 개수 버퍼 간접 드로우가 없는 백엔드는 늘 배치 단위입니다. */
-        SW_GLOBAL_VARIABLE( bool, gv_meshletCulling, kDefaultSettings._bMeshletCulling != SW_FALSE, "큰 정적 메시의 meshlet 컬링 (MATERIAL_MESHLET_CULLING 머티리얼, 개수 버퍼 간접 드로우가 있는 백엔드 — 그림은 같다)" );
+        /** @brief `-gv_meshletCulling=0`: `MATERIAL_TAG_MESHLET_CULLING` 배치도 배치 단위 간접 인자로 그립니다(그림은 같다). 개수 버퍼 간접 드로우가 없는 백엔드는 늘 배치 단위입니다. */
+        SW_GLOBAL_VARIABLE( bool, gv_meshletCulling, kDefaultSettings._bMeshletCulling != SW_FALSE, "큰 정적 메시의 meshlet 컬링 (MATERIAL_TAG_MESHLET_CULLING 머티리얼, 개수 버퍼 간접 드로우가 있는 백엔드 — 그림은 같다)" );
         /** @brief `-gv_strandHair=0`: 가닥 머리카락을 시뮬레이션도 그리기도 하지 않습니다(품질 설정이라 배포에도 있다, 언리얼 `r.HairStrands.Enable`). */
         SW_GLOBAL_VARIABLE( bool, gv_strandHair, kDefaultSettings._bStrandHair != SW_FALSE, "가닥 머리카락(StrandHairComponent)의 시뮬레이션과 그리기 (컴퓨트가 있는 백엔드)" );
         /** @brief `-gv_waterRipple=0`: 물 잔물결 층(항적 · 물거품)을 시뮬레이션하지 않습니다(품질 설정이라 배포에도 있다, 언리얼 `r.Water.FluidSimulation` 자리). */

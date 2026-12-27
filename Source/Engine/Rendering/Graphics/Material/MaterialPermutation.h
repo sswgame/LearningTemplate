@@ -21,6 +21,14 @@ namespace sw
     enum class MaterialQualityLevel : uint8;
 
     /**
+     * @brief 머티리얼 표지의 이름 머리입니다. 이 머리로 시작하는 define 은 패스 거르기(`MaterialPassFilter`)와 렌더러만 읽는 표지이고 셰이더 컴파일 define 에 들지 않습니다(`MaterialPermutation::isMaterialTag`).
+     * @details 유니티의 패스 · 머티리얼 태그(`LightMode` · `Material.SetOverrideTag`)가 키워드와 따로인 것과 같다(기억에 의존한 비교). 표지도 머티리얼 define 목록에 실려 배치와 PSO 키를 가른다
+     *          (패스는 배치 단위로 거른다). 컴파일 요청에는 없어 표지만 다른 머티리얼이 같은 셰이더 변형(요청 · 전처리 · 바이너리)을 쓴다.
+     *          셰이더는 표지를 볼 수 없다 — 셰이더가 읽는 값은 이 머리 없이 적는다. `.material` 은 표지를 define 과 같은 칸(`_alwaysDefines` · 스위치의 `keyword`)에 적는다.
+     */
+    inline constexpr const utf8* kMaterialTagPrefix = "MATERIAL_TAG_";
+
+    /**
      * @brief G버퍼로 나타낼 수 없는 셰이딩의 머티리얼 define 입니다. G버퍼 패스가 그 배치를 빼고 `ForwardOnlyOpaque` 패스가 포워드로 그립니다.
      * @details 포워드 전용 표면 모델(`MaterialSurfaceModel` — 툰 · 머리카락 · 자체 조명)은 모델이 이 define 을 낸다. G버퍼에 담길 수 있는 모델이어도 칸이 모자라는
      *          갈래(겹친 엽 — appearance_lit.hlsl)는 `.material` 의 `_alwaysDefines` 에 직접 적는다. 유니티 URP 디퍼드의 `UniversalForwardOnly` 와 같다.
@@ -38,16 +46,18 @@ namespace sw
      */
     inline constexpr const utf8* kMaterialDistortionDefine = "MATERIAL_DISTORTION";
     /**
-     * @brief 그리는 순서와 무관하게 섞는 반투명 머티리얼의 define 입니다(`.material` 의 `_alwaysDefines`). 서로 겹치거나 뚫는 유리 · 연기처럼 정렬로 풀 수 없는 것에 쓴다.
-     * @details `WeightedTransparent` 패스가 있는 파이프라인은 이 배치를 그 패스로 누적하고 정렬 반투명 패스에서 뺀다. 없는 파이프라인은 정렬 반투명으로 그린다(셰이더는 이 define 을 읽지 않는다).
+     * @brief 그리는 순서와 무관하게 섞는 반투명 머티리얼의 표지입니다(`.material` 의 `_alwaysDefines`). 서로 겹치거나 뚫는 유리 · 연기처럼 정렬로 풀 수 없는 것에 쓴다.
+     * @details `WeightedTransparent` 패스가 있는 파이프라인은 이 배치를 그 패스로 누적하고 정렬 반투명 패스에서 뺀다. 없는 파이프라인은 정렬 반투명으로 그린다.
      */
-    inline constexpr const utf8* kMaterialOrderIndependentDefine = "MATERIAL_ORDER_INDEPENDENT";
+    inline constexpr const utf8* kMaterialOrderIndependentDefine = "MATERIAL_TAG_ORDER_INDEPENDENT";
     /**
-     * @brief 메시 외곽선 패스가 그리는 불투명 배치의 머티리얼 define 입니다. 퍼뮤테이션에 이것이 없는 배치는 그 패스에서 빠집니다.
+     * @brief 메시 외곽선 패스가 그리는 불투명 배치의 머티리얼 표지입니다. 퍼뮤테이션에 이것이 없는 배치는 그 패스에서 빠집니다.
      * @details 머티리얼의 정적 스위치(`Outline`)가 켭니다. 외곽선을 아는 셰이더만 이 스위치를 가지므로 다른 셰이더가 외곽선 define 으로
      *          그려질 일이 없습니다(언리얼이 메시 패스 프로세서에서 머티리얼의 성질로 드로우를 거르는 것에 해당합니다).
      */
-    inline constexpr const utf8* kMaterialOutlineDefine = "MATERIAL_OUTLINE";
+    inline constexpr const utf8* kMaterialOutlineDefine = "MATERIAL_TAG_OUTLINE";
+    /** @brief 그림자를 드리우지 않는 머티리얼의 표지입니다. 그림자 패스의 머티리얼 거르기(`RenderPassKindInfo::getDefaultMaterialFilter`)가 그 배치를 뺍니다. */
+    inline constexpr const utf8* kMaterialShadowCastOffDefine = "MATERIAL_TAG_SHADOW_CAST_OFF";
     /** @brief 정점 셰이더가 정점을 옮기는 머티리얼(바람)의 define 입니다. 깊이 패스(그림자 · 깊이 프리패스)도 머티리얼 셰이더로 그린다(`RenderPassKindInfo::usesMaterialShaderForDepth`). */
     inline constexpr const utf8* kMaterialVertexDeformDefine = "MATERIAL_VERTEX_DEFORM";
     /**
@@ -73,10 +83,10 @@ namespace sw
     /** @brief `twoSidedLighting="true"` 머티리얼의 define 입니다. 셰이더가 뒷면 노멀을 뒤집습니다. 머티리얼 XML 에 직접 적지 않습니다(읽기 오류). */
     inline constexpr const utf8* kMaterialTwoSidedDefine = "MATERIAL_TWO_SIDED";
     /**
-     * @brief 큰 정적 메시를 meshlet 단위로 컬링하는 머티리얼의 define 입니다(`GPUMeshletCulling`). `.material` 의 `_alwaysDefines` 에 적습니다.
-     * @details 컬링은 정점 버퍼의 위치로 만든 경계 · 원뿔을 쓰므로 정점을 옮기거나 뒷면을 그리는 머티리얼에는 켤 수 없습니다(읽기 오류). 셰이더는 이 define 을 읽지 않습니다.
+     * @brief 큰 정적 메시를 meshlet 단위로 컬링하는 머티리얼의 표지입니다(`GPUMeshletCulling`). `.material` 의 `_alwaysDefines` 에 적습니다.
+     * @details 컬링은 정점 버퍼의 위치로 만든 경계 · 원뿔을 쓰므로 정점을 옮기거나 뒷면을 그리는 머티리얼에는 켤 수 없습니다(읽기 오류).
      */
-    inline constexpr const utf8* kMaterialMeshletCullingDefine = "MATERIAL_MESHLET_CULLING";
+    inline constexpr const utf8* kMaterialMeshletCullingDefine = "MATERIAL_TAG_MESHLET_CULLING";
     /**
      * @brief 셰이더가 머티리얼 품질(`MATERIAL_QUALITY`)로 갈래를 고르는 머티리얼의 define 입니다(`.material` 의 `_alwaysDefines`). 이것이 있는 머티리얼만 품질 define 을 받고 품질 단계마다 변형을 굽는다.
      * @details 언리얼이 Quality Switch 노드가 있는 머티리얼만 품질 단계마다 셰이더 맵을 따로 두는 것과 같다. 모든 머티리얼에 품질 define 을 얹으면 읽지 않는 셰이더(대부분)도
@@ -200,6 +210,15 @@ namespace sw
         [[nodiscard]] static bool hasDefineName( const vector<string>& listDefine, string_view name );
         /** @brief define 의 이름 부분(`NAME=VALUE` 의 `=` 앞, `=` 가 없으면 통째)입니다. 같은 이름 규칙을 쓰는 곳은 이것만 부른다. */
         [[nodiscard]] static string_view getDefineName( string_view define ) { return define.substr( 0, define.find( '=' ) ); }
+
+        /**
+         * @brief @p define 이 머티리얼 표지(`kMaterialTagPrefix` 로 시작하는 이름)면 true 입니다.
+         * @details 머티리얼 define 을 셰이더 컴파일에 넘기는 곳은 이 판정으로 표지를 뺀다 — 메시 패스 변형(`RenderPassKindInfo::mergeMaterialDefines`, 런타임 PSO 와 쿠커가 함께 부른다),
+         *          리플렉션용 레이아웃 변형(`Material::getShaderLayoutDefines`), 쿠커의 머티리얼 요청(`makeShaderDefines`).
+         */
+        [[nodiscard]] static bool isMaterialTag( string_view define );
+        /** @brief 머티리얼 define 목록 @p listDefine 에서 표지를 뺀 사본입니다(셰이더 컴파일에 넘길 목록 — 차례는 그대로다). */
+        [[nodiscard]] static vector<string> makeShaderDefines( const vector<string>& listDefine );
 
         /** @brief `MATERIAL_TEXTURE_COUNT=<count>` define 입니다(`kMaterialTextureCountDefine`). */
         static string makeTextureCountDefine( uint32 count );

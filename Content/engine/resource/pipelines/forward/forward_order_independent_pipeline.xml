@@ -1,6 +1,6 @@
 <!--
 	포워드 파이프라인 + 순서 무관 반투명(가중 혼합, McGuire · Bavoil 2013) — 기본 파이프라인은 그대로이고, 이 파이프라인을 고르면 켜진다.
-	  WeightedTransparent 패스가 MATERIAL_ORDER_INDEPENDENT 머티리얼을 정렬 없이 두 첨부에 누적하고, Fullscreen 패스(weighted_transparent_resolve.hlsl)가 평균 색을 장면 색에 섞는다.
+	  WeightedTransparent 패스가 MATERIAL_TAG_ORDER_INDEPENDENT 머티리얼을 정렬 없이 두 첨부에 누적하고, Fullscreen 패스(weighted_transparent_resolve.hlsl)가 평균 색을 장면 색에 섞는다.
 	  정렬 반투명(Transparent)은 그 머티리얼을 빼고 나머지(굴절 · 입자)를 그 위에 그린다. 그런 머티리얼이 없는 씬은 두 패스 모두 기록하지 않는다.
 	무게의 거리(m) · 상한은 아래 퍼뮤테이션이 정본이다 — 셰이더에 기본값이 없다.
 	고르는 법: `-gv_renderPipeline=engine/pipelines/forward/forward_order_independent_pipeline.xml`. 시나리오: dev/game/automation/rendering/order_independent_transparency.
@@ -49,6 +49,6 @@
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
-		<RenderGraphPassDesc _name="Transparent" _excludedMaterialDefine="MATERIAL_ORDER_INDEPENDENT" />
+		<RenderGraphPassDesc _name="Transparent" _excludedMaterialDefine="MATERIAL_TAG_ORDER_INDEPENDENT" />
 	</_listPass>
 </RenderPipelineDesc>

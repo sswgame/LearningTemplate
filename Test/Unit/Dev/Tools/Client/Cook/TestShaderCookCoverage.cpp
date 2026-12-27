@@ -49,14 +49,16 @@ namespace
  *             원본만 손 목록에 있다. 칸을 리플렉션으로 훑어 두 길 어디서든 빠짐을 여기서 잡는다.
  *          3) 그림자 · 깊이 프리패스의 표 단계는 컬러 출력이 없어 PS 가 없고, 픽셀에서 버리는 변형만 PS 를 붙인다(`RenderPassKindInfo::hasMaterialDepthPixelStage` ·
  *             `needsFadeDitherPixelStage`, 런타임 `MaterialPSOVariantManager` 와 같은 판정). 그 PS 요청이 빠지면 Shipping 에서 PSO 를 못 만들어 배치가 사라진다.
- *             그림자를 끈 머티리얼의 그림자 변형은 요청에 없다.
- *             변이: 쿠커의 `bHasPixelStage` 계산에서 `needsFadeDitherPixelStage` 를 빼거나 표의 그림자 줄에서 `excludedMaterialDefine` 을 빼면 3) 이 진다.
+ *             변이: 쿠커의 `bHasPixelStage` 계산에서 `needsFadeDitherPixelStage` 를 빼면 3) 이 진다.
+ *             (그림자를 끈 머티리얼을 그림자 패스가 빼는지는 표의 거르기가 답한다 — `RenderPassKindInfoTest.MaterialTagsNeverReachTheShader`. 표지는 요청의 define 에 없어 여기서는 보이지 않는다.)
  *          4) 메시 패스의 머티리얼 변형은 그 패스의 배치 목록에 가는 머티리얼의 것만 있다(`RenderPassKindInfo::shouldDrawBatchListOf`). 반투명 머티리얼의 G버퍼 · 그림자 변형처럼
  *             런타임이 만들지 않는 곱을 구우면 요청 · 컴파일 · 팩만 늘어난다. 변이: 쿠커의 곱에서 그 판정을 빼면 진다.
  *          5) 품질 define(`MATERIAL_QUALITY`)은 품질을 읽는다고 적은 머티리얼(`kMaterialQualitySwitchDefine`)의 요청에만 있고, 그 머티리얼은 Low 부터 에셋 품질까지 굽는다.
  *             변이: `Material::computeShaderDefines` 가 품질 define 을 늘 얹으면 진다.
  *          6) 패스 자신의 셰이더(shadow_depth.hlsl · highlight_outline.hlsl)로 그리는 요청은 머티리얼 define 을 들지 않는다(`RenderPassKindInfo::mergeMaterialDefines` — 깊이 패스의 등장 디더만).
  *             얹으면 같은 바이트코드를 머티리얼 변형마다 다른 해시로 굽는다. 변이: `mergeMaterialDefines` 가 머티리얼 define 을 늘 모두 얹으면 진다.
+ *          7) 어느 요청도 머티리얼 표지(`MATERIAL_TAG_…` — `MaterialPermutation::isMaterialTag`)를 들지 않는다. 표지는 패스 거르기만 읽어 글을 바꾸지 않는다.
+ *             변이: 쿠커의 머티리얼 요청(`appendMaterialVariants`)이나 `mergeMaterialDefines` · `Material::getShaderLayoutDefines` 가 표지를 얹으면 진다.
  */
 // 엔진 파이프라인 열둘을 모두 읽어 ASan 에서 25 초 안팎이다 — 기본 30 초는 기계가 바쁘면 넘는다.
 SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEveryShaderField, ._tags = "slow", ._timeout = Duration::fromSeconds( 120 ) )
@@ -80,6 +82,13 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     for ( const ShaderCookRequest& request : listRequest )
     {
         SW_EXPECT_FALSE( request._listOrigin.empty() );
+        // 7) 표지는 컴파일 요청에 없다.
+        for ( const string& define : request._listPermutation )
+        {
+            fixed_string<constant::buffer::kMax512> message;
+            formatTruncated( message, "%# [%#] is cooked with the material tag %# - tags split no shader variant", request._shaderPath, request._entryPoint, define );
+            SW_EXPECT_FALSE_MSG( MaterialPermutation::isMaterialTag( define ), message );
+        }
         if ( request._shaderPath == "engine/shaders/lighting/gtao.hlsl" )
             bGTAOFromPipeline = bGTAOFromPipeline || hasOrigin( request, listGIPipeline );
         if ( request._shaderPath == "engine/shaders/surface/particle.hlsl" )
@@ -105,13 +114,11 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         SW_REQUIRE_TRUE( info.getPassDefine().empty() == false );
         const string& passDefine = info.getPassDefine();
         uint32       discardVariantCount = 0;
-        uint32       shadowOffCount      = 0;
         for ( const ShaderCookRequest& request : listRequest )
         {
             if ( request._stage != ShaderStage::Vertex || VectorUtil::contains( request._listPermutation, passDefine ) == false )
                 continue;
             const vector<string>& listDefine  = request._listPermutation;
-            shadowOffCount += VectorUtil::contains( listDefine, kMaterialShadowCastOffDefine ) ? 1u : 0u;
             const bool            bNeedsPixel = info.usesMaterialShaderForDepth( &listDefine ) ? info.hasMaterialDepthPixelStage( &listDefine )
                                                                                                : info.needsFadeDitherPixelStage( &listDefine );
             if ( bNeedsPixel == false )
@@ -124,8 +131,6 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
             SW_EXPECT_TRUE_MSG( bHasPixel, message );
         }
         SW_EXPECT_TRUE( discardVariantCount > 0u ); // 불투명 머티리얼마다 등장 디더 변형을 굽는다(4 단계)
-        // 그림자를 끈 머티리얼(풀)은 그림자 패스가 그리지 않으므로 그 변형도 굽지 않는다. 프리패스는 그린다.
-        SW_EXPECT_EQUAL( depthKind == "DepthPrepass", shadowOffCount > 0u );
     }
 
     // 4) 패스 define 으로 종류를 아는 메시 패스(G버퍼 · 그림자 · 깊이 프리패스 · 외곽선 · 가중 누적 · 왜곡)의 머티리얼 변형은 배치 목록이 맞는 것뿐이다.

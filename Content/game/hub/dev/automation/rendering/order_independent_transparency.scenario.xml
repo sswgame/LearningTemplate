@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  순서 무관 반투명 — X 자로 교차하는 두 유리판(MATERIAL_ORDER_INDEPENDENT)을 가중 누적(WeightedTransparent) · 합성(weighted_transparent_resolve.hlsl)으로 그린다.
+  순서 무관 반투명 — X 자로 교차하는 두 유리판(MATERIAL_TAG_ORDER_INDEPENDENT)을 가중 누적(WeightedTransparent) · 합성(weighted_transparent_resolve.hlsl)으로 그린다.
   빨강 판을 카메라 쪽 2 cm 에서 반대쪽 2 cm 로 옮기면 두 판의 정렬 차례가 뒤집힌다. 정렬해 섞으면 겹친 곳 전체의 색이 바뀌고(뒤에 그린 판이 이긴다), 순서와 무관하면 거의 그대로다.
   판을 치운 사진과는 크게 다르다 — 누적이 빠져 아무것도 그리지 않은 것을 통과로 읽지 않게 한다.
   골든: order_independent_on — 통합에서 처음 기록한다(이 작업에서는 돌리지 못했다). 그 전까지는 같은 실행의 사진 견주기가 판정이다.

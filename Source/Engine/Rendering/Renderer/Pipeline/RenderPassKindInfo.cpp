@@ -168,7 +168,7 @@ namespace sw
         bool       bMerged         = false;
         for ( const string& define : listMaterialDefine )
         {
-            const bool bTaken = bMaterialShader || ( bFadeDither && define == kAppearanceDitherDefine );
+            const bool bTaken = ( bMaterialShader && MaterialPermutation::isMaterialTag( define ) == false ) || ( bFadeDither && define == kAppearanceDitherDefine );
             if ( bTaken == false || VectorUtil::contains( inoutListDefine, define ) )
                 continue;
             MaterialPermutation::mergeDefine( inoutListDefine, define );

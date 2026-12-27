@@ -591,12 +591,15 @@ namespace sw
                     outListMaterialVariant.push_back( variant );
                     const PipelineUse use     = makeMaterialPipelineUse( variant._listDefine );
                     const uint64      anyRole = RenderPassKindInfo::kAnyRoleMask;
-                    outListRequest.appendDefaultGraphics( variant._shaderPath, variant._listDefine, variant._listOrigin, anyRole, use );
+                    // 변형 목록은 표지를 지닌 채 패스와 곱한다(패스 거르기가 읽는다). 컴파일 요청에는 표지를 넣지 않는다 — 표지만 다른 조합(외곽선 스위치의 켬 · 끔)이 같은 요청이다.
+                    vector<string> listShaderDefine = MaterialPermutation::makeShaderDefines( variant._listDefine );
+                    outListRequest.appendDefaultGraphics( variant._shaderPath, listShaderDefine, variant._listOrigin, anyRole, use );
                     if ( bCooksAppearanceDither == false )
                         continue;
                     MaterialVariantInfo ditherVariant = variant;
                     ditherVariant._listDefine.push_back( string( kAppearanceDitherDefine ) );
-                    outListRequest.appendDefaultGraphics( ditherVariant._shaderPath, ditherVariant._listDefine, ditherVariant._listOrigin, anyRole, use );
+                    listShaderDefine.push_back( string( kAppearanceDitherDefine ) );
+                    outListRequest.appendDefaultGraphics( ditherVariant._shaderPath, listShaderDefine, ditherVariant._listOrigin, anyRole, use );
                     outListMaterialVariant.push_back( std::move( ditherVariant ) );
                 }
                 // 레이아웃 변형도 굽는다. 머티리얼이 원소 레이아웃을 읽는 리플렉션(`Material::reflectMaterialSchema`)이 이 define 으로 찾는다.

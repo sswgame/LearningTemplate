@@ -32,7 +32,7 @@
 		                    _viewCondition="ShadowTiles"
 		                    _defaultShader="_shaderShadowDepth"
 		                    _passDefine="SW_PASS_SHADOW=1"
-		                    _excludedMaterialDefine="MATERIAL_SHADOW_CAST_OFF"
+		                    _excludedMaterialDefine="MATERIAL_TAG_SHADOW_CAST_OFF"
 		                    _colorTargetCount="0"
 		                    _flags="DepthTest | DepthWrite | DepthOnly | DrawsSceneMeshes | OverlapsAsyncCompute | DrawsStrandHair">
 			<_listEngineResource>
@@ -125,7 +125,7 @@
 				<item>SortedTransparency</item>
 			</_listRule>
 		</RenderPassKindInfo>
-		<!-- 순서 무관 반투명(가중 혼합, McGuire · Bavoil 2013)의 누적입니다. 머티리얼에 `MATERIAL_ORDER_INDEPENDENT` 가 있는 반투명 배치만 정렬 없이 두 컬러 출력에 더한다:
+		<!-- 순서 무관 반투명(가중 혼합, McGuire · Bavoil 2013)의 누적입니다. 머티리얼에 `MATERIAL_TAG_ORDER_INDEPENDENT` 가 있는 반투명 배치만 정렬 없이 두 컬러 출력에 더한다:
 		     첫째는 rgb 에 무게를 곱한 색의 합 · a 에 투과율의 곱, 둘째는 무게의 합이다. 깊이는 테스트만 한다.
 		     두 출력의 블렌드가 같아(색은 더하고 알파는 곱한다) 타깃마다 다른 블렌드가 없는 GPU 에서도 돈다. 평균 색을 장면 색에 섞는 것은 뒤의 `Fullscreen` 패스(weighted_transparent_resolve.hlsl)다.
 		     이 패스가 있는 파이프라인의 정렬 반투명 패스는 `_excludedMaterialDefine` 으로 같은 배치를 뺀다(로드 검증). 그런 배치가 없는 씬은 기록하지 않는다. 언리얼 Order Independent Transparency 와 같은 자리다.
@@ -138,7 +138,7 @@
 		                    _viewCondition="OrderIndependentBatches"
 		                    _defaultShader="_shaderForwardLit"
 		                    _passDefine="SW_PASS_WEIGHTED_TRANSPARENT=1"
-		                    _requiredMaterialDefine="MATERIAL_ORDER_INDEPENDENT"
+		                    _requiredMaterialDefine="MATERIAL_TAG_ORDER_INDEPENDENT"
 		                    _colorTargetCount="2"
 		                    _blend="Straight"
 		                    _flags="DepthTest | DrawsTransparentBatch | RequiresPassDesc | DrawsSceneMeshes | UsesMaterialShader | AppliesViewMode | DrawsDeclaredColor">
@@ -272,7 +272,7 @@
 				<item>UpscaleIntermediate</item>
 			</_listEngineResource>
 		</RenderPassKindInfo>
-		<!-- 인버티드 헐(inverted hull, 뒤집은 껍질) 외곽선입니다. 씬 메시 중 퍼뮤테이션에 `MATERIAL_OUTLINE` 이 있는 배치만 노멀 방향으로 부풀려 앞면을 컬링해 그립니다(toon.hlsl).
+		<!-- 인버티드 헐(inverted hull, 뒤집은 껍질) 외곽선입니다. 씬 메시 중 퍼뮤테이션에 `MATERIAL_TAG_OUTLINE` 이 있는 배치만 노멀 방향으로 부풀려 앞면을 컬링해 그립니다(toon.hlsl).
 		     깊이는 테스트 · 쓰기 모두 한다(뒤에 오는 반투명이 외곽선에 가려진다). 뷰 모드는 받지 않는다(와이어프레임 · 표면 값 보기에서는 패스가 빠진다 — `_viewCondition`).
 		     메시 외곽선 패스가 머티리얼 셰이더에 추가하는 define 입니다. 정점을 노멀 방향으로 밀고 외곽선 색 하나를 내는 퍼뮤테이션을 고릅니다(toon.hlsl). -->
 		<RenderPassKindInfo _name="MeshOutline"
@@ -281,7 +281,7 @@
 		                    _viewCondition="SceneEffects"
 		                    _defaultShader="_shaderToon"
 		                    _passDefine="SW_PASS_MESH_OUTLINE=1"
-		                    _requiredMaterialDefine="MATERIAL_OUTLINE"
+		                    _requiredMaterialDefine="MATERIAL_TAG_OUTLINE"
 		                    _flags="DepthTest | DepthWrite | DrawsSceneMeshes | UsesMaterialShader | CullFront | DrawsDeclaredColor" />
 		<!-- 메시 외곽선 껍질의 깊이만 단일 샘플 장면 깊이에 씁니다. 외곽선을 멀티샘플에 그리는 파이프라인이 `MeshOutline` 뒤에 선언합니다.
 		     멀티샘플 깊이는 셰이더가 읽지 못하고 푸는 길도 없다. 이 패스가 없으면 안개 · 피사계 심도 · 후처리 머티리얼 · 반투명이 외곽선 자리에서 배경의 깊이를 본다.
@@ -293,7 +293,7 @@
 		                    _viewCondition="SceneEffects"
 		                    _defaultShader="_shaderToon"
 		                    _passDefine="SW_PASS_MESH_OUTLINE_DEPTH=1"
-		                    _requiredMaterialDefine="MATERIAL_OUTLINE"
+		                    _requiredMaterialDefine="MATERIAL_TAG_OUTLINE"
 		                    _colorTargetCount="0"
 		                    _flags="DepthTest | DepthWrite | DepthOnly | DrawsSceneMeshes | UsesMaterialShader | CullFront | RequiresPassDesc" />
 		<!-- 하늘(`SkyComponent`)입니다. 불투명 패스 뒤 · 반투명 앞에 풀스크린 삼각형을 깊이 1 에 그려, 아무것도 그리지 않은 곳(깊이 클리어 1)만 칠합니다(sky.hlsl).
