@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmAutoFarmerAIComponent.h"
 
-#include "Core/Container/EnumArray.h"
+#include "Core/Container/StructRows.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -22,34 +22,31 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
-
 namespace sw
 {
     namespace
     {
+        /**
+         * @brief 칸에 할 일마다의 블랙보드 키입니다. 멤버 하나가 일 하나이고 선언 순서가 칸 하나를 가르는 순서다(거둘 것 → 물 → 심기 → 갈기, `StructRows`).
+         * @details `FarmAutoFarmerAIComponentInternal` 밖에 둔다 — 안긴 형식의 멤버 기본값은 감싼 형식이 끝나기 전에는 상수로 만들 수 없다.
+         */
+        struct FarmAutoFarmerTileJobKeys
+        {
+            BlackboardKey<float3> _harvest{ "HarvestTile" };
+            BlackboardKey<float3> _water{ "WaterTile" };
+            BlackboardKey<float3> _sow{ "SowTile" };
+            BlackboardKey<float3> _till{ "TillTile" };
+        };
+
         struct FarmAutoFarmerAIComponentInternal
         {
             /** @brief 지친 것으로 보는 체력 · 시각입니다(이보다 적거나 늦으면 출하하고 잔다). */
             static constexpr int32   kTiredStamina = 8;
             static constexpr float32 kTiredHour    = 22.0f;
 
-            /** @brief 칸에 할 일 하나의 종류와 블랙보드 키입니다. 표의 순서가 칸 하나를 가르는 순서다(거둘 것 → 물 → 심기 → 갈기). */
-            ENUM()
-            enum class TileJob : uint8
-            {
-                Harvest = 0,
-                Water,
-                Sow,
-                Till,
-                Count,
-            };
-            static constexpr auto kArrTileKey = EnumArray<TileJob, BlackboardKey<float3>>::makeKeyed( {
-                {TileJob::Harvest, "HarvestTile"},
-                {  TileJob::Water,   "WaterTile"},
-                {    TileJob::Sow,     "SowTile"},
-                {   TileJob::Till,    "TillTile"},
-            } );
+            using TileJobKeys = FarmAutoFarmerTileJobKeys;
+            using TileJobRows = StructRows<TileJobKeys, BlackboardKey<float3>>;
+            static constexpr TileJobKeys kTileJobKeys{};
 
             /** @brief 손에 든 도구의 참거짓 키입니다(`FarmTool` 순서). */
             static constexpr BlackboardKey<bool> kArrHoldingKey[] = { { "HoldingHoe" }, { "HoldingWateringCan" }, { "HoldingSeeds" }, { "HoldingHand" } };
@@ -108,36 +105,40 @@ namespace sw
             static void writeTileJob( const FarmField& field, const WorldOrigin& origin, int32 cultivateLimit, bool bHasSeasonalSeed, bool bHasSeed, Blackboard& blackboard )
             {
                 // 갈린 칸 수는 갈기를 셀 때만 쓴다(씨앗이 없으면 밭 전체를 한 번 더 훑지 않는다).
-                const int32              cultivatedCount = bHasSeasonalSeed ? static_cast<int32>( field.getTilledCount() ) : 0;
-                EnumArray<TileJob, bool> arrFound;
-                int32                    foundCount = 0;
-                for ( int32 y = 0; y < field.getHeight() && foundCount < static_cast<int32>( TileJob::Count ); ++y ) // 네 일이 다 찼으면 남은 칸을 보지 않는다
+                const int32                             cultivatedCount = bHasSeasonalSeed ? static_cast<int32>( field.getTilledCount() ) : 0;
+                const span<const BlackboardKey<float3>> listJobKey      = TileJobRows::view( kTileJobKeys );
+                bool                                    arrFound[TileJobRows::kCount]{};
+                size_t                                  foundCount = 0;
+                for ( int32 y = 0; y < field.getHeight() && foundCount < TileJobRows::kCount; ++y ) // 네 일이 다 찼으면 남은 칸을 보지 않는다
                 {
                     for ( int32 x = 0; x < field.getWidth(); ++x )
                     {
-                        const FarmTile* pTile         = field.findTile( x, y );
-                        const bool      bCanSow       = pTile->_bTilled != SW_FALSE && pTile->hasCrop() == false && bHasSeed;
-                        const bool      bCanCultivate = pTile->_bTilled == SW_FALSE && cultivatedCount < cultivateLimit && bHasSeasonalSeed;
-                        TileJob         job           = TileJob::Count;
+                        const FarmTile*       pTile               = field.findTile( x, y );
+                        const bool            bCanSow             = pTile->_bTilled != SW_FALSE && pTile->hasCrop() == false && bHasSeed;
+                        const bool            bCanCultivate       = pTile->_bTilled == SW_FALSE && cultivatedCount < cultivateLimit && bHasSeasonalSeed;
+                        BlackboardKey<float3> TileJobKeys::* pJob = nullptr; // 이 칸에 할 일(없으면 null)
                         if ( pTile->_bReady != SW_FALSE || pTile->_bWithered != SW_FALSE )
-                            job = TileJob::Harvest;
+                            pJob = &TileJobKeys::_harvest;
                         else if ( pTile->hasCrop() && pTile->_bWatered == SW_FALSE )
-                            job = TileJob::Water;
+                            pJob = &TileJobKeys::_water;
                         else if ( bCanSow )
-                            job = TileJob::Sow;
+                            pJob = &TileJobKeys::_sow;
                         else if ( bCanCultivate )
-                            job = TileJob::Till;
-                        if ( job == TileJob::Count || arrFound[job] )
+                            pJob = &TileJobKeys::_till;
+                        if ( pJob == nullptr )
                             continue;
-                        arrFound[job] = true;
+                        const size_t jobIndex = TileJobRows::getIndex( kTileJobKeys, pJob );
+                        if ( arrFound[jobIndex] )
+                            continue;
+                        arrFound[jobIndex] = true;
                         ++foundCount;
-                        blackboard.set( kArrTileKey[job], origin.toLocal( FarmGameModeComponent::computeTileCenter( x, y ) + float3{ 0.0f, 0.0f, -1.0f } ) );
+                        blackboard.set( listJobKey[jobIndex], origin.toLocal( FarmGameModeComponent::computeTileCenter( x, y ) + float3{ 0.0f, 0.0f, -1.0f } ) );
                     }
                 }
-                for ( const TileJob job : EnumRange<TileJob>{} )
+                for ( size_t jobIndex = 0; jobIndex < listJobKey.size(); ++jobIndex )
                 {
-                    if ( arrFound[job] == false )
-                        blackboard.clearValue( kArrTileKey[job] );
+                    if ( arrFound[jobIndex] == false )
+                        blackboard.clearValue( listJobKey[jobIndex] );
                 }
             }
         };
@@ -150,7 +151,7 @@ namespace sw
         using Internal = FarmAutoFarmerAIComponentInternal;
         requireBehaviorTree();
         Blackboard& blackboard = getBlackboard();
-        for ( const BlackboardKey<float3>& key : Internal::kArrTileKey )
+        for ( const BlackboardKey<float3>& key : Internal::TileJobRows::view( Internal::kTileJobKeys ) )
         {
             blackboard.declare( key );
         }
@@ -243,5 +244,3 @@ namespace sw
     SW_GAME_ACTION( FarmWalkUpTo, "farm.walkUpTo", FarmWalkUpToParams, &FarmAutoFarmerAIComponent::taskWalkUpTo );
     SW_GAME_BLACKBOARD_ACTION_KEYS( FarmWalkUpTo, "farm.walkUpTo", FarmWalkUpToParams, BlackboardKeyParam::make<FarmWalkUpToParams, &FarmWalkUpToParams::_key>( BlackboardKeyRequirement::Vector ) );
 } // namespace sw
-
-#include "FarmAutoFarmerAIComponent.cpp.gen.inl"
