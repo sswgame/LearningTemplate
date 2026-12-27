@@ -34,7 +34,7 @@
 - 인스턴스 모델은 둘이다. 에셋 변형은 자식 머티리얼(`_base` — 렌더 상태 · `alphaMode` · `renderQueue` · 정적 스위치 · 멀티 컴파일 · 값), 실행 중 값은 `MaterialInstance::create`(값 · 텍스처 · 런타임 스위치만, 드로우마다 PSO 를 가르지 않는다). 자식의 `_permutations` 는 부모와 이름으로 합치니 더할 define · 바꿀 스위치만 적는다.
 - 머티리얼을 묻는 게임 · 도구 코드는 배포에서도 되는 멤버를 쓴다(`isKeywordEnabled` · `isDrawnByPass` · `getShaderPath` · `getCachedShaderDefines`; `Material` · `MaterialInstance` 같은 이름). define 목록을 훑어 판정하지 않는다.
 - 읽지 않은 머티리얼은 `MaterialTagIndex::loadMounted` 의 `findByKeyword` · `findByShaderPath` · `findDrawnByPass` 로 찾는다. 실행 중 켠 런타임 스위치는 색인에 없다.
-- 모든 머티리얼이 읽고 자주 바뀌는 값(날씨 · 환경 시간)은 전역 값(`MaterialGlobals` → FrameCB `g_MaterialGlobal*`)으로 둔다. 파라미터 묶음 값은 `_global` 로 먹이고, 전역 값에 프로퍼티를 묶으면 오류다. 전역 값은 `shared/binding/engine_constants.hlsli` 의 전역 머티리얼 값 목록(묶음이 먹이면 `SW_MATERIAL_COLLECTION_GLOBALS`, 씬이 모으면 `SW_MATERIAL_SCENE_GLOBALS`)에 `X( 이름 )` 한 줄로만 더한다. 열거 `MaterialGlobal` · `MaterialGlobalSlot` · 값 칸 · 엔진 상수 · 셰이더 필드 · 프레임 시드의 쓰기가 거기서 나온다.
+- 모든 머티리얼이 읽고 자주 바뀌는 값(날씨 · 환경 시간)은 전역 값(`MaterialGlobals` → FrameCB `g_MaterialGlobal*`)으로 둔다. 파라미터 묶음 값은 `_global` 로 먹이고, 전역 값에 프로퍼티를 묶으면 오류다. 전역 값은 `shared/binding/engine_constants.hlsli` 의 전역 머티리얼 값 목록(묶음이 먹이면 `SW_MATERIAL_COLLECTION_GLOBALS`, 씬이 모으면 `SW_MATERIAL_SCENE_GLOBALS`)에 `X( 이름 )` 한 줄로 더한다. 열거 `MaterialGlobal` · 값 칸 · 엔진 상수 · 셰이더 필드 · 프레임 시드의 쓰기가 거기서 나온다. 묶음이 먹이는 값은 데이터가 적는 열거 `MaterialGlobalSlot` 에도 열거자를 더한다(데이터 이름 검사가 다른 파일의 목록을 펴지 않아 손으로 적는다. 빠뜨리면 컴파일이 멈춘다).
 - 퍼뮤테이션을 바꾸는 값(정적 스위치 · 키워드 칸)은 자식 머티리얼에 적거나 부모가 선언한 런타임 스위치(`bShaderFeature="0"`)를 `enableKeyword` 로 켠다. `setParameter` 는 키워드 칸을 오류로 거절한다(런타임 값은 쿠킹하지 않은 조합이다).
 
 ### 화면 속도 · 왜곡

@@ -4,7 +4,8 @@
  * @details 머티리얼마다 같은 값을 자기 원소에 들고 있으면 값 하나가 바뀔 때 그 머티리얼 수 · 인스턴스 수만큼 사본을 다시 만들고 올린다(날씨 · 바람 시간이 그랬다).
  *          여기 있는 값은 패킷이 한 벌 실어 프레임 상수에 한 번 쓴다 — 바꾸는 비용이 머티리얼 수와 무관하다.
  *          값을 더하는 곳은 셰이더와 함께 읽는 목록 하나다(`shared/binding/engine_constants.hlsli` 의 전역 머티리얼 값 목록 — 파라미터 묶음이 먹이면 묶음 목록, 씬이 모으면 씬 목록).
- *          열거 `MaterialGlobal` · `MaterialGlobalSlot`, 값 칸, 엔진 상수 `EngineConstant::MaterialGlobal<이름>`, 셰이더 필드, 프레임 시드의 쓰기가 그 줄에서 나온다.
+ *          열거 `MaterialGlobal`, 값 칸, 엔진 상수 `EngineConstant::MaterialGlobal<이름>`, 셰이더 필드, 프레임 시드의 쓰기가 그 줄에서 나온다.
+ *          묶음이 먹이는 값은 데이터가 적는 열거 `MaterialGlobalSlot` 에도 열거자를 더한다(빠뜨리면 컴파일이 멈춘다).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -31,16 +32,17 @@ namespace sw
         // clang-format on
     };
 
-    /** @brief 파라미터 묶음(`*.matparams.xml`)의 값이 먹이는 전역 값입니다(`MaterialParameterCollectionEntryDef::_global`). `None` 뒤는 묶음 목록의 줄 그대로다. */
+    /**
+     * @brief 파라미터 묶음(`*.matparams.xml`)의 값이 먹이는 전역 값입니다(`MaterialParameterCollectionEntryDef::_global`). `None` 뒤는 묶음 목록(`SW_MATERIAL_COLLECTION_GLOBALS`)의 줄 그대로다.
+     * @details 열거자를 목록으로 펴지 않고 적는다. 데이터가 이 값을 글로 적는데(`_global="Weather"`), 데이터 이름 검사(`rename-symbol --verify`)는 다른 파일의 목록 매크로를
+     *          펴지 않아 편 열거의 값을 모두 "값이 아니다" 로 본다. 목록에 줄을 더하고 여기를 빠뜨리면 아래 단언이 컴파일을 멈춘다.
+     */
     ENUM()
     enum class MaterialGlobalSlot : uint8
     {
-        None, ///< 전역이 아니다 — 머티리얼 프로퍼티가 이름으로 묶는다
-        // clang-format off
-#define SW_MATERIAL_GLOBAL_SLOT_ENUMERATOR( name ) name,
-        SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_SLOT_ENUMERATOR )
-#undef SW_MATERIAL_GLOBAL_SLOT_ENUMERATOR
-        // clang-format on
+        None,    ///< 전역이 아니다 — 머티리얼 프로퍼티가 이름으로 묶는다
+        Weather, ///< `MaterialGlobal::Weather`
+        Rain,    ///< `MaterialGlobal::Rain`
     };
 
     /** @struct MaterialGlobals @brief 한 프레임의 전역 머티리얼 값입니다(파일 머리말 참고). */
@@ -84,7 +86,7 @@ namespace sw
             return static_cast<MaterialGlobal>( static_cast<uint32>( MaterialGlobal::FoliageInfluencer0 ) + slot );
         }
     };
-    // 묶음 칸 → 값의 한 칸 어긋남을 줄마다 확인한다(MaterialGlobal 의 첫 목록이 묶음 목록이 아니게 되면 여기서 멈춘다).
+    // 묶음 목록의 줄마다 MaterialGlobalSlot 의 열거자가 같은 차례로 있는지 확인한다(줄을 더하고 열거자를 빠뜨리거나 차례가 어긋나면 여기서 멈춘다).
 #define SW_MATERIAL_GLOBAL_SLOT_ASSERT( name ) static_assert( MaterialGlobals::getGlobal( MaterialGlobalSlot::name ) == MaterialGlobal::name, "MaterialGlobalSlot 은 None 뒤에 MaterialGlobal 의 앞쪽(묶음 목록)을 그대로 잇는다" );
     SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_SLOT_ASSERT )
 #undef SW_MATERIAL_GLOBAL_SLOT_ASSERT
