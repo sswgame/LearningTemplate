@@ -54,7 +54,7 @@ namespace sw
                 return bucket;
             const uint32 octave   = bucket >> FrameProfilerSubsystem::kSubBucketBit;
             const uint64 mantissa = bucket & FrameProfilerSubsystem::kSubBucketMask;
-            return ( uint64( FrameProfilerSubsystem::kSubBucketCount ) + mantissa ) << ( octave - FrameProfilerSubsystem::kSubBucketBit );
+            return ( static_cast<uint64>( FrameProfilerSubsystem::kSubBucketCount ) + mantissa ) << ( octave - FrameProfilerSubsystem::kSubBucketBit );
         }
 
         // 이것은 report() 의 표 출력에만 쓰인다. 배포본에서는 SW_LOG_INFO 가 사라져 report()
@@ -305,8 +305,7 @@ namespace sw
             scope._totalCalls += calls;
             if ( scope._sampledFrames == 0 || nanos < scope._minNanos )
                 scope._minNanos = nanos;
-            if ( nanos > scope._maxNanos )
-                scope._maxNanos = nanos;
+            scope._maxNanos = MathUtil::max( nanos, scope._maxNanos );
             ++scope._arrBucket[getBucketOf( nanos )];
             ++scope._sampledFrames;
         }

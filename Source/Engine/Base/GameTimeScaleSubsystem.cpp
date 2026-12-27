@@ -44,7 +44,7 @@ namespace sw
         return bPlayerPause && _worldTimeShareCount.load( std::memory_order_relaxed ) == 0;
     }
 
-    void GameTimeScaleSubsystem::set( float32 scale )
+    void GameTimeScaleSubsystem::set( float32 scale ) // NOLINT(readability-make-member-function-const): 전역 배율(`gv_timeScale`)을 바꾸는 쓰기다 — const 참조로 부를 수 있으면 안 된다
     {
         // 바깥 입력(에디터 툴바 · 콘솔)은 범위로 자르고 받는다. 자른 뒤에도 범위 밖인 값은 NaN 뿐이다.
         if ( gv_timeScale.trySet( MathUtil::clamp( scale, kMinScale, kMaxScale ) ) == false )

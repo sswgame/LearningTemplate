@@ -188,9 +188,9 @@ namespace sw
         return true;
     }
 
-    void Archive::setReadModeAndResetPosition( const bool bSetReadMode )
+    void Archive::setReadModeAndResetPosition( const bool bReadMode )
     {
-        _bReadMode = bSetReadMode ? SW_TRUE : SW_FALSE;
+        _bReadMode = bReadMode ? SW_TRUE : SW_FALSE;
         _bError    = SW_FALSE;
         _offset    = 0;
     }

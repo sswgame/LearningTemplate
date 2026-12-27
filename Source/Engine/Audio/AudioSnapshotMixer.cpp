@@ -54,9 +54,9 @@ namespace sw
         pSnapshot->_bDriven = false;
         _bDirty             = true;
         // 가장 나중에 켠 것이 마지막에 적용된다.
-        SnapshotState moved = std::move( *pSnapshot );
+        const SnapshotState moved = *pSnapshot;
         VectorUtil::removeAt( _listSnapshot, static_cast<size_t>( pSnapshot - _listSnapshot.data() ) );
-        _listSnapshot.push_back( std::move( moved ) );
+        _listSnapshot.push_back( moved );
     }
 
     void AudioSnapshotMixer::stopSnapshot( const hashed_string& name )
@@ -137,7 +137,7 @@ namespace sw
             snapshot._pDesc         = mixer.getDesc().findSnapshot( snapshot._name );
             if ( snapshot._pDesc == nullptr )
             {
-                VectorUtil::removeAt( _listSnapshot, static_cast<size_t>( snapshotIndex ) );
+                VectorUtil::removeAt( _listSnapshot, snapshotIndex );
                 continue;
             }
             snapshot._defIndex = AudioSnapshotMixerInternal::findDefIndex( mixer, snapshot._pDesc );
@@ -223,7 +223,7 @@ namespace sw
             const bool bSnapshotFinished = snapshot._intensity <= 0.0f && snapshot._target <= 0.0f && snapshot._bDriven == false;
             if ( bSnapshotFinished )
             {
-                VectorUtil::removeAt( _listSnapshot, static_cast<size_t>( snapshotIndex ) );
+                VectorUtil::removeAt( _listSnapshot, snapshotIndex );
                 _bDirty = true;
                 continue;
             }
@@ -295,7 +295,7 @@ namespace sw
         snapshot._name     = name;
         snapshot._pDesc    = pDesc;
         snapshot._defIndex = AudioSnapshotMixerInternal::findDefIndex( mixer, pDesc );
-        _listSnapshot.push_back( std::move( snapshot ) );
+        _listSnapshot.push_back( snapshot );
         return &_listSnapshot.back();
     }
 

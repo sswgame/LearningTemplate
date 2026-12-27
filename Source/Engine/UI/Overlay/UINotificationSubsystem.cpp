@@ -158,7 +158,7 @@ namespace sw
                     best = index;
             }
             Entry entry = std::move( _listQueued[best] );
-            VectorUtil::removeAt( _listQueued, static_cast<size_t>( best ) );
+            VectorUtil::removeAt( _listQueued, best );
             entry._remaining.start( entry._desc._duration );
             _listVisible.push_back( std::move( entry ) );
             showEntry( _listVisible.back() );
@@ -294,10 +294,10 @@ namespace sw
         _listFading.push_back( fading );
     }
 
-    void UINotificationSubsystem::removeEntryWidget( WidgetID widget )
+    void UINotificationSubsystem::removeEntryWidget( const WidgetID& widget )
     {
         UIScreen*    pScreen = _screen.find();
-        Widget*      pWidget = pScreen != nullptr ? pScreen->getTree().findWidgetByID( std::move( widget ) ) : nullptr;
+        Widget*      pWidget = pScreen != nullptr ? pScreen->getTree().findWidgetByID( widget ) : nullptr;
         PanelWidget* pParent = pWidget != nullptr ? pWidget->getParent() : nullptr;
         if ( pParent != nullptr )
             (void)pParent->removeChild( pWidget ); // 부모에서 찾은 위젯이라 항상 제거된다

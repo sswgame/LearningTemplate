@@ -11,6 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 
 /** @brief 표 항목 하나를 구조체 멤버(빈 함수 포인터)로 펼칩니다. */
+// NOLINTNEXTLINE(bugprone-macro-parentheses): 인자가 선언자 이름과 인자 목록이라 괄호를 씌우면 선언이 깨진다
 #define SW_MODULE_ABI_ENTRY_MEMBER( ReturnType, Name, Params ) ReturnType( *Name ) Params{ nullptr };
 
 namespace sw

@@ -60,6 +60,11 @@ namespace sw
         }
 
     private:
+        friend TSystem;
+        /** @brief @p TSystem 만 물려받습니다 — 다른 형식이 이 바탕을 물려받으면 `deferFrameSystemPass<TSystem>` 이 남의 형식으로 내려 받는다. */
+        ComponentFrameSystem() = default;
+
+    private:
         vector<ComponentHandle> _listHandleScratch; ///< 도는 동안의 핸들 사본(재사용 버퍼)
     };
 } // namespace sw

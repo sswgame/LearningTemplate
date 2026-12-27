@@ -207,8 +207,11 @@ namespace sw
         template <UIStyleField Field>
         static const typename UIStyleFieldMember<Field>::Type& pick( const UIComputedStyle* pStyle, const typename UIStyleFieldMember<Field>::Type& own )
         {
-            return pStyle != nullptr && pStyle->has( Field ) ? pStyle->_value.*UIStyleFieldMember<Field>::kMember : own;
+            return pStyle != nullptr && pStyle->has( Field ) ? pStyle->_value.*UIStyleFieldMember<Field>::kMember : own; // NOLINT(bugprone-return-const-ref-from-parameter): 임시 값을 받는 짝은 아래에서 지웠다 — 검사가 템플릿의 지운 짝을 보지 못한다
         }
+        /** @brief 임시 값을 @p own 으로 받으면 돌려준 참조가 끊긴다 — 위젯이 쥔 칸만 받는다. */
+        template <UIStyleField Field>
+        static const typename UIStyleFieldMember<Field>::Type& pick( const UIComputedStyle* pStyle, typename UIStyleFieldMember<Field>::Type&& own ) = delete;
         /** @brief 두 스타일에서 값이나 정함이 다른 필드 비트입니다(nullptr 은 아무 필드도 정하지 않은 것). */
         static uint32 computeChangedProperties( const UIComputedStyle* pOld, const UIComputedStyle* pNew );
     };

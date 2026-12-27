@@ -67,7 +67,7 @@ namespace sw
             const size_t dot = suffix.rfind( '.' );
             return dot == string_view::npos ? string_view{} : suffix.substr( dot );
         };
-        string_view extension = listSuffix.size() > 0 ? getLastExtension( *listSuffix.begin() ) : string_view{};
+        string_view extension = listSuffix.empty() ? string_view{} : getLastExtension( listSuffix.front() );
         for ( const string_view suffix : listSuffix )
         {
             extension = getLastExtension( suffix ) == extension ? extension : string_view{};

@@ -125,7 +125,7 @@ namespace sw
             const uint32 shrink = previousEnd - node._x;
             if ( node._width <= shrink )
             {
-                VectorUtil::removeAt( page._listSkyline, static_cast<size_t>( index ) );
+                VectorUtil::removeAt( page._listSkyline, index );
                 continue;
             }
             node._x     = static_cast<uint16>( node._x + shrink );
@@ -140,7 +140,7 @@ namespace sw
             if ( node._y == next._y )
             {
                 node._width = static_cast<uint16>( node._width + next._width );
-                VectorUtil::removeAt( page._listSkyline, static_cast<size_t>( index + 1 ) );
+                VectorUtil::removeAt( page._listSkyline, index + 1 );
                 continue;
             }
             ++index;

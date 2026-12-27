@@ -662,11 +662,9 @@ namespace sw
         const bool           bSameWeights = _wrinkleWeights._maskA == _pushedWrinkleWeights._maskA && _wrinkleWeights._maskB == _pushedWrinkleWeights._maskB;
         const bool           bNoWrinkle   = _wrinkleWeights._maskA == noWrinkle._maskA && _wrinkleWeights._maskB == noWrinkle._maskB;
         // 값이 같아도 인스턴스가 갈렸으면(외형을 다시 조립했다) 새 인스턴스에는 아직 넣지 않았다. 주름이 없으면 새 인스턴스에 넣을 것도 없다.
-        if ( bSameWeights )
-        {
-            if ( bNoWrinkle || _pushedWrinkleInstance.lock() == skeletalMesh.getMaterialInstance() )
-                return;
-        }
+        const bool bAlreadyPushed = bSameWeights && ( bNoWrinkle || _pushedWrinkleInstance.lock() == skeletalMesh.getMaterialInstance() );
+        if ( bAlreadyPushed )
+            return;
         // 메시 컴포넌트는 머티리얼 하나다(구간 머티리얼이 없다) — 얼굴이 따로 머티리얼이면 따로 메시 컴포넌트이고, 그 메시가 이 컴포넌트가 모프를 모는 얼굴 메시다.
         MaterialInstance* pInstance = skeletalMesh.getOrCreateMaterialInstance();
         if ( pInstance == nullptr )

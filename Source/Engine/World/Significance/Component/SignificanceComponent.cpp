@@ -71,7 +71,7 @@ namespace sw
         _bSimplified       = bSimplified ? SW_TRUE : SW_FALSE;
         _waitDuration += delta;
         // 위상은 오브젝트 이름의 해시다 — 같은 프레임에 내려간 것들이 한 프레임에 몰리지 않는다. id 는 할당 순서를 따라 서버 · 클라이언트 · 다시 연 씬마다 다르다
-        const uint32 phase = static_cast<uint32>( getOwner().getName().getHash() % _framePeriod );
+        const uint32 phase = getOwner().getName().getHash() % _framePeriod;
         if ( bRaised == false && TickSchedule::isOnFrame( frameIndex, phase, _framePeriod ) == false )
             return;
         _turnDuration = _waitDuration;

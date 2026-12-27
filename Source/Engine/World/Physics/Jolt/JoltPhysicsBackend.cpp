@@ -39,10 +39,10 @@ namespace sw
             __attribute__( ( format( printf, 1, 2 ) ) )
 #endif
             static void
-            trace( const utf8* pFormat, ... )
+            trace( const utf8* pFormat, ... ) // NOLINT(cert-dcl50-cpp): Jolt 의 추적 콜백 서명(`JPH::TraceFunction`)이 가변 인자다
             {
                 utf8    arrMessage[constant::buffer::kMax1024];
-                va_list arguments;
+                va_list arguments{};
                 va_start( arguments, pFormat );
                 if ( ::vsnprintf( arrMessage, sizeof( arrMessage ), pFormat, arguments ) < 0 )
                     arrMessage[0] = '\0'; // 형식 오류면 버퍼 내용이 정해지지 않는다

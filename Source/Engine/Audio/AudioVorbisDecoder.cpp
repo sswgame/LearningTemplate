@@ -19,6 +19,7 @@
 
 #define STB_VORBIS_NO_STDIO
 #define STB_VORBIS_NO_PUSHDATA_API
+// NOLINTNEXTLINE(bugprone-suspicious-include): stb_vorbis 는 헤더와 구현이 `.c` 한 파일인 라이브러리다(파일 머리말)
 #include <stb_vorbis.c>
 
 namespace sw

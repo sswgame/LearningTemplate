@@ -256,8 +256,7 @@ namespace sw
         for ( uint32 index = begin; index < end && objectMode == TickMode::Batch; ++index )
         {
             const TickMode mode = _typeDispatchCache.resolve( pBatchRegistry, listItem[index]._pComponent )._mode;
-            if ( mode > objectMode )
-                objectMode = mode;
+            objectMode          = MathUtil::max( mode, objectMode );
             // 파도 키의 순번은 uint8 이다 — 같은 순서 키 항목이 256 개를 넘는 오브젝트는 파도 대신 칸으로 간다(순서는 그대로다).
             const bool bOrdinalOverflow  = index > begin && listItem[index - 1]._orderKey == listItem[index]._orderKey && listItem[index - 1]._waveOrdinal == TickRegistryInternal::kMaxWaveOrdinal;
             listItem[index]._waveOrdinal = ( index > begin && listItem[index - 1]._orderKey == listItem[index]._orderKey ) ? static_cast<uint8>( listItem[index - 1]._waveOrdinal + 1 ) : 0;

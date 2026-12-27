@@ -80,9 +80,11 @@ namespace sw
         static void registerSerializeHandler( SerializeContext& context );
 
         SecretText() = default;
+        // NOLINTBEGIN(misc-explicit-constructor): 넣기는 자유다 — 글이 비밀 형식으로 바뀌는 쪽은 드러나는 것이 없다. 꺼내기만 `reveal` 로 이름을 댄다
         SecretText( string_view text );
         SecretText( const string& text );
         SecretText( const utf8* pText );
+        // NOLINTEND(misc-explicit-constructor)
         ~SecretText();
 
         // 옮기기는 두지 않는다 — 짧은 글은 옮겨도 원본의 작은 글 버퍼에 남는다. 복사하고 원본이 사라질 때 지운다

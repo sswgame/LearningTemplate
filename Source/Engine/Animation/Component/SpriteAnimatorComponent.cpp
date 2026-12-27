@@ -435,7 +435,7 @@ namespace sw
         return loopMode;
     }
 
-    void SpriteAnimatorComponent::updateSpriteFrame( SpriteComponent* pSprite )
+    void SpriteAnimatorComponent::updateSpriteFrame( SpriteComponent* pSprite ) const
     {
         if ( pSprite == nullptr )
             return;

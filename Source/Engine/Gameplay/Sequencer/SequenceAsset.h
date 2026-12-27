@@ -52,16 +52,16 @@ namespace sw
     ENUM()
     enum class SequenceItemKind : int32
     {
-        Clip        = 0, /**< 구간 동안 대상을 켭니다(유니티 Timeline 의 Activation 트랙). 움직임은 키 트랙(`SequenceKeyTrack`)이 정합니다. */
-        Event       = 1, /**< 시작 프레임을 지날 때 한 번 알립니다(`SequencePlayerComponent::registerSequenceEvent`). */
-        CameraCut   = 2, /**< 구간 동안 대상의 카메라가 게임 카메라입니다(언리얼 Camera Cut 트랙, `CameraRegistry::setCutCamera`). `_preset` 이 있으면 대상의 카메라 디렉터가 그 프리셋을 켭니다. */
-        CameraShake = 3, /**< 구간 동안 대상 카메라를 흔듭니다(언리얼 Camera Shake 트랙). 세기는 `_amplitude`, 길이는 구간입니다. */
-        Spawn       = 4, /**< 프리팹 `_spawnPrefab` 을 구간 시작 `_prerollFrames` 프레임 앞에 꺼 둔 채 스폰해 첫 포즈 · 머티리얼 · PSO 를 준비하고, 구간 동안 켜고, 끝나면 지웁니다(언리얼 Spawnable). 스폰한 오브젝트가 그 바인딩이다. */
-        Appearance  = 5, /**< 시작 프레임을 지날 때 대상 오브젝트의 외형 프리셋을 `_preset` 으로 바꿉니다. 엔진은 외형을 모르므로 이벤트(`registerSequenceEvent`)로 알리고, 듣는 쪽(게임 프레임워크의 `SequenceAppearanceComponent`)이 바꿉니다. */
-        Animation   = 6, /**< 구간 동안 대상 애니메이터의 시퀀서 슬롯에 클립 `_clip` 을 구간 시작부터의 시간으로 섞습니다(언리얼 Skeletal Animation 트랙). 세기는 `_amplitude`(0..1)입니다. */
-        Audio       = 7, /**< 시작 프레임을 지날 때 대상(또는 바인딩이 없으면 화면 소리) 에미터에서 이벤트 `_sound` 를 내고, 구간이 끝나면 그 소리를 멈춥니다(언리얼 Audio 트랙). */
-        Subtitle    = 8, /**< 시작 프레임을 지날 때 자막 `_text`(현지화 키 `Namespace.Key`)를 구간 길이만큼 올립니다. 화자는 바인딩의 표시 이름(`SequenceBinding::_name`, 현지화 키 또는 글)입니다 — 씬 오브젝트 이름이 아니다(`ISubtitleSink`). */
-        Count,           /**< 표식입니다. 종류가 아닙니다. */
+        Clip = 0,    /**< 구간 동안 대상을 켭니다(유니티 Timeline 의 Activation 트랙). 움직임은 키 트랙(`SequenceKeyTrack`)이 정합니다. */
+        Event,       /**< 시작 프레임을 지날 때 한 번 알립니다(`SequencePlayerComponent::registerSequenceEvent`). */
+        CameraCut,   /**< 구간 동안 대상의 카메라가 게임 카메라입니다(언리얼 Camera Cut 트랙, `CameraRegistry::setCutCamera`). `_preset` 이 있으면 대상의 카메라 디렉터가 그 프리셋을 켭니다. */
+        CameraShake, /**< 구간 동안 대상 카메라를 흔듭니다(언리얼 Camera Shake 트랙). 세기는 `_amplitude`, 길이는 구간입니다. */
+        Spawn,       /**< 프리팹 `_spawnPrefab` 을 구간 시작 `_prerollFrames` 프레임 앞에 꺼 둔 채 스폰해 첫 포즈 · 머티리얼 · PSO 를 준비하고, 구간 동안 켜고, 끝나면 지웁니다(언리얼 Spawnable). 스폰한 오브젝트가 그 바인딩이다. */
+        Appearance,  /**< 시작 프레임을 지날 때 대상 오브젝트의 외형 프리셋을 `_preset` 으로 바꿉니다. 엔진은 외형을 모르므로 이벤트(`registerSequenceEvent`)로 알리고, 듣는 쪽(게임 프레임워크의 `SequenceAppearanceComponent`)이 바꿉니다. */
+        Animation,   /**< 구간 동안 대상 애니메이터의 시퀀서 슬롯에 클립 `_clip` 을 구간 시작부터의 시간으로 섞습니다(언리얼 Skeletal Animation 트랙). 세기는 `_amplitude`(0..1)입니다. */
+        Audio,       /**< 시작 프레임을 지날 때 대상(또는 바인딩이 없으면 화면 소리) 에미터에서 이벤트 `_sound` 를 내고, 구간이 끝나면 그 소리를 멈춥니다(언리얼 Audio 트랙). */
+        Subtitle,    /**< 시작 프레임을 지날 때 자막 `_text`(현지화 키 `Namespace.Key`)를 구간 길이만큼 올립니다. 화자는 바인딩의 표시 이름(`SequenceBinding::_name`, 현지화 키 또는 글)입니다 — 씬 오브젝트 이름이 아니다(`ISubtitleSink`). */
+        Count,       /**< 표식입니다. 종류가 아닙니다. */
     };
 
     /** @brief 항목의 칸 하나입니다(`SequenceItemKindInfo` 의 필수 · 허용 칸 표가 이 순번의 비트입니다). */
@@ -111,11 +111,11 @@ namespace sw
     ENUM()
     enum class SequenceTrackKind : int32
     {
-        Transform  = 0, /**< 대상의 로컬 이동, 회전(라디안), 크기 아홉 채널입니다(언리얼의 3D Transform 트랙). */
-        Property   = 1, /**< 대상 컴포넌트의 숫자 프로퍼티 하나입니다(내장 타입 표의 Number 갈래 — 정수 · 실수 · 성분이 하나인 압축 타입). */
-        RigSlot    = 2, /**< 대상 `PoseModifierComponent` 의 리그 슬롯 가중치 하나입니다(`_propertyPath` 가 슬롯 이름, 값은 0..1 로 자른다). */
-        CameraLens = 3, /**< 대상 `CameraComponent` 의 렌즈 다섯 채널입니다 — 세로 화각(라디안), 초점 거리(m), 조리개 f 값, 렌즈 시프트 x · y(언리얼 CineCamera 의 Current Focal Length · Focus · Aperture 키). */
-        Count,          /**< 개수를 세는 용도입니다. 종류가 아닙니다. */
+        Transform = 0, /**< 대상의 로컬 이동, 회전(라디안), 크기 아홉 채널입니다(언리얼의 3D Transform 트랙). */
+        Property,      /**< 대상 컴포넌트의 숫자 프로퍼티 하나입니다(내장 타입 표의 Number 갈래 — 정수 · 실수 · 성분이 하나인 압축 타입). */
+        RigSlot,       /**< 대상 `PoseModifierComponent` 의 리그 슬롯 가중치 하나입니다(`_propertyPath` 가 슬롯 이름, 값은 0..1 로 자른다). */
+        CameraLens,    /**< 대상 `CameraComponent` 의 렌즈 다섯 채널입니다 — 세로 화각(라디안), 초점 거리(m), 조리개 f 값, 렌즈 시프트 x · y(언리얼 CineCamera 의 Current Focal Length · Focus · Aperture 키). */
+        Count,         /**< 개수를 세는 용도입니다. 종류가 아닙니다. */
     };
 
     /**

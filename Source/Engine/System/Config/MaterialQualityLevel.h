@@ -15,10 +15,10 @@ namespace sw
     ENUM()
     enum class MaterialQualityLevel : uint8
     {
-        Low    = 0,
-        Medium = 1,
-        High   = 2,
-        Epic   = 3,
+        Low = 0,
+        Medium,
+        High,
+        Epic,
         Count,
     };
 } // namespace sw

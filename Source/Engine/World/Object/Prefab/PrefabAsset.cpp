@@ -596,11 +596,11 @@ namespace sw
             return false;
         }
         // 두 쪽 모두 같은 직렬화기로 쓴 글을 맞댄다 — 손으로 쓴 원문과 맞대면 같은 값도 글자가 달라 다른 칸으로 남는다.
-        string         selfState;
-        string         baseState;
-        expected<void> overrides{};
-        const bool     bBothStates = this->makeBaseState( selfState ) && base.makeBaseState( baseState );
-        if ( bBothStates == false || ( overrides = PrefabOverrides::computeOverrides( selfState, baseState, outOverrideXML ) ).has_value() == false )
+        string               selfState;
+        string               baseState;
+        const bool           bBothStates = this->makeBaseState( selfState ) && base.makeBaseState( baseState );
+        const expected<void> overrides   = bBothStates ? PrefabOverrides::computeOverrides( selfState, baseState, outOverrideXML ) : expected<void>{};
+        if ( bBothStates == false || overrides.has_value() == false )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.VariantDeltaFailed", "Prefab variant '%#': its differences from '%#' could not be made (%#)", _name, _basePath,
                              overrides.has_value() ? string_view{} : overrides.error().message() );

@@ -56,13 +56,23 @@ namespace sw
                     string_view                     nestedReason;
                     expected<void>                  nested{};
                     if ( pType == nullptr )
+                    {
                         nestedReason = "type is not registered";
+                    }
                     else if ( pNested == nullptr )
+                    {
                         nestedReason = "type has no generated layout schema";
+                    }
                     else if ( pNested->isEligible() == false )
+                    {
                         nestedReason = pNested->_pIneligibleReason;
-                    else if ( ( nested = validateDependencies( *pNested, listVisited ) ).has_value() )
-                        continue;
+                    }
+                    else
+                    {
+                        nested = validateDependencies( *pNested, listVisited );
+                        if ( nested.has_value() )
+                            continue;
+                    }
 
                     listVisited.pop_back();
                     Error error{ ErrorKind::Unsupported, "a field's type is not layout schema eligible", dependency._pFieldName };
@@ -425,6 +435,7 @@ namespace sw
                     reportFatalError( "'%#' has no layout schema: nested schema is missing although its owner was checked (module unloaded?)", dependency._fqn.c_str() );
                 return *pNested;
             }
+            static const LayoutSchema& requireDependency( LayoutSchema&& schema, uint32 dependencyIndex ) = delete; ///< 임시 값을 받으면 돌려준 참조가 끊긴다
 
             // ------------------------------------------------------------------------------
             // 1) 쓰기

@@ -60,6 +60,6 @@ namespace sw
         /** @brief 주 모니터를 앞으로 옮깁니다(ImGui 는 0 번을 주 모니터로 읽는다). 표시가 없으면 첫 모니터가 주 모니터다 - RandR 은 주 출력을 정하지 않은 설정이 흔하다. */
         static void orderPrimaryFirst( vector<WindowMonitor>& inoutListMonitor );
         /** @brief 주 모니터입니다(`orderPrimaryFirst` 를 거친 목록의 0 번). 목록이 비었으면 nullptr 입니다. */
-        static const WindowMonitor* findPrimary( const vector<WindowMonitor>& listMonitor ) { return listMonitor.empty() ? nullptr : &listMonitor[0]; }
+        static const WindowMonitor* findPrimary( const vector<WindowMonitor>& listMonitor ) { return listMonitor.empty() ? nullptr : &listMonitor.front(); }
     };
 } // namespace sw

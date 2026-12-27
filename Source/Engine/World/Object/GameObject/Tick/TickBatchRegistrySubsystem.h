@@ -202,8 +202,9 @@ namespace sw
         {
             return std::is_same_v<decltype( &TComponent::onTick ), void ( TComponent::* )( TickContext& )>;
         }
+        /** @brief `onTick` 이름을 못 쓰는 형식의 갈래입니다. `0` 은 `int` 갈래에 먼저 맞고, 그 갈래가 빠지면 `int64` 로 넓혀 여기로 온다. */
         template <typename TComponent>
-        static constexpr bool hasDeclaredOnTick( ... ) noexcept
+        static constexpr bool hasDeclaredOnTick( int64 ) noexcept
         {
             return false;
         }
@@ -213,7 +214,7 @@ namespace sw
             return std::is_same_v<decltype( &TComponent::onSubTick ), void ( TComponent::* )( uint32, TickContext& )>;
         }
         template <typename TComponent>
-        static constexpr bool hasDeclaredOnSubTick( ... ) noexcept
+        static constexpr bool hasDeclaredOnSubTick( int64 ) noexcept
         {
             return false;
         }

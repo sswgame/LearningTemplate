@@ -618,7 +618,7 @@ namespace sw
         return true;
     }
 
-    bool SceneDocument::writeXMLDocument( XMLDocument& xmlDoc ) const
+    bool SceneDocument::writeXMLDocument( XMLDocument& outDoc ) const
     {
         // 셀로 나눈 문서는 쿠킹본이다. XML 에는 셀이 없으므로 쓰면 셀의 씬 오브젝트가 사라진다.
         if ( _listStreamingCell.empty() == false )
@@ -631,7 +631,7 @@ namespace sw
         if ( ValidationContext::validateAndReport( _sceneSettings, _name ) == false )
             return false;
 
-        XMLNode root = xmlDoc.appendRoot( SceneDocumentInternal::kRoot );
+        XMLNode root = outDoc.appendRoot( SceneDocumentInternal::kRoot );
         root.setAttribute( "formatVersion", static_cast<uint32>( kAssetType._formatVersion ) );
         XMLFields::writeProperties( root, SceneRootParams{ _name } );
         {
@@ -824,7 +824,7 @@ namespace sw
             SceneDocumentInternal::writeGameObjects( content, cell._listGameObjectNode );
             arch << cell._cell._x << cell._cell._z;
             SceneDocumentInternal::writeTextList( arch, cell._listDataLayer );
-            arch << contentOffset << static_cast<uint64>( content.getSize() - contentOffset ) << cell._hlodFileID;
+            arch << contentOffset << ( content.getSize() - contentOffset ) << cell._hlodFileID;
             arch << cell._contentBounds._minX << cell._contentBounds._minZ << cell._contentBounds._maxX << cell._contentBounds._maxZ;
             arch << static_cast<uint32>( cell._listGameObjectNode.size() );
             for ( const GameObjectNode& node : cell._listGameObjectNode )
@@ -841,8 +841,7 @@ namespace sw
         arch << maxCellFileID;
         Archive file;
         file.writeFormatHeader( kBinFormat );
-        file << static_cast<uint64>( SceneDocumentInternal::kFixedHeadBytes + arch.getSize() )
-             << static_cast<uint64>( content.getSize() );
+        file << ( SceneDocumentInternal::kFixedHeadBytes + arch.getSize() ) << content.getSize();
         file.writeBytes( arch.getData(), arch.getSize() );
         file.writeBytes( content.getData(), content.getSize() );
 

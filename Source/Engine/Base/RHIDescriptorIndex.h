@@ -32,7 +32,7 @@ namespace sw
         }
 
         /** @brief 셰이더가 읽는 값입니다. 형식을 추론하는 자리(로그 · optional)는 `getValue` 를 쓴다. */
-        constexpr                      operator uint32() const noexcept { return _value; }
+        constexpr                      operator uint32() const noexcept { return _value; } // NOLINT(misc-explicit-constructor): 셰이더 값 · 백엔드 표의 칸 번호 자리에 그대로 넘긴다(클래스 주석)
         [[nodiscard]] constexpr uint32 getValue() const noexcept { return _value; }
         /** @brief 해시 컨테이너 키로 쓸 때의 해시입니다(`DefaultHash` 가 부른다). */
         [[nodiscard]] constexpr uint64 computeHash() const noexcept { return _value; }
@@ -81,11 +81,11 @@ namespace sw
     struct RHIInvalidDescriptorIndex
     {
         template <typename Index, std::enable_if_t<std::is_base_of_v<RHIDescriptorIndex, Index>, int> = 0>
-        constexpr operator Index() const noexcept
+        constexpr operator Index() const noexcept // NOLINT(misc-explicit-constructor): 무효 표지는 어느 공간의 번호 자리에도 그대로 놓인다
         {
             return Index{};
         }
-        constexpr operator uint32() const noexcept { return RHIDescriptorIndex{}.getValue(); }
+        constexpr operator uint32() const noexcept { return RHIDescriptorIndex{}.getValue(); } // NOLINT(misc-explicit-constructor): 위와 같다 — 셰이더 값 자리
     };
 
     /** @brief 유효하지 않은 디스크립터 인덱스입니다. */

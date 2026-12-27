@@ -29,7 +29,8 @@ namespace sw
         /** @brief 엔진 영역 번호(또는 걷지 못함)의 Recast 영역입니다. */
         static uint8 toRecastArea( uint8 area )
         {
-            if ( area == NavigationConstant::kNotWalkableArea || area >= NavigationConstant::kMaxAreaCount )
+            static_assert( NavigationConstant::kNotWalkableArea >= NavigationConstant::kMaxAreaCount, "걷지 못함 표지는 영역 번호 범위 밖에 둔다 - 아래 비교 하나가 둘을 함께 거른다" );
+            if ( area >= NavigationConstant::kMaxAreaCount )
                 return kNullArea;
             return static_cast<uint8>( area + 1 );
         }

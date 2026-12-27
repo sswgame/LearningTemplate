@@ -32,8 +32,8 @@ namespace sw
     ENUM()
     enum class FractureSurfaceSlot : uint8
     {
-        Outer    = 0, ///< 원래 메시의 겉면이다.
-        Interior = 1, ///< 쪼개면서 생긴 안쪽 면이다.
+        Outer = 0, ///< 원래 메시의 겉면이다.
+        Interior,  ///< 쪼개면서 생긴 안쪽 면이다.
         Count,
     };
 

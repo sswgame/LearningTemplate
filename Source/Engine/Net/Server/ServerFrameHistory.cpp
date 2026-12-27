@@ -99,7 +99,7 @@ namespace sw
                 maxTick         = sample._tick;
             }
         }
-        const int64 averageMicroseconds = _ring.size() > 0 ? sumMicroseconds / static_cast<int64>( _ring.size() ) : 0;
+        const int64 averageMicroseconds = _ring.empty() ? 0 : sumMicroseconds / static_cast<int64>( _ring.size() );
         outText.append( "reason " ).append( reason ).append( "\n" );
         outText.append( "session " ).append( sessionID ).append( "\n" );
         outText.append( "samples " ).append( to_string( _ring.size() ) ).append( " capacity " ).append( to_string( getCapacity() ) ).append( "\n" );

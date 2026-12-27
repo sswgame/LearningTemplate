@@ -267,7 +267,7 @@ namespace sw
          * @brief 에셋 id 글을 맞춥니다(소문자 · `/` · 앞의 `./` 를 뗀다). 디스크를 보지 않는 순수 글 변환입니다.
          * @return 맞춘 id 입니다. 비었거나 `..` 로 올라가거나 디스크 경로(절대)이거나 `:` · NUL 이 들었으면 빈 문자열입니다.
          */
-        static string normalizeAssetID( string_view id );
+        static string normalizeAssetID( string_view text );
         /**
          * @brief 도메인(`game`)과 도메인 기준 경로(`maps/a.scene.xml`)를 이어 맞춘 에셋 id 입니다(`normalizeAssetID`).
          * @details 팩 쿠커 · 팩 고르기가 이것으로 id 를 짓고, 콘텐츠 훑기(`AssetCookPath::collectFilesToCook`)도 같은 `normalizeAssetID` 를 지나 두 길의 id 가 같다.

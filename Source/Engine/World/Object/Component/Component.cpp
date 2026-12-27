@@ -460,7 +460,7 @@ namespace sw
             {
                 if ( info._listPrerequisite[index]._handle != prerequisiteHandle )
                     continue;
-                VectorUtil::removeAt( info._listPrerequisite, static_cast<size_t>( index ) );
+                VectorUtil::removeAt( info._listPrerequisite, index );
                 markOwnerTickOrderDirty();
                 return true;
             }

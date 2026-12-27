@@ -374,7 +374,7 @@ namespace sw
                     return;
                 // 1) 모서리: 앞 간선의 끝 방향과 뒤 간선의 시작 방향이 꺾이는 간선 번호
                 vector<size_t> listCorner;
-                Vec            previousDirection = normalize( ( makeCurve( listEdge.back() ) ).computeEndDirection( true ) );
+                Vec            previousDirection = normalize( makeCurve( listEdge.back() ).computeEndDirection( true ) );
                 for ( size_t index = 0; index < listEdge.size(); ++index )
                 {
                     const Curve curve = makeCurve( listEdge[index] );

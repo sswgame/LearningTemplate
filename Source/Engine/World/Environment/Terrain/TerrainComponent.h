@@ -342,6 +342,7 @@ namespace sw
         [[nodiscard]] bool writeComposedHeights( const vector<float32>& listComposed, const TerrainSampleRect& rect );
         /** @brief 덮개가 있으면 덮은 높이, 없으면(배포는 늘) @p listBase 그대로입니다. 덮개를 부르는 한 곳이다. */
         const vector<float32>& applyHeightOverlay( const vector<float32>& listBase, const TerrainSampleRect& rect );
+        const vector<float32>& applyHeightOverlay( vector<float32>&& listBase, const TerrainSampleRect& rect ) = delete; ///< 임시 값을 받으면 돌려준 참조가 끊긴다
         /** @brief 원본 사본을 @p listBase 로 다시 두고 높이장 전체를 덮개로 다시 씁니다(청크를 만들기 전 — 다시 읽기 · 해상도 바꾸기). 덮개가 없으면 아무것도 하지 않습니다. */
         void composeAllBeforeChunks( const vector<float32>& listBase );
         /** @brief 샘플 사각형 @p sampleRect 를 덮는 내비 타일을 무효로 합니다(매니저가 없으면 아무것도 하지 않는다). */

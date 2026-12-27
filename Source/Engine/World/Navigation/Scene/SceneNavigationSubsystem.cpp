@@ -687,7 +687,7 @@ namespace sw
                 return lhs._tileZ != rhs._tileZ ? lhs._tileZ < rhs._tileZ : lhs._tileX < rhs._tileX;
             } );
             runtime._clusterGraph         = pEntry->_clusterGraph;
-            runtime._pStreamAsset         = pAsset;
+            runtime._pStreamAsset         = std::move( pAsset );
             runtime._streamPath           = cookedPath;
             runtime._bounds               = pEntry->_bounds;
             runtime._bFromCooked          = SW_TRUE;
@@ -1239,16 +1239,11 @@ namespace sw
                 }
                 const AABB region        = runtime._pNavMesh->computeTileBakeRegion( tile._tileX, tile._tileZ );
                 const bool bRefreshReady = tile._state == AsyncLoadState::Ready && bGeometryRefreshed;
-                if ( tile._state == AsyncLoadState::Idle && bInLoad )
-                {
+                const bool bLoadIdle     = tile._state == AsyncLoadState::Idle && bInLoad;
+                // 오르내린 셀이 이 타일 영역에 닿았다 — 입력이 바뀌었으면 다시 정한다(같으면 그대로 둔다). 해시는 앞 조건이 맞을 때만 센다.
+                const bool bInputChanged = bLoadIdle == false && bRefreshReady && overlapsChangedCell( region ) && runtime._pGeometry->computeRegionHash( region ) != tile._geometryHash;
+                if ( bLoadIdle || bInputChanged )
                     resolveTileInput( tile, region );
-                }
-                else if ( bRefreshReady && overlapsChangedCell( region ) )
-                {
-                    // 오르내린 셀이 이 타일 영역에 닿았다 — 입력이 바뀌었으면 다시 정한다(같으면 그대로 둔다).
-                    if ( runtime._pGeometry->computeRegionHash( region ) != tile._geometryHash )
-                        resolveTileInput( tile, region );
-                }
                 if ( tile._state != AsyncLoadState::Pending )
                     continue;
                 if ( bFinishEachFrame && tile._readHandle.isValid() )

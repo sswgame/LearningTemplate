@@ -42,7 +42,7 @@ namespace sw
 
     // 리플렉션 칸(`reflected` · `reflectedAs` · `writeReflectedHeader<T>`)을 부르는 TU 만 몸체(TypeFqn.h)를 읽는다 — 상태 칸만 쓰는 TU(470 여)는 이름 파서를 끌지 않는다.
     template <typename E>
-    hashed_string typeFqn();
+    hashed_string typeFqn(); // NOLINT(readability-redundant-declaration): TypeFqn.h 를 먼저 읽은 TU 에서만 겹친다. 그 헤더를 읽지 않는 TU 는 이 선언으로 이름을 본다
 
     namespace internal
     {
@@ -431,7 +431,7 @@ namespace sw
             TStored stored = static_cast<TStored>( inoutValue );
             value( stored );
             if ( isReading() )
-                inoutValue = static_cast<T>( stored );
+                inoutValue = static_cast<T>( stored ); // NOLINT(bugprone-signed-char-misuse): 저장 폭 `int8` 은 글자가 아니라 8 비트 정수다 — 부호 확장이 맞는 변환이다
         }
 
         /** @brief 저장 폭이 @p TStored 인 열거입니다. @p last 를 넘는 값을 거절합니다. */
@@ -557,7 +557,7 @@ namespace sw
         void list( vector<T>& inoutList )
         {
             constexpr bool bLengthPrefixed = std::is_same_v<T, hashed_string> || std::is_same_v<T, string> || std::is_same_v<T, TagID> || std::is_same_v<T, FlagName>;
-            list( inoutList, bLengthPrefixed ? uint32( sizeof( uint32 ) ) : uint32( sizeof( T ) ), [this]( T& entry )
+            list( inoutList, static_cast<uint32>( bLengthPrefixed ? sizeof( uint32 ) : sizeof( T ) ), [this]( T& entry )
             { value( entry ); } );
         }
 
@@ -851,6 +851,6 @@ namespace sw
         ( io ).flag( stateFlag );                          \
         if ( ( io ).isReading() )                          \
         {                                                  \
-            field = stateFlag;                             \
+            ( field ) = stateFlag;                         \
         }                                                  \
     } while ( false )

@@ -104,8 +104,7 @@ namespace sw
     void RigPoseBuffer::markDirty( uint32 boneIndex )
     {
         _listDirty[boneIndex] = SW_TRUE;
-        if ( boneIndex < _firstDirty )
-            _firstDirty = boneIndex;
+        _firstDirty           = MathUtil::min( boneIndex, _firstDirty );
     }
 
     void RigPoseBuffer::refreshModel()

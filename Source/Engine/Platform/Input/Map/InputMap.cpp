@@ -66,7 +66,7 @@ namespace sw
             /** @brief 키 하나로 다시 잡을 슬롯 번호입니다. 종류가 키 하나로 못 바꾸거나 `slot` 을 담지 못하면 알리고 nullopt 를 줍니다. */
             [[nodiscard]] static optional<uint32> findRebindTargetSlot( const hashed_string& action, uint32 bindIndex, const ActionBinding& binding, const InputKey& slot )
             {
-                const optional<uint32> foundSlotIndex = BindingKinds::findRebindSlotIndex( binding._kind );
+                optional<uint32> foundSlotIndex = BindingKinds::findRebindSlotIndex( binding._kind );
                 if ( foundSlotIndex.has_value() == false )
                 {
                     SW_LOG_WARNING_ID( "InputMap.RebindBindingBindingOne", "rebind: binding %# of '%#' is a '%#' binding - one key cannot replace it (bind it again, or edit its parts)", bindIndex,
@@ -256,7 +256,7 @@ namespace sw
         binding._deviceIndex      = padIndex;
         binding._stick            = stick;
         binding._stickAxis        = axis;
-        binding._stickDeadzone    = deadzone;
+        binding._stickDeadzone    = std::move( deadzone );
         binding._outerDeadzone    = outerDeadzone;
         binding._responseExponent = responseExponent;
         binding._axisScale        = axisScale;
@@ -484,7 +484,7 @@ namespace sw
         candidate._arrSlot[slotIndex] = slot;
         if ( reportVirtualCursorConflict( "rebind", action, candidate ) )
             return false;
-        binding = candidate;
+        binding = std::move( candidate );
         reseedBindingState( *pEntry, bindIndex );
         ++_bindingRevision;
         return true;
@@ -652,7 +652,7 @@ namespace sw
                 reseedBindingState( *pConflictEntry, conflictingBindIndex );
                 return true;
             }
-            else if ( strategy == ConflictResolution::Override && pConflictEntry != nullptr )
+            if ( strategy == ConflictResolution::Override && pConflictEntry != nullptr )
             {
                 // 상대 바인딩을 통째로 지운다. 슬롯만 비우면 `Unknown` 이 저장되어 다음 읽기가 맵 전체를 거절한다(`removeBinding`).
                 (void)removeBinding( conflictingAction, conflictingBindIndex );
@@ -660,7 +660,7 @@ namespace sw
                 reseedBindingState( *pEntry, bindIndex );
                 return true;
             }
-            else if ( strategy == ConflictResolution::AddSecondary )
+            if ( strategy == ConflictResolution::AddSecondary )
             {
                 commitBinding( action, pEntry->_definition._valueType, candidate );
                 return true;
@@ -2028,8 +2028,7 @@ namespace sw
             accum._bAnyReleased = true;
         if ( state._bTriggered == SW_TRUE )
             accum._bAnyTriggered = true;
-        if ( state._heldSeconds > accum._maxHold )
-            accum._maxHold = state._heldSeconds;
+        accum._maxHold = MathUtil::max( state._heldSeconds, accum._maxHold );
         // 뗀 순간 Completed/Canceled 판정은 바인딩마다 시간(`getEffectiveTriggerTime`)으로 본다. 맵 값과 비교하면 짧은 차지가 Canceled 로 나온다.
         if ( state._heldSeconds >= rules.getHoldTime( binding ) )
             accum._bAnyHoldReached = true;

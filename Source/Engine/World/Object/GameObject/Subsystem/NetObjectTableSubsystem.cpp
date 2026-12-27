@@ -119,7 +119,7 @@ namespace sw
         {
             _listScene.push_back( entry );
         }
-        std::inplace_merge( _listScene.begin(), _listScene.begin() + oldCount, _listScene.end(), byNetID );
+        std::inplace_merge( _listScene.begin(), _listScene.begin() + static_cast<ptrdiff_t>( oldCount ), _listScene.end(), byNetID );
     }
 
     size_t NetObjectTableSubsystem::findSceneIndex( NetObjectID netID ) const
