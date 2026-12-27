@@ -1,48 +1,154 @@
-"""WSL 클론(~/LT-linux)을 본 저장소 HEAD 로 옮기고 프리셋을 구성 · 빌드한다(`linux-verify build`, sanitize · fuzz 의 빌드)."""
+"""WSL 클론(~/LT-linux)을 부른 작업 폴더와 같게 맞추고 프리셋을 구성 · 빌드한다(`linux-verify build`, sanitize · fuzz 의 빌드)."""
 
 from __future__ import annotations
 
+import dataclasses
+import filecmp
+import hashlib
 import json
 import os
 import pathlib
 import re
+import shutil
 import sys
+import time
 from typing import Sequence
 
-from common.git import read_head_commit, run_git_or_raise
-from verify.linux_run import BUILT_COMMIT, CLONE, GIT_SOURCE_ENV, HEAD_ENV, RELEASE, WSL_REPO, LinuxRun, read_log, record_failure, run_in_shell
+from common.content_layout import GOLDEN_ROOT, parse_golden_image
+from common.file_store import file_sha256
+from common.git import list_changed_files, list_tracked_files, read_head_commit, run_git, run_git_or_raise
+from common.run_process import run_process
+from verify.linux_run import BUILT_TREE, CLONE, GIT_SOURCE_ENV, RELEASE, REPO, TREE_ENV, WSL_REPO, LinuxRun, read_log, record_failure, run_in_shell
 
 # all 이 도는 체인은 이 라벨의 ctest 항목이다(Test/Integration/Scenario/CMakeLists.txt 의 `sw_add_scenario_chain_internal( … LINUX … )`). 이름 목록을 손으로 두면
 # 체인을 나누거나 이름을 바꿀 때 새 체인이 조용히 빠진다(게임 체인에서 떼어 낸 체인이 그랬다).
 LINUX_CHAIN_LABEL = 'linux-chain'
 CHAIN_TEST_PREFIX = 'Scenario.'  # 체인 이름은 ctest 이름의 이 뒤다(`app_run.find_chain_command` 와 같은 규칙)
 IMPORT_LABEL = 'import'          # 임포트 대조 항목(Test/Integration/CMakeLists.txt)
+MODIFIED_MARK = '+modified.'     # 커밋하지 않은 변경이 든 판의 표시(`WorkingTree.label`)
 
 
-def sync_clone() -> None:
-    """클론을 refs/linux-verify 로 옮긴다. 옮기지 못하면 옛 빌드를 돌리지 않고 멈춘다."""
-    # WSL 안에서 바로 부르면 이 체크아웃이 곧 원본이다(워크트리는 Windows 에서 불러야 공통 git 폴더를 안다 — _run_in_wsl).
-    source = os.environ.get(GIT_SOURCE_ENV) or WSL_REPO
-    # reset 은 추적 안 된 파일을 남긴다 — 커밋하지 않은 옛 기록 골든(.linux.ppm)이 남아 판정 기준이 됐다(geometry_stage 가 옛 마젠타 판과 견줘 졌다).
-    # 무시 목록 밖의 추적 안 된 파일을 지워 클론을 커밋 그대로 둔다(임포트 결과 · 빌드는 무시 목록이라 남는다). 기록한 골든은 build 전에 goldens 로 옮긴다.
+@dataclasses.dataclass(frozen=True)
+class WorkingTree:
+    """작업 폴더의 지금 판 — HEAD 커밋과, git 이 보는 파일(추적 파일 · 무시되지 않은 새 파일) 가운데 그 커밋과 다른 것. 부른 작업 폴더와 클론을 같은 함수로 읽어 견준다."""
+    commit: str
+    written: Sequence[str]     # 고친 파일 · 새 파일
+    deleted: Sequence[str]
+    executable: Sequence[str]  # 색인이 실행 비트를 준 파일 — Windows 파일 시스템은 그 비트를 모른다
+    digest: str                # 다른 파일의 경로와 바이트
+
+    @classmethod
+    def read(cls, root: pathlib.Path) -> WorkingTree:
+        written = _list_written_files(root)
+        deleted = sorted(set(list_changed_files(root, 'HEAD', diff_filter='D')) - set(written))
+        lines = [*(f'{path} {file_sha256(root / path)}\n' for path in written), *(f'{path} -\n' for path in deleted)]
+        staged = run_git_or_raise(['ls-files', '-s', '-z'], cwd=root).split('\0')
+        return cls(read_head_commit(root), written, deleted, [line.partition('\t')[2] for line in staged if line.startswith('100755 ')],
+                   hashlib.sha256(''.join(lines).encode('utf-8')).hexdigest()[:12])
+
+    @property
+    def changed(self) -> set[str]:
+        return {*self.written, *self.deleted}
+
+    @property
+    def label(self) -> str:
+        """판 하나를 가리키는 글. 커밋 그대로면 그 sha, 커밋하지 않은 변경이 있으면 `<sha>+modified.<해시>` 다."""
+        return f'{self.commit}{MODIFIED_MARK}{self.digest}' if self.changed else self.commit
+
+
+def _list_written_files(root: pathlib.Path, *pathspec: str) -> list[str]:
+    """HEAD 와 다른 파일과 무시되지 않은 새 파일(지운 것은 뺀다). 끝이 `/` 인 것은 안에 든 다른 git 저장소라 옮기지 않는다."""
+    new_files = run_git_or_raise(['ls-files', '-z', '--others', '--exclude-standard', '--', *pathspec], cwd=root).split('\0')
+    return sorted({*list_changed_files(root, 'HEAD', pathspec=pathspec, diff_filter='d'), *(path for path in new_files if path and not path.endswith('/'))})
+
+
+def read_source_tree() -> WorkingTree:
+    """부른 작업 폴더의 판. Windows 에서 띄웠으면 그쪽이 적은 파일(`linux_verify._run_in_wsl`), WSL 안에서 바로 불렀으면 이 체크아웃이다."""
+    path = os.environ.get(TREE_ENV)
+    return WorkingTree(**json.loads(pathlib.Path(path).read_text(encoding='utf-8'))) if path else WorkingTree.read(REPO)
+
+
+def read_built_tree() -> str:
+    """Release 를 끝까지 지은 판(`WorkingTree.label`). 없으면 빈 글."""
+    return read_log(BUILT_TREE).strip()
+
+
+def sync_clone() -> WorkingTree:
+    """
+    클론을 부른 작업 폴더의 판으로 맞추고 그 판을 돌려준다. 맞추지 못하면 옛 소스로 짓지 않고 멈춘다.
+
+    git 은 커밋을 받아 HEAD · 색인만 옮기고, 파일은 커밋한 것이든 아니든 rsync 하나로 옮긴다. 옮길 목록은 두 폴더의 git 이 안다(작업 폴더의 변경 + 클론이 그 커밋과 다른 것) —
+    rsync 가 /mnt/d 의 2 만여 파일을 스스로 훑으면 바뀐 것이 없어도 크기 · 시각 비교에 2 분 51 초, 내용 비교에 3 분 59 초가 걸렸다. 끝에 클론의 판을 다시 읽어 견주므로, 커밋으로 적힌 판은 클론의 바이트가 그 커밋과 같다고 git 이 확인한 것이다.
+    무시 목록에 든 것(빌드 · Tools · 임포트 결과)은 두 목록에 나오지 않아 남는다.
+    """
+    source = read_source_tree()
     clone = pathlib.Path(CLONE)
-    run_git_or_raise(['fetch', '-q', source, 'refs/linux-verify'], cwd=clone)
-    run_git_or_raise(['reset', '-q', '--hard', 'FETCH_HEAD'], cwd=clone)
-    run_git_or_raise(['clean', '-fdq'], cwd=clone)
-    print('클론:', run_git_or_raise(['log', '-1', '--format=%h'], cwd=clone).strip())
+    if read_built_tree() != source.label:
+        pathlib.Path(BUILT_TREE).unlink(missing_ok=True)   # 다른 판으로 옮기면 지어 둔 Release 는 클론의 바이너리가 아니다
+    _back_up_recorded_goldens(clone)
+    # WSL 안에서 바로 부르면 이 체크아웃이 곧 원본이다(워크트리는 Windows 에서 불러야 공통 git 폴더를 안다 — _run_in_wsl).
+    # 클론은 얕은 저장소라 깊이와 협상 기준(HEAD)을 주지 않으면 커밋 하나를 받는 데 212 MB 가 다시 왔다(212 초). https://git-scm.com/docs/git-fetch
+    if run_git(['cat-file', '-e', source.commit], cwd=clone).return_code != 0:   # 이미 받은 커밋이면 묻지 않는다(소스만 고치며 다시 지을 때)
+        run_git_or_raise(['fetch', '-q', '--depth=1', '--negotiation-tip=HEAD', os.environ.get(GIT_SOURCE_ENV) or WSL_REPO, source.commit], cwd=clone)
+    run_git_or_raise(['reset', '-q', '--mixed', source.commit], cwd=clone)
+    synced = WorkingTree.read(clone)
+    for _ in range(2):   # 둘째는 새 .gitignore 가 비로소 드러낸 클론의 파일이 있을 때만 돈다
+        if synced.label == source.label:
+            break
+        _copy_files(source, source.changed | synced.changed)
+        synced = WorkingTree.read(clone)
+    if synced.label != source.label:
+        raise RuntimeError(f'클론이 작업 폴더와 다르다(작업 폴더 {source.label}, 클론 {synced.label}) - 옮기는 동안 파일을 고쳤거나, 작업 폴더의 git 이 커밋과 다른 바이트를 깨끗하다고 본다. '
+                           f'한쪽에만 있는 변경: {sorted(source.changed ^ synced.changed)[:10]}')
+    print('클론:', source.label)
+    if source.changed:
+        print(f'커밋하지 않은 변경 {len(source.changed)} 개를 함께 옮겼다 - 이 결과는 커밋 {source.commit[:10]} 의 통과가 아니고 push 판정에 쓰지 않는다')
+    return source
+
+
+def _back_up_recorded_goldens(clone: pathlib.Path) -> None:
+    """클론에만 있는 기록 골든(커밋과도 작업 폴더와도 다른 .linux.ppm)을 build/ReplacedGoldens 로 떠 둔다. 바로 뒤의 동기화가 덮거나 지운다 — 남겨 두면 옛 기록이 판정 기준이 된다."""
+    recorded = [path for path in _list_written_files(clone, GOLDEN_ROOT) if (golden := parse_golden_image(path)) is not None and golden.platform == 'Linux'
+                and not (pathlib.Path(WSL_REPO, path).is_file() and filecmp.cmp(clone / path, pathlib.Path(WSL_REPO, path), shallow=False))]
+    if not recorded:
+        return
+    folder = clone / 'build' / 'ReplacedGoldens' / time.strftime('%Y%m%d-%H%M%S')
+    for path in recorded:
+        (folder / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(clone / path, folder / path)
+    print(f'goldens 로 옮기지 않은 기록 골든 {len(recorded)} 개를 {folder} 에 떠 두었다')
+
+
+def _copy_files(source: WorkingTree, paths: set[str]) -> None:
+    """@p paths 를 작업 폴더와 같게 한다. 작업 폴더에 있는 것은 rsync 로 옮기고 없는 것은 클론에서 지운다(클론의 색인은 이미 그 커밋이다)."""
+    clone = pathlib.Path(CLONE)
+    present = paths & ((set(list_tracked_files(clone)) - set(source.deleted)) | set(source.written))
+    for path in paths - present:
+        if (clone / path).is_file():
+            (clone / path).unlink()
+            for parent in (clone / path).relative_to(clone).parents[:-1]:
+                if any((clone / parent).iterdir()):
+                    break
+                (clone / parent).rmdir()
+    # 시각은 옮기지 않는다(--times 없음). 옮긴 파일은 지금 시각을 받아야 한다 — 오래전에 받은 워크트리의 시각을 그대로 두면 ninja 가 이미 지은 .o 보다 옛것으로 보고 다시 짓지 않는다.
+    # 내용이 같은 파일은 --checksum 이 건드리지 않아 다시 짓지 않는다. https://download.samba.org/pub/rsync/rsync.1
+    copied = run_process(['rsync', '--checksum', '--perms', '--chmod=F644,D755', '--force', '--from0', '--files-from=-', f'{WSL_REPO}/', f'{CLONE}/'],
+                         input_text=''.join(f'{path}\0' for path in sorted(present)))
+    if not copied.succeeded:
+        raise RuntimeError(f'rsync 실패({copied.return_code}): {copied.stderr.strip()[:400]}')
+    for path in present & set(source.executable):
+        (clone / path).chmod(0o755)
 
 
 def require_current_build() -> None:
     """
-    chain · stages · bisect 앞: Release 바이너리가 지금 커밋으로 지어졌는지 본다. 아니면 돌리지 않고 멈춘다 — 옛 바이너리가 돌면 고친 테스트가 다시 진다
-    (preflight.sh --from 과 같은 틈). 어긋나는 경우: 커밋한 뒤 build 없이 chain, sanitize 가 클론만 새 커밋으로 옮김, 지다 만 build_clone(ninja -k 0 이 일부만 다시 지음).
-    스스로 다시 짓지는 않는다 — build 는 클론을 clean 해 옮기지 않은 기록 골든을 지운다.
+    chain · stages · bisect 앞: Release 바이너리가 부른 작업 폴더의 지금 판으로 지어졌는지 본다. 아니면 돌리지 않고 멈춘다 — 옛 바이너리가 돌면 고친 테스트가 다시 진다
+    (preflight.sh --from 과 같은 틈). 어긋나는 경우: 고치거나 커밋한 뒤 build 없이 chain, sanitize 가 클론만 새 판으로 옮김, 지다 만 build_clone(ninja -k 0 이 일부만 다시 지음) —
+    뒤의 둘은 기록이 지워져 `없음` 이다.
     """
-    built = pathlib.Path(BUILT_COMMIT).read_text(encoding='utf-8').strip() if pathlib.Path(BUILT_COMMIT).exists() else '없음'
-    clone_head = read_head_commit(pathlib.Path(CLONE))
-    head = os.environ.get(HEAD_ENV) or read_head_commit(pathlib.Path(WSL_REPO))
-    if built != clone_head or built != head:
-        sys.exit(f'Release 바이너리가 지금 커밋이 아니다 (지은 커밋 {built[:10]} · 클론 {clone_head[:10]} · HEAD {head[:10]}) - build 를 먼저 돌린다(기록한 골든은 그 전에 goldens 로 옮긴다)')
+    built, source = read_built_tree(), read_source_tree().label
+    if built != source:
+        sys.exit(f'Release 바이너리가 작업 폴더의 지금 판이 아니다 (지은 판 {built or "없음"} · 작업 폴더 {source}) - build 를 먼저 돌린다(기록한 골든은 그 전에 goldens 로 옮긴다)')
 
 
 def _ensure_vcpkg_manifest(installed_dir: str, jobs: int) -> bool:
@@ -88,7 +194,7 @@ def make_build_command(build_dir: str, jobs: int, targets: Sequence[str] = ()) -
 
 
 def build_clone(run: LinuxRun) -> int:
-    sync_clone()
+    tree = sync_clone()
     rerun = run.make_command('build')
     if _ensure_vcpkg_manifest(_read_debug_cache('VCPKG_INSTALLED_DIR'), run.jobs) is False:
         record_failure(run, 'Linux vcpkg', 'Build', 'vcpkg 설치 실패', f'{CLONE}/build/Linux-Debug.vcpkg.log', rerun)
@@ -99,7 +205,7 @@ def build_clone(run: LinuxRun) -> int:
         print(f'구성 실패 - {RELEASE}.configure.log')
         record_failure(run, 'Linux-Release configure', 'Build', '구성이 졌다', f'{RELEASE}.configure.log', rerun)
         return 1
-    pathlib.Path(BUILT_COMMIT).unlink(missing_ok=True)  # 지다 만 빌드는 어느 커밋의 바이너리도 아니다
+    pathlib.Path(BUILT_TREE).unlink(missing_ok=True)  # 지다 만 빌드는 어느 판의 바이너리도 아니다
     built = run_in_shell(f'{make_build_command(RELEASE, run.jobs)} > {RELEASE}.build.log 2>&1').returncode
     log = pathlib.Path(f'{RELEASE}.build.log').read_text(encoding='utf-8', errors='replace').splitlines()
     for line in [l for l in log if 'error:' in l or 'FAILED:' in l][:40]:
@@ -108,8 +214,8 @@ def build_clone(run: LinuxRun) -> int:
     if built != 0:
         record_failure(run, 'Linux-Release build', 'Build', next((l for l in log if 'error:' in l or 'FAILED:' in l), f'ninja exit={built}'), f'{RELEASE}.build.log', rerun)
         return built
-    pathlib.Path(BUILT_COMMIT).write_text(read_head_commit(pathlib.Path(CLONE)) + '\n', encoding='utf-8')
-    # 임포트 산출물과 장부(`import.stamp`)는 Content 에 커밋돼 클론(Git LFS)에 있다 - 장부가 바이트 해시라 다시 임포트하지 않고 대조만 한다(Linux 임포트는 느리다).
+    pathlib.Path(BUILT_TREE).write_text(tree.label + '\n', encoding='utf-8')
+    # 임포트 산출물과 장부(`import.stamp`)는 Content 에 커밋돼 클론에 있다 - 장부가 바이트 해시라 다시 임포트하지 않고 대조만 한다(Linux 임포트는 느리다).
     return run_in_shell(f"cd {RELEASE} && ctest -L '^{IMPORT_LABEL}$' 2>&1 | tail -n 1").returncode
 
 

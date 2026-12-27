@@ -3,7 +3,7 @@
 Windows 에서 부르면 자기를 WSL 에서 다시 띄운다. 창 관리자 없는 Xvfb 안에서 돌아 사용자 화면을 건드리지 않고,
 Windows 의 하드웨어 GPU 테스트와 함께 돌려도 된다. 체인은 저마다 자기 Xvfb 에서 동시에 돈다. 이 명령은 클론당 하나만 돌린다.
 이 파일은 명령 · `all` · `server` · 단계 묶음 도구이고, 나머지는 하는 일별 파일이다: 바닥 `linux_run.py`(클론 자리 · 셸 · 실패 적기) · `linux_setup.py` · `linux_display.py`(Xvfb · 드라이버) ·
-`linux_clone.py`(클론 옮기기 · 구성 · 빌드) · `linux_chains.py` · `linux_sanitize.py`(새니타이저 · 퍼저) · `linux_processes.py`(stop).
+`linux_clone.py`(클론 맞추기 · 구성 · 빌드) · `linux_chains.py` · `linux_sanitize.py`(새니타이저 · 퍼저) · `linux_processes.py`(stop).
 진 것(빌드 · 단위 케이스 · 체인 단계 · 새니타이저 · 퍼저)은 생기는 대로 메인 작업 폴더의 실패 요약(build/Verify/failures.*, `verify_record`)에 다시 돌릴 명령과 함께 한 줄씩 적는다.
 
 명령:
@@ -11,7 +11,7 @@ Windows 의 하드웨어 GPU 테스트와 함께 돌려도 된다. 체인은 저
   setup-dzn              GPU Vulkan(dzn, Mesa 의 Vulkan-on-D3D12)을 sudo 없이 ~/lt-deps/dzn 에 짓는다(한 번). 시나리오의 기본 드라이버다
   --gpu software         (어느 명령 앞에든) 시나리오를 WSL GPU(dzn Vulkan · d3d12 GL, 기본) 대신 소프트웨어(lavapipe · llvmpipe)로 돌린다
   --jobs N               (어느 명령 앞에든) 빌드가 쓸 코어 수(기본은 WSL 의 코어 수). 같은 기계에서 다른 빌드가 돌 때 줄인다
-  build                  본 저장소 HEAD 를 클론으로 옮겨 Linux-Release 를 짓고 임포트 결과를 복사한다
+  build                  클론을 부른 작업 폴더와 같게 맞춰(커밋하지 않은 변경 포함) Linux-Release 를 짓고 임포트 결과를 대조한다
   chain [--record] 이름… Scenario.<이름> 체인을 돌리고 진 단계와 까닭을 낸다(--record 는 .linux 골든 기록)
   stages [--record] 묶음… 쉼표로 이은 단계 묶음을 부분 체인으로 돌린다(예: focus_loss,graph_add_node — 게임 단계는 에셋 경로로)
   bisect 단계 [체인]     체인에서만 지는 단계의 앞 단계를 이분 탐색한다(체인 기본값 editor, 먼저 chain 을 돌려 로그가 있어야 한다)
@@ -20,6 +20,7 @@ Windows 의 하드웨어 GPU 테스트와 함께 돌려도 된다. 체인은 저
   goldens                클론의 .linux 골든을 본 저장소로 복사하고 한 색인 사진을 알린다
   stop                   돌고 있는 실행을 끝낸다(체인 · 게임 · Xvfb). 게임 프로세스는 이름이 GameThread 로 바뀌어 있다
   all [--record] [--only=이름,…]  build → (Release 단위 ‖ 서버 빌드 · 기동 · 단위) → 모든 체인(병렬, Release · Vulkan). 끝 줄 LINUX_OK=<sha> 가 나와야 그 커밋을 push 한다(어디서 지든 LINUX_FAILED).
+                         커밋하지 않은 변경이 있으면 통과해도 LINUX_UNCOMMITTED_OK=<sha>+modified.<해시> 다(그 커밋의 통과가 아니다).
                          빌드 뒤 지면 LINUX_FAILED_TESTS= 줄에 통과하지 못한 이름(unit · server · 체인)을 찍는다. --only 는 빌드 뒤 그 이름만 돈다
   server                 전용 서버 장비(Linux x64 · ARM64, GPU 없음)의 이 체크아웃에서 setup --install → Linux-Release-Server 구성 · 빌드 → 단위 → 기동 → 리플레이(`replay-session run`).
                          WSL 클론을 쓰지 않는다(python3 Scripts linux-verify server). 끝 줄 SERVER_OK=<sha>
@@ -30,10 +31,13 @@ Windows 의 하드웨어 GPU 테스트와 함께 돌려도 된다. 체인은 저
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import json
 import os
 import pathlib
 import shutil
 import sys
+import tempfile
 from typing import Sequence
 
 from common.project_constants import DIR_AUTOMATION, LINUX_RELEASE_SERVER_PRESET  # noqa: E402
@@ -47,10 +51,10 @@ from common.key_tables import read_script_time_limit  # noqa: E402
 from common import app_run  # noqa: E402
 from verify import history_store, scenario_reports  # noqa: E402
 from verify.linux_chains import print_chain_failures, print_failure_report, run_chain_action, run_chains  # noqa: E402
-from verify.linux_clone import build_clone, make_build_command, make_configure_command, read_linux_chains, require_current_build  # noqa: E402
+from verify.linux_clone import MODIFIED_MARK, WorkingTree, build_clone, make_build_command, make_configure_command, read_built_tree, read_linux_chains, require_current_build  # noqa: E402
 from verify.linux_display import Xvfb, make_scenario_env, make_window_arguments  # noqa: E402
 from verify.linux_processes import stop_runs  # noqa: E402
-from verify.linux_run import (CLONE, DEFAULT_GPU, DISTRO, GIT_SOURCE_ENV, HEAD_ENV, PATH_LINUX, RELEASE, REPO, VERIFY_LOGS, WSL_REPO, LinuxRun, finish_with_result_line, read_log,  # noqa: E402
+from verify.linux_run import (CLONE, DEFAULT_GPU, DISTRO, GIT_SOURCE_ENV, PATH_LINUX, RELEASE, REPO, TREE_ENV, VERIFY_LOGS, WSL_REPO, LinuxRun, finish_with_result_line, read_log,  # noqa: E402
                                        record_failure, record_unit_failures, run_in_shell)
 from verify.linux_sanitize import fuzz, sanitize  # noqa: E402
 from verify.linux_setup import install_dependencies, setup_dzn  # noqa: E402
@@ -59,18 +63,18 @@ UNIT_PART, SERVER_PART = 'unit', 'server'  # all 의 CPU 일 두 갈래 이름(L
 
 
 def _run_in_wsl(gpu: str, jobs: int | None, action: str, arguments: list[str]) -> int:
-    """Windows 쪽: HEAD 를 refs/linux-verify 에 적고 같은 명령을 WSL 에서 띄운다."""
-    head = read_head_commit(REPO)
-    if action in ('build', 'all', 'sanitize', 'fuzz'):  # sanitize 도 클론을 되돌린다 — 옮기지 않으면 따로 돌린 sanitize 가 옛 커밋을 짓는다
-        run_git_or_raise(['update-ref', 'refs/linux-verify', head], cwd=REPO)
+    """Windows 쪽: 이 작업 폴더의 판을 파일로 적고 같은 명령을 WSL 에서 띄운다."""
     env = dict(os.environ, MSYS_NO_PATHCONV='1', MSYS2_ARG_CONV_EXCL='*')
-    env[HEAD_ENV] = head
     wsl_repo = to_wsl_path(REPO, DISTRO, env)
-    # 클론은 refs/linux-verify 를 공통 git 폴더에서 받는다 — 워크트리의 .git 은 Windows 경로를 적은 파일이라 WSL 의 git 이 열지 못한다.
+    # 클론은 커밋을 공통 git 폴더에서 받는다 — 워크트리의 .git 은 Windows 경로를 적은 파일이라 WSL 의 git 이 열지 못한다.
     common_dir = pathlib.Path(run_git_or_raise(['rev-parse', '--path-format=absolute', '--git-common-dir'], cwd=REPO).strip())
     env[GIT_SOURCE_ENV] = to_wsl_path(common_dir, DISTRO, env)
-    env['WSLENV'] = ':'.join(filter(None, (os.environ.get('WSLENV'), GIT_SOURCE_ENV, HEAD_ENV)))
-    result = run_process(['wsl.exe', '-d', DISTRO, '--', 'python3', f'{wsl_repo}/Scripts', 'linux-verify', '--gpu', gpu, *(['--jobs', str(jobs)] if jobs else []), action, *arguments], capture=False, environment=env)
+    # `/p` 는 Windows 경로를 WSL 경로로 바꿔 넘긴다. https://learn.microsoft.com/windows/wsl/filesystems#share-environment-variables-between-windows-and-wsl-with-wslenv
+    env['WSLENV'] = ':'.join(filter(None, (os.environ.get('WSLENV'), GIT_SOURCE_ENV, f'{TREE_ENV}/p')))
+    with tempfile.TemporaryDirectory() as folder:
+        env[TREE_ENV] = str(pathlib.Path(folder, 'tree.json'))
+        pathlib.Path(env[TREE_ENV]).write_text(json.dumps(dataclasses.asdict(WorkingTree.read(REPO))), encoding='utf-8')
+        result = run_process(['wsl.exe', '-d', DISTRO, '--', 'python3', f'{wsl_repo}/Scripts', 'linux-verify', '--gpu', gpu, *(['--jobs', str(jobs)] if jobs else []), action, *arguments], capture=False, environment=env)
     if not result.launched:
         print(result.stderr)
     return result.return_code
@@ -247,7 +251,7 @@ def _verify_all(run: LinuxRun, arguments: list[str]) -> tuple[int, str]:
     if code != 0:
         return code, 'LINUX_FAILED'
     arguments, selected = split_only_option(arguments, read_linux_chains())   # 체인 목록은 방금 지은 빌드의 ctest 라벨이다
-    head = read_head_commit(pathlib.Path(CLONE))
+    built = read_built_tree()
     server_dir = f'{CLONE}/build/Linux-Server'
     # 시간을 판정하지 않는 CPU 일 두 갈래를 겹친다(Release 단위 ‖ 서버 구성 → 빌드 → 기동 → 단위) — 묶음 검증(preflight.sh 의 cpu 단계)과 같은 원칙이다.
     # 체인(시간 · 그림 판정)은 이것들이 끝난 뒤 혼자 돈다.
@@ -280,7 +284,7 @@ def _verify_all(run: LinuxRun, arguments: list[str]) -> tuple[int, str]:
     if failed_chains:
         print(_format_failed_line([], failed_chains, selected), flush=True)
         return 1, 'LINUX_FAILED'
-    return 0, f'LINUX_OK={head}'
+    return 0, f'LINUX_UNCOMMITTED_OK={built}' if MODIFIED_MARK in built else f'LINUX_OK={built}'
 
 
 def _verify_server(run: LinuxRun, arguments: list[str]) -> tuple[int, str]:
@@ -351,6 +355,6 @@ class LinuxVerifyCommand(Command):
         if is_windows_host():
             return _run_in_wsl(args.gpu, args.jobs, args.action, args.arguments)
         os.makedirs(VERIFY_LOGS, exist_ok=True)
-        os.environ['PATH'] = PATH_LINUX  # git(common.git)도 run_in_shell() 과 같은 도구를 본다 — 물려받은 PATH 에는 git-lfs 가 없어 클론 reset 이 졌다
+        os.environ['PATH'] = PATH_LINUX  # git(common.git)도 run_in_shell() 과 같은 도구를 본다 — 물려받은 PATH 에는 git-lfs 가 없어 클론의 git 이 졌다
         return ACTIONS[args.action](LinuxRun.for_action(args.gpu, args.action, args.arguments, args.jobs), args.arguments)
 

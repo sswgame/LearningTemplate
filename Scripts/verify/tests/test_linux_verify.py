@@ -9,6 +9,8 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,6 +23,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from verify import linux_chains, linux_clone, linux_display, linux_processes, linux_run, linux_sanitize, linux_setup, linux_verify  # noqa: E402
 from common.key_tables import AppExitLabel, ReportKind, make_scenario_report, make_test_report, read_time_limit_sections  # noqa: E402
 from common.app_run import is_passed_result, read_last_result_line  # noqa: E402
+from common.content_layout import GOLDEN_ROOT  # noqa: E402
+from common.git import list_tree_changes, run_git_or_raise  # noqa: E402
 from common.run_process import ProcessResult, run_process  # noqa: E402
 from verify.linux_run import LinuxRun  # noqa: E402
 from verify.linux_sanitize import evaluate_fuzz_log  # noqa: E402
@@ -51,6 +55,133 @@ def _write_parent_report(folder: Path, stage_results: dict[str, str | None]) -> 
     return folder / "parent.json"
 
 
+def _copy_listed_files(command: list[str], *, input_text: str) -> ProcessResult:
+    """rsync 가 없는 곳(Windows)의 대역 — 목록의 파일을 그대로 옮긴다. Linux 에서는 실제 rsync 가 돈다."""
+    source, target = Path(command[-2]), Path(command[-1])
+    for path in filter(None, input_text.split("\0")):
+        (target / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / path, target / path)
+    return ProcessResult(return_code=0)
+
+
+class SyncCloneTest(unittest.TestCase):
+    """클론 맞추기 — 임시 저장소 둘로 실제 git 을 돌린다."""
+
+    def setUp(self) -> None:
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        self.source, self.clone = Path(folder, "source"), Path(folder, "clone")
+        self.source.mkdir()
+        self.git("init", "-q")
+        self.write(".gitignore", "build/\n")
+        self.write(".gitattributes", "* text=auto eol=lf\n")   # 이 저장소와 같다 — 기계의 core.autocrlf 에 기대지 않는다
+        for path in ("a.txt", "folder/b.txt", "c.txt"):
+            self.write(path, "1\n")
+        self.commit()
+        run_git_or_raise(["clone", "-q", str(self.source), str(self.clone)], cwd=Path(folder))
+        self.write("build/Linux-Release/keep.o", "o", self.clone)
+        self.built = self.clone / "build/Linux-Release/built-tree.txt"
+        for name, value in (("CLONE", self.clone.as_posix()), ("WSL_REPO", self.source.as_posix()), ("REPO", self.source), ("BUILT_TREE", str(self.built))):
+            self.enterContext(mock.patch.object(linux_clone, name, value))
+        self.enterContext(mock.patch.dict(os.environ))
+        for name in (linux_run.TREE_ENV, linux_run.GIT_SOURCE_ENV):
+            os.environ.pop(name, None)
+        if shutil.which("rsync") is None:
+            self.enterContext(mock.patch.object(linux_clone, "run_process", _copy_listed_files))
+
+    def git(self, *arguments: str) -> str:
+        return run_git_or_raise(["-c", "user.name=t", "-c", "user.email=t@t", *arguments], cwd=self.source).strip()
+
+    def write(self, path: str, text: str, root: Path | None = None) -> None:
+        target = (root or self.source) / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8", newline="\n")
+
+    def commit(self) -> str:
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "c")
+        return self.git("rev-parse", "HEAD")
+
+    def sync(self) -> tuple[linux_clone.WorkingTree, str]:
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            return linux_clone.sync_clone(), output.getvalue()
+
+    def test_clean_tree_is_the_commit(self) -> None:
+        self.write("a.txt", "2\n")
+        (self.source / "folder/b.txt").unlink()
+        self.write("new/d.txt", "1\n")
+        head = self.commit()
+        self.write("stray.txt", "클론에서 만든 파일", self.clone)
+        self.write("c.txt", "클론에서 고친 파일", self.clone)
+        tree, output = self.sync()
+        self.assertEqual(tree.label, head)
+        self.assertNotIn("커밋하지 않은", output)
+        self.assertEqual(run_git_or_raise(["rev-parse", "HEAD"], cwd=self.clone).strip(), head)
+        self.assertEqual(list_tree_changes(self.clone), [], "클론은 그 커밋 그대로다")
+        self.assertFalse((self.clone / "folder").exists(), "지운 파일의 빈 폴더도 남기지 않는다")
+        self.assertTrue((self.clone / "build/Linux-Release/keep.o").is_file(), "무시 대상은 남는다")
+
+    def test_modified_tree_is_copied_but_is_not_the_commit(self) -> None:
+        old = 1_000_000_000
+        self.write("a.txt", "고침\n")
+        os.utime(self.source / "a.txt", (old, old))
+        (self.source / "c.txt").unlink()
+        self.write("new/한글 이름.txt", "새 파일\n")
+        self.write("build/ignored.txt", "x")
+        tree, output = self.sync()
+        self.assertTrue(tree.label.startswith(self.git("rev-parse", "HEAD") + linux_clone.MODIFIED_MARK))
+        self.assertIn("커밋하지 않은 변경 3 개", output)
+        self.assertEqual((self.clone / "a.txt").read_text(encoding="utf-8"), "고침\n")
+        self.assertGreater((self.clone / "a.txt").stat().st_mtime, old, "옛 시각을 물려받으면 ninja 가 다시 짓지 않는다")
+        self.assertTrue((self.clone / "new/한글 이름.txt").is_file())
+        self.assertFalse((self.clone / "c.txt").exists())
+        self.assertFalse((self.clone / "build/ignored.txt").exists())
+        # 고침을 되돌리면 클론도 커밋으로 돌아온다
+        self.git("checkout", "-q", "--", ".")
+        shutil.rmtree(self.source / "new")
+        self.assertEqual(self.sync()[0].label, self.git("rev-parse", "HEAD"))
+        self.assertEqual(list_tree_changes(self.clone), [])
+
+    def test_file_revealed_by_new_ignore_rules_is_removed(self) -> None:
+        self.write(".gitignore", "build/\n*.log\n")
+        self.commit()
+        self.sync()
+        self.write("old.log", "x", self.clone)
+        self.write(".gitignore", "build/\n")
+        head = self.commit()
+        self.assertEqual(self.sync()[0].label, head)
+        self.assertFalse((self.clone / "old.log").exists())
+
+    def test_edit_during_the_copy_stops(self) -> None:
+        self.write("a.txt", "2\n")
+        snapshot = linux_clone.WorkingTree.read(self.source)
+        self.write("a.txt", "3\n")
+        with mock.patch.object(linux_clone, "read_source_tree", return_value=snapshot), self.assertRaises(RuntimeError):
+            self.sync()
+
+    def test_recorded_golden_is_kept_aside(self) -> None:
+        kept, moved, windows = (f"{GOLDEN_ROOT}/x/s.{name}.ppm" for name in ("kept.vk.linux", "moved.vk.linux", "other.vk"))
+        for path in (kept, moved, windows):
+            self.write(path, "기록", self.clone)
+        self.write(moved, "기록")   # goldens 가 이미 옮긴 것
+        _, output = self.sync()
+        self.assertEqual([path.name for path in (self.clone / "build/ReplacedGoldens").rglob("*.ppm")], [Path(kept).name])
+        self.assertIn("기록 골든 1 개", output)
+        self.assertFalse((self.clone / kept).exists(), "옛 기록은 판정 기준으로 남지 않는다")
+        self.assertTrue((self.clone / moved).is_file())
+
+    def test_binary_must_match_the_working_tree(self) -> None:
+        """지은 판이 작업 폴더의 지금 판과 다르면(커밋 · 고침 · 다른 판으로 옮긴 클론) chain 은 돌지 않는다."""
+        self.built.write_text(self.sync()[0].label + "\n", encoding="utf-8")
+        linux_clone.require_current_build()
+        self.write("a.txt", "2\n")
+        with self.assertRaises(SystemExit):
+            linux_clone.require_current_build()
+        self.sync()   # sanitize 는 클론만 옮긴다
+        self.git("checkout", "-q", "--", "a.txt")
+        with self.assertRaises(SystemExit):
+            linux_clone.require_current_build()
+
+
 class LinuxVerifyTest(unittest.TestCase):
     def test_log_checks(self) -> None:
         assert evaluate_fuzz_log('INFO: Loaded 3 modules\n==1==ERROR: AddressSanitizer: heap-buffer-overflow') == 'ERROR: AddressSanitizer'
@@ -73,7 +204,7 @@ class LinuxVerifyTest(unittest.TestCase):
     def run_action(self, action: str, arguments: list[str], **fakes: object) -> tuple[int | str, str]:
         """(종료 코드 — 예외면 그 이름, 마지막 줄). 자식 · 클론은 가짜다."""
         defaults = {"build_clone": 0, "run_job": 0, "run_chain_action": 0, "run_chains": [[]], "configure_and_build": 0, "run_in_shell": subprocess.CompletedProcess("", 0), "sync_clone": None, "make_configure_command": "",
-                    "read_head_commit": "abc", "record_failures": None, "read_linux_chains": CHAINS}
+                    "read_head_commit": "abc", "read_built_tree": "abc", "record_failures": None, "read_linux_chains": CHAINS}
         output = io.StringIO()
         with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output):
             for name, value in {**defaults, **fakes}.items():
@@ -89,6 +220,7 @@ class LinuxVerifyTest(unittest.TestCase):
         failed = subprocess.CompletedProcess("", 5)
         for action, arguments, fakes, want in (
             ("all", [], {}, (0, "LINUX_OK=abc")),
+            ("all", [], {"read_built_tree": "abc+modified.1"}, (0, "LINUX_UNCOMMITTED_OK=abc+modified.1")),
             ("all", [], {"build_clone": 7}, (7, "LINUX_FAILED")),
             ("all", [], {"run_job": [0, 4]}, (1, "LINUX_FAILED")),
             ("all", [], {"run_chains": [["editor"]]}, (1, "LINUX_FAILED")),
@@ -145,7 +277,7 @@ class LinuxVerifyTest(unittest.TestCase):
 
     def lines(self, action: str, arguments: list[str], **fakes: object) -> list[str]:
         """run_action 과 같되 모든 출력 줄."""
-        defaults = {"build_clone": 0, "run_job": 0, "run_chains": [[]], "sync_clone": None, "make_configure_command": "", "read_head_commit": "abc", "record_failures": None,
+        defaults = {"build_clone": 0, "run_job": 0, "run_chains": [[]], "sync_clone": None, "make_configure_command": "", "read_head_commit": "abc", "read_built_tree": "abc", "record_failures": None,
                     "read_linux_chains": CHAINS}
         output = io.StringIO()
         with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output):
@@ -251,7 +383,7 @@ class LinuxVerifyTest(unittest.TestCase):
         run = LinuxRun.for_action("dzn", "all", ["--only=server"], 6)
         shell, job = mock.Mock(return_value=subprocess.CompletedProcess("", 0)), mock.Mock(return_value=0)
         fakes = {"make_configure_command": mock.Mock(return_value="configure"), "build_clone": mock.Mock(return_value=0), "read_linux_chains": mock.Mock(return_value=CHAINS),
-                 "read_head_commit": mock.Mock(return_value="abc"), "run_in_shell": shell, "run_job": job}
+                 "read_built_tree": mock.Mock(return_value="abc"), "run_in_shell": shell, "run_job": job}
         with contextlib.ExitStack() as stack:
             for name, fake in fakes.items():
                 _patch_each_module(stack, name, new=fake)
