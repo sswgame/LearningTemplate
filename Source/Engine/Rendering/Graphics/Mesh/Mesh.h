@@ -524,6 +524,8 @@ namespace sw
          *          바꿔 끼운다. 렌더 스레드는 Mesh 의 정점을 읽지 않고 스냅샷이 붙든 벌을 정점 풀의 같은 구간(풀 밖이면 자기 정점 버퍼)에 덮어 올린다.
          *          UV 밀도 · 평균 변 길이는 첫 기하의 값이다. 동적 메시는 업로드 큐(`GPUUploadQueue`)에 넣지 않는다.
          *          동적 메시는 `setGeometry` · `setSkin` · `setLODs` 를 거절한다(렌더 스레드가 첫 기하를 읽는다).
+         *          탄젠트는 갱신마다 `computeTangents` 와 비트까지 같은 값이다. 어느 정점끼리 묶이는지(위상)가 앞 갱신과 같으면 그때 세운 정점 순서를 다시 써 정렬하지 않는다
+         *          (언리얼 · 유니티의 동적 메시가 인덱스 버퍼를 한 번 받고 정점만 갈아 끼우는 자리 — 여기는 삼각형 목록이라 묶음이 그 위상이다).
          * @return 정점이 삼각형 목록이 아니거나, 이미 동적인 메시와 수가 다르거나, 처음 바꾸는 메시가 `Keep` 이 아니거나 스킨이 있으면 false 이고 메시는 그대로다.
          */
         [[nodiscard]] bool setDynamicVertices( vector<MeshVertex>&& listVertex );
@@ -695,6 +697,8 @@ namespace sw
         void clearLODs();
         /** @brief 동적 메시면 @p pWhat 을 걸 수 없다고 남기고 true 입니다. */
         [[nodiscard]] bool rejectDynamicChange( const utf8* pWhat ) const;
+        /** @brief 동적 메시의 갱신 정점에 탄젠트를 구합니다(`setDynamicVertices` 의 둘째 호출부터). 값은 `computeTangents` 와 비트까지 같고, 묶음이 앞 갱신과 같으면 정렬하지 않습니다. */
+        void computeDynamicTangents( vector<MeshVertex>& inoutListVertex );
         /** @brief 스킨 · 모프처럼 CPU 정점이 있어야 하는 값을 걸 때 `Keep` 으로 바꿉니다. 이미 놓았으면 오류를 남기고 false 입니다(그 값은 걸지 않는다). */
         [[nodiscard]] bool tryRetainCPUVerticesFor( const utf8* pWhy );
         /** @brief (업로드 직전) CPU 정점이 있게 합니다 — 놓았으면(장치 교체) 원본 파일을 다시 읽습니다. 읽지 못하면 오류를 남기고 false 입니다. */
@@ -751,6 +755,8 @@ namespace sw
         uint8 _bDynamic{ SW_FALSE };
         /// @brief 동적 메시의 지금 벌입니다. 게임 스레드만 읽고 바꿉니다.
         shared_ptr<const MeshDynamicVertices> _pDynamicVertices;
+        /// @brief 동적 메시의 갱신이 마지막으로 정렬해 세운 정점 순서입니다(`computeDynamicTangents`). 묶음이 그대로인 갱신이 다시 씁니다. 게임 스레드만 읽고 바꿉니다.
+        vector<uint32> _listDynamicWeldOrder;
         /// @brief setVertexFormat 을 참고하세요.
         MeshVertexFormat _vertexFormat{ MeshVertexFormat::Packed };
         /// @brief setGPUDeformProgram 을 참고하세요. 잠금(`_deformProgramMutex`) 안에서만 읽고 씁니다.

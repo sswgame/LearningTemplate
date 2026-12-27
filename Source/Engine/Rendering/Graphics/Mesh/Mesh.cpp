@@ -26,6 +26,7 @@
 #include "Engine/Data/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Data/Asset/Image/DDSFormat.h"
 #include "Engine/Data/Asset/Image/ImageFileWriter.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
@@ -129,6 +130,56 @@ namespace sw
                 }
                 VectorUtil::sort( listItem, isWeldItemLess );
                 return listItem;
+            }
+
+            /** @brief 키 앞쪽 @p wordCount 낱말(32 비트)의 해시입니다. 같은 키가 같은 값을 내면 되는 프로세스 안 해시다(`tryReuseWeldOrder`). */
+            static uint64 computeKeyHash( const WeldItem& item, const size_t wordCount )
+            {
+                uint64 hash = 0;
+                for ( size_t word = 0; word < wordCount; ++word )
+                {
+                    uint32 bits = 0;
+                    Memory::copy( &bits, item._arrKey + word * sizeof( uint32 ), sizeof( uint32 ) );
+                    hash = Hash::compute<HashAlgorithm::Local>( hash, bits );
+                }
+                return hash;
+            }
+
+            /**
+             * @brief 앞선 정렬의 정점 순서 @p listVertexOrder 를 새 정점 값에 그대로 써도 되면 그 순서의 목록을 @p outListItem 에 채우고 true 입니다(동적 메시의 갱신 — 정렬을 뺀다).
+             * @details `computeTangentsOrdered` 가 순서에서 읽는 것은 셋이다: 같은 키가 이웃한다, 묶음 안은 번호 순이다(합의 차례), 같은 위치가 이웃한다. 셋이 맞으면 결과가
+             *          새로 정렬한 것과 비트까지 같다(묶음 사이의 차례는 결과에 들지 않는다). 떨어진 두 무리가 같은 키 · 위치인지는 무리마다의 해시가 겹치는지로 본다 —
+             *          같은 키는 늘 같은 해시라 놓치지 않고, 다른 키의 해시가 겹치면 정렬로 돌아갈 뿐이다. @p listVertex 는 0 부호를 맞춘 뒤다(`normalizeSignedZeros`).
+             */
+            static bool tryReuseWeldOrder( const vector<MeshVertex>& listVertex, const vector<uint32>& listVertexOrder, vector<WeldItem>& outListItem )
+            {
+                if ( listVertexOrder.size() != listVertex.size() )
+                    return false; // 아직 정렬한 적이 없다
+                outListItem.resize( listVertex.size() );
+                // 묶음마다 키 해시, 위치 무리마다 위치 해시를 한 목록에 모아 겹침을 함께 본다(둘은 넣은 낱말 수가 달라 서로는 해시 충돌로만 겹친다).
+                vector<uint64> listRunHash;
+                listRunHash.reserve( listVertex.size() * 2 ); // 한 번에 잡는다 — 늘어날 때마다의 할당이 갱신마다 든다
+                for ( size_t orderIndex = 0; orderIndex < outListItem.size(); ++orderIndex )
+                {
+                    WeldItem& item    = outListItem[orderIndex];
+                    item._vertexIndex = listVertexOrder[orderIndex];
+                    Memory::copy( item._arrKey, &listVertex[item._vertexIndex], kWeldKeyBytes );
+                    // 키가 같으면 위치도 같다 — 대부분인 묶음 안 정점은 비교 한 번으로 끝난다.
+                    const bool bSameWeld = orderIndex > 0 && isSameWeldKey( outListItem[orderIndex - 1], item );
+                    if ( bSameWeld )
+                    {
+                        if ( item._vertexIndex < outListItem[orderIndex - 1]._vertexIndex )
+                            return false; // 따로이던 두 묶음이 하나가 됐다 — 묶음 안이 번호 순이 아니다
+                        continue;
+                    }
+                    listRunHash.push_back( computeKeyHash( item, kWeldKeyBytes / sizeof( uint32 ) ) );
+                    const bool bSamePosition = orderIndex > 0 && isSamePosition( outListItem[orderIndex - 1], item );
+                    if ( bSamePosition == false )
+                        listRunHash.push_back( computeKeyHash( item, kPositionKeyBytes / sizeof( uint32 ) ) );
+                }
+                const size_t runCount = listRunHash.size();
+                VectorUtil::sortUnique( listRunHash );
+                return listRunHash.size() == runCount;
             }
 
             /** @brief 삼각형의 변 하나입니다 — 위치 번호 쌍(작은 쪽이 앞)과 그 끝의 묶음 번호입니다. */
@@ -832,7 +883,7 @@ namespace sw
         }
         else
         {
-            computeTangents( listVertex );
+            computeDynamicTangents( listVertex );
             pVertices->_listVertex = std::move( listVertex );
             const AABB bounds      = computeLocalBounds( pVertices->_listVertex );
             _localBoundsMin        = bounds._min;
@@ -1131,11 +1182,21 @@ namespace sw
                     arrGroupTangent[side] += listTangent[vertexIndex];
                     arrGroupBitangent[side] += listBitangent[vertexIndex];
                 }
+                // 묶음 안의 정점은 노멀이 같아 손잡이마다 적을 값이 하나다 — 한 번 구해 나머지에 옮긴다(삼각형 목록은 한 묶음에 정점이 여섯쯤 든다).
+                const MeshVertex* arrStored[2] = { nullptr, nullptr };
                 for ( uint32 orderIndex = groupStart; orderIndex < groupEnd; ++orderIndex )
                 {
-                    const uint32 vertexIndex = listOrder[orderIndex]._vertexIndex;
-                    const uint32 side        = listSide[orderIndex];
-                    MeshInternal::storeTangent( inoutListVertex[vertexIndex], arrGroupTangent[side], arrGroupBitangent[side] );
+                    MeshVertex&  vertex = inoutListVertex[listOrder[orderIndex]._vertexIndex];
+                    const uint32 side   = listSide[orderIndex];
+                    if ( arrStored[side] == nullptr )
+                    {
+                        MeshInternal::storeTangent( vertex, arrGroupTangent[side], arrGroupBitangent[side] );
+                        arrStored[side] = &vertex;
+                    }
+                    else
+                    {
+                        Memory::copy( vertex._arrTangent, arrStored[side]->_arrTangent, sizeof( vertex._arrTangent ) );
+                    }
                 }
                 groupStart = groupEnd;
             }
@@ -1294,6 +1355,25 @@ namespace sw
         const vector<MeshInternal::WeldItem> listOrder = MeshInternal::makeWeldOrder( inoutListVertex ); // 정렬 한 번을 둘이 나눠 쓴다
         computeTangentsOrdered( inoutListVertex, listIndex, listOrder );
         refineSeamEdgesOrdered( inoutListVertex, listIndex, listOrder );
+    }
+
+    void Mesh::computeDynamicTangents( vector<MeshVertex>& inoutListVertex )
+    {
+        SW_PROFILE_SCOPE( "GT.Mesh.dynamicTangents" );
+        MeshInternal::normalizeSignedZeros( inoutListVertex );
+        vector<MeshInternal::WeldItem> listOrder;
+        if ( MeshInternal::tryReuseWeldOrder( inoutListVertex, _listDynamicWeldOrder, listOrder ) == false )
+        {
+            SW_PROFILE_COUNT( "GT.Mesh.dynamicWeldSorts", 1 ); // 묶음이 바뀐 갱신의 수 — 위상이 그대로인 메시(천)는 처음 한 번뿐이어야 한다
+            listOrder = MeshInternal::makeWeldOrder( inoutListVertex );
+            _listDynamicWeldOrder.resize( listOrder.size() );
+            for ( size_t orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
+            {
+                _listDynamicWeldOrder[orderIndex] = listOrder[orderIndex]._vertexIndex;
+            }
+        }
+        // 인덱스는 첫 호출이 만든 0..n-1 그대로다(`setVertices`) — 갱신마다 다시 만들지 않는다.
+        computeTangentsOrdered( inoutListVertex, _listIndex, listOrder );
     }
 
     bool MeshSkinBinding::hasSameBone( const MeshSkinBinding& other, size_t boneIndex ) const
