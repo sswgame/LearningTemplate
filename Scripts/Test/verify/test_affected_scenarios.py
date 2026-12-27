@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scr
 
 from common.app_run import AppExitLabel, StageRun, make_stage_report_path  # noqa: E402
 from common.content_layout import GOLDEN_ROOT, LAYOUT  # noqa: E402
+from common.cpp_text import DEV_REGISTRATION_KINDS  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.git import move_tracked_file, read_head_commit  # noqa: E402
 from common.key_tables import ReportKey, ReportKind, make_scenario_report, make_test_report  # noqa: E402
@@ -94,6 +95,21 @@ class ScenarioReachTest(unittest.TestCase):
             self.assertEqual([reach.list_scenario for reach in find_source_reach({"Source/a.cpp": source}, map_scenario)], [("dev/game/automation/g/idle.scenario.xml",)], source)
         self.assertEqual(find_source_reach({"Source/a.cpp": 'SW_LOG_ERROR_ID( "Nav.Other", "x" );'}, map_scenario), [])
 
+    def test_source_of_command_line_names_reaches_the_scenario(self) -> None:
+        """개발 명령 · 반사 개발 명령 · Exec 메서드 · HUD 섹션은 시나리오 명령 줄의 낱말로(다른 프로세스로 넘기는 줄의 뒤 낱말도), 허용한 로그 id 는 `<AllowLog>` 로 닿는다."""
+        scenario = "dev/game/automation/g/shop.scenario.xml"
+        text = ('<Scenario><DevCommand line="exec Shop pickRow 2"/><DevCommand line="netplay.command clients hud.print economy"/><DevCommand line="shop.restock all"/>'
+                '<DevCommand line="shop.audit"/><AllowLog id="Shop.Empty"/><!-- <DevCommand line="shop.close"/> --></Scenario>')
+        map_scenario = {scenario: extract_tokens(scenario, text).uses}
+        for source in ('SW_DEV_COMMAND( restock, "shop.restock", "shop.restock <what>", "Refills (all; none)", &run );', 'FUNCTION( DevCommand = "shop.audit", Tooltip = "x" )\nvoid audit();',
+                       '[[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool pickRow( int32 row );', 'FUNCTION( Exec, Tooltip = "Exec (row)" )\nexpected<void> pickRow( int32 row );',
+                       'SW_DEBUG_HUD_SECTION( economy, "economy", "Economy", 1, 0, &write );', 'SW_LOG_WARN_ID( "Shop.Empty", "x" );'):
+            self.assertEqual([reach.list_scenario for reach in find_source_reach({"Source/a.cpp": source}, map_scenario)], [(scenario,)], source)
+        for source in ('SW_DEV_COMMAND( close, "shop.close", "shop.close", "x", &run );', 'FUNCTION( Tooltip = "Exec" ) bool pickRow( int32 row );',
+                       'FUNCTION( Category = "Demo", Exec ) bool pick( int32 row );'):
+            self.assertEqual(find_source_reach({"Source/a.cpp": source}, map_scenario), [], source)
+        self.assertEqual(set(affected_tests.REGISTRATION_USES), set(DEV_REGISTRATION_KINDS), "등록 종류를 더하면 시나리오가 그 이름을 쓰는 꼴도 정한다")
+
     def test_changed_header_with_watch_reaches_the_scenario(self) -> None:
         """반사 감시 값은 헤더에 있다 — 바뀐 헤더도 소스로 읽는다(.cpp 만 읽으면 그 시나리오를 고르지 않았다)."""
         map_scenario = {path: extract_tokens(path, text).uses for path, text in TEXT.items() if path.endswith(".scenario.xml")}
@@ -105,6 +121,30 @@ class ScenarioReachTest(unittest.TestCase):
             with mock.patch.object(affected_tests, "read_reference_map", return_value=(map_scenario, {})):
                 list_reach = affected_tests.read_reach(root, ["Source/Game/Probe.h"], [])
         self.assertEqual([(reach.path, reach.list_scenario) for reach in list_reach], [("Source/Game/Probe.h", ("dev/game/automation/g/idle.scenario.xml",))])
+
+    def test_changed_body_reaches_the_names_its_type_declares(self) -> None:
+        """반사 감시 값은 헤더의 메타데이터 한 줄이고 몸통은 .cpp 에 있다 — .cpp 만 바뀌어도 같은 형식의 헤더가 선언한 이름을 쓰는 시나리오를 고른다.
+        상거래 줄 · 직업 줄 글을 현지화 메시지로 바꾼 두 커밋(5f2c2860d54 · 946979fd6ff)이 .cpp 만 바꿔 두 시나리오가 돌지 않았고, 풀지 않은 메시지를 내는 감시 값이 push 됐다."""
+        commerce, career = "game/hub/dev/automation/gameplay/commerce_terminals.scenario.xml", "game/hub/dev/automation/harvest_valley/harvest_valley_career.scenario.xml"
+        map_scenario = {commerce: extract_tokens(commerce, '<Scenario><Expect watch="Commerce.PanelLabel" target="CommerceDemo" key="1" is="Savings 0   Debt 0"/></Scenario>').uses,
+                        career: extract_tokens(career, '<Scenario><Expect watch="Career.Summary" is="YoungAdult G1  NO JOB"/></Scenario>').uses}
+        commerce_body, career_body = "Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp", "Source/Game/Framework/Runtime/Gameplay/Progression/Growth/LifeCareerComponent.cpp"
+        other_body = "Source/Game/Samples/Hub/FeatureDemo/CommerceDemoRows.cpp"
+        map_text = {commerce_body: "string CommerceDemoComponent::describePanelRow( int32 row ) const { return _listCounterRow[ row ]._label; }\n",
+                    other_body: "void CommerceDemoComponent::rebuildRows() {}\n",
+                    commerce_body[:-4] + ".h": 'FUNCTION( Watch = "Commerce.PanelLabel", Tooltip = "Text of the panel row index" )\nstring describePanelRow( int32 row ) const;\n',
+                    career_body: "string LifeCareerComponent::describeSummary() const { return makeSummary(); }\n",
+                    career_body[:-4] + ".h": 'FUNCTION( Watch = "Career.Summary", Tooltip = "Stage, generation and job as one HUD line" )\nstring describeSummary() const;\n'}
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for path, text in map_text.items():
+                write_fixture_file(root / path, text)
+            with mock.patch.object(affected_tests, "read_reference_map", return_value=(map_scenario, {})):
+                list_reach = affected_tests.read_reach(root, [career_body, commerce_body], [])
+                list_other = affected_tests.read_reach(root, [other_body], [])
+        self.assertEqual([(reach.path, reach.list_scenario) for reach in list_reach], [(career_body, (career,)), (commerce_body, (commerce,))])
+        self.assertEqual(sorted(select_reached(list_reach, set(), per_file=3, total=8)[0]), [commerce, career])
+        self.assertEqual(list_other, [], "이름이 다른 .cpp 는 그 헤더의 형식 파일이 아니다 — 포함 관계로 넓히지 않는다")
 
     def test_wide_file_is_sampled_and_the_narrow_file_goes_first(self) -> None:
         wide = Reach("engine/shaders/common/common.hlsli", tuple(f"s{index}.scenario.xml" for index in range(10)))
