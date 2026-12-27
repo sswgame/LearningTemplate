@@ -2,7 +2,7 @@
  * @file WebAudioBackend.js
  * @brief 웹 오디오 백엔드의 브라우저 쪽(Emscripten JS 라이브러리) — C++ 쪽은 Engine/Audio/Web/WebAudioBackend.cpp(방식 설명도 거기).
  * @details 워클릿 처리기는 Core/Container/RingBuffer.h 의 SPSC 링(RingThreading::SingleProducerSingleConsumer)의 소비자다 — 읽기 · 쓰기 위치는 늘기만 하는 uint32, 칸은 `위치 & (용량 - 1)`.
- *          위치 규칙은 `Test/Scripts/verify/test_web_audio_ring.py`(이 파일의 `process` 를 node 로 돌린다)와 RingBufferTest.ExternalConsumerReadsByPositionMask 가 잰다.
+ *          위치 규칙은 `Test/Scripts/verify/test_verify_commands.py`(이 파일의 `process` 를 node 로 돌린다)와 RingBufferTest.ExternalConsumerReadsByPositionMask 가 잰다.
  *          모든 함수는 메인(브라우저) 스레드에서 돈다(`__proxy: 'sync'`) — AudioContext 는 창에만 있다.
  */
 addToLibrary({

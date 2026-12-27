@@ -10,10 +10,10 @@ import abc
 import argparse
 import functools
 import importlib
-import inspect
 import json
 import shutil
 import sys
+import textwrap
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Sequence
@@ -61,7 +61,7 @@ class Command(abc.ABC):
     def main(cls, argv: Sequence[str] | None = None) -> int:
         command = cls()
         # `--help` 의 꼬리 글은 명령 클래스의 docstring 이다(사용 예 · 판정 규칙). 파일 하나에 명령이 하나뿐이라 클래스에 적지 않은 것은 모듈 머리말을 쓴다.
-        epilog = inspect.cleandoc(cls.__doc__) if cls.__doc__ else sys.modules[cls.__module__].__doc__
+        epilog = textwrap.dedent(cls.__doc__).strip("\n") if cls.__doc__ else sys.modules[cls.__module__].__doc__   # `inspect.cleandoc` 은 import 만 10 ms 다
         command.parser = argparse.ArgumentParser(prog=f"py -3 -m Scripts {cls.name}", description=COMMANDS[cls.name].help, epilog=epilog, formatter_class=argparse.RawDescriptionHelpFormatter)
         command.add_arguments(command.parser)
         args = command.parser.parse_args(argv)
@@ -141,11 +141,11 @@ COMMANDS: dict[str, CommandEntry] = {
     "load-budget": CommandEntry("verify.load_budget", "부하 측정 보고를 예산(Scripts/verify/LoadBudgets.json)과 견준다(check) · 여러 번 돌린 중앙값으로 빈 예산을 채운다(fill) · 사양 층의 품질과 메모리 상한으로 돌린다(profile) · 긴 실행의 메모리를 본다(soak)"),
     "merge-branch": CommandEntry("verify.merge_branch", "작업자 갈래를 하나씩 합치고 Release 증분 빌드 뒤 바뀐 테스트와 바뀐 소스를 포함하는 테스트를 돈다(@last · @since:<커밋> 은 빌드 · 테스트만)"),
     "preflight": CommandEntry("verify.preflight", "묶음 끝 검증(입구는 bash Scripts/verify/preflight.sh 하나) — 린트 · 빌드 · 단위 · 바뀐 것이 닿는 체인 · Linux, 끝 줄 WINDOWS_OK=<sha> · VERIFIED=<sha>(--from · --full · --no-linux · --record · --show · --dry-run)"),
-    "regen-goldens": CommandEntry("verify.regen_goldens", "체인을 돌려 허용치를 넘은 골든의 .ppm 만 지우고 -scenario-record-missing-golden 으로 다시 뜬다(.golden.json 은 둔다)"),
-    "render-doc-inspect": CommandEntry("verify.render_doc_inspect", "RenderDoc 캡처(.rdc)를 qrenderdoc 내장 파이썬으로 읽어 패스(마커) · 드로우 수 · 이벤트 목록을 찍고 마지막 드로우의 렌더 타깃을 PNG 로 낸다(--events · --vertices · --png)"),
+    "regen-goldens": CommandEntry("verify.golden_review", "체인을 돌려 허용치를 넘은 골든의 .ppm 만 지우고 -scenario-record-missing-golden 으로 다시 뜬다(.golden.json 은 둔다)"),
+    "render-doc-inspect": CommandEntry("verify.golden_review", "RenderDoc 캡처(.rdc)를 qrenderdoc 내장 파이썬으로 읽어 패스(마커) · 드로우 수 · 이벤트 목록을 찍고 마지막 드로우의 렌더 타깃을 PNG 로 낸다(--events · --vertices · --png)"),
     "scenario-bisect": CommandEntry("verify.scenario_bisect", "시나리오 체인의 진 단계를 혼자 → 앞 단계를 붙여 → 이분 탐색으로 다시 돈다(--rerun-failed 는 마지막 보고에서 고른다)"),
     "verify-history": CommandEntry("verify.verify_history", "검증 기록 · 테스트 이력(sqlite) — ingest · report(흔들림 · p95 추세) · flaky(끝 줄 FLAKY=) · stage(단계 시간) · changed · skip · pass · clear · ok(build/Verify/ok) · failed(진 ctest 이름) · pre-push(git 게이트) · failures(실패 요약)"),
-    "watch-scenarios": CommandEntry("verify.watch_scenarios", "사람이 보면서 시나리오를 돌린다(창을 띄운다 — 판정은 무인 실행과 같다). --stages 는 편집기 체인(automation/engine/editor)의 단계 이름 묶음"),
+    "watch-scenarios": CommandEntry("verify.golden_review", "사람이 보면서 시나리오를 돌린다(창을 띄운다 — 판정은 무인 실행과 같다). --stages 는 편집기 체인(automation/engine/editor)의 단계 이름 묶음"),
     "web-package-check": CommandEntry("verify.web_package_check", "Web-Shipping 묶음을 브라우저(헤드리스 Chrome · Edge)에서 두 번 띄워 기동 · WebGPU · 오류 없음 · 화면 PNG · IDBFS 영속을 본다(게임은 GAME_NAME)"),
 }
 

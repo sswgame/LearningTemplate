@@ -7,7 +7,7 @@
   py -3 -m Scripts rename-symbol --pairs <scratchpad>/<표>.json   # 쌍 표는 저장소 밖(scratchpad · 임시 파일)에만 둔다
   py -3 -m Scripts rename-symbol --reapply                         # 옛 바탕 갈래를 합친 뒤: 금지 이름 표의 안내로 남은 옛 이름을 바꾼다
   py -3 -m Scripts rename-symbol MonsterStatsDef._radius=_bodyRadius   # 한 형식의 칸(또는 `열거형.값=새값`)만 — 다른 형식의 같은 이름은 둔다
-  py -3 -m Scripts rename-symbol --verify                          # 바꾸지 않고 데이터 문서 전부의 이름이 선언과 맞는지만 본다(CTest `Scripts.DataNames`)
+  py -3 -m Scripts rename-symbol --verify                          # 바꾸지 않고 데이터 문서 전부의 이름이 선언과 맞는지만 본다(CTest `Scripts.RenameSymbol`)
 
 안전 규칙(기본은 안전한 쪽, 풀려면 옵션):
 - 낱말 경계로만 바꾼다(부분 일치 없음). 옛 이름을 일부러 적은 줄은 `keep-old-name` 표지로 남고, 금지 이름 표의 키 · 이름 기준선은 지킨다(`source_edit/move_source.py`).

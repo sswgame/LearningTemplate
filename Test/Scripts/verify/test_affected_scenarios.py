@@ -1,12 +1,15 @@
 """
-affected_scenarios 회귀 검사 — 참조 닫힘(경로 · GUID · 임포트 원본 · include), 소스가 정의한 이름, 상한과 표본.
+Test/Scripts/verify/test_affected_scenarios.py
 
-실행: python -X utf8 Test/Scripts/verify/test_affected_scenarios.py (CTest `Scripts.AffectedScenarios`). 저장소를 읽지 않는다.
+바뀐 파일이 닿는 범위 고르기 검사 — 닿는 시나리오, gpu-release 범위, load 범위.
+
+실행: python -X utf8 Test/Scripts/verify/test_affected_scenarios.py (CTest `Scripts.AffectedScenarios`).
 """
 
 from __future__ import annotations
 
 import inspect
+import json
 import os
 import sys
 import tempfile
@@ -17,10 +20,23 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
-from verify import affected_scenarios  # noqa: E402
-from verify.affected_scenarios import Reach, extract_tokens, find_asset_reach, find_source_reach, read_file_tokens, resolve_references, resolve_token, select_reached  # noqa: E402
+from common.content_layout import GOLDEN_ROOT, LAYOUT  # noqa: E402
+from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
+from common.git import move_tracked_file, read_head_commit  # noqa: E402
 from assets.asset_guid import ImportedFolder, make_meta_text  # noqa: E402
+from verify import affected_scenarios  # noqa: E402
+from verify.affected_scenarios import (Reach, extract_tokens, find_asset_reach, find_source_reach, read_file_tokens, resolve_references, resolve_token, select_reached)  # noqa: E402
+from verify.changed_tests import (ChangedFile, ChangedRow, ChangedRun, CtestItem, PASSED_TESTS_FILE, ScenarioBatch, accumulate_passed, list_passed_batch_scenarios,
+                                  list_passed_whole_tests, list_session_scenarios, select_carried_passed)  # noqa: E402
+from verify.gpu_scope import ContentReach, GpuPlan, apply_changed_passed, decide_scope, merge_pending, read_changed_passed, read_scope_inputs  # noqa: E402
+from verify.load_scope import CTEST_COST_FILE, LoadPlan, add_seconds, decide_load_plan, find_group, mark_failed, mark_passed, read_ctest_costs  # noqa: E402
+from verify.stage_context import list_unfinished_ctest, read_ctest_seconds  # noqa: E402
+from verify.verify_record import LoadGroupRecord  # noqa: E402
 
+
+# ------------------------------------------------------------------------------
+# affected_scenarios 회귀 검사 — 참조 닫힘(경로 · GUID · 임포트 원본 · include), 소스가 정의한 이름, 상한과 표본.
+# ------------------------------------------------------------------------------
 IMPORTED = [ImportedFolder("models", (".glb",), (".mesh",), True)]
 SOURCE = IMPORTED[0].make_source_path("game/g", "tree.glb")   # 원본 자리는 배치 규칙으로 짓는다
 GUID = "a45146ba951afbe1d718e7011b81f425"
@@ -132,6 +148,363 @@ class ScenarioReachTest(unittest.TestCase):
                 self.assertEqual(affected_scenarios.find_token_cache(Path(folder)), before)
                 code.write_text("b", encoding="utf-8")
                 self.assertNotEqual(affected_scenarios.find_token_cache(Path(folder)), before)
+
+
+# ------------------------------------------------------------------------------
+# gpu-release 범위 판정(`gpu_scope.py`)과 changed 가 통과시킨 항목 · 시나리오의 기록(`changed_tests.accumulate_passed`).
+# ------------------------------------------------------------------------------
+SHA = "a" * 40
+GAME = "game"
+GPU_CONTENT = LAYOUT.make_content_path(GAME)   # 배포 콘텐츠의 디스크 자리
+UNIT = CtestItem("UnitTests.0", ("App", "--test"), "", labels=("nogpu",))
+IMPORT = CtestItem("Import.Assets", ("App", "--import"), "", labels=("import",))
+CHAIN = CtestItem("Scenario.hub", ("App", f"-scenario={GAME}/automation/a.scenario.xml,{GAME}/automation/b.scenario.xml"), "", labels=("hostgpu",))
+EDITOR = CtestItem("Scenario.editor", ("App", "-scenario=dev/game/automation/engine/editor/e.scenario.xml", f"-gv_firstScene={GAME}/maps/world/editor_test.scene.xml"), "", labels=("hostgpu",))
+PAIR = CtestItem("Scenario.hub.sequence.s", ("cmake", f"-DSCENARIOS={GAME}/automation/sequence/s.1.scenario.xml,{GAME}/automation/sequence/s.2.scenario.xml",
+                                              "-P", "RunStateDirPair.cmake"), "", labels=("hostgpu",))
+NET = CtestItem("Net.login.mmo", ("py", "-m", "Scripts", "login-session", "mmo"), "", labels=("net",))
+LOAD = CtestItem("Scenario.hub.load.l", ("App", f"-scenario={GAME}/automation/load/l.scenario.xml"), "", labels=("load",))
+SOAK = CtestItem("Scenario.hub.load.l.soak", LOAD.command, "", labels=("soak",))   # 재기만 하는 항목 둘 — 범위에 들지 않는다
+ITEMS = [UNIT, IMPORT, CHAIN, EDITOR, PAIR, NET, LOAD, SOAK]
+NET_TESTS = {"Net.login.mmo": (f"{GAME}/automation/net_pair/n.scenario.xml",)}
+# 골든 → 시나리오(메타의 `scenario` 칸 — content_layout.find_golden_scenario 가 읽는다). 표에 없는 골든은 KeyError 로 멈춘다(이름으로 짐작하지 않는다)
+GOLDEN_SCENARIOS = {f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm": f"{GPU_CONTENT}/automation/b.scenario.xml"}
+FIND_SCENARIO = GOLDEN_SCENARIOS.__getitem__
+# Content 기준 참조 표: a 시나리오 → 숲 씬 → 나무 머티리얼, 편집기 씬 → 바위 머티리얼(편집기 체인이 명령줄로 연다)
+GPU_REFERENCES = {
+    f"{GAME}/automation/a.scenario.xml": {f"{GAME}/maps/forest.scene.xml"},
+    f"{GAME}/maps/forest.scene.xml": {f"{GAME}/materials/tree.material"},
+    f"{GAME}/maps/world/editor_test.scene.xml": {f"{GAME}/materials/rock.material"},
+}
+
+
+A, B = f"{GAME}/automation/a.scenario.xml", f"{GAME}/automation/b.scenario.xml"
+D, N = f"{GAME}/automation/desktop/d.scenario.xml", f"{GAME}/automation/net_pair/n.scenario.xml"
+
+
+def _scope(*changed: str, passed: tuple[str, ...] = ()) -> tuple[list[str], list[str], str]:
+    return decide_scope(list(changed), FIND_SCENARIO, GPU_REFERENCES, ITEMS, NET_TESTS, passed)
+
+
+class GpuScopeTest(unittest.TestCase):
+    def test_engine_code_runs_units_only(self) -> None:
+        """엔진 · 코어 · RHI 코드, 공용 셰이더, 빌드 설정만 바뀌면 시나리오 항목은 돌지 않는다(바뀐 것만 — 전체는 --full)."""
+        for path in ("Source/Engine/Render/Renderer.cpp", "Source/Core/Container/vector.h", "Source/RHI/Vulkan/Device.cpp", "CMakeLists.txt",
+                     "cmake/Modules/Build/SourceTree.cmake", "Test/Integration/Scenario/CMakeLists.txt", "Config/Build/CookContract.json",
+                     "Scripts/verify/LoadBudgets.json"):   # 예산 표만 바뀌어도 Scripts.LoadBudget(nogpu)은 돈다
+            with self.subTest(path=path):
+                self.assertEqual(_scope(path)[:2], (["UnitTests.0", "Import.Assets"], []))
+
+    def test_content_only_runs_units_and_reached_items(self) -> None:
+        list_run, list_skip, _ = _scope(f"{GPU_CONTENT}/materials/tree.material")
+        self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.hub"], "단위 · 임포트는 늘, 시나리오 항목은 닿은 것만, 부하는 빼고")
+        self.assertEqual(list_skip, [B], "체인은 닿은 단계(a)만 돌고 닿지 않은 단계는 뺀다")
+        list_run, list_skip, _ = _scope(f"{GPU_CONTENT}/materials/rock.material")
+        self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets", "Scenario.editor"], []), "명령줄로 여는 씬에 닿으면 그 항목의 단계 전부")
+        list_run, list_skip, _ = _scope(f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm", f"{GPU_CONTENT}/automation/sequence/s.2.scenario.xml",
+                                       f"{GPU_CONTENT}/automation/net_pair/n.scenario.xml")
+        self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.hub", "Scenario.hub.sequence.s", "Net.login.mmo"], "골든 · 쌍 · 여러 프로세스 시나리오")
+        self.assertEqual(list_skip, [A], "쌍 · 여러 프로세스 항목은 단계를 나누지 않는다")
+        list_run, _, _ = _scope("Scripts/verify/gpu_scope.py", "Source/Engine/Render/Tests/TestRenderer.cpp")
+        self.assertEqual(list_run, ["UnitTests.0", "Import.Assets"], "스크립트 · 테스트 코드만 바뀌면 시나리오 항목은 돌지 않는다")
+
+    def test_changed_passed_scenarios_are_not_run_twice(self) -> None:
+        """같은 sha 에서 changed 가 모든 백엔드로 통과시킨 시나리오는 돌 단계에서 빠진다 — 닿은 단계가 모두 그것이면 항목도 돌지 않는다."""
+        list_run, list_skip, _ = _scope(f"{GPU_CONTENT}/materials/tree.material", passed=(A,))
+        self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets"], []))
+        list_run, list_skip, _ = _scope(f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm", f"{GPU_CONTENT}/materials/tree.material", passed=(A,))
+        self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets", "Scenario.hub"], [A]), "닿음 상한을 넘어 changed 가 돌지 않은 단계만 남는다")
+
+    def test_unreached_asset_is_noted_not_run_in_full(self) -> None:
+        list_run, list_skip, reason = _scope(f"{GPU_CONTENT}/ui/theme.json")
+        self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets"], []), "코드가 이름으로 고르는 에셋이어도 전체로 바꾸지 않는다")
+        self.assertIn("theme.json - 필요하면 --full", reason)
+
+    def test_resume_runs_pending_and_reached_only(self) -> None:
+        """앞 실행이 진 항목을 잇는 범위: 단위 · 임포트는 진 것만, 진 체인은 뺄 단계 없이 통째로, 없어진 이름은 뺀다."""
+        list_run, list_skip, _ = decide_scope([f"{GPU_CONTENT}/materials/rock.material"], FIND_SCENARIO, GPU_REFERENCES, ITEMS, NET_TESTS, include_plain=False)
+        self.assertEqual(list_run, ["Scenario.editor"], "단위 · 임포트는 늘 돌지 않는다")
+        list_run, list_skip, list_gone = merge_pending(["Scenario.hub"], [B], ["Import.Assets", "Scenario.hub", "Gone.x"], ITEMS, NET_TESTS)
+        self.assertEqual((list_run, list_skip, list_gone), (["Scenario.hub", "Import.Assets"], [], ["Gone.x"]), "진 체인의 단계 b 도 돈다")
+        self.assertEqual(merge_pending(["Scenario.hub"], [], ["Scenario.hub"], ITEMS, NET_TESTS, {B})[1], [B], "이 커밋의 changed 가 통과시킨 단계는 진 체인에서도 뺀다")
+
+    def test_moved_golden_is_read_at_its_new_path_only(self) -> None:
+        """옮긴 골든의 옛 경로는 메타가 없다 - 범위 입력에 들면 시나리오를 묻다가 단계가 진다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            run_fixture_git(root, "init", "-q")
+            for config in ("Scripts/verify/Verify.json", "Config/Dev/AssetIdentity.json"):
+                write_fixture_file(root / config, (Path(__file__).resolve().parents[3] / config).read_text(encoding="utf-8"))
+            write_fixture_file(root / GOLDEN_ROOT / "old/a.dx12.golden.json", "{}\n")
+            run_fixture_git(root, "add", "-A")
+            run_fixture_git(root, "commit", "-q", "-m", "a")
+            base = read_head_commit(root)
+            move_tracked_file(root, f"{GOLDEN_ROOT}/old/a.dx12.golden.json", f"{GOLDEN_ROOT}/new/a.dx12.golden.json")
+            run_fixture_git(root, "commit", "-q", "-m", "b")
+            self.assertEqual(read_scope_inputs(root, "HEAD", base)[0], [f"{GOLDEN_ROOT}/new/a.dx12.golden.json"])
+
+    def test_scenario_item_without_known_scenarios_runs(self) -> None:
+        unknown = CtestItem("Scenario.mystery", ("App", "-mystery"), "", labels=("hostgpu",))
+        list_run = decide_scope(["Scripts/verify/gpu_scope.py"], FIND_SCENARIO, GPU_REFERENCES, [unknown], {})[0]
+        self.assertEqual(list_run, ["Scenario.mystery"])
+
+    def test_changed_passed_items_are_excluded(self) -> None:
+        self.assertEqual(apply_changed_passed(None, ["Scenario.a"], "r"), GpuPlan(None, ("Scenario.a",), "r"))
+        plan = apply_changed_passed(["UnitTests.0", "Scenario.a", "Scenario.b"], ["Scenario.a", "Scenario.c"], "r")
+        self.assertEqual(plan, GpuPlan(("UnitTests.0", "Scenario.b"), ("Scenario.a",), "r"), "범위 밖 이름은 뺀 수에 들지 않는다")
+        self.assertEqual(plan.describe(), "범위(2 항목) · 뺀 항목 1")
+        self.assertEqual(GpuPlan(None, (), "r").describe(), "전체 · 뺀 항목 0")
+        with tempfile.TemporaryDirectory() as temp:
+            build_dir = Path(temp)
+            self.assertEqual(read_changed_passed(build_dir, SHA), ([], []), "기록이 없으면 빼지 않는다")
+            (build_dir / PASSED_TESTS_FILE).parent.mkdir(parents=True)
+            (build_dir / PASSED_TESTS_FILE).write_text(json.dumps({"sha": SHA, "tests": ["Scenario.a"]}), encoding="utf-8")
+            self.assertEqual(read_changed_passed(build_dir, SHA), (["Scenario.a"], []), "scenarios 칸이 없는 기록은 단계를 빼지 않는다")
+            (build_dir / PASSED_TESTS_FILE).write_text(json.dumps({"sha": SHA, "tests": [], "scenarios": ["game/b.scenario.xml"]}), encoding="utf-8")
+            self.assertEqual(read_changed_passed(build_dir, SHA), ([], ["game/b.scenario.xml"]))
+            self.assertEqual(read_changed_passed(build_dir, "b" * 40), ([], []), "다른 커밋의 changed 통과는 이 커밋을 보지 않았다")
+
+    def test_changed_passed_scenarios_are_skipped_in_chains(self) -> None:
+        """통과한 시나리오는 전체 · 범위 어느 쪽이든 체인에서 뺄 단계로 실리고, 끝 줄 칸에 수가 붙는다."""
+        plan = apply_changed_passed(None, [], "r", ["game/b.scenario.xml", "game/a.scenario.xml", "game/b.scenario.xml"])
+        self.assertEqual(plan.list_skip_scenario, ("game/a.scenario.xml", "game/b.scenario.xml"))
+        self.assertEqual(plan.describe(), "전체 · 뺀 항목 0 · 뺀 단계 2")
+        self.assertEqual(apply_changed_passed(["Scenario.hub"], [], "r", ["game/a.scenario.xml"]).list_skip_scenario, ("game/a.scenario.xml",))
+
+    def test_changed_passed_lists_keep_passed_runs_only(self) -> None:
+        """통째로 돈 실행 · 묶음 시나리오 가운데 진 줄이 없는 것만 — 좁힌 단위 실행은 들지 않고, 진 실행에서도 통과한 몫은 남는다."""
+        changed = [ChangedFile("M", "Content/x")]
+        single = CtestItem("Scenario.hub.desktop.d", ("App", f"-scenario={D}"), "")
+        list_batch = [ScenarioBatch(CHAIN, [(A, changed), (B, changed)], [], Path("."), 1), ScenarioBatch(single, [(D, changed)], [], Path("."), 1)]
+        list_run = [ChangedRun("UnitTests", changed, [], "", Path("."), 1),
+                    ChangedRun("UnitTests.Editor", changed, [], "", Path("."), 1, whole_test="UnitTests.Editor"),
+                    ChangedRun("Net.login.mmo", changed, [], "", Path("."), 1, whole_test="Net.login.mmo")]
+        passed, failed = ChangedRow("x", "바뀐 것", "", "통과", "?"), ChangedRow("x", "바뀐 것", "Assertion", "졌다", "?")
+        map_row = {id(list_run[0]): [passed], id(list_run[1]): [passed], id(list_run[2]): [failed],
+                   id(list_batch[0]): [ChangedRow(A, "바뀐 것", "", "통과 — dx12", "?"), ChangedRow(B, "바뀐 것", "GoldenMismatch", "[백엔드 vk] 다르다", "?")],
+                   id(list_batch[1]): [ChangedRow(D, "바뀐 것", "", "통과 — dx12", "?")]}
+        self.assertEqual(list_passed_whole_tests(list_run, map_row), ["UnitTests.Editor"], "진 Net 항목과 좁힌 단위 실행은 뺀다")
+        self.assertEqual(list_passed_batch_scenarios(list_batch, map_row), [A, D], "같은 묶음에서 진 b 만 뺀다")
+        self.assertEqual(list_session_scenarios(ITEMS, {N: "Net.login.mmo"}),
+                         {"Scenario.hub.sequence.s": [f"{GAME}/automation/sequence/s.1.scenario.xml", f"{GAME}/automation/sequence/s.2.scenario.xml"], "Net.login.mmo": [N]})
+
+    def test_resumed_runs_accumulate_changed_passed(self) -> None:
+        """이어 돈 changed 는 앞 실행의 통과 몫을 이 sha 의 기록으로 이어 받는다. 입력이 바뀐 항목(다시 고른 것 · 바뀐 파일이 닿은 것)은 이번 결과만 남는다."""
+        chains = {"Scenario.hub": [A, B], "Scenario.hub.desktop.d": [D]}
+        sessions = {"Net.login.mmo": [N]}
+        previous = {"sha": "b" * 40, "tests": ["Net.login.mmo", "Scenario.hub.desktop.d", "UnitTests.Editor"], "scenarios": [A, D]}
+
+        def accumulate(carried: dict = previous, selected: tuple[str, ...] = (), touched: tuple[str, ...] = (),
+                       tests: tuple[str, ...] = (), scenarios: tuple[str, ...] = (), with_items: bool = True) -> tuple[list[str], list[str]]:
+            result = accumulate_passed(carried, SHA, set(selected), set(touched), tests, scenarios, chains if with_items else {}, sessions if with_items else {})
+            self.assertEqual(result["sha"], SHA, "기록은 늘 이 커밋의 것이다")
+            return result["tests"], result["scenarios"]
+
+        self.assertEqual(accumulate(touched=(B,), scenarios=(B,)), (["Net.login.mmo", "Scenario.hub", "Scenario.hub.desktop.d", "UnitTests.Editor"], [A, B, D]),
+                         "앞 실행의 a 와 이번의 b 가 체인을 모두 덮는다 — 이번 몫만 적으면 gpu-release 가 a · d · 에디터 단위 · Net 을 다시 돈다")
+        self.assertEqual(accumulate(touched=(A,)), (["Net.login.mmo", "Scenario.hub.desktop.d", "UnitTests.Editor"], [D]), "입력이 바뀌었는데 통과하지 못한(상한에 걸려 돌지 않은) a 는 뺀다")
+        self.assertEqual(accumulate(touched=(D,)), (["Net.login.mmo", "UnitTests.Editor"], [A]), "시나리오가 빠지면 그 체인 항목도 빠진다")
+        self.assertEqual(accumulate(selected=("UnitTests.Editor",))[0], ["Net.login.mmo", "Scenario.hub.desktop.d"], "다시 골라 진 통째 항목은 뺀다")
+        self.assertEqual(accumulate(selected=("UnitTests.Editor",), tests=("UnitTests.Editor",))[0], ["Net.login.mmo", "Scenario.hub.desktop.d", "UnitTests.Editor"])
+        self.assertEqual(accumulate(touched=(N,))[0], ["Scenario.hub.desktop.d", "UnitTests.Editor"], "바뀐 파일이 닿은 시나리오를 띄우는 여러 프로세스 항목은 뺀다")
+        self.assertEqual(accumulate(carried={}, scenarios=(D,)), (["Scenario.hub.desktop.d"], [D]), "이어 받은 것이 없으면 이번 몫만")
+        self.assertEqual(accumulate(with_items=False), (previous["tests"], previous["scenarios"]), "돌 것이 없어 ctest 항목을 읽지 않은 실행은 이름을 그대로 옮긴다")
+
+    def test_changed_passed_is_carried_only_when_this_run_saw_every_change_since(self) -> None:
+        """앞 기록의 커밋 뒤 바뀐 파일을 이번 실행이 모두 봤을 때만 이어 받는다 — 하나라도 보지 않았으면 그 파일이 닿는 항목의 입력이 바뀌었을 수 있다."""
+        previous = {"sha": "b" * 40, "tests": ["UnitTests.Editor"], "scenarios": [A]}
+        seen = [ChangedFile("M", "Content/x"), ChangedFile("A", "Content/y")]
+        self.assertIs(select_carried_passed(previous, [ChangedFile("M", "Content/x")], seen), previous)
+        self.assertIs(select_carried_passed(previous, [], seen), previous, "같은 커밋에서 다시 돌았다")
+        self.assertEqual(select_carried_passed(previous, [ChangedFile("M", "Content/z")], seen), {}, "좁힌 범위 밖에서 바뀐 파일이 있다")
+        self.assertEqual(select_carried_passed(previous, None, seen), {}, "앞 기록의 커밋과 견주지 못했다(지운 커밋)")
+        self.assertEqual(select_carried_passed(None, None, seen), {}, "앞 기록이 없다(--full 도 읽지 않는다)")
+
+
+# ------------------------------------------------------------------------------
+# load 단계가 돌 부하 항목 고르기(`load_scope.py`) — 첫 측정 몫에 드는 시나리오만 돌고 나머지는 미룬다. 차례 · 규모 묶음 · 걸린 초 어림, 진 것과 미룬 것의 기록.
+# ------------------------------------------------------------------------------
+MAX_DEFERRED = 3
+
+
+def _make_items(*list_stem: str) -> list[CtestItem]:
+    """시나리오마다 규모 둘(x1 · x4)."""
+    return [CtestItem(f"Scenario.testbed.load.{stem}.x{scale}", ("App", f"-scenario=dev/game/automation/testbed/load/{stem}.scenario.xml", f"-scenario-scale={scale}"), "", labels=("load",))
+            for stem in list_stem for scale in (1, 4)]
+
+
+def _name(stem: str, scale: int) -> str:
+    return f"Scenario.testbed.load.{stem}.x{scale}"
+
+
+def _stems(list_name: tuple[str, ...]) -> list[str]:
+    return [name.removeprefix("Scenario.testbed.load.") for name in list_name]
+
+
+def _group(stem: str) -> str:
+    return f"Scenario.testbed.load.{stem}"
+
+
+def _make_record(stem: str, seconds: float, **options: object) -> dict[str, LoadGroupRecord]:
+    """규모마다 @p seconds 초 걸린 시나리오의 기록. 앞 실행이 판정까지 통과시켰다(미룬 수 0)."""
+    return {_group(stem): LoadGroupRecord(**{"deferred": 0, "seconds": {_name(stem, 1): seconds, _name(stem, 4): seconds}, **options})}
+
+
+def _run_groups(plan: LoadPlan) -> list[str]:
+    return list(dict.fromkeys(find_group(name).rpartition(".")[2] for name in plan.list_run))
+
+
+class DecideLoadPlanTest(unittest.TestCase):
+    ITEMS = _make_items("a", "b", "c")
+    RECORD = {**_make_record("a", 20.0), **_make_record("b", 20.0), **_make_record("c", 20.0)}
+
+    def decide(self, seconds: float, record: dict[str, LoadGroupRecord] | None = None, reach: ContentReach | None = None, items: list[CtestItem] | None = None) -> LoadPlan:
+        return decide_load_plan(self.ITEMS if items is None else items, self.RECORD if record is None else record, seconds, MAX_DEFERRED, reach)
+
+    def test_everything_fits(self) -> None:
+        plan = self.decide(120.0)
+        self.assertEqual((plan.list_run, plan.list_deferred), (tuple(item.name for item in self.ITEMS), ()))
+        self.assertIn("6 개 전부(어림 120 초", plan.reason)
+
+    def test_scales_of_one_scenario_stay_together(self) -> None:
+        plan = self.decide(119.0)
+        self.assertEqual((_stems(plan.list_run), _stems(plan.list_deferred)), (["a.x1", "a.x4", "b.x1", "b.x4"], ["c.x1", "c.x4"]), "증가율이 두 규모를 함께 본다")
+        self.assertIn("미룬 항목 2 개", plan.reason)
+
+    def test_first_scenario_runs_even_when_over(self) -> None:
+        plan = self.decide(1.0)
+        self.assertEqual((_run_groups(plan), len(plan.list_deferred)), (["a"], 4), "아무것도 돌지 않는 실행을 만들지 않는다")
+
+    def test_new_and_deferred_items_go_first(self) -> None:
+        """판정받은 적이 없는 묶음(새것)과 미룬 묶음이 앞에 선다. 모르는 초는 아는 값의 중앙값으로 친다."""
+        record = {group: value for group, value in self.RECORD.items() if group != _group("c")}
+        plan = self.decide(80.0, record)
+        self.assertEqual((_run_groups(plan), _stems(plan.list_deferred)), (["c", "a"], ["b.x1", "b.x4"]))
+        self.assertEqual(_run_groups(self.decide(40.0, {**self.RECORD, **_make_record("b", 20.0, deferred=1)})), ["b"])
+
+    def test_changed_scenarios_go_before_deferred(self) -> None:
+        reach = ContentReach(frozenset({"dev/game/automation/testbed/load/b.scenario.xml"}), frozenset(), ())
+        record = {**self.RECORD, **_make_record("c", 20.0, deferred=MAX_DEFERRED)}
+        self.assertEqual(_run_groups(self.decide(40.0, record, reach)), ["b"])
+        asset = ContentReach(frozenset(), frozenset({"dev/game/automation/testbed/load/c.scenario.xml"}), ())
+        self.assertEqual(_run_groups(self.decide(40.0, reach=asset)), ["c"], "명령줄로 여는 에셋이 바뀌어도 닿는다")
+
+    def test_smaller_scenarios_fill_the_rest(self) -> None:
+        plan = self.decide(100.0, {**self.RECORD, **_make_record("b", 260.0)})
+        self.assertEqual((_run_groups(plan), _stems(plan.list_deferred)), (["a", "c"], ["b.x1", "b.x4"]))
+
+    def test_first_run_has_no_seconds_and_runs_all(self) -> None:
+        self.assertEqual(self.decide(1.0, {}).list_deferred, (), "잰 적이 없으면 어림할 수 없다 — 단계 시한이 막는다")
+
+    def test_ctest_costs_stand_in_for_missing_records(self) -> None:
+        """기록이 없는 기계의 첫 실행도 ctest 가 쌓은 초로 몫을 지킨다(없으면 전부 돌아 부하만 십여 분이다). 기록이 있으면 기록이 먼저다."""
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(read_ctest_costs(Path(folder)), {})
+            path = Path(folder) / CTEST_COST_FILE
+            path.parent.mkdir(parents=True)
+            list_line = [f"{item.name} 3 20.5" for item in self.ITEMS[:-1]] + [f"{self.ITEMS[-1].name} 0 0", "---", "Scenario.failed"]
+            path.write_text("\n".join(list_line) + "\n", encoding="utf-8")
+            map_cost = read_ctest_costs(Path(folder))
+        self.assertEqual(map_cost, {item.name: 20.5 for item in self.ITEMS[:-1]}, "돈 적 없는 항목의 0 초는 값이 아니다")
+        plan = decide_load_plan(self.ITEMS, {}, 90.0, MAX_DEFERRED, map_cost=map_cost)
+        self.assertEqual((_run_groups(plan), len(plan.list_deferred)), (["a", "b"], 2))
+        recorded = decide_load_plan(self.ITEMS, self.RECORD, 80.0, MAX_DEFERRED, map_cost=map_cost)
+        self.assertEqual(_run_groups(recorded), ["a", "b"])
+
+    def test_online_items_group_by_bot_count(self) -> None:
+        items = [CtestItem(f"OnlineLoadBot.load.chat.x{scale}", ("OnlineLoadBot", "--clients", str(scale)), "", labels=("load",)) for scale in (100, 400)]
+        online = {"OnlineLoadBot.load.chat": LoadGroupRecord(0, False, {item.name: 30.0 for item in items})}
+        plan = self.decide(60.0, {**online, **_make_record("a", 30.0)}, items=[*items, *_make_items("a")])
+        self.assertEqual((plan.list_run, _stems(plan.list_deferred)), (("OnlineLoadBot.load.chat.x100", "OnlineLoadBot.load.chat.x400"), ["a.x1", "a.x4"]))
+
+    def test_online_command_with_absolute_scenario_path(self) -> None:
+        """온라인 항목은 콘텐츠 밖의 시나리오 JSON 을 절대 경로로 받는다. 콘텐츠가 바뀐 판정에서도 읽히고, 바뀐 것이 닿은 묶음 뒤에 선다."""
+        items = [CtestItem(f"OnlineLoadBot.load.chat.x{scale}", ("OnlineLoadBot", "--scenario=D:/repo/Source/Programs/OnlineLoadBot/Scenarios/chat.json", "--local-server=0",
+                                                                f"--clients={scale}", "--automation-report"), "", labels=("load",)) for scale in (100, 400)]
+        online = {"OnlineLoadBot.load.chat": LoadGroupRecord(0, False, {item.name: 30.0 for item in items})}
+        reach = ContentReach(frozenset({"dev/game/automation/testbed/load/a.scenario.xml"}), frozenset(), ())
+        plan = self.decide(60.0, {**online, **_make_record("a", 30.0)}, reach, [*items, *_make_items("a")])
+        self.assertEqual((_run_groups(plan), len(plan.list_deferred)), (["a"], 2))
+
+
+class RepeatedRunTest(unittest.TestCase):
+    """기록을 이어 여러 번 도는 load — 진 것은 미루지 않고, 통과한 실행이 이어지면 모두 돈다."""
+
+    ITEMS = _make_items("a", "b", "c")
+    SHARE = 2400.0
+
+    def setUp(self) -> None:
+        self.record = {**_make_record("a", 1000.0), **_make_record("b", 1000.0), **_make_record("c", 1000.0)}   # 묶음 하나가 2000 초 — 한 번에 하나만 든다
+
+    def plan(self, reach: ContentReach | None = None) -> LoadPlan:
+        return decide_load_plan(self.ITEMS, self.record, self.SHARE, MAX_DEFERRED, reach)
+
+    def test_failed_scenario_is_never_deferred(self) -> None:
+        """진 것을 고치지 않고 다시 돌리면 다시 돈다(미루면 load 가 통과하고 push 게이트가 열렸다). 바뀐 것이 다른 시나리오에 닿아도, 몫보다 오래 걸려도 같다."""
+        other = ContentReach(frozenset({"dev/game/automation/testbed/load/b.scenario.xml"}), frozenset(), ())
+        for label, failed in (("항목 이름", _name("a", 4)), ("묶음 이름", _group("a"))):
+            for reach in (None, ContentReach(frozenset(), frozenset(), ()), other):
+                with self.subTest(label, reach=reach):
+                    self.setUp()
+                    mark_failed(self.record, [failed])
+                    add_seconds(self.record, {_name("a", 1): 5000.0})
+                    self.assertEqual(_run_groups(self.plan(reach)), ["a"])
+                    self.assertIn("앞에서 진 묶음 1 개", self.plan(reach).reason)
+        mark_failed(self.record, [_group("c")])
+        self.assertEqual(self.plan().list_failed_left, (_group("c"),), "몫에 들지 않은 진 것은 남았다고 알린다")
+        mark_passed(self.record, self.plan())
+        self.assertEqual((_run_groups(self.plan()), self.plan().list_failed_left), (["c"], ()), "통과한 것은 지워지고 남은 것이 돈다")
+        mark_passed(self.record, self.plan())
+        self.assertEqual(_run_groups(self.plan()), ["b"], "진 것이 없으면 미룬 것이 앞에 선다")
+
+    def test_items_beside_a_failure_are_not_counted_as_run(self) -> None:
+        """진 실행은 함께 돈 묶음의 미룬 수를 지우지 않는다 — 예산 판정을 받지 못했다."""
+        self.record = {**_make_record("a", 1000.0, deferred=2), **_make_record("b", 100.0, deferred=2), **_make_record("c", 1000.0)}
+        self.assertEqual(_run_groups(self.plan()), ["a", "b"])
+        mark_failed(self.record, [_name("a", 1)])
+        self.assertEqual((self.record[_group("b")].deferred, self.record[_group("b")].failed), (2, False))
+
+    def test_three_batches_run_in_turn(self) -> None:
+        list_run = []
+        for _ in range(6):
+            plan = self.plan()
+            list_run += _run_groups(plan)
+            mark_passed(self.record, plan)
+        self.assertEqual(list_run, ["a", "b", "c", "a", "b", "c"])
+
+    def test_scenario_reached_every_time_leaves_room_for_others(self) -> None:
+        reach = ContentReach(frozenset({"dev/game/automation/testbed/load/a.scenario.xml"}), frozenset(), ())
+        list_run = []
+        for _ in range(12):
+            plan = self.plan(reach)
+            list_run += _run_groups(plan)
+            mark_passed(self.record, plan)
+        self.assertLessEqual({"b", "c"}, set(list_run))
+        self.assertGreater(list_run.count("a"), list_run.count("b") + list_run.count("c"), "바뀐 것이 닿는 묶음이 대개 앞에 선다")
+
+    def test_interrupted_first_run_does_not_force_everything(self) -> None:
+        """첫 실행은 어림할 초가 없어 모두 돈다. 시한이 끊으면 돌던 것만 진 것이고, 다음 실행은 몫만큼만 돈다."""
+        self.record = {}
+        self.assertEqual(self.plan().list_deferred, ())
+        add_seconds(self.record, {_name("a", 1): 1000.0, _name("a", 4): 1000.0})
+        mark_failed(self.record, [_name("b", 1)])
+        self.assertEqual(_run_groups(self.plan()), ["b"])
+
+    def test_removed_scenario_is_dropped(self) -> None:
+        self.record["Scenario.testbed.load.removed"] = LoadGroupRecord(failed=True)
+        plan = self.plan()
+        self.assertNotIn("앞에서 진", plan.reason)
+        mark_passed(self.record, plan)
+        self.assertEqual(sorted(self.record), [_group("a"), _group("b"), _group("c")])
+
+
+class CtestSecondsTest(unittest.TestCase):
+    def test_reads_seconds_of_finished_items(self) -> None:
+        lines = ["      Start 12: Scenario.testbed.load.a.x1", " 1/4 Test #12: Scenario.testbed.load.a.x1 .........   Passed   19.25 sec",
+                 " 2/4 Test #13: Scenario.testbed.load.a.x4 .........***Failed   40.50 sec", " 3/4 Test #12: Scenario.testbed.load.a.x1 .........   Passed   21.00 sec",
+                 "      Start 14: Scenario.testbed.load.b.x1"]
+        self.assertEqual(read_ctest_seconds(lines), {"Scenario.testbed.load.a.x1": 21.0}, "되풀이한 항목은 마지막 것, 진 항목은 뺀다")
+        self.assertEqual(list_unfinished_ctest(lines), ["Scenario.testbed.load.b.x1"], "시한이 끊은 항목")
 
 
 if __name__ == "__main__":
