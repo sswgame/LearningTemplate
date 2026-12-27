@@ -293,7 +293,7 @@ namespace sw
                     const SharedAssetRef<SurfaceKindCatalog> pTable   = pManager != nullptr ? SurfaceKindCatalog::findDefault() : SharedAssetRef<SurfaceKindCatalog>{}; // 표본 · 반응이 표 안을 가리키므로 끝까지 쥔다
                     CharacterHitResult                       hit;
                     SurfaceSample                            sample;
-                    const bool                               bSampled = pTable != nullptr && context._component.castFromTo( from, to, 0.0f, CharacterHitResult::kAllLayers, hit ) && SurfaceSample::resolveHit( *pManager, *pTable, hit, sample );
+                    const bool                               bSampled = pTable != nullptr && context._component.castFromTo( from, to, 0.0f, PhysicsQueryFilter::kAllLayers, hit ) && SurfaceSample::resolveHit( *pManager, *pTable, hit, sample );
                     if ( bSampled == false )
                     {
                         record( context, hashed_string{}, foot, 0, AnimationNotifyPhase::Instant );
@@ -419,7 +419,7 @@ namespace sw
                     params._radius    = MathUtil::max( context._entry.getFloatParam( s_radius ), 0.0f );
                     params._damage    = context._entry.getFloatParam( s_damage );
                     params._impulse   = context._entry.getFloatParam( s_impulse );
-                    params._layerMask = CharacterHitResult::kAllLayers;
+                    params._layerMask = PhysicsQueryFilter::kAllLayers;
                     params._bIs2D     = context._component.is2D();
                     (void)MeleeHit::sweep( context._owner, state._listPreviousPoint, listCurrent, params, MeleeHit::getProcessAuthority(),
                                            state._listHitTarget, state._sweepScratch );

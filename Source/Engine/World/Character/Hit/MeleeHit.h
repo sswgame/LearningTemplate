@@ -14,7 +14,6 @@
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Character/Hit/CharacterHitResult.h"
@@ -38,13 +37,13 @@ namespace sw
     /** @brief 스윕 한 번의 인자입니다. 칼날 모양(반지름)과 맞음의 값(피해, 충격량, 이름)을 담습니다. */
     struct MeleeHitParams
     {
-        hashed_string _kind{};                            ///< 맞음의 이름이다(`HitInfo::_kind`, 알림 이름 등)
-        float32       _radius{ 0.0f };                    ///< 칼날 두께다. 0 이면 광선이다
-        float32       _damage{ 0.0f };                    ///< 기본 피해다
-        float32       _impulse{ 0.0f };                   ///< 맞은 바디에 줄 충격량이다
-        uint32        _layerMask{ MathUtil::kMaxUInt32 }; ///< 볼 레이어 비트다
-        uint32        _step{ 0 };                         ///< 때린 쪽의 걸음 번호다(네트 조종이면 입력 틱) — 장부가 주장을 이 번호로 맞춘다. 네트가 아니면 0
-        bool          _bIs2D{ false };                    ///< 2D 물리 씬을 쓸면 true 다
+        hashed_string _kind{};                                      ///< 맞음의 이름이다(`HitInfo::_kind`, 알림 이름 등)
+        float32       _radius{ 0.0f };                              ///< 칼날 두께다. 0 이면 광선이다
+        float32       _damage{ 0.0f };                              ///< 기본 피해다
+        float32       _impulse{ 0.0f };                             ///< 맞은 바디에 줄 충격량이다
+        uint32        _layerMask{ PhysicsQueryFilter::kAllLayers }; ///< 볼 레이어 비트다
+        uint32        _step{ 0 };                                   ///< 때린 쪽의 걸음 번호다(네트 조종이면 입력 틱) — 장부가 주장을 이 번호로 맞춘다. 네트가 아니면 0
+        bool          _bIs2D{ false };                              ///< 2D 물리 씬을 쓸면 true 다
     };
 
     struct MeleeSweepScratch;

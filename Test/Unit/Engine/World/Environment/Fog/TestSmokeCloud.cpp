@@ -65,7 +65,7 @@ SW_TEST_CASE( SmokeCloudTest, ShotOpensAThinTunnelThatRefills )
     SW_REQUIRE_NOT_NULL( pCloud );
 
     HitInfo hit;
-    (void)CharacterHitResult::traceWeaponHit( manager, float3{}, float3{ 0.0f, 0.0f, 1.0f }, 10.0f, CharacterHitResult::kAllLayers, nullptr, 1.0f, 0.0f, false, hit );
+    (void)CharacterHitResult::traceWeaponHit( manager, float3{}, float3{ 0.0f, 0.0f, 1.0f }, 10.0f, PhysicsQueryFilter::kAllLayers, nullptr, 1.0f, 0.0f, false, hit );
     Util::step( manager, 0.01f );
     SW_EXPECT_EQUAL( 1u, pCloud->getHoleCount() );
     SW_EXPECT_TRUE( Util::look( manager, 0.0f ) > 0.9f );

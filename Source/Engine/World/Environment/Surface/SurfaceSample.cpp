@@ -78,8 +78,8 @@ namespace sw
         const float3       direction = to - from;
         const float32      distance  = direction.getLength();
         CharacterHitResult hit;
-        const bool         bHit = bIs2D ? CharacterHitResult::raycast2D( manager, from, direction, distance, CharacterHitResult::kAllLayers, ignoreObjectID, hit )
-                                        : CharacterHitResult::raycast3D( manager, from, direction, distance, CharacterHitResult::kAllLayers, ignoreObjectID, hit );
+        const bool         bHit = bIs2D ? CharacterHitResult::raycast2D( manager, from, direction, distance, PhysicsQueryFilter::kAllLayers, ignoreObjectID, hit )
+                                        : CharacterHitResult::raycast3D( manager, from, direction, distance, PhysicsQueryFilter::kAllLayers, ignoreObjectID, hit );
         return bHit && resolveHit( manager, table, hit, outSample );
     }
 

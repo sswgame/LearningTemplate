@@ -94,7 +94,7 @@ namespace sw
         {
             const float3       origin = pScene->getWorldPosition() + float3{ 0.0f, kShellWallRayLift, 0.0f };
             CharacterHitResult hit;
-            const bool         bHit = CharacterHitResult::raycast3D( *pManager, origin, _direction, distance + _reach * 0.5f, CharacterHitResult::kAllLayers, getOwner().getObjectID(), hit );
+            const bool         bHit = CharacterHitResult::raycast3D( *pManager, origin, _direction, distance + _reach * 0.5f, PhysicsQueryFilter::kAllLayers, getOwner().getObjectID(), hit );
             // 밟는 쪽 · 적의 몸은 벽이 아니다 — 닿음으로 따로 잰다.
             const bool bCharacter = bHit && hit._pObject != nullptr && ( hit._pObject->getTags().hasAnyTag( _touchTags ) || hit._pObject->getTags().hasAnyTag( _foeTags ) );
             if ( bHit && bCharacter == false )
