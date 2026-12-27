@@ -16,57 +16,63 @@
 namespace sw
 {
     /**
+     * @brief 텍스처 · 렌더 타깃 · 픽셀 데이터 형식의 목록입니다. 형식을 더하면 여기 한 줄이다 — 열거자(`RHIFormat`) · 공통 표(`RHIFormatInfoTable`) · 백엔드 표 넷(DXGI · GL · Vulkan · WebGPU)이 함께 나온다.
+     * @details 칸은 열거자, 공통 사실 `( 블록 폭, 블록 높이, 블록 바이트, 채널 수, 렌더 가능, 깊이, 실수 텍셀, sRGB, 색 공간 짝 )`(`RHIFormatInfo` 의 칸 차례. 짝이 없으면 Unknown),
+     *          DXGI 값, GL `( internalFormat, format, type )`, Vulkan 값, WebGPU `( 형식, 필요한 장치 기능 )` 이다. 없는 형식은 그 백엔드의 "없음" 값을 적는다(DXGI_FORMAT_UNKNOWN · 0 · VK_FORMAT_UNDEFINED · WGPUTextureFormat_Undefined).
+     *          백엔드 칸은 그 백엔드의 표를 만드는 파일에서만 펼친다(`DXGIFormatRow.h` · `OpenGLRHIDeviceResources.cpp` · `VulkanRHIUtil.h` · `WebGPURHIUtil.h`) — 이 헤더는 네이티브 헤더를 include 하지 않는다.
+     *          GL 칸의 `kGl…` · `OpenGLRHIDeviceFormat::…` 는 glad 헤더에 없는 확장 값이고, WebGPU 칸의 `kNoFeature` 는 `WebGPURHIUtil` 의 "필요 없음" 이다.
+     *          번호는 줄 차례다. 기존 형식의 번호를 바꾸지 않는다 — 새 형식은 끝에 잇는다(단위 테스트 `ListKeepsTheFormatNumbers` 가 본다). 언리얼 `GPixelFormats`(형식마다 블록 · 바이트 · 플랫폼 형식 한 줄)와 같은 모양이다.
+     */
+    // clang-format off
+#define SW_RHI_FORMAT_LIST( X ) \
+    X( R8G8B8A8_UNORM,        ( 1, 1,  4, 4, 1, 0, 0, 0, R8G8B8A8_UNORM_SRGB   ), DXGI_FORMAT_R8G8B8A8_UNORM,      ( GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE                         ), VK_FORMAT_R8G8B8A8_UNORM,            ( WGPUTextureFormat_RGBA8Unorm, kNoFeature                                     ) ) /* 8비트 RGBA 정규화 */ \
+    X( B8G8R8A8_UNORM,        ( 1, 1,  4, 4, 1, 0, 0, 0, B8G8R8A8_UNORM_SRGB   ), DXGI_FORMAT_B8G8R8A8_UNORM,      ( GL_RGBA8, GL_BGRA, GL_UNSIGNED_BYTE                         ), VK_FORMAT_B8G8R8A8_UNORM,            ( WGPUTextureFormat_BGRA8Unorm, kNoFeature                                     ) ) /* 8비트 BGRA 정규화(EngineConfig `_rhi._backBufferFormat` 이 `BGRA8` 이면 고르는 백버퍼 포맷) */ \
+    X( R16G16B16A16_FLOAT,    ( 1, 1,  8, 4, 1, 0, 1, 0, Unknown               ), DXGI_FORMAT_R16G16B16A16_FLOAT,  ( GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT                          ), VK_FORMAT_R16G16B16A16_SFLOAT,       ( WGPUTextureFormat_RGBA16Float, kNoFeature                                    ) ) /* 16비트 부동소수점 RGBA(HDR) */ \
+    X( D24_UNORM_S8_UINT,     ( 1, 1,  0, 2, 1, 1, 0, 0, Unknown               ), DXGI_FORMAT_D24_UNORM_S8_UINT,   ( GL_DEPTH24_STENCIL8, GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8 ), VK_FORMAT_D24_UNORM_S8_UINT,         ( WGPUTextureFormat_Depth24PlusStencil8, kNoFeature                            ) ) /* 24비트 깊이 + 8비트 스텐실 */ \
+    X( R32G32B32_FLOAT,       ( 1, 1, 12, 3, 0, 0, 1, 0, Unknown               ), DXGI_FORMAT_R32G32B32_FLOAT,     ( GL_RGB32F, GL_RGB, GL_FLOAT                                 ), VK_FORMAT_R32G32B32_SFLOAT,          ( WGPUTextureFormat_Undefined, kNoFeature                                      ) ) /* 32비트 부동소수점 RGB(위치/노멀) */ \
+    X( R32G32_FLOAT,          ( 1, 1,  8, 2, 1, 0, 1, 0, Unknown               ), DXGI_FORMAT_R32G32_FLOAT,        ( GL_RG32F, GL_RG, GL_FLOAT                                   ), VK_FORMAT_R32G32_SFLOAT,             ( WGPUTextureFormat_RG32Float, kNoFeature                                      ) ) /* 32비트 부동소수점 RG(UV) */ \
+    X( R32_FLOAT,             ( 1, 1,  4, 1, 1, 0, 1, 0, Unknown               ), DXGI_FORMAT_R32_FLOAT,           ( GL_R32F, GL_RED, GL_FLOAT                                   ), VK_FORMAT_R32_SFLOAT,                ( WGPUTextureFormat_R32Float, kNoFeature                                       ) ) /* 32비트 단일 부동소수점 */ \
+    X( Unknown,               ( 1, 1,  0, 0, 0, 0, 0, 0, Unknown               ), DXGI_FORMAT_UNKNOWN,             ( 0, 0, 0                                                     ), VK_FORMAT_UNDEFINED,                 ( WGPUTextureFormat_Undefined, kNoFeature                                      ) ) /* 첨부 없음. 뎁스를 쓰지 않는 패스의 PSO 가 "DSV 없음" 을 선언할 때 쓴다(DX12 는 PSO 뎁스 포맷이 UNKNOWN 일 때만 null DSV 를 허용한다) */ \
+    /* 블록 압축(4x4 블록). 렌더 타깃으로 쓸 수 없고 샘플링 · 업로드 · 읽기만 된다. DDS 의 DXT1/3/5, BC4/5/6H/7 과 1:1 로 대응한다 */ \
+    X( BC1_UNORM,             ( 4, 4,  8, 4, 0, 0, 0, 0, BC1_UNORM_SRGB        ), DXGI_FORMAT_BC1_UNORM,           ( kGlCompressedRGBAS3tcDxt1, 0, 0                             ), VK_FORMAT_BC1_RGBA_UNORM_BLOCK,      ( WGPUTextureFormat_BC1RGBAUnorm, WGPUFeatureName_TextureCompressionBC         ) ) /* 8 B/블록, RGB + 1비트 알파 */ \
+    X( BC2_UNORM,             ( 4, 4, 16, 4, 0, 0, 0, 0, BC2_UNORM_SRGB        ), DXGI_FORMAT_BC2_UNORM,           ( kGlCompressedRGBAS3tcDxt3, 0, 0                             ), VK_FORMAT_BC2_UNORM_BLOCK,           ( WGPUTextureFormat_BC2RGBAUnorm, WGPUFeatureName_TextureCompressionBC         ) ) /* 16 B/블록, 명시 알파 */ \
+    X( BC3_UNORM,             ( 4, 4, 16, 4, 0, 0, 0, 0, BC3_UNORM_SRGB        ), DXGI_FORMAT_BC3_UNORM,           ( kGlCompressedRGBAS3tcDxt5, 0, 0                             ), VK_FORMAT_BC3_UNORM_BLOCK,           ( WGPUTextureFormat_BC3RGBAUnorm, WGPUFeatureName_TextureCompressionBC         ) ) /* 16 B/블록, 보간 알파 */ \
+    X( BC4_UNORM,             ( 4, 4,  8, 1, 0, 0, 0, 0, Unknown               ), DXGI_FORMAT_BC4_UNORM,           ( GL_COMPRESSED_RED_RGTC1, 0, 0                               ), VK_FORMAT_BC4_UNORM_BLOCK,           ( WGPUTextureFormat_BC4RUnorm, WGPUFeatureName_TextureCompressionBC            ) ) /* 8 B/블록, 단일 채널 */ \
+    X( BC5_UNORM,             ( 4, 4, 16, 2, 0, 0, 0, 0, Unknown               ), DXGI_FORMAT_BC5_UNORM,           ( kGlCompressedRgRgtc2, 0, 0                                  ), VK_FORMAT_BC5_UNORM_BLOCK,           ( WGPUTextureFormat_BC5RGUnorm, WGPUFeatureName_TextureCompressionBC           ) ) /* 16 B/블록, 2채널(노멀맵) */ \
+    X( BC7_UNORM,             ( 4, 4, 16, 4, 0, 0, 0, 0, BC7_UNORM_SRGB        ), DXGI_FORMAT_BC7_UNORM,           ( GL_COMPRESSED_RGBA_BPTC_UNORM, 0, 0                         ), VK_FORMAT_BC7_UNORM_BLOCK,           ( WGPUTextureFormat_BC7RGBAUnorm, WGPUFeatureName_TextureCompressionBC         ) ) /* 16 B/블록, 고품질 RGBA */ \
+    X( BC6H_UF16,             ( 4, 4, 16, 3, 0, 0, 0, 0, Unknown               ), DXGI_FORMAT_BC6H_UF16,           ( GL_COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT, 0, 0                 ), VK_FORMAT_BC6H_UFLOAT_BLOCK,         ( WGPUTextureFormat_BC6HRGBUfloat, WGPUFeatureName_TextureCompressionBC        ) ) /* 16 B/블록, 부호 없는 HDR RGB(반정밀도) — `.hdr` 원본 임포트(하늘 · 환경광) */ \
+    X( R8_UNORM,              ( 1, 1,  1, 1, 1, 0, 0, 0, Unknown               ), DXGI_FORMAT_R8_UNORM,            ( GL_R8, GL_RED, GL_UNSIGNED_BYTE                             ), VK_FORMAT_R8_UNORM,                  ( WGPUTextureFormat_R8Unorm, kNoFeature                                        ) ) /* 8비트 단일 채널 정규화(글리프 SDF 아틀라스 · 마스크). 셰이더는 `.r` 로 읽는다 */ \
+    X( R16G16_SNORM,          ( 1, 1,  4, 2, 1, 0, 0, 0, Unknown               ), DXGI_FORMAT_R16G16_SNORM,        ( GL_RG16_SNORM, GL_RG, GL_SHORT                              ), VK_FORMAT_R16G16_SNORM,              ( WGPUTextureFormat_RG16Snorm, WGPUFeatureName_TextureFormatsTier1             ) ) /* 16비트 부호 있는 정규화 RG(4 B) — G버퍼 법선의 옥타헤드럴 좌표. 셰이더는 `.rg` 가 [-1, 1] 실수다. 컬러 첨부 지원은 Vulkan 필수 포맷이 아니라 장치 생성 때 조회한다 */ \
+    /* 모바일 · 웹 블록 압축(4x4 블록). 쿠킹한 형식 변형(`TextureFormatFamily`)만 쓴다. 장치 지원은 `IRHIDevice::supportsTextureFormat` 이 답한다 — DX11 · DX12 에는 없다 */ \
+    X( ASTC_4x4_UNORM,        ( 4, 4, 16, 4, 0, 0, 0, 0, ASTC_4x4_UNORM_SRGB   ), DXGI_FORMAT_UNKNOWN,             ( OpenGLRHIDeviceFormat::kCompressedRGBAASTC4x4, 0, 0         ), VK_FORMAT_ASTC_4x4_UNORM_BLOCK,      ( WGPUTextureFormat_ASTC4x4Unorm, WGPUFeatureName_TextureCompressionASTC       ) ) /* 16 B/블록, LDR RGBA */ \
+    X( ETC2_RGBA8_UNORM,      ( 4, 4, 16, 4, 0, 0, 0, 0, ETC2_RGBA8_UNORM_SRGB ), DXGI_FORMAT_UNKNOWN,             ( OpenGLRHIDeviceFormat::kCompressedRGBA8ETC2EAC, 0, 0        ), VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK, ( WGPUTextureFormat_ETC2RGBA8Unorm, WGPUFeatureName_TextureCompressionETC2     ) ) /* 16 B/블록, ETC2 RGB + EAC 알파 */ \
+    X( EAC_R11_UNORM,         ( 4, 4,  8, 1, 0, 0, 0, 0, Unknown               ), DXGI_FORMAT_UNKNOWN,             ( OpenGLRHIDeviceFormat::kCompressedR11EAC, 0, 0              ), VK_FORMAT_EAC_R11_UNORM_BLOCK,       ( WGPUTextureFormat_EACR11Unorm, WGPUFeatureName_TextureCompressionETC2        ) ) /* 8 B/블록, 단일 채널 */ \
+    X( EAC_RG11_UNORM,        ( 4, 4, 16, 2, 0, 0, 0, 0, Unknown               ), DXGI_FORMAT_UNKNOWN,             ( OpenGLRHIDeviceFormat::kCompressedRG11EAC, 0, 0             ), VK_FORMAT_EAC_R11G11_UNORM_BLOCK,    ( WGPUTextureFormat_EACRG11Unorm, WGPUFeatureName_TextureCompressionETC2       ) ) /* 16 B/블록, 2채널(노멀맵) */ \
+    X( R32G32B32A32_FLOAT,    ( 1, 1, 16, 4, 0, 0, 1, 0, Unknown               ), DXGI_FORMAT_R32G32B32A32_FLOAT,  ( GL_RGBA32F, GL_RGBA, GL_FLOAT                               ), VK_FORMAT_R32G32B32A32_SFLOAT,       ( WGPUTextureFormat_RGBA32Float, kNoFeature                                    ) ) /* 32비트 부동소수점 RGBA(16 B). `R32G32B32_FLOAT` 텍스처를 그 형식이 없는 장치(모바일 Vulkan · WebGPU)에 올릴 때 펴는 형식이다(`Texture2D::expandToFourChannels`) */ \
+    X( R16G16_FLOAT,          ( 1, 1,  4, 2, 1, 0, 1, 0, Unknown               ), DXGI_FORMAT_R16G16_FLOAT,        ( GL_RG16F, GL_RG, GL_HALF_FLOAT                              ), VK_FORMAT_R16G16_SFLOAT,             ( WGPUTextureFormat_RG16Float, kNoFeature                                      ) ) /* 16비트 부동소수점 RG(4 B) — 화면 속도(SceneVelocity) · 화면 왜곡 오프셋(SceneDistortion). 셰이더는 `.rg` 가 실수다 */ \
+    X( R10G10B10A2_UNORM,     ( 1, 1,  4, 4, 1, 0, 0, 0, Unknown               ), DXGI_FORMAT_R10G10B10A2_UNORM,   ( GL_RGB10_A2, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV        ), VK_FORMAT_A2B10G10R10_UNORM_PACK32,  ( WGPUTextureFormat_RGB10A2Unorm, kNoFeature                                   ) ) /* 10비트 RGB + 2비트 알파 정규화(4 B) — HDR10 스왑체인 백버퍼(`RHIColorSpace::HDR10ST2084`). 비트 배치는 R 이 낮은 자리다 */ \
+    /* sRGB 짝. 바이트는 짝과 같고 샘플러가 sRGB 에서 선형으로 풀어 읽는다. 색 공간은 텍스처마다 다른 값이라 형식이 나른다(임포트 규칙 `_bSRGB` 가 DDS 에 _SRGB 번호를 쓴다) — DXGI · Vulkan · WebGPU 의 형식별 sRGB 짝과 같은 모양이다 */ \
+    X( R8G8B8A8_UNORM_SRGB,   ( 1, 1,  4, 4, 0, 0, 0, 1, R8G8B8A8_UNORM        ), DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, ( GL_SRGB8_ALPHA8, GL_RGBA, GL_UNSIGNED_BYTE                  ), VK_FORMAT_R8G8B8A8_SRGB,             ( WGPUTextureFormat_RGBA8UnormSrgb, kNoFeature                                 ) ) /* 8비트 RGBA, sRGB 부호화 */ \
+    X( B8G8R8A8_UNORM_SRGB,   ( 1, 1,  4, 4, 0, 0, 0, 1, B8G8R8A8_UNORM        ), DXGI_FORMAT_B8G8R8A8_UNORM_SRGB, ( GL_SRGB8_ALPHA8, GL_BGRA, GL_UNSIGNED_BYTE                  ), VK_FORMAT_B8G8R8A8_SRGB,             ( WGPUTextureFormat_BGRA8UnormSrgb, kNoFeature                                 ) ) /* 8비트 BGRA, sRGB 부호화 */ \
+    X( BC1_UNORM_SRGB,        ( 4, 4,  8, 4, 0, 0, 0, 1, BC1_UNORM             ), DXGI_FORMAT_BC1_UNORM_SRGB,      ( kGlCompressedSRGBAlphaS3tcDxt1, 0, 0                        ), VK_FORMAT_BC1_RGBA_SRGB_BLOCK,       ( WGPUTextureFormat_BC1RGBAUnormSrgb, WGPUFeatureName_TextureCompressionBC     ) ) /* BC1, sRGB 색 */ \
+    X( BC2_UNORM_SRGB,        ( 4, 4, 16, 4, 0, 0, 0, 1, BC2_UNORM             ), DXGI_FORMAT_BC2_UNORM_SRGB,      ( kGlCompressedSRGBAlphaS3tcDxt3, 0, 0                        ), VK_FORMAT_BC2_SRGB_BLOCK,            ( WGPUTextureFormat_BC2RGBAUnormSrgb, WGPUFeatureName_TextureCompressionBC     ) ) /* BC2, sRGB 색 */ \
+    X( BC3_UNORM_SRGB,        ( 4, 4, 16, 4, 0, 0, 0, 1, BC3_UNORM             ), DXGI_FORMAT_BC3_UNORM_SRGB,      ( kGlCompressedSRGBAlphaS3tcDxt5, 0, 0                        ), VK_FORMAT_BC3_SRGB_BLOCK,            ( WGPUTextureFormat_BC3RGBAUnormSrgb, WGPUFeatureName_TextureCompressionBC     ) ) /* BC3, sRGB 색 */ \
+    X( BC7_UNORM_SRGB,        ( 4, 4, 16, 4, 0, 0, 0, 1, BC7_UNORM             ), DXGI_FORMAT_BC7_UNORM_SRGB,      ( GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, 0, 0                   ), VK_FORMAT_BC7_SRGB_BLOCK,            ( WGPUTextureFormat_BC7RGBAUnormSrgb, WGPUFeatureName_TextureCompressionBC     ) ) /* BC7, sRGB 색 */ \
+    X( ASTC_4x4_UNORM_SRGB,   ( 4, 4, 16, 4, 0, 0, 0, 1, ASTC_4x4_UNORM        ), DXGI_FORMAT_UNKNOWN,             ( OpenGLRHIDeviceFormat::kCompressedSRGB8Alpha8ASTC4x4, 0, 0  ), VK_FORMAT_ASTC_4x4_SRGB_BLOCK,       ( WGPUTextureFormat_ASTC4x4UnormSrgb, WGPUFeatureName_TextureCompressionASTC   ) ) /* ASTC 4x4 LDR, sRGB 색 */ \
+    X( ETC2_RGBA8_UNORM_SRGB, ( 4, 4, 16, 4, 0, 0, 0, 1, ETC2_RGBA8_UNORM      ), DXGI_FORMAT_UNKNOWN,             ( OpenGLRHIDeviceFormat::kCompressedSRGB8Alpha8ETC2EAC, 0, 0  ), VK_FORMAT_ETC2_R8G8B8A8_SRGB_BLOCK,  ( WGPUTextureFormat_ETC2RGBA8UnormSrgb, WGPUFeatureName_TextureCompressionETC2 ) ) /* ETC2 RGB + EAC 알파, sRGB 색 */
+    // clang-format on
+
+    /**
      * @enum RHIFormat
-     * @brief 텍스처, 렌더 타깃, 픽셀 데이터의 포맷입니다.
+     * @brief 텍스처, 렌더 타깃, 픽셀 데이터의 포맷입니다(`SW_RHI_FORMAT_LIST`).
      */
     ENUM()
     enum class RHIFormat : uint32
     {
-        R8G8B8A8_UNORM     = 0, ///< 8비트 RGBA 정규화
-        B8G8R8A8_UNORM     = 1, ///< 8비트 BGRA 정규화 (EngineConfig `_rhi._backBufferFormat` 이 `BGRA8` 이면 고르는 백버퍼 포맷)
-        R16G16B16A16_FLOAT = 2, ///< 16비트 부동소수점 RGBA (HDR)
-        D24_UNORM_S8_UINT  = 3, ///< 24비트 깊이 + 8비트 스텐실
-        R32G32B32_FLOAT    = 4, ///< 32비트 부동소수점 RGB (위치/노멀)
-        R32G32_FLOAT       = 5, ///< 32비트 부동소수점 RG (UV)
-        R32_FLOAT          = 6, ///< 32비트 단일 부동소수점
-        /// @brief 첨부 없음입니다. 뎁스를 쓰지 않는 패스의 PSO 가 "DSV 없음" 을 선언할 때 씁니다.
-        ///        DX12 는 PSO 뎁스 포맷이 UNKNOWN 일 때만 null DSV 를 허용합니다.
-        ///        기존 값의 번호는 바꾸지 않습니다. 새 포맷은 아래처럼 뒤에 이어서 추가합니다.
-        Unknown = 7,
-        // 블록 압축(4x4 블록). 렌더 타깃으로 쓸 수 없고, 샘플링, 업로드, 읽기만 가능하다. DDS 의 DXT1/3/5, BC4/5/6H/7 과 1:1 로 대응한다.
-        BC1_UNORM = 8,  ///< 8 B/블록, RGB + 1비트 알파
-        BC2_UNORM = 9,  ///< 16 B/블록, 명시 알파
-        BC3_UNORM = 10, ///< 16 B/블록, 보간 알파
-        BC4_UNORM = 11, ///< 8 B/블록, 단일 채널
-        BC5_UNORM = 12, ///< 16 B/블록, 2채널(노멀맵)
-        BC7_UNORM = 13, ///< 16 B/블록, 고품질 RGBA
-        BC6H_UF16 = 14, ///< 16 B/블록, 부호 없는 HDR RGB(반정밀도) — `.hdr` 원본 임포트(하늘 · 환경광)
-        R8_UNORM  = 15, ///< 8비트 단일 채널 정규화(글리프 SDF 아틀라스 · 마스크). 셰이더는 `.r` 로 읽는다
-        /// @brief 16비트 부호 있는 정규화 RG(4 B) — G버퍼 법선의 옥타헤드럴 좌표. 셰이더는 `.rg` 가 [-1, 1] 실수다.
-        ///        컬러 첨부 지원은 Vulkan 필수 포맷이 아니라 장치 생성 때 조회한다.
-        R16G16_SNORM = 16,
-        // 모바일 · 웹 블록 압축(4x4 블록). 쿠킹한 형식 변형(`TextureFormatFamily`)만 쓴다. 장치 지원은 `IRHIDevice::supportsTextureFormat` 이 답한다 — DX11 · DX12 에는 없다.
-        ASTC_4x4_UNORM   = 17, ///< 16 B/블록, LDR RGBA
-        ETC2_RGBA8_UNORM = 18, ///< 16 B/블록, ETC2 RGB + EAC 알파
-        EAC_R11_UNORM    = 19, ///< 8 B/블록, 단일 채널
-        EAC_RG11_UNORM   = 20, ///< 16 B/블록, 2채널(노멀맵)
-        /// @brief 32비트 부동소수점 RGBA(16 B). `R32G32B32_FLOAT` 텍스처를 그 형식이 없는 장치(모바일 Vulkan · WebGPU)에 올릴 때 펴는 형식이다(`Texture2D::expandToFourChannels`).
-        R32G32B32A32_FLOAT = 21,
-        /// @brief 16비트 부동소수점 RG(4 B) — 화면 속도(SceneVelocity) · 화면 왜곡 오프셋(SceneDistortion). 셰이더는 `.rg` 가 실수다.
-        R16G16_FLOAT = 22,
-        /// @brief 10비트 RGB + 2비트 알파 정규화(4 B) — HDR10 스왑체인 백버퍼(`RHIColorSpace::HDR10ST2084`). 비트 배치는 R 이 낮은 자리다(DXGI R10G10B10A2 · Vulkan A2B10G10R10_PACK32 · GL RGB10_A2 · WebGPU RGB10A2Unorm).
-        R10G10B10A2_UNORM, // 23 — 앞 열거자 다음 번호(번호 리터럴은 린트 기준선이 늘리지 않게 막는다)
-        // sRGB 짝(24 ~ 31). 바이트는 짝과 같고, 샘플러가 sRGB 에서 선형으로 풀어 읽는다. 짝과 판정은 `RHIFormatInfo::toLinear` · `toSRGB` · `isSRGB` 가 표에서 읽는다.
-        // 색 공간은 텍스처마다 다른 값이라 형식이 나른다(임포트 규칙 `_bSRGB` 가 DDS 에 _SRGB 번호를 쓴다). DXGI · Vulkan · WebGPU 의 형식별 sRGB 짝과 같은 모양이다.
-        R8G8B8A8_UNORM_SRGB,   ///< 8비트 RGBA, sRGB 부호화
-        B8G8R8A8_UNORM_SRGB,   ///< 8비트 BGRA, sRGB 부호화
-        BC1_UNORM_SRGB,        ///< BC1, sRGB 색
-        BC2_UNORM_SRGB,        ///< BC2, sRGB 색
-        BC3_UNORM_SRGB,        ///< BC3, sRGB 색
-        BC7_UNORM_SRGB,        ///< BC7, sRGB 색
-        ASTC_4x4_UNORM_SRGB,   ///< ASTC 4x4 LDR, sRGB 색
-        ETC2_RGBA8_UNORM_SRGB, ///< ETC2 RGB + EAC 알파, sRGB 색
-        Count,                 ///< 형식 수. 공통 · 백엔드 형식 표(`EnumArray::makeKeyed`)의 크기다. 새 형식은 이 앞에 잇는다
+#define SW_RHI_FORMAT_ENUMERATOR( id, info, dxgi, gl, vulkan, wgpu ) id,
+        SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_ENUMERATOR )
+#undef SW_RHI_FORMAT_ENUMERATOR
+        Count, ///< 형식 수(공통 · 백엔드 형식 표 `EnumArray::makeKeyed` 의 크기)
     };
 
     /**

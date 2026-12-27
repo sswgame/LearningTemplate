@@ -1,8 +1,8 @@
 /**
  * @file RHIFormatInfo.h
- * @brief RHIFormat 하나의 사실(블록 · 렌더 가능 · 깊이 · 실수 · sRGB 짝)을 적은 공통 표입니다. 백엔드 표도 같은 `EnumArray::makeKeyed` 로 적습니다.
- * @details 형식 하나를 더할 때 공통 지식은 이 표 한 줄이고, 백엔드는 자기 표 한 줄씩이다(GL · Vulkan · DXGI). 표는 줄마다 열거자를 적는 `EnumArray::makeKeyed` 라
- *          빠뜨림과 칸 밀림이 컴파일 오류다. 언리얼 `GPixelFormats`(형식마다 블록 · 바이트 · 플랫폼 형식 한 줄)와 같은 모양이다(기억).
+ * @brief RHIFormat 하나의 사실(블록 · 렌더 가능 · 깊이 · 실수 · sRGB 짝)을 적은 공통 표입니다. 줄은 형식 목록(`SW_RHI_FORMAT_LIST`)에서 나옵니다.
+ * @details 형식을 더하면 목록 한 줄이고, 공통 표와 백엔드 표(DXGI · GL · Vulkan · WebGPU)가 그 줄의 제 칸으로 `EnumArray::makeKeyed` 줄을 낸다.
+ *          칸을 빠뜨린 줄은 매크로 인자 수가 달라 컴파일 오류다. 언리얼 `GPixelFormats`(형식마다 블록 · 바이트 · 플랫폼 형식 한 줄)와 같은 모양이다(기억).
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
@@ -100,41 +100,14 @@ namespace sw
     /** @brief 형식 공통 표입니다. 값 번호가 곧 행 번호입니다(`RHIFormat` 은 기존 번호를 바꾸지 않는다). */
     struct RHIFormatInfoTable
     {
-        // 칸: 블록, 채널 수, 렌더 가능, 깊이, 실수, sRGB, 색 공간 짝(적지 않으면 Unknown).
-        static constexpr auto kArrRow = EnumArray<RHIFormat, RHIFormatInfo>::makeKeyed( {
-            {       RHIFormat::R8G8B8A8_UNORM,    { { 1, 1, 4 }, 4, 1, 0, 0, 0, RHIFormat::R8G8B8A8_UNORM_SRGB }},
-            {       RHIFormat::B8G8R8A8_UNORM,    { { 1, 1, 4 }, 4, 1, 0, 0, 0, RHIFormat::B8G8R8A8_UNORM_SRGB }},
-            {   RHIFormat::R16G16B16A16_FLOAT,                                    { { 1, 1, 8 }, 4, 1, 0, 1, 0 }},
-            {    RHIFormat::D24_UNORM_S8_UINT,                                    { { 1, 1, 0 }, 2, 1, 1, 0, 0 }},
-            {      RHIFormat::R32G32B32_FLOAT,                                   { { 1, 1, 12 }, 3, 0, 0, 1, 0 }},
-            {         RHIFormat::R32G32_FLOAT,                                    { { 1, 1, 8 }, 2, 1, 0, 1, 0 }},
-            {            RHIFormat::R32_FLOAT,                                    { { 1, 1, 4 }, 1, 1, 0, 1, 0 }},
-            {              RHIFormat::Unknown,                                    { { 1, 1, 0 }, 0, 0, 0, 0, 0 }},
-            {            RHIFormat::BC1_UNORM,         { { 4, 4, 8 }, 4, 0, 0, 0, 0, RHIFormat::BC1_UNORM_SRGB }},
-            {            RHIFormat::BC2_UNORM,        { { 4, 4, 16 }, 4, 0, 0, 0, 0, RHIFormat::BC2_UNORM_SRGB }},
-            {            RHIFormat::BC3_UNORM,        { { 4, 4, 16 }, 4, 0, 0, 0, 0, RHIFormat::BC3_UNORM_SRGB }},
-            {            RHIFormat::BC4_UNORM,                                    { { 4, 4, 8 }, 1, 0, 0, 0, 0 }},
-            {            RHIFormat::BC5_UNORM,                                   { { 4, 4, 16 }, 2, 0, 0, 0, 0 }},
-            {            RHIFormat::BC7_UNORM,        { { 4, 4, 16 }, 4, 0, 0, 0, 0, RHIFormat::BC7_UNORM_SRGB }},
-            {            RHIFormat::BC6H_UF16,                                   { { 4, 4, 16 }, 3, 0, 0, 0, 0 }},
-            {             RHIFormat::R8_UNORM,                                    { { 1, 1, 1 }, 1, 1, 0, 0, 0 }},
-            {         RHIFormat::R16G16_SNORM,                                    { { 1, 1, 4 }, 2, 1, 0, 0, 0 }},
-            {       RHIFormat::ASTC_4x4_UNORM,   { { 4, 4, 16 }, 4, 0, 0, 0, 0, RHIFormat::ASTC_4x4_UNORM_SRGB }},
-            {     RHIFormat::ETC2_RGBA8_UNORM, { { 4, 4, 16 }, 4, 0, 0, 0, 0, RHIFormat::ETC2_RGBA8_UNORM_SRGB }},
-            {        RHIFormat::EAC_R11_UNORM,                                    { { 4, 4, 8 }, 1, 0, 0, 0, 0 }},
-            {       RHIFormat::EAC_RG11_UNORM,                                   { { 4, 4, 16 }, 2, 0, 0, 0, 0 }},
-            {   RHIFormat::R32G32B32A32_FLOAT,                                   { { 1, 1, 16 }, 4, 0, 0, 1, 0 }},
-            {         RHIFormat::R16G16_FLOAT,                                    { { 1, 1, 4 }, 2, 1, 0, 1, 0 }},
-            {    RHIFormat::R10G10B10A2_UNORM,                                    { { 1, 1, 4 }, 4, 1, 0, 0, 0 }},
-            {  RHIFormat::R8G8B8A8_UNORM_SRGB,         { { 1, 1, 4 }, 4, 0, 0, 0, 1, RHIFormat::R8G8B8A8_UNORM }},
-            {  RHIFormat::B8G8R8A8_UNORM_SRGB,         { { 1, 1, 4 }, 4, 0, 0, 0, 1, RHIFormat::B8G8R8A8_UNORM }},
-            {       RHIFormat::BC1_UNORM_SRGB,              { { 4, 4, 8 }, 4, 0, 0, 0, 1, RHIFormat::BC1_UNORM }},
-            {       RHIFormat::BC2_UNORM_SRGB,             { { 4, 4, 16 }, 4, 0, 0, 0, 1, RHIFormat::BC2_UNORM }},
-            {       RHIFormat::BC3_UNORM_SRGB,             { { 4, 4, 16 }, 4, 0, 0, 0, 1, RHIFormat::BC3_UNORM }},
-            {       RHIFormat::BC7_UNORM_SRGB,             { { 4, 4, 16 }, 4, 0, 0, 0, 1, RHIFormat::BC7_UNORM }},
-            {  RHIFormat::ASTC_4x4_UNORM_SRGB,        { { 4, 4, 16 }, 4, 0, 0, 0, 1, RHIFormat::ASTC_4x4_UNORM }},
-            {RHIFormat::ETC2_RGBA8_UNORM_SRGB,      { { 4, 4, 16 }, 4, 0, 0, 0, 1, RHIFormat::ETC2_RGBA8_UNORM }},
-        } );
+        // 줄은 `SW_RHI_FORMAT_LIST` 의 공통 사실 칸이다: 블록( 폭, 높이, 바이트 ), 채널 수, 렌더 가능, 깊이, 실수, sRGB, 색 공간 짝(없으면 Unknown).
+        // clang-format off
+#define SW_RHI_FORMAT_INFO_CELLS( blockWidth, blockHeight, blockBytes, channelCount, bRenderable, bDepth, bFloatTexel, bSRGB, colorSpacePair ) { { blockWidth, blockHeight, blockBytes }, channelCount, bRenderable, bDepth, bFloatTexel, bSRGB, RHIFormat::colorSpacePair }
+#define SW_RHI_FORMAT_INFO_ROW( id, info, dxgi, gl, vulkan, wgpu ) { RHIFormat::id, SW_RHI_FORMAT_INFO_CELLS info },
+        // clang-format on
+        static constexpr auto kArrRow = EnumArray<RHIFormat, RHIFormatInfo>::makeKeyed( { SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_INFO_ROW ) } );
+#undef SW_RHI_FORMAT_INFO_ROW
+#undef SW_RHI_FORMAT_INFO_CELLS
 
         /** @brief 짝이 있는 줄은 서로를 가리키고, 한쪽만 sRGB 이며, 블록이 같은지입니다. */
         static constexpr bool isEveryColorSpacePairMirrored()

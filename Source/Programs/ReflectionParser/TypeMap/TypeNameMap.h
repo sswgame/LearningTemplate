@@ -22,7 +22,7 @@ namespace sw
         /** @brief 엔진 이름공간 머리(`sw::`)입니다. 이름 표 찾기는 이것을 떼고 한 번 더 찾고, 생성기는 `sw` 바로 아래 타입을 이것으로 가른다. */
         static constexpr string_view kEngineScopePrefix = "sw::";
 
-        /** @brief `<>` · `()` 밖의 `,` 만 분할하고 각 토큰을 trim 합니다(`map<K, V>` · builtins 의 Layout 칸 `f32(_x,_y)` 가 한 토큰). */
+        /** @brief `<>` · `()` 밖의 `,` 만 분할하고 각 토큰을 trim 합니다(`map<K, V>` · `f32(_x,_y)` 가 한 토큰). */
         static vector<string> splitCommaRespectingAngles( string_view inner );
 
         /** @brief FQN(예: "sw::EState::Idle")에서 말단 식별자 이름("Idle")을 추출합니다. */

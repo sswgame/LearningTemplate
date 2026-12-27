@@ -9,6 +9,7 @@
 #include "Engine/Rendering/Graphics/Debug/GPUMessageChannel.h"
 #include "Engine/Rendering/Graphics/Debug/GPUPixelInspectorSubsystem.h"
 #include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
+#include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
@@ -139,6 +140,20 @@ SW_TEST_CASE( GPUMessageTest, ReadbackPixelDecodes )
     Memory::copy( depth.data() + 4, &depthValue, sizeof( depthValue ) );
     SW_EXPECT_TRUE( RenderTargetReadback::readPixel( depth, layout, RHIFormat::D24_UNORM_S8_UINT, true, 1, 0, value ) );
     SW_EXPECT_NEAR( 0.25f, value._x, 1e-6f );
+}
+
+/**
+ * @brief [GPUMessageTest] 첨부가 되는 색 형식은 모두 풀 수 있다
+ * @details 변이: 형식 목록(`SW_RHI_FORMAT_LIST`)에 첨부 형식을 더하고 `findTexelDecoder` 에 갈래를 빠뜨리면 렌더 타깃 창 · `gpu.inspect` 가 그 첨부를 읽지 못한다.
+ */
+SW_TEST_CASE( GPUMessageTest, RenderableColorFormatsDecode )
+{
+    for ( const RHIFormat format : EnumRange<RHIFormat>{} )
+    {
+        const bool bColorAttachment = RHIFormatInfo::isRenderable( format ) && RHIFormatInfo::isDepth( format ) == false;
+        if ( bColorAttachment )
+            SW_EXPECT_TRUE( RenderTargetReadback::isDecodableFormat( format, false ) );
+    }
 }
 
 /**
