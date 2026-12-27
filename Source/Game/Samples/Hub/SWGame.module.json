@@ -88,6 +88,9 @@
             "_name": "Game_RuinTrial"
         },
         {
+            "_name": "Game_ExtractionRaid"
+        },
+        {
             "_name": "Game_KartRacing"
         },
         {

@@ -81,6 +81,10 @@
 	<Catalog root="ScavengerCatalog">
 		<Reference owner="Moon" attribute="scraps" target="Scrap"/>
 	</Catalog>
+	<!-- 출격 · 탈출의 탄 · 방어구 · 치료 id 와 보급 · 상자 · 전리품 아이템은 아이템 카탈로그(다른 파일)라 이 표에 적지 않는다 — 판을 열 때 ExtractionRaidCatalog::validateItems 가 본다. -->
+	<Catalog root="ExtractionRaidCatalog">
+		<Reference owner="Bot" attribute="ammo" target="Ammo"/>
+	</Catalog>
 	<!-- 생존 공포의 자물쇠 key · 조합 아이템은 공통 아이템 카탈로그(다른 파일)라 이 표에 적지 않는다 — 판을 열 때 SurvivalHorrorCatalog::validateItems 가 본다. -->
 	<Catalog root="JRPGCatalog">
 		<Reference owner="Class/Learn" attribute="spell" target="Spell"/>
@@ -531,6 +535,7 @@
 	<Cooked root="AreaSurvivalCatalog"/>
 	<Cooked root="ContentRuleCatalog"/>
 	<Cooked root="EstateCatalog"/>
+	<Cooked root="ExtractionRaidCatalog"/>
 	<Cooked root="LaneBattleCatalog"/>
 	<Cooked root="AsymmetricHorrorRules"/>
 	<Cooked root="BattleRoyaleCatalog"/>

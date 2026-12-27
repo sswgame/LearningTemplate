@@ -68,6 +68,8 @@
   <Data kind="recipes" owner="restaurantsim" asset="b7999fb75704436296adea6b0e37587d"/>
   <Data kind="restaurant" owner="restaurantsim" asset="b440c4aa457f4ee4a6c684b36d341994"/>
   <Data kind="ruintrial" owner="ruintrial" asset="7a1c3e9b5d2f4a6891b0c4d7e2f58a13"/>
+  <Data kind="extractionraid" owner="scraprun" asset="d34fc23cc51de526326380a9c1db084c"/>
+  <Data kind="items" owner="scraprun" asset="b6756543983812567e312c0a654bcb52"/>
   <Data kind="seavoyage" owner="seavoyage" asset="4f7a2c9d1b8e4a35a6d0e92c8b5f1470"/>
   <Data kind="tags" owner="shooter3d" asset="74b4fcdb3ef8c7b87c5af2bfe9b9eb84"/>
   <Data kind="conquest" owner="sidescrollconquest" asset="8b513f2b5f93488993f7c3e1924d7948"/>

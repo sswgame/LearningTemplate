@@ -512,6 +512,12 @@ msgid "Copper Bar"
 msgstr "구리 주괴"
 
 #. Context: Item name
+#: game/definitions/scrap_run/scrap_run.items.xml
+msgctxt "Copper Coil"
+msgid "Copper Coil"
+msgstr "구리 코일"
+
+#. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
 msgctxt "Copper Ore"
 msgid "Copper Ore"
@@ -989,6 +995,12 @@ msgid "Forged Knife"
 msgstr "단조 칼"
 
 #. Context: Item name
+#: game/definitions/scrap_run/scrap_run.items.xml
+msgctxt "Forged Slug"
+msgid "Forged Slug"
+msgstr "단조 탄"
+
+#. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Frag Grenade"
 msgid "Frag Grenade"
@@ -1035,6 +1047,12 @@ msgstr "돌풍 부적"
 msgctxt "Game Meat"
 msgid "Game Meat"
 msgstr "사냥 고기"
+
+#. Context: Item name
+#: game/definitions/scrap_run/scrap_run.items.xml
+msgctxt "Gear Cluster"
+msgid "Gear Cluster"
+msgstr "톱니 뭉치"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
@@ -2169,6 +2187,12 @@ msgid "Padded Vest"
 msgstr "누비 조끼"
 
 #. Context: Item name
+#: game/definitions/scrap_run/scrap_run.items.xml
+msgctxt "Patch Vest"
+msgid "Patch Vest"
+msgstr "누더기 조끼"
+
+#. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
 msgctxt "Pelt"
 msgid "Pelt"
@@ -2366,6 +2390,12 @@ msgctxt "Red Shell"
 msgid "Red Shell"
 msgstr "빨간 껍데기"
 
+#. Context: Item name
+#: game/definitions/scrap_run/scrap_run.items.xml
+msgctxt "Relay Core"
+msgid "Relay Core"
+msgstr "중계 심"
+
 #. Context: TextWidget._text
 #: game/ui/restaurant_sim/hud.ui.xml
 msgctxt "Reputation"
@@ -2546,6 +2576,12 @@ msgctxt "Scrap Metal"
 msgid "Scrap Metal"
 msgstr "고철"
 
+#. Context: Item name
+#: game/definitions/scrap_run/scrap_run.items.xml
+msgctxt "Scrap Slug"
+msgid "Scrap Slug"
+msgstr "고철 탄"
+
 #. Context: TextWidget._text
 #: game/ui/coop_scavenger/hud.ui.xml
 msgctxt "Scrap on the ship"
@@ -2557,6 +2593,12 @@ msgstr "실은 고철"
 msgctxt "Scrap value in this weather (%)"
 msgid "Scrap value in this weather (%)"
 msgstr "이 날씨의 고철 값(%)"
+
+#. Context: Item name
+#: game/definitions/scrap_run/scrap_run.items.xml
+msgctxt "Seal Wrap"
+msgid "Seal Wrap"
+msgstr "밀봉 붕대"
 
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml

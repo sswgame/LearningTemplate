@@ -125,6 +125,7 @@
 		<entry key="Confront the clockmaker" text="시계공을 추궁한다" sourceHash="e945fc63ad8b99a1" />
 		<entry key="Cook level" text="요리사 레벨" sourceHash="109cb4a29d9591cb" />
 		<entry key="Copper Bar" text="구리 주괴" sourceHash="dc33fe9f79ad08a9" />
+		<entry key="Copper Coil" text="구리 코일" sourceHash="67bd780651b30003" />
 		<entry key="Copper Ore" text="구리 광석" sourceHash="7dff2c9f449f4a8c" />
 		<entry key="Crafting Table" text="제작대" sourceHash="000052462f8df9e7" />
 		<entry key="Creature evolution" text="생물 진화" sourceHash="4d70b4872e3639a9" />
@@ -222,6 +223,7 @@
 		       text="등불 길의 끝까지 가세요"
 		       sourceHash="0929e78693e66e6f" />
 		<entry key="Forged Knife" text="단조 칼" sourceHash="597bd96b08290625" />
+		<entry key="Forged Slug" text="단조 탄" sourceHash="f1e60999a2cd0bc7" />
 		<entry key="Frag Grenade" text="파편 수류탄" sourceHash="a4928e2a992cf6af" />
 		<entry key="Friendly fire" text="아군 피해" sourceHash="9e53bbfb8c56097e" />
 		<entry key="Fuel Can" text="연료통" sourceHash="b3c77d711c0b6b6b" />
@@ -232,6 +234,7 @@
 		       sourceHash="ac38fb408e0100b0" />
 		<entry key="Gale Charm" text="돌풍 부적" sourceHash="7642eb97b22f312d" />
 		<entry key="Game Meat" text="사냥 고기" sourceHash="d4b7e222c892fa72" />
+		<entry key="Gear Cluster" text="톱니 뭉치" sourceHash="dba6f57971b8ce2c" />
 		<entry key="Gem" text="보석" sourceHash="eaeb8a199863923c" />
 		<entry key="Generators left" text="남은 발전기" sourceHash="91d6d40e5ad59434" />
 		<entry key="Geo" text="지오" sourceHash="eaeb8c19986395a2" />
@@ -497,6 +500,7 @@
 		       sourceHash="332ebdc77bfa1b29" />
 		<entry key="Open the world map (Z)" text="세계 지도 열기 (Z)" sourceHash="707ae0c9744b92c9" />
 		<entry key="Padded Vest" text="누비 조끼" sourceHash="6bcb2011655d30b7" />
+		<entry key="Patch Vest" text="누더기 조끼" sourceHash="62f5ff2ac8a6bea1" />
 		<entry key="Pelt" text="모피" sourceHash="0a667619d8916266" />
 		<entry key="People left" text="남은 인원" sourceHash="6f27a40f6f8161a7" />
 		<entry key="Pistol" text="권총" sourceHash="9fbfefa835da8476" />
@@ -536,6 +540,7 @@
 		<entry key="Ready, Your Honor." text="준비됐습니다, 재판장님." sourceHash="f9c01975eb8921c7" />
 		<entry key="Red Key" text="빨간 열쇠" sourceHash="96e92d7131e4ed93" />
 		<entry key="Red Shell" text="빨간 껍데기" sourceHash="2c091a712a9a2ee6" />
+		<entry key="Relay Core" text="중계 심" sourceHash="708e02a03e6c6f19" />
 		<entry key="Reputation" text="평판" sourceHash="a33d061d2ade20aa" />
 		<entry key="Requisition draw" text="보급 뽑기" sourceHash="32ea9a0796dd1c2b" />
 		<entry key="Rest at the camp (E)" text="야영지에서 쉬기 (E)" sourceHash="21be64b41ec275ea" />
@@ -570,8 +575,10 @@
 		       text="먼저 그곳을 정찰하고 도울 사람을 구하십시오."
 		       sourceHash="59c85c4b2a445d3f" />
 		<entry key="Scrap Metal" text="고철" sourceHash="17ef7b350fae7e05" />
+		<entry key="Scrap Slug" text="고철 탄" sourceHash="04b61c6ce9daadc9" />
 		<entry key="Scrap on the ship" text="실은 고철" sourceHash="6126227dde317226" />
 		<entry key="Scrap value in this weather (%)" text="이 날씨의 고철 값(%)" sourceHash="3b1cc3396f9f0858" />
+		<entry key="Seal Wrap" text="밀봉 붕대" sourceHash="2a5de637342661f4" />
 		<entry key="Search the marsh for clues" text="늪지에서 단서를 찾으세요" sourceHash="8a4c000f101c09a4" />
 		<entry key="Seated" text="착석" sourceHash="2a87a5f144f4ecc9" />
 		<entry key="Seconds to start" text="출발까지(초)" sourceHash="ed5e407701501a9b" />
