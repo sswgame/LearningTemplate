@@ -1,0 +1,419 @@
+#include "pch.h"
+
+#include "Editor/Panels/Asset/Physics/Model/RagdollPreviewViewModel.h"
+
+#include "Core/File/FileUtil.h"
+#include "Core/Log/Logger.h"
+#include "Core/Math/MatrixMath.h"
+#include "Core/Math/Ray.h"
+#include "Core/Memory/Memory.h"
+#include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringBuilder.h"
+
+#include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Config/EditorPaths.h"
+#include "Editor/Common/Workspace/Asset/ReflectedXMLDocument.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Panels/Level/Scene/Model/PropertyShapeViewModel.h"
+#include "Editor/Panels/Level/Scene/Model/SceneViewSubsystem.h"
+
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
+#include "Engine/World/Character/CharacterDataCache.h"
+#include "Engine/World/Character/Hit/RagdollComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Asset/PhysicsAsset.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Physics/IPhysicsDebugRenderer.h"
+#include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/World/Scene/Scene.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
+
+namespace sw::editor
+{
+    namespace
+    {
+        struct RagdollPreviewViewModelInternal
+        {
+            /// @brief 에셋 문서의 바디 목록 칸과 바디의 열쇠 칸입니다.
+            static constexpr string_view kBodyList = SW_PROPERTY_NAME_TEXT( PhysicsAsset, _listBody );
+            static constexpr string_view kBodyKey  = SW_PROPERTY_NAME_TEXT( PhysicsAssetBodyDef, _bone );
+
+            static void fillRows( const PhysicsAsset& asset, vector<RagdollPreviewBodyRow>& outListRow )
+            {
+                outListRow.clear();
+                for ( const PhysicsAssetBodyDef& body : asset._listBody )
+                {
+                    RagdollPreviewBodyRow& row = outListRow.emplace_back();
+                    row._bone                  = body._bone.c_str();
+                    row._hitZone               = body._hitZone._name.c_str();
+                    row._mass                  = body._mass;
+                    row._jointType             = body._joint._type;
+                    for ( const PhysicsShapeDesc3D& shape : body._listShape )
+                    {
+                        if ( row._shapes.empty() == false )
+                            row._shapes += ", ";
+                        row._shapes += getEnumName( shape._type );
+                    }
+                }
+            }
+
+            /// @brief 충격의 방향입니다(월드, 길이 1). 옆으로 밀면서 조금 띄운다.
+            static constexpr float3 kImpulseDirection{ 0.8f, 0.3f, 0.52f };
+            /// @brief 바닥 바디의 반 크기(미터)입니다. 위 면이 y = 0 이다.
+            static constexpr float3 kFloorHalfExtents{ 3.0f, 0.5f, 3.0f };
+        };
+    } // namespace
+
+    RagdollPreviewViewModel::RagdollPreviewViewModel()
+        : EditorReflectedItemModel{ RagdollPreviewViewModelInternal::kBodyList, RagdollPreviewViewModelInternal::kBodyKey }
+        , _loadedDiskPath{}
+        , _listBodyRow{}
+        , _body{}
+        , _spawnedAssetPath{}
+        , _impulse{ kDefaultImpulse }
+        , _selectedBody{}
+        , _bDrawSkeleton{ SW_TRUE }
+        , _bDrawBodies{ SW_TRUE }
+        , _bDrawJoints{ SW_TRUE }
+    {
+    }
+
+    RagdollPreviewViewModel::~RagdollPreviewViewModel() = default;
+
+    bool RagdollPreviewViewModel::applyText( string_view text )
+    {
+        if ( _items.editDocument().applyText( text ) == false )
+            return false;
+        refreshBodyRows();
+        return true;
+    }
+
+    bool RagdollPreviewViewModel::saveDocument( AssetWriter& writer )
+    {
+        if ( _items.getDocument().saveToFile( writer, _loadedDiskPath ) == false )
+        {
+            _status = SW_LOCKEY( "EdStatus", "PhysicsAssetSaveFailed" );
+            return false;
+        }
+        requestRespawn(); // 저장 뒤 공유 캐시가 다시 읽은 에셋으로 몸을 다시 놓는다
+        _status = SW_LOCKEY( "EdStatus", "Saved" );
+        return true;
+    }
+
+    hashed_string RagdollPreviewViewModel::findHiddenProperty() const
+    {
+        return _items.findHiddenProperty( _selectedBody.isSet() ? optional<uint32>{ static_cast<uint32>( _selectedBody.get() ) } : nullopt );
+    }
+
+    void* RagdollPreviewViewModel::editSelectedBody()
+    {
+        PhysicsAsset* pAsset = static_cast<PhysicsAsset*>( _items.editDocument().getInstance() );
+        return pAsset != nullptr && _selectedBody.isActiveInRange( pAsset->_listBody.size() ) ? &pAsset->_listBody[static_cast<size_t>( _selectedBody.get() )] : nullptr;
+    }
+
+    const TypeInfo* RagdollPreviewViewModel::getBodyType()
+    {
+        return PhysicsAssetBodyDef::StaticType();
+    }
+
+    void RagdollPreviewViewModel::commitBodyProperty( const PropertyInfo& property )
+    {
+        const void* pBody = editSelectedBody();
+        if ( pBody == nullptr )
+            return;
+        (void)_items.commitProperty( static_cast<uint32>( _selectedBody.get() ), pBody, *getBodyType(), property ); // 같은 글이면 바뀐 것이 없다
+        refreshBodyRows();
+    }
+
+    void RagdollPreviewViewModel::duplicateSelectedBody()
+    {
+        if ( editSelectedBody() == nullptr || _items.duplicate( static_cast<uint32>( _selectedBody.get() ) ) == false )
+            return;
+        _selectedBody.select( _selectedBody.get() + 1 );
+        refreshBodyRows();
+    }
+
+    void RagdollPreviewViewModel::removeSelectedBody()
+    {
+        if ( editSelectedBody() == nullptr || _listBodyRow.size() < 2 )
+            return;
+        if ( _items.remove( static_cast<uint32>( _selectedBody.get() ) ) == false )
+            return;
+        _selectedBody.clear();
+        refreshBodyRows();
+    }
+
+    void RagdollPreviewViewModel::refreshBodyRows()
+    {
+        const PhysicsAsset* pAsset = static_cast<const PhysicsAsset*>( _items.editDocument().getInstance() );
+        if ( pAsset != nullptr )
+            RagdollPreviewViewModelInternal::fillRows( *pAsset, _listBodyRow );
+    }
+
+    bool RagdollPreviewViewModel::findSelectedBodyPose( Scene* pScene, float3& outPosition, quaternion& outRotation )
+    {
+        const PhysicsAssetBodyDef* pBody    = static_cast<const PhysicsAssetBodyDef*>( editSelectedBody() );
+        const RagdollComponent*    pRagdoll = findRagdoll( pScene );
+        SkeletalMeshComponent*     pUnit    = pRagdoll != nullptr ? pRagdoll->getOwner().getComponent<SkeletalMeshComponent>() : nullptr;
+        if ( pBody == nullptr || pUnit == nullptr )
+            return false;
+        const optional<uint32>  boneIndex = pUnit->getSkeleton().findBoneIndex( pBody->_bone );
+        const vector<float4x4>& listModel = pUnit->getModelSpaceTransforms();
+        if ( boneIndex.has_value() == false || *boneIndex >= listModel.size() )
+            return false;
+        // 래그돌이 바디를 놓는 식과 같다 — 본의 월드 행렬에서 위치 · 회전만 쓰고 배율은 버린다.
+        const float4x4 world = listModel[*boneIndex] * pUnit->getWorldMatrix();
+        float3         scale{};
+        return world.decomposeLossy( scale, outRotation, outPosition );
+    }
+
+    void RagdollPreviewViewModel::gatherShapeHandles( Scene* pScene, vector<PropertyShapeHandle>& outListHandle )
+    {
+        outListHandle.clear();
+        float3     position{};
+        quaternion rotation{};
+        if ( isEditable() == false || findSelectedBodyPose( pScene, position, rotation ) == false )
+            return;
+        // 래그돌은 본의 배율을 버리고 세운다 — 틀의 배율은 1 이다(`PropertyShapeFrame` 기본값).
+        PropertyShapeFrame frame{};
+        frame._origin = position;
+        frame._axisX  = rotation.getRightVector();
+        frame._axisY  = rotation.getUpVector();
+        frame._axisZ  = rotation.getForwardVector();
+        editor::getSubsystem<SceneViewSubsystem>().getPropertyShapeSession().collectInstanceHandles( *getBodyType(), editSelectedBody(), frame, 0, outListHandle );
+    }
+
+    void RagdollPreviewViewModel::dragShapeHandle( const PropertyShapeHandle& handle, const Ray& ray )
+    {
+        void* pBody = editSelectedBody();
+        if ( pBody == nullptr || PropertyShapeHandleViewModel::applyDragTo( MutableObjectAddress{ pBody }, *getBodyType(), handle, ray, editor::getSubsystem<TypeRegistry>() ) == false )
+            return;
+        refreshBodyRows();
+    }
+
+    void RagdollPreviewViewModel::commitShapeDrag()
+    {
+        const PropertyInfo* pProp = getBodyType()->findProperty( SW_PROPERTY_NAME( PhysicsAssetBodyDef, _listShape ).get() );
+        if ( pProp != nullptr )
+            commitBodyProperty( *pProp );
+    }
+
+    ToolAssetLoadResult RagdollPreviewViewModel::readDocument( string_view path, RagdollPreviewDocument& outStaged, string& outStatus ) const
+    {
+        outStaged._pAsset = SharedAssetCache<PhysicsAsset>::acquire( path ).snapshot();
+        if ( outStaged._pAsset == nullptr )
+        {
+            outStatus = SW_LOCKEY( "EdStatus", "PhysicsAssetReadFailed" );
+            return ToolAssetLoadResult::Malformed;
+        }
+        const optional<DiskPath> diskPath = EditorPaths::resolveWritePath( path );
+        outStaged._diskPath               = diskPath.has_value() ? *diskPath : DiskPath{};
+        outStaged._bTextRead              = diskPath.has_value() && FileUtil::readTextFile( *diskPath, outStaged._text ).has_value() ? SW_TRUE : SW_FALSE;
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void RagdollPreviewViewModel::applyDocument( string_view path, RagdollPreviewDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        RagdollPreviewViewModelInternal::fillRows( *staged._pAsset, _listBodyRow );
+        _selectedBody.clear();
+        _loadedDiskPath = std::move( staged._diskPath );
+        // 편집 사본은 원문을 못 읽거나 열지 못하면 비운다. 앞 에셋의 사본이 새 경로에 저장되지 않게 한다.
+        const expected<void> opened = _items.openText( staged._bTextRead != SW_FALSE, *PhysicsAsset::StaticType(), staged._text, path );
+        if ( opened.has_value() == false )
+            SW_LOG_WARNING_ID( "RagdollPreview.EditCopyNotRead", "Ragdoll Preview cannot edit '%#': %#", path, opened.error() );
+        _status = SW_LOCKEY( "EdStatus", "Loaded" );
+    }
+
+    void RagdollPreviewViewModel::populateScene( Scene& scene )
+    {
+        GameObjectManager*  pManager = scene.getObjectManager();
+        GameObject*         pFloor   = pManager != nullptr ? pManager->createGameObject( hashed_string( "PreviewFloorBody" ) ) : nullptr;
+        RigidBodyComponent* pBody    = pFloor != nullptr ? pFloor->addComponent<RigidBodyComponent>() : nullptr;
+        if ( pBody != nullptr )
+        {
+            // 보이는 바닥(환경)과 같은 높이의 정적 바디다 — 몸이 그 위에 쓰러진다. 층 · 재질은 컴포넌트 기본값을 쓴다.
+            PhysicsShapeDesc3D floorBox;
+            floorBox._halfExtents   = RagdollPreviewViewModelInternal::kFloorHalfExtents;
+            floorBox._localPosition = float3{ 0.0f, -RagdollPreviewViewModelInternal::kFloorHalfExtents._y, 0.0f };
+            pBody->setShape( floorBox );
+            pBody->setBodyType( PhysicsBodyType::Static );
+        }
+        _body.resetForNewScene(); // 새 씬에는 몸이 없다
+    }
+
+    void RagdollPreviewViewModel::commitBodyPrefabPath()
+    {
+        _body.commitInputPath(); // 다음 그리기가 몸을 다시 놓는다
+    }
+
+    RagdollComponent* RagdollPreviewViewModel::findRagdoll( Scene* pScene ) const
+    {
+        GameObject* pBody = EditorSceneUtil::findObjectInScene( pScene, _body.getObject() );
+        return pBody != nullptr ? pBody->getComponent<RagdollComponent>() : nullptr;
+    }
+
+    void RagdollPreviewViewModel::syncBody( Scene* pScene, string_view assetPath )
+    {
+        if ( pScene == nullptr || _body.getActivePath().empty() )
+            return;
+        GameObjectManager* pManager = pScene->getObjectManager();
+        if ( pManager == nullptr )
+            return;
+        if ( _body.isRespawnPending() == false && string_view{ _spawnedAssetPath } == assetPath )
+            return;
+
+        _spawnedAssetPath                   = assetPath;
+        const expected<GameObject*> spawned = _body.respawn( *pManager );
+        if ( spawned.has_value() == false )
+        {
+            _status = SW_LOCKEYFORMAT( "EdStatus", "PreviewPrefabSpawnFailed", TextArgumentList().addText( "path", _body.getActivePath() ) );
+            return;
+        }
+        GameObject*            pSpawned  = *spawned; // 경로가 비지 않았으니(맨 위 검사) 값은 널이 아니다
+        SkeletalMeshComponent* pBodyMesh = pSpawned->getComponent<SkeletalMeshComponent>();
+        if ( pBodyMesh == nullptr )
+        {
+            _status = SW_LOCKEYFORMAT( "EdStatus", "RagdollBodyHasNoSkeletalMesh", TextArgumentList().addText( "path", _body.getActivePath() ) );
+            return;
+        }
+        // 래그돌 히트 존은 화면 밖에서도 본을 요구한다(`validateBonesWhenNotRendered`) — 미리보기 몸은 고른 프리팹과 상관없이 맞춘다.
+        pBodyMesh->setVisibilityBasedTickOption( VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones );
+        RagdollComponent* pRagdoll = pSpawned->getComponent<RagdollComponent>();
+        if ( pRagdoll == nullptr )
+            pRagdoll = pSpawned->addComponent<RagdollComponent>();
+        if ( pRagdoll == nullptr )
+        {
+            _status = SW_LOCKEY( "EdStatus", "RagdollNotAdded" );
+            return;
+        }
+        pRagdoll->setPhysicsAssetPath( assetPath ); // 미리보는 것은 열린 에셋이다(프리팹이 건 경로가 아니라)
+        _status = SW_LOCKEY( "EdStatus", "RagdollBodyPlaced" );
+        SW_LOG_INFO_ID( "RagdollPreviewPanel.RagdollPreviewHangs", "Ragdoll Preview hangs '%#' on '%#'", assetPath, _body.getActivePath() );
+    }
+
+    void RagdollPreviewViewModel::gatherRagdoll( Scene* pScene, RagdollPreviewState& outState ) const
+    {
+        outState._listBuiltBody.clear();
+        outState._pStateName                   = "";
+        outState._state                        = RagdollState::Animated;
+        outState._bAsleep                      = SW_FALSE;
+        const RagdollComponent* const pRagdoll = findRagdoll( pScene );
+        outState._bHasRagdoll                  = pRagdoll != nullptr ? SW_TRUE : SW_FALSE;
+        if ( pRagdoll == nullptr )
+            return;
+        outState._pStateName    = getEnumName( pRagdoll->getState() );
+        outState._state         = pRagdoll->getState();
+        outState._bAsleep       = pRagdoll->isSleeping() ? SW_TRUE : SW_FALSE;
+        const size_t builtCount = pRagdoll->getRagdoll()._listBody.size();
+        for ( size_t bodyIndex = 0; bodyIndex < builtCount; ++bodyIndex )
+        {
+            RagdollPreviewBuiltBody& body = outState._listBuiltBody.emplace_back();
+            body._weight                  = pRagdoll->getBodyWeight( static_cast<uint32>( bodyIndex ) );
+            body._bDynamic                = pRagdoll->isBodyDynamic( static_cast<uint32>( bodyIndex ) ) ? SW_TRUE : SW_FALSE;
+        }
+    }
+
+    void RagdollPreviewViewModel::startRagdoll( Scene* pScene ) const
+    {
+        RagdollComponent* const pRagdoll = findRagdoll( pScene );
+        if ( pRagdoll != nullptr )
+            pRagdoll->startRagdoll( float3{}, nullopt );
+    }
+
+    void RagdollPreviewViewModel::applyImpulse( Scene* pScene ) const
+    {
+        RagdollComponent* const pRagdoll = findRagdoll( pScene );
+        if ( pRagdoll == nullptr )
+            return;
+        const uint32 impulseBody = _selectedBody.isSet() ? static_cast<uint32>( _selectedBody.get() ) : 0u;
+        pRagdoll->startRagdoll( RagdollPreviewViewModelInternal::kImpulseDirection * _impulse, impulseBody );
+    }
+
+    void RagdollPreviewViewModel::startPartialRagdoll( Scene* pScene ) const
+    {
+        RagdollComponent* const pRagdoll = findRagdoll( pScene );
+        if ( pRagdoll != nullptr )
+            pRagdoll->startPartialRagdoll( 1.0f );
+    }
+
+    void RagdollPreviewViewModel::stopPartialRagdoll( Scene* pScene ) const
+    {
+        RagdollComponent* const pRagdoll = findRagdoll( pScene );
+        if ( pRagdoll != nullptr )
+            pRagdoll->stopPartialRagdoll();
+    }
+
+    void RagdollPreviewViewModel::drawOverlay( Scene* pScene, IPhysicsDebugRenderer& renderer, const RagdollPreviewOverlayColors& colors )
+    {
+        constexpr float32             kJointMarkRadius = 0.03f; // 관절 표시 십자의 반지름(m)
+        const RagdollComponent* const pRagdoll         = findRagdoll( pScene );
+        if ( pRagdoll == nullptr || pScene->getObjectManager() == nullptr )
+            return;
+        SkeletalMeshComponent* const pUnit         = pRagdoll->getOwner().getComponent<SkeletalMeshComponent>();
+        IPhysicsScene3D* const       pPhysicsScene = pScene->getObjectManager()->getSubsystem<ScenePhysicsSubsystem>().findScene3D();
+
+        if ( _bDrawSkeleton == SW_TRUE && pUnit != nullptr )
+        {
+            const vector<float4x4>& listModel  = pUnit->getModelSpaceTransforms();
+            const vector<int32>&    listParent = pUnit->getSkeleton().getParentIndices();
+            const float4x4          world      = pUnit->getWorldMatrix();
+            const size_t            boneCount  = listModel.size() < listParent.size() ? listModel.size() : listParent.size();
+            for ( size_t boneIndex = 0; boneIndex < boneCount; ++boneIndex )
+            {
+                const int32 parentIndex = listParent[boneIndex];
+                if ( parentIndex < 0 || static_cast<size_t>( parentIndex ) >= boneCount )
+                    continue;
+                renderer.drawLine( float3::transform( listModel[static_cast<size_t>( parentIndex )].getTranslation(), world ), float3::transform( listModel[boneIndex].getTranslation(), world ), colors._bone );
+            }
+        }
+
+        // 고른 바디의 편집 중인 셰이프 — 저장하기 전에도 고친 크기가 보인다(선 바디는 저장한 에셋이다).
+        float3     editPosition{};
+        quaternion editRotation{};
+        if ( isEditable() && findSelectedBodyPose( pScene, editPosition, editRotation ) )
+        {
+            for ( const PhysicsShapeDesc3D& shape : static_cast<const PhysicsAssetBodyDef*>( editSelectedBody() )->_listShape )
+            {
+                IPhysicsDebugRenderer::drawShape3D( renderer, shape, editPosition, editRotation, colors._selectedJoint );
+            }
+        }
+
+        if ( pPhysicsScene == nullptr )
+            return;
+        const PhysicsRagdoll& ragdoll = pRagdoll->getRagdoll();
+        for ( size_t bodyIndex = 0; bodyIndex < ragdoll._listBody.size(); ++bodyIndex )
+        {
+            if ( pPhysicsScene->isBodyValid( ragdoll._listBody[bodyIndex] ) == false )
+                continue;
+            if ( _bDrawBodies == SW_TRUE )
+                IPhysicsDebugRenderer::drawBody( renderer, *pPhysicsScene, ragdoll._listBody[bodyIndex] );
+
+            float3     position{};
+            quaternion rotation{};
+            if ( _bDrawJoints == SW_FALSE || pPhysicsScene->getBodyTransform( ragdoll._listBody[bodyIndex], position, rotation ) == false )
+                continue;
+            const float4& color = _selectedBody.isSelected( static_cast<int32>( bodyIndex ) ) ? colors._selectedJoint : colors._joint;
+            renderer.drawLine( position - float3{ kJointMarkRadius, 0.0f, 0.0f }, position + float3{ kJointMarkRadius, 0.0f, 0.0f }, color );
+            renderer.drawLine( position - float3{ 0.0f, kJointMarkRadius, 0.0f }, position + float3{ 0.0f, kJointMarkRadius, 0.0f }, color );
+            renderer.drawLine( position - float3{ 0.0f, 0.0f, kJointMarkRadius }, position + float3{ 0.0f, 0.0f, kJointMarkRadius }, color );
+            const optional<uint32> parentBody = bodyIndex < ragdoll._listParentBody.size() ? ragdoll._listParentBody[bodyIndex] : nullopt;
+            if ( parentBody.has_value() == false || *parentBody >= ragdoll._listBody.size() )
+                continue;
+            float3     parentPosition{};
+            quaternion parentRotation{};
+            if ( pPhysicsScene->getBodyTransform( ragdoll._listBody[*parentBody], parentPosition, parentRotation ) )
+                renderer.drawLine( parentPosition, position, color );
+        }
+    }
+} // namespace sw::editor

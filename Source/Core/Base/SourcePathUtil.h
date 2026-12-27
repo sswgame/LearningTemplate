@@ -205,8 +205,8 @@ namespace sw
     static_assert( SourcePathUtil::isDevFolderSourcePath( "D:/Repo/Source/Dev/Tools/DebugDraw/VisualLoggerSubsystem.cpp" ) );
     static_assert( SourcePathUtil::isDevFolderSourcePath( "D:\\Repo\\Source\\Dev\\Engine\\System\\Console\\X.cpp" ) );
     static_assert( SourcePathUtil::isDevFolderSourcePath( "/home/u/Repo/Source/Game/Samples/Hub/Dev/HubDevCommands.cpp" ) );
-    static_assert( SourcePathUtil::isDevFolderSourcePath( "D:/Repo/Source/Editor/Panels/GlobalVariables/X.cpp" ) == false ); // 에디터 설정은 일반 변수다(전역 변수 창에 나온다)
-    static_assert( SourcePathUtil::isDevFolderSourcePath( "D:/Repo/Test/Unit/Dev/Tools/X.cpp" ) == false );                  // 테스트는 일반 매크로 자체를 시험한다
+    static_assert( SourcePathUtil::isDevFolderSourcePath( "D:/Repo/Source/Editor/Panels/Config/GlobalVariables/X.cpp" ) == false ); // 에디터 설정은 일반 변수다(전역 변수 창에 나온다)
+    static_assert( SourcePathUtil::isDevFolderSourcePath( "D:/Repo/Test/Unit/Dev/Tools/X.cpp" ) == false );                         // 테스트는 일반 매크로 자체를 시험한다
     static_assert( SourcePathUtil::isDevFolderSourcePath( "D:/Dev/Repo/Source/Engine/Audio/AudioEngine.cpp" ) == false );
     static_assert( SourcePathUtil::isDevFolderSourcePath( "D:/Repo/Source/Game/Samples/Hub/DevilComponent.cpp" ) == false );
 

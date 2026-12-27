@@ -23,7 +23,7 @@
 #include "Editor/Common/Widgets/EditorPlaneCanvas.h"
 #include "Editor/Common/Widgets/EditorTimeline.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Panels/Catalog/CatalogDomainPanel.h"
+#include "Editor/Panels/Asset/Catalog/CatalogDomainPanel.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 

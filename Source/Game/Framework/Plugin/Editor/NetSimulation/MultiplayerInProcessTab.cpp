@@ -9,7 +9,7 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
+#include "Editor/Panels/Session/Multiplayer/IMultiplayerTab.h"
 
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"

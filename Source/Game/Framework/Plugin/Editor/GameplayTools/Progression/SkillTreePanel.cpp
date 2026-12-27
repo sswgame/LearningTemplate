@@ -18,7 +18,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Panels/Catalog/CatalogGraphPanel.h"
+#include "Editor/Panels/Asset/Catalog/CatalogGraphPanel.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 

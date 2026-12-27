@@ -10,7 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Panels/Catalog/Model/CatalogDomainEditModel.h"
+#include "Editor/Panels/Asset/Catalog/Model/CatalogDomainEditModel.h"
 
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h"
 

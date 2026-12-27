@@ -12,8 +12,8 @@
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
-#include "Editor/Panels/Inspector/Model/ComponentInspectorSubsystem.h"
-#include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
+#include "Editor/Panels/Level/Inspector/Model/ComponentInspectorSubsystem.h"
+#include "Editor/Panels/Session/Multiplayer/IMultiplayerTab.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"

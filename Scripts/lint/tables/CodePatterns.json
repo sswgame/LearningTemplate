@@ -35,9 +35,9 @@
         "Source/Dev/Tools/Client/Automation/Runner/AutomationPerBackend.cpp": "백엔드 자식은 늘 -scenario 로 뜬다 — 그 인자가 곧 자동화 판정이다(CommandLine::isAutomatedRun). 실행 파일은 실행기 옵션이 준다",
         "Source/Engine/Diagnostics/Telemetry/CrashReportSubsystem.cpp": "크래시 보고 업로더(보고 폴더 하나만 받는 업로드 전용 실행)다 — 게임 · 에디터 실행이 아니라 사용자 설정 · 품질을 읽지 않는다",
         "Source/Engine/Rendering/Graphics/Shader/Compile/ShaderBackendRunResult.cpp": "엔진이 아닌 도구(tint — SPIR-V 를 WGSL 로)다",
-        "Source/Editor/Panels/OutputLog/Model/EditorSourceLocation.cpp": "엔진이 아닌 도구(사람이 고른 소스 편집기)다",
-        "Source/Editor/Panels/Profiler/Model/EditorTracyLauncher.cpp": "엔진이 아닌 도구(Tracy 프로파일러)다",
-        "Source/Editor/Panels/Modules/Model/ModulesViewModel.cpp": "엔진이 아닌 도구(모듈 해석 생성기 — 표의 resolve 줄에 적힌 파이썬)다"
+        "Source/Editor/Panels/Diagnostics/OutputLog/Model/EditorSourceLocation.cpp": "엔진이 아닌 도구(사람이 고른 소스 편집기)다",
+        "Source/Editor/Panels/Diagnostics/Profiler/Model/EditorTracyLauncher.cpp": "엔진이 아닌 도구(Tracy 프로파일러)다",
+        "Source/Editor/Panels/Config/Modules/Model/ModulesViewModel.cpp": "엔진이 아닌 도구(모듈 해석 생성기 — 표의 resolve 줄에 적힌 파이썬)다"
     },
     "_dpiScale": {
         "Source/Editor/Common/GUI/Theme/EditorThemeUtil.h": "EditorPx::toScreen 이 배율을 곱하는 자리다",
@@ -79,14 +79,14 @@
         "Source/Editor/Common/Commands/Scene/EditorAutosaveCommands.cpp|sessionFolder": "자동 저장 세션 폴더 하나(에디터 상태 폴더 아래)다 — 콘텐츠 트리 밖",
         "Source/Editor/Common/Commands/Scene/EditorAutosaveCommands.cpp|slotFolder": "자동 저장 칸 하나(에디터 상태 폴더 아래)다 — 콘텐츠 트리 밖",
         "Source/Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.cpp|Internal::makeFolder( sessionFolder )": "자동 저장 세션 폴더의 문서 사본 칸(에디터 상태 폴더 아래)이다 — 콘텐츠 트리 밖",
-        "Source/Editor/Panels/BugReport/Model/BugReportViewModel.cpp|_rootFolder": "버그 보고 폴더(BugReports 또는 실행 뿌리 아래)다 — 콘텐츠 트리 밖",
+        "Source/Editor/Panels/Session/BugReport/Model/BugReportViewModel.cpp|_rootFolder": "버그 보고 폴더(BugReports 또는 실행 뿌리 아래)다 — 콘텐츠 트리 밖",
         "Source/Editor/Common/Workspace/Layout/EditorLayoutStore.cpp|folder": "에디터 배치 ini 폴더(에디터 상태 폴더)다 — 콘텐츠 트리 밖",
         "Source/Editor/Common/Localization/LocalizationTools.cpp|codeFolder": "소스 코드 폴더(Source)다 — 콘텐츠 트리 밖",
         "Source/Editor/Common/Asset/ModelImport/ModelImporter.cpp|sideFolder": "모델 하나의 곁 폴더(그 원본 옆)만 훑는다 — 트리를 걷지 않아 남의 사본으로 건너가지 않는다",
         "Source/Editor/Common/Commands/Asset/EditorAssetFileCommands.cpp|source": "사람이 옮기거나 복사하려고 고른 폴더 하나의 내용이다 — 그 폴더를 통째로 다룬다",
         "Source/Editor/Common/Asset/AssetWriter.cpp|path": "옮기거나 지우려고 고른 폴더 하나의 모든 파일이다 — 그 폴더를 통째로 다루니 남의 사본까지 읽기 전용을 본다",
-        "Source/Editor/Panels/ContentBrowser/Model/ContentBrowserFileActions.cpp|sourceAbs": "사람이 옮기려고 고른 폴더 하나에 남은 파일이다 — 그 폴더를 통째로 다룬다",
-        "Source/Editor/Panels/ProjectSettings/Model/ProjectSettingsPage.cpp|configFolder": "프로젝트 설정 창이 표 페이지로 여는 `Config/` 다 — 콘텐츠 트리(Content) 밖이라 다른 프로세스의 시나리오 사본이 없다"
+        "Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserFileActions.cpp|sourceAbs": "사람이 옮기려고 고른 폴더 하나에 남은 파일이다 — 그 폴더를 통째로 다룬다",
+        "Source/Editor/Panels/Config/ProjectSettings/Model/ProjectSettingsPage.cpp|configFolder": "프로젝트 설정 창이 표 페이지로 여는 `Config/` 다 — 콘텐츠 트리(Content) 밖이라 다른 프로세스의 시나리오 사본이 없다"
     },
     "_nameHashKey": {
         "Source/Foundation/Reflection/EnumInfo.cpp": "바이너리의 열거자 이름 해시로 여는 표다 — 다른 값의 해시 충돌은 등록 때 TypeRegistry 의 tryGetNameHashClash 가 알린다(Reflection.EnumeratorHashClash)",

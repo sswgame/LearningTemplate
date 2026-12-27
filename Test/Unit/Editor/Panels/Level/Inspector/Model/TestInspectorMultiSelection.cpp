@@ -1,0 +1,271 @@
+#include "pch.h"
+
+#define SW_TEST_INTERNAL // `ScopedDeterministicRunPolicy` 가 엔진 서비스를 직접 쓴다
+
+#include "Editor/Common/Commands/Scene/EditorMultiEditGroup.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Panels/Level/Inspector/Model/InspectorMultiSelection.h"
+
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/TagComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Common/Workspace/EditorTestWorkspace.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
+
+SW_TEST_FILE_BEGIN( TestInspectorMultiSelection )
+
+// InspectorMultiSelectionTest — 여러 오브젝트를 고른 인스펙터의 활성 칸 · 공통 아닌 컴포넌트 수 · 혼합 판정. 씬 밖의 지역 매니저로 본다.
+
+namespace
+{
+    struct InspectorMultiSelectionTestInternal
+    {
+        static sw::GameObject* spawn( sw::GameObjectManager& manager, const utf8* pName, bool bActive )
+        {
+            sw::GameObject* pObject = manager.createGameObject( sw::hashed_string( pName ) );
+            if ( pObject != nullptr )
+                pObject->setActive( bActive );
+            return pObject;
+        }
+
+        /** @brief 처음 본 목록의 활성 칸입니다. */
+        static sw::editor::InspectorMultiSelection::ActiveState readFreshActiveState( const sw::vector<sw::GameObject*>& listObject )
+        {
+            sw::editor::InspectorMixedScan scan;
+            return scan.updateActiveState( listObject );
+        }
+    };
+} // namespace
+
+/**
+ * @brief [InspectorMultiSelectionTest] 활성 칸은 주 선택의 값을 보이고, 값이 다르면 혼합이다 — 주 선택이 어느 쪽이든
+ */
+SW_TEST_CASE( InspectorMultiSelectionTest, ActiveStateFollowsPrimaryAndMarksMixed )
+{
+    using Internal = InspectorMultiSelectionTestInternal;
+    using Multi    = sw::editor::InspectorMultiSelection;
+
+    sw::GameObjectManager manager;
+    sw::GameObject*       pOn      = Internal::spawn( manager, "On", true );
+    sw::GameObject*       pOnOther = Internal::spawn( manager, "OnOther", true );
+    sw::GameObject*       pOff     = Internal::spawn( manager, "Off", false );
+    SW_REQUIRE_NOT_NULL( pOn );
+    SW_REQUIRE_NOT_NULL( pOnOther );
+    SW_REQUIRE_NOT_NULL( pOff );
+
+    const Multi::ActiveState same = Internal::readFreshActiveState( { pOn, pOnOther } );
+    SW_EXPECT_TRUE( same._bActive );
+    SW_EXPECT_FALSE( same._bMixed );
+
+    const Multi::ActiveState mixedOn = Internal::readFreshActiveState( { pOn, pOnOther, pOff } );
+    SW_EXPECT_TRUE( mixedOn._bActive );
+    SW_EXPECT_TRUE( mixedOn._bMixed );
+
+    const Multi::ActiveState mixedOff = Internal::readFreshActiveState( { pOff, pOn } );
+    SW_EXPECT_FALSE( mixedOff._bActive );
+    SW_EXPECT_TRUE( mixedOff._bMixed );
+
+    const Multi::ActiveState empty = Internal::readFreshActiveState( {} );
+    SW_EXPECT_FALSE( empty._bActive );
+    SW_EXPECT_FALSE( empty._bMixed );
+}
+
+/**
+ * @brief [InspectorMultiSelectionTest] 활성 칸은 자기 비트다 — 꺼진 부모 아래의 켜진 자식과 켜진 오브젝트는 혼합이 아니다
+ */
+SW_TEST_CASE( InspectorMultiSelectionTest, ActiveStateReadsTheSelfBitNotTheHierarchy )
+{
+    using Internal = InspectorMultiSelectionTestInternal;
+    using Multi    = sw::editor::InspectorMultiSelection;
+
+    sw::GameObjectManager manager;
+    sw::GameObject*       pParent = Internal::spawn( manager, "Parent", false );
+    sw::GameObject*       pChild  = Internal::spawn( manager, "Child", true );
+    sw::GameObject*       pOther  = Internal::spawn( manager, "Other", true );
+    SW_REQUIRE_NOT_NULL( pParent );
+    SW_REQUIRE_NOT_NULL( pChild );
+    SW_REQUIRE_NOT_NULL( pOther );
+    (void)pParent->addComponent<sw::SceneComponent>(); // 부모 붙이기는 장면 컴포넌트끼리의 일이다
+    (void)pChild->addComponent<sw::SceneComponent>();
+    SW_REQUIRE_TRUE( pChild->attachToParent( pParent ) );
+    SW_REQUIRE_FALSE( pChild->isActiveInHierarchy() );
+
+    const Multi::ActiveState state = Internal::readFreshActiveState( { pChild, pOther } );
+    SW_EXPECT_TRUE( state._bActive );
+    SW_EXPECT_FALSE( state._bMixed );
+}
+
+/**
+ * @brief [InspectorMultiSelectionTest] 활성 적용은 모두에게 입히고 바뀐 것만 되돌리기 한 번으로 묶는다 — 이미 그 값이면 기록이 없다
+ * @details 기록은 오브젝트가 든 씬의 스택에 남고, 씬 밖 오브젝트는 기록하지 않는다(`ObjectSnapshot.NoSceneKey`). 헤드리스 셸에는 활성 씬이 없어
+ *          미리보기 씬을 만들어 선택을 그 씬과 지역 스택에 묶는다(미리보기 창과 같은 범위) — 메인 스택 · 메인 씬 dirty 로 새지 않는다.
+ *          되돌리기 실행은 여기서 하지 않는다(스냅샷 복원은 시나리오 `editor/multi_edit` 의 길이다).
+ */
+SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsIntoOneUndo )
+{
+    using Internal = InspectorMultiSelectionTestInternal;
+    using Multi    = sw::editor::InspectorMultiSelection;
+
+    sw::test::EditorTestWorkspace::runWithPreviewSelection( "InspectorMultiPreview", []( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem&, sw::CommandStack& stack )
+    {
+        sw::GameObject*        pFirst  = Internal::spawn( manager, "First", true );
+        sw::GameObject*        pSecond = Internal::spawn( manager, "Second", false );
+        sw::GameObject*        pThird  = Internal::spawn( manager, "Third", true );
+        SW_REQUIRE_NOT_NULL( pFirst );
+        SW_REQUIRE_NOT_NULL( pSecond );
+        SW_REQUIRE_NOT_NULL( pThird );
+        const sw::vector<sw::GameObject*> listObject{ pFirst, pSecond, pThird };
+
+        // 이미 꺼진 Second 는 기록하지 않는다 — 안쪽 명령은 둘, 스택에는 하나
+        Multi::applyActive( listObject, false );
+        SW_EXPECT_FALSE( pFirst->isActiveSelf() );
+        SW_EXPECT_FALSE( pSecond->isActiveSelf() );
+        SW_EXPECT_FALSE( pThird->isActiveSelf() );
+        SW_REQUIRE_EQUAL( stack.getCommandCount(), size_t{ 1 } );
+        const sw::CommandStack::Command& group = stack.getCommand( 0 );
+        SW_EXPECT_TRUE( group._label == "Set Active (multiple)" );
+        SW_REQUIRE_NOT_NULL( group._listChild.get() );
+        SW_EXPECT_EQUAL( group._listChild->size(), size_t{ 2 } );
+
+        // 모두 이미 그 값이면 기록이 늘지 않는다
+        Multi::applyActive( listObject, false );
+        SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 1 } );
+
+        // 하나만 바뀌어도 이름은 묶음의 것이다
+        pSecond->setActive( true );
+        Multi::applyActive( listObject, false );
+        SW_EXPECT_FALSE( pSecond->isActiveSelf() );
+        SW_REQUIRE_EQUAL( stack.getCommandCount(), size_t{ 2 } );
+        SW_EXPECT_TRUE( stack.getCommand( 1 )._label == "Set Active (multiple)" );
+    } );
+}
+
+/**
+ * @brief [InspectorMultiSelectionTest] 공통 아닌 컴포넌트 수 — 결함: 공통 타입의 두 번째 컴포넌트까지 "모든 오브젝트에 있지 않다" 로 셌다
+ */
+SW_TEST_CASE( InspectorMultiSelectionTest, UnsharedCountIgnoresSecondComponentOfASharedType )
+{
+    using Internal = InspectorMultiSelectionTestInternal;
+    using Multi    = sw::editor::InspectorMultiSelection;
+
+    sw::GameObjectManager manager;
+    sw::GameObject*       pFirst  = Internal::spawn( manager, "First", true );
+    sw::GameObject*       pSecond = Internal::spawn( manager, "Second", true );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    const sw::vector<sw::GameObject*>            listObject{ pFirst, pSecond };
+    sw::vector<sw::editor::EditorMultiEditGroup> listCommon;
+
+    // 둘 다 같은 타입을 둘씩 가졌다 — 공통 하나, 공통 아닌 것 없음
+    SW_REQUIRE_NOT_NULL( pFirst->addComponent<sw::TagComponent>() );
+    SW_REQUIRE_NOT_NULL( pFirst->addComponent<sw::TagComponent>() );
+    SW_REQUIRE_NOT_NULL( pSecond->addComponent<sw::TagComponent>() );
+    SW_REQUIRE_NOT_NULL( pSecond->addComponent<sw::TagComponent>() );
+    sw::editor::EditorMultiEditGroup::collectCommonComponents( listObject, listCommon );
+    SW_REQUIRE_EQUAL( listCommon.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( Multi::countUnsharedComponents( *pFirst, listCommon ), size_t{ 0 } );
+
+    // 주 선택에만 있는 타입은 센다. 주 선택에 없는 타입은 세지 않는다
+    SW_REQUIRE_NOT_NULL( pFirst->addComponent<sw::CameraComponent>() );
+    sw::editor::EditorMultiEditGroup::collectCommonComponents( listObject, listCommon );
+    SW_REQUIRE_EQUAL( listCommon.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( Multi::countUnsharedComponents( *pFirst, listCommon ), size_t{ 1 } );
+    SW_EXPECT_EQUAL( Multi::countUnsharedComponents( *pSecond, listCommon ), size_t{ 0 } );
+}
+
+/**
+ * @brief [InspectorMultiSelectionTest] 혼합 판정 — 값이 같으면 아니고 하나라도 다르면 혼합이다. 컴포넌트가 하나면 혼합이 아니다
+ */
+SW_TEST_CASE( InspectorMultiSelectionTest, MixedValuesCompareTheComponentsProperty )
+{
+    using Internal = InspectorMultiSelectionTestInternal;
+
+    const sw::TypeInfo* pType = sw::CameraComponent::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+    const sw::PropertyInfo* pPriority = pType->findProperty( sw::hashed_string( "_priority" ) );
+    SW_REQUIRE_NOT_NULL( pPriority );
+
+    sw::GameObjectManager manager;
+    sw::GameObject*       pFirst  = Internal::spawn( manager, "First", true );
+    sw::GameObject*       pSecond = Internal::spawn( manager, "Second", true );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    sw::CameraComponent* pFirstCamera  = pFirst->addComponent<sw::CameraComponent>();
+    sw::CameraComponent* pSecondCamera = pSecond->addComponent<sw::CameraComponent>();
+    SW_REQUIRE_NOT_NULL( pFirstCamera );
+    SW_REQUIRE_NOT_NULL( pSecondCamera );
+
+    const sw::vector<sw::Component*> listComponent{ pFirstCamera, pSecondCamera };
+    sw::editor::InspectorMixedScan scan;
+    constexpr uint32 kStep = sw::editor::InspectorMixedScan::kMinValuesPerStep;
+    SW_EXPECT_FALSE( scan.updateMixedValues( *pPriority, listComponent, kStep ) );
+    pSecondCamera->setPriority( pFirstCamera->getPriority() + 1 );
+    SW_EXPECT_TRUE( scan.updateMixedValues( *pPriority, listComponent, kStep ) );
+    pSecondCamera->setPriority( pFirstCamera->getPriority() );
+    SW_EXPECT_FALSE( scan.updateMixedValues( *pPriority, listComponent, kStep ) );
+    sw::editor::InspectorMixedScan single;
+    SW_EXPECT_FALSE( single.updateMixedValues( *pPriority, { pFirstCamera }, kStep ) );
+}
+
+/**
+ * @brief [InspectorMultiSelectionTest] 판정을 이어 가는 혼합 값 — 알림 없이 바뀐 값은 돌아가며 보는 한 바퀴 안에 드러나고, 되돌리면 곧바로 풀린다
+ */
+SW_TEST_CASE( InspectorMultiSelectionTest, MixedScanFindsALaterChangeWithinOneRound )
+{
+    constexpr uint32  kStep  = 64;
+    constexpr uint32  kCount = kStep * 4;
+    sw::vector<int32> listValue( kCount, 0 );
+    const auto        isDifferent = [&listValue]( uint32 index )
+    { return listValue[index] != listValue[0]; };
+
+    sw::editor::InspectorMixedScan scan;
+    SW_EXPECT_FALSE( scan.step( kCount, kStep, isDifferent ) );
+
+    listValue[kCount - 1] = 1;
+    bool bMixed{ false };
+    for ( uint32 stepIndex = 0; stepIndex < 4 && bMixed == false; ++stepIndex )
+    {
+        bMixed = scan.step( kCount, kStep, isDifferent );
+    }
+    SW_EXPECT_TRUE( bMixed );
+
+    // 달랐던 값이 같아져도 다른 값이 남아 있으면 혼합이다
+    listValue[1]          = 1;
+    listValue[kCount - 1] = 0;
+    SW_EXPECT_TRUE( scan.step( kCount, kStep, isDifferent ) );
+    listValue[1] = 0;
+    SW_EXPECT_FALSE( scan.step( kCount, kStep, isDifferent ) );
+}
+
+/**
+ * @brief [InspectorMultiSelectionTest] 프레임의 비교 수는 프로퍼티 수로 나눠 갖는다 — 결정적 실행도 같은 조각으로 돌아, 늦게 바뀐 값은 정해진 step 에 드러난다
+ */
+SW_TEST_CASE( InspectorMultiSelectionTest, MixedScanSharesTheFrameBudgetInDeterministicRuns )
+{
+    using Scan = sw::editor::InspectorMixedScan;
+    const sw::test::ScopedDeterministicRunPolicy deterministic{ true };
+    SW_EXPECT_EQUAL( Scan::kValuesPerFrame, Scan::computeValuesPerStep( 0 ) );
+    SW_EXPECT_EQUAL( Scan::kValuesPerFrame / 8, Scan::computeValuesPerStep( 8 ) );
+    SW_EXPECT_EQUAL( Scan::kMinValuesPerStep, Scan::computeValuesPerStep( Scan::kValuesPerFrame ) );
+
+    const uint32      valuesPerStep = Scan::computeValuesPerStep( 8 );
+    const uint32      count         = valuesPerStep * 2 + 1; // 0 번을 뺀 값이 두 조각이다
+    sw::vector<int32> listValue( count, 0 );
+    const auto        isDifferent = [&listValue]( uint32 index )
+    { return listValue[index] != listValue[0]; };
+
+    Scan scan;
+    SW_EXPECT_FALSE( scan.step( count, valuesPerStep, isDifferent ) ); // 처음은 전부 본다
+    listValue[count - 1] = 1;
+    SW_EXPECT_FALSE( scan.step( count, valuesPerStep, isDifferent ) ); // 첫 조각에는 없다
+    SW_EXPECT_TRUE( scan.step( count, valuesPerStep, isDifferent ) );
+}
+
+SW_TEST_FILE_END()

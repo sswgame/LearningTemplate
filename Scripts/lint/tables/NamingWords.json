@@ -8712,8 +8712,8 @@
       "paths": [
         "Source/Game/Framework/Kits/Genre",
         "Source/Game/Samples",
-        "Source/Editor/Panels/Profiler",
-        "Source/Editor/Panels/Animation",
+        "Source/Editor/Panels/Diagnostics/Profiler",
+        "Source/Editor/Panels/Asset/Animation",
         "Source/Game/Framework/Runtime/Online/Security/OpenSSL",
         "Source/Game/Framework/Plugin/Editor/MeshModifiers",
         "Source/Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.cpp",
@@ -8725,8 +8725,8 @@
       "paths": [
         "Source/Game/Framework/Kits/Genre",
         "Source/Game/Samples",
-        "Source/Editor/Panels/Profiler",
-        "Source/Editor/Panels/Animation",
+        "Source/Editor/Panels/Diagnostics/Profiler",
+        "Source/Editor/Panels/Asset/Animation",
         "Source/Game/Framework/Runtime/Online/Security/OpenSSL",
         "Source/Game/Framework/Plugin/Editor/MeshModifiers",
         "Source/Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.cpp",
@@ -8758,7 +8758,7 @@
         "Source/Game/Samples",
         "Source/Dev/Tools/Client/Render",
         "Source/Dev/Tools/Profiling/Memory",
-        "Source/Editor/Panels/RenderDebugger",
+        "Source/Editor/Panels/Diagnostics/RenderDebugger",
         "Source/Programs/ReflectionParser/Config"
       ],
       "hint": "GPU · RHI 자원(언리얼 FRenderResource)과 게임의 자원(RTS 자원)만 — 콘텐츠는 Asset, 콘텐츠 트리 · 주소 · 입출력 층은 Content",
@@ -8774,7 +8774,7 @@
         "Source/Game/Samples",
         "Source/Dev/Tools/Client/Render",
         "Source/Dev/Tools/Profiling/Memory",
-        "Source/Editor/Panels/RenderDebugger",
+        "Source/Editor/Panels/Diagnostics/RenderDebugger",
         "Source/Programs/ReflectionParser/Config"
       ],
       "hint": "GPU · RHI 자원(언리얼 FRenderResource)과 게임의 자원(RTS 자원)만 — 콘텐츠는 Asset, 콘텐츠 트리 · 주소 · 입출력 층은 Content",
@@ -8938,7 +8938,7 @@
         "Source/Dev/Tools/Client/Cook/ShaderBatchCooker.cpp",
         "Source/Dev/Tools/Cook/PackCooker.cpp",
         "Source/Dev/Tools/Cook/SceneCooker.cpp",
-        "Source/Editor/Panels/BugReport/Model/BugReportViewModel.cpp",
+        "Source/Editor/Panels/Session/BugReport/Model/BugReportViewModel.cpp",
         "Test/Unit/Engine/Data/Content/TestMountedDiskDomain.cpp"
       ],
       "hint": "파일 시스템은 folder 하나(낱말 통일 — 쓰는 곳이 많은 Folder). Directory 는 서버 목록 서비스(ServerDirectory — 언리얼 서버 디렉터리 서비스 자리)와 Windows PE 이미지 데이터 디렉터리(ModuleLibraryPatch)만 · 같은 함수에 folder 이름이 이미 있는 지역 이름 파일(경로 목록 끝 9 개 — 겹침을 풀며 folder 로)"
@@ -8960,7 +8960,7 @@
         "Source/Dev/Tools/Client/Cook/ShaderBatchCooker.cpp",
         "Source/Dev/Tools/Cook/PackCooker.cpp",
         "Source/Dev/Tools/Cook/SceneCooker.cpp",
-        "Source/Editor/Panels/BugReport/Model/BugReportViewModel.cpp",
+        "Source/Editor/Panels/Session/BugReport/Model/BugReportViewModel.cpp",
         "Test/Unit/Engine/Data/Content/TestMountedDiskDomain.cpp"
       ],
       "hint": "파일 시스템은 folder 하나(낱말 통일 — 쓰는 곳이 많은 Folder). Directory 는 서버 목록 서비스(ServerDirectory — 언리얼 서버 디렉터리 서비스 자리)와 Windows PE 이미지 데이터 디렉터리(ModuleLibraryPatch)만 · 같은 함수에 folder 이름이 이미 있는 지역 이름 파일(경로 목록 끝 9 개 — 겹침을 풀며 folder 로)"

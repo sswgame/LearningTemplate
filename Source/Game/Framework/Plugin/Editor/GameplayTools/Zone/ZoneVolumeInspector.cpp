@@ -17,9 +17,9 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridObjectEdit.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Panels/Inspector/Model/ComponentInspectorSubsystem.h"
-#include "Editor/Panels/Inspector/Model/IComponentInspector.h"
-#include "Editor/Panels/Inspector/Model/InspectorComponentEditModel.h"
+#include "Editor/Panels/Level/Inspector/Model/ComponentInspectorSubsystem.h"
+#include "Editor/Panels/Level/Inspector/Model/IComponentInspector.h"
+#include "Editor/Panels/Level/Inspector/Model/InspectorComponentEditModel.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Text/Localization/LocalizedText.h"

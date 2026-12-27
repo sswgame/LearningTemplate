@@ -21,7 +21,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Panels/Catalog/CatalogPanelBase.h"
+#include "Editor/Panels/Asset/Catalog/CatalogPanelBase.h"
 
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
