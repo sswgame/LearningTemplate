@@ -100,6 +100,24 @@ namespace sw
             return GlyphLookup{ nullptr, GlyphLookupStatus::Failed };
         };
 
+        // 글꼴 파일은 바깥 입력(콘텐츠 · 모드 팩)이라 윤곽 상자가 얼마든 클 수 있고, 굽기는 그 넓이만큼 메모리와 시간을 쓴다(MSDF 는 텍셀 × 곡선).
+        // 페이지에 들어가지 못할 윤곽은 굽기 전에 거른다. 윤곽 상자 + 거리 폭은 구운 비트맵보다 크지 않으므로(굽기는 화소로 올림한다) 여기서 걸리는 글리프는 아래 검사에서도 걸린다.
+        GlyphMetrics metrics{};
+        if ( _rasterizer.tryGetGlyphMetrics( face, glyphIndex, metrics ) )
+        {
+            const float32 margin        = static_cast<float32>( ( _rasterParams._spreadPx + GlyphAtlas::kPadding ) * 2 );
+            const float32 pageSize      = static_cast<float32>( _atlas.getPageSize() );
+            const float32 outlineWidth  = metrics._size._x * static_cast<float32>( _rasterParams._pixelSize ) + margin;
+            const float32 outlineHeight = metrics._size._y * static_cast<float32>( _rasterParams._pixelSize ) + margin;
+            const bool    bFitsPage     = outlineWidth <= pageSize && outlineHeight <= pageSize; // NaN(em 이 0 인 깨진 글꼴)은 거짓이다
+            if ( bFitsPage == false )
+            {
+                SW_LOG_WARNING_ID( "GlyphCache.GlyphOutlineLargerThanAtlasPage", "[Text] 면 %# 의 글리프 %# 는 윤곽(%# x %# 래스터 픽셀)이 글리프 아틀라스 페이지(%#)보다 크다 - 굽지 않고 그리지 않는다",
+                                   face.getValue(), glyphIndex, outlineWidth, outlineHeight, _atlas.getPageSize() );
+                return rememberFailure();
+            }
+        }
+
         const bool bRasterized = _atlas.getFieldKind() == GlyphFieldKind::MSDF ? _rasterizer.rasterizeMSDF( face, glyphIndex, _rasterParams, _scratchBitmap )
                                                                                : _rasterizer.rasterizeSDF( face, glyphIndex, _rasterParams, _scratchBitmap );
         if ( bRasterized == false )

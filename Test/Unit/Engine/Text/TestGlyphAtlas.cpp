@@ -538,6 +538,28 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheRemembersFailedGlyph )
 }
 
 /**
+ * @brief [GlyphAtlasTest] 결함: 페이지에 들어가는지는 구운 뒤에야 봤다 — 윤곽 상자가 터무니없이 큰 글리프(꾸민 글꼴 파일)는 그 넓이만큼 메모리와 시간을 쓰고 나서 버려졌다.
+ *        윤곽이 페이지보다 크면 굽지 않고 실패로 기억한다
+ * @details 변이: 굽기 전 검사를 빼면 래스터화 횟수가 1 이 된다(가짜는 작은 비트맵을 내 굽고 난 뒤의 검사는 지나간다).
+ */
+SW_TEST_CASE( GlyphAtlasTest, GlyphCacheRefusesOversizedOutlineBeforeRasterizing )
+{
+    SW_EXPECT_LOG( "GlyphCache.GlyphOutlineLargerThanAtlasPage" ); // 첫 조회 한 번
+    sw::test::FakeFontRasterizer rasterizer;
+    rasterizer.setGlyphHeight( 1000.0f ); // em 의 1000 배 — 래스터 크기 48 이면 높이 48000 픽셀이다
+    const sw::FontFaceID face = rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "wild" );
+    sw::GlyphCache       cache( rasterizer, sw::GlyphFieldKind::MSDF, sw::test::kTestGlyphAtlasLayout );
+
+    const sw::GlyphLookup first = cache.getOrCreateGlyph( face, 'A', 1 );
+    SW_EXPECT_TRUE( first._status == sw::GlyphLookupStatus::Failed );
+    SW_EXPECT_NULL( first._pGlyph );
+    SW_EXPECT_EQUAL( 0u, rasterizer.getRasterizeCount() );
+    cache.beginFrame();
+    SW_EXPECT_TRUE( cache.getOrCreateGlyph( face, 'A', 2 )._status == sw::GlyphLookupStatus::Failed ); // 실패를 기억해 메트릭도 다시 묻지 않는다
+    SW_EXPECT_EQUAL( 0u, rasterizer.getRasterizeCount() );
+}
+
+/**
  * @brief [GlyphAtlasTest] 면 하나를 닫으면 그 면의 글리프만 표에서 빠진다 — 다른 면의 글리프는 남고, 닫은 면의 번호로 다시 물으면 새로 래스터화한다
  * @details 면 번호는 다시 쓰일 수 있다 — 닫은 면의 글리프가 표에 남으면 새 면이 옛 글리프 모양을 받는다.
  */

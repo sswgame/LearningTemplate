@@ -75,6 +75,8 @@ namespace sw::test
         void setKerning( uint32 leftCodepoint, uint32 rightCodepoint, float32 kerning ) { _mapKerning[makePairKey( leftCodepoint, rightCodepoint )] = kerning; }
         /** @brief SDF 비트맵 한 변을 바꿉니다(아틀라스를 빨리 채우는 테스트). */
         void setSDFSize( uint32 size ) { _sdfSize = size; }
+        /** @brief 글리프 메트릭의 그리기 상자 높이(em)를 바꿉니다(윤곽 상자가 터무니없이 큰 꾸민 글꼴 흉내). 비트맵 크기(`setSDFSize`)는 그대로다. */
+        void setGlyphHeight( float32 heightEm ) { _glyphHeightEm = heightEm; }
         /** @brief 셰이퍼가 모든 글리프에 줄 위치 조정(em, y 는 위가 +)을 바꿉니다. */
         void setShapingOffset( const float2& offset ) { _shapingOffset = offset; }
         const float2& getShapingOffset() const { return _shapingOffset; }
@@ -125,7 +127,7 @@ namespace sw::test
                 return false;
             outMetrics          = GlyphMetrics{};
             outMetrics._advance = glyphIndex == ' ' ? kSpaceAdvance : kGlyphAdvance;
-            outMetrics._size    = float2{ outMetrics._advance, 0.7f };
+            outMetrics._size    = float2{ outMetrics._advance, _glyphHeightEm };
             outMetrics._bearing = float2{ 0.0f, 0.7f };
             return true;
         }
@@ -211,6 +213,7 @@ namespace sw::test
         uint32                                      _rasterizeCount{ 0 };
         uint32                                      _msdfRasterizeCount{ 0 };
         uint32                                      _sdfSize{ kSDFSize };
+        float32                                     _glyphHeightEm{ 0.7f };
         uint32                                      _loadCount{ 0 };
         float2                                      _shapingOffset{};
     };
