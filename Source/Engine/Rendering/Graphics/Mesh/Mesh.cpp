@@ -933,7 +933,7 @@ namespace sw
         }
     }
 
-    void Mesh::setTriangleListWelded( vector<MeshVertex>&& listTriangleVertex )
+    void Mesh::setTriangleListWelded( vector<MeshVertex> listTriangleVertex )
     {
         computeTangents( listTriangleVertex );
         vector<MeshVertex> listVertex;

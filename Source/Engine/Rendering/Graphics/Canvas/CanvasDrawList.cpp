@@ -81,7 +81,7 @@ namespace sw
 
     optional<uint32> CanvasBatch::addTexture( const CanvasTextureRef& texture )
     {
-        const optional<uint32> slot = findTexture( texture );
+        optional<uint32> slot = findTexture( texture );
         if ( slot.has_value() || _textureCount >= kMaxTextureCount )
             return slot;
         _arrTexture[_textureCount] = texture;

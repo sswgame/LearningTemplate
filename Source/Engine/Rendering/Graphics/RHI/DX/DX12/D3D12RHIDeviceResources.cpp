@@ -306,7 +306,7 @@ namespace sw
 
             getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( newHeap.Get() ), RHIMemoryKind::Staging,
                                                  computeAllocationBytes( newHeap.Get() ) );
-            slot._uploadHeap = newHeap;
+            slot._uploadHeap = std::move( newHeap );
             slot._pMapped    = pMapped;
             slot._capacity   = newCapacity;
         }

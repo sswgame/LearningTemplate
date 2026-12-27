@@ -51,7 +51,7 @@ namespace sw
             }
 
             /** @brief @p listEntry 의 줄을 @p inoutIndex 에 더합니다. 같은 참조의 앞 줄은 뒤 줄이 이긴다(뒤 도메인 · 패치). */
-            static void mergeEntries( vector<MaterialTagEntry>&& listEntry, MaterialTagIndex& inoutIndex, unordered_map<string, size_t>& inoutMapIndex )
+            static void mergeEntries( vector<MaterialTagEntry> listEntry, MaterialTagIndex& inoutIndex, unordered_map<string, size_t>& inoutMapIndex )
             {
                 for ( MaterialTagEntry& entry : listEntry )
                 {

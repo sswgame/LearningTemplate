@@ -73,7 +73,7 @@ namespace sw
             if ( iter != _mapInputHash.end() )
                 return iter->second;
         }
-        const expected<optional<uint64>> hash = input.computeCurrentHash();
+        expected<optional<uint64>> hash = input.computeCurrentHash();
         if ( hash.has_value() == false )
             return hash; // 읽기 실패는 남기지 않는다 — 다음 물음이 다시 읽는다
         ScopedLock<mutex> lock{ _mutex };

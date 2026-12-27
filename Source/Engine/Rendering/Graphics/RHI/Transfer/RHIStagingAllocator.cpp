@@ -147,6 +147,7 @@ namespace sw
         return RHIStagingAllocateResult::Allocated;
     }
 
+    // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved): 받은 구간은 `release()` 로 비운다(`free` 와 같은 꼴) — 값으로 옮겨 받으면 그 소멸자가 `free` 를 다시 부른다.
     void RHIStagingAllocator::markSubmitted( RHIStagingSpan&& span, uint64 serial )
     {
         SW_ASSERT( serial != 0 );
@@ -169,6 +170,7 @@ namespace sw
         span.release();
     }
 
+    // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved): 구간의 소멸자가 `free( std::move( *this ) )` 로 부른다 — 값으로 옮겨 받으면 그 사본의 소멸자가 다시 여기로 온다. `release()` 로 비운다.
     void RHIStagingAllocator::free( RHIStagingSpan&& span )
     {
         SW_ASSERT( span._pAllocator == this && span._sizeBytes != 0 );

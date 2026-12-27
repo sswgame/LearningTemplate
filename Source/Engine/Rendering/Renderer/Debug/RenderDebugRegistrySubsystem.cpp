@@ -262,7 +262,7 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             stats._serial = _stats._serial + 1;
-            _stats        = stats;
+            _stats        = std::move( stats );
             if ( bPublishEvents )
                 _listEvent = std::move( listEvent );
         }

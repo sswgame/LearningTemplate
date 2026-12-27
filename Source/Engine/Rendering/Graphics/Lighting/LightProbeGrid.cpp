@@ -110,7 +110,7 @@ namespace sw
         ByteReader     reader{ pData, size };
         expected<void> head = Internal::kFormat.check( reader );
         if ( head.has_value() == false )
-            return unexpected( std::move( head.error() ) );
+            return unexpected( head.error() );
         LightProbeGridLayout layout{};
         layout._origin  = reader.readFloat3();
         layout._spacing = reader.readFloat3();

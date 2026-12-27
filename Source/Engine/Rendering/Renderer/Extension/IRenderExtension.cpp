@@ -42,7 +42,7 @@ namespace sw
 
     ExtensionConstant ExtensionConstant::fromSRGB( hashed_string name, const float4& srgb )
     {
-        return ExtensionConstant{ std::move( name ), Color::decodeSRGB( srgb ) };
+        return ExtensionConstant{ name, Color::decodeSRGB( srgb ) };
     }
 
     RHIPipelineStateDesc ExtensionProgramDesc::makePSODesc( RHIFormat colorFormat, bool bDepthTest ) const

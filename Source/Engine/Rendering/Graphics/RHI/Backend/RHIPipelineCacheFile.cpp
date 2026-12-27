@@ -138,10 +138,10 @@ namespace sw
         _byteCount = 0;
         if ( bytes.empty() )
             return {};
-        ByteReader           reader{ bytes.data(), bytes.size() };
-        const expected<void> head             = kFormat.check( reader, kProgramTableHeaderBytes );
-        const uint64         fileDriverHash   = reader.readUint64();
-        const uint64         expectedBodyHash = reader.readUint64();
+        ByteReader     reader{ bytes.data(), bytes.size() };
+        expected<void> head             = kFormat.check( reader, kProgramTableHeaderBytes );
+        const uint64   fileDriverHash   = reader.readUint64();
+        const uint64   expectedBodyHash = reader.readUint64();
         if ( head.has_value() == false )
             return head;
         if ( fileDriverHash != driverHash )
