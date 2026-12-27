@@ -31,7 +31,6 @@ namespace sw
     struct ServerConfig;
     struct ServerShutdownNotification;
 
-    class IClock;
     class IStreamTransport;
     class MetricRegistry;
     class OnlineServiceHost;
@@ -65,7 +64,6 @@ namespace sw
         IStreamTransport*      _pAdminTransport{ nullptr }; ///< `_bAdminListener` 일 때 GM 리슨의 전송. 빌려 쓴다. null 이면 플랫폼 전송을 만든다
         MetricRegistry*        _pMetricRegistry{ nullptr }; ///< 필수. 비면 `initialize` 가 멈춘다(전용 서버는 관측 레지스트리, 테스트 · 봇은 자기 것을 넘긴다). 빌려 쓴다
         ServiceHealthRegistry* _pHealthRegistry{ nullptr };
-        const IClock*          _pClock{ nullptr };                       ///< 필수. 메모리 캐시 만료를 재는 단조 시계(서버 `DeterministicRunUtil::getRunClock`, 가짜 시각 테스트 · 봇 `ManualClock`). 빌려 쓴다
         uint16                 _gamePort{ 0 };                           ///< 디렉터리에 알릴 게임(UDP) 포트(샤드 여럿이면 첫 포트)
         uint8                  _gamePortCount{ 1 };                      ///< 디렉터리에 알릴 게임 포트 수(`ServerDescriptor::_portCount` — 연이은 포트 샤드 수, 한 포트를 나누면 1)
         uint8                  _bTLS{ SW_TRUE };                         ///< 서비스 스트림을 TLS 1.3 으로 받는다(테스트와 봇은 끈다)
@@ -94,7 +92,11 @@ namespace sw
          */
         [[nodiscard]] static expected<void> resolveStores( const ServerConfig& serverConfig, const OnlineServerConfig& onlineConfig, OnlineServerRuntimeDesc& outSettings );
 
-        /** @brief 조립하고 받기 시작합니다. 실패하면 오류이며, 만든 것은 `shutdown` 이 정리합니다. @p now 는 서비스 시각입니다. */
+        /**
+         * @brief 조립하고 받기 시작합니다. 실패하면 오류이며, 만든 것은 `shutdown` 이 정리합니다. @p now 는 서비스 시각입니다.
+         * @details 메모리 캐시의 만료도 서비스 시각(@p now 와 `update` 의 `now`)으로 잰다. 캐시 시계를 따로 받으면 기록의 시한과 그 기록을 다시 쓰는 주기가
+         *          다른 시계로 흘러, 한쪽만 느린 실행(고정 걸음 · 가짜 시각)에서 갱신 전에 기록이 사라진다.
+         */
         [[nodiscard]] expected<void> initialize( OnlineServerRuntimeDesc settings, UnixMilliseconds now );
         /** @brief 만든 역순으로 종료합니다. 두 번 불러도 됩니다. */
         void shutdown();
@@ -104,7 +106,7 @@ namespace sw
          *          들어온 매치 서버의 부하가 늘 0 이라, 예약 창이 끝나면 매칭이 찬 서버에 다음 사람을 또 배정했다. 부르지 않는 서버(게임 포트 없음)는 서비스 연결 수다.
          */
         void setGameConnectionCount( int32 connectionCount );
-        /** @brief 호스트, 예약 작업, 키트, 서버 등록 하트비트를 돌립니다. */
+        /** @brief 메모리 캐시의 시각을 @p now 로 옮기고 호스트, 예약 작업, 키트, 서버 등록 하트비트를 돌립니다. */
         void update( UnixMilliseconds now );
 
         bool               isInitialized() const { return _bInitialized == SW_TRUE; }
