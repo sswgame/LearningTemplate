@@ -9,6 +9,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationTimeLimits.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
@@ -16,25 +17,8 @@
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
-// 감시 값 비교의 목록이다. 칸은 종류(`WatchRule`), 속성 이름, 값을 든 `AutomationExpectParams` 의 칸, 값을 글 그대로 견주는지(`isTextComparison`),
-// 수 비교(`NumberComparison`)의 실패 글 머리(수 비교가 아니면 nullptr)다. 비교를 더하면 여기 한 줄과 값을 든 칸(`PROPERTY` — 반사 칸 선언은 목록에서 내지 못한다. C++ 를 글로 읽는 `serialized_rename.py` 가 `PROPERTY(...)` 다음의 멤버 선언만 알아본다)이고,
-// 그 비교가 하는 일은 검사(`validateWatchComparison`) · 실행(`AutomationEvaluator::compareWatch`, 수 비교면 `matchesNumber`)의 갈래에 적는다.
-#define SW_AUTOMATION_WATCH_RULE_LIST( X )                       \
-    X( Equals, "equals", _equals, false, "==" )                  \
-    X( Near, "near", _near, false, "near" )                      \
-    X( AtLeast, "atLeast", _atLeast, false, ">=" )               \
-    X( AtMost, "atMost", _atMost, false, "<=" )                  \
-    X( Is, "is", _is, true, nullptr )                            \
-    X( IsAsset, "isAsset", _isAsset, true, nullptr )             \
-    X( IsOneOf, "isOneOf", _isOneOf, true, nullptr )             \
-    X( SameAs, "sameAs", _sameAs, true, nullptr )                \
-    X( DiffersFrom, "differsFrom", _differsFrom, true, nullptr ) \
-    X( OppositeOf, "oppositeOf", _oppositeOf, false, nullptr )   \
-    X( IncreaseBy, "increaseBy", _increaseBy, false, nullptr )
-
 namespace sw
 {
-    struct AutomationExpectParams;
     struct AutomationWaitUntilParams;
     struct AutomationWatchValue;
     struct GlobalVariableInfo;
@@ -48,18 +32,18 @@ namespace sw
         /**
          * @brief 감시 값 단계(`Expect` · `WaitUntil`)의 비교 종류입니다. 속성 이름은 `kArrWatchRuleAttribute` 의 같은 순번이다.
          * @details 수 비교(목록의 실패 글 머리가 있는 줄)는 `NumberComparison` 이 그대로 쓴다. 검사(`validateWatchComparison`)와 실행(`AutomationEvaluator::compareWatch`)이 이 종류로 갈라
-         *          비교를 더하면 `SW_AUTOMATION_WATCH_RULE_LIST` 한 줄(과 값을 든 `AutomationExpectParams` 의 칸), 두 `switch` 의 갈래다(빠뜨리면 `-Werror=switch` 가 멈춘다).
+         *          비교를 더하면 `SW_AUTOMATION_WATCH_RULE_LIST`(`AutomationRunnerParams.h`) 한 줄과 두 `switch` 의 갈래다(빠뜨리면 `-Werror=switch` 가 멈춘다). 값을 든 칸도 그 목록이 낸다.
          */
         ENUM()
         enum class WatchRule : uint8
         {
-#define SW_AUTOMATION_WATCH_RULE_ENUMERATOR( id, attribute, field, bText, numberRule ) id,
+#define SW_AUTOMATION_WATCH_RULE_ENUMERATOR( id, name, Type, bText, numberRule, propertyArguments ) id,
             SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_ENUMERATOR )
 #undef SW_AUTOMATION_WATCH_RULE_ENUMERATOR
         };
         /** @brief 비교 속성 이름입니다(`WatchRule` 차례). 오류 글이 쓴다 — 값은 `AutomationExpectParams` 의 칸에서 읽는다. */
         static constexpr const utf8* kArrWatchRuleAttribute[] = {
-#define SW_AUTOMATION_WATCH_RULE_ATTRIBUTE( id, attribute, field, bText, numberRule ) attribute,
+#define SW_AUTOMATION_WATCH_RULE_ATTRIBUTE( id, name, Type, bText, numberRule, propertyArguments ) #name,
             SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_ATTRIBUTE )
 #undef SW_AUTOMATION_WATCH_RULE_ATTRIBUTE
         };
