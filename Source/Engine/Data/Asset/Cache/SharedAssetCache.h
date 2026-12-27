@@ -29,6 +29,7 @@
 
 namespace sw
 {
+    class AssetReadDigest;
     class Subscription;
 
     /** @brief 에셋 종류의 정의(`static constexpr AssetTypeDesc kType`)입니다. 인스턴스화하는 .cpp 의 캐시 등록 줄이 특수화합니다(`SharedAssetCacheSubsystem.h` 참고). */
@@ -113,6 +114,15 @@ namespace sw
          */
         static SharedAssetRef<AssetType> acquire( string_view path );
         /**
+         * @brief `acquire` 와 같되 이 자리에서 읽은 값을 캐시가 쥐어 둡니다 — 쥔 쪽이 모두 놓아도 남고, 같은 경로를 다시 이 입구로 받을 때 읽은 파일이 그대로면 다시 읽지 않습니다. 게임 스레드에서 부릅니다.
+         * @details 게임 인스턴스가 선언한 카탈로그(필수 데이터 · 게임 기능 범위)가 쓴다. 인스턴스가 다시 설 때마다 같은 파일을 읽고 검사하지 않게 한다(언리얼이 PIE 를 다시 시작해도
+         *          에셋을 메모리에 두는 자리. 약한 표는 마지막 사용자가 놓으면 값을 버려 다시 설 때마다 읽었다).
+         *          쥔 값은 내주기 전에 읽으며 기댄 파일(부모 · 덮어쓰기 층 포함)을 다시 대조한다(`AssetReadDigest::isCurrent`). 바뀌었으면 놓고 새로 읽는다.
+         *          남이 쥐고 있어 읽지 않고 받은 값은 기댄 파일을 몰라 쥐지 않는다(`acquire` 와 같다). 쥔 것은 `clear` · `dropRetention` 이 놓는다.
+         *          쥐어 둔 값을 받을 때는 읽는 함수가 돌지 않는다 — 읽는 함수가 파일 밖에 남기는 것은 빼지 않는 등록(선언 표에 이름 더하기)뿐이어야 한다.
+         */
+        static SharedAssetRef<AssetType> acquireRetained( string_view path );
+        /**
          * @brief 사용 중이면 새로 읽어 새 판으로 넣고 다시 읽은 횟수를 올립니다(틱 밖, 게임 스레드). 읽지 못하면 그대로이고 false 입니다.
          * @details `shared_ptr` 로 쥔 쪽은 옛 객체를 그대로 읽고, `SharedAssetRef` 로 쥔 쪽은 새 판을 본다. 지어 둔 것은 `AssetReloadWatch` 로 횟수를 보고 다시 짓는다.
          */
@@ -133,8 +143,10 @@ namespace sw
         size_t getCachedCount() const override;
         /** @brief 쥔 에셋마다 경로 · 객체 크기 · 쥔 쪽 수 한 줄입니다(`AssetCacheBase::collectMemoryEntries`). */
         void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const override;
-        /** @brief 표를 비웁니다. 쥔 쪽의 에셋은 그대로이고, 다음 요청은 파일을 새로 읽습니다. */
+        /** @brief 표를 비웁니다. 쥔 쪽의 에셋은 그대로이고, 다음 요청은 파일을 새로 읽습니다. 쥐어 둔 값(`acquireRetained`)도 놓습니다. */
         void clear() override;
+        /** @brief 쥐어 둔 값(`acquireRetained`)을 모두 놓습니다 — 낡았을 수 있다(다시 읽기 · 도메인 떼기 · 합성 문맥이 바뀜). 쥔 쪽이 있는 값은 그대로 찾힙니다. */
+        void dropRetention() override;
 
     private:
         friend class SharedAssetLoadOperation<AssetType>;
@@ -154,8 +166,14 @@ namespace sw
         static SharedAssetHandle<AssetType> requestWith( string_view path, TaskExecutionThread placement );
         /** @brief 로드 단계 본문입니다. 종류의 읽는 함수로 읽어 표에 넣습니다(메모리 태그를 겁니다). */
         [[nodiscard]] static bool loadIntoTable( string_view path, shared_ptr<const AssetType>& outAsset );
+        /** @brief `acquire` 의 요청을 읽기 기록으로 감쌉니다. 이 자리에서 읽었으면 읽은 파일이 @p outReadDigest 에 담기고, 표의 값을 그대로 받았으면 비어 있습니다. */
+        static shared_ptr<const AssetType> acquireRecorded( string_view path, AssetReadDigest& outReadDigest );
 
-        unique_ptr<Table> _pTable; ///< 이 종류의 공유 표(정의가 `SharedAssetCacheSubsystem.h` 에만 있어 포인터로 든다)
+        /** @brief 쥐어 둔 값의 표입니다(`acquireRetained`). 정의는 `SharedAssetCacheSubsystem.h` 다. */
+        struct RetainedTable;
+
+        unique_ptr<Table>         _pTable;    ///< 이 종류의 공유 표(정의가 `SharedAssetCacheSubsystem.h` 에만 있어 포인터로 든다)
+        unique_ptr<RetainedTable> _pRetained; ///< 쥐어 둔 값과 그것을 읽으며 기댄 파일(같은 까닭으로 포인터로 든다)
     };
 
     /**

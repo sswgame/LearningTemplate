@@ -177,6 +177,7 @@
 | 쿠킹 작업의 쿠커 · 코드 지문 | `CookerID` · `CookCodeDigest`, 작업은 `CookJobDesc::make` · `makeShader` | Engine/Data/Content/CookCodeDigest.h · Engine/Data/Content/CookJob.h | 쿠커 이름 글 상수, `CookJobDesc` 손 채우기 |
 | 쿠킹 축 태그(`platform.*` · `target.*`)가 작업 키에 드는 조건 | `CookCache::cookFile` 의 끝 인자 `CookTagUse`. 기본 `Always`(오브젝트를 짓는 쿠커 · 팩), 입력 글을 옮기기만 하는 쿠커(번역 표)만 `InputCondition` | Dev/Tools/Cook/CookCache.h | 쿠커마다 대상별 재사용 판정, 덮어쓰기 층 · 큰 바이너리를 읽는 쿠커에 `InputCondition` |
 | 다시 읽힌 카탈로그를 따라가는 상태(항목 포인터를 쥔 일지 · 가방) | `SharedAssetBinding<T>`(`bind` · `findBound` · `isStale` · `relink`) | Engine/Data/Asset/Cache/SharedAssetRef.h | `SharedAssetRef<T>` + `_pBound` 두 칸과 손 비교 |
+| 읽어 둔 결과(파싱 · 검증까지 마친 정의)를 읽은 파일이 그대로인 동안 다시 쓰기(게임 인스턴스가 다시 설 때) | 읽는 동안 `AssetReadTrace` 를 열어 `makeDigest` 를 결과와 함께 들고, 다시 요청받으면 `AssetReadDigest::isCurrent`. 든 것을 그대로 내주면 `AssetReadTrace::replay`. 공유 캐시의 값은 `SharedAssetCache::acquireRetained`. 적중은 `CacheStats` 칸으로 센다(`InputMap::loadSources` · `AudioSoundPlayer::loadEvents`) | Engine/Data/Content/AssetReadTrace.h · Engine/Data/Asset/Cache/SharedAssetCache.h | 기댄 파일을 손으로 적어 해시하기(부모 · 덮어쓰기 층 · 있을 때만 읽는 파일이 빠진다), 쓰기 시각 비교, 설 때마다 다시 읽기 |
 | 없을 수 있는 에셋 매니저(바인딩 전 · 종료 뒤)의 캐시 | `AssetManager::findAssetCache<TCache>( 부르는 층의 findSubsystem )` | Engine/Data/Asset/AssetManager.h | 손 널 삼항, `isEveryEngineSubsystemBound`, 파일마다 `findTextureCache()`, `getAssetCache<T>()` 손 삼항 |
 
 ## 등록 · 구독 · 동시성

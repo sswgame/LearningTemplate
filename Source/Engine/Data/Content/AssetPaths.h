@@ -364,6 +364,15 @@ namespace sw
         bool isCookSessionOpen() const;
 
         /**
+         * @brief 파일이 그대로여도 같은 에셋 id 가 다른 결과로 읽힐 수 있게 바뀐 횟수입니다(합성 문맥 — 로드 축 태그 · 덮어쓰기 층 · 경로 교체). 어느 스레드에서도 된다.
+         * @details 읽어 둔 결과를 다시 써도 되는지 보는 쪽(`AssetReadDigest`)이 견준다. 문맥의 주인은 직렬화 층(`AssetComposition`)인데 에셋 입구는 그 층을 include 하지 못해
+         *          (층 안 순환) 주인이 바뀔 때마다 여기에 올린다(`advanceReadContextRevision`). 값이 그대로면 그 사이 문맥이 바뀌지 않았다.
+         */
+        [[nodiscard]] uint64 getReadContextRevision() const;
+        /** @brief 읽기 문맥이 바뀌었습니다(`AssetComposition` 의 변경 알림이 부른다). */
+        void advanceReadContextRevision();
+
+        /**
          * @brief 상태 전부(불변 경로 표 · 붙인 디스크 도메인 · 해석 캐시)입니다. 정의는 .cpp 에 둔다 — 잠금 · 해시 맵이 헤더로 새지 않게.
          * @details 이름만 공개다(.cpp 의 내부 도우미가 받는다). 밖에서는 불완전 형식이라 만들거나 읽을 수 없다.
          */
