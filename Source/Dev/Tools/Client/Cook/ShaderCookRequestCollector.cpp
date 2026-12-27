@@ -646,7 +646,7 @@ namespace sw
                 for ( const MeshPassInfo& passInfo : listMeshPass )
                 {
                     StringBuilder<constant::buffer::kMax512> keyBuilder;
-                    keyBuilder.appendFormat( "%#\n%#\n%#\n%#%#%#%#\n+%#\n-%#", passInfo._shaderPath, passInfo._vertexEntryPoint, passInfo._pixelEntryPoint, static_cast<uint64>( passInfo._passType ),
+                    keyBuilder.appendFormat( "%#\n%#\n%#\n%#%#%#%#\n+%#\n-%#", passInfo._shaderPath, passInfo._vertexEntryPoint, passInfo._pixelEntryPoint, passInfo._passType.c_str(),
                                              passInfo._bUsesMaterialShader ? "M" : "-", passInfo._bAppliesViewMode ? "V" : "-", passInfo._bHasPixelStage ? "P" : "-", passInfo._materialFilter._requiredDefine,
                                              passInfo._materialFilter._excludedDefine );
                     for ( const string& define : passInfo._listPermutation )

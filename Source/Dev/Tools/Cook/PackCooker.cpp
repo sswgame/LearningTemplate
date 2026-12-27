@@ -818,13 +818,21 @@ namespace sw
             /** @brief 디스크 파일(원본 · 스테이징) 항목입니다. 경로 해시는 팩 항목 경로에서 낸다. */
             [[nodiscard]] static PackItem makeFileItem( const string& relativePath, const AbsolutePath& absPath, PackItemSource source )
             {
-                return PackItem{ PackStreamWriter::makePathHash( relativePath ), relativePath, absPath, source, {} };
+                PackItem item;
+                item._pathHash     = PackStreamWriter::makePathHash( relativePath );
+                item._relativePath = relativePath;
+                item._absPath      = absPath;
+                item._source       = source;
+                return item;
             }
 
             /** @brief 쿠커가 지어 담는 파일(정체성 · 머티리얼 태그 색인) 항목입니다. */
             [[nodiscard]] static PackItem makeGeneratedItem( string_view fileName, const string& text )
             {
-                PackItem item{ PackStreamWriter::makePathHash( fileName ), string( fileName ), {}, PackItemSource::Generated, {} };
+                PackItem item;
+                item._pathHash     = PackStreamWriter::makePathHash( fileName );
+                item._relativePath = string( fileName );
+                item._source       = PackItemSource::Generated;
                 item._listGeneratedByte.assign( text.begin(), text.end() );
                 return item;
             }

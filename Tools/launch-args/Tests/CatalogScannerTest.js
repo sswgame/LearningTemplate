@@ -212,23 +212,28 @@ test('the SW profile on this repository: every macro call under Source is in the
     assert.equal(viewMode.moduleName, 'Engine');
     assert.equal(viewMode.listEnumerator[0], 'Lit');
     assert.ok(viewMode.listEnumerator.includes('Wireframe'));
+    // 백엔드 이름을 여기 다시 적지 않는다 — 적어 두면 백엔드를 더할 때마다 이 테스트가 진다. 백엔드 표의 줄을 스캐너와 따로 읽어 견준다.
+    const listBackendRow = JSON.parse(fs.readFileSync(path.join(kRepositoryRoot, 'Config/Build/CookContract.json'), 'utf8')).rhi_backends;
+    assert.ok(listBackendRow.length > 0);
     const rhiBackend = findVariable('gv_rhiBackend');
     assert.equal(rhiBackend.valueKind, ValueKind.Enum);
-    assert.deepEqual(rhiBackend.listEnumerator, ['DirectX11', 'DirectX12', 'Vulkan', 'OpenGL', 'WebGPU']);
+    assert.deepEqual(rhiBackend.listEnumerator, listBackendRow.map((row) => row.name), 'the enumerators read from C++ are the table rows in order, without the trailing Count');
     assert.equal(rhiBackend.defaultText, catalog.listExclusiveGroup[0].defaultLabel, 'SW_RHI_BACKEND_DEFAULT resolves through the JSON table');
     assert.equal(findVariable('gv_rhiImmediateSubmit').valueKind, ValueKind.Boolean, 'a call split over several lines is read');
     assert.equal(findVariable('gv_profileFrames').tag, 'test');
     assert.equal(findVariable('gv_tracyViewerPath').valueKind, ValueKind.String, 'sw::GlobalString maps through the profile type_map');
     assert.equal(findVariable('gv_stressTestMeshes').variantName, '', 'the game folder is not a variant - the repository builds one game');
 
-    assert.deepEqual(catalog.listTag.map((tagInfo) => tagInfo.tag), ['', 'test'], 'tags in profile macro order');
-    assert.equal(catalog.listTag[0].label, '일반');
+    const listMacro = loaded.profile.globalVariable.listMacro;
+    assert.deepEqual(catalog.listTag.map((tagInfo) => tagInfo.tag), Array.from(new Set(listMacro.map((macro) => macro.tag))), 'tags in profile macro order');
+    assert.equal(catalog.listTag[0].label, listMacro[0].label);
     assert.equal(catalog.listTag.reduce((sum, tagInfo) => sum + tagInfo.count, 0), catalog.listGlobalVariable.length, 'every variable falls in exactly one tag');
 
     const width = catalog.listArgument.find((argument) => argument.name === 'WIDTH');
     assert.deepEqual(width.listSpelling, ['W']);
     assert.equal(width.group, kGeneralGroup);
-    assert.deepEqual(catalog.listArgument.filter((argument) => argument.group === 'rhi').map((argument) => argument.listSpelling[0]), ['dx11', 'dx12', 'vk', 'gl', 'wgpu']);
+    assert.deepEqual(catalog.listArgument.filter((argument) => argument.group === 'rhi').map((argument) => [argument.name, argument.label, argument.listSpelling]),
+        listBackendRow.map((row) => [row.command_line_argument, row.name, [row.command_line_name]]), 'the rhi group is the table rows in order');
 
     // 공유 프리셋: 적힌 명령줄 글이 모두 카탈로그의 제 칸으로 읽히고(철자가 바뀌면 사용자 인자로 떨어진다) 값이 맞다.
     const importOptions = { commandLine: loaded.profile.commandLine, namePrefix: loaded.profile.globalVariable.namePrefix, mapCacheValue: {} };
