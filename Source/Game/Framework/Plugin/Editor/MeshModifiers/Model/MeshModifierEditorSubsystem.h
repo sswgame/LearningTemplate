@@ -25,7 +25,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierTextureSampler.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 
 namespace sw
 {

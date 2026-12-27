@@ -21,7 +21,7 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledBehavior.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneOccupantIndex.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

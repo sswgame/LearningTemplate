@@ -21,7 +21,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterWardRules.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

@@ -17,7 +17,7 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/PhysicsHandle.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeCastHeader.h"
 

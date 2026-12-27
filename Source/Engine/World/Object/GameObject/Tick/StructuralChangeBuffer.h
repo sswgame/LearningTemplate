@@ -26,7 +26,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 #include <variant>

@@ -254,12 +254,12 @@ target_link_libraries(Engine PRIVATE $<LINK_ONLY:joltphysics> box2d)
 
 # 내비메시 백엔드 — Recast & Detour(정적 라이브러리, 굽기 · 질의 · 군중). 헤더는 World/Navigation/Recast 에서만 include 한다(INavMesh · INavCrowd 뒤).
 target_link_libraries(Engine PRIVATE recastnavigation)
-# 글자 래스터화 — FreeType(x64-windows 는 freetype.dll, 리눅스는 정적). 헤더는 Text/FreeType 에서만 include 한다(Engine/Text/IFontRasterizer.h 뒤).
+# 글자 래스터화 — FreeType(x64-windows 는 freetype.dll, 리눅스는 정적). 헤더는 Text/Backend 에서만 include 한다(Engine/Text/IFontRasterizer.h 뒤).
 target_link_libraries(Engine PRIVATE freetype)
 # 음성 대화 코덱 — libopus(BSD). 헤더는 Data/Compression/VoiceChatFormat.cpp 만 include 한다. 고지는 vcpkg copyright 를 third-party-notices 가 모은다.
 find_package(Opus CONFIG REQUIRED)
 target_link_libraries(Engine PRIVATE Opus::opus)
-# 복합 문자 셰이핑 — HarfBuzz(ITextShaper 뒤) + SheenBidi(TextBidi 의 수준 뒤). 헤더는 Text/HarfBuzz · Text/SheenBidi 에서만 include 한다.
+# 복합 문자 셰이핑 — HarfBuzz(ITextShaper 뒤) + SheenBidi(TextBidi 의 수준 뒤). 헤더는 Text/Backend 에서만 include 한다.
 # 구현 소스는 늘 GLOB 에 들고 `SW_TEXT_COMPLEX_SHAPING` 이 없으면 빈 TU 다(Tracy 와 같은 방식). 켜면 두 패키지가 필수다(ThirdParty/harfbuzz · sheenbidi).
 if(SW_ENABLE_COMPLEX_TEXT)
 	target_link_libraries(Engine PRIVATE harfbuzz sheenbidi)

@@ -31,8 +31,8 @@
 #include "Engine/Data/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
 
-#include "Foundation/Object/ComponentHandle.h"
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"

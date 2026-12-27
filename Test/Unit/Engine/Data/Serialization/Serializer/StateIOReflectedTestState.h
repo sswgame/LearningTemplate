@@ -13,7 +13,7 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeFqn.h"
 

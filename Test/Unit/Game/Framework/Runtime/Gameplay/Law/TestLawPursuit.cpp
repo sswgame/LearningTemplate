@@ -10,7 +10,7 @@
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawPursuitComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawWitnessComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Stealth/StealthObserverComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"

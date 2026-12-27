@@ -33,8 +33,8 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 #include "Game/Framework/Runtime/Character/Camera/PhotoModeCamera.h"
 
-#include "Foundation/Object/ComponentHandle.h"
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

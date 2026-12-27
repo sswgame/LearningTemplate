@@ -10,7 +10,7 @@
 #include "Game/Framework/Client/Wheel/RadialMenuScreen.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/QuickSlotComponent.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 

@@ -20,7 +20,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneTeleportCursor.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

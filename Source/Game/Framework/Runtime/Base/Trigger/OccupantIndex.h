@@ -20,7 +20,7 @@
 
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 
 namespace sw
 {

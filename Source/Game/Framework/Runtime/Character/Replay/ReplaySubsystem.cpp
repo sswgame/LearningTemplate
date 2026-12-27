@@ -36,8 +36,8 @@
 #include "Game/Framework/Runtime/Character/Replay/ReplayPlayer.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
 
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Network/DevOnlineExtension.h"
-#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

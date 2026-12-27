@@ -16,7 +16,7 @@
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 
 namespace sw
 {

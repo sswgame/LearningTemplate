@@ -5,7 +5,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/SurvivorMeleeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/SurvivorMeleeComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 

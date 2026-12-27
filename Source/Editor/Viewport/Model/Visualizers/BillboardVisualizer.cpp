@@ -23,7 +23,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/World/Physics/Wind/WindComponent.h"
+#include "Engine/World/Physics/Field/WindComponent.h"
 
 namespace sw::editor
 {

@@ -26,7 +26,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

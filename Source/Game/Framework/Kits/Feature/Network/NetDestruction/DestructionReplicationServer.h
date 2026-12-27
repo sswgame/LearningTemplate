@@ -42,6 +42,7 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 
+#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageTable.h"
@@ -49,7 +50,6 @@
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Network/Replication/InterpolationBuffer.h"
 #include "Foundation/Network/Replication/NetClock.h"
-#include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

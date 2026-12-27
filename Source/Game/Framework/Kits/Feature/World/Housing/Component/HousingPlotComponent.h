@@ -32,7 +32,7 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

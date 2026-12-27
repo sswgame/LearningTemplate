@@ -16,7 +16,7 @@
 #include "Engine/World/Scene/GameObjectHash.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectedValue.h"

@@ -15,7 +15,7 @@
 
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 
 namespace sw
 {

@@ -25,7 +25,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 

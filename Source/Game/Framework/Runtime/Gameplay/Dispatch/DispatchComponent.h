@@ -18,7 +18,7 @@
 #include "Game/Framework/Runtime/Gameplay/Dispatch/DispatchCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Dispatch/DispatchIncident.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

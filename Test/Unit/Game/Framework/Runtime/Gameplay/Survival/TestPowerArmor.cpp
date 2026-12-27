@@ -4,7 +4,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Character/Movement/MovementConstraint.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/PowerArmorComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/PowerArmorComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"

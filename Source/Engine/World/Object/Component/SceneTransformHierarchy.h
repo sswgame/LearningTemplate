@@ -13,7 +13,7 @@
 
 #include "Engine/World/Object/Component/SceneTransformWrite.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 
 namespace sw
 {

@@ -18,7 +18,7 @@
 #include "Game/Samples/Hub/Client/Dev/StressTestPrefabField.h"
 #include "Game/Samples/Hub/Client/Dev/StressTestSceneSettings.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 
 #include <type_traits>
 

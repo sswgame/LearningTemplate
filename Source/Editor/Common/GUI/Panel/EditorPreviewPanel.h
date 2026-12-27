@@ -12,7 +12,7 @@
 #include "Editor/Common/GUI/Panel/Model/EditorPreviewViewport.h"
 #include "Editor/Common/Widgets/Model/EditorTimelineState.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 
 namespace sw
 {

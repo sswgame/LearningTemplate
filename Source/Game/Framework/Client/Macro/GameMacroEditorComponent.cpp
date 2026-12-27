@@ -9,8 +9,8 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/QuickSlotComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Macro/GameMacroComponent.h"
-#include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeFqn.h"

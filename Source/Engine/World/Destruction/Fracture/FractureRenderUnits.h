@@ -22,7 +22,7 @@
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/World/Destruction/Fracture/FractureAsset.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 
 namespace sw
 {

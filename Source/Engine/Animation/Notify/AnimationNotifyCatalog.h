@@ -33,7 +33,7 @@
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/World/Character/Hit/MeleeHit.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

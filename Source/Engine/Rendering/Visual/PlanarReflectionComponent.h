@@ -13,7 +13,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/ObjectFwd.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

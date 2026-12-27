@@ -11,7 +11,7 @@
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
-#include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/QuickSlotComponent.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 

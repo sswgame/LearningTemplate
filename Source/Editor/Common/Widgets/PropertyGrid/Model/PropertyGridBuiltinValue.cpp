@@ -13,8 +13,8 @@
 #include "Core/String/formatString.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Foundation/Object/ComponentHandle.h"
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor

@@ -291,7 +291,7 @@ class LayerGridTest(unittest.TestCase):
             "Core/File/FileUtil.h": "Core.Runtime",
             "Foundation/Reflection/TypeInfo.h": "Foundation.Runtime",
             "Engine/System/Module/ReflectionSubsystem.h": "Engine.Runtime",
-            "Foundation/Object/GameObjectHandle.h": "Foundation.Runtime",
+            "Foundation/Base/GameObjectHandle.h": "Foundation.Runtime",
             "Dev/Engine/Diagnostics/Automation/X.h": "Engine.Dev",
             "Dev/Tools/Console/X.h": "Engine.Dev",
             "Editor/Panels/X.h": "Engine.Editor",

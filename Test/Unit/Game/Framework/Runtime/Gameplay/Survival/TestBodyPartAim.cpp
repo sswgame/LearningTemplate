@@ -3,7 +3,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/BodyPartAimComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/BodyPartAimComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 

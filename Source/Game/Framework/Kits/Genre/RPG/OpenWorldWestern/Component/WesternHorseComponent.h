@@ -18,7 +18,7 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternHorse.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

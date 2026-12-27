@@ -8,7 +8,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
-#include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Stealth/StealthObserverComponent.h"
 
 namespace sw
 {

@@ -17,7 +17,7 @@
 #include "Engine/World/Environment/Sky/SkyComponent.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
-#include "Engine/World/Physics/Wind/WindComponent.h"
+#include "Engine/World/Physics/Field/WindComponent.h"
 
 namespace sw
 {

@@ -11,7 +11,7 @@
 
 #include "Engine/World/Object/Component/Component.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 // `BattleCommandComponent` 가 읽는 버튼과 그 입력 액션 이름(`battlefield.input.xml`)을 한 목록에서 낸다.

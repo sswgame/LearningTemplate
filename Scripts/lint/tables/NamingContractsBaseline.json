@@ -235,7 +235,7 @@
     "Source/Engine/World/Physics/IPhysicsScene.h": {"try-out": 3},
     "Source/Engine/World/Physics/Jolt/JoltSoftBodyManager.h": {"try-out": 1},
     "Source/Engine/World/Physics/Jolt/JoltVehicleManager.h": {"try-out": 1},
-    "Source/Engine/World/Physics/Wind/WindComponent.h": {"try-out": 1},
+    "Source/Engine/World/Physics/Field/WindComponent.h": {"try-out": 1},
     "Source/Engine/World/Scene/GameObjectHash.h": {"try-out": 3},
     "Source/Engine/World/Scene/GameObjectReference.h": {"try-out": 2},
     "Source/Engine/World/Scene/SceneStreamingSubsystem.h": {"try-out": 1},

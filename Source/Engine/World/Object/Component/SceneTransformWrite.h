@@ -9,7 +9,7 @@
 
 #include "Engine/World/Object/Component/SceneTransformPage.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 
 namespace sw
 {

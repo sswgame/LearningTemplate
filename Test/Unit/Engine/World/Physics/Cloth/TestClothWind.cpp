@@ -7,7 +7,7 @@
 #include "Engine/World/Physics/Cloth/ClothComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Physics/Wind/WindComponent.h"
+#include "Engine/World/Physics/Field/WindComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 

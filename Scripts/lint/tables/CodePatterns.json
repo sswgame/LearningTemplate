@@ -292,7 +292,7 @@
         "Source/Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.cpp|s_toolchainDigest": "프로세스 바닥 — 이 이미지의 컴파일러 코드 지문 · 판의 해시다. 이미지와 함께 정해진다.",
         "Source/Engine/Platform/Input/Windows/XInputGamepadBackend.cpp|s_module": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
         "Source/Engine/Platform/Input/Windows/XInputGamepadBackend.cpp|s_pfn": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
-        "Source/Engine/Text/SheenBidi/ComplexBidiUtil.cpp|s_bRouted": "외부 라이브러리의 할당기 연결 — 라이브러리의 전역 함수 포인터를 프로세스에 한 번 정한다. 할당이 있은 뒤 바꾸면 남의 힙을 풀게 되고, 이 라이브러리를 쓰는 정적 함수에는 기동 단계를 가진 주인이 없다.",
+        "Source/Engine/Text/Backend/ComplexBidiUtil.cpp|s_bRouted": "외부 라이브러리의 할당기 연결 — 라이브러리의 전역 함수 포인터를 프로세스에 한 번 정한다. 할당이 있은 뒤 바꾸면 남의 힙을 풀게 되고, 이 라이브러리를 쓰는 정적 함수에는 기동 단계를 가진 주인이 없다.",
         "Source/Engine/World/Character/Fit/CharacterLODSettings.cpp|s_bLibraryAllocatorRouted": "외부 라이브러리의 할당기 연결 — 라이브러리의 전역 함수 포인터를 프로세스에 한 번 정한다. 할당이 있은 뒤 바꾸면 남의 힙을 풀게 되고, meshoptimizer 는 여러 워커가 부르고 연결 함수가 스레드에 안전하지 않아 모듈을 올릴 때 건다.",
         "Source/Editor/Common/Asset/ModelImport/ModelImportGeometry.cpp|s_bLibraryAllocatorRouted": "외부 라이브러리의 할당기 연결 — 라이브러리의 전역 함수 포인터를 프로세스에 한 번 정한다. 할당이 있은 뒤 바꾸면 남의 힙을 풀게 되고, meshoptimizer 는 여러 워커가 부르고 연결 함수가 스레드에 안전하지 않아 모듈을 올릴 때 건다.",
         "Source/Engine/World/Navigation/Recast/RecastNavMesh.cpp|s_bRouted": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",

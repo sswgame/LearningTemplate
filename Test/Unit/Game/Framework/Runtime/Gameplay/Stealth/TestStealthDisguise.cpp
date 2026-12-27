@@ -3,7 +3,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthDisguiseComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Stealth/StealthDisguiseComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"

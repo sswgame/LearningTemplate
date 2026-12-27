@@ -50,7 +50,7 @@
 #include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
 #include "Engine/World/Scene/Scene.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"

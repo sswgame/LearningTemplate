@@ -12,7 +12,7 @@
 #include "Editor/Common/GUI/Model/EditorThumbnailMap.h"
 #include "Editor/Common/GUI/Panel/Model/EditorPreviewViewport.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 
 namespace sw::editor
 {

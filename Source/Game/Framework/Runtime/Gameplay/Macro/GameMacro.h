@@ -15,7 +15,7 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotBar.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/QuickSlotBar.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
