@@ -555,7 +555,7 @@ namespace sw
                 continue;
             const optional<int32> weaponIndex = findWeaponIndex( item._itemID );
             const bool            bBetter     = weaponIndex.has_value() && *weaponIndex > entry._weaponIndex;
-            const bool            bAmmo       = bNeedsAmmo && item._itemID == weapon._ammoID.key() && player._inventory.hasRoomFor( item._itemID, item._count );
+            const bool            bAmmo       = bNeedsAmmo && item._itemID == weapon._ammoID.key() && player._inventory.hasRoomFor( item._itemID, item._count, item._quality );
             if ( bBetter == false && bAmmo == false )
                 continue;
             bestSquared = distanceSquared;
@@ -586,18 +586,18 @@ namespace sw
         }
         if ( isAmmoItem( item._itemID ) )
         {
-            const bool bRoom = player._inventory.hasRoomFor( item._itemID, item._count );
+            const bool bRoom = player._inventory.hasRoomFor( item._itemID, item._count, item._quality );
             if ( bRoom )
-                (void)player._inventory.addItem( item._itemID, item._count ); // 자리를 봤다
+                (void)player._inventory.addItem( item._itemID, item._count, item._quality ); // 자리를 봤다
             return bRoom;
         }
         if ( _pWeaponCatalog->findAttachment( item._itemID ) != nullptr )
             return attachItem( entry, item._itemID );
         if ( _pCatalog->findThrowable( item._itemID ) != nullptr || _pCatalog->findConsumable( item._itemID ) != nullptr )
         {
-            const bool bRoom = player._inventory.hasRoomFor( item._itemID, item._count );
+            const bool bRoom = player._inventory.hasRoomFor( item._itemID, item._count, item._quality );
             if ( bRoom )
-                (void)player._inventory.addItem( item._itemID, item._count );
+                (void)player._inventory.addItem( item._itemID, item._count, item._quality );
             return bRoom;
         }
         // 같은 슬롯을 이미 채웠으면 남겨 둔다 — 뒤에 오는 사람이 줍는다.
@@ -1370,7 +1370,7 @@ namespace sw
         BattleRoyalePlayer& player = *requireMatch().findPlayerMutable( person );
         Person&             entry  = _listPerson[static_cast<size_t>( person )];
         const float2        spot   = player._position;
-        const auto          drop   = [this, spot, person]( const hashed_string& itemID, int32 count, float32 durability )
+        const auto          drop   = [this, spot, person]( const hashed_string& itemID, int32 count, float32 durability, int32 quality = 0 )
         {
             if ( itemID.empty() || count <= 0 )
                 return;
@@ -1378,6 +1378,7 @@ namespace sw
             item._position   = spot;
             item._itemID     = itemID;
             item._count      = count;
+            item._quality    = quality;
             item._durability = durability;
             item._crate      = person;
             _listGroundItem.push_back( item );
@@ -1393,7 +1394,7 @@ namespace sw
         {
             const InventorySlot& stack = player._inventory.getSlot( slot );
             if ( stack.isEmpty() == false )
-                drop( stack._itemID, stack._count, -1.0f );
+                drop( stack._itemID, stack._count, -1.0f, stack._quality ); // 품질이 다른 묶음은 따로 놓여 주운 사람의 가방에서도 다른 칸이다
         }
         player._inventory.clear();
         for ( const BattleRoyaleArmorSlot* pSlot : { &player._loadout.getHelmet(), &player._loadout.getVest() } )

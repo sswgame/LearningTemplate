@@ -342,8 +342,8 @@ namespace sw
         }
         else
         {
-            // 건넬 조각은 받은 뒤에 뺀다 — 취향은 그 조각의 품질을 보고, 받지 않으면 가방이 그대로다(꺼냈다 돌려놓으면 비워진 칸 대신 앞쪽 빈 칸으로 간다)
-            const optional<int32> giftSlot = bag.findLastSlot( item );
+            // 건넬 조각은 가장 좋은 묶음의 하나이고(`Inventory::findBestSlot`) 받은 뒤에 뺀다 — 취향은 그 조각의 품질을 보고, 받지 않으면 가방이 그대로다
+            const optional<int32> giftSlot = bag.findBestSlot( item );
             if ( giftSlot.has_value() == false )
                 return FarmGiftResult::Refused;
             if ( reputation.performRequired( npc, BondRules::kGiftActivity, day, bag.getCatalog().find( item ), bag.getSlot( *giftSlot )._quality ) != BondResult::Ok )
@@ -444,23 +444,15 @@ namespace sw
     {
         if ( fair.isOpen( season, dayOfSeason, hour ) == false )
             return FarmFairResult::Closed;
-        // 같은 물건이 품질별로 여러 칸이면 가장 좋은 칸의 하나를 낸다 — 뒤쪽 칸부터 꺼내면 보통 조각이 좋은 조각을 가린다
-        const ItemDef* const pItem = bag.getCatalog().find( item );
-        InventorySlot        entry;
-        for ( int32 slot = 0; pItem != nullptr && slot < bag.getSlotCount(); ++slot )
-        {
-            const InventorySlot& stack   = bag.getSlot( slot );
-            const bool           bWanted = stack.isEmpty() == false && stack._itemID == item;
-            const bool           bBetter = entry.isEmpty() || stack._quality > entry._quality;
-            if ( bWanted && bBetter )
-                entry = stack;
-        }
-        if ( entry.isEmpty() || pItem->computeQuality( entry._quality ) < fair._minQuality )
+        // 같은 물건이 품질별로 여러 칸이면 가장 좋은 칸의 하나를 낸다(선물과 같은 `Inventory::findBestSlot`)
+        const ItemDef* const  pItem     = bag.getCatalog().find( item );
+        const optional<int32> entrySlot = pItem != nullptr ? bag.findBestSlot( item ) : nullopt;
+        if ( entrySlot.has_value() == false || pItem->computeQuality( bag.getSlot( *entrySlot )._quality ) < fair._minQuality )
             return FarmFairResult::Refused;
-        entry._count = 1;
         // 상품 자리는 출품작을 빼기 전에 본다 — 가방이 꽉 차 있으면 내지 않는다
-        if ( bag.hasRoomFor( fair._reward.key(), fair._rewardCount ) == false || bag.removeStack( entry ) == false )
+        if ( bag.hasRoomFor( fair._reward.key(), fair._rewardCount ) == false )
             return FarmFairResult::Refused;
+        (void)bag.takeFromSlot( *entrySlot, 1 );                    // 위에서 찾은 칸이라 하나가 있다
         (void)bag.addItem( fair._reward.key(), fair._rewardCount ); // 위에서 자리를 봤다
         return FarmFairResult::Won;
     }
