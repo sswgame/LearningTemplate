@@ -8339,7 +8339,8 @@
         "Source/Game/Framework/Runtime/Online",
         "Source/Game/Framework/Kits/Feature/Online",
         "Source/Game/Samples/Hub/Online",
-        "Source/Programs/OnlineLoadBot"
+        "Source/Programs/OnlineLoadBot",
+        "Source/Dev/Features/Economy"
       ],
       "hint": "Ledger 는 온라인 재화 원장만 — 그 밖의 장부 은유는 …Tracker · …Registry · …Allocator · …List(NamingCpp)"
     },

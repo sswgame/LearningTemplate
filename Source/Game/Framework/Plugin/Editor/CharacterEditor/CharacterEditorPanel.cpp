@@ -1597,7 +1597,7 @@ namespace sw::editor
 
     void CharacterEditorPanel::populatePreviewScene( Scene& /*scene*/ )
     {
-        _preview.resetSceneObjects(); // 몸은 외형 데이터를 읽은 뒤에 세운다(`syncPreviewBody`)
+        _preview.resetGameObjects(); // 몸은 외형 데이터를 읽은 뒤에 세운다(`syncPreviewBody`)
     }
 
     void CharacterEditorPanel::revertDocument()

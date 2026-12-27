@@ -448,7 +448,7 @@ namespace sw
      *       <PeltGrade scales="0,0.3,0.6,1"/>
      *       <WeaponCare foulPerShot="20" dirtyAt="100" starPenalty="1" cleanCost="2"/>
      *       <Store bagItem="paper_bag" styleCategories="Hair,Tattoo"/>
-     *       <Business id="saloon" price="100" income="12" periodDays="7" owner="arthur"/>
+     *       <Business id="saloon" price="100" income="12" periodDays="7" owner="gunslinger"/>
      *       <Haul capacity="2"/>
      *       <Raider id="rustler" damage="2" reward="12"/>
      *     </WesternCatalog>

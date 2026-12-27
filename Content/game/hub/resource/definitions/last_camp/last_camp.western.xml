@@ -40,7 +40,7 @@
 	<SlowAim level="2" timeScale="0.35" marks="3" hunts="2"/>
 	<WeaponCare foulPerShot="20" dirtyAt="100" starPenalty="1" cleanCost="2"/>
 	<Store bagItem="paper_bag" styleCategories="Hair, Tattoo"/>
-	<Business id="saloon" price="15" income="6" periodDays="2" owner="john"/>
+	<Business id="saloon" price="15" income="6" periodDays="2" owner="rancher"/>
 	<Haul capacity="2"/>
 	<!-- 습격자: 서 있는 동안 곁의 기수 체력 코어를 초당 깎고, 쓰러뜨리면 값을 남긴다. -->
 	<Raider id="rustler" damage="2" reward="12"/>

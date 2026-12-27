@@ -3,7 +3,6 @@
   "_files": {
     "Source/Game/Framework/Kits/Genre/Simulation/RestaurantSim/Client/Game_Client_RestaurantSim.module.json": {"term:Sim": 1},
     "Source/Game/Framework/Kits/Genre/Simulation/RestaurantSim/Game_RestaurantSim.module.json": {"term:Sim": 1},
-    "Source/Game/Framework/Kits/Genre/Simulation/RestaurantSim/RestaurantSimGameFeature.cpp": {"term:Sim": 1},
-    "Test/Unit/Dev/Features/Economy/Server/EconomyServiceTestAccess.h": {"word:ledger": 2}
+    "Source/Game/Framework/Kits/Genre/Simulation/RestaurantSim/RestaurantSimGameFeature.cpp": {"term:Sim": 1}
   }
 }
