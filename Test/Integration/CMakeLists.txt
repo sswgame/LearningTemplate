@@ -9,6 +9,8 @@ if(NOT TARGET App)
 	return()   # 전용 서버 타깃은 App 을 짓지 않는다
 endif()
 
+include("${CMAKE_CURRENT_LIST_DIR}/TestRegistration.cmake") # sw_add_test · sw_add_app_test — 이 폴더 아래 CMakeLists 가 모두 쓴다
+
 # 에셋 임포트 — 테스트는 임포트한 산출물(`.mesh` · `.dds` · 높이장)을 읽는다. 형식 · 임포터 버전을 올리면 스탬프가 낡아 다시 임포트해야 하는데,
 # 손으로 돌리지 않으면 테스트가 낡은 산출물을 거절하며 돈다(2026-11-02 — `.mesh` 5 판에서 모델이 모두 빠진 채 시나리오가 돌았다). 그래서 ctest 가 먼저
 # 낡은 것만 임포트한다(스탬프가 맞으면 곧바로 끝난다). 모든 테스트가 이 고정 단계를 요구한다(`ImportedAssets` — 이 파일과 Scenario 의 맨 아래).

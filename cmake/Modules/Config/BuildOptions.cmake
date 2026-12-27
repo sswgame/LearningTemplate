@@ -184,8 +184,7 @@ if(CMAKE_GENERATOR MATCHES "Ninja")
 		set(cpu_count 4)
 	endif()
 
-	# 링크 동시 실행 개수 — ThinLTO 로 링크하는 구성은 하나씩이다(LinkJobPool.cmake). 두 수는 Lto.cmake 가 링크 하나의 스레드 수를 나눌 때도 읽는다.
-	include("${CMAKE_CURRENT_LIST_DIR}/LinkJobPool.cmake")
+	# 링크 동시 실행 개수 — ThinLTO 로 링크하는 구성은 하나씩이다(AutoOption.cmake). 두 수는 Lto.cmake 가 링크 하나의 스레드 수를 나눌 때도 읽는다.
 	set(SW_COMPILE_JOB_COUNT ${cpu_count})
 	sw_get_link_pool_size(${SW_COMPILE_JOB_COUNT} ${SW_SHIPPING_LTO} SW_LINK_JOB_COUNT)
 	unset(cpu_count)

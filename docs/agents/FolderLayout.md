@@ -52,7 +52,9 @@
 
 ## 3 CMake · 테스트 경로
 
-CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Environment·Config>/` 는 `include()` 만 하는 모듈, `Toolchain/` 플래그 · 툴체인, `ScriptMode/` 는 `cmake -P` 전용, `Templates/` 는 `configure_file` 입력, 빌드 정책 데이터는 `Config/Build/`(`Config/` 에는 손으로 적거나 커밋하는 기준선만 두고 생성물은 `build/`), 테스트 전용 `cmake -P` 드라이버는 `Test/Integration/<영역>/Run*.cmake`(함께 쓰는 함수는 그 옆 파일).
+CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Environment·Config>/` 는 `include()` 만 하는 모듈, `Toolchain/` 플래그 · 툴체인, `ScriptMode/` 는 `cmake -P` 전용, `Templates/` 는 `configure_file` 입력, 빌드 정책 데이터는 `Config/Build/`(`Config/` 에는 손으로 적거나 커밋하는 기준선만 두고 생성물은 `build/`), 테스트 전용 `cmake -P` 드라이버는 `Test/Integration/<영역>/Run*.cmake`(함께 쓰는 함수는 그 옆 파일), CTest 항목을 등록하는 함수도 `Test/Integration/` 이다(`TestRegistration.cmake`).
+
+`Modules/` 의 세 폴더는 하위 폴더로 나누지 않는다. 하는 일의 묶음은 파일 이름 앞말(`Module*` · `Source*` · `Reflection*`)과 루트 `CMakeLists.txt` 의 include 묶음이 보여 준다 — CMake 는 include 차례가 의존이라 폴더로 막을 방향이 없고(`Scripts/` 는 폴더가 import 방향을 막는다), `Build` 를 일별로 나누면 폴더마다 파일이 둘 ~ 일곱이다(`Scripts/` 는 폴더마다 9 ~ 42, LLVM · Qt 의 cmake 모듈 폴더도 평평하다). 함수 하나짜리 모듈을 새로 두지 않고 같은 일을 하는 모듈에 더한다.
 
 `Scripts/` 는 하는 일로 폴더를 나누고 폴더 하나는 파일을 바로 담는다(하위 폴더는 `tests/` 와 `lint/rules/` · `lint/tables/` 뿐이다): `common/` → `network_sessions/` → `generators/` → `environment_setup/` → `assets/` → `lint/` → `packaging/` → `source_edit/` → `verify/`. 화살표가 import 차례다: 제 폴더와 앞 폴더만 import 한다(린트 `python-style` 강제, 테스트는 뺀다). 뒤 폴더의 코드가 필요하면 그 코드를 앞 폴더로 옮긴다. 파이썬 도구만 읽는 표는 `Config/` 가 아니라 읽는 폴더에 둔다: 린트 표(낱말 · 예외 · 기준선)는 `lint/tables/`, 검증 정책 · 격리 · 부하 예산은 `verify/`, 층 격자는 `common/`, 저장 형식 스냅숏은 `packaging/`. 린트 표 폴더는 `Scripts/verify/Verify.json` 의 `_nonInputPaths` 가 통째로 덮는다(검증 없이 push).
 

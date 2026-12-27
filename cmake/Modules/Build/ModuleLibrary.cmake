@@ -12,6 +12,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 # (`DeployModuleRuntimeDLLs.cmake`). 서드파티 DLL 은 `Bin/ThirdParty` 에 한 벌이다 — 부트스트랩 · 로더가 그 폴더를 사용자 폴더로 등록하고
 # (`AddDllDirectory`) 이미지를 `LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | DEFAULT_DIRS` 로 올린다. vcpkg 의 `add_library` 래퍼는 타깃을 만드는 순간
 # `VCPKG_APPLOCAL_DEPS` 를 읽으므로 타깃을 만드는 쪽(`sw_add_bin_library`)이 그 순간만 끈다.
+# 스크립트는 서드파티 DLL 을 import 하지 않는 이미지(키트 · 개발 기능 대부분)에서 vcpkg 를 띄우지 않고 끝난다(`sw_check_image_imports_folder`).
 function(sw_deploy_module_runtime_dlls_internal TARGET_NAME)
 	if(NOT WIN32 OR NOT DEFINED Z_VCPKG_EXECUTABLE OR NOT DEFINED VCPKG_INSTALLED_DIR)
 		return()
