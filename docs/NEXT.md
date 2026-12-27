@@ -18,6 +18,7 @@
 ## 2. 개명 · 구조 정리
 
 - 함수 · 형식 이름을 한 번에 바꾼다. code-simplifier 앞에 끝낸다.
+- 입력 액션 이름 상수(`UIActionName` · `CommonInputActions`)를 입력 맵 XML 에서 빌드 때 만들고 손으로 적은 표를 지운다.
 - `Source` · `Test` 폴더 이동(개명 뒤 `move-source`):
   - 나눌 곳: `Audio` → Mix · Voice · Spatial · Asset, `Base` → Subsystem · Frame, `System/Config` → Pack · Net, `Scene` → Streaming, `RHI` → Resource · Command · Pipeline, `Editor/Panels` → Asset · Diagnostics · Level · Session · Settings, `Dev` → 영역별, `Engine/Net/Network` → `Net/HTTP` · `Net/Session`(include 방향 먼저), 게임의 `Appearance` → Catalog · Component, `Inventory` → Shop · Currency · Item, `Progression` → Collection · Growth · Reputation, `Match` → HideSeek · BombMission, `Samples/Hub` → Net · Simulation · CardTable · Shooter3D · Component.
   - `Editor/Common` 을 `Editor/Base` · `Shell` 로 풀고 FolderLayout · EditorLayers · `editor_layers.py` · `layer_rules.py` 를 함께 고친다.
