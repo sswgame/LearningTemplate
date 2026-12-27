@@ -309,6 +309,7 @@
 | GPU 버퍼 되읽기에 요청 때 값 짝짓기 | `AsyncBufferReadbackWithMeta<TMeta>` | Engine/Rendering/Graphics/RHI/AsyncBufferReadback.h | 손 메타 고리(덮인 칸의 옛 메타와 새 바이트가 짝지어진다) |
 | bindless 등록표 칸 값(버퍼 · 텍스처 · CB 구간) | `RHIBindlessResourceEntry`(`RHIBindlessRegistry<…>`), 잠금 · 표는 `RHIBindlessState`. 뷰 핸들 칸은 이 값을 든다(`BindlessResourceRecord` · `UAVEntry`) | Engine/Rendering/Graphics/RHI/Backend/RHIBindlessRegistry.h | 백엔드마다 칸 구조체, `getBindlessOwner` 다시 적기 |
 | 엔진 CB 의 bindless 번호 칸 판정 · 키 | `shaderslot::BindlessIndexField::tryParse`(셰이더는 `engine_texture_roles.hlsli` · `SW_ENGINE_BUFFER_INDEX_<이름>`) | Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h | `endsWith( "Index" )`, 손 `g_<이름>Index` |
+| 엔진 상수 버퍼(FrameCB · ViewCB · PassCB)의 칸 — 셰이더 필드 · 열거자 · 드는 버퍼 | 목록 `engine_constants.hlsli` 의 `X( 형식, 이름 )` 한 줄(`EngineConstant` · `shaderslot::kEngineConstants` · `binding.hlsli` 버퍼 몸통이 펴진다) | Content/engine/resource/shaders/shared/binding/engine_constants.hlsli | 버퍼 몸통의 손 필드, 열거자 · 이름 · 버퍼를 따로 적은 표 |
 | 셰이더 리소스 선언 → 엔진 구조 버퍼 · 레지스트리 칸 · 슬롯 | `shaderslot::tryGetEngineStructuredBuffer` 의 열거 `EngineStructuredBuffer` 가 열쇠(`FrameResourceRegistry`, `ShaderBindingLayout::find`), 글은 `kEngineStructuredBufferNames`. `registerBuffer` · `getBuffer` | Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h · ShaderBindingLayout.h | `g_` 떼어 키, 이름 문자열 조회 |
 | C++ 테스트 · 엔진 · 셰이더가 함께 읽는 식 | 두 언어 공유 헤더(`shading_math.hlsli` `ShadingMath`, `post_grade_math.hlsli` `PostGradeMath`), 테스트는 공유 식을 바로 부른다 | Content/engine/resource/shaders/shared/**/*_math.hlsli | C++ 로 옮겨 적은 함수 · 테스트 기준 사본 |
 | 그래픽스 PSO 스테이지 구성 | `RHIGraphicsStageShape`(요청이 한 번 판정, `RHICompiledGraphicsStages` 는 RT 수만)(요청 `RHIGraphicsShaderRequest`) | Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h | 같은 칸 두 벌, 백엔드 재판정 |
@@ -326,6 +327,7 @@
 | 일 | 정본 | 자리 | 쓰지 않는 꼴 |
 | --- | --- | --- | --- |
 | 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Common/EditorNaming.h | 번호 붙이기 루프 |
+| 코드가 리터럴로 쓰는 데이터 이름(아이콘 · 테마 키)의 컴파일 검사 | `EditorCheckedName<목록>`(`SW_EDITOR_ICON_NAME` · `SW_THEME_COLOR_KEY` · `SW_THEME_METRIC_KEY`). 목록은 configure 가 데이터에서 만든다(`Scripts/generators/editor_checked_names_header.py` → `sw/config/Editor*.gen.h`) | Editor/Common/Config/EditorCheckedName.h | 데이터와 따로 손으로 적은 이름 목록 |
 | 경로 · 이름 입력칸 | `string` 칸 + `EditorWidgets::drawAssetPathField`(`bSubmitOnEnter`) · `drawHintField` · `inputText` · `inputTextWithHint`. 고정 버퍼는 비밀(다시 할당하면 옛 사본이 지워지지 않고 남는다)과 검색어 칸에만 쓴다 | Editor/Common/Widgets/EditorWidgets.h | `fixed_string` 경로 칸(긴 경로 · 끌어 놓기가 잘린다) |
 | 칸을 떠날 때 확정하는 글 칸 여럿이 버퍼 하나 | `EditorTextFieldDraft`(`prepare` · `onActivated` · `onDeactivated`) | Editor/Common/Widgets/Model/EditorTextFieldDraft.h | id · 버퍼 하나만(다음 칸 활성이 앞 칸 비활성보다 먼저 와 글이 사라진다) |
 | 미리보기 씬의 몸 · 타깃을 프리팹으로 다시 놓기 | `EditorPreviewPrefabSlot`(`commitInputPath` · `requestRespawn` · `resetForNewScene` · `respawn`). 실패는 `NotFound` | Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h | 손 경로 · 핸들 · 표지, "몸이 있고 경로 같음" 판정(실패 경로를 프레임마다 재스폰), `destroyGameObject` → 스폰 손 코드 |

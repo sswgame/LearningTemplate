@@ -252,7 +252,7 @@ static float4 VolumetricClouds::marchLayer( float3 direction, float3 toSun, floa
 /** @brief 이 시선이 지난 프레임에 있던 자리의 기록입니다. 걷지 않은 텍셀 · 화면 밖 이웃은 빼고 쌍선형으로 섞습니다. @p outWeight 는 쓴 이웃의 가중 합입니다. */
 static float4 VolumetricClouds::loadHistory( float3 direction, out float outWeight )
 {
-    const float4 previousClip = mul( float4( direction, 0.0f ), g_PrevViewProj );
+    const float4 previousClip = mul( float4( direction, 0.0f ), g_PreviousViewProj );
     const float2 previousUv   = previousClip.xy / max( previousClip.w, 1.0e-4f ) * float2( 0.5f, -0.5f ) + 0.5f;
     const float2 rectTexels   = float2( Bindless::getEngineTextureSize( SW_ENGINE_ROLE( GBufferAlbedo ) ) ) * g_ViewRectScale.zw;
     const float2 texelUv      = clamp( previousUv, -1.0f, 2.0f ) * rectTexels - 0.5f;

@@ -11877,6 +11877,11 @@
     "makeExtensionFileName": "makeDLCManifestFileName — 파일 확장자가 아니라 DLC 팩이 본편 폴더에 더하는 리플렉션 매니페스트다",
     "isExtensionFileName": "isDLCManifestFileName — 파일 확장자가 아니라 DLC 팩이 본편 폴더에 더하는 리플렉션 매니페스트다",
     "mergeExtensionManifestsInternal": "mergeDLCManifestsInternal — 파일 확장자가 아니라 DLC 팩이 본편 폴더에 더하는 리플렉션 매니페스트다",
+    "g_PrevViewProj": "g_PreviousViewProj — 엔진 상수 필드 이름은 engine_constants.hlsli 의 이름(EngineConstant 열거자) 그대로다",
+    "g_PrevViewPosition": "g_PreviousViewPosition — 엔진 상수 필드 이름은 engine_constants.hlsli 의 이름(EngineConstant 열거자) 그대로다",
+    "g_PrevEnvironmentTime": "g_PreviousEnvironmentTime — 엔진 상수 필드 이름은 engine_constants.hlsli 의 이름(EngineConstant 열거자) 그대로다",
+    "g_SSRHZBParams": "g_ReflectionHZBParams — 엔진 상수 필드 이름은 engine_constants.hlsli 의 이름(EngineConstant 열거자) 그대로다",
+    "g_SwPrevInstanceWorldCount": "g_SwPreviousInstanceWorldCount — 엔진 상수 필드 이름은 engine_constants.hlsli 의 이름(EngineConstant 열거자) 그대로다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

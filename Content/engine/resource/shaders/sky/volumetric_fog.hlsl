@@ -15,14 +15,14 @@
  *   σt = 그 높이의 안개 밀도 + 그 자리를 덮는 지역 안개 볼륨(LocalFogVolumeData — 상자 안 높이 감쇠 밀도, 산란 색은 볼륨마다), 빛 L = 1(앰비언트: 안개 색이 곧 앰비언트라 빛이 없으면 평범한 안개와 같다) + 산란 배율 × ( 해 × 그림자 + 지역 빛 ) 을 구해 (σt × 안개 색 × L, σt) 를 쓴다.
  *   해: 키 라이트 색 × 세기 × 위상(FogMath::computePhase) × 방향광 그림자 맵(Shadow::sampleAtWorld — 표면과 같은 캐스케이드 · 필터, 조각 깊이를 따라 g_FogVolumeTemporal.y 번).
  *   지역 빛: 점광 · 스폿을 라이트 그리드에서 읽는다(LightCursor — 조명 식과 같은 순서). 감쇠는 lighting.hlsli 와 같은 반경 창 (1 - d / r)² + 스폿 원뿔(ShadingMath)이고 그림자는 읽지 않는다.
- *   기록: 칸 중심을 지난 뷰-투영(g_PrevViewProj)과 지난 눈(g_PrevViewPosition)으로 지난 칸에 옮겨 아틀라스 기록(GBufferAlbedo 역할 — TAA 와 같은 칸)을 조각 둘 사이 선형으로 읽고
+ *   기록: 칸 중심을 지난 뷰-투영(g_PreviousViewProj)과 지난 눈(g_PreviousViewPosition)으로 지난 칸에 옮겨 아틀라스 기록(GBufferAlbedo 역할 — TAA 와 같은 칸)을 조각 둘 사이 선형으로 읽고
  *   g_FogVolumeTemporal.x 비율로 섞는다(Hillaire 2015 의 소멸 계수 · 산란 계수를 섞는다 — 누적값을 섞지 않는다). 기록이 없는 프레임(처음 · 컷)이나 지난 격자 밖이면 이번 표본만이다.
  *   그림자를 내는 뒤 자리는 구름 그림자 맵(다른 갈래)을 곱할 자리다(VolumetricFog::computeSunVisibility).
  * 누적(SW_PASS_VOLUMETRIC_FOG_INTEGRATE): 칸마다 원본(주입 출력)의 조각 0..자기 조각을 앞에서 뒤로 더한다. 조각의 산란 = (rgb / σt) × ( 1 - 조각 투과율 ) × 지금까지의 투과율 —
  *   빛이 1 이면 합이 안개 색 × (1 - 전체 투과율) 이라 평범한 안개 식(fog.hlsl)과 같다. 시작 거리 안쪽은 조각 길이에서 뺀다.
  *
  * 바인딩 계약: 엔진 상수 g_FogColorDensity · g_FogHeightParams · g_FogVolumeParams(y 볼륨 거리, z 산란 배율, w 이방성) · g_FogVolumeTemporal · g_KeyLight* · g_Shadow* · g_TemporalSample ·
- * g_PrevViewProj · g_PrevViewPosition, 지역 안개 볼륨 t11(g_SwLocalFogVolumes — 수가 0 이면 걸지 않고 읽지 않는다), 역할 ShadowMap(선택) · GBufferAlbedo(주입의 기록) · SourceColor(누적의 원본), 라이트 버퍼 · 그리드(t8 · t12). C++: FrameRecorder::executeVolumetricFogPass.
+ * g_PreviousViewProj · g_PreviousViewPosition, 지역 안개 볼륨 t11(g_SwLocalFogVolumes — 수가 0 이면 걸지 않고 읽지 않는다), 역할 ShadowMap(선택) · GBufferAlbedo(주입의 기록) · SourceColor(누적의 원본), 라이트 버퍼 · 그리드(t8 · t12). C++: FrameRecorder::executeVolumetricFogPass.
  */
 
 static const float kFogMinExtinction  = 1.0e-6f;                // 나눗셈 보호 — σt 가 0 이면 rgb 도 0 이다
@@ -147,9 +147,9 @@ static float VolumetricFog::computeSunVisibility( float3 origin, float3 directio
  */
 static float4 VolumetricFog::loadHistory( float3 worldPosition, float centerDistance, bool bPerspective, out bool outValid )
 {
-    const float4 previousClip     = mul( float4( worldPosition, 1.0f ), g_PrevViewProj );
+    const float4 previousClip     = mul( float4( worldPosition, 1.0f ), g_PreviousViewProj );
     const float2 previousUv       = previousClip.xy / max( previousClip.w, 1.0e-4f ) * float2( 0.5f, -0.5f ) + 0.5f;
-    const float  previousDistance = bPerspective ? length( worldPosition - g_PrevViewPosition.xyz ) : centerDistance;
+    const float  previousDistance = bPerspective ? length( worldPosition - g_PreviousViewPosition.xyz ) : centerDistance;
     const float  slicePosition    = FogMath::computeSlicePosition( previousDistance, g_FogVolumeParams.y ) - 0.5f; // 조각 중심이 정수다
     outValid                      = previousClip.w > 1.0e-4f && all( previousUv >= 0.0f ) && all( previousUv <= 1.0f ) && slicePosition >= -0.5f && slicePosition <= (float)SW_FOG_VOLUME_DIM_Z - 0.5f;
     const float  lowerSlice       = clamp( floor( slicePosition ), 0.0f, (float)SW_FOG_VOLUME_DIM_Z - 1.0f );
