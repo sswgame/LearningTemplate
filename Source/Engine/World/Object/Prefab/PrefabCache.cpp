@@ -265,7 +265,7 @@ namespace sw
 
     PrefabCache::PrefabCache()
         : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
-        , _pTable{ make_unique<AssetLoadTable<PrefabLoadPolicy>>() }
+        , _pTable{ make_unique<AssetLoadTable<PrefabLoadPolicy>>( kMemoryTag ) }
     {
     }
 
@@ -276,7 +276,7 @@ namespace sw
     }
 
     PrefabLoadOperation::PrefabLoadOperation( PrefabCache* pCache, string_view path )
-        : AssetLoadOperation{ PrefabCache::kAssetKindName, path, MemoryTag::Scene }
+        : AssetLoadOperation{ PrefabCache::kAssetKindName, path, PrefabCache::kMemoryTag }
         , _pCache{ pCache }
         , _pAsset{}
     {

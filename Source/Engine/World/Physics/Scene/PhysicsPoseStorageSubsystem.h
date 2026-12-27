@@ -58,9 +58,10 @@ namespace sw
         using Owner   = PhysicsComponent; ///< `ComponentDataPool` 페이지 계약
         using Command = TCommand;
 
-        static constexpr uint32 kSlotShift = 8;
-        static constexpr uint32 kSlotCount = 1u << kSlotShift;
-        static constexpr uint32 kSlotMask  = kSlotCount - 1u;
+        static constexpr MemoryTag kMemoryTag = MemoryTag::Physics; ///< 페이지를 세는 용도(`ComponentDataPool` 페이지 계약)
+        static constexpr uint32    kSlotShift = 8;
+        static constexpr uint32    kSlotCount = 1u << kSlotShift;
+        static constexpr uint32    kSlotMask  = kSlotCount - 1u;
 
         Command           _arrCommand[kSlotCount];     ///< 다음 물리 프레임 입력(`_arrCommandLock` 아래)
         SpinLock          _arrCommandLock[kSlotCount]; ///< 아무 스레드의 입력(`addForce` · `jump` …) → 물리 프레임의 꺼내기를 지킨다

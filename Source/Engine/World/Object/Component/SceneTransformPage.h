@@ -12,6 +12,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/MemoryTag.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -39,9 +40,10 @@ namespace sw
     {
         using Owner = SceneComponent; ///< `ComponentDataPool` 페이지 계약
 
-        static constexpr uint32 kSlotShift = 8;
-        static constexpr uint32 kSlotCount = 1u << kSlotShift;
-        static constexpr uint32 kSlotMask  = kSlotCount - 1u;
+        static constexpr MemoryTag kMemoryTag = MemoryTag::Scene; ///< 페이지를 세는 용도(`ComponentDataPool` 페이지 계약)
+        static constexpr uint32    kSlotShift = 8;
+        static constexpr uint32    kSlotCount = 1u << kSlotShift;
+        static constexpr uint32    kSlotMask  = kSlotCount - 1u;
         /** @brief 칸에 렌더 프리미티브가 없음을 나타냅니다(`_arrPrimitiveIndex`). */
         static constexpr uint32 kNoPrimitive = constant::invalid_index::kUint32;
 

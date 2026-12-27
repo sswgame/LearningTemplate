@@ -560,6 +560,7 @@ namespace sw
     void TextLayoutEngine::shapeText( string_view text, const TextLayoutStyle& style, const FontFallbackChain& chain, const vector<RichTextSpan>* pListSpan )
     {
         using Internal = TextLayoutEngineInternal;
+        const ScopedMemoryTag memoryScope{ kMemoryTag }; // 이 함수는 스크래치 배열만 채운다
         _listShapedScratch.clear();
         _listSizeScratch.clear();
         _listColorScratch.clear();
@@ -604,6 +605,7 @@ namespace sw
     void TextLayoutEngine::resolveGlyphLevels( string_view text, TextDirection paragraphDirection )
     {
         // 수준은 원문 코드 포인트로 정한다. 셰이퍼가 버린 폭 없는 방향 제어(RLO, PDF)도 수준을 바꾼다. 글리프는 클러스터(원문 바이트)로 짝짓는다.
+        const ScopedMemoryTag memoryScope{ kMemoryTag }; // 이 함수는 스크래치 배열만 채운다
         _listGlyphLevelScratch.assign( _listShapedScratch.size(), 0 );
         _listCodepointScratch.clear();
         bool   bAnyRightToLeft = paragraphDirection == TextDirection::RightToLeft;
@@ -699,7 +701,10 @@ namespace sw
             emit._bReorder         = bReorder;
             emit._paragraphLevel   = paragraphLevel;
             const uint32 itemCount = emit._lineGlyphCount + ( range._bEllipsis ? ellipsis._count : 0u );
-            view.orderLineVisually( range, emit._lineGlyphCount, itemCount, bReorder, paragraphLevel, _listLineLevelScratch, _listVisualScratch );
+            {
+                const ScopedMemoryTag memoryScope{ kMemoryTag }; // 스크래치 두 배열만 자란다(아래 `outResult` 는 부른 쪽의 것이라 구간 밖)
+                view.orderLineVisually( range, emit._lineGlyphCount, itemCount, bReorder, paragraphLevel, _listLineLevelScratch, _listVisualScratch );
+            }
             view.appendLineGlyphs( rasterizer, chain, style, ellipsis, emit, static_cast<uint32>( text.size() ), _listVisualScratch, outResult );
 
             line._glyphCount = static_cast<uint32>( outResult._listGlyph.size() ) - line._firstGlyph;
@@ -740,6 +745,7 @@ namespace sw
         const float2*        pCached = _measureCache.find( key );
         if ( pCached != nullptr )
             return *pCached;
+        const ScopedMemoryTag memoryScope{ kMemoryTag }; // 결과를 받는 `_measureScratch` 도 이 엔진의 것이다
         layout( text, style, maxWidth, _measureScratch, pListSpan );
         _measureCache.insert( key, _measureScratch._size );
         return _measureScratch._size;

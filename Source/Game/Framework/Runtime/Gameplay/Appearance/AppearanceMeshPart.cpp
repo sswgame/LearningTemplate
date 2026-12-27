@@ -9,6 +9,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/LRUCache.h"
 #include "Core/Log/Logger.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/formatString.h"
 #include "Core/Subsystem/Subsystem.h"
 
@@ -434,7 +435,8 @@ namespace sw
         using Internal                             = AppearanceMeshPartInternal;
         AppearanceBakedMeshSubsystem* const pTable = game::findSubsystem<AppearanceBakedMeshSubsystem>();
         if ( pTable == nullptr )
-            return; // 게임 서비스가 없는 실행 — 기억할 곳이 없다
+            return;                                                                             // 게임 서비스가 없는 실행 — 기억할 곳이 없다
+        const ScopedMemoryTag memoryScope{ AppearanceBakedMeshSubsystem::kSubsystemMemoryTag }; // 칸은 캐시의 것이다(차림을 처음 구운 쪽 — 게임 · 캐릭터 에디터 — 의 용도로 세지 않는다)
         // 예산이 없으면 캐시가 끝없이 자란다 — 기본값으로 메우지 않고 남기지 않는다(오류가 설정 빠짐을 드러낸다).
         const CharacterMeshCacheSettings& config = game::getSubsystem<const CharacterMeshCacheSettings>();
         if ( config._budgetMegabytes == 0 )

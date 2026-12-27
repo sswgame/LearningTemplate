@@ -46,7 +46,7 @@ namespace sw
     }
 
     ShaderLoadOperation::ShaderLoadOperation( ShaderCacheSubsystem* pCache, const ShaderCompileDesc& desc, string cacheKey, uint64 replaceCountAtStart )
-        : AssetLoadOperation{ "Shader", desc._source.str(), MemoryTag::Shader }
+        : AssetLoadOperation{ "Shader", desc._source.str(), ShaderCacheSubsystem::kSubsystemMemoryTag }
         , _pCache{ pCache }
         , _desc{ desc }
         , _cacheKey{ std::move( cacheKey ) }

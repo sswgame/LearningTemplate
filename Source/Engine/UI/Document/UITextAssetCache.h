@@ -50,6 +50,9 @@ namespace sw
     class SW_API UITextAssetCache final : public AssetCacheBase
     {
     public:
+        /** @brief 파싱한 에셋과 표를 세는 용도입니다. 읽기 · 다시 읽기가 이 태그 구간에서 돈다 — 문서를 처음 연 쪽(게임 · 에디터 미리보기)의 용도로 잡히지 않는다. */
+        static constexpr MemoryTag kMemoryTag = MemoryTag::UI;
+
         /**
          * @param pAssetKindName 레지스트리의 종류 이름("UIDocument")입니다.
          * @param pAssetLabel    오류와 로그 텍스트에 쓰는 이름("UI document")입니다.

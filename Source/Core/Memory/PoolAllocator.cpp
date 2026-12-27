@@ -18,7 +18,7 @@ namespace sw
         constexpr uint32 kBitsPerWord               = 64;
     } // namespace
 
-    PoolAllocator::PoolAllocator( size_t blockSize, uint32 blocksPerChunk, size_t alignment )
+    PoolAllocator::PoolAllocator( size_t blockSize, MemoryTag memoryTag, uint32 blocksPerChunk, size_t alignment )
         : _alignment{ normalizeAlignment( alignment ) }
         , _blockSize{ alignUp( blockSize == 0 ? 1 : blockSize, normalizeAlignment( alignment ) ) }
         , _chunkHeaderSize{ alignUp( sizeof( Chunk ) + ( ( blocksPerChunk + kBitsPerWord - 1 ) / kBitsPerWord ) * sizeof( uint64 ), normalizeAlignment( alignment ) ) }
@@ -30,6 +30,7 @@ namespace sw
         , _usedBlockCount{ 0 }
         , _spinLock{}
         , _blocksPerChunk{ blocksPerChunk }
+        , _memoryTag{ memoryTag }
     {
         SW_ASSERT( ( _alignment & ( _alignment - 1 ) ) == 0 && "PoolAllocator: alignment must be a power of two" );
     }
@@ -45,7 +46,7 @@ namespace sw
     {
         if ( _chunkCount == _chunkCapacity && growChunkTable() == false )
             return false;
-        void* const pRaw = sw::Memory::allocateAligned( _chunkHeaderSize + ( _blockSize * _blocksPerChunk ), _alignment );
+        void* const pRaw = sw::Memory::allocateAligned( _chunkHeaderSize + ( _blockSize * _blocksPerChunk ), _alignment, _memoryTag );
         if ( pRaw == nullptr )
             return false; // 메모리 부족
 
@@ -71,8 +72,8 @@ namespace sw
     bool PoolAllocator::growChunkTable()
     {
         const uint32 newCapacity = _chunkCapacity == 0 ? kInitialChunkTableCapacity : _chunkCapacity * 2u;
-        Chunk**      ppGrown     = static_cast<Chunk**>( sw::Memory::allocate( sizeof( Chunk* ) * newCapacity ) );
-        Chunk**      ppByAddress = static_cast<Chunk**>( sw::Memory::allocate( sizeof( Chunk* ) * newCapacity ) );
+        Chunk**      ppGrown     = static_cast<Chunk**>( sw::Memory::allocate( sizeof( Chunk* ) * newCapacity, _memoryTag ) );
+        Chunk**      ppByAddress = static_cast<Chunk**>( sw::Memory::allocate( sizeof( Chunk* ) * newCapacity, _memoryTag ) );
         if ( ppGrown == nullptr || ppByAddress == nullptr )
         {
             sw::Memory::free( ppGrown );

@@ -107,6 +107,7 @@ namespace sw
             }
         }
         stats.recordMiss();
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 셰이프 기하는 처음 놓친 쪽(씬 로드 · 게임 스폰)이 아니라 이 표의 용도로 센다
 
         // 읽기와 합치기는 잠금 밖에서 한다(파일 IO). 둘이 같은 경로를 동시에 읽으면 먼저 넣은 쪽이 남고 다른 쪽은 그것을 받는다.
         vector<float3> listPosition;
