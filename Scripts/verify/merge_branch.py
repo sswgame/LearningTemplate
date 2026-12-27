@@ -14,7 +14,7 @@ Scripts/verify/merge_branch.py
 
   py -3 -m Scripts check-next-done [--base origin/main]     # 남은 줄이 있으면 1
 
-통합 담당이 작업자 갈래를 하나씩 합친다: 병합 → Release 증분 빌드 → App 기동 확인(`preflight startup-check` 와 같은 함수, 지면 테스트를 돌지 않는다) → 그 갈래가 바꾼 테스트 묶음, 바뀐 소스를 (헤더를 거쳐서라도) 포함하는 테스트 묶음,
+통합 담당이 작업자 갈래를 하나씩 합친다: 병합 → Release 증분 빌드 → 개발 셰이더 굽기(실행은 컴파일하지 않는다) → App 기동 확인(`preflight startup-check` 와 같은 함수, 지면 테스트를 돌지 않는다) → 그 갈래가 바꾼 테스트 묶음, 바뀐 소스를 (헤더를 거쳐서라도) 포함하는 테스트 묶음,
 에디터 자체 테스트를 돈다. 묶음 끝 전체 검증은 preflight 몫이고, 여기는 갈래마다 "합친 뒤 빌드 · 바뀐 것에 닿는 테스트가 산다" 까지만 본다.
 통과한 갈래의 워크트리와 브랜치를 지운다(Integration.md 병합 절).
 
@@ -34,7 +34,7 @@ from common.script_command import Command, CommandError, ScriptContext
 from common.run_process import ExitCode, ProcessResult, run_process
 from common.git import run_git, run_git_or_raise, list_changed_files
 from common.project_constants import NEXT_DOCUMENT, PUSHED_BASE
-from common.app_run import flag, option
+from common.app_run import flag, make_shader_warm_arguments, option
 from common.include_graph import IncludeIndex, make_include_index
 from common.key_tables import read_script_time_limit
 from verify.affected_tests import DEPENDENT_TEST_LIMIT, DependentSelection, find_dependent_tests, find_include_index_cache, select_nearest
@@ -240,6 +240,11 @@ class MergeBranchCommand(Command):
                     print(f"[{ref}] 빌드 실패 — {log_path}")
                     return ExitCode.FAILURE
                 print(f"[{ref}] 빌드 통과", flush=True)
+                # 기동 확인의 주 창과 아래 테스트는 구운 셰이더만 쓴다 — 갈래가 셰이더를 바꿨으면 굽기 전에는 출력 패스의 PSO 를 만들지 못해 멈춘다. 캐시가 차 있으면 20 초 안이다.
+                warm_log_path = log_path.with_name("merge-branch.shaderwarm.log")   # 빌드 로그(경고)를 덮지 않게 따로
+                if not run_process([app, *make_shader_warm_arguments()], cwd=root, capture=False, log=warm_log_path).succeeded:
+                    print(f"[{ref}] 셰이더 굽기 실패 — {warm_log_path}")
+                    return ExitCode.FAILURE
                 from verify.shipping_check import run_startup_check   # 기동 확인만 쓰는 모듈(팩 읽기 · 배포 프리셋)을 빌드가 없는 병합이 import 하지 않게
                 if run_startup_check(root) != ExitCode.PASSED:
                     print(f"[{ref}] App 기동 확인 실패 — 테스트를 돌리지 않는다", flush=True)

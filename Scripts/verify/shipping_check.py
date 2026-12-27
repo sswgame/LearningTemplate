@@ -710,7 +710,7 @@ def validate_redirect_tables(project_root: Path) -> SmokeResult:
 
 
 def run_startup_check(project_root: Path, preset: str = RELEASE_PRESET) -> int:
-    """`preflight startup-check` · `merge-branch` 의 빌드 직후 확인 — 개발 App 이 모듈 형식 등록을 마치고 주 창을 만드는지만 본다(배포 확인과 같은 띄우기).
+    """`preflight startup-check` · `merge-branch` 가 셰이더를 구운 뒤 하는 확인 — 개발 App 이 모듈 형식 등록을 마치고 주 창을 만드는지만 본다(배포 확인과 같은 띄우기).
     배포 확인(정적 링크 배포본)은 모듈 DLL 을 올리지 않아 개발 빌드의 등록 길(`loadModuleLibraries` → `registerPendingTypes`)을 지나지 않는다."""
     result = _launch_and_close_app(project_root, "AppStartup", [], preset, STARTUP_TIMEOUT_SECONDS)
     print(f"[startup-check] {preset} App: {'PASS' if result.passed else 'FAIL'} - {result.reason} ({result.log_path})", flush=True)

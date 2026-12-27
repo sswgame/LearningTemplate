@@ -23,7 +23,7 @@ from verify.stage_scope import LoadPlan, mark_passed
 from verify.preflight_run import BackgroundStage, Job, Prerequisite, Stage
 from verify.stage_context import SCRIPTS, StageContext, StageFailedError, read_lines
 from verify.verify_record import VERIFY_FOLDER, VERIFY_TEST_FOLDER
-from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LOAD_FAILED_LINE, OVER_BUDGET_LINE, flag, option
+from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LOAD_FAILED_LINE, OVER_BUDGET_LINE, flag, make_shader_warm_arguments, option
 from common.key_tables import ReportKey, ReportKind, read_script_time_limit, read_test_report
 from common.git import list_tree_changes, read_head_commit
 from common.verify_config import get_machine_slots, read_verify_number
@@ -86,14 +86,14 @@ class CookedPacks(Prerequisite):
 @dataclass(frozen=True)
 class WarmedShaders(Prerequisite):
     """개발 실행이 쓰는 셰이더 변형을 콘텐츠에서 열거해 네 백엔드의 셰이더 DDC 를 채운다(`-cook-development-shaders`, 언리얼이 에디터 플랫폼의 셰이더를 쿠킹하는 자리).
-    시나리오는 라이브 컴파일하지 않으므로(사용자 결정 2026-12-27) changed 보다 먼저다. 지난 실행의 요청 기록은 굽지 않는다 — 기록에 기대면 캐시를 비운 첫 실행이 진다.
-    build 단계의 갈래(`ShaderWarmJob`)가 굽는다. build 를 건너뛰면 실행기가 changed 앞에서 굽는다."""
+    실행은 라이브 컴파일하지 않으므로(사용자 결정 2026-12-27, 캐시 미스는 `ShaderNotBaked` 오류) 개발 App 을 띄우는 기동 확인 · 팩 굽기 · changed 보다 먼저다.
+    지난 실행의 요청 기록은 굽지 않는다 — 기록에 기대면 캐시를 비운 첫 실행이 진다. 임포트한 머티리얼을 읽으므로 임포트 뒤다. build 를 건너뛰면 실행기가 changed 앞에서 굽는다."""
+
+    record = "shaderwarm"
 
     def prepare(self, shell: StageContext) -> None:
         logs = f"build/{RELEASE.preset}/Testing/Logs"
-        code = shell.run([f"build/{RELEASE.preset}/Bin/App.exe", flag("cook-shaders", "--"), flag("cook-development-shaders"), flag("unattended"),
-                          option("log-file", f"{logs}/ShaderWarm.log")],
-                         f"{logs}/verify.shaderwarm.log")
+        code = shell.run([f"build/{RELEASE.preset}/Bin/App.exe", *make_shader_warm_arguments(), option("log-file", f"{logs}/ShaderWarm.log")], f"{logs}/verify.shaderwarm.log")
         shell.show_matches(f"{logs}/ShaderWarm.log", r"ShaderCooker\.DevelopmentShader")
         shell.write_line(f"shader warm exit={code}")
         if code != 0:
@@ -103,7 +103,8 @@ class WarmedShaders(Prerequisite):
 @dataclass(frozen=True)
 class AppStartup(Prerequisite):
     """지은 Release App 이 모듈 형식 등록을 마치고 주 창을 여는지(`preflight startup-check`). 기동이 멈추면 ctest 의 긴 시한까지 기다리지 않고 여기서 멈춘다
-    (ecb5684ab8 교착 · 0fec1ee2bf 등록 멈춤). 배포 확인은 정적 링크라 개발 DLL 의 모듈 적재 길을 보지 않는다."""
+    (ecb5684ab8 교착 · 0fec1ee2bf 등록 멈춤). 배포 확인은 정적 링크라 개발 DLL 의 모듈 적재 길을 보지 않는다. 주 창은 엔진 패스의 셰이더를 쓰므로 `WarmedShaders` 뒤다
+    (셰이더를 바꾼 묶음에서 굽기 전에 띄우면 출력 패스의 PSO 를 만들지 못해 멈춘다)."""
 
     record = "startup"
 
@@ -206,21 +207,6 @@ class PackCookJob(Job):
         return True
 
 
-class ShaderWarmJob(Job):
-    """changed 가 쓸 셰이더를 빌드와 겹쳐 굽는다(`WarmedShaders`). 임포트한 머티리얼을 읽으므로 임포트 뒤에 띄운다."""
-
-    name = "shader warm"
-    record = "shaderwarm"
-    provides = (WARMED_SHADERS,)
-
-    def run(self, shell: StageContext) -> bool:
-        try:
-            WARMED_SHADERS.prepare(shell)
-        except StageFailedError:
-            return False
-        return True
-
-
 class CpuFailedTestsJob(Job):
     """진 테스트 이름을 `cpu.<기록>` 칸에 적는 cpu 갈래 — 앞 실행이 진 이름이 있으면 칸마다 그 이름만 제 거르개로 다시 돈다."""
 
@@ -288,8 +274,8 @@ class ExtensionTestsJob(Job):
 # 단계 — 적은 차례로 돈다
 # ------------------------------------------------------------------------------
 class BuildStage(Stage):
-    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → 에셋 참조 린트 → App 기동 확인(지면 뒤 빌드 · 테스트를 돌리지 않는다) → 임포트 → 겹쳐서 셰이더 굽기 ‖ [배포 Client ‖ 서버(Release) → 배포 Server](빌드 · 쿠킹) → shipping-check ‖ changed 의 팩 굽기 ‖ Debug 빌드(테스트 없음).
-    겹친 빌드는 코어 토큰 하나를 나눠 쓴다(`StageContext._share_build_tokens`). 건너뛰면 뒤 단계가 쓸 입력만 증분으로 마련한다 — 배포 프리셋은
+    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → 에셋 참조 린트 → 임포트 → 겹쳐서 [배포 Client ‖ 서버(Release) → 배포 Server](빌드 · 쿠킹) → shipping-check ‖ Debug 빌드(테스트 없음) ‖ 셰이더 굽기 → App 기동 확인(지면 팩 굽기 · 테스트를 돌리지 않는다) → changed 의 팩 굽기.
+    컴파일만 하는 갈래(배포 · Debug)는 굽기 앞에서 띄워 굽는 동안 겹친다(셰이더를 넓게 바꾼 묶음의 굽기는 10 분을 넘는다). 겹친 빌드는 코어 토큰 하나를 나눠 쓴다(`StageContext._share_build_tokens`). 건너뛰면 뒤 단계가 쓸 입력만 증분으로 마련한다 — 배포 프리셋은
     --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.startup` · `build.import` · `build.shaderwarm` · `build.shipping` · `build.packs` · `build.debug`)을 남기고,
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다(판정은 단계 기록과 같은 `verify_record.read_skip_decision`). lint 는 빠르니 늘 다시 돈다."""
 
@@ -298,7 +284,7 @@ class BuildStage(Stage):
     last_start = "build"
     record = "build"
     standing_jobs = (LintJob(), CacheEvictJob())   # lint 는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
-    steps = (RELEASE, ASSET_REFERENCES, APP_STARTUP, IMPORTED, ShaderWarmJob(), ShippingBuildJob(), PackCookJob(), DebugBuildJob())
+    steps = (RELEASE, ASSET_REFERENCES, IMPORTED, ShippingBuildJob(), DebugBuildJob(), WARMED_SHADERS, APP_STARTUP, PackCookJob())
 
 
 class TidyStage(BackgroundStage):

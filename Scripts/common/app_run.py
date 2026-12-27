@@ -139,6 +139,11 @@ def variables(values: Mapping[str, object]) -> list[str]:
     return [variable(name, value) for name, value in values.items()]
 
 
+def make_shader_warm_arguments() -> list[str]:
+    """개발 실행이 쓰는 셰이더 변형을 네 백엔드로 굽는 App 인자. 실행은 셰이더를 컴파일하지 않으므로(캐시 미스는 `ShaderNotBaked` 오류) 개발 App 을 띄우는 검증은 이것을 먼저 돌린다."""
+    return [flag('cook-shaders', '--'), flag('cook-development-shaders'), flag('unattended')]
+
+
 def _read_name(token: str) -> str | None:
     """`-name` · `--name` · `-name=value` · `--name=value` 의 name. 인자가 아니면 None."""
     if not token.startswith('-'):
