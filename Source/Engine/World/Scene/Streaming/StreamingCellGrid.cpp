@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/World/Scene/StreamingCellGrid.h"
+#include "Engine/World/Scene/Streaming/StreamingCellGrid.h"
 
 #include "Core/Container/unordered_map.h"
 #include "Core/Log/Logger.h"

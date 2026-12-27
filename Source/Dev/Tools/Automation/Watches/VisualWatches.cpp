@@ -57,8 +57,8 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
-#include "Engine/World/Scene/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
+#include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
 namespace sw
 {

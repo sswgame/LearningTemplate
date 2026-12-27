@@ -39,7 +39,7 @@
 #include "Engine/World/Physics/PhysicsSettings.h"
 #include "Engine/World/Physics/PhysicsSubsystem.h"
 #include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
-#include "Engine/World/Scene/SceneStreamingSubsystem.h"
+#include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
 namespace sw
 {

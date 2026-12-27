@@ -45,7 +45,7 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Net/Session/NetMessageBodyCodec.h"
 #include "Engine/Net/Session/NetTableID.h"
-#include "Engine/World/Scene/StreamingCellGrid.h"
+#include "Engine/World/Scene/Streaming/StreamingCellGrid.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 

@@ -40,8 +40,8 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/World/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
+#include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
 namespace sw
 {

@@ -22,8 +22,8 @@
 #include "Engine/World/Replay/ReplayLaunchSubsystem.h"
 #include "Engine/World/Scene/GameObjectHash.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
+#include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"

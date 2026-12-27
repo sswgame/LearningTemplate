@@ -41,8 +41,8 @@
 #include "Engine/World/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/ScenePreloadList.h"
-#include "Engine/World/Scene/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"

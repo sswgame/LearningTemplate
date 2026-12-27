@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/World/Scene/StreamingCellGrid.h"
+#include "Engine/World/Scene/Streaming/StreamingCellGrid.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 

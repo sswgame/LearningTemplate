@@ -45,9 +45,9 @@
 #include "Engine/World/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneCellSplitter.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/ScenePreloadList.h"
+#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeRegistry.h"

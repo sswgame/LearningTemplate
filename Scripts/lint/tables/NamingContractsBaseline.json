@@ -238,7 +238,7 @@
     "Source/Engine/World/Physics/Field/WindComponent.h": {"try-out": 1},
     "Source/Engine/World/Scene/GameObjectHash.h": {"try-out": 3},
     "Source/Engine/World/Scene/GameObjectReference.h": {"try-out": 2},
-    "Source/Engine/World/Scene/SceneStreamingSubsystem.h": {"try-out": 1},
+    "Source/Engine/World/Scene/Streaming/SceneStreamingSubsystem.h": {"try-out": 1},
     "Source/Engine/World/Scene/SceneSubLevelSubsystem.h": {"try-out": 1},
     "Source/Foundation/Network/Connection/NetEndpoint.h": {"try-out": 1},
     "Source/Foundation/Network/Message/NetMessageRouter.h": {"mutable-query": 1},

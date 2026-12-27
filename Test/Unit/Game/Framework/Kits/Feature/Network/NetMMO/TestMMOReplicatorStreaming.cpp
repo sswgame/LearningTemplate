@@ -7,7 +7,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
-#include "Engine/World/Scene/SceneStreamingSubsystem.h"
+#include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 

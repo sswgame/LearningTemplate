@@ -33,11 +33,11 @@
 #include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/World/Scene/ISceneRenderBinding.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneCellSplitter.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneLaunchVariables.h"
 #include "Engine/World/Scene/ScenePlaySnapshot.h"
 #include "Engine/World/Scene/ScenePreloadList.h"
+#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
 
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Foundation/Reflection/TypeRegistry.h"

@@ -17,8 +17,8 @@
 #include "Engine/World/Object/Component/ComponentStableKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneCellSplitter.h"
 #include "Engine/World/Scene/SceneDocument.h"
+#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/ReflectionValidation.h"

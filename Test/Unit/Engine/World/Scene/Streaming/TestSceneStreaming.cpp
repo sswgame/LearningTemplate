@@ -16,7 +16,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
-#include "Engine/World/Scene/SceneStreamingSubsystem.h"
+#include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
 
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"

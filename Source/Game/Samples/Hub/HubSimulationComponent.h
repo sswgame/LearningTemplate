@@ -17,7 +17,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/World/Object/Component/Component.h"
-#include "Engine/World/Scene/StreamingCellGrid.h"
+#include "Engine/World/Scene/Streaming/StreamingCellGrid.h"
 
 #include "Game/Samples/Hub/HubSimulation.h"
 #include "Game/Samples/Hub/IHubServer.h"

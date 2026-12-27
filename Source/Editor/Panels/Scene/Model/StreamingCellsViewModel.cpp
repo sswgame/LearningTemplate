@@ -10,11 +10,11 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneCellSplitter.h"
 #include "Engine/World/Scene/SceneSettings.h"
-#include "Engine/World/Scene/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
-#include "Engine/World/Scene/StreamingCellGrid.h"
+#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
+#include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
+#include "Engine/World/Scene/Streaming/StreamingCellGrid.h"
 
 namespace sw::editor
 {

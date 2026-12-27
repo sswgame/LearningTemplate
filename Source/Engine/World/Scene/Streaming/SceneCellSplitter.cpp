@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/World/Scene/SceneCellSplitter.h"
+#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"

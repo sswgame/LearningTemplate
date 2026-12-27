@@ -19,7 +19,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
-#include "Engine/World/Scene/StreamingCellGrid.h"
+#include "Engine/World/Scene/Streaming/StreamingCellGrid.h"
 
 namespace sw
 {
