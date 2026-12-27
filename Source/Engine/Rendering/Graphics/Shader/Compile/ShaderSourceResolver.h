@@ -82,7 +82,7 @@ namespace sw
         [[nodiscard]] AssetID makeFileID( string_view fileName ) const;
         /**
          * @brief `makeUnderShadersFolder` 의 짝입니다. @p path 가 바이너리 폴더(`…/shaders/bin/<rhi>/` 아래 파일)에 있으면 그 형식, 아니면 빈 값입니다.
-         * @details 도메인을 뗀 팩 안 경로(`shaders/bin/dx12/a.dxil`)도 받는다. 칸 단위로 첫 `shaders` 칸만 보고(`ShaderSourceID::getShadersFolder` 와 같다), 형식 폴더는 쿠킹 표(`ShaderCooker::getFormatForSubfolder`)로 푼다.
+         * @details 도메인을 뗀 팩 안 경로(`shaders/bin/dx12/a.dxil`)도 받는다. 칸 단위로 첫 `shaders` 칸만 보고(`ShaderSourceID::getShadersFolder` 와 같다), 형식 폴더는 쿠킹 표(`ShaderCooker::findFormatForSubfolder`)로 푼다.
          */
         [[nodiscard]] static optional<RHIBackend> findBinaryFormat( string_view path );
 

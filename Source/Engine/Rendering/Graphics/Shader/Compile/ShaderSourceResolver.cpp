@@ -166,8 +166,7 @@ namespace sw
                 continue;
             if ( StringUtil::equals( listPart[index + 1], kBinFolder, TextCase::IgnoreCase ) == false )
                 return nullopt;
-            const RHIBackend format = ShaderCooker::getFormatForSubfolder( listPart[index + 2] );
-            return format == RHIBackend::Count ? nullopt : optional<RHIBackend>{ format };
+            return ShaderCooker::findFormatForSubfolder( listPart[index + 2] );
         }
         return nullopt;
     }

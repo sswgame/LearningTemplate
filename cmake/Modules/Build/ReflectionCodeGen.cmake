@@ -93,13 +93,18 @@ function(sw_scan_reflection_inputs_internal OUT_HEADERS OUT_OTHERS TARGET_NAME S
 endfunction()
 
 # 대상의 폴더 둘. 생성 C++(.cpp · .inl · .h)는 `Intermediate/Generated/Reflection/<묶음>/<타깃>`, 빌드 도구만 읽는 것(목록 · 스탬프 · 응답 파일 · depfile)은
-# `Intermediate/Reflection/<묶음>/<타깃>` 이다(언리얼 `Intermediate/Build` 와 `Inc` 의 나눔). 묶음은 부르는 쪽이 정한다 — 타깃 이름으로 추측하지 않는다.
-function(sw_get_reflection_dirs_internal OUT_GENERATED OUT_INTERMEDIATE TARGET_NAME GROUP)
-	if(NOT GROUP MATCHES "^(Engine|Game|Kits|EditorPlugin)$")
-		sw_log(Reflection FATAL_ERROR "${TARGET_NAME}: GROUP must be Engine, Game, Kits or EditorPlugin (got '${GROUP}')")
+# `Intermediate/Reflection/<묶음>/<타깃>` 이다(언리얼 `Intermediate/Build` 와 `Inc` 의 나눔). 묶음은 모듈 종류 KIND(매니페스트 `_kind` 의 소문자)가 정한다 — 타깃 이름으로 추측하지 않는다.
+# 묶음을 더할 때 고치는 곳은 아래 표 한 줄이다. 줄이 없는 종류(gameframework · editor · devfeature)와 종류 없는 타깃(Engine 계열 · 실행 파일, KIND 가 빈 글)은 Engine 이다.
+function(sw_get_reflection_dirs_internal OUT_GENERATED OUT_INTERMEDIATE TARGET_NAME KIND)
+	set(group_of_game Game)
+	set(group_of_kit Kits)
+	set(group_of_editorextension EditorPlugin)
+	set(group Engine)
+	if(DEFINED group_of_${KIND})
+		set(group ${group_of_${KIND}})
 	endif()
-	set(${OUT_GENERATED} "${SW_GENERATED_DIR}/Reflection/${GROUP}/${TARGET_NAME}" PARENT_SCOPE)
-	set(${OUT_INTERMEDIATE} "${SW_INTERMEDIATE_DIR}/Reflection/${GROUP}/${TARGET_NAME}" PARENT_SCOPE)
+	set(${OUT_GENERATED} "${SW_GENERATED_DIR}/Reflection/${group}/${TARGET_NAME}" PARENT_SCOPE)
+	set(${OUT_INTERMEDIATE} "${SW_INTERMEDIATE_DIR}/Reflection/${group}/${TARGET_NAME}" PARENT_SCOPE)
 endfunction()
 
 # 교차 컴파일러의 `#include <...>` 검색 목록을 `-E -v` 로 읽어 내장 헤더(lib/clang/<판>) 앞 · 뒤로 나눈다. 컴파일러 · 판 · 대상 · sysroot 가 같으면 한 번(캐시 변수).
@@ -393,7 +398,7 @@ endfunction()
 
 # ------------------------------------------------------------------------------
 # 1) sw_add_reflection_step — REFLECT · ENUM 헤더 → .gen.cpp / .gen.meta.cpp, REFLECT · ENUM .cpp → .cpp.gen.inl(그 .cpp 끝에서 include)
-# GROUP(필수): 산출 폴더 묶음 Engine | Game | Kits | EditorPlugin (`sw_get_reflection_dirs_internal`).
+# KIND: 모듈 종류(매니페스트 `_kind` 의 소문자) — 산출 폴더 묶음을 정한다(`sw_get_reflection_dirs_internal`). 모듈 팩토리만 주고, 비우면 Engine 묶음이다.
 # HEADERS. 정의 · include 자리는 타깃 속성에서 온다(ReflectionParser.target.rsp). .gen.cpp는 Unity 배치에서 제외 (ODR)
 # 루트가 Tools(ReflectionParser) 이후 Engine을 호출해야 이 스텝이 살아 있음
 # MODULE_LOCAL: 이 타깃의 타입을 다른 모듈이 링크하지 않는다(게임 모듈). 실행 파일 타깃은 저절로 이렇게 본다.
@@ -403,14 +408,14 @@ endfunction()
 # CONTENT_OWNER: 콘텐츠 모듈 검사(`sw_add_content_module_check`)에서 이 타입들의 주인 — 비우면 모든 호스트가 가진 것(엔진 · 실행 파일), 게임은 `game:<폴더>`.
 # ------------------------------------------------------------------------------
 function(sw_add_reflection_step TARGET_NAME)
-	cmake_parse_arguments(ARG "MODULE_LOCAL" "GROUP;SOURCE_DIR;EXCLUDE_REGEX;MODULE;CONTENT_OWNER" "HEADERS;SCAN_DIRS" ${ARGN})
+	cmake_parse_arguments(ARG "MODULE_LOCAL" "KIND;SOURCE_DIR;EXCLUDE_REGEX;MODULE;CONTENT_OWNER" "HEADERS;SCAN_DIRS" ${ARGN})
 
 	sw_require_reflection_parser_internal(${TARGET_NAME})
 	if(NOT ARG_MODULE)
 		sw_log(Reflection FATAL_ERROR "sw_add_reflection_step(${TARGET_NAME}): MODULE <런타임 모듈 이름> 이 없다 — 타입의 모듈은 부르는 쪽이 정한다")
 	endif()
 
-	sw_get_reflection_dirs_internal(out_dir intermediate_dir ${TARGET_NAME} "${ARG_GROUP}")
+	sw_get_reflection_dirs_internal(out_dir intermediate_dir ${TARGET_NAME} "${ARG_KIND}")
 
 	if(NOT ARG_SOURCE_DIR)
 		set(ARG_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -542,7 +547,7 @@ endfunction()
 function(sw_add_reflect_builtins_step TARGET_NAME)
 	sw_require_reflection_parser_internal(${TARGET_NAME})
 
-	sw_get_reflection_dirs_internal(out_dir intermediate_dir ${TARGET_NAME} Engine)
+	sw_get_reflection_dirs_internal(out_dir intermediate_dir ${TARGET_NAME} "")
 	set(gen_file "${out_dir}/ReflectBuiltins${SW_EXT_REFLECTION_GEN_CPP}")
 	file(MAKE_DIRECTORY "${out_dir}" "${intermediate_dir}")
 

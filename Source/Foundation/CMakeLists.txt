@@ -33,4 +33,19 @@ sw_set_unity_build(Foundation_objects)
 # 반사 헤더의 생성 코드는 Engine 의 반사 단계가 만들고 Engine 이 컴파일한다(`SCAN_DIRS`, Source/Engine/CMakeLists.txt 8) 의 까닭).
 target_link_libraries(Foundation_objects PRIVATE sw_global_options)
 
+# 오브젝트가 부르는 바깥 라이브러리 — 압축 코덱(zlib · LZ4 · Zstd, 헤더는 Compression/CompressionCodecInfo.cpp 만 include 한다) · 음성 대화 코덱(libopus,
+# BSD. 헤더는 Compression/VoiceChatFormat.cpp 만 include 한다. 고지는 vcpkg copyright 를 third-party-notices 가 모은다) · 소켓(Winsock, Network).
+# 오브젝트만 가져가는 Engine 에는 링크 의존이 따라가지 않으므로 타깃 하나(`sw_foundation_link_libraries`)에 모은다: Foundation_objects 는 include · 정의를 받고
+# Engine 은 링크한다(Source/Engine/CMakeLists.txt 3)). 이름 목록(Core 의 `SW_CORE_LINK_LIBRARIES`)으로 넘기지 않는 까닭: find_package 의 임포트 타깃은
+# 찾은 디렉터리에서만 보인다. INTERFACE 타깃의 링크 항목은 타깃을 만든 이 디렉터리에서 풀린다(ThirdParty 래퍼 `sw_add_vcpkg_package` 와 같은 방식).
+# Core 는 압축 라이브러리에 기대지 않고(ICompressionCodec) ReflectionParser 는 Foundation 을 링크하지 않으므로 파서가 끌고 가지 않는다.
+sw_find_compression_libraries(list_compression_library)
+find_package(Opus CONFIG REQUIRED)
+add_library(sw_foundation_link_libraries INTERFACE)
+target_link_libraries(sw_foundation_link_libraries INTERFACE ${list_compression_library} Opus::opus)
+if(WIN32)
+	target_link_libraries(sw_foundation_link_libraries INTERFACE ws2_32)
+endif()
+target_link_libraries(Foundation_objects PRIVATE sw_foundation_link_libraries)
+
 sw_log(Module STATUS "Foundation: OBJECT - Engine shares the objects; ReflectionParser does not link Foundation")

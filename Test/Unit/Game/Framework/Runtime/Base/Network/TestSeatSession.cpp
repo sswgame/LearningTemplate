@@ -3,7 +3,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Data/Compression/VoiceChatFormat.h"
+#include "Foundation/Compression/VoiceChatFormat.h"
 
 #include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
 

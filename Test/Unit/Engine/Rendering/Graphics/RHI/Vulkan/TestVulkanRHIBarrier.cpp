@@ -84,7 +84,7 @@ SW_TEST_CASE( VulkanRHIBarrierTest, ImageTableCoversEveryUsePair )
                 SW_EXPECT_TRUE( isWellFormed( Barrier::kArrImageUse[before]._use, Barrier::kArrImageUse[after]._use ) );
         }
     }
-    SW_EXPECT_TRUE( Barrier::findImageUse( static_cast<uint32>( VK_IMAGE_LAYOUT_PREINITIALIZED ) ) == Barrier::ImageUse::Count );
+    SW_EXPECT_FALSE( Barrier::findImageUse( static_cast<uint32>( VK_IMAGE_LAYOUT_PREINITIALIZED ) ).has_value() );
 
     // 컴퓨트가 쓴 RW 텍스처를 셰이더가 샘플한다(Khronos Synchronization Examples 의 "Dispatch writes into a storage image").
     const Barrier::Transition uavToRead = Barrier::Transition::make( Barrier::kArrImageUse[Barrier::ImageUse::UnorderedAccess]._use, Barrier::kArrImageUse[Barrier::ImageUse::ShaderRead]._use );

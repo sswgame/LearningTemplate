@@ -173,16 +173,16 @@ namespace sw
         return true;
     }
 
-    RenderPipelineFeature RenderPipelineAsset::findUndeclaredFeature() const
+    optional<RenderPipelineFeature> RenderPipelineAsset::findUndeclaredFeature() const
     {
         if ( _desc._shadingModel == RenderPipelineShadingModel::Custom )
-            return RenderPipelineFeature::Count;
+            return nullopt;
         for ( const RenderPipelineFeature feature : EnumRange<RenderPipelineFeature>{} )
         {
             if ( supportsFeature( feature ) == false && isDeclaredUnsupported( feature ) == false )
                 return feature;
         }
-        return RenderPipelineFeature::Count;
+        return nullopt;
     }
 
     bool RenderPipelineAsset::isDeclaredUnsupported( RenderPipelineFeature feature ) const

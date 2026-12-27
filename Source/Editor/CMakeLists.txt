@@ -206,7 +206,6 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server" AND NOT SW_STATIC_MODULES)
 	sw_configure_editor_core_target_internal(EditorCoreReflect)
 	# 코어 오브젝트는 EditorModule 안에 들어간다(`sw_link_editor_core_internal`) — 타입도 그 모듈로 오르고 내린다.
 	sw_add_reflection_step(EditorCoreReflect
-		GROUP Engine
 		MODULE ${SW_TARGET_EDITOR_MODULE}
 		CONTENT_OWNER ${SW_TARGET_EDITOR_MODULE}
 		HEADERS ${list_editor_reflect_core}

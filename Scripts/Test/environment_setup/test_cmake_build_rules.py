@@ -57,7 +57,7 @@ from generators.generator_output import format_cmake_set  # noqa: E402
 # - arm64 의 `char` 부호(cmake/Toolchain/Architecture.cmake): GNU 드라이버에 `-fsigned-char` 를 주고, 반사 파서도 같은 옵션을 libclang 에 넘긴다(Config/Environment/ParserConfig.json).
 # - `sw_find_dev_kind_links_internal`(cmake/Modules/Build/ShippingLinkCheck.cmake): 배포 링크 폐쇄 검사. 가짜 그래프에 Dev · Editor 종류 타깃(DevFolders.json)을 넣으면 찾고,
 #   런타임만 있으면 비어 있다. 생성기 식 `$<LINK_ONLY:X>` 를 따라가고 가져온 타깃 · 시스템 라이브러리는 건너뛴다.
-# - `sw_check_image_imports_folder`(cmake/Modules/Build/PEImports.cmake): 이 파일 끝의 `ImageImportsTest`.
+# - `sw_check_image_imports_copied`(cmake/Modules/Build/PEImports.cmake): 이 파일 끝의 `ImageImportsTest`.
 # ------------------------------------------------------------------------------
 PROJECT_ROOT = get_project_root()
 
@@ -729,7 +729,7 @@ class NinjaBuildLogsTest(unittest.TestCase):
 
 
 # ------------------------------------------------------------------------------
-# `sw_check_image_imports_folder`(cmake/Modules/Build/PEImports.cmake) 검사 — 이미지의 import 표를 읽어 폴더의 DLL 을 import 하는지 답한다. 표를 읽지 못하면 "한다" 다.
+# `sw_check_image_imports_copied`(cmake/Modules/Build/PEImports.cmake) 검사 — 이미지의 import 표를 따라가 설치 폴더의 DLL 이 모두 서드파티 폴더에 같은 바이트로 있는지 답한다. 표를 읽지 못하면 "아니다" 다.
 # 링크 뒤 배포 스크립트(cmake/ScriptMode/DeployModuleRuntimeDLLs.cmake)는 "안 한다" 인 이미지에서 vcpkg 를 띄우지 않고 끝난다.
 # ------------------------------------------------------------------------------
 def _make_image(import_names: list[str], magic: int = 0x20B, delay_import: bool = False) -> bytes:
@@ -757,55 +757,70 @@ def _make_image(import_names: list[str], magic: int = 0x20B, delay_import: bool 
 
 
 class ImageImportsTest(unittest.TestCase):
-    """실제 모듈 DLL 과의 대조는 빌드 폴더가 있어야 해 여기 없다 — 지어 낸 이미지로 표 읽기와 "모르면 한다" 를 본다."""
+    """실제 모듈 DLL 과의 대조는 빌드 폴더가 있어야 해 여기 없다 — 지어 낸 이미지로 표 읽기 · 따라가기 · "모르면 한다" 를 본다."""
 
-    INSTALLED = ("sqlite3.dll", "libpq.dll", "readme.txt")
+    # 설치 폴더: libpq 는 libssl 을 다시 import 한다. broken.dll 은 이미지가 아니다.
+    INSTALLED = {"sqlite3.dll": _make_image(["KERNEL32.dll"]), "libpq.dll": _make_image(["LIBSSL.dll", "KERNEL32.dll"]),
+                 "libssl.dll": _make_image([]), "broken.dll": b"not an image", "readme.txt": b""}
 
-    def _imports_folder(self, image: bytes) -> str:
+    def _write_folders(self, folder: Path, image: bytes, copied: dict[str, bytes]) -> None:
+        for name, files in (("installed", self.INSTALLED), ("bin", copied)):
+            (folder / name).mkdir()
+            for file_name, content in files.items():
+                (folder / name / file_name).write_bytes(content)
+        (folder / "Module.dll").write_bytes(image)
+
+    def _is_copied(self, image: bytes, copied: tuple[str, ...] = (), stale: tuple[str, ...] = ()) -> str:
+        """서드파티 폴더에 `copied` 는 설치 폴더와 같은 바이트로, `stale` 은 다른 바이트(옛 판)로 둔다."""
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
-            (folder / "installed").mkdir()
-            for file_name in self.INSTALLED:
-                (folder / "installed" / file_name).touch()
-            (folder / "Module.dll").write_bytes(image)
+            self._write_folders(folder, image, {file_name: self.INSTALLED[file_name] for file_name in copied} | {file_name: b"old" for file_name in stale})
             return _run_cmake_script("\n".join([
                 f'include("{(PROJECT_ROOT / "cmake/Modules/Build/PEImports.cmake").as_posix()}")',
-                f'sw_check_image_imports_folder("{(folder / "Module.dll").as_posix()}" "{(folder / "installed").as_posix()}" imports)',
-                'message(NOTICE "imports=[${imports}]")',
-            ]) + "\n")["imports"]
+                f'sw_check_image_imports_copied("{(folder / "Module.dll").as_posix()}" "{(folder / "installed").as_posix()}" "{(folder / "bin").as_posix()}" copied)',
+                'message(NOTICE "copied=[${copied}]")',
+            ]) + "\n")["copied"]
 
-    def test_image_without_installed_imports_is_off(self) -> None:
-        self.assertEqual("OFF", self._imports_folder(_make_image(["KERNEL32.dll", "Engine.dll", "VCRUNTIME140D.dll"])))
-        self.assertEqual("OFF", self._imports_folder(_make_image([])))
-        self.assertEqual("OFF", self._imports_folder(_make_image([f"api-ms-win-crt-{index}.dll" for index in range(70)])))   # 표를 두 번에 나눠 읽는다(64 줄씩)
+    def test_image_without_installed_imports_has_nothing_to_deploy(self) -> None:
+        self.assertEqual("ON", self._is_copied(_make_image(["KERNEL32.dll", "Engine.dll", "VCRUNTIME140D.dll"])))
+        self.assertEqual("ON", self._is_copied(_make_image([])))
+        self.assertEqual("ON", self._is_copied(_make_image([f"api-ms-win-crt-{index}.dll" for index in range(70)])))   # 표를 두 번에 나눠 읽는다(64 줄씩)
 
-    def test_installed_import_is_found_in_any_case_and_place(self) -> None:
-        self.assertEqual("ON", self._imports_folder(_make_image(["KERNEL32.dll", "SQLite3.DLL"])))
-        self.assertEqual("ON", self._imports_folder(_make_image(["libpq.dll", "KERNEL32.dll"])))
-        self.assertEqual("ON", self._imports_folder(_make_image([f"api-ms-win-crt-{index}.dll" for index in range(70)] + ["sqlite3.dll"])))
+    def test_missing_import_is_found_in_any_case_and_place(self) -> None:
+        self.assertEqual("OFF", self._is_copied(_make_image(["KERNEL32.dll", "SQLite3.DLL"])))
+        self.assertEqual("OFF", self._is_copied(_make_image(["libpq.dll", "KERNEL32.dll"])))
+        self.assertEqual("OFF", self._is_copied(_make_image([f"api-ms-win-crt-{index}.dll" for index in range(70)] + ["sqlite3.dll"])))
 
-    def test_unreadable_image_counts_as_import(self) -> None:
+    def test_copied_means_every_followed_import_has_the_same_bytes(self) -> None:
+        self.assertEqual("ON", self._is_copied(_make_image(["KERNEL32.dll", "SQLite3.DLL"]), copied=("sqlite3.dll",)))
+        self.assertEqual("ON", self._is_copied(_make_image(["libpq.dll"]), copied=("libpq.dll", "libssl.dll")))
+        self.assertEqual("OFF", self._is_copied(_make_image(["libpq.dll"]), copied=("libpq.dll",)), "libpq 가 import 하는 libssl 이 빠졌다")
+        self.assertEqual("OFF", self._is_copied(_make_image(["libpq.dll", "sqlite3.dll"]), copied=("libpq.dll", "libssl.dll")))
+        self.assertEqual("OFF", self._is_copied(_make_image(["libpq.dll"]), copied=("libpq.dll",), stale=("libssl.dll",)), "이름은 있는데 바이트가 다르다")
+
+    def test_unreadable_image_counts_as_not_copied(self) -> None:
         plain = _make_image(["KERNEL32.dll"])
         for label, image in (("not an image", b"not an image"), ("empty", b""), ("PE32", _make_image(["KERNEL32.dll"], magic=0x10B)),
                              ("delay import", _make_image(["KERNEL32.dll"], delay_import=True)), ("cut inside the table", plain[:0x200 + 10]),
                              ("cut inside the name", plain[:-6]), ("bad name", _make_image(["a;b.dll"]))):
             with self.subTest(case=label):
-                self.assertEqual("ON", self._imports_folder(image))
+                self.assertEqual("OFF", self._is_copied(image))
+        self.assertEqual("OFF", self._is_copied(_make_image(["broken.dll"]), copied=("broken.dll",)), "따라간 설치 DLL 의 표를 읽지 못했다")
 
-    def test_deploy_script_leaves_before_vcpkg_when_nothing_is_imported(self) -> None:
+    def test_deploy_script_leaves_before_vcpkg_when_nothing_is_left_to_copy(self) -> None:
         """없는 vcpkg 경로를 준다 — 띄우려 했다면 스크립트가 진다. 스테이지 폴더와 잠금 파일도 생기지 않는다."""
-        with tempfile.TemporaryDirectory() as name:
-            folder = Path(name)
-            (folder / "installed").mkdir()
-            (folder / "installed" / "sqlite3.dll").touch()
-            (folder / "Module.dll").write_bytes(_make_image(["KERNEL32.dll", "Engine.dll"]))
-            _run_cmake_script("\n".join([
-                f'set(MODULE_FILE "{(folder / "Module.dll").as_posix()}")', f'set(STAGE_DIR "{(folder / "stage" / "Module").as_posix()}")',
-                f'set(BIN_DIR "{(folder / "bin").as_posix()}")', f'set(VCPKG_EXECUTABLE "{(folder / "no-such-vcpkg").as_posix()}")',
-                f'set(INSTALLED_BIN_DIR "{(folder / "installed").as_posix()}")',
-                f'include("{(PROJECT_ROOT / "cmake/ScriptMode/DeployModuleRuntimeDLLs.cmake").as_posix()}")',
-            ]) + "\n")
-            self.assertEqual(sorted(path.name for path in folder.iterdir()), ["Module.dll", "installed"])
+        for label, imports, copied in (("nothing imported", ["KERNEL32.dll", "Engine.dll"], ()), ("already copied", ["libpq.dll"], ("libpq.dll", "libssl.dll"))):
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as name:
+                folder = Path(name)
+                self._write_folders(folder, _make_image(imports), {file_name: self.INSTALLED[file_name] for file_name in copied})
+                _run_cmake_script("\n".join([
+                    f'set(MODULE_FILE "{(folder / "Module.dll").as_posix()}")', f'set(STAGE_DIR "{(folder / "stage" / "Module").as_posix()}")',
+                    f'set(BIN_DIR "{(folder / "bin").as_posix()}")', f'set(VCPKG_EXECUTABLE "{(folder / "no-such-vcpkg").as_posix()}")',
+                    f'set(INSTALLED_BIN_DIR "{(folder / "installed").as_posix()}")',
+                    f'include("{(PROJECT_ROOT / "cmake/ScriptMode/DeployModuleRuntimeDLLs.cmake").as_posix()}")',
+                ]) + "\n")
+                self.assertEqual(sorted(path.name for path in folder.iterdir()), ["Module.dll", "bin", "installed"])
+                self.assertEqual(sorted(path.name for path in (folder / "bin").iterdir()), sorted(copied))
 
 
 if __name__ == "__main__":

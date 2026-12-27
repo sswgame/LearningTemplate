@@ -782,10 +782,10 @@ namespace sw::editor
         {
             field( "anchorpreset", SW_LOCKEY( "EditorUIPreview", "SlotAnchorPreset" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
             {
-                UIPreviewAnchorPreset picked = UIPreviewLogic::findAnchorPreset( s );
+                optional<UIPreviewAnchorPreset> picked = UIPreviewLogic::findAnchorPreset( s );
                 if ( EditorWidgets::comboEnum( id, picked ) == false )
                     return false;
-                return UIPreviewLogic::applyAnchorPreset( s, picked, UIPreviewLogic::makeParentLocalRect( _widget ), _widget.getParent()->getGeometry()._size );
+                return UIPreviewLogic::applyAnchorPreset( s, *picked, UIPreviewLogic::makeParentLocalRect( _widget ), _widget.getParent()->getGeometry()._size );
             } );
             tooltip( SW_LOCKEY( "EditorUIPreview", "SlotAnchorPresetTip" ) );
         }

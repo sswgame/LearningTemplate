@@ -371,11 +371,11 @@ namespace sw
                         continue;
                     }
                     // 기능마다 패스가 있거나 일부러 뺐다고 적어야 한다. 새 효과를 한 파이프라인에만 넣으면 다른 파일에서 그 효과가 말없이 빠진다.
-                    const RenderPipelineFeature undeclared = pipelineAsset.findUndeclaredFeature();
-                    if ( undeclared != RenderPipelineFeature::Count )
+                    const optional<RenderPipelineFeature> undeclared = pipelineAsset.findUndeclaredFeature();
+                    if ( undeclared.has_value() )
                     {
                         SW_LOG_ERROR_ID( "ShaderCooker.PipelineFeatureUndeclared", "Shader cook: pipeline '%#' has no pass for %# - add the pass or list it in _listUnsupportedFeature", xmlPath.str(),
-                                         getEnumName( undeclared ) );
+                                         getEnumName( *undeclared ) );
                         bAllRead = false;
                     }
 

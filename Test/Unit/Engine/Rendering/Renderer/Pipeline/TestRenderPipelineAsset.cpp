@@ -867,7 +867,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelinesAnswerEveryFeature )
     {
         RenderPipelineAsset asset;
         SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( pPath ) }, SerializeFormat::XML ), pPath );
-        SW_EXPECT_TRUE_MSG( asset.findUndeclaredFeature() == RenderPipelineFeature::Count, pPath );
+        SW_EXPECT_TRUE_MSG( asset.findUndeclaredFeature().has_value() == false, pPath );
     }
 
     // 패스 하나짜리 파일은 아무 기능에도 답하지 않았다 — 첫 기능이 나온다.

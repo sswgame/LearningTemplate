@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Data/Compression/CompressionCodecInfo.h"
+#include "Foundation/Compression/CompressionCodecInfo.h"
 
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/ScopedLock.h"

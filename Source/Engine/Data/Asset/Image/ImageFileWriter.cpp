@@ -10,7 +10,8 @@
 
 #include "Engine/Data/Asset/Image/DDSFormat.h"
 #include "Engine/Data/Asset/Image/DDSLoader.h"
-#include "Engine/Data/Compression/CompressionCodecInfo.h"
+
+#include "Foundation/Compression/CompressionCodecInfo.h"
 
 namespace sw
 {

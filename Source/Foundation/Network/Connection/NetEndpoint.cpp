@@ -279,13 +279,15 @@ namespace sw
         return true;
     }
 
-    NetEndpoint::PacketKind NetEndpoint::peekPacketKind( const uint8* pData, int32 size )
+    optional<NetEndpoint::PacketKind> NetEndpoint::peekPacketKind( const uint8* pData, int32 size )
     {
         if ( pData == nullptr || size <= NetEndpointInternal::kHeaderSize )
-            return PacketKind::Count;
+            return nullopt;
         BitReader    reader( pData + NetEndpointInternal::kHeaderSize, size - NetEndpointInternal::kHeaderSize );
         const uint32 type = reader.readBits( NetEndpointInternal::kTypeBits );
-        return type < static_cast<uint32>( PacketKind::Count ) ? static_cast<PacketKind>( type ) : PacketKind::Count;
+        if ( type < static_cast<uint32>( PacketKind::Count ) )
+            return static_cast<PacketKind>( type );
+        return nullopt;
     }
 
     uint32 NetEndpoint::computePacketChecksum( uint32 headerID, const uint8* pBody, int32 size )

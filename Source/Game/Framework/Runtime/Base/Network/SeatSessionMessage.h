@@ -16,9 +16,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Data/Compression/VoiceChatFormat.h"
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
 
+#include "Foundation/Compression/VoiceChatFormat.h"
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"

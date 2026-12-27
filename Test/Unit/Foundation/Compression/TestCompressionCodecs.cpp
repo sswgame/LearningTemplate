@@ -5,7 +5,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Data/Compression/CompressionCodecInfo.h"
+#include "Foundation/Compression/CompressionCodecInfo.h"
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/CompressionStream.h"

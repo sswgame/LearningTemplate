@@ -3,7 +3,7 @@
 
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Data/Compression/VoiceChatFormat.h"
+#include "Foundation/Compression/VoiceChatFormat.h"
 
 #include "Framework/TestCaseRegistration.h"
 

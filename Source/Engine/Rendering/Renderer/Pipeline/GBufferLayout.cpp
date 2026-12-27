@@ -30,15 +30,17 @@ namespace sw
         } );
     } // namespace
 
-    ShadingModelID GBufferLayout::decodeShadingModel( float32 encoded )
+    optional<ShadingModelID> GBufferLayout::decodeShadingModel( float32 encoded )
     {
         const uint32 id = shadermath::ShadingMath::decodeShadingModel( encoded );
-        return id < static_cast<uint32>( ShadingModelID::Count ) ? static_cast<ShadingModelID>( id ) : ShadingModelID::Count;
+        if ( id < static_cast<uint32>( ShadingModelID::Count ) )
+            return static_cast<ShadingModelID>( id );
+        return nullopt;
     }
 
-    const utf8* GBufferLayout::getShadingModelName( ShadingModelID id )
+    const utf8* GBufferLayout::getShadingModelName( optional<ShadingModelID> id )
     {
-        return id < ShadingModelID::Count ? s_arrShadingModelName[id] : "Shading model: (out of table)";
+        return id.has_value() && *id < ShadingModelID::Count ? s_arrShadingModelName[*id] : "Shading model: (out of table)";
     }
 
     const GBufferAttachmentDesc* GBufferLayout::findAttachment( string_view name )
@@ -85,10 +87,10 @@ namespace sw
                 }
                 case GBufferChannelKind::ShadingModel:
                 {
-                    // 셰이더 읽기와 같은 반올림(번호 / 255). 이름 줄이 모델을 말한다.
-                    const ShadingModelID id = decodeShadingModel( arrRaw[channel] );
+                    // 셰이더 읽기와 같은 반올림(번호 / 255). 이름 줄이 모델을 말하고 값 칸은 읽은 번호 그대로다(표 밖 번호도).
+                    const uint32 number = shadermath::ShadingMath::decodeShadingModel( arrRaw[channel] );
                     outListValue.push_back( GBufferDecodedValue{
-                        getShadingModelName( id ), float3{ static_cast<float32>( id ), 0.0f, 0.0f },
+                        getShadingModelName( decodeShadingModel( arrRaw[channel] ) ), float3{ static_cast<float32>( number ), 0.0f, 0.0f },
                         1
                     } );
                     break;

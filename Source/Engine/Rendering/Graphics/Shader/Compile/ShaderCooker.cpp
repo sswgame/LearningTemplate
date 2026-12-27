@@ -157,16 +157,16 @@ namespace sw
         reportFatalError( "ShaderCooker::getExtensionForFormat: unknown shader target format %#", static_cast<uint32>( format ) );
     }
 
-    RHIBackend ShaderCooker::getFormatForSubfolder( string_view subfolder )
+    optional<RHIBackend> ShaderCooker::findFormatForSubfolder( string_view subfolder )
     {
         if ( subfolder.empty() )
-            return RHIBackend::Count;
+            return nullopt;
         for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
         {
             if ( subfolder == string_view{ info._pShaderFolder } )
                 return info._backend;
         }
-        return RHIBackend::Count;
+        return nullopt;
     }
 
     ShaderCompileDesc ShaderCooker::makeCompileDesc( const ShaderSourceID& source, string_view entryPoint, ShaderStage stage, RHIBackend targetFormat,

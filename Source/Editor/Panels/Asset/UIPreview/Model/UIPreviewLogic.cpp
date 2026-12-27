@@ -533,7 +533,7 @@ namespace sw::editor
         return center;
     }
 
-    UIPreviewAnchorPreset UIPreviewLogic::findAnchorPreset( const WidgetLayoutSlot& slot )
+    optional<UIPreviewAnchorPreset> UIPreviewLogic::findAnchorPreset( const WidgetLayoutSlot& slot )
     {
         for ( const UIPreviewAnchorPreset preset : EnumRange<UIPreviewAnchorPreset>{} )
         {
@@ -542,7 +542,7 @@ namespace sw::editor
             if ( bSame )
                 return preset;
         }
-        return UIPreviewAnchorPreset::Count;
+        return nullopt;
     }
 
     UIRect UIPreviewLogic::makeParentLocalRect( const Widget& widget )

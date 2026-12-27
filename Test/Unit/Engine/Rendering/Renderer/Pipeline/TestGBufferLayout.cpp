@@ -92,8 +92,8 @@ SW_TEST_CASE( GBufferLayoutTest, ShadingModelRoundTripsThroughUnorm8 )
         }
     }
     SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( 0.0f ) == ShadingModelID::None );
-    SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( 1.0f ) == ShadingModelID::Count );
-    SW_EXPECT_TRUE( string_view( GBufferLayout::getShadingModelName( ShadingModelID::Count ) ) == "Shading model: (out of table)" );
+    SW_EXPECT_FALSE( GBufferLayout::decodeShadingModel( 1.0f ).has_value() );
+    SW_EXPECT_TRUE( string_view( GBufferLayout::getShadingModelName( nullopt ) ) == "Shading model: (out of table)" );
 }
 
 /**

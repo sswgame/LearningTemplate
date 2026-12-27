@@ -10,11 +10,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Data/Compression/VoiceChatFormat.h"
-
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
 #include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
 
+#include "Foundation/Compression/VoiceChatFormat.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

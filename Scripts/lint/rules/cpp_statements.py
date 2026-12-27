@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Mapping
 
 from common.cpp_text import BODY_OPEN, NAMESPACE_OPEN, find_gap_list, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code
-from common.git import search_tracked_files
 from common.project_constants import ONLINE_KIT_ROOT
 from common.project_paths import SOURCE_ROOT, is_test_path, to_source_form
 from common.repo_index import LintScope, expand_facts, fold_facts, list_repo_files, open_facts
@@ -758,12 +757,12 @@ DELEGATE_FOLDER = "Source/Core/Delegate/"   # 맨 API 의 정의 · 구현 · �
 DELEGATE_CREATE = re.compile(r"(\w+)\s*(?:<[^;{}]*>)?\s*::\s*(?:template\s+)?create\s*[<(]")
 # DELEGATE_CREATE 의 꼬리. 이것이 없는 파일은 위 식도 맞지 않는다. 위 식은 낱말 자리마다 `<…>` 를 `;` 까지 훑어 cpp-style 의 가장 느린 판정이었다
 DELEGATE_CREATE_TAIL = re.compile(r"::\s*(?:template\s+)?create\s*[<(]")
-# 한 줄 안에서만 맞춘다. git grep 출력은 여러 파일의 줄을 잇는데, `;` 없는 줄(별칭 매크로 정의)의 `<` 가 다음 줄들을 삼켜 그 별칭을 놓쳤다
+# 한 줄 안에서만 맞춘다. 별칭 선언은 여러 파일의 것을 줄로 이어 읽는데, `;` 없는 줄(별칭 매크로 정의)의 `<` 가 다음 줄들을 삼켜 그 별칭을 놓쳤다
 DELEGATE_ALIAS = re.compile(r"SW_DECLARE_DELEGATE[ \t]*\([ \t]*[^,\n]+,[ \t]*(\w+)|\busing[ \t]+(\w+)[ \t]*=[ \t]*(?:\w+[ \t]*::[ \t]*)*(\w+)[ \t]*(?:<[^;\n]*>)?[ \t]*;")
 
 
 def collect_delegate_names(output: str) -> frozenset[str]:
-    """별칭 줄들(`git grep -h` 출력)에서 `Delegate` 를 가리키는 이름 — 별칭의 별칭까지 닫는다."""
+    """별칭 선언들(줄마다 하나)에서 `Delegate` 를 가리키는 이름 — 별칭의 별칭까지 닫는다."""
     list_alias = [match.groups() for match in DELEGATE_ALIAS.finditer(output)]
     names = {"Delegate", *(declared for declared, _, _ in list_alias if declared)}
     while added := {alias for _, alias, target in list_alias if target in names and alias not in names}:
@@ -771,10 +770,12 @@ def collect_delegate_names(output: str) -> frozenset[str]:
     return frozenset(names)
 
 
-@functools.lru_cache(maxsize=1)
-def _load_delegate_names(project_root: str) -> frozenset[str]:
-    """`Delegate` 와 그것을 가리키는 별칭(`SW_DECLARE_DELEGATE` · `using`)(프로세스마다 git grep 한 번)."""
-    return collect_delegate_names(search_tracked_files(Path(project_root), "-h", "-E", r"SW_DECLARE_DELEGATE|using\s+\w+\s*=", "--", "Source/*.h", "Source/*.cpp", "Source/*.inl"))
+DELEGATE_ALIAS_SUFFIXES = (".h", ".cpp", ".inl")
+
+
+def extract_delegate_aliases(_: str, text: str) -> list[str]:
+    """파일 하나의 별칭 선언 글(`DELEGATE_ALIAS` 가 맞춘 자리 그대로, 한 줄 안이다) — `collect_delegate_names` 가 줄로 이어 다시 읽는다."""
+    return [match.group(0) for match in DELEGATE_ALIAS.finditer(text)]
 
 
 DELEGATE_CREATE_MESSAGE = "델리게이트는 SW_DELEGATE_FUNCTION · SW_DELEGATE_METHOD · SW_DELEGATE_LAMBDA 로 붙인다"
@@ -874,10 +875,20 @@ class CppStyleRule(LintRule):
         list_finding += _find_split_namespace_problems(file.text, code, file.path)
         return list_finding + [(line, message, "", "") for line, message in list_plain]
 
+    def _load_delegate_names(self, scope: LintScope) -> frozenset[str]:
+        """
+        `Delegate` 와 그것을 가리키는 별칭(`SW_DECLARE_DELEGATE` · `using`). 별칭 선언은 색인 요약에 두고, 선언이 생기거나 없어진 커밋만 이름을 다시 닫는다.
+        커밋마다 `git grep` 으로 Source 전체를 훑던 때는 맨 create 자리가 있는 커밋마다 150 ~ 190 ms 였다(2026-12-28, Source 6,921 파일).
+        """
+        list_source = [path for path in list_repo_files(self.root) if path.startswith(SOURCE_ROOT) and path.endswith(DELEGATE_ALIAS_SUFFIXES)]
+        facts = open_facts(self.root, "cpp-style-delegate-aliases", [__file__], list_source, extract_delegate_aliases, errors="replace",
+                           contribute=lambda _, list_alias: list_alias)
+        return frozenset(self.remember(scope, "delegate-names", (facts.digest,), lambda: sorted(collect_delegate_names("\n".join(facts.summary)))))
+
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
         table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", "_stdMember", SPLIT_NAMESPACE, FORWARD_SECTION, FREE_FUNCTION)
         has_delegate_create = any(section == DELEGATE_PENDING for list_finding in found.values() for _, _, section, _ in list_finding)
-        delegate_names = _load_delegate_names(str(self.root)) if has_delegate_create else frozenset()
+        delegate_names = self._load_delegate_names(scope) if has_delegate_create else frozenset()
 
         def list_file_problems(list_finding: list[Finding]) -> list[tuple[int, str]]:
             """파일 하나의 inspect 자리 가운데 이 파일만으로 난 위반(줄 순). 짝 헤더 · include 그래프가 필요한 자리는 아래에서 따로 낸다."""

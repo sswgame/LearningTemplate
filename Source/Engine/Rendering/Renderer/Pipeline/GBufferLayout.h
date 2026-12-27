@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
@@ -105,10 +106,10 @@ namespace sw
         };
         // clang-format on
 
-        /** @brief 칸 값을 번호로(셰이더와 같은 글 `ShadingMath::decodeShadingModel` — 위 채널 비트는 버린다). 표 밖 값이면 Count 입니다. */
-        [[nodiscard]] static ShadingModelID decodeShadingModel( float32 encoded );
-        /** @brief 번호의 이름입니다(디버그 표시). */
-        [[nodiscard]] static const utf8* getShadingModelName( ShadingModelID id );
+        /** @brief 칸 값을 번호로(셰이더와 같은 글 `ShadingMath::decodeShadingModel` — 위 채널 비트는 버린다). 표 밖 값이면 비어 있습니다. */
+        [[nodiscard]] static optional<ShadingModelID> decodeShadingModel( float32 encoded );
+        /** @brief 번호의 이름입니다(디버그 표시). 빈 값 · 표 밖 번호는 표 밖이라고 적은 글입니다. */
+        [[nodiscard]] static const utf8* getShadingModelName( optional<ShadingModelID> id );
         static_assert( kArrAttachment[kVelocitySlot]._role == EngineTextureRole::Velocity, "화면 속도는 G버퍼의 넷째 슬롯이다(셰이더 SurfaceOutput 의 SV_TARGET3)" );
 
         /** @brief 이름의 첨부 명세입니다. G버퍼 첨부가 아니면 nullptr 입니다. */
