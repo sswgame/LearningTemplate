@@ -352,6 +352,27 @@ SW_TEST_CASE( ServerDirectoryTest, RegistrationWritesOnChangeAndHeartbeatOnly )
 }
 
 /**
+ * @brief [ServerDirectoryTest] 서버 시각이 실제 시간보다 느려도 기록의 시한 전에 다시 쓴다(프레임 장벽에서 매치 서버가 목록에서 사라져 방 배정이 NoServer 로 끝났다)
+ */
+SW_TEST_CASE( ServerDirectoryTest, RegistrationHeartbeatsOnTheRecordTTLClockWhenServerTimeLags )
+{
+    DirectoryFixture       rig;
+    sw::ManualClock        ttlClock{ sw::MonotonicMilliseconds{ 1000 } };
+    sw::ServerRegistration registration;
+    SW_REQUIRE_TRUE( registration.initialize( &rig._router, makeStatus( 5, "kr", 0, 10 )._descriptor, ttlClock ) );
+
+    const sw::UnixMilliseconds start{ kNow };
+    registration.update( start );
+    ttlClock.advance( sw::ServerRegistration::kHeartbeatPeriod - sw::Duration::fromMilliseconds( 1 ) );
+    registration.update( start + sw::Duration::fromMilliseconds( 100 ) );
+    SW_EXPECT_EQUAL( kNow.count(), registration.getStatus()._heartbeat.count() );
+
+    ttlClock.advance( sw::Duration::fromMilliseconds( 1 ) );
+    registration.update( start + sw::Duration::fromMilliseconds( 200 ) );
+    SW_EXPECT_EQUAL( ( kNow + sw::Duration::fromMilliseconds( 200 ) ).count(), registration.getStatus()._heartbeat.count() );
+}
+
+/**
  * @brief [ServerDirectoryTest] 읽는 쪽: 등록한 서버들의 스냅숏을 만들고, 고른 인원을 다음 읽기까지 더하며, 정상 종료한 서버는 다음 읽기에서 빠진다
  */
 SW_TEST_CASE( ServerDirectoryTest, ReaderSnapshotsRegisteredServersAndCountsPicks )
