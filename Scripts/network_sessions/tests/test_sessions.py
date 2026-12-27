@@ -108,6 +108,40 @@ class NetChecks(unittest.TestCase):
         self.assertIn("stopped at session 2", compare(server, joined).problems[-1])
         self.assertIn("restored 0 session(s)", compare(server, "").problems[0])
 
+    def test_pair_with_a_client_scenario_closes_the_server_after_the_client(self) -> None:
+        """클라이언트를 시나리오로 띄우면 시나리오가 끝난 뒤 서버를 `quit` 으로 닫는다(그래서 서버의 표준 입력을 연다). 시나리오가 없으면 서버가 틱 상한에 끝난 뒤 클라이언트를 닫는다."""
+        events: list[str] = []
+
+        def make_child(name: str) -> SimpleNamespace:
+            return SimpleNamespace(name=name, wait_for_log=lambda *_: True, wait=lambda _: events.append(f"wait {name}") or True, stop=lambda: events.append(f"stop {name}"))
+
+        class RecordedSession(process_session.MultiProcessSession):
+            def start(self, name: str, command: list, **options: object) -> SimpleNamespace:
+                events.append(f"start {name} stdin={options.get('stdin', True)}")
+                return make_child(name)
+
+            def start_scenario(self, name: str, app: Path, scenario: str, variables: dict | None = None, **options: object) -> SimpleNamespace:
+                events.append(f"scenario {name} {scenario} {sorted(variables or {})}")
+                return make_child(name)
+
+        scenario = paired_animation_session._CLIENT_SCENARIO
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(process_session, "get_bin_dir", return_value=Path(folder) / "Bin"):
+            for client_scenario, expected in ((scenario, ["start server stdin=True", f"scenario client {scenario} ['gv_firstScene', 'gv_netConnectAddress']", "wait client", "stop server"]),
+                                              ("", ["start server stdin=False", "start client stdin=True", "wait server", "stop client"])):
+                with self.subTest(client_scenario=client_scenario), RecordedSession("test", "Preset", "Run", budget_seconds=600) as group:
+                    events.clear()
+                    self.assertIsNotNone(group.run_server_client_pair(Path("Server"), Path("App"), "scene.xml", 10, client_scenario))
+                    self.assertEqual(events, expected)
+        self.assertIn(scenario, paired_animation_session.CTEST_ITEMS[0].scenarios)
+
+    def test_pair_problems_read_the_report_of_a_scenario_client(self) -> None:
+        server = SimpleNamespace(name="server", return_code=0, report_path=None, log=Path("server.log"), text=lambda: "")
+        plain = SimpleNamespace(name="client", return_code=3, report_path=None, log=Path("client.log"))
+        self.assertEqual(process_session.pair_problems(server, plain), [f"the client exited with code 3 (log: {plain.log})"])
+        for list_problem in (["client exited with code 3: Timeout"], []):   # 시나리오 클라이언트의 종료 코드는 보고가 까닭과 함께 한 번만 알린다
+            scenario_client = SimpleNamespace(name="client", return_code=3 if list_problem else 0, report_path=Path("client.report.json"), log=Path("client.log"), scenario_problems=lambda: list_problem)
+            self.assertEqual(process_session.pair_problems(server, scenario_client), list_problem)
+
     def test_floor_spots_are_compared_as_numbers(self) -> None:
         rider = SimpleNamespace(name="first", records=lambda: {"F.X": -1.4305115e-06, "F.Z": 2.0})
         near = SimpleNamespace(name="second", records=lambda: {"R.X": 0.1, "R.Z": 2.1})

@@ -35,6 +35,11 @@ namespace sw
         const PairedAnimationReplicationServer& getServer() const { return _server; }
         const PairedAnimationReplicationClient& getClient() const { return _client; }
 
+        FUNCTION( Watch = "PairedAnimationNet.Restored", Tooltip = "Server session states this client restored (a late join and a correction count too)" )
+        uint32 getRestoredCount() const { return _client.getStats()._appliedCount; }
+        FUNCTION( Watch = "PairedAnimationNet.Rejected", Tooltip = "Server session states this client could not restore (asset, role count or participant mismatch)" )
+        uint32 getRejectedCount() const { return _client.getStats()._rejectedCount; }
+
     protected:
         void onNetSessionBegin( const SceneNetContext& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
         void updateNetSession( GameObjectManager& manager ) override;

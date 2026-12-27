@@ -5,6 +5,7 @@
   py -3 -m Scripts paired-animation-session compare <서버 로그> <클라이언트 로그>   # 다른 기계에서 띄운 두 로그를 맞댄다
 
 씬(`dev/common/maps/motion/paired_anim_net.scene.xml`)의 서버는 기사 둘의 세션을 끝날 때마다 다시 시작한다. 클라이언트는 서버가 도는 도중에 붙으므로 첫 세션은 늦은 참가로 받는다.
+클라이언트는 시나리오(`net_pair/paired_animation_client`)로 뜬다 — 복원한 세션 수와 거절 0 을 클라이언트 안에서 단언하고 끝나면, 실행기가 서버를 닫고 두 로그를 맞댄다.
 사건 줄은 id 가 사건 이름이고 본문이 JSON(`session` · `anchor` · `distance`)이다(`NetPairedAnimationMessage::formatEventLine`).
 틀린 것: (1) 클라이언트가 이어 받은 (세션, 앵커 시각) 을 서버가 보낸 적이 없음, (2) 처음 받은 세션 뒤로 서버가 시작한 세션이 빠짐, (3) 다음 세션을 받았는데 앞 세션의 끝을 받지 못함,
 (4) 클라이언트가 서버보다 둘 이상 앞에서 멈춤, (5) 이어 받은 세션이 `_MIN_RESTORED` 보다 적음,
@@ -21,15 +22,16 @@ from common.script_command import Command, ScriptContext
 from common.key_tables import PairedAnimationEventLineKey
 from common.run_process import ExitCode
 from common.app_run import payloads, read_log
-from network_sessions.process_session import DEFAULT_PRESET, MultiProcessSession, pair_problems, report
+from network_sessions.process_session import DEFAULT_PRESET, PAIR_SCENARIO_FOLDER, MultiProcessSession, pair_problems, report
 from network_sessions.network_test_items import CtestItem
 
-_RUN_ITEM = CtestItem(("paired-animation-session", "run"), 480)
+_CLIENT_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/paired_animation_client.scenario.xml"
+_RUN_ITEM = CtestItem(("paired-animation-session", "run"), 480, (_CLIENT_SCENARIO,))
 CTEST_ITEMS = (_RUN_ITEM,)
 
 _LOG_ID_PREFIX = "PairedAnimationReplication."
 _SCENE = "dev/common/maps/motion/paired_anim_net.scene.xml"
-_SERVER_TICKS = 1800  # 서버가 이 틱 수를 돈 뒤 끝난다(30 틱/초 기준 시뮬레이션 60 초 — 세션 하나가 1.7 초라 서른 번쯤 시작한다)
+_SERVER_TICKS = 1800  # 클라이언트 시나리오가 끝나지 않을 때 서버가 스스로 끝나는 틱 수(30 틱/초 기준 시뮬레이션 60 초 — 세션 하나가 1.7 초라 시나리오가 기다리는 넷은 10 초 안이다)
 _DISTANCE_TOLERANCE = 0.05   # m
 _MIN_RESTORED = 3     # 늦은 참가 하나와 처음부터 끝까지 받은 세션 둘
 
@@ -87,7 +89,7 @@ def _run(preset: str) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        pair = group.run_server_client_pair(*list_exe, _SCENE, _SERVER_TICKS)
+        pair = group.run_server_client_pair(*list_exe, _SCENE, _SERVER_TICKS, _CLIENT_SCENARIO)
     if pair is None:
         return int(ExitCode.FAILURE)
     server, client = pair
