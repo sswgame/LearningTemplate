@@ -39,16 +39,10 @@ namespace sw::editor
     } // namespace
 
     AreaGraphEditModel::AreaGraphEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
-        : CatalogDomainEditModel{ stack, AreaGraph::kAssetType, std::move( readInteraction ) }
-        , _graph{}
+        : CatalogRuntimeEditModel<AreaGraph>{ stack, std::move( readInteraction ) }
         , _listArea{}
         , _listLink{}
     {
-    }
-
-    bool AreaGraphEditModel::loadRuntime( string_view text )
-    {
-        return _graph.loadFromDetachedText( text, getSession().getKindLabel() );
     }
 
     void AreaGraphEditModel::rebuildRows()
@@ -66,7 +60,7 @@ namespace sw::editor
             const CatalogXMLElement& area = parsed.getElement( element );
             const string_view        id   = area.getAttributeValue( Internal::kIDAttribute );
             // 값은 런타임이 읽은 것이다(적지 않은 크기의 기본값을 여기서 다시 정하지 않는다). 로더가 읽은 문서라 id 는 표에 하나씩 있다.
-            const AreaDef* pDef = _graph.findArea( hashed_string( id ) );
+            const AreaDef* pDef = _runtime.findArea( hashed_string( id ) );
             if ( pDef == nullptr )
                 continue;
             AreaRow row;

@@ -10,6 +10,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
@@ -66,8 +67,7 @@ namespace sw::editor
         static constexpr float32         kViewportLift   = 0.1f;                                     ///< 씬 뷰에 겹쳐 그리는 선을 바닥에서 띄우는 높이(m)
         static constexpr float32         kViewportPost   = 2.0f;                                     ///< 씬 뷰에 조절점을 세워 보이는 기둥 높이(m)
         /** @brief 표지 종류마다 시간축 한 행이고(행 번호 = 열거 값), 그 아래 한 행이 노면 구간입니다. */
-        static constexpr KartMarkerKind kArrMarkerKind[] = { KartMarkerKind::Checkpoint, KartMarkerKind::Coin, KartMarkerKind::ItemBox, KartMarkerKind::BoostPad };
-        static constexpr int32          kSurfaceRow      = static_cast<int32>( SW_COUNT_OF( kArrMarkerKind ) );
+        static constexpr int32 kSurfaceRow = static_cast<int32>( kEnumCount<KartMarkerKind> );
 
         /** @brief 표지 행의 빈 자리를 누른 자리입니다(비율은 맞춘 값). */
         struct MarkerPress
@@ -79,9 +79,9 @@ namespace sw::editor
         /** @brief 노면 구간을 끌어 놓은 결과입니다. */
         struct SurfaceDrag
         {
-            uint32          _surface{ 0 };
-            float32         _deltaAt{ 0.0f };
-            KartSurfaceEdge _edge{ KartSurfaceEdge::Span };
+            uint32                   _surface{ 0 };
+            float32                  _deltaAt{ 0.0f };
+            EditorTimelineDragTarget _target{ EditorTimelineDragTarget::Section };
         };
 
         /**
@@ -111,7 +111,7 @@ namespace sw::editor
             void drawRowLabel( int32 row, float32 /*width*/ ) override
             {
                 // 이름표는 원소 이름(데이터 철자)이라 번역하지 않는다
-                ImGui::TextUnformatted( row < kSurfaceRow ? getEnumName( kArrMarkerKind[row] ) : "Surface" );
+                ImGui::TextUnformatted( row < kSurfaceRow ? getEnumName( static_cast<KartMarkerKind>( row ) ) : "Surface" );
             }
 
             void collectRow( int32 row, vector<EditorTimelineKey>& outListKey, vector<EditorTimelineSection>& outListSection ) override
@@ -126,7 +126,7 @@ namespace sw::editor
                     }
                     return;
                 }
-                const KartMarkerKind kind = kArrMarkerKind[row];
+                const KartMarkerKind kind = static_cast<KartMarkerKind>( row );
                 for ( uint32 marker = 0; marker < static_cast<uint32>( _track._listMarker.size() ); ++marker )
                 {
                     const KartMarkerRow& item = _track._listMarker[marker];
@@ -174,7 +174,7 @@ namespace sw::editor
                 if ( bKey )
                     _pressedMarker = _listRowKeyMarker[static_cast<size_t>( press._keyIndex )];
                 else
-                    _place = MarkerPress{ kArrMarkerKind[row], static_cast<float32>( press._time ) };
+                    _place = MarkerPress{ static_cast<KartMarkerKind>( row ), static_cast<float32>( press._time ) };
             }
 
             void onKeysMoved( float64 delta ) override { _keysDelta = static_cast<float32>( delta ); }
@@ -185,12 +185,7 @@ namespace sw::editor
                 const bool bSurface = 0 <= sectionIndex && static_cast<size_t>( sectionIndex ) < _track._listSurface.size();
                 if ( bSurface == false )
                     return;
-                KartSurfaceEdge edge = KartSurfaceEdge::Span;
-                if ( target == EditorTimelineDragTarget::SectionBegin )
-                    edge = KartSurfaceEdge::Start;
-                else if ( target == EditorTimelineDragTarget::SectionEnd )
-                    edge = KartSurfaceEdge::End;
-                _drag = SurfaceDrag{ static_cast<uint32>( sectionIndex ), static_cast<float32>( delta ), edge };
+                _drag = SurfaceDrag{ static_cast<uint32>( sectionIndex ), static_cast<float32>( delta ), target };
             }
 
             void recordRowMark( int32 row ) const override { EditorAutomationTags::recordFormat( "kartTrack.row.%#", row ); }
@@ -570,7 +565,7 @@ namespace sw::editor
         if ( bKeysMoved )
             reportEdit( _model.moveMarker( track, *_selectedMarker, lapTrack._keysDelta ) );
         else if ( lapTrack._drag.has_value() )
-            reportEdit( _model.moveSurfaceEdge( track, lapTrack._drag->_surface, lapTrack._drag->_edge, lapTrack._drag->_deltaAt, kMinSurfaceSpan ) );
+            reportEdit( _model.moveSurfaceEdge( track, lapTrack._drag->_surface, lapTrack._drag->_target, lapTrack._drag->_deltaAt, kMinSurfaceSpan ) );
     }
 
     void KartTrackPanel::drawMarkerBar( uint32 track )

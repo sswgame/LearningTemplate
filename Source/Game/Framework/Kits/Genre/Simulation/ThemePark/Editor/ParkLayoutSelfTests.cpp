@@ -34,9 +34,9 @@ namespace sw::editor
                 if ( preview.isMissing() )
                     return test::TestStep::Done;
                 context.expect( preview.isLoaded() && preview.getRides().empty() == false, "*.parklayout.xml did not load through the ThemePark kit" );
-                vector<EditorVisualizerLine> listLine;
-                preview.appendSegments( listLine );
-                context.expect( listLine.size() >= preview.getRides().size() * 4u, "every ride should give at least its four footprint edges" );
+                EditorVisualizerDrawList drawList;
+                preview.appendSegments( drawList );
+                context.expect( drawList._listLine.size() >= preview.getRides().size() * 4u, "every ride should give at least its four footprint edges" );
                 return test::TestStep::Done;
             }
         };

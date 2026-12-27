@@ -37,7 +37,7 @@ namespace sw::editor
      * @class CameraPresetViewModel
      * @brief 카메라 프리셋 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class CameraPresetViewModel final : public CatalogDomainEditModel
+    class CameraPresetViewModel final : public CatalogRuntimeEditModel<CameraPresetCatalog>
     {
     public:
         // `<View>` 의 수 칸 이름입니다(런타임 `CameraViewDef` 의 PROPERTY 철자). 각(`pitch` · `yaw`)의 글은 도다.
@@ -53,7 +53,7 @@ namespace sw::editor
         void populateScene( Scene& scene );
 
         /** @brief 런타임 로더가 읽은 프리셋 표입니다. `getPresetCount` 가 0 이면(읽지 못한 문서) 보지 않는다. */
-        const CameraPresetCatalog& getCatalog() const { return _catalog; }
+        const CameraPresetCatalog& getCatalog() const { return _runtime; }
         /** @brief 고르고 고칠 수 있는 프리셋 수입니다. 읽지 못한 문서는 0 입니다. */
         uint32 getPresetCount() const { return static_cast<uint32>( _listPresetElement.size() ); }
         int32  getSelectedIndex() const { return _selectedIndex.get(); }
@@ -85,16 +85,14 @@ namespace sw::editor
         const utf8* getStatusText() const;
 
     private:
-        bool loadRuntime( string_view text ) override;
         void rebuildRows() override;
         /** @brief 고른 프리셋의 `<View>` 에 @p attribute 를 적습니다(없는 `<View>` 는 더한다). */
         [[nodiscard]] bool setViewAttribute( const CatalogXMLNewAttribute& attribute );
 
     private:
-        CameraPresetCatalog _catalog;           ///< 지금 원문을 런타임 로더로 읽은 사본(저장하지 않은 편집까지 든다)
-        vector<int32>       _listPresetElement; ///< 프리셋마다 `<Preset>` 원소 번호(카탈로그 순서 = 문서 순서)
-        ListSelection       _selectedIndex;
-        float32             _targetYawDegrees;   ///< Follow · FirstPerson · ThirdPerson 이 따르는 대상 요(도)
-        uint8               _bViewportDirty : 1; ///< 다음 `takeViewportPose` 가 뷰포트 카메라를 프리셋 자리에 놓는다
+        vector<int32> _listPresetElement; ///< 프리셋마다 `<Preset>` 원소 번호(카탈로그 순서 = 문서 순서)
+        ListSelection _selectedIndex;
+        float32       _targetYawDegrees;   ///< Follow · FirstPerson · ThirdPerson 이 따르는 대상 요(도)
+        uint8         _bViewportDirty : 1; ///< 다음 `takeViewportPose` 가 뷰포트 카메라를 프리셋 자리에 놓는다
     };
 } // namespace sw::editor

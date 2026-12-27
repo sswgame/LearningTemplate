@@ -43,15 +43,9 @@ namespace sw::editor
     }
 
     RhythmChartEditModel::RhythmChartEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
-        : CatalogDomainEditModel{ stack, RhythmChart::kAssetType, std::move( readInteraction ) }
-        , _chart{}
+        : CatalogRuntimeEditModel<RhythmChart>{ stack, std::move( readInteraction ) }
         , _listNote{}
     {
-    }
-
-    bool RhythmChartEditModel::loadRuntime( string_view text )
-    {
-        return _chart.loadFromDetachedText( text, getSession().getKindLabel() );
     }
 
     void RhythmChartEditModel::rebuildRows()
@@ -130,7 +124,7 @@ namespace sw::editor
         return note < _listNote.size() && removeElement( _listNote[note]._element );
     }
 
-    bool RhythmChartEditModel::moveNoteEdge( uint32 note, RhythmNoteEdge edge, float32 deltaBeat, float32 minLengthBeats )
+    bool RhythmChartEditModel::moveNoteEdge( uint32 note, EditorTimelineDragTarget target, float32 deltaBeat, float32 minLengthBeats )
     {
         using Internal = RhythmChartEditModelInternal;
         if ( note >= _listNote.size() )
@@ -138,28 +132,10 @@ namespace sw::editor
         const RhythmNoteRow& row     = _listNote[note];
         float32              beat    = row._beat;
         float32              endBeat = row._endBeat;
-        switch ( edge )
-        {
-            case RhythmNoteEdge::Start:
-            {
-                if ( row._bLong )
-                    beat = clampDrag( beat, deltaBeat, 0.0f, endBeat - minLengthBeats );
-                break;
-            }
-            case RhythmNoteEdge::End:
-            {
-                if ( row._bLong )
-                    endBeat = clampDrag( endBeat, deltaBeat, beat + minLengthBeats, MathUtil::kMaxFloat ); // 채보에는 끝이 없다
-                break;
-            }
-            case RhythmNoteEdge::Span:
-            {
-                const float32 shift = MathUtil::max( deltaBeat, -beat );
-                beat += shift;
-                endBeat += shift;
-                break;
-            }
-        }
+        // 탭 노트는 통째로만 옮긴다(가장자리가 없다). 채보에는 끝이 없다
+        const bool bEdge = target == EditorTimelineDragTarget::SectionBegin || target == EditorTimelineDragTarget::SectionEnd;
+        if ( row._bLong || bEdge == false )
+            dragSpan( beat, endBeat, target, deltaBeat, 0.0f, MathUtil::kMaxFloat, minLengthBeats );
         // 바뀐 칸만 적는다 — 탭 노트에 `endBeat` 를 굳히지 않는다. `beat` 와 같은 `endBeat` 를 적어 둔 탭 노트는 두 칸이 함께 간다(남으면 끝이 시작보다 앞이라 로더가 거절한다).
         const bool                     bHasEndBeat = getDocument().getParsed().getElement( row._element ).findAttributeValue( Internal::kEndBeatAttribute ) != nullptr;
         vector<CatalogXMLNewAttribute> listAttribute;

@@ -41,15 +41,9 @@ namespace sw::editor
     } // namespace
 
     LootTableEditModel::LootTableEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
-        : CatalogDomainEditModel{ stack, LootCatalog::kAssetType, std::move( readInteraction ) }
-        , _catalog{}
+        : CatalogRuntimeEditModel<LootCatalog>{ stack, std::move( readInteraction ) }
         , _listTable{}
     {
-    }
-
-    bool LootTableEditModel::loadRuntime( string_view text )
-    {
-        return _catalog.loadFromDetachedText( text, getSession().getKindLabel() );
     }
 
     void LootTableEditModel::rebuildRows()
@@ -60,14 +54,14 @@ namespace sw::editor
             return;
         vector<int32> listTable;
         collectChildren( getDocument().getParsed().getRootIndex(), Internal::kTableElement, listTable );
-        if ( matchRuntimeCount( listTable.size(), _catalog.getCount() ) == false )
+        if ( matchRuntimeCount( listTable.size(), _runtime.getCount() ) == false )
             return;
         _listTable.resize( listTable.size() );
         vector<int32> listEntry;
         vector<int32> listAlways;
         for ( size_t index = 0; index < listTable.size(); ++index )
         {
-            const LootTableDef& def = _catalog.getAt( index );
+            const LootTableDef& def = _runtime.getAt( index );
             LootTableRow&       row = _listTable[index];
             row._element            = listTable[index];
             collectChildren( row._element, Internal::kEntryElement, listEntry );
@@ -95,7 +89,7 @@ namespace sw::editor
                 entryRow._label      = Internal::makeLabel( item );
                 entryRow._value      = item._weight;
                 entryRow._share      = total > 0.0f ? item._weight / total : 0.0f;
-                entryRow._dropChance = item._itemID.empty() ? 1.0f - LootCatalog::computeMissChance( def, entryRow._share ) : _catalog.computeDropChance( def._id, item._itemID );
+                entryRow._dropChance = item._itemID.empty() ? 1.0f - LootCatalog::computeMissChance( def, entryRow._share ) : _runtime.computeDropChance( def._id, item._itemID );
                 entryRow._element    = listEntry[entry];
                 row._listEntry.push_back( std::move( entryRow ) );
             }
@@ -106,7 +100,7 @@ namespace sw::editor
                 entryRow._label      = Internal::makeLabel( item );
                 entryRow._value      = item._chance;
                 entryRow._share      = item._chance;
-                entryRow._dropChance = item._itemID.empty() ? item._chance : _catalog.computeDropChance( def._id, item._itemID );
+                entryRow._dropChance = item._itemID.empty() ? item._chance : _runtime.computeDropChance( def._id, item._itemID );
                 entryRow._element    = listAlways[entry];
                 entryRow._bAlways    = true;
                 row._listEntry.push_back( std::move( entryRow ) );
@@ -126,7 +120,7 @@ namespace sw::editor
 
     bool LootTableEditModel::setNoneWeight( uint32 table, float32 weight )
     {
-        if ( table >= _listTable.size() || weight == _catalog.getAt( table )._noneWeight )
+        if ( table >= _listTable.size() || weight == _runtime.getAt( table )._noneWeight )
             return false;
         return setAttributes( _listTable[table]._element, { makeNumber( LootTableEditModelInternal::kNoneAttribute, weight ) } );
     }

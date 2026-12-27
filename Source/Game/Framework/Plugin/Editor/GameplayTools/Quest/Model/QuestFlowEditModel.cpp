@@ -75,15 +75,9 @@ namespace sw::editor
     } // namespace
 
     QuestFlowEditModel::QuestFlowEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
-        : CatalogDomainEditModel{ stack, QuestCatalog::kAssetType, std::move( readInteraction ) }
-        , _catalog{}
+        : CatalogRuntimeEditModel<QuestCatalog>{ stack, std::move( readInteraction ) }
         , _listQuest{}
     {
-    }
-
-    bool QuestFlowEditModel::loadRuntime( string_view text )
-    {
-        return _catalog.loadFromDetachedText( text, getSession().getKindLabel() );
     }
 
     void QuestFlowEditModel::rebuildRows()
@@ -101,7 +95,7 @@ namespace sw::editor
         {
             // 값은 런타임이 읽은 것이다(적지 않은 칸의 기본값을 여기서 다시 정하지 않는다). 로더가 읽은 문서라 id 는 표에 하나씩 있다.
             const string_view questID = parsed.getElement( questElement ).getAttributeValue( Internal::kIDAttribute );
-            const QuestDef*   pQuest  = _catalog.find( hashed_string( questID ) );
+            const QuestDef*   pQuest  = _runtime.find( hashed_string( questID ) );
             if ( pQuest == nullptr )
                 continue;
             QuestRow quest;

@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Shell/Widget/Model/EditorListFilter.h"
@@ -26,27 +27,6 @@ namespace sw::editor
             static constexpr float32 kGateHeight = 3.0f;
             /** @brief 줄 입구 기둥의 높이(m)입니다. */
             static constexpr float32 kEntranceHeight = 1.5f;
-
-            static void appendBox( vector<EditorVisualizerLine>& outListLine, const float3& center, const float3& size, const float4& color )
-            {
-                const float32 halfX        = size._x * 0.5f;
-                const float32 halfZ        = size._z * 0.5f;
-                const float3  arrCorner[4] = {
-                    center + float3{-halfX, 0.0f, -halfZ},
-                    center + float3{ halfX, 0.0f, -halfZ},
-                    center + float3{ halfX, 0.0f,  halfZ},
-                    center + float3{-halfX, 0.0f,  halfZ}
-                };
-                const float3 up{ 0.0f, size._y, 0.0f };
-                for ( size_t index = 0; index < 4; ++index )
-                {
-                    const float3& from = arrCorner[index];
-                    const float3& to   = arrCorner[( index + 1 ) % 4];
-                    outListLine.push_back( EditorVisualizerLine{ from, to, color } );
-                    outListLine.push_back( EditorVisualizerLine{ from + up, to + up, color } );
-                    outListLine.push_back( EditorVisualizerLine{ from, from + up, color } );
-                }
-            }
 
             /** @brief 트랙을 그릴 점으로 솎습니다. 간격대로만 건너뛰면 끝 점들이 빠져 회로에 틈이 나므로, 끝 점과 (닫힌 회로면) 첫 점을 더합니다. */
             static void sampleTrack( const CoasterTrack& track, vector<float3>& outListPoint )
@@ -310,33 +290,36 @@ namespace sw::editor
         return nearest;
     }
 
-    void ParkLayoutViewModel::appendSegments( const ParkLayoutColors& colors, vector<EditorVisualizerLine>& outListLine ) const
+    void ParkLayoutViewModel::appendSegments( const ParkLayoutColors& colors, EditorVisualizerDrawList& outDrawList ) const
     {
         for ( uint32 rideIndex = 0; rideIndex < static_cast<uint32>( _listRide.size() ); ++rideIndex )
         {
             const ParkRidePreview& ride      = _listRide[rideIndex];
             const bool             bSelected = _selectedRide.isSelected( static_cast<int32>( rideIndex ) );
             const float4&          rideColor = bSelected ? colors._selected : ride._color;
-            ParkLayoutViewModelInternal::appendBox( outListLine, ride._position, ride._size, rideColor );
+            // 자리는 바닥 가운데다. 상자는 그 위로 높이만큼 선다
+            const float3 halfFootprint{ ride._size._x * 0.5f, 0.0f, ride._size._z * 0.5f };
+            const float3 top = ride._position + halfFootprint + float3{ 0.0f, ride._size._y, 0.0f };
+            outDrawList.addBox( AABB{ ride._position - halfFootprint, top }, EditorVisualizerLine{ float3{}, float3{}, rideColor } );
             if ( ride._bCoaster == false )
             {
                 const float3 entranceTop = ride._entrance + float3{ 0.0f, ParkLayoutViewModelInternal::kEntranceHeight, 0.0f };
-                outListLine.push_back( EditorVisualizerLine{ ride._entrance, entranceTop, rideColor } );
+                outDrawList.addLine( EditorVisualizerLine{ ride._entrance, entranceTop, rideColor } );
             }
             const float4& trackColor = bSelected ? colors._selected : colors._track;
             for ( size_t pointIndex = 1; pointIndex < ride._listTrackPoint.size(); ++pointIndex )
             {
-                outListLine.push_back( EditorVisualizerLine{ ride._listTrackPoint[pointIndex - 1], ride._listTrackPoint[pointIndex], trackColor } );
+                outDrawList.addLine( EditorVisualizerLine{ ride._listTrackPoint[pointIndex - 1], ride._listTrackPoint[pointIndex], trackColor } );
             }
         }
         const float3 gateTop = _gatePosition + float3{ 0.0f, ParkLayoutViewModelInternal::kGateHeight, 0.0f };
-        outListLine.push_back( EditorVisualizerLine{ _gatePosition, gateTop, colors._gate } );
-        outListLine.push_back( EditorVisualizerLine{
+        outDrawList.addLine( EditorVisualizerLine{ _gatePosition, gateTop, colors._gate } );
+        outDrawList.addLine( EditorVisualizerLine{
             gateTop + float3{-1.0f, 0.0f, 0.0f},
             gateTop + float3{ 1.0f, 0.0f, 0.0f},
             colors._gate
         } );
-        outListLine.push_back( EditorVisualizerLine{
+        outDrawList.addLine( EditorVisualizerLine{
             gateTop + float3{0.0f, 0.0f, -1.0f},
             gateTop + float3{0.0f, 0.0f,  1.0f},
             colors._gate

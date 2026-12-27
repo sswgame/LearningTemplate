@@ -19,15 +19,9 @@ namespace sw::editor
     } // namespace
 
     MatchModeEditModel::MatchModeEditModel( CommandStack& stack )
-        : CatalogDomainEditModel{ stack, MatchModeCatalog::kAssetType, {} }
-        , _catalog{}
+        : CatalogRuntimeEditModel<MatchModeCatalog>{ stack, {} }
         , _listModeElement{}
     {
-    }
-
-    bool MatchModeEditModel::loadRuntime( string_view text )
-    {
-        return _catalog.loadFromDetachedText( text, getSession().getKindLabel() );
     }
 
     void MatchModeEditModel::rebuildRows()
@@ -35,11 +29,11 @@ namespace sw::editor
         _listModeElement.clear();
         if ( isRuntimeLoaded() == false )
         {
-            _catalog = MatchModeCatalog{};
+            _runtime = MatchModeCatalog{};
             return;
         }
         collectChildren( getDocument().getParsed().getRootIndex(), MatchModeEditModelInternal::kModeElement, _listModeElement );
-        if ( matchRuntimeCount( _listModeElement.size(), _catalog.getModes().size() ) == false )
+        if ( matchRuntimeCount( _listModeElement.size(), _runtime.getModes().size() ) == false )
             _listModeElement.clear();
     }
 
@@ -48,7 +42,7 @@ namespace sw::editor
         using Internal = MatchModeEditModelInternal;
         if ( isRuntimeLoaded() == false )
             return false;
-        const vector<MatchModeDef>& listMode  = _catalog.getModes();
+        const vector<MatchModeDef>& listMode  = _runtime.getModes();
         const int64                 timeLimit = listMode.empty() ? Internal::kNewMatchTimeLimitMs : listMode.back()._matchTimeLimit.toMilliseconds();
         return addElement( getDocument().getParsed().getRootIndex(), Internal::kModeElement,
                            {
@@ -65,9 +59,9 @@ namespace sw::editor
     void MatchModeEditModel::collectRatingWindows( uint32 mode, vector<float32>& outListWindow ) const
     {
         outListWindow.clear();
-        if ( mode >= _catalog.getModes().size() )
+        if ( mode >= _runtime.getModes().size() )
             return;
-        const MatchModeDef& def         = _catalog.getModes()[mode];
+        const MatchModeDef& def         = _runtime.getModes()[mode];
         const int32         secondCount = static_cast<int32>( def._maxWait.toSeconds() ); // 칸의 상한이 한 시간이라 표본은 3601 개를 넘지 않는다
         outListWindow.reserve( static_cast<size_t>( secondCount ) + 1 );
         for ( int32 second = 0; second <= secondCount; ++second )

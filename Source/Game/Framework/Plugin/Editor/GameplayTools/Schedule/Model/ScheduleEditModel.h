@@ -28,15 +28,6 @@ namespace sw::editor
         Event,     ///< `<Event id>` — 축제 · 행사. 칸이 루틴 없이 바로 달린다
     };
 
-    /** @brief 하루 칸에서 끄는 자리입니다. */
-    ENUM()
-    enum class ScheduleBlockEdge : uint8
-    {
-        Start, ///< 시작 시각
-        End,   ///< 끝 시각
-        Span,  ///< 칸 통째(길이는 그대로)
-    };
-
     /** @brief 시간축에 놓이는 칸 하나입니다(`<Block start end>`). 시각을 적지 않은 칸(약속 시간을 따르는 `Meet`)은 행이 아니다. */
     struct ScheduleBlockRow
     {
@@ -85,7 +76,7 @@ namespace sw::editor
      * @class ScheduleEditModel
      * @brief 파일 머리말 참고.
      */
-    class ScheduleEditModel final : public CatalogDomainEditModel
+    class ScheduleEditModel final : public CatalogRuntimeEditModel<ScheduleCatalog>
     {
     public:
         /** @brief 칸의 가장 짧은 길이이자 끌기 맞춤 걸음(분)입니다. 시간축 위젯도 이 걸음으로 맞춘다. */
@@ -102,7 +93,7 @@ namespace sw::editor
          * @brief 칸의 @p edge 를 @p deltaMinutes 만큼 끕니다. 하루(0:00..24:00) 안에서, 가장 짧은 길이를 지키는 데까지만 움직인다.
          * @details 자정을 넘는 칸은 두 끝만 끈다(통째로는 옮기지 않는다). 다른 칸과 겹치게 되면 로더가 경고해 넣지 않는다. 바뀐 것이 없으면 false 입니다.
          */
-        [[nodiscard]] bool moveBlockEdge( const ScheduleBlockRef& block, ScheduleBlockEdge edge, int32 deltaMinutes );
+        [[nodiscard]] bool moveBlockEdge( const ScheduleBlockRef& block, EditorTimelineDragTarget target, int32 deltaMinutes );
         /** @brief 칸의 활동 이름(`ScheduleActivityRegistry` 의 이름)을 적습니다. 모르는 이름은 로더가 거절한다. */
         [[nodiscard]] bool setBlockActivity( const ScheduleBlockRef& block, string_view activity );
         /** @brief 칸의 장소 id 를 적습니다. 빈 글이면 장소 칸을 뺀다. */
@@ -116,13 +107,11 @@ namespace sw::editor
         [[nodiscard]] bool setPlaceRadius( uint32 place, float32 radius );
 
     private:
-        bool loadRuntime( string_view text ) override;
         void rebuildRows() override;
         /** @brief @p parent 의 `<Block>` 자식 가운데 시각을 적은 것을 @p outListBlock 에 담습니다(먼저 비운다). */
         void collectBlocks( int32 parent, vector<ScheduleBlockRow>& outListBlock ) const;
 
     private:
-        ScheduleCatalog          _catalog;   ///< 지금 원문을 런타임 로더로 읽은 사본
         vector<ScheduleOwnerRow> _listOwner; ///< NPC · 아키타입 · 행사(문서 순서)
         vector<SchedulePlaceRow> _listPlace; ///< 장소(문서 순서)
     };

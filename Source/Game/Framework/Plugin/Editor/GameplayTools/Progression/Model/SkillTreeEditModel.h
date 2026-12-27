@@ -61,7 +61,7 @@ namespace sw::editor
      * @class SkillTreeEditModel
      * @brief 파일 머리말 참고.
      */
-    class SkillTreeEditModel final : public CatalogDomainEditModel
+    class SkillTreeEditModel final : public CatalogRuntimeEditModel<SkillTreeCatalog>
     {
     public:
         // `setSkillText` · `setSkillInteger` 가 받는 속성 이름 — 런타임 `SkillDef` 의 PROPERTY 이름이다
@@ -95,7 +95,6 @@ namespace sw::editor
         [[nodiscard]] bool setSkillInteger( uint32 tree, uint32 skill, string_view attribute, int32 value );
 
     private:
-        bool loadRuntime( string_view text ) override;
         void rebuildRows() override;
         /** @brief 선행 목록을 원문의 글(`basic:2,stance`)로 짓습니다. 랭크 1 은 적지 않는다. */
         static string makeRequirementText( const SkillTreeRow& tree, const vector<SkillRequirementRow>& listRequirement );
@@ -105,7 +104,6 @@ namespace sw::editor
         [[nodiscard]] bool removeLinksAndElements( uint32 tree, const vector<SkillRequirementLink>& listLink, vector<int32> listRemovedElement );
 
     private:
-        SkillTreeCatalog     _catalog;  ///< 지금 원문을 런타임 로더로 읽은 사본
         vector<SkillTreeRow> _listTree; ///< 트리(문서 순서)
     };
 } // namespace sw::editor

@@ -20,13 +20,13 @@ namespace sw::editor
      * @class MatchModeEditModel
      * @brief 파일 머리말 참고. 모드 번호는 `getCatalog()` 의 목록 번호이자 문서 순서다(새 모드는 끝에 붙는다).
      */
-    class MatchModeEditModel final : public CatalogDomainEditModel
+    class MatchModeEditModel final : public CatalogRuntimeEditModel<MatchModeCatalog>
     {
     public:
         explicit MatchModeEditModel( CommandStack& stack );
 
         /** @brief 런타임 로더가 읽은 카탈로그입니다. 읽지 못한 문서면 비어 있다. */
-        const MatchModeCatalog& getCatalog() const { return _catalog; }
+        const MatchModeCatalog& getCatalog() const { return _runtime; }
         /** @brief 모드마다의 `<Mode>` 원소 번호입니다. */
         const vector<int32>& getModeElements() const { return _listModeElement; }
 
@@ -41,11 +41,9 @@ namespace sw::editor
         void collectRatingWindows( uint32 mode, vector<float32>& outListWindow ) const;
 
     private:
-        bool loadRuntime( string_view text ) override;
         void rebuildRows() override;
 
     private:
-        MatchModeCatalog _catalog;         ///< 지금 원문을 런타임 로더로 읽은 사본
-        vector<int32>    _listModeElement; ///< `<Mode>` 원소 번호(문서 순서)
+        vector<int32> _listModeElement; ///< `<Mode>` 원소 번호(문서 순서)
     };
 } // namespace sw::editor

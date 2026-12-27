@@ -64,16 +64,10 @@ namespace sw::editor
     } // namespace
 
     ScheduleEditModel::ScheduleEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
-        : CatalogDomainEditModel{ stack, ScheduleCatalog::kAssetType, std::move( readInteraction ) }
-        , _catalog{}
+        : CatalogRuntimeEditModel<ScheduleCatalog>{ stack, std::move( readInteraction ) }
         , _listOwner{}
         , _listPlace{}
     {
-    }
-
-    bool ScheduleEditModel::loadRuntime( string_view text )
-    {
-        return _catalog.loadFromDetachedText( text, getSession().getKindLabel() );
     }
 
     void ScheduleEditModel::rebuildRows()
@@ -92,7 +86,7 @@ namespace sw::editor
             if ( StringUtil::equals( row._name, Internal::kPlaceElement, TextCase::IgnoreCase ) )
             {
                 // 값은 런타임이 읽은 것이다(좌표 글을 여기서 다시 풀지 않는다). 로더가 읽은 문서라 id 는 표에 있다.
-                const SchedulePlaceDef* pPlace = _catalog.findPlace( hashed_string( id ) );
+                const SchedulePlaceDef* pPlace = _runtime.findPlace( hashed_string( id ) );
                 if ( pPlace != nullptr )
                     _listPlace.push_back( SchedulePlaceRow{ string( id ), pPlace->_position, pPlace->_radius, element } );
                 continue;
@@ -165,7 +159,7 @@ namespace sw::editor
         return &listRoutine[block._routine]._listBlock[block._block];
     }
 
-    bool ScheduleEditModel::moveBlockEdge( const ScheduleBlockRef& block, ScheduleBlockEdge edge, int32 deltaMinutes )
+    bool ScheduleEditModel::moveBlockEdge( const ScheduleBlockRef& block, EditorTimelineDragTarget target, int32 deltaMinutes )
     {
         const ScheduleBlockRow* pBlock = findBlock( block );
         if ( pBlock == nullptr )
@@ -176,33 +170,14 @@ namespace sw::editor
         if ( pBlock->_bOvernight )
         {
             // 자정을 넘는 칸은 시작이 끝보다 늦다(저녁에 시작해 다음 날 새벽에 끝난다). 두 끝만 끌고, 서로를 넘지 않는다.
-            if ( edge == ScheduleBlockEdge::Start )
+            if ( target == EditorTimelineDragTarget::SectionBegin )
                 start = clampDrag( start, deltaMinutes, end + kSnapMinutes, dayEnd - kSnapMinutes );
-            else if ( edge == ScheduleBlockEdge::End )
+            else if ( target == EditorTimelineDragTarget::SectionEnd )
                 end = clampDrag( end, deltaMinutes, 0, start - kSnapMinutes );
         }
         else
         {
-            switch ( edge )
-            {
-                case ScheduleBlockEdge::Start:
-                {
-                    start = clampDrag( start, deltaMinutes, 0, end - kSnapMinutes );
-                    break;
-                }
-                case ScheduleBlockEdge::End:
-                {
-                    end = clampDrag( end, deltaMinutes, start + kSnapMinutes, dayEnd );
-                    break;
-                }
-                case ScheduleBlockEdge::Span:
-                {
-                    const int32 shift = MathUtil::clamp( deltaMinutes, -start, dayEnd - end );
-                    start += shift;
-                    end += shift;
-                    break;
-                }
-            }
+            dragSpan( start, end, target, deltaMinutes, 0, dayEnd, kSnapMinutes );
         }
         // 바뀐 칸만 적는다 — 끌지 않은 끝의 표기(`09:00`)를 다시 쓰지 않는다
         using Internal = ScheduleEditModelInternal;

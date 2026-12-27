@@ -80,7 +80,7 @@ SW_TEST_CASE( RhythmChartEditModelTest, LongNoteToggleAndEdgeDrags )
     SW_REQUIRE_TRUE( model.load( kChartXML ) );
     const int32 judgmentCount = model.getChart().getJudgmentCount();
 
-    SW_EXPECT_FALSE( model.moveNoteEdge( 0, RhythmNoteEdge::End, 1.0f, kSnapBeats ) ); // 탭 노트
+    SW_EXPECT_FALSE( model.moveNoteEdge( 0, EditorTimelineDragTarget::SectionEnd, 1.0f, kSnapBeats ) ); // 탭 노트
     SW_REQUIRE_TRUE( model.setLongNote( 0, true ) );
     SW_EXPECT_FALSE( model.setLongNote( 0, true ) ); // 이미 롱노트
     SW_EXPECT_TRUE( model.getNoteRows()[0]._bLong );
@@ -88,12 +88,12 @@ SW_TEST_CASE( RhythmChartEditModelTest, LongNoteToggleAndEdgeDrags )
     SW_EXPECT_EQUAL( judgmentCount + 1, model.getChart().getJudgmentCount() );
     SW_EXPECT_EQUAL( 2u, model.getLongNoteCount() );
 
-    SW_REQUIRE_TRUE( model.moveNoteEdge( 0, RhythmNoteEdge::End, 2.0f, kSnapBeats ) );
+    SW_REQUIRE_TRUE( model.moveNoteEdge( 0, EditorTimelineDragTarget::SectionEnd, 2.0f, kSnapBeats ) );
     SW_EXPECT_NEAR( 4.0f, model.getNoteRows()[0]._endBeat, kTolerance );
-    SW_REQUIRE_TRUE( model.moveNoteEdge( 0, RhythmNoteEdge::Start, 5.0f, kSnapBeats ) ); // 끝을 넘지 않는다
+    SW_REQUIRE_TRUE( model.moveNoteEdge( 0, EditorTimelineDragTarget::SectionBegin, 5.0f, kSnapBeats ) ); // 끝을 넘지 않는다
     SW_EXPECT_NEAR( 4.0f - kSnapBeats, model.getNoteRows()[0]._beat, kTolerance );
-    SW_EXPECT_FALSE( model.moveNoteEdge( 0, RhythmNoteEdge::End, -5.0f, kSnapBeats ) );   // 이미 가장 짧다
-    SW_REQUIRE_TRUE( model.moveNoteEdge( 0, RhythmNoteEdge::Span, -10.0f, kSnapBeats ) ); // 박 0 에서 멈춘다
+    SW_EXPECT_FALSE( model.moveNoteEdge( 0, EditorTimelineDragTarget::SectionEnd, -5.0f, kSnapBeats ) );   // 이미 가장 짧다
+    SW_REQUIRE_TRUE( model.moveNoteEdge( 0, EditorTimelineDragTarget::Section, -10.0f, kSnapBeats ) ); // 박 0 에서 멈춘다
     SW_EXPECT_NEAR( 0.0f, model.getNoteRows()[0]._beat, kTolerance );
     SW_EXPECT_NEAR( kSnapBeats, model.getNoteRows()[0]._endBeat, kTolerance );
 
@@ -106,7 +106,7 @@ SW_TEST_CASE( RhythmChartEditModelTest, LongNoteToggleAndEdgeDrags )
     SW_EXPECT_NEAR( 0.0f, model.getNoteRows()[0]._endBeat, kTolerance );
     SW_EXPECT_EQUAL( judgmentCount, model.getChart().getJudgmentCount() );
 
-    SW_REQUIRE_TRUE( model.moveNoteEdge( 1, RhythmNoteEdge::Span, 1.5f, kSnapBeats ) ); // 탭 노트는 통째로 옮긴다
+    SW_REQUIRE_TRUE( model.moveNoteEdge( 1, EditorTimelineDragTarget::Section, 1.5f, kSnapBeats ) ); // 탭 노트는 통째로 옮긴다
     SW_EXPECT_NEAR( 3.5f, model.getNoteRows()[1]._beat, kTolerance );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "beat=\"3.5\"/>" ) != string::npos ); // 탭 노트에 끝 박을 굳히지 않는다
 }
@@ -126,15 +126,15 @@ SW_TEST_CASE( RhythmChartEditModelTest, EdgesOfANoteShorterThanTheSnapNeverJumpB
 
     for ( uint32 note = 0; note < 2; ++note )
     {
-        SW_EXPECT_FALSE( model.moveNoteEdge( note, RhythmNoteEdge::Start, kSnapBeats, kSnapBeats ) );
-        SW_EXPECT_FALSE( model.moveNoteEdge( note, RhythmNoteEdge::End, -kSnapBeats, kSnapBeats ) );
+        SW_EXPECT_FALSE( model.moveNoteEdge( note, EditorTimelineDragTarget::SectionBegin, kSnapBeats, kSnapBeats ) );
+        SW_EXPECT_FALSE( model.moveNoteEdge( note, EditorTimelineDragTarget::SectionEnd, -kSnapBeats, kSnapBeats ) );
     }
     SW_EXPECT_EQUAL( string( kShortNoteXML ), model.getDocument().getText() );
 
-    SW_REQUIRE_TRUE( model.moveNoteEdge( 1, RhythmNoteEdge::Start, -kSnapBeats, kSnapBeats ) );
+    SW_REQUIRE_TRUE( model.moveNoteEdge( 1, EditorTimelineDragTarget::SectionBegin, -kSnapBeats, kSnapBeats ) );
     SW_EXPECT_NEAR( 1.75f, model.getNoteRows()[1]._beat, kTolerance );
     SW_EXPECT_NEAR( 2.125f, model.getNoteRows()[1]._endBeat, kTolerance );
-    SW_REQUIRE_TRUE( model.moveNoteEdge( 0, RhythmNoteEdge::End, kSnapBeats, kSnapBeats ) );
+    SW_REQUIRE_TRUE( model.moveNoteEdge( 0, EditorTimelineDragTarget::SectionEnd, kSnapBeats, kSnapBeats ) );
     SW_EXPECT_NEAR( 0.0f, model.getNoteRows()[0]._beat, kTolerance );
     SW_EXPECT_NEAR( 0.375f, model.getNoteRows()[0]._endBeat, kTolerance );
 }
@@ -148,7 +148,7 @@ SW_TEST_CASE( RhythmChartEditModelTest, TapNoteWithAnEndBeatMovesWhole )
                                  "  <Bpm beat=\"0\" bpm=\"120\"/>\n"
                                  "  <Note lane=\"1\" beat=\"4\" endBeat=\"4\"/>\n"
                                  "</Chart>\n" ) );
-    SW_REQUIRE_TRUE( model.moveNoteEdge( 0, RhythmNoteEdge::Span, 2.0f, kSnapBeats ) );
+    SW_REQUIRE_TRUE( model.moveNoteEdge( 0, EditorTimelineDragTarget::Section, 2.0f, kSnapBeats ) );
     SW_EXPECT_FALSE( model.getNoteRows()[0]._bLong );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "beat=\"6\" endBeat=\"6\"" ) != string::npos );
 }
@@ -176,7 +176,7 @@ SW_TEST_CASE( RhythmChartEditModelTest, OccupiedAndOverlappingEditsAreRefused )
     const optional<uint32> added = model.addNote( 2, 7.0f );
     SW_REQUIRE_TRUE( added.has_value() );
     const string before = model.getDocument().getText();
-    SW_EXPECT_FALSE( model.moveNoteEdge( *added, RhythmNoteEdge::Span, -2.0f, kSnapBeats ) ); // 박 5 — 롱노트(4–6) 안
+    SW_EXPECT_FALSE( model.moveNoteEdge( *added, EditorTimelineDragTarget::Section, -2.0f, kSnapBeats ) ); // 박 5 — 롱노트(4–6) 안
     SW_EXPECT_EQUAL( before, model.getDocument().getText() );
     SW_EXPECT_NEAR( 7.0f, model.getNoteRows()[*added]._beat, kTolerance );
     SW_EXPECT_FALSE( model.getDocument().getError().empty() );

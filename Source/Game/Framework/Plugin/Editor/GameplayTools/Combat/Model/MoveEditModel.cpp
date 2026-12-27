@@ -29,15 +29,9 @@ namespace sw::editor
     } // namespace
 
     MoveEditModel::MoveEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
-        : CatalogDomainEditModel{ stack, MoveCatalog::kAssetType, std::move( readInteraction ) }
-        , _catalog{}
+        : CatalogRuntimeEditModel<MoveCatalog>{ stack, std::move( readInteraction ) }
         , _listMove{}
     {
-    }
-
-    bool MoveEditModel::loadRuntime( string_view text )
-    {
-        return _catalog.loadFromDetachedText( text, getSession().getKindLabel() );
     }
 
     void MoveEditModel::rebuildRows()
@@ -49,7 +43,7 @@ namespace sw::editor
         vector<int32> listMove;
         collectChildren( getDocument().getParsed().getRootIndex(), Internal::kMoveElement, listMove );
         // 로더는 `<Move>` 를 문서 순서로 모두 넣는다(하나라도 틀리면 카탈로그 전체가 실패한다) — 번호로 짝짓는다. 수가 다르면 짝을 믿을 수 없어 행을 비운다.
-        if ( matchRuntimeCount( listMove.size(), _catalog.getCount() ) == false )
+        if ( matchRuntimeCount( listMove.size(), _runtime.getCount() ) == false )
             return;
         _listMove.reserve( listMove.size() );
         for ( size_t index = 0; index < listMove.size(); ++index )
@@ -58,7 +52,7 @@ namespace sw::editor
             elements._move = listMove[index];
             collectChildren( elements._move, Internal::kHitboxElement, elements._listHitbox );
             collectChildren( elements._move, Internal::kCancelElement, elements._listCancel );
-            const MoveFrameData& move     = _catalog.getAt( index );
+            const MoveFrameData& move     = _runtime.getAt( index );
             const bool           bMatched = matchRuntimeCount( elements._listHitbox.size(), move._listHitbox.size() ) && matchRuntimeCount( elements._listCancel.size(), move._listCancel.size() );
             if ( bMatched == false )
             {
@@ -76,7 +70,7 @@ namespace sw::editor
 
     const MoveFrameData* MoveEditModel::findMove( uint32 move ) const
     {
-        return move < _listMove.size() ? &_catalog.getAt( move ) : nullptr;
+        return move < _listMove.size() ? &_runtime.getAt( move ) : nullptr;
     }
 
     MoveFrameSummary MoveEditModel::computeSummary( uint32 move ) const
@@ -164,7 +158,7 @@ namespace sw::editor
         if ( pElements == nullptr || hitbox >= pElements->_listHitbox.size() )
             return false;
         // 바뀐 칸만 적는다 — 가운데만 옮기면 크기 칸은 그대로다
-        const MoveHitbox&              box    = _catalog.getAt( move )._listHitbox[hitbox];
+        const MoveHitbox&              box    = _runtime.getAt( move )._listHitbox[hitbox];
         const float32                  width  = MathUtil::max( size._x, 0.0f );
         const float32                  height = MathUtil::max( size._y, 0.0f );
         vector<CatalogXMLNewAttribute> listAttribute;
@@ -227,7 +221,7 @@ namespace sw::editor
         if ( getDocument().isParsed() == false )
             return nullopt;
         const hashed_string id = EditorNaming::makeUniqueInterned( Internal::kNewMoveID, "_", [this]( const hashed_string& name )
-        { return _catalog.find( name ) != nullptr; } );
+        { return _runtime.find( name ) != nullptr; } );
         if ( addElement( getDocument().getParsed().getRootIndex(), Internal::kMoveElement, {
                                                                                                CatalogXMLNewAttribute{ Internal::kIDAttribute, string( id.view() ) }
         } ) == false )

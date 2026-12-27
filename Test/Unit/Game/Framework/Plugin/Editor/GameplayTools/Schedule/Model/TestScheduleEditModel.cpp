@@ -56,7 +56,7 @@ SW_TEST_CASE( ScheduleEditModelTest, BlockStartDragRoundTrips )
     SW_REQUIRE_EQUAL( size_t( 3 ), model.getOwnerRows()[0]._listRoutine[0]._listBlock.size() );
     SW_REQUIRE_EQUAL( size_t( 2 ), model.getPlaceRows().size() );
 
-    SW_REQUIRE_TRUE( model.moveBlockEdge( kMorningBlock, ScheduleBlockEdge::Start, 90 ) );
+    SW_REQUIRE_TRUE( model.moveBlockEdge( kMorningBlock, EditorTimelineDragTarget::SectionBegin, 90 ) );
     SW_REQUIRE_TRUE( model.findBlock( kMorningBlock ) != nullptr );
     SW_EXPECT_EQUAL( 630, model.findBlock( kMorningBlock )->_startMinute );
     SW_EXPECT_EQUAL( 720, model.findBlock( kMorningBlock )->_endMinute );
@@ -85,18 +85,18 @@ SW_TEST_CASE( ScheduleEditModelTest, BlockEdgesStopAtTheShortestLength )
     ScheduleEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kScheduleXML ) );
 
-    SW_REQUIRE_TRUE( model.moveBlockEdge( kMorningBlock, ScheduleBlockEdge::End, -1000 ) );
+    SW_REQUIRE_TRUE( model.moveBlockEdge( kMorningBlock, EditorTimelineDragTarget::SectionEnd, -1000 ) );
     SW_EXPECT_EQUAL( 540 + ScheduleEditModel::kSnapMinutes, model.findBlock( kMorningBlock )->_endMinute );
-    SW_EXPECT_FALSE( model.moveBlockEdge( kMorningBlock, ScheduleBlockEdge::End, -ScheduleEditModel::kSnapMinutes ) );
+    SW_EXPECT_FALSE( model.moveBlockEdge( kMorningBlock, EditorTimelineDragTarget::SectionEnd, -ScheduleEditModel::kSnapMinutes ) );
 
     SW_REQUIRE_TRUE( model.findBlock( kOvernightBlock )->_bOvernight );
-    SW_EXPECT_FALSE( model.moveBlockEdge( kOvernightBlock, ScheduleBlockEdge::Span, 60 ) );
-    SW_REQUIRE_TRUE( model.moveBlockEdge( kOvernightBlock, ScheduleBlockEdge::Start, 30 ) );
-    SW_REQUIRE_TRUE( model.moveBlockEdge( kOvernightBlock, ScheduleBlockEdge::End, -60 ) );
+    SW_EXPECT_FALSE( model.moveBlockEdge( kOvernightBlock, EditorTimelineDragTarget::Section, 60 ) );
+    SW_REQUIRE_TRUE( model.moveBlockEdge( kOvernightBlock, EditorTimelineDragTarget::SectionBegin, 30 ) );
+    SW_REQUIRE_TRUE( model.moveBlockEdge( kOvernightBlock, EditorTimelineDragTarget::SectionEnd, -60 ) );
     SW_EXPECT_EQUAL( 1350, model.findBlock( kOvernightBlock )->_startMinute );
     SW_EXPECT_EQUAL( 300, model.findBlock( kOvernightBlock )->_endMinute );
     SW_EXPECT_TRUE( model.findBlock( kOvernightBlock )->_bOvernight );
-    SW_EXPECT_FALSE( model.moveBlockEdge( ScheduleBlockRef{ 0, 0, 9 }, ScheduleBlockEdge::Start, 15 ) ); // 없는 칸
+    SW_EXPECT_FALSE( model.moveBlockEdge( ScheduleBlockRef{ 0, 0, 9 }, EditorTimelineDragTarget::SectionBegin, 15 ) ); // 없는 칸
 }
 
 // 맞춤 걸음보다 짧은 칸과 자정에 붙은 칸도 끄는 방향과 반대로 튀지 않는다.
@@ -119,12 +119,12 @@ SW_TEST_CASE( ScheduleEditModelTest, DragsFromOutsideTheLimitsNeverJumpBack )
     ScheduleEditModel          model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kShortBlockXML ) );
 
-    SW_EXPECT_FALSE( model.moveBlockEdge( kShortBlock, ScheduleBlockEdge::Start, kStep ) );
-    SW_EXPECT_FALSE( model.moveBlockEdge( kShortBlock, ScheduleBlockEdge::End, -kStep ) );
-    SW_EXPECT_FALSE( model.moveBlockEdge( kLateBlock, ScheduleBlockEdge::Start, kStep ) ); // 23:45 로 물러나지 않는다
+    SW_EXPECT_FALSE( model.moveBlockEdge( kShortBlock, EditorTimelineDragTarget::SectionBegin, kStep ) );
+    SW_EXPECT_FALSE( model.moveBlockEdge( kShortBlock, EditorTimelineDragTarget::SectionEnd, -kStep ) );
+    SW_EXPECT_FALSE( model.moveBlockEdge( kLateBlock, EditorTimelineDragTarget::SectionBegin, kStep ) ); // 23:45 로 물러나지 않는다
     SW_EXPECT_EQUAL( string( kShortBlockXML ), model.getDocument().getText() );
 
-    SW_REQUIRE_TRUE( model.moveBlockEdge( kShortBlock, ScheduleBlockEdge::Start, -kStep ) );
+    SW_REQUIRE_TRUE( model.moveBlockEdge( kShortBlock, EditorTimelineDragTarget::SectionBegin, -kStep ) );
     SW_EXPECT_EQUAL( 525, model.findBlock( kShortBlock )->_startMinute );
     SW_EXPECT_EQUAL( 545, model.findBlock( kShortBlock )->_endMinute );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "start=\"8:45\" end=\"09:05\"" ) != string::npos ); // 끌지 않은 끝의 표기는 그대로다
@@ -138,7 +138,7 @@ SW_TEST_CASE( ScheduleEditModelTest, OverlappingEditIsRefused )
     ScheduleEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kScheduleXML ) );
 
-    SW_EXPECT_FALSE( model.moveBlockEdge( kMorningBlock, ScheduleBlockEdge::End, 180 ) ); // 15:00 까지 — 14:00 에 시작하는 칸과 겹친다
+    SW_EXPECT_FALSE( model.moveBlockEdge( kMorningBlock, EditorTimelineDragTarget::SectionEnd, 180 ) ); // 15:00 까지 — 14:00 에 시작하는 칸과 겹친다
     SW_EXPECT_EQUAL( 720, model.findBlock( kMorningBlock )->_endMinute );
     SW_EXPECT_EQUAL( string( kScheduleXML ), model.getDocument().getText() );
     SW_EXPECT_FALSE( model.getDocument().getError().empty() );
@@ -147,12 +147,12 @@ SW_TEST_CASE( ScheduleEditModelTest, OverlappingEditIsRefused )
     model.editSession().reportEdit( false );
     SW_EXPECT_FALSE( model.getSession().getStatus().empty() );
     model.editSession().clearStatus();
-    SW_EXPECT_FALSE( model.moveBlockEdge( kMorningBlock, ScheduleBlockEdge::End, 0 ) );
+    SW_EXPECT_FALSE( model.moveBlockEdge( kMorningBlock, EditorTimelineDragTarget::SectionEnd, 0 ) );
     model.editSession().reportEdit( false );
     SW_EXPECT_TRUE( model.getSession().getStatus().empty() );
 
     // 거절한 뒤에도 겹치지 않는 편집은 들어간다
-    SW_EXPECT_TRUE( model.moveBlockEdge( kMorningBlock, ScheduleBlockEdge::End, 60 ) );
+    SW_EXPECT_TRUE( model.moveBlockEdge( kMorningBlock, EditorTimelineDragTarget::SectionEnd, 60 ) );
     SW_EXPECT_EQUAL( 780, model.findBlock( kMorningBlock )->_endMinute );
 }
 

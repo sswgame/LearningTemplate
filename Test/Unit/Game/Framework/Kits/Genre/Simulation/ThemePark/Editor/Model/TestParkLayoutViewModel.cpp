@@ -283,16 +283,17 @@ SW_TEST_CASE( ParkLayoutViewModelTest, SegmentsUseTheSelectedColorAndMarkEntranc
     colors._gate     = float4{ 0.0f, 1.0f, 0.0f, 1.0f };
     colors._selected = float4{ 1.0f, 0.0f, 0.0f, 1.0f };
 
-    vector<EditorVisualizerLine> listSegment;
-    model.appendSegments( colors, listSegment );
+    EditorVisualizerDrawList            drawList;
+    const vector<EditorVisualizerLine>& listSegment = drawList._listLine;
+    model.appendSegments( colors, drawList );
     SW_REQUIRE_EQUAL( size_t{ 12 + 1 + 3 }, listSegment.size() ); // 상자 12, 줄 입구 1, 정문 3
     SW_EXPECT_EQUAL( 1.0f, listSegment[0]._color._y );            // 고르지 않은 놀이기구는 자기 색(흰색)이다
     SW_EXPECT_EQUAL( -10.0f, listSegment[12]._from._z );          // 줄 입구
     SW_EXPECT_EQUAL( 1.0f, listSegment.back()._color._y );
 
     model.selectRide( 0 );
-    listSegment.clear();
-    model.appendSegments( colors, listSegment );
+    drawList._listLine.clear();
+    model.appendSegments( colors, drawList );
     SW_EXPECT_EQUAL( 0.0f, listSegment[0]._color._y );
 }
 

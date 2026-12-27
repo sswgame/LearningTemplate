@@ -26,15 +26,7 @@ namespace sw::editor
         Coin,       ///< `<Coin at offset>`
         ItemBox,    ///< `<ItemBox at offset>`
         BoostPad,   ///< `<BoostPad at offset …>`
-    };
-
-    /** @brief 노면 구간에서 끄는 자리입니다. */
-    ENUM()
-    enum class KartSurfaceEdge : uint8
-    {
-        Start, ///< 구간의 시작(`from`)
-        End,   ///< 구간의 끝(`to`)
-        Span,  ///< 구간 통째(길이는 그대로)
+        Count,
     };
 
     /** @brief 표지 하나입니다. `_at` 은 한 바퀴에 대한 비율(0..1)이다. */
@@ -68,7 +60,7 @@ namespace sw::editor
      * @class KartTrackEditModel
      * @brief 파일 머리말 참고. 표지 번호는 그 트랙의 `_listMarker` 번호, 조절점 번호는 `_listPoint` 번호다.
      */
-    class KartTrackEditModel final : public CatalogDomainEditModel
+    class KartTrackEditModel final : public CatalogRuntimeEditModel<KartTrackCatalog>
     {
     public:
         /** @brief 체크포인트는 결승선(비율 0 · 1)에서 이만큼 안쪽까지만 간다 — 0 · 1 의 체크포인트는 트랙이 경고하고 뺀다(결승선이 이미 문이다). */
@@ -79,7 +71,7 @@ namespace sw::editor
         explicit KartTrackEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
 
         /** @brief 런타임 로더가 읽은 코스 목록입니다. `getTrackCount` 가 0 이면(읽지 못한 문서) 보지 않는다. */
-        const KartTrackCatalog& getCatalog() const { return _catalog; }
+        const KartTrackCatalog& getCatalog() const { return _runtime; }
         /** @brief 고칠 수 있는 트랙 수입니다. 읽지 못한 문서는 0 입니다. */
         uint32 getTrackCount() const { return static_cast<uint32>( _listTrack.size() ); }
         /** @brief 트랙 @p track 의 행입니다. 번호가 틀리면 nullptr 입니다(포인터는 다음 편집 명령까지 유효하다). */
@@ -99,16 +91,14 @@ namespace sw::editor
         [[nodiscard]] bool moveMarker( uint32 track, uint32 marker, float32 deltaAt );
         [[nodiscard]] bool removeMarker( uint32 track, uint32 marker );
         /** @brief 노면 구간의 @p edge 를 @p deltaAt 만큼 끕니다. 0..1 안에서, @p minLength 보다 짧아지지 않게 움직인다. 바뀐 것이 없으면 false 입니다. */
-        [[nodiscard]] bool moveSurfaceEdge( uint32 track, uint32 surface, KartSurfaceEdge edge, float32 deltaAt, float32 minLength );
+        [[nodiscard]] bool moveSurfaceEdge( uint32 track, uint32 surface, EditorTimelineDragTarget target, float32 deltaAt, float32 minLength );
 
     private:
-        bool loadRuntime( string_view text ) override;
         void rebuildRows() override;
         /** @brief 트랙 원소 @p trackElement 의 표지 · 노면 구간 행을 원문에서 읽어 @p outRow 에 담습니다. */
         void collectMarkers( int32 trackElement, KartTrackRow& outRow ) const;
 
     private:
-        KartTrackCatalog     _catalog;   ///< 지금 원문을 런타임 로더로 읽은 사본
         vector<KartTrackRow> _listTrack; ///< 트랙(카탈로그 순서 = 문서 순서)
     };
 } // namespace sw::editor

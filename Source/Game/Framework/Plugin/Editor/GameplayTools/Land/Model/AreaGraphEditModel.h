@@ -46,7 +46,7 @@ namespace sw::editor
      * @class AreaGraphEditModel
      * @brief 파일 머리말 참고.
      */
-    class AreaGraphEditModel final : public CatalogDomainEditModel
+    class AreaGraphEditModel final : public CatalogRuntimeEditModel<AreaGraph>
     {
     public:
         /** @brief 방의 네 변이 놓이는 걸음(m)입니다. 방 사각형 걷기(`AreaGraph::walk`)는 변을 맞댄 방만 넘어가므로 이웃한 변이 같은 값에 서야 한다. */
@@ -82,13 +82,11 @@ namespace sw::editor
         [[nodiscard]] bool setLinkOneWay( uint32 link, bool bOneWay );
 
     private:
-        bool loadRuntime( string_view text ) override;
         void rebuildRows() override;
         /** @brief 지금 방 가운데 id 가 @p id 인 것의 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findArea( string_view id ) const;
 
     private:
-        AreaGraph           _graph;    ///< 지금 원문을 런타임 로더로 읽은 사본
         vector<AreaRow>     _listArea; ///< 방(문서 순서)
         vector<AreaLinkRow> _listLink; ///< 연결(문서 순서)
     };

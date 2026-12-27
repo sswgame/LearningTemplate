@@ -33,16 +33,16 @@ namespace sw::editor
      * @class SpriteLibraryEditModel
      * @brief 파일 머리말 참고.
      */
-    class SW_EDITOR_API SpriteLibraryEditModel final : public CatalogDomainEditModel
+    class SW_EDITOR_API SpriteLibraryEditModel final : public CatalogRuntimeEditModel<SpriteLibrary>
     {
     public:
         explicit SpriteLibraryEditModel( CommandStack& stack );
 
         /** @brief 런타임 로더가 부모까지 합쳐 읽은 라이브러리입니다. 읽지 못한 문서면 비어 있다. */
-        const SpriteLibrary& getLibrary() const { return _library; }
+        const SpriteLibrary& getLibrary() const { return _runtime; }
         /** @brief 합친 라이브러리의 라벨을 분류 · 라벨 순서로 편 것입니다. */
         const vector<SpriteLibraryRow>& getRows() const { return _listRow; }
-        const SpriteLibraryCategory&    getCategory( const SpriteLibraryRow& row ) const { return _library._listCategory[row._category]; }
+        const SpriteLibraryCategory&    getCategory( const SpriteLibraryRow& row ) const { return _runtime._listCategory[row._category]; }
         const SpriteLibraryLabel&       getLabel( const SpriteLibraryRow& row ) const { return getCategory( row )._listLabel[row._label]; }
         /** @brief 분류 @p category 의 라벨 @p label 의 행 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findRow( string_view category, string_view label ) const;
@@ -64,8 +64,7 @@ namespace sw::editor
         [[nodiscard]] bool pickCell( uint32 row, float32 u, float32 v, int32 columnCount, int32 rowCount );
 
     private:
-        [[nodiscard]] bool loadRuntime( string_view text ) override;
-        void               rebuildRows() override;
+        void rebuildRows() override;
         /** @brief 이 파일의 분류 @p category 끝에 라벨 하나를 더한 원문입니다. 분류 · 목록 원소가 없으면 함께 더한다. */
         [[nodiscard]] expected<string> makeTextWithLabel( string_view category, string_view label, const float4& uvRect ) const;
         /** @brief 행 @p row 의 라벨을 뺀 원문입니다. 이 파일이 적은 원소는 비게 되는 목록 · 분류까지 지우고, 부모의 것을 대신한 원소와 물려받은 라벨은 `_op="Remove"` 로 적는다. */
@@ -76,7 +75,6 @@ namespace sw::editor
         [[nodiscard]] static string makeRectText( const float4& uvRect );
 
     private:
-        SpriteLibrary            _library; ///< 지금 원문을 런타임 로더로 읽은 사본(부모까지 합친 값)
         vector<SpriteLibraryRow> _listRow;
     };
 } // namespace sw::editor

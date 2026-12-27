@@ -19,7 +19,7 @@ namespace sw::editor
      * @class HapticEffectEditModel
      * @brief 파일 머리말 참고. 키 번호는 `HapticEffectDef::_listKey` 의 번호이자 문서 순서다.
      */
-    class SW_EDITOR_API HapticEffectEditModel final : public CatalogDomainEditModel
+    class SW_EDITOR_API HapticEffectEditModel final : public CatalogRuntimeEditModel<HapticEffectDef>
     {
     public:
         /** @brief 마지막 키 뒤에 더하는 키의 간격입니다. */
@@ -28,7 +28,7 @@ namespace sw::editor
         explicit HapticEffectEditModel( CommandStack& stack );
 
         /** @brief 런타임 로더가 읽은 효과입니다. 읽지 못한 문서면 키가 없다. */
-        const HapticEffectDef& getEffect() const { return _effect; }
+        const HapticEffectDef& getEffect() const { return _runtime; }
         /** @brief 키마다의 원소 번호입니다. */
         const vector<int32>& getKeyElements() const { return _listKeyElement; }
 
@@ -41,11 +41,9 @@ namespace sw::editor
         void collectCurves( uint32 sampleCount, vector<float32>& outListLow, vector<float32>& outListHigh ) const;
 
     private:
-        bool loadRuntime( string_view text ) override;
         void rebuildRows() override;
 
     private:
-        HapticEffectDef _effect;         ///< 지금 원문을 런타임 로더로 읽은 사본
-        vector<int32>   _listKeyElement; ///< 키 원소 번호(문서 순서)
+        vector<int32> _listKeyElement; ///< 키 원소 번호(문서 순서)
     };
 } // namespace sw::editor

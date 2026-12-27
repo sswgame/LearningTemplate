@@ -15,6 +15,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Panels/Asset/Catalog/Model/CatalogFileSession.h"
+#include "Editor/Shell/Widget/Model/EditorTimelineState.h"
 
 namespace sw
 {
@@ -113,6 +114,36 @@ namespace sw::editor
             return MathUtil::clamp( current + delta, MathUtil::min( current, low ), MathUtil::max( current, high ) );
         }
 
+        /**
+         * @brief 구간 [@p inoutBegin, @p inoutEnd] 를 시간축이 알려 준 끌기 대상 @p target 대로 @p delta 만큼 끕니다(`IEditorTimelineTrackSource::onSectionMoved` 의 값 그대로).
+         * @details 가장자리는 반대쪽 끝에서 @p minLength 안으로 들어가지 않고, 통째(구간 안쪽 · 고른 키)로 끌면 길이가 그대로입니다. 두 끝은 [@p low, @p high] 안에 머뭅니다.
+         */
+        template <typename T>
+        static constexpr void dragSpan( T& inoutBegin, T& inoutEnd, const EditorTimelineDragTarget target, const T delta, const T low, const T high, const T minLength )
+        {
+            switch ( target )
+            {
+                case EditorTimelineDragTarget::SectionBegin:
+                {
+                    inoutBegin = clampDrag( inoutBegin, delta, low, inoutEnd - minLength );
+                    break;
+                }
+                case EditorTimelineDragTarget::SectionEnd:
+                {
+                    inoutEnd = clampDrag( inoutEnd, delta, inoutBegin + minLength, high );
+                    break;
+                }
+                case EditorTimelineDragTarget::Keys:
+                case EditorTimelineDragTarget::Section:
+                {
+                    const T shift = MathUtil::clamp( delta, low - inoutBegin, high - inoutEnd );
+                    inoutBegin += shift;
+                    inoutEnd += shift;
+                    break;
+                }
+            }
+        }
+
     protected:
         /**
          * @brief 문서의 되돌리기를 @p stack(창의 문서 스택, 테스트는 자기 스택)에 올립니다. 스택은 이 모델보다 오래 산다.
@@ -194,5 +225,28 @@ namespace sw::editor
         CatalogFieldNaming   _fieldNaming;        ///< 반사 칸의 속성 이름 규칙
         uint8                _bRuntimeLoaded : 1; ///< 지금 원문을 런타임 로더가 읽었다
         uint8                _bRowMismatch   : 1; ///< 문서의 원소 수가 런타임 값의 수와 다르다(`hasRowMismatch`)
+    };
+
+    /**
+     * @class CatalogRuntimeEditModel
+     * @brief 런타임 형식 @p TRuntime 의 사본을 들고 `loadRuntime` 을 그 형식의 로더로 닫는 층입니다. 편집 모델은 이 형식을 물려받고 `rebuildRows` 만 채웁니다.
+     * @tparam TRuntime 고치는 에셋의 런타임 형식. 에셋 종류 `kAssetType` 과 `loadFromDetachedText( 글, 종류 이름표 )` 를 가집니다
+     */
+    template <typename TRuntime>
+    class CatalogRuntimeEditModel : public CatalogDomainEditModel
+    {
+    protected:
+        CatalogRuntimeEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction, CatalogFieldNaming naming = CatalogFieldNaming::Attribute )
+            : CatalogDomainEditModel{ stack, TRuntime::kAssetType, std::move( readInteraction ), naming }
+            , _runtime{}
+        {
+        }
+        ~CatalogRuntimeEditModel() = default;
+
+    private:
+        [[nodiscard]] bool loadRuntime( string_view text ) final { return _runtime.loadFromDetachedText( text, getSession().getKindLabel() ); }
+
+    protected:
+        TRuntime _runtime; ///< 지금 원문을 런타임 로더로 읽은 사본. 읽지 못한 원문이면 파생의 `rebuildRows` 가 비운다
     };
 } // namespace sw::editor
