@@ -14,7 +14,8 @@
  *            티켓을 낸 서버에는 `mm.result.<서버>` 로 결과를 보낸다. 결과를 받은 서버가 멤버에게 알린다.
  *            배정할 서버가 없으면 경기를 쥐고 기다렸다가 다시 시도하고, 30초를 넘기면 NoServer 로 끝낸다.
  *          - 권한이 넘어가면 대기 중인 티켓을 잃는다. 티켓을 낸 서버가 티켓마다 시한(모드 시한 + 30초 + 10초)을 보관하다가 결과가 없으면 Timeout 을 알리고, 클라이언트가 다시 줄을 선다.
- *          - 로비 시작도 같은 배정 경로를 쓴다. 팀은 로비의 팀 그대로이고, 배정할 서버가 없으면 바로 NoServer 로 끝내고 로비를 다시 연다.
+ *          - 로비 시작도 같은 배정 경로를 쓴다. 팀은 로비의 팀 그대로다. 서버 목록 스냅숏은 주기로 읽은 것이라 그 뒤에 등록한 서버가 없으므로, 스냅숏에서 고르지 못하면
+ *            목록을 새로 읽어 다시 고른다. 시작 요청 뒤에 시작한 읽기에도 받을 서버가 없을 때만 NoServer 로 끝내고 로비를 다시 연다(줄 경기처럼 30초를 쥐지 않는다).
  *
  *          Nakama 의 메모리 매처, OpenMatch 의 디렉터와 할당기, PlayFab 의 Matchmaking 에서 Multiplayer Servers 로 이어지는 흐름에 해당한다.
  */
@@ -135,7 +136,7 @@ namespace sw
         void removeAccount( AccountID accountID );
         /** @brief 파티 멤버가 바뀌어 티켓이 깨졌을 때 부릅니다(`PartyLobbyLogic::pollBrokenTickets`). 이 서버의 티켓이면 빼고, 다른 서버의 티켓이면 권한 서버와 티켓을 낸 서버에 버스로 알립니다. */
         void cancelTicket( uint64 ticketID );
-        /** @brief 시작한 로비를 전용 서버에 배정합니다. */
+        /** @brief 시작한 로비를 전용 서버에 배정합니다. 지금 스냅숏에 받을 서버가 없으면 서버 목록을 새로 읽은 뒤의 `update` 가 다시 고르고, 그래도 없으면 NoServer 로 끝냅니다. */
         void placeLobby( const LobbySnapshot& lobby, UnixMilliseconds now );
 
         /** @brief 바인딩이 구독한 주제로 @p bus 에 온 메시지를 처리합니다. */
@@ -194,11 +195,25 @@ namespace sw
             UnixMilliseconds _formed{};
         };
 
+        /** @brief 스냅숏에서 서버를 고르지 못해 새로 읽는 서버 목록을 기다리는 로비 시작입니다. */
+        struct UnplacedLobby
+        {
+            LobbySnapshot    _lobby{};
+            uint64           _matchID{ 0 };
+            UnixMilliseconds _started{};                    ///< 시작 요청 시각이다. 목록 읽기가 답하지 않아도 `_noServerGiveUp` 뒤에는 끝낸다
+            uint32           _triedRevision{ 0 };           ///< 마지막으로 골라 본 서버 목록의 판이다
+            uint8            _bRereadRequested{ SW_FALSE }; ///< 새 판에서도 고르지 못해 한 번 더 읽기를 청했다. 그 판이 마지막이다
+
+            /** @brief 로비의 팀 그대로인 경기입니다. 로비 경기는 실력으로 고르지 않아 모두 @p rating 이다. */
+            MatchFormed makeMatch( int32 rating ) const;
+        };
+
         struct ModeState
         {
             Matchmaker                        _maker{};
             unique_ptr<ServerDirectoryReader> _reader{};
-            vector<UnplacedMatch>             _listUnplaced{}; ///< 배정할 서버가 없어 기다리는 경기이다
+            vector<UnplacedMatch>             _listUnplaced{};      ///< 배정할 서버가 없어 기다리는 경기이다
+            vector<UnplacedLobby>             _listUnplacedLobby{}; ///< 새로 읽는 서버 목록을 기다리는 로비 시작이다. 권한과 무관하다
             UnixMilliseconds                  _leaseAttempt{};
             uint32                            _placedRevision{ 0 }; ///< 기다리는 경기를 마지막으로 배정해 본 서버 목록의 판이다(`ServerDirectoryReader::getSnapshotRevision`)
             uint8                             _bAuthority{ SW_FALSE };
@@ -417,11 +432,20 @@ namespace sw
         void               onLeaseReply( const string& modeID, const CacheReply& reply );
         void               placeMatches( ModeState& state, UnixMilliseconds now );
         [[nodiscard]] bool placeMatch( ModeState& state, const MatchFormed& match, MatchQueueResult failResult, UnixMilliseconds now );
-        void               deliverToTicket( uint64 originServerID, const MatchAssignment& assignment );
-        void               notifyLocalTicket( uint64 ticketID, const MatchAssignment& assignment );
-        void               removeFromQueue( const string& modeID, uint64 ticketID );
-        ModeState*         findModeState( string_view modeID );
-        const ModeState*   findModeState( string_view modeID ) const;
+        /**
+         * @brief 기다리던 로비 시작을 새로 읽은 서버 목록에서 다시 고릅니다.
+         * @details 처음 본 새 판은 시작 요청보다 먼저 시작한 읽기의 것일 수 있어(그때 읽는 중이었다), 거기서도 고르지 못하면 한 번 더 읽고 그 판에서 끝낸다.
+         */
+        void placeUnplacedLobbies( ModeState& state, UnixMilliseconds now );
+        /** @brief 지금 스냅숏에서 서버를 골라 명단 기록을 남깁니다. 받을 서버가 없으면 아무것도 하지 않고 false 입니다. */
+        [[nodiscard]] bool tryPlaceLobby( ModeState& state, const UnplacedLobby& unplaced, UnixMilliseconds now );
+        /** @brief 로비 멤버 모두에게 NoServer 를 알리고 로비를 다시 엽니다. */
+        void             failLobby( const UnplacedLobby& unplaced );
+        void             deliverToTicket( uint64 originServerID, const MatchAssignment& assignment );
+        void             notifyLocalTicket( uint64 ticketID, const MatchAssignment& assignment );
+        void             removeFromQueue( const string& modeID, uint64 ticketID );
+        ModeState*       findModeState( string_view modeID );
+        const ModeState* findModeState( string_view modeID ) const;
         /** @brief 등록한 모드의 정의입니다. 정본은 그 모드 매처가 든 것 하나다. 모르는 모드는 null 입니다. */
         const MatchModeDef* findMode( string_view modeID ) const;
         /** @brief 모드의 실력입니다. 실력 모드인데 이 서버가 그 계정의 통계를 아직 읽지 않았으면 false 입니다. */

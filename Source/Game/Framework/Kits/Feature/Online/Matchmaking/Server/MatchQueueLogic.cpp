@@ -332,7 +332,8 @@ namespace sw
         {
             if ( _dependencies._pBus != nullptr )
                 updateLease( modeID, state, now );
-            state._reader->update( now ); // 로비 배정은 권한이 없어도 서버를 고른다
+            placeUnplacedLobbies( state, now ); // 로비 배정은 권한이 없어도 서버를 고른다. 여기서 청한 다시 읽기는 아래 `update` 가 이 틱에 시작한다
+            state._reader->update( now );
             if ( state._bAuthority != SW_FALSE )
                 placeMatches( state, now );
         }
@@ -849,60 +850,120 @@ namespace sw
         return true;
     }
 
-    void MatchQueueLogic::placeLobby( const LobbySnapshot& lobby, UnixMilliseconds now )
+    MatchFormed MatchQueueLogic::UnplacedLobby::makeMatch( int32 rating ) const
     {
-        ModeState*  pState = findModeState( lobby._modeID );
         MatchFormed match;
-        match._modeID      = lobby._modeID;
-        match._matchID     = allocateID();
-        match._ownerID     = lobby.getOwnerID();
-        match._listSetting = lobby._listSetting;
+        match._modeID      = _lobby._modeID;
+        match._matchID     = _matchID;
+        match._ownerID     = _lobby.getOwnerID();
+        match._listSetting = _lobby._listSetting;
         match._listTeam.resize( static_cast<size_t>( PartyLobbyLimit::kLobbyTeamCount ) );
-        const MatchModeDef* pMode       = findMode( lobby._modeID );
-        const int32         lobbyRating = pMode != nullptr ? pMode->_initialRating : 0; // 모르는 모드는 아래 배치가 거절한다
-        for ( const LobbyMember& member : lobby._listMember )
+        for ( const LobbyMember& member : _lobby._listMember )
         {
             const size_t team = static_cast<size_t>( MathUtil::clamp( member._team, 0, PartyLobbyLimit::kLobbyTeamCount - 1 ) );
-            match._listTeam[team]._listMember.push_back( MatchMember{ member._accountID, lobbyRating } ); // 로비 경기는 실력으로 고르지 않는다
+            match._listTeam[team]._listMember.push_back( MatchMember{ member._accountID, rating } );
         }
-        ServerStatus picked;
-        bool         bPlaced     = false;
-        const bool   bAlwaysOpen = pMode != nullptr && pMode->_liveEvent.empty();
-        if ( pState != nullptr && bAlwaysOpen ) // 일정 모드는 줄로만 연다 — 로비 경기로 일정을 지나지 못한다
+        return match;
+    }
+
+    void MatchQueueLogic::placeLobby( const LobbySnapshot& lobby, UnixMilliseconds now )
+    {
+        ModeState*    pState = findModeState( lobby._modeID );
+        UnplacedLobby unplaced;
+        unplaced._lobby        = lobby;
+        unplaced._matchID      = allocateID();
+        unplaced._started      = now;
+        const bool bAlwaysOpen = pState != nullptr && pState->_maker.getDefinition()._liveEvent.empty();
+        if ( bAlwaysOpen == false ) // 모르는 모드이거나 일정 모드다. 일정 모드는 줄로만 연다 — 로비 경기로 일정을 지나지 못한다
         {
-            const MatchModeDef&  mode = *pMode;
-            ServerSelectionQuery query;
-            query._kind              = mode._serverKind;
-            query._buildVersion      = mode._buildVersion;
-            query._seatCount         = MathUtil::max( static_cast<int32>( lobby._listMember.size() ), mode.computeMatchCapacity() ); // 덜 찬 로비도 경기 하나 몫을 통째로 잡는다 — 남은 자리에 다른 경기가 들어오지 않는다
-            query._bAllowOtherRegion = SW_TRUE;                                                                                      // 로비는 지역을 고르지 않았으므로 다른 지역도 허용한다
-            bPlaced                  = pState->_reader->pickServer( query, now, picked );
+            failLobby( unplaced );
+            return;
         }
+        if ( tryPlaceLobby( *pState, unplaced, now ) )
+            return;
+        // 스냅숏은 주기로 읽은 것이라 그 뒤에 등록한 서버가 없다. 새로 읽은 목록에서도 고르지 못할 때만 NoServer 다(`placeUnplacedLobbies`)
+        unplaced._triedRevision = pState->_reader->getSnapshotRevision();
+        pState->_reader->requestRefresh();
+        pState->_listUnplacedLobby.push_back( std::move( unplaced ) );
+    }
+
+    void MatchQueueLogic::placeUnplacedLobbies( ModeState& state, UnixMilliseconds now )
+    {
+        if ( state._listUnplacedLobby.empty() )
+            return;
+        const uint32          revision = state._reader->getSnapshotRevision();
+        vector<UnplacedLobby> listUnplaced;
+        listUnplaced.swap( state._listUnplacedLobby ); // 남는 것만 도로 넣는다
+        for ( UnplacedLobby& unplaced : listUnplaced )
+        {
+            const bool bGiveUp      = now - unplaced._started >= _dependencies._policy._noServerGiveUp; // 목록 읽기가 지면(캐시 장애) 판이 오르지 않는다
+            const bool bNewSnapshot = revision != unplaced._triedRevision;
+            if ( bGiveUp == false && bNewSnapshot == false )
+            {
+                state._listUnplacedLobby.push_back( std::move( unplaced ) );
+                continue;
+            }
+            if ( tryPlaceLobby( state, unplaced, now ) )
+                continue;
+            if ( bGiveUp || unplaced._bRereadRequested != SW_FALSE )
+            {
+                failLobby( unplaced );
+                continue;
+            }
+            // 처음 본 새 판은 시작 요청보다 먼저 시작한 읽기의 것일 수 있다. 요청 뒤에 시작한 읽기까지 보고 끝낸다
+            unplaced._triedRevision    = revision;
+            unplaced._bRereadRequested = SW_TRUE;
+            state._reader->requestRefresh();
+            state._listUnplacedLobby.push_back( std::move( unplaced ) );
+        }
+    }
+
+    bool MatchQueueLogic::tryPlaceLobby( ModeState& state, const UnplacedLobby& unplaced, UnixMilliseconds now )
+    {
+        const LobbySnapshot& lobby = unplaced._lobby;
+        const MatchModeDef&  mode  = state._maker.getDefinition();
+        ServerSelectionQuery query;
+        query._kind              = mode._serverKind;
+        query._buildVersion      = mode._buildVersion;
+        query._seatCount         = MathUtil::max( static_cast<int32>( lobby._listMember.size() ), mode.computeMatchCapacity() ); // 덜 찬 로비도 경기 하나 몫을 통째로 잡는다 — 남은 자리에 다른 경기가 들어오지 않는다
+        query._bAllowOtherRegion = SW_TRUE;                                                                                      // 로비는 지역을 고르지 않았으므로 다른 지역도 허용한다
+        ServerStatus picked;
+        if ( state._reader->pickServer( query, now, picked ) == false )
+            return false;
+        MatchFormed      match = unplaced.makeMatch( mode._initialRating );
         PendingPlacement placement;
         for ( const LobbyMember& member : lobby._listMember )
         {
             MatchAssignment assignment;
             assignment._matchID = match._matchID;
             assignment._modeID  = lobby._modeID;
-            assignment._result  = bPlaced ? MatchQueueResult::Found : MatchQueueResult::NoServer;
-            if ( bPlaced )
-                assignServer( picked._descriptor, member._accountID, assignment ); // 로비 멤버는 계정마다 샤드를 정한다
+            assignment._result  = MatchQueueResult::Found;
+            assignServer( picked._descriptor, member._accountID, assignment ); // 로비 멤버는 계정마다 샤드를 정한다
             fillTeam( match, member._accountID, assignment );
-            if ( bPlaced )
-                placement._listDelivery.push_back( PendingDelivery{ std::move( assignment ), 0, member._accountID } );
-            else
-                _notificationBuffer.push( MatchQueueNotification{ assignment, member._accountID } );
-        }
-        if ( bPlaced == false )
-        {
-            SW_LOG_WARNING_ID( "MatchQueueLogic.MatchQueueNoServerLobby", "MatchQueue: no server for lobby match %# of mode '%#' - lobby reopened", match._matchID, lobby._modeID );
-            if ( _dependencies._pPartyLobby != nullptr )
-                _dependencies._pPartyLobby->reopenLobby( lobby._lobbyID ); // 다시 시작할 수 있게 한다
-            return;
+            placement._listDelivery.push_back( PendingDelivery{ std::move( assignment ), 0, member._accountID } );
         }
         placement._lobbyID      = lobby._lobbyID;
         const string recordName = ServiceKeyUtil::makeHex64( match._matchID );
         storeMatchRecord( std::move( placement ), std::move( match ), recordName, picked._descriptor._serverID, now ); // 게임 서버가 수락을 판정하는 원본이다. Found 는 기록이 남은 뒤에 간다
+        return true;
+    }
+
+    void MatchQueueLogic::failLobby( const UnplacedLobby& unplaced )
+    {
+        const LobbySnapshot& lobby = unplaced._lobby;
+        const MatchFormed    match = unplaced.makeMatch( 0 ); // 팀을 알리는 데만 쓴다
+        for ( const LobbyMember& member : lobby._listMember )
+        {
+            MatchAssignment assignment;
+            assignment._matchID = match._matchID;
+            assignment._modeID  = lobby._modeID;
+            assignment._result  = MatchQueueResult::NoServer;
+            fillTeam( match, member._accountID, assignment );
+            _notificationBuffer.push( MatchQueueNotification{ assignment, member._accountID } );
+        }
+        SW_LOG_WARNING_ID( "MatchQueueLogic.MatchQueueNoServerLobby", "MatchQueue: no server for lobby match %# of mode '%#' - lobby reopened", match._matchID, lobby._modeID );
+        if ( _dependencies._pPartyLobby != nullptr )
+            _dependencies._pPartyLobby->reopenLobby( lobby._lobbyID ); // 다시 시작할 수 있게 한다
     }
 
     void MatchQueueLogic::deliverToTicket( uint64 originServerID, const MatchAssignment& assignment )

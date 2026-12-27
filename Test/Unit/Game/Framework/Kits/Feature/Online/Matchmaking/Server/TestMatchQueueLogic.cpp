@@ -85,11 +85,12 @@ namespace
         void releaseStats( AccountID accountID ) override { --_mapRetained[accountID]; }
     };
 
-    /** @brief 메모리 캐시 앞에서 명단 기록(`mm/match/`) 쓰기를 지게 할 수 있는 캐시입니다. 진 쓰기는 키를 비워 Invalid 답을 받는다. */
+    /** @brief 메모리 캐시 앞에서 명단 기록(`mm/match/`) 쓰기나 서버 목록 색인 읽기를 지게 할 수 있는 캐시입니다. 진 요청은 키를 비워 Invalid 답을 받는다. */
     class RecordFaultCacheStore final : public ICacheStore
     {
     public:
         uint8 _bFailMatchRecord{ SW_FALSE };
+        uint8 _bFailServerIndex{ SW_FALSE };
 
         explicit RecordFaultCacheStore( ICacheStore* pInner )
             : _pInner{ pInner }
@@ -98,8 +99,9 @@ namespace
 
         uint64 submit( const CacheRequest& request ) override
         {
-            const bool bFail = _bFailMatchRecord != SW_FALSE && request._operation == CacheOperation::Set && request._key.rfind( "mm/match/", 0 ) == 0;
-            if ( bFail == false )
+            const bool bFailRecord = _bFailMatchRecord != SW_FALSE && request._operation == CacheOperation::Set && request._key.rfind( "mm/match/", 0 ) == 0;
+            const bool bFailIndex  = _bFailServerIndex != SW_FALSE && request._operation == CacheOperation::ScoreRange;
+            if ( bFailRecord == false && bFailIndex == false )
                 return _pInner->submit( request );
             CacheRequest broken = request;
             broken._key.clear();
@@ -995,7 +997,7 @@ SW_TEST_CASE( MatchQueueLogicTest, BackfillSenderFillsServerFromDescriptor )
     SW_EXPECT_EQUAL( 1, listFound[0]._assignment._team );
 }
 
-/** @brief [MatchQueueLogicTest] 로비 배정: 팀은 로비 그대로이고 멤버마다 알린다. 서버가 없거나 모르는 모드면 NoServer 다. 경기 id 는 매처의 것과 겹치지 않는다 */
+/** @brief [MatchQueueLogicTest] 로비 배정: 팀은 로비 그대로이고 멤버마다 알린다. 새로 읽은 목록에도 서버가 없거나 모르는 모드면 NoServer 다. 경기 id 는 매처의 것과 겹치지 않는다 */
 SW_TEST_CASE( MatchQueueLogicTest, LobbyPlacementKeepsTeams )
 {
     SW_EXPECT_LOG( "MatchQueueLogic.MatchQueueNoServerLobby" );
@@ -1008,7 +1010,12 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyPlacementKeepsTeams )
     lobby._listMember.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
     lobby._listMember.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
 
-    world._server._queue.placeLobby( lobby, kNow ); // 서버가 없다
+    world._server._queue.placeLobby( lobby, kNow );              // 서버가 없다
+    SW_EXPECT_TRUE( world._server.takeNotifications().empty() ); // 가진 스냅숏만 보고 끝내지 않는다
+    world._server.update( kNow );                                // 목록을 새로 읽는다
+    world._server.update( kNow );                                // 새 판에도 없다. 요청 뒤에 시작한 읽기인지 몰라 한 번 더 읽는다
+    SW_EXPECT_TRUE( world._server.takeNotifications().empty() );
+    world._server.update( kNow ); // 그 판에도 없다
     vector<MatchQueueNotification> listResult = world._server.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 2 ), listResult.size() );
     SW_EXPECT_TRUE( listResult[0]._assignment._result == MatchQueueResult::NoServer );
@@ -1032,6 +1039,78 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyPlacementKeepsTeams )
     listResult = world._server.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 2 ), listResult.size() );
     SW_EXPECT_TRUE( listResult[0]._assignment._result == MatchQueueResult::NoServer );
+}
+
+/** @brief [MatchQueueLogicTest] 마지막 목록 읽기 뒤에 등록한 서버도 로비 시작이 찾는다 — 읽기 주기(2 초)를 기다리지 않고 목록을 새로 읽는다(결함: 가진 스냅숏만 보고 바로 NoServer 를 내 `Net.loginConnect.room` 이 흔들렸다) */
+SW_TEST_CASE( MatchQueueLogicTest, LobbyStartFindsAServerRegisteredAfterTheLastRead )
+{
+    SoloWorld world;
+    world._server.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
+    world._server.update( kNow ); // 첫 읽기: 서버가 아직 없다
+    world._game.start( world._server._router, kNow );
+    world._server.poll( kNow );
+
+    LobbySnapshot lobby;
+    lobby._lobbyID = 9;
+    lobby._modeID  = "duel";
+    lobby._listMember.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
+    lobby._listMember.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
+    const UnixMilliseconds started = kNow + Duration::fromMilliseconds( 33 ); // 읽기 주기가 차기 전이다
+    world._server._queue.placeLobby( lobby, started );
+    SW_EXPECT_TRUE( world._server.takeNotifications().empty() );
+    world._server.update( started ); // 목록을 새로 읽는다
+    world._server.update( started ); // 새 판에서 고른다. Found 는 명단 기록이 남은 뒤에 간다
+    const vector<MatchQueueNotification> listFound = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), listFound.size() );
+    SW_EXPECT_TRUE( listFound[0]._assignment._result == MatchQueueResult::Found );
+    SW_EXPECT_EQUAL( kGameID, listFound[0]._assignment._serverID );
+}
+
+/** @brief [MatchQueueLogicTest] 로비 시작 때 이미 읽는 중이던 목록은 시작 전의 것이다 — 거기에 서버가 없으면 한 번 더 읽어, 그 읽기가 시작한 뒤에 등록한 서버를 찾는다 */
+SW_TEST_CASE( MatchQueueLogicTest, LobbyStartReadsAgainAfterAReadAlreadyInFlight )
+{
+    SoloWorld world;
+    world._server.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
+    world._server._queue.update( kNow ); // 첫 읽기를 맡긴다. 메모리 캐시는 맡을 때 읽으므로 이 답에는 서버가 없다
+    world._game.start( world._server._router, kNow );
+
+    LobbySnapshot lobby;
+    lobby._lobbyID = 9;
+    lobby._modeID  = "duel";
+    lobby._listMember.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
+    lobby._listMember.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
+    world._server._queue.placeLobby( lobby, kNow );
+    world._server.poll( kNow );   // 읽던 것이 끝난다. 서버가 없는 판이다
+    world._server.update( kNow ); // 그 판에서 고르지 못해 다시 읽는다
+    SW_EXPECT_TRUE( world._server.takeNotifications().empty() );
+    world._server.update( kNow ); // 시작 요청 뒤에 시작한 읽기의 판에서 고른다
+    const vector<MatchQueueNotification> listFound = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), listFound.size() );
+    SW_EXPECT_TRUE( listFound[0]._assignment._result == MatchQueueResult::Found );
+}
+
+/** @brief [MatchQueueLogicTest] 서버 목록 읽기가 지는 동안에는 새 판이 오지 않는다 — 로비 시작은 배정 포기 시한(`_noServerGiveUp`)에 NoServer 로 끝나 시작 중에 갇히지 않는다 */
+SW_TEST_CASE( MatchQueueLogicTest, LobbyStartGivesUpWhileTheServerListCannotBeRead )
+{
+    SW_EXPECT_LOG( "MatchQueueLogic.MatchQueueNoServerLobby" );
+    SoloWorld world;
+    world._server.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
+    world._server._faultCache._bFailServerIndex = SW_TRUE;
+
+    LobbySnapshot lobby;
+    lobby._lobbyID = 9;
+    lobby._modeID  = "duel";
+    lobby._listMember.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
+    lobby._listMember.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
+    world._server._queue.placeLobby( lobby, kNow );
+    world._server.update( kNow );
+    world._server.update( kNow + test::MatchmakingTestPolicy::makeQueue()._noServerGiveUp - Duration::fromMilliseconds( 1 ) );
+    SW_EXPECT_TRUE( world._server.takeNotifications().empty() );
+
+    world._server.update( kNow + test::MatchmakingTestPolicy::makeQueue()._noServerGiveUp );
+    const vector<MatchQueueNotification> listGaveUp = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), listGaveUp.size() );
+    SW_EXPECT_TRUE( listGaveUp[0]._assignment._result == MatchQueueResult::NoServer );
 }
 
 /** @brief [MatchQueueLogicTest] 같은 서버의 다른 모드 경기는 id 가 다르고 명단 기록도 따로 남는다 — 게임 서버가 네 사람을 모두 받는다(결함: 대기열마다 순번을 1 부터 세어 두 모드의 첫 경기가 같은 id 였다) */
