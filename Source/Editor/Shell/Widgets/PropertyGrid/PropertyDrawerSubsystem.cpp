@@ -71,7 +71,6 @@ namespace sw::editor
         constexpr float32 kAssetButtonCount   = 3.0f; ///< 입력란 옆 단추 수
         constexpr float32 kAssetPickerColumns = 43.0f;
         constexpr float32 kAssetPickerLines   = 14.0f;
-        constexpr float32 kFineDragSpeed      = 0.01f; ///< 0 ~ 1 범위 값의 드래그 속도
 
         /** @brief 속성 값 칸의 숨은 id 입니다. 이름표는 행 앞 열(`drawPropertyRowLabel`)에 있다. */
         constexpr EditorWidgetID kValueWidgetID = SW_WIDGET_ID( "##value" );
@@ -371,7 +370,7 @@ namespace sw::editor
                     for ( int32 rowIndex = 0; rowIndex < 4; ++rowIndex )
                     {
                         const ScopedEditorID idScope2( rowIndex );
-                        bChanged |= EditorWidgets::dragFloat4( SW_WIDGET_ID( "##row" ), value.data() + rowIndex * 4, kFineDragSpeed );
+                        bChanged |= EditorWidgets::dragFloat4( SW_WIDGET_ID( "##row" ), value.data() + rowIndex * 4, EditorWidgets::kFineDragSpeed );
                     }
                 }
             }
@@ -441,7 +440,7 @@ namespace sw::editor
         bool drawDirectionWidget( EditorWidgetID id, T& value )
         {
             float3 direction = value.toNormal();
-            if ( EditorWidgets::dragFloat3( id, &direction._x, kFineDragSpeed ) == false )
+            if ( EditorWidgets::dragFloat3( id, &direction._x, EditorWidgets::kFineDragSpeed ) == false )
                 return false;
             value = OctahedralNormal::fromNormal( direction );
             return true;
@@ -481,7 +480,7 @@ namespace sw::editor
             constexpr PropertyGridValueWidget kWidget = PropertyGridWidgetFor<T>::kWidget;
             if constexpr ( kWidget == PropertyGridValueWidget::Number )
             {
-                return EditorWidgets::dragScalar( id, getNumberDataType<T>(), &value, std::is_integral_v<T> ? 1.0f : kFineDragSpeed, nullptr, nullptr, getNumberFormat<T>() );
+                return EditorWidgets::dragScalar( id, getNumberDataType<T>(), &value, std::is_integral_v<T> ? 1.0f : EditorWidgets::kFineDragSpeed, nullptr, nullptr, getNumberFormat<T>() );
             }
             else if constexpr ( kWidget == PropertyGridValueWidget::Checkbox )
             {
@@ -517,7 +516,7 @@ namespace sw::editor
             }
             else if constexpr ( kWidget == PropertyGridValueWidget::Vector4 )
             {
-                return EditorWidgets::dragFloat4( id, &value._x, kFineDragSpeed );
+                return EditorWidgets::dragFloat4( id, &value._x, EditorWidgets::kFineDragSpeed );
             }
             else if constexpr ( kWidget == PropertyGridValueWidget::Matrix )
             {
@@ -588,7 +587,7 @@ namespace sw::editor
             {
                 // 표시 단위(라디안에서 도)의 배율은 실수에만 적용한다. 정수는 단위를 문자열로만 붙인다. 단위 · 서식은 모델이 묶음과 함께 캐시한다.
                 const float64 scale     = kIsInteger ? 1.0 : static_cast<float64>( row._scale );
-                const float32 dragSpeed = kIsInteger ? 1.0f : ( row._dragSpeed > 0.0f ? row._dragSpeed : kFineDragSpeed );
+                const float32 dragSpeed = kIsInteger ? 1.0f : ( row._dragSpeed > 0.0f ? row._dragSpeed : EditorWidgets::kFineDragSpeed );
                 // 위젯은 `UIMin` 과 `UIMax`(없으면 `Min` 과 `Max`) 안에서 움직인다. 적히지 않은 쪽은 nullptr 이므로 ImGui 가 타입의 범위로 제한한다(uint8 은 0..255).
                 const PropertyGridNumericRange& range    = row._range;
                 const T                         minValue = static_cast<T>( range._widgetMin * scale );
@@ -974,7 +973,7 @@ namespace sw::editor
             void drawTyped( const PropertyValueRow& row, PropertyGridViewModel& model, const float4& value ) override
             {
                 float4     edited   = value;
-                const bool bChanged = row._bColor != SW_FALSE ? EditorWidgets::colorEdit4( kValueWidgetID, &edited._x, getColorFlags( row ) ) : EditorWidgets::dragFloat4( kValueWidgetID, &edited._x, kFineDragSpeed );
+                const bool bChanged = row._bColor != SW_FALSE ? EditorWidgets::colorEdit4( kValueWidgetID, &edited._x, getColorFlags( row ) ) : EditorWidgets::dragFloat4( kValueWidgetID, &edited._x, EditorWidgets::kFineDragSpeed );
                 showTooltipIfHovered( row );
                 if ( bChanged )
                     model.setRowValue( row._rowID, TaskValue{ edited } );
