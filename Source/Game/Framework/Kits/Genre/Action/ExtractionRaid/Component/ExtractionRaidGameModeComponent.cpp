@@ -10,6 +10,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidCatalog.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
@@ -186,7 +187,10 @@ namespace sw
         if ( run.has_value() == false )
             return;
         _run.emplace( std::move( *run ) );
-        _bKeepStashFile = SW_TRUE; // 일부러 비웠으니 읽지 못한 파일도 덮는다
+        _bKeepStashFile                    = SW_TRUE; // 일부러 비웠으니 읽지 못한 파일도 덮는다
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        if ( pStats != nullptr )
+            pStats->discardRefusedProgress( *this );
         saveStash();
     }
 
