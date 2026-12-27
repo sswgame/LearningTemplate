@@ -115,6 +115,11 @@ namespace sw
         void setExitOnCompletion( bool bExit ) { _bExitOnCompletion = bExit ? SW_TRUE : SW_FALSE; }
         /** @brief 보고에 적을 부하 시나리오의 규모입니다(`AutomationRunner::startLoadWindow`). */
         void setLoadScale( uint32 loadScale ) { _loadScale = loadScale; }
+        /**
+         * @brief 새 측정 창을 받을 수 있게 합니다. 열려 있던 창은 보고 없이 닫습니다. 한 프로세스가 부하 규모를 차례로 잴 때 규모마다 부른다(`AutomationRunner::startLoadWindow`).
+         * @details 목표(`gv_profileFrames`)를 넣은 프레임의 끝에 새 창이 열린다. 부르지 않으면 보고를 한 번 낸 세션은 다시 열리지 않는다(실행 인자 계측은 창 하나가 실행 전체다).
+         */
+        void resetWindow();
         /** @brief 측정 창을 닫고 보고를 냈는가입니다. */
         bool isCompleted() const { return _bReported == SW_TRUE; }
 
@@ -160,53 +165,53 @@ namespace sw
         /** @brief 측정 창의 값(벽시계 · 히치 · 페이싱 · 할당 · 구간 표)을 `_report` 에 담습니다. 로그 표와 같은 값이다. */
         void fillReport( const FrameProfilerSubsystem& profiler, uint64 frames, int64 elapsedMicro );
         /**
-         * @brief 측정을 위해 바꾼 실행 설정(페이싱 · 할당 추적 · 콜스택 추적)을 측정 전 값으로 되돌립니다. 보고를 낸 프레임에 한 번 부른다.
+         * @brief 창을 닫습니다 — 제가 연 트레이스 기록 · 계측 요청을 놓고, 측정을 위해 바꾼 실행 설정(페이싱 · 할당 추적 · 콜스택 추적)을 측정 전 값으로 되돌립니다.
          * @details 보고 뒤에도 실행이 이어지면(부하 시나리오 `setExitOnCompletion( false )`) 측정용 전속 페이싱과 할당 추적 비용이 남은 실행 내내 붙었다.
          */
-        void restoreRunSettings();
+        void closeWindow( FrameProfilerSubsystem& profiler );
 
     private:
+        /** @struct MeasureWindow @brief 측정 창 하나가 모으는 값입니다. `begin` 이 통째로 새로 만들어 앞 창의 값이 다음 창에 남지 않습니다. */
+        struct MeasureWindow
+        {
+            uint64 _allocationCountAtStart{ 0 }; ///< 측정 구간이 시작될 때의 할당 횟수 누계. 프레임당 할당 수는 보고 시점 값과의 차이다
+            /**
+             * @brief 측정 구간이 시작된 단조 시각입니다.
+             * @details 구간 표는 스레드마다 일한 시간이라 "프레임이 실제로 몇 us 마다 나오나" 를 답하지 못합니다. 게임 스레드가
+             *          빨라져 렌더 스레드의 구간이 늘어 보일 때(경합인지 회귀인지) 가르려면 측정 구간 전체의 벽시계가 필요합니다.
+             */
+            MonotonicNanoseconds _measureStart{};
+            MonotonicNanoseconds _lastFrameEnd{};                                          ///< 앞 프레임이 끝난 단조 시각
+            int64                _arrWorstFrameMicro[kWorstFrameCount]{};                  ///< 가장 긴 프레임 간격들(마이크로초, 큰 순)
+            uint32               _arrHitchCount[SW_COUNT_OF( kArrHitchThresholdMicro )]{}; ///< `kArrHitchThresholdMicro` 의 임계값마다 넘은 프레임 수
+            uint32               _arrPacingBin[kPacingBinCount]{};                         ///< 프레임 간격 히스토그램(칸 폭은 `getPacingBinLowerMicro`). 할당 없이 중앙값과 놓친 주기를 구한다
+            vector<MemoryCurve>  _listTagCurve{};                                          ///< CPU 메모리 태그마다의 회차 곡선(태그 순서, 할당을 세지 않으면 비어 있다)
+            MemoryCurve          _gpuCurve{};                                              ///< GPU 자원의 회차 곡선(디바이스가 없으면 비어 있다)
+            bool                 _bWarmedUp{ false };                                      ///< 워밍업 구간을 이미 버렸다
+            bool                 _bAllocationTrackingStarted{ false };                     ///< 측정 구간에서 할당 추적을 켰다(보고 뒤 세부 추적을 끈다)
+            bool                 _bTraceRecordingStarted{ false };                         ///< 트레이스 기록(`-gv_profileTracePath`)을 이 창이 열었다(그것만 닫는다)
+            bool                 _bTrackingWasEnabled{ false };                            ///< 측정 전 할당 추적이 켜져 있었다(보고 뒤 그대로 돌린다)
+            bool                 _bDetailedTrackingWasOn{ false };                         ///< 측정 전 콜스택 추적이 켜져 있었다
+        };
+
         /** @brief GPU 메모리 표 · RHI 이름을 묻는 창구입니다. 렌더러가 없는 호스트는 nullptr 입니다. */
         IEngineRenderer* _pEngineRenderer;
         /** @brief 측정할 프레임 수입니다. 0 이면 프레임 수로 끊지 않습니다(시간 목표만 있을 때). */
         uint64 _frameTarget;
         /** @brief 측정할 시간(초)입니다. 0 이면 시간으로 끊지 않습니다. */
         int64 _secondsTarget;
-        /** @brief 측정 구간이 시작될 때의 할당 횟수 누계입니다. 프레임당 할당 수는 보고 시점 값과의 차이로 구합니다. */
-        uint64 _allocationCountAtStart;
-        /**
-         * @brief 측정 구간이 시작된 단조 시각입니다.
-         * @details 구간 표는 스레드마다 일한 시간이라 "프레임이 실제로 몇 us 마다 나오나" 를 답하지 못합니다. 게임 스레드가
-         *          빨라져 렌더 스레드의 구간이 늘어 보일 때(경합인지 회귀인지) 가르려면 측정 구간 전체의 벽시계가 필요합니다.
-         */
-        MonotonicNanoseconds _measureStart;
-        /** @brief 앞 프레임이 끝난 단조 시각입니다. 측정 창 안에서만 씁니다. */
-        MonotonicNanoseconds _lastFrameEnd;
-        /** @brief 측정 창의 가장 긴 프레임 간격들(마이크로초, 큰 순)입니다. */
-        int64 _arrWorstFrameMicro[kWorstFrameCount];
-        /** @brief `kArrHitchThresholdMicro` 의 임계값마다 넘은 프레임 수입니다. */
-        uint32 _arrHitchCount[SW_COUNT_OF( kArrHitchThresholdMicro )];
-        /** @brief 측정 창의 프레임 간격 히스토그램입니다(칸 폭은 `getPacingBinLowerMicro`). 할당 없이 중앙값과 놓친 주기를 구한다. */
-        uint32 _arrPacingBin[kPacingBinCount];
+        /** @brief 지금 창이 모은 값입니다. */
+        MeasureWindow _window;
         /** @brief 측정 창의 기계 판독 보고입니다(`fillReport` 가 채우고 `reportEngineTables` 가 쓴다). */
         FrameProfileReport _report;
-        /** @brief CPU 메모리 태그마다의 회차 곡선입니다(태그 순서, 할당을 세지 않으면 비어 있다). */
-        vector<MemoryCurve> _listTagCurve;
-        /** @brief GPU 자원의 회차 곡선입니다(디바이스가 없으면 비어 있다). */
-        MemoryCurve _gpuCurve;
         /** @brief 부하 시나리오의 규모입니다(`setLoadScale`, 아니면 0). */
         uint32 _loadScale;
         /** @brief 측정 동안 건 계측 켜 둘 요청입니다(보고 뒤 놓는다). */
         FrameProfilerEnableRequest _profilerRequest;
-        uint8                      _bActive                    : 1; ///< 계측을 시작했다(프레임 · 시간 목표 가운데 하나라도 있었다)
-        uint8                      _bReported                  : 1; ///< 보고를 이미 냈다 — 프레임마다 다시 찍지 않는다
-        uint8                      _bWarmedUp                  : 1; ///< 워밍업 구간을 이미 버렸다
-        uint8                      _bAllocationTrackingStarted : 1; ///< 측정 구간에서 할당 추적을 켰다(보고 뒤 세부 추적을 끈다)
-        uint8                      _bTraceRecordingStarted     : 1; ///< 측정 창의 트레이스 기록(`-gv_profileTracePath`)을 이 세션이 열었다(보고 때 그것만 닫는다)
-        uint8                      _bExitOnCompletion          : 1; ///< 보고를 낸 프레임에 종료 코드(통과)를 낸다(`setExitOnCompletion`)
-        uint8                      _bPacingOverridden          : 1; ///< `begin` 이 `gv_framePacing` 을 `Auto` 에서 `FullSpeed` 로 바꿨다(보고 뒤 되돌린다)
-        uint8                      _bTrackingWasEnabled        : 1; ///< 측정 전 할당 추적이 켜져 있었다(보고 뒤 그대로 돌린다)
-        uint8                      _bDetailedTrackingWasOn     : 1; ///< 측정 전 콜스택 추적이 켜져 있었다
-        [[maybe_unused]] uint8     _reserved                   : 7;
+        uint8                      _bActive           : 1; ///< 계측을 시작했다(프레임 · 시간 목표 가운데 하나라도 있었다)
+        uint8                      _bReported         : 1; ///< 보고를 이미 냈다 — 프레임마다 다시 찍지 않는다
+        uint8                      _bExitOnCompletion : 1; ///< 보고를 낸 프레임에 종료 코드(통과)를 낸다(`setExitOnCompletion`)
+        uint8                      _bPacingOverridden : 1; ///< `begin` 이 `gv_framePacing` 을 `Auto` 에서 `FullSpeed` 로 바꿨다(보고 뒤 되돌린다)
+        [[maybe_unused]] uint8     _reserved          : 4;
     };
 } // namespace sw

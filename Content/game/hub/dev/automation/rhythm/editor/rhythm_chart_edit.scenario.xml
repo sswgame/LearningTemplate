@@ -7,10 +7,11 @@
   ② 롱노트: 그 노트를 눌러 고르고 롱노트 단추를 누른다 → 한 박 길이의 롱노트가 되어 롱노트가 둘이 된다(Editor.RhythmLongNoteCount). 끝 가장자리를 레인 3 의 박 11 칸 가운데로 끈다 → 끝이 박 11.5 가 된다(Editor.RhythmSelectedEndBeat).
   ③ 노트 지우기: 레인 0 의 첫 노트를 눌러 고르고 빼기 단추를 누른다 → 셋이 된다.
   ④ 저장하면 런타임 로더로 검증한다(Editor.RhythmChartValidation = Passed). 글 붙잡기 → 디스크에서 다시 읽기 → 노트 수 그대로 → 다시 저장 → 같은 바이트.
-  에디터 단계를 쓰므로 게임 체인(Scenario.hub, 에디터 없음)이 줍지 않게 하위 폴더 editor/ 에 둔다(체인 Scenario.hub.editor).
+  에디터 단계를 쓰므로 게임 체인(Scenario.hub, 에디터 없음)이 줍지 않게 하위 폴더 editor/ 에 둔다(체인 Scenario.editor).
   실행: App -EnableEditor -scenario=dev/game/automation/rhythm/editor/rhythm_chart_edit.scenario.xml -unattended
 -->
 <Scenario name="game.rhythm.rhythm_chart_edit" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_Rhythm">
+	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Scratch from="dev/game/automation/rhythm/editor/rhythm_chart_edit" as="scratch/rhythmchartedit"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<ResizeWindow width="1920" height="1080"/>

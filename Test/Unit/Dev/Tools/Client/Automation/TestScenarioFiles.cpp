@@ -449,6 +449,21 @@ SW_TEST_CASE( ScenarioFilesTest, LoadScaleComesFromTheDeclaredList )
     SW_EXPECT_TRUE( isRejectedWith( scenario.parse( "<Scenario name=\"test.plain\"><Pass/></Scenario>", "test.scenario.xml", AutomationLoadRequest{ 50 } ), "has no <Load>" ) );
 }
 
+// 규모를 고르지 않은 측정은 첫 값 다음 규모를 작은 값부터 이어 잰다 - 규모를 골랐거나 재지 않는 실행은 규모 하나다.
+SW_TEST_CASE( ScenarioFilesTest, LoadMeasuresTheLaterScalesInOneProcess )
+{
+    using namespace ScenarioFilesTestUtil;
+    AutomationScenario scenario;
+    SW_REQUIRE_TRUE( parseLoadScenario( scenario, kLoad, "<BeginLoadWindow/>" ).has_value() );
+    const AutomationLoad& load      = *scenario.getTestParams()._load;
+    const vector<uint32>  listLater = load.findLaterScales( AutomationLoadRequest{} );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listLater.size() );
+    SW_EXPECT_EQUAL( 200u, listLater[0] );
+    SW_EXPECT_EQUAL( 800u, listLater[1] );
+    SW_EXPECT_TRUE( load.findLaterScales( AutomationLoadRequest{ 50 } ).empty() );
+    SW_EXPECT_TRUE( load.findLaterScales( AutomationLoadRequest{ 0, 0, true } ).empty() );
+}
+
 // `{scale}` · `{scale*K}` 는 루트 · `<Launch>` · 단계의 값에서 이번 규모가 된다. 모양이 틀리거나 넘치면, 또 `<Load>` 가 없으면 거절한다 - 안 바뀐 글이 남으면 규모와 상관없는 부하를 잰다.
 SW_TEST_CASE( ScenarioFilesTest, ScaleTokensExpandInEveryValue )
 {

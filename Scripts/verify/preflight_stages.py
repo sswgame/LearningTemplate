@@ -405,7 +405,7 @@ class GpuReleaseStage(Stage):
 class LoadStage(Stage):
     """부하 측정(ctest 라벨 load, 하나씩 RUN_SERIAL) — 묶음마다 gpu-release 뒤에 돈다. 항목은 값만 기록하고(`profile.report.json` · `loadbot.report.json`), 판정은
     `load-budget check` 가 예산 표(Scripts/verify/LoadBudgets.json)로 한다. 언리얼 Gauntlet 성능 보고의 예산 문턱 · 유니티 Performance Testing 의 기준선과 같은 자리다.
-    규모마다 항목이라 모두 돌면 시한을 넘을 수 있다. 첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 드는 시나리오만 돌고 나머지는 다음 묶음으로 미룬다(load_scope.py).
+    모두 돌면 시한을 넘을 수 있다. 첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 드는 시나리오만 돌고 나머지는 다음 묶음으로 미룬다(load_scope.py).
     --full 이면 단계 시한을 몫으로 주어 전부 돈다.
     진 시나리오는 build/Verify/load_groups.json 에 남아 통과할 때까지 맨 앞에서 돌고, 남아 있으면 이 단계가 진다. 함께 돌았지만 예산 판정을 받지 못한 시나리오는 돈 것으로 치지 않는다.
     시간이 예산 · 증가율을 넘은 항목만 두 번 더 돌려 세 보고의 중앙값으로 다시 본다(한 번의 흔들림으로 지지 않게, docs/agents/Testing.md). 할당 수 · 메모리 · 표 결함은

@@ -934,6 +934,21 @@ namespace sw
         return static_cast<uint32>( selected );
     }
 
+    vector<uint32> AutomationLoad::findLaterScales( const AutomationLoadRequest& request ) const
+    {
+        vector<uint32> listLater;
+        if ( request._scale != 0 || request._bCheckOnly )
+            return listLater;
+        const vector<string> listScaleText = StringUtil::splitToStrings( _scales, ",", StringSplitParams{ ._bTrim = true } );
+        for ( size_t index = 1; index < listScaleText.size(); ++index )
+        {
+            uint64 scale = 0;
+            if ( StringUtil::parseDecimalDigits( listScaleText[index], scale, MathUtil::kMaxInt32 ) ) // 모양은 읽을 때 `selectScale` 이 검사했다
+                listLater.push_back( static_cast<uint32>( scale ) );
+        }
+        return listLater;
+    }
+
     expected<void> AutomationScenario::parseLoad( const XMLNode& root, const AutomationLoadRequest& loadRequest )
     {
         const XMLNode node = root.findChild( "Load" );

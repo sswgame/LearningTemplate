@@ -155,6 +155,7 @@ namespace sw
         , _stageSnapshot{}
         , _reproduceInput{}
         , _loadRequest{}
+        , _listLaterScale{}
         , _screenshotBaseline{ 0 }
         , _bUnattended{ SW_FALSE }
         , _runtime{ *this }
@@ -381,10 +382,25 @@ namespace sw
             SW_LOG_INFO_ID( "AutomationSessionSubsystem.StageResetTookMs", "[Scenario] stage reset took %#ms", static_cast<uint32>( ( MonotonicClock::now() - resetStart ).toMilliseconds() ) );
         }
 
+        // 부하 시나리오는 규모마다 한 단계다 — 규모마다 프로세스를 띄우면 엔진을 켜고 끄는 시간이 측정보다 길다.
+        AutomationLoadRequest loadRequest = _loadRequest;
+        const bool            bLaterScale = _listLaterScale.empty() == false;
+        if ( bLaterScale )
+        {
+            loadRequest._scale = _listLaterScale.front();
+            _listLaterScale.erase( _listLaterScale.begin() );
+        }
         _pRunner = make_unique<AutomationRunner>( _pLogPolicy );
         _pRunner->setReproduceInput( _reproduceInput );
         _pRunner->armHangWatchdog(); // 실제 프로세스를 구동하는 세션만 행 감시를 켠다(상한 + 유예 뒤 보고를 쓰고 종료 코드 12 로 끝낸다)
-        _pRunner->startFromPath( AssetID{ _pChain->getCurrentPath() }, AutomationScenarioChain::makeStageReportPath( _reportPath, _pChain->getStageIndex(), _pChain->getStageCount() ), _loadRequest );
+        _pRunner->startFromPath( AssetID{ _pChain->getCurrentPath() }, AutomationScenarioChain::makeStageReportPath( _reportPath, _pChain->getStageIndex(), _pChain->getStageCount() ), loadRequest );
+        const optional<AutomationLoad>& load        = _pRunner->getScenario().getTestParams()._load;
+        const bool                      bFirstScale = bLaterScale == false && load.has_value() && _pRunner->isActive();
+        if ( bFirstScale )
+        {
+            _listLaterScale = load->findLaterScales( _loadRequest );
+            _pChain->repeatCurrentStage( _listLaterScale.size() );
+        }
         // 겹친 정적 등록(감시 값 · 단계 · 차단 조건 …)이 있으면 단계를 돌리지 않는다 — 뒤의 등록이 조용히 빠진 채 도는 단계는 그 등록을 본 적이 없다. 단계마다 본다(뒤에 오른 모듈의 등록도).
         const vector<string> listRejected = RegistrationListBase::collectRejectedStaticRegistrations();
         if ( listRejected.empty() == false && _pRunner->isActive() )
@@ -419,10 +435,12 @@ namespace sw
                 GlobalVariableInfo* const pVariable = globalVariables.findVariable( variable._name );
                 if ( pVariable == nullptr )
                     continue; // 모르는 변수는 `prepare` 가 읽기 오류로 낸다
-                if ( bLaterStage == false )
-                    removeStartValue( variable._name, pVariable->getDefaultValueAsString() );
-                if ( pVariable->getValueAsString() != variable._value )
+                const string valueBefore = pVariable->getValueAsString();
+                if ( valueBefore != variable._value )
                     (void)pVariable->setValueFromString( variable._value );
+                const bool bGivenOnCommandLine = bLaterStage == false && pVariable->getValueAsString() == valueBefore;
+                if ( bGivenOnCommandLine )
+                    removeStartValue( variable._name, pVariable->getDefaultValueAsString() );
                 if ( variable._name == kStartSceneVariable )
                     startScene = variable._value;
             }

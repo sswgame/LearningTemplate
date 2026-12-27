@@ -693,6 +693,7 @@ namespace sw
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> needs the frame profile session (DevTools host did not register it)", {} ) );
             return;
         }
+        pProfileSession->resetWindow(); // 앞 단계(같은 시나리오의 앞 규모)가 이미 창 하나를 닫았을 수 있다
         pProfileSession->setExitOnCompletion( false );
         pProfileSession->setLoadScale( _scenario.getTestParams()._loadScale );
         if ( gv_profileFrames.trySet( static_cast<int32>( load._frames ) ) == false )

@@ -7,10 +7,11 @@
   ② 표지 놓기: 한 바퀴 시간축의 아이템 상자 행(2 번)에서 0.6–0.7 칸의 가운데를 누른다 → 비율 0.65 에 아이템 상자가 놓여 표지가 셋이 된다(Editor.KartTrackMarkerCount · Editor.KartTrackSelectedAt).
      표지 빼기 단추로 다시 둘, Undo 로 셋.
   ③ 저장하면 런타임 로더로 검증한다(Editor.KartTrackValidation = Passed). 글 붙잡기 → 디스크에서 다시 읽기 → 고친 값 그대로 → 다시 저장 → 같은 바이트.
-  에디터 단계를 쓰므로 게임 체인(Scenario.hub, 에디터 없음)이 줍지 않게 하위 폴더 editor/ 에 둔다(체인 Scenario.hub.editor).
+  에디터 단계를 쓰므로 게임 체인(Scenario.hub, 에디터 없음)이 줍지 않게 하위 폴더 editor/ 에 둔다(체인 Scenario.editor).
   실행: App -EnableEditor -scenario=dev/game/automation/kart_racing/editor/kart_track_edit.scenario.xml -unattended
 -->
 <Scenario name="game.kart_racing.kart_track_edit" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_KartRacing">
+	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Scratch from="dev/game/automation/kart_racing/editor/kart_track_edit" as="scratch/karttrackedit"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<ResizeWindow width="1920" height="1080"/>

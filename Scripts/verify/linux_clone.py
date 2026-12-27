@@ -13,7 +13,7 @@ from common.git import read_head_commit, run_git_or_raise
 from verify.linux_run import BUILT_COMMIT, CLONE, GIT_SOURCE_ENV, HEAD_ENV, RELEASE, WSL_REPO, LinuxRun, read_log, record_failure, run_in_shell
 
 # all 이 도는 체인은 이 라벨의 ctest 항목이다(Test/Integration/Scenario/CMakeLists.txt 의 `sw_add_scenario_chain_internal( … LINUX … )`). 이름 목록을 손으로 두면
-# 체인을 나누거나 이름을 바꿀 때 새 체인이 조용히 빠진다(게임 체인에서 떼어 낸 hub.shooter3dreplay 가 그랬다).
+# 체인을 나누거나 이름을 바꿀 때 새 체인이 조용히 빠진다(게임 체인에서 떼어 낸 체인이 그랬다).
 LINUX_CHAIN_LABEL = 'linux-chain'
 CHAIN_TEST_PREFIX = 'Scenario.'  # 체인 이름은 ctest 이름의 이 뒤다(`app_run.find_chain_command` 와 같은 규칙)
 IMPORT_LABEL = 'import'          # 임포트 대조 항목(Test/Integration/CMakeLists.txt)

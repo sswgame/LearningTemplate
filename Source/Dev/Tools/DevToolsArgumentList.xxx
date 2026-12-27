@@ -169,7 +169,7 @@ SW_REGISTER_ARGUMENT( ScenarioBackendSlots, 0, "scenario-backend-slots", 0, std:
 // 시나리오 여럿(`-scenario=a,b,c`)에서 한 단계가 실패해도 다음 단계를 돌려 실패를 한꺼번에 모은다(기본은 첫 실패에서 멈춘다). 건너뜀(13)은 실패로 세지 않고 이어 간다.
 SW_REGISTER_ARGUMENT( ScenarioKeepGoing, false, "scenario-keep-going" )
 // 부하 시나리오의 규모 — `<Load scales>` 에 있는 값 하나. 시나리오 안의 `{scale}` · `{scale*K}` 가 이 값이 된다(없는 규모면 읽기 오류).
-// 범위: 0 은 목록의 첫 값이다
+// 범위: 0 은 목록 전부를 한 프로세스에서 차례로 잰다(재지 않는 실행은 첫 값만)
 SW_REGISTER_ARGUMENT( ScenarioScale, 0, "scenario-scale", 0, std::numeric_limits<int32>::max() )
 // 부하 시나리오를 재지 않고 단계 · 판정만 본다 — 측정 세션을 열지 않아 여러 부하 시나리오를 한 체인으로 돈다(`Scenario.load_check`).
 SW_REGISTER_ARGUMENT( ScenarioLoadCheck, false, "scenario-load-check" )
