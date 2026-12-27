@@ -27,6 +27,7 @@
 - `StreamMessageEndpoint::Connection` 의 `_bReceivePaused` · `_bLocalClosing` · `_bDetached` · `_pingBucket` 에 잠금 계약(`SW_GUARDED_BY`)을 붙인다.
 - 하나를 더할 때 고치는 곳이 2 이상인 확장 지점을 1 로 줄인다: 열거와 표를 따로 적고 `EnumArray::makeKeyed` 로 맞추는 표 191 곳(104 파일) · CMake 명단 · 띠 구조 버퍼 · `XMLCatalog` 키트의 카탈로그 원소.
 - 끝 표식 `Count` 를 돌려주는 장치 배치 조회 5 개(`GamepadDevice.cpp` · `EvdevGamepadLayout.cpp` · `InputKeyTable.cpp` · `InputKeyTableWin32.cpp` · `InputSubsystemX11.cpp`)를 `optional` 반환으로 바꾼다(표를 버튼이 있는 줄만 든 꼴로).
+- 글로 `PROPERTY` 를 읽는 도구 넷(`cpp_statements.py` 의 기본값 자리 검사 · `asset_reference_scan.py` · `serialization_compat_check.py` · `hot_reload_debug_check.py`)이 목록 매크로가 낸 칸을 읽게 한다.
 - 진행 파일: 카탈로그 거절(`RunAccountProgress::isAllowed`)을 서브시스템이 받게 하고 디렉터 셋의 손 깃발(`_bKeepProgress` · `_bKeepRogueProgress` · `_bKeepStashFile`)을 지운다. 읽지 못했거나 틀린 `stats.bin` · `achievements.bin` 을 버리는 입구를 둔다.
 - 금지 이름 표를 줄인다: 병합 안 된 갈래가 없을 때 개명 이력 줄을 비우고 `CLAUDE.md` · `NamingCpp.md` · `preflight` 문장을 고친다.
 - 게임 프리셋의 `_packRoot` 칸을 지울지 통합 빌드에서 정한다.
@@ -37,7 +38,7 @@
 ## 3. 게임
 
 - 1인칭 총 위치를 팔 길이에 맞춰 당기고 `ubc.bodyshape.xml` 의 `Arm.Length` 짧은 쪽을 0.97 에서 0.94 로 되돌린다(`shooter_3d_body_shape_hands` 의 `HandReachError` 한도 0.03 은 그대로).
-- 병합 뒤 `hub_portals` 로 허브 복귀 시간을 재고, 남으면 문서 내용 짓기 · 등록까지 건너뛴다.
+- 병합 뒤 `hub_portals` 로 허브 복귀 시간을 재고, 남으면 문서 내용 짓기 · 등록까지 건너뛴다. `hub.scenario.xml` 에 복귀 한 번의 게임 모드 시작 수 단언(`WesternGameMode.Opened` 1 줄)을 넣는다.
 - 처음 보는 셰이더를 쓰는 맵의 첫 진입 시간을 단독 실행으로 잰다(`Automation.Timeline` 에 느린 프레임의 상위 구간을 싣고, 로딩 화면이 PSO 준비를 기다리게 할지 정한다).
 - 허브 월드 미니게임으로 게임 추가: 젤다 황혼의 공주 · GTA3 · RDR2 · 스타듀밸리 · 던그리드 · 스컬 · 멜티블러드 · 악튜러스 · Escape From Duckov · Hollow Knight · SD건담 G 제네레이션 이터널 식. 조사 → 키트 대조 → 설계 → 구현. 이름 · 그림 · 음악은 새로 만든다.
 - 게임 요소를 공용 시스템(욕구 · 관계 · 수배 · 체간 · 총기 · 로그라이트 · 렌더)별로 구현한다. 기능마다 단위 테스트 · 콘텐츠 · 시나리오를 만든다.
