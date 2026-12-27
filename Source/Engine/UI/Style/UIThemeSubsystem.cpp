@@ -6,8 +6,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/PackEngineSettingsSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"

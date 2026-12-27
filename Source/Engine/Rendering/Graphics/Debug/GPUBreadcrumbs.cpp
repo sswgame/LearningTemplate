@@ -8,8 +8,8 @@
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
 
 namespace sw

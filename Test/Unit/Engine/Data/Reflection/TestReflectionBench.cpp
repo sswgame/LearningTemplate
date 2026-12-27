@@ -14,7 +14,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 

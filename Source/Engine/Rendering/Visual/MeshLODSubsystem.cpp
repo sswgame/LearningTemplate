@@ -8,8 +8,8 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"

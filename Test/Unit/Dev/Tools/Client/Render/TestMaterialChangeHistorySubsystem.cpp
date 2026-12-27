@@ -8,7 +8,7 @@
 
 #include "Dev/Tools/Client/Render/MaterialChangeHistorySubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"

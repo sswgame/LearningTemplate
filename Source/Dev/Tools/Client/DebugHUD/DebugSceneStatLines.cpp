@@ -12,7 +12,7 @@
 #include "Dev/Engine/World/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
 
 #include "Engine/Audio/AudioPublishedState.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"

@@ -7,7 +7,7 @@
 
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/IAssetTypeSource.h"
 

@@ -7,7 +7,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/System/Subsystem/HashedStringPoolSubsystem.h"
 
 namespace sw

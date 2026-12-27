@@ -8,8 +8,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Module/ModuleBuildID.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/System/Subsystem/CommandLineSubsystem.h"
 #include "Engine/System/Subsystem/LoggerSubsystem.h"
 

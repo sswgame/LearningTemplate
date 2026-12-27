@@ -14,9 +14,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/PackEngineSettingsSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"

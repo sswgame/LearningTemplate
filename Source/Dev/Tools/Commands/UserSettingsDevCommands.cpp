@@ -4,7 +4,7 @@
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 
 namespace sw

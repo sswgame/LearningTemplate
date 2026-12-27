@@ -4,7 +4,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/UI/Style/UIThemeSubsystem.h"
 
 #include "Framework/ScopedGlobalVariableValue.h"

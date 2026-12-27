@@ -8,7 +8,7 @@
 #include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Base/GameTimeScaleSubsystem.h"
+#include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Platform/Input/InputSubsystem.h"

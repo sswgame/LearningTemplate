@@ -14,7 +14,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Base/FrameJob.h"
+#include "Engine/Base/Frame/FrameJob.h"
 #include "Engine/Rendering/Graphics/Lighting/ReflectionProbeAsset.h"
 #include "Engine/Rendering/Graphics/Lighting/ReflectionProbeFaceSet.h"
 

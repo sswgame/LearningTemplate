@@ -13,8 +13,8 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationImage.h"
 
-#include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 
 namespace sw

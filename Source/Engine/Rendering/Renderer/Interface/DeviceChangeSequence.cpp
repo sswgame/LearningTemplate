@@ -5,7 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Base/QuitRequestSubsystem.h"
+#include "Engine/Base/Subsystem/QuitRequestSubsystem.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 
 namespace sw

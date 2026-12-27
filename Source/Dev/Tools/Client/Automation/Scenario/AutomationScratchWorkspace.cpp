@@ -17,7 +17,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"

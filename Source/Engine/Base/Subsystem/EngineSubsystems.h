@@ -12,7 +12,7 @@
  *          언리얼 `GEngine->GetEngineSubsystem<T>()` · `UWorld::GetSubsystem<T>()` 와 같은 자리입니다. 언리얼은 부를 때마다 맵을 찾는 것으로 알고 있고(기억),
  *          여기서는 타입마다 가진 칸(`T::s_subsystemSlot`, `Core/Subsystem/SubsystemSlot.h`)을 바인딩 때 한 번 채우고 창구는 그 칸만 읽는다 —
  *          캐스트마다 타입 레지스트리를 묻는 자리가 이름 조회를 하지 않는다. 중앙 목록은 없다: 칸은 타입 헤더가 선언하고, 그 객체를 범위에 넣는 .cpp 의
- *          등록 줄(`Engine/Base/EngineSubsystemRegistration.h`)이 정의한다. 칸을 선언하지 않은 타입은 `findSubsystem<T>()` 가 범위를 올라가며 찾고
+ *          등록 줄(`Engine/Base/Subsystem/EngineSubsystemRegistration.h`)이 정의한다. 칸을 선언하지 않은 타입은 `findSubsystem<T>()` 가 범위를 올라가며 찾고
  *          (선형 검색 — 핫 패스면 칸을 선언한다), `getSubsystem<T>()` 는 컴파일 오류다. 소유는 범위(`SubsystemCollection`)이고 칸은 아무것도 소유하지 않습니다.
  */
 #pragma once
@@ -21,7 +21,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 
 #include <type_traits>
 

@@ -13,7 +13,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 

@@ -8,7 +8,7 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
 

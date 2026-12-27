@@ -224,7 +224,7 @@
         "Source/Editor/ImGuiEditor.cpp|s_pMainWindow": "외부 라이브러리 콜백 바닥 — ImGui 백엔드의 보조 창 띄우기(Platform_ShowWindow)는 문맥 인자 없이 불린다. 그 콜백이 메인 창 숨김을 보는 자리다.",
         "Source/Engine/Audio/Asset/MonoAudioDecoder.cpp|s_audioVoiceDecoder": "정적 등록 항목 — 칸이 없는(상태 없는) 구현 객체다. 정적 등록 틀(RegistrationSlot · RegistrationList 등록자)이 이 객체를 가리키고 이미지와 수명이 같다(언리얼 compiled-in 등록 항목 자리).",
         "Source/Dev/Tools/Client/Audio/AudioDumpSubsystem.cpp|s_audioDumpListener": "정적 등록 항목 — 칸이 없는(상태 없는) 구현 객체다. 정적 등록 틀(RegistrationSlot · RegistrationList 등록자)이 이 객체를 가리키고 이미지와 수명이 같다(언리얼 compiled-in 등록 항목 자리).",
-        "Source/Engine/Base/EngineSubsystems.cpp|s_pLinkedRegistrationList": "엔진 서비스 표의 뿌리 — 엔진이 든 등록 목록을 가리킬 뿐 소유하지 않는다(엔진 범위가 bind · unbind). 주인 객체에 닿는 유일한 창구라 이것까지 객체로 옮기면 창구가 없다(언리얼 GEngine 과 같은 자리).",
+        "Source/Engine/Base/Subsystem/EngineSubsystems.cpp|s_pLinkedRegistrationList": "엔진 서비스 표의 뿌리 — 엔진이 든 등록 목록을 가리킬 뿐 소유하지 않는다(엔진 범위가 bind · unbind). 주인 객체에 닿는 유일한 창구라 이것까지 객체로 옮기면 창구가 없다(언리얼 GEngine 과 같은 자리).",
         "Source/Engine/Rendering/Graphics/Debug/RenderDiagnostics.cpp|s_published": "렌더 진단 정책의 원자 사본 — 채우는 함수 칸(정적 등록 틀)과 짝이고 서비스가 없는 자리(셰이더 컴파일 · 기록 워커 · 정적 등록)에서 문맥 없이 읽는다. 게임 스레드만 쓴다(`publish`, 언리얼 콘솔 변수의 렌더 스레드 사본과 같은 자리).",
         "Source/Engine/Rendering/Graphics/Shader/Compile/ShaderBackendRunResult.cpp|s_mutexDXCSerial": "DXC 는 프로세스 전역 상태가 있어 동시에 부르면 안 된다 — 라이브러리를 지키는 잠금이다.",
         "Source/Engine/World/Physics/Jolt/JoltPhysicsBackend.cpp|s_arrFactoryStorage": "Jolt 는 형식 공장(JPH::Factory::sInstance) · 할당기 훅을 프로세스 전역으로 요구한다 — 그 한 번 초기화의 저장소다.",

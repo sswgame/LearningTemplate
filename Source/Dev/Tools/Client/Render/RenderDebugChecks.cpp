@@ -20,7 +20,7 @@
 #include "Dev/Tools/Client/Render/RHIContractCheck.h"
 #include "Dev/Tools/Client/Render/RenderBufferInspector.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Debug/GPUPixelInspectorSubsystem.h"
 #include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"

@@ -17,7 +17,7 @@
 #include "Dev/Tools/Material/MaterialGraphCooker.h"
 #include "Dev/Tools/Material/MaterialGraphDef.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 
 #include "Framework/TestCaseRegistration.h"

@@ -19,7 +19,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineMinimal.h"
-#include "Engine/Base/FrameJob.h"
+#include "Engine/Base/Frame/FrameJob.h"
 #include "Engine/Rendering/Renderer/Scene/GPUBatchMembershipPatch.h"
 #include "Engine/Rendering/Renderer/Scene/GPUInstanceRing.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMaterialRegistry.h"

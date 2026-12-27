@@ -14,7 +14,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Navigation/Component/NavMeshLinkComponent.h"

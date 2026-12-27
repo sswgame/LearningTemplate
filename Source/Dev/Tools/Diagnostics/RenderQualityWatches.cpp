@@ -9,7 +9,7 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/System/Config/EngineConfig.h"
 
 namespace sw

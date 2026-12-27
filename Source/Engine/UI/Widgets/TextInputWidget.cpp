@@ -7,7 +7,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Window/WindowTextInputEvent.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Text/Localization/LocalizedText.h"

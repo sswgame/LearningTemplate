@@ -6,7 +6,7 @@
 #include "Core/Diagnostics/DeadlockDetector.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 
 namespace sw
 {

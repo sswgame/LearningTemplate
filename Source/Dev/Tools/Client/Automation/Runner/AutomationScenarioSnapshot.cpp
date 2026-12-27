@@ -9,8 +9,8 @@
 
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/GameTimeScaleSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Graphics/Debug/GPUPixelInspectorSubsystem.h"
 #include "Engine/World/Scene/Scene.h"

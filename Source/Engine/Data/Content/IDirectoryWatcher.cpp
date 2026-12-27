@@ -2,7 +2,7 @@
 
 #include "Engine/Data/Content/IDirectoryWatcher.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 
 namespace sw
 {

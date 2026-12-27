@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"

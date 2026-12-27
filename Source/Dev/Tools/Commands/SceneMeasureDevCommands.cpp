@@ -17,8 +17,8 @@
 #include "Dev/Tools/Commands/SceneMeasure.h"
 #include "Dev/Tools/Console/DebugHUDSectionLines.h"
 
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/GameTimeScaleSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
 #include "Engine/World/Object/Component/CameraComponent.h"

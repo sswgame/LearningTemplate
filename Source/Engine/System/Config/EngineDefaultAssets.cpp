@@ -5,7 +5,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/Pack/AssetCookRoot.h"
 #include "Engine/System/Config/DefaultAssetTable.h"

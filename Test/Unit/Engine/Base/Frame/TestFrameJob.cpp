@@ -4,7 +4,7 @@
 #include "Core/Base/atomic.h"
 #include "Core/Delegate/Delegate.h"
 
-#include "Engine/Base/FrameJob.h"
+#include "Engine/Base/Frame/FrameJob.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -9,8 +9,8 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Task/TaskHandle.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"

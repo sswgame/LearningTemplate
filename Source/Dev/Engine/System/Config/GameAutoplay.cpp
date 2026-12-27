@@ -6,7 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 namespace sw
 {

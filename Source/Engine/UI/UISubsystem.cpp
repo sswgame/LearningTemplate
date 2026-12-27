@@ -16,10 +16,10 @@
 
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Data/Asset/PackEngineSettingsSubsystem.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"

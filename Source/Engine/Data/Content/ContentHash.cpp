@@ -8,8 +8,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetScanCache.h"
 
 namespace sw

@@ -17,8 +17,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/Module/IServerDebugControl.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

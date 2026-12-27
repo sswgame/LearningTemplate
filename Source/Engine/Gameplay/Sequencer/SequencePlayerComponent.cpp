@@ -9,9 +9,9 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Base/GameTimeScaleSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
 #include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"

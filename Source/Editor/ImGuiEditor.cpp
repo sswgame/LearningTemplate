@@ -64,11 +64,11 @@
 #include "Editor/EditorExtensionRegistryDump.h"
 #include "Editor/EditorModuleExports.h"
 
-#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/Module/EditorAPI.h"
 #include "Engine/Base/Module/IModuleStateTable.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/GlobalAssetPath.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"

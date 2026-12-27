@@ -18,9 +18,9 @@
 #include "Dev/Tools/Host/EditorModuleHeadlessSession.h"
 #include "Dev/Tools/IDevToolsClientSubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Module/IGameModuleLoader.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/System/Launch/Engine.h"

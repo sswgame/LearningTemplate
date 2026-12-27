@@ -20,7 +20,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Base/IFrameBarrier.h"
+#include "Engine/Base/Frame/IFrameBarrier.h"
 
 namespace sw
 {

@@ -14,7 +14,7 @@
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"

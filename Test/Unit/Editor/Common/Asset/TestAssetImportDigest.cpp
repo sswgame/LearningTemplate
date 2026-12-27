@@ -12,7 +12,7 @@
 #include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/LipSyncImporter.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetGUID.h"

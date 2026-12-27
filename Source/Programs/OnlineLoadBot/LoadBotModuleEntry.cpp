@@ -33,7 +33,7 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Observability/ProcessMetrics.h"
 #include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/System/Config/ConfigSubsystem.h"

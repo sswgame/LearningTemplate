@@ -12,9 +12,9 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"

@@ -4,11 +4,11 @@
 
 #include "Core/Time/IClock.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestFrameTimeBudget )
 

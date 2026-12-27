@@ -5,8 +5,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Base/GameTimeScaleSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneLaunchVariables.h"
 #include "Engine/World/Scene/SceneSubsystem.h"

@@ -10,7 +10,7 @@
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"

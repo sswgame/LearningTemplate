@@ -28,7 +28,7 @@
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
 #include "Dev/Tools/DevToolsAssetWriteKey.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"

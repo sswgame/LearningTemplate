@@ -11,7 +11,7 @@
 #include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Data/Compression/CompressionCodecInfo.h"
 
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"

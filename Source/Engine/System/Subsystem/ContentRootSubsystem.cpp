@@ -2,7 +2,7 @@
 
 #include "Engine/System/Subsystem/ContentRootSubsystem.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetSearchOrder.h"
 #include "Engine/System/Config/BakedEngineConfig.h"

@@ -3,8 +3,8 @@
 
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/World/Destruction/Fracture/FractureAsset.h"
 #include "Engine/World/Destruction/Fracture/FractureLeafShapeCacheSubsystem.h"
 #include "Engine/World/Destruction/Fracture/FractureSettings.h"

@@ -6,7 +6,7 @@
  *          예산 안의 가벼운 갱신은 지금처럼 매 프레임 돌고, 큰 씬의 무거운 갱신만 창마다 한 번으로 준다. 결정적 실행은 `FrameTimeBudget` 이 무제한이라 매 프레임 모두 한다.
  */
 #pragma once
-#include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 
 namespace sw::editor
 {

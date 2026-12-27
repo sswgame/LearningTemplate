@@ -32,8 +32,8 @@
 #include "Dev/Tools/Diagnostics/CrashInjector.h"
 #include "Dev/Tools/IDevToolsClientSubsystem.h"
 
-#include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Platform/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"

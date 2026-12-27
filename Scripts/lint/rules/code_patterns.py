@@ -735,7 +735,7 @@ class ResultTypesPart(RulePart):
 MACRO_ALLOWED_FILES = ("Source/Core/Registry/RegistrationList.h", "Source/Core/Registry/RegistrationSlot.h", "Source/Core/Registry/RegistrationChain.h")
 # 소유 범위의 찾기 창구를 정의하는 곳(헤더 → 자유 함수 템플릿). 엔진 · 에디터 · 게임 범위마다 하나이고, View 는 에디터 범위만 보는 창구를 쓴다(CppStyle.md)
 SERVICE_LOOKUP_DEFINITIONS: dict[str, tuple[str, ...]] = {
-    "Source/Engine/Base/EngineSubsystems.h": ("findSubsystem", "getSubsystem"),
+    "Source/Engine/Base/Subsystem/EngineSubsystems.h": ("findSubsystem", "getSubsystem"),
     "Source/Editor/Common/EditorSubsystem.h": ("findInEditorScope", "getInEditorScope"),
     "Source/Editor/Common/Workspace/EditorSubsystems.h": ("findSubsystem", "getSubsystem"),
     "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h": ("findSubsystem", "getSubsystem"),
@@ -1183,7 +1183,7 @@ class MutableStaticsPart(RulePart):
         def filtered(path: str, code: str) -> list[tuple[str, str]]:
             return [(shape, name) for _, shape, name, _ in _drop_lookup_definitions(path, _find_static_accessors(strip_code(code)))]
 
-        engine_header = "Source/Engine/Base/EngineSubsystems.h"
+        engine_header = "Source/Engine/Base/Subsystem/EngineSubsystems.h"
         lookup_pair = "template <class T> T* findSubsystem() { return g<T>(); } template <class T> T& getSubsystem() { return *g<T>(); }"
         assert filtered(engine_header, f"namespace n {{ {lookup_pair} }}") == []
         assert filtered("Source/Engine/Base/Other.h", f"namespace n {{ {lookup_pair} }}") == [("keyed", "findSubsystem"), ("keyed", "getSubsystem")]

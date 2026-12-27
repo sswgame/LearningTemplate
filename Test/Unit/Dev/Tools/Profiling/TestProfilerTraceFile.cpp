@@ -8,7 +8,7 @@
 #include "Dev/Tools/Profiling/ProfilerLaunchSubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 

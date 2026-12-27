@@ -29,7 +29,7 @@ namespace sw
 {
     struct DDSImageData;
     struct TextureStreamingSettings;
-    class FrameCountLimit; // 값은 Engine/Base/FrameTimeBudget.h — 부르는 쪽이 include 한다(이 헤더의 포함 상한)
+    class FrameCountLimit; // 값은 Engine/Base/Frame/FrameTimeBudget.h — 부르는 쪽이 include 한다(이 헤더의 포함 상한)
 
     /**
      * @brief 텍스처가 밉 스트리밍(아래쪽 밉 먼저 · 예산 내리기)을 받는가입니다 — 언리얼 `TextureGroup` · `NeverStream`, 유니티 `streamingMipmaps` 자리. 요청하는 쪽이 정한다(기본값 없음).

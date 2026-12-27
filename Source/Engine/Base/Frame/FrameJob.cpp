@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Engine/Base/FrameJob.h"
+#include "Engine/Base/Frame/FrameJob.h"
 
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 namespace sw
 {

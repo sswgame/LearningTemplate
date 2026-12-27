@@ -1,11 +1,11 @@
 // DeterministicRunSubsystemTest — 고정 프레임 시간으로 돌면 엔진 시계가 프레임 수 × 고정 시간으로만 나아간다. nogpu.
 #include "pch.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestDeterministicRunSubsystem )
 

@@ -9,9 +9,9 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
-#include "Engine/Base/QuitRequestSubsystem.h"
+#include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
+#include "Engine/Base/Subsystem/QuitRequestSubsystem.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

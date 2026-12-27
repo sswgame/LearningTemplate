@@ -6,7 +6,7 @@
 
 #include "Dev/Tools/Network/NetEmulationSubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Net/Session/NetSessionSubsystem.h"
 

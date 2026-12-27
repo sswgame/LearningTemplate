@@ -21,7 +21,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/BusyTimeAccumulator.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Platform/Window/IRenderSurface.h"
 #include "Engine/Rendering/Graphics/Debug/GPUBreadcrumbs.h"

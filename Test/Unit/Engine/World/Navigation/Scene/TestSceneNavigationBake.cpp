@@ -7,7 +7,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/ContentSource.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"

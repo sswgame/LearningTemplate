@@ -7,8 +7,8 @@
 #pragma once
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 
 namespace sw::test
 {

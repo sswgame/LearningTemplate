@@ -3,8 +3,8 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"

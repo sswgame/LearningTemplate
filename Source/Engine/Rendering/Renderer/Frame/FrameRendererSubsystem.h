@@ -12,7 +12,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 
 namespace sw

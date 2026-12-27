@@ -13,7 +13,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 
 namespace sw
 {

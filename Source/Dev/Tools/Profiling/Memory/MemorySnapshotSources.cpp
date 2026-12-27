@@ -14,7 +14,7 @@
 #include "Dev/Tools/Profiling/Memory/MemorySnapshot.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"

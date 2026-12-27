@@ -27,7 +27,7 @@
     #include "Core/Base/Windows/ScopedWindowsHandle.h"
 
     #include "Engine/Base/EnginePlatformHeaders.h"
-    #include "Engine/Base/EngineSubsystems.h"
+    #include "Engine/Base/Subsystem/EngineSubsystems.h"
     #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
     #include "Engine/Rendering/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
     #include "Engine/Rendering/Graphics/RHI/DX/DXGIAdapter.h"

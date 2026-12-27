@@ -61,7 +61,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Task/TaskFuture.h"
 
-#include "Engine/Base/EngineFrameHooks.h"
+#include "Engine/Base/Frame/EngineFrameHooks.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Net/Session/NetConnectSecurity.h"
 #include "Engine/Net/Session/NetMessageBodyCodec.h"

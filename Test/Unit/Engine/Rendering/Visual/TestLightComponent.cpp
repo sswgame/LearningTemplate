@@ -1,7 +1,7 @@
 // LightComponentTest — 빛 종류마다의 그림자 모양 값(`LightComponent::findShadowSettings`)이 처리 표(LightKindTable)와 맞고, 기반이 GPU 원소의 덧칸에 싣는다(nogpu).
 #include "pch.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

@@ -3,14 +3,14 @@
 #include "Editor/Panels/Scene/Model/HierarchyRowTree.h"
 #include "Editor/Panels/Scene/Model/HierarchyViewModel.h"
 
-#include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/World/Object/GameObject/SceneTestObject.h"
 
 SW_TEST_FILE_BEGIN( TestHierarchyRowTree )

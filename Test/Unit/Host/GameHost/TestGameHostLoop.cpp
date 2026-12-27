@@ -7,7 +7,7 @@
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Module/GameAPI.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Module/IGameModuleLoader.h"

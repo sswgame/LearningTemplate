@@ -6,7 +6,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 

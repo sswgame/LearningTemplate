@@ -17,8 +17,8 @@
 #include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/ProfileStatGroup.h"
 #include "Engine/Diagnostics/Profiling/ProfilerBackend.h"
 

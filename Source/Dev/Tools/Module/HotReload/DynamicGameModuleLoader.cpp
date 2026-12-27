@@ -9,8 +9,8 @@
 #include "Dev/Tools/Module/HotReload/ModuleCompiler.h"
 #include "Dev/Tools/Module/HotReload/ModuleHotReloadManager.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/GameAPI.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/System/Module/ModuleCatalog.h"
 #include "Engine/System/Module/ModuleInstanceUtil.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

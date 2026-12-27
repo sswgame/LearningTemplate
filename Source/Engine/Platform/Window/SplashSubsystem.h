@@ -6,7 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/Platform/Window/SplashWindow.h"
 
 namespace sw

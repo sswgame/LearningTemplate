@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 
 namespace sw
 {

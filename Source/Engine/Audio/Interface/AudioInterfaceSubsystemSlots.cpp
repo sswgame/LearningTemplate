@@ -2,7 +2,7 @@
 
 #include "Engine/Audio/Interface/IEngineAudio.h"
 #include "Engine/Audio/Interface/ISoundPlayer.h"
-#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 
 // 오디오 창구의 서비스 칸 등록입니다 — 인터페이스 헤더에는 .cpp 가 없어 등록 줄을 한 TU 에 모은다(구현은 위 층에 있다).
 namespace sw

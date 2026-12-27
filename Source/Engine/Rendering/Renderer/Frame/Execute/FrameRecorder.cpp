@@ -27,7 +27,7 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Debug/GPUBreadcrumbs.h"

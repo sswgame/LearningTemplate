@@ -5,7 +5,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Animation/Notify/AnimationNotifyCatalog.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
 
 #include "Framework/TestCaseRegistration.h"

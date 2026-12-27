@@ -17,8 +17,8 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Tools/DevToolsVariables.h"
 
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/QuitRequestSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/QuitRequestSubsystem.h"
 #include "Engine/System/Config/GameSelection.h"
 
 #include "sw/config/ConfigConstants.h"

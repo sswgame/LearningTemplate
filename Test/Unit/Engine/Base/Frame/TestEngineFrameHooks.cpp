@@ -5,7 +5,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/FrameClock.h"
 
-#include "Engine/Base/EngineFrameHooks.h"
+#include "Engine/Base/Frame/EngineFrameHooks.h"
 
 #include "Framework/TestCaseRegistration.h"
 

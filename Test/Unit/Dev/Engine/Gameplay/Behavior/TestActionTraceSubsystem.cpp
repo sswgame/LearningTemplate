@@ -5,7 +5,7 @@
 
 #include "Dev/Engine/Gameplay/Behavior/ActionTraceSubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"
 
 #include "Framework/ScopedGlobalVariableValue.h"

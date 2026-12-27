@@ -2,7 +2,7 @@
 
 #include "Engine/System/Launch/SteppedFrameEvents.h"
 
-#include "Engine/Base/GameTimeScaleSubsystem.h"
+#include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 
 namespace sw

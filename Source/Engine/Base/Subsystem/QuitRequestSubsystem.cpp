@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Engine/Base/QuitRequestSubsystem.h"
+#include "Engine/Base/Subsystem/QuitRequestSubsystem.h"
 
 #include "Core/Log/Logger.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 
 namespace sw
 {

@@ -9,7 +9,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Link/SceneLinkStraddleComponent.h"
 #include "Engine/World/Link/SceneLinkViewComponent.h"

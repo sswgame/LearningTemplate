@@ -15,7 +15,7 @@
 
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Data/Content/AssetIndex.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"

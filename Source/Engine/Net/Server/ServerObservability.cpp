@@ -10,7 +10,7 @@
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 #include "Engine/Diagnostics/Observability/ProcessMetrics.h"

@@ -16,7 +16,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Animation/Scene/AnimationLODState.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Debug/GPUBreadcrumbs.h"

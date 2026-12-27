@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/String/StringUtil.h"
-#include "Engine/Base/GameTimeScaleSubsystem.h"
+#include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 

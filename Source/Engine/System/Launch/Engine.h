@@ -12,8 +12,8 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Base/EngineFrameHooks.h"
-#include "Engine/Base/QuitRequestSubsystem.h"
+#include "Engine/Base/Frame/EngineFrameHooks.h"
+#include "Engine/Base/Subsystem/QuitRequestSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"

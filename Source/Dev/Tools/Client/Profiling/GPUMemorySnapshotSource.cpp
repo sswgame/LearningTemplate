@@ -8,7 +8,7 @@
 
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 

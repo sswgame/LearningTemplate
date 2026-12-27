@@ -11,7 +11,7 @@
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioSubsystem.h"
-#include "Engine/Base/DeterministicRunSubsystem.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 

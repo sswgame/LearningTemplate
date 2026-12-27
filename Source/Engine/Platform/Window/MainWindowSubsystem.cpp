@@ -5,8 +5,8 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Process/Process.h"
 
-#include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 
 namespace sw

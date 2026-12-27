@@ -13,7 +13,7 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Rendering/Graphics/RHI/RHICompiledGraphicsStages.h"
 

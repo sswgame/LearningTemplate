@@ -4,7 +4,7 @@
 
 #include "Dev/Tools/Diagnostics/ReflectionDocWriter.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"

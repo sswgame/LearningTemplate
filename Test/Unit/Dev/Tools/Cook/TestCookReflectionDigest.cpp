@@ -6,7 +6,7 @@
 
 #include "Dev/Tools/Cook/CookReflectionDigest.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Content/CookJob.h"
 

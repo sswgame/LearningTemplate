@@ -38,7 +38,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/FrameJob.h"
+#include "Engine/Base/Frame/FrameJob.h"
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/World/Navigation/NavMeshAsset.h"
 #include "Engine/World/Navigation/NavMeshSettings.h"
