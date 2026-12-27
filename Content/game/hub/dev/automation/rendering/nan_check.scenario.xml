@@ -12,17 +12,19 @@
 	<AllowLog id="GPUNanCheck.NaNInfOutputFrames" reason="NaN 무대에서 검사가 내야 하는 오류다"/>
 	<AllowLog id="GPUNanCheck.GvNanCheckIgnoredBackend" reason="컴퓨트 없는 백엔드는 검사를 켜지 않는다고 알리고, 그때 이 시나리오는 건너뛴다"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
+	<SkipUnless watch="GPU.NanCheckActive" reason="NaN 검사가 켜지지 않았다 — 컴퓨트가 없는 백엔드이거나, 컴퓨트가 있다면 gv_nanCheck 를 렌더러가 받지 않은 결함이다"/>
+	<Store watch="GPU.NanPixelCount" as="nanBefore"/> <!-- 켜 둔 동안의 누계다. 체인에서 앞 단계가 센 수가 남는다 -->
 	<DevCommand line="camera.cut"/>
 	<WaitRenderStable/>
 	<Screenshot file="nan_check_clean.ppm"/>
-	<SkipUnless watch="GPU.NanCheckActive" reason="NaN 검사가 켜지지 않았다 — 컴퓨트가 없는 백엔드이거나, 컴퓨트가 있다면 gv_nanCheck 를 렌더러가 받지 않은 결함이다"/>
-	<Expect watch="GPU.NanPixelCount" equals="0"/>
+	<Expect watch="GPU.NanPixelCount" sameAs="nanBefore"/>
 	<ExpectLog id="GPUNanCheck.NaNInfOutputFrames" count="0"/>
 
 	<LoadScene path="guid:d1962c5e40fb4b7f93a85e7c06b2f41a" timeoutFrames="600"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<WaitUntil watch="GPU.NanPixelCount" atLeast="1" timeoutFrames="300"/>
+	<WaitUntil watch="GPU.NanPixelCount" differsFrom="nanBefore" timeoutFrames="300"/>
 	<ExpectLog id="GPUNanCheck.NaNInfOutputFrames" atLeast="1"/>
 	<!-- 되읽기는 몇 프레임 늦다. NaN 무대에서 끝내면 남은 되읽기의 오류가 체인의 다음 시나리오에서 나온다 -->
 	<LoadScene path="guid:b3fdbd2e29297cae9d6c89508393807e" timeoutFrames="600"/>
