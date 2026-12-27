@@ -27,12 +27,15 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Text/Localization/CultureInfo.h"
 #include "Engine/Text/Localization/LocalizationProject.h"
 #include "Engine/Text/Localization/TextFormatter.h"
+
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {
@@ -84,14 +87,92 @@ namespace sw
                     const string_view value = node.getAttributeText( rule._attribute.c_str() );
                     if ( value.empty() )
                         continue;
-                    if ( rule._kind == LocalizationAssetValueKind::Key )
-                        gatherer.addKeyReference( value, origin );
-                    else
-                        gatherer.addTextOrKey( value, rule._context, origin );
+                    switch ( rule._kind )
+                    {
+                        case LocalizationAssetValueKind::Text:
+                        {
+                            gatherer.addTextOrKey( value, rule._context, origin );
+                            break;
+                        }
+                        case LocalizationAssetValueKind::Key:
+                        {
+                            gatherer.addKeyReference( value, origin );
+                            break;
+                        }
+                        case LocalizationAssetValueKind::NotText:
+                        {
+                            break;
+                        }
+                    }
                 }
                 for ( const XMLNode child : node.children() )
                 {
                     applyAssetRule( rule, child, gatherer, origin, depth + 1 );
+                }
+            }
+
+            /** @brief 파일 @p origin 의 원소 @p pElement 속성 @p pAttribute 를 다루는 규칙 줄이 @p project 에 있는지입니다(`NotText` 줄도 다루는 줄이다). */
+            static bool hasAssetRule( const LocalizationProject& project, string_view origin, const utf8* pElement, const utf8* pAttribute )
+            {
+                return ContainerUtil::containsIf( project._listAssetRule, [&]( const LocalizationAssetRule& rule )
+                {
+                    const bool bSameAttribute = rule._attribute == pAttribute && StringUtil::endsWith( origin, rule._fileSuffix, TextCase::IgnoreCase );
+                    return bSameAttribute && ContainerUtil::containsIf( rule._listElement, [pElement]( const string& element )
+                    { return element == pElement; } );
+                } );
+            }
+
+            /**
+             * @brief 카탈로그 원소 @p node 아래에서 규칙 줄이 없는 속성 값이 사람이 읽는 글로 보이면(`TextGatherer::isLikelyUserFacingText`) 경고 글을 @p outListWarning 에 모읍니다.
+             * @details 카탈로그 정의는 형식 이름이 아니라 원소 이름(`<Food name>`)으로 적혀 리플렉션 수집(`Meta = "Localizable"`)이 닿지 않는다. 규칙 줄을 잊은 확장자의 글은
+             *          오류 없이 번역 표 밖에 남았다(`.actionplatformer.xml` · `.runupgrades.xml`). 이름이 리플렉션 형식인 원소는 `gatherReflectedXML` 이 같은 추정으로 본다.
+             *          한 파일의 같은 원소 · 속성은 한 번만 알린다(@p inoutUniqueSeen).
+             */
+            static void collectMissingRuleText( const LocalizationProject& project, const XMLNode& node, string_view origin, uint32 depth, set<string>& inoutUniqueSeen, vector<string>& outListWarning )
+            {
+                if ( TextGatherer::kXMLLimits.allowsDepth( depth ) == false )
+                    return; // 깊이 오류는 규칙 · 리플렉션 훑기가 알린다
+                const utf8* pName           = node.getName();
+                const bool  bCatalogElement = StringUtil::isNullOrEmpty( pName ) == false && editor::getSubsystem<TypeRegistry>().findType( hashed_string( pName ) ) == nullptr;
+                for ( XMLAttribute attribute = bCatalogElement ? node.getFirstAttribute() : XMLAttribute{}; attribute.isValid(); attribute = attribute.getNext() )
+                {
+                    const string_view value = node.getAttributeText( attribute.getName() );
+                    if ( TextGatherer::isLikelyUserFacingText( value ) == false || hasAssetRule( project, origin, pName, attribute.getName() ) )
+                        continue;
+                    StringBuilder<constant::buffer::kMax256> seenKey;
+                    seenKey.appendFormat( "%# %#", pName, attribute.getName() );
+                    if ( inoutUniqueSeen.insert( seenKey.toString() ).second == false )
+                        continue;
+                    fixed_string<constant::buffer::kMax512> warningText;
+                    formatTruncated( warningText, "possible user-facing text in <%# %#>: '%#' - add an assetRules line for it to the localization project (kind \"Text\", or \"NotText\" if it is not translated)", pName,
+                                     attribute.getName(), value );
+                    outListWarning.push_back( string( warningText.view() ) );
+                }
+                for ( const XMLNode child : node.children() )
+                {
+                    collectMissingRuleText( project, child, origin, depth + 1, inoutUniqueSeen, outListWarning );
+                }
+            }
+
+            /**
+             * @brief @p root 가 카탈로그 루트(쿠킹 루트 표 `data_catalog_references.xml` 의 `<Cooked root>` — `XMLCatalog` 의 새 루트는 그 줄이 없으면 첫 읽기가 알린다)면 규칙 없는 글 후보를 경고로 남깁니다.
+             * @details 경고는 확인 모드(`--check-text`)를 지게 한다 — 새 카탈로그의 화면 글에 규칙 줄을 더하거나 `NotText` 로 적어야 통과한다. 후보가 없는 파일은 표를 읽지 않는다.
+             */
+            static void reportMissingRuleText( const LocalizationProject& project, const XMLNode& root, TextGatherer& gatherer, string_view origin )
+            {
+                set<string>    uniqueSeen;
+                vector<string> listWarning;
+                collectMissingRuleText( project, root, origin, 0, uniqueSeen, listWarning );
+                if ( listWarning.empty() )
+                    return;
+                const shared_ptr<const DataCatalogReferenceRules> pCatalogRules = DataCatalogReferenceRules::load(); // 못 읽으면 표 읽기가 오류를 남겼다
+                const utf8*                                       pRootName     = root.getName();
+                const bool                                        bCatalogRoot  = pCatalogRules != nullptr && StringUtil::isNullOrEmpty( pRootName ) == false && pCatalogRules->isCookedRoot( pRootName );
+                if ( bCatalogRoot == false )
+                    return;
+                for ( const string& warning : listWarning )
+                {
+                    gatherer.addIssue( origin, warning, LogLevel::Warning );
                 }
             }
 
@@ -681,21 +762,24 @@ namespace sw
         if ( StringUtil::endsWith( origin, ".xml", TextCase::IgnoreCase ) == false )
             return;
 
+        XMLDocument document; // 규칙 · 카탈로그 글 추정 · 리플렉션 훑기가 한 번 푼 문서를 함께 본다
+        if ( document.parse( fileText, origin ) == false )
+        {
+            fixed_string<constant::buffer::kMax512> issueText;
+            formatTruncated( issueText, "XML cannot be parsed: %#", document.getLastError() );
+            gatherer.addIssue( origin, issueText, LogLevel::Error );
+            return;
+        }
+        const XMLNode root = document.getRoot();
+        if ( root.isValid() == false )
+            return;
         for ( const LocalizationAssetRule& rule : project._listAssetRule )
         {
-            if ( StringUtil::endsWith( origin, rule._fileSuffix, TextCase::IgnoreCase ) == false )
-                continue;
-            XMLDocument document;
-            if ( document.parse( fileText, origin ) == false )
-            {
-                fixed_string<constant::buffer::kMax512> issueText;
-                formatTruncated( issueText, "XML cannot be parsed: %#", document.getLastError() );
-                gatherer.addIssue( origin, issueText, LogLevel::Error );
-                return;
-            }
-            LocalizationToolsInternal::applyAssetRule( rule, document.getRoot(), gatherer, origin, 0 );
+            if ( StringUtil::endsWith( origin, rule._fileSuffix, TextCase::IgnoreCase ) )
+                LocalizationToolsInternal::applyAssetRule( rule, root, gatherer, origin, 0 );
         }
-        gatherer.gatherReflectedXML( fileText, origin );
+        LocalizationToolsInternal::reportMissingRuleText( project, root, gatherer, origin );
+        gatherer.gatherReflectedXML( root, origin );
     }
 
     bool LocalizationTools::gatherProject( string_view projectPath, const DiskPath& repositoryRoot, WriteMode mode, LocalizationGatherResult& outResult )

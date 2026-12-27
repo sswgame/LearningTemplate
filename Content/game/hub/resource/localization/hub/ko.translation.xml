@@ -840,5 +840,447 @@
 		<entry key="이쪽이다!" text="이쪽이다!" sourceHash="b7458d30fc0ec61d" />
 		<entry key="잘 받았어." text="잘 받았어." sourceHash="d3454c3e03eb8f06" />
 		<entry key="저기 있다!" text="저기 있다!" sourceHash="31ebfa1556029968" />
+		<entry key="Arena Grunt" text="투기장 졸개" />
+		<entry key="Arena Caster" text="투기장 술사" />
+		<entry key="Stranger" text="낯선 사이" />
+		<entry key="Sworn" text="맹세한 사이" />
+		<entry key="톱날 대검" text="톱날 대검" />
+		<entry key="바위 망치" text="바위 망치" />
+		<entry key="갈대 쇠뇌" text="갈대 쇠뇌" />
+		<entry key="늪가죽 투구" text="늪가죽 투구" />
+		<entry key="늪가죽 갑옷" text="늪가죽 갑옷" />
+		<entry key="늪가죽 장화" text="늪가죽 장화" />
+		<entry key="비늘 투구" text="비늘 투구" />
+		<entry key="비늘 갑옷" text="비늘 갑옷" />
+		<entry key="비늘 장화" text="비늘 장화" />
+		<entry key="평복" text="평복" />
+		<entry key="늪가죽 한 벌" text="늪가죽 한 벌" />
+		<entry key="비늘 한 벌" text="비늘 한 벌" />
+		<entry key="딱딱한 빵" text="딱딱한 빵" />
+		<entry key="늪 스튜" text="늪 스튜" />
+		<entry key="구운 고기" text="구운 고기" />
+		<entry key="훈제 늪고기" text="훈제 늪고기" />
+		<entry key="약초 전골" text="약초 전골" />
+		<entry key="황폐기" text="황폐기" />
+		<entry key="이상 기후" text="이상 기후" />
+		<entry key="풍요기" text="풍요기" />
+		<entry key="화염" text="화염" />
+		<entry key="서리" text="서리" />
+		<entry key="번개" text="번개" />
+		<entry key="살피개" text="살피개" />
+		<entry key="쏘개" text="쏘개" />
+		<entry key="들이개" text="들이개" />
+		<entry key="늪의 폭군" text="늪의 폭군" />
+		<entry key="꼬리 몽둥이" text="꼬리 몽둥이" />
+		<entry key="Silent Belfry" text="침묵의 종루" />
+		<entry key="Wick Dart" text="심지 화살" />
+		<entry key="Peal" text="종소리" />
+		<entry key="Hand Chime" text="손종" />
+		<entry key="Black Bread" text="검은 빵" />
+		<entry key="Onion Soup" text="양파 수프" />
+		<entry key="Salted Ham" text="소금 햄" />
+		<entry key="Honey Cake" text="꿀 케이크" />
+		<entry key="Every step you climbed is on the Steward's bill." text="네가 오른 계단 하나하나가 관리인의 장부에 적혀 있다." />
+		<entry key="The great bell has no clapper." text="큰 종에는 추가 없다." />
+		<entry key="Its Keeper swings from the rope instead." text="추 대신 종지기가 밧줄에 매달려 흔들린다." />
+		<entry key="Iron Tongue" text="무쇠 추" />
+		<entry key="Cracked Rim" text="금 간 테두리" />
+		<entry key="Steady Rope" text="든든한 밧줄" />
+		<entry key="Frayed Rope" text="해진 밧줄" />
+		<entry key="Long Wick" text="긴 심지" />
+		<entry key="Tallow Store" text="수지 곳간" />
+		<entry key="Borrowed Flame" text="빌린 불꽃" />
+		<entry key="Toll Box" text="통행료 함" />
+		<entry key="Warm Belly" text="따뜻한 배" />
+		<entry key="Strong Arm" text="억센 팔" />
+		<entry key="Clear Voice" text="맑은 목소리" />
+		<entry key="Tempered Edge" text="담금질한 날" />
+		<entry key="Lucky Knot" text="행운의 매듭" />
+		<entry key="1 관문: 뿔 화로지기" text="1 관문: 뿔 화로지기" />
+		<entry key="2 관문: 쌍눈 용광로" text="2 관문: 쌍눈 용광로" />
+		<entry key="방벽지기" text="방벽지기" />
+		<entry key="방패 치기" text="방패 치기" />
+		<entry key="지면 강타" text="지면 강타" />
+		<entry key="못 박기" text="못 박기" />
+		<entry key="돌진 찌르기" text="돌진 찌르기" />
+		<entry key="칼바람" text="칼바람" />
+		<entry key="연속 베기" text="연속 베기" />
+		<entry key="솟구치기" text="솟구치기" />
+		<entry key="회전 참격" text="회전 참격" />
+		<entry key="가르기" text="가르기" />
+		<entry key="화포사" text="화포사" />
+		<entry key="연사" text="연사" />
+		<entry key="고폭탄" text="고폭탄" />
+		<entry key="산탄" text="산탄" />
+		<entry key="섬광탄" text="섬광탄" />
+		<entry key="울림술사" text="울림술사" />
+		<entry key="파동" text="파동" />
+		<entry key="종울림" text="종울림" />
+		<entry key="높은 음" text="높은 음" />
+		<entry key="압쇄" text="압쇄" />
+		<entry key="앙심" text="앙심" />
+		<entry key="그림자 걸음" text="그림자 걸음" />
+		<entry key="돌파" text="돌파" />
+		<entry key="속전" text="속전" />
+		<entry key="철벽" text="철벽" />
+		<entry key="묵직한 타격" text="묵직한 타격" />
+		<entry key="빠른 방패" text="빠른 방패" />
+		<entry key="넓은 지진" text="넓은 지진" />
+		<entry key="깊은 균열" text="깊은 균열" />
+		<entry key="갑주 파괴" text="갑주 파괴" />
+		<entry key="깊이 박기" text="깊이 박기" />
+		<entry key="긴 창날" text="긴 창날" />
+		<entry key="재빠른 발" text="재빠른 발" />
+		<entry key="벼린 날" text="벼린 날" />
+		<entry key="쾌검" text="쾌검" />
+		<entry key="강한 반동" text="강한 반동" />
+		<entry key="긴 도약" text="긴 도약" />
+		<entry key="예리한 소용돌이" text="예리한 소용돌이" />
+		<entry key="거대한 소용돌이" text="거대한 소용돌이" />
+		<entry key="절단" text="절단" />
+		<entry key="급소" text="급소" />
+		<entry key="강선" text="강선" />
+		<entry key="속사" text="속사" />
+		<entry key="대구경" text="대구경" />
+		<entry key="철갑탄" text="철갑탄" />
+		<entry key="충격 산탄" text="충격 산탄" />
+		<entry key="초크" text="초크" />
+		<entry key="눈부심" text="눈부심" />
+		<entry key="예비 탄창" text="예비 탄창" />
+		<entry key="날 선 음" text="날 선 음" />
+		<entry key="먼 울림" text="먼 울림" />
+		<entry key="큰 종" text="큰 종" />
+		<entry key="잦은 종" text="잦은 종" />
+		<entry key="찢는 소리" text="찢는 소리" />
+		<entry key="메아리" text="메아리" />
+		<entry key="분쇄음" text="분쇄음" />
+		<entry key="응집" text="응집" />
+		<entry key="Strike" text="타격" />
+		<entry key="Scout" text="정찰병" />
+		<entry key="Surge" text="쇄도" />
+		<entry key="Slime" text="슬라임" />
+		<entry key="Squirrel" text="다람쥐" />
+		<entry key="Beast" text="야수" />
+		<entry key="Lantern Moth" text="등불 나방" />
+		<entry key="Imp" text="임프" />
+		<entry key="Warden" text="파수꾼" />
+		<entry key="Gale Chase" text="질풍 추격" />
+		<entry key="Kindled Start" text="불붙은 시작" />
+		<entry key="Ember Lore" text="불씨 전승" />
+		<entry key="Lantern Cinder" text="등불 잿불" />
+		<entry key="Rust" text="녹" />
+		<entry key="Ember" text="불씨" />
+		<entry key="Company" text="회사" />
+		<entry key="Cold" text="냉랭함" />
+		<entry key="Fair" text="무난함" />
+		<entry key="Warm" text="따뜻함" />
+		<entry key="Boxer" text="복서" />
+		<entry key="Wrestler" text="레슬러" />
+		<entry key="Kickboxer" text="킥복서" />
+		<entry key="Judoka" text="유도가" />
+		<entry key="Ring" text="링" />
+		<entry key="Dojo" text="도장" />
+		<entry key="Hall" text="홀" />
+		<entry key="Yard" text="마당" />
+		<entry key="Grass" text="풀밭" />
+		<entry key="House" text="집" />
+		<entry key="Temple" text="신전" />
+		<entry key="Hut" text="오두막" />
+		<entry key="Base" text="기지" />
+		<entry key="Worker" text="일꾼" />
+		<entry key="Barracks" text="병영" />
+		<entry key="Marine" text="해병" />
+		<entry key="Turnip" text="순무" />
+		<entry key="Potato" text="감자" />
+		<entry key="Cucumber" text="오이" />
+		<entry key="Strawberry" text="딸기" />
+		<entry key="Tomato" text="토마토" />
+		<entry key="Corn" text="옥수수" />
+		<entry key="Onion" text="양파" />
+		<entry key="Pumpkin" text="호박" />
+		<entry key="Eggplant" text="가지" />
+		<entry key="Carrot" text="당근" />
+		<entry key="Sweet Potato" text="고구마" />
+		<entry key="Spinach" text="시금치" />
+		<entry key="Friend" text="친구" />
+		<entry key="Room difficulty" text="방 난이도" />
+		<entry key="Enemies Killed" text="처치한 적" />
+		<entry key="Best Wave" text="최고 웨이브" />
+		<entry key="Walker Level" text="보행자 레벨" />
+		<entry key="Seed by the Well" text="우물가의 씨앗" />
+		<entry key="Seed under the Fence" text="울타리 밑의 씨앗" />
+		<entry key="Seed on the Hill" text="언덕 위의 씨앗" />
+		<entry key="Village Seeds" text="마을의 씨앗" />
+		<entry key="Village Explorer" text="마을 탐험가" />
+		<entry key="First Blood" text="첫 처치" />
+		<entry key="Defeat one enemy" text="적 하나를 쓰러뜨린다" />
+		<entry key="Bone Collector" text="뼈 수집가" />
+		<entry key="Defeat 25 enemies" text="적 25 마리를 쓰러뜨린다" />
+		<entry key="Holding the Line" text="전선 사수" />
+		<entry key="Reach wave 3" text="웨이브 3 에 이른다" />
+		<entry key="Veteran" text="베테랑" />
+		<entry key="Reach wave 3 with 25 enemies defeated" text="적 25 마리를 쓰러뜨리고 웨이브 3 에 이른다" />
+		<entry key="Royale Matches" text="로열 경기 수" />
+		<entry key="Royale Wins" text="로열 승리 수" />
+		<entry key="Royale Kills" text="로열 처치 수" />
+		<entry key="Season XP" text="시즌 경험치" />
+		<entry key="Season Tier" text="시즌 등급" />
+		<entry key="Winner Winner" text="최후의 승자" />
+		<entry key="Season Tier 10" text="시즌 등급 10" />
+		<entry key="Blood" text="유혈" />
+		<entry key="Dismemberment" text="신체 훼손" />
+		<entry key="Revealing outfits" text="노출 의상" />
+		<entry key="Strong language" text="거친 언어" />
+		<entry key="Alcohol and tobacco" text="술과 담배" />
+		<entry key="Random item boxes" text="확률형 아이템 상자" />
+		<entry key="Paid purchases" text="유료 구매" />
+		<entry key="Monthly payment limit" text="월 결제 한도" />
+		<entry key="Chat" text="채팅" />
+		<entry key="Trading" text="거래" />
+		<entry key="Play time per day (minutes)" text="하루 플레이 시간(분)" />
+		<entry key="Sunny Oval" text="햇살 타원" />
+		<entry key="Reef Loop" text="산호 순환로" />
+		<entry key="Balloon Bowl" text="풍선 경기장" />
+		<entry key="Grand Tour" text="그랜드 투어" />
+		<entry key="Demo Run" text="시연 달리기" />
+		<entry key="Combat Run" text="전투 달리기" />
+		<entry key="Respawn Run" text="부활 달리기" />
+		<entry key="Descent" text="하강" />
+		<entry key="Spark Bolt" text="불꽃 화살" />
+		<entry key="Ring Burst" text="고리 폭발" />
+		<entry key="Something stirs below." text="아래에서 무언가 꿈틀거린다." />
+		<entry key="The Warden opens its eyes." text="파수꾼이 눈을 뜬다." />
+		<entry key="Demo Grunt" text="시연 졸개" />
+		<entry key="Demo Boss" text="시연 보스" />
+		<entry key="Glass Edge" text="유리 날" />
+		<entry key="Hex Focus" text="저주 집중" />
+		<entry key="Debt of Gold" text="금화 빚" />
+		<entry key="Vitality" text="활력" />
+		<entry key="Might" text="완력" />
+		<entry key="Plain" text="평지" />
+		<entry key="Ledge" text="절벽 턱" />
+		<entry key="Tall Grass" text="키 큰 풀" />
+		<entry key="Forest" text="숲" />
+		<entry key="Blade" text="칼날" />
+		<entry key="Blast" text="폭발" />
+		<entry key="Knight" text="기사" />
+		<entry key="Knight EX" text="기사 EX" />
+		<entry key="Brute" text="난폭꾼" />
+		<entry key="Pilot" text="파일럿" />
+		<entry key="Sunken Cistern" text="가라앉은 저수조" />
+		<entry key="Lamp Refuge" text="등불 쉼터" />
+		<entry key="Broken Gallery" text="무너진 회랑" />
+		<entry key="Thorn Run" text="가시 통로" />
+		<entry key="Hall of the Deep Lamp" text="깊은 등불의 전당" />
+		<entry key="Lamp Leap" text="등불 도약" />
+		<entry key="Lamp Dash" text="등불 돌진" />
+		<entry key="Meadow" text="초원" />
+		<entry key="Orchard" text="과수원" />
+		<entry key="Cottage" text="작은 집" />
+		<entry key="Sprout" text="새싹" />
+		<entry key="Camp" text="야영지" />
+		<entry key="Hamlet" text="작은 마을" />
+		<entry key="Floor" text="바닥" />
+		<entry key="Wall" text="벽" />
+		<entry key="Door" text="문" />
+		<entry key="Table" text="탁자" />
+		<entry key="Chest" text="상자" />
+		<entry key="Workbench" text="작업대" />
+		<entry key="Chair" text="의자" />
+		<entry key="Lamp" text="등잔" />
+		<entry key="Willow" text="윌로" />
+		<entry key="Bramble" text="브램블" />
+		<entry key="Trooper" text="트루퍼" />
+		<entry key="Duelist" text="듀얼리스트" />
+		<entry key="Sentry" text="센트리" />
+		<entry key="Vanguard" text="뱅가드" />
+		<entry key="Bulwark" text="불워크" />
+		<entry key="Crimson" text="진홍" />
+		<entry key="Azure" text="하늘빛" />
+		<entry key="Desert" text="사막" />
+		<entry key="Gallery" text="회랑" />
+		<entry key="Throne" text="옥좌" />
+		<entry key="Moth Wings" text="나방 날개" />
+		<entry key="The bell... I was to ring the bell." text="종을... 내가 종을 울려야 했는데." />
+		<entry key="None may pass while the warden sleeps." text="파수꾼이 잠든 동안에는 아무도 지나가지 못한다." />
+		<entry key="Floodplain" text="범람원" />
+		<entry key="Water" text="물" />
+		<entry key="Rock" text="바위" />
+		<entry key="Religion" text="종교" />
+		<entry key="Entertainment" text="오락" />
+		<entry key="Education" text="교육" />
+		<entry key="Tax" text="세금" />
+		<entry key="Grain" text="곡물" />
+		<entry key="Figs" text="무화과" />
+		<entry key="Pottery" text="도기" />
+		<entry key="Beer" text="맥주" />
+		<entry key="Reed Delta" text="갈대 삼각주" />
+		<entry key="Stone Ford" text="돌 여울" />
+		<entry key="Canal water" text="운하 물" />
+		<entry key="Refuse collection" text="쓰레기 수거" />
+		<entry key="Lamp oil" text="등잔 기름" />
+		<entry key="Fire" text="화재" />
+		<entry key="Plague" text="역병" />
+		<entry key="Earthquake" text="지진" />
+		<entry key="Housing Plot" text="집터" />
+		<entry key="Well" text="우물" />
+		<entry key="Water Supply" text="급수장" />
+		<entry key="Shrine to Osiris" text="오시리스 사당" />
+		<entry key="Juggler School" text="곡예 학교" />
+		<entry key="Apothecary" text="약방" />
+		<entry key="Scribal School" text="서기 학교" />
+		<entry key="Tax Collector" text="세금 징수소" />
+		<entry key="Grain Farm" text="곡물 농장" />
+		<entry key="Fig Farm" text="무화과 농장" />
+		<entry key="Potter" text="도공" />
+		<entry key="Brewery" text="양조장" />
+		<entry key="Granary" text="곡물 창고" />
+		<entry key="Storage Yard" text="야적장" />
+		<entry key="Bazaar" text="시장" />
+		<entry key="Garden" text="정원" />
+		<entry key="Small Statue" text="작은 석상" />
+		<entry key="Plaza" text="광장" />
+		<entry key="Canal Head" text="운하 수문" />
+		<entry key="Refuse Yard" text="쓰레기장" />
+		<entry key="Oil Press" text="기름틀" />
+		<entry key="Residential" text="주거" />
+		<entry key="Commercial" text="상업" />
+		<entry key="Industrial" text="공업" />
+		<entry key="Crude Hut" text="허름한 오두막" />
+		<entry key="Sturdy Hut" text="튼튼한 오두막" />
+		<entry key="Meager Shanty" text="초라한 판잣집" />
+		<entry key="Common Shanty" text="평범한 판잣집" />
+		<entry key="Rough Cottage" text="거친 작은 집" />
+		<entry key="Ordinary Cottage" text="보통 작은 집" />
+		<entry key="Modest Homestead" text="수수한 농가" />
+		<entry key="Spacious Homestead" text="널찍한 농가" />
+		<entry key="Unknown" text="모름" />
+		<entry key="Regular" text="단골" />
+		<entry key="Beloved" text="소중한 사이" />
+		<entry key="Stage 1" text="스테이지 1" />
+		<entry key="가벼움" text="가벼움" />
+		<entry key="보통" text="보통" />
+		<entry key="무거움" text="무거움" />
+		<entry key="과적" text="과적" />
+		<entry key="결투가" text="결투가" />
+		<entry key="기사" text="기사" />
+		<entry key="중갑" text="중갑" />
+		<entry key="바위" text="바위" />
+		<entry key="물" text="물" />
+		<entry key="바람" text="바람" />
+		<entry key="달" text="달" />
+		<entry key="낭인" text="낭인" />
+		<entry key="창병" text="창병" />
+		<entry key="검병" text="검병" />
+		<entry key="방패병" text="방패병" />
+		<entry key="우두머리" text="우두머리" />
+		<entry key="침입자" text="침입자" />
+		<entry key="폐허의 거인" text="폐허의 거인" />
+		<entry key="조심하라" text="조심하라" />
+		<entry key="앞에" text="앞에" />
+		<entry key="찬미하라" text="찬미하라" />
+		<entry key="거인" text="거인" />
+		<entry key="매복" text="매복" />
+		<entry key="보물" text="보물" />
+		<entry key="Brig" text="브리그" />
+		<entry key="Raider" text="약탈선" />
+		<entry key="Heavy Guns" text="중포" />
+		<entry key="Oak Planking" text="참나무 널판" />
+		<entry key="Extra Hands" text="추가 선원" />
+		<entry key="Harbor" text="항구" />
+		<entry key="Old Wreck" text="오래된 난파선" />
+		<entry key="Mineral Field" text="광물 지대" />
+		<entry key="Rich Mineral Field" text="풍부한 광물 지대" />
+		<entry key="Vespene Geyser" text="베스핀 간헐천" />
+		<entry key="Crystal Cluster" text="수정 군락" />
+		<entry key="Command Center" text="사령부" />
+		<entry key="Supply Depot" text="보급고" />
+		<entry key="Refinery" text="정제소" />
+		<entry key="Academy" text="사관학교" />
+		<entry key="Factory" text="군수공장" />
+		<entry key="Starport" text="우주공항" />
+		<entry key="Gate" text="관문" />
+		<entry key="Bunker" text="벙커" />
+		<entry key="Missile Turret" text="미사일 포탑" />
+		<entry key="Power Plant" text="발전소" />
+		<entry key="Laser Turret" text="레이저 포탑" />
+		<entry key="Missile Silo" text="미사일 격납고" />
+		<entry key="Infantry Weapons" text="보병 무기" />
+		<entry key="Infantry Armor" text="보병 장갑" />
+		<entry key="U-238 Shells" text="U-238 탄환" />
+		<entry key="Earth Command" text="지구 사령부" />
+		<entry key="Raider Clans" text="약탈 부족" />
+		<entry key="Firebat" text="화염방사병" />
+		<entry key="Warlord" text="군벌" />
+		<entry key="Vulture" text="벌처" />
+		<entry key="Siege Tank" text="공성 전차" />
+		<entry key="Goliath" text="골리앗" />
+		<entry key="Wraith" text="레이스" />
+		<entry key="Spy" text="첩자" />
+		<entry key="Dropship" text="수송선" />
+		<entry key="Shipyard" text="조선소" />
+		<entry key="Gunboat" text="포함" />
+		<entry key="Transport Ship" text="수송함" />
+		<entry key="Market" text="시장" />
+		<entry key="Atomic Age" text="원자 시대" />
+		<entry key="Engineer" text="공병" />
+		<entry key="Brawler" text="싸움꾼" />
+		<entry key="Sweeper" text="휩쓸이" />
+		<entry key="Diary" text="일기" />
+		<entry key="Letter" text="편지" />
+		<entry key="등불 단검" text="등불 단검" />
+		<entry key="향로 연기" text="향로 연기" />
+		<entry key="숫돌" text="숫돌" />
+		<entry key="자철석" text="자철석" />
+		<entry key="별자리 단검" text="별자리 단검" />
+		<entry key="밀물의 축복" text="밀물의 축복" />
+		<entry key="잉걸의 축복" text="잉걸의 축복" />
+		<entry key="김 서린 맹약(합동)" text="김 서린 맹약(합동)" />
+		<entry key="별 없는 선물" text="별 없는 선물" />
+		<entry key="질긴 가죽" text="질긴 가죽" />
+		<entry key="뒤척이는 밤" text="뒤척이는 밤" />
+		<entry key="무쇠 등갓" text="무쇠 등갓" />
+		<entry key="깊은 주머니" text="깊은 주머니" />
+		<entry key="등지기의 방울" text="등지기의 방울" />
+		<entry key="뱃삯 동전" text="뱃삯 동전" />
+		<entry key="등지기: 벌써 돌아왔나. 불씨는 내가 지켰네." text="등지기: 벌써 돌아왔나. 불씨는 내가 지켰네." />
+		<entry key="등지기: 지난번보다 멀리 갔군. 옷에 다른 동네 흙이 묻었어." text="등지기: 지난번보다 멀리 갔군. 옷에 다른 동네 흙이 묻었어." />
+		<entry key="등지기: 그 상처는 쉼터에서만 아문다네. 지나치지 말게." text="등지기: 그 상처는 쉼터에서만 아문다네. 지나치지 말게." />
+		<entry key="등지기: 몇 번째인지 세는 건 그만뒀네. 앉게, 차가 식겠어." text="등지기: 몇 번째인지 세는 건 그만뒀네. 앉게, 차가 식겠어." />
+		<entry key="Thunder Loop" text="천둥 루프" />
+		<entry key="Camel Hills" text="낙타 언덕" />
+		<entry key="Little Dipper" text="작은 국자" />
+		<entry key="Merry-Go-Round" text="회전목마" />
+		<entry key="Spinning Cups" text="회전 컵" />
+		<entry key="Sky Drop" text="스카이 드롭" />
+		<entry key="Rock Pen" text="바위 우리" />
+		<entry key="Meadow Habitat" text="초원 서식지" />
+		<entry key="Hearthstead" text="하스스테드" />
+		<entry key="Fernwood" text="펀우드" />
+		<entry key="Cinderhold Gate" text="신더홀드 관문" />
+		<entry key="Cinderhold Keep" text="신더홀드 성채" />
+		<entry key="Cinderhold Vault" text="신더홀드 금고" />
+		<entry key="Ember Imp" text="불씨 임프" />
+		<entry key="Husk Soldier" text="껍데기 병사" />
+		<entry key="Ashen Warden" text="잿빛 파수꾼" />
+		<entry key="The Ember Oath" text="불씨의 맹세" />
+		<entry key="Walk east into Fernwood" text="동쪽으로 걸어 펀우드에 들어간다" />
+		<entry key="Light the Fernwood beacon" text="펀우드의 봉화에 불을 붙인다" />
+		<entry key="Defeat the Ashen Warden in Cinderhold" text="신더홀드에서 잿빛 파수꾼을 쓰러뜨린다" />
+		<entry key="Duskhollow" text="더스크할로" />
+		<entry key="Cinderhold" text="신더홀드" />
+		<entry key="Lava" text="용암" />
+		<entry key="Lever (On)" text="레버(켜짐)" />
+		<entry key="Signal Wire (On)" text="신호선(켜짐)" />
+		<entry key="Sticky Piston (Extended)" text="끈끈이 피스톤(펼침)" />
+		<entry key="Search" text="수색" />
+		<entry key="Posse" text="추격대" />
+		<entry key="Bounty Hunters" text="현상금 사냥꾼" />
+		<entry key="Outlaw" text="무법자" />
+		<entry key="Neutral" text="중립" />
+		<entry key="Upstanding" text="올곧음" />
+		<entry key="Restores a little health." text="체력을 조금 회복한다." />
+		<entry key="An alcoholic drink." text="술이다." />
+		<entry key="Crush the marigold boil it in ale and stir" text="금잔화를 빻아 에일에 끓이고 젓는다" />
 	</entries>
 </TranslationTable>

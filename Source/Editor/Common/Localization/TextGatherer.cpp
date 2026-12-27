@@ -625,29 +625,6 @@ namespace sw
 
         struct TextGathererInternal
         {
-            /** @brief 사람이 읽는 텍스트로 보이는지 판정합니다. 글자 둘 이상인 단어가 둘 이상이고, 경로, 식별자, 숫자 목록이 아니어야 합니다. 싼 추정이라 경고만 합니다. */
-            static bool isLikelyUserFacingText( string_view value )
-            {
-                const bool bPathLike = value.find( '/' ) != string_view::npos || value.find( '\\' ) != string_view::npos || value.find( '_' ) != string_view::npos;
-                if ( bPathLike || value.find( ' ' ) == string_view::npos )
-                    return false;
-                uint32 wordCount{ 0 };
-                uint32 letterRun{ 0 };
-                for ( const utf8 character : value )
-                {
-                    const bool bLetter = CharUtil::isAlpha( character ) || CharUtil::isASCII( character ) == false;
-                    if ( bLetter )
-                    {
-                        ++letterRun;
-                        continue;
-                    }
-                    wordCount += letterRun >= 2 ? 1u : 0u;
-                    letterRun = 0;
-                }
-                wordCount += letterRun >= 2 ? 1u : 0u;
-                return wordCount >= 2;
-            }
-
             static bool isStringProperty( const PropertyInfo& property )
             {
                 // 글 타입 판정은 내장 타입 표의 자리로 한다(별칭도 같은 자리) — 이름 리터럴을 두지 않는다. 키를 드는 칸은 hashed_string 이기도 하다(오디오 자막 키).
@@ -696,7 +673,7 @@ namespace sw
                     return;
                 }
                 const bool bExempt = editorMeta.findCustomMeta( hashed_string( TextGatherer::kMetaNotLocalizable ) ) != nullptr;
-                if ( bExempt == false && isLikelyUserFacingText( value ) )
+                if ( bExempt == false && TextGatherer::isLikelyUserFacingText( value ) )
                 {
                     fixed_string<constant::buffer::kMax512> issueText;
                     formatTruncated( issueText, "possible hardcoded user-facing text in %#: '%#' - mark the property Meta = \"Localizable\" (or \"NotLocalizable\")", context, value );
@@ -815,7 +792,34 @@ namespace sw
         }
         const XMLNode root = document.getRoot();
         if ( root.isValid() )
-            TextGathererInternal::gatherNode( root, originName, *this, 0 );
+            gatherReflectedXML( root, originName );
+    }
+
+    void TextGatherer::gatherReflectedXML( const XMLNode& root, string_view originName )
+    {
+        TextGathererInternal::gatherNode( root, originName, *this, 0 );
+    }
+
+    bool TextGatherer::isLikelyUserFacingText( string_view value )
+    {
+        const bool bPathLike = value.find( '/' ) != string_view::npos || value.find( '\\' ) != string_view::npos || value.find( '_' ) != string_view::npos;
+        if ( bPathLike || value.find( ' ' ) == string_view::npos )
+            return false;
+        uint32 wordCount{ 0 };
+        uint32 letterRun{ 0 };
+        for ( const utf8 character : value )
+        {
+            const bool bLetter = CharUtil::isAlpha( character ) || CharUtil::isASCII( character ) == false;
+            if ( bLetter )
+            {
+                ++letterRun;
+                continue;
+            }
+            wordCount += letterRun >= 2 ? 1u : 0u;
+            letterRun = 0;
+        }
+        wordCount += letterRun >= 2 ? 1u : 0u;
+        return wordCount >= 2;
     }
 
     GatheredText& TextGatherer::getOrAddText( string_view key, GatheredTextKind kind, string_view origin, bool& outbAdded )

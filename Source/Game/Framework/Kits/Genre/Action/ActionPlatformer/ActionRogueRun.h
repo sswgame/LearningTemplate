@@ -98,7 +98,7 @@ namespace sw
         int32 getMaxHealth( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const;
         int32 getMaxMana( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const;
 
-        /** @brief 지금 단계의 선택지를 화면 글로 적습니다(칸 순서). */
+        /** @brief 지금 단계의 선택지를 화면 글로 적습니다(칸 순서). 글은 현지화 키 · 메시지라 그리는 쪽이 `LocalizedText::resolve` 로 풉니다. */
         void describeChoices( const RunUpgradeCatalog& upgrades, vector<string>& outListText ) const;
         /** @brief 지금 방의 종류입니다. 갈림길에서 아직 고르지 않았으면 빈 이름입니다. */
         hashed_string getRoomKind() const;
