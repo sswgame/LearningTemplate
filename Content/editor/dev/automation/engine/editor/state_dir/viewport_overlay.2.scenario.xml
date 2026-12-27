@@ -15,13 +15,11 @@
 	<Variable name="gv_editorWatchOverlay" value="tools"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.OverlayFlags" equals="0"/>
-	<EditorWaitStable/>
 	<DevCommand line="overlay.reset"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.OverlayFlags" equals="1"/>
 	<Variable name="gv_editorWatchOverlay" value="view"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.OverlayDock" is="Top"/>
-	<EditorWaitStable/>
 	<Pass/>
 </Scenario>

@@ -15,10 +15,17 @@ namespace
     constexpr uint64 kLayout      = 0x1111;
     constexpr uint64 kOtherLayout = 0x2222;
 
-    /** @brief 프레임 하나를 열고 @p signature 로 닫습니다. */
+    /** @brief 입력이 다 들어간 프레임 하나를 열고 @p signature 로 닫습니다. */
     bool drawFrame( EditorLayoutStability& layout, uint32 frame, uint64 signature )
     {
-        layout.openFrame();
+        layout.openFrame( true );
+        return layout.closeFrame( frame, signature );
+    }
+
+    /** @brief 입력이 큐에 남은 채(끌기 · 더블클릭의 중간) 프레임 하나를 열고 @p signature 로 닫습니다. */
+    bool drawFrameWithInputQueued( EditorLayoutStability& layout, uint32 frame, uint64 signature )
+    {
+        layout.openFrame( false );
         return layout.closeFrame( frame, signature );
     }
 } // namespace
@@ -46,7 +53,7 @@ SW_TEST_CASE( EditorLayoutStabilityTest, WaitIsReadyWhenTheSecondFrameAfterItClo
 SW_TEST_CASE( EditorLayoutStabilityTest, FrameOpenWhenTheWaitBeganDoesNotCount )
 {
     EditorLayoutStability layout;
-    layout.openFrame();
+    layout.openFrame( true );
     const uint32 wait = layout.beginWait();
     (void)layout.closeFrame( 1, kLayout );
     (void)drawFrame( layout, 2, kLayout );
@@ -86,6 +93,28 @@ SW_TEST_CASE( EditorLayoutStabilityTest, ZeroSerialIsNeverStable )
     (void)drawFrame( layout, 2, kLayout );
     SW_EXPECT_FALSE( layout.isStableAfter( 0 ) );
     SW_EXPECT_EQUAL( 0u, layout.getWaitSerial() );
+}
+
+/**
+ * @brief [EditorLayoutStabilityTest] 입력이 남은 채 연 프레임(끌기 · 더블클릭의 중간)은 기다림 뒤의 화면으로 세지 않는다 — 마지막 입력이 들어간 프레임과
+ *        그다음 프레임이 같아야 선다. 세던 때는 마지막 뗌이 들어간 프레임을 닫자마자 놓여, 뗌이 다음 프레임에 띄우는 창을 보지 못했다
+ */
+SW_TEST_CASE( EditorLayoutStabilityTest, FramesWithInputStillQueuedDoNotCount )
+{
+    EditorLayoutStability layout;
+    (void)drawFrame( layout, 1, kLayout );
+    const uint32 wait = layout.beginWait();
+    (void)drawFrameWithInputQueued( layout, 2, kLayout );
+    (void)drawFrameWithInputQueued( layout, 3, kLayout );
+    SW_EXPECT_FALSE( layout.isStableAfter( wait ) );
+    (void)drawFrame( layout, 4, kLayout ); // 마지막 뗌이 들어간 프레임
+    SW_EXPECT_FALSE( layout.isStableAfter( wait ) );
+    (void)drawFrame( layout, 5, kLayout );
+    SW_EXPECT_TRUE( layout.isStableAfter( wait ) );
+
+    // 선 뒤에 입력이 다시 남으면 그 프레임이 낀 짝은 서지 않는다.
+    (void)drawFrameWithInputQueued( layout, 6, kLayout );
+    SW_EXPECT_FALSE( layout.isStableAfter( wait ) );
 }
 
 SW_TEST_FILE_END()

@@ -11,7 +11,6 @@
 	<Variable name="gv_editorWatchPanel" value="admin.tool"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<EditorKey key="Ctrl+Shift+P"/>
 	<EditorWaitStable/>
 	<EditorText value="Open the GM tool"/>
@@ -25,7 +24,6 @@
 	<EditorClick mark="admin.lookup"/>
 	<EditorWaitStable/>
 	<ExpectLog id="Admin.CommandResult" contains="LookupAccount: Ok" count="1"/>
-	<EditorWaitStable/>
 	<DevCommand line="panel.close admin.tool"/>
 	<EditorWaitStable/>
 	<Pass/>

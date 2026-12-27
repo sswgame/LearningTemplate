@@ -20,7 +20,6 @@
 	<Expect watch="Editor.SceneViewOrbitDistance" near="8" tolerance="0.01"/>
 	<Store watch="Editor.SceneViewCameraX" as="xStart"/>
 	<!-- ① 휠 세 눈금: 8 * 0.85^3 = 약 4.9 -->
-	<EditorWaitStable/>
 	<EditorWheel dy="3"/>
 	<WaitUntil watch="Editor.SceneViewOrbitDistance" atMost="6" timeoutFrames="60"/>
 	<Expect watch="Editor.SceneViewOrbitDistance" atLeast="0.5"/>
@@ -36,7 +35,6 @@
 	<EditorHover mark="sceneView.canvas" anchor="0.5,0.5"/>
 	<EditorWaitStable/>
 	<Store watch="Editor.SceneViewCameraX" as="xBeforeFly"/>
-	<EditorWaitStable/>
 	<EditorClick mark="sceneView.canvas" button="1" anchor="0.5,0.5" state="Down"/>
 	<EditorWaitStable/>
 	<EditorKey key="D" state="Down"/>
@@ -48,7 +46,6 @@
 	<Expect watch="Editor.SceneViewCameraX" differsFrom="xBeforeFly"/>
 	<Store watch="Editor.SceneViewCameraX" as="xFlown"/>
 	<Store watch="Editor.SceneViewOrbitDistance" as="distFlown"/>
-	<EditorWaitStable/>
 	<EditorHover mark="sceneView.canvas" anchor="0.5,0.5"/>
 	<EditorWaitStable/>
 	<EditorKey key="Alt" state="Down"/>
@@ -63,7 +60,6 @@
 	<EditorKey key="Keypad7"/>
 	<EditorWaitStable/>
 	<Store watch="Editor.SceneViewCameraX" as="xOrtho"/>
-	<EditorWaitStable/>
 	<EditorKey key="Alt" state="Down"/>
 	<EditorWaitStable/> <!-- Alt 만 누르고 멈춘 상태에서 위치가 그대로다 -->
 	<Expect watch="Editor.SceneViewCameraX" sameAs="xOrtho"/>
@@ -75,13 +71,11 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.SceneViewCameraX" sameAs="xFlown"/>
 	<!-- ④ 비행 중 휠은 속도다: 궤도 거리는 그대로 -->
-	<EditorWaitStable/>
 	<EditorHover mark="sceneView.canvas" anchor="0.5,0.5"/>
 	<EditorWaitStable/>
 	<EditorClick mark="sceneView.canvas" button="1" anchor="0.5,0.5" state="Down"/>
 	<EditorWaitStable/>
 	<Store watch="Editor.SceneViewOrbitDistance" as="distBeforeFlyWheel"/>
-	<EditorWaitStable/>
 	<EditorWheel dy="3"/>
 	<EditorWaitStable/> <!-- 비행 중 휠이 처리된 뒤 멈춘 상태의 궤도 거리 -->
 	<Expect watch="Editor.SceneViewOrbitDistance" sameAs="distBeforeFlyWheel"/>

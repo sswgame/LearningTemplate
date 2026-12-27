@@ -21,7 +21,6 @@
 	<ExpectLog id="Catalog.Opened" count="1"/>
 	<Expect watch="Editor.CatalogRowCount" atLeast="1"/>
 	<!-- 첫 셀을 고치면 입력 칸을 떠날 때(Enter) 문서에 반영된다 -->
-	<EditorWaitStable/>
 	<EditorClick mark="catalog.cell.first"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+A"/>
@@ -31,26 +30,21 @@
 	<EditorKey key="Enter"/>
 	<EditorWaitStable/>
 	<ExpectLog id="Catalog.TableEdited" contains="Edited " count="1"/>
-	<EditorWaitStable/>
 	<EditorClick mark="catalog.undo"/>
 	<EditorWaitStable/>
 	<ExpectLog id="EditorDocumentPanel.UndoButton" contains="catalog undo" count="1"/>
 	<!-- 행을 더하면 행 수가 늘고, 되돌리기(Revert)가 저장된 글로 돌린다 -->
-	<EditorWaitStable/>
 	<EditorClick mark="catalog.addrow.first"/>
 	<EditorWaitStable/>
 	<ExpectLog id="Catalog.TableEdited" contains="Added row to" count="1"/>
 	<!-- 첫 행을 복사하면 이름 칸이 겹치지 않게 바뀐 행이 바로 뒤에 선다 -->
-	<EditorWaitStable/>
 	<EditorClick mark="catalog.row.duplicate.first"/>
 	<EditorWaitStable/>
 	<ExpectLog id="Catalog.TableEdited" contains="Duplicated row in" count="1"/>
-	<EditorWaitStable/>
 	<EditorClick mark="catalog.revert"/>
 	<EditorWaitStable/>
 	<ExpectLog id="Catalog.Reverted" count="1"/>
 	<!-- 저장된 파일을 그 종류의 로더로 읽어 경고가 없으면 통과다 -->
-	<EditorWaitStable/>
 	<EditorClick mark="catalog.validate"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.CatalogValidation" is="Passed" timeoutFrames="300"/>
@@ -58,7 +52,6 @@
 	<ExpectLog id="Catalog.ValidationPassed" count="1"/>
 	<Expect watch="Editor.CatalogValidation" is="Passed"/>
 	<!-- 접미사로만 가르는 종류(지역 그래프 · 상점 · 전리품 · 날씨 …)도 목록에 서고, 종류 이름으로 걸러 연 파일이 그 종류의 로더로 읽힌다 -->
-	<EditorWaitStable/>
 	<EditorClick mark="catalog.filter"/>
 	<EditorWaitStable/>
 	<EditorText value="AreaGraph"/>
@@ -71,7 +64,6 @@
 	<EditorWaitStable/>
 	<ExpectLog id="Catalog.ValidationPassed" count="2"/>
 	<!-- 전용 창이 없는 엔진 에셋(진동 · 렌즈 플레어 · 머티리얼 파라미터 묶음 · 본 마스크 …)도 같은 표로 열려 로더 검증을 받는다 -->
-	<EditorWaitStable/>
 	<EditorClick mark="catalog.filter"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+A"/>
@@ -86,7 +78,6 @@
 	<EditorWaitStable/>
 	<ExpectLog id="Catalog.ValidationPassed" count="3"/>
 	<!-- UI 스타일 시트는 화면이 쓰는 것과 같은 파서로 검증한다 -->
-	<EditorWaitStable/>
 	<EditorClick mark="catalog.filter"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+A"/>
@@ -100,7 +91,6 @@
 	<EditorClick mark="catalog.validate"/>
 	<EditorWaitStable/>
 	<ExpectLog id="Catalog.ValidationPassed" count="4"/>
-	<EditorWaitStable/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

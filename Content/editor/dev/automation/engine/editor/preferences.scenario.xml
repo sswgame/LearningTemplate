@@ -9,7 +9,6 @@
 	<Variable name="gv_editorUiScale" value="1"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PreferencesSavedKeyCount" equals="0"/>
-	<EditorWaitStable/>
 	<EditorKey key="Ctrl+Shift+P"/>
 	<EditorWaitStable/>
 	<EditorText value="Open editor preferences"/>

@@ -47,7 +47,6 @@
 	<ExpectLog id="PreviewViewport.Screenshot" atLeast="1"/>
 	<Store watch="Editor.ScenePreviewRenderers" as="renderers"/>
 	<!-- ② 창이 열린 채 다른 백엔드로 건넌다 -->
-	<EditorWaitStable/>
 	<SwapBackend backend="other"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="RHI.SwapPending" equals="0" timeoutFrames="900"/>
@@ -56,7 +55,6 @@
 	<Expect watch="Module.BindingsOk" equals="1"/>
 	<Expect watch="Module.GraphBroken" equals="0"/>
 	<!-- ③ 교체 뒤 같은 문서를 다시 열고 창을 앞으로 가져온다. 새 렌더러가 서서 프레임이 다시 오르고 타깃이 그려진다 -->
-	<EditorWaitStable/>
 	<EditorKey key="Ctrl+P"/>
 	<EditorWaitStable/>
 	<EditorText value="preview_red.material"/>
@@ -68,7 +66,6 @@
 	<DevCommand line="panel.focus material"/>
 	<EditorWaitStable/>
 	<Store watch="Editor.MaterialPreviewSceneFrames" as="frames"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.MaterialPreviewSceneFrames" differsFrom="frames" timeoutFrames="300"/>
 	<EditorWaitStable/>
 	<Variable name="gv_editorPreviewScreenshot" value="{out}/previewswap_after1.ppm"/>
@@ -87,7 +84,6 @@
 	<Expect watch="RHI.SwapFailedCount" equals="0"/>
 	<Expect watch="Module.BindingsOk" equals="1"/>
 	<Expect watch="Module.GraphBroken" equals="0"/>
-	<EditorWaitStable/>
 	<EditorKey key="Ctrl+P"/>
 	<EditorWaitStable/>
 	<EditorText value="preview_red.material"/>
@@ -99,7 +95,6 @@
 	<DevCommand line="panel.focus material"/>
 	<EditorWaitStable/>
 	<Store watch="Editor.MaterialPreviewSceneFrames" as="frames"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.MaterialPreviewSceneFrames" differsFrom="frames" timeoutFrames="300"/>
 	<EditorWaitStable/>
 	<Variable name="gv_editorPreviewScreenshot" value="{out}/previewswap_after2.ppm"/>

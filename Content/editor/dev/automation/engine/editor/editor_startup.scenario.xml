@@ -13,6 +13,5 @@
 	<Expect watch="Editor.HasPanel" key="behavior_tree" equals="1"/>
 	<Expect watch="Editor.HasPanel" key="charactereditor.main" equals="1"/>
 	<Expect watch="Editor.HasPanel" key="meshmodifiers.stack" equals="1"/>
-	<EditorWaitStable/>
 	<Pass/>
 </Scenario>

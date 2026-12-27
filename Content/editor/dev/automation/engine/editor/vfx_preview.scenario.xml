@@ -22,13 +22,11 @@
 	<WaitUntil watch="Editor.VFXPreviewDocumentIsWatchAsset" equals="1" timeoutFrames="600"/>
 	<EditorWaitStable/>
 	<ExpectLog id="VFXPreview.Playing" contains="'guid:eda5381686b6f19ebb7ca057d35cf47a' (2 emitters)" count="1"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.VFXPreviewParticleCount" atLeast="20" timeoutFrames="600"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.VFXPreviewSceneFrames" atLeast="60" timeoutFrames="600"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.VFXPreviewParticleCount" atLeast="20"/>
-	<EditorWaitStable/>
 	<CaptureEditorUI file="vfxpreview/panel.png"/>
 	<!-- 방출기 격리: 첫 방출기의 Solo 를 켜면 켜진 방출기가 하나, 다시 누르면 둘(모델 테스트 SoloTogglesOneEmitter). 효과 파일은 바뀌지 않는다 -->
 	<Expect watch="Editor.VFXPreviewEnabledEmitterCount" equals="2"/>
