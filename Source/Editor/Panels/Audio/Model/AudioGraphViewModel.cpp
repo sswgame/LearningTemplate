@@ -403,19 +403,19 @@ namespace sw::editor
     bool AudioGraphViewModel::readNodeNames( string_view text, vector<hashed_string>& outListName )
     {
         outListName.clear();
-        string_view rest = text;
-        while ( rest.empty() == false )
+        string_view remaining = text;
+        while ( remaining.empty() == false )
         {
             uint64      length = 0;
             string_view afterLength;
-            const bool  bHeader = StringUtil::parseDecimalPrefix( rest, length, afterLength, rest.size() ) && afterLength.empty() == false && afterLength.front() == ':';
+            const bool  bHeader = StringUtil::parseDecimalPrefix( remaining, length, afterLength, remaining.size() ) && afterLength.empty() == false && afterLength.front() == ':';
             if ( bHeader == false || length > afterLength.size() - 1 )
             {
                 outListName.clear();
                 return false;
             }
             outListName.push_back( hashed_string( afterLength.substr( 1, static_cast<size_t>( length ) ) ) );
-            rest = afterLength.substr( 1 + static_cast<size_t>( length ) );
+            remaining = afterLength.substr( 1 + static_cast<size_t>( length ) );
         }
         return true;
     }

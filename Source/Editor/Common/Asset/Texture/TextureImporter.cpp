@@ -278,7 +278,7 @@ namespace sw::editor
                 const size_t wantedCount  = MathUtil::roundToInt<size_t>( targetCoverage * static_cast<float64>( listAlpha.size() ) );
                 if ( FAILED( hr ) || wantedCount == 0 )
                     continue;
-                std::nth_element( listAlpha.begin(), listAlpha.begin() + static_cast<ptrdiff_t>( wantedCount - 1 ), listAlpha.end(), std::greater<float32>() );
+                std::nth_element( listAlpha.begin(), listAlpha.begin() + static_cast<ptrdiff_t>( wantedCount - 1 ), listAlpha.end(), std::greater<>() );
                 const float32 thresholdAlpha = listAlpha[wantedCount - 1];
                 if ( thresholdAlpha <= 0.0f )
                     continue;                                   // 알파 0 칸은 배율로 덮지 못한다

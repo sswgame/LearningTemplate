@@ -616,6 +616,8 @@ namespace sw::editor
         const uint32 generation = _generation;
         _pUndoRecorder->push( "Reorder UI Widget", SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, generation, parentOrdinal, fromIndex, toIndex]()
         {
+            // 되돌리기라 from · to 를 일부러 바꿔 넘긴다.
+            // NOLINTNEXTLINE(readability-suspicious-call-argument)
             (void)applyMove( generation, parentOrdinal, toIndex, fromIndex );
             return true;
         } ),

@@ -239,7 +239,7 @@ namespace sw::editor
                         fixed_string<constant::buffer::kMax64>             arrLabel;
                         formatTruncated( arrLabel, "Slot %#: %#", slot + 1, bookmark._bValid ? bookmark._name.c_str() : "<Empty>" );
                         if ( EditorWidgets::drawSelectable( { arrLabel.c_str() } ) && bookmark._bValid )
-                            overlayBars._requestedBookmarkSlot = static_cast<uint32>( slot );
+                            overlayBars._requestedBookmarkSlot = slot;
                         if ( ImGui::IsItemHovered() && bookmark._bValid )
                         {
                             fixed_string<constant::buffer::kMax128> positionText;

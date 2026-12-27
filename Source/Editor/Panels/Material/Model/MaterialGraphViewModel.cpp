@@ -255,7 +255,7 @@ namespace sw::editor
             return false;
         outNodeIndex          = *nodeIndex;
         outbInput             = slot < kOutputPinBase;
-        outSlot               = static_cast<uint32>( outbInput ? slot : slot - kOutputPinBase );
+        outSlot               = outbInput ? slot : slot - kOutputPinBase;
         const size_t pinCount = outbInput ? _listNodePin[outNodeIndex]._listInput.size() : _listNodePin[outNodeIndex]._listOutput.size();
         return outSlot < pinCount;
     }

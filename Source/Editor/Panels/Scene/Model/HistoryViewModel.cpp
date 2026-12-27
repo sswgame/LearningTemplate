@@ -63,13 +63,13 @@ namespace sw::editor
 
     void HistoryViewModel::clear()
     {
-        HistoryViewModelInternal::requestMove( []()
+        HistoryViewModelInternal::requestMove( []
         { (void)EditorUndoCommands::clear(); } );
     }
 
     void HistoryViewModel::jumpTo( size_t stepIndex )
     {
-        HistoryViewModelInternal::requestMove( [stepIndex]()
+        HistoryViewModelInternal::requestMove( [stepIndex]
         { (void)EditorUndoCommands::jumpTo( stepIndex ); } );
     }
 } // namespace sw::editor

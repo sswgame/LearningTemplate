@@ -1320,9 +1320,7 @@ namespace sw::editor
         const float32 paddingX   = ImGui::GetStyle().ItemSpacing.x;
         const float32 paddingY   = ImGui::GetStyle().ItemSpacing.y;
         const float32 panelWidth = ImGui::GetContentRegionAvail().x;
-        int32         columns    = static_cast<int32>( ( panelWidth + paddingX ) / ( cell + paddingX ) );
-        if ( columns < 1 )
-            columns = 1;
+        const int32   columns    = MathUtil::max( static_cast<int32>( ( panelWidth + paddingX ) / ( cell + paddingX ) ), 1 );
 
         const int32 itemCount = static_cast<int32>( listVisible.size() );
         const int32 rowCount  = ( itemCount + columns - 1 ) / columns;

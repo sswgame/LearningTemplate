@@ -61,9 +61,9 @@ namespace sw::editor
         { return lhs._page < rhs._page; } );
     }
 
-    bool ProjectSettingsEntry::collectTables( const DiskPath& projectRoot, const vector<ProjectSettingsEntry>& listTyped, vector<ProjectSettingsEntry>& outListEntry )
+    bool ProjectSettingsEntry::collectTables( const DiskPath& projectRoot, const vector<ProjectSettingsEntry>& listTyped, vector<ProjectSettingsEntry>& outListTable )
     {
-        outListEntry.clear();
+        outListTable.clear();
         const DiskPath   configFolder = projectRoot.join( kTableFolder );
         vector<DiskPath> listPath;
         if ( FileUtil::collectFiles( configFolder, ".json", listPath, ScanDepth::Recursive ) == false )
@@ -90,9 +90,9 @@ namespace sw::editor
             // 목록 이름은 `Config/` 아래 경로에서 `.json` 을 뗀 것이다(`Verify/ScenarioChains`) — 줄기 이름만이면 `Game/Hub` 와 `Server/Hub` 가 겹친다.
             entry._page = entry._relativePath.substr( string_view( kTableFolder ).size() + 1 );
             entry._page.resize( entry._page.size() - string_view( ".json" ).size() );
-            outListEntry.push_back( std::move( entry ) );
+            outListTable.push_back( std::move( entry ) );
         }
-        VectorUtil::sort( outListEntry, []( const ProjectSettingsEntry& lhs, const ProjectSettingsEntry& rhs )
+        VectorUtil::sort( outListTable, []( const ProjectSettingsEntry& lhs, const ProjectSettingsEntry& rhs )
         { return lhs._page < rhs._page; } );
         return true;
     }

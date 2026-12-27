@@ -123,7 +123,7 @@ namespace sw::editor
 
     uint32 ProfilerViewModel::getWorkerCount()
     {
-        return static_cast<uint32>( editor::getSubsystem<TaskSubsystem>().getWorkerCount() );
+        return editor::getSubsystem<TaskSubsystem>().getWorkerCount();
     }
 
     AbsolutePath ProfilerViewModel::takeMergedNetPlayTrace()

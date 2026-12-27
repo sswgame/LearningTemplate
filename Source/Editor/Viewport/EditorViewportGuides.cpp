@@ -105,7 +105,8 @@ namespace sw::editor
                             return;
                         const float3 worldA = bAlongV ? toWorld( ctx._b2D, coordinate, across + runFrom ) : toWorld( ctx._b2D, across + runFrom, coordinate );
                         const float3 worldB = bAlongV ? toWorld( ctx._b2D, coordinate, across + runTo ) : toWorld( ctx._b2D, across + runTo, coordinate );
-                        ImVec2       screenA, screenB;
+                        ImVec2       screenA;
+                        ImVec2       screenB;
                         if ( EditorViewportProjectionUtil::projectSegment( ctx._viewProj, worldA, worldB, ctx._canvasPosition, ctx._canvasSize, screenA, screenB ) )
                             ctx._pDrawList->AddLine( screenA, screenB, runColor, width );
                         runColor = 0;
@@ -295,7 +296,8 @@ namespace sw::editor
 
         if ( _bRulerActive == SW_TRUE )
         {
-            ImVec2 sStart, sEnd;
+            ImVec2 sStart;
+            ImVec2 sEnd;
             if ( EditorViewportProjectionUtil::projectPoint( viewProj, _rulerStartWorld, canvasPosition, canvasSize, sStart ) &&
                  EditorViewportProjectionUtil::projectPoint( viewProj, _rulerEndWorld, canvasPosition, canvasSize, sEnd ) )
             {

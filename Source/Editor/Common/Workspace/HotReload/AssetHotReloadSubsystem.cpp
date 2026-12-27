@@ -583,23 +583,23 @@ namespace sw::editor
         }
     }
 
-    void AssetHotReloadSubsystem::routeChangedFile( string relPath )
+    void AssetHotReloadSubsystem::routeChangedFile( string relativePath )
     {
         // 워커 임포터의 원본(모델 · 텍스처 · 높이장 원본)은 임포트 잡이 임포트한다 — 에디터 스레드에서 동기로 돌지 않는다.
-        const AssetReloadRoute route = EditorAssetTypeRegistry::findReloadRoute( relPath );
+        const AssetReloadRoute route = EditorAssetTypeRegistry::findReloadRoute( relativePath );
         if ( route._pfnImportBatch != nullptr )
         {
-            requestSourceImport( relPath, route._pfnImportBatch );
+            requestSourceImport( relativePath, route._pfnImportBatch );
             return;
         }
 
         // 임포트가 도는 동안 그 밖의 파일은 미룬다 — 임포트 결과는 여러 파일이라, 쓰는 도중에 읽으면 반쯤 쓴 DDS 나 옆 폴더가 비어 있는 메시를 읽는다.
         if ( isImportBusy() )
         {
-            (void)_deferredFile.add( std::move( relPath ) );
+            (void)_deferredFile.add( std::move( relativePath ) );
             return;
         }
-        handleChangedFile( relPath );
+        handleChangedFile( relativePath );
     }
 
     void AssetHotReloadSubsystem::handleChangedFile( const string& relativePath )
@@ -872,15 +872,12 @@ namespace sw::editor
         // 워커 임포터의 원본은 임포트 잡이 임포트한다(`onAssetFileChanged`). 에디터 스레드에서 동기로 돌리지 않는다.
         if ( route._pfnImportBatch != nullptr )
             return ReloadResult::NotTracked;
-        if ( route._pfnImportSource != nullptr )
+        // 소스를 임포트하는 종류는 임포트하는 것이 리로드다 — 임포트된 결과의 쓰기가 다음 감시 이벤트로 온다(그 결과를 읽는 캐시가 없어도 임포트는 한다).
+        if ( route._pfnImportSource != nullptr && route._pfnImportSource( editor::getSubsystem<AssetPaths>(), relativePath ) )
         {
-            // 소스를 임포트하는 종류는 임포트하는 것이 리로드다 — 임포트된 결과의 쓰기가 다음 감시 이벤트로 온다(그 결과를 읽는 캐시가 없어도 임포트는 한다).
-            if ( route._pfnImportSource( editor::getSubsystem<AssetPaths>(), relativePath ) )
-            {
-                if ( HotReloadTrackerSubsystem* const pTracker = findSubsystem<HotReloadTrackerSubsystem>() )
-                    pTracker->record( HotReloadKind::Asset, relativePath, ReloadResult::Reloaded );
-                return ReloadResult::Reloaded;
-            }
+            if ( HotReloadTrackerSubsystem* const pTracker = findSubsystem<HotReloadTrackerSubsystem>() )
+                pTracker->record( HotReloadKind::Asset, relativePath, ReloadResult::Reloaded );
+            return ReloadResult::Reloaded;
         }
         return reloadCaches( route, assetID );
     }

@@ -2,6 +2,8 @@
 
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include <algorithm>
 
 namespace sw::editor
@@ -140,12 +142,10 @@ namespace sw::editor
         }
         const int32 lastIndex = static_cast<int32>( count ) - 1;
         _listIndex.erase( std::upper_bound( _listIndex.begin(), _listIndex.end(), lastIndex ), _listIndex.end() );
-        if ( _anchor > lastIndex )
-            _anchor = lastIndex;
+        _anchor = MathUtil::min( _anchor, lastIndex );
         if ( _bRange )
         {
-            if ( _active > lastIndex )
-                _active = lastIndex;
+            _active = MathUtil::min( _active, lastIndex );
             return;
         }
         if ( _active > lastIndex )

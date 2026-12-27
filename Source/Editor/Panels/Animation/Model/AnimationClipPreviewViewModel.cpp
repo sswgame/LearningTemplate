@@ -132,7 +132,7 @@ namespace sw::editor
         if ( pClip == nullptr )
             return false;
         outInfo._duration        = pClip->getDuration();
-        outInfo._trackCount      = static_cast<uint32>( pClip->getTrackCount() );
+        outInfo._trackCount      = pClip->getTrackCount();
         outInfo._curveCount      = static_cast<uint32>( pClip->getCurves().size() );
         outInfo._defaultLoopMode = pClip->getDefaultLoopMode();
         outInfo._bHasRootMotion  = pClip->getRootMotionTrack() >= 0 ? SW_TRUE : SW_FALSE;

@@ -375,14 +375,12 @@ namespace sw::editor
             return false;
 
         EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
-        if ( pWorkspace != nullptr )
+        const bool                      bSelected  = pWorkspace != nullptr && pWorkspace->getSelectedObjectID() == pObject->getObjectID() &&
+                                                     pWorkspace->getSelectedComponentID() == pComp->getComponentID();
+        if ( bSelected )
         {
-            if ( pWorkspace->getSelectedObjectID() == pObject->getObjectID() &&
-                 pWorkspace->getSelectedComponentID() == pComp->getComponentID() )
-            {
-                pWorkspace->setSelectedComponentID( 0 );
-                pWorkspace->setSelectedComponentKey( "" );
-            }
+            pWorkspace->setSelectedComponentID( 0 );
+            pWorkspace->setSelectedComponentKey( "" );
         }
 
         // 이 컴포넌트에 붙은 다른 오브젝트는 컴포넌트가 사라질 때 떨어진다 — 그 부착은 자식 쪽 상태라 자식의 편집으로 먼저 기록한다. 되돌리기는 거꾸로 돌므로

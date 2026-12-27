@@ -76,7 +76,7 @@ namespace sw::editor
         /** @brief 하이어라키 표와 고른 오브젝트의 값입니다. */
         void drawTreeAndValues( float32 height );
         /** @brief 하이어라키 표의 한 줄입니다. 눌러 고른 이름을 @p inoutPickedName 에 둡니다(값은 표를 닫은 뒤 묻는다). */
-        void drawObjectRow( const MultiplayerInspectorObjectRow& row, string& inoutPickedName );
+        void drawObjectRow( const MultiplayerInspectorObjectRow& row, string& inoutPickedName ) const;
         /** @brief 입력줄 결과와 입력줄입니다. */
         void drawConsole();
 
@@ -163,7 +163,7 @@ namespace sw::editor
         }
     }
 
-    void MultiplayerInspectorTab::drawObjectRow( const MultiplayerInspectorObjectRow& row, string& inoutPickedName )
+    void MultiplayerInspectorTab::drawObjectRow( const MultiplayerInspectorObjectRow& row, string& inoutPickedName ) const
     {
         ImGui::TableNextColumn();
         const bool bNamed    = row._bNamed != SW_FALSE;

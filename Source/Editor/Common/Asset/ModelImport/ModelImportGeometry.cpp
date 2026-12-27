@@ -149,7 +149,7 @@ namespace sw::editor
                     rewrittenBytes.assign( reinterpret_cast<const uint8*>( json.data() ), reinterpret_cast<const uint8*>( json.data() ) + json.size() );
                     return rewrittenBytes;
                 }
-                const size_t paddedJSONSize = ( json.size() + 3 ) & ~size_t( 3 );
+                const size_t paddedJSONSize = ( json.size() + 3 ) & ~size_t{ 3 };
                 const size_t tailOffset     = span._jsonOffset + span._jsonSize;
                 const size_t totalSize      = span._jsonOffset + paddedJSONSize + ( bytes.size() - tailOffset );
                 rewrittenBytes.reserve( totalSize );
@@ -668,7 +668,7 @@ namespace sw::editor
         {
             const ModelImportUtil::ImportVertex* arrCorner[3] = { &inoutMesh._listVertex[listIndex[triangleStart]], &inoutMesh._listVertex[listIndex[triangleStart + 1]],
                                                                   &inoutMesh._listVertex[listIndex[triangleStart + 2]] };
-            const float3                         faceNormal   = ( ( arrCorner[1]->_position - arrCorner[0]->_position ).cross( arrCorner[2]->_position - arrCorner[0]->_position ) ).normalizedOr( float3{}, MathUtil::kEpsilon );
+            const float3                         faceNormal   = ( arrCorner[1]->_position - arrCorner[0]->_position ).cross( arrCorner[2]->_position - arrCorner[0]->_position ).normalizedOr( float3{}, MathUtil::kEpsilon );
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
                 const uint32 source  = listIndex[triangleStart + corner];
@@ -721,7 +721,7 @@ namespace sw::editor
         {
             const ModelImportLODRule& lodRule             = rule._listLOD[lodIndex];
             const size_t              sourceTriangleCount = sourceIndexCount / 3;
-            const size_t              targetIndexCount    = MathUtil::max( static_cast<size_t>( static_cast<float32>( sourceTriangleCount ) * lodRule._triangleRatio ), size_t( 1 ) ) * 3;
+            const size_t              targetIndexCount    = MathUtil::max( static_cast<size_t>( static_cast<float32>( sourceTriangleCount ) * lodRule._triangleRatio ), size_t{ 1 } ) * 3;
             // 펼치기는 인덱스 메시를 받는다 — 정점은 원본 그대로, 인덱스만 단순화한 것으로 바꾼다(단순화는 정점을 옮기지 않고 고른다).
             ModelImportUtil::ImportMesh simplified{};
             simplified._listVertex = mesh._listVertex;

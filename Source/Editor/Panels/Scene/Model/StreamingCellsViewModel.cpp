@@ -68,8 +68,8 @@ namespace sw::editor
         if ( streaming.isStreaming() )
         {
             outState._content         = StreamingCellsContent::CookedScene;
-            outState._loadedCellCount = static_cast<uint32>( streaming.getLoadedCellCount() );
-            outState._cellCount       = static_cast<uint32>( streaming.getCellCount() );
+            outState._loadedCellCount = streaming.getLoadedCellCount();
+            outState._cellCount       = streaming.getCellCount();
             return;
         }
         // 다른 씬의 결과는 그 씬의 오브젝트 id 라 버린다.

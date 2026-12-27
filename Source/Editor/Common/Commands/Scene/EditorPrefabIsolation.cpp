@@ -68,11 +68,10 @@ namespace sw::editor
     GameObject* EditorPrefabIsolation::findInstance( GameObjectManager& manager, const EditorWorkspaceSubsystem& workspace, string_view prefabPath, GameObject* pPreferred,
                                                      GameObject* pUnderRoot )
     {
-        if ( pPreferred != nullptr && EditorPrefabIsolationInternal::matchesPrefabPath( workspace, pPreferred, prefabPath ) )
-        {
-            if ( pUnderRoot == nullptr || pPreferred->isDescendantOf( pUnderRoot ) )
-                return pPreferred;
-        }
+        const bool bPreferredMatches = pPreferred != nullptr && EditorPrefabIsolationInternal::matchesPrefabPath( workspace, pPreferred, prefabPath );
+        const bool bPreferredInRoot  = bPreferredMatches && ( pUnderRoot == nullptr || pPreferred->isDescendantOf( pUnderRoot ) );
+        if ( bPreferredInRoot )
+            return pPreferred;
 
         GameObject*         pFirst = nullptr;
         vector<GameObject*> listObject;

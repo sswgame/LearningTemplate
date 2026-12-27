@@ -122,6 +122,8 @@ namespace sw::editor
         _state._bMaterialRecording = bRecording ? SW_TRUE : SW_FALSE;
     }
 
+    // 기록기(가리키는 대상)를 비우는 명령이다 — 멤버는 안 바뀌어도 const 로 두면 읽기만 하는 쪽(`const RenderDebuggerViewModel&`)이 기록을 지울 수 있게 된다.
+    // NOLINTNEXTLINE(readability-make-member-function-const)
     void RenderDebuggerViewModel::clearMaterialChanges()
     {
         if ( _sources._pMaterialChange != nullptr )

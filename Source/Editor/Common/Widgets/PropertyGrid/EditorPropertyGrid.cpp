@@ -1132,11 +1132,8 @@ namespace sw::editor
             EditorWidgets::drawTooltip( event._metadata->getEditor()._tooltip.c_str() );
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", _model.isEventBound( event ) ? SW_LOCKEY( "EditorInspector", "EventBound" ) : SW_LOCKEY( "EditorInspector", "EventUnbound" ) );
-            if ( event.getParameterCount() == 0 )
-            {
-                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Broadcast" ) } ) )
-                    _model.broadcastEvent( event );
-            }
+            if ( event.getParameterCount() == 0 && EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Broadcast" ) } ) )
+                _model.broadcastEvent( event );
         } );
     }
 } // namespace sw::editor
