@@ -305,8 +305,9 @@ namespace sw
             (void)director.submitFieldCommand();
         if ( input.wasActionTriggered( _chatAction ) )
             (void)director.submitPartyChat();
-        if ( input.wasActionTriggered( _worldMapAction ) )
-            (void)director.submitWorldMap(); // 문 밖 · 장소가 없는 판은 디렉터가 거절한다
+        // 문 밖 · 장소가 없는 판은 디렉터가 거절한다. 열렸으면 그 프레임의 HUD · 표식부터 갈 수 있는 장소가 골라져 있게 한다(축은 위에서 읽은 것으로 두어 옮기지 않는다)
+        if ( input.wasActionTriggered( _worldMapAction ) && director.submitWorldMap() )
+            updateDestination( director, move._x );
     }
 
     void JRPGViewComponent::submitWorldMapInput( JRPGGameModeComponent& director, const GameModeInput& input )
