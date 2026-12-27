@@ -34,7 +34,7 @@ from verify.load_budget import (  # noqa: E402
 )
 from verify.verify_record import read_marker_time  # noqa: E402
 from verify.load_budget import (  # noqa: E402
-    ONLINE_TEST_PREFIX, ActionField, ConnectionField, LoadSample, LoadScenario, MemorySample, OnlineField, OnlineSample, ReportField, ScopeField, ScopeSample, TagField, read_load_scenario,
+    ONLINE_TEST_PREFIX, ActionField, ConnectionField, LoadSample, LoadScenario, MemorySample, OnlineField, OnlineSample, ReportField, ScopeField, ScopeSample, SegmentSample, TagField, read_load_scenario,
 )
 
 REPO_ROOT = get_project_root()
@@ -42,6 +42,8 @@ TAGS = ["Mesh", "Texture"]
 CONDITION = ("Release", "Windows", "Direct3D 12")
 SCOPE = "GT.Animation.evaluate"
 SCENARIO = LoadScenario("game.testbed.load.characters", "Scenario.testbed.load.characters", (50, 200), (SCOPE,))
+SEGMENT = "kit_shooter"
+SCENARIO_WITH_SEGMENT = dataclasses.replace(SCENARIO, segments=(SEGMENT,))   # 구간 기록을 둔 시나리오
 ONLINE = "online.chat_send_p99"
 ONLINE_SMALL_TEST, ONLINE_LARGE_TEST = "OnlineLoadBot.load.chat_send_p99.x100", "OnlineLoadBot.load.chat_send_p99.x400"
 # 문턱은 저장소 표와 따로 둔다 — 저장소 값을 고쳐도 판정 식의 테스트가 흔들리지 않는다(저장소 표는 RepositoryTableTest 가 본다).
@@ -61,9 +63,10 @@ HEADER = {
 
 def _make_sample(frame: float = 10.0, p95: float = 12.0, allocations: float = 100.0, scope: float = 1.0, calls: float = 50.0, mesh: float = 100.0, texture: float = 10.0,
                  texture_budget: float = 0.0, slope_bytes: float = 0.0, slope_blocks: float = 0.0, baseline: bool = True, condition: tuple[str, str, str] = CONDITION,
-                 segments: dict[str, float] | None = None, mean: float = 10.0, worst: tuple[float, ...] = (14.0, 13.0, 12.0), resident: float = 500.0) -> LoadSample:
+                 segment: SegmentSample | None = None, mean: float = 10.0, worst: tuple[float, ...] = (14.0, 13.0, 12.0), resident: float = 500.0) -> LoadSample:
+    """@p segment 를 주면 구간 `SEGMENT` 의 기록이 있는 표본이다."""
     return LoadSample(condition, frame, p95, mean, worst, resident, allocations, baseline, {SCOPE: ScopeSample(scope, calls)},
-                      {"Mesh": MemorySample(mesh, 0.0, slope_bytes, slope_blocks), "Texture": MemorySample(texture, texture_budget)}, segments or {})
+                      {"Mesh": MemorySample(mesh, 0.0, slope_bytes, slope_blocks), "Texture": MemorySample(texture, texture_budget)}, {SEGMENT: segment} if segment else {})
 
 
 def _make_table(rows: dict[str, dict] | None = None, measured_on: list[str] | None = None) -> dict:
@@ -84,8 +87,8 @@ def _summarize(list_problem: list[Problem]) -> list[tuple[str, str, tuple[str, .
 class BudgetRowTest(unittest.TestCase):
     """규모 하나를 예산 줄과 견준다."""
 
-    def find(self, table: dict, small: LoadSample | None = None, large: LoadSample | None = None) -> list[tuple[str, str, tuple[str, ...]]]:
-        return _summarize(find_budget_problems(table, [SCENARIO], _measure(small, large), TAGS))
+    def find(self, table: dict, small: LoadSample | None = None, large: LoadSample | None = None, scenario: LoadScenario = SCENARIO) -> list[tuple[str, str, tuple[str, ...]]]:
+        return _summarize(find_budget_problems(table, [scenario], _measure(small, large), TAGS))
 
     def test_within_allowance_passes(self) -> None:
         sample = _make_sample(frame=11.4, p95=17.9, allocations=109.0, scope=1.29, mesh=109.0, texture=11.9)
@@ -112,13 +115,15 @@ class BudgetRowTest(unittest.TestCase):
         measured = {SCENARIO.name: {50: [_make_sample(frame=30.0), _make_sample(frame=10.1), _make_sample(frame=10.2)], 200: [_make_sample()]}}
         self.assertEqual(find_budget_problems(_make_table(), [SCENARIO], measured, TAGS), [])
 
-    def test_segments_use_frame_threshold_and_must_match_row(self) -> None:
-        segments = {"kit_shooter": 8.0}
-        rows = {SCENARIO.name: {str(scale): make_budget_row(SCENARIO, _make_sample(segments=segments), TAGS) for scale in SCENARIO.scales}}
-        within, over = _make_sample(segments={"kit_shooter": 9.1}), _make_sample(segments={"kit_shooter": 9.3})
-        self.assertEqual(self.find(_make_table(rows), within, within), [])
-        self.assertEqual(self.find(_make_table(rows), within, over), [("x200", "구간", (SCENARIO.test,))])
-        self.assertEqual(self.find(_make_table(rows), within, _make_sample()), [("x200", "구간", ())], "구간 기록이 사라졌으면 다시 돌려도 같다")
+    def test_segments_use_frame_threshold_and_must_match_declaration(self) -> None:
+        rows = {SCENARIO.name: {str(scale): make_budget_row(SCENARIO_WITH_SEGMENT, _make_sample(segment=SegmentSample(8.0, 12.0)), TAGS) for scale in SCENARIO.scales}}
+        within, over = _make_sample(segment=SegmentSample(9.1, 12.0)), _make_sample(segment=SegmentSample(9.3, 12.0))
+        self.assertEqual(self.find(_make_table(rows), within, within, SCENARIO_WITH_SEGMENT), [])
+        self.assertEqual(self.find(_make_table(rows), within, over, SCENARIO_WITH_SEGMENT), [("x200", "구간", (SCENARIO.test,))])
+        self.assertEqual(self.find(_make_table(rows), within, _make_sample(), SCENARIO_WITH_SEGMENT), [("x200", "구간", ())], "구간 기록이 사라졌으면 다시 돌려도 같다")
+        self.assertEqual(self.find(_make_table(), within, within, SCENARIO_WITH_SEGMENT), [("x50", "예산이", ()), ("x200", "예산이", ())], "시나리오에 구간을 더하면 앞 줄은 빈 줄이다")
+        self.assertEqual(list_empty_budget_tests(_make_table(), [SCENARIO_WITH_SEGMENT], [], TAGS), [SCENARIO.test], "fill 이 줄을 지우지 않아도 다시 잰다")
+        self.assertEqual(list_empty_budget_tests(_make_table(rows), [SCENARIO_WITH_SEGMENT], [], TAGS), [])
 
     def test_table_and_report_errors_fail_without_rerun(self) -> None:
         row = make_budget_row(SCENARIO, _make_sample(), TAGS)
@@ -163,6 +168,17 @@ class DeviceProfileTest(unittest.TestCase):
         self.assertEqual(self.find(_make_sample(frame=1.0, worst=(79.0, 60.0, 50.0))), [], "짧은 프레임의 비율만 넘는 흔들림")
         self.assertEqual(self.find(_make_sample(frame=60.0, worst=(90.0, 90.0, 90.0))), [], "고르게 느린 장면은 평균이 잡는다")
 
+    def test_hitch_counts_only_frames_inside_segments(self) -> None:
+        """창 안에서 씬을 여는 프레임(469 ms)은 구간 밖이라 세지 않는다. 구간 안은 그 구간의 중앙값으로 본다."""
+        opening = (469.0, 92.8, 69.4)
+        self.assertEqual(self.find(_make_sample(worst=opening), "reference"), [("x50", "끊김", (SCENARIO.test,))], "구간이 없으면 창 전체가 측정 구간이다")
+        self.assertEqual(self.find(_make_sample(worst=opening, segment=SegmentSample(5.5, 21.1)), "reference"), [])
+        inside = find_profile_problems(SCENARIO_WITH_SEGMENT, _make_sample(segment=SegmentSample(5.5, 60.1)), read_device_profile(HEADER, "reference"))
+        self.assertEqual([(problem.rerun_tests, f"60.0 ms 를 넘는 프레임(구간 {SEGMENT}, 중앙값 5.50 ms)" in problem.text, "끊김 1 번(60.1 ms)" in problem.text) for problem in inside], [((SCENARIO.test,), True, True)])
+        self.assertEqual(self.find(_make_sample(frame=1.0, segment=SegmentSample(50.0, 70.0)), "reference"), [], "창이 아니라 구간의 중앙값 50 ms 의 1.5 배가 문턱이다")
+        with self.assertRaisesRegex(ConfigError, f"가장 긴 프레임 1 개\\(구간 {SEGMENT}\\)"):
+            self.find(_make_sample(segment=SegmentSample(5.5, 21.1)))
+
     def test_profiles_differ_by_data(self) -> None:
         sample = _make_sample(worst=(70.0, 12.0, 12.0), resident=2500.0)
         self.assertEqual(self.find(sample), [("x50", "프로세스", ())])
@@ -179,6 +195,10 @@ class DeviceProfileTest(unittest.TestCase):
         always = [_make_sample(worst=(worst, 12.0, 12.0)) for worst in (200.0, 70.0, 65.0)]
         for samples, want in ((once, []), (always, [("x50", "끊김", (SCENARIO.test,))])):
             self.assertEqual(_summarize(find_budget_problems(_make_table(), [SCENARIO], {SCENARIO.name: {50: samples, 200: [_make_sample()]}}, TAGS)), want)
+        rows = {SCENARIO.name: {str(scale): make_budget_row(SCENARIO_WITH_SEGMENT, _make_sample(segment=SegmentSample(8.0, 12.0)), TAGS) for scale in SCENARIO.scales}}
+        for list_max, want in (((200.0, 12.0, 12.0), []), ((200.0, 70.0, 65.0), [("x50", "끊김", (SCENARIO.test,))])):
+            measured = {SCENARIO.name: {50: [_make_sample(segment=SegmentSample(8.0, longest)) for longest in list_max], 200: [_make_sample(segment=SegmentSample(8.0, 12.0))]}}
+            self.assertEqual(_summarize(find_budget_problems(_make_table(rows), [SCENARIO_WITH_SEGMENT], measured, TAGS)), want, "구간의 가장 긴 프레임도 세 실행의 중앙값이다")
 
     def test_bad_table_stops(self) -> None:
         with self.assertRaisesRegex(ConfigError, "_maxHitchCount"):
@@ -432,7 +452,7 @@ class ReadTest(unittest.TestCase):
     def test_reads_reports_after_marker_by_scale(self) -> None:
         self.write(f"{SCENARIO.name}/1/profile.report.json", _make_report(50), 100.0)
         self.write(f"{SCENARIO.name}/2/profile.report.json", _make_report(200, mesh_bytes=300 * 1024 * 1024), 200.0)
-        self.write(f"{SCENARIO.name}/2/kit_shooter.json", {"p50Ms": 7.5}, 200.0)
+        self.write(f"{SCENARIO.name}/2/kit_shooter.json", {"p50Ms": 7.5, "maxMs": 21.0}, 200.0)
         self.write(f"{SCENARIO.name}/2/report.json", {"result": "Passed"}, 200.0)
         self.write(f"{SCENARIO.name}/3/profile.report.json", _make_report(50, tracked=0), 300.0)
         self.write("game.other.profile/4/profile.report.json", _make_report(1), 300.0)
@@ -444,12 +464,19 @@ class ReadTest(unittest.TestCase):
         self.assertEqual((sample.frame_mean_ms, sample.worst_frame_ms, sample.peak_resident_megabytes), (9.5, (40.0, 20.0), 700.0))
         self.assertEqual(sample.scopes, {SCOPE: ScopeSample(1.5, 3.5)})
         self.assertEqual(sample.memory["Mesh"], MemorySample(300.0, 0.0, 512, 2))
-        self.assertEqual(sample.segments, {"kit_shooter": 7.5}, "p50Ms 칸이 있는 기록만 구간이다")
+        self.assertEqual(sample.segments, {"kit_shooter": SegmentSample(7.5, 21.0)}, "p50Ms 칸이 있는 기록만 구간이다")
         self.assertEqual([(problem.subject, problem.rerun_tests) for problem in list_problem], [(SCENARIO.name, ())], "할당을 세지 않은 실행은 읽기 결함이다")
 
     def test_unknown_process_memory_is_a_read_error(self) -> None:
         """운영체제가 답하지 못한 0 을 "상한 안" 으로 읽지 않는다."""
         self.write(f"{SCENARIO.name}/1/profile.report.json", {**_make_report(50), ReportField._peakResidentBytes: 0}, 200.0)
+        measured, list_problem = collect_load_samples(self.root, [SCENARIO], 150.0)
+        self.assertEqual((measured, [problem.subject for problem in list_problem]), ({}, [SCENARIO.name]))
+
+    def test_segment_without_longest_frame_is_a_read_error(self) -> None:
+        """가장 긴 프레임이 없는 구간 기록을 "끊김 없음" 으로 읽지 않는다."""
+        self.write(f"{SCENARIO.name}/1/profile.report.json", _make_report(50), 200.0)
+        self.write(f"{SCENARIO.name}/1/kit_shooter.json", {"p50Ms": 7.5}, 200.0)
         measured, list_problem = collect_load_samples(self.root, [SCENARIO], 150.0)
         self.assertEqual((measured, [problem.subject for problem in list_problem]), ({}, [SCENARIO.name]))
 
@@ -474,6 +501,8 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(read('<Load frames="900" scales="50,200" scope="GT.A, RT.B" steadyMemory="false"/>'),
                          LoadScenario("game.testbed.load.townsfolk", "Scenario.testbed.load.townsfolk", (50, 200), ("GT.A", "RT.B"), False))
         self.assertEqual(read('<Load frames="900" scales="1" scope="GT.A"/>').scales, (1,))
+        self.assertEqual(read('<Load frames="900" scales="1" scope="GT.A"/><BeginFrameStats/><EndFrameStats file="kit_a.json"/><BeginFrameStats/><EndFrameStats file="kit_b.json"/>').segments,
+                         ("kit_a", "kit_b"), "구간 기록의 이름은 파일 줄기다")
         for load in ("", '<Load duration="20"/>', '<Load frames="900" scales="200,50" scope="GT.A"/>', '<Load frames="900" scales="0,4" scope="GT.A"/>',
                      '<Load frames="900" scales="4,4" scope="GT.A"/>', '<Load frames="900" scales="N" scope="GT.A"/>'):
             with self.subTest(load=load), self.assertRaises(ValueError):
@@ -540,7 +569,16 @@ class ReportLinesTest(unittest.TestCase):
     def test_tables_show_cost_per_object_and_slow_scopes(self) -> None:
         lines = make_report_lines(_make_table(), [SCENARIO], _measure(_make_sample(scope=1.5), _make_sample(scope=4.5)))
         self.assertEqual(lines, ["개체 하나가 늘 때(1 줄 가운데 큰 것부터 1)", f"  {SCOPE} 하나에 20.00 us · {SCENARIO.name} x50→x200",
-                                 "가장 작은 규모에서 1 ms 를 넘는 스코프(1 줄 가운데 큰 것부터 1)", f"  {SCOPE} 1.50 ms · {SCENARIO.name} x50"])
+                                 "가장 작은 규모에서 1 ms 를 넘는 스코프(1 줄 가운데 큰 것부터 1)", f"  {SCOPE} 1.50 ms · {SCENARIO.name} x50",
+                                 "구간을 둔 시나리오의 창 전체에서 긴 프레임 - 구간 밖은 판정하지 않는다(0 줄 가운데 큰 것부터 0)"])
+
+    def test_long_frames_outside_segments_are_reported_only(self) -> None:
+        """구간 밖의 긴 프레임(씬을 여는 프레임)은 문제가 아니지만 사라지지 않고 표에 남는다. 문턱은 기준 층의 60 ms 다."""
+        sample = _make_sample(worst=(469.0, 92.8, 59.0), segment=SegmentSample(5.5, 21.1))
+        rows = {SCENARIO.name: {str(scale): make_budget_row(SCENARIO_WITH_SEGMENT, sample, TAGS) for scale in SCENARIO.scales}}
+        self.assertEqual(find_budget_problems(_make_table(rows), [SCENARIO_WITH_SEGMENT], _measure(sample, sample), TAGS), [])
+        self.assertEqual(make_report_lines(_make_table(rows), [SCENARIO_WITH_SEGMENT], _measure(sample, sample))[-2:],
+                         ["구간을 둔 시나리오의 창 전체에서 긴 프레임 - 구간 밖은 판정하지 않는다(1 줄 가운데 큰 것부터 1)", f"  469.0 · 92.8 ms(구간 안은 {SEGMENT} 의 21.1 ms 까지) · {SCENARIO.name} x50"])
 
 
 class RepositoryTableTest(unittest.TestCase):
@@ -549,13 +587,13 @@ class RepositoryTableTest(unittest.TestCase):
     def test_header_has_every_threshold(self) -> None:
         header = require_table(REPO_ROOT / BUDGETS_PATH)
         online = {ONLINE: {100: [OnlineSample(0, 0, {"chat": 10.0})], 400: [OnlineSample(0, 0, {"chat": 10.0})]}}
-        segments = {"kit_shooter": 8.0}
-        measured = _measure(_make_sample(segments=segments), _make_sample(segments=segments))
-        table, list_problem = make_filled_table({**header, "_scenarios": {}}, [SCENARIO], {name: {scale: samples * 3 for scale, samples in by_scale.items()} for name, by_scale in measured.items()},
+        measured = _measure(_make_sample(segment=SegmentSample(8.0, 12.0)), _make_sample(segment=SegmentSample(8.0, 12.0)))
+        table, list_problem = make_filled_table({**header, "_scenarios": {}}, [SCENARIO_WITH_SEGMENT], {name: {scale: samples * 3 for scale, samples in by_scale.items()} for name, by_scale in measured.items()},
                                                 online, TAGS, int(header["_fillRuns"]))
         self.assertEqual(list_problem, [])
-        self.assertEqual(find_budget_problems(table, [SCENARIO], measured, TAGS) + find_online_problems(table, online), [])
-        self.assertTrue(make_report_lines(table, [SCENARIO], measured))
+        self.assertEqual(table["_scenarios"][SCENARIO.name]["50"]["_segments"], {SEGMENT: 8.0})
+        self.assertEqual(find_budget_problems(table, [SCENARIO_WITH_SEGMENT], measured, TAGS) + find_online_problems(table, online), [])
+        self.assertTrue(make_report_lines(table, [SCENARIO_WITH_SEGMENT], measured))
         self.assertEqual(len(header["_measuredOn"]), 3, "(빌드, 플랫폼, RHI)")
 
 
