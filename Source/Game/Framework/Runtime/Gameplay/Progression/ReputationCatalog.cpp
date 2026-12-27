@@ -19,6 +19,8 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
@@ -216,6 +218,22 @@ namespace sw
         if ( result == BondResult::UnknownActivity && _pCatalog->getAll().empty() == false )
             ReputationCatalogInternal::logActivityMissing( factionID, activityID );
         return result;
+    }
+
+    optional<int32> ReputationState::findGiftSlot( const hashed_string& factionID, const hashed_string& activityID, int32 day, const Inventory& bag, const hashed_string& itemID ) const
+    {
+        const FactionDef* const pFaction = findFaction( factionID );
+        const ItemDef* const    pGift    = bag.getCatalog().find( itemID );
+        const Entry* const      pEntry   = VectorUtil::findBy<&Entry::_factionID>( _listEntry, factionID );
+        return bag.findBestSlot( itemID, [&]( int32 quality )
+        {
+            int32 points = 0;
+            if ( pFaction == nullptr )
+                return points;
+            BondValue preview = pEntry != nullptr ? pEntry->_bond : BondValue{}; // 기록은 사본에 남긴다 — 점수만 읽는다
+            (void)pFaction->consume( preview, activityID, day, pGift, quality, points );
+            return points;
+        } );
     }
 
     bool ReputationState::hasRequiredActivities( const hashed_string& factionID, std::initializer_list<const utf8*> listActivityID ) const

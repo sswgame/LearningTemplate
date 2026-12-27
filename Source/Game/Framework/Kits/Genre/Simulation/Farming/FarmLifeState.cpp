@@ -342,8 +342,8 @@ namespace sw
         }
         else
         {
-            // 건넬 조각은 가장 좋은 묶음의 하나이고(`Inventory::findBestSlot`) 받은 뒤에 뺀다 — 취향은 그 조각의 품질을 보고, 받지 않으면 가방이 그대로다
-            const optional<int32> giftSlot = bag.findBestSlot( item );
+            // 건넬 조각은 점수를 가장 많이 받는 묶음 가운데 품질이 가장 낮은 것의 하나이고(`ReputationState::findGiftSlot`) 받은 뒤에 뺀다 — 받지 않으면 가방이 그대로다
+            const optional<int32> giftSlot = reputation.findGiftSlot( npc, BondRules::kGiftActivity, day, bag, item );
             if ( giftSlot.has_value() == false )
                 return FarmGiftResult::Refused;
             if ( reputation.performRequired( npc, BondRules::kGiftActivity, day, bag.getCatalog().find( item ), bag.getSlot( *giftSlot )._quality ) != BondResult::Ok )
@@ -444,10 +444,14 @@ namespace sw
     {
         if ( fair.isOpen( season, dayOfSeason, hour ) == false )
             return FarmFairResult::Closed;
-        // 같은 물건이 품질별로 여러 칸이면 가장 좋은 칸의 하나를 낸다(선물과 같은 `Inventory::findBestSlot`)
-        const ItemDef* const  pItem     = bag.getCatalog().find( item );
-        const optional<int32> entrySlot = pItem != nullptr ? bag.findBestSlot( item ) : nullopt;
-        if ( entrySlot.has_value() == false || pItem->computeQuality( bag.getSlot( *entrySlot )._quality ) < fair._minQuality )
+        // 같은 물건이 품질별로 여러 칸이면 붙는 묶음 가운데 품질이 가장 낮은 것의 하나를 낸다(선물과 같은 `Inventory::findBestSlot` — 붙지 않을 묶음이 붙을 묶음을 가리지 않고, 더 좋은 묶음은 남는다)
+        const ItemDef* const pItem = bag.getCatalog().find( item );
+        if ( pItem == nullptr )
+            return FarmFairResult::Refused;
+        const auto passes = [pItem, &fair]( int32 quality )
+        { return pItem->computeQuality( quality ) >= fair._minQuality ? 1 : 0; };
+        const optional<int32> entrySlot = bag.findBestSlot( item, passes );
+        if ( entrySlot.has_value() == false || passes( bag.getSlot( *entrySlot )._quality ) == 0 )
             return FarmFairResult::Refused;
         // 상품 자리는 출품작을 빼기 전에 본다 — 가방이 꽉 차 있으면 내지 않는다
         if ( bag.hasRoomFor( fair._reward.key(), fair._rewardCount ) == false )

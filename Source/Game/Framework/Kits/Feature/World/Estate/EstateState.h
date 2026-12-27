@@ -35,6 +35,7 @@ namespace sw
         NoEnergy,
         NoKnowledge,
         NotTalking,
+        NotPlain, ///< 가방에는 있지만 창고가 받는 보통 묶음이 모자라다(품질 묶음 · 개체 상태가 있는 것 · 닳은 것은 받지 않는다)
     };
 
     /** @brief 고용한 일꾼 하나입니다. */
@@ -160,8 +161,14 @@ namespace sw
 
         [[nodiscard]] EstateResult ship( const EstateCatalog& catalog, const hashed_string& from, const hashed_string& to, const hashed_string& item, int32 count );
         [[nodiscard]] EstateResult withdraw( const hashed_string& town, const hashed_string& item, int32 count, Inventory& bag );
-        /** @brief 가방의 @p item 을 마을 창고에 맡깁니다. 창고는 id 와 수만 적으므로 보통 묶음(품질 0 · 개체 상태 없음 · 닳지 않음)만 받고, 그런 것이 @p count 개 없으면 `NoItems` 입니다. */
+        /**
+         * @brief 가방의 @p item 을 마을 창고에 맡깁니다. 창고는 id 와 수만 적으므로 보통 묶음(품질 0 · 개체 상태 없음 · 닳지 않음)만 받습니다.
+         * @details 가방에 @p count 개가 없으면 `NoItems`, 있지만 보통 묶음이 모자라면 `NotPlain` 이고 아무것도 빼지 않습니다. 맡길 수 있는 수는 `countPlain` 입니다.
+         *          무역 창고는 물건을 id 와 수로 세는 장부다(검은사막의 무역품 · 아노의 화물 — 등급이 다른 물건은 다른 물건이다). 품질 묶음은 가방에 남고 출하함으로 판다.
+         */
         [[nodiscard]] EstateResult deposit( const EstateCatalog& catalog, const hashed_string& town, const hashed_string& item, int32 count, Inventory& bag );
+        /** @brief 가방 @p bag 에서 `deposit` 이 받는 @p item 의 수입니다(보통 묶음만). 화면은 맡길 수를 이 값으로 보이고 이 수만큼 맡깁니다 — 가방의 전체 수(`Inventory::getItemCount`)로 맡기면 품질 묶음이 섞인 가방은 하나도 못 맡긴다. */
+        static int32 countPlain( const Inventory& bag, const hashed_string& item );
         /** @brief 창고의 무역품을 팝니다. 하나 팔 때마다 그 마을 시세가 떨어집니다. */
         [[nodiscard]] EstateResult sell( const EstateCatalog& catalog, const hashed_string& town, const hashed_string& item, int32 count, Wallet& wallet, LifeSkillComponent* pLifeSkill );
 

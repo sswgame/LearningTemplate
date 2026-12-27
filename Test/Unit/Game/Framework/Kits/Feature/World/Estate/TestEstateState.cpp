@@ -147,8 +147,10 @@ SW_TEST_CASE( EstateStateTest, JobWithTwoOutputsNeedsRoomForBoth )
 }
 
 /**
- * @brief [EstateStateTest] 결함: 창고에 맡기면 품질 묶음이 id · 수로 줄어 찾을 때 보통 묶음이 됐다. 창고는 보통 묶음만 받고 품질 묶음은 가방에 남는다
- * @details 변이: `EstateState::deposit` 이 `Inventory::consumeItem` 으로 빼면 품질 2 약초 하나까지 맡겨져 첫 단언이 `Ok` 라 진다.
+ * @brief [EstateStateTest] 결함: 창고에 맡기면 품질 묶음이 id · 수로 줄어 찾을 때 보통 묶음이 됐다. 창고는 보통 묶음만 받고 품질 묶음은 가방에 남는다.
+ *        결함: 화면이 가방의 전체 수로 맡겨, 품질 묶음이 섞인 가방은 보통 묶음도 맡기지 못했다. 맡길 수 있는 수(`countPlain`)는 보통 묶음만 세고, 모자라면 이유가 `NotPlain` 이다
+ * @details 변이: `EstateState::deposit` 이 `Inventory::consumeItem` 으로 빼면 품질 2 약초 하나까지 맡겨져 둘째 단언이 `Ok` 라 진다.
+ *          `countPlain` 이 `Inventory::getItemCount` 를 돌려주면 첫 단언이 지고, 그 수(4)로 맡기는 줄이 `NotPlain` 이라 `Ok` 단언이 진다.
  */
 SW_TEST_CASE( EstateStateTest, DepositTakesOnlyPlainStacks )
 {
@@ -161,9 +163,12 @@ SW_TEST_CASE( EstateStateTest, DepositTakesOnlyPlainStacks )
     SW_REQUIRE_EQUAL( 2, bag.addItem( kHerb, 2 ) );    // 0 번 칸: 보통 둘
     SW_REQUIRE_EQUAL( 2, bag.addItem( kHerb, 2, 2 ) ); // 1 번 칸: 품질 2 둘
 
-    SW_EXPECT_TRUE( state.deposit( catalog, kVillage, kHerb, 3, bag ) == EstateResult::NoItems ); // 보통 묶음은 둘뿐이다
+    SW_EXPECT_EQUAL( 2, EstateState::countPlain( bag, kHerb ) );                             // 화면이 보이고 맡기는 수 — 품질 묶음은 세지 않는다
+    SW_EXPECT_TRUE( state.deposit( catalog, kVillage, kHerb, 3, bag ) == EstateResult::NotPlain ); // 가방에는 넷이지만 보통 묶음은 둘뿐이다
+    SW_EXPECT_TRUE( state.deposit( catalog, kVillage, kHerb, 5, bag ) == EstateResult::NoItems );  // 가방에 다섯이 없다
     SW_EXPECT_EQUAL( 4, bag.getItemCount( kHerb ) );
-    SW_REQUIRE_TRUE( state.deposit( catalog, kVillage, kHerb, 2, bag ) == EstateResult::Ok );
+    SW_REQUIRE_TRUE( state.deposit( catalog, kVillage, kHerb, EstateState::countPlain( bag, kHerb ), bag ) == EstateResult::Ok );
+    SW_EXPECT_EQUAL( 0, EstateState::countPlain( bag, kHerb ) );
     SW_EXPECT_EQUAL( 2, state.getStock( kVillage, kHerb ) );
     SW_EXPECT_TRUE( bag.getSlot( 0 ).isEmpty() );
     SW_EXPECT_EQUAL( 2, bag.getSlot( 1 )._count );

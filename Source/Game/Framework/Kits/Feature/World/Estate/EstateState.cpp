@@ -42,6 +42,18 @@ namespace sw
                 return listReached;
             }
 
+            /**
+             * @brief 창고가 받는 꼴(보통 묶음 — 품질 0 · 개체 상태 없음 · 닳지 않음)의 @p item @p count 개입니다. `deposit` 이 빼고 `countPlain` 이 세는 조각이다.
+             * @details 창고는 id 와 수만 적고(`EstateStock`) 찾을 때 보통 새것으로 돌려준다 — 품질 묶음 · 개체 상태가 있는 것 · 닳은 것을 받으면 그 값이 사라진다.
+             */
+            static InventorySlot makePlainPiece( const hashed_string& item, int32 count )
+            {
+                InventorySlot plain;
+                plain._itemID = item;
+                plain._count  = count;
+                return plain;
+            }
+
             /** @brief 재고 · 수요 목록에서 마을과 물건이 같은 칸입니다(없으면 nullptr). */
             template <typename TList>
             static auto findByTownItem( TList& list, const hashed_string& town, const hashed_string& item )
@@ -257,14 +269,17 @@ namespace sw
         const EstateNodeDef* const pTown = catalog.findNode( town );
         if ( pTown == nullptr || pTown->_town != town )
             return EstateResult::Unknown;
-        // 창고는 id 와 수만 적고(`EstateStock`) 찾을 때 보통 새것으로 돌려준다 — 품질 묶음 · 개체 상태가 있는 것 · 닳은 것은 맡기지 않는다(맡기면 그 값이 사라진다)
-        InventorySlot plain;
-        plain._itemID = item;
-        plain._count  = count;
-        if ( count <= 0 || bag.removeStack( plain ) == false )
+        if ( count <= 0 )
             return EstateResult::NoItems;
+        if ( bag.removeStack( EstateStateInternal::makePlainPiece( item, count ) ) == false )
+            return bag.getItemCount( item ) >= count ? EstateResult::NotPlain : EstateResult::NoItems;
         addStock( town, item, count );
         return EstateResult::Ok;
+    }
+
+    int32 EstateState::countPlain( const Inventory& bag, const hashed_string& item )
+    {
+        return bag.countRemovable( EstateStateInternal::makePlainPiece( item, 1 ) );
     }
 
     EstateResult EstateState::sell( const EstateCatalog& catalog, const hashed_string& town, const hashed_string& item, int32 count, Wallet& wallet, LifeSkillComponent* pLifeSkill )

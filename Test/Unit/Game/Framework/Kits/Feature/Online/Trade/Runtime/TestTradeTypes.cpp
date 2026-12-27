@@ -88,4 +88,33 @@ SW_TEST_CASE( TradeTypesTest, ServerItemSlotTradesByInstanceAsset )
     SW_EXPECT_TRUE( TradeClient::makeLegs( bag, { 1 }, toAssetID, listLeg ) == TradeResult::NotTradable );
 }
 
+/**
+ * @brief [TradeTypesTest] 품질 묶음은 거래에 올릴 수 없다 — 원장은 id 와 수량만 옮겨, 올리면 받는 쪽에서 보통 묶음이 된다. 같은 아이템의 보통 묶음은 올라간다
+ * @details 변이: `TradeClient::makeLegs` 의 품질 조건(`_quality != 0`)을 지우면 품질 2 묶음이 `item.ore` 다리로 올라가 첫 단언이 진다.
+ *          가방의 칸이 원장 다리가 되는 길은 이 함수 하나라, 이 거절이 품질 묶음과 원장 사이의 경계다.
+ */
+SW_TEST_CASE( TradeTypesTest, QualityStackIsNotTradable )
+{
+    ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="ore" maxStack="9"/></ItemCatalog>)", "TradeTypesTest" ) );
+    Inventory           bag{ catalog, 2 };
+    const hashed_string ore( "ore" );
+    SW_REQUIRE_EQUAL( 2, bag.addItem( ore, 2, 2 ) ); // 0 번 칸: 품질 2
+    SW_REQUIRE_EQUAL( 3, bag.addItem( ore, 3 ) );    // 1 번 칸: 보통
+    const ItemAssetIDResolver toAssetID = []( const hashed_string& itemID, string& outAssetID )
+    {
+        outAssetID = "item.";
+        outAssetID += itemID.c_str();
+        return true;
+    };
+
+    vector<LedgerAssetAmount> listLeg;
+    SW_EXPECT_TRUE( TradeClient::makeLegs( bag, { 0 }, toAssetID, listLeg ) == TradeResult::NotTradable );
+    SW_EXPECT_TRUE( TradeClient::makeLegs( bag, { 1, 0 }, toAssetID, listLeg ) == TradeResult::NotTradable ); // 한 칸이라도 품질 묶음이면 올리지 못한다
+    SW_REQUIRE_TRUE( TradeClient::makeLegs( bag, { 1 }, toAssetID, listLeg ) == TradeResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listLeg.size() );
+    SW_EXPECT_TRUE( listLeg[0]._assetID == LedgerAssetID::parseOrEmpty( "item.ore" ) );
+    SW_EXPECT_TRUE( listLeg[0]._amount == 3 );
+}
+
 SW_TEST_FILE_END()

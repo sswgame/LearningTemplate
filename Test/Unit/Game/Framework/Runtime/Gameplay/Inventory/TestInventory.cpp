@@ -353,6 +353,73 @@ SW_TEST_CASE( InventoryTest, DifferentQualityNeverStacks )
 }
 
 /**
+ * @brief [InventoryTest] `countRemovable` 은 `removeStack` 이 덜어 낼 수 있는 수다 — 겹치는 조각은 같은 품질의 칸만, 닳는 아이템은 새것만 센다
+ * @details 변이: `countRemovable` 이 id 만 견주면 품질 2 화살과 닳은 칼까지 세어 첫 단언부터 지고, 그 수로 부른 `removeStack` 은 아무것도 빼지 못한다.
+ */
+SW_TEST_CASE( InventoryTest, CountRemovableIsWhatRemoveStackTakes )
+{
+    sw::ItemCatalog catalog;
+    registerCatalog( catalog );
+    sw::Inventory inventory{ catalog, 4 };
+    SW_REQUIRE_EQUAL( 5, inventory.addItem( kArrow, 5 ) );    // 0 번 칸: 보통 화살
+    SW_REQUIRE_EQUAL( 4, inventory.addItem( kArrow, 4, 2 ) ); // 1 번 칸: 품질 2 화살
+    SW_REQUIRE_EQUAL( 2, inventory.addItem( kSword, 2 ) );    // 2 · 3 번 칸: 새 칼
+    SW_EXPECT_FALSE( inventory.reduceSlotDurability( 3, 10.0f ) ); // 3 번 칸의 칼은 닳았다(부서지지는 않는다)
+
+    sw::InventorySlot arrow;
+    arrow._itemID = kArrow;
+    arrow._count  = 1;
+    SW_EXPECT_EQUAL( 5, inventory.countRemovable( arrow ) );
+    arrow._quality = 2;
+    SW_EXPECT_EQUAL( 4, inventory.countRemovable( arrow ) );
+    arrow._count = 5;
+    SW_EXPECT_FALSE( inventory.removeStack( arrow ) ); // 센 수(4)보다 많다
+    arrow._count = 4;
+    SW_EXPECT_TRUE( inventory.removeStack( arrow ) );
+    SW_EXPECT_EQUAL( 5, inventory.getItemCount( kArrow ) );
+
+    sw::InventorySlot sword;
+    sword._itemID = kSword;
+    sword._count  = 2;
+    SW_EXPECT_EQUAL( 1, inventory.countRemovable( sword ) ); // 조각의 수는 보지 않는다 — 새 칼은 하나다
+    SW_EXPECT_FALSE( inventory.removeStack( sword ) );
+    sword._count = 1;
+    SW_EXPECT_TRUE( inventory.removeStack( sword ) );
+    SW_EXPECT_TRUE( inventory.getSlot( 2 ).isEmpty() );
+    SW_EXPECT_EQUAL( 1, inventory.getSlot( 3 )._count ); // 닳은 칼은 남는다
+}
+
+/**
+ * @brief [InventoryTest] `findBestSlot` 은 점수가 가장 높은 칸을 고르고, 점수가 같으면 품질이 낮은 칸, 품질도 같으면 뒤쪽 칸이다
+ * @details 변이: 점수가 같을 때 품질을 견주지 않으면 뒤쪽의 품질 2 칸이 나와 첫 단언이 지고, 점수를 보지 않고 품질만 낮추면 보통 칸이 나와 같은 단언이 진다.
+ */
+SW_TEST_CASE( InventoryTest, BestSlotIsTheCheapestAmongTheTopScores )
+{
+    sw::ItemCatalog catalog;
+    registerCatalog( catalog );
+    sw::Inventory inventory{ catalog, 5 };
+    SW_REQUIRE_EQUAL( 21, inventory.addItem( kArrow, 21 ) );  // 0 · 1 번 칸: 보통(한 칸에 스무 개까지)
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( kArrow, 1, 1 ) ); // 2 번 칸: 품질 1
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( kArrow, 1, 2 ) ); // 3 번 칸: 품질 2
+
+    const sw::optional<int32> atLeastOne = inventory.findBestSlot( kArrow, []( int32 quality )
+    { return quality >= 1 ? 10 : 8; } );
+    SW_REQUIRE_TRUE( atLeastOne.has_value() );
+    SW_EXPECT_EQUAL( 2, *atLeastOne ); // 품질 1 · 2 가 같은 점수 — 품질이 낮은 쪽
+    const sw::optional<int32> anyQuality = inventory.findBestSlot( kArrow, []( int32 /*quality*/ )
+    { return 0; } );
+    SW_REQUIRE_TRUE( anyQuality.has_value() );
+    SW_EXPECT_EQUAL( 1, *anyQuality ); // 품질을 읽지 않으면 보통 칸, 보통 칸끼리는 뒤쪽
+    const sw::optional<int32> onlyBest = inventory.findBestSlot( kArrow, []( int32 quality )
+    { return quality; } );
+    SW_REQUIRE_TRUE( onlyBest.has_value() );
+    SW_EXPECT_EQUAL( 3, *onlyBest );
+    const sw::optional<int32> missing = inventory.findBestSlot( kStone, []( int32 /*quality*/ )
+    { return 0; } );
+    SW_EXPECT_FALSE( missing.has_value() ); // 가방에 없다
+}
+
+/**
  * @brief [InventoryTest] id 로 소비하면 품질이 낮은 칸부터(같은 품질은 뒤쪽 칸부터) 줄고, 조각으로 꺼내면 뒤쪽 칸부터 품질째 나온다
  * @details 변이: `takeMatching` 이 `TakeOrder::LowestQualityFirst` 를 보지 않으면 소비가 뒤쪽 칸(품질 1)부터 줄어 1 번 칸 단언이 진다.
  */

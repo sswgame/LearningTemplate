@@ -17,6 +17,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 #include <limits>
@@ -141,6 +142,9 @@ namespace
   </_arrEventSound>
   <_listWeaponID><item>first</item><item>missing</item></_listWeaponID>
 </BattleRoyaleGameModeComponent>)";
+
+    /** @brief 테스트가 직접 부르는 비공개 함수의 이름입니다(`FUNCTION( DevOnly )`). */
+    constexpr const utf8* kFindWantedItem = "findWantedItem";
 
     constexpr float32 kBattleRoyaleGameModeFrame      = 1.0f / 60.0f;
     constexpr int32   kBattleRoyaleGameModeFrameLimit = 600;
@@ -775,6 +779,47 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, CrateKeepsTheStackQuality )
             quality = MathUtil::max( quality, bag.getSlot( slot )._quality );
     }
     SW_EXPECT_EQUAL( 2, quality );
+    test._manager.endPlay();
+}
+
+/**
+ * @brief [BattleRoyaleGameModeTest] 컴퓨터는 가방에 그 품질로 자리가 없는 탄 무더기를 가지러 가지 않는다 — 주울 수 없는 무더기 앞에 서 있지 않는다. 쌓을 수 있는 품질이면 가지러 간다
+ * @details 변이: `findWantedItem` 이 무더기의 품질 없이 자리를 보면 보통 탄 칸의 빈 자리를 세어 품질 2 무더기를 고르고 첫 단언이 진다(줍기 `tryTakeItem` 은 품질로 자리를 봐 실패한다).
+ */
+SW_TEST_CASE( BattleRoyaleGameModeTest, BotSkipsAmmoItHasNoRoomFor )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
+    test::ReflectedFieldRead::edit<int32>( *test._pGameMode, "_startReserveAmmo" ) = 0; // 예비탄 없이 시작해 탄이 모자라다
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( runToSkirmish( test ) );
+    optional<BattleRoyaleMatch>& match = test::ReflectedFieldRead::edit<optional<BattleRoyaleMatch>>( *test._pGameMode, "_match" );
+    SW_REQUIRE_TRUE( match.has_value() );
+
+    // 1 번의 가방: 보통 탄 한 칸(자리가 남는다)과 나머지 칸을 채운 수류탄 — 빈 칸이 없어 품질이 다른 탄은 들어갈 데가 없다
+    const hashed_string ammo( "ammo_light" );
+    Inventory&          botBag = match->findPlayerMutable( 1 )->_inventory;
+    botBag.clear();
+    SW_REQUIRE_EQUAL( 1, botBag.addItem( ammo, 1 ) );
+    const int32 restSlots = botBag.getSlotCount() - 1;
+    SW_REQUIRE_EQUAL( restSlots, botBag.addItem( hashed_string( "br_frag" ), restSlots ) );
+
+    vector<BattleRoyaleGroundItem>& listItem = test::ReflectedFieldRead::edit<vector<BattleRoyaleGroundItem>>( *test._pGameMode, "_listGroundItem" );
+    listItem.clear();
+    BattleRoyaleGroundItem pile;
+    pile._itemID   = ammo;
+    pile._count    = 10;
+    pile._quality  = 2;
+    pile._position = float2{ 30.0f, 25.0f }; // 1 번(28, 25)에서 2 m
+    listItem.push_back( pile );
+
+    constexpr float32 kLootRange = 40.0f;
+    SW_EXPECT_FALSE( test::ReflectedMethod<optional<float2>( int32, float32 )>::call( *test._pGameMode, kFindWantedItem, 1, kLootRange ).has_value() );
+    listItem.front()._quality = 0; // 보통 탄은 든 칸에 쌓인다
+    const optional<float2> wanted = test::ReflectedMethod<optional<float2>( int32, float32 )>::call( *test._pGameMode, kFindWantedItem, 1, kLootRange );
+    SW_REQUIRE_TRUE( wanted.has_value() );
+    SW_EXPECT_NEAR( 30.0f, wanted->_x, 1.0e-3f );
     test._manager.endPlay();
 }
 
