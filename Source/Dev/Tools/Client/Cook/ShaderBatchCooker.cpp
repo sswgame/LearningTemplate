@@ -49,6 +49,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidator.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
@@ -800,8 +801,17 @@ namespace sw
                 {
                     for ( const RHIBackend backend : RHIAvailability::getScenarioBackends() )
                     {
-                        if ( findBinarySlot( request, backend ).has_value() )
-                            listDesc.push_back( ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, backend, enginePolicy, request._listPermutation ) );
+                        if ( findBinarySlot( request, backend ).has_value() == false )
+                            continue;
+                        ShaderCompileDesc desc = ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, backend, enginePolicy, request._listPermutation );
+                        // 장치 능력으로 붙는 define(11_1 이상 DX11 장치의 메시지 링 자리)은 굽는 때 모른다. 런타임과 같은 함수로 그 변형도 굽고, 능력이 없는 장치가 청하는 원래 요청도 남긴다.
+                        // define 이 늘 때만이다 — 줄어든 결과(쓰지 못하는 장치의 앞 단계)는 다른 요청의 기본 변형과 같은 키라 `compileBatch` 에 같은 변형을 둘 넣게 된다.
+                        ShaderCompileDesc deviceDesc = desc;
+                        RHIShaderRequest::applyDeviceDefines( deviceDesc, RHIAvailability::getStaticCapabilities( backend ) );
+                        const bool bDeviceVariant = deviceDesc._listDefine.size() > desc._listDefine.size();
+                        listDesc.push_back( std::move( desc ) );
+                        if ( bDeviceVariant )
+                            listDesc.push_back( std::move( deviceDesc ) );
                     }
                 }
                 const vector<uint8> listFailed  = ShaderCompiler::compileBatch( makeKey(), listDesc, ShaderRecordScope::Request, SW_DELEGATE_FUNCTION( ShaderCompileTransform<uint8>, &isBakeFailed ) );

@@ -89,6 +89,7 @@
 	<DevCommand line="extractionraid.place Raid 9 13"/>
 	<DevCommand line="extractionraid.face Raid 0 1"/>
 	<Store watch="ExtractionRaid.Shots" as="before_welder"/>
+	<AdvanceSimulation frames="30"/> <!-- 연사 간격 0.4 초(시간이 내용) — 고물지기에게 쏜 마지막 발 바로 뒤의 입력은 버려진다 -->
 	<Action name="ScrapRun.Fire"/>
 	<WaitUntil watch="ExtractionRaid.Shots" increaseFrom="before_welder" increaseBy="1" timeoutFrames="60"/>
 	<Expect watch="ExtractionRaid.BlockedShots" equals="1"/>
