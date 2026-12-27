@@ -197,18 +197,18 @@ namespace sw::editor
         return VectorUtil::findIndex<uint32>( _listID, nodeID );
     }
 
-    bool EditorNodeGraphRules::alignNodes( vector<EditorGraphNodeRect>& ioListRect, EditorGraphAlign align )
+    bool EditorNodeGraphRules::alignNodes( vector<EditorGraphNodeRect>& inoutListRect, EditorGraphAlign align )
     {
         const bool bDistribute = align == EditorGraphAlign::DistributeHorizontal || align == EditorGraphAlign::DistributeVertical;
-        if ( ioListRect.size() < ( bDistribute ? 3u : 2u ) || align == EditorGraphAlign::Count )
+        if ( inoutListRect.size() < ( bDistribute ? 3u : 2u ) || align == EditorGraphAlign::Count )
             return false;
-        float2 boundsMin = ioListRect[0]._position;
-        float2 boundsMax = ioListRect[0]._position + ioListRect[0]._size;
-        EditorNodeGraphRulesInternal::expandBounds( ioListRect, boundsMin, boundsMax );
+        float2 boundsMin = inoutListRect[0]._position;
+        float2 boundsMax = inoutListRect[0]._position + inoutListRect[0]._size;
+        EditorNodeGraphRulesInternal::expandBounds( inoutListRect, boundsMin, boundsMax );
         const float2 center = ( boundsMin + boundsMax ) * 0.5f;
         if ( bDistribute == false )
         {
-            for ( EditorGraphNodeRect& rect : ioListRect )
+            for ( EditorGraphNodeRect& rect : inoutListRect )
             {
                 if ( align == EditorGraphAlign::Left )
                     rect._position._x = boundsMin._x;
@@ -225,19 +225,19 @@ namespace sw::editor
         const bool     bHorizontal = align == EditorGraphAlign::DistributeHorizontal;
         vector<uint32> listOrder;
         float32        totalSize = 0.0f;
-        for ( uint32 index = 0; index < static_cast<uint32>( ioListRect.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( inoutListRect.size() ); ++index )
         {
             listOrder.push_back( index );
-            totalSize += bHorizontal ? ioListRect[index]._size._x : ioListRect[index]._size._y;
+            totalSize += bHorizontal ? inoutListRect[index]._size._x : inoutListRect[index]._size._y;
         }
-        VectorUtil::sort( listOrder, [&ioListRect, bHorizontal]( uint32 a, uint32 b )
-        { return bHorizontal ? ioListRect[a]._position._x < ioListRect[b]._position._x : ioListRect[a]._position._y < ioListRect[b]._position._y; } );
+        VectorUtil::sort( listOrder, [&inoutListRect, bHorizontal]( uint32 a, uint32 b )
+        { return bHorizontal ? inoutListRect[a]._position._x < inoutListRect[b]._position._x : inoutListRect[a]._position._y < inoutListRect[b]._position._y; } );
         const float32 span   = bHorizontal ? boundsMax._x - boundsMin._x : boundsMax._y - boundsMin._y;
         const float32 gap    = ( span - totalSize ) / static_cast<float32>( listOrder.size() - 1 );
         float32       cursor = bHorizontal ? boundsMin._x : boundsMin._y;
         for ( const uint32 index : listOrder )
         {
-            EditorGraphNodeRect& rect = ioListRect[index];
+            EditorGraphNodeRect& rect = inoutListRect[index];
             if ( bHorizontal )
                 rect._position._x = cursor;
             else

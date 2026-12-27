@@ -129,23 +129,23 @@ SW_TEST_CASE( VectorTest, SmallVectorStorageTransition )
 {
     if constexpr ( sw::kUsesStdContainers )
         return; // std 구성의 small_vector 는 인라인 버퍼 없는 std::vector 다
-    sw::small_vector<int32, 2> listValues{};
-    const int32* const         pInlineData = listValues.data();
+    sw::small_vector<int32, 2> listValue{};
+    const int32* const         pInlineData = listValue.data();
 
-    listValues.push_back( 10 );
-    listValues.push_back( 20 );
-    SW_EXPECT_TRUE( listValues.data() == pInlineData );
+    listValue.push_back( 10 );
+    listValue.push_back( 20 );
+    SW_EXPECT_TRUE( listValue.data() == pInlineData );
 
-    listValues.push_back( 30 );
-    SW_EXPECT_TRUE( listValues.data() != pInlineData );
-    SW_EXPECT_EQUAL( 3u, listValues.size() );
-    SW_EXPECT_EQUAL( 10, listValues[0] );
-    SW_EXPECT_EQUAL( 30, listValues[2] );
+    listValue.push_back( 30 );
+    SW_EXPECT_TRUE( listValue.data() != pInlineData );
+    SW_EXPECT_EQUAL( 3u, listValue.size() );
+    SW_EXPECT_EQUAL( 10, listValue[0] );
+    SW_EXPECT_EQUAL( 30, listValue[2] );
 
-    listValues.pop_back();
-    listValues.shrink_to_fit();
-    SW_EXPECT_TRUE( listValues.data() == pInlineData );
-    SW_EXPECT_EQUAL( 2u, listValues.size() );
+    listValue.pop_back();
+    listValue.shrink_to_fit();
+    SW_EXPECT_TRUE( listValue.data() == pInlineData );
+    SW_EXPECT_EQUAL( 2u, listValue.size() );
 }
 
 /**

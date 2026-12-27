@@ -88,10 +88,10 @@ namespace sw
          *          가시 구간은 바로 앞 머리 배치만큼이다(`GPUSceneBuilder::emitLODLevelBatches`). 드나드는 칸의 배치 번호는 @p batchCount 보다 작아야 한다.
          *          [@p freshBatchBegin, @p batchCount) 는 이번에 끝에 새로 붙인 배치다 — 지난 구성원이 없고 LOD 단계 배치로 보지 않는다(들어오는 칸만 받는다).
          * @param freshBatchBegin 새로 붙인 첫 배치 번호입니다. 새 배치가 없으면 @p batchCount 입니다.
-         * @param ioOrder       지난 차례 → 칸을 새 차례로 바꿉니다. 새 목록은 배치 @p batchCount 개의 구간만 담는다(투명 꼬리는 부른 쪽이 다시 붙인다).
+         * @param inoutOrder       지난 차례 → 칸을 새 차례로 바꿉니다. 새 목록은 배치 @p batchCount 개의 구간만 담는다(투명 꼬리는 부른 쪽이 다시 붙인다).
          *                      값이 달라진 차례만 바뀐 구간으로 적는다 — 빠진 수와 들어온 수가 맞아 밀림이 0 으로 돌아온 뒤는 적지 않는다.
          */
-        void rewriteOrder( GPUMeshBatch* pBatch, uint32 batchCount, uint32 freshBatchBegin, GPUInstanceOrder& ioOrder );
+        void rewriteOrder( GPUMeshBatch* pBatch, uint32 batchCount, uint32 freshBatchBegin, GPUInstanceOrder& inoutOrder );
 
     private:
         vector<uint8>               _listFlag;

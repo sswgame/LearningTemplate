@@ -44,10 +44,10 @@ namespace sw
             // 선언한 컬러 출력 셋이 MRT 다(검증 3-9: DBuffer 역할 셋 — 이 차례). 깊이 붙임은 없다(장면 깊이를 입력으로 읽는다).
             hashed_string       arrColor[3];
             RHIRenderPassLoadOp arrLoad[3];
-            const uint32        colorCount = static_cast<uint32>( MathUtil::min( input._declaredColor.size(), static_cast<size_t>( 3 ) ) );
+            const uint32        colorCount = static_cast<uint32>( MathUtil::min( input._listDeclaredColor.size(), static_cast<size_t>( 3 ) ) );
             for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
             {
-                arrColor[colorIndex] = input._declaredColor[colorIndex]._attachment;
+                arrColor[colorIndex] = input._listDeclaredColor[colorIndex]._attachment;
                 arrLoad[colorIndex]  = recorder.getColorLoadFor( arrColor[colorIndex] );
             }
             if ( recorder.beginColorPassMrt( context, arrColor, arrLoad, colorCount, hashed_string{}, RHIRenderPassLoadOp::Load ) == false )

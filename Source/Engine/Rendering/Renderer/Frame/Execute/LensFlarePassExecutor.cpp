@@ -38,7 +38,7 @@ namespace sw
                 return;
 
             FramePassContext&    context = input._context;
-            const hashed_string& target  = input._declaredColor[0]._attachment;
+            const hashed_string& target  = input._listDeclaredColor[0]._attachment;
             recorder.registerDeclaredInputs( context, input._passDesc );
             if ( recorder.beginColorPass( context, target, hashed_string{}, recorder.getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
                 return;

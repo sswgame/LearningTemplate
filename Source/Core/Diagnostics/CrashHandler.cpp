@@ -22,14 +22,14 @@ namespace sw
         /**
          * @brief 버퍼 뒤에 포맷한 한 줄을 이어 붙입니다. 할당하지 않습니다. 문맥 파일과 빵부스러기 글이 함께 쓴다(주인 타입이 없다).
          * @details formatTruncated 는 버퍼의 처음부터 쓰므로, 이어 붙이려면 남은 공간을 직접 넘겨야 합니다.
-         * @param inOutLength 현재 길이. 쓴 만큼 늘려서 돌려줍니다.
+         * @param inoutLength 현재 길이. 쓴 만큼 늘려서 돌려줍니다.
          */
         template <typename... Args>
-        void appendCrashLine( utf8* pBuffer, uint32 capacity, uint32& inOutLength, string_view format, Args&&... args )
+        void appendCrashLine( utf8* pBuffer, uint32 capacity, uint32& inoutLength, string_view format, Args&&... args )
         {
-            if ( inOutLength + 1 >= capacity )
+            if ( inoutLength + 1 >= capacity )
                 return;
-            inOutLength += formatTruncated( pBuffer + inOutLength, capacity - inOutLength, format, std::forward<Args>( args )... );
+            inoutLength += formatTruncated( pBuffer + inoutLength, capacity - inoutLength, format, std::forward<Args>( args )... );
         }
     } // namespace
 

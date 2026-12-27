@@ -173,12 +173,12 @@ SW_TEST_CASE( ContentPackListTest, TypeInEveryPackFollowsThePackOrder )
     const expected<ContentPackList> list = loadFromTexts( "game/hub", listManifest );
     SW_REQUIRE_TRUE( list.has_value() );
 
-    const expected<vector<string>> listMinigames = list->resolveTypeInEveryPack( "minigames" );
-    SW_REQUIRE_TRUE( listMinigames.has_value() );
-    SW_EXPECT_TRUE( ( *listMinigames == vector<string>{ "game/hub/data/m", "game/b/data/m" } ) );
-    const expected<vector<string>> listCrops = list->resolveTypeInEveryPack( "crops" );
-    SW_REQUIRE_TRUE( listCrops.has_value() );
-    SW_EXPECT_TRUE( listCrops->empty() );
+    const expected<vector<string>> listMinigame = list->resolveTypeInEveryPack( "minigames" );
+    SW_REQUIRE_TRUE( listMinigame.has_value() );
+    SW_EXPECT_TRUE( ( *listMinigame == vector<string>{ "game/hub/data/m", "game/b/data/m" } ) );
+    const expected<vector<string>> listCrop = list->resolveTypeInEveryPack( "crops" );
+    SW_REQUIRE_TRUE( listCrop.has_value() );
+    SW_EXPECT_TRUE( listCrop->empty() );
     SW_EXPECT_TRUE( list->resolveTypeInEveryPack( "quests" ).error().kind() == ErrorKind::InvalidArgument );
 }
 

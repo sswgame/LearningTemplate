@@ -39,7 +39,7 @@ namespace sw
             static_assert( RenderGraphPassDesc::kMaxNamedPassCBParams <= shaderslot::kMaterialTextureCount, "named fullscreen textures must fit the material texture band" );
             FramePassContext&                              context  = input._context;
             const RenderGraphPassDesc&                     passDesc = input._passDesc;
-            const RenderGraphPassDesc::ResolvedAttachment& target   = input._declaredColor[0];
+            const RenderGraphPassDesc::ResolvedAttachment& target   = input._listDeclaredColor[0];
             const RHIPipelineStateHandle                   pso      = recorder._psoManager.getPassPSO( passDesc );
             if ( pso == nullptr )
             {

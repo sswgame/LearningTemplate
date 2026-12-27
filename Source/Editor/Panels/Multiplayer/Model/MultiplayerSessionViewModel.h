@@ -88,10 +88,10 @@ namespace sw::editor
         }
 
         /**
-         * @brief `netplay.start` 인자(`dedicated` · `listen` · 플레이어 수 · `scene=<경로>`)를 @p inOutParams 에 넣고 씬을 @p outScenePath 에 씁니다.
-         * @return 틀린 인자가 하나라도 있으면 false 이고, 그때 @p inOutParams · @p outScenePath 는 그대로입니다.
+         * @brief `netplay.start` 인자(`dedicated` · `listen` · 플레이어 수 · `scene=<경로>`)를 @p inoutParams 에 넣고 씬을 @p outScenePath 에 씁니다.
+         * @return 틀린 인자가 하나라도 있으면 false 이고, 그때 @p inoutParams · @p outScenePath 는 그대로입니다.
          */
-        [[nodiscard]] static bool parseStartArguments( const vector<string>& listArgument, EditorNetPlayParams& inOutParams, string& outScenePath );
+        [[nodiscard]] static bool parseStartArguments( const vector<string>& listArgument, EditorNetPlayParams& inoutParams, string& outScenePath );
 
         /** @brief 창이 그릴 세션 값을 채웁니다(@p outState 의 목록은 저장 공간을 다시 쓴다). */
         void gather( MultiplayerSessionViewState& outState ) const;

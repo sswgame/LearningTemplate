@@ -34,7 +34,7 @@ namespace sw
     // 안쪽 도우미도 로그를 남기므로 맨 앞에 둔다.
     namespace
     {
-        struct ShaderCompilerBackendInternal
+        struct ShaderBackendRunResultInternal
         {
 #if defined( SW_PLATFORM_WINDOWS )
             /**
@@ -714,7 +714,7 @@ namespace sw
         listRequestDefine.reserve( desc._listDefine.size() );
         for ( const ShaderMacroDefine& def : desc._listDefine )
         {
-            const bool bFixedNoWaveDefine = bNoWaveIsFixed && def._name == ShaderCompilerBackendInternal::kNoWaveOperationsMacro;
+            const bool bFixedNoWaveDefine = bNoWaveIsFixed && def._name == ShaderBackendRunResultInternal::kNoWaveOperationsMacro;
             if ( def._name.empty() || bFixedNoWaveDefine )
                 continue;
             listRequestDefine.push_back( def );
@@ -724,7 +724,7 @@ namespace sw
 
     vector<string> ShaderBackendParams::makeCommandLineArguments( ShaderStage stage, RHIBackend targetFormat )
     {
-        using Internal = ShaderCompilerBackendInternal;
+        using Internal = ShaderBackendRunResultInternal;
         vector<string>                      listArgument;
         const ShaderTargetFormatInfo* const pFormat = ShaderTargetFormatTable::find( targetFormat );
         if ( pFormat == nullptr )
@@ -772,7 +772,7 @@ namespace sw
     vector<string> ShaderBackendParams::makeTintArguments()
     {
         vector<string> listArgument;
-        for ( const utf8* pArgument : ShaderCompilerBackendInternal::kArrTintArgument )
+        for ( const utf8* pArgument : ShaderBackendRunResultInternal::kArrTintArgument )
         {
             listArgument.push_back( pArgument );
         }
@@ -806,7 +806,7 @@ namespace sw
         if ( pTargetInfo != nullptr && pTargetInfo->_tool == ShaderCompilerTool::Fxc )
         {
 #if defined( SW_PLATFORM_WINDOWS )
-            return ShaderCompilerBackendInternal::runFxc( *this, step, inoutText, outResult );
+            return ShaderBackendRunResultInternal::runFxc( *this, step, inoutText, outResult );
 #elif defined( SW_PLATFORM_POSIX )
             // DXBC 를 낼 수 있는 건 FXC(d3dcompiler) 뿐이고 그건 Windows 전용이다. 이 타깃이 DXC 로 흘러가면 vs_5_0 같은 SM5 프로파일을
             // 모른다며 "invalid profile vs_5_0" 로 죽는다. 그 메시지로는 "이 플랫폼엔 D3D11 이 없다" 는
@@ -818,7 +818,7 @@ namespace sw
 #endif
         }
 #if defined( SW_HAS_DXC_API )
-        return ShaderCompilerBackendInternal::runDXC( *this, step, inoutText, outResult );
+        return ShaderBackendRunResultInternal::runDXC( *this, step, inoutText, outResult );
 #else
         return ShaderBackendRunResult::NoOutput;
 #endif

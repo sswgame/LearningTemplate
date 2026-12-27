@@ -396,14 +396,14 @@ namespace sw::editor
         return focused;
     }
 
-    bool EditorAssetTypeRegistry::syncWorkspaceFocusKey( string& ioLastKey, uint64 extraToken )
+    bool EditorAssetTypeRegistry::syncWorkspaceFocusKey( string& inoutLastKey, uint64 extraToken )
     {
         string scanKey = editor::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
         scanKey += '|';
         scanKey += to_string( extraToken );
-        if ( scanKey == ioLastKey )
+        if ( scanKey == inoutLastKey )
             return false;
-        ioLastKey = std::move( scanKey );
+        inoutLastKey = std::move( scanKey );
         return true;
     }
 

@@ -143,8 +143,8 @@ namespace sw
         TaskNode* const pParent = pNode->_pParent.exchange( nullptr, std::memory_order_acq_rel );
         if ( pParent != nullptr )
             pParent->release();
-        pNode->_callable    = std::monostate{};
-        pNode->_parentStage = nullptr;
+        pNode->_callable     = std::monostate{};
+        pNode->_pParentStage = nullptr;
         pNode->_name.assign( {} );
         if ( _freeQueue.enqueue( pNode ) == false )
         {
@@ -175,7 +175,7 @@ namespace sw
                     if ( node.tryRetain() == false )
                         continue;
                     // 스테이지를 주면 그 스테이지에 든 태스크만 본다(주인의 기한 대기 진단 — `TaskSubsystem::waitTaskGroup`).
-                    const bool bInStage         = pStage == nullptr || node._parentStage == pStage;
+                    const bool bInStage         = pStage == nullptr || node._pParentStage == pStage;
                     const bool bStillUnfinished = bInStage && node._bScheduled.load( std::memory_order_acquire ) && node._pendingChildren.load( std::memory_order_acquire ) > 0;
                     if ( bStillUnfinished && node._name.c_str()[0] != '\0' )
                     {

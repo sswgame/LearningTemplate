@@ -7,7 +7,7 @@ namespace sw
     ServiceBackfillJob::ServiceBackfillJob()
         : _job{}
         , _pScheduler{ nullptr }
-        , _jobID{ "" }
+        , _pJobID{ "" }
         , _bDone{ SW_FALSE }
     {
     }
@@ -24,7 +24,7 @@ namespace sw
             return false;
         }
         _pScheduler = &scheduler;
-        _jobID      = pJobID;
+        _pJobID     = pJobID;
         return true;
     }
 
@@ -61,7 +61,7 @@ namespace sw
             _bDone = SW_TRUE;
         if ( result != ServiceStoreResult::Ok && completion.isCancelled() == false ) // 종료 때문에 취소된 일은 경고하지 않는다
         {
-            SW_LOG_WARNING_ID( "ServiceBackfillJob.Stopped", "the backfill job '%#' stopped (store result %#) - the next scheduled run continues", _jobID,
+            SW_LOG_WARNING_ID( "ServiceBackfillJob.Stopped", "the backfill job '%#' stopped (store result %#) - the next scheduled run continues", _pJobID,
                                static_cast<int32>( result ) );
         }
         ScheduledRun run;

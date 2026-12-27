@@ -19,9 +19,9 @@ using namespace sw;
 SW_TEST_CASE( ProfilerBackendTest, NameArenaInternsAllOrNothing )
 {
     ProfileNameArena<16> arena;
-    const utf8* const arrFits[] = { "Zone", "Fn", nullptr };
+    const utf8* const arrFit[] = { "Zone", "Fn", nullptr };
     const utf8*       arrOut[3]{};
-    SW_REQUIRE_TRUE( arena.internAll( arrFits, arrOut ) );
+    SW_REQUIRE_TRUE( arena.internAll( arrFit, arrOut ) );
     SW_EXPECT_TRUE( arrOut[0] != nullptr && arrOut[1] != nullptr && arrOut[2] != nullptr );
     SW_EXPECT_TRUE_MSG( arrOut[2] != nullptr && arrOut[2][0] == '\0', "nullptr text is stored as an empty string" );
     const uint32 usedBytes = arena.getUsedBytes();

@@ -154,9 +154,9 @@ namespace sw::editor
 
     const vector<EditorSelectionSubsystem*>& EditorFocusUtil::getPreviewSelections()
     {
-        static const vector<EditorSelectionSubsystem*> s_empty; // 에디터 범위가 없을 때(테스트 · 종료)의 빈 목록
+        static const vector<EditorSelectionSubsystem*> s_listEmpty; // 에디터 범위가 없을 때(테스트 · 종료)의 빈 목록
         const EditorFocusSubsystem* const              pFocus = findSubsystem<EditorFocusSubsystem>();
-        return pFocus != nullptr ? pFocus->_listPreviewSelection : s_empty;
+        return pFocus != nullptr ? pFocus->_listPreviewSelection : s_listEmpty;
     }
 
     Subscription EditorFocusUtil::registerPreviewSelection( EditorSelectionSubsystem& selection )

@@ -25,12 +25,12 @@ namespace sw
             /** @brief GPU 가 월드 행렬을 고쳐 쓰는 회전 인스턴스(instance_animation)는 CPU 의 행렬이 그린 행렬이 아니다 — 열쇠 0(기록 없음)입니다. */
             static uint64 computeHistoryKey( const GPUInstance& instance ) { return instance._spinSeed == 0 ? instance.getMotionKey() : 0; }
 
-            /** @brief @p ioStored 가 @p value 와 비트로 다르면 바꾸고 true 입니다. */
-            static bool replaceIfDifferent( float4x4& ioStored, const float4x4& value )
+            /** @brief @p inoutStored 가 @p value 와 비트로 다르면 바꾸고 true 입니다. */
+            static bool replaceIfDifferent( float4x4& inoutStored, const float4x4& value )
             {
-                if ( Memory::compare( &ioStored, &value, sizeof( float4x4 ) ) == 0 )
+                if ( Memory::compare( &inoutStored, &value, sizeof( float4x4 ) ) == 0 )
                     return false;
-                ioStored = value;
+                inoutStored = value;
                 return true;
             }
         };

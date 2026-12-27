@@ -78,7 +78,7 @@ namespace sw
                     DialogBackend _backend;
                 };
 
-                static constexpr Candidate kArrCandidates[] = {
+                static constexpr Candidate kArrCandidate[] = {
                     {    "zenity",  DialogBackend::Zenity},
                     {     "qarma",  DialogBackend::Zenity}, // zenity 호환
                     {"matedialog",  DialogBackend::Zenity}, // zenity 호환
@@ -86,7 +86,7 @@ namespace sw
                     {       "yad",     DialogBackend::Yad},
                 };
 
-                for ( const Candidate& candidate : kArrCandidates )
+                for ( const Candidate& candidate : kArrCandidate )
                 {
                     outToolPath = findExecutable( candidate._pName );
                     if ( outToolPath.empty() == false )

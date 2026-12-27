@@ -22,8 +22,8 @@ namespace
     class SilentPackChunkSource final : public IPackChunkSource
     {
     public:
-        explicit SilentPackChunkSource( uint32& inOutFetchCount )
-            : _fetchCount{ inOutFetchCount }
+        explicit SilentPackChunkSource( uint32& inoutFetchCount )
+            : _fetchCount{ inoutFetchCount }
         {
         }
 

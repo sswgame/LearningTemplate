@@ -355,10 +355,10 @@ SW_TEST_CASE( MaterialPackingTest, PackGrowsBufferAndFillsLayout )
 SW_TEST_CASE( MaterialPackingTest, PackFloatsMatchesPackedText )
 {
     using Util                              = MaterialPackingTestUtil;
-    const MaterialPropertyKind arrTypes[]   = { MaterialPropertyKind::Float, MaterialPropertyKind::Float2, MaterialPropertyKind::Float3, MaterialPropertyKind::Float4, MaterialPropertyKind::Color, MaterialPropertyKind::Range };
+    const MaterialPropertyKind arrKind[]   = { MaterialPropertyKind::Float, MaterialPropertyKind::Float2, MaterialPropertyKind::Float3, MaterialPropertyKind::Float4, MaterialPropertyKind::Color, MaterialPropertyKind::Range };
     const float32              arrValue[4]  = { 0.1f, -1.17549435e-38f, 16777216.0f, 3.14159274f };
     const float32              arrScalar[1] = { 0.30000001f };
-    for ( const MaterialPropertyKind type : arrTypes )
+    for ( const MaterialPropertyKind type : arrKind )
     {
         MaterialProperty prop = Util::makeProperty( type, "" );
         prop._offset          = 8;

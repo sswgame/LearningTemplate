@@ -146,11 +146,11 @@ namespace sw::editor
         return editor::getSubsystem<EditorNetPlaySessionSubsystem>();
     }
 
-    bool MultiplayerSessionViewModel::parseStartArguments( const vector<string>& listArgument, EditorNetPlayParams& inOutParams, string& outScenePath )
+    bool MultiplayerSessionViewModel::parseStartArguments( const vector<string>& listArgument, EditorNetPlayParams& inoutParams, string& outScenePath )
     {
         // 사본에 모두 읽은 뒤 한 번에 넣는다. 읽으면서 구성을 고치면 뒤 인자가 틀렸을 때 앞 인자의 변경이 다음 Play 구성에 남는다.
         using Internal             = MultiplayerSessionViewModelInternal;
-        EditorNetPlayParams params = inOutParams;
+        EditorNetPlayParams params = inoutParams;
         string              scenePath;
         params._mode = params._mode == EditorNetMode::Standalone ? EditorNetMode::DedicatedServer : params._mode;
         for ( const string& argument : listArgument )
@@ -173,7 +173,7 @@ namespace sw::editor
             else
                 return false;
         }
-        inOutParams  = params;
+        inoutParams  = params;
         outScenePath = std::move( scenePath );
         return true;
     }

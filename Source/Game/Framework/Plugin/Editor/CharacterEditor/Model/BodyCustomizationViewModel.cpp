@@ -253,12 +253,12 @@ namespace sw::editor
         const BodyDataElementKey arrPath[] = {
             BodyDataElementKey{ "Axis", "name", string( channel.c_str() ) }
         };
-        const BodyDataAttribute arrValues[] = {
+        const BodyDataAttribute arrValue[] = {
             BodyDataAttribute{    "min", Internal::formatFloat( kNewAxisMin )},
             BodyDataAttribute{    "max", Internal::formatFloat( kNewAxisMax )},
             BodyDataAttribute{"default",        Internal::formatFloat( 0.0f )}
         };
-        return shapes.setAttributes( arrPath, arrValues );
+        return shapes.setAttributes( arrPath, arrValue );
     }
 
     bool BodyCustomizationViewModel::declareUnsupported( BodyDataEditModel& shapes, const hashed_string& channel )

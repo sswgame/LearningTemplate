@@ -39,11 +39,11 @@ namespace sw
             /** @brief 원소(맵은 값)가 리플렉션 구조체인 칸(vector · deque · optional · map)이면 그 형식입니다. 고정 배열 · set · 겹친 컨테이너 · 구조체가 아닌 원소는 nullptr 이고 직렬화기가 읽는다. */
             [[nodiscard]] static const TypeInfo* findStructElementType( const PropertyInfo& prop, const SerializeContext& context )
             {
-                if ( prop.hasContainerWrapper() == false || prop._container._elementNested != nullptr )
+                if ( prop.hasContainerWrapper() == false || prop._container._pElementNested != nullptr )
                     return nullptr;
                 const ISequenceContainerWrapper* const pSequence     = prop.findFlatSequence();
                 const bool                             bVariableSize = pSequence != nullptr && pSequence->allowsInPlaceElementWrite() && pSequence->isFixedSize() == false;
-                if ( bVariableSize == false && prop._container._wrapper->asMap() == nullptr )
+                if ( bVariableSize == false && prop._container._pWrapper->asMap() == nullptr )
                     return nullptr;
                 return ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context );
             }
@@ -300,7 +300,7 @@ namespace sw
                 continue;
             }
             // 고정 배열의 길이가 다르면 남는 칸이 조용히 옛 값으로 남는다. 저작 파일에서는 오류다(일반 읽기는 판이 달라진 데이터를 위해 받는다).
-            const ISequenceContainerWrapper* const pSequence    = prop._bIsContainer == SW_TRUE && prop._container._wrapper != nullptr ? prop._container._wrapper->asSequence() : nullptr;
+            const ISequenceContainerWrapper* const pSequence    = prop._bIsContainer == SW_TRUE && prop._container._pWrapper != nullptr ? prop._container._pWrapper->asSequence() : nullptr;
             const bool                             bWrongLength = pSequence != nullptr && pSequence->isFixedSize() && field.size() != pSequence->getSize( prop.getRawPointer( pInstance ) );
             // 구조체를 담은 칸(vector · deque · optional · map)은 원소마다 이 함수로 들어간다. 직렬화기의 객체 읽기에 넘기면 키 이름 규칙이 달라지고, 바깥 문서의 새 키가 오류가 되며, 빠진 필수 키 오류 글에 원소 이름이 없다.
             const TypeInfo* const pElementType = JSONFieldsInternal::findStructElementType( prop, context );
@@ -311,7 +311,7 @@ namespace sw
                 fieldName.appendFormat( "%#.%#", sourceName, key );
                 void* const pContainer = prop.getRawPointer( pInstance );
                 if ( pDefaults != nullptr )
-                    prop._container._wrapper->clear( pContainer ); // 새로 읽는 칸이다. 옛 optional 값 위에 겹치지 않는다
+                    prop._container._pWrapper->clear( pContainer ); // 새로 읽는 칸이다. 옛 optional 값 위에 겹치지 않는다
                 const bool bElementsRead = pSequence != nullptr ? readStructSequence( field, *pElementType, *pSequence, pContainer, fieldName.view(), pOutListIgnoredKey )
                                                                 : readStructMap( field, *pElementType, prop, pContainer, fieldName.view(), pOutListIgnoredKey );
                 if ( bElementsRead == false )
@@ -425,7 +425,7 @@ namespace sw
 
     bool JSONFields::readStructMap( const JSONValue& field, const TypeInfo& valueType, const PropertyInfo& prop, void* pContainer, string_view fieldName, vector<string>* pOutListIgnoredKey )
     {
-        const IMapContainerWrapper& map = *prop._container._wrapper->asMap();
+        const IMapContainerWrapper& map = *prop._container._pWrapper->asMap();
         map.clear( pContainer );
         if ( field.isObject() == false )
         {

@@ -42,8 +42,8 @@ namespace sw
 
         PROPERTY( Required )
         string _culture{};
-        PROPERTY( ChildElement, Required, ItemElement = "entry" )
-        vector<TranslationMemoryEntryData> _entries{};
+        PROPERTY( ChildElement, Required, ItemElement = "entry", Name = "entries" )
+        vector<TranslationMemoryEntryData> _listEntry{};
     };
 
     /** @brief 번역 메모리에서 찾은 것입니다. */

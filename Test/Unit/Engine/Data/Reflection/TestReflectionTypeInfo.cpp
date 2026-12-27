@@ -290,9 +290,9 @@ SW_TEST_CASE( ReflectionTypeInfoTest, NestedContainerDescOwnsItsLevels )
     SW_EXPECT_TRUE( copy._container._typeName == sw::hashed_string( "vector" ) );
     SW_EXPECT_TRUE( copy._container._keyTypeName.empty() );
     SW_EXPECT_TRUE( copy._container._elementTypeName == sw::hashed_string( "vector<int32>" ) );
-    SW_REQUIRE_NOT_NULL( copy._container._elementNested );
-    SW_EXPECT_TRUE( copy._container._elementNested->_elementTypeName == sw::hashed_string( "int32" ) );
-    SW_EXPECT_TRUE( copy._container._elementNested->_elementNested == nullptr );
+    SW_REQUIRE_NOT_NULL( copy._container._pElementNested );
+    SW_EXPECT_TRUE( copy._container._pElementNested->_elementTypeName == sw::hashed_string( "int32" ) );
+    SW_EXPECT_TRUE( copy._container._pElementNested->_pElementNested == nullptr );
     // 맨 바깥 단계의 묶음은 사본이 나눠 든 묶음을 가리킨다 — 원본이 사라져도 같은 자리다
     SW_EXPECT_TRUE( copy._container._pElementBinding == copy.findElementBinding() );
     SW_EXPECT_TRUE( copy._container._pKeyBinding == ( copy._pValueBindings != nullptr ? &copy._pValueBindings->_key : nullptr ) );

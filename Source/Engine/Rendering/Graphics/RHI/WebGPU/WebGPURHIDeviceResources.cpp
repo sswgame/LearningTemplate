@@ -240,7 +240,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 셰이더 · 파이프라인
     // ------------------------------------------------------------------------------
-    WebGPUOwned<WGPUShaderModule> WebGPURHIDevice::createShaderModule( const vector<uint8>& bytecode, const utf8* pLabel, WGPUShaderStage stage, vector<WGPUBindGroupLayoutEntry>& ioListLayoutEntry )
+    WebGPUOwned<WGPUShaderModule> WebGPURHIDevice::createShaderModule( const vector<uint8>& bytecode, const utf8* pLabel, WGPUShaderStage stage, vector<WGPUBindGroupLayoutEntry>& inoutListLayoutEntry )
     {
         using Internal = WebGPURHIDeviceResourcesInternal;
         string_view wgsl;
@@ -264,11 +264,11 @@ namespace sw
                 SW_LOG_ERROR_ID( "WebGPU.StorageTexelFormatUnknown", "WebGPU: '%#' binding %# uses the storage texel format '%#' the backend does not map", pLabel, binding._binding, binding._texelFormat );
                 return {};
             }
-            WGPUBindGroupLayoutEntry* const pSame = VectorUtil::findIf( ioListLayoutEntry, [&entry]( const WGPUBindGroupLayoutEntry& other )
+            WGPUBindGroupLayoutEntry* const pSame = VectorUtil::findIf( inoutListLayoutEntry, [&entry]( const WGPUBindGroupLayoutEntry& other )
             { return other.binding == entry.binding; } );
             if ( pSame == nullptr )
             {
-                ioListLayoutEntry.push_back( entry );
+                inoutListLayoutEntry.push_back( entry );
                 continue;
             }
             // 정점 · 픽셀 셰이더가 같은 번호를 다르게 선언했으면 한 레이아웃 항목으로 합칠 수 없다(쿠커가 같은 binding_slots 로 굽는 한 생기지 않는다).
@@ -279,7 +279,7 @@ namespace sw
             }
             pSame->visibility |= stage;
         }
-        VectorUtil::sort( ioListLayoutEntry, []( const WGPUBindGroupLayoutEntry& left, const WGPUBindGroupLayoutEntry& right )
+        VectorUtil::sort( inoutListLayoutEntry, []( const WGPUBindGroupLayoutEntry& left, const WGPUBindGroupLayoutEntry& right )
         { return left.binding < right.binding; } );
 
         WGPUShaderSourceWGSL source{};
@@ -291,7 +291,7 @@ namespace sw
         return WebGPUOwned<WGPUShaderModule>{ wgpuDeviceCreateShaderModule( _device.get(), &desc ) };
     }
 
-    WebGPUOwned<WGPUPipelineLayout> WebGPURHIDevice::createPipelineLayout( vector<WGPUBindGroupLayoutEntry>& listLayoutEntry, const utf8* pLabel, WebGPUPipelineRecord& ioRecord )
+    WebGPUOwned<WGPUPipelineLayout> WebGPURHIDevice::createPipelineLayout( vector<WGPUBindGroupLayoutEntry>& listLayoutEntry, const utf8* pLabel, WebGPUPipelineRecord& inoutRecord )
     {
         if ( listLayoutEntry.empty() )
             return {};
@@ -319,13 +319,13 @@ namespace sw
         groupDesc.label      = WebGPURHIUtil::toStringView( pLabel );
         groupDesc.entryCount = listLayoutEntry.size();
         groupDesc.entries    = listLayoutEntry.data();
-        ioRecord._groupLayout.reset( wgpuDeviceCreateBindGroupLayout( _device.get(), &groupDesc ) );
-        ioRecord._listBinding.reserve( listLayoutEntry.size() );
+        inoutRecord._groupLayout.reset( wgpuDeviceCreateBindGroupLayout( _device.get(), &groupDesc ) );
+        inoutRecord._listBinding.reserve( listLayoutEntry.size() );
         for ( const WGPUBindGroupLayoutEntry& entry : listLayoutEntry )
         {
-            ioRecord._listBinding.push_back( WebGPUPipelineBinding{ entry.binding, static_cast<uint8>( entry.buffer.hasDynamicOffset != 0 ? SW_TRUE : SW_FALSE ) } );
+            inoutRecord._listBinding.push_back( WebGPUPipelineBinding{ entry.binding, static_cast<uint8>( entry.buffer.hasDynamicOffset != 0 ? SW_TRUE : SW_FALSE ) } );
         }
-        const WGPUBindGroupLayout    groupLayout = ioRecord._groupLayout.get(); // 배열 인자라 날 핸들의 주소가 필요하다
+        const WGPUBindGroupLayout    groupLayout = inoutRecord._groupLayout.get(); // 배열 인자라 날 핸들의 주소가 필요하다
         WGPUPipelineLayoutDescriptor layoutDesc{};
         layoutDesc.label                = WebGPURHIUtil::toStringView( pLabel );
         layoutDesc.bindGroupLayoutCount = 1;

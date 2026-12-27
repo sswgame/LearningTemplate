@@ -27,8 +27,8 @@ namespace sw
         hashed_string              _typeName; ///< 컨테이너 TypeInfo 의 이름이다(vector, unordered_map 등)
         hashed_string              _elementTypeName;
         hashed_string              _keyTypeName;
-        const IContainerWrapper*   _wrapper{};       ///< 생성 코드의 정적 래퍼 객체다(상태가 없다 — 모듈의 수명)
-        const NestedContainerInfo* _elementNested{}; ///< 원소나 값이 컨테이너일 때 쓴다. 같은 프로퍼티의 다음 단계(`PropertyInfo::_pNestedLevels`)다
+        const IContainerWrapper*   _pWrapper{};       ///< 생성 코드의 정적 래퍼 객체다(상태가 없다 — 모듈의 수명)
+        const NestedContainerInfo* _pElementNested{}; ///< 원소나 값이 컨테이너일 때 쓴다. 같은 프로퍼티의 다음 단계(`PropertyInfo::_pNestedLevels`)다
         /** @brief 프로퍼티 맨 바깥 단계의 원소 · 키 이름에 묶은 사실입니다(`PropertyInfo` 생성자가 채운다). 그 이름의 값에만 쓴다 — 안쪽 단계는 비어 이름으로 찾는다. */
         const ReflectValueBinding* _pElementBinding = nullptr;
         const ReflectValueBinding* _pKeyBinding     = nullptr;
@@ -43,13 +43,13 @@ namespace sw
             return nullptr;
         }
 
-        /** @brief 이 단계와 안쪽 단계(`_elementNested`)를 바깥 → 안 차례로 도는 범위입니다(`for ( const NestedContainerInfo& level : prop._container.getLevels() )`). */
+        /** @brief 이 단계와 안쪽 단계(`_pElementNested`)를 바깥 → 안 차례로 도는 범위입니다(`for ( const NestedContainerInfo& level : prop._container.getLevels() )`). */
         [[nodiscard]] NestedContainerLevelRange getLevels() const noexcept;
     };
 
     /**
      * @class NestedContainerLevelRange
-     * @brief `NestedContainerInfo::getLevels` 가 돌려주는 단계 범위입니다. `_elementNested` 사슬을 따라가는 손 루프를 대신한다.
+     * @brief `NestedContainerInfo::getLevels` 가 돌려주는 단계 범위입니다. `_pElementNested` 사슬을 따라가는 손 루프를 대신한다.
      */
     class NestedContainerLevelRange
     {
@@ -62,7 +62,7 @@ namespace sw
             const NestedContainerInfo& operator*() const noexcept { return *_pLevel; }
             Iterator&                  operator++() noexcept
             {
-                _pLevel = _pLevel->_elementNested;
+                _pLevel = _pLevel->_pElementNested;
                 return *this;
             }
             /** @brief 끝(`end`)과만 견준다 — 범위 for 문이 쓰는 꼴이다. */
@@ -98,8 +98,8 @@ namespace sw
     struct SW_API PropertyInfo
     {
         /**
-         * @brief 컨테이너 모양의 맨 바깥 단계입니다(종류 · 원소 · 키 형식 이름 · 래퍼 · 원소 · 키 묶음). 안쪽 단계는 `_elementNested` 가 `_pNestedLevels` 를 가리킨다.
-         * @details 래퍼(`_wrapper`)는 생성 코드의 정적 `const` 객체(`ContainerWrapperOf`)라 프로퍼티마다 힙에 짓지 않는다. 함수 포인터(`_pRepNotify` 등)와 같이
+         * @brief 컨테이너 모양의 맨 바깥 단계입니다(종류 · 원소 · 키 형식 이름 · 래퍼 · 원소 · 키 묶음). 안쪽 단계는 `_pElementNested` 가 `_pNestedLevels` 를 가리킨다.
+         * @details 래퍼(`_pWrapper`)는 생성 코드의 정적 `const` 객체(`ContainerWrapperOf`)라 프로퍼티마다 힙에 짓지 않는다. 함수 포인터(`_pRepNotify` 등)와 같이
          *          그 타입을 등록한 모듈의 수명이다. 컨테이너가 아니면 종류가 None 이고 이름 · 래퍼가 비어 있다.
          */
         NestedContainerInfo _container;
@@ -131,7 +131,7 @@ namespace sw
          *          서술자로 만든 프로퍼티만 갖고(기본 생성은 없다 — 이름으로 찾는다), 사본끼리 나눈다.
          */
         shared_ptr<PropertyValueBindings> _pValueBindings;
-        /** @brief 맨 바깥 단계(`_container`) 안쪽의 중첩 단계들입니다(바깥 → 안). 서술자(`NestedContainerDesc`)에서 짓고 사본끼리 나눈다 — 단계의 `_elementNested` 가 이 목록의 다음 원소를 가리킨다. */
+        /** @brief 맨 바깥 단계(`_container`) 안쪽의 중첩 단계들입니다(바깥 → 안). 서술자(`NestedContainerDesc`)에서 짓고 사본끼리 나눈다 — 단계의 `_pElementNested` 가 이 목록의 다음 원소를 가리킨다. */
         shared_ptr<const vector<NestedContainerInfo>> _pNestedLevels;
 
         uint32 _bitOffset;
@@ -198,7 +198,7 @@ namespace sw
         /** @brief 이 프로퍼티가 직렬화 가능한 컨테이너 래퍼를 가지고 있는지 반환합니다. */
         bool hasContainerWrapper() const noexcept
         {
-            return _container._wrapper != nullptr;
+            return _container._pWrapper != nullptr;
         }
 
         /** @brief 값 · 원소 · 키 형식에 묶은 사실입니다. 묶음이 없으면(기본 생성) nullptr 이고 부르는 쪽은 이름으로 찾는다. */

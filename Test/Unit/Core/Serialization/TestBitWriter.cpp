@@ -19,12 +19,12 @@ using namespace sw;
 namespace
 {
     /** @brief 테스트용 의사 난수(xorshift) — 시드가 같으면 같은 수열입니다. */
-    uint32 nextBitStreamTestRandom( uint32& inOutState )
+    uint32 nextBitStreamTestRandom( uint32& inoutState )
     {
-        inOutState ^= inOutState << 13;
-        inOutState ^= inOutState >> 17;
-        inOutState ^= inOutState << 5;
-        return inOutState;
+        inoutState ^= inoutState << 13;
+        inoutState ^= inoutState >> 17;
+        inoutState ^= inoutState << 5;
+        return inoutState;
     }
 } // namespace
 

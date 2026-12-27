@@ -35,7 +35,7 @@ namespace sw
             // 후처리 머티리얼이다(언리얼 Post Process Material). 셋업(`FramePostProcessMaterials::prepareView`)이 뷰마다 PSO · 원소 버퍼를 정해 두었다 — 여기서는 그리기만 한다.
             const PostProcessBlendableLocation location  = input._passDesc._blendableLocation;
             const bool                         bReplaces = location == PostProcessBlendableLocation::ReplacingTonemap;
-            const hashed_string&               target    = input._declaredColor[0]._attachment;
+            const hashed_string&               target    = input._listDeclaredColor[0]._attachment;
             // 톤맵 앞 · 뒤 자리에 그릴 것이 없는 뷰는 셋업이 출력 이름을 원본에 이었다(`applyViewPassSelection`) — 기록하지 않는다.
             if ( bReplaces == false && recorder.getActivePool().isForwarded( target ) )
                 return;

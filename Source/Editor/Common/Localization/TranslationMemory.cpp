@@ -92,7 +92,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "needs <TranslationMemory culture=\"…\"><entries><entry source=\"…\" text=\"…\"/></entries></TranslationMemory> and nothing else", sourceName } );
         }
         map<string, Entry> mapPair;
-        for ( const TranslationMemoryEntryData& entry : rootRead._value._entries )
+        for ( const TranslationMemoryEntryData& entry : rootRead._value._listEntry )
         {
             mapPair[entry._source] = Entry{ entry._text, normalizeSource( entry._source ) };
         }
@@ -115,10 +115,10 @@ namespace sw
         const XMLNode             root = document.appendRoot( "TranslationMemory" );
         TranslationMemoryFileData file;
         file._culture = _culture;
-        file._entries.reserve( _mapSourceToText.size() );
+        file._listEntry.reserve( _mapSourceToText.size() );
         for ( const auto& [source, stored] : _mapSourceToText )
         {
-            file._entries.push_back( TranslationMemoryEntryData{ source, stored._text } );
+            file._listEntry.push_back( TranslationMemoryEntryData{ source, stored._text } );
         }
         XMLFields::writeProperties( root, file );
         return document.saveToString();

@@ -212,7 +212,7 @@ namespace sw
      *          스테이지는 완료 통지가 올 곳일 뿐입니다(태스크 목록을 들지 않으므로 `addTask` 마다 잠금 · 참조 계수 왕복이 없습니다).
      *
      *          참조는 두 쪽이 잡습니다. 핸들 사본과, 남은 태스크가 있는 동안의 스테이지 자신입니다(0→1 에서 잡고 1→0 에서
-     *          놓습니다). 태스크 노드는 참조를 잡지 않습니다. 노드의 `_parentStage` 는 남은 태스크가 있는 동안만 유효하고,
+     *          놓습니다). 태스크 노드는 참조를 잡지 않습니다. 노드의 `_pParentStage` 는 남은 태스크가 있는 동안만 유효하고,
      *          그동안은 스테이지가 스스로를 잡고 있으므로 안전합니다. 대기는 `_join` 에 적힌 대기자 하나를 마지막 태스크가 직접
      *          깨웁니다. 뮤텍스도 조건 변수도 없습니다.
      */
@@ -313,7 +313,7 @@ namespace sw
          */
         TaskNode*    _pAnyOfSuccessor{ nullptr };
         TaskCallable _callable;
-        TaskGroup*   _parentStage{ nullptr }; ///< 남은 태스크가 있는 동안만 유효하다. 그동안 스테이지가 스스로를 잡고 있다
+        TaskGroup*   _pParentStage{ nullptr }; ///< 남은 태스크가 있는 동안만 유효하다. 그동안 스테이지가 스스로를 잡고 있다
 
         atomic<int32> _unresolvedDependencies{ 1 }; ///< 1 = 빌더 의존성(`submit` 이 해제한다) + 선행 태스크 수 + 병렬 그룹 1
 

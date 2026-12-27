@@ -721,7 +721,7 @@ namespace sw::editor
             return;
         }
 
-        if ( prop._bIsContainer && prop._container._wrapper != nullptr )
+        if ( prop._bIsContainer && prop._container._pWrapper != nullptr )
         {
             // 모든 분기가 무언가를 보인다. 아무것도 보이지 않으면 값이 비었는지, 그리지 못하는 것인지 화면만 보고는 구분할 수 없다.
             void* pContainer = prop.getRawPointer( instance.get() );
@@ -733,10 +733,10 @@ namespace sw::editor
                 return;
             }
             fixed_string<constant::buffer::kMax128> header;
-            const ISequenceContainerWrapper*        pSeq = prop._container._wrapper->asSequence();
+            const ISequenceContainerWrapper*        pSeq = prop._container._pWrapper->asSequence();
             if ( pSeq == nullptr )
             {
-                const IMapContainerWrapper* pMap = prop._container._wrapper->asMap();
+                const IMapContainerWrapper* pMap = prop._container._pWrapper->asMap();
                 if ( pMap == nullptr )
                 {
                     row._valueText = Internal::makeNoInspectorText( prop );
@@ -798,7 +798,7 @@ namespace sw::editor
         const bool   bDisabled  = outState._listRow[rowID]._bDisabled != SW_FALSE;
         const bool   bReadOnly  = prop._metadata->hasFlag( PropertyMetadataFlag::kReadOnly );
 
-        if ( prop._bIsContainer == false || prop._container._wrapper == nullptr )
+        if ( prop._bIsContainer == false || prop._container._pWrapper == nullptr )
         {
             const TypeInfo* pFieldType = getTypeRegistry().findType( prop._typeName );
             void*           pNestedPtr = prop.getRawPointer( instance.get() );
@@ -829,10 +829,10 @@ namespace sw::editor
         // 원소 위젯도 같은 규칙을 받아야 한다. `ReadOnly` 가 단추만 가리면 `ReadOnly` 컨테이너의 원소가 그대로 편집된다.
         const bool bElementDisabled = bDisabled || EditorSessionPolicy::allowsContainerElementEdits( bReadOnly, true ) == false;
 
-        const ISequenceContainerWrapper* pSeq = prop._container._wrapper->asSequence();
+        const ISequenceContainerWrapper* pSeq = prop._container._pWrapper->asSequence();
         if ( pSeq == nullptr )
         {
-            const IMapContainerWrapper* pMap = prop._container._wrapper->asMap();
+            const IMapContainerWrapper* pMap = prop._container._pWrapper->asMap();
             if ( pMap == nullptr )
                 return;
             // 값은 맵 노드 안에서 바로 고친다(값 프로퍼티는 오프셋 0 이라 값 주소가 곧 객체 주소다). 지우기는 맵 행 번호로 부른다.
@@ -1187,14 +1187,14 @@ namespace sw::editor
         if ( prop._handleTargetTypeName.empty() == false )
             return false;
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-        if ( const EnumInfo* pEnumInfo = prop._container._wrapper == nullptr ? getTypeRegistry().findEnum( prop._typeName ) : nullptr )
+        if ( const EnumInfo* pEnumInfo = prop._container._pWrapper == nullptr ? getTypeRegistry().findEnum( prop._typeName ) : nullptr )
         {
             // 판정은 이름 읽기만 한다 — 적용 길(`parseTextValue`)은 모르는 이름을 경고로 남기므로, 클립보드를 칸마다 재 보는 판정이 경고를 쏟지 않게 한다.
             const bool bQuoted     = text.size() >= 2 && text.front() == '"' && text.back() == '"'; // 플래그 조합은 따옴표로 복사된다(`parseTextValue` 와 같은 규칙)
             int64      parsedValue = 0;
             return pEnumInfo->tryParseText( bQuoted ? text.substr( 1, text.size() - 2 ) : text, parsedValue );
         }
-        const PropertyGridBuiltinValue* pBuiltin = prop._container._wrapper == nullptr ? PropertyGridBuiltinValue::findBuiltin( prop._typeName.c_str() ) : nullptr;
+        const PropertyGridBuiltinValue* pBuiltin = prop._container._pWrapper == nullptr ? PropertyGridBuiltinValue::findBuiltin( prop._typeName.c_str() ) : nullptr;
         if ( pBuiltin == nullptr )
             return true; // 적용이 거른다 — 읽지 못하면 값은 그대로다(`PropertySerializer::applyPropertyText`)
         if ( pBuiltin->_widget == PropertyGridValueWidget::Text || pBuiltin->_widget == PropertyGridValueWidget::Name )
@@ -1258,7 +1258,7 @@ namespace sw::editor
     void PropertyGridViewModel::submitContainerEdit( uint32 rowID, PropertyEditKind kind, uint32 ordinal, string_view text, string_view undoLabel )
     {
         const RowBinding* pBinding = findValueBinding( rowID );
-        if ( pBinding == nullptr || pBinding->_pProp->_container._wrapper == nullptr )
+        if ( pBinding == nullptr || pBinding->_pProp->_container._pWrapper == nullptr )
             return;
         PropertyEditRequest request;
         request._kind    = kind;

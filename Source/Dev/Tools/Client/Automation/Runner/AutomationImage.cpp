@@ -17,22 +17,22 @@ namespace sw
         struct AutomationImageInternal
         {
             /** @brief PPM 헤더의 다음 수를 읽습니다(공백과 `#` 주석은 건너뜁니다). */
-            [[nodiscard]] static bool readHeaderNumber( const uint8* pData, size_t size, size_t& inOutCursor, uint32& outValue )
+            [[nodiscard]] static bool readHeaderNumber( const uint8* pData, size_t size, size_t& inoutCursor, uint32& outValue )
             {
-                while ( inOutCursor < size )
+                while ( inoutCursor < size )
                 {
-                    const uint8 character   = pData[inOutCursor];
+                    const uint8 character   = pData[inoutCursor];
                     const bool  bWhitespace = character == ' ' || character == '\t' || character == '\r' || character == '\n';
                     if ( character == '#' )
                     {
-                        while ( inOutCursor < size && pData[inOutCursor] != '\n' )
+                        while ( inoutCursor < size && pData[inoutCursor] != '\n' )
                         {
-                            ++inOutCursor;
+                            ++inoutCursor;
                         }
                     }
                     else if ( bWhitespace )
                     {
-                        ++inOutCursor;
+                        ++inoutCursor;
                     }
                     else
                     {
@@ -40,12 +40,12 @@ namespace sw
                     }
                 }
                 constexpr uint64  kMaxHeaderNumber = 999999999;
-                const string_view text( reinterpret_cast<const char*>( pData ) + inOutCursor, size - inOutCursor );
+                const string_view text( reinterpret_cast<const char*>( pData ) + inoutCursor, size - inoutCursor );
                 uint64            value{ 0 };
                 string_view       rest;
                 if ( StringUtil::parseDecimalPrefix( text, value, rest, kMaxHeaderNumber ) == false )
                     return false;
-                inOutCursor += text.size() - rest.size();
+                inoutCursor += text.size() - rest.size();
                 outValue = static_cast<uint32>( value );
                 return true;
             }

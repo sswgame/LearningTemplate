@@ -31,7 +31,7 @@ namespace sw
 {
     namespace
     {
-        struct WindowsFileSystemInternal
+        struct WindowsPlatformFileSystemInternal
         {
             static constexpr DWORD kShareAll = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
             /** @brief 복사가 한 번에 읽는 바이트 수입니다. */
@@ -271,7 +271,7 @@ namespace sw
 
     bool PlatformFileSystem::queryStatus( string_view path, FileStatus& outStatus )
     {
-        const wstring wide = WindowsFileSystemInternal::toWide( path );
+        const wstring wide = WindowsPlatformFileSystemInternal::toWide( path );
         if ( wide.empty() )
             return false;
 
@@ -283,8 +283,8 @@ namespace sw
         // 링크의 속성은 링크 자체의 것이다 - 가리키는 대상의 종류 · 크기는 따라간 핸들로 묻는다(끊어진 링크는 없는 것).
         if ( ( data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT ) != 0 )
         {
-            outStatus._bLink                 = WindowsFileSystemInternal::isLink( wide );
-            const ScopedWindowsHandle handle = WindowsFileSystemInternal::openExisting( wide, FILE_READ_ATTRIBUTES, WindowsFileSystemInternal::LinkHandling::FollowLink );
+            outStatus._bLink                 = WindowsPlatformFileSystemInternal::isLink( wide );
+            const ScopedWindowsHandle handle = WindowsPlatformFileSystemInternal::openExisting( wide, FILE_READ_ATTRIBUTES, WindowsPlatformFileSystemInternal::LinkHandling::FollowLink );
             if ( handle.isValid() == false )
                 return false;
             BY_HANDLE_FILE_INFORMATION info{};
@@ -296,13 +296,13 @@ namespace sw
             data.ftLastWriteTime  = info.ftLastWriteTime;
         }
 
-        WindowsFileSystemInternal::fillStatus( data, outStatus );
+        WindowsPlatformFileSystemInternal::fillStatus( data, outStatus );
         return true;
     }
 
     bool PlatformFileSystem::openHeldFolder( string_view path, HeldFolder& outFolder )
     {
-        using Internal     = WindowsFileSystemInternal;
+        using Internal     = WindowsPlatformFileSystemInternal;
         const wstring wide = Internal::toWide( path );
         if ( wide.empty() )
             return false;
@@ -322,7 +322,7 @@ namespace sw
 
     bool PlatformFileSystem::openHeldChildFolder( const HeldFolder& parent, string_view name, HeldFolder& outFolder )
     {
-        using Internal             = WindowsFileSystemInternal;
+        using Internal             = WindowsPlatformFileSystemInternal;
         ScopedWindowsHandle handle = Internal::openChild( parent, name, FILE_TRAVERSE | FILE_READ_ATTRIBUTES, FILE_OPEN, FILE_DIRECTORY_FILE );
         if ( handle.isValid() == false )
             return false;
@@ -339,25 +339,25 @@ namespace sw
     {
         // `HeldFolder` 는 크로스 플랫폼 형식이라 핸들을 정수 칸으로 든다. 닫을 때만 소유 형식에 넘긴다.
         if ( folder._handle != kInvalidNativeFileHandle )
-            ScopedWindowsHandle{ WindowsFileSystemInternal::toHandle( folder._handle ) };
+            ScopedWindowsHandle{ WindowsPlatformFileSystemInternal::toHandle( folder._handle ) };
         folder._handle = kInvalidNativeFileHandle;
         folder._realPath.clear();
     }
 
     bool PlatformFileSystem::createChildFolder( const HeldFolder& parent, string_view name )
     {
-        return WindowsFileSystemInternal::openChild( parent, name, FILE_READ_ATTRIBUTES, FILE_CREATE, FILE_DIRECTORY_FILE ).isValid();
+        return WindowsPlatformFileSystemInternal::openChild( parent, name, FILE_READ_ATTRIBUTES, FILE_CREATE, FILE_DIRECTORY_FILE ).isValid();
     }
 
     FILE* PlatformFileSystem::createChildFile( const HeldFolder& parent, string_view name, uint32 /*posixMode*/ )
     {
-        using Internal = WindowsFileSystemInternal;
+        using Internal = WindowsPlatformFileSystemInternal;
         return Internal::toStream( Internal::openChild( parent, name, FILE_GENERIC_WRITE, FILE_CREATE, FILE_NON_DIRECTORY_FILE ), 0, "wb" );
     }
 
     FILE* PlatformFileSystem::openChildForAppend( const HeldFolder& parent, string_view name )
     {
-        using Internal             = WindowsFileSystemInternal;
+        using Internal             = WindowsPlatformFileSystemInternal;
         ScopedWindowsHandle handle = Internal::openChild( parent, name, FILE_APPEND_DATA | FILE_READ_ATTRIBUTES, FILE_OPEN_IF, FILE_NON_DIRECTORY_FILE );
         if ( handle.isValid() && Internal::isLinkHandle( handle.get() ) )
         {
@@ -370,7 +370,7 @@ namespace sw
 
     bool PlatformFileSystem::renameChild( const HeldFolder& fromParent, string_view fromName, const HeldFolder& toParent, string_view toName, const bool bReplace )
     {
-        using Internal = WindowsFileSystemInternal;
+        using Internal = WindowsPlatformFileSystemInternal;
         if ( PathUtil::isPlainFileName( toName ) == false || toParent._handle == kInvalidNativeFileHandle )
             return false;
         // 원본은 링크 자체를 연다(`rename(2)` 처럼 링크를 옮긴다). 새 이름은 늘 대상 폴더 핸들 + 이름이다(FILE_RENAME_INFORMATION 문서의 상대 이름 꼴) — 대상 자리를 경로 글로 다시 풀지 않는다.
@@ -414,7 +414,7 @@ namespace sw
 
     bool PlatformFileSystem::removeChild( const HeldFolder& parent, string_view name )
     {
-        using Internal = WindowsFileSystemInternal;
+        using Internal = WindowsPlatformFileSystemInternal;
         // 링크 자체를 열어 그 핸들로 지운다 — 폴더 링크도 링크만 사라진다(가리키는 폴더는 건드리지 않는다).
         ScopedWindowsHandle handle = Internal::openChild( parent, name, DELETE | FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES, FILE_OPEN, 0 );
         if ( handle.isValid() == false )
@@ -428,7 +428,7 @@ namespace sw
 
     bool PlatformFileSystem::queryChildStatus( const HeldFolder& parent, string_view name, FileStatus& outStatus )
     {
-        using Internal             = WindowsFileSystemInternal;
+        using Internal             = WindowsPlatformFileSystemInternal;
         ScopedWindowsHandle handle = Internal::openChild( parent, name, FILE_READ_ATTRIBUTES, FILE_OPEN, 0 );
         if ( handle.isValid() == false )
             return false;
@@ -459,7 +459,7 @@ namespace sw
 
     bool PlatformFileSystem::copyFileToChild( string_view source, const HeldFolder& parent, string_view name )
     {
-        using Internal           = WindowsFileSystemInternal;
+        using Internal           = WindowsPlatformFileSystemInternal;
         const wstring wideSource = Internal::toWide( source );
         if ( wideSource.empty() )
             return false;
@@ -512,7 +512,7 @@ namespace sw
 
     bool PlatformFileSystem::setWritable( string_view path, const bool bWritable )
     {
-        const wstring wide = WindowsFileSystemInternal::toWide( path );
+        const wstring wide = WindowsPlatformFileSystemInternal::toWide( path );
         if ( wide.empty() )
             return false;
         const DWORD attributes = GetFileAttributesW( wide.c_str() );
@@ -526,13 +526,13 @@ namespace sw
 
     bool PlatformFileSystem::setWriteTicks( string_view path, const int64 ticks )
     {
-        const wstring wide = WindowsFileSystemInternal::toWide( path );
+        const wstring wide = WindowsPlatformFileSystemInternal::toWide( path );
         if ( wide.empty() )
             return false;
-        const ScopedWindowsHandle handle = WindowsFileSystemInternal::openExisting( wide, FILE_WRITE_ATTRIBUTES, WindowsFileSystemInternal::LinkHandling::FollowLink );
+        const ScopedWindowsHandle handle = WindowsPlatformFileSystemInternal::openExisting( wide, FILE_WRITE_ATTRIBUTES, WindowsPlatformFileSystemInternal::LinkHandling::FollowLink );
         if ( handle.isValid() == false )
             return false;
-        const FILETIME fileTime = WindowsFileSystemInternal::fromTicks( ticks );
+        const FILETIME fileTime = WindowsPlatformFileSystemInternal::fromTicks( ticks );
         return SetFileTime( handle.get(), nullptr, nullptr, &fileTime ) != FALSE;
     }
 
@@ -540,38 +540,38 @@ namespace sw
     {
         FILETIME fileTime;
         GetSystemTimePreciseAsFileTime( &fileTime ); // WallClock 은 밀리초 눈금이라 100 ns 파일 시각에 못 쓴다
-        return WindowsFileSystemInternal::toTicks( fileTime );
+        return WindowsPlatformFileSystemInternal::toTicks( fileTime );
     }
 
     bool PlatformFileSystem::makeAbsolute( string_view path, string& outResult )
     {
-        const wstring wide = WindowsFileSystemInternal::toWide( path );
+        const wstring wide = WindowsPlatformFileSystemInternal::toWide( path );
         if ( wide.empty() )
             return false;
-        return WindowsFileSystemInternal::queryPath( [&wide]( wchar_t* pBuffer, const DWORD capacity )
+        return WindowsPlatformFileSystemInternal::queryPath( [&wide]( wchar_t* pBuffer, const DWORD capacity )
         { return GetFullPathNameW( wide.c_str(), capacity, pBuffer, nullptr ); },
-                                                     outResult );
+                                                             outResult );
     }
 
     bool PlatformFileSystem::makeCanonical( string_view path, string& outResult )
     {
-        const wstring wide = WindowsFileSystemInternal::toWide( path );
+        const wstring wide = WindowsPlatformFileSystemInternal::toWide( path );
         if ( wide.empty() )
             return false;
-        const ScopedWindowsHandle handle = WindowsFileSystemInternal::openExisting( wide, 0, WindowsFileSystemInternal::LinkHandling::FollowLink );
+        const ScopedWindowsHandle handle = WindowsPlatformFileSystemInternal::openExisting( wide, 0, WindowsPlatformFileSystemInternal::LinkHandling::FollowLink );
         // 확장 경로 접두는 toUTF8 이 뗀다
-        return handle.isValid() && WindowsFileSystemInternal::queryHandlePath( handle.get(), outResult );
+        return handle.isValid() && WindowsPlatformFileSystemInternal::queryHandlePath( handle.get(), outResult );
     }
 
     bool PlatformFileSystem::getCurrentFolder( string& outResult )
     {
-        return WindowsFileSystemInternal::queryPath( []( wchar_t* pBuffer, const DWORD capacity )
+        return WindowsPlatformFileSystemInternal::queryPath( []( wchar_t* pBuffer, const DWORD capacity )
         { return GetCurrentDirectoryW( capacity, pBuffer ); }, outResult );
     }
 
     bool PlatformFileSystem::setCurrentFolder( string_view path )
     {
-        const wstring wide = WindowsFileSystemInternal::toWidePlain( path );
+        const wstring wide = WindowsPlatformFileSystemInternal::toWidePlain( path );
         return wide.empty() == false && SetCurrentDirectoryW( wide.c_str() ) != FALSE;
     }
 
@@ -581,19 +581,19 @@ namespace sw
         wstring buffer;
         if ( PlatformFileUtil::tryGetModuleFilePath( nullptr, buffer ) == false )
             return false;
-        outResult = WindowsFileSystemInternal::toUTF8( buffer.c_str() );
+        outResult = WindowsPlatformFileSystemInternal::toUTF8( buffer.c_str() );
         return true;
     }
 
     bool PlatformFileSystem::getTempFolder( string& outResult )
     {
-        return WindowsFileSystemInternal::queryPath( []( wchar_t* pBuffer, const DWORD capacity )
+        return WindowsPlatformFileSystemInternal::queryPath( []( wchar_t* pBuffer, const DWORD capacity )
         { return GetTempPathW( capacity, pBuffer ); }, outResult );
     }
 
     bool PlatformFileSystem::forEachChild( string_view folder, const ChildVisitFunction visit, void* pContext )
     {
-        wstring pattern = WindowsFileSystemInternal::toWide( folder );
+        wstring pattern = WindowsPlatformFileSystemInternal::toWide( folder );
         if ( pattern.empty() || visit == nullptr )
             return false;
         if ( pattern.back() != L'\\' )
@@ -614,9 +614,9 @@ namespace sw
                 continue;
             const string name = StringUtil::utf16ToUTF8( pName );
             FileStatus   status{};
-            WindowsFileSystemInternal::fillStatus( data, status );
+            WindowsPlatformFileSystemInternal::fillStatus( data, status );
             status._bReadOnly = status._bReadOnly && status._kind == FileKind::File; // 나열은 폴더의 읽기 전용을 채우지 않는다(`forEachChild` 계약)
-            status._bLink     = ( data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT ) != 0 && WindowsFileSystemInternal::isLinkTag( data.dwReserved0 );
+            status._bLink     = ( data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT ) != 0 && WindowsPlatformFileSystemInternal::isLinkTag( data.dwReserved0 );
             if ( status._bLink && status._kind == FileKind::File )
             {
                 string linkPath{ folder }; // 나열이 준 크기 · 시각 · 속성은 링크 자체의 것이다 — 가리키는 파일에 묻는다

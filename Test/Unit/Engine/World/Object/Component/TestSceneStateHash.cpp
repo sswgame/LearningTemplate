@@ -281,7 +281,7 @@ namespace
         }
         if ( prop._bIsContainer == SW_TRUE )
         {
-            const ISequenceContainerWrapper* pSequence = prop._container._wrapper != nullptr ? prop._container._wrapper->asSequence() : nullptr;
+            const ISequenceContainerWrapper* pSequence = prop._container._pWrapper != nullptr ? prop._container._pWrapper->asSequence() : nullptr;
             if ( pSequence == nullptr )
                 return false;
             if ( pSequence->isFixedSize() == false )

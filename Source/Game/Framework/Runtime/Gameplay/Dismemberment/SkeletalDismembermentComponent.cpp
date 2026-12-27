@@ -452,8 +452,8 @@ namespace sw
 
     const vector<BodyRegionDef>& SkeletalDismembermentComponent::getRegions() const
     {
-        static const vector<BodyRegionDef> s_noRegion{}; // 표를 받기 전 · 못 받았을 때는 영역 없음이다(자를 곳이 없다)
-        return _pRegionTable != nullptr ? _pRegionTable->getRegions() : s_noRegion;
+        static const vector<BodyRegionDef> s_listNoRegion{}; // 표를 받기 전 · 못 받았을 때는 영역 없음이다(자를 곳이 없다)
+        return _pRegionTable != nullptr ? _pRegionTable->getRegions() : s_listNoRegion;
     }
 
     optional<uint32> SkeletalDismembermentComponent::findRegionIndex( const hashed_string& region ) const

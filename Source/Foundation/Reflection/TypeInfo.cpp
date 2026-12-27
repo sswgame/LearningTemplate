@@ -417,7 +417,7 @@ namespace sw
 
     void TypeInfo::computeDerivedFlags( const TypeResolver& resolver )
     {
-        static const hashed_string kArrDynamicTypes[] = {
+        static const hashed_string kArrDynamicType[] = {
             hashed_string{ PredefinedNameType::NameType_string },
             hashed_string{ PredefinedNameType::NameType_hashed_string },
         };
@@ -444,7 +444,7 @@ namespace sw
                 bPOD = false;
                 continue;
             }
-            for ( const hashed_string& dynamicType : kArrDynamicTypes )
+            for ( const hashed_string& dynamicType : kArrDynamicType )
             {
                 if ( resolver.isSameType( prop._typeName, dynamicType ) ) // 잠금 안에서도 부르므로 찾기는 @p resolver 로 한다
                 {

@@ -145,7 +145,7 @@ namespace sw
 
             ChannelEventList& list = _mapChannelQueue[channel];
             if ( list._pTail != nullptr )
-                list._pTail->_next = pQueuedEvent;
+                list._pTail->_pNext = pQueuedEvent;
             else
                 list._pHead = pQueuedEvent;
             list._pTail = pQueuedEvent;
@@ -197,7 +197,7 @@ namespace sw
         void assertBusThread() const;
 
         /**
-         * @brief 큐에 남은 이벤트를 채널 큐에서 떼어 사슬 하나(`EventBase::_next`)로 넘깁니다. `_queueSpinLock` 을 잡은 채로 부르십시오.
+         * @brief 큐에 남은 이벤트를 채널 큐에서 떼어 사슬 하나(`EventBase::_pNext`)로 넘깁니다. `_queueSpinLock` 을 잡은 채로 부르십시오.
          * @details 소멸자는 여기서 부르지 않는다 — 떼어 낸 쪽이 잠금을 놓은 뒤 `destroyEvents` 로 부른다(소멸자가 다시 `push` 해도 잠금을 다시 잡지 않는다).
          */
         [[nodiscard]] EventBase* detachQueuedEvents() SW_REQUIRES_LOCK( _queueSpinLock );
@@ -216,7 +216,7 @@ namespace sw
         };
 
         /**
-         * @brief 채널 하나의 대기 이벤트 사슬입니다(넣은 차례, `EventBase::_next` 로 잇는다).
+         * @brief 채널 하나의 대기 이벤트 사슬입니다(넣은 차례, `EventBase::_pNext` 로 잇는다).
          * @details 넣기 · 꺼내기 · 세기가 모두 `_queueSpinLock` 안이라 원자값이 아니다. 꼬리를 들어 꺼낸 뒤 뒤집지 않는다.
          */
         struct ChannelEventList

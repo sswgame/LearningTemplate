@@ -95,14 +95,14 @@ namespace sw
         _listEnter.push_back( GPUBatchMemberEntry{ batchIndex, slot } );
     }
 
-    void GPUBatchMembershipPatch::rewriteOrder( GPUMeshBatch* pBatch, uint32 batchCount, uint32 freshBatchBegin, GPUInstanceOrder& ioOrder )
+    void GPUBatchMembershipPatch::rewriteOrder( GPUMeshBatch* pBatch, uint32 batchCount, uint32 freshBatchBegin, GPUInstanceOrder& inoutOrder )
     {
         // 배치 안은 칸 순이다(결정적이다). 다시 나누기도 배치 안을 칸 순으로 놓으므로(`GPUSceneBuilder::SortEntry::isDrawnBefore`) 칸이 어느 빌드에
         // 들어왔든(머티리얼이 늦게 준비된 칸 포함) 차례가 같다. 끝에 붙이면 도착 차례가 그리기 차례로 남는다.
         VectorUtil::sort( _listEnter, &GPUBatchMembershipPatchInternal::isBefore );
         VectorUtil::sort( _listLeave, &GPUBatchMembershipPatchInternal::isBefore );
         // 비우지 않고 크기만 맞춘다 — 비우면 차례 수만큼 0 으로 다시 채운다.
-        const vector<uint32>& listOldOrder = ioOrder.getSlots();
+        const vector<uint32>& listOldOrder = inoutOrder.getSlots();
         _listScratchOrder.resize( listOldOrder.size() + _listEnter.size() );
         _listScratchChanged.clear();
         uint32*       pOut        = _listScratchOrder.data();
@@ -166,7 +166,7 @@ namespace sw
             visibleBase += batch._visibleCapacity;
         }
         _listScratchOrder.resize( written );
-        ioOrder.replace( _listScratchOrder, _listScratchChanged );
+        inoutOrder.replace( _listScratchOrder, _listScratchChanged );
         SW_ASSERT( enterCursor == _listEnter.size() && leaveCursor == _listLeave.size() ); // 드나드는 칸의 배치 번호가 범위 안이어야 모두 반영된다
     }
 } // namespace sw

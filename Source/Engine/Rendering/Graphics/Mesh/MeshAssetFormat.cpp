@@ -188,9 +188,9 @@ namespace sw
             }
 
             /** @brief float 정점 색 덩어리 내용으로 이미 읽은 정점(기본 · LOD)의 색을 바꿉니다. 길이가 정점 수와 맞지 않거나 유한하지 않은 값이 있으면 false 입니다. */
-            [[nodiscard]] static bool readDataColorChunk( ByteReader& chunk, uint32 chunkLength, MeshAssetData& ioData )
+            [[nodiscard]] static bool readDataColorChunk( ByteReader& chunk, uint32 chunkLength, MeshAssetData& inoutData )
             {
-                if ( static_cast<uint64>( chunkLength ) != static_cast<uint64>( countAllVertices( ioData._listVertex, ioData._listLOD ) ) * kDataColorSize )
+                if ( static_cast<uint64>( chunkLength ) != static_cast<uint64>( countAllVertices( inoutData._listVertex, inoutData._listLOD ) ) * kDataColorSize )
                     return false;
                 const auto read = [&chunk]( vector<MeshVertex>& listVertex )
                 {
@@ -202,14 +202,14 @@ namespace sw
                         }
                     }
                 };
-                read( ioData._listVertex );
-                for ( MeshLODLevel& level : ioData._listLOD )
+                read( inoutData._listVertex );
+                for ( MeshLODLevel& level : inoutData._listLOD )
                 {
                     read( level._listVertex );
                 }
                 if ( chunk.hasFailed() || chunk.isFullyRead() == false )
                     return false;
-                ioData._colorEncoding = MeshVertexColorEncoding::Float32;
+                inoutData._colorEncoding = MeshVertexColorEncoding::Float32;
                 return true;
             }
 
@@ -365,13 +365,13 @@ namespace sw
             /**
              * @brief 낮은 상세 단계의 스킨 덩어리 내용을 읽어 이미 읽은 단계(`LODS`)에 붙입니다. 단계 수 · 정점 수가 맞지 않거나 뼈 번호가 @p skinBoneCount 를 넘으면 false 입니다.
              */
-            [[nodiscard]] static bool readLODSkinChunk( ByteReader& chunk, uint32 skinBoneCount, vector<MeshLODLevel>& ioListLevel )
+            [[nodiscard]] static bool readLODSkinChunk( ByteReader& chunk, uint32 skinBoneCount, vector<MeshLODLevel>& inoutListLevel )
             {
                 const uint32 levelCount      = chunk.readUint32();
-                const bool   bNoSkinToAttach = skinBoneCount == 0 || levelCount != ioListLevel.size();
+                const bool   bNoSkinToAttach = skinBoneCount == 0 || levelCount != inoutListLevel.size();
                 if ( chunk.hasFailed() || bNoSkinToAttach )
                     return false;
-                for ( MeshLODLevel& level : ioListLevel )
+                for ( MeshLODLevel& level : inoutListLevel )
                 {
                     const uint32 vertexCount = chunk.readUint32();
                     if ( chunk.hasFailed() || vertexCount != level._listVertex.size() )
@@ -612,7 +612,7 @@ namespace sw
             }
 
             /** @brief 정점 · 스킨 뒤의 선택 덩어리를 모두 읽습니다. 모르는 이름 · 길이가 맞지 않는 덩어리 · 같은 덩어리가 두 번 오면 깨진 파일로 보고 false 입니다. */
-            [[nodiscard]] static bool readOptionalChunks( ByteReader& reader, uint32 vertexCount, uint32 indexCount, const UVBounds& uvBounds, MeshAssetData& ioData )
+            [[nodiscard]] static bool readOptionalChunks( ByteReader& reader, uint32 vertexCount, uint32 indexCount, const UVBounds& uvBounds, MeshAssetData& inoutData )
             {
                 uint32 readChunkBits = 0u; // 이미 읽은 덩어리(`kArrOptionalChunkName` 번호의 비트). 두 번째 덩어리가 앞의 내용을 덮지 않게 여기서 한 번 거른다
                 while ( reader.getRemainingByteCount() > 0 )
@@ -649,7 +649,7 @@ namespace sw
                     ByteReader   chunk{ pChunk, chunkLength };
                     if ( bImpostor )
                     {
-                        if ( chunkLength != kImpostorChunkSize || readImpostorChunk( chunk, ioData._impostor ) == false )
+                        if ( chunkLength != kImpostorChunkSize || readImpostorChunk( chunk, inoutData._impostor ) == false )
                         {
                             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedImpostor", "Mesh asset has a malformed impostor chunk" );
                             return false;
@@ -658,7 +658,7 @@ namespace sw
                     }
                     if ( bDataColor )
                     {
-                        if ( readDataColorChunk( chunk, chunkLength, ioData ) == false )
+                        if ( readDataColorChunk( chunk, chunkLength, inoutData ) == false )
                         {
                             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedDataColor", "Mesh asset has a malformed float vertex color chunk (it must follow the LOD chunk and hold every vertex)" );
                             return false;
@@ -668,8 +668,8 @@ namespace sw
                     if ( bLOD )
                     {
                         // float 색 덩어리는 LOD 정점까지 덮으므로 LOD 덩어리가 먼저 온다.
-                        const bool bOutOfOrder = ioData._colorEncoding == MeshVertexColorEncoding::Float32;
-                        if ( bOutOfOrder || readLODChunk( chunk, uvBounds, ioData._listLOD ) == false )
+                        const bool bOutOfOrder = inoutData._colorEncoding == MeshVertexColorEncoding::Float32;
+                        if ( bOutOfOrder || readLODChunk( chunk, uvBounds, inoutData._listLOD ) == false )
                         {
                             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedLOD", "Mesh asset has a malformed LOD chunk" );
                             return false;
@@ -678,7 +678,7 @@ namespace sw
                     }
                     if ( bLODSkin )
                     {
-                        if ( readLODSkinChunk( chunk, ioData._skinBinding.getBoneCount(), ioData._listLOD ) == false )
+                        if ( readLODSkinChunk( chunk, inoutData._skinBinding.getBoneCount(), inoutData._listLOD ) == false )
                         {
                             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedLOD2", "Mesh asset has a malformed LOD skin chunk (it must follow the LOD chunk and match its levels)" );
                             return false;
@@ -687,7 +687,7 @@ namespace sw
                     }
                     if ( bSource )
                     {
-                        if ( readSectionSourceChunk( chunk, ioData._listSection ) == false )
+                        if ( readSectionSourceChunk( chunk, inoutData._listSection ) == false )
                         {
                             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedSectionSource", "Mesh asset has a malformed section source chunk (it must follow the section chunk and match its count)" );
                             return false;
@@ -696,14 +696,14 @@ namespace sw
                     }
                     if ( bSection )
                     {
-                        if ( readSectionChunk( chunk, indexCount, ioData._listSection ) == false )
+                        if ( readSectionChunk( chunk, indexCount, inoutData._listSection ) == false )
                         {
                             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedSection", "Mesh asset has a malformed section chunk" );
                             return false;
                         }
                         continue;
                     }
-                    if ( readMorphChunk( chunk, vertexCount, ioData._listMorphTarget ) == false )
+                    if ( readMorphChunk( chunk, vertexCount, inoutData._listMorphTarget ) == false )
                     {
                         SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedMorph", "Mesh asset has a malformed morph target chunk" );
                         return false;

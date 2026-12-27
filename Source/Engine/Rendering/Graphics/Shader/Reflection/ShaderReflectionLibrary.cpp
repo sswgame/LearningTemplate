@@ -302,10 +302,10 @@ namespace sw
         constexpr string_view kExtensionNameSuffix = ".manifest";
 
         /**
-         * @brief RHI 폴더 @p binFolder 에 붙은 팩(DLC)이 더한 매니페스트(`ShaderReflectionLibrary::makeDLCManifestFileName`)를 @p ioMapEntry 에 합칩니다. 이미 있는 키는 덮지 않는다.
+         * @brief RHI 폴더 @p binFolder 에 붙은 팩(DLC)이 더한 매니페스트(`ShaderReflectionLibrary::makeDLCManifestFileName`)를 @p inoutMapEntry 에 합칩니다. 이미 있는 키는 덮지 않는다.
          * @details 폴더는 그 매니페스트를 처음 읽을 때 한 번만 훑는다. 쿠킹본 폴더가 없는 소스 실행은 합칠 것이 없다.
          */
-        void mergeDLCManifestsInternal( const string& binFolder, ShaderReflectionLibrary::EntryMap& ioMapEntry )
+        void mergeDLCManifestsInternal( const string& binFolder, ShaderReflectionLibrary::EntryMap& inoutMapEntry )
         {
             vector<AssetID> listManifestID;
             if ( AssetIO::collectAssets( AssetID{ binFolder }, kExtensionNameSuffix, listManifestID ) != AssetFolderListing::Listed )
@@ -319,7 +319,7 @@ namespace sw
                     continue; // 형식 · 내용이 틀린 까닭은 읽기가 남겼다
                 for ( auto& [key, pReflection] : extension )
                 {
-                    ioMapEntry.try_emplace( key, std::move( pReflection ) );
+                    inoutMapEntry.try_emplace( key, std::move( pReflection ) );
                 }
             }
         }

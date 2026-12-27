@@ -36,8 +36,8 @@ namespace sw
             return;
         }
         const NestedContainerInfo& shape         = prop._container;
-        const bool                 bValueElement = shape._elementNested == nullptr && ValueSerializer::isOwnedPointerElementType( shape._elementTypeName ) == false;
-        _pSequence                               = bValueElement ? shape._wrapper->asSequence() : nullptr;
+        const bool                 bValueElement = shape._pElementNested == nullptr && ValueSerializer::isOwnedPointerElementType( shape._elementTypeName ) == false;
+        _pSequence                               = bValueElement ? shape._pWrapper->asSequence() : nullptr;
     }
 
     bool PropertyValueComparer::isEqual( ObjectAddress instanceA, ObjectAddress instanceB ) const
@@ -416,10 +416,10 @@ namespace sw
         {
             if ( level._keyTypeName.empty() == false && ValueSerializer::canCarryValueType( level._keyTypeName, context ) == false )
                 return false;
-            if ( level._elementNested == nullptr )
+            if ( level._pElementNested == nullptr )
                 return ValueSerializer::isOwnedPointerElementType( level._elementTypeName ) || ValueSerializer::canCarryValueType( level._elementTypeName, context );
         }
-        return false; // 닿지 않는다: 마지막 단계는 `_elementNested` 가 비어 위에서 돌아간다
+        return false; // 닿지 않는다: 마지막 단계는 `_pElementNested` 가 비어 위에서 돌아간다
     }
 
     string PropertySerializer::formatPropertyText( const PropertyInfo& prop, ObjectAddress instance, const SerializeContext& context )
@@ -451,7 +451,7 @@ namespace sw
                 const NestedContainerInfo&                shape = prop._container;
                 StringBuilder<constant::buffer::kMax8192> ss;
                 ss.append( "[" );
-                ss.append( static_cast<uint64>( shape._wrapper != nullptr ? shape._wrapper->getSize( pValue ) : 0 ) );
+                ss.append( static_cast<uint64>( shape._pWrapper != nullptr ? shape._pWrapper->getSize( pValue ) : 0 ) );
                 ss.append( "]" );
                 return ss.c_str();
             }

@@ -19,12 +19,12 @@ namespace sw
         }
 
         // 의존되는 쪽 → 의존하는 쪽. 표를 한 번만 훑어 두고, 꺼낸 모듈마다 표 전체를 다시 훑지 않는다.
-        DependsOnMap mapDependents;
+        DependsOnMap mapDependent;
         for ( const auto& [moduleName, listDependsOn] : mapDependsOn )
         {
             for ( const string& dep : listDependsOn )
             {
-                mapDependents[dep].push_back( moduleName );
+                mapDependent[dep].push_back( moduleName );
             }
         }
 
@@ -39,8 +39,8 @@ namespace sw
             if ( mapDependsOn.find( stackTop ) == mapDependsOn.end() )
                 continue;
             outListUnique.push_back( stackTop );
-            const auto dependentsIt = mapDependents.find( stackTop );
-            if ( dependentsIt != mapDependents.end() )
+            const auto dependentsIt = mapDependent.find( stackTop );
+            if ( dependentsIt != mapDependent.end() )
                 listStack.insert( listStack.end(), dependentsIt->second.begin(), dependentsIt->second.end() );
         }
     }

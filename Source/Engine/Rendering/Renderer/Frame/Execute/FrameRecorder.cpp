@@ -2811,17 +2811,17 @@ namespace sw
         }
     }
 
-    bool FrameRecorder::drawParticleRun( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> listSlot, uint32& inOutCursor, uint32 position )
+    bool FrameRecorder::drawParticleRun( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> listSlot, uint32& inoutCursor, uint32 position )
     {
-        uint32 slotEnd = inOutCursor;
+        uint32 slotEnd = inoutCursor;
         while ( slotEnd < listSlot.size() && listSlot[slotEnd]._drawPosition <= position )
         {
             ++slotEnd;
         }
-        if ( slotEnd == inOutCursor )
+        if ( slotEnd == inoutCursor )
             return false;
-        const vector_reference<const GPUTransparentParticleSlot> listRun = listSlot.subspan( inOutCursor, slotEnd - inOutCursor );
-        inOutCursor                                                      = slotEnd;
+        const vector_reference<const GPUTransparentParticleSlot> listRun = listSlot.subspan( inoutCursor, slotEnd - inoutCursor );
+        inoutCursor                                                      = slotEnd;
         return drawParticleSlots( context, listRun );
     }
 
@@ -3221,7 +3221,7 @@ namespace sw
         if ( pso == nullptr )
             return;
         FramePassContext&    context = input._context;
-        const hashed_string& target  = input._declaredColor[0]._attachment;
+        const hashed_string& target  = input._listDeclaredColor[0]._attachment;
         registerDeclaredInputs( context, input._passDesc );
         if ( beginColorPass( context, target, hashed_string{}, getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
             return;
@@ -3235,7 +3235,7 @@ namespace sw
         const RenderGraphPassDesc& passDesc = input._passDesc;
         // 이 뷰에서 빠진 패스는 셋업이 출력 이름을 원본에 잇거나 비웠다(`applyViewPassSelection` — 꺼진 효과, 읽는 패스가 모두 빠진 패스). 아무것도 기록하지 않는다.
         // 후처리를 끈 뷰 · 품질로 꺼지는 효과(`shouldSkipWithoutPostProcess`)도 모두 이 길이다 — 원본을 복사하거나 셰이더가 원본을 고르던 길은 지웠다.
-        if ( getActivePool().isForwarded( input._declaredColor[0]._attachment ) )
+        if ( getActivePool().isForwarded( input._listDeclaredColor[0]._attachment ) )
             return false;
         // 컴퓨트 구현(`_implementation="Compute"`)은 네이티브 bindless 에서만 돈다. 에뮬 백엔드는 픽셀 구현이다 — 능력이 정한 길이고 PSO 도 그 백엔드에는 만들지 않는다.
         if ( passDesc.usesComputeImplementation( _pDevice->supportsNativeBindlessSampling() ) )
@@ -3357,7 +3357,7 @@ namespace sw
 
         FramePassContext&                          context  = input._context;
         const RenderGraphPassDesc&                 passDesc = input._passDesc;
-        const hashed_string&                       target   = input._declaredColor[0]._attachment;
+        const hashed_string&                       target   = input._listDeclaredColor[0]._attachment;
         ComputePipeline                            pipeline;
         const TransientAttachmentPool::Attachment* pOutput = nullptr;
         if ( tryGetComputeOutput( input, pipeline, pOutput ) == false )
@@ -3418,7 +3418,7 @@ namespace sw
     bool FrameRecorder::tryGetComputeOutput( const ViewPassExecuteContext& input, ComputePipeline& outPipeline, const TransientAttachmentPool::Attachment*& outOutput )
     {
         outPipeline = _psoManager.findPipelineComputePSO( input._passDesc._name );
-        outOutput   = &getActivePool().find( input._declaredColor[0]._attachment );
+        outOutput   = &getActivePool().find( input._listDeclaredColor[0]._attachment );
         if ( outPipeline.isValid() && outOutput->_uav != kInvalidDescriptorIndex )
             return true;
         SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ComputePassNotReady", "Compute pass '%#' has no PSO or no RW output - it does not run", input._passDesc._name );
@@ -3437,16 +3437,16 @@ namespace sw
 
     bool FrameRecorder::beginDeclaredColorPass( const ViewPassExecuteContext& input )
     {
-        const vector<RenderGraphPassDesc::ResolvedAttachment>& listDeclaredColor = input._declaredColor;
+        const vector<RenderGraphPassDesc::ResolvedAttachment>& listDeclaredColor = input._listDeclaredColor;
         const uint32                                           colorCount        = MathUtil::min( static_cast<uint32>( listDeclaredColor.size() ), static_cast<uint32>( kMaxColorAttachments ) );
-        hashed_string                                          arrNames[kMaxColorAttachments]{};
-        RHIRenderPassLoadOp                                    arrLoads[kMaxColorAttachments]{};
+        hashed_string                                          arrName[kMaxColorAttachments]{};
+        RHIRenderPassLoadOp                                    arrLoad[kMaxColorAttachments]{};
         for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
         {
-            arrNames[colorIndex] = listDeclaredColor[colorIndex]._attachment;
-            arrLoads[colorIndex] = getColorLoadFor( arrNames[colorIndex] );
+            arrName[colorIndex] = listDeclaredColor[colorIndex]._attachment;
+            arrLoad[colorIndex] = getColorLoadFor( arrName[colorIndex] );
         }
-        return beginColorPassMrt( input._context, arrNames, arrLoads, colorCount, input._passDepth, getColorLoadFor( input._passDepth ) );
+        return beginColorPassMrt( input._context, arrName, arrLoad, colorCount, input._passDepth, getColorLoadFor( input._passDepth ) );
     }
 
     bool FrameRecorder::copyAttachment( FramePassContext& context, const hashed_string& source, const hashed_string& destination )

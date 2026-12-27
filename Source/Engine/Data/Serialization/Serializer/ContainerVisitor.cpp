@@ -26,7 +26,7 @@ namespace sw
                     case ContainerElementKind::NestedContainer:
                     {
                         writer.beginNestedContainer( slot );
-                        ContainerVisitor::write( ValueAddress{ pElement }, *nested._elementNested, writer, context );
+                        ContainerVisitor::write( ValueAddress{ pElement }, *nested._pElementNested, writer, context );
                         writer.endNestedContainer( slot );
                         break;
                     }
@@ -55,7 +55,7 @@ namespace sw
                 switch ( plan._kind )
                 {
                     case ContainerElementKind::NestedContainer:
-                        return ContainerVisitor::read( MutableValueAddress{ pElement }, *nested._elementNested, reader, context );
+                        return ContainerVisitor::read( MutableValueAddress{ pElement }, *nested._pElementNested, reader, context );
                     case ContainerElementKind::OwnedPointer:
                         return ContainerReadResult::StreamBroken; // 시퀀스만 — readSequence 가 먼저 가른다(맵 값 계획은 이 모양을 만들지 않는다)
                     case ContainerElementKind::ValueObject:
@@ -180,7 +180,7 @@ namespace sw
     ContainerElementPlan ContainerElementPlan::make( const NestedContainerInfo& nested, const ContainerSlot slot, const SerializeContext& context )
     {
         ContainerElementPlan plan{};
-        if ( nested._elementNested != nullptr )
+        if ( nested._pElementNested != nullptr )
         {
             plan._kind = ContainerElementKind::NestedContainer;
         }
@@ -199,10 +199,10 @@ namespace sw
     void ContainerVisitor::write( const ValueAddress container, const NestedContainerInfo& nested, IContainerWriter& writer, const SerializeContext& context )
     {
         const void* const pContainer = container.get();
-        if ( pContainer == nullptr || nested._wrapper == nullptr )
+        if ( pContainer == nullptr || nested._pWrapper == nullptr )
             return;
 
-        const ISequenceContainerWrapper* pSequence = nested._wrapper->asSequence();
+        const ISequenceContainerWrapper* pSequence = nested._pWrapper->asSequence();
         if ( pSequence != nullptr )
         {
             const ContainerElementPlan plan         = ContainerElementPlan::make( nested, ContainerSlot::SequenceElement, context );
@@ -216,7 +216,7 @@ namespace sw
             return;
         }
 
-        const IMapContainerWrapper* pMap = nested._wrapper->asMap();
+        const IMapContainerWrapper* pMap = nested._pWrapper->asMap();
         if ( pMap == nullptr )
             return;
         const ContainerElementPlan plan = ContainerElementPlan::make( nested, ContainerSlot::MapValue, context );
@@ -233,13 +233,13 @@ namespace sw
     ContainerReadResult ContainerVisitor::read( const MutableValueAddress container, const NestedContainerInfo& nested, IContainerReader& reader, const SerializeContext& context )
     {
         void* const pContainer = container.get();
-        if ( pContainer == nullptr || nested._wrapper == nullptr )
+        if ( pContainer == nullptr || nested._pWrapper == nullptr )
             return ContainerReadResult::StreamBroken;
 
-        const ISequenceContainerWrapper* pSequence = nested._wrapper->asSequence();
+        const ISequenceContainerWrapper* pSequence = nested._pWrapper->asSequence();
         if ( pSequence != nullptr )
             return ContainerVisitorInternal::readSequence( pContainer, *pSequence, nested, reader, context );
-        const IMapContainerWrapper* pMap = nested._wrapper->asMap();
+        const IMapContainerWrapper* pMap = nested._pWrapper->asMap();
         if ( pMap != nullptr )
             return ContainerVisitorInternal::readMap( pContainer, *pMap, nested, reader, context );
         return ContainerReadResult::StreamBroken;

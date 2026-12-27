@@ -183,7 +183,7 @@ namespace sw
                     }
                     continue;
                 }
-                const bool      bMap    = bContainer && prop._container._wrapper->asMap() != nullptr;
+                const bool      bMap    = bContainer && prop._container._pWrapper->asMap() != nullptr;
                 const JSONValue outSlot = destination.set( XMLFields::getAttributeName( prop ) );
                 if ( field.isArray() )
                     outSlot.setArray();

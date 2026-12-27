@@ -85,13 +85,13 @@ SW_TEST_CASE( ReplayRecorderTest, IntentsRoundTripAndNamesAreWrittenOnce )
     SW_REQUIRE_TRUE( ReplayRecorder::appendIntentHistory( history, file ) );
     const vector<ReplayChunk>& listChunk = file.getChunks();
     SW_REQUIRE_EQUAL( size_t{ 3 }, listChunk.size() );
-    const uint64 arrExpectedNewNames[] = { 1, 1, 0 };
+    const uint64 arrExpectedNewNameCount[] = { 1, 1, 0 };
     for ( size_t chunkIndex = 0; chunkIndex < listChunk.size(); ++chunkIndex )
     {
         SW_EXPECT_TRUE( listChunk[chunkIndex]._track == ReplayTrack::Intent );
         SW_EXPECT_EQUAL( static_cast<uint32>( 7 + chunkIndex ), listChunk[chunkIndex]._tick );
         BitReader reader( listChunk[chunkIndex]._bytes.data(), static_cast<int32>( listChunk[chunkIndex]._bytes.size() ) );
-        SW_EXPECT_EQUAL( arrExpectedNewNames[chunkIndex], reader.readVarUint() );
+        SW_EXPECT_EQUAL( arrExpectedNewNameCount[chunkIndex], reader.readVarUint() );
     }
 
     ControlIntentHistory loaded;

@@ -47,8 +47,8 @@ namespace sw::editor
         {
         public:
             explicit RetargetListEdit( const vector<T>& listShown )
-                : _shown{ listShown }
-                , _edit{}
+                : _listShown{ listShown }
+                , _listEdit{}
                 , _bEditing{ SW_FALSE }
             {
             }
@@ -58,19 +58,19 @@ namespace sw::editor
             {
                 if ( _bEditing == SW_FALSE )
                 {
-                    _edit     = _shown;
+                    _listEdit = _listShown;
                     _bEditing = SW_TRUE;
                 }
-                return _edit;
+                return _listEdit;
             }
             /** @brief 지금 보일 표입니다(고쳤으면 사본). */
-            const vector<T>& view() const { return _bEditing == SW_TRUE ? _edit : _shown; }
+            const vector<T>& view() const { return _bEditing == SW_TRUE ? _listEdit : _listShown; }
             /** @brief 사본을 넘겨줍니다. `edit` 을 부른 뒤에만 부릅니다. */
-            vector<T>&& take() { return std::move( _edit ); }
+            vector<T>&& take() { return std::move( _listEdit ); }
 
         private:
-            const vector<T>& _shown;
-            vector<T>        _edit;
+            const vector<T>& _listShown;
+            vector<T>        _listEdit;
             uint8            _bEditing : 1;
         };
     } // namespace

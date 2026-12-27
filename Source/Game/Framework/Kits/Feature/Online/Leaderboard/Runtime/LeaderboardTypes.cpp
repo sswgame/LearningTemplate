@@ -12,7 +12,7 @@ namespace sw
 {
     namespace
     {
-        struct LeaderboardRuleInternal
+        struct LeaderboardTypesInternal
         {
             /** @brief 시즌 보드의 시즌 하나에서 어긴 규칙을 @p outListError 에 더합니다. 시즌 번호는 앞선 시즌과 겹치지 않아야 합니다. */
             static void collectSeasonErrors( const LeaderboardDef& board, size_t seasonIndex, vector<string>& outListError )
@@ -70,7 +70,7 @@ namespace sw
             listError.push_back( "시즌 목록은 초기화가 Season 인 보드에만 둡니다" );
         for ( size_t seasonIndex = 0; seasonIndex < _listSeason.size(); ++seasonIndex )
         {
-            LeaderboardRuleInternal::collectSeasonErrors( *this, seasonIndex, listError );
+            LeaderboardTypesInternal::collectSeasonErrors( *this, seasonIndex, listError );
         }
         return StringUtil::join( listError, "; " );
     }

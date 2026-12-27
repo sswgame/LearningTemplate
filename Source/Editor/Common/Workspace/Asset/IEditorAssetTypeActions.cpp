@@ -14,7 +14,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorAssetTypeActionsInternal
+        struct IEditorAssetTypeActionsInternal
         {
             /** @brief `_base` 로 이은 부모를 따라가는 깊이의 상한입니다. 깨진 데이터의 순환에서도 끝난다. */
             static constexpr uint32 kMaxBaseDepth = 4;
@@ -50,7 +50,7 @@ namespace sw::editor
         const string_view            textureKindID = Texture2D::kAssetType.getNameText();
         string                       current{ path };
         vector<EditorAssetReference> listDependency;
-        for ( uint32 depth = 0; depth < EditorAssetTypeActionsInternal::kMaxBaseDepth; ++depth )
+        for ( uint32 depth = 0; depth < IEditorAssetTypeActionsInternal::kMaxBaseDepth; ++depth )
         {
             index.findDependencies( current, listDependency );
             string basePath;
@@ -62,7 +62,7 @@ namespace sw::editor
                         basePath = dependency._targetPath; // `_base` 의 부모 — 이 파일이 그림을 적지 않았으면 따라간다
                     continue;
                 }
-                if ( _image == EditorThumbnailImage::MaterialBall && EditorAssetTypeActionsInternal::isAlbedoSlot( dependency._slotName ) == false )
+                if ( _image == EditorThumbnailImage::MaterialBall && IEditorAssetTypeActionsInternal::isAlbedoSlot( dependency._slotName ) == false )
                     continue; // 노멀 · 마스크 · 램프는 알베도가 없어도 공에 그리지 않는다
                 // 텍스처 종류의 미리보기 규칙(원본이면 그 산출물)을 그대로 쓴다. 다른 종류는 따라가지 않는다(머티리얼이 머티리얼을 적어도 돌지 않는다).
                 const EditorAssetTypeRegistration* pInfo    = EditorAssetTypeRegistry::findKindInfoForPath( dependency._targetPath );

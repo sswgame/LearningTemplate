@@ -62,7 +62,7 @@ namespace
     {
     public:
         FakeDeviceRenderer( vector<const utf8*>& outListEvent, bool bPending, BackendChangeResult result )
-            : _events{ outListEvent }
+            : _listEvent{ outListEvent }
             , _result{ result }
             , _bPending{ static_cast<uint8>( bPending ? SW_TRUE : SW_FALSE ) }
             , _reserved{ 0 }
@@ -81,7 +81,7 @@ namespace
         bool                hasPendingBackendChange() const override { return _bPending == SW_TRUE; }
         BackendChangeResult applyPendingBackendChange() override
         {
-            _events.push_back( TestDeviceChangeSequenceInternal::kDeviceEvent );
+            _listEvent.push_back( TestDeviceChangeSequenceInternal::kDeviceEvent );
             _bPending = SW_FALSE;
             return _result;
         }
@@ -95,7 +95,7 @@ namespace
 
     private:
         DevCounter                _unusedCounter; ///< 이 대역은 장치를 다시 만들지 않는다 — 늘 0 인 칸
-        vector<const utf8*>&      _events;
+        vector<const utf8*>&      _listEvent;
         const BackendChangeResult _result;
         uint8                     _bPending : 1;
         [[maybe_unused]] uint8    _reserved : 7;

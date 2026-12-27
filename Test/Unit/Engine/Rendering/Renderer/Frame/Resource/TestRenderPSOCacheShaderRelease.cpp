@@ -72,14 +72,14 @@ namespace
     }
 
     /** @brief 결과의 퍼뮤테이션 해시를 차례대로 덧붙입니다. 실패 결과라 레이아웃이 없어야 합니다. */
-    void appendResultOrder( MaterialPSOBuilder& builder, vector<uint64>& inOutListOrder )
+    void appendResultOrder( MaterialPSOBuilder& builder, vector<uint64>& inoutListOrder )
     {
         vector<MaterialPSOBuilder::Result> listResult;
         builder.takeResults( listResult );
         for ( const MaterialPSOBuilder::Result& result : listResult )
         {
             SW_EXPECT_TRUE( result._pLayout == nullptr );
-            inOutListOrder.push_back( result._key._permutationHash );
+            inoutListOrder.push_back( result._key._permutationHash );
         }
     }
 

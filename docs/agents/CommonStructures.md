@@ -149,7 +149,7 @@
 | XML 원문에서 태그를 닫는 `>` 찾기 | `XMLDocument::findTagEnd`(따옴표 안 `>` 건너뜀) | Engine/Data/Serialization/XML/XMLDocument.h | 손 따옴표 루프 |
 | XML 원문에서 선언 · 주석 · `<!…>` 건너뛰기 | `XMLDocument::findMarkupEnd`(파이썬 `asset_reference_scan._find_markup_end`) | Engine/Data/Serialization/XML/XMLDocument.h | 첫 `>` 까지 건너뛰기 |
 | XML 자식 돌기(이름 거르기 포함) | `XMLNode::children( 이름 )` → `XMLChildRange` | Engine/Data/Serialization/XML/XMLDocument.h | `findChild` · `findNextSibling` 루프 |
-| 프로퍼티 컨테이너 단계(바깥 → 안) 돌기 | `prop._container.getLevels()` → `NestedContainerLevelRange` | Foundation/Reflection/PropertyInfo.h | `_elementNested` 손 루프 |
+| 프로퍼티 컨테이너 단계(바깥 → 안) 돌기 | `prop._container.getLevels()` → `NestedContainerLevelRange` | Foundation/Reflection/PropertyInfo.h | `_pElementNested` 손 루프 |
 | 가변 길이 정수(LEB128) · ZigZag | `VarIntUtil`(`encodeVarUint64` · `decodeVarUint64` · `encodeZigZag`) | Core/Serialization/VarIntUtil.h | 손 7 비트 루프 |
 | JSON 을 앞에서부터 쓰기(트리 없음) | `JSONWriter`(`beginObject` · `key` · `valueString` · `finish`). 고쳐 가며 만들면 `JSONDocument` | Core/Serialization/JSONWriter.h | 서식으로 JSON 글 잇기 · 손 이스케이프 |
 | 프레임을 넘겨 드는 프로퍼티 참조 | `PropertyHandle`(`of` · `find`) | Foundation/Reflection/PropertyHandle.h | `const PropertyInfo*` 멤버(다시 등록되면 낡는다) |

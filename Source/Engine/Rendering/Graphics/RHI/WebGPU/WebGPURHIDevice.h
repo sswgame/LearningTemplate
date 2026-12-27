@@ -553,16 +553,16 @@ namespace sw
         /** @brief 종류 @p kind · 용도 @p usage 의 버퍼를 만들고 @p pData 가 있으면 담습니다. 크기는 4 의 배수로 올린다(명세의 쓰기 정렬). */
         RHIBufferHandle createBufferOfKind( uint64 sizeBytes, uint32 elementSize, RHIBufferKind kind, WGPUBufferUsage usage, const void* pData, const utf8* pLabel );
         /**
-         * @brief 셰이더 꾸러미로 셰이더 모듈을 만들고, 그 WGSL 의 그룹 0 바인딩을 단계 @p stage 가 보는 레이아웃 항목으로 @p ioListLayoutEntry 에 더합니다(번호 오름차순).
+         * @brief 셰이더 꾸러미로 셰이더 모듈을 만들고, 그 WGSL 의 그룹 0 바인딩을 단계 @p stage 가 보는 레이아웃 항목으로 @p inoutListLayoutEntry 에 더합니다(번호 오름차순).
          * @details 다른 단계가 같은 번호를 이미 더했으면 보이는 단계만 합친다. 꾸러미가 아니거나, 선언을 읽지 못하거나, 두 단계의 선언이 다르면 오류를 남기고 nullptr 입니다.
          */
-        WebGPUOwned<WGPUShaderModule> createShaderModule( const vector<uint8>& bytecode, const utf8* pLabel, WGPUShaderStage stage, vector<WGPUBindGroupLayoutEntry>& ioListLayoutEntry );
+        WebGPUOwned<WGPUShaderModule> createShaderModule( const vector<uint8>& bytecode, const utf8* pLabel, WGPUShaderStage stage, vector<WGPUBindGroupLayoutEntry>& inoutListLayoutEntry );
         /**
-         * @brief @p listLayoutEntry 로 그룹 0 의 명시 레이아웃과 파이프라인 레이아웃을 짓고 @p ioRecord 의 그룹 레이아웃 · 바인딩을 채웁니다. 항목이 없으면 nullptr 입니다(자동 레이아웃).
+         * @brief @p listLayoutEntry 로 그룹 0 의 명시 레이아웃과 파이프라인 레이아웃을 짓고 @p inoutRecord 의 그룹 레이아웃 · 바인딩을 채웁니다. 항목이 없으면 nullptr 입니다(자동 레이아웃).
          * @details 자동 레이아웃은 동적 오프셋을 켜지 못한다(https://www.w3.org/TR/webgpu/#default-pipeline-layout). 루트 상수 칸을 먼저, 나머지 상수 버퍼를 번호 차례로
          *          `kMaxDynamicUniformBuffers` 개까지 동적 오프셋으로 둔다. 돌려준 파이프라인 레이아웃은 소유 핸들이라 파이프라인을 만든 뒤 범위를 나가면 놓인다(파이프라인이 붙든다 — 명세).
          */
-        WebGPUOwned<WGPUPipelineLayout> createPipelineLayout( vector<WGPUBindGroupLayoutEntry>& listLayoutEntry, const utf8* pLabel, WebGPUPipelineRecord& ioRecord );
+        WebGPUOwned<WGPUPipelineLayout> createPipelineLayout( vector<WGPUBindGroupLayoutEntry>& listLayoutEntry, const utf8* pLabel, WebGPUPipelineRecord& inoutRecord );
         /** @brief 전송 하나의 완료 표지를 큐에 넣고 시리얼을 받습니다. 표지는 지금까지 큐에 낸 일이 끝나면 켜진다(`wgpuQueueOnSubmittedWorkDone`). */
         [[nodiscard]] uint64 enqueueQueueFence();
         /** @brief 읽기 버퍼 매핑이 끝나면 부르는 콜백입니다. userdata1 은 전송 표지(장치 · 시리얼을 든다)입니다. 패딩을 벗긴 바이트를 결과에 담는다. */

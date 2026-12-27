@@ -138,7 +138,7 @@ namespace sw::editor
         return linear == RHIFormat::ASTC_4x4_UNORM || linear == RHIFormat::ETC2_RGBA8_UNORM || linear == RHIFormat::EAC_R11_UNORM || linear == RHIFormat::EAC_RG11_UNORM;
     }
 
-    bool TextureBlockEncoder::encodeMip( RHIFormat format, const uint8* pRGBA, uint32 width, uint32 height, vector<uint8>& ioBytes, TaskSubsystem* pTaskManager )
+    bool TextureBlockEncoder::encodeMip( RHIFormat format, const uint8* pRGBA, uint32 width, uint32 height, vector<uint8>& inoutBytes, TaskSubsystem* pTaskManager )
     {
         using Internal = TextureBlockEncoderInternal;
         if ( isEncodable( format ) == false )
@@ -151,16 +151,16 @@ namespace sw::editor
         const uint32    blockBytes   = RHIFormatInfo::getBlockInfo( linearFormat )._blockBytes;
         const uint32    blocksX      = ( width + Internal::kBlockSize - 1 ) / Internal::kBlockSize;
         const uint32    blocksY      = ( height + Internal::kBlockSize - 1 ) / Internal::kBlockSize;
-        const size_t    offset       = ioBytes.size();
+        const size_t    offset       = inoutBytes.size();
         const size_t    mipBytes     = static_cast<size_t>( blocksX ) * blocksY * blockBytes;
-        ioBytes.resize( offset + mipBytes );
+        inoutBytes.resize( offset + mipBytes );
 
         vector<Internal::Band> listBand;
         for ( uint32 firstRow = 0; firstRow < height; firstRow += Internal::kBandRows )
         {
             Internal::Band band;
             band._pRGBA    = pRGBA + static_cast<size_t>( firstRow ) * width * RawImageData::kChannelCount;
-            band._pOut     = ioBytes.data() + offset + static_cast<size_t>( firstRow / Internal::kBlockSize ) * blocksX * blockBytes;
+            band._pOut     = inoutBytes.data() + offset + static_cast<size_t>( firstRow / Internal::kBlockSize ) * blocksX * blockBytes;
             band._rowCount = MathUtil::min( Internal::kBandRows, height - firstRow );
             listBand.push_back( band );
         }
@@ -180,7 +180,7 @@ namespace sw::editor
         {
             if ( band._bEncoded )
                 continue;
-            ioBytes.resize( offset );
+            inoutBytes.resize( offset );
             return false;
         }
         return true;

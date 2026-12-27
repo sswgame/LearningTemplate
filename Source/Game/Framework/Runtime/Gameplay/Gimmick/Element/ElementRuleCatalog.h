@@ -123,8 +123,8 @@ namespace sw
 
         PROPERTY()
         hashed_string _id{};
-        PROPERTY()
-        vector<hashed_string> _flags{};
+        PROPERTY( Name = "flags" )
+        vector<hashed_string> _listFlag{};
         PROPERTY( ExtraAttributes )
         vector<ElementMaterialParam> _listParam{};
     };

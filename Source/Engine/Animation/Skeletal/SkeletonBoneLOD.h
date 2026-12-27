@@ -63,10 +63,10 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( ChildElement, ItemElement = "bone" )
-        vector<SkeletonBoneLODCoreBone> _coreBones{};
-        PROPERTY( ChildElement, ItemElement = "level" )
-        vector<SkeletonBoneLODLevel> _levels{};
+        PROPERTY( ChildElement, ItemElement = "bone", Name = "coreBones" )
+        vector<SkeletonBoneLODCoreBone> _listCoreBone{};
+        PROPERTY( ChildElement, ItemElement = "level", Name = "levels" )
+        vector<SkeletonBoneLODLevel> _listLevel{};
     };
 
     /**

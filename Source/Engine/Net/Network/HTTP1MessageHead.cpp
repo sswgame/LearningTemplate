@@ -74,14 +74,14 @@ namespace sw
             }
 
             /** @brief Content-Length 값 하나를 읽고 앞서 본 값과 맞춥니다(같은 값의 반복만 받는다 — RFC 9110 8.6). 목록(`1, 1`)은 숫자가 아니라 거절된다. */
-            static bool readContentLength( string_view value, optional<uint64>& inOutLength, HTTP1MessageHead& outValue )
+            static bool readContentLength( string_view value, optional<uint64>& inoutLength, HTTP1MessageHead& outValue )
             {
                 uint64 length = 0;
                 if ( StringUtil::parseDecimalDigits( value, length ) == false ) // RFC 9110 `1*DIGIT` — 부호 · 공백 · 넘침은 거절
                     return reject( outValue, "malformed Content-Length" );
-                if ( inOutLength.has_value() && *inOutLength != length )
+                if ( inoutLength.has_value() && *inoutLength != length )
                     return reject( outValue, "conflicting Content-Length" );
-                inOutLength = length;
+                inoutLength = length;
                 return true;
             }
 
