@@ -22,7 +22,7 @@ from verify.verify_record import (  # noqa: E402
     FAILED_TESTS_FILE, FAILURES_HEAD, FAILURES_SEEN, FAILURES_TABLE, OK_FILE, STAGES_FILE, VerifyFailure, append_failures, decide_scope_base, decide_skip, find_unverified_pushes, format_duration,
     clear_stage, format_remaining, is_non_input, find_resume_point, list_resume_records, LoadGroupRecord, read_failed_tests, read_load_groups, read_stages, update_load_groups, reset_failures, run_failures, write_failed_tests, write_ok, write_stage,
 )
-from environment_setup.git_hooks import install_pre_commit_hook  # noqa: E402
+from environment_setup.setup import install_pre_commit_hook  # noqa: E402
 from common.verify_config import read_verify_list  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import run_process  # noqa: E402

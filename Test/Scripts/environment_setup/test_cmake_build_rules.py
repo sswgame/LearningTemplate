@@ -1,29 +1,9 @@
 """
-CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부른다(타깃이 필요한 판정은 통합 configure 가 본다).
+Test/Scripts/environment_setup/test_cmake_build_rules.py
 
-- `sw_get_excluded_platform_patterns`(cmake/Modules/Build/PlatformFolders.cmake): 플랫폼 폴더 규칙. 구성이 짓지 않는 소스의 표(`SW_EXCLUDED_SOURCE_PATTERNS`)에 드는 정규식이다.
-- `sw_get_target_platform`(cmake/Modules/Config/TargetPlatform.cmake): 대상 플랫폼 표. project() 앞에는 vcpkg triplet(없으면 호스트)으로, 뒤에는 CMAKE_SYSTEM_NAME 으로 같은 줄을 찾고,
-  프리셋의 triplet 과 매니페스트의 플랫폼 낱말이 모두 표에 있다. 표에 없는 대상은 구성을 세운다.
-- `sw_write_vcpkg_overlay_triplets`(cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake): 생성한 x64-linux 트리플릿의 바이트는 그대로이고(바뀌면 포트를 모두 다시 짓는다)
-  arm64-linux 는 FMA 축약 끄기(`-ffp-contract=off`)만 더한다. arm64-android 도 기본 triplet 에 그 깃발을 더한다.
-- `sw_compute_unity_groups_internal`(cmake/Modules/Build/UnityBuild.cmake): 유니티 묶음 나누기. 소스마다 열쇠 · 칸을 세는 기준 구현과 같은 묶음이 나온다.
-- `sw_get_link_pool_size`(cmake/Modules/Config/LinkJobPool.cmake): Ninja 링크 풀 크기 — ThinLTO 구성은 하나(그 링크가 코어를 모두 쓴다).
-- `sw_resolve_auto_option`(cmake/Modules/Config/AutoOption.cmake): 유도 옵션의 틀 — 캐시는 auto 로 남고 푼 값은 보통 변수, 모르는 값은 실패.
-- `sw_resolve_memory_backend`(cmake/Modules/Config/MemoryBackend.cmake): 힙 백엔드 auto 풀기 — 새니타이저 · 웹만 crt, 명시한 mimalloc 이 걸리면 구성 실패.
-- `read_enum_names`(`Scripts/common/module_manifest.py`): 매니페스트 낱말을 `ModuleCatalog.h` 의 열거자 이름에서 읽는다.
-  열거자 뒤의 리플렉션 메타 `ENUMERATOR( ... )` · 값 · 줄 주석을 건너뛰고, 실제 헤더에서 CMake 가 쓰는 낱말(Editor · Kit · RHI · Android · Dev · Client …)이 나온다
-  — 메타를 붙이자 이름을 하나도 못 읽어 모든 구성이 선 회귀.
-- 쿠킹 표(`Config/Build/CookContract.json` rhi_backends → `Scripts/generators/config_headers.py` 가 쓴 CookContract.cmake → cmake/Modules/Build/RHIBackends.cmake):
-  configure 와 같은 생성기로 표를 쓰고 include 하면 백엔드마다 모듈 · 소스 폴더 · 명령줄 이름이 서고 기본 백엔드가 표에 있다. 명령줄 이름(dx12)은 구성을 세운다.
-  표 규칙이 어긋나면(기본 백엔드가 표에 없다 · 명령줄 이름이 겹친다) 생성기가 멈춘다.
-- `Scripts/generators/cmake_tables.py`(ConfigVars.cmake): 파이썬 상수를 CMake 가 같은 값으로 읽는다. 따옴표 · 역슬래시와 리스트(`;` 로 이은 칸)도 그대로 돌아온다.
-- 배포 빌드의 굽기 끄기(`SW_COOK_PACKS` — cmake/Modules/Build/HostTools.cmake · CookTargets.cmake): 끄면 호스트 개발 빌드 없이 지나가고 굽기 타깃을 만들지 않는다. 교차 빌드는 끌 수 없다.
-  배포 프리셋은 켠 값을 적는다 — `build-package --packs` 가 끈 캐시를 다음 `cmake --preset` 이 되돌린다.
-- arm64 의 `char` 부호(cmake/Toolchain/Architecture.cmake): GNU 드라이버에 `-fsigned-char` 를 주고, 반사 파서도 같은 옵션을 libclang 에 넘긴다(Config/Environment/ParserConfig.json).
-- `sw_find_dev_kind_links_internal`(cmake/Modules/Build/ShippingLinkCheck.cmake): 배포 링크 폐쇄 검사. 가짜 그래프에 Dev · Editor 종류 타깃(DevFolders.json)을 넣으면 찾고,
-  런타임만 있으면 비어 있다. 생성기 식 `$<LINK_ONLY:X>` 를 따라가고 가져온 타깃 · 시스템 라이브러리는 건너뛴다.
+CMake 빌드 규칙 함수를 `cmake -P` 로 불러 보는 검사 — 플랫폼 폴더 · 소스 폴더 표 · 유니티 묶음 · 옵션 · 링크 풀 · 메모리 백엔드 · 대상 플랫폼 · Shipping 링크 검사와 Ninja 빌드 기록.
 
-실행: python -X utf8 Test/Scripts/environment_setup/test_cmake_build_rules.py (CTest `Scripts.CmakeBuildRules` 와 같은 입구, cmake 는 PATH 에서 찾는다).
+실행: python -X utf8 Test/Scripts/environment_setup/test_cmake_build_rules.py (CTest `Scripts.CmakeBuildRules`).
 """
 
 from __future__ import annotations
@@ -37,15 +17,41 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
 from common import project_constants  # noqa: E402
-from common.project_paths import get_project_root  # noqa: E402
-from common.script_command import find_cmake  # noqa: E402
-from common.run_process import run_process  # noqa: E402
 from common.key_tables import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
+from common.run_process import run_process  # noqa: E402
+from common.script_command import find_cmake  # noqa: E402
 from generators import cmake_tables  # noqa: E402
 from generators.cmake_tables import generate_cmake_constants  # noqa: E402
 from generators.config_headers import generate_cook_contract  # noqa: E402
 from generators.generator_output import format_cmake_set  # noqa: E402
 
+
+# ------------------------------------------------------------------------------
+# CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부른다(타깃이 필요한 판정은 통합 configure 가 본다).
+#
+# - `sw_get_excluded_platform_patterns`(cmake/Modules/Build/PlatformFolders.cmake): 플랫폼 폴더 규칙. 구성이 짓지 않는 소스의 표(`SW_EXCLUDED_SOURCE_PATTERNS`)에 드는 정규식이다.
+# - `sw_get_target_platform`(cmake/Modules/Config/TargetPlatform.cmake): 대상 플랫폼 표. project() 앞에는 vcpkg triplet(없으면 호스트)으로, 뒤에는 CMAKE_SYSTEM_NAME 으로 같은 줄을 찾고,
+#   프리셋의 triplet 과 매니페스트의 플랫폼 낱말이 모두 표에 있다. 표에 없는 대상은 구성을 세운다.
+# - `sw_write_vcpkg_overlay_triplets`(cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake): 생성한 x64-linux 트리플릿의 바이트는 그대로이고(바뀌면 포트를 모두 다시 짓는다)
+#   arm64-linux 는 FMA 축약 끄기(`-ffp-contract=off`)만 더한다. arm64-android 도 기본 triplet 에 그 깃발을 더한다.
+# - `sw_compute_unity_groups_internal`(cmake/Modules/Build/UnityBuild.cmake): 유니티 묶음 나누기. 소스마다 열쇠 · 칸을 세는 기준 구현과 같은 묶음이 나온다.
+# - `sw_get_link_pool_size`(cmake/Modules/Config/LinkJobPool.cmake): Ninja 링크 풀 크기 — ThinLTO 구성은 하나(그 링크가 코어를 모두 쓴다).
+# - `sw_resolve_auto_option`(cmake/Modules/Config/AutoOption.cmake): 유도 옵션의 틀 — 캐시는 auto 로 남고 푼 값은 보통 변수, 모르는 값은 실패.
+# - `sw_resolve_memory_backend`(cmake/Modules/Config/MemoryBackend.cmake): 힙 백엔드 auto 풀기 — 새니타이저 · 웹만 crt, 명시한 mimalloc 이 걸리면 구성 실패.
+# - `read_enum_names`(`Scripts/common/module_manifest.py`): 매니페스트 낱말을 `ModuleCatalog.h` 의 열거자 이름에서 읽는다.
+#   열거자 뒤의 리플렉션 메타 `ENUMERATOR( ... )` · 값 · 줄 주석을 건너뛰고, 실제 헤더에서 CMake 가 쓰는 낱말(Editor · Kit · RHI · Android · Dev · Client …)이 나온다
+#   — 메타를 붙이자 이름을 하나도 못 읽어 모든 구성이 선 회귀.
+# - 쿠킹 표(`Config/Build/CookContract.json` rhi_backends → `Scripts/generators/config_headers.py` 가 쓴 CookContract.cmake → cmake/Modules/Build/RHIBackends.cmake):
+#   configure 와 같은 생성기로 표를 쓰고 include 하면 백엔드마다 모듈 · 소스 폴더 · 명령줄 이름이 서고 기본 백엔드가 표에 있다. 명령줄 이름(dx12)은 구성을 세운다.
+#   표 규칙이 어긋나면(기본 백엔드가 표에 없다 · 명령줄 이름이 겹친다) 생성기가 멈춘다.
+# - `Scripts/generators/cmake_tables.py`(ConfigVars.cmake): 파이썬 상수를 CMake 가 같은 값으로 읽는다. 따옴표 · 역슬래시와 리스트(`;` 로 이은 칸)도 그대로 돌아온다.
+# - 배포 빌드의 굽기 끄기(`SW_COOK_PACKS` — cmake/Modules/Build/HostTools.cmake · CookTargets.cmake): 끄면 호스트 개발 빌드 없이 지나가고 굽기 타깃을 만들지 않는다. 교차 빌드는 끌 수 없다.
+#   배포 프리셋은 켠 값을 적는다 — `build-package --packs` 가 끈 캐시를 다음 `cmake --preset` 이 되돌린다.
+# - arm64 의 `char` 부호(cmake/Toolchain/Architecture.cmake): GNU 드라이버에 `-fsigned-char` 를 주고, 반사 파서도 같은 옵션을 libclang 에 넘긴다(Config/Environment/ParserConfig.json).
+# - `sw_find_dev_kind_links_internal`(cmake/Modules/Build/ShippingLinkCheck.cmake): 배포 링크 폐쇄 검사. 가짜 그래프에 Dev · Editor 종류 타깃(DevFolders.json)을 넣으면 찾고,
+#   런타임만 있으면 비어 있다. 생성기 식 `$<LINK_ONLY:X>` 를 따라가고 가져온 타깃 · 시스템 라이브러리는 건너뛴다.
+# ------------------------------------------------------------------------------
 PROJECT_ROOT = get_project_root()
 
 
@@ -604,6 +610,62 @@ class SourceLineScanTest(unittest.TestCase):
             lines.append('message(NOTICE "found=[${found}]")')
             self.assertEqual(_run_cmake_script("\n".join(lines) + "\n")["found"],
                              "R/Source/A.h|R/Source/x|R/Source/x/notes.md|R/Source/x/y|R/Source/x/y/B.cpp|3|")
+
+
+# ------------------------------------------------------------------------------
+# 지다 만 ninja 재압축 보정 검사 — 옛 기록이 사라졌으면 .recompact 를 제자리로, 새로 열린 .ninja_log 면 완성본을 뒤에 잇고, 남은 .recompact 는 지운다
+# (cmake/Modules/Build/NinjaBuildLogs.cmake 를 `cmake -P` 로 부른다).
+# ------------------------------------------------------------------------------
+ROOT = get_project_root()
+
+MODULE_FILE = ROOT / "cmake/Modules/Build/NinjaBuildLogs.cmake"
+
+
+def _restore(binary_dir: Path) -> None:
+    script = binary_dir / "Probe.cmake"
+    script.write_text(f'include("{MODULE_FILE.as_posix()}")\nsw_restore_ninja_build_logs_internal("{binary_dir.as_posix()}")\n', encoding="utf-8")
+    result = run_process([find_cmake(), "-P", script])
+    if result.succeeded is False:
+        raise AssertionError(f"cmake -P failed ({result.return_code}):\n{result.stderr}")
+
+
+class NinjaBuildLogsTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self._folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self._folder.cleanup)
+        self.binary_dir = Path(self._folder.name)
+
+    def write(self, name: str, data: bytes) -> Path:
+        path = self.binary_dir / name
+        path.write_bytes(data)
+        return path
+
+    def test_missing_logs_come_back(self) -> None:
+        self.write(".ninja_deps.recompact", b"\x00binary;[deps]")
+        self.write(".ninja_log.recompact", b"# ninja log v6\n1\t2\t3\ta.obj\tff\n")
+        _restore(self.binary_dir)
+        self.assertEqual((self.binary_dir / ".ninja_deps").read_bytes(), b"\x00binary;[deps]")
+        self.assertTrue((self.binary_dir / ".ninja_log").read_bytes().startswith(b"# ninja log v6"))
+        self.assertEqual(list(self.binary_dir.glob("*.recompact")), [])
+
+    def test_new_log_takes_complete_lines(self) -> None:
+        self.write(".ninja_log", b"# ninja log v6\n0\t1\t2\tglobs.stamp\taa\n")
+        self.write(".ninja_log.recompact", b"# ninja log v6\n" + b"1\t2\t3\tdir;x/[a].obj\tff\n" * 20)
+        _restore(self.binary_dir)
+        lines = (self.binary_dir / ".ninja_log").read_text(encoding="utf-8").splitlines()
+        self.assertIn("0\t1\t2\tglobs.stamp\taa", lines)
+        self.assertEqual(lines.count("1\t2\t3\tdir;x/[a].obj\tff"), 20)
+        self.assertEqual(list(self.binary_dir.glob("*.recompact")), [])
+
+    def test_leftover_beside_a_live_log_is_dropped(self) -> None:
+        self.write(".ninja_deps", b"live deps that are longer")
+        self.write(".ninja_deps.recompact", b"old")
+        self.write(".ninja_log", b"# ninja log v6\n" + b"1\t2\t3\ta.obj\tff\n" * 5)
+        self.write(".ninja_log.recompact", b"# ninja")
+        _restore(self.binary_dir)
+        self.assertEqual((self.binary_dir / ".ninja_deps").read_bytes(), b"live deps that are longer")
+        self.assertEqual((self.binary_dir / ".ninja_log").read_bytes().count(b"a.obj"), 5)
+        self.assertEqual(list(self.binary_dir.glob("*.recompact")), [])
 
 
 if __name__ == "__main__":

@@ -1,12 +1,17 @@
 """
-clean-dev-caches 회귀 검사 — 나이 · 크기 상한(오래된 것부터), 연 파일 건너뛰기, 비게 된 폴더 지우기, DDC 층의 옛 항목 폴더만 지우고 모르는 폴더는 남기기, --dry-run, 정책 칸 검사.
-저장소 표가 엔진 버킷 열거 · 결과 캐시 폴더와 맞는지도 본다(어긋나면 새 버킷 폴더가 "버킷 아님" 으로 지워진다).
+Test/Scripts/environment_setup/test_workspace_care.py
 
-실행: python -X utf8 Test/Scripts/environment_setup/test_clean_dev_caches.py. 임시 폴더만 쓴다(저장소 파일은 읽기만).
+작업 폴더를 돌보는 명령(`workspace_care.py`) 검사 — clangd 컴파일 DB, 개발 캐시 정리, git 잠금 찾기.
+
+실행: python -X utf8 Test/Scripts/environment_setup/test_workspace_care.py (CTest `Scripts.WorkspaceCare`).
 """
 
 from __future__ import annotations
 
+import argparse
+import contextlib
+import io
+import json
 import os
 import re
 import sys
@@ -19,11 +24,80 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
 from common.config_file import ConfigError, require_table  # noqa: E402
-from environment_setup.clean_dev_caches import BYTES_PER_GIGABYTE, DEV_CONFIG_PATH, EvictionPolicy, evict_caches, evict_folder  # noqa: E402
+from common.key_tables import DevConfigSection, ScriptMember  # noqa: E402
 from common.project_constants import DIR_CACHE  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from common.key_tables import DevConfigSection, ScriptMember  # noqa: E402
+from common.script_command import CommandError, ScriptContext  # noqa: E402
+from environment_setup import workspace_care  # noqa: E402
+from environment_setup.workspace_care import (BYTES_PER_GIGABYTE, ClangdDbCommand, DEV_CONFIG_PATH, EvictionPolicy, MIN_AGE_SECONDS, describe_lock, evict_caches,
+                                              evict_folder, find_missing_sources, list_lock_files)  # noqa: E402
 
+
+# ------------------------------------------------------------------------------
+# clangd-db 검사: 프리셋 DB 의 유니티 묶음을 펼쳐 build/compile_commands.json 에 원자 교체로 쓰고, 같으면 쓰지 않으며, 빈 프리셋은 거절한다.
+# ------------------------------------------------------------------------------
+def _write(path: Path, text: str = "") -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _make_main_tree(root: Path) -> Path:
+    """묶음 TU 하나(원본 둘)만 든 프리셋 X 의 DB 와, DB 에 없는 .cpp 둘(하나는 다른 플랫폼 폴더)을 둔다. 원본 a 를 돌려준다."""
+    source_a, source_b = _write(root / "Source/Engine/A.cpp"), _write(root / "Source/Engine/B.cpp")
+    _write(root / "Source/Engine/Missing.cpp")
+    _write(root / "Source/Engine/Android/Only.cpp")
+    unity = _write(root / "build/X/Unity/unity_0_cxx.cxx", f'#include "{source_a.as_posix()}"\n#include "{source_b.as_posix()}"\n')
+    _write(root / "build/X/compile_commands.json", json.dumps([{"directory": "d", "file": unity.as_posix(), "command": f"cl -c -- {unity.as_posix()}"}]))
+    return source_a
+
+
+class ClangdDbTest(unittest.TestCase):
+    def run_command(self, root: Path, preset: str) -> str:
+        output = io.StringIO()
+        with mock.patch("common.script_command.get_main_working_tree", return_value=root), \
+                mock.patch.object(workspace_care, "read_other_platform_folders", return_value={"Android"}), contextlib.redirect_stdout(output):
+            ClangdDbCommand().run(ScriptContext(root), argparse.Namespace(preset=preset))
+        return output.getvalue()
+
+    def test_expanded_database_replaces_the_old_copy_atomically(self) -> None:
+        """옛 묶음 사본을 펼친 DB 로 바꾸고 임시 파일을 남기지 않는다. 같은 내용이면 다시 쓰지 않는다(clangd 가 DB 를 다시 읽지 않게)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            source_a = _make_main_tree(root)
+            target = _write(root / "build/compile_commands.json", "[]\n")
+            output = self.run_command(root, "X")
+            list_entry = json.loads(target.read_text(encoding="utf-8"))
+            self.assertEqual([Path(entry["file"]).name for entry in list_entry], ["A.cpp", "B.cpp"])
+            self.assertEqual(list_entry[0]["command"], f"cl -c -- {source_a.as_posix()}")
+            self.assertEqual(sorted(path.name for path in target.parent.iterdir() if path.is_file()), ["compile_commands.json"])
+            self.assertIn("항목 1 → 2", output)
+            self.assertIn("DB 에 없는 것 1 개", output)
+            with mock.patch("generators.generator_output.replace_text_atomically") as replace:
+                self.run_command(root, "X")
+            replace.assert_not_called()
+
+    def test_empty_preset_stops(self) -> None:
+        """빈 프리셋은 build/compile_commands.json(이 명령의 출력)을 다시 읽게 되므로 거절한다."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            _make_main_tree(root)
+            with self.assertRaisesRegex(CommandError, "--preset"):
+                self.run_command(root, "")
+
+    def test_missing_sources_leave_out_other_platform_folders(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            source_a = _make_main_tree(root)
+            with mock.patch.object(workspace_care, "read_other_platform_folders", return_value={"Android"}):
+                list_missing = find_missing_sources(root, [{"file": str(source_a)}])
+            self.assertEqual(list_missing, ["Source/Engine/B.cpp", "Source/Engine/Missing.cpp"])
+
+
+# ------------------------------------------------------------------------------
+# clean-dev-caches 회귀 검사 — 나이 · 크기 상한(오래된 것부터), 연 파일 건너뛰기, 비게 된 폴더 지우기, DDC 층의 옛 항목 폴더만 지우고 모르는 폴더는 남기기, --dry-run, 정책 칸 검사.
+# 저장소 표가 엔진 버킷 열거 · 결과 캐시 폴더와 맞는지도 본다(어긋나면 새 버킷 폴더가 "버킷 아님" 으로 지워진다).
+# ------------------------------------------------------------------------------
 REPOSITORY_ROOT = get_project_root()
 DAY = 86400
 LAYER_LIST = ScriptMember.DerivedDataSettings._listLayer
@@ -78,7 +152,7 @@ class EvictFolderTest(unittest.TestCase):
                 raise PermissionError(32, "다른 프로세스가 연 파일")
             real_remove(path)
 
-        with mock.patch("environment_setup.clean_dev_caches.os.remove", side_effect=remove):
+        with mock.patch("environment_setup.workspace_care.os.remove", side_effect=remove):
             result = evict_folder(self.root, EvictionPolicy(7, BYTES_PER_GIGABYTE), self.now, dry_run=False)
         self.assertEqual((result.removed_files, result.skipped_files, result.kept_bytes), (1, 1, 10))
         self.assertTrue(busy.exists())
@@ -171,6 +245,33 @@ class RepositoryTableTest(unittest.TestCase):
         for cache_dir in (TIDY_CACHE_DIR, SHADER_SYNTAX_CACHE_DIR, INCLUDE_INDEX_CACHE_DIR):
             self.assertEqual(cache_dir.parent, Path(DIR_CACHE))
             self.assertIn(cache_dir.name, list_cache)
+
+
+# ------------------------------------------------------------------------------
+# find-git-locks 회귀 검사 — 빈 · 닫힌 · 오래된 잠금만 찌꺼기이고, 열린 것 · 갓 만든 것 · 내용이 든 것은 지우지 않는다.
+# ------------------------------------------------------------------------------
+class GitLocksTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self._folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self._folder.cleanup)
+        self._git = Path(self._folder.name)
+        self._lock = self._git / "worktrees" / "w" / "index.lock"
+        self._lock.parent.mkdir(parents=True)
+        self._lock.touch()
+        self._later = self._lock.stat().st_mtime + MIN_AGE_SECONDS + 1
+
+    def test_every_git_folder_is_listed(self) -> None:
+        (self._git / "HEAD.lock").touch()
+        (self._git / "index").touch()
+        self.assertEqual(list_lock_files(self._git), [self._git / "HEAD.lock", self._lock])
+
+    def test_only_empty_closed_old_locks_are_leftover(self) -> None:
+        self.assertTrue(describe_lock(self._lock, self._later)[0])
+        self.assertFalse(describe_lock(self._lock, self._later - MIN_AGE_SECONDS)[0])
+        with self._lock.open("rb"):
+            self.assertFalse(describe_lock(self._lock, self._later)[0])
+        self._lock.write_bytes(b"DIRC")
+        self.assertFalse(describe_lock(self._lock, self._later + MIN_AGE_SECONDS)[0])
 
 
 if __name__ == "__main__":

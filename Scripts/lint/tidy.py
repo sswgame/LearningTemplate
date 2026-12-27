@@ -51,7 +51,7 @@ from common.file_store import ResultCache, file_sha256, to_cache_key
 from common.tool_download import load_search_paths
 from common.config_file import require_table, require_value
 from common.verify_config import OUT_OF_MEMORY_PATTERN, VERIFY_CONFIG_PATH, MemoryAdmission
-from environment_setup.llvm import clang_tidy_file_name
+from environment_setup.tool_install import clang_tidy_file_name
 
 #: 묶음 검증이 늘 짓는 구성. DB 의 유니티 묶음 항목은 `split_unity_entry` 가 원본 TU 로 펼친다.
 DEFAULT_PRESET = RELEASE_PRESET

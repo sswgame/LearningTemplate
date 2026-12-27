@@ -1,12 +1,7 @@
-#!/usr/bin/env python3
 """
-Scripts/environment_setup/llvm.py
+Scripts/environment_setup/tool_install.py
 
-LLVM 탐색 + (없으면) GitHub tar 로 Tools/LLVM 최소 키트 확보.
-Ninja/vcpkg 와 같이 find/setup 을 한 파일에 둡니다. 명령은 `py -3 -m Scripts setup --install` 이 부른다(setup.py).
-
-Windows 의 Tools/LLVM 에는 디버거(lldb.exe)와 그것이 부르는 Python 런타임(임베드 패키지)도 둔다 — 핫 리로드 뒤 브레이크포인트를
-자동으로 확인하는 데 쓴다. 이미 있는 키트에 없는 파일만 더하므로 키트를 다시 풀지 않는다(다시 풀면 PCH 를 모두 버린다).
+없는 도구를 받아 `Tools/` 아래에 놓는다 — LLVM 최소 키트, vcpkg, 웹 · Android 플랫폼 SDK. 부르는 쪽은 `setup --install`(`setup.py`)이다.
 """
 
 from __future__ import annotations
@@ -18,30 +13,29 @@ import sys
 from pathlib import Path
 from typing import Callable, Iterator
 
-from common.tool_download import (auto_bootstrap_enabled, ensure_cached_download, ensure_clang_format, extract_archive_safe, load_search_paths,
-                                  record_engine_path, resolve_tools_subdir, tools_cache_dir)
-from common.project_constants import (
-    DIR_BUILD,
-    ENV_SW_LLVM_AUTO_BOOTSTRAP,
-    KEY_LIBCLANG_DLL_PATH,
-    KEY_LLDB_ARCHIVE_SHA256,
-    KEY_LLDB_ARCHIVE_URL,
-    KEY_LLDB_PYTHON_EMBED_SHA256,
-    KEY_LLDB_PYTHON_EMBED_URL,
-    KEY_LLDB_PYTHON_VERSION,
-    KEY_LLVM_AUTO_BOOTSTRAP,
-    KEY_LLVM_DOWNLOAD_URLS,
-    KEY_LLVM_PATH,
-    KEY_LLVM_SEARCH_ROOTS,
-    KEY_LLVM_SHA256,
-    KEY_LLVM_TOOLS_SUBDIR,
-    KEY_LLVM_VERSION,
-)
-from common.host_platform import download_key, host_machine, is_windows_host, shared_library_names
+from common.config_file import read_json, require_config, require_value
+from common.git import checkout_pin_commit, ensure_git_on_path, get_main_working_tree, require_commit_sha, run_git, run_git_or_raise
+from common.host_platform import download_key, host_machine, is_windows_host, platform_key, platform_script_command, shared_library_names
+from common.project_constants import (CMAKE_PRESETS_FILE, DIR_BUILD, ENV_SW_LLVM_AUTO_BOOTSTRAP, ENV_SW_VCPKG_AUTO_BOOTSTRAP, KEY_LIBCLANG_DLL_PATH,
+                                      KEY_LLDB_ARCHIVE_SHA256, KEY_LLDB_ARCHIVE_URL, KEY_LLDB_PYTHON_EMBED_SHA256, KEY_LLDB_PYTHON_EMBED_URL, KEY_LLDB_PYTHON_VERSION,
+                                      KEY_LLVM_AUTO_BOOTSTRAP, KEY_LLVM_DOWNLOAD_URLS, KEY_LLVM_PATH, KEY_LLVM_SEARCH_ROOTS, KEY_LLVM_SHA256, KEY_LLVM_TOOLS_SUBDIR,
+                                      KEY_LLVM_VERSION, KEY_VCPKG_AUTO_BOOTSTRAP, KEY_VCPKG_GIT_URL, KEY_VCPKG_ROOT, KEY_VCPKG_SEARCH_ROOTS, KEY_VCPKG_TOOLS_SUBDIR)
 from common.project_paths import get_project_root, normalize_path
-from environment_setup.tool_search import find_first_existing_file, find_first_existing_file_recursive
-from environment_setup.toolchain_detect import ToolDesc, find_tool_root
-from common.run_process import run_process  # noqa: E402
+from common.run_process import ProcessResult, run_process
+from common.tool_download import (auto_bootstrap_enabled, ensure_cached_download, ensure_clang_format, extract_archive_safe, load_search_paths, record_engine_path,
+                                  resolve_tools_subdir, tools_cache_dir)
+from environment_setup.toolchain_detect import ToolDesc, find_first_existing_file, find_first_existing_file_recursive, find_tool_root, is_vcpkg_root
+
+
+# ------------------------------------------------------------------------------
+# LLVM 탐색 + (없으면) GitHub tar 로 Tools/LLVM 최소 키트 확보.
+# Ninja/vcpkg 와 같이 find/setup 을 한 파일에 둡니다. 명령은 `py -3 -m Scripts setup --install` 이 부른다(setup.py).
+#
+# Windows 의 Tools/LLVM 에는 디버거(lldb.exe)와 그것이 부르는 Python 런타임(임베드 패키지)도 둔다 — 핫 리로드 뒤 브레이크포인트를
+# 자동으로 확인하는 데 쓴다. 이미 있는 키트에 없는 파일만 더하므로 키트를 다시 풀지 않는다(다시 풀면 PCH 를 모두 버린다).
+# ------------------------------------------------------------------------------
+#!/usr/bin/env python3
+
 
 # llvm-lib / llvm-ar 는 LTO 때문에 필요하다. clang 이 -flto 로 내는 .obj 는 LLVM 비트코드라
 # MSVC lib.exe 가 못 읽고(LNK1107), 그러면 CMake 의 `check_ipo_supported` 가 실패해 IPO 가 통째로
@@ -538,3 +532,348 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
 
     return _record(tools)
 
+
+# ------------------------------------------------------------------------------
+# vcpkg: VCPKG_ROOT → PATH → vcpkg_search_roots → Tools/vcpkg → opt-in clone. 명령은 `py -3 -m Scripts setup --install` 이 부른다(setup.py).
+# ------------------------------------------------------------------------------
+#!/usr/bin/env python3
+
+
+VCPKG_TOOL_DESC = ToolDesc(
+    name="Vcpkg",
+    tools_subdir_key=KEY_VCPKG_TOOLS_SUBDIR,
+    search_roots_key=KEY_VCPKG_SEARCH_ROOTS,
+    bin_names=("vcpkg.exe", "vcpkg"),
+    env_vars=("VCPKG_ROOT", "VCPKG_INSTALLATION_ROOT"),
+    validate_func=is_vcpkg_root,
+)
+
+
+def resolve_vcpkg_commit(project_root: Path | None = None) -> str:
+    """
+    Tools/vcpkg 를 고정할 커밋 — 저장소 루트 `vcpkg.json` 의 `builtin-baseline` 하나다(기준선보다 오래된 체크아웃은 configure 가 "no version database entry" 로
+    지고, 새 체크아웃은 PC 마다 다른 포트 판을 쓰게 된다). 비었거나 커밋 sha 가 아니면 멈춥니다(폴백 없음).
+    """
+    manifest_path = (project_root or get_project_root()) / "vcpkg.json"
+    return require_commit_sha(read_json(manifest_path).get("builtin-baseline"), "Vcpkg")
+
+
+def _remove_incomplete_vcpkg_tree(tools_dir: Path) -> None:
+    """다운로드나 부트스트랩 도중 중단되어 불완전하게 남은 Tools/vcpkg 디렉터리를 삭제하여 정리합니다."""
+    if not tools_dir.exists():
+        return
+    if is_vcpkg_root(tools_dir):
+        return
+    print(f"[Vcpkg] Removing incomplete vcpkg tree: {tools_dir}", file=sys.stderr)
+    shutil.rmtree(tools_dir, ignore_errors=True)
+
+
+def vcpkg_file_name() -> str:
+    return "vcpkg.exe" if platform_key() == "windows" else "vcpkg"
+
+
+def _has_vcpkg_executable(vcpkg_root: Path) -> bool:
+    """
+    이 OS 의 vcpkg 실행 파일(윈도우 `vcpkg.exe`, 그 밖 `vcpkg`)이 루트에 있는지 봅니다.
+
+    `is_vcpkg_root` 는 `vcpkg.cmake` 만 본다 — 윈도우에서 부트스트랩한 트리를 리눅스에서 쓰면 그 파일은 있지만 리눅스 실행 파일은 없다.
+    """
+    return (vcpkg_root / vcpkg_file_name()).is_file()
+
+
+def _read_vcpkg_tool_tag(vcpkg_root: Path) -> str:
+    """이 트리의 포트 · 스크립트가 요구하는 vcpkg 실행 파일의 릴리스 태그(`scripts/vcpkg-tool-metadata.txt`)입니다. 없으면 멈춥니다(폴백 없음)."""
+    path = vcpkg_root / "scripts/vcpkg-tool-metadata.txt"
+    for line in path.read_text(encoding="utf-8").splitlines():
+        key, _, value = line.partition("=")
+        if key == "VCPKG_TOOL_RELEASE_TAG" and value:
+            return value
+    raise RuntimeError(f"[Vcpkg] {path} 에 VCPKG_TOOL_RELEASE_TAG 가 없다")
+
+
+def is_vcpkg_executable_current(vcpkg_root: Path) -> bool:
+    """실행 파일이 트리가 요구하는 판인지 봅니다 — 기준선을 옮기면 트리만 새것이 되고 실행 파일은 옛 판으로 남습니다."""
+    if not _has_vcpkg_executable(vcpkg_root):
+        return False
+    return f"version {_read_vcpkg_tool_tag(vcpkg_root)}-" in run_process([str(vcpkg_root / vcpkg_file_name()), "version"]).stdout
+
+
+def find_vcpkg_executable() -> Path | None:
+    """
+    이 OS 의 vcpkg 실행 파일 — 설치 · 부트스트랩하지 않고 찾기만 한다(포맷 검사가 부른다). `find_tool_root` 의 순서, 없으면 메인 작업 폴더의 `Tools/vcpkg`
+    (연결된 워크트리에는 Tools 가 없고, 빌드 도구는 메인 작업 폴더 하나에만 깐다).
+    """
+    search = load_search_paths()
+    list_root = [find_tool_root(VCPKG_TOOL_DESC, search), get_main_working_tree(get_project_root()) / str(search[KEY_VCPKG_TOOLS_SUBDIR])]
+    for root in list_root:
+        if root is not None and _has_vcpkg_executable(Path(root)):
+            return Path(root) / vcpkg_file_name()
+    return None
+
+
+def _run_bootstrap_script(vcpkg_root: Path) -> bool:
+    """이미 있는 vcpkg 트리에서 이 OS 의 bootstrap 스크립트만 돌립니다(클론 · 지우기 없음). 성공하면 True 입니다."""
+    bootstrap = vcpkg_root / ("bootstrap-vcpkg.bat" if platform_key() == "windows" else "bootstrap-vcpkg.sh")
+    if not bootstrap.is_file():
+        sys.stderr.write(f"[Vcpkg Error] bootstrap script missing: {bootstrap}\n")
+        return False
+    print(f"[Vcpkg] Running {bootstrap.name} in {vcpkg_root} (no current vcpkg executable for this OS)...", file=sys.stderr)
+    process = run_process(platform_script_command(bootstrap), cwd=vcpkg_root)
+    if process.return_code != 0 or not _has_vcpkg_executable(vcpkg_root):
+        sys.stderr.write(f"[Vcpkg Error] bootstrap failed (exit {process.return_code}):\n"
+                         f"{process.stderr.strip() or process.stdout.strip()}\n")
+        return False
+    return True
+
+
+def _bootstrap_vcpkg(tools_dir: Path, git_url: str, git_commit: str, git_exe: str) -> bool:
+    """
+    vcpkg Git 저장소를 Tools/vcpkg로 클론하고 bootstrap 스크립트를 실행하여 빌드 환경을 구축합니다.
+
+    Returns:
+        부트스트랩 성공 시 True, 실패 시 False
+    """
+    tools_dir.parent.mkdir(parents=True, exist_ok=True)
+    _remove_incomplete_vcpkg_tree(tools_dir)
+
+    print(f"[Vcpkg] Cloning into {tools_dir}...", file=sys.stderr)
+    print(f"[Vcpkg] Using git: {git_exe}", file=sys.stderr)
+
+    clone = run_git(["clone", git_url, str(tools_dir)])
+    if clone.return_code != 0:
+        sys.stderr.write(
+            f"[Vcpkg Error] git clone failed:\n{clone.stderr.strip() or clone.stdout.strip()}\n"
+        )
+        _remove_incomplete_vcpkg_tree(tools_dir)
+        return False
+
+    try:
+        checkout_pin_commit(tools_dir, git_commit, shallow=False)   # 판 데이터베이스가 git 이력을 읽으므로 얕게 받지 않는다
+    except RuntimeError as error:
+        sys.stderr.write(f"[Vcpkg Error] {error}\n")
+        _remove_incomplete_vcpkg_tree(tools_dir)
+        return False
+
+    bootstrap_name = "bootstrap-vcpkg.bat" if platform_key() == "windows" else "bootstrap-vcpkg.sh"
+    bootstrap = tools_dir / bootstrap_name
+    bootstrap_cmd = platform_script_command(bootstrap)
+
+    if not bootstrap.is_file():
+        sys.stderr.write(f"[Vcpkg Error] bootstrap script missing: {bootstrap}\n")
+        _remove_incomplete_vcpkg_tree(tools_dir)
+        return False
+
+    print(f"[Vcpkg] Running {bootstrap.name}...", file=sys.stderr)
+    bootstrap_process = run_process(bootstrap_cmd, cwd=tools_dir)
+    if bootstrap_process.return_code != 0:
+        sys.stderr.write(
+            f"[Vcpkg Error] bootstrap failed (exit {bootstrap_process.return_code}):\n"
+            f"{bootstrap_process.stderr.strip() or bootstrap_process.stdout.strip()}\n"
+        )
+        _remove_incomplete_vcpkg_tree(tools_dir)
+        return False
+
+    if not is_vcpkg_root(tools_dir):
+        sys.stderr.write("[Vcpkg Error] bootstrap finished but vcpkg.cmake is missing.\n")
+        _remove_incomplete_vcpkg_tree(tools_dir)
+        return False
+    return True
+
+
+def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
+    """
+    시스템 또는 프로젝트 내에서 vcpkg 경로를 탐색하고, 필요한 경우 새로 부트스트랩합니다.
+
+    Args:
+        allow_bootstrap: True일 경우 vcpkg가 없으면 Tools/vcpkg에 자동으로 clone 및 빌드합니다.
+            False여도 SearchPaths.vcpkg_auto_bootstrap / SW_VCPKG_AUTO_BOOTSTRAP 이면 허용됩니다.
+
+    Returns:
+        탐색된 vcpkg 경로(Path 객체). 찾지 못한 경우 None을 반환합니다.
+    """
+    search = load_search_paths()
+    tools_dir = resolve_tools_subdir(KEY_VCPKG_TOOLS_SUBDIR, search)
+    if found_root := find_tool_root(VCPKG_TOOL_DESC, search):
+        if found_root == tools_dir:
+            git_commit = resolve_vcpkg_commit()
+            if ensure_git_on_path() is None:
+                raise RuntimeError(f"[Vcpkg] git not found — cannot check that {tools_dir} is at {git_commit}")
+            checkout_pin_commit(tools_dir, git_commit, shallow=False)
+            print(f"[Vcpkg] Using project kit: {tools_dir}", file=sys.stderr)
+        # 다른 OS 에서 부트스트랩한 트리면 이 OS 의 실행 파일이 없다. 설치를 요청받았으면 그 자리에서 부트스트랩하고, 아니면 알리기만 한다
+        # (CMake 툴체인이 configure 때 스스로 부트스트랩한다). 프로젝트가 고정한 트리는 실행 파일의 판도 맞춘다(바깥 vcpkg 는 사용자의 것이라 건드리지 않는다).
+        is_usable = is_vcpkg_executable_current(tools_dir) if found_root == tools_dir else _has_vcpkg_executable(Path(found_root))
+        if not is_usable:
+            if auto_bootstrap_enabled(allow_bootstrap, KEY_VCPKG_AUTO_BOOTSTRAP, ENV_SW_VCPKG_AUTO_BOOTSTRAP, search=search):
+                if not _run_bootstrap_script(Path(found_root)):
+                    return None
+            else:
+                sys.stderr.write(f"[Vcpkg] {found_root} has no current vcpkg executable for this OS — "
+                                 "run py -3 -m Scripts setup --install to bootstrap it here (CMake configure also bootstraps it).\n")
+        return Path(record_engine_path(KEY_VCPKG_ROOT, found_root))
+
+    if not auto_bootstrap_enabled(
+        allow_bootstrap,
+        KEY_VCPKG_AUTO_BOOTSTRAP,
+        ENV_SW_VCPKG_AUTO_BOOTSTRAP,
+        search=search,
+    ):
+        sys.stderr.write(
+            "[Vcpkg] vcpkg not found. Set VCPKG_ROOT, use Tools/vcpkg, "
+            "or py -3 -m Scripts setup --install / vcpkg_auto_bootstrap / SW_VCPKG_AUTO_BOOTSTRAP.\n"
+        )
+        return None
+
+    git_exe = ensure_git_on_path()
+    if git_exe is None:
+        sys.stderr.write(
+            "[Vcpkg Error] git not found on PATH (or typical Git for Windows locations).\n"
+            "  Install Git for Windows, or add git to PATH, then re-run CMake configure / "
+            "py -3 -m Scripts setup --install.\n"
+        )
+        return None
+
+    git_url = str(search[KEY_VCPKG_GIT_URL])
+    git_commit = resolve_vcpkg_commit()
+    if not _bootstrap_vcpkg(tools_dir, git_url, git_commit, git_exe):
+        return None
+    return Path(record_engine_path(KEY_VCPKG_ROOT, tools_dir))
+
+
+# ------------------------------------------------------------------------------
+# 웹 · Android 빌드 도구를 Tools/ 아래에 받는다(LLVM · Ninja 와 같은 자리, .gitignore 대상).
+# 판과 주소는 Config/Environment/SearchPaths.defaults.json 이 정본이다.
+#
+#   py -3 -m Scripts setup --platform web|android|all   # 명령은 setup 하나다(setup.py)
+#
+# 라이브러리(Dawn · Tint)는 여기가 아니라 ThirdParty/dawn 이 vcpkg 로 받는다.
+# 프리셋은 JSON 이라 이 설정을 읽지 못한다. NDK 판이 경로에 한 번 더 적히므로 `setup` 이 돌 때마다 둘이 같은지 본다(require_presets_match).
+# ------------------------------------------------------------------------------
+#!/usr/bin/env python3
+
+
+PRESET_FILE = get_project_root() / CMAKE_PRESETS_FILE
+
+
+def _find_jdk_home(root: Path) -> Path | None:
+    """@p root 아래 다 푼 JDK 의 홈(`<판 폴더>`, `lib/modules` 가 있다). 없으면 None."""
+    return next((modules.parents[1] for modules in sorted(root.glob("*/lib/modules")) if modules.is_file()), None)
+
+
+def _require_succeeded(result: ProcessResult, what: str) -> None:
+    """설치 명령이 지면 멈춘다(`check=True` 와 같은 자리, 반만 깔린 도구로 빌드하지 않는다)."""
+    if not result.succeeded:
+        raise RuntimeError(f"[PlatformSdk] {what} 실패(종료 {result.return_code}) {result.stderr}".rstrip())
+
+
+class PlatformSdk:
+    """설정 한 벌(SearchPaths)을 읽어 웹 · Android 도구를 받는다. 값이 없으면 KeyError 로 멈춘다(폴백 없음)."""
+
+    def __init__(self) -> None:
+        self._search = load_search_paths()
+        # 받는 표의 열쇠는 LLVM · Ninja 와 같다 — Linux 는 CPU 마다 갈린다. JDK · Android 명령줄 도구는 x64 판만 있어 ARM64 Linux 에서는 x64 것을 받지 않고 `require` 가 멈춘다.
+        self._host_key = download_key()
+
+    def require(self, key: str) -> str:
+        value = self._search.get(key)
+        if not value:
+            raise KeyError(f"[Config Error] Missing required key '{key}' in SearchPaths config")
+        if isinstance(value, dict):
+            value = value.get(self._host_key)
+            if not value:
+                raise KeyError(f"[Config Error] '{key}' has no '{self._host_key}' entry")
+        return str(value)
+
+    def install_web(self) -> Path:
+        root = resolve_tools_subdir("emsdk_tools_subdir", self._search)
+        version = self.require("emsdk_version")
+        commit = require_commit_sha(self.require("emsdk_git_commit"), "PlatformSdk")
+        if not (root / ".git").is_dir():
+            root.mkdir(parents=True, exist_ok=True)
+            run_git_or_raise(["init", "-q", str(root)])
+            run_git_or_raise(["-C", str(root), "remote", "add", "origin", self.require("emsdk_git_url")])
+        checkout_pin_commit(root, commit, shallow=True)
+        tool = str(root / ("emsdk.bat" if is_windows_host() else "emsdk"))
+        for action in ("install", "activate"):
+            _require_succeeded(run_process([tool, action, version], cwd=root, capture=False), f"emsdk {action} {version}")
+        print(f"[PlatformSdk] emsdk {version}: {root}")
+        return root
+
+    def install_jdk(self) -> Path:
+        """
+        `Tools/<jdk>` 에 JDK 를 받아 그 홈(`<판 폴더>`)을 돌려준다. 빈 임시 폴더에 다 푼 뒤 이름을 바꿔 옮긴다(`setup_render_doc` 과 같다) — 제자리에 풀다 끊기면
+        `bin/java` 만 있는 반쪽 JDK 가 남고, `bin/java` 로 판정하면 다음 실행이 그것을 설치로 본다. 설치 판정은 다 푼 JDK 에만 있는 `lib/modules` 다.
+        """
+        root = resolve_tools_subdir("jdk_tools_subdir", self._search)
+        folder_name = f"jdk-{self.require('jdk_version')}"   # Temurin 압축의 맨 위 폴더 이름
+        if (home := _find_jdk_home(root)) is not None and home.name == folder_name:
+            return home
+        if root.exists() and any(root.iterdir()):   # 사람이 둔 것일 수 있다 — 지우지 않고 멈춘다
+            raise RuntimeError(f"[PlatformSdk] {root} 가 있지만 다 푼 {folder_name}(lib/modules)가 없습니다. 폴더를 치운 뒤 다시 설치하세요")
+        url = self.require("jdk_download_urls")
+        archive = ensure_cached_download(url, tools_cache_dir() / f"jdk-{self.require('jdk_version').replace('+', '_')}-{self._host_key}{'.zip' if is_windows_host() else '.tar.gz'}",
+                                         self.require("jdk_sha256"), label="JDK")
+        staging = root.with_name(f"_{root.name}_staging")   # 같은 볼륨이라 rename 이 한 번에 옮긴다
+        shutil.rmtree(staging, ignore_errors=True)
+        extract_archive_safe(archive, staging)
+        if _find_jdk_home(staging) is None:
+            raise RuntimeError(f"[PlatformSdk] JDK 압축에 <판>/lib/modules 가 없습니다: {archive}")
+        if root.exists():
+            root.rmdir()   # 위에서 빈 폴더임을 봤다
+        staging.rename(root)
+        return _find_jdk_home(root)
+
+    def install_android(self) -> Path:
+        java_home = self.install_jdk()
+        root = resolve_tools_subdir("android_sdk_tools_subdir", self._search)
+        latest = root / "cmdline-tools" / "latest"
+        # 폴더 이름(`latest`)에 판이 없어, 푼 압축본의 SHA-256 을 안에 적고 고정 값과 견준다.
+        archive_sha256 = self.require("android_cmdline_tools_sha256")
+        stamp = latest / ".sw_archive_sha256"
+        if latest.is_dir() and (not stamp.is_file() or stamp.read_text(encoding="utf-8") != archive_sha256):
+            raise RuntimeError(f"[PlatformSdk] {latest} 는 고정한 cmdline-tools 판이 아닙니다. 폴더를 치운 뒤 다시 설치하세요")
+        if not latest.is_dir():
+            archive = ensure_cached_download(self.require("android_cmdline_tools_urls"), tools_cache_dir() / f"android-cmdline-tools-{self._host_key}.zip",
+                                             archive_sha256, label="Android")
+            staging = root / "cmdline-tools" / "_staging"
+            shutil.rmtree(staging, ignore_errors=True)
+            extract_archive_safe(archive, staging)
+            (staging / "cmdline-tools" / stamp.name).write_text(archive_sha256, encoding="utf-8")
+            (staging / "cmdline-tools").rename(latest)
+            shutil.rmtree(staging, ignore_errors=True)
+        # sdkmanager 는 Android CLI(`android sdk`)로 넘기는 껍데기가 됐고, Windows 배치 인자 분리가 `ndk;<판>` 의 `;` 를 끊어 "not found" 를 내고도 0 으로 끝났다.
+        # 새 CLI 를 셸 없이 부르고(꾸러미 경로는 `/`), 끝나면 폴더를 대조한다 — 종료 코드만 믿지 않는다.
+        android_cli = latest / "bin" / ("android.exe" if is_windows_host() else "android")
+        env = dict(os.environ, JAVA_HOME=str(java_home))
+        packages = {
+            f"ndk/{self.require('android_ndk_version')}": root / "ndk" / self.require("android_ndk_version"),
+            f"platforms/android-{self.require('android_platform')}": root / "platforms" / f"android-{self.require('android_platform')}",
+            f"build-tools/{self.require('android_build_tools')}": root / "build-tools" / self.require("android_build_tools"),
+            "platform-tools": root / "platform-tools",
+        }
+        _require_succeeded(run_process([android_cli, f"--sdk={root}", "sdk", "install", *packages], capture=False, environment=env), "android sdk install")
+        missing = [name for name, folder in packages.items() if not folder.is_dir()]
+        if missing:
+            raise RuntimeError(f"[PlatformSdk] Android packages not installed after `android sdk install`: {', '.join(missing)}")
+        print(f"[PlatformSdk] Android SDK: {root} (NDK {self.require('android_ndk_version')}, JDK {java_home})")
+        return root
+
+
+    def require_presets_match(self) -> None:
+        """프리셋의 Tools 경로가 설정의 판 · 폴더와 같은지 봅니다. 다르면 ValueError 로 멈춘다(엉뚱한 NDK · emsdk 로 짓지 않게)."""
+        list_preset = require_value(require_config(PRESET_FILE), "configurePresets", list, PRESET_FILE)
+        presets = {preset["name"]: preset for preset in list_preset}
+        ndk_home = f"${{sourceDir}}/{self.require('android_sdk_tools_subdir')}/ndk/{self.require('android_ndk_version')}"
+        emsdk_home = f"${{sourceDir}}/{self.require('emsdk_tools_subdir')}"
+        list_expected = [
+            ("Android-Shipping", "environment", "ANDROID_NDK_HOME", ndk_home),
+            ("Web-Shipping", "environment", "EMSDK", emsdk_home),
+        ]
+        list_mismatch = []
+        for preset_name, section, key, expected in list_expected:
+            actual = presets[preset_name][section][key]
+            if actual != expected:
+                list_mismatch.append(f"{preset_name}.{section}.{key} = {actual} (expected {expected})")
+        if list_mismatch:
+            raise ValueError("[PlatformSdk] CMakePresets.json does not match Config/Environment/SearchPaths: " + "; ".join(list_mismatch))
+        print("[PlatformSdk] presets match the configured emsdk · NDK")

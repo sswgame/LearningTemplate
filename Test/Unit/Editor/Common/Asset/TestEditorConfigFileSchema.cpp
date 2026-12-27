@@ -55,7 +55,7 @@ namespace
         }
 
         static constexpr DevSection kArrDevSection[] = {
-            {        "_cacheEviction",             "Scripts/environment_setup/clean_dev_caches.py reads and checks it",                                          nullptr},
+            {        "_cacheEviction",             "Scripts/environment_setup/workspace_care.py reads and checks it",                                          nullptr},
             {              "_comment", "table head: Scripts/common/config_file.py require_table_head (not a section)",                                          nullptr},
             {       "_debugHUDBudget",                                                                             "",           &readSection<sw::DebugHUDBudgetPolicy>},
             {          "_derivedData",                                                                             "",            &readSection<sw::DerivedDataSettings>},

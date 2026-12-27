@@ -14,7 +14,7 @@ function(sw_add_clangd_database)
 	add_custom_command(OUTPUT "${stamp}"
 		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" clangd-db --preset ${SW_DEBUG_PRESET}
 		COMMAND "${CMAKE_COMMAND}" -E touch "${stamp}"
-		DEPENDS "${CMAKE_BINARY_DIR}/compile_commands.json" "${CMAKE_SOURCE_DIR}/Scripts/environment_setup/clangd_db.py"
+		DEPENDS "${CMAKE_BINARY_DIR}/compile_commands.json" "${CMAKE_SOURCE_DIR}/Scripts/environment_setup/workspace_care.py"
 		COMMENT "Refreshing the clangd compile database"
 		VERBATIM
 	)

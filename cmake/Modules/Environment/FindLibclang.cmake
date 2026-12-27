@@ -17,7 +17,7 @@ function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL OUT_RESOURCE_DIR)
 	set(${OUT_DLL} "" PARENT_SCOPE)
 	set(${OUT_RESOURCE_DIR} "" PARENT_SCOPE)
 
-	# LLVM 폴더는 setup 이 고른 llvm_path 하나다(환경 변수 · 배포판 /usr/lib/llvm-N 도 setup 의 llvm.py 가 본다). DetectToolchain 이 include 한
+	# LLVM 폴더는 setup 이 고른 llvm_path 하나다(환경 변수 · 배포판 /usr/lib/llvm-N 도 setup 의 tool_install.py 가 본다). DetectToolchain 이 include 한
 	# ToolchainVars.cmake 의 값을 쓰고, 비었으면 멈춘다.
 	set(llvm_install_prefix "${SW_TOOLCHAIN_LLVM_PATH}")
 

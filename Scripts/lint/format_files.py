@@ -95,12 +95,12 @@ def run_vcpkg_manifest_format(files: Sequence[Path], *, check_only: bool, vcpkg_
     `vcpkg.json` 들을 `vcpkg format-manifest` 모양(의존 이름 순 · 필드 순)으로 맞춘다. `check_only` 면 고치지 않고 다른 파일만 알린다.
 
     명령에 검사 방식이 없어 사본을 고쳐 견준다(한 번 띄워 모든 파일을 본다). vcpkg 실행 파일이 없으면 오류다 — 건너뛰면 어긋난 매니페스트가 통과한다.
-    `vcpkg_command` 는 `format-manifest` 앞의 명령이다(없으면 `environment_setup.vcpkg` 가 찾는다).
+    `vcpkg_command` 는 `format-manifest` 앞의 명령이다(없으면 `environment_setup.tool_install` 가 찾는다).
     """
     if not files:
         return ExitCode.PASSED
     if vcpkg_command is None:
-        from environment_setup.vcpkg import find_vcpkg_executable  # 매니페스트를 볼 때만
+        from environment_setup.tool_install import find_vcpkg_executable  # 매니페스트를 볼 때만
         executable = find_vcpkg_executable()
         if executable is None:
             print("[FormatVcpkgManifest] vcpkg 실행 파일을 찾지 못했습니다 — 'py -3 -m Scripts setup --install' 로 설치하십시오.", file=sys.stderr)
