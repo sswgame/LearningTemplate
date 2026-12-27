@@ -507,13 +507,13 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 버퍼
     // ------------------------------------------------------------------------------
-    RHIBufferHandle WebGPURHIDevice::createBufferOfKind( uint64 sizeBytes, uint32 elementSize, RHIBufferKind kind, const void* pData, const utf8* pLabel )
+    RHIBufferHandle WebGPURHIDevice::createBufferOfKind( uint64 sizeBytes, uint32 elementSize, RHIBufferKind kind, WGPUBufferUsage usage, const void* pData, const utf8* pLabel )
     {
         using Internal                   = WebGPURHIDeviceResourcesInternal;
         const uint64         alignedSize = MathUtil::align( MathUtil::max<uint64>( sizeBytes, Internal::kCopyAlignment ), Internal::kCopyAlignment );
         WGPUBufferDescriptor desc{};
         desc.label = WebGPURHIUtil::toStringView( pLabel );
-        desc.usage = WebGPUBufferRecord::findUsage( kind );
+        desc.usage = usage;
         desc.size  = alignedSize;
         WebGPUOwned<WGPUBuffer> buffer{ wgpuDeviceCreateBuffer( _device.get(), &desc ) };
         if ( buffer == nullptr )
@@ -526,6 +526,7 @@ namespace sw
         WebGPUBufferRecord record{};
         record._buffer      = std::move( buffer );
         record._sizeBytes   = alignedSize;
+        record._usage       = usage;
         record._elementSize = elementSize;
         record._kind        = kind;
         return _buffers.insert( std::move( record ) );
@@ -533,35 +534,39 @@ namespace sw
 
     RHIBufferHandle WebGPURHIDevice::createBufferNative( const RHIBufferDesc& desc )
     {
+        // 종류마다의 용도 비트도 여기서 정한다(레코드 `_usage` 에 남는다). 컬링 컴퓨트가 간접 인자를 구조 버퍼로 쓰고 간접 그리기로 읽는다(Storage | Indirect).
+        // 정점 버퍼는 프록시 → 정점 풀 복사의 원본이다(CopySrc, R-15). GPU 정점 버퍼는 복사의 도착 · 원본이고, 동적 메시는 구조 버퍼 갱신(큐 쓰기)으로 채운다(GPUMeshVertexPool).
+        constexpr WGPUBufferUsage kVertexUsage = WGPUBufferUsage_Vertex | WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc;
         switch ( desc._kind )
         {
             case RHIBufferKind::Constant:
             case RHIBufferKind::ConstantPage: // 균일 버퍼 하나를 구간이 나눠 쓴다(감사 R-4). 구간은 새로 받았을 때 한 번만 쓴다(`writeConstantBufferSlice`).
             {
                 const uint64 aligned = MathUtil::align( static_cast<uint64>( desc._sizeBytes ), WebGPURHIDeviceResourcesInternal::kUniformSizeAlignment );
-                return createBufferOfKind( aligned, 0, RHIBufferKind::Constant, nullptr, "SW Constant Buffer" );
+                return createBufferOfKind( aligned, 0, RHIBufferKind::Constant, WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst, nullptr, "SW Constant Buffer" );
             }
             case RHIBufferKind::Structured:
             {
+                constexpr WGPUBufferUsage kStructuredUsage = WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc | WGPUBufferUsage_Indirect;
                 return uploadInitialContent(
-                    createBufferOfKind( desc._sizeBytes, desc._elementSize, RHIBufferKind::Structured, nullptr, "SW Structured Buffer" ), desc );
+                    createBufferOfKind( desc._sizeBytes, desc._elementSize, RHIBufferKind::Structured, kStructuredUsage, nullptr, "SW Structured Buffer" ), desc );
             }
             case RHIBufferKind::Vertex:
             {
-                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Vertex, desc._pInitialData, "SW Vertex Buffer" );
+                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Vertex, kVertexUsage, desc._pInitialData, "SW Vertex Buffer" );
             }
             case RHIBufferKind::GPUVertex:
             {
                 // 내용 없이 만든 버퍼는 0 으로 시작한다(명세). 복사의 도착 · 원본(다시 꾸릴 때 옛 풀이 원본이다).
-                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::GPUVertex, nullptr, "SW GPU Vertex Buffer" );
+                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::GPUVertex, kVertexUsage, nullptr, "SW GPU Vertex Buffer" );
             }
             case RHIBufferKind::Index:
             {
-                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Index, desc._pInitialData, "SW Index Buffer" );
+                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Index, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst, desc._pInitialData, "SW Index Buffer" );
             }
             case RHIBufferKind::Readback:
             {
-                return createBufferOfKind( desc._sizeBytes, desc._elementSize, RHIBufferKind::Readback, nullptr, "SW Readback Buffer" );
+                return createBufferOfKind( desc._sizeBytes, desc._elementSize, RHIBufferKind::Readback, WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst, nullptr, "SW Readback Buffer" );
             }
         }
         return nullptr;

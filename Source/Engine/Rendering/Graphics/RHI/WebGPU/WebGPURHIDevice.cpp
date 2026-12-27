@@ -82,6 +82,7 @@ namespace sw
     WebGPUBufferRecord::WebGPUBufferRecord()
         : _buffer{ nullptr }
         , _sizeBytes{ 0 }
+        , _usage{ WGPUBufferUsage_None }
         , _elementSize{ 0 }
         , _kind{ RHIBufferKind::Constant }
         , _overrideSerial{ 0 }
@@ -91,28 +92,6 @@ namespace sw
         , _bReadbackQueued{ SW_FALSE }
         , _reserved{ 0 }
     {
-    }
-
-    WGPUBufferUsage WebGPUBufferRecord::findUsage( RHIBufferKind kind )
-    {
-        // 컬링 컴퓨트가 간접 인자를 구조 버퍼로 쓰고 간접 그리기로 읽는다(Storage | Indirect). 정점 버퍼는 프록시 → 정점 풀 복사의 원본이다(CopySrc, R-15).
-        // GPU 정점 버퍼는 복사의 도착 · 원본이고, 동적 메시는 구조 버퍼 갱신(큐 쓰기)으로 채운다(GPUMeshVertexPool).
-        switch ( kind )
-        {
-            case RHIBufferKind::Constant:
-            case RHIBufferKind::ConstantPage:
-                return WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
-            case RHIBufferKind::Structured:
-                return WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc | WGPUBufferUsage_Indirect;
-            case RHIBufferKind::Vertex:
-            case RHIBufferKind::GPUVertex:
-                return WGPUBufferUsage_Vertex | WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc;
-            case RHIBufferKind::Index:
-                return WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst;
-            case RHIBufferKind::Readback:
-                return WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst;
-        }
-        return WGPUBufferUsage_None;
     }
 
     // ------------------------------------------------------------------------------
